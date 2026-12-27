@@ -41,7 +41,7 @@ impl Run {
         let me = self.player;
         if self.rides_in().is_some()
             || self.near(foe.x, foe.z) > DRAW_RANGE
-            || self.above(foe).is_some_and(|stand| stand - foe.lift >= HIGH)
+            || (me.motion.height - foe.lift).abs() >= HIGH
             || gun.guard > self.t
             || !self.blade_open()
             || !self.rifle_sight([foe.x, 1.1 + self.rifle_origin(foe), foe.z], chest)
@@ -114,7 +114,7 @@ impl Run {
             let ahead = libm::sin(gun.facing) * (me.x - foe.x) - libm::cos(gun.facing) * (me.z - foe.z);
             if gap < REACH
                 && ahead > 0.
-                && me.motion.height - foe.lift < HIGH
+                && (me.motion.height - foe.lift).abs() < HIGH
                 && self.rifle_sight([foe.x, 1.1 + self.rifle_origin(foe), foe.z], chest)
             {
                 self.harm(Cause::Blade, foe.x, foe.z, DAMAGE * foe.rank.might());

@@ -19,14 +19,13 @@ export interface LootHaul {
 export type CommandBank = Pick<LootBalance, 'credits' | 'alloy'>;
 
 export type LootKind = 'credits' | 'alloy' | 'medkit';
-/** What lies on the ground: loot for the pack, Shards for the squad, a weapon case, or ammo, which goes straight into
- *  the primary's reserve. */
+/** Loose supplies, currency and weapons occupy pack cells. Ammo goes straight into the primary reserve. */
 export type DropKind = LootKind | 'shards' | 'weapon' | 'ammo';
 
 /** An item as players read it: its kind and its rarity. */
 export type LootLabel = { readonly kind: DropKind; readonly tier: number };
 const names = {
-  ...{ credits: 'Credits', alloy: 'Alloy', shards: 'Shards', weapon: 'Weapon case' },
+  ...{ credits: 'Credits', alloy: 'Alloy', shards: 'Shards', weapon: 'Weapon' },
   ...{ medkit: 'Medpatch', ammo: 'Ammo' },
 };
 const tiers = ['Common', 'Uncommon', 'Rare', 'Legendary', 'Isotope'];

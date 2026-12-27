@@ -94,7 +94,7 @@ function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, 
     if (crew.reports.some(({ id }) => id === sortie.id) || !deployed(crew).some(({ id }) => went.includes(id)))
       continue;
     // Before their debrief, as a gun left behind is gone after it.
-    trainSquad(crew, credits, team);
+    trainSquad(crew, credits, team, sortie.cargo);
     // A later receipt can still need a returned loan or a serial that changed hands.
     debrief(crew, sortie, now, pending.slice(index + 1));
   }

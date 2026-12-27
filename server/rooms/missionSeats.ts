@@ -10,7 +10,7 @@ import type { Muster } from '../../shared/crew/muster.ts';
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import { perksOf } from '../../shared/war/perks.ts';
 import type { War } from '../../shared/war/war.ts';
-import { arrivedOf, flownFile, type Goer, goersOf, seedOf } from './missionWords.ts';
+import { arrivedOf, type Goer, goersOf, manifestOf, seedOf } from './missionWords.ts';
 
 export interface Whose {
   readonly account: string;
@@ -93,30 +93,18 @@ export async function equipmentOf(
 }
 
 /** The leaders of human seats come first. The rest of the pads hold soldiers from their crews. */
-export function rosterOf(all: readonly AtPads[], war: War) {
+export function rosterOf(all: readonly AtPads[], war: War, drawn: number, level: number) {
   const whose = padsOf(all.length);
   // Each commander's crew stands on the pads that are theirs to fill, in the order they were put there.
   const team = whose.flatMap((seat, pad) => {
     const goer = all[seat]!.goers[whose.slice(0, pad).filter((other) => other === seat).length];
     return goer ? [{ ...goer, seat }] : [];
   });
-  const options = (bits: number) => ({ assist: !!(bits & 1), story: !!(bits & 2), steady: !!(bits & 4) });
-  const manifest = JSON.stringify({
-    commanders: all.map((each, seat) => ({
-      ...{
-        saved: flownFile(each.file, each.crew?.supplies),
-        options: options(each.options),
-        kit: team[seat]!.soldier.gun,
-      },
-    })),
-    mates: team.slice(all.length).map(({ seat, soldier }) => ({ owner: seat, kit: soldier.gun })),
-    soldiers: team.map(({ soldier }) => soldier.field),
-    perks: perksOf(
-      war,
-      all.map(({ pledge }) => pledge),
-    ),
-  });
-  return { manifest, team };
+  const perks = perksOf(
+    war,
+    all.map(({ pledge }) => pledge),
+  );
+  return { manifest: manifestOf(all, team, drawn, level, perks), team };
 }
 
 /** A returning account may have changed commanders. Keep the original identities for pay and votes. */

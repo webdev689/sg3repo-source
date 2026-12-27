@@ -1,3 +1,4 @@
+import { packSize } from '../../../shared/crew/storage.ts';
 import { marketNames } from '../../../shared/crew/market.ts';
 import { marketMark } from './marketArt.ts';
 import { districts } from '../../../shared/crew/districts.ts';
@@ -107,10 +108,12 @@ function kitDetails(person: RecruitCandidate) {
 }
 
 function detail(person: RecruitCandidate) {
+  const pack = packSize(person);
   const props = [
     ['Birthplace', person.birthplace],
     ['Former trade', person.job],
     ['Personality', person.personality],
+    ['Pack', `${pack.name} ${pack.width}×${pack.height}`],
   ];
   const traits = person.traits
     .map((trait) => {

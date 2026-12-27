@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { archetypeName, FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import { lootTier } from '../../../shared/loot.ts';
 import { itemName } from '../../../shared/crew/cargo.ts';
+import { packSize } from '../../../shared/crew/storage.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
@@ -45,6 +46,8 @@ test('each envoy presents the correct ward, six portraits and the selected Starf
     assert.equal(sheet.match(/aria-pressed="true"/g)?.length, 1);
     assert.match(sheet, /id="sfCard"/);
     assert.ok(sheet.includes(person.name) && sheet.includes(person.birthplace));
+    const pack = packSize(person);
+    assert.ok(sheet.includes(`${pack.name} ${pack.width}×${pack.height}`));
     for (const trait of person.traits) assert.ok(sheet.includes(trait.name));
     assert.match(sheet, /no foundry on file/);
     assert.doesNotMatch(sheet, /evJoin|evPin|evHire|evManifest|data-pay|pledge|aria-label="Health"/i);

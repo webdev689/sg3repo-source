@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FOUNDRY_MODELS, type Foundry } from '../../../shared/armory.ts';
-import { addCargo, moveCargo, type ItemKey } from '../../../shared/crew/cargo.ts';
+import { addCargo, type ItemKey } from '../../../shared/crew/cargo.ts';
 import { boardOf } from '../../../shared/crew/gearDesk.ts';
 import { newRoster, pledge } from '../../../shared/crew/recruitRoster.ts';
+import { transfer } from '../../../shared/crew/storage.ts';
 import { awardGun } from '../../../shared/crew/workshop.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { workshopPanel, type Bench } from './workshopPanel.ts';
@@ -33,7 +34,7 @@ function fixture(foundry: Foundry = 'Jovian') {
   const pack = crew.soldiers[0]!.id;
   const show = (state: Partial<Bench> = {}) => workshopPanel(boardOf(crew), book, { gun: starter.id, pack, ...state });
   const pick = (item: ItemKey) => {
-    const stack = crew.cargo?.find((one) => one.item === item);
+    const stack = boardOf(crew).cargo.find((one) => one.item === item);
     assert.ok(stack);
     return { hold: stack.hold, cell: stack.cell };
   };
@@ -173,7 +174,7 @@ test('a packed sight needs storing first, and dismantling names each recovered f
   Object.assign(stored, { attachments: { sight: { item: 'scope', tier: 4 }, mag: { item: 'light', tier: 2 } } });
   addCargo(crew, 'optic', 0, 1);
   const stack = { hold: crew.soldiers[0]!.id, cell: 0 };
-  moveCargo(crew, pick('optic'), stack);
+  transfer(crew, pick('optic'), stack.hold);
   const packed = show({ gun: spare, picked: stack });
   assert.match(packed, /Store before fitting/);
   assert.doesNotMatch(packed, /Replaces|Preview ·|data-wk="fit"/);

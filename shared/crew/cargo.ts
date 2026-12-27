@@ -41,15 +41,16 @@ export function isPart(key: unknown): key is Part {
 export function isSkin(key: unknown): key is Skin {
   return skins.some((item) => item === key);
 }
+/** Whether the workshop uses it or a shop buys it, as against what a soldier carries to use. */
+export const isGoods = (key: unknown): key is ItemKey =>
+  isPart(key) || (typeof key === 'string' && Object.hasOwn(goods, key));
 export function validStack(key: unknown, tier: unknown, count: unknown): key is ItemKey {
   return (
     typeof count === 'number' &&
     Number.isSafeInteger(count) &&
     count > 0 &&
-    typeof key === 'string' &&
-    (isPart(key)
-      ? typeof tier === 'number' && Number.isInteger(tier) && tier >= 0 && tier < 5
-      : Object.hasOwn(goods, key) && tier === 0)
+    isGoods(key) &&
+    (isPart(key) ? typeof tier === 'number' && Number.isInteger(tier) && tier >= 0 && tier < 5 : tier === 0)
   );
 }
 export const itemName = (key: ItemKey): string => (isPart(key) ? hardware[key][0] : goods[key][0]);
@@ -72,6 +73,7 @@ export function itemInfo(key: ItemKey, tier = 0): string {
     (key === 'scope' ? ' · Snipers only' : '')
   );
 }
+/** A place in the workshop's list of what a hold has. The grid itself is `storage.ts`'s. */
 export interface Address {
   hold: string;
   cell: number;
@@ -82,98 +84,38 @@ export interface Stack extends Address {
   count: number;
 }
 export type Cargo = Stack[];
-/** A berth is a grid of stacks. One space per grade keeps every vessel reward deliverable. */
 export const vessel = 'vessel';
-export const gridSize = (hold: string) => (hold === vessel ? 64 : 12);
-function validCell(crew: Roster, { hold, cell }: Address) {
-  return (
-    (hold === vessel ||
-      crew.soldiers.some((person) => person.id === hold && person.status === 'active' && !person.loan)) &&
-    Number.isInteger(cell) &&
-    cell >= 0 &&
-    cell < gridSize(hold)
+/** The cells the workshop shows of a hold: room for one of everything aboard, and for a Large pack. */
+export const gridSize = (hold: string) => (hold === vessel ? 64 : 42);
+/** The most of anything one place holds. */
+export const STACK_MOST = 65535;
+
+const aboard = (crew: Pick<Roster, 'goods'>, item: ItemKey, tier: number) =>
+  (crew.goods ?? []).filter(
+    (entry) => (entry.where ?? vessel) === vessel && entry.kind === item && entry.tier === tier,
   );
-}
-export function validateCargo(crew: Roster) {
-  if (crew.cargo === undefined) return true;
-  if (!Array.isArray(crew.cargo) || crew.cargo.length > 64 + 12 * crew.soldiers.length) return false;
-  const cells = new Set<string>(),
-    stacks = new Set<string>();
-  for (const stack of crew.cargo) {
-    if (!stack || !validCell(crew, stack) || !validStack(stack.item, stack.tier, stack.count)) return false;
-    const key = stack.hold + '/' + stack.item + '/' + stack.tier,
-      cell = stack.hold + '/' + stack.cell;
-    if (cells.has(cell) || stacks.has(key)) return false;
-    cells.add(cell);
-    stacks.add(key);
-  }
-  return true;
-}
-const matching = (crew: Roster, item: ItemKey, tier: number, hold = vessel) =>
-  crew.cargo?.find((entry) => entry.item === item && entry.tier === tier && entry.hold === hold);
-export const countCargo = (crew: Roster, item: ItemKey, tier = 0) => matching(crew, item, tier)?.count ?? 0;
+export const countCargo = (crew: Pick<Roster, 'goods'>, item: ItemKey, tier = 0) =>
+  aboard(crew, item, tier).reduce((sum, { count }) => sum + count, 0);
+/** One without a place yet goes in the first space aboard (`storageOf`). */
 export function addCargo(crew: Roster, item: ItemKey, tier: number, count: number) {
   if (!validStack(item, tier, count)) throw Error('Invalid cargo.');
-  const cargo = (crew.cargo ??= []),
-    stack = matching(crew, item, tier);
-  if (stack) {
-    if (!Number.isSafeInteger(stack.count + count)) throw Error('Storage limit reached.');
-    stack.count += count;
-  } else {
-    let cell = 0;
-    while (cargo.some((entry) => entry.hold === vessel && entry.cell === cell)) cell++;
-    if (cell >= gridSize(vessel)) throw Error('No free vessel space.');
-    cargo.push({ item, tier, count, hold: vessel, cell });
+  const [stack] = aboard(crew, item, tier);
+  if ((stack?.count ?? 0) + count > STACK_MOST) throw Error('Storage limit reached.');
+  if (stack) stack.count += count;
+  else {
+    crew.itemSerial = (crew.itemSerial ?? 0) + 1;
+    (crew.goods ??= []).push({ id: 'i' + crew.itemSerial.toString(36), kind: item, tier, count });
   }
 }
 export function takeCargo(crew: Roster, item: ItemKey, tier: number, count: number) {
-  const stack = matching(crew, item, tier);
-  if (!stack || !validStack(item, tier, count) || stack.count < count)
+  if (!validStack(item, tier, count) || countCargo(crew, item, tier) < count)
     throw Error('Insufficient stock in vessel storage.');
-  stack.count -= count;
-  if (!stack.count) crew.cargo!.splice(crew.cargo!.indexOf(stack), 1);
-}
-export function moveCargo(crew: Roster, from: Address, to: Address, units?: number) {
-  if (!validCell(crew, from) || !validCell(crew, to)) throw Error('Unavailable storage space.');
-  const locate = ({ hold, cell }: Address) => crew.cargo?.find((entry) => entry.hold === hold && entry.cell === cell);
-  const source = locate(from),
-    target = locate(to);
-  if (!source || source === target) throw Error('Select another space.');
-  const moving = units ?? source.count;
-  if (!Number.isSafeInteger(moving) || moving < 1 || moving > source.count)
-    throw Error('Choose an available quantity.');
-  if (moving < source.count) {
-    if (from.hold === to.hold) throw Error('Move a partial stack to another pack or vessel storage.');
-    const same = matching(crew, source.item, source.tier, to.hold);
-    if (target && target !== same) throw Error('Choose a free space or a matching stack.');
-    if (same) {
-      if (!Number.isSafeInteger(same.count + moving)) throw Error('Storage limit reached.');
-      same.count += moving;
-    } else crew.cargo!.push({ ...to, item: source.item, tier: source.tier, count: moving });
-    source.count -= moving;
-    return;
+  let left = count;
+  for (const stack of aboard(crew, item, tier)) {
+    const taken = Math.min(left, stack.count);
+    [stack.count, left] = [stack.count - taken, left - taken];
   }
-  if (from.hold !== to.hold) {
-    const same = matching(crew, source.item, source.tier, to.hold);
-    if (same) {
-      if (target && target !== same) throw Error('Choose a free space or a matching stack.');
-      if (!Number.isSafeInteger(same.count + source.count)) throw Error('Storage limit reached.');
-      same.count += source.count;
-      crew.cargo!.splice(crew.cargo!.indexOf(source), 1);
-      return;
-    }
-    if (target && matching(crew, target.item, target.tier, from.hold))
-      throw Error('Move to an empty space or the matching stack.');
-  }
-  if (target) Object.assign(target, from);
-  Object.assign(source, to);
-}
-export function returnPacks(crew: Roster) {
-  for (const stack of [...(crew.cargo ?? [])]) {
-    if (validCell(crew, stack)) continue;
-    crew.cargo!.splice(crew.cargo!.indexOf(stack), 1);
-    addCargo(crew, stack.item, stack.tier, stack.count);
-  }
+  crew.goods = crew.goods!.filter((entry) => entry.count);
 }
 export function resale(key: ItemKey) {
   const item = salvage.find((entry) => entry === key);
@@ -189,6 +131,7 @@ export function sellable(crew: Roster) {
   });
 }
 
+/** What a weapon breaks down to. */
 export function yieldFor(tier: number): [Material, number][] {
   const returns: [Material, number][] = [['material', 2 + tier * 2]];
   if (tier >= 2) returns.push(['highGrade', tier - 1]);

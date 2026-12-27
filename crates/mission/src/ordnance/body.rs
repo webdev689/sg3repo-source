@@ -167,8 +167,11 @@ impl Run {
 
     fn fly(&mut self, foe: &mut Enemy, mut toss: Toss, dt: f64) {
         // It comes down on whatever is under it: a crate's top, or the ground.
-        let ground = |run: &Self, x, z, feet| run.under(x, z, feet) - run.crater_depth(x, z);
-        let from = foe.lift - self.crater_depth(foe.x, foe.z);
+        let ground = |run: &Self, x, z, feet| {
+            let y = run.under(x, z, feet);
+            y - run.ground_dig(x, z, y)
+        };
+        let from = foe.lift - self.ground_dig(foe.x, foe.z, foe.lift);
         toss.speed[1] -= 16. * dt;
         let (x, z) = (foe.x + toss.speed[0] * dt, foe.z + toss.speed[2] * dt);
         let open = self.land.as_ref().is_some_and(|land| {
@@ -184,7 +187,7 @@ impl Run {
         foe.lift = self.under(foe.x, foe.z, height);
         height += toss.speed[1] * dt;
         foe.ordeal.tilt += toss.spin * dt;
-        let floor = foe.lift - self.crater_depth(foe.x, foe.z);
+        let floor = foe.lift - self.ground_dig(foe.x, foe.z, foe.lift);
         toss.up = max(0., height - floor);
         // Soil thrown up in its way lifts it. Only one coming down lands.
         if height <= floor && toss.speed[1] <= 0. {

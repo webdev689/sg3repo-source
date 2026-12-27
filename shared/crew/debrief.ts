@@ -2,6 +2,8 @@
 // the effects that stay with them, and the fallen's place in the memorial. Sol Court Recruits v2's debrief, for the
 // people of one commander's crew: whoever else went is worked out the same way for what they did to each other.
 import type { Archetype } from '../armory.ts';
+import { type Recovered, recover } from './recovery.ts';
+import { removeGun } from './storage.ts';
 import { say } from './crewLines.ts';
 import {
   advanceEffects,
@@ -19,8 +21,6 @@ import { type Applicant, deployed, issue, keepManned, returnLoan, type Roster } 
 import { rankForService, rankNames, serviceThresholds } from './serviceRank.ts';
 import type { Sent, Sortie } from './sortie.ts';
 import { unlink } from './training.ts';
-import { returnPacks } from './cargo.ts';
-import { unpack } from './fieldCargo.ts';
 import { storeFind } from './weaponFind.ts';
 
 export interface Settled extends Omit<Sent, 'name' | 'lastStand' | 'limb' | 'gun'>, Checkup {
@@ -28,13 +28,13 @@ export interface Settled extends Omit<Sent, 'name' | 'lastStand' | 'limb' | 'gun
   readonly rank: string;
   readonly effect?: Effect;
 }
-export interface Report extends Omit<Sortie, 'team' | 'weapon'> {
+export interface Report extends Omit<Sortie, 'team' | 'weapon' | 'cargo'> {
   readonly success: boolean;
   /** This commander's own who went. */
   readonly results: readonly Settled[];
   /** Those it brought closer to duty, and by how many milliseconds. */
   readonly saved: readonly { readonly call: string; readonly sooner: number }[];
-  /** The weapon brought home, by its frame and rarity. */
+  /** The first weapon brought home, and what the spares it left no room for were recycled from. */
   readonly found?: {
     readonly variant: number;
     readonly archetype?: Archetype;
@@ -42,6 +42,10 @@ export interface Report extends Omit<Sortie, 'team' | 'weapon'> {
     readonly recycled?: readonly number[];
     readonly converted?: boolean;
   };
+  /** Every loose weapon carried home. Older reports name only the first. */
+  readonly recovered?: Recovered['weapons'];
+  /** What came home for the workshop. */
+  readonly loot?: Recovered['loot'];
 }
 /** One who died, as the vessel remembers them. */
 export interface Fallen {
@@ -116,13 +120,16 @@ function serve(person: Applicant, { status }: Sent, { primary, place }: Sortie, 
 
 /** The weapons that whoever was left behind went with are gone for good, bought or issued. Answers who has none for it,
  *  those who went first: they, or whoever was handed theirs since. */
-function loseGuns(crew: Roster, own: readonly (Member & { person: Applicant })[]): Applicant[] {
+function loseGuns(crew: Roster, sortie: Sortie, own: readonly (Member & { person: Applicant })[]): Applicant[] {
   const left = own.filter(({ sent }) => sent.status === 'left');
   // Old rooms did not name serials. A tracked pad with no serial went with an unowned starter,
   // so a weapon issued meanwhile cannot be the one left behind.
-  const lost = new Set(left.map(({ sent, person }) => sent.gun ?? (sent.shots === undefined ? person.weapon : '')));
-  crew.guns = crew.guns.filter(({ id }) => !lost.has(id));
-  if (crew.market) crew.market.weapons = crew.market.weapons.filter(({ gun }) => gun === undefined || !lost.has(gun));
+  const held = ({ sent, person }: (typeof left)[number]) =>
+    sent.gun ??
+    sortie.cargo?.find((pack) => pack.id === sent.id)?.equipped ??
+    (sent.shots === undefined ? person.weapon : '');
+  const lost = new Set(left.map(held));
+  for (const id of lost) if (id) removeGun(crew, id);
   const everyone = new Set([...own.map(({ person }) => person), ...crew.soldiers]);
   const unarmed = [...everyone].filter((person) =>
     person.weapon ? lost.has(person.weapon) : left.some((member) => member.person === person),
@@ -262,24 +269,28 @@ export function debrief(crew: Roster, sortie: Sortie, now: number, pending: read
   });
   const own = team.filter((member): member is Member & { person: Applicant } => !!member.person);
   if (!own.length) return false;
+  const brought = sortie.cargo && recover(crew, sortie, pending);
   const saved = hasten(crew, new Set(own.map(({ sent }) => sent.id)), ended);
   const results = own.map((member) => settle(member, team, sortie, ended));
   remember(team, sortie);
-  const unarmed = loseGuns(crew, own);
+  const unarmed = loseGuns(crew, sortie, own);
   // Only once everyone who went has their points, as a mentor's are given to their junior too.
   for (const member of own) if (member.found.outcome === 'dead') memorialize(crew, member, own, sortie, ended);
   // Standard issue is free to those who live.
   for (const person of unarmed) if (person.status === 'active' && crew.soldiers.includes(person)) issue(crew, person);
   const { id, place, objective, primary, credits, weapon } = sortie;
   const home = own.some(({ sent }) => sent.status !== 'left');
-  const found = !home || weapon === undefined ? {} : { found: storeFind(crew, sortie, weapon, pending) };
+  const [first] = brought?.weapons ?? [];
+  const find = brought ? first : home && weapon !== undefined ? storeFind(crew, sortie, weapon, pending) : undefined;
+  const found = {
+    ...(find && { found: { ...find, ...(brought?.recycled.length && { recycled: brought.recycled }) } }),
+    ...(first && { recovered: brought!.weapons }),
+    ...(brought?.loot.length && { loot: brought.loot }),
+  };
   const success = primary && sortie.team.some(({ status }) => status === 'standing');
-  const caches = home && sortie.caches;
-  if (caches) unpack(crew, caches);
   file(
     crew,
     {
-      ...(caches && { caches }),
       id,
       at: ended,
       place,
@@ -302,6 +313,5 @@ export function debrief(crew: Roster, sortie: Sortie, now: number, pending: read
   crew.squad.push(...reserves.slice(0, 4 - crew.squad.length));
   if (own.some(({ person, found }) => person.status === 'loan' && found.injury)) returnLoan(crew, now);
   keepManned(crew, now);
-  returnPacks(crew);
   return true;
 }

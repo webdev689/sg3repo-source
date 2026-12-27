@@ -43,7 +43,7 @@ function beside(which: Armed | 'pantherSupply') {
     }
     return state();
   };
-  const car = () => state().vehicles?.find(({ roam }) => roam);
+  const car = () => state().vehicles?.find(({ side, roam }) => side === null && roam);
   const ahead = state().p.yaw;
   tick({ look: [ahead, -0.12] }, 30, { acts: [{ call: which }] });
   tick({ look: [ahead, -0.12] }, 1, { acts: ['ordnance'] });

@@ -80,7 +80,15 @@ impl Run {
         self.tool?;
         self.vehicles
             .iter()
-            .filter(|car| car.alive() && !car.hostile && car.hp < car.full && car.gap(me.x, me.z) < REACH)
+            .filter(|car| {
+                car.alive() && !car.hostile && car.hp > 0. && car.hp < car.full && car.gap(me.x, me.z) < REACH
+            })
+            .filter(|car| {
+                self.land.as_deref().is_none_or(|land| {
+                    (me.motion.height - car.y).abs() < 1.8
+                        && land.sees(&self.damage, [me.x, me.y, me.z], [car.x, car.y + 1., car.z])
+                })
+            })
             .min_by(|a, b| a.gap(me.x, me.z).total_cmp(&b.gap(me.x, me.z)))
             .map(|car| car.id)
     }

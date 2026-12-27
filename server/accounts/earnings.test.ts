@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { CargoSlot } from '../../shared/cargo.ts';
 import { minute, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
 import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { countCargo } from '../../shared/crew/cargo.ts';
-import { contents } from '../../shared/crew/fieldCargo.ts';
+import { rollFind } from '../../shared/crew/weaponFind.ts';
 import { payOf, type Paid } from '../rooms/missionPay.ts';
 import { accounts } from './accountsForTests.ts';
 import { crewOf } from './crews.ts';
@@ -24,6 +25,19 @@ const mission = (id: string, more: Partial<Paid> = {}) => ({
   ...{ alias: 'Mariner', credits: 100, alloy: 10, shards: 20 },
   sortie: sortie(id, [sent({ id: 'other-0', call: 'Vale', name: 'Ivo Moss' })]),
   ...more,
+});
+
+/** What a pack may bring home for the workshop, and a gun found lying there. */
+const goods = [
+  { id: 'field-l0-alloy0-0', kind: 'material', tier: 0, count: 5, x: 0, y: 2 },
+  { id: 'field-l0-weapon0-0', kind: 'grip', tier: 2, count: 1, x: 1, y: 2 },
+] as const;
+const gunIn = (crew: Roster, level: number) => {
+  const { variant, tier, weapon } = rollFind(crew, 'field-w0', level);
+  return { id: 'field-w0', kind: 'weapon', count: 1, x: 0, y: 0, variant, tier, weapon } as const;
+};
+const packOf = ({ id, weapon }: Roster['soldiers'][number], items: readonly CargoSlot[]) => ({
+  ...{ id, equipped: weapon, deployed: [], items },
 });
 
 async function world() {
@@ -206,7 +220,7 @@ test('a commander from before there was a haul is paid as any other', async () =
   assert.deepEqual((await read()).haul, { bank: { credits: 100, alloy: 10 }, paid: [100, 10] });
 });
 
-test('room lots and primary fire reach the account once after reconnect, including a late room retry', async () => {
+test('a room’s packs and primary fire reach the account once after reconnect, including a late room retry', async () => {
   const { pays, crew } = await world();
   const before = await crew();
   const lead = before.soldiers[0]!;
@@ -220,19 +234,14 @@ test('room lots and primary fire reach the account once after reconnect, includi
     cause: null,
   } as const;
   const team = [{ id: lead.id, call: lead.call, name: lead.name, held: lead.weapon, seat: 0 }];
-  const first = [
-    { kind: 'weapon', seed: 13 },
-    { kind: 'alloy', seed: 17 },
-  ] as const;
+  const first = [gunIn(before, 1), ...goods];
   const flight = (n: number, starts = 3 * n) => {
     const result = {
       primary: true,
       won: true,
-      credits: [0],
       alloy: 2,
       shards: 0,
-      weapons: n ? [] : [0],
-      caches: [n ? [] : first],
+      cargo: [{ deployed: [], items: n ? [] : first }],
       team: [
         {
           status: 'standing',
@@ -261,14 +270,17 @@ test('room lots and primary fire reach the account once after reconnect, includi
   assert.equal(home.guns.length, before.guns.length + 1);
   assert.equal(home.guns[0]!.xp, 600);
   assert.equal(home.reports.length, 5);
-  assert.deepEqual(home.reports.at(-1)!.caches, first);
-  for (const { item, tier, count } of first.flatMap(contents)) assert.equal(countCargo(home, item, tier), count);
+  assert.deepEqual(home.reports.at(-1)!.loot, [
+    { item: 'material', tier: 0, count: 5 },
+    { item: 'grip', tier: 2, count: 1 },
+  ]);
+  assert.deepEqual([countCargo(home, 'material'), countCargo(home, 'grip', 2)], [5, 1]);
   assert.deepEqual(await crew(), home);
   const again = flight(0);
   assert.equal(await pays({ ...again, sortie: { ...again.sortie, id: 'overlap' } }), true);
   const checked = await crew();
   assert.equal(checked.guns[0]!.xp, 600);
-  assert.deepEqual(checked.cargo, home.cargo);
+  assert.deepEqual(checked.goods, home.goods);
   assert.equal(checked.guns.length, home.guns.length);
   for (let i = 5; i < 10; i++) assert.equal(await pays(flight(i)), true);
   const capped = await crew();
@@ -279,7 +291,6 @@ test('a reconnect settles more than one report screen of finds once and clears a
   const { pays, read, crew, database, id } = await world();
   const before = await crew();
   const first = before.soldiers[0]!;
-  const firstCache = { kind: 'alloy', seed: 23 } as const;
   const receipt = (i: number) => {
     const data = { credits: 10, alloy: 0, shards: 0, ...flownFor(i * 3, i * 3 + 2) };
     const people = [sent(first, { gun: first.weapon, shots: 1 })];
@@ -288,7 +299,7 @@ test('a reconnect settles more than one report screen of finds once and clears a
       sortie: sortie('away' + i, people, {
         at: data.until,
         credits: data.credits,
-        ...(i === 0 && { weapon: 2, caches: [firstCache] }),
+        ...(i === 0 && { cargo: [packOf(first, [gunIn(before, 2), ...goods])] }),
       }),
     });
   };
@@ -302,13 +313,13 @@ test('a reconnect settles more than one report screen of finds once and clears a
   assert.equal(settled.guns[0]!.xp, 19 * 11);
   assert.equal(settled.soldiers[0]!.missions, first.missions + 19);
   assert.equal(settled.reports.length, 12);
-  for (const { item, tier, count } of contents(firstCache)) assert.equal(countCargo(settled, item, tier), count);
+  assert.deepEqual([countCargo(settled, 'material'), countCargo(settled, 'grip', 2)], [5, 1]);
   assert.deepEqual(await crew(), settled, 'only the twelve latest reports are visible');
   await pays(receipt(19));
   assert.equal((await queue()).sorties.length, 1);
   assert.equal(await pays(receipt(0)), true);
   assert.deepEqual((await read()).haul.paid, [200, 0]);
-  assert.deepEqual((await crew()).cargo, settled.cargo);
+  assert.deepEqual((await crew()).goods, settled.goods);
   for (let i = 20; i < 155; i++) {
     await pays(receipt(i));
     if (i % 12 === 0) await crew();
@@ -418,8 +429,7 @@ test('replacing a slot while a flight is paying transfers no earnings to the new
       mission('last', {
         seed: 9,
         sortie: sortie('last', [sent(lead, { gun: lead.weapon, shots: 50 })], {
-          weapon: 4,
-          caches: [{ kind: 'alloy', seed: 15 }],
+          cargo: [packOf(lead, goods)],
         }),
       }),
     );
@@ -432,7 +442,52 @@ test('replacing a slot while a flight is paying transfers no earnings to the new
     assert.equal(next.reports.length, 0);
     assert.equal(next.guns.length, 1);
     assert.equal(next.guns[0]!.xp, 0);
-    assert.equal(next.cargo, undefined);
+    assert.equal(countCargo(next, 'material'), 0);
     assert.equal(next.shards ?? 0, 0);
   }
+});
+
+test('a delayed receipt cannot pay the same manifest again after its full inventory rolls off the queue', async () => {
+  const { pays, crew, read } = await world();
+  const lead = (await crew()).soldiers[0]!;
+  const cargo = [packOf(lead, goods)];
+  const first = mission('m0', { sortie: sortie('m0', [sent(lead)], { cargo }) });
+  assert.ok(await pays(first));
+  assert.equal(countCargo(await crew(), 'material'), 5);
+  for (let i = 1; i <= 4; i++) {
+    assert.ok(await pays(mission('m' + i)));
+    await crew();
+  }
+  const before = await crew();
+  const file = await read();
+  assert.ok(await pays(first));
+  assert.deepEqual(await read(), file);
+  assert.deepEqual(await crew(), before);
+});
+
+test('overlapping field reports pay for the carried serial once without copying newly recovered gear', async () => {
+  const { pays, crew, database, id } = await world();
+  const lead = (await crew()).soldiers[0]!;
+  const cargo = [
+    {
+      id: lead.id,
+      equipped: lead.weapon,
+      deployed: ['i9'],
+      items: [
+        { id: 'i9', kind: 'medkit' as const, tier: 0, count: 1, x: 0, y: 0 },
+        { id: 'field-extra', kind: 'material' as const, tier: 0, count: 3, x: 3, y: 0 },
+      ],
+    },
+  ];
+  const receipt = (name: string) =>
+    mission(name, { ...flownFor(2, 12), sortie: sortie(name, [sent(lead, { gun: lead.weapon })], { cargo }) });
+  assert.ok(await pays(receipt('first')));
+  assert.ok(await pays(receipt('overlapping')));
+  const row = await database.prepare('SELECT body FROM earnings WHERE account_id = ?1').bind(id).first<Row>();
+  const { sorties } = JSON.parse(row!.body) as Earnings;
+  assert.deepEqual(
+    sorties.at(-1)!.cargo?.[0]?.items.map(({ id }) => id),
+    ['i9'],
+  );
+  assert.equal(countCargo(await crew(), 'material'), 3);
 });

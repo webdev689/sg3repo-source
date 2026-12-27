@@ -16,10 +16,10 @@ use crate::vehicle::{Frame, Vehicle};
 use alloc::vec::Vec;
 
 /// Seconds between two looks round, and how much nearer than whoever it is on another has to be.
-const LOOKS: f64 = 0.25;
-const KEEPS: f64 = 0.7;
+pub(super) const LOOKS: f64 = 0.25;
+pub(super) const KEEPS: f64 = 0.7;
 /// How far each frame's gun sees, metres.
-const fn sight(frame: Frame) -> f64 {
+pub(super) const fn sight(frame: Frame) -> f64 {
     match frame {
         Frame::Panther => 62.,
         Frame::Meerkat => 84.,
@@ -27,10 +27,10 @@ const fn sight(frame: Frame) -> f64 {
     }
 }
 /// A Panther's warning, its burst, a round's share of a second, and its rest between two.
-const WARN: f64 = 0.95;
-const BURST: u32 = 6;
-const BEAT: f64 = 0.14;
-const REST: f64 = 2.6;
+pub(super) const WARN: f64 = 0.95;
+pub(super) const BURST: u32 = 6;
+pub(super) const BEAT: f64 = 0.14;
+pub(super) const REST: f64 = 2.6;
 /// How fast its aim follows whoever it fires at, metres a second, and how near a round has to pass one of the squad.
 const TRACKS: f64 = 3.;
 const NEAR: f64 = 0.55;
@@ -40,10 +40,10 @@ const CUTS: f64 = 1.2;
 const LUCK: f64 = 0.4;
 const DENTS: f64 = 4.;
 /// A Meerkat's warning, the last of it with the gun still, how long its breech is open and how long it takes to shut.
-const LAY: f64 = 1.7;
+pub(super) const LAY: f64 = 1.7;
 const STILL: f64 = 0.45;
 pub(super) const OPEN: f64 = 2.6;
-const RELOAD: f64 = 1.8;
+pub(super) const RELOAD: f64 = 1.8;
 /// A shell's flight, metres a second, and what it does where it bursts: how far it reaches, what it takes at the middle
 /// of one of the squad, of a soldier and of a hull.
 const FLIGHT: f64 = 120.;
@@ -102,7 +102,7 @@ impl Shell {
 }
 
 impl Crew {
-    fn turn(&mut self, duty: Duty) {
+    pub(super) fn turn(&mut self, duty: Duty) {
         (self.duty, self.age) = (duty, 0.);
     }
 
@@ -328,7 +328,7 @@ impl Conquest {
     }
 
     /// Nearest intersection for rifles, turrets and shells, in ray lengths, with the struck vehicle if any.
-    pub(super) fn first_hit(run: &Run, source: Option<u32>, from: [f64; 3], line: [f64; 3]) -> (f64, Option<u32>) {
+    pub(crate) fn first_hit(run: &Run, source: Option<u32>, from: [f64; 3], line: [f64; 3]) -> (f64, Option<u32>) {
         let mut stop = 1.;
         if let Some(land) = run.land.as_deref() {
             stop = min(stop, run.land_reach(land, from, line, max(0.1, hypot(&line))));

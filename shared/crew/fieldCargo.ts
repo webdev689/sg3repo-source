@@ -1,7 +1,6 @@
-import { addCargo, parts, skins, salvage, type ItemKey } from './cargo.ts';
+import { parts, skins, salvage, type ItemKey } from './cargo.ts';
 import type { FindKind } from '../missionPay.ts';
 import { roll } from './recruitIdentity.ts';
-import type { Roster } from './recruitRoster.ts';
 export interface Cache {
   readonly kind: FindKind;
   readonly seed: number;
@@ -12,21 +11,9 @@ export interface Parcel {
   count: number;
 }
 
-export function validCaches(value: unknown): value is Cache[] {
-  if (!Array.isArray(value) || value.length > 32) return false;
-  const seen = new Set<number>();
-  for (const cache of value as unknown[]) {
-    if (!cache || typeof cache !== 'object' || !('seed' in cache) || !('kind' in cache)) return false;
-    const { seed, kind } = cache;
-    if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff || seen.has(seed))
-      return false;
-    if (kind !== 'weapon' && kind !== 'alloy' && kind !== 'shards') return false;
-    seen.add(seed);
-  }
-  return true;
-}
 /** An alloy cache contains trade goods and stock. A weapon case always holds a graded part.
- * The mission's seat and cache index are already in its seed. Never redraw on opening a menu. */
+ * The mission's seat and cache index are already in its seed. It is rolled once, for the launch manifest
+ * (`flightCargo.ts`). */
 export function contents({ kind, seed }: Cache) {
   const parcels: Parcel[] = [];
   const pick = (label: string) => roll('field cargo', kind, seed, label);
@@ -50,17 +37,13 @@ export function contents({ kind, seed }: Cache) {
   return parcels;
 }
 /** Preserve first-seen order. A grade is part of the stack identity, just as in vessel storage. */
-export function recoveredStacks(caches: readonly Cache[]) {
+export function stacked(parcels: readonly Parcel[]): Parcel[] {
   const stacks = new Map<string, Parcel>();
-  for (const parcel of caches.flatMap(contents)) {
+  for (const parcel of parcels) {
     const key = parcel.item + '/' + parcel.tier;
     const old = stacks.get(key);
     if (old) old.count += parcel.count;
-    else stacks.set(key, parcel);
+    else stacks.set(key, { ...parcel });
   }
   return [...stacks.values()];
-}
-export function unpack(crew: Roster, caches: readonly Cache[]) {
-  if (!validCaches(caches)) throw Error('Invalid field manifest.');
-  for (const { item, tier, count } of recoveredStacks(caches)) addCargo(crew, item, tier, count);
 }

@@ -44,7 +44,11 @@ impl Run {
             self.wall_hit(eye, [me.x - eye[0], me.y - eye[1], me.z - eye[2]], 1.).is_none()
         };
         let seen = far < SEES && (far < FEELS || look());
-        foe.lost = if seen || foe.hurt > 0. { 0. } else { min(99., foe.lost + dt) };
+        foe.lost = if seen || (foe.hurt > 0. && foe.field_hit.is_none_or(|at| self.t - at > 0.2)) {
+            0.
+        } else {
+            min(99., foe.lost + dt)
+        };
         let hunts = foe.lost < RECALLS || hold.finished() && far < HUNTS;
         match hold.barring(foe.x, foe.z) {
             Some(gate) if !(hunts && far < 1.4) => Quarry::Gate(gate),

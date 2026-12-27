@@ -100,7 +100,8 @@ impl Run {
     }
 
     pub(crate) fn rifle_origin(&self, foe: &Enemy) -> f64 {
-        foe.lift + self.rifle_floor(foe.x, foe.z) + 0.018
+        let feet = if self.land.is_some() { self.soles(foe) } else { foe.lift + self.rifle_floor(foe.x, foe.z) };
+        feet + 0.018
     }
 
     /// Only a run with no nearer obstruction may interrupt an ongoing fall.

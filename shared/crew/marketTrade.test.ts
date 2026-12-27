@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addCargo, countCargo, itemName, materials } from './cargo.ts';
+import { addCargo, countCargo, itemName, materials, STACK_MOST } from './cargo.ts';
 import { enlist } from './crewForTests.ts';
 import { marketKey, type MarketId } from './market.ts';
 import { marketDesk, type MarketOrder } from './marketDesk.ts';
@@ -182,7 +182,7 @@ test('Pawn only buys vessel salvage. The amount and both payouts are bound to th
 test('failed purchases and sales preserve stock, balances, and inventories', () => {
   const { saved, buy, arrange } = setup();
   arrange((crew) => {
-    addCargo(crew, 'material', 0, Number.MAX_SAFE_INTEGER);
+    addCargo(crew, 'material', 0, STACK_MOST);
     addCargo(crew, 'wire', 0, 1);
     crew.credits = Number.MAX_SAFE_INTEGER;
   });

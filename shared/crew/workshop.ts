@@ -5,7 +5,6 @@ import {
   isPart,
   isSkin,
   itemName,
-  moveCargo,
   takeCargo,
   validStack,
   yieldFor,
@@ -21,6 +20,7 @@ import { roll } from './recruitIdentity.ts';
 import { requireGunSpace, storeGun, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { crewRow as row } from './starfarer.ts';
+import { breakGun, transfer } from './storage.ts';
 import { compatible, rollTraits } from './weaponKit.ts';
 
 export { yieldFor };
@@ -49,7 +49,7 @@ export type Modification =
   | { kind: 'skin'; skin: Skin }
   | { kind: 'upgrade' | 'push' | 'dismantle' };
 export type WorkshopAction =
-  ({ gun: string } & Modification) | { kind: 'move'; from: Address; to: Address; units?: number };
+  ({ gun: string } & Modification) | { kind: 'move'; from: Address; to: string; units?: number };
 export type WorkshopOrder = WorkshopAction & { revision: string };
 function address(raw: unknown) {
   if (!row(raw)) return;
@@ -62,11 +62,10 @@ export function workshopOrder(raw: Record<string, unknown>): WorkshopOrder | und
   const { revision, kind, gun, slot, item, tier, skin } = raw;
   if (typeof revision !== 'string') return;
   if (kind === 'move') {
-    const from = address(raw['from']),
-      to = address(raw['to']);
-    const units = raw['units'];
+    const { to, units } = raw;
+    const from = address(raw['from']);
     if (units !== undefined && (typeof units !== 'number' || !Number.isSafeInteger(units) || units < 1)) return;
-    if (from && to) return { revision, kind, from, to, ...(units !== undefined && { units }) };
+    if (from && typeof to === 'string') return { revision, kind, from, to, ...(units !== undefined && { units }) };
     return;
   }
   if (typeof gun !== 'string' || !/^g[a-z0-9]+$/.test(gun)) return;
@@ -108,7 +107,7 @@ export function upgradePlan({ level, xp, plus = 0, failures = 0 }: MarketWeapon)
 }
 
 function change(crew: Roster, order: WorkshopAction) {
-  if (order.kind === 'move') return moveCargo(crew, order.from, order.to, order.units);
+  if (order.kind === 'move') return transfer(crew, order.from, order.to, order.units);
   const gun = crew.guns.find(
     (copy) =>
       copy.id === order.gun && copy['owner'] === crew.commander && !copy['lost'] && !copy['loan'] && !copy['loanTo'],
@@ -120,11 +119,8 @@ function change(crew: Roster, order: WorkshopAction) {
   switch (order.kind) {
     case 'dismantle': {
       if (crew.soldiers.some((person) => person.weapon === gun.id)) throw Error('Equip another weapon first.');
-      for (const { item, tier } of Object.values(parts)) addCargo(crew, item, tier, 1);
-      for (const [item, count] of yieldFor(weapon.tier)) addCargo(crew, item, 0, count);
-      if (crew.market) crew.market.weapons = crew.market.weapons.filter((entry) => entry.gun !== gun.id);
-      crew.guns.splice(crew.guns.indexOf(gun), 1);
-      return;
+      if (gun.locked) throw Error('Unlock this weapon in storage first.');
+      return breakGun(crew, gun.id);
     }
     case 'fit':
     case 'remove': {

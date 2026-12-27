@@ -345,12 +345,22 @@ impl Run {
 
     /// Everything near it at once, unless something solid stands between.
     pub(crate) fn lob_bursts(&mut self, burst: Burst, shot: &Shot) {
+        self.burst_lands(burst, shot, false);
+    }
+
+    /// A relief crew has the same shell and cover tests. Its fire cannot clear the squad's objective
+    /// or wound the squad. The ground bears the same damage and nearby patrols hear it.
+    pub(crate) fn relief_burst(&mut self, burst: Burst) {
+        self.burst_lands(burst, &SHELL, true);
+    }
+
+    fn burst_lands(&mut self, burst: Burst, shot: &Shot, relief: bool) {
         let at = along(burst.at, burst.way, 0.12);
         let [x, y, z] = at;
         let from = [x, y + 0.12, z];
         let stuff = burst.met.as_ref().map_or("soil", |met| self.stuff_of(met));
         self.happened(shot.what, at, burst.way, stuff, 1.);
-        self.works.noises.push(([x, z], FRAG));
+        self.works.noises.push((at, FRAG));
         let before = self.kills;
         for index in 0..self.host.len() {
             let foe = &self.host[index];
@@ -364,18 +374,24 @@ impl Run {
             if harm == 0. || !seen(0.75) && !seen(0.3) {
                 continue;
             }
+            if relief {
+                self.faction_hit(index, harm);
+                continue;
+            }
             if foe.kind == Kind::Nest {
                 self.pound(index, harm);
                 continue;
             }
             self.lob_throws(index, harm, at, [far, shot.reach]);
         }
-        self.blast_hulls(at, shot.reach, shot.hull);
-        if self.kills > before {
-            self.hit_kind = HitKind::Kill;
+        if !relief {
+            self.blast_hulls(at, shot.reach, shot.hull);
+            if self.kills > before {
+                self.hit_kind = HitKind::Kill;
+            }
+            self.lob_hurts(from, at, shot);
+            self.others_too(|run| run.lob_hurts(from, at, shot));
         }
-        self.lob_hurts(from, at, shot);
-        self.others_too(|run| run.lob_hurts(from, at, shot));
         // The world is cut last, so that what it breaks has sheltered what stood behind it.
         if burst.met.is_some_and(|met| met.solid.is_some()) {
             self.shoot_land(along(burst.at, burst.line, -0.1), burst.line, 0.6, 4);

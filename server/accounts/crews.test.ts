@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { sent, sortie } from '../../shared/crew/crewForTests.ts';
 import type { CrewOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner, type CommanderFile } from '../../shared/crew/crewOwner.ts';
+import { countCargo } from '../../shared/crew/cargo.ts';
 import { boardOf, gearDesk } from '../../shared/crew/gearDesk.ts';
 import { marketKey } from '../../shared/crew/market.ts';
 import { marketDesk } from '../../shared/crew/marketDesk.ts';
@@ -407,5 +408,35 @@ test('a weapon loss committed while a fitting order waits prevents recovery of t
   const after = JSON.parse((await crew()).body['crew'] as string) as Roster;
   assert.equal(after.reports[0]!.id, lost.id);
   assert.ok(!after.guns.some(({ id }) => id === gun));
-  assert.deepEqual(after.cargo, before.cargo);
+  assert.equal(countCargo(after, 'laser', 4), 0);
+});
+
+test('the accounts settle extracted cargo and enforce desk ownership, materials, stale revisions and the XP gate', async () => {
+  const { crew, deps, id: account } = await world();
+  const page = (body: unknown) =>
+    gearDesk(() => ({ getItem: () => body as string, setItem: () => assert.fail() }), 'Mariner')!;
+  const before = page((await crew()).body['crew']);
+  const [lead] = before.crew,
+    { id } = lead!;
+  const pack = { id, deployed: [], items: [{ id: 'field-f', kind: 'frag', x: 2, y: 1, tier: 0, count: 2 } as const] };
+  const went = sent(lead!, { gun: before.guns[0]!.id, shots: 1 });
+  const flight = sortie('m1', [went], { credits: 1200, cargo: [pack] });
+  const receipt = JSON.stringify({ alias: file.alias, credits: 1200, alloy: 8, shards: 0, sortie: flight });
+  for (let retry = 0; retry < 2; retry++) assert.ok(await pay(deps.database, account, savedGame(0), receipt));
+  const aboard = page((await crew()).body['crew']);
+  const [item] = aboard.storage[id]!.items;
+  assert.ok(item);
+  const serial = aboard.guns[0]!.id;
+  const order = (revision: string, cargo: unknown) => ({ desk: 'gear', order: { id, revision, cargo } });
+  const upgrade = (revision: string) => ({ desk: 'workshop', order: { revision, kind: 'upgrade', gun: serial } });
+  assert.match(String((await crew(upgrade(aboard.revision))).body['refused']), /Insufficient stock/);
+  const scrap = order(aboard.revision, { action: 'dismantle', from: id, item: item.id, count: 9999, tier: 4 });
+  const paid = page((await crew(scrap)).body['crew']);
+  const held = (board: typeof paid) => board.cargo.find((stack) => stack.item === 'material')?.count;
+  assert.equal(held(paid), 2);
+  assert.match(String((await crew(scrap)).body['refused']), /changed/);
+  const after = page((await crew(upgrade(paid.revision))).body['crew']);
+  assert.deepEqual([held(after), after.guns[0]!.weapon!.level, after.guns[0]!.weapon!.xp], [undefined, 2, 0]);
+  assert.match(String((await crew(upgrade(after.revision))).body['refused']), /not ready/);
+  assert.deepEqual(page((await crew()).body['crew']), after);
 });

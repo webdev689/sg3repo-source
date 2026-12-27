@@ -95,3 +95,16 @@ fn bytes_that_are_no_turns_are_refused() {
     assert!(read > 100, "no bytes were ever read");
     assert!(turns(&[AWAY]).is_none() && turns(&[LOOK, 0, 0, 192, 127, 0, 0, 0, 0]).is_none());
 }
+
+#[test]
+fn cargo_uses_the_full_word_and_never_repeats_on_a_held_turn() {
+    let acts = alloc::vec![Act::Cargo(1), Act::Take { slot: 2 }, Act::Cargo(u32::MAX)];
+    let order = Turn::of(&Input { acts: acts.clone(), ..Input::default() });
+    let mut bytes = Vec::new();
+    Pen::default().write(&mut bytes, 0, Some(&(1, order)));
+    let read = turns(&bytes).unwrap();
+    assert_eq!(read[0].1.acts, acts);
+    assert!(read[0].1.held_on().acts.is_empty());
+    assert!(turns(&bytes[..bytes.len() - 1]).is_none());
+    assert!(turns(&[ACTS, 1, 4, 0, 0, 0, 0]).is_none());
+}

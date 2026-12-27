@@ -1,6 +1,7 @@
 // What the rules tell of the soldiers who go down beside the player (`crates/mission/src/squad`), and the guns they
 // go down with.
 import type { ArmoryChoice, ArmoryState } from '../../../shared/armory.ts';
+import type { flightCargo } from '../../../shared/crew/flightCargo.ts';
 import type { FieldRecord } from '../../../shared/crew/fieldSources.ts';
 import type { Well } from './enemies.ts';
 import type { Gun, MissionState } from './mission.ts';
@@ -12,6 +13,7 @@ export interface Kits {
   readonly me: ArmoryChoice | null;
   readonly mates: readonly ArmoryChoice[];
   readonly soldiers?: readonly FieldRecord[];
+  readonly cargo?: ReturnType<typeof flightCargo>;
 }
 
 /** How a soldier on the ground is, for how many seconds, and the pad of whoever is seeing to them. */

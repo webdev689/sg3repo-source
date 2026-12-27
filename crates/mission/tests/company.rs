@@ -29,7 +29,8 @@ fn a_company_is_four_soldiers_at_most_and_every_squadmate_is_somebodys() {
         let kit = Loadout::new(Gun::Dorset, 0, 0).expect("a gun");
         let mates = mates.iter().map(|&owner| (owner, kit)).collect();
         let worlds = Worlds::default();
-        let manifest = Manifest { commanders: vec![commander; seats], mates, soldiers: Vec::new(), worlds };
+        let manifest =
+            Manifest { cargo: None, commanders: vec![commander; seats], mates, soldiers: Vec::new(), worlds };
         Run::company(land, operation, &manifest, SEED).is_some()
     };
     assert!(run(1, &[]) && run(1, &[0, 0, 0]) && run(2, &[0, 1]) && run(4, &[]));

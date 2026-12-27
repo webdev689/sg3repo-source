@@ -1,6 +1,6 @@
 // The mission at a landing site, as whoever chooses it, the page that flies it and the room that runs it all make it:
 // the same kind, difficulty and seed give the same ground wherever they are made.
-import { type MakeGround, type Planned, sameTerrain, type Spot } from '../../../../shared/rooms/rally.ts';
+import { type MakeGround, type Planned, sameGarrison, sameTerrain, type Spot } from '../../../../shared/rooms/rally.ts';
 import { conquestGround } from './conquestGround.ts';
 import { planConquest, type ConquestPlan } from './conquestPlan.ts';
 import { holdGround, holdRegion, type HoldGround } from './holdGround.ts';
@@ -31,8 +31,13 @@ let kept: { readonly named: Omit<Planned, 'drop'>; readonly made: Surveyed } | u
  *  is no landing for it. */
 export function survey(named: Omit<Planned, 'drop'>): Surveyed {
   const { at, kind, level, cause } = named;
-  // A place to hold is the same on every day, whoever comes for it.
-  const holding = kind === 'hold' && kept?.named.kind === kind && kept.named.at === at && kept.named.level === level;
+  // A hold keeps its town across days. Its garrison can change with the war.
+  const holding =
+    kind === 'hold' &&
+    kept?.named.kind === kind &&
+    kept.named.at === at &&
+    kept.named.level === level &&
+    sameGarrison(kept.named, named);
   if (!kept || (!holding && !sameTerrain(kept.named, named))) kept = { named, made: afresh(named) };
   // Marks can change during planning. Keep the surveyed terrain and replace only the immutable orders.
   const { made } = kept;
@@ -48,11 +53,11 @@ function afresh({ at, kind, level, day, won, cause }: Omit<Planned, 'drop'>): Su
   if (last?.at !== at) last = { at };
   if (kind === 'hold') {
     const region = (last.walled ??= holdRegion(province, site.seed));
-    return { kind, level, seed: site.seed, ground: holdGround(region, level) };
+    return { kind, level, seed: site.seed, ground: holdGround(region, level, cause?.field) };
   }
   const region = (last.open ??= generateRegion(province, site.seed, shape)),
     seed = missionSeed(site, day, won);
-  if (kind === 'open') return { kind, level, seed, plan: planSortie(region, seed, level) };
+  if (kind === 'open') return { kind, level, seed, plan: planSortie(region, seed, level, cause?.field) };
   if (!cause?.sides) throw new Error(`nobody fights over ${at}`);
   return { kind, level, seed, plan: planConquest(region, seed, level, cause.sides) };
 }

@@ -13,8 +13,22 @@ type Send = (voice: string, pan: number, gain: number) => void;
 type Place = (voice: string, x: number, z: number, half: number) => void;
 type Run = Pick<
   MissionState,
-  't' | 'step' | 'dead' | 'paused' | 'p' | 'soldier' | 'host' | 'support' | 'loot' | 'incoming' | 'brought' | 'conquest'
+  | 't'
+  | 'step'
+  | 'dead'
+  | 'paused'
+  | 'p'
+  | 'soldier'
+  | 'host'
+  | 'support'
+  | 'loot'
+  | 'incoming'
+  | 'brought'
+  | 'conquest'
+  | 'front'
 >;
+
+const allies = ({ conquest, front }: Run) => conquest?.friends ?? front?.friends;
 
 /** For each enemy: its footstep, how far it goes to each, metres, and how far off it is heard at half its level. A
  *  skitterling's is one run of many legs, and a nest has none. */
@@ -86,8 +100,9 @@ export class MomentTrack {
     const nearest = new Nearest(run.p),
       before = new Map(last.host.map((foe) => [foe.id, foe]));
     this.steps(run.host, before, nearest);
-    if (run.conquest?.friends && last.conquest?.friends)
-      this.steps(run.conquest.friends, new Map(last.conquest.friends.map((ally) => [ally.id, ally])), nearest, true);
+    const friends = allies(run),
+      earlier = allies(last);
+    if (friends && earlier) this.steps(friends, new Map(earlier.map((ally) => [ally.id, ally])), nearest, true);
     this.voices(run, before, nearest);
     nearest.sound(place);
     rounds(run, last, place);
@@ -164,7 +179,7 @@ function rounds(run: Run, last: Run, place: Place): void {
   let surface = 22,
     hitX = 0,
     hitZ = 0;
-  for (const army of [run.host, run.conquest?.friends ?? []]) {
+  for (const army of [run.host, allies(run) ?? []]) {
     for (const { rifle, x, z } of army) {
       if (!rifle || rifle.fired === null || rifle.fired > t) continue;
       const { launch, tracer, fired, impact } = rifle;

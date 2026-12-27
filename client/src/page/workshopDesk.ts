@@ -103,21 +103,12 @@ export function openWorkshop(
     waiting = true;
     const last = current();
     const moving = change.kind === 'move' && atCell(board, change.from);
-    const destination =
-      change.kind === 'move' && moving
-        ? (board.cargo?.find(
-            (stack) =>
-              moving.hold !== change.to.hold &&
-              stack.hold === change.to.hold &&
-              stack.item === moving.item &&
-              stack.tier === moving.tier,
-          ) ?? change.to)
-        : undefined;
-    const focus = destination
-      ? '[data-hold="' + destination.hold + '"] [data-cell="' + destination.cell + '"]'
-      : change.kind === 'fit' || change.kind === 'remove'
-        ? '[data-mount="' + (change.kind === 'fit' ? hardware[change.item][1] : change.slot) + '"]'
-        : '[data-serial][aria-pressed=true]';
+    let focus =
+      change.kind === 'move'
+        ? '[data-hold="' + change.from.hold + '"] [data-cell="' + change.from.cell + '"]'
+        : change.kind === 'fit' || change.kind === 'remove'
+          ? '[data-mount="' + (change.kind === 'fit' ? hardware[change.item][1] : change.slot) + '"]'
+          : '[data-serial][aria-pressed=true]';
     const msg = {
       move: 'Cargo transferred.',
       fit: 'Part fitted. Replaced parts return to vessel storage.',
@@ -130,6 +121,13 @@ export function openWorkshop(
     try {
       dialog.setAttribute('aria-busy', 'true');
       board = await submit({ ...change, revision: board.revision });
+      const moved =
+        change.kind === 'move' &&
+        moving &&
+        board.cargo.find(
+          (stack) => stack.hold === change.to && stack.item === moving.item && stack.tier === moving.tier,
+        );
+      if (moved) focus = '[data-hold="' + moved.hold + '"] [data-cell="' + moved.cell + '"]';
       clear();
       if (!board.guns.some((gun) => gun.id === state.gun)) {
         const next = board.guns.find((copy) => matchesFilter(copy, state.filter));
@@ -161,21 +159,10 @@ export function openWorkshop(
     if (cell && hold) return { hold, cell: Number(cell.dataset['cell']) };
     return;
   }
-  function move(to: Address, from = state.picked) {
+  function move(to: string, from = state.picked) {
     const units = from && atCell(board, from) === atCell(board, state.picked) ? state.units : undefined;
-    if (from && atCell(board, from)) void send({ kind: 'move', from, to, ...(units !== undefined && { units }) });
-  }
-  function transfer(hold: string) {
-    const stack = atCell(board, state.picked);
-    if (!stack || !hold) return;
-    const matching = board.cargo?.find(
-      (other) => other.item === stack.item && other.hold === hold && other.tier === stack.tier,
-    );
-    let cell = matching?.cell ?? 0;
-    if (!matching) while (cell < gridSize(hold) && atCell(board, { hold, cell })) cell++;
-    if (cell >= gridSize(hold))
-      return report((hold === vessel ? 'Vessel storage' : 'Pack') + ' full. Choose an occupied cell to swap.');
-    move({ hold, cell });
+    if (to && from && atCell(board, from) && from.hold !== to)
+      void send({ kind: 'move', from, to, ...(units !== undefined && { units }) });
   }
   function action(id: string) {
     const picked = atCell(board, state.picked);
@@ -188,7 +175,7 @@ export function openWorkshop(
       if (pane) pane.scrollTop = 0;
       return;
     }
-    if (id === 'store' || id === 'pack') return transfer(id === 'store' ? vessel : state.pack);
+    if (id === 'store' || id === 'pack') return move(id === 'store' ? vessel : state.pack);
     if (id === 'skin' || id === 'push' || id === 'dismantle') {
       state.confirm = id;
       return paint();
@@ -245,7 +232,7 @@ export function openWorkshop(
     if (!address) return;
     const picked = atCell(board, state.picked),
       dest = atCell(board, address);
-    if (picked && (!dest || picked.hold !== address.hold)) return move(address);
+    if (picked && picked.hold !== address.hold) return move(address.hold);
     clear();
     if (dest && picked !== dest) state.picked = address;
     paint('[data-hold="' + address.hold + '"] [data-cell="' + address.cell + '"]');
@@ -286,7 +273,7 @@ export function openWorkshop(
     const to = cellOf(event.target),
       part = atCell(board, drag);
     const mount = event.target.closest<HTMLElement>('[data-mount]')?.dataset['mount'];
-    if (to && part !== atCell(board, to)) move(to, drag);
+    if (to) move(to.hold, drag);
     if (mount && part?.hold !== vessel) report('Store the part in vessel storage before fitting it.');
     if (mount && part && part.hold === vessel && isPart(part.item)) {
       const slot = hardware[part.item][1];

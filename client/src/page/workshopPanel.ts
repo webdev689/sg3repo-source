@@ -42,7 +42,7 @@ export interface Bench {
 const keys = Object.keys(slots) as Slot[];
 const number = (n: number) => Number(n.toFixed(2)).toString();
 const amount = (board: GearBoard, item: ItemKey) =>
-  board.cargo?.find((value) => value.item === item && value.hold === vessel)?.count ?? 0;
+  board.cargo.find((value) => value.item === item && value.hold === vessel)?.count ?? 0;
 export const rate = ({ weapon, variant }: CrewGun) => archetypeName(weapon?.archetype ?? archetypeOf(variant));
 export const family = ['Carbine', 'Heavy carbine', 'Sniper', 'Shotgun', 'Handgun'];
 const badge = (tier: number) => `<b class="wkGrade" style="color:${gradeInk[tier]}">${lootTier(tier)}</b>`;
@@ -50,7 +50,7 @@ const tag = (level: number, plus = 0) => 'LV ' + level + (plus ? ' +' + plus : '
 const cmd = (action: string, title: string, disabled = false, style = '') =>
   `<button type="button" data-wk="${action}" class="${style}"${disabled ? ' disabled' : ''}>${title}</button>`;
 export const atCell = (board: GearBoard, a?: Address) =>
-  a && board.cargo?.find((value) => value.hold === a.hold && value.cell === a.cell);
+  a && board.cargo.find((value) => value.hold === a.hold && value.cell === a.cell);
 
 function comparison(heat: boolean, variant: number, w: MarketWeapon, next: MarketWeapon) {
   const values = (gun: MarketWeapon) => {
@@ -235,8 +235,8 @@ function grid(
   picked?: Stack,
 ) {
   const matchCell =
-    hold === vessel && state.slot ? board.cargo?.find((stack) => matching(stack, gun, state.slot)) : undefined;
-  const first = matchCell ?? board.cargo?.find((stack) => stack.hold === hold);
+    hold === vessel && state.slot ? board.cargo.find((stack) => matching(stack, gun, state.slot)) : undefined;
+  const first = matchCell ?? board.cargo.find((stack) => stack.hold === hold);
   const cells = Array.from({ length: gridSize(hold) }, (_empty, cell) => {
     const value = atCell(board, { hold, cell });
     const label = value
@@ -356,7 +356,7 @@ export function workshopPanel(board: GearBoard, book: Catalog, state: Bench) {
   const nameOf = (copy: CrewGun) => book.founders[board.pledge!].arms[copy.variant >> 1]!;
   const name = gun ? nameOf(gun) : '';
   const picked = atCell(board, state.picked);
-  const matches = state.slot && board.cargo?.some((stack) => matching(stack, gun, state.slot));
+  const matches = state.slot && board.cargo.some((stack) => matching(stack, gun, state.slot));
   const supplies = materials.map((key) => `<span>${itemName(key)} <b>${amount(board, key)}</b></span>`).join('');
   const visible = board.guns.filter((copy) => matchesFilter(copy, state.filter));
   const filters = ['', 'carried', 'spare', ...family]
@@ -391,7 +391,7 @@ export function workshopPanel(board: GearBoard, book: Catalog, state: Bench) {
  <aside class="wkRack"><div class="wkFilter"><h3>Armory <span>${board.guns.length} / ${GUNS_MOST}</span></h3><select aria-label="Filter armory" data-filter>${filters}</select></div><div class="wkList">${rack || '<p>No matching weapons.</p>'}</div></aside>
  <main>${(picked || (state.slot && gun?.weapon?.attachments?.[state.slot])) && state.pane === 'weapon' ? `<div class="wkMobilePick">${selection(gun, state, picked)}</div>` : ''}${gun ? receiver(board, book, gun, name, state, picked) : '<h2>Armory empty</h2><p>Recruit a Starfarer or buy a weapon.</p>'}</main>
  <aside class="wkStock">
- <div class="wkPair"><h3>Vessel storage</h3><small>${board.cargo?.filter((value) => value.hold === vessel).length ?? 0} / 64</small></div>
+ <div class="wkPair"><h3>Vessel storage</h3><small>${board.cargo.filter((value) => value.hold === vessel).length ?? 0} / 64</small></div>
  <section class="wkPick">${selection(gun, state, picked)}</section>
  ${grid(board, book, name, vessel, state, gun, picked)}${pack}</aside>
  </div><footer role="status">${text(state.message || (state.slot ? (matches ? 'Matching parts are highlighted in storage.' : 'No matching parts in vessel storage.') : picked ? 'Select a destination to transfer or use the item actions.' : 'Select a mount to see matching parts. Select a stored part to preview it.'))}</footer></div>

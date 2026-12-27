@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { missionOf } from '../mission/scene/missionHud.ts';
+import { missionOf } from '../rules/missionOf.ts';
 import { SOUNDS, soundsOn } from '../platform/soundSheet.ts';
 import { flight, OPTIONS } from './deploymentForTests.ts';
 import { SoundTracks } from './soundTracks.ts';

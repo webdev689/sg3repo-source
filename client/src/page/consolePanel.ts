@@ -2,9 +2,10 @@
 // carries each gun, and its stores.
 import { archetypeName, archetypeOf, type Archetype } from '../../../shared/armory.ts';
 import { partIcon } from './fittedArt.ts';
-import { recoveredStacks } from '../../../shared/crew/fieldCargo.ts';
 import { isPart, itemName, yieldFor } from '../../../shared/crew/cargo.ts';
+import { packSize } from '../../../shared/crew/storage.ts';
 import { workshopStyle } from './workshopStyle.ts';
+import { packCount } from './cargoPanel.ts';
 import { careerOf } from '../../../shared/crew/commanderCareer.ts';
 import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
 import type { CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
@@ -142,8 +143,8 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
     store(fieldFrag.id, frags) +
     store('medkit', patches, patch, 'medkit') +
     store(utilities.repairTool, 1, undefined, 'repairTool');
-  const find = life.report?.found;
-  const loot = recoveredStacks(life.report?.caches ?? []);
+  const recovered = life.report?.recovered ?? (life.report?.found ? [life.report.found] : []);
+  const loot = life.report?.loot ?? [];
   const models = book.founders[board.pledge!]?.arms;
   const manifest = loot.length
     ? '<details class="cnNote"><summary>Recovered cargo · ' +
@@ -158,15 +159,24 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
         .join('') +
       '</div></details>'
     : '';
-  const returned = find?.recycled?.flatMap((tier) =>
+  const returned = life.report?.found?.recycled?.flatMap((tier) =>
     yieldFor(tier).map(([item, count]) => itemName(item) + ' ×' + count),
   );
   const overflow = returned?.length
-    ? `<p class="cnNote">Armory full · ${find?.converted ? 'Find' : 'Spare'} dismantled · ${text(returned.join(' · '))}</p>`
+    ? `<p class="cnNote">Armory full · ${recovered.some(({ converted }) => converted) ? 'Find' : 'Spare'} dismantled · ${text(returned.join(' · '))}</p>`
     : '';
-  const found =
-    find && !find.converted
-      ? `<p class="cnNote">Brought home: <b style="color:${gradeInk[find.tier]}">${lootTier(find.tier)}</b> ${text(gunName(board, book, find))}</p>`
+  const found = recovered
+    .filter(({ converted }) => !converted)
+    .map(
+      (find) =>
+        `<p class="cnNote">Brought home: <b style="color:${gradeInk[find.tier]}">${lootTier(find.tier)}</b> ${text(gunName(board, book, find))}</p>`,
+    )
+    .join('');
+  const pack = person && board.storage[person.id];
+  const storage =
+    pack && person
+      ? `<div class="evActions"><div class="cnGun"><h3>${packSize(person).name} pack</h3><small>${packCount(pack)}</small></div>
+  <button type="button" id="cgOpen" class="evPrimary" aria-haspopup="dialog" aria-controls="cgCard">Storage</button></div>`
       : '';
   const roll = chosen?.weapon;
   const level = roll
@@ -183,6 +193,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
  ${commanderExperience(careerOf(data.console?.bank?.credits ?? 0), true)}
  ${rail('Starfarers', `Berths <b>${board.crew.filter(({ loan }) => !loan).length} / ${board.berths}</b>`)}
  ${tiles ? `<div class="evStrip" role="group" aria-label="Starfarers">${tiles}</div>` : noOneAboard}
+ ${storage}
  ${person && bunk ? member(person) + condition(bunk, now) + schooling(person, bunk) + identityCard(person) : ''}
  ${rail('Armory', `${board.guns.length} aboard`)}
  <button id="cnWorkshop" type="button" aria-haspopup="dialog" class="evPrimary">${mark('focus')} Workshop &amp; storage</button>

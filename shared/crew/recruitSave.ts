@@ -1,8 +1,7 @@
 // The local portable save stays in the commander's original Studio slot. Check
 // every relationship the desk uses before allowing a write, including loans.
-import { validateCargo } from './cargo.ts';
 import { readMods } from './weaponKit.ts';
-import { validCaches } from './fieldCargo.ts';
+import { saveGrids, storageOf } from './storage.ts';
 import { commandRecord } from './commandRecord.ts';
 import { paced } from './crewPace.ts';
 import { masteryLevels } from './mastery.ts';
@@ -175,8 +174,6 @@ function validate(crew: Roster, commander: string) {
     check(readMods(gun));
     guns.set(gun.id, gun);
   }
-  check(validateCargo(crew));
-  for (const report of crew.reports) check(report.caches === undefined || validCaches(report.caches));
   validateMarket(crew, guns);
   const assigned = new Set<string>();
   for (const member of active) {
@@ -186,6 +183,7 @@ function validate(crew: Roster, commander: string) {
     check(member.status === 'loan' ? gun.loanTo === member.id : !gun.loan);
     assigned.add(gun.id);
   }
+  return storageOf(crew);
 }
 
 /** That no name in it is one every object has already, and every number is one JSON can write again. Walking what was
@@ -239,6 +237,18 @@ export function savedMarket(crew: unknown, commander: string) {
   }
 }
 
+/** A full armory can otherwise exhaust the accounts' 256 Ki-character limit with repeat transfers. Leave
+ * headroom for debriefs. Preserve every distinct assignment, newest first, and all other history verbatim. */
+function encoded(crew: Roster) {
+  const raw = JSON.stringify(crew);
+  if (raw.length <= 192 * 1024) return raw;
+  for (const gun of crew.guns)
+    gun.history = gun.history.filter(
+      (entry, index, all) => !entry.startsWith('Assigned to ') || all.indexOf(entry) === index,
+    );
+  return JSON.stringify(crew);
+}
+
 export function recruitFile(open: () => RecruitStore, commander: string) {
   const { primary: key, legacy: old } = crewKeys(commander);
   let store: RecruitStore;
@@ -264,8 +274,16 @@ export function recruitFile(open: () => RecruitStore, commander: string) {
     ...(before === null ? { crew: null, aged: false } : decode(before, commander)),
     write(crew: Roster) {
       storePurchases(crew);
-      validate(crew, commander);
-      const raw = JSON.stringify(crew);
+      const grids = validate(crew, commander);
+      // A fallen Starfarer or a loan returned to its faction leaves belongings in the hold.
+      // Commit those spaces once, so another purchase cannot shift them on the next read.
+      const orphan = (where: string) => !Object.hasOwn(grids, where);
+      if (
+        crew.goods?.some(({ where }) => where !== undefined && orphan(where)) ||
+        crew.guns.some(({ stowed }) => stowed && orphan(stowed.where))
+      )
+        saveGrids(crew, grids);
+      const raw = encoded(crew);
       if (new TextEncoder().encode(raw).length > limit - 128) throw Error('Crew file too large.');
       if (read() !== before) throw Error(stale);
       try {

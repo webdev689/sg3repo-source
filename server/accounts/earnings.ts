@@ -71,8 +71,12 @@ function gained({ flown = [] }: Earnings, said: Readonly<Record<string, unknown>
 }
 
 /** Two simultaneous runs cannot duplicate the weapon, cargo or firing XP. The crew still faces both outcomes. */
-function unarmed({ caches: _caches, weapon: _weapon, team, ...sortie }: Sortie, credits: number): Sortie {
-  return { ...sortie, credits, team: team.map((one) => ({ ...one, shots: 0 })) };
+function unarmed({ weapon: _weapon, team, ...sortie }: Sortie, credits: number): Sortie {
+  const cargo = sortie.cargo?.map((pack) => ({
+    ...pack,
+    items: pack.items.filter(({ id }) => !id.startsWith('field-') || id.startsWith('field-scrap')),
+  }));
+  return { ...sortie, credits, ...(cargo && { cargo }), team: team.map((one) => ({ ...one, shots: 0 })) };
 }
 
 /** Failed objectives can pay zero Credits and still teach a gun. For overlapping rooms count only the

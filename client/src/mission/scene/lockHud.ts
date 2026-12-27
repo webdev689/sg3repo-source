@@ -3,8 +3,10 @@
 import type { Host, Volley } from '../run.ts';
 import { braced, carapace, escape, lockAdvice, STEP_WINDOW } from './bulwark.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
+import { attackFloor } from './level.ts';
+import { stripPlate } from './strip.ts';
 import { ctx, padMode, run, touchMode } from './frame.ts';
-import { clamp, max } from './shared.ts';
+import { areaDist, clamp, max } from './shared.ts';
 
 const threat = '#ff7259',
   jumpable = '#ffd36f';
@@ -41,20 +43,24 @@ function glyph(safe: boolean, low: boolean, dir: number | null, color: string) {
   ctx.restore();
 }
 
-function warning(v: Volley) {
+function warning(v: Volley, mission = false) {
   const p = run.p;
   const leap = touchMode ? 'JUMP' : (padMode ? 'LB' : 'SPACE') + '  JUMP';
-  const cue = lockAdvice(v, p, run.t, leap);
+  const cue = lockAdvice(v, p, run.t, leap, mission ? attackFloor(p.x, p.z) : 0);
   const rest = max(0, v.finish - run.t);
   const low = v.phase === 3 && cue.action !== 'MOVE';
   const color = cue.safe ? ice : low ? jumpable : threat;
-  const dir = cue.safe || low ? null : escape(v, p, rest, run.aim > 0.5);
+  // The vault's escape arrows assume its four walls. Only advise a move on a changing battlefield.
+  const dir = mission || cue.safe || low ? null : escape(v, p, rest, run.aim > 0.5);
   const hot = rest <= STEP_WINDOW && !cue.safe;
   const left = -122,
     right = 122;
   const filled = clamp(1 - rest / max(0.001, v.finish - v.start));
   ctx.save();
-  ctx.translate(384, 60);
+  if (mission) {
+    stripPlate(123, 73, 24);
+    ctx.translate(0, 11);
+  } else ctx.translate(384, 60);
   rect(left, -11, 244, 23, ink);
   rect(left, -11, 3, 21, color);
   rect(left + 3, -10, 111, 19, '#101821');
@@ -71,6 +77,19 @@ function warning(v: Volley) {
     rect(left + 244 * at - 0.6, 9, 1.2, 5, white);
   }
   ctx.restore();
+}
+
+/** A live volley takes precedence over the radio. The mission clocks and main objective stay visible. */
+export function fieldLock() {
+  const boss = run.host?.find((e) => {
+    const v = e.volley;
+    if (e.kind !== 'bulwark' || e.hp <= 0 || !v || !(e.wind || (e.status === 'attack' && !e.dealt))) return false;
+    // A lane aimed across the map at a teammate must not drown out local requests.
+    return v.tracks.some(([a, b]) => areaDist(run.p, a, b) <= v.radius + 4);
+  });
+  if (!boss?.volley) return false;
+  warning(boss.volley, true);
+  return true;
 }
 
 export function objective(e: Host) {

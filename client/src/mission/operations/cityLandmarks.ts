@@ -6,6 +6,9 @@ import { plant as herb, sprig } from '../field/understory.ts';
 import { gardenRow } from './groundCover.ts';
 import { storey, type Building, type Form } from './cityPlan.ts';
 import type { Stage } from './breakable.ts';
+import { cityFloors, promenade } from './storeys.ts';
+import { streetWalls, windowSkin } from './apertures.ts';
+import { drawFloors, upstairs } from './roomArt.ts';
 import { houses, lookOf } from './buildings.ts';
 import { fallen, felled } from './cityRuins.ts';
 import { concrete, deck, site, works, yard } from './cityYards.ts';
@@ -116,8 +119,8 @@ function spire(c: Colony, b: Building, level: Level, look: Look) {
     }
   box(0, 10.5, 0, b.w + 1.4, 1.2, b.d + 1.4, paint);
   const own: Look = { ...look, order: 'fins', lit: 0.3 };
-  const neck = 11 + Math.round((top * 0.6) / storey) * storey,
-    head = 11 + Math.round((top * 0.9) / storey) * storey;
+  const neck = promenade(b) * storey,
+    head = top;
   volume(c, level, [0, 0], [hw - 3, hd - 3], [11, neck], own);
   volume(c, level, [0, 0], [hw - 6, hd - 5.4], [neck, head], own);
   // Four blades run past the roof and close over it.
@@ -144,7 +147,7 @@ function spire(c: Colony, b: Building, level: Level, look: Look) {
   box(0, top + 34, 0, 0.7, 0.9, 0.7, orange);
 }
 
-function hall(c: Colony, b: Building, level: Level) {
+function hall(c: Colony, b: Building, level: Level, _look: Look, inside = false) {
   const { box, bar, quad, tri, paint, accent, wallTint } = c;
   const hw = b.w / 2 - 6,
     hd = b.d / 2 - 6,
@@ -152,8 +155,8 @@ function hall(c: Colony, b: Building, level: Level) {
     rise = Math.min(13, hd * 0.62);
   const ribs = level === 2 ? 4 : Math.round(b.w / 6.4),
     arc = level === 2 ? 6 : 10;
-  box(0, 0.16, 0, b.w, 0.32, b.d, paving);
-  box(0, 0.3, 0, 2 * hw + 2.4, 0.3, 2 * hd + 2.4, concrete);
+  box(0, 0.045, 0, b.w, 0.09, b.d, paving);
+  box(0, 0.06, 0, 2 * hw + 2.4, 0.1, 2 * hd + 2.4, concrete);
   const at = (i: number): [number, number] => {
     const a = (i * Math.PI) / arc;
     return [spring + rise * sin(a), hd * cos(a)];
@@ -220,7 +223,7 @@ function hall(c: Colony, b: Building, level: Level) {
         const x = s * (3 + k * 6.4),
           z = e * hd * 0.46,
           roll = hash(b.seed, 7, k, s + e * 2);
-        if (Math.abs(x) > hw - 3) continue;
+        if (Math.abs(x) > hw - 3 || (inside && Math.abs(x) < 7)) continue;
         box(x, 0.9, z, 4.4, 1.1, 2, roll < 0.5 ? frame : 0x6b4b34);
         for (const q of [-1, 1]) box(x + q * 2.1, 1.7, z, 0.12, 2.9, 0.12, frame);
         if (roll < 0.7)
@@ -380,7 +383,7 @@ function scar(c: Colony, b: Building, level: Level) {
   }
 }
 
-const painters: Record<Form, (c: Colony, b: Building, level: Level, look: Look) => void> = {
+const painters: Record<Form, (c: Colony, b: Building, level: Level, look: Look, inside?: boolean) => void> = {
   ...houses,
   spire,
   hall,
@@ -393,8 +396,20 @@ const painters: Record<Form, (c: Colony, b: Building, level: Level, look: Look) 
 };
 
 /** Draw one lot in its own frame, at the stage this mission has brought it to. */
-export function drawLot(c: Colony, b: Building, level: Level, stage: Stage = 0): void {
+export function drawLot(
+  c: Colony,
+  b: Building,
+  level: Level,
+  stage: Stage = 0,
+  inside = level === 0,
+  eye?: number,
+): void {
   const now: Building = stage ? { ...b, damage: 2 } : b;
   const paint = stage === 2 ? felled : b.damage === 3 && b.form !== 'crater' ? fallen : painters[b.form];
-  paint(c, now, level, lookOf(c, now));
+  const floors = stage !== 2 && level < 2 ? cityFloors(now) : [];
+  const room = floors[0]?.open ? undefined : floors[0]?.room;
+  const top = floors.at(-1)?.slab[0]?.[5] ?? 0;
+  paint(room ? upstairs(windowSkin(c, floors), room, top) : c, now, level, lookOf(c, now), inside && !!floors.length);
+  if (inside && floors.length) drawFloors(c, floors, now.damage < 2, eye);
+  else if (room) streetWalls(c, floors, !level);
 }

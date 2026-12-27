@@ -6,6 +6,9 @@ import type { LootLabel } from '../../../shared/loot.ts';
 export type { CommandBank, DropKind, LootBalance, LootHaul, LootItem, LootKind } from '../../../shared/loot.ts';
 export { lootName, lootTier } from '../../../shared/loot.ts';
 
+/** Armory v13's weapon rarity colours, Common to Isotope. */
+export const gradeInk = ['#d9e1e3', '#7fe6a9', '#80c2ff', '#ffd080', '#d9a3ff'] as const;
+
 export const currencies = ['credits', 'alloy', 'shards'] as const;
 const colors = ['#e1e7e4', '#92d69b', '#82c7ff', '#ffc174', '#e1a0ff'];
 export function lootColor(item: LootLabel): string {
@@ -13,8 +16,7 @@ export function lootColor(item: LootLabel): string {
   if (item.kind === 'alloy') return '#aed3df';
   if (item.kind === 'shards') return '#90ebd7';
   if (item.kind === 'ammo') return '#ff9a3c';
-  // Shut until it is home, so of no rarity's colour.
-  if (item.kind === 'weapon') return '#fff3d6';
+  if (item.kind === 'weapon') return gradeInk[item.tier] ?? gradeInk[0];
   return colors[supplyTier(item.tier)]!;
 }
 

@@ -75,6 +75,11 @@ module.exports = {
       ],
     },
   },
+  // The owner's own numbers for the right hand and the left, on top of that hold.
+  brace: {
+    trigger: { along: -38, across: 8, thumb: -5, out: 7 },
+    support: { along: -13, across: 7, height: 40, twist: -20, fingers: 0, knuckles: -12 },
+  },
   feel: (q) => box(q, -0.027, 0.027, -0.034, 0.022, 0.095, 0.418, 0.003),
   mag: { solid: 'mag.glsl', ink: moves.ink, aimed: ['basic', 'extended'] },
   clasps: [

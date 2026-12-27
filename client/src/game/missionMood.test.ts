@@ -48,3 +48,49 @@ test('open country is quiet, tense by a place that is held, a fight while hunted
   assert.equal(mood.read(out(40, open, { exit: { phase: 'arriving' } })), 'last');
   assert.equal(mood.read(out(99, open, { exit: { phase: 'gone' }, outcome: 'out' })), 'calm');
 });
+
+test('a distant skirmish stays distant until the squad reaches the fighting, then allows a quiet crossing', () => {
+  const mood = new MissionMood();
+  const front = (t: number, x: number, enemy = 200, stateOfPost = 'open') =>
+    state(t, {
+      sortie: { hunted: true, exit: { phase: 'locked' }, camps: [], jobs: [] } as never,
+      front: { phase: 'contact', sites: [{ x, z: 0, alarm: true, state: stateOfPost }] } as never,
+      host: [{ kind: 'husk', x: enemy, z: 0, hp: 30, t: 1 } as MissionState['host'][number]],
+    });
+  assert.equal(mood.read(front(1, 200)), 'calm');
+  assert.equal(mood.read(front(8, 20)), 'fight');
+  assert.equal(mood.read(front(10, 100)), 'fight');
+  assert.equal(mood.read(front(14, 100)), 'calm');
+  assert.equal(mood.read(front(16, 10, 200, 'lost')), 'calm');
+  assert.equal(mood.read(front(17, 100, 24)), 'fight');
+});
+
+test('the garrison gets a breather between assaults, and extraction takes precedence over a lull', () => {
+  const mood = new MissionMood();
+  const wall = (t: number, phase: string, exit = 'locked') =>
+    state(t, {
+      hold: { phase: exit === 'locked' ? 'held' : 'done', exit: { phase: exit } } as never,
+      front: { phase, sites: [] } as never,
+      host: [],
+    });
+  assert.equal(mood.read(wall(10, 'surge')), 'fight');
+  assert.equal(mood.read(wall(12, 'quiet')), 'fight');
+  assert.equal(mood.read(wall(16, 'quiet')), 'near');
+  assert.equal(mood.read(wall(32, 'quiet', 'ready')), 'calm');
+  assert.equal(mood.read(wall(33, 'quiet', 'arriving')), 'last');
+});
+
+test('a close attack on a secured post breaks the lull, a distant alarm or old report does not', () => {
+  const mood = new MissionMood();
+  const post = (t: number, contested: boolean, kind = 'post', stateOfSite = 'held') =>
+    state(t, {
+      sortie: { hunted: false, exit: { phase: 'locked' }, camps: [], jobs: [] } as never,
+      front: { phase: 'contact', sites: [{ x: 18, z: 0, kind, alarm: true, contested, state: stateOfSite }] } as never,
+      host: [],
+    });
+  assert.equal(mood.read(post(1, false, 'post', 'open')), 'calm');
+  assert.equal(mood.read(post(2, true, 'intel')), 'calm');
+  assert.equal(mood.read(post(3, true)), 'fight');
+  assert.equal(mood.read(post(6, false)), 'fight');
+  assert.equal(mood.read(post(9, false)), 'calm');
+});

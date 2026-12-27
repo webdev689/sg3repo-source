@@ -4,7 +4,7 @@
 
 mod tactics;
 
-use super::{Conquest, Side, apart};
+use super::{Conquest, Side, apart, fighting_distance};
 use crate::faction::{Impact, MUZZLE, RADIUS, Rifle, SPACING};
 use crate::land::Land;
 use crate::maths::{hypot, max, min, unit};
@@ -29,7 +29,7 @@ const LUCK: f64 = 0.24;
 const COVERED: f64 = 0.45;
 const RUNNING: f64 = 0.7;
 const MEDIC: f64 = 0.3;
-const fn round(class: Class) -> f64 {
+pub(crate) const fn round(class: Class) -> f64 {
     match class {
         Class::Light => 0.75,
         Class::Heavy => 0.55,
@@ -142,24 +142,31 @@ impl March {
 }
 
 impl Conquest {
+    /// Both garrisons use the same arrival, injury and magazine clocks.
+    pub(crate) fn ready_friend(run: &mut Run, foe: &mut Enemy, dt: f64) -> Option<Rifle> {
+        foe.t += dt;
+        foe.age += dt;
+        foe.hurt = max(0., foe.hurt - dt);
+        run.advance_injury(foe);
+        let climbs = run.scale(foe, dt);
+        foe.appearance = if foe.t < 0. { 0. } else { unit(foe.appearance + dt * 3.6) };
+        if foe.hp > 0.
+            && foe.t >= 0.
+            && !climbs
+            && let Some(mut gun) = foe.rifle
+        {
+            foe.cool -= dt;
+            gun.suppressed = max(if foe.hurt > 0. { 0.5 } else { 0. }, gun.suppressed - dt);
+            run.reloads(foe, &mut gun, dt);
+            return Some(gun);
+        }
+        None
+    }
     /// The squad's side's soldiers, as `pursue` has the enemy's, and whoever of the enemy's is pulled out.
     pub(super) fn friends_act(&mut self, run: &mut Run, dt: f64) {
         for index in 0..self.friends.len() {
             let mut foe = self.friends[index].clone();
-            foe.t += dt;
-            foe.age += dt;
-            foe.hurt = max(0., foe.hurt - dt);
-            run.advance_injury(&mut foe);
-            let climbs = run.scale(&mut foe, dt);
-            foe.appearance = if foe.t < 0. { 0. } else { unit(foe.appearance + dt * 3.6) };
-            if foe.hp > 0.
-                && foe.t >= 0.
-                && !climbs
-                && let Some(mut gun) = foe.rifle
-            {
-                foe.cool -= dt;
-                gun.suppressed = max(if foe.hurt > 0. { 0.5 } else { 0. }, gun.suppressed - dt);
-                run.reloads(&foe, &mut gun, dt);
+            if let Some(mut gun) = Self::ready_friend(run, &mut foe, dt) {
                 self.advance(run, &mut foe, &mut gun, dt);
                 foe.rifle = Some(gun);
             }
@@ -205,12 +212,37 @@ impl Conquest {
         let (road, post, _) = self.bound(march.side, march.section);
         let patient = march.patient.and_then(|slot| run.lies(slot).map(|lies| (slot, lies)));
         march.tends = false;
+        let haste = if patient.is_some() || march.escaping { HURRIES } else { 1. };
+        let pace = if foe.fallout.limping() { LIMP } else { PACE * gun.class.issue().pace } * haste * dt;
+        if self.outcome.is_none() && land.stairs().next().is_some() {
+            let (slot, to) = if let Some((slot, [x, z])) = patient {
+                (slot, [x, run.body(slot).map_or_else(|| land.height(x, z), |body| body.motion.height), z])
+            } else if let Some(other) =
+                march.mark.and_then(|id| self.soldiers(run, march.side.other()).find(|other| other.id == id))
+            {
+                (u32::MAX, [other.x, other.lift, other.z])
+            } else {
+                (u32::MAX, [post[0], land.height(post[0], post[1]), post[1]])
+            };
+            let gap = hypot(&[foe.x - to[0], foe.lift - to[1], foe.z - to[2]]);
+            let near = patient.is_some() && gap < REACH * 0.95 && (foe.lift - to[1]).abs() < 0.9;
+            let holds = near || march.mark.is_some() && patient.is_none() && gap <= gun.class.issue().range;
+            if run.stair_step(foe, gun, to, slot, if holds { 0. } else { pace }) {
+                march.stuck = 0.;
+                march.tends = near;
+                return near || !holds;
+            }
+        }
         let to_them = match patient {
             Some((slot, lies)) => {
                 // He stops where they can see him, if there is room, and stays there however they turn.
                 let front = run.before(slot, lies, KNEELS).filter(|&to| land.straight(lies, to, RADIUS));
                 let (gap, stops) = (apart(at, lies), front.is_none_or(|to| apart(at, to) < 0.3));
-                if gap < REACH * 0.95 && (stops || foe.status == Status::Idle) && land.straight(at, lies, 0.02) {
+                if gap < REACH * 0.95
+                    && (stops || foe.status == Status::Idle)
+                    && land.straight(at, lies, 0.02)
+                    && run.body(slot).is_some_and(|body| (foe.lift - body.motion.height).abs() < 1.)
+                {
                     gun.facing = libm::atan2(lies[0] - at[0], at[1] - lies[1]);
                     foe.status = Status::Idle;
                     march.tends = true;
@@ -238,8 +270,6 @@ impl Conquest {
             }
             return false;
         }
-        let haste = if patient.is_some() || march.escaping { HURRIES } else { 1. };
-        let pace = if foe.fallout.limping() { LIMP } else { PACE * gun.class.issue().pace } * haste * dt;
         let (mut dx, mut dz) = ((toward[0] - at[0]) / max(0.01, span), (toward[1] - at[1]) / max(0.01, span));
         // A shoulder's width for whoever runs beside him, and for the squad.
         let squad = if patient.is_some() { [f64::MAX; 2] } else { run.nearest_soldier(at) };
@@ -311,7 +341,7 @@ impl Conquest {
     }
 
     /// A tank can be the observer's target, but no other hull can be seen through.
-    pub(super) fn sight_past(run: &Run, from: [f64; 3], to: [f64; 3], target: Option<u32>) -> bool {
+    pub(crate) fn sight_past(run: &Run, from: [f64; 3], to: [f64; 3], target: Option<u32>) -> bool {
         let ray = core::array::from_fn(|i| to[i] - from[i]);
         run.land.as_deref().is_some_and(|land| land.sees(&run.damage, from, to))
             && run.vehicles.iter().all(|car| Some(car.id) == target || car.intercept(from, ray, 1.).is_none())
@@ -324,7 +354,8 @@ impl Conquest {
         let Some(mark) = mark else { return };
         let (id, to) = (mark.id, [mark.x, run.soles(mark) + CHEST, mark.z]);
         gun.facing = libm::atan2(to[0] - foe.x, foe.z - to[2]);
-        let gap = apart([foe.x, foe.z], [mark.x, mark.z]);
+        let Some(land) = run.land.as_deref() else { return };
+        let gap = fighting_distance(land, foe, mark);
         if foe.cool > 0. || gun.suppressed > 0. || gap > issue.range {
             return;
         }
@@ -333,12 +364,12 @@ impl Conquest {
         if !Self::infantry_sight(run, from, to) {
             return;
         }
-        let hidden = |land: &Land| !land.sees(&run.damage, from, [mark.x, run.soles(mark) + CROUCH, mark.z]);
+        let hidden = !land.sees(&run.damage, from, [mark.x, run.soles(mark) + CROUCH, mark.z]);
         let odds = LUCK
             * (1. - 0.6 * gap / issue.range)
             * if mark.status == Status::Walk { RUNNING } else { 1. }
             * if mark.march.is_some_and(|march| march.patient.is_some()) { MEDIC } else { 1. }
-            * if run.land.as_deref().is_some_and(hidden) { COVERED } else { 1. };
+            * if hidden { COVERED } else { 1. };
         let (hits, wide) = (self.random.draw() < odds, self.random.draw() - 0.5);
         let aside = if hits { 0. } else { wide * 2.6 + libm::copysign(0.35, wide) };
         let [dx, dz] = [(to[0] - foe.x) / max(0.1, gap), (to[2] - foe.z) / max(0.1, gap)];
@@ -418,6 +449,12 @@ impl Conquest {
             return;
         }
         let (Some(land), Some(body)) = (run.land.as_deref(), run.body(slot)) else { return };
+        // Elevation between two points on rolling terrain is already part of the road.
+        // Stay on the stair route while either soldier is above their local terrain.
+        let medic = &self.friends[index];
+        if land.upstairs([at[0], body.motion.height, at[1]]) || land.upstairs([medic.x, medic.lift, medic.z]) {
+            return;
+        }
         let [near, far] = DROPS;
         let beside = |random: &mut crate::maths::Random| {
             land.beside(random, at, near, far).filter(|&to| land.straight(to, at, RADIUS))
@@ -437,6 +474,7 @@ impl Conquest {
             let done = foe.hp > 0. && foe.march.is_some_and(|march| march.patient.is_none());
             let shut_in = || foe.march.is_some_and(|march| march.stuck > 0.5) && !land.reaches(foe.x, foe.z);
             if done
+                && !land.upstairs([foe.x, foe.lift, foe.z])
                 && shut_in()
                 && let Some([x, z]) = land.beside(&mut self.random, [foe.x, foe.z], 0.5, 14.)
             {

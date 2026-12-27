@@ -46,20 +46,20 @@ impl Run {
     }
 
     fn comes_down(&mut self, fall: &Fall) {
-        let [x, y, z] = fall.at;
+        let [x, _, z] = fall.at;
         let way = [fall.way[0], 0., fall.way[1]];
         if fall.metal {
             return self.happened("wrecked", fall.at, way, "metal", fall.high);
         }
         let (what, falling) = if fall.stage == Stage::Fallen { ("collapse", DOWN) } else { ("torn", OPEN) };
         self.happened(what, fall.at, way, "wall", fall.high);
-        self.loud(x, z);
+        self.loud(fall.at);
         for index in 0..self.host.len() {
             let foe = &self.host[index];
             let there = foe.t >= 0. && !foe.phased() && foe.ordeal.gone.is_none() && foe.hp > 0.;
             if !there
                 || foe.kind == Kind::Bulwark
-                || !self.falls_near(fall, foe.x, foe.z, falling.pad + girth(foe.kind))
+                || !self.falls_near(fall, [foe.x, foe.lift + foe.ordeal.up(), foe.z], falling.pad + girth(foe.kind))
             {
                 continue;
             }
@@ -70,7 +70,7 @@ impl Run {
             }
         }
         let under = |car: &&crate::vehicle::Vehicle| {
-            car.alive() && self.falls_near(fall, car.x, car.z, falling.pad + car.frame.size()[0] / 2.)
+            car.alive() && self.falls_near(fall, [car.x, car.y, car.z], falling.pad + car.frame.size()[0] / 2.)
         };
         let hulls: alloc::vec::Vec<_> =
             self.vehicles.iter().filter(under).map(|car| (car.id, [car.x, car.y + 1.4, car.z])).collect();
@@ -80,10 +80,7 @@ impl Run {
         let felt = |run: &mut Self| {
             let [hard, far] = falling.shake;
             run.shake = max(run.shake, hard * (1. - unit(run.near(x, z) / far)));
-            // Whoever stands on its roof goes down with it too.
-            if run.falls_near(fall, run.player.x, run.player.z, falling.pad)
-                && run.player.motion.height < y + fall.high + 4.
-            {
+            if run.falls_near(fall, [run.player.x, run.player.motion.height, run.player.z], falling.pad) {
                 run.harm(Cause::Blast, x, z, falling.hurt);
             }
         };
@@ -91,8 +88,9 @@ impl Run {
         self.others_too(felt);
     }
 
-    fn falls_near(&self, fall: &Fall, x: f64, z: f64, pad: f64) -> bool {
-        self.land.as_ref().is_some_and(|land| land.field.under(fall, x, z, pad))
+    /// Debris catches those on the roof, but not the occupants of a much higher floor next door.
+    fn falls_near(&self, fall: &Fall, [x, feet, z]: [f64; 3], pad: f64) -> bool {
+        feet < fall.at[1] + fall.high + 4. && self.land.as_ref().is_some_and(|land| land.field.under(fall, x, z, pad))
     }
 }
 

@@ -1,4 +1,8 @@
 // A mission over open country as the rules are given it: the plan's ground, and the orders `sortie.rs` reads.
+import type { FieldOrder } from '../../../../shared/war/cause.ts';
+import { foundations, type Outpost } from './conquestWorks.ts';
+import { fieldOrders } from './fieldOrders.ts';
+import { lineWorks } from './lineWorks.ts';
 import { arrivals } from '../../platform/difficulty.ts';
 import { distance, type XZ } from './land.ts';
 import { bearing, Bytes, type MissionGround } from './missionGround.ts';
@@ -10,6 +14,15 @@ const sides = 64;
 
 export interface SortieGround extends MissionGround {
   readonly plan: SortiePlan;
+  readonly field: FieldOrder;
+  readonly positions: readonly XZ[];
+  readonly works: {
+    readonly parts: SortiePlan['parts'];
+    readonly posts: readonly XZ[];
+    readonly outposts: readonly Outpost[];
+    readonly region: SortiePlan['region'];
+    readonly key: string;
+  };
   /** Where the squad lands. */
   readonly drop: XZ;
 }
@@ -23,8 +36,9 @@ export const roundEdge = (centre: XZ) =>
   });
 
 /** The mission a squad lands on at `drop`. */
-export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGround {
-  const { region, parts, ground, centre, level, jobs, camps, caches, finds, exit } = plan,
+export function sortieGround(survey: SortiePlan, seed: number, drop: XZ): SortieGround {
+  const { plan, posts, outposts } = lineWorks(survey, drop, seed),
+    { field, region, parts, ground, centre, level, jobs, camps, caches, finds, exit } = plan,
     out = new Bytes();
   out.whole(form, seed | 0, arrivals[level]!, level).point(drop);
   // They face the nearest job.
@@ -43,6 +57,17 @@ export function sortieGround(plan: SortiePlan, seed: number, drop: XZ): SortieGr
     else out.whole(2).point(job).point(job.to);
   out.whole(caches.length);
   for (const cache of caches) out.point(cache);
-  out.finds(finds);
-  return { region, parts, plan, drop, facing, land: ground.land(roundEdge(centre), parts), orders: out.done() };
+  out.finds([...finds, ...plan.containers]);
+  return {
+    region,
+    field,
+    parts,
+    plan,
+    drop,
+    facing,
+    positions: posts,
+    works: { region, posts, outposts, parts, key: [seed, level, field.ours, field.region, drop.x, drop.z].join('-') },
+    land: ground.land(roundEdge(centre), parts, foundations(ground, outposts)),
+    orders: fieldOrders(out, field, posts),
+  };
 }

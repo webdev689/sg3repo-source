@@ -1,6 +1,7 @@
 // How well a commander knows each weapon model of their foundry, and what a mission teaches the guns their squad
 // carried. A copy keeps its own level and is lost with it; mastery stays, and speeds up every copy after.
 import { gunLevels, gunXp } from './marketWeapon.ts';
+import type { ReturnedPack } from './recovery.ts';
 import type { Roster } from './recruitRoster.ts';
 import { firingBonus, type Sent } from './sortie.ts';
 
@@ -46,11 +47,13 @@ export function trainSquad(
   crew: Roster,
   earned: number,
   went: readonly Pick<Sent, 'id' | 'gun' | 'shots' | 'creditedShots'>[] = crew.squad.map((id) => ({ id })),
+  cargo?: readonly ReturnedPack[],
 ): void {
   const tracked = went.some(({ shots }) => shots !== undefined);
   const used = new Set<string>();
   const models = new Set<number>();
-  for (const { id, gun: named, shots, creditedShots } of went) {
+  for (const { id, gun: sent, shots, creditedShots } of went) {
+    const named = sent ?? cargo?.find((pack) => pack.id === id)?.equipped;
     if (tracked && (!named || !shots || shots < 0 || !Number.isSafeInteger(shots))) continue;
     const soldier = crew.soldiers.find((person) => person.id === id);
     if (!soldier) continue;

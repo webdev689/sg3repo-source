@@ -41,6 +41,11 @@ const BRIDGE: &[&str] = &[
     "client/src/page/consoleDesk.ts",
     // Native dialog, focus and drag events for the console’s modular weapon inspection and storage grids.
     "client/src/page/workshopDesk.ts",
+    // The storage dialog shares native focus, pointer capture and live status text between the ship and field.
+    "client/src/page/cargoDesk.ts",
+    "client/src/page/cargoScreens.ts",
+    // Blit the menu's actor portraits into their canvas elements at integral pixel scale.
+    "client/src/page/evenPixels.ts",
     "client/src/page/armoryPanel.ts",
     // A transmat pad's briefing: the landing map a pointer, keys or a stick work, the orders beside it and the squad.
     "client/src/page/briefingScreen.ts",

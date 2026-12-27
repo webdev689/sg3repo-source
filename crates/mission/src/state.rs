@@ -507,7 +507,7 @@ impl Run {
             Some(flying) => frag(out, flying),
             None => out.null("frag"),
         }
-        out.whole("frags", self.frags);
+        out.whole("frags", self.frag_count());
         match self.entry {
             Some(look) => {
                 out.open("entry", "{");

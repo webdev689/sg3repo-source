@@ -1,0 +1,52 @@
+//! The pressure the mission already owns and the separate patrols feeding the line.
+use super::{Band, Run, Sortie, State, apart};
+use crate::sortie::Task;
+
+impl Sortie {
+    pub(crate) fn engaged(&self) -> bool {
+        self.breach.is_some()
+            || self.call.is_some()
+            || self.carrying.iter().any(Option::is_some)
+            || self.jobs.iter().any(|j| j.state == State::Running)
+    }
+
+    pub(crate) fn satellite(&self) -> Option<[f64; 2]> {
+        self.camps
+            .iter()
+            .enumerate()
+            .find(|(i, camp)| {
+                camp.holds.is_none() && camp.lives() && !self.jobs.iter().any(|j| j.task == Task::Nest && j.camp == *i)
+            })
+            .map(|(_, camp)| [camp.x, camp.z])
+    }
+    pub(crate) fn silenced(&self, at: [f64; 2]) -> bool {
+        self.camps.iter().any(|camp| [camp.x, camp.z] == at && camp.cleared.is_some())
+    }
+
+    /// A sortie against an actual outpost, on the approach from the nearest surviving nest.
+    /// Leave space for mission-critical raids even when several patrols are engaged.
+    pub(crate) fn intercept(&mut self, run: &mut Run, goal: [f64; 2], region: usize, quiet: bool) {
+        let room = self.room(run).saturating_sub(self.rules().pack);
+        if room < 3 {
+            return;
+        }
+        let Some(source) = self
+            .camps
+            .iter()
+            .filter(|camp| camp.lives())
+            .map(|camp| [camp.x, camp.z])
+            .min_by(|&a, &b| apart(a, goal).total_cmp(&apart(b, goal)))
+        else {
+            return;
+        };
+        let eye = [goal[0], run.grade(goal[0], goal[1]) + 1.45, goal[1]];
+        let Some(at) = run
+            .cover(&mut self.random, eye, [32., 55.], Some(source))
+            .filter(|&at| run.vacant(if quiet { 82. } else { 32. }, |x, z| apart(at, [x, z])))
+        else {
+            return;
+        };
+        let count = room.min(4 + region as u32 + self.level as u32);
+        self.muster(run, at, count, Band { next: alloc::vec![source], ..Band::new(goal) });
+    }
+}

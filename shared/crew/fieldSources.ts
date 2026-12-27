@@ -48,7 +48,10 @@ const descriptions: Record<string, [string, string]> = {
   F2: ['Bearer', 'Carrying a squadmate slows you down 25% less.'],
   F3: ['Climber', 'Climb ledges in 12% less time.'],
   F4: ['Grenadier', 'Ready a throwable in 12% less time.'],
-  F5: ['Quartermaster', 'Search containers and collect their contents 15% faster.'],
+  F5: [
+    'Quartermaster',
+    'Search containers and collect their contents 15% faster. Carry one pack size larger, up to Large.',
+  ],
   F6: ['Technician', 'Repairs and equipment tasks take 12% less time. Mission timers stay the same.'],
   T1: ['Buddy System', 'Recover stamina 10% faster within 8 m of a standing squadmate.'],
   T2: ['Independent', 'Recover stamina 8% faster when no standing squadmate is within 12 m.'],
@@ -57,7 +60,10 @@ const descriptions: Record<string, [string, string]> = {
     'Checks the Corners',
     'Walk or crouch for 2 seconds without sprinting. Raise the sights 10% sooner on your next aim, once every 5 seconds.',
   ],
-  T5: ['Packs Light', 'Sprinting costs 8% less stamina without a support weapon or boost pack.'],
+  T5: [
+    'Packs Light',
+    'Sprinting costs 8% less stamina without a support weapon or boost pack. Carry one pack size smaller, down to Small.',
+  ],
   T6: [
     'Keeps Count',
     'At 25% ammo or less, highlight your ammo and mark the nearest known supply point. Primary ammo includes reserves.',

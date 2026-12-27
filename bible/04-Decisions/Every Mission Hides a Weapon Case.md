@@ -1,9 +1,12 @@
 ---
 type: decision
 date: 2026-12-25
-status: in force
+status: replaced
 ---
 # Every Mission Hides a Weapon Case
+
+Replaced by loose weapons and extraction packs in [[The Crew Between Missions]] and [[The Economy]].
+The rarity odds below still apply to each individual roll.
 
 Every weapon was Common, as Sol Court sells nothing else, so nobody could own one with a perk. The owner wrote:
 
@@ -49,4 +52,5 @@ The owner may change any of them.
 | An armory holds 300. Past that a find takes the place of the plainest spare, one issued free or found | A crew's file has a limit |
 
 Links: [[The Crew Between Missions]], [[Operations]], [[The Economy]],
-[[Harder Missions Open With the Commander's Level]]
+[[Harder Missions Open With the Commander's Level]],
+[[Everything Found on a Mission Goes Into One Store]]

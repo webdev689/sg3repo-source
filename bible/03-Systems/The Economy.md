@@ -4,7 +4,13 @@ status: live
 code:
   - crates/mission/src/loot/roll.rs
   - crates/mission/src/refit.rs
+  - crates/mission/src/spoils.rs
+  - crates/mission/src/spoils/search.rs
+  - shared/cargo.ts
   - shared/crew/cargo.ts
+  - shared/crew/storage.ts
+  - shared/crew/flightCargo.ts
+  - shared/crew/recovery.ts
   - shared/crew/commanderCrew.ts
   - shared/crew/fieldCargo.ts
   - shared/crew/weaponKit.ts
@@ -27,9 +33,10 @@ What a commander earns and what they spend it on. Why each costs and pays what i
 
 | What | Where it comes from | What takes it |
 |---|---|---|
-| Credits | Intro kills, mission wins, occasional enemy drops and salvage sold at Pawn | Recruits, weapons, attachments, materials, permanent supplies and weapon mastery |
+| Credits | Intro kills, mission wins, searched containers, occasional enemy drops and salvage sold at Pawn | Recruits, weapons, attachments, materials, permanent supplies and weapon mastery |
 | Alloy | Found on missions, by hand ([[Alloy Is Found Only on Missions, by Hand]]) | The vessel's modules, and unlocking and ranking up ordnance |
 | Shards | Hidden on missions and paid for certain salvage at Pawn | Market outfits and banner glyphs, Black Market weapon skins |
+| Materials, three grades | Found on missions, dismantled guns and supplies, and Pawn | Upgrading one weapon aboard |
 
 - **A commander starts with nothing**: 0 Credits, no free recruit and no free replacement.
 - **Mission Credits are paid into the crew once** by `syncCrew`. The file's bank keeps lifetime earnings.
@@ -51,7 +58,7 @@ What a commander earns and what they spend it on. Why each costs and pays what i
 
 ### Supplies
 
-Nothing a soldier uses up is owned. Each goes down on every mission with two Frags and three Common Medpatches, free,
+Each soldier gets two Frags and three Common Medpatches on every mission, free,
 and a supply crate fills them again. A Starfarer equipped with the Repair Tool has it in place of the Medpatches, free
 and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 
@@ -62,6 +69,10 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
   what their own commander bought. A squadmate nobody plays heals others by it too.
 - The page and the room both take them from the crew's record as the mission begins, into the file it is made from
   (`haul.rs`). The planning screen's first pad and the crew console show them.
+- **Pack supplies** are separate. After the issued supply runs out, a player can spend an unlocked Frag or Medpatch
+  from the Starfarer's pack. A locked spare stays put. The utility slot still determines whether a Medpatch can be
+  used. If the selected grade disappears from the pack while the soldier is applying it, the action cancels.
+  A spare Repair Tool can be brought home or dismantled. Carrying one does not change the equipped utility.
 - **What was bought by the piece before is paid back once**, 15 Credits each, as the crew is next read
   (`commanderCrew.ts`), and so is each Medpatch brought home from the intro.
 
@@ -105,24 +116,27 @@ to 500 Credits and 5 Shards for a Resonant core.
 
 ### Field recovery and storage
 
-Hold E at a marked cache. The crew gets the listed contents on extraction. The mission records each cache
-for its collector. The after-action report and the vessel inventory read the same roll, even after reconnecting.
+A mission leaves loose guns and piles of Alloy on the ground, and Shards on one mission in four. Hold E at one to
+search it. More lies beside each, rolled as the mission begins, so a search, the after-action report and the vessel
+all show the same things.
 
-| Cache | Guaranteed cargo | Extra chance |
+| Found | What always lies with it | Extra chance |
 |---|---|---|
-| Weapon case | One graded attachment | A weapon roll follows the existing mission rules |
+| A loose gun | One graded attachment | — |
 | Alloy | 2–5 Materials and one of eight trade goods | 26% for one High Grade Material |
 | Shards | Two High Grade Materials | 30% for one Anomalous Material |
 
-Alloy and Shard caches also roll a 24% chance of a part. Every cache independently rolls a 1.2% chance of
-a Dusk, Glacier or Solar skin. Applying a skin consumes it. Replacing a finish discards the previous one.
+Alloy and Shards also have a 24% chance of an attachment beside them. Each find has a 1.2% chance of a Dusk, Glacier
+or Solar skin. Applying a skin consumes it. Replacing a finish discards the previous one.
 
-Open Weapon Workshop from the crew console. The vessel holds 64 stacks. Each active Starfarer has 12 pack
-slots. Drag between grids, or select a stack and its destination. Equal items of the same grade merge.
-Choose one, half (rounded down) or all when transferring between a pack and the vessel. A partial
-transfer needs an empty cell or a matching stack. Select a mount to see compatible parts and compare
-their stat changes before swapping. The armory can show equipped guns, spares or one family at a time.
-Return gear to the vessel to trade it, fit it or spend it. A departing Starfarer's pack returns to storage.
+Everything takes room in a pack and comes home only in an extracted one ([[The Crew Between Missions]]). Attachments,
+materials, trade goods and skins then go aboard on their own. A stack holds up to 65,535 of one item and grade.
+
+Open Weapon Workshop from the crew console. It shows the vessel's stacks and each Starfarer's pack. Drag a stack to
+another hold, or select it and its destination. Equal items of the same grade merge. Choose one, half (rounded down)
+or all. Select a mount to see compatible parts and compare their stat changes before swapping. The armory can show
+equipped guns, spares or one family at a time. Return gear to the vessel to trade it, fit it or spend it. A departing
+Starfarer's pack returns to storage.
 
 ### Serial numbers and fittings
 
@@ -171,8 +185,10 @@ The first attempt at +1 has a 90% chance. Subtract seven percentage points for e
 Failure spends the listed cost and keeps the rank. Add ten percentage points per miss at that rank.
 The fifth attempt always succeeds. Success clears the miss count. Level 20 at +10 adds 49% of base damage.
 
-Dismantling an unassigned weapon returns its mounted parts and 2, 4, 6, 8 or 10 Materials by rarity.
+Dismantling an unassigned, unlocked weapon returns its mounted parts and 2, 4, 6, 8 or 10 Materials by rarity.
 Rare, Legendary and Isotope also return 1, 2 or 3 High Grade Materials. Isotope adds one Anomalous Material.
+Each supply returns one Material, and so does a pile of Credits, Alloy or Shards. Broken down in the field, a thing
+leaves its materials in its place, to be carried out like anything else. Upgrades are done aboard alone.
 Weapon purchases and hires that issue a new gun require space within the 300-gun limit, including
 unclaimed paid weapons. An emergency loan can still keep the crew available. When a field find exceeds
 300 guns, the least valuable unused spare becomes materials. Purchased, assigned,
@@ -181,7 +197,8 @@ material return.
 
 ### How long it takes
 
-Set to Helldivers 2's pace ([[Everything a Commander Earns Is a Long Grind]]). These estimates exclude salvage sales.
+Set to Helldivers 2's pace ([[Everything a Commander Earns Is a Long Grind]]), assuming all Alloy and Shards on the
+ground come home. The estimates exclude containers, enemy drops, salvage sales and bonuses from mastery.
 
 | To have | Asks | On Normal | On Grim |
 |---|---|---|---|
@@ -203,26 +220,28 @@ along as they were.
 | Credits, to each player | 80 | 100 | 140 | 200 | 320 |
 | Alloy on the ground, in finds of 2 | 8 | 10 | 16 | 22 | 24 |
 | Shards on the ground of one mission in four, in one find | 10 | 10 | 10 | 10 | 10 |
-| Weapon cases on the ground, each with a weapon for every player | 1 | 1 | 1 | 1 | 1 |
+| Loose weapons per commander | 2 | 2 | 3 | 3 | 4 |
 
-- With the work done and nobody out, a quarter of the Credits and no Alloy. With the work not done, neither.
-- Shards are everyone's as soon as anyone takes them, whatever comes after. The ground has two places for them, and the
-  rules leave them at one or neither by the mission's own chance (`Finds::hide`), as the same place is the same ground
-  each time.
-- **One kill in 100 leaves 5 Credits**, or 10 from a Major or stronger, for each commander to walk over
-  ([[Enemies on a Mission Rarely Drop Credits and Ammo, and Nothing Else]]). The wrist counts them and the end card adds
-  them to the pay. They are kept as the Alloy is, only once the mission is won.
-- **A weapon case** is each commander's to open for themselves ([[Every Mission Hides a Weapon Case]]). They keep what
-  is in it if the mission is won, they are on it at its end, and one of their own gets out. The harder the mission, the
-  rarer it is likely to be ([[The Crew Between Missions]]).
-- In open country Alloy lies by the camps, the caches and the jobs, and the Shards far from all of them
-  (`sortiePlan.ts`). The case lies by the strongest camp that no job sends the squad to. In a walled place Alloy lies
-  along the streets, and the Shards and the case in the alleys (`holdGround.ts`). In a [[Conquest]] Alloy lies by the
-  posts, the Shards far from them and the case by the enemy's last post, all of it off the vehicles' lane
-  (`conquestPlan.ts`). 156 missions on 28 of the map's places each had room for all of theirs, and in open country
-  every one on ground a soldier can walk to.
-- A find is marked with a light, taken by holding E, and counted on the wrist (`finds.ts`). The end card says what the
-  mission paid.
+- The primary objective pays the full stipend on a win and a quarter when nobody gets out. An unfinished objective
+  pays nothing. Leaving before the end forfeits the pay.
+- **Everything found takes space in the field.** The Alloy and Shards in the squad's packs are everyone's once anyone
+  gets out, whoever carried them and whoever was left behind. A loose pile that two commanders both took counts once.
+  If nobody gets out, they are lost.
+- **Credits, guns, supplies and goods are each commander's own.** They come home only in that commander's own
+  extracted packs, on a win, with the commander still there ([[The Crew Between Missions]]).
+- The ground has two possible sites for Shards. The mission places a single pile at one of them one time in four.
+  One kill in 100 leaves 5 Credits, or 10 from a Major or stronger. These also need room in a pack.
+- Each commander has their own roll at every search site. The commander's soldiers share the contents at that site.
+  Leaving and coming back preserves what was left. A site rolls at most the number of piles below, keeping what fits.
+
+| Search site | Grid | Most piles | Possible finds |
+|---|---|---|---|
+| Locker | 5 × 4 | 4 | Frags, Repair Tool, Medpatches, Materials |
+| Desk | 3 × 2 | 2 | Credits, Materials, Medpatches |
+| Cabinet | 4 × 3 | 3 | Medpatches, Materials, Credits |
+| Crate | 6 × 4 | 5 | Materials, Repair Tool, Frags, Alloy |
+| Satchel | 3 × 3 | 3 | Frags, Medpatches, Credits |
+| Safe | 4 × 2 | 3 | Credits, Alloy, Materials |
 
 ### What the intro pays
 

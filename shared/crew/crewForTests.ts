@@ -14,8 +14,10 @@ export const sent = (person: { id: string; call: string; name: string }, how: Pa
   ...{ kills: 0, rescued: [], lastStand: false, cause: '', site: '' },
   ...how,
 });
-export const sortie = (id: string, team: readonly Sent[], how: Partial<Sortie> = {}): Sortie => ({
-  ...{ id, team, at: now, place: 'Relay', objective: 'Clear the route', primary: true, credits: 100 },
+/** A mission that says what the packs held says how many rounds everyone fired too. */
+export const sortie = (id: string, went: readonly Sent[], how: Partial<Sortie> = {}): Sortie => ({
+  ...{ id, team: how.cargo ? went.map((one) => ({ shots: 0, ...one })) : went },
+  ...{ at: now, place: 'Relay', objective: 'Clear the route', primary: true, credits: 100 },
   ...how,
 });
 

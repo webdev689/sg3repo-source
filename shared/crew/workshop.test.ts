@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { archetypesFor, isWeaponTuning, weaponStats } from '../armory.ts';
-import { addCargo, countCargo, hardware, parts, validateCargo, vessel } from './cargo.ts';
+import { addCargo, countCargo, hardware, parts, vessel } from './cargo.ts';
 import { orderOf, runOrder } from './crewOrder.ts';
 import { gearDesk } from './gearDesk.ts';
 import { gunRecord } from './marketWeapon.ts';
@@ -143,26 +143,23 @@ test('skins are consumed once, assigned weapons stay intact and dismantling retu
   assert.throws(() => act({ kind: 'dismantle', gun: spare }));
   assert.ok(yieldFor(0).length < yieldFor(4).length);
 });
-test('pack moves, cell swaps and stack merges are committed once, with no off-grid or foreign addresses', () => {
+test('pack moves and stack merges are committed once, with no foreign, equipped or repeated holds', () => {
   const { open, get, act, pack } = fixture();
-  const source = { hold: vessel, cell: 0 },
-    target = { hold: pack, cell: 3 };
+  const source = { hold: vessel, cell: 0 };
   const before = get();
-  assert.throws(() => act({ kind: 'move', from: source, to: { hold: pack, cell: 12 } }));
-  assert.throws(() => act({ kind: 'move', from: source, to: { hold: 'outsider', cell: 0 } }));
+  for (const to of ['outsider', 'equipped-' + pack, vessel])
+    assert.throws(() => act({ kind: 'move', from: source, to }));
+  assert.throws(() => act({ kind: 'move', from: { hold: vessel, cell: 63 }, to: pack }));
   assert.deepEqual(get(), before);
-  act({ kind: 'move', from: source, to: target });
+  act({ kind: 'move', from: source, to: pack });
   assert.equal(countCargo(get(), 'grip'), 0);
   const file = recruitFile(open, alias);
   addCargo(file.crew!, 'grip', 0, 2);
   file.write(file.crew!);
-  act({ kind: 'move', from: target, to: source });
+  act({ kind: 'move', from: { hold: pack, cell: 0 }, to: vessel });
   assert.equal(countCargo(get(), 'grip'), 3);
-  act({ kind: 'move', from: source, to: { hold: vessel, cell: 1 } });
-  assert.ok(validateCargo(get()));
   const invalid = get();
-  invalid.cargo!.push({ ...invalid.cargo![0]! });
-  assert.ok(!validateCargo(invalid));
+  invalid.goods!.push({ ...invalid.goods![0]! });
   assert.throws(() => recruitFile(open, alias).write(invalid));
 });
 test('crew order parser rejects impossible rarities, non-parts, invalid slots and fake actions', () => {
@@ -189,31 +186,26 @@ test('crew order parser rejects impossible rarities, non-parts, invalid slots an
 });
 
 test('split, combine and return a stack exactly once without overwriting a different item', () => {
-  const { get, open, order, act, pack } = fixture();
-  const address = (item: string) => ({
-    hold: vessel,
-    cell: get().cargo!.find((entry) => entry.hold === vessel && entry.item === item)!.cell,
-  });
+  const { get, board, open, order, act, pack } = fixture();
+  const stack = (hold: string, item: string) =>
+    board().cargo.find((entry) => entry.hold === hold && entry.item === item)!;
+  const address = (item: string, hold = vessel) => ({ hold, cell: stack(hold, item).cell });
   const from = address('material'),
-    to = { hold: pack, cell: 0 };
+    to = pack;
   const partial = order({ kind: 'move', from, to, units: 3 });
   runOrder(open, owner, partial, now);
   assert.throws(() => runOrder(open, owner, partial, now), /changed/);
   assert.equal(countCargo(get(), 'material'), 7);
-  const second = { hold: pack, cell: 1 };
-  act({ kind: 'move', from: address('highGrade'), to: second });
+  act({ kind: 'move', from: address('highGrade'), to });
   const before = get();
-  for (const units of [2, 7, 8]) {
-    assert.throws(() => act({ kind: 'move', from, to: second, units }), /space|quantity/);
-  }
-  assert.throws(() => act({ kind: 'move', from, to: { hold: vessel, cell: 60 }, units: 2 }), /partial/);
+  assert.throws(() => act({ kind: 'move', from, to, units: 8 }), /quantity/);
   assert.deepEqual(get(), before);
   act({ kind: 'move', from, to, units: 2 });
   assert.equal(countCargo(get(), 'material'), 5);
-  assert.equal(get().cargo!.find((entry) => entry.hold === pack && entry.cell === 0)!.count, 5);
-  act({ kind: 'move', from: to, to: from });
+  assert.equal(stack(pack, 'material').count, 5);
+  assert.equal(stack(pack, 'highGrade').count, 4);
+  act({ kind: 'move', from: address('material', pack), to: vessel });
   assert.equal(countCargo(get(), 'material'), 10);
-  assert.ok(validateCargo(get()));
   for (const units of [0, -1, 1.5, NaN, Infinity, 2 ** 53, '2', null]) {
     assert.equal(orderOf({ desk: 'workshop', order: { kind: 'move', revision: '1', from, to, units } }), null);
   }

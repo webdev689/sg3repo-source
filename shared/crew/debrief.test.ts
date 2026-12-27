@@ -10,6 +10,7 @@ import { type Checkup, diagnose } from './medical.ts';
 import { type Applicant, GUNS_MOST, storeGun } from './recruitRoster.ts';
 import { countCargo } from './cargo.ts';
 import { type Sent, sortieOf } from './sortie.ts';
+import { rollFind } from './weaponFind.ts';
 import { starfarerRecord } from './starfarer.ts';
 
 /** A mission's name for which `person`, back as `how` says, is found to be `outcome`. */
@@ -385,10 +386,12 @@ test('a returned loan still delivers its pending cargo, mastery and weapon after
     fly([], now + minute);
     const ended = now + 4 * minute;
     const ordinary = (id: string) => sortie(id, [sent(lead, { gun: lead.weapon, shots: 0 })], { at: now + 2 * minute });
+    const { variant, tier, weapon } = rollFind(crew(), 'field-w0', 3);
+    const gun = { id: 'field-w0', kind: 'weapon', count: 1, x: 0, y: 0, variant, tier, weapon } as const;
+    const stock = { id: 'field-l0', kind: 'material', count: 2, x: 0, y: 2, tier: 0 } as const;
     const later = sortie('later', [sent(loan, { gun: loan.weapon, shots: 9 })], {
       at: now + 3 * minute,
-      caches: [{ kind: 'alloy', seed: 12 }],
-      weapon: 3,
+      cargo: [{ id: loan.id, equipped: loan.weapon, deployed: [], items: [gun, stock] }],
     });
     if (reconnect) {
       const missed = Array.from({ length: REPORTS_MOST + 1 }, (_none, i) => ordinary('earlier' + i));
@@ -402,7 +405,7 @@ test('a returned loan still delivers its pending cargo, mastery and weapon after
     assert.equal(after.reports[0]!.results[0]!.id, loan.id);
     assert.equal(after.mastery['Jovian/0'], 100);
     assert.equal(after.guns.filter((gun) => !gun.standard).length, 1);
-    assert.ok(countCargo(after, 'material') >= 2);
+    assert.equal(countCargo(after, 'material'), 2);
     assert.equal(
       after.soldiers.some(({ status }) => status === 'loan'),
       false,

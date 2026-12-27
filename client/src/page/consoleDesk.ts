@@ -1,5 +1,7 @@
 // The crew console as the player works it: a Starfarer and a weapon chosen, and the weapon handed to them.
 import { openWorkshop } from './workshopDesk.ts';
+import { cargoDesk } from './cargoDesk.ts';
+import { stores } from './cargoScreens.ts';
 import { type GearBoard, gearDesk } from '../../../shared/crew/gearDesk.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { type Quarters, quarters, type QuartersOrder } from '../../../shared/crew/quarters.ts';
@@ -82,6 +84,34 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, closeMod
     if (gun) inspect(root, '#sfGun');
     for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-utility][aria-pressed=false]'))
       button.onclick = () => issue(button.dataset['utility'] as Utility);
+    const storage = listing.querySelector<HTMLButtonElement>('#cgOpen');
+    if (storage) {
+      let pending = false;
+      const desk = cargoDesk(
+        listing,
+        stores(board, who, book),
+        (cargo) => {
+          if (!board || !book) return;
+          if (pending) return desk.notice('Waiting for the crew console.');
+          pending = true;
+          desk.notice('Updating storage…');
+          void carry({ desk: 'gear', order: { id: who, revision: board.revision, cargo } }, () => {
+            read();
+            if (!board || !book) return;
+            if (!board.guns.some((entry) => entry.id === gun)) gun = carried(who) ?? board.guns[0]?.id ?? '';
+            if (desk.openNow) desk.update(stores(board, who, book));
+            else present('#cgOpen');
+            sound('menu.wear');
+          }).finally(() => {
+            pending = false;
+          });
+        },
+        () => {
+          if (storage.isConnected) present('#cgOpen');
+        },
+      );
+      storage.onclick = () => desk.open(storage, gun);
+    }
     const equip = listing.querySelector<HTMLButtonElement>('#cnEquip');
     if (equip) equip.onclick = hand;
     const bench = listing.querySelector<HTMLButtonElement>('#cnWorkshop');

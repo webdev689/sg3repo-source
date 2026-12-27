@@ -66,7 +66,7 @@ function cottage(c: Colony, { broken, seed }: Lot) {
     snow = terrain === 'frost',
     hot = terrain === 'cinder' || terrain === 'desert';
   const base = stilts ? 1.85 : 0.43,
-    h = base + (rnd() > 0.72 ? 6.45 : 3.4);
+    h = 6 + (rnd() > 0.72 ? 0.45 : 0);
   const ridge = snow ? 3.6 : hot ? 0.38 : 1.31;
   const metal = broken ? 0x63504a : rnd() < 0.53 ? paint : steel;
   // The plinth sits below the floor beams. Broad contact shade under the
@@ -209,7 +209,7 @@ function terrace(c: Colony, { broken, seed }: Lot) {
   const units = 3,
     wide = 6,
     base = c.terrain === 'ocean' ? 1.7 : 0.4,
-    h = base + 3.3;
+    h = 6.6;
   const wall = tone(c.wallTint, 0x4b443d, 0.1 + 0.16 * rnd());
   const { ridge, cover } = covering(c, rnd() < 0.5 ? paint : steel);
   c.mat(0, 0, 19, 9, 0x393935);
@@ -255,7 +255,7 @@ function hall(c: Colony, { broken }: Lot) {
   const wall = tone(c.wallTint, 0xffffff, 0.12),
     snow = c.terrain === 'frost';
   const base = c.terrain === 'ocean' ? 1.8 : 0.7,
-    h = base + 5.6,
+    h = 6.4,
     ridge = snow ? 5.4 : 4.2;
   c.mat(0, 0, 14, 21, 0x3e3d39);
   box(0, base / 2 - 0.1, 0, 12.4, base + 0.2, 18.4, 0x55524a);
@@ -315,7 +315,7 @@ function store(c: Colony, { broken, seed }: Lot) {
   box(0, 5.1, 3.86, 12.4, 1.5, 0.3, paint);
   for (let i = 0; i < 6; i++) box(-3.4 + i * 1.36, 5.1, 4.05, 0.8, 0.8 - (i % 3) * 0.14, 0.08, bone);
   for (const s of sides) box(s * 6, 2.8, 0, 0.36, 5, 8.8, frame);
-  box(0, 4.98, -0.4, 12.5, 0.3, 8.9, c.terrain === 'frost' ? 0xcedde2 : 0x4b4f4e);
+  box(0, 6, -0.4, 12.5, 0.3, 8.9, c.terrain === 'frost' ? 0xcedde2 : 0x4b4f4e);
   box(0, 1.9, 3.84, 11, 2.7, 0.12, coal);
   for (let i = 0; i < 4; i++) {
     const x = -4.05 + i * 2.7;
@@ -351,7 +351,7 @@ function workshop(c: Colony, { broken }: Lot) {
     for (const z of [-5.3, 0, 5.3]) box(s * 6.9, 2.7, z, 0.5, 5.3, 0.5, frame);
     for (let i = -3; i <= 3; i++) box(s * 7.08, 2.7, -1 + i * 1.2, 0.08, 5, 0.2, tone(paint, 0x20272a, 0.5));
   }
-  gable(c, [14, 11], 5.3, ridge + 0.6, cover, wall, 0.5);
+  gable(c, [14, 11], 7, ridge + 0.6, cover, wall, 0.5);
   box(0, 5, 5.5, 14.4, 0.7, 0.3, accent);
   for (let i = 0; i < 9; i++) box(-6 + i * 1.5, 5, 5.68, 0.7, 0.3, 0.04, i % 2 ? coal : bone);
   bar([0, 5.6, -5], [0, 5.6, 5], 0.2, 0xecb451, 4);
@@ -371,12 +371,12 @@ function tower(c: Colony) {
   const { box, bar, drum, skin, paint, accent, wallTint } = c;
   for (const s of sides)
     for (const t of sides) {
-      bar([3.2 * s, 0, 3.2 * t], [2.15 * s, 10, 2.15 * t], 0.26, frame);
-      bar([3.2 * s, 0.1, 3.2 * t], [-2.15 * s, 10, 2.15 * t], 0.12, rust);
-      bar([3.2 * s, 0.1, 3.2 * t], [2.15 * s, 10, -2.15 * t], 0.12, steel);
-      box(3.2 * s, 0.31, 3.2 * t, 1.17, 0.79, 1.17, steel);
+      bar([4.12 * s, 0, 4.12 * t], [3.92 * s, 10, 3.92 * t], 0.26, frame);
+      bar([4.12 * s, 0.1, 4.12 * t], [-3.92 * s, 10, 3.92 * t], 0.12, rust);
+      bar([4.12 * s, 0.1, 4.12 * t], [3.92 * s, 10, -3.92 * t], 0.12, steel);
+      box(4.12 * s, 0.31, 4.12 * t, 1.17, 0.79, 1.17, steel);
     }
-  drum(0, 0, -0.2, 10, 0.45, paint);
+  drum(-4.02, 0, -0.2, 10, 0.35, paint);
   drum(0, 0, 9.69, 10.14, 4.41, frame);
   skin(0, 0, 10, 15.5, 3.94, 3.94, paint, wallTint);
   drum(0, 0, 11.97, 12.61, 3.97, accent);
@@ -392,14 +392,13 @@ function tower(c: Colony) {
     bar([u, 10.23, v], [u, 11.41, v], 0.075, steel, 3);
     if (j !== 1) bar([u, 11.31, v], [4.68 * Math.sin(b), 11.31, 4.68 * Math.cos(b)], 0.1, accent, 3);
   }
-  box(0, 1.81, 0, 5.3, 3.78, 4.72, paint);
-  box(0, 3.72, 0, 5.89, 0.41, 5.01, frame);
-  box(0, 1.44, 2.4, 3.71, 2.92, 0.24, steel);
-  for (let i = 0; i < 4; i++) box(0, 0.61 + i * 0.57, 2.55, 3.47, 0.11, 0.16, char);
+  box(0, 4.85, 0, 7.6, 9.7, 7.6, paint);
+  // The service floors fill the frame. Keep the external ladder and braces outside their landings.
+  for (const y of [3.23, 6.47]) box(0, y, 0, 7.9, 0.21, 7.9, frame);
   drum(0, 0, 17.35, 20, 0.09, frame, 4);
   box(0, 19.91, 0, 0.27, 0.3, 0.27, orange);
-  for (const s of sides) bar([3.2 + s * 0.44, 0, 3.44], [2.15 + s * 0.44, 10, 2.39], 0.068, frame);
-  for (let j = 0; j < 22; j++) box(3.2 - j * 0.049, 0.32 + j * 0.46, 3.44 - j * 0.049, 0.91, 0.067, 0.11, bone);
+  for (const s of sides) bar([3.3 + s * 0.44, 0, 4.07], [3.1 + s * 0.44, 10, 3.97], 0.068, frame);
+  for (let j = 0; j < 22; j++) box(3.3 - j * 0.01, 0.32 + j * 0.46, 4.07 - j * 0.005, 0.91, 0.067, 0.11, bone);
 }
 
 export const homes = { cottage, terrace, hall, store, workshop, tower };

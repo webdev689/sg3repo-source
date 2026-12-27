@@ -30,6 +30,7 @@ interface WeaponProgress {
   level: number;
   cap: number;
   xp: number;
+  banked?: number;
   perLevel: number;
   perks: readonly Perk[];
 }

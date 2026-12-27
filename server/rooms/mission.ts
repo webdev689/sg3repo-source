@@ -12,6 +12,7 @@ import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import {
   type Flight,
   type FlownGround,
+  LANDS,
   type MakeGround,
   markOf,
   type Mustered,
@@ -43,9 +44,7 @@ const TICK_HZ = 60;
 const TOLD_EVERY = 2;
 /** Seconds everyone has to think again once all are ready. */
 const COUNT = 3;
-/** Seconds a mission waits for the pages to be on its ground, and goes on after it has ended for the last of it to be
- *  seen. */
-const LANDS = 10;
+/** Seconds a mission goes on after it has ended for the last of it to be seen. */
 const ENDS = 4;
 /** Seconds a mission waits with nobody there whose it is, and may have ended after a commander was last on it for them
  *  to be paid; once all of them have left it by choice, only as long as their last turns take to come. */
@@ -279,8 +278,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   function launch() {
     calm();
     const all = atPads(),
-      { manifest, team } = rosterOf(all, orders.war!),
       [drawn, began] = [seed(), now()],
+      { manifest, team } = rosterOf(all, orders.war!, drawn, planned!.level),
       made = ground(planned!),
       door = made && open(made, manifest, drawn);
     news();

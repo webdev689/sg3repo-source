@@ -4,7 +4,26 @@ use super::Support;
 use crate::run::Run;
 use alloc::vec::Vec;
 
+const REACH: f64 = 2.8;
+
 impl Run {
+    /// Furniture, loose finds and support drops all require a clear path from the same floor.
+    pub(crate) fn can_reach_item(&self, [x, y, z]: [f64; 3]) -> bool {
+        let player = &self.player;
+        let eye = self.feet() + 1.;
+        (eye - y - 1.).abs() < 1.5
+            && self.wall_hit([player.x, eye, player.z], [x - player.x, y + 0.65 - eye, z - player.z], 0.99).is_none()
+    }
+
+    /// Keep an inaccessible drop from taking precedence over one we can pick up.
+    pub(crate) fn drop_range(&self, [x, z]: [f64; 2], reach: f64) -> f64 {
+        let far = self.near(x, z);
+        if far < reach && self.land.is_some() && !self.can_reach_item([x, self.soil(x, z), z]) {
+            return f64::INFINITY;
+        }
+        far
+    }
+
     /// Every commander's support, the player's first.
     fn every_support(&self) -> impl Iterator<Item = &Support> {
         let others = self.squad.iter().flat_map(|squad| squad.commanders());
@@ -20,7 +39,7 @@ impl Run {
     pub(super) fn crates(&self) -> Vec<[f64; 2]> {
         let open = self.every_support().filter(|support| !support.had(self.seat));
         let mut crates: Vec<_> = open.filter_map(|support| support.supplies).collect();
-        let far = |at: &[f64; 2]| self.near(at[0], at[1]);
+        let far = |at: &[f64; 2]| self.drop_range(*at, REACH);
         let nearest = (0..crates.len()).min_by(|&a, &b| far(&crates[a]).total_cmp(&far(&crates[b])));
         if let Some(nearest) = nearest {
             crates.swap(0, nearest);
@@ -30,7 +49,7 @@ impl Run {
 
     /// The supply crate, once the player can reach it to collect it.
     pub(crate) fn supplies_near(&self) -> Option<[f64; 2]> {
-        self.crates().first().copied().filter(|&[x, z]| self.outside() && self.near(x, z) < 2.8)
+        self.crates().first().copied().filter(|&at| self.outside() && self.drop_range(at, REACH) < REACH)
     }
 
     /// Whether E takes supplies where the player stands, from a crate or a Panther's rack.

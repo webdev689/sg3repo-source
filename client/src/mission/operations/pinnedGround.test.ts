@@ -25,14 +25,17 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 // A road's bridges are solid. Breakwater's field has some, so its solids and the ways across it changed. Its region did
 // not, nor did any field without a bridge.
 // The AIR1 heights include the canopy, crystals and rock crowns. The preceding survey and orders stay intact.
+// Extraction adds walkable storeys and indexed search furniture. The local garrison adds positions to open and
+// hold orders, and destructible fieldworks and foundations between jobs. Region height and lane marks are unchanged.
+// The land then ends with the terrain the aircraft fly over. Breakwater's bridges moved two of its loose finds.
 const pinned: readonly [Planned['at'], Planned['kind'], number, readonly [string, string, string]][] = [
-  ['juniper/sower-fen', 'open', 0, ['de50d8d9f12ec802', '5187d7496e51e090', 'f8e147c5bbf83081']],
-  ['tern/chain-ridge', 'conquest', 1, ['45631b23a6407ca8', 'e28a29b538e30ab7', '07ac8bfb073ba369']],
-  ['rusk/last-bore', 'hold', 2, ['f12d33e231eddb12', '5d1d29a675f1b7a0', 'bb8aaf5235f70ace']],
-  ['nacre/breakwater', 'open', 3, ['284d18fda99167bd', '5d309cbe0840405a', 'c6e632181363869a']],
-  ['brindle/canvas-road', 'conquest', 4, ['424b99401cbf5d57', '5b439c89d6d615b6', '519bb885ade798df']],
-  ['castor/rotor-beach', 'hold', 1, ['b7fbd7a9eb46ca3a', '4d850c2f42ec895b', 'd4d05f87b072c1d3']],
-  ['thorn/needle-field', 'open', 4, ['842345e9d0131fa8', 'f1a208511a5254e9', 'e3dce6349d58dfc3']],
+  ['juniper/sower-fen', 'open', 0, ['de50d8d9f12ec802', 'f62648ded0b80e5b', '63f5820e2b0d95ee']],
+  ['tern/chain-ridge', 'conquest', 1, ['45631b23a6407ca8', '81a5c6de1b7cbcda', '5ac89bcd54e072f4']],
+  ['rusk/last-bore', 'hold', 2, ['f12d33e231eddb12', 'dfe9c9fc0d6aa3ee', 'feabfd6fdd282eb6']],
+  ['nacre/breakwater', 'open', 3, ['284d18fda99167bd', 'c49e7a298ad23f60', '708faba3080df361']],
+  ['brindle/canvas-road', 'conquest', 4, ['424b99401cbf5d57', 'faef6a1ac46b6693', '10730a5ca8b022b7']],
+  ['castor/rotor-beach', 'hold', 1, ['b7fbd7a9eb46ca3a', 'be6a9e99d2a8bd1e', 'd5ad846788b97074']],
+  ['thorn/needle-field', 'open', 4, ['842345e9d0131fa8', '25d799b3cc6edc7e', '89fcf6927718244d']],
 ];
 for (const [at, kind, level, marks] of pinned)
   test(`the ground of ${at} is the same to the byte wherever it is made`, () => {

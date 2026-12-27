@@ -33,7 +33,7 @@ test('a front between factions is for all of one side, and one with the Lattice 
   for (const pledges of [['Dorset', 'Jovian'], ['Crimson'], ['Dorset', null], [null], []] as const)
     assert.equal(asks(pledges), 'sides', JSON.stringify(pledges));
   assert.deepEqual(causeOf(war, 'tern/cold-harbor', 'hold', ['Dorset', 'Jovian', null]), {
-    ...{ front: HOUR_NOW, sides: null },
+    ...{ front: HOUR_NOW, sides: null, field: { region: 'contested', ours: 'Jovian' } },
   });
 });
 
@@ -51,4 +51,36 @@ test('a faction’s planets give their squads one thing for each kind of land it
   assert.equal(new Set(both).size, both.length, 'no kind twice');
   // Half a planet is not enough: more than half of its regions are.
   assert.ok(REGIONS.every((region) => planetOf(region) && FIRST_HOLDERS.has(region)));
+});
+
+test('the same war decides the local army and strength for the field and the walls', () => {
+  const region = 'tern/cold-harbor';
+  const invasion = (bar: number) => warWith({ region, attacker: 'Lattice', defender: 'Saturnian', bar });
+  const reclaim = (bar: number) => warWith({ region, attacker: null, defender: 'Lattice', bar });
+  const order = (war: ReturnType<typeof warWith>) => {
+    const ordered = causeOf(war, region, 'open', ['Jovian', 'Dorset']);
+    assert.deepEqual(ordered, causeOf(war, region, 'hold', ['Jovian', 'Dorset']));
+    assert.ok(typeof ordered !== 'string');
+    return ordered.field;
+  };
+  assert.deepEqual(order(invasion(0.2)), { region: 'held', ours: 'Saturnian' });
+  assert.deepEqual(order(invasion(0.5)), { region: 'contested', ours: 'Saturnian' });
+  assert.deepEqual(order(invasion(0.9)), { region: 'lost', ours: 'Saturnian' });
+  assert.deepEqual(order({ ...invasion(0.2), axis: { planet: 'tern', until: HOUR_NOW + 60, took: 0 } }), {
+    region: 'axis',
+    ours: 'Saturnian',
+  });
+  const since = (hours: number) => ({
+    ...reclaim(0.2),
+    news: [{ at: HOUR_NOW - hours, what: 'took', place: region, from: 'Crimson', by: 'Lattice' } as const],
+  });
+  assert.deepEqual(order(since(48)), { region: 'lost', ours: 'Crimson' });
+  assert.deepEqual(order(since(49)), { region: 'overrun', ours: 'Jovian' });
+  assert.deepEqual(order(reclaim(0.5)), { region: 'contested', ours: 'Jovian' });
+  assert.deepEqual(order(reclaim(0.8)), { region: 'held', ours: 'Jovian' });
+  const relief = reclaim(0.5);
+  assert.deepEqual(
+    order({ ...relief, fronts: relief.fronts.map((front) => ({ ...front, pushed: { ...front.pushed, Dorset: 12 } })) }),
+    { region: 'contested', ours: 'Dorset' },
+  );
 });

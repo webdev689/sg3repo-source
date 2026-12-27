@@ -133,6 +133,7 @@ fn company_of(soldiers: Vec<Soldier>) -> Run {
         Commander { profile, options: Options::default(), kit: Some(kit) }
     };
     let manifest = Manifest {
+        cargo: None,
         commanders: vec![commander("Kestrel"), commander("Marlow")],
         mates: Vec::new(),
         soldiers,
@@ -296,4 +297,52 @@ fn another_commander_keeps_army_aid_during_a_reconnect() {
         run.tick_company(core::array::from_fn(|seat| (seat == 0 || seat == 1 && present).then_some(&idle)));
         assert_eq!(run.untended().iter().map(|patient| patient.0).collect::<Vec<_>>(), [1]);
     }
+}
+
+#[test]
+fn fuel_only_lights_the_commander_on_its_floor() {
+    let mut run = company();
+    let [x, z] = CORNER;
+    let y = run.grade(x, z);
+    for (seat, floor) in [y, y + 3.2].into_iter().enumerate() {
+        run.as_commander(seat, |run| {
+            stand(run, CORNER);
+            run.player.motion.height = floor;
+            run.player.y = floor + 1.6;
+        });
+    }
+    run.soak([x, y + 3.2, z], [0., 1., 0.], None, 1., 1., 0);
+    for _ in 0..6 {
+        run.burn_ground(crate::tick::DT);
+    }
+    let burnt = |run: &mut Run| run.brunt != crate::ordnance::body::Brunt::default();
+    assert!(!run.as_commander(0, burnt));
+    assert!(run.as_commander(1, burnt));
+}
+
+#[test]
+fn a_medic_directly_below_a_patient_climbs_before_treating_them() {
+    let mut run = begun();
+    run.stand_on(crate::land::vertical::tests::tower(0.));
+    run.host.clear();
+    (run.player.x, run.player.z, run.player.motion.height, run.player.y) = (2.3, -3.6, 6.4, 8.01);
+    run.muster(&Kits::default());
+    run.back(true);
+    run.drop_player();
+    let _ = run.spawn(crate::tables::Kind::Soldier, 2.3, -3.6, 0.);
+    let mut medic = run.host.pop().expect("soldier");
+    let mut gun = medic.rifle.expect("rifle");
+    let mut march = March::new(Side::Ours, 0, medic.id);
+    march.patient = Some(0);
+    medic.march = Some(march);
+    for _ in 0..900 {
+        run.t += crate::tick::DT;
+        run.chart();
+        run.march(&mut medic, &mut gun, crate::tick::DT);
+        if medic.march.is_some_and(|march| march.tends()) {
+            assert!(medic.lift > 6., "medic still below the floor at {}", medic.lift);
+            return;
+        }
+    }
+    panic!("medic at {:?}", [medic.x, medic.lift, medic.z]);
 }

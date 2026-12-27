@@ -1,13 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { countCargo, isPart, isSkin, parts, salvage, skins, validateCargo } from './cargo.ts';
+import type { CargoSlot } from '../cargo.ts';
+import { addCargo, countCargo, isPart, isSkin, parts, salvage, skins } from './cargo.ts';
 import { syncCrew } from './commanderCrew.ts';
 import { crewOf, now, sent, sortie } from './crewForTests.ts';
-import { contents, recoveredStacks, unpack, validCaches } from './fieldCargo.ts';
+import { contents } from './fieldCargo.ts';
 import { boardOf } from './gearDesk.ts';
-import { newRoster } from './recruitRoster.ts';
+import { newRoster, type Roster } from './recruitRoster.ts';
 import { sortieOf } from './sortie.ts';
+import { storageOf } from './storage.ts';
 import { workshopDesk } from './workshop.ts';
+
+/** Everyone home with the gun in hand, the first of them with `items` packed. */
+const packed = (people: Roster['soldiers'], items: readonly CargoSlot[], shots: readonly number[] = []) => ({
+  team: people.map((one, pad) => sent(one, { gun: one.weapon, shots: shots[pad] ?? 0 })),
+  cargo: people.map(({ id, weapon }, pad) => ({
+    ...{ id, equipped: weapon, deployed: [], items: pad ? [] : items },
+  })),
+});
 
 test('field lots are repeatable, each weapon case has a fitting, and all grades, goods and finishes can drop', () => {
   const items = new Set<string>(),
@@ -21,43 +31,31 @@ test('field lots are repeatable, each weapon case has a fitting, and all grades,
       const parcels = contents(cache);
       assert.deepEqual(contents(cache), parcels);
       if (kind === 'weapon') assert.equal(parcels.filter(({ item }) => isPart(item)).length, 1);
-      for (const { item, tier } of parcels) {
+      for (const { item, tier, count } of parcels) {
+        addCargo(crew, item, tier, count);
         items.add(item);
         if (isPart(item)) tiers.add(tier);
         if (isSkin(item)) finishes++;
       }
-      unpack(crew, [cache]);
     }
   }
   assert.deepEqual(items, new Set([...parts, ...skins, ...salvage, 'material', 'highGrade', 'anomalous']));
   assert.deepEqual(tiers, new Set([0, 1, 2, 3, 4]));
   assert.ok(finishes > 0 && finishes < rolls * 3 * 0.03);
-  assert.ok(validateCargo(crew));
+  assert.ok(storageOf(crew)['vessel']!.items.length >= items.size);
 });
 
-test('a new receipt cannot fall back to legacy leveling via missing or malformed shot counts or duplicate lots', () => {
+test('a new receipt cannot fall back to legacy leveling via missing or malformed shot counts', () => {
   const { soldiers } = crewOf(2).crew();
   const first = sent(soldiers[0]!, { shots: 0 });
   const second = sent(soldiers[1]!, { gun: soldiers[1]!.weapon, shots: 3 });
-  const cache = { kind: 'weapon', seed: 1 } as const;
-  const good = sortie('flight', [first, second], { weapon: 1, caches: [cache] });
+  const good = sortie('flight', [first, second], { weapon: 1 });
   assert.deepEqual(sortieOf(good), good);
-  assert.deepEqual(sortieOf({ ...good, caches: [{ ...cache, untrusted: 'extra' }] }), good);
+  assert.deepEqual(sortieOf({ ...good, untrusted: 'extra' }), good);
   assert.equal(sortieOf({ ...good, team: [{ ...first, gun: second.gun }, second] }), null);
   assert.equal(sortieOf({ ...good, team: [first, { ...second, gun: undefined }] }), null);
   for (const shots of [undefined, null, -1, 0.3, 2 ** 32]) {
     assert.equal(sortieOf({ ...good, team: [first, { ...second, shots }] }), null);
-  }
-  for (const caches of [
-    null,
-    [cache, cache],
-    [{}],
-    [{ ...cache, seed: 2 ** 32 }],
-    [{ ...cache, kind: 'materials' }],
-    Array.from({ length: 33 }, (_empty, seed) => ({ ...cache, seed })),
-  ]) {
-    assert.equal(validCaches(caches), false);
-    assert.equal(sortieOf({ ...good, caches }), null);
   }
 });
 
@@ -67,15 +65,12 @@ test('syncing the same field receipt twice preserves cargo and a full bar until 
   have(({ guns }) => {
     guns[0]!.xp = 985;
   });
-  const caches = [
-    { kind: 'alloy', seed: 7 },
-    { kind: 'weapon', seed: 11 },
+  const items = [
+    { id: 'field-l0', kind: 'material', tier: 0, count: 4, x: 0, y: 0 },
+    { id: 'field-l1', kind: 'laser', tier: 1, count: 1, x: 1, y: 0 },
   ] as const;
-  const receipt = sortie(
-    'trip',
-    [sent(lead!, { gun: lead!.weapon, shots: 22 }), sent(buddy!, { gun: buddy!.weapon, shots: 0 })],
-    { credits: 200, weapon: 1, caches },
-  );
+  const { team, cargo } = packed([lead!, buddy!], items, [22, 0]);
+  const receipt = sortie('trip', team, { credits: 200, cargo });
   const settle = () => syncCrew(open, { ...owner, earned: owner.earned + 200, sorties: [receipt] }, now);
   assert.deepEqual(settle(), { faction: owner.faction });
   const after = crew();
@@ -86,14 +81,17 @@ test('syncing the same field receipt twice preserves cargo and a full bar until 
       [1, 0],
     ],
   );
-  assert.deepEqual(after.reports[0]!.caches, caches);
+  assert.deepEqual(
+    after.reports[0]!.loot,
+    items.map(({ kind: item, tier, count }) => ({ item, tier, count })),
+  );
   assert.deepEqual(
     after.reports[0]!.results.map(({ shots }) => shots),
     [22, 0],
   );
   assert.deepEqual(after.mastery, { 'Jovian/0': 200 });
   const stock = countCargo(after, 'material');
-  assert.ok(stock >= 2);
+  assert.equal(stock, 4);
   assert.deepEqual(settle(), { faction: owner.faction });
   assert.deepEqual(crew(), after);
   workshopDesk(open, owner.alias, { kind: 'upgrade', revision: boardOf(after).revision, gun: lead!.weapon });
@@ -149,20 +147,22 @@ test('a tracked starter left in the field cannot destroy the serial assigned abo
 });
 
 test('the debrief lists exactly the stacks that reach storage, preserving different grades', () => {
-  const caches = Array.from({ length: 32 }, (_value, seed) => ({
-    seed,
-    kind: seed < 8 ? ('alloy' as const) : ('weapon' as const),
+  const { crew, fly } = crewOf(1);
+  const raw = Array.from({ length: 14 }, (_value, seed) =>
+    contents({ seed, kind: seed < 4 ? ('alloy' as const) : ('weapon' as const) }),
+  ).flat();
+  const items = raw.map(({ item: kind, tier, count }, i) => ({
+    ...{ id: 'field-l' + i, kind, tier, count },
+    ...{ x: i % 7, y: Math.floor(i / 7) },
   }));
-  const stacks = recoveredStacks(caches);
-  const raw = caches.flatMap(contents);
-  assert.ok(stacks.length < raw.length);
-  assert.ok(stacks.some((a) => stacks.some((b) => a.item === b.item && a.tier !== b.tier)));
-  assert.equal(new Set(stacks.map((a) => a.item + '/' + a.tier)).size, stacks.length);
-  const crew = newRoster('Mariner');
-  unpack(crew, caches);
-  assert.equal(crew.cargo!.length, stacks.length);
-  for (const { item, tier, count } of stacks) {
-    assert.equal(countCargo(crew, item, tier), count);
+  const { team, cargo } = packed(crew().soldiers, items);
+  assert.equal(fly([sortie('trip', team, { cargo })]).error, undefined);
+  const { loot } = crew().reports[0]!;
+  assert.ok(loot!.length < raw.length);
+  assert.ok(loot!.some((a) => loot!.some((b) => a.item === b.item && a.tier !== b.tier)));
+  assert.equal(new Set(loot!.map((a) => a.item + '/' + a.tier)).size, loot!.length);
+  for (const { item, tier, count } of loot!) {
+    assert.equal(countCargo(crew(), item, tier), count);
     assert.equal(
       count,
       raw.reduce((sum, parcel) => sum + (parcel.item === item && parcel.tier === tier ? parcel.count : 0), 0),

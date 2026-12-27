@@ -177,3 +177,173 @@ test('a post falls to neutral before the same percentage belongs to the other si
   assert.deepEqual(draw({ p, conquest: won }), ['TRANSMAT ARRIVES', 'IN RING', '1:50']);
   assert.deepEqual(draw({ p, conquest: { ...won, outcome: 'out' } }), []);
 });
+
+const wounded = {
+  id: 12,
+  kind: 'rescue',
+  state: 'open',
+  actor: 98,
+  near: 2,
+  alarm: true,
+  hull: null,
+  left: 51.9,
+  progress: 0,
+  x: 34,
+  z: -18,
+} as const;
+const garrison = {
+  t: 7,
+  phase: 'contact',
+  region: 'held',
+  ours: 'Crimson',
+  friends: [],
+  crews: [],
+  saved: 0,
+  lost: 0,
+  radio: null,
+  strike: null,
+  sites: [wounded],
+  use: null,
+} as const;
+
+test('a nearby casualty asks once on the compass and leaves both primary choices intact', () => {
+  for (const run of [
+    { p, hold },
+    { p, sortie },
+  ]) {
+    const asked = { ...run, front: garrison };
+    assert.deepEqual(missionTasks(asked, 'Use'), missionTasks(run, 'Use'));
+    assert.deepEqual(missionPins(asked).slice(0, -1), missionPins(run));
+    assert.equal(missionPins(asked).at(-1)!.letter, '+');
+    assert.ok(draw(asked).includes('WOUNDED'));
+    assert.ok(draw(asked).includes('39 M · 52 S'));
+    for (const key of ['Use', 'E', 'A']) {
+      const front = { ...garrison, use: { does: 'rescue' as const, seconds: 2, held: 1.2 } };
+      assert.deepEqual(missionHint({ ...run, front }, key), [key + '   Hold · Stabilize soldier', { progress: 0.6 }]);
+    }
+    for (const front of [
+      { ...garrison, phase: 'quiet' as const },
+      { ...garrison, sites: [{ ...wounded, state: 'held' as const }] },
+      { ...garrison, sites: [{ ...wounded, kind: 'recover' as const }] },
+      { ...garrison, sites: [{ ...wounded, state: 'lost' as const }] },
+    ]) {
+      assert.deepEqual(draw({ ...run, front }), draw(run));
+      assert.deepEqual(missionPins({ ...run, front }), missionPins(run));
+    }
+  }
+});
+
+test('an escort points to the transmitter or back to the soldier who fell behind', () => {
+  const escort = { ...wounded, kind: 'escort' as const, state: 'moving' as const };
+  const apart = { p, sortie, front: { ...garrison, sites: [escort] } };
+  assert.equal(missionPins(apart).at(-1)!.distance, 39);
+  assert.ok(draw(apart).includes('REGROUP'));
+  const together = { p, sortie, front: { ...garrison, sites: [{ ...escort, x: 0, z: 1 }] } };
+  assert.equal(missionPins(together).at(-1)!.distance, 8);
+  assert.ok(draw(together).includes('Escort to pad'));
+});
+
+test('a nearby artillery footprint takes priority over a field report, then yields to the exit clock', () => {
+  const radio = { text: 'Patrol under fire. Need cover', left: 2.2 };
+  const front = { ...garrison, radio, strike: { x: 8, z: 10, left: 1.7, radius: 5.5 } };
+  assert.ok(draw({ p, hold, front }).includes('ALLIED STRIKE'));
+  assert.ok(!draw({ p, hold, front }).includes(radio.text));
+  assert.ok(draw({ p, hold, front: { ...front, strike: null } }).includes(radio.text));
+  const calling = {
+    ...hold,
+    phase: 'done' as const,
+    exit: { ...exit, phase: 'arriving' as const, clock: 5, span: 10 },
+  };
+  assert.deepEqual(draw({ p, hold: calling, front }), draw({ p, hold: calling }));
+  assert.deepEqual(missionPins({ p, hold: calling, front }), missionPins({ p, hold: calling }));
+});
+
+test('an escort in a teammate’s care never pulls a distant commander off task or doubles the extraction pin', () => {
+  const escort = { ...wounded, kind: 'escort' as const, state: 'moving' as const, escorted: true, x: 18.6, z: 0 };
+  const front = { ...garrison, sites: [escort] };
+  const run = { p, sortie, front };
+  assert.ok(draw(run).includes('Escort to pad'));
+  const ready = { p, sortie: { ...sortie, exit: { ...exit, phase: 'ready' as const } } };
+  assert.deepEqual(missionPins({ ...ready, front }), missionPins(ready));
+  const away = { ...escort, x: 55 };
+  assert.deepEqual(draw({ ...run, front: { ...front, sites: [away] } }), draw({ p, sortie }));
+  assert.ok(draw({ ...run, front: { ...front, sites: [{ ...away, escorted: false }] } }).includes('REGROUP'));
+});
+
+test('live repairs explain blockers, progress and the on-foot requirement over remote radio traffic', () => {
+  const repair = {
+    ...wounded,
+    kind: 'recover' as const,
+    actor: null,
+    x: 5,
+    z: 0,
+    hull: 42,
+    progress: 0.5,
+    covered: true,
+    contested: false,
+    left: 0,
+  };
+  const front = { ...garrison, sites: [wounded, repair], radio: { text: 'Distant patrol', left: 2 } };
+  const run = { p, hold, front };
+  assert.ok(draw(run).includes('Cover repairs'));
+  assert.ok(draw(run).includes('5 M · 50%'));
+  const post = { ...repair, kind: 'post' as const, hull: null, x: 1 };
+  for (const sites of [
+    [post, repair],
+    [repair, post],
+  ]) {
+    assert.ok(draw({ ...run, front: { ...front, sites } }).includes('Cover repairs'));
+  }
+  assert.ok(
+    draw({ ...run, front: { ...front, sites: [{ ...repair, contested: true }] } }).includes('Clear the vehicle'),
+  );
+  const blocked = { ...run, front: { ...front, sites: [wounded, { ...repair, covered: false, progress: 0 }] } };
+  assert.ok(draw(blocked).includes('Get in sight'));
+  const riding = { ...blocked, ride: { id: 51 } };
+  assert.ok(draw(riding).includes('Dismount to help'));
+});
+
+test('a secured post stays off the radio unless under attack, and a lost casualty cannot request help', () => {
+  const post = { ...wounded, kind: 'post' as const, state: 'held' as const, actor: null };
+  const run = { p, sortie, front: { ...garrison, sites: [post] } };
+  assert.ok(draw(run).includes('Reinforce post'));
+  const quiet = {
+    ...run,
+    front: {
+      ...garrison,
+      sites: [
+        { ...post, alarm: false },
+        { ...wounded, actor: null },
+      ],
+    },
+  };
+  assert.deepEqual(draw(quiet), draw({ p, sortie }));
+  assert.deepEqual(missionPins(quiet), missionPins({ p, sortie }));
+});
+
+test('boss warnings take the local strip only beside live attack lanes', () => {
+  const lane = (x: number) => ({
+    id: 14,
+    kind: 'bulwark',
+    hp: 50,
+    x,
+    z: 13,
+    wind: true,
+    volley: {
+      tracks: [
+        [
+          { x, z: -8 },
+          { x, z: 8 },
+        ],
+      ],
+      start: 0,
+      finish: 2,
+      radius: 3,
+      phase: 1,
+    },
+  });
+  const run = { p, sortie, t: 1, front: garrison, host: [lane(40)] };
+  assert.ok(draw(run).includes('WOUNDED'));
+  assert.ok(draw({ ...run, host: [lane(40), lane(0)] }).includes('MOVE'));
+  assert.ok(draw({ ...run, host: [lane(4)] }).includes('CLEAR'));
+});

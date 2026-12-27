@@ -15,8 +15,11 @@ import { handsOf } from '../squad.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
 import { wayOut } from './strikeCue.ts';
 import { bays, ringRadius, ringZ } from './guidance.ts';
+import { campNest } from './nests.ts';
+import { landingAt } from './landing.ts';
+import { onFloor } from './deckContact.ts';
 import { campMark } from '../../platform/campMark.ts';
-import { lootColor } from '../loot.ts';
+import { findInk, mapFinds } from './finds.ts';
 import { squadTint } from './squadHud.ts';
 import { missionOf, tracking } from './missionHud.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
@@ -36,6 +39,16 @@ function disc(x: number, y: number, r: number, col: string, ring = false) {
     ctx.fillStyle = col;
     ctx.fill();
   }
+}
+
+function cacheMark(x: number, y: number, searched = false) {
+  if (searched) {
+    rect(x - 3.5, y - 3.5, 7, 7, amber);
+    rect(x - 2, y - 4, 4, 5.5, night);
+    return;
+  }
+  rect(x - 3.5, y - 3.5, 7, 7, glow);
+  rect(x - 2, y - 2, 4, 4, night);
 }
 
 function threat(x: number, y: number) {
@@ -92,7 +105,10 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
   const px = across(p.x),
     py = down(p.z);
 
-  if (field) fieldPlan(project);
+  const feet = p.motion?.height ?? field?.height(p.x, p.z) ?? 0;
+  const landing = field && w.zoom ? landingAt(field, p, feet) : undefined;
+  const mapHeight = landing?.height ?? feet;
+  if (field) fieldPlan(project, landing);
   else if (yard) {
     yardPlan(project);
     disc(across(0), down(ringZ), ringRadius(run.step) * scale, '#568fff25');
@@ -183,8 +199,24 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     }
   for (const cache of run.sortie?.caches ?? [])
     if (cache.opened === null && near(cache.x, cache.z) < scan(run)) aid(across(cache.x), down(cache.z));
-  for (const { kind, x, z, taken } of missionOf(run)?.finds ?? [])
-    if (taken === null && near(x, z) < scan(run)) disc(across(x), down(z), 4, lootColor({ kind, tier: 0 }));
+  const marks = mapFinds(missionOf(run)?.finds ?? [], mapHeight, field);
+  for (const { find, rise } of marks) {
+    if (near(find.x, find.z) >= scan(run)) continue;
+    const tint = findInk(find);
+    const x = across(find.x),
+      y = down(find.z);
+    if (rise) {
+      const direction = Math.sign(rise);
+      ctx.beginPath();
+      ctx.moveTo(x - 3, y + direction * 2);
+      ctx.lineTo(x, y - direction * 2);
+      ctx.lineTo(x + 3, y + direction * 2);
+      ctx.strokeStyle = glow;
+      ctx.lineWidth = 1.75;
+      ctx.stroke();
+    } else if (tint) disc(x, y, 4, tint);
+    else cacheMark(x, y, find.searched);
+  }
   const rounds = run.soldier?.supply;
   if (rounds) disc(across(rounds[0]), down(rounds[1]), 4, '#9edaff', true);
   if (stageOf(run.step).relay && !firstContact(run)) {
@@ -200,7 +232,9 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       h.hp > 0 &&
       h.contact !== 'scout' &&
       // Over open country only those near the soldier are known, and whoever gives itself away by calling.
-      (!field?.chart || (h.kind !== 'nest' && (near(h.x, h.z) < scan(run) || h.id === run.sortie?.call?.id)))
+      (!field?.chart || near(h.x, h.z) < scan(run) || h.id === run.sortie?.call?.id) &&
+      (h.kind !== 'nest' || !campNest(h)) &&
+      (!field || onFloor(field, p, mapHeight, h, h.lift ?? 0))
     ) {
       const x = across(h.x),
         y = down(h.z);
@@ -216,7 +250,8 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
         ctx.fill();
         ctx.restore();
       }
-      threat(x, y);
+      if (h.kind === 'nest') campMark(ctx, x, y, { size: 'light' }, 0.62);
+      else threat(x, y);
     }
   stops.forEach((s, i) => {
     if (!s.done && !s.path.length) return;
@@ -286,6 +321,10 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     ctx.globalAlpha *= 0.94;
     ctx.drawImage(cell, 9, 8, 72, 69, 53, 111, 86, 82);
     ctx.restore();
+    if (landing) {
+      text(landing.stairs ? 'STAIRS' : 'FLOOR', 101, 245, 9, glow, 'center', 'Space');
+      text(landing.floor + ' / ' + landing.count, 101, 259, 12, white, 'center');
+    }
     text('YOU', 101, 208, 11, glow, 'center', 'Space');
     text(String(heading(p.yaw)).padStart(3, '0') + '°', 101, 228, 13, white, 'center', 'Space');
   }
@@ -322,7 +361,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     : stageOf(run.step).uphill
       ? ['UPHILL']
       : field
-        ? [...(run.sortie ? ['CAMP'] : run.conquest ? ['ALLY'] : []), 'TRANSMAT', 'HOSTILE']
+        ? [...(run.sortie ? ['CAMP'] : run.conquest ? ['ALLY'] : []), 'CACHE', 'TRANSMAT', 'HOSTILE']
         : yard
           ? ['AID', 'TRANSMAT', 'DORSET']
           : ['CLIMB', 'SEAL', 'AID', 'HOSTILE'];
@@ -330,6 +369,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
   for (const key of ['YOU', 'ROUTE', ...legend]) {
     if (key === 'HOSTILE' || key === 'DORSET') threat(left, 298);
     else if (key === 'AID') aid(left, 298);
+    else if (key === 'CACHE') cacheMark(left, 298);
     else if (key === 'CAMP') campMark(ctx, left, 299, { size: 'light' }, 0.62);
     else if (key === 'ALLY') disc(left, 298, 2.6, squadTint);
     else if (key === 'TRANSMAT') disc(left, 298, 4, blue, true);
@@ -352,7 +392,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
   ctx.restore();
 }
 
-function guidance(label: string, x: number, y: number, color: string) {
+function guidance(label: string, x: number, y: number, color: string, step = 15) {
   ctx.font = '11.5px Space,sans-serif';
   let line = '';
   for (const word of label.split(/ +/)) {
@@ -360,7 +400,7 @@ function guidance(label: string, x: number, y: number, color: string) {
     if (line && ctx.measureText(next).width > 196) {
       text(line, x, y, 11.5, color, 'left', 'Space');
       line = word;
-      y += 15;
+      y += step;
     } else line = next;
   }
   if (line) text(line, x, y, 11.5, color, 'left', 'Space');
@@ -425,8 +465,10 @@ export function chart(w: Wrist) {
 
   const line = projection.tasks + stops.length * projection.taskHeight + 9;
   rect(x, line, width, 0.75, '#81adb451');
-  const last = guidance(action, x + 3, line + 22, paper);
-  const bottom = hint ? guidance(hint, x + 3, last + 20, muted) : last;
+  // A pack with all six classes of find needs three lines, even beside two active orders.
+  const dense = pair && !!field && hint.length > 40;
+  const last = guidance(action, x + 3, line + (dense ? 17 : 22), paper, dense ? 13 : 15);
+  const bottom = hint ? guidance(hint, x + 3, last + (dense ? 17 : 20), muted, dense ? 13 : 15) : last;
   if (phase) {
     const care =
       phase === 'aid'
@@ -456,6 +498,6 @@ export function chart(w: Wrist) {
       : touchMode
         ? 'Tap a diamond to track'
         : 'Select a task to track';
-    text(help, x + 3, 325, 10.5, muted);
+    text(help, x + 3, dense ? 332 : 325, 10.5, muted);
   }
 }
