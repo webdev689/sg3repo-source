@@ -23,25 +23,36 @@ const names = ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSC
 /** How long before a strike lands to step out of it, or to jump a low wave, seconds. */
 export const STEP_WINDOW = 0.45;
 
-export function lockAdvice(v: Volley, p: Player, t: number, jump: string, floor = 0, form?: Host['form']) {
+export function lockAdvice(
+  v: Volley,
+  p: Player,
+  t: number,
+  jump: string | null,
+  floor = 0,
+  form?: Host['form'],
+  field = false,
+) {
   const low = v.phase === 3,
     remaining = v.finish - t,
     ready = remaining <= STEP_WINDOW,
     m = p.motion,
-    inFlight = m && (m.kind === 'jump' || m.kind === 'boost' || m.kind === 'fall'),
-    // Allow the feet three ticks to clear the wave and one for the input to reach the simulation.
-    tooLate = !inFlight && remaining < 4 / TICK_HZ,
-    willHit = inFlight && feetAt(p, remaining + 1 / TICK_HZ) < floor + 0.25,
-    high = low && ready && !willHit && (m?.height ?? 0) >= floor + 0.25,
-    safe = high || v.tracks.every(([a, b]) => areaDist(p, a, b) > v.radius);
-  const action = safe
-    ? 'CLEAR'
-    : !low || willHit || tooLate || p.tired || p.stam < 10
-      ? 'MOVE'
-      : ready
-        ? jump
-        : 'GET READY';
-  const name = (form && casts[form]?.[v.phase]) ?? names[v.phase]!;
+    inFlight = m && (m.kind === 'jump' || m.kind === 'boost' || m.kind === 'fall');
+  // The vault's tall attacks cannot be jumped. In the field a boost can
+  // carry the feet over a tall strike. Check both the blow and the next tick.
+  const level = floor + (low ? 0.25 : field ? 1.55 : Infinity);
+  const rising = ready && inFlight && feetAt(p, remaining) >= level && feetAt(p, remaining + 1 / TICK_HZ) >= level;
+  const above = ready && (!inFlight || rising) && (m?.height ?? floor) >= level;
+  // The deck blocks the shock for a soldier standing more than 1.2 m below it.
+  const beneath = field && !inFlight && (m?.height ?? floor) < floor - 1.2;
+  const safe = beneath || above || v.tracks.every(([a, b]) => areaDist(p, a, b) > v.radius);
+  // Allow three ticks to clear the wave and one for input. At a ledge the
+  // same button climbs, and a second press in flight cannot start a jump.
+  const blocked = !jump || p.tired || p.stam < 10 || m?.kind === 'climb' || m?.kind === 'mantle' || (m?.ledge ?? 0) > 0;
+  let action = 'MOVE';
+  if (safe) action = 'CLEAR';
+  else if (rising) action = 'RISING';
+  else if (low && !inFlight && !blocked && remaining >= 4 / TICK_HZ) action = ready ? jump : 'JUMP SOON';
+  const name = (form && casts[form]?.[v.phase]) ?? names[v.phase] ?? 'STRIKE';
   return { safe, name, action, label: name + '   /   ' + action };
 }
 
@@ -49,7 +60,8 @@ export function lockAdvice(v: Volley, p: Player, t: number, jump: string, floor 
 export const carapace = 1.2;
 /** The core's full health and each shoulder's, as foes::BULWARK_HEALTH has them: what their meters fill to. */
 export const bulwarkHealth = { core: 54, shoulder: 33 } as const;
-export const braced = (e: Host, t: number) => e.hp > 0 && typeof e.shattered === 'number' && t - e.shattered < carapace;
+export const braced = (e: Host, t: number) =>
+  e.hp > 0 && typeof e.shattered === 'number' && t >= e.shattered && t - e.shattered < carapace;
 
 /** Project a normal sidestep with the vault's 60 Hz acceleration and current momentum.
  * Stop one stride beyond the widest lane so we point to a nearby gap, not through it.

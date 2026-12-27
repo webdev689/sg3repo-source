@@ -84,8 +84,8 @@ test('both seal attempts identify the same guardian and describe the right rewar
       warning: { x: p.x + 8, z: p.z, clock: 2, guardian: 'amalgation' as const, alone, guard: null },
     };
     const { labels, run } = captions(state, []);
-    assert.deepEqual(labels.slice(-3), ['AMALGATION', alone ? 'BLOCK IT' : 'CUT ESCORT', '2 S']);
-    assert.match(missionHint(run, 'E')![0], alone ? /fracture/ : /escort/);
+    assert.deepEqual(labels.slice(-3), ['AMALGATION', alone ? 'STOP BOSS' : 'BLOCK ESCORT', '2 S']);
+    assert.match(missionHint(run, 'E')![0], alone ? /second circle/ : /escort/);
     const [title, stops, action] = missionTasks(run, 'E');
     assert.equal(title, 'AMALGATION');
     assert.ok(stops.length);
@@ -93,7 +93,7 @@ test('both seal attempts identify the same guardian and describe the right rewar
   }
 });
 
-test('the local field shows the caster, weak side and actual attack beside the objective', () => {
+test('the local field shows the caster, weak point and actual attack beside the objective', () => {
   for (const [form, phase, spell] of [
     ['bulwark', 0, 'STRIKE'],
     ['ravager', 1, 'SICKLE'],
@@ -103,10 +103,10 @@ test('the local field shows the caster, weak side and actual attack beside the o
     const enemy = guardian(form, phase);
     const { labels } = captions(expedition, [enemy]);
     assert.ok(labels.includes(form.toUpperCase()) && labels.includes(spell) && labels.includes('MOVE'));
-    assert.deepEqual(labels.slice(2, 5), [form.toUpperCase(), 'RIGHT', '73%']);
+    assert.deepEqual(labels.slice(2, 5), [form.toUpperCase(), 'SHOULDER', '73%']);
     const vulnerable = { ...enemy, hp: 54, mask: 3, wind: false };
     assert.ok(captions(expedition, [vulnerable]).labels.includes('CORE'));
-    assert.ok(captions(expedition, [{ ...vulnerable, shattered: 0.5 }]).labels.includes('BRACED'));
+    assert.ok(captions(expedition, [{ ...vulnerable, shattered: 0.5 }]).labels.includes('ARMORED'));
     for (const gone of [
       { ...enemy, hp: 0 },
       { ...vulnerable, t: -0.2 },
@@ -129,4 +129,31 @@ test('a low attack uses the local deck for a jump and the active controls for it
   const { labels } = captions(close, [boss]);
   assert.ok(labels.includes('TRANSMAT LEAVES') && labels.includes('LOW SWEEP'));
   assert.deepEqual(captions({ ...close, outcome: 'out' }, [boss]).labels, []);
+});
+
+test('both circles follow the room guard, even when the local soldier is closest', () => {
+  for (const alone of [false, true]) {
+    for (const guard of ['self', 'mate', null] as const) {
+      const warning = { x: p.x, z: p.z, clock: 1, guardian: 'tyrant' as const, alone, guard };
+      const { labels, run } = captions({ ...expedition, warning }, []);
+      const hint = missionHint(run, 'Use')![0];
+      const [, , action, detail] = missionTasks(run, 'Use');
+      assert.equal(action, hint);
+      assert.equal(
+        labels.at(-2),
+        guard === 'mate' ? 'COVER ALLY' : guard === 'self' ? 'HOLD HERE' : alone ? 'STOP BOSS' : 'BLOCK ESCORT',
+      );
+      assert.match(action, guard === 'mate' ? /Cover your squadmate/ : guard === 'self' ? /Stay here/ : /Stand in/);
+      assert.match(detail, alone ? /in sight/ : /both breaches/);
+      assert.doesNotMatch(action, /blocked|stopped/i);
+    }
+  }
+});
+
+test('a remaining shoulder is the same target from the front and back', () => {
+  const boss = guardian('ravager', 1);
+  for (const mask of [0, 1, 2, 3]) {
+    const { labels } = captions(expedition, [{ ...boss, mask }]);
+    assert.equal(labels[3], mask === 3 ? 'CORE' : mask ? 'SHOULDER' : 'SHOULDERS');
+  }
 });

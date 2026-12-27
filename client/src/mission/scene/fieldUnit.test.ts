@@ -123,7 +123,7 @@ function expeditionMap(seed = 2) {
 test('the open wrist keeps the site name, breach clock and extraction clock visible together', () => {
   const { run, shift, draw } = expeditionMap();
   const { words } = draw();
-  for (const word of ['NINE BELL MINE', 'BASALT FLUES', 'BREACH', '2 S', 'Leaves in 9 S', 'UPHILL'])
+  for (const word of ['Nine Bell Mine', 'BASALT FLUES', 'BREACH', '2 S', 'Leaves in 9 S', 'UPHILL'])
     assert.ok(words.has(word), word);
   assert.ok(words.has('FLOOR 3'));
   run.p.z = shift.relay.z;
@@ -134,7 +134,7 @@ test('the open wrist keeps the site name, breach clock and extraction clock visi
   assert.ok(!words.has('FLOOR 3'));
   assert.ok(words.has('F3 · Called'), 'The way out still shows the destination floor');
   assert.ok(words.has('F3'), 'A fallen soldier on a different floor stays marked');
-  assert.ok(words.has('Cover the soldier blocking it'));
+  assert.ok(words.has('Cover your squadmate'));
 });
 
 test('the floor and zoom have separate space and agree with touch, keyboard and gamepad controls', () => {

@@ -24,6 +24,7 @@ ${rarityStyle}
 #briefing[data-pad] .brPick:focus,#briefing[data-pad] nav button:focus{outline-offset:-3px}
 #briefing [aria-selected=false]:disabled{color:var(--muted)}
 #briefing nav button:enabled:hover{color:var(--text);box-shadow:inset 0 -2px var(--ice)}
+#briefing .brLine[data-expedition] h3{text-transform:none}
 #briefing .brLine small{font-size:.82em;letter-spacing:.03em;text-transform:uppercase}
 #briefing .brStep{background:repeating-linear-gradient(127deg,transparent 0 4px,#abc9e405 4px 5px)}
 #briefing .brStep:not([hidden]){animation:brRise .16s ease-out}
@@ -120,6 +121,10 @@ ${rarityStyle}
 #briefing #brOrders dl{border:1px solid #2c4155;min-height:2.35em;box-shadow:var(--socket);background:#0a1521}
 #briefing #brOrders dl div{flex:1 1 auto;white-space:nowrap;flex-direction:row;align-items:center;justify-content:space-between;gap:.3em;padding:.45em .65em}
 #briefing #brOrders dl div:first-child{border:0}
+#briefing #brOrders .brInterior{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#briefing #brOrders .brInterior div:nth-child(odd){border-left:0}
+#briefing #brOrders .brInterior div:nth-child(n+3){border-top:1px solid var(--line)}
+#briefing #brOrders .brInterior dt{white-space:normal}
 #briefing .brFleet{border-left:3px solid var(--gold)}
 #briefing .brFleet .brBattle b{color:var(--gold)}
 #briefing .brFleet .brSides b{flex:1;min-width:0;--side:${sideInk.ours}}

@@ -1,65 +1,50 @@
-// Local transcript only. A late join reads the current order and never replays the whole incident.
+// Local playback only. A late join reads the current order and never replays the whole incident.
 // A log changes no simulation state, starts no timer for another seat and never takes the player's hands.
+import type { Performed } from '../dialogue.ts';
+import { calls } from './shiftRadio.ts';
 import type { MissionState } from '../../rules/mission.ts';
 import type { ExpeditionPlan, Site } from './expeditionPlan.ts';
-import { bypasses, outerWorks, siteNames, workplaces } from './expeditionPlan.ts';
+import { bypasses, outerWorks, workplaces } from './expeditionPlan.ts';
 
-type Line = NonNullable<MissionState['note']>;
 type Fragment = readonly [source: string, line: string];
-type Entry = 'entry' | 'powered' | 'recovered' | 'opened' | 'leaving';
-const history: Record<Site, Record<Entry, Fragment>> = {
+const records: Record<Site, Record<'powered' | 'recovered', Fragment>> = {
   wreck: {
-    entry: ['Dispatch', 'The hospital ship went in nose first. We need the names of everyone on that deck.'],
-    powered: ['Triage printer', 'Nine litters. Eight restraint sets. Send a fitter with a belt.'],
-    recovered: ['Crew roll', 'Eight patients cleared. One fitter signed in after impact. No discharge time.'],
-    opened: ['S. Orr  /  Voice log', 'I put my belt round the last one. She’s secure. Tell the pilot he can go.'],
-    leaving: ['Dispatch', 'The ward has all nine. I’ll send them Orr’s name.'],
+    powered: ['Triage printer', 'Nine stretchers need straps and only eight sets are in stock.'],
+    recovered: ['Crew roll', 'Eight patients left, but the fitter never signed out.'],
   },
   cave: {
-    entry: ['Dispatch', 'They brought up an empty cage with nine lamps still burning. Get the shift list.'],
-    powered: ['Hoist circuit', 'One short pull to stop. Two to lift. A long pull means someone is still below.'],
-    recovered: ['Lamp tally', 'Nine lamps returned. Only eight pay slips. Someone went down on a borrowed tag.'],
-    opened: [
-      'M. Saye  /  Hoist log',
-      'It’s Saye. I took my brother’s shift. Pay it to him anyway. He needs the hours.',
-    ],
-    leaving: ['Dispatch', 'I’ve got Saye on the roll. His brother can keep the hours.'],
+    powered: ['Hoist controls', 'A long pull means someone is still below.'],
+    recovered: ['Crew roll', 'Nine lamps came back, but only eight miners drew pay.'],
   },
   derelict: {
-    entry: ['Dispatch', 'We found a cold freighter on a dead orbit. Someone still clocks in every morning.'],
-    powered: ['Dock service', 'Remote clock disabled. All cards must be punched by hand.'],
-    recovered: ['Crew roll', 'Same card. Same minute. Every day for six years. The last shift was two people.'],
-    opened: [
-      'B. Ren  /  Service log',
-      'I wired her card to the defrost timer. Long as she’s on shift, they keep sending her boy the money.',
-    ],
-    leaving: ['Dispatch', 'Leave the timer alone. Send me the names on a private channel.'],
+    powered: ['Time clock', 'Each worker must punch a time card by hand.'],
+    recovered: ['Crew roll', 'One of two cards shows six years of punches at 04:10.'],
   },
 };
 
 // A local detail for soldiers who actually crossed the service room.
 const clues = new Map([
-  [workplaces.wreck, 'A tool harness, cut clean through. The buckle’s still good.'],
-  [workplaces.cave, 'Two sets of initials scratched into one brass lamp tag. Both say Saye.'],
-  [workplaces.derelict, 'A pay envelope on the deck. The address is in a child’s handwriting.'],
-  [bypasses.wreck, 'Someone wrote “Hold boat” on the back of wristband nine.'],
-  [bypasses.cave, 'Two lunch tins. There’s an IOU in one of them. “One shift.”'],
-  [bypasses.derelict, 'A parcel of school shoes. They’ve crossed out the size twice.'],
-  [outerWorks.wreck, 'Restraint clips in a tray. Eight clean ones and an empty slot.'],
-  [outerWorks.cave, 'They filed the number off a brass tag. The file’s still here.'],
-  [outerWorks.derelict, 'Clock wire’s been spliced. Whoever did it left the labels on.'],
+  [workplaces.wreck, 'A tool harness lies cut in two with its buckle still fastened.'],
+  [workplaces.cave, 'Two sets of initials share a lamp tag marked “Saye.”'],
+  [workplaces.derelict, 'A child wrote the address on this pay envelope.'],
+  [bypasses.wreck, 'The back of wristband nine reads “Hold boat.”'],
+  [bypasses.cave, 'One lunch tin holds an IOU for a shift.'],
+  [bypasses.derelict, 'Someone changed the size on the school shoes twice.'],
+  [outerWorks.wreck, 'The tray has eight clean clips and one empty slot.'],
+  [outerWorks.cave, 'Brass dust coats the file beside a tag with no number.'],
+  [outerWorks.derelict, 'The clock wire joins a second wire marked “Defrost.”'],
 ]);
 
-function caption([who, text]: Fragment, born: number): Line {
+function caption([who, text]: Fragment, born: number): Performed {
   return { who, text, born, end: born + Math.max(4.8, text.length / 14) };
 }
 
 export class ShiftLog {
   private last?: NonNullable<MissionState['expedition']>;
-  private active: Line | null = null;
-  private readonly pending: Line[] = [];
+  private active: Performed | null = null;
+  private readonly pending: Performed[] = [];
   private seen = false;
-  private observation: Line | null = null;
+  private observation: Performed | null = null;
   private readonly visited = new Set<string>();
   clear() {
     this.visited.clear();
@@ -78,7 +63,7 @@ export class ShiftLog {
       Partial<Pick<MissionState, 'note' | 'aim' | 'hurt'>> & {
         p?: { x: number; z: number };
       },
-  ): Line | null {
+  ): Performed | null {
     const state = run.expedition;
     if (!state || !plan || state.outcome || run.dead) {
       if (this.last) this.silence();
@@ -91,25 +76,27 @@ export class ShiftLog {
     this.last = state;
     // Each flag can rise once. Keep concurrent actions by different hands from
     // cutting off the recording. Expire queued lines even after a gap in updates.
-    const tell = (line: Fragment) => {
-      const born = Math.max(run.t, this.pending.at(-1)?.end ?? this.active?.end ?? run.t);
-      this.pending.push(caption(line, born));
+    const start = () => Math.max(run.t, this.pending.at(-1)?.end ?? this.active?.end ?? run.t);
+    const tell = (line: Fragment) => this.pending.push(caption(line, start()));
+    const play = (event: 'entry' | 'opened' | 'leaving') => {
+      const [seconds, who, text] = calls[plan.site][event];
+      const born = start();
+      this.pending.push({ who, text, born, end: born + seconds, channel: event === 'opened' ? 'recording' : 'radio' });
     };
     const called = state.exit.phase === 'arriving' || state.exit.phase === 'closing';
     if (!this.seen && state.t >= 1.4) {
       this.seen = true;
-      if (state.t < 6 && !state.powered) tell(history[plan.site].entry);
+      if (state.t < 6 && !state.powered) play('entry');
     }
     if (old) {
-      const lines = history[plan.site];
+      const lines = records[plan.site];
       if (state.powered && !old.powered) tell(lines.powered);
       if (state.recovered && !old.recovered) tell(lines.recovered);
-      if (state.opened && !old.opened) tell(lines.opened);
-      if (state.shortcut && !old.shortcut && !called)
-        tell(['Freight control', 'Return open. Supplies released beside the switch.']);
+      if (state.opened && !old.opened) play('opened');
+      if (state.shortcut && !old.shortcut && !called) tell(['Freight door', 'Supplies are beside the switch.']);
       const justCalled = called && old.exit.phase === 'ready';
-      if (justCalled && !state.opened) tell([siteNames[plan.site], 'Roll received. Transmat inbound.']);
-      if (called && state.opened && (justCalled || !old.opened)) tell(lines.leaving);
+      if (justCalled && !state.opened) tell(['Entry pad', 'The transmat is on its way.']);
+      if (called && state.opened && (justCalled || !old.opened)) play('leaving');
     }
     if (!this.active || this.active.end <= run.t) {
       this.active = null;

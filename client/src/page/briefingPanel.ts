@@ -26,7 +26,7 @@ export const kinds: Readonly<Record<MissionKind, readonly [name: string, size: s
   expedition: [
     missionNames.expedition,
     'Interior',
-    'Restore power. Recover the crew roll. Return to the entry pad or go deeper for the recorder.',
+    'Start the relay. Keep one soldier in its ring until power returns. Copy the crew roll, then call the transmat at the entry pad.',
   ],
   open: [missionNames.open, '800 m', 'Do the jobs in any order. Then call the transmat and extract.'],
   hold: [missionNames.hold, '200 m', 'Protect the machine until it finishes. Then extract.'],
@@ -96,8 +96,8 @@ export function jobWords(job: BriefJob): [asks: string, where: string] {
       name === to.name ? `${name}, ${metres(between(job, to))} ${quarter(job, to)}` : `${name} to ${to.name}`,
     ];
   }
-  if (job.task === 'relay') return ['Defend the relay', job.name];
-  if (job.task === 'roll') return ['Recover the crew roll', job.name];
+  if (job.task === 'relay') return ['Restore power', job.name];
+  if (job.task === 'roll') return ['Copy the crew roll', job.name];
   if (job.task === 'recorder') return ['Optional recorder', job.name];
   if (job.task === 'hold') return ['Protect the machine', 'Keep the gates shut'];
   return ['Start the machine and stay by it', job.name];
@@ -139,7 +139,7 @@ function facts({ camps, gates, posts, arrival, kind, interior }: BriefMap, war?:
 const marks: Readonly<Record<MissionKind, readonly (readonly [mark: string, what: string])[]>> = {
   expedition: [
     ['land', 'Entry pad'],
-    ['job', 'Station'],
+    ['job', 'Objective'],
     ['exit', 'Extraction'],
   ],
   open: [
@@ -166,7 +166,7 @@ const marks: Readonly<Record<MissionKind, readonly (readonly [mark: string, what
   ],
 };
 const notes: Readonly<Record<MissionKind, string>> = {
-  expedition: 'The entry pad is your only way out. Open the freight return from inside for supplies.',
+  expedition: 'Stay in the entry pad ring until the transmat leaves.',
   open: 'Enemies guard every job. The map marks camps and guard posts, but not patrols.',
   hold: 'Enemies attack the outer gates from every side.',
   conquest: 'Each side has limited reinforcements. Losing soldiers or holding fewer posts uses them up.',
@@ -298,6 +298,7 @@ export function ordersPanel(
     const said = `<i class="brPost" data-holder="${holder ?? 'none'}" aria-hidden="true"><b>${letter}</b></i><span><b>${text(name)}</b><small>${whose}</small></span>${range(post)}`;
     return `<li>${holder === 'ours' && leads ? button(`post:${i}`, said, `title="Land by post ${letter}"`) : `<div>${said}</div>`}</li>`;
   });
+  const headingText = kind === 'conquest' ? 'Command posts' : kind === 'expedition' ? 'The Last Shift' : 'Jobs';
   const jobs = map?.jobs.map((job, i) => {
     const [asks, where] = jobWords(job),
       open = map.kind === 'open' && leads;
@@ -309,11 +310,12 @@ export function ordersPanel(
  ${map?.field ? `<p class="brNote"><strong>${text(map.field.ours)} garrison</strong> · ${dispatch[map.field.region]}</p>` : ''}
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}
- <dl${map ? '' : ' data-wait'}>${map ? facts(map, war) : ''}</dl>
+ <dl${map?.interior ? ' class="brInterior"' : map ? '' : ' data-wait'}>${map ? facts(map, war) : ''}</dl>
  ${kind === 'conquest' && map?.kind === 'conquest' ? fleetPanel(map) : ''}
  ${kind === 'conquest' && map?.kind === 'conquest' && map.sides ? doctrinePanel(map.sides) : ''}
  ${map ? flankRow(map, leads, drop) : ''}
- <div class="brLine"><h3>${kind === 'conquest' ? 'Command posts' : 'Jobs'}</h3><i></i>${drop ? '<small>From landing</small>' : ''}</div><ol${kind === 'conquest' ? ' class="brPosts"' : ''}>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
+ <div class="brLine"${kind === 'expedition' ? ' data-expedition' : ''}><h3>${headingText}</h3><i></i>${drop ? '<small>From landing</small>' : ''}</div><ol${kind === 'conquest' ? ' class="brPosts"' : ''}>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
+ ${kind === 'expedition' ? '<p class="brNote">Play the recording to unlock the weapon case. Watch for a guardian.</p><p class="brNote">Open the freight door from inside for a shortcut and supplies.</p>' : ''}
  ${map ? marksPanel(landings, map, leads) : ''}`;
 }
 

@@ -23,7 +23,7 @@ import { findInk, mapFinds } from './finds.ts';
 import { squadTint } from './squadHud.ts';
 import { breachRadius } from '../operations/shiftLimits.ts';
 import { elevation, floors, lift, tier } from '../operations/shiftStrata.ts';
-import { breachGuard } from './expeditionHud.ts';
+import { breachCue } from './expeditionHud.ts';
 import { clock } from './wayHud.ts';
 import { missionOf, tracking } from './missionHud.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
@@ -520,19 +520,11 @@ export function chart(w: Wrist) {
   // countdown on the map instead of sending the soldier back out blind.
   const state = run.expedition;
   if (state && !state.outcome && state.warning) {
-    const guard = breachGuard(run, state.warning);
-    const instruction =
-      guard === 'self'
-        ? 'Hold here until it seals'
-        : guard
-          ? 'Cover the soldier blocking it'
-          : 'Hold the red circle to block it';
+    const { map } = breachCue(run, state.warning);
     cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
     const form = state.warning.guardian;
     text(form?.toUpperCase() ?? 'BREACH', 56, 325, form ? 10 : 12, paper, 'left', 'Space');
-    const cue =
-      form && !state.warning.alone ? (guard ? 'Hold to cut the escort' : 'Block the escort first') : instruction;
-    text(cue, 138, 325, 11, paper, 'left', 'Space');
+    text(map, 138, 325, 11, paper, 'left', 'Space');
     text(clock(state.warning.clock), end - 10, 325, 11, paper, 'right');
   }
   if (pair) {

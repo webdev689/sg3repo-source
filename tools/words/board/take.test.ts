@@ -73,6 +73,13 @@ test('a line of the rules is read with who says it and for how long, however its
 test('the board lists every line where it stands, with who says it and for how long', () => {
   const lines = boardLines(root);
   assert.equal(new Set(lines.map(({ file, place }) => file + place)).size, lines.length, 'each place is listed once');
+  const shift = lines.filter(({ file }) => file.endsWith('/shiftRadio.ts'));
+  assert.equal(shift.length, 9);
+  for (const take of shift) {
+    assert.equal(take.area, 'Expeditions');
+    assert.equal(take.kind, 'line');
+    assert.ok(take.seconds && take.seconds > 0 && take.who);
+  }
   const call = lines.find(({ text }) => text.startsWith('{call}, do you read?'));
   assert.deepEqual([call?.who, call?.seconds, call?.area], ['Venn', 3.75, 'Mission dialogue']);
   assert.equal(lines.find(({ text }) => text === 'Then stay on it.')?.seconds, 1.7);

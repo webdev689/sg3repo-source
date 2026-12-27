@@ -10,7 +10,7 @@ import { gateHeight, gateDepth, type Door, type ExpeditionPlan } from './expedit
 import { unsealed } from './expeditionPath.ts';
 import { alarm, amber, enamel, ice, mouth, pair, wallKit, type Kit } from './shiftKit.ts';
 
-const captions = { relay: 'NO POWER', roll: 'RECORD LOCK', release: 'FAR SIDE' };
+const captions = { relay: 'NO POWER', roll: 'CREW ROLL', release: 'FREIGHT DOOR' };
 const half = gateDepth / 2;
 const travel = mouth + 0.05;
 const seconds = 0.84;

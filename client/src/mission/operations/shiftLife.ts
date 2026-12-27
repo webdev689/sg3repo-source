@@ -42,11 +42,15 @@ function shiftBoard(k: Kit, site: Site) {
   const { block, panel, bar } = k;
   block(0, 3.18, 0.13, 8.87, 5.78, 0.22, black);
   block(0, 3.18, 0.22, 8.67, 5.38, 0.12, iron);
-  panel(enamel(siteNames[site].toUpperCase(), ice), 0, 4.99, 0.32, 7.81, 1.43);
+  // The stencil alphabet has no lowercase. Keep the full name on two plates.
+  const name = siteNames[site].toUpperCase();
+  const cut = site === 'derelict' ? name.indexOf(' ') : name.lastIndexOf(' ');
+  panel(enamel(name.slice(0, cut), ice), 0, 5.37, 0.32, 4.15, 0.67);
+  panel(enamel(name.slice(cut + 1), ice), 0, 4.63, 0.32, 4.65, 0.67);
   panel(tally(), -2.46, 2.39, 0.31, 2.76, 2.53);
   panel(names(), 1.45, 2.39, 0.31, 4.39, 2.53);
-  panel(enamel('03 ON DUTY', amber), -2.46, 3.99, 0.32, 2.61, 0.47);
-  panel(enamel('BAY RETURN', bone), 1.45, 3.99, 0.32, 3.01, 0.47);
+  panel(enamel('SHIFT 03', amber), -2.46, 3.99, 0.32, 2.61, 0.47);
+  panel(enamel('CREW ROLL', bone), 1.45, 3.99, 0.32, 3.01, 0.47);
   bar([-3.8, 5.87, 0.41], [3.8, 5.87, 0.41], 0.074, bone);
 }
 
@@ -138,7 +142,7 @@ function supply(k: Kit, role: Room['role'], site: Site) {
       panel(enamel(['SOUP', 'BREAD', 'WATER', 'COFFEE', 'SALT'][i + 2]!, bone), x, 1.26, 0.39, 1.41, 0.37);
       block(x, 0.83, 0.29, 1.34, 0.18, 0.45, black);
     }
-    panel(enamel('LAST SERVING  04.00', amber), 0, 4.6, 0.5, 6.69, 1.25);
+    panel(enamel('LAST MEAL 04.00', amber), 0, 4.6, 0.5, 6.69, 1.25);
   } else if (role === 'berths') {
     for (let i = -3; i < 4; i++) {
       const x = i * 1.28;
@@ -424,7 +428,7 @@ export function dressing(g: G, r: Room, site: Site, id: number) {
         break;
       case 'release':
         for (const s of pair) wall.panel(tape(), s * 3.86, 1.66, 0.27, 6.04, 0.49);
-        wall.panel(enamel('BAY RETURN', ice), 0, 3.22, 0.43, 6.12, 1.21);
+        wall.panel(enamel('FREIGHT DOOR', ice), 0, 3.22, 0.43, 6.12, 1.21);
         break;
       case 'freight':
       case 'lock':

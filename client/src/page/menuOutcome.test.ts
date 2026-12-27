@@ -250,3 +250,61 @@ test('optional work shows what was secured, lost or still moving separately from
   assert.match(card, /Patrol reports<\/b><small>1 retrieved · 1 expired/);
   assert.doesNotMatch(outcomeCard(held('out')), /garrison/);
 });
+
+test('The Last Shift counts only power, the crew roll and extraction, even if the recorder unlocks a case', () => {
+  const shift = {
+    ...base('out'),
+    expedition: { powered: true, opened: true, shortcut: true },
+    paid: { credits: 120, weapon: 0, alloy: 0, shards: 0 },
+  };
+  const card = outcomeCard(shift);
+  assert.match(card, /data-expedition.*The Last Shift.*brought the crew roll home/s);
+  assert.match(outcomeStyle, /\[data-expedition\] :is\(h2,h3\)\{text-transform:none/);
+  assert.match(card, /Objectives 3 \/ 3.*Restore power.*Copy the crew roll.*Extract.*Optional/s);
+  assert.match(card, /Recorder.*Played.*Freight door.*Open/s);
+  assert.doesNotMatch(card, />Weapon</, 'opening the case does not prove anyone took the weapon home');
+  const direct = outcomeCard({ ...shift, expedition: { powered: true, opened: false, shortcut: false } });
+  assert.match(direct, /Objectives 3 \/ 3.*Recorder.*Not played.*Freight door.*Closed/s);
+  const missed = outcomeCard({
+    ...shift,
+    team: [
+      { ...you, status: 'left' },
+      { ...mate, status: 'standing' },
+    ],
+  });
+  assert.match(missed, /Left behind.*Join your squad in the ring.*Objectives 3 \/ 3.*Squad extraction/s);
+  assert.doesNotMatch(missed, /brought the crew roll home/);
+  const carried = outcomeCard({
+    ...shift,
+    team: [
+      { ...you, status: 'carried' },
+      { ...mate, status: 'standing' },
+    ],
+  });
+  assert.match(carried, /Your squad carried you out/);
+});
+
+test('an Expedition failure tells the squad where it stopped without claiming the crew roll went through', () => {
+  const failed = (how: How, powered: boolean, primary: boolean) =>
+    outcomeCard({
+      ...base(how),
+      primary,
+      expedition: { powered, opened: false, shortcut: false },
+      team: [
+        { ...you, status: 'left' },
+        { ...mate, status: 'left' },
+      ],
+    });
+  assert.match(failed('down', false, false), /Squad down.*relay ring.*Objectives 0 \/ 3/s);
+  assert.match(failed('down', true, false), /Copy the crew roll to unlock the transmat.*Objectives 1 \/ 3/s);
+  assert.match(failed('down', true, true), /Call the transmat and hold the entry pad.*Objectives 2 \/ 3/s);
+  const empty = failed('left', true, true);
+  assert.match(empty, /Left behind.*Stay in the ring until the transmat leaves.*Objectives 2 \/ 3/s);
+  assert.doesNotMatch(empty, /went through|brought the crew roll home/);
+  assert.match(failed('lost', true, false), /Expedition failed/);
+  for (const card of [failed('down', false, false), failed('down', true, false), failed('down', true, true), empty]) {
+    const tip = /id="ouLine">([^<]+)</.exec(card)![1]!;
+    assert.match(tip, /^[^.]+\.$/);
+    assert.ok(tip.split(' ').length <= 12);
+  }
+});

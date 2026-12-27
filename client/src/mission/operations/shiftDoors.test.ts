@@ -28,7 +28,7 @@ const states = {
   roll: { ...idle, recovered: true },
   release: { ...idle, shortcut: true },
 };
-const words = { relay: 'NO POWER', roll: 'RECORD LOCK', release: 'FAR SIDE' };
+const words = { relay: 'NO POWER', roll: 'CREW ROLL', release: 'FREIGHT DOOR' };
 
 function testLock(kind: Door['kind']) {
   // Seed four contains both orientations. Capture the actual plates and split decal UVs.

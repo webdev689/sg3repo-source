@@ -58,13 +58,12 @@ and wins advance the plan. Difficulty sets the encounters, revives, finds and wa
 
 For The Last Shift, try `?operation=expedition&seed=1&level=1&crew=4` at the local game address. The drill uses
 one player with three companions. Seeds 1, 2 and 3 are Mercy of Kestrel, Nine Bell Mine and The Ice House.
-Add three for a new plan at the same workplace. The survey shows the district and floor count. Read the wrist
+Add three for a new plan at the same workplace. The survey shows the district and floor count. Read the Codex
 for the current floor and the amber sign above each incline for the next one. The two to four floors connect
-by ramps. They occupy different parts of the map. Arm selection in the drill is fixed and the incident logs
-are captioned.
+by ramps. They occupy different parts of the map. Arm selection in the drill is fixed.
 
 Check the two ends of an incline. The jamb chevrons show whether the passage ahead rises or falls. On the
-wrist, the arrow points uphill, including in a mine where the squad usually goes down first. Compare the floor
+Codex, the arrow points uphill, including in a mine where the squad usually goes down first. Compare the floor
 by each task with a distant squadmate's floor. Step through a fork, then reopen the map. The route should
 continue along the nearer open passage. Check the district on the sill beneath the observation window.
 
@@ -147,6 +146,23 @@ Wrecks favour Husks, mine relays draw Skitterlings and the derelict can cover th
 Delayed enemies reserve their places. The full squad shares an indoor ceiling, including when two pairs
 split up. The extraction pulses come closer together as the transmat prepares to leave.
 
+### What the squad reads and hears
+
+The Last Shift is the Expedition at all three sites. The crew roll lists the people on duty. Copying it
+unlocks the transmat at the entry pad. The recorder holds a separate message. Playing it unlocks a weapon
+case and can draw a guardian. The freight door opens from inside and gives a shortcut and supplies.
+
+The Codex uses the same floor numbers as the briefing and the signs at the ramps. The warning on its map
+and the field prompt use the guard named by the room. A soldier can block the escort at the first breach
+and the guardian at the second. The boarding count includes anyone down inside the ring. The room settles
+who got out. The result shows optional work separately from the three required steps.
+
+The Expeditions section of the text board lists each call from Dispatch and each recording with its speaker
+and duration. The hospital ship holds S. Orr’s recording, the mine holds M. Saye’s and the freighter holds
+B. Ren’s. The local shift log feeds the same timed words to the captions and the squad’s voice player.
+The Codex cuts the voice until it closes. A recording still in progress resumes where it would be by then.
+The records at the terminals and the clues in side rooms are silent.
+
 ### Checks on the route
 
 - Hold Use at the relay and keep a soldier within six metres for twelve seconds. A soldier standing within
@@ -154,8 +170,8 @@ split up. The extraction pulses come closer together as the transmat prepares to
   opening. A broken red ring becomes a double blue ring when someone is in position. Try stepping back
   behind a bulkhead at the last second. A fallen soldier cannot hold a breach. If a casualty leaves no
   safe spawn point, a new approach must give the squad another full warning.
-- Take the roll across the isolation seal. This unlocks extraction. The flight recorder is optional and its
-  case must be collected separately. The release gives a supply crate and opens a way past the changing rooms.
+- Copy the crew roll beyond the first door to unlock extraction. Play the optional recording and check the
+  weapon case separately. Open the freight door to find a supply crate and a way past the changing rooms.
 - Seeds 4, 5 and 6 open a second intake, a mine crosscut and a cold-chain dispatch lane respectively.
   Each has an alloy pile from the existing budget and one clue for anyone who enters. The next three seeds
   vary those passages. This three-survey rotation repeats on each site.

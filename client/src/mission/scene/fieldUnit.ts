@@ -88,7 +88,7 @@ function panel(w: Wrist) {
   for (const x of [51, 680]) rect(x, 20, 37, 1.5, glow);
   rect(355, 346, 58, 1, glow);
   const zone = field?.shift
-    ? siteNames[field.shift.site].toUpperCase()
+    ? siteNames[field.shift.site]
     : field
       ? missionNames[
           run.expedition ? 'expedition' : run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'

@@ -25,8 +25,41 @@ function guarding(run: On, at: XZ, radius: number) {
 }
 // A soldier seen through the next wall may be close enough without blocking the breach.
 // Only older recordings need the distance check.
-export function breachGuard(run: On, warning: NonNullable<ExpeditionState['warning']>) {
+function breachGuard(run: On, warning: NonNullable<ExpeditionState['warning']>) {
   return warning.guard === undefined ? guarding(run, warning, breachRadius) : warning.guard;
+}
+
+// All three displays read the same guard. Only the room knows whether the
+// soldier inside the ring can see the opening or has a wall in the way.
+export function breachCue(run: On, warning: NonNullable<ExpeditionState['warning']>) {
+  const guard = breachGuard(run, warning);
+  const escort = warning.guardian && !warning.alone;
+  const position =
+    guard === 'self'
+      ? 'HOLD HERE'
+      : guard
+        ? 'COVER ALLY'
+        : escort
+          ? 'BLOCK ESCORT'
+          : warning.guardian
+            ? 'STOP BOSS'
+            : 'BLOCK BREACH';
+  const map = guard === 'self' ? 'Stay in the circle' : guard ? 'Cover your squadmate' : 'Stand in the red circle';
+  const hint =
+    guard === 'mate'
+      ? 'Cover your squadmate until the breach seals'
+      : escort
+        ? guard
+          ? 'Stay here to block the escort'
+          : 'Stand in the circle to block the escort'
+        : warning.guardian
+          ? guard
+            ? 'Stay here to stop the boss'
+            : 'Stand in the second circle to stop the boss'
+          : guard
+            ? 'Stay here until the breach seals'
+            : 'Stand in the circle with the breach in sight';
+  return { guard, position, map, hint };
 }
 
 // The pile keeps its original kind after a swap. The room sends the item still on the ground.
@@ -40,8 +73,8 @@ const weaponCase = (s: ExpeditionState) =>
 const verbs = {
   relay: 'Start relay',
   roll: 'Copy crew roll',
-  release: 'Open return + supplies',
-  box: 'Read recorder',
+  release: 'Open freight door',
+  box: 'Play recording',
   call: 'Call transmat',
 };
 export const choices = (s: ExpeditionState) => s.exit.phase === 'ready' && (!s.opened || !!weaponCase(s)) && !s.outcome;
@@ -108,7 +141,7 @@ function guardianStrip(run: On) {
   const boss = current.host?.find((h) => h.kind === 'bulwark' && h.hp > 0 && h.t >= 0 && far(run, h) <= 30);
   if (!boss) return false;
   const plating = braced(boss, current.t);
-  const position = plating ? 'BRACED' : ['SHOULDERS', 'RIGHT', 'LEFT', 'CORE'][boss.mask & 3]!;
+  const position = plating ? 'ARMORED' : ['SHOULDERS', 'SHOULDER', 'SHOULDER', 'CORE'][boss.mask & 3]!;
   const life = boss.hp / boss.full;
   const { core, shoulder } = bulwarkHealth;
   strip((boss.form ?? 'bulwark').toUpperCase(), Math.ceil(life * 100) + '%', life, {
@@ -127,7 +160,7 @@ export function shiftStrip(run: On, tracked: number) {
   if (s.charge !== null) {
     const guard = guarding(run, plan.relay, relayRadius);
     strip(guard ? 'HOLD RELAY' : 'RELAY PAUSED', clock(s.charge), 1 - s.charge / relaySeconds, {
-      position: guard === 'self' ? 'IN RING' : guard ? 'ALLY IN' : 'EMPTY',
+      position: guard === 'self' ? 'IN RING' : guard ? 'ALLY IN' : 'STEP IN',
       tone: guard ? gold : red,
     });
   } else if (s.exit.phase === 'arriving' || s.exit.phase === 'closing') wayStrip(run, s.exit, 'ROLL COPIED');
@@ -141,18 +174,11 @@ export function shiftStrip(run: On, tracked: number) {
     });
   }
   if (s.warning) {
-    const guard = breachGuard(run, s.warning);
+    const { guard, position } = breachCue(run, s.warning);
     strip(s.warning.guardian?.toUpperCase() ?? 'BREACH', clock(s.warning.clock), 1 - s.warning.clock / 3, {
       tone: guard ? ice : red,
       below: true,
-      position:
-        guard === 'self'
-          ? 'HOLD'
-          : guard
-            ? 'ALLY IN'
-            : s.warning.guardian && !s.warning.alone
-              ? 'CUT ESCORT'
-              : 'BLOCK IT',
+      position,
     });
   } else if ((s.exit.phase === 'arriving' || s.exit.phase === 'closing') && run.squad?.mates.length) {
     const { inside, total, down } = headcount(run, s);
@@ -162,7 +188,7 @@ export function shiftStrip(run: On, tracked: number) {
       position: down ? down + ' DOWN' : '',
     });
   } else if (!guardianStrip(run) && choices(s)) {
-    strip(tracked === 1 ? '1   RETURN' : s.opened ? '2   WEAPON CASE' : '2   RECORDER', 'WRIST', 1, {
+    strip(tracked === 1 ? '1   EXTRACT' : s.opened ? '2   WEAPON CASE' : '2   RECORDER', 'CODEX', 1, {
       below: true,
       tone: ice,
     });
@@ -187,41 +213,38 @@ export function shiftHint(run: On, use: string): Prompt | undefined {
     return [use + '   Hold · ' + action, { progress: held / seconds }];
   }
   if (s.warning && far(run, s.warning) < 16) {
-    const guard = breachGuard(run, s.warning);
-    if (s.warning.guardian && !s.warning.alone) {
-      if (guard === 'self') return ['Hold to stop the escort · Watch the next breach'];
-      if (guard) return ['Escort blocked · Cover the next breach'];
-      return ['Block the escort first, then seal the next breach'];
-    }
-    if (guard === 'self') return ['Hold here until the breach seals'];
-    if (guard) return ['Cover the soldier blocking the breach'];
-    if (s.charge !== null && guarding(run, plan.relay, relayRadius) === 'self')
-      return ['Guard the relay or move to block the breach'];
-    return ['Reach the fracture to block it'];
+    const cue = breachCue(run, s.warning);
+    if (!cue.guard && !s.warning.guardian && s.charge !== null && guarding(run, plan.relay, relayRadius) === 'self')
+      return ['Hold the relay or move to block the breach'];
+    return [cue.hint];
   }
-  if (s.charge !== null && far(run, plan.relay) < 15)
+  if (s.charge !== null && far(run, plan.relay) < 15) {
+    const guard = guarding(run, plan.relay, relayRadius);
     return [
-      guarding(run, plan.relay, relayRadius)
-        ? 'Keep one soldier inside the ring · 6 m'
-        : 'Step inside the ring to resume power',
+      guard === 'self'
+        ? 'Stay in the ring until power returns'
+        : guard
+          ? 'Cover your squadmate at the relay'
+          : 'Step into the ring to resume charging the relay',
     ];
+  }
   for (const door of plan.doors) {
     if (far(run, door) > 5.2) continue;
-    if (door.kind === 'release' && !s.shortcut) return ['Freight return · Opens from inside'];
-    if (door.kind === 'relay' && !s.powered) return ['Isolation seal · Restore power'];
-    if (door.kind === 'roll' && !s.recovered) return ['Archive sealed · Copy crew roll'];
+    if (door.kind === 'release' && !s.shortcut) return ['Use the switch inside to open the freight door'];
+    if (door.kind === 'relay' && !s.powered) return ['Restore power at the relay to unlock this door'];
+    if (door.kind === 'roll' && !s.recovered) return ['Copy the crew roll to unlock this door'];
   }
   if ((s.exit.phase === 'ready' || s.exit.phase === 'arriving') && far(run, plan.box) < 9 && weaponCase(s))
-    return ['Weapon case unlocked · By the recorder'];
+    return ['The weapon case by the recorder is unlocked'];
   return undefined;
 }
 
 const jobs: Record<string, readonly [string, string, string]> = {
-  relay: ['Restore power', 'Hold the ring', 'RESTORE POWER'],
-  roll: ['Crew roll', 'Copy names', 'COPY ROLL'],
-  box: ['Recorder', 'Optional case', 'READ RECORDER'],
-  case: ['Weapon case', 'Optional pickup', 'TAKE CASE'],
-  release: ['Freight return', 'Shortcut + kit', 'OPEN SHORTCUT'],
+  relay: ['Relay', 'Restore power', 'START RELAY'],
+  roll: ['Crew roll', 'Copy names', 'CREW ROLL'],
+  box: ['Recorder', 'Unlock case', 'PLAY RECORDING'],
+  case: ['Weapon case', 'Inspect weapon', 'INSPECT WEAPON'],
+  release: ['Freight door', 'Open shortcut', 'OPEN SHORTCUT'],
   exit: ['Entry pad', 'Call transmat', 'CALL TRANSMAT'],
 };
 export function shiftOrders(run: On, use: string, tracked: number): Orders {
@@ -232,8 +255,8 @@ export function shiftOrders(run: On, use: string, tracked: number): Orders {
     const boarding = wayOrders(run, s.exit, use);
     if (s.exit.phase === 'gone') return boarding;
     if (targets(plan, s, tracked, run.p)[0]?.goal === 'release') {
-      boarding[1] = [stop(run, plan.release, 'Freight return', 'Open to reach pad', { mark: 1 })];
-      boarding[2] = use + '   Open freight. Board at entry.';
+      boarding[1] = [stop(run, plan.release, 'Freight door', 'Open shortcut', { mark: 1 })];
+      boarding[2] = use + '   Open the freight door to reach the entry pad.';
     }
     // Both strips disappear while the watch is raised, even during a breach.
     if (run.squad?.mates.length) {
@@ -242,9 +265,10 @@ export function shiftOrders(run: On, use: string, tracked: number): Orders {
     }
     return boarding;
   }
-  const list = targets(plan, s, tracked, run.p).map(({ goal, at, id }) => {
+  const goals = targets(plan, s, tracked, run.p);
+  const list = goals.map(({ goal, at, id }) => {
     const [title, hint] = jobs[goal]!;
-    return stop(run, at, title, hint, { mark: id + 1 });
+    return stop(run, at, title, goal === 'relay' && s.charge !== null ? 'Hold the ring' : hint, { mark: id + 1 });
   });
   if (!s.powered)
     return [
@@ -253,34 +277,37 @@ export function shiftOrders(run: On, use: string, tracked: number): Orders {
       s.charge === null
         ? use + '   Hold to start the relay.'
         : guarding(run, plan.relay, relayRadius)
-          ? 'Hold the ring · ' + clock(s.charge)
-          : 'Relay paused · Enter the ring.',
-      'Stand on a breach to seal it.',
+          ? 'Keep one soldier in the ring · ' + clock(s.charge)
+          : 'Step into the ring to resume the paused relay.',
+      'Stand in the red circle to seal the breach.',
     ];
   if (!s.recovered)
     return [
-      'Isolation lifted',
+      'Power restored',
       list,
-      use + '   Hold to copy the roll.',
-      s.shortcut ? 'Freight return open.' : 'Open the return from inside.',
+      use + '   Hold to copy the crew roll.',
+      s.shortcut ? 'The freight door is open.' : 'Open the freight door from inside for supplies.',
     ];
   const alert = s.warning;
   if (alert?.guardian) {
     return [
       alert.guardian.toUpperCase(),
       list,
-      alert.alone ? 'Seal the second breach.' : 'Block the escort at the breach.',
-      alert.alone ? 'Hold the circle or fight.' : 'A second seal stops the boss.',
+      breachCue(run, alert).hint,
+      alert.alone ? 'Keep the breach in sight until it seals.' : 'Seal both breaches to stop the boss.',
     ];
   }
+  const item = goals.some(({ goal }) => goal === 'case');
+  const freight = goals.some(({ goal }) => goal === 'release');
   return [
-    'Bring them home',
+    'Crew roll copied',
     list,
-    s.opened
-      ? weaponCase(s)
-        ? 'Take the case or extract.'
-        : 'Recorder read. Return to the pad.'
-      : 'Extract or risk the archive.',
-    foundLine(s) || (s.shortcut ? 'Call at the entry pad.' : 'Return by either route.'),
+    item
+      ? 'Inspect the weapon or extract.'
+      : s.opened
+        ? 'Return to the entry pad.'
+        : 'Extract or use the recorder to unlock a weapon case.',
+    foundLine(s) ||
+      (freight ? 'Open the freight door for a shortcut and supplies.' : 'Call the transmat at the entry pad.'),
   ];
 }

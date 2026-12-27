@@ -15,8 +15,8 @@ import { amber, deck, enamel, ice, pair, wallKit } from './shiftKit.ts';
 
 export { doors } from './shiftDoors.ts';
 
-const glyph = { relay: 'RELAY', roll: 'CREW ROLL', release: 'RELEASE', box: 'RECORDER' };
-const pass = { relay: 'ONLINE', roll: 'COPIED', release: 'OPEN', box: 'READ' };
+const glyph = { relay: 'RELAY', roll: 'CREW ROLL', release: 'FREIGHT DOOR', box: 'RECORDER' };
+const pass = { relay: 'ONLINE', roll: 'COPIED', release: 'OPEN', box: 'PLAYED' };
 
 function ring(g: G, at: XZ, r: number, width: number, h: number, col: string, n: number, broken = false) {
   const { x, z } = at;

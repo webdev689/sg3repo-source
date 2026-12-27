@@ -171,13 +171,15 @@ export function annunciate(open = false) {
   const officer = who === 'Venn';
   const radio = officer && !stage.inPerson;
   const link = radio && !flight && !rescue;
+  const playback = run.note.channel === 'recording';
   const recorder = who.endsWith('recorder');
   const [person = who, site = ''] = recorder ? who.split('/').map((v) => v.trim()) : [who];
   const member = lostTeam.find((m) => m.name.endsWith(' ' + person.toUpperCase()));
   const name = officer ? (profile.intro ? 'Commander' : 'Cmdr Venn') : (member?.name ?? who);
   const level = (offset: number) => radioMouth(script ?? line, duration, elapsed - offset, alias);
   let detail = '';
-  if (recorder) detail = 'Playback  /  ' + site;
+  if (playback) detail = 'Recorder';
+  else if (recorder) detail = 'Playback  /  ' + site;
   else if (radio) detail = 'Orbital link  /  07';
   else if (member) detail = 'Search 04  /  ' + member.role;
   else if (who === 'You') detail = 'Search 04';
@@ -190,10 +192,10 @@ export function annunciate(open = false) {
     name,
     line,
     detail,
-    ...(radio && { channel: 'radio' as const }),
+    ...((radio || run.note.channel === 'radio') && { channel: 'radio' as const }),
     ...(link && { face: comlink(level(0)) }),
     ...(radio && !prefs.steady && { level }),
-    ...(recorder && { channel: 'playback' as const, progress: clamp(elapsed / duration) }),
+    ...((recorder || playback) && { channel: 'playback' as const, progress: clamp(elapsed / duration) }),
     ...(fading && { warning: 'Move closer' }),
   });
   ctx.restore();

@@ -5,7 +5,7 @@ import { siteAt, type Planned } from '../../../shared/rooms/rally.ts';
 import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
 import { landsBy } from '../mission/operations/conquestPlan.ts';
 import { boundsOf, interior } from '../mission/operations/expeditionGround.ts';
-import { floors } from '../mission/operations/shiftStrata.ts';
+import { floors, tier } from '../mission/operations/shiftStrata.ts';
 import { siteNames, siteTypes } from '../mission/operations/expeditionPlan.ts';
 import { holdWithin } from '../mission/operations/holdGround.ts';
 import type { XZ } from '../mission/operations/land.ts';
@@ -78,7 +78,10 @@ function shiftMap({ ground, level }: Extract<Surveyed, { kind: 'expedition' }>):
   const { samples, parts, shift } = ground;
   const chart = groundChart(samples, interior(shift), parts),
     { x, z, w, d } = boundsOf(shift);
-  const label = (point: XZ) => shift.rooms.find((room) => room.x === point.x && room.z === point.z)!.name;
+  const label = ({ x, z }: XZ) => {
+    const room = shift.rooms.find((room) => room.x === x && room.z === z)!;
+    return `${room.name} · Floor\u00a0${tier(shift, z)}`;
+  };
   return [
     {
       kind: 'expedition',

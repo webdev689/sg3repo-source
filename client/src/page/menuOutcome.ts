@@ -22,11 +22,13 @@ const held: Ends = {
   lost: ['Machine destroyed', 'The mission cannot go on without it.'],
   down: ['Soldier down', 'No one was left to bring you back.'],
 };
-/** An open mission's, where they are not the same. */
+/** An Expedition can end before the power returns, before the roll is copied or on the way home. */
 const recovered: Partial<Ends> = {
   out: ['The Last Shift', 'You brought the crew roll home.'],
-  left: ['Left behind', 'The crew roll went through. You missed the transmat.'],
+  left: ['Left behind', 'Stay in the ring until the transmat leaves.'],
+  lost: ['Expedition failed', 'Return to the entry pad after copying the crew roll.'],
 };
+/** An open mission's, where they are not the same. */
 const open: Partial<Ends> = {
   out: ['Mission complete', 'Every job is done and you extracted.'],
   left: ['Left behind', 'Every job is done, but the transmat left without you.'],
@@ -47,10 +49,18 @@ const swept = (outcome: Outcome) => outcome.primary && 'armies' in outcome && ou
 function summaryLine(outcome: Outcome, line: string): string {
   const { how, team } = outcome;
   if (how === 'lost' && 'armies' in outcome && outcome.armies[0].left > 0) return 'The enemy held every command post.';
+  if ('expedition' in outcome && how === 'down') {
+    if (!outcome.expedition.powered) return 'Stay inside the relay ring until power returns.';
+    if (!outcome.primary) return 'Copy the crew roll to unlock the transmat.';
+    return 'Call the transmat and hold the entry pad until it leaves.';
+  }
   if (how !== 'out') return line;
   const own = team.find(({ you }) => you);
   if (!own) return 'Your squad extracted.';
-  if (own.status === 'left') return 'Your squad extracted. You were left behind.';
+  if (own.status === 'left')
+    return 'expedition' in outcome
+      ? 'Join your squad in the ring before the transmat leaves.'
+      : 'Your squad extracted. You were left behind.';
   if (own.status === 'carried') return 'Your squad carried you out.';
   if (swept(outcome)) return 'Your side held every command post and you extracted.';
   return line;
@@ -89,11 +99,14 @@ function goals(outcome: Outcome): string {
     return (
       objectives(Number(powered) + Number(primary), 2) +
       '<ol>' +
-      goal(powered, 'Restore the relay') +
-      goal(primary, 'Recover the crew roll') +
+      goal(powered, 'Restore power') +
+      goal(primary, 'Copy the crew roll') +
       extract +
-      goal(shortcut, 'Freight return', shortcut ? 'Opened' : 'Optional') +
-      goal(opened, 'Incident recorder', opened ? 'Read' : 'Optional') +
+      '</ol>' +
+      heading('Optional') +
+      '<ol>' +
+      goal(opened, 'Recorder', opened ? 'Played' : 'Not played') +
+      goal(shortcut, 'Freight door', shortcut ? 'Open' : 'Closed') +
       '</ol>'
     );
   }
@@ -205,7 +218,7 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
     // A short squad leaves room beside the primary objectives for the local force's report.
     field = fieldReport(outcome.field),
     beside = team.length <= 2;
-  return `<section id="outcome" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="ouLine" tabindex="-1" data-how="${how}"${steady ? ' data-reduced-motion' : ''}>
+  return `<section id="outcome" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="ouLine" tabindex="-1" data-how="${how}"${kind === 'expedition' ? ' data-expedition' : ''}${steady ? ' data-reduced-motion' : ''}>
  <div class="brFrame"><header><img src="${artAt('pause/logo')}" alt="Stargrim"><h1>${text(world || 'Results')}</h1><span class="brWhere">${text(site)}</span></header>
  <div class="ouBody pScroll" tabindex="0" role="group" aria-label="Results">
  <section class="ouEnd"><i aria-hidden="true"></i><div><h2 id="dialogTitle">${title}</h2><p id="ouLine">${summaryLine(outcome, line)}</p></div>${facts(

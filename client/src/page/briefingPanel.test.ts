@@ -288,18 +288,29 @@ test('an Expedition briefing identifies the site, fixed pad, indoor limits and t
   const inside: BriefMap = {
     ...map,
     kind: 'expedition',
-    interior: { name: 'The Ice House', site: 'Space derelict', rooms: 16 },
+    interior: { name: 'The Ice House', site: 'Space derelict', rooms: 16, district: 'Red giant', floors: 3 },
     camps: [],
     jobs: [
-      { task: 'relay', name: 'Shore power', x: 5, z: 1 },
-      { task: 'roll', name: 'Purser', x: 55, z: 1 },
-      { task: 'recorder', name: 'Archive', x: 90, z: 1 },
+      { task: 'relay', name: 'Shore power · Floor 1', x: 5, z: 1 },
+      { task: 'roll', name: 'Purser · Floor 2', x: 55, z: 1 },
+      { task: 'recorder', name: 'Archive · Floor 3', x: 90, z: 1 },
     ],
   };
-  const order = ordersPanel('expedition', 2, inside, 12);
-  assert.match(order, /Orbital support.*Blocked/s);
-  assert.match(order, /16 rooms/);
-  assert.match(order, /Optional recorder/);
+  const route = /Start the relay.*ring until power returns.*Copy the crew roll.*transmat at the entry pad/;
+  assert.match(ordersPanel('expedition', 2, undefined, 12), route, 'the route is available during the survey');
+  for (const own of [12, null]) {
+    const order = ordersPanel('expedition', 2, inside, own, undefined, [], { ...dropAt(0), fixed: true });
+    assert.match(order, route);
+    assert.match(order, /<dl class="brInterior">/);
+    assert.match(order, /16 rooms.*Red giant.*3 floors.*Orbital support.*Blocked/s);
+    assert.match(order, /The Last Shift.*Restore power.*Shore power · Floor 1.*Copy the crew roll.*Purser · Floor 2/s);
+    assert.match(order, /Optional recorder.*Archive · Floor 3.*Play the recording.*weapon case.*guardian/s);
+    assert.match(order, /freight door from inside.*shortcut.*supplies/);
+    assert.doesNotMatch(order, /data-do="job|freight return/i);
+  }
+  assert.match(briefingStyle, /\.brInterior\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(briefingStyle, /\[data-expedition\] h3\{text-transform:none/);
+  assert.match(keysPanel('expedition'), /entry pad.*ring.*transmat leaves/);
   const read = landingRead(inside, dropAt(0));
   assert.equal(read.title, 'The Ice House');
   assert.deepEqual(read.rows, [

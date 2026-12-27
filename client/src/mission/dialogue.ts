@@ -9,7 +9,7 @@ import { besideFallen, recorderRange, replaySite } from './records.ts';
 type Line = NonNullable<MissionState['note']>;
 // The subtitle and screen reader keep one stable transcript. Only the renderer and
 // the voice scheduler need the directions for the individual segments.
-export type Performed = Line & { readonly script?: string };
+export type Performed = Line & { readonly script?: string; readonly channel?: 'radio' | 'recording' };
 type Cue = readonly [number, number, string, string];
 
 // Start and end in seconds from the existing shot. Locations stay on screen.

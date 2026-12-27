@@ -55,7 +55,7 @@ test('the lock identifies all six volleys and delays the jump prompt until a hop
     assert.equal(advice(phase, 1.8, 1).safe, phase === 3);
     assert.equal(advice(phase, 1.8, 0, 1).safe, false);
   }
-  assert.equal(advice(3, 1, 0).label, 'LOW WAVE   /   GET READY');
+  assert.equal(advice(3, 1, 0).label, 'LOW WAVE   /   JUMP SOON');
   assert.equal(advice(3, 1.6, 0.24).label, 'LOW WAVE   /   SPACE   JUMP');
   assert.equal(advice(3, 1.9, 0.25).label, 'LOW WAVE   /   CLEAR');
 });
@@ -75,4 +75,55 @@ test('a low wave on high ground distinguishes boots on the hill from a jump', ()
   const volley = { phase: 3, radius: 1, finish: 2, start: 0, power: 4, tracks: [[p, p]] } as const;
   assert.equal(lockAdvice(volley, p, 1.65, 'JUMP', 28.1).action, 'JUMP');
   assert.equal(lockAdvice(volley, p, 1.65, 'JUMP', 27.7).safe, true);
+});
+
+const point = { x: 0, z: 0 };
+const wave = { phase: 3, radius: 1, finish: 1.3, start: 0, power: 1, tracks: [[point, point]] } as const;
+const deck = { kind: 'ground', height: 2, tick: 0 };
+const soldier = { ...point, stam: 70, motion: deck } as Player;
+
+test('all guardian variants keep the correct names for shared and signature attacks', () => {
+  const casts = {
+    bulwark: ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSCUT'],
+    ravager: ['STRIKE', 'SICKLE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'PINCERS'],
+    amalgation: ['ERUPTION', 'RUPTURE', 'TRIPLE RIFT', 'LOW BLOOM', 'CHARGE', 'EMBRACE'],
+    tyrant: ['STRIKE', 'RUPTURE', 'TRIDENT', 'LOW SWEEP', 'CHARGE', 'CROWN'],
+  };
+  for (const form of ['bulwark', 'ravager', 'amalgation', 'tyrant'] as const)
+    for (const [phase, name] of casts[form].entries())
+      assert.equal(lockAdvice({ ...wave, phase }, soldier, 1, 'JUMP', 2, form, true).name, name);
+});
+
+test('low attacks only ask for a jump when there is time and the jump input works', () => {
+  const cue = (patch: object, t = 1) => lockAdvice(wave, { ...soldier, ...patch }, t, 'JUMP', 2).action;
+  assert.equal(cue({ stam: 10 }), 'JUMP');
+  assert.equal(cue({}, 1.25), 'MOVE');
+  for (const patch of [
+    { tired: true },
+    { stam: 9 },
+    { motion: { ...deck, ledge: 2 } },
+    { motion: { ...deck, kind: 'climb' } },
+    { motion: { ...deck, kind: 'mantle' } },
+  ]) {
+    assert.equal(cue(patch), 'MOVE');
+    assert.equal(cue(patch, 0.5), 'MOVE');
+  }
+});
+
+test('airborne advice checks when the feet clear and when they drop back into the attack', () => {
+  const cue = (kind: string, height: number, velocity: number, phase = 3, mission = true) =>
+    lockAdvice(
+      { ...wave, phase },
+      { ...soldier, motion: { kind, height, velocity, tick: 66, clipped: true } } as Player,
+      phase === 3 ? 1 : 1.2,
+      'JUMP',
+      2,
+      'tyrant',
+      mission,
+    ).action;
+  assert.equal(cue('jump', 2.1, 7), 'RISING');
+  assert.equal(cue('jump', 2.4, 6), 'CLEAR');
+  assert.equal(cue('fall', 2.4, -1), 'MOVE');
+  assert.equal(cue('boost', 4, 0, 2), 'CLEAR');
+  assert.equal(cue('boost', 4, 0, 2, false), 'MOVE');
 });

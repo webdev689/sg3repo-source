@@ -35,6 +35,7 @@ const NEVER_SHOWN = new Set(['server/accounts/blockedWords.ts']);
 const SPOKEN = new Set([
   'client/src/game/courtResidents.ts',
   'client/src/mission/dialogue.ts',
+  'client/src/mission/operations/shiftRadio.ts',
   'client/src/mission/passageDialogue.ts',
   'client/src/mission/rescueDialogue.ts',
   'shared/crew/marketStock.ts',
