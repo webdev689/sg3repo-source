@@ -25,6 +25,7 @@ code:
   - client/src/mission/scene/heavySight.ts
   - client/src/page/strikeSound.ts#StrikeSounds
   - tools/stargrim/derive_ordnance.py
+  - tools/stargrim/ordnance_drawing.py
   - tools/stargrim/ordnance_soldier.py
 ---
 # Ordnance
@@ -163,8 +164,9 @@ Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordn
 - **The soldier the others see** with either weapon is in `crew/heavySoldier.ts`, and the pack on his back in
   `crew/ordnancePack.ts` ([[The Armed Soldier Stays, for Other Players to See]]).
 - **The art**: `tools/guns/ordnance.cjs` draws the three weapons, and `tools/stargrim/derive_ordnance.py` packs them.
-  `ordnance_soldier.py` draws the soldier who carries one, from the models of the weapons' first pages and the game's
-  sheets, so from outside each still has its first look.
+  `ordnance_cels.cjs.in` draws each on a soldier, after those models. `ordnance_drawing.py` puts it in the soldier's
+  own renderers, for the Gatling in `derive_field.py` and `derive_travel.py` and for the other two in
+  `ordnance_soldier.py`.
 - **The sounds** are on the sheet in the group "Ordnance weapons".
 
 ## The vehicles

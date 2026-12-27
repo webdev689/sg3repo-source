@@ -8,6 +8,7 @@ import subprocess
 import zlib
 
 import derive_field
+import ordnance_drawing
 
 PACKS = ("motion", "master")
 ROOT = Path("motion/Shared/Traversal")
@@ -114,8 +115,10 @@ def derive(stage: Path) -> dict[str, bytes]:
     extra = dual(source, (stage / ROOT / "Source/rig.cjs").read_bytes()) + b"\n" + native
 
     def render(key):
-        script = extra if key in ("Dorset/Sentry", "Saturnian/Furrow") else native
-        return subprocess.check_output(["node", "--permission", "--input-type=commonjs", "-", key], input=script)
+        script = (extra if key in ("Dorset/Sentry", "Saturnian/Furrow") else
+                  ordnance_drawing.gatling(native, ordnance_drawing.MOVING) if key == "Crimson/Gatling" else native)
+        return subprocess.check_output(["node", "--permission", "--input-type=commonjs", "-", key, "Gatling"],
+                                       input=script)
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         payload = b"".join(pool.map(render, ("Free", *derive_field.GUNS)))
