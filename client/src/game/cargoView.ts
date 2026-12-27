@@ -21,9 +21,11 @@ export function cargoView(run: FieldRun): CargoView | undefined {
     ...state,
     label: spot?.storey === undefined ? label : label + ' · Floor ' + (spot.storey + 1),
     ...{ frags: run.frags, medkit: run.profile.haul?.field.medkit ?? [] },
+    ...(run.grenade && { grenade: run.grenade }),
   };
 }
-const carried = ({ frags, profile }: FieldRun) => String([frags, profile.haul?.field.medkit]);
+const carried = ({ frags, grenade, profile }: FieldRun) =>
+  String([frags, grenade?.kind, grenade?.grade, profile.haul?.field.medkit]);
 
 /** Keeps the pack's desk to the run. */
 export class CargoDesk {

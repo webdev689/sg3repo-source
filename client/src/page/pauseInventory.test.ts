@@ -23,7 +23,7 @@ const viewOf = (items: readonly CargoSlot[], revision = 1, medkit: readonly numb
 /** A mission paused with the Medpatches `issued`, by the five grades a save has, and `items` in the pack. */
 function packed(issued: readonly number[], items: readonly CargoSlot[], more: Partial<Paused> = {}): Paused {
   const field = { credits: 0, alloy: 0, plate: [], medkit: issued };
-  const cargo = viewOf(items, 1, issued, more.frags);
+  const cargo = { ...viewOf(items, 1, issued, more.frags), ...(more.grenade && { grenade: more.grenade }) };
   return deployedAt('operation', { haul: { bank: field, field }, cargo, ...more });
 }
 const slotOf = (run: Paused, id: string) => fieldInventory(run).equipment.find((item) => item.id === id)!;
@@ -146,6 +146,17 @@ test('locking a stack or taking one into the open pack changes the counts in the
   heard([stack('medkit', 2), stack('medkit', 3, 2), stack('frag', 5)], 5, 3, 0);
   assert.deepEqual(strip(), ['Utility, Medpatch, 5', 'Throw, Frag grenade, 5'], 'the issued ones, spent meanwhile');
   assert.equal(part('packGrid').innerHTML, 'as it was', 'the cells under them stay');
+});
+
+test('the Throw slot names the grenade that is next, and follows the pack to another', () => {
+  const vortex = { kind: 'vortex', grade: 2 } as const;
+  const { menus, part, said } = opened(packed(NONE, [stack('frag', 2)], { frags: 3, grenade: vortex }));
+  assert.equal(said('equipFrag'), 'Throw, Rare Vortex grenade, 3');
+  menus.heard({ kind: 'cargoView', cargo: viewOf([stack('frag', 2)], 2, NONE, 2) });
+  assert.equal(said('equipFrag'), 'Throw, Frag grenade, 2');
+  menus.heard({ kind: 'cargoView', cargo: { ...viewOf([], 3, NONE, 2), grenade: { kind: 'inferno', grade: 0 } } });
+  assert.equal(said('equipFrag'), 'Throw, Common Inferno grenade, 2');
+  assert.match(part('equipFrag').innerHTML, /<b>2<\/b>/);
 });
 
 test('the last Medpatch locked away empties its slot, and one unlocked fills it', () => {

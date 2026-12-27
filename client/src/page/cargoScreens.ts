@@ -44,16 +44,17 @@ export function fieldPanel(view: CargoView, run: Paused, book?: Catalog): CargoP
   };
 }
 
-/** The strip over the pack, once the pack is `cargo`: the count in each slot, and in what is read of the one marked. */
+/** The strip over the pack, once the pack is `cargo`: what each slot has and how much, and what is read of the one
+ *  marked. */
 function recount(panel: ParentNode, run: Paused, cargo: CargoView): void {
   const { equipment } = fieldInventory(repacked(run, cargo));
   // The presses on the slots read these same items.
   for (const [i, item] of fieldInventory(run).equipment.entries()) {
-    const { count } = item;
+    const before = worded(item).said;
     Object.assign(item, equipment[i]);
-    const slot = item.count !== count && panel.querySelector('#equip' + item.id);
-    if (!slot) continue;
     const { text, said } = worded(item);
+    const slot = said !== before && panel.querySelector('#equip' + item.id);
+    if (!slot) continue;
     slot.innerHTML = text;
     slot.setAttribute('aria-label', said);
     slot.classList.toggle('pEmpty', !item.available);

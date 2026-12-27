@@ -131,7 +131,10 @@ test('a Medpatch or a Frag spent while the menu is open is told, though no order
     frags,
     profile: fileOf({ haul: { bank: field([0, 0, 0, 0, 0]), field: field([issued, 0, 0, 0, 0]) } }),
   });
-  const told = () => said.flatMap((one) => (one.kind === 'cargoView' ? [[one.cargo.frags, one.cargo.medkit[0]]] : []));
+  const told = () =>
+    said.flatMap((one) =>
+      one.kind === 'cargoView' ? [[one.cargo.frags, one.cargo.medkit[0], one.cargo.grenade?.kind]] : [],
+    );
   shell.stepped(carrying(2, 3, false), []);
   assert.equal(shell.route, 'paused');
   clear();
@@ -139,8 +142,10 @@ test('a Medpatch or a Frag spent while the menu is open is told, though no order
   assert.deepEqual(told(), []);
   shell.stepped(carrying(2, 2), []);
   shell.stepped(carrying(1, 2), []);
+  shell.stepped({ ...carrying(1, 2), grenade: { kind: 'inferno', grade: 1 } }, []);
   assert.deepEqual(told(), [
-    [2, 2],
-    [1, 2],
+    [2, 2, undefined],
+    [1, 2, undefined],
+    [1, 2, 'inferno'],
   ]);
 });
