@@ -19,8 +19,12 @@ run() {
 run holes node check/holes.cjs &
 run frozen node check/frozen.cjs &
 wait
+run shading node check/shading.cjs
 run fire node check/fire.cjs
+run projected node check/projected.cjs
 run hydraulic node check/hydraulic.cjs
+run jovian-glass node check/jovian-glass.cjs
+run jovian-grip node check/jovian-grip.cjs
 run horizon node check/horizon.cjs
 run firmament node check/firmament.cjs
 run warden node check/warden.cjs

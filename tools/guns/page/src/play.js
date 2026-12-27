@@ -126,7 +126,7 @@
       const [p, l] = await film(c);
       reload.push([p, c[3], l]);
     }
-    const jolt = await WORKBENCH.warmRecoil();
+    const jolt = WORKBENCH.recoilProfile();
     if (old()) throw OLD;
     return {
       ready: ready[0],

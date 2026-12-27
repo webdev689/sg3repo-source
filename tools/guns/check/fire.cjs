@@ -11,10 +11,10 @@ const { chromium } = require('playwright'),
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
   let bad = 0;
-  const models = ['m16', 'test', 'barrage', 'longwatch', 'breacher', 'marshal', 'horizon'];
+  const models = ['m16', 'test', 'barrage', 'longwatch', 'breacher', 'horizon'];
   const cases = [
-    ...[...models, 'furrow', 'thresher', 'solstice', 'sickle', 'equinox'].map((name) => [name]),
-    ...['firmament', 'oracle', 'warden', 'undertow'].flatMap((name) => [
+    ...[...models, 'furrow', 'thresher', 'solstice', 'sickle'].map((name) => [name]),
+    ...['firmament', 'oracle', 'warden', 'undertow', 'marshal', 'carmine', 'equinox'].flatMap((name) => [
       [name, 0],
       [name, 1],
     ]),
@@ -57,7 +57,7 @@ const { chromium } = require('playwright'),
         initial = { ...fit },
         say = [],
         id = WORKBENCH.model(),
-        pistol = ['marshal', 'undertow', 'equinox'].includes(id),
+        pistol = ['marshal', 'carmine', 'undertow', 'equinox'].includes(id),
         sights = ['oracle', 'solstice'].includes(id) ? 4 : 3,
         step = ['firmament', 'oracle', 'warden', 'undertow'].includes(id)
           ? 60 / ARMORY.types[WORKBENCH.variant()].rpm
@@ -67,6 +67,48 @@ const { chromium } = require('playwright'),
       let n = 0,
         ms = 0,
         most = 0;
+      // R5's ready strokes from handgunKick.ts at b3fcb28. At full kick
+      // the same sprite must still be in both hands in both frame variants.
+      if (pistol) {
+        const peak = { marshal: [0, -16], carmine: [1, -18], undertow: [1, -15], equinox: [0, -16] };
+        const profile = WORKBENCH.recoilProfile();
+        if (String(profile.ready[2]) !== String(peak[id]) || profile.ms.reduce((a, b) => a + b) !== 380)
+          say.push('wrong R5 stroke');
+        const first = WORKBENCH.whole('ready').image;
+        const source = document.createElement('canvas');
+        source.width = first.width;
+        source.height = first.height;
+        source.getContext('2d').putImageData(first, 0, 0);
+        const target = document.createElement('canvas');
+        target.width = 192;
+        target.height = 108;
+        const g = target.getContext('2d', { willReadFrequently: true });
+        // Observe the actual painted source and transform. Sampling a
+        // fractional edge back from Canvas pixels depends on the GPU.
+        const draw = g.drawImage.bind(g);
+        let matrix;
+        g.drawImage = (image, ...args) => {
+          if (image === source && args.length === 2) matrix = g.getTransform();
+          draw(image, ...args);
+        };
+        for (const i of profile.ms.keys()) {
+          matrix = null;
+          g.clearRect(0, 0, 192, 108);
+          profile.draw(g, profile, i, source);
+          const px = g.getImageData(0, 0, 192, 108).data;
+          if (!px.subarray(4 * 192 * 107).some((v, j) => j % 4 === 3 && v === 255)) say.push('hand cut off at ' + i);
+          if (i === profile.ms.length - 1 && px.some((v, j) => v !== first.data[j]))
+            say.push('did not settle on ready');
+          if (!matrix) say.push('ready sprite replaced at ' + i);
+          else {
+            const [x, y] = profile.tip;
+            const p = matrix.transformPoint({ x: x + 0.5, y: y + 0.5 });
+            const [dx, dy] = profile.ready[i];
+            if (Math.round(p.x - x - 0.5) !== dx || Math.round(p.y - y - 0.5) !== dy)
+              say.push('muzzle separated at ' + i);
+          }
+        }
+      }
       // At peak upward travel the receiver must still cross the bottom
       // of the actual 192 × 108 canvas, with irons or any glass sight.
       if (WORKBENCH.foundry() === 'Jovian') {
@@ -141,7 +183,6 @@ const { chromium } = require('playwright'),
     await p.waitForFunction((id) => window.WORKBENCH?.model() === id, g);
     await p.evaluate(async (cues) => {
       await new Promise(requestAnimationFrame);
-      // A cold handgun can take longer to draw than the kick itself.
       // Observe every frame from the first sound until both pictures reset.
       const look = () => ['ready', 'aim'].map((n) => document.getElementById(n).toDataURL()).join(),
         was = look(),

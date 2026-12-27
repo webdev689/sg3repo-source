@@ -54,7 +54,7 @@ assert(parallax.length);
 
 function check(id, variant) {
   const { tips, pistol, ready: pose } = require('../guns/' + id + '/gun.js');
-  const clock = pistol ? carmineProfile(stand(pose), tips.Basic) : kickFor(variant, id);
+  const clock = pistol ? carmineProfile(stand(pose), tips.Basic, id) : kickFor(variant, id);
   const mode = {
     aggressive: variant === 3,
     concussion: variant === 7,
@@ -131,7 +131,8 @@ function check(id, variant) {
     assert(start < 1000 * firedAt, 'handgun recoil carried into the next shot');
     const carmine = require('../guns/carmine/gun.js');
     const other = carmineProfile(stand(carmine.ready), carmine.tips.Basic);
-    assert.deepEqual(clock.degrees, other.degrees, 'handgun pivot changed');
+    assert.deepEqual(clock.aim, other.aim, 'shared ADS movement changed');
+    assert.notDeepEqual(clock.degrees, other.degrees, 'Undertow lost its own ready stroke');
   }
   if (id === 'warden') {
     assert.notDeepEqual(ready(0), ready(0, { concussion: !mode.concussion }), 'identical first-person shells');
@@ -172,11 +173,11 @@ function check(id, variant) {
     const data = ready(0, { tip, fire, kick: [0, 0] }),
       { T } = stand(pose);
     if (pistol) {
-      // The hologram moves with the wrist and the barrel pivots independently
-      // of the palms. Check the transformed ring and all four brake ports.
+      // The hologram moves with the wrist and the barrel travels with
+      // both hands. Check the transformed ring and all four brake ports.
       const at = { R: stand().R, T: [0, ((CY - 72) * (tip + 0.25)) / F, 0.25] };
       const project = (z, x = 0) => [96 + (F * (T[0] + x)) / (T[2] + z), CY - (F * T[1]) / (T[2] + z)];
-      const recoil = carmineProfile(stand(pose), tip);
+      const recoil = carmineProfile(stand(pose), tip, id, tips.Basic);
       const muzzle = recoil.tip;
       const alpha = (image, x, y) =>
         image[4 * (Math.floor(x) + shoot.SIDE + Math.floor(y) * (192 + 2 * shoot.SIDE)) + 3];

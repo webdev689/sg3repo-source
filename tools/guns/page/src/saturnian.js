@@ -231,12 +231,9 @@ function saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put
     const arc = pistol && aimed ? CARMINE_KICK.arcs[1][cel] : null;
     let project = nozzle(at, kick);
     const [x, y] = project(tip);
-    // The range supplies the rounded muzzle displacement. Turn the bore
-    // and the brake ports with the kicked model about that precise pixel.
     if (pistol && !aimed) {
-      const pose = handgunStand(JUMPS[CARMINE_JUMP[cel]] || 0, at);
-      const [u, v] = nozzle(pose, [0, 0])(tip);
-      project = nozzle(pose, [x - u, y - v]);
+      const fixed = project;
+      project = (...p) => aroundTip(STROKES[id][cel], [x, y], fixed(...p));
     }
     const [a, b] = project(tip + 0.8);
     const eye = aimed ? (marked ? 4 : aimed === 1.4 ? 2 : 3) : 1;

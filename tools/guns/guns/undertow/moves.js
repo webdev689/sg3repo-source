@@ -18,19 +18,19 @@ const poses = {
   strike: { ...open, turn: [-17, -11, 48], shift: [0.02, 0.07, -0.004], pull: 0.017 },
   shut: { ...open, turn: [-18, -5, 57], shift: [0.01, 0.084, 0.01], pull: 0.005 },
   home: ready,
-  ...require('../../kit/poses.js').jumps(ready),
 };
 // Eject straight out of the saddle, clear the left edge, then bring the
-// live unit in from below. The hand and cartridge share the same axes.
+// live unit up from the left. Present the long edge first, then match the
+// saddle before pressing the valve straight down. The hand follows the cap.
 const lifted = (d) => [-d, 0, 0.18 * d, 0];
 const pulled = {
   in: lifted(0),
   pop: lifted(0.065),
   past: seen(open, 58, 49, 0.422, -22, -29, 15),
   drop: seen(sunk, 30, 92, 0.36, -50, -61, 24),
-  fresh: seen(sunk, 53, 94, 0.355, 8, -13, 4),
-  show: seen(open, 62, 73, 0.391, 4, -6, 5),
-  guide: seen(open, 72, 56, 0.422, 0, -2, 3),
+  fresh: seen(sunk, 54, 96, 0.367, 8, -22, -16),
+  show: seen(open, 62, 72, 0.405, 5, -14, -11),
+  guide: seen(open, 69, 51, 0.446, 2, -7, -6),
   slide: lifted(0.057),
 };
 // The eight cues are fractions of the frame's own 1.8 or 1.5 second bank.

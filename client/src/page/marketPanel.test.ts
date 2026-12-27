@@ -222,7 +222,7 @@ test('the Black Market previews the exact archetype, traits, available sights an
       );
       assert.match(confirm, /only copy of this roll/);
       rates.add(row.item.roll.archetype);
-      assert.match(shelf, /Irons · Red dot · Optic/);
+      assert.match(shelf, row.item.variant >= 8 ? /Projected sight · Red dot · Optic/ : /Irons · Red dot · Optic/);
       assert.equal(shelf.includes('Long range'), row.item.variant === 4 || row.item.variant === 5);
       assert.ok(shelf.includes(archetypeName(row.item.roll.archetype)));
       assert.ok(shelf.includes(weaponStats(row.item.variant, row.item.roll.archetype).rpm + ' RPM'));

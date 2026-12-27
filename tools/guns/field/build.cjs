@@ -112,6 +112,36 @@ function action(gun, captive) {
     return { until, cell, held, angle, fore: angle && fore ? carried(identity, fore(angle)) : null };
   });
 }
+// Keep the side relief in the model's axes. The same edge stays lit when
+// turning the actor, pitching the barrel or moving a cell to the other hand.
+function relief(points, pistol) {
+  // One cell per captured slot, with room for the full length of the part.
+  const scale = (pistol ? 145 : 100) * 0.8,
+    stride = 512;
+  const key = ([, y, z]) => Math.round(y * scale) * stride + Math.round(z * scale);
+  const walls = new Map();
+  for (const [p] of points) {
+    const i = key(p),
+      sides = walls.get(i) || [-Infinity, -Infinity];
+    sides[0] = Math.max(sides[0], p[0]);
+    sides[1] = Math.max(sides[1], -p[0]);
+    walls.set(i, sides);
+  }
+  return (p, k, t) => {
+    if (k !== 0 && k !== 1 && k !== 4 && k !== 8) return t;
+    const i = key(p),
+      side = p[0] < 0 ? 1 : 0,
+      step = (d) => (Math.abs(p[0]) - (walls.get(i + d)?.[side] ?? -Infinity)) * scale,
+      top = step(stride),
+      left = step(-1);
+    const polymer = k === 4;
+    if (top < -0.75) return Math.max(2, t - 3);
+    if (top > 0.75) return Math.max(t, polymer ? 8 : k === 1 ? 10 : 11);
+    if (left > 0.85 && walls.has(i - 1)) return Math.max(t, polymer ? 7 : 9);
+    if (step(-stride) > 0.75 || left < -0.85) return Math.max(2, t - 2);
+    return !polymer && t >= 5 && t < 9 ? t + 1 : t;
+  };
+}
 async function model(id) {
   const { gun, parts, rows } = partsOf(id);
   const coat = skinned(0, 0, maker(id));
@@ -123,6 +153,7 @@ async function model(id) {
       for (const name of ['iron', 'rail']) if (parts[name]) parts[name + '-' + angle] = { ...parts[name], pull: angle };
   for (const [name, { shader, mount, pull = 0 }] of Object.entries(parts)) {
     const pts = await surface(shader, gun.pistol, pull, captive);
+    const lit = relief(pts, gun.pistol);
     const data = [];
     for (const [p, k, t] of pts) {
       const dye = ['dot', 'optic', 'scope'].includes(name) || k === 5 || k === 6 ? coat.optics || FACTORY : coat;
@@ -137,7 +168,7 @@ async function model(id) {
               ? Math.min(11, t + 1)
               : t
         : t;
-      const [r, g, b] = dye.shade(k, tone, p, 0, 0, 0);
+      const [r, g, b] = dye.shade(k, lit(p, k, tone), p, 0, 0, 0);
       const [across, up, forward] = p.map((v, i) => Math.round((v + mount[i]) * 1000));
       data.push(forward, -up, -across, (255 << 24) | (b << 16) | (g << 8) | r);
     }
@@ -206,7 +237,9 @@ async function model(id) {
 async function build() {
   fs.mkdirSync(cache, { recursive: true });
   const models = {};
+  // Ordnance has a separate actor bank. Only sample the twenty personal weapons here.
   for (const id of Object.values(FOUNDERS).flat()) {
+    if (maker(id) === 'Ordnance') continue;
     const [name, data] = await model(id);
     models[name] = data;
   }

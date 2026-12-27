@@ -62,30 +62,42 @@ const INSURGENT_KICK = {
 // Each of the twelve impulses holds its drawing for the full native exposure.
 const CARMINE_MS = [20, 20, 20, 20, 25, 25, 30, 30, 35, 40, 50, 65];
 const CARMINE_IMPULSE = [0.15, 0.66, 1, 0.95, 0.79, 0.56, 0.33, 0.13, -0.045, -0.061, -0.012, 0];
-// Which of a handgun's own kicked pictures (kit/poses.js) each exposure shows; 6 is the gun at rest.
-const CARMINE_JUMP = [0, 2, 4, 4, 3, 2, 1, 0, 5, 5, 6, 6];
 const CARMINE_MARK = [96, 62],
   CARMINE_BORE = [96, 72];
-// How far the aimed picture turns and rises about its mark.
-function carmineAim(k) {
+// Armory v13 R5, handgunKick.ts at b3fcb28. Sample only its registration
+// marks, never a turned solid. The old pitch, roll and Marshal's reduced
+// ready impulse belong to the gun, independent of sight and fitted barrel.
+const SIDEARM = {
+  carmine: { length: 40, pitch: 0.44, roll: 0.064 },
+  marshal: { length: 41, pitch: 0.53, roll: 0.095, ease: 0.75 },
+  undertow: { length: 39, pitch: 0.39, roll: 0.064 },
+  equinox: { length: 42, pitch: 0.38, roll: 0.064 },
+};
+function registration(k, aim, { pitch, roll }) {
   const eye = -7.65;
   const mark = (impulse, x, y, z) => {
-    const tilt = impulse * 0.147,
+    const tilt = impulse * pitch,
       yaw = -0.033 * impulse,
-      cant = -0.064 * impulse;
+      cant = -roll * impulse;
     const down = (y - 7) * Math.cos(tilt) - (z - 0.82) * Math.sin(tilt);
     const forward = (y - 7) * Math.sin(tilt) + (z - 0.82) * Math.cos(tilt);
     const across = x * Math.cos(yaw) + forward * Math.sin(yaw);
-    const depth = 18.3 - 2.88 * impulse + 0.82 + forward * Math.cos(yaw) - x * Math.sin(yaw);
-    const sx = 0.31 * impulse + across * Math.cos(cant) - down * Math.sin(cant);
-    const sy = -eye - 0.31 * impulse + 7 + across * Math.sin(cant) + down * Math.cos(cant);
-    return { x: (99 * sx) / depth, y: (99 * sy) / depth, depth };
+    const depth = (aim ? 18.3 : 30) - 2.88 * impulse + 0.82 + forward * Math.cos(yaw) - x * Math.sin(yaw);
+    const sx = (aim ? 0.31 * impulse : 18.7 + 0.7 * impulse) + across * Math.cos(cant) - down * Math.sin(cant);
+    const sy =
+      (aim ? -eye - 0.31 * impulse : 12.1 - 1.93 * impulse) + 7 + across * Math.sin(cant) + down * Math.cos(cant);
+    const focal = aim ? 99 : 64;
+    return { x: (focal * sx) / depth, y: (focal * sy) / depth, depth };
   };
   const travel = (...p) => {
     const rest = mark(0, ...p),
       shot = mark(k, ...p);
     return { x: shot.x - rest.x, y: shot.y - rest.y, scale: rest.depth / shot.depth };
   };
+  return { eye, mark, travel };
+}
+function carmineAim(k) {
+  const { eye, mark, travel } = registration(k, true, { pitch: 0.147, roll: 0.064 });
   const cap = travel(0, eye, 36.13),
     left = mark(k, -1.89, eye, 1.331),
     right = mark(k, 1.89, eye, 1.331),
@@ -98,24 +110,22 @@ function carmineAim(k) {
     gap = CARMINE_BORE[1] - CARMINE_MARK[1];
   return { x, y, a, b, from: CARMINE_MARK, port: [x - b * gap, y + a * gap] };
 }
-// The firing picture and the ports on its barrel turn about the same wrist.
-function handgunStand(k, at) {
-  const home = stand().T;
-  return stand(
-    jumped(
-      k,
-      at.T.map((v, i) => v - home[i]),
-    ),
-  );
+// The coded pistols have a shorter slide than R5. Use R5's wrist angle
+// and nozzle travel on a single ready sprite. Never split it at the old
+// breech, which would also stretch the support hand on these narrower guns.
+function readyStrokes(shape) {
+  return CARMINE_IMPULSE.map((impulse) => {
+    const { eye, travel } = registration(impulse * (shape.ease ?? 1), false, shape);
+    const palm = travel(0, 7, 0.82),
+      sight = travel(0, eye, 4);
+    return { a: 1 + (palm.y - sight.y) / 18, b: (sight.x - palm.x) / 18, ...travel(0, -0.69, shape.length + 1.68) };
+  });
 }
-function carmineReady(k, at, tip) {
-  const to = handgunStand(k, at),
-    bore = (s) => [tip, tip + 0.8].map((z) => seen(s, [0, 0, z])),
-    way = ([p, q]) => Math.atan2(q[1] - p[1], q[0] - p[0]),
-    rest = bore(at),
-    shot = bore(to),
-    turn = way(shot) - way(rest);
-  return { x: shot[0][0], y: shot[0][1], a: Math.cos(turn), b: Math.sin(turn), from: rest[0], port: shot[0] };
+const STROKES = Object.fromEntries(Object.entries(SIDEARM).map(([id, shape]) => [id, readyStrokes(shape)]));
+// The same transformation carries a brake's individual ports, the
+// muzzle flash and the point from which the tracer leaves the sprite.
+function aroundTip({ a, b }, [x, y], [u, v]) {
+  return [x + a * (u - x) - b * (v - y), y + b * (u - x) + a * (v - y)];
 }
 // Pixel indices denote centers.
 function carmineProject(profile, index, [px, py], aim = false) {
@@ -137,21 +147,24 @@ function carmineInverse(profile, index, [px, py], aim = false) {
 function carmineKick(profile, index, point, aim = false) {
   return carmineProject(profile, index, point, aim).map((v, i) => Math.round(v - point[i]) || 0);
 }
-// `at` is where the gun stands at the ready, `tip` the end of its barrel. frames(n) gives a kicked picture and its
-// light.
-function carmineProfile(at = stand(), tip = 0.42, frames) {
+// Turn about the factory muzzle even when the player fits a longer barrel.
+function carmineProfile(at = stand(), tip = 0.42, id = 'carmine', basic = tip) {
   const muzzle = seen(at, [0, 0, tip]).slice(0, 2),
-    arcs = [CARMINE_JUMP.map((n) => carmineReady(JUMPS[n] || 0, at, tip)), CARMINE_IMPULSE.map(carmineAim)];
+    from = seen(at, [0, 0, basic]).slice(0, 2);
+  const ready = STROKES[id].map(({ a, b, x, y }) => {
+    const [u, v] = aroundTip({ a, b }, from, muzzle);
+    return { a, b, x: from[0] + x, y: from[1] + y, from, port: [u + x, v + y] };
+  });
+  const arcs = [ready, CARMINE_IMPULSE.map(carmineAim)];
   const delta = (a, p) => a.port.slice(0, 2).map((v, i) => Math.round(v - p[i]) || 0);
   return {
     ms: CARMINE_MS,
     tip: muzzle,
-    frames,
     arcs,
     ready: arcs[0].map((a) => delta(a, muzzle)),
     aim: arcs[1].map((a) => delta(a, CARMINE_BORE)),
     degrees: arcs[0].map((t) => (Math.atan2(t.b, t.a) * 180) / Math.PI),
-    pivot: muzzle.map((v) => v + 0.5),
+    pivot: from.map((v) => v + 0.5),
     socket: carmineKick,
     draw: drawCarmine,
     project: carmineProject,
@@ -162,20 +175,19 @@ const CARMINE_KICK = carmineProfile();
 function drawCarmine(g, profile, index, source, flash, energy, aim = false) {
   g.save();
   g.imageSmoothingEnabled = false;
-  if (aim) {
-    const { a, b, x, y, from } = profile.arcs[1][index] || profile.arcs[1].at(-1);
-    g.transform(a, b, -b, a, x + 0.5, y + 0.5);
-    g.translate(-from[0] - 0.5, -from[1] - 0.5);
-  } else {
-    const n = CARMINE_JUMP[index] ?? JUMPS.length,
-      kicked = n < JUMPS.length && profile.frames?.(n);
-    if (kicked) [source, flash] = kicked;
-    else g.translate(...(profile.ready[index] || [0, 0]));
+  const { a, b, x, y, from } = profile.arcs[+aim][index] || profile.arcs[+aim].at(-1);
+  g.transform(a, b, -b, a, x + 0.5, y + 0.5);
+  g.translate(-from[0] - 0.5, -from[1] - 0.5);
+  function paint(c) {
+    // The paired grip has eight hidden rows. Continue the buried cuff as
+    // in R5 so that even Carmine's highest frame reaches the lower edge.
+    if (!aim && b > 0) g.drawImage(c, 0, c.height - 1, c.width, 1, 0, c.height, c.width, 136 - c.height);
+    g.drawImage(c, 0, 0);
   }
-  g.drawImage(source, 0, 0);
+  paint(source);
   if (flash && energy > 0) {
     g.globalAlpha = energy;
-    g.drawImage(flash, 0, 0);
+    paint(flash);
   }
   g.restore();
 }
@@ -453,8 +465,9 @@ function beam(px, { body, hand, at, rows, coat }, lens, step) {
 // The same picture under a light (`lit`, stack.js), brought up to it.
 function relight(l, g) {
   const px = l.image.data;
+  // An unlit facet still needs this step's moving paint. Leave transparent glass to the base picture.
   for (let i = 0; i < g.v.length; i++)
-    if (l.plain[i * 4 + 3] === 255 && g.v[i]) shine(px, g.data, i, g.v[i], g.fire, g.photonic, g.blue);
+    if (l.plain[i * 4 + 3] === 255) shine(px, g.data, i, g.v[i], g.fire, g.photonic, g.blue);
 }
 // The picture as it is at a step. `log` is its paint that moves (stack.js), `plain` the picture before any of it.
 function enliven(l, step) {

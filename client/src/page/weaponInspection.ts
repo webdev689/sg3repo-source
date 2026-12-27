@@ -249,7 +249,7 @@ export function campaignWeapon(gun: GunCarried) {
     const details = [
       arm.foundry,
       cadence,
-      glassNames[arm.sight],
+      glassNames(arm.variant)[arm.sight],
       arm.under && itemName(arm.under),
       arm.feed && itemName(arm.feed),
       arm.skin && itemName(arm.skin) + ' finish',

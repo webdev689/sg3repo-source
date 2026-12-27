@@ -22,7 +22,7 @@ function coating({ K, S, G }, { LENS, STEEL, TRIM }) {
       v = (y - eye[1]) / w,
       edge = Math.hypot(u - 0.36, v + 0.44);
     K[i] = edge > 1.18 || edge < 0.34 ? TRIM : STEEL;
-    S[i] = edge > 1.42 ? 2 : edge > 1.32 ? 6 : edge > 1.18 ? 4 : edge > 1 ? 2 : edge > 0.34 ? 1 : 2;
+    S[i] = edge > 1.42 ? 2 : edge > 1.32 ? 6 : edge > 1.18 ? 4 : edge > 1 ? 2 : edge > 0.34 ? 1 : edge > 0.21 ? 3 : 2;
   }
 }
 

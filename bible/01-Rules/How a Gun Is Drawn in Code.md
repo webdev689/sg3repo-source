@@ -30,7 +30,8 @@ drawing. Where the gun points is in [[Weapon Perspective]].
    only the glass and what is lit on it are placed by the pixel. It is cut as hard as the ready view: flats and not
    fades, black between parts, a lit lip under every cut ([[The Aimed View Is Cut as Hard as the Ready View]]). Edges
    and faces are clean, with no grit on them. An edge that runs along the gun points to the crosshair. No hand shows,
-   but for a handgun's two. An iron sight is thin and open, and hides little of what is aimed at.
+   but for a handgun's two. Long-gun irons stay thin and open. Handguns have no physical posts. Each stock
+   handgun projects its own mark only in ADS, clear of the slide. A fitted optic replaces that mark.
 7. **The ready view is the reload's own gun** ([[The Ready View Is the Reload's Own Gun]]): the same model, in the same
    light, as large as it is there. It stands upright with its barrel at the crosshair, and its stock shows. Nothing is
    painted over it, and its ironsights least of all.
@@ -103,9 +104,10 @@ to build, look at, check and add one.
 
 ## How it moves
 
-1. **A move turns the model in front of the camera** and draws it again for each picture, in the same light. A picture
-   is never turned, squeezed or slid to make a move. The run and a long gun's kick alone are shifts of the picture, and
-   are the game's own. A handgun turns up too far for that, so its kick is the model turned.
+1. **A reload turns the model in front of the camera** and draws it again for each picture, in the same light.
+   Running and a long gun's kick shift the whole picture. A handgun fires from ready with its Armory R5 sprite
+   motion. Its twelve exposures move the same drawing of the gun, fittings and both hands together. Marshal keeps
+   its reduced kick. Aimed fire keeps the sight and receiver on the same turn.
 2. **The left hand goes from the owner's own hold to the magazine and back.** While it has the magazine, the two move as
    one. The right hand stays on the grip, its thumb over it and its fingers round the front, and is seen when the gun
    tilts. A magazine in the hand has the design of its inventory picture, from its top down

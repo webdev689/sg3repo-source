@@ -71,8 +71,8 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
 
 - **Fitting a weapon.** Once the primary is recovered, Starfarer → Inspect opens the Armory. The player picks a
   foundry, a model, a variant and a sight, then **Equip & resume**. Twenty weapons, two variants each, 54 sight views
-  and four handguns with iron sights only. The starter keeps the campaign's tuning until the player fits a loadout;
-  the Gatling keeps its own slot.
+  and four handguns with projected stock sights. The starter keeps the campaign's tuning until the player fits a
+  loadout. The Gatling keeps its own slot.
 - **The room decides** ([[The Room]]): it checks each choice, keeps the ammunition across a swap, and owns firing,
   cooldowns, each foundry's effects, the blade's contact, its movement, combo timing and damage (`armory.rs`,
   `blade.rs`). The loadout is saved on the profile's v3 record. Haul and resupply follow the rules that already
@@ -87,8 +87,8 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   shot from both, and through its reload, with the hand and arm of each of six skins and the bionic one as a layer of
   their own. The table shows a gun with its plain barrel, no grip and its basic magazine: the mission has no slots for
   those yet. The guns' own places on the screen, their kicks, their muzzles and their magnification come in the table
-  too, so nothing of a gun is written a second time in the client. A handgun turns in the hand as it kicks, so its
-  exposures are pictures of their own. A long gun is shifted.
+  too, so nothing of a gun is written a second time in the client. The workbench and the table use the same
+  handgun sprite motion from `page/src/live.js`. The muzzle follows each exposure. A long gun is shifted.
 - **First-person reloads** step at the Honorblade's 15 pictures a second ([[Melee Attacks Look Choppier]]), over the
   time the fitted weapon takes in the rules. Each gun's reload is drawn to the Armory's own sounds of it, so a magazine
   is heard as it seats. Third-person actors and the sound cues use their original clocks.
@@ -174,10 +174,11 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
 ## Limits
 
 - The gun in the hand on a mission shows its sight but no fitted barrel, grip or other magazine, though each is drawn
-  and counts. The soldiers' bank tells guns apart by gun and sight alone, and a soldier's handgun shows irons always.
+  and counts. The soldiers' bank tells guns apart by gun and sight alone, and a soldier's handgun uses its bare
+  frame. The projected mark appears only in first-person ADS.
 - A skin colours the whole of a gun's picture in the inventory, its glass sight too. In the hand it leaves the sight
   as it is.
-- The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` and `Stargrim-Coded-Guns-R4.zip` on the `sg3-handoff-1`
+- The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` and `Stargrim-Coded-Guns-R7.zip` on the `sg3-handoff-1`
   release ([[Checking the Stargrim Builds]]), and `Stargrim-Long-Gun-Hands-R1.zip` where the owner uploaded it,
   attached to that release's description: `ELSEWHERE` in `intake.py` names the address.
 - The game's own code drew all twenty guns with each of their sights, ready, aimed, firing and at two moments of the

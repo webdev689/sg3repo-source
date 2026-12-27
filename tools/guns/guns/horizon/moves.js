@@ -3,7 +3,7 @@
 const planes = require('../../kit/planes.js');
 const { READY } = require('../../kit/poses.js');
 const { part, rock, seen, to } = require('../../kit/film.js')(
-  { turn: [-12, -9, -64], shift: [0.062, 0.103, 0.238] },
+  { turn: [-12, -12, -41], shift: [0.019, 0.128, 0.29] },
   [0, -0.03, -0.04],
   [0, -0.13, -0.175],
 );
@@ -45,24 +45,33 @@ const pulled = {
   loose: rock(lip, 4, 0.025),
   out: seen(poses.clear, 96, 97, 0.3, 10, 5, -4),
   drop: seen(poses.cast, 76, 128, 0.29, 23, 12, -20),
-  new: seen(poses.rise, 40, 118, 0.31, 13, 48, -34),
-  present: seen(poses.show, 51, 86, 0.345, 9, 43, -31),
-  feed: seen(poses.line, 73, 83, 0.333, 7, 23, -18),
+  new: seen(poses.rise, 40, 118, 0.31, 10, 31, -27),
+  present: seen(poses.show, 51, 75, 0.345, 7, 25, -24),
+  feed: seen(poses.line, 73, 74, 0.333, 5, 13, -15),
   align: rock(lip, 8, 0.076),
   engage: rock(lip, 2, 0.023),
 };
-const move = { along: -12, round: 56, twist: 62, off: -2, arm: 20, fingers: 1 };
+// Grip the rear spine below the collar. The thumb and fingers must land on opposite
+// faces, clear of the return bottle behind the well. Include the neck in the contact surface.
+const span = [-0.06, 0];
 const clasps = [
-  { gap: (q) => box(q, -0.018, 0.018, -0.19, -0.073, 0.052, 0.16, 0.004), mid: [0, -0.132, 0.106], move },
   {
-    gap: (q) => box(q, -0.022, 0.022, -0.232, -0.073, 0.052, 0.16, 0.004),
-    mid: [0, -0.143, 0.106],
-    move: { ...move, along: -18 },
+    gap: (q) => box(q, -0.018, 0.018, -0.19, -0.043, 0.05, 0.16, 0.004),
+    mid: [0, -0.132, 0.106],
+    span,
+    move: { along: -42, round: -70, twist: 49, off: 0, arm: -30, fingers: 1 },
   },
   {
-    gap: (q) => box(q, -0.014, 0.014, -0.174, -0.073, 0.062, 0.15, 0.004),
+    gap: (q) => box(q, -0.022, 0.022, -0.232, -0.043, 0.05, 0.16, 0.004),
+    mid: [0, -0.143, 0.106],
+    span,
+    move: { along: -54, round: -67, twist: 55, off: 0, arm: -30, fingers: 1 },
+  },
+  {
+    gap: (q) => box(q, -0.014, 0.014, -0.174, -0.043, 0.06, 0.15, 0.004),
     mid: [0, -0.128, 0.106],
-    move: { ...move, along: -4 },
+    span,
+    move: { along: -24, round: -64, twist: 37, off: 1, arm: -30, fingers: 1 },
   },
 ];
 // The strip on the body and the gauge on the reservoir live on their own

@@ -60,7 +60,7 @@
       );
     }
     const pistol = pistols.includes(weapon);
-    const sights = pistol ? 1 : ['Oracle', 'Solstice', 'Rouge'].includes(weapon) ? 4 : 3;
+    const sights = ['Oracle', 'Solstice', 'Rouge'].includes(weapon) ? 4 : 3;
     const mags = thermal.includes(weapon) ? 1 : pistol ? 2 : 3;
     const grips = pistol ? 1 : 3;
     assert.equal(Object.keys(rows).length, sights * 3 * grips * mags, weapon + ' loadout count');
@@ -200,7 +200,7 @@
       assert.notDeepEqual(grip.outfit.arms, plain.outfit.arms, weapon + ' support hand did not move to the grip');
     }
   }
-  assert.equal(report.saturnianViews, 357 * 8);
+  assert.equal(report.saturnianViews, 369 * 8);
   for (const grip of [0, 1, 2]) {
     const relative = (reload) => {
       const fit = { sight: 0, barrel: 0, grip, mag: 0 };
@@ -224,7 +224,7 @@
   });
   assert.notEqual(rotors[0], rotors[1], 'Equinox rotor did not change in the R5 render');
   assert.equal(report.reloads, 528);
-  assert.equal(report.loadouts, 1164);
+  assert.equal(report.loadouts, 1206);
   assert.equal(report.poses, 20 * 8 * 6);
   assert.equal(report.silencerProfiles, 40);
   assert.equal(report.actorKeys, 55);

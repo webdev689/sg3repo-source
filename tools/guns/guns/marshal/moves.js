@@ -4,8 +4,7 @@ const about = [0, -0.036, 0.133],
   middle = [0, -0.012, 0.217],
   at = (turn, shift, pull = 0) => ({ about, turn, shift, pull }),
   ready = at([0, 0, 0], [0.0461, 0.046, -0.007]),
-  { seen } = require('../../kit/film.js')(ready, about, middle),
-  { jumps } = require('../../kit/poses.js');
+  { seen } = require('../../kit/film.js')(ready, about, middle);
 const poses = {
   low: at([-3, -4, -5], [0.043, 0.039, -0.011]),
   roll: at([-5, -5, -12], [0.037, 0.041, -0.015]),
@@ -21,7 +20,6 @@ const poses = {
   lock: at([-3, -1, 7], [0.044, 0.053, -0.018]),
   return: at([-2, -2, -4], [0.043, 0.045, -0.01]),
   home: ready,
-  ...jumps(ready),
 };
 const carried = (at, back = 0) => [0, -at.pull, back, 0],
   pulled = {

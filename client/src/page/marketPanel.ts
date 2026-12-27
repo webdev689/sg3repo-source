@@ -189,7 +189,7 @@ export function inspector(offer: MarketOffer, book?: Catalog, pledge?: Foundry |
         name: archetypeName(weapon?.archetype ?? item.roll?.archetype ?? archetypeOf(item.variant)),
         note,
         fitted,
-        sights: compatible(item.variant, 'scope') ? glassNames : glassNames.slice(0, 3),
+        sights: compatible(item.variant, 'scope') ? glassNames(item.variant) : glassNames(item.variant).slice(0, 3),
         status: item.roll
           ? lootTier(item.roll.tier)
           : weapon?.source === 'owned'
