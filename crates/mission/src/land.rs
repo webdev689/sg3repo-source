@@ -282,7 +282,9 @@ impl Land {
         // The nearest survey sample may still be dry where the actual triangle is
         // already below wading depth. A bridge or catwalk can carry the boots there.
         if bed < -0.5 {
-            return self.floor_at(x, z, feet, 0.) >= -0.5;
+            // One set down in such water, from a vehicle or in another's place, may wade to where it is no deeper.
+            let wades = bed >= self.bed(ox, oz) && self.floor_at(ox, oz, feet, 0.) < -0.5;
+            return wades || self.floor_at(x, z, feet, 0.) >= -0.5;
         }
         if self.opens(x, z, feet) {
             return bed <= feet + STEP || bed <= self.bed(ox, oz);

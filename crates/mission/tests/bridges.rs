@@ -364,6 +364,25 @@ fn stop_at_wading_depth_even_when_the_nearest_sample_is_still_dry() {
 }
 
 #[test]
+fn a_soldier_set_down_past_wading_depth_wades_out_and_never_deeper() {
+    let ground = || Ground {
+        west: -10,
+        north: -10,
+        side: 21,
+        height: &|x, _| if x <= 0. { 0. } else { -5. },
+        flags: &|x, _| u8::from(x > 0.),
+        sides: &[(0., 8.), (90., 8.), (180., 8.), (270., 8.)],
+        solids: &[],
+    };
+    let mut deeper = shore(ground(), 0.4, 0.);
+    deeper.ticks(120, AHEAD);
+    assert!(deeper.run.player.x <= 0.4, "out in the water at {}", deeper.run.player.x);
+    let mut back = shore(ground(), 0.4, 0.);
+    back.ticks(120, Held { z: -1., ..IDLE });
+    assert!(back.run.player.x < -1., "stuck in the water at {}", back.run.player.x);
+}
+
+#[test]
 fn sliding_along_a_closed_bank_carries_a_soldier_over_a_rotated_mission_line_but_never_onto_the_bank() {
     let ground = Ground {
         west: -15,
