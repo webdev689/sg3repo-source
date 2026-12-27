@@ -4,12 +4,7 @@ import { callClock } from '../ordnance/clock.ts';
 import type { Edges } from '../scene/screen.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
 import { ease, mix } from '../scene/shared.ts';
-import type { Lean } from './bladeAtlas.ts';
 import { drawHands, showing, type Hands, type Throw } from './hands.ts';
-
-/** How the picture `age` seconds into the throw `thrown` leans the view. */
-export const throwLean = (hands: Hands, thrown: Throw, age: number): Lean | undefined =>
-  hands.table[thrown].lean[showing(hands, thrown, age * 1000)];
 
 /** Draws the hands `age` seconds into the throw `thrown`. */
 export function drawThrow(

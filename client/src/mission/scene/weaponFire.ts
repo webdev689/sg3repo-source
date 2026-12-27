@@ -2,6 +2,7 @@
 // Light, shell sparks and cooling marks are purely visual, and nothing shows on the way.
 import { ironView, shotsFor, type Pulse } from '../arms/kick.ts';
 import { arrivalOf, impactSparks, lookOf, spreadOf, type Look } from '../arms/shotProjection.ts';
+import { LENS } from '../arms/ordnanceArt.ts';
 import { ordnancePort } from '../arms/ordnanceHeld.ts';
 import { ignition, muzzle, pose } from '../arms/pose.ts';
 import type { Nozzle } from '../ordnance/stream.ts';
@@ -13,8 +14,6 @@ import { edge, g, prefs, run } from './frame.ts';
 import { abs, hypot, min } from './shared.ts';
 import { weaponState } from './weapon.ts';
 
-/** How long the ordnance weapons' own lens is, in the pixels of their cel. */
-const LENS = 200;
 /** Fuel that leaves nearer the eye than this leaves a nozzle with a wall before it: the rules hold it further off. */
 const PRESSED = 0.45;
 

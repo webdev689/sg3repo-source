@@ -42,6 +42,7 @@ module.exports = {
       box(q, -0.04, 0.04, -0.025, 0.025, 0.479, 0.69, 0.004),
     ),
   port: [-0.034, 0.008, 0.096],
+  slants: { 'top pad roundover': [-0.0305, -0.0275] },
   tips: { Basic: 0.701, Silencer: 1.206, 'Muzzle brake': 1.021 },
   mounts: {
     hand: [0, -0.033, 0],

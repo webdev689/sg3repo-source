@@ -83,6 +83,8 @@ function checkPicture(id, fit, entry, w, h) {
       );
     }
   }
+  // An ordnance weapon has one magazine and takes no fittings in the game, so its pictures may repeat.
+  if (foundry === 'Ordnance') return;
   const signature = createHash('sha256').update(p).digest('hex');
   // Only a far-side laser can be wholly hidden by the body in profile.
   if (seen.has(signature)) {
@@ -228,7 +230,7 @@ for (const id of Object.values(FOUNDERS).flat()) {
     checkPicture(id, fit, big, 128, 56);
     checkPicture(id, fit, small, 64, 28);
   }
-  if (!GUNS[id].pistol)
+  if (!GUNS[id].pistol && maker(id) !== 'Ordnance')
     for (const w of [128, 64]) assert(visibleLasers.has(id + '/' + w), id + ' missing laser at ' + w);
   // Release this gun's decoded point cache before drawing the next.
   GUNS[id].icon = original;

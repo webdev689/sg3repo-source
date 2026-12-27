@@ -1,19 +1,18 @@
-"""The ordnance weapons' drawings hold together: every colour is known, every row is whole, and the bore runs through
-the rig's own muzzle point. The models and the renderers they are put in need the staged packs, so `art.py` checks
-those."""
+"""The ordnance weapons' pictures hold together: every one lies on its sheet, in both kinds of hand, with its marks, and
+the soldier's own drawings have every colour known, every row whole and the bore through the rig's own muzzle point. The
+renderers those are put in need the staged packs, so `art.py` checks them."""
 
 import json
-from pathlib import Path
+import struct
 import subprocess
 import unittest
+import zlib
 
 if __package__:
     from . import derive_ordnance as ordnance, ordnance_soldier as soldier
 else:
     import derive_ordnance as ordnance
     import ordnance_soldier as soldier
-
-HERE = Path(__file__).resolve().parent
 
 
 def node(script, *args):
@@ -65,17 +64,35 @@ console.log(JSON.stringify({ out, unknown: [...unknown], slung: slung.size, kick
             with self.assertRaises(ValueError):
                 soldier.swap(source, [("one", "1")])
 
-    def test_the_inventory_pictures_are_whole(self):
-        blocks = (HERE / "ordnance_icons.txt").read_text(encoding="utf-8").strip().split("\n\n")
-        titles = [block.split("\n")[0] for block in blocks]
-        self.assertEqual(titles, [f"{gun}{size}" for gun in soldier.GUNS for size in (" 128 56", "Small 64 28")])
-        for title, block in zip(titles, blocks):
-            _, wide, high = title.split()
-            rows = block.split("\n")[2:]
-            self.assertEqual((len(rows), {len(row) for row in rows}), (int(high), {int(wide)}))
+    def test_every_picture_lies_on_the_sheet_with_its_marks(self):
+        data = zlib.decompress(ordnance.arms())
+        start = struct.unpack("<I", data[:4])[0]
+        table = json.loads(data[4:start])
+        wide, high = table["page"]
+        planes = [data[start + wide * high * k:start + wide * high * (k + 1)] for k in range(3)]
+        self.assertEqual(set(table["guns"]), set(ordnance.WEAPONS))
+        self.assertTrue(all(len(row.split()) == 16 for row in table["ramp"] + table["hands"]))
+        for name, gun in table["guns"].items():
+            views = {"ready", "aim", *(f"load{n}" for n in range(len(gun["ms"])))}
+            self.assertEqual(set(gun["ports"]), views)
+            self.assertIn(gun["full"], range(len(gun["ms"])))
+            self.assertEqual(set(gun["cels"]["skin"]), set(gun["cels"]["steel"]))
+            for hand, cels in gun["cels"].items():
+                self.assertLessEqual(views, set(cels))
+                for cel, (x, y, w, h, _, _) in cels.items():
+                    with self.subTest(gun=name, hand=hand, cel=cel):
+                        self.assertTrue(0 <= x and x + w <= wide and 0 <= y and y + h <= high)
+                        inside = [at + i for at in range(y * wide + x, (y + h) * wide + x, wide) for i in range(w)]
+                        drawn = [at for at in inside if planes[2][at] != 255]
+                        self.assertTrue(drawn)
+                        self.assertTrue(all(planes[0][at] >> 4 < 12 and planes[2][at] < 16 for at in drawn))
 
-    def test_every_script_of_the_recipe_is_there(self):
-        self.assertTrue(all((HERE / f"ordnance_{name}.cjs.in").is_file() for name in ordnance.SCRIPTS))
+    def test_the_inventory_pictures_are_whole(self):
+        views = {name: (wide, high, len(pixels)) for name, wide, high, pixels in ordnance.side_views()}
+        self.assertTrue(all(size == wide * high * 4 for wide, high, size in views.values()))
+        for name in ordnance.WEAPONS:
+            self.assertEqual([views[name][:2], views[f"{name}Small"][:2]], [(128, 56), (64, 28)])
+        self.assertLessEqual({f"Pack{lamps}" for lamps in range(5)}, set(views))
 
 
 if __name__ == "__main__":

@@ -47,8 +47,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The Honorblade, the throws, the climbs and the wrist map's arm are drawn with the new hands**
   ([[The Honorblade Has a New Model, and Its Attacks Open Up]],
   [[The Climb, the Ledge and the Wrist Map Take the New Hands, and the Throws Are Choppier]]). What drew them is in
-  `bake/hands-sources.json` of the owner's private gun page on claude.ai. The Gatling, the Flamethrower and the Lobber
-  still show the old hands, and a soldier seen from outside still carries the old blade.
+  `bake/hands-sources.json` of the owner's private gun page on claude.ai. A soldier seen from outside still carries the
+  old blade.
+- **The ordnance pass is half done.** The Gatling, the Flamethrower and the Lobber have their new look, hands and
+  reloads in first person ([[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]]). Next: how each looks on
+  a soldier seen from outside, then its sounds, each heard by the owner before it goes in.
 - **How guns are going to change**: the owner wants each weapon and its archetype gone through and overhauled, one at
   a time with Claude. That talk has not begun.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. Still theirs

@@ -37,5 +37,6 @@ module.exports = {
     rail: [0, 0.005, 0],
   },
   port: [-0.036, 0, 0.026],
+  slants: { 'breech lid roundover': [-0.035, -0.0275] },
   tips: { Basic: 0.724, Silencer: 1.229, 'Muzzle brake': 1.044 },
 };

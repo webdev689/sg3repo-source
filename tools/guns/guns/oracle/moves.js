@@ -8,9 +8,13 @@ const { part, rock, seen, to } = require('../../kit/film.js')(
 );
 const set = part(1);
 const open = { ...set, pull: 0.068 };
+const [dip, turn] = [part(0.18, [1, -3, 2]), part(0.6, [0, -2, 1])];
 const poses = {
-  dip: part(0.18, [1, -3, 2]),
-  turn: part(0.6, [0, -2, 1]),
+  // On the way down the spent pack is still in: the same stands, with the strip out.
+  tip: dip,
+  lean: turn,
+  dip,
+  turn,
   set,
   open,
   strike: { ...part(1, [0, 1, 0], [0.004, 0.01, -0.004]), pull: 0.068 },
@@ -43,8 +47,8 @@ const clasps = [
 // Hold each authored drawing. Cuts at 152,339,421,661 and 924 follow
 // the existing Oracle sound bank, in thousandths of the selected reload.
 const reload = [
-  ['dip', 'in', 'own', 75],
-  ['turn', 'in', to('turn', 'in', 'own', 'mag', 0.52), 77],
+  ['tip', 'in', 'own', 75],
+  ['lean', 'in', to('lean', 'in', 'own', 'mag', 0.52), 77],
   ['set', 'in', 'mag', 63],
   ['open', 'strip', 'mag', 62],
   ['open', 'out', null, 62],
@@ -64,7 +68,7 @@ function ink({ paint, S }, { TRIM, HOT, PLATE }, name = 'ready') {
     if (k === 8) return [8, Math.max(3, Math.min(7, 2 + S[i] * 0.74))];
     if (k !== TRIM) return;
     if (cell && (cell === 'strip' || cell === 'out')) return [PLATE, 2];
-    if (!cell && y > 0.032 && z < -0.04) return pose === 'open' || pose === 'set' ? [HOT, 4] : [TRIM, 6];
+    if (!cell && y > 0.032 && z < -0.04) return ['tip', 'lean', 'set', 'open'].includes(pose) ? [HOT, 4] : [TRIM, 6];
     return [TRIM, Math.max(3, Math.min(6, Math.round(S[i]) + 1))];
   });
 }

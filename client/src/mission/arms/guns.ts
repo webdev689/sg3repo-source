@@ -35,26 +35,7 @@ export interface Gun {
   clips: Record<string, Clip>;
 }
 
-// The ordnance weapons go by the Gatling's own timing. Their pictures come from `ordnanceArt.ts`.
-const lasting = (ms: number[], loop = false): Clip => ({
-  ms,
-  columns: ms.length,
-  durationMs: ms.reduce((sum, one) => sum + one, 0),
-  loop,
-});
-const even = (count: number, ms: number) => Array<number>(count).fill(ms);
-const carried: Record<string, Clip> = {
-  Idle: lasting([360, 290, 320, 350, 330, 300], true),
-  Walk: lasting(even(8, 110), true),
-  AimWalk: lasting(even(8, 110), true),
-  ADS: lasting([100], true),
-  Reload: lasting(even(68, 40)),
-  Raise: lasting(even(10, 20)),
-  Lower: lasting(even(8, 20)),
-  Sprint: lasting(even(8, 80), true),
-};
-
-/** The guns, by their key. */
+/** The guns, by their key. The ordnance weapons' pictures come from `ordnanceArt.ts`. */
 export const guns: Record<string, Gun> = {
   Crimson: {
     name: 'Claret',
@@ -126,7 +107,7 @@ export const guns: Record<string, Gun> = {
     feed: 'fuel',
     type: 'flamethrower',
     commit: 1.92,
-    clips: carried,
+    clips: {},
   },
   Lobber: {
     name: 'Lobber',
@@ -138,7 +119,7 @@ export const guns: Record<string, Gun> = {
     feed: 'grenades',
     type: 'lobber',
     commit: 1.92,
-    clips: carried,
+    clips: {},
   },
 };
 

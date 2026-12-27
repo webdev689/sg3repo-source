@@ -3,7 +3,7 @@
 // One continuous deployment clock, in seconds after ground contact.
 // All particles are ballistic or parametric so a replay can seek to any frame.
 import type { Picture, Point } from '../render/g.ts';
-import { Arms } from './elsewhere.ts';
+import { ordnanceIcon } from '../arms/ordnanceArt.ts';
 import { g } from './frame.ts';
 import { groundStamp } from './groundStamp.ts';
 import { atan2, cos, ease, hypot, pi, sin } from './shared.ts';
@@ -15,7 +15,7 @@ export interface Brought {
   readonly art: Picture | undefined;
   readonly ground?: number;
 }
-const gatling = (): Brought => ({ name: 'Gatling', art: Arms.pickupArt('Gatling') });
+const gatling = (): Brought => ({ name: 'Gatling', art: ordnanceIcon('Gatling') });
 
 /** The delivery at `x, z`, `age` seconds after the beacon lands, at the mission's time `t`. */
 export function transmatFX(x: number, z: number, age: number, t: number, steady: boolean, brought = gatling) {

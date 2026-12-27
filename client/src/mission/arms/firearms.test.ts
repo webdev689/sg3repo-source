@@ -34,7 +34,15 @@ test("a turned gun's strip goes dark but for a texel the bake gave no colour, an
   const view = {
     ...layer,
     ...{ icon: '', icon64: '', zoom: 1, ms: [320], total: 320, turns: true, port: [still[0], still[0]] },
-    ...{ kick: [still, still], bursts: [[[cel]], [[cel]]], reload: [load, load], hands: [layer] },
+    ...{
+      kick: [
+        [still, still],
+        [still, still],
+      ],
+      bursts: [[[cel]], [[cel]]],
+      reload: [load, load],
+      hands: [layer],
+    },
     fluid: [
       [strip, strip],
       [strip, strip],

@@ -1,5 +1,6 @@
 import { carriedItem, itemDialog, type ItemReading } from './itemInspection.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
+import { artAt } from '../platform/art.ts';
 import { pieceOf } from '../platform/ordnance.ts';
 // Inventory reads a single pause snapshot. Inspecting and sorting never alter the haul.
 import { pauseContext } from '../platform/missionAccess.ts';
@@ -36,9 +37,18 @@ export type Item = {
   action?: Extract<Choice, { kind: 'packAction' }>['action'];
 };
 
-export function firearmArt(gun: Pick<GunCarried, 'icon' | 'foundry'>): string {
+/** The ordnance weapons as their side views lie on their sheet, one under the other. */
+const HEAVY = ['Gatling', 'Flamethrower', 'Lobber'];
+/** An ordnance weapon's side view, or nothing for any other piece. */
+export function heavyArt(name: string): string | undefined {
+  const row = HEAVY.indexOf(name) * 50;
+  if (row < 0) return;
+  return `<i class="pGun" style="background:url(${artAt('mission/ordnance/icons')}) 0 ${row}% / 100% 300%"></i>`;
+}
+
+export function firearmArt(gun: Pick<GunCarried, 'icon' | 'foundry' | 'name'>): string {
   if (gun.foundry) return '<i class="pGun" data-field-icon aria-hidden="true"></i>';
-  return `<i class="pGun" style="--row:${(gun.icon * 100) / 16}%"></i>`;
+  return heavyArt(gun.name) ?? `<i class="pGun" style="--row:${(gun.icon * 100) / 16}%"></i>`;
 }
 
 function firearm(gun: GunCarried | null, canOperate: boolean): Item {

@@ -72,6 +72,7 @@ function project(scene, w, h, detail, frame = scene) {
   const pitch = 1 / (o.ortho * zoom),
     z0 = near - 1.5 - o.T[2],
     zStep = (far - near) / 255;
+  const lamp = (k) => k === 3 || k === 9 || (k === 6 && !o.burnt);
   const cells = new Array(w * h),
     final = new Array(w * h);
   for (const { p, id } of pixels) {
@@ -106,14 +107,14 @@ function project(scene, w, h, detail, frame = scene) {
     // metal separator between the thermal lens and its segmented outer ring.
     for (const a of c.types) {
       if (!a) continue;
-      const boost = { 3: compact ? 2.85 : 1.45, 5: 2, 6: 2.6, 8: 2.15, 9: 1.65 }[a.k] || 1;
+      const boost = { 3: compact ? 2.85 : 1.45, 5: 2, 6: o.burnt ? 1 : 2.6, 8: 2.15, 9: 1.65 }[a.k] || 1;
       if (a.area * boost > best) {
         m = a;
         best = a.area * boost;
       }
     }
     const k = m.k,
-      glow = k === 3 || k === 6 || k === 9;
+      glow = lamp(k);
     const mean = m.total / m.area;
     let level = glow ? mean : mean * 0.68 + (0.32 * c.total) / c.area;
     if (!glow) {
@@ -140,13 +141,13 @@ function project(scene, w, h, detail, frame = scene) {
         else shadow = Math.max(shadow, d === w ? 1.55 : 0.6);
         continue;
       }
-      if ([3, 6, 9].includes(n.k)) shadow = Math.max(shadow, 2.2);
+      if (lamp(n.k)) shadow = Math.max(shadow, 2.2);
       local += sat(f.level - n.level, -3, 3) / 4;
       const delta = n.z - z;
       if (delta > pitch * 1.55 && top) light = Math.max(light, 1.1);
       if (delta < -pitch * 1.55) shadow = Math.max(shadow, top ? 1.6 : 0.65);
     }
-    const metal = [0, 1, 4, 10, 11, 12].includes(k);
+    const metal = [0, 1, 4, 10, 11, 12].includes(k) || (k === 6 && o.burnt);
     let value = f.level + (metal ? light - shadow + local * 0.86 : 0);
     if (metal && value > 9) value = 9 + (value - 9) * 0.47;
     const tone = sat(Math.round(value), 0, 14);

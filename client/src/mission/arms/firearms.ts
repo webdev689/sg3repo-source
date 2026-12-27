@@ -4,7 +4,7 @@ import { active, lookup, selectView, type Firearm, type Tile } from './firearmAt
 import { equip, firing, type Firing } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { ironView } from './kick.ts';
-import { grip } from './traversal.ts';
+import { grip, lowered } from './traversal.ts';
 import { artSight, skinFilter } from '../../platform/armory.ts';
 export { firearmIcon } from './firearmAtlas.ts';
 
@@ -45,8 +45,8 @@ function local(g: Context, v: Firearm, hand: number, f: Firing) {
   if (f.moving) {
     const bursts = v.bursts[side];
     // The burst stands where the kick has thrown the muzzle.
-    const [kx, ky] = v.kick[side][f.tick]!;
-    part(bursts[f.rounds % bursts.length]![f.tick], f.steady ? -kx : 0, f.steady ? -ky : 0);
+    const [kx, ky] = v.kick[0][side][f.tick]!;
+    part(bursts[f.rounds % bursts.length]![f.tick], f.thrown[0] - kx, f.thrown[1] - ky);
     if (!f.steady || !v.turns)
       [body, over, sight] = [v.shot[side][f.tick], arm.shot[side][f.tick], v.optic?.shot[side][f.tick]];
   }
@@ -71,18 +71,13 @@ function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing) {
   ctx.drawImage(g.canvas, 0, 0);
 }
 
-// The native Raise and Lower offsets also surround grenade, beacon and
-// traversal poses. No frame from the old rifle is shown between them.
-const lower = [0, 3, 8, 16, 26, 38, 50, 60],
-  raise = [55, 48, 39, 26, 16, 8, 4, 1, -1, 0];
 export function drawFirearm(ctx: Context, s: WeaponState, hand: number, act: string, t: number) {
   const arm = equip(s.gun, s.armory);
   const view = selectView(arm?.weapon ?? guns[s.gun!]!.name, artSight(arm));
   if (!view) return;
   const [x, y] = grip(s);
-  const offset = act === 'Lower' ? lower : act === 'Raise' ? raise : undefined;
   ctx.scale(4, 4);
-  ctx.translate(x, y + (offset?.[Math.min(offset.length - 1, Math.max(0, Math.floor(t * 50)))] ?? 0));
+  ctx.translate(x, y + lowered(act, t));
   paintFirearm(ctx, view, hand, firing(s, view));
 }
 
