@@ -25,13 +25,15 @@ ELSEWHERE = {
     "Stargrim-Ordnance-Films-R2.zip": "https://raw.githubusercontent.com/webdev689/sg3repo-source/"
                                       "ddf5d5c77cda92f232d9604b96ad6b28a9de3a86/ordnance/",
 }
-# Two packs are split for transport, each pinned to the commit that was read, never the head of its branch: where its
+# Some packs are split for transport, each pinned to the commit that was read, never the head of its branch: where its
 # parts are and how many. The complete ZIP is verified before it enters the cache.
 SPLIT = {
     "Stargrim-Signal-R2.zip": ("https://raw.githubusercontent.com/webdev689/sg3repo-source/"
                                "e843d6b85823b5431945dfa9884779d884a280bc/signal/", 4),
     "Stargrim-Score-R5.zip": ("https://raw.githubusercontent.com/webdev689/sg3repo-source/"
                               "6558230d8bf188a073c75ef6dc1960c33d89cebf/score/", 6),
+    "Stargrim-Weapon-Audio-R1.zip": ("https://raw.githubusercontent.com/webdev689/sg3repo-source/"
+                                     "9c6e54d842efb02a649d9a3098b787e9704b3b27/weapon-audio/", 10),
 }
 MISSION = "Stargrim-The-Hollow-Orbit-v3.3.1"
 PLAY_SHA = "6d180456c786e4b3ed3228d292e85ccf291ea657472fcf11a81084736ac97d6e"
