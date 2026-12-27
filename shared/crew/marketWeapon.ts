@@ -78,7 +78,7 @@ export function gunRecord(
   const mods = readMods(gun);
   if (!mods) return;
   const upgrades = points(gun.upgrades);
-  if (!upgrades || !integer(level, gunLevels) || !level || !integer(xp, gunXp) || !integer(tier, 4)) return;
+  if (!upgrades || !integer(level, gunLevels) || !level || !integer(xp, gunLevels * gunXp) || !integer(tier, 4)) return;
   if (!Array.isArray(roll) || roll.length !== tier || new Set(roll).size !== tier) return;
   const perks: MarketWeapon['perks'][number][] = [];
   let allowSpecial = gun.f === 'Crimson' && tier >= 2;
@@ -106,7 +106,8 @@ export function gunRecord(
     id,
     level,
     cap: gunLevels,
-    xp,
+    // What it learned past a full bar waits for the next level (`trainSquad`).
+    xp: Math.min(xp, gunXp),
     perLevel: gunXp,
     tier,
     rarity: lootTier(tier),

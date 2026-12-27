@@ -138,7 +138,7 @@ test('Pawn sells limited lots, tracks each exchange separately and resets with t
     materials.map((item) => countCargo(saved(), item)),
     [30, 3, 2],
   );
-  assert.equal(saved().credits, initial.credits - 10 * 35 - 3 * 180 - 850);
+  assert.equal(saved().credits, initial.credits - 10 * 10 - 3 * 60 - 400);
   const prior = shop('tailor', marketDay - 1);
   assert.throws(() => shop('tailor', marketDay, { revision: prior.revision, key: 'material/material' }), /changed/);
   const today = buy('tailor', 'material/material', marketDay);
@@ -153,7 +153,7 @@ test('Pawn sells limited lots, tracks each exchange separately and resets with t
   assert.throws(() => shop('tailor', marketDay), /unreadable/);
 });
 
-test('Pawn only buys vessel salvage. The amount and both payouts are bound to the current stack.', () => {
+test('Pawn only buys vessel salvage. The amount and the Credits are bound to the current stack.', () => {
   const { saved, shop, buy, arrange } = setup();
   arrange((crew) => {
     addCargo(crew, 'material', 0, 2);
@@ -168,12 +168,12 @@ test('Pawn only buys vessel salvage. The amount and both payouts are bound to th
   arrange((crew) => addCargo(crew, 'core', 0, 1));
   assert.throws(() => shop('tailor', 0, { revision: before.revision, key: 'sale/core/0' }), /changed/);
   const after = buy('tailor', 'sale/core/0');
-  assert.equal(after.credits, before.credits + 1500);
-  assert.equal(after.shards, before.shards + 15);
+  assert.equal(after.credits, before.credits + 300);
+  assert.equal(after.shards, before.shards, 'no shop pays Shards');
   assert.equal(countCargo(saved(), 'core'), 0);
   assert.throws(() => buy('tailor', 'sale/core/0'), /available/);
   const wire = buy('tailor', 'sale/wire/0');
-  assert.equal(wire.credits, after.credits + 72);
+  assert.equal(wire.credits, after.credits + 15);
   assert.equal(wire.shards, after.shards);
   assert.equal(countCargo(saved(), 'material'), 2);
   assert.equal(countCargo(saved(), 'dot', 4), 1);

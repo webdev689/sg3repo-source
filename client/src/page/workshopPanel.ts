@@ -284,14 +284,7 @@ function selection(gun: CrewGun | undefined, state: Bench, picked?: Stack) {
   } else if (isSkin(item) && gun?.weapon) action = cmd('skin', 'Apply', gun.weapon.skin === item, 'wkGo');
   const quote = resale(item);
   if (quote && picked) {
-    const { credits, shards } = quote;
-    info =
-      'Pawn · ' +
-      credits * picked.count +
-      ' Credits' +
-      (shards ? ' + ' + shards * picked.count + ' Shards' : '') +
-      ' for ×' +
-      picked.count;
+    info = 'Pawn · ' + quote * picked.count + ' Credits for ×' + picked.count;
   }
   if (picked && picked.hold !== vessel) {
     info += quote

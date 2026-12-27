@@ -47,7 +47,6 @@ export type MarketItem =
       readonly name: string;
       readonly tier: number;
       readonly credits: number;
-      readonly shards: number;
       readonly count: number;
     }
   | { readonly kind: 'outfit' | 'glyph'; readonly id: number; readonly name: string; readonly owned?: boolean };
@@ -86,11 +85,13 @@ export function weaponLot(item: Extract<MarketItem, { kind: 'weapon' }>) {
   return item.roll;
 }
 
-const materials = { material: 35, highGrade: 180, anomalous: 850 };
+const materials = { material: 10, highGrade: 60, anomalous: 400 };
+/** By grade. The better a gun, the more missions it takes. */
+const guns = [300, 450, 750, 1200, 2000];
 export function priceOf(item: MarketItem) {
   switch (item.kind) {
     case 'weapon':
-      return 300 + weaponLot(item).tier * 150;
+      return guns[weaponLot(item).tier]!;
     case 'utility':
       return 300 * item.tier;
     case 'throwable':
