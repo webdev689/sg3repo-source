@@ -163,7 +163,8 @@ export function hear(shell: Shell, events: readonly InputEvent[], view: View, ti
         break;
       case 'lock':
         shell.locked = event.held;
-        if (!event.held) shell.resetInput();
+        // A mouse-to-touch switch already cleared the mouse before starting the finger gesture.
+        if (!event.held && !(shell.touchMode && shell.touches.size)) shell.resetInput();
         break;
       case 'blur':
         shell.resetInput();
@@ -250,6 +251,7 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
   const run = shell.run;
   if (!shell.initialized || !run) return;
   shell.padMode = false;
+  if (event.type === 'touch' && !shell.touchMode && shell.locked) shell.release();
   shell.touchMode = event.type === 'touch';
   const stage = stageOf(run.step);
   if (stage.screen === 'title') return shell.action('start');

@@ -32,6 +32,8 @@ struct Find {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Finds {
     all: Vec<Find>,
+    /// The security interlock is shared. Each commander still takes their own weapon.
+    pub(crate) case_locked: bool,
     credits: [u32; SEATS],
 }
 
@@ -45,7 +47,13 @@ impl Finds {
             let count = from.count(1, 100)?.into();
             all.push(Find { kind, count, x: from.metres()?, z: from.metres()?, taken: [None; SEATS] });
         }
-        Some(Self { all, credits: [0; SEATS] })
+        Some(Self { all, ..Self::default() })
+    }
+
+    /// Only an Expedition needs exactly one personal case behind the recorder lock.
+    pub(crate) fn one_case(&self) -> bool {
+        let mut cases = self.all.iter().filter(|find| find.kind == Kind::Weapon);
+        cases.next().is_some_and(|find| find.count == 1) && cases.next().is_none()
     }
 
     /// Leaves the Shards at one of the places the ground has for them on one mission in four, and at none on the rest.
@@ -68,7 +76,11 @@ impl Finds {
 
     /// The one the player can take up from where they stand.
     pub(crate) fn near(&self, run: &Run) -> Option<usize> {
-        self.all.iter().position(|find| find.taken[run.seat].is_none() && run.near(find.x, find.z) < REACH)
+        self.all.iter().position(|find| {
+            (!self.case_locked || find.kind != Kind::Weapon)
+                && find.taken[run.seat].is_none()
+                && run.near(find.x, find.z) < REACH
+        })
     }
 
     /// The player has it and is told so, and so is everyone else unless each has their own.
@@ -101,6 +113,9 @@ impl Finds {
     pub(crate) fn write(&self, out: &mut Writer<'_>, seat: usize) {
         out.open("finds", "[");
         for find in &self.all {
+            if self.case_locked && find.kind == Kind::Weapon {
+                continue;
+            }
             out.open("", "{");
             out.text("kind", find.kind.name());
             out.whole("count", find.count);
@@ -126,13 +141,13 @@ mod tests {
         let find = |kind, x| Find { kind, count: 1, x, z: 0., taken: [None; SEATS] };
         let places = [find(Kind::Shards, 1.), find(Kind::Alloy, 2.), find(Kind::Shards, 3.), find(Kind::Weapon, 4.)];
         let left = |word| {
-            let mut finds = Finds { all: places.to_vec(), credits: [0; SEATS] };
+            let mut finds = Finds { all: places.to_vec(), ..Finds::default() };
             finds.hide(word);
             finds.all.iter().map(|find| find.x).collect::<Vec<_>>()
         };
         assert_eq!([0, 4, 8].map(left), [vec![1., 2., 4.], vec![2., 3., 4.], vec![1., 2., 4.]]);
         assert_eq!([1, 2, 3].map(left), [vec![2., 4.], vec![2., 4.], vec![2., 4.]]);
-        let mut none = Finds { all: vec![find(Kind::Alloy, 2.)], credits: [0; SEATS] };
+        let mut none = Finds { all: vec![find(Kind::Alloy, 2.)], ..Finds::default() };
         none.hide(0);
         assert_eq!(none.all.len(), 1, "a ground with no place for them");
     }

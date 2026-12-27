@@ -8,7 +8,7 @@ import type { Asked, Outcome, Returned } from '../platform/outcome.ts';
 import type { SortieState } from '../rules/operation.ts';
 import type { FieldRun } from './menuState.ts';
 
-type Over = Pick<FieldRun, 'company' | 'squad' | 'sortie' | 'hold' | 'conquest' | 'members' | 'sent'> &
+type Over = Pick<FieldRun, 'company' | 'squad' | 'sortie' | 'hold' | 'conquest' | 'expedition' | 'members' | 'sent'> &
   Pick<FieldRun, 'p' | 'kills' | 'profile'>;
 
 /** What a mission that is over paid the player, as its room works it out (`server/rooms/missionPay.ts`), for one that a
@@ -74,6 +74,10 @@ export function resultOf(run: Over): Outcome | null {
       ...{ team: teamOf(run, how), revives: squad ? ([squad.charges, squad.given] as const) : null },
       ...paidFor(run, over, primary),
     };
+  if (run.expedition) {
+    const { powered, opened, shortcut } = run.expedition;
+    return { ...all, recovery: { powered, opened, shortcut } };
+  }
   if (hold) return { ...all, machine: Math.ceil((hold.core.hp / hold.core.full) * 100) };
   if (sortie) return { ...all, jobs: jobsOf(sortie) };
   const { posts, armies } = conquest!,

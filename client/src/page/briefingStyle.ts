@@ -102,6 +102,9 @@ ${rarityStyle}
 #briefing .brKinds [aria-pressed=true] b:before{content:'';display:inline-block;width:.68em;height:.68em;margin-right:.45em;background:var(--gold);clip-path:var(--tick)}
 #briefing .brKinds+p{color:var(--text);font-size:1em;line-height:1.3}
 #briefing .brKinds small{flex:none}
+#briefing .brKinds:has(button:nth-child(3)) button{flex-direction:column;gap:.2em;padding:.4em .12em}
+#briefing .brKinds:has(button:nth-child(4)){grid-template-columns:1fr 1fr;grid-auto-flow:row}
+#briefing .brKinds:has(button:nth-child(3)) [aria-pressed=true] b:before{display:none}
 #briefing .brKinds b{font:1.35em/1.1 var(--title);text-transform:uppercase;letter-spacing:.02em}
 #briefing .brLevels button{flex-direction:column;gap:.3em;min-height:3.1em;padding:.4em .2em}
 #briefing .brLevels i{display:flex;gap:.18em;height:.62em}

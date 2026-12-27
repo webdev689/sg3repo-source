@@ -1,6 +1,9 @@
 // The missions the player goes on from the deck: planned at the galaxy console, the transmat pads, the way down and
 // back, and the mission while they are on it, alone or with the Company they are in, which they hear of wherever they
 // are.
+import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
+import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
+import type { Goer } from '../platform/briefing.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
 import { landing } from '../mission/operations/landings.ts';
 import type { Province } from '../mission/operations/provinces.ts';
@@ -172,7 +175,18 @@ export class Expedition {
     this.music(place.province);
     const ground = groundOf(place, file);
     if ('conquest' in ground) void this.armies((ground as ConquestGround).conquest.sides);
-    const first = this.route.begin(place, file, ground).land(options);
+    // Direct-address drills have no Company manifest. The pads always supply their own live roster.
+    const squad = place.crew
+      ? Array.from({ length: place.crew }, (_slot, i): Goer => {
+          const recruit = openingRecruit('Kestrel', { seed: 220 + i, points: 0 });
+          recruit.faction = 'Crimson';
+          return {
+            record: starfarerRecord(recruit, 'Kestrel')!,
+            gun: { foundry: 'Crimson', variant: i * 2, sight: 0 },
+          };
+        })
+      : undefined;
+    const first = this.route.begin(place, file, ground, squad).land(options);
     this.parts.landed(first, first.odds);
   }
 

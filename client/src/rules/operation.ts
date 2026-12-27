@@ -208,3 +208,21 @@ export interface LandState {
     readonly dz: number;
   }[];
 }
+
+/** What the room has accepted of the squad's recovery work aboard or below ground. */
+export interface ExpeditionState extends Finds {
+  readonly t: number;
+  readonly powered: boolean;
+  readonly recovered: boolean;
+  readonly opened: boolean;
+  readonly shortcut: boolean;
+  readonly charge: number | null;
+  readonly warning: (Point & { readonly clock: number }) | null;
+  readonly exit: WayOut;
+  readonly use: {
+    readonly does: 'relay' | 'roll' | 'box' | 'release' | 'call' | 'take';
+    readonly held: number;
+    readonly seconds: number;
+  } | null;
+  readonly outcome: Ending | null;
+}

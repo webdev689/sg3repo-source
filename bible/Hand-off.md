@@ -25,6 +25,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
+- Playtest [[Expeditions Send Four Soldiers Inside]] with a Company. The three example seeds and controls are in
+  [[Operations]]. The Last Shift still needs live four-device and balance checks.
+
 - **Talk with the owner about Operations**, one question at a time: the jobs, the names, what a mission on a gas giant
   is ([[Operations' Names and Mission Types]]), and a voice for a squadmate's words. Claude's calls stand meanwhile.
 - **Lootables, a grid inventory and vessel storage** are ChatGPT's to design, and its pull request is Claude's to

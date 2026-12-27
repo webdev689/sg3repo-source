@@ -24,6 +24,8 @@ pub enum Kind {
     Rail,
     /// A mission's gate. Its bars stop bodies and not rounds, and only the mission shuts, opens or breaks it.
     Gate,
+    /// A sealed door blocks paths and rounds until the mission opens it for good.
+    Bulkhead,
     /// A nest, which stops bodies as a gate's bars do. Its creature takes the rounds, and a way goes round it.
     Nest,
     /// One solid of a building, which comes down with the rest of it.
@@ -97,7 +99,7 @@ impl Part {
     pub(crate) fn strength(self) -> [f64; 2] {
         let Bounds { wx, wz, high, .. } = self.bounds;
         match self.kind {
-            Kind::Shell | Kind::Gate | Kind::Nest | Kind::Piece | Kind::Deck => [f64::INFINITY, 0.],
+            Kind::Shell | Kind::Gate | Kind::Nest | Kind::Piece | Kind::Deck | Kind::Bulkhead => [f64::INFINITY, 0.],
             Kind::Rail => [7.5, 2.65],
             Kind::Bay if high < 1.4 && max(wx, wz) < 0.9 => [5.6, 1.7],
             Kind::Bay if high < 2.4 => [8.5, 3.1],
@@ -295,7 +297,7 @@ impl Field {
     pub(crate) fn bar(&mut self, id: usize, shut: bool) {
         self.parts[id].state.hp = if shut { SOUND.hp } else { 0 };
     }
-    /// Takes a nest's body away for good.
+    /// Opens a sealed door or takes a nest away for good.
     pub(crate) fn raze(&mut self, id: usize) {
         self.parts[id].state.hp = 0;
         self.broken.push(id as u16);
@@ -446,7 +448,7 @@ impl Field {
             Kind::Piece if self.metal(id) => "metal",
             Kind::Shell | Kind::Piece | Kind::Deck => "wall",
             Kind::Bay => "crate",
-            Kind::Rail | Kind::Gate | Kind::Nest => "metal",
+            Kind::Rail | Kind::Gate | Kind::Nest | Kind::Bulkhead => "metal",
         }
     }
     /// Heat on everything breakable within reach of a point: a quarter of a panel's strength each fifth of a second.
@@ -540,7 +542,7 @@ impl Field {
         out.open("parts", "[");
         for (i, part) in self.parts.iter().enumerate() {
             let state = part.state;
-            if state.hp == SOUND.hp || matches!(part.kind, Kind::Gate | Kind::Nest | Kind::Piece) {
+            if state.hp == SOUND.hp || matches!(part.kind, Kind::Gate | Kind::Nest | Kind::Piece | Kind::Bulkhead) {
                 continue;
             }
             out.open("", "{");

@@ -333,7 +333,12 @@ export async function runGame(
     else if (next) shell.begin();
     if (started) return;
     started = shell.initialized = true;
-    if (bound && missions.route.state === 'ready') missions.goTo(bound, supplied(file, platform.search), handed);
+    if (bound && missions.route.state === 'ready') {
+      // Direct drills skip the menu that normally tells the shell which controls opened it.
+      if (bound.kind === 'expedition' && new URLSearchParams(platform.search).get('touch') === '1')
+        shell.touchMode = true;
+      missions.goTo(bound, supplied(file, platform.search), handed);
+    }
     platform.menus({ kind: 'loading', loading: null });
     warmUp(world, () => ({
       step: shell.run?.step ?? '',

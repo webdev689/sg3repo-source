@@ -20,6 +20,10 @@ const held: Ends = {
   down: ['Soldier down', 'No one was left to bring you back.'],
 };
 /** An open mission's, where they are not the same. */
+const recovered: Partial<Ends> = {
+  out: ['The Last Shift', 'You brought the crew roll home.'],
+  left: ['Left behind', 'The crew roll went through. You missed the transmat.'],
+};
 const open: Partial<Ends> = {
   out: ['Mission complete', 'Every job is done and you extracted.'],
   left: ['Left behind', 'Every job is done, but the transmat left without you.'],
@@ -52,7 +56,8 @@ function summaryLine(outcome: Outcome, line: string): string {
 /** The button the screen has the focus on: one a room ran has no other, as the next is chosen at the galaxy map. */
 export const outcomeFirst = ({ shared }: Outcome) => (shared ? 'finish' : 'retry');
 
-const kindOf = (outcome: Outcome) => ('jobs' in outcome ? 'open' : 'posts' in outcome ? 'conquest' : 'hold');
+const kindOf = (outcome: Outcome) =>
+  'recovery' in outcome ? 'expedition' : 'jobs' in outcome ? 'open' : 'posts' in outcome ? 'conquest' : 'hold';
 const way = (id: 'finish' | 'retry', label: string, first = false) =>
   `<button type="button" id="${id}"${first ? ' class="ouFirst"' : ''}>${label}</button>`;
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds) % 60).padStart(2, '0')}`;
@@ -76,6 +81,19 @@ function goals(outcome: Outcome): string {
     extracted = how === 'out',
     extract = goal(extracted, outcome.team.length > 1 ? 'Squad extraction' : 'Extract'),
     objectives = (done: number, count: number) => heading(`Objectives ${done + Number(extracted)} / ${count + 1}`);
+  if ('recovery' in outcome) {
+    const { powered, opened, shortcut } = outcome.recovery;
+    return (
+      objectives(Number(powered) + Number(primary), 2) +
+      '<ol>' +
+      goal(powered, 'Restore the relay') +
+      goal(primary, 'Recover the crew roll') +
+      extract +
+      goal(shortcut, 'Freight return', shortcut ? 'Opened' : 'Optional') +
+      goal(opened, 'Incident recorder', opened ? 'Read' : 'Optional') +
+      '</ol>'
+    );
+  }
   if ('jobs' in outcome) {
     const { jobs } = outcome,
       done = jobs.filter((asked) => asked.done).length;
@@ -135,7 +153,7 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
   const { seconds, shared, paid, level, world, site, team, revives } = outcome,
     how = outcome.how === 'out' && team.some((one) => one.you && one.status === 'left') ? 'left' : outcome.how,
     kind = kindOf(outcome),
-    own = kind === 'open' ? open : kind === 'conquest' ? fought : held,
+    own = kind === 'expedition' ? recovered : kind === 'open' ? open : kind === 'conquest' ? fought : held,
     [title, line] = (team.length > 1 && together[how]) || own[how] || held[how],
     total = team.reduce((sum, each) => sum + each.kills, 0);
   return `<section id="outcome" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="ouLine" tabindex="-1" data-how="${how}"${steady ? ' data-reduced-motion' : ''}>

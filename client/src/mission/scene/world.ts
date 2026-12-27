@@ -23,6 +23,8 @@ import { aperture, embers, fieldSupplies } from './stage.ts';
 import { Arms, Crew, Raum, Wreck } from './elsewhere.ts';
 import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { field, g, outside, outsideView, prefs, profile, run, viewSides } from './frame.ts';
+import { drawFinds } from './finds.ts';
+import { wayOut } from './missionParts.ts';
 import { drawHold } from './holdWorld.ts';
 import { drawSortie } from './sortieWorld.ts';
 import { drawCalled } from './calledVehicles.ts';
@@ -60,6 +62,10 @@ export function paintWorld(c: Camera) {
   if (field) {
     const eye = swayed(c);
     field.draw(eye, run.t, prefs.steady, () => {
+      if (run.expedition) {
+        drawFinds(run.expedition.finds);
+        wayOut(run.expedition.exit, run.t, 0.06);
+      }
       drawHold();
       drawSortie();
       drawConquest();

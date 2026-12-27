@@ -1,5 +1,7 @@
 // The wrist map's plan of a mission's own ground: what stands on it now, with a held place's gates or an open mission's
 // camps and jobs, and the way out.
+import { boundsOf } from '../operations/expeditionGround.ts';
+import { unsealed } from '../operations/expeditionPath.ts';
 import { exposed } from '../ordnance/observer.ts';
 import type { SortieState, WayOut } from '../../rules/operation.ts';
 import { campMark } from '../../platform/campMark.ts';
@@ -22,15 +24,18 @@ export const scan = ({ worlds }: { readonly worlds?: readonly string[] | undefin
 
 /** Round the player: near enough to steer by, or the whole of a place 200 m across or a mission's 800 m. */
 export function fieldView(x: number, z: number, zoom: boolean): Project {
+  const area = field?.shift && boundsOf(field.shift);
   const chart = field?.chart,
-    scale = zoom ? 3.72 : chart ? 0.27 : 1,
+    scale = zoom ? 3.72 : area ? Math.min(369 / area.w, 195 / area.d) : chart ? 0.27 : 1,
     [cx, cz] = zoom
       ? [x, z]
-      : chart
-        ? [chart.west + chart.metres / 2, chart.north + chart.metres / 2]
-        : run.hold
-          ? [run.hold.core.x, run.hold.core.z]
-          : [x, z],
+      : area
+        ? [area.x, area.z]
+        : chart
+          ? [chart.west + chart.metres / 2, chart.north + chart.metres / 2]
+          : run.hold
+            ? [run.hold.core.x, run.hold.core.z]
+            : [x, z],
     gutter = zoom ? 84 : 0;
   return {
     scale,
@@ -292,6 +297,15 @@ export function fieldPlan(project: Project) {
     ctx.arc(across(pit.x), down(pit.z), pit.radius * scale, 0, Math.PI * 2);
     ctx.fillStyle = '#0b1f2b';
     ctx.fill();
+  }
+  if (field.shift && run.expedition) {
+    for (const door of field.shift.doors) {
+      const open = unsealed(door, run.expedition);
+      const w = door.acrossX ? 3.6 * scale : 1.5,
+        d = door.acrossX ? 1.5 : 3.6 * scale;
+      if (!open) rect(across(door.x) - w, down(door.z) - d, w * 2, d * 2, red);
+    }
+    wayOut(run.expedition.exit, project);
   }
   const { hold } = run;
   if (hold) {

@@ -35,7 +35,7 @@ export type Barred = 'quiet' | 'sides';
  *  held off at a city's walls where it comes for a region. */
 export function kindsOf(front: Front): readonly [MissionKind, ...MissionKind[]] {
   if (isContest(front)) return ['conquest'];
-  return front.attacker === 'Lattice' ? ['hold', 'open'] : ['open', 'hold'];
+  return front.attacker === 'Lattice' ? ['hold', 'open', 'expedition'] : ['open', 'hold', 'expedition'];
 }
 
 export const frontAt = (war: Pick<War, 'fronts'>, region: string): Front | undefined =>

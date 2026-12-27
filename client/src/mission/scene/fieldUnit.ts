@@ -1,5 +1,6 @@
 // A single map and task list projected from the field watch.
 import { RAUM_LOCATION } from '../../platform/skyCatalog.ts';
+import { tier } from '../operations/shiftStrata.ts';
 import { missionNames } from '../../platform/warWords.ts';
 import { projection, rescueOpener, unitOrigin, type Wrist } from '../wrist.ts';
 import { weaponState } from './weapon.ts';
@@ -85,11 +86,15 @@ function panel(w: Wrist) {
   }
   for (const x of [51, 680]) rect(x, 20, 37, 1.5, glow);
   rect(355, 346, 58, 1, glow);
-  const zone = field
-    ? missionNames[run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'].toUpperCase()
-    : outside()
-      ? RAUM_LOCATION + ' / OUTSKIRTS'
-      : 'DEEP REACH / ' + sector(run.p.z, !!profile.drill);
+  const zone = field?.shift
+    ? field.shift.district.toUpperCase() + ' / ' + tier(field.shift, run.p.z)
+    : field
+      ? missionNames[
+          run.expedition ? 'expedition' : run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'
+        ].toUpperCase()
+      : outside()
+        ? RAUM_LOCATION + ' / OUTSKIRTS'
+        : 'DEEP REACH / ' + sector(run.p.z, !!profile.drill);
   // Folded map and task list.
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 4; j++) rect(51 + i * 5 + j, 32 + (i % 2 === 0 ? j : 3 - j), 1, 11, i === 1 ? '#49afae' : glow);

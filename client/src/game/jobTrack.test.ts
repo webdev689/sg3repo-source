@@ -177,3 +177,31 @@ test('a fight for posts is heard as each changes hands, as a tank comes for them
   });
   assert.deepEqual(told, ['', 'job.done', '', 'job.done,wave', '', 'wave', 'wave', '', 'job.all', 'mission.won']);
 });
+
+test('a second breach at the same spot gets one directional cue even without an empty tick', () => {
+  const track = new JobTrack();
+  const cues: string[] = [];
+  for (const [t, clock] of [[10, 0], [11, 3], [12, 2], [13, 1], [14, 3], [15, 2]] as const) {
+    const expedition = {
+      t,
+      powered: false,
+      recovered: false,
+      shortcut: false,
+      opened: false,
+      charge: null,
+      finds: [],
+      warning: clock ? { x: 7, z: 3, clock } : null,
+      use: null,
+      exit,
+      outcome: null,
+    };
+    track.follow(
+      { t, paused: false, p: { x: 0, z: 0, yaw: 0 }, expedition } as unknown as JobRun,
+      (msg) => {
+        if (msg.kind === 'fx' && msg.voice === 'wave') cues.push(msg.at!.join());
+      },
+      () => {},
+    );
+  }
+  assert.deepEqual(cues, ['7,3', '7,3']);
+});

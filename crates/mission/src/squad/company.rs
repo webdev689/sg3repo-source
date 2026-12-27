@@ -579,5 +579,7 @@ impl Run {
         self.pose(crate::parts::Action::Idle);
         (self.aim, self.sprint) = (0., false);
         self.lay_down();
+        // Switching to a squadmate releases Use, including the departing seat's unfinished interaction.
+        self.work_operation(false, 0.);
     }
 }

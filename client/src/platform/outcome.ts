@@ -61,6 +61,7 @@ export type Outcome = {
   /** What it paid the player, where it was one that pays. */
   readonly paid?: Readonly<Record<'credits' | 'alloy' | 'shards' | 'weapon', number>>;
 } & (
+  | { readonly recovery: { readonly powered: boolean; readonly opened: boolean; readonly shortcut: boolean } }
   | { readonly machine: number }
   | { readonly jobs: readonly Asked[] }
   | { readonly posts: readonly PostHolder[]; readonly armies: readonly [ours: Army, theirs: Army] }

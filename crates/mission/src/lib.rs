@@ -25,6 +25,7 @@ pub mod deck;
 mod deck_blocks;
 pub mod destruction;
 pub mod events;
+pub mod expedition;
 mod extraction;
 mod faction;
 mod finale;

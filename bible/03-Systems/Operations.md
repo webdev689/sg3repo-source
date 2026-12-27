@@ -11,6 +11,8 @@ code:
   - crates/mission/src/land/way.rs
   - crates/mission/src/land/decks.rs
   - crates/mission/src/operation.rs
+  - crates/mission/src/expedition.rs
+  - crates/mission/src/expedition
   - crates/mission/src/hold.rs
   - crates/mission/src/sortie.rs
   - crates/mission/src/sortie
@@ -33,12 +35,53 @@ code:
 # Operations
 
 Whole regions made from a seed: land, roads, towns, a city and the weather over them, for squads to come back to under
-different orders. The game plays three missions on them ([[Operations Are Built in the Game Itself Now]]): Operation,
+different orders. Surface missions follow this plan ([[Operations Are Built in the Game Itself Now]]): Operation,
 jobs in open country 800 m across; Defense, a walled place about 200 m across to hold; and [[Conquest]], a battle for
 command posts between two factions. Players read Extraction for what these notes call the way out
-([[The Galaxy's Text Says What Is There, With One Name for Each Thing]]). Which of the three a place has is
+([[The Galaxy's Text Says What Is There, With One Name for Each Thing]]). Which missions a place offers is
 decided by the war there ([[The War]]). A commander warps to a planet, picks a region on the galaxy
 map, plans the mission and locks it in there, and goes down by a transmat pad ([[The Vessel's Stations]]).
+
+## Expedition playtest
+
+[[Expeditions Send Four Soldiers Inside]] adds a fourth mission to test on either kind of Lattice front. The other
+factions still meet each other in Conquest. A Company uses the same pads and shared room as for any mission.
+The seed picks a workplace and a floor plan. The entry and extraction pad are fixed on that plan. The region's day
+and wins advance the plan. Difficulty sets the encounters, revives, finds and wait.
+
+For The Last Shift, try `?operation=expedition&seed=1&level=1&crew=4` at the local game address. The drill uses
+one player with three companions. Seeds 1, 2 and 3 are Mercy of Kestrel, Nine Bell Mine and The Ice House.
+Add three for a new plan at the same workplace. The survey shows the district and floor count. Read the wrist
+for the current floor and the amber sign beside each incline for the next one. The two to four floors connect
+by ramps. They occupy different parts of the map. Arm selection in the drill is fixed and the incident logs
+are captioned.
+
+| Site | First three survey seeds and their surroundings |
+| --- | --- |
+| Mercy of Kestrel | 1 Cinder coast, 4 White shelf, 7 Salt marsh |
+| Nine Bell Mine | 2 Basalt flues, 5 Blue ice, 8 Root vault |
+| The Ice House | 3 Low orbit, 6 Shatter belt, 9 Red giant |
+
+Beyond isolation, look for a second passage around the changing rooms or an approach from the far side of
+the register. An observation window is sealed. The scenery outside it never supplies a route through a wall.
+On Easy through Grim a normal room can stir with probability 30%, 42%, 52%, 60% or 68%. After a warning ends,
+ordinary room probes wait 18, 15, 12, 10 or 8 seconds. Objective waves can still follow one another.
+
+- Hold Use at the relay and keep a soldier within six metres for twelve seconds. A soldier standing within
+  4.5 metres of a warned breach when the three seconds run out blocks it.
+- Take the roll across the isolation seal. This unlocks extraction. The flight recorder is optional and its
+  case must be collected separately. The release gives a supply crate and opens a way past the changing rooms.
+- Seeds 4, 5 and 6 open a second intake, a mine crosscut and a cold-chain dispatch lane respectively.
+  Each has an alloy pile from the existing budget and one clue for anyone who enters. The next three seeds
+  vary those passages. This three-survey rotation repeats on each site.
+- The prompt before the call counts bodies in the eight-metre ring. During the call, a marked breach takes
+  priority over that count. A soldier at the latch can still open it. Watch the countdown while the team moves.
+- Call the transmat at entry. There is no orbital fire through the roof. The usual extraction, casualties,
+  shared revives, salvage and war rules apply.
+- After the ordinary schema and WebAssembly builds, run the Expedition and art tests under
+  `client/src/mission/operations`, `client/src/game/lastShift.test.ts` and `tools/company/expedition.test.ts`.
+  They cover generated plans, blocked doors, walking the first six examples and a four-page mission with a reconnect.
+  Before shipping, check real four-device play, readability in combat and low-end frame times.
 
 ## See it
 

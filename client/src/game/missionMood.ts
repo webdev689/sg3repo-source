@@ -15,16 +15,27 @@ export class MissionMood {
 
   /** The mood of a tick, or nothing where the run is no mission. It is quiet until something is after the soldier, or a
    *  place the enemy holds or a job is near, and at its height from the call for the way out until it is over. */
-  read(run: Pick<MissionState, 't' | 'p' | 'dead' | 'hold' | 'sortie' | 'conquest'>): Mood | undefined {
+  read(
+    run: Pick<MissionState, 't' | 'p' | 'dead' | 'hold' | 'sortie' | 'conquest' | 'expedition'> &
+      Partial<Pick<MissionState, 'host'>>,
+  ): Mood | undefined {
     const { t, hold, sortie, conquest, p } = run,
       open = sortie ?? conquest;
-    if (!open || run.dead || t < this.previous) this.until = -Infinity;
+    if ((!open && !run.expedition) || run.dead || t < this.previous) this.until = -Infinity;
     this.previous = t;
     const mission = missionOf(run);
     if (!mission) return;
     if (mission.outcome) return 'calm';
     if (mission.exit.phase !== 'locked' && mission.exit.phase !== 'ready') return 'last';
     if (hold) return hold.phase === 'ready' ? 'near' : 'fight';
+    if (run.expedition) {
+      if (
+        run.expedition.warning ||
+        run.host?.some((foe) => foe.hp > 0 && foe.t >= 0 && Math.hypot(foe.x - p.x, foe.z - p.z) < 20)
+      )
+        this.until = t + BREATH;
+      return this.until > t ? 'fight' : run.expedition.charge !== null ? 'near' : 'calm';
+    }
     if (open!.hunted) this.until = t + BREATH;
     if (t < this.until) return 'fight';
     const { camps, jobs } = sortie ?? { camps: [], jobs: [] },

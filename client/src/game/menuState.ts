@@ -187,7 +187,9 @@ export function pausedOf(
     live: live.length,
     linked,
     ...(intake && { intake }),
-    ...(missionOf(run) && { place: missionNames[run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'] }),
+    ...(missionOf(run) && {
+      place: missionNames[run.expedition ? 'expedition' : run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'],
+    }),
     ...(run.company && { shared: true as const }),
     ...(run.company?.names.length === 1 && { alone: true as const }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),

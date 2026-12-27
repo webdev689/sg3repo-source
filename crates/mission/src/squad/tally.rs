@@ -196,6 +196,7 @@ impl Operation {
             Self::Hold(hold) => &hold.finds,
             Self::Sortie(sortie) => &sortie.finds,
             Self::Conquest(conquest) => &conquest.finds,
+            Self::Expedition(expedition) => &expedition.finds,
         }
     }
 
@@ -204,6 +205,7 @@ impl Operation {
             Self::Hold(hold) => &mut hold.finds,
             Self::Sortie(sortie) => &mut sortie.finds,
             Self::Conquest(conquest) => &mut conquest.finds,
+            Self::Expedition(expedition) => &mut expedition.finds,
         }
     }
 }

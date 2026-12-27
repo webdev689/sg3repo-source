@@ -198,14 +198,14 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
     mid = size / 2;
   pen.clearRect(0, 0, size, size);
   pen.save();
-  if (kind !== 'hold') {
+  if (kind !== 'hold' && kind !== 'expedition') {
     pen.beginPath();
     pen.arc(mid, mid, mid - dense, 0, Math.PI * 2);
     pen.clip();
   }
   pen.imageSmoothingQuality = 'high';
   pen.drawImage(picture, across(west), down(north), metres * scale, metres * scale);
-  const step = kind === 'hold' ? 50 : 100;
+  const step = kind === 'hold' || kind === 'expedition' ? 50 : 100;
   for (let n = -Math.floor(reach / step); n <= reach / step; n++) {
     const place = mid + n * step * scale;
     line(
@@ -228,7 +228,7 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
     );
   }
   pen.restore();
-  if (kind !== 'hold') {
+  if (kind !== 'hold' && kind !== 'expedition') {
     ring(pen, mid, mid, mid - dense, `${ice}a0`, 1.5 * dense);
     // Compass bearings at 5° intervals, with the cardinal points and every 30° picked out.
     for (let i = 0; i < 72; i++) {

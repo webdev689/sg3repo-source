@@ -16,9 +16,14 @@ test('only a front has missions, and which kinds are up to whose front it is', (
   );
   assert.deepEqual(
     war.fronts.map((front) => kindsOf(front)),
-    [['conquest'], ['hold', 'open'], ['open', 'hold']],
+    [['conquest'], ['hold', 'open', 'expedition'], ['open', 'hold', 'expedition']],
   );
   assert.equal(causeOf(war, 'cairn/stone-choir', 'open', ['Dorset']), 'quiet');
+  assert.equal(causeOf(war, contest.region, 'expedition', ['Dorset']), 'quiet');
+  assert.deepEqual(causeOf(war, 'tern/cold-harbor', 'expedition', ['Jovian', 'Crimson']), {
+    front: HOUR_NOW,
+    sides: null,
+  });
   assert.equal(causeOf(war, contest.region, 'open', ['Dorset']), 'quiet', 'factions fight for command posts');
 });
 

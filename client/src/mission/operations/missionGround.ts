@@ -103,7 +103,12 @@ export class Samples {
   }
 
   /** The ground the rules read: `sides` are the mission's edge, each the way out over it and how far that is. */
-  land(sides: readonly (readonly [number, number])[], parts: readonly FieldPart[], paved?: Uint8Array) {
+  land(
+    sides: readonly (readonly [number, number])[],
+    parts: readonly FieldPart[],
+    paved?: Uint8Array,
+    indoors = false,
+  ) {
     const out = new Bytes();
     out.whole(form).metres(this.west, this.north, pitch).whole(this.side, this.side);
     for (const height of this.heights) out.centimetres(height);
@@ -127,6 +132,8 @@ export class Samples {
       out
         .whole(first, stages.length, make.strength, make.least, Number(!!make.metal) + 2 * Number(!!make.stays))
         .whole(...stages);
+    // Indoors there are no aircraft. Land::read ends here without the optional AIR1 flight grid.
+    if (indoors) return out.done();
     const far = (this.side - 1) * pitch;
     const bounds = [this.west, this.north, this.west + far, this.north + far] as const;
     out.whole(0x31524941); // AIR1

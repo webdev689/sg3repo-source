@@ -1,4 +1,5 @@
 // Which kind of mission the run is on, for the compass, the field display and the wrist.
+import { choices, shiftHint, shiftOrders, shiftPins, shiftStrip } from './expeditionHud.ts';
 import type { MissionKinds } from '../activeMission.ts';
 import { conquestHint, conquestOrders, conquestPins, conquestStrips } from './conquestHud.ts';
 import { postsWanted, type InFight } from './conquestTasks.ts';
@@ -12,13 +13,37 @@ type On = Parameters<typeof sortiePins>[0] & MissionKinds & Pick<Partial<InFight
 
 /** `tracked` is the job or the post the player picked on the wrist. */
 export const missionPins = (run: On, tracked = -1) =>
-  run.hold ? holdPins(run) : run.conquest ? conquestPins(run, tracked) : sortiePins(run, tracked);
+  run.expedition
+    ? shiftPins(run, tracked)
+    : run.hold
+      ? holdPins(run)
+      : run.conquest
+        ? conquestPins(run, tracked)
+        : sortiePins(run, tracked);
 export const missionStrips = (run: On, tracked = -1) =>
-  run.hold ? holdStrips(run) : run.conquest ? conquestStrips(run, tracked) : sortieStrips(run, tracked);
+  run.expedition
+    ? shiftStrip(run, tracked)
+    : run.hold
+      ? holdStrips(run)
+      : run.conquest
+        ? conquestStrips(run, tracked)
+        : sortieStrips(run, tracked);
 export const missionHint = (run: On, use: string) =>
-  run.hold ? holdHint(run, use) : run.conquest ? conquestHint(run, use) : sortieHint(run, use);
+  run.expedition
+    ? shiftHint(run, use)
+    : run.hold
+      ? holdHint(run, use)
+      : run.conquest
+        ? conquestHint(run, use)
+        : sortieHint(run, use);
 export const missionTasks = (run: On, use: string, tracked = -1) =>
-  run.hold ? holdOrders(run, use) : run.conquest ? conquestOrders(run, use, tracked) : sortieOrders(run, use, tracked);
+  run.expedition
+    ? shiftOrders(run, use, tracked)
+    : run.hold
+      ? holdOrders(run, use)
+      : run.conquest
+        ? conquestOrders(run, use, tracked)
+        : sortieOrders(run, use, tracked);
 
 /** When the wrist switches to extraction, its inputs must stop picking jobs or posts too. */
 function selectable({ sortie, conquest }: MissionKinds) {
@@ -28,6 +53,7 @@ function selectable({ sortie, conquest }: MissionKinds) {
 
 /** Whether the one tracked can still be, or nothing when the wrist lists no choices. */
 export function tracking(run: MissionKinds, tracked: number) {
+  if (run.expedition && choices(run.expedition)) return tracked === 1 || tracked === 0;
   if (!selectable(run)) return;
   return run.sortie ? tracks({ sortie: run.sortie }, tracked) : !!run.conquest?.posts[tracked];
 }
@@ -37,6 +63,7 @@ export function listed(
   tracked: number,
   second: boolean,
 ): number | undefined {
+  if (run.expedition && choices(run.expedition)) return Number((tracked === 1) !== second);
   if (!selectable(run)) return;
   const { p, sortie, conquest } = run,
     n = Number(second);

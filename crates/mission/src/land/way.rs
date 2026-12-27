@@ -265,7 +265,7 @@ impl Land {
         self.way = shared;
     }
 
-    /// A nest falls, and opens the ground it stood on.
+    /// A nest falls or a bulkhead opens, freeing the ground it stood on.
     pub(crate) fn raze(&mut self, id: usize) {
         let before = self.field.broken();
         self.field.raze(id);

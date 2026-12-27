@@ -4,6 +4,9 @@ import { arrivals } from '../platform/difficulty.ts';
 import { siteAt, type Planned } from '../../../shared/rooms/rally.ts';
 import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
 import { landsBy } from '../mission/operations/conquestPlan.ts';
+import { boundsOf, interior } from '../mission/operations/expeditionGround.ts';
+import { floors } from '../mission/operations/shiftStrata.ts';
+import { siteNames, siteTypes } from '../mission/operations/expeditionPlan.ts';
 import { holdWithin } from '../mission/operations/holdGround.ts';
 import type { XZ } from '../mission/operations/land.ts';
 import type { Surveyed } from '../mission/operations/missionAt.ts';
@@ -71,16 +74,58 @@ function holdMap({ ground, level }: Extract<Surveyed, { kind: 'hold' }>): [Mappe
   ];
 }
 
+function shiftMap({ ground, level }: Extract<Surveyed, { kind: 'expedition' }>): [Mapped, GroundChart] {
+  const { samples, parts, shift } = ground;
+  const chart = groundChart(samples, interior(shift), parts),
+    { x, z, w, d } = boundsOf(shift);
+  const label = (point: XZ) => shift.rooms.find((room) => room.x === point.x && room.z === point.z)!.name;
+  return [
+    {
+      kind: 'expedition',
+      level,
+      west: chart.west,
+      north: chart.north,
+      metres: chart.metres,
+      interior: {
+        name: siteNames[shift.site],
+        site: siteTypes[shift.site],
+        rooms: shift.rooms.length,
+        district: shift.district,
+        floors: floors(shift),
+      },
+      middle: { x, z },
+      reach: Math.max(w, d) / 2 + rim,
+      exit: shift.exit,
+      arrival: arrivals[level]!,
+      camps: [],
+      posts: [],
+      gates: [],
+      jobs: [
+        { ...shift.relay, task: 'relay', name: label(shift.relay) },
+        { ...shift.roll, task: 'roll', name: label(shift.roll) },
+        { ...shift.box, task: 'recorder', name: label(shift.box) },
+      ],
+    },
+    chart,
+  ];
+}
+
 /** The map of the ground `made`, and its picture. */
 export const mapOf = (made: Surveyed) =>
-  made.kind === 'open' ? openMap(made) : made.kind === 'hold' ? holdMap(made) : conquestMap(made);
+  made.kind === 'expedition'
+    ? shiftMap(made)
+    : made.kind === 'open'
+      ? openMap(made)
+      : made.kind === 'hold'
+        ? holdMap(made)
+        : conquestMap(made);
 
 /** Where a squad lands that asked for a point, or for none. A walled place has a landing of its own, by its machine,
  *  and in a fight for posts they land by one their side has. */
 export function landsAt(made: Surveyed, asked: Planned['drop']): BriefDrop {
   if (made.kind === 'open') return asked ? dropAt(made.plan, asked) : firstDrop(made.plan);
-  if (made.kind === 'hold') {
-    const { x, z } = made.ground.hold.landing;
+  if ('ground' in made) {
+    const { x, z } = made.kind === 'hold' ? made.ground.hold.landing : made.ground.shift.landing;
     return { x, z, asked: { x, z }, moved: 0, fixed: true };
   }
   const chosen = landsBy(made.plan, asked),

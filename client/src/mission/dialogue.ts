@@ -179,6 +179,12 @@ export class OrbitDialogue {
       this.talk = [];
     }
     this.elapsed = age;
+    if (run.expedition) {
+      const key = note ? note.who + '/' + note.born : '';
+      const say = note && key !== this.last ? note.who + ' · ' + note.text : '';
+      this.last = key;
+      return { note, say };
+    }
     // Outside the campaign the room's own lines are heard, and it has none for the debrief.
     if (run.profile?.drill || (run.profile?.practice && step !== 'meeting')) return { note, say: '' };
     const pair = step === 'breach' || step === 'survivors' || step === 'pad';

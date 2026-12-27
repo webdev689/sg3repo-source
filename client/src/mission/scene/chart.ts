@@ -18,6 +18,8 @@ import { bays, ringRadius, ringZ } from './guidance.ts';
 import { campMark } from '../../platform/campMark.ts';
 import { lootColor } from '../loot.ts';
 import { squadTint } from './squadHud.ts';
+import { breachRadius } from '../operations/shiftLimits.ts';
+import { clock } from './wayHud.ts';
 import { missionOf, tracking } from './missionHud.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
 import { stores } from './shared.ts';
@@ -185,6 +187,14 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     if (cache.opened === null && near(cache.x, cache.z) < scan(run)) aid(across(cache.x), down(cache.z));
   for (const { kind, x, z, taken } of missionOf(run)?.finds ?? [])
     if (taken === null && near(x, z) < scan(run)) disc(across(x), down(z), 4, lootColor({ kind, tier: 0 }));
+  const breach = run.expedition?.warning;
+  if (breach) {
+    const x = across(breach.x),
+      y = down(breach.z),
+      radius = Math.max(5, breachRadius * scale);
+    disc(x, y, radius, '#ff645541');
+    disc(x, y, radius, red, true);
+  }
   const rounds = run.soldier?.supply;
   if (rounds) disc(across(rounds[0]), down(rounds[1]), 4, '#9edaff', true);
   if (stageOf(run.step).relay && !firstContact(run)) {
@@ -447,6 +457,15 @@ export function chart(w: Wrist) {
     cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
     text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
     return;
+  }
+  // Raising the wrist hides both clock strips. Keep the active threat and
+  // countdown on the map instead of sending the soldier back out blind.
+  const state = run.expedition;
+  if (state && !state.outcome && state.warning) {
+    cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
+    text('BREACH', 56, 325, 12, paper, 'left', 'Space');
+    text('Hold the red circle to block it', 138, 325, 11, paper, 'left', 'Space');
+    text(clock(state.warning.clock), end - 10, 325, 11, paper, 'right');
   }
   if (pair) {
     const help = pinned

@@ -23,6 +23,11 @@ import { hears, sees, shifted } from './briefingMap.ts';
 import { plainText as text } from './starfarerService.ts';
 
 export const kinds: Readonly<Record<MissionKind, readonly [name: string, size: string, words: string]>> = {
+  expedition: [
+    missionNames.expedition,
+    'Interior',
+    'Restore power. Recover the crew roll. Return to the entry pad or go deeper for the recorder.',
+  ],
   open: [missionNames.open, '800 m', 'Do the jobs in any order. Then call the transmat and extract.'],
   hold: [missionNames.hold, '200 m', 'Protect the machine until it finishes. Then extract.'],
   conquest: [
@@ -84,19 +89,27 @@ export function jobWords(job: BriefJob): [asks: string, where: string] {
       name === to.name ? `${name}, ${metres(between(job, to))} ${quarter(job, to)}` : `${name} to ${to.name}`,
     ];
   }
+  if (job.task === 'relay') return ['Defend the relay', job.name];
+  if (job.task === 'roll') return ['Recover the crew roll', job.name];
+  if (job.task === 'recorder') return ['Optional recorder', job.name];
   if (job.task === 'hold') return ['Protect the machine', 'Keep the gates shut'];
   return ['Start the machine and stay by it', job.name];
 }
 
 /** How many of each place the enemy holds, and the wait for the transmat: what a harder mission has more of. */
-function facts({ camps, gates, posts, arrival, kind }: BriefMap, war?: BriefWar): string {
+function facts({ camps, gates, posts, arrival, kind, interior }: BriefMap, war?: BriefWar): string {
   // The Transmitter applies the Desert bonus to all three kinds (worlds.rs).
   const wait = war?.perks.includes('desert') ? arrival * 0.8 : arrival;
   const guards = camps.filter(({ size }) => size === 'post').length,
     nested = camps.filter(({ size }) => size !== 'post' && size !== 'job').length;
   const has = (whose: 'ours' | 'theirs' | null) => posts.filter(({ holder }) => holder === whose).length;
-  const rows =
-    kind === 'conquest'
+  const rows = interior
+    ? [
+        [interior.site, interior.rooms + ' rooms'],
+        ...(interior.district ? [[interior.district, interior.floors + ' floors']] : []),
+        ['Orbital support', 'Blocked'],
+      ]
+    : kind === 'conquest'
       ? [
           ['Your posts', has('ours')],
           ['Open posts', has(null)],
@@ -117,6 +130,11 @@ function facts({ camps, gates, posts, arrival, kind }: BriefMap, war?: BriefWar)
 }
 
 const marks: Readonly<Record<MissionKind, readonly (readonly [mark: string, what: string])[]>> = {
+  expedition: [
+    ['land', 'Entry pad'],
+    ['job', 'Station'],
+    ['exit', 'Extraction'],
+  ],
   open: [
     ['land', 'You land'],
     ['job', 'Job'],
@@ -141,6 +159,7 @@ const marks: Readonly<Record<MissionKind, readonly (readonly [mark: string, what
   ],
 };
 const notes: Readonly<Record<MissionKind, string>> = {
+  expedition: 'The entry pad is your only way out. Open the freight return from inside for supplies.',
   open: 'Enemies guard every job. The map marks camps and guard posts, but not patrols.',
   hold: 'Enemies attack the outer gates from every side.',
   conquest: 'Each side has limited reinforcements. Losing soldiers or holding fewer posts uses them up.',
@@ -309,6 +328,16 @@ export interface Reading {
 /** What landing at a point means: whether guards see it, hear a shot from it, or neither, by the rules' own ranges. */
 export function landingRead(map: BriefMap, drop: BriefDrop): Reading {
   const exit = ['Extraction', metres(between(drop, map.exit))] as const;
+  if (map.interior)
+    return {
+      tone: 'clear',
+      title: map.interior.name,
+      moved: '',
+      rows: [
+        ['Landing', 'Fixed'],
+        ['Extraction', 'Same pad'],
+      ],
+    };
   if (map.kind === 'hold')
     return {
       ...{ tone: 'clear', title: 'You land by the machine', moved: '' },

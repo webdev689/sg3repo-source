@@ -7,7 +7,7 @@ import type { MissionState } from '../rules/mission.ts';
 import type { ConquestState, SortieJob, SortieState } from '../rules/operation.ts';
 import { brokenOff } from './runClock.ts';
 
-export type JobRun = Pick<MissionState, 't' | 'p' | 'sortie' | 'hold' | 'conquest' | 'paused'>;
+export type JobRun = Pick<MissionState, 't' | 'p' | 'sortie' | 'hold' | 'conquest' | 'expedition' | 'paused'>;
 type Spot = readonly [x: number, z: number];
 type Says = (voice: string, at?: { readonly x: number; readonly z: number }) => void;
 
@@ -77,6 +77,24 @@ function moments(run: JobRun, last: JobRun, says: Says): void {
   const { sortie: open, hold, conquest } = run;
   if (open && last.sortie) sortie(open, last.sortie, says);
   if (conquest && last.conquest) posts(conquest, last.conquest, says);
+  if (run.expedition && last.expedition) {
+    const { warning, charge, powered, recovered, opened, shortcut } = run.expedition;
+    const before = last.expedition;
+    // Queued openings replace a resolved warning in the same tick. Its deadline
+    // changes even if the squad is covering the very same hatch.
+    if (
+      warning &&
+      (!before.warning ||
+        warning.x !== before.warning.x ||
+        warning.z !== before.warning.z ||
+        run.expedition.t + warning.clock > before.t + before.warning.clock + 0.1)
+    )
+      says('wave', warning);
+    if (charge !== null && before.charge === null) says('job.start');
+    if (powered && !before.powered) says('job.done');
+    if (recovered && !before.recovered) says('job.all');
+    if ((shortcut && !before.shortcut) || (opened && !before.opened)) says('job.step');
+  }
   if (hold && last.hold) {
     if (hold.phase === 'held' && last.hold.phase === 'ready') says('job.start');
     if (hold.phase === 'done' && last.hold.phase === 'held') says('job.all');

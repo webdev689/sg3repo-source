@@ -233,12 +233,12 @@ export class Briefing {
         // One that failed is made again.
         [this.named, this.heard, told] = [undefined, undefined, true];
       } else if (asked.action === 'aim') aim = asked;
-      else if (asked.action === 'drop' && made && made.kind !== 'hold' && this.leads) {
+      else if (asked.action === 'drop' && made && 'plan' in made && this.leads) {
         this.unlock();
         [this.chosen, aim] = [{ x: asked.x, z: asked.z }, undefined];
         this.say({ drop: (this.drop = landsAt(made, this.chosen)) });
         told = true;
-      } else if (asked.action === 'mark' && made && made.kind !== 'hold' && !this.leads) {
+      } else if (asked.action === 'mark' && made && 'plan' in made && !this.leads) {
         const { x, z } = landsAt(made, asked);
         [this.mark, aim, told] = [{ x, z }, undefined, true];
         this.say({ drop: this.drop! });
@@ -252,7 +252,7 @@ export class Briefing {
       const sides = kind === 'conquest' ? drill(shell.run!.profile) : null;
       this.show({ at: this.site!.at, kind, level, day: this.today(), won, cause: sides && { front: 0, sides } });
     }
-    if (aim && this.made && this.made.kind !== 'hold') this.say({ aim: landsAt(this.made, aim) });
+    if (aim && this.made && 'plan' in this.made) this.say({ aim: landsAt(this.made, aim) });
     return true;
   }
 
@@ -383,7 +383,7 @@ export class Briefing {
     if (!leads)
       [this.site, this.kind, this.level, this.chosen] = [siteAt(planned.at), planned.kind, planned.level, planned.drop];
     if (another) this.show(planned);
-    else if (moved && this.made && this.made.kind !== 'hold')
+    else if (moved && this.made && 'plan' in this.made)
       this.say({ drop: (this.drop = landsAt(this.made, this.chosen)) });
   }
 

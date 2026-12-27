@@ -54,3 +54,40 @@ test('what is in hand leaves the view as the codex rises, a utility as well as t
     [kit, kit, undefined, undefined].map((utility) => [undefined, undefined, utility]),
   );
 });
+
+test('the open wrist keeps the site name, breach clock and extraction clock visible together', async () => {
+  const { planExpedition } = await import('../operations/expeditionPlan.ts');
+  const shift = planExpedition(2, 1);
+  const words: string[] = [];
+  const set: Record<string | symbol, unknown> = {
+    fillText: (word: string) => words.push(word),
+    measureText: (word: string) => ({ width: word.length * 6 }),
+  };
+  const ctx = new Proxy(set, { get: (_, name) => set[name] ?? (() => ({ addColorStop() {} })) });
+  const wrist = { progress: 1, clock: 0, tap: -1, raised: true, pins: [], zoom: false, tracked: () => -1 };
+  const run = {
+    t: 45,
+    step: 'operation',
+    p: { x: 0, z: 0, yaw: 0, bob: 0, hp: 80 },
+    craters: [],
+    cover: [],
+    host: [],
+    worlds: [],
+    expedition: {
+      t: 45,
+      powered: true,
+      recovered: true,
+      opened: false,
+      shortcut: true,
+      charge: null,
+      finds: [],
+      warning: { x: 10, z: 0, clock: 1.3 },
+      exit: { ...shift.exit, phase: 'closing', clock: 8.2, span: 10, radius: 8 },
+      outcome: null,
+    },
+  };
+  const field = { shift, solids: [] };
+  setFrame({ run, ctx, field, prefs: { steady: true }, profile: { look: {} }, screen: REF_SCREEN } as unknown as Frame);
+  drawFieldUnit(wrist as unknown as Parameters<typeof drawFieldUnit>[0]);
+  for (const word of ['NINE BELL MINE', 'BREACH', '2 S', 'Leaves in 9 S']) assert.ok(words.includes(word), word);
+});

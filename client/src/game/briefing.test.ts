@@ -279,7 +279,11 @@ test('the briefing opens on a mission its front has, and tells how the front goe
   const [first] = said;
   assert.ok(first && 'open' in first && first.open.war?.front);
   const { kinds, bar, left, title, sides } = first.open.war.front;
-  assert.deepEqual([kinds, first.open.kind], [['hold', 'open'], 'open'], 'the kind last picked, where it has that');
+  assert.deepEqual(
+    [kinds, first.open.kind],
+    [['hold', 'open', 'expedition'], 'open'],
+    'the kind last picked, where it has that',
+  );
   assert.deepEqual([bar, left, title], [0.4, '47h 0m', 'The Lattice is taking it']);
   assert.deepEqual(
     sides.map(({ name, own }) => [name, own]),

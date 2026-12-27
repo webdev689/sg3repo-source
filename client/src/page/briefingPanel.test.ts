@@ -93,7 +93,7 @@ test('a mission is of the kinds its front has, whose bar and clock are above the
   assert.match(narrow, /--got:99.99%/);
   const quiet = ordersPanel('open', 1, undefined, 1, { front: null, perks: [] });
   assert.equal(quiet.match(/data-do="kind:/g)!.length, 1);
-  assert.equal(ordersPanel('open', 1, undefined, 1).match(/data-do="kind:/g)!.length, 3, 'alone, every kind');
+  assert.equal(ordersPanel('open', 1, undefined, 1).match(/data-do="kind:/g)!.length, 4, 'alone, every kind');
 });
 
 test('a fight for posts lists them by letter, and only a post of their own side is one to land by', () => {
@@ -271,4 +271,28 @@ test('the fleet score has a bar of one color for what is left, and its forecast 
   // `--edge` is the four colors of a border, which a gradient cannot take.
   assert.doesNotMatch(briefingStyle, /gradient\([^;}]*var\(--edge\)/);
   assert.match(briefingStyle, /\.brForecast\{[^}]*white-space:pre-wrap/);
+});
+
+test('an Expedition briefing identifies the site, fixed pad, indoor limits and the optional job', () => {
+  const inside: BriefMap = {
+    ...map,
+    kind: 'expedition',
+    interior: { name: 'The Ice House', site: 'Space derelict', rooms: 16 },
+    camps: [],
+    jobs: [
+      { task: 'relay', name: 'Shore power', x: 5, z: 1 },
+      { task: 'roll', name: 'Purser', x: 55, z: 1 },
+      { task: 'recorder', name: 'Archive', x: 90, z: 1 },
+    ],
+  };
+  const order = ordersPanel('expedition', 2, inside, 12);
+  assert.match(order, /Orbital support.*Blocked/s);
+  assert.match(order, /16 rooms/);
+  assert.match(order, /Optional recorder/);
+  const read = landingRead(inside, dropAt(0));
+  assert.equal(read.title, 'The Ice House');
+  assert.deepEqual(read.rows, [
+    ['Landing', 'Fixed'],
+    ['Extraction', 'Same pad'],
+  ]);
 });

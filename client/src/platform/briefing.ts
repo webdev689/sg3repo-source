@@ -19,7 +19,7 @@ interface Named extends Point {
   readonly name: string;
 }
 export type BriefJob =
-  | (Named & { readonly task: 'machine' | 'hold' })
+  | (Named & { readonly task: 'machine' | 'hold' | 'relay' | 'roll' | 'recorder' })
   | (Point & { readonly task: 'nest'; readonly nests: number; readonly size: CampSize })
   | (Named & { readonly task: 'carry'; readonly to: Named });
 export interface BriefPost extends Named {
@@ -29,6 +29,7 @@ export interface BriefPost extends Named {
 /** A mission as its map shows it. Every place the enemy holds is in `camps`: only those who walk are not. */
 export interface BriefMap {
   readonly kind: MissionKind;
+  readonly interior?: { name: string; site: string; rooms: number; district?: string; floors?: number };
   readonly level: number;
   readonly picture: ImageBitmap;
   /** The corner of the ground the picture starts at, and the metres it is across. */
