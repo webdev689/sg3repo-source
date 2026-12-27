@@ -230,6 +230,7 @@ fn a_nest_stops_bodies_takes_rounds_and_goes_to_one_frag() {
     assert!(health(&rig) > 0.);
     // From the ground at its foot.
     rig.run.frag = Some(Frag {
+        grenade: mission::parts::Grenade::default(),
         x: nest[0],
         y: LEVEL + 0.1,
         z: nest[1] + 1.6,

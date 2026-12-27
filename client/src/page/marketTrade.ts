@@ -16,6 +16,7 @@ function group(item: MarketItem) {
     case 'reserve':
       return item.id === 'sling' ? 'Throwables' : 'Utilities';
     case 'throwable':
+    case 'grenade':
       return 'Throwables';
     case 'utility':
       return 'Utilities';
@@ -58,7 +59,7 @@ export function category(id: MarketId, board: MarketBoard, current: MarketItem) 
 }
 
 export function tierOf({ item, weapon }: MarketOffer) {
-  if (item.kind === 'part') return item.tier;
+  if (item.kind === 'part' || item.kind === 'grenade') return item.tier;
   if (item.kind === 'weapon') return item.roll?.tier ?? weapon?.tier;
   return;
 }
@@ -104,7 +105,7 @@ export function tradeFacts({ item, held = 0, remaining }: MarketOffer) {
       return [reading('Sell stack', count(item.count)), reading('Credits each', item.credits)];
     case 'reserve':
       return [
-        reading('Increase', item.id === 'case' ? '+1 Medpatch' : '+1 Frag'),
+        reading('Increase', item.id === 'case' ? '+1 Medpatch' : '+1 grenade'),
         reading('Capacity', held),
         reading('Issue', 'Every mission'),
       ];
@@ -132,7 +133,7 @@ export function tradeDetails(item: TradeItem) {
     case 'reserve':
       return item.id === 'case'
         ? 'One extra Medpatch at the best grade you own. Soldiers carrying a Repair Tool still bring the tool instead.'
-        : 'One extra Frag on every deployment. The sling and Frag pouch work together.';
+        : 'One extra grenade of any kind on every deployment. The sling and Frag pouch work together.';
     case 'part':
       return 'Fit this part in Workshop & storage at the crew console. Removing it returns it to vessel storage.';
     case 'skin':

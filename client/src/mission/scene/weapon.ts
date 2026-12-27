@@ -63,6 +63,7 @@ export function weaponState(): WeaponState {
     ...(reach && movement.to ? { gripPoint: g.project(...movement.to) } : {}),
     ...(heavy ? { heavy } : {}),
     ...(run.fire?.alight ? { alight: run.fire.alight } : {}),
+    ...(run.grenade ? { grenade: run.grenade.kind } : {}),
     sprint: run.sprint,
     stepPhase: p.bob / (pi * 2),
     yaw: p.yaw,

@@ -25,6 +25,18 @@ test('the campaign Frag inspector uses the room’s timings, peak, damage radius
   assert.ok(facts.notes.some((row) => row.text.includes(danger[1] + ' m')));
 });
 
+test('a Vortex’s card has the reach and the pull’s length of the rules, by grade', () => {
+  const reach = /const VORTEX: \[f64; 3\] = \[([\d., ]+)\]/.exec(rust('frag'));
+  assert.ok(reach);
+  const metres = reach[1]!.split(',').map((each) => Number(each).toFixed(1) + ' m');
+  for (const [tier, value] of metres.entries()) assert.equal(itemFacts('vortex', tier)!.stats[0]!.value, value);
+  // What an Inferno's fire reaches is measured by the rules' own test (`crates/mission/tests/grenades.rs`).
+  const measured = readFileSync(new URL('../../../crates/mission/tests/grenades.rs', import.meta.url), 'utf8');
+  for (const tier of [0, 1, 2])
+    assert.ok(measured.includes(itemFacts('inferno', tier)!.stats[0]!.value.replace(' m', '')), 'grade ' + tier);
+  for (const kind of ['inferno', 'vortex']) assert.equal(itemFacts(kind, 0)!.art, kind);
+});
+
 test('campaign Medpatches use three healing grades, same-grade stacks and the real pickup limits', () => {
   const source = rust('loot');
   const reach = /const REACH: f64 = ([\d.]+)/.exec(source);

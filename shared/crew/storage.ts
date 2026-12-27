@@ -7,8 +7,10 @@ import {
   type CargoOrder,
   firstFit,
   footprint,
+  isSupplyKind,
   moveCargo,
   salvage,
+  type SupplyKind,
   validGrid,
 } from '../cargo.ts';
 import {
@@ -47,7 +49,7 @@ export interface Position {
 /** Something kept aboard or in a pack that is no gun, with no place yet where it has just come in. */
 export interface Supply extends Partial<Position> {
   id: string;
-  kind: 'medkit' | 'frag' | 'repairTool' | ItemKey;
+  kind: SupplyKind | ItemKey;
   tier: number;
   count: number;
   locked?: boolean;
@@ -126,7 +128,7 @@ export function storageOf(crew: Roster): Storage {
         count <= STACK_MOST &&
         whole(tier) &&
         tier <= 4 &&
-        (['medkit', 'repairTool', 'frag'].includes(kind) || validStack(kind, tier, count)),
+        (isSupplyKind(kind) || validStack(kind, tier, count)),
     );
     intact(locked === undefined || typeof locked === 'boolean');
     ids.add(id);

@@ -22,7 +22,7 @@ import { itemArt, itemDialog } from './itemInspection.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import { currencyOf, isSupply, marketNames, type MarketId, type MarketItem } from '../../../shared/crew/market.ts';
 import type { MarketBoard, MarketOffer } from '../../../shared/crew/marketDesk.ts';
-import { issueOf } from '../../../shared/crew/supplies.ts';
+import { issueOf, throwables } from '../../../shared/crew/supplies.ts';
 import { fabric } from './commanderBanner.ts';
 import { lootIcon, lootName, lootTier } from '../platform/loot.ts';
 import { medpatchPercent } from '../platform/supplyGrades.ts';
@@ -45,6 +45,7 @@ const heading: Partial<Record<MarketItem['kind'], string>> = {
   glyph: 'Banner glyph',
   utility: 'Field utility',
   throwable: 'Throwable',
+  grenade: 'Throwable',
 };
 
 /** The mark and the name of what `item` is paid for with. */
@@ -89,6 +90,7 @@ export function art(item: MarketItem, book?: Catalog, weapon?: MarketWeapon, ple
       return `<div class="mkCargo">${cargoIcon(item.id, 0)}</div>`;
     case 'throwable':
       return `<div class="mkSupply">${itemArt(itemFacts(item.id)!)}</div>`;
+    case 'grenade':
     case 'utility':
       return `<div class="mkSupply">${itemArt(itemFacts(item.id)!, item.tier)}</div>`;
   }
@@ -107,7 +109,9 @@ function values(offer: MarketOffer, book?: Catalog) {
   const stat = [
     item.kind === 'utility'
       ? reading('Heals', `${medpatchPercent(item.tier)}%`)
-      : reading('Type', heading[item.kind] ?? ''),
+      : item.kind === 'grenade'
+        ? reading('Reach', itemFacts(item.id, item.tier)!.stats[0]!.value)
+        : reading('Type', heading[item.kind] ?? ''),
     isSupply(item)
       ? reading('Each soldier', `× ${offer.held ?? (item.kind === 'utility' ? patches : frags)}`)
       : reading('Slot', item.kind === 'glyph' ? 'Banner' : 'Outfit'),
@@ -139,6 +143,7 @@ function summary({ item, weapon }: MarketOffer, book?: Catalog) {
           .join(' · '),
       );
     case 'throwable':
+    case 'grenade':
     case 'utility':
       return 'Bought once, for every mission';
     case 'glyph':
@@ -153,7 +158,7 @@ function artBox(offer: MarketOffer, book?: Catalog, pledge?: Foundry | null) {
   return `<div class="mkBay" data-kind="${item.kind}"><div class="mkEmblem">${crest}</div>${art(item, book, offer.weapon, pledge)}${rarityFrame(tierOf(offer))}</div>`;
 }
 export function inspectorPrefix(item: MarketItem) {
-  return item.kind === 'weapon' ? 'sfGun' : item.kind === 'utility' || item.kind === 'throwable' ? 'sfItem' : 'sf';
+  return item.kind === 'weapon' ? 'sfGun' : ['utility', 'throwable', 'grenade'].includes(item.kind) ? 'sfItem' : 'sf';
 }
 export function inspector(offer: MarketOffer, book?: Catalog, pledge?: Foundry | null) {
   const { item, owned, price, weapon } = offer;
@@ -197,7 +202,8 @@ export function inspector(offer: MarketOffer, book?: Catalog, pledge?: Foundry |
       },
     });
   }
-  if (item.kind === 'utility') return itemDialog({ facts: itemFacts(item.id, item.tier)!, tier: item.tier, price });
+  if (item.kind === 'utility' || item.kind === 'grenade')
+    return itemDialog({ facts: itemFacts(item.id, item.tier)!, tier: item.tier, price });
   if (item.kind === 'throwable') return itemDialog({ facts: itemFacts(item.id)!, price });
   return `<dialog id="sfCard" class="mkInspect" aria-labelledby="sfTitle">
  ${inspectionTitle('sf', text(item.name), mark('focus'))}
@@ -225,6 +231,11 @@ function actions(offer: MarketOffer, wearing: boolean, board: MarketBoard) {
     details +
     `<button type="button" id="mkBuy" class="evPrimary" aria-haspopup="dialog"${blocked ? ' disabled' : ''}>${label}</button>`
   );
+}
+/** What fits under a tile, whose picture and frame already say the rest. */
+function tileName(item: MarketItem) {
+  if (item.kind === 'utility') return lootTier(item.tier);
+  return item.kind === 'grenade' ? throwables[item.id] : item.name;
 }
 export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, book?: Catalog) {
   const id = data.market!.id;
@@ -255,7 +266,7 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
             : each.price
               ? ' · ' + each.price + ' ' + money(entry).name
               : '');
-      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}"${each.owned || each.remaining === 0 ? ' data-stock="' + (each.owned ? 'Owned' : 'Sold out') + '"' : ''} aria-label="${title}" title="${title}" tabindex="${active ? 0 : -1}">${rarityFrame(tierOf(each))}${art(each.item, book, each.weapon, board.pledge)}<b>${text(entry.kind === 'utility' ? lootTier(entry.tier) : entry.name)}</b></button>`;
+      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}"${each.owned || each.remaining === 0 ? ' data-stock="' + (each.owned ? 'Owned' : 'Sold out') + '"' : ''} aria-label="${title}" title="${title}" tabindex="${active ? 0 : -1}">${rarityFrame(tierOf(each))}${art(each.item, book, each.weapon, board.pledge)}<b>${text(tileName(entry))}</b></button>`;
     })
     .join('');
   return `${manifest}${tabs}<div class="evRail${isSupply(item) ? ' mkPermanent' : ''}"><h3>${racks[id]}</h3><i></i>
@@ -279,6 +290,7 @@ function collection(item: MarketItem) {
 /** What the counter says once `item` is paid for. A room opens an outfit as it loads the commander, not before. */
 export function bought(item: MarketItem, held?: number) {
   if (item.kind === 'sale') return `Sold ${item.count} × ${item.name} for ${proceeds(item)}.`;
+  if (item.kind === 'grenade') return `${item.name} is yours to give out. Choose who throws it at the crew console.`;
   if (isSupply(item)) return `Your crew now goes down with ${packed(item, held)} each.`;
   const worn = item.kind === 'outfit' ? ' You can wear it the next time you play.' : '';
   return `${item.name} added to your ${collection(item)}.${worn}`;
@@ -291,6 +303,8 @@ export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoar
     if (id !== 'black' || !item.roll) return '';
     label = [item.name, lootTier(item.roll.tier), archetypeName(item.roll.archetype)].join(' · ');
     gives = 'This is today’s only copy of this roll. ' + gives;
+  } else if (item.kind === 'grenade') {
+    gives = `Any Starfarer can take ${offer.held} down in place of Frags. Choose who at the crew console.`;
   } else if (isSupply(item)) {
     const medkit = item.kind === 'utility' || (item.kind === 'reserve' && item.id === 'case');
     gives = (medkit ? 'Medpatch users carry ' : 'Every soldier carries ') + packed(item, offer.held) + ' from now on.';

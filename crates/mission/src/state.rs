@@ -3,7 +3,7 @@
 //! bit, so the room and the page can tell they agree. One writer serves both.
 
 use crate::json::{Fingerprint, Text, Writer};
-use crate::parts::{Enemy, Frag, Mark, Pod, Thrown, Volley};
+use crate::parts::{Enemy, Frag, GrenadeKind, Mark, Pod, Thrown, Volley};
 use crate::run::Run;
 use crate::support::BOOST;
 use alloc::string::String;
@@ -206,6 +206,10 @@ fn pod(out: &mut Writer<'_>, pod: &Pod) {
 
 pub(crate) fn frag(out: &mut Writer<'_>, flying: &Frag) {
     out.open("frag", "{");
+    if flying.grenade.kind != GrenadeKind::Frag {
+        out.text("kind", flying.grenade.kind.name());
+        out.whole("grade", flying.grenade.grade);
+    }
     for (key, value) in
         [("x", flying.x), ("y", flying.y), ("z", flying.z), ("vx", flying.vx), ("vy", flying.vy), ("vz", flying.vz)]
     {
@@ -508,6 +512,7 @@ impl Run {
             None => out.null("frag"),
         }
         out.whole("frags", self.frag_count());
+        self.write_grenade(out);
         match self.entry {
             Some(look) => {
                 out.open("entry", "{");

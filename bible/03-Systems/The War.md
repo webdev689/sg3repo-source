@@ -93,7 +93,7 @@ many it has. A Company of several factions has all of theirs (`perks.ts`, `world
 | --- | --- |
 | Spore (Forest) | One more shared revive |
 | Ocean | One more Medpatch each |
-| Cinder (Volcanic) | One more frag each |
+| Cinder (Volcanic) | One more grenade each |
 | Storm | One more call each of every strike that runs out |
 | Frost (Ice) | Orbital support is ready 10% sooner |
 | Desert | The transmat arrives 20% sooner |

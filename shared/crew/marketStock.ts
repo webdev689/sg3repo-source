@@ -15,6 +15,7 @@ import {
   type MarketStock,
 } from './market.ts';
 import { bannerIds, presets } from './marketBanners.ts';
+import { throwables } from './supplies.ts';
 import { commander, defaults, options, style } from './look.ts';
 
 // The militia and officer's uniforms are issued. The old Envoy save slot is an alias, not a second garment.
@@ -87,6 +88,15 @@ function pawn(): MarketItem[] {
   ];
 }
 
+const grenades = (['inferno', 'vortex'] as const).flatMap((id) =>
+  ([0, 1, 2] as const).map((tier): MarketItem => ({
+    kind: 'grenade',
+    id,
+    tier,
+    name: `${lootTier(tier)} ${throwables[id]}`,
+  })),
+);
+
 function market(day: number, collection: MarketCollection): MarketItem[] {
   const patch = (tier: 1 | 2): MarketItem => ({
     kind: 'utility',
@@ -100,6 +110,7 @@ function market(day: number, collection: MarketCollection): MarketItem[] {
     { kind: 'throwable', id: fieldFrag.id, name: 'Frag pouch' },
     { kind: 'reserve', id: 'case', name: 'Medpatch case' },
     { kind: 'reserve', id: 'sling', name: 'Frag sling' },
+    ...grenades,
     ...cosmetics(day, collection),
   ];
 }

@@ -2,8 +2,8 @@
 // actually in this soldier's pack. Searching or emptying a container is never itself a reward.
 import { FOUNDRY_MODELS, type Foundry } from '../../../../shared/armory.ts';
 import { isGoods, isPart, type ItemKey, itemName, materials } from '../../../../shared/crew/cargo.ts';
-import { fieldFrag } from '../../../../shared/crew/market.ts';
-import { utilities } from '../../../../shared/crew/supplies.ts';
+import { type SupplyKind, supplyKinds } from '../../../../shared/cargo.ts';
+import { isThrowable, type Throwable, throwables, utilities } from '../../../../shared/crew/supplies.ts';
 import { fieldValue, recoveredStock } from '../../../../shared/fieldCargo.ts';
 import { isHeavy } from '../../rules/ordnance.ts';
 import type { Finds, FoundThing } from '../../rules/operation.ts';
@@ -18,8 +18,8 @@ import { drawFieldLoot, type ShownDrop } from './worldLoot.ts';
 
 const seen = 160;
 /** What has no picture of its own on the ground, and lies there in a satchel. */
-const bagged = (kind: string): kind is 'frag' | 'repairTool' | ItemKey =>
-  kind === 'frag' || kind === 'repairTool' || isGoods(kind);
+const bagged = (kind: string): kind is Throwable | 'repairTool' | ItemKey =>
+  isThrowable(kind) || kind === 'repairTool' || isGoods(kind);
 function foundry(): Foundry | undefined {
   const maker = run?.armory?.foundry || profile?.starter;
   return maker && !isHeavy(maker) ? maker : undefined;
@@ -36,6 +36,9 @@ export function findInk(one: FoundThing) {
   return lootColor({ kind, tier: one.item?.tier ?? 0 });
 }
 
+const supplyName = (kind: SupplyKind) =>
+  kind === 'medkit' ? lootName({ kind, tier: 0 }) : kind === 'repairTool' ? utilities.repairTool : throwables[kind];
+
 export function searchPrompt(one: FoundThing, maker?: Foundry) {
   if (one.container)
     return (
@@ -50,8 +53,8 @@ export function searchPrompt(one: FoundThing, maker?: Foundry) {
     return 'Inspect ' + tier + (foundModel(one, maker) ?? 'weapon');
   }
   if (kind === 'repairTool') return 'Inspect ' + utilities.repairTool;
-  if (kind === 'frag' || kind === 'medkit') {
-    const name = kind === 'frag' ? fieldFrag.name : lootName({ kind, tier: 0 });
+  if (isThrowable(kind) || kind === 'medkit') {
+    const name = kind === 'medkit' ? lootName({ kind, tier: 0 }) : throwables[kind] + ' grenade';
     return 'Inspect ' + lootTier(one.item!.tier) + ' ' + name;
   }
   if (isPart(kind)) return 'Inspect ' + lootTier(one.item!.tier) + ' ' + itemName(kind);
@@ -85,16 +88,15 @@ export function foundLine({ cargo }: Finds): string {
     const label = kind === 'weapon' && count > 1 ? 'Weapons' : lootName({ kind, tier: 0 });
     return count ? [count + ' ' + label] : [];
   });
-  const { goods, medkit, repairTool, frag } = recoveredStock(items);
-  const supplies = medkit + repairTool + frag;
+  const { goods, ...carried } = recoveredStock(items);
+  const supplies = Object.values(carried).reduce((sum, count) => sum + count, 0);
   let [stock, rest] = [0, 0];
   for (const { item, count } of goods)
     if (materials.some((each) => each === item)) stock += count;
     else rest += count;
   if (stock) line.push(stock + ' Materials');
   if (rest) line.push(rest + ' Cargo');
-  if (supplies === 1)
-    line.push('1 ' + (frag ? 'Frag' : medkit ? lootName({ kind: 'medkit', tier: 0 }) : utilities.repairTool));
+  if (supplies === 1) line.push('1 ' + supplyName(supplyKinds.find((kind) => carried[kind])!));
   else if (supplies) line.push(supplies + ' Supplies');
   return line.length ? 'Found: ' + line.join(', ') : '';
 }

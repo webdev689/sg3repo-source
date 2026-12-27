@@ -180,7 +180,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   if (waiting) {
     hint(use + '   Take the ' + waiting);
   } else if (collecting && !handsFull(run)) {
-    hint(use + '   Resupply · Health + frags');
+    hint(use + '   Resupply · Health + grenades');
   } else if (tool?.progress !== undefined) {
     hint(tool.prompt, tool);
   } else if (run.tail && !handsFull(run)) {

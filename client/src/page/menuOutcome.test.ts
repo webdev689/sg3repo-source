@@ -215,12 +215,13 @@ test('the mission report discloses recovered goods, recovered supplies and packe
         { item: 'material', tier: 0, count: 13 },
         { item: 'grip', tier: 2, count: 1 },
       ],
-      ...{ medkit: 2, repairTool: 0, frag: 0, lost: 1 },
+      ...{ medkit: 2, repairTool: 0, frag: 0, inferno: 0, vortex: 3, lost: 1 },
     },
   });
   assert.match(card, />13<\/b><small>Materials/);
   assert.match(card, />1<\/b><small>Rare Grip/);
   assert.match(card, />2<\/b><small>Medpatch/);
+  assert.match(card, />3<\/b><small>Vortex/);
   assert.match(card, /1 packed stack lost/);
   assert.doesNotMatch(card, />Repair Tool</);
 });

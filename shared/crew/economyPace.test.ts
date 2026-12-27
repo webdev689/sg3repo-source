@@ -39,6 +39,11 @@ test('the first goals come within an evening or two, and the last ones do not', 
   const staples = 700 + supplies.reduce((sum, item) => sum + priceOf(item), 0);
   assert.equal(staples, 2330);
   assert.ok(staples / income(NORMAL) > 10 && staples / income(NORMAL) < 15);
+  // A Rare Inferno and a Rare Vortex, which stand for the grades below them.
+  const grenades = stockFor('convenience', 0).items.filter((item) => item.kind === 'grenade' && item.tier === 2);
+  const thrown = grenades.reduce((sum, item) => sum + priceOf(item), 0);
+  assert.equal(thrown, 1800);
+  assert.ok(thrown / income(NORMAL) > 8 && thrown / income(NORMAL) < 12);
   const mastered = 10 * masteryLevels.reduce((sum, { price }) => sum + price, 0);
   assert.ok(mastered / income(GRIM) > 100, 'mastering every model takes Credits for a hundred missions on Grim');
 });

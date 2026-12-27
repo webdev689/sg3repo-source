@@ -1,7 +1,7 @@
 // Only the mission room can deliver these manifests to the accounts. A carried serial is a reference to its
 // existing record. Only field serials become new items, and every weapon keeps the roll that was inspected.
 import type { Archetype } from '../armory.ts';
-import { type CargoSlot, salvage, validGrid } from '../cargo.ts';
+import { type CargoSlot, isSupplyKind, salvage, validGrid } from '../cargo.ts';
 import { addCargo, countCargo, materials, STACK_MOST, validStack } from './cargo.ts';
 import { type Parcel, stacked } from './fieldCargo.ts';
 import { gunRecord } from './marketWeapon.ts';
@@ -31,7 +31,6 @@ export interface Recovered {
   /** The rarities of the guns broken down to make room. */
   readonly recycled: readonly number[];
 }
-const supplies = ['medkit', 'frag', 'repairTool'];
 const serial = (id: unknown): id is string => label(id) && /^[gi][a-z0-9]+$/.test(id);
 const fromField = (id: string) => id.startsWith('field-');
 /** What a gun or supply brought down was broken into, by the place of its material and the serial it was. */
@@ -48,7 +47,7 @@ function validSlot(value: unknown): value is CargoSlot {
   const scrap = scrapOf(value.id);
   if (scrap) return kind === materials[scrap.n];
   if (value.id.startsWith('g')) return kind === 'weapon';
-  if (value.id.startsWith('i')) return supplies.includes(kind) || validStack(kind, tier, count);
+  if (value.id.startsWith('i')) return isSupplyKind(kind) || validStack(kind, tier, count);
   if (kind !== 'weapon') return true;
   return (
     typeof value.variant === 'number' &&
@@ -125,7 +124,7 @@ function fresh(crew: Roster, item: CargoSlot, place: string): CargoSlot | undefi
     }
     return { ...gunItem(gun), ...location };
   }
-  if (kind === 'frag' || kind === 'repairTool' || kind === 'medkit') {
+  if (isSupplyKind(kind)) {
     crew.itemSerial = (crew.itemSerial ?? 0) + 1;
     return { id: 'i' + crew.itemSerial.toString(36), kind, tier, count, ...location };
   }

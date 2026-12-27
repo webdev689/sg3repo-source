@@ -66,12 +66,12 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   ([[The Repair Tool Is Drawn in Code, and Held in One Hand]]), which is not in the repository.
   `tools/stargrim/drill_sheets.txt` holds what it drew, packed, and `derive_drill.py` unpacks it into two sheets: the
   drill, a cell for each step of its spin, grade and push, and the hand, a cell for each push and skin tone.
-- **The hands with no gun in them**, which throw a frag or a beacon, climb, take a low ledge and wear the wrist map, are
-  drawn by the same kit ([[The Throws Are Drawn in Code, With the Hands That Make Them]],
+- **The hands with no gun in them**, which throw a grenade or a beacon, climb, take a low ledge and wear the wrist map,
+  are drawn by the same kit ([[The Throws Are Drawn in Code, With the Hands That Make Them]],
   [[The Climb, the Ledge and the Wrist Map Take the New Hands, and the Throws Are Choppier]]).
   `tools/stargrim/hand_sheets.txt` holds the pictures, a sheet in skin and one in steel, and `hand_cels.json` when each
   shows and where: `derive_hands.py` unpacks both. `arms/hands.ts` draws them, and gives the skin its tone. What flies
-  and lands is built of flat faces in `arms/frag.ts` and `arms/beacon.ts`, to look the same.
+  and lands is built of flat faces in `arms/frag.ts`, `arms/grenades.ts` and `arms/beacon.ts`, to look the same.
 - **The Honorblade in the hand** is drawn by the kit too ([[The Honorblade Has a New Model, and Its Attacks Open Up]]):
   `blade_sheets.txt` and `blade_cels.json` hold it, and `blade_art.py` packs it with the soldiers' R5 blade.
 - **The low plants** are ChatGPT's: `tools/stargrim/understory_sheets.txt` holds the 32, packed as the drill is, and

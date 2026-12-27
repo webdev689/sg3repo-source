@@ -22,6 +22,8 @@ import type { Run } from '../run.ts';
 import { aperture, embers, fieldSupplies } from './stage.ts';
 import { Arms, Crew, Raum, Wreck } from './elsewhere.ts';
 import { fragBurstFX, fragImpactFX } from './fragFx.ts';
+import { infernoBurst } from './inferno.ts';
+import { vortex } from './vortex.ts';
 import { field, g, outside, outsideView, prefs, profile, run, viewSides } from './frame.ts';
 import { drawHold } from './holdWorld.ts';
 import { drawInteriorNest } from './nests.ts';
@@ -289,7 +291,10 @@ function thrownFrag(f: NonNullable<Run['frag']>) {
     });
     const clearance = Math.max(0, y - (f.out ? grade(x, z) : deckLevel(ramps, x, z)));
     groundStamp(blot, x, floor, z, 0.23 + 0.08 * clearance, 0.21 + 0.054 * clearance);
-    Arms.fragWorld(g, f, prefs.steady);
+    if (f.kind) Arms.grenadeWorld(g, f, prefs.steady);
+    else Arms.fragWorld(g, f, prefs.steady);
     for (const [j, q] of f.hits.entries()) fragImpactFX(q.x, q.y, q.z, run.t - q.born, prefs.steady, f.seed + 11 * j);
-  } else fragBurstFX(f.x, f.y, f.z, f.age - fragClock.fuse, prefs.steady, f.seed, ramps);
+  } else if (f.kind === 'inferno') infernoBurst(f, f.age - fragClock.fuse);
+  else if (f.kind === 'vortex') vortex(f, f.age - fragClock.fuse);
+  else fragBurstFX(f.x, f.y, f.z, f.age - fragClock.fuse, prefs.steady, f.seed, ramps);
 }

@@ -372,10 +372,10 @@ each called five seconds ahead. They make for a machine that must stand for five
 - **The results** follow every mission. `missionResult.ts` works out how it ended for everyone who went, and
   `menuOutcome.ts` is the screen that shows it: how it ended with its facts, the objectives, the pay and the front, and
   each soldier with what became of them. It shares the planning screen's plates (`missionPlates.ts`).
-- **Two Frags and three Medpatches** are issued to each soldier, more or better if their commander bought them
-  ([[The Economy]]) and one more of each from a planet their faction controls ([[The War]]). A soldier with a Repair
-  Tool has no Medpatches ([[The Repair Tool Is a Utility a Starfarer Equips]]). Supplies fill them again. A new crate
-  can be called while an old one lies out of reach.
+- **Two grenades of one kind and three Medpatches** are issued to each soldier, more or better if their commander
+  bought them ([[The Economy]]) and one more of each from a planet their faction controls ([[The War]]). A soldier
+  with a Repair Tool has no Medpatches ([[The Repair Tool Is a Utility a Starfarer Equips]]). Supplies fill them
+  again. A new crate can be called while an old one lies out of reach.
 - **The dead** lie 45 seconds, 40 at most, then sink into the ground (`operation.rs`).
 - **Everyone's vessel** in the planet's orbit hangs in the sky, the squad's own the largest, and the one looked at shows
   its commander's name ([[Everyone's Vessel Shows in the Sky Over a Mission]], [[The Shared Orbit]]). Storms thin them,

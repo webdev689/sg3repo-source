@@ -20,7 +20,7 @@ type File = Pick<Profile, 'drill' | 'practice' | 'boostPack' | 'haul'>;
 type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade' | 'sprint' | 'squad'>;
 type StripState = BladeState &
   Deployment &
-  Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'aim' | 'rack'> & {
+  Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'grenade' | 'aim' | 'rack'> & {
     note: { who: string } | null;
   };
 type State = StripState & Pick<Run, 'dead' | 'frag' | 'utility' | 'weaponEffects'>;
@@ -291,7 +291,11 @@ export function drawGear(
   const kit = equipment(run, file);
   const { kind, grade } = run.utility?.item ?? { kind: 'medkit', grade: 0 };
   if (kit)
-    gearSlots(p, kit, e, mode, (isThrow, x, y) => drawItem(ctx, isThrow ? 'frag' : pictures[kind], grade, x, y, 32));
+    gearSlots(p, kit, e, mode, (isThrow, x, y) =>
+      isThrow
+        ? drawItem(ctx, run.grenade?.kind ?? 'frag', run.grenade?.grade ?? 0, x, y, 32)
+        : drawItem(ctx, pictures[kind], grade, x, y, 32),
+    );
   const strip = fieldStrip(run, file, e, mode, orbitalsOpen);
   ctx.save();
   ctx.translate(strip.x, strip.y);

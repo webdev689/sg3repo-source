@@ -1,7 +1,7 @@
 // Only the room and the local practice deployment issue this manifest. The input stream never carries items,
 // sizes, quantities, or rolls. The rules consume the same authored dimensions and salvage as the vessel.
 import type { Foundry } from '../armory.ts';
-import { type CargoGrid, type CargoItem, footprint, salvage, validGrid } from '../cargo.ts';
+import { type CargoGrid, type CargoItem, footprint, salvage, supplyKinds, validGrid } from '../cargo.ts';
 import { type FindKind, findsAt } from '../missionPay.ts';
 import { materials } from './cargo.ts';
 import { contents } from './fieldCargo.ts';
@@ -52,7 +52,7 @@ export function flightCargo(who: readonly Flown[], seed: number, level: number) 
         );
       return { alloy: lot('alloy', places.alloy), shards: lot('shards', 1), weapon: lot('weapon', perSeat) };
     });
-  const kinds = ['credits', 'alloy', 'shards', 'medkit', 'frag', 'repairTool', ...materials] as const;
+  const kinds = ['credits', 'alloy', 'shards', ...supplyKinds, ...materials] as const;
   const supplies = kinds.map((kind) => fitted({ id: 'field', kind, count: 1, tier: 0 }));
   return { packs, perSeat, weapons, lots, supplies };
 }

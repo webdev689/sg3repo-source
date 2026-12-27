@@ -94,6 +94,32 @@ test('the grades may be bought one after the other', () => {
   assert.equal(buy('convenience', 1).credits, 300);
   assert.deepEqual([saved().market!.patch, issueOf(suppliesOf(saved().market))], [2, { frags: 2, patches: 3 }]);
 });
+test('an Inferno or a Vortex is bought once by grade, the better standing for the lesser', () => {
+  const { show, buy, saved } = setup(2100);
+  const slotOf = (id: string, tier: number) =>
+    show('convenience').items.findIndex(({ item }) => item.kind === 'grenade' && item.id === id && item.tier === tier);
+  const shelf = () =>
+    show('convenience').items.flatMap(({ item, price, owned, held }) =>
+      item.kind === 'grenade' ? [[item.name, price, owned, held]] : [],
+    );
+  assert.deepEqual(shelf(), [
+    ['Common Inferno', 300, 0, 2],
+    ['Uncommon Inferno', 600, 0, 2],
+    ['Rare Inferno', 900, 0, 2],
+    ['Common Vortex', 300, 0, 2],
+    ['Uncommon Vortex', 600, 0, 2],
+    ['Rare Vortex', 900, 0, 2],
+  ]);
+  buy('convenience', slotOf('inferno', 0));
+  assert.equal(buy('convenience', slotOf('inferno', 1)).credits, 1200);
+  assert.throws(() => buy('convenience', slotOf('inferno', 0)), /owned/);
+  assert.equal(buy('convenience', slotOf('vortex', 2)).credits, 300);
+  assert.deepEqual(
+    shelf().map(([, , owned]) => owned),
+    [1, 1, 0, 1, 1, 1],
+  );
+  assert.deepEqual(suppliesOf(saved().market), { pouch: false, patch: 0, inferno: 1, vortex: 2 });
+});
 test('three vendor services keep their resident IDs and reject a retired counter even with a current order', () => {
   assert.deepEqual(counters, ['black', 'convenience', 'tailor']);
   assert.deepEqual(marketNames, { black: 'Black Market', convenience: 'Market', tailor: 'Pawn' });
@@ -262,10 +288,10 @@ test('only a paid, validated glyph reaches this commander’s banner collection,
   );
   const glyph = list.items.at(-1)!.item;
   assert.ok(glyph.kind === 'glyph');
-  buy('convenience', 5);
-  buy('convenience', 6);
+  buy('convenience', list.items.length - 2);
+  buy('convenience', list.items.length - 1);
   assert.deepEqual([saved().credits, saved().shards], [400, 5]);
-  assert.throws(() => buy('convenience', 6, day), /enough Shards/);
+  assert.throws(() => buy('convenience', list.items.length - 1, day), /enough Shards/);
   assert.deepEqual(
     show('convenience')
       .items.slice(-2)
@@ -274,8 +300,7 @@ test('only a paid, validated glyph reaches this commander’s banner collection,
   );
   assert.deepEqual(localMarketGlyphs(saved(), ' MERCER '), [glyph.id]);
   assert.deepEqual(localMarketGlyphs(saved(), 'Other'), []);
-  assert.throws(() => buy('convenience', 5), /owned/);
-  assert.throws(() => buy('convenience', 6), /owned/);
+  for (const back of [2, 1]) assert.throws(() => buy('convenience', list.items.length - back), /owned/);
   assert.equal(records.get(legacy), JSON.stringify(legacySave));
   assert.equal(records.get(primary + '.backup'), records.get(primary));
   assert.match(records.get(primary)!, /commanderNote/);

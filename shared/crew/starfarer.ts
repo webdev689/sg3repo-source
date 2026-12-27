@@ -5,7 +5,7 @@ import { rankNames, rankForService } from './serviceRank.ts';
 import { drills } from './training.ts';
 import { active, fieldSources, hasFieldSource, personalities } from './fieldSources.ts';
 import type { FieldEffect, FieldRecord, FieldSource } from './fieldSources.ts';
-import { utilityOf } from './supplies.ts';
+import { type Brought, isSupplyTier, throwableOf, utilityOf } from './supplies.ts';
 
 export type Trait = FieldSource;
 export type ActiveEffect = Trait & FieldEffect;
@@ -33,6 +33,7 @@ export interface Starfarer {
   pack: string;
   utility: string;
   throwable: string;
+  brought?: Brought;
 }
 const row = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -73,15 +74,24 @@ export function fieldWords(record: FieldRecord, sources: readonly Trait[] = []) 
 /** What a mission's rules go by of a soldier (`crates/mission/src/soldier.rs`). */
 export function fieldRecord(person: Starfarer): FieldRecord {
   const { traits, drills, effects, bionics } = person,
-    utility = utilityOf(person);
+    utility = utilityOf(person),
+    throwable = throwableOf(person);
   const kind = (letter: string) => traits.find(({ id }) => id.startsWith(letter))?.id ?? '';
   return {
     ...{ handling: kind('H'), skill: kind('F'), habit: kind('T'), conditioning: kind('C'), bionics },
     drills: drills.map(({ id }) => id),
     effects: effects.map(({ id, remaining, limb }) => ({ id, remaining, ...(limb !== undefined && { limb }) })),
     ...(utility === 'repairTool' && { utility }),
+    ...(throwable !== 'frag' && {
+      throwable,
+      ...(person.brought?.kind === throwable && { brought: person.brought.tier }),
+    }),
   };
 }
+
+/** Whether `value` says what a recruit came with. */
+export const isBrought = (value: unknown): value is Brought =>
+  row(value) && (value.kind === 'inferno' || value.kind === 'vortex') && isSupplyTier(value.tier);
 
 /** Whether a trait's code is one of its kind there is, or none. */
 export const isTrait = (code: unknown, kind: 'H' | 'F' | 'T' | 'C'): code is string =>
@@ -107,6 +117,7 @@ function serviceRecord(soldier: Record<string, unknown>, owner: string, sources:
     pack,
     utility,
     throwable,
+    brought,
   } = soldier;
   if (
     !label(soldier.owner) ||
@@ -174,6 +185,7 @@ function serviceRecord(soldier: Record<string, unknown>, owner: string, sources:
     pack: label(pack) ? pack : '',
     utility: label(utility) ? utility : '',
     throwable: label(throwable) ? throwable : '',
+    ...(isBrought(brought) && { brought: { kind: brought.kind, tier: brought.tier } }),
   };
 }
 

@@ -2,6 +2,7 @@
 import { artAt } from './art.ts';
 import { supplyTier } from './supplyGrades.ts';
 
+import type { Throwable } from '../../../shared/crew/supplies.ts';
 import type { LootLabel } from '../../../shared/loot.ts';
 export type { CommandBank, DropKind, LootBalance, LootHaul, LootItem, LootKind } from '../../../shared/loot.ts';
 export { lootName, lootTier } from '../../../shared/loot.ts';
@@ -20,16 +21,16 @@ export function lootColor(item: LootLabel): string {
   return colors[supplyTier(item.tier)]!;
 }
 
-/** What has a picture: what lies on the ground, the frag and the Repair Tool. */
-export type ItemArt = LootLabel['kind'] | 'frag' | 'repair';
+/** What has a picture: what lies on the ground, what is thrown and the Repair Tool. */
+export type ItemArt = LootLabel['kind'] | Throwable | 'repair';
 /** How many pixels wide and high a cell of the items' sheet is. */
 export const itemSide = 48;
-// Each item's first cell, as `tools/stargrim/derive_items.py` lays the sheet. The last three have one a grade.
+// Each item's first cell, as `tools/stargrim/derive_items.py` lays the sheet. From the Medpatch on, one a grade.
 const cells: Record<ItemArt, number> = {
   ...{ credits: 0, alloy: 1, shards: 2, frag: 3, weapon: 4 },
-  ...{ medkit: 5, ammo: 8, repair: 11 },
+  ...{ medkit: 5, ammo: 8, repair: 11, inferno: 14, vortex: 17 },
 };
-const sheetWidth = 14 * itemSide;
+const sheetWidth = 20 * itemSide;
 
 /** Where an item's picture starts on the sheet, in pixels from its left. */
 export function itemCell(kind: ItemArt, tier: number): number {

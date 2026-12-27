@@ -220,7 +220,8 @@ the same archetype, rarity and traits the buyer receives. Four graded attachment
 without a pledge. Every third day one single-use weapon skin joins the rack.
 
 The Market sells permanent crew supplies. Utilities include two Medpatch grades and the Medpatch case.
-Throwables include the Frag pouch and sling. The Cosmetics tab pairs one outfit with a daily banner glyph.
+Throwables include the Frag pouch and sling, and the Inferno and the Vortex in three grades. The Cosmetics tab
+pairs one outfit with a daily banner glyph.
 
 Pawn sells limited stock of each material grade. Trade exchanges lower grades for higher ones. Sell loot
 shows salvage in vessel storage and pays for the selected stack in full. Items in recruits' packs stay

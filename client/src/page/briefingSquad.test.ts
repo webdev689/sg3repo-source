@@ -88,6 +88,10 @@ test('the pads show who stands on them, and the row says where each stands or wh
   assert.match(shown, /<b>2<\/b><small>Frags.*<b>3<\/b><small>Medpatches/s);
   const stocked = { ...crew, supplies: { pouch: true, patch: 1 } } as const;
   assert.match(squadPanel(menu, stocked, padsOf(crew)), /<b>4<\/b><small>Frags/);
+  const [lead, ...others] = crew.crew;
+  const burner = { ...lead!.person, throwable: 'Inferno', brought: { kind: 'inferno', tier: 1 } } as const;
+  const armed = { ...crew, crew: [{ ...lead!, person: burner }, ...others] };
+  assert.match(squadPanel(menu, armed, padsOf(crew)), /<b>2<\/b><small>Inferno/);
   const [first, ...rest] = crew.crew;
   const mender = { ...crew, crew: [{ ...first!, person: { ...first!.person, utility: 'Repair Tool' } }, ...rest] };
   const mends = squadPanel(menu, mender, padsOf(crew));

@@ -108,10 +108,9 @@ export interface Frag {
   hits: readonly { readonly age: number }[];
 }
 
-// The body's angular velocity decays following contact. Keep the split-off
-// lever separate from the one live gameplay projectile.
-/** The thrown frag through `g`: the spinning shell, its fuse light, and the spoon flying off it. */
-export function fragWorld(g: G, F: Frag, steady = false): void {
+// The body's angular velocity decays following contact.
+/** Where a point of a thrown grenade is in the world, as it spins. */
+export function spun(F: Frag): (pos: Point) => Point {
   const { x, y, z, age: t, yaw, pitch } = F,
     first = F.hits[0]?.age ?? 0.65;
   const flight = Math.min(t, first),
@@ -121,10 +120,18 @@ export function fragWorld(g: G, F: Frag, steady = false): void {
   const rot = fragBasis(1.365 + 0.3 * spin, 0.633 + 0.36 * spin, 1.349 + pitch - spin);
   const u = Math.cos(yaw),
     v = Math.sin(yaw);
-  const world = (pos: Point): Point => {
+  return (pos) => {
     const [a, b, c] = rot(pos);
     return [x + a * u - c * v, y + b, z + a * v + c * u];
   };
+}
+
+// Keep the split-off lever separate from the one live gameplay projectile.
+/** The thrown frag through `g`: the spinning shell, its fuse light, and the spoon flying off it. */
+export function fragWorld(g: G, F: Frag, steady = false): void {
+  const { x, y, z, age: t, yaw } = F,
+    [u, v] = [Math.cos(yaw), Math.sin(yaw)],
+    world = spun(F);
   // The shell emerges from palm shadow into scene light during the first
   // few ticks. Quantized brightness keeps the world renderer color cache bounded.
   const shadow = 1 - 0.05 * round(8 * clamp(1 - t / 0.14) ** 2);

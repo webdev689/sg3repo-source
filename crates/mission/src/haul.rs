@@ -3,6 +3,7 @@
 
 use crate::json::{Value, Writer};
 use crate::loot::Kind;
+use crate::parts::GrenadeKind;
 use crate::profile::Profile;
 use alloc::vec::Vec;
 
@@ -110,13 +111,21 @@ pub struct Supplies {
     pub case: bool,
     /// The grade of the Medpatches, by the bin they lie in: 0 Common, 1 Uncommon, 2 Rare.
     pub patch: u32,
+    /// The best grade bought of the Inferno and of the Vortex, none for one never bought.
+    pub grenades: [Option<u32>; 2],
+}
+
+/// A supply's grade: 0 Common, 1 Uncommon or 2 Rare.
+pub(crate) fn grade(value: &Value) -> Option<u32> {
+    count(value).filter(|&grade| grade < 3)
 }
 
 impl Supplies {
     pub(crate) fn read(value: &Value) -> Self {
         let patch = value.get("patch").and_then(count).unwrap_or(0).min(2);
         let bought = |key| value.get(key) == Some(&Value::Bool(true));
-        Self { pouch: bought("pouch"), sling: bought("sling"), case: bought("case"), patch }
+        let grenades = [GrenadeKind::Inferno, GrenadeKind::Vortex].map(|kind| value.get(kind.name()).and_then(grade));
+        Self { pouch: bought("pouch"), sling: bought("sling"), case: bought("case"), patch, grenades }
     }
 
     pub(crate) fn write(self, out: &mut Writer<'_>) {
@@ -130,11 +139,24 @@ impl Supplies {
             if self.case {
                 out.flag("case", true);
             }
+            for (kind, bought) in [GrenadeKind::Inferno, GrenadeKind::Vortex].into_iter().zip(self.grenades) {
+                if let Some(grade) = bought {
+                    out.whole(kind.name(), grade);
+                }
+            }
             out.close("}");
         }
     }
 
-    /// The frags a soldier carries when their pouch is full.
+    pub(crate) const fn grade(self, kind: GrenadeKind) -> Option<u32> {
+        match kind {
+            GrenadeKind::Frag => Some(0),
+            GrenadeKind::Inferno => self.grenades[0],
+            GrenadeKind::Vortex => self.grenades[1],
+        }
+    }
+
+    /// The grenades a soldier carries when their pouch is full, whichever kind they throw.
     #[must_use]
     pub const fn frags(self) -> u32 {
         (if self.pouch { 4 } else { 2 }) + self.sling as u32

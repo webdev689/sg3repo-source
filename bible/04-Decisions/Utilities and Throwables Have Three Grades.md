@@ -18,6 +18,8 @@ with a matching band and one, two or three marks so it can be read without colou
 pickup, inventory, inspection and carried views. Keep an item's identity and motion across its grades.
 
 Each item defines its own effect and stack limit. Existing weapon rarities and grenade counts stay as they are.
+The Inferno and the Vortex are the first throwables with grades
+([[Inferno and Vortex Are Bought or Found, and Recruits Roll Their Kit]]).
 Apply [[An Item Says What It Does Anywhere, and the Wallet Is the Commander's]] and [[Stargrim Reuse Law]].
 
 ## Medpatch

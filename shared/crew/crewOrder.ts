@@ -10,7 +10,7 @@ import { quarters, type QuartersOrder } from './quarters.ts';
 import { recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
 import type { RecruitStore } from './recruitSave.ts';
 import { crewRow as row } from './starfarer.ts';
-import { isUtility } from './supplies.ts';
+import { isThrowable, isUtility } from './supplies.ts';
 import { workshopDesk, workshopOrder, type WorkshopOrder } from './workshop.ts';
 import { drills } from './training.ts';
 
@@ -63,13 +63,14 @@ export function orderOf(raw: unknown): CrewOrder | null {
   }
   if (desk === 'gear') {
     if (!row(order)) return null;
-    const { revision, id, gun, utility } = order;
+    const { revision, id, gun, utility, throwable } = order;
     if (typeof revision !== 'string' || typeof id !== 'string') return null;
     if ('cargo' in order) {
       const cargo = cargoOrder(order['cargo']);
       return cargo && { desk, order: { revision, id, cargo } };
     }
     if (isUtility(utility)) return { desk, order: { revision, id, utility } };
+    if (isThrowable(throwable)) return { desk, order: { revision, id, throwable } };
     return typeof gun === 'string' ? { desk, order: { revision, id, gun } } : null;
   }
   if (desk === 'mastery') {
