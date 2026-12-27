@@ -36,7 +36,7 @@ Each is the owner's to change.
 | Call | Choice |
 | --- | --- |
 | Which sights come closer | The red dot and the optic. The iron sight keeps the view the owner approved |
-| How close | The red dot's frame is almost twice as wide on the screen, and the optic's tube twice |
+| How close | The red dot's frame was almost twice as wide on the screen, and the optic's tube twice. Both now stand a third further off: [[Red Dots Are Smaller, and Glass Sights Stand Further Off]] |
 | The red dot's view | About 1.2 times nearer than the iron sight's in the play area. The optic's stays at 2 |
 | The silencer | Its shot has no flash and throws no light, and is a third as loud |
 

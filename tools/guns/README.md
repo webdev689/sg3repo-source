@@ -201,6 +201,16 @@ python3 -B field/actors.py "$ARMORY" --output out/coded-guns/actors.bin
 - Then set the pack's bytes and hash in `packs.tsv`, and those of the files `derive_armory.py` makes of it in
   `client/src/platform/art.ts` (`bible/05-Procedures/Checking the Stargrim Builds.md`).
 
+The Gatling, the Flamethrower and the Lobber go in by a way of their own, as their gauges are painted live. Their pack is
+in the repository, so they need no new `coded-guns` one:
+
+```sh
+node build.cjs gatling flamethrower lobber
+node ordnance.cjs gatling flamethrower lobber
+python3 -B ordnance.py out ../stargrim
+npx prettier --write ../stargrim/ordnance_cels.json
+```
+
 ## Changing a gun
 
 1. Change its folder in `guns/`, or the kit where every gun should have it.

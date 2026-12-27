@@ -38,6 +38,8 @@ first. Asked whether it should keep both or have just one, the owner left it as 
 
 ## Every detail, moment by moment
 
+How it looks in the hand has changed since: [[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]].
+
 This is the list the game's Lobber is checked against, as the Flamethrower has its own.
 
 | Moment | What the player sees | What the player hears |

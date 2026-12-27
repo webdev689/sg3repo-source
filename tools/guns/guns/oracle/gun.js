@@ -28,6 +28,7 @@ module.exports = {
     ),
   tips: { Basic: 1.195, Silencer: nozzle + 1.26, 'Muzzle brake': nozzle + 1.075 },
   port: [-0.034, 0.004, 0.141],
+  slants: { 'top plate edge': [-0.0165, -0.0105] },
   mounts: {
     rail: [0, 0.005, 0],
     hand: [0, -0.035, 0],

@@ -152,15 +152,19 @@ Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordn
 
 - **The rules** (`ordnance/heavy.rs`, `flamer.rs`, `fire.rs`, `lobber.rs`) keep the tanks, the drums and the pack, fly
   each drop of fuel and each grenade, and burn what they touch. The Tactical Beam's fires are the same fire.
-- **The hands** come from `arms/ordnanceArt.ts`, a sheet of layers with a small set of colours, so that the dial, the
-  sight glass, the hot nozzle, the numbered drum and both skins are painted live. `arms/ordnanceHeld.ts` paints them.
-  The gun stands by the middle of the screen on every shape of it, so its barrel always runs to the reticle.
+- **The three in the hand** are drawn by the guns' kit in `tools/guns`
+  ([[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]]). `arms/ordnanceArt.ts` keeps each pixel as what
+  it is made of and how light it is, so the counters, the dial, the fuel, the hot nozzle, the rounds in the drum and
+  all seven arms are painted live. `arms/ordnanceHeld.ts` says which picture stands where, and `gatling.ts`,
+  `flamethrower.ts` and `lobber.ts` paint each one's own parts. The gun stands by the middle of the screen on every
+  shape of it, so its barrel always runs to the reticle.
 - **The jet** (`stream.ts`) begins at the nozzle in the hand and is one body, made of the rules' own drops of fuel.
   **The ladder sight** (`scene/heavySight.ts`) runs the rules' own flight ahead, so its bead is where a grenade lands.
 - **The soldier the others see** with either weapon is in `crew/heavySoldier.ts`, and the pack on his back in
   `crew/ordnancePack.ts` ([[The Armed Soldier Stays, for Other Players to See]]).
-- **The art is baked** by `tools/stargrim/derive_ordnance.py` and `ordnance_soldier.py` from the pages' own models, with
-  the hands and the soldier cut from the game's sheets.
+- **The art**: `tools/guns/ordnance.cjs` draws the three weapons, and `tools/stargrim/derive_ordnance.py` packs them.
+  `ordnance_soldier.py` draws the soldier who carries one, from the models of the weapons' first pages and the game's
+  sheets, so from outside each still has its first look.
 - **The sounds** are on the sheet in the group "Ordnance weapons".
 
 ## The vehicles
