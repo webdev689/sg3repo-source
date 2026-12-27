@@ -4,6 +4,7 @@ import type { BossForm } from '../../rules/enemies.ts';
 import { iron, basalt, bone, gold, horn, scar, red, frost, royal, marrow } from './bossInk.ts';
 import type { Anatomy } from './guardianPose.ts';
 import { type Sculpt, type V, type Ramp, add, lerp, shade } from './guardianSculpt.ts';
+import { colony, coronet, grasp, shield, sickle } from './guardianMantle.ts';
 import { guardianHead } from './guardianHeads.ts';
 
 const { cos, sin, PI, min, max } = Math;
@@ -83,17 +84,18 @@ function ribs(g: Sculpt, m: Anatomy, form: BossForm, s: number) {
   // A double row of overlapping, keeled ribs curves under the sternum. Each row
   // lifts slightly off the red membrane as the lungs fill or the core opens.
   for (let j = 0; j < 6; j++) {
-    const tilt = 1.2 * m.breath + 0.5 * m.lift;
+    const lock = form === 'bulwark' ? shield(m, s, j) : 0;
+    const tilt = (1.2 * m.breath + 0.5 * m.lift) * (1 - lock);
     const y = 93 - j * 7.8,
       w = (slim ? 31 : swarm ? 39 : 36) - j * 2.3 + tilt;
     const end = j === 0 ? 7 : j === 1 ? 11 : 14 + (m.mask === 3 ? 2 : 0);
-    const depth = 19 + tilt;
-    const tip = side(end, y - (lord ? 16 : 11), depth + 6 + sin(j * 0.57) * 3);
+    const depth = 19 + tilt + 6 * lock;
+    const tip = side(end - (j < 2 ? 5 : 0) * lock, y - (lord ? 16 : 11) + 6 * lock, depth + 6 + sin(j * 0.57) * 3);
     const root = side(w - 6, y - 5, -9);
-    const heel = side(w + 4, y + 3, 4);
-    const angle = side(w - 2, y - 1, depth);
+    const heel = side(w + 4 + 4 * lock, y + 3, 4 + 9 * lock);
+    const angle = side(w - 2, y - 1 + 5 * lock, depth);
     const lip = side(w + 2, y - 3, 12);
-    const lip2 = side(w - 9, y - 6, depth + 2);
+    const lip2 = side(w - 9 + 3 * lock, y - 6 - 2 * lock, depth + 2);
     const boneShade = m.fall * -1.64;
     g.rod(root, lip, 5.2, 4.4, skin, -0.85 + boneShade, 4);
     scute(g, heel, lip2, tip, angle, root, metal, boneShade + 0.5 - j * 0.19);
@@ -101,6 +103,19 @@ function ribs(g: Sculpt, m: Anatomy, form: BossForm, s: number) {
     g.tri(lip, angle, lip2, shade(skin, 2 + boneShade));
     g.line(lip2, tip, 0.67, shade(blood, 3.45 + 1.58 * m.lift + 0.62 * sin(j + m.cycle)));
     g.tri(angle, lerp(lip2, angle, 0.8), lerp(tip, angle, 0.19), shade(edge, 6.56 + boneShade));
+    if (form === 'bulwark') {
+      // Lapped shield plates rotate off a pinned rib and nest alongside the
+      // lower edge of the socket. Keep the tip lateral to the exposed core.
+      const hinge = side(w, y - 2, 13);
+      const sweep = 1.42 - lock * 1.05;
+      const crest = side(w + 19 * cos(sweep), y - 1 + 6 * lock, 16 + 13 * sin(1.68 - sweep));
+      const corner = add(crest, [s * 4, -9, -4]);
+      const base = side(w - 6, y - 11, 20 + 7 * lock);
+      scute(g, angle, base, corner, crest, hinge, iron, 0.3 + lock * 0.51 - j * 0.28);
+      g.tri(base, corner, lerp(crest, base, 0.69), shade(basalt, 3.5 + lock));
+      g.line(angle, crest, 0.88, shade(red, 3.4 + lock * 3));
+      g.line(crest, corner, 1.04, shade(bone, 4.3 + lock - j * 0.31));
+    }
     if (lord || slim) g.shard(heel, side(w + 10 - j * 0.33, y + (lord ? 17 : 8), -6), 4, edge, -1 + tilt * 0.1, 4);
     if (swarm) g.shard(lip, side(w + 8, y + 4, 18), 2.9, marrow, 0.46, 3);
   }
@@ -170,7 +185,20 @@ function back(g: Sculpt, m: Anatomy, form: BossForm, s: number) {
           ? 25 + sin(j * 9) * 5
           : 44 + sin(2.1 * j + s * 0.4) * 11 - 3 * j;
     const dz = slim ? 48 + 6 * j : lord ? 26 + 4 * j : 21 + 8 * cos(j * 4);
-    const tip = side(x + dx * size, y + (dy + 5 * m.lift) * size, -13 - dz * size);
+    const lift = slim
+      ? sickle(m, s, j + 1)
+      : lord
+        ? coronet(m, s, j + 3)
+        : swarm
+          ? colony(m, j * 0.52 + s).reach
+          : shield(m, s, 6 - j);
+    const tilt = slim ? -0.23 + 0.94 * lift : lord ? 0.65 * lift : swarm ? -0.31 + 0.7 * lift : 0.3 - 1.06 * lift;
+    const wing = slim ? 23 * lift : lord ? 12 * lift : swarm ? 8 * lift : -dx * lift * 0.51;
+    const tip = side(
+      x + (dx + wing) * size,
+      y + (dy * cos(tilt) + dz * sin(tilt)) * size,
+      -13 - (dz * cos(tilt) - dy * sin(tilt)) * size,
+    );
     const r = 4.8 + 1.8 * cos(j + 1) + 1.59 * size;
     g.shard(a, tip, r, blood, gain + j * 0.04);
     if (j % 2 === 0)
@@ -204,26 +232,61 @@ function mantle(g: Sculpt, m: Anatomy, form: BossForm, s: number) {
     let tip: V;
     let r = 7.32 - 0.4 * j;
     if (form === 'ravager') {
-      tip = side(x + (27 - 1.4 * j) * reach, y + (13 - j * 1.36) * reach, 10 - 36 * reach);
+      const flip = sickle(m, s, j);
+      const angle = 0.15 + flip * 1.14;
+      const fanAngle = 0.24 + (0.73 - 0.16 * j) * flip;
+      const ray = (48 - j * 1.42) * reach;
+      const out = ray * sin(angle);
+      tip = side(x + out * cos(fanAngle), y + out * sin(fanAngle), 9 - ray * cos(angle));
+      // The hooked edge folds back over the shoulder on the return stroke.
+      const beak = side(
+        x + out * cos(fanAngle) - 9 * reach,
+        y + out * sin(fanAngle) + 13 * reach,
+        9 - ray * cos(angle) - 11 * reach,
+      );
+      g.shard(lerp(fan, tip, 0.81), beak, 4.4 * reach, frost, 0.27 + flip, 4);
+      g.tri(tip, beak, lerp(fan, tip, 0.57), shade(bone, 4 + 2 * flip));
     } else if (form === 'tyrant') {
-      tip = side(x + (9 + 2 * j) * reach, y + (17 + 8 * sin(j * 3)) * reach, 17);
+      const wave = coronet(m, s, 4 + j);
+      const spread = 0.86 - 0.12 * j + 0.81 * wave;
+      tip = side(x + 28 * cos(spread) * reach, y + 28 * sin(spread) * reach, 5 - 7 * wave);
     } else if (form === 'amalgation') {
-      tip = side(x + (17 + 3 * sin(j)) * reach, y + (9 + 6 * sin(j)) * reach, -5);
+      const clutch = colony(m, s * 2.44 + j * 0.51);
+      tip = side(x + (17 + 8 * clutch.grip) * reach, y + (4 + 14 * clutch.reach) * reach, -6 + 12 * clutch.grip);
       r = 5;
     } else {
-      tip = side(x + (9 + 3 * j) * reach, y + (32 + sin(j * 4 + s) * 6 + spark * 4) * reach, 14 - 12 * reach);
+      const lock = shield(m, s, 4 - j);
+      const arc = 1.18 - j * 0.14 + 0.83 * lock;
+      const length = (38 + 4 * cos(2.1 * j + s)) * reach;
+      tip = side(x + length * cos(arc), y + length * sin(arc), 9 + (14 * lock - 13) * reach);
       r += 2;
     }
     g.shard(fan, tip, r * (1 - 0.44 * cut), skin, 0.74 - 0.27 * j);
     g.shard(add(fan, [0, 0, 4]), lerp(fan, tip, 0.95), r * 0.56, blood, spark - 0.54, 4);
     if (!cut) g.line(add(fan, [0, 2, 4]), tip, 1, shade(edge, 5.3 + 0.73 * sin(j)));
     if (form === 'tyrant' && j < 4) {
-      const t = m.cycle + j * 0.88 + s * 0.74;
-      const y = 122 + cos(t) * 3.6 - j * 3.1 - 7 * m.lift;
-      const root = side(48 + j * 9 + cos(t * 2) * 2, y + 3 * reach - 25 * (1 - reach), -5 + sin(t) * 7);
-      const end = add(root, [s * (6 + j * 2.44) * reach, (25 - j * 3.1 + sin(t)) * reach, (-4 + 8 * sin(t)) * reach]);
-      g.shard(root, end, 4 * reach, royal, 1 + spark);
-      g.shard(root, lerp(root, end, 0.33), 3.7 * reach, gold, 0.67, 4);
+      const wave = coronet(m, s, j + 5);
+      const lag = coronet(m, s, j + 6.55);
+      const angle = 1.41 - 0.18 * j + 0.59 * lag;
+      const radius = (26 - 1.31 * j) * reach;
+      const y = 124 - j * 3.11 + wave * 17;
+      // Each floating point travels on an arched, double-jointed rail. The
+      // first pivot stays in the pauldron when the damaged pins retract.
+      const socket = side(36 + 6 * j, 102 - 2 * j, -4);
+      const knuckle = side(40 + 7 * j + 4 * wave * reach, 101 + (15 - 2 * j + 10 * wave) * reach, -12 + 5 * lag);
+      const root = side(
+        36 + 6 * j + (11 + 3 * j + 7 * wave) * reach,
+        100 - 2 * j + (y - 100 + 2 * j) * reach,
+        -9 + 16 * lag * reach,
+      );
+      g.rod(socket, knuckle, 6, 3.4, iron, 0.52, 4);
+      g.rod(knuckle, root, 3.8, 2.73, royal, 0.71 + wave, 4);
+      g.gem(knuckle, 4, 4, 4, gold, 0.18, 4);
+      g.line(add(knuckle, [0, 0, 3.4]), add(root, [0, 0, 2.45]), 0.92, shade(gold, 5.4 + wave));
+      const end = add(root, [s * radius * cos(angle), radius * sin(angle), radius * (0.43 - 0.74 * wave)]);
+      g.shard(root, end, 5.12 * reach, royal, 0.91 + lag);
+      g.shard(root, lerp(root, end, 0.41), 4.83 * reach, gold, 0.67 + wave, 4);
+      g.line(lerp(root, end, 0.17), end, 1.21 * reach, shade(royal, 6.53 + wave));
     }
   }
   collar(g, m, at, s, skin, blood, edge);
@@ -301,9 +364,10 @@ function haunch(g: Sculpt, m: Anatomy, form: BossForm) {
     switch (form) {
       case 'bulwark': {
         for (let i = 0; i < 5; i++) {
-          const y = 106 - i * 10;
-          const width = 32 - i * 1.8;
-          const z = -46 - 14 * sin(i * 0.74);
+          const lock = shield(m, s, i + 1);
+          const y = 106 - i * 10 + 7 * lock;
+          const width = 32 - i * 1.8 + 7 * lock;
+          const z = -46 - 14 * sin(i * 0.74) - 8 * lock;
           const root = side(width * 0.23, y + 9, z + 4);
           const flank = side(width + 2, y, -18);
           const point = side(5, y - 10, z - 3);
@@ -313,7 +377,7 @@ function haunch(g: Sculpt, m: Anatomy, form: BossForm) {
           g.line(ridge, lerp(ridge, flank, 0.75), 0.89, shade(red, 5.8 + swell * 0.5));
           const edge = side(7, y - 1, z + 5);
           g.shard(edge, side(9 + i * 3, y + 12 - i * 3, z - 17 + 11 * m.split), 6 - i * 0.41, red, 0.28, 4);
-          g.shard(side(21, y + 1, z + 9), side(40 - i, y + 17, z), 6.1, iron, 0.46, 4);
+          g.shard(side(21, y + 1, z + 9), side(40 - i + 11 * lock, y + 17 - 13 * lock, z), 6.1, iron, 0.46, 4);
         }
         break;
       }
@@ -328,10 +392,12 @@ function haunch(g: Sculpt, m: Anatomy, form: BossForm) {
           g.shard(bend, side(28 + j * 2, y + 11, -60 + swell), 5.1, marrow, 0.61, 4);
         }
         // Half-submerged face under the trailing web of bone.
-        const drift = sin(m.cycle + s) * 3;
+        const flex = colony(m, s * 3.4);
+        const drift = 9 * flex.reach - 3;
+        grasp(g, m, side(24, 89 + drift, -47), s, s, true);
         const face = side(16 + 3 * s, 101 + drift + 3 * s, -57 - swell);
         g.gem(face, 9, 11, 10, marrow, 1.56);
-        g.gem(add(face, [0, -6, -6]), 4, 2.73 + 1.5 * m.lift, 4, horn, -2.85, 5);
+        g.gem(add(face, [0, -6, -6]), 4, 1.94 + 3.12 * flex.grip, 4, horn, -2.85, 5);
         for (const d of sides) {
           const eye = add(face, [d * 3, 0.3, -8.6]);
           g.gem(eye, 2.31, 2.2, 2, horn, -2.52, 4);
@@ -341,8 +407,9 @@ function haunch(g: Sculpt, m: Anatomy, form: BossForm) {
       }
       case 'ravager': {
         const arch = side(16, 83, -23);
-        const spur = side(26, 78 + swell, -53);
-        const end = side(7 + 4 * m.lift, 90 + swell, -80 + 19 * m.split);
+        const spread = sickle(m, s, 6);
+        const spur = side(20 + 12 * spread, 76 + 12 * spread, -53);
+        const end = side(4 + 27 * spread, 81 + 18 * spread, -80 + 19 * m.split);
         g.rod(arch, spur, 12, 8, iron, 0.2, 5);
         g.shard(spur, end, 8.4, frost, 1, 5);
         g.shard(add(spur, [0, 4, 2]), lerp(spur, end, 0.91), 5.7, iron, 0.34);
@@ -354,10 +421,11 @@ function haunch(g: Sculpt, m: Anatomy, form: BossForm) {
       case 'tyrant': {
         for (let j = 0; j < 4; j++) {
           const x = 6 + j * 7;
-          const z = -43 + sin(m.cycle + s + j) * 4;
+          const wave = coronet(m, s, 8 + j);
+          const z = -43 - 11 * wave;
           const top = side(x, 98 - j * 3, z + 19),
             a = side(x - 6, 79, z + 2);
-          const end = side(x + j * 2, 24 + 8 * j + 2 * swell, z - 4 - j * 3);
+          const end = side(x + j * 2 + (9 + j * 2) * wave, 24 + 8 * j + 15 * wave * wave, z - 4 - j * 3 - 18 * wave);
           end[1] = max(2, end[1] - (45 - 4 * j) * m.fall);
           const ridge = side(x, 76, z - 3);
           scute(g, top, side(x + 6, 77, z + 1), end, ridge, a, j % 2 ? iron : royal, 0.23 - 0.08 * j);

@@ -116,6 +116,12 @@ snapshot. Travel along the deck advances the walk. A blocked step spends no stri
 sample the same shoulder and core tracks, including the damaged poses. The hooks land on attack frame
 nine. The vault and surface nests keep their original Bulwark presentation.
 
+Read the body as well as the lanes. Bulwark sets its knuckles and locks its shield plates.
+Ravager coils its hind legs and folds the sickles while keeping its eyes on the target.
+Amalgation drags the weight of the graft, then the smaller hands reach in sequence.
+Tyrant steps from heel to foreleg and raises the crown before bringing the arms down.
+The warning on the floor still marks the danger. A trailing hand or a dying swipe deals no extra hit.
+
 ### How many arrive
 
 Only standing soldiers in sight within 18 metres of the job increase a wave. A nearby fight reduces the

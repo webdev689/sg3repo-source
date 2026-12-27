@@ -3,6 +3,10 @@
 // Travel is measured across the floor. A planted foot moves back one unit in the
 // rig for every unit the body travels, including a strafe or retreat.
 import type { BossForm } from '../../rules/enemies.ts';
+import { collapse } from './guardianCollapse.ts';
+import { motion } from './guardianMotion.ts';
+import { gesture } from './guardianGesture.ts';
+import { strideFor } from './guardianStride.ts';
 import { lerp, type V } from './guardianSculpt.ts';
 const { sin, cos, PI, max, min, abs } = Math;
 const clamp = (n: number) => min(1, max(0, n));
@@ -45,6 +49,8 @@ export function pose(
   const ramp = (a: number, b: number) => smooth(a, b, f),
     beat = (a: number, b: number, c: number) => ramp(a, b) * (1 - ramp(b, c));
   const blow = attack ? t * 24 : raising ? -15 * (1 - t) : -25;
+  const spine = motion(form, action, t, phase, blow, mask);
+  const end = dead ? collapse(form, side, f, spine, ramp, beat) : null;
   const lift = smooth(-13, -2, blow) * (1 - smooth(1, 9, blow));
   const cock = smooth(-15, -11, blow) * (1 - smooth(-11, -6, blow));
   const drive = smooth(2, 9, blow) * (1 - smooth(12, 24, blow));
@@ -72,10 +78,12 @@ export function pose(
   const injured = lamed * (1 + 0.22 * pulse) * living;
   const stress = (0.28 + 0.48 * open) * shake * living;
   const breath = dead ? recoil + 0.7 * burst + shiver * 0.3 + 0.45 * last : pulse;
+  const stride = walk ? strideFor(form, t, gait) : null;
   const swing = walk ? sin(cycle) : 0;
-  const heave = (walk ? 4.85 * swing : 0.96 * sin(cycle)) + (1.2 * quiver + 2.2 * stress) * living;
+  const heave = (stride?.sway ?? 0.96 * sin(cycle)) + (1.2 * quiver + 2.2 * stress) * living;
   const turn = 0.015 * heave + 0.016 * hit + 0.034 * shiver + 0.14 * beat(1, 7, 16) - 0.08 * beat(14, 18, 27);
   const roll =
+    spine.bank +
     turn -
     side *
       ((alt ? 0.398 : 0.33) * list - (alt ? 0.14 : 0.267) * fall - 0.031 * bounce + 0.062 * jar - 0.08 * resistance) -
@@ -84,6 +92,7 @@ export function pose(
     0.04 * quiver +
     0.026 * strain;
   const pitch =
+    spine.pitch +
     0.08 * cock -
     0.08 * lift +
     0.104 * drive +
@@ -103,6 +112,7 @@ export function pose(
     0.67 * fall -
     0.05 * jar;
   const x0 =
+    spine.x +
     heave +
     (0.96 - 3.66 * lamed) * hit -
     side * recoil * 1.66 +
@@ -110,7 +120,9 @@ export function pose(
     side * (3.3 * kneel + 4.8 * list - 2.1 * fall + 2.55 * reach) -
     3.55 * injured;
   const y0 =
+    spine.y +
     84 +
+    (stride?.bob ?? 0) +
     1.75 * breath +
     2 * lift -
     2.3 * cock -
@@ -133,10 +145,14 @@ export function pose(
     2.58 * reach +
     6.54 * resistance +
     1.16 * strain;
-  const z0 = 5 * drive - 3 * lift - 2.83 * hit - 4 * recoil + 3.3 * list + 4.8 * fall;
+  const z0 = spine.z + 5 * drive - 3 * lift - 2.83 * hit - 4 * recoil + 3.3 * list + 4.8 * fall;
   // Rotate the articulated thorax first. Its dorsal spines and underside
   // follow the same rigid arc, even when the ventral plates touch the deck.
-  function p(x: number, y: number, z: number): V {
+  const ca = cos(spine.turn),
+    sa = sin(spine.turn);
+  function p(lateral: number, y: number, forward: number): V {
+    const x = lateral * ca + forward * sa,
+      z = forward * ca - lateral * sa;
     const u = (y - 84) * cos(pitch) - z * sin(pitch);
     return [
       x0 + x * cos(roll) - u * sin(roll),
@@ -146,6 +162,7 @@ export function pose(
   }
   const headdrop = 5.1 * beat(6, 13, 17) - 4.33 * burst + 5.5 * beat(20, 30, 42) - 3 * bounce;
   const nod =
+    spine.nod +
     -0.19 * rage +
     0.23 * inhale +
     0.066 * quiver +
@@ -177,6 +194,7 @@ export function pose(
     max(
       19.5,
       pivot[1] +
+        spine.raise +
         6 * rage -
         4 * inhale +
         1.9 * quiver +
@@ -193,11 +211,17 @@ export function pose(
         headdrop +
         3 * jar,
     ),
-    pivot[2] + 7 * drive + 4 * list + 4 * fall,
+    pivot[2] + spine.thrust + 7 * drive + 4 * list + 4 * fall,
   ];
-  function skull(x: number, y: number, z: number): V {
+  const look = spine.look + spine.turn,
+    lc = cos(look),
+    ls = sin(look);
+  function skull(lateral: number, y: number, forward: number): V {
+    const x = lateral * lc + forward * ls,
+      z = forward * lc - lateral * ls;
     const h = y * cos(nod) - z * sin(nod);
     const r =
+      spine.tilt +
       roll * 0.81 -
       side * (alt ? 0.6 : 0.247) * fall +
       0.076 * rage * sin(roarFrame * 0.66) +
@@ -215,8 +239,6 @@ export function pose(
     right = sites[1]!;
   const dx = sin(gait),
     dz = cos(gait);
-  const stride = (2 * 172 * (1 - 0.64 * abs(dx))) / 4.6;
-  const move = (h: number) => stride * (0.29 - h + smooth(0.58, 1, h));
   const arms = [],
     legs = [];
   for (const s of [-1, 1]) {
@@ -224,8 +246,8 @@ export function pose(
       limp = damage(s),
       weakened = +(s === lamed),
       sound = +(s === -lamed && lamed !== 0);
-    const step = smooth(0.58 + 0.13 * weakened, 0.987, (t + (s === 1 ? 0.5 : 0)) % 1) * PI;
-    const footfall = walk ? sin(step) * (1 - 0.56 * weakened) : 0;
+    const step = stride?.arm(s);
+    const footfall = (step?.flight ?? 0) * (1 - 0.35 * weakened);
     const delay = first ? 0 : 4;
     const give = first ? ramp(alt ? 33 : 29, 44) : ramp(alt ? 50 : 45, 58);
     const brace = first ? beat(14, 24, 35) : beat(28, 43, 55);
@@ -235,8 +257,7 @@ export function pose(
         ? 0.94 * beat(46, 50, 55) + 0.5 * beat(58, 59, 63)
         : 0
       : beat(64, 67, 71) + beat(70, 71, 74) * 0.48;
-    const u = (t + (s === 1 ? 0.5 : 0)) % 1;
-    const march = walk ? move(u) : 0;
+    const march = step?.travel ?? 0;
     const opening =
       smooth(-12 + (first ? 0 : 1) + open * 3 * Number(s === 1), -2, blow) *
       (1 - smooth(1 + (first ? 0 : 0.55), 9, blow)) *
@@ -283,13 +304,13 @@ export function pose(
           3.2 * extend +
           2.4 * extend ** 2 -
           18.3 * strike -
-          0.29 * breath +
+          0.29 * breath * (walk ? footfall : 1) +
           3.1 * limp * wilt +
           4.5 * flinch +
           1.31 * rage -
           3.64 * sound),
       25.5 +
-        13.8 * footfall +
+        (step?.lift ?? 0) * (1 - 0.32 * weakened) +
         91 * opening -
         5 * impact -
         0.85 * strike +
@@ -300,40 +321,15 @@ export function pose(
         2.14 * quiver,
       17 + march * dz + 17 * opening + 10.25 * strike + 21 * extend - 6.5 * limp * wilt + 8 * rage,
     ];
-    wrist[0] += march * dx;
+    wrist[0] += march * dx + s * (step?.out ?? 0);
     // A fully opened shell can use both hands again. Return each middle hook
     // to the strike plane despite the damaged socket droop.
     wrist[2] += 6.5 * open * strike;
     wrist[0] -= s * (0.11 * sound + 0.1 * open) * strike;
-    elbow[0] += march * dx * 0.47;
+    elbow[0] += march * dx * 0.47 + s * (step?.out ?? 0) * 0.42;
     // The path to the impact changes by guardian. Both hands arrive at the authored
     // hook marks on frame nine. The wounded brace remains planted.
-    const arc = sin(PI * smooth(-11, 9, blow)) * (1 - weakened);
-    const lead = first ? 1 : 0.38;
-    const sweep = arc * (phase === 5 ? 1.2 : 1);
-    switch (form) {
-      case 'ravager':
-        wrist[0] -= s * 21 * sweep * lead;
-        wrist[2] += 21 * sweep * lead;
-        elbow[2] += 9 * sweep;
-        wrist[1] -= 14 * arc * (1 - lead);
-        break;
-      case 'amalgation':
-        wrist[0] += s * 6 * arc;
-        wrist[2] += 10 * arc * sin(phase + blow * 0.42 + s);
-        elbow[1] += 5 * arc * sin(blow * 0.51 + s);
-        wrist[1] += 8 * arc * sin(blow * 0.51 + s);
-        break;
-      case 'tyrant':
-        wrist[0] -= s * 17 * arc;
-        wrist[1] += 13 * arc * lead;
-        wrist[2] -= 8 * arc * (1 - lead);
-        elbow[1] += 9 * arc * lead;
-        break;
-      case 'bulwark':
-        wrist[2] -= 9 * arc;
-        elbow[2] -= 5 * arc;
-    }
+    const sign = gesture(form, action, t, phase, mask, s, elbow, wrist, opening);
     // With only one working shoulder, carry the palm outside the exposed socket.
     wrist[0] += s * sound * 4.45 * smooth(1, 4, blow) * (1 - smooth(4, 7, blow));
     // Keep all three hooks above the floor until the damage tick (frame 9).
@@ -372,31 +368,28 @@ export function pose(
       wrist[1] += 2.55 * tremor + 3.49 * twitch;
       wrist[2] -= 6.5 * give + 2 * drag - 1.4 * twitch;
     }
-    const spread =
-      2.23 * lunge + 1.28 * rage + 0.75 * opening + 0.61 * footfall + 0.33 * hit + 3.2 * staggerValue(f, delay);
-    const twist = first ? -0.09 : 0.08;
+    end?.arm(s, elbow, wrist);
     arms.push({
       s,
       root,
       elbow,
       wrist,
-      opening,
-      spread,
+      opening: sign.opening,
+      spread: sign.spread,
       drive: strike,
       reach: lunge,
       impact,
       give,
       twitch,
       brace,
-      twist,
+      twist: sign.twist,
       footfall,
       drop: dead ? give : 0,
     });
     for (let i = 0; i < 2; i++) {
-      const back = i === 1,
-        h = (t + 0.5 * (s === 1 ? 1 : 0) + (back ? 0.22 : 0.72)) % 1;
-      const flight = walk ? sin(PI * smooth(0.58, 1, h)) * (1 + weakened * 0.23) : 0,
-        travel = walk ? move(h) : 0;
+      const leg = stride?.leg(s, i);
+      const flight = (leg?.flight ?? 0) * (1 + weakened * 0.23),
+        travel = leg?.travel ?? 0;
       const socket = p(s * (10 + i * 6), 53, -5 - i * 17);
       const knee: V = [
         s * (25 + 17 * i + 4 * flight + 3.9 * open * wilt + 3 * rage + weakened * 3) + x0 * 0.61,
@@ -404,8 +397,8 @@ export function pose(
         13 - 23 * i + travel * 0.55 * dz,
       ];
       const ankle: V = [
-        s * (16 + 24 * i + 2.5 * flight + 1.2 * limp * wilt),
-        12 + 13 * flight,
+        s * (16 + 24 * i + (leg?.out ?? 0) + 1.2 * limp * wilt),
+        12 + (leg?.lift ?? 0) * (1 + weakened * 0.15),
         11 - 31 * i + travel * dz,
       ];
       knee[0] += travel * dx * 0.54;
@@ -420,6 +413,7 @@ export function pose(
         ankle[0] += s * (5.8 * skid + 4 * legFall);
         ankle[2] += skid * 2 - 24 * legFall;
       }
+      end?.leg(s, i, knee, ankle);
       legs.push({ s, i, ankle, knee, socket, flight, travel, legFall });
     }
   }
@@ -427,7 +421,8 @@ export function pose(
     rupture = beat(15, 17, 23),
     fail = beat(30, 35, 43);
   const jaw = clamp(
-    0.12 +
+    spine.gape +
+      0.12 +
       1.15 * rage +
       0.22 * open * wilt +
       0.17 * stress +
@@ -445,6 +440,8 @@ export function pose(
       0.36 * last,
   );
   return {
+    form,
+    blow,
     f,
     p,
     action,
@@ -493,7 +490,4 @@ export function pose(
     heave,
     last,
   };
-}
-function staggerValue(f: number, d: number) {
-  return smooth(10 + d, 16 + d, f) * (1 - smooth(16 + d, 23 + d, f));
 }
