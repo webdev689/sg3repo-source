@@ -41,6 +41,9 @@ const fn costs(frame: Frame) -> f64 {
 /// Seconds a vehicle takes to come down, as in the chase (`dropFrame.ts` draws it), and until its engine turns.
 const LANDS: f64 = 2.39;
 const LEAVES: f64 = 0.85;
+/// Seconds after a vehicle's last round until its crew gets out of it, and until it blows up.
+const GETS_OUT: f64 = 1.5;
+const BLOWS: f64 = 5.;
 /// Seconds until a wreck is cleared.
 const BURNS: f64 = 22.;
 /// The share of a round a Meerkat's armour lets in while its breech is shut.
@@ -74,6 +77,9 @@ pub(super) struct Crew {
     pub(super) mark: Option<Mark>,
     pub(super) aim: [f64; 3],
     since: f64,
+    /// Since when it has had nothing left to fire, and whether they are out of it.
+    empty: Option<f64>,
+    out: bool,
 }
 
 /// A vehicle on its way down.
@@ -258,8 +264,13 @@ impl Conquest {
             run.sound_at("tankWake", car.x, car.z);
         }
         let manned = run.gunners().into_iter().find(|(_, gunner)| gunner.car == crew.id);
+        let dry = manned.is_none() && car.rounds()[0] == 0;
+        crew.empty = dry.then(|| crew.empty.unwrap_or(run.t));
+        if let Some(since) = crew.empty {
+            self.abandon(run, crew, &car, run.t - since);
+        }
         let (controls, hand) = match manned {
-            _ if !car.running || self.outcome.is_some() => (pilot::PARK, false),
+            _ if !car.running || dry || self.outcome.is_some() => (pilot::PARK, false),
             Some((_, gunner)) => {
                 crew.driver = Driver::default();
                 (gunner.controls, gunner.handbrake)
@@ -291,7 +302,8 @@ impl Conquest {
         if manned.is_none() || crew.gear.is_some() {
             self.clear_way(run, &car, crew.side);
         }
-        if manned.is_none() && car.running && !crew.gear.is_some_and(|gear| gear.tumbles()) && self.outcome.is_none() {
+        let fights = manned.is_none() && !dry && car.running && self.outcome.is_none();
+        if fights && !crew.gear.is_some_and(|gear| gear.tumbles()) {
             self.crew_fires(run, crew, dt);
         }
         let now = run.t;
@@ -308,6 +320,20 @@ impl Conquest {
             // What the gunner's own trigger does to its breech.
             (crew.mark, crew.rounds, crew.cool) = (None, 0, 1.);
             (crew.duty, crew.age) = if opened { (Duty::Open, since) } else { (Duty::Hold, 0.) };
+        }
+    }
+
+    /// A crew with nothing left to fire brakes, gets out beside its vehicle and blows it up.
+    fn abandon(&mut self, run: &mut Run, crew: &mut Crew, car: &Vehicle, waited: f64) {
+        if waited >= GETS_OUT && !crew.out {
+            crew.out = true;
+            let count = if car.frame == Frame::Mastiff { 1 } else { 2 };
+            self.bail_out(run, crew.side, [car.x, car.z], count);
+        }
+        if waited >= BLOWS
+            && let Some(car) = run.car(crew.id)
+        {
+            car.hp = 0.;
         }
     }
 
@@ -329,7 +355,8 @@ impl Conquest {
     }
 
     fn can_board(&self, car: &Vehicle) -> bool {
-        self.armour.crews.iter().any(|crew| crew.id == car.id && crew.gear.is_some_and(|gear| gear.settled(car, 3.)))
+        let ready = |crew: &Crew| crew.empty.is_none() && crew.gear.is_some_and(|gear| gear.settled(car, 3.));
+        self.armour.crews.iter().any(|crew| crew.id == car.id && ready(crew))
     }
 
     /// Whoever is on foot where a hull is now goes to the side of it. At speed it runs the other army down.

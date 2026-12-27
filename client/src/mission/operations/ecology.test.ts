@@ -206,13 +206,13 @@ test('the ground of each kind of planet, and what blasts leave of it, looks as i
   ];
   // The marks of the whole region's colours, then of one tile with the blasts in it.
   const looks = {
-    'juniper/sower-fen': '1a27d63b115b9e84 55eb50bb9eafd405',
-    'tern/chain-ridge': '992f512f921cea2e 10a5e04356cbe448',
-    'rusk/last-bore': 'ceee99854447423c c5c43a9088b9d859',
-    'nacre/breakwater': '22146ace1a2a1790 aa7f320981ae056e',
-    'brindle/canvas-road': 'bb11cf5bc299c282 7d1542b7981450f0',
-    'castor/rotor-beach': '6e1393612132f490 9dd33561e104f33c',
-    'thorn/needle-field': 'a714e7aa19e3be2c 998255ea42812edb',
+    'juniper/sower-fen': '0e1100b5f1b74011 fbd487b3cca486ad',
+    'tern/chain-ridge': 'c7453a978e0674a8 2ae2ddbb4ffd7e41',
+    'rusk/last-bore': '06f0ef2ced7b4a66 c5c43a9088b9d859',
+    'nacre/breakwater': 'afdcc3f874283c9a aa7f320981ae056e',
+    'brindle/canvas-road': '17b0ffa1fec303b6 1dc8fa55c7300303',
+    'castor/rotor-beach': 'ebad1dcbc0022d4c 9dd33561e104f33c',
+    'thorn/needle-field': 'c6ede6be1658d0fa 998255ea42812edb',
   };
   const seen = Object.keys(looks).map((at) => {
     const { province, seed, shape } = landing(at)!,

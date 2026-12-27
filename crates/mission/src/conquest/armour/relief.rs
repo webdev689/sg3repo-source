@@ -212,6 +212,8 @@ impl MotorPool {
             mark: None,
             aim: car.point([0., 2.4, -40.]),
             since: run.t,
+            empty: None,
+            out: false,
         };
         self.teams.push(Team {
             crew,

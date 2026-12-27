@@ -333,15 +333,14 @@ fn a_gun_a_commander_takes_runs_out_and_getting_out_brings_it_no_more() {
     let (mut run, id) = with(Frame::Meerkat, Side::Ours, 30.);
     manned(&mut run, id);
     change(&mut run, |_, run| run.car(id).expect("the vehicle").turret.spent = 30);
-    quiet(&mut run, 12., FIRE);
-    assert_eq!(car(&run, id).turret.spent, 31, "its last round, and no more");
     quiet(&mut run, 0.1, Held::default());
     quiet(&mut run, 0.6, USE);
     assert!(run.gunner.is_none(), "out of it");
     quiet(&mut run, 0.1, Held::default());
     manned(&mut run, id);
-    quiet(&mut run, 6., FIRE);
-    assert_eq!(car(&run, id).turret.spent, 31, "still none");
+    assert_eq!(car(&run, id).turret.spent, 30, "still one");
+    quiet(&mut run, 12., FIRE);
+    assert_eq!(car(&run, id).turret.spent, 31, "its last round, and no more");
 }
 
 /// The same occupied Panther under rifle fire, with and without a radio link to the ship.
@@ -359,7 +358,8 @@ fn watched_panther(radio: bool) -> (Run, u32, bool) {
         }
     });
     let (mut aimed, mut rail) = (false, false);
-    for _ in 0..60 * 20 {
+    // Two riflemen walking about it take some half a minute to call the ship.
+    for _ in 0..60 * if radio { 45 } else { 20 } {
         change(&mut run, |fight, run| {
             fight.friends.clear();
             fight.armies.iter_mut().for_each(super::super::army::Army::rest);
@@ -370,6 +370,9 @@ fn watched_panther(radio: bool) -> (Run, u32, bool) {
         rail |= run.works.strikes.iter().any(|strike| {
             strike.piece == RAILCANNON && matches!(strike.by, crate::ordnance::Caller::Observer(Side::Theirs, _))
         });
+        if rail {
+            break;
+        }
     }
     assert!(aimed);
     (run, id, rail)
@@ -389,8 +392,7 @@ fn riflemen_aim_at_whoever_has_a_vehicles_gun_and_its_hull_takes_it() {
 fn those_riflemen_can_call_the_railcannon_on_a_stationary_driver() {
     let (mut run, id, rail) = watched_panther(true);
     assert!(rail, "a visible stationary Panther merits a railcannon strike");
-    // The call may only just have cleared the radio at 20 s. Give that order its full
-    // lock and descent, keeping the same driver stationary and the reinforcement queue closed.
+    // Give that order its full lock and descent, keeping the same driver stationary and the reinforcement queue closed.
     for _ in 0..60 * 3 {
         if !car(&run, id).alive() || !run.works.strikes.iter().any(|strike| strike.piece == RAILCANNON) {
             break;
@@ -756,6 +758,8 @@ fn a_clear_pad_facing_a_wall_is_not_a_departure_route() {
     assert!(Fall { yaw: core::f64::consts::PI, ..fall }.departure(&run));
 }
 
+#[path = "empty_tests.rs"]
+mod empty;
 #[path = "mastiff_tests.rs"]
 mod mastiff;
 
@@ -776,7 +780,7 @@ fn a_hidden_section_does_not_screen_a_visible_flanker_from_the_gunner() {
 }
 
 #[test]
-fn taking_a_gun_inherits_the_crews_reload_but_keeps_the_commanders_stock() {
+fn taking_a_gun_inherits_the_crews_reload_and_what_is_left_of_its_rounds() {
     let (mut run, id) = range(Frame::Meerkat, false);
     let mut gunner = crew(&run, id);
     gunner.duty = Duty::Warn;
@@ -784,9 +788,9 @@ fn taking_a_gun_inherits_the_crews_reload_but_keeps_the_commanders_stock() {
     gunner.aim = car(&run, id).point([0., 1., -42.]);
     change(&mut run, |fight, run| fight.crew_fires(run, &mut gunner, 1. / 60.));
     assert_eq!(gunner.duty, Duty::Open);
+    assert_eq!(car(&run, id).turret.spent, 1, "the crew's own shell");
     manned(&mut run, id);
     assert!(run.pull(id).is_none());
-    assert_eq!(car(&run, id).turret.spent, 0);
     quiet(&mut run, 2., FIRE);
-    assert_eq!(car(&run, id).turret.spent, 1);
+    assert_eq!(car(&run, id).turret.spent, 2);
 }

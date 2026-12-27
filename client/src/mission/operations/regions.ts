@@ -17,6 +17,10 @@ export type Landmark = XZ & {
   access: Station;
   city?: CityPlace;
 };
+/** Half the width of the graded way in to a place, and of the wheel tracks worn along it, metres. The foot of the bank
+ *  on either side of it is too steep to stand on, so an army has some 12 m of it. */
+const wayIn = 10,
+  track = 6;
 /** Metres from a landmark's edge: its circle, or a city's walls. */
 export const gapTo = (h: XZ & { radius: number; city?: CityPlace }, x: number, z: number) =>
   h.city ? h.city.gap(x, z) : Math.hypot(x - h.x, z - h.z) - h.radius;
@@ -307,16 +311,17 @@ export function generateRegion(
     round(h, reach + 6, (x, z, k) => {
       const u = x - h.x,
         v = z - h.z,
-        down = -u * dir + v * back;
+        down = -u * dir + v * back,
+        across = Math.abs(u * back + v * dir);
       if (u * u + v * v < span * span) reserved[k] = 2;
       if (
         down > h.radius &&
         down < reach &&
-        Math.abs(u * back + v * dir) < 6 &&
+        across < wayIn &&
         lanes[k]! > 11 &&
         !pads.some((p) => p !== h && Math.hypot(p.x - x, p.z - z) < ('radius' in p ? p.radius : 37) + 6)
       ) {
-        reserved[k] = 3;
+        reserved[k] = across < track ? 3 : 2;
         const t = Math.min(1, Math.max(0, (down - h.radius) / (reach - h.radius - 10)));
         heights[k] = h.y + (h.access.y - h.y) * t * t * (3 - 2 * t);
       }

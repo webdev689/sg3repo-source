@@ -304,6 +304,8 @@ impl Conquest {
                 mark: None,
                 aim: car.point([0., 2.4, -40.]),
                 since: now,
+                empty: None,
+                out: false,
             });
             self.clear_way(run, &car, side);
         }

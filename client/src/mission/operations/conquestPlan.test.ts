@@ -87,6 +87,22 @@ test('five posts stand apart on the field, each with a way to the next, and the 
   }
 });
 
+test('an army comes to every post by a way 10 m broad, not in file up a footpath', () => {
+  // One footpath was the only way up to a post of each of these.
+  for (const at of ['rusk/battery-hill', 'tern/cold-harbor', 'vigil/drum-hill']) {
+    const { posts, ground } = planned([at, 2, { ours: 'Jovian', theirs: 'Saturnian', attacks: true, garrison: null }]);
+    const broad = ground.room.map((room, id) => {
+      for (let n = 0; n < 25; n++)
+        if (ground.closed[ground.step(id, (n % 5) - 2, Math.floor(n / 5) - 2)] !== 0) return 0;
+      return Number(room === 2);
+    });
+    const by = ({ x, z }: XZ, mark: number) =>
+      broad.findIndex((of, id) => of === mark && distance(ground.place(id), { x, z }) <= postRadius * 1.5);
+    ground.flood(by(posts[0]!, 1), 1, 2, broad);
+    for (const post of posts) assert.ok(by(post, 2) >= 0, `${at}: ${post.name}`);
+  }
+});
+
 test('every post has something to fight from, and none of it stands in the way of the vehicles or a landing', () => {
   let lanes = 0;
   for (const { at, plan } of made) {

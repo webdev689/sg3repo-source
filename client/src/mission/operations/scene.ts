@@ -55,10 +55,6 @@ export function operationScene(
   const chunk = 32,
     tiles = (count - 1) / chunk;
   const deploy = op.itinerary[0]!;
-  const soil = (x: number, z: number) => {
-    const at = (v: number) => Math.min(count - 1, Math.max(0, Math.round((v + extent) / step)));
-    return paint.albedo[at(z) * count + at(x)]!;
-  };
   const earth = earthOf(op, paint);
   const escorts: number[] = [];
   let heading: number | undefined;
@@ -187,7 +183,7 @@ export function operationScene(
         op.roads.forEach((road, i) => {
           if (!road.street) paving(g, road, op.seed, i, op, undefined, earth);
         });
-        trailMarkers(g, op, soil);
+        trailMarkers(g, op);
         gridLink(g, op);
         snowShed(g, op.tunnel);
       },

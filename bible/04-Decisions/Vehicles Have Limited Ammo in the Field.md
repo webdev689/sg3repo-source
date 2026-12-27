@@ -34,7 +34,8 @@ Rank 3 gives each half as many again
 - **The rounds stay with the vehicle.** Whoever takes its gun next has what is left.
 - **An empty one still drives**, and still runs enemies down. Its gun clicks, its crosshair goes red, and the display
   says it has no ammo.
-- **The same holds for a gun a commander takes in a fight for command posts.** The armies' own crews never run out, and
-  neither does the Panther in the intro's chase, which is scripted.
+- **The same holds for a gun a commander takes in a fight for command posts**, and for the armies' own crews, who leave
+  an empty vehicle and destroy it ([[A Vehicle Out of Ammo Is Left by Its Crew and Destroyed]]). The Panther in the
+  intro's chase, which is scripted, never runs out.
 
 See [[Called Vehicles]].

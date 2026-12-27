@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import type { FieldG, G, Picture, Point } from '../render/g.ts';
+import type { FieldG, Picture, Point } from '../render/g.ts';
 import { distance } from './land.ts';
 import { paving, roadStyle, trailMarkers } from './lanes.ts';
 import type { Operation } from './layout.ts';
@@ -183,22 +183,15 @@ test('the Timberline loop and island network both retain rough alternatives besi
   }
 });
 
-test('a winding footpath remains a uniform distance above each underlying triangle', () => {
+test('a footpath is worn into the ground and marked by posts, with nothing laid over the ground', () => {
   const terrain = generateRegion(provinces[1], 1041);
-  let faces = 0;
-  const g: Pick<G, 'tri' | 'box'> = {
-    box() {},
-    tri(a, b, c) {
-      faces++;
-      const gap = (p: Point) => p[1] - terrain.height(p[0], p[2]);
-      const mid: Point = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
-      const lift = gap(mid);
-      assert.ok(lift > 0.02 && lift < 0.05);
-      for (const p of [a, b, c]) assert.ok(Math.abs(gap(p) - lift) < 1e-6, 'trail crossed terrain crease');
-    },
+  let posts = 0;
+  const g = {
+    box: () => void posts++,
+    tri: () => assert.fail('a flat strip lies on the ground'),
   };
-  trailMarkers(g as G, terrain);
-  assert.ok(faces > 500);
+  trailMarkers(g, terrain);
+  assert.ok(posts > 0);
 });
 
 test('a bridge panel has a single continuous wall on either side and piers meet the actual bed', () => {

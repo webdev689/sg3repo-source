@@ -13,7 +13,7 @@ export type Orders = {
   hold?: Pick<HoldPlan, 'core' | 'gates' | 'landing' | 'exit' | 'finds'>;
 };
 
-/** Feet cut the survey grid's corners. Both the painted path and the clearing follow the same line. */
+/** Feet cut the survey grid's corners. Both the marker posts and the clearing follow the same line. */
 export function footpath(trail: readonly XZ[]) {
   return trail.map((v, j) => {
     const span = trail.slice(Math.max(0, j - 2), j + 3);

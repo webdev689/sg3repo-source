@@ -159,7 +159,7 @@ test('every state of the runs played, in the opening and on each kind of mission
     ['primary', 'utility', 'utility'],
   );
   for (const [place, ticks, goers, brought] of [
-    ['open&at=juniper/sower-fen&level=5', 6000, chained, ['strafe', 'lobber', 'beam', 'flamethrower']],
+    ['open&seed=51&level=5', 6000, chained, ['strafe', 'lobber', 'beam', 'flamethrower']],
     ['hold&seed=7031&level=4', 1800, menders, ['panther', 'barrage', 'railcannon', 'meerkatLauncher']],
     ['conquest&at=calyx/battle-reef&level=2', 2400, menders, ['walking', 'meerkatAuto', 'pantherSupply', 'gatling']],
   ] as const) {
