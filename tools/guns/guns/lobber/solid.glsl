@@ -55,10 +55,12 @@ vec2 solid(vec3 p) {
       float(AMBER) + (hz < .42 ? DARK : 0.)));
   d = near(d, part(length(vec3(x - .0370, y - .0060, abs(z - .0650) - .0750)) - .0040, BRASS));
 #ifdef AIMED
-  // The ladder raised: a block it hinges on with amber pins, two posts, a hook in at the top of each, open between.
-  d = near(d, part(slab(p, -.0200, .0200, .0280, .0420, .0420, .0580, .0016), PLATE));
-  d = near(d, part(slab(vec3(ax, y, z), .0130, .0170, .0320, .0385, .0390, .0440, .0006), AMBER));
-  d = near(d, part(slab(vec3(ax, y, z), .0142, .0174, .0400, .0820, .0470, .0510, .0006), STEEL));
+  // The ladder raised: a block it hinges on with amber pins, two posts, a hook in at the top of each. What would stand
+  // up behind the block, between the posts, is cut along the eye's own line: a grenade is lobbed onto what is seen there.
+  d.x = max(d.x, y - .0640 + .2836 * (z + .0750));
+  d = near(d, part(slab(p, -.0200, .0200, .0235, .0375, .0420, .0580, .0016), PLATE));
+  d = near(d, part(slab(vec3(ax, y, z), .0130, .0170, .0275, .0340, .0390, .0440, .0006), AMBER));
+  d = near(d, part(slab(vec3(ax, y, z), .0142, .0174, .0355, .0820, .0470, .0510, .0006), STEEL));
   d = near(d, part(slab(vec3(ax, y, z), .0092, .0174, .0800, .0832, .0470, .0510, .0008), STEEL));
 #else
   // The ladder, low over the frame at rest.

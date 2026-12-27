@@ -2,7 +2,9 @@
 module.exports = {
   name: 'Lobber',
   variant: 3,
-  mag: { solid: 'mag.glsl', turns: true, ink: require('./ink.js') },
+  mag: { solid: 'mag.glsl', turns: true, aimed: ['basic'], ink: require('./ink.js') },
+  // Down the ladder its bead is the mission's own, which rides where a grenade would land.
+  aim: { rows: 116, ink: () => {} },
   moves: require('./moves.js'),
   eye: [0, 0.064, -0.075],
   slants: { stock: [-0.3, -0.03] },
