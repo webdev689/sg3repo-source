@@ -194,7 +194,7 @@ the commander's currencies stay along the top.
 
 ## Limits
 
-- Armor and helmets do not exist in the game yet, and there is one kind of throwable.
+- Armor and helmets do not exist in the game yet.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
 - The arrival over Sol Court draws the upgraded hull for everyone, as its shape is part of the city's art. The

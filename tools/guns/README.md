@@ -194,7 +194,7 @@ node outfitting.cjs out out/coded-guns/fits.json
 node field/build.cjs
 python3 -B field/actors.py "$ARMORY" --check
 python3 -B field/actors.py "$ARMORY" --output out/coded-guns/actors.bin
-python3 -B ../stargrim/pack_guns.py out/coded-guns out/Stargrim-Coded-Guns-R2.zip
+python3 -B ../stargrim/pack_guns.py out/coded-guns out/Stargrim-Coded-Guns-R5.zip
 ```
 
 - `mission.cjs` takes the names of the guns to draw. All twenty are needed before `mission.py` packs them. Run it for
@@ -204,7 +204,7 @@ python3 -B ../stargrim/pack_guns.py out/coded-guns out/Stargrim-Coded-Guns-R2.zi
   Node 22.24.0, Pillow 13.0.0 and Playwright 1.63.0.
 - `pack_guns.py` makes the same zip of the same files, and prints its row for `packs.tsv` and for
   `tools/stargrim/delivery.tsv`. Give the zip the next number after the pinned one: the release keeps every pack.
-- Put the zip on the release a deploy fetches it from: `gh release upload sg3-handoff-1 out/Stargrim-Coded-Guns-R2.zip`.
+- Put the zip on the release a deploy fetches it from: `gh release upload sg3-handoff-1 out/Stargrim-Coded-Guns-R5.zip`.
 - Then set the bytes and hashes of the files `derive_armory.py` makes of it in `client/src/platform/art.ts`
   (`bible/05-Procedures/Checking the Stargrim Builds.md`).
 

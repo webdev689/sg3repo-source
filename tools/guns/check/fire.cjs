@@ -13,16 +13,20 @@ const { chromium } = require('playwright'),
       args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
     });
   let bad = 0;
-  // Every gun there is, and both frames of one that burns another way on each. Saturnian's are in saturnian-fire.cjs.
+  // Every gun but the ordnance weapons, whose shot is not on this page, and both frames of one that burns another way
+  // on each. Saturnian's are in saturnian-fire.cjs.
+  const heavy = ['gatling', 'flamethrower', 'lobber'];
   const both = ['firmament', 'oracle', 'warden', 'undertow', 'insurgent', 'carmine'];
-  const cases = readdirSync(path.join(__dirname, '../guns')).flatMap((name) =>
-    both.includes(name)
-      ? [
-          [name, 0],
-          [name, 1],
-        ]
-      : [[name]],
-  );
+  const cases = readdirSync(path.join(__dirname, '../guns'))
+    .filter((name) => !heavy.includes(name))
+    .flatMap((name) =>
+      both.includes(name)
+        ? [
+            [name, 0],
+            [name, 1],
+          ]
+        : [[name]],
+    );
   for (const [g, frame] of cases) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(g)) continue;
     const c = await b.newContext({ viewport: { width: 1000, height: 800 } }),

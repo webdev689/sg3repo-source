@@ -1,5 +1,5 @@
 """Put the three files tools/guns draws for the mission in one zip, and print the rows that pin it:
-`pack_guns.py out/coded-guns out/Stargrim-Coded-Guns-R2.zip`."""
+`pack_guns.py out/coded-guns out/Stargrim-Coded-Guns-R5.zip`."""
 from hashlib import sha256
 from pathlib import Path
 import sys

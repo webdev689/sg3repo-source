@@ -8,8 +8,8 @@ code:
 
 A gun drawn in code has the detail of the Flamethrower and the Lobber, and is made in the same steps as they were. This
 holds for every gun drawn in code, in the hand, aimed and in the inventory. The four foundries' twenty guns are all
-drawn so ([[The Coded Guns Are the Game's Guns]]), and the Gatling keeps its finished art. Where the gun points is in
-[[Weapon Perspective]].
+drawn so ([[The Coded Guns Are the Game's Guns]]), and so are the three ordnance weapons
+([[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]]). Where the gun points is in [[Weapon Perspective]].
 
 ## The guidelines
 
