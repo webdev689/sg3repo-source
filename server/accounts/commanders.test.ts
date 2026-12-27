@@ -11,7 +11,9 @@ function world() {
   const idOf = async (token: string) =>
     ((await made.ask('GET', '/v1/me', { token })).body['account'] as { id: string }).id;
   const keep = async (token: string, slot: number, alias: string) =>
-    assert.ok(await keepSave(database, await idOf(token), savedGame(slot), JSON.stringify({ alias }), made.clock.now));
+    assert.ok(
+      await keepSave(database, await idOf(token), savedGame(slot), JSON.stringify({ alias }), made.clock.now, true),
+    );
   const listed = async (token: string) => (await made.ask('GET', '/v1/commanders', { token })).body;
   const dropped = (token: string, slot: unknown) =>
     made.ask('POST', '/v1/commanders/delete', { token, body: { slot } });
@@ -25,7 +27,7 @@ test('a new player has four empty slots, and a commander from before the slots s
     account: { id: await idOf(token), username: null, discord: false },
     files: [null, null, null, null],
   });
-  await keepSave(database, await idOf(token), 'hollow-orbit.3', '{"alias":"Kestrel"}', clock.now);
+  await keepSave(database, await idOf(token), 'hollow-orbit.3', '{"alias":"Kestrel"}', clock.now, true);
   assert.deepEqual((await listed(token))['files'], ['{"alias":"Kestrel"}', null, null, null]);
 });
 

@@ -57,14 +57,18 @@ test('an account is deleted with its password, its saves and sessions with it, a
   const { ask, deps, named, rows, signIn } = accounts();
   const token = await named('Mariner');
   const { id } = (await ask('GET', '/v1/me', { token })).body['account'] as { id: string };
-  assert.equal(await keepSave(deps.database, id, 'hollow-orbit.3', '{}', 1), true);
+  assert.equal(await keepSave(deps.database, id, 'hollow-orbit.3', '{}', 1, true), true);
   const remove = (body: unknown) => ask('POST', '/v1/account/delete', { token, body });
   assert.equal((await remove({})).status, 403);
   assert.equal((await remove({ password: 'not the one' })).status, 403);
   assert.equal(await rows('accounts'), 1);
   assert.equal((await remove({ password: PASSWORD })).status, 200);
   for (const table of ['accounts', 'sessions', 'saves']) assert.equal(await rows(table), 0, table);
-  assert.equal(await keepSave(deps.database, id, 'hollow-orbit.3', '{}', 2), false, 'a room still up keeps nothing');
+  assert.equal(
+    await keepSave(deps.database, id, 'hollow-orbit.3', '{}', 2, true),
+    false,
+    'a room still up keeps nothing',
+  );
   assert.equal((await signIn('Mariner')).status, 401);
   await named('Mariner');
 });

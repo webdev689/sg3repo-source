@@ -6,6 +6,7 @@ import {
   fitAt,
   footprint,
   moveCargo,
+  roomToBreak,
 } from '../../../shared/cargo.ts';
 import { type CargoPanel, type Locker, cargoName, cargoDialog, cells, inspectCargo } from './cargoPanel.ts';
 import { inspect } from './inspect.ts';
@@ -199,6 +200,8 @@ export function cargoDesk(
       returnFocus = action === 'confirm' ? undefined : action;
       return send({ action: action === 'confirm' ? 'dismantle' : action, item: slot.id, from: bay.key });
     }
+    if (action === 'dismantle' && !aboard && !roomToBreak(bay.grid, slot))
+      return say('No room for its materials. Free one cell first.');
     if (action === 'dismantle' || action === 'cancel') {
       confirming = action === 'dismantle';
       const detail = body.querySelector<HTMLElement>('.cgInfo')!;

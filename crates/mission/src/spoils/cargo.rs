@@ -5,6 +5,10 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
+#[cfg(test)]
+#[path = "cargo_tests.rs"]
+mod tests;
+
 /// What breaking something down leaves, in the order of the manifest's yields.
 pub(super) const MATERIALS: [&str; 3] = ["material", "highGrade", "anomalous"];
 
@@ -202,7 +206,9 @@ impl Grid {
 }
 
 /// See cargoCommand in shared/fieldCargo.ts. Validate before removing, including moves within a grid.
-/// An item broken down in the field leaves a cell of each material where the item itself lay.
+/// An item broken down in the field leaves a cell of each material where the item itself lay. A handgun covers two
+/// cells and an Isotope one leaves three materials: what is over goes in the first free cell, and with none it stays
+/// whole.
 pub(super) fn apply(word: u32, pack: &mut Grid, mut source: Option<&mut Grid>, scrap: [Option<Slot>; 3]) -> bool {
     let origin = word & 256 != 0;
     let dest = word & 128 != 0;
@@ -213,18 +219,24 @@ pub(super) fn apply(word: u32, pack: &mut Grid, mut source: Option<&mut Grid>, s
     match (word >> 15) & 3 {
         2 => item.locked = !item.locked,
         3 if !item.locked && item.gain != [0; 3] => {
-            let mut left = Vec::new();
-            for (n, slot) in scrap.into_iter().enumerate().filter(|&(n, _)| item.gain[n] > 0) {
+            let mut rest = from.clone();
+            let item = rest.items.remove(index);
+            let (wide, tall) = item.size();
+            let left = scrap.into_iter().enumerate().filter(|&(n, _)| item.gain[n] > 0);
+            for (cell, (n, slot)) in left.enumerate() {
                 let Some(mut slot) = slot else { return false };
-                let cell = left.len() as u32;
-                let wide = item.size().0;
-                (slot.x, slot.y, slot.count) = (item.x + cell % wide, item.y + cell / wide, item.gain[n]);
+                let at = cell as u32;
+                (slot.x, slot.y, slot.count) = (item.x + at % wide, item.y + at / wide, item.gain[n]);
                 if !item.id.starts_with("field-") {
                     slot.id = alloc::format!("field-scrap{n}-{}", item.id);
                 }
-                left.push(slot);
+                if at < wide * tall {
+                    rest.items.insert(index + cell, slot);
+                } else if !rest.stow(slot) {
+                    return false;
+                }
             }
-            from.items.splice(index..=index, left);
+            *from = rest;
         }
         1 => {
             let mut moved = item.clone();

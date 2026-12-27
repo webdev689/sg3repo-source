@@ -2,7 +2,7 @@
 import type { UtilityItem } from '../arms/fieldUtility.ts';
 import { gearPosition, gearRow, keycap, type InputMode as Mode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
-import { patchable } from '../../platform/fieldSoldier.ts';
+import { patchable, utilityStock } from '../../platform/fieldSoldier.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
 import type { ItemArt } from '../../platform/loot.ts';
 import { inMission, pauseContext, type Deployment } from '../../platform/missionAccess.ts';
@@ -44,7 +44,7 @@ export function equipment(run: State, file: File) {
   // This is the field inventory. Secured goods and retired plate stacks never count.
   // A single demolition charge does not unlock the field medkit menu.
   const utility = stageOf(run.step).frags && inMission(run.step, file.practice, file.drill);
-  const stock = utility ? (run.utility?.stock ?? file.haul?.field.medkit.reduce((sum, n) => sum + n, 0) ?? 0) : 0;
+  const stock = utility ? utilityStock(run, file) : 0;
   return {
     utility,
     // The utility slot names its key where it opens the pack or hands over the tool, and wherever a patch would heal.

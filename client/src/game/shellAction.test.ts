@@ -187,6 +187,24 @@ test('a second trigger can fire through held sights on desktop, touch and gamepa
   assert.ok(pressed.aim && pressed.fire && off.aim && !off.fire);
 });
 
+test('with the issued Medpatches used up, the spares in the pack still answer the key, the pad and the slot', () => {
+  const field = { credits: 2, alloy: 0, plate: [], medkit: [0, 0, 0, 0, 0] };
+  const item = { kind: 'medkit', grade: 1, phase: 'idle', ms: 0 } as const;
+  const left = (stock: number) => {
+    const { shell } = shellAt('pad', {
+      utility: { held: false, stock, item },
+      profile: fileOf({ haul: { bank: field, field } }),
+    });
+    painted(shell);
+    hear(shell, [key('f')], VIEW);
+    controls(shell, padOf([14]));
+    hear(shell, [pointer('down', 'touch', 195, 352), pointer('up', 'touch', 195, 352)], VIEW);
+    return shell.take();
+  };
+  assert.deepEqual(left(2), { acts: ['utility', 'utility', 'utility'] });
+  assert.deepEqual(left(0), {});
+});
+
 test('a click shorter than a worker frame is taken for just one tick and blur cancels it', () => {
   const { shell } = shellAt('breach');
   painted(shell);
