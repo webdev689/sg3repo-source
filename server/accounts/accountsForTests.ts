@@ -26,6 +26,7 @@ export function accounts(discord: DiscordApp | null = null) {
     signIns: { limit: () => Promise.resolve({ success: true }) },
     tokens: { limit: () => Promise.resolve({ success: true }) },
     networks: { limit: () => Promise.resolve({ success: true }) },
+    chats: { limit: () => Promise.resolve({ success: true }) },
     pages: '',
     commit: '',
     discord,

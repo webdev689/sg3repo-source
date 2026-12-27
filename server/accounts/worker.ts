@@ -19,6 +19,7 @@ interface Env {
   readonly SIGN_INS: RateLimit;
   readonly TOKENS: RateLimit;
   readonly NETWORKS: RateLimit;
+  readonly CHATS: RateLimit;
   readonly PAGES: string;
   readonly COMMIT: string;
   readonly DISCORD_CLIENT_ID: string;
@@ -91,7 +92,8 @@ export class ForBot extends WorkerEntrypoint<Env> {
 
 export default {
   fetch(request, env) {
-    const counts = { signIns: env.SIGN_INS, tokens: env.TOKENS, networks: env.NETWORKS };
+    const { SIGN_INS: signIns, TOKENS: tokens, NETWORKS: networks, CHATS: chats } = env;
+    const counts = { signIns, tokens, networks, chats };
     const { DISCORD_CLIENT_ID: id, DISCORD_CLIENT_SECRET: secret } = env;
     const discord = id && secret ? { id, secret, fetch: fetch.bind(globalThis) } : null;
     const said = { pages: env.PAGES, commit: env.COMMIT, discord };

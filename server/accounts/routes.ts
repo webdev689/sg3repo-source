@@ -34,15 +34,16 @@ import { ROOM, newTicket } from './tickets.ts';
 import { council, war } from './war.ts';
 
 /** What the API runs on: the database, the clock, Cloudflare's counts by address (of sign-ins and new guests, and of
- *  asks that show a token) and by network (of every ask either counts), the pages it lets in (`pageAllowed`), the
- *  commit the deploy came from, which the health answer names so the deploy can tell its own code answers, and the
- *  Discord app, null where its keys are not set. */
+ *  asks that show a token) and by network (of every ask either counts, and chat's apart), the pages it lets in
+ *  (`pageAllowed`), the commit the deploy came from, which the health answer names so the deploy can tell its own code
+ *  answers, and the Discord app, null where its keys are not set. */
 export interface Deps {
   readonly database: Db;
   readonly now: () => number;
   readonly signIns: Counter;
   readonly tokens: Counter;
   readonly networks: Counter;
+  readonly chats: Counter;
   readonly pages: string;
   readonly commit: string;
   readonly discord: DiscordApp | null;
@@ -60,8 +61,9 @@ export interface Asked {
 interface Common {
   readonly method: 'GET' | 'POST';
   readonly path: string;
-  /** The count of Cloudflare's it meets first, by address, or none. Every one is followed by the count by network. */
-  readonly atCloudflare: 'signIns' | 'tokens' | null;
+  /** The count of Cloudflare's it meets first, by address, or none, and then the count by network. Open chat has one
+   *  count alone, by network, so what it asks slows nobody's game. */
+  readonly atCloudflare: 'signIns' | 'tokens' | 'chats' | null;
   readonly limits: readonly Limit[];
 }
 
@@ -279,7 +281,7 @@ export const ROUTES: readonly Route[] = [
   // Asked every half minute by each game played, so nothing here is counted in the database.
   { method: 'POST', path: '/v1/social', auth: 'live', atCloudflare: 'tokens', limits: [], answer: social },
   // Reads occur while the player has chat open. The insert counts sent lines across all channels.
-  { method: 'POST', path: '/v1/chat', auth: 'live', atCloudflare: 'tokens', limits: [], answer: chat },
+  { method: 'POST', path: '/v1/chat', auth: 'live', atCloudflare: 'chats', limits: [], answer: chat },
   {
     method: 'POST',
     path: '/v1/chat/report',

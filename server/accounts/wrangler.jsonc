@@ -31,6 +31,8 @@
     { "name": "SIGN_INS", "namespace_id": "4501", "simple": { "limit": 10, "period": 60 } },
     { "name": "TOKENS", "namespace_id": "4503", "simple": { "limit": 240, "period": 60 } },
     { "name": "NETWORKS", "namespace_id": "4504", "simple": { "limit": 480, "period": 60 } },
+    // Open chat asks every three seconds in each of a player's two channels: 960 has room for 24 with it open.
+    { "name": "CHATS", "namespace_id": "4506", "simple": { "limit": 960, "period": 60 } },
   ],
   // Housekeeping on the hour (housekeeping.ts), never on a player's request.
   "triggers": { "crons": ["0 * * * *"] },
