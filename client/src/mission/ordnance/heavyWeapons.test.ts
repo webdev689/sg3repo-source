@@ -124,4 +124,8 @@ test('a remote jet follows its own fresh muzzle without moving any simulated fue
   assert.equal(blooms, 1);
   assert.equal(jet.count, 1);
   assert.ok(data[0]! > 0.99);
+  jet.count = 0;
+  const low = [1, 0, -3, 15.6, 0, 0, 0.988, 0.3, 1, 0.2, 0, 2];
+  stream(layer, [low], 1, 2, { ...nozzle, press: 0.2 }, () => undefined, true);
+  assert.ok(Math.abs(data[0]! - 0.1872) < 0.02);
 });

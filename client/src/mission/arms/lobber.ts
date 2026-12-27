@@ -88,11 +88,10 @@ const ROUND = [
   [1, 2],
 ] as const;
 
+type DrumMotion = Pick<Drum, 'clip' | 'frame' | 'aim' | 'since' | 'steady'>;
+
 /** Where the baked view stands in this frame. Down the ladder nothing sways, or its marks would lie. */
-export function drumPose(
-  { moves, lobber }: OrdnanceArt,
-  o: Pick<Drum, 'clip' | 'frame' | 'aim' | 'since' | 'steady'>,
-) {
+export function drumPose({ moves, lobber }: OrdnanceArt, o: DrumMotion) {
   const aimed = /ADS|AimWalk/.test(o.clip);
   const [idle, sight] = [moves['Idle']![0]!, lobber['ADS']![0]!];
   const move: Move = aimed ? sight : ((lobber[o.clip] ?? moves[o.clip])?.[o.frame] ?? idle);
@@ -180,7 +179,7 @@ export function drawDrum(board: Board, art: OrdnanceArt, o: Drum): void {
   // where it would not have armed.
   if (!gone && port.dial)
     board.figures(String(rounds), round(port.dial[0] + dx) - 1, round(port.dial[1] + dy) - 2, rounds ? MINT : RED);
-  const { sight } = o;
+  const sight = rounds > 0 && !swap ? o.sight : undefined;
   const [gx, gy] = [GLASS[view][0] + dx, GLASS[view][1] + dy];
   const plate = ramp[MADE.plate]!;
   for (let y = 0; y < 11; y++)
@@ -192,9 +191,9 @@ export function drawDrum(board: Board, art: OrdnanceArt, o: Drum): void {
       board.dot(gx - 7 + x, gy - 5 + y, rim ? RIM : edge ? metal : y === 2 ? [24, 46, 50] : DIAL);
     }
   chambers(board, gx, gy, gone ? undefined : rounds);
-  const range = sight && !swap && sight.far < 99.5 ? String(round(sight.far)) : '--';
+  const range = sight && sight.far < 99.5 ? String(round(sight.far)) : '--';
   board.figures(range, gx + 1 - range.length * 2, gy - 2, range === '--' ? [74, 112, 112] : sight!.armed ? MINT : RED);
-  if (aimed && port.ladder && !swap && sight) ladder(board, art, port.ladder, dx, dy, sight);
+  if (aimed && port.ladder && sight) ladder(board, art, port.ladder, dx, dy, sight);
 }
 
 /** A rung for each distance, the nearest to where the grenade would land lit, and a bead that rides where it will. */

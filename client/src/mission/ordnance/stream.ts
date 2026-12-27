@@ -39,7 +39,8 @@ function joinBarrel(flying: (readonly number[])[], time: number, nozzle: Nozzle)
   for (let i = flying.length - 1; i >= 0; i--) {
     const glob = flying[i]!;
     const born = glob[6]!;
-    const far = (time - born) * FUEL.speed;
+    // The room already folded the pressure and the carrier's motion into this launch.
+    const far = (time - born) * hypot(glob[3]!, glob[4]!, glob[5]!);
     if (far < 0 || far >= 5 || after - born >= JOINED) break;
     const u = far / 5;
     const weight = 1 - u * u * (3 - 2 * u);

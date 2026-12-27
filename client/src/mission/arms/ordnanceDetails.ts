@@ -34,13 +34,7 @@ export function pressure(board: Board, x: number, y: number, level: number, seat
 }
 
 /** The first two exposures of a report. Aim the fan along the actual bore, leaving room for the reticle. */
-export function rotaryFlash(
-  pen: OffscreenCanvasRenderingContext2D,
-  x: number,
-  y: number,
-  seed: number,
-  grade: number,
-) {
+export function rotaryFlash(pen: OffscreenCanvasRenderingContext2D, x: number, y: number, seed: number, grade: number) {
   if (!grade) return;
   const angle = Math.atan2(54 - y, 96 - x) + 0.14 * Math.sin(seed * 4);
   const room = Math.hypot(96 - x, 54 - y) - 4.5;

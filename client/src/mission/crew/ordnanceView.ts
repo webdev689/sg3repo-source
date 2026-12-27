@@ -15,16 +15,18 @@ export function sideFrom(eye: Eye, x: number, z: number) {
 /** Keep the barrel's actual on-screen slope and take its missing depth from the soldier's heading. */
 export function barrelWay(
   camera: number,
+  bearing: number,
   { yaw, pitch }: { yaw: number; pitch: number },
   at: Point,
   rear?: Point,
 ): Point {
-  const cy = Math.cos(camera);
-  const sy = Math.sin(camera);
-  const side = rear ? (at[0] - rear[0]) * cy + (at[2] - rear[2]) * sy : 0;
+  // The card faces the camera, but its artwork was chosen by bearing from the eye.
+  const side = rear ? (at[0] - rear[0]) * Math.cos(camera) + (at[2] - rear[2]) * Math.sin(camera) : 0;
+  const cy = Math.cos(bearing);
+  const sy = Math.sin(bearing);
   const rise = rear ? at[1] - rear[1] : 0;
   const reach = Math.hypot(side, rise);
-  const depth = Math.cos(pitch) * Math.cos(yaw - camera);
+  const depth = Math.cos(pitch) * Math.cos(yaw - bearing);
   if (reach < 0.12 || Math.abs(depth) > 0.95)
     return [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
   const scale = Math.sqrt(1 - depth * depth) / reach;

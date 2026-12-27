@@ -10,12 +10,22 @@ test('turning in place keeps the same side of a teammate in view', () => {
 });
 
 test('a side view reads the barrel slope and a foreshortened view uses the heading', () => {
-  const way = barrelWay(0, { yaw: Math.PI / 2, pitch: 0 }, [3, 4, -2], [0, 0, -2]);
+  const way = barrelWay(0, 0, { yaw: Math.PI / 2, pitch: 0 }, [3, 4, -2], [0, 0, -2]);
   assert.ok(Math.abs(way[0] - 0.6) < 1e-6);
   assert.ok(Math.abs(way[1] - 0.8) < 1e-6);
-  const up = barrelWay(1, { yaw: 1, pitch: 0.2 }, [1, 1, 0], [1, 1, 0]);
+  const up = barrelWay(1, 1, { yaw: 1, pitch: 0.2 }, [1, 1, 0], [1, 1, 0]);
   assert.equal(up[1], Math.sin(0.2));
   assert.ok(Math.abs(Math.hypot(...up) - 1) < 1e-6);
+});
+
+test('an off-axis flame keeps the same heading when the viewer turns', () => {
+  const yaw = Math.PI / 9;
+  const actor = { yaw, pitch: 0 };
+  for (const camera of [-0.2, 0, 0.4]) {
+    const rear = [Math.cos(camera), 0, Math.sin(camera)] as const;
+    const way = barrelWay(camera, Math.PI / 4, actor, [0, 0, 0], rear);
+    assert.ok(Math.abs(Math.atan2(way[0], -way[2]) - yaw) < 1e-6);
+  }
 });
 
 test('two gunners count separate shots and a repeated snapshot does not advance the rotor', () => {

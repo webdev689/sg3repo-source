@@ -124,7 +124,7 @@ function standing(mate: Squadmate, look: Look, aid: Treatment | undefined) {
   const socket = (pixel: readonly [number, number]) => socketPoint({ x, z }, base + 0.018, g.cam.yaw, pixel);
   if (mate.gun === 'Flamethrower' && mate.seat !== undefined && press > 0.05 && mate.action !== 'reload') {
     const at = socket(cell.muzzle);
-    const way = barrelWay(g.cam.yaw, p, at, cell.breech && socket(cell.breech));
+    const way = barrelWay(g.cam.yaw, angle, p, at, cell.breech && socket(cell.breech));
     jets.set(mate.seat, { at, way, press });
   }
   const age = trace ? run.t - trace.born : Infinity;
