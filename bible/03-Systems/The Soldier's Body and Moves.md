@@ -44,6 +44,12 @@ How a soldier moves, is seen and gets health back, and how one soldier lifts, ca
   and look, movement and guidance use the same heading in both views. A single shot kicks the view a little;
   automatic fire lifts it steadily instead, the Gatling least
   ([[Firing Shakes the View a Little Less, the Gatling Least]], `arms/kick.ts`).
+- **Taking damage.** Each direction has an outlined arc. Its size and hold reflect the loss
+  from that direction during the room's 650 ms injury window. Total HP lost appears left
+  of the sight, clear of the squad rows. Below 35% health the cross and LOW HP stay visible
+  after the impact fades, including with flashes off. On touch, the warning and loss move
+  together to clear the movement stick. Boarding and leaving reset recent hits so hull
+  percentages never add to lost HP. Vehicle hulls keep the 25% warning.
 - **Jump and Boost Pack** share Traversal v5's timing. Each pose lasts three room ticks.
   Both moves start at frame 5, the one that leaves the ground, so the feet rise on the tick
   after the press; v5's crouch before it is not played ([[Jumping Is Instant]]). On level ground

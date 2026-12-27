@@ -123,3 +123,55 @@ fn wall_at_looks_wherever_the_room_stands_a_wall() {
     assert!(rig.run.contact_closed());
     assert!(rig.run.wall_at(0., 284., 0.) > 4., "the closed shutter, which the room draws apart");
 }
+
+#[test]
+fn the_throw_prompt_waits_for_the_support_drop_even_after_the_hand_is_idle() {
+    let mut rig = pilot(Step::Breach, -13., 196.);
+    rig.run.age = 28.;
+    rig.run.route.alerted = [true, true];
+    rig.run.frags = 1;
+    rig.ticks(10, IDLE);
+    rig.command(Command::SelectBoost);
+    rig.tick(IDLE);
+    rig.command(Command::Ordnance);
+    let mut marks = Vec::new();
+    for tick in 1..=144 {
+        let walk = if rig.run.player.x > -13.89 { Held { z: 1., ..IDLE } } else { IDLE };
+        rig.tick(walk);
+        let state = parse(&rig.run.state_after(&mut marks)).expect("mission state");
+        assert_eq!(state.get("canFrag"), Some(&Value::Bool(rig.run.can_frag())));
+        if tick == 90 {
+            assert_eq!(state.get("action").and_then(Value::text), Some("idle"));
+            assert!(!rig.run.can_frag());
+            rig.command(Command::Frag);
+            assert!(!rig.run.live_frag());
+        }
+    }
+    assert!(rig.run.can_frag());
+    rig.command(Command::Frag);
+    assert!(rig.run.live_frag());
+    rig.ticks(144, IDLE);
+    assert!(rig.run.breach_at.is_some());
+    assert!(parse(&rig.run.state_json()).unwrap().get("canFrag").is_none());
+}
+
+#[test]
+fn the_yellow_line_supplies_a_frag_and_a_standing_throw_does_not_damage_the_recruit() {
+    // The centre and limits of atLine in client/src/mission/demolition.ts.
+    for x in [-14.35, -14., -13.6] {
+        for z in [194.9, 196., 197.1] {
+            for pitch in [-0.54, -0.42, -0.32, -0.28, -0.18, -0.1, 0., 0.1, 0.23, 0.35] {
+                let mut rig = pilot(Step::Breach, x, z);
+                rig.run.player.pitch = pitch;
+                rig.run.frags = 0;
+                rig.ticks(10, IDLE);
+                assert_eq!(rig.run.frags, 1);
+                let before = rig.run.player.hp;
+                rig.command(Command::Frag);
+                rig.ticks(136, IDLE);
+                assert!(rig.run.breach_at.is_some(), "missed at {x} {z} {pitch}");
+                assert_eq!(rig.run.player.hp, before, "splash at {x} {z} {pitch}");
+            }
+        }
+    }
+}

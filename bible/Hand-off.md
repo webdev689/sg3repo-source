@@ -82,6 +82,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet known from play
 
+- [[First Contact]] now teaches both grenade throws and keeps the rail cue on the east route.
+  With sound muted, try a side shot on the seal and a throw during a support drop.
+  Check the warning below 35% HP under a thumb, hull loss on ejection and the grip after
+  two linked cuts on a wide phone. Rebuild the room and client together for `canFrag`.
+
 - The owner has played the intro, and missions with a Company, one of them on Grim, and a player has driven a called
   Panther. No one has said yet how these are in a person's hands: the finale since its films were made anew, the strikes
   and the other vehicles, breaking buildings, enemies who climb or hold the jobs, planning a mission at the console, the
@@ -102,7 +107,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]). Its Q24, how much faster mastery makes a
   replacement, is answered ([[Commander Mastery and Levels Grow With Each Mission]]).
-- The codex's "Climb the rail" once only the west breaker is left: its wording.
 - In Discord: removing the No Shores bot; trying the sign-in, now that the owner has added both redirects to the
   Stargrim app; and checking that Public Bot is off ([[The Discord Bot]]).
 - Whether a weapon skin bought with Shards is still used once and lost with its gun, before Shards are sold

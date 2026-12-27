@@ -1,4 +1,5 @@
 // The interior partitions have the same extents in the renderer, room and tactical display.
+import { lineHalfWidth, throwLine } from '../demolition.ts';
 import type { G, Point } from '../render/g.ts';
 import { black, dark, iron, steel, copper, edge, cold, warm, seed, wire } from './kit.ts';
 import { deckLevel, deckPatch, type Ramps } from './incline.ts';
@@ -287,12 +288,12 @@ export function bulkheads(g: G, t: number, walls: Walls, steady: boolean, ramps:
       () => {
         for (const [i, v] of walls.entries()) if (v.z < -32 === archive) wall(g, v, i, ramps);
         if (seal) {
-          // Resupply sits on the downhill approach. The paint must bend
-          // with it, including the return side of the crest.
-          const x = seal.x + 4;
-          for (let i = -6; i <= 6; i++) {
-            const z = seal.z + i * 0.46;
-            deckPatch(g, ramps, yellow, x - 0.2, x + 0.2, z - 0.09, z + 0.09, 0.026);
+          // Bend the actual throw line over the crest. Cap its ends inside the resupply area.
+          const x = throwLine(seal);
+          deckPatch(g, ramps, yellow, x - 0.09, x + 0.09, seal.z - lineHalfWidth, seal.z + lineHalfWidth, 0.026);
+          for (const side of [-1, 1]) {
+            const z = seal.z + side * (lineHalfWidth - 0.07);
+            deckPatch(g, ramps, yellow, x - 0.33, x + 0.33, z - 0.07, z + 0.07, 0.028);
           }
         }
       },

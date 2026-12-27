@@ -1,5 +1,6 @@
 // The compass and wrist map share a visibility graph. Only the room defines the collision surfaces.
 // Stand-off corners keep a player following a marker from snagging a bulkhead or a live guardrail.
+import { atLine, throwLine } from '../demolition.ts';
 import type { Run } from '../run.ts';
 import { runs, section } from '../passages.ts';
 import { deckLevel } from '../wreck/incline.ts';
@@ -200,9 +201,9 @@ function breaker(run: State, start: Place, [x, z]: Place) {
     (w) => w.kind === 'frag' && w.broken < 0 && x < w.x && start[0] > w.x && Math.abs(z - w.z) <= w.d * 0.5,
   );
   if (!seal) return;
-  const line: Place = [seal.x + 5, seal.z];
+  const line: Place = [throwLine(seal), seal.z];
   const plate: Place = [seal.x, seal.z];
-  return { line, plate, ready: span(start, line) <= 1.23 && start[0] - seal.x >= 4.8 };
+  return { line, plate, ready: atLine(seal, ...start) };
 }
 
 function reusable(last: Origin & { path: Place[] }, { map, start, support }: Origin) {

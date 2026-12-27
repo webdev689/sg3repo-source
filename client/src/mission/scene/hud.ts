@@ -29,7 +29,7 @@ import { landedNames } from './landed.ts';
 import { landedNear } from './supportCue.ts';
 import { heavyHint } from './heavyHint.ts';
 import { Vault } from './vault.ts';
-import { intakeHint, swapAction } from './intake.ts';
+import { grenadeLesson, intakeHint, swapAction } from './intake.ts';
 import { weaponState } from './weapon.ts';
 import { clearPickups } from './pickups.ts';
 import { ARMORY } from '../arms/sheets.ts';
@@ -45,7 +45,7 @@ import { missionHint, missionOf, missionPins, missionStrips } from './missionHud
 import { drawMates, drawSquad, drawSuccessors, squadHint, squadPins } from './squadHud.ts';
 import { strikeWarnings } from './strikeHud.ts';
 import { stageOf } from '../../platform/introStage.ts';
-import { fragClock } from '../../platform/itemFacts.ts';
+import { liveThrow } from '../demolition.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
 function mark(x: number, y: number, z: number, open: boolean, color = red) {
@@ -123,7 +123,11 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const defended = s === 'pad' && relayGuard(run.host);
   // The walkable deck shares Sol Court's controls and Signal plates in HomeRoute.
   if (stageOf(s).screen === 'hub') return;
-  const activeFrag = run.action === 'frag' || (run.frag && run.frag.age < fragClock.fuse);
+  const activeFrag = liveThrow(run);
+  const lesson =
+    !profile.drill && !orbitalsOpen && !ordersOpen && !handsFull(run) && !missionOf(run)
+      ? grenadeLesson(run, touchMode, padMode)
+      : undefined;
   const state = weaponState();
   const collecting = run.support?.crate?.near && !toolUp(run);
   if (run.utilityConfirmation) drawUtilityEffect(ctx, edge, run, run.utilityConfirmation, prefs);
@@ -139,7 +143,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   strikeFlash();
   feedback();
   const mode = touchMode ? 'touch' : padMode ? 'pad' : 'keys';
-  drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen);
+  drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen, lesson?.light);
   traversalHud();
   supportHud(orbitalsOpen, orbitalWrist);
   if (run.brought) landedNames();
@@ -190,7 +194,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   } else if (missionPrompt) {
     hint(...missionPrompt);
   } else if (activeFrag || (profile.drill && (run.frag?.age ?? NaN) < 2.42)) {
-    // Leave the centre clear for the release, throw and first impact.
+    // A single warning on the existing plate if the player crosses the west throw line.
+    if (lesson?.field) hint(lesson.field);
   } else if (profile.drill && (s === 'throw' || s === 'heavy') && !ready) {
     const swap = touchMode ? 'HAND' : padMode ? 'D-pad →' : 'H';
     hint(swap + '   ' + (profile.steel ? 'Human hand' : 'Bionic hand'));
@@ -215,6 +220,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
       reading,
       progress: stranded.progress,
     });
+  } else if (lesson?.field) {
+    hint(lesson.field);
   } else if (obstacle) {
     hint(obstacle);
   } else if (s === 'search' && !ready && p.z > 421 && t < 9)

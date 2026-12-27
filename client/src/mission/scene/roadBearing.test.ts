@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { gearPosition, gearRow } from '../arms/hud.ts';
 import type { Run } from '../run.ts';
 import { approach } from '../field/pantherDrive.ts';
 import { pantherLine } from '../../platform/panthers.ts';
@@ -62,6 +63,8 @@ const { hud } = await import('./hud.ts');
 function fieldCanvas() {
   const labels: string[] = [];
   const hints: string[] = [];
+  const bracket = gearPosition(edges(REF_SCREEN), true);
+  let brackets = 0;
   const turns: number[] = [];
   const origins: number[][] = [];
   const ctx = {
@@ -77,7 +80,9 @@ function fieldCanvas() {
     createLinearGradient: () => ({ addColorStop() {} }),
     save() {},
     restore() {},
-    fillRect() {},
+    fillRect(x: number, y: number, w: number, h: number) {
+      if (x === bracket.x - 3 && y === bracket.y - 1 && w === 2 && h === gearRow.height + 2) brackets++;
+    },
     beginPath() {},
     closePath() {},
     stroke() {},
@@ -87,18 +92,29 @@ function fieldCanvas() {
     scale() {},
     arc() {},
   };
-  return { ctx, labels, hints, turns, origins };
+  return { ctx, labels, hints, turns, origins, brackets: () => brackets };
 }
 
-test('approaching breakables leaves the hint line clear until a weapon is available', () => {
+test('the two intro seals teach the throw and yield the prompt to real mounts', () => {
   const supply = { x: -1.65, z: 304 };
   const sealed = { supply, broken: -1, slots: [], near: -1, taken: -1 };
   const weapon = { foundry: 'Jovian', weapon: 'Horizon', variant: 0, sight: 1, x: -2.92, z: 298.2 } as const;
   const wall = { kind: 'frag', x: -21, z: 196, w: 1.45, d: 5.2, high: 4.83, broken: -1 } as const;
   for (const mode of ['keyboard', 'pad', 'touch']) {
-    const { ctx, hints } = fieldCanvas();
+    const { ctx, hints, labels, brackets } = fieldCanvas();
     const p = { x: 0, z: 306, yaw: 0, hp: 100, stam: 100 };
-    const run = { step: 'search', age: 80, p, walls: [], ammo: {}, host: [], sites: [], fx: [], cover: [] };
+    const run = {
+      step: 'search',
+      action: 'idle',
+      age: 80,
+      p,
+      walls: [],
+      ammo: {},
+      host: [],
+      sites: [],
+      fx: [],
+      cover: [],
+    };
     const frame = {
       ctx,
       screen: REF_SCREEN,
@@ -107,15 +123,41 @@ test('approaching breakables leaves the hint line clear until a weapon is availa
       profile: { look: { skin: 1 } },
       prefs: {},
     };
-    function draw(state: Pick<Run, 'frags' | 'rack'> & Partial<Pick<Run, 'walls' | 'step'>> & { p?: typeof p }) {
+    function draw(
+      state: Pick<Run, 'frags' | 'rack'> &
+        Partial<Pick<Run, 'walls' | 'step' | 'action' | 'canFrag'>> & { p?: typeof p },
+    ) {
       setFrame({ ...frame, run: { ...run, ...state } } as unknown as Frame);
       hud();
     }
-    for (const frags of [0, 1]) draw({ frags, rack: sealed });
-    for (const x of [-16, -18]) {
-      draw({ step: 'breach', frags: 1, p: { ...p, x, z: 196, yaw: -Math.PI / 2 }, walls: [wall] });
-    }
-    assert.equal(hints.length, 0, mode + ' drew ' + hints.join(', '));
+    const key = mode === 'touch' ? 'THROW' : mode === 'pad' ? 'RB' : 'G';
+    draw({ frags: 0, rack: sealed });
+    assert.match(hints.pop()!, /case for a frag grenade/);
+    assert.equal(brackets(), 0);
+    draw({ frags: 1, rack: sealed });
+    assert.equal(brackets(), 1);
+    assert.match(hints.pop()!, /grenade at the cracked weld/);
+    assert.ok(labels.includes(key));
+    labels.length = 0;
+    const west = { step: 'breach' as const, frags: 1, p: { ...p, x: -14, z: 196, yaw: -Math.PI / 2 }, walls: [wall] };
+    draw(west);
+    assert.equal(brackets(), 2);
+    assert.match(hints.pop()!, /grenade at the orange X/);
+    assert.ok(labels.includes(key));
+    draw({ ...west, p: { ...west.p, x: -18 } });
+    assert.match(labels.join(' '), /Back up to the yellow line/);
+    hints.length = 0;
+    labels.length = 0;
+    draw({ ...west, canFrag: false });
+    assert.ok(!labels.includes(key));
+    assert.equal(brackets(), 2);
+    draw({ ...west, action: 'frag', canFrag: false });
+    assert.equal(hints.length, 0);
+    draw({ ...west, action: 'frag', canFrag: false, p: { ...west.p, x: -16 } });
+    assert.deepEqual(hints.splice(0), ['Back up! Live grenade.']);
+    draw({ ...west, walls: [{ ...wall, broken: 0 }] });
+    assert.equal(hints.length, 0);
+    assert.equal(brackets(), 2);
     // The same HUD must still draw a real prompt when the room offers a weapon.
     draw({ frags: 0, p: { ...p, x: -2, z: 298 }, rack: { ...sealed, broken: 2, near: 0, slots: [weapon] } });
     assert.equal(hints.length, 1, mode);

@@ -92,8 +92,17 @@ impl Run {
         others.filter_map(|own| Some((own.seat, own.gunner?))).chain(mine).collect()
     }
 
+    /// A soldier loses HP and a hull loses a percentage. Change the readout only when
+    /// boarding or leaving, before a wreck can deal its own blow to the soldier.
+    pub(super) fn clear_incoming(&mut self) {
+        self.incoming.clear();
+        self.hurt = 0.;
+        self.from = None;
+    }
+
     pub(crate) fn take_gun(&mut self, id: u32) {
         let Some(car) = self.vehicle(id).copied() else { return };
+        self.clear_incoming();
         self.cancel_burst();
         self.patch = None;
         self.put_by();
@@ -125,6 +134,7 @@ impl Run {
     /// Out of the vehicle and onto the ground beside it, where there is room.
     pub(crate) fn leave_gun(&mut self) {
         let Some(gunner) = self.gunner.take() else { return };
+        self.clear_incoming();
         if gunner.chair.drives()
             && let Some(roam) = self.car(gunner.car).and_then(|held| held.roam.as_mut())
         {

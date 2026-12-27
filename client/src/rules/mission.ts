@@ -434,6 +434,8 @@ export interface MissionState extends MotorState, OrdnanceState {
     readonly seed: number;
   } | null;
   readonly frags: number;
+  /** While a tutorial seal is closed, the room reports whether it would accept a throw now. */
+  readonly canFrag?: boolean;
   readonly entry: { readonly yaw: number; readonly pitch: number } | null;
   readonly profile: MissionFile;
   readonly options: MissionOptions;

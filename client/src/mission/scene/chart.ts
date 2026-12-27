@@ -2,7 +2,7 @@ import { amber, cap, cut, glow, marker, muted, night, paper } from './watchInk.t
 import { yardPlan } from './yardPlan.ts';
 import { fieldPlan, fieldView, scan } from './fieldPlan.ts';
 import { heading } from './compass.ts';
-import { orders, type Stop } from './watchOrders.ts';
+import { activeStop, orders, type Stop } from './watchOrders.ts';
 import { rescueStep } from './rescueGuide.ts';
 // North-up plot of the same room, damage state and collision strips used for movement.
 // All distances alongside numbered destinations use their walkable route through the hull.
@@ -415,15 +415,7 @@ export function chart(w: Wrist) {
     ordered = follows !== undefined,
     // Defense can show a gate and the machine together, but neither accepts a pin.
     pair = stops.length === 2 && (ordered || !missionOf(run));
-  const pinned = pair && (ordered ? follows : tracked >= 0 && !!stops[tracked] && !stops[tracked].done);
-  const active = ordered
-    ? 0
-    : pinned
-      ? tracked
-      : stops.reduce(
-          (best, s, i) => (!s.path.length || (best >= 0 && stops[best]!.distance <= s.distance) ? best : i),
-          -1,
-        );
+  const { active, pinned } = ordered ? { active: 0, pinned: pair && follows } : activeStop(stops, pair ? tracked : -1);
 
   const phase = rescueStep(run);
   const route = phase === 'carry' || phase === 'aid' ? ice : pinned ? glow : amber;

@@ -508,6 +508,9 @@ impl Run {
             None => out.null("frag"),
         }
         out.whole("frags", self.frag_count());
+        if let Some(ready) = self.grenade_lesson() {
+            out.flag("canFrag", ready);
+        }
         match self.entry {
             Some(look) => {
                 out.open("entry", "{");

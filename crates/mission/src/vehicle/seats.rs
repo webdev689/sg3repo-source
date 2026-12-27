@@ -199,6 +199,7 @@ impl Run {
     fn climb_in(&mut self, id: u32, chair: Chair) {
         let Some(car) = self.vehicle(id).copied() else { return };
         self.make_room(id, chair);
+        self.clear_incoming();
         self.cancel_burst();
         self.patch = None;
         self.put_by();

@@ -55,7 +55,9 @@ export function navigation(run: Run, target = -1, drill = false) {
   const complete = sites.length > 0 && !pending.length;
   const live = run.host.filter((h) => h.hp > 0 && h.t >= 0);
   const boss = live.find((h) => h.kind === 'bulwark');
-  const clear = !live.length;
+  // The room keeps a completed pair locked until the last patrol arrives and falls.
+  // Only hostiles already present can have a bearing.
+  const clear = !live.length && (!complete || !relayGuard(run.host));
   const waypoints: Waypoint[] = [];
   let ready = false;
   const result = () => ({ pending, current, ready, waypoints: [...waypoints, ...supply(run)], live, boss });
@@ -111,7 +113,7 @@ export function navigation(run: Run, target = -1, drill = false) {
   else if (s === 'repair') {
     const { stop } = yardGuide(run, false, false);
     add(stop.x, stop.z);
-  } else if (s === 'siege' || (s === 'pad' && complete && !relayGuard(run.host))) {
+  } else if (s === 'siege' || (s === 'pad' && complete && clear)) {
     ready = s !== 'siege' && distance(0, ringZ) < ringRadius(s);
     add(0, ringZ);
   } else if (pending.length && (s === 'pad' || s === 'breach' || s === 'survivors')) {
@@ -119,7 +121,7 @@ export function navigation(run: Run, target = -1, drill = false) {
     for (const site of selected && !selected.linked ? [selected] : pending) {
       add(site.x, site.z, sites.indexOf(site) + 1, site === selected || site === current);
     }
-  } else if (complete && !clear && (s === 'pad' || s === 'breach' || s === 'survivors')) {
+  } else if (complete && live.length && (s === 'pad' || s === 'breach' || s === 'survivors')) {
     const close = live.reduce((a, b) => (distance(a.x, a.z) <= distance(b.x, b.z) ? a : b));
     threat(close, 'contact');
   } else if (complete && clear && (s === 'breach' || s === 'survivors'))

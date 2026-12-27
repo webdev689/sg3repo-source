@@ -118,8 +118,8 @@ test('an interior compass pin leads around a bulkhead, using the next traversabl
   run.sites = [{ ...run.sites[0]!, x: -26, z: 196 }];
   run.walls = [{ x: -21, z: 196, w: 1.45, d: 5.2, high: 4.83, kind: 'frag', broken: -1 }];
   const wp = navigation(run).waypoints[0]!;
-  assert.equal(wp.bearing, Math.atan2(-3, 2));
-  assert.equal(wp.distance, 14);
+  assert.equal(wp.bearing, Math.atan2(-1, 2));
+  assert.equal(wp.distance, 15);
 });
 
 test('the boss pin follows the Bulwark and the air strike retains the wrist transmat destination', () => {
