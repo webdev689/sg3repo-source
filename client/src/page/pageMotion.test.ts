@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { UI_ENTER, UI_EXIT } from '../platform/uiMotion.ts';
-import { activeControl, arrive, depart, fadeLine, turnMenu, turnPages } from './pageMotion.ts';
+import { activeControl, arrive, depart, fadeLine, steadyPage, turnMenu, turnPages, watchMotion } from './pageMotion.ts';
 import { STYLE, visible } from './menuLook.ts';
 import { STYLE as opening } from './openingLook.ts';
 
@@ -17,8 +17,8 @@ class Clip {
 }
 
 function scene() {
-  const clips: { clip: Clip; duration: number }[] = [];
-  const env = { steady: false, system: false, hidden: false };
+  const clips: { clip: Clip; duration: number; frames: Keyframe[] }[] = [];
+  const env = { steady: false, system: false, hidden: false, opacity: '1', translate: 'none' };
   const made: HTMLElement[] = [];
   function leaf() {
     const element = {
@@ -47,12 +47,12 @@ function scene() {
         createElement: leaf,
         defaultView: {
           matchMedia: () => ({ matches: env.system }),
-          getComputedStyle: () => ({ display: 'grid', opacity: '1', translate: 'none' }),
+          getComputedStyle: () => ({ display: 'grid', opacity: env.opacity, translate: env.translate }),
         },
       },
-      animate(_frames: unknown, { duration }: { duration: number }) {
+      animate(frames: Keyframe[], { duration }: { duration: number }) {
         const clip = new Clip();
-        clips.push({ clip, duration });
+        clips.push({ clip, duration, frames });
         return clip;
       },
     };
@@ -62,6 +62,60 @@ function scene() {
   }
   return { clips, leaf, env, made };
 }
+
+test('the menu and envoy cover the edges of the canvas even on the first frame of their entrance', () => {
+  for (const id of ['panel', 'envoy']) {
+    const { clips, leaf } = scene();
+    const shield = leaf();
+    shield.id = id;
+    arrive(shield);
+    assert.equal(clips[0]!.frames[0]!.translate, undefined);
+    assert.ok(Number(clips[0]!.frames[0]!.opacity) > 0);
+    clips[0]!.clip.onfinish();
+  }
+});
+
+test('motion changes settle the active tab, release the departing one and complete pending clears immediately', () => {
+  for (const reason of ['device', 'system', 'background']) {
+    const { clips, leaf, env } = scene();
+    const a = leaf(),
+      b = leaf(),
+      line = leaf();
+    const page = a.ownerDocument;
+    Object.assign(b, { ownerDocument: page });
+    Object.assign(line, { ownerDocument: page });
+    let system = () => {},
+      visibility = () => {};
+    Object.assign(page, {
+      body: { toggleAttribute: (_key: string, value: boolean) => (env.steady = value) },
+      addEventListener: (_key: string, event: () => void) => (visibility = event),
+    });
+    watchMotion(page, {
+      get matches() {
+        return env.system;
+      },
+      addEventListener: (_key: string, event: () => void) => (system = event),
+    } as unknown as MediaQueryList);
+    b.hidden = true;
+    turnPages([a, b], b);
+    let clears = 0;
+    fadeLine(line, () => clears++);
+    assert.equal(clips.length, 3);
+    if (reason === 'device') steadyPage(page, true);
+    else if (reason === 'system') {
+      env.system = true;
+      system();
+    } else {
+      env.hidden = true;
+      visibility();
+    }
+    assert.ok(clips.every(({ clip }) => clip.cancelled));
+    assert.ok(a.hidden && !a.inert && !b.hidden);
+    assert.equal(clears, 1);
+    for (const { clip } of clips) clip.onfinish();
+    assert.equal(clears, 1);
+  }
+});
 
 test('a live tab takes the whole space immediately and rapid turns leave no stale hit targets', () => {
   const { clips, leaf } = scene();
@@ -92,6 +146,23 @@ test('a live tab takes the whole space immediately and rapid turns leave no stal
   const count = clips.length;
   turnPages(pages, a);
   assert.equal(clips.length, count, 'a refresh does not replay the entrance');
+});
+
+test('reversals pick up the current paint of an outgoing tab or a notice partway through arrival', () => {
+  const { clips, leaf, env } = scene();
+  const a = leaf(),
+    b = leaf();
+  b.hidden = true;
+  turnPages([a, b], b);
+  const current = { opacity: '0.81', translate: '-0.9px' };
+  Object.assign(env, current);
+  turnPages([a, b], a);
+  assert.deepEqual(clips.at(-1)!.frames[0], current);
+  const line = leaf();
+  arrive(line);
+  fadeLine(line, () => {});
+  assert.deepEqual(clips.at(-1)!.frames[0], current);
+  for (const { clip } of clips) clip.onfinish();
 });
 
 test('a later announcement survives a pending clear and the superseded finish event', () => {
@@ -155,6 +226,7 @@ test('opening and stage controls share two-way transitions and native dialogs ke
     assert.ok(css.includes('body[data-steady]'));
   }
   assert.ok(STYLE.includes('overlay ' + UI_EXIT + 's allow-discrete'));
+  assert.ok(STYLE.includes('#stage #loading{translate:none!important}'));
   const button = scene().leaf();
   visible(button, false);
   assert.ok(button.inert && button.hidden);

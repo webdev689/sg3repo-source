@@ -1,4 +1,4 @@
-import { uiEnvelope } from '../platform/uiMotion.ts';
+import { UiMotion } from '../platform/uiMotion.ts';
 import { commanderLevel } from '../../../shared/crew/commanderCareer.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 // Sol Court's live commanders. Residents, recruits and their levels never enter this list.
@@ -136,6 +136,7 @@ function label(ctx: Ink, person: CommanderPresence, size: number, limit: number)
 interface Spot extends Label {
   person: CommanderPresence;
   distance: number;
+  room: number;
   opacity: number;
   left: number;
   bottom: number;
@@ -216,10 +217,10 @@ interface Measured {
   size: number;
   limit: number;
   label: Label;
-  since: number;
 }
 
 export class CommanderPlates {
+  private readonly motion = new UiMotion();
   private readonly measured = new Map<string, Measured>();
   private readonly order = new Map<string, number>();
   private lifts = new Map<string, number>();
@@ -245,7 +246,9 @@ export class CommanderPlates {
       this.previousHeight = height;
       this.order.clear();
       this.lifts.clear();
+      this.motion.clear();
     }
+    this.motion.begin(time, hud.steady !== false);
     // Match raumDraw's vertical lens on wide screens and its horizontal limit on tablets.
     const focal = Math.min(height, (width * 9) / 16) / (2 * Math.tan(view.fov / 2));
     const [top = 0, right = 0, bottom = 0, left = 0] = hud.safe ?? [];
@@ -289,23 +292,20 @@ export class CommanderPlates {
       ) {
         const measured = label(ctx, person, size, limit);
         if (!measured) continue;
-        cached = { name: person.name, title: person.title, size, limit, label: measured, since: time };
+        cached = { name: person.name, title: person.title, size, limit, label: measured };
         this.measured.set(person.id, cached);
       }
-      // Ease out as the anchor reaches a screen edge. Never replay the position
-      // of a player who is now behind a wall, outside the view or off the roster.
-      if (!this.lifts.has(person.id)) cached.since = time;
-      const edge = Math.min(x - left, width - right - x, y - ceiling, floor + 5 - y);
-      const entrance = hud.steady === false ? uiEnvelope(time - cached.since, Infinity, false) * fade(0, 18, edge) : 1;
       const box = cached.label;
       spots.set(person.id, {
         ...box,
         person,
         distance,
+        // The whole badge must clear the ceiling. Its anchor alone can reach the other edges.
+        room: Math.min(x - left, width - right - x, y - 5 - box.height - ceiling, floor + 5 - y),
         lift: 0,
         bottom: Math.round(y - 5),
         left: Math.max(left + MARGIN, Math.min(Math.round(x - box.width / 2), width - right - MARGIN - box.width)),
-        opacity: ctx.globalAlpha * entrance * fade(0.55, 1.4, distance) * (1 - fade(38, 60, distance)),
+        opacity: ctx.globalAlpha * fade(0.55, 1.4, distance) * (1 - fade(38, 60, distance)),
       });
     }
     for (const id of this.measured.keys()) if (!spots.has(id)) this.measured.delete(id);
@@ -336,6 +336,9 @@ export class CommanderPlates {
       };
       const natural = settle(spot.bottom);
       if (natural < minBottom) continue;
+      // Retain only opacity for visible players, never a position behind cover.
+      spot.opacity *= this.motion.marker(id, true, spot.room);
+      if (!spot.opacity) continue;
       const promoted = (this.order.get(id) ?? -1) > index && candidates.length === this.order.size;
       const falling = promoted || hud.steady ? 0 : Math.floor(last * decay);
       const eased = falling > spot.bottom - natural ? settle(spot.bottom - falling) : natural;
@@ -354,6 +357,7 @@ export class CommanderPlates {
     this.order.clear();
     candidates.forEach((spot, index) => this.order.set(spot.person.id, index));
     this.lifts = next;
+    this.motion.end();
     ctx.restore();
   }
 }

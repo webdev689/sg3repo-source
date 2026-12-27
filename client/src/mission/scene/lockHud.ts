@@ -81,11 +81,14 @@ function warning(v: Volley, mission = false) {
   ctx.restore();
 }
 
+export const activeVolley = (e: Host) =>
+  e.hp > 0 && (e.wind || (e.status === 'attack' && !e.dealt)) ? e.volley : null;
+
 /** A live volley takes precedence over the radio. The mission clocks and main objective stay visible. */
 export function fieldLock() {
   const boss = run.host?.find((e) => {
-    const v = e.volley;
-    if (e.kind !== 'bulwark' || e.hp <= 0 || !v || !(e.wind || (e.status === 'attack' && !e.dealt))) return false;
+    const v = activeVolley(e);
+    if (e.kind !== 'bulwark' || !v) return false;
     // A lane aimed across the map at a teammate must not drown out local requests.
     return v.tracks.some(([a, b]) => areaDist(run.p, a, b) <= v.radius + 4);
   });
@@ -95,10 +98,8 @@ export function fieldLock() {
 }
 
 export function objective(e: Host) {
-  if (e.hp > 0 && e.volley && (e.wind || (e.status === 'attack' && !e.dealt))) {
-    warning(e.volley);
-    return;
-  }
+  const volley = activeVolley(e);
+  if (volley) return warning(volley);
   const armour = braced(e, run.t);
   const msg = armour
     ? 'Plate broken    /    75% resist'

@@ -287,3 +287,24 @@ test('new tags settle at their projected anchor, fade at the edge and never ling
   assert.deepEqual(render([rey], { plates, walls, time: 0.23, hud: { steady: false } }).words, []);
   assert.equal(sample(0.24, 0, true).alpha, 1);
 });
+
+test('the top of a name or title fades before hitting the safe area, without changing the anchor', () => {
+  for (const person of [rey, tor]) {
+    const plates = new CommanderPlates();
+    const sample = (time: number, lift: number, steady = false) =>
+      render([{ ...person, y: 1.85 + (lift * -person.z) / 216 }], {
+        plates,
+        time,
+        hud: { steady, safe: [17, 0, 0, 0] },
+      });
+    const start = sample(0, 0);
+    const room = Math.min(...start.strips.map(({ top }) => top)) - 17 - 20;
+    assert.equal(sample(0.2, 0).text[0]!.alpha, 1);
+    const near = sample(0.21, room - 6);
+    assert.ok(near.text[0]!.alpha > 0 && near.text[0]!.alpha < 1);
+    const still = sample(0.22, room - 6, true);
+    assert.equal(still.text[0]!.alpha, 1);
+    assert.deepEqual(still.strips, near.strips);
+    assert.deepEqual(sample(0.23, room + 2).words, []);
+  }
+});

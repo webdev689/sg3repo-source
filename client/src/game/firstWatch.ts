@@ -29,6 +29,7 @@ export class FirstWatch {
   private generation = 0;
   private task: Stage | undefined;
   private faction = -1;
+  private berth = '';
   private last = '';
   private showing = false;
   private prefs?: Prefs;
@@ -41,7 +42,15 @@ export class FirstWatch {
   /** The meeting saves Orbit before the player leaves for the Court. Remember the welcome at that
    * checkpoint in case the game closes during the meeting or the flight. Leave old orbit saves alone. */
   follow(profile: MissionFile, firstFlight = false) {
-    if (profile.practice || profile.drill || !profile.cleared) return;
+    if (profile.practice || profile.drill || !profile.cleared) {
+      if (this.commander) {
+        this.leave();
+        this.commander = undefined;
+        this.task = undefined;
+        this.generation++;
+      }
+      return;
+    }
     const { alias, pledge } = profile;
     const slot = this.slot(),
       seed = profile.intro?.seed;
@@ -123,48 +132,56 @@ export class FirstWatch {
     return -1;
   }
 
-  deck(profile: MissionFile, mapOpen: boolean) {
+  get suggestion() {
+    return this.task === 'directory' ? market : this.destination;
+  }
+
+  deck(profile: MissionFile, mapOpen: boolean, berth = profile.planet) {
+    this.berth = berth;
     this.follow(profile);
     if (this.task === 'board') this.advance('map');
     if (mapOpen && this.task === 'map') {
       this.advance('complete');
-      this.platform.menus({ kind: 'news', text: 'First Watch complete. Choose a planet to see its regions.' });
+      this.platform.menus({ kind: 'news', text: 'You completed First Watch.' });
     }
   }
 
   objective(mode: Mode, city?: Pick<CityHud, 'target'>): Objective | undefined {
     if (!this.active) return;
-    const step = stages.findIndex((stage) => stage === this.task) + 1;
+    const current = city && this.task === 'map' ? 'board' : this.task;
+    const step = stages.findIndex((stage) => stage === current) + 1;
     if (!step) return;
     const point = (title: string, hint: string) => ({ step, total: stages.length, title, hint });
     const { touch, padMode } = mode;
     const hold = touch ? 'Hold Vessel' : padMode ? 'Hold Y' : 'Hold N';
     if (!city) {
-      if (this.task !== 'map')
-        return point('Return to Sol Court', (touch ? 'Hold Sol Court' : hold) + ' in orbit above Raum.');
+      if (!this.berth) return;
+      if (this.task !== 'map') {
+        if (this.berth !== 'Raum') return point('Return to Raum', 'Choose Raum on the galaxy map.');
+        return point('Return to Sol Court', (touch ? 'Hold Sol Court' : hold) + ' to land.');
+      }
       return point(
         'Open the galaxy map',
-        touch
-          ? 'Approach the bridge table and tap its map.'
-          : 'Face the bridge table and press ' + (padMode ? 'A.' : 'E.'),
+        touch ? 'Tap the map on the bridge.' : 'Face the map and press ' + (padMode ? 'A.' : 'E.'),
       );
     }
     const guide = touch ? 'Tap Directory' : padMode ? 'Press View' : 'Press Tab';
+    const findMarket = guide + ', then select Market.';
     const place = districts[this.faction]?.name;
     switch (this.task) {
       case 'directory':
-        return point('Find the Market', guide + ' and select Market.');
+        return point('Find the Market', findMarket);
       case 'supplies':
         return point(
-          'Speak to the Market seller',
-          city.target === market ? 'Stock up here before a mission. Just look today.' : guide + ' and select Market.',
+          'Talk to the Market seller',
+          city.target === market ? 'Follow the compass to the counter.' : findMarket,
         );
       case 'envoy':
         return point(
-          place ? 'Meet the envoy in ' + place : 'Meet a faction envoy',
+          place ? 'Meet your faction’s envoy' : 'Meet a faction envoy',
           place && city.target === this.faction
-            ? 'Recruit Starfarers here to fight for your faction.'
-            : guide + ' and select ' + (place ?? 'a faction hall') + '.',
+            ? 'Follow the compass to ' + place + '.'
+            : guide + ' for ' + (place ?? 'a faction hall') + '.',
         );
       case 'board':
       case 'map':
@@ -178,9 +195,9 @@ export class FirstWatch {
   }
 
   announce(objective: Objective, context = '') {
-    const text = objective.title + '. ' + objective.hint;
+    const text = objective.title + '.\n' + objective.hint;
     if (context || this.last !== text)
-      this.platform.menus({ kind: 'announce', text: context ? context + ' ' + text : text });
+      this.platform.menus({ kind: 'announce', text: context ? context + '\n' + text : text });
     this.last = text;
   }
 }

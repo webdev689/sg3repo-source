@@ -228,7 +228,8 @@ export class GalaxyRoute {
     this.desired = opening;
     this.queued = false;
     this.tap.clear();
-    this.pad.reset(shell.padMode);
+    // The closing frame can still be full-screen. Retire the old cursor in place.
+    this.pad.reset(opening && shell.padMode);
     shell.release();
     shell.bindings = this.platform.pad?.pressed ?? [];
     const course = opening ? undefined : this.chart?.map.course;

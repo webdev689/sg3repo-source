@@ -75,7 +75,9 @@ export class UiMotion {
 
   private advance(fade: Fade, showing: boolean) {
     if (this.steady || fade.showing !== showing) {
-      fade.from = this.steady ? Number(showing) : fade.alpha;
+      // A dropped frame may span the rest of an exit, leaving no end() to retire the slot.
+      const expired = showing && !fade.showing && this.now - fade.since >= UI_EXIT;
+      fade.from = this.steady ? Number(showing) : expired ? initial : fade.alpha;
       fade.since = showing ? this.now : this.previous;
       fade.showing = showing;
     }
@@ -85,6 +87,12 @@ export class UiMotion {
       ? fade.from + (1 - fade.from) * ease(elapsed / UI_ENTER)
       : fade.from * (1 - ease(elapsed / UI_EXIT));
     return fade.alpha;
+  }
+
+  /** A hidden marker still needs a live projection for the last few frames of its exit.
+   * Only advance marker() after that projection actually passes the visibility checks. */
+  needsProjection(key: string, showing: boolean) {
+    return showing || (this.active && !this.steady && this.markers.has(key));
   }
 
   /** Projected markers keep no coordinates or painter. Keep supplying their current position during
@@ -97,9 +105,13 @@ export class UiMotion {
       fade = this.start();
       this.markers.set(key, fade);
     }
+    // A moving marker may come back inside the clip as it retires. Start its exit from
+    // the actual on-screen opacity and never brighten it on a later exit frame.
+    const ceiling = showing ? 1 : fade.alpha;
     const alpha = this.advance(fade, showing);
-    if (!alpha) this.markers.delete(key);
-    return this.steady ? alpha : alpha * Math.min(1, Math.max(0, room / MARKER_FADE));
+    if (!this.steady) fade.alpha = Math.min(alpha, ceiling, Math.max(0, room / MARKER_FADE));
+    if (!showing && !fade.alpha) this.markers.delete(key);
+    return fade.alpha;
   }
 
   draw(ctx: Pen, key: string, paint: Paint | null, offsetY = 0, offsetX = 0) {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { breaches } from '../../../tools/words/breaches.ts';
 import { firstOf } from './menuFirst.ts';
 import { confirmCard, openWelcome } from './menuConfirm.ts';
 
@@ -32,6 +33,12 @@ test('the first arrival thanks the player and offers two explicit choices', () =
   assert.match(panel.innerHTML, /role="dialog" aria-modal="true"/);
   assert.match(panel.innerHTML, /Welcome to Sol Court.*Thank you for playing Stargrim.*development/s);
   assert.match(panel.innerHTML, /Raum.*Axis.*Lattice/s);
+  assert.match(panel.innerHTML, />Start tutorial<\/button>/);
+  assert.match(panel.innerHTML, />Skip tutorial<\/button>/);
+  for (const [, text] of panel.innerHTML.matchAll(/<(?:p|span)[^>]*>([^<]+)<\//g)) {
+    for (const sentence of text!.split(/(?<=\.)\s+/))
+      assert.deepEqual(breaches({ text: sentence, kind: 'message' }), [], sentence);
+  }
   assert.equal(firstOf({ kind: 'welcome' }), 'beginWatch');
   assert.deepEqual(choices, []);
   for (const [id, guide] of [

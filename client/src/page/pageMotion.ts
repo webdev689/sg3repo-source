@@ -10,30 +10,58 @@ const motion = (part: HTMLElement) =>
   !part.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches &&
   !part.closest('[data-steady],[data-reduced-motion]');
 
-const running = new WeakMap<HTMLElement, Animation>();
+const running = new Map<HTMLElement, { active: Animation; finish: () => void }>();
+
+// CSS handles its own media query and steady override. Scripted exits must release their inert layers too.
+function settle(page: Document) {
+  for (const [part, clip] of running) if (part.ownerDocument === page) clip.finish();
+}
+
+export function steadyPage(page: Document, steady: boolean) {
+  page.body.toggleAttribute('data-steady', steady);
+  if (steady) settle(page);
+}
+
+export function watchMotion(page: Document, system: MediaQueryList) {
+  system.addEventListener('change', () => {
+    if (system.matches) settle(page);
+  });
+  page.addEventListener('visibilitychange', () => {
+    if (page.hidden) settle(page);
+  });
+}
 
 function stop(part: HTMLElement) {
   const previous = running.get(part);
   running.delete(part);
-  previous?.cancel();
+  previous?.active.cancel();
 }
 
 function play(part: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions, end?: () => void) {
   const active = part.animate(frames, options);
-  running.set(part, active);
-  active.onfinish = active.oncancel = () => {
-    if (running.get(part) !== active) return;
+  const finish = () => {
+    if (running.get(part)?.active !== active) return;
     running.delete(part);
     end?.();
-    if (active.playState === 'finished') active.cancel();
+    if (active.playState !== 'idle') active.cancel();
   };
+  running.set(part, { active, finish });
+  active.onfinish = active.oncancel = finish;
 }
 
-/** A whole surface comes up from below. A changed page of one comes across the frame. */
-export function arrive(part: HTMLElement, page = false) {
+function painted(part: HTMLElement) {
+  const { opacity, translate } = part.ownerDocument.defaultView!.getComputedStyle(part);
+  return { opacity, translate };
+}
+
+/** Full-screen input shields fade in place. Moving one exposes a strip of playable canvas to taps. */
+export function arrive(part: HTMLElement, page = false, resume?: Keyframe) {
   stop(part);
   if (!motion(part)) return;
-  play(part, [{ opacity: page ? 0.2 : 0, translate: page ? '.62em 0' : '0 8px' }, {}], {
+  const shield = part.id === 'panel' || part.id === 'envoy';
+  const start: Keyframe = { opacity: shield || page ? 0.2 : 0 };
+  if (!shield) start.translate = page ? '.62em 0' : '0 8px';
+  play(part, [resume ?? start, {}], {
     duration: page ? UI_ENTER * 1000 : 240,
     easing: ease,
   });
@@ -41,9 +69,10 @@ export function arrive(part: HTMLElement, page = false) {
 
 /** A later announcement cancels an earlier line's pending clear. */
 export function fadeLine(part: HTMLElement, clear: () => void) {
+  const start = running.has(part) ? painted(part) : {};
   stop(part);
   if (!part.textContent || !motion(part)) return clear();
-  play(part, [{}, { opacity: 0, translate: '0 5px' }], out, clear);
+  play(part, [start, { opacity: 0, translate: '0 5px' }], out, clear);
 }
 
 // Browser-controlled visibility. The game releases focus immediately. Supporting engines defer just the paint of
@@ -68,7 +97,7 @@ export function depart(part: HTMLElement) {
     return;
   }
   const doc = part.ownerDocument;
-  const { opacity, translate } = doc.defaultView!.getComputedStyle(part);
+  const start = painted(part);
   stop(part);
   last.get(stage)?.remove();
   const host = doc.createElement('div');
@@ -87,18 +116,10 @@ export function depart(part: HTMLElement) {
   sheet.inert = true;
   sheet.style.animation = 'none';
   layer.append(sheet);
-  play(
-    sheet,
-    [
-      { opacity, translate },
-      { opacity: 0, translate: '0 6px' },
-    ],
-    out,
-    () => {
-      host.remove();
-      if (last.get(stage) === host) last.delete(stage);
-    },
-  );
+  play(sheet, [start, { opacity: 0, translate: '0 6px' }], out, () => {
+    host.remove();
+    if (last.get(stage) === host) last.delete(stage);
+  });
 }
 
 export function turnMenu(panel: HTMLElement, previous: string, next: string) {
@@ -115,6 +136,7 @@ export function turnMenu(panel: HTMLElement, previous: string, next: string) {
 const held = new WeakMap<HTMLElement, () => void>();
 export function turnPages(pages: readonly HTMLElement[], next: HTMLElement, animate = true) {
   const before = pages.find((page) => !page.hidden && page !== next);
+  const resume = before && held.has(next) ? painted(next) : undefined;
   // Clear any previous departure before measuring this exchange, including rapid A → B → C.
   if (before)
     for (const page of pages) {
@@ -156,7 +178,12 @@ export function turnPages(pages: readonly HTMLElement[], next: HTMLElement, anim
     );
   }
   for (const page of pages) page.hidden = page !== next;
-  if (before && animate) arrive(next, true);
+  if (before && animate) arrive(next, true, resume);
+}
+
+/** Layout dimensions alone include outgoing tabs and dialogs while their paint lingers. */
+export function fadingControl(part: HTMLElement) {
+  return part.matches?.('[hidden],[hidden] *,[inert],[inert] *,dialog:not([open]) *');
 }
 
 /** Async answers may arrive while an outgoing menu still paints inside its inert layer. */

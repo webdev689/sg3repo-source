@@ -414,7 +414,6 @@ export async function runGame(
           } else galaxy.stop();
         }
         const deck = home.active ? null : commandDeck(shell.run);
-        if (deck) watch.deck(deck.profile, galaxy.full);
         const { planet } = (deck && company?.fly(deck.profile)) ?? deck?.profile ?? { planet: '' };
         const hour = deck ? war?.hour : undefined;
         const theater =
@@ -434,6 +433,7 @@ export async function runGame(
         const vesselId = deck ? (company?.aboardOf ?? '') : null;
         if (warp.frame(vesselId, planet, elapsed, shell.prefs.steady))
           platform.sound.score({ kind: 'home', action: 'transmit' });
+        if (deck) watch.deck(deck.profile, galaxy.full, warp.berth);
         Keel.warp(warp.streaks, warp.window(theater), warp.skyTime(hour));
         if (friends && shell.run) {
           const free = !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
@@ -500,7 +500,7 @@ export async function runGame(
         );
         const { profile: own, saved } = shipProfiles(shell, platform, commanders.slot);
         const flown = own && (company?.fly(own) ?? own);
-        const profile = flown && { ...flown, ...(warp.active && { planet: warp.outside }) };
+        const profile = flown ? { ...flown, ...(warp.active && { planet: warp.outside }) } : undefined;
         missions.vessels(orbit, company, flown, warp.active);
         const window = shell.refit.open ? platform.shipWindow : null;
         vessel.draw(window, shell.refit.shown, own ?? {}, last ?? 0, shell.prefs.steady);
@@ -508,18 +508,17 @@ export async function runGame(
         deckMotion.begin((last ?? 0) / 1000, shell.prefs.steady);
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
-          if (
-            galaxy.draw(
-              layers,
-              stamps,
-              shell,
-              screen,
-              deckForeground,
-              profile ?? undefined,
-              company?.aboard,
-              deckMotion,
-            )
-          ) {
+          const chart = galaxy.draw(
+            layers,
+            stamps,
+            shell,
+            screen,
+            deckForeground,
+            profile,
+            company?.aboard,
+            deckMotion,
+          );
+          if (chart) {
             deckMotion.end();
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
             return;
@@ -527,13 +526,14 @@ export async function runGame(
         }
         if (home.showsHome) {
           cursor = 'default';
-          home.draw(layers.world, layers.ctx, ARMORY, resized, profile ?? undefined);
+          home.draw(layers.world, layers.ctx, ARMORY, resized, profile);
           resized = false;
           showing = { screenHidden: false, bridgeHidden: true };
         } else if ((painting || resized) && run && profile) {
           resized = false;
+          const player = { ...run.p, ...shell.facing() };
           const shown = paint({
-            run: { ...run, p: { ...run.p, ...shell.facing() }, fx: sparks, dead: run.dead ? 1 : 0 },
+            run: { ...run, p: player, fx: sparks, paused: shell.paused, dead: run.dead ? 1 : 0 },
             profile,
             prefs: shell.prefs,
             ctx: layers.ctx,

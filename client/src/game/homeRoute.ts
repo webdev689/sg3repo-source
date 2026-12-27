@@ -142,7 +142,7 @@ export class HomeRoute {
 
   /** Whether the commander can go to a friend's city: from the bridge at Raum, as by its key, or from the city. */
   canVisit(shell: Shell): boolean {
-    if (this.active) return this.free && !!this.scene?.presence;
+    if (this.active) return this.free && !this.watch?.modal && !this.envoy && !!this.scene?.presence;
     const run = shell.run;
     return !!run && !run.dead && courtAccess(run, this.vessel.berth);
   }
@@ -201,10 +201,10 @@ export class HomeRoute {
       text: this.deck
         ? 'Transmitting to Sol Court.'
         : shell.touchMode
-          ? 'Returning to Raum. Tap Skip to land.'
+          ? 'Tap Skip to land on Raum.'
           : shell.padMode
-            ? 'Returning to Raum. Press A to land.'
-            : 'Returning to Raum. Enter skips the flight.',
+            ? 'Press A to land on Raum.'
+            : 'Press Enter to skip the flight to Raum.',
     });
     this.platform.menus({ kind: 'cursor', cursor: 'default' });
   }
@@ -321,7 +321,7 @@ export class HomeRoute {
           this.boarding = null;
           this.age = -1;
           this.input.reset(this.frame?.touch, this.platform.pad);
-          this.platform.menus({ kind: 'announce', text: 'Vessel unavailable. Remaining in Sol Court.' });
+          this.platform.menus({ kind: 'announce', text: 'Your vessel is unavailable, so try again shortly.' });
         } else if (!waiting) {
           this.boarding = 'waiting';
           this.platform.sound.score({ kind: 'home', action: 'stop' });
@@ -382,7 +382,15 @@ export class HomeRoute {
       } else if (!this.watch?.modal) shell.handBack(true);
       this.input.reset(mode.touch, this.platform.pad);
     }
-    if (arriving && this.watch && this.watch.destination >= 0) this.input.guide(this.watch.destination);
+    // A late store read can finish after the landing. Never replace a pin the player has set since then.
+    if (
+      landed &&
+      !this.frame?.guideActive &&
+      this.watch &&
+      this.watch.destination >= 0 &&
+      (this.frame?.city?.target ?? -1) < 0
+    )
+      this.input.guide(this.watch.destination);
     const exit = atDesk && choices.some((choice) => choice.kind === 'envoy' && choice.action === 'leave');
     const next = atDesk && choices.some((choice) => choice.kind === 'envoy' && choice.action === 'next');
     if (atDesk) {
@@ -395,6 +403,7 @@ export class HomeRoute {
       this.platform.view,
       {
         time: this.time,
+        suggestion: this.watch?.suggestion ?? -1,
         dt: elapsed,
         steady: shell.prefs.steady,
         sens: shell.prefs.sens,
@@ -459,7 +468,7 @@ export class HomeRoute {
       ...(letter && { touch: mode.touch, padMode: !!mode.padMode }),
       time: this.time,
       ...(this.watch?.modal ? { welcome: true } : { speech: this.speech }),
-      ...(this.watch?.active && { guideActive: true }),
+      ...(landed && this.watch?.active && { guideActive: true }),
       largeCaptions,
       ...(atDesk && { visitingEnvoy: !exit, nextLine: next, back: exit }),
       ...(!atDesk &&

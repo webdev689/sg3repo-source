@@ -3,6 +3,9 @@ import { test } from 'node:test';
 import type { ConquestPass } from '../gpu/conquestPass.ts';
 import { Conquest } from './conquest.ts';
 import { ChartMotion } from './conquestMotion.ts';
+import { GalaxyPad } from './galaxyPad.ts';
+import { screenOf } from '../mission/scene/screen.ts';
+import { UiMotion } from '../platform/uiMotion.ts';
 import type { InputEvent } from '../platform/input.ts';
 import { ChartPointer, type ChartEvent } from './conquestPointer.ts';
 import { initial, Navigation } from './conquestInput.ts';
@@ -495,4 +498,55 @@ test('chart reports reverse in place and forget the previous sweep after resize 
     assert.equal(frame(0.12, true, 1024), undefined);
     assert.equal(frame(0.13, false, 1024, true), undefined);
   }
+});
+
+test('the controller cursor stays in the safe area and retires at its last position on disconnect', () => {
+  const pad = new GalaxyPad();
+  const motion = new UiMotion();
+  const view = { width: 1688, height: 780, ratio: 2, safe: [5, 38, 10, 38] } as const;
+  const screen = screenOf(view);
+  const [top, right, bottom, left] = screen.safe;
+  const samples: { x: number; y: number; alpha: number }[] = [];
+  const ink = {
+    globalAlpha: 1,
+    save() {},
+    restore() {
+      this.globalAlpha = 1;
+    },
+    translate(x: number, y: number) {
+      samples.push({ x, y, alpha: this.globalAlpha });
+    },
+    beginPath() {},
+    arc() {},
+    stroke() {},
+    fillRect() {},
+  };
+  const draw = (time: number) => {
+    samples.length = 0;
+    motion.begin(time, false);
+    pad.draw(ink as unknown as OffscreenCanvasRenderingContext2D, screen, motion);
+    motion.end();
+    return samples[0];
+  };
+  for (const direction of [1, -1]) {
+    const stick = { standard: true, axes: [direction, direction], buttons: [], pressed: [] };
+    const [event] = pad.read([], stick, [], 3, view);
+    assert.ok(event?.kind === 'move');
+    const { x, y } = draw(direction === 1 ? 0 : 0.2)!;
+    assert.ok(x >= left + 8.99 && x <= screen.width - right - 8.99);
+    assert.ok(y >= top + 8.99 && y <= screen.height - bottom - 8.99);
+    assert.ok(Math.abs((event.x * view.ratio * screen.width) / view.width - x) < 0.01);
+    assert.ok(Math.abs((event.y * view.ratio * screen.height) / view.height - y) < 0.01);
+  }
+  const last = draw(0.21)!;
+  pad.read([], null, [], 0.01, view);
+  assert.equal(pad.visible, false);
+  const gone = draw(0.25)!;
+  assert.equal(gone.x, last.x);
+  assert.equal(gone.y, last.y);
+  assert.ok(gone.alpha > 0 && gone.alpha < last.alpha);
+  assert.equal(draw(0.34), undefined);
+  const pressed = { standard: true, axes: [], buttons: [1], pressed: [true] };
+  pad.read([], pressed, [], 0.01, view);
+  assert.deepEqual(pad.read([], null, [true], 0.01, view), [{ kind: 'blur' }]);
 });

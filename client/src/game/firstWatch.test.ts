@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { breaches, termsOf } from '../../../tools/words/breaches.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { counters } from '../../../shared/crew/market.ts';
 import { districts } from '../../../shared/crew/districts.ts';
@@ -71,7 +73,9 @@ test('the welcome waits for control on either landing, owns input and never answ
     assert.equal(watch.modal, false);
     assert.equal(watch.objective(keys, city)?.step, 1);
     route.step(shell, 0.01, [key('Tab')]);
-    route.step(shell, 0.01, [key('ArrowDown'), key('Enter')]);
+    assert.match(said.filter((msg) => msg.kind === 'announce').at(-1)!.text, /City directory. Market\./);
+    assert.equal(watch.objective(keys, city)?.step, 1);
+    route.step(shell, 0.01, [key('Enter')]);
     assert.equal(watch.objective(keys, city)?.step, 2);
     route.stop();
     route.enter(shell);
@@ -106,13 +110,13 @@ test('touch continues from the letter through the directory and announces each c
   assert.equal(shell.touchMode, true);
   watch.announce(watch.objective(touch, city)!);
   const messages = () => said.filter((message) => message.kind === 'announce').map((message) => message.text);
-  assert.match(messages().at(-1)!, /Drag on the left.*Tap Directory/);
+  assert.match(messages().at(-1)!, /Drag on the left.*Tap Directory/s);
   assert.equal(messages().filter((line) => line.includes('Find the Market')).length, 1);
   route.step(shell, 0.016, tap(courtCommands(VIEW, true, false).directory));
   const row = courtLayout(VIEW).list.find((row) => destinations[row.target]?.title === 'Market')!;
   route.step(shell, 0.016, tap(row));
   assert.equal(watch.destination, row.target);
-  assert.match(messages().at(-1)!, /Tracking Market.*Speak to the Market seller/);
+  assert.match(messages().at(-1)!, /Tracking Market.*Talk to the Market seller/s);
   route.stop();
 });
 
@@ -170,7 +174,7 @@ test('the directory, staffed desks, live deck and fully open map advance exactly
     assert.equal(watch.objective(keys, city)?.step, 2);
     watch.meet(seller, true);
     assert.equal(watch.destination, index);
-    assert.ok(watch.objective(keys, city)!.title.includes(districts[index]!.name));
+    assert.ok(watch.objective(keys, city)!.hint.includes(districts[index]!.name));
     watch.meet((index + 1) % 4, false);
     watch.deck(file, true);
     assert.equal(watch.objective(keys)?.step, 3);
@@ -187,8 +191,10 @@ test('the directory, staffed desks, live deck and fully open map advance exactly
     assert.equal(resume.destination, -1);
     resume.deck(file, false);
     assert.equal(resume.objective(keys)?.step, 5);
+    assert.equal(resume.objective(keys, city)?.step, 4, 'a return to the city still requires boarding');
+    assert.equal(resume.objective(keys)?.step, 5);
     assert.match(resume.objective(keys)!.hint, /press E/);
-    assert.match(resume.objective({ touch: true })!.hint, /tap/);
+    assert.match(resume.objective({ touch: true })!.hint, /Tap/);
     assert.match(resume.objective({ ...keys, padMode: true })!.hint, /press A/);
     resume.deck(file, true);
     resume.deck(file, true);
@@ -253,4 +259,179 @@ test('the watch stays under the compass and city name and inside the safe area',
     assert.ok(box.y > Math.max(plate.y + plate.h, tapeY + 55 * zoom));
     assert.ok(box.x >= 14 && box.x + box.w < width - 23 && box.y + box.h < height - 80);
   }
+});
+
+test('a detour to another planet never offers an unavailable landing control', async () => {
+  const { make } = fixture();
+  const watch = make();
+  watch.follow(profile, true);
+  await Promise.resolve();
+  watch.welcome(PREFS, [], keys);
+  watch.welcome(PREFS, [start], keys);
+  watch.deck(profile, false, '');
+  assert.equal(watch.objective(keys), undefined);
+  watch.deck(profile, true, 'Calyx');
+  assert.match(watch.objective(keys)!.hint, /Raum.*galaxy map/);
+  watch.deck(profile, false, 'Raum');
+  assert.match(watch.objective(keys)!.hint, /Hold N/);
+  assert.match(watch.objective({ touch: true })!.hint, /Hold Sol Court/);
+  assert.match(watch.objective({ ...keys, padMode: true })!.hint, /Hold Y/);
+  assert.equal(watch.objective(keys, city)?.step, 1);
+});
+
+test('a drill or practice session cannot complete a previous commander’s tour', async () => {
+  const { make, said } = fixture();
+  const watch = make();
+  watch.follow(profile, true);
+  await Promise.resolve();
+  watch.welcome(PREFS, [], keys);
+  watch.welcome(PREFS, [start], keys);
+  watch.meet(seller, true);
+  watch.meet(factions.indexOf('Dorset'), false);
+  watch.deck({ ...profile, practice: true }, true);
+  assert.equal(watch.active, false);
+  assert.equal(
+    said.some((msg) => msg.kind === 'news'),
+    false,
+  );
+  watch.follow(profile);
+  await Promise.resolve();
+  assert.equal(watch.objective(keys, city)?.step, 4);
+});
+
+test('the final tutorial text fits every faction and control scheme, including spoken directions', async () => {
+  const terms = termsOf(readFileSync(new URL('../../../bible/01-Rules/Terms.md', import.meta.url), 'utf8'));
+  const check = (text: string, kind: 'message' | 'heading') =>
+    assert.deepEqual(breaches({ text, kind }, terms), [], text);
+  for (const pledge of [...factions, null]) {
+    for (const mode of [keys, { touch: true }, { touch: false, padMode: true }]) {
+      const { make, said } = fixture();
+      const watch = make();
+      const file = { ...profile, pledge };
+      watch.follow(file, true);
+      await Promise.resolve();
+      watch.welcome(PREFS, [], mode);
+      watch.welcome(PREFS, [start], mode);
+      function review(target?: number) {
+        const goal = watch.objective(mode, target === undefined ? undefined : { target });
+        assert.ok(goal);
+        check(goal.title, 'heading');
+        check(goal.hint, 'message');
+        watch.announce(goal);
+      }
+      review(-1);
+      watch.city({ ...city, target: watch.suggestion });
+      review(watch.destination);
+      review(-1);
+      watch.meet(seller, true);
+      const district = watch.destination;
+      review(district);
+      review(-1);
+      watch.deck(file, false, 'Calyx');
+      review();
+      watch.deck(file, false, 'Raum');
+      review();
+      watch.meet(Math.max(0, district), false);
+      review(-1);
+      watch.deck(file, false);
+      review();
+      watch.deck(file, true);
+      assert.equal(watch.active, false);
+      const news = said.filter((msg) => msg.kind === 'news');
+      assert.equal(news.length, 1);
+      check(news[0]!.text, 'message');
+      for (const msg of said)
+        if (msg.kind === 'announce' && msg.text) for (const line of msg.text.split('\n')) check(line, 'message');
+    }
+  }
+});
+
+test('a delayed saved route restores the compass without replacing a new choice', async () => {
+  for (const choose of [false, true]) {
+    const { platform, make, said } = fixture();
+    const watch = make();
+    let deliver!: (value: string) => void;
+    const saved = new Promise<string>((resolve) => {
+      deliver = resolve;
+    });
+    platform.store.read = () => saved;
+    const { shell } = shellAt('meeting', { age: 19, profile, paused: true }, false);
+    const route = new HomeRoute(platform, () => Promise.resolve({ canBoard: () => true, draw() {} }), undefined, watch);
+    route.enter(shell);
+    await Promise.resolve();
+    route.step(shell, 0, []);
+    route.step(shell, HOME_TIMING.control + 0.1, []);
+    if (choose) {
+      route.step(shell, 0.02, [key('Tab')]);
+      route.step(shell, 0.02, [key('Enter')]);
+    }
+    deliver('envoy');
+    await saved;
+    route.step(shell, 0.02, [key('Tab')]);
+    const last = said.filter((msg) => msg.kind === 'announce').at(-1)?.text;
+    assert.ok(last?.includes(choose ? 'Black Market' : 'Bastion Row'));
+    assert.match(last ?? '', /Tracking/);
+    route.stop();
+  }
+});
+
+test('visiting both desks advances the route without a purchase or hire and waits for actual boarding', async () => {
+  const { platform, make, said } = fixture();
+  const watch = make();
+  const { shell } = shellAt('meeting', { age: 19, profile, paused: true }, false);
+  const envoy = factions.indexOf('Dorset');
+  const route = new HomeRoute(
+    platform,
+    () =>
+      Promise.resolve({
+        canBoard: () => true,
+        draw(_target, _ctx, frame) {
+          assert.ok(frame.use);
+          assert.ok(frame.meet);
+          if (watch.destination === envoy) {
+            assert.equal(frame.city?.target, envoy);
+            frame.meet(envoy, 'Orin Vale', []);
+          } else {
+            assert.equal(frame.city?.target, watch.destination);
+            frame.meet(seller, 'Jun Heron', [], { id: 'convenience' });
+          }
+        },
+      }),
+    undefined,
+    watch,
+  );
+  const ctx = { save() {}, restore() {}, clearRect() {} } as unknown as OffscreenCanvasRenderingContext2D;
+  const target = { width: 768, height: 432 } as GPUTexture;
+  route.enter(shell);
+  await Promise.resolve();
+  route.step(shell, 0, []);
+  route.step(shell, 57, []);
+  route.step(shell, 0.02, [], [start]);
+  route.step(shell, 0.02, [key('Tab')]);
+  route.step(shell, 0.02, [key('Enter')]);
+  for (const step of [2, 3]) {
+    assert.equal(watch.objective(keys, city)?.step, step);
+    route.step(shell, 0.02, [key('e')]);
+    route.draw(target, ctx, { glyphs: {} });
+    const desk = said.filter((msg) => msg.kind === 'envoy').at(-1)?.data;
+    assert.ok(desk);
+    assert.equal(desk.index, step === 2 ? seller : envoy);
+    assert.equal(desk.market?.id, step === 2 ? 'convenience' : undefined);
+    route.step(shell, 0.02, [], [{ kind: 'envoy', action: 'leave' }]);
+    assert.equal(watch.objective(keys, city)?.step, step + 1);
+  }
+  assert.equal(watch.destination, -1);
+  route.step(shell, 0.02, [key('n')]);
+  route.step(shell, 1.25, []);
+  route.step(shell, 1.51, []);
+  assert.equal(shell.boarding, true);
+  assert.equal(watch.objective(keys, city)?.step, 4);
+  shell.run = { ...shell.run!, step: 'orbit', paused: false };
+  route.step(shell, 0.01, []);
+  route.step(shell, 2, []);
+  assert.equal(route.active, false);
+  watch.deck(profile, false);
+  assert.equal(watch.objective(keys)?.step, 5);
+  watch.deck(profile, true);
+  assert.equal(said.filter((msg) => msg.kind === 'news').length, 1);
 });

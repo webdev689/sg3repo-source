@@ -10,7 +10,7 @@ import { EYE_FOV } from '../render/geometry.ts';
 import type { Host, Player } from '../run.ts';
 import { fade, gold, rect, still, text, white } from './draw.ts';
 import { braced, bulwarkHealth } from './bulwark.ts';
-import { objective } from './lockHud.ts';
+import { activeVolley, objective } from './lockHud.ts';
 import { creature } from './creature.ts';
 import { Hostiles } from './elsewhere.ts';
 import { drawFieldArms } from './fieldArms.ts';
@@ -580,7 +580,10 @@ function intro(t: number) {
 
 // When the wrist unit opens, keep using this frame's boss until the meter is hidden.
 function fight(e: Host, shown = true) {
-  uiPaint(ctx, fieldMotion.marker('vault', shown), () => meter(e), -4);
+  const alpha = fieldMotion.marker('vault', shown);
+  // A live jump window can be shorter than the entrance, especially when lowering the wrist.
+  if (shown && activeVolley(e)) return meter(e);
+  uiPaint(ctx, alpha, () => meter(e), -4);
 }
 
 /** The vault's camera, reveal, title card and meter. */

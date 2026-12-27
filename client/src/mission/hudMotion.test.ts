@@ -8,6 +8,7 @@ import { drawPrompt } from './scene/prompt.ts';
 import { drawOrbitals, orbitalHit, orbitalLayout } from './scene/quickOrbitals.ts';
 import { edges, REF_SCREEN } from './scene/screen.ts';
 import { touchButtons, touchHud } from './scene/touch.ts';
+import { traversalHud } from './scene/traversal.ts';
 import { strip } from './scene/strip.ts';
 
 function overlay() {
@@ -162,4 +163,62 @@ test('a vehicle name follows the camera while fading and never lingers after lea
   assert.deepEqual(positions, []);
   draw(1.25, label(150, true));
   assert.equal(text.get('Panther'), 0.25);
+});
+
+test('returning USE to the CAST position leaves no second painted target', () => {
+  const { frame, draw, positions } = overlay();
+  frame.touchMode = true;
+  frame.touches = new Map();
+  Object.assign(frame.run, { step: 'pad', p: {}, ammo: {}, ordnance: 'ready' });
+  const support = frame.run.support!;
+  Object.assign(support, { selected: 3, crate: { near: true } });
+  draw(0, touchHud);
+  draw(0.2, touchHud);
+  assert.deepEqual(
+    positions,
+    touchButtons().map((b) => b[1]),
+  );
+  assert.ok(touchButtons().some(([name]) => name === 'CAST'));
+  Object.assign(support, { selected: 0 });
+  draw(0.22, touchHud);
+  assert.deepEqual(
+    positions,
+    touchButtons().map((b) => b[1]),
+  );
+});
+
+test('closing orbital rows stay behind subsequent captions and clear on a frozen pause frame', () => {
+  const { frame, ctx, draw, art } = overlay();
+  const list = (open: boolean) =>
+    drawOrbitals(ctx, { glyphs: {} }, frame.run, frame.profile, edges(frame.screen), 'touch', open, {} as ImageBitmap);
+  draw(0, () => list(true));
+  draw(0.2, () => list(true));
+  draw(0.22, () => {
+    list(false);
+    // The radio caption can now occupy the whole width up to the Pause button.
+    assert.equal(art.length, 1);
+  });
+  assert.equal(art.length, 1);
+  draw(0.23, () => list(true));
+  frame.run.paused = true;
+  draw(0.23, () => list(false));
+  assert.deepEqual(art, []);
+});
+
+test('a relay behind the camera cannot finish its entrance until projected into view', () => {
+  const { frame, draw, text } = overlay();
+  let depth = -1;
+  Object.assign(frame.run, { step: 'breach', p: { x: 0, z: 196, motion: {} }, aim: 0, sites: [] });
+  frame.g = { project: () => ({ depth, x: 340, y: 200 }) } as unknown as Frame['g'];
+  draw(1, traversalHud);
+  draw(1.25, traversalHud);
+  assert.equal(text.size, 0);
+  depth = 6;
+  draw(1.27, traversalHud);
+  assert.equal(text.get('BOOST RELAY  9 M'), 0.25);
+  draw(1.5, traversalHud);
+  assert.equal(text.get('BOOST RELAY  9 M'), 1);
+  depth = -1;
+  draw(1.52, traversalHud);
+  assert.equal(text.size, 0);
 });

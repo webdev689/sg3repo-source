@@ -264,10 +264,13 @@ export function drawPosts() {
   if (!conquest || conquest.outcome || conquest.exit.phase !== 'locked') return;
   for (const [n, post] of conquest.posts.entries()) {
     const off = near(post.x, post.z);
-    const alpha = fieldMotion.marker('post-' + n, off >= post.radius && off <= shown);
-    if (!alpha) continue;
+    const key = 'post-' + n;
+    const visible = off >= post.radius && off <= shown;
+    if (!fieldMotion.needsProjection(key, visible)) continue;
     const { x, y: top, depth } = g.project(post.x, relief(post.x, post.z) + floats, post.z);
     if (depth <= 0.4 || x < edge.l + 12 || x > 756 + edge.r || top > 420 + edge.b) continue;
+    const alpha = fieldMotion.marker(key, visible);
+    if (!alpha) continue;
     // Clear of the compass and the tally under it.
     const y = Math.max(top, edge.t + (Math.abs(x - 384 - edge.x) < half + 14 ? 92 : 16)),
       middle = Math.hypot(x - 384 - edge.x, y - 216 - edge.y);

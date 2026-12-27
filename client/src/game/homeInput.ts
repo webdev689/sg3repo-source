@@ -68,6 +68,7 @@ export interface HomeVisit {
   readonly invertY?: boolean;
   /** Supplied only while the room and the view both allow boarding. */
   readonly board?: () => void;
+  readonly suggestion?: number;
   /** Native Court visits can open the pause menu. */
   readonly pause?: () => void;
   readonly mute: () => void;
@@ -185,7 +186,15 @@ export class HomeInput {
     // The directory takes one whole frame of input, even on dismissal. A tap must
     // never open a shop or finish a hold through the sheet.
     if (moving && visit.pause && commands) {
-      const guide = this.directory.read(events, pad, this.buttons, view, this.locked, commands.directory);
+      const guide = this.directory.read(
+        events,
+        pad,
+        this.buttons,
+        view,
+        this.locked,
+        commands.directory,
+        visit.suggestion,
+      );
       if (guide.used) {
         this.travel.reset(pad);
         this.presses.clear();

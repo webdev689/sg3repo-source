@@ -1,5 +1,5 @@
-import { turnPages } from './pageMotion.ts';
-import { dismissInspection, itemInspector, REACHED } from './inspect.ts';
+import { fadingControl, turnPages } from './pageMotion.ts';
+import { dismissInspection, itemInspector } from './inspect.ts';
 // The keys and the pad in The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): the arrows walk the
 // record one stop per field, Tab stays inside it, Q and E (a pad's LB and RB) turn the pause menu's tabs, Home and End
 // reach its first and last, and U (also M in pause) mutes.
@@ -64,6 +64,7 @@ export function recordNodes(panel: HTMLElement, simple = false): HTMLElement[] {
     (node) =>
       node.offsetWidth &&
       node.offsetHeight &&
+      !fadingControl(node) &&
       (!simple ||
         (node.tabIndex !== -1 &&
           node.getAttribute('role') !== 'tabpanel' &&
@@ -182,10 +183,12 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     }
   }
   if (key === 'ArrowUp' || key === 'ArrowDown') {
-    if (menu.route === 'policy') {
-      const card = menu.panel.querySelector<HTMLElement>('.policy');
-      if (card) card.scrollTop += step * card.clientHeight * 0.78;
-      return;
+    if (menu.route === 'policy' || menu.route === 'welcome') {
+      const card = menu.panel.querySelector<HTMLElement>(menu.route === 'welcome' ? '.arrivalBody' : '.policy');
+      if (card && (menu.route === 'policy' || card.scrollHeight > card.clientHeight)) {
+        card.scrollTop += step * card.clientHeight * 0.78;
+        return;
+      }
     }
     const grid = control?.parentElement;
     if (menu.route === 'paused' && grid?.id === 'packGrid' && i >= 0) return moveInPack(list, i, grid, step);
@@ -239,25 +242,6 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
     return;
   }
   recordFocus(list[stopFrom(i, step, list.length, true)]);
-}
-
-/** The pad's buttons on an inspection `card` open over the pause menu: B or Start closes it; a card of choices walks
- *  its buttons and presses the one in focus, and any other scrolls. */
-export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolean): void {
-  if (tap(1) || tap(9)) card.close();
-  else if (card.id === 'cgCard' || card.id === 'ccCard' || card.id === 'soCard' || card.querySelector('.sfFitting')) {
-    const buttons = Array.from(card.querySelectorAll<HTMLButtonElement>(REACHED));
-    const index = Math.max(
-      0,
-      buttons.findIndex((button) => button === card.ownerDocument.activeElement),
-    );
-    if (tap(0)) buttons[index]?.click();
-    else if (tap(12) || tap(13) || tap(14) || tap(15)) {
-      const step = tap(12) || tap(14) ? -1 : 1;
-      buttons[(index + step + buttons.length) % buttons.length]?.focus();
-    }
-  } else if (tap(0)) card.close();
-  else if (tap(12) || tap(13)) card.scrollTop += card.clientHeight * (tap(12) ? -0.65 : 0.65);
 }
 
 const BRIEFINGS = ['weapons', 'lore', 'vessel'];
@@ -360,7 +344,12 @@ export function menuPad(menu: Panel, tap: (button: number) => boolean): void {
   if (tap(0)) {
     const active = panel.ownerDocument.activeElement as HTMLElement | null;
     if (active?.getAttribute?.('aria-busy') === 'true') return;
-    if (!active || !recordNodes(panel).includes(active)) recordFocus(recordNodes(panel, true)[0]);
+    if (!active || !recordNodes(panel).includes(active))
+      recordFocus(
+        menu.route === 'welcome'
+          ? (panel.querySelector<HTMLElement>('#beginWatch') ?? undefined)
+          : recordNodes(panel, true)[0],
+      );
     else active.click();
   }
 }

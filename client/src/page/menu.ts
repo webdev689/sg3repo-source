@@ -17,7 +17,8 @@ import { openAccount, openLocalPilot } from './menuAccount.ts';
 import { PREFS_KEY, readPrefs, withVolume } from '../platform/preferences.ts';
 import { faces } from '../platform/fonts.ts';
 import { MARKUP, STYLE, stageControl, pausePages, visible } from './menuLook.ts';
-import { bindInventory, flipMute, cardPad, menuPad, PadEdges, recordFocus, recordKeys } from './menuKeys.ts';
+import { cardPad } from './inspect.ts';
+import { bindInventory, flipMute, menuPad, PadEdges, recordFocus, recordKeys } from './menuKeys.ts';
 import { type Panel, pauseStart, resumeKey, showsCrew, TAB_COUNT } from './menuKeys.ts';
 import { wireArmory } from './armoryPanel.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
@@ -39,7 +40,7 @@ import { openCommission } from './registryForm.ts';
 import { OperationsDesk } from './operationsDesk.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
-import { turnMenu, depart } from './pageMotion.ts';
+import { turnMenu, depart, steadyPage, watchMotion } from './pageMotion.ts';
 import { PLAYING, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
 export { readPrefs };
@@ -124,13 +125,19 @@ export class Menus implements Panel {
     } catch {
       this.deviceSettings = false;
     }
-    this.prefs = readPrefs(kept, view.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    page.body.toggleAttribute('data-steady', this.prefs.steady);
+    const system = view.matchMedia('(prefers-reduced-motion: reduce)');
+    watchMotion(page, system);
+    this.prefs = readPrefs(kept, system.matches);
+    steadyPage(page, this.prefs.steady);
     this.touchScreen = view.matchMedia('(pointer: coarse)').matches;
     this.send({ kind: 'prefs', prefs: this.prefs });
     this.panel.addEventListener('keydown', (event) => {
       this.gesture(event);
       recordKeys(this, event);
+    });
+    this.panel.addEventListener('click', (event) => {
+      if (this.route === 'welcome' && !(event.target as Element).closest('button'))
+        this.part('beginWatch').focus({ preventScroll: true });
     });
     // The opening can reach the first playable frame entirely through menus.
     // Carry the player's input method into the HUD before they touch the canvas.
@@ -158,7 +165,7 @@ export class Menus implements Panel {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;
-        this.page.body.toggleAttribute('data-steady', this.prefs.steady);
+        steadyPage(this.page, this.prefs.steady);
         if (said.menu) this.open(said.menu);
         else this.close();
         return;
@@ -287,7 +294,7 @@ export class Menus implements Panel {
     this.send({ kind: 'prefs', prefs: this.prefs });
     if (name === 'steady') {
       this.part('pause').toggleAttribute('data-reduced-motion', this.prefs.steady);
-      this.page.body.toggleAttribute('data-steady', this.prefs.steady);
+      steadyPage(this.page, this.prefs.steady);
     }
     updateSetting(control);
     this.keep();
@@ -328,7 +335,7 @@ export class Menus implements Panel {
     }
     const view = this.page.defaultView ?? window;
     this.prefs = freshPrefs(view.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    this.page.body.toggleAttribute('data-steady', this.prefs.steady);
+    steadyPage(this.page, this.prefs.steady);
     this.send({ kind: 'prefs', prefs: this.prefs });
   }
   /** Lets go of the parts of the menu open that hold something, as it closes or another opens over it. */

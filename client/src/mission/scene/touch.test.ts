@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { beginFieldMotion, fieldMotion } from '../hudMotion.ts';
 import { landing } from '../repairs.ts';
 import { rifleZ } from './guidance.ts';
 import { setFrame, type Frame } from './frame.ts';
@@ -19,6 +20,8 @@ registerHooks({
         : next(specifier, context),
 });
 const { hud } = await import('./hud.ts');
+const { drawFieldArms } = await import('./fieldArms.ts');
+const { weaponState } = await import('./weapon.ts');
 const { touchHud } = await import('./touch.ts');
 
 const support = {
@@ -102,4 +105,37 @@ test('on the way to a place that waits for it, the USE button shows unlit', () =
   ] as const)
     assert.deepEqual(read(step, fields), { says: false, disc: unlit }, step);
   assert.equal(read('operation', {}).disc, null);
+});
+
+test('the boost gauge can take the expired buff row without a stale timer on top', () => {
+  const run = {
+    t: 1,
+    step: 'pad',
+    gun: 'Crimson',
+    p: at(0, 0),
+    ammo: { Crimson: 9 },
+    fx: [],
+    action: 'idle',
+  };
+  const frame = {
+    run,
+    profile: { look: {}, starter: 'Crimson', boostPack: true },
+    screen: REF_SCREEN,
+    prefs: { steady: false },
+    touchMode: true,
+    ctx: { globalAlpha: 1, save() {}, restore() {}, translate() {} },
+  } as unknown as Frame;
+  setFrame(frame);
+  // The arm sheet is stubbed above. Stand in for its previous effect row here.
+  let paints = 0;
+  beginFieldMotion(frame);
+  fieldMotion.draw(frame.ctx, 'buffs', () => {
+    paints++;
+  });
+  fieldMotion.end();
+  run.t += 0.02;
+  beginFieldMotion(frame);
+  drawFieldArms(weaponState());
+  fieldMotion.end();
+  assert.equal(paints, 1);
 });

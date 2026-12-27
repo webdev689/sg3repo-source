@@ -146,10 +146,12 @@ export function drawOrbitals(
   open: boolean,
   icons: ImageBitmap | undefined,
 ) {
-  if (run.dead || run.blade?.drawn) return;
   const state = { ...run, profile };
   const slots = orbitalSlots(state);
-  if (!slots.length) return;
+  // A closed list gives its space straight back to the radio. Paint the last of the
+  // list in its own layer, before any widened caption uses that space.
+  if (!open || run.dead || !slots.length) fieldMotion.draw(ctx, 'orbitalList', null);
+  if (run.dead || !slots.length) return;
   const touch = mode === 'touch',
     pad = mode === 'pad';
   const { right, left, row, top, width, height, stride } = orbitalLayout(e, touch, slots);

@@ -155,15 +155,14 @@ export class CourtDirectory {
     view: View,
     locked: boolean,
     shortcut: Box,
+    suggestion = -1,
   ) {
     const down = (index: number) => !!pad?.standard && !!pad.pressed[index] && !previous[index];
     const result = { pause: false, used: this.open, touch: undefined as boolean | undefined, pad: false };
     const open = () => {
       result.used = true;
-      this.cursor = Math.max(
-        0,
-        routeOrder.findIndex((id) => id === this.target),
-      );
+      // The first suggested row is a focus hint. Only the player's choice can set a route.
+      this.cursor = Math.max(0, routeOrder.indexOf(this.target >= 0 ? this.target : suggestion));
     };
     if (!this.open) {
       const click = events.find(
@@ -244,10 +243,10 @@ export class CourtDirectory {
 /** How to walk the city, said as the commander can first move. */
 export const landingAnnouncement = ({ touch, padMode }: { touch: boolean; padMode?: boolean }) =>
   touch
-    ? 'Sol Court. Drag on the left to move, on the right to look. Tap the location for directions. Tap Pause for the menu. Hold Vessel to board.'
+    ? 'Sol Court.\nDrag on the left to move and the right to look.\nTap Directory to choose a destination.\nTap Pause for the menu.\nHold Vessel to board.'
     : padMode
-      ? 'Sol Court. Move and look with the sticks, A to interact. View opens directions. Start opens the pause menu. Hold Y to return to your vessel.'
-      : 'Sol Court. Walk with WASD, look with the mouse, E to interact. Tab opens directions. P or Escape pauses. Hold N to return to your vessel.';
+      ? 'Sol Court.\nMove and look with the sticks.\nPress A to interact.\nView opens the directory.\nStart opens the pause menu.\nHold Y to board.'
+      : 'Sol Court.\nUse WASD to move and the mouse to look.\nPress E to interact.\nTab opens the directory.\nP or Escape pauses.\nHold N to board.';
 
 // Narrate changes through the same live region as arrival and travel.
 export function directoryAnnouncement(current: CityHud, previous?: CityHud) {

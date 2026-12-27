@@ -185,6 +185,39 @@ function pausedStops() {
   return { menu, done, stop, active: () => ownerDocument.activeElement.id };
 }
 
+test('an outgoing tab and a closing dialog no longer receive arrows or controller presses while still painted', () => {
+  const { menu, stop, active } = pausedStops();
+  stop('continue').focus();
+  for (const match of ['[hidden] *', '[inert] *', 'dialog:not([open]) *'])
+    Object.assign(stop('retiring'), { matches: (selector: string) => selector.includes(match) });
+  stop('pauseTab2');
+  press(menu, 'ArrowDown');
+  assert.equal(active(), 'pauseTab2');
+  menuPad(menu, (button) => button === 12);
+  assert.equal(active(), 'continue');
+});
+
+test('short screens scroll the welcome letter vertically and keep horizontal controls for the reply', () => {
+  const { menu, stop, active } = pausedStops();
+  const letter = { ...menu, route: 'welcome' };
+  stop('exploreCourt');
+  const begin = stop('beginWatch');
+  const body = { scrollTop: 0, clientHeight: 100, scrollHeight: 185 };
+  Object.assign(menu.panel, { querySelector: (name: string) => (name === '.arrivalBody' ? body : begin) });
+  menuPad(letter, (button) => button === 0);
+  assert.equal(active(), 'beginWatch', 'recovering lost focus never selects Skip');
+  press(letter, 'ArrowDown');
+  assert.equal(body.scrollTop, 78);
+  menuPad(letter, (button) => button === 12);
+  assert.equal(body.scrollTop, 0);
+  assert.equal(active(), 'beginWatch');
+  menuPad(letter, (button) => button === 14);
+  assert.equal(active(), 'exploreCourt');
+  body.scrollHeight = body.clientHeight;
+  press(letter, 'ArrowDown');
+  assert.equal(active(), 'beginWatch');
+});
+
 test('pack arrows and D-pad follow columns, skip empty slots and exit at both edges', () => {
   const { menu, stop, active } = pausedStops();
   const grid = { id: 'packGrid' };

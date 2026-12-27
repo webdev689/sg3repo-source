@@ -150,3 +150,35 @@ test('markers fade at the live projection and discard state as soon as the line 
   assert.equal(draw(0.29, true, 1, true), 1);
   assert.equal(draw(0.3, false, 1, true), 0);
 });
+
+test('a marker already dimmed at the edge cannot brighten during its exit', () => {
+  const motion = new UiMotion();
+  const project = (seconds: number, visible: boolean, room: number) => {
+    motion.begin(seconds, false);
+    const ink = motion.marker('pod', visible, room);
+    motion.end();
+    return ink;
+  };
+  project(1, true, 80);
+  const edge = project(1.2, true, 1);
+  const passing = project(1.21, false, 20);
+  assert.ok(passing > 0 && passing < edge);
+  const nearlyGone = project(1.22, false, 0.1);
+  assert.ok(project(1.23, false, 40) <= nearlyGone);
+  assert.equal(project(1.34, false, 60), 0);
+});
+
+test('a tap after a long gap starts a fresh entrance instead of staying almost invisible', () => {
+  const motion = new UiMotion();
+  const { pen, inks, mark } = surface();
+  const draw = (t: number, open: boolean) => {
+    motion.begin(t, false);
+    if (open) motion.draw(pen, 'list', mark);
+    motion.end();
+    return inks.at(-1)!;
+  };
+  const initial = draw(0, true);
+  assert.equal(draw(0.2, true), 1);
+  assert.ok(draw(0.31, false) < 0.01);
+  assert.equal(draw(2, true), initial);
+});

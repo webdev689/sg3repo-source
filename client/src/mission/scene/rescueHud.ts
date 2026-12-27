@@ -62,11 +62,10 @@ export function rescueHud(phase: RescuePhase) {
   if (!target) return;
   const color = phase === 'find' ? gold : ice;
   const { x, z, ready, distance } = target;
-  const alpha = fieldMotion.marker('rescue', !ready);
-  if (alpha) {
+  if (fieldMotion.needsProjection('rescue', !ready)) {
     const point = phase === 'carry' ? g.project(x, 0.56, z) : g.project(x - 0.18, 1.07, z);
     const marker = rescueMarker(point, edge, touchMode);
-    if (marker) uiPaint(ctx, alpha, () => pin(marker.x, marker.y, color));
+    if (marker) uiPaint(ctx, fieldMotion.marker('rescue', !ready), () => pin(marker.x, marker.y, color));
   }
   if (phase === 'aid' && ready) return reviveBar(bay.name, 0);
   const key = ready ? use() : touchMode ? 'Drag left' : padMode ? 'Left stick' : 'WASD';

@@ -177,7 +177,9 @@ export function touchHud() {
   }
   // A 32px cell groups alternate controls a few pixels apart, such as USE, CAST and OUT.
   // Replacing the label there never leaves a ghost over the next action. Input still uses spot().
-  for (const b of touchButtons()) {
+  const buttons = touchButtons();
+  const casting = buttons.some(([name]) => name === 'CAST');
+  for (const b of buttons) {
     const [x, y] = spot(b);
     const [t] = b;
     const jet = t === 'BOOST' && run.ride ? (run.vehicles?.find(({ id }) => id === run.ride!.id)?.roam?.jet ?? 0) : 0;
@@ -186,6 +188,10 @@ export function touchHud() {
       (t === 'USE' && (!!phase || usable() || arrived())) ||
       (t === 'THROW' && run.rack?.broken === -1);
     const cell = Math.floor(b[1] / 32) + '-' + Math.floor(b[2] / 32);
-    fieldMotion.draw(ctx, 'finger-' + cell, () => disk(x, y, b[3], t, jet, ready));
+    // CAST moves USE away from its usual spot. Once the same action moves back, the
+    // temporary spot must not remain visible as a second, unresponsive USE button.
+    if (b[4] === 'e' && !casting) fieldMotion.forget('casting-use');
+    const key = b[4] === 'e' && casting ? 'casting-use' : 'finger-' + cell;
+    fieldMotion.draw(ctx, key, () => disk(x, y, b[3], t, jet, ready));
   }
 }

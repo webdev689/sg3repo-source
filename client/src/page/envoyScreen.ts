@@ -1,4 +1,4 @@
-import { arrive, depart, fadeLine, removeAfterClose } from './pageMotion.ts';
+import { arrive, depart, fadeLine, fadingControl, removeAfterClose } from './pageMotion.ts';
 import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
 import { shopColors } from './marketArt.ts';
 import { counters, marketKey, type MarketId } from '../../../shared/crew/market.ts';
@@ -308,7 +308,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
             ? 'button:enabled:not([tabindex="-1"]), summary'
             : 'button:enabled:not([tabindex="-1"])',
       ),
-    ).filter((button) => button.offsetWidth > 0);
+    ).filter((button) => button.offsetWidth > 0 && !fadingControl(button));
     const active = items.findIndex((button) => button === document.activeElement);
     // With the focus on none, the way back starts at the last.
     const focus = items.at(active < 0 && direction < 0 ? -1 : (active + direction) % items.length);
