@@ -135,7 +135,7 @@ interface Plot extends XZ {
 export function fortify(
   ground: OpenGround,
   posts: readonly XZ[],
-  sides: Sides,
+  sides: Pick<Sides, 'ours' | 'theirs'>,
   clear: Reserve,
   left: number,
   r: () => number,
@@ -161,7 +161,7 @@ export function fortify(
       for (let i = -steps; i <= steps; i++) {
         const next = ground.step(id, i, j);
         if (next < 0 || distance(ground.place(next), at) > radius + 1.3) continue;
-        if (ground.room[next] !== 2 || !ground.clear(next, 1, 1)) return false;
+        if (!ground.outdoors(next) || !ground.clear(next, 1, 1)) return false;
       }
     const { p } = siteFrame(at.x, 0, at.z, angle, 0);
     for (const i of [-1, -0.5, 0, 0.5, 1])
@@ -196,7 +196,7 @@ export function fortify(
     if (parts.length + 4 > left || !free(at, tight ? 0.65 : radius)) return false;
     const ends = [-2, -1, 0, 1, 2].map((k) => ({ x: at.x + k * Math.cos(angle), z: at.z + k * Math.sin(angle) })),
       heights = ends.map(({ x, z }) => floor(x, z));
-    if (ends.some((end) => ground.room[ground.near(end)] !== 2) || Math.max(...heights) - Math.min(...heights) > 1.1)
+    if (ends.some((end) => !ground.outdoors(ground.near(end))) || Math.max(...heights) - Math.min(...heights) > 1.1)
       return false;
     if (tight && ends.some((end) => !free(end, 0.65))) return false;
     const row = barricade('cover-' + plots.length, at.x, floor, at.z, angle);

@@ -2,7 +2,16 @@
 // turned by its yaw. Wall bays, shutters and barricades break by themselves, and most buildings and parked cars as one
 // (`breakable.ts`); the rest is shell.
 import type { Colour } from '../render/g.ts';
-import { breakable, carOf, solids, type Breakable, type Make, type Solid } from './breakable.ts';
+import {
+  breakable,
+  carOf,
+  interiorPart,
+  solids,
+  type InteriorPart,
+  type Breakable,
+  type Make,
+  type Solid,
+} from './breakable.ts';
 import { bay } from './buildings.ts';
 import { spanX, carSize, type City } from './cityPlan.ts';
 import { posts } from './cityFringe.ts';
@@ -16,7 +25,7 @@ export interface Built {
   readonly make: Make;
   readonly stages: number;
 }
-export interface CityPart {
+export interface CityPart extends InteriorPart {
   id: string;
   kind: 'shell' | 'bay' | 'piece';
   /** The building a piece is of, and at which stages it stands. */
@@ -47,6 +56,8 @@ export function cityParts(city: City): CityPart[] {
     const all = breaks ? breaks.pieces.map(([solid]) => solid) : whole();
     all.forEach(([u, v, w, d, base, top], i) => {
       shell(`${of}-${i}`, at.x + u * cos - v * sin, at.z + u * sin + v * cos, w, d, base, top, yaw);
+      const solid = all[i]!;
+      Object.assign(parts.at(-1)!, interiorPart(of, solid));
       if (breaks)
         Object.assign(parts.at(-1)!, {
           kind: 'piece',
@@ -62,6 +73,7 @@ export function cityParts(city: City): CityPart[] {
     if (b.dock && b.damage < 3)
       parts.push({
         id: 'shutter-' + b.id,
+        building: 'lot-' + b.id,
         kind: 'bay',
         x: b.x - (b.d / 2) * sin,
         z: b.z + (b.d / 2) * cos,

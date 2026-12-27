@@ -6,9 +6,10 @@ import { roadY } from '../vehicles/road.ts';
 import { height } from '../field/ground.ts';
 import type { Bed } from '../render/g.ts';
 import type { Host } from '../run.ts';
+import { deckAt } from './deckContact.ts';
 import { depthOf } from './fragments.ts';
 import { field, g, road, run } from './frame.ts';
-import { clamp, cos, hypot, max, sin } from './shared.ts';
+import { clamp, cos, ease, enemySize, hypot, max, sin } from './shared.ts';
 
 type Craters = Parameters<typeof depthOf>[0];
 
@@ -20,8 +21,19 @@ export const standing = (ramps: Ramps | undefined, x: number, z: number) => grad
 
 export const craterDepth = (x: number, z: number) => depthOf(run.craters, x, z);
 
+/** As in Run::soles, craters dig into soil but never into a floor supported above it. */
+export const groundDig = (x: number, z: number, feet: number, craters: Parameters<typeof depthOf>[0] = run.craters) =>
+  field && feet > grade(x, z) + 0.05 ? 0 : depthOf(craters, x, z);
+
 /** What the open ground adds to a height over it: its own, less any crater. */
 export const relief = (x: number, z: number) => grade(x, z) - craterDepth(x, z);
+
+/** A lock in the vault is on its level deck. In the field, sample each end of the lock across the slope. */
+export const attackFloor = (x: number, z: number) => (field ? relief(x, z) : 0);
+
+/** The body, shoulders, claws and lock light share one base through emergence. */
+export const bulwarkBase = ({ x, z, lift = 0, appearance, sunk = 0 }: Host) =>
+  lift - (field ? groundDig(x, z, lift) : 0) - ((1 - ease(appearance)) * 0.85 + sunk * 0.45) * enemySize.bulwark;
 
 /** How far the ground is drawn over its own level at `x`, `z`: up on the yard's transmat pad, or down in a crater. The
  *  pad runs out past its lip, so that a mark laid across it never dips under its steps. `craters` may be only those
@@ -31,7 +43,7 @@ export const groundAt = (x: number, z: number, craters: Craters = run.craters) =
 
 /** Where a soldier's boots are: on the ground, or up on what they have climbed. */
 export function boots({ x, z, lift = -Infinity }: Pick<Host, 'x' | 'z' | 'lift'>, craters: Craters = run.craters) {
-  const dug = depthOf(craters, x, z);
+  const dug = groundDig(x, z, lift, craters);
   return max(onRing(x, z) ? 0.121 : grade(x, z) - dug, lift - dug);
 }
 
@@ -95,8 +107,14 @@ export function under(e: Host, x: number, z: number, y: number, half?: number): 
   const dead = e.hp <= 0,
     line = y + 0.046;
   if (!inOpen(z)) return dead ? line : undefined;
+  // A thin slab cannot hide the lower half of a body emerging from a floor above the viewer.
+  if (field && (dead || e.appearance < 1 || g.cam.y < y)) {
+    const support = deckAt(field, x, z, e.lift ?? 0);
+    if (support !== undefined && (y < support || g.cam.y < support))
+      return { y: support + clear, toward: 0, trim: true };
+  }
   if (!dead) return e.appearance < 1 || e.contact ? undefined : footed(x, z, line, half);
-  const sunk = max(0, (e.lift ?? 0) - craterDepth(x, z) - y),
+  const sunk = max(0, (e.lift ?? 0) - groundDig(x, z, e.lift ?? 0) - y),
     bed = laid(x, z, line + sunk);
   return { ...bed, y: bed.y - sunk };
 }

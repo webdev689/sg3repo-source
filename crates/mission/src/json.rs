@@ -411,6 +411,30 @@ impl<'sink> Writer<'sink> {
     }
 
     /// A string as `JSON.stringify` escapes it: quotes, backslashes and control characters.
+    /// A parsed item record. Keep insertion order and use the same sink for the page and fingerprints.
+    pub(crate) fn value(&mut self, key: &str, value: &Value) {
+        match value {
+            Value::Null => self.null(key),
+            Value::Text(text) => self.text(key, text),
+            Value::Bool(on) => self.flag(key, *on),
+            Value::Number(n) => self.number(key, *n),
+            Value::Array(items) => {
+                self.open(key, "[");
+                for item in items {
+                    self.value("", item);
+                }
+                self.close("]");
+            }
+            Value::Object(pairs) => {
+                self.open(key, "{");
+                for (name, item) in pairs {
+                    self.value(name, item);
+                }
+                self.close("}");
+            }
+        }
+    }
+
     fn quoted(&mut self, text: &str) {
         self.sink.raw("\"");
         if plain(text) {

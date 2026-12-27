@@ -7,12 +7,12 @@
 
 import type { Foundry } from '../../shared/armory.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
-import { type Muster, mustersAt } from '../../shared/crew/muster.ts';
-import { suppliesOf } from '../../shared/crew/supplies.ts';
+import { mustersAt } from '../../shared/crew/muster.ts';
 import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import {
   type Flight,
   type FlownGround,
+  LANDS,
   type MakeGround,
   markOf,
   type Mustered,
@@ -35,17 +35,16 @@ import type { Counted } from '../accounts/war.ts';
 import { welcomeBytes } from './fromRoom.ts';
 import { accountReply, type MissionOrders } from './missionOrders.ts';
 import { countFor, type Gone, type Paid, payOf, type Result } from './missionPay.ts';
-import { leave, ownsSeat, rosterOf, type Seat, seatsOf, turns, votersOf } from './missionSeats.ts';
-import { arrivedOf, framesBytes, type Goer, goersOf, groundBytes, heardOf, rallyBytes } from './missionWords.ts';
+import type { AtPads, Seat, Whose } from './missionSeats.ts';
+import { equipmentOf, leave, NOBODY, ownsSeat, rosterOf, seatsOf, turns, votersOf } from './missionSeats.ts';
+import { arrivedOf, framesBytes, goersOf, groundBytes, heardOf, rallyBytes } from './missionWords.ts';
 
 /** The rules' own rate, and every other tick the pages are told what was taken. */
 const TICK_HZ = 60;
 const TOLD_EVERY = 2;
 /** Seconds everyone has to think again once all are ready. */
 const COUNT = 3;
-/** Seconds a mission waits for the pages to be on its ground, and goes on after it has ended for the last of it to be
- *  seen. */
-const LANDS = 10;
+/** Seconds a mission goes on after it has ended for the last of it to be seen. */
 const ENDS = 4;
 /** Seconds a mission waits with nobody there whose it is, and may have ended after a commander was last on it for them
  *  to be paid; once all of them have left it by choice, only as long as their last turns take to come. */
@@ -91,24 +90,9 @@ export interface MissionRoom {
   readonly now?: () => number;
 }
 
-interface Whose {
-  readonly account: string;
-  readonly slot: number;
-}
-
-interface Commander extends Whose {
+interface Commander extends AtPads {
   readonly player: number;
   readonly username: string | null;
-  readonly name: string;
-  readonly pledge: Foundry | null;
-  /** Their file and crew, and the missions they ever won, each of which leaves its landing site with another. */
-  file: Record<string, unknown>;
-  crew: Muster | null;
-  wins: number;
-  readonly options: number;
-  say: Say;
-  /** Those of their crew they said stand on their pads, who can go. */
-  goers: readonly Goer[];
   /** Their inputs, and what their words count as. */
   heard: number;
   /** What they have yet to be told: how it stands, and the mission's ground. */
@@ -154,8 +138,6 @@ function hardestFor({ file }: Commander): number {
   return hardestAt(careerOf(Number(haul?.bank?.credits ?? 0)).level);
 }
 const EMPTY: Uint8Array = new Uint8Array();
-/** The crew of a commander the accounts would not say anything of, none of whom can go. */
-const NOBODY: Muster = { crew: [], squad: [], supplies: suppliesOf() };
 
 export interface MissionDoor extends RoomDoor {
   /** Whether `account` is one of those whose mission is under way. */
@@ -296,8 +278,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   function launch() {
     calm();
     const all = atPads(),
-      { manifest, team } = rosterOf(all, orders.war!),
       [drawn, began] = [seed(), now()],
+      { manifest, team } = rosterOf(all, orders.war!, drawn, planned!.level),
       made = ground(planned!),
       door = made && open(made, manifest, drawn);
     news();
@@ -410,6 +392,18 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     news();
   }
 
+  async function checkEquipment() {
+    const apply = await equipmentOf(atPads(), parts.load, now);
+    return () => {
+      if (apply()) {
+        // A ready heartbeat still names the old kit. Ask the leader to lock the revised plan.
+        [locked, review] = [false, true];
+        calm(true);
+      }
+      plan();
+    };
+  }
+
   function muster() {
     const all = atPads();
     // One that the rules refused is not tried again until another is chosen.
@@ -432,7 +426,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       // The next tick replans against the new report before launch.
       if (count) news();
       count = 0;
-      const checked = orders.check();
+      const checked = orders.check(checkEquipment);
       if (checked === 'ready') launch();
       else if (checked === 'failed') {
         refused = 'war';
@@ -513,7 +507,13 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       commander.heard += SAID_FOR;
       const was = JSON.stringify(commander.say),
         before = bound(commander);
-      if (count !== null && (onPad(commander.say) !== onPad(heard) || (commander.say.ready && !heard.ready))) calm();
+      if (
+        count !== null &&
+        (onPad(commander.say) !== onPad(heard) ||
+          (commander.say.ready && !heard.ready) ||
+          (onPad(heard) && JSON.stringify(commander.say.squad) !== JSON.stringify(heard.squad)))
+      )
+        calm();
       const say = (commander.say = heard);
       const crew = commander.crew && mustersAt(commander.crew, now());
       if (crew !== commander.crew) {

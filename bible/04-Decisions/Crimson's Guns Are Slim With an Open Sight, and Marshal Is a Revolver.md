@@ -33,7 +33,7 @@ Then, of Rouge, Crimson's sniper:
 
 - Rouge's scope is smaller in the hand than ChatGPT drew it.
 
-They are in the repository and not in the game.
+They went into the game with the other coded guns ([[The Coded Guns Are the Game's Guns]]).
 
 ## Claude's calls
 

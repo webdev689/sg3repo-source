@@ -5,7 +5,7 @@ import type { MissionState } from '../../rules/mission.ts';
 import type { Particle } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN } from './screen.ts';
-import { Trauma, dryTime, stain, surfaceFor } from './trauma.ts';
+import { markDeck, Trauma, dryTime, stain, surfaceFor } from './trauma.ts';
 
 const player = { x: 0, z: 0, yaw: 0 } as MissionState['p'];
 const target = {
@@ -225,4 +225,36 @@ test("a soldier's wound is where the round met him, on high ground and up on a c
     assert.ok(Math.abs(field.spray[0]!.height - 1.382) < 1e-9, `${field.spray[0]!.height} at ${lift}`);
   }
   setFrame({ run: { craters: [] }, screen: REF_SCREEN } as unknown as Frame);
+});
+
+test('a wound and its drips stay with the floor of each impact, while nests own their rupture', () => {
+  const floor = { x: 0, z: -4, w: 6, d: 7, y: 8.88, h: 0.24, yaw: 0, ceiling: true };
+  setFrame({
+    field: { solids: [floor], stands: () => true, height: () => 5.5 },
+    screen: REF_SCREEN,
+    run: {},
+  } as unknown as Frame);
+  const surface = new Trauma();
+  const body = { ...target, lift: 9 };
+  surface.advance({ ...sample, host: [body, { ...body, id: 2, kind: 'nest' }], trace: { ...trace, y: 10.05 } });
+  assert.equal(surface.spray.length, 1);
+  assert.equal(surface.spray[0]?.deck, 9);
+  assert.equal(surface.spray[0]?.lift, 0);
+  surface.advance({ ...sample, t: 1.25, host: [body], trace: null });
+  assert.equal(surface.drips[0]?.deck, 9);
+  surface.advance({ ...sample, t: 1.55, host: [{ ...body, lift: 5.5 }], trace: null });
+  assert.equal(surface.drips.at(-1)?.deck, undefined);
+  assert.equal(surface.spray[0]?.deck, 9);
+});
+
+test('the room stain keeps the nest floor after the dead actor leaves the roster', () => {
+  const floor = { x: 0, z: -4, w: 6, d: 7, y: 8.88, h: 0.24, yaw: 0, ceiling: true };
+  setFrame({
+    field: { solids: [floor], stands: () => true, height: () => 5.5 },
+    screen: REF_SCREEN,
+    run: {},
+  } as unknown as Frame);
+  const mark = { x: 0, z: -4, type: 'ichor' as const, born: 1, level: 3.5, radius: 2.2, seed: 4 };
+  assert.equal(markDeck(mark), 9);
+  assert.equal(markDeck({ ...mark, level: 0 }), undefined);
 });

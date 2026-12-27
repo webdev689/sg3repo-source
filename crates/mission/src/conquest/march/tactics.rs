@@ -185,8 +185,13 @@ impl Conquest {
     pub(super) fn look(&self, run: &Run, foe: &Enemy, class: Class, march: &mut March) {
         let at = [foe.x, foe.z];
         let (_, post, _) = self.bound(march.side, march.section);
+        let range = |other: &Enemy| {
+            run.land
+                .as_ref()
+                .map_or_else(|| apart(at, [other.x, other.z]), |land| super::fighting_distance(land, foe, other))
+        };
         let score = |other: &Enemy| {
-            let gap = apart(at, [other.x, other.z]);
+            let gap = range(other);
             if gap >= class.issue().sight {
                 return f64::INFINITY;
             }
@@ -224,7 +229,7 @@ impl Conquest {
             }
         }
         march.mark = seen.map(|other| other.id);
-        march.gap = seen.map_or(f64::INFINITY, |other| apart(at, [other.x, other.z]));
+        march.gap = seen.map_or(f64::INFINITY, range);
         if let Some(other) = seen {
             march.report = Some(([other.x, other.z], run.t));
         }

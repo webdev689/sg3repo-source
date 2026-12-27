@@ -20,20 +20,19 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 
 /** A place of each terrain, the kinds in turn, each at a difficulty of its own, and the marks of what is made there:
  *  the region, the land the rules are given and the orders. */
-// Conquest outposts add solids and undiggable foundations. The supply finds move clear of the new cover.
-// The region, heights, posts, landing pads and exit are unchanged on both fields.
-// A road's bridges are solid. Breakwater's field has some, so its solids and the ways across it changed. Its region did
-// not, nor did any field without a bridge.
+// Conquest outposts add solids and undiggable foundations, and finds move clear of them. A road's bridges are solid.
 // The graded way in to every place is cut 20 m wide, not 12: an army could only go up most of them in file.
-// The AIR1 heights include the canopy, crystals and rock crowns. The preceding survey and orders stay intact.
+// The AIR1 heights include the canopy, crystals and rock crowns, and end the land the rules are given.
+// Extraction adds walkable storeys and indexed search furniture. The local garrison adds positions to open and
+// hold orders, and destructible fieldworks and foundations between jobs.
 const pinned: readonly [Planned['at'], Planned['kind'], number, readonly [string, string, string]][] = [
-  ['juniper/sower-fen', 'open', 0, ['1eab2700404c6e1e', 'a7d96227f0b27b3a', '3a06e25f46b90486']],
-  ['tern/chain-ridge', 'conquest', 1, ['bdd825677467997c', '89890245e4c47201', 'd1ffc5266ced7bb9']],
-  ['rusk/last-bore', 'hold', 2, ['1d34f93f44327f2f', '761987a9120da55d', 'bb8aaf5235f70ace']],
-  ['nacre/breakwater', 'open', 3, ['32bc0ea0cd8a09db', 'feea426ce3c88619', '8aacedbb127db781']],
-  ['brindle/canvas-road', 'conquest', 4, ['e0cfdbcac9cf50ec', '5ae3b760f8c499ba', '2db8c74216f4a7a8']],
-  ['castor/rotor-beach', 'hold', 1, ['9b2c491c94ba7357', '6b2b4f7084572d01', 'd4d05f87b072c1d3']],
-  ['thorn/needle-field', 'open', 4, ['381e1c1129115485', '71e56dc7cca8a28c', 'd7a289e84e788729']],
+  ['juniper/sower-fen', 'open', 0, ['1eab2700404c6e1e', 'f31fc8d745082891', '40d50d44329d0836']],
+  ['tern/chain-ridge', 'conquest', 1, ['bdd825677467997c', '66d6dfdc990787aa', '1be2d0527ff983c7']],
+  ['rusk/last-bore', 'hold', 2, ['1d34f93f44327f2f', '65ae539810e4b8ae', 'feabfd6fdd282eb6']],
+  ['nacre/breakwater', 'open', 3, ['32bc0ea0cd8a09db', 'f949adc26780324f', 'b4b05ddae4038685']],
+  ['brindle/canvas-road', 'conquest', 4, ['e0cfdbcac9cf50ec', 'a2947f4ccf497beb', '0a4c81fb88676f2e']],
+  ['castor/rotor-beach', 'hold', 1, ['9b2c491c94ba7357', 'ac9af95b051a2855', 'd5ad846788b97074']],
+  ['thorn/needle-field', 'open', 4, ['381e1c1129115485', '477441e23bcdb07c', '184a41d1c637cb46']],
 ];
 for (const [at, kind, level, marks] of pinned)
   test(`the ground of ${at} is the same to the byte wherever it is made`, () => {

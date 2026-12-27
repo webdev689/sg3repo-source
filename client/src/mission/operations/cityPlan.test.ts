@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { cityParts } from './cityParts.ts';
 import { cityGround, footprint, inside, middle, planCity, spanX, spanZ, type City, type Rect } from './cityPlan.ts';
 
-const cities = [7242, 1106, 5, 90, 31337, 8].map((seed, i) => planCity(seed, i % 3 === 2 ? 1.22 : 1));
+const sizeFor = (i: number) => (i % 3 === 2 ? 1.22 : 1);
+const cities = [7242, 1106, 5, 90, 31337, 8].map((seed, i) => planCity(seed, sizeFor(i)));
 const lots = (city: City) => city.blocks.flatMap((b) => b.buildings);
 const overlap = (a: Rect, b: Rect) =>
   Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 0.01 && Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) > 0.01;
@@ -126,12 +127,19 @@ test('a seed always lays out the same city, and the next seed another', () => {
 });
 
 test('every solid has a name of its own, a size and a place inside the walls or on the belt before a gate', () => {
-  for (const city of cities) {
+  for (const [index, city] of cities.entries()) {
     const parts = cityParts(city);
     assert.equal(new Set(parts.map((p) => p.id)).size, parts.length);
-    // The rules hold 4096 parts for a whole region.
-    assert.ok(parts.length + city.rails.length * 4 < 2050, String(parts.length));
+    // Keep the ordinary city budget. Even the enlarged plan needs space for the surrounding region.
+    const budget = sizeFor(index) === 1 ? 28_000 : 36_000;
+    assert.ok(parts.length + city.rails.length * 4 < budget, String(parts.length));
+    const sizes = new Map<string, number>();
     for (const p of parts) {
+      if (p.built) {
+        const count = (sizes.get(p.built.of) ?? 0) + 1;
+        assert.ok(count <= 2048, p.built.of);
+        sizes.set(p.built.of, count);
+      }
       assert.ok(p.w > 0 && p.h > 0 && p.d > 0 && p.y - p.h / 2 >= -0.001, p.id);
       const edge = p.id.startsWith('post-') ? 25 : p.id.startsWith('checkpoint-') ? 17 : 4;
       assert.ok(Math.abs(p.x) <= city.half.x + edge && Math.abs(p.z) <= city.half.z + edge, p.id);

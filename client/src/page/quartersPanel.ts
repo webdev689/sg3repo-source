@@ -18,11 +18,15 @@ const cross = '<i class="sfCross" aria-hidden="true"></i>';
 const minutes = (span: number) => Math.round(span / 60_000);
 const plural = (count: number, thing: string) => `${count} ${thing}${count === 1 ? '' : 's'}`;
 /** What a drill or an effect does, as the ID card says it: of the limb it came with. */
-const source = (id: string, limb?: string) =>
-  fieldSources({
-    ...{ handling: '', skill: '', habit: '', conditioning: '', drills: [] },
-    ...{ effects: [{ id, remaining: 1 }], bionics: limb ? [limb] : [] },
+const source = (id: string, limb?: string) => {
+  const drill = drills.find((name) => name === id);
+  return fieldSources({
+    ...{ handling: '', skill: '', habit: '', conditioning: '' },
+    drills: drill ? [drill] : [],
+    effects: drill ? [] : [{ id, remaining: 1 }],
+    bionics: limb ? [limb] : [],
   })[0];
+};
 
 export const resting = ({ recoveryUntil }: Bunk, now: number): boolean => recoveryUntil > now;
 /** The mark over the portrait of someone off duty. */

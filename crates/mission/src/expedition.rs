@@ -187,7 +187,7 @@ impl Expedition {
         }
         check.raze(doors[1].solid);
         if !reached(&check, recorder)
-            || !finds.within(|at| reached(&check, at))
+            || !finds.within(&check, |at| reached(&check, at))
             || !rooms.iter().all(|room| reached(&check, room.at))
         {
             return None;
@@ -273,7 +273,7 @@ impl Expedition {
                 self.exit.call();
                 self.next = self.t + 1.;
             }
-            Use::Take(id) => self.finds.take(run, id, self.t),
+            Use::Take(id) => self.finds.take(run, id),
         }
     }
 
@@ -320,9 +320,11 @@ impl Expedition {
         out.flag("shortcut", self.shortcut);
         write_moment(out, "charge", self.charge);
         self.write_encounters(out);
-        self.finds.write(out, run.seat);
+        let offer = self.offers(run);
+        let target = if let Some(Use::Take(id)) = offer { Some(id) } else { None };
+        self.finds.write(out, run, target);
         self.exit.write(out);
-        self.hands[run.seat].write(out, self.offers(run).map(|what| (what, what.seconds())), Use::name);
+        self.hands[run.seat].write(out, offer.map(|what| (what, what.seconds())), Use::name);
         write_outcome(out, run.dead, self.outcome);
         out.close("}");
     }

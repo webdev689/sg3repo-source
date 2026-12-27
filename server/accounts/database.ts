@@ -19,8 +19,8 @@ export interface Db {
   ): Promise<readonly { readonly results: Row[]; readonly meta: { readonly changes: number } }[]>;
 }
 
-/** Keeps `body` in `table` beside the save of the commander `account` has in `game`, unless it no longer has `before`
- *  there, or the commander is gone. */
+/** Commit only against the save and side record read together. Deleting a commander cascades to these
+ *  rows, so even a new row must check for a replacement save. Recheck city attendance at checkout. */
 export async function keepBeside(
   database: Db,
   table: 'crews' | 'earnings',
@@ -28,14 +28,32 @@ export async function keepBeside(
   game: string,
   body: string,
   before: string | null,
+  file: string,
+  counter?: { slot: number; now: number },
+  earned?: string | null,
 ): Promise<boolean> {
+  // A workshop order must settle any intervening loss before it can change the same serial.
+  const current =
+    earned === undefined ? '' : 'AND (SELECT body FROM earnings WHERE account_id = ?1 AND game = ?2) IS ?8';
   const kept = await database
     .prepare(
       `INSERT INTO ${table} (account_id, game, body) SELECT account_id, game, ?3 FROM saves
-       WHERE account_id = ?1 AND game = ?2
-       ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body WHERE ${table}.body IS ?4`,
+       WHERE account_id = ?1 AND game = ?2 AND body = ?5
+         AND (SELECT body FROM ${table} WHERE account_id = ?1 AND game = ?2) IS ?4
+         ${current}
+         AND (?6 IS NULL OR EXISTS (SELECT 1 FROM places WHERE account_id = ?1 AND slot = ?6 AND until > ?7))
+       ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body`,
     )
-    .bind(account, game, body, before)
+    .bind(
+      account,
+      game,
+      body,
+      before,
+      file,
+      counter?.slot ?? null,
+      counter?.now ?? null,
+      ...(earned === undefined ? [] : [earned]),
+    )
     .run();
   return kept.meta.changes > 0;
 }

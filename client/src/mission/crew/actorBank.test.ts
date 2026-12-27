@@ -7,7 +7,7 @@ const settled = () => new Promise((done) => setTimeout(done));
 
 test('a soldier whose download fails is no failure of the frame, and is asked for again after a pause', async (t) => {
   const size = ART['mission/crew/armory'][2] - 2048;
-  const lengths = Object.fromEntries(Array.from({ length: 56 }, (_, i) => ['K' + i, i ? 1 : size - 55]));
+  const lengths = Object.fromEntries(Array.from({ length: 55 }, (_, i) => ['K' + i, i ? 1 : size - 54]));
   const header = new Blob([JSON.stringify(lengths).padEnd(2048)]);
   let asked = 0;
   t.mock.method(globalThis, 'fetch', () => {

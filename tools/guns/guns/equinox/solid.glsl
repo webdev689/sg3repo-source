@@ -114,9 +114,13 @@ vec2 solid(vec3 p) {
   // The same two open hooks as the long guns, lowered and set into the
   // raised brow. The blade stays on the shared axis through recoil.
   if(y>.010){
+#if RAIL==1
+    d=near(d,part(slotted(p-vec3(0.,.0108,0.),.0220,.128,.250),PLATE));
+#else
     vec3 s=p-vec3(0.,.0067,.145);
     vec2 sights=collectiveIron(s/vec3(z<.300?1.18:.82,.70,.75),.448);
     d=near(d,vec2(sights.x*.70,sights.y));
+#endif
   }
   return d;
 }

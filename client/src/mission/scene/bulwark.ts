@@ -9,7 +9,7 @@ const names = ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSC
 /** How long before a strike lands to step out of it, or to jump a low wave, seconds. */
 export const STEP_WINDOW = 0.45;
 
-export function lockAdvice(v: Volley, p: Player, t: number, jump: string) {
+export function lockAdvice(v: Volley, p: Player, t: number, jump: string, floor = 0) {
   const low = v.phase === 3,
     remaining = v.finish - t,
     ready = remaining <= STEP_WINDOW,
@@ -17,8 +17,8 @@ export function lockAdvice(v: Volley, p: Player, t: number, jump: string) {
     inFlight = m && (m.kind === 'jump' || m.kind === 'boost' || m.kind === 'fall'),
     // Allow the feet three ticks to clear the wave and one for the input to reach the simulation.
     tooLate = !inFlight && remaining < 4 / TICK_HZ,
-    willHit = inFlight && feetAt(p, remaining + 1 / TICK_HZ) < 0.25,
-    high = low && ready && !willHit && (m?.height ?? 0) >= 0.25,
+    willHit = inFlight && feetAt(p, remaining + 1 / TICK_HZ) < floor + 0.25,
+    high = low && ready && !willHit && (m?.height ?? 0) >= floor + 0.25,
     safe = high || v.tracks.every(([a, b]) => areaDist(p, a, b) > v.radius);
   const action = safe
     ? 'CLEAR'

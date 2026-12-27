@@ -1,7 +1,9 @@
+import { strew } from './searchPlaces.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { findsAt } from '../../../../shared/missionPay.ts';
+import { checkSources } from './testFinds.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import type { FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
@@ -80,6 +82,9 @@ test('the rules take the mission of each kind of land, and the soldier stands wh
     const drop = firstDrop(plan),
       run = landed(plan, seed, drop);
     assert.equal(run.step, 'operation', at);
+    assert.equal(run.front?.ours, plan.field.ours, at);
+    assert.equal(run.front?.region, plan.field.region, at);
+    assert.ok(run.front?.friends.length, at);
     assert.ok(distance(run.p, drop) < 0.1, `${at}: moved`);
     assert.ok(Math.abs(run.p.motion!.height - plan.region.height(run.p.x, run.p.z)) < 0.1, `${at}: off the ground`);
     const { jobs, camps, caches, level: told } = run.sortie!;
@@ -96,18 +101,45 @@ test('the rules take the mission of each kind of land, and the soldier stands wh
   }
 });
 
+test('roadside cover uses the deployed army, leaves all posts reachable and preserves the survey for another landing', () => {
+  const { plan, seed } = made[0]!;
+  const original = plan.parts.slice(),
+    drop = firstDrop(plan),
+    built = sortieGround(plan, seed, drop),
+    again = sortieGround(plan, seed, drop);
+  assert.ok(built.works.outposts.length);
+  assert.deepEqual(built.land, again.land);
+  assert.deepEqual(built.orders, again.orders);
+  assert.equal(built.positions.length, 4);
+  assert.deepEqual(plan.parts, original);
+  assert.deepEqual(built.parts.slice(0, original.length), original);
+  const ground = built.plan.ground;
+  for (const position of built.positions) {
+    assert.equal(ground.outdoors(ground.near(position)), true);
+    assert.ok([drop, plan.exit, ...plan.jobs, ...plan.caches].every((at) => distance(at, position) >= 16));
+  }
+  for (const structure of built.works.outposts) {
+    assert.equal(structure.army, plan.field.ours);
+    assert.ok(structure.parts.length);
+    for (const part of structure.parts) assert.ok(built.parts.includes(part));
+  }
+});
+
 test('a mission’s Alloy and Shards lie apart, on ground a soldier can walk to, and the Shards off everyone’s way', () => {
   for (const { at, plan, level, seed } of made) {
     const { finds, ground, camps, caches, jobs } = plan,
-      told = landed(plan, seed).sortie!.finds;
+      run = landed(plan, seed),
+      told = run.sortie!.finds;
+    const loose = told.filter((one) => !one.container);
+    checkSources(at, ground, plan.parts, plan.containers, told, run.p);
     // The rules leave Shards on one mission in four, and not on this one.
     const laid = finds.filter(({ kind }) => kind !== 'shards');
     assert.deepEqual(
-      told.map(({ kind, count, taken }) => [kind, count, taken]),
+      loose.map(({ kind, count, taken }) => [kind, count, taken]),
       laid.map(({ kind, count }) => [kind, count, null]),
       at,
     );
-    for (const [i, find] of laid.entries()) assert.ok(distance(told[i]!, find) < 0.01, at);
+    for (const [i, find] of laid.entries()) assert.ok(distance(loose[i]!, find) < 0.01, at);
     for (const [i, { x, z }] of finds.entries()) {
       assert.equal(ground.room[ground.near({ x, z })], 2, `${at}: nobody can stand there`);
       for (const other of finds.slice(i + 1)) assert.ok(distance(other, { x, z }) > 5, `${at}: two as one`);
@@ -116,12 +148,12 @@ test('a mission’s Alloy and Shards lie apart, on ground a soldier can walk to,
     assert.deepEqual([shards!.length, alloy!.length], [findsAt(level).shards, findsAt(level).alloy], at);
     for (const find of shards!)
       for (const spot of [...camps, ...caches, ...jobs]) assert.ok(distance(find, spot) > 40, `${at}: in the way`);
-    const cases = finds.filter(({ kind }) => kind === 'weapon'),
+    const weapons = finds.filter(({ kind }) => kind === 'weapon'),
       strongest = Math.max(...camps.slice(1).map(({ size }) => campRadius[size]));
-    assert.equal(cases.length, 1, at);
+    assert.equal(weapons.length, findsAt(level).weapon, at);
     assert.ok(
-      camps.slice(1).some((camp) => campRadius[camp.size] === strongest && distance(camp, cases[0]!) < 26),
-      `${at}: a weapon case that nobody guards`,
+      camps.slice(1).some((camp) => campRadius[camp.size] === strongest && distance(camp, weapons[0]!) < 26),
+      `${at}: a weapon that nobody guards`,
     );
   }
 });
@@ -304,3 +336,11 @@ function open(ground: OpenGround, id: number) {
     for (let i = -7; i <= 7; i++) if (ground.room[ground.step(id, i, j)] !== 2) return false;
   return true;
 }
+
+test('a remote Shard roll never displaces a reserved interaction', () => {
+  const home = { x: 0, z: 0 },
+    reserved = { x: 100, z: 0 },
+    free = { x: 80, z: 0 };
+  const result = strew([home], home, [reserved], [reserved, free], { shards: 1, alloy: 0, weapon: 0 });
+  assert.equal(result[0]!.x, free.x);
+});

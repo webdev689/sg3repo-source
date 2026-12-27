@@ -5,6 +5,7 @@ import type { Host, Pod } from '../run.ts';
 import { braced, carapace } from './bulwark.ts';
 import { shellGuard } from './bulwarkFx.ts';
 import { gold } from './draw.ts';
+import { attackFloor } from './level.ts';
 import { g, prefs } from './frame.ts';
 import { groundStamp } from './groundStamp.ts';
 import { clamp, cos, ease, hypot, max, min, mix, pi, sin } from './shared.ts';
@@ -31,14 +32,14 @@ export function brokenShell(e: Host, t: number) {
       const vx = s * (0.37 + 1.65 * hashFloat(n + 25)),
         vz = 2.46 * hashFloat(n + 52) - 0.61;
       const vy = 3.42 * hashFloat(n + 88) - 0.55,
-        base = 0.04 + 0.42 * size;
-      const end = (vy + Math.sqrt(vy * vy + 26.4 * (w.y - base))) / 13.2;
+        base = attackFloor(w.x, w.z) + 0.04 + 0.42 * size;
+      const end = (vy + Math.sqrt(vy * vy + 26.4 * max(0, w.y - base))) / 13.2;
       const u = min(age, end),
         v = clamp((age - end) / 0.23),
         q = u + v * 0.107;
       const x = w.x + q * (vx * C - vz * S),
         z = w.z + q * (vx * S + vz * C);
-      const y = w.y + vy * u - 6.6 * u * u + 0.32 * v * (1 - v);
+      const y = (age < end ? w.y + vy * u - 6.6 * u * u : attackFloor(x, z) + 0.04 + 0.42 * size) + 0.32 * v * (1 - v);
       // Tapered quartz chip with a warm cleavage plane and a thick dark back.
       const a = n * 2.4 + q * 4,
         b = age < end ? n + q * 9 : (n + end * 9) * (1 - v);

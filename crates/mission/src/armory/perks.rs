@@ -2,7 +2,7 @@
 //! player reads for each are in `shared/crew/marketWeapon.ts`; the numbers are the Studio armory's own
 //! (`weapon-engine.ts`). What the player reads of one in the field, the page works out of what this writes.
 
-use super::{Loadout, SUPPLY};
+use super::Loadout;
 use crate::json::{Value, Writer};
 use crate::maths::{max, unit};
 use crate::run::Run;
@@ -43,10 +43,24 @@ pub(crate) struct Perks(u32);
 
 impl Perks {
     /// Those `raw` names, in a list; none for no list, and an unknown name counts for nothing.
-    pub(super) fn read(raw: Option<&Value>) -> Self {
+    pub(super) fn read(raw: Option<&Value>, foundry: Gun) -> Self {
         let Some(Value::Array(names)) = raw else { return Self::default() };
         let known = |name: &Value| PERKS.iter().find(|(key, _)| Some(*key) == name.text());
-        Self(names.iter().filter_map(known).fold(0, |bits, &(_, perk)| bits | 1 << perk as u32))
+        let mut bits = 0u32;
+        let mut special = foundry == Gun::Crimson;
+        for &(_, perk) in names.iter().filter_map(known) {
+            if matches!(perk, Perk::Withdrawal | Perk::ColdBlooded | Perk::RedPlanet) {
+                if !special {
+                    continue;
+                }
+                special = false;
+            }
+            bits |= 1 << perk as u32;
+            if bits.count_ones() == 4 {
+                break;
+            }
+        }
+        Self(bits)
     }
 
     const fn has(self, perk: Perk) -> bool {
@@ -93,21 +107,31 @@ pub(crate) struct Edge {
 }
 
 impl super::Firearm {
-    /// Its carrier has seen to a squadmate.
     pub(crate) fn aided(&mut self, now: f64, revived: bool) {
-        if revived {
-            self.edge.medic = now + MEDIC;
+        self.edge.aided(now, revived);
+    }
+}
+
+impl Loadout {
+    pub(crate) fn heat(self, rounds: u32) -> f64 {
+        if self.foundry != Gun::Crimson {
+            return 0.;
         }
+        1. - f64::from(rounds) / f64::from(self.stats().mag)
+    }
+
+    pub(crate) fn rate(self, heat: f64) -> f64 {
+        if self.perks.has(Perk::Withdrawal) { 0.9 + 0.1 * unit(heat / HOT) } else { 1. }
+    }
+
+    pub(crate) fn executes(self, hp: f64, full: f64) -> f64 {
+        if self.perks.has(Perk::Executioner) && hp < full * 0.3 { 1.15 } else { 1. }
     }
 }
 
 impl Edge {
     fn since(&self, now: f64) -> f64 {
         self.killed.map_or(f64::INFINITY, |at| now - at)
-    }
-
-    fn quick(&self, now: f64) -> bool {
-        self.since(now) < MOMENTUM
     }
 
     fn cold(&self, now: f64) -> u32 {
@@ -117,110 +141,126 @@ impl Edge {
     fn chained(&self, now: f64) -> impl Iterator<Item = f64> {
         self.chain.into_iter().flatten().filter(move |&at| now - at <= CHAINED)
     }
-}
 
-impl Run {
-    pub(crate) fn perk(&self, perk: Perk) -> bool {
-        self.gun.and_then(|gun| self.equipped(gun)).is_some_and(|kit| kit.perks.has(perk))
-    }
-
-    /// The share of a vent's heat the gun has built up; none but Crimson's builds any.
-    pub(super) fn heat(&self, kit: Loadout) -> f64 {
-        if kit.foundry != Gun::Crimson {
-            return 0.;
+    pub(crate) fn aided(&mut self, now: f64, revived: bool) {
+        if revived {
+            self.medic = now + MEDIC;
         }
-        1. - f64::from(self.firearm.rounds(kit)) / f64::from(kit.arms().mag)
     }
 
-    /// How fast the gun fires against its frame's own rate.
-    pub(super) fn rate(&self, kit: Loadout) -> f64 {
-        if kit.perks.has(Perk::Withdrawal) { 0.9 + 0.1 * unit(self.heat(kit) / HOT) } else { 1. }
-    }
-
-    /// What a round fired now does against the frame's own damage.
-    pub(super) fn power(&self, kit: Loadout) -> f64 {
-        let hot = kit.perks.has(Perk::Withdrawal) && self.heat(kit) >= HOT - 1e-9;
-        let last = kit.perks.has(Perk::LastReserve) && self.firearm.supply * 5 < SUPPLY;
-        let hot = if hot { 0.15 } else { 0. };
-        let last = if last { 0.1 } else { 0. };
-        1. + hot + last + 0.04 * f64::from(self.firearm.edge.cold(self.t))
-    }
-
-    /// What the perks do to a round's spread, and to the recoil it adds.
-    pub(super) fn poise(&self, kit: Loadout) -> [f64; 2] {
-        let quick = kit.perks.has(Perk::Momentum) && self.firearm.edge.quick(self.t);
-        let [spread, recoil] = if quick { [0.8, 0.75] } else { [1.; 2] };
-        let entrenched = kit.perks.has(Perk::Entrenched) && self.player.motion.low;
-        let sharp = 1. - 0.08 * f64::from(self.firearm.edge.precise);
-        [spread * sharp, if entrenched { recoil * 0.65 } else { recoil }]
-    }
-
-    /// What the perks add to the speed of a reload or a vent.
-    pub(crate) fn hurry(&self) -> f64 {
-        let desperate = self.perk(Perk::Desperation) && self.player.hp < DESPERATE;
-        let medic = self.perk(Perk::FieldMedic) && self.t < self.firearm.edge.medic;
+    pub(crate) fn hurry(&self, kit: Loadout, now: f64, hp: f64) -> f64 {
+        let desperate = kit.perks.has(Perk::Desperation) && hp < DESPERATE;
+        let medic = kit.perks.has(Perk::FieldMedic) && now < self.medic;
         (if desperate { 0.25 } else { 0. }) + if medic { 0.25 } else { 0. }
     }
 
-    /// What a dropped `share` of ammunition is worth to the fitted primary, whose reserve it fills, in hand or not.
+    /// Resolve damage before spending the shot. Unlimited squad reserves never run low.
+    pub(crate) fn power(&self, kit: Loadout, now: f64, heat: f64, total: Option<u32>) -> f64 {
+        let hot = kit.perks.has(Perk::Withdrawal) && heat >= HOT - 1e-9;
+        let last = kit.perks.has(Perk::LastReserve) && total.is_some_and(|left| left * 5 < kit.stats().capacity);
+        let stacks = if kit.perks.has(Perk::ColdBlooded) { self.cold(now) } else { 0 };
+        1. + (if hot { 0.15 } else { 0. }) + (if last { 0.1 } else { 0. }) + 0.04 * f64::from(stacks)
+    }
+
+    /// The rules of the copy apply to either carrier. The squad uses spread as an aim modifier.
+    pub(crate) fn poise(&self, kit: Loadout, now: f64, low: bool) -> [f64; 2] {
+        let quick = kit.perks.has(Perk::Momentum) && self.since(now) < MOMENTUM;
+        let [spread, recoil] = if quick { [0.8, 0.75] } else { [1.; 2] };
+        let entrenched = kit.perks.has(Perk::Entrenched) && low;
+        let precise = if kit.perks.has(Perk::Deadeye) { self.precise } else { 0 };
+        let sharp = 1. - 0.08 * f64::from(precise);
+        [spread * sharp * kit.spread(), recoil * kit.recoil() * if entrenched { 0.65 } else { 1. }]
+    }
+
+    pub(crate) fn aimed(&mut self, kit: Loadout, weak: bool) {
+        self.precise = if weak && kit.perks.has(Perk::Deadeye) { (self.precise + 1).min(4) } else { 0 };
+    }
+
+    /// The kill belongs to this copy alone. Returns true when it opens a well.
+    pub(crate) fn kill(&mut self, kit: Loadout, now: f64) -> bool {
+        self.stacks = if kit.perks.has(Perk::ColdBlooded) { (self.cold(now) + 1).min(5) } else { 0 };
+        self.killed = Some(now);
+        if !kit.perks.has(Perk::RedPlanet) || now < self.ready {
+            return false;
+        }
+        let mut chain = [None; CHAIN - 1];
+        let kept = self.chained(now).count();
+        for (held, at) in chain.iter_mut().zip(self.chained(now)) {
+            *held = Some(at);
+        }
+        if kept < chain.len() {
+            chain[kept] = Some(now);
+            self.chain = chain;
+            return false;
+        }
+        self.chain = [None; CHAIN - 1];
+        self.ready = now + RESTS;
+        true
+    }
+
+    pub(super) fn write(&self, kit: Loadout, now: f64, rate: f64, out: &mut Writer<'_>) {
+        kit.perks.write(out);
+        if kit.perks == Perks::default() {
+            return;
+        }
+        out.open("edge", "{");
+        out.whole("precise", self.precise);
+        out.whole("stacks", self.cold(now));
+        if let Some(at) = self.killed {
+            out.number("killed", now - at);
+        }
+        out.open("chain", "[");
+        for at in self.chained(now) {
+            out.number("", now - at);
+        }
+        out.close("]");
+        out.number("ready", max(0., self.ready - now));
+        out.number("medic", max(0., self.medic - now));
+        out.number("rate", rate);
+        out.close("}");
+    }
+}
+
+impl Run {
+    pub(super) fn heat(&self, kit: Loadout) -> f64 {
+        kit.heat(self.firearm.rounds(kit))
+    }
+
+    pub(super) fn rate(&self, kit: Loadout) -> f64 {
+        kit.rate(self.heat(kit))
+    }
+
+    pub(super) fn power(&self, kit: Loadout) -> f64 {
+        self.firearm.edge.power(kit, self.t, self.heat(kit), Some(self.firearm.total(kit)))
+    }
+
+    pub(super) fn poise(&self, kit: Loadout) -> [f64; 2] {
+        self.firearm.edge.poise(kit, self.t, self.player.motion.low)
+    }
+
+    fn active_kit(&self) -> Option<Loadout> {
+        self.gun.and_then(|gun| self.equipped(gun))
+    }
+
+    pub(crate) fn hurry(&self) -> f64 {
+        self.active_kit().map_or(0., |kit| self.firearm.edge.hurry(kit, self.t, self.player.hp))
+    }
+
+    /// What a dropped share of ammunition is worth to the fitted primary, in hand or not.
     pub(crate) fn scavenged(&self, share: u32) -> u32 {
         let more = self.profile.armory.is_some_and(|kit| kit.perks.has(Perk::Scavenger));
         if more { share * 5 / 4 } else { share }
     }
 
-    /// Whether a round finishes off a target that has little left.
     pub(super) fn executes(&self, index: usize) -> f64 {
         let foe = &self.host[index];
-        if self.perk(Perk::Executioner) && foe.hp < foe.full * 0.3 { 1.15 } else { 1. }
+        self.active_kit().map_or(1., |kit| kit.executes(foe.hp, foe.full))
     }
 
-    /// A round of the gun in hand has killed what stood at `(x, z)`.
     pub(super) fn direct_kill(&mut self, x: f64, z: f64) {
-        let now = self.t;
-        let cold = if self.perk(Perk::ColdBlooded) { (self.firearm.edge.cold(now) + 1).min(5) } else { 0 };
-        let planet = self.perk(Perk::RedPlanet);
-        let edge = &mut self.firearm.edge;
-        edge.stacks = cold;
-        edge.killed = Some(now);
-        if !planet || now < edge.ready {
-            return;
+        if self.active_kit().is_some_and(|kit| self.firearm.edge.kill(kit, self.t)) {
+            self.open_well(x, z);
         }
-        let mut chain = [None; CHAIN - 1];
-        let kept = edge.chained(now).count();
-        for (held, at) in chain.iter_mut().zip(edge.chained(now)) {
-            *held = Some(at);
-        }
-        if kept < chain.len() {
-            chain[kept] = Some(now);
-            edge.chain = chain;
-            return;
-        }
-        edge.chain = [None; CHAIN - 1];
-        edge.ready = now + RESTS;
-        self.open_well(x, z);
-    }
-
-    pub(super) fn write_edge(&self, kit: Loadout, out: &mut Writer<'_>) {
-        kit.perks.write(out);
-        if kit.perks == Perks::default() {
-            return;
-        }
-        let edge = &self.firearm.edge;
-        out.open("edge", "{");
-        out.whole("precise", edge.precise);
-        out.whole("stacks", edge.cold(self.t));
-        if let Some(at) = edge.killed {
-            out.number("killed", self.t - at);
-        }
-        out.open("chain", "[");
-        for at in edge.chained(self.t) {
-            out.number("", self.t - at);
-        }
-        out.close("]");
-        out.number("ready", max(0., edge.ready - self.t));
-        out.number("medic", max(0., edge.medic - self.t));
-        out.number("rate", self.rate(kit));
-        out.close("}");
     }
 }
 

@@ -43,7 +43,13 @@ impl Turn {
                 .look
                 .map(|(yaw, pitch)| [yaw as f32, pitch as f32])
                 .filter(|look| look.iter().all(|turn| turn.is_finite())),
-            acts: input.acts.iter().filter(|act| code(act).is_some()).take(ACTS_MOST).cloned().collect(),
+            acts: input
+                .acts
+                .iter()
+                .filter(|act| matches!(act, Act::Cargo(1..)) || code(act).is_some())
+                .take(ACTS_MOST)
+                .cloned()
+                .collect(),
         }
     }
 
@@ -175,7 +181,14 @@ impl Pen {
         out.extend(turn.look.iter().flatten().flat_map(|turn| turn.to_le_bytes()));
         if head & ACTS != 0 {
             out.push(turn.acts.len() as u8);
-            out.extend(turn.acts.iter().filter_map(code).flatten());
+            for order in &turn.acts {
+                if let Act::Cargo(command) = order {
+                    out.push(4);
+                    out.extend(command.to_le_bytes());
+                } else if let Some(pair) = code(order) {
+                    out.extend(pair);
+                }
+            }
         }
         (*last, *before) = (*sequence, turn.held_on());
     }
@@ -213,7 +226,14 @@ impl Pen {
                 return None;
             }
             for _ in 0..count {
-                turn.acts.push(act(from.take()?)?);
+                let kind = from.byte()?;
+                let order = if kind == 4 {
+                    let command = from.number()?;
+                    (command != 0).then_some(Act::Cargo(command))?
+                } else {
+                    act([kind, from.byte()?])?
+                };
+                turn.acts.push(order);
             }
         }
         (*last, *before) = (sequence, turn.held_on());

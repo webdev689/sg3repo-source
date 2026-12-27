@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import type { Planned } from '../../../shared/rooms/rally.ts';
+import type { Forces } from './missionPlan.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import { missionSeed } from '../mission/operations/missionAt.ts';
@@ -329,9 +330,9 @@ test('a fight between factions is shown once its soldiers are there, by the post
       ...{ ...planned, at: 'calyx/battle-reef', kind: 'conquest' },
       cause: { front: 4, sides },
     }),
-    asked: [Sides, () => void][] = [];
+    asked: [Forces, () => void][] = [];
   const room = new Room(),
-    armies = (sides: Sides) => new Promise<void>((loaded) => void asked.push([sides, loaded])),
+    armies = (sides: Forces) => new Promise<void>((loaded) => void asked.push([sides, loaded])),
     { said, shell, briefing, ask, map } = planning(room, { armies, leads: false }),
     maps = () => said.filter((each) => each && 'map' in each).length;
   briefing.open(shell, site);
@@ -343,6 +344,7 @@ test('a fight between factions is shown once its soldiers are there, by the post
     [[ours], 0],
     'nobody goes down before the armies are there',
   );
+  assert.equal(ask({ action: 'lock', squad: [] }), true, 'a delayed army keeps the pads shut');
   asked[0]![1]();
   const { map: shown, drop } = await map();
   assert.equal(shown.kind, 'conquest');
@@ -396,8 +398,9 @@ test('a flank cut clears the proposed landing but keeps a wing commander’s cho
 
 test('pending or failed army assets cannot lock a plan, and a stale failure cannot cover a replacement map', async () => {
   const room = new Room();
-  const waiting: ((reason: Error) => void)[] = [];
-  const armies = () => new Promise<void>((_resolve, reject) => waiting.push(reject));
+  // Every mission loads an army: a fight's two, and another's garrison.
+  const waiting: { load: () => void; fail: (reason: Error) => void }[] = [];
+  const armies = () => new Promise<void>((load, fail) => waiting.push({ load, fail }));
   const { briefing, shell, said, ask, map } = planning(room, { armies, leads: false });
   const sides: Sides = { ours: 'Jovian', theirs: 'Dorset', attacks: true, garrison: 'theirs' };
   const fight: Planned = { ...planned, kind: 'conquest', cause: { front: 42, sides } };
@@ -409,8 +412,9 @@ test('pending or failed army assets cannot lock a plan, and a stale failure cann
   assert.equal(briefing.active, true);
   room.rally = order(planned);
   ask();
+  waiting[1]!.load();
   assert.equal((await map()).map.kind, 'open');
-  waiting[0]!(new Error('late'));
+  waiting[0]!.fail(new Error('late'));
   await new Promise(setImmediate);
   assert.equal(
     said.some((each) => each && 'failed' in each),
@@ -419,7 +423,7 @@ test('pending or failed army assets cannot lock a plan, and a stale failure cann
   assert.equal(seen.closed, 1);
   room.rally = order(fight);
   ask();
-  waiting[1]!(new Error('unavailable'));
+  waiting[2]!.fail(new Error('unavailable'));
   await new Promise(setImmediate);
   assert.ok(said.some((each) => each && 'failed' in each));
   assert.equal(seen.closed, 2);
@@ -447,4 +451,53 @@ test('a locked review of the same region releases stale orders before asking for
   ask({ action: 'lock', squad: ['a'] });
   assert.equal(room.last.locked, true);
   assert.equal(briefing.tells(room.rally).locked, true);
+});
+
+test('the same landing gets a new survey and army when its local line changes', async () => {
+  const room = new Room(),
+    asked: Forces[] = [];
+  const { shell, briefing, ask, map } = planning(room, {
+    leads: false,
+    armies: (forces) => Promise.resolve(asked.push(forces)),
+  });
+  briefing.open(shell, site);
+  for (const kind of ['open', 'hold'] as const) {
+    for (const field of [
+      { ours: 'Jovian', region: 'held' },
+      { ours: 'Jovian', region: 'lost' },
+      { ours: 'Dorset', region: 'lost' },
+    ] as const) {
+      room.rally = rallyOf(2, [mate(1), mate(2)], {
+        planned: { ...planned, kind, cause: { front: HOUR_NOW, sides: null, field } },
+      });
+      ask();
+      const { map: shown } = await map();
+      assert.equal(shown.kind, kind);
+      assert.deepEqual(shown.field, field);
+      assert.deepEqual(asked.at(-1), field);
+      room.rally = { ...room.rally };
+      ask();
+    }
+  }
+  assert.equal(asked.length, 6, 'repeated room updates keep the current survey');
+});
+
+test('a failed army releases its picture and cannot be locked in until retry succeeds', async () => {
+  let fails = true;
+  const { shell, briefing, ask, map, said } = planning(null, {
+    armies: () => (fails ? Promise.reject(new Error('offline')) : Promise.resolve()),
+  });
+  briefing.open(shell, site);
+  const pick = { action: 'mission', mission: 'hold', level: 1 } as const;
+  ask(pick);
+  await new Promise(setImmediate);
+  const last = said.at(-1)!;
+  assert.ok(last && 'failed' in last);
+  assert.equal(seen.closed, 1);
+  assert.equal(ask({ action: 'lock', squad: [] }), true);
+  assert.equal(briefing.locked, undefined);
+  fails = false;
+  ask(pick);
+  await map();
+  assert.equal(ask({ action: 'lock', squad: [] }), false);
 });

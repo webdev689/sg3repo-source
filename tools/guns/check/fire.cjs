@@ -58,7 +58,7 @@ const { chromium } = require('playwright'),
         say = [],
         id = WORKBENCH.model(),
         pistol = ['marshal', 'undertow', 'equinox'].includes(id),
-        sights = pistol ? 1 : ['oracle', 'solstice'].includes(id) ? 4 : 3,
+        sights = ['oracle', 'solstice'].includes(id) ? 4 : 3,
         step = ['firmament', 'oracle', 'warden', 'undertow'].includes(id)
           ? 60 / ARMORY.types[WORKBENCH.variant()].rpm
           : 0.1,

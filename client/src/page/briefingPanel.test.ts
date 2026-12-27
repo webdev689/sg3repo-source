@@ -273,6 +273,17 @@ test('the fleet score has a bar of one color for what is left, and its forecast 
   assert.match(briefingStyle, /\.brForecast\{[^}]*white-space:pre-wrap/);
 });
 
+test('orders name the local force and give advice for its position on the front', () => {
+  const read = (region: NonNullable<BriefMap['field']>['region']) =>
+    ordersPanel('open', 2, { ...map, field: { ours: 'Dorset', region } }, 12);
+  assert.match(read('held'), /Dorset garrison.*line holds/);
+  assert.match(read('contested'), /contest the flanks/);
+  assert.match(read('lost'), /stranded vehicles/);
+  assert.match(read('overrun'), /Recover armor/);
+  assert.match(read('axis'), /Axis.*Mastiff/);
+  assert.doesNotMatch(ordersPanel('open', 2, undefined, 12), /garrison/);
+});
+
 test('an Expedition briefing identifies the site, fixed pad, indoor limits and the optional job', () => {
   const inside: BriefMap = {
     ...map,

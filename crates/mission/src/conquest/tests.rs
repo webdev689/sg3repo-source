@@ -355,12 +355,27 @@ fn the_room_gets_the_flags_held_when_the_field_was_won() {
 }
 
 #[test]
-fn what_lies_on_the_field_is_the_squads_to_take_home() {
+fn alloy_only_goes_home_after_the_player_moves_it_into_the_pack() {
     let mut run = begun();
-    run.muster(&Kits::default());
+    let cargo = crate::json::parse(
+        r#"{"packs":[{"width":5,"height":4,"items":[]}],"weapons":[],"supplies":[
+            {"id":"field","kind":"alloy","count":1,"tier":0,"width":2,"height":1,"yield":[1,0,0]}
+        ]}"#,
+    );
+    run.muster(&Kits { cargo, ..Kits::default() });
     stand(&mut run, FIND);
     ticks(&mut run, 40, USE);
-    assert!(run.result_json().contains("\"alloy\":2"), "{}", run.result_json());
+    let before = run.result_json();
+    assert!(before.contains(r#""items":[]"#) && before.contains(r#""alloy":0"#), "{before}");
+    // Revision one, slot zero, from the source to the top left of our pack.
+    let take = (1 << 17) | (1 << 15) | (1 << 8);
+    run.cargo(take);
+    let result = run.result_json();
+    assert!(result.contains(r#""kind":"alloy""#) && result.contains(r#""count":2"#), "{result}");
+    assert_eq!(result.matches(r#""alloy":"#).count(), 1, "{result}");
+    assert!(result.contains(r#""alloy":2"#), "what the squad carries out is everyone's: {result}");
+    run.cargo(take);
+    assert_eq!(run.result_json(), result);
 }
 
 #[test]
@@ -526,7 +541,8 @@ fn every_company_seat_sees_one_shared_army_order_and_replays_it() {
                 Commander { profile, options: Options::default(), kit: None }
             })
             .collect();
-        let manifest = Manifest { commanders, mates: Vec::new(), soldiers: Vec::new(), worlds: Worlds::default() };
+        let manifest =
+            Manifest { cargo: None, commanders, mates: Vec::new(), soldiers: Vec::new(), worlds: Worlds::default() };
         let mut room = Run::company(ground.clone(), operation.clone(), &manifest, 7).expect("a Company");
         let mut replay = room.clone();
         let pads: [Input; SEATS] = core::array::from_fn(|seat| Input {

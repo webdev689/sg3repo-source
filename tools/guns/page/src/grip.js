@@ -119,7 +119,8 @@ if (typeof module !== 'undefined') module.exports = { handRow };
 // The two hands on a handgun, in the gun's own axes and in millimetres: the wrist, the way the hand runs and the
 // way its thumb's side faces, then the joints of each finger and of the thumb, knuckle to tip. The right hand's
 // index goes through the guard, its thumb lies along the frame and its other fingers close round the front of the
-// grip until their tips show on the left of it. The left hand cups them from below.
+// grip until their tips show on the left of it. The left palm closes over them, its thumb forward under the
+// right one.
 const HANDGUN = {
   ready: {
     trigger: {
@@ -152,57 +153,104 @@ const HANDGUN = {
         [-25, -93, 153],
       ],
       thumb: [
-        [6, -43, 100],
-        [-10, -37, 106],
-        [-18, -29, 128],
-        [-19, -23, 154],
+        [4, -42, 100],
+        [-12, -36, 108],
+        [-21, -28, 132],
+        [-22, -24, 158],
       ],
     },
     support: {
-      wrist: [-44, -114, 92],
-      along: [0.31, -0.42, 1],
-      side: [0.08, 1, 0.14],
-      elbow: [2.91, 0.35],
+      wrist: [-38, -84, 66],
+      along: [0.08, -0.05, 1],
+      side: [-0.12, 1, 0.05],
+      elbow: [3.2, 0.35],
       index: [
-        [-37, -104, 176],
-        [-16, -104, 202],
-        [11, -105, 203],
-        [28, -106, 196],
+        [-36, -60, 166],
+        [-26, -64, 198],
+        [4, -66, 208],
+        [30, -66, 196],
       ],
       middle: [
-        [-39, -117, 177],
-        [-18, -118, 198],
-        [9, -119, 198],
-        [28, -120, 190],
+        [-38, -77, 166],
+        [-27, -81, 196],
+        [4, -82, 206],
+        [31, -82, 192],
       ],
       ring: [
-        [-38, -132, 172],
-        [-16, -133, 195],
-        [8, -134, 196],
-        [25, -134, 190],
+        [-37, -93, 162],
+        [-26, -97, 191],
+        [3, -98, 201],
+        [29, -97, 187],
       ],
       pinky: [
-        [-35, -145, 165],
-        [-14, -147, 187],
-        [6, -148, 188],
-        [20, -148, 181],
+        [-34, -108, 156],
+        [-23, -112, 184],
+        [2, -113, 194],
+        [24, -111, 181],
       ],
       thumb: [
-        [-32, -102, 118],
-        [-30, -95, 136],
-        [-27, -92, 154],
-        [-25, -91, 172],
+        [-34, -62, 98],
+        [-34, -53, 126],
+        [-32, -47, 156],
+        [-30, -43, 184],
       ],
     },
   },
   // Aimed, the right wrist comes in behind the gun.
   aim: { trigger: { wrist: [14, -58, 80] } },
 };
-function carmineGrips(aim = false) {
+// How far each hand of a gun's hold is moved from there: in millimetres and degrees about its palm, on the gun's axes,
+// its fingers opened from the knuckles, its knuckles moved out and its thumb moved from its root to its tip.
+const STILL = {
+    along: 0,
+    across: 0,
+    height: 0,
+    twist: 0,
+    tilt: 0,
+    fingers: 100,
+    knuckles: 0,
+    thumb: 0,
+    out: 0,
+    arm: 0,
+  },
+  braceOf = (gun) => ({ trigger: { ...STILL, ...gun.brace?.trigger }, support: { ...STILL, ...gun.brace?.support } });
+function nudged({ wrist, along, side, elbow, ...fingers }, m, right, root) {
+  const rad = Math.PI / 180,
+    [c, s] = [Math.cos(m.twist * rad), Math.sin(m.twist * rad)],
+    [d, t] = [Math.cos(m.tilt * rad), Math.sin(m.tilt * rad)],
+    spin = ([x, y, z]) => {
+      const up = y * c - x * s;
+      return [x * c + y * s, up * d + z * t, z * d - up * t];
+    },
+    palm = V.mix(root, fingers.middle[0], 0.6),
+    place = (p) => V.add(V.add(palm, spin(V.sub(p, palm))), [m.across, m.height, m.along]),
+    ahead = V.unit(along);
+  for (const n in fingers) {
+    const q = fingers[n];
+    fingers[n] = q.map((p, i) => {
+      if (n === 'thumb') return place(V.add(p, V.mul([m.out * (right ? -1 : 1), m.thumb, 0], i / 3)));
+      if (right && n === 'index') return place(p); // it stays on the trigger
+      let reach = 0;
+      for (let j = 1; j <= i; j++) reach += Math.hypot(...V.sub(q[j], q[j - 1]));
+      const out = i < 2 ? m.knuckles * (right ? 1 : -1) : 0;
+      return place(V.add(V.mix(V.add(q[0], V.mul(ahead, reach)), p, m.fingers / 100), [out, 0, 0]));
+    });
+  }
+  return {
+    wrist: place(wrist),
+    along: spin(along),
+    side: spin(side),
+    elbow: [elbow[0] + m.arm * rad, elbow[1]],
+    ...fingers,
+  };
+}
+// A gun can hold its hands its own way (`hands`), and move them (`brace`).
+function carmineGrips(aim, gun, brace = braceOf(gun)) {
   const hand = (which, right) => {
     const sign = right ? -1 : 1,
       size = 1.04,
-      { wrist, along, side, elbow, ...fingers } = { ...HANDGUN.ready[which], ...(aim && HANDGUN.aim[which]) };
+      held = { ...HANDGUN.ready[which], ...(aim && HANDGUN.aim[which]), ...gun.hands?.[which] },
+      { wrist, along, side, elbow, ...fingers } = nudged(held, brace[which], right, HANDGUN.ready[which].wrist);
     const orient = ([x, y, z]) => [x * sign, -y, -z];
     const at = wrist.map((v, i) => (v * (i === 0 ? sign : 1)) / 1000);
     const turn = angles(orient(along), orient(side));

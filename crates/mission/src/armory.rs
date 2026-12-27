@@ -6,39 +6,15 @@ use crate::parts::Action;
 use crate::run::Run;
 use crate::tables::{Arms, FACTION_KEYS, Gun};
 
+use frames::{Archetype, Feed, Skin, Tuning, Under, VARIANTS};
+
+mod frames;
 pub(crate) mod handling;
 mod perks;
+pub(crate) use perks::Edge;
 mod rack;
 #[cfg(test)]
 mod tests;
-
-/// The ten common variants, in the order of the R5 engine's types array. Reload times are in seconds.
-#[derive(Clone, Copy, Debug)]
-struct Variant {
-    damage: u32,
-    rpm: u32,
-    range: u32,
-    reload: f64,
-    mag: u32,
-    capacity: u32,
-}
-
-const fn frame(damage: u32, rpm: u32, range: u32, reload: f64, mag: u32, capacity: u32) -> Variant {
-    Variant { damage, rpm, range, reload, mag, capacity }
-}
-
-const VARIANTS: [Variant; 10] = [
-    frame(10, 780, 18, 1.50, 36, 600),
-    frame(20, 350, 35, 1.52, 24, 300),
-    frame(30, 240, 40, 1.80, 24, 200),
-    frame(12, 750, 20, 2.40, 48, 500),
-    frame(120, 60, 90, 1.50, 4, 50),
-    frame(75, 96, 55, 2.00, 10, 80),
-    frame(100, 78, 34, 1.50, 5, 60),
-    frame(60, 150, 12, 1.80, 8, 100),
-    frame(75, 100, 31, 1.80, 6, 80),
-    frame(50, 150, 22, 1.50, 9, 120),
-];
 
 // Exact shares of each capacity and magazine. A sight or weapon swap never awards a round, nor loses one
 // on the way back through a smaller magazine. The two banks include their partial, unusable last round.
@@ -68,6 +44,13 @@ pub struct Loadout {
     foundry: Gun,
     variant: u32,
     sight: u32,
+    archetype: Archetype,
+    /// Some, even with all bonuses zero, marks an issued modular copy.
+    tuning: Option<Tuning>,
+    skin: Option<Skin>,
+    // Preserve the visible parts separately from the additive stat bonuses.
+    under: Option<Under>,
+    feed: Option<Feed>,
     /// Only a copy of a crew's own has any.
     perks: perks::Perks,
 }
@@ -76,7 +59,8 @@ impl Loadout {
     fn sight_count(foundry: Gun, variant: u32) -> u32 {
         match variant {
             0..=3 | 6..=7 => 3,
-            4..=5 if foundry == Gun::Crimson => 3, // Rouge has the long optic in its third slot.
+            // Rouge has the long optic in its third slot. Longwatch carries its scope where others have irons.
+            4..=5 if matches!(foundry, Gun::Crimson | Gun::Dorset) => 3,
             4..=5 => 4,
             8..=9 => 1,
             _ => 0,
@@ -88,22 +72,59 @@ impl Loadout {
             foundry,
             variant,
             sight,
+            archetype: VARIANTS.get(variant as usize)?.0,
+            tuning: None,
+            skin: None,
+            under: None,
+            feed: None,
             perks: perks::Perks::default(),
         })
     }
 
     /// The choice a file keeps, which is of the gun its soldier started with: a new one, with no perk to it.
     pub(crate) fn read(raw: &Value, starter: Option<Gun>) -> Option<Self> {
-        let kit = Self::parse(raw).filter(|kit| Some(kit.foundry) == starter)?;
-        Some(Self { perks: perks::Perks::default(), ..kit })
+        Self::plain(raw).filter(|kit| Some(kit.foundry) == starter)
     }
 
-    pub(crate) fn parse(raw: &Value) -> Option<Self> {
+    fn plain(raw: &Value) -> Option<Self> {
         let foundry = Gun::starter(raw.get("foundry")?.text()?)?;
         let variant = crate::events::whole(raw.get("variant"), 9)?;
         let sight = crate::events::whole(raw.get("sight"), 3).unwrap_or(0);
-        let kit = Self::new(foundry, variant, sight).or_else(|| Self::new(foundry, variant, 0))?;
-        Some(Self { perks: perks::Perks::read(raw.get("perks")), ..kit })
+        Self::new(foundry, variant, sight).or_else(|| Self::new(foundry, variant, 0))
+    }
+
+    /// Only the crew manifest may issue these bonuses. Old manifests still use R5 sight indices.
+    pub(crate) fn parse(raw: &Value) -> Option<Self> {
+        let mut kit = Self::plain(raw)?;
+        kit.perks = perks::Perks::read(raw.get("perks"), kit.foundry);
+        if ["archetype", "tuning", "skin"].iter().any(|name| raw.get(name).is_some()) {
+            if let Some(cadence) = raw.get("archetype") {
+                kit.choose_cadence(cadence)?;
+            }
+            kit.tuning = Some(Tuning::read(raw.get("tuning"))?);
+            if let Some(skin) = raw.get("skin") {
+                kit.skin = Some(Skin::read(skin)?);
+            }
+            if let Some(part) = raw.get("under") {
+                kit.under = Some(match part.text()? {
+                    "grip" => Under::Grip,
+                    "laser" => Under::Laser,
+                    _ => return None,
+                });
+            }
+            if let Some(part) = raw.get("feed") {
+                kit.feed = Some(match part.text()? {
+                    "extended" => Feed::Extended,
+                    "light" => Feed::Light,
+                    _ => return None,
+                });
+            }
+            if let Some(sight) = raw.get("sight") {
+                let max = if matches!(kit.variant, 4 | 5) { 3 } else { 2 };
+                kit.sight = crate::events::whole(Some(sight), max)?;
+            }
+        }
+        Some(kit)
     }
 
     fn model(self) -> Model {
@@ -117,20 +138,16 @@ impl Loadout {
         row[(self.variant / 2) as usize]
     }
 
-    fn stats(self) -> Variant {
-        VARIANTS[self.variant as usize]
-    }
-
     pub(crate) const fn foundry(self) -> Gun {
         self.foundry
     }
 
     /// The metres it is made for, and what one round of it does there, in the armory's points.
     pub(crate) fn reach(self) -> f64 {
-        f64::from(self.stats().range)
+        self.stats().range
     }
     pub(crate) fn power(self) -> f64 {
-        f64::from(self.stats().damage)
+        self.stats().damage
     }
 
     pub(crate) fn arms(self) -> Arms {
@@ -139,7 +156,7 @@ impl Loadout {
         let model = self.model();
         Arms {
             mag: stats.mag,
-            interval: 60. / f64::from(stats.rpm) / if self.variant == 1 { 2.25 } else { 1. },
+            interval: 60. / stats.rpm / if self.is_burst() { 2.25 } else { 1. },
             reload: stats.reload,
             commit: stats.reload,
             fx: model.fire[index],
@@ -155,10 +172,12 @@ impl Loadout {
 
     /// The gun in a squadmate's hands, by the names the player's own is written with: `rounds` in it, and the seconds
     /// since its last shot, or less than nothing where there was none.
-    pub(crate) fn write_issued(self, out: &mut Writer<'_>, rounds: u32, shot: f64) {
+    pub(crate) fn write_issued(self, out: &mut Writer<'_>, rounds: u32, shot: f64, edge: &Edge, now: f64) {
         let arms = self.arms();
         out.open("armory", "{");
         self.write(out);
+        self.write_gear(out);
+        edge.write(self, now, self.rate(self.heat(rounds)), out);
         out.text("weapon", self.model().name);
         out.whole("mag", arms.mag);
         out.whole("rounds", rounds);
@@ -190,7 +209,7 @@ pub(crate) struct Firearm {
     resonance: u32,
     target: u32,
     until: f64,
-    edge: perks::Edge,
+    pub(crate) edge: perks::Edge,
 }
 
 impl Default for Firearm {
@@ -213,13 +232,26 @@ impl Default for Firearm {
     }
 }
 
+// A tuned capacity need not divide its bank. Store the first share that represents n whole
+// rounds. Spending one crosses exactly one boundary and keeps any partial pickup or swap.
+fn share_for(rounds: u32, bank: u32, size: u32) -> u32 {
+    (rounds * bank).div_ceil(size)
+}
+
+fn spend(share: &mut u32, bank: u32, size: u32) {
+    let rounds = *share * size / bank;
+    let current = share_for(rounds, bank, size);
+    let previous = share_for(rounds - 1, bank, size);
+    *share = (*share - current + previous).min(current - 1);
+}
+
 impl Firearm {
     fn total(self, kit: Loadout) -> u32 {
-        self.supply / (SUPPLY / kit.stats().capacity)
+        self.supply * kit.stats().capacity / SUPPLY
     }
 
     fn rounds(self, kit: Loadout) -> u32 {
-        let available = self.magazine / (MAGAZINE / kit.stats().mag);
+        let available = self.magazine * kit.stats().mag / MAGAZINE;
         if kit.foundry == Gun::Crimson { available } else { available.min(self.total(kit)) }
     }
 
@@ -229,9 +261,8 @@ impl Firearm {
     }
 
     fn pressure(self, kit: Loadout, now: f64) -> f64 {
-        self.shot.map_or(1., |at| {
-            crate::maths::unit((now - at) / crate::maths::max(0.76, 1.45 * 60. / f64::from(kit.stats().rpm)))
-        })
+        self.shot
+            .map_or(1., |at| crate::maths::unit((now - at) / crate::maths::max(0.76, 1.45 * 60. / kit.stats().rpm)))
     }
 }
 
@@ -260,7 +291,7 @@ impl Run {
         let before = self.firearm.total(kit);
         // A delivery adds to reserves. It cannot retroactively fill an empty chamber or cool a vent.
         if kit.foundry != Gun::Crimson {
-            let loaded = self.firearm.total(kit) * (MAGAZINE / kit.stats().mag);
+            let loaded = share_for(self.firearm.loaded(kit), MAGAZINE, kit.stats().mag);
             self.firearm.magazine = self.firearm.magazine.min(loaded);
         }
         self.firearm.supply = (self.firearm.supply + share).min(SUPPLY);
@@ -334,6 +365,10 @@ impl Run {
 
     /// The menu can refit a recovered primary only while paused.
     pub(crate) fn fit(&mut self, kit: Loadout) {
+        // This command selects legacy training kits only. Issued copies change at the gear desk.
+        if self.profile.armory.is_some_and(|held| held.tuning.is_some()) {
+            return;
+        }
         if self.paused && self.gun.is_some() && self.hands_free_for_primary() {
             // The fitter only knows the frame. A sight changed on the gun in hand leaves it the gun it was.
             let held = self.profile.armory.filter(|held| held.same(kit));
@@ -352,7 +387,7 @@ impl Run {
             intro.exchange(held, kit);
         }
         if self.profile.armory.is_none() {
-            self.firearm.magazine = rounds.min(prior.arms().mag) * (MAGAZINE / prior.arms().mag);
+            self.firearm.magazine = share_for(rounds.min(prior.arms().mag), MAGAZINE, prior.arms().mag);
         }
         if self.profile.armory.is_none_or(|old| !old.same(kit)) {
             // Change of frame ends the hit chain. The last shot still governs pressure,
@@ -384,12 +419,14 @@ impl Run {
         let reserve = state.total(kit) - if crimson { 0 } else { rounds };
         out.open("armory", "{");
         kit.write(out);
+        kit.write_gear(out);
         out.text("weapon", kit.model().name);
+        for (name, value) in
+            [("mag", f64::from(arms.mag)), ("damage", stats.damage), ("rpm", stats.rpm), ("range", stats.range)]
+        {
+            out.number(name, value);
+        }
         for (name, value) in [
-            ("mag", arms.mag),
-            ("damage", stats.damage),
-            ("rpm", stats.rpm),
-            ("range", stats.range),
             ("capacity", stats.capacity),
             ("rounds", rounds),
             ("loadedRounds", state.loaded(kit)),
@@ -423,7 +460,7 @@ impl Run {
             out.number("recoil", state.recoil);
             out.flag("pending", state.pending);
         });
-        self.write_edge(kit, out);
+        state.edge.write(kit, self.t, self.rate(kit), out);
         out.close("}");
     }
 }

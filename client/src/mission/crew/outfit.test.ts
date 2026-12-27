@@ -49,11 +49,22 @@ test('cloth can change cut beneath the gun, grips, face and muzzle light', () =>
   head[face] = 0xff778899;
   const skin: Ramp = ['#abcdef', '#000000', '#000000', '#000000', '#000000', '#000000', '#000000'];
   const coat = 0xff000000;
-  const { pixels, muzzle } = atlas.cell('test', 'Ready', 0, -1, 0, head, skin, undefined, () => {
+  const dress = () => {
     const result = new Uint32Array(96 * 80).fill(coat, 0, 7);
     result[5] = 0;
     return result;
-  });
+  };
+  const { pixels, muzzle } = atlas.cell('test', 'Ready', 0, -1, 0, head, skin, undefined, dress);
+  const finishes = new Set<number>();
+  for (const finish of ['dusk', 'glacier', 'solar'] as const) {
+    const painted = atlas.cell('test', 'Ready', 0, -1, 0, head, skin, undefined, dress, finish);
+    assert.deepEqual(painted.muzzle, muzzle);
+    finishes.add(painted.pixels[1]!);
+    assert.notEqual(painted.pixels[1], barrel);
+    painted.pixels[1] = barrel;
+    assert.deepEqual(painted.pixels, pixels);
+  }
+  assert.equal(finishes.size, 3);
   assert.deepEqual(muzzle, [9, 11]);
   assert.deepEqual([...pixels.slice(0, 7)], [coat, barrel, 0xffefcdab, head[face], 0xff808080, 0, coat]);
   assert.equal(atlas.cell('test', 'Ready', 0, -1, 0, head, skin).pixels[0], old);

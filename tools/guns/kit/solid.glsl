@@ -65,6 +65,11 @@ float bar(vec3 p, vec2 a, vec2 b, float t, float w) {
   return box(vec3(p.x, q.y, q.x), vec3(w, t, l * .5), .0008);
 }
 float cell(float x, float w) { return x - (floor(x / w) + .5) * w; }
+// A handgun's attachment rail: square slots between two unbroken ribs, its top where every sight's clamp takes a rail.
+float slotted(vec3 p, float y0, float z0, float z1) {
+  float d = slab(p, -.0112, .0112, y0, .0292, z0, z1, .0008);
+  return max(d, -max(max(.0250 - p.y, abs(p.x) - .0078), abs(cell(p.z - z0, .0189)) - .0040));
+}
 float cyl(vec2 u, float r, float h, float w) {
   vec2 d = vec2(length(u) - r, abs(h) - w);
   return min(max(d.x, d.y), 0.) + length(max(d, 0.));

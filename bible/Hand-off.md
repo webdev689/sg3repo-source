@@ -30,26 +30,28 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **Talk with the owner about Operations**, one question at a time: the jobs, the names, what a mission on a gas giant
   is ([[Operations' Names and Mission Types]]), and a voice for a squadmate's words. Claude's calls stand meanwhile.
-- **Lootables, a grid inventory and vessel storage** are ChatGPT's to design, and its pull request is Claude's to
-  integrate ([[ChatGPT Designs the Lootables and a Grid Inventory]]). New throwables and utilities are the owner's to
-  choose.
+- **Loot, the grid inventory, the workshop, Sol Court's three shops, patrols, vehicle crews and rescues are in**, all on
+  one store. The two pull requests they came in each had their own, so Claude joined them: the calls that took are a
+  table for the owner to change ([[Everything Found on a Mission Goes Into One Store]]).
 - **The ordnance, as the owner has it changed after playing**: what each piece left open is a table of Claude's calls
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks
   ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
-- **The coded guns go into the game next.** The owner's word on the hold, 2026-12-26: "The weapon work is in". All
-  twenty are drawn in `tools/guns/`, in the hand, aimed, in the inventory and on the soldier who carries them
-  ([[How a Gun Is Drawn in Code]]). Dorset's and Crimson's looks are the owner's approved ones
+- **The coded guns are the game's guns** ([[The Coded Guns Are the Game's Guns]]). All twenty are drawn in
+  `tools/guns/` ([[How a Gun Is Drawn in Code]]). A mission shows each in the hand with its sight, aimed and on the
+  soldier who carries it, and the inventory and the workshop show it with every part. A change to one needs a new
+  `coded-guns` pack ([[Checking the Stargrim Builds]]). Dorset's and Crimson's looks are the owner's approved ones
   ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]); Jovian's and Saturnian's are as ChatGPT
-  sent them. The mission still plays the older sheets, whose bank tells soldiers apart by weapon
-  and sight alone: to show each barrel, grip and magazine it needs a wider one. Still open: what the barrels do, and the
-  stock's straight cut at the right in a reload on a screen wider than 16 to 9.
-- **With them go the owner's approved drawings that are not in the repository yet**: the Honorblade's new model and
+  sent them. Still open: a fitted barrel, grip or magazine does not show in the hand on a mission; a skin colours the
+  sight too in the inventory's picture, though not in the hand; whether a Longwatch always keeps its own scope; and
+  the stock's straight cut at the right in a reload on a screen wider than 16 to 9.
+- **Next come the owner's approved drawings that are not in the repository yet**: the Honorblade's new model and
   attacks, the choppier throws, and the hands that climb, take a ledge and hold the wrist map. Their sources are in
   `bake/hands-sources.json` of the owner's private gun page on claude.ai. So are two new grenades, Inferno, which
   spreads fire, and Vortex, which pulls enemies in. A soldier carries one kind of grenade in a mission. What each costs,
   and how strong it is, is the owner's to say. The Gatling, the Flamethrower and the Lobber still show the old hands.
-- **How guns are going to change** is the owner's and Claude's to work out next, and is not settled.
+- **How guns are going to change**: the owner wants each weapon and its archetype gone through and overhauled, one at
+  a time with Claude. That talk has not begun.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. Still theirs
   to say: what Sol Court plays, and whether the boss's roar, slam and steps should be several recordings too.
 - **The owner edits the game's text on the text board** ([[Using the Text Board]]), a private page on claude.ai, and

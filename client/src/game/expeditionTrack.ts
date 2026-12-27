@@ -1,5 +1,5 @@
 // A breach can follow another through the same opening without a quiet tick in between.
-import { missionOf } from '../mission/activeMission.ts';
+import { missionOf } from '../rules/missionOf.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type { JobRun } from './jobTrack.ts';

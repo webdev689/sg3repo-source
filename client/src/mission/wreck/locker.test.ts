@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loadFirearms, pages } from '../arms/firearmAtlas.ts';
+import { active, loadFirearms } from '../arms/firearmAtlas.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { drawRack } from './locker.ts';
@@ -208,23 +208,14 @@ test('approaching a swap leaves the equipped first-person view loaded', async (c
     globalThis.fetch = oldFetch;
     globalThis.createImageBitmap = oldBitmap;
   });
-  // Put the two rifles on different atlas pages so an unwanted preload evicts the first.
-  const clip = { ms: [1], cells: [] };
-  const view = (id: number) => ({
-    icon: '',
-    held: [id],
-    fire: { ...clip, frames: [] },
-    rest: clip,
-    aim: clip,
-    reload: clip,
-  });
-  const atlas = { at: [[0], [1]], atlases: ['', ''], views: { Horizon1: view(0), Sentry: view(1) } };
+  const gun = { sheet: '', at: [], views: [{ icon: '', icon64: '' }] };
+  const atlas = { Horizon: gun, Sentry: gun };
   globalThis.fetch = () => Promise.resolve(Response.json(atlas));
   globalThis.createImageBitmap = (() => Promise.resolve({ close() {} })) as unknown as typeof createImageBitmap;
   await loadFirearms();
   frame({ broken: 2, near: 0 });
   await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.deepEqual([...pages.keys()], [0]);
+  assert.equal(active?.weapon, 'Horizon');
   frame({ broken: 2, taken: 0, near: 1 });
-  assert.deepEqual([...pages.keys()], [0]);
+  assert.equal(active?.weapon, 'Horizon');
 });

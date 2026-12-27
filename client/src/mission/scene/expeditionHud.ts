@@ -23,7 +23,7 @@ function guarding(run: On, at: XZ, radius: number) {
   return run.squad?.mates.some((mate) => !mate.fall && far(mate, at) < radius) ? 'mate' : null;
 }
 const weaponCase = (s: ExpeditionState) =>
-  s.opened ? s.finds.find((f) => f.kind === 'weapon' && f.taken === null) : undefined;
+  s.opened ? s.finds.find((f) => f.kind === 'weapon' && f.taken === null && f.container !== 'satchel') : undefined;
 
 const verbs = {
   relay: 'Start relay',

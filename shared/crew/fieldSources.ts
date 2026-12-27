@@ -1,3 +1,5 @@
+import { drills } from './training.ts';
+
 // Sol Court, the field calculator and the Starfarer ID read the same descriptions.
 // Effects are applied only while they have deployments left. The one to four permanent traits stay in roster order.
 export interface FieldEffect {
@@ -36,35 +38,47 @@ export const personalities = [
 ] as const;
 
 const descriptions: Record<string, [string, string]> = {
-  H1: ['Steady', 'All weapon types keep their usual handling.'],
-  H2: ['Patient', 'Aimed spread narrows by 25%. Reload and vent speed drop by 10%.'],
+  H1: ['Steady', 'Each shot adds 5% less recoil.'],
+  H2: ['Patient', 'Aiming narrows spread by an extra 25%. Reload and vent speed drop by 10%.'],
   H3: ['Restless', 'Reload and vent speed rise by 15%. Hip-fire spread widens by 25%.'],
   H4: ['Close Quarters', 'Hip-fire spread narrows by 15%. Aimed spread widens by 10%.'],
-  H5: ['Firm Grip', 'Recoil builds 15% more slowly. Raising the sights takes 10% longer.'],
-  H6: ['Quick Draw', 'Fire 15% sooner after a sprint or weapon switch. Recoil builds 10% faster.'],
-  F1: ['First Responder', 'Revive a squadmate 10% sooner. Only a completed revive costs a charge.'],
-  F2: ['Bearer', 'The speed penalty for carrying a squadmate drops by 25%.'],
-  F3: ['Climber', 'Climb over ledges in 12% less time.'],
-  F4: ['Grenadier', 'Ready a throwable 12% sooner.'],
-  F5: ['Quartermaster', 'Search containers 15% faster.'],
-  F6: ['Technician', 'Finish repairs and equipment work 12% sooner. Mission timers stay the same.'],
+  H5: ['Firm Grip', 'Each shot adds 15% less recoil. Raising the sights takes 10% longer.'],
+  H6: ['Quick Draw', 'Fire 15% sooner after a sprint or weapon switch. Each shot adds 10% more recoil.'],
+  F1: ['First Responder', 'Revive a downed squadmate in 10% less time.'],
+  F2: ['Bearer', 'Carrying a squadmate slows you down 25% less.'],
+  F3: ['Climber', 'Climb ledges in 12% less time.'],
+  F4: ['Grenadier', 'Ready a throwable in 12% less time.'],
+  F5: [
+    'Quartermaster',
+    'Search containers and collect their contents 15% faster. Carry one pack size larger, up to Large.',
+  ],
+  F6: ['Technician', 'Repairs and equipment tasks take 12% less time. Mission timers stay the same.'],
   T1: ['Buddy System', 'Recover stamina 10% faster within 8 m of a standing squadmate.'],
   T2: ['Independent', 'Recover stamina 8% faster when no standing squadmate is within 12 m.'],
-  T3: ['Light Footed', 'When you walk in a crouch, enemies must be 15% closer to hear you.'],
+  T3: ['Light Footed', 'Crouch-walking reduces the distance enemies can hear you by 15%.'],
   T4: [
     'Checks the Corners',
     'Walk or crouch for 2 seconds without sprinting. Raise the sights 10% sooner on your next aim, once every 5 seconds.',
   ],
-  T5: ['Packs Light', 'Spend 8% less stamina on sprints without a support weapon or back attachment.'],
-  T6: ['Keeps Count', 'At 25% ammo or charge, highlight the amount left and mark the nearest known supply point.'],
-  C1: ['Sturdy', 'Start with 10 extra HP and 5 less stamina.'],
-  C2: ['Distance Runner', 'Start with 15 extra stamina and 5 less HP.'],
-  C3: ['Quick Breath', 'Recover stamina 15% faster. Start with 5 less stamina.'],
-  C4: ['Efficient Stride', 'Spend 10% less stamina on sprints. Recover stamina 5% more slowly.'],
-  C5: ['Fast Healer', 'A medical cartridge restores up to 50 HP instead of 40. Start with 5 less stamina.'],
+  T5: [
+    'Packs Light',
+    'Sprinting costs 8% less stamina without a support weapon or boost pack. Carry one pack size smaller, down to Small.',
+  ],
+  T6: [
+    'Keeps Count',
+    'At 25% ammo or less, highlight your ammo and mark the nearest known supply point. Primary ammo includes reserves.',
+  ],
+  C1: ['Sturdy', 'At full strength you have 10 extra HP and 5 less stamina.'],
+  C2: ['Distance Runner', 'At full strength you have 15 extra stamina and 5 less HP.'],
+  C3: ['Quick Breath', 'Recover stamina 15% faster. You have 5 less stamina at full strength.'],
+  C4: ['Efficient Stride', 'Sprinting costs 10% less stamina. Recover stamina 5% more slowly.'],
+  C5: [
+    'Fast Healer',
+    'Medical cartridges restore up to 50 HP instead of 40. You have 5 less stamina at full strength.',
+  ],
   C6: [
     'Second Wind',
-    'Below 50 HP, avoid damage, attacks and sprints for 8 seconds. Then regain 2 HP each second up to 50 HP. Recover at most 20 HP per deployment.',
+    'Below 50 HP, avoid damage, attacks and sprints for 8 seconds. Recover 2 HP per second up to 50 HP, with a 20 HP limit per deployment.',
   ],
   Rescue: ['Rescue', 'Pick up a squadmate 10% sooner.'],
   Equipment: ['Equipment', 'Ready a utility 10% sooner.'],
@@ -110,8 +124,12 @@ export function affectedLimb(soldier: FieldRecord, effect?: FieldEffect) {
 }
 
 export function fieldSources(soldier: FieldRecord) {
-  const ids = [soldier.handling, soldier.skill, soldier.habit, soldier.conditioning, ...soldier.drills];
-  for (const item of soldier.effects) if (item.remaining > 0) ids.push(item.id);
+  // A malformed drill or temporary effect must never grant another permanent trait.
+  const ids = [soldier.handling, soldier.skill, soldier.habit, soldier.conditioning].filter(
+    (id, slot) => id[0] === 'HFTC'[slot],
+  );
+  for (const drill of soldier.drills) if (drills.some((name) => name === drill)) ids.push(drill);
+  for (const item of soldier.effects) if (item.remaining > 0 && /^[BE][1-8]$/.test(item.id)) ids.push(item.id);
   const sources: FieldSource[] = [];
   for (const id of new Set(ids)) {
     if (!hasFieldSource(id)) continue;

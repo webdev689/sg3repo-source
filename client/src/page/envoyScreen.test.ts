@@ -83,6 +83,19 @@ function press(key: string): boolean {
   return !event.cancelBubble;
 }
 
+test('retired or unknown counters cannot open a desk or take the game’s controls', () => {
+  const screen = envoyScreen(
+    () => assert.fail('no action'),
+    () => assert.fail('no menu'),
+    () => assert.fail('no access to the crew'),
+  );
+  for (const id of ['armory', 'constructor']) {
+    screen.show({ ...desk, market: { id } } as EnvoyMenu);
+    assert.equal(page.body.within.length, 0);
+    assert.equal(press('Escape'), true);
+  }
+});
+
 test("a desk's keys work with the focus on no control, as after a click on empty space, until it is left", () => {
   const chosen: Choice[] = [];
   const screen = envoyScreen(

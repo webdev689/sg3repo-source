@@ -155,6 +155,7 @@ export class PageHost {
       case 'envoy':
       case 'briefing':
       case 'portrait':
+      case 'cargoView':
       case 'pauseActor':
       case 'roster':
       case 'socialAnswer':

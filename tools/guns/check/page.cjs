@@ -125,7 +125,7 @@ const models = {
         const sidearm = cylinder || model === 'carmine';
         const slots = {
           ...(cylinder && { frame: 2 }),
-          sight: sidearm ? 1 : ['rouge', 'oracle', 'solstice'].includes(model) ? 4 : 3,
+          sight: ['rouge', 'oracle', 'solstice'].includes(model) ? 4 : 3,
           barrel: 3,
           grip: sidearm ? 0 : 3,
           mag: sidearm || maker === 'Crimson' ? 0 : 3,

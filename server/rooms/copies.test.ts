@@ -170,6 +170,7 @@ test('one whose mission is settled after they left is only looked at, as they ma
     }
   };
   const page = await join(soloRoom(UUID), '203.0.113.9', '', UUID);
+  assert.deepEqual(loaded, [true], 'the commander joins the room');
   page.says(
     sayBytes({ at: 'pads', ready: true, locked: true, squad: ['s1-1'], flight: FLIGHT, mark: null, down: null }),
   );
@@ -179,10 +180,10 @@ test('one whose mission is settled after they left is only looked at, as they ma
   pass(0.2);
   page.leaves();
   await settled();
-  assert.deepEqual(loaded, [true], 'as they joined');
+  assert.deepEqual(loaded, [true, false], 'checking the issued equipment does not change the last played slot');
   pass(301);
   await settled();
-  assert.deepEqual(loaded, [true, false], 'as it was settled');
+  assert.deepEqual(loaded, [true, false, false], 'settlement also preserves the last played slot');
 });
 
 test('the seventeenth commander lands in a second copy of the city, and a network its first copy has enough of too', async () => {

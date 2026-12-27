@@ -51,10 +51,9 @@ const welcome: Record<RecruitFaction, string> = {
 };
 
 const calls: Record<MarketId, string> = {
-  black: 'Frags are in the marked cases. Check the strap before you clip one on.',
+  black: 'Mind the latches. They stick when the cases get cold.',
   convenience: 'Mind the seals. If the strip’s gone gray, bring it back.',
-  armory: 'I get a new shipment from each foundry every day.',
-  tailor: 'Hold still a second. I’ve got a pin in that cuff.',
+  tailor: 'Put your salvage on the scale. We can settle up in Credits.',
 };
 
 // Ambient chatter stays on the recorded talk track. Look up the day's selection on approach,
@@ -71,10 +70,10 @@ export function counterLines(person: Person, timeMs: number, pledge?: RecruitFac
   }
   const id = marketFor(person.id);
   if (!id) return person.lines;
-  return [vendorGreeting(id, marketStock(id, timeMs).items), calls[id]];
+  return [vendorGreeting(id, marketStock(id, timeMs, { pledge: pledge ?? null }).items), calls[id]];
 }
 
-/** Only the eight staffed counters and verified squad members can take an interaction. */
+/** Only the seven staffed counters and verified squad members can take an interaction. */
 export function canAddress(person: Person): boolean {
   if (envoys.has(person.id) || marketFor(person.id)) return true;
   return (

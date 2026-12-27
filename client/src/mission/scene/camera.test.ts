@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import type { Camera } from '../render/g.ts';
+import { loadFirearms } from '../arms/firearmAtlas.ts';
 import { noteShot, kickOf, shotsFor } from '../arms/kick.ts';
 import type { Run, Step } from '../run.ts';
 import { section } from '../passages.ts';
@@ -200,7 +201,13 @@ test('the way in holds at the ends and navigates the triage turns with clearance
   }
 });
 
-test('a sniper scope blurs the world outside its glass once the gun is up, and no other sight does', () => {
+test('a sniper scope blurs the world outside its glass once the gun is up, and no other sight does', async (context) => {
+  const plain = { icon: '', icon64: '' };
+  const Rouge = { sheet: '', at: [], views: [plain, plain, { ...plain, glass: [47, 47, 47] }] };
+  context.mock.method(globalThis, 'fetch', () => Promise.resolve(Response.json({ Rouge })));
+  Object.assign(globalThis, { createImageBitmap: () => Promise.resolve({ close() {} }) });
+  context.after(() => Reflect.deleteProperty(globalThis, 'createImageBitmap'));
+  await loadFirearms();
   const at = (aim: number, fields: object = {}) => {
     const rouge = { foundry: 'Crimson', weapon: 'Rouge', variant: 4, sight: 2 };
     setFrame({

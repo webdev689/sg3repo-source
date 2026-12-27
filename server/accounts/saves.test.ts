@@ -63,3 +63,25 @@ test('a room still playing a commander the player deleted cannot bring the save 
   assert.equal(await keep('"back again"', false), false);
   assert.equal(await loadSave(deps.database, account, 'game', clock.now), null);
 });
+
+test('a previous room cannot overwrite a recreated slot, even with the old callsign or a delayed first save', async () => {
+  const { deps, account, clock } = await world();
+  const game = savedGame(1);
+  const put = (alias: string, seed: number, first: boolean, step = 0) =>
+    keepSave(deps.database, account, game, JSON.stringify({ alias, intro: { seed }, step }), clock.now, first);
+  assert.ok(await put('Hawk', 18, true));
+  await deleteSave(deps.database, account, game);
+  assert.ok(await put('Hawk', 19, true));
+  assert.ok(await put('Hawk', 19, true), 'an identical first write may be retried');
+  assert.ok(!(await put('Hawk', 18, true)));
+  assert.ok(!(await put('Hawk', 18, false)));
+  assert.ok(!(await put('Kite', 19, false)));
+  assert.ok(await put('Hawk', 19, false, 1));
+  assert.match((await loadSave(deps.database, account, game, clock.now))!, /"step":1/);
+  await deleteSave(deps.database, account, game);
+  const legacy = (step: number) =>
+    keepSave(deps.database, account, game, JSON.stringify({ alias: 'Hawk', step }), clock.now, step === 0);
+  assert.ok(await legacy(0));
+  assert.ok(!(await put('Hawk', 19, false)));
+  assert.ok(await legacy(1));
+});

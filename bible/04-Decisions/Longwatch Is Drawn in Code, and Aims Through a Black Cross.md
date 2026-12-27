@@ -41,8 +41,8 @@ And of its muzzle, in the hand:
 - No palm slaps its bolt.
 - Its muzzle is shaded anew.
 
-The reload made since has no answer from the owner. It is in the repository and not in the game, as the other coded guns
-are ([[ChatGPT Improves the Guns Drawn in Code, From the Repository]]).
+The reload made since has no answer from the owner. It went into the game with the other coded guns
+([[The Coded Guns Are the Game's Guns]]).
 
 ## Claude's calls
 

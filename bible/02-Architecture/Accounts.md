@@ -127,14 +127,21 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   overwrites the other. A crew is made the first time it is asked for once the save names a Foundry, and is paid what
   the commander's missions earned since, once. What became of whoever flew them is settled then too, once each
   ([[The Crew Between Missions]]). The page says only what it wants (`shared/crew/crewOrder.ts`); the same desks as on
-  a page that plays alone do it, at the accounts' clock and prices. Recruiting and buying are done only while a copy of
-  [[The Shared City]] says the player is in it; equipping and training are done from the vessel. Of two orders at once
-  one is done, and the other is refused as the board changed. A crew is at most 1.5 MB, which its memorial
-  fills at about 4,000 fallen, and goes with its commander.
-- **Earnings.** All that missions ever paid each commander, the last three missions, and when the last eight that paid
-  were flown, are a row of their own (`earnings.ts`, `earnings`), which only the room that ran the mission adds to
-  (`ForRooms.pay`), once for each. Whether it is paid at all, or was flown beside another, is judged there. The save
-  and the crew take what they have yet to have as they are read ([[The Economy]]).
+  a page that plays alone do it, at the accounts' clock and prices. Recruiting and trading require the exact
+  commander slot reported by [[The Shared City]] at request and commit. Migration `0017_place_slot.sql` leaves
+  older attendance records unverified until the next room update. The three vendors are Market, Black Market and Pawn.
+  Only Black Market sells weapons. Existing serials and paid receipts stay with the crew. Equipping and training
+  are done from the vessel. Of two orders at once one is done, and the other is refused as the board changed.
+  Crew and earnings writes check that the save and prior record still match, so a late write cannot transfer
+  another commander's gear or pay after slot replacement. A crew is at most 1.5 MB, which its memorial fills at
+  about 4,000 fallen, and goes with its commander.
+- **Earnings.** Each commander has a row for lifetime pay and pending mission reports (`earnings.ts`, `earnings`).
+  Only the room that ran a mission adds its result (`ForRooms.pay`). The crew saves the latest settled mission ID
+  alongside its rewards. The next payment clears acknowledged reports. If 64 reports are still waiting, the room
+  retries later. The crew's visible history holds the latest 12 debriefs independently of that queue.
+  The accounts keep 128 recent mission receipts and the end time of the newest discarded receipt to reject retries.
+  They also keep the last 128 awards to check overlapping room sessions, including the firing bonus for each
+  weapon serial on missions that paid no Credits. The save and crew collect outstanding pay on read ([[The Economy]]).
 - **The war** is one row, a version and a body (`war.ts`), brought to the hour by whoever asks after it first. Only a
   mission's room adds to it, through `ForRooms.count` ([[The War]]).
 - **Limits** are fixed windows counted in D1, by address (IPv4 whole, IPv6 by its /64), network (IPv6 by its /48),

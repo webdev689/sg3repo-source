@@ -9,7 +9,7 @@ const { chromium } = require('playwright'),
     pistol = ['equinox', 'marshal', 'carmine'].includes(model),
     controlled = pistol || solstice || model === 'sickle',
     dpr = Number(process.env.RANGE_DPR || 1),
-    sights = pistol ? [0] : solstice ? [0, 1, 2, 3] : [0, 1, 2],
+    sights = solstice ? [0, 1, 2, 3] : [0, 1, 2],
     run = { model },
     out = __dirname + '/../out/';
   // Only a completed run publishes its model. Never read a scope from

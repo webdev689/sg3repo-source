@@ -114,7 +114,7 @@ function action(gun, captive) {
 }
 async function model(id) {
   const { gun, parts, rows } = partsOf(id);
-  const coat = skinned(0, 0, maker(id), id);
+  const coat = skinned(0, 0, maker(id));
   const layers = {};
   const captive = maker(id) === 'Saturnian';
   const reload = action(gun, captive);

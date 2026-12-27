@@ -1,43 +1,49 @@
 // Which kind of mission the run is on, for the compass, the field display and the wrist.
 import { choices, shiftHint, shiftOrders, shiftPins, shiftStrip } from './expeditionHud.ts';
-import type { ExpeditionState } from '../../rules/operation.ts';
-import { missionOf as standardMission, type MissionKinds as StandardKinds } from '../activeMission.ts';
+import { fieldLock } from './lockHud.ts';
+import type { FieldFront } from '../../rules/operation.ts';
+import { lineHint, linePin, lineStrip } from './lineHud.ts';
+import type { MissionKinds } from '../activeMission.ts';
 import { conquestHint, conquestOrders, conquestPins, conquestStrips } from './conquestHud.ts';
 import { postsWanted, type InFight } from './conquestTasks.ts';
 import { holdHint, holdOrders, holdPins, holdStrips } from './holdHud.ts';
 import { sortieHint, sortieOrders, sortiePins, sortieStrips } from './sortieHud.ts';
 import { tasksLeft, tracks, type Place } from './sortieTasks.ts';
 
-type MissionKinds = StandardKinds & { readonly expedition?: ExpeditionState | undefined };
-export const missionOf = (run: MissionKinds) => run.expedition ?? standardMission(run);
+export { missionOf } from '../activeMission.ts';
 
-type On = Parameters<typeof sortiePins>[0] & MissionKinds & Pick<Partial<InFight>, 'squad'>;
+type On = Parameters<typeof sortiePins>[0] &
+  MissionKinds &
+  Pick<Partial<InFight>, 'squad'> & { readonly front?: FieldFront<unknown> };
+
+function live(run: On) {
+  const mission = run.hold ?? run.sortie;
+  return (
+    mission && !mission.outcome && (mission.exit.phase === 'locked' || mission.exit.phase === 'ready') && run.front
+  );
+}
 
 /** `tracked` is the job or the post the player picked on the wrist. */
-export const missionPins = (run: On, tracked = -1) =>
-  run.expedition
-    ? shiftPins(run, tracked)
-    : run.hold
-      ? holdPins(run)
-      : run.conquest
-        ? conquestPins(run, tracked)
-        : sortiePins(run, tracked);
-export const missionStrips = (run: On, tracked = -1) =>
-  run.expedition
-    ? shiftStrip(run, tracked)
-    : run.hold
-      ? holdStrips(run)
-      : run.conquest
-        ? conquestStrips(run, tracked)
-        : sortieStrips(run, tracked);
-export const missionHint = (run: On, use: string) =>
-  run.expedition
-    ? shiftHint(run, use)
-    : run.hold
-      ? holdHint(run, use)
-      : run.conquest
-        ? conquestHint(run, use)
-        : sortieHint(run, use);
+export function missionPins(run: On, tracked = -1) {
+  if (run.expedition) return shiftPins(run, tracked);
+  const pins = run.hold ? holdPins(run) : run.conquest ? conquestPins(run, tracked) : sortiePins(run, tracked);
+  const call = live(run) && linePin(run, (run.hold ?? run.sortie)?.exit);
+  if (call) pins.push(call);
+  return pins;
+}
+export function missionStrips(run: On, tracked = -1) {
+  if (run.expedition) return shiftStrip(run, tracked);
+  if (run.hold) holdStrips(run);
+  else if (run.conquest) conquestStrips(run, tracked);
+  else sortieStrips(run, tracked);
+  if (run.front && !fieldLock() && live(run)) lineStrip(run, (run.hold ?? run.sortie)?.exit);
+}
+export function missionHint(run: On, use: string) {
+  if (run.expedition) return shiftHint(run, use);
+  const core = run.hold ? holdHint(run, use) : run.conquest ? conquestHint(run, use) : sortieHint(run, use);
+  const front = live(run);
+  return core ?? (front ? lineHint(front, use) : undefined);
+}
 export const missionTasks = (run: On, use: string, tracked = -1) =>
   run.expedition
     ? shiftOrders(run, use, tracked)

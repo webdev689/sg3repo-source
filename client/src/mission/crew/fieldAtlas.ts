@@ -1,5 +1,6 @@
 // The data-only combat bake has one independently indexed chunk per native gun.
 // Facing, gait and action time remain separate axes, including during recoil.
+import type { WeaponSkin } from '../../../../shared/armory.ts';
 import type { Gun } from '../run.ts';
 import type { Ramp } from './look.ts';
 import { combatWords, garment, type Dressing } from './outfit.ts';
@@ -47,6 +48,7 @@ export interface FieldAtlas<Key extends string = Gun, Action extends string = Fi
     skin: Ramp,
     visibleHead?: Uint8Array,
     dress?: Dressing,
+    finish?: WeaponSkin,
   ): FieldCell;
 }
 
@@ -129,6 +131,23 @@ export function tone(hex: string) {
   return 0xff000000 | ((rgb & 255) << 16) | (rgb & 65280) | (rgb >> 16);
 }
 
+// Match the receiver finishes without tinting the soldier. The bake has separate tags for
+// skin, clothing and head pixels. Keep transparent smoke and bright muzzle flashes intact.
+const finishes = {
+  dusk: [1.08, 0.73, 1.37],
+  glacier: [0.7, 1.31, 1.58],
+  solar: [1.55, 0.93, 0.49],
+} as const;
+function enamel(pixel: number, finish: WeaponSkin) {
+  if (pixel >>> 24 !== 255) return pixel;
+  const light = (3 * (pixel & 255) + 6 * ((pixel >>> 8) & 255) + ((pixel >>> 16) & 255)) / 10;
+  if (light > 218) return pixel;
+  const [red, green, blue] = finishes[finish];
+  return (
+    0xff000000 | Math.min(255, light * red) | (Math.min(255, light * green) << 8) | (Math.min(255, light * blue) << 16)
+  );
+}
+
 /** Read a decompressed field.bin without fetching assets or creating canvases. */
 export function fieldAtlas(data: ArrayBuffer): FieldAtlas {
   return combatBank(data, guns, actions);
@@ -173,7 +192,7 @@ export function combatBank<Key extends string, Action extends string>(
     socket(gun, action, dir, step, index) {
       return socket(gun, frame(gun, action, dir, step, index));
     },
-    cell(gun, action, dir, step, index, head, skin, visibleHead, dress) {
+    cell(gun, action, dir, step, index, head, skin, visibleHead, dress, finish) {
       visibleHead?.fill(0);
       const { frames, rows, palette, joints } = chunks[gun];
       let at = frame(gun, action, dir, step, index);
@@ -203,7 +222,10 @@ export function combatBank<Key extends string, Action extends string>(
           const fx = palette[pos + 2]!;
           if (custom) pixels[dst] = fx ? over(custom, fx) : custom;
           else if (cloth) pixels[dst] = fx;
-          else if (palette[pos]) pixels[dst] = palette[pos]!;
+          else if (palette[pos]) {
+            const pixel = palette[pos];
+            pixels[dst] = finish && !tag ? enamel(pixel, finish) : pixel;
+          }
           dst++;
         }
       }

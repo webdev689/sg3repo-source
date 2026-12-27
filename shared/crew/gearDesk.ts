@@ -1,16 +1,19 @@
 // The vessel's armory as the crew console hands it out: every gun the crew owns and who carries it. A gun moves with
-// its own level, perks and upgrades, for nothing. A level of mastery is claimed here too, for Credits.
+// its own level, perks and upgrades, for nothing. Model mastery costs Credits.
+import type { CargoOrder } from '../cargo.ts';
+import type { Cargo } from './cargo.ts';
+import { exchange, handleCargo, stacksOf, type Storage, storageOf } from './storage.ts';
 import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
 import { type Mastery, masteryOf, raiseMastery } from './mastery.ts';
 import { roll } from './recruitIdentity.ts';
-import { aboard, type RecruitFaction, type Roster } from './recruitRoster.ts';
+import { aboard, armory, type RecruitFaction, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { starfarerRecord, type Starfarer } from './starfarer.ts';
 import { suppliesOf, type Supplies, utilities, type Utility } from './supplies.ts';
 
 /** The Starfarer to equip, and the gun they are to carry or what their utility slot is to hold. */
 export type GearOrder = { readonly revision: string; readonly id: string } & (
-  { readonly gun: string } | { readonly utility: Utility }
+  { readonly gun: string } | { readonly utility: Utility } | { readonly cargo: CargoOrder }
 );
 export interface CrewGun {
   readonly id: string;
@@ -32,18 +35,18 @@ export interface GearBoard {
   /** Those aboard, the squad first. */
   readonly crew: readonly Starfarer[];
   readonly guns: readonly CrewGun[];
+  readonly storage: Storage;
   readonly supplies: Supplies;
+  /** What the workshop can use of it. */
+  readonly cargo: Cargo;
   readonly revision: string;
 }
 /** The lines a gun's history keeps, the newest first: every one it changed hands would fill the crew's file. */
 const HISTORY_MOST = 20;
 export const stale = 'The crew’s gear changed. Review it and choose again.';
 
-/** A loan's gun goes back to the faction with them, so it is no one else's to carry. */
-const armory = ({ guns }: Roster) => guns.filter((gun) => gun['lost'] === false && !gun['loan']);
-
 /** The rarest first, then the highest level. A gun keeps its place whoever carries it. */
-const rankOf = ({ weapon }: CrewGun) => (weapon ? weapon.tier * 100 + weapon.level : 0);
+const rankOf = ({ weapon }: CrewGun) => (weapon ? weapon.tier * 1000 + weapon.level * 11 + (weapon.plus ?? 0) : 0);
 
 /** Those aboard, the squad first. */
 export function squadFirst(crew: Roster): readonly Starfarer[] {
@@ -56,6 +59,7 @@ export function squadFirst(crew: Roster): readonly Starfarer[] {
 /** The board for `crew`, whose revision is every desk's of the console: an order names the one it was given on. */
 export function boardOf(crew: Roster): GearBoard {
   const people = aboard(crew);
+  const storage = storageOf(crew);
   return {
     pledge: crew.faction,
     berths: crew.berths,
@@ -68,9 +72,22 @@ export function boardOf(crew: Roster): GearBoard {
         return { id: gun.id, variant, carrier, mastery: masteryOf(crew, variant), ...(weapon && { weapon }) };
       })
       .sort((one, other) => rankOf(other) - rankOf(one)),
+    storage,
+    cargo: stacksOf(storage),
     supplies: suppliesOf(crew.market),
     revision: String(
-      roll(JSON.stringify([crew.guns, people, crew.squad, crew.market, crew.mastery, crew.mastered, crew.memorial])),
+      roll(
+        JSON.stringify([
+          crew.guns,
+          crew.goods,
+          people,
+          crew.squad,
+          crew.market,
+          crew.mastery,
+          crew.mastered,
+          crew.memorial,
+        ]),
+      ),
     ),
   };
 }
@@ -85,8 +102,15 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
   const shown = boardOf(crew);
   if (!order) return shown;
   if (order.revision !== shown.revision) throw Error(stale);
-  const person = crew.soldiers.find(({ id, status }) => id === order.id && status === 'active');
+  const person = crew.soldiers.find(
+    ({ id, status }) => id === order.id && (status === 'active' || ('cargo' in order && status === 'loan')),
+  );
   if (!person) throw Error('Only your own Starfarers can be equipped.');
+  if ('cargo' in order) {
+    handleCargo(crew, shown.storage, person.id, order.cargo);
+    file.write(crew);
+    return boardOf(crew);
+  }
   if ('utility' in order) {
     person.utility = utilities[order.utility];
     file.write(crew);
@@ -107,6 +131,7 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
     if (former) issue(former, other);
   }
   issue(gun, person);
+  exchange(crew, shown.storage, gun, former);
   file.write(crew);
   return boardOf(crew);
 }

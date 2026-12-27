@@ -50,3 +50,35 @@ test('Unknown roster codes do not contribute descriptions or duplicate legitimat
     fieldSources(enrolled),
   );
 });
+
+test('each permanent trait has a unique name and a measurable benefit in its own slot', () => {
+  const empty = { ...enrolled, handling: '', skill: '', habit: '', conditioning: '', drills: [], effects: [] };
+  const names = new Set<string>();
+  for (const [slot, letter] of Object.entries({ handling: 'H', skill: 'F', habit: 'T', conditioning: 'C' })) {
+    for (let n = 1; n <= 6; n++) {
+      const id = letter + n;
+      const [trait] = fieldSources({ ...empty, [slot]: id });
+      assert.equal(trait?.id, id);
+      assert.match(trait.text, /\d/);
+      names.add(trait.name);
+    }
+  }
+  assert.equal(names.size, 24);
+  assert.match(fieldSources({ ...empty, handling: 'H1' })[0]!.text, /5% less recoil/);
+});
+
+test('a code in the wrong slot cannot grant a second trait or bypass training', () => {
+  const mixed = {
+    ...enrolled,
+    handling: 'C1',
+    drills: ['Equipment', 'H3'],
+    effects: [
+      { id: 'Rescue', remaining: 2 },
+      { id: 'T4', remaining: 1 },
+    ],
+  };
+  assert.deepEqual(
+    fieldSources(mixed).map(({ id }) => id),
+    ['F2', 'T1', 'C2', 'Equipment'],
+  );
+});

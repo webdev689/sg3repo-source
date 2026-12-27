@@ -226,6 +226,9 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     const clock = Date.now();
     if (clock >= nextStock) {
       nextStock = Infinity;
+      // The shop menu updates an open rack at midnight. Refresh the spoken
+      // price-board greeting as well, keeping the current line and speaker.
+      if (talking && marketFor(talking.id)) conversation = counterLines(talking, clock, frame.registry?.pledge);
       void courtSamples(clock)
         .then((fresh) => {
           exhibit(fresh);
@@ -301,7 +304,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           desk = near;
           // The Commander rig reuses one canvas. Snapshot the garments once, including the next UTC change.
           const outfits =
-            shop === 'tailor'
+            shop === 'convenience'
               ? options.outfit.map((_name, outfit) => {
                   const actor = body({ ...defaults, ...frame.look, outfit }, 0, 'idle');
                   return actor.getContext('2d')!.getImageData(0, 0, actor.width, actor.height);

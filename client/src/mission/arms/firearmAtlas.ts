@@ -1,96 +1,65 @@
-// Stargrim Armory v13 R5, the data part of the native first-person adapter.
-// Decode the chosen view rather than expanding every weapon and scope at boot.
-import { prepareFlashes } from './sightFlash.ts';
-import { viewKey } from '../../platform/armory.ts';
+// The guns in the hand, drawn in code by tools/guns and baked by its mission.cjs: one sheet of tiles for each gun, and
+// a view of it for each sight. Only the chosen gun's sheet is decoded.
 import { artTable, retryMs } from '../fetch.ts';
 
-type Belt = [number, number, (number | null)[]];
-export type Tile = [number, number, number, Belt?];
+/** A tile of the gun's sheet, and where it stands on the 192 × 108 cel. */
+export type Tile = readonly [number, number, number];
+export type Point = readonly [number, number];
 export type Clip = { ms: readonly number[]; total: number };
-interface Sequence extends Clip {
-  cells: Tile[];
-  fluid?: number[][];
+type Cel = Tile | null;
+/** From the hip, and down the sights. */
+type Pair<T> = readonly [T, T];
+interface Layer {
+  held: Cel;
+  aim: Cel;
+  /** The exposures a shot changes. Null where the resting cel only moves with the kick. */
+  shot: Pair<readonly Cel[]>;
+  poses: readonly Cel[];
 }
-export interface Firearm {
+export interface Firearm extends Layer, Clip {
+  /** The side view, as wide as the inspector shows it and half as wide. */
   icon: string;
-  icon64?: string;
+  icon64: string;
   zoom: number;
-  start: number;
-  feed?: boolean;
-  held: Tile;
-  fluid?: number[];
-  rest: Sequence;
-  aim: Sequence;
-  fire: Clip & {
-    frames: [number, number, Tile | null, Tile | null, Tile?][];
-    maps?: number[][];
-    reflection?: Tile;
-  };
-  reload: Sequence & {
-    quickdraw?: Tile[];
-    colors?: number[];
-    refillAt?: number;
-    glass?: string[];
-    gauge?: number[][];
-    decoded?: Uint32Array[];
-  };
-  /** Six skin tones, drawn over the bionic arm in the gun's own art. Null where a frame shows no arm. */
-  hands?: {
-    held: Tile;
-    rest: Tile | null;
-    fire: (Tile | null)[];
-    aim: (Tile | null)[];
-    reload: (Tile | null)[];
-    quickdraw?: Tile[];
-  }[];
+  port: Pair<Point>;
+  /** How far each exposure throws the muzzle, and with it a long gun. A handgun turns, so its cels hold their own. */
+  kick: Pair<readonly Point[]>;
+  turns: boolean;
+  /** What burns at the muzzle behind the gun, three bursts taken in turn. */
+  bursts: Pair<readonly (readonly Cel[])[]>;
+  /** The class's two frames, whose reloads differ in length. Each cel is one of the poses. */
+  reload: Pair<Clip & { cells: readonly number[] }>;
+  /** The arm in seven skins, the last of them metal, over the gun. */
+  hands: readonly Layer[];
+  /** The pixels of a glass sight, which keeps the finish it came with under any skin. */
+  optic?: Layer;
+  /** A Jovian gun's charge strip, `[texel, level, colour]` in turn: a level under a texel's own puts it out. The
+   *  resting picture first, then a turned gun's exposures. */
+  fluid?: Pair<readonly (readonly number[])[]>;
+  /** Half the width and height of a sniper scope's glass and its corners' radius, in pixels of the cel. */
+  glass?: readonly [number, number, number];
 }
-export interface GunAtlas {
-  at: [number, number, number, number, number][];
-  views: Record<string, Firearm>;
-  atlases: string[];
+interface Gun {
+  sheet: string;
+  at: readonly (readonly [number, number, number, number])[];
+  views: readonly Firearm[];
 }
-
-// The authored receiver and flash share pages across sights. Include the
-// ten belt patches, the short and long cylinders and all six skin layers.
-export function pagesFor(art: GunAtlas, view: Firearm) {
-  const pages = new Set<number>();
-  function add(tile?: Tile | null) {
-    if (!tile) return;
-    pages.add(art.at[tile[0]]![0]);
-    for (const id of tile[3]?.[2] ?? []) if (id !== null) pages.add(art.at[id]![0]);
-  }
-  add(view.held);
-  add(view.fire.reflection);
-  for (const [, , flash, casing, body] of view.fire.frames) {
-    add(flash);
-    add(casing);
-    add(body);
-  }
-  for (const c of [view.aim, view.reload, view.rest]) c.cells.forEach(add);
-  view.reload.quickdraw?.forEach(add);
-  for (const hands of view.hands ?? []) {
-    add(hands.held);
-    add(hands.rest);
-    for (const cells of [hands.fire, hands.reload, hands.aim, hands.quickdraw]) cells?.forEach(add);
-  }
-  return pages;
-}
+export type GunAtlas = Record<string, Gun>;
 
 const image = (encoded: string) => {
   const bytes = atob(encoded);
-  const png = new Uint8Array(bytes.length);
-  for (let i = 0; i < bytes.length; i++) png[i] = bytes.charCodeAt(i);
-  return createImageBitmap(new Blob([png], { type: 'image/png' }));
+  const picture = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) picture[i] = bytes.charCodeAt(i);
+  return createImageBitmap(new Blob([picture]));
 };
 const icons = new Map<Firearm, { full: ImageBitmap; small: ImageBitmap }>();
-export let atlas: GunAtlas | undefined;
-export const pages = new Map<number, ImageBitmap>();
-let active: Firearm | undefined;
-let requested: { view: Firearm; weapon: string; sight: number } | undefined;
+let atlas: GunAtlas | undefined;
+/** The chosen gun's sheet, once it is decoded. */
+export let active: { weapon: string; sheet: ImageBitmap; at: Gun['at'] } | undefined;
 
 export function lookup(weapon: string, sight: number): Firearm | undefined {
-  const views = atlas?.views;
-  return views?.[viewKey(weapon, sight)] ?? views?.[weapon];
+  const views = atlas?.[weapon]?.views;
+  return views?.[sight] ?? views?.[0];
 }
 export function firearmIcon(weapon: string, sight: number, small = false): ImageBitmap | undefined {
   const view = lookup(weapon, sight);
@@ -98,59 +67,33 @@ export function firearmIcon(weapon: string, sight: number, small = false): Image
   return small ? icon?.small : icon?.full;
 }
 
-export function prepareView(view: Firearm) {
-  for (const clip of [view.fire, view.rest, view.aim, view.reload]) clip.total = clip.ms.reduce((a, b) => a + b, 0);
-  const r = view.reload;
-  if (r.glass)
-    r.decoded = r.glass.map((encoded) => {
-      const bytes = atob(encoded),
-        map = new Uint32Array(bytes.length);
-      for (let i = 0; i < map.length; i += 3) {
-        map[i] = bytes.charCodeAt(i) | (bytes.charCodeAt(i + 1) << 8);
-        const n = bytes.charCodeAt(i + 2);
-        map[i + 1] = n & 127;
-        map[i + 2] = r.colors![n >>> 7]!;
-      }
-      return map;
-    });
-}
-
 export async function loadFirearms() {
   const data = await artTable<GunAtlas>('mission/arms/firearms');
   await Promise.all(
-    Object.values(data.views).map(async (view) => {
-      prepareView(view);
-      const full = await image(view.icon);
-      icons.set(view, { full, small: view.icon64 ? await image(view.icon64) : full });
-    }),
+    Object.values(data)
+      .flatMap((gun) => gun.views)
+      .map(async (view) => {
+        const [full, small] = await Promise.all([image(view.icon), image(view.icon64)]);
+        icons.set(view, { full, small });
+      }),
   );
   atlas = data;
 }
 
-// Serialize decodes so rapidly cycling through a locker cannot leave stale
-// pages attached, or decode every weapon in parallel on a phone. One that fails
-// is tried again after a pause, the gun left undrawn until it decodes.
-let decoding = false,
+// Serialize decodes so rapidly cycling through a locker cannot leave a stale sheet attached, or decode every weapon in
+// parallel on a phone. One that fails is tried again after a pause, the gun left undrawn until it decodes.
+let requested = '',
+  decoding = false,
   retryAt = 0;
-async function preparePages(art: GunAtlas) {
+async function decode(art: GunAtlas) {
   decoding = true;
   try {
-    while (requested && requested.view !== active) {
-      const { view, weapon, sight } = requested;
-      const want = pagesFor(art, view);
+    while (requested !== active?.weapon) {
+      const weapon = requested,
+        gun = art[weapon]!;
+      active?.sheet.close();
       active = undefined;
-      for (const [id, picture] of pages)
-        if (!want.has(id)) {
-          picture.close();
-          pages.delete(id);
-        }
-      await Promise.all(
-        Array.from(want, async (id) => {
-          if (!pages.has(id)) pages.set(id, await image(art.atlases[id]!));
-        }),
-      );
-      prepareFlashes(art, pages, view, weapon, sight);
-      active = view;
+      active = { weapon, sheet: await image(gun.sheet), at: gun.at };
     }
   } finally {
     decoding = false;
@@ -159,10 +102,10 @@ async function preparePages(art: GunAtlas) {
 export function selectView(weapon: string, sight: number) {
   const view = lookup(weapon, sight);
   if (!atlas || !view) return;
-  if (requested?.view !== view) requested = { view, weapon, sight };
-  if (active === view) return view;
+  requested = weapon;
+  if (active?.weapon === weapon) return view;
   if (!decoding && performance.now() >= retryAt)
-    void preparePages(atlas).catch((cause: unknown) => {
+    void decode(atlas).catch((cause: unknown) => {
       retryAt = performance.now() + retryMs;
       console.warn('Could not decode ' + weapon + ' firearm sheet:', cause);
     });

@@ -23,7 +23,7 @@ let pictures = 0,
 function* loadouts(id) {
   const gun = GUNS[id];
   for (const sight of KIT.sight.keys()) {
-    if ((gun.pistol && sight) || (sight === 3 && !gun.eyes.scope)) continue;
+    if (sight === 3 && !gun.eyes.scope) continue;
     for (const barrel of KIT.barrel.keys()) {
       for (const grip of KIT.grip.keys()) {
         if (gun.pistol && grip) continue;
@@ -59,7 +59,7 @@ function checkPicture(id, fit, entry, w, h) {
   const gun = GUNS[id],
     foundry = maker(id);
   const name = id + '/' + Object.values(fit).join('-') + '-' + w;
-  const draw = (co, de) => Buffer.from(drawIcon(skinned(co, de, foundry, id), fit, gun, 3, w === 64));
+  const draw = (co, de) => Buffer.from(drawIcon(skinned(co, de, foundry), fit, gun, 3, w === 64));
   const p = draw(0, 0),
     painted = draw(2, 1);
   assert.equal(p.length, w * h * 4, name + ' dimensions');
@@ -74,7 +74,7 @@ function checkPicture(id, fit, entry, w, h) {
       [2, 0],
       [2, 1],
     ]) {
-      const paint = skinned(colour, design, foundry, id);
+      const paint = skinned(colour, design, foundry);
       const attached = drawIcon(paint, fit, gun, 3, w === 64);
       const plain = drawIcon(paint, { ...fit, grip: 0 }, gun, 3, w === 64);
       assert(
@@ -234,7 +234,7 @@ for (const id of Object.values(FOUNDERS).flat()) {
   GUNS[id].icon = original;
   console.log(id, fits.length, 'fits at both sizes');
 }
-assert.equal(pictures, 2328);
+assert.equal(pictures, 2412);
 assert(
   !violetFailures.length,
   violetFailures.length + ' outside 1–5% violet: ' + violetFailures.slice(0, 10).join(', '),

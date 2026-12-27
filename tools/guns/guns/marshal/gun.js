@@ -19,8 +19,13 @@ module.exports = {
   eye: [0, 0.0385, -0.1],
   port: [0.024, 0.008, 0.229],
   tips: { Basic: 0.4215, Silencer: 0.94, 'Muzzle brake': 0.74 },
-  mounts: { muzzle: [0, 0, -0.32], hand: [0, 0, 0.182], well: [0, 0, 0], under: [0, 0, 0] },
+  mounts: { muzzle: [0, 0, -0.32], hand: [0, 0, 0.182], well: [0, 0, 0], under: [0, 0, 0], rail: [0, 0, 0.13] },
   starts: { guard: { along: 0, round: 0, twist: 0, off: 0, arm: 0, fingers: 100 } },
+  // The owner's own numbers for the right hand and the left.
+  brace: {
+    trigger: { height: 3, arm: -10 },
+    support: { along: 5, across: 5, knuckles: -5, thumb: 7 },
+  },
   feel: (q) =>
     Math.min(
       box(q, -0.0145, 0.0145, -0.047, 0.024, 0.118, 0.276, 0.004),

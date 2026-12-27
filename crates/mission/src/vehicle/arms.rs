@@ -175,6 +175,8 @@ impl Arms {
 pub(crate) enum Trigger {
     Pilot(usize),
     Crew(Side),
+    /// An allied crew against the Lattice. No personal credit, even if a commander boards in flight.
+    Relief,
 }
 
 /// A round of a Meerkat or a Mastiff on its way.
@@ -195,7 +197,7 @@ impl Round {
     pub(crate) fn machine(&self) -> Option<([f64; 3], Side)> {
         let side = match self.by {
             Trigger::Crew(side) => side,
-            Trigger::Pilot(_) => Side::Ours,
+            Trigger::Pilot(_) | Trigger::Relief => Side::Ours,
         };
         (self.arms == Arms::Machine).then_some((self.at, side))
     }
@@ -437,7 +439,7 @@ impl Run {
             self.works.rounds.push(round);
         }
         self.sound_at(gun.fx, from[0], from[2]);
-        self.works.noises.push(([from[0], from[2]], HEARD));
+        self.works.noises.push((from, HEARD));
         if matches!(by, Trigger::Pilot(_)) {
             self.recoil = if arms == Arms::Cannon { 1. } else { min(1., self.recoil + 0.4) };
             self.shake = max(self.shake, gun.shake);

@@ -208,7 +208,7 @@ for (const [model, weapon] of FOUNDRY_MODELS.Saturnian.entries()) {
     const frame = types[variant];
     checkCues(weapon, variant, frame.reload);
     const pistol = frame.family === 'Handgun';
-    const sights = pistol ? 1 : frame.family === 'Sniper' ? 4 : 3;
+    const sights = frame.family === 'Sniper' ? 4 : 3;
     for (let sight = 0; sight < sights; sight++) {
       for (let grip = 0; grip < (pistol ? 1 : KIT.grip.length); grip++) {
         for (let magazine = 0; magazine < (pistol ? 1 : KIT.mag.length); magazine++) {

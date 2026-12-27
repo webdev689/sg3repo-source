@@ -1,5 +1,6 @@
 // Which cel of which weapon clip the hands show, and where the muzzle is, as The Hollow Orbit's `arms/arms.js` reads
 // them from the game's snapshot. The host owns all firing and inventory; this only presents its snapshot.
+import { artSight } from '../../platform/armory.ts';
 import { lookup } from './firearmAtlas.ts';
 import { equip, firearmPort, firing } from './firearmMotion.ts';
 import { guns, type Clip, type WeaponState } from './guns.ts';
@@ -121,7 +122,7 @@ export function muzzle(s: WeaponState): [number, number] {
   const h = ports[s.gun!];
   if (!h) return [384, 216];
   const arm = equip(s.gun, s.armory);
-  const view = lookup(arm?.weapon ?? guns[s.gun!]!.name, arm?.sight ?? 0);
+  const view = lookup(arm?.weapon ?? guns[s.gun!]!.name, artSight(arm));
   if (view) {
     const port = firearmPort(firing(s, view), view);
     if (port) {

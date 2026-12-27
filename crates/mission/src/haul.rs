@@ -104,6 +104,10 @@ impl Stock {
 pub struct Supplies {
     /// The bigger pouch.
     pub pouch: bool,
+    /// A sling carries one extra frag, independently of the pouch.
+    pub sling: bool,
+    /// One additional Medpatch of the commander's current grade.
+    pub case: bool,
     /// The grade of the Medpatches, by the bin they lie in: 0 Common, 1 Uncommon, 2 Rare.
     pub patch: u32,
 }
@@ -111,7 +115,8 @@ pub struct Supplies {
 impl Supplies {
     pub(crate) fn read(value: &Value) -> Self {
         let patch = value.get("patch").and_then(count).unwrap_or(0).min(2);
-        Self { pouch: value.get("pouch") == Some(&Value::Bool(true)), patch }
+        let bought = |key| value.get(key) == Some(&Value::Bool(true));
+        Self { pouch: bought("pouch"), sling: bought("sling"), case: bought("case"), patch }
     }
 
     pub(crate) fn write(self, out: &mut Writer<'_>) {
@@ -119,6 +124,12 @@ impl Supplies {
             out.open("supplies", "{");
             out.flag("pouch", self.pouch);
             out.whole("patch", self.patch);
+            if self.sling {
+                out.flag("sling", true);
+            }
+            if self.case {
+                out.flag("case", true);
+            }
             out.close("}");
         }
     }
@@ -126,7 +137,7 @@ impl Supplies {
     /// The frags a soldier carries when their pouch is full.
     #[must_use]
     pub const fn frags(self) -> u32 {
-        if self.pouch { 4 } else { 2 }
+        (if self.pouch { 4 } else { 2 }) + self.sling as u32
     }
 }
 

@@ -1,0 +1,198 @@
+use super::{Kind, Land, Run, Sortie, apart, fits, flat};
+use crate::destruction::field::building::Blow;
+use crate::land::ground::{self, Bytes, Ground};
+use crate::operation::Operation;
+use crate::tick::DT;
+use crate::{Options, Profile};
+
+fn house() -> (Land, Sortie) {
+    // The first hit removes the locker. The next one takes the landing and its floor.
+    let plot = Ground {
+        west: -35,
+        north: -35,
+        side: 71,
+        height: &|_, _| 0.,
+        flags: &|_, _| 0,
+        sides: &[(0., 34.), (90., 34.), (180., 34.), (270., 34.)],
+        solids: &[
+            (7, [0., 0., 0.], [2.4, 3.2, 5.6], 0.),
+            (3, [2., 3., -4.8], [12., 0.2, 4.], 0.),
+            (3, [2.3, 3.2, -6.1], [1.2, 2., 0.8], 0.),
+            (3, [-3., 0., -4.8], [0.4, 3., 0.4], 0.),
+        ],
+    };
+    let map = ground::built(&plot, &[(0, &[3, 3, 1, 7], [12, 1, 0])]);
+    let mut land = Land::read(&map).expect("furnished landing");
+    let mut orders = Bytes::default();
+    for word in [crate::sortie::FORM, 17, 60, 0, -30000, 25000, 0, 25000, 25000] {
+        orders.whole(word);
+    }
+    // No camps, one machine, one locker on the first floor.
+    for word in [0, 1, 0, 12000, 12000, 0, 1, 9, 1, 2300, -4350, 0, 3200, 1, 2] {
+        orders.whole(word);
+    }
+    let sortie = Sortie::read(&orders.0, &mut land).expect("sortie");
+    assert_eq!(sortie.quarters.dens.len(), 1);
+    assert_eq!(sortie.reserved(), 1);
+    (land, sortie)
+}
+
+#[test]
+fn an_unalerted_keeper_descends_and_returns_to_the_locker() {
+    let (land, sortie) = house();
+    let den = sortie.quarters.dens[0].clone();
+    assert!(fits(&land, den.room.at, 0.4) && !fits(&land, den.at, 0.2));
+    let mut run = Run::new(Profile::new_file(), None, Options::default(), 1);
+    run.deploy(land, Operation::Sortie(sortie));
+    let mut down = false;
+    for _ in 0..2400 {
+        run.t += DT;
+        run.tick_operation(DT);
+        run.pursue(DT);
+        let guard = run
+            .host
+            .iter()
+            .find(|foe| foe.kind != Kind::Nest && foe.roam.is_some_and(|roam| roam.band == 0))
+            .expect("resident keeper");
+        let here = [guard.x, guard.z];
+        down |= guard.lift < 0.1 && apart(here, flat(den.lower)) < 0.6;
+        if down && guard.lift > 3.1 && apart(here, flat(den.room.at)) < 0.6 {
+            return;
+        }
+    }
+    panic!("no indoor circuit, reached the ground landing: {down}");
+}
+
+#[test]
+fn a_wounded_nest_sleeps_hatches_and_loses_its_floor() {
+    let (land, mut sortie) = house();
+    let den = sortie.quarters.dens[0].clone();
+    let mut run = Run::new(Profile::new_file(), None, Options::default(), 1);
+    run.stand_on(land);
+    (run.player.x, run.player.z) = (0., 10.);
+    sortie.tend_dens(&mut run, DT);
+    sortie.tend_bands(&mut run);
+    let nest = run.host.iter_mut().find(|foe| foe.kind == Kind::Nest).expect("awake nest");
+    assert_eq!(nest.lift, den.at[1]);
+    nest.hp *= 0.5;
+    run.player.x = 200.;
+    sortie.t = 1.;
+    sortie.tend_dens(&mut run, DT);
+    assert!(!sortie.quarters.dens[0].awake && run.host.is_empty());
+    run.player.x = 0.;
+    sortie.t = 2.;
+    sortie.tend_dens(&mut run, DT);
+    sortie.tend_bands(&mut run);
+    let nest = run.host.iter().find(|foe| foe.kind == Kind::Nest).expect("woken nest");
+    assert_eq!(nest.hp, nest.full * 0.5);
+    let keeper = run.host.iter_mut().find(|foe| foe.kind != Kind::Nest).expect("returned guard");
+    [keeper.x, keeper.lift, keeper.z] = den.lower;
+    sortie.bands[0].sent = true;
+    sortie.t = 3.;
+    sortie.tend_dens(&mut run, sortie.rules().hatch + DT);
+    assert!(run.host.iter().any(|foe| foe.kind != Kind::Nest && foe.lift == den.room.at[1]));
+    for (time, alive) in [(4., true), (5., false)] {
+        let field = &mut run.land.as_mut().expect("house").field;
+        assert_eq!(field.batter(den.at, Blow::of(6, 1., 2.), time).len(), 1);
+        sortie.t = time;
+        sortie.tend_dens(&mut run, DT);
+        assert_eq!(run.host.iter().any(|foe| foe.kind == Kind::Nest), alive);
+        assert_eq!(run.land.as_ref().expect("house").standing(den.gate), alive);
+    }
+}
+
+fn occupied_house() -> (Run, Sortie) {
+    let (land, mut sortie) = house();
+    let mut run = Run::new(Profile::new_file(), None, Options::default(), 1);
+    run.stand_on(land);
+    (run.player.x, run.player.z) = (0., 10.);
+    sortie.tend_dens(&mut run, DT);
+    sortie.tend_bands(&mut run);
+    (run, sortie)
+}
+
+#[test]
+fn the_last_tick_before_sleep_keeps_the_wounded_husk_and_drops_the_dead_guard() {
+    let (mut run, mut sortie) = occupied_house();
+    let lower = sortie.quarters.dens[0].lower;
+    let keeper = run.host.iter_mut().find(|foe| foe.kind == Kind::Skitter).expect("keeper");
+    [keeper.x, keeper.lift, keeper.z] = lower;
+    sortie.bands[0].sent = true;
+    sortie.t = 1.;
+    sortie.tend_dens(&mut run, sortie.rules().hatch + DT);
+    sortie.tend_bands(&mut run);
+    assert_eq!(sortie.bands[0].count, 2);
+    sortie.bands[0].sent = false;
+    run.host.iter_mut().find(|foe| foe.kind == Kind::Skitter).expect("keeper").hp = 0.;
+    run.host.iter_mut().find(|foe| foe.kind == Kind::Husk).expect("husk").hp = 0.75;
+    run.player.x = 200.;
+    sortie.t = 2.;
+    sortie.tend_dens(&mut run, DT);
+    assert!(run.host.is_empty());
+    run.player.x = 0.;
+    sortie.t = 3.;
+    sortie.tend_dens(&mut run, DT);
+    assert_eq!(run.host.iter().find(|foe| foe.kind == Kind::Husk).expect("same species").hp, 0.75);
+    assert!(sortie.quarters.dens[0].waiting.is_empty());
+    assert!(!run.host.iter().any(|foe| foe.kind == Kind::Skitter));
+}
+
+#[test]
+fn the_hatch_checks_the_occupied_floor_and_cannot_release_after_the_hunt() {
+    let (mut run, mut sortie) = occupied_house();
+    let den = &sortie.quarters.dens[0];
+    let [x, y, z] = den.room.at;
+    let keeper = run.host.iter_mut().find(|foe| foe.kind == Kind::Skitter).expect("keeper");
+    [keeper.x, keeper.lift, keeper.z] = den.lower;
+    [run.player.x, run.player.motion.height, run.player.z] = [x, y, z];
+    sortie.bands[0].sent = true;
+    sortie.t = 1.;
+    sortie.tend_dens(&mut run, sortie.rules().hatch + DT);
+    assert_eq!(run.host.len(), 2, "no spawn on the soldier");
+    run.player.motion.height = 0.;
+    sortie.bands[0].sent = false;
+    sortie.t = 2.;
+    sortie.tend_dens(&mut run, DT);
+    assert_eq!(run.host.len(), 2, "the threat has passed");
+    sortie.bands[0].sent = true;
+    sortie.t = 3.;
+    sortie.tend_dens(&mut run, sortie.rules().hatch + DT);
+    assert_eq!(run.host.iter().find(|foe| foe.kind == Kind::Husk).expect("clear floor").lift, y);
+}
+
+#[test]
+fn a_wall_hides_a_still_soldier_and_steps_behind_it_only_prompt_a_search() {
+    let (mut run, mut sortie) = occupied_house();
+    let guard = run.host.iter().find(|foe| foe.kind == Kind::Skitter).expect("keeper");
+    let mut roam = super::Roam::new(0);
+    [run.player.x, run.player.y, run.player.z] = [guard.x, guard.lift + 1.61, -6.95];
+    run.player.motion.height = guard.lift;
+    sortie.lead(&run, guard, &mut roam, DT);
+    assert!(!sortie.bands[0].wary(sortie.t));
+    run.player.vx = 1.;
+    sortie.t += 0.25;
+    let lead = sortie.lead(&run, guard, &mut roam, 0.25);
+    assert!(matches!(lead, super::Lead::Inspect(_)));
+    assert!(!sortie.bands[0].hunts(sortie.t));
+}
+
+#[test]
+fn last_seen_recall_uses_the_soldiers_landing_after_the_guard_descends() {
+    let (mut run, mut sortie) = occupied_house();
+    let den = &sortie.quarters.dens[0];
+    let (at, lower) = (den.room.at, den.lower);
+    let mut guard = run.host.iter().find(|foe| foe.kind == Kind::Skitter).expect("keeper").clone();
+    let mut roam = super::Roam::new(0);
+    [run.player.x, run.player.motion.height, run.player.z] = at;
+    run.player.y = at[1] + 1.61;
+    guard.x -= 1.1;
+    assert_eq!(sortie.lead(&run, &guard, &mut roam, DT), super::Lead::Hunt);
+    [guard.x, guard.lift, guard.z] = lower;
+    run.player.x = 100.;
+    sortie.t = 5.;
+    let super::Lead::Inspect(target) = sortie.lead(&run, &guard, &mut roam, DT) else {
+        panic!("lost the report");
+    };
+    assert_eq!(flat(target), flat(at));
+    assert!((target[1] - at[1]).abs() < 0.01);
+}

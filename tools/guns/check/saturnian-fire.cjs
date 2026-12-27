@@ -49,7 +49,7 @@ const serve = require('../serve.cjs');
         if (pistol) {
           check(sprite(0) !== sprite(0, {}, shoot.sicklePixels), 'Shotgun signature on handgun');
           check(sprite(0) !== sprite(0, { quickdraw: true }), 'Missing Quickdraw pulse');
-          check(!WORKBENCH.legal('sight', 1) && !WORKBENCH.legal('grip', 1), 'Unexpected handgun attachment');
+          check(WORKBENCH.legal('sight', 2) && !WORKBENCH.legal('grip', 1), 'Wrong handgun attachments');
           check(WORKBENCH.mark === 62 && sill() === 72, 'Wrong handgun sight height');
         } else if (shotgun) {
           check(sprite(0) !== sprite(0, {}, shoot.solsticePixels), 'Sniper signature on shotgun');
@@ -108,7 +108,7 @@ const serve = require('../serve.cjs');
       let pictures = 0;
       for (fit.frame = 0; fit.frame < 2; fit.frame++) {
         if (pistol) fit.mag = fit.frame;
-        for (fit.sight = 0; fit.sight < (pistol ? 1 : sniper ? 4 : 3); fit.sight++)
+        for (fit.sight = 0; fit.sight < (sniper ? 4 : 3); fit.sight++)
           for (fit.barrel = 0; fit.barrel < 3; fit.barrel++)
             for (const aim of [0, 1]) {
               const view = fired(aim);

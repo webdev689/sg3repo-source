@@ -13,7 +13,7 @@ use mission::operation::Operation;
 use mission::rank::Rank;
 use mission::squad::{Commander, Manifest, SEATS};
 use mission::tables::Gun;
-use mission::{Command, Input, Run};
+use mission::{Act, Command, Input, Run};
 
 const DROP: [f64; 2] = [-20., 20.];
 const RELAY: [f64; 2] = [-20., -20.];
@@ -76,7 +76,16 @@ fn expedition(seats: usize, site: i32, level: i32) -> Party {
     let mut land = field();
     let op = Operation::read(&orders(site, level), &mut land).expect("doors can be opened in order");
     let player = Commander { profile: file("Kestrel", Some(Gun::Crimson)), options: PLAIN, kit: None };
+    let packs = vec![r#"{"width":6,"height":5,"items":[]}"#; seats].join(",");
+    let gun = concat!(
+        r#"{"id":"case-X","kind":"weapon","variant":0,"count":1,"width":2,"height":1,"#,
+        r#""tier":0,"yield":[0,0,0]}"#
+    );
+    let guns = (0..seats).map(|seat| gun.replace('X', &seat.to_string())).collect::<Vec<_>>().join(",");
+    let metal = r#"{"id":"alloy","kind":"alloy","count":1,"width":1,"height":1,"tier":0,"yield":[0,0,0]}"#;
+    let stock = format!(r#"{{"packs":[{packs}],"weapons":[{guns}],"supplies":[{metal}],"perSeat":1}}"#);
     let manifest = Manifest {
+        cargo: Some(parse(&stock).expect("field packs")),
         commanders: vec![player; seats],
         mates: Vec::new(),
         soldiers: Vec::new(),
@@ -99,6 +108,16 @@ fn hold(party: &mut Party, seat: usize, at: [f64; 2], seconds: f64) {
     party.put(seat, at);
     party.tick(&[]);
     party.ticks(seconds, &[(seat, USE)]);
+}
+
+fn collect(party: &mut Party, seat: usize, x: u32) {
+    let state = read(party, seat);
+    let cargo = state.get("cargo").expect("field pack");
+    assert!(cargo.get("source").is_some());
+    let pad = number(cargo, "pad") as u32;
+    let revision = number(cargo, "revision") as u32;
+    let word = (pad << 30) | ((revision & 8191) << 17) | (1 << 15) | 256 | x;
+    party.play(&[], &[(seat, Act::Cargo(word))]);
 }
 
 fn weapon(state: &Value) -> Option<&Value> {
@@ -174,6 +193,7 @@ fn four_seats_share_the_work_take_their_own_cases_and_leave_one_commander_behind
     is(&mut party, "recovered", false);
     hold(&mut party, 1, RELAY, 14.);
     hold(&mut party, 0, METAL, 0.6);
+    collect(&mut party, 0, 0);
     assert_eq!(number(&results(&party), "alloy"), 3.);
     party.put(2, ROLL);
     party.put(3, RELEASE);
@@ -196,6 +216,7 @@ fn four_seats_share_the_work_take_their_own_cases_and_leave_one_commander_behind
     is(&mut party, "opened", true);
     for seat in [0, 1, 3] {
         hold(&mut party, seat, CASE, 0.55);
+        collect(&mut party, seat, 1);
         assert!(weapon(&read(&mut party, seat)).expect("case").get("taken").and_then(Value::number).is_some());
     }
     assert_eq!(weapon(&read(&mut party, 2)).expect("case").get("taken"), Some(&Value::Null));
@@ -207,10 +228,26 @@ fn four_seats_share_the_work_take_their_own_cases_and_leave_one_commander_behind
     assert_eq!(party.run.ended(), Some(true));
     let result = results(&party);
     assert_eq!(result.get("primary"), Some(&Value::Bool(true)));
-    assert_eq!(
-        result.get("weapons"),
-        Some(&Value::Array(vec![Value::Number(0.), Value::Number(1.), Value::Number(3.)]))
-    );
+    let Some(Value::Array(packs)) = result.get("cargo") else { panic!("cargo") };
+    assert_eq!(packs.len(), 4);
+    for (seat, pack) in packs.iter().enumerate() {
+        let Some(Value::Array(items)) = pack.get("items") else { panic!("items") };
+        let mut guns = items.iter().filter(|item| item.get("kind").and_then(Value::text) == Some("weapon"));
+        if seat != 2 {
+            let gun = guns.next().expect("collected case");
+            assert_eq!(gun.get("id").and_then(Value::text), Some(format!("case-{seat}").as_str()));
+        }
+        assert!(guns.next().is_none());
+        let state = read(&mut party, seat);
+        let Some(Value::Array(visible)) = state.get("returned") else { panic!("returned") };
+        for (pad, held) in visible.iter().enumerate() {
+            if pad == seat {
+                assert_eq!(Some(held), pack.get("items"));
+            } else {
+                assert_eq!(held, &Value::Array(Vec::new()));
+            }
+        }
+    }
     let Some(Value::Array(team)) = result.get("team") else { panic!("team") };
     assert_eq!(team[3].get("status").and_then(Value::text), Some("left"));
     assert_eq!(team[2].get("status").and_then(Value::text), Some("standing"));

@@ -44,8 +44,14 @@ impl Run {
         let mut field = None;
         for index in 0..self.host.len() {
             let mut enemy = self.host[index].clone();
-            self.choose_prey(&mut enemy);
-            self.go_for(index, &mut enemy, dt, &mut field);
+            // A field shockwave can hit several members of the squad. Resolve it in the owner's
+            // turn so the individual victims can stand in once each, regardless of who was marked.
+            if enemy.kind == Kind::Bulwark && self.outside() {
+                self.move_enemy(index, &mut enemy, dt, &mut field);
+            } else {
+                self.choose_prey(&mut enemy);
+                self.go_for(index, &mut enemy, dt, &mut field);
+            }
             self.host[index] = enemy;
         }
         if self.outside() {
@@ -88,6 +94,9 @@ impl Run {
             }
             return;
         }
+        if !boss && self.front.is_some() && self.front_contact(foe, dt) {
+            return;
+        }
         if foe.kind == Kind::Nest || !self.roused(index, foe, dt) {
             return;
         }
@@ -96,6 +105,9 @@ impl Run {
         }
         if foe.stagger.is_some_and(|at| self.t - at < 0.48) {
             return;
+        }
+        if boss && self.outside() {
+            return self.guard(foe, dt);
         }
         foe.cool -= dt;
         if foe.kind == Kind::Soldier {
@@ -202,14 +214,16 @@ impl Run {
             return;
         }
         let obstructed = dist < 1.5 && blocked(self, foe) || bug && dist < 1.1 && melee_panel(self, foe).is_some();
-        // A husk tears down the panel somebody stands on. Whatever else they are up on is climbed.
         let up = self.above(foe).filter(|_| bug || melee_panel(self, foe).is_none());
         let perched = self.perched(foe);
-        let can_strike = !obstructed && (within_reach || !bug && up.is_none());
+        let can_strike = !obstructed && (within_reach || !bug && melee_panel(self, foe).is_some());
         let apart = !within_reach && (perched || up.is_some());
         if can_strike && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && !self.stage.strafe {
             self.bite(foe, bug);
-        } else if (obstructed || apart || dist > if bug { 0.78 } else { 1.05 }) && !self.stage.stand_down {
+        } else if !self.stage.stand_down
+            && !self.follows_stairs(foe, bug, dt)
+            && (obstructed || apart || dist > if bug { 0.78 } else { 1.05 })
+        {
             let mut speed = self.pace(foe, bug);
             let flank = if bug && dist > 3.0 {
                 libm::sin(f64::from(foe.id) * 21.2 + foe.t * 2.36) * min(0.9, dist * 0.12)
@@ -332,7 +346,9 @@ impl Run {
         if kind == Kind::Bulwark {
             // The lethal core has already burst: the player moves at once, and the last impact opens the gate on
             // the death's clock.
-            self.sever_brood();
+            if !self.outside() {
+                self.sever_brood();
+            }
             let yaw = self.player.yaw;
             let foe = &mut self.host[index];
             foe.wind = false;
@@ -340,7 +356,11 @@ impl Run {
             foe.down_at = Some(t);
             foe.down_yaw = Some(yaw);
             self.shake = max(0.21, self.shake);
-            self.boss_felled();
+            if self.outside() {
+                self.alarm = 0.;
+            } else {
+                self.boss_felled();
+            }
             return;
         }
         self.lattice_down(index);

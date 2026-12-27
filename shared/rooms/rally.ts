@@ -12,6 +12,8 @@ import { hasGround, type Holder } from '../war/galaxy.ts';
 
 /** How many go down on one mission at most, each from a pad of their own. */
 export const PADS = 4;
+/** Seconds the room waits for the pages to land before play goes on without them. */
+export const LANDS = 10;
 /** The most bytes a page's word may have. */
 export const SAY_MOST = 8192;
 
@@ -60,9 +62,17 @@ export function sameAssignment(one: Omit<Planned, 'drop'> | undefined, other: Om
   return sameMission(one, other) && one?.cause?.front === other.cause?.front;
 }
 
+/** The war sets who holds a local mission's ground, and so the works they put up on it. */
+export function sameGarrison(one: Omit<Planned, 'drop'> | undefined, other: Omit<Planned, 'drop'>) {
+  const [left, right] = [one?.cause?.field, other.cause?.field];
+  return left?.region === right?.region && left?.ours === right?.ours;
+}
+
 /** The same terrain and landing choices can be reused on a new front. */
 export function sameTerrain(one: Omit<Planned, 'drop'> | undefined, other: Omit<Planned, 'drop'>) {
-  return sameMission(one, other) && one?.cause?.sides?.supply === other.cause?.sides?.supply;
+  return (
+    sameMission(one, other) && one?.cause?.sides?.supply === other.cause?.sides?.supply && sameGarrison(one, other)
+  );
 }
 
 /** A change to the optional fleet task leaves the field and the squad's choice of landing intact. */

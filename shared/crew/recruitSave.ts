@@ -1,8 +1,11 @@
 // The local portable save stays in the commander's original Studio slot. Check
 // every relationship the desk uses before allowing a write, including loans.
+import { readMods } from './weaponKit.ts';
+import { saveGrids, storageOf } from './storage.ts';
 import { commandRecord } from './commandRecord.ts';
 import { paced } from './crewPace.ts';
 import { masteryLevels } from './mastery.ts';
+import { validTrade } from './marketLimits.ts';
 import { presetId } from './marketBanners.ts';
 import { factions } from './portrait.ts';
 import { attireFrom, defaults, style } from './look.ts';
@@ -81,6 +84,9 @@ function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][n
   check(!invalidCount(market.patches) && !invalidCount(market.lastPurchase, 8640000000000000 - 1));
   check(market.frags === undefined || !invalidCount(market.frags));
   check(market.pouch === undefined || market.pouch === true);
+  check(market.sling === undefined || market.sling === true);
+  check(market.case === undefined || market.case === true);
+  check(validTrade(market.trade, market.lastPurchase));
   check(market.patch === undefined || market.patch === 1 || market.patch === 2);
   const { glyphs, outfits, weapons } = market;
   check(Array.isArray(glyphs) && glyphs.every((id) => presetId(id) > 0) && new Set(glyphs).size === glyphs.length);
@@ -95,8 +101,7 @@ function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][n
   const seen = new Set<string>();
   for (const item of weapons) {
     check(row(item) && factions.includes(item.foundry) && !invalidCount(item.variant, 9));
-    // The original public Armory sold frame 1 across foundries. Keep old receipts readable.
-    // The current rack and the order check both use the actual pledge, never a receipt.
+    // Legacy crews could buy frame 1 across foundries. Honor those records independently of current stock.
     check(item.foundry === crew.faction || item.variant === 1);
     const key = item.foundry + '/' + item.variant;
     check(!seen.has(key));
@@ -118,9 +123,14 @@ function validate(crew: Roster, commander: string) {
       !invalidCount(crew.offers, 3) &&
       !invalidCount(crew.replacements),
   );
-  check([crew.banked, crew.shards, crew.found].every((count) => count === undefined || !invalidCount(count)));
+  check(
+    [crew.banked, crew.shards, crew.found, crew.repaid].every((count) => count === undefined || !invalidCount(count)),
+  );
+  check(crew.settledFlight === undefined || label(crew.settledFlight));
   check(crew.gunSerial === undefined || !invalidCount(crew.gunSerial, serialLimit));
   check(crew.recruitDay === undefined || !invalidCount(crew.recruitDay, 100000000));
+  if (crew.recruitRefreshDay !== undefined)
+    check(crew.faction && crew.recruitDay !== undefined && !invalidCount(crew.recruitRefreshDay, crew.recruitDay));
   check(
     row(crew.mastery) &&
       Object.values(crew.mastery).every((value) => !invalidCount(value)) &&
@@ -160,6 +170,8 @@ function validate(crew: Roster, commander: string) {
       check(gun.standard && !gun.loan && crew.soldiers.some((person) => person.id === gun.issuedTo && !person.loan));
     if (gun.loan || gun.loanTo !== undefined)
       check(gun.loan && crew.soldiers.some((person) => person.id === gun.loanTo && person.loan === true));
+    check(gun.purchased === undefined || gun.purchased === true);
+    check(readMods(gun));
     guns.set(gun.id, gun);
   }
   validateMarket(crew, guns);
@@ -171,6 +183,7 @@ function validate(crew: Roster, commander: string) {
     check(member.status === 'loan' ? gun.loanTo === member.id : !gun.loan);
     assigned.add(gun.id);
   }
+  return storageOf(crew);
 }
 
 /** That no name in it is one every object has already, and every number is one JSON can write again. Walking what was
@@ -200,6 +213,13 @@ function decode(raw: string, commander: string): { crew: Roster; aged: boolean }
     }
     const aged = paced(crew);
     validate(crew, commander);
+    // An imported crew can arrive without its counter or with gaps in its serials.
+    // Recover it before a loss or dismantling can remove the last trace of a gun.
+    for (const gun of crew.guns) {
+      const serial = Number.parseInt(gun.id.slice(1), 36);
+      if (serial > (crew.gunSerial ?? 0) && serial <= serialLimit && gun.id === 'g' + serial.toString(36))
+        crew.gunSerial = serial;
+    }
     return { crew, aged };
   } catch {
     throw Error(corrupt);
@@ -215,6 +235,18 @@ export function savedMarket(crew: unknown, commander: string) {
   } catch {
     return;
   }
+}
+
+/** A full armory can otherwise exhaust the accounts' 256 Ki-character limit with repeat transfers. Leave
+ * headroom for debriefs. Preserve every distinct assignment, newest first, and all other history verbatim. */
+function encoded(crew: Roster) {
+  const raw = JSON.stringify(crew);
+  if (raw.length <= 192 * 1024) return raw;
+  for (const gun of crew.guns)
+    gun.history = gun.history.filter(
+      (entry, index, all) => !entry.startsWith('Assigned to ') || all.indexOf(entry) === index,
+    );
+  return JSON.stringify(crew);
 }
 
 export function recruitFile(open: () => RecruitStore, commander: string) {
@@ -242,8 +274,16 @@ export function recruitFile(open: () => RecruitStore, commander: string) {
     ...(before === null ? { crew: null, aged: false } : decode(before, commander)),
     write(crew: Roster) {
       storePurchases(crew);
-      validate(crew, commander);
-      const raw = JSON.stringify(crew);
+      const grids = validate(crew, commander);
+      // A fallen Starfarer or a loan returned to its faction leaves belongings in the hold.
+      // Commit those spaces once, so another purchase cannot shift them on the next read.
+      const orphan = (where: string) => !Object.hasOwn(grids, where);
+      if (
+        crew.goods?.some(({ where }) => where !== undefined && orphan(where)) ||
+        crew.guns.some(({ stowed }) => stowed && orphan(stowed.where))
+      )
+        saveGrids(crew, grids);
+      const raw = encoded(crew);
       if (new TextEncoder().encode(raw).length > limit - 128) throw Error('Crew file too large.');
       if (read() !== before) throw Error(stale);
       try {

@@ -16,8 +16,10 @@ assert.equal(gun.pistol, true);
 assert.equal(gun.variant, 8);
 assert.deepEqual(stand(gun.ready), stand(marshal.ready), 'pistol ready perspective');
 assert.deepEqual(gun.mounts.hand, marshal.mounts.hand, 'pistol hand contacts');
-assert.deepEqual(eyes(gun), { iron: [0, 0.058, -0.198] }, 'integral sight only');
-assert.deepEqual(Object.keys(gun.fittings).sort(), ['brake', 'silencer']);
+assert.deepEqual(eyes(gun).iron, [0, 0.058, -0.198], 'its own sight');
+assert.deepEqual(Object.keys(gun.fittings).sort(), ['brake', 'dot', 'optic', 'silencer']);
+for (const glass of ['dot', 'optic'])
+  assert.equal(gun.fittings[glass], horizon.fittings[glass], glass + ' must use the Jovian model');
 assert.deepEqual(gun.mounts.muzzle, marshal.mounts.muzzle);
 assert.equal(gun.tips.Basic, 0.424);
 for (const { name, parts } of KIT.barrel.slice(1)) {

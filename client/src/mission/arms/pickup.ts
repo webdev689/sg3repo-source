@@ -1,6 +1,6 @@
 // A gun waiting to be taken, as The Hollow Orbit's `arms/arms.js` builds it through `g`: a carrier opening under its
 // floating icon.
-import type { ArmoryState } from '../../platform/armory.ts';
+import { artSight, type ArmoryState } from '../../platform/armory.ts';
 import type { G } from '../render/g.ts';
 import { firearmIcon, selectView } from './firearmAtlas.ts';
 import { equip } from './firearmMotion.ts';
@@ -18,7 +18,7 @@ function carrier(gun: string, armory?: ArmoryState) {
   const arm = equip(gun, armory);
   const name = arm?.weapon ?? guns[gun]?.name;
   if (!name || gun === 'Gatling') return pickups[gun];
-  const sight = arm?.sight ?? 0;
+  const sight = artSight(arm);
   selectView(name, sight);
   return mountedIcon(name, sight) ?? pickups[gun];
 }

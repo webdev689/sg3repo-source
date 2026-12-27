@@ -87,6 +87,8 @@ export interface Bed {
   readonly y: number;
   readonly toward: number;
   readonly across?: number;
+  /** Crop at this height on a thin load-bearing floor. Lower pixels would hang into the room below. */
+  readonly trim?: boolean;
 }
 
 /** Where a batch is drawn: into the sun's shadow map, into the view, or into both. */

@@ -141,10 +141,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen);
   traversalHud();
   supportHud(orbitalsOpen, orbitalWrist);
-  if (run.brought) {
-    landedNames();
-    calledNames();
-  }
+  if (run.brought) landedNames();
+  if (run.brought || run.front) calledNames();
   const use = touchMode ? 'Use' : padMode ? 'A' : 'E';
   if (meter) Vault.meter(meter);
   if (!run.dead) drawCompass(ctx, edge, p.yaw, waypoints);

@@ -3,6 +3,7 @@
 import type { Point } from '../render/g.ts';
 import type { Host, Shock, Volley } from '../run.ts';
 import { Hostiles } from './elsewhere.ts';
+import { attackFloor, bulwarkBase } from './level.ts';
 import { g, prefs } from './frame.ts';
 import { bulwarkPose, bulwarkTime, clamp, cos, ease, enemySize, hypot, max, min, mix, pi, sin } from './shared.ts';
 
@@ -50,7 +51,8 @@ export function castTalons(foe: Host, volley: Volley, t: number) {
   const row = swing
     ? fall[min(9, Math.floor((age * 25) / bulwarkTime.recover + 1e-9))]!
     : raise[min(15, Math.floor(age * 20 + 1e-9))]!;
-  const contacts = Hostiles.contactsAt(action, age, foe.mask);
+  const base = bulwarkBase(foe),
+    contacts = Hostiles.contactsAt(action, age, foe.mask);
   const right = cos(g.cam.yaw),
     across = sin(g.cam.yaw);
   for (const side of [-1, 1]) {
@@ -60,7 +62,7 @@ export function castTalons(foe: Host, volley: Volley, t: number) {
       y = (164 - row) * scale;
     const local: Local = (dx, dy, dz) => [
       foe.x + (x + dx * side) * right - (dz + 0.05) * across,
-      max(0.087, y + dy),
+      base + max(0.087, y + dy),
       foe.z + (x + dx * side) * across + (dz + 0.05) * right,
     ];
     const tilt = phase === 5 ? 1.13 + 2.98 * drop : phase === 3 ? 1.5 + 0.15 * drop : 0.34 + 2.5 * drop;
@@ -105,11 +107,11 @@ export function castTalons(foe: Host, volley: Volley, t: number) {
       for (let j = 0; j < 6; j++) {
         const u = j / 6,
           a = local(0.33 * u, 0, 0);
-        const trail = (f: number): Point => [
-          a[0] + (origin.x - foe.x) * f,
-          0.13 + f * f * 1.25 + 0.15 * sin(j + 13 * t),
-          a[2] + (origin.z - foe.z) * f,
-        ];
+        const trail = (f: number): Point => {
+          const x = a[0] + (origin.x - foe.x) * f,
+            z = a[2] + (origin.z - foe.z) * f;
+          return [x, attackFloor(x, z) + 0.13 + f * f * 1.25 + 0.15 * sin(j + 13 * t), z];
+        };
         g.rod(trail(u), trail(u + 0.14), 0.05 * (1 - u), j % 2 ? '#ba5330' : '#ffa144', 3);
       }
     }
@@ -129,11 +131,11 @@ export function impactFront(shock: Shock, dt: number) {
       length = hypot(dx, dz);
     if (length < 0.1) continue;
     for (const side of [-1, 1]) {
-      const strand = (f: number, advance: number, h: number): Point => [
-        mix(a.x, b.x, f) + (side * dz * advance) / length,
-        h,
-        mix(a.z, b.z, f) - (side * dx * advance) / length,
-      ];
+      const strand = (f: number, advance: number, h: number): Point => {
+        const x = mix(a.x, b.x, f) + (side * dz * advance) / length,
+          z = mix(a.z, b.z, f) - (side * dx * advance) / length;
+        return [x, attackFloor(x, z) + h, z];
+      };
       const crest = 0.08 + (phase === 3 ? 0.14 : 0.36) * (1 - p);
       const end = Math.ceil(length * 1.5);
       for (let j = 0; j < end; j++) {
@@ -157,7 +159,7 @@ export function shellGuard(foe: Host, t: number, fraction: number) {
     [u, v] = Hostiles.pointsAt(action, age, foe.mask)[part]!;
   const h = enemySize.bulwark,
     x = (u - 0.5) * h * Hostiles.aspect.bulwark,
-    y = (v - Hostiles.foot.bulwark) * h,
+    y = bulwarkBase(foe) + (v - Hostiles.foot.bulwark) * h,
     right = cos(g.cam.yaw),
     across = sin(g.cam.yaw),
     unlock = ease((fraction - 0.69) / 0.31),

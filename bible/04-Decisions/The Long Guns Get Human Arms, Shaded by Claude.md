@@ -26,6 +26,9 @@ guns' arms, then each pass after it:
 - **Claude's shaded arms are in the game**, though the art otherwise comes from ChatGPT
   ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
 
+The coded guns brought hands of their own ([[The Coded Guns Are the Game's Guns]]). These arms are left to the
+[[Ordnance|ordnance weapons]].
+
 ## Claude's calls
 
 | Call | Why |
