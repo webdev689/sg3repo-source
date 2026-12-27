@@ -7,12 +7,11 @@ const binsFor = new WeakMap<Field['solids'], Map<number, number[]>>();
 const cell = (v: number) => Math.floor(v / 16);
 const key = (i: number, j: number) => i + 65536 * j;
 
-function indexOf(parts: Field['solids']) {
-  const known = binsFor.get(parts);
-  if (known) return known;
+/** The parts that `keeps` picks, by the squares of the ground they reach into. */
+function squares(parts: Field['solids'], keeps: (part: Field['solids'][number], index: number) => unknown) {
   const bins = new Map<number, number[]>();
   parts.forEach((p, index) => {
-    if (!p.building && !p.ceiling && !p.stair) return;
+    if (!keeps(p, index)) return;
     const reach = Math.hypot(p.w, p.d) / 2;
     for (let i = cell(p.x - reach); i <= cell(p.x + reach); i++)
       for (let j = cell(p.z - reach); j <= cell(p.z + reach); j++) {
@@ -22,13 +21,25 @@ function indexOf(parts: Field['solids']) {
         else bins.set(at, [index]);
       }
   });
+  return bins;
+}
+
+function indexOf(parts: Field['solids']) {
+  const known = binsFor.get(parts);
+  if (known) return known;
+  const bins = squares(parts, (p) => p.building || p.ceiling || p.stair);
   binsFor.set(parts, bins);
   return bins;
 }
 
+/** A roof that nothing marks as one, such as a fort's: flat, and held up with room for a body under it. The rules know
+ *  every roof so (`Land::roof`). */
+const roof = (field: Field, { kind, x, y, z, w, h, d }: Field['solids'][number]) =>
+  kind !== 'deck' && h < Math.min(1.8, w / 2, d / 2) && y - h / 2 > field.height(x, z, -Infinity) + 1.8;
+
 /** A floor or a flight of stairs, ready to be asked for its height at a point: its middle, half its size, how it is
- *  turned, the heights it lies between, how it climbs along its length, and whether it is the `slab` of a ground floor,
- *  which lies on the soil. */
+ *  turned, the heights it lies between, how it climbs along its length, and whether it is a `slab`: a ground floor,
+ *  which lies on the soil, or an unmarked roof. */
 function deckOf({ x, y, z, w, h, d, yaw, ceiling, stair }: Field['solids'][number], id: number) {
   const top = y + h / 2,
     [low, middle] = stair ? [y - h / 2, y] : [top, top],
@@ -38,26 +49,27 @@ function deckOf({ x, y, z, w, h, d, yaw, ceiling, stair }: Field['solids'][numbe
 const decksFor = new WeakMap<Field['solids'], Map<number, ReturnType<typeof deckOf>[]>>();
 
 /** The floors and flights that reach into each square, the highest first. */
-function decksOf(parts: Field['solids']) {
-  const known = decksFor.get(parts);
+function decksOf(field: Field) {
+  const parts = field.solids,
+    known = decksFor.get(parts);
   if (known) return known;
-  const floor = (p: (typeof parts)[number]) => p.ceiling || p.stair || (p.building && p.h < 0.15);
+  const floor = (p: (typeof parts)[number]) => p.ceiling || p.stair || (p.building && p.h < 0.15) || roof(field, p);
   const made = parts.map((p, id) => (floor(p) ? deckOf(p, id) : undefined));
   const decks = new Map<number, ReturnType<typeof deckOf>[]>();
-  for (const [at, near] of indexOf(parts))
+  for (const [at, near] of squares(parts, (_, id) => made[id]))
     decks.set(
       at,
-      near.flatMap((id) => made[id] ?? []).sort((a, b) => b.top - a.top),
+      near.map((id) => made[id]!).sort((a, b) => b.top - a.top),
     );
   decksFor.set(parts, decks);
   return decks;
 }
 
-/** `slabs` counts the ground floors as well, which lie on the soil. */
+/** `slabs` counts the ground floors as well, which lie on the soil, and the roofs that nothing marks. */
 export function deckAt(field: Field | undefined, x: number, z: number, below: number, slabs = false) {
   if (!field?.solids?.length) return;
   let y: number | undefined;
-  for (const p of decksOf(field.solids).get(key(cell(x), cell(z))) ?? []) {
+  for (const p of decksOf(field).get(key(cell(x), cell(z))) ?? []) {
     if (y !== undefined && p.top <= y) break;
     if (p.low > below + 0.05 || (p.slab && !slabs)) continue;
     const [dx, dz] = [x - p.x, z - p.z];

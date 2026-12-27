@@ -2,7 +2,8 @@
 //! On each floor the landings and both possible return aisles form a small visibility graph. Every edge must
 //! have a continuous walking surface and standing room on this floor, even after a building takes a hit.
 
-use super::{Land, STEP};
+use super::{BODY, Land, STEP};
+use crate::destruction::field::Part;
 use crate::foes::navigation::RADIUS;
 use crate::maths::{hypot, int32, max, min, mix, nearest_first, round};
 use alloc::collections::{BTreeMap, VecDeque};
@@ -274,6 +275,18 @@ impl Land {
         if at[1] <= ground + STEP { at[1] } else { self.served(at).map_or(ground, |(floor, _)| floor[1]) }
     }
 
+    /// The same, where the roof they are up on is a floor of its own, though no stairs lead to it: whatever is flat and
+    /// held up with room for a body under it, as the page finds one (`deckContact.ts`).
+    pub(crate) fn roof(&self, at: Point) -> f64 {
+        let storey = self.storey(at);
+        let held = self.field.band(at[0], at[2], RADIUS, storey, at[1]).filter(|part| {
+            let (size, ..) = part.face();
+            let flat = part.top() - part.base() < min(BODY, min(size.wx, size.wz));
+            flat && part.base() > storey + BODY && part.top() <= at[1] + STEP
+        });
+        held.map(Part::top).fold(storey, max)
+    }
+
     fn level(&self, a: Place, b: Place, feet: f64, pad: f64) -> bool {
         let n = max(1., libm::ceil(gap(a, b) / 0.24)) as usize;
         for step in 0..=n {
@@ -286,7 +299,7 @@ impl Land {
         }
         // A shoulder can graze the last centimetres of a stair cheek between two support samples.
         // Sweep the entire leg so that a rejected footfall cannot keep selecting that same shortcut.
-        self.field.clear(a, b, pad, super::BODY - STEP, |_| feet + STEP)
+        self.field.clear(a, b, pad, BODY - STEP, |_| feet + STEP)
     }
 
     /// The way over this floor itself, where neither a landing nor an aisle of its stairs sees past what stands on it:

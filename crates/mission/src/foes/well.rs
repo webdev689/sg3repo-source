@@ -69,7 +69,7 @@ impl Well {
     /// one about as high.
     fn shares(self, run: &Run, foe: &Enemy) -> bool {
         let Some(land) = run.land.as_deref() else { return true };
-        let floor = land.storey([foe.x, foe.lift, foe.z]);
+        let floor = land.roof([foe.x, foe.lift, foe.z]);
         let ground = |x, y, z| y <= land.bed(x, z) + STEP;
         ground(self.x, self.y, self.z) && ground(foe.x, floor, foe.z) || (floor - self.y).abs() < BODY
     }
@@ -88,7 +88,7 @@ impl Run {
 
     fn well_at(&mut self, [x, feet, z]: [f64; 3], reach: f64) -> Well {
         self.panned("rupture", self.pan(x, z));
-        let y = self.land.as_ref().map_or(feet, |land| land.storey([x, feet, z]));
+        let y = self.land.as_ref().map_or(feet, |land| land.roof([x, feet, z]));
         Well { x, y, z, born: self.t, next: self.t + EVERY, reach }
     }
 
@@ -148,7 +148,7 @@ impl Run {
     fn slides(&self, foe: &Enemy, x: f64, z: f64) -> Option<f64> {
         let land = self.land.as_deref()?;
         let floor = land.floor_at(x, z, foe.lift, navigation::RADIUS);
-        let level = land.storey([foe.x, foe.lift, foe.z]) == foe.lift && (floor - foe.lift).abs() <= STEP;
+        let level = land.roof([foe.x, foe.lift, foe.z]) == foe.lift && (floor - foe.lift).abs() <= STEP;
         (level && land.clear_at(x, z, floor, navigation::RADIUS)).then_some(floor)
     }
 
@@ -200,6 +200,7 @@ impl crate::parts::Enemy {
 mod tests {
     use crate::land::decks::tests::gorge;
     use crate::land::vertical::tests::tower;
+    use crate::land::{Land, ground};
     use crate::stage::Stage;
     use crate::tables::Kind;
     use crate::tick::DT;
@@ -261,6 +262,61 @@ mod tests {
             let moved = (foe.x, foe.z) != (x, z);
             assert_eq!((moved, foe.hp < 1e6), (shares, shares), "from {burst:?} on {x} {lift} {z}");
             assert!((foe.lift - lift).abs() < 0.01, "from {burst:?} it goes from {lift} to {}", foe.lift);
+        }
+    }
+
+    /// A roof at 3.2 m that no stairs lead to, with a crate on it, and a container beside it on the ground.
+    fn shed() -> Land {
+        let roof = (0, [0., 2.96, 0.], [8., 0.24, 6.], 0.);
+        let crated = (1, [-3., 3.2, -2.], [1., 1.2, 1.], 0.);
+        let container = (0, [12., 0., 0.], [2.4, 2.6, 6.], 0.);
+        let mut land = Land::read(&ground::bytes(&ground::Ground {
+            west: -20,
+            north: -20,
+            side: 41,
+            height: &|_, _| 0.,
+            flags: &|_, _| 0,
+            sides: &[(0., 19.), (90., 19.), (180., 19.), (270., 19.)],
+            solids: &[roof, crated, container],
+        }))
+        .expect("a shed");
+        land.lead(0., 12., 1.);
+        land
+    }
+
+    #[test]
+    fn a_well_on_a_roof_that_no_stairs_lead_to_works_up_there_and_not_in_the_street() {
+        // Where it opens, and who stands where near it: on its own floor or not.
+        for (opens, [x, lift, z], shares) in [
+            ([0., 3.2, 0.], [2., 3.2, 2.], true),
+            ([0., 5.1, 0.], [2., 3.2, 2.], true),
+            ([-3., 4.4, -2.], [0., 3.2, 0.], true),
+            ([0., 3.2, 0.], [2., 0., 2.], false),
+            ([0., 3.2, 2.5], [0., 0., 5.], false),
+            ([0., 0., 0.], [2., 0., 2.], true),
+            ([0., 0., 0.], [2., 3.2, 2.], false),
+            ([0., 0., 4.], [0., 3.2, 1.5], false),
+            ([12., 2.6, 0.], [15., 0., 0.], true),
+        ] {
+            for chain in [false, true] {
+                let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+                run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
+                run.stand_on(shed());
+                let foe = run.spawn(Kind::Husk, x, z, 0.);
+                (run.host[foe].lift, run.host[foe].hp) = (lift, 1e6);
+                if chain {
+                    run.open_well(opens);
+                } else {
+                    run.open_vortex(opens, 4.8);
+                }
+                for _ in 0..90 {
+                    run.t += DT;
+                    run.tend_wells(DT);
+                }
+                let foe = &run.host[0];
+                let found = ((foe.x, foe.z) != (x, z), foe.hp < 1e6, (foe.lift - lift).abs() < 0.01);
+                assert_eq!(found, (shares, shares, true), "from {opens:?} on {x} {lift} {z}, a chain's {chain}");
+            }
         }
     }
 

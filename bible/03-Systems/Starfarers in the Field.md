@@ -44,8 +44,9 @@ effects is in [[The Crew Between Missions]].
   (`armoryReadout.ts`).
 - **Red Planet's gravity well** is an enemy effect of its own (`foes/well.rs`), drawn from the rules' clock (`well.ts`).
   It opens on the floor its enemy fell on, and pulls and harms on that floor only. A Vortex opens one like it on the
-  floor it bursts over, and the two can work at once. An Inferno's fuel falls to the floor under its burst
-  ([[Inferno and Vortex Are Bought or Found, and Recruits Roll Their Kit]]).
+  floor it bursts over, and the two can work at once. A roof is such a floor, whether or not stairs lead to it
+  (`Land::roof`, and `deckContact.ts` for the picture; [[A Vortex on a Roof Pulls Those on the Roof]]). An Inferno's
+  fuel falls to the floor under its burst ([[Inferno and Vortex Are Bought or Found, and Recruits Roll Their Kit]]).
 
 ## On a mission
 
