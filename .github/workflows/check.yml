@@ -69,14 +69,13 @@ jobs:
       - name: npm ci
         if: env.PASSED != 'true'
         run: npm ci
-      # The numpy and Pillow the armory is baked with, without which the tests of what it draws are passed over.
-      - name: The baker's own packages
+      # Without numpy the test of Sol Court's crowd in its music is passed over.
+      - name: numpy
         if: matrix.part == 'pixels' && env.PASSED != 'true'
         run: |
-          python3 -m venv "$RUNNER_TEMP/baker"
-          pins=$(cd tools/stargrim && python3 -B -c 'import derive_armory; print(*derive_armory.PINS)')
-          "$RUNNER_TEMP/baker/bin/pip" install -q --disable-pip-version-check $pins
-          echo "$RUNNER_TEMP/baker/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/numpy"
+          "$RUNNER_TEMP/numpy/bin/pip" install -q --disable-pip-version-check numpy==2.3.5
+          echo "$RUNNER_TEMP/numpy/bin" >> "$GITHUB_PATH"
       # The repository is public: a key in it is refused here. A checkout this shallow reads as one commit that adds
       # every file. The toolkit pins the scanner's version and its archive's checksum.
       - name: No secret in the files

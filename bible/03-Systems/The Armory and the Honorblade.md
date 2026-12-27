@@ -55,11 +55,6 @@ code:
   - client/src/mission/crew/outfit.test.ts
   - client/src/mission/crew/uniform.ts
   - client/src/mission/crew/attire.ts
-  - tools/stargrim/bake_barrage.py
-  - tools/stargrim/bake_crimson.py
-  - tools/stargrim/bake_handle.py
-  - tools/stargrim/bake_scopes.py
-  - tools/stargrim/barrage_hand.py
   - tools/stargrim/derive_armory.py
   - tools/stargrim/test_derive_armory.py
   - tools/stargrim/pack_guns.py
@@ -185,8 +180,6 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   canvas. A glass sight is a layer of its own there, as it keeps the finish it came with under any skin
   ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). `gunPack.test.ts` holds the pinned pack: its table,
   its tiles, and a picture of the gun at every exposure, round count and moment of a reload.
-  The [[Ordnance|ordnance weapons]] still take their arms from the Armory's own long guns, so `long_guns` in
-  `derive_armory.py`, the `bake_*.py` beside it and the `long-gun-hands` pack stay until those are drawn anew.
   The third-person actors are how a mission draws the rest of the squad (`squadWorld.ts`,
   [[The Armed Soldier Stays, for Other Players to See]]). The commander's hands and the utility slot's pictures
   that fail are asked for again the same way.
@@ -199,8 +192,7 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   as it is. A gun in the hands of a soldier who is seen from outside has one stronger colour of the skin (`enamel` in
   `crew/fieldAtlas.ts`).
 - The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` and `Stargrim-Coded-Guns-R4.zip` on the `sg3-handoff-1`
-  release ([[Checking the Stargrim Builds]]), and `Stargrim-Long-Gun-Hands-R1.zip` where the owner uploaded it,
-  attached to that release's description: `ELSEWHERE` in `intake.py` names the address.
+  release ([[Checking the Stargrim Builds]]).
 - The game's own code drew all twenty guns with each of their sights, ready, aimed, firing and at two moments of the
   reload, and moments of each blade move, throw and climb and of the wrist map's arm, on normal, wide and square screens
   and in steel. No one has said yet how any of it looks through a mission, on a phone or on a real graphics card.
