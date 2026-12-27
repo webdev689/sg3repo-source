@@ -230,7 +230,8 @@ Only where it differs from the rifle, named in `gun.js`:
 
 - `mag`, its own magazines (`mag.glsl`), and `clasps`, how the hand takes each.
 - `moves`, its own reload (`moves.js`): where the gun and the magazine stand in each picture, and for how long. A stand
-  with `pull` has the bolt's handle hauled that far back, as `solid.glsl` draws it.
+  with `pull` has the bolt's handle hauled that far back, as `solid.glsl` draws it. An ordnance weapon writes its reload
+  as tracks over forty pictures instead, one each for the gun, the load and the left hand (`kit/heavy.js`).
 - `scope`, a sniper's scope in place of the iron sight, with `glass.js`, its ink on the gun, and `aim.js`, what the eye
   sees through it.
 - `variant`, which of the game's guns it plays as: 0–1 carbine, 2–3 heavy, 4–5 sniper, 6–7 shotgun, 8–9 handgun.
@@ -243,7 +244,8 @@ aimed views, both hands, the reload, the colours and designs, the shot, and an i
 - `kit/`: `view.js` the one camera, for every weapon; `bake.*` the solid seen through it, 192 by 108, and 8 rows below
   the screen's edge; `form.js` the light on a gun in the hand; `ink.js` the pens for detail placed by hand; `aimed.js`
   and `shade.js` the aimed views and their light; `planes.js` one tone to a plate, for the seven newest guns; `film.js`
-  and `poses.js` the reload; `parts/` each part once, for every gun; `straight.js` the perspective check, which stops the
+  and `poses.js` the reload; `heavy.js` the reload of an ordnance weapon; `parts/` each part once, for every gun;
+  `straight.js` the perspective check, which stops the
   build where a face that runs along the gun is not quite along the bore.
 - `page/`: the page, and in `src/` what it draws live: the hand (`skeleton.js`, `grip.js`, `gun.js`, `hand.js`,
   `moves.js`, `shader.js`), the layers (`stack.js`), the colours and designs (`skin.js`, `finish.js`, `live.js`), the

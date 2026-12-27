@@ -34,6 +34,7 @@ function catalog() {
   const map = new Map(),
     byGun = {};
   for (const [foundry, names] of Object.entries(FOUNDERS)) {
+    if (foundry === 'Ordnance') continue;
     for (const key of names) {
       const gun = require('../guns/' + key + '/gun.js');
       const slots = (byGun[key] = {});

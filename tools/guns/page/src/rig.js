@@ -277,8 +277,10 @@ function armoryRig(state) {
         const contact = gun().pump && s.pull ? shifted(own(), [0, 0, -s.pull]) : own();
         return eyed(contact, s, { size, keep: 1, low: 1 });
       }
-      if (place === 'mag' || place === 'cap') {
+      if (place === 'mag' || place === 'cap' || place === 'open') {
         let grip = onMag();
+        // Letting go of what it carried: the fingers spring open and the palm comes off it.
+        if (place === 'open') grip = shifted(grip, [-0.014, 0.006, 0], 0.45);
         if (place === 'cap') {
           // Keep the grip solver's cached pose intact when releasing the cell.
           const cap = gun().clasps[fit.mag].cap;
