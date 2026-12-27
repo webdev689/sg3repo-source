@@ -90,4 +90,5 @@ test('the open wrist keeps the site name, breach clock and extraction clock visi
   setFrame({ run, ctx, field, prefs: { steady: true }, profile: { look: {} }, screen: REF_SCREEN } as unknown as Frame);
   drawFieldUnit(wrist as unknown as Parameters<typeof drawFieldUnit>[0]);
   for (const word of ['NINE BELL MINE', 'BREACH', '2 S', 'Leaves in 9 S']) assert.ok(words.includes(word), word);
+  assert.ok(words.includes('FLOOR 3'));
 });

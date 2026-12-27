@@ -1,5 +1,6 @@
 // A single map and task list projected from the field watch.
 import { RAUM_LOCATION } from '../../platform/skyCatalog.ts';
+import { siteNames } from '../operations/expeditionPlan.ts';
 import { tier } from '../operations/shiftStrata.ts';
 import { missionNames } from '../../platform/warWords.ts';
 import { projection, rescueOpener, unitOrigin, type Wrist } from '../wrist.ts';
@@ -87,7 +88,7 @@ function panel(w: Wrist) {
   for (const x of [51, 680]) rect(x, 20, 37, 1.5, glow);
   rect(355, 346, 58, 1, glow);
   const zone = field?.shift
-    ? field.shift.district.toUpperCase() + ' / ' + tier(field.shift, run.p.z)
+    ? siteNames[field.shift.site].toUpperCase()
     : field
       ? missionNames[
           run.expedition ? 'expedition' : run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'
@@ -101,6 +102,7 @@ function panel(w: Wrist) {
   text('MAP', 73, 46, 20, paper, 'left', 'Barlow');
   rect(112, 32, 1, 14, '#78b1bf75');
   text(zone, 122, 43, 10.5, '#afced6');
+  if (field?.shift) text('FLOOR ' + tier(field.shift, run.p.z), mid - 14, 43, 10.5, glow, 'right');
   for (let j = 0; j < 3; j++) {
     rect(mid + 16, 33 + j * 5, 3, 3, glow);
     rect(mid + 21, 33.5 + j * 5, 9 - j, 2, glow);

@@ -119,7 +119,7 @@ export function shiftStrip(run: On, tracked: number) {
     });
   } else if ((s.exit.phase === 'arriving' || s.exit.phase === 'closing') && run.squad?.mates.length) {
     const { inside, total, down } = headcount(run, s);
-    strip('SQUAD IN RING', inside + '/' + total, inside / total, {
+    strip('SQUAD INSIDE', inside + '/' + total, inside / total, {
       below: true,
       tone: down ? red : inside === total ? ice : gold,
       position: down ? down + ' DOWN' : '',
@@ -176,7 +176,7 @@ export function shiftHint(run: On, use: string): Prompt | undefined {
 
 const jobs: Record<string, readonly [string, string, string]> = {
   relay: ['Restore power', 'Hold the ring', 'RESTORE POWER'],
-  roll: ['Crew roll', 'Copy names', 'COPY CREW ROLL'],
+  roll: ['Crew roll', 'Copy names', 'COPY ROLL'],
   box: ['Recorder', 'Optional case', 'READ RECORDER'],
   case: ['Weapon case', 'Optional pickup', 'TAKE CASE'],
   release: ['Freight return', 'Shortcut + kit', 'OPEN SHORTCUT'],

@@ -23,7 +23,7 @@ export class MissionMood {
       open = sortie ?? conquest;
     if ((!open && !run.expedition) || run.dead || t < this.previous) this.until = -Infinity;
     this.previous = t;
-    const mission = missionOf(run);
+    const mission = run.expedition ?? missionOf(run);
     if (!mission) return;
     if (mission.outcome) return 'calm';
     if (mission.exit.phase !== 'locked' && mission.exit.phase !== 'ready') return 'last';

@@ -46,7 +46,7 @@ function shiftBoard(k: Kit, site: Site) {
   panel(tally(), -2.46, 2.39, 0.31, 2.76, 2.53);
   panel(names(), 1.45, 2.39, 0.31, 4.39, 2.53);
   panel(enamel('03 ON DUTY', amber), -2.46, 3.99, 0.32, 2.61, 0.47);
-  panel(enamel('RETURN TO BAY', bone), 1.45, 3.99, 0.32, 3.01, 0.47);
+  panel(enamel('BAY RETURN', bone), 1.45, 3.99, 0.32, 3.01, 0.47);
   bar([-3.8, 5.87, 0.41], [3.8, 5.87, 0.41], 0.074, bone);
 }
 

@@ -1,13 +1,15 @@
 // Which kind of mission the run is on, for the compass, the field display and the wrist.
 import { choices, shiftHint, shiftOrders, shiftPins, shiftStrip } from './expeditionHud.ts';
-import type { MissionKinds } from '../activeMission.ts';
+import type { ExpeditionState } from '../../rules/operation.ts';
+import { missionOf as standardMission, type MissionKinds as StandardKinds } from '../activeMission.ts';
 import { conquestHint, conquestOrders, conquestPins, conquestStrips } from './conquestHud.ts';
 import { postsWanted, type InFight } from './conquestTasks.ts';
 import { holdHint, holdOrders, holdPins, holdStrips } from './holdHud.ts';
 import { sortieHint, sortieOrders, sortiePins, sortieStrips } from './sortieHud.ts';
 import { tasksLeft, tracks, type Place } from './sortieTasks.ts';
 
-export { missionOf } from '../activeMission.ts';
+type MissionKinds = StandardKinds & { readonly expedition?: ExpeditionState | undefined };
+export const missionOf = (run: MissionKinds) => run.expedition ?? standardMission(run);
 
 type On = Parameters<typeof sortiePins>[0] & MissionKinds & Pick<Partial<InFight>, 'squad'>;
 

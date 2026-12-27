@@ -261,8 +261,8 @@ fn the_recorder_calls_a_guard_after_the_warning_and_four_seats_see_the_same_brea
             party.ticks(2.7, &[]);
             assert!(party.run.host.is_empty());
         }
-        assert!(party.until(0.6, &[], |p| {
-            let state = read(p, 0);
+        assert!(party.until(0.6, &[], |crew| {
+            let state = read(crew, 0);
             state.get("warning").is_some_and(|w| w != &Value::Null && number(w, "clock") > 2.)
         }));
     }

@@ -427,8 +427,8 @@ test('calling the transmat shows who is in range without claiming a successful e
   const exit = { ...loaded.exit, phase: 'arriving' as const, span: 45, clock: 10 };
   const active = { ...run, expedition: { ...loaded, exit } };
   const words = draw(active, -1, { shift });
-  for (const word of ['SQUAD IN RING', '3/4', '1 DOWN']) assert.ok(words.includes(word));
+  for (const word of ['SQUAD INSIDE', '3/4', '1 DOWN']) assert.ok(words.includes(word));
   const warning = { ...shift.relay, clock: 2 };
   const alarm = draw({ ...active, expedition: { ...loaded, exit, warning } }, -1, { shift });
-  assert.ok(alarm.includes('BREACH') && !alarm.includes('SQUAD IN RING'));
+  assert.ok(alarm.includes('BREACH') && !alarm.includes('SQUAD INSIDE'));
 });

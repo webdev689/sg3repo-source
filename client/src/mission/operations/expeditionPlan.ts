@@ -260,11 +260,12 @@ function layout(site: Site, r: () => number, extended: boolean, pattern: number)
     } else {
       // The cold chain needs a second lane past the last loading turn.
       const east = inside.at[0] === 2;
-      const pickup = east ? add(2, 1, 'store') : (find(2, -1) ?? add(2, -1, 'store'));
+      const row = east ? 1 : -1;
+      const pickup = find(2, row) ?? add(2, row, 'store');
       const dispatch = east ? add(1, 1, 'freight') : add(2, 0, 'freight');
       dispatch.stationName = workplaces.derelict;
-      if (!joins.some(([a, b]) => (a === inside && b === pickup) || (b === inside && a === pickup)))
-        pass(inside, pickup);
+      const linked = joins.some(([a, b]) => (a === inside && b === pickup) || (b === inside && a === pickup));
+      if (!linked) pass(inside, pickup);
       pass(pass(pickup, dispatch), release);
     }
   }
@@ -299,7 +300,9 @@ export function planExpedition(seed: number, level: number): ExpeditionPlan {
   const geology = random(seed ^ 0x4e8bb);
   const pattern = seed < 4 ? 0 : Math.floor(geology() * 4);
   const { cells, joins, top } = layout(site, random(seed ^ 0x782be), extended, pattern);
-  const pick = seed < 4 ? 1 | (1 << (top - 1)) : 1 + Math.floor(geology() * ((1 << top) - 1));
+  const first = top === 2 ? 3 : 5;
+  const choices = top === 2 ? 3 : 7;
+  const pick = seed < 4 ? first : 1 + Math.floor(geology() * choices);
   const r = random(seed ^ 0xc144),
     mirror = r() < 0.5 ? -1 : 1;
   const spacing = () => 36 + 2 * Math.floor(4 * r());
@@ -307,8 +310,10 @@ export function planExpedition(seed: number, level: number): ExpeditionPlan {
     const p = new Map([[0, 0]]);
     for (const sign of [-1, 1]) {
       for (let i = 1; i <= 5; i++) {
-        const ramp = vertical && sign < 0 && (pick & (1 << (i - 1)));
-        p.set(sign * i, p.get(sign * (i - 1))! + sign * (spacing() + (ramp ? 12 : 0)));
+        const mask = 1 << (i - 1);
+        const ramp = vertical && sign < 0 && (pick & mask) !== 0;
+        const gap = spacing() + (ramp ? 12 : 0);
+        p.set(sign * i, p.get(sign * (i - 1))! + sign * gap);
       }
     }
     return (at: number) => p.get(at)! * offset;

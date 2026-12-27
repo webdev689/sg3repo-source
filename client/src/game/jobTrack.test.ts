@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { SortieState } from '../rules/operation.ts';
+import { ExpeditionTrack } from './expeditionTrack.ts';
 import { type JobRun, JobTrack, machines } from './jobTrack.ts';
 
 const exit = { x: 5, z: 5, radius: 6, phase: 'locked', clock: 0, span: 60 } as const;
@@ -179,9 +180,11 @@ test('a fight for posts is heard as each changes hands, as a tank comes for them
 });
 
 test('a second breach at the same spot gets one directional cue even without an empty tick', () => {
-  const track = new JobTrack();
+  const track = new ExpeditionTrack();
   const cues: string[] = [];
-  for (const [t, clock] of [[10, 0], [11, 3], [12, 2], [13, 1], [14, 3], [15, 2]] as const) {
+  const clocks = [0, 3, 2, 1, 3, 2];
+  for (const [index, clock] of clocks.entries()) {
+    const t = 10 + index;
     const expedition = {
       t,
       powered: false,
@@ -200,7 +203,7 @@ test('a second breach at the same spot gets one directional cue even without an 
       (msg) => {
         if (msg.kind === 'fx' && msg.voice === 'wave') cues.push(msg.at!.join());
       },
-      () => {},
+      () => undefined,
     );
   }
   assert.deepEqual(cues, ['7,3', '7,3']);
