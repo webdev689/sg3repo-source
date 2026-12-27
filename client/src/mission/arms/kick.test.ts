@@ -94,6 +94,8 @@ test('a rotary shot samples the appropriate barrel and never reuses another barr
   };
   for (let i = 0; i < 9; i++) {
     const s = { gun: 'Gatling', action: 'fire', aim: 1, age: 0.05, ammo: 71 - i };
+    const grades = [0, 1 / 60, 2 / 60].map((age) => flashGrade(shotClock({ ...s, age })!.elapsed));
+    assert.deepEqual(grades, [2, 1, 0]);
     const at = shotClock(s)!;
     assert.ok(Math.abs(at.elapsed - 0.05) < 1e-8);
     assert.equal(at.cel, 7 + 3 * i);

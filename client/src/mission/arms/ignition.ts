@@ -3,7 +3,9 @@
 import { ports } from './pose.ts';
 
 export function flashGrade(elapsed: number) {
-  return elapsed >= 0 && elapsed < 1 / 30 ? (elapsed < 1 / 60 ? 2 : 1) : 0;
+  // Subtracting a bore's event time can put a frame boundary just below its integer tick.
+  const tick = Math.floor(elapsed * 60 + 1e-7);
+  return elapsed >= 0 && tick < 2 ? 2 - tick : 0;
 }
 export function lightCel(pixels: Uint8ClampedArray, gun: string, grade: number, port?: readonly number[]) {
   const rim = parseInt(ports[gun]!.colors[2]!.slice(1), 16);

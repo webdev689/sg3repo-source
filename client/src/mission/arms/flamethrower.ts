@@ -77,7 +77,8 @@ export function torchPose(
   const move: Move = moves[o.clip]?.[o.frame] ?? idle;
   const base = aimed ? sight : idle;
   const swap = o.clip === 'Reload';
-  const slide = swap ? 0 : aimed ? (1 - o.aim) * 2 : o.aim * 2;
+  // The two hoses already share a muzzle position. Lift on the same track across the sheet change.
+  const lift = swap ? 0 : round(clamp(o.aim) * 4) * 2;
   const [n, m] = [noise(o.time * 19, 3), noise(o.time * 23, 9)];
   // The reload hand and tank already move together. No leftover shoulder or pump motion on this track.
   const pulse = aimed ? [round(n), round(m)] : [round(0.6 + n * 1.3), round(0.4 + m * 1.3)];
@@ -86,8 +87,8 @@ export function torchPose(
     move,
     aimed,
     view: aimed ? 'torchSight' : 'torch',
-    dx: move[0] - base[0] + shake[0]! + (aimed ? round(slide * 5) : -round(slide * 4)),
-    dy: move[1] - base[1] + shake[1]! + (aimed ? round(slide * 8) : -round(slide * 3)),
+    dx: move[0] - base[0] + shake[0]!,
+    dy: move[1] - base[1] + shake[1]! - lift,
   };
 }
 

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { lightCel } from './ignition.ts';
-import { Board } from './ordnanceArt.ts';
+import { drawDrum } from './lobber.ts';
+import { Board, type OrdnanceArt } from './ordnanceArt.ts';
 import { chambers, pressure, rotaryFlash } from './ordnanceDetails.ts';
 
 test('the drum counts down, and a missing tank or drum never reads full', () => {
@@ -40,4 +41,27 @@ test('the rotary flash has two exposures and then goes dark', () => {
   };
   assert.ok(size(2) > size(1) && size(1) > 0);
   assert.equal(size(0), 0);
+});
+
+test('the ladder kicks under the impact bead, which needs a round and a valid range', () => {
+  const moves = { Idle: [[0, 0, -1]], ADS: [[0, 0, -1]] };
+  const art = {
+    moves,
+    lobber: moves,
+    ports: { lobSight: { mouth: [96, 85], rim: 8, ladder: [85, 107] } },
+    ramp: Array.from({ length: 10 }, () => Array.from({ length: 8 }, () => [60, 60, 60])),
+  } as unknown as OrdnanceArt;
+  const bead = (rounds: number, far: number, since: number) => {
+    const board = new Board();
+    board.lay = () => {};
+    const sight = { far, rungs: [{ far: 10, y: 54 }], mark: 54, armed: true };
+    const pose = { clip: 'ADS', frame: 0, aim: 1, steady: false, phase: 0, heat: 0 };
+    drawDrum(board, art, { ...pose, rounds, since, sight });
+    const i = (54 * 192 + 96) * 4;
+    return [...board.out.slice(i, i + 4)];
+  };
+  assert.deepEqual(bead(4, 10, 1), [255, 255, 255, 255]);
+  assert.deepEqual(bead(4, 10, 0.04), [255, 255, 255, 255]);
+  assert.deepEqual(bead(0, 10, 1), [0, 0, 0, 0]);
+  assert.deepEqual(bead(4, Infinity, 1), [0, 0, 0, 0]);
 });

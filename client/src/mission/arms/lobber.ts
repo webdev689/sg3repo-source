@@ -96,15 +96,16 @@ export function drumPose({ moves, lobber }: OrdnanceArt, o: DrumMotion) {
   const [idle, sight] = [moves['Idle']![0]!, lobber['ADS']![0]!];
   const move: Move = aimed ? sight : ((lobber[o.clip] ?? moves[o.clip])?.[o.frame] ?? idle);
   const swap = o.clip === 'Reload';
-  const slide = swap ? 0 : aimed ? (1 - o.aim) * 2 : o.aim * 2;
+  // The hip drawing ends at the right edge. Dip it into the change and bring the raised sight in from the right.
+  const step = swap ? 0 : round(clamp(o.aim) * 4);
+  const settle = aimed ? 4 - step : 0;
   const kick = (aimed ? KICK.aim : KICK.hip)[swap || o.steady ? -1 : floor(o.since / 0.036)] ?? [0, 0];
-  const out = round(slide * (aimed ? 12 : -14));
   return {
     move,
     aimed,
     view: aimed ? ('lobSight' as const) : ('lob' as const),
-    dx: (aimed ? 0 : move[0] - idle[0]) + kick[0] + out,
-    dy: (aimed ? 0 : move[1] - idle[1]) + kick[1] + round(slide * (aimed ? 12 : 5)),
+    dx: (aimed ? 0 : move[0] - idle[0]) + kick[0] + settle * 6,
+    dy: (aimed ? 0 : move[1] - idle[1]) + kick[1] + (aimed ? settle * 3 : step * 3),
   };
 }
 
@@ -193,7 +194,7 @@ export function drawDrum(board: Board, art: OrdnanceArt, o: Drum): void {
   chambers(board, gx, gy, gone ? undefined : rounds);
   const range = sight && sight.far < 99.5 ? String(round(sight.far)) : '--';
   board.figures(range, gx + 1 - range.length * 2, gy - 2, range === '--' ? [74, 112, 112] : sight!.armed ? MINT : RED);
-  if (aimed && port.ladder && sight) ladder(board, art, port.ladder, dx, dy, sight);
+  if (aimed && port.ladder && sight && o.aim >= 0.875) ladder(board, art, port.ladder, dx, dy, sight);
 }
 
 /** A rung for each distance, the nearest to where the grenade would land lit, and a bead that rides where it will. */
@@ -218,7 +219,8 @@ function ladder(
     board.figures(String(rung.far), left + dx - 12, y - 2, lit ? amber[7]! : amber[5]!, RIM);
   }
   if (!Number.isFinite(mark) || !Number.isFinite(far)) return;
-  const [x, y] = [96 + dx, round(mark + dy)];
+  // The bead is projected from the room hit. The metal ladder can kick without moving that hit.
+  const [x, y] = [96, round(mark)];
   for (const [i, j] of ROUND) board.dot(x + i, y + j, RIM);
   for (let i = -1; i < 2; i++)
     for (let j = -1; j < 2; j++) {
