@@ -1,5 +1,5 @@
-//! The gravity well a chain of kills opens with Red Planet: it draws in what it reaches, holds its blows back and
-//! wears it down. A Bulwark stands its ground and only takes the harm.
+//! The gravity well a chain of kills opens with Red Planet, and a Vortex where it bursts: it draws in what it reaches,
+//! holds its blows back and wears it down. A Bulwark stands its ground and only takes the harm.
 
 use super::navigation;
 use crate::faction::RADIUS;
@@ -27,6 +27,9 @@ pub(crate) struct Well {
     z: f64,
     born: f64,
     next: f64,
+    reach: f64,
+    /// Opened by a Vortex, whose look is its own.
+    vortex: bool,
 }
 
 impl Well {
@@ -35,8 +38,11 @@ impl Well {
         for (key, value) in [("x", self.x), ("z", self.z), ("born", self.born)] {
             out.number(key, value);
         }
+        if self.vortex {
+            out.flag("vortex", true);
+        }
         out.unseen(|out| out.number("next", self.next));
-        out.number("radius", REACH);
+        out.number("radius", self.reach);
         out.number("until", self.born + LASTS);
         out.close("}");
     }
@@ -44,8 +50,14 @@ impl Well {
 
 impl Run {
     pub(crate) fn open_well(&mut self, x: f64, z: f64) {
-        self.well = Some(Well { x, z, born: self.t, next: self.t + EVERY });
+        self.well = Some(Well { x, z, born: self.t, next: self.t + EVERY, reach: REACH, vortex: false });
         self.panned("rupture", self.pan(x, z));
+    }
+
+    /// The same, opened by a Vortex that reaches `reach` metres.
+    pub(crate) fn open_vortex(&mut self, x: f64, z: f64, reach: f64) {
+        self.open_well(x, z);
+        self.well = self.well.map(|well| Well { reach, vortex: true, ..well });
     }
 
     pub(crate) fn tend_well(&mut self, dt: f64) {
@@ -57,7 +69,7 @@ impl Run {
         for index in 0..self.host.len() {
             let foe = &self.host[index];
             let gap = hypot(&[well.x - foe.x, well.z - foe.z]);
-            if foe.phased() || foe.hp <= 0. || foe.t < 0. || gap >= REACH {
+            if foe.phased() || foe.hp <= 0. || foe.t < 0. || gap >= well.reach {
                 continue;
             }
             if foe.kind != Kind::Bulwark {

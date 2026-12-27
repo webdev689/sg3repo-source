@@ -1,11 +1,13 @@
 // The hands the gun kit drew with no gun in them: the throws, the climb and the wrist map. One sheet of skin and one of
 // steel hold every picture, and a table says when each shows and where its pieces go.
 
+import type { Throwable } from '../../../../shared/crew/supplies.ts';
+
 /** From where in its act a picture shows; then each of its pieces, in texels: its box from the crosshair (`x`, `y`,
  *  `w`, `h`) and its corner on the sheet. */
 export type Cel = readonly [number, ...(readonly [number, number, number, number, number, number])[]];
 type Act = Readonly<Record<'skin' | 'steel', readonly Cel[]>>;
-export type Throw = 'frag' | 'beacon';
+export type Throw = Throwable | 'beacon';
 
 /** The table `derive_hands.py` makes: the skin tones' colours, and each act's pictures. A throw's and the tap's start
  *  at milliseconds, the climbs' at ticks, and the watch arm's at thousandths of the way up. */

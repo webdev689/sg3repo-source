@@ -3,9 +3,14 @@
 import { type ItemKey, materials, validStack, yieldFor } from './crew/cargo.ts';
 import type { MarketWeapon } from './crew/marketWeapon.ts';
 
+/** What a soldier uses up or carries for its use, which is neither a gun nor the workshop's. */
+export const supplyKinds = ['medkit', 'repairTool', 'frag', 'inferno', 'vortex'] as const;
+export type SupplyKind = (typeof supplyKinds)[number];
+export const isSupplyKind = (kind: string): kind is SupplyKind => supplyKinds.some((each) => each === kind);
+
 export interface CargoItem {
   readonly id: string;
-  readonly kind: 'weapon' | 'credits' | 'shards' | 'alloy' | 'medkit' | 'frag' | 'repairTool' | ItemKey;
+  readonly kind: 'weapon' | 'credits' | 'shards' | 'alloy' | SupplyKind | ItemKey;
   readonly count: number;
   readonly tier: number;
   readonly variant?: number;
@@ -65,7 +70,7 @@ export function salvage({ kind, count, tier }: Pick<CargoItem, 'kind' | 'count' 
     return materials.map((material) => left.get(material) ?? 0);
   }
   if (kind === 'credits' || kind === 'shards' || kind === 'alloy') return [1, 0, 0];
-  return [kind === 'medkit' || kind === 'frag' || kind === 'repairTool' ? count : 0, 0, 0];
+  return [isSupplyKind(kind) ? count : 0, 0, 0];
 }
 export const breaksDown = (item: CargoItem) => salvage(item).some(Boolean);
 /** Whether the field can break it down in `grid`: each material takes a cell, first of those the item itself covers. */
@@ -95,7 +100,7 @@ function fits(grid: CargoGrid, slot: CargoSlot, ignore?: string) {
     return x < other.x + size.width && y < other.y + size.height && x + width > other.x && y + height > other.y;
   });
 }
-const kinds = new Set<CargoItem['kind']>(['weapon', 'credits', 'shards', 'alloy', 'medkit', 'frag', 'repairTool']);
+const kinds = new Set<CargoItem['kind']>(['weapon', 'credits', 'shards', 'alloy', ...supplyKinds]);
 export function validGrid(grid: CargoGrid): boolean {
   if (!coordinate(grid.width) || !coordinate(grid.height) || !grid.width || !grid.height) return false;
   const ids = new Set<string>();

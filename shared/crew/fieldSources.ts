@@ -1,3 +1,4 @@
+import type { Grenade, SupplyTier } from './supplies.ts';
 import { drills } from './training.ts';
 
 // Sol Court, the field calculator and the Starfarer ID read the same descriptions.
@@ -18,6 +19,9 @@ export interface FieldRecord {
   bionics: readonly string[];
   /** Where their utility slot holds a Repair Tool, and so no Medpatches. */
   utility?: 'repairTool';
+  /** Where their throwing slot holds no Frags: what it holds, and the grade they brought where it is their own. */
+  throwable?: Grenade;
+  brought?: SupplyTier;
 }
 
 export interface FieldSource {

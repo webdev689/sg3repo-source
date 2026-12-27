@@ -20,7 +20,11 @@ def moment(file, name):
     return round(1000 * float(re.search(rf"const {name}: f64 = ([.\d]+);", (RULES / file).read_text(encoding="utf-8"))[1]))
 
 
-THROWS = "frag", "beacon"
+def lets_go(throw):
+    return moment("support.rs", "RELEASE_AT") if throw == "beacon" else moment("tables.rs", "FRAG_RELEASE_AT")
+
+
+THROWS = "frag", "inferno", "vortex", "beacon"
 ACTS = *THROWS, "climb", "mantle", "arm", "tap"
 
 
@@ -50,9 +54,8 @@ class HandTests(unittest.TestCase):
                     self.assertTrue(u + w <= wide and v + h <= high)
 
     def test_the_hand_opens_as_the_rules_let_go_and_the_beacon_is_held_as_high_as_it_goes(self):
-        opens = {"frag": moment("tables.rs", "FRAG_RELEASE_AT"), "beacon": moment("support.rs", "RELEASE_AT")}
         for throw, hand, cels in self.cels(THROWS):
-            self.assertIn(opens[throw], [start for start, *_ in cels])
+            self.assertIn(lets_go(throw), [start for start, *_ in cels])
             if throw == "beacon":
                 before = [cel for cel in cels if cel[0] <= moment("support.rs", "HELD_UP")]
                 held, pressed = before[-1], cels[len(before)]
@@ -74,15 +77,14 @@ class HandTests(unittest.TestCase):
                 self.assertEqual(len(self.table[act][key]), len(cels))
 
     def test_what_is_thrown_leaves_the_hand_as_the_rules_let_go(self):
-        # The amber of the frag's band and the beacon's tabs, which no hand has.
-        amber = {"frag": "f5b34a", "beacon": "bd6a18"}
+        # The amber of the frag's band and the beacon's tabs, the Inferno's cage, the Vortex's shell: no hand has them.
+        amber = {"frag": "f5b34a", "inferno": "c86746", "vortex": "5d5378", "beacon": "bd6a18"}
         for throw, hand, cels in self.cels(THROWS):
             wide, _, colours, pixels = self.sheets[hand]
             band = [c[:3].hex() for c in colours].index(amber[throw])
-            gone = moment("tables.rs", "FRAG_RELEASE_AT") if throw == "frag" else moment("support.rs", "RELEASE_AT")
             holds = [start for start, *pieces in cels
                      if any(band in pixels[(v + row) * wide + u:][:w] for _, _, w, h, u, v in pieces for row in range(h))]
-            self.assertTrue(holds and max(holds) < gone, (throw, hand, holds))
+            self.assertTrue(holds and max(holds) < lets_go(throw), (throw, hand, holds))
 
     def test_a_change_of_skin_leaves_the_grenade_and_the_beacon_alone(self):
         self.assertEqual(len(self.table["tones"]), 6)

@@ -135,7 +135,7 @@ export const ordnance: readonly Ordnance[] = [
   },
   {
     ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: mint, issued: 1 },
-    about: 'Refills primary reserves and frags. Restores 40 health before crew bonuses.',
+    about: 'Refills primary reserves and grenades. Restores 40 health before crew bonuses.',
     ranks: [{ wait: 150 }, { wait: 135 }, { wait: 120 }, { wait: 105 }],
   },
   {

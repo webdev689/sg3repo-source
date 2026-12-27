@@ -2,6 +2,7 @@
 // this only presents its snapshot: on the 2D overlay, and in the world through `g`.
 import { beacon } from './beacon.ts';
 import { fragWorld, storedFrag } from './frag.ts';
+import { grenadeWorld } from './grenades.ts';
 import { guns } from './guns.ts';
 import { draw } from './overlay.ts';
 import { pickup, mountedIcon } from './pickup.ts';
@@ -13,6 +14,7 @@ import { boot, prepare } from './sheets.ts';
  *  and `pickup`, `beacon` and `fragWorld` the props in the world. `guns` are the rules' too. */
 export const Arms = {
   fragWorld,
+  grenadeWorld,
   get ready(): Promise<void> {
     return boot();
   },

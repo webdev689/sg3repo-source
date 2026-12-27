@@ -6,6 +6,7 @@ mod field;
 
 use crate::json::Value;
 use crate::maths::clamp;
+use crate::parts::GrenadeKind;
 use crate::profile::Profile;
 use alloc::format;
 use alloc::string::String;
@@ -68,6 +69,8 @@ pub struct Soldier {
     bionic_arm: bool,
     /// Whether their utility slot holds a Repair Tool, in place of the Medpatches.
     mends: bool,
+    /// What their throwing slot holds where it is not frags, and the grade of it they brought when they were hired.
+    throws: Option<(GrenadeKind, Option<u32>)>,
 }
 
 /// The page's own `roll(...)` (`shared/crew/recruitIdentity.ts`), before it divides by 2³².
@@ -131,6 +134,9 @@ impl Soldier {
         }
         soldier.bionic_arm = bionics & 0b11 != 0;
         soldier.mends = raw.get("utility").and_then(Value::text) == Some("repairTool");
+        let thrown = raw.get("throwable").and_then(Value::text);
+        let kind = [GrenadeKind::Inferno, GrenadeKind::Vortex].into_iter().find(|kind| thrown == Some(kind.name()));
+        soldier.throws = kind.map(|kind| (kind, raw.get("brought").and_then(crate::haul::grade)));
         for effect in list("effects")? {
             if effect.get("remaining")?.number()? <= 0. {
                 continue;
@@ -178,6 +184,10 @@ impl Soldier {
 
     pub(crate) const fn mends(self) -> bool {
         self.mends
+    }
+
+    pub(crate) const fn throws(self) -> Option<(GrenadeKind, Option<u32>)> {
+        self.throws
     }
 
     pub(crate) fn max_hp(self) -> f64 {

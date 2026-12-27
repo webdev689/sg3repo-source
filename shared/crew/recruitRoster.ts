@@ -9,7 +9,7 @@ import type { Effect } from './medical.ts';
 import { factions, starfarerLook } from './portrait.ts';
 import { biography, callKey, portraitSeed, roll } from './recruitIdentity.ts';
 import { rankForService, rankNames } from './serviceRank.ts';
-import { utilities } from './supplies.ts';
+import { type Brought, type SupplyTier, throwables, utilities } from './supplies.ts';
 import { recruitKit } from './weaponKit.ts';
 
 export type RecruitFaction = (typeof factions)[number];
@@ -18,6 +18,8 @@ export const economy = { start: 0, hire: 100 };
 const group = 6;
 const turnover = 2;
 const word = 0x100000000;
+/** The grade of what a recruit brings to throw, at the odds of one found in the field (`spoils/search.rs`). */
+const broughtTiers = [0, 0, 0, 0, 0, 0, 1, 1, 1, 2] as const;
 
 export interface Applicant extends Record<string, unknown> {
   id: string;
@@ -36,6 +38,7 @@ export interface Applicant extends Record<string, unknown> {
   weapon: string;
   utility: string;
   throwable: string;
+  brought?: Brought;
   pack: string;
   personality: string;
   points: number;
@@ -80,6 +83,8 @@ export interface PersonalMarket {
   case?: true;
   trade?: { day: number; counts: Record<string, number> };
   patch?: 1 | 2;
+  inferno?: SupplyTier;
+  vortex?: SupplyTier;
   /** Medpatches and Frags from when they were sold one at a time, until they are paid back (`commanderCrew.ts`). A page
    *  still open from then reads no crew without the first. */
   patches: number;
@@ -192,6 +197,9 @@ function draw(crew: Roster, stream?: string): Applicant {
     skill = trait('F'),
     habit = trait('T'),
     conditioning = trait('C');
+  // The kit they come with. Any utility there is costs nothing to change, and what they throw stays theirs.
+  const among = (stream: string, many: number) => Math.floor(roll(key, stream) * many);
+  const thrown = (['frag', 'inferno', 'vortex'] as const)[among('throwable', 3)]!;
   // Birthplace belongs to the new person, separately from trade, post and allegiance.
   const birthplace = districts[Math.floor(roll(key, 'birthplace') * districts.length)]!.name + ', Raum';
   return {
@@ -224,8 +232,9 @@ function draw(crew: Roster, stream?: string): Applicant {
     recoveryUntil: 0,
     status: 'candidate',
     weapon: '',
-    throwable: fieldFrag.id,
-    utility: utilities.medkit,
+    throwable: throwables[thrown],
+    ...(thrown !== 'frag' && { brought: { kind: thrown, tier: broughtTiers[among('grade', 10)]! } }),
+    utility: utilities[(['medkit', 'repairTool'] as const)[among('utility', 2)]!],
     pack: '',
     record: [],
     missions: 0,
@@ -263,6 +272,10 @@ export function openingRecruit(commander: string, { seed, points, kills = 0 }: O
   // slot and exclude the officer's service cap in both portrait atlases.
   person.seed = portraitSeed(person.seed, [0], (candidate) => starfarerLook(candidate, person.faction)?.headset !== 1);
   person.status = 'active';
+  // The intro hands them its own Medpatch and Frags.
+  person.utility = utilities.medkit;
+  person.throwable = fieldFrag.id;
+  delete person.brought;
   person.points = points;
   person.kills = kills;
   person.rank = rankNames[rankForService(points)];

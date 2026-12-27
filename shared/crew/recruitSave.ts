@@ -10,6 +10,7 @@ import { presetId } from './marketBanners.ts';
 import { factions } from './portrait.ts';
 import { attireFrom, defaults, style } from './look.ts';
 import { callKey } from './recruitIdentity.ts';
+import { isSupplyTier } from './supplies.ts';
 import { economy, portableFrame, storePurchases, type Roster } from './recruitRoster.ts';
 import {
   crewKeys,
@@ -18,6 +19,7 @@ import {
   crewRow as row,
   ownsCrew,
   starfarerRecord,
+  isBrought,
 } from './starfarer.ts';
 
 export interface RecruitStore {
@@ -44,6 +46,7 @@ function validPerson(person: unknown, crew: Roster, waiting: boolean) {
       person.serial > 0 &&
       person.id.endsWith('-' + person.serial.toString(36)),
   );
+  check(person.brought === undefined || isBrought(person.brought));
   check(label(person.name) && label(person.call) && label(person.job) && label(person.quote));
   check(
     typeof person.weapon === 'string' &&
@@ -88,6 +91,7 @@ function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][n
   check(market.case === undefined || market.case === true);
   check(validTrade(market.trade, market.lastPurchase));
   check(market.patch === undefined || market.patch === 1 || market.patch === 2);
+  check([market.inferno, market.vortex].every((tier) => tier === undefined || isSupplyTier(tier)));
   const { glyphs, outfits, weapons } = market;
   check(Array.isArray(glyphs) && glyphs.every((id) => presetId(id) > 0) && new Set(glyphs).size === glyphs.length);
   check(

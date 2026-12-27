@@ -364,7 +364,7 @@ function blastWave(v: Shock, t: number) {
 export function damageAndLight() {
   const { t, discharge: d, shock } = run;
   if (shock) blastWave(shock, t);
-  for (const { well } of [run, ...(run.squad?.mates ?? [])]) if (well) gravityWell(well);
+  for (const { well } of [run, ...(run.squad?.mates ?? [])]) if (well && !well.vortex) gravityWell(well);
   if (d) {
     const age = t - d.born,
       q = clamp(age / 1.64),

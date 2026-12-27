@@ -4,7 +4,7 @@ import { artAt } from '../platform/art.ts';
 import { pieceOf } from '../platform/ordnance.ts';
 // Inventory reads a single pause snapshot. Inspecting and sorting never alter the haul.
 import { pauseContext } from '../platform/missionAccess.ts';
-import { lootIcon, lootName, type ItemArt } from '../platform/loot.ts';
+import { lootIcon, lootName, lootTier, type ItemArt } from '../platform/loot.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { utilities } from '../../../shared/crew/supplies.ts';
@@ -145,21 +145,25 @@ export function orbitalGuide(run: Paused) {
   return { name, status, detail, call, boost };
 }
 
-/** What a slot of the equipment strip holds, in its plainest grade. */
-export const slotArt = (kind: ItemArt) => `<i class="pLoot" aria-hidden="true">${lootIcon({ kind, tier: 0 })}</i>`;
+/** What a slot of the equipment strip holds. */
+export const slotArt = (kind: ItemArt, tier = 0) =>
+  `<i class="pLoot" aria-hidden="true">${lootIcon({ kind, tier })}</i>`;
 
 export function packItems(run: Paused): Item[] {
   if (pauseContext(run) !== 'deployment') return [];
+  const { kind, grade } = run.grenade ?? { kind: 'frag' };
+  const thrown = itemFacts(kind, grade)!;
   const items: Item[] = [
     firearm(run.primary, run.canOperate),
     {
-      ...fieldFrag,
+      id: fieldFrag.id,
+      name: (grade === undefined ? '' : lootTier(grade) + ' ') + thrown.name,
       label: 'Throw',
-      art: slotArt('frag'),
+      art: slotArt(kind, grade),
       count: String(run.frags),
       available: run.frags > 0,
-      detail: itemFacts(fieldFrag.id)!.summary,
-      inspection: carriedItem(fieldFrag.id, run.frags),
+      detail: thrown.summary,
+      inspection: carriedItem(kind, run.frags, grade),
     },
   ];
   if (run.rescue) {

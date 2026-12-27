@@ -6,8 +6,10 @@ import {
   type CargoItem,
   type CargoOrder,
   cargoOrder,
+  isSupplyKind,
   moveCargo,
   roomToBreak,
+  type SupplyKind,
 } from './cargo.ts';
 import { type ItemKey, validStack } from './crew/cargo.ts';
 import { type Parcel, stacked } from './crew/fieldCargo.ts';
@@ -72,12 +74,12 @@ export function fieldValue(items: CargoGrid['items']) {
 /** Only new field supplies count as finds. A field breakdown also leaves materials
  * of a deployed item, so include its room-issued scrap serial. */
 export function recoveredStock(items: CargoGrid['items']) {
-  const stock = { medkit: 0, repairTool: 0, frag: 0 };
+  const stock: Record<SupplyKind, number> = { medkit: 0, repairTool: 0, frag: 0, inferno: 0, vortex: 0 };
   const goods: Parcel[] = [];
   for (const item of items) {
     const { id, kind, count, tier } = item;
     if (!id.startsWith('field-')) continue;
-    if (kind === 'medkit' || kind === 'repairTool' || kind === 'frag') stock[kind] += count;
+    if (isSupplyKind(kind)) stock[kind] += count;
     else if (isStock(item)) goods.push({ item: item.kind, tier, count });
   }
   return { ...stock, goods: stacked(goods) };

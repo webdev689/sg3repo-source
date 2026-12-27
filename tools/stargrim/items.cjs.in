@@ -2,8 +2,8 @@
 // x right, y up, the eye on the -z side. Each paints its faces by where a point lies. `main` draws the sheet of them, a
 // row of square cells, and gives its bytes: red, green, blue and alpha.
 W = 48;
-const [GOLD, BAR, GEM, WRAP, CHALK, BAND, OLIVE, CASE, ORANGE, SHELL, YELLOW, ROCK] =
-  Array.from({ length: 12 }, (_, i) => i + 11);
+const [GOLD, BAR, GEM, WRAP, CHALK, BAND, OLIVE, CASE, ORANGE, SHELL, YELLOW, ROCK, OXIDE, VIOLET, SHADE] =
+  Array.from({ length: 15 }, (_, i) => i + 11);
 const RAMPS = {
   [STEEL]: '050911 101624 202937 354154 505e71 707f93 9ba7b7 c4cbd0',
   [PLATE]: '070c15 141b2a 293343 415063 5e6d81 7f8ea2 acb7c5 e3e9ec',
@@ -22,6 +22,9 @@ const RAMPS = {
   [ORANGE]: '1d0a04 4a1a08 862f0b c4500f f0761a ff9a3c ffc27c ffeccb',
   [SHELL]: '0a0905 201d10 403a20 696139 928853 b9ad75 dccf98 f8eec4',
   [YELLOW]: '180f06 3c240b 6c420f a16715 cf8d1f efb136 fdd772 fff4c4',
+  [OXIDE]: '14060a 37100f 5f1d17 8a3020 b0492c cd6b43 e39a6c f6cfa4',
+  [VIOLET]: '1c0838 3c1470 6525ab 9540e0 bd70fa d9a3ff eed2ff ffffff',
+  [SHADE]: '0a0812 17132a 272043 3b325f 564c7c 78709c a09abd d3d0e4',
   [ROCK]: '06080c 10151c 1c242e 2c3743 414e5b 5c6b78 8493a0 b9c5cd',
 };
 // A graded item's band, darkest first: Common, Uncommon and Rare.
@@ -111,6 +114,47 @@ const ITEMS = {
     // The pin and its ring.
     put(limb(x, y, z, 0.03, 0.118, -0.03, 0.078, 0.118, -0.03, 0.007), STEEL);
     put(len2(len2(x - 0.118, y - 0.108) - 0.037, z + 0.03) - 0.0125, PLATE + LIGHT * 0.4);
+  } },
+  // The Inferno and the Vortex as the gun kit models them for the hand, blown up to fill the cell.
+  inferno: { turn: [0.1, -0.06, -0.12], solid(x, y, z) {
+    const S = 3.3, [X, Y, Z] = [x / S, y / S + 0.0065, z / S], r = len2(X, Z), a = atan2(X, -Z);
+    const at = (d, k) => put(d * S * 0.8, k);
+    const rody = (R, from, to) => rounded(r - R, span(Y, from, to));
+    // A column of fuel, alight behind a cage of six ribs and two hoops.
+    const neck = (r + Y - 0.0425) * 0.7071, w = PI / 3, q = (a - (floor(a / w) + 0.5) * w) * r;
+    at(max(rody(0.028, -0.034, 0.029), neck), ORANGE + LIGHT * clamp(1.5 - abs(Y + 0.008) * 55, 0, 1));
+    at(max(max(r - 0.0344, (r + Y - 0.0502) * 0.7071), min(0.0262 - r, -neck - 0.0012), abs(q) - 0.0036, abs(Y + 0.004) - 0.034), OXIDE);
+    at(max(rody(0.0352, 0.007, 0.0135), 0.0255 - r), OXIDE + LIGHT * 0.4);
+    // The foot, the grade let into it.
+    at(max(rody(0.0355, -0.0505, -0.0275), (r - Y - 0.0805) * 0.7071), OXIDE);
+    at(rody(0.0362, -0.0425, -0.0335), BAND + (grade(x, -2) ? 0.45 : LIGHT * 0.4));
+    // The head, its spoon and the pin's ring.
+    at(rody(0.0205, 0.0275, 0.0335), STEEL);
+    at(rody(0.0165, 0.032, 0.0385), RUBBER);
+    at(rody(0.0145, 0.0375, 0.046), PLATE);
+    at(box(X + 0.001, Y - 0.0495, Z, 0.014, 0.0065, 0.013, 0.001), PLATE);
+    at(max(min(limb(X, Y, 0, -0.01, 0.0585, 0, 0.017, 0.0585, 0, 0.0026), limb(X, Y, 0, 0.017, 0.0585, 0, 0.038, 0.034, 0, 0.0026),
+      limb(X, Y, 0, 0.038, 0.034, 0, 0.0425, -0.004, 0, 0.0026)), abs(Z) - 0.0088), BRASS);
+    at(limb(X, Y, Z, -0.027, 0.05, -0.012, 0.01, 0.05, -0.012, 0.0021), STEEL);
+    at(len2(len2(X + 0.037, Y - 0.047) - 0.0115, Z + 0.012) - 0.003, PLATE + LIGHT * 0.4);
+  } },
+  vortex: { turn: [0.1, -0.06, -0.12], solid(x, y, z) {
+    const S = 3.35, [X, Y, Z] = [x / S, y / S + 0.0095, z / S], r = len2(X, Z), a = atan2(X, -Z), open = 0.0055;
+    const at = (d, k) => put(d * S * 0.8, k), h = abs(Y) - open, l = len3(X, h, Z), lat = atan2(h, r);
+    const rody = (R, from, to) => rounded(r - R, span(Y - open, from, to));
+    // Two halves of a dark shell sprung apart on a lit core, a window let through each third of them.
+    const w = PI / 1.5, q = (a - round(a / w) * w) * r, win = max(abs(q) - 0.0095 + 0.006 * max(0, lat - 0.45), abs(lat - 0.62) * 0.036 - 0.0125);
+    at(max(l - 0.0362, 0.029 - l, 0.0016 - h, -win), SHADE);
+    at(max(l - 0.0372, 0.029 - l, abs(win - 0.001) - 0.0014, 0.0016 - h), PLATE);
+    at(len3(X, Y, Z) - 0.031, VIOLET + LIGHT * clamp(1.6 - abs(Y) * 260, 0, 1));
+    // The lips, the grade on the upper one.
+    at(max(l - 0.0385, abs(h - 0.0048) - 0.0036, 0.029 - r), Y > 0 ? BAND + (grade(x, -2) ? 0.45 : LIGHT * 0.4) : PLATE);
+    at(rody(0.017, 0.031, 0.036), PLATE);
+    at(rody(0.0125, 0.035, 0.04), RUBBER);
+    at(rody(0.0145, 0.039, 0.044), PLATE);
+    at(box(X, Y - open - 0.0488, Z, 0.0125, 0.0058, 0.011, 0.0012), PLATE);
+    at(limb(X, Y, Z, -0.027, 0.0545, -0.011, 0.01, 0.0545, -0.011, 0.0021), STEEL);
+    at(len2(len2(X + 0.036, Y - 0.05) - 0.0115, Z + 0.011) - 0.003, PLATE + LIGHT * 0.4);
   } },
   ammo: { turn: [0, 0.13, 0], solid(x, y, z) {
     const X = abs(x);

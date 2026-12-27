@@ -59,6 +59,17 @@ test('it shows the currencies, who is aboard, who carries what, and what each is
   assert.match(own, /Berths <b>1 \/ 8<\/b>/);
   assert.match(own, /Equipped/);
   assert.match(own, / carries<[\s\S]*Frag grenade<\/b><strong>× 4/);
+  assert.match(own, /Choose one utility</);
+  assert.doesNotMatch(own, /data-throwable/, 'only Frags, so nothing to choose');
+  const stocked = { ...board, supplies: { ...board.supplies, inferno: 2 } } as const;
+  const choice = consoleBoard(data, { ...rest, board: stocked, who: lead!.id, gun: issued!.id }, book);
+  assert.match(choice, /One utility, one throwable</);
+  assert.match(choice, /data-throwable="frag" aria-pressed="true"/);
+  assert.match(
+    choice,
+    /data-throwable="inferno" aria-pressed="false"[\s\S]*Inferno grenade <small[^>]*>Rare<\/small><\/b><strong>× 4/,
+  );
+  assert.doesNotMatch(choice, /data-throwable="vortex"/, 'nobody has one');
   assert.match(own, /data-utility="medkit" aria-pressed="true"[\s\S]*data-utility="repairTool" aria-pressed="false"/);
   assert.match(own, /Medpatch <small[^>]*>Common<\/small><\/b><strong>× 3/);
   assert.doesNotMatch(own, /cnEquip|undefined|NaN/);
@@ -126,7 +137,7 @@ test('the console names the grade of Medpatch the crew was bought', { skip: !ref
   const { board, ...rest } = vessel();
   const better = { ...board, supplies: { pouch: false, patch: 2 } } as const;
   const shown = consoleBoard(data, { ...rest, board: better, who: board.crew[0]!.id, gun: '' }, book);
-  assert.match(shown, /Frag grenade<\/b><strong>× 2[\s\S]*Medpatch <small[^>]*>Rare<\/small><\/b><strong>× 3/);
+  assert.match(shown, /Medpatch <small[^>]*>Rare<\/small><\/b><strong>× 3[\s\S]*Frag grenade<\/b><strong>× 2/);
 });
 
 test(
@@ -137,7 +148,7 @@ test(
     const { board, ...rest } = vessel();
     const shown = consoleBoard(data, { ...rest, board: { ...board, crew: [] }, who: '', gun: board.guns[0]!.id }, book);
     assert.match(shown, /No Starfarers aboard\. Recruit them in Sol Court\./);
-    assert.match(shown, /Berths <b>0 \/ 8.*[\s\S]*Frag grenade[\s\S]*Medpatch/);
+    assert.match(shown, /Berths <b>0 \/ 8.*[\s\S]*Medpatch[\s\S]*Frag grenade/);
     assert.doesNotMatch(shown, /undefined|NaN/);
   },
 );

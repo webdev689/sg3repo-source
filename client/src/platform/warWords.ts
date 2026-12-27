@@ -23,7 +23,7 @@ export const sent: Readonly<Record<Perk, readonly [from: string, what: string]>>
   frost: ['Ice planets', 'Orbital support ready 10% sooner'],
   ocean: ['Ocean planets', '1 more Medpatch each'],
   desert: ['Desert planets', 'Transmat arrives 20% sooner'],
-  cinder: ['Volcanic planets', '1 more frag each'],
+  cinder: ['Volcanic planets', '1 more grenade each'],
   crystal: ['Crystal planets', 'Codex shows enemies to 90 m'],
   storm: ['Storm planets', '1 more use of each limited strike'],
 };

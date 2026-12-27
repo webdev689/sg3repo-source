@@ -7,7 +7,8 @@ import { orderOf, runOrder } from './crewOrder.ts';
 import { districts } from './districts.ts';
 import { factions, starfarerHead } from './portrait.ts';
 import { inspectRecruitBoard, recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
-import { issue, keepManned, newRoster, storeGun, type Roster } from './recruitRoster.ts';
+import { issue, keepManned, newRoster, openingRecruit, storeGun, type Roster } from './recruitRoster.ts';
+import { throwableOf, utilityOf } from './supplies.ts';
 import { GUNS_MOST } from './weaponFind.ts';
 import { crewKeys, localCrew, selectedStarfarer, starfarerApplicant, starfarerRecord } from './starfarer.ts';
 
@@ -73,6 +74,35 @@ test('a Starfarer rolls one to four traits, each count about as often and never 
       assert.equal(new Set(person.traits.map((trait) => trait.id[0])).size, person.traits.length);
     }
   for (const count of counts) assert.ok(count > 110 && count < 190, counts.join(' '));
+});
+
+test('a recruit rolls a utility and something to throw, and the survivor starts with Medpatches and Frags', () => {
+  const people = [...Array(100).keys()]
+    .map((index) => browse('Commander ' + index, 'Dorset', midnight).candidates)
+    .flat();
+  const share = (fits: (person: (typeof people)[number]) => boolean) => people.filter(fits).length / people.length;
+  const near = (got: number, odds: number, what: string) => assert.ok(Math.abs(got - odds) < 0.07, `${what}: ${got}`);
+  near(
+    share((person) => utilityOf(person) === 'repairTool'),
+    1 / 2,
+    'Repair Tool',
+  );
+  for (const kind of ['frag', 'inferno', 'vortex'] as const) {
+    near(
+      share((person) => throwableOf(person) === kind),
+      1 / 3,
+      kind,
+    );
+    for (const person of people.filter((each) => throwableOf(each) === kind))
+      assert.equal(person.brought?.kind, kind === 'frag' ? undefined : kind);
+  }
+  const brought = people.flatMap((person) => person.brought ?? []);
+  for (const [tier, odds] of [0.6, 0.3, 0.1].entries())
+    near(brought.filter((each) => each.tier === tier).length / brought.length, odds, 'grade ' + tier);
+  for (let seed = 1; seed < 20; seed++) {
+    const survivor = openingRecruit('Commander ' + seed, { seed, points: 14 });
+    assert.deepEqual([utilityOf(survivor), throwableOf(survivor), survivor.brought], ['medkit', 'frag', undefined]);
+  }
 });
 
 test('visiting every envoy leaves the account alone and presents six distinct records until midnight UTC', () => {

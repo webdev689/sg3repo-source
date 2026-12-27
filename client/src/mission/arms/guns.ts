@@ -1,3 +1,4 @@
+import type { Grenade } from '../../../../shared/crew/supplies.ts';
 import type { ArmoryState, BladeState } from '../../platform/armory.ts';
 // The guns, as The Hollow Orbit's `arms/arms.js` carries them. The rules read the same
 // figures; the drawing reads them with each gun's clips, the sheets' timing, which come with the art.
@@ -146,6 +147,8 @@ export interface WeaponState {
   heavy?: HeavyHands;
   /** The seconds the player still burns. */
   alight?: number;
+  /** The grenade in the hand, where it is no frag. */
+  grenade?: Grenade;
   action: string;
   aim: number;
   age?: number;

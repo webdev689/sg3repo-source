@@ -58,7 +58,7 @@ Artillery Strike. Other unlocks cost 40 Alloy. Ranks 2, 3 and 4 cost 30, 50 and 
 | Gatling, Flamethrower, Lobber | 360 | 315 | 315 | 315 | Loaded, plus 2 / 2 / 3 / 4 spares |
 | Ordnance Pack | 420 | 375 | 375 | 375 | 4 / 4 / 5 / 6 charges |
 | Boost pack recharge | 3 | 2.5 | 2.5 | 2.25 | 14 / 14 / 12 / 12 stamina |
-| Field supplies | 150 | 135 | 120 | 105 | Primary, frags and 40 health per soldier |
+| Field supplies | 150 | 135 | 120 | 105 | Primary, grenades and 40 health per soldier |
 | Panther | 300 | 300 | 300 | 240 | 3 calls |
 | Panther Supply and Mastiff | 360 | 360 | 360 | 270 | 3 calls each |
 | All three Meerkats | 420 | 420 | 420 | 330 | 3 calls each |

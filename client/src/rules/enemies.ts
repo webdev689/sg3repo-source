@@ -27,6 +27,8 @@ export interface Well {
   readonly born: number;
   readonly until: number;
   readonly radius: number;
+  /** Opened by a Vortex, which is drawn from its own burst (`scene/vortex.ts`). */
+  readonly vortex?: true;
 }
 
 /** How strong an enemy is, weakest first (`crates/mission/src/rank.rs`). */

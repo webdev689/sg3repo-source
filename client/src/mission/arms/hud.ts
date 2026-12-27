@@ -378,7 +378,7 @@ export function hub(p: Painter, l: Layout, s: HudState) {
     const msg =
       s.swap !== null
         ? s.frag
-          ? 'FRAG'
+          ? 'THROW'
           : s.call
             ? 'CALL'
             : 'SWAP'

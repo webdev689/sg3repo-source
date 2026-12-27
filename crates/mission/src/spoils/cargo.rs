@@ -70,7 +70,7 @@ impl Slot {
         match kind {
             "weapon" if variant.is_some() && units == 1 => {}
             "weapon" => return None,
-            "credits" | "alloy" | "shards" | "medkit" | "frag" | "repairTool" => {}
+            "credits" | "alloy" | "shards" | "medkit" | "frag" | "inferno" | "vortex" | "repairTool" => {}
             // The workshop's own goods, which only the page names. None of them breaks down.
             _ if gain == [0; 3] => {}
             _ => return None,

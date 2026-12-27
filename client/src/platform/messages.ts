@@ -16,6 +16,7 @@ import type { FrontNews, Outcome } from './outcome.ts';
 import type { PlanetMusic } from './planetMusic.ts';
 import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
+import type { Grenade, SupplyTier } from '../../../shared/crew/supplies.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
 import type { FallSound, RescueSound, SurveyCue } from './soundSaid.ts';
 import type { HeldSound, StrikeSound } from './strikeSounds.ts';
@@ -268,6 +269,8 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly squad?: true;
   readonly canOrder?: boolean;
   readonly frags: number;
+  /** What the next one to throw is, where it is no frag. */
+  readonly grenade?: { readonly kind: Grenade; readonly grade: SupplyTier };
   /** The run's clocks: the step's age, the run's time, seconds. */
   readonly age: number;
   readonly time: number;

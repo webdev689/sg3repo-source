@@ -185,7 +185,7 @@ test('the loadout shows each gun as carried, and the beacon as it stands', () =>
   assert.match(pauseGun(gun, 1), /gunrow active.*--gun:5.*Primary · Reloading.*33<span> \/ 60/);
   assert.match(pauseGun({ ...gun, active: false }, 1), /Primary · Stowed/);
   assert.match(pauseBeacon(pausedAt('throw', { ordnance: 'inbound', age: 1 })), /Inbound · 1\.4 s/);
-  assert.match(pauseBeacon(pausedAt('throw', { drill: true })), /Frags · Unlimited/);
+  assert.match(pauseBeacon(pausedAt('throw', { drill: true })), /Grenades · Unlimited/);
 });
 
 test('words heard on the radio are shown as words, never as markup', () => {

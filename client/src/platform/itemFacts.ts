@@ -3,13 +3,13 @@
 import { type ItemArt, lootName, lootTier, type LootKind } from './loot.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import { utilities } from '../../../shared/crew/supplies.ts';
-import { medpatchLimit, medpatchPercent, supplyTiers } from './supplyGrades.ts';
+import { type Grenade, isThrowable, throwables, utilities } from '../../../shared/crew/supplies.ts';
+import { medpatchLimit, medpatchPercent, supplyTier, supplyTiers } from './supplyGrades.ts';
 
 /** Seconds from starting the throw to release and recovery, then from release to burst and despawn. */
 export const fragClock = { release: 0.62, recover: 1.12, fuse: 1.48, end: 3.68 };
 
-export type ItemId = typeof fieldFrag.id | LootKind | 'shards' | 'Medical cartridge' | 'Repair Tool';
+export type ItemId = typeof fieldFrag.id | Grenade | LootKind | 'shards' | 'Medical cartridge' | 'Repair Tool';
 export interface ItemFacts {
   readonly id: ItemId;
   readonly art: ItemArt;
@@ -50,6 +50,41 @@ const missionFrag: ItemFacts = {
     note('Blast falloff', 'Damage drops with distance. Your own blast can hurt you within ' + blast.danger + ' m.'),
   ],
 };
+
+/** By grade, metres: how far an Inferno's fire spreads (`crates/mission/tests/grenades.rs` measures it) and how far a
+ *  Vortex reaches (`frag.rs`). */
+const fireReach = [4.9, 5.5, 6.1] as const;
+export const vortexReach = [4.8, 5.6, 6.4] as const;
+const grenades = {
+  inferno: {
+    purpose: 'Area denial',
+    summary: 'Throw to spread fire. It burns whatever stands in it.',
+    reach: fireReach,
+    lasts: stat('Burns for', '9 s'),
+    about: note('Fire', 'The burst throws burning fuel all round. It burns you too, so keep out of it.'),
+  },
+  vortex: {
+    purpose: 'Crowd control',
+    summary: 'Throw to pull enemies together. It wears them down and holds their attacks back.',
+    reach: vortexReach,
+    lasts: stat('Pulls for', '2 s'),
+    about: note('Pull', 'It draws in every enemy in reach. A Bulwark stands its ground and only takes the harm.'),
+  },
+};
+function grenade(kind: Grenade, tier?: number): ItemFacts {
+  const { purpose, summary, reach, lasts, about } = grenades[kind];
+  return {
+    ...{ id: kind, art: kind, name: throwables[kind] + ' grenade', slot: 'Throw', category: 'Throwable' },
+    ...{ purpose, summary },
+    stats: [
+      stat('Reach', tier === undefined ? 'By grade' : reach[supplyTier(tier)] + ' m'),
+      lasts,
+      stat('Fuse', fragClock.fuse + ' s'),
+      stat('Release', fragClock.release + ' s'),
+    ],
+    notes: [about, note('Reach by grade', supplyTiers.map((each) => `${lootTier(each)} ${reach[each]} m`).join(' · '))],
+  };
+}
 
 const fieldStats = [stat('Pickup range', pickup.reach + ' m'), stat('On ground', pickup.lifetime / 60 + ' min')];
 const pickupNote = note('Field pickup', 'Move close once the drop lands. It goes straight into your field pack.');
@@ -103,7 +138,10 @@ const repairTool: ItemFacts = {
   ],
 };
 
-const resources: Record<Exclude<ItemId, 'Frag' | 'medkit' | 'Medical cartridge' | 'Repair Tool'>, ItemFacts> = {
+const resources: Record<
+  Exclude<ItemId, 'Frag' | Grenade | 'medkit' | 'Medical cartridge' | 'Repair Tool'>,
+  ItemFacts
+> = {
   credits: {
     id: 'credits',
     name: supplies.credits,
@@ -207,7 +245,10 @@ export function itemFacts(
   scope: 'mission' | 'portable' = 'mission',
   person?: Member,
 ): ItemFacts | undefined {
+  const thrown = id.toLowerCase();
+  if (isThrowable(thrown) && thrown !== 'frag') return grenade(thrown, tier);
   switch (id) {
+    case 'frag':
     case fieldFrag.id:
     case fieldFrag.name:
       return scope === 'portable' ? portableFrag(person) : missionFrag;

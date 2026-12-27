@@ -59,7 +59,7 @@ export function pauseBeacon(run: Paused): string {
     name +
     '</span><strong>' +
     status +
-    '</strong></div><div class="supplyBrief">Frags · ' +
+    '</strong></div><div class="supplyBrief">Grenades · ' +
     (run.drill ? 'Unlimited' : (run.frags || 0) + ' remaining') +
     ' &nbsp; / &nbsp; Trauma kits restore up to 40 health.</div>'
   );
@@ -169,7 +169,7 @@ function pauseControls(run: Paused): string {
       ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
       ['Reload', 'R', 'X', 'R'],
       ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
-      ['Frag grenade', 'G', 'RB', 'Throw'],
+      ['Throw grenade', 'G', 'RB', 'Throw'],
       ['Melee attack', 'B', 'Tap B', 'Quick cut / Strike'],
       ['Draw / Sheathe blade', 'Z', 'Hold B', 'Draw blade / Sheathe'],
       ['Strike / Chain', 'Hold click or J', 'Hold RT', 'Hold Strike'],
