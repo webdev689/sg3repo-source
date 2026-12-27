@@ -203,7 +203,7 @@ test('at a pad, with no screen, the page says who can go now and sounds the seco
   const { screen, asked, cues } = open();
   screen.show(null);
   cues.length = 0;
-  screen.show({ gather: ['a'], fit: undefined });
+  screen.show({ gather: ['a'] });
   const [gone] = asked;
   assert.ok(gone?.action === 'go');
   assert.deepEqual(

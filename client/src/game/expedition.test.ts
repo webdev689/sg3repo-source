@@ -29,15 +29,17 @@ const chartOf = () => ({
 });
 
 /** A player on a room's mission with `names`, which has come to `outcome`, on their way back from it. */
-function back(outcome: 'out' | null, names: readonly string[], lost = false) {
+function back(outcome: 'out' | null, names: readonly string[], state: SquadLink['state'] = 'joined') {
   const { shell } = shellAt('orbit', {
     ...runAt('orbit'),
     hold: { outcome, exit: { phase: 'closing' }, gates: [] } as never,
   });
-  const seen = { paid: false, asked: 0, aboard: false, home: 0, told: 0, left: 0, turns: 0 };
+  const seen = { paid: false, asked: 0, aboard: false, home: 0, told: 0, left: 0, turns: 0, watched: 0 },
+    news: string[] = [];
   const squad = {
     ...{ line: null, frame: () => undefined, returns: () => void seen.told++, leave: () => void seen.left++ },
-    ...{ state: lost ? 'over' : 'joined', tick: () => void seen.turns++ },
+    ...{ state, tick: () => void seen.turns++, watches: () => void seen.watched++ },
+    rally: null as Rally | null,
     get paid() {
       return seen.paid;
     },
@@ -47,11 +49,12 @@ function back(outcome: 'out' | null, names: readonly string[], lost = false) {
     ...{ shell, guns: KIT.guns, squad: squad as unknown as SquadLink, load: () => Promise.reject(new Error('unused')) },
     ...{ file: () => null, options: () => ({ assist: false, story: false, steady: false }) },
     ...{ chart: chartOf(), line: () => undefined, landed: () => undefined, war: null },
-    ...{ news: () => undefined, where: () => 'vessel' },
+    ...{ news: (words) => void news.push(words), where: () => 'vessel' },
     company: () => ({ gathered: names.length > 1, leads: true, flies: 'ada' }),
     ...{ left: () => void seen.home++, rejoin: () => void seen.asked++, aboard: () => seen.aboard },
   });
-  const play = { company: { seat: 0, names, owners: names.map((_name, seat) => seat), level: 1 } };
+  const start = { number: 2, seed: 7, planned: high };
+  const play = { start, company: { seat: 0, names, owners: names.map((_name, seat) => seat), level: 1 } };
   missions.route.mission = { play, tick: () => undefined } as unknown as Deployment;
   const pass = (seconds: number) => {
     missions.frame(false, seconds, []);
@@ -61,7 +64,14 @@ function back(outcome: 'out' | null, names: readonly string[], lost = false) {
   missions.tick({});
   // The room ends one that is over by itself, once it has the last of the player's turns.
   assert.deepEqual([seen.told, seen.turns], outcome ? [0, 1] : [1, 0]);
-  return { seen, pass, missions };
+  /** What a pad reads once they are on the deck again and the room says that their mission goes on, but for `more`. */
+  const pad = (more: Partial<Rally> = {}) => {
+    squad.rally = { player: 1, seat: 0, commanders: [], start, paid: 0, ...more } as unknown as Rally;
+    Object.assign(missions.route, { kit: [undefined, { release: () => undefined }] });
+    missions.frame(true, 0, []);
+    return [missions.pads.plate.action, missions.pads.plate.detail];
+  };
+  return { seen, news, pass, missions, pad };
 }
 
 /** A commander aboard in a Company, or in none, whose room says `rally`. */
@@ -225,6 +235,32 @@ test('the way back from a mission is held until what it paid is in the player’
   assert.deepEqual([seen.home, seen.left, missions.mission, missions.briefing.won], [1, 1, undefined, 1]);
 });
 
+test('the pads lead back to a mission its player left while it goes on, and never to one that has ended', () => {
+  const left = back(null, ['Harrow', 'Quill']);
+  left.pass(TRANSFER.cover);
+  assert.deepEqual(left.pad(), ['REJOIN', 'HIGH KITE, KESTREL']);
+  assert.deepEqual(left.pad({ paid: 2 }), ['', 'NO MISSION'], 'one the room has paid them for is over');
+  assert.deepEqual(left.pad({ start: null }), ['', 'NO MISSION']);
+  assert.deepEqual(left.news, ['Your squad is still at High Kite. Go to a transmat pad to join.']);
+  const ended = back('out', ['Harrow', 'Quill']);
+  ended.pass(TRANSFER.cover + 6);
+  assert.equal(ended.seen.home, 1);
+  assert.deepEqual([ended.pad(), ended.news], [['', 'NO MISSION'], []]);
+});
+
+test('one alone who left with the link down asks their own room for the mission, which never heard them go', () => {
+  for (const [state, watched] of [
+    ['rejoining', 1],
+    ['joined', 0],
+    ['over', 0],
+  ] as const) {
+    const { seen, pass, missions } = back(null, ['Harrow'], state);
+    pass(TRANSFER.cover + 6.1);
+    missions.frame(true, 0, []);
+    assert.deepEqual([seen.home, seen.watched], [1, watched], state);
+  }
+});
+
 test('what was kept to draw a mission is let go as the player leaves it, and no sooner', () => {
   const { seen, pass, missions } = back(null, ['Harrow', 'Quill']);
   let released = 0;
@@ -251,7 +287,7 @@ test('nobody is held for good: a room that is gone, or slow to say, lets them go
   assert.equal(slow.seen.home, 0);
   slow.pass(2);
   assert.equal(slow.seen.home, 1);
-  const gone = back(null, ['Harrow'], true);
+  const gone = back(null, ['Harrow'], 'over');
   gone.pass(TRANSFER.cover);
   assert.equal(gone.seen.home, 1);
 });

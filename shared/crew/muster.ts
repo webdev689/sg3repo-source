@@ -33,16 +33,14 @@ export interface Muster {
   readonly supplies: Supplies;
 }
 
-/** Those of a crew named by `ids`, in that order, who can go, each with the gun they carry. The sight of the
- *  commander's `own` goes on a gun with no `tuning` alone, and every gun aboard has one. */
-export function going({ crew }: Muster, ids: readonly (string | null)[], own?: ArmoryChoice) {
+/** Those of a crew named by `ids`, in that order, who can go, each with the gun they carry. */
+export function going({ crew }: Muster, ids: readonly (string | null)[]) {
   return ids.flatMap((id, pad) => {
     // A stale selection must never place the same soldier, pack and equipped gun on two pads.
     if (ids.indexOf(id) !== pad) return [];
     const { person, gun, held = null, unfit, pack } = crew.find((one) => one.person.id === id) ?? {};
     if (!person || !gun || unfit) return [];
-    const same = !pad && !gun.tuning && own?.foundry === gun.foundry && own.variant === gun.variant;
-    return [{ person, held, ...(pack && { pack }), gun: same ? { ...gun, sight: own.sight } : gun }];
+    return [{ person, held, ...(pack && { pack }), gun }];
   });
 }
 

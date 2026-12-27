@@ -3,7 +3,12 @@
 import type { CargoView } from '../platform/messages.ts';
 import { missionOf } from '../rules/missionOf.ts';
 import type { FieldRun } from './menuState.ts';
+import { brokenOff, TOLD } from './runClock.ts';
 import type { Shell } from './shell.ts';
+
+/** A run that has gone on for this long, seconds, is up to date: while its room says nothing, a page plays a second and
+ *  a half of it by itself. */
+const SETTLES = 2;
 
 export function cargoView(run: FieldRun): CargoView | undefined {
   const mission = missionOf(run);
@@ -14,7 +19,28 @@ export function cargoView(run: FieldRun): CargoView | undefined {
   return { ...state, label: spot?.storey === undefined ? label : label + ' · Floor ' + (spot.storey + 1) };
 }
 
-export function followCargo(shell: Shell, previous: FieldRun | null) {
+/** Keeps the pack's desk to the run. */
+export class CargoDesk {
+  /** The run it last went by. */
+  private seen: FieldRun | null = null;
+  /** The mission's time as the page was last catching up with it. */
+  private late = -Infinity;
+
+  /** `before` is the run of the tick before. A search that a page goes by as it catches up may have closed long ago, so
+   *  none opens the desk until the run is up to date: one still open then is met, once. */
+  follow(shell: Shell, before: FieldRun | null) {
+    const { run, route } = shell;
+    if (!run) return;
+    // The last tick of the catching up takes what is left, which is often less than the others take.
+    if (before && brokenOff(before.t, run.t, before.t === this.late ? TOLD : undefined))
+      this.late = run.t < before.t ? -Infinity : run.t;
+    if (!route && run.t <= this.late + SETTLES) return;
+    followCargo(shell, this.seen);
+    this.seen = run;
+  }
+}
+
+function followCargo(shell: Shell, previous: FieldRun | null) {
   const run = shell.run;
   if (!run) return;
   const state = missionOf(run)?.cargo;

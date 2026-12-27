@@ -47,8 +47,11 @@ and every page plays the same. A player in no Company has a room of their own fo
   is on it alone stops it, as the room takes no tick without them. Leaving from it asks first (`menuConfirm.ts`), with
   what the player gives up and what becomes of their Starfarers.
 - **A link that drops** leaves the player's soldier to act as a squadmate. The page joins again by itself and goes on
-  from where the mission has got to; from the vessel, the pads offer to rejoin. A page loaded anew asks its player's own
-  room once, from the deck: a mission still there is told of in a line, and the pads lead to it (`expedition.ts`).
+  from where the mission has got to. What it passes on the way opens no desk, and a search still open then opens its
+  pack about 2 s later (`cargoView.ts`). From the vessel, the pads offer to rejoin for as long as the mission goes on,
+  also to one who left it by the menu. A page loaded anew, and one whose player left with the link down, asks that
+  player's own room once, from the deck: a mission still there is told of in a line, and the pads lead to it
+  (`expedition.ts`).
 - **In Last Stand** a commander goes on at once as one of their own crew. Another's crew is theirs to take after 4 s,
   the time its own commander has to choose. The soldier of a commander who is away is anyone's to take.
 - **At the end** the card says what the mission paid ([[The Economy]]). The way back to the vessel is held under its

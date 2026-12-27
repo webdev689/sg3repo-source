@@ -6,15 +6,15 @@ import type { FieldRun } from './menuState.ts';
 
 const pack = { width: 5, height: 4, items: [] };
 const source = { width: 3, height: 2, items: [] };
-const state = (revision: number, paused = false) =>
+const state = (revision: number, paused = false, t = 3, open = true) =>
   runAt('operation', {
     context: 'deployment',
-    paused,
+    ...{ paused, t },
     hold: {
       t: 1,
       finds: [{ kind: 'alloy', x: 2, z: 4, count: 1, container: 'desk', taken: null }],
       outcome: null,
-      cargo: { pack, pad: 0, revision, opened: 1, index: 0, source },
+      cargo: { pack, pad: 0, revision, opened: 1, ...(open && { index: 0, source }) },
       waves: 0,
       gates: [],
       core: { hp: 100, full: 100 },
@@ -75,4 +75,50 @@ test('being downed while searching retires the open source before another order 
   assert.equal(shell.route, '');
   shell.choose({ kind: 'cargo', command: 32768 });
   assert.deepEqual(shell.take().acts, ['pause']);
+});
+
+/** A page on a mission it came back to: `opens` takes each of these ticks, by the mission's time at its end, with the
+ *  search open or closed, and gives those at which the desk opened. */
+function backOnMission() {
+  const { shell, said } = shellAt('operation', { context: 'deployment', t: 0 });
+  let paused = false;
+  const opens = (ticks: readonly number[], open: boolean) =>
+    ticks.filter((t) => {
+      shell.stepped(state(open ? 1 : 2, paused, t, open), []);
+      const pauses = !!shell.take().acts?.includes('pause');
+      paused = paused !== pauses;
+      return pauses && paused;
+    });
+  return { shell, said, opens };
+}
+/** The ticks of a page that is up to date, which follow `from` for so many `seconds`. */
+const onFrom = (from: number, seconds: number) =>
+  Array.from({ length: seconds * 60 }, (_none, index) => from + (index + 1) / 60);
+
+test('a page that catches up opens no desk for a search closed long ago, though the link stalls over it', () => {
+  const { shell, opens } = backOnMission();
+  assert.deepEqual(opens([4, 8, 10], true), []);
+  // It has taken all it heard, and plays on by itself until the room says more.
+  assert.deepEqual(opens(onFrom(10, 1.5), true), []);
+  assert.deepEqual(opens([15, 19, ...onFrom(19, 3)], false), []);
+  assert.equal(shell.route, '');
+});
+
+test('a search still open once the page has caught up opens its desk, and only once', () => {
+  const { shell, opens } = backOnMission();
+  assert.deepEqual(opens([4, 8, 10], true), []);
+  assert.equal(opens(onFrom(10, 3), true).length, 1);
+  assert.equal(shell.route, 'paused');
+  shell.choose({ kind: 'resume' });
+  assert.deepEqual(opens(onFrom(13, 3), true), []);
+  assert.equal(shell.route, '');
+});
+
+test('a pack open as the link was lost shows what the room has while the page catches up', () => {
+  const { shell, said, opens } = backOnMission();
+  assert.equal(opens([1], true).length, 1);
+  opens([5], false);
+  assert.ok(said.some((message) => message.kind === 'cargoView' && message.cargo.revision === 2));
+  shell.stepped({ ...state(2, true, 9, false), dead: true }, []);
+  assert.equal(shell.route, '');
 });

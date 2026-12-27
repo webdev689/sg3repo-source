@@ -497,3 +497,56 @@ test('a failed army releases its picture and cannot be locked in until retry suc
   await map();
   assert.equal(ask({ action: 'lock', squad: [] }), false);
 });
+
+test('one whose map did not load is told what they can do: whoever leads chooses the mission again, a guest views it again', async () => {
+  for (const [leads, words] of [
+    [true, 'The map did not load. Choose the mission again.'],
+    [false, 'The map did not load. Go back and view the mission again.'],
+  ] as const) {
+    let fails = true;
+    const room = new Room(),
+      armies = () => (fails ? Promise.reject(new Error('offline')) : Promise.resolve()),
+      { shell, briefing, ask, map, said } = planning(room, { leads, armies });
+    briefing.open(shell, site);
+    room.rally = rallyOf(leads ? 1 : 2, [mate(1), mate(2)], { planned: { ...planned, level: 1 } });
+    ask();
+    await new Promise(setImmediate);
+    assert.deepEqual(said.at(-1), { failed: words });
+    fails = false;
+    if (leads) ask({ action: 'mission', mission: 'open', level: 1 });
+    else {
+      ask({ action: 'leave' });
+      briefing.open(shell, site);
+      ask();
+    }
+    await map();
+  }
+});
+
+test('where no ground fits a mission, only whoever leads is told to choose, and Defense only where its front has one', () => {
+  const nowhere = { ...site, at: 'kestrel/nowhere' },
+    fronts = {
+      contest: { attacker: 'Jovian', defender: 'Dorset' },
+      siege: { attacker: 'Lattice', defender: 'Jovian' },
+    } as const;
+  for (const [front, mission, next] of [
+    [null, 'open', 'Choose Defense, or another landing site.'],
+    ['siege', 'open', 'Choose Defense, or another landing site.'],
+    ['siege', 'hold', 'Choose another landing site.'],
+    ['contest', 'conquest', 'Choose another landing site.'],
+  ] as const) {
+    const war = front && (warWith({ region: nowhere.at, ...fronts[front] }) as Reported),
+      { said, shell, briefing, ask } = planning(null, { link: { war, hour: HOUR_NOW } });
+    briefing.open(shell, nowhere);
+    ask({ action: 'mission', mission, level: 1 });
+    assert.deepEqual(said.at(-1), { failed: `This site has no room for that mission. ${next}` });
+  }
+
+  const room = new Room(),
+    { said, shell, briefing, ask } = planning(room, { leads: false });
+  briefing.open(shell, site);
+  room.rally = rallyOf(2, [mate(1), mate(2)], { planned: { ...planned, kind: 'conquest' } });
+  ask();
+  const words = 'This site has no room for that mission. Wait for your leader to choose another.';
+  assert.deepEqual(said.at(-1), { failed: words });
+});

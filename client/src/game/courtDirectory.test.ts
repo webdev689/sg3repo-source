@@ -119,7 +119,10 @@ test('the location plate captures the click before look, boarding or an interact
   const holding = frame([pointer(row, 'down', 'mouse')], null, BOARD_SECONDS);
   const closing = frame([pointer(row, 'up', 'mouse'), key('w'), key('e')]);
   assert.equal(closing.city?.target, row.target);
-  for (const result of [opening, hovering, holding, closing, frame([], null, BOARD_SECONDS)]) contained(result);
+  for (const result of [opening, hovering, holding, closing]) contained(result);
+  const { z, sprint, ...after } = frame([], null, BOARD_SECONDS);
+  assert.deepEqual([z, sprint], [1, true], 'W and Shift are down still');
+  contained({ ...after, z: 0, sprint: false });
   assert.deepEqual(actions, []);
   assert.equal(frame([key('e')]).use, true);
   frame([key('n')]);

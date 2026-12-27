@@ -193,14 +193,21 @@ export class Briefing {
       const current = this.active && request === this.picture;
       if (!current || image.status === 'rejected' || army.status === 'rejected') {
         if (image.status === 'fulfilled') image.value.close();
-        if (current) this.say({ failed: 'The map did not load. Choose the mission again.' });
+        const words = this.leads
+          ? 'The map did not load. Choose the mission again.'
+          : 'The map did not load. Go back and view the mission again.';
+        if (current) this.say({ failed: words });
         return;
       }
       this.drop = landsAt(made, this.chosen);
       [this.made, this.shown] = [made, true];
       this.say({ map: { ...map, picture: image.value }, drop: this.drop });
     } catch {
-      this.say({ failed: 'This site has no room for that mission. Choose Defense, or another landing site.' });
+      const front = this.link?.war && frontAt(this.link.war, named.at),
+        defense = named.kind !== 'hold' && (!front || kindsOf(front).includes('hold')),
+        chooses = defense ? 'Choose Defense, or another landing site.' : 'Choose another landing site.',
+        next = this.leads ? chooses : 'Wait for your leader to choose another.';
+      this.say({ failed: `This site has no room for that mission. ${next}` });
     }
   }
 

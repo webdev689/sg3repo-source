@@ -62,23 +62,18 @@ test('a soldier picked goes to the chosen pad, the next empty one after it, and 
   assert.deepEqual(pads, { on: ['e', 'a', 'f', 'd'], chosen: 3 });
 });
 
-test('those on the pads go down in their order with their own guns, the player’s as their file has it fitted', () => {
+test('those on the pads go down in their order, each with their own gun and pack', () => {
   const crew = crewOf([]);
   const pads = { on: ['d', null, 'a', null], chosen: 1 };
   const pack = { width: 5, height: 4, items: [{ id: 'i1', kind: 'frag', tier: 0, count: 2, x: 0, y: 1 }] };
   Object.assign(crew.crew[0]!, { pack });
   assert.deepEqual(
-    goersOf(pads, crew).map(({ pack }) => pack),
-    [undefined, pack],
-  );
-  assert.deepEqual(
-    goersOf(pads, crew, { foundry: 'Dorset', variant: 3, sight: 1 }).map(({ record, gun }) => [record.id, gun]),
+    goersOf(pads, crew).map(({ record, gun, pack }) => [record.id, gun, pack]),
     [
-      ['d', { foundry: 'Dorset', variant: 3, sight: 1 }],
-      ['a', { foundry: 'Dorset', variant: 0, sight: 0 }],
+      ['d', { foundry: 'Dorset', variant: 3, sight: 0 }, undefined],
+      ['a', { foundry: 'Dorset', variant: 0, sight: 0 }, pack],
     ],
   );
-  assert.equal(goersOf(pads, crew, { foundry: 'Dorset', variant: 0, sight: 1 })[1]!.gun.sight, 0, 'a mate’s is theirs');
 });
 
 test('the pads show who stands on them, and the row says where each stands or why they cannot', () => {

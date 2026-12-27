@@ -63,8 +63,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ### Faults found and not mended
 
 - The owner saw the opening's film not play on the live site, and why is not known ([[The Opening]]).
-- At the chart and in Sol Court a gun's buff tiles open nothing, and a key held while the chart closes is heard only
-  once pressed again ([[The Keel and Its Galaxy Map]]).
 - On a link under about 6 Mbit/s the opening leaves no room for the game's art: the wait after the title is long.
 - Another commander's Flamethrower jet bends as the player's own does in first person (`mission/ordnance/stream.ts`).
 - A road's bridge stands over dry ground at Rusk's Last Bore and at Ember's Ash House, both `Lava branches`.

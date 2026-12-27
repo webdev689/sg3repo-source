@@ -48,7 +48,7 @@ test('every mount swaps without destroying its existing grade, applies to the is
   act({ kind: 'fit', gun, item: 'optic', tier: 4 });
   assert.equal(countCargo(get(), 'dot', 2), 1);
   assert.equal(countCargo(get(), 'optic', 4), 0);
-  const deployed = going(muster(open, alias, now)!, [pack], { foundry: 'Jovian', variant: 0, sight: 0 })[0]!;
+  const deployed = going(muster(open, alias, now)!, [pack])[0]!;
   assert.equal(deployed.gun.sight, 2);
   assert.deepEqual(deployed.gun.tuning, { range: 18 });
   const before = get();
@@ -57,7 +57,7 @@ test('every mount swaps without destroying its existing grade, applies to the is
   assert.deepEqual(get(), before);
   act({ kind: 'remove', gun, slot: 'sight' });
   assert.equal(countCargo(get(), 'optic', 4), 1);
-  assert.equal(going(muster(open, alias, now)!, [pack], { foundry: 'Jovian', variant: 0, sight: 2 })[0]!.gun.sight, 0);
+  assert.equal(going(muster(open, alias, now)!, [pack])[0]!.gun.sight, 0);
   act({ kind: 'fit', gun: spare, item: 'scope', tier: 4 });
   assert.deepEqual(get().guns.at(-1)!['attachments'], { sight: { item: 'scope', tier: 4 } });
 });

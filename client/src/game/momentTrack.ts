@@ -8,6 +8,7 @@ import { rifleTravel } from '../mission/hostiles/soldierIssue.ts';
 import { flight } from '../mission/scene/worldLoot.ts';
 import type { MissionEnemy } from '../rules/enemies.ts';
 import type { MissionState } from '../rules/mission.ts';
+import { brokenOff, TOLD } from './runClock.ts';
 
 type Send = (voice: string, pan: number, gain: number) => void;
 type Place = (voice: string, x: number, z: number, half: number) => void;
@@ -83,8 +84,8 @@ export class MomentTrack {
   follow(run: Run, send: Send): void {
     const last = this.last;
     this.last = run;
-    // A run joined, made again or put on to its next scene only sets where the next tick is heard from.
-    if (!last || run.t < last.t || run.step !== last.step || !stageOf(run.step).play) {
+    // A run joined, caught up with, made again or put on to its next scene only sets where the next tick is heard from.
+    if (!last || brokenOff(last.t, run.t, TOLD) || run.step !== last.step || !stageOf(run.step).play) {
       this.walked.clear();
       this.calls.clear();
       this.beat = -Infinity;

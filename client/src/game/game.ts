@@ -66,6 +66,7 @@ import { shipProfiles } from './shipProfiles.ts';
 import { sparked } from './sparks.ts';
 import { commandDeck } from './vesselAccess.ts';
 import { deckCards } from './vesselHud.ts';
+import { holderOf, WalkingKeys } from './walkingKeys.ts';
 import { warmUp } from './warmUp.ts';
 import { Warp } from './warp.ts';
 
@@ -228,7 +229,9 @@ export async function runGame(
         home.visit(shell);
       },
     });
+  const walking = new WalkingKeys(shell);
   platform.onShown((hidden) => {
+    walking.frame([], 'none');
     social?.shown(hidden);
     galaxy.shown(hidden);
     missions.shown(hidden);
@@ -446,6 +449,7 @@ export async function runGame(
         painting = false;
         if (!run) return;
         const away = visiting || home.active || navigating || crossing;
+        walking.frame(events, holderOf(shell, visiting || home.active || crossing, navigating));
         const held = away ? {} : controls(shell, platform.pad);
         if (!away) {
           const { raised } = shell.wrist;

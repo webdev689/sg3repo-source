@@ -66,13 +66,9 @@ export const kept = ({ on, chosen }: Pads, { on: was }: Pads): Pads => ({
   chosen,
 });
 
-/** Those who go down, the player first. `gun` is the one the player's file has, as it is fitted. */
-export const goersOf = ({ on }: Pads, muster: Muster, gun?: ArmoryChoice): Goer[] =>
-  going(muster, on, gun).map(({ person, gun: carried, pack }) => ({
-    record: person,
-    gun: carried,
-    ...(pack && { pack }),
-  }));
+/** Those who go down, the player first. */
+export const goersOf = ({ on }: Pads, muster: Muster): Goer[] =>
+  going(muster, on).map(({ person, gun, pack }) => ({ record: person, gun, ...(pack && { pack }) }));
 
 /** What the squad's step says of who goes, and whether they can: `first` is the player's pad, and `others` how many go
  *  who are not theirs. */
@@ -159,10 +155,10 @@ interface Stood {
 function standing(menu: BriefingMenu, muster: Muster | null | undefined, { on }: Pads): (Stood | undefined)[] {
   if (!muster) return muster === undefined ? [] : [{ ...menu.soldier, gun: menu.gun.fit }];
   const people = new Map(muster.crew.map((each) => [each.person.id, each]));
-  return on.map((id, spot) => {
+  return on.map((id) => {
     const one = id ? people.get(id) : undefined;
     if (!one) return undefined;
-    const [{ record, gun }] = goersOf({ on: spot ? [null, id] : [id], chosen: 0 }, muster, menu.gun.fit) as [Goer];
+    const [{ record, gun }] = goersOf({ on: [id], chosen: 0 }, muster) as [Goer];
     return { record, gun, grade: one.grade, name: record.name, call: record.call, ...(one.pack && { pack: one.pack }) };
   });
 }

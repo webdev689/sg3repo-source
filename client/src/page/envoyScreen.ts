@@ -365,7 +365,6 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     else if (event.repeat && (key === 'Enter' || key === ' ')) event.preventDefault();
   };
   document.addEventListener('keydown', keydown, { signal });
-  document.addEventListener('keyup', (event) => event.stopPropagation(), { signal });
   function pad(tap: (i: number) => boolean) {
     const modal = openModal();
     const back = tap(1) || tap(9);

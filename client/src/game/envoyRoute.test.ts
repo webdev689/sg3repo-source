@@ -173,6 +173,22 @@ test('the desk consumes keyboard, touch, pad, travel and Social until a fresh ac
   assert.deepEqual(messages, [messages[0], null, messages[0]]);
 });
 
+test('a walking key still down as the desk is left walks on at once, and one let go or only pressed there', async () => {
+  const walk = (down: boolean, repeat = false) => ({ kind: 'key', code: 'KeyW', key: 'w', down, repeat }) as const;
+  for (const [there, after, z] of [
+    [[], [], 1],
+    [[walk(false)], [], 0],
+    [[walk(false)], [walk(true, true)], 1],
+  ] as const) {
+    const { draw } = await visit();
+    assert.equal(draw([walk(true)])?.z, 1);
+    draw([key('e')]);
+    assert.equal(draw([...there])?.z, 0);
+    assert.equal(draw([], [leave])?.z, 0);
+    assert.equal(draw([...after])?.z, z);
+  }
+});
+
 test('reconnection dismisses the open envoy exactly once and clears the conversation on the next landing', async () => {
   const { home, shell, draw, land, messages } = await visit();
   draw([key('e')]);
