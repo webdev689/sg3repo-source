@@ -31,7 +31,9 @@ test('the hull crosses over the title and one transparent pixel retires a full-c
   const canvas = { getContext: () => context, width: 1280, height: 720 } as unknown as OffscreenCanvas;
   const made: number[][] = [];
   const foreground = { getContext: () => front } as unknown as OffscreenCanvas;
-  const overlay = { getContext: () => ({ setTransform() {} }) } as unknown as OffscreenCanvas;
+  const scales: number[][] = [];
+  const pen = { setTransform: (...scale: number[]) => scales.push(scale) };
+  const overlay = { getContext: () => pen } as unknown as OffscreenCanvas;
   const encoder = {
     beginRenderPass({
       colorAttachments: [{ view, clearValue }],
@@ -95,4 +97,8 @@ test('the hull crosses over the title and one transparent pixel retires a full-c
   layers.draw(deck, none, 0.25);
   assert.equal(foreground.width, 1280);
   assert.deepEqual(passes.splice(0), ['opaque/shown', 'held/transfer', 'premultiplied/shown']);
+  scales.length = overlay.width = 0;
+  layers.recover();
+  assert.deepEqual([overlay.width, overlay.height], [2080, 2 * REF_SCREEN.height], 'sized again, which clears it');
+  assert.deepEqual(scales, [[2, 0, 0, 2, 0, 0]]);
 });

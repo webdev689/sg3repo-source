@@ -92,8 +92,8 @@ test('all fitted models have matching R5 icons and sound cues', { skip: !stage }
     current = nextOption(book, current, 1);
   }
   assert.equal(Object.keys(book.icons).length, 20);
-  // The fifty-fifth is Rouge's red dot, which only an issued one is fitted with.
-  assert.equal(Object.values(book.icons).flat().length, 55);
+  // Three sights a gun, and a fourth on each of the three sniper rifles.
+  assert.equal(Object.values(book.icons).flat().length, 63);
   // A long gun is drawn whole with every part it takes. Crimson's cells are changed by hand (fittedLayers.ts).
   for (const [foundry, { arms }] of Object.entries(book.founders))
     for (const [family, weapon] of arms.slice(0, 4).entries())
