@@ -580,19 +580,6 @@ fn tracks_pivot_in_place_and_the_squad_climbs_out_only_after_braking() {
 }
 
 #[test]
-fn field_vehicles_cannot_pass_through_intact_buildings_or_the_edge() {
-    let (mut run, id) = range(Frame::Panther, true);
-    manned(&mut run, id);
-    quiet(&mut run, 5., Held { z: 1., ..Held::default() });
-    let stopped = car(&run, id);
-    assert!(stopped.z > 158. && stopped.z < 162., "stopped at {}", stopped.z);
-    assert!(crew(&run, id).gear.expect("detached running gear").condition.sides[0] > 0.);
-    quiet(&mut run, 31., Held { z: -1., ..Held::default() });
-    let edge = car(&run, id);
-    assert!(edge.z > 349. && edge.z + edge.frame.size()[2] <= 354.001, "edge at {}", edge.z);
-}
-
-#[test]
 fn an_unmanned_panther_finds_a_way_round_a_building_to_cover_a_post() {
     let (mut run, id) = range(Frame::Panther, true);
     let mut off = 0.;
@@ -762,6 +749,8 @@ fn a_clear_pad_facing_a_wall_is_not_a_departure_route() {
 mod empty;
 #[path = "mastiff_tests.rs"]
 mod mastiff;
+#[path = "perimeter_tests.rs"]
+mod perimeter;
 
 #[test]
 fn a_hidden_section_does_not_screen_a_visible_flanker_from_the_gunner() {

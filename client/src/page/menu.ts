@@ -12,6 +12,7 @@ import {
   wireSocial,
   wireSettings,
   updateSetting,
+  refreshReturn,
 } from './menuForms.ts';
 import { openAccount, openLocalPilot } from './menuAccount.ts';
 import { PREFS_KEY, readPrefs, withVolume } from '../platform/preferences.ts';
@@ -130,8 +131,7 @@ export class Menus implements Panel {
       this.gesture(event);
       recordKeys(this, event);
     });
-    // The opening can reach the first playable frame entirely through menus.
-    // Carry the player's input method into the HUD before they touch the canvas.
+    // Carry the menu input method into the HUD before the player touches the canvas.
     for (const part of [this.panel, this.part('skip'), this.part('practice')]) {
       part.addEventListener('pointerdown', (event) => {
         this.panel.removeAttribute('data-pad');
@@ -158,6 +158,9 @@ export class Menus implements Panel {
         this.prefs = said.prefs;
         if (said.menu) this.open(said.menu);
         else this.close();
+        return;
+      case 'returnClock':
+        this.paused = refreshReturn(this.panel, this.paused, said.reading);
         return;
       case 'cargoView':
         if (this.paused) this.paused = { ...this.paused, cargo: said.cargo };
@@ -362,8 +365,7 @@ export class Menus implements Panel {
     this.letGo();
     const { kind } = menu;
     const { panel } = this;
-    this.route = kind;
-    panel.hidden = false;
+    [this.route, panel.hidden] = [kind, false];
     this.part('skip').hidden = true;
     const field = ['commission', 'create', 'history', 'account', 'policy'].includes(kind);
     panel.className = (field ? 'field' : kind === 'complete' ? 'end' : 'center') + ' view-' + kind;
@@ -404,7 +406,7 @@ export class Menus implements Panel {
         break;
       case 'clear':
         this.settingGroup = this.part('pauseView3').dataset['category'] ?? 'audio';
-        openConfirm(this, menu);
+        openConfirm(this, menu, this.paused);
         break;
       case 'defeat':
         panel.innerHTML = defeatCard(menu.respawn, this.prefs.story);

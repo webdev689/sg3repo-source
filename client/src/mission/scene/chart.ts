@@ -1,6 +1,7 @@
 import { amber, cap, cut, glow, marker, muted, night, paper } from './watchInk.ts';
 import { yardPlan } from './yardPlan.ts';
 import { fieldPlan, fieldView, scan } from './fieldPlan.ts';
+import { promptArrow } from './prompt.ts';
 import { heading } from './compass.ts';
 import { orders, type Stop } from './watchOrders.ts';
 import { rescueStep } from './rescueGuide.ts';
@@ -288,7 +289,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       w.pins.push({ x: mapX + (x - 60) * fit, y: mapY + (y - 74) * fit, key: i === 0 ? 'focusA' : 'focusB' });
   });
   ctx.save();
-  ctx.translate(across(p.x), down(p.z));
+  ctx.translate(px, py);
   ctx.rotate(p.yaw);
   const fov = ctx.createRadialGradient(0, 0, 0, 0, 0, 52);
   fov.addColorStop(0, '#b9f8ff65');
@@ -310,6 +311,11 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
   ctx.fillStyle = white;
   ctx.fill();
   ctx.restore();
+  if (run.returnToArea && !run.dead && p.hp > 0) {
+    // The chart is north-up. The field prompt is relative to the player's view.
+    const { bearing, left } = run.returnToArea;
+    promptArrow(ctx, px + Math.sin(bearing) * 17, py - Math.cos(bearing) * 17, bearing, left <= 3 ? red : gold);
+  }
   ctx.restore();
   if (w.zoom) {
     // The position readout carries the native third-person pose. The arrow stays

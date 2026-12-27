@@ -325,6 +325,12 @@ impl Run {
             }
             bury(&mut run.host);
         });
+        // Conquest drives its crewed vehicles during the operation. Count time once all hulls and
+        // soldiers have moved and the mission is back in place for any drops on a casualty.
+        if self.operation.is_some() && !self.dead && !self.stage.stand_down {
+            self.check_perimeter();
+            self.others_too(Self::check_perimeter);
+        }
     }
 
     /// How far a mission's ground has taken a body, 0 to 1.
@@ -334,6 +340,7 @@ impl Run {
     }
 
     pub(crate) fn write_operation(&self, out: &mut Writer<'_>) {
+        self.write_perimeter(out);
         if let Some(front) = &self.front {
             front.write(out, self);
         }

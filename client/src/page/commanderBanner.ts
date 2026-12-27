@@ -1,5 +1,7 @@
 // Pause v2 IDs never change. The picker and every banner use the same bare
 // 32px glyphs (16 columns, 10 liveries). Scenes are 192x48 in a 4x4 sheet.
+import { RETURN_LABEL } from '../platform/missionAccess.ts';
+import { plainText } from './starfarerService.ts';
 import { artAt } from '../platform/art.ts';
 import { bannerIds, presets } from '../../../shared/crew/marketBanners.ts';
 export { bannerIds, presetId } from '../../../shared/crew/marketBanners.ts';
@@ -51,9 +53,24 @@ export function fabric(id: number) {
   return `<div class="pFabric" style="${css}" role="img" aria-label="${name} banner"><i></i><b></b></div>`;
 }
 
-export function pauseHeader(location: string, time: string, key: string, book?: BannerBook, live = false) {
+export const liveLabel = (reading?: string | null) => (reading ? RETURN_LABEL + ' · ' + reading : 'Mission live');
+
+export function liveBadge(reading?: string | null) {
+  const status = reading ? ' data-return data-live' : ' data-live';
+  return `<strong class="pPaused"${status}>${plainText(liveLabel(reading))}</strong>`;
+}
+
+export function pauseHeader(
+  location: string,
+  time: string,
+  key: string,
+  book?: BannerBook,
+  live = false,
+  reading?: string | null,
+) {
+  const status = live ? liveBadge(reading) : '<strong class="pPaused">Paused</strong>';
   return `<header class="pHerald">${fabric(bannerChoice(book))}
- <img src="${artAt('pause/logo')}" alt="Stargrim"><strong class="pPaused"${live ? ' data-live>Mission live' : '>Paused'}</strong>
+ <img src="${artAt('pause/logo')}" alt="Stargrim">${status}
  <span class="pLocation">${location}</span><time aria-label="Mission time">${time}</time>
  <button id="continue">Resume${key ? '<kbd>' + key + '</kbd>' : ''}</button></header>`;
 }

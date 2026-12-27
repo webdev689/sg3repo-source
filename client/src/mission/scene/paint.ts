@@ -36,7 +36,7 @@ import {
 } from './frame.ts';
 import { drawFieldUnit, rescueMapButton } from './fieldUnit.ts';
 import { drawPickups, drawWristPickups } from './pickups.ts';
-import { hud } from './hud.ts';
+import { hud, returnWarning } from './hud.ts';
 import { orbitalLayout, orbitalSlots } from './quickOrbitals.ts';
 import { abs, clamp, ease, lostTeam } from './shared.ts';
 import { missionOf } from './missionHud.ts';
@@ -314,6 +314,7 @@ export function paint(frame: Frame): Shown {
   if (s === 'exit' && run.host[0]?.kind === 'bulwark' && u < 1.2) Vault.meter(run.host[0], 1, u);
   if (stageOf(s).play && frame.wrist?.active) {
     drawFieldUnit(frame.wrist);
+    returnWarning(true);
     if (run.loot && !run.dead && s !== 'orbit')
       drawWristPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
     shown.cursor = 'default';

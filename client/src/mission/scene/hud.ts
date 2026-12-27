@@ -10,7 +10,7 @@ import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
 import type { Gun, Step } from '../run.ts';
 import { handsFull } from '../squad.ts';
-import { rect, red, text, white } from './draw.ts';
+import { gold, rect, red, text, white } from './draw.ts';
 import { drawUtilityEffect } from '../arms/utilityEffects.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { drawPlates, platesOf } from './plates.ts';
@@ -43,7 +43,9 @@ import { gunReadings, markFoes } from './conquestGun.ts';
 import { drawPosts } from './conquestHud.ts';
 import { missionHint, missionOf, missionPins, missionStrips } from './missionHud.ts';
 import { drawMates, drawSquad, drawSuccessors, squadHint, squadPins } from './squadHud.ts';
-import { strikeWarnings } from './strikeHud.ts';
+import { RETURN_LABEL, returnReading } from '../../platform/missionAccess.ts';
+import { projection, unitOrigin } from '../wrist.ts';
+import { strikeWarnings, strikeBottom } from './strikeHud.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
 
@@ -113,6 +115,35 @@ function conquestRide(mount: Mount, target: number) {
 }
 /** The HUD of the steps the player moves in. */
 export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orbitalsOpen), ordersOpen = false) {
+  fieldHud(target, orbitalsOpen, orbitalWrist, ordersOpen);
+  returnWarning(false);
+}
+
+/** Above the sights on foot and in every seat. Keep the warning below the wrist projection when it is raised. */
+export function returnWarning(wrist: boolean) {
+  const clock = run.returnToArea;
+  if (!clock || run.dead || run.p.hp <= 0) return;
+  const { left, span, bearing } = clock;
+  const urgent = left <= 3;
+  const [x, y] = unitOrigin(edge);
+  // Below the wrist, the right-hand strip belongs to pickup receipts. In the field a
+  // concurrent strike has an arrow that rotates under its plate, even on a notched screen.
+  const top = Math.max(157 + edge.y, run.works?.length ? strikeBottom() + 3 : 0);
+  drawPrompt(ctx, RETURN_LABEL, {
+    center: x + (wrist ? projection.mapX + projection.mapWidth / 2 : 384),
+    left: wrist ? x + projection.mapX : 222 + edge.l,
+    right: wrist ? x + projection.divider - 24 : (touchMode ? 514 : 546) + edge.r,
+    top: wrist ? Math.min(y + projection.bottom + 12, 432 + edge.b - 36) : top,
+    touch: touchMode,
+    size: 14,
+    tone: urgent ? red : gold,
+    heading: angle(bearing - (wrist ? run.p.yaw : g.cam.yaw)),
+    reading: returnReading(left),
+    progress: left / span,
+  });
+}
+
+function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, ordersOpen: boolean) {
   const phase = rescueStep(run);
   if (phase) return rescueHud(phase);
   const mount = mountOf(run);

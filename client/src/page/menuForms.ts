@@ -14,7 +14,7 @@ import {
 } from '../platform/social.ts';
 import { actionWords, equippedRoster, groupHeading, groupList, playerDetails } from './socialPanel.ts';
 import { commanderTitles, noTitle, type TitleList } from '../../../shared/crew/commanderCareer.ts';
-import { bannerIds, bannerChoice, design, fabric, type BannerBook } from './commanderBanner.ts';
+import { bannerIds, bannerChoice, design, fabric, liveLabel, type BannerBook } from './commanderBanner.ts';
 import { options, style } from '../../../shared/crew/look.ts';
 import { pieceNote } from './commanderWardrobe.ts';
 import { faces } from '../platform/fonts.ts';
@@ -22,13 +22,24 @@ import { starfarerRecord, type Starfarer } from '../../../shared/crew/starfarer.
 import type { Readings } from './starfarerCard.ts';
 import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
 import { relayCard, type Snapshot } from './starfarerRelay.ts';
-import type { Look, Menu } from '../platform/messages.ts';
+import type { Look, Menu, Paused } from '../platform/messages.ts';
 import type { Piece } from '../platform/wardrobe.ts';
 import type { Menus } from './menu.ts';
 import * as forms from './menuText.ts';
 
 /** A portrait whose art failed to load stays blank: the game plays on, and the page reports no fault for it. */
 const blank = () => undefined;
+
+/** Update the visible banner and the snapshot used when the crew or a dialog redraws this menu. */
+export function refreshReturn(panel: ParentNode, paused: Paused | null, value: string | null) {
+  if (!paused?.shared || paused.alone) return paused;
+  const banner = panel.querySelector('[data-live]');
+  if (banner) {
+    banner.toggleAttribute('data-return', !!value);
+    banner.textContent = liveLabel(value);
+  }
+  return { ...paused, returnIn: value };
+}
 
 /** One selector's control: its arrows and swatches move `config[key]` through `list`; `shown` shows what it chose,
  *  each time, and `changed` tells the game, each time the player changes it. The update it does, to call again. */

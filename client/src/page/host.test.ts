@@ -204,6 +204,7 @@ test("the game's word to the menus goes to the menus", async () => {
   const { host, done } = hostWith();
   await started(host);
   host.heard({ kind: 'announce', text: 'Crate opened' });
+  host.heard({ kind: 'returnClock', reading: '2.2 s' });
   host.heard({
     kind: 'menu',
     menu: null,
@@ -211,7 +212,7 @@ test("the game's word to the menus goes to the menus", async () => {
   });
   host.heard({ kind: 'playing', where: 'raum' });
   host.heard({ kind: 'cursor', cursor: 'crosshair' });
-  assert.deepEqual(done, ['menus announce', 'menus menu', 'menus playing', 'menus cursor']);
+  assert.deepEqual(done, ['menus announce', 'menus returnClock', 'menus menu', 'menus playing', 'menus cursor']);
 });
 
 test("the game's word to the title film plays and pauses it, and the page's being hidden reaches the game", async () => {

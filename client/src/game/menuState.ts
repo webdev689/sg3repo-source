@@ -14,7 +14,8 @@ import type { World } from '../mission/operations/world.ts';
 import { soloRoster, type SocialSnapshot } from '../platform/social.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { serviceReadings } from '../platform/fieldSoldier.ts';
-import { debriefed, pauseContext, type Deployment } from '../platform/missionAccess.ts';
+import type { ShellOut } from './shellOut.ts';
+import { debriefed, pauseContext, returnReading, type Deployment } from '../platform/missionAccess.ts';
 import { cargoView } from './cargoView.ts';
 import { missionOf } from '../rules/missionOf.ts';
 import { commands } from '../mission/scene/squadHud.ts';
@@ -131,6 +132,18 @@ export function canDress(run: FieldRun): boolean {
   return pauseContext(run, profile) === 'deployment';
 }
 
+/** Only a Company with another commander keeps playing under the pause menu. */
+function returnIn(run: FieldRun | null): string | null {
+  return run?.returnToArea && !run.dead && run.p.hp > 0 && run.company && run.company.names.length > 1
+    ? returnReading(run.returnToArea.left)
+    : null;
+}
+
+export function syncReturn(out: ShellOut, previous: FieldRun | null, run: FieldRun) {
+  const reading = returnIn(run);
+  if (reading !== returnIn(previous)) out.menus({ kind: 'returnClock', reading });
+}
+
 /** The pause menu's look at `run`, played on `profile` as `played`, its parts named from `kit`. */
 export function pausedOf(
   kit: Kit,
@@ -191,6 +204,7 @@ export function pausedOf(
     ...(intake && { intake }),
     ...(missionOf(run) && { place: missionNames[run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'] }),
     ...(run.company && { shared: true as const }),
+    ...(run.returnToArea && { returnIn: returnIn(run) }),
     ...(run.company?.names.length === 1 && { alone: true as const }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
     ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),

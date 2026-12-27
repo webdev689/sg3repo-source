@@ -197,6 +197,8 @@ export interface Paused extends Partial<ServiceReadings> {
   /** A mission its room runs, which goes on behind the menu, or waits for a player who is on it alone. */
   readonly shared?: true;
   readonly alone?: true;
+  /** The room keeps counting down behind a shared menu. */
+  readonly returnIn?: string | null;
   /** Open the equipped weapon's effects on a direct HUD tap. */
   readonly inspectBuffs?: boolean;
   readonly kind: 'paused';
@@ -520,6 +522,8 @@ export type MenuSaid =
   | { readonly kind: 'portrait'; readonly picture: ImageBitmap }
   /** The equipped character in the pause hangar. */
   | { readonly kind: 'cargoView'; readonly cargo: CargoView }
+  /** Only the live countdown changes, preserving focus, tabs and the inventory the player is inspecting. */
+  | { readonly kind: 'returnClock'; readonly reading: string | null }
   | { readonly kind: 'pauseActor'; readonly picture: ImageBitmap; readonly soldier?: boolean }
   /** Who is there and whom the player is tied to now, for the open pause menu. */
   | { readonly kind: 'roster'; readonly social: SocialSnapshot }

@@ -1,6 +1,11 @@
 import { stageOf } from './introStage.ts';
 import type { Paused } from './messages.ts';
 
+// The HUD and the live Company menu use the same reading. Round up so the last tick never says zero.
+export const RETURN_LABEL = 'Return to mission area';
+export const returnReading = (left: number) =>
+  (left <= 3 ? (Math.ceil(left * 10) / 10).toFixed(1) : Math.ceil(left)) + ' s';
+
 // Combat controls are available in The Hollow Orbit as well as a Starfarer deployment.
 export function inMission(step: string, practice = false, drill = false): boolean {
   return !practice && !drill && stageOf(step).field;

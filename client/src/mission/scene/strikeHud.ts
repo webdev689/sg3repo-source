@@ -214,7 +214,9 @@ export function strikeWarnings(): boolean {
   name();
   return escape(run.works ?? [], high());
 }
-const high = () => (touchMode ? 98 : 84) + edge.t;
+const high = () => Math.min((touchMode ? 98 : 84) + edge.t, run.returnToArea ? 109 + edge.y : Infinity);
+// The escape arrow rotates 42 px below the plate's top, with an 18 px outline radius.
+export const strikeBottom = () => high() + 42 + 18;
 
 export function strikeHud(open: boolean, orbitalWrist: number, warned: boolean): void {
   if (!open) tag();

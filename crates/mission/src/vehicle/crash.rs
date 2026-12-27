@@ -199,7 +199,7 @@ impl<'a> Ground<'a> {
         })
     }
 
-    /// Where a hull is over ground closed to it or past the mission's edge, if it is. `deep` sums over all its points.
+    /// Where a hull is over ground closed to it, if it is. `deep` sums over all its points.
     fn edge(&self, car: &Vehicle) -> Option<Bump> {
         let land = self.run.land.as_ref()?;
         let plan = car.plan();
@@ -209,12 +209,10 @@ impl<'a> Ground<'a> {
             let [x, z] = core::array::from_fn(|i| {
                 plan.at[i] + plan.axes[0][i] * plan.half[0] * a + plan.axes[1][i] * plan.half[1] * b
             });
-            let out = land.past(x, z);
-            let back = || {
-                let shut = !land.opens(x, z, car.y + ROOF);
-                (shut || car.overhangs(land, [x, z])).then(|| (land.way_back(x, z, plan.at), 0.5))
-            };
-            let Some((way, deep)) = out.or_else(back) else { continue };
+            if land.opens(x, z, car.y + ROOF) && !car.overhangs(land, [x, z]) {
+                continue;
+            }
+            let (way, deep) = (land.way_back(x, z, plan.at), 0.5);
             total += deep;
             let at = [x, car.sill([x, z]) + 0.8, z];
             found.get_or_insert(Bump { id: None, at, way, deep, limit: f64::INFINITY, cost: 0. });

@@ -227,6 +227,8 @@ export interface Pod {
  *  is a flag where the reference kept 0 or 1. */
 export interface MissionState extends MotorState, OrdnanceState {
   readonly land?: LandState;
+  /** Room time in seconds and the world bearing back inside the deployment area. */
+  readonly returnToArea?: { readonly left: number; readonly span: number; readonly bearing: number };
   readonly hold?: HoldState;
   readonly sortie?: SortieState;
   readonly conquest?: ConquestState;

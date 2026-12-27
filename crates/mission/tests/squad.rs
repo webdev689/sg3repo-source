@@ -223,7 +223,12 @@ fn whoever_falls_is_brought_back_by_the_player_for_one_of_the_revives() {
     order(&mut rig, Command::HoldPosition);
     let there = place(&mates(&rig)[0]);
     husk(&mut rig, [there[0], there[1] - 1.5], 1e6);
-    assert!(until(&mut rig, 90., Held { x: 0., z: -1., ..IDLE }, |rig| down(&mates(rig)[0])), "they never fell");
+    // Retreat from the fight, then wait within the mission area.
+    let fallen = |rig: &Rig| down(&mates(rig)[0]);
+    assert!(
+        until(&mut rig, 8., Held { z: -1., ..IDLE }, fallen) || until(&mut rig, 82., IDLE, fallen),
+        "they never fell"
+    );
     rig.run.host.clear();
     let given = number(&squad(&rig), "charges");
     let [x, z] = place(&mates(&rig)[0]);
@@ -338,6 +343,33 @@ fn in_last_stand_the_player_goes_on_as_one_still_standing() {
     quiet(&mut rig, 2., Held { z: -1., ..IDLE });
     let left = mates(&rig).into_iter().find(|mate| number(mate, "slot") == 0.).expect("the first soldier");
     assert!(gap(place(&left), me(&rig)) > 3.);
+}
+
+#[test]
+fn a_casualty_carried_outside_returns_inside_on_release_or_timeout() {
+    let mut rig = deployed(2);
+    quiet(&mut rig, 2., IDLE);
+    spend(&mut rig);
+    fell(&mut rig);
+    rig.act(&Act::Take { slot: 1 });
+    rig.tick(IDLE);
+    let patient = |rig: &Rig| mates(rig).into_iter().find(|mate| number(mate, "slot") == 0.).expect("patient");
+    let [x, z] = place(&patient(&rig));
+    (rig.run.player.x, rig.run.player.z) = (x + 1., z);
+    quiet(&mut rig, 0.1, IDLE);
+    quiet(&mut rig, 2.3, USE);
+    rig.run.player.x = 198.;
+    quiet(&mut rig, 0.1, IDLE);
+    assert!(place(&patient(&rig))[0] > 196.);
+    let carrying = rig.run.clone();
+    for (held, seconds) in [(USE, 2.1), (IDLE, 10.)] {
+        rig.run = carrying.clone();
+        quiet(&mut rig, seconds, held);
+        let left = patient(&rig);
+        assert_eq!(text(left.get("fall").expect("casualty"), "state"), "down");
+        assert!((192. ..196.).contains(&place(&left)[0]));
+        assert_eq!(down(&squad(&rig)), seconds >= 10.);
+    }
 }
 
 #[test]

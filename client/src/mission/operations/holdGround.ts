@@ -200,7 +200,7 @@ export function holdGround(region: Region, level: number, field = localLine(regi
   const { seed } = region,
     place = heldPlace(region)!,
     near = reach - apron / 2;
-  // Only what stands on the ground the rules are given.
+  // Plan the town before adding the terrain and cover beyond its mission line.
   const parts = partsWithin(
     region,
     place,
@@ -221,8 +221,8 @@ export function holdGround(region: Region, level: number, field = localLine(regi
       true,
     );
   return {
-    ...{ field, positions, region, place, parts, hold, samples, facing: hold.landing.turn },
-    land: samples.land(hold.sides, parts),
+    ...{ field, positions, region, place, hold, samples, facing: hold.landing.turn },
+    ...samples.survey(hold.sides, parts),
     orders: ordersOf(hold, seed, level, field, positions),
   };
 }

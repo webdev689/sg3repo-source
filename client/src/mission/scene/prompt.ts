@@ -33,7 +33,7 @@ export function promptParts(line: string) {
   });
 }
 
-function arrow(ctx: Ctx, x: number, y: number, heading: number, tone: string) {
+export function promptArrow(ctx: Ctx, x: number, y: number, heading: number, tone: string) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(heading);
@@ -107,7 +107,7 @@ export function drawPrompt(ctx: Ctx, line: string, look: PromptLook) {
   if (reading) {
     if (heading !== undefined) {
       rule();
-      runs.push({ width: 10, gap: 9, paint: (x) => arrow(ctx, x + 5, mid, heading, tone) });
+      runs.push({ width: 10, gap: 9, paint: (x) => promptArrow(ctx, x + 5, mid, heading, tone) });
     }
     write(reading, size - 1, 'DM', tone, 9);
   }

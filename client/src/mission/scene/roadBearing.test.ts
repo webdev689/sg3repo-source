@@ -7,6 +7,8 @@ import { pantherLine } from '../../platform/panthers.ts';
 import { roadBearing, roadCall, transmatGuide } from './guidance.ts';
 import { orders } from './watchOrders.ts';
 import { edges, REF_SCREEN, screenOf } from './screen.ts';
+import { unitOrigin, projection } from '../wrist.ts';
+import { wristFeedBounds } from './pickups.ts';
 import { setFrame, type Frame } from './frame.ts';
 
 test('the pilot west of the ring sees the lead cross left to right, not a pointer to a parked vehicle', () => {
@@ -57,7 +59,8 @@ registerHooks({
           }
         : next(specifier, context),
 });
-const { hud } = await import('./hud.ts');
+const { hud, returnWarning } = await import('./hud.ts');
+const { strikeBottom } = await import('./strikeHud.ts');
 
 function fieldCanvas() {
   const labels: string[] = [];
@@ -163,4 +166,44 @@ test('one needle inside the wave rail, with no world projection, even facing awa
   assert.ok(labels.some((s) => s.includes('WAVE 03')));
   assert.ok(labels.includes('2 S'));
   assert.ok(!labels.some((s) => s.includes('PANTHERS')));
+});
+
+test('the return arrow follows the camera on foot and the soldier on the wrist, clear of the sights', () => {
+  const phone = screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] });
+  const notched = { width: 768, height: 432, safe: [10, 50, 35, 22] as const };
+  const tablet = screenOf({ width: 1024, height: 768, ratio: 1 });
+  const wide = screenOf({ width: 3440, height: 1440, ratio: 1 });
+  for (const screen of [REF_SCREEN, phone, notched, tablet, wide]) {
+    for (const wrist of [true, false]) {
+      const { ctx, labels, turns, origins } = fieldCanvas();
+      const edge = edges(screen);
+      const p = { hp: 100, yaw: Math.PI / 2 };
+      const clock = { left: 9.98, span: 10, bearing: Math.PI / 2 };
+      const run = { p, returnToArea: clock, works: [{}] };
+      const frame = {
+        ctx,
+        screen,
+        run,
+        g: { cam: { yaw: 0 } },
+        touchMode: screen === phone || screen === notched,
+        padMode: screen === wide,
+      };
+      setFrame(frame as unknown as Frame);
+      returnWarning(wrist);
+      assert.deepEqual(turns, [wrist ? 0 : Math.PI / 2]);
+      assert.ok(labels.includes('Return to mission area') && labels.includes('10 s'));
+      const top = origins[0]![1]!;
+      if (wrist) {
+        const [, y] = unitOrigin(edge);
+        const feed = wristFeedBounds(edge);
+        assert.ok(top >= y + projection.bottom + 5 && top + 34 < 432 + edge.b);
+        // The reading and final padding extend 5 + 9 + 24 + 10 pixels past the arrow's pivot.
+        assert.ok(origins[0]![0]! + origins[1]![0]! + 48 < feed.right - feed.width * feed.scale);
+      } else assert.ok(top > strikeBottom() && top + 34 < 216 + edge.y);
+      labels.length = 0;
+      p.hp = 0;
+      returnWarning(wrist);
+      assert.equal(labels.length, 0);
+    }
+  }
 });

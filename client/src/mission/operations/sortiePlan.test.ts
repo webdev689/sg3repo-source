@@ -10,6 +10,8 @@ import { footing } from './footing.ts';
 import { chartPixels } from './groundChart.ts';
 import { distance, random } from './land.ts';
 import { landing } from './landings.ts';
+import { buildings, pitch, solids } from './missionGround.ts';
+import { groundFor, survey } from './missionAt.ts';
 import { generateRegion } from './regions.ts';
 import { sortieGround } from './sortieGround.ts';
 import { difficulties } from '../../platform/difficulty.ts';
@@ -74,6 +76,70 @@ test('a mission goes to the circles with the most ground to walk, on a region of
     for (const [n, share] of walked.slice(few).entries())
       assert.ok(share <= near && share <= (walked[few + n - 1] ?? 1), `${wide}: ${n}`);
   }
+});
+
+test('the return area has real ground and cover but no new landing sites', () => {
+  const { plan, seed } = made[0]!,
+    { ground, centre, region } = plan,
+    { land, parts } = sortieGround(plan, seed, firstDrop(plan)),
+    packet = new DataView(land.buffer, land.byteOffset, land.length),
+    west = packet.getInt32(4, true) / 1000,
+    north = packet.getInt32(8, true) / 1000,
+    side = packet.getInt32(16, true),
+    steep = footing(region);
+  assert.equal(packet.getInt32(20, true), side);
+  assert.ok(side <= 2049 && parts.length <= solids);
+  assert.ok(new Set(parts.flatMap((p) => (p.built ? [p.built.of] : []))).size <= buildings);
+  assert.ok(parts.some((part) => distance(part, centre) > radius + 12 && distance(part, centre) < edge + 96));
+  for (const [dx, dz] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ] as const) {
+    const x = centre.x + dx * (edge + 96),
+      z = centre.z + dz * (edge + 96),
+      col = (x - west) / pitch,
+      row = (z - north) / pitch,
+      id = row * side + col,
+      y = region.height(x, z);
+    assert.ok(Math.min(col, row) >= 0 && Math.max(col, row) < side);
+    assert.equal(packet.getInt16(24 + 2 * id, true), Math.round(y * 100));
+    assert.equal(land[24 + 2 * side * side + id]! & 1, Number(y < -0.5 || steep(x, z)));
+    assert.equal(ground.refuses(ground.near({ x, z }), Infinity), 'Past the edge');
+  }
+});
+
+test('Lost Harbor has ten seconds of Panther travel on all sides, including the hills beyond its eastern seam', () => {
+  const made = survey({ at: 'calyx/lost-harbor', kind: 'open', day: 20_000, won: 1, level: 2, cause: null });
+  assert.ok(made.kind === 'open');
+  const { centre } = made.plan,
+    { land, region } = groundFor(made, { x: 1004, z: 144 }),
+    packet = new DataView(land.buffer, land.byteOffset, land.length),
+    west = packet.getInt32(4, true) / 1000,
+    north = packet.getInt32(8, true) / 1000,
+    across = packet.getInt32(16, true),
+    along = packet.getInt32(20, true),
+    east = west + (across - 1) * pitch,
+    south = north + (along - 1) * pitch;
+  assert.equal(centre.x + edge, region.radius - 6);
+  assert.ok(Math.min(centre.x - west, east - centre.x, centre.z - north, south - centre.z) >= edge + 10 * 28 + 4);
+  const steep = footing(region);
+  // From the seam fan to the 32 m mountain mesh. Preserve both grade and deep water.
+  let open = 0,
+    closed = 0;
+  for (let z = centre.z - 224; z <= centre.z + 224; z += pitch) {
+    for (let x = region.radius + pitch; x <= east; x += pitch) {
+      const id = (x - west) / pitch + ((z - north) / pitch) * across,
+        y = region.height(x, z);
+      const shut = y < -0.5 || steep(x, z);
+      if (shut) closed++;
+      else open++;
+      assert.equal(packet.getInt16(24 + id * 2, true), Math.round(y * 100));
+      assert.equal(land[24 + across * along * 2 + id]! & 1, Number(shut));
+    }
+  }
+  assert.ok(open && closed);
 });
 
 test('the rules take the mission of each kind of land, and the soldier stands where the map said', () => {

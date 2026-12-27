@@ -550,12 +550,17 @@ impl Run {
         self.shake = max(self.shake, 0.14);
         let loss = before - self.player.hp;
         self.felt([x, z], loss);
-        self.service.damage += loss;
-        self.count_harm(None, loss, cause);
         self.panned("hit", self.pan(x, z));
         if !self.badly_hurt(before) && self.badly_hurt(self.player.hp) {
             self.sound("trauma");
         }
+        self.record_loss(loss, cause);
+    }
+
+    /// Health actually lost, after armour and difficulty, and the squad's usual recovery rules.
+    pub(crate) fn record_loss(&mut self, loss: f64, cause: Cause) {
+        self.service.damage += loss;
+        self.count_harm(None, loss, cause);
         if self.player.hp == 0.0 {
             self.service.downs += 1;
             self.drop_player();

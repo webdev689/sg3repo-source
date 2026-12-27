@@ -180,18 +180,18 @@ impl Way {
     /// there is no way, or none left to go.
     fn toward(&self, land: &Land, x: f64, z: f64) -> Option<[f64; 2]> {
         let start = land.nearest(x, z);
-        let (at, turns) = self.onward(land, [x, z], start)?;
+        let (at, turns) = self.onward(land, [x, z], start, RADIUS)?;
         (turns || at != start).then(|| land.place(at))
     }
 
     /// The sample to head for from one of them, and whether that is for a corner.
-    fn onward(&self, land: &Land, from: [f64; 2], start: usize) -> Option<(usize, bool)> {
+    fn onward(&self, land: &Land, from: [f64; 2], start: usize, pad: f64) -> Option<(usize, bool)> {
         let mut at = start;
         for _ in 0..AHEAD {
             let Some(&(dx, dz, _)) = STEPS.get(usize::from(self.next[at])) else { break };
             let next = land.step_from(at, dx, dz)?;
             // Round a corner no straight walk clears, by the sample before it.
-            if !land.straight(from, land.place(next), RADIUS) {
+            if !land.straight(from, land.place(next), pad) {
                 return Some((at, true));
             }
             at = next;
@@ -230,10 +230,14 @@ impl Land {
     /// Where to head from here to be on a road, as `toward`. From beside it, by whichever sample that can be walked to
     /// is the furthest along it, so that whoever goes round a corner never turns back at it.
     pub(crate) fn along_road(&self, road: &Road, at: [f64; 2]) -> Option<[f64; 2]> {
-        let way = &road.0;
-        let start = self.doors(at).into_iter().min_by_key(|&sample| way.cost[sample])?;
+        self.along_way(&road.0, at, RADIUS)
+    }
+
+    /// A position can be reachable even when its nearest sample is in a wall.
+    pub(super) fn along_way(&self, way: &Way, at: [f64; 2], pad: f64) -> Option<[f64; 2]> {
+        let start = self.doors_for(at, pad).into_iter().min_by_key(|&sample| way.cost[sample])?;
         let &(dx, dz, _) = STEPS.get(usize::from(way.next[start]))?;
-        let (to, _) = way.onward(self, at, start)?;
+        let (to, _) = way.onward(self, at, start, pad)?;
         let [x, z] = self.place(start);
         // Whoever stands right on a sample can take the step from it, however near it goes by something.
         let there = to == start && hypot(&[x - at[0], z - at[1]]) < 0.3;
@@ -288,6 +292,11 @@ impl Land {
         let before = self.field.broken();
         self.field.raze(id);
         self.reopen(before);
+    }
+
+    /// A field has routes once the mission has chosen where everyone can make for.
+    pub(super) fn charted(&self) -> bool {
+        !self.way.steps.is_empty()
     }
 
     /// Whether the mission's own place can be reached from here.

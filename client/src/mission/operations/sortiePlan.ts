@@ -16,7 +16,7 @@ import { yardNames } from './townPlan.ts';
 
 /** How far a mission reaches from its middle, metres. */
 export const radius = 400;
-/** The squad goes no further than this, inside the ground the rules are given. */
+/** Crossing this line starts the return countdown. */
 export const edge = radius - 6;
 
 export interface Spot extends XZ {

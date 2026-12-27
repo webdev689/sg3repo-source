@@ -171,7 +171,6 @@ impl Run {
             return spots.map(foot).into_iter().filter(clear).find(|&[x, y, z]| {
                 (y - car.y).abs() < LEVEL
                     && self.vacant(0.5, |by, on| hypot(&[by - x, on - z]))
-                    && land.past(x, z).is_none()
                     && land.straight([car.x, car.z], [x, z], 0.15)
             });
         }
@@ -197,8 +196,7 @@ impl Run {
                 let far = long + 0.9 + f64::from(n / 16);
                 let [x, _, z] = car.point([side * far * libm::cos(turn), 0., far * libm::sin(turn)]);
                 let y = land.height(x, z);
-                if land.past(x, z).is_none()
-                    && !car.overhangs(land, [x, z])
+                if !car.overhangs(land, [x, z])
                     && land.stands(x, y, z, 0.4)
                     && self.hull_at(x, z, 0.4, y) == 0.
                     && self.vacant(0.5, |by, on| hypot(&[by - x, on - z]))

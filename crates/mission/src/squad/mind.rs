@@ -151,7 +151,9 @@ pub(super) fn beside(land: &Land, me: [f64; 2], heading: f64, n: usize) -> Optio
         let bearing = heading + turn;
         [me[0] + out * libm::sin(bearing), me[1] - out * libm::cos(bearing)]
     });
-    places.into_iter().find(|&spot| land.free(spot[0], spot[1], 0.4) && land.straight(me, spot, ROOM))
+    places
+        .into_iter()
+        .find(|&[x, z]| land.past(x, z).is_none() && land.free(x, z, 0.4) && land.straight(me, [x, z], ROOM))
 }
 
 impl Mate {
@@ -320,7 +322,23 @@ impl Squad {
         let target = self.mates[at].mind.target;
         let target = run.host.iter().position(|foe| Some(foe.id) == target && foe.hp > 0. && !foe.phased());
         self.mend(run, at, target, dt);
-        let goal = self.goal(run, at, door);
+        // A disconnect or a dismount can hand us a soldier already beyond the line. Take the
+        // return route immediately, even under fire. A hold order there resumes on safe ground.
+        let here = self.mates[at].at();
+        let goal = if let Some(back) = run.land.as_ref().and_then(|land| land.return_target(here)) {
+            self.mates[at].mind.steer = back;
+            Goal { pad: None, at: back, slack: 0.1, hurry: true, bent: true }
+        } else {
+            let mut goal = self.goal(run, at, door);
+            if let Some(back) = run.land.as_ref().and_then(|land| land.return_target(goal.at)) {
+                goal.pad = None;
+                goal.at = back;
+                if matches!(self.mates[at].order, Order::Hold(_)) {
+                    self.mates[at].order = Order::Hold(here);
+                }
+            }
+            goal
+        };
         if !self.stair_walk(run, at, goal, target, laden, dt) {
             self.walk(run, at, goal, target, look, laden, dt);
         }
@@ -395,6 +413,9 @@ impl Squad {
             && land.sees(&run.damage, [x, feet + 1., z], [tx, to[1] + 1., tz]);
         let step = if close { 0. } else { pace * dt };
         let Some([nx, ny, nz]) = mate.mind.guide.walk(land, from, to, pad, RADIUS, step, run.t) else { return false };
+        if land.past(nx, nz).is_some() && land.past(x, z).is_none() {
+            return false;
+        }
         let walked = apart([x, z], [nx, nz]);
         mate.mind.moving = walked > 0.;
         mate.mind.steer = [nx, nz];
@@ -498,6 +519,11 @@ impl Squad {
             let found = round.map(|(side, turn)| (side, aside(turn))).find(|&(_, place)| fits(place));
             let (side, place) = found.unwrap_or((-side, here));
             (self.mates[at].mind.side, [x, z]) = (side, place);
+        }
+        // Momentum, elbow room and backing off an enemy must not walk an autonomous soldier
+        // across the line. A soldier already out can still skirt an obstacle on the way back.
+        if land.past(x, z).is_some() && land.past(here[0], here[1]).is_none() {
+            [x, z] = here;
         }
         let went = apart(here, [x, z]);
         let mate = &mut self.mates[at];

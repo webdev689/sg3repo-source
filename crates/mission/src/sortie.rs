@@ -370,7 +370,7 @@ impl Sortie {
 
     pub(crate) fn put_down(&mut self, run: &mut Run) {
         if let Some(id) = self.carrying[run.seat].take() {
-            self.jobs[id].cell = [run.player.x, run.player.z];
+            self.jobs[id].cell = run.inside_position().unwrap_or([run.player.x, run.player.z]);
         }
     }
 

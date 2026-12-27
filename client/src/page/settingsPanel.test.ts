@@ -4,6 +4,7 @@ import { readPrefs } from '../platform/preferences.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { design, fabric, collection, bannerChoice, bannerStyle } from './commanderBanner.ts';
+import { refreshReturn } from './menuForms.ts';
 import { artAt } from '../platform/art.ts';
 import { settingsPanel, settingSlider, settingToggle, fill, reading } from './settingsPanel.ts';
 
@@ -77,4 +78,30 @@ test('the menu says a mission goes on behind it only where a squad is on it', ()
     assert.match(waits, />Paused</);
     assert.doesNotMatch(waits, /Mission live|fights on/);
   }
+});
+
+test('the Company header follows the live timer, including a crew redraw and a return inside', () => {
+  const mission = deployedAt('operation', { shared: true, returnIn: '10 s' });
+  const banner = {
+    textContent: '',
+    toggleAttribute: (name: string, active: boolean) => {
+      assert.equal(name, 'data-return');
+      return active;
+    },
+  };
+  const panel = {
+    querySelector: (selector: string) => {
+      assert.equal(selector, '[data-live]');
+      return banner;
+    },
+  } as unknown as ParentNode;
+  const prefs = readPrefs(null, false);
+  assert.match(pausedCard(mission, prefs), /data-return data-live>Return to mission area · 10 s</);
+  const current = refreshReturn(panel, mission, '2.2 s')!;
+  assert.equal(banner.textContent, 'Return to mission area · 2.2 s');
+  assert.match(pausedCard(current, prefs), /data-return data-live>Return to mission area · 2\.2 s</);
+  const inside = refreshReturn(panel, current, null)!;
+  assert.equal(banner.textContent, 'Mission live');
+  assert.doesNotMatch(pausedCard(inside, prefs), /data-return/);
+  assert.doesNotMatch(pausedCard({ ...mission, alone: true }, prefs), /data-return|Return to mission area/);
 });
