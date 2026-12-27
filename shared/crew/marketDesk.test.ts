@@ -21,9 +21,9 @@ function order(board: MarketBoard, slot = 0) {
   return { revision: board.revision, key: marketKey(board.items[slot]!.item) };
 }
 
-function setup() {
+function setup(credits = 1200) {
   // A new crew has no Credits: this one has earned some to spend.
-  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits: 1200 })]]);
+  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits })]]);
   let count = 0;
   const open = () => ({
     getItem: (key: string) => records.get(key) ?? null,
@@ -148,7 +148,7 @@ test('the Black Market issues one rolled serial per lot independently of recruit
 });
 
 test('only two rolled Black Market lots are offered and orders recheck pledge, date, funds and limits', () => {
-  const { show, buy, pledge, saved, writes } = setup();
+  const { show, buy, pledge, saved, writes } = setup(450 + 1200);
   pledge('Dorset');
   const rack = show('black');
   const guns = rack.items.filter(({ item }) => item.kind === 'weapon');
@@ -156,7 +156,7 @@ test('only two rolled Black Market lots are offered and orders recheck pledge, d
   for (const { item, price } of guns) {
     assert.ok(item.kind === 'weapon' && item.roll);
     assert.equal(item.id, 'Dorset');
-    assert.equal(price, 300 + item.roll.tier * 150);
+    assert.equal(price, [300, 450, 750, 1200, 2000][item.roll.tier]);
   }
   const before = writes();
   for (const key of ['weapon/Crimson/1', 'weapon/Dorset/0', 'weapon/Dorset/11', 'throwable/Frag'])

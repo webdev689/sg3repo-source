@@ -240,7 +240,7 @@ test('a room’s packs and primary fire reach the account once after reconnect, 
   } as const;
   const team = [{ id: lead.id, call: lead.call, name: lead.name, held: lead.weapon, seat: 0 }];
   const first = [gunIn(before, 1), ...goods];
-  const flight = (n: number, starts = 3 * n) => {
+  const flight = (n: number, starts = 3 * n, level: 1 | 4 = 1) => {
     const result = {
       primary: true,
       won: true,
@@ -263,7 +263,7 @@ test('a room’s packs and primary fire reach the account once after reconnect, 
     };
     const went = { alias: file.alias, seed: 9, ...flownFor(starts, starts + 2) };
     return payOf(
-      { planned, team, result, ended: true },
+      { planned: { ...planned, level }, team, result, ended: true },
       { seat: 0, there: true, went },
       { id: 'field' + n, at: went.until },
     );
@@ -289,7 +289,9 @@ test('a room’s packs and primary fire reach the account once after reconnect, 
   assert.equal(checked.guns.length, home.guns.length);
   for (let i = 5; i < 10; i++) assert.equal(await pays(flight(i)), true);
   const capped = await crew();
-  assert.deepEqual([capped.guns[0]!.level, capped.guns[0]!.xp], [1, 1000]);
+  assert.deepEqual([capped.guns[0]!.level, capped.guns[0]!.xp], [1, 1200], 'nothing past the full bar is lost');
+  await pays(flight(10, 30, 4));
+  assert.equal((await crew()).soldiers[0]!.points, capped.soldiers[0]!.points + 4, 'Grim teaches the most');
 });
 
 test('a reconnect settles more than one report screen of finds once and clears acknowledged manifests', async () => {

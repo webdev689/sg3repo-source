@@ -69,6 +69,9 @@ and Helldivers 2's is longer. So each is matched by hours, not by missions.
 | One mission in four has Shards on it, one find of 10 | 360 for all the looks | 360 | The owner's "very rare finds" ([[Shards Are Very Rare Finds, and Will Be Sold]]) |
 | What a mission pays in Credits and Alloy stays | | | The prices do the work |
 
+What salvage pays, the Black Market's prices, a gun's Materials and the service on harder missions have changed since
+([[The Economy Is a Grind, but Still Manageable]]).
+
 | Call for those who play already | Why |
 | --- | --- |
 | Every soldier's rank, weapon's level and mastery stays exactly as far along as it was, and what was bought stays bought | Nobody loses what they earned |
