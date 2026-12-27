@@ -6,75 +6,17 @@ import { black, dark, iron, steel } from '../wreck/kit.ts';
 import { bone, brass, plate } from '../wreck/insignia.ts';
 import { spike } from '../wreck/crystal.ts';
 import { skin } from '../wreck/skins.ts';
-import { tape, hand } from '../wreck/walkStamps.ts';
-import { gateHeight, gateDepth, type Door, type ExpeditionPlan, type Room, type Site } from './expeditionPlan.ts';
-import { unsealed } from './expeditionPath.ts';
+import type { Room, Site } from './expeditionPlan.ts';
 import { bulkhead } from './shiftHull.ts';
 import { relaySeconds, relayRadius } from './shiftLimits.ts';
 import { evidenceWall } from './shiftEvidence.ts';
 import { random, type XZ } from './land.ts';
-import { amber, alarm, deck, enamel, ice, mouth, pair, wallKit } from './shiftKit.ts';
+import { amber, deck, enamel, ice, pair, wallKit } from './shiftKit.ts';
 
-const captions = { relay: 'NO POWER', roll: 'RECORD LOCK', release: 'FAR SIDE' };
+export { doors } from './shiftDoors.ts';
+
 const glyph = { relay: 'RELAY', roll: 'CREW ROLL', release: 'RELEASE', box: 'RECORDER' };
 const pass = { relay: 'ONLINE', roll: 'COPIED', release: 'OPEN', box: 'READ' };
-
-function pressureDoor(g: G, door: Door, open: boolean) {
-  const { x, z, kind, acrossX } = door;
-  const half = gateDepth / 2;
-  if (!open)
-    g.box(
-      x,
-      deck + gateHeight / 2,
-      z,
-      acrossX ? mouth * 2 : gateDepth,
-      gateHeight,
-      acrossX ? gateDepth : mouth * 2,
-      dark,
-    );
-  for (const s of pair) {
-    const { block, panel, bar } = wallKit(g, x, z, acrossX ? (s === 1 ? 'N' : 'S') : s === 1 ? 'E' : 'W');
-    const col = open ? ice : alarm;
-    for (const side of pair) {
-      block(side * (mouth - 0.079), 3.73, half, 0.162, gateHeight, 0.16, black);
-      block(side * (mouth - 0.079), 1.94, half + 0.11, 0.099, 1.86, 0.072, col);
-      if (open) continue;
-      block(side * mouth * 0.5, 3.68, half + 0.026, mouth - 0.24, 6.97, 0.052, iron);
-      for (const y of [1.48, 4.08, 6.21]) {
-        block(side * mouth * 0.5, y, half + 0.07, mouth - 0.53, 1.78, 0.058, black);
-        panel(skin('wall', y > 3 ? 2 : 1), side * mouth * 0.5, y, half + 0.118, mouth - 0.71, 1.62);
-      }
-      for (const j of [0, 1, 2]) {
-        const y = 2.96 + j * 1.19;
-        bar([side * 2.68, y + 0.83, half + 0.16], [side * 0.31, y, half + 0.16], 0.17, dark);
-        bar([side * 2.68, y + 0.87, half + 0.26], [side * 0.31, y + 0.04, half + 0.26], 0.053, brass);
-      }
-      block(side * 0.124, 3.68, half + 0.18, 0.22, 7.01, 0.24, steel);
-      block(side * 0.056, 3.68, half + 0.31, 0.042, 6.82, 0.039, alarm);
-      block(side * 0.76, 1.54, half + 0.171, 0.56, 0.31, 0.13, black);
-      block(side * 0.76, 1.54, half + 0.26, 0.46, 0.161, 0.041, col);
-    }
-    if (!open) {
-      block(0, 2.56, half + 0.32, 4.47, 1.14, 0.24, black);
-      panel(enamel(captions[kind], amber), 0, 2.58, half + 0.45, 4.08, 0.89);
-      panel(tape(), 0, 0.57, half + 0.36, 5.59, 0.23);
-      panel(hand(2), -1.39, 1.61, half + 0.139, 0.45, 0.65);
-    }
-    block(0, gateHeight - 0.28, half + 0.07, mouth * 2, 0.53, 0.58, black);
-    block(0, gateHeight - 0.31, half + 0.39, 3.12, 0.123, 0.049, col);
-  }
-}
-export function doors(g: G, plan: ExpeditionPlan, status: ExpeditionState, revision: string) {
-  for (const door of plan.doors) {
-    const { x, z, kind } = door;
-    if (Math.hypot(g.cam.x - x, g.cam.z - z) > 55) continue;
-    const open = unsealed(door, status);
-    g.cache('shift/lock/' + kind, () => pressureDoor(g, door, open), revision + '/' + open, 'visible');
-    const s = Math.sign(door.acrossX ? g.cam.z - z : g.cam.x - x);
-    const k = wallKit(g, x, z, door.acrossX ? (s > 0 ? 'N' : 'S') : s > 0 ? 'W' : 'E');
-    for (const side of pair) g.glow(...k.p(side * 2.89, 2, 0.52), 1.32, open ? ice : alarm, 0.42);
-  }
-}
 
 function ring(g: G, at: XZ, r: number, width: number, h: number, col: string, n: number, broken = false) {
   const { x, z } = at;

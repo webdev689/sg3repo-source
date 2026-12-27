@@ -76,6 +76,14 @@ continue along the nearer open passage. Check the district on the sill beneath t
 
 Beyond isolation, look for a second passage around the changing rooms or an approach from the far side of
 the register. An observation window is sealed. The scenery outside it never supplies a route through a wall.
+Move sideways by the sill. The grit should follow the glass, the fittings should cross the distant landmarks
+and the horizon should stay level. Try the same check on an upper landing and at both edges of the glass.
+
+Stand on either side of a sealed passage as another soldier restores power, takes the roll or operates the
+release. Both leaves should retract into the frame with the next chamber already visible through the gap.
+The room permits passage at the instant of release. Step forward during the stroke to check clearance.
+Rejoining an open passage or using steady mode shows the final position immediately. At a bend, cross
+the threshold beside each rail and watch the far wall through the opening.
 On Easy through Grim a normal room can stir with probability 30%, 42%, 52%, 60% or 68%. After a warning ends,
 ordinary room probes wait 18, 15, 12, 10 or 8 seconds. Objective waves can still follow one another.
 

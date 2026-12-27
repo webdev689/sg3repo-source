@@ -366,6 +366,21 @@ export async function renderer(
           b = prev;
         }
       }
+      // A gate can release while a teammate waits beside it. Spread the nearby unseen
+      // chamber's first texture uploads across the approach, without submitting a draw.
+      if (usage === 'unseen' && g.cam.gallery) {
+        let budget = 2;
+        warm: for (const piece of entry.batch.pieces)
+          for (const { tex } of piece.specs) {
+            if (!tex) continue;
+            const ready = textures.get(tex);
+            if (ready) ready.drawn = frames;
+            else {
+              useTex(tex);
+              if (!--budget) break warm;
+            }
+          }
+      }
       if (sunlight && (usage === 'light' || usage === 'both')) casters.push(entry.batch);
       if (usage === 'visible' || usage === 'both') list.push(entry.batch);
     },
@@ -378,7 +393,18 @@ export async function renderer(
     ground: (...corners) => ground(b.plain, ...corners),
     box: (...shape) => box(b.plain, ...shape),
     rod: (p, q, r, c, sides) => rod(b.plain, p, q, r, c, roundly(r, sides)),
-    tile: (c, p, q, r, s, uv) => sheet(group(b.tile, c), p, q, r, s, WHITE, uv),
+    tile(c, p, q, r, s, uv, beyond) {
+      // The ordinary tile pipeline always uses white. A negative first component carries the
+      // virtual distance and leaves two components for the rightward horizontal unit vector.
+      let tint: Rgb = WHITE;
+      if (beyond && beyond > 0) {
+        const x = q[0] - p[0],
+          z = q[2] - p[2],
+          length = Math.hypot(x, z);
+        if (length > 0) tint = [-beyond, x / length, z / length];
+      }
+      sheet(group(b.tile, c), p, q, r, s, tint, uv);
+    },
     sprite(c, x, y, z, w, h, deck, sway, went) {
       // Foliage has neither an eye-ray adjustment nor a strike body. Use those two fields for tint and
       // a one-based cell number instead. Zero is a whole picture from the original herbarium.

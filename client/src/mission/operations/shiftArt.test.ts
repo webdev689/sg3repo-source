@@ -5,7 +5,9 @@ import type { Camera, FieldG, Picture, Point } from '../render/g.ts';
 import { skin, tiles } from '../wreck/skins.ts';
 import { deck, gateDepth, gateHeight, opening, planExpedition } from './expeditionPlan.ts';
 import { evidenceWall } from './shiftEvidence.ts';
-import { alarm, amber, enamel, ice, sides, shale } from './shiftKit.ts';
+import { drift } from './shiftReveal.ts';
+import { random } from './land.ts';
+import { alarm, amber, enamel, ice, sides, shale, wallKit } from './shiftKit.ts';
 import { drawShift } from './shiftArt.ts';
 import { burst } from './shiftBreach.ts';
 import { breachRadius } from './shiftLimits.ts';
@@ -67,6 +69,8 @@ function render() {
     geometry = 0,
     doors = 0;
   const dynamic: number[] = [];
+  const submissions = new Map<string, string>();
+  const panoramas: { key: string; depth: number; texture: Picture; nw: Point; se: Point }[] = [];
   const lamps: (string | number)[] = [];
   let relayHeight = deck;
   const images: { key: string; texture: Picture; nw: Point; se: Point }[] = [];
@@ -82,7 +86,15 @@ function render() {
     cam: eye({ x: 0, z: 0 }),
     tri: check,
     quad: check,
-    tile(texture, nw, ne, se, sw) {
+    tile(texture, nw, ne, se, sw, uv, depth) {
+      if (depth !== undefined) {
+        assert.ok(uv && uv.every(Number.isFinite) && depth > 0);
+        assert.equal(nw[1], ne[1]);
+        assert.equal(sw[1], se[1]);
+        assert.ok(Math.abs(uv[2] - uv[0] - Math.hypot(nw[0] - ne[0], nw[2] - ne[2])) < 1e-5);
+        assert.ok(Math.abs(uv[3] - uv[1] - nw[1] + sw[1]) < 1e-5);
+        panoramas.push({ key: current, depth, texture, nw, se });
+      }
       images.push({ key: current, texture, nw, se });
       check(nw, ne, se, sw);
     },
@@ -104,7 +116,8 @@ function render() {
         doors++;
       check(x, y, z, w, h, d);
     },
-    cache(key, draw, revision) {
+    cache(key, draw, revision, usage) {
+      submissions.set(key, usage ?? 'both');
       if (cache.get(key) === revision) return;
       current = key;
       draw();
@@ -119,6 +132,8 @@ function render() {
       relayHeight = deck + elevation(plan, plan.relay.z);
     },
     made,
+    submissions,
+    panoramas,
     dynamic,
     lamps,
     images,
@@ -126,6 +141,8 @@ function render() {
       const result = { geometry, doors };
       geometry = doors = 0;
       made.length = 0;
+      submissions.clear();
+      panoramas.length = 0;
       dynamic.length = 0;
       lamps.length = 0;
       images.length = 0;
@@ -410,4 +427,73 @@ test('the sill carries the district below the overhang and the cave ramps reuse 
     assert.ok(images.some((m) => m.key === 'shift/passage/' + index && m.texture === mineral));
   }
   assert.equal(rock.size, 3);
+});
+
+test('the sealed chamber is prepared without a draw or a second build on release', () => {
+  const plan = planExpedition(1, 1);
+  const view = render();
+  view.g.cam = eye(plan.exit);
+  const room = plan.rooms.find((r) => r.x === plan.release.x && r.z === plan.release.z)!;
+  const key = 'shift/room/' + room.id;
+  drawShift(view.g, view.g.cam, plan, idle, false);
+  assert.ok(view.made.includes(key));
+  assert.equal(view.submissions.get(key), 'unseen');
+  view.consume();
+  drawShift(view.g, view.g.cam, plan, { ...idle, shortcut: true, t: idle.t + 0.02 }, false);
+  assert.equal(view.submissions.get(key), 'visible');
+  assert.ok(!view.made.includes(key));
+});
+
+test('the distant scene stays square to the local deck when a bay overhangs the next grade', () => {
+  const depths = new Map<string, number>();
+  const directions = new Set<string>();
+  for (let seed = 1; seed <= 18; seed++) {
+    const plan = planExpedition(seed, 1);
+    for (const r of plan.rooms) {
+      const side = lookout(r, plan);
+      if (!side || (directions.has(side) && depths.has(plan.site))) continue;
+      const v = render();
+      v.g.cam = eye(r);
+      drawShift(v.g, v.g.cam, plan, clear, false);
+      const passage = 'shift/room/' + r.id;
+      const bay = v.panoramas.find((m) => m.key === passage && m.nw[1] - m.se[1] > 7);
+      assert.ok(bay);
+      assert.equal(bay.texture, horizon(plan));
+      assert.ok(Math.abs((bay.nw[1] + bay.se[1]) / 2 - deck - elevation(plan, r.z) - 3.345) < 1e-6);
+      depths.set(plan.site, bay.depth);
+      directions.add(side);
+      v.consume();
+      v.g.cam.x += 0.39;
+      drawShift(v.g, v.g.cam, plan, { ...clear, t: clear.t + 0.06 }, false);
+      assert.ok(!v.made.includes(passage));
+    }
+  }
+  assert.ok(depths.get('derelict')! > depths.get('wreck')! && depths.get('wreck')! > depths.get('cave')!);
+  assert.deepEqual(directions, new Set(sides));
+});
+
+test('wrapping a mote at the edge of the pane leaves its neighbours on their own paths', () => {
+  for (const seed of [1, 2, 3, 5, 6, 9]) {
+    const plan = planExpedition(seed, 1);
+    const g = render().g;
+    const k = wallKit(g, 0, 0);
+    const r = random(1807 + seed * 17);
+    const z = -0.48 - r() * 1.88;
+    const speed =
+      ((0.57 + r() * 0.5) / (1 - z)) * (plan.site === 'derelict' ? 0.041 : plan.variant === 2 ? 0.126 : 0.28);
+    const wrap = (1 - r()) / speed;
+    function centres(t: number) {
+      const points: number[] = [];
+      g.box = (x, y, z, w) => {
+        if (w > 0.003) points.push(x, y, z);
+      };
+      drift(k, plan, 6.8, 0, t);
+      return points;
+    }
+    const before = centres(wrap - 0.00025 / speed),
+      after = centres(wrap);
+    assert.ok(before.length >= 9);
+    assert.equal(before.length, after.length);
+    before.forEach((v, i) => assert.ok(Math.abs(v - after[i]!) < 0.02));
+  }
 });

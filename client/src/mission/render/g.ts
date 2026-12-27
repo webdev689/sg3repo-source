@@ -132,7 +132,16 @@ export interface G {
   ): void;
   rod(p: Point, q: Point, r: number, color: Colour, sides?: number): void;
   /** An optional normalised texture rectangle keeps many animated cells or terrain pieces in one batch. */
-  tile(canvas: Picture, p: Point, q: Point, r: Point, s: Point, uv?: readonly [number, number, number, number]): void;
+  tile(
+    canvas: Picture,
+    p: Point,
+    q: Point,
+    r: Point,
+    s: Point,
+    uv?: readonly [number, number, number, number],
+    /** Positive virtual distance behind an upright observation window. UV then gives metres from the horizon centre. */
+    beyond?: number,
+  ): void;
   /** A billboard `w`×`h` standing at its foot; with `deck`, the strip below the deck's height is drawn at the depth
    *  where the eye's ray meets the deck, so claws reaching toward the camera stay in front of the floor. A `Bed` is a
    *  deck that leans, and what lies on one is laid along it. */

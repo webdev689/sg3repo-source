@@ -12,7 +12,7 @@ export function onDeck(view: G, plan: ExpeditionPlan): G {
   const calls: Pick<G, 'box' | 'rod' | 'tile' | 'tri' | 'quad' | 'glow' | 'light' | 'cache'> = {
     box: (x, y, z, ...rest) => view.box(x, y + up(z), z, ...rest),
     rod: (a, b, ...rest) => view.rod(raise(a), raise(b), ...rest),
-    tile: (tex, a, b, c, d, uv) => view.tile(tex, raise(a), raise(b), raise(c), raise(d), uv),
+    tile: (tex, a, b, c, d, uv, beyond) => view.tile(tex, raise(a), raise(b), raise(c), raise(d), uv, beyond),
     tri: (a, b, c, ...rest) => view.tri(raise(a), raise(b), raise(c), ...rest),
     quad: (a, b, c, d, col) => view.quad(raise(a), raise(b), raise(c), raise(d), col),
     glow: (x, y, z, ...rest) => view.glow(x, y + up(z), z, ...rest),

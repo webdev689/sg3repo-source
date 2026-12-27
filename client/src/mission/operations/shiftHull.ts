@@ -8,11 +8,12 @@ import { stamp } from '../wreck/stamps.ts';
 import { timeClock } from './shiftClock.ts';
 import { tape, toolShadows } from '../wreck/walkStamps.ts';
 import { gateHeight, type ExpeditionPlan, type Room, type Side, type Site } from './expeditionPlan.ts';
-import { tier } from './shiftStrata.ts';
-import { horizon, lookout, windowBay, weather } from './shiftVistas.ts';
+import { elevation, tier } from './shiftStrata.ts';
+import { outside, lookout, windowBay, weather } from './shiftVistas.ts';
 import { fault, stone } from './shiftCave.ts';
 import {
   amber,
+  deck,
   dispatch,
   enamel,
   hues,
@@ -178,15 +179,7 @@ function gantry(k: Kit, w: number, h: number, plan: ExpeditionPlan) {
     top = h - 0.54,
     bottom = gateHeight + 1.05;
   if (site !== 'cave') {
-    panel(
-      horizon(plan),
-      0,
-      (top + bottom) * 0.5,
-      0.52,
-      width,
-      top - bottom,
-      site === 'wreck' ? [0, 0.25, 1, 0.709] : [0, 0, 1, 0.425],
-    );
+    outside(k, plan, 0, (top + bottom) / 2, 0.52, width, top - bottom);
     for (const y of [bottom, top]) block(0, y, 0.7, width, 0.28, 0.52, black);
     for (let i = -4; i < 5; i++) {
       const u = (i * width) / 9,
@@ -215,16 +208,7 @@ function gantry(k: Kit, w: number, h: number, plan: ExpeditionPlan) {
     const x = s * (w * 0.27);
     if (site !== 'cave') {
       if (site === 'wreck') panel(dispatch(s < 0), x, 5.42, 0.56, w * 0.24, 3.02);
-      else
-        panel(
-          horizon(plan),
-          x,
-          5.42,
-          0.56,
-          w * 0.24,
-          3.02,
-          s === 1 ? [0.666, 0.52, 0.925, 0.978] : [0.075, 0.52, 0.334, 0.978],
-        );
+      else outside(k, plan, x, 5.42, 0.56, w * 0.24, 3.02);
       for (const y of [3.92, 6.92]) block(x, y, 0.78, w * 0.25, 0.32, 0.5, black);
       const bars = site === 'wreck' ? [-3.34, 3.34] : [-2.08, 0, 2.08];
       for (const dx of bars) block(x + dx, 5.42, 0.74, 0.13, 3.23, 0.38, black);
@@ -253,9 +237,18 @@ function gantry(k: Kit, w: number, h: number, plan: ExpeditionPlan) {
   }
 }
 
-export function shell(g: G, r: Room, plan: ExpeditionPlan) {
+// All layers of an observation bay use the same frame, extent and elevation. The exterior
+// can overhang a slope, so do not project its footings down onto the next walking surface.
+export function observation(g: G, r: Room, plan: ExpeditionPlan) {
+  const side = lookout(r, plan);
+  if (!side) return;
+  const [x, , z] = bulkhead(g, r, side).p(0, 0, 0);
+  const half = Math.min(6.8, (side === 'N' || side === 'S' ? r.w : r.d) / 2 - 3.5);
+  return { side, half, k: wallKit(g, x, z, side, deck + elevation(plan, r.z)) };
+}
+
+export function shell(g: G, r: Room, plan: ExpeditionPlan, bay: ReturnType<typeof observation>) {
   const { site } = plan;
-  const view = lookout(r, plan);
   for (const [i, side] of sides.entries()) {
     const k = bulkhead(g, r, side),
       opened = r.opens.includes(side),
@@ -290,11 +283,11 @@ export function shell(g: G, r: Room, plan: ExpeditionPlan) {
         k.block(0, gateHeight - 0.41, 0.28, 3.34, 0.82, 0.26, black);
         k.panel(enamel(arrow + tier(plan, to.z), amber), 0, gateHeight - 0.41, 0.43, 3.13, 0.74);
       }
-    } else if (view === side) {
-      const half = Math.min(6.8, width / 2 - 3.5);
+    } else if (bay?.side === side) {
+      const { half } = bay;
       field(-width / 2, -half, key);
       field(half, width / 2, key + 5);
-      windowBay(k, plan, r, half);
+      windowBay(bay.k, plan, r, half);
     } else field(-width / 2, width / 2, key);
     if (r.role === 'arrival' && side === 'N') gantry(k, width, r.h, plan);
   }

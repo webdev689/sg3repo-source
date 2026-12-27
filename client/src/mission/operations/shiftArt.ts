@@ -9,10 +9,12 @@ import { puddle } from '../wreck/walkStamps.ts';
 import type { ExpeditionPlan, Hall } from './expeditionPlan.ts';
 import { random } from './land.ts';
 import { amber, deck, ice, mouth, pair, wallKit } from './shiftKit.ts';
-import { crown, plating, seam, shell, slabs } from './shiftHull.ts';
+import { observation, crown, plating, seam, shell, slabs } from './shiftHull.ts';
+import { drift } from './shiftReveal.ts';
 import { overhead, weather } from './shiftVistas.ts';
 import { onDeck, incline } from './shiftGrades.ts';
 import { elevation } from './shiftStrata.ts';
+import { unsealed } from './expeditionPath.ts';
 import { sightlines } from './shiftView.ts';
 import { stores } from './shiftStores.ts';
 import { dressing, life } from './shiftLife.ts';
@@ -82,8 +84,11 @@ function motes(g: G, cam: Camera, plan: ExpeditionPlan, t: number) {
         const drift = (r() * 5 + t * (fall ? 0.31 : 0.051 + 0.021 * r())) % 5;
         const y = deck + 0.12 + (fall ? 5 - drift : drift);
         const z = (j + r()) * size + 0.23 * Math.cos(i * n + t * 0.48);
-        const radius = 0.012 + r() * 0.014;
-        if (Math.hypot(x - cam.x, z - cam.z) < 1.18) continue;
+        const distance = Math.hypot(x - cam.x, z - cam.z);
+        // Keep both ends of the fade within the loaded cell ring, including the lateral drift.
+        const fade = Math.min(1, (distance - 0.83) * 1.6, (size - 0.26 - distance) * 0.52, drift * 3, (5 - drift) * 3);
+        const radius = (0.012 + r() * 0.014) * fade;
+        if (radius < 0.0001) continue;
         g.box(x, y, z, radius, radius, radius, dust);
       }
     }
@@ -97,21 +102,29 @@ export function drawShift(view: FieldG, cam: Camera, plan: ExpeditionPlan, state
   const visible = sightlines(cam, plan, state);
   for (const r of rooms) {
     const { id, x, z, w, d, h } = r;
-    if (!visible.rooms.has(id)) continue;
+    const shown = visible.rooms.has(id);
+    if (!shown && !visible.warmRooms.has(id)) continue;
+    const bay = observation(view, r, plan);
     g.cache(
       'shift/room/' + id,
       () => {
         const kit = wallKit(g, x, z);
         slabs(kit, w, d, h, plan, id);
         overhead(kit, plan, r);
-        shell(g, r, plan);
+        shell(g, r, plan, bay);
         crown(g, r, site, seed + id);
         dressing(g, r, site, seed + id);
         for (const [i, cover] of r.cover.entries()) stores(g, cover, r, site, seed + i + id * 47);
       },
       revision,
-      'visible',
+      shown ? 'visible' : 'unseen',
     );
+    if (!shown) continue;
+    if (bay) {
+      const { k, half } = bay;
+      drift(k, plan, half, id, t);
+      for (const s of pair) view.glow(...k.p(s * half * 0.78, 1.24, 0.59), 2.4, weather(plan)[0], 0.095);
+    }
     work(g, r, state, t, revision, site);
     life(g, r, site, t, steady);
   }
@@ -126,12 +139,13 @@ export function drawShift(view: FieldG, cam: Camera, plan: ExpeditionPlan, state
       revision,
       'visible',
     );
-    if (Math.hypot(hall.x - cam.x, hall.z - cam.z) < 21) {
-      const { x, z } = hall;
-      g.glow(x, deck + 6.21, z, 2.89, site === 'wreck' ? amber : ice, 0.24);
+    const { x, z } = hall;
+    const near = Math.min(1, (30 - Math.hypot(x - cam.x, z - cam.z)) / 13);
+    if (near > 0 && !plan.doors.some((d) => d.x === x && d.z === z && !unsealed(d, state))) {
+      g.glow(x, deck + 6.21, z, 2.89, site === 'wreck' ? amber : ice, 0.24 * near * near * (3 - 2 * near));
     }
   }
-  doors(g, plan, state, revision);
+  doors(g, plan, state, revision, steady);
   motes(g, cam, plan, t);
   if (!burst(g, plan, state, steady))
     view.light(
