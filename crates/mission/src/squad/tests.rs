@@ -154,6 +154,31 @@ fn whoever_goes_down_on_top_of_something_is_brought_back_from_beside_it() {
 }
 
 #[test]
+fn a_squadmate_goes_round_a_long_wall_and_reaches_nobody_through_it() {
+    let ([x, z], idle) = (LIES, crate::Input { held: crate::events::Held::default(), look: None, acts: Vec::new() });
+    for long in [30., 60., 120.] {
+        let mut run = down_on([long, 0.5], 3., 1, false);
+        (run.player.x, run.player.z, run.player.motion.height, run.player.y) = (x, z - 1.75, 12., 13.61);
+        let mate = &mut run.squad.as_mut().expect("a squad").mates[0].body;
+        (mate.x, mate.z) = (x, z + 1.75);
+        let mut ticks = 0;
+        while run.fallen() {
+            assert!(ticks < 60 * 40, "nobody ever got to them round {long} m");
+            ticks += 1;
+            run.host.clear();
+            run.tick(&idle);
+            let _ = run.drain();
+            let squad = run.squad.as_ref().expect("a squad");
+            let off = apart(squad.mates[0].at(), [run.player.x, run.player.z]);
+            assert!(
+                !squad.busy(1) || off <= rules::recovery::REACH,
+                "sees to them from {off} m through {long} m of wall"
+            );
+        }
+    }
+}
+
+#[test]
 fn with_no_revive_left_whoever_lies_up_on_something_is_taken_down_and_carried() {
     let idle = crate::Input { held: crate::events::Held::default(), look: None, acts: Vec::new() };
     for (size, high) in [([1.6, 1.6], 0.9), ([2.4, 6.], 3.), ([9., 9.], 4.)] {

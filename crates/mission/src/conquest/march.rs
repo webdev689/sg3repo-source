@@ -12,7 +12,7 @@ use crate::operation::Operation;
 use crate::parts::{Enemy, Status};
 use crate::rank::{Class, Rank};
 use crate::run::Run;
-use crate::squad::CLIMBS;
+use crate::squad::BY_STAIRS;
 use rules::recovery::REACH;
 
 /// A soldier's run, metres a second, and what a hurt leg leaves of it.
@@ -240,13 +240,16 @@ impl Conquest {
         }
         let to_them = match patient {
             Some((slot, lies)) => {
-                // He stops where they can see him, if there is room, and stays there however they turn.
-                let front = run.before(slot, lies, KNEELS).filter(|&to| land.straight(lies, to, RADIUS));
+                // He stops where they can see him, if there is room there on their own level, and stays however they
+                // turn.
+                let level = |lift: f64| run.body(slot).is_some_and(|body| (lift - body.motion.height).abs() < 1.);
+                let front = run.before(slot, lies, KNEELS);
+                let front = front.filter(|&to| level(land.height(to[0], to[1])) && land.straight(lies, to, RADIUS));
                 let (gap, stops) = (apart(at, lies), front.is_none_or(|to| apart(at, to) < 0.3));
                 if gap < REACH * 0.95
                     && (stops || foe.status == Status::Idle)
                     && land.straight(at, lies, 0.02)
-                    && run.body(slot).is_some_and(|body| (foe.lift - body.motion.height).abs() < 1.)
+                    && level(foe.lift)
                 {
                     gun.facing = libm::atan2(lies[0] - at[0], at[1] - lies[1]);
                     foe.status = Status::Idle;
@@ -450,8 +453,8 @@ impl Conquest {
         self.climb_down(run);
     }
 
-    /// Brings a late medic down beside whoever lies at `at`: where he can walk to them, or else right there. By a
-    /// building's stairs he has longer.
+    /// Brings a late medic down beside whoever lies at `at`: where he can walk to them, or else right there. He has
+    /// longer where he can come by a building's stairs.
     fn hasten(&mut self, run: &mut Run, index: usize, slot: u32, at: [f64; 2]) {
         let Some(march) = self.friends[index].march else { return };
         if march.tends || self.t < march.late {
@@ -459,8 +462,9 @@ impl Conquest {
         }
         let (Some(land), Some(body)) = (run.land.as_deref(), run.body(slot)) else { return };
         let (medic, feet) = (&self.friends[index], body.motion.height);
-        let stairs = land.by_stairs([at[0], feet, at[1]]) || land.by_stairs([medic.x, medic.lift, medic.z]);
-        if stairs && self.t < march.late + CLIMBS {
+        let stairs = land.walk_to(slot, [medic.x, medic.z]).is_finite()
+            && (land.by_stairs([at[0], feet, at[1]]) || land.by_stairs([medic.x, medic.lift, medic.z]));
+        if stairs && self.t < march.late + BY_STAIRS {
             return;
         }
         let [near, far] = DROPS;

@@ -27,7 +27,7 @@ const CLOSES: f64 = 1.5;
 /// Seconds a squadmate may get no nearer to whoever they are sent to, and how many more where stairs lead to either.
 /// From then on they reach further with every second, metres, so that nobody is left lying where there is no way.
 const BALKS: f64 = 4.;
-pub(crate) const CLIMBS: f64 = 20.;
+pub(crate) const BY_STAIRS: f64 = 20.;
 const STRETCHES: f64 = 2.5;
 
 /// What a player's own hands are about in a tick: whom they could help and how, whether E is held, and whether they
@@ -82,7 +82,7 @@ impl Squad {
         let land = run.land.as_deref();
         let mut late = mate.mind.balked - BALKS;
         if late > 0. && land.is_some_and(|land| land.by_stairs(from) || land.by_stairs(to)) {
-            late -= CLIMBS;
+            late -= BY_STAIRS;
         }
         let (flat, more) = (apart(mate.at(), [to[0], to[2]]), max(0., late) * STRETCHES);
         if flat - more > REACH {
@@ -155,8 +155,9 @@ impl Squad {
     pub(super) fn untended(&self, run: &Run) -> Vec<(u32, [f64; 2])> {
         let ours = |slot: u32| {
             let near = |mate: &Mate| self.place(run, slot).is_some_and(|place| apart(mate.at(), place) < HEARS);
-            self.fall(slot).is_some_and(|fall| fall.helper().is_some_and(|id| id != MEDIC))
-                || self.mates.iter().any(|mate| mate.up() && mate.errand == Some(slot) && near(mate))
+            let coming = || self.mates.iter().any(|mate| mate.up() && mate.errand == Some(slot) && near(mate));
+            // A medic who has begun goes on with it.
+            self.fall(slot).and_then(Recovery::helper).map_or_else(coming, |id| id != MEDIC)
         };
         // The army may spend the Company's charges automatically on a commander's soldier, even during
         // a reconnect. Leave the rest to direct aid, the Revive order and the squad's evacuation drill.
@@ -257,9 +258,10 @@ impl Squad {
             };
             let sent = self.mates.iter().position(|mate| mate.up() && mate.errand == Some(slot));
             let sent = sent.map(|at| {
-                let id = self.mates[at].slot;
-                let gap = off(self, id);
-                self.mates[at].mind.nears(gap);
+                let (id, from) = (self.mates[at].slot, self.mates[at].at());
+                let walk = run.land.as_deref().map_or(f64::INFINITY, |land| land.walk_to(slot, from));
+                let gaps = [off(self, id), min(walk, self.mates[at].mind.left(from))];
+                self.mates[at].mind.nears(gaps);
                 id
             });
             let up = |squad: &Self, id: u32| squad.fall(id).is_none() && squad.place(run, id).is_some();

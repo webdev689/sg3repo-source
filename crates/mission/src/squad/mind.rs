@@ -79,8 +79,9 @@ pub(super) struct Mind {
     side: f64,
     /// Seconds into a Medpatch.
     mending: Option<f64>,
-    /// The nearest they have been to whoever they are sent to, metres, and the seconds since they got any nearer.
-    nearest: f64,
+    /// The nearest they have been to whoever they are sent to, metres: straight there, and by the way they go. And the
+    /// seconds since they got any nearer by either.
+    nearest: [f64; 2],
     pub(super) balked: f64,
 }
 
@@ -103,7 +104,7 @@ impl Mind {
             stuck: 0.,
             side: 1.,
             mending: None,
-            nearest: f64::INFINITY,
+            nearest: [f64::INFINITY; 2],
             balked: 0.,
         }
     }
@@ -113,15 +114,23 @@ impl Mind {
         (self.moving, self.steer, self.planned) = (false, [f64::NAN; 2], -99.);
         self.guide = Guide::EMPTY;
         self.trail.clear();
-        (self.nearest, self.balked) = (f64::INFINITY, 0.);
+        (self.nearest, self.balked) = ([f64::INFINITY; 2], 0.);
     }
 
-    /// A tick on their way to somebody who is still `gap` metres off.
-    pub(super) fn nears(&mut self, gap: f64) {
-        if gap < self.nearest - NEARER {
-            (self.nearest, self.balked) = (gap, 0.);
-        } else {
-            self.balked += crate::tick::DT;
+    /// How far their trail still goes on from where they are, metres: endless where they follow none.
+    pub(super) fn left(&self, from: [f64; 2]) -> f64 {
+        let rest = self.trail.get(self.leg..).unwrap_or_default();
+        let legs = rest.windows(2).map(|leg| apart(leg[0], leg[1])).sum::<f64>();
+        rest.first().map_or(f64::INFINITY, |&next| apart(from, next) + legs)
+    }
+
+    /// A tick on their way to somebody who is still so far off, straight there and by the way.
+    pub(super) fn nears(&mut self, gaps: [f64; 2]) {
+        self.balked += crate::tick::DT;
+        for (gap, nearest) in gaps.into_iter().zip(&mut self.nearest) {
+            if gap < *nearest - NEARER {
+                (*nearest, self.balked) = (gap, 0.);
+            }
         }
     }
 
@@ -138,7 +147,8 @@ impl Mind {
             out.number("steerX", self.steer[0]);
             out.number("steerZ", self.steer[1]);
             out.number("rests", self.rests);
-            out.number("nearest", self.nearest);
+            out.number("nearest", self.nearest[0]);
+            out.number("nearestWay", self.nearest[1]);
             out.number("balked", self.balked);
         });
     }
