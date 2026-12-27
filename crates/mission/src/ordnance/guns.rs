@@ -6,6 +6,7 @@ use super::blast::{ORBITAL_SHELL, SLUG, WALKING_SHELL};
 use super::ranks::{RAIL_REACH, SALVOS, SPREAD, at as ranked};
 use super::sight::{along, unit_of};
 use super::{LOCK, RAILCANNON, TOLD, WALKING};
+use crate::conquest::Side;
 use crate::json::Writer;
 use crate::maths::{Random, hypot, min};
 use crate::parts::Enemy;
@@ -21,6 +22,9 @@ const SLUG_FALL: f64 = 0.05;
 const AIMS: f64 = 1.25;
 /// The way up to the vessel from any point of the ground, one metre long.
 pub(crate) const SEE: [f64; 3] = [0.269_273_939_226_447_9, 0.817_794_926_539_582_4, -0.508_628_551_872_179_4];
+/// The way up to the guns an enemy observer calls on: as high as the vessel, on the other side of the sky. The page
+/// tells whose a round is by the way its event says.
+const ACROSS: [f64; 3] = [-SEE[0], SEE[1], -SEE[2]];
 
 /// A forward observer gets one short, tight salvo on the marked group.
 pub(crate) const BATTERY_REACH: f64 = 9.;
@@ -167,20 +171,19 @@ impl Run {
 
     /// The first thing a round from the vessel meets on its way down to a point: a roof before the ground under it.
     pub(crate) fn beneath_vessel(&self, x: f64, z: f64) -> ([f64; 3], bool) {
+        self.beneath(SEE, x, z)
+    }
+
+    /// The first thing met by a round that comes down to a point along the way `up` to the guns that fired it.
+    fn beneath(&self, up: [f64; 3], x: f64, z: f64) -> ([f64; 3], bool) {
         let ground = [x, self.soil(x, z), z];
-        let far = 34. / SEE[1];
-        let met = self.met(along(ground, SEE, far), SEE.map(|part| -part), far + 8.);
+        let far = 34. / up[1];
+        let met = self.met(along(ground, up, far), up.map(|part| -part), far + 8.);
         met.map_or((ground, false), |met| (met.at, met.solid.is_some()))
     }
 
     /// Whether the guns have more to fire or to follow.
-    pub(crate) fn salvo(
-        &mut self,
-        salvo: &mut Salvo,
-        piece: u32,
-        age: f64,
-        army: Option<crate::conquest::Side>,
-    ) -> bool {
+    pub(crate) fn salvo(&mut self, salvo: &mut Salvo, piece: u32, age: f64, army: Option<Side>) -> bool {
         let rail = piece == RAILCANNON;
         if rail
             && army.is_none()
@@ -200,14 +203,15 @@ impl Run {
             }
         }
         let fall = if rail { SLUG_FALL } else { FALL };
+        let up = if army == Some(Side::Theirs) { ACROSS } else { SEE };
         for round in &mut salvo.rounds {
             if round.done {
                 continue;
             }
             if round.foot.is_none() && age >= round.at - fall {
-                let (foot, solid) = self.beneath_vessel(round.x, round.z);
+                let (foot, solid) = self.beneath(up, round.x, round.z);
                 (round.foot, round.solid) = (Some(foot), solid);
-                self.happened(if rail { "slug" } else { "shell" }, foot, SEE, "sky", f64::from(round.gun));
+                self.happened(if rail { "slug" } else { "shell" }, foot, up, "sky", f64::from(round.gun));
             }
             if let Some(foot) = round.foot.filter(|_| age >= round.at) {
                 round.done = true;
@@ -218,7 +222,7 @@ impl Run {
                 };
                 self.strike_charge(foot, charge, army);
                 let on = if round.solid { "wall" } else { "soil" };
-                self.happened(if rail { "slugHit" } else { "shellHit" }, foot, unit_of(SEE), on, 0.);
+                self.happened(if rail { "slugHit" } else { "shellHit" }, foot, unit_of(up), on, 0.);
             }
         }
         let last = salvo.rounds.last().map_or(0., |round| round.at);

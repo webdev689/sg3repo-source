@@ -1,10 +1,13 @@
-import { PIECE } from '../mission/ordnance/clock.ts';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { PIECE } from '../mission/ordnance/clock.ts';
+import { enemyRound } from '../mission/ordnance/observer.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import { STRIKE_SOUNDS, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent } from '../rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../rules/ordnance.ts';
+import { flight, OPTIONS } from './deploymentForTests.ts';
 import type { FieldRun } from './menuState.ts';
 import { runAt } from './shellForTests.ts';
 import { heardAt, strikeBeds, StrikeTrack } from './strikeTrack.ts';
@@ -288,4 +291,23 @@ test('the beam and the fires are held for as long as they burn, duller from furt
   const [one, many] = [beds(0, [patch(-2)]), beds(0, [patch(-2), patch(-3), patch(-4)])];
   assert.deepEqual([one[0]!.voice, many.length], ['fire.ground', 1], 'all the fires are one sound');
   assert.ok(many[0]!.gain > one[0]!.gain);
+});
+
+test('the rules’ own events say whose a round from orbit is', () => {
+  const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
+  const { mission, rules } = flight(module, '?operation=conquest&at=calyx/battle-reef&level=4');
+  mission.land(OPTIONS);
+  const armies = new Set<string>();
+  for (let i = 0; i < 60 * 60 && armies.size < 2; i++) {
+    rules.tick({});
+    for (const event of rules.events()) {
+      if (event.kind !== 'ordnance' || event.what !== 'shell') continue;
+      const call = rules
+        .state()!
+        .works!.find(({ rounds }) => rounds?.some(({ foot }) => foot?.[0] === event.x && foot[2] === event.z));
+      assert.equal(enemyRound(event), call?.army === 'theirs', `a shell of ${call?.army}`);
+      armies.add(call!.army!);
+    }
+  }
+  assert.equal(armies.size, 2);
 });
