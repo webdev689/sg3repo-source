@@ -150,8 +150,8 @@ fn comes_after(solids: &[ground::Solid], cars: &[Vehicle], me: [f64; 2], mate: [
     came(solids, cars, me, mate, false)
 }
 
-/// The same, where they may have to go `through` a hull.
-fn came(solids: &[ground::Solid], cars: &[Vehicle], me: [f64; 2], mate: [f64; 2], through: bool) -> Option<f64> {
+/// The player at `me` and one squadmate at `mate`, on a field with `solids` and `cars` on it.
+fn two(solids: &[ground::Solid], cars: &[Vehicle], me: [f64; 2], mate: [f64; 2]) -> Run {
     let mut run = Run::at_title(None, Options::default(), 1);
     let mut land = field::land(solids);
     let sortie = Operation::read(&field::orders(1), &mut land).expect("a sortie");
@@ -161,6 +161,12 @@ fn came(solids: &[ground::Solid], cars: &[Vehicle], me: [f64; 2], mate: [f64; 2]
     (run.player.x, run.player.z) = (me[0], me[1]);
     let body = &mut run.squad.as_mut().expect("a squad").mates[0].body;
     (body.x, body.z) = (mate[0], mate[1]);
+    run
+}
+
+/// The same as `comes_after`, where they may have to go `through` a hull.
+fn came(solids: &[ground::Solid], cars: &[Vehicle], me: [f64; 2], mate: [f64; 2], through: bool) -> Option<f64> {
+    let mut run = two(solids, cars, me, mate);
     let idle = crate::Input { held: crate::events::Held::default(), look: None, acts: Vec::new() };
     (0..60 * 40).find_map(|tick| {
         run.host.clear();
@@ -210,6 +216,28 @@ fn a_squadmate_goes_round_a_parked_vehicle() {
     ] {
         let after = comes_after(&solids, &cars, [0., 25.], [0., 55.]);
         assert!(after.is_some_and(|after| after < 11.), "{solids:?} {:?}: {after:?}", cars.len());
+    }
+}
+
+#[test]
+fn a_squadmate_goes_round_a_parked_vehicle_however_long_they_stood_before_and_however_slow_they_walk() {
+    let idle = crate::Input { held: crate::events::Held::default(), look: None, acts: Vec::new() };
+    let car = Vehicle::new(900, Frame::Panther, None, [3.1, 12., 40.], 0.);
+    for (stood, low) in [(8, false), (0, true), (8, true)] {
+        let mut run = two(&[], &[car], [0., 55.], [0., 52.]);
+        let after = (0..60 * 40).find(|&tick| {
+            if tick == 60 * stood {
+                run.player.z = 27.;
+            }
+            run.player.motion.low = low;
+            run.host.clear();
+            run.tick(&idle);
+            let _ = run.drain();
+            let mate = run.body(1).expect("a squadmate");
+            assert!(!car.covers(mate.x, mate.z, 0.), "in the hull at {tick}, stood {stood} s, low: {low}");
+            tick > 60 * stood && mate.z < 34.
+        });
+        assert!(after.is_some(), "never came by, stood {stood} s, low: {low}");
     }
 }
 

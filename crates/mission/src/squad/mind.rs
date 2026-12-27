@@ -72,8 +72,8 @@ pub(super) struct Mind {
     /// Seconds they have not got anywhere, and the side they last went round something by.
     stuck: f64,
     side: f64,
-    /// When no hull was last in their way, and whether they squeeze by the one that is.
-    cleared: f64,
+    /// How far they have walked with a hull in their way, metres, and whether they squeeze by it.
+    rounds: f64,
     squeezes: bool,
     /// Seconds into a Medpatch.
     mending: Option<f64>,
@@ -101,7 +101,7 @@ impl Mind {
             planned: -99.,
             stuck: 0.,
             side: 1.,
-            cleared: 0.,
+            rounds: 0.,
             squeezes: false,
             mending: None,
             nearest: [f64::INFINITY; 2],
@@ -544,6 +544,7 @@ impl Squad {
         }
         let went = apart(here, [x, z]);
         let mate = &mut self.mates[at];
+        mate.mind.rounds = if mate.mind.moving { mate.mind.rounds + went } else { 0. };
         mate.mind.stuck = if mate.mind.moving && went < pace * dt * 0.25 { mate.mind.stuck + dt } else { 0. };
         let speed = went / dt;
         if speed < pace * 0.2 {

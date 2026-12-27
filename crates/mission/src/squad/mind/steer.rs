@@ -20,8 +20,8 @@ const SHARE: f64 = 0.15;
 const PLANS: f64 = 1.;
 /// How near a trail's next point they go on to the one after it, metres, and how near where that is round a corner.
 const PASSES: [f64; 2] = [1.6, 0.35];
-/// Seconds they try to get round the hulls in their way before they squeeze by.
-const ROUNDS: f64 = 4.;
+/// How far they walk to get round the hulls in their way before they squeeze by, metres.
+const ROUNDS: f64 = 25.;
 
 impl Squad {
     /// Where they make for on their way to a place.
@@ -31,10 +31,10 @@ impl Squad {
         let next = self.next(run, land, at, goal, false);
         let round = run.round_hulls(from, next, feet, ASIDE);
         let mind = &mut self.mates[at].mind;
-        if round == Some(next) || !mind.moving {
-            mind.cleared = run.t;
+        if round == Some(next) {
+            mind.rounds = 0.;
         }
-        mind.squeezes = round.is_none() || run.t - mind.cleared > ROUNDS;
+        mind.squeezes = round.is_none() || mind.rounds > ROUNDS;
         match round {
             Some(point) if !mind.squeezes => point,
             _ => self.next(run, land, at, goal, true),

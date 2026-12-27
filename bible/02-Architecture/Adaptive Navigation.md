@@ -80,7 +80,7 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
   half-metre steps, however wide it is, and a way that was not there is looked for again after 1 s at the soonest.
 - **Round a vehicle** (`vehicle/round.rs`): the ways above know none. Whoever of the squad or of the Lattice has one
   before them makes for the corners of the hulls about them, by the shortest walk round them that nothing shuts. A
-  squadmate who finds no way round in 4 s squeezes by, as anybody on foot can. A creature is held there.
+  squadmate who has walked 25 m and is not round squeezes by, as anybody on foot can. A creature is held there.
 - **A Bulwark** (`foes/bulwark/field.rs`) takes none of these ways. It walks straight at whoever it sees, or a step to
   either side of what is in front of it, and no further than 16 m from its nest.
 
