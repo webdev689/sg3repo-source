@@ -1,7 +1,7 @@
 import type { FieldOrder } from '../../../../shared/war/cause.ts';
 // The ground of a mission as the rules are given it: a square of a region's land, what is solid on it and the mission's
-// edge, in the whole numbers `land.rs` reads. The page and a room each make it from the mission's seed, so both stand
-// on the same ground to the bit.
+// edge, in the whole numbers `land.rs` reads. The page and a room each make it from the mission's seed. A page whose
+// own comes out otherwise takes the room's.
 import { containers, type Find, type FindKind } from '../../../../shared/missionPay.ts';
 import type { Make } from './breakable.ts';
 import { digs, fieldParts, partCode, type FieldPart } from './fieldDamage.ts';

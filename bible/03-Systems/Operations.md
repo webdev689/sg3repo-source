@@ -306,12 +306,13 @@ the attack, including a second approach chosen from the weaker entrances.
 ## The two missions
 
 Both are one `Operation` (`crates/mission/src/operation.rs`) on the shared rules, at a step of its own that the opening
-never comes to. The ground and the orders reach the rules as whole numbers, so the page and a room would stand on the
-same ground to the bit. `Land` (`land.rs`) is that ground: heights in centimetres, where no one can stand, where a blast
-digs, the edge and the solids. Movement, rounds, blasts, frags, loot, orbital support and the creatures' pathing ask it
-instead of the opening's map. What one pays, and what lies on its ground to take home, is in [[The Economy]]; what
-becomes of who went, in [[The Crew Between Missions]]; what it does for the war, in [[The War]]. [[Conquest]] is the
-third of them, with its own note; the squad, the way out and what both share below are its as well.
+never comes to. The ground and the orders reach the rules as whole numbers, which the page and a room each make for
+themselves; a page whose ground comes out otherwise takes the room's ([[The Shared Mission]]). `Land` (`land.rs`) is
+that ground: heights in centimetres, where no one can stand, where a blast digs, the edge and the solids. Movement,
+rounds, blasts, frags, loot, orbital support and the creatures' pathing ask it instead of the opening's map. What one
+pays, and what lies on its ground to take home, is in [[The Economy]]; what becomes of who went, in
+[[The Crew Between Missions]]; what it does for the war, in [[The War]]. [[Conquest]] is the third of them, with its own
+note; the squad, the way out and what both share below are its as well.
 
 **In the open** (`sortie.rs`, planned by `sortiePlan.ts`). Three jobs in any order, then the way out: start a machine
 and stay by it for a minute, break the nests of one camp, and carry a cell to its cradle.

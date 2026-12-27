@@ -75,7 +75,7 @@ many of those in place of the Frags
 - **Inferno and Vortex** are bought there by grade, once for the crew. The crew console says who throws which, and gives
   one to whoever's crew bought it or who came with it (`throwable` and `brought` of their file). The pouch and the sling
   count for them as for Frags.
-- They are the crew's (`supplies.ts`), so all of a commander's Starfarers have them, and in a Company each soldier has
+- The upgrades are the crew's (`supplies.ts`), so all of a commander's Starfarers have them, and in a Company each has
   what their own commander bought. A squadmate nobody plays heals others by it too.
 - The page and the room both take them from the crew's record as the mission begins, into the file it is made from
   (`haul.rs`). The planning screen's first pad and the crew console show them.
