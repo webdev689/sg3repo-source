@@ -1,7 +1,7 @@
-import { plainText } from './starfarerService.ts';
-import { carriedItem } from './itemInspection.ts';
 // A pause reads the current run. The grid shows the field pack on foot and the
 // secured stacks aboard the vessel. Quantities stay in the mission's two ledgers.
+import { plainText } from './starfarerService.ts';
+import { carriedItem } from './itemInspection.ts';
 import {
   lootColor,
   lootIcon,

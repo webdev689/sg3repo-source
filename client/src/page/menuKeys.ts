@@ -1,8 +1,8 @@
-import { dismissInspection, itemInspector, REACHED } from './inspect.ts';
 // The keys and the pad in The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): the arrows walk the
 // record one stop per field, Tab stays inside it, Q and E (a pad's LB and RB) turn the pause menu's tabs, Home and End
 // reach its first and last, and U (also M in pause) mutes.
 
+import { dismissInspection, itemInspector, REACHED } from './inspect.ts';
 import type { Paused } from '../platform/messages.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { Menus } from './menu.ts';

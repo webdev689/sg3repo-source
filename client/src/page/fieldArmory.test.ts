@@ -92,7 +92,7 @@ test('all fitted models have matching R5 icons and sound cues', { skip: !stage }
     current = nextOption(book, current, 1);
   }
   assert.equal(Object.keys(book.icons).length, 20);
-  // Three sights a gun, and a fourth on each of the three sniper rifles.
+  // Three sights a gun, and a fourth on Rouge, Oracle and Solstice.
   assert.equal(Object.values(book.icons).flat().length, 63);
   // A long gun is drawn whole with every part it takes. Crimson's cells are changed by hand (fittedLayers.ts).
   for (const [foundry, { arms }] of Object.entries(book.founders))

@@ -73,9 +73,9 @@ export function floorDamage() {
           }
         }
     });
+    const radius = deck === undefined ? m.radius : Math.min(0.95, m.radius);
     // Additional droplets re-wet the same stain. Resetting its age should
     // never shrink the visible footprint back to half of its current radius.
-    const radius = deck === undefined ? m.radius : Math.min(0.95, m.radius);
     const spread = human ? 1 : 0.5 + 0.5 * ease((run.t - m.born) * 3),
       k2 = radius * spread;
     groundStamp(
