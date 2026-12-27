@@ -4,38 +4,52 @@ import { test } from 'node:test';
 import { callClock } from '../ordnance/clock.ts';
 import { edges, screenOf } from '../scene/screen.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
-import { drawThrow, throwsOf, type Throw, type Throws, type ThrowTable } from './throws.ts';
+import { brace } from './brace.ts';
+import { handsOf, type Hands, type HandTable, type Throw } from './hands.ts';
+import { drawThrow, throwLean } from './throws.ts';
 
 const table = JSON.parse(
-  readFileSync(new URL('../../../../tools/stargrim/throw_cels.json', import.meta.url), 'utf8'),
-) as ThrowTable;
+  readFileSync(new URL('../../../../tools/stargrim/hand_cels.json', import.meta.url), 'utf8'),
+) as HandTable;
 const sheet = { width: 2, height: 1 } as ImageBitmap;
-const throws: Throws = { frag: table.frag.skin, beacon: table.beacon.skin, sheet };
+const hands: Hands = { table, made: 'skin', sheet };
 const letsGo = { frag: fragClock.release, beacon: callClock.release } as const;
+
+/** A pen that keeps where each piece is taken from and put. */
+function pen() {
+  const pieces: number[][] = [];
+  const ctx = { drawImage: (_: unknown, ...at: number[]) => pieces.push(at) };
+  return [ctx as unknown as OffscreenCanvasRenderingContext2D, pieces] as const;
+}
 
 /** What a screen of a shape is drawn, `age` seconds into a throw: how far down the crosshair of the hands' picture is,
  *  and each piece's place on the sheet. */
 function drawn(width: number, height: number, thrown: Throw, age: number) {
   const e = edges(screenOf({ width, height, ratio: 1 }));
-  let level = NaN;
-  const pieces: number[][] = [];
-  const ctx = {
-    save() {},
-    restore() {},
-    translate: (_x: number, y: number) => (level = y),
-    drawImage: (_: unknown, ...at: number[]) => pieces.push(at),
-  } as unknown as OffscreenCanvasRenderingContext2D;
-  drawThrow(ctx, e, throws, thrown, age);
+  const [ctx, pieces] = pen();
+  drawThrow(ctx, e, hands, thrown, age);
+  const cel = table[thrown].skin.findLast(([from]) => from <= age * 1000 + 1e-6);
+  const level = pieces.length ? pieces[0]![5]! - 4 * (cel![1] as readonly number[])[1]! : NaN;
   return { level, pieces, e };
 }
 
 test('the hand is seen open from the very moment the rules let go', () => {
   for (const thrown of ['frag', 'beacon'] as const) {
-    const open = throws[thrown].find(([from]) => from === Math.round(letsGo[thrown] * 1000))!;
+    const open = table[thrown].skin.find(([from]) => from === Math.round(letsGo[thrown] * 1000))!;
     const corners = open.slice(1).map((piece) => (piece as readonly number[]).slice(4));
     const seen = (age: number) => drawn(1600, 900, thrown, age).pieces.map((at) => at.slice(0, 2));
     assert.deepEqual(seen(letsGo[thrown]), corners);
     assert.notDeepEqual(seen(letsGo[thrown] - 0.001), corners);
+  }
+});
+
+test('the view is wound up one way and thrown the other, and is level while the beacon is aimed', () => {
+  for (const [thrown, side] of [
+    ['frag', 1],
+    ['beacon', -1],
+  ] as const) {
+    const roll = (age: number) => Math.sign(throwLean(hands, thrown, age)?.[0] ?? 0);
+    assert.deepEqual([0, 0.24, letsGo[thrown] - 0.1, letsGo[thrown], 1.1].map(roll), [0, 0, side, -side, 0]);
   }
 });
 
@@ -74,7 +88,28 @@ test("a skin tone changes the skin's own colours and nothing the hand holds", as
       return Promise.resolve(sheet);
     },
   });
-  await throwsOf(table, sheet, 4);
+  await handsOf(table, sheet, 4);
   assert.deepEqual(painted, [...rgba(table.tones[4]!.split(' ')[5]!), ...rgba(band)]);
-  assert.equal((await throwsOf(table, sheet, 6)).frag, table.frag.steel);
+  assert.deepEqual(await handsOf(table, sheet, 6), { table, made: 'steel', sheet });
+});
+
+test('the hands stay on the edge they hold as the eye moves, and are gone before the gun is back', () => {
+  const at = (kind: 'climb' | 'mantle', tick: number, x: number, y: number, depth = 0.6) => {
+    const [ctx, pieces] = pen();
+    const e = edges(screenOf({ width: 1600, height: 900, ratio: 1 }));
+    brace(ctx, { kind, tick } as Parameters<typeof brace>[1], { x, y, depth, k: 700 }, hands, e);
+    return pieces.map((piece) => [piece[4]!, piece[5]!]);
+  };
+  for (const kind of ['climb', 'mantle'] as const) {
+    const held = at(kind, 9, 384, 300);
+    assert.equal(held.length, 2);
+    assert.deepEqual(
+      at(kind, 9, 404, 280),
+      held.map(([x, y]) => [x! + 20, y! - 20]),
+    );
+    // Far off the screen, the hands stop at its edge.
+    assert.deepEqual(at(kind, 9, 9000, 9000), at(kind, 9, 700, 400));
+    assert.equal(at(kind, 9, 384, 300, 0).length, 0);
+    assert.equal(at(kind, kind === 'climb' ? 44 : 24, 384, 300).length, 0);
+  }
 });

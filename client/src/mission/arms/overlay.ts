@@ -347,15 +347,10 @@ export function draw(
     if (s.blade && stow < 1) drawBlade(ctx, s, e);
   }
   // Free hands can brace on a ledge or throw a frag before the first firearm.
-  if (live) {
-    if (s.gripPoint && s.motion && live.hands) {
-      ctx.save();
-      ctx.translate(e.x, e.h - 432);
-      brace(ctx, s.motion, s.gripPoint, live.hands, e);
-      ctx.restore();
-    }
-    if (live.throws && (s.action === 'throw' || s.action === 'frag'))
-      drawThrow(ctx, e, live.throws, s.action === 'frag' ? 'frag' : 'beacon', s.age!);
+  if (live?.hands) {
+    if (s.gripPoint && s.motion) brace(ctx, s.motion, s.gripPoint, live.hands, e);
+    if (s.action === 'throw' || s.action === 'frag')
+      drawThrow(ctx, e, live.hands, s.action === 'frag' ? 'frag' : 'beacon', s.age!);
   }
   if (s.alight) drawAlight(ctx, e, s.alight, s.steady ? 0 : (s.time ?? 0));
   if (lift > 0) {
@@ -363,7 +358,7 @@ export function draw(
     const below = e.h - (432 + e.b) + 44;
     ctx.save();
     ctx.translate(round((e.l + e.r) / 2), e.h - 432 - below);
-    wristView(ctx, tone, s.yaw ?? 0, lift, s.steady ? 0 : (s.time ?? 0), -1, false, !!s.steady, below, true);
+    wristView(ctx, tone, s.yaw ?? 0, lift, 0, -1, false, !!s.steady, true);
     ctx.restore();
   }
   if (pilot) panel(ctx, s, e, pilot, buffs);
