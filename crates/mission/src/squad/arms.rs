@@ -264,7 +264,7 @@ impl Run {
         self.enemy_sound(fx, x, z);
         if let Some(index) = shot.foe {
             let foe = &self.host[index];
-            let (alive, x, z) = (foe.hp > 0., foe.x, foe.z);
+            let (alive, x, y, z) = (foe.hp > 0., foe.x, foe.lift, foe.z);
             let harm = crate::outgoing::mission_damage(foe, shot.power);
             self.bullet_hit(index, gun, harm, None, shot.at);
             if alive
@@ -273,7 +273,7 @@ impl Run {
             {
                 let mate = &mut squad.mates[at];
                 if mate.edge.kill(mate.kit, self.t) {
-                    self.open_well(x, z);
+                    self.open_well(x, y, z);
                 }
             }
         } else if shot.impact {

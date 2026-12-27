@@ -195,7 +195,7 @@ fn a_third_kill_in_four_seconds_opens_a_well_that_holds_and_wears_down() {
     let chain = |run: &mut Run, waits: &[f64]| {
         for wait in waits {
             run.t += wait;
-            run.direct_kill(x, z - 4.);
+            run.direct_kill([x, 0., z - 4.]);
         }
     };
     chain(&mut run, &[0., CHAINED, 1.]);

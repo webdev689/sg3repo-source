@@ -1,11 +1,12 @@
-//! The gravity well a chain of kills opens with Red Planet: it draws in what it reaches, holds its blows back and
-//! wears it down. A Bulwark stands its ground and only takes the harm.
+//! The gravity well a chain of kills opens with Red Planet: it draws in what it reaches on its own floor, holds its
+//! blows back and wears it down. A Bulwark stands its ground and only takes the harm.
 
 use super::navigation;
 use crate::faction::RADIUS;
 use crate::json::Writer;
+use crate::land::{BODY, STEP};
 use crate::maths::{hypot, min};
-use crate::parts::Status;
+use crate::parts::{Enemy, Status};
 use crate::run::Run;
 use crate::tables::Kind;
 
@@ -24,6 +25,8 @@ const ROCKS: f64 = 0.48;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Well {
     x: f64,
+    /// How high the floor is there that whoever fell belonged to.
+    y: f64,
     z: f64,
     born: f64,
     next: f64,
@@ -32,7 +35,7 @@ pub(crate) struct Well {
 impl Well {
     pub(crate) fn write(self, out: &mut Writer<'_>) {
         out.open("well", "{");
-        for (key, value) in [("x", self.x), ("z", self.z), ("born", self.born)] {
+        for (key, value) in [("x", self.x), ("y", self.y), ("z", self.z), ("born", self.born)] {
             out.number(key, value);
         }
         out.unseen(|out| out.number("next", self.next));
@@ -40,11 +43,21 @@ impl Well {
         out.number("until", self.born + LASTS);
         out.close("}");
     }
+
+    /// Whether a body belongs to the well's own floor, whatever it is up on there.
+    fn shares(self, run: &Run, foe: &Enemy) -> bool {
+        let Some(land) = run.land.as_deref() else { return true };
+        let upstairs = self.y > land.height(self.x, self.z) + STEP;
+        let floor = if upstairs { self.y } else { land.height(foe.x, foe.z) };
+        (land.storey([foe.x, foe.lift, foe.z]) - floor).abs() < BODY
+    }
 }
 
 impl Run {
-    pub(crate) fn open_well(&mut self, x: f64, z: f64) {
-        self.well = Some(Well { x, z, born: self.t, next: self.t + EVERY });
+    /// Opens one where a body fell with its feet at `feet`.
+    pub(crate) fn open_well(&mut self, x: f64, feet: f64, z: f64) {
+        let y = self.land.as_ref().map_or(feet, |land| land.storey([x, feet, z]));
+        self.well = Some(Well { x, y, z, born: self.t, next: self.t + EVERY });
         self.panned("rupture", self.pan(x, z));
     }
 
@@ -57,7 +70,7 @@ impl Run {
         for index in 0..self.host.len() {
             let foe = &self.host[index];
             let gap = hypot(&[well.x - foe.x, well.z - foe.z]);
-            if foe.phased() || foe.hp <= 0. || foe.t < 0. || gap >= REACH {
+            if foe.phased() || foe.hp <= 0. || foe.t < 0. || gap >= REACH || !well.shares(self, foe) {
                 continue;
             }
             if foe.kind != Kind::Bulwark {
@@ -72,19 +85,32 @@ impl Run {
 
     fn draw_in(&mut self, index: usize, well: Well, gap: f64, dt: f64) {
         let foe = &self.host[index];
-        if gap <= NEAR || foe.lift - self.footing(foe.x, foe.z) > 0.1 {
+        if gap <= NEAR {
             return;
         }
         let step = min(PULL * dt, gap - NEAR) / gap;
         let (x, z) = (foe.x + (well.x - foe.x) * step, foe.z + (well.z - foe.z) * step);
-        // The brood's vault is a room of its own, with nothing but cover in it.
-        let walled = (!self.outside() || self.land.is_some()) && foe.brood_id.is_none();
-        let free = if walled { navigation::free(self, x, z) } else { !self.apron_blocked(x, z, RADIUS) };
-        if free && self.cover_at(x, z) == 0. {
-            let lift = self.footing(x, z);
+        let lift = if self.perched(foe) {
+            self.slides(foe, x, z)
+        } else {
+            // The brood's vault is a room of its own, with nothing but cover in it.
+            let walled = (!self.outside() || self.land.is_some()) && foe.brood_id.is_none();
+            let free = if walled { navigation::free(self, x, z) } else { !self.apron_blocked(x, z, RADIUS) };
+            (free && self.cover_at(x, z) == 0.).then(|| self.footing(x, z))
+        };
+        if let Some(lift) = lift {
             let foe = &mut self.host[index];
             (foe.x, foe.z, foe.lift) = (x, z, lift);
         }
+    }
+
+    /// How high one on an upper floor stands a step from there, where that floor goes on. One up on something keeps
+    /// its place.
+    fn slides(&self, foe: &Enemy, x: f64, z: f64) -> Option<f64> {
+        let land = self.land.as_deref()?;
+        let floor = land.floor_at(x, z, foe.lift, navigation::RADIUS);
+        let level = land.storey([foe.x, foe.lift, foe.z]) == foe.lift && (floor - foe.lift).abs() <= STEP;
+        (level && land.clear_at(x, z, floor, navigation::RADIUS)).then_some(floor)
     }
 
     fn well_bite(&mut self, index: usize) {
@@ -133,6 +159,38 @@ impl crate::parts::Enemy {
             self.age = 0.;
             self.wind = false;
             self.dealt = false;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::land::vertical::tests::tower;
+    use crate::stage::Stage;
+    use crate::tables::Kind;
+    use crate::tick::DT;
+    use crate::{Options, Profile, Run};
+
+    #[test]
+    fn a_well_works_on_the_floor_it_opens_on_and_on_no_other() {
+        for opened in [3.2, 0.] {
+            let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+            run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
+            run.stand_on(tower(0.));
+            for lift in [3.2, 0.] {
+                let foe = run.spawn(Kind::Husk, 2.6, 2., 0.);
+                (run.host[foe].lift, run.host[foe].hp) = (lift, 1e6);
+            }
+            run.open_well(2.6, opened, -1.5);
+            for _ in 0..90 {
+                run.t += DT;
+                run.tend_well(DT);
+            }
+            for foe in &run.host {
+                let (drawn, hurt) = (2. - foe.z, foe.hp < 1e6);
+                let right = if foe.lift == opened { drawn > 2. && hurt } else { drawn == 0. && !hurt };
+                assert!(right, "from {opened}: at {} it is drawn {drawn:.2} m, hurt {hurt}", foe.lift);
+            }
         }
     }
 }

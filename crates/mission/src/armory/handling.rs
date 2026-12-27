@@ -204,11 +204,11 @@ impl Run {
     /// A round of the fitted primary lands on `index` with `power` of the armory's points left.
     pub(crate) fn armory_strike(&mut self, index: usize, gun: Gun, power: f64, part: Option<usize>, at: [f64; 3]) {
         let foe = &self.host[index];
-        let (stood, x, z) = (foe.hp > 0., foe.x, foe.z);
+        let (stood, place) = (foe.hp > 0., [foe.x, foe.lift, foe.z]);
         let dmg = crate::outgoing::mission_damage(foe, power * self.executes(index));
         self.bullet_hit(index, gun, dmg, part, at);
         if stood && self.host[index].hp <= 0. {
-            self.direct_kill(x, z);
+            self.direct_kill(place);
         }
     }
 }

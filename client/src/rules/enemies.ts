@@ -20,9 +20,10 @@ export interface Volley {
   readonly finish: number;
 }
 
-/** The gravity well Red Planet opened, by the run's clock. */
+/** The gravity well Red Planet opened, by the run's clock. It lies on the floor at `y`. */
 export interface Well {
   readonly x: number;
+  readonly y: number;
   readonly z: number;
   readonly born: number;
   readonly until: number;
