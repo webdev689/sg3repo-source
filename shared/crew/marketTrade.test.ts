@@ -179,6 +179,37 @@ test('Pawn only buys vessel salvage. The amount and both payouts are bound to th
   assert.equal(countCargo(saved(), 'dot', 4), 1);
 });
 
+test('Pawn offers, sells and trades only what is not locked, and says what to unlock', () => {
+  const { saved, shop, buy, arrange } = setup();
+  const lock = (locked: boolean) =>
+    arrange((crew) => {
+      for (const stack of crew.goods!) stack.locked = locked;
+    });
+  const offered = (key: string) => shop('tailor').items.find(({ item }) => marketKey(item) === key);
+  arrange((crew) => {
+    addCargo(crew, 'core', 0, 2);
+    addCargo(crew, 'material', 0, 7);
+  });
+  lock(true);
+  assert.equal(offered('sale/core/0'), undefined);
+  assert.throws(() => buy('tailor', 'sale/core/0'), /available/);
+  assert.deepEqual([offered('exchange/highGrade')!.held, offered('exchange/highGrade')!.locked], [0, 7]);
+  const before = saved();
+  assert.throws(() => buy('tailor', 'exchange/highGrade'), /^Error: Unlock your Materials in storage first\.$/);
+  assert.deepEqual(saved(), before);
+  arrange((crew) => addCargo(crew, 'core', 0, 1));
+  assert.equal(offered('sale/core/0')!.held, 1);
+  buy('tailor', 'sale/core/0');
+  assert.equal(countCargo(saved(), 'core'), 2, 'the locked ones are still there');
+  assert.equal(offered('material/material')!.held, 7, 'a purchase adds to all there is aboard');
+  buy('tailor', 'material/material');
+  assert.deepEqual([offered('exchange/highGrade')!.held, offered('exchange/highGrade')!.locked], [1, 7]);
+  lock(false);
+  assert.deepEqual([offered('exchange/highGrade')!.held, offered('exchange/highGrade')!.locked], [8, undefined]);
+  buy('tailor', 'exchange/highGrade');
+  assert.deepEqual([countCargo(saved(), 'material'), countCargo(saved(), 'highGrade')], [3, 1]);
+});
+
 test('failed purchases and sales preserve stock, balances, and inventories', () => {
   const { saved, buy, arrange } = setup();
   arrange((crew) => {

@@ -46,6 +46,8 @@ export interface Report extends Omit<Sortie, 'team' | 'weapon' | 'cargo'> {
   readonly recovered?: Recovered['weapons'];
   /** What came home for the workshop. */
   readonly loot?: Recovered['loot'];
+  /** The serials that stayed there. */
+  readonly lost?: Recovered['lost'];
 }
 /** One who died, as the vessel remembers them. */
 export interface Fallen {
@@ -286,6 +288,7 @@ export function debrief(crew: Roster, sortie: Sortie, now: number, pending: read
     ...(find && { found: { ...find, ...(brought?.recycled.length && { recycled: brought.recycled }) } }),
     ...(first && { recovered: brought!.weapons }),
     ...(brought?.loot.length && { loot: brought.loot }),
+    ...(brought?.lost.length && { lost: brought.lost }),
   };
   const success = primary && sortie.team.some(({ status }) => status === 'standing');
   file(

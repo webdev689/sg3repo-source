@@ -180,3 +180,27 @@ test('the room privately records the gun actually flown, even when crews have ma
     );
   }
 });
+
+test('a commander is told what their own took down, whether any of it came back or they were there to bring it', () => {
+  const down = team.map((_one, pad) => [
+    { id: 'i' + pad, kind: 'material' as const, tier: 0, count: 5 },
+    { id: 'g' + pad, kind: 'weapon' as const, tier: 1, count: 1, parts: [{ item: 'grip' as const, tier: 2 }] },
+  ]);
+  const change = {
+    team: team.map((one, pad) => ({ ...one, down: down[pad]! })),
+    result: { ...result, cargo: result.cargo.map((pack, pad) => ({ ...pack, deployed: ['i' + pad] })) },
+  };
+  for (const [there, seat] of [
+    [true, 0],
+    [true, 1],
+    [false, 0],
+  ] as const)
+    assert.deepEqual(
+      pay(change, there, seat).sortie.cargo!.map((pack) => pack.down),
+      [down[seat], down[seat + 2]],
+    );
+  assert.ok(
+    pay().sortie.cargo!.every((pack) => !('down' in pack)),
+    'nor is anything said of one with no crew',
+  );
+});

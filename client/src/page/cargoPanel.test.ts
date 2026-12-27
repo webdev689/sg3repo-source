@@ -7,6 +7,7 @@ import { boardOf } from '../../../shared/crew/gearDesk.ts';
 import { marketNames } from '../../../shared/crew/market.ts';
 import { gunRecord } from '../../../shared/crew/marketWeapon.ts';
 import { newRoster, pledge, standardRoll } from '../../../shared/crew/recruitRoster.ts';
+import { storageLimit } from '../../../shared/crew/storage.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { currencies, lootColor } from '../platform/loot.ts';
 import { cargoDialog, cells, inspectCargo } from './cargoPanel.ts';
@@ -186,6 +187,29 @@ test('only what has a grade is given one, and the rest has the colour the worksh
   for (const kind of currencies) assert.ok(pick(kind).includes(lootColor({ kind, tier: 0 })), kind);
   assert.match(pick('medkit', 2), /Rare · 2 × 1/);
   assert.match(pick('frag'), /Common · 1 × 1/);
+});
+
+test('the Materials ready for an upgrade are those not locked, and one spare too many is one item', () => {
+  const now = 1_780_000_000_000;
+  const crew = pledge(newRoster('Kestrel'), 'Crimson', Math.floor(now / 86400000), now, {
+    ...{ seed: 73, points: 17, kills: 2 },
+  });
+  const who = crew.soldiers[0]!.id;
+  addCargo(crew, 'material', 0, 9, true);
+  assert.equal(stores(boardOf(crew), who, book).materials, 0);
+  addCargo(crew, 'material', 0, 5);
+  const board = boardOf(crew);
+  assert.equal(stores(board, who, book).materials, 5);
+  const told = (over: number) => {
+    const items = Array.from({ length: storageLimit + over }, () => gun);
+    const storage = { vessel: { ...pack, items }, [who]: { ...pack, items: [] } };
+    return stores({ ...board, storage }, who, book).notice;
+  };
+  assert.deepEqual([0, 1, 2].map(told), [
+    undefined,
+    'Dismantle 1 spare item before deploying.',
+    'Dismantle 2 spare items before deploying.',
+  ]);
 });
 
 test('one of a thing is singular, a button is three words at most, and no text names a shop that is not there', () => {

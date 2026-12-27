@@ -82,6 +82,8 @@ export interface Stack extends Address {
   item: ItemKey;
   tier: number;
   count: number;
+  /** Kept from every use of it. */
+  locked?: boolean;
 }
 export type Cargo = Stack[];
 export const vessel = 'vessel';
@@ -90,28 +92,35 @@ export const gridSize = (hold: string) => (hold === vessel ? 64 : 42);
 /** The most of anything one place holds. */
 export const STACK_MOST = 65535;
 
-const aboard = (crew: Pick<Roster, 'goods'>, item: ItemKey, tier: number) =>
+type Goods = Pick<Roster, 'goods'>;
+const aboard = (crew: Goods, item: ItemKey, tier: number) =>
   (crew.goods ?? []).filter(
     (entry) => (entry.where ?? vessel) === vessel && entry.kind === item && entry.tier === tier,
   );
-export const countCargo = (crew: Pick<Roster, 'goods'>, item: ItemKey, tier = 0) =>
-  aboard(crew, item, tier).reduce((sum, { count }) => sum + count, 0);
-/** One without a place yet goes in the first space aboard (`storageOf`). */
-export function addCargo(crew: Roster, item: ItemKey, tier: number, count: number) {
+const loose = (crew: Goods, item: ItemKey, tier: number) => aboard(crew, item, tier).filter(({ locked }) => !locked);
+const total = (stacks: readonly { count: number }[]) => stacks.reduce((sum, { count }) => sum + count, 0);
+/** All there is of it aboard, locked or not, which is what storage has room for. */
+export const countCargo = (crew: Goods, item: ItemKey, tier = 0) => total(aboard(crew, item, tier));
+/** What of it can be spent, sold or traded: a lock keeps a stack from all three. */
+export const spareCargo = (crew: Goods, item: ItemKey, tier = 0) => total(loose(crew, item, tier));
+/** One without a place yet goes in the first space aboard (`storageOf`). It joins a stack as `locked` as it is. */
+export function addCargo(crew: Roster, item: ItemKey, tier: number, count: number, locked = false) {
   if (!validStack(item, tier, count)) throw Error('Invalid cargo.');
-  const [stack] = aboard(crew, item, tier);
-  if ((stack?.count ?? 0) + count > STACK_MOST) throw Error('Storage limit reached.');
+  if (countCargo(crew, item, tier) + count > STACK_MOST) throw Error('Storage limit reached.');
+  const stack = aboard(crew, item, tier).find((one) => !!one.locked === locked);
   if (stack) stack.count += count;
   else {
     crew.itemSerial = (crew.itemSerial ?? 0) + 1;
-    (crew.goods ??= []).push({ id: 'i' + crew.itemSerial.toString(36), kind: item, tier, count });
+    const id = 'i' + crew.itemSerial.toString(36);
+    (crew.goods ??= []).push({ id, kind: item, tier, count, ...(locked && { locked }) });
   }
 }
 export function takeCargo(crew: Roster, item: ItemKey, tier: number, count: number) {
   if (!validStack(item, tier, count) || countCargo(crew, item, tier) < count)
     throw Error('Insufficient stock in vessel storage.');
+  if (spareCargo(crew, item, tier) < count) throw Error(`Unlock your ${itemName(item)} in storage first.`);
   let left = count;
-  for (const stack of aboard(crew, item, tier)) {
+  for (const stack of loose(crew, item, tier)) {
     const taken = Math.min(left, stack.count);
     [stack.count, left] = [stack.count - taken, left - taken];
   }
@@ -125,7 +134,7 @@ export function resale(key: ItemKey) {
 }
 export function sellable(crew: Roster) {
   return salvage.flatMap((item) => {
-    const count = countCargo(crew, item),
+    const count = spareCargo(crew, item),
       { credits, shards } = resale(item)!;
     return count ? [{ item, tier: 0, count, credits, shards }] : [];
   });

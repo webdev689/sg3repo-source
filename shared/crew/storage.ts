@@ -7,6 +7,7 @@ import {
   type CargoOrder,
   firstFit,
   footprint,
+  isStock,
   moveCargo,
   salvage,
   validGrid,
@@ -27,6 +28,7 @@ import { roll } from './recruitIdentity.ts';
 import { aboard, issue, type Roster } from './recruitRoster.ts';
 import { type Starfarer, starfarerRecord } from './starfarer.ts';
 
+export { isStock };
 const sizes = ['Small', 'Medium', 'Large'] as const;
 export function packSize({ seed, traits }: Pick<Starfarer, 'seed' | 'traits'>) {
   const base = Math.floor(roll(seed, 'pack size') * sizes.length);
@@ -180,14 +182,14 @@ export function removeGun(crew: Roster, id: string) {
 }
 
 /** A deployed gun may have changed hands at another desk. Retire only the copy that was lost.
- * A surviving carrier who now needs standard issue receives it here, unless the debrief handles them. */
-export function forfeitGun(crew: Roster, id: string, casualty?: string) {
+ * A surviving carrier who now needs standard issue receives it here. */
+export function forfeitGun(crew: Roster, id: string) {
   if (!id) return;
   removeGun(crew, id);
   for (const person of aboard(crew)) {
     if (person.weapon !== id) continue;
     person.weapon = '';
-    if (person.id !== casualty) issue(crew, person);
+    issue(crew, person);
   }
 }
 
@@ -229,24 +231,23 @@ export function breakGun(crew: Roster, id: string) {
   removeGun(crew, id);
 }
 
-/** Whether the workshop uses it. */
-export const isStock = (item: CargoItem): item is CargoItem & { kind: ItemKey } =>
-  validStack(item.kind, item.tier, item.count);
-/** What the workshop shows of a hold: one stack of each thing in it, however many places it lies in. */
+/** What the workshop shows of a hold: one stack of each thing in it, however many places it lies in. What is locked is
+ *  a stack apart, after all that can be used, as the cells shown may not reach the last. */
 export function stacksOf(grids: Storage): Cargo {
   return Object.entries(grids).flatMap(([hold, { items }]) => {
-    const stacks: Stack[] = [];
+    const [open, shut]: [Omit<Stack, 'cell'>[], Omit<Stack, 'cell'>[]] = [[], []];
     for (const item of items) {
       if (!isStock(item)) continue;
-      const { kind, tier, count } = item;
+      const { kind, tier, count, locked } = item;
+      const stacks = locked ? shut : open;
       const same = stacks.find((stack) => stack.item === kind && stack.tier === tier);
       if (same) same.count += count;
-      else stacks.push({ hold, cell: stacks.length, item: kind, tier, count });
+      else stacks.push({ hold, item: kind, tier, count, ...(locked && { locked }) });
     }
-    return stacks;
+    return [...open, ...shut].map((stack, cell) => ({ ...stack, cell }));
   });
 }
-/** Sends some of a stack from one hold to another, onto what is there of the same. */
+/** Sends some of a stack from one hold to another, onto what is there of the same, locked as it is. */
 export function transfer(crew: Roster, from: Address, to: string, units?: number) {
   const grids = { ...storageOf(crew) };
   const stack = stacksOf(grids).find(({ hold, cell }) => hold === from.hold && cell === from.cell);
@@ -254,7 +255,8 @@ export function transfer(crew: Roster, from: Address, to: string, units?: number
     throw Error('Select another space.');
   const moving = units ?? stack.count;
   if (!Number.isSafeInteger(moving) || moving < 1 || moving > stack.count) throw Error('Choose an available quantity.');
-  const same = (item: CargoItem) => item.kind === stack.item && item.tier === stack.tier;
+  const { item: kind, tier, locked } = stack;
+  const same = (item: CargoItem) => item.kind === kind && item.tier === tier && !item.locked === !locked;
   let left = moving;
   const items = grids[from.hold]!.items.map((item) => {
     if (!same(item)) return item;
@@ -270,8 +272,7 @@ export function transfer(crew: Roster, from: Address, to: string, units?: number
     grids[to] = { ...dest, items: more };
   } else {
     crew.itemSerial = (crew.itemSerial ?? 0) + 1;
-    const { item: kind, tier } = stack;
-    const loose = { id: 'i' + crew.itemSerial.toString(36), kind, tier, count: moving };
+    const loose = { id: 'i' + crew.itemSerial.toString(36), kind, tier, count: moving, ...(locked && { locked }) };
     if (to === vessel) loadAboard(grids, loose);
     else {
       const slot = firstFit(dest, loose);

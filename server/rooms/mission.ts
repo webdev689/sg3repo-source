@@ -37,7 +37,7 @@ import { accountReply, type MissionOrders } from './missionOrders.ts';
 import { countFor, type Gone, type Paid, payOf, type Result } from './missionPay.ts';
 import type { AtPads, Seat, Whose } from './missionSeats.ts';
 import { equipmentOf, leave, NOBODY, ownsSeat, rosterOf, seatsOf, turns, votersOf } from './missionSeats.ts';
-import { arrivedOf, framesBytes, goersOf, groundBytes, heardOf, rallyBytes } from './missionWords.ts';
+import { arrivedOf, framesBytes, goersOf, goneOf, groundBytes, heardOf, rallyBytes } from './missionWords.ts';
 
 /** The rules' own rate, and every other tick the pages are told what was taken. */
 const TICK_HZ = 60;
@@ -297,7 +297,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       ...{ start, ground: made, door, recent: [], clock: 0, told: 0 },
       seats: seatsOf(all, began),
       ...{ last: all.map(() => 0), heard: all.map(() => began), left: new Set() },
-      team: team.map(({ seat, id, held, soldier: { name, call } }) => ({ seat, id, held, name, call })),
+      team: goneOf(all, team),
       pledges: all.flatMap(({ pledge }) => pledge ?? []),
       ...{ begun: false, waited: 0, deserted: 0, over: 0 },
     };

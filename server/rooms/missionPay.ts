@@ -2,6 +2,7 @@
 // up, the contents of each recovered pack, and what became of everyone, for the accounts to
 // keep (`server/accounts/earnings.ts`).
 
+import type { Down } from '../../shared/crew/losses.ts';
 import type { ReturnedPack } from '../../shared/crew/recovery.ts';
 import { fieldValue } from '../../shared/fieldCargo.ts';
 import type { Extraction, Sortie } from '../../shared/crew/sortie.ts';
@@ -22,7 +23,7 @@ export interface Result {
   readonly alloy: number;
   readonly shards: number;
   /** The inventory the rules held for each pad, including the deployed serials. */
-  readonly cargo: readonly Omit<ReturnedPack, 'id' | 'equipped'>[];
+  readonly cargo: readonly Pick<ReturnedPack, 'deployed' | 'items'>[];
   readonly team: readonly {
     readonly status: Extraction;
     readonly maxHp: number;
@@ -44,6 +45,8 @@ export interface Gone {
   readonly held: string | null;
   readonly name: string;
   readonly call: string;
+  /** The pack and that gun as they were then, which their vessel can change before they are back. */
+  readonly down?: readonly Down[];
 }
 /** Who a commander was as they went down, and when they were there. */
 export interface Went {
@@ -75,11 +78,11 @@ export function payOf(
   const { won } = result,
     primary = ended && result.primary,
     home = there && ended && won,
-    cargo = team.flatMap(({ seat: owner, id, held: equipped }, pad) => {
+    cargo = team.flatMap(({ seat: owner, id, held: equipped, down }, pad) => {
       if (owner !== seat) return [];
       const { items, deployed } = result.cargo[pad]!;
       const extracted = home && result.team[pad]!.status !== 'left';
-      return [{ id, deployed, items: extracted ? items : [], ...(equipped && { equipped }) }];
+      return [{ id, deployed, items: extracted ? items : [], ...(equipped && { equipped }), ...(down && { down }) }];
     }),
     { credits: found } = fieldValue(cargo.flatMap((pack) => pack.items)),
     credits = (there ? creditsFor(planned.level, { primary, won }) : 0) + found,

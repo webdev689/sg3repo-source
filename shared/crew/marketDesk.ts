@@ -1,6 +1,6 @@
 // A crew owns a single balance of Credits and of Shards. The shop and Commander screens read that same record.
 import type { Foundry } from '../armory.ts';
-import { addCargo, countCargo, itemName, sellable, takeCargo } from './cargo.ts';
+import { addCargo, countCargo, itemName, sellable, spareCargo, takeCargo } from './cargo.ts';
 import { marketDay, remaining, reserve } from './marketLimits.ts';
 import { awardGun } from './workshop.ts';
 import { currencyOf, marketKey, priceOf, weaponLot, type MarketId, type MarketItem } from './market.ts';
@@ -20,6 +20,8 @@ export interface MarketOffer {
   weapon?: MarketWeapon;
   /** Current stock in inventory. For exchanges, the number of lower-grade inputs available. */
   held?: number;
+  /** For exchanges, how many more of those inputs are locked in storage. */
+  locked?: number;
   remaining?: number;
 }
 export interface MarketBoard {
@@ -46,7 +48,8 @@ export function localMarketGlyphs(crew: unknown, commander: string): readonly nu
 const stockSeed = (crew: Roster, variant: number, now: number) =>
   [crew.seed, Math.floor(now / marketDay), variant].join('/');
 
-function holding(crew: Roster, item: MarketItem, now: number): Pick<MarketOffer, 'owned' | 'weapon' | 'held'> {
+type Holding = Pick<MarketOffer, 'owned' | 'weapon' | 'held' | 'locked'>;
+function holding(crew: Roster, item: MarketItem, now: number): Holding {
   const supplies = suppliesOf(crew.market);
   const { pouch, patch } = supplies;
   switch (item.kind) {
@@ -84,8 +87,11 @@ function holding(crew: Roster, item: MarketItem, now: number): Pick<MarketOffer,
     }
     case 'sale':
       return { owned: 0, held: item.count };
-    case 'exchange':
-      return { owned: 0, held: countCargo(crew, item.cost, 0) };
+    case 'exchange': {
+      const held = spareCargo(crew, item.cost);
+      const locked = countCargo(crew, item.cost) - held;
+      return { owned: 0, held, ...(locked && { locked }) };
+    }
     case 'part':
     case 'skin':
     case 'material':

@@ -20,7 +20,7 @@ export { GUNS_MOST };
 /** The frames a find may be: both legacy variants in all five families. */
 export const FRAMES = 10;
 
-/** Rolls the weapon once, before deployment, none of the frames `used` already. The inspect panel and the debrief use
+/** Rolls the weapon once, before deployment, none of the variants `used` already. The inspect panel and the debrief use
  *  the same record. */
 export function rollFind(
   crew: Pick<Roster, 'seed' | 'commander' | 'faction'>,
@@ -42,14 +42,16 @@ export function rollFind(
   }
   const frames = Array.from({ length: FRAMES }, (_none, index) => index).filter((index) => !used.includes(index));
   const frame = frames[Math.floor(chance('frame') * frames.length)]!;
-  const archetype = archetypesFor(frame)[Math.floor(chance('cadence') * 3)]!;
+  // A cadence can turn a frame into the other variant of its family, which may be used. Its own never is.
+  const cadences = archetypesFor(frame).filter((cadence) => !used.includes(variantFor(frame, cadence)));
+  const archetype = cadences[Math.floor(chance('cadence') * cadences.length)]!;
   const variant = variantFor(frame, archetype);
   const weapon = gunRecord({
     ...{ ...standardRoll(), id, f: faction, type: variant, archetype, rarity, perks },
     ...{ lost: false, history: [], standard: false, owner: commander },
   });
   if (!weapon) throw Error('Weapon roll did not resolve.');
-  return { frame, variant, tier: rarity, archetype, weapon, perks };
+  return { variant, tier: rarity, archetype, weapon, perks };
 }
 
 /** Puts the weapon found on the mission `id`, flown at difficulty `level`, in the armory of `crew`: what it is. For a

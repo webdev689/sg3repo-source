@@ -14,15 +14,22 @@ export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel 
   const person = board.crew.find((person) => person.id === id)!;
   const fixed = grids['equipped-' + id];
   const count = Object.values(grids).flatMap(({ items }) => items.filter(({ kind }) => !isGoods(kind))).length;
-  const materials = board.cargo.find(({ hold, item }) => hold === vessel && item === 'material')?.count ?? 0;
+  const ready = board.cargo.find(({ hold, item, locked }) => hold === vessel && item === 'material' && !locked);
   const lockers: Locker[] = [
     { key: 'vessel', name: 'Vessel', grid: grids['vessel']! },
     { key: id, name: person.call + ' · ' + packSize(person).name, grid: grids[id]! },
   ];
   if (fixed) lockers.push({ key: 'equipped-' + id, name: 'Equipped', grid: fixed, fixed: true });
   const excess = count - storageLimit;
-  const notice = excess > 0 ? `Dismantle ${excess} spare items before deploying.` : undefined;
-  return { lockers, materials, book, ...(board.pledge && { foundry: board.pledge }), ...(notice && { notice }) };
+  const notice =
+    excess > 0 ? `Dismantle ${excess} spare ${excess === 1 ? 'item' : 'items'} before deploying.` : undefined;
+  return {
+    lockers,
+    materials: ready?.count ?? 0,
+    book,
+    ...(board.pledge && { foundry: board.pledge }),
+    ...(notice && { notice }),
+  };
 }
 
 export function fieldPanel(view: CargoView, run: Paused, book?: Catalog): CargoPanel {

@@ -10,6 +10,7 @@ code:
   - shared/crew/weaponFind.ts
   - shared/crew/flightCargo.ts
   - shared/crew/recovery.ts
+  - shared/crew/losses.ts
   - shared/crew/cargo.ts
   - shared/crew/storage.ts
   - shared/crew/gearDesk.ts
@@ -30,7 +31,7 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
 - **The room that ran the mission says what happened** (`missionPay.ts`), and the accounts keep each with what it paid
   until the crew has settled it (`earnings.ts`, [[The Economy]]). Each says the place, the objective, the pay and, for
   each Starfarer who went, how they got out, the damage they took, how often they went down, their kills and whom they
-  rescued. Of the commander's own it says the weapon each went with too, which no other crew is told.
+  rescued. Of the commander's own it says what each took down too, which no other crew is told.
 - **The crew settles each mission once**, by its name, the next time the crew is asked for (`syncCrew`). The room asks
   as soon as it has paid, before anyone goes on another ([[Accounts]]).
 - Every roll comes from the mission and who went, so asking again never changes the answer. What became of somebody is
@@ -81,7 +82,8 @@ Light lowers it by one. They cancel each other, and the size stays within these 
   that inventory where it fits, or to the vessel. Inspect a gun for its roll, level, experience, rank, fitted parts and
   finish. At the crew console, a move must fit without overlapping another item. Rotating swaps the two dimensions.
   On touch, a swipe scrolls the storage, even over an item. Hold an item to lift it, then drag. A mouse drags at once.
-- Locks prevent spending supplies, dropping items and dismantling them. An equipped weapon must also be put away first.
+- Locks prevent spending, dropping and dismantling. The workshop and Pawn use only what is not locked, and a stack
+  keeps its lock when it is moved. An equipped weapon must also be put away first.
   See [[The Economy]] for what dismantling returns and what an upgrade costs. If the crew has more than 300 guns and
   supplies across the hold, packs and equipped weapons, dismantle enough spares before launching again. Materials,
   attachments, trade goods and skins do not count. A find past 300 guns takes the place of the plainest unused spare,
@@ -89,10 +91,12 @@ Light lowers it by one. They cancel each other, and the size stays within these 
 - **Only extracted packs come home.** A failed mission, a commander leaving early or a soldier left behind costs
   every item in the affected packs, even locked gear brought from the vessel. A carried Starfarer's pack returns
   on a win. If they later die of their wounds or a loan ends, recovered belongings go to the vessel.
-- The room records the serials sent down and what each soldier carried out. Supplies and guns stay packed at their
-  extracted positions. Credits, Alloy and Shards go to their balances, and the workshop's goods to the vessel. The
-  squad shares its Alloy and Shards ([[The Economy]]). Each commander can search the
-  same object independently. Closing it preserves the remaining contents. A soldier must stay in reach with
+- The room records everything sent down as it was then, the parts on each gun included, and what each soldier carried
+  out. What was taken off, broken down or moved aboard meanwhile is lost with the pack or the gun all the same, as far
+  as the vessel still has it. What was added to a stack meanwhile stays aboard (`losses.ts`).
+- Supplies and guns stay packed at their extracted positions. Credits, Alloy and Shards go to their balances, and the
+  workshop's goods to the vessel. The squad shares its Alloy and Shards ([[The Economy]]). Each commander can search
+  the same object independently. Closing it preserves the remaining contents. A soldier must stay in reach with
   a clear path on the same storey. If that storey falls, the soldier moves to another floor, goes down or
   disconnects, the search closes. Two lockers above one another keep separate stock.
 - **Broken down in the field**, an item leaves each of its materials in a cell of its own, where the item lay. An

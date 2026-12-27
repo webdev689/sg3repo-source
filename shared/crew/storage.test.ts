@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type CargoOrder, type CargoSlot, salvage, validGrid } from '../cargo.ts';
-import type { ItemKey } from './cargo.ts';
+import { addCargo, type ItemKey, vessel } from './cargo.ts';
 import { crewOf, now, sent, sortie } from './crewForTests.ts';
 import { orderOf, runOrder } from './crewOrder.ts';
 import { flightCargo } from './flightCargo.ts';
@@ -122,6 +122,54 @@ test('field rolls, positions and locks survive extraction exactly once. Funds ne
   const lost = sortie('m3', [sent(lead, { status: 'left' })], { cargo: [{ id, deployed: [gun.id], items: [] }] });
   fly([lost]);
   assert.ok(!board().guns.some((item) => item.id === gun.id));
+});
+
+test('goods moved at the workshop keep their lock, and locked ones never join those that are not', () => {
+  const { open, owner, crew, have, board, id, command } = desk();
+  have((crew) => addCargo(crew, 'material', 0, 7));
+  command({ action: 'lock', item: crew().goods![0]!.id, from: vessel });
+  have((crew) => addCargo(crew, 'material', 0, 4));
+  const stacks = (hold: string) =>
+    board().cargo.flatMap((stack) => (stack.hold === hold ? [[stack.cell, stack.count, !!stack.locked]] : []));
+  const move = (hold: string, cell: number, to: string, units?: number) => {
+    const action = { kind: 'move', from: { hold, cell }, to, ...(units && { units }) } as const;
+    const request = orderOf({ desk: 'workshop', order: { ...action, revision: board().revision } });
+    runOrder(open, owner, request!, now);
+  };
+  assert.deepEqual(stacks(vessel), [
+    [0, 4, false],
+    [1, 7, true],
+  ]);
+  move(vessel, 1, id, 5);
+  assert.deepEqual(
+    [stacks(id), stacks(vessel)],
+    [
+      [[0, 5, true]],
+      [
+        [0, 4, false],
+        [1, 2, true],
+      ],
+    ],
+  );
+  move(vessel, 0, id, 1);
+  assert.deepEqual(stacks(id), [
+    [0, 1, false],
+    [1, 5, true],
+  ]);
+  move(vessel, 1, id);
+  move(vessel, 0, id);
+  assert.deepEqual(
+    [stacks(id), stacks(vessel)],
+    [
+      [
+        [0, 4, false],
+        [1, 7, true],
+      ],
+      [],
+    ],
+  );
+  move(id, 1, vessel);
+  assert.deepEqual([stacks(id), stacks(vessel)], [[[0, 4, false]], [[0, 7, true]]]);
 });
 
 test('invalid manifests fail closed and no request can supply the value, rarity or count of an item', () => {

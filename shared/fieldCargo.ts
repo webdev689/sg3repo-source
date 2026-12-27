@@ -1,15 +1,6 @@
 // A drag describes the position in a specific view of a pack. The room keeps the item
 // records, the current source and the pack of the soldier actually in control.
-import {
-  breaksDown,
-  type CargoGrid,
-  type CargoItem,
-  type CargoOrder,
-  cargoOrder,
-  moveCargo,
-  roomToBreak,
-} from './cargo.ts';
-import { type ItemKey, validStack } from './crew/cargo.ts';
+import { breaksDown, type CargoGrid, type CargoOrder, cargoOrder, isStock, moveCargo, roomToBreak } from './cargo.ts';
 import { type Parcel, stacked } from './crew/fieldCargo.ts';
 
 export interface FieldCargo {
@@ -82,5 +73,3 @@ export function recoveredStock(items: CargoGrid['items']) {
   }
   return { ...stock, goods: stacked(goods) };
 }
-const isStock = (item: CargoItem): item is CargoItem & { kind: ItemKey } =>
-  validStack(item.kind, item.tier, item.count);

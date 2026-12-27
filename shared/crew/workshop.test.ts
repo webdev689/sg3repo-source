@@ -211,6 +211,43 @@ test('split, combine and return a stack exactly once without overwriting a diffe
   }
 });
 
+test('locked goods are kept from fitting, finishing and upgrading, which say what to unlock, and are shown apart', () => {
+  const { act, get, board, open, gun, spare } = fixture();
+  const lock = (kind: string, locked = true) => {
+    const file = recruitFile(open, alias);
+    for (const stack of file.crew!.goods!) if (stack.kind === kind && !stack.tier) stack.locked = locked;
+    file.crew!.guns[0]!['xp'] = 1000;
+    file.write(file.crew!);
+  };
+  const stacks = (item: string) =>
+    board().cargo.flatMap((stack) => (stack.item === item && !stack.tier ? [[stack.count, !!stack.locked]] : []));
+  for (const kind of ['grip', 'dusk', 'material', 'highGrade']) lock(kind);
+  const before = get();
+  assert.throws(() => act({ kind: 'fit', gun, item: 'grip', tier: 0 }), /^Error: Unlock your Grip in storage first\.$/);
+  assert.throws(() => act({ kind: 'skin', gun, skin: 'dusk' }), /Unlock your Dusk/);
+  assert.throws(() => act({ kind: 'upgrade', gun }), /Unlock your Materials/);
+  assert.throws(() => act({ kind: 'upgrade', gun: spare }), /Unlock your High Grade Materials/);
+  assert.deepEqual(get(), before);
+  // What comes aboard since lies beside the locked stack, and is what the bench uses.
+  const file = recruitFile(open, alias);
+  addCargo(file.crew!, 'material', 0, 3);
+  file.write(file.crew!);
+  assert.deepEqual(stacks('material'), [
+    [3, false],
+    [10, true],
+  ]);
+  act({ kind: 'upgrade', gun });
+  assert.deepEqual(stacks('material'), [
+    [1, false],
+    [10, true],
+  ]);
+  lock('material');
+  assert.throws(() => act({ kind: 'upgrade', gun }), /Unlock your Materials/);
+  lock('material', false);
+  act({ kind: 'upgrade', gun });
+  assert.equal(countCargo(get(), 'material'), 9);
+});
+
 test('a maxed sniper carries all three mounted bonuses, its active traits and its finish through a serial swap', () => {
   const { open, act, get, board, gun, spare, pack } = fixture();
   const before = board().guns.find((copy) => copy.id === spare)!.weapon!;
