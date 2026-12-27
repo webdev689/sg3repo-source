@@ -24,8 +24,9 @@ export interface Firearm extends Layer, Clip {
   icon64: string;
   zoom: number;
   port: Pair<Point>;
-  /** How far each exposure throws the muzzle, and with it a long gun. A handgun turns, so its cels hold their own. */
-  kick: Pair<readonly Point[]>;
+  /** How far each exposure throws the muzzle, and with it a long gun, for the class's two frames. A handgun turns, so
+   *  its cels hold their own. The bursts are drawn where the first frame throws it. */
+  kick: Pair<Pair<readonly Point[]>>;
   turns: boolean;
   /** What burns at the muzzle behind the gun, three bursts taken in turn. */
   bursts: Pair<readonly (readonly Cel[])[]>;

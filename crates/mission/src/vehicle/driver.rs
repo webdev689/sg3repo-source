@@ -27,13 +27,18 @@ pub(crate) const ELBOW: f64 = 0.42;
 const HEARD: f64 = 34.;
 
 impl Vehicle {
+    /// Whether somebody `wide` has room at a place beside it, on the floor it is on itself.
+    fn room(&self, land: &Land, [x, z]: [f64; 2], wide: f64) -> bool {
+        land.stands(x, land.floor_by(x, z, self.y), z, wide) && !self.overhangs(land, [x, z])
+    }
+
     /// Where whoever is on foot under its hull goes: out to the nearer side of it, or the other where that is shut.
     pub(crate) fn aside(&self, land: &Land, x: f64, z: f64) -> Option<[f64; 2]> {
         let [across, ahead] = self.local(x, z);
         let out = self.frame.size()[0] + ELBOW;
         let first = if across < 0. { -out } else { out };
         let sides = [first, -first].map(|across| self.point([across, 0., -ahead]));
-        sides.into_iter().map(|[x, _, z]| [x, z]).find(|&[x, z]| land.free(x, z, 0.36))
+        sides.into_iter().map(|[x, _, z]| [x, z]).find(|&at| self.room(land, at, 0.36))
     }
 
     /// The nearest place beside its hull to somebody `wide` who is inside it.
@@ -47,7 +52,7 @@ impl Vehicle {
                 self.point(if side { [edge(across, half), 0., -ahead] } else { [across, 0., -edge(ahead, long)] });
             [x, z]
         };
-        ways.map(near).into_iter().find(|&[x, z]| land.free(x, z, 0.3)).or_else(|| self.aside(land, x, z))
+        ways.map(near).into_iter().find(|&at| self.room(land, at, 0.3)).or_else(|| self.aside(land, x, z))
     }
 
     fn pace(&self) -> f64 {
@@ -160,7 +165,7 @@ impl Run {
             if foe.kind != Kind::Nest
                 && let Some([x, z]) = car.beside(&land, foe.x, foe.z, girth(foe.kind))
             {
-                (foe.x, foe.z, foe.lift) = (x, z, land.height(x, z));
+                (foe.x, foe.z, foe.lift) = (x, z, land.floor_by(x, z, foe.lift));
             }
         }
         self.push_squad(&car, |x, z| car.aside(&land, x, z));

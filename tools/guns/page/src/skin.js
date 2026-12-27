@@ -107,7 +107,9 @@ function skinned(colour, design, foundry = 'Dorset') {
         ? JOVIAN_METAL
         : foundry === 'Saturnian'
           ? SATURNIAN_METAL
-          : STEEL;
+          : foundry === 'Ordnance'
+            ? ORDNANCE_METAL
+            : STEEL;
   const c = COLOURS[colour],
     { mark, live } = DESIGNS[design],
     on = ([h, g]) =>
@@ -144,11 +146,24 @@ function skinned(colour, design, foundry = 'Dorset') {
 const FACTORY = skinned(0, 0);
 if (typeof module !== 'undefined') module.exports = { COLOURS, DESIGNS, skinned, FACTORY };
 
+// The ordnance weapons' metal, the Flamethrower's and the Lobber's own: amber where Dorset has violet, dark glass on a
+// gauge, and brass.
+const ORDNANCE_METAL = [
+  ...STEEL.slice(0, 3),
+  row('1c1008 40250b 70430f a16718 d08b28 efb24c fbd37e fff0b8'),
+  ...STEEL.slice(4, 6),
+  row('0b0a10 1d1719 382a28 5a4238 82614c a98462 cfae88 f1dcba'),
+  row('2a2418 5a4f38 857a58 a89d78 c6bb94 dbd1ad ebe4c8 fbf7e4'),
+  row('1c1210 3f281b 6e4627 9a6a35 c39447 e0bb62 f3da90 fff3c6'),
+  row('0a2329 124049 1d6a74 2fa0a8 49cfd6 7ff0f0 c9f4f3 ffffff'),
+  row('060d12 0a161b 10222a 183038 21414a 2f5a62 4b7f86 8fb9bc'),
+];
 const FOUNDERS = {
   Saturnian: ['furrow', 'thresher', 'solstice', 'sickle', 'equinox'],
   Dorset: ['m16', 'barrage', 'longwatch', 'breacher', 'marshal'],
   Crimson: ['claret', 'sanguine', 'rouge', 'insurgent', 'carmine'],
   Jovian: ['horizon', 'firmament', 'warden', 'oracle', 'undertow'],
+  Ordnance: ['gatling', 'flamethrower', 'lobber'],
 };
 const maker = (id) => Object.keys(FOUNDERS).find((s) => FOUNDERS[s].includes(id)) || 'Dorset';
 const CLARET_COPPER = row('160e11 391a1c 6d3027 9e4c36 c96c48 e99669 fdbd87 ffe1ba');

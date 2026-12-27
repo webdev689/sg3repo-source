@@ -451,3 +451,29 @@ fn five_contacts_behind_a_wall_cannot_mask_a_visible_flanker() {
         assert_eq!(orders.mark, Some(id));
     });
 }
+
+#[test]
+fn a_hull_on_one_floor_of_a_bridge_is_nothing_to_the_soldiers_on_the_other() {
+    let bridge = field(&[(8, [0., FLOOR + 4., 0.], [12., 1., 60.], 0.)]);
+    let (under, over) = (FLOOR, FLOOR + 5.);
+    for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
+        for (hull, feet) in [(under, over), (over, under), (under, under), (over, over)] {
+            let (mut run, car) = (bridge.clone(), Vehicle::new(500, frame, None, [0., hull, 0.], 0.));
+            let mut soldier = recruit(&mut run, Class::Light, Side::Ours, [0.5, 0.]);
+            soldier.lift = feet;
+            change(&mut run, |fight, run| {
+                fight.friends.push(soldier);
+                fight.gives_way(run, &car);
+            });
+            let soldier = &conquest(&run).friends[0];
+            let said = format!("{frame:?} at {hull} and a soldier at {feet}, now at {}", soldier.x);
+            assert_eq!((soldier.x == 0.5, soldier.lift), (hull != feet, feet), "{said}");
+        }
+        // Whoever crosses the deck passes over one parked below, and goes round one on it.
+        for (hull, clear) in [(under, true), (over, false)] {
+            let mut run = bridge.clone();
+            run.vehicles.push(Vehicle::new(500, frame, None, [0., hull, 0.], 0.));
+            assert_eq!(Conquest::off_hulls(&run, [0.5, 0.]), clear, "{frame:?} at {hull}");
+        }
+    }
+}

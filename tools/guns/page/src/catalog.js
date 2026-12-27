@@ -36,6 +36,14 @@ const ARMORY = {
       'rule':
         'No magazine. Every shot consumes charge and adds heat. Vent manually or lock at full heat. Cooling never restores charge.',
     },
+    'Ordnance': {
+      'full': 'Ordnance',
+      'intrinsic': 'Delivered',
+      'color': '#efb24c',
+      'arms': ['Gatling', 'Flamethrower', 'Lobber'],
+      'tech': 'Heavy',
+      'rule': 'Called down on a mission. Only the Ordnance Pack fills it again.',
+    },
   },
   'types': [
     {

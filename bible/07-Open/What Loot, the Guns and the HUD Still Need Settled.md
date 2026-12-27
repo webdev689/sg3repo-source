@@ -26,7 +26,7 @@ owner's to change:
 | Calling the ship | Nothing says whether the garrison sends help to Extraction |
 | A rifleman aiming from behind | The brackets round the sight that show which way are the intro's alone |
 | A Low Wave, from a Mastiff | Its pilot reads MOVE, and CLEAR once the jump carries over the wave. Nothing says to jump |
-| A throw or a blow with the Honorblade | The view leans. The crosshair stays in the middle of the screen, a little off the place aimed at |
+| A blow with the Honorblade | The view leans. The crosshair stays in the middle of the screen, a little off the place aimed at |
 | A climb, looking down | The hands sink below the edge they hold, as the drawn arms end |
 | An enemy's strike | It comes from the other side of the sky, and no ship is drawn there |
 | A planet's calm air | A steady, soft hush from the ground under everything, loudest on a jungle planet. Whether that is static to the owner is not known ([[A Planet's Air Has No Static]]) |

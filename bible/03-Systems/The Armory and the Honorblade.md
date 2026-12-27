@@ -198,7 +198,7 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
 - A skin colours the whole of a gun's picture in the inventory, its glass sight too. In the hand it leaves the sight
   as it is. A gun in the hands of a soldier who is seen from outside has one stronger colour of the skin (`enamel` in
   `crew/fieldAtlas.ts`).
-- The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` and `Stargrim-Coded-Guns-R1.zip` on the `sg3-handoff-1`
+- The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` and `Stargrim-Coded-Guns-R3.zip` on the `sg3-handoff-1`
   release ([[Checking the Stargrim Builds]]), and `Stargrim-Long-Gun-Hands-R1.zip` where the owner uploaded it,
   attached to that release's description: `ELSEWHERE` in `intake.py` names the address.
 - The game's own code drew all twenty guns with each of their sights, ready, aimed, firing and at two moments of the

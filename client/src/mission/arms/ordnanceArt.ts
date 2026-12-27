@@ -1,57 +1,61 @@
-// The ordnance weapons' pictures: every baked piece on one sheet, each pixel kept as what it is made of and how the
-// light leaves it, and the cel they are put together on, so that fire shows on the steel and heat in the metal.
+// The ordnance weapons' pictures, as the gun kit drew them (`tools/guns/ordnance.cjs`): all on one sheet, each pixel
+// kept as what it is made of and how the light leaves it, and the cel they are laid on, so that a gauge can run, fire
+// show on the steel and heat in the metal.
+import type { HeavyGun } from '../../rules/ordnance.ts';
 import { inflated, retryMs } from '../fetch.ts';
 
 export type Rgb = readonly [number, number, number];
 type Spot = readonly [number, number];
-/** The ordnance weapons drawn here piece by piece. The Gatling has The Hollow Orbit's own sheets. */
+/** The ordnance weapons whose soldier `heavySoldier.ts` draws. The Gatling's is with the rifles'. */
 export type OwnGun = 'Flamethrower' | 'Lobber';
 export const isOwn = (gun: unknown): gun is OwnGun => gun === 'Flamethrower' || gun === 'Lobber';
-/** Where a baked view opens and how far ahead of the eye, and its parts: rim, pilot light, dial, ladder. */
+/** How long the lens the weapons are drawn through is, in the pixels of the cel. */
+export const LENS = 134;
+/** Where a picture's muzzle opens on the cel, how far ahead of the eye and how wide, how far the gun is turned over,
+ *  and where its own parts are: the dial or the counter, the pilot light, the seat of its tank, the drum's hub, the
+ *  sight's glass, and the clear run between the ladder's posts. */
 export interface Port {
   readonly mouth: Spot;
   readonly deep: number;
   readonly rim: number;
-  readonly pilot?: Spot;
+  readonly roll: number;
   readonly dial?: Spot;
+  readonly pilot?: Spot;
+  readonly seat?: Spot;
+  readonly hub?: Spot;
+  readonly glass?: Spot;
   readonly ladder?: Spot;
 }
-/** Where the gun stands in a frame of a clip, then the hand on it, below zero for none, and where that is. */
-export type Move = readonly [x: number, y: number, hand: number, hx: number, hy: number];
-
-/** The sheet's own table (`tools/stargrim/derive_ordnance.py`). */
+/** A picture's place: `x`, `y`, `w` and `h` on the sheet, then where its corner stands on the cel. */
+export type Place = readonly [number, number, number, number, number, number];
+/** One weapon: at the `ready`, in `aim`, turning (`spin`, `brace`, `turn`) and through its reload (`load0` on), in
+ *  hands of skin and of steel; how long each picture of the reload stands, in shares of the whole; and the first of
+ *  them with the new load in it. */
+export interface Weapon {
+  readonly ms: readonly number[];
+  readonly full: number;
+  readonly cels: Readonly<Record<'skin' | 'steel', Readonly<Record<string, Place>>>>;
+  readonly ports: Readonly<Record<string, Port>>;
+}
+/** The sheet's own table (`tools/stargrim/derive_ordnance.py`): each stuff's and each hand's sixteen shades. */
 interface Table {
   readonly page: Spot;
-  readonly at: Readonly<Record<string, readonly [number, number, number, number, number, number]>>;
-  readonly ports: Readonly<Record<string, Port>>;
-  readonly moves: Readonly<Record<string, readonly Move[]>>;
-  /** The Lobber's own, where its hands differ. */
-  readonly lobber: Readonly<Record<string, readonly Move[]>>;
-  /** Where its drum is in each frame of a reload that has it in the hand, and how it is turned. */
-  readonly drum: Readonly<Record<string, readonly [number, number, number]>>;
-  readonly ramp: readonly (readonly string[])[];
-  readonly steel: readonly number[];
+  readonly guns: Readonly<Record<HeavyGun, Weapon>>;
+  readonly ramp: readonly string[];
+  readonly hands: readonly string[];
   readonly icons: readonly (readonly [string, number, number])[];
 }
-export interface OrdnanceArt extends Omit<Table, 'ramp' | 'icons'> {
+export interface OrdnanceArt extends Omit<Table, 'ramp' | 'hands' | 'icons'> {
   readonly ramp: readonly (readonly Rgb[])[];
+  readonly hands: readonly (readonly Rgb[])[];
+  /** Three planes of the page: stuff and shade, gauge, and light. */
   readonly pixels: Uint8Array;
-  /** Each weapon's side view, whole, and as the narrow inventory strip has it. */
+  /** Each weapon's side view, whole and as the narrow inventory strip has it, and the pack's by its charges. */
   readonly icons: Readonly<Record<string, OffscreenCanvas>>;
 }
 
 /** What a pixel is made of. */
-export const MADE = {
-  plate: 1,
-  copper: 2,
-  amber: 3,
-  rubber: 4,
-  glass: 5,
-  hot: 6,
-  dial: 7,
-  brass: 8,
-  skin: 10,
-} as const;
+export const MADE = { steel: 0, amber: 3, rubber: 4, hot: 6, dial: 7, brass: 8, gauge: 10, skin: 11 } as const;
 
 let sheet: OrdnanceArt | undefined;
 let again = 0;
@@ -69,10 +73,11 @@ export function ordnanceArt(): OrdnanceArt | undefined {
   }
   return sheet;
 }
-const hex = (value: string): Rgb => {
-  const whole = parseInt(value, 16);
-  return [whole >> 16, (whole >> 8) & 255, whole & 255];
-};
+const shades = (row: string): Rgb[] =>
+  row.split(' ').map((hex) => {
+    const whole = parseInt(hex, 16);
+    return [whole >> 16, (whole >> 8) & 255, whole & 255];
+  });
 /** The sheet's table and the bytes behind it. */
 export function tableOf(data: ArrayBuffer): { table: Table; from: number } {
   const from = new DataView(data).getUint32(0, true);
@@ -94,12 +99,14 @@ function opened(data: ArrayBuffer): OrdnanceArt {
     icons[name] = picture(new Uint8ClampedArray(data.slice(at, at + size)), wide, high);
     at += size;
   }
-  return { ...table, ramp: table.ramp.map((shades) => shades.map(hex)), pixels, icons };
+  return { ...table, ramp: table.ramp.map(shades), hands: table.hands.map(shades), pixels, icons };
 }
 
-/** A weapon's or the pack's side view, once the sheet is here: `Small` for the narrow strip. */
-export const ordnanceIcon = (name: OwnGun, small = false): OffscreenCanvas | undefined =>
+/** A weapon's side view, once the sheet is here: `small` for the narrow strip. */
+export const ordnanceIcon = (name: HeavyGun, small = false): OffscreenCanvas | undefined =>
   ordnanceArt()?.icons[name + (small ? 'Small' : '')];
+/** The Ordnance Pack as the link builds it, a lamp lit for each of the `charges` of its four refills left. */
+export const packPicture = (charges = 4): OffscreenCanvas | undefined => ordnanceArt()?.icons['Pack' + charges];
 
 /** What a weapon makes of one pixel: its colour, and what heat or a lamp of its own adds. */
 export interface Ink {
@@ -125,52 +132,49 @@ const FONT: Readonly<Record<string, readonly number[]>> = {
   '-': [0, 0, 7, 0, 0],
 };
 
-/** A picture being put together out of the sheet's pieces. */
+/** Whether figure `text` has ink `i` across and `j` down from its top left. */
+export const inked = (text: string, i: number, j: number) =>
+  i >= 0 && i % 4 < 3 && (((FONT[text[i >> 2]!]?.[j] ?? 0) >> (2 - (i % 4))) & 1) === 1;
+
+/** The cel a weapon is put together on. */
 export class Board {
   readonly wide: number;
   readonly high: number;
   readonly out: Uint8ClampedArray<ArrayBuffer>;
   /** How brightly fire lights what is laid, 0 to 1 and a little more. */
   glow = 0;
-  /** The shades of the hands' skin (`Armory.beacon`), or none for steel. */
-  skin: readonly number[] | null = null;
+  /** Whose hands hold it, by their skin tone. */
+  tone = 0;
   private readonly ink: Ink = { col: DARK, add: DARK };
   constructor(wide = 192, high = 108) {
     [this.wide, this.high] = [wide, high];
     this.out = new Uint8ClampedArray(wide * high * 4);
   }
-  /** Lays a piece where the sheet has it, moved by `dx`, `dy`. `near` lays only what stands before the hand. */
-  lay(art: OrdnanceArt, name: string, dx: number, dy: number, look?: Look, near = false): void {
-    const { pixels, ramp, steel, page } = art;
-    const { ink, wide, high, glow, skin, out } = this;
-    const [ax, ay, w, h, ox, oy] = art.at[name]!;
-    // Tens of thousands of pixels are laid each frame, so nothing is made for each of them, not even a pair.
-    const hand: [number, number, number] = [0, 0, 0];
+  /** Lays the picture at `place`, moved by `dx`, `dy`. */
+  lay({ pixels, ramp, hands, page }: OrdnanceArt, place: Place, dx: number, dy: number, look: Look): void {
+    const { ink, wide, high, glow, out } = this;
+    const [ax, ay, w, h, ox, oy] = place;
+    const plane = page[0] * page[1];
+    const hand = hands[this.tone]!;
     const [left, top] = [ox + dx, oy + dy];
     const [from, to] = [Math.max(0, -left), Math.min(w, wide - left)];
     for (let j = Math.max(0, -top); j < Math.min(h, high - top); j++) {
       const y = j + top;
-      let at = ((ay + j) * page[0] + ax + from) * 3,
+      let at = (ay + j) * page[0] + ax + from,
         o = (y * wide + left + from) * 4;
-      for (let i = from; i < to; i++, at += 3, o += 4) {
-        const red = pixels[at]!,
-          green = pixels[at + 1]!,
-          blue = pixels[at + 2]!;
-        if ((red === 255 && green === 255 && blue === 255) || (near && !(blue & 1))) continue;
-        const made = red >> 4,
-          step = red & 15;
+      for (let i = from; i < to; i++, at++, o += 4) {
+        const is = pixels[at]!,
+          light = pixels[at + 2 * plane]!;
+        if (light === 255) continue;
+        const made = is >> 4,
+          shade = is & 15;
         ink.add = DARK;
-        if (made === MADE.skin) {
-          const shade = skin?.[step + 1] ?? steel[green >> 4]! * 0x10101;
-          hand[0] = shade & 255;
-          hand[1] = (shade >> 8) & 255;
-          hand[2] = (shade >> 16) & 255;
-          ink.col = hand;
-        } else {
-          ink.col = ramp[made]![step >> 1]!;
-          look?.(made, step, green / 255, i + left, y, ink);
+        if (made === MADE.skin) ink.col = hand[shade]!;
+        else {
+          ink.col = ramp[made]![shade]!;
+          look(made, shade, pixels[at + plane]! / 255, i + left, y, ink);
         }
-        const lit = Math.floor(((blue & 254) / 255) * glow * 7 + 0.5) / 7;
+        const lit = Math.floor((light / 15) * glow * 7 + 0.5) / 7;
         const { col, add } = ink;
         out[o] = col[0] * (1 + lit * 1.25) + lit * 34 + add[0];
         out[o + 1] = col[1] * (1 + lit * 0.62) + lit * 11 + add[1];
@@ -191,9 +195,7 @@ export class Board {
   /** Writes `text` from its top left, on a dark `rim` where it must stand off what is behind it. */
   figures(text: string, x: number, y: number, col: Rgb, rim?: Rgb): void {
     const each = (put: (i: number, j: number) => void) => {
-      for (const [n, char] of [...text].entries())
-        for (const [j, row] of FONT[char]!.entries())
-          for (let i = 0; i < 3; i++) if ((row >> (2 - i)) & 1) put(x + n * 4 + i, y + j);
+      for (let j = 0; j < 5; j++) for (let i = 0; i < text.length * 4; i++) if (inked(text, i, j)) put(x + i, y + j);
     };
     if (rim)
       each((i, j) => {
@@ -201,6 +203,22 @@ export class Board {
       });
     each((i, j) => this.dot(i, j, col));
   }
+}
+
+/** A gauge's figures, and its figures when they warn. */
+export const [MINT, RED]: readonly [Rgb, Rgb] = [
+  [138, 245, 226],
+  [255, 110, 72],
+];
+/** A point of the cel, from the middle of a glass or a dial that is turned over by `roll`, as it lies on it. */
+export function upright(x: number, y: number, roll: number): Spot {
+  const [c, s] = [Math.cos(roll), Math.sin(roll)];
+  return [x * c - y * s, x * s + y * c];
+}
+/** Whether `text` has ink at that point, written across the middle of the glass. */
+export function shown(text: string, x: number, y: number, roll: number): boolean {
+  const [i, j] = upright(x, y, roll);
+  return inked(text, Math.round(i + text.length * 2 - 1), Math.round(j) + 2);
 }
 
 /** The colours fire goes through, from the last of it to the hottest. */
@@ -219,21 +237,4 @@ export function noise(x: number, y: number): number {
   const [i, j] = [Math.floor(x), Math.floor(y)];
   const [u, v] = [x - i, y - j];
   return mix(mix(scatter(i, j), scatter(i + 1, j), u), mix(scatter(i, j + 1), scatter(i + 1, j + 1), u), v);
-}
-
-const packs: (OffscreenCanvas | undefined)[] = [];
-/** The Ordnance Pack as the link builds it, a lamp lit for each of the `charges` of its four refills left. */
-export function packPicture(charges = 4): OffscreenCanvas | undefined {
-  const art = ordnanceArt();
-  if (!art) return;
-  return (packs[charges] ??= drawPack(art, charges));
-}
-function drawPack(art: OrdnanceArt, charges: number): OffscreenCanvas {
-  const [, , , , ox, oy] = art.at['pack']!;
-  const board = new Board(172, 75);
-  board.lay(art, 'pack', 58 - ox, -oy, (made, step, gauge, _x, _y, ink) => {
-    if (made === MADE.glass && Math.floor(gauge * 4) < charges)
-      ink.col = art.ramp[MADE.amber]![Math.min(6, (step >> 1) + 1)]!;
-  });
-  return picture(board.out, 172, 75);
 }

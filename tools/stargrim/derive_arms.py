@@ -1,12 +1,9 @@
 """The first-person arms' sheets and tables, out of The Hollow Orbit's `arms/arms.js`.
 
 That script opens with `const ARMORY=` and its data as one line of JSON, ending at `;\\nconst round=`, as
-`arms/refresh.cjs` splices it. Its two icon strips come out as `.png` files, byte for byte.
-Each skin tone's sheets of the Gatling come out as one `tone-<n>.bin`, their PNGs one after another, so a tone is one
-fetch; `armory.json` names each sheet and its length in that order, beside the guns' clips, the Signal glyphs and each
-tone's colours, which the hands on an ordnance weapon take. The hands that hold no gun are `derive_hands.py`'s, and
-every other gun is drawn in `tools/guns/`. The guns' own figures (magazine, timings) are the rules' constants, written
-in the code.
+`arms/refresh.cjs` splices it. Its icon strips come out as `.png` files, byte for byte, and
+`armory.json` holds the guns' clips and the Signal glyphs. The guns' own figures (magazine, timings) are the rules'
+constants, written in the code, and every gun and hand is now the gun kit's (`tools/guns`).
 """
 
 import base64
@@ -32,18 +29,9 @@ def files(script):
     """Each file drawn out of `script`, by its name."""
     armory = armory_of(script)
     out = {name: png(armory[key]) for key, name in IMAGES.items()}
-    art = []
-    for tone, sheets in sorted(armory["art"].items(), key=lambda item: int(item[0])):
-        if int(tone) != len(art):
-            raise ValueError(f"the armory's tones skip to {tone}")
-        pack = [(key, png(text)) for key, text in sheets.items() if key.startswith("Gatling")]
-        out[f"tone-{tone}.bin"] = b"".join(data for _, data in pack)
-        art.append([[key, len(data)] for key, data in pack])
     table = {
         "clips": {gun: spec["clips"] for gun, spec in armory["guns"].items()},
         "glyphs": armory["glyphs"],
-        "beacon": {"colors": armory["beacon"]["colors"]},
-        "art": art,
     }
     out["armory.json"] = json.dumps(table, separators=(",", ":"), ensure_ascii=False).encode()
     return out

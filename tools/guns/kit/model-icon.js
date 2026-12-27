@@ -2,7 +2,7 @@
 // occupied pixel. Reconstruct paint coordinates in gun space, so the finish
 // and moving designs use the FPS shader, including fixed glass and metal.
 function modelIcon(bank) {
-  const { R, rows } = bank;
+  const { R, rows, burnt } = bank;
   function read(entry, w, h) {
     if (entry.points) return entry.points;
     const { cx, cy, pitch, z0, zStep } = entry;
@@ -29,7 +29,7 @@ function modelIcon(bank) {
           point,
           k: k >= 10 ? [0, 1, 4][k - 10] : k,
           t: ink & 15,
-          glass: k >= 10 || k === 5 || k === 6,
+          glass: k >= 10 || k === 5 || (k === 6 && !burnt),
         });
       }
     }

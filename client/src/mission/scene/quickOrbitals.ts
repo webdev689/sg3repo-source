@@ -1,7 +1,6 @@
 // The mission chooses which hardpoints the soldier carries. Their shortcuts stay
 // in the same order when a charge is spent, a crate lands or a cooldown starts.
-import { guns } from '../arms/guns.ts';
-import { drawCompactGun, keycap, type InputMode } from '../arms/hud.ts';
+import { keycap, type InputMode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import type { BroughtPiece } from '../../rules/ordnance.ts';
 import type { Run, Profile } from '../run.ts';
@@ -143,7 +142,7 @@ export function drawOrbitals(
   e: Edges,
   mode: InputMode,
   open: boolean,
-  icons: ImageBitmap | undefined,
+  art: OffscreenCanvas | undefined,
 ) {
   if (run.dead || run.blade?.drawn) return;
   const state = { ...run, profile };
@@ -158,7 +157,7 @@ export function drawOrbitals(
         ctx.fillStyle = c;
         ctx.fillRect(x, y, w, h);
       },
-      icon: (row, x, y) => drawCompactGun(ctx, icons, row, x, y),
+      icon: () => {},
     },
     signal,
   );
@@ -186,10 +185,10 @@ export function drawOrbitals(
       box(left + 1, start + 4, 1, stride - 10, tint);
       if (!touch) keycap(p, pad ? buttons[i]! : String(i + 1), left + 5, mid - 5, enabled ? C.ice : C.blue);
       // The intro teaches the full weapon profile. Keep its badge visible while the inventory sheet loads.
-      if (slot === 1 && !run.brought && icons) {
+      if (slot === 1 && !run.brought && art) {
         const x = left + (touch ? 7 : 23);
         box(x, mid - 12, 64, 24, C.steel);
-        p.icon(guns['Gatling']!.icon, x, mid - 14);
+        ctx.drawImage(art, x, mid - 14, 64, 28);
         text(name, x + 70, mid - 9, enabled ? C.ice : C.blue);
         text(status || 'READY', x + 70, mid + 2, tint);
         box(right - 11, mid - 2, 4, 4, tint);

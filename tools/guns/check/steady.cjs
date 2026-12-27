@@ -44,7 +44,10 @@ for (const name of process.argv[2] ? [process.argv[2]] : Object.keys(K.GUNS)) {
   const HOLDS = K.holdsOf(gun),
     view = K.stand(gun.ready),
     seen = (at, h, p, o) => K.seen(view, K.sense(h, at, o).toGun(p)).slice(0, 2);
+  // An ordnance weapon takes no grip, so it has the one hold.
+  const single = JSON.stringify(gun.starts.long) === JSON.stringify(gun.starts.guard);
   for (const n in runs) {
+    if (single && runs[n][0].hold) continue;
     let was,
       most = 0;
     const t = runs[n].map((m) => {

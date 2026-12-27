@@ -8,16 +8,17 @@ import { equip } from './firearmMotion.ts';
 import { bladeStow, orbitalPose } from './orbitalWrist.ts';
 import { wristView } from './wrist.ts';
 import { ironView, shotClock } from './kick.ts';
-import { eject, flashGrade, lightCel } from './ignition.ts';
+import { eject } from './ignition.ts';
 import { brace } from './brace.ts';
 import { drawThrow } from './throws.ts';
-import { LEFT_PAD, VIEW_STRIDE, fluid, prepareWeaponCel } from './cel.ts';
+import { LEFT_PAD, VIEW_STRIDE, prepareWeaponCel } from './cel.ts';
 import { artSight, weaponClass } from '../../platform/armory.ts';
 import { guns, type Gun, type WeaponState } from './guns.ts';
 import { drawAlight } from './alight.ts';
-import { isOwn, ordnanceIcon } from './ordnanceArt.ts';
+import { ordnanceIcon } from './ordnanceArt.ts';
 import type { Spares } from './ordnanceHud.ts';
-import { paintOrdnance, TURN } from './ordnanceHeld.ts';
+import { TURN } from './lobber.ts';
+import { paintOrdnance } from './ordnanceHeld.ts';
 import { isHeavy, type HeavyGun } from '../../rules/ordnance.ts';
 import {
   drawCompactGun,
@@ -31,16 +32,14 @@ import {
 } from './hud.ts';
 import { C, clamp, painter } from './painter.ts';
 import { drawBuffs, type FieldBuffs } from './weaponBuffs.ts';
-import { frame, muzzle, pose, ports } from './pose.ts';
+import { muzzle, pose, ports } from './pose.ts';
 import { grip, windFrame } from './traversal.ts';
-import { ARMORY, getTone, iconAtlas, live, page, prepare, shown } from './sheets.ts';
+import { ARMORY, getTone, iconAtlas, live, page, prepare } from './sheets.ts';
 import { edges, REF_SCREEN, type Edges } from '../scene/screen.ts';
 
 const round = Math.round;
 const viewCel = page(VIEW_STRIDE, 108);
 const pixels = viewCel.createImageData(VIEW_STRIDE, 108);
-/** The held weapon's cel, copied whole out of its sheet and read back each time it changes. */
-const heldCel = page(192, 108, true);
 
 const blastCel = page(192, 108);
 function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, age: number) {
@@ -67,7 +66,7 @@ function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, age: numb
   if (heavy && age < 0.065) {
     // Three transient tongues originate just in front of the turning barrel.
     const delta = 0.15 * Math.sin(q * 4),
-      a = -2.56 + delta;
+      a = Math.atan2(54 - y / 4, 96 - x / 4) + delta;
     for (const j of [-1, 1, 0]) {
       const len = round(((j ? 8 : 16) + (q % 4)) * (1 - age / 0.075)),
         head = a + 0.86 * j;
@@ -123,13 +122,12 @@ function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, age: numb
 
 /** An ordnance weapon is put together anew each frame, as its fire, its gauges and its heat never stand still. */
 function heldOrdnance(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, [act, t]: [string, number]) {
-  const tone = getTone(s.tone);
-  const skin = tone === 6 ? null : ARMORY.beacon.colors[tone]!;
-  const cel = paintOrdnance(s, act, frame(guns[s.gun!]!.clips[act]!, t), skin);
+  const cel = paintOrdnance(s, act, t, getTone(s.tone));
   if (!cel) return;
-  prepareWeaponCel(cel, pixels.data, false);
+  prepareWeaponCel(cel, pixels.data);
   viewCel.putImageData(pixels, 0, 0);
-  shown.last = '';
+  const shot = s.gun === 'Gatling' && !s.steady ? shotClock(s) : undefined;
+  if (shot) flare(ctx, s, shot.elapsed);
   const [mx, my] = grip(s);
   ctx.drawImage(viewCel.canvas, (mx - LEFT_PAD) * 4, my * 4, VIEW_STRIDE * 4, 432);
 }
@@ -137,30 +135,8 @@ function heldOrdnance(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, [a
 function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
   const p = pose(s);
   if (!p) return;
-  if (isOwn(s.gun)) return heldOrdnance(ctx, s, p);
-  if (s.gun !== 'Gatling') return drawFirearm(ctx, s, getTone(s.tone), p[0], p[1]);
-  const [act, t] = p,
-    gun = guns[s.gun]!,
-    clip = gun.clips[act]!,
-    cel = frame(clip, t),
-    src = live!.sheets[s.gun + act]!;
-  const shot = !s.steady && (act === 'Fire' || act === 'AimFire') ? shotClock(s) : undefined;
-  const grade = shot ? flashGrade(shot.elapsed) : 0;
-  const ref = clip.fluid?.[cel],
-    key = s.gun + act + cel + '-' + (ref ? s.ammo : 0) + '-' + grade;
-  if (shown.last !== key) {
-    heldCel.clearRect(0, 0, 192, 108);
-    heldCel.drawImage(src, 192 * (cel % clip.columns), 108 * Math.floor(cel / clip.columns), 192, 108, 0, 0, 192, 108);
-    const a = heldCel.getImageData(0, 0, 192, 108).data;
-    if (ref) fluid(a, ref, (s.ammo! / gun.mag) * 100);
-    if (grade) lightCel(a, s.gun, grade);
-    prepareWeaponCel(a, pixels.data, false);
-    viewCel.putImageData(pixels, 0, 0);
-    shown.last = key;
-  }
-  if (shot) flare(ctx, s, shot.elapsed);
-  const [mx, my] = grip(s);
-  ctx.drawImage(viewCel.canvas, (mx - LEFT_PAD) * 4, my * 4, VIEW_STRIDE * 4, 432);
+  if (isHeavy(s.gun)) heldOrdnance(ctx, s, p);
+  else drawFirearm(ctx, s, getTone(s.tone), p[0], p[1]);
 }
 
 /** The reference's own screen: nothing moves. */
@@ -191,7 +167,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
         const held = gun?.icon === i ? gun : alt;
         const arm = s.armory && held?.name === s.armory.weapon ? s.armory : undefined;
         const name = held?.name;
-        const icon = isOwn(name)
+        const icon = isHeavy(name)
           ? ordnanceIcon(name, true)
           : held && firearmIcon(held.name, artSight(arm), true, arm?.skin);
         if (icon) ctx.drawImage(icon, x, y, 64, 28);

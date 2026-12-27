@@ -19,7 +19,7 @@ const mark = (...parts: readonly (Uint8Array | Float32Array)[]) => {
 };
 const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null } as const;
 
-/** A place of each terrain, the kinds in turn, each at a difficulty of its own, and the marks of what is made there:
+/** A place of each terrain and each landform, the kinds in turn, at every difficulty, and the marks of what is made:
  *  the region, the land the rules are given and the orders. The file is in the protocol's version too, so that a page
  *  opened before the ground changed loads anew and draws the ground its room plays on. */
 // Conquest outposts add solids and undiggable foundations, and finds move clear of them. A road's bridges are solid.

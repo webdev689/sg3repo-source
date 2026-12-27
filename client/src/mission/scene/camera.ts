@@ -1,12 +1,10 @@
 // The mission's cameras (`paint.js`): the films' fixed shots and rails, and the player's eye in play, with its shake,
-// its lean after a blade or a throw, the recoil and the aim's zoom.
+// its lean after a blade, the recoil and the aim's zoom.
 import { surveyTime } from '../field/survey.ts';
 import { bladeLean } from '../arms/blade.ts';
 import { scopeGlass, scopeZoom } from '../arms/firearms.ts';
 import type { Lean } from '../arms/bladeAtlas.ts';
 import { recoilLens, recoilPixels, shotsFor } from '../arms/kick.ts';
-import { live } from '../arms/sheets.ts';
-import { throwLean } from '../arms/throws.ts';
 import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
 import { EYE_FOV } from '../render/geometry.ts';
@@ -67,15 +65,10 @@ function sunk(stable: boolean) {
   return low;
 }
 
-/** How the hands' picture leans the view: a throw's, or the blade's as far as that is in view. */
-function handsLean(): readonly number[] | undefined {
-  const { action, act } = run;
-  if ((action === 'frag' || action === 'throw') && live?.hands)
-    return throwLean(live.hands, action === 'frag' ? 'frag' : 'beacon', act);
-  return stowed < 1 ? bladeLean(run.blade)?.map((part) => part * (1 - stowed)) : undefined;
-}
+/** How the blade's picture leans the view, as far as the blade is in view. */
+const handsLean = () => (stowed < 1 ? bladeLean(run.blade)?.map((part) => part * (1 - stowed)) : undefined);
 
-/** The view thrown after the hands: rolled, turned and brought nearer as each picture of them says, `strength` as far.
+/** The view thrown after the blade: rolled, turned and brought nearer as each picture of it says, `strength` as far.
  *  The aim is the rules' and stays where it was, and `look` says where the player still looks. */
 function leaned(view: Camera & { fov: number }, strength: number): Camera {
   const lean = strength ? handsLean() : undefined;

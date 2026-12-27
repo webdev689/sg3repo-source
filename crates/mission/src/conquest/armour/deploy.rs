@@ -261,10 +261,12 @@ impl Conquest {
         while let Some(at) = self.armour.falls.iter().position(|fall| now - fall.at >= LANDS) {
             let fall = self.armour.falls.remove(at);
             let Fall { frame, side, spot: [x, z], .. } = fall;
-            // Another driver may have crossed the beacon during its descent. Give the army its call back.
+            // Another driver may have crossed the beacon during its descent, or a commander called one down onto it.
+            // Give the army its call back.
             if !fall.clear(run)
                 || !fall.departure(run)
                 || self.incoming_hull(side, &fall.car(run)).is_some()
+                || run.works.falls.iter().any(|other| other.hull().crowds(&fall.car(run)))
                 || !run.vacant(4.5, |px, pz| apart([px, pz], [x, z]))
             {
                 if frame == Frame::Mastiff {
@@ -320,7 +322,10 @@ impl Conquest {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::conquest::tests::{begun, change};
+    use crate::conquest::tests::{begun, change, quiet};
+    use crate::events::Held;
+    use crate::ordnance::PANTHER;
+    use crate::support::Flight;
 
     #[test]
     fn a_called_vehicle_comes_down_clear_of_one_an_army_has_in_the_air() {
@@ -333,6 +338,21 @@ mod tests {
         change(&mut run, |fight, _| fight.armour.falls.push(fall));
         let beside = run.level_ground(Arms::Roof, 24.).expect("room beside it");
         assert!(!hull(&run, beside, run.player.yaw).crowds(&hull(&run, spot, yaw)), "{beside:?} by {spot:?}");
+    }
+
+    #[test]
+    fn an_army_gives_back_a_call_that_would_come_down_into_a_commanders() {
+        let mut run = begun();
+        let ([x, z], yaw) = (run.level_ground(Arms::Roof, 24.).expect("room for one"), run.player.yaw);
+        let fall = Fall { frame: Frame::Panther, side: Side::Ours, spot: [x, z], yaw, at: run.t };
+        assert!(fall.clear(&run) && fall.departure(&run));
+        // A tick after the army's, so that it is still in the air as that one lands.
+        change(&mut run, |fight, _| fight.armour.falls.push(fall));
+        quiet(&mut run, 0.1, Held::default());
+        run.drop_vehicle(Arms::Roof, &Flight { slot: PANTHER, age: 0., x, z, yaw });
+        quiet(&mut run, LANDS + 0.2, Held::default());
+        let landed: Vec<_> = run.vehicles.iter().map(|car| car.fielded).collect();
+        assert_eq!(landed, [false], "the commander's alone comes down");
     }
 
     #[test]

@@ -46,6 +46,8 @@ With the fire down the middle of the barrel, the owner approved it:
 
 ## Every detail, moment by moment
 
+How it looks in the hand has changed since: [[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]].
+
 This is the list the game's Flamethrower is checked against, as the Artillery Strike and the Strafing Run
 have theirs ([[The Artillery Strike Is the Fletcher's, and Goes Into the Game in Full Detail]]).
 

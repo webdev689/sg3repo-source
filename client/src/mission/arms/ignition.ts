@@ -1,39 +1,16 @@
-// A flash lifts the barrel, sleeve and gripping hand for two frames. The source
-// sheet is untouched, including all uncovered pixels in and around the sight.
-import { ports } from './pose.ts';
+// What a shot of the Gatling lights and throws out.
 
+/** How brightly its flash lights the gun and the hands, for two frames. */
 export function flashGrade(elapsed: number) {
   return elapsed >= 0 && elapsed < 1 / 30 ? (elapsed < 1 / 60 ? 2 : 1) : 0;
 }
-export function lightCel(pixels: Uint8ClampedArray, gun: string, grade: number) {
-  const rim = parseInt(ports[gun]!.colors[2]!.slice(1), 16);
-  const tint = [rim >> 16, (rim >> 8) & 255, rim & 255];
-  for (let i = 0; i < pixels.length; i += 4) {
-    if (!pixels[i + 3]) continue;
-    const red = pixels[i]!,
-      green = pixels[i + 1]!,
-      blue = pixels[i + 2]!;
-    const brightest = Math.max(red, green, blue);
-    if (brightest < 24) continue;
-    const glint = brightest > 150 && brightest - Math.min(red, green, blue) > 89;
-    const x = (i / 4) % 192,
-      y = Math.floor(i / 768);
-    const colored = grade === 2 && ((x + 2 * y) & 3) === 0;
-    const lift = grade * (glint ? 21 : 11);
-    for (let c = 0; c < 3; c++) {
-      const value = pixels[i + c]!;
-      pixels[i + c] = colored ? value * 0.78 + tint[c]! * 0.22 + lift : value + lift;
-    }
-  }
-}
 
-/** The Sentry already ejects brass on its painted frames. Only the rotary
- * weapon needs a case in addition to the bright point on each moving barrel. */
+/** The case it throws out of the right side of its receiver, `q` telling one shot's from the next. */
 export function eject(c: OffscreenCanvasRenderingContext2D, age: number, q: number, aim: boolean) {
   const u = (age - 0.018) / 0.102;
   if (u < 0 || u > 1) return;
-  const x = Math.round((aim ? 160 : 152) + (49 + q * 1.9) * u);
-  const y = Math.round(83 - (59 + q * 4) * u + 53 * u * u);
+  const x = Math.round((aim ? 150 : 145) + (49 + q * 1.9) * u);
+  const y = Math.round(88 - (59 + q * 4) * u + 53 * u * u);
   const angle = q + u * 7;
   const dx = Math.cos(angle),
     dy = Math.sin(angle);

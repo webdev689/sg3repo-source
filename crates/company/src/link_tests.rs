@@ -4,7 +4,7 @@ use crate::host::step;
 use crate::turn::{Frame, Pen, Reader, Turn};
 use crate::{Host, Page};
 use mission::json::{Value, parse};
-use mission::maths::{Random, hypot};
+use mission::maths::{Random, angle, hypot};
 use mission::ordnance::{BEAM, RAILCANNON, STRAFE, WALKING};
 use mission::squad::{SEATS, Whom};
 use mission::tables::Gun;
@@ -354,6 +354,41 @@ fn a_page_that_stood_still_for_a_moment_is_eased_to_where_the_room_has_its_soldi
     assert!(before > 0.1, "they were running");
     assert!(after.iter().sum::<f64>() > before * 20., "and are drawn where the room had them run to");
     assert!(after.iter().all(|&step| step < before * 4.), "with no jump: {after:?}");
+}
+
+#[test]
+fn a_page_that_stood_still_looks_on_only_as_its_hand_does() {
+    let (land, orders, manifest) = (ground(), orders(2), manifest(2, 0));
+    let mut host = Host::new(&land, &orders, &manifest, SEED).expect("a room");
+    let mut pages = [0, 1].map(|seat| Page::new(&land, &orders, &manifest, SEED, seat).expect("a page"));
+    let walks = Input { held: Held { z: 1., ..Held::default() }, look: Some((1.2, 0.)), acts: Vec::new() };
+    let mut look: Option<f64> = None;
+    for tick in 0..270 {
+        host.tick();
+        let news = host.news();
+        // The first page misses two and a half seconds, and their soldier turns to follow the other meanwhile.
+        let away = (60..210).contains(&tick);
+        for (seat, page) in pages.iter_mut().enumerate() {
+            assert!(page.hear(&news), "news that does not follow");
+            if seat == 0 && away {
+                continue;
+            }
+            let looks = Input { look: look.map(|yaw| (yaw, 0.)), ..Input::default() };
+            let said = page.tick(if seat == 0 { &looks } else { &walks });
+            if !said.is_empty() {
+                host.hear(seat, &said).expect("turns in order");
+            }
+        }
+        if away {
+            continue;
+        }
+        let state = parse(&pages[0].state(&mut Vec::new())).expect("JSON");
+        let yaw = state.get("p").and_then(|me| me.get("yaw")?.number()).expect("a look");
+        let off = look.map_or(0., |look| angle(yaw - look));
+        assert!(off.abs() < 1e-6, "tick {tick}: drawn {off} off where the hand has it");
+        // The page turns it on from where it is drawn.
+        look = Some(angle(yaw + 0.002));
+    }
 }
 
 #[test]

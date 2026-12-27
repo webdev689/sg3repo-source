@@ -26,7 +26,11 @@ function gunView(turns = false): Firearm {
       [110, 68],
       [96, 60],
     ],
-    kick: [ms.map((_, i) => [i, 0 - i] as const), ms.map((_, i) => [0, 0 - 2 * i] as const)],
+    // The second frame throws the muzzle three times as far.
+    kick: [
+      [ms.map((_, i) => [i, 0 - i] as const), ms.map((_, i) => [0, 0 - 2 * i] as const)],
+      [ms.map((_, i) => [3 * i, 0 - 3 * i] as const), ms.map((_, i) => [0, 0 - 6 * i] as const)],
+    ],
     turns,
     bursts: [[[]], [[]]],
     reload: [load, { ...load, total: 2000, ms: cells.map(() => 2000 / 24) }],
@@ -144,13 +148,12 @@ test('reload poses hold for four ticks as the fitted duration advances', () => {
   }
 });
 
-test('the Gatling steps its own reload and ignores the stowed primary clock', () => {
-  const at = (age: number) => pose({ ...state, action: 'reload', gun: 'Gatling', age });
-  assert.deepEqual(at(3 / 60), ['Reload', 0]);
-  assert.deepEqual(at(4 / 60), ['Reload', 4 / 60]);
-  assert.deepEqual(at(7 / 60), at(4 / 60));
-  assert.deepEqual(at(2.71), ['Reload', 2.72]);
-  assert.notEqual(at(2.72)![0], 'Reload');
+test('an ordnance weapon reloads by its own clock, whatever the stowed primary does', () => {
+  for (const gun of ['Gatling', 'Flamethrower', 'Lobber']) {
+    const at = (age: number) => pose({ ...state, action: 'reload', gun, age });
+    for (const age of [0, 3 / 60, 7 / 60, 2.71]) assert.deepEqual(at(age), ['Reload', age]);
+    assert.deepEqual(at(2.72), ['Idle', 0]);
+  }
 });
 
 test('the tracer leaves the muzzle where the kick has thrown it, and a steady view keeps it still', () => {
@@ -162,6 +165,15 @@ test('the tracer leaves the muzzle where the kick has thrown it, and a steady vi
     assert.deepEqual(port(at(0.04, 1)), [96, 56]);
     assert.deepEqual(port(at(0.04, 0, true)), [110, 68]);
     assert.deepEqual(port(at(0.04, 1, true)), [96, 60]);
+    // The second frame has a kick of its own.
+    const second = { ...at(0.04), armory: { ...arm, shot: 0.04, variant: 9 } };
+    assert.deepEqual(
+      [port(second), port({ ...second, aim: 1 })],
+      [
+        [116, 62],
+        [96, 48],
+      ],
+    );
     // A handgun's exposures hold their own turn. A long gun is moved whole.
     assert.deepEqual(firing(at(0.04), view).shift, turns ? [0, 0] : [2, -2]);
   }

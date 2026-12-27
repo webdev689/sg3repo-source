@@ -62,8 +62,9 @@ drawn so ([[The Coded Guns Are the Game's Guns]]), and the Gatling keeps its fin
    ([[Every Coded Gun's Inventory Picture Is Made From One Set of Shapes]]). Nothing of the gun shows in a red dot's
    glass.
 9. **A glass sight is drawn from close behind it.** The owner: "with ADS with sights it should be a closer POV"
-   ([[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]). The red dot's frame is about 50 pixels
-   wide of the screen's 192, and the optic's tube 76.
+   ([[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]). Each was then moved a third further
+   off ([[Red Dots Are Smaller, and Glass Sights Stand Further Off]]): of the screen's 192 pixels, the red dot's frame
+   takes about 40 and the optic's tube 57, and the dot is 2 by 2.
 10. **A part on the muzzle is longer than life.** The ready view looks almost straight down the barrel, where a pixel
     covers centimetres of length. Each barrel has an outline of its own, and says where its shot leaves.
 11. **A colour changes the hue and nothing else.** The steps of light and dark, the dark line round each part and
@@ -171,9 +172,10 @@ Perspective is checked on the model, as the kit does. The approved pictures of a
 pixel without being asked for is named. Every inventory picture a gun can have, large and small, is looked at too: none
 may run into its frame, come apart, sit off the bore or go outside Dorset's share of violet.
 
-The Flamethrower and the Lobber are in `tools/stargrim/`, in the files that begin `ordnance_`. The kit, and all
-twenty guns of the four foundries, are in `tools/guns/`, where ChatGPT improves them
-([[ChatGPT Improves the Guns Drawn in Code, From the Repository]]).
+The kit, all twenty guns of the four foundries and the three ordnance weapons are in `tools/guns/`, where ChatGPT
+improves them ([[ChatGPT Improves the Guns Drawn in Code, From the Repository]]). The figures above were taken on the
+first Flamethrower and Lobber, before they were drawn with the kit
+([[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]]).
 
 Links: [[Every Weapon Is Seen From One Permanent View]], [[The Aimed Views Are the Gun Itself, Seen Close and Clean]],
 [[Guns Drawn in Code Follow the Locked Guidelines]], [[A Gun Takes Its Parts in Slots]],

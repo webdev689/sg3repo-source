@@ -6,7 +6,7 @@ import { edges, screenOf } from '../scene/screen.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
 import { brace } from './brace.ts';
 import { handsOf, type Hands, type HandTable, type Throw } from './hands.ts';
-import { drawThrow, throwLean } from './throws.ts';
+import { drawThrow } from './throws.ts';
 
 const table = JSON.parse(
   readFileSync(new URL('../../../../tools/stargrim/hand_cels.json', import.meta.url), 'utf8'),
@@ -40,16 +40,6 @@ test('the hand is seen open from the very moment the rules let go', () => {
     const seen = (age: number) => drawn(1600, 900, thrown, age).pieces.map((at) => at.slice(0, 2));
     assert.deepEqual(seen(letsGo[thrown]), corners);
     assert.notDeepEqual(seen(letsGo[thrown] - 0.001), corners);
-  }
-});
-
-test('the view is wound up one way and thrown the other, and is level while the beacon is aimed', () => {
-  for (const [thrown, side] of [
-    ['frag', 1],
-    ['beacon', -1],
-  ] as const) {
-    const roll = (age: number) => Math.sign(throwLean(hands, thrown, age)?.[0] ?? 0);
-    assert.deepEqual([0, 0.24, letsGo[thrown] - 0.1, letsGo[thrown], 1.1].map(roll), [0, 0, side, -side, 0]);
   }
 });
 

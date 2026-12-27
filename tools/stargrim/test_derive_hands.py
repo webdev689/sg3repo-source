@@ -68,13 +68,6 @@ class HandTests(unittest.TestCase):
                            x + w == SIDE and any(row[-1] for row in rows)]
                     self.assertTrue(any(off), (act, hand, start))
 
-    def test_the_view_is_thrown_with_each_picture_and_is_level_before_and_after(self):
-        for throw, _, cels in self.cels(THROWS):
-            lean = self.table[throw]["lean"]
-            self.assertEqual(len(lean), len(cels))
-            self.assertEqual((set(lean[0]), set(lean[-1])), ({0}, {0}))
-            self.assertTrue(any(roll for roll, *_ in lean))
-
     def test_each_climb_says_where_the_edge_was_and_each_arm_where_the_glass_is(self):
         for act, key in (("climb", "sill"), ("mantle", "sill"), ("arm", "glass")):
             for _, _, cels in self.cels([act]):

@@ -8,17 +8,17 @@ import { equip } from './firearmMotion.ts';
 import { guns } from './guns.ts';
 import { clamp } from './painter.ts';
 import { isHeavy } from '../../rules/ordnance.ts';
-import { isOwn, ordnanceIcon } from './ordnanceArt.ts';
+import { ordnanceIcon } from './ordnanceArt.ts';
 import { page, pickups } from './sheets.ts';
 
 // A sprite is a stable canvas identity to the world renderer. Prepare the
 // matching first-person sheets while the player approaches the carrier.
 const carriers = new WeakMap<ImageBitmap, OffscreenCanvas>();
 function carrier(gun: string, armory?: ArmoryState) {
-  if (isOwn(gun)) return ordnanceIcon(gun);
+  if (isHeavy(gun)) return ordnanceIcon(gun);
   const arm = equip(gun, armory);
   const name = arm?.weapon ?? guns[gun]?.name;
-  if (!name || gun === 'Gatling') return pickups[gun];
+  if (!name) return pickups[gun];
   const sight = artSight(arm);
   selectView(name, sight, arm?.skin);
   return mountedIcon(name, sight, arm?.skin) ?? pickups[gun];

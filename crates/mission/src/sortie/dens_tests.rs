@@ -57,6 +57,8 @@ fn a_nest_on_the_ground_floor_holds_nobody_up_and_its_ground_is_open_once_it_fal
     let [x, _, z] = sortie.quarters.dens[0].at;
     let mut run = Run::new(Profile::new_file(), None, Options::default(), 1);
     run.deploy(land, Operation::Sortie(sortie));
+    let open = |run: &Run| run.land.as_ref().expect("a yard").reaches(x, z);
+    assert!(!open(&run), "the ways lead through it");
     // One husk at a time, sent past the nest at a soldier who stands still.
     let sent = |run: &mut Run, turn: f64| {
         let (sin, cos) = (libm::sin(turn), libm::cos(turn));
@@ -83,6 +85,7 @@ fn a_nest_on_the_ground_floor_holds_nobody_up_and_its_ground_is_open_once_it_fal
     }
     run.host.iter_mut().find(|foe| foe.kind == Kind::Nest).expect("the nest").hp = 0.;
     run.tick(&Input::default());
+    assert!(open(&run), "no way leads over the ground it stood on");
     let least = sent(&mut run, 0.).expect("it gets there");
     assert!(least < 0.5, "it goes round where the nest was, {least} m off");
 }

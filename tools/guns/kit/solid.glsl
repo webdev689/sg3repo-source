@@ -1,6 +1,7 @@
 // What every gun and part is built from. Metres, in the gun's own axes: +z to the muzzle, +y up, +x right, z 0 at the
 // rear sight, the bore on the axis. A solid answers how far off it is and its stuff.
-const int STEEL = 0, PLATE = 1, COPPER = 2, AMBER = 3, RUBBER = 4, GLASS = 5, HOT = 6, DIAL = 7, BRASS = 8, CYAN = 9;
+const int STEEL = 0, PLATE = 1, COPPER = 2, AMBER = 3, RUBBER = 4, GLASS = 5, HOT = 6, DIAL = 7, BRASS = 8, CYAN = 9,
+          GAUGE = 10;
 vec2 near(vec2 a, vec2 b) { return a.x < b.x ? a : b; }
 vec2 part(float d, int k) { return vec2(d, float(k)); }
 // Paint: the fraction of the material's number. Above it a dark line, below it a bright one.

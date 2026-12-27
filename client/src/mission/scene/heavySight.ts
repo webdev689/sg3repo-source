@@ -19,7 +19,7 @@ const EYE = 1.61;
 const RUNGS = [10, 20, 30, 40] as const;
 /** The row of the cel the eye looks along, and the rows the ladder's bead can ride. */
 const ROW = 53.5;
-const [TOP, FOOT] = [50, 86];
+const [TOP, FOOT] = [50, 81];
 /** How near an enemy a grenade must land for the reticle to say so. */
 const NEAR = 2.4;
 

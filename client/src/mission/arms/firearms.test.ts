@@ -34,12 +34,13 @@ const layer = (tile: number) => ({
 });
 const unseen = { held: null, aim: null, shot: [[null], [null]], poses: [null] };
 const still = [[0, 0]];
+const rests = [still, still];
 const load = { ms: [1800], total: 1800, cells: [0] };
 /** A gun that turns as it kicks: its own tiles are 0 and 1, the arm's 2 and 3, its flash 4. */
 const gun = {
   ...layer(0),
   ...{ icon: '', icon64: '', zoom: 1, ms: [320], total: 320, turns: true, port: [still[0], still[0]] },
-  ...{ kick: [still, still], bursts: [[[cel(4)]], [[cel(4)]]], reload: [load, load], hands: [layer(2)] },
+  ...{ kick: [rests, rests], bursts: [[[cel(4)]], [[cel(4)]]], reload: [load, load], hands: [layer(2)] },
 };
 
 const laid: unknown[] = [];

@@ -437,3 +437,14 @@ test('each picture of a throw turns the view by its own lean, whatever the wrist
         assert.ok(Math.abs(part - meant[j]!) < 1e-12, `${thrown} at ${from}: ${part}, not ${meant[j]}`);
     }
 });
+
+test('a throw leaves the view where it was', () => {
+  const thrown = (action: string, act: number) => {
+    const model = run({ gun: 'Dorset', fx: [], ammo: { Dorset: 30 }, action, act });
+    setFrame({ run: model, prefs: { steady: false, shake: 1 }, screen: REF_SCREEN } as unknown as Frame);
+    return camera();
+  };
+  for (const action of ['frag', 'throw'])
+    for (let act = 0; act < 1.2; act += 0.1)
+      assert.deepEqual(thrown(action, act), thrown('idle', 0), `${action} ${act}`);
+});
