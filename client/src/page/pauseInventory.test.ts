@@ -1,0 +1,161 @@
+// The strip of the pause menu's inventory, over a pack: what it counts, how it follows the pack, and what the key of
+// a Medpatch opens it on.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { CargoSlot } from '../../../shared/cargo.ts';
+import type { CargoView, Paused } from '../platform/messages.ts';
+import { bindCargo } from './cargoScreens.ts';
+import { Menus } from './menu.ts';
+import { bindInventory } from './menuKeys.ts';
+import { deployedAt } from './pausedForTests.ts';
+import { fieldInventory, inventory } from './pauseInventory.ts';
+
+const stack = (kind: 'medkit' | 'frag' | 'credits', count: number, tier = 0, locked = false): CargoSlot => ({
+  ...{ id: `${kind}-${tier}-${locked}`, kind, count, tier, locked },
+  ...{ x: 0, y: 0 },
+});
+const viewOf = (items: readonly CargoSlot[], revision = 1): CargoView => ({
+  ...{ label: 'Field loot', pad: 0, opened: 0, revision },
+  pack: { width: 5, height: 4, items },
+});
+/** A mission paused with the Medpatches `issued`, by the five grades a save has, and `items` in the pack. */
+function packed(issued: readonly number[], items: readonly CargoSlot[], more: Partial<Paused> = {}): Paused {
+  const field = { credits: 0, alloy: 0, plate: [], medkit: issued };
+  return deployedAt('operation', { haul: { bank: field, field }, cargo: viewOf(items), ...more });
+}
+const NONE = [0, 0, 0, 0, 0];
+const slotOf = (run: Paused, id: string) => fieldInventory(run).equipment.find((item) => item.id === id)!;
+
+test('the Utility slot counts the Medpatches that can be used: those issued and the unlocked ones in the pack', () => {
+  const others = [stack('frag', 4), stack('credits', 90)];
+  const both = slotOf(
+    packed([1, 0, 2, 0, 1], [stack('medkit', 2, 1), stack('medkit', 3, 0, true), ...others]),
+    'Utility',
+  );
+  assert.deepEqual([both.count, both.available], ['6', true]);
+  assert.deepEqual([both.inspection?.count, both.inspection?.grades], [6, [1, 2, 3]], 'each grade adds up to it');
+  const found = slotOf(packed(NONE, [stack('medkit', 2, 1)]), 'Utility');
+  assert.deepEqual([found.count, found.available], ['2', true], 'the issued ones are used up');
+  assert.match(found.detail, /^2 carried\./);
+  const locked = slotOf(packed(NONE, [stack('medkit', 2, 1, true)]), 'Utility');
+  assert.deepEqual([locked.count, locked.available], ['0', false]);
+  const engineer = slotOf(packed(NONE, [stack('medkit', 2, 1)], { tool: true }), 'Utility');
+  assert.deepEqual([engineer.name, engineer.count], ['Repair Tool', '1'], 'who repairs machines uses no Medpatch');
+});
+
+/** A part of a stand-in page: it keeps what is written on it, and makes a part of its own for each selector. */
+class Part {
+  readonly marks = new Map<string, string>();
+  readonly dataset: Record<string, string> = {};
+  readonly style = { setProperty: () => undefined };
+  readonly classList = { toggle: (name: string, has: boolean) => void this.marks.set('.' + name, String(has)) };
+  readonly isConnected = true;
+  readonly parentElement: Part | null;
+  private readonly found = new Map<string, Part>();
+  innerHTML = '';
+  textContent = '';
+  hidden = false;
+  open = false;
+  onclick: ((event: { preventDefault(): void }) => void) | null = null;
+  constructor(parent: Part | null = null) {
+    this.parentElement = parent;
+  }
+  setAttribute = (name: string, value: string) => void this.marks.set(name, value);
+  getAttribute = (name: string) => this.marks.get(name) ?? null;
+  toggleAttribute = () => undefined;
+  addEventListener = () => undefined;
+  insertAdjacentHTML = () => undefined;
+  scrollIntoView = () => undefined;
+  showModal = () => undefined;
+  focus = () => undefined;
+  querySelectorAll = (): Part[] => [];
+  querySelector = (selector: string): Part | null => {
+    if (!this.found.has(selector)) this.found.set(selector, new Part(this));
+    return this.found.get(selector)!;
+  };
+}
+
+/** The pause menu open on `run`: the page's own menus, over what the inventory's markup gives a name alone. */
+function opened(run: Paused) {
+  const parts = new Map(['pause', 'skip', 'continue'].map((id) => [id, new Part()]));
+  const pane = new Part();
+  for (const [tag, id] of inventory(run, null).matchAll(/<\w+[^>]* id="(\w+)"[^>]*>/g)) {
+    const part = new Part(pane);
+    for (const [, name, value] of tag.matchAll(/ ([\w-]+)="([^"]*)"/g)) part.setAttribute(name!, value!);
+    const item = part.getAttribute('data-item');
+    if (item) part.dataset['item'] = item;
+    parts.set(id!, part);
+  }
+  let focused = '';
+  for (const [id, part] of parts) part.focus = () => void (focused = id);
+  // A name, and a state it may have to be in; the first of a list that is there.
+  const find = (selector: string) => {
+    for (const one of selector.split(', ')) {
+      const [, id = '', name, value] = /^#(\w+)(?:\[([\w-]+)="(\w+)"\])?$/.exec(one) ?? [];
+      const part = parts.get(id);
+      if (part && (!name || part.getAttribute(name) === value)) return part;
+    }
+    return null;
+  };
+  const panel = new Part();
+  panel.querySelector = find;
+  panel.querySelectorAll = () => [...parts.values()].filter((part) => part.dataset['item']);
+  parts.get('pause')!.querySelector = (selector) => find(selector) ?? new Part();
+  const menus = Object.create(Menus.prototype) as Menus;
+  Object.assign(menus, {
+    ...{ page: { getElementById: (id: string) => parts.get(id) ?? null }, panel, send: () => undefined },
+    openPaused(this: { firstPauseTab: number; paused: Paused; cargo: unknown }, shown: Paused) {
+      this.firstPauseTab = 0;
+      bindInventory(menus, shown);
+      this.cargo = bindCargo(menus, shown);
+      this.paused = shown;
+    },
+  });
+  menus.open(run);
+  const part = (id: string) => parts.get(id)!;
+  return {
+    ...{ menus, part, focused: () => focused },
+    said: (id: string) => part(id).getAttribute('aria-label'),
+    press: (id: string) => part(id).onclick?.({ preventDefault: () => undefined }),
+    paused: () => (menus as unknown as { paused: Paused }).paused,
+  };
+}
+
+test('locking a stack or taking one into the open pack changes the counts in the strip over it', () => {
+  const run = packed([1, 0, 0, 0, 0], [stack('medkit', 2), stack('frag', 3)], { frags: 4 });
+  const { menus, part, said, press, paused } = opened(run);
+  const heard = (items: readonly CargoSlot[]) => menus.heard({ kind: 'cargoView', cargo: viewOf(items, 2) });
+  const strip = () => [said('equipUtility'), said('equipFrag')];
+  assert.deepEqual(strip(), ['Utility, Medpatch, 3', 'Throw, Frag grenade, 4']);
+  press('equipUtility');
+  heard([stack('medkit', 2, 0, true), stack('frag', 3, 0, true)]);
+  assert.deepEqual(strip(), ['Utility, Medpatch, 1', 'Throw, Frag grenade, 1']);
+  assert.match(part('equipUtility').innerHTML, /<b>1<\/b>/);
+  assert.match(part('itemInfo').innerHTML, /Medpatch.*1 carried/s, 'the slot looked at says so too');
+  heard([stack('medkit', 2), stack('medkit', 3, 2), stack('frag', 5)]);
+  assert.deepEqual(strip(), ['Utility, Medpatch, 6', 'Throw, Frag grenade, 6']);
+  press('equipUtility');
+  const card = part('sfItemCard').querySelector('[data-inspection-body]')!.innerHTML;
+  assert.match(card, /Carried<\/small><b>× 6<.*Common<\/small><b>3<.*Uncommon<\/small><b>0<.*Rare<\/small><b>3</s);
+  const again = fieldInventory(paused()).equipment.map((item) => item.count);
+  assert.deepEqual(again, [undefined, '6', '6'], 'the menu drawn again counts the same');
+});
+
+test('the last Medpatch locked away empties its slot, and one unlocked fills it', () => {
+  const { menus, part, said } = opened(packed(NONE, [stack('medkit', 2)]));
+  assert.equal(said('equipUtility'), 'Utility, Medpatch, 2');
+  menus.heard({ kind: 'cargoView', cargo: viewOf([stack('medkit', 2, 0, true)], 2) });
+  assert.equal(said('equipUtility'), 'Utility, empty, 0');
+  assert.equal(part('equipUtility').getAttribute('.pEmpty'), 'true');
+  menus.heard({ kind: 'cargoView', cargo: viewOf([stack('medkit', 2)], 3) });
+  assert.equal(said('equipUtility'), 'Utility, Medpatch, 2');
+  assert.equal(part('equipUtility').getAttribute('.pEmpty'), 'false');
+});
+
+test('F at full health opens the menu on the Medpatch: its slot in the strip marked, and what it does beside', () => {
+  const { part, focused } = opened(packed([3, 0, 0, 0, 0], [stack('medkit', 2)], { focus: 'utility' }));
+  assert.equal(focused(), 'equipUtility');
+  assert.equal(part('equipUtility').getAttribute('aria-pressed'), 'true');
+  assert.equal(part('equipFrag').getAttribute('aria-pressed'), 'false');
+  assert.match(part('itemInfo').innerHTML, /Medpatch.*5 carried/s);
+});

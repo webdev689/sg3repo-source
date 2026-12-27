@@ -6,6 +6,7 @@ import { cargoDesk } from './cargoDesk.ts';
 import { type CargoPanel, type Locker, cells, packCount } from './cargoPanel.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
 import type { Menus } from './menu.ts';
+import { fieldInventory, inspectItem, repacked, worded } from './pauseInventory.ts';
 import type { CargoView, Paused } from '../platform/messages.ts';
 
 export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel {
@@ -36,6 +37,23 @@ export function fieldPanel(view: CargoView, run: Paused, book?: Catalog): CargoP
   };
 }
 
+/** The strip over the pack, once the pack is `cargo`: the count in each slot, and in what is read of the one marked. */
+function recount(panel: ParentNode, run: Paused, cargo: CargoView): void {
+  const { equipment } = fieldInventory(repacked(run, cargo));
+  // The presses on the slots read these same items.
+  for (const [i, item] of fieldInventory(run).equipment.entries()) {
+    const { count } = item;
+    Object.assign(item, equipment[i]);
+    const slot = item.count !== count && panel.querySelector('#equip' + item.id);
+    if (!slot) continue;
+    const { text, said } = worded(item);
+    slot.innerHTML = text;
+    slot.setAttribute('aria-label', said);
+    slot.classList.toggle('pEmpty', !item.available);
+    if (slot.getAttribute('aria-pressed') === 'true') panel.querySelector('#itemInfo')!.innerHTML = inspectItem(item);
+  }
+}
+
 export function bindCargo(menu: Menus, run: Paused) {
   if (!run.cargo) return;
   const root = menu.part('pause');
@@ -62,6 +80,7 @@ export function bindCargo(menu: Menus, run: Paused) {
   );
   const show = (next: CargoView) => {
     view = next;
+    recount(root, run, view);
     const data = fieldPanel(view, run, book);
     label.textContent = packCount(view.pack);
     mini.innerHTML = cells(data, data.lockers.at(-1)!, 0);

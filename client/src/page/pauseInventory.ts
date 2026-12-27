@@ -1,15 +1,16 @@
+// Inventory reads a single pause snapshot. Inspecting and sorting never alter the haul.
 import { carriedItem, itemDialog, type ItemReading } from './itemInspection.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { pieceOf } from '../platform/ordnance.ts';
-// Inventory reads a single pause snapshot. Inspecting and sorting never alter the haul.
 import { pauseContext } from '../platform/missionAccess.ts';
 import { lootIcon, lootName, type ItemArt } from '../platform/loot.ts';
+import { medpatchCounts, supplyTier } from '../platform/supplyGrades.ts';
 import { fieldFrag } from '../../../shared/crew/market.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { utilities } from '../../../shared/crew/supplies.ts';
 import { starfarerPanel } from './starfarerCard.ts';
 import { recovered, shortCount } from './recovery.ts';
-import type { Choice, GunCarried, Paused } from '../platform/messages.ts';
+import type { CargoView, Choice, GunCarried, Paused } from '../platform/messages.ts';
 import { effectDetails } from './weaponEffects.ts';
 import { plainText } from './starfarerService.ts';
 import { stageOf } from '../platform/introStage.ts';
@@ -72,9 +73,9 @@ function firearm(gun: GunCarried | null, canOperate: boolean): Item {
   };
 }
 
-/** Quick calls use the order displayed in the Orbitals shortcut. */
 /** What calls each of the four brought pieces on a pad. */
 const PAD = ['A', 'B', 'X', 'Y'];
+/** Quick calls use the order displayed in the Orbitals shortcut. */
 export function orbitalGuide(run: Paused) {
   const stage = stageOf(run.step);
   const field = stage.fieldSupport;
@@ -175,35 +176,59 @@ export function packItems(run: Paused): Item[] {
 // The strip holds equipped gear. Only recovered stacks use pack cells.
 export const fieldPack = (items: Item[]) => items.filter((item) => item.available && item.group);
 
+const sum = (counts: readonly number[]) => counts.reduce((total, count) => total + count, 0);
+/** The unlocked `kind` in the pack, by grade: what the mission spends beside the issued ones. */
+function spares(cargo: CargoView | undefined, kind: 'medkit' | 'frag'): number[] {
+  const counts = [0, 0, 0];
+  for (const item of cargo?.pack.items ?? [])
+    if (item.kind === kind && !item.locked) counts[supplyTier(item.tier)]! += item.count;
+  return counts;
+}
+
+/** `run` once its pack is `cargo`. The mission's count of grenades already takes in those of the pack it had. */
+export function repacked(run: Paused, cargo: CargoView): Paused {
+  const more = run.cargo ? sum(spares(cargo, 'frag')) - sum(spares(run.cargo, 'frag')) : 0;
+  return { ...run, cargo, frags: run.frags + more };
+}
+
+/** The strip of each run shown: its markup, the presses on it and a change of its pack all read the same items. */
+const strips = new WeakMap<Paused, Item[]>();
+
 /** Starfarer shares its visible slots with input. Orbital equipment stays in the mission record. */
 export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } {
   const items = packItems(run);
   const primary = items.find((item) => item.id === 'Primary');
   const frag = items.find((item) => item.id === fieldFrag.id);
   if (!primary || !frag) return { equipment: [], bag: [] };
-  // Match the HUD total across carried grades. The pack still inspects each grade separately.
-  const stock = run.rescue ? 0 : (run.haul?.field.medkit.reduce((sum, count) => sum + count, 0) ?? 0);
+  // Match the HUD total across carried grades: the issued ones and the pack's unlocked ones.
+  const packed = spares(run.cargo, 'medkit');
+  const grades = medpatchCounts(run.haul?.field.medkit ?? []).map((count, tier) => count + packed[tier]!);
+  const stock = run.rescue ? 0 : sum(grades);
   const patch = { kind: 'medkit', tier: 0 } as const;
   const tool = itemFacts(utilities.repairTool)!;
   const utility: Item = {
     id: 'Utility',
-    ...(!run.rescue && { inspection: carriedItem(patch.kind, stock, undefined, run.haul?.field.medkit) }),
+    ...(!run.rescue && { inspection: carriedItem(patch.kind, stock, undefined, grades) }),
     name: lootName(patch),
     label: 'Utility',
     art: slotArt(patch.kind),
     count: String(stock),
     available: stock > 0,
-    detail: stock ? `${stock} carried. Inspect each grade in the field pack.` : 'No Medpatches carried.',
+    detail: stock ? `${stock} carried. Inspect to see each grade.` : 'No Medpatches to use.',
     ...(run.tool && {
       ...(!run.rescue && { inspection: carriedItem(tool.id, 1) }),
       ...{ name: tool.name, art: slotArt(tool.art), count: '1', available: !run.rescue, detail: tool.summary },
     }),
   };
-  return { equipment: [primary, utility, frag], bag: fieldPack(items) };
+  const equipment = strips.get(run) ?? [primary, utility, frag];
+  strips.set(run, equipment);
+  // Beside a pack with cells of its own nothing of the haul is drawn: the strip's slot stands for every Medpatch.
+  const bag = run.cargo ? equipment.filter((item) => item.id === 'Utility' && item.available) : fieldPack(items);
+  return { equipment, bag };
 }
 
-function positioned(item: Item): string {
-  const { id, name, gun, label, art, count, available } = item;
+/** What a slot of the strip shows, and what a screen reader says of it. */
+export function worded({ id, name, gun, label, art, count, available }: Item) {
   const weapon = id === 'Primary';
   const state = gun?.active ? (gun.action === 'reload' ? 'Reloading' : 'In hand') : '';
   const ammo = gun ? `<b class="pRounds">${gun.ammo}<small> / ${gun.mag}</small></b>` : '';
@@ -213,7 +238,15 @@ function positioned(item: Item): string {
        ${available ? art : symbol(8)}
        <span class="pGunName"><strong>${title}</strong>${ammo}</span>`
     : `${available ? art : symbol(8)}<span>${label}</span>${count ? `<b>${shortCount(count)}</b>` : ''}`;
-  const slot = `<button id="equip${id}" data-item="${id}" ${item.inspection ? 'aria-haspopup="dialog" aria-controls="sfItemCard" ' : ''}class="pEquip ${weapon ? 'pWeapon' : 'pTool'}${available ? '' : ' pEmpty'}" aria-label="${label}${weapon && !available ? ' Empty' : ''}, ${available || weapon ? name : 'empty'}${count ? ', ' + count : ''}${state ? ', ' + state : ''}">${text}</button>`;
+  const said = `${label}${weapon && !available ? ' Empty' : ''}, ${available || weapon ? name : 'empty'}${count ? ', ' + count : ''}${state ? ', ' + state : ''}`;
+  return { text, said };
+}
+
+function positioned(item: Item): string {
+  const { id, gun, available } = item;
+  const weapon = id === 'Primary';
+  const { text, said } = worded(item);
+  const slot = `<button id="equip${id}" data-item="${id}" ${item.inspection ? 'aria-haspopup="dialog" aria-controls="sfItemCard" ' : ''}class="pEquip ${weapon ? 'pWeapon' : 'pTool'}${available ? '' : ' pEmpty'}" aria-label="${said}">${text}</button>`;
   if (!weapon) return slot;
   const inspect = gun
     ? '<button id="sfGunOpen" class="sfGunOpen" type="button" aria-haspopup="dialog" aria-controls="sfGunCard">Inspect</button>'

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Paused } from '../platform/messages.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { factionGlyph } from './starfarerArt.ts';
-import { readPrefs } from './menu.ts';
+import { readPrefs } from '../platform/preferences.ts';
 import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { STYLE } from './menuLook.ts';
 import { pauseStyle } from './pauseStyle.ts';

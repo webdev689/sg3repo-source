@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { archetypeName, archetypesFor } from '../../../shared/armory.ts';
 import type { Muster } from '../../../shared/crew/muster.ts';
 import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
@@ -264,6 +265,18 @@ test('a rarity stays with the fitted gun when soldiers change pads, and is never
   assert.match(after, /Call d.*Call a.*Rare/s);
   assert.doesNotMatch(squadPanel(menu, crew, slots), /gunFrame/);
   assert.match(before, /2 \/ 4 pads.*Pad 3 selected/);
+});
+
+test('the line under a gun names its fire rate, as its hover text does', () => {
+  for (const archetype of archetypesFor(0)) {
+    const crew = crewOf(['a']);
+    const gun = { foundry: 'Dorset', variant: 0, sight: 0, archetype, tuning: {} } as const;
+    Object.assign(crew.crew[0]!, { gun, grade: { tier: 0, rarity: 'Common' } });
+    const shown = squadPanel(menu, crew, padsOf(crew));
+    const [, hover, line] = /class="brArm" title="([^"]*)".*?<\/b><small>([^<]*)/s.exec(shown) ?? [];
+    assert.equal(hover, `Carbine · ${archetypeName(archetype)}`);
+    assert.equal(line, `Common · ${archetypeName(archetype)}`);
+  }
 });
 
 test('a squad change replaces every support icon with the exact badge shown at the vessel', () => {

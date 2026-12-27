@@ -91,7 +91,8 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   draw (`game/soundOut.ts`), and the page plays each as it arrives.
 - **Saving.** The game thread keeps what it saves in IndexedDB itself (`game/store.ts`), with no trip through the page:
   the player's session, and alone the mission's file ([[The Connection]]). Where the browser refuses storage, or a tab
-  of an older build holds the database open, saves last the visit only, and the console says so once. A read that
+  of an older build holds the database open, saves last the visit only: the console says so once, and with no accounts
+  the callsign's form says it in place of its promise to save (`page/menuAccount.ts`). A read that
   fails or does not answer within 3 seconds is asked three times, on the database opened afresh. One that never comes
   back is not taken for nothing saved: the database is let go for the visit, so nothing kept is written over, and the
   commander screen, whose slots look empty then, says the saves did not load. A write is waited for 3 seconds at most,

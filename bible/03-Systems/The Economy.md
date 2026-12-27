@@ -71,9 +71,10 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]).
 - The page and the room both take them from the crew's record as the mission begins, into the file it is made from
   (`haul.rs`). The planning screen's first pad and the crew console show them.
 - **Pack supplies** are separate. After the issued supply runs out, a player can spend an unlocked Frag or Medpatch
-  from the Starfarer's pack. A locked spare stays put. The utility slot still determines whether a Medpatch can be
-  used. If the selected grade disappears from the pack while the soldier is applying it, the action cancels.
-  A spare Repair Tool can be brought home or dismantled. Carrying one does not change the equipped utility.
+  from the Starfarer's pack. A locked spare stays put, and neither the HUD nor the pause menu counts it. The utility
+  slot still determines whether a Medpatch can be used. If the selected grade disappears from the pack while the
+  soldier is applying it, the action cancels. A spare Repair Tool can be brought home or dismantled. Carrying one
+  does not change the equipped utility.
 - **What was bought by the piece before is paid back once**, 15 Credits each, as the crew is next read
   (`commanderCrew.ts`), and so is each Medpatch brought home from the intro.
 

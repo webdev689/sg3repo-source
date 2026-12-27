@@ -140,7 +140,7 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
     lent = issued('frag', 0, frags + more('cinder'), 'Frags') + slot,
     label =
       grade && gun?.tuning
-        ? grade.rarity + ' · ' + (gun.archetype ?? archetypeOf(gun.variant))
+        ? grade.rarity + ' · ' + archetypeName(gun.archetype ?? archetypeOf(gun.variant))
         : (grade?.rarity ?? type);
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas></div>

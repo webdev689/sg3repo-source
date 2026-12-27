@@ -116,7 +116,7 @@ export function openHistory(menus: Menus, menu: Extract<Menu, { kind: 'history' 
   menus.drawPortrait();
 }
 
-/** All inspection dialogs keep the mission paused and return focus to the opener. */
+/** What the relay's form asks of whoever mounts it: the game resumed, and its pause page filled as it opens. */
 export type Actions = {
   resume: () => void;
   show: (tool: 'pause', page: HTMLElement) => void;

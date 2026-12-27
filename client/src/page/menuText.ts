@@ -1,6 +1,6 @@
-import type { Loading, SkipLabel } from '../platform/messages.ts';
 // The words of The Hollow Orbit's menus, as ChatGPT built them (`src/interface.js`): its tables, and the markup of
 // each menu as it writes it, made here from the state the game sends, so each line can be held against its source.
+import type { Loading, SkipLabel } from '../platform/messages.ts';
 import type { LootBalance } from '../platform/loot.ts';
 import { securedSummary } from './recovery.ts';
 import { finishes, interiors } from '../platform/interiors.ts';
@@ -208,7 +208,7 @@ export const localPilotCard = (): string =>
       '<p class="lead">Your crew will know their commander by this name.</p>' +
       '<form id="signup" autocomplete="off"><div class="fieldhead"><label for="alias">Callsign</label><span id="counter">0 / 18</span></div>' +
       '<input id="alias" type="text" required minlength="3" maxlength="18" placeholder="3–18 letters, 0–9 or _" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="go" aria-describedby="err">' +
-      '<div id="err" role="alert"></div><p class="note">' +
+      '<div id="err" role="alert"></div><p class="note" id="saves">' +
       'Your campaign saves in this browser. Return here to continue.' +
       '</p><button id="submitLocal" type="submit" class="primary">Continue</button></form>',
     bar('Raum  /  Orbit', 'The Hollow Orbit'),

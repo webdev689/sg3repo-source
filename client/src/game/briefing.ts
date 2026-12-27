@@ -228,7 +228,6 @@ export class Briefing {
         this.level = Math.min(asked.level, this.hardest);
         [this.kind, this.asked, this.chosen] = [asked.mission, true, null];
         // One that failed is made again.
-        this.picture++;
         this.made = undefined;
         [this.named, this.heard, told] = [undefined, undefined, true];
       } else if (asked.action === 'aim') aim = asked;

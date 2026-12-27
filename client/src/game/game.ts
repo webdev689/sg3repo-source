@@ -35,7 +35,7 @@ import { SocialLink } from '../net/socialLink.ts';
 import { SquadLink } from '../net/squadLink.ts';
 import { WarLink } from '../net/warLink.ts';
 import { defaultVolume } from '../platform/preferences.ts';
-import { type FilmSaid, type Prefs, SAVES_UNREAD } from '../platform/messages.ts';
+import { type FilmSaid, type Prefs, SAVES_REFUSED, SAVES_UNREAD } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { loadCompany } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
@@ -180,7 +180,9 @@ export async function runGame(
             ? { ...said, menu: friends.opens(company?.over(menu) ?? menu) }
             : said,
         );
-        if (menu?.kind === 'account' && lost) platform.menus({ kind: 'accountRefused', why: lost });
+        // Alone, the form promises that the browser keeps the campaign, so it says where the browser will not.
+        const why = lost ?? (!accounts && platform.store.keepsNothing ? SAVES_REFUSED : null);
+        if (menu?.kind === 'account' && why) platform.menus({ kind: 'accountRefused', why });
       },
       score: (command) => platform.sound.score(command),
       lock: (want) => platform.lock(want),

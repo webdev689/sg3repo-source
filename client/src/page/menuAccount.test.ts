@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { liveries, liveryCode, patterns } from '../platform/liveries.ts';
-import type { Choice } from '../platform/messages.ts';
+import { type Choice, SAVES_REFUSED } from '../platform/messages.ts';
 import type { Menus } from './menu.ts';
 import { openCommission } from './registryForm.ts';
 import { hullLettering, nextVessel, validVesselName, vesselError, vesselName } from '../platform/vesselName.ts';
 import { test } from 'node:test';
-import { openAccount } from './menuAccount.ts';
+import { openAccount, openLocalPilot } from './menuAccount.ts';
 import {
   policyContents,
   accountCard,
@@ -31,6 +31,23 @@ test('solo campaigns ask only for a callsign and describe local saves', () => {
   assert.match(html, /id="submitLocal"[^>]*>Continue/);
   assert.match(html, /saves in this browser/);
   assert.doesNotMatch(html, /password|switchAccount|sign in|online account|consent/i);
+});
+
+test('where the browser saves nothing, the callsign form says so in place of its promise', () => {
+  const card = localPilotCard();
+  const [, note = '', promise] = /<p class="note" id="(\w+)">([^<]*)/.exec(card) ?? [];
+  assert.equal(promise, 'Your campaign saves in this browser. Return here to continue.');
+  const parts = new Map<string, { textContent: string }>();
+  const part = (id: string) => {
+    assert.ok(card.includes(`id="${id}"`), `the form has ${id}`);
+    if (!parts.has(id)) parts.set(id, { textContent: '' });
+    return parts.get(id)!;
+  };
+  const menus = { panel: {}, part, refused: null as Menus['refused'] };
+  openLocalPilot(menus as unknown as Menus);
+  menus.refused?.(SAVES_REFUSED);
+  assert.equal(part(note).textContent, 'This browser cannot save: closing the page loses your campaign.');
+  assert.equal(part('err').textContent, '', 'the callsign is not what is refused');
 });
 
 test('registration refuses a username outside 3 to 18 letters, digits or underscores, in the words given', () => {
