@@ -6,7 +6,8 @@ import { Hostiles } from './elsewhere.ts';
 import { localNode } from '../hostiles/guardianNodes.ts';
 import { attackFloor, bulwarkBase } from './level.ts';
 import { g, prefs } from './frame.ts';
-import { bulwarkPose, bulwarkTime, clamp, cos, ease, enemySize, hypot, max, min, mix, pi, sin } from './shared.ts';
+import { guardianClock } from './bulwark.ts';
+import { bulwarkTime, clamp, cos, ease, enemySize, hypot, max, min, mix, pi, sin } from './shared.ts';
 
 const hot = ['#ff7643', '#ff6637', '#fd586d', '#ffc23f', '#ff442a', '#fb4678'];
 const edge = ['#ffd58a', '#ffe1b0', '#ffbe95', '#fff0ac', '#ffa763', '#ffd5c5'];
@@ -42,7 +43,7 @@ function blade(local: Local, size: number, angle: number, phase: number, lead: n
 }
 
 export function castTalons(foe: Host, volley: Volley, t: number) {
-  const [action, age] = bulwarkPose(foe, t),
+  const [action, age] = guardianClock(foe, t),
     swing = action === 'attack',
     phase = volley.phase,
     scale = enemySize.bulwark / 172,
@@ -155,7 +156,7 @@ export function impactFront(shock: Shock, dt: number) {
 // Cracked shell plates lock around the next vulnerable socket for a moment, then
 // peel away. Leave an aperture at its centre so players can still aim through it.
 export function shellGuard(foe: Host, t: number, fraction: number) {
-  const [action, age] = bulwarkPose(foe, t),
+  const [action, age] = guardianClock(foe, t),
     part = foe.mask === 1 ? 1 : foe.mask === 2 ? 0 : 2,
     site = Hostiles.pointsAt(action, age, foe.mask)[part]!;
   const h = enemySize.bulwark,

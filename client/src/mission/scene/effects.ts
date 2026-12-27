@@ -17,7 +17,8 @@ import { field, g, outside, prefs, run } from './frame.ts';
 import { groundStamp } from './groundStamp.ts';
 import { attackFloor, bulwarkBase, inOpen } from './level.ts';
 import { ring } from './ring.ts';
-import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
+import { guardianClock } from './bulwark.ts';
+import { abs, atan2, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
 import { warningFloor } from './warning.ts';
 import { gravityWell } from './well.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
@@ -295,7 +296,7 @@ export function warnVolley(e: Host, v: Volley, t: number) {
 }
 // Use the same cel and facing as the body for every observer.
 function bulwarkSites(e: Host, t: number) {
-  const [action, age] = bulwarkPose(e, t);
+  const [action, age] = guardianClock(e, t);
   return Hostiles.pointsAt(action, age, e.mask);
 }
 function bulwarkPoint(e: Host, site: Point, yaw: number, part: number) {

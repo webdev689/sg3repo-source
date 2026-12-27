@@ -35,7 +35,8 @@ import { handsOf } from '../squad.ts';
 import { drawSquad } from './squadWorld.ts';
 import { drawStrikes, ordealOf, swayed } from './strikeScene.ts';
 
-import { bulwarkPose, ease, enemySize, hypot, pi, sin } from './shared.ts';
+import { guardianClock } from './bulwark.ts';
+import { ease, enemySize, hypot, pi, sin } from './shared.ts';
 import { drawGuardian } from './guardian.ts';
 import { brokenShell, broodNest } from './brood.ts';
 import { creature } from './creature.ts';
@@ -242,7 +243,7 @@ function presence(c: Camera, exterior: boolean) {
         (exterior ? groundDig(e.x, e.z, e.lift ?? 0) : 0);
     if (k === 'bulwark') {
       if (s === 'awaken') continue;
-      const [act, age] = bulwarkPose(e, t);
+      const [act, age] = guardianClock(e, t);
       if (e.bearing !== undefined) drawGuardian(e, e.bearing, act, age);
       else creature(k, act, age, e.mask, e.x, e.z, bulwarkBase(e), 0, undefined, e.form);
       if (e.wounds) brokenShell(e, t);

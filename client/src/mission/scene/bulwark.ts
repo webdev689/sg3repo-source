@@ -2,7 +2,14 @@
 import { TICK_HZ } from '../../../../generated/messages/ts/rules.ts';
 import type { Host, Player, Volley } from '../run.ts';
 import { feetAt } from './signals.ts';
-import { areaDist, clamp, min, pi, sin, cos } from './shared.ts';
+import { areaDist, bulwarkPose, clamp, min, pi, sin, cos } from './shared.ts';
+
+// Keep the room's stride clock local to the guardian and its effects. The authored
+// windup, hit and collapse take priority, even when the last locomotion was a walk.
+export function guardianClock(foe: Host, time: number): [string, number] {
+  const sample = bulwarkPose(foe, time);
+  return sample[0] === 'walk' && foe.stride !== undefined ? ['walk', foe.stride * 0.8] : sample;
+}
 
 // Phase identifiers remain the room's mechanical contract. The same family of
 // lanes can have very different spacing and recovery depending on its caster.

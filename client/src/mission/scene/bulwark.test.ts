@@ -1,8 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Host, Player, Volley } from '../run.ts';
-import { braced, carapace, lockAdvice } from './bulwark.ts';
+import { braced, carapace, guardianClock, lockAdvice } from './bulwark.ts';
 import { bulwarkPose, bulwarkTime } from './shared.ts';
+
+test('only a walking guardian spends its stride, and interruptions retain their own timing', () => {
+  const walking = { status: 'walk', hp: 120, age: 7 } as Host;
+  const field = { ...walking, stride: 1.25, bearing: 0 };
+  assert.deepEqual(guardianClock(walking, 10), ['walk', 7]);
+  assert.deepEqual(guardianClock(field, 10), ['walk', 1]);
+  assert.deepEqual(guardianClock({ ...field, stride: 0 }, 31), ['walk', 0]);
+  assert.deepEqual(guardianClock({ ...field, hurt: 0.08 }, 10), ['hit', 0.14]);
+  assert.deepEqual(guardianClock({ ...field, hp: 0 }, 10), ['death', 7]);
+  assert.deepEqual(guardianClock({ ...field, status: 'attack' }, 10), ['attack', 7]);
+});
 
 test('a strike uses the same contact cel and recovery clock under every attack curve', () => {
   const { contact, recover } = bulwarkTime;
