@@ -25,14 +25,16 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 // The AIR1 heights include the canopy, crystals and rock crowns, and end the land the rules are given.
 // Extraction adds walkable storeys and indexed search furniture. The local garrison adds positions to open and
 // hold orders, and destructible fieldworks and foundations between jobs.
+// Bit 3 now marks steep ground so a soldier can test the slope underfoot. Only that bit changed in the land
+// samples. Heights, route closures, water, solids and orders are unchanged on all seven maps.
 const pinned: readonly [Planned['at'], Planned['kind'], number, readonly [string, string, string]][] = [
-  ['juniper/sower-fen', 'open', 0, ['1eab2700404c6e1e', 'f31fc8d745082891', '40d50d44329d0836']],
-  ['tern/chain-ridge', 'conquest', 1, ['bdd825677467997c', '66d6dfdc990787aa', '1be2d0527ff983c7']],
-  ['rusk/last-bore', 'hold', 2, ['1d34f93f44327f2f', '65ae539810e4b8ae', 'feabfd6fdd282eb6']],
-  ['nacre/breakwater', 'open', 3, ['32bc0ea0cd8a09db', 'f949adc26780324f', 'b4b05ddae4038685']],
-  ['brindle/canvas-road', 'conquest', 4, ['e0cfdbcac9cf50ec', 'a2947f4ccf497beb', '0a4c81fb88676f2e']],
-  ['castor/rotor-beach', 'hold', 1, ['9b2c491c94ba7357', 'ac9af95b051a2855', 'd5ad846788b97074']],
-  ['thorn/needle-field', 'open', 4, ['381e1c1129115485', '477441e23bcdb07c', '184a41d1c637cb46']],
+  ['juniper/sower-fen', 'open', 0, ['1eab2700404c6e1e', 'f6183f3eb7a9032b', '40d50d44329d0836']],
+  ['tern/chain-ridge', 'conquest', 1, ['bdd825677467997c', '90b0aaea97564cbd', '1be2d0527ff983c7']],
+  ['rusk/last-bore', 'hold', 2, ['1d34f93f44327f2f', 'f01a8a79e41ff7e4', 'feabfd6fdd282eb6']],
+  ['nacre/breakwater', 'open', 3, ['32bc0ea0cd8a09db', 'a231d723a023a0b8', 'b4b05ddae4038685']],
+  ['brindle/canvas-road', 'conquest', 4, ['e0cfdbcac9cf50ec', 'eb50840be3a965dc', '0a4c81fb88676f2e']],
+  ['castor/rotor-beach', 'hold', 1, ['9b2c491c94ba7357', 'ed3a5289806423ae', 'd5ad846788b97074']],
+  ['thorn/needle-field', 'open', 4, ['381e1c1129115485', '3f5417eb12d209b8', '184a41d1c637cb46']],
 ];
 for (const [at, kind, level, marks] of pinned)
   test(`the ground of ${at} is the same to the byte wherever it is made`, () => {
