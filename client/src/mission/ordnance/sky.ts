@@ -8,20 +8,20 @@ import { add, along, clamp, cos, cross, hypot, max, min, mix, mul, norm, PI, sin
 
 /** How far off the vessel hangs along `SEE` and half its width there. It is drawn larger than so small a ship
  *  would look from orbit, so that you can tell it is yours. */
-const RIGHT = norm(cross(SEE, UP));
-const OVER = cross(RIGHT, SEE);
 const FAR = 900;
 const HALF = 208;
 const UNIT = HALF / 11.2;
 
-/** The vessel as it hangs over an eye: its middle, the port the beam leaves, and its three gun decks. */
-export function vesselOver(eye: V) {
-  const at = along(eye, SEE, FAR);
-  const on = (x: number, y: number) => add(at, add(mul(RIGHT, x), mul(OVER, y)));
+/** The vessel as it hangs over an eye along `way`: its middle, the port the beam leaves, and its three gun decks. */
+export function vesselOver(eye: V, way: V = SEE) {
+  const right = norm(cross(way, UP));
+  const over = cross(right, way);
+  const at = along(eye, way, FAR);
+  const on = (x: number, y: number) => add(at, add(mul(right, x), mul(over, y)));
   return {
     at,
-    right: mul(RIGHT, HALF),
-    up: mul(OVER, HALF / 2),
+    right: mul(right, HALF),
+    up: mul(over, HALF / 2),
     port: on(1.84 * UNIT, -0.61 * UNIT),
     /** Under its keel, where a name can be read. */
     keel: on(0, -0.36 * HALF),
@@ -29,6 +29,8 @@ export function vesselOver(eye: V) {
   };
 }
 export type Vessel = ReturnType<typeof vesselOver>;
+/** Where an enemy observer's fire comes from: as high, on the other side of the sky. No ship is drawn there. */
+export const enemyOver = (eye: V): Vessel => vesselOver(eye, [-SEE[0], SEE[1], -SEE[2]]);
 const DECKS = [
   [-0.36, -0.05],
   [0.02, -0.13],

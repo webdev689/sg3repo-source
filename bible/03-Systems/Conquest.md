@@ -158,8 +158,10 @@ The first round aims for the mark at 9.84 s. Two more fall within 9 m of it at o
 The observer keeps the entire 21 m footprint clear of friendly troops at confirmation. Roofs can intercept the
 shells. The warning follows the next impact and gives priority to the first one in range of this player.
 The warning tests the whole rotated vehicle and the height of the impact above or below it. A boosted
-Mastiff can clear a blast. Friendly calls have teal ground markings. When four or more circles overlap
-in the display, incoming fire that threatens the player gets a slot first.
+Mastiff can clear a blast. Friendly calls have teal ground markings and no red ring. An enemy's shells and slugs come
+down from the other side of the sky, as high as the squad's vessel, and the walls on that side stop them. They are
+heard from the mark. When four or more circles overlap in the display, incoming fire that threatens the player gets a
+slot first.
 Each confirmed impact remains visible in the mission state until the order expires.
 
 | Seconds between calls | Easy | Normal | Hard | Brutal | Grim |

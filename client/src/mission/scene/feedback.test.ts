@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { GRAVITY } from '../../../../generated/messages/ts/flight.ts';
 import type { Host, Player, Volley } from '../run.ts';
 import { escape, lockAdvice } from './bulwark.ts';
+import { feedback } from './feedback.ts';
+import { setFrame, type Frame } from './frame.ts';
 import { confirmed, feetAt, injuries, rifleLanes, swipes } from './signals.ts';
 import { fieldClock, relayGuard, ringOrder, ringRadius, ringZ, routeMarker } from './guidance.ts';
 import { edges, REF_SCREEN, screenOf } from './screen.ts';
@@ -213,6 +216,44 @@ test('a boost clears the wave and a bite until descent, including a ceiling inte
   assert.ok(Math.abs(feetAt(airborne, 0.5) - 2.8) < 1e-8);
   assert.ok(Math.abs(feetAt(airborne, 1.05) - 1.05) < 1e-8);
   assert.ok(feetAt(airborne, 1.15) < 1.05);
+});
+
+test('the arc of a bite that lands as a jump ends shows for all of its windup, however high the floor is', () => {
+  const slab = { x: 0, y: 27.9, z: 0, w: 8, h: 0.2, d: 8, yaw: 0, ceiling: true };
+  const ground = (solids: object[], bridge = 25) => ({
+    ...{ solids, stands: () => true },
+    height: (_x: number, _z: number, from = Infinity) => (from < bridge ? 25 : bridge),
+  });
+  for (const [where, floor, world] of [
+    ['the wreck’s level deck', 0, {}],
+    ['a raised deck of the wreck', 2.4, { ramps: [{ x0: -9, x1: 9, z0: -9, z1: 9, y0: 2.4, y1: 2.4 }] }],
+    ['a mission’s ground', 25, { field: ground([]) }],
+    ['the upper floor of a house', 28, { field: ground([slab]) }],
+    ['the ground under a bridge', 25, { field: ground([], 31) }],
+  ] as const) {
+    let arcs = 0;
+    const ctx = new Proxy(
+      {},
+      {
+        get: (_, name) => (_x: number, _y: number, radius: number) => void (name === 'arc' && radius === 58 && arcs++),
+      },
+    );
+    for (let tick = 0; tick < 27; tick++) {
+      // It is begun 0.35 s into a jump that lasts 0.6 s.
+      const since = 0.35 + tick / 60 - 0.3;
+      const height = floor + Math.max(0, 0.5 * GRAVITY * (0.3 * 0.3 - since * since));
+      const motion = { height, kind: height > floor ? 'fall' : 'ground', velocity: -GRAVITY * since, tick: 21 + tick };
+      const husk = { kind: 'husk', hp: 5, t: 3, x: 0, z: -1.2, lift: floor, age: tick / 60, status: 'attack' };
+      const run = { t: 9, hurt: 0, hit: 0, cover: [], walls: [], ramps: [], craters: [], step: 'operation' };
+      setFrame({
+        ...{ ctx, prefs: {}, screen: REF_SCREEN, ...world },
+        run: { ...run, ...world, host: [husk], p: { x: 0, y: height + 1.6, z: 0, yaw: 0, hp: 80, motion } },
+      } as unknown as Frame);
+      feedback();
+    }
+    // One of the two is the arc, and the other its track.
+    assert.equal(arcs, 2 * 27, where);
+  }
 });
 
 test('the rifle warning follows body height, spent rounds and partial magazines', () => {

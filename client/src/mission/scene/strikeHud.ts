@@ -12,7 +12,7 @@ import { bracketSize } from '../mount.ts';
 import type { VehicleState } from '../../rules/vehicles.ts';
 import type { Host } from '../run.ts';
 import { white, rect, text } from './draw.ts';
-import { ctx, edge, field, g, near, prefs, profile, run, touchMode } from './frame.ts';
+import { ctx, edge, field, g, near, prefs, profile, run } from './frame.ts';
 import { painter } from '../../platform/portrait/painter.ts';
 import { atan2, clamp, max, min, sin } from './shared.ts';
 import { soil } from './level.ts';
@@ -181,7 +181,7 @@ function escape(works: readonly StrikeWork[], y: number): boolean {
   }
   if (!out) return false;
   if (!risk && !prefs.steady && sin(run.t * 20) < -0.6) return true;
-  plate(risk ? `GET CLEAR    ${risk.label.toUpperCase()}` : 'GET CLEAR', y, red);
+  plate(risk ? `GET CLEAR    ${risk.label}` : 'GET CLEAR', y, red);
   ctx.save();
   ctx.translate(384 + edge.x, y + 42);
   ctx.rotate(atan2(out[0], -out[1]) - run.p.yaw);
@@ -207,17 +207,18 @@ function escape(works: readonly StrikeWork[], y: number): boolean {
   return true;
 }
 
-/** What the player reads of a strike anyone called, over whatever else the strip says: who it is after, and the way
- *  out of it. Says whether it tells them to get clear. */
-export function strikeWarnings(): boolean {
+/** What the player reads of a strike anyone called, over whatever else the strip says: who it is after, how far off the
+ *  spot of their own is where it is `tagged`, and the way out of it. Says whether it tells them to get clear. */
+export function strikeWarnings(tagged = false): boolean {
   marks();
+  if (tagged) tag();
   name();
   return escape(run.works ?? [], high());
 }
-const high = () => (touchMode ? 98 : 84) + edge.t;
+/** Under the lowest strip that hangs from the compass. The strips are drawn later and would cover it. */
+const high = () => 98 + edge.t;
 
 export function strikeHud(open: boolean, orbitalWrist: number, warned: boolean): void {
-  if (!open) tag();
   if (warned) return void (orbitalWrist > 0.15 || strip());
   const result = strikeResult(own());
   if (result && !open) plate(result.said, high(), result.hit ? gold : ice);

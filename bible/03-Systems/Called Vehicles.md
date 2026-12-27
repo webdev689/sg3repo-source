@@ -169,6 +169,7 @@ Meerkat's ring turns green when they meet, and the Panther's goes.
 - **The Meerkat's own parts move**: the hatch lifts for whoever walks up, the sight head turns ahead of the turret, and
   each road wheel swings on its arm.
 - **Enemies fight the vehicle.** They bite and shoot the hull, which stops most of what would reach those inside.
+  A Bulwark's warning then says what the hull must do: leave its lanes, or be in the air on the jets as it lands.
 - **The squad shares it.** Anyone can take a free seat, and everyone sees and hears it drive, fire and burn.
 - **The AI squad rides too** (`riders.rs`): they get in with the commander they follow and fire the roof gun, and never
   drive ([[The Squad Rides in a Called Vehicle, and It Climbs What a Soldier Can]]).

@@ -1,8 +1,10 @@
 // Keep advice in lockstep with the actual rounded lanes and the feet test in foes.rs.
 import { TICK_HZ } from '../../../../generated/messages/ts/rules.ts';
+import type { VehicleState } from '../../rules/vehicles.ts';
+import { hullHalf } from '../repairs.ts';
 import type { Host, Player, Volley } from '../run.ts';
 import { feetAt } from './signals.ts';
-import { areaDist, clamp, min, pi, sin, cos } from './shared.ts';
+import { areaDist, clamp, max, min, pi, sin, cos } from './shared.ts';
 
 const names = ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSCUT'];
 
@@ -28,6 +30,23 @@ export function lockAdvice(v: Volley, p: Player, t: number, jump: string, floor 
         ? jump
         : 'GET READY';
   return { safe, name: names[v.phase]!, action, label: names[v.phase]! + '   /   ' + action };
+}
+
+/** The same for a hull, which field.rs tests by three discs along it, whatever the blow. A hull clears one from out of
+ *  its lanes, or off the ground as it lands. `floor` is the ground's level under it, before any crater. */
+export function hullAdvice(v: Volley, hull: VehicleState, t: number, floor: number) {
+  const [half, long] = hullHalf[hull.frame],
+    nose = max(0, long - half),
+    out = [-nose, 0, nose].every((back) => {
+      const at = { x: hull.x - back * sin(hull.yaw), z: hull.z + back * cos(hull.yaw) };
+      return v.tracks.every(([a, b]) => areaDist(at, a, b) > v.radius + half);
+    }),
+    remaining = max(0, v.finish - t),
+    up = hull.y - floor,
+    // It falls at 16 metres a second squared (springs.rs). Below the floor it is under a bridge.
+    off = up < 0 ? -up : up + remaining * ((hull.roam?.vy ?? 0) - 8 * remaining),
+    safe = out || off >= 1.25;
+  return { safe, name: names[v.phase]!, action: safe ? 'CLEAR' : 'MOVE' };
 }
 
 // Shared with foes::CARAPACE. This window reduces incoming damage without closing the socket.

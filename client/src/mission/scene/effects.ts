@@ -30,7 +30,7 @@ export function floorDamage() {
     if (prefs.blood === false && (k === 'ichor' || k === 'seep')) continue;
     const deck = k === 'ichor' ? markDeck(m) : undefined;
     // A fallen actor supplies its own pool on its landing frame. Keep the room stain
-    // as a fallback when the body has left the roster, and for pods and ruptures.
+    // as a fallback when the body has left the roster or its floor, and for pods and ruptures.
     if (
       k === 'ichor' &&
       run.host.some(
@@ -39,7 +39,7 @@ export function floorDamage() {
           e.kind !== 'bulwark' &&
           e.x === m.x &&
           e.z === m.z &&
-          Math.abs((e.lift ?? 0) - (deck ?? field?.height(m.x, m.z) ?? 0)) < 0.1,
+          (deck === undefined || Math.abs((e.lift ?? 0) - deck) < 0.1),
       )
     )
       continue;

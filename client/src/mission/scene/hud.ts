@@ -140,9 +140,10 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const mode = touchMode ? 'touch' : padMode ? 'pad' : 'keys';
   drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen);
   traversalHud();
-  supportHud(orbitalsOpen, orbitalWrist);
   if (run.brought) landedNames();
   if (run.brought || run.front) calledNames();
+  // A strike's warning lies over the names in the world.
+  supportHud(orbitalsOpen, orbitalWrist);
   const use = touchMode ? 'Use' : padMode ? 'A' : 'E';
   if (meter) Vault.meter(meter);
   if (!run.dead) drawCompass(ctx, edge, p.yaw, waypoints);

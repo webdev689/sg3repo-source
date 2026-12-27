@@ -1,9 +1,10 @@
 // Keep the action in the same place from target acquisition to impact. A timed bar, a shape
 // and a verb communicate the lock independently of the floor colour or the weapon sight.
+import { exposed } from '../ordnance/observer.ts';
 import type { Host, Volley } from '../run.ts';
-import { braced, carapace, escape, lockAdvice, STEP_WINDOW } from './bulwark.ts';
+import { braced, carapace, escape, hullAdvice, lockAdvice, STEP_WINDOW } from './bulwark.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
-import { attackFloor } from './level.ts';
+import { grade } from './level.ts';
 import { stripPlate } from './strip.ts';
 import { ctx, padMode, run, touchMode } from './frame.ts';
 import { areaDist, clamp, max } from './shared.ts';
@@ -45,8 +46,12 @@ function glyph(safe: boolean, low: boolean, dir: number | null, color: string) {
 
 function warning(v: Volley, mission = false) {
   const p = run.p;
+  const { hull } = exposed(run);
   const leap = touchMode ? 'JUMP' : (padMode ? 'LB' : 'SPACE') + '  JUMP';
-  const cue = lockAdvice(v, p, run.t, leap, mission ? attackFloor(p.x, p.z) : 0);
+  // As the rules measure how high somebody is: from the ground before any crater.
+  const cue = hull
+    ? hullAdvice(v, hull, run.t, grade(hull.x, hull.z))
+    : lockAdvice(v, p, run.t, leap, mission ? grade(p.x, p.z) : 0);
   const rest = max(0, v.finish - run.t);
   const low = v.phase === 3 && cue.action !== 'MOVE';
   const color = cue.safe ? ice : low ? jumpable : threat;
@@ -72,7 +77,7 @@ function warning(v: Volley, mission = false) {
   glyph(cue.safe, low, dir, color);
   rect(left, 10, 244, 2.6, '#43454b');
   rect(left, 10, (right - left) * filled, 2.6, color);
-  if (v.phase === 3) {
+  if (v.phase === 3 && !hull) {
     const at = clamp(1 - STEP_WINDOW / max(0.001, v.finish - v.start));
     rect(left + 244 * at - 0.6, 9, 1.2, 5, white);
   }

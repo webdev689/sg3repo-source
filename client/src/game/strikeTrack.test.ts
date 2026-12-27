@@ -231,6 +231,31 @@ test('what the rules say happened is heard, from where it did', () => {
   assert.deepEqual(hear([], [happened('bomb')], { paused: true }), [], 'a pause says nothing');
 });
 
+test('an enemy observer’s guns are heard from their mark, and the vessel’s own from overhead', () => {
+  const heard = (army: StrikeWork['army'], slot: number, what: OrdnanceEvent['what']) => {
+    const hear = listener();
+    hear([]);
+    const rounds = [{ x: 0, z: -30, at: 9, gun: 0, salvo: 0, foot: [0, 0, -30] as const }];
+    const locks = hear([work(slot, 1.4, { ...(army && { army }) })]);
+    const way = army === 'theirs' ? { dx: -0.27, dy: 0.82, dz: 0.51 } : { dx: 0.27, dy: 0.82, dz: -0.51 };
+    const fires = hear([work(slot, 8.7, { ...(army && { army }), rounds })], [happened(what, way)]);
+    const guns = ([...locks, ...fires] as StrikeSound[]).filter(({ voice }) => voice.startsWith('vessel.'));
+    return guns.map(({ voice, far }) => [voice, far]);
+  };
+  for (const army of ['ours', undefined] as const) {
+    assert.deepEqual(heard(army, PIECE.railcannon, 'slug'), [
+      ['vessel.aim', 0],
+      ['vessel.rail', 12],
+    ]);
+    assert.deepEqual(heard(army, PIECE.barrage, 'shell'), [['vessel.gun', 0]]);
+  }
+  assert.deepEqual(heard('theirs', PIECE.railcannon, 'slug'), [
+    ['vessel.aim', 30],
+    ['vessel.rail', 30],
+  ]);
+  assert.deepEqual(heard('theirs', PIECE.barrage, 'shell'), [['vessel.gun', 30]]);
+});
+
 test('what the beam cuts through is heard falling, and the Railcannon ticks to each enemy it turns to', () => {
   const hear = listener();
   const crack: MissionEvent = { kind: 'fx', name: 'crack', pan: 0, voice: 'crack' };

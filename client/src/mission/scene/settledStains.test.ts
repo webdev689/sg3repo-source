@@ -53,7 +53,7 @@ const g = {
   },
 };
 /** Draws a frame of `run`'s ground over `land`, and gives how many tiles were cut for it. */
-function frame(run: Partial<Run>, bodies: Host[] = [], land: object = field) {
+function frame(run: Partial<Run>, bodies: Host[] = [], land: object | null = field) {
   tiles = [];
   drawn = new Map();
   const whole = { step: 'operation', host: [], fx: [], ramps: [], craters: [], marks: [], ...run };
@@ -123,6 +123,26 @@ test('a dead creature’s pool is kept once it has stopped spreading', () => {
   assert.ok(frame({ t: 9 }, [{ ...husk, age: 1.5 }]) > 0);
   frame({ t: 10 }, [{ ...husk, age: 3 }]);
   assert.deepEqual([frame({ t: 10.1 }, [{ ...husk, age: 3.1 }]), drawn.size], [0, 1]);
+});
+
+test('a dead creature lies in one pool, its own, whatever it fell on', () => {
+  const at = { x: 1, z: -5 };
+  const mark: Mark = { ...at, type: 'ichor', radius: 1, level: 0, seed: 3, born: 5 };
+  const ramps = [{ x0: -9, x1: 9, z0: -14, z1: 14, y0: 1.15, y1: 1.15 }];
+  const bridge = { ...field, height: (_x: number, _z: number, from = Infinity) => (from < 6 ? 0 : 6) };
+  const slab = { ...at, y: 2.9, w: 8, h: 0.2, d: 8, yaw: 0, ceiling: true };
+  const house = { ...field, height: () => 0, solids: [slab] };
+  for (const [where, lift, land, more] of [
+    ['a raised deck of the wreck', 1.15, null, { step: 'halls', ramps }],
+    ['a mission’s ground', height(at.x, at.z), field, {}],
+    ['the ground under a bridge', 0, bridge, {}],
+    ['an upper floor', 3, house, { marks: [{ ...mark, level: 3 }] }],
+  ] as const) {
+    const run = { t: 9, marks: [mark], ...more } as Partial<Run>;
+    const husk = { ...at, id: 4, kind: 'husk', hp: 0, lift } as Host;
+    assert.ok(frame(run, [], land) > 0, `${where}: the body is gone`);
+    assert.equal(frame({ ...run, t: 9.1, host: [husk] }, [], land) + drawn.size, 0, where);
+  }
 });
 
 test('more stains in view than are kept take places of their own, and old ones give theirs up', () => {

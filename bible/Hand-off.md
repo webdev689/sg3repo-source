@@ -68,7 +68,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - On a link under about 6 Mbit/s the opening leaves no room for the game's art: the wait after the title is long.
 - With no accounts, a browser that refuses to store anything still says the campaign saves in it (`page/menuText.ts`).
 - Another commander's Flamethrower jet bends as the player's own does in first person (`mission/ordnance/stream.ts`).
-- An Artillery Strike's scorches go on costing the graphics card for the rest of the mission (`strikeGround.ts`).
 - A road's bridge stands over dry ground at Rusk's Last Bore and at Ember's Ash House, both `Lava branches`.
 - A creature can stand still beside a small turned block (`Near::ahead` in `crates/mission/src/land/near.rs`), and
   vehicles thrown at one place within a second, up to four, can rarely overlap.

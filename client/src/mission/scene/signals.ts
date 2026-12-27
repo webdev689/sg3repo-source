@@ -42,9 +42,9 @@ export function injuries(s: Pick<Run, 't' | 'hurt' | 'from' | 'incoming' | 'p'>)
   return { loss: Math.round(loss * 10) / 10, marks };
 }
 
-// Predict on the current deck, using the same tick boundaries and boost samples as the room.
+// Predict down to the `floor` under the player, using the same tick boundaries and boost samples as the room.
 // A ceiling hit switches to a free fall. A midair ignition keeps the height it started with.
-export function feetAt(p: Player, seconds: number): number {
+export function feetAt(p: Player, seconds: number, floor = 0): number {
   const m = p.motion;
   if (!m) return 0;
   if (m.velocity === undefined || !['jump', 'boost', 'fall'].includes(m.kind)) return m.height;
@@ -59,7 +59,7 @@ export function feetAt(p: Player, seconds: number): number {
     velocity = (BOOST_RISE[end]! - BOOST_RISE[end - 1]!) * TICK_HZ;
   }
   const dt = ticks / TICK_HZ;
-  return Math.max(0, height + dt * (velocity - 0.5 * GRAVITY * dt));
+  return Math.max(floor, height + dt * (velocity - 0.5 * GRAVITY * dt));
 }
 
 /** When each blow lands after it is begun, how far it reaches and how far above or below: a bite, a swing and the
@@ -70,8 +70,9 @@ const blows = {
   soldier: { at: STRIKE, reach: REACH, tall: 1.2 },
 } as const;
 
-/** Only telegraph a live blow during its windup. The target that will connect first owns a crowded bearing. */
-export function swipes(p: Player, enemies: readonly Host[], blocked: (enemy: Host) => boolean) {
+/** Only telegraph a live blow during its windup. The target that will connect first owns a crowded bearing. A player
+ *  in the air comes down on the `floor`. */
+export function swipes(p: Player, enemies: readonly Host[], blocked: (enemy: Host) => boolean, floor = 0) {
   const marks: { yaw: number; progress: number }[] = [];
   for (const e of enemies) {
     if (e.kind !== 'skitter' && e.kind !== 'husk' && !(e.kind === 'soldier' && e.rifle?.blade)) continue;
@@ -80,7 +81,7 @@ export function swipes(p: Player, enemies: readonly Host[], blocked: (enemy: Hos
     const dx = e.x - p.x,
       dz = p.z - e.z;
     if (hypot(dx, dz) >= reach || blocked(e)) continue;
-    const height = feetAt(p, at - e.age);
+    const height = feetAt(p, at - e.age, floor);
     if (Math.abs(height - (e.lift ?? 0)) >= tall) continue;
     const yaw = angle(atan2(dx, dz) - p.yaw);
     const progress = clamp(e.age / at);
