@@ -29,6 +29,9 @@ code:
   - server/accounts/database.ts
   - server/accounts/migrations/0001_accounts.sql
   - server/accounts/migrations/0005_discord.sql
+  - server/accounts/migrations/0017_place_slot.sql
+  - server/accounts/ballots.ts
+  - server/accounts/warReceipts.ts
   - server/accounts/sqliteForTests.ts
   - server/accounts/accountsForTests.ts
   - client/src/net/accounts.ts#AccountLink
@@ -71,6 +74,7 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 | `POST /v1/social` | a live session | Cloudflare's 240 a minute per address | The player's friends, Company, requests, invites and blocks ([[Friends and Companies]]) |
 | `POST /v1/orbit` | a live session | Cloudflare's 240 a minute per address | Says which commander is on deck, and answers whose vessels are around the planet ([[The Shared Orbit]]) |
 | `GET /v1/war` | a live session | Cloudflare's 240 a minute per address | The war as it stands, asked each minute from a vessel's deck ([[The War]]) |
+| `POST /v1/council` | a live session with a username or Discord | Cloudflare's 240 a minute per address first; then 30 a minute per account | Backs a proposal of the War Council of the faction that the commander in the slot it names is pledged to, and answers with the war and the account's choice ([[War Council]]) |
 | `POST /v1/social/ask` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Asks one thing of another player, or leaves the Company, and answers the same |
 | `GET /v1/commanders` | a live session | Cloudflare's 240 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
 | `POST /v1/crew` | a live session | Cloudflare's 240 a minute per address | The crew of the commander in the slot it names, after doing the order it brings, if any; the time it was read at; and why an order was refused |
@@ -157,8 +161,9 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   parsed. Anything that throws is answered as JSON: 409 for a write a constraint refused, else 500.
 - **Housekeeping** runs on the hour, by a Cron Trigger, never on a request: counts whose window ended (so an address in
   a key lives about two hours at most), tickets past their minute, Discord sign-ins past their ten, invites to a Company
-  past their ten, places in the city or around a planet past their word, and guests unused 30 days and not linked to
-  Discord, each with all that hangs off it. A lapsed named session is kept until its browser comes back to be told it
+  past their ten, places in the city or around a planet past their word, receipts of the missions the war counted once
+  their review is past, the choices of closed councils, and guests unused 30 days and not linked to Discord, each with
+  all that hangs off it. A lapsed named session is kept until its browser comes back to be told it
   lapsed, or the account's 20 end it.
 - **Migrations** (`server/accounts/migrations/`) only ever move forward, and each is written so the code before it
   and after it both run on it, whichever deploys first.

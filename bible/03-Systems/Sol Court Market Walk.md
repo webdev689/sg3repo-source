@@ -8,6 +8,11 @@ code:
   - client/src/gpu/marketStalls.ts
   - shared/crew/marketDesk.ts
   - shared/crew/marketStock.ts
+  - client/src/gpu/marketFixtures.ts
+  - client/src/gpu/marketPlan.ts
+  - client/src/gpu/marketRoofs.ts
+  - client/src/gpu/marketService.ts
+  - client/src/gpu/pawnWorks.ts
 ---
 # Sol Court Market Walk
 

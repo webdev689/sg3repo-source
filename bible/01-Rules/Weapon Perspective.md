@@ -36,7 +36,7 @@ The owner chose it on the trial M16: "This is the permanent perspective from now
 | The lens | 134 pixels at the picture's 192 × 108: a point is drawn 134 × its offset ÷ its distance, in pixels, from the reticle |
 
 A new weapon is modelled in millimetres and seen by this camera. The camera does not move to suit a weapon: its shape
-and its detail do. The guns already in the game keep their drawing until the owner says when each is drawn again.
+and its detail do. All twenty guns have been drawn again for it ([[The Coded Guns Are the Game's Guns]]).
 
 ## In the hand
 

@@ -191,6 +191,7 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
   Use Space to boost, C to brace and Shift to sprint. The pilot cannot leave in the air.
 - **The Meerkat** can enter at half strength or 72% on Brutal and Grim. On Hard and above the reserve
   also becomes available at 45 seconds for allies and 49 seconds for opponents.
+- On Easy the enemy has neither a Mastiff nor a Meerkat.
 - **Landing sites** use surveyed clear ground. Where there is no through road, the crew looks around the post.
   Reserves favour short approaches with little change in elevation. They can move to a different held
   post if the home apron is blocked or the approach is much worse. The pool remains local. A contested
@@ -252,7 +253,7 @@ stages of demolition use the same pieces. When a flag changes hands the equipmen
   Company, or on a real pad or phone.
 - At Vitria's Pale Shards, Eidolon's Faint Echo and Chime's Facet Ridge an outpost's mast or roof comes up to 0.4 m
   through a ruin's thin upper floor. It blocks nobody.
-- At Tern's Foxtail, Eidolon's Choir Loft and Moth's Dish Array one post still has only a narrow way to it, and at
-  Moth's Last Echo two have.
+- A post has only a narrow way to it in 12 of 328 fights laid out over two days: always at Tern's Foxtail, Eidolon's
+  Choir Loft, Moth's Dish Array and Moth's Last Echo, and on some days at a few other places.
 - Squadmates do not shoot at vehicles, and the map cannot be opened from a gun.
 - Army crews deploy the cannon Meerkat. Commanders can bring their own vehicle variants through [[Ordnance]].

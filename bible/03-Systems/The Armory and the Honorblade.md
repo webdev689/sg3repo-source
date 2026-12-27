@@ -60,6 +60,8 @@ code:
   - tools/stargrim/blade.cjs.in
   - tools/guns/mission.cjs
   - tools/guns/mission.py
+  - crates/mission/src/armory/frames.rs
+  - crates/mission/src/armory/rack.rs
 ---
 # The Armory and the Honorblade
 
@@ -85,10 +87,10 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   size change. The Gameplay switch defaults on and is independent of Hit markers.
 - **Firearms** are played from one table, `firearms.json`: each gun with each of its sights, ready, aimed, through its
   shot from both, and through its reload, with the hand and arm of each of six skins and the bionic one as a layer of
-  their own. The table shows a gun with its plain barrel, no grip and its basic magazine: the mission has no slots for
-  those yet. The guns' own places on the screen, their kicks, their muzzles and their magnification come in the table
-  too, so nothing of a gun is written a second time in the client. A handgun turns in the hand as it kicks, so its
-  exposures are pictures of their own. A long gun is shifted.
+  their own. The table shows a gun with its plain barrel, no grip and its basic magazine: what else is fitted counts
+  there, but has no picture in the hand yet. The guns' own places on the screen, their kicks, their muzzles and their
+  magnification come in the table too, so nothing of a gun is written a second time in the client. A handgun turns in
+  the hand as it kicks, so its exposures are pictures of their own. A long gun is shifted.
 - **First-person reloads** step at the Honorblade's 15 pictures a second ([[Melee Attacks Look Choppier]]), over the
   time the fitted weapon takes in the rules. Each gun's reload is drawn to the Armory's own sounds of it, so a magazine
   is heard as it seats. Third-person actors and the sound cues use their original clocks.
@@ -173,8 +175,8 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
 
 ## Limits
 
-- The gun in the hand on a mission shows its sight but no fitted barrel, grip or other magazine, though each is drawn
-  and counts. The soldiers' bank tells guns apart by gun and sight alone, and a soldier's handgun shows irons always.
+- The gun in the hand on a mission shows its sight but no fitted grip or other magazine, though each counts.
+  The soldiers' bank tells guns apart by gun and sight alone, and a soldier's handgun shows irons always.
 - A skin colours the whole of a gun's picture in the inventory, its glass sight too. In the hand it leaves the sight
   as it is.
 - The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` and `Stargrim-Coded-Guns-R1.zip` on the `sg3-handoff-1`

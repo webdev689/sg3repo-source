@@ -59,4 +59,3 @@ soldier to each body, so whoever a player goes on as in Last Stand has their own
 | What does less there | Why |
 | --- | --- |
 | What is about stamina, Second Wind or a perk, for a squadmate nobody plays | They spend no stamina and heal by a rule of their own |
-| A weapon's bought upgrades | The rules do not read them on any mission yet |

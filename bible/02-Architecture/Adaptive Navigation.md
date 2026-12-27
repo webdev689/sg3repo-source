@@ -15,6 +15,8 @@ code:
   - crates/mission/src/land/way.rs
   - crates/mission/src/land/near.rs
   - crates/mission/src/land/trail.rs
+  - crates/mission/src/land/vertical.rs
+  - crates/mission/src/land/layers.rs
   - crates/mission/src/foes/climb.rs
   - crates/mission/src/traversal/grip.rs
   - client/src/mission/scene/passage.ts
@@ -67,19 +69,22 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
 - **To each soldier** (`land/near.rs`), from within 40 m of them, worked out again as they move, one of them a tick.
   Whatever is after a soldier, and whichever squadmate goes to them, takes it. From further off it comes straight on.
 - **Between any two places** (`land/trail.rs`), for a band that sets out for somewhere or a squadmate far from theirs.
+- **To somebody on another storey** (`land/vertical.rs`, over the decks of `land/layers.rs`): to the door of their
+  building, then up or down its standing flights, for squadmates, pursuers and Conquest's soldiers alike. A fall takes
+  the way away.
 
-A wall that breaks opens all three where it stood, and only that part is worked out again. Shut gates turn none of them
-aside, since creatures break them; a nest does, and its ground opens as it falls. Whether a body can walk straight from
-one place to another (`Land::straight`) holds its whole height against every solid beside the line, so a handrail stops
-it as a wall does.
+A wall that breaks opens the first three where it stood, and only that part is worked out again. Shut gates turn none of
+them aside, since creatures break them; a nest does, and its ground opens as it falls. Whether a body can walk straight
+from one place to another (`Land::straight`) holds its whole height against every solid beside the line, so a handrail
+stops it as a wall does.
 
 The searches above ran here too at first, over half-metre cells about the player, and took four fifths of a mission's
 tick; bots get out as often without them (measured offline).
 
 ## Over what stands in the way
 
-Every way above is along the ground. Getting up on things and down again is `foes/climb.rs`, for creatures and soldiers
-alike ([[Every Enemy Climbs as the Player Does]]):
+The first three ways are along the ground. Getting up on things and down again is `foes/climb.rs`, for creatures and
+soldiers alike ([[Every Enemy Climbs as the Player Does]]):
 
 - **The hold is the pilot's own** (`Run::lip` in `traversal/grip.rs`), and so is the pull (`haul`, `pull`). Each asks
   with its own reach: a creature needs no room for boots on the lip, and goes for the lip the pilot stands at first.

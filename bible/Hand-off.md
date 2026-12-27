@@ -39,7 +39,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   soldier who carries it, and the inventory and the workshop show it with every part. A change to one needs a new
   `coded-guns` pack ([[Checking the Stargrim Builds]]). Dorset's and Crimson's looks are the owner's approved ones
   ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]); Jovian's and Saturnian's are as ChatGPT
-  sent them. Still open: a fitted barrel, grip or magazine does not show in the hand on a mission; a skin colours the
+  sent them. Still open: a fitted grip or magazine does not show in the hand on a mission; a skin colours the
   sight too in the inventory's picture, though not in the hand; whether a Longwatch always keeps its own scope; and
   the stock's straight cut at the right in a reload on a screen wider than 16 to 9.
 - **Next come two new grenades**, Inferno, which spreads fire, and Vortex, which pulls enemies in. A soldier carries one
@@ -72,7 +72,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - A road's bridge stands over dry ground at Rusk's Last Bore and at Ember's Ash House, both `Lava branches`.
 - A creature can stand still beside a small turned block (`Near::ahead` in `crates/mission/src/land/near.rs`), and
   vehicles thrown at one place within a second, up to four, can rarely overlap.
-- A bot's announcement renamed while Discord is partly down goes out again to channels that had it (`announce.ts`).
 - `mission.wasm` carries the scripted campaign, some 17 KB, for a test alone (`mission_agreement`).
 
 ## Not yet known from play

@@ -36,6 +36,16 @@ code:
   - client/src/mission/scene/sortieWorld.ts
   - client/src/page/menuOutcome.ts
   - tools/survey
+  - client/src/mission/scene/machinePanels.ts
+  - client/src/mission/scene/landing.ts
+  - client/src/mission/scene/stores.ts
+  - client/src/mission/scene/fieldLabels.ts
+  - client/src/mission/scene/deckContact.ts
+  - client/src/mission/scene/axisShock.ts
+  - crates/mission/src/destruction/field/snapshot.rs
+  - crates/mission/src/destruction/field/stair.rs
+  - crates/mission/src/spoils/cargo.rs
+  - client/src/rules/missionOf.ts
 ---
 # Operations
 
@@ -184,6 +194,30 @@ place of the smallest. Sight follows the dug ground (`land/trail.rs`), for the e
 alike, so whoever is down in a crater is hidden by its edge.
 
 The survey's damage is its own. In a room the server would hold it, and send it to who joins late.
+
+## Storeys and salvage
+
+- Each standing storey of a mission building has a walkable surface and at least one place to search. The street
+  door stays usable beside a closed receiving shutter. A rooftop counts where it is a working deck, including
+  parking and construction. Equipment caps, chimneys, spires above the occupied floors and rubble are scenery.
+- A single plan supplies walls, deck openings, stair flights, landings, rails, furniture and floor numbers to the
+  painter and the rules. The outside silhouette sets the size of each storey. A tower can narrow towards its top.
+  The flight lies within the narrowest tier. A clear return aisle links the landings without crossing the opening.
+- Tearing a city building opens a breach at a window and takes out the street corner of its roof. A row or
+  shed keeps its storeys. An office loses one, a slab or tower two. A shutter can be shot out separately.
+  A torn home keeps its ground floor open to the sky. Falling debris starts where the pieces gave way.
+- The treads have a continuous inclined collision surface with a thin underside. Rounds, thrown grenades, the
+  soldier's boots and the shoulder camera use that incline. High surfaces do not block the street below.
+- A route to someone upstairs leads to their building, then climbs its standing flights. Squadmates, pursuers and
+  Conquest soldiers use those landings in either direction. A collapse invalidates the route. A surviving top floor
+  gets a guard where the next flight used to start. A lost deck gives no support or access to its former inventory.
+- The room keeps the solid and floor of every searchable fitting. It checks reach, height, line of sight and support
+  again when the contents change. Desks directly above one another have independent stock. The wrist map and the
+  prompt use the soldier's elevation. Search positions on occupied floors are reserved before loose outdoor supplies.
+  Only nearby sources are sent to the view. A surviving fitting keeps its original identity through a breach,
+  search and reconnect.
+- A building can have many walkable levels above the same patch of soil. A crater beneath a deck does not lower the
+  deck or the people on it.
 
 ## Orders
 
@@ -420,8 +454,7 @@ garrison joined the defense. They are retained as a baseline.
 ([[The Shared Mission]]).
 
 **Known limits.** A squadmate never throws a frag, and one nobody plays spends no stamina, so those traits do nothing
-for them. The camera's clearance and the Bulwark's effects still take the ground for level, as the opening's is. A job
-at a nest has no name of its own.
+for them. A job at a nest has no name of its own.
 
 ## How it is drawn
 

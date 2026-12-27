@@ -8,6 +8,7 @@ code:
   - client/src/mission/keel/neighbours.ts#Neighbours
   - client/src/mission/keel/hullPictures.ts#HullPictures
   - client/src/mission/render/overhead.ts#overhead
+  - client/src/game/orbitFlight.ts
 ---
 # The Shared Orbit
 
@@ -32,7 +33,8 @@ between two vessels. Each walks their own deck, or their Company's ([[The Shared
 - On the way to Sol Court and back the windows keep the vessels they had.
 - Social in the pause menu lists everyone around the planet, each under their vessel's name, to add as a friend or
   invite to a Company ([[Friends and Companies]]).
-- Alone around a planet, or with the accounts out of reach, the sky is as it was, and nothing is said of it.
+- Alone around a planet, or with the accounts out of reach, no other player's vessel is seen, and nothing is said of
+  it. A First Fleet on station hangs there all the same ([[Faction Fleets]]).
 
 ## How it works
 

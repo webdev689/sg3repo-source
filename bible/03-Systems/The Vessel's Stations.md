@@ -62,7 +62,9 @@ What the commander can walk up to and use on their vessel's deck
   no Starfarers aboard, the rest still shows.
 - The Credits are what is left, here and on the large screen, and a dash until the accounts have said the crew
   ([[The Economy]]).
-- A weapon wears its rarity's border, there and at the Armory's counter and in its details
+- **Workshop & storage** opens the workshop, where a weapon is upgraded and its parts are fitted, and the hold and each
+  Starfarer's pack ([[The Economy]], [[The Crew Between Missions]]).
+- A weapon wears its rarity's border, there and at the Black Market's counter and in its details
   ([[Guns Wear Their Rarity's Border, and Portraits Have Bigger Pixels]]).
 - **Equipping.** `gearDesk.ts` hands a weapon to a Starfarer and writes the crew's file, on this device or in the
   account ([[Accounts]]). A spare weapon leaves the old one in the armory. A weapon another Starfarer carries is traded
@@ -190,8 +192,7 @@ the commander's currencies stay along the top.
 
 ## Limits
 
-- Armor and helmets do not exist in the game yet, and there is one kind of throwable, so only weapons and utilities are
-  chosen.
+- Armor and helmets do not exist in the game yet, and there is one kind of throwable.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
 - The arrival over Sol Court draws the upgraded hull for everyone, as its shape is part of the city's art. The

@@ -17,6 +17,7 @@ code:
   - shared/crew/quarters.ts
   - shared/crew/crewLines.ts
   - client/src/page/quartersPanel.ts
+  - client/src/game/cargoView.ts
 ---
 # The Crew Between Missions
 
@@ -26,10 +27,10 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
 
 ## How a mission reaches the crew
 
-- **The room that ran the mission says what happened** (`missionPay.ts`), and the accounts keep the last three with
-  what they paid (`earnings.ts`, [[The Economy]]). Each says the place, the objective, the pay and, for each Starfarer
-  who went, how they got out, the damage they took, how often they went down, their kills and whom they rescued. Of the
-  commander's own it says the weapon each went with too, which no other crew is told.
+- **The room that ran the mission says what happened** (`missionPay.ts`), and the accounts keep each with what it paid
+  until the crew has settled it (`earnings.ts`, [[The Economy]]). Each says the place, the objective, the pay and, for
+  each Starfarer who went, how they got out, the damage they took, how often they went down, their kills and whom they
+  rescued. Of the commander's own it says the weapon each went with too, which no other crew is told.
 - **The crew settles each mission once**, by its name, the next time the crew is asked for (`syncCrew`). The room asks
   as soon as it has paid, before anyone goes on another ([[Accounts]]).
 - Every roll comes from the mission and who went, so asking again never changes the answer. What became of somebody is
@@ -55,7 +56,8 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
   loan earns none.
 - **An effect** may stay with them for their next deployments, good or bad ([[Starfarers in the Field]]).
 - **Left behind, their weapon is gone for good**: the one they went with, whoever was handed it at the console since.
-  Whoever lives and has none for it gets a standard one free, and a lost weapon that was bought can be bought again.
+  Whoever lives and has none for it gets a standard one free. What was bought in the Black Market is not for sale a
+  second time.
 - **The weapons that went are the ones that learn**, whoever holds them by the end
   ([[Commander Mastery and Levels Grow With Each Mission]]).
 - **The fallen** leave the crew for its memorial, and a fit reserve takes their place in the squad.
@@ -100,9 +102,9 @@ Light lowers it by one. They cancel each other, and the size stays within these 
 
 ## A weapon found
 
-Each loose gun can be inspected where it lies. The room rolls distinct frames for each commander from their own
-foundry, excluding handguns. Mission difficulty sets the odds independently for each gun. Extraction preserves
-the inspected roll. The last mission names the recovered weapons. Old reports can still name a single find.
+Each loose gun can be inspected where it lies. The room rolls guns for each commander from their own foundry, handguns
+too, and no gun twice with the same cadence. Mission difficulty sets the odds independently for each gun. Extraction
+preserves the inspected roll. The last mission names the recovered weapons. Old reports can still name a single find.
 
 | Difficulty | Guns | Common | Uncommon | Rare | Legendary | Isotope |
 |---|---|---|---|---|---|---|
@@ -140,6 +142,5 @@ The crew's file keeps the last 12 missions in full, and only the totals of those
   loses anyone.
 - A Starfarer off duty stays in the squad behind those who are fit, and cannot be put on a pad (`muster.ts`). Once
   they are back they can be, with the briefing still open: its page and the room each judge it as time goes by.
-- A weapon brought home from a mission's case: the rules, the room, the accounts and the console are each tested offline
-  with the next one's own words, and the game's code drew the case on a software GPU. No one has said yet that they
-  brought one home in play.
+- A loose gun carried out in a pack: the rules, the room, the accounts and the console are each tested offline with the
+  next one's own words. No one has said yet that they brought one home in play.

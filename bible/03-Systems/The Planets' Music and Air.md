@@ -47,8 +47,8 @@ is made with (`tools/stargrim/vesselTheme.cjs.in`).
 | Mood | When | Heard |
 |---|---|---|
 | Quiet | Nobody is about | The bed and the tune |
-| Near | Within 40 m of a place the enemy holds, or 32 m of a job that is not done. While a place to hold is set up | The pulse comes in under them |
-| Fight | Something is after the player, and for 5 seconds more. While a place is held | The drums, the brass and the strings, and no tune |
+| Near | Within 40 m of a place the enemy holds, or 32 m of a job that is not done. While a place to hold is set up, and between assaults where its field is contested | The pulse comes in under them |
+| Fight | Something is after the player, and for 5 seconds more. While a place is held. Where the field is contested, only in an assault, within 32 m of a fight for a site, or within 19 m of an enemy, 36 m when hunted | The drums, the brass and the strings, and no tune |
 | Last | From the call for the way out until the mission is over | The fight, and more drums, bells and voices over it |
 
 The thread starts with the first mission and makes two parts of about ten seconds ahead. Every part carries the
@@ -65,7 +65,7 @@ Somebody who comes back to a mission hears nothing of what they missed.
 
 | Moment | The thing | The music |
 |---|---|---|
-| A machine is started | It starts up, then runs for as long as its work takes, and idles with nobody by it | A fifth thrown up, over a drum |
+| A machine is started | It starts up, then runs for as long as its work takes, and idles with nobody by it | The tune's first leap, over a drum |
 | A third of its run, a nest of a camp, a cell lifted | The cell's own weight | Two small notes |
 | A job done | The machine winds down, or the cell locks in its cradle | The tune's leap, answered at the top |
 | The last job done | The same | The whole tune, by everybody |

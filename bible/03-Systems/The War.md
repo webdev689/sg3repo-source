@@ -67,8 +67,8 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
   free of other Lattice attacks. While it stands there, the Lattice opens no other attack on that planet. The Axis is
   driven off if it got no more than one of the three regions it came for. The last front ends the incursion
   immediately, even between hourly ticks.
-- **The Lattice comes for no more by itself** once it has 30% of the ground. With what the Axis takes it has never had
-  over a third in a simulated year, whether nobody played or a thousand missions a day were flown.
+- **The Lattice comes for no more by itself** once it has 30% of the ground. With what the Axis takes it had
+  about a third at the most in a simulated year, whether nobody played or a thousand missions a day were flown.
 
 ## What a mission is worth
 
@@ -116,8 +116,9 @@ In Conquest the side that controls the planet has 20 more reinforcements as well
   commanders' pledges over the rooms' own binding ([[The Shared Mission]]). A page cannot. Each mission has a name and
   counts once, however often it is told.
 - **A front that closed while a mission flew** is moved by nothing, and the page says so.
-- **The page** asks for the war on deck and at the galaxy map, each minute, and again after a mission. Until it is
-  heard, or signed out, the map says there is no report, every landing site has missions, and nothing counts.
+- **The page** asks for the war on deck, at the galaxy map and on a mission, each minute, and again after a mission.
+  Until it is heard, or signed out, the map says there is no report, every landing site has missions, and nothing
+  counts.
 
 ## Limits
 
