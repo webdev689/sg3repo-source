@@ -67,8 +67,8 @@ What a mission does to the Starfarers who flew it, and what they learn aboard
 
 ## What each Starfarer carries
 
-The recruit's seed determines a base pack size, visible before hiring. Quartermaster raises it by one step. Packs
-Light lowers it by one. They cancel each other, and the size stays within these limits.
+The recruit's seed determines a base pack size, which their ID and gear card shows before hiring. Quartermaster raises
+it by one step. Packs Light lowers it by one. They cancel each other, and the size stays within these limits.
 
 | Size | Grid | Cells |
 |---|---|---|

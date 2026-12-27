@@ -66,6 +66,8 @@ export const workshopStyle = `
 #envoy #wk .wkGrid button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:-1px}
 #envoy #wk .wkGrid button>*{pointer-events:none}
 #envoy #wk .wkGrid b{position:absolute;bottom:0;right:0;padding:0 .23em;font:.85em var(--small);background:#091523ef}
+#envoy #wk .wkGrid .cgLock{position:absolute;z-index:3;right:3px;top:6px;width:.75em;height:.6em;background:#ffce79;box-shadow:0 0 0 1px #101923}
+#envoy #wk .wkGrid .cgLock:after{position:absolute;content:'';bottom:100%;left:12%;width:76%;height:80%;border:2px solid #ffce79;border-bottom:none;border-radius:1em 1em 0 0;box-sizing:border-box}
 #envoy #wk .wkPack{margin:1em 0 .55em}
 #envoy #wk .wkPack select{padding:.25em;min-height:2.15em}
 #envoy #wk .wkVeil{position:absolute;inset:0;display:grid;place-items:center;background:#050c18cf;z-index:4}

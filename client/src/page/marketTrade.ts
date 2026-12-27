@@ -1,7 +1,8 @@
 // A category points to the original stock index so every input method selects the same offer.
-import { hardware, itemInfo, itemName, slots } from '../../../shared/crew/cargo.ts';
+import { hardware, itemInfo, slots } from '../../../shared/crew/cargo.ts';
 import type { MarketId, MarketItem } from '../../../shared/crew/market.ts';
 import type { MarketBoard, MarketOffer } from '../../../shared/crew/marketDesk.ts';
+import { goodsName } from '../platform/itemFacts.ts';
 import { lootIcon, lootTier } from '../platform/loot.ts';
 import { plainText as text } from './starfarerCard.ts';
 
@@ -102,7 +103,11 @@ export function tradeFacts({ item, held = 0, remaining }: MarketOffer) {
     case 'material':
       return [reading('Per order', '× 1'), owned, stock];
     case 'exchange':
-      return [reading('Trade in', item.amount + ' × ' + itemName(item.cost)), reading('Available', count(held)), stock];
+      return [
+        reading('Trade in', item.amount + ' × ' + goodsName(item.cost, item.amount)),
+        reading('Available', count(held)),
+        stock,
+      ];
     case 'sale':
       return [
         reading('Sell stack', count(item.count)),
@@ -171,11 +176,13 @@ export function tradeDialog(offer: MarketOffer, board: MarketBoard) {
       left > 0 ? `${count(left)} more ${left === 1 ? 'trade' : 'trades'} today.` : 'This is the last trade today.';
     const terms =
       balance < 0
-        ? `Need ${count(-balance)} more ${itemName(item.cost)}.`
-        : `You’ll have ${count(balance)} × ${itemName(item.cost)} left. ${stock}`;
+        ? (offer.locked ?? 0) < -balance
+          ? `Need ${count(-balance)} more ${goodsName(item.cost, -balance)}.`
+          : `Unlock your ${goodsName(item.cost, 2)} in storage first.`
+        : `You’ll have ${count(balance)} × ${goodsName(item.cost, balance)} left. ${stock}`;
     return {
       title: 'Trade for ' + text(item.name) + '?',
-      body: `Give up ${item.amount} × ${itemName(item.cost)} from vessel storage for 1 × ${text(item.name)}. ${terms}`,
+      body: `Give up ${item.amount} × ${goodsName(item.cost, item.amount)} from vessel storage for 1 × ${text(item.name)}. ${terms}`,
       action: 'Confirm trade',
     };
   }

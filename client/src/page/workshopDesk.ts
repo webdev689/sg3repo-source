@@ -1,10 +1,20 @@
-import { gridSize, hardware, isPart, isSkin, vessel, type Address, type Slot } from '../../../shared/crew/cargo.ts';
+import {
+  gridSize,
+  hardware,
+  isPart,
+  isSkin,
+  vessel,
+  type Address,
+  type Slot,
+  type Stack,
+} from '../../../shared/crew/cargo.ts';
 import type { GearBoard } from '../../../shared/crew/gearDesk.ts';
 import { compatible } from '../../../shared/crew/weaponKit.ts';
 import { upgradePlan, type WorkshopAction, type WorkshopOrder } from '../../../shared/crew/workshop.ts';
 import type { Catalog } from './fieldArmory.ts';
+import { orderOut } from './envoyPanel.ts';
 import { dismissInspection } from './inspect.ts';
-import { atCell, workshopPanel, matchesFilter, type Bench } from './workshopPanel.ts';
+import { atCell, matchesFilter, noRoom, roomFor, workshopPanel, type Bench } from './workshopPanel.ts';
 
 // Follow the six-column pack or eight-column vessel without jumping between rows.
 export function gridTarget({ hold, cell }: Address, key: string, whole = false) {
@@ -28,6 +38,23 @@ export function gridTarget({ hold, cell }: Address, key: string, whole = false) 
   return;
 }
 
+/** The weapon chosen, on the rack. */
+const CHOSEN = '[data-serial][aria-pressed=true]';
+const placeOf = ({ hold, cell }: Address) => `[data-hold="${hold}"] [data-cell="${cell}"]`;
+/** Whose pack is shown: theirs, else the first there is. A Starfarer on loan has none here. */
+const packOf = ({ crew }: GearBoard, id: string) => {
+  const own = crew.filter((person) => !person.loan);
+  return (own.find((person) => person.id === id) ?? own[0])?.id ?? '';
+};
+/** The stack in `hold` of the same as `was`. */
+const likeOf = ({ cargo }: GearBoard, hold: string, was: Stack): Stack | undefined =>
+  cargo.find(
+    (stack) =>
+      stack.hold === hold && stack.item === was.item && stack.tier === was.tier && !stack.locked === !was.locked,
+  );
+
+/** Opens the workshop over `initial`. `submit` gives the crew as an order leaves it, or throws why it was refused.
+ *  `close` hears the weapon left chosen, and who the player turned to for their pack, if anyone. */
 export function openWorkshop(
   dialog: HTMLDialogElement,
   initial: GearBoard,
@@ -35,18 +62,13 @@ export function openWorkshop(
   gun: string,
   who: string,
   submit: (order: WorkshopOrder) => Promise<GearBoard>,
-  close: (gun: string, pack: string) => void,
+  close: (gun: string, person: string) => void,
 ) {
   let board = initial,
     waiting = false,
+    turned = '',
     drag: Address | undefined;
-  const state: Bench = {
-    gun,
-    pack:
-      board.crew.find((person) => !person.loan && person.id === who)?.id ??
-      board.crew.find((person) => !person.loan)?.id ??
-      '',
-  };
+  const state: Bench = { gun, pack: packOf(board, who) };
   const small = () => window.matchMedia('(max-width:760px)').matches;
   function clear() {
     delete state.units;
@@ -81,11 +103,12 @@ export function openWorkshop(
         trait.open = expanded.has(trait.dataset['trait']);
     for (const [i, selector] of areas.entries()) dialog.querySelector(selector)!.scrollTop = past[i]!;
     dialog.querySelector('.wkList')!.scrollLeft = horizontal;
-    const selector = state.confirm ? '[data-wk=cancel]' : focus || '[data-wk=close]';
-    const control = Array.from(dialog.querySelectorAll<HTMLElement>(selector)).find(
-      (node) => node.offsetWidth && !node.matches(':disabled'),
-    );
-    focusControl(control ?? dialog.querySelector<HTMLElement>('[data-wk=close]')!);
+    const reached = (selector: string) =>
+      Array.from(dialog.querySelectorAll<HTMLElement>(selector)).find(
+        (node) => node.offsetWidth && !node.matches(':disabled'),
+      );
+    const control = reached(state.confirm ? '[data-wk=cancel]' : focus || '[data-wk=close]');
+    focusControl(control ?? reached(CHOSEN) ?? dialog.querySelector<HTMLElement>('[data-wk=close]')!);
     if ((!same || !focus || focus === '[data-wk="weapon"]') && !state.confirm) {
       const pane = dialog.querySelector('main');
       if (pane) pane.scrollTop = 0;
@@ -97,7 +120,37 @@ export function openWorkshop(
     const footer = dialog.querySelector('footer');
     if (footer) footer.textContent = message;
   }
-  const current = () => board.guns.find((copy) => copy.id === state.gun)?.weapon;
+  const copyOf = () => board.guns.find((copy) => copy.id === state.gun);
+  const current = () => copyOf()?.weapon;
+  /** Goes on with the crew as it is now: what was chosen stays chosen while it is there, and a question while what it
+   *  is about is as it was. */
+  function follow(next: GearBoard) {
+    const [copy, was] = [JSON.stringify(copyOf()), atCell(board, state.picked)];
+    board = next;
+    drag = undefined;
+    const kept = was && likeOf(board, was.hold, was);
+    if (kept?.count !== was?.count) delete state.units;
+    if (kept) state.picked = { hold: kept.hold, cell: kept.cell };
+    else delete state.picked;
+    if (JSON.stringify(copyOf()) !== copy || (state.confirm === 'skin' && !kept)) delete state.confirm;
+    delete state.message;
+    state.pack = packOf(board, state.pack);
+    if (copyOf()) return;
+    clear();
+    const other = board.guns.find((each) => matchesFilter(each, state.filter));
+    if (!other) delete state.filter;
+    state.gun = other?.id ?? board.guns[0]?.id ?? '';
+  }
+  /** What finds the control in focus again once the workshop is drawn anew. */
+  function inFocus() {
+    const focused = document.activeElement;
+    const cell = cellOf(focused);
+    if (cell) return placeOf(cell);
+    const trait = focused?.closest<HTMLElement>('[data-trait]')?.dataset['trait'];
+    if (trait) return `[data-trait="${trait}"] summary`;
+    const [mark] = focused instanceof HTMLElement ? Object.entries(focused.dataset) : [];
+    return mark ? `[data-${mark[0]}="${mark[1]}"]` : CHOSEN;
+  }
   async function send(change: WorkshopAction) {
     if (waiting) return;
     waiting = true;
@@ -105,10 +158,10 @@ export function openWorkshop(
     const moving = change.kind === 'move' && atCell(board, change.from);
     let focus =
       change.kind === 'move'
-        ? '[data-hold="' + change.from.hold + '"] [data-cell="' + change.from.cell + '"]'
+        ? placeOf(change.from)
         : change.kind === 'fit' || change.kind === 'remove'
           ? '[data-mount="' + (change.kind === 'fit' ? hardware[change.item][1] : change.slot) + '"]'
-          : '[data-serial][aria-pressed=true]';
+          : CHOSEN;
     const msg = {
       move: 'Cargo transferred.',
       fit: 'Part fitted. Replaced parts return to vessel storage.',
@@ -120,20 +173,10 @@ export function openWorkshop(
     };
     try {
       dialog.setAttribute('aria-busy', 'true');
-      board = await submit({ ...change, revision: board.revision });
-      const moved =
-        change.kind === 'move' &&
-        moving &&
-        board.cargo.find(
-          (stack) => stack.hold === change.to && stack.item === moving.item && stack.tier === moving.tier,
-        );
-      if (moved) focus = '[data-hold="' + moved.hold + '"] [data-cell="' + moved.cell + '"]';
+      follow(await submit({ ...change, revision: board.revision }));
+      const moved = change.kind === 'move' && moving && likeOf(board, change.to, moving);
+      if (moved) focus = placeOf(moved);
       clear();
-      if (!board.guns.some((gun) => gun.id === state.gun)) {
-        const next = board.guns.find((copy) => matchesFilter(copy, state.filter));
-        if (!next) delete state.filter;
-        state.gun = next?.id ?? board.guns[0]?.id ?? '';
-      }
       if (small() && change.kind !== 'move') state.pane = 'weapon';
       state.message =
         change.kind === 'push' && (last?.plus ?? 0) === (current()?.plus ?? 0)
@@ -160,9 +203,11 @@ export function openWorkshop(
     return;
   }
   function move(to: string, from = state.picked) {
-    const units = from && atCell(board, from) === atCell(board, state.picked) ? state.units : undefined;
-    if (to && from && atCell(board, from) && from.hold !== to)
-      void send({ kind: 'move', from, to, ...(units !== undefined && { units }) });
+    const stack = atCell(board, from);
+    if (!to || !from || !stack || from.hold === to) return;
+    const units = stack === atCell(board, state.picked) ? state.units : undefined;
+    if (!roomFor(board, to, stack, units)) return report(noRoom);
+    void send({ kind: 'move', from, to, ...(units !== undefined && { units }) });
   }
   function action(id: string) {
     const picked = atCell(board, state.picked);
@@ -196,9 +241,9 @@ export function openWorkshop(
       void send({ gun, kind: 'fit', item: picked.item, tier: picked.tier });
   }
   dialog.onclick = (event) => {
-    if (waiting || !(event.target instanceof Element)) return;
-    const button = event.target.closest('button');
+    const button = event.target instanceof Element && event.target.closest('button');
     if (!button || button.disabled) return;
+    if (waiting) return report(orderOut);
     const { wk, serial, mount } = button.dataset;
     if (wk) return action(wk);
     const quantity = Number(button.dataset['quantity']);
@@ -210,7 +255,7 @@ export function openWorkshop(
     if (serial) {
       clear();
       state.gun = serial;
-      paint('[data-serial][aria-pressed=true]');
+      paint(CHOSEN);
       return;
     }
     if (mount) {
@@ -235,10 +280,11 @@ export function openWorkshop(
     if (picked && picked.hold !== address.hold) return move(address.hold);
     clear();
     if (dest && picked !== dest) state.picked = address;
-    paint('[data-hold="' + address.hold + '"] [data-cell="' + address.cell + '"]');
+    paint(placeOf(address));
   };
   dialog.onchange = (event) => {
-    if (waiting || !(event.target instanceof HTMLSelectElement)) return;
+    if (!(event.target instanceof HTMLSelectElement)) return;
+    if (waiting) return report(orderOut);
     const field = event.target;
     if (field.hasAttribute('data-filter')) {
       const filter = field.value;
@@ -255,7 +301,7 @@ export function openWorkshop(
       paint('[data-filter]');
       return;
     }
-    state.pack = field.value;
+    state.pack = turned = field.value;
     clear();
     paint('[data-pack]');
   };
@@ -268,8 +314,9 @@ export function openWorkshop(
       event.preventDefault();
   };
   dialog.ondrop = (event) => {
-    if (!drag || waiting || !(event.target instanceof Element)) return;
+    if (!drag || !(event.target instanceof Element)) return;
     event.preventDefault();
+    if (waiting) return report(orderOut);
     const to = cellOf(event.target),
       part = atCell(board, drag);
     const mount = event.target.closest<HTMLElement>('[data-mount]')?.dataset['mount'];
@@ -296,7 +343,7 @@ export function openWorkshop(
     }
     if (waiting) {
       event.preventDefault();
-      return;
+      return report(orderOut);
     }
     const select = event.target instanceof HTMLSelectElement;
     if (
@@ -316,18 +363,29 @@ export function openWorkshop(
     const next = gridTarget(a, event.key, event.ctrlKey || event.metaKey);
     if (next === undefined) return;
     event.preventDefault();
-    const cell = dialog.querySelector<HTMLButtonElement>('[data-hold="' + a.hold + '"] [data-cell="' + next + '"]');
+    const cell = dialog.querySelector<HTMLButtonElement>(placeOf({ hold: a.hold, cell: next }));
     if (cell) focusControl(cell);
   };
   dialog.oncancel = (event) => {
-    if (waiting || state.confirm) {
-      event.preventDefault();
-      if (!waiting) action('cancel');
-    }
+    if (!waiting && !state.confirm) return;
+    event.preventDefault();
+    if (waiting) report(orderOut);
+    else action('cancel');
   };
   dialog.onclose = () => {
-    if (dialog.isConnected && !dialog.open) close(state.gun, state.pack);
+    if (dialog.isConnected && !dialog.open) close(state.gun, turned);
   };
   dialog.showModal();
   paint();
+  return {
+    get openNow() {
+      return dialog.open;
+    },
+    /** Shows the crew as it is now. While an order is out, its answer does. */
+    update(next: GearBoard) {
+      const focus = inFocus();
+      follow(next);
+      if (!waiting) paint(focus);
+    },
+  };
 }

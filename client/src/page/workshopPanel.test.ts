@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FOUNDRY_MODELS, type Foundry } from '../../../shared/armory.ts';
-import { addCargo, type ItemKey } from '../../../shared/crew/cargo.ts';
+import { addCargo, type ItemKey, STACK_MOST } from '../../../shared/crew/cargo.ts';
 import { boardOf } from '../../../shared/crew/gearDesk.ts';
 import { newRoster, pledge } from '../../../shared/crew/recruitRoster.ts';
-import { transfer } from '../../../shared/crew/storage.ts';
+import { type Supply, transfer } from '../../../shared/crew/storage.ts';
 import { awardGun } from '../../../shared/crew/workshop.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { workshopPanel, type Bench } from './workshopPanel.ts';
@@ -38,7 +38,20 @@ function fixture(foundry: Foundry = 'Jovian') {
     assert.ok(stack);
     return { hold: stack.hold, cell: stack.cell };
   };
-  return { crew, starter, spare, show, pick };
+  /** Fills the pack, cell by cell: with `first`, then with grenades but for the last `free`. */
+  const fill = (free: number, ...first: Omit<Supply, 'id'>[]) => {
+    const { width, height } = boardOf(crew).storage[pack]!;
+    const cells = width * height;
+    crew.goods = (crew.goods ?? []).filter(({ where }) => where !== pack);
+    for (let cell = 0; cell < cells - free; cell++) {
+      crew.itemSerial = (crew.itemSerial ?? 0) + 1;
+      const item = first[cell] ?? { kind: 'frag', tier: 0, count: 1 };
+      const place = { where: pack, x: cell % width, y: Math.floor(cell / width) };
+      crew.goods.push({ id: 'i' + crew.itemSerial.toString(36), ...place, ...item });
+    }
+    return cells;
+  };
+  return { crew, starter, spare, show, pick, fill };
 }
 
 test('a swap previews the parts gained and lost on the same serial without changing the board', () => {
@@ -124,7 +137,7 @@ test('the fifth overcharge attempt is guaranteed and +10 has no further purchase
   const last = show();
   assert.match(last, /Attempt 5 \/ 5 · Guaranteed/);
   assert.match(last, /data-wk="push" class="wkGo">Attempt \+10/);
-  assert.match(show({ confirm: 'push' }), /Spend 3 Anomalous Material for a 100% chance at \+10/);
+  assert.match(show({ confirm: 'push' }), /Spend 3 Anomalous Materials for a 100% chance at \+10/);
   Object.assign(starter, { plus: 10, failures: 0 });
   const capped = show();
   assert.match(capped, /Overcharge · \+10 \/ 10/);
@@ -212,4 +225,69 @@ test('workshop separates foundry and carrier effects from upgrade damage and mod
   assert.match(show, /Hydraulic Pressure.*Pressure recovers.*Steady.*5% less recoil/);
   assert.match(show, /\+30% weapon XP/);
   assert.match(show, /Damage [\d.]+ → [\d.]+/);
+});
+
+test('a locked spare is not broken down, and the line beside the button says what to do first', () => {
+  const { crew, spare, show } = fixture();
+  crew.guns.find(({ id }) => id === spare)!.locked = true;
+  const [, line, button] = /wkBreak"><span>([^<]*)<\/span>(<button[^>]*data-wk="dismantle"[^>]*>)/.exec(
+    show({ gun: spare }),
+  )!;
+  assert.equal(line, 'Unlock this weapon in storage first.');
+  assert.match(button!, / disabled>$/);
+});
+
+test('the hold and the pack say the room they have, as the storage does', () => {
+  const { show, fill } = fixture();
+  const cells = fill(2);
+  assert.match(show(), new RegExp(`<h3>Starfarer pack</h3><small>${cells - 2} / ${cells} cells</small>`));
+  assert.match(show(), /<h3>Vessel storage<\/h3><small>10 \/ 120 cells<\/small>/, 'the spare sniper alone');
+});
+
+test('a stack is sent to a pack only where it fits or joins its like, and the reason stands beside the button', () => {
+  const { crew, show, pick, fill } = fixture();
+  addCargo(crew, 'material', 0, 3);
+  const pack = (units?: number) => {
+    const picked = show({ picked: pick('material'), ...(units && { units }) });
+    const [, disabled] = /data-wk="pack"[^>]*?( disabled)?>Pack</.exec(picked)!;
+    assert.equal(picked.includes('No room in this pack. Free one cell first.'), !!disabled);
+    return !disabled;
+  };
+  const materials = { kind: 'material', tier: 0, count: 1 } as const;
+  fill(1);
+  assert.equal(pack(), true, 'one cell is free');
+  fill(0);
+  assert.equal(pack(), false, 'none is');
+  fill(0, materials);
+  assert.equal(pack(), true, 'they join the materials there');
+  fill(0, { ...materials, count: STACK_MOST - 1 });
+  assert.deepEqual([pack(), pack(1)], [false, true], 'one more is all a cell can take');
+  fill(0, { ...materials, locked: true });
+  assert.equal(pack(), false, 'what is locked stays apart');
+});
+
+test('what is locked in the hold is no stock to spend, and says to unlock it first', () => {
+  const { crew, starter } = fixture();
+  Object.assign(starter, { level: 9, xp: 1000 });
+  addCargo(crew, 'material', 0, 9);
+  addCargo(crew, 'grip', 2, 1);
+  addCargo(crew, 'wire', 0, 2);
+  for (const stack of crew.goods!) stack.locked = true;
+  const board = boardOf(crew);
+  const cargo = board.cargo.map((stack) => ({ ...stack, locked: true }));
+  const show = (state: Partial<Bench> = {}) =>
+    workshopPanel({ ...board, cargo }, book, { gun: starter.id, pack: '', ...state });
+  const picked = (item: ItemKey) => {
+    const { hold, cell } = cargo.find((stack) => stack.item === item)!;
+    return show({ picked: { hold, cell } });
+  };
+  assert.match(show(), /<span>Materials <b>0<\/b>/);
+  assert.match(show(), /5 × Materials · Unlock your Materials in storage first\./);
+  assert.match(show(), /data-wk="upgrade"[^>]* disabled/);
+  assert.match(show({ slot: 'under' }), /No matching parts in vessel storage/);
+  assert.match(picked('grip'), /title="Grip · Rare ×1 · Locked"/);
+  assert.match(picked('grip'), /Unlock in storage before fitting\./);
+  assert.doesNotMatch(picked('grip'), /data-wk="fit"|Preview ·/);
+  assert.match(picked('material'), /Unlock in storage before upgrading\./);
+  assert.match(picked('wire'), /Unlock in storage before selling\./);
 });

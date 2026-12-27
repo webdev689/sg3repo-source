@@ -205,7 +205,7 @@ export function handleCargo(crew: Roster, shown: Storage, id: string, order: Car
   if (!item) throw Error('That item is no longer here.');
   if (action === 'move') {
     const moved = !equipped && permitted(order.to) && moveCargo(shown, order);
-    if (!moved) throw Error('There is no room there.');
+    if (!moved) throw Error('No room there. Free one cell first.');
     saveGrids(crew, moved);
     return;
   }
@@ -276,7 +276,7 @@ export function transfer(crew: Roster, from: Address, to: string, units?: number
     if (to === vessel) loadAboard(grids, loose);
     else {
       const slot = firstFit(dest, loose);
-      if (!slot) throw Error('There is no room there.');
+      if (!slot) throw Error('No room there. Free one cell first.');
       grids[to] = { ...dest, items: [...dest.items, slot] };
     }
   }

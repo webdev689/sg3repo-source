@@ -219,8 +219,8 @@ control at the original position. The sale never changes the active loadout or t
 
 `shared/crew/market.ts` binds the seller to the shop. `shared/crew/marketStock.ts` supplies the scene, the page
 and the local order check. Daily stock and trade limits reset at midnight UTC. A change updates the
-greeting, closes any stale confirmation and refreshes the shelf. The starter uniform, starter glyph,
-duplicate Envoy slot and support weapon stay out of the daily selection.
+greeting, closes any stale confirmation and refreshes the shelf, once no card is open over it. The starter
+uniform, starter glyph, duplicate Envoy slot and support weapon stay out of the daily selection.
 
 Only Market, Black Market and Pawn accept orders. Old pledge-counter orders must fail without debiting
 a crew. Purchased guns retain their serials and progress.
@@ -262,15 +262,16 @@ holds what a counter may be asked; the page sends it, and the accounts do it at 
 commander whom the city's room says is there. `page/crewBook.ts` is where the counters and the Commander ID read the
 crew, from this browser for a commander who plays alone and from the accounts online. Each answer of the accounts has
 their time with it, by which the page tells the day of the stock and the applicants, and who is back on duty, however
-far off the device's own clock is.
+far off the device's own clock is. A desk does one order at a time. What came of it, or why it was refused, is read in
+whatever the player has open by then. That stays open, and the desk behind it is drawn anew once it closes.
 
 ## Recruit at a faction counter
 
 Approach any of the four envoys and use the city interact control. The camera stays in the hall. Tap the
 dialogue for the next line. Select a portrait with the pointer or arrow keys, then select it again or use
 View ID (I on keyboard, X on gamepad). Escape or B closes the current card or confirmation before it exits
-the conversation. The keys are the desk's while it is open, wherever the last click fell. The hall returns to
-the same position and facing.
+the conversation. LB and RB scroll an open card. The keys are the desk's while it is open, wherever the last
+click fell. The hall returns to the same position and facing.
 
 [[Foundry Pledges Belong to Commander Creation]]. Sol Court reads the existing assignment.
 All four lists can be inspected. The assigned envoy welcomes the commander and handles recruiting.

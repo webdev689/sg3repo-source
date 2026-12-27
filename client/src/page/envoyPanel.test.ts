@@ -57,6 +57,15 @@ test('each envoy presents the correct ward, six portraits and the selected Starf
   }
 });
 
+test('the ID and gear card of every recruit says the size of their pack, which a low screen shows nowhere else', () => {
+  const board = browse(data.commander, factions[1], day);
+  for (const [index, person] of board.candidates.entries()) {
+    const { name, width, height } = packSize(person);
+    const card = applicants(board, index).split('id="sfCard"')[1]!;
+    assert.ok(card.includes(`<b>Pack</b> · ${name} ${width}×${height}`), person.call);
+  }
+});
+
 test('a trait keeps its own kind beside it when the applicant lacks the kinds before it', () => {
   const board = browse(data.commander, factions[0], day);
   const person = { ...board.candidates[0]!, traits: [{ id: 'T1', name: 'Buddy System', text: 'Near.' }] };

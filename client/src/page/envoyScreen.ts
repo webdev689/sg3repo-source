@@ -1,6 +1,6 @@
 import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
 import { shopColors } from './marketArt.ts';
-import { counters, marketKey, type MarketId } from '../../../shared/crew/market.ts';
+import { counters, marketKey, type MarketId, type MarketItem } from '../../../shared/crew/market.ts';
 import { marketDesk, type MarketBoard } from '../../../shared/crew/marketDesk.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
 import { bought, inspectorPrefix, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
@@ -18,6 +18,7 @@ import { consoleStage, consoleStyle } from './consolePanel.ts';
 import type { CrewBook } from './crewBook.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 import { inspect } from './inspect.ts';
+import { cardPad } from './menuKeys.ts';
 import { identityCard } from './starfarerCard.ts';
 import { envoyStyle } from './envoyStyle.ts';
 import {
@@ -26,11 +27,14 @@ import {
   deskTime,
   envoyStage,
   greeting,
+  orderOut,
   recruitmentLabel,
   refreshConfirmation,
 } from './envoyPanel.ts';
 
 type DeskAction = Extract<CrewOrder, { desk: 'recruit' }>['action'];
+/** What the keys and the pad walk, on a desk and in a dialog over it. */
+const STOPS = ':is(button:enabled:not([tabindex="-1"]),select:enabled,summary):not([inert] *)';
 
 // The physical counter supplies the speaker. The commander's crew is read and changed through its book alone.
 function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue: PanelCue) => void, crew: CrewBook) {
@@ -69,12 +73,45 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     busy = false;
   const closed = new AbortController();
   const openModal = () => root.querySelector<HTMLDialogElement>('dialog[open]');
+  /** Says `message` where the player is looking: in the dialog open over the desk, else on the desk. */
   function notify(message: string) {
+    const modal = openModal();
+    const own = modal?.querySelector<HTMLElement>('[role=status]:not(#evNotice)');
+    if (own) {
+      own.textContent = message;
+      return message;
+    }
+    const place = modal ?? root;
+    if (status.parentElement !== place) {
+      place.append(status);
+      modal?.addEventListener('close', () => root.append(status), { once: true });
+    }
     status.textContent = message;
     clearTimeout(notice);
     notice = window.setTimeout(() => {
       status.textContent = '';
     }, 4200);
+    return message;
+  }
+  let later: (() => void) | undefined;
+  /** Draws the desk anew. An answer never closes what the player opened meanwhile: the desk waits until that closes,
+   *  and leaves the focus where it was then. */
+  function redraw(draw: () => void) {
+    // A question is about the desk as it was, so its order would be refused.
+    root.querySelector<HTMLDialogElement>('.evConfirm[open]')?.close();
+    const modal = openModal();
+    later = modal ? draw : undefined;
+    if (!modal) return draw();
+    modal.addEventListener(
+      'close',
+      () => {
+        if (later !== draw || !root.isConnected) return;
+        const focused = document.activeElement?.id;
+        redraw(draw);
+        if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+      },
+      { once: true },
+    );
   }
   function leave() {
     const modal = openModal();
@@ -100,35 +137,39 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   function load() {
     return inspectRecruitBoard(crew.open, data.commander, faction, crew.now(), data.survivor);
   }
-  /** Does an order, one at a time, then `done`; a refusal is said over the desk as it is then. */
+  /** Does an order, one at a time, then `done`. A refusal is said over the desk as it is then, and given back. */
   async function carry(order: CrewOrder, done: () => void) {
-    if (busy) return;
+    if (busy) return notify(orderOut);
     busy = true;
     try {
       await crew.ask(order);
       if (root.isConnected) done();
+      return '';
     } catch (error) {
-      if (!root.isConnected) return;
+      if (!root.isConnected) return '';
       sync();
       sound('court.refuse');
-      const message = error instanceof Error ? error.message : 'Could not update your crew.';
-      const cargo = openModal()?.querySelector<HTMLElement>('.cgBar [role=status]');
-      if (cargo) cargo.textContent = message;
-      else notify(message);
+      return notify(error instanceof Error ? error.message : 'Could not update your crew.');
     } finally {
       busy = false;
     }
   }
+  /** Shows the hall as it is now, with the recruit in view still in view, else the one at `other`. */
+  function show(fresh: RecruitBoard, other: number) {
+    const seen = board?.candidates[selected]?.id;
+    const kept = fresh.candidates.findIndex(({ id }) => id === seen);
+    board = fresh;
+    selected = Math.max(0, kept < 0 ? other : kept);
+    redraw(() => paint(selected));
+  }
   function update(message = '') {
-    const previous = board?.candidates[selected]?.id;
     try {
       const fresh = load();
       if (board?.revision === fresh.revision) return;
-      openModal()?.close();
-      board = fresh;
-      const kept = fresh.candidates.findIndex((entry) => entry.id === previous);
-      const pinned = fresh.candidates.findIndex((entry) => entry.id === fresh.pinned);
-      paint(kept >= 0 ? kept : Math.max(0, pinned));
+      show(
+        fresh,
+        fresh.candidates.findIndex(({ id }) => id === fresh.pinned),
+      );
       if (message) notify(message);
     } catch (error) {
       board = undefined;
@@ -136,6 +177,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     }
   }
   function fail(error: unknown) {
+    later = undefined;
     access.textContent = '';
     openModal()?.close();
     listing.innerHTML = '<p class="evProblem" role="alert"></p><button type="button" id="evRetry">Retry</button>';
@@ -148,12 +190,11 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     const current = board.candidates[selected];
     if (!current) return;
     void carry({ desk: 'recruit', faction, action }, () => {
-      board = load();
-      const index = board.candidates.findIndex((entry) => entry.id === current.id);
-      paint(index < 0 ? Math.min(selected, board.candidates.length - 1) : index);
+      const fresh = load();
+      show(fresh, Math.min(selected, fresh.candidates.length - 1));
       if (action.kind === 'pin') {
-        notify(board.pinned ? current.call + ' will stay when the recruits refresh.' : 'Pin removed.');
-        get('#evPin').focus({ preventScroll: true });
+        notify(fresh.pinned ? current.call + ' will stay when the recruits refresh.' : 'Pin removed.');
+        if (fresh.candidates[selected]?.id === current.id) get('#evPin').focus({ preventScroll: true });
       } else if (action.kind === 'refresh') {
         notify('New recruits have arrived.');
       } else {
@@ -175,7 +216,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     });
   }
   function promptFor(html: string, submit: (method: string | undefined) => void) {
-    if (busy) return notify('Waiting for the previous order.');
+    if (busy) return void notify(orderOut);
     // A quick cancel and reopen can happen before the browser dispatches the prior close event.
     root.querySelector('.evConfirm:not([open])')?.remove();
     root.insertAdjacentHTML('beforeend', html);
@@ -256,7 +297,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     const modal = openModal();
     const focused = document.activeElement;
     if (modal?.id === 'wk' && across && focused instanceof HTMLSelectElement) {
-      if (modal.hasAttribute('aria-busy')) return;
+      if (modal.hasAttribute('aria-busy')) return void notify(orderOut);
       const count = focused.options.length;
       for (let step = 0; step < count; step++) {
         focused.selectedIndex = (focused.selectedIndex + direction + count) % count;
@@ -294,15 +335,9 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       paint((selected + direction + count) % count);
       return;
     }
-    const items = Array.from(
-      (modal ?? root).querySelectorAll<HTMLElement>(
-        modal?.id === 'wk'
-          ? ':is(button:enabled:not([tabindex="-1"]),select:enabled,summary):not([inert] *)'
-          : !modal && data.console
-            ? 'button:enabled:not([tabindex="-1"]), summary'
-            : 'button:enabled:not([tabindex="-1"])',
-      ),
-    ).filter((button) => button.offsetWidth > 0);
+    const items = Array.from((modal ?? root).querySelectorAll<HTMLElement>(STOPS)).filter(
+      (button) => button.offsetWidth > 0,
+    );
     const active = items.findIndex((button) => button === document.activeElement);
     // With the focus on none, the way back starts at the last.
     const focus = items.at(active < 0 && direction < 0 ? -1 : (active + direction) % items.length);
@@ -332,19 +367,17 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   document.addEventListener('keydown', keydown, { signal });
   document.addEventListener('keyup', (event) => event.stopPropagation(), { signal });
   function pad(tap: (i: number) => boolean) {
-    if (tap(1) || tap(9)) leave();
-    else if (tap(0) && document.activeElement instanceof HTMLButtonElement && root.contains(document.activeElement))
-      document.activeElement.click();
-    else if (
-      tap(0) &&
-      document.activeElement instanceof HTMLElement &&
-      root.contains(document.activeElement) &&
-      document.activeElement.matches('summary')
-    )
-      document.activeElement.click();
-    else if (tap(12) || tap(13)) move(tap(12) ? -1 : 1);
+    const modal = openModal();
+    const back = tap(1) || tap(9);
+    if (back && modal?.id !== 'cgCard') leave();
+    else if (modal && (back || tap(4) || tap(5))) cardPad(modal, tap);
+    else if (tap(0)) {
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && root.contains(focused) && focused.matches('button, summary'))
+        focused.click();
+    } else if (tap(12) || tap(13)) move(tap(12) ? -1 : 1);
     else if (tap(14) || tap(15)) move(tap(14) ? -1 : 1, true);
-    else if (tap(2) && !openModal()) root.querySelector<HTMLButtonElement>('#sfOpen')?.click();
+    else if (tap(2) && !modal) root.querySelector<HTMLButtonElement>('#sfOpen')?.click();
   }
   // The two kinds of counter share a camera, input capture, clock, notice and confirmation dialog.
   // Catalog artwork is asynchronous. A late response must never repaint a different conversation.
@@ -387,6 +420,16 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       (start ?? get('#sfOpen')).focus({ preventScroll: true });
       start?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
+    /** Shows the stock as it is now, with the item in view still in view, else the first of its kind: selling a whole
+     *  stack takes its tile away. */
+    function restock(fresh: MarketBoard) {
+      const seen = stock?.items[selected]?.item;
+      const placeOf = (fits: (item: MarketItem) => boolean) => fresh.items.findIndex(({ item }) => fits(item));
+      const kept = seen ? placeOf((item) => marketKey(item) === marketKey(seen)) : -1;
+      stock = fresh;
+      selected = Math.max(0, kept < 0 ? placeOf(({ kind }) => kind === seen?.kind) : kept);
+      redraw(() => present(selected));
+    }
     function purchase() {
       if (!stock || openModal()) return;
       const offer = stock.items[selected];
@@ -397,11 +440,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       if (!summary) return;
       promptFor(summary, () => {
         void carry({ desk: 'market', id, order: { key, revision } }, () => {
-          stock = read();
-          const next = stock.items.findIndex((row) => marketKey(row.item) === key);
-          // Selling the last stack removes its tile. Keep picking salvage while any remains.
-          const sale = stock.items.findIndex((row) => row.item.kind === 'sale');
-          present(next >= 0 ? next : Math.max(0, sale));
+          restock(read());
           sound('court.buy');
           notify(bought(offer.item, offer.held));
         });
@@ -414,9 +453,10 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
         if (!book && fresh.items.some((row) => row.item.kind === 'weapon')) {
           if (loading) return;
           loading = true;
-          listing.innerHTML = '<p class="evLoading" role="status">Checking the rack…</p>';
-          openModal()?.close();
-          get('#evExit').focus();
+          redraw(() => {
+            listing.innerHTML = '<p class="evLoading" role="status">Checking the rack…</p>';
+            get('#evExit').focus();
+          });
           void fetchCatalog()
             .then((catalog) => {
               if (!root.isConnected) return;
@@ -432,10 +472,6 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
           return;
         }
         if (fresh.revision === stock?.revision) return;
-        openModal()?.close();
-        const current = stock?.items[selected];
-        const prior = current ? fresh.items.findIndex((row) => marketKey(row.item) === marketKey(current.item)) : -1;
-        stock = fresh;
         dialogue = {
           ...data,
           lines: [
@@ -447,7 +483,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
           ],
         };
         if (line === 0) get('#evTalk').innerHTML = greeting(dialogue, 0);
-        present(Math.max(0, prior));
+        restock(fresh);
         if (message) notify(message);
       } catch (error) {
         stock = undefined;
@@ -478,10 +514,9 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       },
     };
   }
-  const closeModal = () => openModal()?.close();
   const shop = counter
     ? marketCounter(counter)
-    : data.console && consoleDesk({ root, listing, data, crew, sound, notify, closeModal, carry, fail });
+    : data.console && consoleDesk({ root, listing, data, crew, sound, notify, redraw, carry, fail });
   function refresh() {
     if (shop) return shop.refresh();
     if (!board) return;

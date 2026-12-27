@@ -124,6 +124,7 @@ export const envoyStyle = `
 #envoy .evConfirm::backdrop{background:#040b14b8;backdrop-filter:blur(4px)}
 #envoy #evNotice:not(:empty){position:absolute;left:max(3.76%,env(safe-area-inset-left));top:max(.95em,env(safe-area-inset-top));max-width:41%;background:#07131ff5;color:var(--ice);font:1.04em var(--small);padding:.68em 1.12em;box-shadow:0 .22em 1em #0008;border-left:2px solid var(--ice);pointer-events:none}
 #envoy:has(#evNotice:not(:empty)) .evPlace{visibility:hidden}
+#envoy dialog>#evNotice:not(:empty){position:fixed;left:50%;right:auto;top:auto;bottom:max(1.2em,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90vw;z-index:3}
 ${starfarerStyle.replaceAll('#pause', '#envoy')}
 #envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open],#envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open]::backdrop,
 #envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open] .sfPaper:before,#envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open] .sfTraits li{animation:none}

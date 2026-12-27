@@ -170,7 +170,7 @@ export function cargoDesk(
     const other = data.lockers.find((b) => b !== bay && !b.fixed);
     if (!other || bay.fixed) return;
     const position = firstFit(other.grid, slot);
-    if (!position) return say('No space available. Rearrange the destination first.');
+    if (!position) return say('No room there. Rearrange the destination first.');
     submit({ from: bay.key, to: other.key, item: slot.id, x: position.x, y: position.y, turned: !!position.turned });
   }
   function rotate({ bay, slot }: Selection) {

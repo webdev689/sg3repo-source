@@ -174,7 +174,7 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
                   : destination.key === 'source'
                     ? 'Put back'
                     : 'To pack'
-                : 'No space',
+                : 'No room',
             !transfer || !!leavingLocked,
           )
         : '') +

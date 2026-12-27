@@ -134,11 +134,12 @@ or Solar skin. Applying a skin consumes it. Replacing a finish discards the prev
 Everything takes room in a pack and comes home only in an extracted one ([[The Crew Between Missions]]). Attachments,
 materials, trade goods and skins then go aboard on their own. A stack holds up to 65,535 of one item and grade.
 
-Open Weapon Workshop from the crew console. It shows the vessel's stacks and each Starfarer's pack. Drag a stack to
-another hold, or select it and its destination. Equal items of the same grade merge. Choose one, half (rounded down)
-or all. Select a mount to see compatible parts and compare their stat changes before swapping. The armory can show
-equipped guns, spares or one family at a time. Return gear to the vessel to trade it, fit it or spend it. A departing
-Starfarer's pack returns to storage.
+Open Weapon Workshop from the crew console. It shows the vessel's stacks and each Starfarer's pack, with the cells
+each has filled. Drag a stack to another hold, or select it and its destination. Equal items of the same grade merge.
+A pack without room for a stack does not take it, and the workshop says so. Choose one, half (rounded down) or all.
+Select a mount to see compatible parts and compare their stat changes before swapping. The armory can show equipped
+guns, spares or one family at a time. Return gear to the vessel to trade it, fit it or spend it. A locked stack wears
+a lock and counts for none of the three until it is unlocked. A departing Starfarer's pack returns to storage.
 
 ### Serial numbers and fittings
 

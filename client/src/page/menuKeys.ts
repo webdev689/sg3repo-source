@@ -240,20 +240,26 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
   recordFocus(list[stopFrom(i, step, list.length, true)]);
 }
 
-/** The pad's buttons on an inspection `card` open over the pause menu: B or Start closes it; a card of choices walks
- *  its buttons and presses the one in focus, and any other scrolls. */
+/** The pad's buttons on a `card` open over a menu or a desk: B or Start answers its question with the cancel, else
+ *  closes it; LB and RB scroll what is read there; a card of choices walks its buttons and what opens to be read, and
+ *  presses the one in focus, and any other scrolls. */
 export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolean): void {
-  if (tap(1) || tap(9)) card.close();
-  else if (card.id === 'cgCard' || card.id === 'ccCard' || card.id === 'soCard' || card.querySelector('.sfFitting')) {
-    const buttons = Array.from(card.querySelectorAll<HTMLButtonElement>(REACHED));
-    const index = Math.max(
-      0,
-      buttons.findIndex((button) => button === card.ownerDocument.activeElement),
-    );
-    if (tap(0)) buttons[index]?.click();
+  if (tap(1) || tap(9)) {
+    const cancel = card.querySelector<HTMLElement>('[data-do=cancel]');
+    if (cancel) cancel.click();
+    else card.close();
+  } else if (tap(4) || tap(5)) {
+    const parts = Array.from(card.querySelectorAll<HTMLElement>('.cgReading, .wkMain main, .wkStock'));
+    const read = parts.find((part) => part.offsetWidth) ?? card;
+    read.scrollTop += read.clientHeight * (tap(4) ? -0.65 : 0.65);
+  } else if (['cgCard', 'ccCard', 'soCard'].includes(card.id) || card.querySelector('.sfFitting')) {
+    const stops = Array.from(card.querySelectorAll<HTMLElement>(REACHED + ', summary'));
+    const focused = card.ownerDocument.activeElement;
+    const index = Math.max(0, stops.indexOf(focused as HTMLElement));
+    if (tap(0)) stops[index]?.click();
     else if (tap(12) || tap(13) || tap(14) || tap(15)) {
       const step = tap(12) || tap(14) ? -1 : 1;
-      buttons[(index + step + buttons.length) % buttons.length]?.focus();
+      stops[(index + step + stops.length) % stops.length]?.focus();
     }
   } else if (tap(0)) card.close();
   else if (tap(12) || tap(13)) card.scrollTop += card.clientHeight * (tap(12) ? -0.65 : 0.65);
