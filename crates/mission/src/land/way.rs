@@ -94,16 +94,9 @@ impl Way {
         let stands =
             |([x, z], &near): ([f64; 2], &bool)| if near { land.passable(x, z, ROOM) } else { land.open(x, z) };
         let open: Vec<bool> = places().zip(&near).map(stands).collect();
-        let parts = libm::ceil(land.step / (2. * ROOM));
         let clear = |at: usize, to: usize| {
-            let ([x, z], [tx, tz]) = (land.place(at), land.place(to));
-            let mut between = core::iter::successors(Some(1.), |part| Some(part + 1.)).take_while(|&part| part < parts);
             let bare = wide.slot(land, at).is_some_and(|slot| !near[slot]);
-            bare || land.joins([x, z], [tx, tz])
-                && between.all(|part| {
-                    let t = part / parts;
-                    land.passable(x + (tx - x) * t, z + (tz - z) * t, ROOM)
-                })
+            bare || land.straight(land.place(at), land.place(to), ROOM)
         };
         let joins = |at: usize, dx: isize, dz: isize| {
             let stands = |at: usize| wide.slot(land, at).is_some_and(|slot| open[slot]);

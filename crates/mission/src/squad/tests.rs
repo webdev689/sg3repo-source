@@ -255,7 +255,8 @@ fn everybody_near_a_bulwarks_slam_feels_the_ground_shake() {
     let me = [run.player.x, run.player.z];
     let boss = run.spawn(Kind::Bulwark, me[0], me[1] - 12., 0.);
     run.host[boss].cool = LOCK;
-    run.as_commander(1, |run| (run.player.x, run.player.z) = (me[0] + 1., me[1]));
+    // Off to the side, where the blow itself does not reach them.
+    run.as_commander(1, |run| (run.player.x, run.player.z) = (me[0] + 9., me[1]));
     for _ in 0..60 * 6 {
         run.t += crate::tick::DT;
         run.pursue(crate::tick::DT);
@@ -264,6 +265,6 @@ fn everybody_near_a_bulwarks_slam_feels_the_ground_shake() {
         }
     }
     assert!(run.shock.is_some(), "it never slams");
-    let felt = [run.shake, run.as_commander(1, |run| run.shake)];
-    assert!(felt.iter().all(|&shake| shake > 0.), "{felt:?}");
+    let (friend, hp) = run.as_commander(1, |run| (run.shake, run.player.hp));
+    assert!(run.shake > 0. && friend > 0. && hp >= 100., "{} and {friend}, who has {hp}", run.shake);
 }

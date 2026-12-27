@@ -126,6 +126,38 @@ fn whoever_walks_where_it_leads_gets_there_round_every_corner() {
 }
 
 #[test]
+fn a_creature_can_walk_every_step_of_a_way() {
+    let mut random = Random { state: 3 };
+    let mut draw = |most: f64| (random.draw() - 0.5) * most;
+    let posts: Vec<_> = (0..160).map(|_| (0, [draw(70.), 11., draw(70.)], [0.5, 5., 0.5], draw(3.))).collect();
+    let mut bytes = ground::bytes(&ground::Ground {
+        west: -40,
+        north: -40,
+        side: 41,
+        height: &|_, _| 12.,
+        flags: &|_, _| 0,
+        sides: &[(0., 40.), (90., 40.), (180., 40.), (270., 40.)],
+        solids: &posts,
+    });
+    // As a mission's, its samples are two metres apart, so the corner of a post can stand between two of them.
+    bytes[12..16].copy_from_slice(&2000_i32.to_le_bytes());
+    let mut among = Land::read(&bytes).expect("a ground");
+    among.lead(0., 0., 4.);
+    for land in [yard(), among] {
+        let mut steps = 0;
+        for (at, (step, &(dx, dz, _))) in
+            (0..land.across * land.along).flat_map(|at| STEPS.iter().enumerate().map(move |step| (at, step)))
+        {
+            let to = land.step_from(at, dx, dz).filter(|_| land.way.leads(at, step));
+            let Some([from, to]) = to.map(|to| [at, to].map(|at| land.place(at))) else { continue };
+            assert!(land.straight(from, to, RADIUS), "from {from:?} to {to:?}");
+            steps += 1;
+        }
+        assert!(steps > 9000, "only {steps}");
+    }
+}
+
+#[test]
 fn a_road_takes_the_very_steps_a_heap_finds_where_many_are_as_short() {
     let land = yard();
     for (to, near) in [([0., 0.], 1.5), ([30., 31.], 4.), ([-39., 12.], 13.), ([2., -15.], 3.), ([400., 0.], 1.)] {
