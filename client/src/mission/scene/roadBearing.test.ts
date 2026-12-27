@@ -5,6 +5,7 @@ import type { Run } from '../run.ts';
 import { approach } from '../field/pantherDrive.ts';
 import { pantherLine } from '../../platform/panthers.ts';
 import { roadBearing, roadCall, transmatGuide } from './guidance.ts';
+import { navigation } from './compass.ts';
 import { orders } from './watchOrders.ts';
 import { edges, REF_SCREEN, screenOf } from './screen.ts';
 import { setFrame, type Frame } from './frame.ts';
@@ -121,6 +122,57 @@ test('approaching breakables leaves the hint line clear until a weapon is availa
     assert.equal(hints.length, 1, mode);
     assert.match(hints[0]!, /Take Horizon/);
   }
+});
+
+test('the wrist and the field hint send a pilot who backed away to the marked drop lane', () => {
+  for (const [z, outside] of [
+    [-44, true],
+    [-47.25, false],
+    [-52.9, false],
+  ] as const) {
+    const { ctx, hints } = fieldCanvas();
+    const p = { x: 0, z, yaw: 0, hp: 100, stam: 100 };
+    const run = { step: 'throw', age: 20, p, walls: [], ammo: {}, host: [], sites: [], fx: [], cover: [] };
+    setFrame({ run, ctx, screen: REF_SCREEN, profile: { look: { skin: 1 } }, prefs: {} } as unknown as Frame);
+    hud();
+    const [order, stops, action] = orders();
+    assert.equal(stops[0]!.z, -50);
+    assert.equal(order, outside ? 'Reach the drop zone' : 'Call the Gatling');
+    assert.deepEqual(hints, outside ? [action] : []);
+  }
+});
+
+test('backtracking keeps the next bend on both instruments until the vault, then leads through the airlock', () => {
+  const p = { x: 5, z: 49, yaw: 0 };
+  const run = { step: 'vault', age: 10, p, walls: [], host: [], sites: [], cover: [] } as unknown as Run;
+  setFrame({ run, screen: REF_SCREEN, profile: {} } as unknown as Frame);
+  const target = () => orders()[1][0]!;
+  const compass = () => navigation(run).waypoints[0]!;
+  assert.deepEqual(target().path.slice(0, 2), [
+    [5, 44],
+    [-4, 34],
+  ]);
+  assert.deepEqual(target().path.at(-1), [0, -55]);
+  assert.equal(compass().bearing, 0);
+  assert.equal(compass().distance, Math.ceil(target().distance));
+
+  run.step = 'throw';
+  p.x = 0;
+  p.z = -44.97;
+  assert.deepEqual(target().path[0], [0, -45]);
+  p.z = -45.15;
+  assert.equal(compass().bearing, 0, 'no backward pin after walking past a bend');
+  assert.deepEqual(target().path[0], [0, -48]);
+
+  run.step = 'exit';
+  p.x = 7;
+  p.z = -79;
+  assert.deepEqual(target().path[0], [1.9, -79.74]);
+  assert.equal(compass().bearing, Math.atan2(1.9 - p.x, p.z + 79.74));
+  p.x = 0;
+  p.z = -84.7;
+  assert.ok(target().z < -85.1 && target().z >= -86);
+  assert.equal(compass().bearing, 0, 'keep walking until the room triggers the exit');
 });
 
 test('one needle inside the wave rail, with no world projection, even facing away on a notched phone', () => {

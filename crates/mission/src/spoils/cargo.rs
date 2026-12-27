@@ -17,6 +17,12 @@ pub(super) struct Slot {
     pub id: String,
     pub kind: String,
     pub count: u32,
+    /// Zero is a non-mergeable item, including stock from earlier manifests.
+    limit: u32,
+    /// Loose Alloy and Shards exist once per commander. Keep their unit identities through partial merges.
+    pub shared: Vec<u32>,
+    /// A deployed serial and its scrap remain accountable separately from any top-ups in the field.
+    found: u32,
     pub tier: u32,
     pub gain: [u32; 3],
     width: u32,
@@ -61,6 +67,15 @@ impl Slot {
         let position = |key| value.get(key).map_or(Some(0), |_| number(value, key, 7));
         let id = value.get("id")?.text()?;
         let kind = value.get("kind")?.text()?;
+        let limit = if value.get("limit").is_some() {
+            let cap = number(value, "limit", 10)?;
+            if units > cap || !(kind == "alloy" || MATERIALS.contains(&kind)) {
+                return None;
+            }
+            cap
+        } else {
+            0
+        };
         let [one, two, three] = rows(value, "yield")? else { return None };
         let gain = [count(one, 65535)?, count(two, 65535)?, count(three, 65535)?];
         let variant = number(value, "variant", 9);
@@ -79,6 +94,9 @@ impl Slot {
             id: id.into(),
             kind: kind.into(),
             count: units,
+            limit,
+            shared: Vec::new(),
+            found: 0,
             tier: number(value, "tier", 4)?,
             gain,
             width,
@@ -91,6 +109,40 @@ impl Slot {
             variant,
             weapon: value.get("weapon").cloned().map(Arc::new),
         })
+    }
+
+    fn reserved(&self) -> bool {
+        !self.id.starts_with("field-") || self.id.starts_with("field-scrap")
+    }
+
+    fn over_limit(&self) -> bool {
+        self.limit > 0 && self.count > self.limit
+    }
+
+    #[inline(never)]
+    fn accepts(&self, other: &Self) -> bool {
+        self.count < self.limit
+            && self.id != other.id
+            && self.kind == other.kind
+            && self.tier == other.tier
+            && self.limit == other.limit
+            && self.locked == other.locked
+            && !other.reserved()
+    }
+
+    fn fill(&mut self, other: &mut Self) {
+        if !self.accepts(other) {
+            return;
+        }
+        let take = other.count.min(self.limit - self.count);
+        if self.reserved() {
+            self.found += take;
+        }
+        self.count += take;
+        other.count -= take;
+        let first = other.shared.len().saturating_sub(take as usize);
+        self.shared.extend_from_slice(&other.shared[first..]);
+        other.shared.truncate(first);
     }
 
     fn size(&self) -> (u32, u32) {
@@ -109,6 +161,9 @@ impl Slot {
         out.text("kind", &self.kind);
         out.whole("tier", self.tier);
         out.whole("count", self.count);
+        if self.found > 0 {
+            out.whole("found", self.found);
+        }
         out.whole("x", self.x);
         out.whole("y", self.y);
         if self.turned {
@@ -173,19 +228,77 @@ impl Grid {
     }
 
     pub fn stow(&mut self, mut item: Slot) -> bool {
+        if !self.place(&mut item) {
+            return false;
+        }
+        self.items.push(item);
+        true
+    }
+
+    fn place(&self, item: &mut Slot) -> bool {
+        if item.over_limit() {
+            return false;
+        }
         for turn in [item.turned, !item.turned] {
             item.turned = turn;
             for y in 0..self.height {
                 for x in 0..self.width {
                     (item.x, item.y) = (x, y);
-                    if self.fits(&item, None) {
-                        self.items.push(item);
+                    if self.fits(item, None) {
                         return true;
                     }
                 }
             }
         }
         false
+    }
+
+    fn target(&self, moved: &Slot) -> Option<usize> {
+        self.items.iter().position(|slot| slot.x == moved.x && slot.y == moved.y && slot.accepts(moved))
+    }
+
+    /// Fill a named stack first, then any others in stable order. The same serial follows
+    /// any remainder, into a free slot if possible or back to the source if the pack is full.
+    fn collect(&mut self, source: &mut Self, index: usize, mut moved: Slot) -> bool {
+        let target = self.target(&moved);
+        if target.is_none() && !self.fits(&moved, None) {
+            return false;
+        }
+        if let Some(at) = target {
+            self.items[at].fill(&mut moved);
+        }
+        if moved.limit != 0 {
+            for slot in &mut self.items {
+                if moved.count == 0 {
+                    break;
+                }
+                slot.fill(&mut moved);
+            }
+        }
+        moved.collected = true;
+        if moved.count > 0 {
+            if target.is_none() || self.place(&mut moved) {
+                self.items.push(moved);
+            } else {
+                let original = &mut source.items[index];
+                original.count = moved.count;
+                original.shared = moved.shared;
+                return true;
+            }
+        }
+        source.items.remove(index);
+        true
+    }
+
+    fn combine(&mut self, index: usize, mut moved: Slot, target: usize) {
+        self.items[target].fill(&mut moved);
+        if moved.count == 0 {
+            self.items.remove(index);
+        } else {
+            let original = &mut self.items[index];
+            original.count = moved.count;
+            original.shared = moved.shared;
+        }
     }
 
     pub fn write_items(&self, out: &mut Writer<'_>, key: &str) {
@@ -209,7 +322,12 @@ impl Grid {
 /// An item broken down in the field leaves a cell of each material where the item itself lay. A handgun covers two
 /// cells and an Isotope one leaves three materials: what is over goes in the first free cell, and with none it stays
 /// whole.
-pub(super) fn apply(word: u32, pack: &mut Grid, mut source: Option<&mut Grid>, scrap: [Option<Slot>; 3]) -> bool {
+pub(super) fn apply(
+    word: u32,
+    pack: &mut Grid,
+    mut source: Option<&mut Grid>,
+    scrap: impl Fn(&str) -> Option<Slot>,
+) -> bool {
     let origin = word & 256 != 0;
     let dest = word & 128 != 0;
     let index = ((word >> 9) & 63) as usize;
@@ -222,11 +340,16 @@ pub(super) fn apply(word: u32, pack: &mut Grid, mut source: Option<&mut Grid>, s
             let mut rest = from.clone();
             let item = rest.items.remove(index);
             let (wide, tall) = item.size();
-            let left = scrap.into_iter().enumerate().filter(|&(n, _)| item.gain[n] > 0);
-            for (cell, (n, slot)) in left.enumerate() {
-                let Some(mut slot) = slot else { return false };
+            let left = MATERIALS.iter().enumerate().filter(|&(n, _)| item.gain[n] > 0);
+            for (cell, (n, kind)) in left.enumerate() {
+                let Some(mut slot) = scrap(kind) else { return false };
                 let at = cell as u32;
                 (slot.x, slot.y, slot.count) = (item.x + at % wide, item.y + at / wide, item.gain[n]);
+                // A legacy supply stack can produce more than a field pile holds.
+                // Keep the original intact for dismantling aboard.
+                if slot.over_limit() {
+                    return false;
+                }
                 if !item.id.starts_with("field-") {
                     slot.id = alloc::format!("field-scrap{n}-{}", item.id);
                 }
@@ -242,6 +365,10 @@ pub(super) fn apply(word: u32, pack: &mut Grid, mut source: Option<&mut Grid>, s
             let mut moved = item.clone();
             (moved.x, moved.y, moved.turned) = (word & 7, (word >> 3) & 7, word & 64 != 0);
             if origin == dest {
+                if !origin && let Some(target) = from.target(&moved) {
+                    from.combine(index, moved, target);
+                    return true;
+                }
                 if !from.fits(&moved, Some(index)) {
                     return false;
                 }
@@ -249,12 +376,14 @@ pub(super) fn apply(word: u32, pack: &mut Grid, mut source: Option<&mut Grid>, s
                 from.items.push(moved);
             } else {
                 let Some(other) = source else { return false };
-                let (from, to) = if origin { (other, pack) } else { (pack, other) };
-                if moved.locked && !origin || !to.fits(&moved, None) {
+                if origin {
+                    return pack.collect(other, index, moved);
+                }
+                if moved.locked || !other.fits(&moved, None) {
                     return false;
                 }
-                from.items.remove(index);
-                to.items.push(moved);
+                pack.items.remove(index);
+                other.items.push(moved);
             }
         }
         _ => return false,

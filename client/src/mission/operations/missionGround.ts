@@ -103,11 +103,14 @@ export class Samples {
   readonly north: number;
   readonly side: number;
   readonly heights: Float64Array;
-  /** Where nobody stands: 1 is a mountainside, and 2 is water over the knees. */
+  /** Closed to planned routes. 1 is a mountainside, and 2 is water over the knees. */
   readonly shut: Uint8Array;
 
+  private readonly terrain: boolean;
+
   /** The square `reach` metres each way round a point, or as near it as the region's own edge allows. */
-  constructor(region: Region, at: XZ, reach: number) {
+  constructor(region: Region, at: XZ, reach: number, terrain = false) {
+    this.terrain = terrain;
     const furthest = region.radius - reach,
       corner = (v: number) => Math.min(furthest, Math.max(-furthest, Math.round(v / pitch) * pitch)) - reach,
       steep = footing(region);
@@ -137,7 +140,10 @@ export class Samples {
     for (const height of this.heights) out.centimetres(height);
     for (let id = 0; id < this.shut.length; id++) {
       const { x, z } = this.place(id);
-      out.byte(Number(this.shut[id]! > 0) + 2 * Number(paved?.[id] || !digs(this.region, x, z)));
+      // The route graph keeps the first bit. Bit 3 distinguishes a coarse slope sample
+      // from deep water and hard map limits for the soldier's actual foot placement.
+      const grade = this.terrain && this.shut[id] === 1 ? 8 : 0;
+      out.byte(Number(this.shut[id]! > 0) + 2 * Number(paved?.[id] || !digs(this.region, x, z)) + grade);
     }
     out.whole(sides.length);
     for (const [turn, far] of sides) out.turn(turn).metres(far);

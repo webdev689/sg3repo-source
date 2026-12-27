@@ -22,6 +22,11 @@ Select the location in the upper left, press Tab or use View. Select a destinati
 Enter, the D-pad and A, or a tap. Select the marked row again to clear the route. Escape or B closes
 the directory without changing the route. Opening the directory interrupts a transfer hold.
 
+The guide and the walk use the same 34 cm shoulder radius around each object. A glancing step
+slides along a turned wall or around a counter corner. Camera bob and footsteps follow the distance
+walked, so pushing straight into a wall is silent. If the half-metre route grid misses a narrow aisle, the
+guide searches in quarter-metre steps nearby to join it. The same shoulder must fit at every step.
+
 The walking HUD in `game/courtHud.ts` shares the combat nameplate, Signal letters, slim compass,
 orbital tab and action strip. The location takes the place of the soldier. The upper right tab returns
 to the vessel. The lower right strip opens the directory and pause menu. Reuse the shop signs and ID

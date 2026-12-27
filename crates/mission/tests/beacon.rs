@@ -113,3 +113,40 @@ fn orbital_delivery_must_be_collected_in_the_airlock_before_the_vault_opens() {
     assert_eq!(rig.run.rounds(Gun::Gatling), Some(72));
     assert!(rig.run.thrown.is_none());
 }
+
+#[test]
+fn the_drop_zone_limits_the_call_and_never_the_pilots_walk_back() {
+    let mut rig = Rig::kestrel(PLAIN);
+    rig.start(Step::Survivors);
+    rig.at_archive();
+    rig.run.host.clear();
+    rig.run.route.linked = [true; 2];
+    rig.run.player.z = -48.5;
+    rig.tick(IDLE);
+    assert_eq!(rig.run.step, Step::Throw);
+    rig.command(Command::SelectGatling);
+    assert_eq!(rig.run.support.selected, 1);
+    let away = mission::Held { z: -1., ..IDLE };
+    let toward = mission::Held { z: 1., ..IDLE };
+    rig.until(2., away, |run| run.player.z > -43.);
+    assert_eq!(rig.run.support.selected, 0);
+    assert!(!rig.run.available_support()[0]);
+    rig.command(Command::SelectGatling);
+    rig.command(Command::Ordnance);
+    assert_eq!(rig.run.step, Step::Throw);
+
+    rig.ticks(210, toward);
+    assert_eq!(rig.run.player.z, -52.9, "the vault still requires a delivery");
+    rig.until(2., away, |run| run.player.z > -50.);
+    rig.command(Command::SelectGatling);
+    rig.tick(IDLE);
+    rig.command(Command::Ordnance);
+    rig.until(2., away, |run| run.player.z > -46.);
+    assert_eq!(rig.run.step, Step::Inbound);
+    rig.until(3., IDLE, |run| run.step == Step::Heavy);
+    let drop = rig.run.thrown.unwrap();
+    assert!((-52.7..=-47.5).contains(&drop.z));
+    rig.ticks(120, toward);
+    rig.command(Command::Use);
+    assert_eq!(rig.run.step, Step::Vault);
+}

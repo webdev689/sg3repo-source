@@ -1,14 +1,14 @@
 // Only the mission room can deliver these manifests to the accounts. A carried serial is a reference to its
 // existing record. Only field serials become new items, and every weapon keeps the roll that was inspected.
 import type { Archetype } from '../armory.ts';
-import { type CargoSlot, salvage, validGrid } from '../cargo.ts';
-import { addCargo, countCargo, materials, STACK_MOST, validStack } from './cargo.ts';
+import { type CargoSlot, materialLimit, salvage, validGrid } from '../cargo.ts';
+import { materials, validStack } from './cargo.ts';
 import { type Parcel, stacked } from './fieldCargo.ts';
 import { gunRecord } from './marketWeapon.ts';
 import { deployed as flown, storeGun, type Roster } from './recruitRoster.ts';
 import type { Sent, Sortie } from './sortie.ts';
 import { crewLabel as label, crewRow as row } from './starfarer.ts';
-import { forfeitGun, gunItem, isStock, loadAboard, removeGun, saveGrids, storageOf } from './storage.ts';
+import { forfeitGun, gunItem, isStock, loadAboard, removeGun, saveGrids, storageOf, stowStock } from './storage.ts';
 import { FRAMES, makeRoom } from './weaponFind.ts';
 
 export interface ReturnedPack {
@@ -16,6 +16,8 @@ export interface ReturnedPack {
   /** The gun in hand at departure. Older rooms reported only the pack. */
   readonly equipped?: string;
   readonly deployed: readonly string[];
+  /** Material quantities frozen by the room at launch. Older receipts carry serials alone. */
+  readonly launchCounts?: Readonly<Record<string, number>>;
   readonly items: readonly CargoSlot[];
 }
 /** What a mission added to the vessel. */
@@ -46,6 +48,20 @@ function validSlot(value: unknown): value is CargoSlot {
   if (typeof kind !== 'string' || typeof count !== 'number' || count > 65535) return false;
   if (locked !== undefined && typeof locked !== 'boolean') return false;
   const scrap = scrapOf(value.id);
+  if (value.found !== undefined) {
+    const material = materials.find((key) => key === kind);
+    if (
+      !material ||
+      typeof value.found !== 'number' ||
+      !Number.isSafeInteger(value.found) ||
+      value.found < 1 ||
+      value.found >= count ||
+      tier !== 0 ||
+      (!scrap && !value.id.startsWith('i'))
+    )
+      return false;
+    if (count > (materialLimit({ kind: material, tier }) ?? 0)) return false;
+  }
   if (scrap) return kind === materials[scrap.n];
   if (value.id.startsWith('g')) return kind === 'weapon';
   if (value.id.startsWith('i')) return supplies.includes(kind) || validStack(kind, tier, count);
@@ -59,6 +75,22 @@ function validSlot(value: unknown): value is CargoSlot {
     Array.isArray(weapon.perks) &&
     weapon.perks.length === value.tier &&
     weapon.perks.every((perk: unknown) => row(perk) && label(perk.name))
+  );
+}
+
+const largest = materialLimit({ kind: 'material', tier: 0 })!;
+function validCounts(value: unknown, deployed: readonly string[]): value is Record<string, number> {
+  return (
+    row(value) &&
+    Object.entries(value).every(
+      ([id, count]) =>
+        id.startsWith('i') &&
+        deployed.includes(id) &&
+        typeof count === 'number' &&
+        Number.isSafeInteger(count) &&
+        count >= 1 &&
+        count <= largest,
+    )
   );
 }
 
@@ -96,7 +128,9 @@ export function returnedPacks(raw: unknown, team: readonly Sent[]): ReturnedPack
       if (seen.has(slot.id)) return null;
       seen.add(slot.id);
     }
-    packs.push({ id, items, deployed, ...(equipped && { equipped }) });
+    const { launchCounts } = entry;
+    if (launchCounts !== undefined && !validCounts(launchCounts, deployed)) return null;
+    packs.push({ id, items, deployed, ...(equipped && { equipped }), ...(launchCounts && { launchCounts }) });
   }
   // Each local pad must account for its own pack, and a gun cannot launch in two places.
   if (team.some(({ id }) => !id.startsWith('other-') && !ids.has(id))) return null;
@@ -141,6 +175,7 @@ export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[]
   const packs = sortie.cargo!.filter(({ id }) => own.has(id));
   const old = new Map<string, CargoSlot>();
   const sent = new Set(packs.flatMap(({ deployed }) => deployed));
+  const launched = new Map(packs.flatMap(({ launchCounts }) => (launchCounts ? Object.entries(launchCounts) : [])));
   const equipped = new Set<string>();
   for (const [where, grid] of Object.entries(grids)) {
     for (const item of grid.items) {
@@ -153,11 +188,22 @@ export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[]
   const found: CargoSlot[] = [];
   // The workshop's goods go straight aboard, onto the stacks there.
   const loot: Parcel[] = [];
+  const store = (parcel: Parcel, locked = false) => {
+    const serial = stowStock(grids, 'vessel', parcel, locked, crew.itemSerial ?? 0);
+    if (serial !== (crew.itemSerial ?? 0)) crew.itemSerial = serial;
+  };
+  const bank = (parcel: Parcel, locked = false) => {
+    loot.push(parcel);
+    store(parcel, locked);
+  };
   for (const { id, items } of packs) {
     if (sortie.team.find((one) => one.id === id)?.status === 'left') continue;
     for (const item of items) {
       const scrap = scrapOf(item.id);
       const before = old.get(item.id);
+      // New units sharing a deployed or dismantled serial are earned independently of the old stock.
+      const units = item.count - (item.found ?? 0);
+      if (item.found && isStock(item)) bank({ item: item.kind, tier: item.tier, count: item.found }, item.locked);
       let after: CargoSlot | undefined;
       if (before) {
         old.delete(item.id);
@@ -165,7 +211,9 @@ export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[]
         if (equipped.has(item.id)) continue;
         after = {
           ...before,
-          count: Math.min(before.count, item.count),
+          // A deployed material stack is indivisible. Another desk may have added stock
+          // to that serial while the mission was away. Only consumables can come back lighter.
+          count: materialLimit(before) ? before.count : Math.min(before.count, units),
           x: item.x,
           y: item.y,
           turned: !!item.turned,
@@ -174,12 +222,12 @@ export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[]
       } else if (scrap) {
         // A second desk could already have dismantled this exact serial. Never grant its materials twice.
         const broken = old.get(scrap.serial);
-        const count = broken ? Math.min(salvage(broken)[scrap.n]!, item.count) : 0;
-        if (count) loot.push({ item: materials[scrap.n]!, tier: 0, count });
+        const count = broken ? Math.min(salvage(broken)[scrap.n]!, units) : 0;
+        if (count) bank({ item: materials[scrap.n]!, tier: 0, count }, item.locked);
         // Its fittings are not broken down with it. Every breakdown leaves the first of the materials.
-        if (broken && !scrap.n) loot.push(...Object.values(broken.weapon?.attachments ?? {}).map(whole));
+        if (broken && !scrap.n) for (const part of Object.values(broken.weapon?.attachments ?? {})) bank(whole(part));
       } else if (fromField(item.id) && isStock(item)) {
-        loot.push({ item: item.kind, tier: item.tier, count: item.count });
+        bank({ item: item.kind, tier: item.tier, count: item.count }, item.locked);
       } else if (fromField(item.id)) {
         after = fresh(crew, item, sortie.place);
         if (after?.kind === 'weapon') found.push(after);
@@ -188,18 +236,22 @@ export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[]
       // A loan the faction took back meanwhile has no pack aboard. What they carried goes in the hold.
       const grid = grids[id];
       const next = grid && { ...grid, items: [...grid.items, after] };
-      if (next && validGrid(next)) grids[id] = next;
+      if (next && after.count <= (materialLimit(after) ?? after.count) && validGrid(next)) grids[id] = next;
       else loadAboard(grids, after);
     }
   }
-  for (const item of old.values()) if (item.kind === 'weapon') forfeitGun(crew, item.id);
+  // Only a serial missing from every returned pack was lost. Retire it, but keep any
+  // units added to that stack aboard after takeoff, without paying them as a find.
+  for (const item of old.values()) {
+    if (item.kind === 'weapon') forfeitGun(crew, item.id);
+    else if (materialLimit(item) && isStock(item)) {
+      const count = launched.get(item.id);
+      if (count !== undefined && item.count > count)
+        store({ item: item.kind, tier: item.tier, count: item.count - count }, item.locked);
+    }
+  }
   saveGrids(crew, grids);
   const stacks = stacked(loot);
-  for (const { item, tier, count } of stacks) {
-    // A full stack must never keep a crew from hearing of the mission.
-    const room = Math.min(count, STACK_MOST - countCargo(crew, item, tier));
-    if (room > 0) addCargo(crew, item, tier, room);
-  }
   const gone = makeRoom(crew, pending);
   const weapons = found.map(({ id, variant, tier, weapon }) => ({
     ...{ variant: variant!, tier },

@@ -5,7 +5,7 @@ mod search;
 #[cfg(test)]
 mod tests;
 
-use self::cargo::{Grid, MATERIALS, rows};
+use self::cargo::{Grid, rows};
 use self::search::{CONTAINERS, Stock};
 use crate::json::{Value, Writer};
 use crate::land::Land;
@@ -311,11 +311,28 @@ impl Finds {
         if word >> 30 != pad as u32 || ((word >> 17) & 8191) != (search.revision & 8191) {
             return;
         }
-        let scrap = MATERIALS.map(|kind| self.stock.one(kind, format!("field-p{seat}-{}-{kind}", search.serial), 1, 0));
+        let scrap = |kind: &str| self.stock.one(kind, format!("field-p{seat}-{}-{kind}", search.serial), 1, 0);
         let pack = &mut self.packs[pad];
         let opened = source.and_then(|id| search.index(id).ok());
         let grid = opened.map(|index| &mut search.sources[index].grid);
-        let more = pack.items.len();
+        // A stack can grow even when every cell is occupied. Track the quantity taken at the source.
+        let taking = (word >> 15) & 3 == 1 && word & (256 | 128) == 256;
+        let at = ((word >> 9) & 63) as usize;
+        let pickup = grid.as_ref().filter(|_| taking).and_then(|origin| {
+            let item = origin.items.get(at)?;
+            if item.collected {
+                return None;
+            }
+            let kind = match item.kind.as_str() {
+                "weapon" => Kind::Weapon,
+                "credits" => Kind::Credits,
+                "alloy" => Kind::Alloy,
+                "shards" => Kind::Shards,
+                "medkit" => Kind::Medkit,
+                _ => return None,
+            };
+            Some((kind, item.tier, item.count, origin.items.len()))
+        });
         if !cargo::apply(word, pack, grid, scrap) {
             return;
         }
@@ -329,20 +346,10 @@ impl Finds {
                 entry.taken = None;
             }
             // Moving an old weapon or retrieving the same pile again is not another find.
-            if pack.items.len() > more
-                && let Some(item) = pack.items.last_mut()
-                && !item.collected
-            {
-                item.collected = true;
-                let kind = match item.kind.as_str() {
-                    "weapon" => Kind::Weapon,
-                    "credits" => Kind::Credits,
-                    "alloy" => Kind::Alloy,
-                    "shards" => Kind::Shards,
-                    "medkit" => Kind::Medkit,
-                    _ => return,
-                };
-                run.loot.found(u32::MAX - search.serial, kind, item.tier, item.count, run.t);
+            if let Some((kind, tier, count, before)) = pickup {
+                // Collect either removes the selected row or leaves the remainder there.
+                let left = if entry.grid.items.len() == before { entry.grid.items[at].count } else { 0 };
+                run.loot.found(u32::MAX - search.serial, kind, tier, count - left, run.t);
             }
         }
     }
@@ -350,20 +357,18 @@ impl Finds {
     /// What the squad's packs hold of the Alloy or the Shards, which everyone who went is paid once anyone gets out. A
     /// loose pile lies there for each commander, and counts once.
     fn haul(&self, kind: Kind) -> u32 {
-        let mut piles = Vec::new();
+        let mut loose = Vec::new();
         let mut total = 0;
         for item in self.packs.iter().flat_map(|pack| &pack.items).filter(|item| item.kind == kind.name()) {
-            // `field-{seat}-{find}`, and which it was of what lay in furniture.
-            let mut place = item.id.split('-').skip(2);
-            if let (Some(pile), None) = (place.next(), place.next()) {
-                if piles.contains(&pile) {
-                    continue;
+            // Furniture rolls are personal. The same ground units count only once, even in mixed stacks.
+            total += item.count - item.shared.len() as u32;
+            for &unit in &item.shared {
+                if !loose.contains(&unit) {
+                    loose.push(unit);
                 }
-                piles.push(pile);
             }
-            total += item.count;
         }
-        total
+        total + loose.len() as u32
     }
 
     fn write_haul(&self, out: &mut Writer<'_>) {

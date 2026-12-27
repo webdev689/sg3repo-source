@@ -80,8 +80,13 @@ without naming the uncreated commander.
 
 At an occupied mount the room selects a weapon in reach and facing the player. Use takes it or swaps
 the current primary for it. The former weapon returns to its own numbered mount with its sight.
-Holding Use cannot cycle the wall. Returning to the intake during Breach, Survivors or Vault keeps
-the same stock and the active objective. The Gatling stays in its own slot.
+Holding Use cannot cycle the wall. Returning to the intake before entering the vault keeps the same stock
+and the active objective. The Gatling stays in its own slot.
+
+The amber lane at the vault marks where the pilot can call the Gatling. The pilot can walk back into
+the wreck at any point before crossing the pressure ring. Leaving the lane cancels an unthrown selection.
+A committed delivery lands and stays in the lane until collected. The red interlock clears on collection.
+The inner seal closes behind the pilot on entering the vault and stays closed during the exit.
 
 The end of the film of the Axis banks the haul and saves Boarding. An interrupted return resumes at the start of the
 film aboard. Reduced motion uses locked views, and skipping lands at the same editor.
@@ -129,6 +134,8 @@ personal fire and their own support strikes. Service points follow the existing 
   (`mission/field/wreckage.ts`) and varied the flight and convoy paths.
   For the system, observer and horizon rules, see [[Location Skies]].
 - **The relay field** uses a Dorset detachment for this encounter. The survey patrols are scenery.
+  The pilot can walk to the rear fence along both flanks of the beached frigate. The two banks of
+  machinery leave the lock clear. The wrist map, drops and navigation follow this outline.
   The wreck and the Bulwark keep their own enemy sets.
   At the wreck exit the mission takes over sixteen soldiers, adds twelve guards per relay and sends three
   counterattacks of twenty, twenty-eight and forty, Light, Heavy and Scout ([[The Enemies]]).

@@ -71,6 +71,23 @@ impl Land {
         self.deck(x, z, feet).is_some() && self.floor_by(x, z, feet) - self.floor_by(tx, tz, feet) > drop
     }
 
+    /// A player may drop from a bridge onto lower ground. Keep the guard where the drop
+    /// is too high to climb back from and the bank is cut off from the entire mission.
+    /// Check neighbours because the nearest survey point may still be on the deck.
+    pub(super) fn bank_below(&self, from: [f64; 2], to: [f64; 2], feet: f64) -> bool {
+        if !self.ledge(from, to, feet, 3.) || !self.way.ready() {
+            return true;
+        }
+        // A landing or catwalk alongside the deck can span a gorge. Judge the drop
+        // to that surface before looking for a way out along the bed below it.
+        if self.floor_by(from[0], from[1], feet) - self.floor_at(to[0], to[1], feet, 0.) <= 3. {
+            return true;
+        }
+        let at = self.nearest(to[0], to[1]);
+        let connected = |id| self.way.open(id) && self.joins(to, self.place(id));
+        connected(at) || super::way::STEPS.iter().any(|&(dx, dz, _)| self.step_from(at, dx, dz).is_some_and(connected))
+    }
+
     /// Whether whoever walks can go from one point to another as decks have it: on or off one where it meets the road,
     /// and never up or down its side. The two are no further apart than two samples.
     #[cfg_attr(target_arch = "wasm32", inline(never))]

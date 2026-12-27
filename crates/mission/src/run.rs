@@ -549,7 +549,10 @@ impl Run {
         self.hurt = 1.0;
         self.shake = max(self.shake, 0.14);
         let loss = before - self.player.hp;
-        self.felt([x, z], loss);
+        // Ground contact has no attacker bearing. Preserve the normal flash and injury feedback.
+        if cause != Cause::Fall {
+            self.felt([x, z], loss);
+        }
         self.service.damage += loss;
         self.count_harm(None, loss, cause);
         self.panned("hit", self.pan(x, z));

@@ -1,6 +1,7 @@
 /** The humans at launch and what the room itself can attest to when the mission comes home. */
 
 import type { Foundry } from '../../shared/armory.ts';
+import { materialLimit } from '../../shared/cargo.ts';
 import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { ANSWER } from '../../shared/rooms/roomDoor.ts';
 import type { Voter } from '../accounts/ballots.ts';
@@ -104,7 +105,14 @@ export function rosterOf(all: readonly AtPads[], war: War, drawn: number, level:
     war,
     all.map(({ pledge }) => pledge),
   );
-  return { manifest: manifestOf(all, team, drawn, level, perks), team };
+  // Keep the launch quantities beside the private gun serials, independent of subsequent desk changes.
+  const gone = team.map(({ seat, id, held, soldier: { name, call } }) => {
+    const pack = all[seat]!.crew?.crew.find(({ person }) => person.id === id)?.pack;
+    const stock = pack?.items.filter((item) => materialLimit(item)) ?? [];
+    const launchCounts = Object.fromEntries(stock.map(({ id, count }) => [id, count]));
+    return { seat, id, held, name, call, ...(stock.length && { launchCounts }) };
+  });
+  return { manifest: manifestOf(all, team, drawn, level, perks), team, gone };
 }
 
 /** A returning account may have changed commanders. Keep the original identities for pay and votes. */

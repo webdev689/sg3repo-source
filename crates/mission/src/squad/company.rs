@@ -494,6 +494,9 @@ impl Run {
         self.wear_off();
         let held = &self.burdened(&input.held);
         self.motion(DT, held);
+        if self.dead {
+            return;
+        }
         self.work_operation(held.interact, DT);
         self.mend(held);
         self.hold_beacon();

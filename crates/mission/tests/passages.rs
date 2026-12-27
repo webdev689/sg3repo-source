@@ -258,3 +258,37 @@ fn the_ossuary_is_open_to_the_sky_under_its_torn_roof_and_roofed_beyond_it() {
     let frag = rig.run.frag.as_ref().expect("still flying");
     assert!(frag.z >= TORN[0] && frag.vz > 0. && frag.y > section(frag.z).expect("Ossuary").2 + crown, "{frag:?}");
 }
+
+#[test]
+fn touching_the_launch_jamb_does_not_pull_the_player_across_the_deck() {
+    for side in [-1., 1.] {
+        let mut rig = lane(3);
+        rig.run.player.z = -47.99;
+        rig.run.player.x = side * 2.99;
+        rig.ticks(5, Held { z: 1., ..IDLE });
+        assert_eq!(rig.run.player.x, side * 2.99);
+        assert!(rig.run.player.z >= -48.);
+        rig.ticks(20, Held { z: 1., x: -side, ..IDLE });
+        assert_eq!(rig.run.step, Step::Throw);
+    }
+}
+
+#[test]
+fn both_flanks_of_the_wreck_are_open_and_the_bow_cannot_eject_a_player_sideways() {
+    for side in [-1., 1.] {
+        let mut rig = Rig::kestrel(PLAIN);
+        rig.start(Step::Pad);
+        rig.run.host.clear();
+        rig.run.player.x = 15. * side;
+        rig.ticks(60, Held { z: -1., ..IDLE });
+        assert_eq!(rig.run.player.z, -86.7);
+        rig.ticks(60, Held { x: -side, ..IDLE });
+        assert!(rig.run.player.x.abs() >= 13.);
+        assert_eq!(rig.run.player.z, -86.7);
+        rig.ticks(48, Held { z: 1., ..IDLE });
+        rig.ticks(60, Held { x: -side, ..IDLE });
+        assert!(rig.run.player.x.abs() < 13.);
+        rig.ticks(60, Held { z: -1., ..IDLE });
+        assert_eq!(rig.run.player.z, -87.7);
+    }
+}

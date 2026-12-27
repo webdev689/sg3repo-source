@@ -24,6 +24,7 @@ pub(crate) enum Cause {
     Blast,
     Fire,
     Crash,
+    Fall,
 }
 
 impl Cause {
@@ -37,6 +38,7 @@ impl Cause {
             Self::Blast => "Blast",
             Self::Fire => "Fire",
             Self::Crash => "Crash",
+            Self::Fall => "Fall",
         }
     }
 }

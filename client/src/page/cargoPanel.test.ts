@@ -77,3 +77,44 @@ test('inspection identifies the next perk, currency risk and where to retrieve d
   );
   assert.doesNotMatch(inspectCargo(field, source, grip), /data-do="dismantle"/);
 });
+
+test('the pack shows the material limit and leaves transfer enabled when a full grid can take a partial stack', () => {
+  const alloy = { id: 'field-0-1', kind: 'alloy', tier: 0, count: 2, x: 0, y: 0 } as const;
+  const source = { key: 'source', name: 'Field loot', grid: { width: 2, height: 1, items: [alloy] } };
+  const show = (count: number) =>
+    inspectCargo(
+      {
+        lockers: [source, { ...locker, grid: { width: 2, height: 1, items: [{ ...alloy, id: 'field-0-0', count }] } }],
+      },
+      source,
+      alloy,
+    );
+  assert.match(show(9), /Stack 2 \/ 10/);
+  assert.match(show(9), /Dismantle · 1 Material</);
+  assert.match(show(9), /data-do="transfer">To pack/);
+  assert.match(show(10), /data-do="transfer" disabled>No space/);
+  for (const [kind, name, cap] of [
+    ['highGrade', 'Legendary', 3],
+    ['anomalous', 'Isotope', 2],
+  ] as const) {
+    const card = inspectCargo({ lockers: [source] }, source, { ...alloy, kind });
+    assert.ok(card.includes(name) && card.includes('Stack 2 / ' + cap));
+  }
+});
+
+test('bulk supplies explain their safe dismantle location instead of offering an illegal field stack', () => {
+  const frag = { id: 'i1', kind: 'frag', tier: 0, count: 11, x: 0, y: 0 } as const;
+  const held = { ...locker, grid: { ...pack, items: [frag] } };
+  const field = inspectCargo({ lockers: [held] }, held, frag);
+  assert.match(field, /data-do="dismantle" disabled>Dismantle aboard/);
+  assert.match(inspectCargo(data, held, frag), /data-do="dismantle">Dismantle · 11 Materials/);
+});
+
+test('a narrow storage badge keeps the precise quantity in the label and inspector', () => {
+  const coil = { id: 'i3', kind: 'coil', tier: 0, count: 65535, x: 0, y: 0 } as const;
+  const shelf = { key: 'vessel', name: 'Stores', grid: { width: 10, height: 12, items: [coil] } };
+  const cell = cells(data, shelf, 0);
+  assert.match(cell, /data-compact="65k">65535</);
+  assert.match(cell, /quantity 65535/);
+  assert.match(inspectCargo(data, shelf, coil), /Copper winding × 65535/);
+});

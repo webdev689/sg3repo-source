@@ -59,9 +59,11 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   `../sg3-reference` beside the checkout unless `STARGRIM_REFERENCE` names another, as the Worker serves it.
   `python3 -B tools/stargrim/art.py --stage <staged builds>` checks the table against them.
 - **The items' pictures** are drawn in code ([[Every Inventory Item Is Drawn in Code, and the Team Tags Are Gone]]):
-  `tools/stargrim/items.cjs.in` models each on the ordnance weapons' renderer ([[Ordnance]]), and `derive_items.py`
-  bakes one sheet of them, a cell for each item and grade. A page shows one with `lootIcon`, a canvas with `drawItem`.
-  Each pixel is stored four wide and four high, so it stays even at any size.
+  `tools/stargrim/items.cjs.in` and `cargo_items.cjs.in` use the ordnance renderer ([[Ordnance]]). `derive_items.py`
+  bakes one sheet with 14 pickup and supply pictures followed by 21 loose goods. Each pixel is stored four wide
+  and four high. A page shows a picture with `lootIcon`, a canvas with `drawItem`. Loose attachments show their
+  grade in ticks. The workshop keeps the part made for the gun when a model is known. The pack, storage and
+  inspection now use the same fitted profiles and finishes as the workshop through `page/fittedArt.ts`.
 - **The Repair Tool in the hand** is drawn by the guns' kit
   ([[The Repair Tool Is Drawn in Code, and Held in One Hand]]), which is not in the repository.
   `tools/stargrim/drill_sheets.txt` holds what it drew, packed, and `derive_drill.py` unpacks it into two sheets: the

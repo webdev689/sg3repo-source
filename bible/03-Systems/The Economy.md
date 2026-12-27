@@ -130,7 +130,18 @@ Alloy and Shards also have a 24% chance of an attachment beside them. Each find 
 or Solar skin. Applying a skin consumes it. Replacing a finish discards the previous one.
 
 Everything takes room in a pack and comes home only in an extracted one ([[The Crew Between Missions]]). Attachments,
-materials, trade goods and skins then go aboard on their own. A stack holds up to 65,535 of one item and grade.
+materials, trade goods and skins then go aboard on their own. Aboard, a stack holds up to 65,535 of one item and grade.
+
+A pack holds 10 Common, 8 Uncommon, 5 Rare, 3 Legendary or 2 Isotope units of the same material per stack. Alloy
+and Materials are Common, High Grade Materials are Legendary and Anomalous Material is Isotope. These grades use
+the workshop colours. The original storage keys and prices stay the same. New finds fill matching stacks with
+the same lock state first. Excess goes into a free space or stays at the source. A pile of Alloy still pays the
+squad once, even if several commanders combine parts of it with other finds. A legacy stack above its pack limit
+returns to the vessel intact. If a vessel stack is full, extraction starts another stack. The workshop
+preserves lock state when splitting or combining materials. A supply that yields more than one field stack
+of the same material can only be dismantled aboard.
+The room records quantities at departure. If a second desk adds stock to a deployed stack, that extra stock
+stays aboard even when the soldier loses the stack. The extra stock earns no field credit.
 
 Open Weapon Workshop from the crew console. It shows the vessel's stacks and each Starfarer's pack. Drag a stack to
 another hold, or select it and its destination. Equal items of the same grade merge. Choose one, half (rounded down)

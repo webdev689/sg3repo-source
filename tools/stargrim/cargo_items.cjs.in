@@ -1,0 +1,225 @@
+// Loose goods share the foundry light, ramp steps, outline and cell size of the HUD items.
+// Dimensions on the bench are in sprite pixels. Convert the distances back to metres for the marcher.
+const unit = SPAN / W;
+function model(turn, shape) {
+  return { turn, solid(x, y, z) { shape(x / unit, y / unit, z / unit); } };
+}
+const cast = (distance, metal) => put(distance * unit, metal);
+const block = (x, y, z, w, h, d, r, k) => cast(box(x, y, z, w, h, d, r), k);
+const disc = (x, y, z, r, a, b, k) => cast(rodz(x, y, z, r, a, b), k);
+const hoop = (x, y, z, r, w, a, b, k) => cast(ringz(x, y, z, r, w, a, b), k);
+const wire = (x, y, z, ax, ay, az, bx, by, bz, r, k) => cast(limb(x, y, z, ax, ay, az, bx, by, bz, r), k);
+const [VIOLET, ICE, RED, ENAMEL] = [23, 24, 25, 26];
+Object.assign(RAMPS, {
+  [COPPER]: '240c0a 562523 95402b bf5e32 df8145 ffa865 ffd093 fff0c2',
+  [VIOLET]: '160d29 382154 663997 9254dc b077f9 d7a1ff f4dbff ffffff',
+  [ICE]: '051224 10365e 165a8a 208abc 39bfd8 85e9f4 d0fcff ffffff',
+  [RED]: '230b10 531725 91202e ca3434 f46142 ff9661 ffd898 fff6d8',
+  [ENAMEL]: '101925 283342 43546a 647990 859fb7 adc5d1 d7e1e7 ffffff',
+});
+
+// A cut corner and tie-down holes identify plate stock. The refined billet is bound in a foundry cage.
+ITEMS.material = model([0.43, 0.56, -0.06], (x, y, z) => {
+  for (let i = -1; i <= 1; i++) {
+    const X = x + i * 1.5, Y = y - i * 7;
+    const hole = len2(abs(X) - 11, z + 4) - 2;
+    const slab = max(box(X, Y, z, 16, 3, 10, 0.8), (abs(X) + abs(z) - 22) * 0.707, -hole);
+    cast(slab, i === 0 ? STEEL : ENAMEL);
+    block(X, Y, z + 10, 7, 1.2, 0.45, 0.25, i === 0 ? AMBER : STEEL);
+  }
+  for (const side of [-1, 1]) block(x + 1.5 - side * 5, y - 10, z, 1.5, 0.5, 7, 0.2, PLATE);
+});
+ITEMS.highGrade = model([-0.38, 0.38, 0.15], (x, y, z) => {
+  for (const h of [-8, 0, 8]) {
+    cast(hexz(y - h, z, x, 4.4, -17, 17), BRASS + LIGHT * 0.55);
+    cast(hexz(y - h, z, abs(x), 2.8, 17, 17.6), GOLD + DARK);
+  }
+  const X = abs(x) - 9, Y = abs(y);
+  block(X, y, z, 3, 14, 6.5, 1, STEEL);
+  block(X, y, z + 6.4, 1.6, 12, 0.7, 0.3, GOLD);
+  block(x, Y - 13, z, 13, 2, 7, 0.7, PLATE + LIGHT * 0.45);
+  block(x, y, z + 6, 7, 4, 2, 0.8, PLATE);
+  for (const u of [-3, 0, 3]) block(x - u - y * 0.4, y, z + 8, 0.9, 2.5, 0.5, 0.1, AMBER);
+});
+ITEMS.anomalous = model([0.27, 0.18, -0.12], (x, y, z) => {
+  const Y = abs(y), X = abs(x);
+  disc(x, z, y, 10, -13, 13, GLASS);
+  // The crystal glows inside two separated halves of its magnetic cage.
+  const size = max(0, 8 - Y * 0.56);
+  cast(max((abs(x + 0.23 * y - 2) - size) * 0.7, Y - 11, abs(z + 10) - 2), x + y * 0.23 < 0 ? VIOLET + LIGHT : VIOLET);
+  block(x + y * 0.23 - 2, y, z + 12, 1.1, 7, 0.45, 0.2, CHALK);
+  block(X - 11, y, z + 5, 1.6, 15, 2, 0.6, ENAMEL);
+  disc(x, z, Y, 14, 11, 16, STEEL);
+  disc(x, z, Y, 14.3, 12, 14, VIOLET + LIGHT);
+  cast(hexz(x, z, Y, 11, 16, 19), PLATE + LIGHT * 0.45);
+  disc(x, z, Y, 6, 19, 20, RUBBER);
+});
+// Flexible wiring has a loose terminal. A generator winding is a torus with four ceramic insulators.
+ITEMS.wire = model([0.49, 0.14, -0.18], (x, y, z) => {
+  const X = abs(x);
+  disc(y, z, x, 11.5, -12, 12, RUBBER);
+  for (let i = -9; i <= 9; i += 3)
+    cast(len2(x - i, len2(y, z) - 11.6) - 1.56, i === -6 ? ORANGE : COPPER + LIGHT * 0.6);
+  disc(y, z, X, 16, 11, 14, ENAMEL);
+  disc(y, z, X, 12, 14, 14.8, STEEL);
+  hoop(y, z, X, 5, 2, 14, 16, BRASS + LIGHT);
+  wire(x, y, z, -4, -5, -11, 7, -13, -13, 1.7, COPPER + LIGHT);
+  wire(x, y, z, 7, -13, -13, 14, -13, -13, 1.6, RUBBER);
+  block(x - 15, y + 13, z + 13, 3.3, 2.7, 2.5, 0.65, AMBER);
+});
+ITEMS.coil = model([-0.25, 0.42, 0], (x, y, z) => {
+  const a = atan2(y, x), rim = len2(x, y) - 13;
+  const sleeve = abs(cos(a * 2 + 0.84)) > 0.956;
+  cast((len2(rim, z) - 5.9 + 0.6 * cos(a * 32)) * 0.56, COPPER + LIGHT);
+  if (sleeve) cast(len2(rim, z) - 6.7, PLATE + LIGHT * 0.48);
+  for (const dx of [-3, 3]) {
+    block(x - 7 - dx, y + 14, z + 4, 2, 4, 2.5, 0.55, RUBBER);
+    block(x - 7 - dx, y + 18, z + 4, 1.25, 3, 1.4, 0.25, GOLD);
+  }
+});
+ITEMS.lens = model([0.42, 0.27, 0], (x, y, z) => {
+  const a = atan2(y, x), r = len2(x, y);
+  disc(x, y, z, 19, -5, 6, fract(a * 7) < 0.22 ? STEEL : PLATE);
+  hoop(x, y, z, 16.8, 2, -7, -4, ENAMEL);
+  hoop(x, y, z, 14.4, 0.95, -7.5, -4, BRASS + LIGHT);
+  disc(x, y, z, 13.6, -7, -5, RUBBER);
+  const glint = len2(x + 4.5, y - 6);
+  const k = glint < 2.6 ? CHALK : (x + 0.69 * y < -6 || (r > 10 && y < -6)) ? ICE + LIGHT : ICE;
+  cast(max(len3(x, y, z - 14) - 24, r - 12.6, z + 4), k);
+});
+ITEMS.regulator = model([-0.12, 0.25, -0.08], (x, y, z) => {
+  const Y = y + 7;
+  disc(Y, z, x, 6, -20, 20, BRASS + LIGHT);
+  cast(hexz(Y, z, abs(x), 8, 13, 19), ENAMEL);
+  disc(x, z, Y, 9, -7, 12, PLATE);
+  disc(x, z, y, 5, 4, 15, BRASS);
+  disc(x, z, y, 14, 11, 16, RED);
+  disc(x, z, y, 8, 16, 18, PLATE);
+  hoop(x, Y, z, 8.5, 1.7, -11, -5, BRASS + LIGHT);
+  disc(x, Y, z, 7.6, -10, -6, CHALK);
+  wire(x, Y, z, -1, -1, -10, 4, 4, -10, 1.1, RED);
+  disc(x, Y, z, 1.7, -12, -9, RUBBER);
+});
+ITEMS.archive = model([0.32, 0.16, -0.12], (x, y, z) => {
+  const edge = (x + y - 25) * 0.707;
+  cast(max(box(x, y, z, 15, 19.5, 4, 1.6), edge), ENAMEL);
+  cast(max(box(x, y - 4, z + 4, 12, 12, 1, 0.7), edge + 2.5), RUBBER);
+  block(x, y - 5, z + 5, 10, 8, 0.6, 0.6, GLASS);
+  const trace = abs(y - 6 + 0.5 * x - 2 * sin(x * 0.5));
+  cast(max(trace * 0.55 - 0.65, abs(x) - 8, abs(z + 5.7) - 0.5), CYAN);
+  disc(x - 6, y - 3, z, 1.9, -6.6, -5, AMBER);
+  block(x, y + 14, z + 4, 11, 5.7, 1, 0.5, STEEL);
+  for (let i = -8; i <= 8; i += 4) block(x - i, y + 15, z + 5, 1.3, 4.5, 0.6, 0.25, GOLD);
+});
+ITEMS.prism = model([-0.38, 0.16, -0.1], (x, y, z) => {
+  const a = abs(x) * 0.84 + (y + 2) * 0.5;
+  const depth = min(10, (11 - a) * 0.91, (y + 15) * 0.78);
+  const facet = y + 3 + abs(x) * 0.6 < 0 ? VIOLET : x < 0 ? ICE + LIGHT : ICE;
+  cast(max(abs(z) - depth, a - 11, -y - 15) * 0.65, facet);
+  cast(max(abs(z) - 2, abs(a - 10) - 0.7, -y - 13), CHALK);
+  block(x, y + 16, z, 19.4, 2, 6, 0.6, ENAMEL);
+  block(abs(x) - 14, y + 15, z, 2, 3.2, 7, 0.5, BRASS + LIGHT);
+  block(x, y + 16, z + 6, 6, 0.8, 0.5, 0, CYAN);
+});
+ITEMS.relic = model([0.33, 0.21, 0], (x, y, z) => {
+  const X = abs(x), Y = abs(y);
+  cast(max(box(x, y, z, 14, 18, 6, 1), (X + Y - 26) * 0.707), RED + DARK);
+  cast(max(box(x, y, z, 12, 16, 6.6, 1), (X + Y - 22) * 0.707), RUBBER);
+  block(X - 11, y, z + 5, 1.4, 16, 3, 0.4, GOLD);
+  block(x, Y - 16, z, 15, 3, 8, 0.6, BRASS + LIGHT);
+  block(x, Y - 19, z, 11, 1, 7, 0.3, STEEL);
+  for (const a of [-6, 0, 6]) block(x - a, y, z + 7, 1.2, 14, 0.5, 0.3, GOLD + DARK);
+  cast(max((X + Y - 11) * 0.707, abs(z + 8) - 1.5), GOLD + LIGHT);
+  disc(x, y, z, 6.4, -10.6, -9, RED);
+  cast(max((X + Y - 4) * 0.707, abs(z + 10.6) - 0.5), CHALK);
+});
+ITEMS.core = model([-0.16, 0.26, 0], (x, y, z) => {
+  const a = atan2(y, x), r = len2(x, y);
+  cast(hexz(x, y, z, 17.1, -6, 7), PLATE);
+  hoop(x, y, z, 15, 2.6, -7.5, -2, cos(6 * a) < -0.6 ? ENAMEL : STEEL);
+  hoop(x, y, z, 12.8, 1.5, -8, -6, RED + LIGHT);
+  const b = cos(3 * a + 1.55);
+  if (b > 0.58) cast(max(abs(r - 14) - 6.8, abs(z + 6) - 4.4), b > 0.93 ? BRASS : ENAMEL);
+  const shell = len3(x, y, z + 4) - 9.5;
+  cast(shell, r < 4 ? CHALK : r < 7 ? AMBER : RED + LIGHT);
+});
+// Finish cartridges retain the sample of painted metal on the front. The mask identifies each even in monochrome.
+for (const [key, k] of [['dusk', VIOLET], ['glacier', ICE], ['solar', GOLD]]) {
+  ITEMS[key] = model([0.24, 0.13, -0.15], (x, y, z) => {
+    disc(x, z, y, 12, -17, 12, ENAMEL);
+    disc(x, z, y, 12.5, -18, -15, STEEL);
+    disc(x, z, y, 11.5, 11, 15, STEEL);
+    disc(x, z, y, 8, 15, 18, k);
+    block(x - 2, y - 18, z, 6, 2.7, 4, 0.7, RUBBER);
+    block(x + 1, y - 18, z + 4, 2.2, 1.3, 0.6, 0.2, ENAMEL);
+    const Y = y + 1;
+    const stencil = key === 'dusk' ? max(len2(x, Y) - 7, 6.3 - len2(x - 3.7, Y - 2.5)) :
+      key === 'glacier' ? abs(x) + abs(Y) * 0.7 - 6 : abs(len2(x, Y) - 5) - 1.6;
+    disc(x, z, y, 12.3, -13, 11, z < 0 && stencil < 0 ? CHALK + LIGHT : k);
+    disc(x, z, y, 12.6, -13, -10, k + DARK);
+  });
+}
+
+// Unassigned fittings have no host gun. Once a host is known the workshop uses its exact part sprite.
+function shoe(x, y, z) {
+  block(x, y, z, 14, 3.4, 6.8, 0.65, PLATE + LIGHT * 0.5);
+  block(x, y - 3, z, 11, 1.8, 5.5, 0.3, RUBBER);
+  for (const at of [-8, 8]) cast(hexz(x - at, y, z, 2, -8, -6), STEEL);
+}
+ITEMS.grip = model([0.29, 0.14, 0], (x, y, z) => {
+  shoe(x, 15 - y, z);
+  const u = x - 0.23 * y, rib = fract(y * 0.26) < 0.25 && y < 6;
+  block(u, y + 3, z, 8.6, 15, 6, 2, rib ? RUBBER : PLATE);
+  block(u + 5, y + 3, z + 5.8, 1.1, 12, 0.45, 0.25, ENAMEL);
+  block(u, y + 17, z, 10, 2.6, 7, 0.7, STEEL + LIGHT);
+  block(u, y - 8, z + 6, 5.5, 1.2, 0.5, 0.1, BRASS + LIGHT);
+});
+ITEMS.laser = model([-0.42, 0.2, -0.09], (x, y, z) => {
+  shoe(x, 10 - y, z);
+  block(x - 2, y + 2, z, 16, 9, 8, 2, ENAMEL);
+  block(x - 7, y + 2, z + 8, 9, 6, 0.9, 0.55, STEEL);
+  for (const a of [4, 8, 12]) block(x - a, y + 2, z + 9, 1, 4, 0.55, 0.2, PLATE);
+  disc(y + 2, z, x, 8, -18, -12, STEEL);
+  disc(y + 2, z, x, 6.7, -20, -18, RED);
+  disc(y + 2, z, x, 4, -21, -20, RED + LIGHT);
+  disc(x + 8, y + 1, z, 4.5, -9, -6, RUBBER);
+  disc(x + 8, y + 1, z, 2.6, -10, -9, RED + LIGHT);
+});
+ITEMS.dot = model([-0.68, 0.18, 0], (x, y, z) => {
+  shoe(x, y + 11, z);
+  block(x - 4, y + 5, z, 11, 5, 7, 0.75, STEEL + LIGHT * 0.6);
+  const window = box(x + 9, y - 6, z, 4, 11, 10, 3.5);
+  cast(window, PLATE + LIGHT * 0.5);
+  block(x + 13, y - 7, z, 0.35, 7.5, 7, 0.25, z < -5 ? ICE : GLASS);
+  disc(y - 7, z, x, 3.1, -14.5, -13, RED);
+  disc(x - 3, y + 2, z, 5.5, -10, -6, ENAMEL);
+  disc(x - 3, y + 2, z, 3, -11, -10, RUBBER);
+});
+for (const long of [false, true]) {
+  ITEMS[long ? 'scope' : 'optic'] = model([long ? -0.29 : -0.68, 0.14, 0], (x, y, z) => {
+    shoe(x, y + 10, z);
+    block(x, y + 5, z, 8, 5, 6, 1, PLATE);
+    const Y = y - 2, w = long ? 18 : 14, r = long ? 6 : 10;
+    disc(Y, z, x, r, -w, w, ENAMEL);
+    disc(Y, z, x, r + 1.7, w - 6, w, STEEL + LIGHT * 0.5);
+    cast(conez(Y, z, x, 11, r, -w + 3, -6), PLATE + LIGHT * 0.6);
+    disc(Y, z, x, 11.5, -w - 1, -w + 5, STEEL);
+    disc(Y, z, x, 9.2, -w - 1.7, -w, ICE);
+    disc(Y, z, x, 6, -w - 2, -w, GLASS);
+    disc(Y - 4, z + 3, x, 2.3, -w - 2.4, -w - 1.5, ICE + LIGHT);
+    disc(x, z, Y, 5, r - 2, r + 5, PLATE + LIGHT);
+    disc(x, Y, z, 5.3, -r - 2, -r + 1, STEEL);
+    disc(x, Y, z, 3.4, -r - 3, -r, BRASS + LIGHT * 0.4);
+  });
+}
+for (const deep of [true, false]) {
+  ITEMS[deep ? 'extended' : 'light'] = model([0.34, 0.14, -0.08], (x, y, z) => {
+    const h = deep ? 16 : 11, u = x + (deep ? 0.017 * y * y - 2 : 0);
+    block(u, y, z, 10.7, h, 6, 1.2, deep ? PLATE : ENAMEL);
+    block(u, y + h, z, 12.3, 2.7, 7, 0.6, STEEL + LIGHT * 0.45);
+    for (const a of [-6, 0, 6]) block(u - a, y + 1, z + 5.9, 1.5, h - 5, 0.8, 0.5, deep ? STEEL : RUBBER);
+    block(u, y - h + 1.5, z, 10.5, 1.5, 6.3, 0.35, RUBBER);
+    disc(y - h - 1.3, z, x, 2.2, -8, 7, GOLD);
+    block(x + 9, y - h, z, 1.2, 3.5, 5.8, 0.8, PLATE);
+  });
+}

@@ -22,7 +22,7 @@ export interface Result {
   readonly alloy: number;
   readonly shards: number;
   /** The inventory the rules held for each pad, including the deployed serials. */
-  readonly cargo: readonly Omit<ReturnedPack, 'id' | 'equipped'>[];
+  readonly cargo: readonly Omit<ReturnedPack, 'id' | 'equipped' | 'launchCounts'>[];
   readonly team: readonly {
     readonly status: Extraction;
     readonly maxHp: number;
@@ -42,6 +42,7 @@ export interface Gone {
   readonly seat: number;
   readonly id: string;
   readonly held: string | null;
+  readonly launchCounts?: ReturnedPack['launchCounts'];
   readonly name: string;
   readonly call: string;
 }
@@ -75,11 +76,19 @@ export function payOf(
   const { won } = result,
     primary = ended && result.primary,
     home = there && ended && won,
-    cargo = team.flatMap(({ seat: owner, id, held: equipped }, pad) => {
+    cargo = team.flatMap(({ seat: owner, id, held: equipped, launchCounts }, pad) => {
       if (owner !== seat) return [];
       const { items, deployed } = result.cargo[pad]!;
       const extracted = home && result.team[pad]!.status !== 'left';
-      return [{ id, deployed, items: extracted ? items : [], ...(equipped && { equipped }) }];
+      return [
+        {
+          id,
+          deployed,
+          items: extracted ? items : [],
+          ...(equipped && { equipped }),
+          ...(launchCounts && { launchCounts }),
+        },
+      ];
     }),
     { credits: found } = fieldValue(cargo.flatMap((pack) => pack.items)),
     credits = (there ? creditsFor(planned.level, { primary, won }) : 0) + found,

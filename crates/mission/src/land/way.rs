@@ -82,6 +82,11 @@ impl Patch {
 }
 
 impl Way {
+    /// Land installs a route only after lead has filled one entry per sample.
+    pub(super) fn ready(&self) -> bool {
+        !self.next.is_empty()
+    }
+
     /// What `steps` holds, for some of the samples. A wall can be thinner than two samples are apart, so the ground
     /// between them counts.
     fn walk(&mut self, land: &Land, patch: Patch) {

@@ -64,6 +64,22 @@ test('the two ground relays keep their wrist IDs through selection, reordering, 
     [['contact', 5]],
   );
 });
+test('the relay pin leads away from the bow before turning across its projecting machinery', () => {
+  const run = yard();
+  for (const sign of [-1, 1]) {
+    for (const x of [13.05, 2.45]) {
+      run.p.x = sign * x;
+      run.p.z = -86.7;
+      const target = (x > 13 ? -sign : sign) > 0 ? 1 : 0;
+      const pin = () => navigation(run, target).waypoints[0]!;
+      assert.equal(pin().bearing, 0);
+      run.p.z = -87.7;
+      const relay = run.sites[target]!;
+      assert.equal(pin().bearing, Math.atan2(relay.x - run.p.x, run.p.z - relay.z));
+    }
+  }
+});
+
 test('compass wraps north and separates coincident targets while preserving their bearings', () => {
   const rad = Math.PI / 180;
   assert.deepEqual(

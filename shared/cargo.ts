@@ -1,6 +1,6 @@
 // Cargo is addressed by serial, never by a display index or a client-supplied item record.
 // An order changes the origin and destination together, or neither.
-import { type ItemKey, materials, validStack, yieldFor } from './crew/cargo.ts';
+import { type ItemKey, materials, STACK_MOST, validStack, vessel, yieldFor } from './crew/cargo.ts';
 import type { MarketWeapon } from './crew/marketWeapon.ts';
 
 export interface CargoItem {
@@ -11,6 +11,8 @@ export interface CargoItem {
   readonly variant?: number;
   readonly locked?: boolean;
   readonly weapon?: MarketWeapon;
+  /** New material in a stack whose original serial must still settle independently. */
+  readonly found?: number;
 }
 export interface CargoSlot extends CargoItem {
   readonly x: number;
@@ -33,6 +35,17 @@ export interface CargoMove {
 export type CargoOrder =
   | ({ readonly action: 'move' } & CargoMove)
   | { readonly action: 'lock' | 'dismantle'; readonly item: string; readonly from: string };
+
+/** High Grade and Anomalous have distinct workshop grades but keep their original save keys. */
+type Graded = Pick<CargoItem, 'kind' | 'tier'>;
+export function cargoTier({ kind, tier }: Graded) {
+  return tier || (kind === 'anomalous' ? 4 : kind === 'highGrade' ? 3 : 0);
+}
+
+const limits = [10, 8, 5, 3, 2] as const;
+export function materialLimit(item: Graded) {
+  return item.kind === 'alloy' || materials.some((kind) => kind === item.kind) ? limits[cargoTier(item)] : undefined;
+}
 
 const frames = [
   [4, 2],
@@ -68,10 +81,18 @@ export function salvage({ kind, count, tier }: Pick<CargoItem, 'kind' | 'count' 
   return [kind === 'medkit' || kind === 'frag' || kind === 'repairTool' ? count : 0, 0, 0];
 }
 export const breaksDown = (item: CargoItem) => salvage(item).some(Boolean);
+/** Field breakdown reserves one serial per material. Bulk supplies can be processed aboard. */
+export function bulkSalvage(item: CargoItem) {
+  return salvage(item).some((count, i) => count > materialLimit({ kind: materials[i]!, tier: 0 })!);
+}
+
 /** Whether the field can break it down in `grid`: each material takes a cell, first of those the item itself covers. */
 export function roomToBreak(grid: CargoGrid, item: CargoItem) {
   const { width, height } = footprint(item);
-  return grid.width * grid.height - occupied(grid) >= salvage(item).filter(Boolean).length - width * height;
+  return (
+    !bulkSalvage(item) &&
+    grid.width * grid.height - occupied(grid) >= salvage(item).filter(Boolean).length - width * height
+  );
 }
 
 const coordinate = (x: unknown): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0 && x < 65536;
@@ -145,9 +166,33 @@ export function firstFit(grid: CargoGrid, item: CargoItem & { readonly turned?: 
   }
   return null;
 }
+const reserved = (id: string) => !id.startsWith('field-') || id.startsWith('field-scrap');
+
+/** The manifest supplies limits to the room. Reserved serials must return intact, even if fresh
+ * finds top them up. Only free field stock may be split off into other field stacks. */
+export function stackSpace(item: CargoSlot, target: CargoSlot, to: string) {
+  if (
+    item.id === target.id ||
+    item.kind !== target.kind ||
+    item.tier !== target.tier ||
+    !!item.locked !== !!target.locked
+  )
+    return 0;
+  if (to === 'source' || (to === 'pack' && reserved(item.id))) return 0;
+  const limit = materialLimit(item);
+  return limit ? Math.max(0, (to === vessel ? STACK_MOST : limit) - target.count) : 0;
+}
+
+/** Quick transfer still works in a full pack when an existing pile has room. */
+export function transferFit(grid: CargoGrid, item: CargoSlot, to: string) {
+  if (grid.items.some((other) => item.id === other.id)) return null;
+  return grid.items.find((other) => stackSpace(item, other, to)) ?? firstFit(grid, item);
+}
+
 export function moveCargo(
   grids: Readonly<Record<string, CargoGrid>>,
   move: CargoMove,
+  splitId?: () => string,
 ): Record<string, CargoGrid> | null {
   const { item, from, to, x, y, turned } = move;
   if (!Object.hasOwn(grids, from) || !Object.hasOwn(grids, to) || typeof turned !== 'boolean') return null;
@@ -157,10 +202,42 @@ export function moveCargo(
   if (!old || (from !== to && dest.items.some((slot) => slot.id === item))) return null;
   if (old.locked && from === 'pack' && to === 'source') return null;
   const slot = { ...old, x, y, turned };
-  if (!fits(dest, slot, from === to ? item : undefined)) return null;
-  const next = { ...grids, [from]: { ...src, items: src.items.filter((each) => each.id !== item) } };
-  next[to] = { ...dest, items: [...next[to]!.items, slot] };
-  return next;
+  const target = dest.items.find((other) => x === other.x && y === other.y && stackSpace(old, other, to));
+  if (!target && !fits(dest, slot, from === to ? item : undefined)) return null;
+  const remaining = (count: number) =>
+    src.items.flatMap((each) => (each.id !== item ? [each] : count ? [{ ...each, count }] : []));
+  if (from === to) {
+    if (!target) return { ...grids, [to]: { ...dest, items: [...remaining(0), slot] } };
+    const take = Math.min(old.count, stackSpace(old, target, to));
+    const items = remaining(old.count - take).map((other) => (other === target ? topped(other, take, to) : other));
+    return { ...grids, [to]: { ...dest, items } };
+  }
+  let left = old.count;
+  const items = [...dest.items];
+  const fill = (other: CargoSlot) => {
+    const take = Math.min(left, stackSpace(old, other, to));
+    if (take) {
+      items[dest.items.indexOf(other)] = topped(other, take, to);
+      left -= take;
+    }
+  };
+  if (target) fill(target);
+  for (const other of dest.items) if (other !== target && left) fill(other);
+  const spot = left && (target ? firstFit(dest, slot) : slot);
+  if (spot) {
+    const count = Math.min(left, to === vessel ? STACK_MOST : (materialLimit(old) ?? left));
+    left -= count;
+    // Splitting a bulk vessel stack gets its new serial from the desk, never the order.
+    if (left && from !== vessel) return null;
+    items.push({ ...spot, count, id: left ? (splitId?.() ?? 'preview-' + item) : item });
+  }
+  if (left === old.count) return null;
+  return { ...grids, [from]: { ...src, items: remaining(left) }, [to]: { ...dest, items } };
+}
+
+function topped(slot: CargoSlot, count: number, to: string) {
+  const found = to === 'pack' && reserved(slot.id) ? (slot.found ?? 0) + count : undefined;
+  return { ...slot, count: slot.count + count, ...(found && { found }) };
 }
 
 /** A tap chooses a cell the object must cover. Prefer the current orientation,

@@ -12,6 +12,18 @@ import type { Host, Step } from '../run.ts';
 export const rifleZ = 294;
 export const powerExit = 190.3;
 export const launchZ = -48.65;
+export const airlockZ = -79.74;
+// Run::script_end takes the pilot outside past -85.1 m. Keep the target
+// on the accessible side of the outer stop at -86 m.
+export const airlockExit = -85.6;
+/** The two banks beside the airlock, as in apron_limit. */
+export const bow = { inner: 2.5, flank: 13, front: -87.7, rear: -86.7 } as const;
+
+/** The marks on the collar match Run::in_drop_lane. A committed beacon stays in range. */
+export const dropLane = { near: -47.25, far: -52.9 } as const;
+export function dropReturn(step: Step, z: number, drill: boolean) {
+  return step === 'throw' && !drill && z > dropLane.near ? 'Return to the amber drop zone' : undefined;
+}
 
 /** The room keeps the ring offline until the last patrol member is down.
  * Respect a delayed entrance without leaking the rifleman's coordinates. */
@@ -54,7 +66,7 @@ export function sector(z: number, drill: boolean) {
     if (z > run.at(-1)!.z) return doors[i]!.name.toUpperCase();
     if (z > (runs[i + 1]?.[0]?.z ?? -52.4)) return doors[i]!.destination.toUpperCase();
   }
-  return z < -79.74 ? 'AIRLOCK' : 'VAULT';
+  return z < airlockZ ? 'AIRLOCK' : 'VAULT';
 }
 
 /** Charging is allowed at the apron. Boarding requires the inner circle.

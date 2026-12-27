@@ -67,7 +67,7 @@ impl Land {
 
     /// An unshared approach to a building. Stop as soon as the patrol's own sample is settled.
     pub(super) fn patrol_corner(&self, [x, z]: [f64; 2], to: [f64; 2]) -> Option<[f64; 2]> {
-        if *self.way == super::way::Way::default() {
+        if !self.way.ready() {
             return None;
         }
         Near::to(self, to).ahead(self, x, z)

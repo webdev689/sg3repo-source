@@ -9,9 +9,10 @@ use crate::tables::Step;
 pub(crate) const APRON_HALF_WIDTH: f64 = 44.;
 pub(crate) const APRON_FAR: f64 = -141.;
 
-/// The approach to the lock extends beyond the rest of the yard.
+/// Camera clearance and the bow mesh put the machinery between the lock and each open flank.
+/// Leave a body radius clear of the pipes at z = -87.38 and the rear fence at z = -86.
 pub(crate) const fn apron_limit(x: f64) -> f64 {
-    if x.abs() > 2.5 { -89. } else { -86.7 }
+    if x.abs() > 2.5 && x.abs() < 13. { -87.7 } else { -86.7 }
 }
 
 /// `half(z)`: the hull's half-width at `z`.
@@ -28,6 +29,12 @@ pub(crate) fn half(z: f64) -> f64 {
 }
 
 impl Run {
+    /// The ship can drop the Gatling in the short pressure collar. Walking out of range
+    /// loses the link without closing the passage behind the pilot.
+    pub(crate) fn in_drop_lane(&self) -> bool {
+        self.profile.drill || (-52.9..=-47.25).contains(&self.player.z)
+    }
+
     /// Sets the player down at `(x, z)` as far as the bay, the yard or the deck lets them.
     pub(crate) fn bound(&mut self, x: f64, z: f64) {
         (self.player.x, self.player.z) = self.bounded(x, z);
@@ -48,6 +55,9 @@ impl Run {
             deck::slide((me.x, me.z), x, z)
         } else if outside {
             let x = clamp(x, -APRON_HALF_WIDTH, APRON_HALF_WIDTH);
+            // Slide along the sides of the machinery. Clamping depth on a lateral
+            // step out of the lock used to launch the pilot backwards into the yard.
+            let x = if me.z > apron_limit(x) && z > apron_limit(x) { me.x } else { x };
             (x, clamp(z, APRON_FAR, apron_limit(x)))
         } else {
             let end = match self.step {
@@ -72,22 +82,26 @@ impl Run {
             };
             let back = if carrying {
                 431.75
-            } else if beacon {
-                -47.25
             } else if matches!(self.step, Step::Boss | Step::Exit) {
                 -52.9
             } else {
                 if self.profile.drill { 4.35 } else { 434.35 }
             };
             let mut z = clamp(z, end, back);
-            if !self.profile.drill && !beacon && crate::passages::section(z).is_some() {
+            if !self.profile.drill && crate::passages::section(z).is_some() {
                 let (left, right) = crate::passages::edges(z, 0.34);
                 // Resolve motion in the wall's tangent plane. A forward step into a diagonal
                 // guide slides along it rather than pushing the player across a bend.
                 let (along, across) = crate::passages::slide(me.x, me.z, x, z, left, right);
                 return (across, along);
             }
-            if me.x.abs() > half(z) {
+            if me.x.abs() > half(z) && x.abs() > half(z) {
+                // While sliding along a jamb, keep the clearance of the passage we
+                // are still in. The narrower opening must never drag a pilot sideways.
+                if !self.profile.drill && crate::passages::section(me.z).is_some() {
+                    let (left, right) = crate::passages::edges(me.z, 0.34);
+                    return (clamp(x, left, right), me.z);
+                }
                 z = me.z;
             }
             // The transfer seat backs onto the old hatch. Approach either rail from the aisle
@@ -99,7 +113,7 @@ impl Run {
             if trapped(me.x, z) {
                 z = me.z;
             }
-            let width = if beacon { 2.65 } else { half(z) };
+            let width = if beacon && z < -52.4 { 2.70 } else { half(z) };
             let side = clamp(x, -width, width);
             (if trapped(side, z) { me.x } else { side }, z)
         }

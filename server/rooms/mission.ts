@@ -279,7 +279,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     calm();
     const all = atPads(),
       [drawn, began] = [seed(), now()],
-      { manifest, team } = rosterOf(all, orders.war!, drawn, planned!.level),
+      { manifest, team, gone } = rosterOf(all, orders.war!, drawn, planned!.level),
       made = ground(planned!),
       door = made && open(made, manifest, drawn);
     news();
@@ -297,7 +297,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       ...{ start, ground: made, door, recent: [], clock: 0, told: 0 },
       seats: seatsOf(all, began),
       ...{ last: all.map(() => 0), heard: all.map(() => began), left: new Set() },
-      team: team.map(({ seat, id, held, soldier: { name, call } }) => ({ seat, id, held, name, call })),
+      team: gone,
       pledges: all.flatMap(({ pledge }) => pledge ?? []),
       ...{ begun: false, waited: 0, deserted: 0, over: 0 },
     };

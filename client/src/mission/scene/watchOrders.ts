@@ -6,7 +6,17 @@ import { firstContact } from './contactHud.ts';
 import { missionOf, missionTasks } from './missionHud.ts';
 import { near, padMode, profile, run, touchMode } from './frame.ts';
 import { passage, routeLength } from './passage.ts';
-import { launchZ, powerExit, relayGuard, rifleZ, ringZ, transmatGuide, transit } from './guidance.ts';
+import {
+  airlockExit,
+  dropReturn,
+  launchZ,
+  powerExit,
+  relayGuard,
+  rifleZ,
+  ringZ,
+  transmatGuide,
+  transit,
+} from './guidance.ts';
 import { yardGuide } from '../repairs.ts';
 
 type Point = [number, number];
@@ -157,6 +167,17 @@ function missionOrders(tracked: number): Orders {
       interact + '   Pick up the rifle',
       'The rack is in the intake.',
     );
+  const back = dropReturn(step, run.p.z, !!profile.drill);
+  if (back)
+    return one(
+      'Reach the drop zone',
+      0,
+      -50,
+      'Drop zone',
+      'Gatling drop',
+      back,
+      'Call the Gatling from inside the markings.',
+    );
   if (step === 'throw')
     return one(
       'Call the Gatling',
@@ -201,7 +222,7 @@ function missionOrders(tracked: number): Orders {
     return one(
       'Leave the frigate',
       0,
-      -84,
+      airlockExit,
       'Pressure gate',
       'Outskirts of Raum',
       'Cross the central chamber.',

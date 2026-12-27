@@ -5,6 +5,28 @@ import { avenues, courtBoundary } from '../gpu/districts.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 import { counters, marketFor } from '../platform/market.ts';
 
+type Block = City['blocks'][number];
+const shoulder = 0.34;
+
+/** The same round body walks the court and tests a sweep for the guide.
+ * Resolve each corner from the nearest point on the actual turned box. */
+function overlaps(b: Block, x: number, z: number, halfX = 0, halfZ = 0) {
+  const alongX = x - b.x,
+    alongZ = z - b.z,
+    width = b.w / 2,
+    depth = b.d / 2,
+    across = Math.abs(alongX * b.c - alongZ * b.s) - width - Math.abs(halfX * b.c) - Math.abs(halfZ * b.s),
+    down = Math.abs(alongX * b.s + alongZ * b.c) - depth - Math.abs(halfX * b.s) - Math.abs(halfZ * b.c);
+  if (across >= shoulder || down >= shoulder) return false;
+  if (across > 0 && down > 0 && across * across + down * down >= shoulder * shoulder) return false;
+  if (!halfX && !halfZ) return true;
+  // A diagonal wall can touch the projected step without crossing its path.
+  return (
+    Math.abs(alongX) < width * Math.abs(b.c) + depth * Math.abs(b.s) + shoulder + Math.abs(halfX) &&
+    Math.abs(alongZ) < width * Math.abs(b.s) + depth * Math.abs(b.c) + shoulder + Math.abs(halfZ)
+  );
+}
+
 /** Sol Court's authored obstructions. The room still owns the commander's persistent location. */
 export function clear(blocks: City['blocks'], x: number, z: number, halfX = 0, halfZ = 0) {
   if (!courtBoundary(x, z)) return false;
@@ -16,23 +38,44 @@ export function clear(blocks: City['blocks'], x: number, z: number, halfX = 0, h
       !courtBoundary(x + halfX, z + halfZ))
   )
     return false;
-  return !blocks.some((b) => {
-    const alongX = x - b.x,
-      alongZ = z - b.z,
-      width = b.w / 2 + 0.34,
-      depth = b.d / 2 + 0.34,
-      across = Math.abs(alongX * b.c - alongZ * b.s),
-      down = Math.abs(alongX * b.s + alongZ * b.c);
-    if (!halfX && !halfZ) return across < width && down < depth;
-    // Project onto the wall axes, then the walking axes for a swept step.
-    // A diagonal wall can touch the projected step without crossing its path.
-    return (
-      across < width + Math.abs(halfX * b.c) + Math.abs(halfZ * b.s) &&
-      down < depth + Math.abs(halfX * b.s) + Math.abs(halfZ * b.c) &&
-      Math.abs(alongX) < width * Math.abs(b.c) + depth * Math.abs(b.s) + Math.abs(halfX) &&
-      Math.abs(alongZ) < width * Math.abs(b.s) + depth * Math.abs(b.c) + Math.abs(halfZ)
-    );
-  });
+  return !blocks.some((b) => overlaps(b, x, z, halfX, halfZ));
+}
+
+/** One substep of at most 8.5 cm. Carry the tangent of a glancing step
+ * along a counter, even when the stick points straight up a world axis. */
+export function courtStep(blocks: City['blocks'], player: CourtPoint, stepX: number, stepZ: number) {
+  if (!stepX && !stepZ) return;
+  const x = player.x + stepX,
+    z = player.z + stepZ;
+  const b = blocks.find((box) => overlaps(box, x, z));
+  if (!b && courtBoundary(x, z)) {
+    player.x = x;
+    player.z = z;
+    return;
+  }
+  if (b) {
+    const localX = (player.x - b.x) * b.c - (player.z - b.z) * b.s,
+      localZ = (player.x - b.x) * b.s + (player.z - b.z) * b.c;
+    const gapX = localX - Math.max(-b.w / 2, Math.min(b.w / 2, localX)),
+      gapZ = localZ - Math.max(-b.d / 2, Math.min(b.d / 2, localZ));
+    const normalX = gapX * b.c + gapZ * b.s,
+      normalZ = gapZ * b.c - gapX * b.s;
+    const into = stepX * normalX + stepZ * normalZ;
+    if (into < 0) {
+      const scale = into / (normalX * normalX + normalZ * normalZ);
+      const slideX = x - normalX * scale,
+        slideZ = z - normalZ * scale;
+      if (Math.abs(slideX - player.x) + Math.abs(slideZ - player.z) < 1e-9) return;
+      if (clear(blocks, slideX, slideZ)) {
+        player.x = slideX;
+        player.z = slideZ;
+        return;
+      }
+    }
+  }
+  // At the shore or a meeting of two walls, keep only a clear component.
+  if (clear(blocks, x, player.z)) player.x = x;
+  if (clear(blocks, player.x, z)) player.z = z;
 }
 // Room-scale coordinates, in metres. The four destination indices follow the faction entrances.
 export interface CourtPoint {
@@ -147,7 +190,7 @@ export class CourtGuide {
     }
   }
   private free(a: CourtPoint, b: CourtPoint) {
-    // Walking resolves X before Z, in steps of at most 8.5 cm. Overlap the
+    // Walking uses steps of at most 8.5 cm. Overlap the
     // swept boxes by 10 cm so a stride across a sample boundary also fits.
     const steps = Math.max(2, Math.floor(distance(a, b) * 10));
     const stepX = (b.x - a.x) / steps,
@@ -156,6 +199,50 @@ export class CourtGuide {
       if (!this.clear(a.x + stepX * j, a.z + stepZ * j, stepX, stepZ)) return false;
     }
     return true;
+  }
+  /** A 74 cm service gap in the Casting House leaves 6 cm after shoulder
+   * clearance, between two rows of the district grid. When there is no
+   * clear line back to that grid, walk a local quarter-metre patch to it.
+   * Every edge sweeps the full body, even across a thin partition. */
+  private aisle(start: CourtPoint) {
+    const radius = 32,
+      side = radius * 2 + 1,
+      west = Math.round(start.x * 4) - radius,
+      top = Math.round(start.z * 4) - radius;
+    const spot = (id: number) => ({ x: (west + (id % side)) / 4, z: (top + Math.floor(id / side)) / 4 });
+    const parent = new Int32Array(side * side).fill(-1);
+    const queue: number[] = [];
+    for (let i = radius - 1; i <= radius + 1; i++)
+      for (let j = radius - 1; j <= radius + 1; j++) {
+        const id = j * side + i;
+        if (!this.free(start, spot(id))) continue;
+        parent[id] = id;
+        queue.push(id);
+      }
+    for (let read = 0; read < queue.length; read++) {
+      const here = queue[read]!;
+      const { x, z } = spot(here);
+      const join = cell(x, z);
+      if (Number.isInteger(x * 2) && Number.isInteger(z * 2) && this.next[join]! >= 0) {
+        const steps = [];
+        for (let id = here; ; id = parent[id]!) {
+          steps.push(spot(id));
+          if (parent[id] === id) break;
+        }
+        return { join, steps: steps.reverse() };
+      }
+      for (const step of [1, -1, side, -side]) {
+        const id = here + step;
+        if (parent[id] !== -1) continue;
+        const next = spot(id);
+        const halfX = (next.x - x) / 2,
+          halfZ = (next.z - z) / 2;
+        if (Math.abs(halfX) > 0.125 || !this.clear(x + halfX, z + halfZ, halfX, halfZ)) continue;
+        parent[id] = here;
+        queue.push(id);
+      }
+    }
+    return undefined;
   }
   private route(start: CourtPoint) {
     // Search outwards. The closest grid cell can sit inside a wall, and
@@ -176,8 +263,13 @@ export class CourtGuide {
             index = candidate;
           }
         }
-    if (index === -1) return [];
-    const path = [start, point(index)];
+    const path = [start];
+    if (index === -1) {
+      const aisle = this.aisle(start);
+      if (!aisle) return [];
+      path.push(...aisle.steps);
+      index = aisle.join;
+    } else path.push(point(index));
     let prior = 0;
     while (this.next[index] !== index) {
       const step = this.next[index]! - index;

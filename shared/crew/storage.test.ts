@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type CargoOrder, type CargoSlot, salvage, validGrid } from '../cargo.ts';
-import type { ItemKey } from './cargo.ts';
+import { type ItemKey, STACK_MOST } from './cargo.ts';
+import { crewKeys } from './starfarer.ts';
+import { marketDesk } from './marketDesk.ts';
+import { workshopDesk } from './workshop.ts';
 import { crewOf, now, sent, sortie } from './crewForTests.ts';
 import { orderOf, runOrder } from './crewOrder.ts';
 import { flightCargo } from './flightCargo.ts';
@@ -10,7 +13,7 @@ import { diagnose } from './medical.ts';
 import { going, muster } from './muster.ts';
 import { storeGun } from './recruitRoster.ts';
 import { sortieOf } from './sortie.ts';
-import { packSize, storageLimit } from './storage.ts';
+import { packSize, storageLimit, transfer, storageOf } from './storage.ts';
 import { rollFind } from './weaponFind.ts';
 
 const held = (board: GearBoard, item: ItemKey = 'material') =>
@@ -412,4 +415,171 @@ test('the pack of a carried casualty who dies of wounds is stowed in the hold on
     storeGun(crew, 4, 'Next purchase');
   });
   assert.deepEqual(locked(), recovered);
+});
+
+test('old oversized pack stock comes aboard intact, then splits and tops up through both desks', () => {
+  const { crew, kept, id, move, board } = desk();
+  const legacy = crew();
+  legacy.itemSerial = 1;
+  legacy.goods = [{ id: 'i1', kind: 'highGrade', count: 13, tier: 0, where: id, x: 0, y: 0 }];
+  kept.set(crewKeys('Mariner').primary, JSON.stringify(legacy));
+  assert.equal(board().storage[id]!.items.length, 0);
+  assert.equal(board().storage['vessel']!.items[0]!.count, 13);
+  const moved = move('i1', 'vessel', id);
+  assert.equal(moved.storage['vessel']!.items[0]!.count, 10);
+  assert.deepEqual(
+    moved.storage[id]!.items.map(({ id, count }) => [id, count]),
+    [['i2', 3]],
+  );
+  const file = crew();
+  transfer(file, { hold: 'vessel', cell: 0 }, id, 4);
+  transfer(file, { hold: 'vessel', cell: 0 }, id, 2);
+  const grid = storageOf(file)[id]!;
+  assert.deepEqual(
+    grid.items.map(({ count }) => count),
+    [3, 3, 3],
+  );
+  assert.ok(validGrid(grid));
+  transfer(file, { hold: id, cell: 0 }, 'vessel');
+  assert.equal(storageOf(file)['vessel']!.items[0]!.count, 13);
+  assert.deepEqual(storageOf(file)[id]!.items, []);
+  file.goods![0]!.count = 500;
+  const before = structuredClone(file);
+  assert.throws(() => transfer(file, { hold: 'vessel', cell: 0 }, id), /no room/);
+  assert.deepEqual(file, before);
+});
+
+test('topping up a deployed serial only banks the new units and never loses the deployed ones', () => {
+  const { crew, have, fly, board, id } = desk();
+  have((crew) => {
+    crew.itemSerial = 1;
+    crew.goods = [{ id: 'i1', kind: 'material', tier: 0, count: 7, where: id, x: 0, y: 0 }];
+  });
+  const original = board().storage[id]!.items[0]!;
+  const item = { ...original, count: 10, found: 3 };
+  const report = (changed: CargoSlot) =>
+    sortieOf(sortie('stack', [sent(crew().soldiers[0]!)], { cargo: [{ id, deployed: ['i1'], items: [changed] }] }));
+  for (const change of [
+    { found: 0 },
+    { found: 10 },
+    { found: 1.5 },
+    { count: 11 },
+    { kind: 'frag' as const },
+    { id: 'field-x' },
+  ]) {
+    assert.equal(report({ ...item, ...change }), null);
+  }
+  const paid = report(item)!;
+  assert.equal(fly([paid]).error, undefined);
+  assert.equal(fly([paid]).error, undefined);
+  assert.equal(held(board()), 10);
+  assert.equal(board().storage[id]!.items[0]!.count, 7);
+  assert.equal(board().storage['vessel']!.items[0]!.count, 3);
+});
+
+test('the workshop moves mixed locks without changing how much stock is protected', () => {
+  const { crew, id } = desk();
+  const file = crew();
+  file.itemSerial = 4;
+  file.goods = [
+    { id: 'i1', kind: 'material', tier: 0, count: 6, where: 'vessel', x: 0, y: 0, locked: true },
+    { id: 'i2', kind: 'material', tier: 0, count: 8, where: 'vessel', x: 1, y: 0 },
+    { id: 'i3', kind: 'material', tier: 0, count: 8, where: id, x: 0, y: 0, locked: true },
+    { id: 'i4', kind: 'material', tier: 0, count: 5, where: id, x: 1, y: 0 },
+  ];
+  transfer(file, { hold: 'vessel', cell: 0 }, id);
+  const counts = (hold: string, locked: boolean) =>
+    storageOf(file)
+      [hold]!.items.filter((item) => !!item.locked === locked)
+      .map((item) => item.count);
+  assert.deepEqual(counts(id, true), [10, 4]);
+  assert.deepEqual(counts(id, false), [10, 3]);
+  transfer(file, { hold: id, cell: 0 }, 'vessel');
+  assert.deepEqual(counts('vessel', true), [14]);
+  assert.deepEqual(counts('vessel', false), [13]);
+});
+
+test('an extraction keeps a top-up at a second desk as well as the new units carried out', () => {
+  const { crew, have, move, fly, id, board } = desk();
+  have((file) => {
+    file.itemSerial = 2;
+    file.goods = [
+      { id: 'i1', kind: 'material', tier: 0, count: 7, where: id, x: 0, y: 0 },
+      { id: 'i2', kind: 'material', tier: 0, count: 3, where: 'vessel', x: 0, y: 0 },
+    ];
+  });
+  const item = { ...board().storage[id]!.items[0]!, count: 10, found: 3 };
+  const cargo = [{ id, deployed: ['i1'], items: [item] }];
+  const report = sortieOf(sortie('return', [sent(crew().soldiers[0]!)], { cargo }))!;
+  move('i2', 'vessel', id);
+  assert.equal(fly([report]).error, undefined);
+  assert.equal(fly([report]).error, undefined);
+  assert.equal(held(board()), 13);
+  assert.equal(board().storage[id]!.items[0]!.count, 10);
+  assert.equal(board().storage['vessel']!.items[0]!.count, 3);
+});
+
+test('recovery opens another stack for excess and keeps locked finds separate', () => {
+  const { crew, have, fly, id, board, open } = desk();
+  have((file) => {
+    file.itemSerial = 1;
+    file.goods = [{ id: 'i1', kind: 'material', tier: 0, count: STACK_MOST - 1, where: 'vessel', x: 0, y: 0 }];
+  });
+  const items = [
+    { id: 'field-1', kind: 'material', tier: 0, count: 3, x: 0, y: 0 },
+    { id: 'field-2', kind: 'material', tier: 0, count: 5, x: 1, y: 0, locked: true },
+  ] as const;
+  const cargo = [{ id, deployed: [], items }];
+  const report = sortieOf(sortie('overflow', [sent(crew().soldiers[0]!)], { cargo }))!;
+  assert.equal(fly([report]).error, undefined);
+  assert.equal(fly([report]).error, undefined);
+  assert.deepEqual(crew().reports[0]!.loot, [{ item: 'material', tier: 0, count: 8 }]);
+  const hold = board().storage['vessel']!;
+  assert.ok(validGrid(hold));
+  assert.deepEqual(
+    hold.items.map(({ count, locked }) => [count, !!locked]),
+    [
+      [STACK_MOST, false],
+      [2, false],
+      [5, true],
+    ],
+  );
+  // Both desks reload the committed roster and show an aggregate across the three cells.
+  const shop = () => marketDesk(open, 'Mariner', 'tailor', now);
+  const marketCount = () => shop().items.find(({ item }) => item.kind === 'material' && item.id === 'material')!.held;
+  assert.equal(marketCount(), STACK_MOST + 7);
+  const source = board().cargo.find(({ hold, item }) => hold === 'vessel' && item === 'material')!;
+  assert.equal(source.count, STACK_MOST + 7);
+  workshopDesk(open, 'Mariner', { kind: 'move', from: source, to: id, units: 2, revision: board().revision });
+  assert.equal(marketCount(), STACK_MOST + 5);
+  assert.equal(held(board()), STACK_MOST + 7);
+  marketDesk(open, 'Mariner', 'tailor', now, { key: 'exchange/highGrade', revision: shop().revision });
+  assert.equal(marketCount(), STACK_MOST);
+  assert.equal(held(board()), STACK_MOST + 2);
+  assert.equal(held(board(), 'highGrade'), 1);
+});
+
+test('a dropped material serial loses its launch quantity once and older records retain their original rules', () => {
+  for (const launched of [undefined, 7, 10]) {
+    const { crew, have, fly, id, board } = desk();
+    have((file) => {
+      file.itemSerial = 1;
+      file.goods = [{ id: 'i1', kind: 'material', tier: 0, count: 10, where: id, x: 0, y: 0, locked: true }];
+    });
+    const pack = { id, deployed: ['i1'], items: [], ...(launched && { launchCounts: { i1: launched } }) };
+    const report = sortie('dropped', [sent(crew().soldiers[0]!)], { cargo: [pack] });
+    for (const launchCounts of [null, [], { i1: -1 }, { i1: 0 }, { i1: 11 }, { i1: 2.5 }, { i2: 3 }])
+      assert.equal(sortieOf({ ...report, cargo: [{ ...pack, launchCounts }] }), null);
+    const verified = sortieOf(report)!;
+    assert.equal(fly([verified]).error, undefined);
+    assert.equal(held(board()), launched === 7 ? 3 : 0);
+    assert.equal(crew().reports[0]!.loot, undefined);
+    if (launched === 7) {
+      const remainder = board().storage['vessel']!.items[0]!;
+      assert.equal(remainder.locked, true);
+      assert.notEqual(remainder.id, 'i1');
+      assert.equal(fly([{ ...verified, id: 'another' }]).error, undefined);
+      assert.equal(held(board()), 3);
+    }
+  }
 });

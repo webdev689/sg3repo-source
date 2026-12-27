@@ -135,3 +135,41 @@ fn supply_crates_and_ordnance_cannot_be_taken_through_a_floor_or_locker() {
     assert!(run.take_landed());
     assert!(run.collect_supplies());
 }
+
+#[test]
+fn two_commanders_combining_the_same_ground_pile_and_private_alloy_pay_each_unit_once() {
+    let (mut run, mut finds) = room();
+    let entry = Find { kind: Kind::Alloy, count: 2, container: None, fixed: None, ..finds.all[0] };
+    finds.all = Arc::new(alloc::vec![entry; 3]);
+    finds.hide(1);
+    let source = r#"{"packs":[{"width":2,"height":1,"items":[]},{"width":2,"height":1,"items":[]}],"weapons":[],
+       "supplies":[{"id":"field","kind":"alloy","count":1,"tier":0,"limit":10,"width":2,"height":1,"yield":[1,0,0]}]}"#;
+    finds.load(&parse(source).unwrap(), &[0, 1]).unwrap();
+    let private = finds.stock.one("alloy", "field-0-4-0".into(), 9, 0).unwrap();
+    assert!(finds.packs[0].stow(private));
+    finds.take(&run, 0);
+    let take = (finds.seats[0].revision << 17) | (1 << 15) | 256;
+    finds.order(&mut run, 0, take);
+    finds.order(&mut run, 0, take);
+    assert_eq!(finds.haul(Kind::Alloy), 10);
+    let left = finds.seats[0].get(0).unwrap();
+    assert_eq!(left.grid.items[0].count, 1);
+    assert_eq!(left.taken, None);
+    let mut text = Text::default();
+    let mut out = Writer::new(&mut text);
+    out.open("", "{");
+    run.loot.write(&mut out);
+    out.close("}");
+    let feed = parse(&text.0).unwrap();
+    let receipts = rows(feed.get("loot").unwrap(), "receipts").unwrap();
+    assert_eq!(receipts[0].get("count").unwrap().number(), Some(1.));
+    for id in 0..3 {
+        let mut pile = finds.stock.search(&entry, id, 1, 0).unwrap();
+        assert!(cargo::apply((1 << 15) | 256, &mut finds.packs[1], Some(&mut pile), |_| None));
+    }
+    assert_eq!(finds.packs[1].items[0].count, 6);
+    assert_eq!(finds.haul(Kind::Alloy), 15);
+    let back = (finds.seats[0].revision << 17) | (1 << 15) | 128 | 8;
+    finds.order(&mut run, 0, back);
+    assert_eq!(finds.haul(Kind::Alloy), 6);
+}

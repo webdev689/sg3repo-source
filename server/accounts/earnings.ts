@@ -74,7 +74,9 @@ function gained({ flown = [] }: Earnings, said: Readonly<Record<string, unknown>
 function unarmed({ weapon: _weapon, team, ...sortie }: Sortie, credits: number): Sortie {
   const cargo = sortie.cargo?.map((pack) => ({
     ...pack,
-    items: pack.items.filter(({ id }) => !id.startsWith('field-') || id.startsWith('field-scrap')),
+    items: pack.items
+      .filter(({ id }) => !id.startsWith('field-') || id.startsWith('field-scrap'))
+      .map(({ found, ...item }) => (found ? { ...item, count: item.count - found } : item)),
   }));
   return { ...sortie, credits, ...(cargo && { cargo }), team: team.map((one) => ({ ...one, shots: 0 })) };
 }

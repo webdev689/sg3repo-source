@@ -114,7 +114,7 @@ export class OpenGround extends Samples {
   readonly room: Uint8Array;
   /** How high whoever walks stands at each sample: on the ground, or on the deck of a bridge over it. */
   readonly floors: Float64Array;
-  /** Where nobody walks, as `shut` has it but for the decks. */
+  /** Closed to planned routes, as `shut` has it but for the decks. */
   readonly closed: Uint8Array;
   /** Where something solid stands between two samples: 1 is on the way to the next one east, 2 to the next south. */
   private readonly parted: Uint8Array;
@@ -124,7 +124,7 @@ export class OpenGround extends Samples {
   /** Roofed spaces are walkable, but no pad, nest or vehicle lands in one. */
   private readonly covered: Uint8Array;
   constructor(region: Region, centre: XZ, parts: readonly FieldPart[], extent = radius) {
-    super(region, centre, extent);
+    super(region, centre, extent, true);
     this.covered = new Uint8Array(this.side * this.side);
     this.centre = centre;
     [this.room, this.parted] = [new Uint8Array(this.side * this.side), new Uint8Array(this.side * this.side)];
@@ -155,7 +155,7 @@ export class OpenGround extends Samples {
       }
       this.block(part);
     }
-    // Nobody steps up or down the side of a deck.
+    // Planned routes never require a drop off a bridge or a climb back up.
     for (const id of decked)
       for (const [i, j] of sideways) {
         const next = this.step(id, i, j);

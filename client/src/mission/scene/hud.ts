@@ -4,7 +4,7 @@ import { foePin, rideHud } from './rideHud.ts';
 import { called, gunned, mountOf, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
-import { fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
+import { dropReturn, fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
 import { replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
@@ -172,6 +172,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
   const climb = run.p.motion?.ledge !== 0 && obstacle;
   const swapGun = swapAction(run.rack, touchMode, padMode);
+  const returnHint = dropReturn(s, p.z, !!profile.drill);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
   const waiting = handsFull(run) ? undefined : landedNear(run);
   const door = handsFull(run) ? undefined : hatchHint();
@@ -199,6 +200,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     hint(use + '   Replay recorder');
   } else if (swapGun) {
     hint(swapGun);
+  } else if (returnHint) {
+    hint(returnHint);
   } else if (climb) {
     hint(climb);
   } else if (current) {

@@ -151,9 +151,11 @@ and homes with gardens. An overrun one is broken towards its heart.
 ## Where a soldier can walk
 
 `footing(region)` (`footing.ts`) says whether a point is a mountainside, in 2 m squares: steeper than 0.85 rise over run
-and taller than a 3 m bank. Mountains are shut to whoever is on foot, and no squad lands on one; roads and footpaths go
-through ([[Mountains Cannot Be Climbed or Landed On]]). The survey's walk and both missions keep to it, and the land
-turns to bare rock at about the same slope.
+and taller than a 3 m bank. Landing and route planning keep clear of those squares
+([[Mountains Cannot Be Climbed or Landed On]]). A soldier on foot can cross a flat shoulder inside one, descend
+or scramble up a rise of up to 1.15 m per metre travelled. The room checks the actual ground underfoot and any
+solid above it. A square marked as deep water or outside the map offers no footing of its own.
+The room also checks the depth between samples. A soldier can wade half a metre below the surface and walk back out.
 
 The rocks and the pieces of a yard are solid as they are drawn: `structures.ts` runs the same makers and keeps the
 boxes. So detail added to a piece stays inside its outer box, and a rock's finer sides (`rocks.ts`) inside the outline
@@ -162,8 +164,10 @@ it was laid out by. Both are drawn by the finish in [[GPU Drawing]].
 A road's bridge is solid too. `decks.ts` makes its deck of flat boxes as wide as the road, which begin 2 m in from each
 end, where the ground is level with them, so nobody trips on one. `land/decks.rs` finds them again, and gives one point
 two floors: the deck for whoever is on it or over it, and the ground for whoever is under it. Creatures, soldiers,
-drivers and players all cross, and a mission is planned over its bridges. A deck's side stops a body and a hull, as a
-mountain does: under many decks is a strip of bank with no way out. Nobody gets out of a vehicle over the side either.
+drivers and players all cross, and a mission is planned over its bridges. A player on foot can jump or walk off
+onto a connected bank and take the landing ([[The Soldier's Body and Moves]]). A high drop over a trapped bank
+still has a guard, as do deep water and the survey edge. Vehicles and planned routes keep to the bridge.
+Crossed amber bars and red lamps on short posts mark the survey edge on land.
 
 ## What breaks
 

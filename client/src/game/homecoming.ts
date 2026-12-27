@@ -10,7 +10,7 @@ import { insignia } from '../mission/insignia.ts';
 import { drawCaption } from '../mission/scene/dialogueHud.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
 import { street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
-import { clear, cityGuide, wardAt } from './courtGuide.ts';
+import { clear, cityGuide, courtStep, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
 import { CourtActors, LANDINGS, landing } from './courtActors.ts';
 import { CommanderPlates } from './commanderPlates.ts';
@@ -252,13 +252,12 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
         sine = Math.sin(player.yaw);
       const n = Math.ceil(distance / 0.085);
       for (let i = 0; i < n; i++) {
-        const x = player.x + ((frame.x * cosine + frame.z * sine) * distance) / n;
-        const z = player.z + ((frame.x * sine - frame.z * cosine) * distance) / n;
-        if (clear(city.blocks, x, player.z)) player.x = x;
-        if (clear(city.blocks, player.x, z)) player.z = z;
+        const stepX = ((frame.x * cosine + frame.z * sine) * distance) / n;
+        const stepZ = ((frame.x * sine - frame.z * cosine) * distance) / n;
+        courtStep(city.blocks, player, stepX, stepZ);
       }
       const stride = Math.floor(player.bob / TURN - 0.75);
-      player.bob += distance * 3.16 * Math.hypot(frame.x, frame.z);
+      player.bob += 3.16 * Math.hypot(player.x - before.x, player.z - before.z);
       // A foot lands as the eye is lowest.
       if (Math.floor(player.bob / TURN - 0.75) > stride) frame.hear?.('court.step');
     }

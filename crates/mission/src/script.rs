@@ -99,8 +99,6 @@ impl Run {
             self.sound("equip");
             self.pose(Action::Equip);
             self.enter(Step::Breach);
-        } else if self.has_rack() {
-            self.swap_at_rack();
         } else if self.step == Step::Heavy && thrown.is_some_and(|near| near < 2.8) {
             self.blade = crate::blade::Blade::default();
             self.cancel_burst();
@@ -111,6 +109,8 @@ impl Run {
             self.sound("equip");
             self.thrown = None;
             self.enter(if self.profile.drill { Step::Throw } else { Step::Vault });
+        } else if self.has_rack() {
+            self.swap_at_rack();
         } else if self.step == Step::Pad && self.route_clear() && self.near(0.0, -101.0) < 3.45 {
             self.enter(Step::Siege);
         } else if self.step == Step::Repair {

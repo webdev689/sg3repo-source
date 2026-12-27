@@ -19,7 +19,13 @@ test('the flight survey carries the actual peaks and aerials beyond the Chain Ri
   });
   assert.ok(made.kind === 'conquest');
   const { region, land } = groundFor(made, null);
-  const { west, north, heights } = made.plan.ground;
+  const { west, north, heights, shut } = made.plan.ground;
+  // The mission header is six words, followed by signed centimetres and then one flag per sample.
+  const flags = land.subarray(24 + heights.length * 2, 24 + heights.length * 3);
+  assert.ok(shut.includes(1), 'this survey must contain mountains');
+  for (const [id, kind] of shut.entries()) {
+    assert.equal(flags[id]! & 9, kind === 1 ? 9 : Number(kind > 0), 'only a cliff permits a local foothold');
+  }
   const high = peaksOf(land, west, north);
 
   // On the original departure this ridge was outside the playable survey. The summit inside it exceeds i16 cm.

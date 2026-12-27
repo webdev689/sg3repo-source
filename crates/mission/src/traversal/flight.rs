@@ -86,6 +86,22 @@ impl super::Motion {
         self.height += 0.08;
     }
 
+    /// A jump or pack burn pays only the net drop, even under a low beam. For a free
+    /// fall or blast, recover the apex and exclude the fraction of a tick below the floor.
+    pub(super) fn landing_damage(&self, floor: f64) -> f64 {
+        const SAFE: f64 = 3.;
+        const PER_METRE: f64 = 12.;
+        if self.velocity >= 0. {
+            return 0.;
+        }
+        let start = if self.kind == super::Travel::Fall {
+            self.height + self.velocity * self.velocity / (2. * GRAVITY)
+        } else {
+            self.origin[1]
+        };
+        libm::round(crate::maths::max(0., start - floor - SAFE) * PER_METRE)
+    }
+
     pub(super) fn advance_flight(&mut self, floor: f64) {
         use super::Travel;
         if self.kind != Travel::Fall {

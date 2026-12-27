@@ -75,8 +75,9 @@ export function recoveredStock(items: CargoGrid['items']) {
   const stock = { medkit: 0, repairTool: 0, frag: 0 };
   const goods: Parcel[] = [];
   for (const item of items) {
-    const { id, kind, count, tier } = item;
-    if (!id.startsWith('field-')) continue;
+    const { id, kind, tier } = item;
+    const count = id.startsWith('field-') ? item.count : item.found;
+    if (!count) continue;
     if (kind === 'medkit' || kind === 'repairTool' || kind === 'frag') stock[kind] += count;
     else if (isStock(item)) goods.push({ item: item.kind, tier, count });
   }

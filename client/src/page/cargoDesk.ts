@@ -3,6 +3,9 @@ import {
   type CargoOrder,
   type CargoSlot,
   firstFit,
+  transferFit,
+  materialLimit,
+  stackSpace,
   fitAt,
   footprint,
   moveCargo,
@@ -38,6 +41,7 @@ export function cargoDesk(
   let placing = false;
   let suppressClick = false;
   let returnFocus: string | undefined;
+  let mergedInto: string | undefined;
   let origin: HTMLButtonElement;
   const aboard = data.materials !== undefined;
   root.insertAdjacentHTML('beforeend', cargoDialog(aboard));
@@ -96,6 +100,8 @@ export function cargoDesk(
     });
     const items = buttons();
     const same = items.find((b) => itemOf(b).slot.id === target);
+    const merged = !same && mergedInto && items.find((button) => itemOf(button).slot.id === mergedInto);
+    mergedInto = undefined;
     const scrap =
       before &&
       !same &&
@@ -108,7 +114,7 @@ export function cargoDesk(
           slot.y === before.slot.y
         );
       });
-    const current = same ?? (scrap || items[0]);
+    const current = same ?? (merged || scrap || items[0]);
     select(current && itemOf(current));
     if (focused) {
       const again =
@@ -122,7 +128,9 @@ export function cargoDesk(
       const old = before.slot;
       if (!!old.locked !== !!slot.locked) say(slot.locked ? 'Locked. Extraction is still required.' : 'Unlocked.');
       else if (before.bay.key !== bay.key) say(`${cargoName(data, slot)} moved to ${bay.name}.`);
-    } else if (scrap)
+      else if (slot.count < old.count) say(`Moved ${old.count - slot.count} · ${slot.count} remaining here.`);
+    } else if (merged) say(`${cargoName(data, slot)} combined · ${slot.count} in ${bay.name}.`);
+    else if (scrap)
       say(
         bay.key === 'source'
           ? 'Materials left at the source. Move them to your pack.'
@@ -140,13 +148,17 @@ export function cargoDesk(
       return say();
     if (move.to === 'source' && move.from === 'pack' && selected?.slot.locked)
       return say('Unlock this item before leaving it behind.');
-    if (!moveCargo(grids(), move)) return say('That space is occupied or too small.');
+    const shown = grids();
+    const next = moveCargo(shown, move);
+    if (!next) return say('That space is occupied or too small.');
+    const previousCounts = new Map(shown[move.to]!.items.map((item) => [item.id, item.count]));
+    mergedInto = next[move.to]!.items.find((item) => item.count > (previousCounts.get(item.id) ?? item.count))?.id;
     send({ ...move, action: 'move' });
   }
   function transfer({ bay, slot }: Selection) {
     const other = data.lockers.find((b) => b !== bay && !b.fixed);
     if (!other || bay.fixed) return;
-    const position = firstFit(other.grid, slot);
+    const position = transferFit(other.grid, slot, other.key);
     if (!position) return say('No space available. Rearrange the destination first.');
     submit({ from: bay.key, to: other.key, item: slot.id, x: position.x, y: position.y, turned: !!position.turned });
   }
@@ -182,11 +194,28 @@ export function cargoDesk(
     }
     if (button.hasAttribute('data-n')) {
       const current = itemOf(button);
+      if (
+        placing &&
+        selected &&
+        !confirming &&
+        selected.bay !== current.bay &&
+        !current.bay.fixed &&
+        !event.shiftKey &&
+        event.detail === 1 &&
+        stackSpace(selected.slot, current.slot, current.bay.key)
+      ) {
+        const { x, y, turned } = current.slot;
+        return submit({ from: selected.bay.key, to: current.bay.key, item: selected.slot.id, x, y, turned: !!turned });
+      }
       select(current);
       if (event.shiftKey || event.detail === 2) return transfer(current);
       if (!current.bay.fixed) {
         placing = true;
-        say('Tap a free cell to place here or transfer. Drag for exact placement.');
+        say(
+          materialLimit(current.slot)
+            ? 'Tap a matching stack in the other grid or a free cell.'
+            : 'Tap a free cell to place here or transfer. Drag for exact placement.',
+        );
       }
       return;
     }
@@ -213,16 +242,21 @@ export function cargoDesk(
   function placement(x: number, y: number): CargoMove | undefined {
     preview?.remove();
     if (!drag) return;
-    const grid = root.ownerDocument.elementFromPoint(x, y)?.closest<HTMLElement>('[data-grid]');
+    const over = root.ownerDocument.elementFromPoint(x, y);
+    const grid = over?.closest<HTMLElement>('[data-grid]');
     if (!grid || !body.contains(grid)) return;
     const to = data.lockers[Number(grid.dataset['grid'])]!;
     if (to.fixed) return;
     const rect = grid.getBoundingClientRect();
     const cell = rect.width / to.grid.width;
-    const { slot, bay, turned, u, v } = drag;
+    const { slot, bay, u, v } = drag;
+    const button = over?.closest<HTMLButtonElement>('.cgSlot');
+    const hovered = button && itemOf(button).slot;
+    const matching = hovered && stackSpace(slot, hovered, to.key) ? hovered : undefined;
+    const turned = matching ? !!matching.turned : drag.turned;
     const size = footprint(slot, turned);
-    const left = Math.round((x - rect.left) / cell - size.width * u);
-    const top = Math.round((y - rect.top) / cell - size.height * v);
+    const left = matching?.x ?? Math.round((x - rect.left) / cell - size.width * u);
+    const top = matching?.y ?? Math.round((y - rect.top) / cell - size.height * v);
     const move = { from: bay.key, item: slot.id, to: to.key, x: left, y: top, turned };
     const valid = !(to.key === 'source' && bay.key === 'pack' && slot.locked) && !!moveCargo(grids(), move);
     preview = root.ownerDocument.createElement('i');
@@ -239,7 +273,7 @@ export function cargoDesk(
       height: size.height * cell + 'px',
     });
     grid.append(preview);
-    say(valid ? 'Release to place · R rotates' : 'No fit · Release to cancel');
+    say(valid ? (matching ? 'Release to combine' : 'Release to place · R rotates') : 'No fit · Release to cancel');
     return valid ? move : undefined;
   }
   body.onpointerdown = (event) => {

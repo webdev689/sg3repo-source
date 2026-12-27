@@ -4,6 +4,8 @@ import type { Camera } from '../render/g.ts';
 import { prefs, g, run } from './frame.ts';
 import { abs, cos, ease, hypot, min, pi, sin, stores } from './shared.ts';
 import { ring } from './ring.ts';
+import { dropLane } from './guidance.ts';
+import { pressureGate } from './stations.ts';
 import { hashFloat } from './smoke.ts';
 import { fieldDrop } from './support.ts';
 import { boostRelay } from './traversal.ts';
@@ -251,7 +253,25 @@ export function aperture() {
       );
     }
   }
-  if (['awaken', 'boss'].includes(run.step))
+  // The delivery collar is open behind the pilot. Mark its working range
+  // on the deck and keep the forward interlock visible until collection.
+  if (['survivors', 'throw', 'inbound', 'heavy', 'vault'].includes(run.step)) {
+    const locked = run.step !== 'vault';
+    g.cache(
+      'drop-collar',
+      () => {
+        const { near, far } = dropLane;
+        for (const side of [-1, 1]) {
+          g.box(2.14 * side, 0.014, (near + far) / 2, 0.09, 0.014, near - far, '#bf853e');
+          for (const z of [near, far]) g.box(1.65 * side, 0.015, z, 1.06, 0.014, 0.11, '#ffcc77');
+        }
+        if (!locked) pressureGate(g, -53.2, false);
+      },
+      locked ? 'drop' : 'enter',
+    );
+    if (locked) pressureGate(g, -53.2, true);
+  }
+  if (['awaken', 'boss', 'exit'].includes(run.step))
     g.cache('seal-inner', () => {
       g.box(0, 2.5, -51.7, 8.2, 5.1, 0.3, '#1a2731');
       for (let j = 0; j < 9; j++) {

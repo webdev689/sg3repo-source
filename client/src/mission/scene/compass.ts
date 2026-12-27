@@ -10,7 +10,7 @@ import { angle, clamp } from './shared.ts';
 import { firstContact } from './contactHud.ts';
 import { missionOf, missionPins } from './missionHud.ts';
 import { squadPins } from './squadHud.ts';
-import { launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transit } from './guidance.ts';
+import { airlockExit, launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transit } from './guidance.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { passage, routeLength, transitTurn } from './passage.ts';
 import { yardGuide } from '../repairs.ts';
@@ -104,7 +104,7 @@ export function navigation(run: Run, target = -1, drill = false) {
     ready = s === 'heavy' && distance(thrown.x, thrown.z) < 2.8;
     if (s === 'inbound' || age >= 0.42) add(thrown.x, thrown.z);
   } else if (s === 'exit') {
-    if (!run.host.length || age >= 4.23) add(0, -84);
+    if (!run.host.length || age >= 4.23) add(0, airlockExit);
   } else if (s === 'vault') add(0, -55);
   else if (s === 'boss' && boss) threat(boss, 'boss');
   else if (s === 'strafe') add(0, ringZ);

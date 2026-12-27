@@ -46,7 +46,7 @@ const TRAP = [-0.06, 0, 0.06, 0, 0.04, 0.074, -0.04, 0.074];
 const RIFLE = [-0.118, 0.016, -0.075, 0.022, -0.07, 0.03, 0.01, 0.03, 0.012, 0.02, 0.125, 0.02, 0.125, 0.008, 0.045, 0.006, 0.04, -0.004,
   0.008, -0.004, 0.002, -0.036, -0.018, -0.036, -0.014, -0.004, -0.032, -0.004, -0.044, -0.034, -0.064, -0.034, -0.052, -0.002, -0.075, -0.004,
   -0.118, -0.026];
-const SPLINTS = [[0.0, 0.0, 0.05, 0.345, 0.018], [-0.085, 0.01, 0.04, 0.235, -0.055], [0.08, -0.02, 0.037, 0.2, 0.06],
+const SPLINTS = [[0.0, 0.0, 0.057, 0.345, 0.018], [-0.085, 0.01, 0.04, 0.235, -0.055], [0.08, -0.02, 0.037, 0.2, 0.06],
   [-0.03, -0.055, 0.03, 0.16, -0.02], [0.045, -0.06, 0.024, 0.115, 0.02]];
 
 const ITEMS = {
@@ -54,20 +54,25 @@ const ITEMS = {
     const face = octagon(x, y, 0.172);
     // A milled edge, a chamfered rim, and a sunk field round the mark.
     const mill = z > -0.02 && fract((x + y) * 30) < 0.35 && face > -0.012;
-    put(max(face, abs(z) - 0.032, (face + abs(z) + 0.004) * 0.7071 - 0.0055), GOLD + paint(mill));
+    put(max(face, abs(z) - 0.032, (face + abs(z) + 0.004) * 0.7071 - 0.0055), GOLD + paint(mill || (z < -0.027 && abs(face + 0.021) < 0.005)));
     cut(max(octagon(x, y, 0.133), z + 0.016, -z - 0.09));
     put(max(octagon(x, y, 0.134), abs(z + 0.012) - 0.006), GOLD + DARK);
     put(prism(x + 0.001, y, z, TICK, -0.034, -0.012), GOLD + LIGHT * 0.5);
   } },
   alloy: { turn: [0.4, 0.6, 0], solid(x, y, z) {
     for (const [v, d] of [[-0.09, -0.074], [-0.09, 0.074], [-0.013, 0]]) {
-      const X = x + 0.008, Y = y - v, Z = z - d;
-      put(max(prism(Z, Y, X, TRAP, -0.145, 0.145), abs(X) + Y * 0.3 - 0.145) - 0.001, BAR);
+      const X = x + 0.018, Y = y - v - 0.037, Z = z - d;
+      put(max(prism(Z, Y, X, TRAP, -0.145, 0.145), abs(X) + Y * 0.3 - 0.145) - 0.001, BAR + (Y > 0.056 ? LIGHT * 0.48 : 0));
+      // Two reference cuts and a cold rolled lip on the face of each ingot.
+      if (Z < -0.033 && Y > 0.01 && Y < 0.059) {
+        const groove = abs(abs(X + 0.075 - Y * 0.42) - 0.016) - 0.005;
+        if (groove < 0) cut(box(X, Y - 0.035, Z + 0.056, 0.13, 0.021, 0.012, 0.001));
+      }
       // The foundry's stamp, sunk in the top: a long bar between two short ones.
       if (Y > 0.05) for (const [u, w] of [[-0.078, 0.008], [0, 0.044], [0.078, 0.008]]) cut(box(X - u, Y - 0.079, Z, w, 0.009, 0.017, 0));
     }
   } },
-  shards: { turn: [0.25, 0.26, 0], solid(x, y, z) {
+  shards: { turn: [0.37, 0.2, -0.08], solid(x, y, z) {
     const Y = y + 0.165;
     for (const [u, d, wide, high, lean] of SPLINTS) {
       const t = Y / high, X = x - u - lean * t, Z = z - d, a = 0.45 + u * 9, c = cos(a), s = sin(a);
@@ -88,10 +93,12 @@ const ITEMS = {
     const notch = y > 0 && box(x - 0.1, y - h, z, 0.006, 0.012, 0.2, 0) < 0;
     let k = WRAP;
     if (seam > 0) k = WRAP + (cell(x) % 2 ? DARK : LIGHT * 0.4);
-    if (y > 0.158 && abs(x - 0.088) < 0.0062) k = ORANGE + LIGHT * 0.6;
+    if (y > 0.139 && abs(x - 0.088) < 0.0062) k = ORANGE + LIGHT * 0.6;
     if (z < 0 && seam < 0) {
       if (plus(x, y + 0.0, 0.07, 0.024) < 0) k = CHALK + LIGHT;
-      if (y > 0.107 && y < 0.139) k = BAND + (grade(x, -round(W * 0.25)) ? 0.45 : LIGHT * 0.5);
+      if (cell(y) === -10 && abs(x) < 0.097) k = WRAP + LIGHT;
+      if (cell(y) === -14 && abs(x) > 0.075) k = WRAP + DARK;
+      if (y > 0.094 && y < 0.139) k = BAND + (grade(x, -round(W * 0.20)) ? 0.45 : LIGHT * 0.5);
       if (abs(y + 0.116) < 0.0125 && abs(x) < 0.047) k = CHALK + (cell(x) % 2 ? 0.45 : LIGHT);
     }
     if (!notch) put(max(abs(x) - w, abs(y) - h + teeth, abs(z) - thick) * 0.5, k);
@@ -101,7 +108,7 @@ const ITEMS = {
     // Five rows of cast lugs with deep grooves between.
     const row = fract((Y + 0.13) / 0.052), col = fract(a / 0.72 + 0.5);
     const groove = max(abs(row - 0.5) > 0.38 ? 0.014 : 0, abs(col - 0.5) > 0.4 ? 0.014 : 0);
-    put((l - 0.124 + (abs(Y) < 0.115 ? groove : 0.006)) * 0.62, SHELL + paint(groove > 0));
+    put((l - 0.124 + (abs(Y) < 0.115 ? groove : 0.006)) * 0.62, SHELL + (groove ? DARK : LIGHT * 0.42));
     put(max(len2(x, z) - 0.052, abs(y - 0.082) - 0.017) - 0.002, BRASS);
     put(max(len2(x, z) - 0.036, abs(y - 0.113) - 0.022) - 0.002, STEEL);
     // The spoon: over the top, then down its left side, standing off the shell.
@@ -110,7 +117,7 @@ const ITEMS = {
     put(max(abs(sx) - 0.0145, abs(y - 0.045) - 0.104, abs(z) - 0.024) * 0.7, PLATE + LIGHT * 0.4);
     // The pin and its ring.
     put(limb(x, y, z, 0.03, 0.118, -0.03, 0.078, 0.118, -0.03, 0.007), STEEL);
-    put(len2(len2(x - 0.118, y - 0.108) - 0.037, z + 0.03) - 0.0125, PLATE + LIGHT * 0.4);
+    put(len2(len2(x - 0.118, y - 0.108) - 0.037, z + 0.03) - 0.014, PLATE + LIGHT * 0.4);
   } },
   ammo: { turn: [0, 0.13, 0], solid(x, y, z) {
     const X = abs(x);
@@ -127,11 +134,11 @@ const ITEMS = {
     put(len3(X - 0.16, y + 0.07, z + 0.086) - 0.0062, PLATE);
     put(box(x, y - 0.072, z, 0.184, 0.0165, 0.087, 0.003), PLATE);
     const b = BAND + (grade(x, -round(W * 0.17)) ? 0.45 : LIGHT * 0.4);
-    put(box(x, y - 0.072, z + 0.004, 0.084, 0.0105, 0.087, 0), b);
+    put(box(x, y - 0.072, z + 0.004, 0.084, 0.015, 0.087, 0), b);
     put(box(x, y - 0.1, z, 0.178, 0.014, 0.08, 0.006), OLIVE + (wear ? LIGHT * 0.7 : 0));
     // Latches, their orange clips below.
     put(box(X - 0.115, y - 0.056, z + 0.093, 0.021, 0.031, 0.01, 0.003), PLATE + paint(abs(y - 0.058) < 0.0035));
-    put(box(X - 0.115, y - 0.017, z + 0.091, 0.0135, 0.0125, 0.01, 0.002), ORANGE);
+    put(box(X - 0.115, y - 0.017, z + 0.091, 0.0155, 0.0165, 0.01, 0.002), ORANGE + LIGHT);
   } },
   weapon: { turn: [0, 0.13, 0], solid(x, y, z) {
     const X = abs(x), Y = y + 0.012;
@@ -144,8 +151,12 @@ const ITEMS = {
     put(box(X - 0.092, Y - 0.056, z + 0.052, 0.015, 0.02, 0.011, 0.002), BRASS + paint(abs(Y - 0.052) < 0.003));
     // The rifle in relief on its lid.
     put(prism(x, Y - 0.004, z, RIFLE, -0.055, -0.03), CHALK + LIGHT * 0.3);
+    for (const side of [-1, 1]) {
+      put(box(x - side * 0.142, Y + 0.003, z + 0.05, 0.006, 0.031, 0.005, 0.001), BRASS + LIGHT);
+      put(box(x - side * 0.092, Y - 0.049, z + 0.062, 0.017, 0.009, 0.004, 0.001), AMBER);
+    }
     // Its handle.
-    put(max(box(x, Y - 0.092, z, 0.05, 0.026, 0.012, 0.008), -box(x, Y - 0.086, z, 0.034, 0.017, 0.05, 0.004)), RUBBER);
+    put(max(box(x, Y - 0.092, z, 0.05, 0.026, 0.012, 0.008), -box(x, Y - 0.086, z, 0.034, 0.017, 0.05, 0.004)), PLATE);
   } },
   // The Repair Drill as it is in the hand (`mission/utility/tool`), from the side: a cell is too narrow for its whole bit, so that is shorter.
   repair: { turn: [0, 0, 0], solid(x, y, z) {
@@ -169,13 +180,15 @@ const ITEMS = {
     // The grade let into its side, a lamp before it, the vent at its back.
     const b = BAND + (grade(x, 12) ? 0.45 : LIGHT * 0.4);
     put(box(x - 0.131, Y - 0.012, z + 0.052, 0.042, 0.0185, 0.004, 0.001), RUBBER);
-    put(box(x - 0.131, Y - 0.012, z + 0.056, 0.0345, 0.0105, 0.003, 0.001), b);
-    put(box(x - 0.071, Y - 0.054, z, 0.0125, 0.0125, 0.02, 0.002), CYAN);
+    put(box(x - 0.131, Y - 0.012, z + 0.056, 0.0345, 0.0145, 0.003, 0.001), b);
+    put(box(x - 0.071, Y - 0.054, z, 0.014, 0.017, 0.02, 0.002), CYAN);
     put(box(x - 0.186, Y + 0.002, z, 0.0045, 0.038, 0.036, 0.001), RUBBER + paint(cell(y) % 2 === 0));
     // Grip, trigger and its guard.
     const gx = x - 0.118 - (0.02 - y) * 0.26;
     put(box(gx, y + 0.092, z, 0.027, 0.078, 0.024, 0.008), RUBBER + paint(fract(y * 38) < 0.36 && gx > -0.012));
     put(box(gx + 0.003, y + 0.166, z, 0.033, 0.011, 0.028, 0.004), STEEL);
+    put(box(x - 0.164, y + 0.168, z, 0.037, 0.014, 0.033, 0.004), PLATE);
+    put(box(x - 0.164, y + 0.168, z + 0.033, 0.022, 0.006, 0.003, 0.001), AMBER);
     put(limb(x, y, z, 0.083, -0.022, 0, 0.076, -0.056, 0, 0.0068), PLATE);
     put(max(abs(len2(x - 0.082, y + 0.032) - 0.036) - 0.0045, abs(z) - 0.008, y + 0.022), YELLOW);
   } },
@@ -189,7 +202,7 @@ function drawn({ turn, solid }) {
     rows: W, flat: W / SPAN, middle: [W / 2, W / 2], fire: [2, 1, -2], solid: (x, y, z) => solid(...into(m, x, y, z)),
   }).map((q) => {
     if (!q) return 0;
-    const step = clamp(floor(min(15, pow(q.tone * 1.18, 0.86) * 16.8) / 2), 0, 7);
+    const step = clamp(floor(min(15, pow(q.tone * 1.30, 0.80) * 16.8) / 2), 0, 7);
     return parseInt((q.k === BAND ? BANDS[TIER] : RAMPS[q.k]).split(' ')[step] + 'ff', 16);
   });
 }

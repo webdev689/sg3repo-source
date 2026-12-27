@@ -104,7 +104,7 @@ export const ART = {
   'ordnance/film/barrage': ['ordnance-film/barrage.webm', 'b1cc93a9cc5ea7df84e7a9f7736b957af8276eeb8879fcfa559bb07317c32511', 592359],
   'ordnance/film/walking': ['ordnance-film/walking.webm', '257f0917798cce518a18ceec4d159039cc7c15fb3198b08c227486753b36ab2c', 580999],
   'ordnance/film/railcannon': ['ordnance-film/railcannon.webm', 'fd601ace59d528cda5ed2531f79d15045e8aab28e878750aa57c982a640ec60a', 577263],
-  'mission/items/icons': ['derived/items/icons.png', 'b72826fe0a8b2bb32d0be744305a26c5cb41a893f49af91318b1735306755c20', 14957],
+  'mission/items/icons': ['derived/items/icons.png', '6ee7c4f633fb59d2d21fc2f3f2e458a67cc191e014eb80dfe497df6bfc386713', 48504],
   'mission/ordnance/soldier': ['derived/ordnance/soldier.bin', '7568d883ac1199604c93b3b468ecc4da0fb64c68325be1d9be7745034561d555', 4329584],
   'mission/ordnance/travel': ['derived/ordnance/travel.bin', 'b6aace2144de441d8e00dbf593ddb681b8ccd90accef432e184de9487b6bce31', 4042390],
   'mission/field/fireteams': ['derived/raum/fireteams.png', '8cab3c6db2a5fa4cddd67043564b7896f0e158415395deed2e499aa0b1920240', 657458],

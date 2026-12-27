@@ -71,6 +71,9 @@ impl Run {
         let held = &self.burdened(held);
         if !self.rescue_locked() {
             self.motion(dt, held);
+            if self.dead {
+                return;
+            }
         }
         self.work_operation(held.interact, dt);
         self.mend(held);
@@ -283,7 +286,7 @@ impl Run {
             let (x, z) = self.blade_approach(x, z);
             self.ground_move(x, z);
         }
-        if self.stage.combat && !self.player.motion.climbing() {
+        if self.stage.combat && !self.player.motion.climbing() && self.player.hp > 0. {
             self.stores();
         }
         let me = &mut self.player;
