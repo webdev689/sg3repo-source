@@ -277,6 +277,20 @@ fn a_returned_custom_kit_keeps_its_foundry_and_optic_until_taken_back() {
 }
 
 #[test]
+fn a_longwatch_left_on_the_wall_with_its_old_fourth_sight_keeps_the_file_and_its_scope() {
+    let mut file = issued(0).saved.unwrap();
+    for variant in [4, 5] {
+        let old = Loadout { sight: 3, ..Loadout::new(Gun::Dorset, variant, 0).unwrap() };
+        file.intro.as_mut().unwrap().rack_fits = vec![old];
+        assert!(file.json().contains(&format!(r#""variant":{variant},"sight":3"#)));
+        let read = file.normalized().expect("the commander is still read");
+        let scope = Loadout::new(Gun::Dorset, variant, 0).unwrap();
+        let hung = [scope].into_iter().filter(|kit| *kit != stock(71)[variant as usize]).collect::<Vec<_>>();
+        assert_eq!(read.intro.unwrap().rack_fits, hung);
+    }
+}
+
+#[test]
 fn a_corrupt_wall_cannot_duplicate_a_carried_kit_a_mount_or_an_illegal_sight() {
     let mut file = issued(0).saved.unwrap();
     let returned = Loadout::new(Gun::Jovian, 4, 3).unwrap();

@@ -35,6 +35,8 @@ code:
   - client/src/mission/arms/blade.ts
   - client/src/mission/arms/blade.test.ts
   - client/src/mission/arms/bladeAtlas.ts
+  - client/src/mission/arms/hands.ts
+  - client/src/mission/arms/throws.ts
   - client/src/mission/crew/actorBank.ts
   - client/src/mission/crew/actorPose.ts
   - client/src/mission/crew/actorPose.test.ts
@@ -62,8 +64,8 @@ code:
 # The Armory and the Honorblade
 
 The player fits a primary weapon from a foundry and fights up close with the Honorblade. The twenty guns are the ones
-drawn in code ([[How a Gun Is Drawn in Code]]); the blade, the sounds and the soldiers' bodies are from ChatGPT's Armory
-v13 Handguns R5.
+drawn in code ([[How a Gun Is Drawn in Code]]), and so is the blade in the hand; the sounds, the soldiers' bodies and
+the blade they carry are from ChatGPT's Armory v13 Handguns R5.
 
 ## How it works
 
@@ -139,29 +141,23 @@ v13 Handguns R5.
   ([[The Blade Can Be Drawn With a Boost Pack On]]).
   **F** stays Utility, and heals with the blade drawn ([[The Utility Slot Uses a Medpatch]]).
   Attacks are drawn on a 15 fps clock ([[Melee Attacks Look Choppier]]), `held()` in `bladeAtlas.ts`.
-  In first person the swing crosses at 9/16 of the screen height. The spark waits for the room's hit and
-  the first held contact pose. The sight, the room's aim and the resting grip stay in place.
-  `blade_art.py` reads R5's 192 × 108 `bladeFirstCell` sampling and its point corrections, preserving the thin
-  powered edge between samples. The two grip drawings identify which metal belongs to the bionic hand.
-  During a sprint, slide, jump or fall, the point lowers into the bottom half of the screen. The
-  first-person guard moves through three existing R5 wind-up poses over 12 ticks. A crouch uses
-  the middle pose. The gun stride and landing tracks move the whole grip. A thrust continues
-  from the lowered position without replaying the upright wind-up or delaying contact.
-  Idle and walk shift one drawing by the R5 grip offsets in whole screen pixels. Each cut keeps the
-  bevel and its highlights registered to the guard. The shadow under the hilt stays in the hand palette.
-  The blade uses the foundry's receiver shades. The bare grip uses the six handgun palettes. The bake
-  replaces isolated metal glints on bare knuckles with nearby skin shades. Only the bionic hand gets
-  the extra ridge and reflected highlights from the wrist's steel palette. Regenerate the blade from
-  the same volume 13 with the armory bake.
-  In the three rear views the body hides the parts of a strike that pass in front of it. The free hand follows
-  the guard and recovery. Both views still use the same contact times and combo transitions.
-  Quick deals 36, cross 32, return 36, rising 52, heavy 84, lunge 54 and plunge 66 in armory units.
-  A fresh Skitterling falls on the second light strike. A standard Husk or soldier falls on the
-  third. Secondary targets in the sweep take 55% of the primary damage.
-  On lethal hits, including sweeps, the room selects the soldier's anatomical fall or records the
-  Husk or Skitterling's cut direction (`bladeCut`) and the attacker's bearing (`downYaw`). The client
-  separates the affected part on the existing death frames and lands it on the deck. Turning the camera
-  leaves the direction of the strike intact. Flickers keep their shatter and the Bulwark keeps its armour.
+  In first person the blade, the hands and every move are drawn by the guns' kit
+  ([[The Honorblade Has a New Model, and Its Attacks Open Up]]), and the view leans with each picture of an attack
+  (`bladeLean`, read by `scene/camera.ts`), as it does with a throw's. Reduced motion keeps the view level. The spark
+  waits for the room's hit and the first held contact pose. The sight and the room's aim stay in place.
+  `blade_sheets.txt` and `blade_cels.json` hold the drawings, `blade_art.py` packs them with the soldiers' R5 blade.
+  During a sprint, slide, jump or fall, the point lowers over 12 ticks, by thirds. A crouch lowers it halfway. The gun
+  stride and landing tracks move the whole grip, and a thrust continues from the lowered position without delaying
+  contact. The metal takes the foundry's colours and the hand its skin's.
+  From outside, the soldier keeps R5's blade and moves. In the three rear views the body hides the parts of a strike
+  that pass in front of it. The free hand follows the guard and recovery. Both views still use the same contact times
+  and combo transitions. Quick deals 36, cross 32, return 36, rising 52, heavy 84, lunge 54 and plunge 66 in armory
+  units. A fresh Skitterling falls on the second light strike. A standard Husk or soldier falls on the third.
+  Secondary targets in the sweep take 55% of the primary damage. On lethal hits, including sweeps, the room selects
+  the soldier's anatomical fall or records the Husk or Skitterling's cut direction (`bladeCut`) and the attacker's
+  bearing (`downYaw`). The client separates the affected part on the existing death frames and lands it on the deck.
+  Turning the camera leaves the direction of the strike intact. Flickers keep their shatter and the Bulwark keeps its
+  armour.
 - **The art.** `tools/guns/mission.cjs` draws the twenty guns in a browser and `mission.py` packs them, with their
   side views for the inventory, into `firearms.json`. `outfitting.cjs` gathers each gun with its parts for the
   workshop, and `field/actors.py` puts the same guns in the hands of the Armory's soldiers. All three are the
@@ -185,8 +181,8 @@ v13 Handguns R5.
   release ([[Checking the Stargrim Builds]]), and `Stargrim-Long-Gun-Hands-R1.zip` where the owner uploaded it,
   attached to that release's description: `ELSEWHERE` in `intake.py` names the address.
 - The game's own code drew all twenty guns with each of their sights, ready, aimed, firing and at two moments of the
-  reload, and every frame of the frag's and the beacon's throws, on normal, wide and square screens and in steel on a
-  square one. No one has said yet how any of it looks through a mission, on a phone or on a real graphics card.
+  reload, and moments of each blade move, throw and climb and of the wrist map's arm, on normal, wide and square screens
+  and in steel. No one has said yet how any of it looks through a mission, on a phone or on a real graphics card.
 - The damage numbers were tried in a local browser with a touch screen imitated. How they go with a controller, the
   blade, a grenade or online, no one has said.
 - No one has said yet how these go in play: the one melee key ([[One Key for Every Melee Attack]]), a limb the blade

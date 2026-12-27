@@ -1,22 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CLOSES } from './closes.ts';
-import { STEP_MS, SavesForTests, hosted, joined, played, playedToTheAccount, settled } from './hostForTests.ts';
-import { openRoomDoor } from './roomDoor.ts';
+import {
+  STEP_MS,
+  SavesForTests,
+  hosted,
+  joined,
+  played,
+  playedToTheAccount,
+  savingDoor,
+  settled,
+} from './hostForTests.ts';
 import { KEEP_AGAIN_MOST_MS, KEEP_APART_MS, type Signed } from './roomHost.ts';
-import { ROOM_WASM } from './roomWasmForTests.ts';
 import { inputsBytes } from './pageForTests.ts';
-
-/** A room whose players' runs save the files the test says, each once. */
-function savingDoor() {
-  let file: string | null = null;
-  const kept = () => {
-    const saved = file;
-    file = null;
-    return saved;
-  };
-  return { door: { ...openRoomDoor(ROOM_WASM), kept }, saving: (next: string) => void (file = next) };
-}
 
 test('all that is kept beside a commander’s file is, each by itself, and says whether it was', async () => {
   const kept: string[] = [];

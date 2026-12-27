@@ -11,10 +11,11 @@ export { firearmIcon } from './firearmAtlas.ts';
 type Context = OffscreenCanvasRenderingContext2D;
 
 /** Put out what the rounds left in the gun no longer light. */
-function drain(g: Context, texels: readonly number[], level: number, dx: number, dy: number) {
+function drain(g: Context, texels: readonly (number | null)[], level: number, dx: number, dy: number) {
   for (let i = 0; i < texels.length; i += 3) {
-    if (100 * level >= texels[i + 1]!) continue;
-    g.fillStyle = '#' + texels[i + 2]!.toString(16).padStart(6, '0');
+    const colour = texels[i + 2]!;
+    if (colour === null || 100 * level >= texels[i + 1]!) continue;
+    g.fillStyle = '#' + colour.toString(16).padStart(6, '0');
     g.fillRect((texels[i]! % 192) + dx, Math.floor(texels[i]! / 192) + dy, 1, 1);
   }
 }

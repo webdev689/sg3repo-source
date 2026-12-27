@@ -45,11 +45,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
   sent them. Still open: a fitted barrel, grip or magazine does not show in the hand on a mission; a skin colours the
   sight too in the inventory's picture, though not in the hand; whether a Longwatch always keeps its own scope; and
   the stock's straight cut at the right in a reload on a screen wider than 16 to 9.
-- **Next come the owner's approved drawings that are not in the repository yet**: the Honorblade's new model and
-  attacks, the choppier throws, and the hands that climb, take a ledge and hold the wrist map. Their sources are in
-  `bake/hands-sources.json` of the owner's private gun page on claude.ai. So are two new grenades, Inferno, which
-  spreads fire, and Vortex, which pulls enemies in. A soldier carries one kind of grenade in a mission. What each costs,
-  and how strong it is, is the owner's to say. The Gatling, the Flamethrower and the Lobber still show the old hands.
+- **Next come two new grenades**, Inferno, which spreads fire, and Vortex, which pulls enemies in. A soldier carries one
+  kind of grenade in a mission. What each costs, and how strong it is, is the owner's to say.
+- **The Honorblade, the throws, the climbs and the wrist map's arm are drawn with the new hands**
+  ([[The Honorblade Has a New Model, and Its Attacks Open Up]],
+  [[The Climb, the Ledge and the Wrist Map Take the New Hands, and the Throws Are Choppier]]). What drew them is in
+  `bake/hands-sources.json` of the owner's private gun page on claude.ai. The Gatling, the Flamethrower and the Lobber
+  still show the old hands, and a soldier seen from outside still carries the old blade.
 - **How guns are going to change**: the owner wants each weapon and its archetype gone through and overhauled, one at
   a time with Claude. That talk has not begun.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. Still theirs

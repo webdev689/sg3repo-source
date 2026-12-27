@@ -31,7 +31,7 @@ Each is the owner's to change.
 | --- | --- |
 | Every gun has its plain barrel, no grip and its basic magazine | The rules have no slots for the parts yet, and what each part does is not settled. |
 | Longwatch has three sights, its scope first, then the red dot and the 2× prism | The approved gun carries the scope where the old one had irons, and was never drawn with irons. |
-| A Longwatch saved with its old fourth sight, the scope, comes back with its scope | It is the same sight in another place. |
+| A Longwatch saved with its old fourth sight, the scope, comes back with its scope, in the hand or on the weapon wall | It is the same sight in another place. |
 | What is left in a Jovian gun shows on the lit strip along its back | The old guns showed it in a glass, which the new ones hide from the player's eye. |
 | No gun's damage, rate, range, rounds or reload time changes | How guns are going to change is still being settled. |
 

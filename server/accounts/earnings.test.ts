@@ -46,7 +46,12 @@ async function world() {
   made.clock.now = now;
   const token = await made.guest();
   const { id } = (await made.ask('GET', '/v1/me', { token })).body['account'] as { id: string };
-  const save = (body: object) => keepSave(database, id, game, JSON.stringify(body), now);
+  const save = (body: object) => keepSave(database, id, game, JSON.stringify(body), now, true);
+  /** Another commander in the slot, once the one who had it is deleted. */
+  const replace = async (body: object) => {
+    await deleteSave(database, id, game);
+    assert.ok(await save(body));
+  };
   await save(file);
   const read = async () =>
     JSON.parse((await loadSave(database, id, game, now))!) as {
@@ -59,6 +64,7 @@ async function world() {
     token,
     id,
     save,
+    replace,
     read,
     crew,
     pays: (paid: unknown) => pay(database, id, game, JSON.stringify(paid)),
@@ -117,24 +123,23 @@ test('two rooms that pay one commander at once both do, and nobody is paid who i
 });
 
 test('what a mission paid is no other commander’s, though they have the slot and the callsign now', async () => {
-  const { pays, read, crew, save, database, id } = await world();
+  const { pays, read, crew, replace } = await world();
   assert.equal(await pays(mission('m1', { seed: 9 })), true);
-  await deleteSave(database, id, game);
   for (const next of [
     { ...file, intro: { seed: 99 } },
     { alias: 'Mariner', save: 'cell' },
   ]) {
-    await save(next);
+    await replace(next);
     assert.equal(await pays(mission('m2', { seed: 9 })), false);
     assert.deepEqual((await read()).haul, 'haul' in next ? file.haul : undefined);
   }
   assert.equal(await pays(mission('m2', { seed: null })), true, 'one with no intro is still who they were');
-  await save({ ...file, intro: { seed: '9' } });
+  await replace({ ...file, intro: { seed: '9' } });
   assert.equal(await pays(mission('m2b', { seed: null })), true, 'nor is a seed that is no number one');
-  await save({ ...file, intro: { seed: 99 } });
+  await replace({ ...file, intro: { seed: 99 } });
   assert.equal(await pays(mission('m3', { seed: null })), false);
   assert.equal(await pays(mission('m3')), true, 'a room from before says no seed');
-  assert.equal((await crew()).shards, 60);
+  assert.equal((await crew()).shards, 20, 'what they flew themselves, and nothing of those before them');
 });
 
 /** When a mission was flown, in minutes from `now`. */
@@ -214,8 +219,8 @@ test('a pay that others keep getting in before is one the room asks for again', 
 });
 
 test('a commander from before there was a haul is paid as any other', async () => {
-  const { pays, read, save } = await world();
-  await save({ alias: 'Mariner', pledge: 'Jovian' });
+  const { pays, read, replace } = await world();
+  await replace({ alias: 'Mariner', pledge: 'Jovian' });
   await pays(mission('m1'));
   assert.deepEqual((await read()).haul, { bank: { credits: 100, alloy: 10 }, paid: [100, 10] });
 });

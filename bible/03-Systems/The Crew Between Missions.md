@@ -92,6 +92,8 @@ Light lowers it by one. They cancel each other, and the size stays within these 
   same object independently. Closing it preserves the remaining contents. A soldier must stay in reach with
   a clear path on the same storey. If that storey falls, the soldier moves to another floor, goes down or
   disconnects, the search closes. Two lockers above one another keep separate stock.
+- **Broken down in the field**, an item leaves each of its materials in a cell of its own, where the item lay. An
+  Isotope handgun covers two cells and leaves three materials, so it needs one free cell and stays whole without it.
 - The mission records each equipped gun at launch. Its serial determines weapon experience and casualty losses
   even when someone changes the loadout aboard before the report arrives. A soldier can occupy only one pad.
   At debrief, packed supplies brought from the vessel do not count as new finds.

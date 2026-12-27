@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { deflateSync } from 'node:zlib';
 import type { Camera } from '../render/g.ts';
+import { loadBlade } from '../arms/blade.ts';
 import { loadFirearms } from '../arms/firearmAtlas.ts';
 import { noteShot, kickOf, shotsFor } from '../arms/kick.ts';
 import type { Run, Step } from '../run.ts';
@@ -161,21 +163,7 @@ const cameras: [Step, object, boolean, Camera][] = [
     true,
     { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: EYE_FOV - 0.35 },
   ],
-  ['inbound', { age: 0.5 }, false, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.06455168445248591, fov: EYE_FOV }],
-  ['inbound', { age: 0.95 }, true, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: EYE_FOV }],
-  [
-    'siege',
-    { action: 'frag', act: 0.4 },
-    false,
-    { x: 0.4, y: 1.61, z: -12, yaw: 0.30939416839406425, pitch: -0.039311799768277284, fov: EYE_FOV },
-  ],
-  [
-    'siege',
-    { action: 'frag', act: 0.7 },
-    false,
-    { x: 0.4, y: 1.61, z: -12, yaw: 0.29011052070356, pitch: -0.06410046203566164, fov: EYE_FOV },
-  ],
-  ['siege', { action: 'frag', act: 0.7 }, true, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: EYE_FOV }],
+  ['inbound', { age: 0.5 }, false, { x: 0.4, y: 1.61, z: -12, yaw: 0.3, pitch: -0.05, fov: EYE_FOV }],
 ];
 
 test('the approach uses the expanded hull while the vault and exterior retain their framing', () => {
@@ -361,4 +349,46 @@ test('a held trigger lifts the view once, without lateral jitter, zoom pumping o
       assert.equal(samples.at(-1), 0);
     }
   }
+});
+
+test('the view is thrown after the blade, clockwise, right, down and nearer, unless the motion is reduced', async (context) => {
+  // A blade of one drawing, which leans the view, and a soldier of no poses.
+  const table = {
+    first: { clips: { heavy: [0] }, guard: [0, 0, 0, 0], settle: {}, lean: [[2, 9, 18, 0.1]], inks: {}, tones: [] },
+    third: { rows: { heavy: [0, 1] }, joins: {}, hipPaint: {} },
+    timing: { heavy: { length: 950, hit: [0], miss: [0], impact: 0 } },
+    soldierStart: 0,
+    cells: 0,
+  };
+  const head = Buffer.from(JSON.stringify(table)),
+    size = Buffer.alloc(4);
+  size.writeUInt32LE(head.length);
+  const file = new Uint8Array(deflateSync(Buffer.concat([size, head, Buffer.alloc(2 + 4 * 128 * 56)])));
+  context.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(file)));
+  const swing = { action: 'heavy', p: 0.5, drawn: true, linkIn: false, linkOut: false, connected: true, ready: false };
+  const model = run({ gun: 'Dorset', fx: [], ammo: { Dorset: 30 } });
+  const seen = (steady: boolean, shake: number, blade?: object) => {
+    const prefs = { steady, shake };
+    setFrame({ run: Object.assign(model, { blade }), prefs, screen: REF_SCREEN } as unknown as Frame);
+    return camera();
+  };
+  const level = seen(false, 1);
+  assert.deepEqual(seen(false, 1, swing), level, 'the blade has not loaded yet');
+  await loadBlade();
+  const view = seen(false, 1, swing);
+  assert.deepEqual(seen(true, 1, swing), seen(true, 1));
+  assert.deepEqual(seen(false, 0, swing), seen(false, 0));
+  // What was straight ahead goes left of the middle and above it, and what stands upright leans to the right.
+  const at = (up: number) => {
+    const { F, U } = basis(level);
+    const [x, y, z] = [0, 1, 2].map((i) => F[i]! * 10 + U[i]! * up) as [number, number, number];
+    return project(view, basis(view), level.x + x, level.y + y, level.z + z);
+  };
+  const foot = at(0),
+    top = at(1);
+  assert.ok(foot.x < 384 - 4 * 8 && foot.x > 384 - 4 * 12, String(foot.x));
+  assert.ok(foot.y < 216 - 4 * 17 && foot.y > 216 - 4 * 22, String(foot.y));
+  assert.ok(top.x > foot.x && top.y < foot.y);
+  assert.ok(Math.abs(Math.tan(level.fov! / 2) / Math.tan(view.fov! / 2) - 1.1) < 1e-9);
+  assert.deepEqual([model.p.yaw, model.p.pitch], [0.3, -0.05]);
 });

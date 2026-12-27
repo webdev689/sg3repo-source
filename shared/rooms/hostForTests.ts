@@ -18,6 +18,12 @@ const asSpelled: SignIn = (ticket) => {
 /** What a commander's file is kept under here: their account, and past the first slot, its number after a `#`. */
 const keyOf = ({ account, slot }: Signed): string => (slot === 0 ? account : `${account}#${slot}`);
 
+/** Whether two files are one commander's, by the callsign and the seed neither ever changes. */
+function oneCommander(kept: string, file: string): boolean {
+  const [a, b] = [kept, file].map((body) => JSON.parse(body) as { alias?: unknown; intro?: { seed?: unknown } });
+  return a?.alias === b?.alias && a?.intro?.seed === b?.intro?.seed;
+}
+
 /** Files kept by commander, in memory, as the accounts keep them. */
 export class SavesForTests implements Saves {
   readonly files = new Map<string, string>();
@@ -27,10 +33,22 @@ export class SavesForTests implements Saves {
   }
 
   keep(commander: Signed, file: string, first: boolean): Promise<boolean> {
-    const taken = first || this.files.has(keyOf(commander));
+    const kept = this.files.get(keyOf(commander));
+    const taken = kept === undefined ? first : oneCommander(kept, file);
     if (taken) this.files.set(keyOf(commander), file);
     return Promise.resolve(taken);
   }
+}
+
+/** A room whose players' runs save the files the test says, each once. */
+export function savingDoor() {
+  let file: string | null = null;
+  const kept = () => {
+    const saved = file;
+    file = null;
+    return saved;
+  };
+  return { door: { ...openRoomDoor(ROOM_WASM), kept }, saving: (next: string) => void (file = next) };
 }
 
 /** A host over a room of its own, as online, the times it asked to start over, its clock, and the files it kept. */

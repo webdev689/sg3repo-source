@@ -363,8 +363,8 @@ export async function runGame(
   let showing: Showing = { screenHidden: true, bridgeHidden: true };
   let cursor = '';
   let screen = REF_SCREEN;
-  // A paused or fallen run, or Sol Court behind a menu, is painted again once its layers are sized anew, which leaves
-  // them blank.
+  // A paused or fallen run, or Sol Court behind a menu, is painted again once its layers are sized or cleared anew,
+  // which leaves them blank.
   let resized = false;
   let orbitalWrist = 0;
   startFrames(
@@ -374,6 +374,10 @@ export async function runGame(
         galaxy.fit({ ...platform.view, ...size });
         screen = screenOf({ ...platform.view, ...size });
         resized = layers.fit(screen) || resized;
+      },
+      recover: () => {
+        layers.recover();
+        resized = true;
       },
       step: (now) => {
         const elapsed = last === null ? 0 : Math.max((now - last) / 1000, 0);

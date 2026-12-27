@@ -7,26 +7,24 @@ import { loadItems } from '../itemArt.ts';
 import { loadBlade } from './blade.ts';
 import { loadFirearms } from './firearmAtlas.ts';
 import { guns, type Clip } from './guns.ts';
+import { handSheet, handsOf, type Hands, type HandTable } from './hands.ts';
 import { clamp, type Signal } from './painter.ts';
-import { throwSheet, throwsOf, type Throws, type ThrowTable } from './throws.ts';
 
 /** The tables of `arms.js`'s ARMORY the drawing reads (`tools/stargrim/derive_arms.py`). */
 export interface Armory extends Signal {
   clips: Record<string, Record<string, Clip>>;
-  beacon: { poses: number[][][]; colors: number[][] };
+  beacon: { colors: number[][] };
   art: [string, number][][];
 }
 
-/** A skin tone's pictures: its weapon sheets by gun and clip, and, once loaded, its open hands, which brace on a ledge
- *  and wear the wrist's display, and its throws. */
+/** A skin tone's pictures: its weapon sheets by gun and clip, and, once loaded, the hands that hold no gun. */
 export interface Tone {
   tone: number;
   sheets: Record<string, ImageBitmap>;
   loaded: Promise<void>;
   /** When pictures that failed may be asked for again, on `performance.now()`'s clock. */
   retryAt: number;
-  hands?: OffscreenCanvas[];
-  throws?: Throws;
+  hands?: Hands;
 }
 
 const TONES = [
@@ -65,15 +63,14 @@ const image = (src: Blob | ArrayBuffer) =>
   createImageBitmap(src instanceof Blob ? src : new Blob([src], { type: 'image/png' })).catch(() => {
     throw new Error('Could not decode first-person sheet');
   });
-let table: Promise<Armory> | undefined, handArt: Promise<ImageBitmap>, throwTable: Promise<ThrowTable>;
+let table: Promise<Armory> | undefined, handTable: Promise<HandTable>;
 function armory(): Promise<Armory> {
   if (!table) {
     table = artTable<Armory>('mission/arms/armory').then((t) => {
       for (const [id, g] of Object.entries(guns)) g.clips = t.clips[id] ?? g.clips;
       return (ARMORY = t);
     });
-    handArt = artPicture('mission/arms/beacon');
-    throwTable = artTable<ThrowTable>('mission/arms/throws');
+    handTable = artTable<HandTable>('mission/arms/hands');
   }
   return table;
 }
@@ -109,12 +106,7 @@ export function prepare(n?: unknown): Promise<void> {
     })
     .then(async () => {
       if (requested !== entry) return;
-      entry.hands = openHands(await handArt, tone);
-      entry.throws = await throwsOf(
-        await throwTable,
-        await artPicture(`mission/arms/throws-${throwSheet(tone)}`),
-        tone,
-      );
+      entry.hands = await handsOf(await handTable, await artPicture(`mission/arms/hands-${handSheet(tone)}`), tone);
       if (requested !== entry) return;
       live = entry;
       shown.last = '';
@@ -152,69 +144,4 @@ export function boot(): Promise<void> {
     });
   }
   return ready;
-}
-
-// Each palm is a native, uncropped master. The steel track uses its own
-// original contours. Register the exposed thumb pad to the cap, never to
-// a bounding box which would change as the fingers unfold.
-const padXY = [
-  [97, 77],
-  [99, 78],
-  [108, 78],
-  [111, 80],
-  [113, 79],
-  [109, 81],
-  [110, 80],
-  [110, 80],
-  [109, 80],
-  [110, 78],
-  [109, 79],
-  [109, 80],
-];
-function openHands(atlas: ImageBitmap, tone: number): OffscreenCanvas[] {
-  const { poses, colors } = ARMORY.beacon,
-    steel = tone === 6;
-  const ramp = steel ? null : new Map(colors[2]!.map((c, i) => [c, colors[tone]![i]!]));
-  return poses.map((pair, i) => {
-    const [x, y, w, h, u, v] = pair[+steel]! as [number, number, number, number, number, number];
-    const tile = page(w, h, true);
-    tile.drawImage(atlas, x, y, w, h, 0, 0, w, h);
-    if (!steel && tone !== 2) {
-      const pixels = tile.getImageData(0, 0, w, h),
-        a = new Uint32Array(pixels.data.buffer);
-      for (let j = 0; j < a.length; j++) if (a[j]) a[j] = ramp!.get(a[j]!) ?? a[j]!;
-      tile.putImageData(pixels, 0, 0);
-    }
-    // The hand atlas ends at the bottom of a reload frame. Only the
-    // unjointed part of the original forearm repeats beyond that edge.
-    const width = 260,
-      height = 246,
-      paper = page(width, height);
-    const [ax, ay] = padXY[i]! as [number, number],
-      dx = 210 + u - ax,
-      dy = 52 + v - ay;
-    const [back, down] = i === 0 ? [6, 5] : i === 1 ? [8, 6] : i === 2 ? [8, 4] : [8, 4];
-    // Wrap only past the two atlas trim edges. Extending the entire rectangle
-    // would duplicate a knuckle in the forearm on the steeper wrist poses.
-    const src = tile.getImageData(0, 0, w, h),
-      dst = paper.createImageData(width, height);
-    const from = new Uint32Array(src.data.buffer),
-      to = new Uint32Array(dst.data.buffer);
-    for (let y0 = 0; y0 < height; y0++)
-      for (let x0 = 0; x0 < width; x0++) {
-        const px = x0 - dx,
-          py = y0 - dy;
-        if (px >= 0 && py < h) continue;
-        const step = Math.ceil(3 * Math.max(0, (2 - px) / back, (py - h + 3) / down)) / 3;
-        const ix = px + Math.round(step * back),
-          iy = py - Math.round(step * down);
-        if (ix >= 0 && ix < w && iy >= 0 && iy < h) {
-          const c = from[iy * w + ix]!;
-          if (c) to[y0 * width + x0] = c;
-        }
-      }
-    paper.putImageData(dst, 0, 0);
-    paper.drawImage(tile.canvas, dx, dy);
-    return paper.canvas;
-  });
 }

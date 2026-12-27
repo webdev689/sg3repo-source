@@ -2,11 +2,13 @@ import type { FrameGuard } from '../gpu/frameGuard.ts';
 
 /** A frame's parts, run in order: the canvas sized to the page's latest view, first, so a step that fails each frame
  *  still leaves it drawn at the size it is shown; the game's step at the frame's time, milliseconds; what must go
- *  before the drawing (the frame's sound sent, so a slow draw does not hold it); and the drawing. */
+ *  before the drawing (the frame's sound sent, so a slow draw does not hold it); and the drawing. `recover` runs before
+ *  the drawing that follows one that failed, to put right what that one left half done. */
 export interface FrameParts {
   resize(): void;
   step(now: number): void;
   beforeDraw(): void;
+  recover(): void;
   draw(): void;
 }
 
@@ -44,6 +46,7 @@ export function startFrames(
 ): void {
   let inFlight: Promise<unknown> = Promise.resolve();
   let last = Number.NEGATIVE_INFINITY;
+  let whole = true;
   const frame = (now: number): void => {
     const pace = most();
     if (pace !== null && now - last < 1000 / pace - EARLY_MS) return void ask(frame);
@@ -52,7 +55,8 @@ export function startFrames(
     guard.run(() => parts.resize());
     guard.run(() => parts.step(now));
     guard.run(() => parts.beforeDraw());
-    guard.run(() => parts.draw());
+    if (!whole) guard.run(() => parts.recover());
+    whole = guard.run(() => parts.draw());
     if (meter) guard.run(() => meter.end());
     const previous = inFlight;
     // A queue whose device is gone refuses: the device's loss says so itself, so here it only ends the wait.

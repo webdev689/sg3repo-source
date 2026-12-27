@@ -20,14 +20,12 @@ async function council() {
   const look = () => theWar(database, clock.now);
   const initial = await look(),
     front = initial.fronts.find(({ attacker }) => attacker === 'Lattice')!;
-  const save = (account: string, slot: number, pledge: Foundry | null, seed = 7) =>
-    keepSave(
-      database,
-      account,
-      savedGame(slot),
-      JSON.stringify({ alias: 'Quill', pledge, intro: { seed } }),
-      clock.now,
-    );
+  /** A new commander in the slot, once whoever had it is deleted. */
+  const save = async (account: string, slot: number, pledge: Foundry | null, seed = 7) => {
+    await deleteSave(database, account, savedGame(slot));
+    const file = JSON.stringify({ alias: 'Quill', pledge, intro: { seed } });
+    return keepSave(database, account, savedGame(slot), file, clock.now, true);
+  };
   const player = async (account: string, faction: Foundry = 'Jovian', discord = false) => {
     await database
       .prepare('INSERT INTO accounts (id, username, discord_id, created_at) VALUES (?1, ?2, ?3, ?4)')
@@ -483,8 +481,11 @@ test('a boolean in a replaced save cannot impersonate seed one and an old comman
   const ada = await player('ada');
   await post(ada.token);
   clock.now++;
-  const save = (intro?: unknown) =>
-    keepSave(database, 'ada', savedGame(0), JSON.stringify({ alias: 'Quill', pledge: 'Jovian', intro }), clock.now);
+  const save = async (intro?: unknown) => {
+    await deleteSave(database, 'ada', savedGame(0));
+    const file = JSON.stringify({ alias: 'Quill', pledge: 'Jovian', intro });
+    assert.ok(await keepSave(database, 'ada', savedGame(0), file, clock.now, true));
+  };
   await save({ seed: true });
   await report(mission([{ ...ada.seat(), seed: 1 }]));
   assert.equal(tally(await look()), 0);

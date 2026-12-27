@@ -30,7 +30,6 @@ def files(script):
     """Each file drawn out of `script`, by its name."""
     armory = armory_of(script)
     out = {name: png(armory[key]) for key, name in IMAGES.items()}
-    out["beacon.png"] = png(armory["beacon"]["image"])
     art = []
     for tone, sheets in sorted(armory["art"].items(), key=lambda item: int(item[0])):
         if int(tone) != len(art):
@@ -41,7 +40,7 @@ def files(script):
     table = {
         "clips": {gun: spec["clips"] for gun, spec in armory["guns"].items()},
         "glyphs": armory["glyphs"],
-        "beacon": {key: value for key, value in armory["beacon"].items() if key != "image"},
+        "beacon": {"colors": armory["beacon"]["colors"]},
         "art": art,
     }
     out["armory.json"] = json.dumps(table, separators=(",", ":"), ensure_ascii=False).encode()

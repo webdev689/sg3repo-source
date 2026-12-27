@@ -51,7 +51,7 @@ test('a vessel no longer said to be round a planet is swept', async () => {
   const { clock, deps, named, rows } = accounts();
   await named('Mariner');
   const { id } = (await deps.database.prepare('SELECT id FROM accounts').first<{ id: string }>())!;
-  await keepSave(deps.database, id, savedGame(0), '{"cleared":true}', clock.now);
+  await keepSave(deps.database, id, savedGame(0), '{"cleared":true}', clock.now, true);
   await orbit(deps.database, id, 0, clock.now);
   await sweep(deps.database, clock.now + ORBIT_MS - 1);
   assert.equal(await rows('orbits'), 1);

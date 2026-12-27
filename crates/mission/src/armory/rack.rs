@@ -53,7 +53,9 @@ impl Intro {
             let foundry = Gun::starter(entry.get("foundry")?.text()?)?;
             let variant = whole(entry.get("variant"), 9)?;
             let sight = whole(entry.get("sight"), 3)?;
-            let kit = Loadout::new(foundry, variant, sight)?;
+            // Longwatch had a fourth sight, the scope that is now its first.
+            let scope = foundry == Gun::Dorset && matches!(variant, 4 | 5) && sight == 3;
+            let kit = Loadout::new(foundry, variant, if scope { 0 } else { sight })?;
             let slot = variant as usize;
             if variant == vacant || seen[slot] {
                 return None;

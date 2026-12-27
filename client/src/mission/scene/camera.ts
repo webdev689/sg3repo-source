@@ -1,8 +1,12 @@
 // The mission's cameras (`paint.js`): the films' fixed shots and rails, and the player's eye in play, with its shake,
-// the beacon's cast, the frag's wrist and shoulder, the recoil and the aim's zoom.
+// its lean after a blade or a throw, the recoil and the aim's zoom.
 import { surveyTime } from '../field/survey.ts';
+import { bladeLean } from '../arms/blade.ts';
 import { scopeGlass, scopeZoom } from '../arms/firearms.ts';
+import type { Lean } from '../arms/bladeAtlas.ts';
 import { recoilLens, recoilPixels, shotsFor } from '../arms/kick.ts';
+import { live } from '../arms/sheets.ts';
+import { throwLean } from '../arms/throws.ts';
 import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
 import { EYE_FOV } from '../render/geometry.ts';
@@ -63,6 +67,31 @@ function sunk(stable: boolean) {
   return low;
 }
 
+/** How the hands' picture leans the view: the blade's, or a throw's. */
+function handsLean(): Lean | undefined {
+  const { action, act } = run;
+  if ((action === 'frag' || action === 'throw') && live?.hands)
+    return throwLean(live.hands, action === 'frag' ? 'frag' : 'beacon', act);
+  return bladeLean(run.blade);
+}
+
+/** The view thrown after the hands: rolled, turned and brought nearer as each picture of them says, `strength` as far.
+ *  The aim is the rules' and stays where it was. */
+function leaned(view: Camera & { fov: number }, strength: number): Camera {
+  const lean = strength ? handsLean() : undefined;
+  if (!lean) return view;
+  const [roll, right, down, nearer] = lean.map((part) => part * strength) as unknown as Lean;
+  // A drawing is 108 texels high.
+  const half = Math.tan(view.fov / 2);
+  return {
+    ...view,
+    roll: (-roll * pi) / 180,
+    yaw: view.yaw + Math.atan((right / 54) * half),
+    pitch: view.pitch - Math.atan((down / 54) * half),
+    fov: 2 * Math.atan(half / (1 + nearer)),
+  };
+}
+
 /** The camera of this frame. */
 export function camera(): Camera {
   const { step: s, p, t, age: u, aim, shake, gun } = run;
@@ -105,22 +134,7 @@ export function camera(): Camera {
   }
   const strength = stable ? 0 : (prefs.shake ?? 1);
   const bump = strength * shake * (sin(t * 83) * 0.026 + sin(t * 121) * 0.018);
-  // Pitch settles to the unmodified camera before the release transform.
-  const beat = (a: number, d: number) => sin(pi * clamp((u - a) / d)) ** 2;
-  const cast =
-    s === 'inbound' && !stable
-      ? -0.012 * beat(0.135, 0.31) - 0.022 * beat(0.435, 0.215) + 0.019 * beat(0.678, 0.245) - 0.007 * beat(0.91, 0.27)
-      : 0;
-  const motion = (a: number, d: number) => sin(pi * clamp((run.act - a) / d)) ** 2;
   const travel = horizon(p.motion, stable, aim);
-  const throwing = run.action === 'frag' && !stable;
-  const wrist = throwing ? 0.019 * motion(0.33, 0.282) - 0.021 * motion(0.635, 0.27) : 0;
-  const shoulder = throwing
-    ? -0.011 * motion(0.115, 0.22) +
-      0.027 * motion(0.34, 0.277) -
-      0.029 * motion(0.63, 0.285) +
-      0.009 * motion(0.91, 0.205)
-    : 0;
   const base = EYE_FOV + travel.fov - aim * 0.35;
   const sighted = !run.blade && run.action !== 'reload';
   const zoom = sighted ? scopeZoom(gun, run.armory) : 1;
@@ -140,18 +154,17 @@ export function camera(): Camera {
     ...p,
     y: p.y - sunk(stable),
     z: ['eyes', 'radio', 'history'].includes(s) ? 430 : p.z,
-    yaw: p.yaw + wrist,
-    pitch: p.pitch + travel.pitch + cast + shoulder,
+    pitch: p.pitch + travel.pitch,
     fov,
     ...(glass && { glass }),
   };
   const last = shots.at(-1);
   if (!strength || !gun || last?.kind !== gun || t - last.born > 0.8)
-    return { ...eye, yaw: eye.yaw + bump, pitch: eye.pitch + bump * 0.65 };
+    return leaned({ ...eye, yaw: eye.yaw + bump, pitch: eye.pitch + bump * 0.65 }, strength);
   // The room raises the generic floor on every shot. Keep an independent hit
   // or explosion, without adding a second jolt to each round of a burst.
   const floor = max(0, (gun === 'Gatling' ? 0.073 : 0.05) - 1.28 * (t - last.born));
   const impact = Math.abs(shake - floor) < 1e-6 ? 0 : bump;
   const lens = recoilLens(eye.pitch + impact * 0.65, fov, recoilPixels(state, shots, t, strength));
-  return { ...eye, yaw: eye.yaw + impact + lens.yaw, pitch: lens.pitch };
+  return leaned({ ...eye, yaw: eye.yaw + impact + lens.yaw, pitch: lens.pitch }, strength);
 }
