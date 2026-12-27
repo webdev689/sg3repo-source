@@ -108,8 +108,8 @@ function offers(id: MarketId, now: number, crew: Roster): MarketBoard {
   });
   const rack = [...stock.items];
   if (id === 'tailor') {
-    for (const { item, count, credits, shards, tier } of sellable(crew)) {
-      rack.push({ kind: 'sale', id: item, count, credits, shards, tier, name: itemName(item) });
+    for (const { item, count, credits, tier } of sellable(crew)) {
+      rack.push({ kind: 'sale', id: item, count, credits, tier, name: itemName(item) });
     }
   }
   const items: MarketOffer[] = rack.map((item) => {
@@ -194,11 +194,9 @@ export function marketDesk(
     }
     case 'sale': {
       const credits = crew.credits + item.credits * item.count;
-      const shards = (crew.shards ?? 0) + item.shards * item.count;
-      if (!Number.isSafeInteger(credits) || !Number.isSafeInteger(shards)) throw Error('Wallet is full.');
+      if (!Number.isSafeInteger(credits)) throw Error('Wallet is full.');
       takeCargo(crew, item.id, item.tier, item.count);
       crew.credits = credits;
-      crew.shards = shards;
       break;
     }
     case 'exchange':

@@ -102,11 +102,11 @@ test('upgrade spends the correct material, requires a full bar and never drops r
   assert.throws(() => act({ kind: 'upgrade', gun }), /not ready/);
   assert.throws(() => act({ kind: 'push', gun }), /not ready/);
   const file = recruitFile(open, alias);
-  file.crew!.guns[0]!['xp'] = 1000;
+  file.crew!.guns[0]!['xp'] = 1300;
   file.write(file.crew!);
   act({ kind: 'upgrade', gun });
-  assert.equal(countCargo(get(), 'material'), 8);
-  assert.equal(get().guns[0]!['xp'], 0);
+  assert.equal(countCargo(get(), 'material'), 2);
+  assert.equal(get().guns[0]!['xp'], 300, 'what went past the bar is kept');
   assert.equal(get().guns[0]!['level'], 2);
   act({ kind: 'upgrade', gun: spare });
   assert.equal(countCargo(get(), 'highGrade'), 0);
@@ -230,10 +230,10 @@ test('locked goods are kept from fitting, finishing and upgrading, which say wha
   assert.deepEqual(get(), before);
   // What comes aboard since lies beside the locked stack, and is what the bench uses.
   const file = recruitFile(open, alias);
-  addCargo(file.crew!, 'material', 0, 3);
+  addCargo(file.crew!, 'material', 0, 9);
   file.write(file.crew!);
   assert.deepEqual(stacks('material'), [
-    [3, false],
+    [9, false],
     [10, true],
   ]);
   act({ kind: 'upgrade', gun });
@@ -245,7 +245,7 @@ test('locked goods are kept from fitting, finishing and upgrading, which say wha
   assert.throws(() => act({ kind: 'upgrade', gun }), /Unlock your Materials/);
   lock('material', false);
   act({ kind: 'upgrade', gun });
-  assert.equal(countCargo(get(), 'material'), 9);
+  assert.equal(countCargo(get(), 'material'), 3);
 });
 
 test('a maxed sniper carries all three mounted bonuses, its active traits and its finish through a serial swap', () => {

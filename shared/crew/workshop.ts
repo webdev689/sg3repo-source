@@ -90,7 +90,7 @@ export function upgradePlan({ level, xp, plus = 0, failures = 0 }: MarketWeapon)
     return {
       kind: 'upgrade',
       item: level < 10 ? 'material' : 'highGrade',
-      cost: level < 10 ? 2 + Math.floor(level / 3) : 1 + Math.floor((level - 10) / 3),
+      cost: level < 10 ? 8 + 4 * Math.floor(level / 3) : 1 + Math.floor((level - 10) / 3),
       chance: 100,
       ready: xp === gunXp,
       target: 'Level ' + (level + 1),
@@ -154,7 +154,7 @@ function change(crew: Roster, order: WorkshopAction) {
       if (!plan || plan.kind !== order.kind || !plan.ready) throw Error('Weapon is not ready for this upgrade.');
       takeCargo(crew, plan.item, 0, plan.cost);
       if (order.kind === 'upgrade') {
-        Object.assign(gun, { level: weapon.level + 1, xp: 0 });
+        Object.assign(gun, { level: weapon.level + 1, xp: Number(gun['xp']) - gunXp });
         note = 'Upgraded to ' + plan.target + '.';
       } else {
         const { plus = 0, failures = 0 } = weapon;

@@ -66,17 +66,14 @@ export function tierOf({ item, weapon }: MarketOffer) {
 
 export const reading = (key: string, value: string | number) => `<div><small>${key}</small><b>${value}</b></div>`;
 const credit = lootIcon({ kind: 'credits', tier: 0 });
-const shard = lootIcon({ kind: 'shards', tier: 0 });
 const count = (n: number) => n.toLocaleString('en-US');
 
 type Sale = Extract<MarketItem, { kind: 'sale' }>;
 export function payment(item: Sale) {
-  const shards = item.shards * item.count;
-  return `${credit} ${count(item.credits * item.count)}${shards ? ' + ' + shard + ' ' + count(shards) : ''}`;
+  return `${credit} ${count(item.credits * item.count)}`;
 }
 export function proceeds(item: Sale) {
-  const shards = item.shards * item.count;
-  return `${count(item.credits * item.count)} Credits${shards ? ' and ' + count(shards) + ' Shards' : ''}`;
+  return `${count(item.credits * item.count)} Credits`;
 }
 
 type TradeItem = Extract<MarketItem, { kind: 'part' | 'skin' | 'material' | 'exchange' | 'sale' | 'reserve' }>;
@@ -109,11 +106,7 @@ export function tradeFacts({ item, held = 0, remaining }: MarketOffer) {
         stock,
       ];
     case 'sale':
-      return [
-        reading('Sell stack', count(item.count)),
-        reading('Credits each', item.credits),
-        reading('Shards each', item.shards),
-      ];
+      return [reading('Sell stack', count(item.count)), reading('Credits each', item.credits)];
     case 'reserve':
       return [
         reading('Increase', item.id === 'case' ? '+1 Medpatch' : '+1 Frag'),
@@ -162,10 +155,9 @@ export function tradeDialog(offer: MarketOffer, board: MarketBoard) {
   const { item } = offer;
   if (item.kind === 'sale') {
     const credits = count(board.credits + item.credits * item.count);
-    const shards = count(board.shards + item.shards * item.count);
     return {
       title: `Sell ${count(item.count)} × ${text(item.name)}?`,
-      body: `You’ll receive ${proceeds(item)}. Your balance will be ${credits} Credits and ${shards} Shards.`,
+      body: `You’ll receive ${proceeds(item)}. Your balance will be ${credits} Credits.`,
       action: 'Sell ' + payment(item),
     };
   }

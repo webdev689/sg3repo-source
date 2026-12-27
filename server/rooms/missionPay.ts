@@ -94,6 +94,7 @@ export function payOf(
     ...{ ...went, credits, alloy, shards },
     sortie: {
       ...{ id, at, place: `${site}, ${world}`, objective: objectives[planned.kind], primary, credits },
+      level: planned.level,
       cargo,
       team: result.team.map(({ rescued, shots, ...fate }, pad) => {
         const { name, call, held, seat: whose } = team[pad]!;

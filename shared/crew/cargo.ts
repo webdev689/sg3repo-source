@@ -26,14 +26,14 @@ const goods = {
   dusk: ['Dusk', 'Violet graphite'],
   glacier: ['Glacier', 'Ice blue'],
   solar: ['Solar', 'Burnished amber'],
-  wire: ['Wiring spool', 'Insulated field wire.', 24, 0],
-  coil: ['Copper winding', 'Intact generator coil.', 45, 0],
-  lens: ['Optical glass', 'Salvaged survey lens.', 65, 0],
-  regulator: ['Pump regulator', 'Reclaimed coolant valve.', 105, 0],
-  archive: ['Survey archive', 'A lost expedition’s route.', 140, 1],
-  prism: ['Signal prism', 'Deep Reach relay glass.', 220, 2],
-  relic: ['Sealed reliquary', 'Unbroken vault seal.', 320, 3],
-  core: ['Resonant core', 'Still humming.', 500, 5],
+  wire: ['Wiring spool', 'Insulated field wire.', 5],
+  coil: ['Copper winding', 'Intact generator coil.', 10],
+  lens: ['Optical glass', 'Salvaged survey lens.', 15],
+  regulator: ['Pump regulator', 'Reclaimed coolant valve.', 20],
+  archive: ['Survey archive', 'A lost expedition’s route.', 30],
+  prism: ['Signal prism', 'Deep Reach relay glass.', 45],
+  relic: ['Sealed reliquary', 'Unbroken vault seal.', 70],
+  core: ['Resonant core', 'Still humming.', 100],
 } as const;
 export function isPart(key: unknown): key is Part {
   return parts.some((item) => item === key);
@@ -126,17 +126,15 @@ export function takeCargo(crew: Roster, item: ItemKey, tier: number, count: numb
   }
   crew.goods = crew.goods!.filter((entry) => entry.count);
 }
+/** The Credits Pawn pays for one. Never Shards: those come from the accounts' ledger alone, as they will be sold. */
 export function resale(key: ItemKey) {
   const item = salvage.find((entry) => entry === key);
-  if (!item) return;
-  const [, , credits, shards] = goods[item];
-  return { credits, shards };
+  return item && goods[item][2];
 }
 export function sellable(crew: Roster) {
   return salvage.flatMap((item) => {
-    const count = spareCargo(crew, item),
-      { credits, shards } = resale(item)!;
-    return count ? [{ item, tier: 0, count, credits, shards }] : [];
+    const count = spareCargo(crew, item);
+    return count ? [{ item, tier: 0, count, credits: resale(item)! }] : [];
   });
 }
 

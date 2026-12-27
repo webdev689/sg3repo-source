@@ -124,9 +124,9 @@ test('a full XP bar distinguishes the next unlock from active and future traits 
   assert.match(before, /Momentum <span class="wkActive">Active/);
   assert.match(before, /Deadeye <span class="">Upgrade to unlock/);
   assert.match(before, /Entrenched <span class="">Level 15/);
-  assert.match(before, /Need 5 more/);
+  assert.match(before, /Need 20 more/);
   assert.match(before, /data-wk="upgrade"[^>]* disabled/);
-  addCargo(crew, 'material', 0, 5);
+  addCargo(crew, 'material', 0, 20);
   assert.match(show(), /data-wk="upgrade" class="wkGo">Upgrade to Level 10/);
 });
 
@@ -272,7 +272,7 @@ test('a stack is sent to a pack only where it fits or joins its like, and the re
 test('what is locked in the hold is no stock to spend, and says to unlock it first', () => {
   const { crew, starter } = fixture();
   Object.assign(starter, { level: 9, xp: 1000 });
-  addCargo(crew, 'material', 0, 9);
+  addCargo(crew, 'material', 0, 24);
   addCargo(crew, 'grip', 2, 1);
   addCargo(crew, 'wire', 0, 2);
   for (const stack of crew.goods!) stack.locked = true;
@@ -285,7 +285,7 @@ test('what is locked in the hold is no stock to spend, and says to unlock it fir
     return show({ picked: { hold, cell } });
   };
   assert.match(show(), /<span>Materials <b>0<\/b>/);
-  assert.match(show(), /5 × Materials · Unlock your Materials in storage first\./);
+  assert.match(show(), /20 × Materials · Unlock your Materials in storage first\./);
   assert.match(show(), /data-wk="upgrade"[^>]* disabled/);
   assert.match(show({ slot: 'under' }), /No matching parts in vessel storage/);
   assert.match(picked('grip'), /title="Grip · Rare ×1 · Locked"/);

@@ -94,7 +94,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]). Its Q24, how much faster mastery makes a
   replacement, is answered ([[Commander Mastery and Levels Grow With Each Mission]]).
 - The codex's "Climb the rail" once only the west breaker is left: its wording.
-- In Discord: removing the No Shores bot, and checking that Public Bot is off ([[The Discord Bot]]).
+- In Discord: removing the No Shores bot; trying the sign-in, now that the owner has added both redirects to the
+  Stargrim app; and checking that Public Bot is off ([[The Discord Bot]]).
+- Whether a weapon skin bought with Shards is still used once and lost with its gun, before Shards are sold
+  ([[The Economy Is a Grind, but Still Manageable]]).
 - The signing secrets: until then the installers are unsigned, and Windows and the Mac warn ([[The Desktop App]]).
 - Building the server's layout again from the bot's panel, which makes the faction roles, turns on them and the patch
   notes, and puts the new words into the posts already there.

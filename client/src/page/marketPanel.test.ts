@@ -250,13 +250,13 @@ test('the Black Market previews the exact archetype, traits, available sights an
   assert.match(finish, /One-use finish.*0 → 1 in vessel storage.*50 Shards left/);
 });
 
-test('Pawn shows precise costs, daily limits, empty salvage and the complete two-currency sale', () => {
+test('Pawn shows precise costs, daily limits, empty salvage and the complete sale', () => {
   const data = visit('tailor');
   const board = browse('tailor', 0);
   const empty = shelves(data, board, 3);
   assert.match(empty, /No unlocked salvage in vessel storage/);
   assert.match(empty, /Need more materials · 5/);
-  assert.match(shelves(data, { ...board, credits: 30 }, 0), /id="mkBuy"[^>]* disabled>Need.*5 more/);
+  assert.match(shelves(data, { ...board, credits: 5 }, 0), /id="mkBuy"[^>]* disabled>Need.*5 more/);
   assert.match(empty, /Left today<\/small><b>4/);
   const stocked = { ...board, items: [{ ...board.items[3]!, remaining: 0, held: 6 }] };
   const spent = shelves(data, stocked, 0);
@@ -285,9 +285,9 @@ test('Pawn shows precise costs, daily limits, empty salvage and the complete two
   );
   const offer = salvage.items.at(-1)!;
   const shelf = shelves(data, salvage, salvage.items.length - 1);
-  assert.match(shelf, /Sell all 3 for 1,500 Credits and 15 Shards/);
+  assert.match(shelf, /Sell all 3 for 300 Credits</);
   assert.match(orderSummary('tailor', offer, salvage), /Sell 3 × Resonant core/);
-  assert.match(bought(offer.item), /1,500 Credits and 15 Shards/);
+  assert.match(bought(offer.item), /300 Credits/);
 });
 
 test('an owned serial shows its actual cadence, finish and fittings and starts overcharge at zero', () => {
