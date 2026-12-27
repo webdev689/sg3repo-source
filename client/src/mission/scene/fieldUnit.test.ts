@@ -56,7 +56,8 @@ test('what is in hand leaves the view as the codex rises, a utility as well as t
 });
 
 test('the open wrist keeps the site name, breach clock and extraction clock visible together', async () => {
-  const { planExpedition } = await import('../operations/expeditionPlan.ts');
+  const { deck, planExpedition } = await import('../operations/expeditionPlan.ts');
+  const { elevation } = await import('../operations/shiftStrata.ts');
   const shift = planExpedition(2, 1);
   const words: string[] = [];
   const set: Record<string | symbol, unknown> = {
@@ -86,9 +87,14 @@ test('the open wrist keeps the site name, breach clock and extraction clock visi
       outcome: null,
     },
   };
-  const field = { shift, solids: [] };
+  const field = { shift, solids: [], height: (_x: number, z: number) => deck + elevation(shift, z) };
   setFrame({ run, ctx, field, prefs: { steady: true }, profile: { look: {} }, screen: REF_SCREEN } as unknown as Frame);
   drawFieldUnit(wrist as unknown as Parameters<typeof drawFieldUnit>[0]);
   for (const word of ['NINE BELL MINE', 'BREACH', '2 S', 'Leaves in 9 S']) assert.ok(words.includes(word), word);
   assert.ok(words.includes('FLOOR 3'));
+  words.length = 0;
+  run.p.z = shift.relay.z;
+  drawFieldUnit(wrist as unknown as Parameters<typeof drawFieldUnit>[0]);
+  assert.ok(words.includes('FLOOR 1'));
+  assert.ok(!words.includes('FLOOR 3'));
 });

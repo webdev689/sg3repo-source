@@ -92,8 +92,17 @@ test('all fitted models have matching R5 icons and sound cues', { skip: !stage }
     current = nextOption(book, current, 1);
   }
   assert.equal(Object.keys(book.icons).length, 20);
-  // The fifty-fifth is Rouge's red dot, which only an issued one is fitted with.
-  assert.equal(Object.values(book.icons).flat().length, 55);
+  // The inspector offers a subset of the views. The catalog must match every issued sight in the held atlas too.
+  type SideViews = Record<string, { views: { icon: string }[] }>;
+  const atlas = JSON.parse(readFileSync(resolve(stage!, ART['mission/arms/firearms'][0]), 'utf8')) as SideViews;
+  assert.deepEqual(Object.keys(book.icons).sort(), Object.keys(atlas).sort());
+  for (const [weapon, gun] of Object.entries(atlas)) {
+    const pictures = book.icons[weapon]!;
+    assert.equal(pictures.length, gun.views.length, weapon);
+    for (const [index, view] of gun.views.entries()) {
+      assert.ok(view.icon && pictures[index] === view.icon, weapon + ' sight ' + index);
+    }
+  }
   // A long gun is drawn whole with every part it takes. Crimson's cells are changed by hand (fittedLayers.ts).
   for (const [foundry, { arms }] of Object.entries(book.founders))
     for (const [family, weapon] of arms.slice(0, 4).entries())
