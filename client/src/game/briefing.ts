@@ -203,8 +203,9 @@ export class Briefing {
       [this.made, this.shown] = [made, true];
       this.say({ map: { ...map, picture: image.value }, drop: this.drop });
     } catch {
-      const front = this.link?.war && frontAt(this.link.war, named.at),
-        defense = named.kind !== 'hold' && (!front || kindsOf(front).includes('hold')),
+      const war = this.link?.war,
+        front = war && frontAt(war, named.at),
+        defense = named.kind !== 'hold' && (!war || (!!front && kindsOf(front).includes('hold'))),
         chooses = defense ? 'Choose Defense, or another landing site.' : 'Choose another landing site.',
         next = this.leads ? chooses : 'Wait for your leader to choose another.';
       this.say({ failed: `This site has no room for that mission. ${next}` });

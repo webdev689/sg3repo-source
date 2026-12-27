@@ -6,7 +6,7 @@ import { mastiffDue } from '../mission/mount.ts';
 import { lands } from '../mission/operations/fallClock.ts';
 import { HeavyTrack, heavyBeds, type HeavyRun } from './heavyTrack.ts';
 import { motorsHeard, type MotorRun } from './motorTrack.ts';
-import { brokenOff } from './runClock.ts';
+import { brokenOff, TOLD } from './runClock.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import { LESS, MASTIFF_SHEET, type HeldSound, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
@@ -229,7 +229,7 @@ export class StrikeTrack {
     if (!run.brought) return;
     if (!last?.brought) this.send({ kind: 'strike', sound: 'prepare' });
     if (hearsMastiff(run) && !(last && hearsMastiff(last))) this.send({ kind: 'strike', sound: MASTIFF_SHEET });
-    if (!last || brokenOff(last.t, run.t)) {
+    if (!last || brokenOff(last.t, run.t, TOLD)) {
       if (last && run.t > last.t) this.missed = locking(run, last);
       return this.worked.clear();
     }

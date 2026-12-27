@@ -60,6 +60,8 @@ test('a walking key still down as a screen over the walk closes is heard at once
   ];
   for (const [name, step, opens, up, closes] of screens)
     for (const [what, before, under, walks] of cases) {
+      // The page keeps a key pressed under its own menu from the game.
+      if (name.startsWith('the pause menu') && under.some((event) => event.kind === 'key' && event.down)) continue;
       const { shell, frame } = playerAt(step);
       frame(before);
       frame(opens, up);

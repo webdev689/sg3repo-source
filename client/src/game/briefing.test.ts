@@ -528,12 +528,15 @@ test('where no ground fits a mission, only whoever leads is told to choose, and 
     fronts = {
       contest: { attacker: 'Jovian', defender: 'Dorset' },
       siege: { attacker: 'Lattice', defender: 'Jovian' },
+      // This site's own front is over.
+      elsewhere: { region: 'kestrel/high-kite', attacker: 'Lattice', defender: 'Jovian' },
     } as const;
   for (const [front, mission, next] of [
     [null, 'open', 'Choose Defense, or another landing site.'],
     ['siege', 'open', 'Choose Defense, or another landing site.'],
     ['siege', 'hold', 'Choose another landing site.'],
     ['contest', 'conquest', 'Choose another landing site.'],
+    ['elsewhere', 'conquest', 'Choose another landing site.'],
   ] as const) {
     const war = front && (warWith({ region: nowhere.at, ...fronts[front] }) as Reported),
       { said, shell, briefing, ask } = planning(null, { link: { war, hour: HOUR_NOW } });

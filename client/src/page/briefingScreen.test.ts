@@ -134,7 +134,11 @@ function open(shown = mapOf(), crewed = crew, more: Partial<BriefingMenu> = {}) 
     page.dispatchEvent(
       Object.assign(new Event('keydown', { cancelable: true }), { key: name, code, repeat: false, ...more }),
     );
-  const up = (name: string, code = name) => page.dispatchEvent(Object.assign(new Event('keyup'), { key: name, code }));
+  const up = (name: string, code = name) => {
+    const lifted = Object.assign(new Event('keyup', { bubbles: true }), { key: name, code });
+    page.dispatchEvent(lifted);
+    assert.equal(lifted.cancelBubble, false, 'the game hears a key let go');
+  };
   const frame = (now: number) => {
     const due = frames;
     frames = [];

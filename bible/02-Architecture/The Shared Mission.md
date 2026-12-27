@@ -49,8 +49,8 @@ and every page plays the same. A player in no Company has a room of their own fo
 - **A link that drops** leaves the player's soldier to act as a squadmate. The page joins again by itself and goes on
   from where the mission has got to. What it passes on the way opens no desk, and a search still open then opens its
   pack about 2 s later (`cargoView.ts`). From the vessel, the pads offer to rejoin for as long as the mission goes on,
-  also to one who left it by the menu. A page loaded anew, and one whose player left with the link down, asks that
-  player's own room once, from the deck: a mission still there is told of in a line, and the pads lead to it
+  also to one who left it by the menu. A page loaded anew, and one whose player left before the room could hear of it,
+  asks that player's own room once, from the deck: a mission still there is told of in a line, and the pads lead to it
   (`expedition.ts`).
 - **In Last Stand** a commander goes on at once as one of their own crew. Another's crew is theirs to take after 4 s,
   the time its own commander has to choose. The soldier of a commander who is away is anyone's to take.

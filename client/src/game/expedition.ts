@@ -364,8 +364,8 @@ export class Expedition {
         this.briefing.won += Number(this.outcome === 'out');
         this.route.leave();
         this.music();
-        // A room out of reach has yet to hear that they left, and keeps the mission of one alone for them.
-        this.asks ||= this.early && squad?.state === 'rejoining';
+        // A room that has not paid them may not have heard them go, and keeps the mission of one alone for them.
+        this.asks ||= this.early && due && this.pay === 'due';
         squad?.leave();
         left();
       },

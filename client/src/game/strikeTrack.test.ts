@@ -172,16 +172,16 @@ test('what a strike called while the page was away has yet to do is heard as it 
   ] as const) {
     const hear = listener();
     hear([]);
-    // It takes in what it missed four seconds at a time, and the first of them are long over by the last.
-    for (const t of [7.1, 11.1]) assert.deepEqual(hear([work(slot, age, { lane, seed: t })], [], { t }), []);
+    // It takes in what it missed four seconds at a time and then the rest, and the first are long over by the last.
+    for (const t of [7.1, 11.1, 13.1]) assert.deepEqual(hear([work(slot, age, { lane, seed: t })], [], { t }), []);
     const now = age + 0.02;
-    const said = hear([work(slot, now, { lane, seed: 11.1 })], [], { t: 11.12 }) as StrikeSound[];
+    const said = hear([work(slot, now, { lane, seed: 13.1 })], [], { t: 13.12 }) as StrikeSound[];
     assert.deepEqual(
       Object.fromEntries(said.map(({ voice, after = 0 }) => [voice, Math.round((now + after) * 1000) / 1000])),
       wanted,
       `piece ${slot} at ${age}`,
     );
-    assert.deepEqual(hear([work(slot, now + 0.02, { lane, seed: 11.1 })], [], { t: 11.14 }), []);
+    assert.deepEqual(hear([work(slot, now + 0.02, { lane, seed: 13.1 })], [], { t: 13.14 }), []);
   }
   // One whose beacon is still in the air by then is heard from its lock, as any other.
   const early = listener();

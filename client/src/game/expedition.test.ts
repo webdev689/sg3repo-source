@@ -248,16 +248,19 @@ test('the pads lead back to a mission its player left while it goes on, and neve
   assert.deepEqual([ended.pad(), ended.news], [['', 'NO MISSION'], []]);
 });
 
-test('one alone who left with the link down asks their own room for the mission, which never heard them go', () => {
-  for (const [state, watched] of [
-    ['rejoining', 1],
-    ['joined', 0],
-    ['over', 0],
+test('one alone whom the room has not paid asks it for the mission, as it may never have heard them go', () => {
+  for (const [state, paid, watched] of [
+    ['rejoining', false, 1],
+    // The link came back during the way, too late to say that they left.
+    ['joined', false, 1],
+    ['joined', true, 0],
+    ['over', false, 0],
   ] as const) {
     const { seen, pass, missions } = back(null, ['Harrow'], state);
+    seen.paid = paid;
     pass(TRANSFER.cover + 6.1);
     missions.frame(true, 0, []);
-    assert.deepEqual([seen.home, seen.watched], [1, watched], state);
+    assert.deepEqual([seen.home, seen.watched], [1, watched], `${state}, paid ${paid}`);
   }
 });
 
