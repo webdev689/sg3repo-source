@@ -1,6 +1,5 @@
 // The hands the gun kit drew with no gun in them: the throws, the climb and the wrist map. One sheet of skin and one of
 // steel hold every picture, and a table says when each shows and where its pieces go.
-import type { Lean } from './bladeAtlas.ts';
 
 /** From where in its act a picture shows; then each of its pieces, in texels: its box from the crosshair (`x`, `y`,
  *  `w`, `h`) and its corner on the sheet. */
@@ -10,7 +9,7 @@ export type Throw = 'frag' | 'beacon';
 
 /** The table `derive_hands.py` makes: the skin tones' colours, and each act's pictures. A throw's and the tap's start
  *  at milliseconds, the climbs' at ticks, and the watch arm's at thousandths of the way up. */
-export interface HandTable extends Readonly<Record<Throw, Act & { readonly lean: readonly Lean[] }>> {
+export interface HandTable extends Readonly<Record<Throw, Act>> {
   readonly tones: readonly string[];
   /** `sill` is how far under the crosshair the edge was as each picture was drawn. */
   readonly climb: Act & { readonly sill: readonly number[] };

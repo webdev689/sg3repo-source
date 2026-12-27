@@ -193,7 +193,7 @@ export const ART = {
   'mission/bulwark/bulwark-open': ['bulwark/Stargrim-Lattice-Bulwark-v3.3/export/bulwark-open.png', '7fe41d7014143be2222cd76b2886a7bc476a362839c9d36fe0660e5ef84a172a', 3279013],
   'mission/bulwark/data': ['derived/bulwark/bulwark.json', 'bcad9e78cd2e2c9b7978063f920d4ebe7194d86491ee7fb002dc1d0f26fee6cb', 169123],
   'mission/arms/armory': ['derived/arms/armory.json', '44eb29f486e85aca289b8475c5cff80de795ef1545a59089ad03d526c0960350', 59891],
-  'mission/arms/hands': ['derived/hands/cels.json', '25694f5655eb0a903053a6ee921af1bd112ec2abb13fafacf6184de045a313a3', 5095],
+  'mission/arms/hands': ['derived/hands/cels.json', '49bc1a6a3d4ac5de7f5d504ccfb07447317e8c3c7a5d0ee80e255b8921004bca', 4496],
   'mission/arms/hands-skin': ['derived/hands/skin.png', 'f2162f84777f58c3a8d5e6228fcf9de05ccd8ec554b3158d6436874ed3b67247', 69739],
   'mission/arms/hands-steel': ['derived/hands/steel.png', 'b9d21e30e89bbbc5fccdfd6c96cfad28c83fdbffa611e07ba3501d2d0e9d4ecc', 81859],
   'mission/arms/icons': ['derived/arms/icons.png', 'e726df41da732a42b5e0cf7542c35154247faea112070429fb2bbdcb3ad991a2', 8141],

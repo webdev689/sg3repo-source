@@ -29,7 +29,8 @@ export const MARKUP = `<canvas id="overlay" aria-hidden="true"></canvas>
 const CHATGPT = `:root{--ice:#95d8d7;--sand:#ecba75;--fg:#f2efdf;--dim:#b8c3ca;--line:#324453;--gold:#ffd493;--rail:#162533;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body,html{background:#030609;color:var(--fg);margin:0;overflow:hidden;height:100%;user-select:none;-webkit-user-select:none}
+body,html{background:#030609;color:var(--fg);margin:0;overflow:hidden;height:100%}
+body,html,dialog{user-select:none;-webkit-user-select:none}
 body{display:grid;place-items:center;font-family:DM,monospace}
 #stage{width:min(100vw,177.77778vh);height:min(56.25vw,100vh);container-type:size;position:relative;overflow:hidden;isolation:isolate;background:#050a11}
 @supports (height:100dvh){#stage{width:min(100vw,177.77778dvh);height:min(56.25vw,100dvh)}body{height:100dvh}}

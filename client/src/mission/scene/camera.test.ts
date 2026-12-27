@@ -392,3 +392,14 @@ test('the view is thrown after the blade, clockwise, right, down and nearer, unl
   assert.ok(Math.abs(Math.tan(level.fov! / 2) / Math.tan(view.fov! / 2) - 1.1) < 1e-9);
   assert.deepEqual([model.p.yaw, model.p.pitch], [0.3, -0.05]);
 });
+
+test('a throw leaves the view where it was', () => {
+  const thrown = (action: string, act: number) => {
+    const model = run({ gun: 'Dorset', fx: [], ammo: { Dorset: 30 }, action, act });
+    setFrame({ run: model, prefs: { steady: false, shake: 1 }, screen: REF_SCREEN } as unknown as Frame);
+    return camera();
+  };
+  for (const action of ['frag', 'throw'])
+    for (let act = 0; act < 1.2; act += 0.1)
+      assert.deepEqual(thrown(action, act), thrown('idle', 0), `${action} ${act}`);
+});

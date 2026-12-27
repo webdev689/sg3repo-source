@@ -36,7 +36,7 @@ export function relayCard(person: Starfarer, data: Snapshot, touch: boolean): st
     return `<button type="button" class="sfItem" data-inspect-item="${index}" aria-haspopup="dialog" aria-controls="sfItemCard">${slot}</button>`;
   }
   return `<style>
- :host{color-scheme:dark;background:#020a1599;user-select:none}*{box-sizing:border-box}
+ :host{color-scheme:dark;background:#020a1599}:host,dialog{user-select:none;-webkit-user-select:none}*{box-sizing:border-box}
  [hidden]{display:none!important}button{cursor:pointer;text-transform:uppercase;touch-action:manipulation;border-radius:0}
  #panel{position:absolute;inset:0;display:flex;width:100%;height:100%}
  ${pauseStyle}
