@@ -21,8 +21,8 @@ ARMORY = {
     "icons": b64(b"icons"),
     "large": b64(b"large"),
     "guns": {"Crimson": {"name": "Claret", "mag": 24, "clips": {"Idle": {"ms": [360], "columns": 1}}}},
-    "art": {"1": {"CrimsonIdle": b64(b"one-idle"), "CrimsonFire": b64(b"one-fire!")},
-            "0": {"CrimsonIdle": b64(b"zero"), "CrimsonFire": b64(b"z")}},
+    "art": {"1": {"CrimsonIdle": b64(b"claret"), "GatlingIdle": b64(b"one-idle"), "GatlingFire": b64(b"one-fire!")},
+            "0": {"GatlingIdle": b64(b"zero"), "CrimsonIdle": b64(b"claret"), "GatlingFire": b64(b"z")}},
     "beacon": {"poses": [[[1, 2, 3, 4, 5, 6]]], "colors": [[0, 1]], "image": b64(b"hands")},
     "clasp": {"cell": [152, 158], "pivot": [22, 24], "image": b64(b"clasp")},
 }
@@ -39,13 +39,13 @@ class DeriveArmsTests(unittest.TestCase):
         self.assertEqual(out["large.png"], b"large")
         self.assertEqual({name for name in out if name.endswith(".png")}, {"icons.png", "large.png"})
 
-    def test_each_tone_packs_its_sheets_in_order_and_the_table_names_them(self):
+    def test_each_tone_packs_the_gatlings_sheets_alone_in_order_and_the_table_names_them(self):
         out = derive_arms.files(script(ARMORY))
         self.assertEqual(out["tone-0.bin"], b"zeroz")
         self.assertEqual(out["tone-1.bin"], b"one-idleone-fire!")
         table = json.loads(out["armory.json"])
-        self.assertEqual(table["art"], [[["CrimsonIdle", 4], ["CrimsonFire", 1]],
-                                        [["CrimsonIdle", 8], ["CrimsonFire", 9]]])
+        self.assertEqual(table["art"], [[["GatlingIdle", 4], ["GatlingFire", 1]],
+                                        [["GatlingIdle", 8], ["GatlingFire", 9]]])
 
     def test_the_table_keeps_the_clips_the_glyphs_and_the_skins_colours_without_images(self):
         table = json.loads(derive_arms.files(script(ARMORY))["armory.json"])

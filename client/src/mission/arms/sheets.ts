@@ -1,4 +1,4 @@
-// The arms' pictures, as The Hollow Orbit's `arms/arms.js` prepares them: one skin tone's weapon sheets and
+// The arms' pictures, as The Hollow Orbit's `arms/arms.js` prepares them: one skin tone's sheets of the Gatling and its
 // hands live at a time, a new tone replacing them once all of its pictures are ready, and the icon strips beside them.
 // The script decoded them as it loaded; the port fetches them from the art the first time the arms are asked for.
 import type { ArtName } from '../../platform/art.ts';
@@ -17,7 +17,7 @@ export interface Armory extends Signal {
   art: [string, number][][];
 }
 
-/** A skin tone's pictures: its weapon sheets by gun and clip, and, once loaded, the hands that hold no gun. */
+/** A skin tone's pictures: the Gatling's sheets by clip, and, once loaded, the hands that hold no gun. */
 export interface Tone {
   tone: number;
   sheets: Record<string, ImageBitmap>;
@@ -99,8 +99,7 @@ export function prepare(n?: unknown): Promise<void> {
         t.art[tone]!.map(async ([key, size]) => {
           const start = at;
           at += size;
-          // The Gatling and its tone-specific hands still use the original pack.
-          if (key.startsWith('Gatling')) entry.sheets[key] = await image(pack.slice(start, at));
+          entry.sheets[key] = await image(pack.slice(start, at));
         }),
       );
     })
