@@ -73,7 +73,7 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 | `POST /v1/ticket` | a live session | Cloudflare's 240 a minute per address first; then 900 an hour per account, above the tries of a page that waits for three rooms (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none), and for the city the copy to ask first |
 | `POST /v1/social` | a live session | Cloudflare's 240 a minute per address | The player's friends, Company, requests, invites and blocks ([[Friends and Companies]]) |
 | `POST /v1/orbit` | a live session | Cloudflare's 240 a minute per address | Says which commander is on deck, and answers whose vessels are around the planet ([[The Shared Orbit]]) |
-| `GET /v1/war` | a live session | Cloudflare's 240 a minute per address | The war as it stands, asked each minute from a vessel's deck ([[The War]]) |
+| `GET /v1/war` | a live session | Cloudflare's 240 a minute per address | The war as it stands, asked each minute on a vessel's deck, at its galaxy map and on a mission ([[The War]]) |
 | `POST /v1/council` | a live session with a username or Discord | Cloudflare's 240 a minute per address first; then 30 a minute per account | Backs a proposal of the War Council of the faction that the commander in the slot it names is pledged to, and answers with the war and the account's choice ([[War Council]]) |
 | `POST /v1/social/ask` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Asks one thing of another player, or leaves the Company, and answers the same |
 | `GET /v1/commanders` | a live session | Cloudflare's 240 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
@@ -125,9 +125,10 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   time the game saves (`ForRooms.loadSave`, `keepSave`), so a commander resumes on any machine. The one loaded to play
   or kept last is the commander last played, whose vessel a Company is aboard and whose faction Discord shows; one a
   mission's room only looks at, as it settles what they came back with, is not. A save is replaced only by the same
-  commander's, told by the callsign and the intro's seed, and only a new commander's first may fill an empty slot: a
-  room still playing a deleted commander cannot bring them back, nor write over whoever has the slot now. A save is
-  JSON of at most 12 KB under a game's name, and goes with its account.
+  commander's, told by the callsign and the intro's seed, and only a new commander's first may fill an empty slot, which
+  a room sends until it hears that one was kept: from then on, a room still playing a deleted commander cannot bring
+  them back, nor ever write over whoever has the slot now. A save is JSON of at most 12 KB under a game's name, and
+  goes with its account.
 - **Crews.** Each commander's crew is a row of its own (`crews.ts`, `crews`): its Starfarers, their gear, the vessel's
   stores, what was bought and the Credits left. Only the accounts write it and only the room writes the save, so neither
   overwrites the other. A crew is made the first time it is asked for once the save names a Foundry, and is paid what
