@@ -413,6 +413,29 @@ fn a_recovered_rifleman_reconsiders_cover_without_waiting_for_the_old_bound() {
 }
 
 #[test]
+fn a_friend_long_held_up_by_a_crate_climbs_it_and_is_not_set_down_somewhere_else() {
+    let mut run = field(&[(0, [0., FLOOR, -6.45], [6., 1.2, 2.], 0.)]);
+    let mut ally = recruit(&mut run, Class::Light, Side::Ours, [0., -5.]);
+    assert!(run.land.as_ref().unwrap().reaches(ally.x, ally.z), "he stands in the open");
+    let march = ally.march.as_mut().unwrap();
+    (march.spot, march.looks, march.stuck) = (Some([0., -12.]), 99., 0.6);
+    change(&mut run, |fight, run| {
+        fight.friends.push(ally);
+        let mut highest = FLOOR;
+        for tick in 0..60 * 5 {
+            let was = [fight.friends[0].x, fight.friends[0].z];
+            fight.climb_down(run);
+            fight.friends_act(run, 1. / 60.);
+            let ally = &fight.friends[0];
+            let went = apart(was, [ally.x, ally.z]);
+            assert!(went < 0.3, "{went} m in tick {tick}, at a height of {}", ally.lift - FLOOR);
+            highest = max(highest, ally.lift);
+        }
+        assert!(highest > FLOOR + 1.1 && fight.friends[0].z < -8., "{highest}, {}", fight.friends[0].z);
+    });
+}
+
+#[test]
 fn a_new_medic_drops_the_old_firing_position_and_must_arrive_before_tending() {
     use crate::squad::{Cause, Kits};
     let mut run = field(&[]);

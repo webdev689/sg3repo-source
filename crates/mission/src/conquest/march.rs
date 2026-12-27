@@ -316,6 +316,7 @@ impl Conquest {
         };
         // Straight over what is before the place he makes for, or what has held him up.
         if (march.spot.is_some() || march.stuck > HELD) && free(0.).is_none() && run.grabs(foe, [dx, dz], None) {
+            march.stuck = 0.;
             return true;
         }
         let round = TURNS.iter().flat_map(|turn| [turn * march.turn, -turn * march.turn]);
