@@ -233,11 +233,24 @@ async function people(device: GPUDevice, target: GPUTexture): Promise<Record<str
   };
 }
 
+/** What Chrome's compiler refuses of the client's shaders. */
+async function refused(device: GPUDevice): Promise<string[]> {
+  const codes = (await (await fetch('/shaders')).json()) as Record<string, string>;
+  const said = Object.entries(codes).map(async ([name, code]) => {
+    const { messages } = await device.createShaderModule({ code }).getCompilationInfo();
+    const errors = messages.filter(({ type }) => type === 'error');
+    return errors.map(({ lineNum, message }) => `${name}, line ${lineNum}: ${message}`);
+  });
+  return (await Promise.all(said)).flat();
+}
+
 async function crawl() {
   const adapter = await navigator.gpu.requestAdapter();
   if (!adapter) throw new Error('This browser has no WebGPU adapter');
   const { maxTextureDimension2D } = adapter.limits;
   const device = await adapter.requestDevice({ requiredLimits: { maxTextureDimension2D } });
+  const broken = await refused(device);
+  if (broken.length) throw new Error(`Chrome refuses a shader.\n${broken.join('\n')}`);
   let fault = '';
   device.onuncapturederror = ({ error }) => (fault ||= error.message);
   standIn();

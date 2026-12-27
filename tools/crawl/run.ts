@@ -1,12 +1,14 @@
 // The crawl check, `npm run crawl`: the game's own renderers draw a scene of each kind in a headless Chrome, the eye
 // turning by an eighth of a pixel at a time (`scenes.ts`), and it fails where more of the picture pops than the scene
-// is allowed, or where nothing drew. Chrome draws with its software renderer, so it needs no graphics card and answers
-// the same everywhere. The pictures and their pops are left in `target/crawl/`.
+// is allowed, where nothing drew, or where Chrome refuses a shader of the client's (`shaders.ts`). Chrome draws with
+// its software renderer, so it needs no graphics card and answers the same everywhere. The pictures and their pops are
+// left in `target/crawl/`.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import { join, resolve } from 'node:path';
 import { createServer, type Plugin } from 'vite';
+import { shaders } from './shaders.ts';
 
 /** Of each scene's pixels, the most in a hundred that may pop in one step. Read at the nearest pixel, or drawn without
  *  samples, each scene pops several times over its limit. */
@@ -61,6 +63,9 @@ function stage(crawled: (answer: FormData) => Promise<void>, done: (error: strin
           const worker = new Worker(${JSON.stringify(worker)}, { type: 'module' });
           worker.onerror = (event) => fetch('/done', { method: 'POST', body: event.message || 'the scenes did not load' });
         </script>`);
+      });
+      middlewares.use('/shaders', (_request, response, next) => {
+        shaders(ROOT).then((codes) => response.end(JSON.stringify(codes)), next);
       });
       middlewares.use('/crawled', (request, response, next) => {
         const headers = { 'content-type': request.headers['content-type'] ?? '' };
