@@ -33,11 +33,8 @@ impl Run {
         let mates = self.squad.iter_mut().flat_map(|squad| &mut squad.mates);
         let mates = mates.filter(|mate| mate.walks());
         for (slot, up, body) in mine.into_iter().chain(mates.map(|mate| (mate.slot, mate.up(), &mut mate.body))) {
-            // Whoever is on its roof is not in its way.
-            let under = body.motion.height < car.y + car.frame.size()[1] - 0.5;
-            if under
-                && !car.overhead(body.motion.height)
-                && car.covers(body.x, body.z, 0.37)
+            if car.covers(body.x, body.z, 0.37)
+                && car.meets([body.x, body.z], body.motion.height)
                 && let Some([x, z]) = aside(body.x, body.z)
             {
                 (body.x, body.z) = (x, z);

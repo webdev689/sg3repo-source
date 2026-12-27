@@ -220,6 +220,18 @@ impl Land {
         self.way = Arc::new(way);
     }
 
+    /// The same once more has been put up on this ground than the `before` parts it had: only round the new ones are
+    /// the ways across it worked out again.
+    pub(crate) fn lead_round(&mut self, before: usize, to: [f64; 2], near: f64) {
+        let mut shared = core::mem::take(&mut self.way);
+        let way = Arc::make_mut(&mut shared);
+        for [x, z, reach] in self.field.added_since(before) {
+            way.walk(self, Patch::about(self, [x, z, reach + max(ROOM, self.step)]));
+        }
+        way.lead(self, to, near);
+        self.way = shared;
+    }
+
     /// The way to another place, over the ways `lead` worked out.
     pub(crate) fn road(&self, to: [f64; 2], near: f64) -> Road {
         let mut way = Way { steps: Arc::clone(&self.way.steps), ..Way::default() };

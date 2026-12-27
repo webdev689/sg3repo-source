@@ -1,6 +1,7 @@
 //! The ways across rolling ground with a walled yard in the middle: what opens them, and what stands in them.
 use super::super::{BODY, Land, STEP, ground, near};
 use super::{HERE, Heap, NONE, RADIUS, Road, STEPS, Way};
+use crate::destruction::field::Kind as Solid;
 use crate::maths::{Random, hypot};
 use core::cmp::Reverse;
 use std::vec::Vec;
@@ -53,6 +54,23 @@ fn what_breaks_opens_the_same_ways_as_working_them_all_out_again() {
     }
     assert!(opened >= 6, "only {opened} broke");
     assert!(land.reaches(0., 30.));
+}
+
+#[test]
+fn what_is_put_up_shuts_the_same_ways_as_working_them_all_out_again() {
+    let mut land = yard();
+    let before = land.field.count();
+    // One in the yard and one outside it, a nest's size.
+    for (x, z) in [(4., -2.), (-25.3, 20.7)] {
+        let y = land.height(x, z) + 0.75;
+        assert!(land.field.register([x, y, z], [1.9, 1.5, 1.9], 0., Solid::Nest));
+        assert!(land.way.steps[land.nearest(x, z)] != 0, "nothing is there yet");
+    }
+    let mut anew = land.clone();
+    anew.lead(0., 0., 1.5);
+    land.lead_round(before, [0., 0.], 1.5);
+    assert!(land.way == anew.way, "other ways round what has been put up");
+    assert_eq!(land.way.steps[land.nearest(4., -2.)], 0, "a way through it");
 }
 
 #[test]

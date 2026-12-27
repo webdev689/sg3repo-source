@@ -84,6 +84,7 @@ impl Quarters {
             rooms.swap(i, pick.min(i));
         }
         let mut dens: Vec<Den> = Vec::new();
+        let before = land.field.count();
         for &room in &rooms {
             if dens.len() >= 10 + level * 3 {
                 break;
@@ -140,7 +141,7 @@ impl Quarters {
         }
         // The ways were worked out before there was a nest to go round.
         if !dens.is_empty() {
-            land.lead(landing[0], landing[1], land.step * 1.5);
+            land.lead_round(before, landing, land.step * 1.5);
         }
         Self { rooms: rooms.into(), dens, check: 0., broken: land.field.broken() }
     }

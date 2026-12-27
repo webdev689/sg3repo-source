@@ -83,9 +83,10 @@ impl MotorPool {
     pub(crate) fn clear_line(&self, run: &Run, line: &mut [Enemy], dt: f64) {
         let Some(land) = run.land.as_deref() else { return };
         for car in &run.vehicles {
-            let [half, high, long] = car.frame.size();
+            let [half, _, long] = car.frame.size();
             for man in line.iter_mut().filter(|man| man.hp > 0.) {
-                if car.overhead(man.lift) || man.lift > car.y + high - 0.5 {
+                // On another floor than it: neither level with it, nor on the slope that it drives along.
+                if ![[car.x, car.z], [man.x, man.z]].into_iter().any(|at| car.meets(at, man.lift)) {
                     continue;
                 }
                 let [across, ahead] = car.local(man.x, man.z);

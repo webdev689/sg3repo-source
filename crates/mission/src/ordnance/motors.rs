@@ -45,6 +45,13 @@ pub(crate) struct Fall {
     born: f64,
 }
 
+impl Fall {
+    /// The hull it comes down as.
+    pub(crate) fn hull(&self) -> Vehicle {
+        Vehicle::new(0, frame(self.arms), None, self.at, self.yaw)
+    }
+}
+
 /// What a piece brings, if it is a vehicle.
 pub(crate) const fn motor(piece: u32) -> Option<Arms> {
     match piece {
@@ -77,10 +84,10 @@ impl Run {
         let mine = self.support.flight;
         let others = self.squad.iter().flat_map(|squad| squad.commanders()).filter_map(|own| own.support.flight);
         let sooner = others.filter(|other| mine.is_none_or(|mine| other.age > mine.age));
-        let thrown = sooner.filter_map(|other| Some((motor(other.slot)?, [other.x, 0., other.z], other.yaw)));
-        let falls = self.works.falls.iter().map(|fall| (fall.arms, fall.at, fall.yaw));
-        let hull = |(arms, at, yaw)| Vehicle::new(0, frame(arms), None, at, yaw);
-        let mut coming: Vec<Vehicle> = falls.chain(thrown).map(hull).collect();
+        let hull =
+            |other: &Flight| Some(Vehicle::new(0, frame(motor(other.slot)?), None, [other.x, 0., other.z], other.yaw));
+        let thrown = sooner.filter_map(|other| hull(&other));
+        let mut coming: Vec<Vehicle> = self.works.falls.iter().map(Fall::hull).chain(thrown).collect();
         if let Some(Operation::Conquest(fight)) = self.operation.as_deref() {
             coming.extend(fight.coming(self));
         }

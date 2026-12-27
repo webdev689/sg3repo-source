@@ -8,6 +8,7 @@ use crate::repairs::Carried;
 use crate::tick::DT;
 use crate::traversal::Motion;
 use crate::{Options, Profile};
+use core::f64::consts::PI;
 
 const ORIGIN: [f64; 2] = [0., 0.];
 const GATE: [f64; 2] = [0., -72.];
@@ -19,11 +20,16 @@ fn stand(run: &mut Run, [x, z]: [f64; 2]) {
 }
 
 fn scene(solids: &[Solid]) -> Run {
+    over(&|_, _| 0., solids)
+}
+
+/// The same with its ground at these heights.
+fn over(height: &dyn Fn(f64, f64) -> f64, solids: &[Solid]) -> Run {
     let bytes = ground::bytes(&Course {
         west: -100,
         north: -100,
         side: 201,
-        height: &|_, _| 0.,
+        height,
         flags: &|_, _| 2,
         sides: &[(0., 90.), (90., 90.), (180., 90.), (270., 90.)],
         solids,
@@ -317,4 +323,22 @@ fn a_friendly_section_steps_out_of_the_lane_and_clears_a_new_arrival() {
     pool.clear_line(&run, &mut section, DT);
     assert!((0.01..0.1).contains(&section[0].x));
     assert_eq!(section[0].z, ahead);
+}
+
+#[test]
+fn a_section_at_the_foot_of_a_hill_steps_clear_of_what_comes_down_it() {
+    let slope = 35_f64.to_radians();
+    for frame in FRAMES {
+        // With its middle over their heads and its nose at them, and as it comes off the slope before them.
+        for (back, before) in [(frame.size()[2] + 3., 1.), (2.5, 4.)] {
+            let mut run = over(&|_, z| max(0., -z) * libm::tan(slope), &[]);
+            let mut own = Vehicle::new(1, frame, None, [0., back * libm::tan(slope), -back], PI);
+            (own.motion.pitch, own.motion.speed) = (-slope, 10.);
+            run.vehicles.push(own);
+            let index = run.spawn(Kind::Soldier, 0., before, 0.);
+            let mut section = [run.host.remove(index)];
+            MotorPool::default().clear_line(&run, &mut section, DT);
+            assert_ne!(section[0].x, 0., "{frame:?} {back} m up and somebody {before} m from its foot");
+        }
+    }
 }
