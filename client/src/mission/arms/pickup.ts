@@ -1,5 +1,6 @@
 // A gun waiting to be taken, as The Hollow Orbit's `arms/arms.js` builds it through `g`: a carrier opening under its
 // floating icon.
+import type { WeaponSkin } from '../../../../shared/armory.ts';
 import { artSight, type ArmoryState } from '../../platform/armory.ts';
 import type { G } from '../render/g.ts';
 import { firearmIcon, selectView } from './firearmAtlas.ts';
@@ -20,13 +21,13 @@ function carrier(gun: string, armory?: ArmoryState) {
   if (!name || gun === 'Gatling') return pickups[gun];
   const sight = artSight(arm);
   selectView(name, sight, arm?.skin);
-  return mountedIcon(name, sight) ?? pickups[gun];
+  return mountedIcon(name, sight, arm?.skin) ?? pickups[gun];
 }
 
 // The wall displays all available guns. Reading a side view must not switch
 // the active hands or kick off a first-person atlas decode for every slot.
-export function mountedIcon(name: string, sight: number) {
-  const icon = firearmIcon(name, sight);
+export function mountedIcon(name: string, sight: number, skin: WeaponSkin | undefined) {
+  const icon = firearmIcon(name, sight, false, skin);
   if (!icon) return;
   const existing = carriers.get(icon);
   if (existing) return existing;

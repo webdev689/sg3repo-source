@@ -157,7 +157,7 @@ export function drawFinds(finds: Finds['finds']) {
     }
     if (taken !== null || distance >= seen) continue;
     const model = foundModel(one, foundry()),
-      art = model && mountedIcon(model, 0);
+      art = model && mountedIcon(model, 0, undefined);
     const span = (item?.variant ?? 0) >= 8 ? 0.68 : 1.16;
     if (bagged(kind)) {
       drawStore(g, { ...one, container: 'satchel' }, relief(x, z), true);

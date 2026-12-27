@@ -96,8 +96,9 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
 - **An enemy's sound** plays from where the enemy stands, and the ear follows the player's place and look while it
   does ([[Enemy Sounds Come From the Enemy, and Reloads Are Quieter]]): the rules say it `at` a point
   (`Run::enemy_sound`), `game/earTrack.ts` tells the ear and `page/placedSound.ts` places both. A soldier's fall plays
-  from the body the same way (`game/fallTrack.ts`), and another commander's gun from where they stand. Their shots and
-  reloads stop none of the player's own.
+  from the body the same way (`game/fallTrack.ts`). Another commander's gun is heard whole as far off as any rifle, and
+  their steps, boosts and blade from where they stand, by their own pose and in their own gun's make
+  (`game/bodySound.ts`). What anyone else does stops no reload.
 - **A motor**, the ground under it and the Axis overhead are heard for as long as they last ([[Vehicles]]).
 - **Seventeen contact sounds** follow the wreck, ducts and door. The v3 mix has no takes for them: fifteen are the
   owner's Freesound picks, and the wire's snap and the nest's rustle come from the v15 studio (`studio/index`).
@@ -106,7 +107,8 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
 - The rules send **magazine removal** at reload start for Dorset, Jovian and the Gatling. The second sound plays when
   the magazine fills. A switch before that point cancels it. Crimson and Saturnian each sound once at the start, as
   does any fitted Armory weapon. Both practice and the room use these rules. A fitted weapon's sounds are spread over
-  the time its reload really takes, each at its own pitch (`game/reloadTrack.ts`).
+  the time its reload really takes, each at its own pitch, and stop where the player breaks it off, as by a climb or a
+  throw (`game/reloadTrack.ts`). The Marshal's reload is one recording, which plays as it was made.
 
 ## The voices
 

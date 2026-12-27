@@ -8,6 +8,7 @@ import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
 import { missionFrom, type MissionEvent } from '../rules/mission.ts';
 import { OPTIONS } from './deploymentForTests.ts';
 import { alone, askedMission, groundOf } from './deployment.ts';
+import type { FieldRun } from './menuState.ts';
 import { ReloadTrack, type ReloadRun } from './reloadTrack.ts';
 import { runAt, shellAt } from './shellForTests.ts';
 
@@ -69,8 +70,9 @@ const barrage1 = 'reloadBarrage1';
 function follow(event: MissionEvent, runs: readonly ReloadRun[]) {
   const track = new ReloadTrack();
   return runs.map((run, index) => {
-    const said: object[] = [];
-    track.follow(run, index ? [] : [event], (sound) => said.push({ ...sound, rate: Number(sound.rate.toFixed(6)) }));
+    const said: unknown[] = [];
+    const tell = (sound: { rate: number }) => said.push({ ...sound, rate: Number(sound.rate.toFixed(6)) });
+    track.follow(run, index ? [] : [event], tell, () => said.push('cut'));
     return said;
   });
 }
@@ -85,8 +87,23 @@ test('a reload is told once its own clock has run a tick, past a pause and a jum
   assert.deepEqual(follow(says(barrage1), waited), [[], [], [told]], 'a clock that stands');
   const jumped = [reloading(0), reloading(2, 1), reloading(2, 1), reloading(3, 2)];
   assert.deepEqual(follow(says(barrage1), jumped), [[], [], [], [told]], 'a jump');
-  const dropped = [reloading(0), when(1, { action: 'equip' }), reloading(2, 0), reloading(3, 1)];
+  const again = [reloading(0), when(1, { action: 'fire' }), reloading(2, 0), reloading(3, 1)];
+  assert.deepEqual(follow(says(barrage1), again), [[], [], [], [told]], 'a reload its room takes back and gives again');
+  const dropped = [reloading(0), when(13, { action: 'equip' }), reloading(14, 0), reloading(15, 1)];
   assert.deepEqual(follow(says(barrage1), dropped), [[], [], [], []], 'a gun put away');
+});
+
+test("the player's own reload broken off is heard no further, and one that ends or only flickers is", () => {
+  const said = (runs: readonly ReloadRun[]) => follow(says(barrage1), runs).map((all) => all.length);
+  const loads = (tick: number, act: number) => when(tick, { act });
+  const off = (tick: number) => when(tick, { action: 'idle' });
+  const broken = [loads(0, 0), loads(1, TICK), loads(2, 2 * TICK), off(3), off(14), off(15), off(40)];
+  assert.deepEqual(said(broken), [0, 1, 0, 0, 0, 1, 0], 'told, then cut once it is gone for good');
+  assert.deepEqual(follow(says(barrage1), broken)[5], ['cut']);
+  const ended = [loads(0, 0), loads(1, TICK), loads(2, armory.reload - TICK), off(3), off(20)];
+  assert.deepEqual(said(ended), [0, 1, 0, 0, 0]);
+  const back = [loads(0, 0), loads(1, TICK), off(2), loads(9, 9 * TICK), loads(10, 10 * TICK)];
+  assert.deepEqual(said(back), [0, 1, 0, 0, 0], 'taken back by its room and given again');
 });
 
 test("another commander's reload is told at the speed of their own, from where it is heard", () => {
@@ -102,4 +119,16 @@ test("another commander's reload is told at the speed of their own, from where i
   const said = follow(says(barrage1, [3, 4]), [run(0), run(1)]);
   assert.deepEqual(said, [[], [{ voice: barrage1, pan: 0.4, at: [3, 4], rate: 1.15 }]]);
   assert.deepEqual(follow(says(barrage1, [3, 4]), [when(0, {}), when(1, {})]), [[], []], 'nobody there');
+});
+
+test("another commander's reload is told after where the player hears it from", () => {
+  const { shell, score } = shellAt('operation');
+  const mates = (act: number) => [{ slot: 1, action: 'reload', act, armory, p: { x: 3, z: 4 } }];
+  const run = (tick: number) =>
+    runAt('operation', { t: 9 + tick * TICK, squad: { mates: mates(tick * TICK) } } as unknown as Partial<FieldRun>);
+  score.length = 0;
+  shell.stepped(run(0), [says(barrage1, [3, 4])]);
+  shell.stepped(run(1), []);
+  const told = score.flatMap(({ kind }) => (kind === 'ear' || kind === 'fx' ? [kind] : []));
+  assert.deepEqual(told, ['ear', 'fx']);
 });

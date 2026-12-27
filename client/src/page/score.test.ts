@@ -577,7 +577,8 @@ test('a distant Dorset volley uses the same rifle, lower gain and independent co
   assert.equal(voices[2]?.buffer?.file, 'effects:magin');
 });
 
-test("a gun's reload sounds, its next shot cuts it, and another commander's does not", async () => {
+/** A score whose kit has one take, for the Oracle's shot and its reload. */
+async function withOracle() {
   const { audio, load, voices, context } = studio();
   const header = new TextEncoder().encode(
     JSON.stringify({
@@ -592,6 +593,11 @@ test("a gun's reload sounds, its next shot cuts it, and another commander's does
   const score = new Score((name) => (name === 'mission/arms/cues' ? Promise.resolve(sheet) : load(name)));
   score.unlock(audio);
   await score.ready();
+  return { score, voices, context };
+}
+
+test("a gun's reload sounds until its next shot, and another commander's gun is heard apart, from its place", async () => {
+  const { score, voices, context } = await withOracle();
   const before = voices.length;
   score.fx('reloadOracle0');
   await settle();
@@ -602,11 +608,40 @@ test("a gun's reload sounds, its next shot cuts it, and another commander's does
   const [reload, theirs] = voices.slice(before);
   assert.equal(reload!.stopTime, undefined);
   assert.deepEqual([theirs!.next!.positionX.value, theirs!.next!.positionZ.value], [30, -40], 'heard from there');
+  assert.equal(theirs!.next!.refDistance, 16, 'as far as any rifle carries');
   score.fx('fireOracle0');
   await settle();
   assert.ok(reload!.stopTime);
   assert.equal(voices.length, before + 3, 'the same gun at the same time is heard in both hands');
   assert.equal(theirs!.stopTime, undefined);
+  // A gun with a recording of its own keeps to the same, and its reload is played as it was recorded.
+  score.fx('fireFurrow0', 0.6, 1, [30, -40]);
+  score.fx('fireFurrow0');
+  await settle();
+  assert.equal(voices.length, before + 5);
+  score.fx('reloadMarshal0', 0, 1, undefined, undefined, 1.5);
+  await settle();
+  assert.equal(voices.at(-1)!.playbackRate.value, 1);
+  context.currentTime += 1;
+  const level = ({ next }: (typeof voices)[number]) => next!.next!.gain.value;
+  score.fx('fireOracle0', 0, 0.5);
+  await settle();
+  assert.ok(Math.abs(level(voices.at(-1)!) - level(voices[before + 2]!) / 2) < 1e-9, 'half as loud');
+});
+
+test("a friend's reload plays on whoever else fires, and the player's own stops once it is broken off", async () => {
+  const { score, voices, context } = await withOracle();
+  score.fx('reloadOracle0', 0.5, 1, [3, 4]);
+  score.fx('reloadOracle0');
+  await settle();
+  const [friends, own] = voices.slice(-2);
+  context.currentTime += 0.3;
+  score.fx('fireOracle0', -0.4, 1, [30, -40]);
+  await settle();
+  assert.deepEqual([friends!.stopTime, own!.stopTime], [undefined, undefined], "a recruit's shot elsewhere");
+  score.fx('reloadCut');
+  assert.ok(own!.stopTime);
+  assert.equal(friends!.stopTime, undefined);
 });
 
 test('the first sounds start downloading as the page opens, and each is fetched once', async () => {

@@ -55,9 +55,14 @@ export class SoundTracks {
     this.panthers.follow(run);
     this.ear.follow(run);
     this.rescue.follow(run);
-    this.reloads.follow(run, events, (sound) => {
-      if (sound.at) this.ear.open(run);
-      this.send({ kind: 'fx', ...sound });
-    });
+    this.reloads.follow(
+      run,
+      events,
+      (sound) => {
+        if (sound.at) this.ear.open(run);
+        this.send({ kind: 'fx', ...sound });
+      },
+      () => this.send({ kind: 'fx', voice: 'reloadCut', pan: 0 }),
+    );
   }
 }

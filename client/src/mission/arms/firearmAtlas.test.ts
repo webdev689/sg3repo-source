@@ -3,8 +3,9 @@ import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { WeaponSkin } from '../../../../shared/armory.ts';
-import { type ArmoryChoice, artSight, type Foundry } from '../../platform/armory.ts';
+import { type ArmoryChoice, type ArmoryState, artSight, type Foundry } from '../../platform/armory.ts';
 import { retryMs } from '../fetch.ts';
+import type { G } from '../render/g.ts';
 import { active, firearmIcon, loadFirearms, lookup, selectView } from './firearmAtlas.ts';
 
 const settle = () => new Promise((done) => setImmediate(done));
@@ -14,6 +15,7 @@ const icon = { icon: '', icon64: '' };
 /** A picture in memory, which stands for a decoded sheet and for the canvas one is painted on. */
 class Page {
   static canvases = 0;
+  readonly canvas = this;
   closed = false;
   readonly width: number;
   readonly height: number;
@@ -96,6 +98,27 @@ test("the gun's picture on the HUD wears its skin, laid once on its pixels", asy
   assert.deepEqual(pixels('solar'), [rgba(186, 115, 70), 0]);
   assert.equal(Page.canvases - before, 2, 'one copy for each finish asked for');
   assert.deepEqual(pixels(), [steel, 0], 'the picture itself stays as it was drawn');
+});
+
+test('a gun waiting on its carrier wears the skin that the hand then shows', async () => {
+  const steel = rgba(100, 100, 100);
+  const view = { ...icon, held: [0, 0, 0], aim: null, shot: [[null], [null]], poses: [] };
+  serve({ Rouge: { sheet: '', at: [[0, 0, 2, 1]], views: [view] } });
+  const decode = () => Promise.resolve(new Page(2, 1, [steel, 0]));
+  Object.assign(globalThis, { OffscreenCanvas: Page, createImageBitmap: decode });
+  await loadFirearms();
+  const { pickup } = await import('./pickup.ts');
+  const shown: Page[] = [];
+  const g = { rod() {}, box() {}, glow() {}, sprite: (art: Page) => shown.push(art) } as unknown as G;
+  for (const finish of ['solar', 'dusk', undefined] as const) {
+    const arm = { foundry: 'Crimson', weapon: 'Rouge', variant: 4, sight: 0, tuning: {}, skin: finish };
+    pickup(g, 'Crimson', 0, 0, 0, 0, 1, arm as unknown as ArmoryState);
+    await settle();
+  }
+  assert.deepEqual(
+    shown.map(({ pixels }) => pixels[0]),
+    [rgba(186, 115, 70), rgba(124, 93, 144), steel],
+  );
 });
 
 test("no code of the worker lays a skin with the page's filter, which a canvas does not have in Safari", () => {

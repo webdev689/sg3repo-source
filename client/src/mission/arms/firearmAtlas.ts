@@ -66,8 +66,8 @@ export function lookup(weapon: string, sight: number): Firearm | undefined {
   const views = atlas?.[weapon]?.views;
   return views?.[sight] ?? views?.[0];
 }
-/** The gun's side view, in `finish` where it wears one. */
-export function firearmIcon(weapon: string, sight: number, small = false, finish?: WeaponSkin) {
+/** The gun's side view, in the `finish` it wears, or undefined for one that wears none. */
+export function firearmIcon(weapon: string, sight: number, small: boolean, finish: WeaponSkin | undefined) {
   const view = lookup(weapon, sight);
   const icon = view && icons.get(view)?.[small ? 'small' : 'full'];
   if (!finish || !icon) return icon;

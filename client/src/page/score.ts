@@ -306,8 +306,9 @@ export class Score {
     );
   }
   /** Plays the effect `name` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off,
-   *  or from `at` in the world; `awakeCut` cuts the awakening and the roar short, `holdCut` a hold let go and
-   *  `planet.cut` all of a mission; `deck.next` readies the deck's music, unheard, before the player is there. */
+   *  or from `at` in the world; `awakeCut` cuts the awakening and the roar short, `holdCut` a hold let go,
+   *  `reloadCut` the player's own reload broken off and `planet.cut` all of a mission; `deck.next` readies the deck's
+   *  music, unheard, before the player is there. */
   // eslint-disable-next-line id-length -- The Hollow Orbit's own name for it, `Score.fx`.
   fx(name: string, pan = 0, gain = 1, spot?: Spot, film?: FoundryReport, rate = 1): void {
     const audio = this.audio;
@@ -323,6 +324,8 @@ export class Score {
       return;
     }
     if (name === 'holdCut') return this.effects.cut(this.audio, (effect) => effect === 'court.hold', 0.05);
+    if (name === 'reloadCut')
+      return this.effects.cut(this.audio, (effect, { at }) => !at && interrupts('equip', effect), 0.05);
     if (name === 'deck.next') return void this.bank.buffer(MUSIC.vessel!.piece!).catch(() => undefined);
     if (name === 'planet.cut') {
       // On a retry the player is still on the ground. On boarding, JobTrack sends this cut after the deck cue.
@@ -332,8 +335,8 @@ export class Score {
     if ((name === 'mission.won' || name === 'mission.lost') && this.world && MUSIC[this.target]?.mood)
       this.result = name;
     // Another commander's gun, heard from where they stand, is apart from the player's own of the same name.
-    const kit = armoryEvent(name) && !soundOf(name).recording;
-    const clock = kit && spot ? name + '@' : name;
+    const gun = armoryEvent(name);
+    const clock = gun && spot ? name + '@' : name;
     if (this.paused || (!film && !floorPassed(this.last, clock, t))) return;
     if (name === 'utility.start' || name === 'utility.stop') {
       this.tools ??= new UtilitySound(audio, buses, this.load);
@@ -342,9 +345,9 @@ export class Score {
       });
     }
     if (!film) {
-      // The player's own reload stops for what they do next, and not for another commander's shot.
+      // The player's own reload stops for what they do next, and no reload does for what somebody else does.
       const stops = (effect: string, place?: Spot) =>
-        interrupts(name, effect) && (!armoryEvent(effect) || !place === !spot);
+        interrupts(name, effect) && !(armoryEvent(effect) && (place || spot));
       this.effects.cut(this.audio, (effect, { at }) => stops(effect, at), 0.041);
       // A reload interrupts the one before it, never itself: its own mark is what lets its parts play.
       for (const pending of this.last.keys()) if (pending !== clock && stops(pending)) this.last.delete(pending);
@@ -357,8 +360,8 @@ export class Score {
       const { standIn } = soundOf(name);
       return standIn ? this.fx(standIn, pan, gain, spot) : undefined;
     }
-    // The kit builds a gun's sounds of several takes, but one with a recording of its own plays that.
-    if (kit) {
+    // The kit builds a gun's sounds of several takes, but one with a recording of its own plays that as it was made.
+    if (gun && !soundOf(name).recording) {
       const ticket = this.generation;
       const current = () => (film ? film.current() && audio.state === 'running' : this.last.get(clock) === t);
       const valid = () => !this.paused && ticket === this.generation && current();
@@ -371,7 +374,7 @@ export class Score {
     }
     const [sound, offset] = this.contacts.next(name, MUSIC[this.target]?.room);
     const side = Math.max(-1, Math.min(1, (Number.isFinite(pan) ? pan : 0) + offset));
-    this.schedule(name, sound, side, t, gain, { ...(spot && { at: spot }), pace: rate }, film);
+    this.schedule(clock, sound, side, t, gain, { ...(spot && { at: spot }), pace: gun ? 1 : rate }, film);
   }
   /** Plays the sheet's `sound` for the event `name`, whose clock it keeps. */
   private schedule(
