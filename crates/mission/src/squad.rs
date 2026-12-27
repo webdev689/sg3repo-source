@@ -56,8 +56,8 @@ const SAYS: f64 = 2.4;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Order {
     Follow,
-    /// To stay at this place.
-    Hold([f64; 2]),
+    /// To stay at this place, on this floor.
+    Hold([f64; 3]),
     /// To come back before anything else.
     Regroup,
 }
@@ -528,7 +528,7 @@ impl Run {
                     continue;
                 }
                 mate.order = match command {
-                    Command::HoldPosition => Order::Hold(mate.at()),
+                    Command::HoldPosition => Order::Hold([mate.body.x, mate.body.motion.height, mate.body.z]),
                     Command::Regroup => Order::Regroup,
                     _ => Order::Follow,
                 };

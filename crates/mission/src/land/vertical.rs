@@ -5,6 +5,8 @@
 use super::{Land, STEP};
 use crate::foes::navigation::RADIUS;
 use crate::maths::{hypot, max, min, mix};
+use alloc::vec;
+use alloc::vec::Vec;
 
 type Point = [f64; 3];
 type Place = [f64; 2];
@@ -253,6 +255,61 @@ impl Land {
         self.field.clear(a, b, pad, super::BODY - STEP, |_| feet + STEP)
     }
 
+    /// The way over this floor itself, where neither a landing nor an aisle of its stairs sees past what stands on it:
+    /// the furthest of half-metre steps there that a body can walk to straight. Its rooms are too small for the
+    /// samples of the ground outside. It keeps off the flights and the edge over them, which lead elsewhere.
+    fn around(&self, stairs: Flight, from: Point, to: Place, pad: f64) -> Option<Place> {
+        const PACE: f64 = 0.5;
+        const OUT: usize = 40;
+        const SIDE: usize = 2 * OUT + 1;
+        let here = place(from);
+        let well: Vec<Flight> = self.flights().filter(|flight| stairs.same(*flight)).collect();
+        let open = |a: Place, b: Place| {
+            let steps = max(1., libm::ceil(gap(a, b) / 0.24)) as usize;
+            let off = |step| {
+                let t = step as f64 / steps as f64;
+                let (x, z) = (mix(a[0], b[0], t), mix(a[1], b[1], t));
+                let under = (self.floor_at(x, z, from[1], 0.) - from[1]).abs();
+                under > LEVEL || under > 0.02 && well.iter().any(|flight| flight.on([x, from[1], z]))
+            };
+            self.level(a, b, from[1], pad) && !(1..=steps).any(off)
+        };
+        let at = |cell: usize| {
+            let off = |n: usize| (n as f64 - OUT as f64) * PACE;
+            [here[0] + off(cell % SIDE), here[1] + off(cell / SIDE)]
+        };
+        let start = OUT * SIDE + OUT;
+        let mut back = vec![usize::MAX; SIDE * SIDE];
+        back[start] = start;
+        let mut queue = vec![start];
+        let mut next = 0;
+        while let Some(&cell) = queue.get(next) {
+            next += 1;
+            let stands = at(cell);
+            if gap(stands, to) < PACE * 1.5 && open(stands, to) {
+                let mut leg = cell;
+                while leg != start && !open(here, at(leg)) {
+                    leg = back[leg];
+                }
+                return (leg != start).then(|| at(leg));
+            }
+            let (column, row) = (cell % SIDE, cell / SIDE);
+            let beside = [
+                (column > 0).then(|| cell - 1),
+                (column + 1 < SIDE).then(|| cell + 1),
+                (row > 0).then(|| cell - SIDE),
+                (row + 1 < SIDE).then(|| cell + SIDE),
+            ];
+            for other in beside.into_iter().flatten() {
+                if back[other] == usize::MAX && open(stands, at(other)) {
+                    back[other] = cell;
+                    queue.push(other);
+                }
+            }
+        }
+        None
+    }
+
     /// A patrol has no soldier's chart. Solve only a blocked approach, in the local neighbourhood.
     fn approach(&self, here: Place, to: Place, pad: f64, slot: u32) -> Option<Place> {
         if slot != PATROL {
@@ -302,7 +359,9 @@ impl Land {
         if on && stairs.on(to) {
             return Some(place(to));
         }
-        let across = |there| stairs.across(self, from, there, pad).unwrap_or(here);
+        let across = |there| {
+            stairs.across(self, from, there, pad).or_else(|| self.around(stairs, from, there, pad)).unwrap_or(here)
+        };
         // Finish a flight before turning. At a shared landing, choose the one leaving in the right direction.
         let exit = if up { stairs.high } else { stairs.low };
         let reached = (to[1] - from[1]).abs() <= LEVEL && (from[1] - stairs.high[1]).abs() <= 0.02;
@@ -406,14 +465,13 @@ impl Guide {
                 return None;
             }
             let corner = land.landing(from, to, pad, slot).or_else(|| patrol.then_some(here))?;
-            let waiting = patrol && gap(here, corner) < 0.01;
+            // With no way on they stand, and look for one again only as often as anybody plans.
+            let waiting = gap(here, corner) < 0.01;
             let until = now
-                + if !patrol {
-                    0.3
-                } else if waiting {
-                    0.75
-                } else {
-                    1.5
+                + match (patrol, waiting) {
+                    (false, _) => 0.3,
+                    (true, true) => 0.75,
+                    (true, false) => 1.5,
                 };
             *self = Self { corner, goal: to, until, broken: land.field.broken(), slot, waiting };
         }

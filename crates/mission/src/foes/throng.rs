@@ -96,7 +96,8 @@ impl Run {
         let aside = (straight.0 * cos - straight.1 * sin, straight.0 * sin + straight.1 * cos);
         if foe.t >= foe.course.until || foe.course.round.is_some_and(|at| span(at) < ROUNDS) {
             let me = [self.player.x, self.player.z];
-            let perched = self.perched(foe);
+            // A house's own floor lies a hand over the ground: whoever stands on that is up on nothing.
+            let perched = self.perched(foe) && foe.lift > self.footing(foe.x, foe.z) + crate::land::STEP;
             let over = |run: &Self| far < OVER && run.over(here, foe.lift, me);
             let (blocked, over) = if perched {
                 // From up on something only what is higher bars its way.

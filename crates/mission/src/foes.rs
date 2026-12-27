@@ -221,7 +221,7 @@ impl Run {
         if can_strike && dist < if bug { 1.06 } else { 1.45 } && foe.cool <= 0.0 && !self.stage.strafe {
             self.bite(foe, bug);
         } else if !self.stage.stand_down
-            && !self.follows_stairs(foe, bug, dt)
+            && !self.follows_stairs(index, foe, bug, dt)
             && (obstructed || apart || dist > if bug { 0.78 } else { 1.05 })
         {
             let mut speed = self.pace(foe, bug);

@@ -25,11 +25,9 @@ impl Front {
         core::mem::swap(&mut self.friends, &mut run.host);
         run.struck_by_army(id, amount, &["cross", "back", "chest", "gut", "clutch"], at);
         core::mem::swap(&mut self.friends, &mut run.host);
-        if self.friends.iter().any(|soldier| soldier.id == id && soldier.hp <= 0.) {
-            self.blue_losses += 1;
-            if run.nearest(at[0], at[2]) < 65. {
-                self.casualty();
-            }
+        let fell = self.friends.iter().any(|soldier| soldier.id == id && soldier.hp <= 0.);
+        if fell && run.nearest(at[0], at[2]) < 65. {
+            self.casualty();
         }
     }
     pub(super) fn acquire(&mut self, run: &Run) {

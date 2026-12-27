@@ -30,7 +30,7 @@ impl Task {
     }
 }
 impl Front {
-    fn offered(&self, run: &Run) -> Option<usize> {
+    pub(crate) fn offered(&self, run: &Run) -> Option<usize> {
         if self.evac
             || run.seat >= self.hands.len()
             || run.occupied()
@@ -200,7 +200,7 @@ impl Front {
                 Task::Rescue | Task::Escort => {
                     if let Some(soldier) = actor.filter(|soldier| soldier.hp > 0.) {
                         if site.task == Task::Rescue {
-                            // Do not count down a life the company has had no chance of reaching.
+                            // Their time runs from when one of the Company is near, or enemies are at them.
                             if (site.left > 0. || run.nearest(x, z) < 80. || alarm) && now > 4. {
                                 if site.left == 0. {
                                     site.left = 115.;

@@ -153,6 +153,8 @@ struct Goal {
     hurry: bool,
     /// They go there whatever comes at them on the way.
     bent: bool,
+    /// How high the floor is there, where a place they hold says it.
+    feet: Option<f64>,
 }
 
 /// Where each belongs by the player, turned from the way the player goes and so far off: one ahead on either side,
@@ -228,28 +230,32 @@ impl Squad {
         if self.carries(slot) {
             // To the way out once it is called. Until then they stay by the player with whoever they carry.
             return match called {
-                Some(exit) => Goal { pad: None, at: ring(exit, 2.4), slack: 1.2, hurry: true, bent: true },
+                Some(exit) => Goal { pad: None, at: ring(exit, 2.4), slack: 1.2, hurry: true, bent: true, feet: None },
                 None => {
                     let (pad, at) = self.leader(run, at);
-                    Goal { pad: Some(pad), at, slack: 3., hurry: false, bent: true }
+                    Goal { pad: Some(pad), at, slack: 3., hurry: false, bent: true, feet: None }
                 }
             };
         }
         if let Some(place) = self.mates[at].errand.and_then(|slot| self.place(run, slot)) {
-            return Goal { pad: self.mates[at].errand, at: place, slack: 1.1, hurry: true, bent: true };
+            return Goal { pad: self.mates[at].errand, at: place, slack: 1.1, hurry: true, bent: true, feet: None };
         }
         if let Some(exit) = exit.filter(|exit| exit.phase == Exit::Closing) {
             // It goes in fifteen seconds, whatever they were told before.
-            return Goal { pad: None, at: ring(exit, CIRCLE * 0.45), slack: 1.6, hurry: true, bent: true };
+            return Goal { pad: None, at: ring(exit, CIRCLE * 0.45), slack: 1.6, hurry: true, bent: true, feet: None };
         }
         if let Some(at) = door {
-            return Goal { pad: None, at, slack: 0.7, hurry: true, bent: true };
+            return Goal { pad: None, at, slack: 0.7, hurry: true, bent: true, feet: None };
         }
         let (pad, me) = self.leader(run, at);
         let gap = apart(self.mates[at].at(), me);
         match self.mates[at].order {
-            Order::Hold(place) => Goal { pad: Some(slot), at: place, slack: 0.9, hurry: false, bent: true },
-            Order::Regroup if gap > 5. => Goal { pad: Some(pad), at: me, slack: 4., hurry: true, bent: true },
+            Order::Hold([x, feet, z]) => {
+                Goal { pad: Some(slot), at: [x, z], slack: 0.9, hurry: false, bent: true, feet: Some(feet) }
+            }
+            Order::Regroup if gap > 5. => {
+                Goal { pad: Some(pad), at: me, slack: 4., hurry: true, bent: true, feet: None }
+            }
             _ => {
                 self.mates[at].order = Order::Follow;
                 let place = self.place_of(run, at);
@@ -262,7 +268,7 @@ impl Squad {
                     _ => None,
                 };
                 let (at, slack) = aside.map_or((at, slack), |spot| (spot, 1.7));
-                Goal { pad: Some(pad), at, slack, hurry: gap > RUNS, bent: false }
+                Goal { pad: Some(pad), at, slack, hurry: gap > RUNS, bent: false, feet: None }
             }
         }
     }
@@ -391,7 +397,7 @@ impl Squad {
         let from = [x, feet, z];
         let pad = goal.pad.unwrap_or(u32::MAX);
         let [tx, tz] = if pad == mate.slot { goal.at } else { self.place(run, pad).unwrap_or(goal.at) };
-        let to = [tx, self.feet(run, pad).unwrap_or_else(|| land.height(tx, tz)), tz];
+        let to = [tx, goal.feet.or_else(|| self.feet(run, pad)).unwrap_or_else(|| land.height(tx, tz)), tz];
         let above = feet > land.height(x, z) + crate::land::STEP;
         if !above && !land.upstairs(to) && mate.mind.guide == Guide::EMPTY {
             return false;
@@ -413,7 +419,9 @@ impl Squad {
             && (feet - to[1]).abs() < 0.55
             && land.sees(&run.damage, [x, feet + 1., z], [tx, to[1] + 1., tz]);
         let step = if close { 0. } else { pace * dt };
-        let Some([nx, ny, nz]) = mate.mind.guide.walk(land, from, to, pad, RADIUS, step, run.t) else { return false };
+        let Some(next) = mate.mind.guide.walk(land, from, to, pad, RADIUS, step, run.t) else { return false };
+        let [nx, ny, nz] = self.elbowed(run, at, next, dt);
+        let mate = &mut self.mates[at];
         let walked = apart([x, z], [nx, nz]);
         mate.mind.moving = walked > 0.;
         mate.mind.steer = [nx, nz];
@@ -425,6 +433,33 @@ impl Squad {
         mate.body.y = ny + 1.61 - 0.45 * mate.body.motion.stoop();
         self.face(run, at, target.map(|id| [run.host[id].x, run.host[id].z]), walked / dt, dt);
         true
+    }
+
+    /// The same step with room for the rest of the squad, as far as the floor there leaves it.
+    fn elbowed(&self, run: &Run, at: usize, next: [f64; 3], dt: f64) -> [f64; 3] {
+        let Some(land) = run.land.as_deref() else { return next };
+        let near = |y: f64| (next[1] - y).abs() < 1.;
+        let slot = self.mates[at].slot;
+        let me = (self.down.is_none() && near(run.player.motion.height)).then_some([run.player.x, run.player.z]);
+        let beside = |other: &&Mate| other.slot != slot && other.up() && near(other.body.motion.height);
+        let (mut x, mut z) = (next[0], next[2]);
+        for other in self.mates.iter().filter(beside).map(Mate::at).chain(me) {
+            let far = apart(other, [x, z]);
+            if far < ELBOW {
+                // Two in one place part by their own numbers.
+                let turn = f64::from(slot) * 2.1;
+                let [east, south] = if far > 0.01 {
+                    [(x - other[0]) / far, (z - other[1]) / far]
+                } else {
+                    [libm::sin(turn), libm::cos(turn)]
+                };
+                let push = min(dt * 2.4, ELBOW - far);
+                (x, z) = (x + east * push, z + south * push);
+            }
+        }
+        let floor = land.floor_at(x, z, next[1], RADIUS);
+        let fits = (floor - next[1]).abs() <= crate::land::STEP && land.clear_at(x, z, floor, RADIUS);
+        if fits { [x, floor, z] } else { next }
     }
 
     /// A step on the way, or back from an enemy at arm's length, and the turn that goes with it.

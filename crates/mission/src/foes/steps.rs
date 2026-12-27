@@ -39,7 +39,7 @@ impl Run {
     }
 
     /// Take the same flights as the soldier it is pursuing. Wait within striking distance only on a clear lane.
-    pub(super) fn follows_stairs(&self, foe: &mut Enemy, bug: bool, dt: f64) -> bool {
+    pub(super) fn follows_stairs(&self, index: usize, foe: &mut Enemy, bug: bool, dt: f64) -> bool {
         let Some(land) = self.land.as_deref() else { return false };
         if self.gunner.is_some() || land.stairs().next().is_none() {
             return false;
@@ -52,6 +52,14 @@ impl Run {
         let pad = super::navigation::RADIUS;
         let Some(next) = foe.course.guide.walk(land, from, to, foe.prey, pad, step, self.t) else { return false };
         [foe.x, foe.lift, foe.z] = next;
+        // Room for the others there too, as far as the floor leaves it.
+        self.apart(index, foe, dt);
+        let floor = land.floor_at(foe.x, foe.z, next[1], pad);
+        if (floor - next[1]).abs() <= crate::land::STEP && land.clear_at(foe.x, foe.z, floor, pad) {
+            foe.lift = floor;
+        } else {
+            (foe.x, foe.z) = (next[0], next[2]);
+        }
         true
     }
 

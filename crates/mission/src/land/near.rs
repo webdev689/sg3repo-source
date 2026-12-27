@@ -148,7 +148,11 @@ impl Near {
         let mut at = land.nearest(x, z);
         if cost(at) == NONE || !walks(at) {
             // Squeezed up to something solid: on to the best sample beside that it does not stand between.
-            return self.beside(land, at, walks).map(|at| land.place(at));
+            let further = || {
+                let doors = land.doors([x, z]).into_iter();
+                doors.filter(|&at| cost(at) != NONE && walks(at)).min_by_key(|&at| cost(at))
+            };
+            return self.beside(land, at, walks).or_else(further).map(|at| land.place(at));
         }
         let mut best = None;
         for _ in 0..AHEAD {

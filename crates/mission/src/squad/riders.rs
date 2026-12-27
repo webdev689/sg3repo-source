@@ -126,7 +126,7 @@ impl Run {
         (me.x, me.y, me.z, me.motion) = (x, height + 1.61, z, Motion::standing(height));
         (me.vx, me.vz) = (0., 0.);
         if matches!(mate.order, Order::Hold(_)) {
-            mate.order = Order::Hold([x, z]);
+            mate.order = Order::Hold([x, height, z]);
         }
         (mate.trace, mate.mind) = (None, super::Mind::new(mate.slot));
         self.sound_at("board", car.x, car.z);

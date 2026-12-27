@@ -189,10 +189,14 @@ impl Squad {
         for n in 0..4 {
             // Their own commander before anybody else's.
             let slot = if self.company.is_some() { (self.me + n) % 4 } else { n };
-            if self.fall(slot).is_none() || self.attended(slot) {
+            if self.fall(slot).is_none() {
                 continue;
             }
             let Some(place) = self.place(run, slot) else { continue };
+            if self.attended(slot) {
+                self.relieve(run, slot, place);
+                continue;
+            }
             let Some(at) = self.free_hand(run.seat, place) else { return };
             let near = |mate: &Mate| mate.own.is_some() && apart(self.mates[at].at(), place) < HEARS;
             let theirs = if slot == self.me {
@@ -207,6 +211,19 @@ impl Squad {
                 self.mates[at].errand = Some(slot);
                 self.mates[at].mind.forget();
             }
+        }
+    }
+
+    /// A squadmate with free hands who is by somebody already takes over from the one on their way to them.
+    fn relieve(&mut self, run: &Run, slot: u32, place: [f64; 2]) {
+        let lies = [place[0], self.feet(run, slot).unwrap_or_default(), place[1]];
+        let there = |at: &usize| Self::stretch(run, &self.mates[*at], lies) <= REACH;
+        let sent = self.mates.iter().position(|mate| mate.up() && mate.errand == Some(slot));
+        let Some(sent) = sent.filter(|at| !there(at)) else { return };
+        let Some(by) = self.free_hand(run.seat, place).filter(there) else { return };
+        for (at, errand) in [(sent, None), (by, Some(slot))] {
+            self.mates[at].errand = errand;
+            self.mates[at].mind.forget();
         }
     }
 

@@ -143,9 +143,14 @@ impl Run {
         Some(Door::In(car.id, chair))
     }
 
+    /// Whether the mission has something for E where the player stands, which goes before any door.
+    fn spoken_for(&self) -> bool {
+        self.operation.as_ref().is_some_and(|operation| operation.busy(self))
+            || self.front.as_ref().is_some_and(|front| front.offered(self).is_some())
+    }
+
     fn offered_door(&self) -> Option<(Door, f64)> {
-        let busy = self.operation.as_ref().is_some_and(|operation| operation.busy(self));
-        if busy { None } else { self.door().map(|door| (door, TAKES)) }
+        if self.spoken_for() { None } else { self.door().map(|door| (door, TAKES)) }
     }
 
     /// A tick of E held, or not, by a vehicle. Whether it has it, so that the mission does not.
@@ -153,6 +158,9 @@ impl Run {
         let offered = self.offered_door();
         let mut hands = core::mem::replace(&mut self.hatch, Hands::empty());
         let done = hands.work(held, || offered, dt);
+        if held && offered.is_none() && self.spoken_for() {
+            hands.spend();
+        }
         self.hatch = hands;
         match done {
             Some(Door::In(car, chair)) => self.climb_in(car, chair),

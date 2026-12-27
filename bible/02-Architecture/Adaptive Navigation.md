@@ -71,7 +71,10 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
 - **Between any two places** (`land/trail.rs`), for a band that sets out for somewhere or a squadmate far from theirs.
 - **To somebody on another storey** (`land/vertical.rs`, over the decks of `land/layers.rs`): to the foot of the stairs
   in their building, then up or down its standing flights, for squadmates, pursuers and Conquest's soldiers alike. A
-  fall takes the way away.
+  fall takes the way away. An upper floor's own walls are gone round in half-metre steps, looked for again after 0.3 s
+  at the soonest.
+- **A Bulwark** (`foes/bulwark/field.rs`) takes none of these ways. It walks straight at whoever it sees, or a step to
+  either side of what is in front of it, and no further than 16 m from its nest.
 
 A wall that breaks opens the first three where it stood, and only that part is worked out again. Shut gates turn none of
 them aside, since creatures break them; a nest does, and its ground opens as it falls. Whether a body can walk straight
@@ -110,7 +113,8 @@ cliff, and two had no open ground to start from. A crowd comes from every side.
   An obstructed rifleman requests the field for half a second at a time. Other orders use local steering.
   If the pilot climbs a panel, a shared search leads to the open faces at its base. Skitterlings climb it from
   there. Husks break it. The controller still checks the final body position.
-  The Bulwark and its brood keep their arena movement. The Panther profile only measures upright hull clearance.
+  The opening's Bulwark and its brood keep their arena movement. The Panther profile only measures upright hull
+  clearance.
 - A run works on one 32 by 32 tile and at most 512 search entries per tick, with quarter-metre samples. A moving
   chase keeps its loaded area while the action stays within the margin on each side. A completed approach
   can guide distant enemies while the next search advances. A geometry edit invalidates both; a tile arriving

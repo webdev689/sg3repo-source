@@ -200,3 +200,70 @@ fn a_squadmate_under_whoever_lies_upstairs_goes_up_to_them_by_the_stairs() {
         }
     }
 }
+
+#[test]
+fn a_place_held_upstairs_is_gone_back_to_upstairs() {
+    use crate::conquest::tests::{deployed, land, orders};
+    use crate::land::vertical::tests::tower;
+    use crate::tick::DT;
+    let mut run = deployed(&mut land(5), &orders(7, 1, true));
+    run.stand_on(tower(0.));
+    (run.player.x, run.player.z, run.player.motion.height, run.player.y) = (2.3, -3.6, 6.4, 8.01);
+    run.muster(&Kits { mates: field::kits(1), ..Kits::default() });
+    let mate = &mut run.squad.as_mut().expect("a squad").mates[0].body;
+    (mate.x, mate.z, mate.motion.height, mate.y) = (2.6, -3.6, 6.4, 8.01);
+    assert!(run.squad_command(Command::HoldPosition));
+    // The player falls at the foot of the stairs, and is brought back from there.
+    (run.player.x, run.player.z, run.player.motion.height, run.player.y) = (0., 4.6, 0., 1.61);
+    run.drop_player();
+    let mut feet = [6.4; 2];
+    for _ in 0..60 * 50 {
+        run.t += DT;
+        run.chart();
+        run.tick_squad(false, DT);
+        let now = run.body(1).expect("the squadmate").motion.height;
+        feet = [crate::maths::min(feet[0], now), now];
+    }
+    assert!(!run.fallen() && feet[0] < 0.1, "never came down: {feet:?}");
+    assert!((feet[1] - 6.4).abs() < 0.01, "holds another floor: {feet:?}");
+}
+
+#[test]
+fn a_squadmate_beside_whoever_is_down_takes_over_from_the_one_on_their_way() {
+    let mut run = down_on([1.6, 1.6], 0., 2, false);
+    let [x, z] = LIES;
+    let squad = run.squad.as_mut().expect("a squad");
+    for (mate, away) in squad.mates.iter_mut().zip([20., 1.2]) {
+        (mate.body.x, mate.body.z) = (x - away, z);
+    }
+    squad.mates[0].errand = Some(0);
+    run.tick_squad(false, crate::tick::DT);
+    let errands =
+        |run: &Run| run.squad.as_ref().expect("a squad").mates.iter().map(|mate| mate.errand).collect::<Vec<_>>();
+    assert_eq!(errands(&run), [None, Some(0)]);
+    // One who is there already keeps it.
+    run.squad.as_mut().expect("a squad").mates[0].body.x = x - 1.;
+    run.tick_squad(false, crate::tick::DT);
+    assert_eq!(errands(&run), [None, Some(0)]);
+}
+
+#[test]
+fn everybody_near_a_bulwarks_slam_feels_the_ground_shake() {
+    use crate::tables::{Kind, LOCK};
+    let mut run = two_commanders();
+    run.stage.combat = true;
+    let me = [run.player.x, run.player.z];
+    let boss = run.spawn(Kind::Bulwark, me[0], me[1] - 12., 0.);
+    run.host[boss].cool = LOCK;
+    run.as_commander(1, |run| (run.player.x, run.player.z) = (me[0] + 1., me[1]));
+    for _ in 0..60 * 6 {
+        run.t += crate::tick::DT;
+        run.pursue(crate::tick::DT);
+        if run.shock.is_some() {
+            break;
+        }
+    }
+    assert!(run.shock.is_some(), "it never slams");
+    let felt = [run.shake, run.as_commander(1, |run| run.shake)];
+    assert!(felt.iter().all(|&shake| shake > 0.), "{felt:?}");
+}
