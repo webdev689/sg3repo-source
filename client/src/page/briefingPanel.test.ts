@@ -273,6 +273,10 @@ test('the fleet score has a bar of one color for what is left, and its forecast 
   assert.match(briefingStyle, /\.brForecast\{[^}]*white-space:pre-wrap/);
 });
 
+test('a full crew of eight stands in its row, a tile giving way before one is cut off', () => {
+  assert.match(briefingStyle, /\.brMate\{flex:1 1 4\.55em;min-width:4em;/);
+});
+
 test('orders name the local force and give advice for its position on the front', () => {
   const read = (region: NonNullable<BriefMap['field']>['region']) =>
     ordersPanel('open', 2, { ...map, field: { ours: 'Dorset', region } }, 12);

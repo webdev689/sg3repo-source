@@ -12,6 +12,7 @@ export const envoyStyle = `
 #envoy,#envoy *{box-sizing:border-box}
 #envoy *{min-width:0;scrollbar-width:thin;scrollbar-color:#526c84 var(--hard)}
 #envoy :is(button,b,strong,h1,h2,h3,p){margin:0;font-weight:400;font-style:normal}
+#envoy p{font-size:1em}
 #envoy :is(h1,h2,h3){font-family:var(--title);text-transform:uppercase;line-height:1;letter-spacing:.025em}
 #envoy button{min-height:0;text-transform:none;display:inline-flex;align-items:center;justify-content:center;gap:.68em;position:relative;appearance:none;padding:0;letter-spacing:.03em;
  font:inherit;color:var(--text);cursor:pointer;border:1px solid #53677c;background:#132437;text-shadow:none;border-radius:0;box-shadow:none;touch-action:manipulation}

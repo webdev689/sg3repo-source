@@ -8,6 +8,11 @@ on:
     paths:
       - client/src/**
       - .github/workflows/art-tests.yml
+  # New art is where these tests read it from only once its deploy has put it there.
+  workflow_run:
+    workflows: [deploy]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -19,12 +24,13 @@ concurrency:
 
 jobs:
   art-tests:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
       # The page's own script names the art's address, as the deploy wrote it there. The folders are those the tests
       # read: a file one of them needs from another is missing, and its test says so.
@@ -50,7 +56,10 @@ jobs:
               sha256sum --check --quiet ../sums
               echo "STARGRIM_REFERENCE=$PWD" >> "$GITHUB_ENV"
               ;;
-            *404*) echo "::warning::The game does not serve this change's new art before its deploy: run this by hand then." ;;
+            *404*)
+              [ "$GITHUB_EVENT_NAME" = pull_request ] || { echo "::error::The live game lacks some of this art."; exit 1; }
+              echo "::warning::Not tested: the game serves this change's new art only once deployed, and these tests run then."
+              ;;
             *) echo "::error::The art answered ${codes:-nothing}."; exit 1 ;;
           esac
       - name: Rust toolchain (rust-toolchain.toml)

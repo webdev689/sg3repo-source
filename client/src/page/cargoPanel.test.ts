@@ -4,6 +4,7 @@ import { gunRecord } from '../../../shared/crew/marketWeapon.ts';
 import { standardRoll } from '../../../shared/crew/recruitRoster.ts';
 import { cargoDialog, cells, inspectCargo } from './cargoPanel.ts';
 import { fieldPanel } from './cargoScreens.ts';
+import { cargoStyle } from './cargoStyle.ts';
 import { pausedAt } from './pausedForTests.ts';
 import { inventory } from './pauseInventory.ts';
 
@@ -76,4 +77,9 @@ test('inspection identifies the next perk, currency risk and where to retrieve d
     /Rare · 1 × 1[\s\S]*Grip[\s\S]*−20% recoil[\s\S]*Extract with this stack/,
   );
   assert.doesNotMatch(inspectCargo(field, source, grip), /data-do="dismantle"/);
+});
+
+test("the pause's pack shows every row: its cells are sized by the room it has, not by the screen", () => {
+  assert.match(cargoStyle, /#pause \.cgMini\{container-type:size;/);
+  assert.match(cargoStyle, /\.cgMini \.cgGrid\{--cell:min\(100cqh\/var\(--rows\),100cqw\/var\(--cols\)\)/);
 });

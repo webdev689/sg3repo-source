@@ -83,9 +83,10 @@ export const cargoStyle = `
 #cgCard .cgActions :is([data-do=dismantle],[data-do=confirm]){color:#ffc2a0;border-color:#805951}
 #cgCard .cgActions :is(p,[data-do=dismantle]){grid-column:1/-1}
 #cgCard .cgActions button:enabled:is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:-2px}
-#pause .cgMini{--cell:min(4.3dvh,4vw);flex:1;overflow:auto;min-height:5.7em}
+#pause .pPack:has(.cgMini) .pGear{flex:1.1}
+#pause .cgMini{container-type:size;flex:1;min-height:5.7em}
 #pause .cgMini .cgCapacity,#pause .cgMini .cgRail,#pause .cgMini .cgSlot :is(span,b){display:none}
-#pause .cgMini .cgGrid{margin:auto}
+#pause .cgMini .cgGrid{--cell:min(100cqh/var(--rows),100cqw/var(--cols));margin:auto}
 #pause .cgMini .cgSlot{margin:1px;cursor:pointer}
 #pause .cgMini .cgArt{inset:1%}
 @media (max-height:550px),(max-width:900px){

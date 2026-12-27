@@ -112,10 +112,11 @@ over.
 
 The game's art is not in git, so the client's tests that read it show as skipped in the check, one for each file, and
 `client/src/platform/art.test.ts` refuses a file whose tests of the art would vanish without a word. The workflow
-`art-tests` runs them on each pull request that changes the client, and by hand: it fetches the art they read from where
-the live game plays it, about 190 MB, and holds each file to its hash. A pull request with new art gets a warning
-instead, as only its deploy puts the art there: run the workflow by hand once it is live. On a machine with the staged
-builds ([[Checking the Stargrim Builds]]), run `STARGRIM_REFERENCE=<staged builds> node --test <the test's file>`.
+`art-tests` runs them on each pull request that changes the client, after each deploy of `main`, and by hand: it fetches
+the art they read from where the live game plays it, about 190 MB, and holds each file to its hash. A pull request with
+new art gets a warning and passes untested, as only its deploy puts the art there: read the run that follows the deploy.
+On a machine with the staged builds ([[Checking the Stargrim Builds]]), run
+`STARGRIM_REFERENCE=<staged builds> node --test <the test's file>`.
 
 ## The patch notes' check
 

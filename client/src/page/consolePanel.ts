@@ -126,7 +126,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
       const carrier = each.carrier && people.get(each.carrier);
       const held = carrier ? text(carrier.call) : 'Spare';
       const { name, frame } = modelOf(board, book, each);
-      return `<button type="button" class="mkTile" data-gun="${each.id}" aria-label="${text(gunName(board, book, each))}, ${each.weapon ? `${each.weapon.rarity}, ` : ''}${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${rarityFrame(each.weapon?.tier)}${art(item(board, book, each), book, each.weapon)}<b>${text(name)}</b><small>${text(frame)} · ${held}</small></button>`;
+      return `<button type="button" class="mkTile" data-gun="${each.id}" aria-label="${text(gunName(board, book, each))}, ${each.weapon ? `${each.weapon.rarity}, ` : ''}${held}" aria-pressed="${each.id === gun}" tabindex="${each.id === gun ? 0 : -1}">${rarityFrame(each.weapon?.tier)}${art(item(board, book, each), book, each.weapon)}<b>${text(name)}</b><small>${text(frame.replace(' fire rate', ''))} · ${held}</small></button>`;
     })
     .join('');
   const { patch } = board.supplies;
@@ -219,11 +219,12 @@ export const consoleStyle = `${workshopStyle}${commanderXpStyle.replaceAll('#pau
 #envoy[data-console] .mkStrip{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6em;margin-bottom:.7em}
 #envoy[data-console] .cnGun b{font-weight:inherit}
 #envoy[data-console] .mkTile{height:6.6em;grid-template-rows:minmax(0,1fr) auto auto}
-#envoy[data-console] .mkTile small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.88em;letter-spacing:0}
+#envoy[data-console] .mkTile small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.84em;letter-spacing:0}
 #envoy[data-console] .mkTile[aria-pressed=true] small{color:#f0dcb8}
 #envoy[data-console] .mkTile>.gunFrame{bottom:1.42em}
 #envoy[data-console] :is(.evActions,.cnMastery) button{font:1.1em var(--small);min-height:2.9em;padding-inline:1.3em;letter-spacing:.04em}
 #envoy[data-console] .evActions{padding-bottom:.6em}
+#envoy[data-console] .evStrip+.evActions{margin-top:.6em}
 #envoy .cnGun{margin-right:auto}
 #envoy .cnGun h3{font-size:1.72em;color:var(--gold);margin-bottom:.2em}
 #envoy .cnMastery{margin-bottom:.8em}

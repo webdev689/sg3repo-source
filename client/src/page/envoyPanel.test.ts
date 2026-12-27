@@ -18,6 +18,7 @@ import {
   recruitmentLabel,
   refreshConfirmation,
 } from './envoyPanel.ts';
+import { envoyStyle } from './envoyStyle.ts';
 
 /** A hall as a commander with no crew finds it. */
 const browse = (commander: string, faction: RecruitFaction, now: number) =>
@@ -186,4 +187,8 @@ test('ID and payment explain the incoming serial, its trait gates and the remain
   assert.match(confirm, /Deadeye \(Lv 5\).*Momentum \(Lv 10\)/);
   assert.match(confirm, /leaves 1,145/);
   assert.match(confirmation({ ...board, credits: person.price - 12, offers: 1 }, person), /Need 12 more Credits/);
+});
+
+test("a desk's paragraphs take the desk's own size, not the title screen's", () => {
+  assert.match(envoyStyle, /#envoy p\{font-size:1em\}/);
 });
