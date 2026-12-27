@@ -29,8 +29,8 @@ for (const name of process.argv[2] ? [process.argv[2]] : Object.keys(K.GUNS)) {
   const gun = K.GUNS[name];
   // The braced pistol has no slider. Its fingers must stay planted as the wrists change for the sight picture.
   if (gun.pistol) {
-    const ready = K.carmineGrips(),
-      aim = K.carmineGrips(true);
+    const ready = K.carmineGrips(false, gun),
+      aim = K.carmineGrips(true, gun);
     for (const hand of ['trigger', 'support'])
       for (const finger of K.FINGERS) {
         const first = K.contacts(ready[hand], finger),

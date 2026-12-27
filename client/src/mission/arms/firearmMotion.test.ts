@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ArmoryState } from '../../platform/armory.ts';
+import { artSight, type ArmoryState } from '../../platform/armory.ts';
 import type { Firearm, Tile } from './firearmAtlas.ts';
 import { clock, firearmPort, firing, frame, gait } from './firearmMotion.ts';
+import { scopeZoom } from './firearms.ts';
+import { actorKey } from '../crew/actorPose.ts';
 import { ironView } from './kick.ts';
 import { pose } from './pose.ts';
 import { grip } from './traversal.ts';
@@ -232,4 +234,30 @@ test('the hands keep the old guns’ idle, walk and sprint shifts, timed by the 
   assert.deepEqual(firing({ ...walking, stepPhase: 0.05, sprint: true }, view).shift, [0, 18]);
   const aimed = { ...rest, gun: 'Dorset' as const, aim: 1, armory: arm };
   assert.deepEqual(firing({ ...aimed, walk: 1, stepPhase: 0.2 }, view).shift, firing(aimed, view).shift);
+});
+
+test('modular glass and Marshal quickdraw follow the model even when tuned magazine sizes overlap', () => {
+  const view = gunView();
+  for (const variant of [8, 9]) {
+    for (const sight of [1, 2]) {
+      const armory = { ...arm, variant, sight, mag: variant === 8 ? 9 : 14, tuning: { mag: 50 } };
+      const model = firing({ ...state, aim: 1, armory }, view);
+      assert.equal(model.frame, variant % 2);
+      assert.equal(artSight(armory), 0);
+      assert.equal(model.overlay, sight);
+      assert.equal(scopeZoom('Dorset', armory), sight === 2 ? 2 : 1);
+      assert.equal(actorKey('Dorset', armory), 'Marshal/' + (variant % 2));
+    }
+  }
+  for (const sight of [0, 1, 2, 3]) {
+    const armory = { ...arm, foundry: 'Crimson' as const, variant: 5, weapon: 'Rouge', sight, tuning: {} };
+    const model = firing({ ...state, gun: 'Crimson', aim: 1, armory }, view);
+    assert.equal(artSight(armory), [0, 3, 1, 2][sight]);
+    assert.equal(model.overlay, 0);
+    assert.equal(actorKey('Crimson', armory), 'Rouge/' + [0, 0, 1, 2][sight]);
+  }
+  // Longwatch's scope is in its first drawing, so fitting one shows that and lays no glass over it.
+  const scoped = { ...arm, variant: 4, weapon: 'Longwatch', sight: 3, tuning: {} };
+  assert.equal(actorKey('Dorset', scoped), 'Longwatch/0');
+  assert.equal(firing({ ...state, aim: 1, armory: scoped }, view).overlay, 0);
 });

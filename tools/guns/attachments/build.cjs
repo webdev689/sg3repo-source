@@ -55,7 +55,7 @@ function catalog() {
                     ? ['Six-round', 'Nine-round'][index] + (foundry === 'Jovian' ? ' reservoir' : ' cassette')
                     : name + (foundry === 'Jovian' ? ' reservoir' : ' magazine');
           } else {
-            if (!part || (gun.pistol && slot !== 'barrel')) return null;
+            if (!part || (gun.pistol && slot === 'grip')) return null;
             if (slot === 'sight') {
               name = sights[foundry][index];
               if (!index) {
@@ -223,7 +223,7 @@ async function portrait(item, frame) {
   // Both sizes use the unscaled model samples. Every edge is resolved
   // at its own pixel pitch, just as for a complete gun.
   const pair = sizes.map(([w, h]) => project(scene, w, h, rim, frame));
-  const coat = skinned(0, 0, item.foundry, item.guns[0]);
+  const coat = skinned(0, 0, item.foundry);
   const draw = modelIcon({ R: src.o.R, rows: { '0-0-0-0': pair } })(
     { coat, step: 0 },
     { sight: 0, grip: 0, barrel: 0, mag: 0 },

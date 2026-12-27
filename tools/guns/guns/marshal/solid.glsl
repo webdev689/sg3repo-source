@@ -93,11 +93,15 @@ vec2 solid(vec3 p) {
   if (p.y > .015) {
     // The sights: a low wide notch in a leaning leaf, a violet line under it, and a ramped blade with a lit tip.
     d = near(d, part(slab(p, -.0090, .0090, .0225, .0275, .150, .186, .0012), STEEL));
+#if RAIL == 1
+    d = near(d, part(slotted(p, .0225, .152, .268), PLATE));
+#else
     float leaf = slab(p, -.0165, .0165, .0250, .0420, .1530, .1590, .0012);
     leaf = max(leaf, (q.x + p.y - .0545) * .707107);
     float notch = min(max(q.x - .0085, .0385 - p.y), length(p.xy - vec2(0., .0385)) - .0085);
     d = near(d, part(max(leaf, -notch), PLATE));
     d = near(d, part(slab(p, -.0070, .0070, .0262, .0278, .1522, .1535, .0004), COPPER));
+#endif
     float blade = slab(p, -.0020, .0020, .0225, .0385, .372, .404, .0005);
     blade = max(blade, (p.y - .0385 - .52 * (p.z - .384)) * .887);
     d = near(d, part(blade, STEEL));

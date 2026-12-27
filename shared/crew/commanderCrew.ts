@@ -81,17 +81,26 @@ function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, 
   if (shards > found) [crew.shards, crew.found] = [(crew.shards ?? 0) + shards - found, shards];
   const back = payBack(crew, patches);
   let settled = false;
-  for (const sortie of sorties) {
+  // Account manifests arrive in payment order, the newest last, even when rooms finish out of order.
+  // A reconnect can include more reports than fit in the visible history. Advance the receipt together
+  // with the crew write, including missions whose last soldier has since left the roster.
+  const first = sorties.findIndex(({ id }) => id === crew.settledFlight) + 1;
+  const pending = sorties.slice(first);
+  for (const [index, sortie] of pending.entries()) {
+    crew.settledFlight = sortie.id;
+    settled = true;
     const { credits, team } = sortie;
     const went = team.map(({ id }) => id);
     if (crew.reports.some(({ id }) => id === sortie.id) || !deployed(crew).some(({ id }) => went.includes(id)))
       continue;
     // Before their debrief, as a gun left behind is gone after it.
     trainSquad(crew, credits, team);
-    settled = debrief(crew, sortie, now) || settled;
+    // A later receipt can still need a returned loan or a serial that changed hands.
+    debrief(crew, sortie, now, pending.slice(index + 1));
   }
   // The first is the intro's, from before the foundry issued the crew its guns.
-  if (!settled && banked !== undefined && pay) trainSquad(crew, pay);
+  // Only a legacy payment without a manifest can stand in for the guns that actually fired.
+  if (!sorties.length && banked !== undefined && pay) trainSquad(crew, pay);
   const manned = keepManned(crew, now);
   if (aged || settled || manned || back || crew.banked !== banked || shards > found) file.write(crew);
 }

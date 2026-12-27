@@ -109,6 +109,45 @@ test('each commander is told what became of everyone, their own by the ids their
   assert.equal(pay({ ended: false }).sortie.primary, false, 'a mission everyone left is none they won');
 });
 
+test('the room issues only the extracted seat’s caches and only trains their own fired serials', () => {
+  const first = [
+    { kind: 'alloy', seed: 9 },
+    { kind: 'weapon', seed: 17 },
+  ] as const;
+  const second = [{ kind: 'alloy', seed: 10 }] as const;
+  const flownWithLoot = {
+    ...result,
+    caches: [first, second],
+    team: result.team.map((member, pad) => ({ ...member, shots: pad * 10 + 1 })),
+  };
+  const hers = pay({ result: flownWithLoot }).sortie;
+  const theirs = pay({ result: flownWithLoot }, true, 1).sortie;
+  assert.deepEqual(hers.caches, first);
+  assert.deepEqual(theirs.caches, second);
+  assert.deepEqual(
+    hers.team.map(({ shots }) => shots),
+    [1, 0, 21, 0],
+  );
+  assert.deepEqual(
+    theirs.team.map(({ shots }) => shots),
+    [0, 11, 0, 31],
+  );
+  for (const unpaid of [
+    pay({ result: flownWithLoot, ended: false }).sortie,
+    pay({ result: flownWithLoot }, false).sortie,
+  ]) {
+    assert.equal(unpaid.caches, undefined);
+    assert.ok(unpaid.team.every(({ shots }) => shots === 0));
+  }
+  assert.equal(pay({ result: { ...flownWithLoot, won: false } }).sortie.caches, undefined);
+  const fallen = flownWithLoot.team.map((one, pad) => (pad % 2 ? one : { ...one, status: 'left' }));
+  assert.equal(pay({ result: { ...flownWithLoot, team: fallen } }).sortie.caches, undefined);
+  fallen[2] = { ...fallen[2]!, status: 'carried' };
+  assert.deepEqual(pay({ result: { ...flownWithLoot, team: fallen } }).sortie.caches, first);
+  const unarmed = team.map((one) => ({ ...one, held: null }));
+  assert.ok(pay({ result: flownWithLoot, team: unarmed }).sortie.team.every(({ shots }) => shots === 0));
+});
+
 test('missing or malformed relay evidence cannot award a mark or count a missed run', async () => {
   const fleet = {
     hour: 10,

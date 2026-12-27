@@ -31,7 +31,7 @@ export interface WayOut {
 }
 
 /** Something on a mission's ground for the squad to take home, and when one of them took it. */
-export type FoundThing = Find & { readonly taken: number | null };
+export type FoundThing = Find & { readonly seed?: number; readonly taken: number | null };
 /** What a mission's ground had. */
 export interface Finds {
   readonly finds: readonly FoundThing[];

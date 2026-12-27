@@ -47,7 +47,7 @@ const kinds: Record<string, readonly [string, string]> = {
 };
 /** A trait's kind and its badge, by its id: a Starfarer may lack any kind, so its place in the list does not tell. */
 export const traitKind = (id: string) => kinds[id[0] ?? ''] ?? ['', ''];
-export function identityCard(person: Starfarer, run?: Readings): string {
+export function identityCard(person: Starfarer, run?: Readings, equipment = ''): string {
   const assignment = teamOf(run);
   const { call, rank, name, id, birthplace, job, faction, personality, missions, kills, rescues } = person;
   const emblem = assignment ? crest : factionGlyph(faction);
@@ -71,5 +71,5 @@ export function identityCard(person: Starfarer, run?: Readings): string {
  <div class="sfInfo">${field('Birthplace', birthplace)}${field('Former trade', job)}${field('Personality', personality)}</div>
  <div class="sfStats">${field('Missions', String(missions))}${field('Kills', String(kills))}${field('Rescues', String(rescues))}</div>
  ${injuries(person, run)}</section>
- <section class="sfTraits"><h3>Traits</h3><ul>${traits}</ul>${training(person, run)}</section></div></dialog>`;
+ <section class="sfTraits"><h3>Traits</h3><ul>${traits}</ul>${training(person, run)}${equipment}</section></div></dialog>`;
 }

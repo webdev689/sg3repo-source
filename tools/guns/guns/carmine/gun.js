@@ -1,7 +1,7 @@
 // Carmine uses the common Crimson muzzle fittings. Its open rear gate and
 // front emitter are part of the slide. Both hands stay on the same grip throughout the cycle.
 const { PULLED, jumps } = require('../../kit/poses.js');
-const { silencer, brake } = require('../claret/fittings.js');
+const { dot, optic, silencer, brake } = require('../claret/fittings.js');
 // The shared ready camera points straight down +Z. Place the grip by
 // translation alone. A barrel fitting must not reorient the receiver.
 const about = [0, -0.036, 0.133];
@@ -60,14 +60,19 @@ module.exports = {
   pistol: true,
   variant: 8,
   ready,
-  fittings: { silencer, brake },
+  fittings: { dot, optic, silencer, brake },
   // The flanks of the .35 mm deep scores are deliberately angled.
   slants: { 'serrated cell face': [0.234, 0.283] },
   eye: [0, 0.062, -0.19],
   port: [0.029, 0.003, 0.286],
   tips: { Basic: 0.424, Silencer: 0.94, 'Muzzle brake': 0.755 },
-  mounts: { muzzle: [0, 0, -0.32], hand: [0, 0, 0.182], well: [0, 0, 0], under: [0, 0, 0] },
+  mounts: { muzzle: [0, 0, -0.32], hand: [0, 0, 0.182], well: [0, 0, 0], under: [0, 0, 0], rail: [0, 0.0108, 0.118] },
   starts: { guard: { along: 0, round: 0, twist: 0, off: 0, arm: 0, fingers: 100 } },
+  // The owner's own numbers for the right hand and the left.
+  brace: {
+    trigger: { along: -28 },
+    support: { along: 14, knuckles: -8, thumb: 5, out: 9 },
+  },
   feel: (q) => box(q, -0.0215, 0.0215, -0.017, 0.037, 0.134, 0.379, 0.004),
   thermal: true,
   mag: { solid: 'core.glsl' },

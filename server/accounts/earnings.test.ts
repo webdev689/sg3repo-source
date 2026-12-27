@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import { minute, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
 import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
-import type { Paid } from '../rooms/missionPay.ts';
+import { countCargo } from '../../shared/crew/cargo.ts';
+import { contents } from '../../shared/crew/fieldCargo.ts';
+import { payOf, type Paid } from '../rooms/missionPay.ts';
 import { accounts } from './accountsForTests.ts';
 import { crewOf } from './crews.ts';
 import { type Earnings, pay } from './earnings.ts';
@@ -202,4 +204,235 @@ test('a commander from before there was a haul is paid as any other', async () =
   await save({ alias: 'Mariner', pledge: 'Jovian' });
   await pays(mission('m1'));
   assert.deepEqual((await read()).haul, { bank: { credits: 100, alloy: 10 }, paid: [100, 10] });
+});
+
+test('room lots and primary fire reach the account once after reconnect, including a late room retry', async () => {
+  const { pays, crew } = await world();
+  const before = await crew();
+  const lead = before.soldiers[0]!;
+  const planned = {
+    at: 'kestrel/high-kite',
+    kind: 'open',
+    level: 1,
+    drop: null,
+    day: 20_000,
+    won: 0,
+    cause: null,
+  } as const;
+  const team = [{ id: lead.id, call: lead.call, name: lead.name, held: lead.weapon, seat: 0 }];
+  const first = [
+    { kind: 'weapon', seed: 13 },
+    { kind: 'alloy', seed: 17 },
+  ] as const;
+  const flight = (n: number, starts = 3 * n) => {
+    const result = {
+      primary: true,
+      won: true,
+      credits: [0],
+      alloy: 2,
+      shards: 0,
+      weapons: n ? [] : [0],
+      caches: [n ? [] : first],
+      team: [
+        {
+          status: 'standing',
+          maxHp: 100,
+          damage: 0,
+          downs: 0,
+          kills: 0,
+          lastStand: false,
+          cause: '',
+          rescued: [],
+          shots: 20,
+        },
+      ] as const,
+    };
+    const went = { alias: file.alias, seed: 9, ...flownFor(starts, starts + 2) };
+    return payOf(
+      { planned, team, result, ended: true },
+      { seat: 0, there: true, went },
+      { id: 'field' + n, at: went.until },
+    );
+  };
+  for (let i = 0; i < 5; i++) assert.equal(await pays(flight(i)), true);
+  assert.equal(await pays(flight(0)), true);
+  const home = await crew();
+  assert.equal(home.credits, before.credits + 500);
+  assert.equal(home.guns.length, before.guns.length + 1);
+  assert.equal(home.guns[0]!.xp, 600);
+  assert.equal(home.reports.length, 5);
+  assert.deepEqual(home.reports.at(-1)!.caches, first);
+  for (const { item, tier, count } of first.flatMap(contents)) assert.equal(countCargo(home, item, tier), count);
+  assert.deepEqual(await crew(), home);
+  const again = flight(0);
+  assert.equal(await pays({ ...again, sortie: { ...again.sortie, id: 'overlap' } }), true);
+  const checked = await crew();
+  assert.equal(checked.guns[0]!.xp, 600);
+  assert.deepEqual(checked.cargo, home.cargo);
+  assert.equal(checked.guns.length, home.guns.length);
+  for (let i = 5; i < 10; i++) assert.equal(await pays(flight(i)), true);
+  const capped = await crew();
+  assert.deepEqual([capped.guns[0]!.level, capped.guns[0]!.xp], [1, 1000]);
+});
+
+test('a reconnect settles more than one report screen of finds once and clears acknowledged manifests', async () => {
+  const { pays, read, crew, database, id } = await world();
+  const before = await crew();
+  const first = before.soldiers[0]!;
+  const firstCache = { kind: 'alloy', seed: 23 } as const;
+  const receipt = (i: number) => {
+    const data = { credits: 10, alloy: 0, shards: 0, ...flownFor(i * 3, i * 3 + 2) };
+    const people = [sent(first, { gun: first.weapon, shots: 1 })];
+    return mission('away' + i, {
+      ...data,
+      sortie: sortie('away' + i, people, {
+        at: data.until,
+        credits: data.credits,
+        ...(i === 0 && { weapon: 2, caches: [firstCache] }),
+      }),
+    });
+  };
+  const queue = async () => {
+    const row = await database.prepare('SELECT body FROM earnings WHERE account_id = ?1').bind(id).first<Row>();
+    return JSON.parse(row!.body) as Earnings;
+  };
+  for (let i = 0; i < 19; i++) await pays(receipt(i));
+  const settled = await crew();
+  assert.equal(settled.guns.length, before.guns.length + 1);
+  assert.equal(settled.guns[0]!.xp, 19 * 11);
+  assert.equal(settled.soldiers[0]!.missions, first.missions + 19);
+  assert.equal(settled.reports.length, 12);
+  for (const { item, tier, count } of contents(firstCache)) assert.equal(countCargo(settled, item, tier), count);
+  assert.deepEqual(await crew(), settled, 'only the twelve latest reports are visible');
+  await pays(receipt(19));
+  assert.equal((await queue()).sorties.length, 1);
+  assert.equal(await pays(receipt(0)), true);
+  assert.deepEqual((await read()).haul.paid, [200, 0]);
+  assert.deepEqual((await crew()).cargo, settled.cargo);
+  for (let i = 20; i < 155; i++) {
+    await pays(receipt(i));
+    if (i % 12 === 0) await crew();
+  }
+  const after = await crew();
+  assert.equal(after.soldiers[0]!.missions, first.missions + 155);
+  assert.equal((await queue()).receipts?.length, 128);
+  assert.equal(await pays(receipt(0)), true, 'an old room retry cannot earn the weapon again');
+  assert.deepEqual((await read()).haul.paid, [1550, 0]);
+  assert.deepEqual(await crew(), after);
+});
+
+test('mission XP agrees with the account award when a stale manifest lists the wrong Credits', async () => {
+  const { pays, crew } = await world();
+  const initial = await crew();
+  const lead = initial.soldiers[0]!;
+  const result = sortie('real', [sent(lead, { shots: 2, gun: lead.weapon })], { credits: 900 });
+  await pays(mission(result.id, { credits: 20, sortie: result }));
+  const paid = await crew();
+  assert.equal(paid.guns[0]!.xp, 22);
+  assert.equal(paid.credits, initial.credits + 20);
+  assert.equal(paid.reports[0]?.credits, 20);
+});
+
+test('an interrupted crew write keeps all pending receipts until the next read and lets the room retry', async () => {
+  const { pays, crew, read } = await world();
+  const first = (await crew()).soldiers[0]!;
+  const data = (n: number) => {
+    const id = 'pending' + n;
+    const sortieData = sortie(id, [sent(first, { gun: first.weapon, shots: 1 })], { at: now + n, credits: 2 });
+    return mission(id, { credits: 2, alloy: 0, shards: 0, sortie: sortieData });
+  };
+  for (let i = 0; i < 64; i++) assert.ok(await pays(data(i)));
+  assert.ok(await pays(data(0)), 'an acknowledged retry does not need another place in the queue');
+  await assert.rejects(pays(data(64)), /settlement/);
+  assert.deepEqual((await read()).haul.paid, [128, 0]);
+  assert.equal((await crew()).guns[0]!.xp, 192);
+  assert.ok(await pays(data(64)));
+  assert.deepEqual((await read()).haul.paid, [130, 0]);
+  assert.equal((await crew()).guns[0]!.xp, 195);
+});
+
+test('overlapping unpaid missions train a serial only once, without costing the next win its Credit XP', async () => {
+  const { pays, crew } = await world();
+  const before = await crew();
+  const first = before.soldiers[0]!;
+  const missionWithFire = (id: string, shots: number, credits = 0, start = 0) => {
+    const times = flownFor(start, start + 4);
+    const team = [sent(first, { gun: first.weapon, shots, creditedShots: 1000 })];
+    return mission(id, {
+      ...times,
+      credits,
+      alloy: 0,
+      shards: 0,
+      sortie: sortie(id, team, { primary: credits > 0, at: times.until, credits }),
+    });
+  };
+  await pays(missionWithFire('failed', 40));
+  assert.equal((await crew()).guns[0]!.xp, 40);
+  await pays(missionWithFire('failed again', 20));
+  assert.equal((await crew()).guns[0]!.xp, 40);
+  await pays(missionWithFire('more shots', 70));
+  assert.equal((await crew()).guns[0]!.xp, 70);
+  await pays(missionWithFire('won', 150, 80));
+  const won = await crew();
+  assert.equal(won.guns[0]!.xp, 180);
+  assert.equal(won.credits, before.credits + 80);
+  assert.equal(won.mastery['Jovian/0'], 80);
+  await pays(missionWithFire('late', 200));
+  assert.equal((await crew()).guns[0]!.xp, 180);
+  await pays(missionWithFire('unrelated', 25, 0, 4));
+  assert.equal((await crew()).guns[0]!.xp, 205);
+});
+
+test('incremental payouts cannot evict the first overlapping award and reopen the same loot window', async () => {
+  const { pays, crew } = await world();
+  const before = await crew();
+  const lead = before.soldiers[0]!;
+  for (let n = 0; n < 12; n++) {
+    const id = 'overlap-' + n;
+    const credits = 100 + n;
+    const times = flownFor(0, 4);
+    const team = [sent(lead, { gun: lead.weapon, shots: 12 })];
+    await pays(
+      mission(id, {
+        ...times,
+        credits,
+        alloy: 0,
+        shards: 0,
+        sortie: sortie(id, team, { at: times.until, credits, weapon: 1 }),
+      }),
+    );
+  }
+  const settled = await crew();
+  assert.equal(settled.credits, before.credits + 111);
+  assert.equal(settled.guns.length, before.guns.length + 1);
+  assert.equal(settled.guns[0]!.xp, 112);
+  assert.equal(settled.soldiers[0]!.missions, lead.missions + 12);
+});
+
+test('replacing a slot while a flight is paying transfers no earnings to the new commander', async () => {
+  for (const existing of [false, true]) {
+    const { pays, crew, database, id, save, read } = await world();
+    if (existing) await pays(mission('previous', { seed: 9 }));
+    const lead = (await crew()).soldiers[0]!;
+    const pending = pays(
+      mission('last', {
+        seed: 9,
+        sortie: sortie('last', [sent(lead, { gun: lead.weapon, shots: 50 })], {
+          weapon: 4,
+          caches: [{ kind: 'alloy', seed: 15 }],
+        }),
+      }),
+    );
+    const deleted = deleteSave(database, id, game);
+    const fresh = save({ ...file, intro: { seed: 10 } });
+    await Promise.all([deleted, fresh]);
+    assert.equal(await pending, false);
+    const next = await crew();
+    assert.deepEqual((await read()).haul, file.haul);
+    assert.equal(next.reports.length, 0);
+    assert.equal(next.guns.length, 1);
+    assert.equal(next.guns[0]!.xp, 0);
+    assert.equal(next.cargo, undefined);
+    assert.equal(next.shards ?? 0, 0);
+  }
 });

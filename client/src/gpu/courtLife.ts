@@ -2,6 +2,7 @@ import { benchLife } from './courtBenches.ts';
 import { squareLife } from './courtSquare.ts';
 import { factionDetails } from './courtDetail.ts';
 import { pairedTracks, postTrack, type Stop } from './courtShift.ts';
+import { shopLane } from './marketPlan.ts';
 import type { City } from './raumData.ts';
 
 /** All 24 original residents keep their own outfits, voice seeds and spoken lines.
@@ -160,15 +161,15 @@ export function courtLife(city: City): void {
     [2.05, 36.24, 'near', 'point', 'glanceRight', 'wave'],
   );
 
-  // Single delivery across the north edge of the memorial. Keep the
-  // centre of each market and all four transport pads free for players.
+  // Carry the consignment through the two north doors without clipping
+  // their jambs. Stop just inside each threshold, clear of the counter.
   route(
     5,
     -1,
-    [-14.36, -3.94, 'left', 'load'],
+    [-14.36, -shopLane, 'left', 'load'],
     [-10.2, -4.85, 'via'],
     [10.2, -4.85, 'via'],
-    [14.42, -3.82, 'right', 'unload', 'glanceRight', 'read'],
+    [14.42, -shopLane, 'right', 'unload', 'glanceRight', 'read'],
     [8.72, -5.18, 'via'],
     [-9.47, -5.18, 'via'],
   );
@@ -191,8 +192,8 @@ export function courtLife(city: City): void {
   route(
     20,
     -1,
-    [14.4, 3.91, 'right', 'read', 'wave'],
-    [14.11, 7.08, 'via'],
+    [12.45, 4.68, 'right', 'read', 'wave'],
+    [12.45, 7.08, 'via'],
     [20.4, 13, 'right', 'read'],
     [20.32, 15.85, 'via'],
     [22.59, 16.05, 'right', 'glanceLeft', 'idle', 'glanceRight'],
@@ -236,7 +237,7 @@ export function courtLife(city: City): void {
       [-11.98, 4.09, 'right', 'talk', 'glanceLeft', 'listen'],
       [-11.42, 11.4, 'far', 'wave'],
       [-20.4, 13, 'left', 'glanceRight', 'read', 'idle'],
-      [-13.82, 7.12, 'via'],
+      [-12.45, 7.12, 'via'],
     ],
     [
       [-10.33, 4.09, 'left', 'listen', 'glanceRight', 'talk'],

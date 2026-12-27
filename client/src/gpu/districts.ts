@@ -1,6 +1,7 @@
 import { districts } from '../../../shared/crew/districts.ts';
 import { counters, marketNames } from '../../../shared/crew/market.ts';
 import { furnishCounter } from './marketStalls.ts';
+import { pressHead } from './pawnWorks.ts';
 import { marketFront } from './marketFronts.ts';
 import { relocateWorkshop } from './districtAlley.ts';
 import { clearMarket } from './courtArcades.ts';
@@ -137,7 +138,7 @@ function buildDistricts(city: City, vertices: Float32Array, lettering: (text: st
   transit(city);
   let total = vertices.length;
   const chunks: Float32Array[] = [];
-  function install(mesh: DistrictMesh, name: string) {
+  function install(mesh: DistrictMesh, name: string, track: City['parts'][number]['track'] = []) {
     const extra = mesh.finish();
     const min: V = [Infinity, Infinity, Infinity],
       max: V = [-Infinity, -Infinity, -Infinity];
@@ -146,7 +147,7 @@ function buildDistricts(city: City, vertices: Float32Array, lettering: (text: st
         min[j] = Math.min(min[j]!, extra[i + j]!);
         max[j] = Math.max(max[j]!, extra[i + j]!);
       }
-    city.parts.push({ id: name, first: total / 12, count: extra.length / 12, track: [], min, max });
+    city.parts.push({ id: name, first: total / 12, count: extra.length / 12, track, min, max });
     total += extra.length;
     chunks.push(extra);
   }
@@ -168,6 +169,11 @@ function buildDistricts(city: City, vertices: Float32Array, lettering: (text: st
       furnishCounter(display, shop);
       marketFront(city, display, shop);
       install(display, marketNames[shop]);
+      if (shop === 'tailor') {
+        const piston = new DistrictMesh(city, i, lettering, true);
+        const track = pressHead(piston);
+        install(piston, 'Pawn / Salvage press', track);
+      }
     }
   }
   courtLife(city);

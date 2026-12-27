@@ -111,10 +111,16 @@ vec2 slide(vec3 p) {
  // Low, open rear gate for the integral holographic sight.
  d=near(d,part(slab(p,-.023,.023,.021,.031,.109,.150,.002),RUBBER));
  d=near(d,part(slab(p,-.016,.016,.024,.028,.107,.111,.0007),AMBER));
+#if RAIL==1
+ // The lock slides back underneath, so the rail stands clear of it on the one block.
+ d=near(d,part(slab(p,-.016,.016,.028,.036,.109,.150,.0015),PLATE));
+ d=near(d,part(slotted(p-vec3(0.,.0108,0.),.0240,.109,.192),PLATE));
+#else
  float gate=slab(q,.010,.023,.028,.046,.111,.130,.001);
  d=near(d,part(max(gate,(q.x+p.y-.063)*.7071),PLATE));
  d=near(d,part(slab(q,.012,.017,.038,.043,.109,.112,.0008),BRASS));
  d=near(d,part(slab(q,.021,.024,.030,.038,.115,.124,.0008),AMBER));
+#endif
  d=near(d,part(slab(q,.014,.018,.021,.024,.151,.191,.0008),STEEL));
  return d;
 }

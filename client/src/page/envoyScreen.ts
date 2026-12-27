@@ -1,6 +1,6 @@
 import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
 import { shopColors } from './marketArt.ts';
-import { marketKey, type MarketId } from '../../../shared/crew/market.ts';
+import { counters, marketKey, type MarketId } from '../../../shared/crew/market.ts';
 import { marketDesk, type MarketBoard } from '../../../shared/crew/marketDesk.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
 import { bought, inspectorPrefix, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
@@ -20,7 +20,15 @@ import { drawStarfarer } from './starfarerArt.ts';
 import { inspect } from './inspect.ts';
 import { identityCard } from './starfarerCard.ts';
 import { envoyStyle } from './envoyStyle.ts';
-import { applicants, confirmation, deskTime, envoyStage, greeting, recruitmentLabel } from './envoyPanel.ts';
+import {
+  applicants,
+  confirmation,
+  deskTime,
+  envoyStage,
+  greeting,
+  recruitmentLabel,
+  refreshConfirmation,
+} from './envoyPanel.ts';
 
 type DeskAction = Extract<CrewOrder, { desk: 'recruit' }>['action'];
 
@@ -71,6 +79,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   function leave() {
     const modal = openModal();
     if (modal) {
+      if (modal.id === 'wk' && !modal.dispatchEvent(new Event('cancel', { cancelable: true }))) return;
       modal.close();
       return;
     }
@@ -142,6 +151,8 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       if (action.kind === 'pin') {
         notify(board.pinned ? current.call + ' will stay when the recruits refresh.' : 'Pin removed.');
         get('#evPin').focus({ preventScroll: true });
+      } else if (action.kind === 'refresh') {
+        notify('New recruits have arrived.');
       } else {
         sound('court.buy');
         notify(current.call + ' joined your crew.');
@@ -161,10 +172,14 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     });
   }
   function promptFor(html: string, submit: (method: string | undefined) => void) {
+    if (busy) return notify('Waiting for the previous order.');
+    // A quick cancel and reopen can happen before the browser dispatches the prior close event.
+    root.querySelector('.evConfirm:not([open])')?.remove();
     root.insertAdjacentHTML('beforeend', html);
     const prompt = get<HTMLDialogElement>('.evConfirm');
     const former = document.activeElement;
     prompt.onclose = () => {
+      if (!prompt.isConnected) return;
       prompt.remove();
       if (former instanceof HTMLElement && former.isConnected) former.focus({ preventScroll: true });
     };
@@ -184,9 +199,17 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     access.innerHTML = recruitmentLabel(board);
     listing.innerHTML = applicants(board, selected);
     clock();
+    const refresh = root.querySelector<HTMLButtonElement>('#evRefresh');
+    if (refresh)
+      refresh.onclick = () => {
+        if (!board || openModal()) return;
+        const dialog = refreshConfirmation(board);
+        const revision = board.revision;
+        if (dialog) promptFor(dialog, () => commit({ kind: 'refresh', revision }));
+      };
     const person = board.candidates[selected];
     if (!person) {
-      get('#evExit').focus();
+      (refresh && !refresh.disabled ? refresh : get('#evExit')).focus();
       return;
     }
     const draw = (canvas: HTMLCanvasElement, who = person) => {
@@ -228,18 +251,54 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   }
   function move(direction: number, across = false) {
     const modal = openModal();
-    if (modal?.querySelector('.sfTop')) {
+    const focused = document.activeElement;
+    if (modal?.id === 'wk' && across && focused instanceof HTMLSelectElement) {
+      if (modal.hasAttribute('aria-busy')) return;
+      const count = focused.options.length;
+      for (let step = 0; step < count; step++) {
+        focused.selectedIndex = (focused.selectedIndex + direction + count) % count;
+        if (!focused.options[focused.selectedIndex]?.disabled) break;
+      }
+      focused.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+    if (
+      modal?.id === 'wk' &&
+      document.activeElement instanceof HTMLButtonElement &&
+      document.activeElement.hasAttribute('data-cell')
+    ) {
+      const current = document.activeElement;
+      const key = across ? (direction < 0 ? 'ArrowLeft' : 'ArrowRight') : direction < 0 ? 'ArrowUp' : 'ArrowDown';
+      current.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      if (document.activeElement !== current) return;
+    }
+    // The controller scrolls a dossier vertically. Left and right must still
+    // reach the close button and the console's Open workshop action.
+    if (!across && modal?.querySelector('.sfTop')) {
       modal.scrollTop += direction * modal.clientHeight * 0.55;
       return;
     }
     if (!modal && across && shop?.cycle(direction)) return;
-    if (!modal && across && board && board.candidates.length) {
+    if (
+      !modal &&
+      across &&
+      board &&
+      board.candidates.length &&
+      focused instanceof HTMLElement &&
+      focused.hasAttribute('data-candidate')
+    ) {
       const count = board.candidates.length;
       paint((selected + direction + count) % count);
       return;
     }
     const items = Array.from(
-      (modal ?? root).querySelectorAll<HTMLButtonElement>('button:enabled:not([tabindex="-1"])'),
+      (modal ?? root).querySelectorAll<HTMLElement>(
+        modal?.id === 'wk'
+          ? ':is(button:enabled:not([tabindex="-1"]),select:enabled,summary):not([inert] *)'
+          : !modal && data.console
+            ? 'button:enabled:not([tabindex="-1"]), summary'
+            : 'button:enabled:not([tabindex="-1"])',
+      ),
     ).filter((button) => button.offsetWidth > 0);
     const active = items.findIndex((button) => button === document.activeElement);
     // With the focus on none, the way back starts at the last.
@@ -273,6 +332,13 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     if (tap(1) || tap(9)) leave();
     else if (tap(0) && document.activeElement instanceof HTMLButtonElement && root.contains(document.activeElement))
       document.activeElement.click();
+    else if (
+      tap(0) &&
+      document.activeElement instanceof HTMLElement &&
+      root.contains(document.activeElement) &&
+      document.activeElement.matches('summary')
+    )
+      document.activeElement.click();
     else if (tap(12) || tap(13)) move(tap(12) ? -1 : 1);
     else if (tap(14) || tap(15)) move(tap(14) ? -1 : 1, true);
     else if (tap(2) && !openModal()) root.querySelector<HTMLButtonElement>('#sfOpen')?.click();
@@ -282,20 +348,19 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   function marketCounter(id: MarketId) {
     let stock: MarketBoard | undefined;
     let book: Catalog | undefined;
-    const paired = id === 'armory';
     const read = () => marketDesk(crew.open, data.commander, id, crew.now());
     function tickClock() {
       const timer = root.querySelector('time');
       if (timer && stock?.resetsAt) timer.textContent = deskTime(stock.resetsAt, crew.now());
     }
-    function present(index: number, frame = false) {
+    function present(index: number) {
       if (!stock) return;
       selected = index;
       const entry = stock.items[selected];
-      access.innerHTML = vendorLabel(id, stock);
+      access.innerHTML = vendorLabel(id);
       listing.innerHTML = shelves(data, stock, index, book);
       tickClock();
-      if (!entry) {
+      if (!entry || listing.querySelector('.evProblem')) {
         get('#evExit').focus();
         return;
       }
@@ -304,34 +369,38 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
         if (outfit) canvas.getContext('2d')?.putImageData(outfit, 0, 0);
         else canvas.hidden = true;
       }
+      for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-section]'))
+        button.onclick = () => present(Number(button.dataset['section']));
       for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-item]')) {
         button.onclick = () => {
           if (button.getAttribute('aria-pressed') === 'true') get('#sfOpen').click();
-          else present(Number(button.dataset['item']) + (paired ? selected % 2 : 0));
+          else present(Number(button.dataset['item']));
         };
       }
-      for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-frame]'))
-        button.onclick = () => present(Number(button.dataset['frame']), true);
       inspect(root, '#' + inspectorPrefix(entry.item), '.mkProduct .mkBay');
       const buy = listing.querySelector<HTMLButtonElement>('#mkBuy');
       if (buy) buy.onclick = () => purchase();
-      const start = listing.querySelector<HTMLButtonElement>(
-        frame ? '[data-frame][aria-pressed=true]' : '[data-item][aria-pressed=true]',
-      );
+      const start = listing.querySelector<HTMLButtonElement>('[data-item][aria-pressed=true]');
       (start ?? get('#sfOpen')).focus({ preventScroll: true });
+      start?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
     function purchase() {
       if (!stock || openModal()) return;
       const offer = stock.items[selected];
-      if (!offer) return;
+      if (!offer || offer.owned || offer.remaining === 0 || (stock.armoryFull && offer.item.kind === 'weapon')) return;
       const key = marketKey(offer.item),
         revision = stock.revision;
-      promptFor(orderSummary(id, offer, stock, book), () => {
+      const summary = orderSummary(id, offer, stock);
+      if (!summary) return;
+      promptFor(summary, () => {
         void carry({ desk: 'market', id, order: { key, revision } }, () => {
           stock = read();
-          present(selected);
+          const next = stock.items.findIndex((row) => marketKey(row.item) === key);
+          // Selling the last stack removes its tile. Keep picking salvage while any remains.
+          const sale = stock.items.findIndex((row) => row.item.kind === 'sale');
+          present(next >= 0 ? next : Math.max(0, sale));
           sound('court.buy');
-          notify(bought(offer.item));
+          notify(bought(offer.item, offer.held));
         });
       });
     }
@@ -339,7 +408,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       if (!root.isConnected) return;
       try {
         const fresh = read();
-        if (!book && paired && fresh.pledge) {
+        if (!book && fresh.items.some((row) => row.item.kind === 'weapon')) {
           if (loading) return;
           loading = true;
           listing.innerHTML = '<p class="evLoading" role="status">Checking the rack…</p>';
@@ -391,9 +460,17 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       },
       cycle(direction: number) {
         if (!stock?.items.length) return false;
-        const count = stock.items.length;
-        const frame = paired && document.activeElement?.hasAttribute('data-frame');
-        present(frame ? selected ^ 1 : (selected + direction * (paired ? 2 : 1) + count) % count, frame);
+        const active = document.activeElement;
+        if (active?.hasAttribute('data-section')) {
+          const tabs = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-section]'));
+          const index = tabs.findIndex((button) => button === active);
+          tabs[(index + direction + tabs.length) % tabs.length]?.focus();
+        } else if (active?.hasAttribute('data-item')) {
+          const rack = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-item]'));
+          const index = rack.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
+          const next = rack[(index + direction + rack.length) % rack.length];
+          if (next) present(Number(next.dataset['item']));
+        } else return false;
         return true;
       },
     };
@@ -458,7 +535,7 @@ export function envoyScreen(
       const was = live;
       was?.dispose();
       live = undefined;
-      if (data && (data.market ? shopColors[data.market.id] : districts[data.index]))
+      if (data && (data.market ? counters.includes(data.market.id) : districts[data.index]))
         live = openDesk(data, choose, sound, crewOf(data));
       if (live) sound('menu.open');
       else if (was) sound('menu.close');

@@ -1,5 +1,7 @@
 // Sol Court Recruits v2. Keep the serial, random streams and portable crew fields
 // in sync with studio/crew/roster-base.ts and the standard issue in weapons.ts.
+import type { Cargo } from './cargo.ts';
+import { variantFor } from '../armory.ts';
 import type { Fallen, Report } from './debrief.ts';
 import { districts } from './districts.ts';
 import { fieldFrag } from './market.ts';
@@ -8,6 +10,7 @@ import { factions, starfarerLook } from './portrait.ts';
 import { biography, callKey, portraitSeed, roll } from './recruitIdentity.ts';
 import { rankForService, rankNames } from './serviceRank.ts';
 import { utilities } from './supplies.ts';
+import { recruitKit } from './weaponKit.ts';
 
 export type RecruitFaction = (typeof factions)[number];
 export type RecruitPayment = 'credits' | 'offer' | 'replacement';
@@ -71,6 +74,9 @@ export interface PersonalMarket {
   version: 1;
   /** What every soldier goes down with (`supplies.ts`). */
   pouch?: true;
+  sling?: true;
+  case?: true;
+  trade?: { day: number; counts: Record<string, number> };
   patch?: 1 | 2;
   /** Medpatches and Frags from when they were sold one at a time, until they are paid back (`commanderCrew.ts`). A page
    *  still open from then reads no crew without the first. */
@@ -107,6 +113,8 @@ export interface Roster {
   serial: number;
   /** The last few missions, the newest first, and what those before them came to. */
   reports: Report[];
+  /** Latest account mission applied, even if its squad no longer serves. */
+  settledFlight?: string;
   /** Its ranks, guns and mastery are counted as they are asked now (`crewPace.ts`). */
   paced?: true;
   tally?: { missions: number; wins: number; kills: number; rescues: number };
@@ -116,6 +124,9 @@ export interface Roster {
   mastered?: Record<string, number>;
   memorial: Fallen[];
   recruitDay?: number;
+  /** Last manual redraw in UTC days. Midnight turnover is independent. */
+  recruitRefreshDay?: number;
+  cargo?: Cargo;
   market?: PersonalMarket;
 }
 
@@ -307,6 +318,15 @@ export function refresh(crew: Roster, day: number) {
   return true;
 }
 
+/** Keep the pin and replace every other card, including vacancies from today's hires. */
+export function redraw(crew: Roster, day: number) {
+  if (crew.recruitDay !== day || crew.recruitRefreshDay === day)
+    throw Error('You can refresh the recruitment board again at midnight UTC.');
+  crew.candidates = crew.candidates.filter((person) => person.id === crew.pinned);
+  fill(crew);
+  crew.recruitRefreshDay = day;
+}
+
 // The crew's armory takes every frame of the pledged foundry, its handguns among them, and no other foundry's. Both
 // free issue and purchases use the same serial issuer.
 export function portableFrame(crew: Pick<Roster, 'faction'>, foundry: RecruitFaction, variant: number) {
@@ -318,14 +338,21 @@ export function standardRoll() {
   return { rarity: 0, perks: [], level: 1, xp: 0, upgrades: {} };
 }
 
+/** Preview and issue the same foundry carbine without spending a gun serial at inspection time. */
+export function startingKit(person: Applicant) {
+  return recruitKit(person.seed, 0, person.faction);
+}
+
 interface Stored {
   issuedTo?: string;
   loanTo?: string;
-  /** The rarity and perks of one found on a mission; anything else is standard. */
+  /** Applicants arrive with a fixed loadout. Replacing a lost weapon only grants the basic frame. */
+  kit?: ReturnType<typeof recruitKit>;
+  /** The rarity and perks of one found on a mission. */
   found?: { rarity: number; perks: string[] };
 }
 
-export function storeGun(crew: Roster, type: number, history: string, { found, ...to }: Stored = {}) {
+export function storeGun(crew: Roster, type: number, history: string, { found, kit, ...to }: Stored = {}) {
   let serial = crew.gunSerial ?? crew.guns.length;
   let id: string;
   do {
@@ -336,9 +363,11 @@ export function storeGun(crew: Roster, type: number, history: string, { found, .
   crew.guns.push({
     id,
     f: crew.faction,
-    type,
+    type: kit ? variantFor(type, kit.archetype) : type,
     ...standardRoll(),
+    attachments: {},
     ...found,
+    ...kit,
     history: [history],
     standard: !found,
     lost: false,
@@ -366,15 +395,33 @@ export function pledge(crew: Roster, faction: RecruitFaction, day: number, now: 
 }
 
 /** Gives `person` a standard weapon, which costs nothing however many were lost. */
-export function issue(crew: Roster, person: Applicant) {
+export function issue(crew: Roster, person: Applicant, kit?: ReturnType<typeof recruitKit>) {
   person.throwable ||= fieldFrag.id;
   person.utility ||= utilities.medkit;
   const to = person.loan ? { loanTo: person.id } : { issuedTo: person.id };
-  person.weapon = storeGun(crew, 0, 'Assigned to ' + person.name + ' “' + person.call + '”.', to);
+  person.weapon = storeGun(crew, 0, 'Assigned to ' + person.name + ' “' + person.call + '”.', {
+    ...to,
+    ...(kit && { kit }),
+  });
 }
 
-/** Run on a purchase or first pledge, never during preview. New copies start
- * unassigned and leave every Starfarer's loadout and weapon progress alone. */
+/** Only permanent guns still aboard count toward the armory limit. */
+export const GUNS_MOST = 300;
+export const armory = ({ guns }: Roster) => guns.filter((gun) => gun['lost'] === false && !gun['loan']);
+
+/** A paid legacy handgun without a serial takes a slot on the next save, even during a debrief. */
+export function armorySize(crew: Roster) {
+  const owed =
+    crew.market?.weapons.filter((item) => item.gun === undefined && portableFrame(crew, item.foundry, item.variant))
+      .length ?? 0;
+  return armory(crew).length + owed;
+}
+export function requireGunSpace(crew: Roster) {
+  if (armorySize(crew) >= GUNS_MOST) throw Error('Make room in the armory first.');
+}
+
+/** Honor outstanding paid receipts on old crew files. Current Black Market purchases
+ * issue their rolled serial directly and leave these receipts alone. */
 export function storePurchases(crew: Roster) {
   for (const receipt of crew.market?.weapons ?? []) {
     if (receipt.gun === undefined && portableFrame(crew, receipt.foundry, receipt.variant)) {
@@ -409,7 +456,10 @@ export function keepManned(crew: Roster, now: number): boolean {
   const fit = own.some(({ recoveryUntil }) => recoveryUntil <= now);
   if (lent && fit) returnLoan(crew, now);
   if (lent || fit) return lent && fit;
-  const hires = own.length < crew.berths && crew.candidates.some(({ price }) => crew.credits >= price);
+  const hires =
+    own.length < crew.berths &&
+    armorySize(crew) < GUNS_MOST &&
+    crew.candidates.some(({ price }) => crew.credits >= price);
   if (hires || !(own.length || crew.memorial.length)) return false;
   const person = draw(crew);
   Object.assign(person, { status: 'loan', loan: true, price: 0, enlistedAt: now });
@@ -423,6 +473,7 @@ export function keepManned(crew: Roster, now: number): boolean {
 export function hire(crew: Roster, person: Applicant, mode: RecruitPayment, now: number) {
   if (crew.soldiers.filter((member) => member.status === 'active').length >= crew.berths)
     throw Error('No open berths on your vessel.');
+  requireGunSpace(crew);
   switch (mode) {
     case 'credits':
       if (crew.credits < person.price) throw Error('Not enough Credits.');
@@ -443,7 +494,7 @@ export function hire(crew: Roster, person: Applicant, mode: RecruitPayment, now:
   person.enlistedAt = now;
   person.record = ['Enlisted on Raum.'];
   crew.soldiers.push(person);
-  issue(crew, person);
+  issue(crew, person, startingKit(person));
   crew.candidates = crew.candidates.filter((entry) => entry.id !== person.id);
   if (crew.pinned === person.id) crew.pinned = '';
   if (!crew.candidates.length) fill(crew);

@@ -7,6 +7,7 @@ import { ArmorySound, armoryEvent, pickFor, unwhistled } from './armorySound.ts'
 import { type Catalog, fetchCatalog, fitting, nextOption, sightLabels, picture } from './fieldArmory.ts';
 import type { ArmoryChoice } from '../platform/armory.ts';
 import { drawStarfarer } from './starfarerArt.ts';
+import { campaignWeapon } from './weaponInspection.ts';
 
 const stage = process.env['STARGRIM_REFERENCE'];
 test('handguns are iron only, Rouge and the three long scopes keep distinct glass', () => {
@@ -91,7 +92,15 @@ test('all fitted models have matching R5 icons and sound cues', { skip: !stage }
     current = nextOption(book, current, 1);
   }
   assert.equal(Object.keys(book.icons).length, 20);
-  assert.equal(Object.values(book.icons).flat().length, 54);
+  // The fifty-fifth is Rouge's red dot, which only an issued one is fitted with.
+  assert.equal(Object.values(book.icons).flat().length, 55);
+  // A long gun is drawn whole with every part it takes. Crimson's cells are changed by hand (fittedLayers.ts).
+  for (const [foundry, { arms }] of Object.entries(book.founders))
+    for (const [family, weapon] of arms.slice(0, 4).entries())
+      for (const sight of family === 2 ? '0123' : '012')
+        for (const rail of '012')
+          for (const feed of foundry === 'Crimson' ? '0' : '012')
+            assert.ok(book.fits![`${weapon}/${sight}${rail}${feed}`], weapon + sight + rail + feed);
   assert.equal(icons.size, 54);
   assert.equal(Object.keys(events).length, 120);
   for (const event of Object.keys(events)) assert.ok(armoryEvent(event), event);
@@ -241,4 +250,61 @@ test('a weapon rack or a figure whose download stalls gives up in time, and the 
       await refused;
     }
   }
+});
+
+test('a modular serial displays sustained cadence, handling, ammunition and perks in the field', () => {
+  const armory = {
+    foundry: 'Dorset' as const,
+    weapon: 'Marshal',
+    sight: 2,
+    variant: 9,
+    archetype: 'burst' as const,
+    tuning: { recoil: 20, spread: 12 },
+    under: 'grip' as const,
+    feed: 'light' as const,
+    skin: 'glacier' as const,
+    perks: ['Deadeye'],
+    damage: 28,
+    mag: 12,
+    capacity: 150,
+    rounds: 7,
+    loadedRounds: 12,
+    reserve: 138,
+    rpm: 270,
+    interval: 60 / 270 / 2.25,
+    reload: 1.5,
+    commit: 1.5,
+    pressure: 0,
+    heat: 0,
+    range: 21,
+    shot: -1,
+  };
+  const detail = campaignWeapon({
+    foundry: armory.foundry,
+    name: armory.weapon,
+    icon: 2,
+    mag: armory.mag,
+    ammo: armory.rounds,
+    feed: 'Rounds',
+    active: true,
+    action: 'idle',
+    armory,
+  });
+  for (const shown of [
+    'Marshal',
+    '7 / 12',
+    '138',
+    '270 RPM',
+    '21 m',
+    '−20% recoil',
+    '−12% spread',
+    'Burst',
+    'Optic',
+    'Grip',
+    'Light Mag',
+    'Glacier finish',
+    'Deadeye',
+  ])
+    assert.ok(detail.includes(shown), shown);
+  assert.doesNotMatch(detail, /No XP|Equip &amp; resume/);
 });

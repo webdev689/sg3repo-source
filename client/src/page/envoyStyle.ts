@@ -76,6 +76,12 @@ export const envoyStyle = `
 #envoy .evRail i{height:1px;flex:1;background:#476073}
 #envoy .evRail div{color:var(--muted);display:flex;align-items:center;gap:.6em;font:1.03em var(--small);text-transform:uppercase}
 #envoy .evRail time{color:var(--ice)}
+#envoy .evCandidates .evRail{gap:.6em;flex-wrap:wrap;padding:.22em 0 .75em}
+#envoy #evRefresh{font:1em var(--small);min-height:2.6em;padding:0 .88em;color:var(--ice)}
+#envoy .evIssue{display:grid;gap:.25em;margin-top:.9em;padding-left:.7em;border-left:2px solid var(--light);color:var(--muted)}
+#envoy .evIssue>div{display:flex;gap:.2em .92em;flex-wrap:wrap}
+#envoy .evIssue span{overflow-wrap:anywhere}
+#envoy .evConfirm .evIssue{margin-bottom:1.25em}
 #envoy .evStrip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.72em}
 #envoy .evTile{position:relative;display:flex;flex-direction:column;gap:0;isolation:isolate;background:linear-gradient(#253846,#0f1c29);box-shadow:var(--raised);padding:.11em;border:1px solid #4c6378;min-height:0}
 #envoy .evTile canvas{width:100%;height:auto;aspect-ratio:61/60}
@@ -83,7 +89,7 @@ export const envoyStyle = `
 #envoy .evTile[aria-pressed=true]{background:var(--gold);border-color:#ffd493;color:#111927;box-shadow:0 0 0 2px #070e17,0 0 0 3px #ffd493,0 .3em 1.6em #ffb7412e;outline:none}
 #envoy .evPinMark{position:absolute;top:2px;right:2px;background:#08101ced;color:var(--gold);padding:.14em}
 #envoy .evPinMark svg{display:block}
-#envoy .evFile{margin:1.25em 0 1.05em;border-block:1px solid #536679;box-shadow:0 1px #0b141f,0 -1px #0b141f;padding:.88em 0 .91em}
+#envoy .evFile{margin:.94em 0 .8em;border-block:1px solid #536679;box-shadow:0 1px #0b141f,0 -1px #0b141f;padding:.88em 0 .91em}
 #envoy .evName{display:flex;gap:1em;align-items:center}
 #envoy .evName h3{font-size:2.42em;color:var(--gold);overflow-wrap:anywhere;letter-spacing:.025em}
 #envoy .evName strong{font:1.28em Space,sans-serif;border-left:1px solid #4c6378;padding-left:.85em;overflow-wrap:anywhere}
@@ -92,13 +98,18 @@ export const envoyStyle = `
 #envoy .evDetail{display:grid;grid-template-columns:1.17fr 1fr 1fr;gap:.83em}
 #envoy .evDetail small,#envoy .evTraits small{font-size:.9em;color:#93abbf;letter-spacing:.08em}
 #envoy .evDetail b,#envoy .evTraits b{display:block;font-size:1.12em;overflow-wrap:anywhere;margin-top:.2em}
-#envoy .evTraits{display:grid;grid-template-columns:1fr 1fr;gap:.6em;margin-top:1.18em}
+#envoy .evTraits{display:grid;grid-template-columns:1fr 1fr;gap:.6em;margin-top:.85em}
 #envoy .evTraits>div{display:flex;align-items:center;gap:.94em;padding:.63em 1em;background:linear-gradient(100deg,#293e52ab,#1b2b3b75);border:1px solid #38506482;box-shadow:inset 0 1px #a2d4ee0a}
-#envoy .evTraits .evHold{grid-row:2;visibility:hidden}
+#envoy #sfCard .evIssue{margin:.65em 0 1em}
+#envoy #sfCard .evIssue b{color:var(--text)}
+#envoy #sfCard .sfTraits>h3:not(:first-child){margin-top:.5em}
+#envoy #sfCard .sfTraits:has(.evIssue) ul{flex:none}
+#envoy .evConfirm .evBalance{color:var(--ice);margin-top:.7em}
 #envoy .evTraits svg{width:1.74em;height:1.74em;flex:none;color:var(--light)}
-#envoy .evActions{display:flex;align-items:center;gap:.8em;min-height:3.5em;justify-content:space-between}
+#envoy .evActions{display:flex;flex-wrap:wrap;align-items:center;gap:.8em;min-height:3.5em;justify-content:space-between}
 #envoy .evActions p{font-size:1.04em;color:#a8bdc9}
 #envoy .evLoading{font-size:1.25em;line-height:1.4;color:#d0dde3;padding:.77em 0 1.44em}
+#envoy .evActions .evWarning{flex:1 1 10em}
 #envoy .evActions .evWarning,#envoy .evProblem{color:var(--gold);font-size:1.12em}
 #envoy .evActions button,#envoy .cnMastery button,#envoy .evConfirm button,#envoy #evRetry{white-space:nowrap;font:1.12em var(--small);text-transform:uppercase;min-height:3.15em;padding:0 1.3em;letter-spacing:.04em;box-shadow:var(--raised);flex:none}
 #envoy button.evPrimary,#envoy .evConfirm button[data-pay]{background:linear-gradient(164deg,#215653,#143c3b);border-color:#62bdb1;color:#a0f8e3}
@@ -116,7 +127,7 @@ ${starfarerStyle.replaceAll('#pause', '#envoy')}
 #envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open],#envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open]::backdrop,
 #envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open] .sfPaper:before,#envoy[data-steady] :is(#sfCard,#sfItemCard,#sfGunCard)[open] .sfTraits li{animation:none}
 @media (aspect-ratio < 1/1) {
- #envoy{grid-template-columns:100%;grid-template-rows:31% 69%}
+ #envoy{grid-template-columns:100%;grid-template-rows:26% 74%}
  #envoy .evDesk,#envoy .evScene{font-size:clamp(9px,min(2.55cqw,1.24cqh),24px)}
  #envoy .evDesk{border:0;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
  #envoy .evInner{margin-top:0;padding-block:0 .9em}
@@ -131,6 +142,14 @@ ${starfarerStyle.replaceAll('#pause', '#envoy')}
  #envoy #evExit{top:max(.8em,env(safe-area-inset-top));left:4%}
  #envoy #evNotice:not(:empty){left:auto;right:4%;top:max(.8em,env(safe-area-inset-top));max-width:66%;z-index:3}
  #envoy .evOffice h2{font-size:min(6.9cqw,3em)}
+ #envoy .evConfirm{width:min(94vw,31em);padding:1.08em;font-size:clamp(14px,4.15vw,20px)}
+ #envoy .evConfirm h3{font-size:1.8em;overflow-wrap:anywhere}
+ #envoy .evChoices{gap:.5em;margin-top:1.05em}
+ #envoy .evChoices button{padding:0 .72em;font-size:.92em;flex:1 1 auto;min-height:44px}
+ #envoy .evActions button,#envoy .evName #sfOpen,#envoy #evRefresh{min-height:34px}
+ #envoy .evName #sfOpen{flex:none}
+ #envoy .evFile .evIssue{font-size:1.16em}
+ #envoy .evActions .evWarning{order:-1;flex-basis:100%}
 }
 @container (min-aspect-ratio:2/1) {
  #envoy .evTile canvas{max-height:6em;object-fit:contain}
@@ -151,6 +170,21 @@ ${starfarerStyle.replaceAll('#pause', '#envoy')}
  #envoy .evQuote{margin:.34em 0 .68em}
  #envoy .evActions button{padding:0 1em}
 }
+@container (max-height:425px) and (aspect-ratio >= 1/1) {
+ #envoy .evCandidates .evTile canvas{max-height:4.4em;object-fit:contain}
+ #envoy .evFile .evIssue{margin-top:.6em;gap:.16em}
+ #envoy .evFile{margin-top:.75em}
+}
+@container (max-width:680px) {
+ #envoy .evCandidates .evRail h3{font-size:1.3em;letter-spacing:.025em}
+}
+@container (max-height:385px) and (aspect-ratio >= 1/1) {
+ #envoy .evFile .evQuote{display:none}
+}
+@container (max-height:350px) and (aspect-ratio >= 1/1) {
+ #envoy .evFile .evDetail{display:none}
+ #envoy .evCandidates .evTile canvas{max-height:3.6em}
+}
 @container ((max-height:365px) and (aspect-ratio >= 1/1)) or ((aspect-ratio < 1/1) and (max-height:590px)) {
  #envoy .evTile canvas{max-height:4.3em;object-fit:contain}
  #envoy .evQuote,#envoy .evManifest>div{display:none}
@@ -168,5 +202,6 @@ ${starfarerStyle.replaceAll('#pause', '#envoy')}
 }
 @container (aspect-ratio < 1/1) and (max-height:700px) {
  #envoy .evOffice h2{font-size:2.4em}
+ #envoy .evSpeaker .evLabel{display:none}
 }
 `;

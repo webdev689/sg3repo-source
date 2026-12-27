@@ -7,7 +7,8 @@ import { gearDesk } from './gearDesk.ts';
 import { marketKey } from './market.ts';
 import { marketDesk } from './marketDesk.ts';
 import { type Checkup, diagnose } from './medical.ts';
-import type { Applicant } from './recruitRoster.ts';
+import { type Applicant, GUNS_MOST, storeGun } from './recruitRoster.ts';
+import { countCargo } from './cargo.ts';
 import { type Sent, sortieOf } from './sortie.ts';
 import { starfarerRecord } from './starfarer.ts';
 
@@ -131,13 +132,14 @@ test('a lost limb is replaced for nothing, and a bionic one lost again is mended
   assert.deepEqual([person().bionics, person().injury], [['left arm'], 'Bionic repair, left arm']);
 });
 
-test('left behind, someone loses their weapon for good and is issued a standard one; a bought one can be bought again', () => {
+test('a lost Black Market gun is replaced with standard issue and its daily lot stays sold', () => {
   const { open, crew, fly, have } = crewOf(1);
-  have((all) => (all.credits = 600));
-  const shop = () => marketDesk(open, 'Mariner', 'armory', now);
-  const wanted = shop().items.find(({ owned }) => !owned)!;
+  have((all) => (all.credits = 2000));
+  const shop = () => marketDesk(open, 'Mariner', 'black', now);
+  const wanted = shop().items.find(({ item }) => item.kind === 'weapon')!;
   const key = marketKey(wanted.item);
-  marketDesk(open, 'Mariner', 'armory', now, { revision: shop().revision, key });
+  const buy = () => marketDesk(open, 'Mariner', 'black', now, { revision: shop().revision, key });
+  buy();
   const board = gearDesk(open, 'Mariner')!;
   const lead = crew().soldiers[0]!;
   const bought = board.guns.find(({ carrier }) => !carrier)!;
@@ -148,9 +150,9 @@ test('left behind, someone loses their weapon for good and is issued a standard 
   assert.ok(!after.guns.some(({ id }) => id === bought.id));
   const issued = after.guns.find(({ id }) => id === after.soldiers[0]!.weapon)!;
   assert.deepEqual([issued['type'], issued['level'], issued['standard']], [0, 1, true]);
-  assert.equal(shop().items.find(({ item }) => marketKey(item) === key)!.owned, 0);
-  marketDesk(open, 'Mariner', 'armory', now, { revision: shop().revision, key });
-  assert.equal(shop().items.find(({ item }) => marketKey(item) === key)!.owned, 1);
+  assert.equal(shop().items.find(({ item }) => marketKey(item) === key)!.remaining, 0);
+  assert.throws(buy, /Sold out/);
+  assert.deepEqual(crew(), after);
 });
 
 /** A crew of `size` with a weapon found on its first mission, handed to its first Starfarer, and how to hand more. */
@@ -364,11 +366,73 @@ test('a weapon brought out of a mission is in the armory once, named in its repo
   const { guns, reports } = crew();
   assert.equal(guns.length, 2);
   const found = guns.find((gun) => gun['standard'] === false)!;
-  assert.deepEqual(reports[0]!.found, { variant: found['type'], tier: found['rarity'] });
+  assert.deepEqual(reports[0]!.found, { variant: found['type'], tier: found['rarity'], archetype: found['archetype'] });
   assert.ok(!('weapon' in reports[0]!));
   const board = gearDesk(open, 'Mariner')!;
   gearDesk(open, 'Mariner', { revision: board.revision, id: lead.id, gun: found.id });
   assert.equal(crew().soldiers[0]!.weapon, found.id);
   fly([sortie('m2', [sent(lead)])]);
   assert.deepEqual([crew().guns.length, crew().reports[0]!.found], [2, undefined], 'none was found there');
+});
+
+test('a returned loan still delivers its pending cargo, mastery and weapon after intervening debriefs', () => {
+  for (const reconnect of [false, true]) {
+    const { crew, have, fly } = crewOf(1);
+    have(({ soldiers }) => (soldiers[0]!.recoveryUntil = now + minute));
+    fly([], now);
+    const [lead, loan] = crew().soldiers as [Applicant, Applicant];
+    assert.equal(loan.status, 'loan');
+    fly([], now + minute);
+    const ended = now + 4 * minute;
+    const ordinary = (id: string) => sortie(id, [sent(lead, { gun: lead.weapon, shots: 0 })], { at: now + 2 * minute });
+    const later = sortie('later', [sent(loan, { gun: loan.weapon, shots: 9 })], {
+      at: now + 3 * minute,
+      caches: [{ kind: 'alloy', seed: 12 }],
+      weapon: 3,
+    });
+    if (reconnect) {
+      const missed = Array.from({ length: REPORTS_MOST + 1 }, (_none, i) => ordinary('earlier' + i));
+      fly([...missed, later], ended);
+    } else {
+      fly([ordinary('earlier')], ended);
+      fly([later], ended);
+    }
+    const after = crew();
+    assert.equal(after.reports[0]!.id, later.id);
+    assert.equal(after.reports[0]!.results[0]!.id, loan.id);
+    assert.equal(after.mastery['Jovian/0'], 100);
+    assert.equal(after.guns.filter((gun) => !gun.standard).length, 1);
+    assert.ok(countCargo(after, 'material') >= 2);
+    assert.equal(
+      after.soldiers.some(({ status }) => status === 'loan'),
+      false,
+    );
+    fly(
+      Array.from({ length: REPORTS_MOST }, (_none, i) => ordinary('future' + i)),
+      ended,
+    );
+    assert.ok(!crew().soldiers.some(({ id }) => id === loan.id));
+    assert.ok(!crew().guns.some(({ loanTo }) => loanTo === loan.id));
+  }
+});
+
+test('a full armory cannot recycle the deployed serial of a later queued flight after a weapon swap', () => {
+  const { crew, have, fly } = crewOf(1);
+  const lead = crew().soldiers[0]!;
+  have((roster) => {
+    while (roster.guns.length < GUNS_MOST) {
+      storeGun(roster, 0, 'Spare.');
+      roster.guns.at(-1)!.xp = 1;
+    }
+    roster.soldiers[0]!.weapon = roster.guns[1]!.id;
+  });
+  const newGun = crew().soldiers[0]!.weapon;
+  const first = sortie('find', [sent(lead, { gun: newGun, shots: 0 })], { weapon: 3 });
+  const second = sortie('deployed', [sent(lead, { gun: lead.weapon, shots: 8 })]);
+  assert.deepEqual(fly([first, second]), { faction: 'Jovian' });
+  const after = crew();
+  assert.equal(after.reports[1]!.found?.converted, true);
+  assert.equal(after.guns.find(({ id }) => id === lead.weapon)?.xp, 108);
+  assert.equal(after.guns.length, GUNS_MOST);
+  assert.ok(countCargo(after, 'material') >= 2);
 });

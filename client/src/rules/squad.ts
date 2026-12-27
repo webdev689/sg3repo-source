@@ -45,8 +45,8 @@ export interface Squadmate {
   readonly fall: Fall | null;
   /** What is in their hands: a commander's may be an ordnance weapon. */
   readonly gun: Gun;
-  readonly armory: Pick<ArmoryState, 'foundry' | 'variant' | 'sight' | 'weapon' | 'mag' | 'rounds'> &
-    Pick<ArmoryState, 'interval' | 'reload' | 'shot'>;
+  readonly armory: ArmoryChoice &
+    Pick<ArmoryState, 'weapon' | 'mag' | 'rounds' | 'interval' | 'reload' | 'shot' | 'edge'>;
   readonly action: MissionState['action'];
   readonly act: number;
   readonly aim: number;

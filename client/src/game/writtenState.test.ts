@@ -140,7 +140,7 @@ test('every state of the runs played, in the opening and on each kind of mission
 
   const pack = { credits: 5, alloy: 2, plate: [0, 0, 0, 0, 0], medkit: [2, 1, 0, 0, 1] },
     file = fileOf({ save: 'orbit', haul: { bank: pack, field: pack } }),
-    gun = { foundry: 'Dorset', variant: 0, sight: 0, perks: ['Red Planet', 'Momentum'] } as const,
+    gun = { foundry: 'Crimson', variant: 0, sight: 0, perks: ['Red Planet', 'Momentum'] } as const,
     // Three kills in a row with this gun open a gravity well.
     chained = squad.map((goer) => ({ ...goer, gun })),
     menders = squad.map(({ record, gun }) => ({ record: { ...record, utility: utilities.repairTool }, gun }));

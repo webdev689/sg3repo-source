@@ -58,9 +58,13 @@ vec2 muzzle(vec3 p){
 vec2 sights(vec3 p,vec3 q){
  // Crimson's cradle, cut small for a handgun, and its blade.
  vec2 d=part(slab(p,-.0125,.0125,.034,.0385,.192,.228,.0015),STEEL);
+#if RAIL==1
+ d=near(d,part(slotted(p-vec3(0.,.0108,0.),.0232,.140,.234),PLATE));
+#else
  // Farther from the eye than a long gun's, so its walls are over twice as thick.
  vec2 c=cradle((p-vec3(0.,.062,.200))*.42,.0078,.0100,.0040);
  d=near(d,vec2(max(c.x/.42,p.y<.0425?abs(p.x)-.0190:-1.),c.y)); // its foot no wider than the slide
+#endif
  d=near(d,part(slab(p,-.0024,.0024,.036,.062,.368,.380,.0006),STEEL));
  return near(d,part(slab(p,-.0019,.0019,.0570,.0622,.3668,.3685,.0004),BEAD));
 }

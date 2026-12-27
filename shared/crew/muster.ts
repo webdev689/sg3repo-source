@@ -1,5 +1,6 @@
 // Who of a commander's crew can go down on a mission: everyone aboard with the gun they carry, the crew's own squad
 // first, and why those cannot who cannot.
+import { fittedGun } from './weaponKit.ts';
 import type { ArmoryChoice } from '../armory.ts';
 import { squadFirst } from './gearDesk.ts';
 import { gunRecord } from './marketWeapon.ts';
@@ -32,7 +33,7 @@ export function going({ crew }: Muster, ids: readonly (string | null)[], own?: A
   return ids.flatMap((id, pad) => {
     const { person, gun, held = null, unfit } = crew.find((one) => one.person.id === id) ?? {};
     if (!person || !gun || unfit) return [];
-    const same = !pad && own?.foundry === gun.foundry && own.variant === gun.variant;
+    const same = !pad && !gun.tuning && own?.foundry === gun.foundry && own.variant === gun.variant;
     return [{ person, gun: same ? { ...gun, sight: own.sight } : gun, held }];
   });
 }
@@ -71,7 +72,13 @@ export function mustered(crew: Roster, now: number): Muster | null {
       const weapon = held && gunRecord(held),
         perks = weapon?.perks.filter(({ active }) => active).map(({ name }) => name);
       const gun = held
-        ? { foundry: faction, variant: held['type'] as number, sight: 0, ...(perks?.length && { perks }) }
+        ? {
+            foundry: faction,
+            variant: held['type'] as number,
+            // Even an unreadable old roll is an issued serial, so it gets no practice sight.
+            ...(weapon ? fittedGun(weapon) : { sight: 0, tuning: {} }),
+            ...(perks?.length && { perks }),
+          }
         : null;
       const back = recoveryUntil > now ? recoveryUntil : null;
       return {

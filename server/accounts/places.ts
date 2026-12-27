@@ -3,7 +3,7 @@
  * in the same one, a player whose link dropped goes back to theirs, and no one holds more than their share of them.
  */
 
-import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
+import { COURT_PLACES, slotOf } from '../../shared/rooms/roomNames.ts';
 import type { Db } from './database.ts';
 
 /** How long a copy's word that a player is there lasts: twice how often it says so, and a while. */
@@ -30,7 +30,8 @@ export async function stay(
   landed: readonly string[],
   now: number,
 ): Promise<string[]> {
-  const here = JSON.stringify(people);
+  // A roster from before slots can keep the player visible, but cannot authorize purchases.
+  const here = JSON.stringify(people.map(({ account, network, slot }) => ({ account, network, slot: slotOf(slot) })));
   // Those here already are written by how long their word lasts alone, which no index holds: all else of a row that a
   // copy says each minute is as it was.
   await database.batch([
@@ -42,11 +43,12 @@ export async function stay(
       .bind(here, copy, now + PLACE_MS, now + PLACE_MS - AGAIN_MS),
     database
       .prepare(
-        `INSERT INTO places (account_id, copy, network, until)
-         SELECT accounts.id, ?2, json_extract(value, '$.network'), ?3
+        `INSERT INTO places (account_id, copy, network, until, slot)
+         SELECT accounts.id, ?2, json_extract(value, '$.network'), ?3, json_extract(value, '$.slot')
          FROM json_each(?1) JOIN accounts ON accounts.id = json_extract(value, '$.account') WHERE true
-         ON CONFLICT (account_id) DO UPDATE SET copy = ?2, network = excluded.network, until = ?3
-         WHERE CASE WHEN copy = ?2 THEN network != excluded.network
+         ON CONFLICT (account_id) DO UPDATE SET copy = ?2, network = excluded.network, until = ?3, slot = excluded.slot
+         WHERE CASE WHEN slot = -1 THEN account_id IN (SELECT value FROM json_each(?5))
+           WHEN copy = ?2 THEN network != excluded.network OR slot IS NOT excluded.slot
            ELSE until <= ?4 OR account_id IN (SELECT value FROM json_each(?5)) END`,
       )
       .bind(here, copy, now + PLACE_MS, now, JSON.stringify(landed)),
@@ -97,8 +99,8 @@ export async function copyFor(
   return row && { copy: row.copy, back: row.back === 1 };
 }
 
-/** Whether a copy of the city says `account` is in it. */
-export async function inCity(database: Db, account: string, now: number): Promise<boolean> {
-  const place = database.prepare('SELECT 1 FROM places WHERE account_id = ?1 AND until > ?2');
-  return (await place.bind(account, now).first()) !== null;
+/** Whether the city currently has this exact commander at its counters. */
+export async function inCity(database: Db, account: string, slot: number, now: number): Promise<boolean> {
+  const place = database.prepare('SELECT 1 FROM places WHERE account_id = ?1 AND slot = ?2 AND until > ?3');
+  return (await place.bind(account, slot, now).first()) !== null;
 }

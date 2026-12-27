@@ -295,6 +295,7 @@ impl Squad {
             return run.aided(revived);
         }
         let Some(mate) = self.mates.iter_mut().find(|mate| mate.slot == slot) else { return };
+        mate.edge.aided(run.t, revived);
         if let Some(own) = &mut mate.own {
             own.firearm.aided(run.t, revived);
             own.service.aided(mate.soldier, run.t);
@@ -415,6 +416,7 @@ impl Run {
         let Some(squad) = &mut self.squad else { return };
         let Some(mate) = squad.mates.iter_mut().find(|mate| mate.slot == slot) else { return };
         let theirs = core::mem::replace(&mut mate.kit, kit);
+        mate.edge = crate::armory::Edge::default();
         swap(&mut self.player, &mut mate.body);
         swap(&mut self.soldier, &mut mate.soldier);
         (self.service, self.wind) = (self.service.handed_over(), crate::second_wind::SecondWind::default());

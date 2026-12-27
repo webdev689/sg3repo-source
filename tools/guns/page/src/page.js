@@ -1,13 +1,5 @@
 {
   const $ = (i) => document.getElementById(i);
-  const BARS = [
-    ['along', 'Along the gun', -67, 95, 'mm'],
-    ['round', 'Round the gun', -30, 60, '°'],
-    ['twist', 'Twist', -25, 25, '°'],
-    ['off', 'Off the gun', -22, 25, 'mm'],
-    ['fingers', 'Fingers closed', 0, 100, '%'],
-    ['arm', 'Forearm', -40, 40, '°'],
-  ];
   const SLOTS = {
     gun: Object.values(GUNS),
     ...KIT,
@@ -27,6 +19,8 @@
   const saveKey = 'rifle2';
   // Each gun keeps its own holds.
   let holds = Object.fromEntries(NAMES.map((n) => [n, structuredClone(GUNS[n].starts)])),
+    braces = Object.fromEntries(NAMES.filter((n) => GUNS[n].pistol).map((n) => [n, braceOf(GUNS[n])])),
+    side = 'trigger',
     skin = 3,
     ground = 1,
     near = false,
@@ -59,11 +53,16 @@
     const radius = model() === 'oracle' ? 37.5 : sill()[fit.sight] - 54;
     return { ...KIT.sight[3], glass: [radius, radius, radius] };
   };
-  const finish = () => skinned(fit.colour, fit.design, foundry(), model());
+  const finish = () => skinned(fit.colour, fit.design, foundry());
   const gun = () => GUNS[NAMES[fit.gun]],
     held = () => KIT.grip[fit.grip].hold,
     move = () => holds[NAMES[fit.gun]][held()],
+    braced = () => braces[NAMES[fit.gun]],
+    // The left forearm hangs below the screen.
+    bars = () => (sidearm() ? BRACE.slice(0, side === 'support' ? -1 : undefined) : BARS),
+    hold = () => braced()?.[side] || move(),
     range = ([k, , lo, hi], h = held(), g = gun()) => {
+      if (g.pistol) return [lo, hi];
       if (k === 'round') return h === 'long' ? g.longAngles || [-70, 180] : g.guardAngles || [lo, hi];
       if (k !== 'along') return [lo, hi];
       if (h === 'long') return [-30, 10];
@@ -82,6 +81,15 @@
             v = kept[n]?.[h]?.[k];
           if (Number.isFinite(v)) holds[n][h][k] = Math.max(lo, Math.min(hi, v));
         }
+    // Undertow went back to its first hold, so what was moved from another is dropped.
+    if (o.v < 11) delete o.braces?.undertow;
+    for (const n in braces)
+      for (const h in braces[n])
+        for (const [k, , lo, hi] of BRACE) {
+          const v = o.braces?.[n]?.[h]?.[k];
+          if (Number.isFinite(v)) braces[n][h][k] = Math.max(lo, Math.min(hi, v));
+        }
+    if (o.side === 'support') side = o.side;
     if (o.skin >= 0 && o.skin < 7) skin = o.skin;
     if (GROUNDS[o.ground]) ground = o.ground;
     near = !!o.near;
@@ -92,7 +100,7 @@
   } catch {}
   const keep = () => {
     try {
-      localStorage[saveKey] = JSON.stringify({ v: 10, model: model(), holds, skin, ground, near, fit });
+      localStorage[saveKey] = JSON.stringify({ v: 11, model: model(), holds, braces, side, skin, ground, near, fit });
     } catch {}
   };
   const {
@@ -128,6 +136,7 @@
     gun,
     held,
     move,
+    braced,
     get skin() {
       return skin;
     },
@@ -330,7 +339,7 @@
   };
   const press = (box, i) => [...$(box).children].forEach((b, j) => b.setAttribute('aria-pressed', j === i));
   function legal(k, i) {
-    if (k === 'sight') return gun().pistol ? i === 0 : i === 3 ? !!gun().eyes.scope : i >= 0 && i <= 2;
+    if (k === 'sight') return i === 3 ? !!gun().eyes.scope : i >= 0 && i <= 2;
     if (k === 'mag' && frameReservoir()) return i === fit.frame;
     if ((k === 'grip' && gun().pistol) || (k === 'mag' && thermal())) return i === 0;
     return true;
@@ -345,7 +354,8 @@
       Array.from(list.children, (el, i) => (el.disabled = el.hidden = !legal(k, i)));
       list.parentElement.hidden = (k === 'grip' && !!gun().pistol) || (k === 'mag' && (thermal() || sidearm()));
     }
-    $('fine').hidden = !!gun().pistol;
+    $('side').hidden = !sidearm();
+    press('side', side === 'trigger' ? 0 : 1);
     $('ready').style.cursor = gun().pistol ? 'auto' : 'grab';
     const beam = foundry() === 'Saturnian';
     $('reload').textContent = beam ? 'Recharge' : thermal() ? 'Vent core' : 'Reload';
@@ -374,9 +384,7 @@
       foundry() === 'Jovian' ? 'Reservoir' : model() === 'thresher' ? 'Charge drum' : beam ? 'Charge cell' : 'Magazine';
     const factoryButton = $('fit-colour').firstChild;
     factoryButton.lastChild.textContent = 'Factory';
-    factoryButton
-      .querySelector('i')
-      .style.setProperty('--c', 'rgb(' + skinned(0, 0, foundry(), model()).finish[1][8] + ')');
+    factoryButton.querySelector('i').style.setProperty('--c', 'rgb(' + skinned(0, 0, foundry()).finish[1][8] + ')');
     $('fit-mag').firstChild.textContent = ['barrage', 'thresher'].includes(model()) ? 'Drum' : KIT.mag[0].name;
     const [dot, optic, long] = {
       Crimson: ['Cinder red dot', 'Garnet 2×', 'Ruby 2.25×'],
@@ -396,13 +404,14 @@
     $('picker').value = String(fit.gun);
     $('rangeName').textContent = gun().name + ' / ' + stats().name;
     $('near').textContent = near ? 'Full view' : 'Close up';
-    const move = holds[NAMES[fit.gun]][held()];
+    const at = hold();
     document.title = $('name').textContent = model() === 'm16' ? 'Sentry · M16' : gun().name;
-    for (const q of BARS) {
+    if ($('bars').children.length !== bars().length) drawBars();
+    for (const q of bars()) {
       const [k, , , , unit] = q;
       [$(k).min, $(k).max] = range(q);
-      $(k).value = move[k];
-      $(k + '-n').textContent = Math.round(move[k]) + ' ' + unit;
+      $(k).value = at[k];
+      $(k + '-n').textContent = Math.round(at[k]) + ' ' + unit;
     }
     for (const k in SLOTS) press('fit-' + k, fit[k]);
     press('hands', skin);
@@ -475,30 +484,40 @@
     $('picker').append(opt);
   }
   GROUNDS.forEach(([n], i) => button('ground', n, () => (ground = i)));
-  $('bars').innerHTML = BARS.map(
-    ([k, n, lo, hi]) =>
-      `<label for="${k}"><span>${n}</span><input id="${k}" type="range" min="${lo}" max="${hi}" step="1"><output id="${k}-n" for="${k}"></output></label>`,
-  ).join('');
-  for (const [k] of BARS)
-    $(k).oninput = (e) => {
-      move()[k] = +e.target.value;
+  function drawBars() {
+    $('bars').innerHTML = bars()
+      .map(
+        ([k, n, lo, hi]) =>
+          `<label for="${k}"><span>${n}</span><input id="${k}" type="range" min="${lo}" max="${hi}" step="1"><output id="${k}-n" for="${k}"></output></label>`,
+      )
+      .join('');
+    for (const [k] of bars())
+      $(k).oninput = (e) => {
+        hold()[k] = +e.target.value;
+        sync();
+      };
+  }
+  [...$('side').children].forEach((b, i) => {
+    b.onclick = () => {
+      side = i ? 'support' : 'trigger';
       sync();
     };
+  });
   $('near').onclick = () => {
     near = !near;
     sync();
   };
   $('reset').onclick = () => {
-    holds[NAMES[fit.gun]][held()] = { ...gun().starts[held()] };
+    if (sidearm()) braced()[side] = braceOf(gun())[side];
+    else holds[NAMES[fit.gun]][held()] = { ...gun().starts[held()] };
     sync();
   };
   $('copy').onclick = async () => {
-    const t =
-      gun().name +
-      ' ' +
-      (held() === 'long' ? 'long grip' : 'grip') +
-      ': ' +
-      BARS.map(([k, n, , , u]) => `${n.toLowerCase()} ${Math.round(move()[k])}${u === '°' ? '' : ' '}${u}`).join(', ');
+    const t = sidearm()
+      ? gripText(gun(), 'right hand', braced().trigger, BRACE) +
+        '\n' +
+        gripText(gun(), 'left hand', braced().support, BRACE.slice(0, -1))
+      : gripText(gun(), held() === 'long' ? 'long grip' : 'grip', move(), BARS);
     $('said').textContent = t;
     try {
       await navigator.clipboard.writeText(t);
@@ -507,31 +526,16 @@
       $('said').textContent = 'Select and copy this into our chat: ' + t;
     }
   };
-  // Dragging up and down slides the hand along the gun; dragging sideways carries it round. It keeps up with the
-  // pointer.
-  {
-    let from = null;
-    const c = $('ready');
-    c.onpointerdown = (e) => {
-      if (gun().pistol) return;
-      from = [e.clientX, e.clientY, { ...move() }];
-      c.setPointerCapture(e.pointerId);
-    };
-    c.onpointermove = (e) => {
-      if (!from) return;
-      const s = c.width / c.clientWidth,
-        dx = (e.clientX - from[0]) * s,
-        dy = (e.clientY - from[1]) * s,
-        set = (k, v) => {
-          const [lo, hi] = range(BARS.find((q) => q[0] === k));
-          move()[k] = Math.round(Math.max(lo, Math.min(hi, v)));
-        };
-      set('along', from[2].along - dy * (held() === 'long' ? 5 : 12));
-      set('round', from[2].round + dx * 6);
-      sync();
-    };
-    c.onpointerup = c.onpointercancel = () => (from = null);
-  }
+  dragHold($('ready'), {
+    sidearm,
+    from: () => ({ ...hold() }),
+    set(k, v) {
+      const [lo, hi] = range(bars().find((q) => q[0] === k));
+      hold()[k] = Math.round(Math.max(lo, Math.min(hi, v)));
+    },
+    long: () => held() === 'long',
+    sync,
+  });
   $('make').onchange = (e) => {
     const i = NAMES.findIndex(
       (n) => maker(n) === e.target.value && n !== 'test' && (GUNS[n].variant || 0) >> 1 === frame() >> 1,

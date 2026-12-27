@@ -5,7 +5,7 @@
  */
 
 import type { MissionEarnings } from '../../shared/crew/crewOwner.ts';
-import { type Sortie, sortieOf } from '../../shared/crew/sortie.ts';
+import { firingBonus, type Sortie, sortieOf } from '../../shared/crew/sortie.ts';
 import { type Db, keepBeside } from './database.ts';
 
 interface Gains {
@@ -18,14 +18,25 @@ interface Times {
   readonly began: number;
   readonly until: number;
 }
+interface Fire {
+  readonly gun: string;
+  readonly bonus: number;
+}
 export interface Earnings extends Gains, MissionEarnings {
   /** When the last missions that gave them anything were flown, and what each gave. A row from before has none. */
-  readonly flown?: readonly (Gains & Times)[];
+  readonly flown?: readonly (Gains & Times & { readonly fire?: readonly Fire[] })[];
+  /** A compact history survives removal of settled manifests from the queue. */
+  readonly receipts?: readonly Pick<Sortie, 'id' | 'at'>[];
+  /** End time of the newest discarded receipt. An older retry cannot become a new award. */
+  readonly closedThrough?: number;
 }
 
-/** The last missions kept, the newest last. The crew settles each as the room asks for it once it has paid. */
-const SORTIES_MOST = 3;
-const FLOWN_MOST = 8;
+/** Only pending manifests need full crew and loot details. A room reads its crew before each launch and again
+ *  after paying. Refuse a stalled queue for retry rather than dropping the earliest unclaimed reward. */
+const PENDING_MOST = 64;
+// Keep overlapping awards for the same horizon as retries. Evicting an earlier payment
+// while its receipt is still live can reopen its Credits when later rooms pay small increments.
+const RECEIPTS_MOST = 128;
 /** How long two missions of one commander's may seem to be flown at once and both be paid in full, milliseconds: no two
  *  rooms' clocks are quite the same, and a page's last word may be late. */
 const AT_ONCE_MOST = 60_000;
@@ -47,18 +58,36 @@ function timesOf({ began, until }: Readonly<Record<string, unknown>>): Times | n
 
 /** What `had` gains by the mission a room `said`. A commander is on two at once only where two pages play as them in
  *  two rooms: together those give the most that either does of each thing. */
-function gained({ flown = [] }: Earnings, said: Readonly<Record<string, unknown>>, times: Times | null): Gains {
+function gained({ flown = [] }: Earnings, said: Readonly<Record<string, unknown>>, times: Times | null) {
   const beside = flown.filter(
     ({ began, until }) => times && Math.min(until, times.until) - Math.max(began, times.began) > AT_ONCE_MOST,
   );
   const more = (kind: keyof Gains) =>
     Math.max(0, whole(said[kind]) - beside.reduce((sum, { [kind]: gave }) => sum + gave, 0));
-  return { credits: more('credits'), alloy: more('alloy'), shards: more('shards') };
+  return {
+    gains: { credits: more('credits'), alloy: more('alloy'), shards: more('shards') },
+    previous: beside.flatMap(({ fire }) => fire ?? []),
+  };
 }
 
-/** A mission as its crew settles it once another flown beside it has been paid: for `credits`, and with no weapon. */
-function unarmed({ weapon: _weapon, ...sortie }: Sortie, credits: number): Sortie {
-  return { ...sortie, credits };
+/** Two simultaneous runs cannot duplicate the weapon, cargo or firing XP. The crew still faces both outcomes. */
+function unarmed({ caches: _caches, weapon: _weapon, team, ...sortie }: Sortie, credits: number): Sortie {
+  return { ...sortie, credits, team: team.map((one) => ({ ...one, shots: 0 })) };
+}
+
+/** Failed objectives can pay zero Credits and still teach a gun. For overlapping rooms count only the
+ *  larger firing bonus per serial. Keep the actual shots so a later paid run still earns its Credit XP. */
+function training(sortie: Sortie, previous: readonly Fire[]) {
+  const fire: Fire[] = [];
+  const team = sortie.team.map((one) => {
+    const { gun, shots } = one;
+    if (!gun || !shots) return one;
+    const bonus = firingBonus(shots);
+    const prior = Math.max(0, ...previous.filter((entry) => entry.gun === gun).map((entry) => entry.bonus));
+    if (bonus > prior) fire.push({ gun, bonus });
+    return prior ? { ...one, creditedShots: Math.max(0, bonus - prior) } : one;
+  });
+  return { kept: { ...sortie, team }, fire };
 }
 
 /** Adds what a mission left the commander `account` has in `game` with, its JSON (`server/rooms/missionPay.ts`), once;
@@ -71,29 +100,44 @@ export async function pay(database: Db, account: string, game: string, paid: str
   for (let tries = 0; tries < TRIES; tries++) {
     const row = await database
       .prepare(
-        `SELECT json_extract(saves.body, '$.alias') AS alias, json_extract(saves.body, '$.intro.seed') AS seed,
-         earnings.body AS body FROM saves
+        `SELECT saves.body AS file, json_extract(saves.body, '$.alias') AS alias, json_extract(saves.body, '$.intro.seed') AS seed,
+         earnings.body AS body, json_extract(crews.body, '$.settledFlight') AS settled FROM saves
+         LEFT JOIN crews ON crews.account_id = saves.account_id AND crews.game = saves.game
          LEFT JOIN earnings ON earnings.account_id = saves.account_id AND earnings.game = saves.game
          WHERE saves.account_id = ?1 AND saves.game = ?2`,
       )
       .bind(account, game)
-      .first<{ alias: string | null; seed: unknown; body: string | null }>();
+      .first<{ file: string; alias: string | null; seed: unknown; body: string | null; settled: string | null }>();
     if (!row || row.alias !== said['alias']) return false;
     // A room from before says no seed, and what is no number is none to a room.
     const seed = typeof row.seed === 'number' ? row.seed : null;
     if (said['seed'] !== undefined && said['seed'] !== seed) return false;
     const had = earningsOf(row.body);
-    if (had.sorties.some(({ id }) => id === sortie.id)) return true;
-    const gains = gained(had, said, times);
-    const kept = gains.credits < whole(said['credits']) ? unarmed(sortie, gains.credits) : sortie;
-    const gave = times && (gains.credits || gains.alloy || gains.shards);
+    const receipts = [...(had.receipts ?? had.sorties.map(({ id, at }) => ({ id, at })))];
+    if (sortie.at <= (had.closedThrough ?? -1) || receipts.some(({ id }) => id === sortie.id)) return true;
+    const pending = had.sorties.slice(had.sorties.findIndex(({ id }) => id === row.settled) + 1);
+    if (pending.length >= PENDING_MOST) throw Error('Crew settlement has not caught up with mission pay.');
+    // Different rooms may finish out of order. The receipt clock bounds retries, never the order of debriefs.
+    receipts.push({ id: sortie.id, at: sortie.at });
+    receipts.sort((a, b) => b.at - a.at);
+    const closedThrough = receipts.splice(RECEIPTS_MOST)[0]?.at ?? had.closedThrough;
+    const { gains, previous } = gained(had, said, times);
+    const { kept, fire } = training(
+      gains.credits < whole(said['credits']) ? unarmed(sortie, gains.credits) : { ...sortie, credits: gains.credits },
+      previous,
+    );
+    const gave = times && (gains.credits || gains.alloy || gains.shards || fire.length);
     const sum = (kind: keyof Gains) => Math.min(MOST, had[kind] + gains[kind]);
     const next: Earnings = {
       ...{ credits: sum('credits'), alloy: sum('alloy'), shards: sum('shards') },
-      sorties: [...had.sorties, kept].slice(-SORTIES_MOST),
-      flown: [...(had.flown ?? []), ...(gave ? [{ ...times, ...gains }] : [])].slice(-FLOWN_MOST),
+      sorties: [...pending, kept],
+      receipts,
+      ...(closedThrough !== undefined && { closedThrough }),
+      flown: [...(had.flown ?? []), ...(gave ? [{ ...times, ...gains, ...(fire.length && { fire }) }] : [])].slice(
+        -RECEIPTS_MOST,
+      ),
     };
-    if (await keepBeside(database, 'earnings', account, game, JSON.stringify(next), row.body)) return true;
+    if (await keepBeside(database, 'earnings', account, game, JSON.stringify(next), row.body, row.file)) return true;
   }
   // The room asks again: it is as an outage to it.
   throw new Error('what a mission paid could not be added');

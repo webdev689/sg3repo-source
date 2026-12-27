@@ -107,7 +107,7 @@ class ArmoryTest(unittest.TestCase):
         self.assertEqual("armory/" + row["file"], derive_armory.SOURCE)
         self.assertEqual(row["sha256"], derive_armory.DIGEST)
         with self.assertRaisesRegex(ValueError, "Armory v13 R5"):
-            derive_armory.files(b"<script>unknown release</script>", b"{}")
+            derive_armory.files(b"<script>unknown release</script>", b"{}", b"{}")
 
     def test_the_deploy_makes_the_armory_from_its_own_pack(self):
         rows = [row for row in art.table(art.TABLE.read_text(encoding="utf-8")) if row[1].startswith("derived/armory/")]

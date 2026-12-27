@@ -102,7 +102,7 @@ type ViewShot = Pick<Shot, 'aim' | 'steady' | 'armory'> & { gun?: Shot['gun'] };
  * feed one continuous lift. Legacy Dorset auto uses its original feed label. */
 export function sustained(s: ViewShot) {
   const kit = equip(s.gun ?? null, s.armory);
-  return kit ? kit.variant <= 3 : s.gun === 'Gatling' || guns[s.gun!]?.fx === 'auto';
+  return kit ? kit.variant <= 3 || kit.archetype === 'burst' : s.gun === 'Gatling' || guns[s.gun!]?.fx === 'auto';
 }
 
 // Use the room's time, so a pause, a slow frame or a second render pass cannot
@@ -125,6 +125,7 @@ function burstLift(s: ViewShot, shots: readonly Pulse[], time: number) {
 /** Keep the same whole logical pixels for the range and the game. */
 export function recoilPixels(s: ViewShot, shots: readonly Pulse[], time: number, shake = 1) {
   if (s.steady || shake === 0) return { x: 0, y: 0 };
+  shake *= 1 - (equip(s.gun ?? null, s.armory)?.tuning?.recoil ?? 0) / 100;
   if (sustained(s)) return { x: 0, y: Math.round(shake * burstLift(s, shots, time)) };
   const kick = kickOf(shots, time, s.aim);
   return { x: Math.round(380 * shake * (EYE * kick.yaw)), y: Math.round(380 * shake * (EYE * kick.pitch)) };
@@ -146,6 +147,9 @@ export function recoilLens(pitch: number, fov: number, offset: { x: number; y: n
   return { yaw, pitch: Math.atan2(Math.sin(pitch), horizontal * Math.cos(yaw)) + Math.atan(y) };
 }
 
+/** The row of the cel the four aimed pistols' sights stand on, lower than a long gun's. */
+export const PISTOL_MARK = 62;
+
 /** The overlay is rasterised at two physical pixels per logical pixel. Fit iron
  * sights to the centre of every aspect ratio with whole raster texels. Never
  * translate the hand, muzzle or reservoir separately. */
@@ -153,9 +157,8 @@ export function ironView(aim: boolean, h: number, gun: string | null, armory?: W
   // A jet leaves along its barrel, and a ladder's marks say where a grenade lands: both weapons stand by the middle
   // of the view, from the hip as well, so that their lines run to the reticle on every shape of screen.
   if (!isOwn(gun) && (!aim || guns[gun!]?.type !== 'rifle')) return { scale: 1, y: h - 432 };
-  // The four pistol sights sit lower on their cels. Align their mark to the
-  // eye, while still covering the player-side edge of the view.
-  const mark = (equip(gun, armory)?.variant ?? 0) >= 8 ? 62 : 54;
+  // Align the sight to the eye, while still covering the player-side edge of the view.
+  const mark = (equip(gun, armory)?.variant ?? 0) >= 8 ? PISTOL_MARK : 54;
   const unit = Math.ceil(h / (108 - mark)) / 2;
   return { scale: unit / 4, y: Math.round(h / 2) - mark * unit };
 }

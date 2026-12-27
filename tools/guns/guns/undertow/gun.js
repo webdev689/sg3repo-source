@@ -1,6 +1,6 @@
 // The hand contacts, eye and ready camera are those of the two SG3 pistols.
 // Use the same barrel ends as the other Jovian guns, seated farther back.
-const { silencer, brake } = require('../../kit/jovian-sights.js');
+const { dot, optic, silencer, brake } = require('../../kit/jovian-sights.js');
 const { ready, moves } = require('./moves.js');
 
 const clasp = (gap) => ({
@@ -19,9 +19,62 @@ module.exports = {
   eye: [0, 0.058, -0.198],
   port: [-0.026, 0.012, 0.264],
   tips: { Basic: 0.424, Silencer: 0.94, 'Muzzle brake': 0.755 },
-  fittings: { silencer, brake },
-  mounts: { muzzle: [0, 0, -0.32], hand: [0, 0, 0.182], well: [0, 0.03, 0.264], under: [0, 0, 0] },
+  fittings: { dot, optic, silencer, brake },
+  mounts: {
+    muzzle: [0, 0, -0.32],
+    hand: [0, 0, 0.182],
+    well: [0, 0.03, 0.264],
+    under: [0, 0, 0],
+    rail: [0, 0.0108, 0.095],
+  },
   starts: { guard: { along: 0, round: 0, twist: 0, off: 0, arm: 0, fingers: 100 } },
+  // Its own hold: the left hand cups the right one from below.
+  hands: {
+    trigger: {
+      thumb: [
+        [6, -43, 100],
+        [-10, -37, 106],
+        [-18, -29, 128],
+        [-19, -23, 154],
+      ],
+    },
+    support: {
+      wrist: [-44, -114, 92],
+      along: [0.31, -0.42, 1],
+      side: [0.08, 1, 0.14],
+      elbow: [2.91, 0.35],
+      index: [
+        [-37, -104, 176],
+        [-16, -104, 202],
+        [11, -105, 203],
+        [28, -106, 196],
+      ],
+      middle: [
+        [-39, -117, 177],
+        [-18, -118, 198],
+        [9, -119, 198],
+        [28, -120, 190],
+      ],
+      ring: [
+        [-38, -132, 172],
+        [-16, -133, 195],
+        [8, -134, 196],
+        [25, -134, 190],
+      ],
+      pinky: [
+        [-35, -145, 165],
+        [-14, -147, 187],
+        [6, -148, 188],
+        [20, -148, 181],
+      ],
+      thumb: [
+        [-32, -102, 118],
+        [-30, -95, 136],
+        [-27, -92, 154],
+        [-25, -91, 172],
+      ],
+    },
+  },
   feel: (q) => box(q, -0.027, 0.027, -0.034, 0.022, 0.095, 0.418, 0.003),
   mag: { solid: 'mag.glsl', ink: moves.ink, aimed: ['basic', 'extended'] },
   clasps: [

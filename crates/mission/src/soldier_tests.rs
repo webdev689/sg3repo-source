@@ -44,6 +44,7 @@ fn every_mark_does_what_the_page_says_of_it() {
     let base = Soldier::default();
     assert_eq!((base.max_hp(), base.max_stamina(), base.cartridge()), (100., 100., 40.));
     assert_eq!((base.sprint_cost(false), base.stamina_regen(ALONE)), (13., 12.));
+    reads("H1", -5, one(Mark::H1).recoil(), 1.);
     reads("H2", -25, one(Mark::H2).spread(true, false), 1.);
     reads("H2", -10, one(Mark::H2).reload_speed(), 1.);
     reads("H3", 15, one(Mark::H3).reload_speed(), 1.);
@@ -134,6 +135,10 @@ fn a_crews_file_is_read_whole_or_not_at_all() {
     assert!([Mark::H2, Mark::F3, Mark::T5, Mark::C1, Mark::Rescue, Mark::Movement, Mark::B2].into_iter().all(held));
     assert!(!held(Mark::E3) && !held(Mark::Equipment));
     assert!(soldier.bionic_arm());
+    let swapped = file.replace("H2", "C3").replace("Rescue", "F1").replace("E7", "H4");
+    let clean = read(&swapped).unwrap();
+    assert!([Mark::C3, Mark::F1, Mark::H4].into_iter().all(|mark| !clean.has(mark)));
+    assert!(clean.has(Mark::F3) && clean.has(Mark::Movement));
     assert_eq!(soldier.arm[0], Some(true));
     // A limb they no longer have a fitting for counts for nothing, and one of two is nobody's guess.
     let lost = read(&file.replace(r#""limb":"left arm""#, r#""limb":"left leg""#)).unwrap();

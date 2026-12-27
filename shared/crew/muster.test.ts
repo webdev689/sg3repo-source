@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { syncCrew } from './commanderCrew.ts';
 import { crewOwner } from './crewOwner.ts';
-import { muster, mustersAt } from './muster.ts';
+import { going, muster, mustersAt } from './muster.ts';
 import { inspectRecruitBoard, recruitDesk } from './recruitDesk.ts';
 import { recruitFile } from './recruitSave.ts';
 
@@ -31,7 +31,7 @@ test('everyone aboard musters with the gun they carry, the squad’s first soldi
     crew.map(({ person }) => person.id),
     squad,
   );
-  assert.deepEqual(crew[1]!.gun, { foundry: 'Jovian', variant: 0, sight: 0 });
+  assert.deepEqual(crew[1]!.gun, { foundry: 'Jovian', variant: 0, sight: 0, archetype: 'medium', tuning: {} });
   assert.deepEqual(
     crew.map(({ unfit }) => unfit),
     [null, null],
@@ -81,4 +81,40 @@ test('a commander with no crew musters nobody', () => {
     muster(() => ({ getItem: () => null, setItem: () => assert.fail('nothing asked') }), 'Rook', now),
     null,
   );
+});
+
+test('plain serials keep iron sights through an upgrade even with a different practice sight', () => {
+  const open = vessel();
+  for (const [level, legacy] of [
+    [1, false],
+    [2, false],
+    [1, true],
+  ] as const) {
+    const file = recruitFile(open, 'Mariner');
+    const serial = file.crew!.guns.find(({ id }) => id === file.crew!.soldiers[0]!.weapon)!;
+    if (legacy) {
+      delete serial['attachments'];
+      delete serial['archetype'];
+    }
+    serial['level'] = level;
+    file.write(file.crew!);
+    const board = muster(open, 'Mariner', now)!;
+    const first = board.crew[0]!;
+    assert.deepEqual(first.gun?.tuning, level === 1 ? {} : { damage: 1 });
+    const practice = { ...first.gun, sight: 2 };
+    assert.equal(going(board, [first.person.id], practice)[0]?.gun.sight, 0);
+  }
+});
+
+test('an unreadable legacy roll gets neither an invalid perk nor a free practice optic', () => {
+  const open = vessel();
+  const file = recruitFile(open, 'Mariner');
+  const serial = file.crew!.guns[0]!;
+  Object.assign(serial, { level: 20, rarity: 1, perks: ['Invalid'] });
+  file.write(file.crew!);
+  const board = muster(open, 'Mariner', now)!;
+  const first = board.crew[0]!;
+  const [issued] = going(board, [first.person.id], { foundry: 'Jovian', variant: 0, sight: 2 });
+  assert.equal(issued!.held, serial.id);
+  assert.deepEqual(issued!.gun, { foundry: 'Jovian', variant: 0, sight: 0, tuning: {} });
 });

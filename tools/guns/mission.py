@@ -74,9 +74,9 @@ def gun(views, icons):
 
 def one(path, icons):
     views = json.loads(path.read_text())
-    # The mission fits Rouge with irons, the 2× sight or the long scope.
+    # A saved Rouge counts its irons, the 2× sight and the long scope. The red dot comes after them.
     if path.stem == "rouge":
-        views = [view for view in views if view["sight"] != 1]
+        views.sort(key=lambda view: view["sight"] == 1)
     return gun(views, icons)
 
 

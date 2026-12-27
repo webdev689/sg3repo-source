@@ -1,6 +1,5 @@
 //! The R5 range's trigger, charge, ballistics and foundry rules, stepped by the mission's fixed clock.
 
-use super::perks::Perk;
 use super::{Firearm, Loadout, MAGAZINE, SUPPLY};
 use crate::maths::{max, min, unit};
 use crate::parts::Action;
@@ -50,13 +49,14 @@ impl Firearm {
                 return false;
             }
             let start = if now - self.next >= DT { now } else { self.next };
-            let burst = if kit.variant == 1 { 3 } else { 1 };
-            self.next = start + 60. * f64::from(burst) / (f64::from(kit.stats().rpm) * rate);
+            let burst = if kit.is_burst() { 3 } else { 1 };
+            self.next = start + 60. * f64::from(burst) / (kit.stats().rpm * rate);
             self.queue = burst.min(available) - 1;
             self.next_round = start + interval;
         }
-        self.supply -= SUPPLY / kit.stats().capacity;
-        self.magazine -= MAGAZINE / kit.stats().mag;
+        let stats = kit.stats();
+        super::spend(&mut self.supply, SUPPLY, stats.capacity);
+        super::spend(&mut self.magazine, MAGAZINE, stats.mag);
         true
     }
 }
@@ -70,7 +70,7 @@ impl Shot {
     /// The armory's points a round has left for something as large as a vehicle, so far off.
     pub(crate) fn weight(&self, distance: f64) -> f64 {
         let stats = self.kit.stats();
-        f64::from(stats.damage) * falls_off(distance / f64::from(stats.range)) * self.bite
+        stats.damage * falls_off(distance / stats.range) * self.bite
     }
 }
 
@@ -103,7 +103,7 @@ impl Run {
     pub(crate) fn finish_armory_reload(&mut self, gun: Gun, finishing: bool) -> bool {
         let Some(kit) = self.equipped(gun) else { return false };
         if self.act >= kit.arms().commit {
-            self.firearm.magazine = self.firearm.loaded(kit) * (MAGAZINE / kit.stats().mag);
+            self.firearm.magazine = super::share_for(self.firearm.loaded(kit), MAGAZINE, kit.stats().mag);
             self.load(gun, self.firearm.rounds(kit));
         }
         if finishing && self.act >= kit.arms().reload {
@@ -162,7 +162,7 @@ impl Run {
         let stats = shot.kit.stats();
         let shell = shot.kit.variant == 7;
         let pellets = if shell { 8 } else { 1 };
-        let relative = distance / f64::from(stats.range);
+        let relative = distance / stats.range;
         let mut hits = 0;
         let mut critical = 0;
         for _ in 0..pellets {
@@ -177,9 +177,8 @@ impl Run {
         if hits == 0 {
             return None;
         }
-        if critical > 0 && self.perk(Perk::Deadeye) {
-            self.firearm.edge.precise = (shot.precise + 1).min(4);
-        }
+        self.firearm.edge.precise = shot.precise;
+        self.firearm.edge.aimed(shot.kit, critical > 0);
         let foe = &mut self.host[index];
         let mut scale = falls_off(relative);
         if shot.kit.foundry == Gun::Saturnian {
@@ -187,7 +186,7 @@ impl Run {
             scale += (1. - scale) * f64::from(streak) * 0.2;
             self.firearm.resonance = (streak + 1).min(3);
             self.firearm.target = foe.id;
-            self.firearm.until = self.t + max(1.4, 1.6 * 60. / f64::from(stats.rpm));
+            self.firearm.until = self.t + max(1.4, 1.6 * 60. / stats.rpm);
         }
         if hits >= 4
             && relative <= 1.
@@ -198,7 +197,7 @@ impl Run {
             foe.stagger = Some(self.t);
             foe.interrupt();
         }
-        let power = f64::from(stats.damage) * (f64::from(hits) + 0.5 * f64::from(critical)) / f64::from(pellets);
+        let power = stats.damage * (f64::from(hits) + 0.5 * f64::from(critical)) / f64::from(pellets);
         Some(power * scale * shot.bite)
     }
 

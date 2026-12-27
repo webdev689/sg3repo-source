@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { sqliteForTests } from './sqliteForTests.ts';
 import { COURT, COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { accounts } from './accountsForTests.ts';
-import { NETWORK_PLACES, PLACE_MS, stay } from './places.ts';
+import { NETWORK_PLACES, PLACE_MS, stay, inCity } from './places.ts';
 
 /** Named players, each a friend of none, and the city's copies saying who is in them. */
 async function city<Name extends string>(...names: Name[]) {
@@ -141,4 +143,34 @@ test('an account deleted while its player walks the city is no trouble to the co
   await deps.database.prepare("DELETE FROM accounts WHERE username = 'Ada'").run();
   assert.deepEqual(await says(1, ['Ada', 'Ben'], []), []);
   assert.equal(await rows('places'), 1);
+});
+
+test('old city rows keep their place across migration but authorize no slot before a room refresh', async () => {
+  const database = sqliteForTests('0016_war_writes.sql');
+  const account = 'traveller',
+    network = 'home',
+    now = 1000;
+  await database.prepare('INSERT INTO accounts (id,created_at) VALUES (?1,?2)').bind(account, now).run();
+  await database
+    .prepare('INSERT INTO places (account_id,copy,network,until) VALUES (?1,3,?2,?3)')
+    .bind(account, network, now + PLACE_MS)
+    .run();
+  const sql = readFileSync(new URL('migrations/0017_place_slot.sql', import.meta.url), 'utf8');
+  await database.prepare(sql).run();
+  const read = () => database.prepare('SELECT account_id, copy, network, until, slot FROM places').first();
+  const old = { account_id: account, copy: 3, network, until: now + PLACE_MS, slot: null };
+  assert.deepEqual(await read(), old);
+  for (const slot of [0, 1, 2, 3]) assert.equal(await inCity(database, account, slot, now), false);
+  await stay(database, 3, [{ account, network, slot: 2 }], [], now);
+  assert.deepEqual(await read(), { ...old, slot: 2 });
+  assert.equal(await inCity(database, account, 2, now), true);
+  assert.equal(await inCity(database, account, 0, now), false);
+  assert.equal(await inCity(database, account, 2, now + PLACE_MS), false);
+  await stay(database, 4, [{ account, network, slot: 3 }], [account], now);
+  assert.deepEqual(await stay(database, 3, [{ account, network, slot: 2 }], [], now), [account]);
+  assert.equal(await inCity(database, account, 2, now), false);
+  assert.equal(await inCity(database, account, 3, now), true);
+  await stay(database, 4, [{ account, network, slot: -1 }], [], now);
+  assert.equal(await inCity(database, account, 3, now), false);
+  assert.equal(await inCity(database, account, 0, now), false);
 });

@@ -12,7 +12,7 @@ export function squareLife(city: City): void {
 
   // The fitter checks the memorial drive while the runner collects parts.
   // They meet on the eastern side of the memorial walk once per trip.
-  // Market customers stop at the inner ends, clear of both counter sightlines.
+  // Keep the handoffs on the plaza side of the jambs, between the two doors.
   const [fitter, runner] = pairedTracks(
     city,
     -1,
@@ -30,7 +30,7 @@ export function squareLife(city: City): void {
       [3.81, 6.51, 'left', 'listen', 'glanceRight', 'talk'],
       [5.72, 4.18, 'via'],
       [11.07, 3.72, 'via'],
-      [14.84, -0.95, 'right', 'wave', 'read', 'load'],
+      [12.35, -0.95, 'right', 'wave', 'read', 'load'],
       [11.62, 3.07, 'via'],
       [5.58, 3.47, 'via'],
       [3.75, 5.44, 'left', 'unload', 'read'],
@@ -62,12 +62,10 @@ export function squareLife(city: City): void {
     14,
     loop(
       152,
-      [-14.81, 0.94, 'left', 'wave', 'talk', 'read'],
-      [-12.71, 0.87, 'via'],
-      [-11.43, -1.35, 'near', 'glanceLeft'],
-      [-13.28, -0.83, 'via'],
-      [-14.86, -0.93, 'left', 'read', 'glanceRight'],
-      [-14.01, -0.12, 'via'],
+      [-12.35, 2.39, 'left', 'wave', 'talk', 'read'],
+      [-11.15, 0.87, 'via'],
+      [-11.19, -1.35, 'near', 'glanceLeft'],
+      [-12.35, -0.93, 'left', 'read', 'glanceRight'],
     ),
     'Two packs for the night shift, please.',
   );

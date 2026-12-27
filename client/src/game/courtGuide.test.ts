@@ -7,6 +7,7 @@ import { cityGuide, clear, CourtGuide, wardAt, goals } from './courtGuide.ts';
 import { courtBoundary, expandCourt } from '../gpu/districts.ts';
 import { courtObstructed, courtSight } from '../gpu/courtSight.ts';
 import type { City, Person } from '../gpu/raumData.ts';
+import { shopPoint, shopDoor, shopLane } from '../gpu/marketPlan.ts';
 import { counters, marketFor } from '../platform/market.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 
@@ -61,17 +62,18 @@ test('a moved counter follows its seller, with stable slots for absent, malforme
     blocks: [{ x: 4, z: 6, w: 2, d: 1, s: 0, c: 1 }],
     people: [
       seller('vendor-3', [[-9.5, 5, Math.PI / 2, 'idle', 0]]),
-      seller('vendor-2', [[4, 3.5, 0, 'idle', 0]]),
+      seller('vendor-0', [[4, 3.5, 0, 'idle', 0]]),
+      seller('vendor-2', [[-1, -8, 0, 'idle', 0]]),
       seller('vendor-1', []),
     ],
   });
-  for (const destination of [6, 7, 8, 10]) {
+  for (const destination of [6, 7, 9, 10]) {
     assert.equal(guide.goal(destination), undefined);
     assert.equal(guide.follow({ x: 0, z: 20, yaw: 0 }, destination), null);
   }
-  assert.deepEqual(guide.goal(9), { x: -7, z: 5 });
-  assert.deepEqual(guide.follow({ x: -7.5, z: 5, yaw: 0 }, 9), { arrived: true, angle: -Math.PI / 2, distance: 0 });
-  assert.equal(guide.follow({ x: -7.5, z: 5, yaw: -Math.PI / 2 }, 9)!.angle, 0);
+  assert.deepEqual(guide.goal(8), { x: -7, z: 5 });
+  assert.deepEqual(guide.follow({ x: -7.5, z: 5, yaw: 0 }, 8), { arrived: true, angle: -Math.PI / 2, distance: 0 });
+  assert.equal(guide.follow({ x: -7.5, z: 5, yaw: -Math.PI / 2 }, 8)!.angle, 0);
   goals.forEach((goal, i) => assert.deepEqual(guide.goal(i), goal));
 });
 
@@ -83,13 +85,36 @@ test('a wall inside arrival range still needs a walk around it', () => {
 
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage)
-  test('walking Sol Court from Arrivals leads to all ten stops and faces the eight live speakers', () => {
+  test('walking Sol Court from Arrivals leads to all nine stops and faces the seven live speakers', () => {
     const file = gunzipSync(readFileSync(join(stage, 'homecoming', 'scene.bin')));
     const length = file.readUInt32LE();
     const city = JSON.parse(file.toString('utf8', 4, length + 4)) as City;
     const offset = 4 + Math.ceil(length / 4) * 4;
     const vertices = new Float32Array(file.buffer, file.byteOffset + offset, (file.byteLength - offset) / 4);
     const mesh = expandCourt(city, vertices, () => [0, 0, 1, 1]);
+    for (const [index, id] of counters.entries()) {
+      function pass(offset: number, depth: number) {
+        const [x, , z] = shopPoint(index, offset, 0, depth);
+        return clear(city.blocks, x, z);
+      }
+      for (let z = -6; z <= -0.95; z += 0.1)
+        for (const x of [-1, 0, 1]) assert.ok(pass(x, z), id + ' blocked at ' + [x, z].join(','));
+      for (const x of [-1.8, 1.8]) {
+        assert.ok(!pass(x, shopDoor - 0.35), id + ' door post');
+        assert.ok(!pass(x, -2.1), id + ' cabinet');
+        assert.ok(!pass(x, 0), id + ' till');
+      }
+      assert.ok(!pass(0, -0.32) && !pass(0, 2.11), id + ' counter or exit');
+    }
+    for (const sign of [-1, 1])
+      for (let dist = 12; dist <= 21; dist += 0.125)
+        for (const z of [-0.35, 0, 0.35])
+          assert.ok(clear(city.blocks, dist * sign, z), 'passage ' + [dist * sign, z].join(','));
+    // Pawn's northern press takes deliveries but has no second trader. Its
+    // loading apron opens into the square and the central service passage.
+    for (let x = 12; x <= 15.25; x += 0.125) assert.ok(clear(city.blocks, x, -shopLane));
+    for (let z = -shopLane; z <= 0; z += 0.125) assert.ok(clear(city.blocks, 14.42, z));
+    for (const x of [15.84, 18.36, 20.52]) assert.ok(!clear(city.blocks, x, -shopLane));
     const sight = courtSight(city, [mesh]);
     const guide = cityGuide(city);
     function walk(index: number, start = { x: 0, z: 20 }, stride = 0.08) {
@@ -122,6 +147,15 @@ if (stage)
     // constrain diagonal turns that look clear from grid endpoints alone.
     walk(6, { x: -9.25, z: 54.5 }, 0.084);
     walk(7, goals[5], 0.067);
-    walk(9, goals[0], 0.084);
+    walk(8, goals[0], 0.084);
+    walk(8, { x: 14.42, z: -shopLane });
+    assert.equal(guide.goal(9), undefined);
+    // Approach from the delivery lane, cross between neighbouring shops,
+    // then change rows through the square. No path may cut a cabinet or counter.
+    for (const index of [6, 7, 8]) {
+      const door = guide.goal(index)!;
+      walk(index, { x: Math.sign(door.x) * 21.25, z: door.z });
+      for (const other of [6, 7, 8]) if (other !== index) walk(other, door);
+    }
   });
 else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

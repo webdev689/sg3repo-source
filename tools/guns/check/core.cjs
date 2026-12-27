@@ -18,7 +18,7 @@ const files = [
 module.exports = new Function(
   'module',
   [...files, ...guns].join('\n;') +
-    ';return{regrip,GRIP,ELBOW,holdsOf,skeleton,sense,solids,V,FINGERS,girth,SHAPE,GRASP,MAGHOLD,carmineGrips,HAND,GUNS:globalThis.GUNS,T,F,stand,seen}',
+    ';return{regrip,GRIP,ELBOW,holdsOf,skeleton,sense,solids,V,FINGERS,girth,SHAPE,GRASP,MAGHOLD,carmineGrips,braceOf,HAND,GUNS:globalThis.GUNS,T,F,stand,seen}',
 )();
 // The pistols' two sets of contact points are wrist-relative and the right hand is drawn in a mirror.
 // Put both in receiver space, as in handAt, so checks can compare them to one another and to the grip.

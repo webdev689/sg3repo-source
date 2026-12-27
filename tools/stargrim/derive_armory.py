@@ -12,11 +12,12 @@ else:
     import blade_art
     import render_env
 
-PACKS = ("armory", "coded-guns")
+PACKS = ("armory", "coded-guns", "gun-fittings")
 PINS = ("Pillow==13.0.0", "numpy==2.3.5")
 SOURCE = "armory/Stargrim-Armory-v13-Handguns-R5.html"
 HANDS = "long-gun-hands/hands.json"
-CODED = "coded-guns"
+SOLDIERS = "coded-guns/actors.bin"
+FITTED = "gun-fittings"
 DIGEST = "943129b7a3b323c56a69db4277765234a575e5cb921bebf1d8ef54195ebf617f"
 
 
@@ -84,7 +85,7 @@ def long_guns(stage):
     return redraw(fit_hands(drawn, (stage / HANDS).read_bytes()))
 
 
-def files(html, coded):
+def files(html, coded, fits):
     if sha256(html).hexdigest() != DIGEST:
         raise ValueError("expected Armory v13 R5")
     reader = Path(__file__).with_name("armory.cjs.in")
@@ -97,6 +98,7 @@ def files(html, coded):
 
     catalog = json.loads(extract("catalog"))
     catalog["icons"] = side_views(coded)
+    catalog["fits"] = json.loads(fits)
     return {
         "firearms.json": coded, "icons.json": json.dumps(catalog, separators=(",", ":")).encode(),
         "blade.bin": blade_art.derive(html), "cues.bin": extract("cues"),
@@ -104,6 +106,6 @@ def files(html, coded):
 
 
 def derive(stage):
-    coded = stage / CODED
-    out = files((stage / SOURCE).read_bytes(), (coded / "firearms.json").read_bytes())
-    return {**out, "actors.bin": (coded / "actors.bin").read_bytes()}
+    html, coded, fits = (
+        (stage / name).read_bytes() for name in (SOURCE, f"{FITTED}/firearms.json", f"{FITTED}/fits.json"))
+    return {**files(html, coded, fits), "actors.bin": (stage / SOLDIERS).read_bytes()}

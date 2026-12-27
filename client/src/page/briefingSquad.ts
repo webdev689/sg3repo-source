@@ -2,12 +2,12 @@
 // row beneath. Whoever is on a pad goes down with the gun they carry aboard. In a Company each commander fills their
 // own.
 import type { ArmoryChoice } from '../../../shared/armory.ts';
-import { FOUNDRY_MODELS } from '../../../shared/armory.ts';
+import { archetypeName, archetypeOf, FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import { going, type Muster, type Mustered } from '../../../shared/crew/muster.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { issueOf, suppliesOf, type Supplies, utilities, utilityOf } from '../../../shared/crew/supplies.ts';
 import { toldOf } from '../../../shared/rooms/rally.ts';
-import { weaponClass } from '../platform/armory.ts';
+import { skinFilter, weaponClass } from '../platform/armory.ts';
 import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 import { difficulties, revives } from '../platform/difficulty.ts';
@@ -15,7 +15,8 @@ import { type ItemArt, lootIcon } from '../platform/loot.ts';
 import { sent } from '../platform/warWords.ts';
 import { own, type Spot } from './briefingCompany.ts';
 import { button, heading, kinds, type Reading } from './briefingPanel.ts';
-import { type Catalog, picture } from './fieldArmory.ts';
+import type { Catalog } from './fieldArmory.ts';
+import { mountedPicture } from './fittedArt.ts';
 import { ordnance } from '../platform/ordnance.ts';
 import { ordnanceBadge } from './operationsPanel.ts';
 import { rarityFrame } from './rarityFrame.ts';
@@ -83,20 +84,23 @@ export function squadWords(
 }
 
 const classes: Readonly<Record<string, string>> = {
-  ...{ rifle: 'Rifle', lmg: 'LMG', sniper: 'Sniper', shotgun: 'Shotgun', handgun: 'Handgun' },
+  ...{ rifle: 'Carbine', lmg: 'Heavy Carbine', sniper: 'Sniper', shotgun: 'Shotgun', handgun: 'Handgun' },
 };
 /** A weapon's name, its class and its picture: the one fitted, or else the player's plain one. Another commander's
  *  plain one is not told. */
 function weapon(fit: ArmoryChoice | undefined, { gun }: BriefingMenu, book: Catalog | undefined, told: boolean) {
   if (!fit && told) return ['Field issue', '', ''] as const;
   if (!fit) return [gun.name, '', `<i class="brGun" style="--row:${(gun.icon * 100) / 16}%"></i>`] as const;
-  const { foundry, variant, sight } = fit,
+  const { foundry, variant } = fit,
     made = FOUNDRY_MODELS[foundry][variant >> 1]!,
-    shown = book ? picture(book, made, sight) : 'none';
+    shown = book ? mountedPicture(book, made, fit) : 'none',
+    family = classes[weaponClass(variant)]!,
+    cadence = archetypeName(fit.archetype ?? archetypeOf(variant)),
+    tint = fit.skin ? ';filter:' + skinFilter(fit.skin) : '';
   return [
     made,
-    classes[weaponClass(variant)]!,
-    `<i class="brGun brFitted" style="background-image:${shown}"></i>`,
+    fit.tuning ? family + ' · ' + cadence : family,
+    `<i class="brGun brFitted" style="background-image:${shown}${tint}"></i>`,
   ] as const;
 }
 
@@ -122,10 +126,14 @@ function padOf(pad: number, spot: Spot, one: Stood, { menu, title, book, supplie
       record && utilityOf(record) === 'repairTool'
         ? issued('repair', 0, 1, utilities.repairTool)
         : issued('medkit', supplies.patch, patches + more('ocean'), 'Medpatches'),
-    lent = issued('frag', 0, frags + more('cinder'), 'Frags') + slot;
+    lent = issued('frag', 0, frags + more('cinder'), 'Frags') + slot,
+    label =
+      grade && gun?.tuning
+        ? grade.rarity + ' · ' + (gun.archetype ?? archetypeOf(gun.variant))
+        : (grade?.rarity ?? type);
   return `<div class="brWho">${record ? `<span aria-hidden="true">${factionGlyph(record.faction)}</span>` : ''}<div><h4>${title}</h4><h2>${text(call)}</h2><small>${text(record ? `${record.rank}, ${name}` : name)}</small></div></div>
  <div class="brDock"><i class="brBeam"></i><canvas data-body="${pad}" role="img" aria-label="${text(name)}"></canvas></div>
- <div class="brKit"><div class="brArm">${rarityFrame(grade?.tier)}<span><b>${text(made)}</b><small>${grade?.rarity ?? type}</small></span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
+ <div class="brKit"><div class="brArm" title="${text(type)}">${rarityFrame(grade?.tier)}<span><b>${text(made)}</b><small>${text(label)}</small></span>${shown}</div>${spot.mate || spot.nth ? '' : lent}</div>`;
 }
 interface Stood {
   readonly record: Starfarer | null;

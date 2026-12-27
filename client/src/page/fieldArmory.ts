@@ -18,6 +18,8 @@ export interface Catalog {
   }[];
   /** Each gun's side view with each of its sights. */
   icons: Record<string, string[]>;
+  /** Each gun with its fittings, as `model/sight rail feed`, and its loose parts, as `model/part`. */
+  fits?: Record<string, string>;
 }
 let catalog: Promise<Catalog> | undefined;
 export function fetchCatalog() {

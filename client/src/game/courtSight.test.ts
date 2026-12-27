@@ -125,7 +125,14 @@ if (stage)
       assert.ok(guide.follow({ x: 0, z: 20, yaw: 0 }, index)?.distance);
       assert.equal(guide.follow({ x, z: Math.sign(z) * 41, yaw: 0 }, index)?.arrived, false);
       assert.ok(guide.follow({ x, z, yaw: 0 }, index)?.arrived);
-      for (let depth = 5.5; depth <= 21; depth += 0.25) {
+      // The new side walls end at ~5.7 m. Test both sides of the boundary,
+      // including the 34 cm walking clearance and the unobstructed rear lane.
+      for (const edge of [15.5, 19, 20.5])
+        assert.ok(!clear(scene.blocks, Math.sign(x) * edge, Math.sign(z) * 5.5), faction + ' shop wall');
+      for (const edge of [21, 23, 24.85])
+        for (let depth = 0; depth <= (edge === 21 ? 5.625 : 6.25); depth += 0.125)
+          assert.ok(clear(scene.blocks, Math.sign(x) * edge, Math.sign(z) * depth), faction + ' delivery lane');
+      for (let depth = 6.125; depth <= 21; depth += 0.125) {
         for (const edge of [15.5, 19, 20.5, 24.85])
           assert.ok(clear(scene.blocks, Math.sign(x) * edge, Math.sign(z) * depth), faction + ' plaza');
       }
@@ -188,8 +195,24 @@ if (stage)
     assert.equal(clear(scene.blocks, -9.07, -79), false, 'viewer');
     assert.equal(clear(scene.blocks, -8, -79), true, 'approach to the eyepiece');
     const staff = scene.people.filter((person) => /^(vendor|envoy)-[0-3]$/.test(person.id));
-    assert.equal(staff.length, 8);
+    assert.equal(staff.length, 7);
+    assert.deepEqual(
+      staff
+        .filter(({ id }) => id.startsWith('vendor-'))
+        .map(({ id }) => id)
+        .sort(),
+      ['vendor-0', 'vendor-1', 'vendor-3'],
+    );
     const actors = scene.people.map(courtResident);
+    const medic = actors.find((person) => person.id === 'square-medic')!;
+    const [sellerX, sellerZ] = staff.find((person) => person.id === 'vendor-1')!.track[0]!;
+    const [callerX, callerZ, heading] = medic.track.find((pose) => pose[3] === 'talk')!;
+    assert.equal(
+      courtObstructed(sight, callerX, callerZ, sellerX, sellerZ),
+      false,
+      'medic calls through the Market opening',
+    );
+    assert.ok(Math.cos(heading - Math.atan2(sellerX - callerX, sellerZ - callerZ)) > 0.96);
     assert.deepEqual(
       actors.filter(canAddress).map(({ id }) => id),
       staff.map(({ id }) => id),
@@ -209,7 +232,7 @@ if (stage)
     for (const person of staff) {
       const [x, z] = person.track[0]!;
       const isEnvoy = person.id.startsWith('envoy-');
-      const approach = isEnvoy ? goals[Number(person.id.at(-1))]! : { x: Math.sign(x) * 14.25, z };
+      const approach = isEnvoy ? goals[Number(person.id.at(-1))]! : { x: x - 2.6 * Math.sign(x), z };
       assert.equal(Math.abs(z) > 65, isEnvoy);
       assert.ok(Math.hypot(approach.x - x, approach.z - z) < 3.9);
       assert.ok(clear(scene.blocks, approach.x, approach.z), person.id);

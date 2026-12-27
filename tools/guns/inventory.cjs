@@ -109,7 +109,7 @@ function partsOf(id) {
   }
   // Longwatch's large factory brake comes off when a muzzle part is fitted.
   // Keep that choice independent of the scope or rail.
-  for (const rail of gun.pistol ? [0] : [0, 1]) {
+  for (const rail of [0, 1]) {
     const key = rail ? 'rail' : 'iron';
     const defines = { RAIL: rail, MOVED: 1 };
     if (rifle || maker(id) === 'Saturnian') defines.RIFLE_PROFILE = 1;
@@ -126,7 +126,7 @@ function partsOf(id) {
     brake: 'muzzle',
   })) {
     const part = gun.fittings?.[key];
-    if ((key === 'scope' && !part) || (gun.pistol && seat !== 'muzzle')) continue;
+    if ((key === 'scope' && !part) || (gun.pistol && ['under', 'light'].includes(seat))) continue;
     const mount = gun.mounts[part?.seat || seat] || (seat === 'light' ? gun.mounts.under : undefined);
     layer(key, part?.file || 'kit/parts/' + key + '.glsl', seat === 'muzzle' ? { SIDE: 1 } : {}, mount);
   }
@@ -134,7 +134,7 @@ function partsOf(id) {
   for (const [key, defs] of Object.entries(mags).slice(0, count))
     layer(key, gun.mag ? dir + gun.mag.solid : 'kit/parts/mag.glsl', defs, gun.mounts.well);
   const rows = {};
-  for (const sight of gun.pistol ? [0] : gun.fittings?.scope ? [0, 1, 2, 3] : [0, 1, 2])
+  for (const sight of gun.fittings?.scope ? [0, 1, 2, 3] : [0, 1, 2])
     for (const barrel of [0, 1, 2])
       for (const grip of gun.pistol ? [0] : [0, 1, 2])
         for (let mag = 0; mag < count; mag++) {
@@ -150,23 +150,29 @@ function partsOf(id) {
         }
   return { gun, pose, detail, parts, rows };
 }
-async function capture(id) {
-  const { pose, detail, parts, rows } = partsOf(id);
+async function capture(id, layout = partsOf(id)) {
+  const { gun, pose, detail, parts, rows } = layout;
   const layers = {};
-  for (const [key, { shader, mount }] of Object.entries(parts)) {
-    const [x, y, z] = mount;
+  // A handgun under glass stands four whole pixels lower, for the optic's height. Its irons keep their place.
+  const low = { ...pose, T: [pose.T[0], pose.T[1] - 20 / pose.ortho, 0] },
+    stance = (row) => (gun.pistol && row[0] !== '0' ? low : pose);
+  async function layer(key, pose) {
+    const {
+      shader,
+      mount: [x, y, z],
+    } = parts[key];
     const o = { ...pose, label: id + ' / ' + key, T: [pose.T[0] + z, pose.T[1] + y, -x] };
     const batch = { id: key, shader, poses: [o] };
     await bake(batch);
     const points = surfaces(sample(batch, 0));
     if (!points.length) throw Error('Missing solid ' + o.label);
-    layers[key] = { id: key, points };
+    return { id: key, points };
   }
   for (const [key, keys] of Object.entries(rows)) {
-    const scene = assemble(
-      keys.map((k) => layers[k]),
-      { ...pose, label: id + '/' + key },
-    );
+    const at = stance(key),
+      solids = [];
+    for (const k of keys) solids.push((layers[k + at.T[1]] ??= await layer(k, at)));
+    const scene = assemble(solids, { ...at, label: id + '/' + key });
     rows[key] = sizes.map(([w, h]) => project(scene, w, h, detail));
   }
   return { R, rows };
@@ -174,7 +180,7 @@ async function capture(id) {
 async function write(id) {
   const bank = await capture(id);
   const icon = modelIcon(bank),
-    coat = skinned(0, 0, maker(id), id);
+    coat = skinned(0, 0, maker(id));
   const folder = path.join(out, id);
   fs.mkdirSync(folder, { recursive: true });
   fs.mkdirSync(here('page/guns'), { recursive: true });
@@ -190,7 +196,27 @@ async function write(id) {
   );
   console.log(id, Object.keys(bank.rows).length, 'loadouts at both native sizes');
 }
-module.exports = { partsOf, capture, write };
+// Workbench slot zero includes the factory scope. The campaign can issue Longwatch
+// without glass. Render its slotted rail with the same trim, pose and legible side details.
+async function longwatchRail() {
+  const id = 'longwatch',
+    layout = partsOf(id);
+  const rows = Object.fromEntries(
+    Object.entries(layout.rows)
+      .filter(([key]) => key.startsWith('0-0-'))
+      .map(([key, layers]) => [key, ['rail', ...layers.slice(1)]]),
+  );
+  const icon = modelIcon(await capture(id, { ...layout, rows }));
+  const coat = skinned(0, 0, maker(id));
+  const pictures = {};
+  for (const key of Object.keys(rows)) {
+    const [sight, barrel, grip, mag] = key.split('-').map(Number);
+    const draw = icon({ coat, step: 0 }, { sight, barrel, grip, mag });
+    pictures['0' + grip + mag] = png(Buffer.from(draw.px(false)), 128, 56).toString('base64');
+  }
+  return pictures;
+}
+module.exports = { partsOf, capture, write, longwatchRail, FOUNDERS };
 if (require.main === module)
   (async () => {
     for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.values(FOUNDERS).flat()) await write(id);

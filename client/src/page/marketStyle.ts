@@ -10,7 +10,17 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
 #envoy .mkOwner,#envoy .mkOwned{display:flex;align-items:center;gap:.68em}
 #envoy .mkOwner svg,#envoy .mkOwned svg{height:1.7em;width:1.7em}
 #envoy .mkOwned{font:1.14em var(--small);text-transform:uppercase;color:var(--ice)}
-#envoy .mkStrip{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:.76em;margin-bottom:1.22em}
+#envoy .mkTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.46em;margin-bottom:.54em}
+#envoy .mkTabs button{font:1.1em var(--title);text-transform:uppercase;letter-spacing:.06em;min-height:2.45em;padding:.3em .24em;color:var(--muted)}
+#envoy .mkTabs [aria-pressed=true]{background:linear-gradient(110deg,#533c2b,#2c2630);border-color:var(--gold);box-shadow:inset 0 -.19em var(--gold);color:var(--gold)}
+#envoy .mkStrip{display:grid;grid-auto-columns:minmax(22%,1fr);grid-auto-flow:column;gap:.76em;margin:0 -.25em .72em;padding:.25em;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#baa77e #17202b}
+#envoy .mkStrip button{scroll-margin-inline:.25em}
+#envoy .mkStrip .mkTile>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#envoy .mkCargo{display:grid;place-items:center;width:95%;height:84%;min-height:0;filter:drop-shadow(0 .45em .22em #030717a8)}
+#envoy .mkCargo>*{display:block;width:100%;height:100%;max-width:100%;max-height:100%;min-height:0;object-fit:contain;image-rendering:pixelated}
+#envoy .mkSupply b{align-self:center;color:var(--ice);font:1.25em var(--small)}
+#envoy .mkBay .mkSupply b{font-size:2em}
+#envoy .mkFacts b{overflow-wrap:anywhere}
 #envoy .mkTile{position:relative;height:var(--stock);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;place-items:center;gap:0;background:var(--plate);border-color:#506477;box-shadow:var(--raised);padding:.16em}
 #envoy .mkTile>b{display:block;width:100%;font:1.12em/1.12 var(--title);padding:.28em 0;text-transform:uppercase;letter-spacing:.04em;background:#081423cf}
 #envoy .mkTile[aria-pressed=true]{box-shadow:0 0 0 1px var(--hard),0 0 0 2px var(--gold);border-color:var(--gold);background:linear-gradient(120deg,#624c38,#282838);outline:none}
@@ -22,12 +32,17 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
 #envoy .mkProduct{background:var(--plate);border:1px solid #496078;box-shadow:var(--raised);margin-bottom:1.08em}
 #envoy .mkLine{display:flex;gap:.6em;align-items:center;justify-content:space-between;padding:.85em 1.15em;background:#09152472}
 #envoy .mkLine h3{font-size:2.32em;color:var(--gold)}
-#envoy .mkLine small,#envoy .mkFacts small,#envoy .sfNumbers small,#envoy .mkSealed small{
+#envoy .mkLine .mkPrice{color:var(--ice);font:1.05em var(--small);white-space:nowrap}
+#envoy .mkTile[data-stock]:after{content:attr(data-stock);position:absolute;top:.25em;right:.25em;font:.86em var(--small);color:var(--ice);background:#03131bf0;padding:.15em .4em}
+@media (aspect-ratio < 1/1){
+ #envoy[data-market] .mkTabs button,#envoy[data-market] .evActions button{min-height:34px}
+ #envoy .mkLine .mkPrice{font-size:1.1em}
+ #envoy .mkLine h3{font-size:2em}
+ #envoy .mkFacts b{font-size:1.2em}
+}
+#envoy .mkLine small,#envoy .mkFacts small,#envoy .sfNumbers small{
 font:.93em/1.3 var(--small);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 #envoy .mkLine small{display:block;margin-top:.22em}
-#envoy .mkFrames{display:flex;gap:.42em;align-items:stretch}
-#envoy .mkFrames button{padding:0 .89em;min-height:2.85em;font:1em var(--small);text-transform:uppercase;letter-spacing:.04em}
-#envoy .mkFrames [aria-pressed=true]{color:var(--gold);background:#473630;border-color:#e5b575;box-shadow:inset 0 -.2em var(--gold)}
 #envoy .mkBay{position:relative;isolation:isolate;height:var(--hero);display:grid;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;
 background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 75%),linear-gradient(145deg,#0a1624,#14212e 65%,#253949);box-shadow:var(--socket);padding:.54em}
 #envoy .mkProduct .mkBay{cursor:zoom-in}
@@ -37,10 +52,9 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
 #envoy .mkEmblem{position:absolute;right:-4%;top:50%;width:39%;transform:translateY(-50%);filter:grayscale(1);opacity:.115;z-index:-1}
 #envoy .mkBay .mkFabric{height:auto;aspect-ratio:4/1;max-height:93%;box-shadow:0 0 0 1px #627488,0 .34em 1em #0009;width:91%}
 #envoy .mkBay canvas{filter:drop-shadow(0 .45em .12em #040a16b5)}
-#envoy .mkBay[data-kind=outfit]{height:calc(var(--hero)*1.15)}
-#envoy .mkBay:is([data-kind=utility],[data-kind=throwable]){height:calc(var(--hero)*1.33)}
-#envoy .mkSupply{display:flex;justify-content:center;height:68%;width:85%;filter:drop-shadow(0 .55em .21em #0509168c)}
-#envoy .mkSupply svg{height:100%;width:auto}
+#envoy[data-market=black] .mkProduct .mkBay[data-kind=weapon]{height:calc(var(--hero)*.75)}
+#envoy .mkSupply{display:flex;justify-content:center;height:88%;width:85%;filter:drop-shadow(0 .55em .21em #0509168c)}
+#envoy .mkSupply svg{height:100%;width:auto;max-width:100%}
 #envoy .mkFacts{display:grid;grid-template-columns:1.4fr 1fr 1fr;padding:1.14em 1.27em;gap:.55em}
 #envoy .mkFacts b{display:block;font-size:1.1em;margin-top:.36em}
 #envoy[data-market] .evActions button{font:1.13em var(--small);min-height:3em;padding-inline:1.45em;letter-spacing:.04em}
@@ -53,19 +67,17 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
 #envoy .mkSplit .mkBay{height:15em}
 #envoy .mkSplit .sfNumbers small{font-size:.77em;letter-spacing:.03em}
 #envoy .mkSplit .sfMeters{gap:.65em 1em}
-#envoy .mkSealed{padding:2.1em 0 1.9em}
-#envoy .mkSealed>h3{font-size:2.25em;color:var(--gold)}
-#envoy .mkSealed p{font-size:1.25em;line-height:1.4;color:#d0dde3;padding:.77em 0 1.44em}
-#envoy .mkSealed ul{margin:0;padding:0;list-style:none;display:grid;gap:.69em}
-#envoy .mkSealed li{display:flex;align-items:center;gap:1.15em;padding:.66em 1.28em;background:var(--plate);border-left:.18em solid var(--light);box-shadow:var(--raised)}
-#envoy .mkSealed svg{height:4.15em;width:4.15em}
-#envoy .mkSealed strong{display:block;font:1.55em var(--title);text-transform:uppercase;letter-spacing:.04em}
-#envoy .mkSealed small{color:var(--light)}
+@container (max-height:430px) and (aspect-ratio >= 1/1){
+ #envoy[data-market=black] .mkProduct .mkBay[data-kind=weapon]{height:calc(var(--hero)*.7)}
+ #envoy[data-market] .mkPermanent{display:none}
+ #envoy[data-market] .mkTabs{margin-bottom:.4em}
+ #envoy[data-market] .mkTabs button{font-size:1em}
+}
 @container (aspect-ratio < 1/1){
  #envoy[data-market] .evOffice h2{font-size:min(2.65em,6.45cqw)}
+ #envoy[data-market=tailor] .mkProduct .mkBay{height:calc(var(--hero)*.82)}
  #envoy .mkInspect .mkSplit{grid-template-columns:1fr;gap:0}
  #envoy .mkLine h3{font-size:2em}
- #envoy .mkFrames button{padding:0 .65em}
  #envoy .mkLine{padding-inline:.76em}
 }
 @container ((max-height:490px) and (aspect-ratio >= 1/1)) or ((aspect-ratio < 1/1) and (max-height:700px)){
@@ -76,23 +88,18 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
  #envoy .mkLine{padding:.5em .85em}
  #envoy .mkLine h3{font-size:1.93em}
  #envoy .mkProduct{margin-bottom:.75em}
- #envoy .mkSealed{padding:1.25em 0 .8em}
- #envoy .mkSealed li{padding:.5em 1em}
- #envoy .mkSealed svg{height:3.1em;width:3.1em}
  #envoy[data-market] .sfNumbers{padding-block:.54em .68em}
  #envoy .mkSplit .mkBay{height:12.8em}
 }
 @container (max-height:390px) and (aspect-ratio >= 1/1) {
  #envoy[data-market] .evDesk{--hero:7.45em;--stock:4.94em}
  #envoy .mkLine h3{font-size:1.68em}
- #envoy .mkFrames button{font-size:.91em;padding:0 .6em}
  #envoy .mkLine{padding:.3em .62em}
  #envoy .mkLine small{font-size:.8em}
  #envoy .mkTile>b{font-size:.96em;letter-spacing:0}
  #envoy .mkProduct .sfMeters{padding-inline:.68em;gap:.5em .7em}
  #envoy .mkProduct .sfReading{row-gap:.21em}
  #envoy .mkProduct .sfNumbers small{font-size:.77em;letter-spacing:.03em}
- #envoy .mkSealed p{padding:.36em 0 .72em}
 }
 @container (max-height:350px) and (aspect-ratio >= 1/1) {
  #envoy[data-market] .evDesk{--hero:6.75em;--stock:4.55em}

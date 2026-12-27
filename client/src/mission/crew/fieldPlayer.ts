@@ -115,6 +115,7 @@ export function fieldActor() {
                 tones,
                 visibleHead,
                 dress,
+                'finish' in state ? state.finish : undefined,
               )
             : 'step' in state
               ? combat.cell(state.gun, state.clip, state.dir, state.step, state.index, head, tones, visibleHead, dress)

@@ -1,9 +1,10 @@
 // The vessel's armory as the crew console hands it out: every gun the crew owns and who carries it. A gun moves with
 // its own level, perks and upgrades, for nothing. A level of mastery is claimed here too, for Credits.
+import type { Cargo } from './cargo.ts';
 import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
 import { type Mastery, masteryOf, raiseMastery } from './mastery.ts';
 import { roll } from './recruitIdentity.ts';
-import { aboard, type RecruitFaction, type Roster } from './recruitRoster.ts';
+import { aboard, armory, type RecruitFaction, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { starfarerRecord, type Starfarer } from './starfarer.ts';
 import { suppliesOf, type Supplies, utilities, type Utility } from './supplies.ts';
@@ -33,17 +34,15 @@ export interface GearBoard {
   readonly crew: readonly Starfarer[];
   readonly guns: readonly CrewGun[];
   readonly supplies: Supplies;
+  readonly cargo?: Cargo;
   readonly revision: string;
 }
 /** The lines a gun's history keeps, the newest first: every one it changed hands would fill the crew's file. */
 const HISTORY_MOST = 20;
 export const stale = 'The crew’s gear changed. Review it and choose again.';
 
-/** A loan's gun goes back to the faction with them, so it is no one else's to carry. */
-const armory = ({ guns }: Roster) => guns.filter((gun) => gun['lost'] === false && !gun['loan']);
-
 /** The rarest first, then the highest level. A gun keeps its place whoever carries it. */
-const rankOf = ({ weapon }: CrewGun) => (weapon ? weapon.tier * 100 + weapon.level : 0);
+const rankOf = ({ weapon }: CrewGun) => (weapon ? weapon.tier * 1000 + weapon.level * 11 + (weapon.plus ?? 0) : 0);
 
 /** Those aboard, the squad first. */
 export function squadFirst(crew: Roster): readonly Starfarer[] {
@@ -57,6 +56,7 @@ export function squadFirst(crew: Roster): readonly Starfarer[] {
 export function boardOf(crew: Roster): GearBoard {
   const people = aboard(crew);
   return {
+    ...(crew.cargo && { cargo: crew.cargo }),
     pledge: crew.faction,
     berths: crew.berths,
     crew: squadFirst(crew),
@@ -70,7 +70,18 @@ export function boardOf(crew: Roster): GearBoard {
       .sort((one, other) => rankOf(other) - rankOf(one)),
     supplies: suppliesOf(crew.market),
     revision: String(
-      roll(JSON.stringify([crew.guns, people, crew.squad, crew.market, crew.mastery, crew.mastered, crew.memorial])),
+      roll(
+        JSON.stringify([
+          crew.guns,
+          people,
+          crew.squad,
+          crew.market,
+          crew.mastery,
+          crew.mastered,
+          crew.memorial,
+          crew.cargo,
+        ]),
+      ),
     ),
   };
 }

@@ -7,7 +7,7 @@
 //! (`stand_in`), so whatever finds, chases and strikes the player does the same to them, by the same rules.
 
 use crate::Command;
-use crate::armory::Loadout;
+use crate::armory::{Edge, Loadout};
 use crate::maths::{Random, hypot, max, min, mix};
 use crate::parts::{Action, Player, Trace};
 use crate::run::Run;
@@ -77,6 +77,7 @@ pub(crate) struct Mate {
     /// The pad they went down by, 0 to 3. It says who they are for good.
     slot: u32,
     kit: Loadout,
+    edge: Edge,
     body: Player,
     /// Who they are, which goes wherever the body does.
     soldier: Soldier,
@@ -111,6 +112,7 @@ impl Mate {
         Self {
             slot,
             kit,
+            edge: Edge::default(),
             body,
             soldier,
             fall: None,
@@ -147,6 +149,7 @@ impl Mate {
         (self.action, self.act, self.aim, self.sprint) = (Action::Idle, 0., 0., false);
         self.rounds = self.rounds.min(self.kit.arms().mag);
         self.mind = Mind::new(self.slot);
+        self.edge = Edge::default();
     }
 }
 
@@ -563,7 +566,7 @@ impl Run {
             let shot = self.with_squad(|squad, run| {
                 let mate = &mut squad.mates[at];
                 mate.hurt = max(0., mate.hurt - dt * 1.54);
-                mate.act += dt;
+                mate.advance_action(run.t, dt);
                 mate.body.lag = mix(mate.body.lag, mate.body.hp, min(1., dt * 3.));
                 let afoot = mate.up() && mate.seat.is_none();
                 if afoot { squad.think(run, at, lift.map(|(_, door)| door), dt) } else { None }

@@ -62,7 +62,7 @@ export function collection(book?: BannerBook) {
   const owned = bannerIds(book?.earned),
     choice = bannerChoice(book);
   return `<div class="ccCollection"><div class="ccSample">${fabric(choice)}<h3>Banner glyph</h3><span aria-live="polite" id="ccSelected">${design(choice).name}</span>
- <small>${owned.size === presets.length ? 'All unlocked' : 'Feats and Tailor'}</small></div>
+ <small>${owned.size === presets.length ? 'All unlocked' : 'Feats and Market'}</small></div>
  <div class="ccGlyphs" role="group" aria-label="Banner glyphs">${presets
    .map((_entry, i) => {
      const { css, name } = design(i),

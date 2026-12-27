@@ -99,7 +99,7 @@ const NEBULA = {
 DESIGNS.push({ name: 'Nebula', live: NEBULA });
 // A coat: every stuff's ramp, in eight steps and in halves, plain and as the design has it, and `tone`, which of them
 // a pixel of paint takes and how far it is lifted. Outlines and worn edges are left bare.
-function skinned(colour, design, foundry = 'Dorset', id) {
+function skinned(colour, design, foundry = 'Dorset') {
   const steel =
     foundry === 'Crimson'
       ? CLARET_METAL
@@ -121,7 +121,7 @@ function skinned(colour, design, foundry = 'Dorset', id) {
       !paint(k, s) ? [0, 0] : live ? live.at(g, step) : [mark && mark(g, x, y) ? 1 : 0, 0];
   return {
     optics:
-      foundry === 'Crimson' && id !== 'carmine'
+      foundry === 'Crimson'
         ? CLARET_GLASS
         : foundry === 'Jovian'
           ? JOVIAN_GLASS

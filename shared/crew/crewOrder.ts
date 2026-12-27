@@ -10,9 +10,11 @@ import { recruitDesk, type RecruitAction, type RecruitFaction } from './recruitD
 import type { RecruitStore } from './recruitSave.ts';
 import { crewRow as row } from './starfarer.ts';
 import { isUtility } from './supplies.ts';
+import { workshopDesk, workshopOrder, type WorkshopOrder } from './workshop.ts';
 import { drills } from './training.ts';
 
 export type CrewOrder =
+  | { readonly desk: 'workshop'; readonly order: WorkshopOrder }
   | { readonly desk: 'recruit'; readonly faction: RecruitFaction; readonly action: RecruitAction }
   | { readonly desk: 'market'; readonly id: MarketId; readonly order: MarketOrder }
   | { readonly desk: 'gear'; readonly order: GearOrder }
@@ -27,6 +29,7 @@ export function runOrder(
   now: number,
 ): void {
   if (order.desk === 'market') marketDesk(open, alias, order.id, now, order.order);
+  else if (order.desk === 'workshop') workshopDesk(open, alias, order.order);
   else if (order.desk === 'gear') gearDesk(open, alias, order.order);
   else if (order.desk === 'mastery') claimMastery(open, alias, order.order);
   else if (order.desk === 'quarters') quarters(open, alias, order.order);
@@ -53,6 +56,10 @@ export function orderOf(raw: unknown): CrewOrder | null {
     const { revision, key } = order;
     return typeof revision === 'string' && typeof key === 'string' ? { desk, id, order: { revision, key } } : null;
   }
+  if (desk === 'workshop') {
+    const asked = row(order) && workshopOrder(order);
+    return asked ? { desk, order: asked } : null;
+  }
   if (desk === 'gear') {
     if (!row(order)) return null;
     const { revision, id, gun, utility } = order;
@@ -73,6 +80,7 @@ export function orderOf(raw: unknown): CrewOrder | null {
   const faction = factions.find((each) => each === asked);
   if (desk !== 'recruit' || !faction || !row(action)) return null;
   const { kind, revision, id, mode } = action;
+  if (kind === 'refresh' && typeof revision === 'string') return { desk, faction, action: { kind, revision } };
   if (typeof revision !== 'string' || typeof id !== 'string') return null;
   if (kind === 'pin') return { desk, faction, action: { kind, revision, id } };
   const paid = (['credits', 'offer', 'replacement'] as const).find((each) => each === mode);
