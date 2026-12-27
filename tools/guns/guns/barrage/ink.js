@@ -1,6 +1,9 @@
 // Barrage at the ready: daylight in the front sight's ring, about its post; a brighter slide on the ladder sight; a
 // soft sheen and two grooves on the stock, so that it reads; no lone glint, and the violet line even from end to end.
-module.exports = (t, { POLY, PLATE, STEEL, TRIM }) => {
+const planes = require('../../kit/planes.js');
+module.exports = (t, ink) => {
+  const { POLY, PLATE, STEEL, TRIM } = ink;
+  planes(t, ink);
   t.drop(
     ([x, y, z]) =>
       Math.abs(z - 0.499) < 0.02 && Math.hypot(x, y - 0.0655) < 0.0118 && !(Math.abs(x) < 0.003 && y < 0.061),

@@ -1,14 +1,19 @@
 // The receiver rolls out to expose the pressure block. Keep the muzzle low
 // as the support hand pulls the block, feeds a new one and cycles the primer.
+const planes = require('../../kit/planes.js');
 const { READY } = require('../../kit/poses.js');
 const { part, rock, seen, to } = require('../../kit/film.js')(
   { turn: [-14, -6, -54], shift: [0.065, 0.076, 0.108] },
   [0, -0.045, 0.005],
   [0, -0.132, 0.17],
 );
-// The receiver has a fixed silhouette while the support arm works.
+// The gun answers the support hand in a few whole stands, each held.
 // Give the primer stroke its own second drawing with a moving handle.
 const exchange = part(1);
+const jerked = part(1, [-2, 4, -6], [-0.008, 0.012, -0.004]);
+const eased = part(1, [2, -2, 3], [0.01, -0.006, 0.002]);
+const sunk = part(1, [2, -5, 6], [0.009, -0.016, 0.003]);
+const met = part(1, [0, 3, -4], [0, 0.009, 0]);
 const prime = part(0.76, [1, -2, 10], [0.009, 0.001, 0.008]);
 const poses = {
   check: part(0.14, [2, -3, 3], [0.008, 0.004, 0.002]),
@@ -16,22 +21,22 @@ const poses = {
   lean: exchange,
   hold: exchange,
   latch: exchange,
-  free: exchange,
-  draw: exchange,
-  clear: exchange,
-  cast: exchange,
-  empty: exchange,
-  rise: exchange,
-  show: exchange,
-  turn: exchange,
-  guide: exchange,
-  feed: exchange,
-  lock: exchange,
-  seat: part(1, [2, 2, 3], [0.01, 0.014, -0.003]),
+  free: jerked,
+  draw: eased,
+  clear: eased,
+  cast: eased,
+  empty: sunk,
+  rise: sunk,
+  show: eased,
+  turn: eased,
+  guide: met,
+  feed: met,
+  lock: met,
+  seat: part(1, [3, 6, -2], [0.012, 0.027, -0.006]),
   brace: exchange,
   catch: prime,
-  haul: { ...prime, pull: 0.091 },
-  snap: { ...part(0.52, [1, 0, 6], [0.005, 0.003, 0.011]), pull: 0.025 },
+  haul: { ...part(0.74, [-2, 4, 14], [0.003, -0.006, -0.012]), pull: 0.091 },
+  snap: { ...part(0.52, [2, -3, 2], [0.007, -0.004, 0.017]), pull: 0.025 },
   recover: part(0.21, [0, 1, 4], [0.003, 0.007, 0.001]),
   home: READY,
 };
@@ -70,7 +75,10 @@ const clasps = [
   },
 ];
 const charge = { seat: 1, brace: 1, catch: 2, haul: 3, snap: 4, recover: 4, home: 4, ready: 4 };
-function ink({ paint, at, W }, { TRIM, PLATE, HOT }, name = 'ready') {
+function ink(t, pens, name = 'ready') {
+  planes(t, pens);
+  const { paint, at, W } = t,
+    { TRIM, PLATE, HOT } = pens;
   const [pose, cell] = name.split('-'),
     level = charge[pose] || 0;
   const lines = name === 'ready' ? [1, 2, 3].map((i) => Math.floor(at([0, 0.036, -0.037 - i * 0.016])[1])) : null;

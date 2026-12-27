@@ -14,10 +14,17 @@ const { chromium } = require('playwright');
     url = 'file://' + __dirname + '/../' + (process.env.PAGE || 'page') + '/index.html',
     page = await b.newPage({ reducedMotion: 'reduce' });
   await page.goto(url);
-  const guns = await page.evaluate(() => Object.entries(GUNS).map(([name, g]) => ({ name, pistol: !!g.pistol })));
+  const guns = await page.evaluate(() =>
+    // An ordnance weapon takes no grip, so it has the one hold.
+    Object.entries(GUNS).map(([name, g]) => ({
+      name,
+      pistol: !!g.pistol,
+      one: !!g.pistol || maker(name) === 'Ordnance',
+    })),
+  );
   await page.close();
   for (const gun of process.argv[2] ? [+process.argv[2]] : guns.keys())
-    for (const grip of guns[gun].pistol ? [0] : [0, 1]) for (const skin of [3, 6]) jobs.push([gun, grip, skin]);
+    for (const grip of guns[gun].one ? [0] : [0, 1]) for (const skin of [3, 6]) jobs.push([gun, grip, skin]);
   const one = async ([gun, grip, skin]) => {
     const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }),
       { name, pistol } = guns[gun],

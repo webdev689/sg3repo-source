@@ -38,10 +38,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
   `tools/guns/` ([[How a Gun Is Drawn in Code]]). A mission shows each in the hand with its sight, aimed and on the
   soldier who carries it, and the inventory and the workshop show it with every part. A change to one needs a new
   `coded-guns` pack ([[Checking the Stargrim Builds]]). Dorset's and Crimson's looks are the owner's approved ones
-  ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]); Jovian's and Saturnian's are as ChatGPT
-  sent them. Still open: a fitted barrel, grip or magazine does not show in the hand on a mission; a skin colours the
-  sight too in the inventory's picture, though not in the hand; whether a Longwatch always keeps its own scope; and
-  the stock's straight cut at the right in a reload on a screen wider than 16 to 9.
+  ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]), and so are every gun's reload and
+  shading ([[Every Coded Gun's Reload Is Worked by the Hand, in Flat Hard Tones]]); Jovian's and Saturnian's models
+  are as ChatGPT sent them. Still open: a fitted barrel, grip or magazine does not show in the hand on a mission; a
+  skin colours the sight too in the inventory's picture, though not in the hand; whether a Longwatch always keeps its
+  own scope; and the stock's straight cut at the right in a reload on a screen wider than 16 to 9.
 - **Next come two new grenades**, Inferno, which spreads fire, and Vortex, which pulls enemies in. A soldier carries one
   kind of grenade in a mission. What each costs, and how strong it is, is the owner's to say.
 - **The Honorblade, the throws, the climbs and the wrist map's arm are drawn with the new hands**

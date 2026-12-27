@@ -54,11 +54,11 @@ function checkCues(weapon, variant, reload) {
     assert.equal(takes[weapon][1], 17040);
     assert.equal(takes[weapon + '-cycle'][1], 3840);
     assert.equal(fire[1][1], 142);
-    // Both hands stay wrapped around the grip. The cylinder stays on the
-    // moving axle through the third of a turn shared by both chamber counts.
+    // The left hand is on its hold or away. The cylinder stays on the moving axle, and stops a whole number of
+    // thirds of a turn on, which both chamber counts share.
     let turn = 0;
     for (const [pose, cell, hand] of moves.reload) {
-      assert.equal(hand, 'own', pose);
+      assert(hand === 'own' || (hand === null && pose !== 'home'), pose);
       const { pull } = moves.poses[pose];
       const g = stand(moves.poses[pose]);
       const rotor = carried(g, moves.pulled[cell]);
@@ -68,7 +68,7 @@ function checkCues(weapon, variant, reload) {
       );
       turn = Math.max(turn, moves.pulled[cell][4]);
     }
-    assert.equal(turn, 120);
+    assert(turn > 0 && turn % 120 === 0);
     checkChargeFrames(weapon, moves, reload, charge);
   }
   if (weapon === 'Furrow') {

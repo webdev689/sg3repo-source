@@ -17,6 +17,7 @@ module.exports = {
     guard: { along: 60, round: 22, twist: 22, off: -10, arm: -8, fingers: 92 },
     long: { along: 60, round: 22, twist: 22, off: -10, arm: -8, fingers: 92 },
   },
+  guardAngles: [0, 40],
   span: [0.3, 0.4],
   thumb: 0.044,
   clasps: [0, 1, 2].map(() => ({

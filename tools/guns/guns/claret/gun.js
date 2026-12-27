@@ -12,48 +12,38 @@ const at = (yaw, pitch, roll, x, y, z, lift = 0) => ({
   lift,
 });
 const poses = {
-  dip: at(-0.3, -1.2, -2.1, 0, -5, 2),
-  cant: at(-1.6, -3.9, -9.6, 2, -13, 13),
-  catch: at(-3.3, -5.2, -15.3, 4, -18, 21, 0.43),
-  open: at(-3.6, -5.1, -16.2, 4, -17, 22, 0.91),
-  kick: at(-3.2, -7.3, -17.6, 5, -23, 16, 1),
-  settle: at(-3.7, -5.4, -15.9, 3, -17, 22, 1),
-  close: at(-3.2, -4.8, -14.2, 3, -14, 19, 0.31),
-  seal: at(-3.1, -5.6, -13.2, 2, -17, 16),
-  recover: at(-1.6, -2.9, -7.3, 1, -8, 7),
+  dip: at(0.5, 1.4, 2.5, 0, 3, -3),
+  cant: at(-2, -4.6, -14, 3, -16, 13),
+  catch: at(-3.6, -5.6, -22, 5, -19, 21, 0.43),
+  open: at(-4, -5.4, -25, 5, -17, 22, 0.91),
+  kick: at(-2.8, -9, -29, 8, -29, 10, 1),
+  settle: at(-4, -5.6, -24, 4, -17, 22, 1),
+  close: at(-3.4, -4.4, -19, 3, -12, 21, 0.31),
+  seal: at(-2.6, -8, -12, 2, -26, 8),
+  bounce: at(-1.8, -2, -9, 2, -5, 12),
+  recover: at(-1, -1.8, -4, 1, -5, 6),
   home: READY,
 };
-// Both fitted durations have 23 exposures on the game's 15 Hz reload clock.
-// Counts below are holds, not subdivisions of a lerp. At pressure release the
-// gun kicks for one exposure, then stays fixed as only the heat and steam step.
+// The front lifts, goes over and is thrown down as the vents burst open. The left hand lets go of the hot guard, and
+// takes it again as they shut.
 const holds = [
-  // stand, exposures, exhaust age, heat
+  // stand, pictures, steam, heat, hand off
   ['dip', 2, 0, 0.76],
-  ['cant', 3, 0, 0.9],
-  ['catch', 1, 0, 1],
-  ['open', 1, 1, 1],
-  ['kick', 1, 2, 1],
-  ['settle', 2, 3, 0.91],
-  ['settle', 2, 5, 0.68],
-  ['settle', 2, 7, 0.41],
-  ['settle', 1, 9, 0.19],
-  ['close', 2, 10, 0.05],
+  ['cant', 2, 0, 0.84],
+  ['cant', 1, 0, 0.9, 0.4],
+  ['catch', 1, 0, 1, 0.8],
+  ['open', 1, 1, 1, 1],
+  ['kick', 2, 2, 1, 1],
+  ['settle', 2, 3, 0.91, 1],
+  ['settle', 2, 5, 0.68, 1],
+  ['settle', 2, 7, 0.41, 1],
+  ['close', 2, 10, 0.05, 0.4],
   ['seal', 2, 12, 0],
-  ['recover', 3, 0, 0],
+  ['bounce', 1, 0, 0],
+  ['recover', 2, 0, 0],
   ['home', 1, 0, 0],
 ];
-const reload = [],
-  vents = [];
-const slots = holds.reduce((n, h) => n + h[1], 0);
-const boundary = (i) => Math.round((1000 * i) / slots);
-for (const [id, count, age, heat] of holds) {
-  const lift = poses[id].lift || 0;
-  for (let n = 0; n < count; n++) {
-    const i = reload.length;
-    reload.push([id, 'in', 'own', boundary(i + 1) - boundary(i)]);
-    vents.push(heat || age || lift ? { age, heat, lift } : 0);
-  }
-}
+const purge = require('../../kit/purge.js')(poses, holds);
 const planes = require('../../kit/planes.js');
 module.exports = {
   name: 'Claret',
@@ -89,5 +79,5 @@ module.exports = {
     ),
   thermal: true,
   mag: { solid: 'core.glsl' },
-  moves: { poses, pulled: PULLED, reload, vents, ink: planes },
+  moves: { ...purge, pulled: PULLED, ink: planes },
 };
