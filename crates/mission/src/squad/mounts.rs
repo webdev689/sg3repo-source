@@ -26,8 +26,8 @@ impl Run {
         me.into_iter().chain(mates.map(|mate| (mate.slot, eye(&mate.body)))).collect()
     }
 
-    /// Whether a hull is in the way of a squadmate with their `feet` that high at a place.
-    pub(super) fn hulled(&self, [x, z]: [f64; 2], feet: f64) -> bool {
+    /// Whether a hull is in the way of somebody with their `feet` that high at a place.
+    pub(crate) fn hulled(&self, [x, z]: [f64; 2], feet: f64) -> bool {
         // A little wider than `push_squad`, so that nobody walks to where they would be moved aside.
         self.vehicles.iter().any(|car| car.covers(x, z, ASIDE + 0.01) && car.meets([x, z], feet))
     }

@@ -698,3 +698,28 @@ fn a_walker_lost_as_it_crouches_or_lands_still_straightens_its_legs() {
         assert_eq!(bends(&rig), [0.; 3]);
     }
 }
+
+#[test]
+fn a_creature_comes_round_a_parked_hull_to_whoever_is_behind_it() {
+    for piece in [PANTHER, MEERKAT_CANNON, MASTIFF] {
+        for (kind, held) in [(Kind::Husk, false), (Kind::Skitter, false), (Kind::Husk, true), (Kind::Skitter, true)] {
+            for [across, back] in [[0., 2.5], [0.4, 0.45], [-0.9, 1.], [1.45, -0.6]] {
+                let mut rig = delivered(piece);
+                let hull = car(&rig);
+                let [half, _, long] = hull.frame.size();
+                // Beside it, the soldier is at one side and the creature comes from the other.
+                let beside = across > 1.;
+                let to = if beside { [half + 0.43, back] } else { [across, long + back] };
+                let far = if held { 0.3 } else { 5. };
+                let from = if beside { [-half - far, 0.2] } else { [across * 0.5, -long - far] };
+                (rig.run.player.x, rig.run.player.z) = (hull.x + to[0], hull.z + to[1]);
+                creature(&mut rig, kind, hull.x + from[0], hull.z + from[1]);
+                let struck = (0..common::ticks(12.)).any(|_| {
+                    rig.tick(IDLE);
+                    rig.run.player.hp < 100.
+                });
+                assert!(struck, "{kind:?} from {from:?} of a {:?} never got to {to:?}", hull.frame);
+            }
+        }
+    }
+}

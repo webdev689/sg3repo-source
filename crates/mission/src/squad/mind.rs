@@ -72,6 +72,9 @@ pub(super) struct Mind {
     /// Seconds they have not got anywhere, and the side they last went round something by.
     stuck: f64,
     side: f64,
+    /// When no hull was last in their way, and whether they squeeze by the one that is.
+    cleared: f64,
+    squeezes: bool,
     /// Seconds into a Medpatch.
     mending: Option<f64>,
     /// The nearest they have been to whoever they are sent to, metres: straight there, and by the way they go. And the
@@ -98,6 +101,8 @@ impl Mind {
             planned: -99.,
             stuck: 0.,
             side: 1.,
+            cleared: 0.,
+            squeezes: false,
             mending: None,
             nearest: [f64::INFINITY; 2],
             balked: 0.,
@@ -513,12 +518,16 @@ impl Squad {
                 (x, z) = (x + (x - other[0]) * push, z + (z - other[1]) * push);
             }
         }
+        // Whoever is at a hull's side already, or finds no way round it, gets by it as anybody on foot does.
+        let hulled = |[x, z]: [f64; 2]| run.hulled([x, z], land.floor_at(x, z, feet, RADIUS));
+        let mind = &self.mates[at].mind;
+        let squeezes = mind.squeezes || mind.stuck > 1. || hulled(here);
         let fits = |[x, z]: [f64; 2]| {
             let y = land.floor_at(x, z, feet, RADIUS);
             land.clear_at(x, z, y, RADIUS)
                 && land.joins(here, [x, z])
                 && (feet <= land.height(x, z) + crate::land::STEP || feet - y <= crate::land::STEP)
-                && !run.hulled([x, z], y)
+                && (squeezes || !hulled([x, z]))
         };
         // Whoever something has closed on walks out of it. Anyone else goes round what is in the way, by the side they
         // last went by for as long as that serves.

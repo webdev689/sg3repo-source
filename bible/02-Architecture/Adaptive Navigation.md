@@ -18,6 +18,7 @@ code:
   - crates/mission/src/land/vertical.rs
   - crates/mission/src/land/layers.rs
   - crates/mission/src/squad/mind/steer.rs
+  - crates/mission/src/vehicle/round.rs
   - crates/mission/src/foes/climb.rs
   - crates/mission/src/traversal/grip.rs
   - client/src/mission/scene/passage.ts
@@ -67,7 +68,7 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
 - **To the mission's own place** (`land/way.rs`), from everywhere, worked out once at the landing: the machine of a
   hold, the landing in open country. It also says which steps can be taken from each sample, and which samples can be
   reached at all.
-- **To each soldier** (`land/near.rs`), from within 40 m of them, worked out again as they move, one of them a tick.
+- **To each soldier** (`land/near.rs`), from within 60 m of them, worked out again as they move, one of them a tick.
   Whatever is after a soldier, and whichever squadmate goes to them, takes it. From further off it comes straight on.
 - **Between any two places** (`land/trail.rs`), for a band that sets out for somewhere or a squadmate far from theirs.
   Each leg of it can be walked straight. Where the search gives up a band stays, and a squadmate goes by the ways to the
@@ -77,8 +78,9 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
   down for whatever goes for the machine of a hold. A fall takes the way away. A floor's stairs are those that the place
   on it sees, else the nearest from whose head the floor runs on to there. An upper floor's own walls are gone round in
   half-metre steps, however wide it is, and a way that was not there is looked for again after 1 s at the soonest.
-- **Round a vehicle** (`squad/mind/steer.rs`): the ways above know none. A squadmate who has one before them makes for
-  the corners of the hulls about it, by the shortest walk round them that nothing shuts.
+- **Round a vehicle** (`vehicle/round.rs`): the ways above know none. Whoever of the squad or of the Lattice has one
+  before them makes for the corners of the hulls about them, by the shortest walk round them that nothing shuts. A
+  squadmate who finds no way round in 4 s squeezes by, as anybody on foot can. A creature is held there.
 - **A Bulwark** (`foes/bulwark/field.rs`) takes none of these ways. It walks straight at whoever it sees, or a step to
   either side of what is in front of it, and no further than 16 m from its nest.
 

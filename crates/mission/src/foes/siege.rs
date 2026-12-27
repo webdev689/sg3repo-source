@@ -85,7 +85,9 @@ impl Run {
             if self.takes_stairs(index, foe, [x, ground, z], pace * dt, dt) {
                 return;
             }
-            let [x, z] = hold.toward(self, foe.after, foe.x, foe.z);
+            let after = foe.after;
+            let on = |[x, z]: [f64; 2]| hold.toward(self, after, x, z);
+            let [x, z] = self.heads(foe, on([foe.x, foe.z]), &|at| Some(on(at)));
             let span = max(0.001, hypot(&[x - foe.x, z - foe.z]));
             let step = min(span, pace * dt) / span;
             (foe.x, foe.z) = (foe.x + (x - foe.x) * step, foe.z + (z - foe.z) * step);

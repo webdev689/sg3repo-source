@@ -13,6 +13,7 @@ pub(crate) mod gunner;
 pub(crate) mod leaves;
 pub(crate) mod road;
 pub(crate) mod roam;
+pub(crate) mod round;
 pub(crate) mod seats;
 mod springs;
 mod tail;

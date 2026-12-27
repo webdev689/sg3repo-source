@@ -147,6 +147,11 @@ fn up_after(run: &mut Run, most: usize) -> Option<f64> {
 /// Seconds until a squadmate who starts from `mate` has come to the player at `me`, on ground with these on it, and has
 /// nothing solid between them.
 fn comes_after(solids: &[ground::Solid], cars: &[Vehicle], me: [f64; 2], mate: [f64; 2]) -> Option<f64> {
+    came(solids, cars, me, mate, false)
+}
+
+/// The same, where they may have to go `through` a hull.
+fn came(solids: &[ground::Solid], cars: &[Vehicle], me: [f64; 2], mate: [f64; 2], through: bool) -> Option<f64> {
     let mut run = Run::at_title(None, Options::default(), 1);
     let mut land = field::land(solids);
     let sortie = Operation::read(&field::orders(1), &mut land).expect("a sortie");
@@ -164,7 +169,7 @@ fn comes_after(solids: &[ground::Solid], cars: &[Vehicle], me: [f64; 2], mate: [
         let mate = run.body(1).expect("a squadmate");
         let at = [mate.x, mate.z];
         let inside = |car: &&Vehicle| car.covers(at[0], at[1], 0.);
-        assert!(!cars.iter().any(|car| inside(&car)), "in a hull at {at:?}");
+        assert!(through || !cars.iter().any(|car| inside(&car)), "in a hull at {at:?}");
         (apart(at, me) < 7. && run.land.as_ref()?.straight(at, me, RADIUS)).then(|| tick as f64 / 60.)
     })
 }
@@ -205,6 +210,20 @@ fn a_squadmate_goes_round_a_parked_vehicle() {
     ] {
         let after = comes_after(&solids, &cars, [0., 25.], [0., 55.]);
         assert!(after.is_some_and(|after| after < 11.), "{solids:?} {:?}: {after:?}", cars.len());
+    }
+}
+
+#[test]
+fn a_squadmate_gets_by_a_vehicle_that_fills_the_only_way() {
+    // It stands in a gap of a wall far too long to go round, with less room on either side than a soldier needs.
+    for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
+        for room in [0.1, 0.5] {
+            let out = frame.size()[0] + room + 30.;
+            let wall = |x: f64| (0, [x, 12., 40.], [60., 3., 6.], 0.);
+            let car = Vehicle::new(900, frame, None, [0., 12., 40.], 0.);
+            let after = came(&[wall(-out), wall(out)], &[car], [0., 25.], [0., 55.], true);
+            assert!(after.is_some_and(|after| after < 20.), "by a {frame:?} with {room} m beside it: {after:?}");
+        }
     }
 }
 
