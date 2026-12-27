@@ -122,7 +122,7 @@ test('a crouch, an orbital call chosen or ready again and a drop landing are eac
   assert.deepEqual(tick(1.5, { ...calls(0, 0), ...loot }, { motion: ground(true) }), []);
 });
 
-test('a page that catches up with its mission hears nothing of what it missed, and goes on from there', () => {
+test('a page that catches up with its mission hears nothing of what it missed but that the squad was lost', () => {
   const tick = mission();
   /** From one to the next a creature comes on and is hurt, a round passes, and the player crouches and picks. */
   const names = (t: number, far: number, low: boolean) =>
@@ -140,6 +140,8 @@ test('a page that catches up with its mission hears nothing of what it missed, a
   assert.deepEqual(names(9.5, 4, true), [], 'the last tick of it takes what is left');
   const now = ['foe.skitterRun', 'foe.skitterHurt', 'fight.near', 'move.crouch', 'fight.pick'];
   assert.deepEqual(names(9.6, 2, false), now);
+  assert.deepEqual(tick(12, { dead: true }, { hp: 0 }), [['fight.defeat', 0, 1]]);
+  assert.deepEqual(tick(14, { dead: true }, { hp: 0 }), []);
 });
 
 test('nothing is heard while the run is paused, or as it changes scene', () => {

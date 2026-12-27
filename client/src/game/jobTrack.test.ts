@@ -135,7 +135,7 @@ test('a machine runs where it stands, idles with nobody by it, and is not heard 
   assert.deepEqual(heard(-90), []);
 });
 
-test('a mission caught up with says nothing of what was missed, and one begun again cuts the last short', () => {
+test('a mission caught up with says of what was missed only how it ended, and one begun again cuts the last short', () => {
   const track = new JobTrack(),
     heard: string[] = [];
   const tick = (t: number, state: object) =>
@@ -150,7 +150,7 @@ test('a mission caught up with says nothing of what was missed, and one begun ag
   tick(18, jobs({ state: 'done' }));
   tick(20, jobs({ state: 'done' }, { state: 'done' }));
   assert.deepEqual(heard, []);
-  tick(20.1, { ...jobs({ state: 'done' }, { state: 'done' }), outcome: 'down' });
+  tick(24, { ...jobs({ state: 'done' }, { state: 'done' }, { state: 'done' }), outcome: 'down' });
   tick(0, {});
   assert.deepEqual(heard, ['mission.lost', 'planet.cut']);
 });

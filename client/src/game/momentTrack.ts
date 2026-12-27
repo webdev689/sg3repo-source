@@ -84,15 +84,17 @@ export class MomentTrack {
   follow(run: Run, send: Send): void {
     const last = this.last;
     this.last = run;
+    const goesOn = last && run.t >= last.t && run.step === last.step && stageOf(run.step).play;
+    // However much of it was missed, that the squad was lost is told.
+    if (goesOn && !run.paused && run.dead && !last.dead) return send('fight.defeat', 0, 1);
     // A run joined, caught up with, made again or put on to its next scene only sets where the next tick is heard from.
-    if (!last || brokenOff(last.t, run.t, TOLD) || run.step !== last.step || !stageOf(run.step).play) {
+    if (!goesOn || brokenOff(last.t, run.t, TOLD)) {
       this.walked.clear();
       this.calls.clear();
       this.beat = -Infinity;
       return;
     }
     if (run.paused || last.dead) return;
-    if (run.dead) return send('fight.defeat', 0, 1);
     const place: Place = (voice, x, z, half) => {
       const [across, ahead] = [x - run.p.x, run.p.z - z];
       const gain = 1 / (1 + (Math.hypot(across, ahead) / half) ** 2);
