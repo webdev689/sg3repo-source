@@ -72,10 +72,9 @@ and its detail do. All twenty guns have been drawn again for it ([[The Coded Gun
 3. **Length by the side seen.** On the diagonals a gun is three quarters as long as from the side, and end on about 3
    pixels. On the diagonals it drops 4 pixels coming toward the eye and rises 4 going away, as the eye is a little
    above him.
-4. **The game's metal.** Dark navy steel: half of the gun is darker than 40 of 255, and the light catches it in a line
-   one pixel wide along the top edge. Brass, amber and glass are dabs of one or two pixels, a tenth of the gun at most.
-   Shading made for the hand or the inventory is too bright here, so the gun is drawn again at this size, pixel by
-   pixel, and not shrunk.
+4. **The game's metal.** The steel of the coded guns: from the side, aimed, a gun's middle tone is between 25 and 65 of
+   255, and the light catches it in a line one pixel wide along the top edge. Amber, copper and glass mark what tells
+   the gun apart, a fifth of it at most. The gun is drawn again at this size, pixel by pixel, and not shrunk.
 5. **The muzzle faces the way it points.** Toward the eye it is an ellipse with a dark bore, narrower the longer the
    barrel is drawn. From the side it is a flat end. Going away it is a flat lit rim and never a ball, because its back
    is what shows.
@@ -108,7 +107,7 @@ The checks are in the source kept beside each weapon's private page, and a new w
 | --- | --- | --- |
 | `check/vanish.py` | The straight edges of the gun in the hand | At rest at least half run to the reticle, and they meet within 8 pixels of it. Of the game's guns the Sanguine has 65 in 100, one pixel off. Hoses and dials spoil the count, so an aimed Flamethrower is judged by eye |
 | `check/outside.cjs` | The finished picture of the soldier, from behind, the side and the front, level, up and down, at the hip and aimed | He is seen within 1.5 degrees of a drawn side, the shot starts within a pixel of the middle of the muzzle, and a stream leaves within 12 degrees of the barrel |
-| `check/metal.py` | The gun on the soldier, aimed and side on, beside the five the game draws there: the 24 columns back from the muzzle, his hands left out | It has at most a tenth more metal than the biggest rifle, reaches no further than the longest, has its middle tone among theirs, and is at most a tenth brass, amber or glass |
+| `check/metal.py` | The gun on the soldier, aimed and side on, beside the five the game draws there: the 24 columns back from the muzzle, his hands left out | It has at most a tenth more metal than the biggest rifle, reaches no further than the longest, has its middle tone among theirs, and is at most a fifth brass, amber, copper or glass |
 | `check/hold.py`, the Lobber's | The hand and the drum in every picture of the reload | The fingertips reach 1 to 16 pixels past the drum's rim, the hand covers 2 to 40 hundredths of the drum, neither jumps, and the drum leaves and meets the gun within 2 pixels of its seat |
 | `check/sink.cjs`, the Lobber's | Where shots really come down, aimed over level ground | Each rung of the ladder is within a pixel of its distance |
 

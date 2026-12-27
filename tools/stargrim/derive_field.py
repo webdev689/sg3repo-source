@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import zlib
 
+import ordnance_drawing
+
 PACKS = ("master",)
 SOURCE = "master/Stargrim-Assets-v1.84.0/Shared/Weapons/HipFire/Source/live.js"
 SHA256 = "dbeb5d2a7f63e5b4471e702cb8256cb209d6b0dd864104a58841c39e0843c0dc"
@@ -70,9 +72,11 @@ def program(stage: Path) -> bytes:
 
 def derive(stage: Path) -> dict[str, bytes]:
     script = program(stage)
+    scripts = {"Crimson/Gatling": ordnance_drawing.gatling(script, ordnance_drawing.STANDING)}
 
     def weapon(key):
-        return subprocess.check_output(["node", "--permission", "--input-type=commonjs", "-", key], input=script)
+        return subprocess.check_output(["node", "--permission", "--input-type=commonjs", "-", key, "Gatling"],
+                                       input=scripts.get(key, script))
 
     with ThreadPoolExecutor(max_workers=len(GUNS)) as pool:
         payload = b"".join(pool.map(weapon, GUNS))
