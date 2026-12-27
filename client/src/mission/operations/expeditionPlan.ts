@@ -274,7 +274,9 @@ function layout(site: Site, r: () => number, extended: boolean, pattern: number)
   if (pattern && cells.length < 24) {
     const annex = (x: number, z: number) => cells.find((c) => c.at[0] === x && c.at[1] === z);
     const corner = annex(2, -top - 1);
-    if (pattern !== 2 && starboard === 2 && !corner) {
+    const wide = starboard === 2 && !corner;
+    const long = wide && pattern === 3 && cells.length <= 20;
+    if (wide && pattern !== 2 && !long) {
       const bypass = pass(clean, add(2, -top - 1, 'gallery'));
       bypass.stationName = { cave: 'Blasting shelter', wreck: 'Scrub room', derelict: 'Customs' }[site];
       pass(bypass, roll);
@@ -284,7 +286,7 @@ function layout(site: Site, r: () => number, extended: boolean, pattern: number)
       outer.stationName = { cave: 'Fan house', wreck: 'Sterilizer', derelict: 'Air plant' }[site];
       pass(spare, clean);
       // In some wide plans, bypass the change room entirely. Never touch the sealed archive.
-      if (pattern === 3 && starboard === 2 && !corner && cells.length <= 22) {
+      if (long) {
         const far = pass(spare, add(2, -top - 2, 'gallery'));
         pass(pass(far, add(2, -top - 1, 'lock')), roll);
       }

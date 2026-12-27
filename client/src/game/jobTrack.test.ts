@@ -208,3 +208,27 @@ test('a second breach at the same spot gets one directional cue even without an 
   }
   assert.deepEqual(cues, ['7,3', '7,3']);
 });
+
+test('the team hears a single extraction and a fresh run clears the ending', () => {
+  const track = new ExpeditionTrack();
+  const heard: string[] = [];
+  const phases = ['ready', 'arriving', 'arriving', 'closing', 'gone', 'gone', 'locked'];
+  for (const [index, phase] of phases.entries()) {
+    const t = phase === 'locked' ? 0 : 40 + index;
+    const expedition = {
+      t,
+      exit: { ...exit, phase },
+      outcome: phase === 'gone' ? 'out' : null,
+      powered: true,
+      recovered: true,
+      charge: null,
+      warning: null,
+    };
+    track.follow(
+      { t, paused: false, expedition } as unknown as JobRun,
+      (msg) => msg.kind === 'fx' && heard.push(msg.voice),
+      () => undefined,
+    );
+  }
+  assert.deepEqual(heard, ['exit.siren', 'exit.call', 'exit.here', 'mission.won', 'planet.cut']);
+});

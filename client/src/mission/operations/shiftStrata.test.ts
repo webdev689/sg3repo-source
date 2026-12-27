@@ -35,7 +35,7 @@ test('changing difficulty keeps the same decks, doors, environment and path thro
 
 test('height bytes, closed void, stable ground and legal gradients agree at every landing', () => {
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 53, 122, 2147483647]) {
-    const { land, region, samples, shift } = expeditionGround(provinces[0]!, seed, 1);
+    const { land, region, samples, shift } = expeditionGround(provinces[0], seed, 1);
     const bytes = new DataView(land.buffer, land.byteOffset, land.byteLength);
     for (let i = 0; i < samples.heights.length; i++) {
       const { x, z } = samples.place(i);

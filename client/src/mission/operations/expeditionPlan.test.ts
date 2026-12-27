@@ -125,3 +125,15 @@ test('a crosscut fits a shallow mine without moving the work stations or the way
     assert.deepEqual(box, { x: bx, z: bz - extra });
   }
 });
+
+test('the outer mine route reaches the tally even if the change room is blocked', () => {
+  const plan = planExpedition(17, 1);
+  const change = plan.rooms.find((room) => room.name === 'Dry change')!;
+  const fan = plan.rooms.find((room) => room.name === 'Fan house')!;
+  const halls = plan.halls.filter((h) => h.a !== change.id && h.b !== change.id);
+  const path = directions({ ...plan, halls });
+  assert.deepEqual(path(plan.relay, plan.roll, shut), []);
+  assert.ok(path(plan.relay, plan.roll, power).some(([x, z]) => x === fan.x && z === fan.z));
+  assert.deepEqual(path(fan, plan.box, power), []);
+  assert.ok(path(fan, plan.box, roll).length);
+});

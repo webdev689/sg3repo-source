@@ -80,7 +80,9 @@ ordinary room probes wait 18, 15, 12, 10 or 8 seconds. Objective waves can still
   shared revives, salvage and war rules apply.
 - After the ordinary schema and WebAssembly builds, run the Expedition and art tests under
   `client/src/mission/operations`, `client/src/game/lastShift.test.ts` and `tools/company/expedition.test.ts`.
-  They cover generated plans, blocked doors, walking the first six examples and a four-page mission with a reconnect.
+  They cover generated plans, blocked doors, twelve walks and a four-page mission with a reconnect.
+  Try seed 12 to climb all four decks, 14 to descend four floors or 17 to reach the tally through the fan house.
+  At the boot wash on 17, split the squad. Have one pair take the dry change room and the other follow the fans.
   Before shipping, check real four-device play, readability in combat and low-end frame times.
 
 ## See it

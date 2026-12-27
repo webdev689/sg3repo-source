@@ -8,7 +8,8 @@ import { flight, OPTIONS, squad } from './deploymentForTests.ts';
 const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
 
 // Send the same sticks, heading and hold as a player. No teleporting or opening a gate in the fixture.
-for (const seed of [1, 2, 3, 4, 5, 6]) {
+// The first nine visit every district. Then climb and descend four floors and enter the wide mine.
+for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 14, 17]) {
   test('Expedition ' + seed + ' can be walked from the pad to the recorder and all the way home', () => {
     const { mission, rules } = flight(module, '?operation=expedition&seed=' + seed + '&level=0', undefined, [
       ...squad,
