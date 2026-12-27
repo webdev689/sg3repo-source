@@ -159,8 +159,8 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   ([[The Honorblade Has a New Model, and Its Attacks Open Up]]), and the view leans with each picture of an attack
   (`bladeLean`, read by `scene/camera.ts`), as it does with a throw's. It comes home as the wrist map or the Orbital
   list puts the blade out of view, and reduced motion keeps it level. The camera's `yaw` and `pitch` are then the
-  picture's, and its `look` is the player's own, which a health bar and a vessel's name go by. The spark waits for the
-  room's hit and the first held contact pose. The sight and the room's aim stay in place.
+  picture's, and its `look` is the player's own, which a health bar, a store's label and a vessel's name go by. The
+  spark waits for the room's hit and the first held contact pose. The sight and the room's aim stay in place.
   `blade_sheets.txt` and `blade_cels.json` hold the drawings, `blade_art.py` packs them with the soldiers' R5 blade.
   During a sprint, slide, jump or fall, the point lowers over 12 ticks, by thirds. A crouch lowers it halfway, drawn
   as the second third. The gun stride and landing tracks move the whole grip, and a thrust continues from the lowered

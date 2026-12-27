@@ -117,6 +117,7 @@ test('both arms come in from under the foot of the screen, whatever its shape', 
   ] as const) {
     const e = edges(screenOf({ width, height, ratio: 1, safe: [0, 0, bottom, 0] }));
     const [, top] = unitOrigin(e);
+    if (width > 1.3 * height) assert.equal(top, (e.t + e.b) / 2, `off the middle of ${width} x ${height}`);
     for (const made of ['skin', 'steel'] as const) {
       hands.made = made;
       for (const [progress, time] of [
