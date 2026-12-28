@@ -3,11 +3,12 @@
 //! the player's, and their ammunition never runs out.
 
 use super::{Mate, Squad, apart};
+use crate::foes::bulwark_sites;
 use crate::foes::siege::Quarry;
 use crate::maths::{clamp, hypot, max, min, unit};
 use crate::parts::{Action, Enemy, Status, Trace};
 use crate::run::Run;
-use crate::tables::{Gun, Kind};
+use crate::tables::{BULWARK_ASPECT, Gun, Kind};
 use alloc::vec::Vec;
 
 /// How far one of them makes an enemy out, metres, on foot and from a vehicle's roof, and how many of the likeliest
@@ -32,19 +33,22 @@ const CLEAR: f64 = 0.55;
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Shot {
     foe: Option<usize>,
+    part: Option<usize>,
     power: f64,
     at: [f64; 3],
     impact: bool,
 }
 
 /// The middle of an enemy, where they aim.
-pub(super) fn chest(run: &Run, foe: &Enemy) -> [f64; 3] {
+fn chest(run: &Run, foe: &Enemy) -> [f64; 3] {
     [foe.x, run.soles(foe) + foe.ordeal.up() + foe.size() * if foe.kind == Kind::Nest { 0.45 } else { 0.6 }, foe.z]
 }
 
 /// Whether it comes for the squad, or for what they hold, of its own accord.
 fn comes(foe: &Enemy) -> bool {
-    foe.kind != Kind::Nest && (foe.roam.is_none() || foe.after == Quarry::Player)
+    foe.kind != Kind::Nest
+        && foe.spoor.is_none_or(|trail| !trail.sleeping())
+        && (foe.roam.is_none() || foe.after == Quarry::Player)
 }
 
 impl Mate {
@@ -97,6 +101,52 @@ impl Mate {
 }
 
 impl Squad {
+    /// A recorder guardian has one world position per organ for the whole squad.
+    /// Only the vault and nest sprites turn towards the gun. If a bulkhead or a friendly body
+    /// screens the preferred side, the other exposed side can still present a shot.
+    pub(super) fn mark(&self, run: &Run, at: usize, foe: &Enemy) -> Option<([f64; 3], Option<usize>)> {
+        if foe.kind != Kind::Bulwark {
+            return Some((chest(run, foe), None));
+        }
+        let land = run.land.as_deref()?;
+        let eye = self.mates[at].eye();
+        let (dx, dz) = (foe.x - eye[0], foe.z - eye[2]);
+        let dist = hypot(&[dx, dz]);
+        let sites = bulwark_sites(foe, run.t);
+        let first = usize::from(foe.parts[1] < foe.parts[0]);
+        for part in [first, 1 - first, 2] {
+            if foe.parts[part] <= 0. || part == 2 && foe.mask & 3 != 3 {
+                continue;
+            }
+            let site = sites[part];
+            let yaw = if foe.gait.is_some() {
+                0.
+            } else {
+                let offset = (site[0] - 0.5) * foe.size() * BULWARK_ASPECT;
+                if dist <= offset.abs() {
+                    continue;
+                }
+                libm::atan2(dx, -dz) + libm::asin(offset / dist)
+            };
+            let point = run.organ(foe, part, site, yaw);
+            let visible = if foe.gait.is_some() {
+                let ray = core::array::from_fn(|i| point[i] - eye[i]);
+                run.socket_on(foe, eye, ray, 1.).is_some_and(|hit| !hit.shield && hit.part == Some(part))
+            } else {
+                land.sees(&run.damage, eye, point)
+            };
+            if visible && self.clear(run, at, point) {
+                return Some((point, Some(part)));
+            }
+        }
+        None
+    }
+
+    /// Face the same socket as the rifle. Keep looking at a covered target until the next search.
+    pub(super) fn facing(&self, run: &Run, at: usize, foe: &Enemy) -> [f64; 2] {
+        self.mark(run, at, foe).map_or([foe.x, foe.z], |([x, _, z], _)| [x, z])
+    }
+
     /// Whether anything they may shoot at has come for them, for all of them to know.
     pub(super) fn alert(&mut self, run: &Run) {
         let near = |foe: &Enemy| self.mates.iter().any(|mate| apart(mate.at(), [foe.x, foe.z]) < 40.);
@@ -117,7 +167,8 @@ impl Squad {
         for (index, foe) in run.host.iter().enumerate() {
             let far = hypot(&[apart(mate.at(), [foe.x, foe.z]), mate.body.motion.height - run.soles(foe)]);
             let able = foe.hp > 0. && foe.t >= 0. && !foe.phased() && foe.appearance > 0.4;
-            if !able || far > sees || !hot && !comes(foe) {
+            // A companion covering a retreat must not open a fresh ward of sleepers.
+            if !able || far > sees || foe.spoor.is_some_and(|trail| trail.sleeping()) || !hot && !comes(foe) {
                 continue;
             }
             let others = self.mates.iter().filter(|other| other.slot != mate.slot);
@@ -138,7 +189,9 @@ impl Squad {
                 }
             }
             let (_, index) = likely.swap_remove(best);
-            if land.sees(&run.damage, mate.eye(), chest(run, &run.host[index])) {
+            if let Some((point, part)) = self.mark(run, at, &run.host[index])
+                && (part.is_some() || land.sees(&run.damage, mate.eye(), point))
+            {
                 return Some(index);
             }
         }
@@ -149,7 +202,10 @@ impl Squad {
     /// of the squad is in the way.
     pub(super) fn engage(&mut self, run: &Run, at: usize, index: usize, dt: f64) -> Option<Shot> {
         let foe = &run.host[index];
-        let point = chest(run, foe);
+        let Some((point, part)) = self.mark(run, at, foe) else {
+            self.mates[at].mind.aimed = 0.;
+            return None;
+        };
         let mate = &mut self.mates[at];
         let eye = mate.eye();
         let [dx, dy, dz] = core::array::from_fn(|i| point[i] - eye[i]);
@@ -167,8 +223,9 @@ impl Squad {
             return None;
         }
         if !mate.ready()
-            || !self.clear(run, at, point)
-            || run.land.as_deref().is_some_and(|land| !land.sees(&run.damage, eye, point))
+            || part.is_none()
+                && (!self.clear(run, at, point)
+                    || run.land.as_deref().is_some_and(|land| !land.sees(&run.damage, eye, point)))
         {
             return None;
         }
@@ -213,12 +270,16 @@ impl Squad {
         // A miss goes by on one side, and on to whatever stands behind.
         let aside =
             if hit { 0. } else { (0.45 + 0.6 * self.random.draw()) * if foe.id.is_multiple_of(2) { 1. } else { -1. } };
-        let aim = [point[0] - dz / far * aside, point[1] + aside.abs() * 0.4 - 0.1, point[2] + dx / far * aside];
+        let aim = if hit && part.is_some() {
+            point
+        } else {
+            [point[0] - dz / far * aside, point[1] + aside.abs() * 0.4 - 0.1, point[2] + dx / far * aside]
+        };
         let (end, impact) = if hit { (aim, true) } else { run.flies(eye, aim) };
         let [x, y, z] = end;
         let beam = gun == Gun::Saturnian;
         mate.trace = Some(Trace { x, y, z, born: run.t, beam, kind: gun, impact, organic: hit });
-        Some(Shot { foe: hit.then_some(index), power, at: end, impact })
+        Some(Shot { foe: hit.then_some(index), part, power, at: end, impact })
     }
 
     /// Whether nobody of the squad stands between them and where they aim. Those in a vehicle with them do not.
@@ -266,7 +327,7 @@ impl Run {
             let foe = &self.host[index];
             let (alive, x, y, z) = (foe.hp > 0., foe.x, foe.lift, foe.z);
             let harm = crate::outgoing::mission_damage(foe, shot.power);
-            self.bullet_hit(index, gun, harm, None, shot.at);
+            self.bullet_hit(index, gun, harm, shot.part, shot.at);
             if alive
                 && self.host[index].hp <= 0.
                 && let Some(squad) = self.squad.as_mut()

@@ -1,9 +1,12 @@
 // A single map and task list projected from the field watch.
 import { RAUM_LOCATION } from '../../platform/skyCatalog.ts';
+import { siteNames } from '../operations/expeditionPlan.ts';
+import { tier } from '../operations/shiftStrata.ts';
 import { missionNames } from '../../platform/warWords.ts';
 import { projection, rescueOpener, unitOrigin, type Wrist } from '../wrist.ts';
 import { bladeStow, mapStow } from '../arms/orbitalWrist.ts';
 import { weaponState } from './weapon.ts';
+import { locality } from '../operations/shiftStrata.ts';
 import { sector } from './guidance.ts';
 import { rescueFree, rescueStep } from './rescueGuide.ts';
 import { chart } from './chart.ts';
@@ -86,17 +89,26 @@ function panel(w: Wrist) {
   }
   for (const x of [51, 680]) rect(x, 20, 37, 1.5, glow);
   rect(355, 346, 58, 1, glow);
-  const zone = field
-    ? missionNames[run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'].toUpperCase()
-    : outside()
-      ? RAUM_LOCATION + ' / OUTSKIRTS'
-      : 'DEEP REACH / ' + sector(run.p.z, !!profile.drill);
+  const zone = field?.shift
+    ? siteNames[field.shift.site]
+    : field
+      ? missionNames[
+          run.expedition ? 'expedition' : run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'
+        ].toUpperCase()
+      : outside()
+        ? RAUM_LOCATION + ' / OUTSKIRTS'
+        : 'DEEP REACH / ' + sector(run.p.z, !!profile.drill);
   // Folded map and task list.
   for (let i = 0; i < 3; i++)
     for (let j = 0; j < 4; j++) rect(51 + i * 5 + j, 32 + (i % 2 === 0 ? j : 3 - j), 1, 11, i === 1 ? '#49afae' : glow);
   text('MAP', 73, 46, 20, paper, 'left', 'Barlow');
   rect(112, 32, 1, 14, '#78b1bf75');
   text(zone, 122, 43, 10.5, '#afced6');
+  if (field?.shift) {
+    // The zoom control owns the right edge of this header on every input.
+    text(locality(field.shift).toUpperCase(), 245, 43, 10, muted);
+    text('FLOOR ' + tier(field.shift, run.p.z), mid - 117, 43, 10.5, glow, 'right');
+  }
   for (let j = 0; j < 3; j++) {
     rect(mid + 16, 33 + j * 5, 3, 3, glow);
     rect(mid + 21, 33.5 + j * 5, 9 - j, 2, glow);

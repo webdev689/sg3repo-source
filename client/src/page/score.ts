@@ -1,7 +1,7 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
 import type { FoundryReport } from './foundrySound.ts';
 // The mission and the game share the page's context, mixer, recordings and voice budget.
-import type { BlurbLine, MixLevels, ScoreCommand, Spot } from '../platform/messages.ts';
+import type { BlurbLine, MixLevels, Reflection, ScoreCommand, Spot } from '../platform/messages.ts';
 import type { FallSound, RescueSound } from '../platform/soundSaid.ts';
 import { SpeechFocus, EffectMixer, blend, release, fadeOut, wire } from './scoreMixer.ts';
 import { applyMix, fieldSound, shortly } from './scoreMixer.ts';
@@ -19,6 +19,7 @@ import { isSting, PlanetScore } from './planetScore.ts';
 import type { AskMusic, AskVoice } from './soundThread.ts';
 import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
+import { acoustics, roomSend } from './shiftAcoustics.ts';
 import { gainOf, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
 import { UtilitySound } from './utilitySound.ts';
 import { changeTo, type Dying } from './musicChange.ts';
@@ -28,22 +29,14 @@ import { Contacts, floorPassed, interrupts, sameEncounter, Takes } from './score
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
 
-export interface ScoreState {
-  readonly target: string;
-  readonly current: string;
-  readonly location: string;
-  readonly decoded: number;
-  readonly volume: number;
-  readonly paused: boolean;
-  readonly context: string;
-  readonly layers: number;
-  readonly effects: number;
-  readonly error: string;
-}
-
 export class Score {
   private audio: ScoreAudio | null = null;
   private buses: Buses | null = null;
+  private space: Reflection | null = null;
+  reflect(mode: Reflection | null) {
+    this.space = mode;
+    if (this.buses && this.audio) acoustics(this.buses.wet, mode, this.audio.currentTime);
+  }
   private bank: AudioBank | null = null;
   /** Whether a fire team is near, so its sounds are readied as soon as the audio is. */
   private fielded = false;
@@ -109,6 +102,7 @@ export class Score {
       this.audio = audio;
       try {
         this.buses = wire(audio, this.level, this.voiceLevel, this.channels);
+        this.reflect(this.space);
         this.speaker = new BlurbPlayer(audio, this.buses.speech, this.voice);
         this.bank = new AudioBank(audio, this.load, true);
         if (this.fielded) this.aftermath('prepare');
@@ -459,7 +453,7 @@ export class Score {
     if (this.audio && this.buses) this.buses.master.gain.setTargetAtTime(this.level, this.audio.currentTime, 0.023);
   }
   /** What the score is doing now. */
-  state(): ScoreState {
+  state() {
     return {
       target: this.target,
       current: this.current,
@@ -544,7 +538,7 @@ export class Score {
         this.room = null;
         this.place = '';
       }
-      buses.wet.gain.setTargetAtTime(ROOMS[room]?.echo ?? 0, when, 0.12);
+      roomSend(buses.wet, ROOMS[room]?.echo ?? 0, when);
     });
     this.pending = (async () => {
       const music = await lead;

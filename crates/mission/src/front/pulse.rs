@@ -83,7 +83,7 @@ impl Front {
         let committed = match operation {
             Operation::Sortie(sortie) => sortie.engaged(),
             Operation::Hold(h) => h.assault(),
-            Operation::Conquest(_) => false,
+            Operation::Conquest(_) | Operation::Expedition(_) => false,
         };
         let pulse = &mut self.pulse;
         pulse.pressure = max(0., pulse.pressure - if engaged { 0.0015 } else { 0.006 });

@@ -11,6 +11,7 @@ use crate::run::Run;
 use crate::support::BOOST;
 use crate::tick::DT;
 
+mod brace;
 mod flight;
 pub(crate) mod grip;
 
@@ -282,13 +283,14 @@ impl Run {
         max(self.cover_at(x, z), self.wall_at(x, z, 0.))
     }
 
-    fn lift(&mut self, destination: [f64; 3]) {
+    fn lift(&mut self, destination: [f64; 3], price: f64) {
         // A grab takes precedence over a held trigger. An interrupted reload keeps the rounds
         // already committed by the normal reload clock, never awarding the next magazine early.
         self.cancel_burst();
         self.pose(Action::Idle);
         self.blade = crate::blade::Blade::default();
         let rise = destination[1] - self.feet();
+        let braced = price < 12.;
         let pilot = &mut self.player;
         let movement = &mut pilot.motion;
         movement.velocity = 0.0;
@@ -298,10 +300,10 @@ impl Run {
         movement.tick = 0;
         movement.low = false;
         movement.armed = self.gun.is_some();
-        movement.pace = 1. / self.soldier.mantle_time();
+        movement.pace = (if braced { 1.32 } else { 1. }) / self.soldier.mantle_time();
         movement.origin = [pilot.x, movement.height, pilot.z];
         movement.target = destination;
-        pilot.stam -= 12.0;
+        pilot.stam -= price;
         pilot.vx = 0.0;
         pilot.vz = 0.0;
         self.sprint = false;
@@ -380,22 +382,22 @@ impl Run {
 
     fn leap(&mut self, pressing: Option<[f64; 2]>) {
         let movement = self.player.motion;
-        if movement.kind == Travel::Boost || self.player.tired || self.player.stam < 10.0 {
+        if movement.kind == Travel::Boost || self.player.tired || self.player.stam < 5. {
             return;
         }
         if matches!(movement.kind, Travel::Jump | Travel::Fall) {
             let needs = at(BOOST_STAMINA, self.support.calls.rank(BOOST));
-            if self.profile.boost_pack && movement.charge_wait == 0 && self.player.stam >= needs {
+            if self.profile.boost_pack && movement.charge_wait == 0 && self.player.stam >= max(10., needs) {
                 self.takeoff(true);
             }
             return;
         }
-        if self.player.stam >= 12.0
-            && self.action != Action::Equip
+        if self.action != Action::Equip
             && let Some(destination) = self.grip(pressing)
+            && let Some(price) = self.available_grab(destination)
         {
-            self.lift(destination);
-        } else {
+            self.lift(destination, price);
+        } else if self.player.stam >= 10. {
             self.takeoff(false);
         }
     }
@@ -471,13 +473,14 @@ impl Run {
             } else if let Some(direction) = pressing
                 && strength > 0.3
                 && matches!(self.player.motion.kind, Travel::Jump | Travel::Fall | Travel::Boost)
-                && self.player.stam >= 12.0
+                && self.player.stam >= 5.
                 && !self.player.tired
                 && self.action != Action::Equip
                 && let Some(destination) = self.air_grip(direction)
+                && let Some(price) = self.available_grab(destination)
             {
                 // A second tap gets the pack first. In flight only pressing into the face opts into a catch.
-                self.lift(destination);
+                self.lift(destination, price);
             }
         }
         let movement = &mut self.player.motion;
@@ -585,10 +588,10 @@ impl Run {
         self.player.motion.ledge = if me.motion.kind == Travel::Ground
             && !self.rescuing()
             && !me.tired
-            && me.stam >= 12.0
+            && me.stam >= 5.
             && matches!(self.action, Action::Idle | Action::Fire | Action::Reload)
         {
-            self.grip(pressing).map_or(0.0, |target| target[1] - self.feet())
+            self.grip(pressing).filter(|&to| self.available_grab(to).is_some()).map_or(0., |to| to[1] - self.feet())
         } else {
             0.0
         };

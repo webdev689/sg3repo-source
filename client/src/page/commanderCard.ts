@@ -1,4 +1,6 @@
 // Personal history comes from the campaign. The roster supplies only settled command records.
+import type { EvidenceBook } from './evidenceBook.ts';
+import { evidenceButton, evidenceDialog } from './evidenceCard.ts';
 import type { CommanderProgress, TitleList } from '../../../shared/crew/commanderCareer.ts';
 import { commanderExperience, titleCaption } from './commanderProgress.ts';
 import { collection, type BannerBook } from './commanderBanner.ts';
@@ -30,6 +32,7 @@ export interface CommandView {
     pledge?: RecruitFaction;
   } | null;
   banner?: BannerBook;
+  archive?: EvidenceBook;
   titles?: TitleList;
   progress?: CommanderProgress;
   canDress?: boolean;
@@ -91,7 +94,7 @@ function balances(record: CommandRecord | null, bank?: CommandBank, crewSaid = t
     .join('')}</span>`;
 }
 
-function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFaction) {
+function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFaction, archive?: EvidenceBook) {
   const { reports, active, berths } = data;
   const faction = pledge ?? data.faction;
   const current = reports[0];
@@ -101,7 +104,7 @@ function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFacti
     <div class="ccPlate">${banner(allegiance(faction), 'Allegiance', faction)}
     <div class="ccMetrics">${metric('Missions', data.missions)}${metric('Victories', data.wins)}${metric('Squad kills', data.kills)}${metric('Rescues', data.rescues)}</div>
     ${roster}</div>
-    ${line('Latest mission')}
+    ${line('Latest mission', evidenceButton(archive))}
     <div class="ccLatest">${
       current
         ? `<div><div><h3>${text(current.place)}</h3>${result(current)}</div><p>${text(current.objective)}</p></div>
@@ -111,7 +114,7 @@ function overview(data: CommandRecord, bank?: CommandBank, pledge?: RecruitFacti
 }
 
 // Hosted campaigns may have a personal file without an attached local crew. Only show fields the room supplied.
-function campaign(run: Paused, { profile, crewSaid }: CommandView, bank?: CommandBank) {
+function campaign(run: Paused, { profile, crewSaid, archive }: CommandView, bank?: CommandBank) {
   const context = pauseContext(run);
   const location =
     context === 'city' ? 'Sol Court' : context === 'vessel' ? (run.vesselName ?? DEFAULT_VESSEL) : 'Raum';
@@ -119,14 +122,14 @@ function campaign(run: Paused, { profile, crewSaid }: CommandView, bank?: Comman
   return `${line('Campaign record', bank ? balances(null, bank, crewSaid) : '')}
     <div class="ccPlate">${banner(location, profile?.pledge ? allegiance(profile.pledge) : 'Location', profile?.pledge ?? null)}
     <div class="ccMission"><div><small>Checkpoint</small><h3>${text(checkpoint)}</h3></div></div></div>
-    ${line('Personal history')}
+    ${line('Personal history', evidenceButton(archive))}
     <div class="ccLatest"><p>${profile ? memoryOf(profile) : run.anonymous ? 'Meet your commander aboard the ship.' : 'Recover your field record.'}</p></div>`;
 }
 
 export function commanderPanel(view: CommandView, run?: Paused) {
   const bank = run ? (run.practice || run.drill ? undefined : (run.haul?.bank ?? run.commandBank)) : view.profile?.bank;
   const body = view.record
-    ? overview(view.record, bank, view.profile?.pledge)
+    ? overview(view.record, bank, view.profile?.pledge, view.archive)
     : run
       ? campaign(run, view, bank)
       : '<p>No command record available.</p>';
@@ -172,5 +175,5 @@ export function commanderDialogs(view: CommandView) {
    ${inspectionTitle('ccLog', 'Mission reports', mark('chart'))}
    <div class="ccArchive">${list.map((entry, i) => reportCard(entry, flown - i)).join('')}</div></dialog>`
     : '';
-  return identity + log;
+  return identity + log + evidenceDialog(view.archive);
 }

@@ -12,6 +12,7 @@ import {
   transferFit,
   validGrid,
 } from './cargo.ts';
+import { findsAt } from './missionPay.ts';
 import { packSize } from './crew/storage.ts';
 import { flightCargo } from './crew/flightCargo.ts';
 import { findOdds } from './crew/weaponFind.ts';
@@ -198,6 +199,29 @@ test('a legacy supply stack must fit in its material cell before a field breakdo
       const items = [{ id: 'i1', kind, tier: 0, x: 0, y: 0, count }];
       const word = cargoCommand({ pad: 0, revision: 0, opened: 0, pack: { width, height, items } }, order);
       assert.equal(word !== null, count === 10);
+    }
+  }
+});
+
+test('four seats have distinct loose cargo and the vault and hidden tray stock on every difficulty', () => {
+  const crew = [0, 1, 2, 3].map((seat) => ({ seat, person, faction: 'Dorset' as const }));
+  for (let level = 0; level < 5; level++) {
+    const { lots, supplies } = flightCargo(crew, 71, level);
+    assert.equal(lots.length, 4);
+    const serials = new Set<string>();
+    for (const [seat, stock] of lots.entries()) {
+      assert.equal(stock.alloy.length, findsAt(level).alloy);
+      assert.equal(stock.shards.length, 1);
+      for (const item of [...stock.alloy, ...stock.shards, ...stock.weapon].flat()) {
+        assert.ok(item.id.startsWith('field-l' + seat + '-'));
+        assert.ok(!serials.has(item.id));
+        serials.add(item.id);
+      }
+    }
+    for (const key of ['coil', 'lens', 'prism', 'regulator', 'highGrade', 'archive', 'relic']) {
+      const blanks = supplies.filter((item) => item.kind === key);
+      assert.equal(blanks.length, 1);
+      assert.deepEqual(blanks[0]!.yield, [0, 0, 0]);
     }
   }
 });

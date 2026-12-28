@@ -1,4 +1,8 @@
 // The ground a mission is drawn on, over the whole region it is in, with what the rules say it lost.
+import { outage } from './shiftFailures.ts';
+import { drawShift } from './shiftArt.ts';
+import { directions } from './expeditionPath.ts';
+import type { ExpeditionPlan } from './expeditionPlan.ts';
 import type { MissionState } from '../../rules/mission.ts';
 import type { LandState } from '../../rules/operation.ts';
 import type { FieldG } from '../render/g.ts';
@@ -23,7 +27,9 @@ const looked = 6000;
 export class MissionField implements Field {
   private readonly g: FieldG;
   private readonly wear: FieldWear;
-  private readonly scene: ReturnType<typeof operationScene>;
+  private readonly scene?: ReturnType<typeof operationScene>;
+  readonly shift: ExpeditionPlan | undefined;
+  private state: MissionState['expedition'];
   private seen: LandState['parts'] = [];
   private struck: NonNullable<LandState['buildings']> = [];
   private pits: readonly Cut[] = [];
@@ -36,7 +42,11 @@ export class MissionField implements Field {
   readonly fleetOrder: Field['fleetOrder'];
   home?: Profile;
 
-  constructor(g: FieldG, ground: MissionGround & Partial<SortieGround & ConquestGround & HoldGround>) {
+  constructor(
+    g: FieldG,
+    ground: MissionGround &
+      Partial<SortieGround & ConquestGround & Omit<HoldGround, 'samples'> & { shift: ExpeditionPlan }>,
+  ) {
     const { region, parts, conquest, plan = conquest, drop, facing } = ground;
     [this.g, this.plan, this.facing] = [g, plan, facing];
     this.fleetOrder = conquest?.sides.fleet;
@@ -46,6 +56,12 @@ export class MissionField implements Field {
     }
     this.wear = new FieldWear(region, parts);
     this.deck = deckOver(parts.filter(({ kind }) => kind === 'deck'));
+    this.shift = ground.shift;
+    if (this.shift) {
+      const route = directions(this.shift);
+      this.route = (from, to) => (this.state ? route(from, to, this.state) : []);
+      return;
+    }
     this.scene = operationScene(region, paintField(region), this.wear, drop && [drop], ground);
   }
 
@@ -79,7 +95,10 @@ export class MissionField implements Field {
   }
 
   /** The ground as `run` has it now. */
-  follow({ land, craters = [], t }: Pick<MissionState, 'land' | 'craters' | 't'>) {
+  follow({ land, craters = [], t, expedition }: Pick<MissionState, 'land' | 'craters' | 't' | 'expedition'>) {
+    this.state = expedition;
+    // The recorder room now has breakable fittings. Retain the ordinary
+    // prediction rollback path even when there are no outdoor buildings.
     if (!land) return;
     const { parts, buildings = [] } = land;
     if (
@@ -105,6 +124,29 @@ export class MissionField implements Field {
   }
 
   draw(...[cam, t, steady, also]: Parameters<Field['draw']>) {
-    this.scene(this.g, cam, t, undefined, undefined, false, t, steady, also);
+    if (this.shift && this.state) {
+      const dim = outage(this.shift, this.state, cam.x, cam.z);
+      const eye = {
+        ...cam,
+        gallery: true,
+        skyTime: steady ? 0 : this.state.t,
+        steadyLeaves: steady,
+        atmosphere: {
+          front: -1,
+          visibility: 52 - 16 * dim,
+          haze: 0x1b2530,
+          zenith: 0x0e1c26,
+          water: 0x000000,
+          moons: [],
+          terrainKey: ['shift', this.shift.seed, this.shift.province.id, this.shift.at].join('/'),
+        },
+      };
+      this.g.begin(eye, false);
+      drawShift(this.g, eye, this.shift, this.state, steady, this.wear);
+      also();
+      this.g.end();
+      return;
+    }
+    this.scene?.(this.g, cam, t, undefined, undefined, false, t, steady, also);
   }
 }

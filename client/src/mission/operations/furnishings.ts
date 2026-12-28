@@ -1,6 +1,6 @@
 // At deck level, in the lot's own coordinates. Every piece of cover is drawn from its actual solid.
 // The fine details have their own seed, so streaming a room never changes the weathering on its facade.
-import type { Colour } from '../render/g.ts';
+import type { Colour, Point } from '../render/g.ts';
 import type { Solid } from './breakable.ts';
 import { vehicle } from './cityStreets.ts';
 import { colony, sides, type Colony } from './colony.ts';
@@ -67,7 +67,53 @@ function carton(c: Colony, x: number, y: number, z: number, w: number, h: number
   box(x - w * 0.26, y + h * 0.61, z + d / 2 + 0.011, Math.min(0.18, w * 0.21), 0.025, 0.009, ink);
 }
 
-export function furnishing(c: Colony, type: Fitting, [x, z, w, d, , h]: Solid, room: Room, floor = 0, lit = true) {
+// Local +z faces the soldier. Turn the panel, its lock and its markings around
+// the same pin, including on sites mirrored by siteFrame.
+function hinged(c: Colony, axis: number, face: number, angle: number) {
+  if (!angle) return c;
+  const sin = Math.sin(angle),
+    cos = Math.cos(angle);
+  const point = (x: number, y: number, z: number): Point => [
+    axis + cos * (x - axis) - sin * (z - face),
+    y,
+    face + sin * (x - axis) + cos * (z - face),
+  ];
+  const box: Colony['box'] = (x, y, z, w, h, d, ink, spin = 0, pitch, roll) =>
+    c.box(...point(x, y, z), w, h, d, ink, spin + angle, pitch, roll);
+  const bar: Colony['bar'] = (a, b, r, ink, count) => c.bar(point(...a), point(...b), r, ink, count);
+  return { box, bar };
+}
+
+// The metal case has a real recess. Leave room for the door and wheel in
+// front of the shelves, and for the search lamp on the stationary header.
+function casing(c: Colony, x: number, h: number, z: number, w: number, d: number, vault: boolean) {
+  const ink = vault ? coal : frame;
+  const back = z - (d - 0.06) / 2;
+  c.box(x, h / 2, back, w, h, 0.06, ink);
+  const inside = w - 0.16;
+  for (const s of sides) c.box(x + (s * (w - 0.08)) / 2, h / 2, z + 0.03, 0.08, h, d - 0.06, ink);
+  c.box(x, h - 0.09, z + 0.03, inside, 0.18, d - 0.06, ink);
+  c.box(x, 0.045, z + 0.03, inside, 0.09, d - 0.06, ink);
+  c.box(x, h / 2, back + 0.031, inside, h - 0.18, 0.003, 0x10171b);
+  for (const at of vault ? [0.441] : [h / 3, (h * 2) / 3]) {
+    c.box(x, at, z - 0.035, inside, 0.038, d - 0.19, steel);
+    c.box(x, at, z + d / 2 - 0.126, inside, 0.045, 0.012, trim);
+  }
+}
+
+// Ordinary buildings draw the full fixture once. Expedition rooms cache its
+// body and move the original doors and drawers with the owner's search.
+export function furnishing(
+  c: Colony,
+  type: Fitting,
+  [x, z, w, d, , h]: Solid,
+  room: Room,
+  floor = 0,
+  lit = true,
+  part?: 'frame' | { open: number; empty: boolean },
+) {
+  const body = typeof part !== 'object';
+  const travel = body ? 0 : part.open;
   const { box, bar, paint, accent } = c;
   const face = z + d / 2,
     back = z - d / 2,
@@ -76,7 +122,7 @@ export function furnishing(c: Colony, type: Fitting, [x, z, w, d, , h]: Solid, r
   const fabric = cloth[Math.floor(roll() * cloth.length)]!;
   const live = lit && roll() < 0.73;
   // A contact shadow and plinth stop hardware floating on polished flooring.
-  box(x, 0.008, z, w + 0.08, 0.016, d + 0.075, 0x272e30);
+  if (body) box(x, 0.008, z, w + 0.08, 0.016, d + 0.075, 0x272e30);
   switch (type) {
     case 'partition': {
       const half = w / 2;
@@ -324,12 +370,24 @@ export function furnishing(c: Colony, type: Fitting, [x, z, w, d, , h]: Solid, r
       }
       return;
     }
-    case 'desk':
+    case 'desk': {
+      if (!body) {
+        const slide = travel * 0.48;
+        if (slide > 0) {
+          box(x + 0.46, 0.675, face + slide / 2, 0.67, 0.024, slide, coal);
+          for (const side of sides) box(x + 0.46 + side * 0.32, 0.75, face + slide / 2, 0.028, 0.15, slide, frame);
+          if (!part.empty) box(x + 0.41, 0.707, face + slide * 0.55, 0.326, 0.04, slide * 0.6, paper, 0.02);
+        }
+        box(x + 0.46, 0.77, face + slide, 0.71, 0.22, 0.12, steel);
+        box(x + 0.46, 0.78, face + 0.09 + slide, 0.25, 0.05, 0.07, bone);
+        return;
+      }
       box(x, h / 2, z, w - 0.19, h, d - 0.12, 0x665946);
       box(x, h, z, w, 0.1, d, trim);
       box(x - 0.38, h + 0.23, z - 0.13, 0.68, 0.45, 0.13, coal);
       box(x - 0.38, h + 0.22, z - 0.055, 0.56, 0.31, 0.03, glazed(0x315757));
       for (let i = 0; i < 3; i++) {
+        if (part === 'frame' && i === 2) continue;
         box(x + 0.46, 0.27 + i * 0.25, face, 0.71, 0.22, 0.12, steel);
         box(x + 0.46, 0.28 + i * 0.25, face + 0.09, 0.25, 0.05, 0.07, bone);
         if (live) box(x - 0.448, h + 0.298 - i * 0.067, z - 0.034, 0.33 - i * 0.064, 0.022, 0.009, screen);
@@ -339,45 +397,98 @@ export function furnishing(c: Colony, type: Fitting, [x, z, w, d, , h]: Solid, r
       for (const s of sides) box(x - 0.504 + s * 0.29, 0.46, face - 0.018, 0.042, 0.87, 0.112, steel);
       shift(c, x + 0.319, h + 0.053, z + 0.01, 0.115);
       return;
+    }
     case 'safe': {
-      box(x, h / 2, z, w, h, d, coal);
-      box(x, h / 2, face, w - 0.2, h - 0.23, 0.12, steel);
-      bar([x, h / 2, face], [x, h / 2, face + 0.15], 0.21, frame, 8);
-      for (const a of [-0.64, 0.64]) box(x, h / 2, face + 0.17, 0.56, 0.07, 0.06, trim, 0, 0, a);
-      bar([x, h / 2, face + 0.152], [x, h / 2, face + 0.231], 0.068, leather, 7);
+      if (body) {
+        if (part === 'frame') casing(c, x, h, z, w, d, true);
+        else c.box(x, h / 2, z, w, h, d, coal);
+        for (const sign of sides) {
+          c.bar(
+            [x - 0.474, 0.486 + sign * 0.259, face + 0.056],
+            [x - 0.474, 0.676 + sign * 0.259, face + 0.056],
+            0.056,
+            trim,
+            6,
+          );
+          c.box(x + sign * 0.48, top + 0.017, z, 0.078, 0.25, d + 0.054, frame);
+        }
+        if (part === 'frame') return;
+      } else if (!part.empty) {
+        c.box(x + 0.07, 0.556, z, 0.37, 0.19, 0.414, leather);
+        c.box(x + 0.07, 0.556, z, 0.105, 0.192, 0.426, bone);
+      }
+      const door = hinged(c, x - 0.474, face, Math.max(0, travel - 0.2) * 1.58);
+
+      door.box(x, h / 2 - (part ? 0.035 : 0), face, w - 0.2, h - (part ? 0.3 : 0.23), 0.12, steel);
+      door.bar([x, h / 2, face], [x, h / 2, face + 0.15], 0.21, frame, 8);
+      for (const a of [-0.64, 0.64])
+        door.box(x, h / 2, face + 0.17, 0.56, 0.07, 0.06, trim, 0, 0, a + Math.min(1, travel * 5) * 0.73);
+      door.bar([x, h / 2, face + 0.152], [x, h / 2, face + 0.231], 0.068, leather, 7);
       const u = x + 0.349;
-      box(u, 0.527, face + 0.064, 0.161, 0.321, 0.047, ink);
+      door.box(u, 0.527, face + 0.064, 0.161, 0.321, 0.047, ink);
       for (let j = 0; j < 4; j++)
         for (const s of [-1, 0, 1])
-          box(u + s * 0.043, 0.424 + j * 0.063, face + 0.093, 0.032, 0.047, 0.017, j === 0 && s === 1 ? rust : bone);
-      for (const s of sides) {
-        bar([x - 0.474, 0.486 + s * 0.259, face + 0.056], [x - 0.474, 0.676 + s * 0.259, face + 0.056], 0.056, trim, 6);
-        box(x + s * 0.48, top + 0.017, z, 0.078, 0.25, d + 0.054, frame);
-      }
+          door.box(
+            u + s * 0.043,
+            0.424 + j * 0.063,
+            face + 0.093,
+            0.032,
+            0.047,
+            0.017,
+            j === 0 && s === 1 ? rust : bone,
+          );
       return;
     }
     case 'cabinet':
     case 'locker': {
-      box(x, h / 2, z, w, h, d, frame);
-      for (const s of sides) {
-        const u = x + s * w * 0.24;
-        box(u, h / 2, face, w * 0.45, h - 0.14, 0.08, type === 'locker' ? paint : steel);
-        box(x + s * 0.12, h * 0.47, face + 0.07, 0.05, 0.29, 0.07, trim);
-        if (type === 'locker')
-          for (let i = 0; i < 3; i++) box(u, top - 0.16 - i * 0.09, face + 0.05, w * 0.28, 0.04, 0.03, coal);
-        else {
-          box(u, top - 0.24, face + 0.05, w * 0.35, 0.35, 0.03, glazed(0x394a4c));
-          for (let j = 0; j < 3; j++)
-            box(u + 0.135 * (j - 1), top - 0.294, face + 0.071, 0.097, 0.136 + j * 0.038, 0.018, 0x627773);
+      if (body) {
+        if (part === 'frame') return casing(c, x, h, z, w, d, false);
+        box(x, h / 2, z, w, h, d, frame);
+      } else if (!part.empty) {
+        for (let i = 1; i <= 2; i++) {
+          const at = (h * i) / 3;
+          const u = x + (i === 1 ? -1 : 1) * 0.16;
+          box(u, at + 0.13, z + 0.055, 0.188, 0.22, 0.28, type === 'locker' ? leather : bone);
+          box(u, at + 0.14, z + 0.055, 0.19, 0.047, 0.296, type === 'locker' ? trim : rust);
         }
-        for (const y of [0.27, h - 0.244]) box(x + s * w * 0.464, y, face + 0.032, 0.042, 0.158, 0.047, trim);
-        box(u, 0.29, face + 0.044, w * 0.28, 0.068, 0.023, coal);
-        box(u, 0.29, face + 0.056, w * 0.22, 0.024, 0.011, trim);
+      }
+      const panel = (s: number) =>
+        hinged(
+          c,
+          x + s * w * 0.464,
+          face,
+          -s * (type === 'locker' ? 1.18 : 1.34) * Math.max(0, travel - (s === 1 ? 0.12 : 0)),
+        );
+
+      for (const s of sides) {
+        const door = panel(s);
+        const u = x + s * w * 0.24;
+        door.box(
+          u,
+          h / 2 - (part ? 0.06 : 0),
+          face,
+          w * 0.45,
+          h - (part ? 0.26 : 0.14),
+          0.08,
+          type === 'locker' ? paint : steel,
+        );
+        door.box(x + s * 0.12, h * 0.47, face + 0.07, 0.05, 0.29, 0.07, trim);
+        if (type === 'locker')
+          for (let i = 0; i < 3; i++) door.box(u, top - 0.16 - i * 0.09, face + 0.05, w * 0.28, 0.04, 0.03, coal);
+        else {
+          door.box(u, top - 0.24, face + 0.05, w * 0.35, 0.35, 0.03, glazed(0x394a4c));
+          for (let j = 0; j < 3; j++)
+            door.box(u + 0.135 * (j - 1), top - 0.294, face + 0.071, 0.097, 0.136 + j * 0.038, 0.018, 0x627773);
+        }
+        for (const y of [0.27, h - 0.244]) door.box(x + s * w * 0.464, y, face + 0.032, 0.042, 0.158, 0.047, trim);
+        door.box(u, 0.29, face + 0.044, w * 0.28, 0.068, 0.023, coal);
+        door.box(u, 0.29, face + 0.056, w * 0.22, 0.024, 0.011, trim);
       }
       const label = x + (roll() < 0.5 ? -1 : 1) * w * 0.278;
-      box(label, h * 0.574, face + 0.046, 0.32, 0.18, 0.018, bone);
+      const door = panel(label > x ? 1 : -1);
+      door.box(label, h * 0.574, face + 0.046, 0.32, 0.18, 0.018, bone);
       for (let j = 0; j < 6; j++)
-        box(label - 0.103 + j * 0.039, h * 0.574, face + 0.057, roll() < 0.5 ? 0.011 : 0.023, 0.126, 0.009, ink);
+        door.box(label - 0.103 + j * 0.039, h * 0.574, face + 0.057, roll() < 0.5 ? 0.011 : 0.023, 0.126, 0.009, ink);
       return;
     }
   }

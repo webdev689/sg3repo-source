@@ -1,6 +1,7 @@
 // The mission at a landing site, as whoever chooses it, the page that flies it and the room that runs it all make it:
 // the same kind, difficulty and seed give the same ground wherever they are made.
 import { type MakeGround, type Planned, sameGarrison, sameTerrain, type Spot } from '../../../../shared/rooms/rally.ts';
+import { expeditionGround, type ExpeditionGround } from './expeditionGround.ts';
 import { conquestGround } from './conquestGround.ts';
 import { planConquest, type ConquestPlan } from './conquestPlan.ts';
 import { holdGround, holdRegion, type HoldGround } from './holdGround.ts';
@@ -12,6 +13,7 @@ import { dropAt, firstDrop, planSortie, type SortiePlan } from './sortiePlan.ts'
 
 /** A mission ready to be flown, but for where the squad lands. */
 export type Surveyed = { readonly level: number; readonly seed: number } & (
+  | { readonly kind: 'expedition'; readonly ground: ExpeditionGround }
   | { readonly kind: 'open'; readonly plan: SortiePlan }
   | { readonly kind: 'conquest'; readonly plan: ConquestPlan }
   | { readonly kind: 'hold'; readonly ground: HoldGround }
@@ -51,6 +53,10 @@ function afresh({ at, kind, level, day, won, cause }: Omit<Planned, 'drop'>): Su
   if (!site) throw new Error(`nobody lands at ${at}`);
   const { province, shape } = site;
   if (last?.at !== at) last = { at };
+  if (kind === 'expedition') {
+    const seed = missionSeed(site, day, won);
+    return { kind, level, seed, ground: expeditionGround(province, seed, level, at) };
+  }
   if (kind === 'hold') {
     const region = (last.walled ??= holdRegion(province, site.seed));
     return { kind, level, seed: site.seed, ground: holdGround(region, level, cause?.field) };
@@ -62,13 +68,15 @@ function afresh({ at, kind, level, day, won, cause }: Omit<Planned, 'drop'>): Su
   return { kind, level, seed, plan: planConquest(region, seed, level, cause.sides) };
 }
 
-/** The land of the mission last made. */
+/** The land of the mission last made, if it is fought outdoors. */
 export const surveyed = (): Region | undefined =>
-  kept && (kept.made.kind === 'hold' ? kept.made.ground : kept.made.plan).region;
+  kept && kept.made.kind !== 'expedition'
+    ? ('ground' in kept.made ? kept.made.ground : kept.made.plan).region
+    : undefined;
 
 /** The ground of a mission for a squad that asked to land at `drop`, or anywhere. */
 export function groundFor(made: Surveyed, drop: Spot | null): MissionGround {
-  if (made.kind === 'hold') return made.ground;
+  if ('ground' in made) return made.ground;
   if (made.kind === 'conquest') return conquestGround(made.plan, made.seed, drop);
   return sortieGround(made.plan, made.seed, drop ? dropAt(made.plan, drop) : firstDrop(made.plan));
 }

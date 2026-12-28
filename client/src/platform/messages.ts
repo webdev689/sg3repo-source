@@ -4,6 +4,7 @@ import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
 import type { BriefingChoice, BriefingSaid } from './briefing.ts';
 import type { CommanderProgress } from '../../../shared/crew/commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
+import type { EvidenceSaid } from './fieldEvidence.ts';
 import type { CrewAsk, CrewSaid, Enlist } from './crewSaid.ts';
 import type { DesktopAsk } from './desktop.ts';
 import type { FoundryMenu, FoundryFilm } from './foundry.ts';
@@ -78,6 +79,9 @@ export interface BlurbLine {
 /** A point on the ground, [x, z], metres. */
 export type Spot = readonly [x: number, z: number];
 
+/** What the sound round the player comes back off. */
+export type Reflection = 'duct' | 'steel' | 'hold' | 'tunnel' | 'stone' | 'chamber';
+
 /** Where the player hears from: their feet, and the way they look. */
 export interface Ear {
   readonly x: number;
@@ -112,6 +116,7 @@ export type ScoreCommand =
       /** How many times its own speed. A gun's reload comes sooner or later by it, and is not pitched. */
       readonly rate?: number;
     }
+  | { readonly kind: 'reflections'; readonly mode: Reflection | null }
   | { readonly kind: 'ear'; readonly ear: Ear }
   /** The guns in play have these sounds: they are readied before the first is heard. */
   | { readonly kind: 'guns'; readonly names: readonly string[] }
@@ -189,6 +194,7 @@ export interface GunCarried extends Gun {
 
 /** The pack of the soldier played, and what they search, which `label` names. */
 export interface CargoView extends FieldCargo {
+  readonly paper?: readonly [source: string, text: string];
   readonly label: string;
   /** Every grenade to throw and which is next, and the Medpatches issued, by bin: a Company's mission changes them
    *  under an open menu. */
@@ -472,6 +478,7 @@ export type MenuSaid =
   | ChatAnswer
   | Enlist
   | CrewSaid
+  | EvidenceSaid
   | { readonly kind: 'envoy'; readonly data: EnvoyMenu | null }
   | { readonly kind: 'briefing'; readonly said: BriefingSaid | null }
   /** Opens `menu`, in place of any open, with the settings as the game has them; null closes the menu. */

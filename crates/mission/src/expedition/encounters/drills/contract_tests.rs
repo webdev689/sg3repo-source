@@ -1,0 +1,179 @@
+//! Run the input path on a flat court with no door solids. Restore in the
+//! middle of every hold and compare the two copies after finishing the work.
+use super::*;
+use crate::expedition::{Incident, Use};
+
+#[test]
+fn simultaneous_armory_holds_pay_only_the_operator_and_share_one_crate() {
+    use crate::profile::Profile;
+    use crate::squad::{Commander, Manifest};
+    use crate::worlds::Worlds;
+    let (mut job, mut field) = court(1, &[]);
+    job.incident = Incident::plan(111, Some([0., -24.]));
+    let commanders = ["Kestrel", "Marlow", "Pike", "Wren"].map(|alias| {
+        let mut profile = Profile::new_file();
+        profile.alias = alias.into();
+        profile.starter = Some(Gun::Jovian);
+        Commander { profile, options: Options::default(), kit: Loadout::new(Gun::Jovian, 0, 0) }
+    });
+    let manifest = Manifest {
+        cargo: None,
+        commanders: commanders.into(),
+        mates: Vec::new(),
+        soldiers: Vec::new(),
+        worlds: Worlds::default(),
+    };
+    let land = *field.land.take().expect("court");
+    let mut run =
+        Run::company(land, Operation::Expedition(Box::new(job.clone())), &manifest, 7).expect("four commanders");
+    let packs = [r#"{"width":2,"height":2,"items":[]}"#; SEATS].join(",");
+    let money = r#"{"id":"c","kind":"credits","count":1,"width":1,"height":1,"tier":0,"yield":[1,0,0]}"#;
+    let cargo = format!(r#"{{"packs":[{packs}],"weapons":[],"supplies":[{money}]}}"#);
+    job.finds.load(&crate::json::parse(&cargo).expect("stock"), &[0, 1, 2, 3]).expect("packs");
+    for seat in 0..SEATS {
+        run.as_commander(seat, |run| {
+            [run.player.x, run.player.z] = job.relay;
+            run.player.motion.height = DECK;
+            assert_eq!(job.offers(run), Some(Use::Site(12)));
+        });
+    }
+    // Seat two reaches the controls half a second ahead of the others.
+    for tick in 0..180 {
+        for seat in 0..SEATS {
+            run.as_commander(seat, |run| job.work(run, seat == 2 || tick >= 30, 1. / 60.));
+        }
+    }
+    assert_eq!(job.incident.contract.phase, 1);
+    for seat in 0..SEATS {
+        let expected = if seat == 2 { 35 } else { 0 };
+        assert_eq!(job.finds.spares(seat, "credits"), [expected, 0, 0]);
+        run.as_commander(seat, |run| {
+            assert!(run.collect_supplies());
+            assert!(!run.collect_supplies());
+            assert_eq!(job.offers(run), None);
+        });
+    }
+}
+
+#[test]
+fn a_late_soldier_can_open_freight_after_the_call_without_restarting_the_job() {
+    for closing in [false, true] {
+        let (mut job, mut run) = court(4, &[(0, [-22., DECK, 0.], [0.5, 3.5, 5.], 0.)]);
+        job.incident = Incident::plan(119, Some([0., -24.]));
+        job.incident.contract.phase = 2;
+        job.incident.copied = true;
+        job.exit.unlock();
+        job.exit.call();
+        if closing {
+            assert!(!job.exit.tick(60.));
+        }
+        let before = job.exit;
+        [run.player.x, run.player.z] = job.roll;
+        assert_eq!(job.offers(&run), None);
+        [run.player.x, run.player.z] = job.release;
+        assert_eq!(job.offers(&run), Some(Use::Site(33)));
+        for _ in 0..180 {
+            job.work(&mut run, true, 1. / 60.);
+        }
+        assert!(job.shortcut);
+        assert_eq!(job.exit, before);
+        assert_eq!(job.incident.contract.phase, 2);
+        assert_eq!(job.offers(&run), None);
+    }
+}
+
+#[test]
+fn the_growth_clock_skips_sealed_openings_and_stops_before_the_relay() {
+    use crate::json::{Text, Writer, parse};
+    let clock = |job: &Expedition, run: &Run| {
+        let mut text = Text::default();
+        let mut out = Writer::new(&mut text);
+        out.open("", "{");
+        job.write_contract(&mut out, None, run);
+        out.close("}");
+        let state = parse(&text.0).expect("contract snapshot");
+        state.get("contract").and_then(|part| part.get("clock")).and_then(|part| part.number()).expect("clock")
+    };
+    for (level, gap) in [52., 46., 40., 35., 30.].into_iter().enumerate() {
+        let (mut job, mut run) = court(1, &[]);
+        job.level = level;
+        job.incident = Incident::plan(120, Some([0., -24.]));
+        job.incident.copied = true;
+        assert_eq!(clock(&job, &run), gap);
+        job.contract_act(&mut run, 23);
+        assert_eq!(clock(&job, &run), gap * 2.);
+        job.contract_tick(&mut run, gap);
+        assert_eq!(clock(&job, &run), gap);
+        assert!(job.warning.is_none());
+        job.contract_act(&mut run, 25);
+        assert_eq!(clock(&job, &run), gap);
+        job.contract_act(&mut run, 24);
+        assert_eq!(clock(&job, &run), 0.);
+        assert_eq!(job.exit.phase, Exit::Locked);
+        [run.player.x, run.player.z] = job.relay;
+        assert_eq!(job.offers(&run), Some(Use::Site(26)));
+    }
+}
+
+#[test]
+fn restored_work_stays_in_step_for_every_party_and_threat() {
+    for (kind, seed, route) in [
+        (1, 109, &[1, 2, 4][..]),
+        (2, 112, &[6, 7, 8]),
+        (3, 110, &[9, 10, 11]),
+        (4, 111, &[13, 14, 15]),
+        (5, 115, &[18, 16, 17, 19]),
+        (6, 117, &[20, 21, 22]),
+        (7, 120, &[24, 25, 23, 26]),
+        (8, 119, &[27, 28, 29, 30]),
+    ] {
+        for level in 0..5 {
+            for crew in 1..=4 {
+                let (mut job, mut run) = court(crew, &[]);
+                job.level = level;
+                let panel = [0., -24.];
+                job.incident = Incident::plan(seed, Some(panel));
+                assert_eq!(job.incident.contract.kind, kind);
+                job.incident.copied = true;
+                job.incident.intake = true;
+                job.shortcut = true;
+                job.recorder = [-15., -15.];
+                for &id in route {
+                    let target = match id {
+                        1 | 5 | 12 | 16 | 20 | 26 | 27 => job.relay,
+                        2 | 7 | 10 | 15 | 18 | 23 | 29 => job.roll,
+                        4 | 14 | 21 | 24 | 28 => job.release,
+                        6 | 9 | 13 | 17 | 25 => panel,
+                        _ => job.recorder,
+                    };
+                    run.player.x = target[0];
+                    run.player.z = target[1];
+                    job.work(&mut run, false, 1. / 60.);
+                    job.contract_tick(&mut run, 1. / 60.);
+                    assert_eq!(job.offers(&run), Some(Use::Site(id)), "{seed} {level} {crew} {id}");
+                    for _ in 0..18 {
+                        job.work(&mut run, true, 1. / 60.);
+                    }
+                    let (mut restored, mut remote) = (job.clone(), run.clone());
+                    for _ in 0..270 {
+                        job.work(&mut run, true, 1. / 60.);
+                        restored.work(&mut remote, true, 1. / 60.);
+                    }
+                    assert_eq!(job, restored);
+                    // Idle squad steering uses NaN sentinels. Compare the transmitted state
+                    // as well as the authoritative work, which includes timers and rewards.
+                    assert_eq!(run.state_json(), remote.state_json(), "{seed} {level} {crew} {id}");
+                    if id == 2 {
+                        for _ in 0..620 {
+                            job.contract_tick(&mut run, 1. / 60.);
+                        }
+                    }
+                    if id == 28 {
+                        assert_eq!(job.exit.phase, Exit::Ready);
+                    }
+                }
+                assert_eq!(job.exit.phase, Exit::Ready);
+            }
+        }
+    }
+}

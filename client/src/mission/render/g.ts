@@ -21,11 +21,14 @@ export interface Soil {
 /** A picture a tile or a sprite shows: one texture each, drawn with nearest sampling, its top row at v=0. */
 export type Picture = OffscreenCanvas;
 
-/** Immutable local triangles, eight floats per vertex: xyz, RGB multiplier, UV.
+/** Local triangles, eight floats per vertex: xyz, RGB multiplier, UV.
  *  Reuse a part by identity so all its poses share one GPU buffer. */
 export interface Model {
   readonly texture: Picture;
   readonly vertices: Float32Array;
+  /** An articulated surface reuses one buffer. Update its revision once before drawing its new pose.
+   * Its conservative local bounds include every stance. Other models remain immutable. */
+  readonly stream?: { readonly low: Point; readonly high: Point; revision: number };
 }
 
 /** How far gone each side of a driven vehicle is, how dirty it is, which vehicle it is and which part (`WORN`). */
@@ -134,7 +137,16 @@ export interface G {
   ): void;
   rod(p: Point, q: Point, r: number, color: Colour, sides?: number): void;
   /** An optional normalised texture rectangle keeps many animated cells or terrain pieces in one batch. */
-  tile(canvas: Picture, p: Point, q: Point, r: Point, s: Point, uv?: readonly [number, number, number, number]): void;
+  tile(
+    canvas: Picture,
+    p: Point,
+    q: Point,
+    r: Point,
+    s: Point,
+    uv?: readonly [number, number, number, number],
+    /** Positive virtual distance behind an upright observation window. UV then gives metres from the horizon centre. */
+    beyond?: number,
+  ): void;
   /** A billboard `w`×`h` standing at its foot; with `deck`, the strip below the deck's height is drawn at the depth
    *  where the eye's ray meets the deck, so claws reaching toward the camera stay in front of the floor. A `Bed` is a
    *  deck that leans, and what lies on one is laid along it. */
@@ -202,6 +214,8 @@ export interface Overhead {
 
 /** What an outdoor region draws on besides: open ground, its light and slope blended between a triangle's corners. */
 export interface FieldG extends G {
+  /** The two nearest openings that admit light onto a gallery floor. */
+  aperture?(slot: 0 | 1, projection: Float32Array): void;
   /** The vessels in orbit over it, from this frame on. */
   overhead(ships: readonly Overhead[]): void;
   /** What a strike's picture is made of, in a mission. */

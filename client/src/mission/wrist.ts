@@ -138,7 +138,7 @@ export class Wrist {
       return true;
     }
     if (key !== 'up' && key !== 'focusA' && key !== 'down' && key !== 'focusB') return false;
-    if (run.sortie || run.conquest) {
+    if (run.sortie || run.conquest || run.expedition) {
       const picked = listed(run, this.target, key === 'down' || key === 'focusB');
       if (picked === undefined) return false;
       this.tap = 0;

@@ -10,6 +10,7 @@ import type { Finds, FoundThing } from '../../rules/operation.ts';
 import { goodsName } from '../../platform/itemFacts.ts';
 import { lootColor, lootName, lootTier } from '../../platform/loot.ts';
 import { mountedIcon } from '../arms/pickup.ts';
+import { sealed } from '../operations/searchMotion.ts';
 import { searchPoint } from '../operations/searchPlaces.ts';
 import { g, field, near, prefs, profile, run, type Field } from './frame.ts';
 import { relief } from './level.ts';
@@ -41,10 +42,14 @@ const supplyName = (kind: SupplyKind) =>
   kind === 'medkit' ? lootName({ kind, tier: 0 }) : kind === 'repairTool' ? utilities.repairTool : throwables[kind];
 
 export function searchPrompt(one: FoundThing, maker?: Foundry) {
+  if (sealed(one)) {
+    const clue = one.seals === 1 ? 'locker' : one.seals === 2 ? 'desk' : 'desk and locker';
+    return 'Vault locked · Search the ' + clue;
+  }
   if (one.container)
     return (
       (one.searched ? 'Reopen ' : 'Search ') +
-      one.container +
+      (one.cache === 'vault' ? 'crew vault' : one.cache === 'hold' ? 'hidden tray' : one.container) +
       (one.storey === undefined ? '' : ' · Floor ' + (one.storey + 1))
     );
   // The original loose pile can now be a different item, including materials from a field dismantle.
@@ -146,25 +151,33 @@ export function drawFinds(finds: Finds['finds']) {
     const { x, z, taken, item, container } = one;
     const { kind, count } = item ?? one;
     const distance = near(x, z);
-    if (container) {
-      if (distance < 64) {
+    // A loose gun can become a parcel when dismantled. It still has the
+    // same source index and hold clock, including after reopening the bag.
+    if (!container && (taken !== null || distance >= seen)) continue;
+    if (container || bagged(kind)) {
+      if (distance < (container ? 64 : seen)) {
         if (one.y !== undefined && !one.target && Math.abs((run.p.motion?.height ?? relief(x, z)) - one.y) >= 1.5)
           continue;
         const part = field && fitting(field, one);
         if (one.solid !== undefined && part === null) continue;
         // Anchor the lamp to the cabinet itself. A slope, pavement or blast can move the floor in front.
-        drawStore(g, one, part ? part.y - part.h / 2 : (one.y ?? relief(x, z)), part !== null);
+        const state = run.expedition;
+        const held =
+          one.target && !prefs.steady && state?.use?.does === 'take' ? state.use.held / state.use.seconds : 0;
+        drawStore(
+          g,
+          container ? one : { ...one, container: 'satchel', searched: true },
+          part ? part.y - part.h / 2 : (one.y ?? relief(x, z)),
+          part !== null,
+          held,
+          state?.cargo?.index === id,
+        );
       }
       continue;
     }
-    if (taken !== null || distance >= seen) continue;
     const model = foundModel(one, foundry()),
       art = model && mountedIcon(model, 0, undefined);
     const span = (item?.variant ?? 0) >= 8 ? 0.68 : 1.16;
-    if (bagged(kind)) {
-      drawStore(g, { ...one, container: 'satchel' }, relief(x, z), true);
-      continue;
-    }
     lying.push({
       id,
       kind,

@@ -20,7 +20,8 @@ interface Named extends Point {
   readonly name: string;
 }
 export type BriefJob =
-  | (Named & { readonly task: 'machine' | 'hold' })
+  | (Named & { readonly task: 'contract'; readonly action: string; readonly mode?: 'choice' | 'extra' })
+  | (Named & { readonly task: 'machine' | 'hold' | 'relay' | 'roll' | 'recorder' | 'circuit' | 'feed' | 'transmit' })
   | (Point & { readonly task: 'nest'; readonly nests: number; readonly size: CampSize })
   | (Named & { readonly task: 'carry'; readonly to: Named });
 export interface BriefPost extends Named {
@@ -32,6 +33,15 @@ export interface BriefMap {
   /** The local force and its situation, as surveyed for this mission. */
   readonly field?: FieldOrder;
   readonly kind: MissionKind;
+  readonly interior?: {
+    name: string;
+    site: string;
+    rooms: number;
+    district?: string;
+    floors?: number;
+    sequence?: number;
+    contract?: { title: string; summary: string; note: string };
+  };
   readonly level: number;
   readonly picture: ImageBitmap;
   /** The corner of the ground the picture starts at, and the metres it is across. */
