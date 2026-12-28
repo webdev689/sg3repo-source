@@ -299,6 +299,12 @@ test('the return arrow follows the camera on foot and the soldier on the wrist, 
         setFrame({ ...frame, run: { ...run, works: [] } } as unknown as Frame);
         returnWarning(wrist);
         assert.ok(origins[0]![1]! + 34 <= 216 + edge.y - 55, 'over the arc of a hit from ahead');
+        origins.length = 0;
+        const theater = { event: 2, started: 60, target: 0, x: 0, z: 0 };
+        const conquest = { theater, t: 62, won: null, outcome: null };
+        setFrame({ ...frame, run: { ...run, p: { ...p, x: 3, z: 0 }, works: [], conquest } } as unknown as Frame);
+        returnWarning(wrist);
+        assert.ok(origins[0]![1]! > strikeBottom(), 'under the arrow out of a Fleetfall');
         setFrame(frame as unknown as Frame);
       }
       labels.length = 0;
