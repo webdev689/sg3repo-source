@@ -253,11 +253,14 @@ impl Conquest {
     /// Whom a gun goes for: whoever it sees nearest, and another vehicle before anybody on foot.
     fn finds(&self, run: &Run, car: &Vehicle, crew: &Crew) -> Option<Mark> {
         let tank = car.frame == Frame::Meerkat;
-        let mut all: Vec<(f64, Mark)> = Vec::new();
+        let mut marks = Vec::new();
+        let mut order = Vec::new();
         let mut adds = |share: f64, at: [f64; 2], mark: Mark| {
             let far = apart(at, [car.x, car.z]);
             if far < sight(car.frame) {
-                all.push((far * share * if crew.mark == Some(mark) { KEEPS } else { 1. }, mark));
+                let cost = far * share * if crew.mark == Some(mark) { KEEPS } else { 1. };
+                order.push((cost, marks.len()));
+                marks.push(mark);
             }
         };
         for other in run.vehicles.iter().filter(|other| other.alive() && other.hostile != car.hostile) {
@@ -271,8 +274,10 @@ impl Conquest {
                 adds(if tank { 0.7 } else { 0.8 }, [x, z], Mark::Squad(slot));
             }
         }
-        all.sort_by(|a, b| a.0.total_cmp(&b.0));
-        all.into_iter().map(|(_, mark)| mark).find(|&mark| self.in_sights(run, car, crew.side, mark).is_some())
+        // Use the same ordering as the driver. Breaking ties by insertion index
+        // preserves the original stable order without a separate sort in the Wasm.
+        crate::maths::nearest_first(&mut order);
+        order.into_iter().map(|(_, i)| marks[i]).find(|&mark| self.in_sights(run, car, crew.side, mark).is_some())
     }
 
     /// One round of a Panther's burst: at whoever of the squad its line passes, and by chance at a soldier.
