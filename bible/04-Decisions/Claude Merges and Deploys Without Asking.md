@@ -34,7 +34,7 @@ round of checks whenever `main` has moved:
 
 | Call | Where |
 |---|---|
-| A pull request still holds each change, and a merge still waits for CI on its head. | `CLAUDE.md`, [[Integrating a ChatGPT Pull Request]] |
+| A pull request still holds each change, or all that are ready at once ([[Pull Requests That Are Ready Go In Together]]), and a merge still waits for CI on its head. | `CLAUDE.md`, [[Integrating a ChatGPT Pull Request]] |
 | Each merge's deploy is checked live once it runs, as before. | [[Deploying]] |
 
 Links: [[Everything Merges and Deploys]], [[ChatGPT Builds, and Claude Integrates Its Pull Requests]],
