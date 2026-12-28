@@ -98,10 +98,9 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   table use the same handgun sprite motion from `page/src/live.js` for ready fire. The muzzle follows each exposure.
   A long gun is shifted.
 - **First-person reloads** step at the Honorblade's 15 pictures a second ([[Melee Attacks Look Choppier]]), over the
-  time the fitted weapon takes in the rules. Each gun's reload is drawn to the Armory's own sounds of it. The sounds
-  keep the reload's own length, each at its own pitch (`game/reloadTrack.ts`), so a magazine is heard as it seats
-  however quick the reload is. The Marshal's is one recording and keeps its own. Third-person actors use their original
-  clocks.
+  time the fitted weapon takes in the rules. Each gun's reload is drawn to the sounds it had in the Armory's own kit.
+  Its recording now ([[Every Gun and Ordnance Weapon Has Recorded Sounds of Its Own]]) keeps the reload's own length at
+  its own pitch (`page/quickened.ts`), however quick the reload is. Third-person actors use their original clocks.
 - **What is left in a Jovian gun shows on the lit strip along its back.** It goes dark from the back forward as the gun
   fires, and the reload lights it again.
 - **Armory exchanges** use the existing Use action. The room keeps one empty mount for the primary,

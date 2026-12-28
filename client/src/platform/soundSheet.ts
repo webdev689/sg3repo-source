@@ -24,8 +24,8 @@ export interface Note {
 }
 
 export interface Sound {
-  /** Its recording: the owner's Freesound pick of that name, or else the take of that name in the mixes. None where
-   *  code builds the sound of several. */
+  /** Its recording: a gun's own (`guns/`), the owner's Freesound pick of that name, or else the take of that name in
+   *  the mixes. None where code builds the sound of several. */
   readonly recording?: string;
   /** Where it has several takes, how much over `level` each plays, dB, so the ear hears them alike. The second's name
    *  is its recording's and `.2`, and so on. Each time another plays, and all of them before any again. */
@@ -74,9 +74,12 @@ export const soundsOn = (ground?: Ground): string[] =>
 /** What a sound the sheet does not name plays by. */
 const PLAIN: Sound = { level: 4.82 };
 
-/** The sheet's line for the sound `name`: a fitted gun's has no frame number there, and a blade's no maker. */
+/** The sheet's line for the sound `name`: a blade's has no maker there. */
 export const soundOf = (name: string): Sound =>
-  SOUNDS[name] ?? SOUNDS[name.replace(/(?:[01]|Crimson|Jovian|Saturnian|Dorset)$/, '')] ?? PLAIN;
+  SOUNDS[name] ?? SOUNDS[name.replace(/(?:Crimson|Jovian|Saturnian|Dorset)$/, '')] ?? PLAIN;
+
+/** Whether the recording `id` is one of a gun's, fetched only once such a gun is in play (`game/gunTrack.ts`). */
+export const ofGun = (id: string): boolean => id.startsWith('guns/');
 
 /** A sound inside a recorder's or a radio's line, as its script asks for it. */
 export interface Recorded {

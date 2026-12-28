@@ -39,13 +39,15 @@ test('a sound of several takes plays another each time, each at its own level on
 });
 
 test("a gun's sound and a soldier's fall with a recording of their own play it, not the kit's parts", async (t) => {
-  onSheet(t, 'fireFurrow', { recording: 'shot' }, ['shot']);
+  onSheet(t, 'fireFurrow1', { recording: 'shot', takes: [0] }, ['shot']);
   onSheet(t, 'soldierFall', { recording: 'fall', takes: [0, 0] }, ['fall', 'fall.2']);
   const { audio, load, voices, files, context } = studio();
   const score = new Score(load);
   score.unlock(audio);
   await score.ready();
   const before = voices.length;
+  score.guns(['fireFurrow1']);
+  await settle();
   score.fx('fireFurrow1');
   const shot = { actor: 6, take: 'reach', direction: 0, at: [-3, -4], gain: 0.45 } as const;
   score.aftermath(shot);

@@ -1,7 +1,8 @@
 """Hold the game's art table to ChatGPT's staged builds, and put each file the art's bucket lacks into it.
 
-The table is `client/src/platform/art.ts`: each file the game plays, the file of the staged builds it comes from, the
-SHA-256 of its bytes and its size. The art's Worker serves each by its hash, so a file once put is never put again.
+The table is `client/src/platform/art.ts`, with the guns' recordings in `gunArt.ts` beside it: each file the game plays,
+the file of the staged builds it comes from, the SHA-256 of its bytes and its size. The art's Worker serves each by its
+hash, so a file once put is never put again.
 """
 
 import argparse
@@ -27,6 +28,7 @@ else:
 
 ROOT = Path(__file__).resolve().parents[2]
 TABLE = ROOT / "client/src/platform/art.ts"
+GUNS = TABLE.with_name("gunArt.ts")
 LINE = re.compile(r"^\s*'([A-Za-z0-9./-]+)': \['([A-Za-z0-9._/-]+)', '([0-9a-f]{64})', (\d+)\],$")
 
 
@@ -162,11 +164,17 @@ def put(files, at, bucket, cache, stage):
     wrong = check(missing, stage)
     if wrong:
         raise ValueError("the staged builds do not hold " + ", ".join(wrong) + " as the art's table names them")
-    for name, source, sha, _ in missing:
+
+    def send(row):
+        name, source, sha, _ = row
         print("Putting", name, flush=True)
         target = f"{bucket}/{key(source, sha)}"
         subprocess.run(["npx", "wrangler", "r2", "object", "put", target, "--file", str(stage / source), "--remote"],
                        check=True)
+
+    # Each takes some seconds, and the guns' recordings alone are hundreds.
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(send, missing))
     lost = unserved(at, [key(source, sha) for _, source, sha, _ in missing])
     if lost:
         raise ValueError("the art does not serve " + ", ".join(lost) + " after putting it")
@@ -181,7 +189,7 @@ def main():
     parser.add_argument("--bucket", help="The art's R2 bucket, with --to")
     parser.add_argument("--cache", type=Path, help="The downloads' cache, with --to, where the stage is not there")
     args = parser.parse_args()
-    files = table(TABLE.read_text(encoding="utf-8"))
+    files = table(TABLE.read_text(encoding="utf-8") + GUNS.read_text(encoding="utf-8"))
     if args.to and (not args.bucket or not args.cache):
         parser.error("--to needs --bucket and --cache")
     # What the freesound workflow stages and sends, no kit or stage holds.

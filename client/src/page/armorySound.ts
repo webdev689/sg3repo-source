@@ -1,4 +1,5 @@
-// The authoring kit schedules a sequence of mono 24 kHz takes for each gun and blade action.
+// The blade's sounds: the authoring kit schedules a sequence of mono 24 kHz takes for each of its actions. Every gun
+// has recordings of its own in the sound sheet.
 import { ART, type ArtName } from '../platform/art.ts';
 import type { LoadAudio, Sample } from './audioBank.ts';
 import { shortly } from './scoreMixer.ts';
@@ -7,38 +8,28 @@ type Note = [id: string, ms: number, gain: number, rate: number, pan?: number];
 type Index = { takes: Record<string, [number, number]>; events: Record<string, Note[]> };
 type Emit = (sample: Sample, when: number, pan: number) => void;
 
+/** Whether `name` is a sound of what a commander holds: a fitted gun's, the Gatling's or the blade's. */
 export function armoryEvent(name: string) {
-  return /^(?:(?:fire|reload)[A-Z][a-z]+[01]|blade[A-Z]\w+(?:Crimson|Jovian|Saturnian|Dorset))$/.test(name);
+  return /^(?:(?:fire|reload)[A-Z][a-z]+(?:[01]|High|Burst)|gatling(?:Coast)?|reloadGatling|blade[A-Z]\w+(?:Crimson|Jovian|Saturnian|Dorset))$/.test(
+    name,
+  );
 }
 
-/** The owner's Freesound picks, by the part of a Dorset gun or a blade each plays for. A magazine's own two knocks
- *  cover the takes that filled the gap beside it, so those rest. */
-const PARTS: Readonly<Record<string, string>> = {
-  release: 'reload.magOut',
-  clear: '',
-  insert: '',
-  seat: 'reload.magIn',
-  return: 'reload.bolt',
-  cycle: 'reload.bolt',
-};
-const REVOLVER: Readonly<Record<string, string>> = { brass: 'reload.brass', loader: 'reload.loader' };
+/** The owner's Freesound picks, by the part of a blade's sound each plays for. */
 const BLADE: Readonly<Record<string, string>> = {
   draw: 'blade.draw',
   charge: 'blade.hum',
   sheathe: 'blade.sheathe',
   shard: 'blade.impact',
 };
-/** The pick that plays in place of the take `id`: none if it has none, '' if the take rests. */
-export function pickFor(id: string): ArtName | '' | undefined {
-  const [, gun, part = ''] = /^(Sentry|Barrage|Longwatch|Breacher|Marshal)(?:-(\w+))?$/.exec(id) ?? [];
-  const blade = /^([a-z]+)(?:Crimson|Jovian|Saturnian|Dorset)$/.exec(id)?.[1] ?? '';
-  const pick = gun ? (part ? (gun === 'Marshal' ? REVOLVER : PARTS)[part] : 'shot.' + gun) : BLADE[blade];
-  if (!pick) return pick as '' | undefined;
-  return Object.hasOwn(ART, 'freesound/' + pick) ? (`freesound/${pick}` as ArtName) : undefined;
+/** The pick that plays in place of the take `id`, if it has one. */
+export function pickFor(id: string): ArtName | undefined {
+  const pick = BLADE[/^([a-z]+)(?:Crimson|Jovian|Saturnian|Dorset)$/.exec(id)?.[1] ?? ''];
+  return pick && Object.hasOwn(ART, 'freesound/' + pick) ? (`freesound/${pick}` as ArtName) : undefined;
 }
 
 const RATE = 24_000;
-/** How long a pick that failed is left before a shot asks for it again. */
+/** How long a pick that failed is left before a stroke asks for it again. */
 const AGAIN_MS = 10_000;
 /** Where the whistle in each maker's heavy strike stands 0.14 s in, Hz; it falls at one rate in all four. */
 const WHISTLE: Readonly<Record<string, number>> = { Crimson: 398, Jovian: 445, Saturnian: 539, Dorset: 352 };
@@ -69,9 +60,9 @@ export class ArmorySound {
   private sheet?: { data: DataView; index: Index };
   private readonly decoded = new Map<string, AudioBuffer>();
   private readonly picked = new Map<ArtName, AudioBuffer>();
-  /** The picks on their way, which every shot until they are in waits on, rather than asking again. */
+  /** The picks on their way, which every stroke until they are in waits on, rather than asking again. */
   private readonly coming = new Map<ArtName, Promise<void>>();
-  /** Fetches the kit's sheet, and once there is a clock to decode them, the picks, before the first shot. */
+  /** Fetches the kit's sheet, and once there is a clock to decode them, the picks, before the first stroke. */
   prepare(load: LoadAudio, audio?: Pick<BaseAudioContext, 'decodeAudioData'> | null) {
     this.pending ??= load('mission/arms/cues')
       .then((bytes) => {
@@ -88,7 +79,7 @@ export class ArmorySound {
   }
 
   /** Decodes the picks of `takes` not heard yet. One that fails leaves the kit's own take, and is asked for again after
-   *  a while, not at each shot until then. */
+   *  a while, not at each stroke until then. */
   private async warm(audio: Pick<BaseAudioContext, 'decodeAudioData'>, load: LoadAudio, takes: readonly string[]) {
     const cold = new Set(takes.map(pickFor).filter((pick) => pick && !this.picked.has(pick)) as ArtName[]);
     const fetched = async (pick: ArtName) => {
@@ -121,8 +112,7 @@ export class ArmorySound {
     return buffer;
   }
 
-  /** Lays the takes of the event `name` from `t` on. At `pace` times a reload's stock speed they come closer together,
-   *  and each keeps its pitch. */
+  /** Lays the takes of the event `name` from `t` on. */
   async play(
     audio: BaseAudioContext,
     load: LoadAudio,
@@ -131,15 +121,14 @@ export class ArmorySound {
     pan: number,
     current: () => boolean,
     emit: Emit,
-    pace = 1,
   ) {
     if (!this.sheet) await this.prepare(load);
-    const notes = (this.sheet!.index.events[name] ?? []).filter(([id]) => pickFor(id) !== '');
+    const notes = this.sheet!.index.events[name] ?? [];
     const picks = notes.map(([id]) => pickFor(id));
     if (picks.some((pick) => pick && !this.picked.has(pick))) {
       const takes = notes.map(([id]) => id);
       const warm = this.warm(audio, load, takes);
-      // A pick that is late leaves this shot the kit's own take. An offline clock stands still, so there none is late.
+      // A pick that is late leaves this stroke the kit's own take. An offline clock stands still, so none is late then.
       await ('startRendering' in audio ? warm : shortly(warm));
     }
     if (!current() || audio.currentTime - t > 0.12) return;
@@ -148,7 +137,7 @@ export class ArmorySound {
       // A pick plays at its own pitch, as the owner heard it.
       const pick = this.picked.get(picks[index] as ArtName);
       const sample = pick ? { buffer: pick, gain, rate: 1 } : { buffer: this.take(audio, id), gain, rate };
-      emit(sample, start + (delay * 0.001) / pace, Math.max(-1, Math.min(1, pan + offset)));
+      emit(sample, start + delay * 0.001, Math.max(-1, Math.min(1, pan + offset)));
     }
   }
 }

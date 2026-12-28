@@ -368,7 +368,7 @@ impl Gun {
 
     /// These guns sound `magout` at the start and `reload_fx` at commit. Vent and charge play once at the start.
     pub(crate) const fn split_reload_sound(self) -> bool {
-        matches!(self, Self::Dorset | Self::Jovian | Self::Gatling)
+        matches!(self, Self::Dorset | Self::Jovian)
     }
 
     /// `Arms.guns[key]`.
