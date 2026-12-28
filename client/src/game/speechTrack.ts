@@ -20,6 +20,8 @@ function voice(run: MissionState, caption: Performed): BlurbLine | null {
     duration: end - born,
     ...(caption.script && { script: caption.script, alias: fieldIdentity(run.profile).call || 'Four' }),
   };
+  // Terminal entries share the caption queue with Dispatch and the three recordings.
+  if (run.expedition) return caption.channel ? { ...words, speaker: who, channel: caption.channel } : null;
   if (who === 'Venn' && stageOf(run.step).inPerson) return { ...words, speaker: who, channel: 'near' };
   if (who === 'You' || recruits.includes(who)) return { ...words, speaker: who, channel: 'near' };
   // Search Team 04 only speaks live before the channel goes dead.

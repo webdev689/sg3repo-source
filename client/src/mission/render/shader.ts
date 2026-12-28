@@ -14,7 +14,8 @@ import { TURNED, WORKED } from './geometry.ts';
 import { LUNAR_SKY } from '../../gpu/celestial.ts';
 import { SURFACE } from '../../gpu/surface.ts';
 import { STRIKE_GROUND } from './strikeGround.ts';
-import { WORN_PIXEL, WORN_WGSL } from './wornShader.ts';
+import { WINDOW } from './window.ts';
+import { WORN_PIXEL, WORN_STEP, WORN_WGSL } from './wornShader.ts';
 import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
 
 /** What a vertex that is no worn model's leaves for the rest. */
@@ -29,6 +30,7 @@ ${FRAME}
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var blended: sampler;
 override mode: i32;
+${WINDOW}
 ${ACTOR_SHADOW}${MISSION_CONTACT}
 ${shadows ? receiveLight : MISSION_SHADOW}
 
@@ -292,6 +294,8 @@ fn pixelAt(at: Varyings) -> Lit {
    faceUp=abs(normal.y);
  }
  if(mode==4){
+  // Beyond the last open portal, meet the exact colour of a fully fogged interior wall.
+  if(frame.gallery>.5 && frame.front<0.){return Lit(vec4f(haze,1.),WHOLE);}
   let f=(uv*2.-1.)*vec2f(1.77778,1.)/scale/vec2f(frame.zoomX,frame.zoomY);
   let ray=normalize(F+R*f.x+U*f.y);
   let rayStep=fwidth(ray);raySpan=max(rayStep.x,max(rayStep.y,rayStep.z));
@@ -330,6 +334,7 @@ fn pixelAt(at: Varyings) -> Lit {
  let a=min(1.,dist/farZ); var fog=smoothstep(.015,1.,a)*.9+.1*a;
  if(mode==3){return Lit(vec4f(0.,0.,0.,footShade((uv-.5)*2.,pigment)*(1.-fog)),WHOLE);}
  if(mode==5){let l=length(uv-.5)*2.;let e=pow(max(0.,1.-l),3.);return Lit(vec4f(pigment*e*(1.-fog),1.),WHOLE);}
+ let vista=mode==1 && pigment.x<0.;
  var col=pigment;var covered=WHOLE;var opacity=1.; var embers=vec3f(0.);
  if(mode>0){
   var coords=uv;
@@ -341,7 +346,11 @@ fn pixelAt(at: Varyings) -> Lit {
     coords=leafAt(at.cell,uv);
     box=vec4f(base,base+${pitch}.);
   }
-  let ink=surfaceAt(tex,blended,coords,dpdx(coords),dpdy(coords),box);
+  if(vista){coords=outsideAt(uv,world-eye,pigment);}
+  var dx=dpdx(coords);var dy=dpdy(coords);${worn ? WORN_STEP : ''}
+  let orbit=vista && pigment.x < -90.;
+  if(orbit){dx.x-=round(dx.x);dy.x-=round(dy.x);}
+  let ink=surfaceAt(tex,blended,coords,dx,dy,box);
   covered=cutout(ink.a);
   ${
     shadows
@@ -359,6 +368,11 @@ fn pixelAt(at: Varyings) -> Lit {
   }
   if(covered==0u){discard;}col=ink.rgb/ink.a;
   if(foliage){col*=-pigment-vec3f(.01);}
+  if(vista){
+    // No interior rock grain, torch or ceiling tint on the exterior landscape.
+    let lit=windowLight(col,coords,abs(dot(toEye,normalize(eye-world))),orbit);
+    return Lit(vec4f(mix(lit,haze,fog),1.),covered);
+  }
   if(mode==6){col*=pigment;${worn ? WORN_PIXEL : ''}}
   ${shadows ? 'if(mode==2&&pigment.x>.5){let went=wentThrough(col,uv,strikes.bodies[i32(pigment.x+.5)-1]);if(went.w<.5){discard;}col=went.xyz;embers=emberOf(ink.rgb/ink.a,uv,strikes.bodies[i32(pigment.x+.5)-1]);}' : ''}
  }else{
@@ -378,6 +392,10 @@ fn pixelAt(at: Varyings) -> Lit {
    let natural=cloud(world.xz*.56+world.y*vec2f(.19,.72));
    col*=vec3f(.91,.96,1.02)*(.81+.32*natural);
    col+=vec3f(.006,.012,.021);
+   if(mode==0 || mode==1){
+     col+=admitted(world,eye,toEye,natural,span,frame.bayA,frame.wayA,frame.tintA);
+     col+=admitted(world,eye,toEye,natural,span,frame.bayB,frame.wayB,frame.tintB);
+   }
  }else if(day<.5){let bounce=clamp((world.y+.25)*.9,0.,1.);col*=mix(.84,1.08,bounce);col+=vec3f(.006,.011,.019);${WRECK_LIGHTING}}
  else if(frame.front<0.){col*=vec3f(1.06,1.,.96);${RAUM_LIGHTING}}
  else {

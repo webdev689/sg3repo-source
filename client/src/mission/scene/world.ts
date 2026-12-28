@@ -1,5 +1,6 @@
 // The world of a frame (`paint.js` `paintWorld`), drawn through `g` in ChatGPT's order: Raum or the wreck, what
 // stands in it, the stores and stains, the hostiles, the particles, the shots and the frag.
+import { drawPursuit as drawShiftHunt } from './shiftPredators.ts';
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { drawRescueCarry } from '../crew/rescueCarry.ts';
 import { drawConduit } from '../wreck/conduit.ts';
@@ -26,6 +27,8 @@ import { fragBurstFX, fragImpactFX } from './fragFx.ts';
 import { infernoBurst } from './inferno.ts';
 import { vortex } from './vortex.ts';
 import { field, g, outside, outsideView, prefs, profile, run, viewSides } from './frame.ts';
+import { drawFinds } from './finds.ts';
+import { wayOut } from './missionParts.ts';
 import { drawHold } from './holdWorld.ts';
 import { drawInteriorNest } from './nests.ts';
 import { drawSortie } from './sortieWorld.ts';
@@ -36,7 +39,9 @@ import { handsOf } from '../squad.ts';
 import { drawSquad } from './squadWorld.ts';
 import { drawStrikes, ordealOf, swayed } from './strikeScene.ts';
 
-import { bulwarkPose, ease, enemySize, hypot, pi, sin } from './shared.ts';
+import { guardianClock } from './bulwark.ts';
+import { ease, enemySize, hypot, pi, sin } from './shared.ts';
+import { drawGuardian } from './guardian.ts';
 import { brokenShell, broodNest } from './brood.ts';
 import { creature } from './creature.ts';
 import { damageAndLight, fallen, floorDamage, inductionPad, warnVolley } from './effects.ts';
@@ -65,6 +70,10 @@ export function paintWorld(c: Camera) {
   if (field) {
     const eye = swayed(c);
     field.draw(eye, run.t, prefs.steady, () => {
+      if (run.expedition) {
+        drawFinds(run.expedition.finds);
+        wayOut(run.expedition.exit, run.t, 0.06);
+      }
       drawHold();
       drawSortie();
       drawConquest();
@@ -222,6 +231,14 @@ function presence(c: Camera, exterior: boolean) {
       continue;
     }
     if (!contactVisible(e) || ordealOf(e)?.[2] === 0) continue;
+    if (
+      e.pursuit &&
+      e.hp > 0 &&
+      (!planes ||
+        inView(planes, e.x, e.lift ?? 0, e.z, e.kind === 'bulwark' ? 26 : REACHES) ||
+        e.roots?.some((root) => inView(planes, root.x, grade(root.x, root.z), root.z, 16)))
+    )
+      drawShiftHunt(g, e, prefs.steady, grade);
     if (e.flicker) {
       drawFlicker(g, e, prefs.steady, stagger);
       continue;
@@ -238,8 +255,9 @@ function presence(c: Camera, exterior: boolean) {
         (exterior ? groundDig(e.x, e.z, e.lift ?? 0) : 0);
     if (k === 'bulwark') {
       if (s === 'awaken') continue;
-      const [act, age] = bulwarkPose(e, t);
-      creature(k, act, age, e.mask, e.x, e.z, bulwarkBase(e));
+      const [act, age] = guardianClock(e, t);
+      if (e.bearing !== undefined) drawGuardian(e, e.bearing, act, age);
+      else creature(k, act, age, e.mask, e.x, e.z, bulwarkBase(e));
       if (e.wounds) brokenShell(e, t);
       if (e.hp > 0 && e.volley && (e.wind || (e.status === 'attack' && !e.dealt))) warnVolley(e, e.volley, t);
     } else {

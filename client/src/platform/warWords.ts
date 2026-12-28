@@ -30,6 +30,7 @@ export const sent: Readonly<Record<Perk, readonly [from: string, what: string]>>
 export const missionNames: Readonly<Record<MissionKind, string>> = {
   open: 'Operation',
   hold: 'Defense',
+  expedition: 'Expedition',
   conquest: 'Conquest',
 };
 

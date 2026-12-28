@@ -189,7 +189,8 @@ export class Briefing {
       const made = before ?? survey(named),
         [map, chart] = mapOf(made);
       // Publish the ground, map and landing together. The Company can change the drop while the armies load.
-      const [image, army] = await Promise.allSettled([createImageBitmap(chart.picture), this.armies(forcesOf(made))]);
+      const troops = made.kind === 'expedition' ? undefined : this.armies(forcesOf(made));
+      const [image, army] = await Promise.allSettled([createImageBitmap(chart.picture), troops]);
       const current = this.active && request === this.picture;
       if (!current || image.status === 'rejected' || army.status === 'rejected') {
         if (image.status === 'fulfilled') image.value.close();
@@ -239,12 +240,12 @@ export class Briefing {
         this.made = undefined;
         [this.named, this.heard, told] = [undefined, undefined, true];
       } else if (asked.action === 'aim') aim = asked;
-      else if (asked.action === 'drop' && made && made.kind !== 'hold' && this.leads) {
+      else if (asked.action === 'drop' && made && 'plan' in made && this.leads) {
         this.unlock();
         [this.chosen, aim] = [{ x: asked.x, z: asked.z }, undefined];
         this.say({ drop: (this.drop = landsAt(made, this.chosen)) });
         told = true;
-      } else if (asked.action === 'mark' && made && made.kind !== 'hold' && !this.leads) {
+      } else if (asked.action === 'mark' && made && 'plan' in made && !this.leads) {
         const { x, z } = landsAt(made, asked);
         [this.mark, aim, told] = [{ x, z }, undefined, true];
         this.say({ drop: this.drop! });
@@ -258,7 +259,7 @@ export class Briefing {
       const sides = kind === 'conquest' ? drill(shell.run!.profile) : null;
       void this.show({ at: this.site!.at, kind, level, day: this.today(), won, cause: sides && { front: 0, sides } });
     }
-    if (aim && this.made && this.made.kind !== 'hold') this.say({ aim: landsAt(this.made, aim) });
+    if (aim && this.made && 'plan' in this.made) this.say({ aim: landsAt(this.made, aim) });
     return true;
   }
 
@@ -389,7 +390,7 @@ export class Briefing {
     if (!leads)
       [this.site, this.kind, this.level, this.chosen] = [siteAt(planned.at), planned.kind, planned.level, planned.drop];
     if (another) void this.show(planned);
-    else if (moved && this.made && this.made.kind !== 'hold')
+    else if (moved && this.made && 'plan' in this.made)
       this.say({ drop: (this.drop = landsAt(this.made, this.chosen)) });
   }
 

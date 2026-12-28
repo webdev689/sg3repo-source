@@ -13,9 +13,9 @@ use std::process::Command;
 /// vehicles', 110, what is called down from orbit, 65, what a mission finds and pays, 10, a fight for command posts,
 /// 95, enemies who climb with a tool to mend with, 25, and a squad that rides along, 15. Built for speed, as they are,
 /// each is some 280 KB more. Field packs, searches and settlement add 25, sloped ground and storeys 50, patrols and
-/// nests 20, the garrison with its vehicles 35, the ways round walls, hulls and upper floors 28, and weapon profiles,
-/// fitted parts and squad fire come on top.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_628_000), ("mission-wasm", "mission", 1_648_000)];
+/// nests 20, the garrison with its vehicles 35, the ways round walls, hulls and upper floors 28, Expeditions 125,
+/// and weapon profiles, fitted parts and squad fire come on top.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_749_000), ("mission-wasm", "mission", 1_776_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

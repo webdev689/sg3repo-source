@@ -9,8 +9,11 @@ const REACH: f64 = 2.8;
 impl Run {
     /// Furniture, loose finds and support drops all require a clear path from the same floor.
     pub(crate) fn can_reach_item(&self, [x, y, z]: [f64; 3]) -> bool {
-        let player = &self.player;
-        let eye = self.feet() + 1.;
+        self.reaches_from(&self.player, [x, y, z])
+    }
+
+    pub(crate) fn reaches_from(&self, player: &crate::parts::Player, [x, y, z]: [f64; 3]) -> bool {
+        let eye = self.feet_of(player) + 1.;
         (eye - y - 1.).abs() < 1.5
             && self.wall_hit([player.x, eye, player.z], [x - player.x, y + 0.65 - eye, z - player.z], 0.99).is_none()
     }

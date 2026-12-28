@@ -236,7 +236,9 @@ impl Run {
         let run = run && ground && !me.motion.low;
         let breath = if ground { self.breath(run) } else { 0.0 };
         let most = self.soldier.max_stamina();
-        let laden = self.soldier.carrying(if hauling { crate::squad::LADEN } else { CARRY });
+        let assisted = hauling && self.braced_at([me.x, me.motion.height, me.z]);
+        let laden =
+            self.soldier.carrying(if hauling { crate::squad::LADEN } else { CARRY }) * if assisted { 1.25 } else { 1. };
         let interval = self.gun.map_or(f64::NAN, |gun| self.arms(gun).interval);
         let me = &mut self.player;
         me.stam = clamp(me.stam + dt * breath, 0.0, most);
@@ -257,7 +259,12 @@ impl Run {
             self.aim = mix(self.aim, raised, 1.0 - libm::exp(-dt * raise));
         }
         let burdened = self.heavy_firing();
-        let me = &mut self.player;
+        let roots = if ground && matches!(self.operation.as_deref(), Some(crate::operation::Operation::Expedition(_))) {
+            self.root_drag([self.player.x, self.player.motion.height, self.player.z])
+        } else {
+            1.
+        };
+        let me = &self.player;
         let top = if carrying || hauling {
             laden
         } else if me.motion.low {
@@ -272,6 +279,10 @@ impl Run {
             WALK
         };
         let pace = top / max(1.0, mag);
+        let (pace, drift) = match self.operation.as_deref() {
+            Some(crate::operation::Operation::Expedition(job)) if ground => job.deck_footing(self, pace * roots),
+            _ => (pace, 0.),
+        };
         let grip = match me.motion.kind {
             Travel::Ground => 15.0,
             Travel::Boost => 0.68,
@@ -280,7 +291,7 @@ impl Run {
         };
         let accel = 1.0 - libm::exp(-dt * grip);
         let me = &mut self.player;
-        me.vx = mix(me.vx, east * pace, accel);
+        me.vx = mix(me.vx, east * pace + drift, accel);
         me.vz = mix(me.vz, south * pace, accel);
         (me.vx, me.vz) = me.motion.boost_velocity(me.vx, me.vz, accel);
         let x = me.x + me.vx * dt;

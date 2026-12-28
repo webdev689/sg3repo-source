@@ -2,7 +2,7 @@ import { menuMotion } from './motionStyle.ts';
 import { kit } from '../platform/kitSurface.ts';
 import { panelInk } from './panelInk.ts';
 import { surfaceInk } from './starfarerSurface.ts';
-import { commanderLook } from './commanderLook.ts';
+import { commanderLook, evidenceLook } from './commanderLook.ts';
 import { weaponLook } from './weaponLook.ts';
 import { settingsStyle } from './settingsStyle.ts';
 import { socialStyle } from './socialStyle.ts';
@@ -371,7 +371,7 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 Space,sans-serif;color:
 }
 ${starfarerStyle}
 ${weaponLook}
-${commanderLook}
+${commanderLook}${evidenceLook}
 ${bannerStyle}
 ${wardrobeStyle}
 ${socialStyle}

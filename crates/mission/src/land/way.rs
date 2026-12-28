@@ -213,6 +213,7 @@ impl Land {
         way.walk(self, Patch { left: 0, top: 0, right: self.across, bottom: self.along });
         way.lead(self, [x, z], near);
         self.way = Arc::new(way);
+        self.forget();
     }
 
     /// The same once more has been put up on this ground than the `before` parts it had: only round the new ones are
@@ -225,6 +226,7 @@ impl Land {
         }
         way.lead(self, to, near);
         self.way = shared;
+        self.forget();
     }
 
     /// The way to another place, over the ways `lead` worked out.
@@ -326,7 +328,7 @@ impl Land {
         self.way = shared;
     }
 
-    /// A nest falls, and opens the ground it stood on.
+    /// A nest falls or a bulkhead opens, freeing the ground it stood on.
     pub(crate) fn raze(&mut self, id: usize) {
         let before = self.field.broken();
         self.field.raze(id);

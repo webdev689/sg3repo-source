@@ -162,7 +162,7 @@ impl Front {
         let (survey, level, defense) = match operation {
             Operation::Sortie(sortie) => (sortie.survey.as_ref()?, sortie.level, false),
             Operation::Hold(h) => (h.survey.as_ref()?, h.level, true),
-            Operation::Conquest(_) => return None,
+            Operation::Conquest(_) | Operation::Expedition(_) => return None,
         };
         let exit = [operation.exit().x, operation.exit().z];
         let mut random = Random { state: survey.seed ^ 0x7d45_2209 };

@@ -82,6 +82,12 @@ impl Land {
         true
     }
 
+    /// Something new stands on this ground, so the ways to the soldiers may lead through it.
+    pub(super) fn forget(&mut self) {
+        self.nears = [const { None }; 4];
+        self.feet = [None; 4];
+    }
+
     /// Where the way to a soldier ends on the ground: under them, or at the foot of the stairs to where they are.
     /// Which stairs those are is a long look, and is asked again only once they have moved.
     fn foot(&mut self, pad: usize, at: [f64; 3]) -> [f64; 2] {

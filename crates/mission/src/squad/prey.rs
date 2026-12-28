@@ -51,7 +51,14 @@ impl Run {
             let dy = squad.feet(self, slot).unwrap_or_default() - self.soles(foe);
             let far = crate::maths::hypot(&[apart(at, [foe.x, foe.z]), dy]) * if slot == foe.prey { KEEPS } else { 1. };
             // Somebody just revived is the last anyone goes for.
-            let far = if fresh > self.t { far + 1000. } else { far };
+            let preferred = foe.spoor.is_some_and(|trail| trail.follows(slot));
+            let far = if fresh > self.t {
+                far + 1000.
+            } else if preferred {
+                0.
+            } else {
+                far
+            };
             if far < best.0 {
                 best = (far, slot);
             }

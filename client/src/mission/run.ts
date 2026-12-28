@@ -5,6 +5,7 @@ import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Prefs as PagePrefs } from '../platform/messages.ts';
 import type { WeaponEffectSnapshot } from '../platform/weaponEffects.ts';
 import type { MissionEnemy } from '../rules/enemies.ts';
+import type { Performed } from './dialogue.ts';
 import type { MissionFile, MissionState } from '../rules/mission.ts';
 import type { Company } from '../rules/squad.ts';
 import type { FieldUtility } from './arms/fieldUtility.ts';
@@ -52,7 +53,7 @@ export interface Run extends Omit<Open<MissionState>, 'dead' | 'note' | 'host' |
   /** 1 once the player is down. */
   dead: number;
   /** A caption: who speaks, the line, and when it shows. `script` is how the page's own dialogue is performed. */
-  note: (NonNullable<MissionState['note']> & { readonly script?: string }) | null;
+  note: Performed | null;
   /** The particles: the rules send a burst, and the page makes them of it (`scene/burst.ts`). */
   fx: Particle[];
   /** Who is on each pad of a mission, by the places its rules give them. */

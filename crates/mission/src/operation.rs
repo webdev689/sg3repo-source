@@ -1,4 +1,4 @@
-//! What the squad was sent down to do on a mission's own ground: hold a place (`hold.rs`), sweep open country
+//! On a mission's own ground: recover a crew roll (`expedition.rs`), hold a place (`hold.rs`), sweep open country
 //! (`sortie.rs`) or take posts from another faction's army (`conquest.rs`). A run carries one at most and each keeps
 //! its script to itself. What they share is here: landing the player, E held on what it does where they stand, how it
 //! ends and what the page is told.
@@ -6,6 +6,7 @@
 
 use crate::conquest::Conquest;
 use crate::events::Held;
+use crate::expedition::Expedition;
 use crate::extraction::Transmitter;
 use crate::hold::Hold;
 use crate::json::Writer;
@@ -30,6 +31,8 @@ pub enum Operation {
     Hold(Hold),
     Sortie(Sortie),
     Conquest(Conquest),
+    // Several times as big as the others, whose runs are copied as often.
+    Expedition(Box<Expedition>),
 }
 
 /// How it ended: out with the work done, done but left behind, or what the squad held lost.
@@ -96,6 +99,7 @@ impl Operation {
             .map(Self::Hold)
             .or_else(|| sortie(land))
             .or_else(|| Conquest::read(bytes, land).map(Self::Conquest))
+            .or_else(|| Expedition::read(bytes, land).map(|work| Self::Expedition(Box::new(work))))
     }
 
     /// Where the squad lands, and the way they face.
@@ -104,6 +108,7 @@ impl Operation {
             Self::Hold(hold) => hold.landing,
             Self::Sortie(sortie) => sortie.landing,
             Self::Conquest(conquest) => conquest.landing,
+            Self::Expedition(expedition) => expedition.landing,
         }
     }
 
@@ -113,6 +118,7 @@ impl Operation {
             Self::Hold(hold) => &hold.exit,
             Self::Sortie(sortie) => &sortie.exit,
             Self::Conquest(conquest) => &conquest.exit,
+            Self::Expedition(expedition) => &expedition.exit,
         }
     }
 
@@ -121,6 +127,7 @@ impl Operation {
             Self::Hold(hold) => &mut hold.exit,
             Self::Sortie(sortie) => &mut sortie.exit,
             Self::Conquest(conquest) => &mut conquest.exit,
+            Self::Expedition(expedition) => &mut expedition.exit,
         }
     }
 
@@ -130,6 +137,7 @@ impl Operation {
             Self::Hold(hold) => crate::hold::REVIVES[hold.level],
             Self::Sortie(sortie) => crate::sortie::REVIVES[sortie.level],
             Self::Conquest(conquest) => crate::conquest::REVIVES[conquest.level],
+            Self::Expedition(expedition) => crate::sortie::REVIVES[expedition.level],
         }
     }
 
@@ -139,6 +147,7 @@ impl Operation {
             Self::Hold(hold) => hold.offers(run).is_some(),
             Self::Sortie(sortie) => sortie.offers(run).is_some(),
             Self::Conquest(conquest) => conquest.offers(run).is_some(),
+            Self::Expedition(expedition) => expedition.offers(run).is_some(),
         }
     }
 
@@ -154,6 +163,7 @@ impl Operation {
             Self::Hold(hold) => hold.outcome,
             Self::Sortie(sortie) => sortie.outcome,
             Self::Conquest(conquest) => conquest.outcome,
+            Self::Expedition(expedition) => expedition.outcome,
         }
     }
 }
@@ -197,6 +207,10 @@ impl Run {
     /// Puts the player down on a mission, with the kit their file gives them.
     pub fn deploy(&mut self, land: Land, mut operation: Operation) {
         self.start_operation();
+        if matches!(operation, Operation::Expedition(_)) {
+            self.stage.field_support = false;
+            self.stage.brisk = false;
+        }
         self.stand_on(land);
         let [x, z, yaw] = operation.landing();
         self.reset_player(z, x);
@@ -304,6 +318,7 @@ impl Run {
                 Operation::Hold(hold) => hold.work(run, held, dt),
                 Operation::Sortie(sortie) => sortie.work(run, held, dt),
                 Operation::Conquest(conquest) => conquest.work(run, held, dt),
+                Operation::Expedition(expedition) => expedition.work(run, held, dt),
             }
         });
     }
@@ -314,6 +329,7 @@ impl Run {
                 Operation::Hold(hold) => hold.tick(run, dt),
                 Operation::Sortie(sortie) => sortie.tick(run, dt),
                 Operation::Conquest(conquest) => conquest.tick(run, dt),
+                Operation::Expedition(expedition) => expedition.tick(run, dt),
             }
             if operation.outcome().is_none() {
                 run.front_tick(operation, dt);
@@ -348,6 +364,7 @@ impl Run {
             Some(Operation::Hold(hold)) => hold.write(out, self),
             Some(Operation::Sortie(sortie)) => sortie.write(out, self),
             Some(Operation::Conquest(conquest)) => conquest.write(out, self),
+            Some(Operation::Expedition(expedition)) => expedition.write(out, self),
             None => {}
         }
     }

@@ -354,3 +354,18 @@ test('a generated cache opens on the page, moves once in the room and stays chan
   for (let i = 0; i < 8; i++) again.tick({});
   assert.deepEqual(again.state()!.hold!.cargo, inventory);
 });
+
+test('the expedition drill can hold a seed fixed between planets, and a named landing still wins', () => {
+  const here = askedMission('?operation=expedition&seed=3&planet=tern')!;
+  const there = askedMission('?operation=expedition&seed=3&planet=mire')!;
+  assert.equal(here.province.id, 'tern');
+  assert.equal(there.province.id, 'mire');
+  assert.equal(here.seed, there.seed);
+  assert.deepEqual(
+    askedMission('?operation=expedition&seed=3&planet=unknown'),
+    askedMission('?operation=expedition&seed=3'),
+  );
+  const named = askedMission('?operation=expedition&seed=3&planet=mire&at=tern/south-cut')!;
+  assert.equal(named.province.id, 'tern');
+  assert.equal(named.at, 'tern/south-cut');
+});

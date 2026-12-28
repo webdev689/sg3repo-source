@@ -159,15 +159,31 @@ const awakenPoints = (t: number): Point[] => sockets[indexAt(awakening!, t) - aw
 // The awakening stays on the mission's own page; every other Bulwark clip is the fight's.
 const fought = (kind: string, action: string) => kind === 'bulwark' && action !== 'awaken';
 
-function locate(action: string, timeSeconds: number, mask: number): { page: string; index: number } {
+function locate(
+  action: string,
+  timeSeconds: number,
+  mask: number,
+): { page: string; index: number; clip: Anim; pose: string } {
   if (!fight) throw Error('Hostiles.ready has not settled');
   const { pages, variants, endings } = fight;
   const ending = Object.hasOwn(endings, action);
   const page = ending ? endings[action]! : variants[mask & 3]!;
   const { anims } = pages[page]!;
   const variant = ending ? 0 : mask & 3;
-  const active = anims[variant + '_' + action + '_0'] || anims[variant + '_idle_0'];
-  return { page, index: indexAt(active!, timeSeconds, 1e-9) };
+  const pose = anims[variant + '_' + action + '_0'] ? action : 'idle';
+  const clip = anims[variant + '_' + pose + '_0']!;
+  return { page, index: indexAt(clip, timeSeconds, 1e-9), clip, pose };
+}
+/** The 3D rig and target markers must sample the same authored frame as the room. */
+export function articulatedFrame(action: string, age: number, mask: number) {
+  const { page, index, clip, pose } = locate(action, age, mask);
+  const frame = index - clip.base;
+  return {
+    action: pose,
+    frame,
+    time: frame / Math.max(1, clip.count - Number(!clip.loop)),
+    sites: tracks[page]![index]!,
+  };
 }
 /** The Bulwark's three organs in the fight's cel at `ageSeconds` into `action`, as `points` measures them. */
 function pointsAt(action = 'idle', ageSeconds = 0, mask = 0): readonly Point[] {

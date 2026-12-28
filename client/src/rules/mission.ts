@@ -10,7 +10,7 @@ import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Grenade, Supplies, SupplyTier } from '../../../shared/crew/supplies.ts';
 import type { MissionEnemy, Volley, Well } from './enemies.ts';
-import type { ConquestState, FieldFront, HoldState, LandState, SortieState } from './operation.ts';
+import type { ConquestState, ExpeditionState, FieldFront, HoldState, LandState, SortieState } from './operation.ts';
 import type { MissionInput } from './input.ts';
 import type { Crater, HeavyGun, OrdnanceEvent, OrdnanceState } from './ordnance.ts';
 import type { Kits, SquadState } from './squad.ts';
@@ -230,6 +230,7 @@ export interface MissionState extends MotorState, OrdnanceState {
   /** Room time in seconds and the world bearing back inside the deployment area. */
   readonly returnToArea?: { readonly left: number; readonly span: number; readonly bearing: number };
   readonly hold?: HoldState;
+  readonly expedition?: ExpeditionState;
   readonly sortie?: SortieState;
   readonly conquest?: ConquestState;
   readonly front?: FieldFront;

@@ -128,8 +128,33 @@ export interface Drop extends Spot {
   readonly flight: number;
 }
 
+export type GuardianStrain = 'cinder' | 'crystal' | 'hollow';
+export type BossForm = 'bulwark' | 'ravager' | 'amalgation' | 'tyrant';
+
 /** An enemy, as logic.js keeps it. `t` runs from minus its spawn delay: it is hidden while below zero. */
 export interface MissionEnemy extends SoldierState {
+  /** Missing on the original Bulwark and older captures. */
+  readonly form?: BossForm;
+  readonly strain?: GuardianStrain;
+  readonly territory?: Spot & { readonly radius: number };
+  readonly tether?: Spot & {
+    readonly fromX: number;
+    readonly fromZ: number;
+    readonly feeding: boolean;
+    readonly clock: number;
+  };
+  readonly pursuit?: 'sleep' | 'rise' | 'drop' | 'order' | 'stalk' | 'search' | 'wait' | 'hunt' | 'retreat';
+  /** The vent above the landing, and the last live Amalgation root. */
+  readonly vent?: number;
+  readonly graft?: Spot;
+  /** Live feet traps and the fixed origin of a closing service hatch. */
+  readonly roots?: readonly (Spot & { readonly radius: number })[];
+  readonly hatch?: Spot;
+  /** World-facing expedition rig. Zero is +Z. Travel is local to the facing. */
+  readonly bearing?: number;
+  readonly travel?: number;
+  /** Walking distance in metres normalized to a forward step. */
+  readonly stride?: number;
   readonly bladeCut?: BladeCut;
   readonly flicker?: FlickerState;
   readonly kind: 'skitter' | 'husk' | 'bulwark' | 'soldier' | 'nest';

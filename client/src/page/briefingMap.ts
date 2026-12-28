@@ -198,14 +198,14 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
     mid = size / 2;
   pen.clearRect(0, 0, size, size);
   pen.save();
-  if (kind !== 'hold') {
+  if (kind !== 'hold' && kind !== 'expedition') {
     pen.beginPath();
     pen.arc(mid, mid, mid - dense, 0, Math.PI * 2);
     pen.clip();
   }
   pen.imageSmoothingQuality = 'high';
   pen.drawImage(picture, across(west), down(north), metres * scale, metres * scale);
-  const step = kind === 'hold' ? 50 : 100;
+  const step = kind === 'hold' || kind === 'expedition' ? 50 : 100;
   for (let n = -Math.floor(reach / step); n <= reach / step; n++) {
     const place = mid + n * step * scale;
     line(
@@ -228,7 +228,7 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
     );
   }
   pen.restore();
-  if (kind !== 'hold') {
+  if (kind !== 'hold' && kind !== 'expedition') {
     ring(pen, mid, mid, mid - dense, `${ice}a0`, 1.5 * dense);
     // Compass bearings at 5° intervals, with the cardinal points and every 30° picked out.
     for (let i = 0; i < 72; i++) {
@@ -285,8 +285,12 @@ export function paintMap(pen: Pen, { map, drop, aim, job: lit, marks = [] }: Sho
     pen.lineWidth = 1.5 * k;
     pen.strokeRect(x - 4.5 * k, y - 4.5 * k, 9 * k, 9 * k);
   }
-  for (const [n, job] of jobs.entries())
-    jobMark(pen, across(job.x), down(job.z), String(n + 1), n === lit ? k * 1.25 : k, n === lit);
+  for (const [n, job] of jobs.entries()) {
+    const x = across(job.x),
+      y = down(job.z);
+    if (job.task === 'contract' && job.mode === 'choice') ring(pen, x, y, 14 * k, amber, 1.6 * k, [4 * k, 3 * k]);
+    jobMark(pen, x, y, String(n + 1), n === lit ? k * 1.25 : k, n === lit);
+  }
 
   let [landX, landY] = [across(drop.x), down(drop.z)];
   // Keep the job number or command post letter readable beside the landing.

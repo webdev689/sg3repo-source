@@ -39,7 +39,7 @@ impl Field {
         for i in self.fragile.iter().map(|&id| usize::from(id)) {
             let part = self.parts[i];
             let state = part.state;
-            if state.hp == SOUND.hp || matches!(part.kind, Kind::Gate | Kind::Nest | Kind::Piece) {
+            if state.hp == SOUND.hp || matches!(part.kind, Kind::Gate | Kind::Nest | Kind::Piece | Kind::Bulkhead) {
                 continue;
             }
             out.open("", "{");

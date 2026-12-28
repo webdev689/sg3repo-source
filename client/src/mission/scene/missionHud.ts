@@ -1,4 +1,5 @@
 // Which kind of mission the run is on, for the compass, the field display and the wrist.
+import { choiceBase, shiftListed, shiftHint, shiftOrders, shiftPins, shiftStrip } from './expeditionHud.ts';
 import { fieldLock } from './lockHud.ts';
 import type { FieldFront } from '../../rules/operation.ts';
 import { lineHint, linePin, lineStrip } from './lineHud.ts';
@@ -24,24 +25,37 @@ function live(run: On) {
 
 /** `tracked` is the job or the post the player picked on the wrist. */
 export function missionPins(run: On, tracked = -1) {
+  if (run.expedition) return shiftPins(run, tracked);
   const pins = run.hold ? holdPins(run) : run.conquest ? conquestPins(run, tracked) : sortiePins(run, tracked);
   const call = live(run) && linePin(run, (run.hold ?? run.sortie)?.exit);
   if (call) pins.push(call);
   return pins;
 }
 export function missionStrips(run: On, tracked = -1) {
+  if (run.expedition) {
+    shiftStrip(run, tracked);
+    if (!run.expedition.outcome) fieldLock();
+    return;
+  }
   if (run.hold) holdStrips(run);
   else if (run.conquest) conquestStrips(run, tracked);
   else sortieStrips(run, tracked);
   if (run.front && !fieldLock() && live(run)) lineStrip(run, (run.hold ?? run.sortie)?.exit);
 }
 export function missionHint(run: On, use: string) {
+  if (run.expedition) return shiftHint(run, use);
   const core = run.hold ? holdHint(run, use) : run.conquest ? conquestHint(run, use) : sortieHint(run, use);
   const front = live(run);
   return core ?? (front ? lineHint(front, use) : undefined);
 }
 export const missionTasks = (run: On, use: string, tracked = -1) =>
-  run.hold ? holdOrders(run, use) : run.conquest ? conquestOrders(run, use, tracked) : sortieOrders(run, use, tracked);
+  run.expedition
+    ? shiftOrders(run, use, tracked)
+    : run.hold
+      ? holdOrders(run, use)
+      : run.conquest
+        ? conquestOrders(run, use, tracked)
+        : sortieOrders(run, use, tracked);
 
 /** When the wrist switches to extraction, its inputs must stop picking jobs or posts too. */
 function selectable({ sortie, conquest }: MissionKinds) {
@@ -51,6 +65,10 @@ function selectable({ sortie, conquest }: MissionKinds) {
 
 /** Whether the one tracked can still be, or nothing when the wrist lists no choices. */
 export function tracking(run: MissionKinds, tracked: number) {
+  if (run.expedition) {
+    const base = choiceBase(run.expedition);
+    return base === undefined ? undefined : tracked === base || tracked === base + 1;
+  }
   if (!selectable(run)) return;
   return run.sortie ? tracks({ sortie: run.sortie }, tracked) : !!run.conquest?.posts[tracked];
 }
@@ -60,6 +78,7 @@ export function listed(
   tracked: number,
   second: boolean,
 ): number | undefined {
+  if (run.expedition) return shiftListed(run.expedition, run.p, tracked, second);
   if (!selectable(run)) return;
   const { p, sortie, conquest } = run,
     n = Number(second);

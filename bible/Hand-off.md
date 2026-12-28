@@ -25,8 +25,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
-- **Expeditions stay out until they are finished.** The owner, on 2026-12-28: "Dont do the expeditions PR. Its not
-  finished". Bring that work in only once the owner says so.
+- **Expeditions are in**, with their eight assignments ([[Expeditions Send Four Soldiers Inside]]). The seeds to try and
+  the controls are in [[Operations]]. Not yet known: how one plays with four people, its balance, and how it runs on a
+  phone. The guardians' "Amalgation" may be a misspelling of Amalgamation: the owner's to say.
 - **Talk with the owner about Operations**, one question at a time: the jobs, the names, what a mission on a gas giant
   is ([[Operations' Names and Mission Types]]), and a voice for a squadmate's words. Claude's calls stand meanwhile.
 - **Loot, the grid inventory, the workshop, Sol Court's three shops, patrols, vehicle crews and rescues are in**, all on

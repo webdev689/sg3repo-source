@@ -98,6 +98,9 @@ test('field rolls, positions and locks survive extraction exactly once. Funds ne
     { id: 'field-c', kind: 'credits', count: 15, tier: 0, x: 0, y: 2 },
     { id: 'field-a', kind: 'alloy', count: 2, tier: 0, x: 3, y: 2 },
     { id: 'field-s', kind: 'shards', count: 10, tier: 0, x: 0, y: 3 },
+    { id: 'field-0-16-0', kind: 'relic', count: 1, tier: 0, x: 2, y: 3 },
+    { id: 'field-0-16-1', kind: 'highGrade', count: 1, tier: 0, x: 3, y: 3 },
+    { id: 'field-l0-alloy0-1', kind: 'solar', count: 1, tier: 0, x: 4, y: 3 },
   ];
   const flown = sortieOf(sortie('m1', [sent(lead)], { credits: 0, cargo: [{ id, deployed: [], items }] }))!;
   assert.ok(flown);
@@ -106,6 +109,7 @@ test('field rolls, positions and locks survive extraction exactly once. Funds ne
   fly([flown]);
   assert.deepEqual(board(), before);
   assert.deepEqual([held(before), held(before, 'grip')], [6, 1]);
+  assert.deepEqual([held(before, 'relic'), held(before, 'highGrade'), held(before, 'solar')], [1, 1, 1]);
   const pack = before.storage[id]!;
   assert.equal(pack.items.length, 2);
   const gun = pack.items.find((item) => item.kind === 'weapon')!;

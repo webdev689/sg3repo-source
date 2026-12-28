@@ -39,7 +39,8 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
 - **[[Forward Posts]]** show delivered loads and the supply route. A working post can offer the squad a flank
   landing in a faction battle. The debrief confirms each load delivered.
 - **The planning screen** says what the mission is for, which side the squad is on, whose garrison the planet has and
-  what the squad's planets send with it. The mission's kind follows the front.
+  what the squad's planets send with it. The mission's kind follows the front: Conquest where two factions fight, and
+  an Operation, a Defense or an Expedition ([[Expeditions Send Four Soldiers Inside]]) where the Lattice does.
 - **When a mission ends** the results screen says how far the front moved, and shows it in gold on the front's bar, or
   that it is settled and whose the region is (`toldNews` in `frontWords.ts`, `outcomeFront` in `menuOutcome.ts`).
 - **On deck** a line tells of the Axis coming or going, and of land the player's faction has won or lost.

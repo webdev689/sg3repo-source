@@ -1,6 +1,7 @@
 import { amber, cap, cut, glow, marker, muted, night, paper } from './watchInk.ts';
 import { yardPlan } from './yardPlan.ts';
 import { fieldPlan, fieldView, scan } from './fieldPlan.ts';
+import { uphill } from './strataPlan.ts';
 import { promptArrow } from './prompt.ts';
 import { heading } from './compass.ts';
 import { activeStop, orders, type Stop } from './watchOrders.ts';
@@ -22,6 +23,10 @@ import { onFloor } from './deckContact.ts';
 import { campMark } from '../../platform/campMark.ts';
 import { findInk, mapFinds } from './finds.ts';
 import { squadTint } from './squadHud.ts';
+import { breachRadius } from '../operations/shiftLimits.ts';
+import { elevation, floors, lift, tier } from '../operations/shiftStrata.ts';
+import { breachCue } from './expeditionHud.ts';
+import { clock } from './wayHud.ts';
 import { missionOf, tracking } from './missionHud.ts';
 import { compartment, pin, shipPlan, view } from './shipPlan.ts';
 import { stores } from './shared.ts';
@@ -107,6 +112,8 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     py = down(p.z);
 
   const feet = p.motion?.height ?? field?.height(p.x, p.z) ?? 0;
+  const shift = field?.shift;
+  const level = shift ? elevation(shift, p.z) : 0;
   const landing = field && w.zoom ? landingAt(field, p, feet) : undefined;
   const mapHeight = landing?.height ?? feet;
   if (field) fieldPlan(project, landing);
@@ -206,8 +213,9 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     const tint = findInk(find);
     const x = across(find.x),
       y = down(find.z);
-    if (rise) {
-      const direction = Math.sign(rise);
+    const gap = shift ? tier(shift, find.z) - tier(shift, p.z) : rise;
+    if (gap) {
+      const direction = Math.sign(gap);
       ctx.beginPath();
       ctx.moveTo(x - 3, y + direction * 2);
       ctx.lineTo(x, y - direction * 2);
@@ -217,6 +225,14 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       ctx.stroke();
     } else if (tint) disc(x, y, 4, tint);
     else cacheMark(x, y, find.searched);
+  }
+  const breach = run.expedition?.warning;
+  if (breach) {
+    const x = across(breach.x),
+      y = down(breach.z),
+      radius = Math.max(5, breachRadius * scale);
+    disc(x, y, radius, '#ff645541');
+    disc(x, y, radius, red, true);
   }
   const rounds = run.soldier?.supply;
   if (rounds) disc(across(rounds[0]), down(rounds[1]), 4, '#9edaff', true);
@@ -232,8 +248,10 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       h.t >= 0 &&
       h.hp > 0 &&
       h.contact !== 'scout' &&
-      // Over open country only those near the soldier are known, and whoever gives itself away by calling.
-      (!field?.chart || near(h.x, h.z) < scan(run) || h.id === run.sortie?.call?.id) &&
+      // On a continuous ramp, keep nearby contacts across the midpoint until a full floor separates them.
+      (shift
+        ? near(h.x, h.z) < scan(run) && Math.abs(elevation(shift, h.z) - level) < lift
+        : !field?.chart || near(h.x, h.z) < scan(run) || h.id === run.sortie?.call?.id) &&
       (h.kind !== 'nest' || !campNest(h)) &&
       (!field || onFloor(field, p, mapHeight, h, h.lift ?? 0))
     ) {
@@ -327,9 +345,10 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     ctx.globalAlpha *= 0.94;
     ctx.drawImage(cell, 9, 8, 72, 69, 53, 111, 86, 82);
     ctx.restore();
-    if (landing) {
-      text(landing.stairs ? 'STAIRS' : 'FLOOR', 101, 245, 9, glow, 'center', 'Space');
-      text(landing.floor + ' / ' + landing.count, 101, 259, 12, white, 'center');
+    const storey = shift ? { floor: tier(shift, p.z), count: floors(shift), stairs: false } : landing;
+    if (storey) {
+      text(storey.stairs ? 'STAIRS' : 'FLOOR', 101, 245, 9, glow, 'center', 'Space');
+      text(storey.floor + ' / ' + storey.count, 101, 259, 12, white, 'center');
     }
     text('YOU', 101, 208, 11, glow, 'center', 'Space');
     text(String(heading(p.yaw)).padStart(3, '0') + '°', 101, 228, 13, white, 'center', 'Space');
@@ -367,7 +386,12 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     : stageOf(run.step).uphill
       ? ['UPHILL']
       : field
-        ? [...(run.sortie ? ['CAMP'] : run.conquest ? ['ALLY'] : []), 'CACHE', 'TRANSMAT', 'HOSTILE']
+        ? [
+            ...(shift ? ['UPHILL'] : run.sortie ? ['CAMP'] : run.conquest ? ['ALLY'] : []),
+            'CACHE',
+            'TRANSMAT',
+            'HOSTILE',
+          ]
         : yard
           ? ['AID', 'TRANSMAT', 'DORSET']
           : ['CLIMB', 'SEAL', 'AID', 'HOSTILE'];
@@ -376,6 +400,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     if (key === 'HOSTILE' || key === 'DORSET') threat(left, 298);
     else if (key === 'AID') aid(left, 298);
     else if (key === 'CACHE') cacheMark(left, 298);
+    else if (key === 'UPHILL' && shift) uphill(left, 298, shift.descending);
     else if (key === 'CAMP') campMark(ctx, left, 299, { size: 'light' }, 0.62);
     else if (key === 'ALLY') disc(left, 298, 2.6, squadTint);
     else if (key === 'TRANSMAT') disc(left, 298, 4, blue, true);
@@ -393,7 +418,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       ctx.fill();
     } else rect(left - 3, 295, 6, 6, key === 'SEAL' || key === 'CONDUIT' ? red : ice);
     text(key, left + 9, 301.5, 9.4, muted);
-    left += key.length * 5.65 + (legend.length > 3 ? 45 : field?.chart ? 58 : 67);
+    left += key.length * 5.65 + (shift ? 41 : legend.length > 3 ? 45 : field?.chart ? 58 : 67);
   }
   ctx.restore();
 }
@@ -452,7 +477,9 @@ export function chart(w: Wrist) {
           : completed
             ? 'Remaining'
             : 'Nearest'
-        : s.hint;
+        : field?.shift
+          ? 'F' + tier(field.shift, s.z) + ' · ' + s.hint
+          : s.hint;
     const dist = s.path.length ? (phase ? s.distance.toFixed(1) : Math.ceil(s.distance)) + ' m' : '—';
     ctx.font = '11px DM,monospace';
     const space = width - 58 - (s.done ? 0 : ctx.measureText(dist).width + 8);
@@ -487,6 +514,17 @@ export function chart(w: Wrist) {
     cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
     text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
     return;
+  }
+  // Raising the wrist hides both clock strips. Keep the active threat and
+  // countdown on the map instead of sending the soldier back out blind.
+  const state = run.expedition;
+  if (state && !state.outcome && state.warning) {
+    const { map } = breachCue(run, state.warning);
+    cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
+    const form = state.warning.guardian;
+    text(form?.toUpperCase() ?? 'BREACH', 56, 325, form ? 10 : 12, paper, 'left', 'Space');
+    text(map, 138, 325, 11, paper, 'left', 'Space');
+    text(clock(state.warning.clock), end - 10, 325, 11, paper, 'right');
   }
   if (pair) {
     const help = pinned
