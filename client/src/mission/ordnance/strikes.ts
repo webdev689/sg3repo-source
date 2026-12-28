@@ -7,7 +7,7 @@ import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
 import type { G } from '../render/g.ts';
 import { AIR } from '../render/focus.ts';
 import type { StrikeLayer } from '../render/strikeLayer.ts';
-import { MOST, SCORCH, STRIKE_AT, touched, shadeFlights } from '../render/strikeGround.ts';
+import { MOST, showScorches, STRIKE_AT, touched, shadeFlights } from '../render/strikeGround.ts';
 import type { Host, Run } from '../run.ts';
 import type { Arms } from '../scene/elsewhere.ts';
 import type { Field } from '../scene/frame.ts';
@@ -170,8 +170,7 @@ export class Strikes {
     const blasts = [...moments.lamps(t)].sort((a, b) => b[3] - a[3]);
     aglow.near = [...lit, ...blasts];
     for (const [i, one] of blasts.slice(0, MOST.blasts).entries()) uniform.set(one, STRIKE_AT.blasts + i * 4);
-    for (const [i, { at, born }] of moments.scorch.entries())
-      if (this.brush.depth(at) > -SCORCH.reach / SCORCH.rise) uniform.set([...at, t - born], STRIKE_AT.scorch + i * 4);
+    showScorches(uniform, moments.scorch, layer.view, t);
     if (moments.shock) {
       const { at, born, fast, far, bright } = moments.shock;
       const run = (t - born) * fast;
@@ -197,6 +196,7 @@ export class Strikes {
     moments.flames.draw(run.fire, alight, t, comfort.steady, run.company?.seat ?? 0, nozzle, scene.jets);
     moments.draw(t);
     moments.scars.upload();
+    moments.scars.bounds(uniform);
     uniform[STRIKE_AT.touched] = touched(uniform, moments.scars.burnt);
   }
   /** Hot air over the nearest of what burns bends what is behind it, unless the player keeps the picture still. */

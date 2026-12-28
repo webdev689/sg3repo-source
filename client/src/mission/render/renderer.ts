@@ -280,7 +280,10 @@ export async function renderer(
     samples: GPUTexture | null = null,
     screen = target();
 
-  const planes = () => modelPlanes(g.cam, m, uniforms[AT.zoomX]!, uniforms[AT.zoomY]!);
+  let frustum: ReturnType<typeof modelPlanes> | undefined;
+  const planes = () => (frustum ??= modelPlanes(g.cam, m, uniforms[AT.zoomX]!, uniforms[AT.zoomY]!));
+  // The field continues past the model far plane. Its ground disappears into haze at farZ.
+  const sides = () => planes().slice(0, 5);
   const fleet = modelFleet(device, POSE_FLOATS);
   const worn = strikes
     ? wornModels(device, {
@@ -338,7 +341,8 @@ export async function renderer(
       }
       uniforms[AT.height] = screen.height;
       [uniforms[AT.zoomX], uniforms[AT.zoomY]] = zoom(screen.width, screen.height);
-      strikes?.see(c, m, 2 / (screen.height * m.scale * uniforms[AT.zoomY]!));
+      frustum = undefined;
+      strikes?.see(c, m, 2 / (screen.height * m.scale * uniforms[AT.zoomY]!), sides, uniforms[AT.farZ]!);
     },
     viewport: () => [screen.width, screen.height],
     project: (x, y, z) => project(g.cam, m, x, y, z, screen.width, screen.height),
@@ -502,12 +506,12 @@ export async function renderer(
       pass.setBindGroup(2, shadeGroup);
       if (strikes) pass.setBindGroup(3, strikes.group);
       // All but the farthest plane: a field is seen past it.
-      const sides = planes().slice(0, 5);
+      const fieldPlanes = sides();
       // Every piece that may show, in the order the frame named the batches.
       const seen: (Piece & { readonly buffer: GPUBuffer; readonly far: number })[] = [];
       for (const { buffer, pieces } of list)
         for (const piece of pieces)
-          if (buffer && within(piece, sides)) seen.push({ specs: piece.specs, buffer, far: gap(piece, g.cam) });
+          if (buffer && within(piece, fieldPlanes)) seen.push({ specs: piece.specs, buffer, far: gap(piece, g.cam) });
       const faces = (drawn: typeof seen, ...modes: readonly Mode[]) => {
         let using: GPURenderPipeline | undefined, from: GPUBuffer | undefined;
         for (const { specs, buffer } of drawn)
