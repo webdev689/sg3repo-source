@@ -446,3 +446,67 @@ fn crossing_beams_stop_hulls_on_the_road_but_do_not_block_a_lower_deck() {
         assert!(fight.road_blockage(run, id).is_none());
     });
 }
+
+/// One squadmate beside the player at a place, with nobody of either army on the field but those a test leaves.
+fn accompanied(run: &mut Run, at: Point) {
+    let kit = crate::armory::Loadout::new(crate::tables::Gun::Jovian, 0, 0).expect("kit");
+    crate::conquest::tests::stand(run, at);
+    run.player.motion.height = run.soil(at[0], at[1]);
+    run.muster(&crate::squad::Kits { mates: vec![kit], ..Default::default() });
+}
+
+#[test]
+fn a_squadmate_goes_round_a_barricade_and_a_closed_crossing_as_the_player_does() {
+    for (bridge, x) in [false, true].into_iter().flat_map(|bridge| [-3., -1.5, 0., 1.5, 3.].map(|x| (bridge, x))) {
+        let mut run = field_with_barrier();
+        if bridge {
+            change(&mut run, |fight, run| {
+                fight.combined.barriers.clear();
+                fight.theater.scars = 1 << 19;
+                fight.crossings[0].at = LANDING;
+                fight.survey(run);
+            });
+        }
+        change(&mut run, |fight, run| {
+            fight.friends.clear();
+            run.host.clear();
+        });
+        accompanied(&mut run, [x, 340.]);
+        crate::conquest::tests::stand(&mut run, [x, 318.]);
+        run.player.motion.height = run.soil(x, 318.);
+        let mut last = run.body(1).map(|body| [body.x, body.z]).expect("a squadmate");
+        assert!(last[1] > 332., "the squadmate starts behind the wall: {last:?}");
+        for _ in 0..60 * 20 {
+            run.t += 1. / 60.;
+            run.tick_squad(false, 1. / 60.);
+            let body = run.body(1).expect("a squadmate");
+            let here = [body.x, body.z];
+            assert!(!run.crosses_works(last, here, run.soil(here[0], here[1])), "through the works at {here:?}");
+            last = here;
+        }
+        assert!(last[1] < 326., "stuck behind the works at {last:?}");
+    }
+}
+
+#[test]
+fn a_squadmate_holds_fire_on_whoever_wreck_smoke_hides() {
+    for smoke in [true, false] {
+        let mut run = ready_field();
+        accompanied(&mut run, LANDING);
+        change(&mut run, |fight, run| {
+            fight.friends.clear();
+            let (x, z) = (LANDING[0], LANDING[1] - 24.);
+            (run.host[0].x, run.host[0].z, run.host[0].lift) = (x, z, run.soil(x, z));
+            run.host[0].status = Status::Attack;
+            if smoke {
+                fight.wreck_smoke(42, Side::Theirs, floor(run, [x, z + 12.]));
+            }
+        });
+        let before = run.host[0].hp;
+        for _ in 0..60 * 6 {
+            run.t += 1. / 60.;
+            run.tick_squad(false, 1. / 60.);
+        }
+        assert_eq!(run.host[0].hp == before, smoke, "smoke {smoke}");
+    }
+}

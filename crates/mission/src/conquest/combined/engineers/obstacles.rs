@@ -129,6 +129,14 @@ impl Conquest {
 }
 
 impl Run {
+    /// Where to walk first on the way to a point, to get by a barricade or a closed crossing that is before it.
+    pub(crate) fn round_works(&self, here: Point, to: Point, feet: f64) -> Point {
+        match self.operation.as_deref() {
+            Some(Operation::Conquest(fight)) => fight.field_detour(self, here, to, feet),
+            _ => to,
+        }
+    }
+
     pub(crate) fn crosses_works(&self, here: Point, to: Point, feet: f64) -> bool {
         matches!(self.operation.as_deref(),Some(Operation::Conquest(fight)) if !fight.field_clear(self,here,to,feet))
     }
