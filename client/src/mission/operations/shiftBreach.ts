@@ -19,7 +19,7 @@ type Warning = NonNullable<ExpeditionState['warning']>;
 const growth = {
   bulwark: [8, 1, '#ff7e4a'],
   ravager: [6, -1, '#70eee1'],
-  amalgation: [14, -0.5, '#ffbc93'],
+  amalgamation: [14, -0.5, '#ffbc93'],
   tyrant: [10, 0.32, '#f594f1'],
 } as const;
 const walls = new WeakMap<ExpeditionPlan, ReturnType<typeof structure>>();

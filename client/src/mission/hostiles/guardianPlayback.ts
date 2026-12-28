@@ -90,7 +90,7 @@ export function anticipate(e: Pick<Host, 'pursuit' | 'bearing' | 'graft' | 'x' |
     // Raise the jaw in two beats, echoed by the escorts' new crests.
     m.jaw = clamp(m.jaw + 0.24 * gather);
     m.head[1] += (5.3 + 2 * sin(m.t * 4 * Math.PI)) * gather;
-  } else if (m.form === 'amalgation') {
+  } else if (m.form === 'amalgamation') {
     m.head[0] += 5.2 * side * gather;
     m.head[1] -= 4.1 * gather;
   } else if (m.form === 'bulwark') m.head[1] -= 5.4 * gather;
@@ -105,7 +105,7 @@ export function anticipate(e: Pick<Host, 'pursuit' | 'bearing' | 'graft' | 'x' |
         arm.wrist[1] += 9.2 * released;
         arm.twist += s * 0.24 * released;
         break;
-      case 'amalgation': {
+      case 'amalgamation': {
         // The side facing the last live graft reels in first.
         const pull = side * s * 0.55 + sin(m.t * 2 * Math.PI + s * 1.18);
         arm.elbow[2] -= 7.3 * load * pull;

@@ -37,7 +37,7 @@ pub(crate) struct Spoor {
     target: Option<u32>,
     /// A commander's pulse takes priority over a pack report.
     order: f64,
-    /// Amalgation's old rupture. The next discharge may reach back to it.
+    /// Amalgamation's old rupture. The next discharge may reach back to it.
     pub(crate) graft: Option<[f64; 2]>,
     pub(crate) tactic: Tactic,
 }

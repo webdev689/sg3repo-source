@@ -47,7 +47,7 @@ export function cutting(c: Colony, city: City, level: Level): void {
     const x = s ? x1 : x0,
       k = s ? -1 : 1;
     box(x - k * 0.6, -depth / 2 - 0.2, 0, 1.24, depth + 0.4, len, wall);
-    box(x - k * 0.2, -0.18, 0, 1.5, 0.52, len, tone(wall, 0xffffff, 0.12));
+    box(x - k * 0.2, -0.18, 0, 1.5, 0.52, len + 0.04, tone(wall, 0xffffff, 0.12));
     if (level === 2) continue;
     for (let z = -inner.z + 4; z < inner.z; z += 6.5) {
       box(x + k * 0.2, -depth / 2, z, 0.5, depth, 0.7, tone(wall, 0x25292b, 0.25));
@@ -194,10 +194,12 @@ export function viaduct(c: Colony, city: City, level: Level): void {
     }
   }
   const span = (z0: number, z1: number, i: number) => {
+    if (z1 - z0 < 0.1) return;
     const z = (z0 + z1) / 2,
       l = z1 - z0;
     box(x, deck - 0.6, z, 5.4, 1, l, body);
-    box(x, deck, z, 8.6, 0.42, l, tone(body, 0x33383a, 0.2));
+    // A little longer than what it lies on, so that no two ends are level.
+    box(x, deck, z, 8.6, 0.42, l + 0.04, tone(body, 0x33383a, 0.2));
     for (const s of [-1, 1]) {
       box(x + s * 4.2, deck + 0.66, z, 0.26, 1.1, l, i % 4 ? body : c.paint);
       if (level === 2) continue;
@@ -315,7 +317,7 @@ function carriageOn(c: Colony, x: number, y: number, z: number, n: number, level
     box(x, y + 1.75, v, 2.72, 2.7, 13.7, c.wallTint);
     box(x, y + 3.2, v, 2.3, 0.3, 13.2, steel);
     box(x, y + 2.2, v, 2.78, 1, 12.6, lit ? 0xcbb072 : 0x2b3c40);
-    box(x, y + 0.9, v, 2.78, 0.3, 13.7, c.accent);
+    box(x, y + 0.9, v, 2.78, 0.3, 13.74, c.accent);
     if (level) continue;
     for (const s of [-1, 1]) {
       for (let k = -4; k <= 4; k++) box(x + s * 1.38, y + 2.2, v + k * 1.42, 0.06, 1.04, 0.24, c.wallTint);

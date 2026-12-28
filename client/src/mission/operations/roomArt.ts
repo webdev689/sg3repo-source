@@ -26,7 +26,8 @@ export function doorway(c: Colony, { w, d, z, height, door, dock }: Room, base: 
   };
   post(0, top - 0.24, top, w, 0.34, steel);
   for (const s of [-1, 1]) {
-    const x = (s * (door + 0.18)) / 2;
+    // A centimetre into the opening, off the end of the wall.
+    const x = (s * (door + 0.16)) / 2;
     post(x, base, top, 0.18, 0.38, frame);
     if (dock) post(s * 3.12, base, base + 3.16, 0.2, 0.38, steel);
     if (!afar) c.box(x, base + 1.89, front + 0.2, 0.11, 0.48, 0.02, lit ? lamp : trim);
@@ -84,7 +85,7 @@ function steps(c: Colony, flight: Solid, detailed: boolean) {
     tread(v, y, v - run, y, i % 2 ? 0x7a8582 : 0x8d9491);
     if (detailed || i % 5 === 0) tread(v, y + 0.003, v - 0.043, y + 0.003, i % 5 ? trim : yellow);
   }
-  tread(back, top - rise / 2, back, top, frame);
+  tread(back + 0.01, top - rise / 2, back + 0.01, top, frame);
   tread(back, top - 0.16, front, base - 0.16, steel);
   for (const side of [-1, 1]) {
     const u = x + side * (w / 2 - 0.075);

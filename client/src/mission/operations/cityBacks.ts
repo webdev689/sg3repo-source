@@ -114,7 +114,7 @@ export function back(c: Colony, b: Building, f: Walls, look: Look): void {
       if (k && roll(k, 30) < 0.6) {
         const x = u - wide / 2,
           bent = roll(k, 31) < 0.3 ? 0.5 : 1;
-        f.slab(s, x, (top * bent) / 2 + 0.2, 0.18, 0.2, top * bent - 0.4, 0.2, roll(k, 32) < 0.5 ? rust : frame);
+        f.slab(s, x, (top * bent) / 2 + 0.2, 0.19, 0.2, top * bent - 0.4, 0.2, roll(k, 32) < 0.5 ? rust : frame);
         f.slab(s, x, 0.36, 0.34, 0.24, 0.24, 0.44, frame);
       }
     }

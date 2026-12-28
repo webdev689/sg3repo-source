@@ -30,6 +30,7 @@ mod post;
 
 use armour::Armour;
 pub(crate) use armour::relief::MotorPool;
+use armour::route::Drives;
 use army::Army;
 pub(crate) use march::March;
 use post::Post;
@@ -123,6 +124,8 @@ pub struct Conquest {
     crossings: Vec<army::front::Crossing>,
     /// The way to each post, then extraction, then the routes between the posts.
     roads: Arc<[Road]>,
+    /// The same places for its vehicles.
+    drives: Arc<[Drives]>,
     armies: [Army; 2],
     armour: Armour,
     battery: alloc::boxed::Box<battery::Battery>,
@@ -199,6 +202,7 @@ impl Conquest {
             attacks,
             posts,
             crossings,
+            drives: Drives::all(land, places.iter().copied()).into(),
             roads: places.into_iter().map(|at| land.road(at, land.step * 1.5)).collect(),
             armies,
             armour,

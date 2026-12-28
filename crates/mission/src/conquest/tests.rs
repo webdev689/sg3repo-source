@@ -469,6 +469,7 @@ fn a_side_goes_for_the_next_post_however_far_apart_they_are() {
             for (post, (at, _)) in fight.posts.iter_mut().zip(POSTS) {
                 post.at = at.map(|along| along * wide);
             }
+            fight.drives = Drives::all(land, fight.posts.iter().map(|post| post.at)).into();
             fight.roads = fight.posts.iter().map(|post| land.road(post.at, land.step * 1.5)).collect();
         });
         ticks(&mut run, 60 * 8, Held::default());

@@ -17,7 +17,7 @@ export function guardianClock(foe: Host, time: number): [string, number] {
 // lanes can have very different spacing and recovery depending on its caster.
 const casts: Partial<Record<NonNullable<Host['form']>, Readonly<Record<number, string>>>> = {
   ravager: { 1: 'SICKLE', 5: 'PINCERS' },
-  amalgation: { 0: 'ERUPTION', 3: 'LOW BLOOM', 5: 'EMBRACE' },
+  amalgamation: { 0: 'ERUPTION', 3: 'LOW BLOOM', 5: 'EMBRACE' },
   tyrant: { 2: 'TRIDENT', 3: 'LOW SWEEP', 5: 'CROWN' },
 };
 const names = ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSCUT'];
