@@ -1,6 +1,7 @@
 // The stage's props (`stage.js`): the stores on their stands, the embers of a ruptured cell, and the vault's two-leaf
 // pressure seal.
 import type { Camera } from '../render/g.ts';
+import { aidCase } from './aidCase.ts';
 import { prefs, g, run } from './frame.ts';
 import { abs, cos, ease, hypot, min, pi, sin, stores } from './shared.ts';
 import { ring } from './ring.ts';
@@ -68,21 +69,7 @@ export function fieldSupplies(t: number, c: Camera, out: boolean) {
     }
     g.cache('supply' + id, () => {
       if (aid) {
-        for (const [y, w, h, d, col] of [
-          [0.19, 0.69, 0.14, 0.47, '#242e36'],
-          [0.32, 0.73, 0.18, 0.5, '#3d625c'],
-          [0.44, 0.72, 0.058, 0.51, '#182736'],
-          [0.514, 0.74, 0.097, 0.52, '#849892'],
-        ] as const)
-          plank(y, w, h, d, col);
-        for (const a of [-1, 1]) {
-          g.box(x + a * 0.266, 0.348, z, 0.05, 0.44, 0.556, '#1b2a30');
-          g.box(x + a * 0.266, 0.421, z + 0.282, 0.084, 0.09, 0.015, '#b1ab90');
-          g.box(x, 0.35, z + a * 0.263, 0.181, 0.055, 0.016, '#d4f9cf');
-          g.box(x, 0.35, z + a * 0.263, 0.055, 0.181, 0.018, '#d4f9cf');
-        }
-        plank(0.568, 0.24, 0.019, 0.067, '#d3ede1');
-        plank(0.568, 0.067, 0.018, 0.24, '#d3ede1');
+        aidCase(g, x, 0, z);
         return;
       }
       const r = 0.322;
@@ -137,7 +124,7 @@ export function embers(t: number, _c: Camera, out: boolean) {
     if (u < 0 || u > 8) continue;
     if (u < 0.54) {
       const life = 1 - u / 0.54;
-      if (!prefs.steady) g.light(m.x, 1, m.z, '#ff993d', 1.9 * life, 7.5);
+      if (!prefs.steady) g.light(m.x, 1, m.z, '#ff993d', 1.9 * life, 7.5, 'blast');
       ring(m.x, 0.115, m.z, 4.8 * ease(u / 0.54), '#ff7138', 27, 0.047 * life);
       g.glow(m.x, 0.81, m.z, 5.2, '#ff893a', 1.51 * life);
     }

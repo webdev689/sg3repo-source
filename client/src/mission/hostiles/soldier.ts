@@ -35,7 +35,7 @@ for (const clip of Object.keys(frames) as Clip[]) {
 }
 /** Each army asked for, with its cells once they are in. One let go while they load takes them with it. */
 const sheets: Partial<Record<Army, { cells?: Spans }>> = {};
-// A section on the march shows some three hundred cells a second, and the largest crowd 90 at once.
+// The largest crowd is a Total War's: at most 167 cells at once, measured at Battle Reef from over a post.
 const cels = new Cels<undefined>(width, height, 384);
 
 export async function loadSoldiers(army: Army = 'Dorset') {
@@ -98,10 +98,15 @@ export function soldierPose(e: Host, gun: Rifle, t: number): Pose {
   // The simulation releases the feet after the burst's 140 ms recoil hold.
   if (e.status === 'walk') return stride(gun.step ?? 0, !!e.limp, e.id);
   if (gun.blade) return ['Blade', frameAt(swing, e.age * 1000)];
-  const { ready, interval, reload, shot, magazine } = issues[gun.class];
+  const sheet = issues[gun.class];
+  const { ready, shot, magazine } = sheet;
+  const { interval, reload } = gun.drill ?? sheet;
   // His hands are at work, as they are on a magazine.
   if (e.tends) return ['Reload', 6 + (Math.floor(t * 9) % 10)];
-  if (gun.reloading && e.cool <= reload + 1e-6) return ['Reload', frameAt(magazine, (reload - e.cool) * 1000)];
+  if (gun.reloading && e.cool <= reload + 1e-6) {
+    const elapsed = (reload - e.cool) * 1000;
+    return ['Reload', frameAt(magazine, gun.drill ? elapsed * (sheet.reload / reload) : elapsed)];
+  }
   // The native trigger and eject events are on cel 1. Its 20 ms preparatory
   // pose belongs before the room releases the shot, including each follow-up.
   if (!gun.suppressed) {
@@ -185,6 +190,13 @@ export function rifleAim(g: G, from: Point, e: Host, gun: Rifle, t: number, stea
   g.glow(...from, size * 0.45 * focus, core, steady ? 0.8 : 1.6);
 }
 
+// Only the already visible shot can light a nearby body. The last two metres fade the
+// source before it leaves the budget so an army firing on the far ridge costs no extra pass.
+function muzzleLight(g: G, tip: Point, tint: string, age: number) {
+  const d2 = (tip[0] - g.cam.x) ** 2 + (tip[1] - g.cam.y) ** 2 + (tip[2] - g.cam.z) ** 2;
+  if (d2 < 144) g.light(...tip, tint, 0.37 * (1 - age / 0.055) ** 2 * clamp((144 - d2) / 44), 3.8, 'muzzle');
+}
+
 export function rifleTrail(
   g: G,
   origin: Point,
@@ -198,6 +210,7 @@ export function rifleTrail(
   if (age < 0.09) g.glow(...flash, steady ? 0.36 : 0.94, '#ffb251', (1 - age / 0.09) * (steady ? 0.48 : 1.35));
   const length = hypot(origin[0] - end[0], origin[1] - end[1], origin[2] - end[2]);
   if (length < 0.02) return;
+  if (!steady && age < 0.055) muzzleLight(g, flash, ink, age);
   const travel = rifleTravel(length);
   const from = clamp((age - 0.035) / travel),
     to = clamp(age / travel);
@@ -250,8 +263,12 @@ export function drawSoldier(
     const age = t - gun.fired;
     if (age >= 0 && age < 0.08 && pose[0] === 'AimFire') {
       const light = (1 - age / 0.08) * (steady ? 0.44 : 1);
-      g.glow(...tip, steady ? 0.34 : 0.82, tracers[gun.faction], light * 1.5);
-      if (!steady) g.glow(...tip, 0.22, '#fff6d7', light * 1.9);
+      const size = !gun.drill ? 0.82 : gun.class === 'scout' ? 1.12 : gun.class === 'heavy' ? 0.92 : 0.73;
+      g.glow(...tip, steady ? 0.34 : size, tracers[gun.faction], light * 1.5);
+      if (!steady) {
+        g.glow(...tip, 0.22, '#fff6d7', light * 1.9);
+        if (age < 0.055) muzzleLight(g, tip, tracers[gun.faction], age);
+      }
     }
   } else if (gun.fired !== null && t - gun.fired < 0.19) {
     // The feet can change course 140 ms after discharge, while the tracer
@@ -268,4 +285,29 @@ export function drawSoldier(
 export function surveySoldier(g: G, x: number, y: number, z: number, yaw: number, t: number, id: number) {
   const frame = Math.floor((t + id * 0.13) / 0.08) % 12;
   body(g, [x, y, z], ['Dorset', soldierLook(id)], ['Walk', frame], yaw, y);
+}
+
+/** Reserve sections seen beyond the fully simulated line. Their men use the very same
+ * poses, colours and footprint as when the room hands them off to an individual rifle. */
+export function reservist(
+  g: G,
+  at: Point,
+  army: Army,
+  yaw: number,
+  id: number,
+  t: number,
+  walking: boolean,
+  shot: number,
+) {
+  const uniform = dressed(army);
+  if (!sheets[uniform]?.cells) return false;
+  const phase = t + id * 0.13;
+  const pose: Pose =
+    shot >= 0 && shot < 0.21
+      ? ['AimFire', Math.min(9, Math.floor(shot * 46))]
+      : walking
+        ? stride(phase * 3.9, false, id)
+        : ['Idle', Math.floor(phase / 0.08) % 24];
+  body(g, at, [uniform, soldierLook(id)], pose, yaw, at[1]);
+  return true;
 }

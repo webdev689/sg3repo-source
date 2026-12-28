@@ -59,6 +59,19 @@ export function supplyCard(state: ChartState, tight: boolean, small: boolean) {
       if (fight.clash !== 'contest') lines.push('Pledges must match for loads.');
     } else if (status === 'staged' || owner !== pledge) lines.push('Take the region to build.');
   }
+  const field = war.battlefields?.[region];
+  if (field && (!fight || fight.clash === 'contest')) {
+    const { sites, crossing } = field;
+    const forts = new Set(sites.map(({ owner }) => owner));
+    for (const side of forts)
+      if (side) lines.push(side + ' defenses · ' + sites.filter(({ owner }) => owner === side).length);
+    const repairs = sites.filter(({ owner }) => !owner);
+    if (repairs.length) {
+      const next = Math.min(...repairs.map(({ until }) => until));
+      lines.push('Post repairs · ' + timeLeft(next - hour));
+    }
+    if (crossing !== undefined && crossing > war.hour) lines.push('Bridge reopens in ' + timeLeft(crossing - hour));
+  }
   const step = tight ? 14 : small ? 16 : 20;
   return {
     owner,

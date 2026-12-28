@@ -141,6 +141,7 @@ function regionOf(province: Province, plan: ExpeditionPlan): Region {
     itinerary: [],
     outskirts: [],
     tunnel: [],
+    otherPasses: [],
     reserved: new Uint8Array(n),
     heights,
     lanes: new Float32Array(n),

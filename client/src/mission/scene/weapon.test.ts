@@ -196,3 +196,17 @@ test('the field HUD stays winded during recovery until the sprint latch clears',
   run.p.tired = false;
   assert.equal(weaponState().tired, false);
 });
+
+test('the ordnance painter receives the world lamp unless steady mode is on', () => {
+  const spill = [0, 0.1, 0.2];
+  for (const steady of [false, true]) {
+    const run = {
+      p: { x: 0, y: 1.6, z: 0, pitch: 0, yaw: 0, vx: 0, vz: 0, bob: 0 },
+      gun: 'Gatling',
+      ammo: { Gatling: 3 },
+      heavy: { press: 0 },
+    };
+    setFrame({ run, prefs: { steady }, profile: newFile(), g: { spill }, screen: REF_SCREEN } as unknown as Frame);
+    assert.equal(weaponState().spill, steady ? undefined : spill);
+  }
+});

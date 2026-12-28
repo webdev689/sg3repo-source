@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import type { FieldPart } from '../operations/fieldDamage.ts';
+import { provinces } from '../operations/provinces.ts';
 import type { Region } from '../operations/regions.ts';
 import type { FieldG } from '../render/g.ts';
 import type { Run } from '../run.ts';
@@ -230,14 +231,21 @@ test('of a long fight’s breaches, only the scars the ground still shows are ke
 
 test('rubble is drawn moving until it lies still, then built once, and never where it cannot be seen', () => {
   const { g, drawn } = pen();
+  // The atlas mark settles on impact. Count it separately from the moving solids.
+  let tiles = 0;
+  g.tile = () => void tiles++;
   const part = { id: 'wall', kind: 'wall', x: 0, y: 1, z: -10, w: 2, h: 2, d: 0.5, yaw: 0, paint: '#888888' };
-  const wear = new FieldWear({ height: () => 0, radius: 512 } as unknown as Region, [part as unknown as FieldPart]);
+  const region = { province: provinces[0], height: () => 0, radius: 512, roadDistance: () => Infinity };
+  const wear = new FieldWear(region as unknown as Region, [part as unknown as FieldPart]);
   wear.take({ parts: [{ id: 0, hp: 0, scar: 1, dx: 1, dz: 0 }], craters: [], contact: null } as never, 0);
   const at = (time: number, seen: 'both' | 'light' = 'both') => (wear.draw(g, 'r', time, false, () => seen), drawn());
   assert.ok(at(1) > 0 && at(1.1) > 0);
+  const stamped = tiles;
+  assert.ok(stamped > 0);
   assert.equal(at(7, 'light'), 0);
   assert.ok(at(7.1) > 0);
   assert.equal(at(8), 0);
+  assert.equal(tiles, stamped);
   const pits: object[] = [];
   const dig = (pit: object) => {
     pits.push(pit);

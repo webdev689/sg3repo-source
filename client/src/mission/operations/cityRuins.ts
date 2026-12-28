@@ -7,7 +7,7 @@ import { char, type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
 import { hash, volume, type Level, type Look } from './facades.ts';
 import { cityRuin, kept, type Heap } from './ruin.ts';
-import { rust, steel } from './siteKit.ts';
+import { castConcrete, rust, steel } from './siteKit.ts';
 
 // Where a top has gone, the frame that held it still stands: columns, sagging plates and loose bars.
 /** Columns no higher than `most`, on what stands about (x, z). */
@@ -42,7 +42,7 @@ export function torn(
         }
     }
   // Broken slabs sit on the surviving back and left roof strips. Keep the exposed corner open to the sky.
-  const concrete = tone(look.wall, 0x3a3634, 0.45);
+  const concrete = castConcrete(tone(look.wall, 0x3a3634, 0.45));
   const strips = level === 2 ? 2 : 5;
   for (let i = 0; i < strips; i++) {
     const left = i % 2 === 0;

@@ -98,7 +98,7 @@ export function drawImpact(g: G, e: ImpactArt, age: number, ground: Grade, stead
   if (e.broken && t < 0.31) {
     const fire = 1 - ease(t / 0.31);
     g.glow(x, y, z, size * 2.3, '#ff832d', fire * 0.94);
-    g.light(x, y + 0.45, z, '#ff9946', fire * 0.95, 4 + size * 2.5);
+    g.light(x, y + 0.45, z, '#ff9946', fire * 0.95, 4 + size * 2.5, 'blast');
   }
   // Keep the original frag smoke's ordered pixels and cooling palette.
   if (typeof OffscreenCanvas === 'undefined') return;
@@ -112,8 +112,11 @@ export function drawImpact(g: G, e: ImpactArt, age: number, ground: Grade, stead
     const progress = elapsed / life;
     const a = 6.283185 * r(3),
       reach = (1 - Math.exp(-4 * elapsed)) * size * (0.31 + r(4));
-    const px = x + reach * Math.cos(a) + elapsed * 0.42,
-      pz = z + reach * Math.sin(a);
+    const sky = g.cam.atmosphere,
+      wave = sky?.weather?.wave;
+    const drift = elapsed * (0.42 + Math.max(0, sky?.front ?? 0) * elapsed * 1.3);
+    const px = x + reach * Math.cos(a) + drift * (wave?.[0] ?? 1),
+      pz = z + reach * Math.sin(a) + drift * (wave?.[1] ?? 0);
     const d = (px - g.cam.x) * F[0] + (y - g.cam.y) * F[1] + (pz - g.cam.z) * F[2];
     const vis = ease((d - 0.18) / 0.96);
     const fade = 1 - (1 - ease((progress - 0.23) / 0.77)) * vis;

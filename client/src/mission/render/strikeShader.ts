@@ -1,5 +1,6 @@
 // What a strike throws, burns and fires, as cards and streaks in the world's own depth: the shaders of the trial pages
 // the owner approved, in WGSL. Colour is premultiplied everywhere, so one blend both lights the scene and hides it.
+import { LOCAL_LIGHT } from './flash.ts';
 import { FRAME } from './frameUniform.ts';
 import { strikeUniform } from './strikeGround.ts';
 
@@ -30,7 +31,8 @@ fn field(x: vec2f) -> f32 { let a=floor(x); var s=fract(x); s=s*s*(3.-2.*s); ret
 `;
 
 /** Smoke, dust, sparks, jets of flame and solid shards. */
-export const DUST_SHADER = /* wgsl */ `${COMMON}
+export const DUST_SHADER = /* wgsl */ `${COMMON}${LOCAL_LIGHT}
+@group(1) @binding(2) var smokeTiles:texture_2d<f32>;
 struct Dust {
   @builtin(position) position: vec4f,
   @location(0) uv: vec2f,
@@ -43,7 +45,21 @@ struct Dust {
   let uv=corner(id); let p=centre+axisX*uv.x+axisY*uv.y; var at=clip(p);
   // A mark on a wall lies just clear of it.
   if(options.x>11.5){at.z+=.0009;}
-  return Dust(at,uv,p,tint,options);
+  // Tint the existing smoke and dust cards at their centre. Use the leading fire and blast
+  // already selected for terrain plus the local lights. Keep trails and warning marks exact.
+  var dye=tint.rgb;
+  if(options.x==0. || options.x==7.){
+    if(frame.flashRange>0.){
+      // A backlit puff retains a cool silhouette. Light the card without a per-fragment loop.
+      dye+=localLight(centre,vec4f(-frame.F*.1575,.252));
+    }
+    let fire=strikes.fires[0]; let blast=strikes.blasts[0];
+    let fromFire=centre-fire.xyz; let fromBlast=centre-blast.xyz;
+    let ember=saturate(1.-dot(fromFire,fromFire)/36.);
+    let flare=saturate(1.-dot(fromBlast,fromBlast)/144.);
+    dye+=vec3f(1.,.39,.11)*(.29*fire.w*ember*ember)+vec3f(1.,.55,.24)*(.15*min(2.,blast.w)*flare*flare);
+  }
+  return Dust(at,uv,p,vec4f(dye,tint.a),options);
 }
 // Two pyramids share an off-centre equator. Ring vertices are unequal, so the shards keep a wedge-like broken
 // silhouette when tumbling.
@@ -84,10 +100,20 @@ fn hot(t: f32) -> vec3f {
   let uv=at.uv; let x=.5+.5*uv.x; let t=abs(uv.y);
   if(mode==0){
     // A low-poly clump of smoke or dust, with an irregular sunlit upper rim.
-    let p=uv+vec2f(seed,-seed); let n=noise(p*3.5)*.73+noise(p*8.)*.27; let r=poly(uv)+.47*(n-.48);
+    var n:f32;
+    if(frame.visualTier<1.5 || dot(at.world-frame.eye,at.world-frame.eye)>1764.){
+      let tile=i32(fract(seed*6.173)*4.);
+      let ij=clamp(vec2i((uv+1.)*16.),vec2i(0),vec2i(31));
+      n=textureLoad(smokeTiles,ij+vec2i(32*tile,0),0).r;
+    }else{
+      let p=uv+vec2f(seed,-seed); n=noise(p*3.5)*.73+noise(p*8.)*.27;
+    }
+    let r=poly(uv)+.47*(n-.48);
     if(r>.91){discard;}
     let v=clamp(.48+.32*uv.y-.14*uv.x+.7*(n-.45),0.,1.);
-    rgb=rgb*(.68+floor(v*4.5)*.152)*shade+vec3f(1.,.45,.16)*k*max(0.,1.-r);
+    // Reuse the silhouette noise as a chipped rim and let the existing embers show through its breaks.
+    let rim=step(.74,r)*step(.44,v);
+    rgb=rgb*(.62+floor(v*4.5)*.158+.21*rim)*shade+vec3f(1.,.45,.16)*k*max(0.,1.-r);
     a*=.94-.32*step(.55,r)-.29*step(.78,r);
   }else if(mode==7){
     // The shock front entrains dust in a very low wedge. Its brighter lip tumbles forward while the dark wake breaks

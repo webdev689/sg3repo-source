@@ -500,3 +500,100 @@ fn a_hull_on_one_floor_of_a_bridge_is_nothing_to_the_soldiers_on_the_other() {
         }
     }
 }
+
+#[test]
+fn a_precise_rifle_can_engage_the_squad_at_fifty_metres_and_still_gives_the_full_warning() {
+    let mut run = field(&[]);
+    let mut foe = recruit(&mut run, Class::Scout, Side::Theirs, [0., 8.]);
+    let mut gun = foe.rifle.unwrap();
+    gun.equip(4);
+    gun.lower(&mut foe, 0.);
+    foe.rifle = Some(gun);
+    run.rifleman(&mut foe, 1. / 60.);
+    assert_eq!(foe.status, Status::Attack);
+    let issue = gun.issue();
+    assert!(issue.range > 50. && Class::Scout.issue().range < 50.);
+    foe.age = issue.ready - 0.01;
+    run.rifleman(&mut foe, 1. / 60.);
+    assert_eq!(foe.rifle.unwrap().fired, None);
+    foe.age = issue.ready;
+    run.rifleman(&mut foe, 1. / 60.);
+    assert_eq!(foe.rifle.unwrap().fired, Some(run.t));
+    assert_ne!(foe.status, Status::Attack);
+}
+
+#[test]
+fn both_lines_hold_fire_when_a_friendly_crosses_and_reacquire_at_their_actual_range() {
+    for side in Side::BOTH {
+        let mut run = field(&[]);
+        change(&mut run, |fight, run| {
+            let mut shooter = recruit(run, Class::Heavy, side, [0., 0.]);
+            let blocker = recruit(run, Class::Light, side, [0., -12.]);
+            let target = recruit(run, Class::Light, side.other(), [0., -36.]);
+            let id = target.id;
+            if side == Side::Ours {
+                fight.friends.push(blocker);
+                run.host.push(target);
+            } else {
+                run.host.push(blocker);
+                fight.friends.push(target);
+            }
+            let mut gun = shooter.rifle.unwrap();
+            gun.equip(2);
+            shooter.rifle = Some(gun);
+            let mut orders = shooter.march.unwrap();
+            orders.mark = Some(id);
+            fight.skirmish(run, &mut shooter, &mut gun, orders);
+            assert_eq!(gun.fired, None);
+            fight.look(run, &shooter, Class::Heavy, &mut orders);
+            assert_eq!(orders.mark, None);
+            if side == Side::Ours {
+                fight.friends[0].x = 4.;
+            } else {
+                run.host[0].x = 4.;
+            }
+            gun.equip(3);
+            shooter.rifle = Some(gun);
+            shooter.cool = 0.;
+            orders.mark = Some(id);
+            fight.skirmish(run, &mut shooter, &mut gun, orders);
+            assert_eq!(gun.fired, None, "the automatic support gun is out of range");
+            gun.equip(2);
+            shooter.rifle = Some(gun);
+            fight.look(run, &shooter, Class::Heavy, &mut orders);
+            assert_eq!(orders.mark, Some(id));
+            fight.skirmish(run, &mut shooter, &mut gun, orders);
+            assert_eq!(gun.fired, Some(run.t));
+            assert_eq!(shooter.cool, gun.issue().interval);
+        });
+    }
+}
+
+#[test]
+fn a_section_staggers_its_magazine_changes_under_cover_and_forgoes_them_under_a_rush() {
+    let mut run = field(&[]);
+    let mut foe = recruit(&mut run, Class::Scout, Side::Theirs, [0., 0.]);
+    let mut cover = recruit(&mut run, Class::Heavy, Side::Theirs, [3., 0.]);
+    let mut gun = foe.rifle.unwrap();
+    gun.equip(4);
+    for _ in 0..3 {
+        gun.spend(&mut foe, 0.);
+    }
+    assert!(gun.needs_magazine());
+    let mut orders = foe.march.unwrap();
+    orders.report = Some(([0., -24.], run.t));
+    assert!(!conquest(&run).can_reload(&run, &foe, &gun, &orders));
+    cover.status = Status::Attack;
+    run.host.push(cover);
+    assert!(conquest(&run).can_reload(&run, &foe, &gun, &orders));
+    run.host[0].rifle.as_mut().unwrap().reloading = true;
+    assert!(!conquest(&run).can_reload(&run, &foe, &gun, &orders));
+    run.host[0].rifle.as_mut().unwrap().reloading = false;
+    orders.report = Some(([0., -6.], run.t));
+    assert!(!conquest(&run).can_reload(&run, &foe, &gun, &orders));
+    gun.change_magazine(&mut foe);
+    assert!(run.reloads(&foe, &mut gun, 0.01));
+    foe.cool = 0.;
+    assert!(!run.reloads(&foe, &mut gun, 0.01));
+    assert!(!gun.needs_magazine());
+}

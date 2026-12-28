@@ -2,6 +2,7 @@
 //! whatever cover there is, and holds the post once he is there. The two armies fire on each other by chance, which is
 //! theirs alone. At the squad an enemy aims as every rifleman does, with the whole warning (`faction.rs`).
 
+mod discipline;
 mod tactics;
 
 use super::{Conquest, Side, apart, fighting_distance};
@@ -25,8 +26,8 @@ const ABREAST: f64 = 1.5;
 const LOOKS: f64 = 0.22;
 /// How many times as far off as the soldier he is shooting at one of the squad may be to be aimed at instead.
 const PREFERS: f64 = 2.;
-/// He keeps the one he shoots at until another is this much nearer.
-const KEEPS: f64 = 0.7;
+/// How close the section has to be to work as a pair, metres.
+const TOGETHER: f64 = 28.;
 /// How a round of one army finds a soldier of the other: how often on the move and in the open at arm's length, what
 /// is left of that behind cover, at a runner and at somebody's medic, and the health it takes, by class.
 const LUCK: f64 = 0.24;
@@ -59,7 +60,7 @@ const SHUT_IN: f64 = 0.5;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct March {
-    side: Side,
+    pub(super) side: Side,
     pub(super) section: usize,
     /// The soldier of the other army he shoots at, by number, and how far off they are.
     mark: Option<u32>,
@@ -190,15 +191,43 @@ impl Conquest {
     /// A soldier's tick when he is not aiming at the squad.
     fn advance(&mut self, run: &mut Run, foe: &mut Enemy, gun: &mut Rifle, dt: f64) {
         let (Some(mut march), Some(land)) = (foe.march, run.land.as_deref()) else { return };
+        if self.won.is_none() && self.assisted(foe.id) && march.patient.is_none() {
+            return;
+        }
         let danger = self.danger(run, foe, march);
-        let pinned = gun.suppressed > 0. || gun.reloading;
+        let mut pinned = gun.suppressed > 0. || gun.reloading;
+        if !pinned
+            && danger.is_none()
+            && march.patient.is_none()
+            && let Some((stand, aim)) = self.special_task(foe)
+        {
+            let original = march.spot;
+            march.spot = Some(stand);
+            march.mark = None;
+            if !self.walk(run, land, foe, gun, &mut march, dt) {
+                gun.facing = libm::atan2(aim[0] - foe.x, foe.z - aim[1]);
+            }
+            march.spot = original;
+            march.looks = 0.;
+            foe.march = Some(march);
+            return;
+        }
         march.looks -= dt;
         if march.looks <= 0. || danger.is_some() != march.escaping || pinned != march.pinned {
             march.looks = LOOKS * self.tempo(march.side);
-            let seeing = march.mark.is_some();
+            let was = march.mark;
             self.look(run, foe, gun.class, &mut march);
+            if gun.issued() {
+                if was != march.mark {
+                    gun.retarget(foe);
+                }
+                if danger.is_none() && self.can_reload(run, foe, gun, &march) {
+                    gun.change_magazine(foe);
+                    pinned = true;
+                }
+            }
             // A wall or a passing hull can close a good firing lane during a burst.
-            if seeing && march.mark.is_none() && !pinned {
+            if was.is_some() && march.mark.is_none() && !pinned {
                 march.spot = None;
             }
             self.place(run, land, foe, gun, &mut march, danger);
@@ -231,7 +260,7 @@ impl Conquest {
             };
             let gap = hypot(&[foe.x - to[0], foe.lift - to[1], foe.z - to[2]]);
             let near = patient.is_some() && gap < REACH * 0.95 && (foe.lift - to[1]).abs() < 0.9;
-            let holds = near || march.mark.is_some() && patient.is_none() && gap <= gun.class.issue().range;
+            let holds = near || march.mark.is_some() && patient.is_none() && gap <= gun.issue().range;
             if run.stair_step(foe, gun, to, slot, if holds { 0. } else { pace }) {
                 march.stuck = 0.;
                 march.tends = near;
@@ -274,6 +303,7 @@ impl Conquest {
                 aside.into_iter().find(|&to| land.straight(at, to, RADIUS)).unwrap_or([x, z])
             }
         };
+        let toward = self.field_detour(run, at, toward, foe.lift);
         let span = apart(at, toward);
         if march.spot.is_some() && span < 0.5 || self.outcome.is_some() {
             if foe.status != Status::Idle {
@@ -305,6 +335,9 @@ impl Conquest {
             let (sin, cos) = (libm::sin(turn), libm::cos(turn));
             let to = [at[0] + (dx * cos - dz * sin) * step, at[1] + (dx * sin + dz * cos) * step];
             if patient.is_none() && !march.escaping && self.incoming(march.side, to).is_some() {
+                return None;
+            }
+            if !self.field_clear(run, at, to, feet) {
                 return None;
             }
             let lift = if perched {
@@ -347,21 +380,9 @@ impl Conquest {
         true
     }
 
-    /// Between the armies every hull blocks, including the one occupied by the current commander.
-    fn infantry_sight(run: &Run, from: [f64; 3], to: [f64; 3]) -> bool {
-        Self::sight_past(run, from, to, None)
-    }
-
-    /// A tank can be the observer's target, but no other hull can be seen through.
-    pub(crate) fn sight_past(run: &Run, from: [f64; 3], to: [f64; 3], target: Option<u32>) -> bool {
-        let ray = core::array::from_fn(|i| to[i] - from[i]);
-        run.land.as_deref().is_some_and(|land| land.sees(&run.damage, from, to))
-            && run.vehicles.iter().all(|car| Some(car.id) == target || car.intercept(from, ray, 1.).is_none())
-    }
-
     /// A round at whoever of the other army he has in sight.
     fn skirmish(&mut self, run: &mut Run, foe: &mut Enemy, gun: &mut Rifle, march: March) {
-        let issue = gun.class.issue();
+        let issue = gun.issue();
         let mark = march.mark.and_then(|id| self.soldiers(run, march.side.other()).find(|other| other.id == id));
         let Some(mark) = mark else { return };
         let (id, to) = (mark.id, [mark.x, run.soles(mark) + CHEST, mark.z]);
@@ -373,11 +394,18 @@ impl Conquest {
         }
         let from = [foe.x, run.soles(foe) + MUZZLE, foe.z];
         // A target can take cover between the look and the round, or a vehicle can cross the lane.
-        if !Self::infantry_sight(run, from, to) {
+        if self.obscured(from, to) || !Self::infantry_sight(run, from, to) {
             return;
         }
-        let hidden = !land.sees(&run.damage, from, [mark.x, run.soles(mark) + CROUCH, mark.z]);
+        if gun.issued() && self.masked(run, march.side, foe.id, from, to) {
+            foe.cool = LOOKS;
+            return;
+        }
+        let barrier = self.parapet(from, to);
+        let hidden = barrier.is_some() || !land.sees(&run.damage, from, [mark.x, run.soles(mark) + CROUCH, mark.z]);
+        let discipline = if gun.issued() { 1. + 0.32 * (1. - issue.spread) } else { 1. };
         let odds = LUCK
+            * discipline
             * (1. - 0.6 * gap / issue.range)
             * if mark.status == Status::Walk { RUNNING } else { 1. }
             * if mark.march.is_some_and(|march| march.patient.is_some()) { MEDIC } else { 1. }
@@ -396,20 +424,24 @@ impl Conquest {
             (stop < 1.).then_some(Impact::Surface)
         };
         gun.fired = Some(run.t);
-        run.sound_at(gun.report(), foe.x, foe.z);
+        gun.discharge(run, from);
         gun.spend(foe, self.random.draw());
-        if !hits && gun.class == Class::Heavy && gun.impact.is_none() && aside.abs() < 0.95 {
+        if !hits && let Some(index) = barrier {
+            self.chip(run, index);
+        }
+        let pin = if gun.issued() && issue.burst >= 5 { 1.16 } else { 0.95 };
+        if !hits && gun.class == Class::Heavy && gun.impact.is_none() && aside.abs() < pin {
             // Only a round which made it all the way to the shoulder buys time for a flanker.
             let targets = if march.side == Side::Ours { &mut run.host } else { &mut self.friends };
             if let Some(target) = targets.iter_mut().find(|other| other.id == id)
                 && target.rank < Rank::Major
                 && let Some(rifle) = &mut target.rifle
             {
-                rifle.suppressed = max(rifle.suppressed, 0.32);
+                rifle.suppressed = max(rifle.suppressed, if gun.issued() { 0.46 } else { 0.32 });
             }
         }
         if hits {
-            let damage = round(gun.class) * foe.rank.might();
+            let damage = gun.field_damage() * foe.rank.might();
             let (all, at) = (&mut self.friends, gun.tracer);
             // The rules of a soldier's wounds are written for the enemy's side of the field.
             if march.side == Side::Theirs {

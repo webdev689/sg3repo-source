@@ -52,13 +52,18 @@ function ring(brush: Brush, floor: Floor, c: V, size: number, seed: number, t: n
 /** Smoke lifting off it, and the tongues of flame between the pieces it threw. */
 function lobes(brush: Brush, c: V, size: number, seed: number, t: number, grow: number, hot: number): void {
   const rand = rng(seed * 17 + 319);
+  const wind = brush.wind;
+  const dx = wind?.[0] ?? 0.94,
+    dz = wind?.[1] ?? 0.22;
   for (let i = 0; i < 13; i++) {
     const a = (i + 0.47 * rand()) * 2.4;
     const out = size * (0.25 + 0.69 * rand()) * grow;
     const lift = size * (0.28 + 1.13 * rand()) * grow + t * (0.49 + 0.69 * rand());
     const [tall, w] = [0.76 + 0.54 * rand(), size * (0.166 + 0.25 * rand()) * (0.47 + grow + t * 0.28)];
     const [k, life] = [rand() * 37, 2.21 + rand() * 1.37];
-    const q = add(c, [out * cos(a) + 0.94 * t, lift, out * sin(a) + 0.22 * t]);
+    // The low skirt breaks into rising, wind-sheared lobes. The highest ones catch the most wind.
+    const drift = wind ? t * grow * (0.45 + (0.38 * lift) / size) : t;
+    const q = add(c, [out * cos(a) + dx * drift, lift, out * sin(a) + dz * drift]);
     brush.haze(q, w, w * tall, i % 3 ? coal : ash, 0.49 * clamp(1 - t / life) ** 1.5, k + t * 0.51, hot * 0.55);
   }
   if (t >= 1.4) return;
@@ -67,7 +72,7 @@ function lobes(brush: Brush, c: V, size: number, seed: number, t: number, grow: 
     const out = size * (0.13 + 0.66 * rand()) * (0.19 + grow);
     const heat = clamp(1 - t / (0.29 + rand() * 0.52));
     const lift = size * (0.28 + 0.86 * rand()) * (0.18 + grow);
-    const q = add(c, [out * cos(a) + 0.27 * t, lift, out * sin(a)]);
+    const q = add(c, [out * cos(a) + (wind ? dx : 1) * 0.27 * t, lift, out * sin(a) + (wind ? dz : 0) * 0.27 * t]);
     const w = size * (0.22 + 0.35 * rand()) * (0.52 + 0.72 * grow);
     const [k, tall] = [rand() * 41, 0.95 + rand() * 0.48];
     if (heat > 0) brush.haze(q, w, w * tall, white, clamp(1.59 * heat), k + t * 2.31, 0.24 + heat * 1.08, STYLE.fire);

@@ -38,11 +38,16 @@ async function load(): Promise<Picture> {
   const ctx = sheet.getContext('2d')!;
   ctx.drawImage(image, 0, 0);
   image.close();
+  finishArmour(ctx);
+  return sheet;
+}
+
+/** Shared between the game and the offline survey's copy of the Panther workshop sheet. */
+export function finishArmour(ctx: OffscreenCanvasRenderingContext2D) {
   // The untouched border texel lets the glazing share the body pass.
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, 1, 1);
   for (const [word, [x, y, wide]] of Object.entries(stencils)) stencil(ctx, word, x, y, wide);
-  return sheet;
 }
 
 let sheet: Promise<Picture> | undefined;

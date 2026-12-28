@@ -20,7 +20,8 @@
     "tools/crawl/orbit.ts",
     "tools/crawl/scenes.ts",
     "tools/crawl/standIn.ts",
-    "tools/survey/worker.ts"
+    "tools/survey/worker.ts",
+    "tools/survey/terrainJob.ts"
   ],
   "exclude": ["client/**/*.test.ts", "client/src/game/planForTests.ts"]
 }

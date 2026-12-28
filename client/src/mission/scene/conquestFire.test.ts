@@ -259,6 +259,26 @@ test('the live Conquest pass sends the observer footprint to the field pen in st
   assert.deepEqual(calls, mission(order, true));
 });
 
+test('the smoke of a damaged post is drawn only where it can be seen', async () => {
+  const { drawConquest } = await import('./conquestWorld.ts');
+  const smoke = (z: number) => {
+    const { g, calls } = instrument();
+    const post = { name: 'Mine', x: 0, z, radius: 12, holder: null, near: [0, 0], changed: null, hold: 0 };
+    const conquest = {
+      ...{ posts: [post], friends: [], finds: [], exit: { phase: 'locked' }, won: null, outcome: null, t: 1 },
+      armour: { crews: [], falls: [], shells: [] },
+      theater: { roles: [0], damaged: 1, event: 0, groups: [], variant: 1, phase: 1 },
+    };
+    const run = { p: g.cam, t: 1, host: [], craters: [], works: [], conquest };
+    g.quad = g.box = () => {};
+    setFrame({ g, prefs: { steady: true }, screen: REF_SCREEN, run } as unknown as Frame);
+    drawConquest();
+    return calls.smoke.length;
+  };
+  assert.ok(smoke(-200) > 0);
+  assert.equal(smoke(200), 0);
+});
+
 test('a field Mastiff renders one articulated body and a ballistic shot without a duplicate roof tracer', async () => {
   const { drawArmour, mapped } = await import('./conquestArmour.ts');
   const { calledNames, drawCalled } = await import('./calledVehicles.ts');

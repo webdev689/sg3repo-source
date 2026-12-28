@@ -2,10 +2,13 @@
 // nobody walks or shoots through a wall they can see, and nothing unseen stops them. Plants stop nobody.
 import type { G, Point } from '../render/g.ts';
 import { FLOATS, box, rod } from '../render/geometry.ts';
+import { roadsideWorks } from './roadWorks.ts';
+import { interchange } from './interchange.ts';
 import { decks } from './decks.ts';
-import { burrow, crown, gateposts, gridLink, zones } from './districts.ts';
+import { burrow, crown, gateposts, gridLink, tunnelPoint, zones } from './districts.ts';
 import { growth, worn } from './ecology.ts';
 import { escorts } from './escorts.ts';
+import { horizon, seaGate } from './horizon.ts';
 import { distance, gridOf, step, type XZ } from './land.ts';
 import { outcrops } from './outcrops.ts';
 import type { Region } from './regions.ts';
@@ -24,6 +27,8 @@ export type Stand = InteriorPart & {
   h: number;
   d: number;
   yaw: number;
+  /** A deck that the ways on the ground go beneath (`land/decks.rs`). */
+  overhead?: true;
 };
 type Top = { x: number; z: number; high: number; span: number };
 
@@ -188,9 +193,8 @@ function outer(stands: readonly Stand[]): Stand[] {
 
 /** The rock over a tunnel, from its lining out to where the hillside takes it in: a strip at a time, each as high as
  *  the rock is there. The lining's own arch is over anybody's head. */
-function rockOver(region: Region, stands: Stands) {
-  const { tunnel } = region,
-    { wall, brow, foot, root } = burrow,
+function rockOver(region: Region, tunnel: Region['tunnel'], stands: Stands) {
+  const { wall, brow, foot, root } = burrow,
     strips = 5,
     wide = (foot - wall) / strips;
   for (let i = 1; i < tunnel.length; i++) {
@@ -199,14 +203,62 @@ function rockOver(region: Region, stands: Stands) {
       [ux, uz] = [(b.x - a.x) / long, (b.z - a.z) / long],
       road = (a.y + b.y) / 2,
       top = (crown(tunnel, i - 1) + crown(tunnel, i)) / 2;
+    // Permit walking under the arch but stop rounds at the vault. Keep an
+    // airborne clearance sample at the top of the original ridge as well.
+    const x0 = (a.x + b.x) / 2,
+      z0 = (a.z + b.z) / 2;
+    stands.found.push({
+      x: x0,
+      z: z0,
+      y: road + (9.3 + top + 1) / 2,
+      w: long + 0.4,
+      h: top + 1 - 9.3,
+      d: 2 * brow,
+      yaw: Math.atan2(-uz, ux),
+      ceiling: true,
+    });
+    stands.tops.push({
+      x: x0,
+      z: z0,
+      high: Math.max(a.y + crown(tunnel, i - 1), b.y + crown(tunnel, i)) + 1,
+      span: wall,
+    });
     for (const side of [-1, 1])
       for (let n = 0; n < strips; n++) {
-        const out = wall + (n + 0.5) * wide,
-          [x, z] = [(a.x + b.x) / 2 + side * out * uz, (a.z + b.z) / 2 - side * out * ux],
-          high = road + root + ((foot - out) / (foot - brow)) * (top - root),
+        const edge = wall + n * wide,
+          out = edge + wide / 2;
+        // Project the four corners of this strip onto the segment axes. The
+        // outside sweeps farther at the toe of a bend than at the lining.
+        let start = Infinity,
+          end = -Infinity,
+          left = Infinity,
+          right = -Infinity;
+        for (const j of [i - 1, i])
+          for (const v of [edge, edge + wide]) {
+            const [x, , z] = tunnelPoint(tunnel, j, side * v, 0);
+            const along = (x - a.x) * ux + (z - a.z) * uz;
+            const across = (x - a.x) * uz - (z - a.z) * ux;
+            start = Math.min(start, along);
+            end = Math.max(end, along);
+            left = Math.min(left, across);
+            right = Math.max(right, across);
+          }
+        const t = (start + end) / 2,
+          offset = (left + right) / 2;
+        const x = a.x + ux * t + uz * offset,
+          z = a.z + uz * t - ux * offset;
+        const high = road + root + ((foot - out) / (foot - brow)) * (top - root),
           low = region.height(x, z) - 1;
-        // A little longer than the stretch, as the outside of a bend is.
-        stands.add({ x, y: (high + low) / 2, z, w: long * 1.3, h: high - low, d: wide, yaw: Math.atan2(-uz, ux) });
+        // A centimetre of overlap keeps a shared edge closed after float conversion.
+        stands.add({
+          x,
+          y: (high + low) / 2,
+          z,
+          w: end - start + 0.01,
+          h: high - low,
+          d: right - left + 0.01,
+          yaw: Math.atan2(-uz, ux),
+        });
       }
   }
 }
@@ -265,11 +317,25 @@ export function structures(region: Region): Standing[] {
       }
     });
   }
-  drawn({ of: 'gatepost', ...everywhere }, (g) => {
+  drawn({ of: 'gatepost', ...everywhere }, (g, stands) => {
+    const ramp = interchange(region);
+    if (ramp) stands.found.push(...ramp.piers, ...ramp.curbs);
     for (const h of region.landmarks) if (h.kind !== 'platform' && !h.city) gateposts(g, region, h);
+    roadsideWorks(g, region, false);
   });
   drawn({ of: 'mast', ...everywhere }, (g) => gridLink(g, region));
-  if (region.tunnel.length) drawn({ of: 'tunnel', ...everywhere }, (_, stands) => rockOver(region, stands));
+  if (terrain === 'ocean') {
+    const arch = horizon(region);
+    if (arch.width) drawn({ of: 'arch', at: arch, far: arch.width + 40 }, (g) => seaGate(g, region));
+  }
+  for (const [i, pass] of [region.tunnel, ...region.otherPasses].entries()) {
+    if (!pass.length) continue;
+    // Keep each distant bore lazy. Half the arc bounds its centreline,
+    // leaving the width of the sloping rock and one station at each end.
+    const at = pass[Math.floor(pass.length / 2)]!,
+      far = Math.ceil(pass.length / 2) * step + burrow.foot + step;
+    drawn({ of: i ? 'tunnel' + i : 'tunnel', at, far }, (_, stands) => rockOver(region, pass, stands));
+  }
   // A deck is over anybody's head, and under their feet.
   all.push(standing({ of: 'deck', ...everywhere }, () => ({ stands: decks(region), tops: [] })));
   for (const s of region.sites)
@@ -292,7 +358,9 @@ export function structures(region: Region): Standing[] {
       standing(place, () => {
         const rocks = new Stands(region);
         const raise = (x: number, z: number, span: number, high: number) => rocks.tops.push({ x, z, span, high });
-        outcrops(raise, region, wear, west, north, wide, tile, false, (rock) => rocks.add(rock));
+        outcrops(raise, region, wear, west, north, wide, tile, false, (rock) =>
+          rock.ceiling ? rocks.found.push(rock) : rocks.add(rock),
+        );
         let read = false;
         return {
           stands: rocks.found,

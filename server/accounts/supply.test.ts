@@ -148,3 +148,22 @@ test('32 distinct Companies completing together move the same front once each an
   assert.deepEqual(await Promise.all(flights.map(tell)), reports);
   assert.deepEqual(await read(), after);
 });
+
+test('concurrent room retries leave one set of defenses and damage in the public and stored war', async () => {
+  const { read, tell, ask, guest } = await battle();
+  const sortie = mission('private-damage', { battle: { held: 3, report: (1 << 5) | (2 << 7) | (1 << 9) } });
+  const before = await read();
+  assert.equal(before.battlefields, undefined);
+  await Promise.all([tell(sortie), tell(sortie), tell(sortie)]);
+  const after = await read();
+  const expected = {
+    sites: [{ post: 3, owner: 'Dorset', until: HOUR_NOW + 72 }],
+    wrecks: [HOUR_NOW + 16],
+    craters: [HOUR_NOW + 24, HOUR_NOW + 48],
+    crossing: HOUR_NOW + 6,
+  };
+  assert.deepEqual(after.battlefields, { [region]: expected });
+  const { body } = await ask('GET', '/v1/war', { token: await guest() });
+  assert.deepEqual(body['battlefields'], after.battlefields);
+  assert.doesNotMatch(JSON.stringify(body), /private-damage|heldPosts|fieldReport/);
+});

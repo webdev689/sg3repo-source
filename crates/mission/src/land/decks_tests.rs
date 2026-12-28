@@ -3,6 +3,8 @@ use super::super::{BENEATH, Land, STEP, ground};
 use super::DECK;
 use crate::destruction::Pit;
 use crate::stage::Stage;
+use crate::tables::Kind;
+use crate::tick::DT;
 use crate::{Options, Profile, Run};
 use std::vec::Vec;
 
@@ -86,4 +88,53 @@ fn whoever_goes_over_the_side_lands_only_where_there_is_a_way_out() {
     assert_eq!(off(&land), (0., 4.9), "nothing leads out of the gorge");
     land.flags = land.flags.iter().map(|flags| flags | BENEATH).collect();
     assert_eq!(off(&land), (0., 5.6), "a cutting is left beneath its bridge");
+}
+
+/// Level ground with a lane 60 m long over it, 6 m up: an overpass, or a deck like a bridge's.
+fn lane(kind: i32) -> Land {
+    let stretch = |n: i32| (kind, [4. * f64::from(n), LANE - 0.4, 0.], [4.4, 0.4, 5.], 0.);
+    let bytes = ground::bytes(&ground::Ground {
+        west: -40,
+        north: -40,
+        side: 81,
+        height: &|_, _| 0.,
+        flags: &|_, _| 0,
+        sides: &[(0., 40.), (90., 40.), (180., 40.), (270., 40.)],
+        solids: &(-7..=7).map(stretch).collect::<Vec<_>>(),
+    });
+    let mut land = Land::read(&bytes).expect("a ground");
+    land.lead(0., 20., 0.5);
+    land
+}
+const LANE: f64 = 6.;
+
+#[test]
+fn every_way_on_the_ground_goes_beneath_an_overpass() {
+    let (land, bridge) = (lane(10), lane(8));
+    assert!(land.straight([0., -15.], [0., 15.], 0.3) && !bridge.straight([0., -15.], [0., 15.], 0.3));
+    assert!(land.reaches(0., 0.) && !bridge.reaches(0., 0.), "the place under it is one like any other");
+    assert!(land.height(0., 0.).abs() < 0.01 && land.floor_by(0., 0., 0.).abs() < 0.01);
+    for feet in [LANE - STEP + 0.02, LANE, LANE + 9.] {
+        assert!((land.floor_by(0., 0., feet) - LANE).abs() < 0.01, "a body at {feet} is on the lane");
+    }
+}
+
+#[test]
+fn creatures_get_to_a_soldier_beneath_an_overpass_and_up_on_it() {
+    for (kind, feet) in [(Kind::Skitter, 0.), (Kind::Husk, 0.), (Kind::Skitter, LANE), (Kind::Husk, LANE)] {
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+        run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
+        run.stand_on(lane(10));
+        (run.player.x, run.player.z, run.player.motion.height, run.player.y) = (0., 0., feet, feet + 1.61);
+        let foe = run.spawn(kind, 3., 18., 0.);
+        let there = (0..60 * 40).any(|_| {
+            run.t += DT;
+            run.chart();
+            run.pursue(DT);
+            let foe = &run.host[foe];
+            run.nearest(foe.x, foe.z) < 1.5 && (foe.lift - feet).abs() < 0.5
+        });
+        let foe = &run.host[foe];
+        assert!(there, "{kind:?} after a soldier {feet} m up is at {:?}", [foe.x, foe.lift, foe.z]);
+    }
 }

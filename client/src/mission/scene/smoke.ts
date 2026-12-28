@@ -62,6 +62,10 @@ export const fragCloud = (() => {
     '#fffff1',
   ];
   const ash = ['#10161f', '#1e222c', '#252935', '#30333b', '#3e4146', '#4d4d4d', '#686560', '#88796a'];
+  // Light the curled lower edges from the fire pocket below them. Keep the very same
+  // coverage, temperature bins and cached textures as the cold ash. A world lamp still
+  // reaches these cutouts through the same shader as nearby soldiers.
+  const bank = ['#17151d', '#2b2226', '#392b30', '#503836', '#64463c', '#795744', '#986f50', '#b99770'];
   const noise = (x: number, y: number, s: number) => {
     const u = Math.floor(x),
       v = Math.floor(y),
@@ -105,7 +109,10 @@ export const fragCloud = (() => {
           up = 1 - y / N;
         const coal = clamp((d - 0.2) * 0.42 + (n - 0.5) * 0.97 - up * 0.29 + (lit - 0.24) * 1.26);
         if (coal > 0 && H > 0) b.fillStyle = ember[Math.round(1 + 11 * coal)]!;
-        else b.fillStyle = ash[Math.round(7 * clamp(n * 0.95 + 0.37 * up - 0.34 * d - 0.13 + H * 0.014))]!;
+        else {
+          const ring = H > 0 && up + d * 0.46 < 0.41 + lit * 0.73 ? bank : ash;
+          b.fillStyle = ring[Math.round(7 * clamp(n * 0.95 + 0.37 * up - 0.34 * d - 0.13 + H * 0.014))]!;
+        }
         b.fillRect(i % N, y, 1, 1);
       }
     });

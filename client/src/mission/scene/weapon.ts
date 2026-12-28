@@ -1,9 +1,11 @@
+import { fieldFinish, type FieldFinish } from '../arms/fieldFinish.ts';
 // What the first-person arms are drawn from each frame (`paint.js` `weaponState`), as ChatGPT's build gives it to
 // `Arms.draw` and `Arms.muzzle`.
 import { handOf } from '../../platform/fieldIdentity.ts';
+import { reflected } from '../arms/bounce.ts';
 import { kickOf, shotsFor } from '../arms/kick.ts';
 import type { HeavyHands } from '../arms/guns.ts';
-import type { Projected } from '../render/g.ts';
+import type { Point, Projected } from '../render/g.ts';
 import { carriedHeavy, isHeavy } from '../../rules/ordnance.ts';
 import type { Gun, Run } from '../run.ts';
 import { handsFull } from '../squad.ts';
@@ -23,6 +25,8 @@ export interface WeaponState {
   yaw: number;
   gun: Gun | null;
   heavy?: HeavyHands;
+  spill?: Point;
+  finish?: FieldFinish;
   /** The seconds the player still burns. */
   alight?: number;
   ammo: number;
@@ -55,6 +59,9 @@ export function weaponState(): WeaponState {
   const reach = movement?.kind === 'mantle' || movement?.kind === 'climb';
   const other = isHeavy(gun) ? (run.armory?.foundry ?? profile.starter) : (carriedHeavy(ammo) ?? null);
   const heavy = heavyHands(run, edge);
+  const sky = g?.cam?.solar?.gains[1] ?? g?.cam?.atmosphere?.daylight?.[1];
+  const finish = gun && fieldFinish(g?.cam, run.t, prefs.steady);
+  const lamp = !prefs.steady ? g?.spill : undefined;
   return {
     ...(run.armory ? { armory: run.armory } : {}),
     ...(run.blade && !full ? { blade: run.blade } : {}),
@@ -62,6 +69,8 @@ export function weaponState(): WeaponState {
     ...(movement ? { motion: movement } : {}),
     ...(reach && movement.to ? { gripPoint: g.project(...movement.to) } : {}),
     ...(heavy ? { heavy } : {}),
+    ...(finish ? { finish } : {}),
+    ...(gun && (sky || lamp) ? { spill: reflected(sky, lamp) } : {}),
     ...(run.fire?.alight ? { alight: run.fire.alight } : {}),
     ...(run.grenade ? { grenade: run.grenade.kind } : {}),
     sprint: run.sprint,

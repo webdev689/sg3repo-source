@@ -9,6 +9,9 @@ code:
   - server/accounts/migrations/0016_war_writes.sql
   - server/accounts/warReceipts.ts
   - server/rooms/mission.ts
+  - server/rooms/missionPay.ts
+  - client/src/game/conquestSupply.ts
+  - client/src/page/briefingPanel.ts
   - client/src/net/warLink.ts
   - client/src/net/warReport.ts
   - client/src/game/frontWords.ts
@@ -81,6 +84,29 @@ ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whet
 - **The outnumbered count for more**: up to four times, by how much influence each faction's commanders brought in over
   the last three days.
 - **Control** is more than half of a planet's regions, and Dominated all of them, at once and only for as long.
+
+## What a region remembers
+
+A [[Conquest]] briefing shows the room's orders for that engagement. Each new survey inherits conditions by
+position along the five-post line. The attackers' A is the defenders' E. A change of control turns the line
+around and removes the defeated side's works. Geography and individual impact coordinates can vary between surveys.
+
+- **Defenses** build up one held position per successful extraction, up to two per faction. Each lasts 72 campaign
+  hours, enough to survive the region's 36 hours of rest. Capturing or damaging a position removes enemy defenses.
+  Only the side that owns the works benefits while it holds that post. Landing eligibility stays the same.
+- **Repairs** take six hours for a damaged installation or a closed crossing. Engineers can finish them sooner.
+  A reopened crossing gets two clear hours before another closure can carry into a later mission.
+- **Debris** clears one wreck every 16 hours and one crater every 24 hours, with at most three of each. More
+  bombardment cannot delay existing cleanup. All repairs and cleanup continue without players.
+- **Reinforcements** slow when an established supply route is cut and has no alternate. A new faction with no
+  forward post starts at normal strength. [[Forward Posts]] reroute after six hours.
+- **Fire support** slows for the blockaded side or a fleet returning for repairs, including a disabled escort
+  or a flagship at half integrity. A squad can still launch on its regular pads.
+
+The room freezes these conditions at launch for the whole Company. Only an accepted mission on that front can
+change them. A completed objective without extraction can leave damage and repairs but builds no defenses.
+Older rooms can still report ordinary influence. The shared campaign keeps one bounded record per affected region
+in `War.battlefields` and ages it on the existing hourly clock. The Lattice fronts use their own garrison rules.
 
 ## What a planet gives
 

@@ -7,8 +7,9 @@ import sharp from 'sharp';
 import { FOUNDRY_MODELS, weaponStats, type ArmoryState, type Foundry } from '../../../../shared/armory.ts';
 import { ART } from '../../platform/art.ts';
 import { artSight } from '../../platform/armory.ts';
-import { loadFirearms, selectView, type Firearm, type GunAtlas, type Tile } from './firearmAtlas.ts';
+import { active, loadFirearms, selectView, type Firearm, type GunAtlas, type Tile } from './firearmAtlas.ts';
 import { drawFirearm } from './firearms.ts';
+import { sightFor } from './sights.ts';
 
 // The cel, and the rows of it the bake draws, eight of them below the screen.
 const [WIDE, HIGH, BAKED] = [192, 108, 116];
@@ -93,12 +94,39 @@ function sound(where: string, view: Firearm, alpha: Awaited<ReturnType<typeof in
 
 const laid: number[][] = [];
 const sheet = { close() {} };
+const refined = new Map<string, readonly number[]>();
+const transforms: number[][] = [];
+let strokes = 0;
+const pixels = (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4), width, height });
 const pen = {
   canvas: {},
-  drawImage: (from: unknown, ...box: number[]) => void (from === sheet && laid.push(box)),
-  // No mark shows in the glass of a sight, which is so drawn as it was baked.
-  getImageData: (_x: number, _y: number, width: number, height: number) => {
-    return { data: new Uint8ClampedArray(width * height * 4), width, height };
+  drawImage(from: unknown, ...box: number[]) {
+    if (from === sheet) laid.push(box);
+    if (active?.ready && from === active.ready.image) {
+      const source = refined.get(box.slice(0, 4).join());
+      assert.ok(source, 'unknown refined tile');
+      assert.deepEqual(box.slice(6), source.slice(2), 'ready tile keeps its logical dimensions');
+      laid.push([...source, ...box.slice(4)]);
+    }
+  },
+  getImageData: (_x: number, _y: number, w: number, h: number) => pixels(w, h),
+  createImageData: pixels,
+  putImageData() {},
+  save() {},
+  restore() {},
+  beginPath() {},
+  moveTo() {},
+  lineTo() {},
+  arc() {},
+  closePath() {},
+  fill() {
+    strokes++;
+  },
+  stroke() {
+    strokes++;
+  },
+  transform(...matrix: number[]) {
+    transforms.push(matrix);
   },
   fillRect() {},
   clearRect() {},
@@ -115,19 +143,42 @@ function drawn(
   kits: readonly ArmoryState[],
   shows: (box: number[]) => boolean,
 ) {
-  const own = new Set(
-    [...cels(view), ...(view.optic ? cels(view.optic) : [])].map((cel) => cel && gun.at[cel[0]]!.join()),
+  const selected = sightFor(kits[0]!.weapon, view, view === gun.views[0]);
+  assert.ok(selected, where);
+  const region = (cel: Tile, aim: boolean) => {
+    const [u, t, w, h] = gun.at[cel[0]]!;
+    const cut = aim && selected.kind === 'iron' ? Math.max(0, selected.mount - cel[2]) : 0;
+    return [u, t + cut, w, h - cut].join();
+  };
+  const bodies = new Set([view.aim, ...view.shot[1]].flatMap((cel) => (cel ? [region(cel, true)] : [])));
+  const baked = new Set(
+    [view.optic?.aim, ...(view.optic?.shot[1] ?? [])].flatMap((cel) => (cel ? [region(cel, false)] : [])),
   );
+  const own = new Set([...cels(view), ...(view.optic ? cels(view.optic) : [])].map((cel) => cel && region(cel, false)));
   const draw = (
     armory: ArmoryState,
     state: { action: string; aim?: number; age?: number; steady?: boolean },
     arm = 0,
   ) => {
-    laid.length = 0;
+    laid.length = transforms.length = strokes = 0;
     drawFirearm(pen, { gun: armory.foundry, armory, aim: 0, time: 0, ...state }, arm % 7, 'Idle', 0);
-    const shown = laid.filter((box) => own.has(box.slice(0, 4).join()));
-    const { shot, rounds } = armory;
-    assert.ok(shown.some(shows), where + ' shows no gun: ' + JSON.stringify({ ...state, shot, rounds }));
+    const aim = !!state.aim;
+    assert.equal(transforms.length, Number(aim), where + ' sight count');
+    assert.equal(strokes > 0, aim, where + ' draws sight geometry only during ADS');
+    if (aim) {
+      assert.ok(
+        laid.every((box) => !baked.has(box.slice(0, 4).join())),
+        where + ' double sight',
+      );
+      const [a, b, , , x, y] = transforms[0]!;
+      assert.ok([a, b, x, y].every(Number.isFinite), where + ' sight transform');
+      if (state.steady || state.action === 'idle') assert.deepEqual([x, y], [96, view.turns ? 62 : 54], where);
+    }
+    const shown = laid.filter((box) => (aim ? bodies : own).has(box.slice(0, 4).join()));
+    // A scope or tilted pistol can fill the view, leaving only its procedural sight visible.
+    if (!aim || !view.optic) assert.ok(shown.some(shows), where + ' shows no gun');
+    if (aim && view.aim && (state.steady || state.action === 'idle'))
+      assert.ok(shown.some(shows), where + ' missing receiver');
     return shown.map((box) => box.slice(0, 4).join());
   };
   const kit = kits.reduce((most, other) => (other.mag > most.mag ? other : most));
@@ -138,8 +189,8 @@ function drawn(
         const shot = (sum(view.ms.slice(0, tick)) + held / 2) / 1000;
         const fired = { action: 'fire', aim, age: shot };
         const got = draw({ ...kit, rounds, shot }, fired, tick);
-        for (const cel of [view.shot[aim][tick], view.optic?.shot[aim][tick]])
-          assert.ok(!cel || got.includes(gun.at[cel[0]]!.join()), `${where} aim ${aim} never shows exposure ${tick}`);
+        for (const cel of [view.shot[aim][tick], !aim && view.optic?.shot[aim][tick]])
+          assert.ok(!cel || got.includes(region(cel, !!aim)), `${where} aim ${aim} never shows exposure ${tick}`);
         draw({ ...kit, rounds, shot }, { ...fired, steady: true }, tick);
       }
     }
@@ -154,6 +205,7 @@ if (stage) {
 
   test('the gun pack holds each gun whole: every sight, seven arms, a shot and both reloads', () => {
     assert.deepEqual(Object.keys(atlas).sort(), models.map(({ weapon }) => weapon).sort());
+    let count = 0;
     for (const { foundry, weapon, frames } of models) {
       const { views } = atlas[weapon]!;
       // Irons, the red dot, the 2x and, on a sniper, the long scope, which Longwatch carries for its irons.
@@ -168,6 +220,20 @@ if (stage) {
       assert.equal(views.length, new Set(fitted).size, weapon);
       for (const [sight, view] of views.entries()) {
         const where = `${weapon} view ${sight}`;
+        count++;
+        const kind =
+          view.zoom === 2.25
+            ? 'scope'
+            : view.zoom === 2
+              ? 'optic'
+              : sight
+                ? 'reflex'
+                : frames[0] === 8
+                  ? 'projection'
+                  : 'iron';
+        const sightPlan = sightFor(weapon, view, sight === 0);
+        assert.equal(sightPlan?.kind, kind, where);
+        assert.equal(sightPlan?.maker, foundry, where);
         whole(where, view, frames, foundry === 'Jovian');
         // A stock handgun's mark, which it projects as it is aimed, is a layer of its own as a glass sight is.
         const marked = sight > 0 || weapon === 'Longwatch' || frames[0] === 8;
@@ -175,6 +241,7 @@ if (stage) {
         assert.equal(!!view.glass, view.zoom === 2.25, where + ' scope glass');
       }
     }
+    assert.equal(count, 63);
   });
 
   test('every tile of the gun pack is on its sheet, and every texel of a charge strip on the gun', async () => {
@@ -214,14 +281,28 @@ if (stage) {
       const { alpha } = await inked(gun);
       selectView(weapon, 0);
       await new Promise((done) => setImmediate(done));
+      assert.ok(active?.ready, weapon + ' has a prepared ready sheet');
+      refined.clear();
+      for (const [tile, box] of active.ready.boxes) refined.set(box.join(), gun.at[tile]!);
       const tiles = new Map(gun.at.map((box, tile) => [box.join(), tile]));
+      for (const view of gun.views) {
+        const sight = sightFor(weapon, view, view === gun.views[0]);
+        if (sight?.kind !== 'iron') continue;
+        for (const cel of [view.aim, ...view.shot[1]])
+          if (cel) {
+            const [u, t, w, h] = gun.at[cel[0]]!;
+            const cut = Math.max(0, sight.mount - cel[2]);
+            tiles.set([u, t + cut, w, h - cut].join(), cel[0]);
+          }
+      }
       const known = new Map<string, boolean>();
       /** Whether a tile laid at a place has a pixel on the screen. */
       const shows = (box: number[]) => {
         const key = box.join();
         if (known.has(key)) return known.get(key)!;
         const [, , w, h, x, y] = box as [number, number, number, number, number, number];
-        const cel: Tile = [tiles.get(box.slice(0, 4).join())!, x, y];
+        const id = tiles.get(box.slice(0, 4).join())!;
+        const cel: Tile = [id, x, y - (box[1]! - gun.at[id]![1])];
         let ink = false;
         for (let j = Math.max(0, y); !ink && j < Math.min(HIGH, y + h); j++)
           for (let i = Math.max(0, x); !ink && i < Math.min(WIDE, x + w); i++) ink = alpha(cel, i, j) > 0;

@@ -6,9 +6,9 @@ import { container } from './cityYards.ts';
 import { char, type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
 import { hash, type Level } from './facades.ts';
-import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow, glazed } from './siteKit.ts';
+import { castConcrete, bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow, glazed } from './siteKit.ts';
 
-const concrete = 0x777a73;
+const concrete = castConcrete(0x777a73);
 
 /** The parapets along the cutting, as `[x, z, length along z or x, along]`. The ways down stay open. */
 export function parapets({ cut, inner }: City): { x: number; z: number; w: number; d: number }[] {

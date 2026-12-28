@@ -39,6 +39,7 @@ export function orbitalReady({ support, brought }: Pick<Run, 'support' | 'brough
 }
 const rearms = ({ away, left }: BroughtPiece) => away === false && left === 0;
 
+const fieldGap = 15;
 const buttons = ['A', 'B', 'X', 'Y'];
 export function orbitalTabSize(touch: boolean) {
   return { width: touch ? 103 : 129, height: touch ? 29 : 23 };
@@ -48,15 +49,21 @@ export function orbitalLayout(e: Edges, touch: boolean, slots: readonly number[]
   const right = 755 + e.r - (touch ? 46 : 0);
   // Every row is as wide as the longest name needs with its uses or its wait after it.
   const row = Math.max(160, ...slots.map((slot) => 83 + 6 * (pieceOf(slot)?.name.length ?? 0)));
-  return {
-    right,
-    left: right - row,
-    row,
-    top: 12 + e.t,
-    ...orbitalTabSize(touch),
+  const top = 12 + e.t,
+    tab = orbitalTabSize(touch),
     // The weapon needs its full 28 rows. The input target follows the visible plate.
-    stride: touch || slots.includes(1) ? 32 : 23,
-  };
+    stride = touch || (slots.length <= 4 && slots.includes(1)) ? 32 : 23;
+  const bottom = top + tab.height + stride * slots.length + (slots.length > 4 ? fieldGap : 0);
+  return { right, left: right - row, row, top, ...tab, stride, bottom };
+}
+
+/** Whether the open list covers the button at (x, y) on a touch screen. Only one with Conquest's field support in it
+ *  comes down as far as the buttons, and takes the taps there. */
+export function orbitalsCover(run: State, e: Edges, x: number, y: number, radius: number): boolean {
+  const slots = orbitalSlots(run);
+  if (slots.length <= 4) return false;
+  const { left, right, bottom } = orbitalLayout(e, true, slots);
+  return x + radius > left && x - radius < right && y - radius < bottom;
 }
 
 export function orbitalHit(
@@ -69,12 +76,15 @@ export function orbitalHit(
 ): number | 'tab' | null {
   const slots = orbitalSlots(run);
   if (!slots.length) return null;
-  const { right, left, top, width, height, stride } = orbitalLayout(e, touch, slots);
+  const { right, left, top, bottom, width, height, stride } = orbitalLayout(e, touch, slots);
   if (y < top || x >= right) return null;
   if (y < top + height && x >= right - width) return 'tab';
-  if (!open || x < left) return null;
-  const u = y - (top + height);
-  if (u < 0 || u >= stride * slots.length) return null;
+  if (!open || x < left || y >= bottom) return null;
+  let u = y - (top + height);
+  if (slots.length > 4 && u >= 4 * stride) {
+    if (u < 4 * stride + fieldGap) return 0;
+    u -= fieldGap;
+  }
   return u % stride < 2 ? 0 : (slots[Math.floor(u / stride)] ?? 0);
 }
 
@@ -186,11 +196,16 @@ export function drawOrbitals(
         const enabled = orbitalReady(run, slot) && !busy;
         const status = orbitalStatus(state, slot);
         const tint = enabled ? color : C.blue;
-        const start = top + height + stride * i + 2,
+        if (i === 4) {
+          const y = top + height + stride * i;
+          box(left, y + 1, row, fieldGap - 1, C.ink);
+          text(pad ? 'Field support  RB + ABXY' : 'FIELD SUPPORT', left + 6, y + 5, C.gold);
+        }
+        const start = top + height + stride * i + 2 + (i >= 4 ? fieldGap : 0),
           mid = start + Math.floor((stride - 2) / 2);
         bevel(left, start, row, stride - 2, 3, C.ink, '#091420f5');
         box(left + 1, start + 4, 1, stride - 10, tint);
-        if (!touch) keycap(p, pad ? buttons[i]! : String(i + 1), left + 5, mid - 5, enabled ? C.ice : C.blue);
+        if (!touch) keycap(p, pad ? buttons[i % 4]! : String(i + 1), left + 5, mid - 5, enabled ? C.ice : C.blue);
         // The intro teaches the full weapon profile. Keep its badge visible while the inventory sheet loads.
         if (slot === 1 && !run.brought && art) {
           const x = left + (touch ? 7 : 23);

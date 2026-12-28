@@ -132,7 +132,7 @@ and every page plays the same. A player in no Company has a room of their own fo
 
 ## Limits
 
-- Making a mission's ground holds the room for about a second, at the pads, before anyone is down. The same mission
+- Making a mission's ground holds the room for about two seconds, at the pads, before anyone is down. The same mission
   again takes a few hundredths of one, since the land and the mission last made are kept (`missionAt.ts`).
 - A soldier shown to others is a guess for as long as their turns take to arrive. No shot is judged by where its target
   stood on the shooter's screen: the room's run alone says what was hit.

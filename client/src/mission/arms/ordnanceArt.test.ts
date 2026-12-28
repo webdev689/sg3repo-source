@@ -103,3 +103,55 @@ test('figures are written across the middle of their glass, and turn over with t
       .sort(),
   );
 });
+
+test('a nearby lamp catches steel and brass lips, holds rubber matte, and leaves skin, gauges and outlines alone', () => {
+  const packed = [MADE.steel, MADE.brass, MADE.rubber, MADE.skin, MADE.gauge, MADE.steel, MADE.steel];
+  const n = packed.length;
+  const pixels = new Uint8Array(3 * n);
+  packed.forEach((made, i) => {
+    pixels[i] = (made << 4) | (i === 5 ? 0 : 15);
+    pixels[i + 2 * n] = i === 6 ? 0 : 15;
+  });
+  const plate = { ...art, page: [n, 1] as const, pixels };
+  const board = new Board(n, 1);
+  function draw(colour: Rgb) {
+    board.spill = colour;
+    board.lay(plate, [0, 0, n, 1, 0, 0], 0, 0, () => {});
+    return [...board.out];
+  }
+  const base = draw(DARK);
+  const lit = draw([1, 0, 0]).map((v, i) => v - base[i]!);
+  assert.deepEqual(
+    lit.filter((_, i) => !(i % 4)),
+    [36, 29, 6, 0, 0, 0, 0],
+  );
+  assert.ok(lit.every((v, i) => i % 4 === 0 || !v));
+  assert.deepEqual(draw(DARK), base);
+});
+
+test('live hands, gauges and effects keep their native coverage and a removed post leaves the flash behind it', () => {
+  const board = new Board(WIDE, HIGH);
+  const place: Place = [WIDE, 0, WIDE, HIGH, 0, 0];
+  const flash = [248, 90, 27] as const;
+  board.lay(art, place, 0, 0, () => {});
+  let checked = 0;
+  for (let y = 0; y < HIGH; y++) {
+    for (let x = 0; x < WIDE; x++) {
+      const at = y * 2 * WIDE + x + WIDE;
+      if (pixels[at + 2 * PLANE] === 255) continue;
+      const material = pixels[at]! >> 4;
+      assert.equal(board.protectedMask[y * WIDE + x], +(material === MADE.skin));
+      checked++;
+    }
+  }
+  assert.ok(checked > 0);
+  board.dot(1, 0, flash);
+  assert.equal(board.protectedMask[1], 1);
+  const first: Place = [0, 0, WIDE, HIGH, 0, 0];
+  board.lay(art, first, 0, 0, (_made, _step, _gauge, x, y, ink) => {
+    if (x === 1 && y === 0) ink.hide = true;
+  });
+  assert.deepEqual([...board.out.subarray(4, 8)], [...flash, 255]);
+  assert.equal(board.protectedMask[4], 1);
+  assert.equal(board.protectedMask[5], 0);
+});

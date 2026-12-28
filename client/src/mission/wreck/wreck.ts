@@ -11,6 +11,7 @@ import { electric, faults, growth, inHangar, lamps, naveH, wreckH } from './layo
 import { realTime, spark } from './motion.ts';
 
 function draw(g: G, t: number, walls: Run['walls'] = [], steady = false, ramps: Run['ramps'] = []): void {
+  g.cam.drill = true;
   // The room's strips are fixed for a run. Replace preview geometry when the room arrives.
   const revision = ramps.length ? 'inclined' : 'flat';
   bulkheads(g, t, walls, steady, ramps, revision);

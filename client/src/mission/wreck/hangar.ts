@@ -7,7 +7,7 @@ import { brokenVent, cables, rupture } from './damage.ts';
 import { runDetails, terminal } from './fittings.ts';
 import { arc, cap, ring } from './hull.ts';
 import { abyss, brass, plate, seal } from './insignia.ts';
-import { black, cold, copper, dark, edge, iron, seed, warm, wire } from './kit.ts';
+import { black, cold, copper, dark, edge, iron, reflected, seed, warm, wire } from './kit.ts';
 import { beams, electric, faults, growth, wreckH } from './layout.ts';
 import { deckPatch, type Ramps } from './incline.ts';
 import { skin } from './skins.ts';
@@ -20,8 +20,10 @@ function drum(g: G, x: number, z: number, archive: boolean) {
   g.rod([x, 4.16, z], [x, 7.59, z], 1.21, archive ? plate : copper, 12);
   for (let j = 0; j < 5; j++) {
     const y = 4.28 + j * 0.65;
-    g.rod([x, y, z], [x, y + 0.34, z], 1.44, j % 2 ? iron : dark, 12);
-    if (!archive || j === 0) g.rod([x, y - 0.12, z], [x, y - 0.04, z], 1.3, light, 12);
+    const active = !archive || j === 0;
+    const collar = j % 2 ? iron : dark;
+    g.rod([x, y, z], [x, y + 0.34, z], 1.44, active ? reflected(collar, light, 0.175) : collar, 12);
+    if (active) g.rod([x, y - 0.12, z], [x, y - 0.04, z], 1.3, light, 12);
   }
   if (archive) {
     for (let j = 0; j < 12; j++) {
@@ -31,7 +33,7 @@ function drum(g: G, x: number, z: number, archive: boolean) {
   }
   g.rod([x, 3.96, z], [x, 4.16, z], 1.29, black, 12);
   ring(g, [x, 3.95, z], 0.86, 0.76, 12, 0, 12, light);
-  ring(g, [x, 3.95, z], 0.64, 0.22, 12, 0, 12, iron);
+  ring(g, [x, 3.95, z], 0.64, 0.22, 12, 0, 12, archive ? '#476474' : '#735843');
   for (const d of [-1, 1])
     wire(
       g,
@@ -64,7 +66,7 @@ function conduit(g: G, s: number, archive: boolean, ramps: Ramps) {
       [u - 1.35, 4.8, z + depth / 2],
     );
     g.box(u, 6.46, z, 0.27, 3.05, 0.29, iron);
-    g.box(u, 4.76, z, 0.24, 0.18, depth, iron);
+    g.box(u, 4.76, z, 0.24, 0.18, depth, reflected(iron, light, 0.22));
     g.box(u, 4.65, z, 0.09, 0.04, depth * 0.65, light);
     const lip = x + side * 2.72;
     g.box(lip, 4.97, z, 0.19, 0.75, depth, iron);
@@ -137,7 +139,7 @@ export function hangar(g: G, a: number, b: number, archive: boolean, ramps: Ramp
       const x = s * 30;
       for (let y = 0; y < 8; y += 4)
         g.tile(skin('wall', Math.floor(random() * 4)), [x, y + 4, u], [x, y + 4, v], [x, y, v], [x, y, u]);
-      g.box(s * 29.85, 4, u, 0.28, 8, 0.16, dark);
+      g.box(s * 29.85, 4, u, 0.28, 8, 0.16, reflected(dark, light, 0.055));
       g.box(s * 29.68, 4.1, u, 0.12, 1.77, 0.081, light);
     }
   }
@@ -156,13 +158,18 @@ export function hangar(g: G, a: number, b: number, archive: boolean, ramps: Ramp
       for (let i = 0; i < 6; i++) {
         const x = (5 + i * 4.75) * s;
         g.box(x, 4, v + d * 0.33, 0.64, 8, 0.59, black);
-        g.box(x, 3.44, v + d * 0.66, 0.46, 5.7, 0.16, iron);
+        g.box(x, 3.44, v + d * 0.66, 0.46, 5.7, 0.16, i % 2 ? reflected(iron, light, 0.09) : iron);
         g.box(x, 1.6, v + d * 0.76, 0.16, 1.6, 0.08, i % 2 ? light : edge);
         g.box(x, 6.4, v + d * 1.98, 0.51, 0.51, 4.82, plate, 0, -0.69 * d);
         for (const y of [0.96, 2.91, 4.4]) g.box(x, y, v + 0.61 * d, 0.77, 0.22, 0.4, dark);
         if (i < 5) {
           g.box(x + 2.38 * s, 5.26, v + 0.24 * d, 3.78, 2.01, 0.26, abyss);
-          for (let j = 0; j < 5; j++) g.box(x + 2.38 * s, 4.54 + j * 0.35, v + 0.44 * d, 3.66, 0.13, 0.17, iron);
+          // The reveal shades the bottom blades. A working headlamp picks
+          // out the first two edges, warmer on the breaker side.
+          for (let j = 0; j < 5; j++) {
+            const blade = i % 3 && j >= 3 ? reflected(iron, light, j === 4 ? 0.22 : 0.09) : j ? iron : dark;
+            g.box(x + 2.38 * s, 4.54 + j * 0.35, v + 0.44 * d, 3.66, 0.13, 0.17, blade);
+          }
           g.box(x + 2.38 * s, 6.36, v + 0.24 * d, 2, 0.13, 0.24, i % 3 ? light : edge);
         }
       }

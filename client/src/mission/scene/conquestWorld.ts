@@ -9,8 +9,15 @@ import { drawCrossfire } from '../hostiles/crossfire.ts';
 import { badgeOf } from '../insignia.ts';
 import { coal, frame, shining, siteKit, steel, trim } from '../operations/siteKit.ts';
 import type { Point } from '../render/g.ts';
+import { aidCase } from './aidCase.ts';
+import { combinedArms } from './conquestArms.ts';
 import { drawArmour } from './conquestArmour.ts';
-import { battleView } from './conquestEffects.ts';
+import { evacuation } from './conquestRescue.ts';
+import { reserves } from './conquestReserve.ts';
+import { mastArray } from './conquestPosts.ts';
+import { battleView, column, type BattleView } from './conquestEffects.ts';
+import { battlefieldAir } from './conquestAtmosphere.ts';
+import { fleet } from './conquestFleet.ts';
 import { armyFire } from './conquestFire.ts';
 import { gold } from './draw.ts';
 import { drawFinds } from './finds.ts';
@@ -64,9 +71,9 @@ const sewn = (side: 'ours' | 'theirs', army: ConquestState['ours'], letter: stri
 
 /** The mast's four bolt-down shoes and cable drums. The yard finish changes to the colour of the side
  * holding it. Its strip lights are separate so that a flag halfway up never rebuilds the footprint or ring. */
-function pedestal(x: number, y: number, z: number, ink: string, motor: boolean) {
+function pedestal(x: number, y: number, z: number, ink: string, motor: boolean, lit: boolean) {
   const { box, bar, cable, drum } = siteKit(g, x, y, z, 0, 8);
-  const powered = shining(parseInt(ink.slice(1), 16));
+  const powered = lit ? shining(parseInt(ink.slice(1), 16)) : coal;
   drum(0, 0, 0.27, 0.51, 0.56, frame, 8);
   drum(0, 0, 0.49, 0.57, 0.48, powered, 8);
   drum(0, 0, 0.55, 0.8, 0.36, steel, 8);
@@ -89,7 +96,7 @@ function pedestal(x: number, y: number, z: number, ink: string, motor: boolean) 
   drum(0, 0, mast + 0.16, mast + 0.38, 0.1, powered, 6);
   if (motor) {
     // The gold chassis and wheels from the map, lit even before the first side raises its flag.
-    const amber = shining(parseInt(gold.slice(1), 16));
+    const amber = lit ? shining(parseInt(gold.slice(1), 16)) : steel;
     drum(0, 0, mast + 0.38, mast + 0.93, 0.06, steel, 6);
     box(0, mast + 0.93, 0, 2.3, 0.25, 0.24, amber);
     box(0, mast + 0.93, 0, 0.23, 0.24, 2.3, amber);
@@ -100,16 +107,16 @@ function pedestal(x: number, y: number, z: number, ink: string, motor: boolean) 
   }
 }
 
-function progress(x: number, y: number, z: number, letter: string, hold: number) {
+function progress(x: number, y: number, z: number, letter: string, hold: number, lit: boolean) {
   const step = Math.trunc(hold * 10),
-    ink = shining(parseInt((hold > 0 ? sideInk.ours : sideInk.theirs).slice(1), 16));
+    ink = lit ? shining(parseInt((hold > 0 ? sideInk.ours : sideInk.theirs).slice(1), 16)) : trim;
   const draw = () => {
     for (let i = 0; i < 10; i++) {
       const low = y + 1.58 + i * 0.27;
       g.rod([x, low, z], [x, low + 0.16, z], 0.108, i < Math.abs(step) ? ink : frame, 6);
     }
   };
-  g.cache('capture/' + letter, draw, [x, y, z, step].join(), 'visible');
+  g.cache('capture/' + letter, draw, [x, y, z, step, lit].join(), 'visible');
 }
 
 /** Out from the mast at a height, on wind that turns slowly. */
@@ -136,10 +143,15 @@ function flag(x: number, y: number, z: number, picture: readonly ReturnType<type
 
 function post(
   { x, z, radius, holder, hold, changed }: ConquestPost,
-  letter: string,
-  motor: boolean,
-  { ours, theirs, t }: ConquestState<unknown>,
+  n: number,
+  { ours, theirs, t, theater, armour }: ConquestState<unknown>,
+  see: BattleView,
 ) {
+  const letter = letters[n]!;
+  const role = theater?.roles[n];
+  const motor = role === 2 || (role === undefined && armour.pool?.post === n);
+  const damaged = !!((theater?.damaged ?? 0) & (1 << n));
+  const lit = !damaged && theater?.event !== 5 && !(theater?.event === 8 && role === 3 && holder === 'theirs');
   const ground = seat(x, z, 1.15),
     y = ground.high,
     off = near(x, z),
@@ -151,10 +163,15 @@ function post(
     const height = y + foot + (mast - 0.25 - foot) * Math.abs(hold);
     flag(x, height, z, hold > 0 ? cloth('ours', ours, letter) : cloth('theirs', theirs, letter), t);
   }
-  g.glow(x, y + mast + 0.2, z, max(0.7, off * 0.012), ink, prefs.steady ? 0.8 : 0.7 + 0.2 * sin(t * 2.4 + x));
+  if (lit) g.glow(x, y + mast + 0.2, z, max(0.7, off * 0.012), ink, prefs.steady ? 0.8 : 0.7 + 0.2 * sin(t * 2.4 + x));
+  else {
+    const strength = prefs.steady ? 0.52 : 0.48 + 0.29 * sin(t * 3.4 + n);
+    g.glow(x, y + mast + 0.2, z, max(0.64, off * 0.01), '#ff922d', strength);
+  }
+  if (damaged && see([x, y + mast + 7, z], 14, 266)) column(g, [x, y + mast + 0.8, z], t, 13, prefs.steady);
   if (off > detail) return;
-  progress(x, y, z, letter, hold);
-  if (!prefs.steady && changed !== null && t >= changed && t - changed < 1.2) {
+  progress(x, y, z, letter, hold, lit);
+  if (lit && !prefs.steady && changed !== null && t >= changed && t - changed < 1.2) {
     const sweep = (t - changed) / 1.2;
     g.glow(x, y + 0.56 + sweep * mast, z, 1.5 + 0.7 * sweep, ink, 1.35 * sin(sweep * Math.PI));
   }
@@ -164,10 +181,11 @@ function post(
     g.box(x, y + 0.24, z, 1.5, 0.14, 1.5, '#4b5963');
     g.rod([x, y + 0.3, z], [x, y + 1.1, z], 0.17, '#39454d', 8);
     g.rod([x, y + 1.1, z], [x, y + 1.18, z], 0.2, ink, 8);
-    pedestal(x, y, z, ink, motor);
+    pedestal(x, y, z, ink, motor && !damaged, lit);
+    if (role !== undefined && (!motor || damaged)) mastArray(g, [x, y + mast + 0.38, z], role, lit, damaged, ink);
     groundRing(x, z, radius, ink, holder !== 'ours', 0.05);
   };
-  g.cache(`post/${letter}`, stand, [x, y, z, radius, holder, motor].join(), 'visible');
+  g.cache(`post/${letter}`, stand, [x, y, z, radius, holder, motor, role, lit, damaged].join(), 'visible');
 }
 
 /** The mark of a soldier of the squad's own army. */
@@ -184,7 +202,21 @@ export function allies({ friends }: Pick<ConquestState, 'friends'>, wounded?: (i
   for (const soldier of friends) {
     const { x, z, hp, t, appearance } = soldier;
     if (hp <= 0 || t < 0 || appearance < 1 || wounded?.(soldier.id)) continue;
-    marked(x, boots(soldier) + 2.02, z);
+    const feet = boots(soldier);
+    marked(x, feet + 2.02, z);
+    // Only an actual treatment opens the case. Soldiers merely heading for
+    // someone (or called off by another helper) keep their equipment packed.
+    if (run.conquest && soldier.tends && near(x, z) < 42) {
+      const yaw = soldier.rifle?.facing ?? 0;
+      const cx = x + 0.47 * cos(yaw) + 0.21 * sin(yaw),
+        cz = z + 0.47 * sin(yaw) - 0.21 * cos(yaw);
+      const bottom = relief(cx, cz, feet);
+      if (Math.abs(bottom - feet) > 0.42) continue;
+      aidCase(g, cx, bottom - 0.061, cz, 0.58);
+      const power = prefs.steady ? 0.44 : 0.63 + 0.29 * sin(run.t * 5);
+      g.glow(cx, bottom + 0.28, cz, 0.59, sideInk.ours, power);
+      if (!prefs.steady) g.light(cx, bottom + 0.39, cz, sideInk.ours, power * 0.2, 1.68);
+    }
   }
 }
 export function marked(x: number, y: number, z: number, scale = 1) {
@@ -196,10 +228,16 @@ export function marked(x: number, y: number, z: number, scale = 1) {
 export function drawConquest() {
   const { conquest, t } = run;
   if (!conquest) return;
-  for (const [n, one] of conquest.posts.entries()) post(one, letters[n]!, conquest.armour.pool?.post === n, conquest);
-  allies(conquest);
   const see = battleView(g);
-  drawArmour(marked, see);
+  for (const [n, one] of conquest.posts.entries()) post(one, n, conquest, see);
+  battlefieldAir(g, conquest, prefs.steady, see, relief);
+  allies(conquest);
+  fleet(g, conquest, prefs.steady, see, relief);
+  evacuation(g, run, see, prefs.steady);
+  reserves(g, conquest, prefs.steady, see, relief, marked);
+  const mounts = drawArmour(marked, see);
+  if (conquest.combined)
+    combinedArms(g, conquest.combined.assets, mounts, run.vehicles, conquest.t, prefs.steady, see, relief);
   drawCrossfire(g, run, prefs.steady);
   armyFire(g, run.works, exposed(run), prefs.steady, see, relief);
   drawFinds(conquest.finds);

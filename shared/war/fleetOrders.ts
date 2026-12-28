@@ -1,7 +1,7 @@
 // One route at a time per Foundry. Orders use the campaign clock and the same borders as the galaxy map.
 import type { Foundry } from '../armory.ts';
 import { COUNCIL_HOURS } from './council.ts';
-import { CONTROL, type Fleet, type Orbit, type Order, victor, WATCH } from './fleet.ts';
+import { CONTROL, damaged, type Fleet, type Orbit, type Order, victor, WATCH } from './fleet.ts';
 import { hasGround, PLANETS, planetOf } from './galaxy.ts';
 import { FACTIONS, GROUND, holderOf } from './territory.ts';
 import type { Front, War } from './war.ts';
@@ -56,8 +56,6 @@ function send(war: War, ship: Fleet, order: Order, region: string, front: number
   const route = routes(ship.at).get(world(region))!;
   return { ...ship, region, route, front, order, council, since: war.hour, until: war.hour + route.length };
 }
-
-const damaged = (ship: Fleet) => ship.hull[0]! <= 50 || ship.hull.includes(0);
 
 const displaced = (war: War, ship: Fleet) => ship.front === null && holderOf(war, ship.region) !== ship.faction;
 const repairHours = (ship: Fleet) => Math.ceil((100 - Math.min(...ship.hull)) / 25);

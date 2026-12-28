@@ -19,7 +19,7 @@ export function infernoBurst(
   const t = (Math.floor(age * 15) + 1) / 15;
   const fades = 1 - ease(age / LASTS);
   const force = prefs.steady ? 0.4 : 1;
-  g.light(x, floor + 0.7, z, '#ff8a21', 1.1 * fades * force, 7.5);
+  g.light(x, floor + 0.7, z, '#ff8a21', 1.1 * fades * force, 7.5, 'blast');
   if (age < 0.14) g.glow(x, floor + 0.6, z, 3.4, '#fff1c4', 1.5 * (1 - age / 0.14) * force);
   g.glow(x, floor + 0.7, z, 3.4 * wide * fades, '#ff7720', 0.7 * fades * force);
   for (let j = 0; j < 11; j++) {

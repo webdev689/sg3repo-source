@@ -139,6 +139,32 @@ export function skin(kind: string, id: number): OffscreenCanvas {
       rect(i, 0, 1, H, col);
       rect(W - i - 1, 0, 1, H, col);
     }
+    // The slot behind each latch and the lip under each slat take the
+    // shadow. Burnish only the high, exposed edge. Keep the art's seed.
+    if (deck) {
+      for (const x of [7, 111]) {
+        rect(x - 1, 9, 12, 2, '#0a1219b0');
+        rect(x - 1, 10, 2, 15, '#080e17a0');
+        rect(x + 1, 25, 9, 1, '#a8b4ae9b');
+      }
+      for (let j = 0; j < 4; j++)
+        for (let i = 0; i < 15; i++) {
+          const x = 23 + j * 24,
+            y = 11 + i * 7;
+          rect(x + 3, y + 4, 4, 1, '#10171e54');
+          if ((i + j * 3 + id) % 4 === 0) rect(x, y + 1, 3, 1, '#d8be957b');
+        }
+    } else if (seam) {
+      for (let y = 4; y < H; y += 5) {
+        rect(7, y, W - 14, 1, '#010609a0');
+        rect(7, y + 4, W - 14, 1, '#75929459');
+      }
+    } else if (roof) {
+      for (let y = 28; y < 100; y += 8) {
+        rect(21, y - 1, 86, 1, '#859caa64');
+        rect(21, y + 3, 86, 2, '#030810b3');
+      }
+    }
     rect(1, 1, W - 2, 1, edge);
     rect(1, 1, 1, H - 2, iron);
   } else {

@@ -6,6 +6,7 @@ import type { Down } from '../../shared/crew/losses.ts';
 import type { ReturnedPack } from '../../shared/crew/recovery.ts';
 import { fieldValue } from '../../shared/fieldCargo.ts';
 import type { Extraction, Sortie } from '../../shared/crew/sortie.ts';
+import { evidence } from '../../shared/war/battlefield.ts';
 import { creditsFor } from '../../shared/missionPay.ts';
 import type { Clock } from '../../shared/rooms/clock.ts';
 import type { Fought, Voter } from '../accounts/ballots.ts';
@@ -19,6 +20,8 @@ export interface Result {
   readonly won: boolean;
   /** Conquest only. The squad's flag mask from the room's own simulation when the battle was decided. */
   readonly heldPosts?: number;
+  /** New damage and repair events only, never the launch snapshot. */
+  readonly fieldReport?: number;
   /** What all their packs hold between them, for each of them once anyone gets out. */
   readonly alloy: number;
   readonly shards: number;
@@ -130,9 +133,12 @@ export async function countFor(
     fleet && flags !== undefined && Number.isSafeInteger(flags) && flags >= 0 && flags <= 0b11111
       ? { hour: fleet.hour, secured: !!(flags & (1 << RELAY_POST)) }
       : undefined;
+  const battle = cause.sides && result.primary && evidence(flags, result.fieldReport, cause.sides.scars ?? 0);
+  const survey = cause.sides?.survey;
   const fought = {
     ...{ id, region: at, opened: cause.front, level, out: result.won, pledges, voters },
     ...(relay && { fleet: relay }),
+    ...(battle && { battle: { ...battle, ...(survey && { survey }) } }),
   };
   for (const again of [...COUNTED_AGAIN, null])
     try {

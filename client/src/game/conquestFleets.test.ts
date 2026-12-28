@@ -8,6 +8,7 @@ import type { ConquestPass } from '../gpu/conquestPass.ts';
 import type { InputEvent } from '../platform/input.ts';
 import { Conquest } from './conquest.ts';
 import { layout, mast, toolbar } from './conquestBars.ts';
+import { supplyCard } from './conquestSupply.ts';
 import { drawFleets, fleetTarget } from './conquestFleets.ts';
 import { localFleet, warOver } from './conquestFronts.ts';
 import { initial, Navigation } from './conquestInput.ts';
@@ -348,4 +349,29 @@ test('touch uses safe area coordinates, ignores a dragged order and preserves th
   const enter: InputEvent = { kind: 'key', key: 'Enter', code: '', down: true, repeat: false };
   assert.equal(map.step(120, size, [enter], true), false);
   assert.deepEqual(map.asked(), landing);
+});
+
+test('the chart names regional defenses and the nearest repair deadlines, hiding them on Lattice fronts', () => {
+  const { state, war, theater, battle } = chart();
+  const { region } = battle;
+  state.level = 3;
+  state.site = state.world.regions.findIndex((one) => one.id === region);
+  const field = {
+    sites: [
+      { post: 3, owner: 'Jovian' as const, until: HOUR_NOW + 72 },
+      { post: 0, until: HOUR_NOW + 2 },
+    ],
+    wrecks: [],
+    craters: [],
+    crossing: HOUR_NOW + 5,
+  };
+  const changed = { ...war, battlefields: { [region]: field } };
+  state.theater = { ...theater, war: changed };
+  const lines = () => supplyCard(state, false, false)!.lines;
+  assert.match(lines().join(' '), /Jovian defenses · 1.*Post repairs.*Bridge reopens/);
+  state.theater = {
+    ...theater,
+    war: { ...changed, fronts: warWith({ region, attacker: 'Lattice', defender: 'Crimson' }).fronts },
+  };
+  assert.doesNotMatch(lines().join(' '), /defenses|repairs|Bridge/);
 });

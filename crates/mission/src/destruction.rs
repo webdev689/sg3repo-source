@@ -389,7 +389,13 @@ impl Run {
     }
     pub(crate) fn shoot_cover(&mut self, from: [f64; 3], dir: [f64; 3], end: f64, force: u8) -> Option<[f64; 3]> {
         if self.land.is_some() {
-            return self.shoot_land(from, dir, end, force);
+            let barrier = self.barrier_hit(from, dir, end);
+            if let Some(hit) = self.shoot_land(from, dir, barrier.map_or(end, |(_, at)| at), force) {
+                return Some(hit);
+            }
+            let (index, at) = barrier?;
+            self.hit_barrier(index, force);
+            return Some(core::array::from_fn(|i| from[i] + at * dir[i]));
         }
         let (id, distance) = self.damage.nearest(from, dir, end)?;
         let hit = [from[0] + distance * dir[0], from[1] + distance * dir[1], from[2] + distance * dir[2]];
@@ -402,6 +408,7 @@ impl Run {
     }
     fn shatter(&mut self, x: f64, z: f64, y: f64, radius: f64) {
         if self.land.is_some() {
+            self.blast_works([x, y, z], radius);
             return self.blast_land([x, y, z], radius);
         }
         for id in 0..COUNT {

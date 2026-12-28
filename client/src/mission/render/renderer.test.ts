@@ -491,7 +491,7 @@ test('a grounded sprite adds the strip below its deck, drawn at the depth where 
 });
 
 test("the shader's Frame is laid out as the renderer writes it", () => {
-  const sizes: Record<string, [number, number]> = { f32: [4, 4], vec3f: [12, 16], vec4f: [16, 16] };
+  const sizes: Record<string, [number, number]> = { f32: [4, 4], vec2f: [8, 8], vec3f: [12, 16], vec4f: [16, 16] };
   const fields = /struct Frame \{([^}]*)\}/.exec(WORLD_SHADER)?.[1] ?? '';
   let [end, widest] = [0, 0];
   const offsets: Record<string, number> = {};
@@ -674,7 +674,9 @@ test('released, a renderer keeps nothing of the mission it drew, and draws the n
   manned();
   await new Promise(setImmediate);
   const drawn = textures.slice(kept);
-  assert.equal(drawn.length, 5, 'the picture, the two targets, what is seen through a scope, and the mask of wear');
+  assert.equal(drawn.length, 6, 'the sun map, picture, two targets, scope image and wear mask');
+  const atlas = drawn.find((texture) => texture.width === 2048 && texture.height === 2048);
+  assert.ok(atlas);
   manned();
   g.release();
   const left = <T extends { destroyed: boolean }>(made: T[]) => made.filter(({ destroyed }) => !destroyed);
@@ -682,6 +684,7 @@ test('released, a renderer keeps nothing of the mission it drew, and draws the n
     left(drawn).map(({ width }) => width),
     [MASK],
   );
+  assert.equal(atlas.destroyed, true);
   assert.equal(left(textures).length, kept + 1);
   assert.deepEqual(
     left(buffers.slice(held)).map(({ size }) => size),
@@ -691,7 +694,10 @@ test('released, a renderer keeps nothing of the mission it drew, and draws the n
   g.release();
   assert.equal(paint('briar').passes, 2, "the sun's map is drawn again");
   assert.equal(built.length, 4);
-  assert.equal(textures.length, kept + drawn.length + 2, 'the two targets again');
+  assert.equal(textures.length, kept + drawn.length + 3, 'the two targets and a new sun map');
+  const fresh = left(textures).filter((texture) => texture.width === 2048 && texture.height === 2048);
+  assert.equal(fresh.length, 1);
+  assert.notEqual(fresh[0], atlas);
 });
 
 test('field sprite edges preserve partial colour coverage without changing opaque depth or the regular renderer', async () => {

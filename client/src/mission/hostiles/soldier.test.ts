@@ -383,3 +383,38 @@ test('a soldier is painted from the side of the light only for a renderer that c
     ],
   );
 });
+
+test('a nearby squad shot proposes one short lamp at the real muzzle in its own tracer colour', () => {
+  const offered: Parameters<G['light']>[] = [];
+  const g = {
+    cam: { x: 0, y: 1, z: 0 },
+    light: (...a: Parameters<G['light']>) => offered.push(a),
+    glow() {},
+    rod() {},
+  } as unknown as G;
+  const tip: Point = [0.05, 1.2, -3];
+  const end: Point = [0, 1, -14];
+  rifleTrail(g, tip, end, 0.01, false, tip, '#a9efe4');
+  rifleTrail(g, tip, end, 0.01, true);
+  rifleTrail(g, tip, end, 0.06, false);
+  rifleTrail(g, end, tip, 0.01, false);
+  assert.equal(offered.length, 1);
+  assert.deepEqual(offered[0]!.slice(0, 4), [...tip, '#a9efe4']);
+  assert.equal(offered[0]![6], 'muzzle');
+});
+
+test('issued bursts and magazine changes follow their field timing on the class sheet', () => {
+  const { e, gun } = guard();
+  gun.drill = { variant: 1, interval: 0.12, spread: 0.88, burst: 3, reload: 1.52 };
+  gun.burst = 1;
+  gun.fired = 10;
+  e.dealt = true;
+  e.age = 0.79;
+  assert.deepEqual(soldierPose(e, gun, 10.11), ['AimFire', 0]);
+  gun.reloading = true;
+  e.status = 'idle';
+  e.cool = 1.52;
+  assert.deepEqual(soldierPose(e, gun, 20), ['Reload', 0]);
+  e.cool = 0;
+  assert.deepEqual(soldierPose(e, gun, 21.52), ['Reload', 35]);
+});

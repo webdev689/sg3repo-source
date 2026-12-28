@@ -5,6 +5,7 @@ import {
   type Board,
   DARK,
   FIRE,
+  inked,
   type Look,
   MADE,
   MINT,
@@ -33,20 +34,7 @@ export interface LobSight {
 
 const RIM: Rgb = [5, 9, 17];
 const DIAL: Rgb = [13, 27, 31];
-const ROUND = [
-  [-1, -2],
-  [0, -2],
-  [1, -2],
-  [-2, -1],
-  [2, -1],
-  [-2, 0],
-  [2, 0],
-  [-2, 1],
-  [2, 1],
-  [-1, 2],
-  [0, 2],
-  [1, 2],
-] as const;
+const HINGE = 79;
 
 export function drawDrum(board: Board, art: OrdnanceArt, at: Stand, s: WeaponState, { heat }: Gauges): void {
   const { cels, view, port, aimed, dx, dy, since, reload, fresh } = at;
@@ -61,7 +49,12 @@ export function drawDrum(board: Board, art: OrdnanceArt, at: Stand, s: WeaponSta
 
   // The back of each round is bright while it is live and burnt once it has gone.
   const look: Look = (made, step, gauge, x, y, ink) => {
-    if (made === MADE.brass && gauge) {
+    // Above the hinge, only the steel uprights and their short hooks reach outside the aperture.
+    // Suppress these while drawing the body so a flash behind the posts can still show through.
+    if (aimed && port.ladder && made === MADE.steel && y - dy < HINGE) {
+      const [left, right] = port.ladder;
+      ink.hide = y - dy < 37 || x - dx < left || x - dx > right;
+    } else if (made === MADE.brass && gauge) {
       if ((floor(gauge * DRUM) + on) % DRUM < spent) ink.col = brass[step >> 2]!;
     } else if (made === MADE.gauge) {
       if (gauge && hub && shown(String(left), x - dx - hub[0], y - dy - hub[1], port.roll)) ink.col = left ? MINT : RED;
@@ -89,43 +82,82 @@ export function drawDrum(board: Board, art: OrdnanceArt, at: Stand, s: WeaponSta
     }
   const range = sight && sight.far < 99.5 ? String(round(sight.far)) : '--';
   board.figures(range, gx + 1 - range.length * 2, gy - 2, range === '--' ? [74, 112, 112] : sight!.armed ? MINT : RED);
-  if (aimed && port.ladder && sight && s.aim >= 0.875) ladder(board, art, port.ladder, dx, dy, sight);
 }
 
-/** A rung for each distance, the nearest to where the grenade would land lit, and a bead that rides where it will. */
-function ladder(
-  board: Board,
-  { ramp }: OrdnanceArt,
-  [left, right]: readonly [number, number],
-  dx: number,
-  dy: number,
-  { rungs, mark, armed, far }: LobSight,
+/** Logical display pixels. Only the hinge follows the gun's kick. The bead follows the room's predicted impact. */
+export const LOBBER_SIGHT = { halfGap: 58, post: 11, height: 184, hook: 16, rung: 14, bead: 4 } as const;
+type Ladder = { [K in keyof typeof LOBBER_SIGHT]: number };
+
+export function drawLadder(
+  ctx: OffscreenCanvasRenderingContext2D,
+  { dx, dy, aimed, port }: Stand,
+  s: WeaponState,
+  shape: Ladder = LOBBER_SIGHT,
 ): void {
-  const [steel, amber] = [ramp[MADE.steel]!, ramp[MADE.amber]!];
-  if (!rungs.length) return;
-  const near = rungs.reduce((best, one) => (abs(one.y - mark) < abs(best.y - mark) ? one : best));
-  for (const rung of rungs) {
-    const [lit, y] = [rung === near && Number.isFinite(far), round(rung.y + dy)];
-    for (let i = 0; i < 4; i++)
-      for (const x of [left + dx + i, right + dx - i]) {
-        board.dot(x, y, lit ? amber[12]! : steel[10]!);
-        board.dot(x, y + 1, steel[0]!);
-      }
-    board.figures(String(rung.far), left + dx - 12, y - 2, lit ? amber[14]! : amber[10]!, RIM);
+  if (!aimed || !port.ladder) return;
+  const { halfGap, post, height, hook, rung, bead } = shape;
+  const cx = 384 + 4 * dx,
+    foot = HINGE * 4 + dy * 4,
+    top = foot - height;
+  const rim = '#050911';
+  const box = (x: number, y: number, w: number, h: number, colour: string) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(x, y, w, h);
+  };
+  ctx.save();
+  for (const side of [-1, 1]) {
+    const x = cx + side * halfGap - (side < 0 ? post : 0);
+    const lip = x - (side > 0 ? hook : 0);
+    box(x, top + 3, post, height - 3, rim);
+    box(lip + 2, top, hook + post - 4, post, rim);
+    box(lip, top + 2, hook + post, post - 4, rim);
+    box(x + 2, top + 3, post - 4, height - 3, side < 0 ? '#435064' : '#2a3546');
+    box(lip + 2, top + 2, hook + post - 4, post - 5, '#566377');
+    box(lip + 3, top + 2, hook + post - 6, 2, '#84909f');
+    box(x + 2, top + 4, 2, height - 6, '#68768a');
   }
-  if (!Number.isFinite(mark) || !Number.isFinite(far)) return;
-  // The bead stands on the hit, which stays where it is as the kick lifts the ladder.
-  const [x, y] = [96, round(mark)];
-  for (const [i, j] of ROUND) board.dot(x + i, y + j, RIM);
-  for (let i = -1; i < 2; i++)
-    for (let j = -1; j < 2; j++) {
-      const middle = !i && !j;
-      board.dot(
-        x + i,
-        y + j,
-        armed ? (middle ? [255, 255, 255] : [73, 207, 214]) : middle ? [255, 220, 190] : [255, 96, 60],
-      );
+  const sight = s.ammo && s.aim >= 0.875 ? s.heavy?.sight : undefined;
+  if (sight && sight.rungs.length) {
+    const { rungs, mark, armed, far } = sight;
+    const valid = Number.isFinite(mark) && Number.isFinite(far);
+    const near = rungs.reduce((a, b) => (abs(a.y - mark) < abs(b.y - mark) ? a : b));
+    for (const tick of rungs) {
+      const y = round(4 * (tick.y + dy + 0.5));
+      const lit = valid && tick === near;
+      for (const side of [-1, 1]) {
+        const x = cx + side * halfGap - (side > 0 ? rung : 0);
+        box(x, y - 2, rung, 5, rim);
+        box(x, y - 1, rung, 2, lit ? '#fbd37e' : '#84909f');
+      }
+      const label = String(tick.far);
+      for (const shadow of [1, 0]) {
+        for (let j = 0; j < 5; j++) {
+          for (let i = 0; i < label.length * 4; i++) {
+            if (!inked(label, i, j)) continue;
+            const x = cx - halfGap - post - 4 - (label.length * 4 - i) * 3;
+            box(
+              x - shadow,
+              y + 3 * j - 7 - shadow,
+              3 + shadow * 2,
+              3 + shadow * 2,
+              shadow ? rim : lit ? '#fff0b8' : '#efb24c',
+            );
+          }
+        }
+      }
     }
+    if (valid) {
+      const y = round(4 * (mark + 0.5));
+      for (const d of [2, 0]) {
+        const r = bead + d,
+          colour = d ? rim : armed ? '#49cfd6' : '#ff603c';
+        box(384 - r, y - 2, r * 2, 4, colour);
+        box(384 - 2, y - r, 4, r * 2, colour);
+      }
+      box(383, y - 1, 2, 2, armed ? '#ffffff' : '#ffdcbe');
+    }
+  }
+  ctx.restore();
 }
 
 /** The muzzle's flash, a star with four long points, and the smoke that rolls off the way the grenade went. */

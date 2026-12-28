@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Foundry } from '../armory.ts';
+import { conditions } from './battlefield.ts';
 import { causeOf } from './cause.ts';
 import { beside, hasGround, PLACES, REGIONS } from './galaxy.ts';
 import { POST_LOADS, REROUTE_HOURS, supplyAt } from './supply.ts';
@@ -83,6 +84,9 @@ test('losing a depot cuts every dependent line, prevents a new flank and reroute
   assert.equal(view(cut).hours, REROUTE_HOURS);
   assert.equal(launch(cut).supply, undefined);
   assert.equal(committed.supply, home);
+  assert.equal(conditions(committed.scars).supply, 0);
+  assert.equal(conditions(launch(cut).scars).supply, 1);
+  assert.equal(conditions(launch(cut, home, 'Jovian').scars).supply, 2);
   const almost = step(cut, HOUR_NOW + REROUTE_HOURS - 1);
   assert.equal(view(almost).hours, 1);
   const back = step(almost, HOUR_NOW + REROUTE_HOURS);
@@ -91,6 +95,7 @@ test('losing a depot cuts every dependent line, prevents a new flank and reroute
   assert.equal(holderOf(back, view(back).source!), 'Crimson');
   assert.equal(view(back).loads, POST_LOADS);
   assert.equal(launch(back).supply, home);
+  assert.equal(conditions(launch(back).scars).supply, 0);
   assert.deepEqual(back, step(JSON.parse(JSON.stringify(cut)) as War, back.hour));
 });
 

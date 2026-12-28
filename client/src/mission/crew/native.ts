@@ -18,3 +18,4 @@ export let facing = 0;
 export function turn(direction: -1 | 0 | 1) {
   facing = direction === 0 ? 0 : (facing + direction + 8) % 8;
 }
+export const scale = 1.85 / 60;

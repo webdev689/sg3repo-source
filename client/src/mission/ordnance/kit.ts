@@ -75,6 +75,8 @@ export const STYLE = {
 /** Lays cards and shards into `layer`, for the eye it holds. */
 export class Brush {
   readonly layer: StrikeLayer;
+  /** Horizontal bearing of the weather front. Undefined under a roof. */
+  wind: V | undefined;
   constructor(layer: StrikeLayer) {
     this.layer = layer;
   }

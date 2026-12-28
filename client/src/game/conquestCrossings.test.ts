@@ -12,32 +12,70 @@ const WINDOW = 60 * 180;
 const CLEAR = 75;
 const FRAMES = ['panther', 'mastiff', 'meerkat'];
 
-test('a Crimson advance reaches the tally through the mission snapshot with just the allied section and post', () => {
-  const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
-  const { mission, rules } = flight(module, '?operation=conquest&at=anvil/strike-basin&level=3', {
-    version: 3,
-    alias: 'Mercer',
-    save: 'pad',
-    starter: 'Crimson',
-    pledge: 'Crimson',
-  });
+const crimson = { version: 3, alias: 'Mercer', save: 'pad', starter: 'Crimson', pledge: 'Crimson' } as const;
+const reef = '?operation=conquest&at=calyx/battle-reef&level=4';
+const battleRules = () =>
+  new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
+
+test('an earlier room still sends the Crimson advance with just the allied section and post', async () => {
+  // Recreate the pre-theater wire format on the same ground. The expanded army can already have
+  // several sections on C, in which case Crimson correctly declines to send a second one.
+  const { missionFrom } = await import('../rules/mission.ts');
+  const { alone, askedMission, groundOf, supplied } = await import('./deployment.ts');
+  const module = battleRules();
+  // A contact or landing takes priority over an order. Follow the first minute on
+  // two fronts so the real radio can clear without removing any higher-priority calls.
+  for (const site of ['?operation=conquest&at=tern/cold-harbor&level=0', reef]) {
+    const rules = missionFrom(module);
+    const place = askedMission(site)!;
+    const kit = supplied(crimson, site);
+    const ground = groundOf(place, kit);
+    const end = ground.orders.length - 12;
+    assert.equal(new DataView(ground.orders.buffer, ground.orders.byteOffset).getInt32(end, true), 0x435101);
+    alone(rules, place, kit).land({ ...ground, orders: ground.orders.slice(0, end) }, OPTIONS);
+    const run = rules.state()!;
+    assert.equal(run.conquest!.theater, undefined);
+    assert.equal(run.conquest!.ours, 'Crimson');
+    assert.equal(run.conquest!.directive, undefined);
+    for (let tick = 0; tick < 60 * 60; tick++) {
+      rules.tick();
+      rules.events();
+      if (tick % 15 !== 0) continue;
+      const state = rules.state()!;
+      const { directive, posts } = state.conquest!;
+      if (!directive) continue;
+      assert.deepEqual(Object.keys(directive).sort(), ['post', 'section']);
+      assert.ok(Number.isInteger(directive.section) && directive.section >= 0);
+      assert.ok(posts[directive.post]);
+      const label = postLine({ ...state, conquest: state.conquest! })?.label;
+      if (label === `Section ${directive.section + 1} joins the push on ${letters[directive.post]}`) return;
+    }
+  }
+  assert.fail('no allied push reached the tally');
+});
+
+test('Three-Way War reports an actual allied contact at Battle Reef on the player tally', () => {
+  const { mission, rules } = flight(battleRules(), reef + '&battle=three-way', crimson);
   const { run } = mission.land(OPTIONS);
+  assert.equal(run.conquest!.theater?.variant, 6);
   assert.equal(run.conquest!.ours, 'Crimson');
-  assert.equal(run.conquest!.directive, undefined);
   for (let tick = 0; tick < 60 * 20; tick++) {
     rules.tick();
     rules.events();
     if (tick % 15 !== 0) continue;
     const state = rules.state()!;
-    const { directive, posts } = state.conquest!;
-    if (!directive) continue;
-    assert.deepEqual(Object.keys(directive).sort(), ['post', 'section']);
-    assert.ok(Number.isInteger(directive.section) && directive.section >= 0);
-    assert.ok(posts[directive.post]);
-    const label = postLine({ ...state, conquest: state.conquest! })?.label;
-    if (label === `Section ${directive.section + 1} joins the push on ${letters[directive.post]}`) return;
+    const conquest = state.conquest!;
+    if (conquest.directive) assert.deepEqual(Object.keys(conquest.directive).sort(), ['post', 'section']);
+    const label = postLine({ ...state, conquest })?.label;
+    if (!label?.includes(' in contact')) continue;
+    const match = conquest.maneuvers?.some(({ section, task, x, z }) => {
+      const range = Math.hypot(state.p.x - x, state.p.z - z);
+      return task === 'support' && range < 120 && label === `Section ${section + 1} in contact   ${Math.ceil(range)} m`;
+    });
+    assert.ok(match, 'the reported section and range must come from this snapshot');
+    return;
   }
-  assert.fail('no allied push reached the tally');
+  assert.fail('no nearby support section reached the tally');
 });
 
 test('Battle Reef has simultaneous fights beyond the posts', () => {
@@ -134,8 +172,8 @@ function departures(site: string, sides: readonly string[], enough: number, batt
 }
 const often = (told: readonly string[]) => told.filter((battle) => battle.startsWith('left')).length;
 
-test('Stone Choir reserves get off the plateau and fight on Hard', () => {
-  for (const [type, told] of departures('cairn/stone-choir&level=2', ['theirs'], 2, 3))
+test('Dry Lightning reserves get down off the ridge and fight on Hard', () => {
+  for (const [type, told] of departures('kestrel/dry-lightning&level=2', ['theirs'], 2, 3))
     assert.ok(often(told) >= 2, `${type}: ${told.join(', ')}`);
 });
 

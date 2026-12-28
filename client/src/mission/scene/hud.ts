@@ -46,6 +46,8 @@ import { drawMates, drawSquad, drawSuccessors, squadHint, squadPins } from './sq
 import { RETURN_LABEL, returnReading } from '../../platform/missionAccess.ts';
 import { projection, unitOrigin } from '../wrist.ts';
 import { strikeWarnings, strikeBottom } from './strikeHud.ts';
+import { fleetImpact } from './battleOrders.ts';
+import { exposed } from '../ordnance/observer.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { liveThrow } from '../demolition.ts';
 
@@ -128,7 +130,8 @@ export function returnWarning(wrist: boolean) {
   const [x, y] = unitOrigin(edge);
   // Below the wrist, the right-hand strip belongs to pickup receipts. In the field the plate ends above the arcs
   // that show where a hit came from. A concurrent strike has an arrow that rotates under its plate.
-  const top = Math.max(125 + edge.y, run.works?.length ? strikeBottom() + 3 : 0);
+  const strike = run.works?.length || fleetImpact(run.conquest, exposed(run))?.danger;
+  const top = Math.max(125 + edge.y, strike ? strikeBottom() + 3 : 0);
   drawPrompt(
     ctx,
     RETURN_LABEL,

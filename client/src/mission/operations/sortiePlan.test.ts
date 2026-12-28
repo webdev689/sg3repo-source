@@ -11,9 +11,8 @@ import { chartPixels } from './groundChart.ts';
 import { distance, random } from './land.ts';
 import { landing } from './landings.ts';
 import { buildings, pitch, solids } from './missionGround.ts';
-import { groundFor, survey } from './missionAt.ts';
 import { generateRegion } from './regions.ts';
-import { sortieGround } from './sortieGround.ts';
+import { roundEdge, sortieGround } from './sortieGround.ts';
 import { difficulties } from '../../platform/difficulty.ts';
 import {
   campRadius,
@@ -111,10 +110,13 @@ test('the return area has real ground and cover but no new landing sites', () =>
 });
 
 test('Lost Harbor has ten seconds of Panther travel on all sides, including the hills beyond its eastern seam', () => {
-  const made = survey({ at: 'calyx/lost-harbor', kind: 'open', day: 20_000, won: 1, level: 2, cause: null });
-  assert.ok(made.kind === 'open');
-  const { centre } = made.plan,
-    { land, region } = groundFor(made, { x: 1004, z: 144 }),
+  // The daily picker can now choose an inland site. Exercise the eastern seam
+  // on the actual Lost Harbor terrain independently of that day's camp score.
+  const { province, seed, shape } = landing('calyx/lost-harbor')!,
+    region = generateRegion(province, seed, shape),
+    centre = { x: region.radius - 6 - edge, z: 144 },
+    ground = new OpenGround(region, centre, []),
+    { land } = ground.survey(roundEdge(centre), []),
     packet = new DataView(land.buffer, land.byteOffset, land.length),
     west = packet.getInt32(4, true) / 1000,
     north = packet.getInt32(8, true) / 1000,
@@ -122,7 +124,7 @@ test('Lost Harbor has ten seconds of Panther travel on all sides, including the 
     along = packet.getInt32(20, true),
     east = west + (across - 1) * pitch,
     south = north + (along - 1) * pitch;
-  assert.equal(centre.x + edge, region.radius - 6);
+  assert.ok(east > region.radius + 224);
   assert.ok(Math.min(centre.x - west, east - centre.x, centre.z - north, south - centre.z) >= edge + 10 * 28 + 4);
   const steep = footing(region);
   // From the seam fan to the 32 m mountain mesh. Preserve both grade and deep water.
@@ -353,21 +355,26 @@ test('the same place, seed and difficulty make the same mission to the byte, and
 });
 
 test('the map shows ground nobody can stand on by its pattern, not only by a darker color', () => {
-  const { ground } = made[0]!.plan,
-    { side, pixels } = chartPixels(ground, ground.within),
-    bright = (u: number, v: number) => pixels[(v * side + u) * 4 + 2]!;
-  assert.equal(side, (ground.side - 1) * 2 + 1);
-  assert.equal(pixels[3], 0, 'the map goes on past the mission');
+  // One landing can have no 8 by 8 blocks of steep rock. Measure every
+  // surveyed shape, including the archipelago, at the same spacing and contrast.
   let [hatched, all] = [0, 0];
-  for (let j = 4; j < ground.side - 8; j += 5)
-    for (let i = 4; i < ground.side - 8; i += 5) {
-      const block = Array.from({ length: 64 }, (_, n) => ground.shut[(j + (n >> 3)) * ground.side + i + (n & 7)]);
-      const inside = [0, 63].every((n) => pixels[((j * 2 + (n >> 3) * 2) * side + i * 2 + (n & 7) * 2) * 4 + 3]);
-      if (!inside || !block.every((kind) => kind === 1)) continue;
-      all++;
-      const row = Array.from({ length: 14 }, (_, n) => bright(i * 2 + n, j * 2 + 7));
-      hatched += Number(Math.max(...row) > Math.min(...row) * 1.5);
-    }
+  for (const {
+    plan: { ground },
+  } of made) {
+    const { side, pixels } = chartPixels(ground, ground.within),
+      bright = (u: number, v: number) => pixels[(v * side + u) * 4 + 2]!;
+    assert.equal(side, (ground.side - 1) * 2 + 1);
+    assert.equal(pixels[3], 0, 'the map goes on past the mission');
+    for (let j = 4; j < ground.side - 8; j += 5)
+      for (let i = 4; i < ground.side - 8; i += 5) {
+        const block = Array.from({ length: 64 }, (_, n) => ground.shut[(j + (n >> 3)) * ground.side + i + (n & 7)]);
+        const inside = [0, 63].every((n) => pixels[((j * 2 + (n >> 3) * 2) * side + i * 2 + (n & 7) * 2) * 4 + 3]);
+        if (!inside || !block.every((kind) => kind === 1)) continue;
+        all++;
+        const row = Array.from({ length: 14 }, (_, n) => bright(i * 2 + n, j * 2 + 7));
+        hatched += Number(Math.max(...row) > Math.min(...row) * 1.5);
+      }
+  }
   assert.ok(all > 10 && hatched / all > 0.95, `${hatched} of ${all}`);
 });
 
