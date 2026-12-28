@@ -72,6 +72,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ### Faults found and not mended
 
+- Two of the picks in `tools/freesound/cues.json` have lost their pages on Freesound, so that job fails on `main`. The
+  game plays its own copies.
 - The owner saw the opening's film not play on the live site, and why is not known ([[The Opening]]).
 - On a link under about 6 Mbit/s the opening leaves no room for the game's art: the wait after the title is long.
 - An Artillery Strike's scorch ahead of the eye goes on costing the graphics card for the rest of the mission, however

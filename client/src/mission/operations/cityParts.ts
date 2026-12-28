@@ -18,6 +18,7 @@ import { posts } from './cityFringe.ts';
 import type { XZ } from './land.ts';
 import { checkpoint } from './cityStreets.ts';
 import { parapets } from './cityRails.ts';
+import { cuttingDecks, cuttingSolids } from './cityCutting.ts';
 import { rings } from './ramparts.ts';
 
 export interface Built {
@@ -27,7 +28,7 @@ export interface Built {
 }
 export interface CityPart extends InteriorPart {
   id: string;
-  kind: 'shell' | 'bay' | 'piece';
+  kind: 'shell' | 'bay' | 'piece' | 'deck';
   /** The building a piece is of, and at which stages it stands. */
   built?: Built;
   x: number;
@@ -91,7 +92,18 @@ export function cityParts(city: City): CityPart[] {
   });
   posts(city).forEach((p, i) => shell('post-' + i, p.x, p.z, 1.5, 1.5, 0, 1.25, p.yaw));
   checkpoint(city).forEach((p, i) => shell('checkpoint-' + i, p.x, p.z, p.w, p.d, 0, p.h, p.yaw));
-  if (spanX(city.cut)) parapets(city).forEach((p, i) => shell('parapet-' + i, p.x, p.z, p.w, p.d, 0, 1.2));
+  if (spanX(city.cut)) {
+    // Those along the cutting stand out over it as far as its buttresses do, so they go on down to its bed: a head that
+    // comes up a ramp beside the wall would catch under one.
+    parapets(city).forEach((p, i) => shell('parapet-' + i, p.x, p.z, p.w, p.d, p.w > p.d ? 0 : -city.cut.depth, 1.2));
+    cuttingDecks(city).forEach(([x, z, w, d, low, high], i) => {
+      shell('cutting-deck-' + i, x, z, w, d, low, high);
+      parts.at(-1)!.kind = 'deck';
+    });
+    cuttingSolids(city).forEach(({ solid: [x, z, w, d, low, high], yaw }, i) =>
+      shell('cutting-' + i, x, z, w, d, low, high, yaw),
+    );
+  }
   const { x, piers, deck } = city.line;
   piers.forEach((z, i) => shell('pier-' + i, x, z, 1.9, 2.3, 0, deck - 1));
   return parts;

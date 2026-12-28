@@ -14,7 +14,14 @@ import { OpenGround } from './sortiePlan.ts';
 import { capture } from './meshForTests.ts';
 
 // A clear patch for the full kit. The tests in conquestPlan deploy on real terrain through the mission door.
-const flat = { height: () => 2, roads: [], trails: [], roadDistance: () => 70, radius: 768 } as unknown as Region;
+const flat = {
+  height: () => 2,
+  bed: () => 2,
+  roads: [],
+  trails: [],
+  roadDistance: () => 70,
+  radius: 768,
+} as unknown as Region;
 const ground = new OpenGround(flat, { x: 0, z: 0 }, []);
 ground.flood(ground.near({ x: 0, z: 0 }), 1, 2);
 const flags = [-222, -111, 0, 111, 222].map((x) => ({ x, z: 0 }));

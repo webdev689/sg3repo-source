@@ -1,5 +1,6 @@
 // The two lines that cross the city: freight in a cutting below the streets, and the elevated line over the east side.
 // The cutting is the quiet way from wall to wall. The span that fell from the line points at what fell on it.
+import { askew, columns, halt, tracks, train } from './cityCutting.ts';
 import { middle, spanX, spanZ, type City } from './cityPlan.ts';
 import { container } from './cityYards.ts';
 import { char, type Colony } from './colony.ts';
@@ -85,8 +86,7 @@ export function cutting(c: Colony, city: City, level: Level): void {
     if (level < 2) stripe(xm, -depth + 5.4, s * (inner.z - 0.88), 11);
   }
   // Two tracks on ballast. The sleepers stop reading as sleepers past a street or two.
-  const tracks = [xm - 2.4, xm + 2.4];
-  for (const x of tracks) {
+  for (const x of tracks(city)) {
     box(x, -depth + 0.08, 0, 3.5, 0.2, len, 0x5a5650);
     for (const s of [-1, 1]) box(x + s * 0.75, -depth + 0.3, 0, 0.1, 0.17, len, 0x8a8f8c);
     if (level === 0)
@@ -100,12 +100,11 @@ export function cutting(c: Colony, city: City, level: Level): void {
       box(xm, -0.5, z + s * (d / 2 - 0.1), x1 - x0, 1.2, 0.36, c.paint);
       if (level < 2) box(xm, -0.94, z + s * (d / 2 + 0.1), x1 - x0, 0.2, 0.1, c.accent);
     }
-    for (const x of [x0 + 7.3, x1 - 7.3])
-      for (let i = 0; i < 3; i++) box(x, -depth / 2 - 0.5, z + (i - 1) * d * 0.36, 0.9, depth - 0.8, 1.1, concrete);
     if (level < 2)
       for (const s of [-1, 1])
         box(xm + s * 2.4, -1.26, z, 0.7, 0.14, d * 0.6, hash(seed, 44, z | 0) < 0.5 ? lamp : rust);
   }
+  for (const p of columns(city)) box(p.x, -depth / 2 - 0.5, p.z, 0.9, depth - 0.8, 1.1, concrete);
   for (const r of cut.ramps) {
     quad(
       [r.x0, r.from + 0.04, r.z0],
@@ -129,30 +128,26 @@ export function cutting(c: Colony, city: City, level: Level): void {
     }
   }
   // A freight train that stopped halfway: an engine, flats, tanks, and three cars over on their sides.
-  const start = city.plaza.z1 + 62;
-  for (let i = 0; i < 9; i++) {
-    const z = start - i * 14.2,
-      over = i > 4 && i < 8,
-      x = tracks[0]! + (over ? 1.4 : 0),
-      y = -depth;
-    if (z < -inner.z + 10 || z > inner.z - 10) continue;
+  const y = -depth;
+  for (const { x, z, i, over } of train(city)) {
     if (over) {
       box(
-        x + (i % 2) * 2,
+        x,
         y + 1.5,
         z,
         2.9,
         2.7,
         12.4,
         tone([c.paint, rust, c.accent][i % 3] === rust ? 0x7a4030 : c.paint, 0x3a3330, 0.4),
-        0.16 * (i % 2 ? 1 : -1),
+        askew(i),
         0,
         1.35,
       );
+      const u = x + 2.6 - (i % 2) * 2;
       if (level < 2)
         for (const e of [-1, 1])
           for (const s of [-1, 1])
-            bar([x + 2.6, y + 2 + s * 0.8, z + e * 4], [x + 2.9, y + 2 + s * 0.8, z + e * 4], 0.45, coal, 7);
+            bar([u, y + 2 + s * 0.8, z + e * 4], [u + 0.3, y + 2 + s * 0.8, z + e * 4], 0.45, coal, 7);
       continue;
     }
     box(x, y + 0.95, z, 2.7, 0.44, 13, coal);
@@ -169,13 +164,13 @@ export function cutting(c: Colony, city: City, level: Level): void {
     } else container(c, x, y + 1.16, z, false, seed + i, level);
   }
   // A halt under the middle bridge.
-  const halt = middle(cut.bridges[1]!).z;
-  box(x1 - 4.1, -depth + 0.5, halt, 3.2, 1, 40, concrete);
-  box(x1 - 5.6, -depth + 1.03, halt, 0.3, 0.06, 40, yellow);
+  const [x, stop, wide, long] = halt(city);
+  box(x, -depth + 0.5, stop, wide, 1, long, concrete);
+  box(x - 1.5, -depth + 1.03, stop, 0.3, 0.06, long, yellow);
   if (level < 2)
     for (let i = -2; i <= 2; i++) {
-      box(x1 - 3.4, -depth + 1.4, halt + i * 7.4, 0.6, 0.12, 2, 0x7c5b3d);
-      box(x1 - 2.7, -depth + 2.7, halt + i * 7.4, 0.1, 0.9, 2.4, i % 2 ? c.accent : bone);
+      box(x1 - 3.4, -depth + 1.4, stop + i * 7.4, 0.6, 0.12, 2, 0x7c5b3d);
+      box(x1 - 2.7, -depth + 2.7, stop + i * 7.4, 0.1, 0.9, 2.4, i % 2 ? c.accent : bone);
     }
 }
 

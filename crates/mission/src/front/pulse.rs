@@ -176,9 +176,9 @@ impl Front {
                 continue;
             }
             let site = &self.sites[detail.home];
-            let survivor = site.task == Task::Escort && site.actor == Some(detail.id);
-            if survivor && matches!(site.state, State::Moving | State::Held) || (self.evac && site.state == State::Held)
-            {
+            // A patrol leaves with its survivor, all of it.
+            let leaves = site.task == Task::Escort && matches!(site.state, State::Moving | State::Held);
+            if leaves || (self.evac && site.state == State::Held) {
                 detail.route = count;
             } else if !self.evac && guards[detail.home] == Some(detail.id) {
                 detail.route = detail.home;
@@ -192,7 +192,7 @@ impl Front {
                         gap(super::here(soldier), a.at).total_cmp(&gap(super::here(soldier), b.at))
                     })
                     .map_or(detail.home, |(id, _)| id);
-            } else if site.alarm || site.near <= 1 || site.task == Task::Rescue {
+            } else if site.alarm || site.near <= 1 || matches!(site.task, Task::Rescue | Task::Escort) {
                 detail.route = detail.home;
             } else if let Some(next) = responders.iter().position(|&id| id == Some(detail.id)) {
                 detail.route = next;

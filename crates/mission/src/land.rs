@@ -44,6 +44,8 @@ const CLOSED: u8 = 1;
 const GRADE: u8 = 8;
 /// A blast digs no crater here.
 const PAVED: u8 = 2;
+/// A bed that is left on foot beneath a bridge, where no planned route goes.
+const BENEATH: u8 = 16;
 
 /// A mission's ground.
 #[derive(Clone, Debug, PartialEq)]
@@ -71,11 +73,11 @@ pub struct Land {
 }
 
 impl Land {
-    /// The ground `bytes` describe, or nothing where they are not one. Whole numbers of four bytes: the form, the
-    /// west and north corner and the step in millimetres, and the samples across and along; then each sample's height
-    /// in centimetres, two bytes; then flags for each, 1 for closed routes, 2 for no craters and 8 for steep ground;
-    /// then the count of the edge's sides, each the bearing out over it in millionths of a radian and how far
-    /// that way it lies in millimetres; then the count of solids, each its kind, its centre and size in millimetres
+    /// The ground `bytes` describe, or nothing where they are not one. Whole numbers of four bytes: the form, the west
+    /// and north corner and the step in millimetres, and the samples across and along; then each sample's height in
+    /// centimetres, two bytes; then flags for each, 1 for closed routes, 2 for no craters, 8 for steep ground, 16 for
+    /// `BENEATH`; then the count of the edge's sides, each the bearing out over it in millionths of a radian and how
+    /// far that way it lies in millimetres; then the count of solids, each its kind, its centre and size in millimetres
     /// and its turn in millionths of a radian, a row of four rails bearings first and last; then the buildings, by
     /// count: each its first solid, how many it has, what it can take, the least blow it feels, 1 for metal and 2 for
     /// one that never falls, stages (1 whole, 2 torn, 4 fallen), then the optional flight grid in `flight.rs`.

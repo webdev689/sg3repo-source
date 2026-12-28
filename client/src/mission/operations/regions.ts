@@ -356,6 +356,7 @@ export function generateRegion(
       }
     }
   }
+  const height = terrainHeight(radius, field.height, raw);
   return {
     province,
     seed,
@@ -372,7 +373,8 @@ export function generateRegion(
     low,
     high,
     ...field,
-    height: terrainHeight(radius, field.height, raw),
+    height,
+    bed: (x, z) => (within(x, z) ? place!.base(x, z) : height(x, z)),
     radius,
     landmarks,
     reserved,

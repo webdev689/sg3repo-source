@@ -78,7 +78,7 @@ export class MissionField implements Field {
   }
 
   height(x: number, z: number, from = Infinity) {
-    const bed = this.wear.region.height(x, z),
+    const bed = this.wear.region.bed(x, z),
       deck = this.deck(x, z);
     return deck === undefined || deck > from ? bed : Math.max(deck, bed);
   }
