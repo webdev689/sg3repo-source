@@ -75,6 +75,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - A few small faces still lie level with each other and can flicker: a yard's stacked crates (`siteKit.crate`), its
   scrap and relief stores, a gate's guard booth and parked trucks, each some 1 to 4 m² (`level.test.ts` holds the
   buildings and the city's two lines). Ruined buildings and walled cities were not looked over.
+- About one in twenty of the trips a vehicle's crew can be sent on still ends short: most of those have no road its hull
+  fits, from where it lands or to where it is sent. A Panther still goes to and fro in the tightest lanes
+  ([[Vehicles]]).
 - Two of the picks in `tools/freesound/cues.json` have lost their pages on Freesound, so that job fails on `main`. The
   game plays its own copies.
 - The owner saw the opening's film not play on the live site, and why is not known ([[The Opening]]).
