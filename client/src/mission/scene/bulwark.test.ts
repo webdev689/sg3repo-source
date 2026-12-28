@@ -89,10 +89,10 @@ test('all guardian variants keep the correct names for shared and signature atta
   const casts = {
     bulwark: ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSCUT'],
     ravager: ['STRIKE', 'SICKLE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'PINCERS'],
-    amalgation: ['ERUPTION', 'RUPTURE', 'TRIPLE RIFT', 'LOW BLOOM', 'CHARGE', 'EMBRACE'],
+    amalgamation: ['ERUPTION', 'RUPTURE', 'TRIPLE RIFT', 'LOW BLOOM', 'CHARGE', 'EMBRACE'],
     tyrant: ['STRIKE', 'RUPTURE', 'TRIDENT', 'LOW SWEEP', 'CHARGE', 'CROWN'],
   };
-  for (const form of ['bulwark', 'ravager', 'amalgation', 'tyrant'] as const)
+  for (const form of ['bulwark', 'ravager', 'amalgamation', 'tyrant'] as const)
     for (const [phase, name] of casts[form].entries())
       assert.equal(lockAdvice({ ...wave, phase }, soldier, 1, 'JUMP', 2, form).name, name);
 });

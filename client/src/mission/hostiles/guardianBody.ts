@@ -12,7 +12,7 @@ const sides = [-1, 1] as const;
 const skins: Record<BossForm, [Ramp, Ramp, Ramp]> = {
   bulwark: [basalt, red, iron],
   ravager: [iron, frost, bone],
-  amalgation: [marrow, scar, bone],
+  amalgamation: [marrow, scar, bone],
   tyrant: [iron, royal, gold],
 };
 
@@ -76,7 +76,7 @@ function ribs(g: Sculpt, m: Anatomy, form: BossForm, s: number) {
   const [skin, blood, edge] = skins[form],
     { p } = m;
   const slim = form === 'ravager',
-    swarm = form === 'amalgation',
+    swarm = form === 'amalgamation',
     lord = form === 'tyrant';
   const damage = m.damage(s);
   const side = (x: number, y: number, z: number) => p(s * x, y, z);
@@ -142,7 +142,7 @@ function back(g: Sculpt, m: Anatomy, form: BossForm, s: number) {
     { p } = m;
   const cut = m.damage(s),
     lord = form === 'tyrant',
-    swarm = form === 'amalgation',
+    swarm = form === 'amalgamation',
     slim = form === 'ravager';
   const side = (x: number, y: number, z: number) => p(x * s, y, z);
   const gain = 0.38 * m.breath + 1.21 * m.lift - 1.2 * m.fall;
@@ -250,7 +250,7 @@ function mantle(g: Sculpt, m: Anatomy, form: BossForm, s: number) {
       const wave = coronet(m, s, 4 + j);
       const spread = 0.86 - 0.12 * j + 0.81 * wave;
       tip = side(x + 28 * cos(spread) * reach, y + 28 * sin(spread) * reach, 5 - 7 * wave);
-    } else if (form === 'amalgation') {
+    } else if (form === 'amalgamation') {
       const clutch = colony(m, s * 2.44 + j * 0.51);
       tip = side(x + (17 + 8 * clutch.grip) * reach, y + (4 + 14 * clutch.reach) * reach, -6 + 12 * clutch.grip);
       r = 5;
@@ -298,7 +298,7 @@ function keel(g: Sculpt, m: Anatomy, form: BossForm) {
   const [skin, blood, edge] = skins[form];
   const slim = form === 'ravager',
     lord = form === 'tyrant',
-    swarm = form === 'amalgation';
+    swarm = form === 'amalgamation';
   const start = add(m.core, [0, 0, -9]),
     base = add(m.head, [0, 0, 2]);
   const middle = lerp(start, base, 0.47);
@@ -343,7 +343,7 @@ function haunch(g: Sculpt, m: Anatomy, form: BossForm) {
   // Flex at the vertebrae without disturbing the six limb joints.
   const p = (x: number, y: number, z: number) => m.p(x, y, z + max(0, -z - 16) * 0.52 * m.fall);
   const swell = 0.8 * m.breath + 1.43 * m.lift;
-  if (form === 'amalgation') {
+  if (form === 'amalgamation') {
     g.gem(p(0, 75, -31), 35, 35 - 9 * m.fall, 31 + swell, scar, -0.32, 9);
     g.gem(p(0, 88, -42), 24, 27 - 8 * m.fall, 24 + swell, marrow, -0.87, 7);
     for (let i = 0; i < 6; i++) {
@@ -381,7 +381,7 @@ function haunch(g: Sculpt, m: Anatomy, form: BossForm) {
         }
         break;
       }
-      case 'amalgation': {
+      case 'amalgamation': {
         for (let j = 0; j < 5; j++) {
           const y = 98 - j * 9;
           const root = side(31, y, -21);
@@ -442,7 +442,7 @@ function haunch(g: Sculpt, m: Anatomy, form: BossForm) {
 export function body(g: Sculpt, m: Anatomy, form: BossForm) {
   const { p } = m;
   const [skin, blood, edge] = skins[form];
-  const width = form === 'ravager' ? 22 : form === 'amalgation' ? 32 : 27;
+  const width = form === 'ravager' ? 22 : form === 'amalgamation' ? 32 : 27;
   // Dressed over the same rooted abdomen, vaulted shoulder span and paired
   // sockets as the 208 × 172 Bulwark export. All distances are rig pixels.
   g.gem(p(0, 60, -5), width, 24 - 11 * m.fall, 23, blood, -1.38, 8);

@@ -25,7 +25,7 @@ function wristFrame(m: Anatomy, a: Arm) {
   const fist = max(0, -spread);
   const slash = m.form === 'ravager',
     high = m.form === 'tyrant',
-    twisted = m.form === 'amalgation';
+    twisted = m.form === 'amalgamation';
   const flick = twisted ? sin(m.cycle * 4 + s) * footfall : 0;
   const rake = high ? 0.39 : slash ? 0.27 : 0.142;
   // Cant the Ravager's blades across its reach. A straight wrist would
@@ -184,7 +184,7 @@ function hook(g: Sculpt, axis: V, root: V, curve: V, edge: V, tip: V, width: num
 
 export function hand(g: Sculpt, m: Anatomy, a: Arm, plate: Ramp, cut: Ramp, form: BossForm) {
   const { s, wrist, opening, give } = a;
-  const flesh = form === 'amalgation',
+  const flesh = form === 'amalgamation',
     sharp = form === 'ravager',
     crown = form === 'tyrant';
   const nail = flesh ? bone : sharp ? frost : crown ? gold : horn;
@@ -241,7 +241,7 @@ function footFrame(m: Anatomy, leg: Leg) {
   const side = sweep * sin(m.gait) * s;
   const held = m.form === 'tyrant';
   const low = m.form === 'ravager';
-  const clench = m.form === 'amalgation' ? 0.26 * sin(m.cycle * 5 + 2.2 * s + i) * flight : 0;
+  const clench = m.form === 'amalgamation' ? 0.26 * sin(m.cycle * 5 + 2.2 * s + i) * flight : 0;
   const pitch = (held ? 0.38 : 0.224) * roll - (held ? 0.22 : 0.083) * flight + 0.046 * legFall;
   const yaw = (i ? 0.013 : -0.032) + (low ? -0.16 : 0.071) * flight + 0.4 * legFall + 0.2 * side + clench;
   const bank = 0.21 * side + 0.35 * clench;

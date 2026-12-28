@@ -62,7 +62,7 @@ test('the old rupture flares only along a locked return arm, and extinguishes at
   const graft = { x: 0, z: 8 };
   const e: Signal = {
     ...boss,
-    form: 'amalgation',
+    form: 'amalgamation',
     graft,
     volley: { ...boss.volley!, phase: 5, tracks: [[{ x: 0, z: 0 }, graft]] },
   };
@@ -92,7 +92,7 @@ test('the old rupture flares only along a locked return arm, and extinguishes at
 
 test('marks grow at the root radius over a grade, clear on death and hold still in reduced motion', () => {
   const r = { x: 6, z: 4, radius: 1.79 };
-  const e: Signal = { ...boss, form: 'amalgation', wind: false, graft: r, roots: [r] };
+  const e: Signal = { ...boss, form: 'amalgamation', wind: false, graft: r, roots: [r] };
   const growth = frame(e, true);
   const rods = growth.filter((c) => c.includes('#e19576'));
   assert.equal(rods.length, 10);
@@ -131,7 +131,7 @@ test('retreat, an anchored standard and an interrupted tether use distinct room 
   const claim: Signal = { ...boss, form: 'tyrant', wind: false, territory: { x: 1, z: 2, radius: 9.5 } };
   const feeding: Signal = {
     ...boss,
-    form: 'amalgation',
+    form: 'amalgamation',
     wind: false,
     tether: { fromX: 0, fromZ: 2, x: 4, z: 2, feeding: true, clock: 1.1 },
   };

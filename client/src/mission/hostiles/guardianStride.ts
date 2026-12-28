@@ -21,7 +21,7 @@ const rhythms: Record<BossForm, Rhythm> = {
     rear: [25, 7, 14, 16, 2.8, -0.16],
   },
   // The right rear leg carries the graft. It plants early and hangs back.
-  amalgation: {
+  amalgamation: {
     hand: [22, 5, 13, 19, 6.1, -0.14],
     front: [27, 9, 12, 15, 4.4, 0.2],
     rear: [14, 1, 12, 13, 4, -0.27],
@@ -41,7 +41,7 @@ export function strideFor(form: BossForm, t: number, gait: number) {
   const frame = loop(32 * t);
   const distance = (2 * 172 * (1 - 0.64 * abs(sin(gait)))) / 4.6;
   const rhythm = rhythms[form];
-  const lurch = form === 'amalgation';
+  const lurch = form === 'amalgamation';
   function step(s: number, beat: Beat) {
     const [left, right, duration, height, arc, bias] = beat;
     const age = loop(frame - (s < 0 ? left : right));
@@ -91,7 +91,7 @@ export function strideFor(form: BossForm, t: number, gait: number) {
       sway = 2.81 * cos(cycle + 0.8) - 0.83 * sin(2 * cycle);
       bob = -3.8 + 3.65 * (load(4, 6.4) + load(18, 6.4)) - 1.3 * load(11, 4.1);
       break;
-    case 'amalgation':
+    case 'amalgamation':
       sway = 5.7 * cos(cycle - 1.55) + 2 * sin(2 * cycle) + 0.64 * sin(5 * cycle);
       bob = -0.72 - 4.61 * load(7, 4.3) + 2.56 * load(17, 3.6) - 2.3 * load(24, 3.2) + 0.6 * sin(5 * cycle);
       break;

@@ -209,7 +209,7 @@ impl Run {
         let Some(volley) = foe.volley.as_ref() else { return };
         match foe.form {
             0 | forms::TYRANT => self.splinter_screen(foe, volley),
-            forms::AMALGATION => {
+            forms::AMALGAMATION => {
                 if let Some(trail) = foe.spoor.as_mut()
                     && let Some([origin, _]) = volley.tracks.first()
                 {

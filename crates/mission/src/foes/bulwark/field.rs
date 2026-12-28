@@ -166,7 +166,7 @@ impl Run {
         }
         let mark = self.guard_mark(foe);
         if foe.spoor.is_some() {
-            if foe.form == forms::AMALGATION && self.cultivate(foe) {
+            if foe.form == forms::AMALGAMATION && self.cultivate(foe) {
                 return;
             }
             if foe.form == 0

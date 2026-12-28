@@ -294,6 +294,6 @@ export function guardianHead(g: Sculpt, pose: Anatomy, form: BossForm) {
   const m = { ...pose, skull: at };
   g.rod(pose.head, at(0, 1, 2), 13, 12, iron, -1.2, 6);
   if (form === 'tyrant') mask(g, m);
-  else if (form === 'amalgation') throat(g, m);
+  else if (form === 'amalgamation') throat(g, m);
   else skull(g, m, form === 'ravager');
 }

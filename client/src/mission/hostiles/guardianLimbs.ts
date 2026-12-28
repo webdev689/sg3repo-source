@@ -10,10 +10,10 @@ type Arm = Anatomy['arms'][number];
 type Leg = Anatomy['legs'][number];
 
 const { sin, cos, max } = Math;
-const metal = { bulwark: basalt, ravager: iron, tyrant: iron, amalgation: marrow };
-const trim = { bulwark: red, ravager: frost, tyrant: royal, amalgation: scar };
-const tip = { bulwark: iron, ravager: horn, tyrant: gold, amalgation: bone };
-const tendon = { bulwark: scar, ravager: frost, tyrant: royal, amalgation: scar };
+const metal = { bulwark: basalt, ravager: iron, tyrant: iron, amalgamation: marrow };
+const trim = { bulwark: red, ravager: frost, tyrant: royal, amalgamation: scar };
+const tip = { bulwark: iron, ravager: horn, tyrant: gold, amalgamation: bone };
+const tendon = { bulwark: scar, ravager: frost, tyrant: royal, amalgamation: scar };
 
 // The outward axis is the projection of local X onto the plane of the joint.
 // The other axis rolls continuously from the front to the underside of a raised arm.
@@ -62,7 +62,7 @@ function leg(g: Sculpt, m: Anatomy, l: Leg, form: BossForm) {
   const weak = m.damage(s),
     dim = (i ? -0.7 : 0.18) - 0.66 * legFall;
   const sinew = weak ? scar : tendon[form];
-  const rot = form === 'amalgation',
+  const rot = form === 'amalgamation',
     fast = form === 'ravager',
     heavy = form === 'bulwark';
   const thick = rot ? 1.23 : fast ? 0.84 : 1;
@@ -235,7 +235,7 @@ function arm(g: Sculpt, m: Anatomy, a: Arm, form: BossForm) {
   const pal = metal[form],
     edge = trim[form];
   const fast = form === 'ravager',
-    flesh = form === 'amalgation',
+    flesh = form === 'amalgamation',
     torn = m.damage(s);
   const dim = -0.68 * give - 0.36 * torn,
     span = fast ? 0.8 : flesh ? 1.08 : 1;
