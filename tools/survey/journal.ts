@@ -33,7 +33,12 @@ export function restoreGround(damage: FieldDamage, impacts: readonly Impact[]) {
     damage.fire({ x, y, z }, [a, b, c], kind, (t += 0.1));
   }
 }
-export function historyOfGround(storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>) {
+interface GroundStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+export function historyOfGround(storage?: GroundStore) {
   const memory = new Map<string, Impact[]>();
   const prefix = 'stargrim/ground/r4/1/';
   function read(id: string) {
@@ -70,11 +75,4 @@ export function historyOfGround(storage?: Pick<Storage, 'getItem' | 'setItem' | 
       }
     },
   };
-}
-export function localGround() {
-  try {
-    return historyOfGround(globalThis.localStorage);
-  } catch {
-    return historyOfGround();
-  }
 }
