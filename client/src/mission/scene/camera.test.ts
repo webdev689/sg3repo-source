@@ -351,7 +351,7 @@ test('a held trigger lifts the view once, without lateral jitter, zoom pumping o
   }
 });
 
-test('the view is thrown after the blade, clockwise, right, down and nearer, unless the motion is reduced', async (context) => {
+test('the view follows the blade smoothly, clockwise, right, down and nearer, a quarter as far as its pictures say, unless the motion is reduced', async (context) => {
   // A blade of one drawing, which leans the view, and a soldier of no poses.
   const table = {
     first: { clips: { heavy: [0] }, guard: [0, 0, 0, 0], settle: {}, lean: [[2, 9, 18, 0.1]], inks: {}, tones: [] },
@@ -375,6 +375,14 @@ test('the view is thrown after the blade, clockwise, right, down and nearer, unl
   const level = seen(false, 1);
   assert.deepEqual(seen(false, 1, swing), level, 'the blade has not loaded yet');
   await loadBlade();
+  // The picture is there at once, and the view goes after it: no frame of it jumps, and none goes past.
+  const frames = Array.from({ length: 30 }, () => {
+    model.t += 1 / 60;
+    return -(seen(false, 1, swing).roll ?? 0);
+  });
+  const moves = frames.map((roll, i) => roll - (frames[i - 1] ?? 0));
+  assert.ok(Math.min(...moves) >= 0 && Math.max(...moves) < frames.at(-1)! / 4, moves.join(', '));
+  assert.ok(Math.abs(frames.at(-1)! - (0.25 * 2 * Math.PI) / 180) < 1e-4, String(frames.at(-1)));
   const view = seen(false, 1, swing);
   assert.deepEqual(seen(true, 1, swing), seen(true, 1));
   assert.deepEqual(seen(false, 0, swing), seen(false, 0));
@@ -386,10 +394,10 @@ test('the view is thrown after the blade, clockwise, right, down and nearer, unl
   };
   const foot = at(0),
     top = at(1);
-  assert.ok(foot.x < 384 - 4 * 8 && foot.x > 384 - 4 * 12, String(foot.x));
-  assert.ok(foot.y < 216 - 4 * 17 && foot.y > 216 - 4 * 22, String(foot.y));
+  assert.ok(foot.x < 384 - 8 && foot.x > 384 - 12, String(foot.x));
+  assert.ok(foot.y < 216 - 17 && foot.y > 216 - 22, String(foot.y));
   assert.ok(top.x > foot.x && top.y < foot.y);
-  assert.ok(Math.abs(Math.tan(level.fov! / 2) / Math.tan(view.fov! / 2) - 1.1) < 1e-9);
+  assert.ok(Math.abs(Math.tan(level.fov! / 2) / Math.tan(view.fov! / 2) - 1.025) < 1e-4);
   // The player still looks where they did, for whatever is told by where they look.
   assert.deepEqual(
     [[model.p.yaw, model.p.pitch], view.look],
@@ -410,6 +418,14 @@ test('the view is thrown after the blade, clockwise, right, down and nearer, unl
     assert.deepEqual(leans.slice(-2), [0, 0], said);
     assert.ok(leans.at(-3)! > 0, said);
   }
+  // With the swing over it eases home, and is level again.
+  model.t += 1 / 60;
+  assert.ok(Math.abs(seen(false, 1).roll!) > 0.8 * Math.abs(view.roll!));
+  for (let i = 0; i < 40; i++) {
+    model.t += 1 / 60;
+    seen(false, 1);
+  }
+  assert.deepEqual(seen(false, 1), level);
 });
 
 test('a throw leaves the view where it was', () => {

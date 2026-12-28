@@ -152,8 +152,9 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   **F** stays Utility, and heals with the blade drawn ([[The Utility Slot Uses a Medpatch]]).
   Attacks are drawn on a 15 fps clock ([[Melee Attacks Look Choppier]]), `held()` in `bladeAtlas.ts`.
   In first person the blade, the hands and every move are drawn by the guns' kit
-  ([[The Honorblade Has a New Model, and Its Attacks Open Up]]), and the view leans with each picture of an attack
-  (`bladeLean`, read by `scene/camera.ts`). A throw leaves it still. It comes home as the wrist map or the Orbital list
+  ([[The Honorblade Has a New Model, and Its Attacks Open Up]]), and the view leans a little after each picture of an
+  attack (`bladeLean`, eased by `scene/camera.ts`; [[Swings and Rides Shake the View Much Less]]).
+  A throw leaves it still. It comes home as the wrist map or the Orbital list
   puts the blade out of view, and reduced motion keeps it level. The camera's `yaw` and `pitch` are then the picture's,
   and its `look` is the player's own, which a health bar, a store's label and a vessel's name go by. The spark waits
   for the room's hit and the first held contact pose. The sight and the room's aim stay in place.

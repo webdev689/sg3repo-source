@@ -76,7 +76,8 @@ covering it. Walking speed on level ground is 6.5 m/s. A sprint reaches 10 m/s. 
 impact. A wall between the shoulder and muzzle stops the round even if the barrel pokes through.
 
 Hold Sprint while moving. The walker leans into the run and lifts both feet between strides. The chase camera
-rolls with each footfall. Aiming dampens the movement, and the steady camera setting removes the extra motion.
+rolls a little with each footfall ([[Swings and Rides Shake the View Much Less]]). Aiming dampens the movement, and
+the steady camera setting removes the extra motion.
 
 Tap Boost with the feet down. The legs compress for a tenth of a second before the twin jets fire. A full-speed
 leap carries the walker about 15 m across level ground with 4.2 m of rise. Keep firing on the way over. The gun

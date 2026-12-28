@@ -171,7 +171,7 @@ function soldierIndex(view: DataView, count: number) {
 }
 
 // Attacks move on a 15 fps clock, the owner wanting them choppier: each pose a swing or its settle reaches holds for
-// 66 ms, for the hands and the eased view alike. The room's timing is untouched.
+// 66 ms. The view eases from one to the next (`scene/camera.ts`). The room's timing is untouched.
 const HOLD = 66;
 /** How long each drawing of the blade being drawn or put away shows, in milliseconds. */
 const DRAWN = 40;

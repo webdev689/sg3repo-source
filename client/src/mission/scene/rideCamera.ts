@@ -25,6 +25,9 @@ const LENS = { panther: [1.76, 1.45, 2.9], meerkat: [1.72, 1.42, 2.7], mastiff: 
 /** How far under the look a boom runs that is not tipped up at all. */
 const UNDER = 0.055;
 
+/** How much of their shake a ride and a swing of the blade give the view. */
+export const SOFT = 0.25;
+
 /** One sharp impulse and a much smaller rebound. Both ends meet the resting pose. */
 const pulse = (phase: number) => 1.8 * sin(4 * Math.PI * phase) * Math.exp(-5.5 * phase);
 
@@ -66,7 +69,7 @@ function mastiffRide(
 /** The camera: the eye and the look are the rules', so the crosshair and the gun agree. */
 export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: Floor): Camera {
   const { p, t, shake, recoil } = run;
-  const strength = steady ? 0 : (prefs.shake ?? 1);
+  const strength = steady ? 0 : SOFT * (prefs.shake ?? 1);
   const car = run.vehicles!.find((each) => each.id === mount.id)!;
   const jolt = strength * shake * (sin(t * 83) * 0.03 + sin(t * 121) * 0.02);
   if (called(mount)) {

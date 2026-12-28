@@ -46,5 +46,7 @@ Each is the owner's to change.
 | Reduced motion keeps the view level through an attack | It is what the setting is for |
 | The soldier seen from outside keeps the blade and the moves of ChatGPT's R5 | The owner saw and approved the first person's alone |
 
+Later: the view leans a quarter as far, and smoothly ([[Swings and Rides Shake the View Much Less]]).
+
 Links: [[The Armory and the Honorblade]], [[Melee Attacks Look Choppier]], [[One Key for Every Melee Attack]],
 [[How a Gun Is Drawn in Code]]

@@ -113,3 +113,21 @@ test('a softer landing rocks the eye less, and as smoothly from the moment it to
   const touches = mastiff({ impact: 0.6, settle: 1 }, { speed: 10 });
   assert.ok(Math.abs(touches.roll!) < 1e-9, 'no step shakes it until the legs have settled');
 });
+
+test('what hits a ride shakes the view at a quarter of the full strength, in a called vehicle and in the chase', () => {
+  const car = { ...falling({ frame: 'mastiff', side: null }, [4, 2, -8], 0, 0), speed: 0 };
+  const seat = { id: car.id, chair: 'wheel', close: 0, stuck: 0, target: [0, 0, 0], marked: null, tilt: [-0.52, 0.8] };
+  const gun = { ...seat, boom: [9.5, 1.45, 5.25, 0.055] } as unknown as RideState;
+  const chase = riding({});
+  const runs: [Run, RideState][] = [
+    [{ p: { yaw: 0.72, pitch: -0.14 }, vehicles: [car], ride: gun } as unknown as Run, gun],
+    [{ ...chase, recoil: 0, vehicles: chase.vehicles!.map((each) => ({ ...each, speed: 0 })) }, mountOf(chase)!],
+  ];
+  for (const [run, mount] of runs) {
+    setFrame({ run, prefs: { shake: 1 }, screen: REF_SCREEN } as unknown as Frame);
+    const yaw = (shake: number, t: number) => rideCamera({ ...run, shake, t }, mount, false, () => 0).yaw;
+    const most = Math.max(...Array.from({ length: 200 }, (_, i) => Math.abs(yaw(1, i / 100) - yaw(0, i / 100))));
+    // The two waves of the shake reach 0.05 radians together at the full strength.
+    assert.ok(most > 0.01 && most <= 0.0125, String(most));
+  }
+});
