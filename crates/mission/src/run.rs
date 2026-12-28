@@ -412,6 +412,7 @@ impl Run {
     pub fn spawn(&mut self, kind: Kind, x: f64, z: f64, delay: f64) -> usize {
         self.n += 1;
         self.host.push(Enemy {
+            spoor: None,
             rifle: (kind == Kind::Soldier).then(|| crate::faction::Rifle::new(self.n, Class::Light)),
             flicker: None,
             fallout: crate::casualty::Aftermath::default(),
@@ -439,6 +440,8 @@ impl Run {
             march: None,
             lost: 0.0,
             course: crate::foes::throng::Course::default(),
+            form: 0,
+            gait: None,
             mask: 0,
             parts: if kind == Kind::Bulwark { crate::foes::BULWARK_HEALTH } else { [6.0, 6.0, 9.0] },
             round: 0,

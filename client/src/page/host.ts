@@ -173,6 +173,7 @@ export class PageHost {
       case 'chatState':
       case 'chatAnswer':
       case 'socialAnswer':
+      case 'evidence':
       case 'crew':
       case 'news':
       case 'account':

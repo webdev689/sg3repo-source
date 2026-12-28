@@ -203,6 +203,23 @@ test("the game's ask for the pointer's lock goes to the page's lock", async () =
 test("the game's word to the menus goes to the menus", async () => {
   const { host, done } = hostWith();
   await started(host);
+  host.heard({
+    kind: 'evidence',
+    alias: 'Kestrel',
+    slot: 1,
+    online: true,
+    page: {
+      id: 'trace/wreck',
+      kind: 'trace',
+      world: 'Mire',
+      site: 'Mercy of Kestrel',
+      room: 'Crew bunks',
+      district: 'Reed beds',
+      who: 'Folded drawing',
+      text: 'A gate.',
+      print: 'pencil',
+    },
+  });
   host.heard({ kind: 'announce', text: 'Crate opened' });
   host.heard({ kind: 'returnClock', reading: '2.2 s' });
   host.heard({
@@ -212,7 +229,14 @@ test("the game's word to the menus goes to the menus", async () => {
   });
   host.heard({ kind: 'playing', where: 'raum' });
   host.heard({ kind: 'cursor', cursor: 'crosshair' });
-  assert.deepEqual(done, ['menus announce', 'menus returnClock', 'menus menu', 'menus playing', 'menus cursor']);
+  assert.deepEqual(done, [
+    'menus evidence',
+    'menus announce',
+    'menus returnClock',
+    'menus menu',
+    'menus playing',
+    'menus cursor',
+  ]);
 });
 
 test("the game's word to the title film plays and pauses it, and the page's being hidden reaches the game", async () => {

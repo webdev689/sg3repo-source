@@ -2,6 +2,8 @@
 //! On each floor the landings and both possible return aisles form a small visibility graph. Every edge must
 //! have a continuous walking surface and standing room on this floor, even after a building takes a hit.
 
+#[path = "gallery.rs"]
+mod gallery;
 use super::{BODY, Land, STEP};
 use crate::destruction::field::Part;
 use crate::foes::navigation::RADIUS;
@@ -72,14 +74,16 @@ impl Flight {
 
     /// In a straight stairwell all flights share a footprint. Only edges on this floor may link the two ends.
     fn across(self, land: &Land, from: Point, to: Place, pad: f64) -> Option<Place> {
-        const COUNT: usize = 11;
+        const LANDINGS: usize = 11;
+        const COUNT: usize = LANDINGS + 6;
         let here = place(from);
         let open = |a, b| land.level(a, b, from[1], pad);
         if open(here, to) {
             return Some(to);
         }
         let side = self.width * 0.5 + 1.1;
-        let nodes = [
+        let mut nodes = [to; COUNT];
+        nodes[..LANDINGS].copy_from_slice(&[
             to,
             self.landing(false, 0.),
             self.landing(true, 0.),
@@ -91,13 +95,21 @@ impl Flight {
             self.aisle(here, -side),
             self.aisle(to, side),
             self.aisle(to, -side),
-        ];
+        ]);
+        let count = if let Some(turns) = self.gallery(land) {
+            for (pair, route) in nodes[LANDINGS..].chunks_exact_mut(2).zip(turns) {
+                pair.copy_from_slice(&route);
+            }
+            COUNT
+        } else {
+            LANDINGS
+        };
         // Work back from the destination. The first visible settled node supplies a reachable next step.
         let mut done = [false; COUNT];
         let mut cost = [f64::INFINITY; COUNT];
         cost[0] = 0.;
         let mut best = (f64::INFINITY, None);
-        while let Some(i) = (0..COUNT).filter(|&i| !done[i]).min_by(|&i, &j| cost[i].total_cmp(&cost[j])) {
+        while let Some(i) = (0..count).filter(|&i| !done[i]).min_by(|&i, &j| cost[i].total_cmp(&cost[j])) {
             if cost[i] >= best.0 {
                 break;
             }
@@ -107,7 +119,7 @@ impl Flight {
             if i != 0 && distance > 0.1 && total < best.0 && open(here, nodes[i]) {
                 best = (total, Some(nodes[i]));
             }
-            for j in 1..COUNT {
+            for j in 1..count {
                 let next = cost[i] + gap(nodes[i], nodes[j]);
                 if !done[j] && next < cost[j] && next < best.0 && open(nodes[i], nodes[j]) {
                     cost[j] = next;
@@ -159,7 +171,7 @@ impl Land {
                             && self.level(place(at), turn, at[1], 0.04)
                             && self.level(turn, flight.landing(true, offset), at[1], 0.04))
                 };
-                if same_house || [0., side, -side].into_iter().any(serves) {
+                if same_house || [0., side, -side].into_iter().any(serves) || flight.serves_gallery(self, at) {
                     best = (far, Some(flight));
                 } else {
                     unseen.push((far, flight));
@@ -400,7 +412,7 @@ impl Land {
             return self.approach(here, place(to), pad, slot);
         };
         let above = start.is_some();
-        if above && end.is_none_or(|other| !stairs.same(other)) {
+        if above && end.is_none_or(|other| !stairs.same(other) && !stairs.paired(self, other)) {
             // Even when the destination is higher, leave this building by its own stairs first.
             to[1] = f64::NEG_INFINITY;
         }

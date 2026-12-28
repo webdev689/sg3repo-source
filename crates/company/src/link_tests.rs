@@ -489,3 +489,78 @@ fn turns_that_skip_one_or_say_nothing_are_refused() {
     assert_eq!(host.hear(0, &[255]), Err(crate::Refused::NotTurns));
     assert_eq!(host.received(0), 2);
 }
+
+/// Two sealed compartments, including a second way home from the first one. Each gate fills a six-metre opening.
+fn expedition_ground() -> Vec<u8> {
+    const SIDE: usize = 129;
+    let mut out = bytes(&[mission::land::FORM, -32_000, -64_000, 1000, SIDE as i32, SIDE as i32]);
+    out.extend([0; SIDE * SIDE * 2]);
+    out.extend([2; SIDE * SIDE]);
+    out.extend(bytes(&[4, 0, 62_000, 1_570_796, 94_000, 3_141_593, 62_000, 4_712_389, 30_000]));
+    let walls = [[15, -34, 62], [15, 15, 24], [15, 49, 32], [45, -34, 62], [45, 34, 62]];
+    out.extend(bytes(&[walls.len() as i32]));
+    for [x, z, depth] in walls {
+        out.extend(bytes(&[0, x * 1000, 4000, z * 1000, 1000, 8000, depth * 1000, 0]));
+    }
+    out.extend(bytes(&[0]));
+    out
+}
+
+/// The fourth page loses its connection while a different commander is winding the relay. It must see
+/// the same enemies, charge, and open bulkhead after playing back the room's missing turns.
+#[test]
+fn four_pages_rejoin_an_expedition_during_charge() {
+    let (land, manifest) = (expedition_ground(), manifest(4, 0));
+    let mut orders = bytes(&[mission::expedition::FORM, 31, 4, 0, 1, 0, 0, 0]);
+    let rooms = [[0, 0], [0, -1], [30, 0], [60, 0], [30, 30], [0, 30], [60, 30], [60, -30], [30, -30]];
+    let metres = |point: [i32; 2]| bytes(&point.map(|metres| metres * 1000));
+    for at in &rooms[..5] {
+        orders.extend(metres(*at));
+    }
+    for at in [[15, 0], [45, 0], [15, 30]] {
+        orders.extend(metres(at));
+        orders.extend(bytes(&[0]));
+    }
+    orders.extend(bytes(&[rooms.len() as i32]));
+    for (i, at) in rooms.into_iter().enumerate() {
+        orders.extend(metres(at));
+        orders.extend(bytes(&[i.min(5) as i32]));
+    }
+    orders.extend(bytes(&[1, 2, 1, 60_000, 4000]));
+    let mut host = Host::new(&land, &orders, &manifest, SEED).expect("an expedition");
+    let mut pages: Vec<Page> =
+        (0..4).map(|seat| Page::new(&land, &orders, &manifest, SEED, seat).expect("a page")).collect();
+    for tick in 0..900 {
+        host.tick();
+        let news = host.news();
+        for (seat, page) in pages.iter_mut().enumerate() {
+            if seat == 3 && tick == 180 {
+                host.leave(seat);
+            }
+            if seat == 3 && (180..480).contains(&tick) {
+                continue;
+            }
+            if seat == 3 && tick == 480 {
+                page.joined(host.received(seat));
+                while let Some(piece) = host.piece(page.wants()) {
+                    assert!(page.hear(piece));
+                }
+            } else {
+                assert!(page.hear(&news));
+            }
+            let mut input = Input::default();
+            input.held.interact = seat == 0 && tick < 150;
+            let said = page.tick(&input);
+            if !said.is_empty() {
+                host.hear(seat, &said).expect("turns in order");
+            }
+        }
+    }
+    for page in pages {
+        assert_eq!(page.clock, host.clock());
+        assert!(!page.parted());
+        assert_eq!(page.room.fingerprint(), host.run.fingerprint());
+        let state = parse(&page.room.state_json()).expect("a view");
+        assert_eq!(state.get("expedition").and_then(|run| run.get("powered")), Some(&Value::Bool(true)));
+    }
+}

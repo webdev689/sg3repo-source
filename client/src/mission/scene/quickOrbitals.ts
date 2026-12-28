@@ -15,14 +15,15 @@ type Kit = Pick<Profile, 'practice' | 'drill' | 'boostPack'>;
 type State = Pick<Run, 'step' | 'support' | 'blade' | 'brought' | 'works'> & {
   profile: Kit;
   squad?: Run['squad'] | undefined;
+  expedition?: Run['expedition'] | undefined;
 };
 const gatling = [1] as const,
   relay = [4] as const,
   field = [2, 3, 4] as const,
   light = [2, 3] as const;
 
-export function orbitalSlots({ step, profile, support, blade, brought, squad }: State): readonly number[] {
-  if (!support || blade?.drawn || handsFull({ squad })) return [];
+export function orbitalSlots({ step, profile, support, blade, brought, squad, expedition }: State): readonly number[] {
+  if (expedition || !support || blade?.drawn || handsFull({ squad })) return [];
   if (brought) return brought.map(({ slot }) => slot);
   const stage = stageOf(step);
   if (stage.heavy || stage.heavyInbound || (profile.drill && stage.heavyLanded)) return gatling;

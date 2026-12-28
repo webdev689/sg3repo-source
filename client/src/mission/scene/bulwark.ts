@@ -4,40 +4,62 @@ import type { VehicleState } from '../../rules/vehicles.ts';
 import { hullHalf } from '../repairs.ts';
 import type { Host, Player, Volley } from '../run.ts';
 import { feetAt } from './signals.ts';
-import { areaDist, clamp, max, min, pi, sin, cos } from './shared.ts';
+import { areaDist, bulwarkPose, clamp, max, min, pi, sin, cos } from './shared.ts';
 
+// Keep the room's stride clock local to the guardian and its effects. The authored
+// windup, hit and collapse take priority, even when the last locomotion was a walk.
+export function guardianClock(foe: Host, time: number): [string, number] {
+  const sample = bulwarkPose(foe, time);
+  return sample[0] === 'walk' && foe.stride !== undefined ? ['walk', foe.stride * 0.8] : sample;
+}
+
+// Phase identifiers remain the room's mechanical contract. The same family of
+// lanes can have very different spacing and recovery depending on its caster.
+const casts: Partial<Record<NonNullable<Host['form']>, Readonly<Record<number, string>>>> = {
+  ravager: { 1: 'SICKLE', 5: 'PINCERS' },
+  amalgation: { 0: 'ERUPTION', 3: 'LOW BLOOM', 5: 'EMBRACE' },
+  tyrant: { 2: 'TRIDENT', 3: 'LOW SWEEP', 5: 'CROWN' },
+};
 const names = ['STRIKE', 'RUPTURE', 'TRIPLE RIFT', 'LOW WAVE', 'CHARGE', 'CROSSCUT'];
 
 /** How long before a strike lands to step out of it, or to jump a low wave, seconds. */
 export const STEP_WINDOW = 0.45;
 
+const title = (v: Volley, form?: Host['form']) => (form && casts[form]?.[v.phase]) ?? names[v.phase] ?? 'STRIKE';
+
 /** `ground` is how high the ground is under them. The vault gives none: only a low wave passes under anybody there. */
-export function lockAdvice(v: Volley, p: Player, t: number, jump: string, ground?: number) {
+export function lockAdvice(v: Volley, p: Player, t: number, jump: string | null, ground?: number, form?: Host['form']) {
   const low = v.phase === 3,
     remaining = v.finish - t,
     ready = remaining <= STEP_WINDOW,
     m = p.motion,
     inFlight = m && (m.kind === 'jump' || m.kind === 'boost' || m.kind === 'fall'),
-    // Allow the feet three ticks to clear the wave and one for the input to reach the simulation.
-    tooLate = !inFlight && remaining < 4 / TICK_HZ,
-    // It passes under feet this high as it lands: those of a jump, or of whoever stands on a floor above it.
     floor = ground ?? 0,
-    clears = low ? 0.25 : ground === undefined ? Infinity : 1.55,
-    over = !!m && feetAt(p, remaining + 1 / TICK_HZ, floor) >= floor + clears,
-    safe = (over && (ready || !inFlight)) || v.tracks.every(([a, b]) => areaDist(p, a, b) > v.radius);
-  const action = safe
-    ? 'CLEAR'
-    : !low || (inFlight && !over) || tooLate || p.tired || p.stam < 10
-      ? 'MOVE'
-      : ready
-        ? jump
-        : 'GET READY';
-  return { safe, name: names[v.phase]!, action, label: names[v.phase]! + '   /   ' + action };
+    height = m?.height ?? floor;
+  // The vault's tall attacks cannot be jumped. In the field a boost can
+  // carry the feet over a tall strike. Check both the blow and the next tick.
+  const level = floor + (low ? 0.25 : ground === undefined ? Infinity : 1.55),
+    clears = (rest: number) => feetAt(p, rest, floor) >= level;
+  const rising = ready && inFlight && clears(remaining) && clears(remaining + 1 / TICK_HZ);
+  // It passes under feet this high as it lands: those of a jump, or of whoever stands on a floor above it.
+  const above = (!inFlight || rising) && height >= level;
+  // The deck blocks the shock for a soldier standing more than 1.2 m below it.
+  const beneath = ground !== undefined && !inFlight && height < floor - 1.2;
+  const safe = beneath || above || v.tracks.every(([a, b]) => areaDist(p, a, b) > v.radius);
+  // Allow three ticks to clear the wave and one for input. At a ledge the
+  // same button climbs, and a second press in flight cannot start a jump.
+  const blocked = !jump || p.tired || p.stam < 10 || m?.kind === 'climb' || m?.kind === 'mantle' || (m?.ledge ?? 0) > 0;
+  let action = 'MOVE';
+  if (safe) action = 'CLEAR';
+  else if (rising) action = 'RISING';
+  else if (low && !inFlight && !blocked && remaining >= 4 / TICK_HZ) action = ready ? jump : 'JUMP SOON';
+  const name = title(v, form);
+  return { safe, name, action, label: name + '   /   ' + action };
 }
 
 /** The same for a hull, which field.rs tests by three discs along it, whatever the blow. A hull clears one from out of
  *  its lanes, or off the ground as it lands. `floor` is the ground's level under it, before any crater. */
-export function hullAdvice(v: Volley, hull: VehicleState, t: number, floor: number) {
+export function hullAdvice(v: Volley, hull: VehicleState, t: number, floor: number, form?: Host['form']) {
   const [half, long] = hullHalf[hull.frame],
     nose = max(0, long - half),
     out = [-nose, 0, nose].every((back) => {
@@ -51,14 +73,15 @@ export function hullAdvice(v: Volley, hull: VehicleState, t: number, floor: numb
     // state says how fast it goes, so another hull there is told to move. Below the floor it is under a bridge.
     off = up < 0 ? -up : contact ? up : vy === undefined ? 0 : up + remaining * (vy - 8 * remaining),
     safe = out || off >= 1.25;
-  return { safe, name: names[v.phase]!, action: safe ? 'CLEAR' : 'MOVE' };
+  return { safe, name: title(v, form), action: safe ? 'CLEAR' : 'MOVE' };
 }
 
 // Shared with foes::CARAPACE. This window reduces incoming damage without closing the socket.
 export const carapace = 1.2;
 /** The core's full health and each shoulder's, as foes::BULWARK_HEALTH has them: what their meters fill to. */
 export const bulwarkHealth = { core: 54, shoulder: 33 } as const;
-export const braced = (e: Host, t: number) => e.hp > 0 && typeof e.shattered === 'number' && t - e.shattered < carapace;
+export const braced = (e: Host, t: number) =>
+  e.hp > 0 && typeof e.shattered === 'number' && t >= e.shattered && t - e.shattered < carapace;
 
 /** Project a normal sidestep with the vault's 60 Hz acceleration and current momentum.
  * Stop one stride beyond the widest lane so we point to a nearby gap, not through it.

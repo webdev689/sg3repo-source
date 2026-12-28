@@ -5,7 +5,7 @@ import type { FieldCargo } from '../../../shared/fieldCargo.ts';
 import type { FieldOrder, FieldAction } from '../../../shared/war/cause.ts';
 import type { Find } from '../../../shared/missionPay.ts';
 import type { ArmourState, CrewState } from './vehicles.ts';
-import type { Army, MissionEnemy } from './enemies.ts';
+import type { Army, BossForm, GuardianStrain, MissionEnemy } from './enemies.ts';
 
 /** A gate of a place held: where it is, the way out through it, and its bars. The times are the hold's own clock. */
 export interface HoldGate {
@@ -39,9 +39,13 @@ export type FoundThing = Find & {
   readonly item?: CargoSlot;
   readonly target?: boolean;
   readonly searched?: boolean;
+  /** Shared authorisations. Bit 0 is the desk and bit 1 the locker. */
+  readonly seals?: number;
 };
 /** What a mission's ground had. */
 export interface Finds {
+  /** Present only in a survey with an intact crew vault. */
+  readonly seals?: number;
   readonly finds: readonly FoundThing[];
   readonly cargo?: FieldCargo;
   /** The commander's own packs by pad, at debrief only. */
@@ -254,4 +258,80 @@ export interface FieldFront<Soldier = MissionEnemy> extends FieldOrder {
   readonly saved: number;
   readonly lost: number;
   readonly radio: { readonly text: string; readonly left: number } | null;
+}
+
+/** What the room has accepted of the squad's recovery work aboard or below ground. */
+export interface ExpeditionState extends Finds {
+  /** Paired claw marks follow an old, noisy step across the deck. */
+  readonly trace?: Point & { readonly toX: number; readonly toZ: number; readonly age: number };
+  readonly contract?: {
+    readonly kind: number;
+    readonly phase: number;
+    readonly completed: boolean;
+    readonly objective: Point;
+    readonly other?: Point;
+    readonly action: number;
+    readonly alternative: number;
+    readonly offered: number;
+    readonly progress: number;
+    readonly mask: number;
+    readonly survivor: boolean;
+    readonly power: number;
+    readonly clock: number;
+    readonly flood: number;
+    readonly leak?: Point;
+    readonly loss: number;
+    readonly depth: number;
+    readonly rescue?: Point;
+  };
+  readonly acoustics?: 'duct' | 'steel' | 'hold' | 'tunnel' | 'stone' | 'chamber';
+  readonly returnLine?: {
+    readonly seconds: number;
+    readonly strength: number;
+    readonly low?: Point;
+    readonly cleared: boolean;
+    readonly linked: boolean;
+    readonly full: boolean;
+  };
+  readonly lift?: number;
+  /** Old patrol recordings lack a circuit. The shutter is separate from relay power. */
+  readonly incident?: {
+    readonly job: 0 | 1 | 2 | 3;
+    readonly panel?: Point;
+    readonly isolated: boolean;
+    readonly intake: boolean;
+    readonly spent: boolean;
+    readonly age?: number;
+  };
+  readonly t: number;
+  readonly powered: boolean;
+  readonly recovered: boolean;
+  readonly opened: boolean;
+  readonly shortcut: boolean;
+  readonly charge: number | null;
+  /** Only while charging. Older recordings have no defender information. */
+  readonly relayGuard?: 'self' | 'mate' | null;
+  /** The room checks the sightline. Older recordings omit the guard, while null means nobody can block it. */
+  readonly warning:
+    | (Point & {
+        readonly clock: number;
+        readonly guard?: 'self' | 'mate' | null;
+        readonly guardian?: BossForm;
+        readonly strain?: GuardianStrain;
+        readonly intercept?: boolean;
+        readonly hatch?: boolean;
+        readonly elite?: boolean;
+        readonly rally?: boolean;
+        readonly alone?: boolean;
+        /** Start of the mine drop, metres above the landing. */
+        readonly ceiling?: number;
+      })
+    | null;
+  readonly exit: WayOut;
+  readonly use: {
+    readonly does: 'site' | 'drain' | 'panel' | 'send' | 'relay' | 'roll' | 'box' | 'release' | 'call' | 'take';
+    readonly held: number;
+    readonly seconds: number;
+  } | null;
+  readonly outcome: Ending | null;
 }

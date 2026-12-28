@@ -9,7 +9,7 @@ import { besideFallen, recorderRange, replaySite } from './records.ts';
 type Line = NonNullable<MissionState['note']>;
 // The subtitle and screen reader keep one stable transcript. Only the renderer and
 // the voice scheduler need the directions for the individual segments.
-export type Performed = Line & { readonly script?: string };
+export type Performed = Line & { readonly script?: string; readonly channel?: 'radio' | 'recording' };
 type Cue = readonly [number, number, string, string];
 
 // Start and end in seconds from the existing shot. Locations stay on screen.
@@ -179,6 +179,12 @@ export class OrbitDialogue {
       this.talk = [];
     }
     this.elapsed = age;
+    if (run.expedition) {
+      const key = note ? note.who + '/' + note.born : '';
+      const say = note && key !== this.last ? note.who + ' · ' + note.text : '';
+      this.last = key;
+      return { note, say };
+    }
     // Outside the campaign the room's own lines are heard, and it has none for the debrief.
     if (run.profile?.drill || (run.profile?.practice && step !== 'meeting')) return { note, say: '' };
     const pair = step === 'breach' || step === 'survivors' || step === 'pad';

@@ -3,13 +3,15 @@
 import { fieldValue, recoveredStock } from '../../../shared/fieldCargo.ts';
 import { creditsFor } from '../../../shared/missionPay.ts';
 import { siteAt } from '../../../shared/rooms/rally.ts';
-import { missionOf } from '../rules/missionOf.ts';
+import { missionOf } from '../mission/activeMission.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { Asked, Outcome, Returned } from '../platform/outcome.ts';
 import type { SortieState } from '../rules/operation.ts';
 import type { FieldRun } from './menuState.ts';
 
-type Over = Pick<FieldRun, 'company' | 'squad' | 'sortie' | 'hold' | 'conquest' | 'front' | 'members' | 'sent'> &
+type Roster = Pick<FieldRun, 'company' | 'squad' | 'members' | 'sent'>;
+type Over = Roster &
+  Pick<FieldRun, 'sortie' | 'hold' | 'conquest' | 'front' | 'expedition'> &
   Pick<FieldRun, 'p' | 'kills' | 'profile'>;
 
 /** What a mission that is over paid the player, as its room works it out (`server/rooms/missionPay.ts`), for one that a
@@ -81,6 +83,27 @@ export function resultOf(run: Over): Outcome | null {
       }),
       ...paidFor(run, over, primary),
     };
+  if (run.expedition) {
+    const { powered, opened, shortcut, recovered, incident, contract } = run.expedition;
+    return {
+      ...all,
+      expedition: {
+        powered,
+        opened,
+        shortcut,
+        ...(contract && {
+          contract: {
+            kind: contract.kind,
+            action: contract.action,
+            survivor: contract.survivor,
+            power: contract.power,
+            depth: contract.depth,
+          },
+        }),
+        ...(incident && { job: incident.job, copied: recovered, circuit: incident.isolated }),
+      },
+    };
+  }
   if (hold) return { ...all, machine: Math.ceil((hold.core.hp / hold.core.full) * 100) };
   if (sortie) return { ...all, jobs: jobsOf(sortie) };
   const { posts, armies } = conquest!,

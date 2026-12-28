@@ -2,6 +2,7 @@
 // and a verb communicate the lock independently of the floor colour or the weapon sight.
 import { exposed } from '../ordnance/observer.ts';
 import { fieldMotion } from '../hudMotion.ts';
+import { handsFull } from '../squad.ts';
 import type { Host, Volley } from '../run.ts';
 import { braced, carapace, escape, hullAdvice, lockAdvice, STEP_WINDOW } from './bulwark.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
@@ -45,19 +46,23 @@ function glyph(safe: boolean, low: boolean, dir: number | null, color: string) {
   ctx.restore();
 }
 
-function warning(v: Volley, mission = false) {
+function advice(v: Volley, mission: boolean, form?: Host['form']) {
   const p = run.p;
+  const blocked = run.ride || run.action === 'throw' || run.action === 'frag' || handsFull(run);
+  const leap = blocked ? null : touchMode ? 'JUMP' : (padMode ? 'LB' : 'SPACE') + '  JUMP';
   const { hull } = exposed(run);
-  const leap = touchMode ? 'JUMP' : (padMode ? 'LB' : 'SPACE') + '  JUMP';
   // As the rules measure how high somebody is: from the ground before any crater.
-  const cue = hull
-    ? hullAdvice(v, hull, run.t, grade(hull.x, hull.z))
-    : lockAdvice(v, p, run.t, leap, mission ? grade(p.x, p.z) : undefined);
+  if (hull) return hullAdvice(v, hull, run.t, grade(hull.x, hull.z), form);
+  return lockAdvice(v, p, run.t, leap, mission ? grade(p.x, p.z) : undefined, form);
+}
+
+function warning(v: Volley, cue: ReturnType<typeof advice>, mission: boolean) {
+  const p = run.p;
   const rest = max(0, v.finish - run.t);
-  const low = v.phase === 3 && cue.action !== 'MOVE';
-  const color = cue.safe ? ice : low ? jumpable : threat;
+  const upward = cue.action === 'RISING' || (v.phase === 3 && cue.action !== 'MOVE');
+  const color = cue.safe ? ice : upward ? jumpable : threat;
   // The vault's escape arrows assume its four walls. Only advise a move on a changing battlefield.
-  const dir = mission || cue.safe || low ? null : escape(v, p, rest, run.aim > 0.5);
+  const dir = mission || cue.safe || upward ? null : escape(v, p, rest, run.aim > 0.5);
   const hot = rest <= STEP_WINDOW && !cue.safe;
   const left = -122,
     right = 122;
@@ -71,44 +76,54 @@ function warning(v: Volley, mission = false) {
   rect(left, -11, 244, 23, ink);
   rect(left, -11, 3, 21, color);
   rect(left + 3, -10, 111, 19, '#101821');
-  rect(10, -10, 112, 19, cue.safe ? '#0c3537' : hot ? color : low ? '#432f17' : '#441d21');
+  rect(10, -10, 112, 19, cue.safe ? '#0c3537' : hot ? color : upward ? '#432f17' : '#441d21');
   text(cue.name, left + 10, 3.5, 10.5, white, 'left', 'Space');
-  text((Math.ceil(rest * 10) / 10).toFixed(1) + 's', -12, 3.5, 9.5, color, 'right');
+  text((Math.ceil(rest * 10 - 1e-9) / 10).toFixed(1) + 's', -12, 3.5, 9.5, color, 'right');
   // The marker and the highlighted prompt share the current launch window.
   text(cue.action, 64, 4, 11.8, hot ? ink : cue.safe ? ice : white, 'center', 'Space');
-  glyph(cue.safe, low, dir, color);
+  glyph(cue.safe, upward, dir, color);
   rect(left, 10, 244, 2.6, '#43454b');
   rect(left, 10, (right - left) * filled, 2.6, color);
-  if (v.phase === 3 && !hull) {
+  if (v.phase === 3 && !exposed(run).hull) {
     const at = clamp(1 - STEP_WINDOW / max(0.001, v.finish - v.start));
     rect(left + 244 * at - 0.6, 9, 1.2, 5, white);
   }
   ctx.restore();
 }
 
-export const activeVolley = (e: Host) =>
-  e.hp > 0 && (e.wind || (e.status === 'attack' && !e.dealt)) ? e.volley : null;
+export function activeVolley(e: Host) {
+  const v = e.volley;
+  if (e.hp <= 0 || e.t < 0 || !v || v.start > run.t || v.finish <= run.t) return null;
+  return e.wind || (e.status === 'attack' && !e.dealt) ? v : null;
+}
 
-/** A live volley takes precedence over the radio. The mission clocks and main objective stay visible. */
+/** A volley striking this soldier outranks one nearby aimed at a teammate.
+ * Keep the earliest impact in either group, regardless of spawn order. */
 export function fieldLock() {
-  const boss = run.host?.find((e) => {
+  if (run.dead || run.squad?.fall) return false;
+  let next: { volley: Volley; cue: ReturnType<typeof advice> } | undefined;
+  for (const e of run.host ?? []) {
+    if (e.kind !== 'bulwark') continue;
     const v = activeVolley(e);
-    if (e.kind !== 'bulwark' || !v) return false;
-    // A lane aimed across the map at a teammate must not drown out local requests.
-    return v.tracks.some(([a, b]) => areaDist(run.p, a, b) <= v.radius + 4);
-  });
-  if (!boss?.volley) return false;
-  warning(boss.volley, true);
+    if (!v || !v.tracks.some(([a, b]) => areaDist(run.p, a, b) <= v.radius + 4)) continue;
+    const cue = advice(v, true, e.form);
+    if (!next || (next.cue.safe !== cue.safe ? !cue.safe : v.finish < next.volley.finish)) next = { volley: v, cue };
+  }
+  if (!next) return false;
+  warning(next.volley, next.cue, true);
   return true;
 }
 
 export function objective(e: Host) {
+  if (e.hp <= 0 || run.dead) return;
   const volley = activeVolley(e);
-  if (volley) return warning(volley);
+  if (volley) {
+    warning(volley, advice(volley, false, e.form), false);
+    return;
+  }
   const armour = braced(e, run.t);
-  const msg = armour
-    ? 'Plate broken    /    75% resist'
-    : ['Break both shoulders', 'Break right shoulder', 'Break left shoulder', 'Core exposed'][e.mask & 3]!;
+  const target = ['Break both shoulders', 'Break right shoulder', 'Break left shoulder', 'Shoot the core'][e.mask & 3]!;
+  const msg = armour ? target + '    /    75% less damage' : target;
   ctx.save();
   ctx.translate(384, 58);
   ctx.font = '10.5px Space';

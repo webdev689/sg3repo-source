@@ -25,6 +25,7 @@ mod mounts;
 mod prey;
 mod riders;
 mod state;
+mod stations;
 mod tally;
 
 pub use company::{Commander, Manifest, Place, SEATS, Whom, Word};

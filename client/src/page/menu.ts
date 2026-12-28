@@ -1,19 +1,10 @@
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
+import { vesselBook } from './evidenceBook.ts';
 import { bindCargo } from './cargoScreens.ts';
 import { AccountPart } from './accountPart.ts';
 import type { Choice, Menu, MenuSaid, Paused, Prefs, ToGame } from '../platform/messages.ts';
-import {
-  openCreate,
-  openHistory,
-  wireStarfarer,
-  wireWeapon,
-  wireCommander,
-  wireSocial,
-  wireSettings,
-  updateSetting,
-  noteSettings,
-  refreshReturn,
-} from './menuForms.ts';
+import { openCreate, openHistory, noteSettings, refreshReturn, updateSetting } from './menuForms.ts';
+import { wireCommander, wireSettings, wireSocial, wireStarfarer, wireWeapon } from './menuForms.ts';
 import { openAccount, openLocalPilot } from './menuAccount.ts';
 import { PREFS_KEY, readPrefs, withVolume } from '../platform/preferences.ts';
 import { faces } from '../platform/fonts.ts';
@@ -44,6 +35,12 @@ import { pausedCard } from './menuPauseText.ts';
 import { repacked } from './pauseInventory.ts';
 import { turnMenu, depart, steadyPage, watchMotion } from './pageMotion.ts';
 import { PLAYING, completeCard, defeatCard, freshPrefs } from './menuText.ts';
+
+/** What the page hears itself is not the menus'. */
+type Heard = Exclude<
+  MenuSaid,
+  { kind: 'envoy' | 'briefing' | 'enlist' | 'news' | 'evidence' | 'chatAnswer' | 'chatState' }
+>;
 
 export class Menus implements Panel {
   route = '';
@@ -87,10 +84,8 @@ export class Menus implements Panel {
   private operations: OperationsDesk | null = null;
   /** Says what the accounts, or the browser's storage, refused, on the account or callsign form or in Settings. */
   refused: ((why: string) => void) | null = null;
-  /** The slot of the commander played, whose own banner, title and crew the browser keeps. */
-  private slot = 0;
-  /** The volume as its slider was last taken hold of. */
-  private slidFrom = 0;
+  private slot = 0; // The slot of the commander played, whose own banner, title and crew the browser keeps.
+  private slidFrom = 0; // The volume as its slider was last taken hold of.
   /** Builds the stage round `canvas` on `page`, its settings read from `storage` and sent with `send`; `gesture` hears
    *  each key and press in a menu, as the browser lets sound start only on one. */
   constructor(
@@ -160,9 +155,7 @@ export class Menus implements Panel {
       this.part(id).onclick = () => this.choose({ kind: 'practice', drill });
     }
   }
-  heard(
-    said: Exclude<MenuSaid, { kind: 'envoy' | 'briefing' | 'enlist' | 'news' | 'chatAnswer' | 'chatState' }>,
-  ): void {
+  heard(said: Heard): void {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;
@@ -511,7 +504,8 @@ export class Menus implements Panel {
     const titles = titleList(run.commanderProgress?.level, run.title, (title) =>
       wear({ kind: 'wearTitle', title }, { title }),
     );
-    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles, said);
+    const archive = vesselBook(run, () => this.commanderKept());
+    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles, said, archive);
     if (!run.anonymous)
       wireCommander(
         this.part('pause'),
@@ -524,6 +518,7 @@ export class Menus implements Panel {
               wear({ kind: 'wardrobe', outfit, headset, trying }, trying ? {} : { commanderLook });
             }
           : undefined,
+        archive,
       );
     for (const name of this.panel.querySelectorAll('[data-alias]'))
       name.textContent = run.anonymous ? 'Commander' : run.alias;

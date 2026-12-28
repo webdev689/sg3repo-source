@@ -2,7 +2,7 @@
 // (`server/rooms/mission.ts`), for the tests: both are real, joined by nothing but the bytes that cross between them.
 import { type Dial, Unreached } from '../../client/src/net/channels.ts';
 import type { Play } from '../../client/src/game/deployment.ts';
-import { groundFor, survey } from '../../client/src/mission/operations/missionAt.ts';
+import { groundFor, makeGround, survey } from '../../client/src/mission/operations/missionAt.ts';
 import { SquadLink } from '../../client/src/net/squadLink.ts';
 import { companyFrom, type SharedMission } from '../../client/src/rules/company.ts';
 import type { MissionInput } from '../../client/src/rules/input.ts';
@@ -36,10 +36,10 @@ export interface Page {
 const WAR = warWith({ region: flight.at, attacker: 'Lattice', defender: 'Jovian' });
 
 /** Ada, who leads, and Ben at their Company's pads, or Ada at her own. */
-export async function pads(alone = false) {
+export async function pads(alone = false, order: Flight = flight) {
   const saves = new SavesForTests(),
     paid: string[] = [];
-  for (const [account, alias] of Object.entries({ ada: 'Harrow', ben: 'Quill' }))
+  for (const [account, alias] of Object.entries({ ada: 'Harrow', ben: 'Quill', cy: 'Dunn', di: 'Oakes' }))
     saves.files.set(
       account,
       JSON.stringify({
@@ -53,7 +53,12 @@ export async function pads(alone = false) {
     orders,
     count: () => Promise.resolve({ moved: 0, bar: 0 }),
     open: openCompanyDoor.bind(null, ROOM_WASM),
-    ...{ ground: () => land, leader: () => 'ada', today: () => 20_000, seed: () => 4242 },
+    ...{
+      ground: order === flight ? () => land : makeGround,
+      leader: () => 'ada',
+      today: () => 20_000,
+      seed: () => 4242,
+    },
     pay: ({ account }) => Promise.resolve(paid.push(account) > 0),
     ...{ load: (whose) => saves.load(whose), after: (millis, fire) => clock.after(millis, fire) },
   });
@@ -107,7 +112,7 @@ export async function pads(alone = false) {
   if (alone) pages.pop();
   const musters = ({ link }: Page, ready: boolean) => {
     const leads = link === ada.link;
-    link.musters('pads', { ready, squad: ['s1-1'], flight: leads ? flight : null, locked: leads, mark: null });
+    link.musters('pads', { ready, squad: ['s1-1'], flight: leads ? order : null, locked: leads, mark: null });
   };
   for (const each of pages) musters(each, false);
   await pass(0.5);

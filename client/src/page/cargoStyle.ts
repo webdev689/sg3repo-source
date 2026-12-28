@@ -37,6 +37,8 @@ export const cargoStyle = `
 #cgCard .cgCapacity[data-full] i{background:var(--gold)}
 #cgCard .cgGrid[data-empty]:after{content:'Empty';pointer-events:none;position:absolute;inset:0;display:grid;place-items:center;font:1em var(--small);letter-spacing:.09em;text-transform:uppercase;color:#91aabe}
 #cgCard .cgBar b,#cgCard .cgInfo b{color:var(--ice);font:1em var(--small);white-space:nowrap}
+#cgCard .cgPaper{margin:0 0 .72em;padding:.38em .6em .45em;border-left:.2em solid var(--gold);color:var(--text);font:1.02em/1.32 Space;background:var(--grain),#142334;overflow-wrap:anywhere}
+#cgCard .cgPaper strong{display:block;font:600 1em Space;color:var(--gold);margin-bottom:.18em}
 #cgCard .cgScroll{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
 #cgCard small{font:.92em/1.35 var(--small);color:var(--muted);letter-spacing:.02em}
 #cgCard .cgRail small{white-space:nowrap}

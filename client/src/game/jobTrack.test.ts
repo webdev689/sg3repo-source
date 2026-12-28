@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { SortieState } from '../rules/operation.ts';
+import { ExpeditionTrack } from './expeditionTrack.ts';
 import { type JobRun, JobTrack, machines } from './jobTrack.ts';
 
 const exit = { x: 5, z: 5, radius: 6, phase: 'locked', clock: 0, span: 60 } as const;
@@ -177,4 +178,58 @@ test('a fight for posts is heard as each changes hands, as a tank comes for them
     return heard.join();
   });
   assert.deepEqual(told, ['', 'job.done', '', 'job.done,wave', '', 'wave', 'wave', '', 'job.all', 'mission.won']);
+});
+
+test('a second breach at the same spot gets one directional cue even without an empty tick', () => {
+  const track = new ExpeditionTrack();
+  const cues: string[] = [];
+  const clocks = [0, 3, 2, 1, 3, 2];
+  for (const [index, clock] of clocks.entries()) {
+    const t = 10 + index;
+    const expedition = {
+      t,
+      powered: false,
+      recovered: false,
+      shortcut: false,
+      opened: false,
+      charge: null,
+      finds: [],
+      warning: clock ? { x: 7, z: 3, clock } : null,
+      use: null,
+      exit,
+      outcome: null,
+    };
+    track.follow(
+      { t, paused: false, p: { x: 0, z: 0, yaw: 0 }, expedition } as unknown as JobRun,
+      (msg) => {
+        if (msg.kind === 'fx' && msg.voice === 'wave') cues.push(msg.at!.join());
+      },
+      () => undefined,
+    );
+  }
+  assert.deepEqual(cues, ['7,3', '7,3']);
+});
+
+test('the team hears a single extraction and a fresh run clears the ending', () => {
+  const track = new ExpeditionTrack();
+  const heard: string[] = [];
+  const phases = ['ready', 'arriving', 'arriving', 'closing', 'gone', 'gone', 'locked'];
+  for (const [index, phase] of phases.entries()) {
+    const t = phase === 'locked' ? 0 : 40 + index;
+    const expedition = {
+      t,
+      exit: { ...exit, phase },
+      outcome: phase === 'gone' ? 'out' : null,
+      powered: true,
+      recovered: true,
+      charge: null,
+      warning: null,
+    };
+    track.follow(
+      { t, paused: false, expedition } as unknown as JobRun,
+      (msg) => msg.kind === 'fx' && heard.push(msg.voice),
+      () => undefined,
+    );
+  }
+  assert.deepEqual(heard, ['exit.siren', 'exit.call', 'exit.here', 'mission.won', 'planet.cut']);
 });

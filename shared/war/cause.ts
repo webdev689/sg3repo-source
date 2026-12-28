@@ -47,7 +47,7 @@ export type Barred = 'quiet' | 'sides';
  *  held off at a city's walls where it comes for a region. */
 export function kindsOf(front: Front): readonly [MissionKind, ...MissionKind[]] {
   if (isContest(front)) return ['conquest'];
-  return front.attacker === 'Lattice' ? ['hold', 'open'] : ['open', 'hold'];
+  return front.attacker === 'Lattice' ? ['hold', 'open', 'expedition'] : ['open', 'hold', 'expedition'];
 }
 
 export const frontAt = (war: Pick<War, 'fronts'>, region: string): Front | undefined =>
@@ -77,6 +77,7 @@ export function causeOf(
 ): Cause | Barred {
   const front = frontAt(war, region);
   if (!front || !kindsOf(front).includes(kind)) return 'quiet';
+  if (kind === 'expedition') return { front: front.opened, sides: null };
   if (!isContest(front)) return { front: front.opened, sides: null, field: fieldOrder(war, front) };
   const [ours] = pledges,
     { attacker, defender } = front as Front & { attacker: Foundry; defender: Foundry };

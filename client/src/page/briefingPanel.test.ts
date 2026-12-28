@@ -93,7 +93,7 @@ test('a mission is of the kinds its front has, whose bar and clock are above the
   assert.match(narrow, /--got:99.99%/);
   const quiet = ordersPanel('open', 1, undefined, 1, { front: null, perks: [] });
   assert.equal(quiet.match(/data-do="kind:/g)!.length, 1);
-  assert.equal(ordersPanel('open', 1, undefined, 1).match(/data-do="kind:/g)!.length, 3, 'alone, every kind');
+  assert.equal(ordersPanel('open', 1, undefined, 1).match(/data-do="kind:/g)!.length, 4, 'alone, every kind');
 });
 
 test('a fight for posts lists them by letter, and only a post of their own side is one to land by', () => {
@@ -286,4 +286,64 @@ test('orders name the local force and give advice for its position on the front'
   assert.match(read('overrun'), /Recover armor/);
   assert.match(read('axis'), /Axis.*Mastiff/);
   assert.doesNotMatch(ordersPanel('open', 2, undefined, 12), /garrison/);
+});
+
+test('an Expedition briefing identifies the site, fixed pad, indoor limits and the optional job', () => {
+  const inside: BriefMap = {
+    ...map,
+    kind: 'expedition',
+    interior: { name: 'The Ice House', site: 'Space derelict', rooms: 16, district: 'Red giant', floors: 3 },
+    camps: [],
+    jobs: [
+      { task: 'relay', name: 'Shore power · Floor 1', x: 5, z: 1 },
+      { task: 'roll', name: 'Purser · Floor 2', x: 55, z: 1 },
+      { task: 'recorder', name: 'Archive · Floor 3', x: 90, z: 1 },
+    ],
+  };
+  const route = /Start the relay.*ring until power returns.*Copy the crew roll.*transmat at the entry pad/;
+  const surveying = ordersPanel('expedition', 2, undefined, 12);
+  assert.match(surveying, /Surveying the route/);
+  assert.doesNotMatch(surveying, /relay|freight|crew roll|Last Shift/i, 'the assignment is unknown during the survey');
+  for (const own of [12, null]) {
+    const order = ordersPanel('expedition', 2, inside, own, undefined, [], { ...dropAt(0), fixed: true });
+    assert.match(order, route);
+    assert.match(order, /<dl class="brInterior">/);
+    assert.match(order, /16 rooms.*Red giant.*3 floors.*Orbital support.*Blocked/s);
+    assert.match(order, /The Last Shift.*Restore power.*Shore power · Floor 1.*Copy the crew roll.*Purser · Floor 2/s);
+    assert.match(order, /Optional recorder.*Archive · Floor 3.*Play the recording.*weapon case.*guardian/s);
+    assert.match(order, /freight door from inside.*shortcut.*supplies/);
+    assert.doesNotMatch(order, /data-do="job|freight return/i);
+  }
+  assert.match(briefingStyle, /\.brInterior\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(briefingStyle, /\[data-expedition\] h3\{text-transform:none/);
+  assert.match(keysPanel('expedition'), /entry pad.*ring.*transmat leaves/);
+  const read = landingRead(inside, dropAt(0));
+  assert.equal(read.title, 'The Ice House');
+  assert.deepEqual(read.rows, [
+    ['Landing', 'Fixed'],
+    ['Extraction', 'Same pad'],
+  ]);
+});
+
+test('indoor orders show the assigned contract at a fixed landing without legacy directions', () => {
+  const inside: BriefMap = {
+    ...map,
+    kind: 'expedition',
+    interior: {
+      name: 'The Ice House',
+      site: 'Space derelict',
+      rooms: 16,
+      sequence: 0,
+      contract: {
+        title: 'Silent Orbit',
+        summary: 'Choose where to send power.',
+        note: 'Powering the pad speeds up extraction.',
+      },
+    },
+    jobs: [{ x: 5, z: 1, task: 'contract', action: 'Power the pad', mode: 'choice', name: 'Circuit box' }],
+  };
+  const html = ordersPanel('expedition', 1, inside, 12);
+  assert.match(html, /Silent Orbit.*Power the pad.*Choice · Circuit box/s);
+  assert.match(html, /Powering the pad speeds up extraction/);
+  assert.doesNotMatch(html, /the crew roll|The Last Shift|data-do="job|Start the relay|Isolate the line/);
 });

@@ -179,7 +179,7 @@ export class Departure {
           // Making it holds the page for a second or more, which the scan covers by now.
           groundFor(made ?? survey(planned), planned.drop),
         ),
-      forces && armies(forces),
+      planned.kind !== 'expedition' && forces ? armies(forces) : undefined,
     );
   }
 }

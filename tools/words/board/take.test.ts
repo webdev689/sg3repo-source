@@ -57,6 +57,29 @@ test('an edit that cannot be written safely is left for a person', () => {
   assert.equal(written(script, "const a = 'Go now.';", 'Go now.', '${steal()}'), null, 'code is no line');
 });
 
+test('an Expedition clock can be edited without changing the source label or hiding a second sentence', () => {
+  const file = 'client/src/mission/operations/expeditionLog.ts';
+  const before = "const note = ['Crew roll', 'The clock stopped at 04:10.'];";
+  const changed = written(file, before, 'The clock stopped at 04:10.', 'The clock stopped at 02:53.');
+  assert.ok(changed);
+  assert.deepEqual(
+    wordsOf(file, changed).map(({ kind, text }) => [kind, text]),
+    [
+      ['label', 'Crew roll'],
+      ['message', 'The clock stopped at 02:53.'],
+    ],
+  );
+  const line = wordsOf(file, changed)[1]!;
+  assert.ok(
+    remarksOn(
+      { ...line, id: 'test', part: 'Log', area: 'Expeditions', place: 1 },
+      'It stopped. The crew left.',
+      [],
+      10,
+    ).some((message) => message.includes('sentences')),
+  );
+});
+
 test('a line of the rules is read with who says it and for how long, however its call has them', () => {
   const cues = (code: string) => wordsOf('crates/mission/src/x.rs', code).map(({ who, seconds }) => [who, seconds]);
   assert.deepEqual(cues('self.com("Get to the ring. Run!".into(), 2.2, "Kovac");'), [['Kovac', 2.2]]);
@@ -73,6 +96,25 @@ test('a line of the rules is read with who says it and for how long, however its
 test('the board lists every line where it stands, with who says it and for how long', () => {
   const lines = boardLines(root);
   assert.equal(new Set(lines.map(({ file, place }) => file + place)).size, lines.length, 'each place is listed once');
+  const shift = lines.filter(({ file }) => file.endsWith('/shiftRadio.ts'));
+  assert.equal(shift.length, 81);
+  const log = lines.filter(({ file }) => file.endsWith('/expeditionLog.ts'));
+  // Two documents per survey, nine satchels, nine rooms, three drawings, nine keepsakes, nine letters and five prompts.
+  assert.equal(log.filter(({ kind }) => kind === 'message').length, 27 * 2 + 9 + 9 + 3 + 9 + 9 + 5);
+  assert.equal(log.filter(({ kind }) => kind === 'label').length, 27 * 2 + 9 + 3 + 9 + 9 + 5);
+  const slips = lines.filter(({ file, kind }) => file.endsWith('/shiftManifest.ts') && kind === 'message');
+  assert.equal(slips.length, 27);
+  const papers = lines.filter(({ file }) => file.endsWith('/shiftPapers.ts'));
+  assert.equal(papers.filter(({ kind }) => kind === 'message').length, 15 * 3 * 2);
+  assert.equal(papers.filter(({ kind }) => kind === 'label').length, 15 * 3 * 2);
+  assert.ok(papers.every(({ area }) => area === 'Expeditions'));
+  assert.ok(slips.every(({ area }) => area === 'Expeditions'));
+  assert.ok(log.every(({ area }) => area === 'Expeditions'));
+  for (const take of shift) {
+    assert.equal(take.area, 'Expeditions');
+    assert.equal(take.kind, 'line');
+    assert.ok(take.seconds && take.seconds > 0 && take.who);
+  }
   const call = lines.find(({ text }) => text.startsWith('{call}, do you read?'));
   assert.deepEqual([call?.who, call?.seconds, call?.area], ['Venn', 3.75, 'Mission dialogue']);
   assert.equal(lines.find(({ text }) => text === 'Then stay on it.')?.seconds, 1.7);
