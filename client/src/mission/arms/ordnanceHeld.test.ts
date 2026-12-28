@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { HudState } from './hud.ts';
+import { ordnanceReticle } from './ordnanceHud.ts';
 import { rotaryFlash } from './ignition.ts';
-import { drawDrum } from './lobber.ts';
-import { Board, type OrdnanceArt, type Port } from './ordnanceArt.ts';
+import { drawLadder, LOBBER_SIGHT } from './lobber.ts';
+import type { OrdnanceArt, Port } from './ordnanceArt.ts';
 import { Gauges, stand } from './ordnanceHeld.ts';
 import { cycle, rotaryIndex } from './pose.ts';
 
@@ -33,20 +35,34 @@ const art = {
 } as unknown as OrdnanceArt;
 
 test('the ladder kicks under the impact bead, which needs a round, a settled aim and somewhere to land', () => {
-  const bead = (ammo: number, far: number, since: number, aim = 1) => {
-    const board = new Board();
-    board.lay = () => {};
-    const sight = { far, rungs: [{ far: 10, y: 54 }], mark: 54, armed: true };
+  const bead = (ammo: number, far: number, since: number, aim = 1, mark = 54, halfGap = 58) => {
+    const marks: [number, number, string][] = [];
+    const pen = {
+      fillStyle: '',
+      save() {},
+      restore() {},
+      fillRect(x: number, y: number, w: number, h: number) {
+        marks.push([x + w / 2, y + h / 2, this.fillStyle]);
+      },
+    };
+    const sight = { far, rungs: [{ far: 10, y: 54 }], mark, armed: true };
     const heavy = { press: 0, lit: 0, lean: 0, sight };
-    const at = { ...stand(art, { gun: 'Lobber', action: 'fire', age: since, aim }, 'ADS', 0), since };
-    drawDrum(board, art, at, { gun: 'Lobber', action: 'fire', age: since, aim, ammo, heavy }, new Gauges());
-    const i = (54 * 192 + 96) * 4;
-    return [...board.out.slice(i, i + 4)];
+    const s = { gun: 'Lobber', action: 'fire', age: since, aim, ammo, heavy };
+    const at = stand(art, s, 'ADS', 0);
+    drawLadder(pen as unknown as OffscreenCanvasRenderingContext2D, at, s, { ...LOBBER_SIGHT, halfGap });
+    return { post: marks[0], hit: marks.find(([, , c]) => c === '#ffffff') };
   };
-  const white = [255, 255, 255, 255];
-  assert.deepEqual(bead(4, 10, 1), white);
-  assert.deepEqual(bead(4, 10, 0.12), white);
-  for (const hidden of [bead(0, 10, 1), bead(4, Infinity, 1), bead(4, 10, 1, 0.6)]) assert.notDeepEqual(hidden, white);
+  const rest = bead(4, 10, 1);
+  const kicked = bead(4, 10, 0.12);
+  assert.deepEqual(rest.hit, [384, 218, '#ffffff']);
+  assert.deepEqual(kicked.hit, rest.hit);
+  assert.notDeepEqual(rest.post, kicked.post);
+  const wider = bead(4, 10, 1, 1, 54, 64);
+  assert.notDeepEqual(wider.post, rest.post);
+  assert.deepEqual(wider.hit, rest.hit);
+  assert.equal(bead(4, 10, 1, 1, 54.25).hit![1], 219);
+  for (const hidden of [bead(0, 10, 1), bead(4, Infinity, 1), bead(4, 10, 1, 1, NaN), bead(4, 10, 1, 0.6)])
+    assert.equal(hidden.hit, undefined);
 });
 
 test('nothing shakes a change of tank, or a picture that the player keeps still', () => {
@@ -82,4 +98,24 @@ test('a paused frame cannot heat the nozzle twice, nor a rewind keep it hot, and
   assert.deepEqual([gauges.needle, gauges.heat], [0, 0]);
   load(3, 2.6);
   assert.equal(gauges.needle, 1);
+});
+
+test('braced reticles follow the pressure and spin while the centre remains fixed', () => {
+  const marks = (kind: string, drive: number) => {
+    const arcs: number[] = [];
+    const bars: number[][] = [];
+    const pen = {
+      bar: (x: number, y: number, w: number, h: number) => bars.push([x, y, w, h]),
+      circle: (radius: number) => arcs.push(radius),
+    };
+    const hud = { aim: true, time: 20, spin: drive, aimed: { press: drive } } as HudState;
+    ordnanceReticle(pen, hud, kind, 8 - drive * 3);
+    assert.deepEqual(bars, [[0, 0, 1, 1]]);
+    return arcs;
+  };
+  const hot = marks('flamethrower', 1);
+  const spun = marks('gatling', 1);
+  assert.ok(hot[0]! > marks('flamethrower', 0)[0]!);
+  assert.ok(spun[0]! < marks('gatling', 0)[0]!);
+  assert.notEqual(hot.length, spun.length);
 });

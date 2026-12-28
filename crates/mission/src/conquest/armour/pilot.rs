@@ -4,6 +4,7 @@
 use super::route::{Drives, Route};
 use super::{Conquest, Crew, Duty, Frame, Mark, Run, Side, Vehicle, apart};
 use crate::land::Land;
+use crate::land::hull::TRACKS;
 use crate::maths::{angle, clamp, max, min};
 use crate::vehicle::drive::Controls;
 use crate::vehicle::leaves::driveable;
@@ -108,6 +109,14 @@ impl Conquest {
                 if age > 6. || far > range || self.posts.iter().any(|post| apart(post.at, there) < 28.) {
                     return None;
                 }
+                // A report already covered by the reserve's gun is not a new destination.
+                // Otherwise the same report can keep the driver parked through every reload.
+                if car.frame != Frame::Panther
+                    && (far <= standoff(car.frame) + 0.6
+                        || crew.mark.is_some() && far < crate::conquest::crew::sight(car.frame))
+                {
+                    return None;
+                }
                 let sent = self.armour.crews.iter().any(|other| {
                     other.id != crew.id
                         && other.side == crew.side
@@ -126,7 +135,7 @@ impl Conquest {
     }
 
     /// Nearest threatened or unheld post, favouring relief and avoiding sending both vehicles the same way.
-    fn objective(&self, land: &Land, crew: &Crew, at: [f64; 2]) -> Option<usize> {
+    fn objective(&self, land: &Land, crew: &Crew, at: [f64; 2], frame: Frame) -> Option<usize> {
         self.posts
             .iter()
             .enumerate()
@@ -141,8 +150,13 @@ impl Conquest {
                     .iter()
                     .any(|ally| ally.side == crew.side && ally.id != crew.id && ally.driver.post == Some(index));
                 let nearby = apart(at, post.at);
-                let road = land.by_road(&self.roads[index], at);
-                let cost = nearby * 0.35 + min(road, nearby * 1.65) * 0.65;
+                let cost = if frame != Frame::Panther {
+                    let drive = land.by_drive(self.drives[index].of(frame), at);
+                    if drive.is_finite() { drive + nearby * 0.1 } else { nearby + super::route::LOST }
+                } else {
+                    let road = land.by_road(&self.roads[index], at);
+                    nearby * 0.35 + min(road, nearby * 1.65) * 0.65
+                };
                 let score =
                     cost - if relief { 34. } else { 0. } - if crew.driver.post == Some(index) { 15. } else { 0. }
                         + if other { 44. } else { 0. };
@@ -203,7 +217,13 @@ impl Conquest {
         if let Some(orders) = crew.driver.displace(run, land, car) {
             return orders;
         }
-        if duels
+        if self.crew_busy(car.id) {
+            crew.driver.check = 0.;
+            return PARK;
+        }
+        let assault = self.theater.enabled && self.theater.event == 4 && crew.side == Side::Theirs;
+        let delivery = self.delivery_to(car.id).or_else(|| assault.then_some(self.theater.target));
+        if duels && delivery.is_none()
             || (tank && matches!(crew.duty, Duty::Warn | Duty::Open))
             || (walker && matches!(crew.duty, Duty::Warn | Duty::Fire))
         {
@@ -215,8 +235,15 @@ impl Conquest {
                 .posts
                 .iter()
                 .any(|post| post.holder == Some(crew.side) && post.slips() && apart(post.at, here) < 60.);
-            let support = if relief { None } else { self.support(run, crew, car) };
-            let post = self.objective(land, crew, here).or_else(|| {
+            let support = if relief || delivery.is_some() { None } else { self.support(run, crew, car) };
+            // Away from a crossing an indirect report has no navigation field. Do not
+            // abandon a walkable route to the flag for a report across a cliff.
+            let support = support.filter(|&point| {
+                !(walker || tank)
+                    || self.crossings.iter().any(|bend| apart(bend.at, point) < 15.)
+                    || land.straight(here, point, car.frame.size()[0] + 0.5)
+            });
+            let post = delivery.or_else(|| self.objective(land, crew, here, car.frame)).or_else(|| {
                 let point = support?;
                 self.posts
                     .iter()
@@ -224,6 +251,36 @@ impl Conquest {
                     .filter(|(i, _)| crew.driver.closed[*i] <= self.t)
                     .min_by(|(_, a), (_, b)| apart(a.at, point).total_cmp(&apart(b.at, point)))
                     .map(|(i, _)| i)
+            });
+            let support = support.or_else(|| {
+                if !self.theater.enabled || self.delivery_to(crew.id).is_some() {
+                    return None;
+                }
+                let index = post?;
+                let rank = self
+                    .armour
+                    .crews
+                    .iter()
+                    .filter(|other| {
+                        other.id < crew.id
+                            && other.side == crew.side
+                            && other.driver.post == post
+                            && other.abandoned.is_none()
+                            && run.vehicle(other.id).is_some_and(|hull| hull.alive())
+                    })
+                    .count();
+                if rank == 0 {
+                    return None;
+                }
+                let point = self.posts[index].at;
+                let origin = self.posts[if crew.side == Side::Ours { 0 } else { self.posts.len() - 1 }].at;
+                let turn = libm::atan2(point[0] - origin[0], origin[1] - point[1]);
+                let offset = (if rank.is_multiple_of(2) { -1. } else { 1. }) * if rank > 2 { 21. } else { 12. };
+                let wing = [point[0] + offset * libm::cos(turn), point[1] + offset * libm::sin(turn)];
+                (driveable(run, land, wing, car.frame.size()[0] + TRACKS)
+                    && land.reaches(wing[0], wing[1])
+                    && self.incoming(crew.side, wing).is_none())
+                .then_some(wing)
             });
             crew.driver.support = support;
             if crew.driver.post != post {
@@ -233,7 +290,8 @@ impl Conquest {
                 crew.driver.stalled = 0.;
             }
             crew.driver.post = post;
-            crew.driver.check = run.t + EVERY;
+            // Stagger the map searches when a column reaches the same congested turn.
+            crew.driver.check = run.t + EVERY + if self.theater.enabled { f64::from(car.id % 5) * 0.02 } else { 0. };
             if let Some(index) = post {
                 let end = support.unwrap_or(self.posts[index].at);
                 // Use the shared crossing flow field when the sighting is away from the intended post.
@@ -247,7 +305,9 @@ impl Conquest {
                             .and_then(|(i, _)| self.drives.get(self.posts.len() + 1 + i))
                     })
                     .unwrap_or(&self.drives[index]);
-                let blocked = crew.driver.blocked.filter(|&(_, until)| until > run.t).map(|(at, _)| at);
+                let blocked = self
+                    .lane_hazard(here, end)
+                    .or_else(|| crew.driver.blocked.filter(|&(_, until)| until > run.t).map(|(at, _)| at));
                 crew.driver.aim =
                     Route { run, land, road: Some(road), car, end, blocked, bypass: run.t < crew.driver.bypass }
                         .ahead();
@@ -370,17 +430,20 @@ impl Crew {
         }
         let [across, ahead] = car.local(driver.aim[0], driver.aim[1]);
         // A Mastiff's hips follow its independently stabilised gun. A and D are sideways steps,
-        // not steering lock. During cooldown walk across the target's aim before bracing again.
+        // not steering lock. Keep advancing during reload. Blend in a sidestep only
+        // on the final approach, where the gun is about to brace again.
         if walker {
-            if self.mark.is_some() && self.cool > 0.25 {
+            let distance = max(0.1, crate::maths::hypot(&[across, ahead]));
+            let scale = min(1., left / 4.) / distance;
+            if left < 28. && self.mark.is_some() && self.cool > 0.25 {
                 let side = if (self.id + car.turret.spent / 10).is_multiple_of(2) { 1. } else { -1. };
                 let [x, _, z] = car.point([side * 6., 0., 0.]);
                 if land.straight(here, [x, z], car.frame.size()[0] + 0.5) && land.past(x, z).is_none() {
-                    return Controls { throttle: 0., steer: side, brake: false };
+                    let strafe = 0.65 * (1. - left / 28.);
+                    let step = scale * (1. - strafe);
+                    return Controls { throttle: ahead * step, steer: across * step + side * strafe, brake: false };
                 }
             }
-            let distance = max(0.1, crate::maths::hypot(&[across, ahead]));
-            let scale = min(1., left / 4.) / distance;
             return Controls { throttle: ahead * scale, steer: across * scale, brake: false };
         }
         let turn = libm::atan2(across, ahead);

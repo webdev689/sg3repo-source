@@ -98,15 +98,27 @@ type Pen = {
   readonly bar: (i: number, j: number, w: number, h: number, color?: string) => void;
   readonly circle: (r: number, a: number, b: number, color?: string) => void;
 };
-/** The Gatling's own reticle, which opens as this one burns. */
-function torch({ bar, circle }: Pen, s: HudState, { press = 0 }: Aimed): void {
-  const r = round(12 * (s.aim ? 0.63 : 1) + 4 * press);
-  for (let i = 0; i < 3; i++) {
-    const a = (i * TAU) / 3 - TAU / 4 + s.time * 0.0024 * press;
-    circle(r, a - 0.69, a + 0.69);
-    circle(r + 3, a - 0.45, a + 0.45, press > 0.85 ? C.warn : C.gold);
+/** The braced guns stay at the shoulder. Their sights are drawn at the eye in HUD pixels. */
+export const BRACED_SIGHTS = {
+  gatling: { segments: 3, span: 0.53, accent: 0.26, spacing: 3 },
+  flamethrower: { segments: 2, span: 0.78, accent: 0.46, spacing: 3 },
+} as const;
+const hip = { segments: 3, span: 0.69, accent: 0.45, spacing: 3 };
+
+function brace({ bar, circle }: Pen, s: HudState, kind: keyof typeof BRACED_SIGHTS, gap: number): void {
+  const torch = kind === 'flamethrower';
+  const drive = torch ? (s.aimed?.press ?? 0) : s.spin;
+  const r = torch ? round(12 * (s.aim ? 0.63 : 1) + 4 * drive) : gap;
+  const phase = torch
+    ? -TAU / 4 + (s.aim ? 0 : s.time * 0.0024 * drive)
+    : drive * 1.9 + (drive > 0.98 ? s.time * 0.005 : 0);
+  const { segments, span, accent, spacing } = s.aim ? BRACED_SIGHTS[kind] : hip;
+  for (let i = 0; i < segments; i++) {
+    const a = (i * TAU) / segments + phase;
+    circle(r, a - span, a + span);
+    circle(r + spacing, a - accent, a + accent, drive > 0.85 ? C.warn : C.gold);
   }
-  for (const d of [-1, 1]) bar(d * 5 - (d < 0 ? 1 : 0), 0, 2, 1);
+  if (!s.aim) for (const d of [-1, 1]) bar(d * 5 - (d < 0 ? 1 : 0), 0, 2, 1);
   bar(0, 0, 1, 1, C.hot);
 }
 /** A ring that snaps shut as the drum turns, and marks under it for how far a shot has dropped. */
@@ -118,9 +130,9 @@ function lob({ bar, circle }: Pen, s: HudState, { turn = 0, ticks = [], reach }:
   for (const [i, low] of ticks.entries()) bar(i - 3, round(low), 7 - 2 * i, 1, i ? undefined : C.gold);
   bar(0, 0, 1, 1, C.hot);
 }
-export function ordnanceReticle(pen: Pen, s: HudState, kind: string): void {
+export function ordnanceReticle(pen: Pen, s: HudState, kind: string, gap: number): void {
   const aimed = s.aimed ?? {};
-  if (kind === 'flamethrower') torch(pen, s, aimed);
+  if (kind === 'flamethrower' || kind === 'gatling') brace(pen, s, kind, gap);
   // Down the ladder, the ladder is the sight.
   else if (s.aim) pen.bar(0, 0, 1, 1, aimed.reach ? C.gold : C.hot);
   else lob(pen, s, aimed);

@@ -4,7 +4,7 @@ import type { Planned } from '../../../shared/rooms/rally.ts';
 import type { Forces } from './missionPlan.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
-import { missionSeed } from '../mission/operations/missionAt.ts';
+import { makeGround, missionSeed } from '../mission/operations/missionAt.ts';
 import type { Reported } from '../net/warLink.ts';
 import { mate, pictures, planned, planning, rallyOf, Room, site } from './planForTests.ts';
 import { padOf } from './shellForTests.ts';
@@ -556,4 +556,37 @@ test('where no ground fits a mission, only whoever leads is told to choose, and 
   ask();
   const words = 'This site has no room for that mission. Wait for your leader to choose another.';
   assert.deepEqual(said.at(-1), { failed: words });
+});
+
+test('an updated regional order reuses the surveyed landing and agrees with the bytes the room flies', async () => {
+  const room = new Room();
+  const { briefing, shell, ask, map } = planning(room, { leads: false });
+  const sides: Sides = { ours: 'Jovian', theirs: 'Dorset', attacks: true, garrison: 'theirs' };
+  const ready = (next: Sides) =>
+    rallyOf(2, [mate(1), mate(2)], {
+      planned: { ...planned, kind: 'conquest', cause: { front: 42, sides: next } },
+      locked: true,
+    });
+  room.rally = ready(sides);
+  briefing.open(shell, site);
+  ask();
+  const before = await map();
+  const first = makeGround(room.rally.planned!)!;
+  const scars = (1 << 23) | (1 << 19) | (2 << 10) | 4;
+  room.rally = ready({ ...sides, scars });
+  ask();
+  const after = await map();
+  assert.deepEqual(after.map.posts, before.map.posts);
+  assert.deepEqual(after.drop, before.drop);
+  assert.equal(after.map.scars, scars);
+  assert.equal(after.map.variant, before.map.variant);
+  const next = makeGround(room.rally.planned!)!;
+  const orders = new DataView(next.orders.buffer, next.orders.byteOffset, next.orders.byteLength);
+  assert.equal(orders.getUint32(orders.byteLength - 8, true), after.map.variant);
+  assert.equal(orders.getUint32(orders.byteLength - 4, true), scars);
+  assert.deepEqual(first.land, next.land);
+  assert.deepEqual(first.orders.slice(0, -4), next.orders.slice(0, -4));
+  assert.notDeepEqual(first.orders, next.orders);
+  ask({ action: 'lock', squad: ['pilot', 'mate'] });
+  assert.deepEqual(briefing.tells(room.rally).squad, ['pilot', 'mate']);
 });

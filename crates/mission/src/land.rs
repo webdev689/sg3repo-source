@@ -119,6 +119,7 @@ impl Land {
                 7 => (Kind::Piece, -1),
                 8 => (Kind::Deck, 0),
                 9 => (Kind::Shell, 0),
+                10 => (Kind::Overpass, 0),
                 _ => return None,
             };
             let centre = [from.metres()?, from.metres()?, from.metres()?];

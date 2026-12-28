@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
+import { rutProfiles, setSurfacePass } from '../render/roadFilm.ts';
 import type { FieldG, Picture, Point } from '../render/g.ts';
-import { distance } from './land.ts';
+import { distance, step } from './land.ts';
+import { isHighway, roadWidth } from './highways.ts';
+import { roadEnds } from './junctions.ts';
 import { paving, roadStyle, trailMarkers } from './lanes.ts';
 import type { Operation } from './layout.ts';
 import { firsts, provinces, type Province } from './provinces.ts';
@@ -23,7 +26,7 @@ test('every seed carries all service surfaces and bridge links retain their deck
       for (const seed of [1, 7314, 991723, 0xffa2bb0]) {
         const region = { ...land, province, seed };
         const assigned = region.roads.map((r, i) => roadStyle(region, r, i));
-        for (const kind of ['Twin track', 'Gravel', 'Broken asphalt', trunk] as const)
+        for (const kind of ['Twin track', 'Gravel', 'Broken asphalt', 'Highway', trunk] as const)
           assert.ok(assigned.includes(kind));
         region.roads.forEach((r, i) =>
           assert.equal(
@@ -60,17 +63,55 @@ test('grain and wear are baked once with opaque texels, broad tire ruts and plan
 });
 
 test('each road surface looks as it did', () => {
-  // A new mark needs a stated reason, as the ground's own do.
-  const looks = (['Freight', 'Broken asphalt', 'Gravel', 'Twin track', 'Causeway'] as const).map(
-    (style, i) => style + ' ' + createHash('sha256').update(paint(firsts[i]!, style)).digest('hex').slice(0, 16),
+  // Local roads have no yellow centre or hazard stripes. Only highways have a broken divider.
+  const looks = (['Freight', 'Broken asphalt', 'Gravel', 'Twin track', 'Causeway', 'Highway'] as const).map(
+    (style, i) => {
+      const pixels = paint(firsts[i]!, style);
+      if (style === 'Highway' || style === 'Freight') {
+        const marked = (x: number) => {
+          let count = 0;
+          for (let y = 185; y < stripHeight - 185; y++) {
+            const k = (y * stripWidth + x) * 4;
+            const red = pixels[k]!,
+              blue = pixels[k + 2]!;
+            if (red > 136 && blue > 136 && Math.abs(red - blue) < 12) count++;
+            if (red > 160) assert.ok(red - blue < 65, 'no gold lane paint');
+          }
+          return count;
+        };
+        const divider = marked(63) + marked(64);
+        if (style === 'Highway') {
+          assert.ok(divider > 400 && divider < 1100, 'a worn, broken divider');
+          assert.ok(marked(16) > 1000 && marked(111) > 1000, 'both shoulders marked');
+        } else assert.ok(divider < 20, 'local asphalt has a bare centre');
+      }
+      return style + ' ' + createHash('sha256').update(pixels).digest('hex').slice(0, 16);
+    },
   );
   assert.deepEqual(looks, [
-    'Freight 6e5ad2b2e7faec04',
-    'Broken asphalt 3c25a4a3f9a6c34b',
-    'Gravel 1ed7394a96fecd6b',
-    'Twin track 273c5a203f90fce3',
-    'Causeway 087614f608c6b10e',
+    'Freight 5b377e23a2c439ef',
+    'Broken asphalt 5b3f8a9f24c324bc',
+    'Gravel 0d4193c046178907',
+    'Twin track bf6b5e080d83f0f0',
+    'Causeway df1de900a6534721',
+    'Highway 79303c63540a0cb7',
   ]);
+  setSurfacePass(false);
+  try {
+    const original = (['Freight', 'Broken asphalt', 'Gravel', 'Twin track', 'Causeway', 'Highway'] as const).map(
+      (style, i) => style + ' ' + createHash('sha256').update(paint(firsts[i]!, style)).digest('hex').slice(0, 16),
+    );
+    assert.deepEqual(original, [
+      'Freight ba026bf8dceb5da3',
+      'Broken asphalt a86759b7e40f3ff3',
+      'Gravel a103ea420c53723b',
+      'Twin track 22b12767a00cf2a1',
+      'Causeway df1de900a6534721',
+      'Highway 7853366b5f6b2938',
+    ]);
+  } finally {
+    setSurfacePass(true);
+  }
 });
 
 test('a land’s roads are painted one surface at a time, and those of the last two planets are kept', () => {
@@ -99,7 +140,51 @@ test('a land’s roads are painted one surface at a time, and those of the last 
   roadPainting(provinces[2], 'Gravel');
   assert.equal(roadPainting(provinces[0], 'Gravel'), near, 'one gone back to is kept');
   assert.notEqual(roadPainting(provinces[1], 'Gravel'), next);
+  assert.deepEqual(rutProfiles.get(near), [3, 0.34, 0.34]);
+  setSurfacePass(false);
+  try {
+    const earlier = roadPainting(provinces[0], 'Gravel');
+    assert.notEqual(earlier, near);
+    assert.equal(rutProfiles.has(earlier), false);
+  } finally {
+    setSurfacePass(true);
+  }
 });
+
+// The height map is linear on either side of each x+z diagonal. The lowest clearance
+// must occur at a corner of one of the two meshes, or where two edges cross in plan.
+function clearsLand(region: Operation, a: Point, b: Point, c: Point) {
+  const area = (p: Point, q: Point, x: number, z: number) => (q[0] - p[0]) * (z - p[2]) - (q[2] - p[2]) * (x - p[0]);
+  const full = area(a, b, c[0], c[2]);
+  assert.ok(full > 1e-7, 'paving has positive area and consistent winding');
+  function above(x: number, y: number, z: number) {
+    const margin = y - region.height(x, z);
+    if (!(margin > 0)) assert.fail('road inside terrain by ' + -margin + ' m at ' + [x, z].join(', '));
+  }
+  const edge = (p: Point, q: Point) => {
+    above(...p);
+    for (const [u, v] of [
+      [p[0], q[0]],
+      [p[2], q[2]],
+      [p[0] + p[2], q[0] + q[2]],
+    ] as const) {
+      for (let n = Math.ceil(Math.min(u, v) / step) * step; n < Math.max(u, v); n += step) {
+        const t = (n - u) / (v - u);
+        above(p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]), p[2] + t * (q[2] - p[2]));
+      }
+    }
+  };
+  edge(a, b);
+  edge(b, c);
+  edge(c, a);
+  const first = (k: 0 | 2) => Math.ceil(Math.min(a[k], b[k], c[k]) / step) * step;
+  for (let x = first(0); x < Math.max(a[0], b[0], c[0]); x += step)
+    for (let z = first(2); z < Math.max(a[2], b[2], c[2]); z += step) {
+      const u = area(b, c, x, z) / full,
+        v = area(c, a, x, z) / full;
+      if (u >= 0 && v >= 0 && u + v <= 1) above(x, u * a[1] + v * b[1] + (1 - u - v) * c[1], z);
+    }
+}
 
 // Collect the live mesh without a GPU. The two texture regions are identified by
 // their UV crop. Each left/right pair at a seam must be shared with the next panel.
@@ -109,8 +194,13 @@ function mesh(region: Operation) {
   const g: Pick<FieldG, 'ground' | 'tile' | 'tri' | 'quad' | 'rod' | 'box' | 'sprite'> = {
     tile(img, a, b, c, d, uv) {
       triangles += 2;
-      if (uv && uv[0] === 0 && uv[2] === 1)
-        pads.push({ a, b, c, d, uv, kind: (img as Picture & { kind: RoadStyle }).kind });
+      const panel = uv && uv[0] === 0 && uv[2] === 1;
+      // A junction is level. Only the berm tiles intentionally sink under terrain.
+      if (panel || (a[1] === b[1] && b[1] === c[1] && c[1] === d[1])) {
+        clearsLand(region, a, b, c);
+        clearsLand(region, a, c, d);
+      }
+      if (panel) pads.push({ a, b, c, d, uv, kind: (img as Picture & { kind: RoadStyle }).kind });
     },
     tri() {
       triangles++;
@@ -133,19 +223,24 @@ function mesh(region: Operation) {
   };
   const widths = new Map<RoadStyle, number[]>();
   region.roads.forEach((road, j) => {
-    const expected = roadStyle(region, road, j);
+    if (road.street) return;
+    const local = roadStyle(region, road, j);
+    const highway = isHighway(region, road);
+    const { start, last } = roadEnds(region, road);
     const from = pads.length;
     paving(g as FieldG, road, region.seed, j, region, (_, kind) => ({ kind }) as Picture & { kind: RoadStyle });
     const pieces = pads.slice(from);
-    assert.equal(pieces.length, road.line.length - 1 - (road.minor ? 5 : 0));
+    assert.equal(pieces.length, last - start);
     pieces.forEach(({ a, b, c, d, kind, uv }, i) => {
-      const edge = road.minor ? 3.5 : 5;
-      const s = road.line[i]!;
-      assert.equal(kind, expected);
+      const edge = roadWidth(region, road);
+      const s = road.line[start + i]!;
+      const span = s.bridge || road.line[start + i + 1]!.bridge;
+      assert.equal(kind, highway && !span ? 'Highway' : local);
       const w = Math.hypot(a[0] - b[0], a[2] - b[2]);
       assert.ok(w >= 4 && w <= edge * 2 + 0.0001);
-      assert.ok(Math.abs(a[1] - s.y - 0.06) < 0.025);
-      if (s.bridge || i === 0) assert.ok(Math.abs(w - edge * 2) < 0.001);
+      assert.ok(Math.abs(a[1] - s.y - 0.06) < 1e-8);
+      if (span) assert.ok(Math.abs(w - 10) < 0.001);
+      else if (i === 0) assert.ok(Math.abs(w - edge * 2) < 0.001);
       if (!widths.has(kind)) widths.set(kind, []);
       widths.get(kind)!.push(w);
       assert.ok(uv.every((v) => v >= 0 && v <= 1));
@@ -154,7 +249,11 @@ function mesh(region: Operation) {
       const next = pieces[i + 1]!;
       assert.deepEqual(d, next.a);
       assert.deepEqual(c, next.b);
-      assert.equal(uv[3], next.uv[1]);
+      if (kind === next.kind) assert.equal(uv[3], next.uv[1]);
+      else {
+        assert.ok(uv[3] === 1 || uv[3] === 0, 'paint fades to common grain at both bridge abutments');
+        assert.equal(next.uv[1], 0);
+      }
     });
   });
   return { widths, triangles };
@@ -162,6 +261,8 @@ function mesh(region: Operation) {
 
 test('the live road renderer joins curved panels, narrows loose verges and preserves full bridge clearance', () => {
   const { widths, triangles } = mesh(op);
+  const freeway = widths.get('Highway')!;
+  assert.ok(Math.max(...freeway) >= 12.499 && Math.min(...freeway) >= 9.999);
   const twin = widths.get('Twin track')!;
   assert.ok(Math.min(...twin) < 5.4);
   const run = op.roads.reduce((m, r) => m + r.length, 0);
@@ -170,14 +271,10 @@ test('the live road renderer joins curved panels, narrows loose verges and prese
 });
 
 test('the Timberline loop and island network both retain rough alternatives beside their trunk roads', () => {
-  for (const [world, shape] of [
-    [provinces[0], 'Timberline'],
-    [provinces[3], 'Archipelago'],
-  ] as const) {
-    const region = generateRegion(world, 7314, shape);
+  for (const region of [inland, generateRegion(provinces[3], 7314, 'Archipelago')]) {
     const { widths, triangles } = mesh(region);
-    for (const style of ['Broken asphalt', 'Gravel', 'Twin track'] as const) assert.ok(widths.has(style));
-    assert.ok(widths.has(shape === 'Timberline' ? 'Freight' : 'Causeway'));
+    for (const style of ['Broken asphalt', 'Gravel', 'Twin track', 'Highway'] as const) assert.ok(widths.has(style));
+    assert.ok(widths.has(region.shape === 'Timberline' ? 'Freight' : 'Causeway'));
     const run = region.roads.reduce((sum, road) => sum + road.length, 0);
     assert.ok(triangles < 15 * run);
   }

@@ -64,7 +64,7 @@ export function ordnanceArt(): OrdnanceArt | undefined {
   if (!sheet && performance.now() >= again) {
     again = Infinity;
     inflated('mission/ordnance/arms').then(
-      (data) => (sheet = opened(data)),
+      (data) => (sheet = openOrdnance(data)),
       (cause: unknown) => {
         again = performance.now() + retryMs;
         console.warn("Could not load the ordnance weapons' pictures:", cause);
@@ -88,7 +88,7 @@ function picture(pixels: Uint8ClampedArray<ArrayBuffer>, wide: number, high: num
   canvas.getContext('2d')!.putImageData(new ImageData(pixels, wide, high), 0, 0);
   return canvas;
 }
-function opened(data: ArrayBuffer): OrdnanceArt {
+export function openOrdnance(data: ArrayBuffer): OrdnanceArt {
   const { table, from } = tableOf(data);
   const [w, h] = table.page;
   const pixels = new Uint8Array(data, from, w * h * 3);
@@ -110,6 +110,8 @@ export const packPicture = (charges = 4): OffscreenCanvas | undefined => ordnanc
 
 /** What a weapon makes of one pixel: its colour, and what heat or a lamp of its own adds. */
 export interface Ink {
+  /** Omit a part replaced by a live sight without cutting into a flash behind the weapon. */
+  hide?: boolean;
   col: Rgb;
   add: Rgb;
 }
@@ -136,23 +138,47 @@ const FONT: Readonly<Record<string, readonly number[]>> = {
 export const inked = (text: string, i: number, j: number) =>
   i >= 0 && i % 4 < 3 && (((FONT[text[i >> 2]!]?.[j] ?? 0) >> (2 - (i % 4))) & 1) === 1;
 
+// The baked light plane tells how exposed a face is. A high steel step or a brass lip
+// catches more reflected colour than a rubber grip. Keep outlines, hands and gauges unchanged.
+// Index by the sheet's exact packed material/shade byte and the four-bit exposure.
+const reflection = new Uint8Array(256 * 16);
+for (const [material, gain] of [
+  [MADE.steel, 36],
+  [MADE.brass, 29],
+  [MADE.rubber, 6],
+] as const)
+  for (let step = 3; step < 16; step++)
+    for (let light = 1; light < 16; light++)
+      reflection[(material << 8) | (step << 4) | light] = Math.round(gain * ((step - 2) / 13) * (light / 15));
+
 /** The cel a weapon is put together on. */
 export class Board {
   readonly wide: number;
   readonly high: number;
   readonly out: Uint8ClampedArray<ArrayBuffer>;
+  /** Keep the authored hands, gauges and live marks untouched when refining the weapon's contours. */
+  readonly protectedMask: Uint8Array;
   /** How brightly fire lights what is laid, 0 to 1 and a little more. */
   glow = 0;
+  spill: Rgb = DARK;
+  private readonly lit = new Float64Array(16);
+  private lastGlow = 0;
   /** Whose hands hold it, by their skin tone. */
   tone = 0;
   private readonly ink: Ink = { col: DARK, add: DARK };
   constructor(wide = 192, high = 108) {
     [this.wide, this.high] = [wide, high];
     this.out = new Uint8ClampedArray(wide * high * 4);
+    this.protectedMask = new Uint8Array(wide * high);
   }
   /** Lays the picture at `place`, moved by `dx`, `dy`. */
   lay({ pixels, ramp, hands, page }: OrdnanceArt, place: Place, dx: number, dy: number, look: Look): void {
-    const { ink, wide, high, glow, out } = this;
+    const { ink, wide, high, glow, out, spill } = this;
+    if (glow !== this.lastGlow) {
+      this.lastGlow = glow;
+      for (let l = 0; l < 16; l++) this.lit[l] = Math.floor((l / 15) * glow * 7 + 0.5) / 7;
+    }
+    const reflected = spill[0] + spill[1] + spill[2] > 0;
     const [ax, ay, w, h, ox, oy] = place;
     const plane = page[0] * page[1];
     const hand = hands[this.tone]!;
@@ -168,17 +194,21 @@ export class Board {
         if (light === 255) continue;
         const made = is >> 4,
           shade = is & 15;
+        this.protectedMask[o >> 2] = +(made === MADE.skin || made === MADE.gauge || made === MADE.dial);
         ink.add = DARK;
         if (made === MADE.skin) ink.col = hand[shade]!;
         else {
           ink.col = ramp[made]![shade]!;
+          ink.hide = false;
           look(made, shade, pixels[at + plane]! / 255, i + left, y, ink);
+          if (ink.hide) continue;
         }
-        const lit = Math.floor((light / 15) * glow * 7 + 0.5) / 7;
+        const lit = this.lit[light]!;
+        const bounce = reflected ? reflection[(is << 4) | light]! : 0;
         const { col, add } = ink;
-        out[o] = col[0] * (1 + lit * 1.25) + lit * 34 + add[0];
-        out[o + 1] = col[1] * (1 + lit * 0.62) + lit * 11 + add[1];
-        out[o + 2] = col[2] * (1 + lit * 0.2) + lit * 2 + add[2];
+        out[o] = col[0] * (1 + lit * 1.25) + lit * 34 + add[0] + bounce * spill[0];
+        out[o + 1] = col[1] * (1 + lit * 0.62) + lit * 11 + add[1] + bounce * spill[1];
+        out[o + 2] = col[2] * (1 + lit * 0.2) + lit * 2 + add[2] + bounce * spill[2];
         out[o + 3] = 255;
       }
     }
@@ -187,6 +217,7 @@ export class Board {
     const [i, j] = [Math.round(x), Math.round(y)];
     if (i < 0 || j < 0 || i >= this.wide || j >= this.high) return;
     const o = (j * this.wide + i) * 4;
+    this.protectedMask[o >> 2] = 1;
     this.out[o] = col[0];
     this.out[o + 1] = col[1];
     this.out[o + 2] = col[2];

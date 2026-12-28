@@ -84,12 +84,12 @@ export function lotGaps(
   eye: Readonly<Record<'x' | 'y' | 'z', number>>,
 ) {
   const { p } = siteFrame(h.x, h.y, h.z, h.angle, h.seed);
-  return planOf(h).lots.map(({ x, z, spin, kind }) => {
+  return planOf(h).lots.map(({ x, z, spin, kind, rise = 0 }) => {
     const [c, s] = [Math.cos(spin), Math.sin(spin)],
       [u, , v] = p(x, 0, z),
       off = ([a, , b]: Point) => Math.abs((eye.x - u) * (a - u) + (eye.z - v) * (b - v)),
       [w, d, tall] = bulk(kind);
-    return Math.max(off(p(x + c, 0, z + s)) - w / 2, off(p(x - s, 0, z + c)) - d / 2, eye.y - h.y - tall);
+    return Math.max(off(p(x + c, 0, z + s)) - w / 2, off(p(x - s, 0, z + c)) - d / 2, eye.y - h.y - rise - tall);
   });
 }
 

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deploy } from '../../client/src/mission/operations/deployments.ts';
 import { fieldParts } from '../../client/src/mission/operations/fieldDamage.ts';
+import { pavingProfile } from '../../client/src/mission/operations/lanes.ts';
+import { highway } from '../../client/src/mission/operations/highways.ts';
 import { formations } from '../../client/src/mission/operations/geography.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion } from '../../client/src/mission/operations/regions.ts';
@@ -9,6 +11,13 @@ import { planRoute } from '../../client/src/mission/operations/route.ts';
 import { drawMap } from './chart.ts';
 import { cityKeys } from './cityViews.ts';
 import { planHold } from '../../client/src/mission/operations/holdPlan.ts';
+import { footing } from '../../client/src/mission/operations/footing.ts';
+import { EYE_FOV } from '../../client/src/mission/render/geometry.ts';
+import { standingEye } from './eye.ts';
+import { landing } from '../../client/src/mission/operations/landings.ts';
+import { horizon } from '../../client/src/mission/operations/horizon.ts';
+import { obstruction } from './naturalViews.ts';
+import { fieldStop, highwayRide, walkingViews } from './fieldStops.ts';
 import { notes } from './notes.ts';
 import { checkRegion } from './regionCheck.ts';
 import { roadCamera, shot, subject, title, viewKeys } from './views.ts';
@@ -22,6 +31,16 @@ test('one region of each landform holds to what every region must', () => {
   });
   // A landing ground at the foot of the city's own slope.
   checkRegion(generateRegion(provinces[5], 21867764));
+});
+
+test('the survey catches a buried highway edge beyond the old five-metre width', () => {
+  const op = regions[0]!;
+  const road = highway(op).legs.find(({ road }) => road.line.length > 28)!.road;
+  const { samples, start, end } = pavingProfile(road, op.seed, op.roads.indexOf(road), op);
+  const point = samples.slice(start + 1, end - 1).find((s) => s.right > 5.8)!;
+  const [x, y, z] = point.p(point.right);
+  const height = (a: number, b: number) => (a === x && b === z ? y + 0.01 : op.height(a, b));
+  assert.throws(() => checkRegion({ ...op, height }), /land cuts/);
 });
 
 test('every view stands in the open, over the ground, and has a name and a note', () => {
@@ -98,4 +117,44 @@ test('the map leaves out each wall bay that is down, by the name its contacts gi
   const wall = fieldParts(op).filter(({ id, kind }) => kind === 'bay' && id.startsWith('wall-'));
   assert.equal(bays([]), wall.length);
   assert.equal(bays([wall[0]!.id, 'shutter-1']), wall.length - 1);
+});
+
+test('Breakwater keeps the sea gate in view without removing a tree from the old sightline', () => {
+  const { province, seed, shape } = landing('nacre/breakwater')!;
+  const op = generateRegion(province, seed, shape);
+  const gate = horizon(op);
+  const cam = fieldStop(op, 'bearing');
+  assert.ok(gate.width > 0);
+  assert.ok(obstruction(op, { x: -444, z: 396 }, gate, -0.016) > 0);
+  assert.equal(obstruction(op, cam, gate, Math.tan(cam.pitch)), 0);
+  assert.ok(Math.abs(Math.cos(cam.yaw - gate.angle)) > 0.74);
+  assert.ok(op.height(cam.x + Math.sin(cam.yaw) * 16, cam.z - Math.cos(cam.yaw) * 16) <= 0);
+});
+
+test('all eight walks start on dry footing and the highway camera stays above the surface', () => {
+  for (const op of regions) {
+    const blocked = footing(op);
+    for (const key of walkingViews) {
+      const cam = fieldStop(op, key);
+      const { x, y, z, yaw, pitch } = cam;
+      const land = op.height(x, z);
+      assert.ok(Number.isFinite(x + y + z + pitch + yaw));
+      assert.ok(land > 0 && !blocked(x, z), key);
+      assert.ok(Math.abs(y - land - standingEye) < 1e-4, key);
+      assert.equal(cam.fov, EYE_FOV);
+    }
+    const high = fieldStop(op, 'upland'),
+      low = fieldStop(op, 'lowland');
+    assert.ok(Math.hypot(high.x - low.x, high.z - low.z) > 24);
+    const ride = highwayRide(op);
+    assert.ok(ride.seconds > 0);
+    let last = ride.at(0);
+    for (let i = 1; i <= 400; i++) {
+      const eye = ride.at(i / 400);
+      assert.ok(eye.y - op.height(eye.x, eye.z) > 0.8);
+      assert.equal(eye.fov, EYE_FOV);
+      assert.ok(Math.hypot(eye.x - last.x, eye.z - last.z) < (ride.seconds * 16) / 400 + 3.31);
+      last = eye;
+    }
+  }
 });

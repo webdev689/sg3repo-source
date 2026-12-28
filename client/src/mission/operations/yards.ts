@@ -113,7 +113,7 @@ export function drawYard(g: G, s: Site, seed: number, terrain: Terrain) {
       const stripe = Math.abs(x) === 2 && z > 0;
       box(x, -0.084, z, 3.975, 0.19, 3.97, c);
       if (stripe) {
-        box(x * 1.79, 0.019, z, 0.112, 0.008, 3.8, 0xbc9757);
+        box(x * 1.79, 0.019, z, 0.112, 0.008, 3.8, tone(0xcdd0ce, tint, 0.37));
         box(x * 0.63, 0.019, z, 0.39, 0.009, 3.97, 0x3b3937);
       }
       if (rnd() < 0.28) box(x - 1.41, 0.022, z - 0.82, 0.13, 0.012, 1.83, 0x383735);

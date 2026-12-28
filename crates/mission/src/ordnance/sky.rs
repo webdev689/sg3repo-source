@@ -196,6 +196,9 @@ impl Run {
         let mut reach = min(step, shot.left);
         let mut done = shot.left <= step && shot.met.is_some();
         let (mut struck, mut mine) = (None, None);
+        if let Some((man, _)) = self.reserve_on(shot.at, shot.way, reach) {
+            self.commit_reservist(man);
+        }
         for (index, foe) in self.host.iter().enumerate() {
             if foe.hp <= 0. && foe.ordeal.toss.is_none() || foe.phased() || foe.t < 0. || foe.ordeal.gone.is_some() {
                 continue;
@@ -265,6 +268,7 @@ impl Run {
 
     fn strafe_land(&mut self, shot: &Shot, struck: Option<usize>, mine: Option<usize>, there: &[(usize, Player)]) {
         let [x, y, z] = shot.at;
+        self.commit_caught(shot.at, SPLASH);
         if let Some(index) = struck {
             self.round_in(index, DIRECT, shot.way, crate::casualty::Blast::Strike);
             self.happened("roundFlesh", shot.at, shot.way, "flesh", 0.);

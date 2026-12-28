@@ -216,6 +216,8 @@ impl MotorPool {
             since: run.t,
             empty: None,
             out: false,
+            abandoned: None,
+            handoff: 0.,
         };
         self.teams.push(Team {
             crew,
@@ -241,7 +243,7 @@ impl MotorPool {
                     return false;
                 }
                 if car.roam.is_some_and(|gear| !gear.lies()) {
-                    run.roll_hull(id, PARK, false, dt, None);
+                    run.roll_hull(id, PARK, false, dt, None, None);
                 }
                 return true;
             }
@@ -401,7 +403,7 @@ impl Team {
                 if roof {
                     run.relief_roof(&fired);
                 } else {
-                    run.launch_round(&fired, Trigger::Relief);
+                    run.launch_round(&fired, Trigger::Relief, None);
                 }
                 let limit = match fired.frame {
                     Frame::Panther => BURST,

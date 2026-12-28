@@ -750,6 +750,8 @@ fn a_clear_pad_facing_a_wall_is_not_a_departure_route() {
     assert!(Fall { yaw: core::f64::consts::PI, ..fall }.departure(&run));
 }
 
+#[path = "column_tests.rs"]
+mod column;
 #[path = "empty_tests.rs"]
 mod empty;
 #[path = "mastiff_tests.rs"]

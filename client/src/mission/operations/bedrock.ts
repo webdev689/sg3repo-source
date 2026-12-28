@@ -31,7 +31,7 @@ export function outcrop(province: Province, seed: number, shape: Shape, scale: n
   }));
   const bay = 128 + r() * 318,
     bed = 0.479 + (r() - 0.5) * 0.077;
-  return (X: number, Z: number) => {
+  function at(X: number, Z: number) {
     const x = X / scale,
       z = Z / scale;
     const { p, q, a, b, c, kink, grit, wash, floor, hills, crown, bedding, exposed, fine } = belt(x, z);
@@ -159,5 +159,7 @@ export function outcrop(province: Province, seed: number, shape: Shape, scale: n
     if (margin > 96) y += sm((margin - 96) / 210) * horizon(X, Z, a - 0.5, bedding);
     // The room stores signed centimetres. Keep skyline curvature at the limit.
     return y > 232 ? 232 + 95 * Math.tanh((y - 232) / 95) : y;
-  };
+  }
+  at.bedding = { ...belt.bedding, span: belt.bedding.span * scale };
+  return at;
 }

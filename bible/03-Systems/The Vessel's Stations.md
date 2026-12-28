@@ -92,7 +92,7 @@ What the commander can walk up to and use on their vessel's deck
 - What a mission is played with loads as the first mission is planned, so a player who never goes on one does without
   it. Where it does not load, the pad says so and offers to try again.
 - The way down and the way back are the scan of the trip to Sol Court (`missionRoute.ts`). The old view stays until the
-  scan covers it, and the ground, which takes about a second to build, is made under it.
+  scan covers it, and the ground, which takes about two seconds to build, is made under it.
 - The commander's own run waits on the deck meanwhile, and a room lost and joined again leaves the mission as it was.
   Leaving the mission, from its results or the pause menu, comes back to the pad.
 - What is locked in lasts until the squad goes down, another mission is planned or the page is closed. In a room, only a

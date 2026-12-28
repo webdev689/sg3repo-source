@@ -1,7 +1,7 @@
 // What every shader of the world knows of the frame it draws: the eye, the air and the light, in one uniform.
 
 /** The floats of the shader's `Frame`, as WGSL lays it out for a uniform. */
-export const FRAME_FLOATS = 88;
+export const FRAME_FLOATS = 120;
 
 /** Where each of `Frame`'s fields starts, in floats. */
 export const AT = {
@@ -39,12 +39,27 @@ export const AT = {
   sunZ: 61,
   hasActors: 62,
   steadyLeaves: 63,
-  bayA: 64,
-  wayA: 68,
-  tintA: 72,
-  bayB: 76,
-  wayB: 80,
-  tintB: 84,
+  star: 64,
+  slope: 67,
+  bedding: 68,
+  secondPoint: 72,
+  secondRange: 75,
+  secondTint: 76,
+  exposure: 79,
+  thirdPoint: 80,
+  thirdRange: 83,
+  thirdTint: 84,
+  visualTier: 87,
+  patina: 88,
+  residue: 89,
+  bolt: 90,
+  wake: 92,
+  bayA: 96,
+  wayA: 100,
+  tintA: 104,
+  bayB: 108,
+  wayB: 112,
+  tintB: 116,
 } as const;
 
 /** `Frame` in WGSL, and where it is bound. */
@@ -65,6 +80,14 @@ export const FRAME = /* wgsl */ `struct Frame {
   seedB: vec3f, holdWeather: f32,
   wave: vec3f, gallery:f32,
   sunX:f32,sunZ:f32,hasActors:f32,steadyLeaves:f32,
+  star:vec3f,slope:f32,
+  bedding:vec4f,
+  secondPoint:vec3f,secondRange:f32,
+  secondTint:vec3f,exposure:f32,
+  thirdPoint:vec3f,thirdRange:f32,
+  thirdTint:vec3f,visualTier:f32,
+  patina:f32,residue:f32,bolt:vec2f,
+  wake:vec4f,
   bayA:vec4f,wayA:vec4f,tintA:vec4f,
   bayB:vec4f,wayB:vec4f,tintB:vec4f,
 }

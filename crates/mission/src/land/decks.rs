@@ -27,12 +27,14 @@ impl Land {
     }
 
     /// How high the deck over a point is, where there is one that a body whose soles are at `feet` is not under.
+    /// Whoever's height is not asked about is on the ground beneath an overpass.
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     fn deck(&self, x: f64, z: f64, feet: f64) -> Option<f64> {
         if !self.flagged(x, z, DECK) {
             return None;
         }
-        let top = self.field.around(x, z, 0.).filter(|part| part.deck()).map(Part::top).reduce(max);
+        let carries = |part: &Part| part.deck() && (feet < f64::INFINITY || !part.overpass());
+        let top = self.field.around(x, z, 0.).filter(carries).map(Part::top).reduce(max);
         top.filter(|&top| top <= feet + STEP)
     }
 

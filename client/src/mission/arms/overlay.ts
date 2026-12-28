@@ -12,14 +12,13 @@ import { ironView, shotClock } from './kick.ts';
 import { eject, flashGrade, rotaryFlash } from './ignition.ts';
 import { brace } from './brace.ts';
 import { drawThrow } from './throws.ts';
-import { LEFT_PAD, VIEW_STRIDE, prepareWeaponCel } from './cel.ts';
 import { artSight, weaponClass } from '../../platform/armory.ts';
 import { guns, type Gun, type WeaponState } from './guns.ts';
 import { drawAlight } from './alight.ts';
-import { ordnanceIcon } from './ordnanceArt.ts';
+import { ordnanceArt, ordnanceIcon } from './ordnanceArt.ts';
 import type { Spares } from './ordnanceHud.ts';
 import { TURN } from './lobber.ts';
-import { paintOrdnance } from './ordnanceHeld.ts';
+import { drawOrdnance } from './ordnanceHeld.ts';
 import { isHeavy, type HeavyGun } from '../../rules/ordnance.ts';
 import {
   drawCompactGun,
@@ -39,8 +38,6 @@ import { ARMORY, getTone, iconAtlas, live, page, prepare } from './sheets.ts';
 import { edges, REF_SCREEN, type Edges } from '../scene/screen.ts';
 
 const round = Math.round;
-const viewCel = page(VIEW_STRIDE, 108);
-const pixels = viewCel.createImageData(VIEW_STRIDE, 108);
 
 const blastCel = page(192, 108);
 function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, age: number) {
@@ -101,14 +98,11 @@ function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, age: numb
 
 /** An ordnance weapon is put together anew each frame, as its fire, its gauges and its heat never stand still. */
 function heldOrdnance(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, [act, t]: [string, number]) {
-  const cel = paintOrdnance(s, act, t, getTone(s.tone));
-  if (!cel) return;
-  prepareWeaponCel(cel, pixels.data);
-  viewCel.putImageData(pixels, 0, 0);
+  const art = ordnanceArt();
+  if (!art) return;
   const shot = s.gun === 'Gatling' && !s.steady ? shotClock(s) : undefined;
   if (shot) flare(ctx, s, shot.elapsed);
-  const [mx, my] = grip(s);
-  ctx.drawImage(viewCel.canvas, (mx - LEFT_PAD) * 4, my * 4, VIEW_STRIDE * 4, 432);
+  drawOrdnance(ctx, s, act, t, getTone(s.tone), art);
 }
 
 function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {

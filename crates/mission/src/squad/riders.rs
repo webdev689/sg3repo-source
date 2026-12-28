@@ -86,9 +86,22 @@ impl Run {
         exit.is_some_and(|exit| exit.phase == Exit::Closing && apart([car.x, car.z], [exit.x, exit.z]) > CIRCLE * 0.8)
     }
 
+    /// A field Panther's commander already controls both the steering and gun. Its army keeps
+    /// the running gear separately, so a passenger must check the actual crew's suspension.
+    fn personnel_carrier(&self, car: &Vehicle) -> bool {
+        car.fielded && matches!(self.operation.as_deref(), Some(Operation::Conquest(fight)) if fight.rear_seats(car))
+    }
+
+    fn passenger_stop(&self, car: &Vehicle) -> bool {
+        car.stands_by()
+            || matches!(self.operation.as_deref(),Some(Operation::Conquest(fight)) if fight.passenger_stop(car))
+    }
+
     /// The seat one on foot may have by the commander they follow, who is the player, and where they get in.
     pub(super) fn lift_for(&self, at: usize) -> Option<(Seat, [f64; 2])> {
-        let car = self.vehicle(self.gunner?.car).filter(|car| car.roam.is_some() && car.intact())?;
+        let car = self
+            .vehicle(self.gunner?.car)
+            .filter(|car| (car.roam.is_some() || self.personnel_carrier(car)) && car.intact())?;
         let (squad, land) = (self.squad.as_deref()?, self.land.as_deref()?);
         let goes = |mate: &&Mate| {
             let idle = !squad.busy(mate.slot) && !squad.carries(mate.slot);
@@ -99,7 +112,11 @@ impl Run {
             return None;
         }
         let before = squad.mates[..at].iter().filter(goes).count();
-        let chair = CHAIRS.into_iter().filter(|&chair| self.open_chair(car, chair)).nth(before)?;
+        let field = self.personnel_carrier(car);
+        let chair = CHAIRS
+            .into_iter()
+            .filter(|&chair| (!field || chair != Chair::Gun) && self.open_chair(car, chair))
+            .nth(before)?;
         let ([half, _, long], [across, ahead]) = (car.frame.size(), car.local(mate.body.x, mate.body.z));
         let near = if across < 0. { -half - DOOR } else { half + DOOR };
         let sides = [near, -near].map(|aside| car.point([aside, 0., -clamp(ahead, -long * 0.6, long * 0.6)]));
@@ -110,11 +127,23 @@ impl Run {
     /// Gets one of them in, if they stand by the hull and it stands for them.
     pub(super) fn get_in(&mut self, at: usize, seat: Seat) {
         let Some(car) = self.vehicle(seat.car).copied() else { return };
+        if !self.passenger_stop(&car) {
+            return;
+        }
+        if self.personnel_carrier(&car) {
+            let Some(mate) = self.squad.as_ref().and_then(|squad| squad.mates.get(at)) else { return };
+            if !self.open_chair(&car, seat.chair)
+                || !car.boarding_path(self, &mate.body)
+                || self.safe_exit(&car, seat.chair).is_none()
+            {
+                return;
+            }
+        }
         let Some(squad) = &mut self.squad else { return };
         let risen = self.t >= squad.mates[at].fresh - FRESH + RISES;
         let mate = &mut squad.mates[at];
         let level = (mate.body.motion.height - car.y).abs() < 1.8;
-        if !risen || !level || !car.running || !car.stands_by() || car.gap(mate.body.x, mate.body.z) > BOARDS {
+        if !risen || !level || !car.running || car.gap(mate.body.x, mate.body.z) > BOARDS {
             return;
         }
         mate.seat = Some(seat);
@@ -182,10 +211,15 @@ impl Run {
             return; // The wreck pass owns the ejection and its injury.
         }
         let led = self.gunner.map_or(car.gap(self.player.x, self.player.z) < STAYS, |gunner| gunner.car == seat.car);
-        if car.stands_by() && (!free || !led || self.left_behind(&car)) {
+        let carrier = self.personnel_carrier(&car);
+        let dismount = carrier && self.gunner.is_none();
+        if self.passenger_stop(&car)
+            && (!free || !led || dismount || self.left_behind(&car))
+            && (!carrier || self.safe_exit(&car, seat.chair).is_some())
+        {
             return self.get_out(at);
         }
-        if seat.chair != Chair::Gun && !car.racked() && self.open_chair(&car, Chair::Gun) {
+        if !carrier && seat.chair != Chair::Gun && !car.racked() && self.open_chair(&car, Chair::Gun) {
             self.take_chair(at, Seat { chair: Chair::Gun, ..seat });
         }
         let guns = seat.chair.guns(&car);

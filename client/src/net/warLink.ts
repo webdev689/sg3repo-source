@@ -2,6 +2,8 @@
 // once a mission of theirs has moved it. The map and the briefing go by this and never by a guess: until it is heard,
 // or for a page that plays alone, there is no war to show.
 import type { Clock } from '../../../shared/rooms/clock.ts';
+import { validField } from '../../../shared/war/battlefield.ts';
+import { hasGround } from '../../../shared/war/galaxy.ts';
 import { COUNCIL_HOURS } from '../../../shared/war/council.ts';
 import { groundReport } from './warReport.ts';
 import type { War } from '../../../shared/war/war.ts';
@@ -26,8 +28,15 @@ export interface CouncilActions {
 export function warOf(body: Readonly<Record<string, unknown>>): Reported | null {
   const ground = groundReport(body);
   if (!ground) return null;
+  const { battlefields } = body as Partial<War>;
+  const intact =
+    battlefields &&
+    typeof battlefields === 'object' &&
+    !Array.isArray(battlefields) &&
+    Object.entries(battlefields).every(([region, field]) => hasGround(region) && validField(field, ground.hour));
   return {
     ...ground,
+    ...(intact && { battlefields }),
     ...fleetReply(body, ground.hour, ground.fronts),
     ...councilReply(body, ground.hour),
   };

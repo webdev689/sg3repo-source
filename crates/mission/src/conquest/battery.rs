@@ -1,7 +1,7 @@
 //! Field observers. Each army has one radio net. A soldier must see a worthwhile mark and hold it long enough
 //! to call. After confirmation, even killing the observer cannot recall the shot. A driver can still move out.
 use super::{Conquest, Side, apart};
-use crate::maths::{hypot, unit};
+use crate::maths::unit;
 use crate::operation::Operation;
 use crate::ordnance::{self, ARTILLERY, BARRAGE, RAILCANNON, blast::Charge};
 use crate::parts::{Enemy, Status};
@@ -74,21 +74,25 @@ fn observer(foe: &Enemy) -> Option<Class> {
     .then_some(gun.class)
 }
 
-fn sees(run: &Run, foe: &Enemy, at: [f64; 3], target: Option<u32>) -> bool {
-    let eye = [foe.x, run.soles(foe) + crate::faction::MUZZLE, foe.z];
-    Conquest::sight_past(run, eye, at, target)
-}
-
 impl Conquest {
+    fn sees(&self, run: &Run, foe: &Enemy, at: [f64; 3], target: Option<u32>) -> bool {
+        let eye = [foe.x, run.soles(foe) + crate::faction::MUZZLE, foe.z];
+        !self.obscured(eye, at) && Self::sight_past(run, eye, at, target)
+    }
+
     pub(super) fn direct_fire(&mut self, run: &mut Run) {
         if self.won.is_none() && self.outcome.is_none() {
             for side in Side::BOTH {
                 let n = side as usize;
+                if self.theater.event == 5 || (self.theater.event == 8 && side == Side::Theirs) {
+                    self.battery.pending[n] = None;
+                    continue;
+                }
                 // Even a brief interruption during the hold breaks the lock. A pinned observer
                 // cannot finish a call merely because the suppression wore off by the last tick.
                 if let Some(call) = self.battery.pending[n]
                     && !self.soldiers(run, side).any(|foe| {
-                        foe.id == call.observer && observer(foe).is_some() && sees(run, foe, call.at, call.hull)
+                        foe.id == call.observer && observer(foe).is_some() && self.sees(run, foe, call.at, call.hull)
                     })
                 {
                     self.battery.pending[n] = None;
@@ -108,6 +112,10 @@ impl Conquest {
         }
         let warnings = &mut self.battery.warnings;
         warnings.clear();
+        // Fleetfall applies a blast from each side at the same point.
+        if let Some(i) = self.theater.fleetfall() {
+            warnings.extend(Side::BOTH.map(|side| (side, self.posts[i].at, super::theater::FLEETFALL_RADIUS)));
+        }
         for shot in &run.works.strikes {
             let side = match shot.by {
                 ordnance::Caller::Commander(_) => Side::Ours,
@@ -130,12 +138,20 @@ impl Conquest {
 
     /// Check again on confirmation. A friendly entering the beaten area aborts the call.
     fn safe(&self, run: &Run, side: Side, piece: u32, point: [f64; 2]) -> bool {
+        if self.shielded(side.other(), point) {
+            return false;
+        }
         let keep = match piece {
             RAILCANNON => ordnance::blast::SLUG.edge,
             BARRAGE => ordnance::blast::ORBITAL_SHELL.edge + ordnance::guns::BATTERY_REACH,
             _ => ordnance::blast::ARTILLERY.edge,
         };
         self.soldiers(run, side).all(|foe| apart(point, [foe.x, foe.z]) > keep + 1.)
+            && self
+                .theater
+                .groups
+                .iter()
+                .all(|reserve| reserve.side != side || reserve.count() == 0 || apart(reserve.at, point) > keep + 5.)
             && (side != Side::Ours || run.vacant(keep + 1., |x, z| apart(point, [x, z])))
             && !run
                 .vehicles
@@ -159,7 +175,7 @@ impl Conquest {
     /// building or wreck is no reason to bombard a lone visible target.
     fn spot(&self, run: &Run, side: Side) -> Option<Request> {
         let [bomb, rail, salvo] = self.battery.ready[side as usize];
-        let battery = self.level >= 2 && salvo <= self.t;
+        let battery = (self.level >= 2 || self.controls(side, 1)) && salvo <= self.t;
         let targets = if bomb <= self.t || battery { self.targets(run, side) } else { Vec::new() };
         let mut seen = Vec::new();
         let mut best = None;
@@ -189,7 +205,7 @@ impl Conquest {
                         && car.alive()
                         && car.hp > 0.
                         && distance(at) <= reach
-                        && sees(run, soldier, at, Some(car.id))
+                        && self.sees(run, soldier, at, Some(car.id))
                     {
                         consider(RAILCANNON, Some(car.id), at, 6.);
                     }
@@ -197,7 +213,7 @@ impl Conquest {
             }
             seen.clear();
             for &at in &targets {
-                if distance(at) <= reach && sees(run, soldier, at, None) {
+                if distance(at) <= reach && self.sees(run, soldier, at, None) {
                     seen.push(at);
                 }
             }
@@ -233,12 +249,12 @@ impl Conquest {
                     && car.alive()
                     && car.hp > 0.
                     && car.gap(x, z) < 3.
-                    && sees(run, spotter, [car.x, car.y + 1.4, car.z], Some(car.id))
+                    && self.sees(run, spotter, [car.x, car.y + 1.4, car.z], Some(car.id))
             })
         } else {
             self.targets(run, side)
                 .into_iter()
-                .any(|point| apart([point[0], point[2]], [x, z]) < 8. && sees(run, spotter, point, None))
+                .any(|point| apart([point[0], point[2]], [x, z]) < 8. && self.sees(run, spotter, point, None))
         };
         if !contact || !self.safe(run, side, piece, [x, z]) {
             return;
@@ -246,14 +262,14 @@ impl Conquest {
         let yaw = libm::atan2(x - spotter.x, spotter.z - z);
         let n = side as usize;
         let radio = if side == Side::Ours { [42., 42., 17., 13., 11.][self.level] } else { REST[self.level] };
-        self.battery.scan[n] = self.t + radio;
+        self.battery.scan[n] = self.t + radio * if self.controls(side, 3) { 0.72 } else { 1. };
         // The radio is shared. Each weapon also needs its own rearm interval.
         let (which, delay) = match piece {
             RAILCANNON => (1, if self.level < 2 { 105. } else { 40. }),
             BARRAGE => (2, 46.),
             _ => (0, if self.level < 2 { 75. } else { 34. }),
         };
-        self.battery.ready[n][which] = self.t + delay;
+        self.battery.ready[n][which] = self.t + delay * self.rearm(side, which);
         self.random.draw();
         let foot = [x, run.floor_under(x, z, 24.), z];
         run.launch(piece, foot, yaw, self.random.state, 0., ordnance::Caller::Observer(side, id));
@@ -261,8 +277,36 @@ impl Conquest {
         run.sound_at("beaconLock", x, z);
     }
 
-    fn impact(&mut self, run: &mut Run, side: Side, [x, y, z]: [f64; 3], charge: &Charge) {
-        let range = |at: [f64; 3]| hypot(&[at[0] - x, (at[1] - y) * 0.5, at[2] - z]);
+    /// The Lattice belongs to neither army, so `soldiers` never lists it in a battle. Whatever strikes the soldiers
+    /// of a place takes `harm` of each creature there as well, once, and only a commander's own weapon is paid for it.
+    pub(super) fn strike_lattice(&self, run: &mut Run, commander: bool, harm: &dyn Fn(&Run, &Enemy) -> f64) {
+        if !self.theater.enabled {
+            return;
+        }
+        for index in 0..run.host.len() {
+            let foe = &run.host[index];
+            if foe.march.is_some() || foe.hp <= 0. || foe.t < 0. || foe.phased() {
+                continue;
+            }
+            let hurt = harm(run, foe);
+            if commander {
+                run.pound(index, hurt);
+            } else {
+                run.faction_hit(index, hurt);
+            }
+        }
+    }
+
+    /// A Fleetfall hits both armies, but the swarm only once.
+    pub(super) fn blast_lattice(&self, run: &mut Run, burst: [f64; 3], charge: &Charge) {
+        self.strike_lattice(run, false, &|run, foe| {
+            charge.harm(charge.gap(burst, [foe.x, run.soles(foe) + 1., foe.z]))
+        });
+    }
+
+    pub(super) fn impact(&mut self, run: &mut Run, side: Side, [x, y, z]: [f64; 3], charge: &Charge) {
+        let range = |at: [f64; 3]| charge.gap([x, y, z], at);
+        self.shell_sections(run, side, [x, y, z], charge.edge, &|at| charge.harm(range(at)));
         let struck: Vec<_> = self
             .soldiers(run, side.other())
             .filter_map(|foe| {
@@ -302,6 +346,7 @@ impl Run {
         self.with_operation(|op, run| {
             if let Operation::Conquest(fight) = op {
                 fight.impact(run, side, at, charge);
+                fight.blast_lattice(run, at, charge);
             }
         });
     }

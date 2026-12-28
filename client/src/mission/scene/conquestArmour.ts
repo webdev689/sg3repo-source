@@ -3,11 +3,15 @@
 import { sideInk } from '../../platform/postMark.ts';
 import type { ConquestState } from '../../rules/operation.ts';
 import type { RaiderState, VehicleState } from '../../rules/vehicles.ts';
+import type { Point } from '../render/g.ts';
 import { withGear } from '../mount.ts';
 import type { Run } from '../run.ts';
+import { distantMotors } from '../vehicles/motorPool.ts';
 import { landing, shell, tracer } from '../vehicles/rounds.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
+import { distantArmour } from '../vehicles/vehicleLod.ts';
 import { barrelWake, hullWake, type BattleView } from './conquestEffects.ts';
+import { perimeter } from './conquestFire.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { relief } from './level.ts';
 
@@ -39,6 +43,9 @@ export const foesOf = ({ armour }: Pick<ConquestState<unknown>, 'armour'>, withi
 export function drawArmour(mark: (x: number, y: number, z: number, size: number) => void, see: BattleView) {
   const { conquest, vehicles = [], t, trace, ride } = run;
   if (!conquest) return;
+  const mounts = conquest.combined?.assets.some((a) => a.kind === 'howitzer' || a.kind === 'flak')
+    ? new Map<number, Point>()
+    : undefined;
   const { armour } = conquest,
     { steady } = prefs;
   for (const car of vehicles) {
@@ -54,12 +61,15 @@ export function drawArmour(mark: (x: number, y: number, z: number, size: number)
     // A Mastiff keeps its own seat and ballistic rounds. Its jets, casings and rig are drawn together in drawCalled.
     if (car.roam) continue;
     const rig = withGear(car, conquest);
-    const { muzzle } = drawVehicle(g, rig, t, steady, relief, crew, { foe });
+    const distant = distantArmour(g, rig, ride?.id);
+    const { muzzle } = drawVehicle(g, rig, t, steady, relief, crew, { foe, ...(distant && distantMotors) });
+    mounts?.set(car.id, muzzle);
     if (!steady) {
       hullWake(g, rig, t, see, relief);
       barrelWake(g, rig, muzzle, t, mine, see);
     }
     if (car.wrecked !== null || car.frame === 'meerkat' || car.turret.fired === null) continue;
+    if (mounts && conquest.combined?.assets.some((a) => a.id === car.id && a.kind === 'flak')) continue;
     const age = t - car.turret.fired;
     // Give a distant burst the same minimum screen width without enlarging the gunner's own rounds.
     const width = !steady && !mine ? Math.min(0.14, off * 0.0017) : 0;
@@ -67,9 +77,17 @@ export function drawArmour(mark: (x: number, y: number, z: number, size: number)
     else tracer(g, muzzle, crew.tracer, age, '#ffd27a', '#ffffff', Math.max(0.05, width));
     if (!mine || !trace) continue;
     landing(g, [trace.x, trace.y, trace.z], t - trace.born, trace.impact, trace.born * 7, steady);
-    if (!steady && age < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5);
+    if (!steady && age < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5, 'muzzle');
   }
-  for (const one of armour.shells) shell(g, one, t);
+  for (const one of armour.shells) {
+    shell(g, one, t);
+    if (one.rise && one.side && see(one.to, 10, 330)) {
+      const [x, , z] = one.to;
+      const progress = 1 - Math.min(1, Math.max(0, one.lands - t) / 5.45);
+      perimeter(g, { x, z, side: one.side, radius: 5.5, progress }, relief, steady);
+    }
+  }
+  return mounts;
 }
 
 /** Every vehicle the player knows of from above, for the wrist's map. */

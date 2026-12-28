@@ -72,7 +72,31 @@ world sprites, surface detail and overlays.
   on its face it is and how long that face is (`WORKED` and `TURNED` in `render/geometry.ts`). From that alone the field
   shader (`workedAt`) eases its edges, lays plates with seams and bolts, chips the paint and lays dirt at its foot. Each
   part fades to its mean before a pixel outgrows it. A colour's top byte names any other finish (`FINISH`): glass, a
-  light, crystal, or stone, which has the cliffs' own beds.
+  light, crystal, stone, concrete, cloth or moulded polymer. Stone shows the cliffs’ own beds. The weave, exposed
+  edges, joints and narrow veins fade with the size of the area each pixel covers (`render/materials.ts`).
+- **Light on a planet.** Each place in `operations/provinces.ts` has two colours in `render/daylight.ts`. The sun
+  lights open ground and the sky lights faces turned away from it. The same two colours travel with the weather
+  and the moons. They use the third component of each seed vector. Each fits exactly in one float, leaving the
+  first two components for the moon, its direction and the sun map unchanged.
+- **Ground colour.** Runoff follows the surveyed heights after the roads are graded. A square shares its water
+  between lower neighbours. The colour buffer holds the running totals until the paint goes on. The process
+  changes no heights or collision. The 4 m and 16 m slopes give the deposits their edges. See
+  `operations/groundPaint.ts` and `operations/drainage.ts`.
+- **Rooms and the Keel.** Window openings and the surviving ceiling strips colour a room when its batch is made.
+  The Keel takes a local reflection from its own lamp tiles when its mesh is loaded. No light map is streamed.
+  The wreck’s sprites use the lamp positions of the passage they stand in, without the wall grain.
+- **Firelight.** A frame still has one local light. Hits, shots and blasts offer their position, colour, power
+  and reach. At the end of the frame `render/flash.ts` compares their coverage with the active fixture and keeps
+  one source. The sky, light from ordnance on the ground and the colour of an indicator remain independent.
+  The ordnance painter uses the incident colour at the camera on steel, brass and rubber.
+- **How much is drawn.** `mission/fieldPace.ts` watches the frames as they arrive and keeps one of three levels of
+  detail in a mission's scene. Two slow spells in a row drop a level, and a long clean run tries the next one up. Each
+  try that fails makes the next wait twice as long. One slow frame, a hidden tab or a new region changes nothing.
+- **What a fight leaves.** `operations/surfaceTraces.ts` keeps boot prints, tyre tracks, stains, scorch and rubble in
+  squares of 16 m, with a limit to each. A new crater touches only the squares it cuts. A correction from the room takes
+  back what fell from parts that still stand, and leaves the tracks and the stains.
+- **Vehicles far off** use a rig with fewer triangles (`vehicles/vehicleLod.ts`). The size on the screen decides, so a
+  sight brings the whole rig back. The vehicle the player is in always has it.
 - **Plants** (`render/foliage.ts`) are sprites with no strike and no deck, so the fields for those carry what a plant
   needs: its tint, its cell of the sheet of low plants, and the slope it stands on. All the low plants of a square of
   ground are then one draw. They shrink into the ground between 38 and 62 m, and loose stones sink into it between 54

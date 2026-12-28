@@ -4,7 +4,7 @@ import type { FoundThing } from '../../rules/operation.ts';
 import { sealed, travel } from '../operations/searchMotion.ts';
 import { furniture } from '../operations/interiors.ts';
 import { atDoor } from '../operations/searchPlaces.ts';
-import { bone, coal, frame, signal, steel, trim, yellow, type Raw } from '../operations/siteKit.ts';
+import { woven, moulded, bone, coal, frame, signal, steel, trim, yellow, type Raw } from '../operations/siteKit.ts';
 import type { G } from '../render/g.ts';
 
 export function drawStore(g: G, find: FoundThing, y: number, live: boolean, held = 0, inspecting = false) {
@@ -31,8 +31,8 @@ export function drawStore(g: G, find: FoundThing, y: number, live: boolean, held
     near = Math.hypot(x - g.cam.x, z - g.cam.z) < 14;
   let high: number, depth: number;
   if (container === 'crate') {
-    box(0, 0.095, 0, 1.18, 0.22, 0.75, 0x4b5d64);
-    box(0, 0.21, 0, 1.12, 0.02, 0.66, coal);
+    box(0, 0.095, 0, 1.18, 0.22, 0.75, moulded(0x4b5d64));
+    box(0, 0.21, 0, 1.12, 0.02, 0.66, moulded(coal));
     for (const end of [-1, 1]) {
       box(end * 0.57, 0.25, 0, 0.08, 0.1, 0.78, frame);
       box(0, 0.25, end * 0.355, 1.06, 0.1, 0.07, frame);
@@ -61,23 +61,23 @@ export function drawStore(g: G, find: FoundThing, y: number, live: boolean, held
     high = 0.225;
     depth = 0.395;
   } else if (container === 'satchel' || !live) {
-    box(0, 0.096, 0, 0.65, 0.2, 0.43, 0x656549);
+    box(0, 0.096, 0, 0.65, 0.2, 0.43, woven(0x656549));
     const flap = lift(0.17, 2.26, 0.235, -0.02);
     high = 0.132;
     depth = 0.255;
     box(0, 0.19, 0, 0.55, 0.04, 0.34, coal);
     if (!empty && open > 0.05) box(0, 0.214, 0.022, 0.32, 0.043, 0.27, bone);
-    flap(0, 0.245, -0.02, 0.54, 0.09, 0.34, 0x8b8966);
+    flap(0, 0.245, -0.02, 0.54, 0.09, 0.34, woven(0x8b8966));
     for (const end of [-1, 1]) {
-      box(end * 0.18, 0.1, 0, 0.065, 0.2, 0.45, frame);
-      flap(end * 0.18, 0.25, -0.02, 0.065, 0.109, 0.378, frame);
+      box(end * 0.18, 0.1, 0, 0.065, 0.2, 0.45, woven(frame));
+      flap(end * 0.18, 0.25, -0.02, 0.065, 0.109, 0.378, woven(frame));
       box(end * 0.18, 0.155 - open * 0.085, 0.23, 0.086, 0.056, 0.03, trim);
-      if (near) box(end * 0.29, 0.146, 0, 0.065, 0.16, 0.31, 0x555740);
+      if (near) box(end * 0.29, 0.146, 0, 0.065, 0.16, 0.31, woven(0x555740));
     }
     if (near) {
-      box(0, 0.11, 0.22, 0.25, 0.14, 0.05, frame);
+      box(0, 0.11, 0.22, 0.25, 0.14, 0.05, moulded(frame));
       box(0, 0.11, 0.245, 0.17, 0.08, 0.01, bone);
-      if (empty) box(0, 0.27, -0.19, 0.51, 0.063, 0.082, 0x8b8966);
+      if (empty) box(0, 0.27, -0.19, 0.51, 0.063, 0.082, woven(0x8b8966));
     }
   } else {
     // Live fronts swing below a fixed header. The two vault bars stay visible

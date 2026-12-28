@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ConquestPost, ConquestState } from '../../rules/operation.ts';
 import { conquestHint, conquestOrders, conquestPins, postLine } from './conquestHud.ts';
+import type { VehicleState } from '../../rules/vehicles.ts';
+import { duty, fleetImpact, locked, objective, priority } from './battleOrders.ts';
 import { trendOf } from './conquestTasks.ts';
 
 const post = (x: number, holder: ConquestPost['holder'], diff: Partial<ConquestPost> = {}): ConquestPost => ({
@@ -102,6 +104,23 @@ test('the prompt teaches how a post is taken until one is, and then offers the t
   assert.equal(hint({ use: { does: 'man', held: 0, seconds: 0.4 } }), 'E   Hold · Drive and fire');
 });
 
+test('field mounts distinguish a capture and show the Panther passenger seats', () => {
+  const hint = (does: 'man' | 'leave', capture: boolean, aboard: number) =>
+    conquestHint(
+      at(
+        -50,
+        state({
+          combined: { assets: [], board: { id: 7, model: 'panther', capture, seats: 2, aboard } },
+          use: { does, held: 0.2, seconds: 0.4 },
+        }),
+      ),
+      'E',
+    )?.[0];
+  assert.equal(hint('man', true, 0), 'E   Hold · Capture Panther · 2/2 seats free');
+  assert.equal(hint('man', false, 0), 'E   Hold · Drive and fire Panther · 2/2 seats free');
+  assert.equal(hint('leave', false, 1), 'E   Hold · Dismount Panther · 1/2 seats free');
+});
+
 test('what lies on the field is named as it is taken, and counted on the wrist once it is', () => {
   const lies = { kind: 'alloy', count: 2, x: -48, z: 0, taken: null } as const,
     far = { kind: 'shards', count: 10, x: 90, z: 0, taken: 12 } as const;
@@ -200,7 +219,109 @@ test('a fleet relay follows post C through capture, extraction and a full watch 
     conquestOrders(crew(), 'E', 1)[1],
     'the marked post and its wrist row keep their positions',
   );
+  const gated = crew({ theater, t: 17 });
+  assert.equal(postLine(gated, task)?.label, 'Fleet raid · C locked');
+  const ordersAtGate = conquestOrders(gated, 'E', -1, task);
+  assert.equal(ordersAtGate[2], 'Secure B · Hold 8s');
+  assert.equal(ordersAtGate[3], 'Fleet raid · C locked');
+  assert.doesNotMatch(
+    says(-165, { theater, t: 22, armour: { ...state().armour, pool: { post: 2, wait: 8 } } })!,
+    /Take the motor pool/,
+  );
   const ready = { exit: { ...exit, phase: 'ready' as const }, won: 3 };
   assert.match(conquestOrders(crew({ ...ready, ...claimed }), 'E', -1, task)[3], /Relay held/);
   assert.match(conquestOrders(crew(ready), 'E', -1, task)[3], /Relay lost/);
+});
+
+const theater: NonNullable<ConquestState['theater']> = {
+  variant: 1,
+  phase: 1,
+  sector: 1,
+  event: 0,
+  serial: 0,
+  held: 0,
+  x: 0,
+  z: 0,
+  target: 2,
+  started: 52,
+  ends: 77,
+  roles: [3, 1, 2, 0, 7],
+  scars: 0,
+  blocked: 0,
+  damaged: 0,
+  beachhead: false,
+  groups: [],
+};
+
+test('the wrist and the compass lead a breakthrough section to the open sector', () => {
+  const run = at(15, state({ theater }));
+  const tasks = conquestOrders(run, 'E');
+  assert.equal(tasks[0], 'Engagement · 1/5');
+  assert.equal(tasks[2], 'Secure B · Hold 8s');
+  assert.match(JSON.stringify(tasks[1][0]), /B · Battery/);
+  assert.match(JSON.stringify(conquestPins(run)[0]), /B/);
+  assert.match(says(0, { theater: { ...theater, blocked: 4 } })!, /C blocked/);
+});
+
+test('a Fleetfall evacuation warning uses simulation time even during an enemy sweep', () => {
+  const danger = { theater: { ...theater, event: 2 }, armies: [army, { ...army, sweep: 0.5 }] } as const;
+  assert.match(says(15, danger)!, /Fleetfall C · Clear 30 m · 2s/);
+  assert.equal(says(180, danger), 'They hold every post');
+  assert.equal(says(15, { ...danger, t: 63 }), 'They hold every post');
+});
+
+test('a blackout cannot obscure an extraction prompt', () => {
+  const run = at(0, state({ won: 51, theater: { ...theater, event: 5 }, exit: { ...exit, phase: 'ready' } }));
+  assert.doesNotMatch(JSON.stringify(conquestOrders(run, 'E')), /Blackout|Power down|Secure B/);
+});
+
+test('a radio target cannot unlock a siege gate and an evacuation cannot relock it', () => {
+  const siege = { ...theater, variant: 2, target: 4, event: 4 };
+  const fight = state({ theater: siege });
+  assert.equal(objective(fight), 'Take B and D to unlock E');
+  assert.equal(priority(fight, 4), -3);
+  assert.equal(conquestOrders(at(165, fight), 'E', 4)[1][0]!.hint, 'Locked');
+  const posts = fight.posts.map((p, i) => (i === 1 || i === 3 ? post(p.x, 'ours') : p));
+  const open = state({ theater: { ...siege, event: 2 }, posts });
+  assert.equal(priority(open, 4), -3);
+  assert.equal(objective(open), 'Secure E · Hold 10s');
+  assert.equal(locked(state({ theater: siege, posts: but(4, { holder: 'ours', hold: 1 }) }), 4), false);
+});
+
+test('only the occupying army benefits from its own fortifications and defenders start with a siege fort', () => {
+  const shield = (scars: number, variant = 1, damaged = 0) =>
+    duty(state({ theater: { ...theater, scars, variant, damaged } }), 4);
+  assert.equal(shield(16), 'Shield');
+  assert.equal(shield(512), 'Shield fortified');
+  assert.equal(shield(0, 2), 'Shield fortified');
+  assert.equal(shield(512, 2, 16), 'Shield offline');
+});
+
+test('blocked sectors distinguish a Lattice incursion from the next locked post', () => {
+  const field = { ...theater, blocked: 6 };
+  assert.match(says(-100, { theater: field })!, /Clear the Lattice/);
+  assert.match(says(0, { theater: field })!, /Secure B/);
+  assert.equal(conquestOrders(at(0, state({ theater: field })), 'E', 1)[1][0]!.hint, 'Clear the Lattice');
+});
+
+test('an imminent hit outranks a sweep or a later evacuation, while distant artillery yields', () => {
+  const shell = { slot: 5, army: 'theirs', observer: 2, age: 3, x: 0, y: 0, z: 0, yaw: 0, seed: 1 } as const;
+  const armies = [army, { ...army, sweep: 0.4 }] as const;
+  const run = at(0, state({ theater: { ...theater, event: 2 }, armies }));
+  assert.match(postLine({ ...run, works: [shell] })!.label, /Enemy artillery/);
+  assert.match(postLine({ ...run, works: [{ ...shell, age: 0.1 }] })!.label, /Fleetfall/);
+  const sweep = at(0, state({ armies }));
+  assert.match(postLine({ ...sweep, works: [shell] })!.label, /Enemy artillery/);
+  assert.equal(postLine({ ...sweep, works: [{ ...shell, x: 40 }] })!.label, 'They hold every post');
+});
+
+test('Fleetfall warns the end of a hull even when the driver is clear and expires on the impact tick', () => {
+  const fight = state({ theater: { ...theater, event: 2 } });
+  const pilot = { x: 31, z: 0 };
+  const hull = { ...pilot, frame: 'panther', yaw: Math.PI / 2 } as VehicleState;
+  assert.equal(fleetImpact(fight, pilot)?.danger, false);
+  assert.equal(fleetImpact(fight, { ...pilot, hull })?.danger, true);
+  assert.equal(fleetImpact({ ...fight, t: 62 }, pilot), undefined);
+  assert.equal(fleetImpact({ ...fight, won: 60 }, pilot), undefined);
+  assert.equal(fleetImpact({ ...fight, t: 51 }, pilot), undefined);
 });

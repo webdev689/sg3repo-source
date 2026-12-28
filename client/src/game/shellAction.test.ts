@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { edges, screenOf } from '../mission/scene/screen.ts';
+import { edges, screenOf, REF_SCREEN } from '../mission/scene/screen.ts';
 import { spot, touchButtons } from '../mission/scene/touch.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
+import { orbitalHit, orbitalLayout } from '../mission/scene/quickOrbitals.ts';
+import { pieceOf } from '../platform/ordnance.ts';
 import { controls, hear, stick } from './controls.ts';
 import { fileOf, key, padOf, painted, pointer, PREFS, runAt, scene, shellAt, VIEW } from './shellForTests.ts';
 
@@ -456,6 +458,56 @@ test('Q and D-pad up use the equipped row order, with one selection and one late
       } else hear(shell, [key('1'), key('2'), key('q', false)], VIEW);
       assert.deepEqual(shell.take(), {}, 'a held modifier cannot cast again or change weapons');
     }
+  }
+});
+
+test('Conquest supports all eight payloads on pad, keyboard and touch without throwing a grenade', () => {
+  const slots = [1, 2, 5, 4, 19, 12, 6, 9];
+  const brought = slots.map((slot) => ({ slot, id: pieceOf(slot)!.id, ready: true, wait: 0 }));
+  const support = orbitalState([true, true, true, true]);
+  const bounds = edges(REF_SCREEN);
+  const { right, top, height, stride } = orbitalLayout(bounds, true, slots);
+  const run = runAt('operation', { support, brought });
+  const hit = (y: number) => orbitalHit(run, bounds, right - 40, top + height + y, true, true);
+  assert.equal(hit(4 * stride + 7), 0);
+  for (const [i, { slot, id }] of brought.entries()) {
+    assert.equal(hit(i * stride + stride / 2 + (i >= 4 ? 15 : 0)), slot);
+    for (const pad of [true, false]) {
+      const { shell } = shellAt('operation', { support, brought });
+      const n = String(i + 1);
+      if (pad) controls(shell, padOf(i >= 4 ? [12, 5, i % 4] : [12, i]));
+      else hear(shell, [key('Q'), key(n)], VIEW);
+      assert.deepEqual(shell.take(), { acts: [{ call: id }] });
+      shell.stepped(
+        runAt('operation', { t: 4, ordnance: 'ready', support: { ...support, selected: slot }, brought }),
+        [],
+      );
+      if (pad) controls(shell, padOf([12, i % 4]));
+      assert.deepEqual(shell.take(), {});
+      if (pad) controls(shell, padOf([12]));
+      else hear(shell, [key(n, false)], VIEW);
+      assert.deepEqual(shell.take(), { acts: ['ordnance'] });
+      assert.deepEqual(shell.take(), {});
+    }
+  }
+});
+
+test('the open list of eight calls hides the touch buttons it covers, and gives them back as it shuts', () => {
+  const slots = [1, 2, 5, 4, 19, 12, 6, 9];
+  const brought = slots.map((slot) => ({ slot, id: pieceOf(slot)!.id, ready: true, wait: 0 }));
+  const support = orbitalState([true, true, true, true]);
+  for (const screen of [REF_SCREEN, screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] })]) {
+    const { shell } = shellAt('operation', { support, brought });
+    shell.touchMode = true;
+    painted(shell, screen);
+    const names = (open: boolean) => touchButtons(open).map(([name]) => name);
+    assert.ok(names(false).includes('FIRE') && names(false).includes('JUMP'));
+    for (const button of touchButtons(true))
+      assert.equal(orbitalHit(shell.run!, edges(screen), ...spot(button), true, true), null, button[0]);
+    assert.ok(names(true).includes('II') && !names(true).includes('FIRE') && !names(true).includes('JUMP'));
+    // Four calls or fewer end above the buttons, which all stay.
+    painted(shellAt('operation', { support, brought: brought.slice(0, 4) }).shell, screen);
+    assert.deepEqual(names(true), names(false));
   }
 });
 

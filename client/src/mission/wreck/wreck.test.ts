@@ -150,3 +150,30 @@ test('the insignia is ten strokes in its five finishes', () => {
   assert.equal(strokes[9], '0 -0.12 0 -0.84 0.14 #ad8556');
   assert.ok(Object.isFrozen(DeepReach.colors));
 });
+
+test('the foot lights stain only their working brass brackets and stay registered to the same deck panels', async () => {
+  const { shell } = await import('./hull.ts');
+  const { brass } = await import('./insignia.ts');
+  const { warm, reflected } = await import('./kit.ts');
+  const boxes: Parameters<G['box']>[] = [];
+  const g: Pick<G, 'tile' | 'quad' | 'box' | 'rod'> = {
+    tile() {},
+    quad() {},
+    rod() {},
+    box(...args) {
+      boxes.push(args);
+    },
+  };
+  shell(g as G, 4, 4.83, 0, 60);
+  const brackets = boxes.filter(([, y]) => y === 0.017);
+  assert.equal(brackets.length, 30);
+  const metal = new Set();
+  for (const [x, , z, , , , col] of brackets) {
+    const lens = boxes.find(([u, y, v]) => u === x && v === z && y === 0.032);
+    assert.ok(lens);
+    assert.equal(col, lens[6] === warm ? reflected(brass, warm, 0.26) : brass);
+    metal.add(col);
+  }
+  assert.equal(metal.size, 2);
+  assert.equal(skin('deck', 0), skin('deck', 0));
+});

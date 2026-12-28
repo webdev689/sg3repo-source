@@ -28,6 +28,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Expeditions are in**, with their eight assignments ([[Expeditions Send Four Soldiers Inside]]). The seeds to try and
   the controls are in [[Operations]]. Not yet known: how one plays with four people, its balance, and how it runs on a
   phone.
+- **ChatGPT's later terrain and roads, light and traces, Conquest's battles and the guns' sights are in**
+  ([[Operations]], [[GPU Drawing]], [[Conquest]], [[The War]], [[The Armory and the Honorblade]]). Not yet known: how
+  the battles go with commanders in them, and how any of it runs on a phone.
 - **Talk with the owner about Operations**, one question at a time: the jobs, the names, what a mission on a gas giant
   is ([[Operations' Names and Mission Types]]), and a voice for a squadmate's words. Claude's calls stand meanwhile.
 - **Loot, the grid inventory, the workshop, Sol Court's three shops, patrols, vehicle crews and rescues are in**, all on
@@ -85,6 +88,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - A bin at the back of a city's building stops nobody and no shot: `cityBacks.ts` draws it and `cityCover.ts` has none.
 - A city block takes about twice as long to build as one comes near than before its rooms were cut open
   (`carving.ts`), up to 50 ms on a busy machine. Whether a phone stutters there is not known.
+- Making a mission's ground takes about twice as long as before the later terrain, some two seconds
+  ([[The Shared Mission]]).
 - `mission.wasm` carries the scripted campaign, some 17 KB, for a test alone (`mission_agreement`).
 
 ## Not yet known from play
@@ -125,6 +130,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The signing secrets: until then the installers are unsigned, and Windows and the Mac warn ([[The Desktop App]]).
 - Building the server's layout again from the bot's panel, which makes the faction roles, turns on them and the patch
   notes, and puts the new words into the posts already there.
+- Whether [[Conquest]]'s front should be as steady as it is. The two sides' soldiers now trade fire within 52 m and
+  shells reach the second line, as its note says they do, so posts change hands about half as often as before that and
+  a battle that nobody leads ends some 10% sooner.
 - How it should play: whether a Starfarer gets stamina back while riding in a vehicle; whether friendly strikes hurt an
   empty called vehicle; and whether the aiming strip of a commander's own strike stays on screen while they ride.
 - The field HUD's numbers: DM Mono, as [[Stargrim UI Consistency Law]] has readings and as the map, the pickups and

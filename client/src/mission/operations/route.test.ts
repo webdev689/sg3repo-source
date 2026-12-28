@@ -4,6 +4,7 @@ import { distance } from './land.ts';
 import type { Node, Operation, Site } from './layout.ts';
 import { provinces } from './provinces.ts';
 import { generateRegion } from './regions.ts';
+import { underfoot } from './rockRelief.ts';
 import { planRoute } from './route.ts';
 
 const operation = generateRegion(provinces[5], 731, 'Archipelago');
@@ -112,6 +113,46 @@ test('a trail linked by position works in reverse and measures the ridge between
     { x: 4, y: 4, z: 4 },
   ]);
   assert.deepEqual(planRoute(field, 'foot', 0), foot);
+  // A severed trail may still end nearer to the pad than any other site.
+  // It must not silently draw a straight segment across the missing ground.
+  const severed = { ...field, trails: [[b, { x: 1, z: 1 }]] };
+  assert.deepEqual(planRoute(severed, 'foot'), drive);
+  assert.equal(planRoute(severed, 'foot', 0).legs.length, 0);
+});
+
+test('a NE–SW trail crosses the raised centre of a detailed cell in either direction', () => {
+  const a = { ...operation.itinerary[0]!, x: 0, z: 4, y: 3, id: 0 };
+  const b = { ...operation.itinerary[1]!, x: 4, z: 0, y: 3, id: 1 };
+  const detail = { lift: new Int8Array(25), grain: new Uint8Array(25) };
+  detail.lift[12] = 12;
+  let samples = 0;
+  const survey = underfoot(detail, 8, () => 3);
+  const field: Operation = {
+    ...operation,
+    nodes: [a, b],
+    sites: [a, b],
+    itinerary: [a, b, a],
+    roads: [],
+    trails: [[a, b]],
+    height(x, z) {
+      samples++;
+      return survey(x, z);
+    },
+  };
+  const route = planRoute(field, 'foot');
+  assert.ok(Math.abs(route.ascent - 0.24) < 1e-6);
+  assert.equal(route.distance, 2 * Math.hypot(4, 4));
+  const original = samples;
+  assert.ok(original > 0);
+  assert.equal(planRoute(field, 'drive').legs.length, 0);
+  assert.deepEqual(planRoute(field, 'foot', 0), route);
+  assert.equal(samples, original, 'closing a road reuses the surveyed trail elevations');
+  const flat = planRoute({ ...field, height: () => 3 }, 'foot');
+  assert.equal(flat.ascent, 0, 'a new survey cannot inherit the old hills');
+  assert.deepEqual(
+    route.points.map((p) => p.y),
+    [3, 3.12, 3, 3.12, 3],
+  );
 });
 
 test('a shorter two-road path beats a direct road with a long switchback', () => {

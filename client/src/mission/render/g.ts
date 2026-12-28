@@ -2,6 +2,8 @@
 // hostiles, the arms and the mission's effects all build their geometry through these, the same calls in the same
 // order as ChatGPT's build makes them, and the WebGPU renderer draws what they built.
 
+import type { FieldSun } from './fieldSun.ts';
+import type { Daylight } from './daylight.ts';
 import type { StrikeLayer, Went } from './strikeLayer.ts';
 
 /** A point in the world, metres: x east, y up, z south. */
@@ -9,12 +11,15 @@ export type Point = readonly [number, number, number];
 
 /** A colour as the reference names one: `'#rrggbb'`, or the same as a number. */
 export type Colour = string | number;
+export type FlashKind = 'player' | 'muzzle' | 'blast' | 'lattice';
 
 /** A corner of open ground: its colour already lit, how much bare rock shows, 0 none to 1 a cliff, and how squarely it
  *  faces the sun, 0 to 1. Below 0 the slope tells how near to level the ground is, which water needs to lie on it. */
 export interface Soil {
   readonly light: readonly [number, number, number];
   readonly slope: number;
+  /** Wet hollow at this corner of the height field, 0 dry to 1 ponded. */
+  readonly puddle?: number;
   readonly sun: number;
 }
 
@@ -42,6 +47,7 @@ export type Wear = readonly [
 /** The camera a frame is drawn from. `fov` is vertical, radians (`EYE_FOV` when absent). `vault` is the vault's tint,
  *  `[rise, emit, surge]`, absent outside the vault's reveal. */
 export interface Camera {
+  economy?: boolean;
   x: number;
   y: number;
   z: number;
@@ -55,10 +61,22 @@ export interface Camera {
   /** Shoulder lens convergence point in world metres. */
   focus?: Point;
   skyTime?: number;
+  /** Optional rendering budget. The full field uses tier 2. */
+  visualTier?: 0 | 1 | 2;
+  /** A solid roof shields the eye. Only set where the scene knows the actual occupied space. */
+  sheltered?: boolean;
+  /** Optional local clock for a generated outdoor field. */
+  solar?: FieldSun;
   /** Hold plant motion without pausing weather, light, combat or the rest of the sky clock. */
   steadyLeaves?: boolean;
+  /** Active ground contact (metres) and bend radius. Independent of a chase camera's orbit. */
+  wake?: readonly [number, number, number, number];
   /** The mine has its own fixtures and no light from Raum's wreck. */
   gallery?: boolean;
+  /** The short training gallery occupies the same Z range as the ship's final conduit. */
+  drill?: boolean;
+  /** Combustion haze from a battle. Never reduces the view distance. */
+  soot?: number;
   /** Set only for generated outdoor operations. Fog distance is independent of the clipping plane. */
   atmosphere?: {
     haze: Colour;
@@ -66,10 +84,22 @@ export interface Camera {
     visibility: number;
     front: number;
     water: Colour;
+    daylight?: Daylight;
+    strata?: Point;
     sunKey?: string;
     terrainKey?: string;
+    /** Slopes along X and Z, reciprocal bed spacing and local phase. */
+    bedding?: readonly [number, number, number, number];
     /** Wind direction in XZ and phase of the travelling front, with a fixed survey override. */
-    weather?: { wave: Point; climate: number; fixed: boolean; lightning: number };
+    weather?: {
+      wave: Point;
+      climate: number;
+      fixed: boolean;
+      lightning: number;
+      bolt?: readonly [number, number];
+      residue?: number;
+      patina?: number;
+    };
     moons: readonly { direction: Point; radius: number; seed: number }[];
   };
   vault?: readonly [number, number, number];
@@ -109,8 +139,10 @@ export interface G {
   begin(cam: Camera, exterior: boolean): void;
   /** Where a world point falls on the screen. */
   project(x: number, y: number, z: number): Projected;
-  /** The frame's one point light: the last set in a frame lights all of it. */
-  light(x: number, y: number, z: number, color: Colour, energy: number, range: number): void;
+  /** One point light. The last fixture competes with the most prominent combat flash. */
+  light(x: number, y: number, z: number, color: Colour, energy: number, range: number, kind?: FlashKind): void;
+  /** RGB reaching the hands from this frame's winning light, excluding the player's own flash. */
+  readonly spill?: Point;
   /** Uploads `canvas` again before it is next drawn: its pixels changed. */
   dirty(canvas: Picture): void;
   /** Draws the batch `key`, built by `draw` the first time. A different revision replaces
@@ -170,6 +202,8 @@ export interface G {
         },
     /** What a strike did to this body. */
     went?: Went,
+    /** Emission inside living Lattice tissue, 0 to 1. */
+    heat?: number,
   ): void;
   /** Whether anything is cast. On a mission only what stands still is: a body there has the contact shadow alone. */
   readonly casts?: boolean;

@@ -19,6 +19,7 @@ import { tiersOf } from '../../platform/vesselModules.ts';
 import { vesselName } from '../../platform/vesselName.ts';
 import { crossing } from './crossing.ts';
 import { BRIDGE_GUTTER, bridgeSteel, coated, cut, DECK_GUTTER, guttered, steels } from './interior.ts';
+import { deckLight, polishedDeck } from './deckLight.ts';
 import { built, deckFittings, emptied, fitOut } from './fittings.ts';
 import { hangarPieces } from './hangarPieces.ts';
 import { hullPieces } from './hullPieces.ts';
@@ -113,6 +114,10 @@ function paintScene(scene: Parts & Pick<Ship, 'buffer'>): Scene {
   const { seed, wear, tiles } = scene.atlas;
   const palette = 'steel';
   const materials = makeKeel(seed, palette, scene.name, scene.ext, wear, tiersOf(), tiles);
+  if (!scene.ext) {
+    deckLight(scene, materials.colors);
+    polishedDeck(scene);
+  }
   return {
     ...scene,
     palette,

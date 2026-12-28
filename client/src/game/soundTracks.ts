@@ -52,7 +52,13 @@ export class SoundTracks {
     const report = gunReport(voice) ? run : null;
     const slot = report && spot ? mateNear(report, spot, () => true)?.slot : undefined;
     const shot = report ? { shot: spot ? { time: report.t, slot: slot ?? null } : report.t } : undefined;
-    this.send({ kind: 'fx', voice, pan, ...(spot && { at: spot }), ...shot });
+    // In the sound sheet, issue rifles sit near -33 dB and armory reports near -19 dB.
+    // Only soldiers carry a faction event with a separate spatial armory voice.
+    const field =
+      spot &&
+      voice.startsWith('fire') &&
+      (name === 'crimsonShot' || name === 'jovianShot' || name === 'saturnianShot' || name === 'dorsetShot');
+    this.send({ kind: 'fx', voice, pan, ...(spot && { at: spot }), ...(field && { gain: 0.2 }), ...shot });
   }
 
   follow(run: FieldRun, steady: boolean, events: readonly MissionEvent[]): void {

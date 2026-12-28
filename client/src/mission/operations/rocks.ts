@@ -83,4 +83,7 @@ export function hewn(
   const crown = rows.at(-1)!.ring,
     top = middleOf(crown);
   for (let v = 0; v < count; v++) g.tri(crown[v]!, crown[(v + 1) % count]!, top, stony(cap));
+  // A suspended stone must close against the actual foot, including the
+  // intermediate vertices added to its near silhouette.
+  return rows[0]!.ring;
 }

@@ -1,6 +1,8 @@
 import { amber, cap, cut, glow, marker, muted, night, paper } from './watchInk.ts';
 import { yardPlan } from './yardPlan.ts';
 import { fieldPlan, fieldView, scan } from './fieldPlan.ts';
+import { fleetImpact } from './battleOrders.ts';
+import { exposed } from '../ordnance/observer.ts';
 import { uphill } from './strataPlan.ts';
 import { promptArrow } from './prompt.ts';
 import { heading } from './compass.ts';
@@ -454,6 +456,10 @@ function guidance(label: string, x: number, y: number, color: string, step = 15)
   return y;
 }
 
+/** The size, no more than the `size` the pen is set to, at which `label` keeps to `space`. */
+const fitting = (label: string, size: number, space: number) =>
+  Math.min(size, (size * space) / Math.max(1, ctx.measureText(label).width));
+
 export function chart(w: Wrist) {
   const tracked = w.tracked(run);
   const [title, stops, action, hint] = orders(tracked);
@@ -484,8 +490,10 @@ export function chart(w: Wrist) {
     const tone = s.done ? mint : sel ? route : amber;
     cut(x, y, width, projection.taskHeight - 6, 5, sel ? tone + '16' : '#101f31b8', sel ? tone + '89' : '#304858');
     marker(x + 23, y + 29, s.mark ?? i + 1, sel, tone, s.done);
-    if (pair && !touchMode && !s.done) cap(i === 0 ? '↑' : '↓', right - 18, y + 19, sel ? tone : muted);
-    text(s.title, x + 45, y + 24, 14, paper, 'left', 'Space');
+    const keyed = pair && !touchMode && !s.done;
+    if (keyed) cap(i === 0 ? '↑' : '↓', right - 18, y + 19, sel ? tone : muted);
+    ctx.font = '14px Space,sans-serif';
+    text(s.title, x + 45, y + 24, fitting(s.title, 14, width - (keyed ? 76 : 50)), paper, 'left', 'Space');
     const detail =
       stageOf(run.step).transmat === 'power' && pair && sel
         ? pinned
@@ -500,8 +508,7 @@ export function chart(w: Wrist) {
     ctx.font = '11.5px DM, monospace';
     const space = width - 58 - (s.done ? 0 : ctx.measureText(dist).width + 8);
     ctx.font = '11px Space, sans-serif';
-    const size = Math.min(11, (11 * space) / Math.max(1, ctx.measureText(detail).width));
-    text(detail, x + 45, y + 44, size, sel || s.done ? tone : muted, 'left', 'Space');
+    text(detail, x + 45, y + 44, fitting(detail, 11, space), sel || s.done ? tone : muted, 'left', 'Space');
     if (!s.done) text(dist, right - 11, y + 44, 11.5, sel ? tone : paper, 'right');
   });
 
@@ -527,7 +534,7 @@ export function chart(w: Wrist) {
     text(cue.remaining.toFixed(1) + ' s', end - 10, 325, 11, paper, 'right');
     return;
   }
-  if (run.works?.some((work) => wayOut(work, run.p))) {
+  if (run.works?.some((work) => wayOut(work, run.p)) || fleetImpact(run.conquest, exposed(run))?.danger) {
     cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
     text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
     return;

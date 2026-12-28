@@ -5,11 +5,11 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type { ConquestState, SortieJob, SortieState } from '../rules/operation.ts';
+import { battleSounds, type Says } from './battleSounds.ts';
 import { brokenOff, TOLD } from './runClock.ts';
 
 export type JobRun = Pick<MissionState, 't' | 'p' | 'sortie' | 'hold' | 'conquest' | 'paused'>;
 type Spot = readonly [x: number, z: number];
-type Says = (voice: string, at?: { readonly x: number; readonly z: number }) => void;
 
 /** A running machine is heard at half its level this far off, metres, and past HEARD times that not at all. */
 const HALF = 14;
@@ -68,6 +68,7 @@ function posts(now: ConquestState, last: ConquestState, says: Says): void {
         !last.armour.falls.some((was) => was.side === fall.side && was.frame === fall.frame && was.at === fall.at),
     );
   if (now.won !== null && last.won === null) return says('job.all');
+  battleSounds(now, last, says);
   if (to('ours')) says('job.done');
   if (to('theirs') || heavy) says('wave');
 }
@@ -124,10 +125,17 @@ export class JobTrack {
     if (last && ended(last) && !ended(run)) send({ kind: 'fx', voice: 'planet.cut', pan: 0 });
     // A run joined or made again only sets where the next tick is heard from.
     if (!last || run.paused || run.t < last.t) return;
-    const says: Says = (voice, place) => {
+    const says: Says = (voice, place, gain, rate) => {
       if (place) open();
       const spot: Spot | undefined = place && [place.x, place.z];
-      send({ kind: 'fx', voice, pan: 0, ...(spot && { at: spot }) });
+      send({
+        kind: 'fx',
+        voice,
+        pan: 0,
+        ...(spot && { at: spot }),
+        ...(gain !== undefined && { gain }),
+        ...(rate !== undefined && { rate }),
+      });
     };
     // Of one caught up with, only how it ended is told.
     if (!brokenOff(last.t, run.t, TOLD)) moments(run, last, says);

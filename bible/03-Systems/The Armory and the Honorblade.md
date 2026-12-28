@@ -30,6 +30,14 @@ code:
   - client/src/mission/arms/firearmMotion.ts
   - client/src/mission/arms/firearmMotion.test.ts
   - client/src/mission/arms/firearms.test.ts
+  - client/src/mission/arms/sights.ts
+  - client/src/mission/arms/sightMotion.ts
+  - client/src/mission/arms/sightMotion.test.ts
+  - client/src/mission/arms/reflex.ts
+  - client/src/mission/arms/reflex.test.ts
+  - client/src/mission/arms/readyPlate.ts
+  - client/src/mission/arms/readyEdges.ts
+  - client/src/mission/arms/readyEdges.test.ts
   - client/src/mission/arms/gunPack.test.ts
   - client/src/mission/arms/kick.ts
   - client/src/mission/arms/reload.ts
@@ -123,8 +131,16 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   A plain sight narrows it by half again. A magnified one keeps its own magnification.
 - **A muzzle flash burns on its own barrel**, from the hip and down the sights alike, behind the gun, the glass and the
   reticle. A shot whose barrel a sight hides comes up from under the lower edge of the glass.
-- **Down the sights a gun shows its own sights and no crosshair**, the shotguns too. Only the Gatling, which has no
-  sights, keeps one.
+- **Down the sights a gun shows its own sights and no crosshair**, the shotguns too. The Gatling and the Flamethrower,
+  which stay at the shoulder, each show a ring of their own (`ordnanceHud.ts`), and the Lobber a scale of ranges
+  (`lobber.ts`).
+- **The aimed sights are drawn in the game**, over the gun and not from its sheet (`sights.ts`): the iron sights, the
+  handguns' marks, the red dot, the optic and the scopes, each on its gun's own mount and with its kick
+  (`sightMotion.ts`). An iron sight's gun is drawn from the mount down. The shade and the lamp on the gun reach the
+  sight's metal, and rain stands on its glass, under the mark. The marks and the lit parts keep their colours.
+- **A gun held ready has its stepped edges smoothed** (`readyPlate.ts`, `readyEdges.ts`): twice the pixels, with only
+  the corners of an edge filled in from the colour beside it. Where a hand meets the gun, and the lit strip, stay as
+  they were drawn. It is done once, when the gun is taken up.
 - **A kick never lifts a gun clear of the foot of the screen**: the last row of the aimed cel runs on down
   (`firearms.ts`).
 - **Each gun's shot has its own look** ([[Every Gun's Shot Has Its Own Look]]). `shotProjection.ts` gives it from the

@@ -2,10 +2,13 @@
 //! Each reserve brings one Mastiff and one Meerkat. Crews find their own route and targets, and a
 //! destroyed vehicle costs its army more than a soldier does.
 
+mod column;
 mod deploy;
 mod pilot;
 pub(crate) mod relief;
 pub(crate) mod route;
+#[cfg(feature = "operations")]
+mod survey;
 
 use self::pilot::Driver;
 use super::crew::{Duty, Mark, OPEN, Shell};
@@ -14,6 +17,7 @@ use super::{Conquest, Side, apart};
 use crate::json::Writer;
 use crate::land::Land;
 use crate::maths::{angle, hypot, max, min};
+use crate::ordnance::blast::girth;
 use crate::parts::Enemy;
 use crate::run::Run;
 use crate::squad::Cause;
@@ -83,6 +87,8 @@ pub(super) struct Crew {
     /// Since when it has had nothing left to fire, and whether they are out of it.
     empty: Option<f64>,
     out: bool,
+    abandoned: Option<f64>,
+    handoff: f64,
 }
 
 /// A vehicle on its way down.
@@ -107,12 +113,13 @@ struct Pool {
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Armour {
     lane: Option<Lane>,
+    column: alloc::boxed::Box<column::Column>,
     /// When to look again if a tank's landing area is blocked.
     retry: [f64; 2],
     /// Initial escort for each army. Only a secure garrison can dispatch it.
     escorts: [bool; 2],
     pool: Option<Pool>,
-    crews: Vec<Crew>,
+    pub(super) crews: Vec<Crew>,
     falls: Vec<Fall>,
     pub(super) shells: Vec<Shell>,
     /// Which army has sent its Meerkat.
@@ -149,6 +156,7 @@ impl Armour {
         });
         let (post, along) = preferred.map_or((posts.len() / 2, None), |(index, at)| (index, Some(at)));
         Self {
+            column: alloc::boxed::Box::default(),
             retry: [0.; 2],
             escorts: [false; 2],
             pool: Some(Pool { post, along, side: None, wait: FIRST }),
@@ -246,7 +254,7 @@ impl Conquest {
         if !car.alive() {
             // Field vehicles skip the called-vehicle loop, so their wrecks settle here.
             if crew.gear.as_ref().or(car.roam.as_ref()).is_some_and(|gear| !gear.lies()) {
-                run.roll_hull(car.id, pilot::PARK, false, dt, crew.gear.as_mut());
+                run.roll_hull(car.id, pilot::PARK, false, dt, crew.gear.as_mut(), None);
             }
             return;
         }
@@ -258,7 +266,6 @@ impl Conquest {
         {
             gear.condition.shot(car.hit_from, car.frame, (crew.hull - car.hp) / car.full);
         }
-        crew.hull = car.hp;
         if !car.running && run.t - crew.since >= LEAVES {
             car.running = true;
             if let Some(held) = run.car(crew.id) {
@@ -267,21 +274,27 @@ impl Conquest {
             run.sound_at("tankWake", car.x, car.z);
         }
         let manned = run.gunners().into_iter().find(|(_, gunner)| gunner.car == crew.id);
+        self.relinquish(run, crew, &car, manned.is_some());
+        crew.hull = car.hp;
         let dry = manned.is_none() && car.rounds()[0] == 0;
         crew.empty = dry.then(|| crew.empty.unwrap_or(run.t));
         if let Some(since) = crew.empty {
             self.abandon(run, crew, &car, run.t - since);
         }
         let (controls, hand) = match manned {
-            _ if !car.running || dry || self.outcome.is_some() => (pilot::PARK, false),
+            _ if !car.running || dry || self.outcome.is_some() || crew.abandoned.is_some() => (pilot::PARK, false),
             Some((_, gunner)) => {
                 crew.driver = Driver::default();
                 (gunner.controls, gunner.handbrake)
             }
+            None if run.t < crew.handoff => (pilot::PARK, false),
             None => {
                 let orders = self.driving_orders(run, crew, &car, dt);
-                let sprint =
-                    car.frame == Frame::Mastiff && !orders.brake && (crew.mark.is_none() || crew.driver.evading(run.t));
+                // The gun holds its mark between bursts. Use the middle of that pause
+                // to cross exposed ground, leaving time to settle before the next warning.
+                let sprint = car.frame == Frame::Mastiff
+                    && !orders.brake
+                    && (crew.mark.is_none() || crew.cool > 0.45 || crew.driver.evading(run.t));
                 if sprint
                     && crew.driver.evading(run.t)
                     && let Some(gear) = run.car(car.id).and_then(|car| car.roam.as_mut())
@@ -293,7 +306,7 @@ impl Conquest {
         };
         // A Mastiff's pilot has already stepped the hull and fired the arm through the normal seat controls.
         if manned.is_none() || crew.gear.is_some() {
-            run.roll_hull(car.id, controls, hand, dt, crew.gear.as_mut());
+            run.roll_hull(car.id, controls, hand, dt, crew.gear.as_mut(), self.road_blockage(run, car.id));
         }
         let Some(car) = run.vehicle(crew.id).copied() else { return };
         if car.hp <= 0. {
@@ -305,8 +318,18 @@ impl Conquest {
         if manned.is_none() || crew.gear.is_some() {
             self.clear_way(run, &car, crew.side);
         }
-        let fights = manned.is_none() && !dry && car.running && self.outcome.is_none();
-        if fights && !crew.gear.is_some_and(|gear| gear.tumbles()) {
+        let fights = manned.is_none() && crew.abandoned.is_none() && !dry && car.running && self.outcome.is_none();
+        if fights && self.crew_busy(car.id) {
+            crew.turn(Duty::Hold);
+            crew.mark = None;
+            crew.cool = 1.5;
+            if let Some(held) = run.car(car.id) {
+                held.cycle(dt);
+                if let Some(target) = self.special_aim(car.id) {
+                    held.aim(target, dt);
+                }
+            }
+        } else if fights && !crew.gear.is_some_and(|gear| gear.tumbles()) {
             self.crew_fires(run, crew, dt);
         }
         let now = run.t;
@@ -347,10 +370,10 @@ impl Conquest {
         if !self.can_board(car) {
             return run.advise("Slow down first");
         }
-        if run.safe_exit(car, gunner.chair).is_none() {
+        let Some(exit) = run.exit_from(car, gunner.chair, Some(self)) else {
             return run.advise("Exit blocked");
-        }
-        run.leave_gun();
+        };
+        run.leave_at(Some(exit));
     }
 
     pub(crate) fn rolling(&self, id: u32) -> bool {
@@ -368,7 +391,7 @@ impl Conquest {
     }
 
     /// Whoever is on foot where a hull is now goes to the side of it. At speed it runs the other army down.
-    fn clear_way(&mut self, run: &mut Run, car: &Vehicle, side: Side) {
+    pub(super) fn clear_way(&mut self, run: &mut Run, car: &Vehicle, side: Side) {
         let fast = hypot(&[car.motion.speed, car.motion.slip]) > RUNS_DOWN;
         let under: Vec<_> = {
             let foes = self
@@ -377,6 +400,17 @@ impl Conquest {
             foes.map(|foe| (foe.id, [foe.x, foe.lift + 1., foe.z])).collect()
         };
         let driver = run.gunners().into_iter().find(|(_, gunner)| gunner.car == car.id);
+        if fast {
+            let under = |_: &Run, foe: &Enemy| {
+                let there =
+                    foe.hurt <= 0. && (foe.lift - car.y).abs() < 1.6 && car.covers(foe.x, foe.z, girth(foe.kind));
+                if there { CRUSHES } else { 0. }
+            };
+            match driver {
+                Some((seat, _)) => run.as_commander(seat, |run| self.strike_lattice(run, true, &under)),
+                None => self.strike_lattice(run, false, &under),
+            }
+        }
         for (id, at) in under {
             match driver.filter(|_| side == Side::Ours) {
                 Some((seat, _)) => run.as_commander(seat, |run| {
@@ -407,10 +441,24 @@ impl Conquest {
         }
     }
 
+    /// Field repairs restore the drive train as well as the hull. A pilot keeps the same
+    /// breech, magazine, weapon temperature and directional wear on any untouched gear.
+    pub(super) fn mend_hull(&mut self, run: &mut Run, id: u32) {
+        let Some(car) = run.car(id) else { return };
+        car.hp = min(car.full, car.hp + car.full * 0.46);
+        if let Some(crew) = self.armour.crews.iter_mut().find(|crew| crew.id == id) {
+            crew.hull = car.hp;
+            if let Some(gear) = crew.gear.as_mut().or(car.roam.as_mut()) {
+                gear.condition.sides = [0.; 4];
+            }
+        }
+    }
+
     /// Whatever has lost its hull since is a wreck, and an old wreck is gone.
     fn bury(&mut self, run: &mut Run) {
         let now = run.t;
-        for crew in &self.armour.crews {
+        for index in 0..self.armour.crews.len() {
+            let crew = self.armour.crews[index];
             let Some(car) = run.car(crew.id) else { continue };
             if car.hp > 0. || !car.alive() {
                 continue;
@@ -418,11 +466,17 @@ impl Conquest {
             (car.wrecked, car.running) = (Some(now), false);
             car.halt();
             let (at, frame) = ([car.x, car.y + 1.1, car.z], car.frame);
+            self.wreck_smoke(crew.id, crew.side, [car.x, car.y, car.z]);
             run.sound_at("wreck", at[0], at[2]);
             run.burst(at, "#ffb054", 26, 8.);
             if self.won.is_none() {
                 let army = &mut self.armies[crew.side as usize];
                 army.strength = max(0., army.strength - costs(frame));
+            }
+            if self.theater.enabled {
+                run.throw_out(crew.id, |run| {
+                    run.harm(Cause::Crash, at[0], at[2], min(THROWN, max(0., run.player.hp - LEFT)));
+                });
             }
             for (seat, _) in run.gunners().into_iter().filter(|(_, gunner)| gunner.car == crew.id) {
                 run.as_commander(seat, |run| {
@@ -456,7 +510,7 @@ impl Conquest {
     /// The vehicle whose gun the player could take from where they stand.
     pub(super) fn mount(&self, run: &Run) -> Option<u32> {
         let me = [run.player.x, run.player.z];
-        let near = run.vehicles.iter().filter(|car| run.could_man(car) && self.can_board(car));
+        let near = run.vehicles.iter().filter(|car| self.available_to_command(run, car));
         near.min_by(|a, b| a.gap(me[0], me[1]).total_cmp(&b.gap(me[0], me[1]))).map(|car| car.id)
     }
 

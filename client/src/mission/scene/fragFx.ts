@@ -58,7 +58,7 @@ export function fragBurstFX(
     fire = 1 - ease((t - 0.06) / 0.39),
     force = steady ? 0.4 : 1;
   const flare = 0.17 * fire + 0.98 * pulse;
-  if (flare > 0.002) g.light(x, y + 0.53, z, '#ff9441', flare * force, 4.6 + 2.7 * pulse);
+  if (flare > 0.002) g.light(x, y + 0.53, z, '#ff9441', flare * force, 4.6 + 2.7 * pulse, 'blast');
   // Tiny lens of hot gas on ignition, followed by the main detonation.
   if (t < 0.31) {
     const d = 0.39 + 1.11 * ease(t / 0.11);
@@ -86,6 +86,10 @@ export function fragBurstFX(
   }
   // Volumetric plume. Different parcels are advected by the rising pocket,
   // then drag, buoyancy and crossflow split it into cool branches.
+  // Field smoke and foliage share a bearing. A sheltered interior keeps its gentle draught.
+  const wind = g.cam.atmosphere?.weather?.wave;
+  const east = wind?.[0] ?? 1,
+    south = wind?.[1] ?? 0;
   for (let j = 0; j < 19; j++) {
     const i = 310 + j * 7,
       a = base + j * 2.4,
@@ -95,14 +99,22 @@ export function fragBurstFX(
     if (u < 0 || u >= life) continue;
     const rise = 1 - Math.exp(-6.5 * u),
       q = u / life;
-    const r = (core ? 0.31 : 0.74 + 0.89 * rand(i + 2)) * rise;
-    const h = (core ? 0.53 : 1.73 * rand(i + 3)) * rise + u * (0.48 + rand(i + 4) * 0.72);
+    // The first hot jets clear a narrow throat. On cooling the outer lobes fold back
+    // above it. Vary their height, leaving gaps between the compacted columns.
+    const crown = ease((u - 0.15) / 0.54);
+    const r = (core ? 0.31 : 0.74 + 0.89 * rand(i + 2)) * rise * (1 - 0.24 * crown * (1 - q));
+    const h =
+      (core ? 0.53 : 1.73 * rand(i + 3)) * rise +
+      u * (0.48 + rand(i + 4) * 0.72) +
+      crown * (core ? 0.21 : j % 3 === 0 ? 1.28 : 0.42);
     const width = (core ? 2.1 : 1 + 0.66 * rand(i + 5)) * (0.25 + 0.74 * (1 - Math.exp(-17 * u)) + 0.33 * u);
     const heat = clamp(1.11 - (core ? 2.88 : 3.65) * u - 0.22 * rand(i + 6));
     const fade = ease((q - 0.15) / 0.85);
     const py = max(0.01, y + h - width * 0.23),
       pt = p(a, r, py);
-    pt[0] += 0.29 * u + 0.22 * sin(3 * u + j) * rise;
+    const drift = 0.29 * u + 0.22 * sin(3 * u + j) * rise + 0.22 * h * u * crown;
+    pt[0] += east * drift;
+    pt[2] += south * drift;
     parcel(j, heat, fade, pt, width, width * (0.88 + 0.27 * rand(i + 2)));
   }
   // A handful of short-lived directed jets under the high speed fragments.

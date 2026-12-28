@@ -49,6 +49,8 @@ export interface Lot extends XZ {
   spin: number;
   seed: number;
   broken: boolean;
+  /** Metres above the street datum, on a plot with room for its own footing. */
+  rise?: number;
 }
 export interface Lane {
   line: XZ[];
@@ -113,7 +115,7 @@ function builder(town: Town, seed: number) {
         Math.hypot(p.x, p.z) < town.radius - 1.5 &&
         town.lanes.every((lane) => offLane(lane, p.x, p.z) > lane.half + verge) &&
         !(town.square && Math.hypot(p.x - town.square.x, p.z - town.square.z) < town.square.radius),
-    ) && !town.lots.some((o) => clash(l, o, gap));
+    ) && !town.lots.some((o) => clash(l, o, o.rise ? 16 : gap));
   const put = (kind: LotKind, x: number, z: number, spin: number, gap = 1.4, verge = 1) => {
     const lot: Lot = { kind, x, z, spin, seed: seed + town.lots.length * 977, broken: false };
     if (!fits(lot, gap, verge)) return false;
@@ -123,8 +125,16 @@ function builder(town: Town, seed: number) {
   return { put };
 }
 
+/** Ground between the market plots and a detached house. Each takes a 4 m triangle's diagonal beyond its walls. */
+export const plotGap = 11.6;
+
 /** A company town: a street up from the road, a square, two lanes across it and a hall that closes the view. */
-export function planTown(seed: number, radius: number, ruined: boolean): Town {
+export function planTown(
+  seed: number,
+  radius: number,
+  ruined: boolean,
+  level?: (x: number, z: number) => number,
+): Town {
   const r = random(seed ^ 0x7a11c3);
   const R = radius,
     bend = (r() < 0.5 ? -1 : 1) * (1.5 + 2 * r()),
@@ -169,6 +179,16 @@ export function planTown(seed: number, radius: number, ruined: boolean): Town {
     const out = square.radius + 7.4;
     put(side > 0 ? 'store' : 'workshop', square.x + out, square.z, Math.PI / 2, 1, 0);
     put(side > 0 ? 'workshop' : 'store', square.x - out, square.z, -Math.PI / 2, 1, 0);
+  }
+  // The two spurs between the back and front streets can carry a house each on undisturbed high or low ground.
+  // Leave the whole bank clear before offering the rest to the rows and their kitchen gardens.
+  if (!ruined && level && radius >= 68) {
+    for (const side of [-1, 1]) {
+      const x = side * 45,
+        z = (back + fore) / 2 + (bow * x * x) / R,
+        rise = level(x, z);
+      if (rise && put('cottage', x, z, z > 0 ? Math.PI : 0, plotGap, 12)) town.lots.at(-1)!.rise = rise;
+    }
   }
   // Then every lane takes houses down both sides, as near its edge as a porch and a step allow.
   const homes = [0, 1].flatMap(() => [...town.lanes]);
@@ -279,10 +299,16 @@ export function planYard(kind: YardKind, seed: number, radius: number): Town {
   return town;
 }
 
-type Settled = { readonly kind: YardKind | LandmarkKind; readonly seed: number; readonly radius: number };
+type Settled = {
+  readonly town?: Town;
+  readonly kind: YardKind | LandmarkKind;
+  readonly seed: number;
+  readonly radius: number;
+};
 const plans = new WeakMap<Settled, Town>();
 /** The plan of the town or yard at `h`, made once: its seed settles it, and it takes several milliseconds. */
 export function planOf(h: Settled): Town {
+  if (h.town) return h.town;
   const { kind, seed, radius } = h,
     ruined = kind === 'overrun';
   let plan = plans.get(h);

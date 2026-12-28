@@ -3,7 +3,9 @@
 // a route to extraction under every order. The tests hold a few regions to it and `sweep.ts` hundreds.
 import assert from 'node:assert/strict';
 import { deploy, missionTypes } from '../../client/src/mission/operations/deployments.ts';
-import { distance } from '../../client/src/mission/operations/land.ts';
+import { pavingProfile } from '../../client/src/mission/operations/lanes.ts';
+import { deckDepth } from '../../client/src/mission/operations/decks.ts';
+import { distance, step } from '../../client/src/mission/operations/land.ts';
 import type { Region } from '../../client/src/mission/operations/regions.ts';
 import { planRoute } from '../../client/src/mission/operations/route.ts';
 
@@ -62,7 +64,8 @@ export function checkRegion(op: Region): { clearance: number; grade: number } {
 
   let clearance = Infinity,
     steepest = 0;
-  op.roads.forEach(({ line, minor, from, to, street }, index) => {
+  op.roads.forEach((road, index) => {
+    const { line, minor, from, to, street } = road;
     for (const [p, id] of [
       [line[0]!, from],
       [line.at(-1)!, to],
@@ -70,19 +73,35 @@ export function checkRegion(op: Region): { clearance: number; grade: number } {
       const node = op.nodes[id]!;
       assert.ok(distance(p, node) < 1e-6 && p.y === node.y, 'a road starts and ends where it says');
     }
-    const deck = line.filter((p) => p.bridge);
-    if (deck.length) {
+    for (let i = 0; i < line.length; i++) {
+      const first = line[i]!;
+      if (!first.bridge) continue;
       assert.equal(planRoute(op, 'drive', index).legs.length, 3, 'a way round each crossing');
-      assert.ok(
-        deck.every((p) => p.y === deck[0]!.y),
-        'a bridge is level',
-      );
-      // Where a road meets two flows of lava far apart, only the dry middle of it may be bridged.
-      if (op.shape !== 'Lava branches')
-        assert.ok(
-          deck.some((p) => land(p.x, p.z) < op.water),
-          'a bridge stands over water',
-        );
+      let gap = 0;
+      const start = i;
+      while (line[i]?.bridge) {
+        const p = line[i++]!;
+        assert.equal(p.y, first.y, 'a bridge is level');
+        gap = Math.max(gap, p.y - land(p.x, p.z));
+      }
+      assert.ok(i - start >= 2, 'a deck needs two stations');
+      // Dry viaducts and crossings over water or lava all need exposed space
+      // below the slab. Test each span separately, including lava branches.
+      assert.ok(gap > deckDepth, 'a bridge has clearance below its deck');
+    }
+    if (!street) {
+      // Check the rendered edges as well as the road centre and nominal
+      // widths below. Highway approaches flare to 6.25 m and taper at decks.
+      const { samples, start, end } = pavingProfile(road, op.seed, index, op);
+      for (let i = start + 1; i < end; i++) {
+        const a = samples[i - 1]!,
+          b = samples[i]!;
+        for (const side of [-1, 1]) {
+          const [x, y, z] = a.p(side < 0 ? -a.left : a.right);
+          const [u, v, w] = b.p(side < 0 ? -b.left : b.right);
+          clearance = Math.min(clearance, y - land(x, z), v - land(u, w), (y + v) / 2 - land((x + u) / 2, (z + w) / 2));
+        }
+      }
     }
     const half = minor ? 3.5 : 5;
     const at = (i: number, out: number) => {
@@ -117,9 +136,17 @@ export function checkRegion(op: Region): { clearance: number; grade: number } {
       );
     trail.slice(1).forEach((b, i) => {
       const a = trail[i]!,
-        rise = Math.abs(land(a.x, a.z) - land(b.x, b.z));
-      assert.ok(Math.min(land(a.x, a.z), land(b.x, b.z)) > 0, 'a footpath is dry');
-      assert.ok(rise <= 0.8501 * distance(a, b), 'a footpath can be climbed');
+        y = land(a.x, a.z),
+        h = land(b.x, b.z);
+      const mid =
+        Math.abs(b.x - a.x) === step && Math.abs(b.z - a.z) === step
+          ? land((a.x + b.x) / 2, (a.z + b.z) / 2)
+          : (y + h) / 2;
+      assert.ok(Math.min(y, h, mid) > op.water, 'a footpath is dry');
+      assert.ok(
+        2 * Math.max(Math.abs(mid - y), Math.abs(h - mid)) <= 0.8501 * distance(a, b),
+        'a footpath can be climbed',
+      );
     });
   }
   return { clearance, grade: steepest };

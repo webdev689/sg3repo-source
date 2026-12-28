@@ -19,6 +19,7 @@ import { boostState } from './boostGauge.ts';
 import { boostTint } from '../../platform/ordnance.ts';
 import { toolUp, yardGuide } from '../repairs.ts';
 import { strikeLabel, throwEnabled } from './gear.ts';
+import { orbitalsCover } from './quickOrbitals.ts';
 import { clamp, pi } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { carriedHeavy, isHeavy } from '../../rules/ordnance.ts';
@@ -74,8 +75,10 @@ function arrived() {
   const { current, ready } = navigation(run, -1, !!profile.drill);
   return ready || !!current;
 }
-/** The buttons of this moment. */
-export const touchButtons = (): Button[] => {
+/** The buttons of this moment, but for those that an open list of orbitals covers. */
+export const touchButtons = (orbitalsOpen = false): Button[] =>
+  buttons().filter((button) => !orbitalsOpen || !orbitalsCover({ ...run, profile }, edge, ...spot(button), button[3]));
+const buttons = (): Button[] => {
   const arr: Button[] = [['II', 733, 79, 18, 'pause']];
   const phase = run && rescueStep(run);
   // A lift, set-down or blast hides the movement controls; Pause stays, as Esc and Start still pause then.
@@ -158,7 +161,7 @@ export function moveStick() {
 }
 
 /** The move stick and the buttons. */
-export function touchHud() {
+export function touchHud(orbitalsOpen = false) {
   const phase = rescueStep(run);
   const disk = (x: number, y: number, r: number, t: string, jet = 0, ready = false) => {
     ctx.fillStyle = t === 'BOOST' && !jet ? '#133858e8' : ready ? '#124347de' : 'rgba(7,17,26,.6)';
@@ -190,9 +193,9 @@ export function touchHud() {
   }
   // A 32px cell groups alternate controls a few pixels apart, such as USE, CAST and OUT.
   // Replacing the label there never leaves a ghost over the next action. Input still uses spot().
-  const buttons = touchButtons();
-  const casting = buttons.some(([name]) => name === 'CAST');
-  for (const b of buttons) {
+  const shown = touchButtons(orbitalsOpen);
+  const casting = shown.some(([name]) => name === 'CAST');
+  for (const b of shown) {
     const [x, y] = spot(b);
     const [t] = b;
     const jet = t === 'BOOST' && run.ride ? (run.vehicles?.find(({ id }) => id === run.ride!.id)?.roam?.jet ?? 0) : 0;

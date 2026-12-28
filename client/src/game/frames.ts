@@ -1,3 +1,4 @@
+import { fieldPace } from '../mission/fieldPace.ts';
 import type { FrameGuard } from '../gpu/frameGuard.ts';
 
 /** A frame's parts, run in order: the canvas sized to the page's latest view, first, so a step that fails each frame
@@ -51,6 +52,7 @@ export function startFrames(
     const pace = most();
     if (pace !== null && now - last < 1000 / pace - EARLY_MS) return void ask(frame);
     last = now;
+    fieldPace.sample(now, pace);
     meter?.start(now);
     guard.run(() => parts.resize());
     guard.run(() => parts.step(now));

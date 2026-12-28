@@ -3,6 +3,7 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import type { VehicleState } from '../../rules/vehicles.ts';
 import type { G, Model, Point } from '../render/g.ts';
+import { distantArmour } from './vehicleLod.ts';
 
 registerHooks({
   resolve(specifier, context, next) {
@@ -38,6 +39,33 @@ const parked: VehicleState = {
   wrecked: null,
   roam: { arms: 'roof', springs: [0, 0, 0, 0], sides: [0, 0, 0, 0], dirt: 0, service: 0, crew: 0 },
 } as unknown as VehicleState;
+
+test('army vehicles change detail with projected scale but keep the local, close and sighted rigs intact', () => {
+  const far = { ...parked, z: -120 };
+  for (const [visualTier, limit] of [
+    [0, 17],
+    [1, 13],
+    [2, 9],
+  ] as const) {
+    const cam = { x: parked.x, y: 2, z: 11, yaw: 0, pitch: 0, visualTier };
+    let k = limit - 0.01;
+    const view = { cam, project: (x: number, y: number, z: number) => ({ x, y, depth: cam.z - z, k }) };
+    assert.equal(distantArmour(view, parked, undefined), false);
+    assert.equal(distantArmour(view, far, far.id), false);
+    assert.equal(distantArmour(view, { ...far, frame: 'mastiff' }, undefined), false);
+    for (const frame of ['panther', 'meerkat'] as const) {
+      const car = { ...far, frame };
+      k = limit - 0.01;
+      assert.equal(distantArmour(view, car, far.id + 1), true);
+      k = limit * 1.1;
+      assert.equal(distantArmour(view, car, undefined), true, 'a step nearer and back changes nothing');
+      k = limit * 1.13;
+      assert.equal(distantArmour(view, car, undefined), false);
+      k = limit;
+      assert.equal(distantArmour(view, car, undefined), false);
+    }
+  }
+});
 
 /** Which way each wheel's top points, by the mesh it is. */
 function tops(car: Partial<VehicleState>) {

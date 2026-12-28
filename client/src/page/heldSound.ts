@@ -54,13 +54,13 @@ export class HeldSounds {
       release(held, t, 0.25);
       this.playing.delete(id);
     }
-    for (const { id, voice, gain, pan, rate, cut } of sounds) {
+    for (const { id, voice, gain, pan, rate, cut, bus } of sounds) {
       const { recording, rate: own = 1 } = soundOf(voice);
       const sample = recording ? bank.peek(recording) : builtLoop(audio, voice);
       // One still loading joins as soon as it is ready.
       if (!sample) continue;
       const level = effectGain(voice, sample) * gain;
-      const held = this.playing.get(id) ?? this.start(audio, busOfHeld(buses, voice), sample, pan, t, cut);
+      const held = this.playing.get(id) ?? this.start(audio, busOfHeld(buses, voice, bus), sample, pan, t, cut);
       this.playing.set(id, held);
       held.gain.gain.setTargetAtTime(level, t, FOLLOW);
       held.pan.setTargetAtTime(pan, t, FOLLOW);

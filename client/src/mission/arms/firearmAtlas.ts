@@ -2,7 +2,7 @@
 // a view of it for each sight. Only the chosen gun's sheet is decoded, in the finish it wears.
 import type { WeaponSkin } from '../../../../shared/armory.ts';
 import { skinned } from '../../platform/armory.ts';
-import { prepareReflex, type Reflex } from './reflex.ts';
+import { prepareReady, type ReadyPlate } from './readyPlate.ts';
 import { artTable, retryMs } from '../fetch.ts';
 
 /** A tile of the gun's sheet, and where it stands on the 192 × 108 cel. */
@@ -62,7 +62,7 @@ const coated = new WeakMap<ImageBitmap, Partial<Record<WeaponSkin, ImageBitmap>>
 let atlas: GunAtlas | undefined;
 type Chosen = { weapon: string; finish: WeaponSkin | undefined };
 /** The chosen gun's sheet in the finish it wears, once it is decoded. */
-export let active: (Chosen & { sheet: ImageBitmap; at: Gun['at']; reflex: Reflex }) | undefined;
+export let active: (Chosen & { sheet: ImageBitmap; at: Gun['at']; ready: ReadyPlate | undefined }) | undefined;
 
 export function lookup(weapon: string, sight: number): Firearm | undefined {
   const views = atlas?.[weapon]?.views;
@@ -139,12 +139,21 @@ async function decode(art: GunAtlas) {
       const plain = await image(gun.sheet);
       const sheet = finish ? coat(plain, ownBoxes(gun), finish) : plain;
       if (finish) plain.close();
-      active = { weapon, finish, sheet, at: gun.at, reflex: prepareReflex(sheet, gun) };
+      active = { weapon, finish, sheet, at: gun.at, ready: prepareReady(sheet, gun) };
     }
   } finally {
     decoding = false;
   }
 }
+/** An offline field study owns a fresh worker with one staged gun and no inventory screen. */
+export async function primeFirearm(data: GunAtlas, weapon: string) {
+  if (atlas || decoding || !data[weapon]?.views[0]) throw new Error('Expected a fresh worker with its field weapon');
+  atlas = data;
+  requested = { weapon, finish: undefined };
+  await decode(data);
+  return data[weapon].views[0];
+}
+
 /** The gun's view for the sight, once its sheet is decoded in `finish`. */
 export function selectView(weapon: string, sight: number, finish?: WeaponSkin) {
   const view = lookup(weapon, sight);

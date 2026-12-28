@@ -223,3 +223,47 @@ test('a commander is told what their own took down, whether any of it came back 
     'nor is anything said of one with no crew',
   );
 });
+
+test('the room forwards only fresh simulation evidence, independently of launch damage and fleet assignment', async () => {
+  const survey = { hour: 9, cycle: 2 };
+  const sides = { ours: 'Jovian', theirs: 'Crimson', attacks: true, garrison: null, scars: 0xabcdef, survey } as const;
+  const reports: Fought[] = [];
+  const count = (flight: Fought) => {
+    reports.push(flight);
+    return Promise.resolve({ moved: 0.1, bar: 0.6 });
+  };
+  const tell = (changes: Partial<Result>, contest = true) => {
+    const mission: Planned = {
+      ...planned,
+      kind: contest ? 'conquest' : 'open',
+      cause: { front: 8, sides: contest ? sides : null },
+    };
+    const start = { planned: mission, number: 1, seed: 1, manifest: '{}', ground: '', soldiers: [], names: [] };
+    return countFor(
+      { count },
+      (delay, fire) => realClock.after(delay, fire),
+      start,
+      { id: String(reports.length), pledges: ['Jovian'], voters: [] },
+      { ...result, ...changes },
+    );
+  };
+  await tell({ heldPosts: 3, fieldReport: 64 });
+  await tell({ heldPosts: 0, fieldReport: 0 });
+  await tell({ heldPosts: 31 });
+  await tell({ heldPosts: 32, fieldReport: 1 });
+  await tell({ heldPosts: 4, fieldReport: 9999 });
+  await tell({ heldPosts: 3, fieldReport: 64 }, false);
+  await tell({ heldPosts: 3, fieldReport: 64, primary: false });
+  assert.deepEqual(
+    reports.map(({ battle }) => battle),
+    [
+      { held: 3, report: 64, survey },
+      { held: 0, report: 0, survey },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ],
+  );
+});

@@ -32,14 +32,24 @@ test('the flight survey carries the actual peaks and aerials beyond the Chain Ri
   }
   const high = peaksOf(land);
 
-  // On the original departure this ridge was outside the playable survey. The summit inside it exceeds i16 cm.
-  assert.ok(region.height(252, -292) > 380 && high(252, -292) >= region.height(252, -292));
+  // The crest lies beyond the return area to the east. The highest vertex within
+  // the mission travels in the fine signed-centimetre grid, including its margin.
+  const summit = region.height(-472, 140);
+  assert.ok(summit > 320 && high(-472, 140) >= summit);
   const peak = heights.reduce((best, y, i) => (y > heights[best]! ? i : best), 0);
-  const { x, z } = made.plan.ground.place(peak);
-  assert.ok(heights[peak]! > 327.67 && high(x, z) >= heights[peak]!);
+  const offset = (Math.floor(peak / side) + margin) * along + (peak % side) + margin;
+  const packet = new DataView(land.buffer, land.byteOffset, land.byteLength);
+  assert.equal(Math.round(heights[peak]! * 100), 25_865, 'the surveyed crest inside the mission, in centimetres');
+  assert.equal(packet.getInt16(24 + 2 * offset, true), Math.round(heights[peak]! * 100));
   const relay = region.sites.find(({ kind }) => kind === 'relay')!;
   const [u, y, v] = siteFrame(relay.x, relay.y, relay.z, relay.angle, region.seed + relay.id * 1111).p(0, 37, -11);
   assert.ok(high(u, v) >= y, 'the tip of the suspended aerial');
+
+  // Continue to cover the exceptional case of an older oversized summit.
+  const tall = region.heights.slice();
+  tall[(tall.length - 1) / 2] = 391.25;
+  const inside = flightGround({ ...region, heights: tall }, [-32, -32, 32, 32], [], { fixed: [], open: [] });
+  assert.equal(inside[34 * 68 + 34], 392);
 
   // Force a single steep peak on a backdrop vertex 480 m past an edge. The full adjacent triangle counts.
   const edge = region.radius;

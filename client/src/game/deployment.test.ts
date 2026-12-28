@@ -193,6 +193,8 @@ test('the soldier of the file lands as deployed, and a player with none lands ar
 
 test('a soldier who falls can go again on whole ground, and leaving ends it', () => {
   const { mission, first } = landed();
+  const full = first.run.hold!.core.full;
+  assert.equal(first.run.hold!.core.hp, full);
   const { run, events } = until(mission, {}, (step) => !!step.run.hold!.outcome);
   assert.equal(run.hold!.outcome, 'down');
   assert.ok(
@@ -204,10 +206,17 @@ test('a soldier who falls can go again on whole ground, and leaving ends it', ()
     'it wrote to the file',
   );
   const over = overOf(run);
-  assert.deepEqual([over.how, 'machine' in over && over.machine, over.seconds], ['down', 100, run.hold!.t]);
+  // On this ground the attackers reach the machine before the soldier falls.
+  assert.ok(run.hold!.core.hp < full);
+  assert.notEqual(run.hold!.core.struck, null);
+  const remaining = Math.ceil((run.hold!.core.hp / full) * 100);
+  assert.ok(remaining > 0 && remaining < 100);
+  assert.deepEqual([over.how, 'machine' in over && over.machine, over.seconds], ['down', remaining, run.hold!.t]);
   const again = mission.tick({ acts: [{ retry: false }] })!;
   assert.notEqual(again.odds, first.odds);
   assert.equal(again.run.hold!.phase, 'ready');
+  assert.equal(again.run.hold!.core.hp, full);
+  assert.equal(again.run.hold!.core.struck, null);
   assert.equal(again.run.p.hp, 100);
   assert.equal(mission.tick({ acts: [{ title: false }] }), undefined);
 });
@@ -369,4 +378,11 @@ test('the expedition drill can hold a seed fixed between planets, and a named la
   const named = askedMission('?operation=expedition&seed=3&planet=mire&at=tern/south-cut')!;
   assert.equal(named.province.id, 'tern');
   assert.equal(named.at, 'tern/south-cut');
+});
+
+test('the offline battle selector is scoped to Conquest', () => {
+  assert.equal(askedMission('?operation=conquest&battle=total-war&seed=3')?.battle, 5);
+  assert.equal(askedMission('?operation=conquest&battle=three-way&at=juniper/sower-fen')?.battle, 6);
+  assert.equal(askedMission('?operation=open&battle=siege&seed=3')?.battle, undefined);
+  assert.equal(askedMission('?operation=conquest&battle=invalid&seed=3')?.battle, undefined);
 });

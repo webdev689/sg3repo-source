@@ -3,7 +3,7 @@ import type { Contact } from '../hostiles/hostiles.ts';
 import type { Picture } from '../render/g.ts';
 import type { Host, Kind } from '../run.ts';
 import { Hostiles } from './elsewhere.ts';
-import { field, g, prefs } from './frame.ts';
+import { field, g, prefs, run } from './frame.ts';
 import { grade, groundDig, footed, sloping, under } from './level.ts';
 import { bulwarkTime, cos, ease, enemySize, sin } from './shared.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
@@ -70,6 +70,9 @@ export function creature(
     grounded ? (field ? footed(x, z, y + 0.125, 1.4) : y + 0.125) : body && !thrown ? under(body, x, z, y) : undefined,
     false,
     body && ordealOf(body),
+    body && body.hp > 0 && !prefs.steady && k !== 'soldier' && k !== 'nest'
+      ? (k === 'bulwark' ? 0.16 : 0.085) * (1 + sin(run.t * 3.1 + body.id * 1.9)) + 0.29 * ease(body.hurt / 0.16)
+      : 0,
   );
   if (sliced && body && (k === 'husk' || k === 'skitter')) severedPart(k, body, sliced, posed);
 }

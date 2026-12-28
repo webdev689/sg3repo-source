@@ -1,4 +1,4 @@
-// What the rules write of the ordnance a commander calls: the four pieces brought, the strikes at work, what burns,
+// What the rules write of the ordnance a commander calls: personal and field calls, the strikes at work, what burns,
 // what a body went through, and each thing that happened, in the order it did.
 
 /** The guns a commander calls down, carried beside the primary until the next one is taken. */

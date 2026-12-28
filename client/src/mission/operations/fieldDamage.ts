@@ -1,8 +1,8 @@
 // The region supplies positions, the rules own contacts, support collapse and cuts. Order changes keep the same
 // area's damage.
 import { basis, zoom } from '../render/geometry.ts';
-import type { G, Camera, Point, Colour, Usage } from '../render/g.ts';
-import { cutBounds, cutsInto, depthOf } from '../scene/fragments.ts';
+import type { FieldG, G, Camera, Point, Colour, Usage } from '../render/g.ts';
+import { cutBounds, cutsInto, depthOf, sameCut } from '../scene/fragments.ts';
 import type { Crater } from '../../rules/ordnance.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
 import { firm, interiorPart, lotOf, standsAt, type InteriorPart, type Solid, type Stage } from './breakable.ts';
@@ -11,6 +11,9 @@ import type { XZ } from './land.ts';
 import { strewn } from './outcrops.ts';
 import { siteFrame } from './siteKit.ts';
 import { gapTo, type Landmark, type Outskirt, type Region } from './regions.ts';
+import { Ruts } from '../ordnance/ruts.ts';
+import { Brush } from '../ordnance/kit.ts';
+import { SurfaceTraces, type TraceFeed } from './surfaceTraces.ts';
 import { planOf } from './townPlan.ts';
 
 type Geometry = { id: string; x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
@@ -21,6 +24,7 @@ export type FieldPart = Geometry &
     built?: Built;
     hoist?: true;
     glass?: true;
+    overhead?: true;
   };
 type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
 export type Cut = Crater;
@@ -49,7 +53,7 @@ export const solidKind = { shell: 0, bay: 1, rail: 2, piece: 3, deck: 8 } as con
 export function partCode(part: FieldPart, survey = false) {
   if (part.hoist && !survey) return 9;
   if (part.stair) return (part.kind === 'piece' && !survey ? 6 : 4) + Number(part.stair < 0);
-  return solidKind[part.built && survey ? 'shell' : part.kind];
+  return part.overhead ? 10 : solidKind[part.built && survey ? 'shell' : part.kind];
 }
 /** Whether a solid is there before anything has broken: a ruin is not. */
 export const standsWhole = ({ built }: FieldPart) => !built || standsAt(built.stages, 0);
@@ -72,7 +76,9 @@ export const barricade = (
     };
   });
 
-export function fieldParts(op: Region): FieldPart[] {
+export function fieldParts(
+  op: Pick<Region, 'landmarks' | 'outskirts' | 'sites' | 'height' | 'roadDistance'>,
+): FieldPart[] {
   const pieces: FieldPart[] = [];
   const row = (name: string, x: number, y: number, z: number, angle: number) =>
     void pieces.push(...barricade(name, x, () => y, z, angle));
@@ -86,7 +92,7 @@ export function fieldParts(op: Region): FieldPart[] {
       const yaw = -h.angle - mirror * lot.spin;
       const raise = (solid: Solid, part: Pick<FieldPart, 'id' | 'kind' | 'built'>) => {
         const [u, v, w, d, base, top] = solid;
-        const [x, y, z] = p(lot.x + u * cos - v * sin, (base + top) / 2, lot.z + u * sin + v * cos);
+        const [x, y, z] = p(lot.x + u * cos - v * sin, (lot.rise ?? 0) + (base + top) / 2, lot.z + u * sin + v * cos);
         pieces.push({
           ...part,
           x,
@@ -97,7 +103,7 @@ export function fieldParts(op: Region): FieldPart[] {
           h: top - base,
           yaw,
           paint: 0x858581,
-          ...interiorPart(of, solid, h.y),
+          ...interiorPart(of, solid, h.y + (lot.rise ?? 0)),
         });
       };
       if (!breaks) return firm(lot).forEach((part, n) => raise(part, { id: of + '-' + n, kind: 'shell' }));
@@ -158,20 +164,12 @@ export function digs(op: Region, x: number, z: number, height = op.height(x, z))
 /** The seconds after which nothing of what broke still moves, and how far from it, in metres, any of it may lie. */
 const SETTLED = 6,
   STREWN = 30;
-/** Whether a crater is as it was: a second blast in its place deepens it. */
-export const sameCut = (a: Cut, b: Cut) =>
-  a.x === b.x &&
-  a.z === b.z &&
-  a.depth === b.depth &&
-  a.radius === b.radius &&
-  a.tx === b.tx &&
-  a.tz === b.tz &&
-  a.lip === b.lip;
 /** A crater told apart from any other, and from itself once it is deeper. */
 const cutKey = ({ x, z, radius, depth, tx, tz, lip }: Cut) => [x, z, radius, depth, tx, tz, lip].join();
 
 /** What `parts` of a region and its soil have lost, as it is drawn. The rules own what breaks: `take` hears it. */
 export class FieldWear {
+  readonly traces: SurfaceTraces;
   readonly parts: readonly FieldPart[];
   readonly region: Region;
   protected readonly changed = new Map<string, Changed>();
@@ -180,6 +178,7 @@ export class FieldWear {
   /** What was hit, with the craters that what fell from it may lie in. */
   protected readonly effects = new Map<number, { e: ImpactArt; at: number; pits: string }>();
   private readonly tiles = new Map<number, Dug>();
+  private readonly channels = new Map<number, Dug>();
   private readonly cover = new Map<number, Dug>();
   private readonly railRows: readonly FieldPart[];
   protected groundEffects: { e: ImpactArt; at: number }[] = [];
@@ -190,11 +189,19 @@ export class FieldWear {
   constructor(region: Region, parts: readonly FieldPart[] = fieldParts(region)) {
     this.region = region;
     this.parts = parts;
+    this.traces = new SurfaceTraces(region, this.grade);
     this.railRows = this.parts.filter((p) => p.kind === 'rail');
   }
   reset() {
+    this.traces.reset();
+    this.mend();
+  }
+  /** Whole again before a correction is taken. Who walked, drove and bled here stays on the ground. */
+  mend() {
+    this.traces.clear();
     this.effects.clear();
     this.tiles.clear();
+    this.channels.clear();
     this.cover.clear();
     this.changed.clear();
     this.down.clear();
@@ -215,8 +222,13 @@ export class FieldWear {
     return built ? standsAt(built.stages, this.stage(built.of)) : this.hp(id) > 0;
   }
   grade = (x: number, z: number) => this.region.height(x, z) - depthOf(this.craters, x, z);
+  /** Walkers and shots under a bridge meet the excavated bed. The deck is a separate solid. */
+  bed = (x: number, z: number) => this.region.bed(x, z) - depthOf(this.craters, x, z);
   tileKey(id: number) {
     return this.tiles.get(id)?.key ?? '';
+  }
+  streamKey(id: number) {
+    return this.channels.get(id)?.key ?? '';
   }
   tileCuts(id: number) {
     return this.tiles.get(id)?.cuts;
@@ -226,8 +238,10 @@ export class FieldWear {
   }
   /** The damage as the rules have it at `time`. */
   take(snap: Snapshot, time: number) {
-    let shows =
+    const changedSoil =
       snap.craters.length !== this.craters.length || snap.craters.some((c, i) => !sameCut(c, this.craters[i]!));
+    let shows = changedSoil;
+    if (changedSoil) this.traces.excavate(snap.craters, time);
     for (const hit of snap.parts) {
       const part = this.parts[hit.id]!,
         prev = this.changed.get(part.id);
@@ -237,6 +251,8 @@ export class FieldWear {
       const y = part.y - part.h / 2 + hit.scar;
       const c = snap.contact;
       const pt: Point = c?.id === hit.id ? [c.x, c.y, c.z] : [part.x, y, part.z];
+      if (!hit.hp && !part.glass) this.traces.mark('rubble', pt[0], pt[2], 1.1, time, hit.id, true);
+      if (!hit.hp && part.id.startsWith('overrun-')) this.traces.mark('lattice', pt[0], pt[2], 2.7, time, hit.id, true);
       this.effects.set(hit.id, {
         pits: '',
         at: time,
@@ -259,8 +275,18 @@ export class FieldWear {
       this.down.set(of, { stage, was, at, dx, dz });
       this.shed(id, was, stage, { at, dx, dz });
     }
-    this.craters = snap.craters;
+    if (changedSoil) this.retile(snap.craters);
+    for (const effect of this.effects.values()) {
+      const { x, z } = effect.e,
+        near = this.craters.filter((cut) => cutsInto(cut, x - STREWN, z - STREWN, x + STREWN, z + STREWN));
+      effect.pits = near.map(cutKey).join('/');
+    }
+    if (shows) this.version++;
+  }
+  private retile(craters: readonly Cut[]) {
+    this.craters = craters;
     this.tiles.clear();
+    this.channels.clear();
     this.cover.clear();
     // A bare rubble surface has no province. Only wet outcrops strew seedlings beyond their
     // own tile. All surfaces need one 40 cm step for the last triangle.
@@ -283,14 +309,11 @@ export class FieldWear {
           }
       };
       mark(this.tiles, 128, reach);
+      // A section belongs to its upstream tile. Its four-metre step, bank and splash
+      // fan can sample the grade across either edge or across a corner.
+      mark(this.channels, 128, { west: 12, east: 12, across: 12 });
       mark(this.cover, 64, within);
     }
-    for (const effect of this.effects.values()) {
-      const { x, z } = effect.e,
-        near = this.craters.filter((cut) => cutsInto(cut, x - STREWN, z - STREWN, x + STREWN, z + STREWN));
-      effect.pits = near.map(cutKey).join('/');
-    }
-    if (shows) this.version++;
   }
   /** Sample the actual lost surfaces from bottom to top. A sill breaks out at the window, then higher
    * plates and a last section of roof follow, without spraying the whole intact building from its centre. */
@@ -312,6 +335,10 @@ export class FieldWear {
     for (let i = 0; i < count; i++) {
       const index = lost[Math.round((i * (lost.length - 1)) / Math.max(1, count - 1))]!;
       const piece = this.parts[index]!;
+      if (!i) {
+        this.traces.mark('rubble', piece.x, piece.z, 1.8, at, index, true);
+        if (of.startsWith('overrun-')) this.traces.mark('lattice', piece.x, piece.z, 2 + now * 0.6, at, index, true);
+      }
       this.effects.set(index, {
         pits: '',
         at: at + i * 0.085,
@@ -335,6 +362,7 @@ export class FieldWear {
     steady: boolean,
     visible: (x: number, z: number, r: number, y: number, h: number) => Usage | undefined,
   ) {
+    this.traces.draw(g, time, visible);
     // One static buffer per row. Losing a bearing must not rebuild the
     // intact barricades in other yards or draw distant rows behind the eye.
     for (let i = 0; i < this.railRows.length; i += 4) {
@@ -395,12 +423,32 @@ export class FieldWear {
  *  buildings stand whole and never come down. */
 export class FieldDamage extends FieldWear {
   private readonly door: Door;
+  private ruts?: Ruts;
+  private brush?: Brush;
+  private driven = -Infinity;
+
+  /** The survey has a real driven Panther but no mission strike queue. Reuse its wheel spray and thrown gravel. */
+  drive(g: FieldG, { vehicles, t }: Pick<TraceFeed, 'vehicles'> & { t: number }, steady: boolean) {
+    if (!g.strikes || !vehicles?.length || steady) return;
+    if (!this.brush || this.brush.layer !== g.strikes) {
+      this.brush = new Brush(g.strikes);
+      this.ruts = new Ruts(this.brush, this.grade);
+    }
+    this.brush.wind = g.cam.atmosphere?.weather?.wave;
+    const dt = t - this.driven;
+    if (dt < 0 || dt > 1) this.ruts!.reset();
+    this.driven = t;
+    this.ruts!.drive(vehicles, t, Math.min(0.1, dt));
+    this.ruts!.draw(t);
+  }
   constructor(region: Region, engine: WebAssembly.Instance) {
     super(region, fieldParts(region).filter(standsWhole));
     this.door = engine.exports as unknown as Door;
     this.reset();
   }
   override reset() {
+    this.ruts?.reset();
+    this.driven = -Infinity;
     this.door.field_clear();
     for (const p of this.parts)
       if (!this.door.field_part(p.x, p.y, p.z, p.w, p.h, p.d, p.yaw, partCode(p, true)))
@@ -442,7 +490,7 @@ export class FieldDamage extends FieldWear {
     const point = (n: number): Point => [cam.x + dir[0] * n, cam.y + dir[1] * n, cam.z + dir[2] * n];
     const clear = (n: number) => {
       const [x, y, z] = point(n);
-      return y - Math.max(0, this.grade(x, z));
+      return y - Math.max(0, this.bed(x, z));
     };
     const reach = action === 'ram' ? 3.25 : 900;
     let end = reach,

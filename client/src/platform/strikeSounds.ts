@@ -5,6 +5,8 @@ import sheet from './sounds.json' with { type: 'json' };
 /** A sound that goes on for as long as what makes it, by the sheet's name `voice`; `id` tells it from others alike. */
 export interface HeldSound {
   readonly id: string;
+  /** A distant source borrowed from another sound family follows the ambience control. */
+  readonly bus?: 'ambience';
   readonly voice: string;
   /** How much of its own level, and how many times its own speed. */
   readonly gain: number;
