@@ -2,6 +2,7 @@
 //! the intake shutter. The freight circuit is independent of the damaged equipment.
 use super::{Exit, Expedition, Point, Run, Solid, Writer};
 use crate::maths::{hypot, max, min};
+use alloc::boxed::Box;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Job {
@@ -28,7 +29,7 @@ pub(super) struct Incident {
 }
 
 impl Incident {
-    pub(super) fn plan(seed: u32, panel: Option<Point>) -> Self {
+    pub(super) fn plan(seed: u32, panel: Option<Point>) -> Box<Self> {
         let contract = super::contract::Contract::plan(seed, panel);
         let job = if panel.is_none() || contract.kind != 0 {
             Job::Standard
@@ -40,7 +41,14 @@ impl Incident {
                 _ => Job::Standard,
             }
         };
-        Self { contract, job, panel, next: 7. + f64::from(seed % 9), sound: (seed % 6) as usize, ..Self::default() }
+        Box::new(Self {
+            contract,
+            job,
+            panel,
+            next: 7. + f64::from(seed % 9),
+            sound: (seed % 6) as usize,
+            ..Self::default()
+        })
     }
 
     pub(super) fn write(&self, out: &mut Writer<'_>, t: f64) {

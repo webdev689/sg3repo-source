@@ -76,12 +76,12 @@ impl Spoor {
                 out.number("radius", radius);
                 out.close("}");
             }
-            if let Maneuver::Feed(until, Some(Tether { from: [u, v], at: [x, z], body })) = self.maneuver {
+            if let Maneuver::Feed(until, Some(Tether { from: [from_x, from_z], at: [x, z], body })) = self.maneuver {
                 out.open("tether", "{");
                 out.number("x", x);
                 out.number("z", z);
-                out.number("fromX", u);
-                out.number("fromZ", v);
+                out.number("fromX", from_x);
+                out.number("fromZ", from_z);
                 out.flag("feeding", body.is_some());
                 out.number("clock", until - foe.t);
                 out.close("}");
@@ -143,7 +143,9 @@ impl Run {
             other.id != foe.id
                 && other.hp > 0.
                 && other.t >= 0.
-                && other.spoor.is_some_and(|s| !s.sleeping() && !matches!(s.entry, Entry::Falling(_) | Entry::Drop(_)))
+                && other.spoor.is_some_and(|trail| {
+                    !trail.sleeping() && !matches!(trail.entry, Entry::Falling(_) | Entry::Drop(_))
+                })
         };
         let point = |other: &Enemy| [other.x, other.lift, other.z];
         let enemy = [self.player.x, self.player.motion.height, self.player.z];

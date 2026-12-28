@@ -1,7 +1,7 @@
 //! Orders are derived from the chart. Only the authoritative room advances them.
 //! A site action carries its own id so a held key cannot pay for a different task.
 use super::{Exit, Expedition, Point, REACH, Run, Use, Writer, encounters::Beat};
-use crate::maths::hypot;
+use crate::maths::{hypot, max, min};
 
 const OUTBREAK_GAPS: [f64; 5] = [52., 46., 40., 35., 30.];
 
@@ -55,24 +55,24 @@ impl Expedition {
     // A shared list drives prompts, the wrist and objective projection. Side tasks
     // are only available after entry. No required point uses a guessed offset.
     fn tasks(&self) -> [Option<Task>; 3] {
-        let c = self.incident.contract;
+        let contract = self.incident.contract;
         let panel = self.incident.panel.unwrap_or(self.relay);
         let mut list = [None; 3];
         let mut push = |id, point| {
-            if let Some(slot) = list.iter_mut().find(|p| p.is_none()) {
+            if let Some(slot) = list.iter_mut().find(|entry| entry.is_none()) {
                 *slot = Some((id, point));
             }
         };
-        match (c.kind, c.phase) {
+        match (contract.kind, contract.phase) {
             (1, 0) => push(1, self.relay),
             (1, 1) => push(2, self.roll),
-            (1, 2) => push(3, [self.roll[0] - 4. + 8. * c.progress, self.roll[1]]),
+            (1, 2) => push(3, [self.roll[0] - 4. + 8. * contract.progress, self.roll[1]]),
             (1, 3) => push(4, self.release),
             (2, 0) => {
                 push(5, self.relay);
                 push(6, panel);
             }
-            (2, 1) => push(7, if c.mask == 1 { self.release } else { self.roll }),
+            (2, 1) => push(7, if contract.mask == 1 { self.release } else { self.roll }),
             (2, 2) => push(8, self.recorder),
             (3, 0) => push(9, panel),
             (3, 1) => push(10, self.roll),
@@ -84,9 +84,9 @@ impl Expedition {
             (4, 1) => push(14, self.release),
             (4, 2) => push(15, self.roll),
             (5, 0..=2) => {
-                for (i, p) in [self.relay, panel, self.roll].into_iter().enumerate() {
-                    if c.mask & (1 << i) == 0 {
-                        push(16 + i as u8, p);
+                for (i, point) in [self.relay, panel, self.roll].into_iter().enumerate() {
+                    if contract.mask & (1 << i) == 0 {
+                        push(16 + i as u8, point);
                     }
                 }
             }
@@ -95,33 +95,35 @@ impl Expedition {
             (6, 1) => push(21, self.release),
             (6, 2) => push(22, self.recorder),
             (7, 0..=2) => {
-                for (i, p) in [self.roll, self.release, panel].into_iter().enumerate() {
-                    if c.mask & (1 << i) == 0 {
-                        push(23 + i as u8, p);
+                for (i, point) in [self.roll, self.release, panel].into_iter().enumerate() {
+                    if contract.mask & (1 << i) == 0 {
+                        push(23 + i as u8, point);
                     }
                 }
             }
             (7, 3) => push(26, self.relay),
             (8, 0) => push(27, self.relay),
-            (8, 1..=2) => push(27 + c.phase, c.lower[usize::from(c.phase - 1)].unwrap_or(self.roll)),
+            (8, 1..=2) => {
+                push(27 + contract.phase, contract.lower[usize::from(contract.phase - 1)].unwrap_or(self.roll))
+            }
             (8, 3) => push(30, self.recorder),
             _ => {}
         }
         list
     }
     fn rescue_point(&self) -> Option<Point> {
-        let c = self.incident.contract;
-        if c.survivor || c.phase == 0 || !matches!(self.exit.phase, Exit::Locked | Exit::Ready) {
+        let contract = self.incident.contract;
+        if contract.survivor || contract.phase == 0 || !matches!(self.exit.phase, Exit::Locked | Exit::Ready) {
             return None;
         }
-        let p = if c.kind == 6 { self.roll } else { self.incident.panel? };
-        if self.tasks().into_iter().flatten().any(|(_, a)| a == p) {
+        let point = if contract.kind == 6 { self.roll } else { self.incident.panel? };
+        if self.tasks().into_iter().flatten().any(|(_, a)| a == point) {
             return None;
         }
-        Some(p)
+        Some(point)
     }
     pub(super) fn contract_offer(&self, run: &Run) -> Option<u8> {
-        let near = |p| run.drop_range(p, REACH) < REACH;
+        let near = |point| run.drop_range(point, REACH) < REACH;
         let freight = || (self.powered && !self.shortcut && near(self.release)).then_some(33);
         // A teammate on the pad can call while the rest of the crew is still crossing freight.
         if matches!(self.exit.phase, Exit::Arriving | Exit::Closing) {
@@ -130,19 +132,19 @@ impl Expedition {
         if !matches!(self.exit.phase, Exit::Locked | Exit::Ready) {
             return None;
         }
-        let c = self.incident.contract;
-        for (id, p) in self.tasks().into_iter().flatten() {
-            if near(p) {
+        let contract = self.incident.contract;
+        for (id, point) in self.tasks().into_iter().flatten() {
+            if near(point) {
                 return (id != 3).then_some(id);
             }
         }
         if self.rescue_point().is_some_and(near) {
             return Some(32);
         }
-        if c.loss > 0. && (near(self.relay) || near(self.release)) {
+        if contract.loss > 0. && (near(self.relay) || near(self.release)) {
             return Some(31);
         }
-        if c.phase > 0 && c.power == 0 && self.exit.phase == Exit::Locked {
+        if contract.phase > 0 && contract.power == 0 && self.exit.phase == Exit::Locked {
             if near(self.relay) {
                 return Some(12);
             }
@@ -264,17 +266,17 @@ impl Expedition {
         }
     }
     pub(super) fn contract_tick(&mut self, run: &mut Run, dt: f64) {
-        let mut c = self.incident.contract;
-        if c.kind == 0 {
+        let mut contract = self.incident.contract;
+        if contract.kind == 0 {
             return;
         }
-        if !c.started {
-            c.started = true;
-            if matches!(c.kind, 5 | 7) {
+        if !contract.started {
+            contract.started = true;
+            if matches!(contract.kind, 5 | 7) {
                 self.intake_on(run);
             }
         }
-        if c.kind == 8 && c.phase > 0 && c.lower[0].is_none() {
+        if contract.kind == 8 && contract.phase > 0 && contract.lower[0].is_none() {
             // Choose two real rooms in descending deck order. The sealed
             // recorder is excluded, as are all rooms behind its gate.
             let mut lows = [(f64::INFINITY, self.roll); 2];
@@ -297,32 +299,33 @@ impl Expedition {
                     }
                 }
             }
-            c.lower = [Some(if lows[1].0.is_finite() { lows[1].1 } else { self.release }), Some(lows[0].1)];
+            contract.lower = [Some(if lows[1].0.is_finite() { lows[1].1 } else { self.release }), Some(lows[0].1)];
         }
-        if c.kind == 1 && c.phase == 2 {
-            let target = [self.roll[0] - 4. + 8. * c.progress, self.roll[1]];
+        if contract.kind == 1 && contract.phase == 2 {
+            let target = [self.roll[0] - 4. + 8. * contract.progress, self.roll[1]];
             if run.at_station(target, 4.5, None).is_some() {
-                c.progress = (c.progress + dt / 10.).min(1.);
-                if c.progress >= 1. {
-                    c.phase = 3;
+                contract.progress = min(contract.progress + dt / 10., 1.);
+                if contract.progress >= 1. {
+                    contract.phase = 3;
                     run.sound_at("hatchDrag", self.roll[0], self.roll[1]);
                 }
             }
         }
-        if c.kind == 2 {
-            let goal = if c.phase == 1 { 1. } else { 0. };
-            c.flood += (goal - c.flood).clamp(-dt / 6., dt / 6.);
+        if contract.kind == 2 {
+            let goal = if contract.phase == 1 { 1. } else { 0. };
+            contract.flood += (goal - contract.flood).clamp(-dt / 6., dt / 6.);
         }
-        if c.kind == 7 && c.phase < 3 && c.hazard < 3 {
-            c.clock += dt;
+        if contract.kind == 7 && contract.phase < 3 && contract.hazard < 3 {
+            contract.clock += dt;
             let gap = OUTBREAK_GAPS[self.level];
-            if c.clock >= gap {
-                c.hazard += 1;
-                c.clock -= gap;
-                if c.mask & (1 << (c.hazard - 1)) == 0 {
+            if contract.clock >= gap {
+                contract.hazard += 1;
+                contract.clock -= gap;
+                if contract.mask & (1 << (contract.hazard - 1)) == 0 {
                     self.warn(
                         run,
-                        [self.roll, self.release, self.incident.panel.unwrap_or(self.relay)][usize::from(c.hazard - 1)],
+                        [self.roll, self.release, self.incident.panel.unwrap_or(self.relay)]
+                            [usize::from(contract.hazard - 1)],
                         Beat::Probe,
                     );
                     self.start_return(run);
@@ -330,44 +333,44 @@ impl Expedition {
             }
         }
         if self.site == 2 {
-            c.loss = (c.loss - dt).max(0.);
+            contract.loss = max(contract.loss - dt, 0.);
             if let Some(land) = &run.land {
-                if let Some(p) = land.field.broken_pane(c.seen) {
-                    c.leak = Some(p);
-                    c.loss = 20.;
+                if let Some(point) = land.field.broken_pane(contract.seen) {
+                    contract.leak = Some(point);
+                    contract.loss = 20.;
                 }
-                c.seen = land.field.broken();
+                contract.seen = land.field.broken();
             }
-            if c.loss == 20.
-                && let Some([x, z]) = c.leak
+            if contract.loss == 20.
+                && let Some([x, z]) = contract.leak
             {
                 run.sound_at("ventEast", x, z);
             }
         }
-        self.incident.contract = c;
+        self.incident.contract = contract;
     }
     pub(super) fn contract_footing(&self, at: Point, pace: f64) -> (f64, f64) {
-        let c = self.incident.contract;
-        if c.kind == 2 {
-            let pool = if c.mask == 1 { self.roll } else { self.release };
+        let contract = self.incident.contract;
+        if contract.kind == 2 {
+            let pool = if contract.mask == 1 { self.roll } else { self.release };
             if distance(at, pool) < 10. {
-                return (pace * (1. - 0.39 * c.flood), 0.);
+                return (pace * (1. - 0.39 * contract.flood), 0.);
             }
             if distance(at, self.relay) < 9. {
-                return (pace * (0.65 + 0.35 * c.flood), 0.);
+                return (pace * (0.65 + 0.35 * contract.flood), 0.);
             }
         }
-        if c.loss > 0.
-            && let Some(p) = c.leak
+        if contract.loss > 0.
+            && let Some(point) = contract.leak
         {
-            let wind = (1. - distance(p, at) / 15.).max(0.) * (c.loss / 20.);
-            return (pace * (1. - 0.22 * wind), 1.6 * wind * (p[0] - at[0]).clamp(-1., 1.));
+            let wind = max(1. - distance(point, at) / 15., 0.) * (contract.loss / 20.);
+            return (pace * (1. - 0.22 * wind), 1.6 * wind * (point[0] - at[0]).clamp(-1., 1.));
         }
         (pace, 0.)
     }
     pub(super) fn write_contract(&self, out: &mut Writer<'_>, offer: Option<Use>, _run: &Run) {
-        let c = self.incident.contract;
-        if c.kind == 0 {
+        let contract = self.incident.contract;
+        if contract.kind == 0 {
             return;
         }
         let home = (0, [self.exit.x, self.exit.z]);
@@ -382,37 +385,38 @@ impl Expedition {
             (first, pending.next())
         };
         out.open("contract", "{");
-        for (name, v) in [
-            ("kind", c.kind),
-            ("phase", c.phase),
-            ("mask", c.mask),
-            ("power", c.power),
+        for (name, value) in [
+            ("kind", contract.kind),
+            ("phase", contract.phase),
+            ("mask", contract.mask),
+            ("power", contract.power),
             ("action", main.0),
             ("alternative", other.map_or(0, |a| a.0)),
             ("offered", if let Some(Use::Site(id)) = offer { id } else { 0 }),
-            ("depth", if c.kind == 8 { c.phase.saturating_sub(1) } else { 0 }),
+            ("depth", if contract.kind == 8 { contract.phase.saturating_sub(1) } else { 0 }),
         ] {
-            out.number(name, f64::from(v));
+            out.number(name, f64::from(value));
         }
         at(out, "objective", main.1);
         if let Some(task) = other {
             at(out, "other", task.1);
         }
-        if let Some(p) = self.rescue_point() {
-            at(out, "rescue", p);
+        if let Some(point) = self.rescue_point() {
+            at(out, "rescue", point);
         }
-        if let Some(p) = c.leak {
-            at(out, "leak", p);
+        if let Some(point) = contract.leak {
+            at(out, "leak", point);
         }
-        out.flag("survivor", c.survivor);
+        out.flag("survivor", contract.survivor);
         out.flag("completed", self.exit.phase != Exit::Locked);
-        out.number("loss", c.loss);
-        out.number("progress", c.progress);
-        out.number("flood", c.flood);
+        out.number("loss", contract.loss);
+        out.number("progress", contract.progress);
+        out.number("flood", contract.flood);
         // A sealed opening keeps its slot in the schedule but cannot trigger an outbreak.
-        let next = (c.hazard..3).find(|i| c.kind == 7 && c.mask & (1 << i) == 0);
-        let clock = next.map_or(0., |i| OUTBREAK_GAPS[self.level] * f64::from(i + 1 - c.hazard) - c.clock);
-        out.number("clock", clock.max(0.));
+        let next = (contract.hazard..3).find(|i| contract.kind == 7 && contract.mask & (1 << i) == 0);
+        let clock =
+            next.map_or(0., |i| OUTBREAK_GAPS[self.level] * f64::from(i + 1 - contract.hazard) - contract.clock);
+        out.number("clock", max(clock, 0.));
         out.close("}");
     }
 }

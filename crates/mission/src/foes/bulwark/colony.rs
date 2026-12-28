@@ -9,8 +9,8 @@ use crate::tables::Kind;
 
 type Point = [f64; 2];
 
-fn span([x, z]: Point, [u, v]: Point) -> f64 {
-    hypot(&[x - u, z - v])
+fn span([x, z]: Point, [other_x, other_z]: Point) -> f64 {
+    hypot(&[x - other_x, z - other_z])
 }
 
 impl Spoor {
@@ -93,7 +93,7 @@ impl Run {
         let mut pulling = false;
         if let Some(Tether { from, at, body }) = pull {
             let corpse = body.and_then(|id| {
-                self.host.iter().position(|f| f.id == id && self.remains(f) && span([f.x, f.z], at) < 0.2)
+                self.host.iter().position(|foe| foe.id == id && self.remains(foe) && span([foe.x, foe.z], at) < 0.2)
             });
             if foe.hurt > 0. || body.is_some() && corpse.is_none() || !self.thread_clear(from, at) {
                 self.sound_at("wireSnap", at[0], at[1]);

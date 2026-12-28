@@ -14,7 +14,7 @@ impl Run {
     pub(crate) fn at_station(&self, at: [f64; 2], reach: f64, seat: Option<usize>) -> Option<&'static str> {
         let close = |body: &Player, id: Option<usize>| {
             (seat.is_none() || seat == id)
-                && id.is_none_or(|id| self.squad.as_ref().is_none_or(|s| !s.is_away(id)))
+                && id.is_none_or(|id| self.squad.as_ref().is_none_or(|squad| !squad.is_away(id)))
                 && apart([body.x, body.z], at) < reach
                 && self.reaches_from(body, [at[0], self.soil(at[0], at[1]), at[1]])
         };
@@ -23,8 +23,8 @@ impl Run {
         }
         self.squad
             .iter()
-            .flat_map(|s| &s.mates)
-            .any(|m| m.up() && close(&m.body, m.own.as_ref().map(|o| o.seat)))
+            .flat_map(|squad| &squad.mates)
+            .any(|mate| mate.up() && close(&mate.body, mate.own.as_ref().map(|owner| owner.seat)))
             .then_some("mate")
     }
 }

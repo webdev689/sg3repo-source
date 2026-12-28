@@ -77,7 +77,6 @@ export interface BlurbLine {
 export type Spot = readonly [x: number, z: number];
 
 /** Where the player hears from: their feet, and the way they look. */
-export type Reflection = 'duct' | 'steel' | 'hold' | 'tunnel' | 'stone' | 'chamber';
 export interface Ear {
   readonly x: number;
   readonly z: number;
@@ -111,7 +110,6 @@ export type ScoreCommand =
       /** How many times its own speed. */
       readonly rate?: number;
     }
-  | { readonly kind: 'reflections'; readonly mode: Reflection | null }
   | { readonly kind: 'ear'; readonly ear: Ear }
   | { readonly kind: 'foundryShot'; readonly id: number; readonly voice: string; readonly at: number }
   | { readonly kind: 'survey'; readonly cues: readonly SurveyCue[] }

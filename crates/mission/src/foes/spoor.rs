@@ -109,7 +109,7 @@ impl Spoor {
         waking
     }
     pub(crate) fn implant(&mut self, at: [f64; 2], mask: u32) {
-        let mut old = self.roots().filter(|p| hypot(&[p[0] - at[0], p[1] - at[1]]) > 1.6);
+        let mut old = self.roots().filter(|root| hypot(&[root[0] - at[0], root[1] - at[1]]) > 1.6);
         let length = 1 + (mask & 3).count_ones() as usize;
         self.tactic = Tactic::Bed(core::array::from_fn(|index| if index < length { old.next() } else { None }));
         self.graft = Some(at);
@@ -237,11 +237,11 @@ impl Run {
             let Some(trail) = foe.spoor else {
                 continue;
             };
-            for [u, v] in trail.roots() {
-                if hypot(&[u - x, v - z]) < Spoor::radius(foe.mask)
+            for [root_x, root_z] in trail.roots() {
+                if hypot(&[root_x - x, root_z - z]) < Spoor::radius(foe.mask)
                     && (self.floor(x, z) - y).abs() <= 0.32
-                    && (self.floor(u, v) - y).abs() < 0.58
-                    && land.straight([u, v], [x, z], 0.06)
+                    && (self.floor(root_x, root_z) - y).abs() < 0.58
+                    && land.straight([root_x, root_z], [x, z], 0.06)
                 {
                     return 0.72;
                 }

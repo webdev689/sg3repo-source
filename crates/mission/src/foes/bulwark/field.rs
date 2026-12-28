@@ -93,7 +93,7 @@ impl Run {
                 && foe
                     .spoor
                     .and_then(crate::foes::spoor::Spoor::territory)
-                    .is_some_and(|([u, v], radius)| hypot(&[x - u, z - v]) <= radius);
+                    .is_some_and(|([center_x, center_z], radius)| hypot(&[x - center_x, z - center_z]) <= radius);
             let priority = if claimed { priority - 2. * NOTICE } else { priority };
             if dist > if quiet { 8. } else { NOTICE }
                 || priority >= score

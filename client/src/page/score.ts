@@ -19,8 +19,6 @@ import { isSting, PlanetScore } from './planetScore.ts';
 import type { AskMusic, AskVoice } from './soundThread.ts';
 import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
-import { acoustics, roomSend } from './shiftAcoustics.ts';
-import type { Reflection } from '../platform/messages.ts';
 import { gainOf, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
 import { UtilitySound } from './utilitySound.ts';
 import { changeTo, type Dying } from './musicChange.ts';
@@ -46,11 +44,6 @@ export interface ScoreState {
 export class Score {
   private audio: ScoreAudio | null = null;
   private buses: Buses | null = null;
-  private space: Reflection | null = null;
-  reflect(mode: Reflection | null) {
-    this.space = mode;
-    if (this.buses && this.audio) acoustics(this.buses.wet, mode, this.audio.currentTime);
-  }
   private bank: AudioBank | null = null;
   /** Whether a fire team is near, so its sounds are readied as soon as the audio is. */
   private fielded = false;
@@ -114,7 +107,6 @@ export class Score {
       this.audio = audio;
       try {
         this.buses = wire(audio, this.level, this.voiceLevel, this.channels);
-        this.reflect(this.space);
         this.speaker = new BlurbPlayer(audio, this.buses.speech, this.voice);
         this.bank = new AudioBank(audio, this.load, true);
         if (this.fielded) this.aftermath('prepare');
@@ -543,7 +535,7 @@ export class Score {
         this.room = null;
         this.place = '';
       }
-      roomSend(buses.wet, ROOMS[room]?.echo ?? 0, when);
+      buses.wet.gain.setTargetAtTime(ROOMS[room]?.echo ?? 0, when, 0.12);
     });
     this.pending = (async () => {
       const music = await lead;

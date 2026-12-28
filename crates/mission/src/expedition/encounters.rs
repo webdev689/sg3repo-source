@@ -181,7 +181,7 @@ impl Expedition {
                 .into_iter()
                 .filter(|(_, [x, _, z])| apart([*x, *z], from) < 14.)
                 .filter_map(|(seat, _)| run.body(seat))
-                .map(|p| [p.x, p.z, libm::sin(p.yaw), -libm::cos(p.yaw)])
+                .map(|soldier| [soldier.x, soldier.z, libm::sin(soldier.yaw), -libm::cos(soldier.yaw)])
                 .collect::<alloc::vec::Vec<_>>()
         } else {
             alloc::vec::Vec::new()
@@ -328,7 +328,7 @@ impl Expedition {
         // An ambush spends a real place in the announced wave, never a bonus reinforcement.
         if let Some(leader) = run.host.get(first) {
             if beat == Beat::Probe
-                && let Some(room) = self.rooms.iter_mut().find(|r| r.at == from)
+                && let Some(room) = self.rooms.iter_mut().find(|room| room.at == from)
             {
                 room.cleared = Some(0.);
             }

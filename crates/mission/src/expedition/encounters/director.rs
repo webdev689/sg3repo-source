@@ -32,14 +32,14 @@ impl Director {
     }
 
     pub(super) fn write(&self, out: &mut Writer<'_>, t: f64) {
-        if let Some(([x, z], [u, v], born)) = self.trace
+        if let Some(([x, z], [to_x, to_z], born)) = self.trace
             && t - born < 2.4
         {
             out.open("trace", "{");
             out.number("x", x);
             out.number("z", z);
-            out.number("toX", u);
-            out.number("toZ", v);
+            out.number("toX", to_x);
+            out.number("toZ", to_z);
             out.number("age", t - born);
             out.close("}");
         }
@@ -69,10 +69,10 @@ impl Expedition {
         if self.guardian != 1
             || !self.finds.case_locked
             || self.warning.is_some_and(|w| w.beat.boss())
-            || run.host.iter().any(|f| f.kind == Kind::Bulwark)
+            || run.host.iter().any(|foe| foe.kind == Kind::Bulwark)
         {
             director.trail.clear();
-            if self.guardian != 1 || run.host.iter().any(|f| f.kind == Kind::Bulwark) {
+            if self.guardian != 1 || run.host.iter().any(|foe| foe.kind == Kind::Bulwark) {
                 director.trace = None;
             }
             return;
@@ -81,7 +81,7 @@ impl Expedition {
         let Some((seat, body)) = run
             .standing()
             .into_iter()
-            .filter(|(_, p)| !p.motion.low && p.vx * p.vx + p.vz * p.vz > 0.16)
+            .filter(|(_, soldier)| !soldier.motion.low && soldier.vx * soldier.vx + soldier.vz * soldier.vz > 0.16)
             .min_by_key(|(seat, _)| (Some(*seat) != director.seat, *seat))
         else {
             return;
@@ -111,7 +111,7 @@ impl Expedition {
             || director.trace.is_some_and(|(_, _, born)| self.t - born < 6.)
             || !land.straight(old, next, 0.12)
             || !land.straight(old, at, 0.12)
-            || !run.vacant(3., |u, v| apart(old, [u, v]))
+            || !run.vacant(3., |other_x, other_z| apart(old, [other_x, other_z]))
         {
             return;
         }
@@ -138,7 +138,7 @@ impl Expedition {
             if left > 0. || !run.vacant(17., |x, z| apart(room.at, [x, z])) {
                 continue;
             }
-            if !run.host.iter().any(|f| f.hp > 0. && apart(room.at, [f.x, f.z]) < 16.) {
+            if !run.host.iter().any(|foe| foe.hp > 0. && apart(room.at, [foe.x, foe.z]) < 16.) {
                 room.cleared = Some(self.t);
             }
         }
@@ -153,8 +153,8 @@ impl Expedition {
     pub(super) fn intercept(&mut self, run: &mut Run) {
         if self.level == 0
             || !self.incident.copied
-            || self.director.spent >= 1 + u32::from(self.level >= 3)
-            || run.host.iter().any(|f| f.hp > 0. && f.kind == Kind::Bulwark)
+            || self.director.spent > u32::from(self.level >= 3)
+            || run.host.iter().any(|foe| foe.hp > 0. && foe.kind == Kind::Bulwark)
         {
             return;
         }
@@ -165,16 +165,19 @@ impl Expedition {
             if left <= 0. || run.nearest(at[0], at[1]) > 11. {
                 continue;
             }
-            if !run.standing().into_iter().any(|(_, p)| {
-                apart(at, [p.x, p.z]) <= 11.
-                    && (run.floor(p.x, p.z) - p.motion.height).abs() < 1.2
-                    && land.straight(at, [p.x, p.z], 0.15)
+            if !run.standing().into_iter().any(|(_, soldier)| {
+                apart(at, [soldier.x, soldier.z]) <= 11.
+                    && (run.floor(soldier.x, soldier.z) - soldier.motion.height).abs() < 1.2
+                    && land.straight(at, [soldier.x, soldier.z], 0.15)
             }) {
                 continue;
             }
             room.cleared = None;
             if self.t - left < 14.
-                || run.host.iter().any(|f| f.hp > 0. && apart(at, [f.x, f.z]) < 21. && visible(run, at, [f.x, f.z]))
+                || run
+                    .host
+                    .iter()
+                    .any(|foe| foe.hp > 0. && apart(at, [foe.x, foe.z]) < 21. && visible(run, at, [foe.x, foe.z]))
             {
                 continue;
             }

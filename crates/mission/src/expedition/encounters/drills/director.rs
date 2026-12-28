@@ -50,7 +50,7 @@ fn an_additional_alarm_cannot_stack_guardians() {
     job.warn(&mut run, CENTRE, Beat::Recorder);
     resolve(&mut job, &mut run);
     assert!(job.warning.is_none());
-    assert_eq!(run.host.iter().filter(|f| f.kind == Kind::Bulwark).count(), 1);
+    assert_eq!(run.host.iter().filter(|foe| foe.kind == Kind::Bulwark).count(), 1);
 }
 
 #[test]
@@ -68,8 +68,8 @@ fn a_ravager_follows_old_footfalls_until_the_box_opens() {
         }
         assert_eq!(job.director.trace.is_none(), low);
         assert!(run.host.is_empty());
-        if let Some(([x, _], [u, _], _)) = job.director.trace {
-            assert!(x < u && u < run.player.x - 5.);
+        if let Some(([x, _], [to_x, _], _)) = job.director.trace {
+            assert!(x < to_x && to_x < run.player.x - 5.);
         }
         job.finds.case_locked = false;
         job.warn(&mut run, CENTRE, Beat::Recorder);

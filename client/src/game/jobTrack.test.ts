@@ -232,26 +232,3 @@ test('the team hears a single extraction and a fresh run clears the ending', () 
   }
   assert.deepEqual(heard, ['exit.siren', 'exit.call', 'exit.here', 'mission.won', 'planet.cut']);
 });
-
-test('the last room clears its reflections on a sudden departure and a finished run', () => {
-  const track = new ExpeditionTrack();
-  const rooms: (string | null)[] = [];
-  const follow = (t: number, acoustics?: string, outcome: string | null = null) => {
-    const expedition = acoustics && { t, exit, acoustics, charge: null, outcome };
-    track.follow(
-      { t, paused: false, expedition } as unknown as JobRun,
-      (msg) => {
-        if (msg.kind === 'reflections') rooms.push(msg.mode);
-      },
-      () => undefined,
-    );
-  };
-  follow(12, 'chamber');
-  follow(13, 'chamber');
-  follow(14, 'tunnel');
-  follow(0);
-  follow(1, 'hold');
-  follow(2, 'hold', 'out');
-  follow(3);
-  assert.deepEqual(rooms, ['chamber', 'tunnel', null, 'hold', null]);
-});

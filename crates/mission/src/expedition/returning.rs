@@ -1,7 +1,7 @@
 //! After the copy, the failing return bus trips in five sections. The room owns the
 //! progression. A bypass can arrest it even after all the emergency doors have moved.
 use super::{Exit, Expedition, Point, Run, Use, Writer};
-use crate::maths::hypot;
+use crate::maths::{hypot, max, min};
 
 pub(super) const DELAYS: [f64; 5] = [0., 12., 29., 49., 82.];
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -23,21 +23,22 @@ impl Return {
         };
         let until = self.cut.unwrap_or(t);
         // Transmitting gives the growth a live line to the landing pad.
-        (until - start).max(self.call.filter(|&s| s <= until).map_or(0., |s| 75. + until - s))
+        let transmitted = self.call.filter(|&call| call <= until).map_or(0., |call| 75. + until - call);
+        max(until - start, transmitted)
     }
     fn residual(&self, t: f64) -> f64 {
-        self.cut.map_or(1., |s| (1. - (t - s) / 6.).clamp(0., 1.))
+        self.cut.map_or(1., |cut| (1. - (t - cut) / 6.).clamp(0., 1.))
     }
     fn ring(&self, t: f64, at: Point) -> f64 {
         let age = self.elapsed(t);
         let mut force: f64 = 0.;
         for (i, station) in self.stations.iter().enumerate() {
-            let Some(p) = station else { continue };
+            let Some(point) = station else { continue };
             if age <= DELAYS[i] {
                 continue;
             }
-            let dx = (at[0] - p[0]).abs();
-            let dz = (at[1] - p[1]).abs();
+            let dx = (at[0] - point[0]).abs();
+            let dz = (at[1] - point[1]).abs();
             // Keep the crossing clear, including a stretcher through the centre.
             if dx >= 10. || dz >= 10. || dx <= 1.5 || dz <= 1.5 {
                 continue;
@@ -49,7 +50,9 @@ impl Return {
                 continue;
             }
             let width = if i == 4 && distance < radius { radius - crate::extraction::CIRCLE } else { 1.65 };
-            force = force.max((1. - (distance - radius).abs() / width).max(0.) * ((age - DELAYS[i]) / 8.).min(1.));
+            let strength = max(1. - (distance - radius).abs() / width, 0.);
+            let spread = min((age - DELAYS[i]) / 8., 1.);
+            force = max(force, strength * spread);
         }
         force * self.residual(t)
     }
@@ -84,8 +87,8 @@ impl Expedition {
         line.low = self
             .rooms
             .iter()
-            .map(|r| r.at)
-            .filter(|p| ![self.roll, self.release, self.relay, self.recorder, home].contains(p))
+            .map(|room| room.at)
+            .filter(|point| ![self.roll, self.release, self.relay, self.recorder, home].contains(point))
             .min_by(|a, b| run.soil(a[0], a[1]).total_cmp(&run.soil(b[0], b[1])));
         line.stations = [Some(self.roll), line.low, Some(self.release), Some(self.relay), Some(home)];
         run.sound_at("hullFlex", self.roll[0], self.roll[1]);
@@ -165,12 +168,12 @@ impl Expedition {
             && !self.incident.isolated
             && let Some(low) = line.low
         {
-            let edge = (9. - (at[0] - low[0]).abs().max((at[1] - low[1]).abs())).clamp(0., 1.);
+            let edge = (9. - max((at[0] - low[0]).abs(), (at[1] - low[1]).abs())).clamp(0., 1.);
             edge * ((line.elapsed(self.t) - 12.) / 12.).clamp(0., 1.) * line.residual(self.t)
         } else {
             0.
         };
-        (ring * (0.20 + 0.025 * self.level as f64) + bilge * 0.17).min(0.39)
+        min(ring * (0.20 + 0.025 * self.level as f64) + bilge * 0.17, 0.39)
     }
 }
 #[cfg(test)]
@@ -183,9 +186,9 @@ mod tests {
     fn roots_leave_two_clear_rescue_paths_and_a_safe_pad() {
         let line = failure();
         for i in -11..=11 {
-            let d = f64::from(i);
-            assert_eq!(line.ring(110., [d, 0.]), 0.);
-            assert_eq!(line.ring(110., [100., d]), 0.);
+            let offset = f64::from(i);
+            assert_eq!(line.ring(110., [offset, 0.]), 0.);
+            assert_eq!(line.ring(110., [100., offset]), 0.);
         }
         assert!(line.ring(22., [5., 5.]) > 0.7);
         assert_eq!(line.ring(110., [100., 0.]), 0.);

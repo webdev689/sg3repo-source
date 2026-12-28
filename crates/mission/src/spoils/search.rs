@@ -124,7 +124,7 @@ impl Stock {
             };
             // A manifest may lack a particular salvage blank. Fall back to
             // its own furniture pool instead of abandoning a completed search.
-            let kind = if self.supplies.iter().any(|s| s.kind == chosen) { chosen } else { base };
+            let kind = if self.supplies.iter().any(|supply| supply.kind == chosen) { chosen } else { base };
             let count = match kind {
                 "credits" => 2 + roll(6),
                 "material" => 1 + roll(3),

@@ -16,8 +16,6 @@ export class ExpeditionTrack {
     this.last = run;
     const now = run.expedition;
     const was = last?.expedition;
-    const mode = now?.outcome ? undefined : now?.acoustics;
-    if (mode !== (was?.outcome ? undefined : was?.acoustics)) send({ kind: 'reflections', mode: mode ?? null });
     const says = (voice: string, place?: Place) => {
       if (place) open();
       const spot: readonly [number, number] | undefined = place && [place.x, place.z];

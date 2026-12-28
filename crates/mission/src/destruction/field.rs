@@ -328,8 +328,9 @@ impl Field {
     /// The footprints of the parts broken since there were `count`, each by its centre and reach.
     pub(crate) fn broken_pane(&self, count: usize) -> Option<[f64; 2]> {
         self.broken.iter().skip(count).rev().find_map(|&id| {
-            let p = self.parts[usize::from(id)];
-            (p.kind == Kind::Bay && (p.bounds.high - 4.59).abs() < 0.005).then_some([p.centre[0], p.centre[2]])
+            let pane = self.parts[usize::from(id)];
+            (pane.kind == Kind::Bay && (pane.bounds.high - 4.59).abs() < 0.005)
+                .then_some([pane.centre[0], pane.centre[2]])
         })
     }
     pub(crate) fn broken_since(&self, count: usize) -> impl Iterator<Item = [f64; 3]> + '_ {
