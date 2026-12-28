@@ -33,6 +33,8 @@ pub(super) struct Combined {
     guns: [[Option<Detail>; 4]; 2],
     reload: [[f64; 4]; 2],
     jobs: [Option<Job>; 2],
+    /// The job each army's engineer ran out of time for, left out of the next search.
+    given_up: [Option<Job>; 2],
     next_job: [f64; 2],
     barriers: Vec<Barrier>,
     smoke: Vec<Smoke>,
@@ -97,7 +99,7 @@ fn ready(foe: &Enemy) -> bool {
 }
 
 impl Conquest {
-    pub(super) fn combined_acts(&mut self, run: &mut Run, dt: f64) {
+    pub(super) fn combined_acts(&mut self, run: &mut Run) {
         if !self.theater.enabled {
             return;
         }
@@ -115,7 +117,7 @@ impl Conquest {
         self.survey(run);
         self.freight(run);
         for side in Side::BOTH {
-            self.field_work(run, side, dt);
+            self.field_work(run, side);
             self.air_support(run, side);
         }
         // Both armies get to answer incoming aircraft before either aircraft can strike.

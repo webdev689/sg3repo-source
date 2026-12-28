@@ -63,8 +63,8 @@ export interface FleetCredit {
   readonly status: 'scored' | 'full' | 'missed' | 'expired';
 }
 
-/** A route starts at the last planet reached. Ships underway are already out of its orbit. */
 export const damaged = (ship: Fleet) => ship.hull[0]! <= 50 || ship.hull.includes(0);
+/** A route starts at the last planet reached. Ships underway are already out of its orbit. */
 export const onStation = (fleet: Fleet, planet: string) => fleet.at === planet && !fleet.route.length;
 
 export const fleetName = (faction: Foundry): string => faction + ' First Fleet';

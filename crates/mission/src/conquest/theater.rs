@@ -406,8 +406,8 @@ impl Conquest {
         // A barrage can make several cuts in one tick. Cuts can also deepen in place or
         // displace older ones at capacity. A shifted, unchanged cut must not undo a repair.
         let mut previous = core::mem::take(&mut field.pits);
-        for (index, pit) in pits.iter().enumerate() {
-            if previous.get(index) == Some(pit) || previous.contains(pit) {
+        for pit in pits {
+            if previous.contains(pit) {
                 continue;
             }
             self.crater_damage(pit);

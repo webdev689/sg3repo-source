@@ -4,7 +4,7 @@ use super::*;
 use crate::conquest::Post;
 use crate::conquest::tests::{LANDING, POSTS, begun, change, conquest};
 use crate::rank::Class;
-use alloc::vec;
+use alloc::{format, vec};
 
 fn ready_field() -> Run {
     let mut run = begun();
@@ -123,7 +123,7 @@ fn a_suppressed_engineer_drops_his_tools_and_must_begin_again() {
         assert!(!fight.controls(Side::Ours, 0));
         let check = |fight: &mut Conquest, run: &mut Run, seconds: f64| {
             fight.t += seconds;
-            fight.field_work(run, Side::Ours, seconds);
+            fight.field_work(run, Side::Ours);
         };
         check(fight, run, 0.);
         check(fight, run, 1.);
@@ -156,7 +156,7 @@ fn a_broken_crossing_diverts_vehicles_and_infantry_until_the_engineer_clears_it(
         assert!(!fight.field_clear(run, [-6., 330.], [1.5, 330.], run.soil(1.5, 330.)));
         for step in [0., 1., 6.] {
             fight.t += step;
-            fight.field_work(run, Side::Ours, step);
+            fight.field_work(run, Side::Ours);
         }
         assert!(!fight.bridge_blocked());
         assert!(fight.crossing_repaired());
@@ -175,7 +175,7 @@ fn welding_preserves_ammunition_and_salvage_does_not_revive_the_vehicle() {
         hull.hp *= 0.2;
         for step in [0., 1., 4.] {
             fight.t += step;
-            fight.field_work(run, Side::Ours, step);
+            fight.field_work(run, Side::Ours);
         }
         let hull = run.car(id).unwrap();
         assert!(hull.hp > 0.6 * hull.full);
@@ -184,7 +184,7 @@ fn welding_preserves_ammunition_and_salvage_does_not_revive_the_vehicle() {
         hull.wrecked = Some(1.);
         for step in [6., 1., 4.] {
             fight.t += step;
-            fight.field_work(run, Side::Ours, step);
+            fight.field_work(run, Side::Ours);
         }
         assert!(run.vehicle(id).is_none());
         assert_eq!(fight.combined.salvage, [1, 0]);
@@ -205,7 +205,7 @@ fn smoke_denies_rifle_aim_on_both_sides_but_does_not_stop_blind_fire() {
     assert!(run.shoot_cover(from, [1., 0., 0.], 6., 1).is_none());
     change(&mut run, |fight, run| {
         fight.t += 17.;
-        fight.combined_acts(run, 0.016);
+        fight.combined_acts(run);
     });
     assert!(run.rifle_sight(from, to));
 }
@@ -299,7 +299,7 @@ fn field_with_barrier() -> Run {
         fight.friends[0].lift = run.soil(0., 331.5);
         for step in [0., 1., 3.] {
             fight.t += step;
-            fight.field_work(run, Side::Ours, step);
+            fight.field_work(run, Side::Ours);
         }
         assert_eq!(fight.combined.barriers.len(), 1);
     });
@@ -423,7 +423,7 @@ fn old_orders_never_dispatch_specialists_or_smoke() {
     change(&mut run, |fight, run| {
         fight.t = 80.;
         fight.wreck_smoke(42, Side::Ours, floor(run, LANDING));
-        fight.combined_acts(run, 0.016);
+        fight.combined_acts(run);
         assert_eq!(*fight.combined, Combined::default());
     });
 }
@@ -509,4 +509,24 @@ fn a_squadmate_holds_fire_on_whoever_wreck_smoke_hides() {
         }
         assert_eq!(run.host[0].hp == before, smoke, "smoke {smoke}");
     }
+}
+
+#[test]
+fn an_engineer_who_cannot_reach_a_job_in_time_tries_another_before_it() {
+    let mut run = ready_field();
+    change(&mut run, |fight, run| {
+        fight.posts[0] = Post::new([8., 330.], Some(Side::Ours));
+        fight.posts[1] = Post::new([-8., 330.], Some(Side::Ours));
+        fight.theater.damaged = 0b11;
+        let next = |fight: &mut Conquest, run: &mut Run, seconds: f64| {
+            fight.t += seconds;
+            fight.field_work(run, Side::Ours);
+            fight.combined.jobs[0].map(|job| format!("{job:?}")).unwrap_or_default()
+        };
+        assert!(next(fight, run, 1.).contains("Restore(0)"));
+        assert!(next(fight, run, 14.).is_empty(), "nobody walks here, so he runs out of time");
+        assert!(next(fight, run, 1.).contains("Restore(1)"));
+        assert!(next(fight, run, 14.).is_empty());
+        assert!(next(fight, run, 1.).contains("Restore(0)"), "the first is open to him again");
+    });
 }

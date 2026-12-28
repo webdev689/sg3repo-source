@@ -194,9 +194,12 @@ impl Conquest {
             .retain(|wall| hypot(&[wall.at[0] - at[0], wall.at[1] - at[1], wall.at[2] - at[2]]) > 5.5);
     }
 
-    fn pick_job(&self, run: &Run, side: Side) -> Option<Job> {
+    fn pick_job(&self, run: &Run, side: Side, given_up: Option<Job>) -> Option<Job> {
         let land = run.land.as_deref()?;
         let find = |work, to: Point, stop: f64| {
+            if given_up.is_some_and(|job| job.work == work) {
+                return None;
+            }
             self.soldiers(run, side)
                 .filter_map(|foe| {
                     let here = [foe.x, foe.z];
@@ -273,20 +276,25 @@ impl Conquest {
         None
     }
 
-    pub(super) fn field_work(&mut self, run: &mut Run, side: Side, _dt: f64) {
+    pub(super) fn field_work(&mut self, run: &mut Run, side: Side) {
         let i = side as usize;
         if self.t < 5. || self.t < self.combined.next_job[i] {
             return;
         }
         let Some(mut job) = self.combined.jobs[i].take() else {
-            self.combined.jobs[i] = self.pick_job(run, side);
+            let given_up = self.combined.given_up[i].take();
+            self.combined.jobs[i] = self.pick_job(run, side, given_up);
             self.combined.next_job[i] = self.t + 0.5;
             return;
         };
         self.combined.next_job[i] = self.t + 0.85;
+        if self.t > job.timeout {
+            self.combined.given_up[i] = Some(job);
+            return;
+        }
         let Some(foe) = self.soldiers(run, side).find(|foe| foe.id == job.id && ready(foe)) else { return };
         let here = [foe.x, foe.z];
-        if self.t > job.timeout || self.incoming(side, here).is_some() {
+        if self.incoming(side, here).is_some() {
             return;
         }
         let valid = match job.work {

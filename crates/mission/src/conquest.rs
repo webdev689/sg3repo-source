@@ -304,7 +304,7 @@ impl Conquest {
         self.friends_act(run, dt);
         self.armour_acts(run, dt);
         if self.theater.enabled {
-            self.combined_acts(run, dt);
+            self.combined_acts(run);
             self.record_field(run);
         }
         self.count(run);
