@@ -38,6 +38,13 @@ pub fn area_dist(x: f64, z: f64, a: Spot, b: Spot) -> f64 {
     hypot(&[x - a.x - h * dx, z - a.z - h * dz])
 }
 
+impl Enemy {
+    /// A direct strike against a vehicle, independent of crew or cabin protection.
+    pub(crate) fn claw_force(&self) -> f64 {
+        steps::harm(self.kind == Kind::Skitter) * self.rank.might()
+    }
+}
+
 impl Run {
     /// Advance the shared surface once. Build at most one fallback field if a direction is still pending.
     pub(crate) fn pursue(&mut self, dt: f64) {
@@ -76,6 +83,9 @@ impl Run {
         }
         foe.t += dt;
         foe.age += dt;
+        if foe.status != Status::Attack {
+            foe.claw_hull = None;
+        }
         foe.hurt = max(0.0, foe.hurt - dt);
         if foe.kind == Kind::Soldier {
             self.advance_injury(foe);
@@ -186,15 +196,18 @@ impl Run {
                             self.stain(x, z, Stain::Fracture, 1.46);
                         }
                     }
-                } else if dist < reach(bug) && !blocked(self, foe) {
+                } else if foe.claw_hull == self.rides_in() && dist < reach(bug) && !blocked(self, foe) {
                     // A bite through a barricade would make the player's cover meaningless.
                     if let Some((x, z)) = melee_panel(self, foe) {
                         if !bug {
                             self.smash_cover(x, z);
                         }
                     } else if within_reach {
-                        self.harm(Cause::Claws, foe.x, foe.z, self.force(foe, bug));
-                        if foe.ordeal.burn > 0. {
+                        // The horde's reduced blows and the burn on contact apply to exposed infantry.
+                        let mounted = self.rides_in().is_some();
+                        let blow = if mounted { foe.claw_force() } else { self.force(foe, bug) };
+                        self.harm(Cause::Claws, foe.x, foe.z, blow);
+                        if !mounted && foe.ordeal.burn > 0. {
                             self.brunt.catch_fire();
                         }
                     }

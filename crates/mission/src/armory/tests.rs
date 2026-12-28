@@ -480,3 +480,32 @@ fn issued_tuning_reaches_the_shot_the_state_and_the_refit_guard() {
     run.act(&Act::Armory { foundry: Gun::Dorset, variant: 7, sight: 1 });
     assert_eq!(run.profile.armory, Some(kit));
 }
+
+#[test]
+fn sight_travel_matches_idle_on_press_release_and_reversal_during_live_fire() {
+    for gun in FACTION_KEYS {
+        for variant in 0..10 {
+            let mut armed = range(gun, variant);
+            let mut idle = range(gun, variant);
+            let initial = armed.rounds(gun).unwrap();
+            for tick in 0..24 {
+                let aim = tick < 8 || (10..17).contains(&tick);
+                armed.step_by(DT, &Held { aim, fire: true, ..Held::default() });
+                idle.step_by(DT, &Held { aim, ..Held::default() });
+                assert_eq!(armed.aim, idle.aim, "{gun:?} {variant} tick {tick}");
+                if tick == 2 || tick == 16 {
+                    assert!(armed.aim > 0.5);
+                }
+            }
+            assert!(armed.aim < 0.5);
+            let reports = armed
+                .events
+                .iter()
+                .filter(|event| matches!(event, Event::Fx { name, at: None, .. } if *name == armed.arms(gun).fx))
+                .count();
+            let spent = initial - armed.rounds(gun).unwrap();
+            assert!(spent > 0);
+            assert_eq!(reports, spent as usize, "{gun:?} {variant}");
+        }
+    }
+}

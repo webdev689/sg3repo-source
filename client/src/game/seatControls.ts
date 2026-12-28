@@ -46,7 +46,7 @@ export function seatKeys(shell: Shell, seat: Seat | Mount, input: Held): void {
 /** The pad. Whether it asks to get out. */
 export function seatPad(shell: Shell, seat: Seat | Mount, pad: Pad, input: Held): boolean {
   const axis = (i: number) => stick(pad.axes[i] || 0);
-  const held = (i: number) => !!pad.pressed[i],
+  const held = (i: number) => !!pad.pressed[i] && !shell.mapButtons.has(i),
     tap = (i: number) => held(i) && !shell.bindings[i];
   const slow = (shell.prefs.padSens ?? 1) * (held(6) && gunned(seat) ? 0.52 * (shell.prefs.adsSens ?? 1) : 1);
   input.turn += axis(2) * slow;
@@ -80,8 +80,10 @@ export function seatTouch(shell: Shell, input: Held): void {
 /** Whether whoever drives looks behind: with Q, the pad's left bumper or a finger. A tank's driver aims with those. */
 export function looksBehind(shell: Shell): boolean {
   const seat = shell.run && seatIn(shell.run);
-  if (!seat || !drives(seat) || gunned(seat)) return false;
+  if (shell.wrist.active || !seat || !drives(seat) || gunned(seat)) return false;
   return (
-    shell.pressed.has('q') || !!shell.bindings[4] || Array.from(shell.touches.values()).some(({ k }) => k === 'back')
+    shell.pressed.has('q') ||
+    (!!shell.bindings[4] && !shell.mapButtons.has(4)) ||
+    Array.from(shell.touches.values()).some(({ k }) => k === 'back')
   );
 }

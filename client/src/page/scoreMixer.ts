@@ -1,8 +1,8 @@
 // Mixer connections, limiting and phase-preserving transitions shared by music and effects.
 import type { MixLevels, Spot } from '../platform/messages.ts';
 import type { Sample } from './audioBank.ts';
-import { MUSIC, soundOf } from '../platform/soundSheet.ts';
-import { ECHOES, MOST_VOICES, victim, Wobble } from './scoreTables.ts';
+import { gunReport, MUSIC, soundOf } from '../platform/soundSheet.ts';
+import { ECHOES, interrupts, MOST_VOICES, reportRank, victim, Wobble } from './scoreTables.ts';
 import { watchReport, type FoundryReport } from './foundrySound.ts';
 import { place } from './placedSound.ts';
 import { effectGain } from './soundMeasure.ts';
@@ -409,11 +409,23 @@ export class EffectMixer {
   readonly ducking = new Ducking();
   private readonly wobble = new Wobble();
 
+  /** A cut must also invalidate an unplayed reload awaiting a cold download. */
+  cutReload(audio: BaseAudioContext, pending: Map<string, number>): void {
+    for (const name of pending.keys()) if (interrupts('equip', name)) pending.delete(name);
+    this.cut(audio, (effect, { at }) => !at && interrupts('equip', effect), 0.05);
+  }
+
+  /** Suspending Web Audio freezes scheduled starts, which otherwise fire on resume. */
+  cancelReports(audio: BaseAudioContext): void {
+    this.cut(audio, (name, voice) => gunReport(name) && voice.start > audio.currentTime, 0);
+  }
+
   cut(audio: BaseAudioContext | null, matches: (effect: string, voice: Effect) => boolean, fade: number): void {
     if (!audio) return;
     for (const [src, voice] of this.active) {
       if (!matches(voice.effect, voice)) continue;
-      release(voice, audio.currentTime + 0.002, fade);
+      if (voice.start > audio.currentTime && gunReport(voice.effect)) src.stop(0);
+      else release(voice, audio.currentTime + 0.002, fade);
       this.active.delete(src);
     }
   }
@@ -433,8 +445,12 @@ export class EffectMixer {
     // contacts land in a single video frame. Choose the oldest lowest rank.
     if (this.active.size >= MOST_VOICES) {
       const oldest = victim(
-        Array.from(this.active, ([src, voice]) => [src, voice.effect] as const),
+        Array.from(
+          this.active,
+          ([src, { effect, at, start }]) => [src, effect, reportRank(effect, !!at, t - start)] as const,
+        ),
         name,
+        reportRank(name, !!sample.at),
       );
       const voice = oldest && this.active.get(oldest);
       if (!oldest || !voice) return;

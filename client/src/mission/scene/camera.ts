@@ -2,6 +2,7 @@
 // its lean after a blade, the recoil and the aim's zoom.
 import { surveyTime } from '../field/survey.ts';
 import { bladeLean } from '../arms/blade.ts';
+import { canSight } from '../arms/firearmMotion.ts';
 import { scopeGlass, scopeZoom } from '../arms/firearms.ts';
 import type { Lean } from '../arms/bladeAtlas.ts';
 import { recoilLens, recoilPixels, shotsFor } from '../arms/kick.ts';
@@ -143,7 +144,7 @@ export function camera(): Camera {
   const bump = strength * shake * (sin(t * 83) * 0.026 + sin(t * 121) * 0.018);
   const travel = horizon(p.motion, stable, aim);
   const base = EYE_FOV + travel.fov - aim * 0.35;
-  const sighted = !run.blade && run.action !== 'reload';
+  const sighted = canSight(run.action, !!run.blade);
   const zoom = sighted ? scopeZoom(gun, run.armory) : 1;
   const fov = zoom > 1 ? 2 * Math.atan(mix(Math.tan(base / 2), Math.tan(SIGHTED / 2) / zoom, aim)) : base;
   const glass = sighted && aim > 0.5 ? scopeGlass(gun, run.armory, edge.h, 2 * aim - 1) : undefined;

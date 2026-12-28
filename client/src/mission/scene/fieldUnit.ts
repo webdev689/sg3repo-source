@@ -1,4 +1,5 @@
 // A single map and task list projected from the field watch.
+import { uiPaint } from '../../platform/uiMotion.ts';
 import { RAUM_LOCATION } from '../../platform/skyCatalog.ts';
 import { siteNames } from '../operations/expeditionPlan.ts';
 import { tier } from '../operations/shiftStrata.ts';
@@ -143,6 +144,13 @@ export function drawFieldUnit(w: Wrist) {
   ctx.save();
   const fraction = ease((w.progress - 0.53) / 0.44);
   fade(0.38 * ease(w.progress));
+  // Stay behind the vehicle. The same chart and hit targets sit directly on the HUD.
+  if (run.ride) {
+    ctx.translate(...unitOrigin(edge));
+    uiPaint(ctx, ease(w.progress), () => panel(w));
+    ctx.restore();
+    return;
+  }
   const utility = run.dead ? undefined : run.utility,
     stow = mapStow(w.progress);
   if ((run.gun || utility?.held) && stow < 1) {

@@ -12,7 +12,7 @@ enum Options : ubyte (bit_flags) {
 }
 
 // What a tick holds besides its numbers: sprint, aim, fire and interact held, whether it carries a look, and
-// a vehicle's brake and repair held.
+// a vehicle's brake and repair, and the wrist's orbital list held open.
 enum Flags : ubyte (bit_flags) {
   Sprint,
   Aim,
@@ -21,6 +21,7 @@ enum Flags : ubyte (bit_flags) {
   Interact,
   Brake,
   Mend,
+  Orbitals,
 }
 
 // What the player holds through a tick, exact as the page stepped its run with it: the move sideways and forward and

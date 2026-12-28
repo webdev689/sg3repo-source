@@ -122,6 +122,7 @@ impl Hands {
                 interact: one() < 0.2,
                 brake: one() < 0.2,
                 mend: one() < 0.2,
+                orbitals: one() < 0.2,
                 ..Held::default()
             };
         }

@@ -5,7 +5,8 @@ import { unbriefed } from './scene/guidance.ts';
 import { listed } from './scene/missionHud.ts';
 import type { Edges } from './scene/screen.ts';
 import { stageOf } from '../platform/introStage.ts';
-import { mountOf } from './mount.ts';
+import { called, mountOf } from './mount.ts';
+import { UI_ENTER, UI_EXIT } from '../platform/uiMotion.ts';
 
 export type WristKey = 'm' | 'escape' | 'up' | 'down' | 'enter' | 'focusA' | 'focusB' | 'zoom';
 export const projection = {
@@ -58,6 +59,8 @@ export function selectControl(x: number, y: number, pins: readonly TaskPin[] = [
   return dy < p.taskHeight ? 'focusA' : 'focusB';
 }
 
+const chair = (seat: MissionState['ride']) => (seat && called(seat) ? seat.chair : undefined);
+
 export class Wrist {
   readonly pins: TaskPin[] = [];
   raised = false;
@@ -67,6 +70,7 @@ export class Wrist {
   tap = -1;
   clock = 0;
   private stage = '';
+  private seat: MissionState['ride'];
   get active() {
     return this.raised || this.progress > 0;
   }
@@ -79,22 +83,29 @@ export class Wrist {
     this.raised = false;
     this.tap = -1;
     this.stage = '';
+    this.seat = undefined;
     this.target = -1;
     this.zoom = false;
   }
+  /** Input and the latest room snapshot must agree before drawing, even if that tick freezes the view. */
+  current(run: MissionState) {
+    const phase = rescueStep(run);
+    if (run.step !== this.stage || run.dead || run.paused || run.hurt > 0.72 || (phase && !rescueFree(phase)))
+      return false;
+    return this.seat?.id === run.ride?.id && chair(this.seat) === chair(run.ride);
+  }
   advance(delta: number, run: MissionState, playable: boolean, steady: boolean) {
     if (!this.active) return;
-    const phase = rescueStep(run);
-    if (!playable || run.step !== this.stage || run.dead || run.hurt > 0.72 || (phase && !rescueFree(phase))) {
+    if (!playable || !this.current(run)) {
       this.reset();
       return;
     }
     const dt = Math.max(0, Math.min(0.1, delta));
     this.clock += dt;
     if (this.tap >= 0) this.tap += dt;
-    this.progress = steady
-      ? Number(this.raised)
-      : Math.max(0, Math.min(1, this.progress + dt / (this.raised ? 0.5 : -0.35)));
+    // The exterior camera projects the panel directly. Only the soldier has to raise an arm.
+    const span = this.seat ? (this.raised ? UI_ENTER : -UI_EXIT) : this.raised ? 0.5 : -0.35;
+    this.progress = steady ? Number(this.raised) : Math.max(0, Math.min(1, this.progress + dt / span));
   }
   input(key: WristKey, run: MissionState): boolean {
     const phase = rescueStep(run);
@@ -108,7 +119,7 @@ export class Wrist {
         run.dead ||
         run.hurt > 0.72 ||
         stageOf(run.step).screen === 'hub' ||
-        mountOf(run) ||
+        (run.pursuit && mountOf(run)) ||
         run.p.motion?.kind === 'climb' ||
         run.p.motion?.kind === 'mantle' ||
         run.action === 'frag' ||
@@ -122,6 +133,7 @@ export class Wrist {
         this.target = -1;
       }
       this.stage = run.step;
+      this.seat = run.ride;
       this.tap = -1;
       this.raised = true;
       return true;

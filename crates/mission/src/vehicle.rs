@@ -231,6 +231,12 @@ impl Vehicle {
         self.wrecked.is_none()
     }
 
+    /// Zero health can precede the wreck and ejection pass by a tick. No vehicle
+    /// actions are available in that interval, but the hull still blocks a ray.
+    pub(crate) fn intact(&self) -> bool {
+        self.alive() && self.hp > 0.
+    }
+
     /// A point given across, up and back from its centre, in the world.
     pub(crate) fn point(&self, [across, up, back]: [f64; 3]) -> [f64; 3] {
         let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
@@ -306,6 +312,9 @@ impl Vehicle {
 
     /// Fires a round if the gun is ready: true when one left the barrel.
     pub(crate) fn fire(&mut self, now: f64) -> bool {
+        if !self.intact() {
+            return false;
+        }
         if let Some(arms) = self.arms() {
             return self.turret.fires(arms.gun(), now);
         }

@@ -18,6 +18,7 @@ const FIRE: u8 = 4;
 const INTERACT: u8 = 8;
 const BRAKE: u8 = 16;
 const MEND: u8 = 32;
+const ORBITALS: u8 = 64;
 
 /// What a commander does in a tick.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -33,9 +34,17 @@ impl Turn {
     /// An input as it crosses: no finer than a turn tells it, and only the acts a mission others are on takes.
     #[must_use]
     pub fn of(input: &Input) -> Self {
-        let Held { x, z, turn, tilt, sprint, aim, fire, interact, brake, mend } = input.held;
+        let Held { x, z, turn, tilt, sprint, aim, fire, interact, brake, mend, orbitals } = input.held;
         let fine = |value: f64| (value * FINE).clamp(f64::from(i16::MIN), f64::from(i16::MAX)) as i16;
-        let keys = [(sprint, SPRINT), (aim, AIM), (fire, FIRE), (interact, INTERACT), (brake, BRAKE), (mend, MEND)];
+        let keys = [
+            (sprint, SPRINT),
+            (aim, AIM),
+            (fire, FIRE),
+            (interact, INTERACT),
+            (brake, BRAKE),
+            (mend, MEND),
+            (orbitals, ORBITALS),
+        ];
         Self {
             axes: [x, z, turn, tilt].map(fine),
             keys: keys.into_iter().filter(|(held, _)| *held).map(|(_, key)| key).sum(),
@@ -69,6 +78,7 @@ impl Turn {
                 interact: on(INTERACT),
                 brake: on(BRAKE),
                 mend: on(MEND),
+                orbitals: on(ORBITALS),
             },
             look: self.look.map(|[yaw, pitch]| (f64::from(yaw), f64::from(pitch))),
             acts: self.acts.clone(),
@@ -213,7 +223,7 @@ impl Pen {
             }
         }
         if on(KEYS) {
-            turn.keys = from.byte()? & (SPRINT | AIM | FIRE | INTERACT | BRAKE | MEND);
+            turn.keys = from.byte()? & (SPRINT | AIM | FIRE | INTERACT | BRAKE | MEND | ORBITALS);
         }
         if on(LOOK) {
             let look = [f32::from_le_bytes(from.take()?), f32::from_le_bytes(from.take()?)];

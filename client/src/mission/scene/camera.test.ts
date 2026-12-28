@@ -208,7 +208,10 @@ test('a sniper scope blurs the world outside its glass once the gun is up, and n
   assert.deepEqual(at(1), [188, 188, 188, 14]);
   assert.deepEqual(at(0.75), [188, 188, 188, 7], 'the blur comes on as the scope settles');
   assert.equal(at(0.5), undefined, 'still at the hip');
-  assert.equal(at(1, { action: 'reload' }), undefined);
+  for (const action of ['reload', 'orbitals', 'throw', 'frag', 'equip', 'fill']) {
+    assert.equal(at(0.85, { action }), undefined, action);
+  }
+  assert.deepEqual(at(0.75, { action: 'fire' }), at(0.75), 'the scope follows aim throughout the shot');
   assert.equal(at(1, { armory: { foundry: 'Crimson', weapon: 'Rouge', variant: 4, sight: 1 } }), undefined);
 });
 

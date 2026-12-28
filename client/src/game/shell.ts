@@ -25,7 +25,7 @@ import type { MissionStage } from '../platform/missionStage.ts';
 import { boardingFrom, debriefed, pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
 import type { Commanders } from '../platform/accountMessages.ts';
-import type { Choice, Menu, Prefs, SkipLabel, Spot } from '../platform/messages.ts';
+import type { Choice, Menu, Prefs, SkipLabel } from '../platform/messages.ts';
 import type { MissionAct, MissionInput } from '../rules/input.ts';
 import type { MissionEvent, MissionFile, Step } from '../rules/mission.ts';
 import { canDress, packAction, playedAt, syncReturn, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
@@ -50,7 +50,7 @@ export class Shell {
     (command) => this.out.score(command),
     () => {
       // Keep the channel open for Venn's final answer during the hand release.
-      if (this.run?.rescue?.phase !== 'loss') this.effect('comm');
+      if (this.run?.rescue?.phase !== 'loss') this.tracks.effect(this.run, 'comm');
     },
   );
   private readonly cargo = new CargoDesk();
@@ -69,6 +69,8 @@ export class Shell {
   }
   touchMode = false;
   waitForTrigger = false;
+  /** Buttons the mounted Codex took. A continuous seat action needs a fresh press after it closes. */
+  readonly mapButtons = new Set<number>();
   held = false;
   // A short press can end before the next simulation tick, including on a high-refresh display.
   triggerTap = false;
@@ -142,13 +144,14 @@ export class Shell {
     if (this.profile && this.run) this.out.portrait(this.profile, this.run.t);
   }
   /** What the next tick applies besides the controls: the look and the acts. Taken once. */
-  take(): Pick<MissionInput, 'look' | 'acts' | 'fire' | 'aim' | 'interact'> {
+  take(): Pick<MissionInput, 'look' | 'acts' | 'fire' | 'aim' | 'interact' | 'orbitals'> {
     if (this.quick.active && this.run && this.playable()) {
       const command = this.quick.take(this.run);
       if (command) this.acts.first(command);
     }
     const acts = this.acts.take();
     const taken = {
+      ...(this.orbitalsOpen && this.playable() && { orbitals: true }),
       ...(this.triggerTap && this.playable() && { fire: true }),
       ...(this.playable() && this.interaction.takeRelease() && { interact: false }),
       ...(this.look && { look: this.look }),
@@ -164,6 +167,7 @@ export class Shell {
     this.dialogue = new OrbitDialogue();
     this.music = new ThreatMusic();
     this.wrist.reset();
+    this.mapButtons.clear();
     this.acts.clear();
     [this.look, this.edits] = [null, {}];
     if (!this.commanders.stays) this.closeMenu();
@@ -174,12 +178,17 @@ export class Shell {
   stepped(run: FieldRun, events: readonly MissionEvent[]): void {
     if (this.run?.step !== run.step || run.dead || run.paused)
       for (const chord of [this.quick, this.orders]) chord.reset();
+    // Simulation follows the input frame. Never paint a seat's open map on the soldier who just got out.
+    if (this.wrist.active && !this.wrist.current(run)) {
+      this.wrist.reset();
+      this.handBack(stageOf(run.step).play && !run.dead && !run.paused);
+    }
     // Finish can arrive on an early skip. Never announce a deck line over the next scene.
     const { note, say } = events.some((event) => event.kind === 'finish')
       ? { note: null, say: '' }
       : this.dialogue.read(run, this.wrist.active);
     const cue = pickupCue(run.loot, this.run?.loot, run.t);
-    if (cue && !run.dead && !run.paused) this.effect(cue);
+    if (cue && !run.dead && !run.paused) this.tracks.effect(this.run, cue);
     const effects = run.weaponEffects ?? fieldEffects(run);
     const previous = this.run;
     this.run = { ...run, note, ...(effects && { weaponEffects: effects }) };
@@ -232,19 +241,11 @@ export class Shell {
     this.release();
     if (!this.wrist.raised) this.handBack();
     this.waitForTrigger = true;
-    this.effect('click');
+    this.tracks.effect(this.run, 'click');
   }
 
   beginOrbitals(caller: Caller): void {
-    if (!this.run || this.route || this.wrist.active || !this.playable()) return;
-    if (this.orders.active) return this.orders.cancelTap();
-    if (caller === 'tab' && this.orbitalsOpen) return this.quick.reset();
-    if (!this.quick.begin(this.run, caller)) return;
-    this.bladeInput.clear();
-    this.triggerTap = this.held = false;
-    this.pressed.delete('j');
-    for (const [id, touch] of this.touches) if (touch.k === 'fire') this.touches.delete(id);
-    this.waitForTrigger = true;
+    this.quick.begin(this, caller);
   }
 
   action(key: string): void {
@@ -339,7 +340,7 @@ export class Shell {
     const profile = this.profile ?? run.profile;
     switch (choice.kind) {
       case 'click':
-        return this.effect('click');
+        return this.tracks.effect(this.run, 'click');
       case 'localPilot':
         // The local room owns the save. Rejoining here would discard the unsaved callsign.
         if (!this.out.account && stageOf(run.step).form === 'account') {
@@ -444,12 +445,6 @@ export class Shell {
     }
   }
 
-  // The encounter clock owns Fletcher, including late joins and pauses.
-  private effect(name: string, pan = 0, voice: string | null = name, spot?: Spot): void {
-    if (spot && this.run) this.tracks.open(this.run);
-    if (voice && voice !== 'strafe') this.out.score({ kind: 'fx', voice, pan, ...(spot && { at: spot }) });
-  }
-
   private announce(text: string): void {
     this.out.menus({ kind: 'announce', text });
   }
@@ -522,7 +517,7 @@ export class Shell {
   private hook(event: MissionEvent): void {
     switch (event.kind) {
       case 'fx':
-        return this.effect(...bodySound(event, this.run));
+        return this.tracks.effect(this.run, ...bodySound(event, this.run));
       case 'scene':
         return this.show(event.step, event.prev);
       case 'announce':
@@ -568,7 +563,7 @@ export class Shell {
       this.out.menus({ kind: 'playing', where: 'title' });
       if (this.switching) this.begin();
       this.switching = false;
-    } else if (stage.screen === 'crossing') this.effect('flyby');
+    } else if (stage.screen === 'crossing') this.tracks.effect(this.run, 'flyby');
     else if (stage.form === 'account' && this.commanders.callsign) this.act({ account: this.commanders.callsign });
     else if (stage.form) this.openMenu(stage.form === 'pledge' ? 'foundry' : stage.form);
     else if (stage.firstFilm) this.out.film(false);

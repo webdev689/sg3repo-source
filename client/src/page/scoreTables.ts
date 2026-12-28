@@ -1,6 +1,7 @@
 // How the Hollow Orbit's sounds share the mixer: the music's bar, the echoes, the pitch's wobble, the player's feet and
 // which sound gives way to which. Each sound's own settings are in the sound sheet (platform/sounds.json).
-import { MUSIC, ROOMS, SOUNDS, soundOf } from '../platform/soundSheet.ts';
+import type { ShotTime } from '../platform/messages.ts';
+import { gunReport, MUSIC, ROOMS, SOUNDS, soundOf } from '../platform/soundSheet.ts';
 
 /** The least time, seconds, between two plays of a sound the sheet gives none. */
 export const DEFAULT_FLOOR = 0.042;
@@ -70,17 +71,62 @@ export function floorPassed(last: Map<string, number>, name: string, t: number):
   return true;
 }
 
+/** The rules have already spaced each gun’s rounds. Frame batching can deliver two together. Start the first
+ * immediately, keep up to 40 ms of their spacing and recover a quarter of that delay each round so a stall
+ * cannot shift the rest of a magazine. A pause, new gun or time jump starts a fresh anchor. */
+export class Reports {
+  // One independent timeline per squad slot, plus our own and any unidentified spatial source.
+  private readonly last = new Map<
+    number | null | undefined,
+    { name: string; shot: number; when: number; delay: number; generation: number }
+  >();
+
+  /** Drop this mission's pending reports without cancelling its outcome cue or another instrument. */
+  clear(pending: Map<string, number>) {
+    this.last.clear();
+    for (const name of pending.keys()) if (gunReport(name.split('@')[0]!)) pending.delete(name);
+  }
+
+  start(name: string, now: number, stamp: ShotTime, generation: number) {
+    const slot = typeof stamp === 'number' ? undefined : stamp.slot;
+    const shot = typeof stamp === 'number' ? stamp : stamp.time;
+    const prev = this.last.get(slot);
+    let when = now;
+    if (prev && name === prev.name && generation === prev.generation) {
+      const elapsed = shot - prev.shot;
+      if (elapsed >= 0 && elapsed < 0.25) {
+        // Keep part of the 40 ms window for the next round. A long hitch can deliver
+        // three or more shots together, and a hard clamp would stack their attacks.
+        const from = Math.max(now, prev.when);
+        const latest = from + (now + 0.04 - from) * 0.65;
+        // A room catch-up can return several already deduplicated events in a single snapshot.
+        when = elapsed === 0 ? latest : Math.max(now, Math.min(latest, prev.when + elapsed - prev.delay / 4));
+      }
+    }
+    this.last.set(slot, { name, shot, when, delay: when - now, generation });
+    return when;
+  }
+}
+
+/** Give only the attack of a local shot precedence over footsteps and impacts. Its tail can be
+ * stolen as usual, and the most urgent warnings and scripted attacks retain their higher ranks. */
+export const reportRank = (name: string, placed: boolean, age = 0) =>
+  !placed && age < 0.05 && gunReport(name) ? 5 : (soundOf(name).rank ?? 0);
+
 /** The voice the effect `name` takes the place of, the cap reached: the oldest of the lowest rank of `voices`, each
  *  key with its effect, oldest first; or undefined where every one outranks it, and it gives way. */
-export function victim<K>(voices: Iterable<readonly [K, string]>, name: string): K | undefined {
+export function victim<K>(
+  voices: Iterable<readonly [K, string, number?]>,
+  name: string,
+  rank = soundOf(name).rank ?? 0,
+): K | undefined {
   let oldest: K | undefined;
   let lowest = Infinity;
-  for (const [candidate, effect] of voices) {
-    const priority = soundOf(effect).rank ?? 0;
+  for (const [candidate, effect, priority = soundOf(effect).rank ?? 0] of voices) {
     if (priority < lowest) [oldest, lowest] = [candidate, priority];
     if (!lowest) break;
   }
-  return lowest > (soundOf(name).rank ?? 0) ? undefined : oldest;
+  return lowest > rank ? undefined : oldest;
 }
 
 /** Whether the cue after `from` goes on with its encounter, as the threat detector changes the music of one: inside the

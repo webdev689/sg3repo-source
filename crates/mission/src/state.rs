@@ -71,6 +71,12 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64, now: f64) {
     if let Some(at) = foe.stagger {
         out.unseen(|out| out.number("stagger", at));
     }
+    if let Some(id) = foe.claw_hull {
+        out.unseen(|out| out.whole("clawHull", id));
+    }
+    if let Some(id) = foe.crushed_by {
+        out.unseen(|out| out.whole("crushedBy", id));
+    }
     out.number("t", foe.t);
     out.number("appearance", foe.appearance);
     if let Some(contact) = foe.contact {

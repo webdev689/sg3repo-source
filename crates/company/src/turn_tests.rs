@@ -17,6 +17,7 @@ fn turn(seed: u32) -> Turn {
             interact: one() < 0.2,
             brake: one() < 0.2,
             mend: one() < 0.2,
+            orbitals: one() < 0.2,
         },
         look: (one() < 0.5).then(|| (one() * 6. - 3., one() - 0.5)),
         acts: (0..(one() * 3.) as usize).map(|_| Act::Command(Command::ALL[(one() * 21.) as usize])).collect(),

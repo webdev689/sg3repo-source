@@ -60,7 +60,7 @@ Nothing in the field gives one more rounds ([[Vehicles Have Limited Ammo in the 
 
 Each vehicle has three calls before world bonuses. Rank 2 adds 25% hull and rank 3 adds 50% stock, rounded down.
 Rank 4 shortens the interval. See [[Ordnance]] for the exact timers. The armed Panther returns first, followed
-by the supply carrier and walker, then the tanks. Hits aimed at a rider transfer 52% to the covered supply
+by the supply carrier and walker, then the tanks. Ordinary gunfire aimed at a rider transfers 52% to the covered supply
 carrier's hull and 60% to the armed Panther's hull.
 
 In a 30 s hold from cold at 60 Hz, the roof gun fires 98 rounds, autocannon 143, cannon 15, launcher 44 and
@@ -123,6 +123,7 @@ To try the walker locally, use
 | | Keys | Pad | Touch |
 |---|---|---|---|
 | Get in, or out | Hold E | Hold A, or Y inside | Hold Use, or Out |
+| Open the Codex from any seat | M | View | Codex |
 | Take the Panther's gun, or ride | G, or J and K | RB, or D-pad left and right | Gun, or Ride |
 | Mend its hull, on foot, with a Repair Tool | F, then hold click | D-pad left, then hold RT | The utility slot, then hold Repair |
 | Ride in front of a Panther Supply | G | RB | Front |
@@ -138,6 +139,10 @@ To try the walker locally, use
 | Aim, aim closer, fire | Mouse, right button, left button | Right stick, LT, RT | Right thumb, Aim, Fire |
 | Repair, while it stands | Hold X | Hold RB in a Panther, LB in the others | Fix |
 | Put it back on its wheels | R | R3 | Stuck |
+
+The Codex shows the same map and tasks in a deployed vehicle, including a motor pool vehicle. Zoom in to see the
+vehicle's diagram and hull. The mission carries on while the map is open. The vehicle coasts without driving input,
+and its gun stays quiet. Close with M or Escape, View or B, or the corner cross. The opening chase has no field map.
 
 Beside a damaged Panther with a Repair Tool, the prompt has the pad's D-pad left take the tool out, and that is what it
 does. Once the tool is out, the same button takes the left seat.
@@ -170,7 +175,15 @@ Meerkat's ring turns green when they meet, and the Panther's goes.
   parked and the enemies' are.
 - **The Meerkat's own parts move**: the hatch lifts for whoever walks up, the sight head turns ahead of the turret, and
   each road wheel swings on its arm.
-- **Enemies fight the vehicle.** They bite and shoot the hull, which stops most of what would reach those inside.
+- **Enemies fight the vehicle.** Each side of the hull gives one creature room to strike, or two on a Meerkat
+  outside story mode. All riders share that limit and one Flicker firing lane. A Minor Skitterling takes 7 hull,
+  a Husk 13 and a Flicker beam 25. Rank still counts. The caller's current story setting applies to the hull
+  even when someone else drives. A claw committed to the hull misses if the target dismounts. A locked beam
+  strikes the first part of the vehicle in its path and stops at cover or terrain.
+  Running over a Minor Husk costs 5 to 8 hull, increasing from just above 2 m/s to 11 m/s. A Skitterling costs
+  62% of that. A wounded creature still counts until it dies. One continuous contact costs hull once, and contacts
+  in the same tick give a single directional hit with their combined damage. A fatal impact disables the controls
+  immediately, including the gun, and the wreck throws the crew clear.
   A Bulwark's warning then goes by the hull: **MOVE** until it is out of the lanes, or will be in the air on its jets
   as the blow lands, and then **CLEAR**.
 - **The squad shares it.** Anyone can take a free seat, and everyone sees and hears it drive, fire and burn.

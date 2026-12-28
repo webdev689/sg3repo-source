@@ -8,7 +8,7 @@ import { pantherSound } from './pantherSound.ts';
 import { ART, type ArtName } from '../platform/art.ts';
 import { ArtNotLoaded, fetchArt } from '../platform/fetchArt.ts';
 import type { Ground } from '../platform/planetMusic.ts';
-import { MUSIC, ofGun, soundOf, SOUNDS, takesOf } from '../platform/soundSheet.ts';
+import { gunReport, MUSIC, ofGun, soundOf, SOUNDS, takesOf } from '../platform/soundSheet.ts';
 import { STRIKE_SOUNDS } from '../platform/strikeSounds.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
@@ -261,6 +261,16 @@ export class AudioBank {
 
   peek(id: string): Sample | undefined {
     return this.samples.get(id);
+  }
+
+  /** If only part of the gun has loaded, play a ready take of this very shot at its own level.
+   * Keep warming the chosen take, without starting it late over a later shot. */
+  take(name: string, selected: string | undefined, ids: readonly string[]): string | undefined {
+    if (!selected || !gunReport(name) || this.peek(selected)) return selected;
+    const warm = ids.find((id) => this.peek(id));
+    if (!warm) return selected;
+    void this.buffer(selected).catch(() => undefined);
+    return warm;
   }
 
   /** Fetches and decodes the takes of the sounds `names`. One that fails is asked for again as it is to play. */
