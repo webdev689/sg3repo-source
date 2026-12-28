@@ -499,11 +499,13 @@ for them. A job at a nest has no name of its own.
   own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
 - Searchable interiors use the surveyed floors, stairs and fittings. Other scenery can still be a sealed shell.
 - Some of what is drawn in a city or a town stops nothing: a pitched roof over the slab of a top floor, the market
-  hall's vault, balconies, fire stairs, what stands on a roof, benches, planters, growths of crystal and thin posts.
-  A round does stop at the ring of legs under a cooling tower, which one sees through about half the time.
-- Creatures and the armies keep to a bridge's deck and never go under it, so they cannot walk to a player on a dry bank
-  beneath one. All 234 bridges of the landing places were crossed by a script, on foot, driving and with a creature
-  after it. Nobody has said how they are in play.
+  hall's vault, balconies, fire stairs, what stands on a roof, benches, planters, growths of crystal, thin posts, and
+  the elevated line's station stairs and fallen span. A round does stop at the ring of legs under a cooling tower,
+  which one sees through about half the time.
+- Creatures and the armies keep to a bridge's deck and never go under it, so they cannot walk to a player on a dry
+  bank beneath one. All 234 bridges of the landing places were crossed by a script, on foot, driving and with a
+  creature after it. In two cities a script also walked the bridges, the street's edge and both ramps of the freight
+  cutting, and jumped over each bridge's side. Nobody has said how they are in play.
 - The town at Cairn's Stone Choir stands on a plateau with no way down to where the mission is. Neither the squad nor
   creatures walk from one to the other.
 - The owner has played missions with a Company, one of them on Grim. How hard a mission is for people where the enemy
