@@ -40,6 +40,7 @@ fn field() -> Land {
 }
 
 fn orders(site: i32, level: i32) -> Vec<u8> {
+    // Chart 31 needs a separate transmission after the roll is copied.
     survey(site, level, 31, RELAY)
 }
 
@@ -116,6 +117,20 @@ fn hold(party: &mut Party, seat: usize, at: [f64; 2], seconds: f64) {
     party.put(seat, at);
     party.tick(&[]);
     party.ticks(seconds, &[(seat, USE)]);
+}
+
+fn exit_phase(party: &mut Party, expected: &str) {
+    for seat in 0..party.seats {
+        let state = read(party, seat);
+        let phase = state.get("exit").and_then(|exit| exit.get("phase")).and_then(Value::text);
+        assert_eq!(phase, Some(expected), "seat {seat} sees the exit");
+    }
+}
+
+fn transmit(party: &mut Party, seat: usize) {
+    exit_phase(party, "locked");
+    hold(party, seat, RELAY, 1.8);
+    exit_phase(party, "ready");
 }
 
 fn collect(party: &mut Party, seat: usize, x: u32) {
@@ -200,6 +215,8 @@ fn four_seats_share_the_work_take_their_own_cases_and_leave_one_commander_behind
     hold(&mut party, 2, ROLL, 3.);
     is(&mut party, "recovered", false);
     hold(&mut party, 1, RELAY, 14.);
+    // The breaker and the alloy share a room. A release separates the two holds.
+    hold(&mut party, 0, METAL, 2.6);
     hold(&mut party, 0, METAL, 0.6);
     collect(&mut party, 0, 0);
     assert_eq!(number(&results(&party), "alloy"), 3.);
@@ -210,10 +227,11 @@ fn four_seats_share_the_work_take_their_own_cases_and_leave_one_commander_behind
     is(&mut party, "recovered", true);
     is(&mut party, "shortcut", true);
     assert_eq!(doors(&party), [false; 3]);
+    transmit(&mut party, 1);
     let supply =
         |party: &mut Party, seat| party.view(seat).get("support").and_then(|support| support.get("crate")).cloned();
     for seat in 0..4 {
-        party.put(seat, [RELEASE[0], RELEASE[1] - 3.]);
+        party.put(seat, [RELEASE[0], RELEASE[1] - 6.]);
         assert!(matches!(supply(&mut party, seat), Some(Value::Object(_))));
         party.command(seat, Command::Use);
         assert_eq!(supply(&mut party, seat), Some(Value::Null));
@@ -266,7 +284,10 @@ fn the_optional_branch_is_optional_and_missing_the_transmat_keeps_the_primary() 
     for home in [true, false] {
         let mut party = expedition(1, 0, 0);
         hold(&mut party, 0, RELAY, 14.);
+        // Isolate the breaker before copying. Otherwise the trip opens freight automatically.
+        hold(&mut party, 0, METAL, 2.6);
         hold(&mut party, 0, ROLL, 3.);
+        transmit(&mut party, 0);
         hold(&mut party, 0, DROP, 1.2);
         if !home {
             party.put(0, RELAY);
@@ -286,6 +307,7 @@ fn a_downed_commander_on_the_pad_needs_someone_standing_in_the_ring_to_bring_the
         let mut party = expedition(4, 0, 1);
         hold(&mut party, 0, RELAY, 14.);
         hold(&mut party, 1, ROLL, 3.);
+        transmit(&mut party, 0);
         hold(&mut party, 2, DROP, 1.2);
         party.put(2, [DROP[0] + if escort { 8. } else { 8.1 }, DROP[1]]);
         party.put(3, [-36., 20.]);
@@ -436,9 +458,27 @@ fn a_commander_cannot_use_the_relay_through_a_shut_door() {
 }
 
 #[test]
+fn cold_orders_open_freight_before_the_roll_and_only_then_accept_the_relay() {
+    for seed in 10..=12 {
+        let mut party = deploy(4, &survey(0, 2, seed, RELAY));
+        hold(&mut party, 0, RELAY, 1.5);
+        assert_eq!(read(&mut party, 0).get("charge"), Some(&Value::Null));
+        hold(&mut party, 1, METAL, 2.6);
+        assert_eq!(doors(&party), [true, true, false]);
+        hold(&mut party, 2, ROLL, 2.7);
+        is(&mut party, "recovered", true);
+        exit_phase(&mut party, "locked");
+        hold(&mut party, 0, RELAY, 14.);
+        is(&mut party, "powered", true);
+        exit_phase(&mut party, "ready");
+    }
+}
+
+#[test]
 fn neighbouring_surveys_vary_the_first_flank_of_an_open_room() {
     let mut sides = [false; 4];
-    for seed in 1..=12 {
+    // Compare twelve consecutive charts that start at the relay.
+    for seed in 19..=30 {
         let mut party = deploy(4, &survey(0, 2, seed, RELAY));
         hold(&mut party, 0, RELAY, 1.5);
         let state = read(&mut party, 0);
@@ -534,6 +574,7 @@ fn a_recorder_read_during_an_extraction_warning_waits_its_turn_and_gets_a_full_w
     let mut party = expedition(4, 2, 2);
     hold(&mut party, 0, RELAY, 14.);
     hold(&mut party, 1, ROLL, 3.);
+    transmit(&mut party, 0);
     party.ticks(4., &[]);
     party.put(1, RECORDER);
     hold(&mut party, 0, DROP, 1.1);
