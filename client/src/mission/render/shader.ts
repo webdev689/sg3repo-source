@@ -15,7 +15,7 @@ import { LUNAR_SKY } from '../../gpu/celestial.ts';
 import { SURFACE } from '../../gpu/surface.ts';
 import { STRIKE_GROUND } from './strikeGround.ts';
 import { WINDOW } from './window.ts';
-import { WORN_PIXEL, WORN_WGSL } from './wornShader.ts';
+import { WORN_PIXEL, WORN_STEP, WORN_WGSL } from './wornShader.ts';
 import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
 
 /** What a vertex that is no worn model's leaves for the rest. */
@@ -347,7 +347,7 @@ fn pixelAt(at: Varyings) -> Lit {
     box=vec4f(base,base+${pitch}.);
   }
   if(vista){coords=outsideAt(uv,world-eye,pigment);}
-  var dx=dpdx(coords);var dy=dpdy(coords);
+  var dx=dpdx(coords);var dy=dpdy(coords);${worn ? WORN_STEP : ''}
   let orbit=vista && pigment.x < -90.;
   if(orbit){dx.x-=round(dx.x);dy.x-=round(dy.x);}
   let ink=surfaceAt(tex,blended,coords,dx,dy,box);

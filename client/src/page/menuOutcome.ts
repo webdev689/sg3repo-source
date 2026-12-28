@@ -28,6 +28,7 @@ const held: Ends = {
 const recovered: Partial<Ends> = {
   out: ['The Last Shift', 'You brought the crew roll home.'],
   left: ['Left behind', 'Stay in the ring until the transmat leaves.'],
+  lost: ['Expedition failed', 'Return to the entry pad after copying the crew roll.'],
 };
 // The original recovery remains available between contract charts.
 const completed = [
@@ -47,6 +48,7 @@ function expeditionEnds(outcome: Outcome): Partial<Ends> {
   return {
     out: [contractNames[job.kind] ?? 'Expedition', completed[job.kind] ?? 'You completed the contract and extracted.'],
     left: recovered.left!,
+    lost: ['Expedition failed', 'Finish the contract and return to the entry pad.'],
   };
 }
 /** An open mission's, where they are not the same. */
@@ -70,7 +72,7 @@ const swept = (outcome: Outcome) => outcome.primary && 'armies' in outcome && ou
 function summaryLine(outcome: Outcome, line: string): string {
   const { how, team } = outcome;
   if (how === 'lost' && 'armies' in outcome && outcome.armies[0].left > 0) return 'The enemy held every command post.';
-  if ('expedition' in outcome && how === 'down') {
+  if ('expedition' in outcome && (how === 'down' || (how === 'lost' && outcome.expedition.contract))) {
     const { job, circuit, copied, contract } = outcome.expedition;
     if (contract) {
       if (outcome.primary) return 'Call the transmat and hold the entry pad until it leaves.';
