@@ -14,28 +14,32 @@ const FRAMES = ['panther', 'mastiff', 'meerkat'];
 
 test('a Crimson advance reaches the tally through the mission snapshot with just the allied section and post', () => {
   const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
-  const { mission, rules } = flight(module, '?operation=conquest&at=anvil/strike-basin&level=3', {
-    version: 3,
-    alias: 'Mercer',
-    save: 'pad',
-    starter: 'Crimson',
-    pledge: 'Crimson',
-  });
-  const { run } = mission.land(OPTIONS);
-  assert.equal(run.conquest!.ours, 'Crimson');
-  assert.equal(run.conquest!.directive, undefined);
-  for (let tick = 0; tick < 60 * 20; tick++) {
-    rules.tick();
-    rules.events();
-    if (tick % 15 !== 0) continue;
-    const state = rules.state()!;
-    const { directive, posts } = state.conquest!;
-    if (!directive) continue;
-    assert.deepEqual(Object.keys(directive).sort(), ['post', 'section']);
-    assert.ok(Number.isInteger(directive.section) && directive.section >= 0);
-    assert.ok(posts[directive.post]);
-    const label = postLine({ ...state, conquest: state.conquest! })?.label;
-    if (label === `Section ${directive.section + 1} joins the push on ${letters[directive.post]}`) return;
+  // A contact or landing takes priority over an order. Follow the first minute on
+  // two fronts so the real radio can clear without removing any higher-priority calls.
+  for (const site of ['tern/cold-harbor&level=0', 'calyx/battle-reef&level=4']) {
+    const { mission, rules } = flight(module, `?operation=conquest&at=${site}`, {
+      version: 3,
+      alias: 'Mercer',
+      save: 'pad',
+      starter: 'Crimson',
+      pledge: 'Crimson',
+    });
+    const { run } = mission.land(OPTIONS);
+    assert.equal(run.conquest!.ours, 'Crimson');
+    assert.equal(run.conquest!.directive, undefined);
+    for (let tick = 0; tick < 60 * 60; tick++) {
+      rules.tick();
+      rules.events();
+      if (tick % 15 !== 0) continue;
+      const state = rules.state()!;
+      const { directive, posts } = state.conquest!;
+      if (!directive) continue;
+      assert.deepEqual(Object.keys(directive).sort(), ['post', 'section']);
+      assert.ok(Number.isInteger(directive.section) && directive.section >= 0);
+      assert.ok(posts[directive.post]);
+      const label = postLine({ ...state, conquest: state.conquest! })?.label;
+      if (label === `Section ${directive.section + 1} joins the push on ${letters[directive.post]}`) return;
+    }
   }
   assert.fail('no allied push reached the tally');
 });

@@ -7,11 +7,21 @@ export type Impact = [number, number, number, number, number, number, 'shot' | '
 export type RecordHit = { district: string; impact: Impact | null };
 export const district = (d: Pick<Draw, 'world' | 'seed' | 'shape' | 'extent' | 'held'>) =>
   [d.world, d.seed, d.shape, d.extent, d.held].join('/');
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+const bounded = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 5000;
 const eligible = (p: unknown): p is Impact => {
-  if (!Array.isArray(p) || p.length !== 7 || !['shot', 'blast', 'ram'].includes(p[6])) return false;
+  if (!isList(p) || p.length !== 7) return false;
+  const [x, y, z, a, b, c, kind] = p;
   return (
-    p.slice(0, 6).every((n) => Number.isFinite(n) && Math.abs(n) < 5000) &&
-    Math.abs(Math.hypot(p[3], p[4], p[5]) - 1) < 0.005
+    (kind === 'shot' || kind === 'blast' || kind === 'ram') &&
+    bounded(x) &&
+    bounded(y) &&
+    bounded(z) &&
+    bounded(a) &&
+    bounded(b) &&
+    bounded(c) &&
+    Math.abs(Math.hypot(a, b, c) - 1) < 0.005
   );
 };
 const limit = 512;
@@ -23,7 +33,12 @@ export function restoreGround(damage: FieldDamage, impacts: readonly Impact[]) {
     damage.fire({ x, y, z }, [a, b, c], kind, (t += 0.1));
   }
 }
-export function historyOfGround(storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>) {
+interface GroundStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+export function historyOfGround(storage?: GroundStore) {
   const memory = new Map<string, Impact[]>();
   const prefix = 'stargrim/ground/r4/1/';
   function read(id: string) {
@@ -34,7 +49,7 @@ export function historyOfGround(storage?: Pick<Storage, 'getItem' | 'setItem' | 
         const raw = storage?.getItem(prefix + id);
         if (raw && raw.length < 150000) {
           const data: unknown = JSON.parse(raw);
-          if (Array.isArray(data)) list = data.slice(0, limit).filter(eligible);
+          if (isList(data)) list = data.slice(0, limit).filter(eligible);
         }
       } catch {
         /* Private browsing can disallow local storage. */
@@ -60,11 +75,4 @@ export function historyOfGround(storage?: Pick<Storage, 'getItem' | 'setItem' | 
       }
     },
   };
-}
-export function localGround() {
-  try {
-    return historyOfGround(globalThis.localStorage);
-  } catch {
-    return historyOfGround();
-  }
 }

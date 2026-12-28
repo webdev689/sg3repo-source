@@ -193,6 +193,8 @@ test('the soldier of the file lands as deployed, and a player with none lands ar
 
 test('a soldier who falls can go again on whole ground, and leaving ends it', () => {
   const { mission, first } = landed();
+  const full = first.run.hold!.core.full;
+  assert.equal(first.run.hold!.core.hp, full);
   const { run, events } = until(mission, {}, (step) => !!step.run.hold!.outcome);
   assert.equal(run.hold!.outcome, 'down');
   assert.ok(
@@ -203,16 +205,18 @@ test('a soldier who falls can go again on whole ground, and leaving ends it', ()
     events.every(({ kind }) => kind !== 'save'),
     'it wrote to the file',
   );
-  const over = overOf(run),
-    { hp, full } = run.hold!.core;
-  assert.ok(hp > 0);
-  assert.deepEqual(
-    [over.how, 'machine' in over && over.machine, over.seconds],
-    ['down', Math.ceil((hp / full) * 100), run.hold!.t],
-  );
+  const over = overOf(run);
+  // On this ground the attackers reach the machine before the soldier falls.
+  assert.ok(run.hold!.core.hp < full);
+  assert.notEqual(run.hold!.core.struck, null);
+  const remaining = Math.ceil((run.hold!.core.hp / full) * 100);
+  assert.ok(remaining > 0 && remaining < 100);
+  assert.deepEqual([over.how, 'machine' in over && over.machine, over.seconds], ['down', remaining, run.hold!.t]);
   const again = mission.tick({ acts: [{ retry: false }] })!;
   assert.notEqual(again.odds, first.odds);
   assert.equal(again.run.hold!.phase, 'ready');
+  assert.equal(again.run.hold!.core.hp, full);
+  assert.equal(again.run.hold!.core.struck, null);
   assert.equal(again.run.p.hp, 100);
   assert.equal(mission.tick({ acts: [{ title: false }] }), undefined);
 });

@@ -1,4 +1,3 @@
-import type { SharedLand } from './watershed.ts';
 import { mix, sm } from '../field/kit.ts';
 /** Metres between two corners of the ground's grid. */
 export const step = 4;
@@ -43,12 +42,7 @@ export function noise(seed: number) {
   };
 }
 /** What a seed's land is shaped and coloured by: its noise, and the grain of its soil. */
-export function landscape(seed: number): {
-  n: ReturnType<typeof noise>;
-  grain: (x: number, z: number) => number;
-  habitat?: (x: number, z: number) => number;
-  runoff?: SharedLand;
-} {
+export function landscape(seed: number) {
   const n = noise(seed);
   const grain = (x: number, z: number) => n(x, z, 56, 508) * 0.6 + n(x, z, 17, 12) * 0.3 + n(x, z, 8, 15) * 0.1;
   return { n, grain };

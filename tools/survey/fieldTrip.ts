@@ -3,10 +3,19 @@ import { terrainHabitat } from '../../client/src/mission/operations/biomes.ts';
 import { washout } from '../../client/src/mission/operations/tide.ts';
 import { fieldSound } from './fieldSound.ts';
 import { label, options, button, find, list, press, say, show, hide } from './controls.ts';
-import { district, localGround } from './journal.ts';
+import { district, historyOfGround } from './journal.ts';
 import type { Draw, Frame } from './messages.ts';
 import { journeys } from './drives.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
+
+// Only the page has access to persistent storage. The simulation can replay hits in a worker.
+function localGround() {
+  try {
+    return historyOfGround(globalThis.localStorage);
+  } catch {
+    return historyOfGround();
+  }
+}
 
 export function fieldTrip(begin: () => void, pause: () => void, choose: (world: number, at: string) => void) {
   const archive = localGround(),

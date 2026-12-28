@@ -134,8 +134,22 @@ impl Conquest {
             pads.push((cost, index));
         }
         crate::maths::nearest_first(&mut pads);
-        pads.into_iter()
-            .any(|(_, index)| self.deploy_near(run, frame, side, index, if index == home { along } else { None }, true))
+        pads.into_iter().any(|(_, index)| {
+            // A walker can be sent to any secure post. Use that post's surveyed corridor before
+            // trying the side pads, which may have room for a first step but end at a cliff.
+            let apron = if frame == Frame::Mastiff {
+                self.armour.lane.as_ref().and_then(|lane| {
+                    let [along, gap] = lane.near(self.posts[index].at);
+                    // The field planner searches fourteen two-metre samples around the flag.
+                    (gap <= 28.).then_some(along)
+                })
+            } else if index == home {
+                along
+            } else {
+                None
+            };
+            self.deploy_near(run, frame, side, index, apron, true)
+        })
     }
 
     fn secure(&self, side: Side, post: usize) -> bool {
@@ -247,7 +261,10 @@ impl Conquest {
             let spot = [x + far * libm::sin(turn), z - far * libm::cos(turn)];
             Fall { frame, side, spot, yaw, at: run.t }
         });
-        let forward = if reserve { self.forward_pad(run, frame, side, [x, z], end) } else { None };
+        // The walker can leave on a surveyed lane. Keep it behind the infantry when
+        // that exit is open, instead of dropping directly into a fight on the far slope.
+        let apron = preferred.filter(|fall| frame == Frame::Mastiff && fits(fall));
+        let forward = apron.or_else(|| if reserve { self.forward_pad(run, frame, side, [x, z], end) } else { None });
         let Some(fall) = forward.or_else(|| preferred.into_iter().chain(around).find(fits)) else {
             return false;
         };

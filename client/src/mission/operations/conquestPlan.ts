@@ -383,7 +383,7 @@ function approaches(places: readonly XZ[], { lane, exit, landings }: Pick<Conque
 
 /** A supply line gives the squad a side approach, never a new flag. Check the same walking grid
  * after every other placement so a cut route cannot move a wall, a road, a find or a regular landing. */
-function flankFor(plan: ConquestPlan) {
+export function flankFor(plan: ConquestPlan) {
   const { posts, ground, parts, outposts, finds, lane, exit } = plan,
     usual = landsBy(plan, null),
     post = posts[usual.post]!,

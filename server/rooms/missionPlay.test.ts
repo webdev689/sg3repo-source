@@ -150,6 +150,7 @@ test('two commanders play one mission, each seeing the other where they went', a
   const apart = (one: number, other: number) => assert.ok(Math.abs(one - other) < 0.05, `${one} and ${other}`);
   apart(hers.squad.mates.find(({ slot }) => slot === 1)!.p.x, theirs.p.x);
   apart(theirs.squad.mates.find(({ slot }) => slot === 0)!.p.x, hers.p.x);
+  // Left and right follow the landing's heading. A rotated town need not face north.
   assert.ok(Math.hypot(hers.p.x - theirs.p.x, hers.p.z - theirs.p.z) > 6, 'they walked apart');
 });
 

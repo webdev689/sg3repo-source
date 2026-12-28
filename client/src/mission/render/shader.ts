@@ -543,6 +543,12 @@ fn pixelAt(at: Varyings) -> Lit {
    let curtain=wall*(1.-fog);
    col=mix(col,haze*.58,curtain*(.65+.31*shade));
    fog=mix(fog,1.,curtain*.41);
+   // Thin cables can cross two coverage samples at once against the sky.
+   // Mix the unresolved part with the local air, retaining the full silhouette up close.
+   if(field && uv.x<0.){
+     let diameter=-uv.x*frame.height*scale*frame.zoomY*at.position.w;
+     fog+=(1.-fog)*.58*(1.-smoothstep(1.6,3.8,diameter));
+   }
    // A lamp carries through haze that hides the wall behind it.
    if(shining){fog*=.7;}
  }

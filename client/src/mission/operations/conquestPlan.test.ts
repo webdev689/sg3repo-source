@@ -8,7 +8,15 @@ import { buildings, solids } from './missionGround.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import type { Kits } from '../../rules/squad.ts';
 import { conquestGround } from './conquestGround.ts';
-import { flankPickRadius, fromLine, landsBy, planConquest, postRadius, type ConquestPlan } from './conquestPlan.ts';
+import {
+  flankFor,
+  flankPickRadius,
+  fromLine,
+  landsBy,
+  planConquest,
+  postRadius,
+  type ConquestPlan,
+} from './conquestPlan.ts';
 import { distance, type XZ } from './land.ts';
 import { landing } from './landings.ts';
 import { makeGround, survey } from './missionAt.ts';
@@ -122,7 +130,7 @@ test('a contested front has a fight every day, though the first draws on its lan
 });
 
 test('the chosen five command posts stay put for a region and day', () => {
-  // R3 drainage and new rock faces moved the usable plateau. Pin the selected posts in their mission order.
+  // R4 drainage moved the first post one sample diagonally. Pin the selected posts in their mission order.
   const { posts } = front('flint/south-pack', 20_825);
   assert.deepEqual(
     posts.map(({ x, z }) => [x, z]),
@@ -243,14 +251,7 @@ test('the same region, seed and sides make the same fight to the byte', () => {
 
 test('a supply route can open a side approach without moving the battlefield or the default landing', () => {
   const offered = new Set<boolean>();
-  let refused = 0;
-  // White Birch has a post on a hillside with no level ground beside it.
-  const hillside = [
-    'juniper/white-birch',
-    2,
-    { ours: 'Crimson', theirs: 'Dorset', attacks: true, garrison: null },
-  ] as const;
-  for (const { at, plan } of [...made, { at: hillside[0], plan: planned(hillside) }]) {
+  for (const { at, plan } of made) {
     const { region, seed, level, sides } = plan,
       linked = planConquest(region, seed, level, { ...sides, supply: at }),
       { flank, ground, posts } = linked,
@@ -262,10 +263,7 @@ test('a supply route can open a side approach without moving the battlefield or 
       after = conquestGround(linked, seed, null);
     assert.deepEqual(after.land, before.land);
     assert.deepEqual(after.orders, before.orders);
-    if (!flank) {
-      refused++;
-      continue;
-    }
+    if (!flank) continue;
     offered.add(sides.attacks);
     assert.equal(flank.post, usual.post);
     const post = posts[usual.post]!,
@@ -296,7 +294,29 @@ test('a supply route can open a side approach without moving the battlefield or 
     }
   }
   assert.equal(offered.size, 2, 'both attacking and defending forces have a usable side approach');
-  assert.ok(refused, 'an unsuitable hillside must keep the regular landing');
+});
+
+test('a mountainside across both approaches leaves only the regular landing', () => {
+  // Exercise the rejection on a known open approach. Daily changes in the selected
+  // sites can otherwise leave every example with a usable flank.
+  const plan = made[0]!.plan,
+    { ground } = plan,
+    flank = flankFor(plan);
+  assert.ok(flank);
+  const usual = landsBy(plan, null),
+    post = plan.posts[usual.post]!,
+    before = ground.closed.slice();
+  try {
+    for (let id = 0; id < ground.closed.length; id++) {
+      const at = ground.place(id);
+      if (distance(at, post) <= 54 && distance(at, usual) >= 18) ground.closed[id] = 1;
+    }
+    assert.equal(ground.refuses(ground.near(flank), Infinity), 'Mountainside');
+    assert.equal(flankFor(plan), undefined);
+    assert.deepEqual(landsBy(plan, flank), usual);
+  } finally {
+    ground.closed.set(before);
+  }
 });
 
 test('the room and the page agree on the selected flank and discard it on the same day after a cut', () => {

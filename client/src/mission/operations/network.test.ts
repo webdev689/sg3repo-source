@@ -84,20 +84,9 @@ test('the feet of a short high bridge leave its narrow stream open below the dec
   }
 });
 
-test('a deep road cutting sends the survey back around the ridge on the same land', () => {
-  for (const at of ['kestrel/dry-lightning', 'flint/frost-needle']) {
-    const { province, seed, shape } = landing(at)!;
-    const region = generateRegion(province, seed, shape);
-    assert.ok(region.high > 200, at);
-    const { cut, fill } = earthworkTotals(region);
-    assert.ok(Math.max(cut, fill) < 50, at);
-  }
-});
-
-/** Draws what stands beside a region's roads: how many blocks, each whole and clear of the carriageway. */
-function walled(region: Region) {
-  const count = region.roads.length,
-    plan = roadWorks(region);
+function checkRoadsideWorks(region: Region) {
+  const plan = roadWorks(region);
+  const count = region.roads.length;
   let concrete = 0;
   const g = {
     box(x: number, y: number, z: number, w: number, h: number, d: number) {
@@ -115,11 +104,16 @@ function walled(region: Region) {
   return concrete;
 }
 
-test('the banks of a deep cutting are held by walls clear of the road', () => {
-  const { province, seed, shape } = landing('flint/frost-needle')!;
-  const region = generateRegion(province, seed, shape);
-  assert.ok(roadWorks(region).walls.length);
-  assert.ok(walled(region) > 20);
+test('a deep road cutting sends the survey around the ridge and retains the remaining banks', () => {
+  for (const at of ['kestrel/dry-lightning', 'flint/frost-needle']) {
+    const { province, seed, shape } = landing(at)!;
+    const region = generateRegion(province, seed, shape);
+    assert.ok(region.high > 200, at);
+    const { cut, fill } = earthworkTotals(region);
+    assert.ok(Math.max(cut, fill) < 50, at);
+    assert.ok(roadWorks(region).walls.length, at);
+    assert.ok(checkRoadsideWorks(region) > 20, at);
+  }
 });
 
 test('Iron Walk spans its canyon without deep approach cuts or embankments', () => {
@@ -133,7 +127,8 @@ test('Iron Walk spans its canyon without deep approach cuts or embankments', () 
   const plan = roadWorks(region);
   assert.ok(plan.old?.fallen && region.height(plan.old.fallen.x, plan.old.fallen.z) < 0);
   assert.ok(plan.old.bed.every((p) => region.roadDistance(p.x, p.z) > 9 && p.y > 0));
-  walled(region);
+  assert.equal(plan.walls.length, 0, 'the new approaches need no retaining walls');
+  assert.equal(checkRoadsideWorks(region), 5, 'an abutment, two piers and two barricade posts');
   let spans = 0;
   for (const [i, road] of region.roads.entries()) {
     if (road.minor) continue;

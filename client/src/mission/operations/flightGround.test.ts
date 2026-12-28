@@ -32,7 +32,7 @@ test('the flight survey carries the actual peaks and aerials beyond the Chain Ri
   }
   const high = peaksOf(land);
 
-  // R3 moved the crest beyond the return area to the east. The highest vertex within
+  // The crest lies beyond the return area to the east. The highest vertex within
   // the mission travels in the fine signed-centimetre grid, including its margin.
   const summit = region.height(-472, 140);
   assert.ok(summit > 320 && high(-472, 140) >= summit);

@@ -85,6 +85,13 @@ function play(mission: Mission, ticks: number, first: MissionAct, acts: readonly
     const { mask = 0, kind, lift = 0, cool = 0, parts = [0, 0] } = goal === foe && foe ? foe : {},
       side = kind === 'bulwark' && mask !== 3 ? (mask & 1 ? 1.28 : -1.28) : 0,
       high = lift + (kind === 'bulwark' ? (mask === 3 ? 1.44 : 2.67) : kind === 'soldier' ? 1.15 : 0.8);
+    // The first tank can be delivered well before the next fight. Draw it again with a target in reach.
+    const scorch =
+      kind &&
+      far < 18 &&
+      state?.ammo.Flamethrower &&
+      state.gun !== 'Flamethrower' &&
+      !met.has('host ordeal char number');
     mission.tick({
       x: kind && far < 40 ? (tick % 360 < 180 ? 1 : -1) : 0,
       z: kind && far < 9 ? 0 : 1,
@@ -95,7 +102,7 @@ function play(mission: Mission, ticks: number, first: MissionAct, acts: readonly
       look: goal
         ? [Math.atan2(goal.x - here.x, here.z - goal.z) + side / far, Math.atan2(high - here.y, far)]
         : [tick / 100, 0],
-      acts: tick % 30 ? [] : [tick ? acts[(tick / 30) % acts.length]! : first],
+      acts: tick % 30 ? [] : [scorch ? 'secondary' : tick ? acts[(tick / 30) % acts.length]! : first],
     });
     if (tick % 12) continue;
     state = mission.state();

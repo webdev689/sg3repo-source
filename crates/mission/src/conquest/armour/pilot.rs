@@ -370,17 +370,20 @@ impl Crew {
         }
         let [across, ahead] = car.local(driver.aim[0], driver.aim[1]);
         // A Mastiff's hips follow its independently stabilised gun. A and D are sideways steps,
-        // not steering lock. During cooldown walk across the target's aim before bracing again.
+        // not steering lock. Keep advancing during reload. Blend in a sidestep only
+        // on the final approach, where the gun is about to brace again.
         if walker {
-            if self.mark.is_some() && self.cool > 0.25 {
+            let distance = max(0.1, crate::maths::hypot(&[across, ahead]));
+            let scale = min(1., left / 4.) / distance;
+            if left < 28. && self.mark.is_some() && self.cool > 0.25 {
                 let side = if (self.id + car.turret.spent / 10).is_multiple_of(2) { 1. } else { -1. };
                 let [x, _, z] = car.point([side * 6., 0., 0.]);
                 if land.straight(here, [x, z], car.frame.size()[0] + 0.5) && land.past(x, z).is_none() {
-                    return Controls { throttle: 0., steer: side, brake: false };
+                    let strafe = 0.65 * (1. - left / 28.);
+                    let step = scale * (1. - strafe);
+                    return Controls { throttle: ahead * step, steer: across * step + side * strafe, brake: false };
                 }
             }
-            let distance = max(0.1, crate::maths::hypot(&[across, ahead]));
-            let scale = min(1., left / 4.) / distance;
             return Controls { throttle: ahead * scale, steer: across * scale, brake: false };
         }
         let turn = libm::atan2(across, ahead);

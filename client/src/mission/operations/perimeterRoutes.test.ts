@@ -32,15 +32,16 @@ function walk(m: Mission, x: number, z: number) {
   assert.fail(`Could not reach test waypoint (${x}, ${z})`);
 }
 
-/** Over the eastern line and in behind a wall, so the way back is not straight west. */
-function needleField() {
-  const m = deploy('thorn/needle-field', 0, 522, 70);
-  walk(m, 530.5, 72.5);
-  walk(m, 534, 71);
-  walk(m, 535.8, 72.4);
+// Cross the western line and pass the north end of the convoy barricade.
+const approach = [-633, -426.6] as const;
+function sowerFen() {
+  const m = deploy('juniper/sower-fen', 0, -616, -422);
+  walk(m, ...approach);
+  walk(m, -643, -426.85);
   const { p, returnToArea } = m.state()!;
   assert.ok(returnToArea && returnToArea.left > 4.8 && p.hp === 100);
-  assert.ok(returnToArea.bearing + Math.PI / 2 > 0.5, 'nothing stands in the way back');
+  // A straight return heads southeast through the rail. The arrow must first steer northeast.
+  assert.ok(returnToArea.bearing > 0 && returnToArea.bearing < Math.PI / 2);
   return m;
 }
 
@@ -54,13 +55,13 @@ function followBearing(m: Mission) {
   assert.fail('The soldier never returned');
 }
 
-test('Needle Field has a survivable way back when following the return arrow every tick', () => {
-  followBearing(needleField());
+test('Sower Fen has a survivable way back when following the return arrow every tick', () => {
+  followBearing(sowerFen());
 });
 
 test('Backtracking around the obstruction first gets the same soldier back unharmed', () => {
-  const m = needleField();
-  walk(m, 534, 71);
+  const m = sowerFen();
+  walk(m, ...approach);
   followBearing(m);
   assert.equal(m.state()!.p.hp, 100);
 });
