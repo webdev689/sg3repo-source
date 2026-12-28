@@ -111,7 +111,8 @@ fn every_gun_and_burst_of_the_squads_brings_whoever_it_hits_in_the_second_line_i
         (car.x, car.y) = (car.x + AT[0] - muzzle[0], car.y + chest - muzzle[1]);
         car
     };
-    let weapons: [(&str, &dyn Fn(&mut Run)); 6] = [
+    type Shot<'a> = (&'a str, &'a dyn Fn(&mut Run));
+    let weapons: [Shot<'_>; 6] = [
         ("launcher", &|run| bursts(run, &GRENADE)),
         ("cannon", &|run| bursts(run, &SHELL)),
         ("frag", &|run| {

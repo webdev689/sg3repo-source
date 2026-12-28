@@ -67,12 +67,14 @@ the flag is fully raised with no opposing soldiers in the circle. Completing the
 even if extraction fails. Only a squad that gets out can fortify a post. See [[The War]] for what survives an
 operation and which side inherits it.
 
-All seven orders have a second line. Each section of four marches at two decisions per second, trades fire
-across clear sight lines and has half weight per soldier at a post. Losses cost tickets. The army commits
+All seven orders have a second line. Each section of four marches at two decisions per second and has half
+weight per soldier at a post. It trades fire with the nearest opposing section or soldier in clear sight
+within 52 m, so neither can hold a post against the other for good. Losses cost tickets. The army commits
 individuals inside 92 m of a player while there is room for them. Up to four more soldiers per side can
 arrive this way, eight in Total War. A shot through a clear sight line brings the soldier it hits into the
-full simulation immediately, even if the nearest section is already full. Shells remove the individuals
-caught in the blast. A transferred soldier leaves his position in the formation exactly once.
+full simulation immediately, even if the nearest section is already full, and so does a commander's blast.
+An army's own shells and strikes remove the individuals they catch. A transferred soldier leaves his position in
+the formation exactly once.
 
 ## Field support
 
@@ -132,7 +134,8 @@ can trigger Command Collapse, which disrupts hostile fire support and replacemen
 Blackout cuts post power and unconfirmed observer calls for eighteen seconds. Shots in flight still land.
 Fleetfall marks a post for ten seconds before impact. Clear a 30 m radius. It hits both armies, digs the field
 and disables the post until engineers restore it. A breach can bring Skitterlings, Husks and, from Hard up,
-ranged Flickers. Both armies can fight the Lattice. A creature inside a flag circle interrupts timed holds.
+ranged Flickers. Both armies can fight the Lattice, and shells, strikes and moving hulls hurt it. A creature inside a
+flag circle interrupts timed holds.
 Clear the circle to restart the clock.
 
 ## How a battle goes
@@ -360,11 +363,12 @@ These orders run on the new battle plans. Older saved deployments keep their ori
   needs 2.5 uninterrupted seconds stopped near a secure destination. A successful run returns up to five
   reinforcements and resupplies nearby allied players. Hit an enemy convoy or contest its flag to stall it.
 - **Cover the engineer.** Either army can put a rifleman to work nearby. Suppression or a rescue call
-  interrupts him. He can restore a damaged post, clear a blocked crossing, weld a stationary field vehicle
+  interrupts him, and a job he cannot reach in 13 seconds waits while he tries another. He can restore a damaged
+  post, clear a blocked crossing, weld a stationary field vehicle
   or strip a wreck for up to two reinforcements. Welding preserves the magazine. Wrecks stay destroyed.
 - **Mind the firing lane.** Barricades stop low shots and wear under fire. Flank the ends or fire from
-  above. Wreck smoke hides targets from riflemen and crew sights but rounds can still travel through it.
-  Foot soldiers and drivers look for a detour until the crossing reopens.
+  above. Wreck smoke hides targets from riflemen, squadmates and crew sights but rounds can still travel
+  through it. Foot soldiers, squadmates and drivers look for a detour until the crossing reopens.
 - **Break the warning.** Suppress an anti-tank gunner or a deployed machine gun before it fires.
   A Meerkat can fire over a ridge at a fresh radio contact. Move off the marked spot. Holding a working
   airfield allows a strafing run along a fixed 30 m line. Step sideways beyond its 4 m margin or protect
