@@ -203,8 +203,13 @@ test('a soldier who falls can go again on whole ground, and leaving ends it', ()
     events.every(({ kind }) => kind !== 'save'),
     'it wrote to the file',
   );
-  const over = overOf(run);
-  assert.deepEqual([over.how, 'machine' in over && over.machine, over.seconds], ['down', 100, run.hold!.t]);
+  const over = overOf(run),
+    { hp, full } = run.hold!.core;
+  assert.ok(hp > 0);
+  assert.deepEqual(
+    [over.how, 'machine' in over && over.machine, over.seconds],
+    ['down', Math.ceil((hp / full) * 100), run.hold!.t],
+  );
   const again = mission.tick({ acts: [{ retry: false }] })!;
   assert.notEqual(again.odds, first.odds);
   assert.equal(again.run.hold!.phase, 'ready');

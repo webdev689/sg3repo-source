@@ -32,12 +32,15 @@ function walk(m: Mission, x: number, z: number) {
   assert.fail(`Could not reach test waypoint (${x}, ${z})`);
 }
 
-function sowerFen() {
-  const m = deploy('juniper/sower-fen', 0, 264, 48);
-  walk(m, 277.31, 42.78);
-  walk(m, 281.52, 52.94);
+/** Over the eastern line and in behind a wall, so the way back is not straight west. */
+function needleField() {
+  const m = deploy('thorn/needle-field', 0, 522, 70);
+  walk(m, 530.5, 72.5);
+  walk(m, 534, 71);
+  walk(m, 535.8, 72.4);
   const { p, returnToArea } = m.state()!;
   assert.ok(returnToArea && returnToArea.left > 4.8 && p.hp === 100);
+  assert.ok(returnToArea.bearing + Math.PI / 2 > 0.5, 'nothing stands in the way back');
   return m;
 }
 
@@ -51,13 +54,13 @@ function followBearing(m: Mission) {
   assert.fail('The soldier never returned');
 }
 
-test('Sower Fen has a survivable way back when following the return arrow every tick', () => {
-  followBearing(sowerFen());
+test('Needle Field has a survivable way back when following the return arrow every tick', () => {
+  followBearing(needleField());
 });
 
 test('Backtracking around the obstruction first gets the same soldier back unharmed', () => {
-  const m = sowerFen();
-  walk(m, 277.31, 42.78);
+  const m = needleField();
+  walk(m, 534, 71);
   followBearing(m);
   assert.equal(m.state()!.p.hp, 100);
 });
