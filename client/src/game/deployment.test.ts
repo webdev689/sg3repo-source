@@ -209,7 +209,9 @@ test('a soldier who falls can go again on whole ground, and leaving ends it', ()
   // On this ground the attackers reach the machine before the soldier falls.
   assert.ok(run.hold!.core.hp < full);
   assert.notEqual(run.hold!.core.struck, null);
-  assert.deepEqual([over.how, 'machine' in over && over.machine, over.seconds], ['down', 99, run.hold!.t]);
+  const remaining = Math.ceil((run.hold!.core.hp / full) * 100);
+  assert.ok(remaining > 0 && remaining < 100);
+  assert.deepEqual([over.how, 'machine' in over && over.machine, over.seconds], ['down', remaining, run.hold!.t]);
   const again = mission.tick({ acts: [{ retry: false }] })!;
   assert.notEqual(again.odds, first.odds);
   assert.equal(again.run.hold!.phase, 'ready');

@@ -261,7 +261,10 @@ impl Conquest {
             let spot = [x + far * libm::sin(turn), z - far * libm::cos(turn)];
             Fall { frame, side, spot, yaw, at: run.t }
         });
-        let forward = if reserve { self.forward_pad(run, frame, side, [x, z], end) } else { None };
+        // The walker can leave on a surveyed lane. Keep it behind the infantry when
+        // that exit is open, instead of dropping directly into a fight on the far slope.
+        let apron = preferred.filter(|fall| frame == Frame::Mastiff && fits(fall));
+        let forward = apron.or_else(|| if reserve { self.forward_pad(run, frame, side, [x, z], end) } else { None });
         let Some(fall) = forward.or_else(|| preferred.into_iter().chain(around).find(fits)) else {
             return false;
         };

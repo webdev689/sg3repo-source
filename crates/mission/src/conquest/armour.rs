@@ -280,8 +280,11 @@ impl Conquest {
             }
             None => {
                 let orders = self.driving_orders(run, crew, &car, dt);
-                let sprint =
-                    car.frame == Frame::Mastiff && !orders.brake && (crew.mark.is_none() || crew.driver.evading(run.t));
+                // The gun holds its mark between bursts. Use the middle of that pause
+                // to cross exposed ground, leaving time to settle before the next warning.
+                let sprint = car.frame == Frame::Mastiff
+                    && !orders.brake
+                    && (crew.mark.is_none() || crew.cool > 0.45 || crew.driver.evading(run.t));
                 if sprint
                     && crew.driver.evading(run.t)
                     && let Some(gear) = run.car(car.id).and_then(|car| car.roam.as_mut())
