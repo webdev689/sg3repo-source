@@ -54,7 +54,7 @@ export function gatehouse(city: Colony, shell: Shell, seed: number, index: numbe
   const worn = hash(seed, index, 9) < 0.33;
   const finish = worn ? tone(paint, 0x443529, 0.55) : paint;
   box(0, h / 2, 0, w, h, d, wallTint);
-  box(0, 0.17, 0, w + 0.1, 0.34, d + 0.1, frame);
+  box(0, 0.17, 0, w + 0.12, 0.34, d + 0.12, frame);
   box(0, 1.06, 0, w + 0.045, 0.17, d + 0.045, finish);
   for (const s of sides)
     for (const t of sides) box(s * (w / 2 - 0.05), 1.54, t * (d / 2 - 0.05), 0.2, 2.58, 0.2, steel);
