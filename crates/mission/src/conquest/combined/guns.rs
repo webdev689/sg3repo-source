@@ -123,17 +123,15 @@ impl Conquest {
                 {
                     return Some(Detail::from(weapon, car.id, flight.id, car.muzzle(), to));
                 }
-                self.soldiers(run, side)
-                    .filter_map(|foe| {
-                        let from = [foe.x, run.soles(foe) + 1.4, foe.z];
-                        let far = apart(flat(from), flat(to));
-                        if far > 79. || !self.gunner_free(foe) || !Self::sight_past(run, from, to, None) {
-                            return None;
-                        }
-                        Some((far, Detail::from(weapon, foe.id, flight.id, from, to)))
-                    })
-                    .min_by(|a, b| a.0.total_cmp(&b.0))
-                    .map(|(_, gun)| gun)
+                let mut best = (79., None);
+                for foe in self.soldiers(run, side) {
+                    let from = [foe.x, run.soles(foe) + 1.4, foe.z];
+                    let far = apart(flat(from), flat(to));
+                    if far < best.0 && self.gunner_free(foe) && Self::sight_past(run, from, to, None) {
+                        best = (far, Some(Detail::from(weapon, foe.id, flight.id, from, to)));
+                    }
+                }
+                best.1
             }
             Weapon::Rocket => {
                 let mut best = (63., None);
@@ -166,19 +164,17 @@ impl Conquest {
                         continue;
                     }
                     let from = [foe.x, run.soles(foe) + 1.25, foe.z];
-                    let target = self
-                        .soldiers(run, side.other())
-                        .filter_map(|other| {
-                            let to = [other.x, run.soles(other) + 1., other.z];
-                            let far = apart(flat(from), flat(to));
-                            if far > 70. || self.obscured(from, to) || !Self::sight_past(run, from, to, None) {
-                                return None;
-                            }
-                            Some((far, Detail::from(weapon, foe.id, other.id, from, to)))
-                        })
-                        .min_by(|a, b| a.0.total_cmp(&b.0));
-                    if let Some((_, gun)) = target {
-                        return Some(gun);
+                    let mut best = (70., None);
+                    for other in self.soldiers(run, side.other()) {
+                        let to = [other.x, run.soles(other) + 1., other.z];
+                        let far = apart(flat(from), flat(to));
+                        // The line of sight is the dear part, so only whoever is nearer than the last is looked at.
+                        if far < best.0 && !self.obscured(from, to) && Self::sight_past(run, from, to, None) {
+                            best = (far, Some(Detail::from(weapon, foe.id, other.id, from, to)));
+                        }
+                    }
+                    if best.1.is_some() {
+                        return best.1;
                     }
                 }
                 None
