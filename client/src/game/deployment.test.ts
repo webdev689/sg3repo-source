@@ -277,7 +277,8 @@ test('a Starfarer lands with the grenade their slot holds, and throws that one',
 });
 
 test('the player who goes on as another in Last Stand is that soldier from then on', () => {
-  const mission = flight('?operation=hold&seed=7031&level=3', undefined, squad);
+  // A hold where the player does not fall last, which depends on how the whole fight goes.
+  const mission = flight('?operation=hold&seed=7042&level=3', undefined, squad);
   mission.land(OPTIONS);
   // The player stands and does nothing: hurt until the shared revives are gone, and down once more.
   const last = until(mission, {}, ({ run: { squad: now, hold } }) => !!hold!.outcome || (!now!.charges && !!now!.fall));

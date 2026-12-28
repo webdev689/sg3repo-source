@@ -18,6 +18,7 @@ mod flight;
 #[path = "../tests/common/ground.rs"]
 pub(crate) mod ground;
 mod hoist;
+pub(crate) mod hull;
 mod layers;
 mod near;
 mod perimeter;

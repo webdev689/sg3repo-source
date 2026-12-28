@@ -13,12 +13,14 @@ code:
   - crates/mission/src/foes/mesh.rs
   - crates/mission/src/foes/routing.rs
   - crates/mission/src/land/way.rs
+  - crates/mission/src/land/hull.rs
   - crates/mission/src/land/near.rs
   - crates/mission/src/land/trail.rs
   - crates/mission/src/land/vertical.rs
   - crates/mission/src/land/layers.rs
   - crates/mission/src/squad/mind/steer.rs
   - crates/mission/src/vehicle/round.rs
+  - crates/mission/src/conquest/armour/route.rs
   - crates/mission/src/foes/climb.rs
   - crates/mission/src/traversal/grip.rs
   - client/src/mission/scene/passage.ts
@@ -78,6 +80,13 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
   down for whatever goes for the machine of a hold. A fall takes the way away. A floor's stairs are those that the place
   on it sees, else the nearest from whose head the floor runs on to there. An upper floor's own walls are gone round in
   half-metre steps, however wide it is, and a way that was not there is looked for again after 1 s at the soonest.
+- **For a crew's vehicle** (`land/hull.rs`, `conquest/armour/route.rs`): a road for feet leads through gaps no hull
+  fits. So each place a crew can be sent to has two roads of its own, for the Panther's and the Mastiff's width and for
+  the Meerkat's, worked out once at the landing. Ground a hull only just fits, or a steep bank, counts four times its
+  length. The crew follows that road by a search over the samples about it, twice a second, which goes round craters,
+  wrecks and other vehicles. It drives straight at the place only where the road is no more than a tenth longer.
+  A road keeps one distance for each four samples: measured offline in the room's own WebAssembly, that takes a mission
+  2 to 6 MB more of the 128 MB a server shares between its rooms, where one for each sample took up to 20.
 - **Round a vehicle** (`vehicle/round.rs`): the ways above know none. Whoever of the squad or of the Lattice has one
   before them makes for the corners of the hulls about them, by the shortest walk round them that nothing shuts. A
   squadmate who has walked 25 m and is not round squeezes by, as anybody on foot can. A creature is held there.

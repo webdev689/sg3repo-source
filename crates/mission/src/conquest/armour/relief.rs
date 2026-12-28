@@ -3,10 +3,11 @@
 //! These vehicles are already on the ground when the squad deploys. They never occupy an ordnance slot.
 
 use super::pilot::PARK;
+use super::route::Drives;
 use super::{BURNS, Crew, Driver, Duty, Fall, Frame, Mark, Run, Side, Vehicle, apart};
 use crate::conquest::crew::{BEAT, BURST, KEEPS, LAY, LOOKS, RELOAD, REST, WARN, sight};
 use crate::json::Writer;
-use crate::land::Road;
+use crate::land::Land;
 use crate::maths::{hypot, max};
 use crate::ordnance::sight::dot;
 use crate::parts::{Enemy, Status};
@@ -23,7 +24,7 @@ const RESTART: f64 = 0.5;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct MotorPool {
     teams: Vec<Team>,
-    roads: Vec<([f64; 2], Road)>,
+    roads: Vec<([f64; 2], Drives)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -41,9 +42,9 @@ struct Team {
 }
 
 impl MotorPool {
-    /// Share the mission's existing navigation maps for long detours around cliffs and compounds.
-    pub(crate) fn with_roads(roads: impl Iterator<Item = ([f64; 2], Road)>) -> Self {
-        Self { teams: Vec::new(), roads: roads.collect() }
+    /// The roads to a mission's places lead round cliffs and compounds.
+    pub(crate) fn with_roads(land: &Land, places: impl Iterator<Item = [f64; 2]> + Clone) -> Self {
+        Self { teams: Vec::new(), roads: places.clone().zip(Drives::all(land, places)).collect() }
     }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
@@ -274,7 +275,7 @@ impl Team {
         run.sound_at("tankWake", x, z);
     }
 
-    fn step(&mut self, run: &mut Run, car: &Vehicle, dt: f64, goal: [f64; 2], road: Option<&Road>, quiet: bool) {
+    fn step(&mut self, run: &mut Run, car: &Vehicle, dt: f64, goal: [f64; 2], road: Option<&Drives>, quiet: bool) {
         let id = car.id;
         if self.disabled && car.hp >= car.full * RESTART {
             self.wake(run, id);

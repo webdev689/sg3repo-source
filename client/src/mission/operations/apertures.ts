@@ -81,11 +81,12 @@ export function drawWindows(c: Colony, windows: readonly Aperture[], detailed: b
       continue;
     }
     for (const end of [-1, 1]) {
-      const u = x + end * (width / 2 + 0.058);
+      // Jambs and lintel stand a centimetre into the opening, off the ends of the wall itself.
+      const u = x + end * (width / 2 + 0.048);
       c.box(u, (head + sill) / 2, z, 0.116, head - sill, 0.4, sill ? frame : rust);
       c.box(u, (head + sill) / 2, v + side * 0.035, 0.047, head - sill, 0.045, sill ? c.accent : frame);
     }
-    c.box(x, head + 0.06, z, width + 0.32, 0.12, 0.53, sill ? steel : frame);
+    c.box(x, head + 0.05, z, width + 0.32, 0.12, 0.53, sill ? steel : frame);
     if (sill) {
       c.box(x, sill - 0.068, z, width + 0.4, 0.135, 0.6, trim);
       const count = Math.ceil(width / 1.3);

@@ -78,7 +78,7 @@ export function yard(c: Colony, b: Building, level: Level) {
       shell = level < 2 ? carving(own, dispatchFloors(room), !level) : undefined;
     (shell?.kit ?? own).box(0, 2.2, room.z, room.w, 4.4, room.d, c.paint);
     shell?.close(true);
-    box(at, 4.2, room.z, 9.6, 0.4, 6, frame);
+    box(at, 4.22, room.z, 9.6, 0.4, 6, frame);
   }
   if (level < 2) for (const s of [-1, 1]) light(s * (hw - 1.2), hd - 1.4, 11, s < 0);
   if (level === 0) for (let i = 0; i < 6; i++) box(-hw + 2 + (i * (b.w - 4)) / 6, 0.225, hd - 5, 0.18, 0.02, 7, yellow);
@@ -273,8 +273,8 @@ export function deck(c: Colony, b: Building, level: Level) {
   box(hw - 2.2, n * h + 3.1, hd - 2.2, 4.4, 0.3, 4.4, frame);
   if (level === 2) return;
   box(hw - 2.2, n * h - 0.2, hd - 0.14, 2.6, 2.6, 0.12, accent);
-  box(hw - 2, n * h - 0.2, hd - 0.06, 0.5, 1.9, 0.12, bone);
-  box(hw - 2.7, n * h + 0.3, hd - 0.06, 1, 0.9, 0.12, bone);
+  box(hw - 2, n * h - 0.2, hd - 0.05, 0.5, 1.9, 0.12, bone);
+  box(hw - 2.7, n * h + 0.3, hd - 0.05, 1, 0.9, 0.12, bone);
   for (const { x, z } of deckColumns(b)) box(x, (n * h - 0.1) / 2, z, 0.55, n * h - 0.1, 0.55, concrete);
   for (const { x, z, floor, col } of parked(b)) {
     const y = floor ? floor * h : 0.16;
