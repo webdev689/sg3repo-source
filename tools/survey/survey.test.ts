@@ -6,7 +6,7 @@ import { pavingProfile } from '../../client/src/mission/operations/lanes.ts';
 import { highway } from '../../client/src/mission/operations/highways.ts';
 import { formations } from '../../client/src/mission/operations/geography.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
-import { generateRegion } from '../../client/src/mission/operations/regions.ts';
+import { generateRegion } from '../../client/src/mission/operations/surveyRegion.ts';
 import { planRoute } from '../../client/src/mission/operations/route.ts';
 import { drawMap } from './chart.ts';
 import { cityKeys } from './cityViews.ts';

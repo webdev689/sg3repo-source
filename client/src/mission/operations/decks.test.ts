@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { deckOver, decks } from './decks.ts';
 import { distance } from './land.ts';
 import { landing } from './landings.ts';
-import { generateRegion } from './regions.ts';
+import { generateRegion } from './surveyRegion.ts';
 import { OpenGround, openGround, radius } from './sortiePlan.ts';
 
 /** The most a walker steps up or down, metres (`crates/mission/src/land.rs`). */

@@ -122,7 +122,8 @@ export class CommanderPanel {
   /** The screen as the game has it now. A commander gone from their slot takes what this browser kept for them. */
   update(menu: Commanders): void {
     const { chosen } = this.menu;
-    if (this.dropped && menu.slots && !menu.slots[chosen]) forgetCommander(this.kept(chosen), this.dropped.alias);
+    if (this.dropped && menu.slots && !menu.slots[chosen])
+      forgetCommander(this.kept(chosen), this.dropped.alias, this.menu.online);
     if (menu.busy !== 'deleting') this.dropped = null;
     this.menu = menu;
     this.paint(this.panel.ownerDocument.activeElement?.id ?? null);
@@ -177,7 +178,7 @@ export class CommanderPanel {
   private play(): void {
     const { chosen, slots, username } = this.menu;
     // A new commander starts with none of what an earlier one of the same name left in this slot.
-    if (slots && !slots[chosen] && username) forgetCommander(this.kept(chosen), username);
+    if (slots && !slots[chosen] && username) forgetCommander(this.kept(chosen), username, this.menu.online);
     const commander = slots?.[chosen];
     const glyph = commander ? this.glyph(chosen, commander) : 0;
     this.choose({ kind: 'commander', action: 'play', slot: chosen, ...(glyph && { glyph }) });

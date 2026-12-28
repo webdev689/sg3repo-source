@@ -139,6 +139,20 @@ test('a rod has six sides by default, each a quad, and two fans of end caps, all
   assert.equal(vertices(fewer).length, 4 * 12);
 });
 
+test('an overhead wire carries its radius through caps and sides without changing the mesh or adjacent rods', () => {
+  const out: number[] = [];
+  for (const colour of [0x161c23, 0x161c23 | (FINISH.wire << 24), 0x161c23])
+    rod(out, [0, 0, 0], [0, 1, -5], 0.047, colour, 3);
+  const points = vertices(out);
+  assert.equal(points.length, 3 * 36);
+  for (let i = 0; i < 36; i++) {
+    const plain = points[i]!;
+    assert.deepEqual(plain.st, [0, 0]);
+    assert.deepEqual(points[i + 36], { ...plain, st: [FINISH.wire, 0.047] });
+    assert.deepEqual(points[i + 72], plain);
+  }
+});
+
 test("a glow faces the camera: its corners are its radius along the camera's right and up, its colour scaled", () => {
   const m = basis({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0 });
   const out: number[] = [];

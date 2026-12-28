@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { carriageway } from './alignments.ts';
 import { distance, landscape, step } from './land.ts';
 import { landing } from './landings.ts';
-import { generateRegion } from './regions.ts';
+import { generateRegion } from './surveyRegion.ts';
 import { planRoute } from './route.ts';
 import { earthworks } from './layout.ts';
 import { earthworkTotals, estimate, junctionLevels } from './roadBudget.ts';

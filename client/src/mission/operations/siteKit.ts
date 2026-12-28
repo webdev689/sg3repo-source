@@ -16,6 +16,7 @@ export function shining(colour: number) {
 export const woven = (colour: Colour) => finished(colour, FINISH.cloth);
 export const moulded = (colour: Colour) => finished(colour, FINISH.polymer);
 export const castConcrete = (colour: Colour) => finished(colour, FINISH.concrete);
+export const overheadWire = (colour: Colour) => finished(colour, FINISH.wire);
 
 /** Rock is drawn in the beds and joints of the land's own cliffs. */
 export const stony = (colour: Colour) => finished(colour, FINISH.stone);
@@ -265,7 +266,7 @@ function kitOn(
         a[1] + (b[1] - a[1]) * t - 4 * sag * t * (1 - t),
         a[2] + (b[2] - a[2]) * t,
       ];
-      bar(prev, q, r, coal, 3);
+      bar(prev, q, r, overheadWire(coal), 3);
       prev = q;
     }
   }

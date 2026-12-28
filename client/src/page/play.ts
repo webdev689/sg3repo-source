@@ -5,6 +5,7 @@ import type { DiscordCame } from '../platform/accountMessages.ts';
 import type { ToPage } from '../platform/messages.ts';
 import { withVolume } from '../platform/preferences.ts';
 import { watchCanvas } from './canvasView.ts';
+import { fileEvidence } from './evidenceBook.ts';
 import { Film } from './film.ts';
 import { hearPageFaults, PageHost } from './host.ts';
 import { hearInput, PadReader, padsNow } from './input.ts';
@@ -36,6 +37,7 @@ export function play(
   came: DiscordCame | null = null,
 ): PageHost {
   const lock = new PointerLock(canvas, document, window);
+  let evidenceLost = false;
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
   const pads = new PadReader();
   const envoy = envoyScreen(
@@ -76,6 +78,13 @@ export function play(
             said.owner,
           );
           if (result.error) menus.heard({ kind: 'announce', text: result.error });
+          return;
+        }
+        if (said.kind === 'evidence') {
+          // Full or blocked storage keeps none of it. The player is told at the first page lost, not at each.
+          const lost = !fileEvidence(() => localStorage, said);
+          if (lost && !evidenceLost) notice.news('Check browser storage to save evidence.');
+          evidenceLost = lost;
           return;
         }
         if (said.kind === 'envoy') return envoy.show(said.data);

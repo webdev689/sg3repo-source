@@ -36,7 +36,7 @@ test('two moon seeds and the palette travel in the existing single frame write',
     const frame = frameOf(gpu)!;
     g.begin({ ...CAM, atmosphere: { ...air, moons, daylight: light } }, true);
     g.end();
-    assert.equal(FRAME_FLOATS, 92);
+    assert.equal(FRAME_FLOATS, 116);
     assert.deepEqual([...frame.data.slice(AT.seedA, AT.seedA + 3)], [0x7777, 0x1234, light[0]]);
     assert.deepEqual([...frame.data.slice(AT.seedB, AT.seedB + 3)], [0x3333, 0xcccc, light[1]]);
     assert.equal(gpu.writes.filter(([b]) => b === frame).length, i + 1);

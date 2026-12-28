@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { landing } from './landings.ts';
-import { generateRegion } from './regions.ts';
+import { generateRegion } from './surveyRegion.ts';
 import { horizon, seaGate } from './horizon.ts';
 import { channelTile, stageOf, streams } from './runoff.ts';
 import type { Point, Soil } from '../render/g.ts';

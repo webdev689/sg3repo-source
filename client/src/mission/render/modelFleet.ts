@@ -9,6 +9,8 @@ interface Resident {
   readonly buffer: GPUBuffer;
   readonly poses: number[];
   drawn: number;
+  revision: number | undefined;
+  capacity: number;
 }
 
 /** A buffer that advances only between instances: the basis's three columns, the origin and the tint, with no padding,
@@ -51,11 +53,19 @@ export function modelFleet(device: GPUDevice, floats: number) {
           let part = resident.get(mesh);
           for (let i = 0; i < rows.length; i += floats) {
             if (!modelVisible(mesh, seen, rows, i)) continue;
-            if (!part) {
-              const buffer = device.createBuffer({ size: mesh.vertices.byteLength, usage: vertices });
+            if (!part || part.capacity < mesh.vertices.byteLength) {
+              part?.buffer.destroy();
+              const bytes = mesh.vertices.byteLength;
+              // Round animated surfaces up to a power of two, so opening a fist or lifting
+              // a shutter does not allocate again for a handful of newly visible facets.
+              const capacity = mesh.stream ? 2 ** Math.ceil(Math.log2(bytes)) : bytes;
+              const buffer = device.createBuffer({ size: capacity, usage: vertices });
               device.queue.writeBuffer(buffer, 0, mesh.vertices);
-              part = { buffer, poses: [], drawn: frame };
+              part = { buffer, poses: [], drawn: frame, capacity, revision: mesh.stream?.revision };
               resident.set(mesh, part);
+            } else if (mesh.stream && part.revision !== mesh.stream.revision) {
+              device.queue.writeBuffer(part.buffer, 0, mesh.vertices);
+              part.revision = mesh.stream.revision;
             }
             part.drawn = frame;
             for (let j = 0; j < floats; j++) part.poses.push(rows[i + j]!);

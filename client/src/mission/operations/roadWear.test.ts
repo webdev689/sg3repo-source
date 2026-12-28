@@ -9,7 +9,7 @@ import { roadEnds } from './junctions.ts';
 import { paving, roadStyle, trailMarkers } from './lanes.ts';
 import type { Operation } from './layout.ts';
 import { firsts, provinces, type Province } from './provinces.ts';
-import { generateRegion } from './regions.ts';
+import { generateRegion } from './surveyRegion.ts';
 import { paintAhead, paintStrip, roadPainting, stripWidth, stripHeight, type RoadStyle } from './roadWear.ts';
 
 const op = generateRegion(provinces[0], 7314, 'Archipelago');
@@ -140,7 +140,7 @@ test('a land’s roads are painted one surface at a time, and those of the last 
   roadPainting(provinces[2], 'Gravel');
   assert.equal(roadPainting(provinces[0], 'Gravel'), near, 'one gone back to is kept');
   assert.notEqual(roadPainting(provinces[1], 'Gravel'), next);
-  assert.deepEqual(rutProfiles.get(near), [-2, 0.34, 0.34]);
+  assert.deepEqual(rutProfiles.get(near), [3, 0.34, 0.34]);
   setSurfacePass(false);
   try {
     const earlier = roadPainting(provinces[0], 'Gravel');

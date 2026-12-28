@@ -5,7 +5,8 @@ import { rutProfiles, surfacePass } from '../render/roadFilm.ts';
 import { rgba, sm } from '../field/kit.ts';
 import type { Picture } from '../render/g.ts';
 import { tone, earth } from './ecology.ts';
-import { band, noise, random } from './land.ts';
+import { noise, random } from './land.ts';
+import { band } from './terrainBands.ts';
 import type { Operation, Road } from './layout.ts';
 import { isHighway } from './highways.ts';
 import { cast, type Province } from './provinces.ts';
@@ -64,12 +65,12 @@ export function roadPainting(world: Province, style: RoadStyle) {
     // Distances from centreline in fractions of the half-width, matching the paint below.
     const profile =
       style === 'Twin track'
-        ? ([-2, 0.39, 0.39] as const)
+        ? ([3, 0.39, 0.39] as const)
         : style === 'Gravel'
-          ? ([-2, 0.34, 0.34] as const)
+          ? ([3, 0.34, 0.34] as const)
           : style === 'Highway'
-            ? ([-1, 14 / 64, 34 / 64] as const)
-            : ([-1, 0.25, 0.75] as const);
+            ? ([2, 14 / 64, 34 / 64] as const)
+            : ([2, 0.25, 0.75] as const);
     rutProfiles.set(sheet, profile);
   }
   sheets.set(style, sheet);

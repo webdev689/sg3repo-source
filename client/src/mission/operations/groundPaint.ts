@@ -2,7 +2,8 @@ import { fabric } from './rockRelief.ts';
 // Bake the final survey's visual colours once, after grading and before any ground tile is built.
 import { cl, mix, sm } from '../field/kit.ts';
 import { hash } from './facades.ts';
-import { band, grainBand, gridOf, step, type XZ } from './land.ts';
+import { gridOf, step, type XZ } from './land.ts';
+import { band, grainBand } from './terrainBands.ts';
 import { surveyOffset } from './watershed.ts';
 import { gapTo, type Region } from './regions.ts';
 import { zones, tint } from './districts.ts';

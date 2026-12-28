@@ -12,8 +12,11 @@ export type FindKind = keyof typeof pile;
 /** The order matches the ground reader in spoils.rs. */
 export const containers = ['locker', 'desk', 'cabinet', 'crate', 'satchel', 'safe'] as const;
 export type Container = (typeof containers)[number];
+// Ordered with spoils/search.rs. The room decides what actually fits, on the first successful search.
+export const caches = ['medical', 'engineering', 'survey', 'stores', 'watch', 'vault', 'hold'] as const;
 /** A loose item or a search position in front of a furnished container. */
 export interface Find {
+  readonly cache?: (typeof caches)[number];
   readonly kind: FindKind;
   readonly container?: Container;
   readonly yaw?: number;

@@ -19,6 +19,7 @@ import { missionTransfer } from '../gpu/passage.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
+import { worldAtlas } from '../gpu/conquestAtlas.ts';
 import { renderer } from '../mission/render/renderer.ts';
 import type { Particle } from '../mission/run.ts';
 import { followBlood, loadAftermath } from '../mission/hostiles/aftermath.ts';
@@ -253,7 +254,7 @@ export async function runGame(
     load: async () => {
       const [rules, pen, shared] = await Promise.all([
         loadMission(),
-        renderer(device, () => layers.world, stamps, true),
+        renderer(device, () => layers.world, stamps, true, worldAtlas(device)),
         squad ? loadCompany() : undefined,
         loadTravel(),
       ]);
@@ -332,7 +333,12 @@ export async function runGame(
     else if (next) shell.begin();
     if (started) return;
     started = shell.initialized = true;
-    if (bound && missions.route.state === 'ready') missions.goTo(bound, supplied(file, platform.search), handed);
+    if (bound && missions.route.state === 'ready') {
+      // Direct drills skip the menu that normally tells the shell which controls opened it.
+      if (bound.kind === 'expedition' && new URLSearchParams(platform.search).get('touch') === '1')
+        shell.touchMode = true;
+      missions.goTo(bound, supplied(file, platform.search), handed);
+    }
     platform.menus({ kind: 'loading', loading: null });
     warmUp(world, () => ({
       step: shell.run?.step ?? '',

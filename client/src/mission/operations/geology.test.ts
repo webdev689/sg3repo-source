@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { outcrop } from './bedrock.ts';
 import { histories } from './geology.ts';
 import { formations } from './geography.ts';
-import { band, grainBand, landscape, noise, step } from './land.ts';
+import { landscape, noise, step } from './land.ts';
+import { band, grainBand } from './terrainBands.ts';
 import { provinces, type Province } from './provinces.ts';
 
 test('all the landable planets have distinct relief even on one seed and one formation', () => {

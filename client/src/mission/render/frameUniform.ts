@@ -1,7 +1,7 @@
 // What every shader of the world knows of the frame it draws: the eye, the air and the light, in one uniform.
 
 /** The floats of the shader's `Frame`, as WGSL lays it out for a uniform. */
-export const FRAME_FLOATS = 92;
+export const FRAME_FLOATS = 116;
 
 /** Where each of `Frame`'s fields starts, in floats. */
 export const AT = {
@@ -53,6 +53,12 @@ export const AT = {
   patina: 88,
   residue: 89,
   bolt: 90,
+  bayA: 92,
+  wayA: 96,
+  tintA: 100,
+  bayB: 104,
+  wayB: 108,
+  tintB: 112,
 } as const;
 
 /** `Frame` in WGSL, and where it is bound. */
@@ -80,5 +86,7 @@ export const FRAME = /* wgsl */ `struct Frame {
   thirdPoint:vec3f,thirdRange:f32,
   thirdTint:vec3f,visualTier:f32,
   patina:f32,residue:f32,bolt:vec2f,
+  bayA:vec4f,wayA:vec4f,tintA:vec4f,
+  bayB:vec4f,wayB:vec4f,tintB:vec4f,
 }
 @group(0) @binding(0) var<uniform> frame: Frame;`;

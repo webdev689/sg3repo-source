@@ -11,7 +11,7 @@ import { FIELD_SHADER, WORLD_SHADER } from './shader.ts';
 test('switching off surface detail also clears profiles on already baked paving and crew', () => {
   const road = picture('road', 128, 2048);
   const crew = picture('crew', 21, 8);
-  rutProfiles.set(road, [-1, 0.25, 0.5]);
+  rutProfiles.set(road, [2, 0.25, 0.5]);
   crewSheets.add(crew);
   try {
     setSurfacePass(false);
@@ -28,13 +28,21 @@ test('only registered paving carries the wet profile, without another texture or
   const { g, passes, uploads } = await made();
   const road = picture('road', 128, 2048);
   const decal = picture('other', 128, 2048);
-  const profile = [-1, 14 / 64, 34 / 64] as const;
+  const profile = [2, 14 / 64, 34 / 64] as const;
   rutProfiles.set(road, profile);
   g.begin(CAM, true);
-  for (const sheet of [road, decal]) g.tile(sheet, [-1, 0, -8], [1, 0, -8], [1, 0, -9], [-1, 0, -9]);
+  for (const [image, depth] of [
+    [road, undefined],
+    [decal, undefined],
+    [road, 6],
+  ] as const)
+    g.tile(image, [-1, 0, -8], [1, 0, -8], [1, 0, -9], [-1, 0, -9], undefined, depth);
   g.end();
   const v = passes.at(-1)!.find((s) => 'vertices' in s)!.vertices.data;
-  for (let i = 0; i < 12; i++) assert.deepEqual([...v.slice(i * 8 + 3, i * 8 + 6)], i < 6 ? profile : [1, 1, 1]);
+  for (let i = 0; i < 6; i++) assert.deepEqual([...v.slice(i * 8 + 3, i * 8 + 6)], profile);
+  for (let i = 12; i < 18; i++) assert.deepEqual([...v.slice(i * 8 + 3, i * 8 + 6)], [1, 1, 1]);
+  // A projection can reuse a registered texture. Its depth must override the road tag.
+  for (let i = 6; i < 12; i++) assert.deepEqual([...v.slice(i * 8 + 3, i * 8 + 6)], [-6, 1, 0]);
   assert.equal(uploads.filter(([p]) => p === road || p === decal).length, 2);
   for (const shader of [FIELD_SHADER, WORLD_SHADER]) assert.ok(shader.includes('col=roadFilm('));
 });
@@ -46,11 +54,14 @@ test('the original arch supplies four rooted silhouettes in one sheet, with matc
   const cells = new Set<number>();
   const pages = new Set<OffscreenCanvas>();
   let samples = 0;
+  let bakes = 0;
   const pen = new Proxy({}, { get: () => () => {} });
   globalThis.OffscreenCanvas = class {
-    getContext() {
+    readonly getContext = (kind: string) => {
+      assert.equal(kind, '2d');
+      bakes++;
       return pen;
-    }
+    };
   } as unknown as typeof OffscreenCanvas;
   try {
     const stand = (film: boolean) => {
@@ -82,7 +93,9 @@ test('the original arch supplies four rooted silhouettes in one sheet, with matc
       }
     };
     stand(false);
+    assert.equal(bakes, 0);
     stand(true);
+    assert.equal(bakes, 1);
     assert.equal(samples, 128);
     assert.equal(pages.size, 1);
     assert.deepEqual(cells, new Set([0, 1, 2, 3].map((n) => n + crownStart)));

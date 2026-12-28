@@ -4,7 +4,7 @@ import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { formations } from '../../client/src/mission/operations/geography.ts';
 import { firsts } from '../../client/src/mission/operations/provinces.ts';
-import { generateRegion } from '../../client/src/mission/operations/regions.ts';
+import { generateRegion } from '../../client/src/mission/operations/surveyRegion.ts';
 import { checkRegion } from './regionCheck.ts';
 
 interface Job {

@@ -3,7 +3,7 @@
 import { planHold } from '../../client/src/mission/operations/holdPlan.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import { packRegion } from '../../client/src/mission/operations/regionCopy.ts';
-import { generateRegion } from '../../client/src/mission/operations/regions.ts';
+import { generateRegion } from '../../client/src/mission/operations/surveyRegion.ts';
 import type { TerrainRequest } from './regionLoader.ts';
 
 onmessage = ({ data }: MessageEvent<TerrainRequest>) => {

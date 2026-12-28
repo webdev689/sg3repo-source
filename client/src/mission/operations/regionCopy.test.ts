@@ -4,7 +4,7 @@ import { planHold } from './holdPlan.ts';
 import { highway } from './highways.ts';
 import { provinces } from './provinces.ts';
 import { packRegion, readRegion } from './regionCopy.ts';
-import { generateRegion, type Region } from './regions.ts';
+import { generateRegion, type Region } from './surveyRegion.ts';
 
 function sameGround(a: Region, b: Region) {
   assert.equal(a.province, b.province);

@@ -1,11 +1,12 @@
-import { band, distance, random, gridOf, type XZ } from './land.ts';
+import { distance, random, gridOf, type XZ } from './land.ts';
+import { band } from './terrainBands.ts';
 import { surveyOffset } from './watershed.ts';
 import type { Operation, Station } from './layout.ts';
 import { gapTo, type Region, type Landmark } from './regions.ts';
 import type { G, Point } from '../render/g.ts';
 import { mix } from '../field/kit.ts';
 import { groundMark } from './groundMark.ts';
-import { siteKit } from './siteKit.ts';
+import { overheadWire, siteKit } from './siteKit.ts';
 
 export const belts = [
   'Upland',
@@ -38,6 +39,9 @@ export function zones(op: Region) {
   const f = Math.sin(farm.angle),
     c = Math.cos(farm.angle);
   const { survey, n } = op.land;
+  // These belts also set canopy heights in the mission's flight grid. Only
+  // the detailed survey places trees and dunes by the new catchments.
+  const detailed = !!op.detail;
   const patch = band(n, count, 131, 982),
     shade = band(n, count, 222, 641);
   for (let j = 0; j < count; j++) {
@@ -80,12 +84,12 @@ export function zones(op: Region) {
         if (y < 19 && moisture > 0.35) code = 1;
         else if (moisture > 0.455 && y < 93) code = 2;
         else if (y > 72 && moisture > 0.4) code = 11;
-      } else if (terrain === 'desert') code = shelter > 0.51 && roots < 0.33 ? 10 : 0;
+      } else if (terrain === 'desert') code = shelter > 0.51 && (!detailed || roots < 0.33) ? 10 : 0;
       else if (terrain === 'cinder') code = t > 0.61 ? 9 : 12;
-      else if (terrain === 'frost') code = moisture > 0.42 ? 11 : 3;
+      else if (terrain === 'frost') code = (detailed ? moisture > 0.42 : t > 0.5) ? 11 : 3;
       else if (terrain === 'crystal') code = t > 0.57 ? 13 : 0;
       // What grows on a storm planet keeps to the hollows, out of the wind.
-      else if (terrain === 'storm') code = moisture > 0.51 && y < 48 ? 11 : t > 0.5 ? 14 : 3;
+      else if (terrain === 'storm') code = moisture > (detailed ? 0.51 : 0.56) && y < 48 ? 11 : t > 0.5 ? 14 : 3;
       if (op.reserved[k]) code = 6;
       result[k] = code;
     }
@@ -173,7 +177,7 @@ function conductors(g: G, op: Region, a: Head, b: Head) {
         mix(start.y, end.y, t) - Math.min(3.4, distance(start, end) * 0.038) * 4 * t * (1 - t),
         mix(start.z, end.z, t) - si * d,
       ];
-      for (let j = 1; j <= 7; j++) g.rod(wire((j - 1) / 7), wire(j / 7), 0.047, 0x161c23, 3);
+      for (let j = 1; j <= 7; j++) g.rod(wire((j - 1) / 7), wire(j / 7), 0.047, overheadWire(0x161c23), 3);
       g.box(end.x + co * d, end.y + 0.18, end.z - si * d, 0.25, 0.6, 0.25, 0x86aaa6);
     }
   }

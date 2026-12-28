@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { distance } from './land.ts';
 import type { Node, Operation, Site } from './layout.ts';
 import { provinces } from './provinces.ts';
-import { generateRegion } from './regions.ts';
+import { generateRegion } from './surveyRegion.ts';
 import { underfoot } from './rockRelief.ts';
 import { planRoute } from './route.ts';
 

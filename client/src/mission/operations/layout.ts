@@ -1,6 +1,8 @@
 import type { Detail } from './rockRelief.ts';
 import { cl, mix, sm } from '../field/kit.ts';
 import type { Shape } from './geography.ts';
+import type { Bedding } from './geology.ts';
+import type { SharedLand, Survey } from './watershed.ts';
 import { sample, step, type landscape, type XZ } from './land.ts';
 import type { Province, SiteKind } from './provinces.ts';
 import type { CityPlace } from './cityPlace.ts';
@@ -34,7 +36,13 @@ export interface Operation {
   readonly detail?: Detail;
   readonly seed: number;
   readonly province: Province;
-  readonly land: ReturnType<typeof landscape> & { readonly formation: Shape };
+  readonly land: ReturnType<typeof landscape> & {
+    readonly formation: Shape;
+    habitat?: (x: number, z: number) => number;
+    runoff?: SharedLand;
+    bedding?: Bedding;
+    survey?: Survey;
+  };
   /** How high the land would lie with nothing built on it, past its edge as well. */
   readonly raw: (x: number, z: number) => number;
   readonly nodes: Node[];

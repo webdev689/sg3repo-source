@@ -28,10 +28,6 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 // dig and one for steep ground, and ends with the AIR1 heights, which take in the canopy, crystals and rock crowns.
 // The orders hold the garrison's positions, and no search in a house nobody can walk to. The graded way in to every
 // place is 20 m wide, so an army need not go up in file. Ash House is here for its road, across two flows of lava.
-
-// R3 rock weathering and the new runoff channels move dry ground, foundations, trees and mission orders.
-// Needle Field also uses the rail cutting below its bridges. The columns and train change its collision
-// data and the positions available for orders. Its terrain grid stays the same as the weathered survey.
 const pinned = readFileSync(new URL('./ground-marks.tsv', import.meta.url), 'utf8')
   .trim()
   .split('\n')
@@ -47,5 +43,5 @@ for (const [at, kind, level, ...marks] of pinned)
 test('the circles of a region wider than a mission is ever made on come in the same order', () => {
   const { province, seed, shape } = landing('castor/rotor-beach')!,
     found = circles(generateRegion(province, seed, shape, 1472), random(1));
-  assert.equal(mark(Float32Array.from(found.flatMap(({ x, z }) => [x, z]))), 'a09cd6128bf2f3d7');
+  assert.equal(mark(Float32Array.from(found.flatMap(({ x, z }) => [x, z]))), '26066b3bf1b4baf9');
 });

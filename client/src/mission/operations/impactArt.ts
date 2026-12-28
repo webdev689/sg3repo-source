@@ -1,5 +1,6 @@
 // The room supplies damage and contact time. Drawing an impact cannot change a collider.
 import type { Colour, G, Point } from '../render/g.ts';
+import { glassImpact } from './glassImpact.ts';
 import { basis } from '../render/geometry.ts';
 import { bearing, debrisAt, scatter, skins } from '../scene/fragments.ts';
 import { drawSparks, fragCloud, hashFloat } from '../scene/smoke.ts';
@@ -33,6 +34,7 @@ export interface ImpactArt {
   seed: number;
   paint: Colour;
   broken: boolean;
+  pane?: number;
   /** Only its pieces are thrown: what fills the air is drawn elsewhere, as a falling building's dust is. */
   quiet?: boolean;
   hit?: Point;
@@ -81,6 +83,7 @@ function slabs(g: G, e: ImpactArt, age: number, ground: Grade) {
 
 export function drawImpact(g: G, e: ImpactArt, age: number, ground: Grade, steady = false) {
   if (age < 0) return;
+  if (e.pane !== undefined) return glassImpact(g, e, e.pane, steady ? 12 : age, ground);
   const [x, y, z] = e.hit ?? [e.x, e.y, e.z];
   const size = clamp(Math.sqrt(e.w * e.h) * 0.38, 0.75, 3.2);
   if (e.broken) {
@@ -111,7 +114,7 @@ export function drawImpact(g: G, e: ImpactArt, age: number, ground: Grade, stead
       reach = (1 - Math.exp(-4 * elapsed)) * size * (0.31 + r(4));
     const sky = g.cam.atmosphere,
       wave = sky?.weather?.wave;
-    const drift = elapsed * (0.42 + (sky?.front ?? 0) * elapsed * 1.3);
+    const drift = elapsed * (0.42 + Math.max(0, sky?.front ?? 0) * elapsed * 1.3);
     const px = x + reach * Math.cos(a) + drift * (wave?.[0] ?? 1),
       pz = z + reach * Math.sin(a) + drift * (wave?.[1] ?? 0);
     const d = (px - g.cam.x) * F[0] + (y - g.cam.y) * F[1] + (pz - g.cam.z) * F[2];

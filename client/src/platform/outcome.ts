@@ -67,6 +67,23 @@ export type Outcome = {
   /** What it paid the player, where it was one that pays. */
   readonly paid?: Readonly<Record<'credits' | 'alloy' | 'shards' | 'weapon', number>>;
 } & (
+  | {
+      readonly expedition: {
+        readonly powered: boolean;
+        readonly opened: boolean;
+        readonly shortcut: boolean;
+        readonly job?: number;
+        readonly contract?: {
+          readonly kind: number;
+          readonly action?: number;
+          readonly survivor: boolean;
+          readonly power: number;
+          readonly depth: number;
+        };
+        readonly copied?: boolean;
+        readonly circuit?: boolean;
+      };
+    }
   | { readonly machine: number }
   | { readonly jobs: readonly Asked[] }
   | { readonly posts: readonly PostHolder[]; readonly armies: readonly [ours: Army, theirs: Army] }

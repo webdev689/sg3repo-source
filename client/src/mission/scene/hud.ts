@@ -312,6 +312,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
     (s !== 'pad' || !pending.length) &&
     live.length &&
     // Over open country nobody is given away before they are seen.
+    !field?.shift &&
     !field?.chart &&
     !waypoints.some((w) => w.threat)
   ) {

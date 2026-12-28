@@ -73,7 +73,7 @@ function wall({ box, bar, rnd }: SiteKit, x: number, z: number, look: (typeof lo
     // Cast in lengths, each between two ribs under a coping of its own, and tied to a post at one end.
     const [dark, pale] = [tone(face, 0x202428, 0.55), tone(face, 0xffffff, 0.14)];
     box(x, 0.72, z, 1.42, 1.5, 5.2, face);
-    box(x, 0.11, z, 1.62, 0.24, 5.2, dark);
+    box(x, 0.11, z, 1.62, 0.24, 5.22, dark);
     for (let k = 0; k < 4; k++) {
       const v = z - 1.95 + k * 1.3;
       box(x, 1.36, v, 1.51, 0.28, 1.25, cap);

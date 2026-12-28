@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gridOf, step } from './land.ts';
 import { landing } from './landings.ts';
-import { generateRegion } from './regions.ts';
+import { generateRegion } from './surveyRegion.ts';
 import { watershed } from './watershed.ts';
 
 test('a valley collects runoff from both slopes, preserves the shore and cuts deeper in wet country', () => {

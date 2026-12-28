@@ -233,6 +233,8 @@ function wreck(g: Mason, op: Region, lip: Station3, end: Station3) {
 
 /** The rendering and the standing survey use the same concrete and steel. */
 export function roadsideWorks(g: Mason, op: Region, paint = true) {
+  // Both the drawing pass and the collision pass use the same road layout.
+  if (!op.detail) return;
   const { walls, old } = roadWorks(op);
   for (const panels of walls) retain(g, panels);
   if (!old) return;

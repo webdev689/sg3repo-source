@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ConquestState, HoldState, SortieState, WayOut } from '../../rules/operation.ts';
+import { planExpedition } from '../operations/expeditionPlan.ts';
+import { directions } from '../operations/expeditionPath.ts';
+import { ShiftLog } from '../operations/expeditionLog.ts';
+import type { ExpeditionState, ConquestState, HoldState, SortieState, WayOut } from '../../rules/operation.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { listed, missionHint, missionOf, missionPins, missionStrips, missionTasks, tracking } from './missionHud.ts';
 import { screenOf } from './screen.ts';
 
+const screen = screenOf({ width: 1480, height: 828, ratio: 2, safe: [4, 30, 17, 42] });
 const p = { x: 0, z: 0 };
 const exit: WayOut = { x: 8, z: 0, radius: 8, phase: 'locked', clock: 0, span: 0 };
 const sortie: SortieState = {
@@ -58,7 +62,11 @@ const conquest: ConquestState = {
 };
 
 // Read the captions drawn by the real mission dispatcher on a phone, including the same field marks it paints.
-function draw(run: Parameters<typeof missionStrips>[0], tracked = -1) {
+function draw(
+  run: Parameters<typeof missionStrips>[0],
+  tracked = -1,
+  field?: Pick<NonNullable<Frame['field']>, 'shift'>,
+) {
   const words: string[] = [];
   const ctx = {
     save() {},
@@ -79,8 +87,7 @@ function draw(run: Parameters<typeof missionStrips>[0], tracked = -1) {
       words.push(line);
     },
   };
-  const screen = screenOf({ width: 1480, height: 828, ratio: 2, safe: [4, 30, 17, 42] });
-  setFrame({ ctx, screen, run, touchMode: true } as unknown as Frame);
+  setFrame({ ctx, screen, run, field, touchMode: true } as unknown as Frame);
   missionStrips(run, tracked);
   return words;
 }
@@ -346,4 +353,447 @@ test('boss warnings take the local strip only beside live attack lanes', () => {
   assert.ok(draw(run).includes('WOUNDED'));
   assert.ok(draw({ ...run, host: [lane(40), lane(0)] }).includes('MOVE'));
   assert.ok(draw({ ...run, host: [lane(4)] }).includes('CLEAR'));
+});
+
+test('the codex can lead a soldier home from either side while another tracks the recorder', () => {
+  const shift = planExpedition(1, 1),
+    route = directions(shift);
+  const expedition: ExpeditionState = {
+    t: 96,
+    powered: true,
+    recovered: true,
+    opened: false,
+    shortcut: false,
+    use: null,
+    warning: null,
+    outcome: null,
+    charge: null,
+    finds: [],
+    exit: { ...exit, ...shift.exit, phase: 'ready' },
+  };
+  const run = { p: shift.roll, expedition };
+  const field = { shift, route: (from: typeof p, to: typeof p) => route(from, to, expedition) };
+  setFrame({ screen, run, field, touchMode: true } as unknown as Frame);
+  assert.equal(missionOf(run), expedition);
+  assert.equal(listed(run, -1, true), 1);
+  assert.equal(tracking(run, 1), true);
+  assert.deepEqual(
+    missionTasks(run, 'E', -1)[1].map((stop) => stop.title),
+    ['Freight door', 'Recorder'],
+  );
+  assert.equal(missionPins(run, 1)[0]!.id, 2);
+  assert.equal(missionTasks(run, 'E', 1)[1][0]!.title, 'Recorder');
+  assert.equal(missionTasks({ ...run, p: shift.exit }, 'E', -1)[1][0]!.title, 'Entry pad');
+  assert.equal(tracking({ expedition: { ...expedition, opened: true } }, 1), undefined);
+  assert.equal(missionHint({ ...run, p: shift.doors[2]! }, 'E')?.[0], 'Use the switch inside to open the freight door');
+});
+
+test('each site reveals its own last words only after the optional recording', () => {
+  const log = new ShiftLog();
+  for (const [seed, line] of [
+    [1, /belt/],
+    [2, /brother/],
+    [3, /timer/],
+  ] as const) {
+    log.clear();
+    const shift = planExpedition(seed, 1);
+    const expedition: ExpeditionState = {
+      t: 90,
+      powered: true,
+      recovered: true,
+      opened: false,
+      shortcut: false,
+      use: null,
+      warning: null,
+      outcome: null,
+      charge: null,
+      finds: [],
+      exit: { ...exit, phase: 'ready' },
+    };
+    const now = { t: 90, dead: false, expedition };
+    assert.equal(log.read(shift, now), null, 'no stale intro for someone joining after the roll');
+    const after = { ...now, t: 94, expedition: { ...expedition, t: 94, opened: true } };
+    assert.match(log.read(shift, after)!.text, line);
+    assert.equal(log.read(shift, { ...after, t: 110 }), null);
+  }
+});
+
+const testSite = planExpedition(3, 1);
+const relay: ExpeditionState = {
+  t: 40,
+  powered: false,
+  recovered: false,
+  shortcut: false,
+  opened: false,
+  charge: 4.8,
+  use: null,
+  exit,
+  warning: null,
+  finds: [],
+  outcome: null,
+};
+const loaded: ExpeditionState = {
+  ...relay,
+  powered: true,
+  recovered: true,
+  opened: true,
+  charge: null,
+  exit: { ...exit, ...testSite.exit, phase: 'ready' },
+  finds: [{ ...testSite.box, x: testSite.box.x + 4, kind: 'weapon', count: 1, taken: null }],
+};
+
+test('the compass points along the short turn between platforms until the aisle is clear', () => {
+  const shift = testSite;
+  const room = shift.rooms.find((room) => room.crossing)!;
+  const { side, pads } = room.crossing!;
+  const first = pads[0]!;
+  const route = directions(shift);
+  const field = { shift, route: (from: typeof p, to: typeof p) => route(from, to, relay) };
+  for (const sign of [-1, 1]) {
+    const z = first.z + side * (first.d / 2 + 0.65);
+    const run = { p: { x: first.x + sign, z }, expedition: relay };
+    setFrame({ screen, field, run } as unknown as Frame);
+    const [x] = field.route(run.p, shift.relay)[0]!;
+    assert.ok(Math.abs(x - run.p.x) < 1.8);
+    assert.equal(missionPins(run)[0]!.bearing, (sign * Math.PI) / 2);
+    assert.equal(missionPins({ ...run, p: { x, z } })[0]!.bearing, Math.atan2(0, z - room.z));
+  }
+});
+
+test('relay clock reflects live defenders and the strict six-metre guard boundary', () => {
+  const field = { shift: testSite };
+  const p = { ...testSite.relay, x: testSite.relay.x + 6 };
+  const run = { p, expedition: relay };
+  assert.deepEqual(draw(run, -1, field), ['RELAY PAUSED', 'STEP IN', '5 S']);
+  assert.match(missionTasks(run, 'E')[2], /paused/);
+  const screened = { p: testSite.relay, expedition: { ...relay, relayGuard: null } };
+  assert.deepEqual(draw(screened, -1, field), ['RELAY PAUSED', 'STEP IN', '5 S']);
+  assert.match(missionTasks(screened, 'E')[2], /paused/);
+  const buddy = (fall: object | null) => ({
+    ...run,
+    squad: { mates: [{ p: testSite.relay, fall }], fall: null } as unknown as NonNullable<
+      Parameters<typeof missionStrips>[0]['squad']
+    >,
+  });
+  assert.deepEqual(draw(buddy({}), -1, field), ['RELAY PAUSED', 'STEP IN', '5 S']);
+  assert.deepEqual(draw(buddy(null), -1, field), ['HOLD RELAY', 'ALLY IN', '5 S']);
+  assert.match(missionTasks(buddy(null), 'E')[2], /5 S/);
+  const at = { ...run, p: testSite.relay, expedition: { ...relay, warning: { ...testSite.relay, clock: 1.15 } } };
+  assert.deepEqual(draw(at, -1, field), ['HOLD RELAY', 'IN RING', '5 S', 'BREACH', 'HOLD HERE', '2 S']);
+  assert.match(missionHint(at, 'E')![0], /Stay here/);
+});
+
+test('a wall can leave the breach unguarded despite the local distance, and only the room can award the block', () => {
+  const field = { shift: testSite };
+  for (const [guard, label, hint] of [
+    [null, 'BLOCK BREACH', /breach in sight/],
+    ['mate', 'COVER ALLY', /Cover your squadmate/],
+    ['self', 'HOLD HERE', /Stay here/],
+  ] as const) {
+    const warning = { ...testSite.roll, clock: 1.2, guard };
+    const run = { p: testSite.roll, expedition: { ...loaded, warning } };
+    assert.deepEqual(draw(run, -1, field).slice(-3), ['BREACH', label, '2 S']);
+    assert.match(missionHint(run, 'E')![0], hint);
+  }
+});
+
+test('an opened recorder keeps its second pin on the actual case only for its owner until collection', () => {
+  const field = { shift: testSite };
+  const run = { p: testSite.box, expedition: loaded };
+  assert.deepEqual(draw(run, 1, field), ['INSPECT WEAPON', '4 M', '1   EXTRACT', 'CODEX']);
+  assert.equal(missionTasks(run, 'E', 1)[1][0]!.x, loaded.finds[0]!.x);
+  assert.equal(missionPins(run, 1)[0]!.distance, 4);
+  const collected = { ...run, expedition: { ...loaded, finds: loaded.finds.map((f) => ({ ...f, taken: 42 })) } };
+  assert.equal(listed(collected, 1, false), undefined);
+  assert.equal(missionPins(collected, 1).length, 1);
+  assert.match(missionTasks(collected, 'E', 1)[2], /Return to the entry pad/);
+  assert.equal(tracking(run, 1), true);
+});
+
+test('the recorder reports the local pack and drops the weapon pin after a swap or dismantling', () => {
+  const slot = { id: 'field-coins', kind: 'credits' as const, count: 24, tier: 0, x: 0, y: 0 };
+  const cargo = { pad: 0, revision: 2, opened: 0, pack: { width: 6, height: 6, items: [slot] } };
+  const pile = loaded.finds[0]!;
+  for (const find of [
+    { ...pile, item: { ...slot, id: 'deployed', kind: 'medkit' as const, count: 1 } },
+    { ...pile, container: 'satchel' as const },
+    { ...pile, taken: 42 },
+  ]) {
+    const run = { p: testSite.box, expedition: { ...loaded, finds: [find], cargo } };
+    draw(run, 1, { shift: testSite });
+    assert.equal(listed(run, 1, false), undefined);
+    assert.equal(missionHint(run, 'E'), undefined);
+    const [, tasks, action, hint] = missionTasks(run, 'E', 1);
+    assert.equal(tasks.length, 1);
+    assert.equal(action, 'Return to the entry pad.');
+    assert.equal(hint, 'Found: 24 Credits');
+  }
+});
+
+test('last call overrides a breach or pickup prompt outside the departure ring', () => {
+  const run = {
+    p: testSite.box,
+    expedition: {
+      ...loaded,
+      exit: { ...loaded.exit, phase: 'closing' as const, clock: 2, span: 12 },
+      warning: { ...testSite.box, clock: 1.5 },
+      use: { does: 'take' as const, held: 0, seconds: 1 },
+    },
+  };
+  assert.deepEqual(draw(run, 1, { shift: testSite }).slice(0, 3), ['TRANSMAT LEAVES', 'OUTSIDE', '2 S']);
+  assert.equal(missionHint(run, 'E')![0], 'Get inside the ring');
+  assert.equal(missionTasks(run, 'E', 1)[1][0]!.title, 'Transmat');
+  assert.equal(missionTasks({ ...run, expedition: { ...run.expedition, outcome: 'left' } }, 'E')[1].length, 0);
+});
+
+test('simultaneous recorder and shortcut actions preserve the recording and expire without stale replay', () => {
+  const log = new ShiftLog();
+  const read = (t: number, s: ExpeditionState, dead = false) =>
+    log.read(testSite, { t, dead, expedition: { ...s, t } });
+  const both = { ...loaded, shortcut: true };
+  assert.equal(read(42, { ...loaded, opened: false }), null);
+  const audio = read(43, both)!;
+  assert.match(audio.text, /defrost timer/);
+  assert.strictEqual(read(44, both), audio);
+  assert.match(read(audio.end + 0.01, both)!.text, /route through freight is open/);
+  assert.equal(read(67, both), null);
+  assert.equal(read(1, { ...relay, t: 1 }), null);
+  assert.match(read(1.5, relay)!.text, /freighter/);
+  assert.equal(read(2, relay, true), null);
+  assert.equal(read(90, both), null);
+  assert.equal(read(0, relay), null);
+  assert.equal(read(80, both), null, 'reconnecting does not replay a backlog');
+});
+
+test('a call from the entry keeps the inside latch on the runner’s watch until it opens', () => {
+  const shift = testSite,
+    route = directions(shift);
+  for (const phase of ['arriving', 'closing'] as const) {
+    const expedition: ExpeditionState = {
+      ...loaded,
+      exit: { ...loaded.exit, phase, clock: 9, span: 12 },
+      use: { does: 'release', held: 0.4, seconds: 0.8 },
+    };
+    const run = { p: shift.release, expedition };
+    const field = { shift, route: (a: typeof p, b: typeof p) => route(a, b, expedition) };
+    setFrame({ screen, field, run } as unknown as Frame);
+    const orders = missionTasks(run, 'E', 1);
+    assert.equal(orders[1][0]!.title, 'Freight door');
+    assert.match(orders[3], /9 S/);
+    assert.equal(missionPins(run, 1)[0]!.distance, 0);
+    assert.equal(missionHint(run, 'E')?.[1]?.progress, 0.5);
+    assert.equal(missionTasks({ ...run, p: shift.exit }, 'E')[1][0]!.title, 'Transmat');
+    const missing = { shift, route: () => [] };
+    setFrame({ screen, field: missing, run } as unknown as Frame);
+    assert.equal(missionTasks(run, 'E')[1][0]!.title, 'Transmat');
+    const unlocked = { ...expedition, shortcut: true, use: null };
+    const after = { shift, route: (a: typeof p, b: typeof p) => route(a, b, unlocked) };
+    setFrame({ screen, field: after, run: { ...run, expedition: unlocked } } as unknown as Frame);
+    assert.equal(missionTasks({ ...run, expedition: unlocked }, 'E')[1][0]!.title, 'Transmat');
+    assert.equal(missionPins({ ...run, expedition: unlocked })[0]!.distance, 42);
+  }
+});
+
+test('dispatch answers a recorder recovered before, with or after the transmat call', () => {
+  for (const when of [1, 3, 5]) {
+    const log = new ShiftLog();
+    const words = new Set<string>();
+    for (let i = 0; i < 32; i++) {
+      const t = 50 + i;
+      const expedition: ExpeditionState = {
+        ...loaded,
+        t,
+        opened: i >= when,
+        exit: { ...loaded.exit, phase: i >= 3 ? 'arriving' : 'ready' },
+      };
+      const line = log.read(testSite, { t, dead: false, expedition });
+      if (line) words.add(line.born + '/' + line.text);
+    }
+    const lines = [...words];
+    assert.equal(lines.filter((word) => word.includes('defrost timer')).length, 1);
+    assert.equal(lines.filter((word) => word.includes('Leave the timer')).length, 1);
+    assert.match(lines.at(-1)!, /Leave the timer/);
+    assert.doesNotMatch(lines.join(' '), /still sealed/);
+  }
+});
+
+test('an unvisited service room never tells its story over the squad radio', () => {
+  for (const seed of [4, 5, 6]) {
+    const shift = planExpedition(seed, 1);
+    const room = shift.rooms.find((r) => ['Litter intake', 'Crosscut', 'Night dispatch'].includes(r.name))!;
+    const log = new ShiftLog();
+    const read = (t: number, p: { x: number; z: number }) =>
+      log.read(shift, { p, t, dead: false, expedition: { ...relay, t, charge: null } });
+    assert.equal(read(40, shift.landing), null);
+    assert.equal(read(41, shift.landing), null);
+    assert.equal(read(42, room)?.who, room.name);
+    assert.equal(read(49, room), null);
+    assert.equal(read(50, room), null);
+  }
+});
+
+test('calling the transmat shows who is in range without claiming a successful extraction', () => {
+  const shift = testSite;
+  const point = (x: number) => ({ ...shift.exit, x: shift.exit.x + x });
+  const squad = {
+    mates: [
+      { p: point(8), fall: null },
+      { p: point(8.01), fall: null },
+      { p: point(4), fall: { state: 'down' } },
+    ],
+    fall: null,
+  } as unknown as NonNullable<Parameters<typeof missionStrips>[0]['squad']>;
+  const call = { ...loaded, use: { does: 'call' as const, held: 0.5, seconds: 1 } };
+  const run = { p: shift.exit, squad, expedition: call };
+  draw(run, -1, { shift });
+  assert.match(missionHint(run, 'E')![0], /3\/4 in ring/);
+  const exit = { ...loaded.exit, phase: 'arriving' as const, span: 45, clock: 10 };
+  const active = { ...run, expedition: { ...loaded, exit } };
+  const words = draw(active, -1, { shift });
+  for (const word of ['SQUAD INSIDE', '3/4', '1 DOWN']) assert.ok(words.includes(word));
+  const warning = { ...shift.relay, clock: 2 };
+  const alarm = draw({ ...active, expedition: { ...loaded, exit, warning } }, -1, { shift });
+  assert.ok(alarm.includes('BREACH') && !alarm.includes('SQUAD INSIDE'));
+  for (const use of ['Use', 'E', 'A']) {
+    const [, , action, clock] = missionTasks({ ...active, expedition: { ...loaded, exit, warning } }, use);
+    assert.match(action, /3\/4 in ring · 1 down/);
+    assert.equal(clock, 'Arrives in 10 S');
+  }
+});
+
+test('the same control starts the relay, copies the crew roll and plays the recording', () => {
+  const field = { shift: testSite };
+  for (const [does, at, state, label] of [
+    ['relay', testSite.relay, { ...relay, charge: null }, 'Start relay'],
+    ['roll', testSite.roll, { ...relay, powered: true, charge: null }, 'Copy crew roll'],
+    ['box', testSite.box, { ...loaded, opened: false }, 'Play recording'],
+    ['release', testSite.release, loaded, 'Open freight door'],
+    ['call', testSite.exit, loaded, 'Call transmat'],
+  ] as const) {
+    const run = { p: at, expedition: { ...state, use: { does, held: 0.4, seconds: 1 } } };
+    draw(run, -1, field);
+    for (const use of ['E', 'Use', 'A']) {
+      const [prompt, bar] = missionHint(run, use)!;
+      assert.equal(prompt, use + '   Hold · ' + label);
+      assert.equal(bar?.progress, 0.4);
+    }
+  }
+});
+
+test('a closed door identifies the action that opens it, then drops the prompt', () => {
+  const field = { shift: testSite };
+  for (const door of testSite.doors) {
+    const run = { p: door, expedition: { ...relay, charge: null } };
+    draw(run, -1, field);
+    const label = missionHint(run, 'E')![0];
+    assert.match(
+      label,
+      door.kind === 'relay' ? /Restore power/ : door.kind === 'roll' ? /Copy the crew roll/ : /switch inside/,
+    );
+    assert.equal(missionHint({ ...run, expedition: { ...loaded, shortcut: true, finds: [] } }, 'E'), undefined);
+  }
+});
+
+test('split feed keeps each soldier’s pin as the nearer job changes, then retires it', () => {
+  const shift = planExpedition(19, 1);
+  const incident = { job: 2 as const, panel: shift.rooms[1]!, intake: false, isolated: false, spent: false };
+  const expedition = { ...relay, charge: null, incident };
+  const run = { p: shift.landing, expedition };
+  const path = directions(shift);
+  const field = { shift, route: (a: typeof p, b: typeof p) => path(a, b, expedition) };
+  assert.equal(draw(run, -1, field)[0], 'CLOSE BREAKER');
+  const breaker = listed(run, -1, false)!;
+  const power = listed(run, -1, true)!;
+  assert.notEqual(power, breaker);
+  assert.match(missionTasks(run, 'E')[3], /either order/);
+  assert.equal(missionTasks(run, 'E', power)[1][0]!.title, 'Relay');
+  const near = { ...run, p: shift.relay };
+  assert.equal(listed(near, -1, false), power);
+  assert.equal(listed(near, breaker, true), power);
+  assert.equal(missionPins(near, breaker)[0]!.id, 1);
+  assert.equal(missionTasks(near, 'E', breaker)[1][0]!.title, 'Circuit box');
+  const charging = { ...near, expedition: { ...relay, incident } };
+  assert.deepEqual(draw(charging, breaker, field), ['HOLD RELAY', 'IN RING', '5 S', '1   CLOSE BREAKER', 'CODEX']);
+  const live = { ...run, expedition: { ...expedition, powered: true } };
+  assert.equal(tracking(live, power), undefined);
+  assert.equal(missionTasks(live, 'E', power)[1][0]!.title, 'Circuit box');
+  const exit = { ...run, expedition: loaded };
+  assert.equal(tracking(exit, breaker), false);
+  assert.equal(missionPins(exit, breaker)[0]!.id, 1);
+});
+
+test('a split relay paused without a guard asks for a soldier in the ring on the watch and strip', () => {
+  const shift = planExpedition(24, 4);
+  const incident = { job: 2 as const, panel: shift.rooms[1]!, intake: false, isolated: false, spent: false };
+  const run = { p: shift.landing, expedition: { ...relay, incident } };
+  draw(run, -1, { shift });
+  const power = listed(run, -1, true)!;
+  assert.deepEqual(draw(run, power, { shift }).slice(0, 3), ['RELAY PAUSED', 'STEP IN', '5 S']);
+  const [, tasks, action] = missionTasks(run, 'E', power);
+  assert.equal(tasks[0]!.hint, 'Step in');
+  assert.match(action, /paused/);
+});
+
+test('four soldiers can hold the relay and work the breaker until the last guard goes down', () => {
+  const shift = planExpedition(21, 3);
+  const incident = { job: 2 as const, panel: shift.rooms[1]!, intake: false, isolated: false, spent: false };
+  const mates = [shift.landing, shift.relay, shift.relay];
+  const crew = (down: number) => ({
+    p: incident.panel,
+    expedition: { ...relay, incident },
+    squad: {
+      fall: null,
+      mates: mates.map((p, i) => ({ p, fall: i >= 3 - down ? {} : null })),
+    } as unknown as NonNullable<Parameters<typeof missionStrips>[0]['squad']>,
+  });
+  const run = crew(1);
+  assert.deepEqual(draw(run, -1, { shift }), ['HOLD RELAY', 'ALLY IN', '5 S', '1   CLOSE BREAKER', 'CODEX']);
+  const power = listed(run, -1, true)!;
+  assert.match(missionTasks(run, 'E')[2], /Close the breaker/);
+  assert.match(missionTasks(run, 'E')[3], /both ends/);
+  assert.match(missionTasks(run, 'E', power)[2], /Cover your squadmate/);
+  const last = crew(2);
+  assert.equal(draw(last, power, { shift })[0], 'RELAY PAUSED');
+  assert.match(missionTasks(last, 'E', power)[2], /paused/);
+});
+
+test('optional isolation yields to the two transmitters and live shutter warning after the copy', () => {
+  const shift = planExpedition(28, 1);
+  const field = { shift };
+  const incident = { job: 3 as const, panel: shift.rooms[1]!, intake: true, isolated: false, spent: false };
+  const before = { p: shift.roll, expedition: { ...relay, powered: true, charge: null, incident } };
+  draw(before, -1, field);
+  const panel = listed(before, -1, true)!;
+  assert.equal(draw(before, panel, field)[0], 'ISOLATE LINE');
+  const expedition = { ...before.expedition, recovered: true, incident: { ...incident, age: 6.2 } };
+  const send = { p: shift.release, expedition };
+  assert.equal(draw(send, panel, field)[0], 'FREIGHT TRANSMITTER');
+  assert.equal(tracking(send, panel), false);
+  assert.match(missionTasks(send, 'E')[3], /6 S/);
+  const power = listed(send, -1, true)!;
+  assert.equal(draw(send, power, field)[0], 'RELAY TRANSMITTER');
+  assert.match(missionTasks(send, 'E', power)[2], /from the relay/);
+  const near = { ...send, p: shift.relay };
+  assert.equal(listed(near, -1, false), power);
+  const closed = { ...expedition.incident, spent: true, age: 12.2, intake: false };
+  const sealed = { ...near, expedition: { ...expedition, shortcut: true, incident: closed } };
+  assert.match(missionTasks(sealed, 'E', power)[3], /Freight is open/);
+  assert.equal(missionTasks(sealed, 'E', power)[1][0]!.title, 'Relay');
+  const ready = { ...send, expedition: { ...loaded, opened: false, incident: expedition.incident } };
+  assert.equal(tracking(ready, power), false);
+  assert.match(missionTasks(ready, 'E')[3], /6 S/);
+});
+
+test('the compass keeps a short turn around the desk until the wall lane opens', () => {
+  const shift = planExpedition(1, 0);
+  const pad = { ...loaded.exit, ...shift.exit, phase: 'arriving' as const };
+  const state = { ...loaded, shortcut: true, exit: pad };
+  const route = directions(shift);
+  const field = { shift, route: (from: typeof p, to: typeof p) => route(from, to, state) };
+  const run = { p: { x: -49.53, z: -103.03 }, expedition: state };
+  setFrame({ screen, field, run } as unknown as Frame);
+  const [x, z] = field.route(run.p, shift.exit)[0]!;
+  assert.ok(Math.hypot(x - run.p.x, z - run.p.z) < 1.8);
+  assert.equal(missionPins(run)[0]!.bearing, -Math.PI / 2);
+  assert.equal(Math.abs(missionPins({ ...run, p: { x, z } })[0]!.bearing), Math.PI);
 });

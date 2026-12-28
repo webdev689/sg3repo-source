@@ -6,6 +6,7 @@ import { FINISH } from '../render/geometry.ts';
 import type { Point } from '../render/g.ts';
 import { discharges } from './weaponFire.ts';
 import type { Host, Shock, Volley } from '../run.ts';
+import { localNode, worldNode } from '../hostiles/guardianNodes.ts';
 import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
 import { burntFloor } from './char.ts';
 import { creature } from './creature.ts';
@@ -17,7 +18,8 @@ import { field, g, outside, prefs, run } from './frame.ts';
 import { groundStamp } from './groundStamp.ts';
 import { attackFloor, bulwarkBase, inOpen } from './level.ts';
 import { ring } from './ring.ts';
-import { abs, atan2, bulwarkPose, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
+import { guardianClock } from './bulwark.ts';
+import { abs, atan2, clamp, cos, ease, enemySize, hypot, lostTeam, max, mix, pi, sin } from './shared.ts';
 import { warningFloor } from './warning.ts';
 import { gravityWell } from './well.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
@@ -275,19 +277,38 @@ export function transmatPad(t: number, pad: Pad) {
 export function warnVolley(e: Host, v: Volley, t: number) {
   const level = clamp((t - v.start) / (v.finish - v.start)),
     color = lockColour(v.phase, level);
-  castTalons(e, v, t);
+  if (e.bearing === undefined) castTalons(e, v, t);
   warningFloor(v, level);
-  const core = bulwarkPoint(e, bulwarkSites(e, t)[2]!, g.cam.yaw);
-  g.glow(core.x - 0.12 * sin(g.cam.yaw), core.y, core.z + 0.12 * cos(g.cam.yaw), 2.1, color, 0.55 + level * 0.48);
-  g.light(core.x, core.y, core.z, red, level * 0.51, 5.7, 'lattice');
+  // Draw heat on the sockets a round can actually hit. Lighting the
+  // covered core made it read as a target before either shoulder broke.
+  const organs = bulwarkSites(e, t);
+  const exposed = (e.mask & 3) === 3;
+  const heat = exposed ? 1 : e.mask ? 0.73 : 0.56;
+  for (let i = exposed ? 2 : 0; i < (exposed ? 3 : 2); i++) {
+    if (e.mask & (1 << i)) continue;
+    const at = bulwarkPoint(e, organs[i]!, g.cam.yaw, i);
+    g.glow(
+      at.x - 0.12 * sin(g.cam.yaw),
+      at.y,
+      at.z + 0.12 * cos(g.cam.yaw),
+      exposed ? 1.88 : 1.31,
+      color,
+      heat * (0.45 + level * 0.48),
+    );
+    g.light(at.x, at.y, at.z, red, heat * (level * 0.51 + 0.11), 5.7, 'lattice');
+  }
 }
-// Sample the same atlas frame used by paintWorld. Local X is along the
-// camera's right vector. Local Y starts at the padded base of the billboard.
+// Use the same cel and facing as the body for every observer.
 function bulwarkSites(e: Host, t: number) {
-  const [action, age] = bulwarkPose(e, t);
+  const [action, age] = guardianClock(e, t);
   return Hostiles.pointsAt(action, age, e.mask);
 }
-function bulwarkPoint(e: Host, [u, v]: Point, yaw: number) {
+function bulwarkPoint(e: Host, site: Point, yaw: number, part: number) {
+  if (e.bearing !== undefined) {
+    const [x, y, z] = worldNode(localNode(site, part), [e.x, bulwarkBase(e), e.z], e.bearing, enemySize.bulwark / 172);
+    return { x, y, z };
+  }
+  const [u, v] = site;
   const h = enemySize.bulwark,
     offset = (u - 0.5) * h * Hostiles.aspect.bulwark;
   const base = bulwarkBase(e);

@@ -172,9 +172,11 @@ fn made_lamp(color: vec3f) -> bool { return all(abs(color-vec3f(1.08))<vec3f(.00
 }
 `;
 
+/** How the model turns from pixel to pixel: read before any pixel leaves early, or WebGPU refuses the whole shader. */
+export const WORN_STEP = 'let sideways=dpdx(at.rest);let down=dpdy(at.rest);';
+
 /** What the world's pixel does for a worn model, once its paint is read into \`col\`. */
 export const WORN_PIXEL = /* wgsl */ `
-  let sideways=dpdx(at.rest); let down=dpdy(at.rest);
   let plate=cross(sideways,down); let reach=max(length(sideways),length(down));
   let sunny=abs(dot(face/max(.0000000001,length(face)),fieldSun()));
   if(at.wear.z>${WORN.glass}.-.5){

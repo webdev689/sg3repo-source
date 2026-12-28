@@ -11,7 +11,7 @@ import { landing } from './landings.ts';
 import { partsWithin } from './missionGround.ts';
 import { outcrops } from './outcrops.ts';
 import { firsts } from './provinces.ts';
-import { generateRegion } from './regions.ts';
+import { generateRegion } from './surveyRegion.ts';
 import { searchPlaces, searchPoint } from './searchPlaces.ts';
 import { OpenGround } from './sortiePlan.ts';
 import { structures } from './structures.ts';

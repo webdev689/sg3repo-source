@@ -8,7 +8,7 @@ import { groundTile, paintField } from '../../client/src/mission/operations/ecol
 import type { Shape } from '../../client/src/mission/operations/geography.ts';
 import { gridOf } from '../../client/src/mission/operations/land.ts';
 import { firsts, provinces } from '../../client/src/mission/operations/provinces.ts';
-import { generateRegion, type Region } from '../../client/src/mission/operations/regions.ts';
+import { generateRegion, type Region } from '../../client/src/mission/operations/surveyRegion.ts';
 import type { FieldG } from '../../client/src/mission/render/g.ts';
 import { basis, project } from '../../client/src/mission/render/geometry.ts';
 import { planHold } from '../../client/src/mission/operations/holdPlan.ts';

@@ -202,6 +202,16 @@ function rockOver(region: Region, stands: Stands) {
       top = (crown(tunnel, i - 1) + crown(tunnel, i)) / 2;
     for (const side of [-1, 1])
       for (let n = 0; n < strips; n++) {
+        if (!region.detail) {
+          // The mission packet gives each section a fixed overlap through bends.
+          const out = wall + (n + 0.5) * wide,
+            x = (a.x + b.x) / 2 + side * out * uz,
+            z = (a.z + b.z) / 2 - side * out * ux,
+            high = road + root + ((foot - out) / (foot - brow)) * (top - root),
+            low = region.height(x, z) - 1;
+          stands.add({ x, y: (high + low) / 2, z, w: long * 1.3, h: high - low, d: wide, yaw: Math.atan2(-uz, ux) });
+          continue;
+        }
         const edge = wall + n * wide,
           out = edge + wide / 2;
         // Project the four corners of this strip onto the segment axes. The

@@ -4,7 +4,7 @@ import type { FieldG } from '../render/g.ts';
 import { FieldWear } from './fieldDamage.ts';
 import { planHold } from './holdPlan.ts';
 import { provinces } from './provinces.ts';
-import { generateRegion, type Region } from './regions.ts';
+import { generateRegion, type Region } from './surveyRegion.ts';
 import { operationScene } from './scene.ts';
 
 test('a crater near a corner reaches the adjacent channel, without rebuilding dry ground on every tick', () => {

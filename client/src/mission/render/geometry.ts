@@ -49,6 +49,7 @@ export const FINISH = {
   concrete: 6,
   cloth: 7,
   polymer: 8,
+  wire: 9,
 } as const;
 
 /** Where the texture coordinates of a plain box's faces begin, over every finish, and how finely each side's length
@@ -134,6 +135,7 @@ export function project(cam: Camera, m: Basis, x: number, y: number, z: number, 
 type Bounds = { low: Point; high: Point };
 const bounds = new WeakMap<Model, Bounds>();
 function localBox(mesh: Model): Bounds {
+  if (mesh.stream) return mesh.stream;
   const known = bounds.get(mesh);
   if (known) return known;
   const data = mesh.vertices;
@@ -425,6 +427,7 @@ export const roundly = (r: number, N = 6): number => (N > 4 && r >= drum ? Math.
 
 /** A prism of `N` sides and radius `r` from `p` to `q`: its sides as quads, its ends as fans. */
 export function rod(out: number[], p: Point, q: Point, r: number, c: Colour, N = 6): void {
+  const first = out.length;
   const n = norm(sub(q, p)),
     e = norm(cross(n, Math.abs(n[1]) < 0.89 ? [0, 1, 0] : [1, 0, 0])),
     f = cross(n, e);
@@ -460,6 +463,9 @@ export function rod(out: number[], p: Point, q: Point, r: number, c: Colour, N =
     a = l;
     b = k;
   }
+  // Preserve the physical radius on every side and cap of a wire. Ordinary rods keep their original UVs.
+  if (typeof c === 'number' && c >>> 24 === FINISH.wire)
+    for (let i = first + 7; i < out.length; i += FLOATS) out[i] = r;
 }
 
 /** A disc of radius `r` at (x, y, z) facing the camera of basis `m`, its colour scaled by `intensity`. */

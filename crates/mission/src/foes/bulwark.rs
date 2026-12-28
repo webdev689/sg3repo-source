@@ -9,6 +9,7 @@ use crate::tables::{BRACE, BULWARK_ASPECT, BULWARK_FOOT, CONTACT, Kind, LOCK, RU
 use alloc::{vec, vec::Vec};
 
 mod field;
+mod posture;
 
 /// The shutters and core take 22, 22 and 36 direct Gatling rounds. Keep them tied to the meter's three rails.
 pub const BULWARK_HEALTH: [f64; 3] = [33.0, 33.0, 54.0];
@@ -66,6 +67,13 @@ pub fn bulwark_pose(foe: &Enemy, t: f64) -> (&'static str, f64) {
     }
     if foe.hurt > 0.0 {
         return ("hit", 0.28 * (1.0 - foe.hurt / 0.16));
+    }
+    // The walk's 32 cels span two metres of forward travel. Retain the phase when
+    // the feet stop, when a hit interrupts the walk or when a rush carries the body.
+    if foe.status == Status::Walk
+        && let Some(gait) = foe.gait
+    {
+        return ("walk", gait.stride * 0.8);
     }
     (foe.status.name(), foe.age)
 }
@@ -129,14 +137,14 @@ impl Run {
             _ => [-3.75, 0.0, 3.75].map(|w| [point(-min(dist - 1.0, 9.0), w), point(3.4, w)]).to_vec(),
         };
         let at = phase as usize;
-        let volley = Volley {
-            tracks,
-            phase,
-            radius: [1.89, 1.25, 0.96, 1.47, 1.72, 0.89][at],
-            power: [21.0, 27.0, 31.0, 32.0, 36.0, 34.0][at],
-            start: self.t,
-            finish: self.t + foe.cool + CONTACT,
-        };
+        let radius = [1.89, 1.25, 0.96, 1.47, 1.72, 0.89][at];
+        let power = [21.0, 27.0, 31.0, 32.0, 36.0, 34.0][at];
+        self.windup(foe, tracks, phase, radius, power);
+    }
+
+    /// One clock, sound and fixed set of lanes for every form, in the vault and on a mission.
+    fn windup(&mut self, foe: &mut Enemy, tracks: Vec<[Spot; 2]>, phase: u32, radius: f64, power: f64) {
+        let volley = Volley { tracks, phase, radius, power, start: self.t, finish: self.t + foe.cool + CONTACT };
         self.alarm = volley.finish;
         foe.volley = Some(volley);
         foe.wind = true;
@@ -188,9 +196,10 @@ impl Run {
         let size = Kind::Bulwark.size();
         let yaw = foe.down_yaw.unwrap_or(f64::NAN);
         if crossed(RUPTURE) {
+            self.release_pack(foe);
             // The exact rupture frame, even if this tick crossed several cels.
             let (action, _) = bulwark_pose(foe, self.t);
-            let [x, y, z] = bulwark_point(foe, points_at(action, RUPTURE, foe.mask)[2], yaw);
+            let [x, y, z] = self.organ(foe, 2, points_at(action, RUPTURE, foe.mask)[2], yaw);
             let down = foe.down_at.unwrap_or(f64::NAN);
             self.discharge = Some(Discharge { x, y, z, born: down + RUPTURE });
             // The death sprite carries these contacts already; the markers stay for replays without doubling them.
@@ -210,8 +219,19 @@ impl Run {
         for (at, pixel, radius, color, count, impulse, sound) in contacts {
             if crossed(at) {
                 // From the sprite's pixels to the world once, so the camera turning later cannot move the stains.
-                let dx = pixel * size / 172.0;
-                let (x, z) = (foe.x + libm::cos(yaw) * dx, foe.z + libm::sin(yaw) * dx);
+                let [x, z] = if let Some(gait) = foe.gait {
+                    let forward = if at == BRACE {
+                        29.
+                    } else if at == SHOULDER {
+                        21.
+                    } else {
+                        42.
+                    };
+                    gait.place(foe, pixel, forward)
+                } else {
+                    let dx = pixel * size / 172.0;
+                    [foe.x + libm::cos(yaw) * dx, foe.z + libm::sin(yaw) * dx]
+                };
                 self.stain(x, z, Stain::Ichor, radius);
                 self.burst([x, self.grade(x, z) + 0.12, z], color, count, 1.87);
                 self.shake = max(self.shake, impulse);
@@ -223,10 +243,9 @@ impl Run {
     /// `bleed(e)`: each broken shoulder's drops, born on its socket where the sprite shows it and falling on their
     /// own arcs, and those that have landed pooled into the seep beneath.
     pub(super) fn bleed(&mut self, foe: &mut Enemy) {
-        let yaw = self.player.yaw;
-        // Where each shoulder's socket is on the sprite now; nothing bleeding moves it.
+        let yaw = foe.gait.map_or(self.player.yaw, |gait| -gait.bearing);
         let sites = bulwark_sites(foe, self.t);
-        let sources = [bulwark_point(foe, sites[0], yaw), bulwark_point(foe, sites[1], yaw)];
+        let sources = [0, 1].map(|part| self.organ(foe, part, sites[part], yaw));
         for wound in &mut foe.wounds {
             while foe.hp > 0.0 && wound.next <= self.t {
                 let n = wound.n;

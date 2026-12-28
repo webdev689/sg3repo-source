@@ -13,7 +13,7 @@ import { basis, project } from '../../client/src/mission/render/geometry.ts';
 import type { Picture, G } from '../../client/src/mission/render/g.ts';
 import { battleView } from '../../client/src/mission/scene/conquestEffects.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
-import { generateRegion } from '../../client/src/mission/operations/regions.ts';
+import { generateRegion } from '../../client/src/mission/operations/surveyRegion.ts';
 import { distantHull } from './convoy.ts';
 import { skirmish } from './skirmish.ts';
 import { patrol } from './skirmishPatrol.ts';

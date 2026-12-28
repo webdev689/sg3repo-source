@@ -44,7 +44,7 @@ test('a blast ends on the next frame, with no field data leaking into a vault, t
     if (blast) g.light(CAM.x, CAM.y, CAM.z, 0xffb571, 1, 10, 'blast');
     g.end();
     assert.equal(data[AT.vault], strata[0] - (blast ? 0x800000 : 0));
-    assert.equal(FRAME_FLOATS, 92);
+    assert.equal(FRAME_FLOATS, 116);
   }
   g.begin({ ...CAM, vault: [0.5, 0.25, 1] }, false);
   g.end();

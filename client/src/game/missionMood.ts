@@ -1,5 +1,5 @@
 // What the planet's music is to be on a mission, from how the mission stands.
-import { missionOf } from '../rules/missionOf.ts';
+import { missionOf } from '../mission/activeMission.ts';
 import type { Mood } from '../platform/planetMusic.ts';
 import type { MissionState } from '../rules/mission.ts';
 
@@ -16,7 +16,7 @@ export class MissionMood {
   /** The mood of a tick, or nothing where the run is no mission. It is quiet until something is after the soldier, or a
    *  place the enemy holds or a job is near, and at its height from the call for the way out until it is over. */
   read(
-    run: Pick<MissionState, 't' | 'p' | 'dead' | 'hold' | 'sortie' | 'conquest' | 'front' | 'host'>,
+    run: Pick<MissionState, 't' | 'p' | 'dead' | 'hold' | 'sortie' | 'conquest' | 'front' | 'host' | 'expedition'>,
   ): Mood | undefined {
     const { t, hold, sortie, conquest, front, p } = run,
       mission = missionOf(run);
@@ -28,6 +28,14 @@ export class MissionMood {
     if (!mission) return;
     if (mission.outcome) return 'calm';
     if (mission.exit.phase !== 'locked' && mission.exit.phase !== 'ready') return 'last';
+    if (run.expedition) {
+      if (
+        run.expedition.warning ||
+        run.host.some((foe) => foe.hp > 0 && foe.t >= 0 && Math.hypot(foe.x - p.x, foe.z - p.z) < 20)
+      )
+        this.until = t + BREATH;
+      return this.until > t ? 'fight' : run.expedition.charge !== null ? 'near' : 'calm';
+    }
     if (hold && !front) return hold.phase === 'ready' ? 'near' : 'fight';
     const near = (place: { x: number; z: number }, within: number) => Math.hypot(place.x - p.x, place.z - p.z) < within;
     // A remote patrol may be hunted on the far side of the district. Let the listener hear that

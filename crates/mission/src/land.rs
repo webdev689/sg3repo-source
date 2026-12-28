@@ -17,6 +17,7 @@ mod flight;
 #[cfg(test)]
 #[path = "../tests/common/ground.rs"]
 pub(crate) mod ground;
+mod hoist;
 mod layers;
 mod near;
 mod perimeter;
@@ -67,6 +68,7 @@ pub struct Land {
     way: Arc<way::Way>,
     nears: [Option<Arc<near::Near>>; 4],
     feet: [Option<near::Foot>; 4],
+    hoist: Option<hoist::Piston>,
     print: u32,
 }
 
@@ -100,10 +102,12 @@ impl Land {
             sides.push([libm::sin(bearing), -libm::cos(bearing), reach]);
         }
         let mut field = Field::default();
+        let mut hoist = None;
         for _ in 0..from.count(0, MAX_PARTS)? {
             // The original four tags stay compatible with single-level missions. Each pair of
             // flight tags describes a positive or negative rise in local z, fixed or destructible.
-            let (kind, stair) = match from.whole()? {
+            let tag = from.whole()?;
+            let (kind, stair) = match tag {
                 0 => (Kind::Shell, 0),
                 1 => (Kind::Bay, 0),
                 2 => (Kind::Rail, 0),
@@ -113,11 +117,19 @@ impl Land {
                 6 => (Kind::Piece, 1),
                 7 => (Kind::Piece, -1),
                 8 => (Kind::Deck, 0),
+                9 => (Kind::Shell, 0),
                 _ => return None,
             };
             let centre = [from.metres()?, from.metres()?, from.metres()?];
             let size = [from.metres()?, from.metres()?, from.metres()?];
-            if !field.shape(centre, size, from.turn()?, kind, stair) {
+            let yaw = from.turn()?;
+            if tag == 9 {
+                if hoist.is_some() || yaw != 0. {
+                    return None;
+                }
+                hoist = Some(hoist::Piston::new(field.count(), centre, size)?);
+            }
+            if !field.shape(centre, size, yaw, kind, stair) {
                 return None;
             }
         }
@@ -158,6 +170,7 @@ impl Land {
             way: Arc::default(),
             nears: [const { None }; 4],
             feet: [None; 4],
+            hoist,
             print,
         };
         land.mark_decks();
@@ -337,6 +350,7 @@ impl Land {
     pub(crate) fn passable(&self, x: f64, z: f64, pad: f64) -> bool {
         let shin = self.height(x, z) + STEP;
         self.open(x, z)
+            && self.hoist.is_none_or(|lift| !lift.over(x, z, pad))
             && !self
                 .field
                 .band(x, z, pad, shin, shin + BODY - STEP)

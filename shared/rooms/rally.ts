@@ -18,8 +18,8 @@ export const LANDS = 10;
 export const SAY_MOST = 8192;
 
 /** Open country 800 m across, a walled place to hold, or command posts to take from another faction. */
-export type MissionKind = 'open' | 'hold' | 'conquest';
-const KINDS: readonly unknown[] = ['open', 'hold', 'conquest'] satisfies MissionKind[];
+export type MissionKind = 'open' | 'hold' | 'conquest' | 'expedition';
+const KINDS: readonly unknown[] = ['open', 'hold', 'conquest', 'expedition'] satisfies MissionKind[];
 export interface Spot {
   readonly x: number;
   readonly z: number;

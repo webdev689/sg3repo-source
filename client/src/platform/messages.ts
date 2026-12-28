@@ -4,6 +4,7 @@ import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
 import type { BriefingChoice, BriefingSaid } from './briefing.ts';
 import type { CommanderProgress } from '../../../shared/crew/commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
+import type { EvidenceSaid } from './fieldEvidence.ts';
 import type { CrewAsk, CrewSaid, Enlist } from './crewSaid.ts';
 import type { DesktopAsk } from './desktop.ts';
 import type { FoundryMenu, FoundryFilm } from './foundry.ts';
@@ -189,6 +190,7 @@ export interface GunCarried extends Gun {
 
 /** The pack of the soldier played, and what they search, which `label` names. */
 export interface CargoView extends FieldCargo {
+  readonly paper?: readonly [source: string, text: string];
   readonly label: string;
   /** Every grenade to throw and which is next, and the Medpatches issued, by bin: a Company's mission changes them
    *  under an open menu. */
@@ -472,6 +474,7 @@ export type MenuSaid =
   | ChatAnswer
   | Enlist
   | CrewSaid
+  | EvidenceSaid
   | { readonly kind: 'envoy'; readonly data: EnvoyMenu | null }
   | { readonly kind: 'briefing'; readonly said: BriefingSaid | null }
   /** Opens `menu`, in place of any open, with the settings as the game has them; null closes the menu. */

@@ -27,7 +27,7 @@ fn roadFilm(col:vec3f,world:vec3f,normal:vec3f,u:f32,profile:vec3f,film:f32,
   let tilt=length(normal.xz);
   let flat=1.-smoothstep(.035,.2,tilt);
   let rough=.47*local+.53*broad;
-  let roughRoad=profile.x< -1.5;
+  let roughRoad=profile.x>2.5;
   let bed=rough+.25*track+.083*edge-.14*(1.-smoothstep(.01,.15,lane));
   // Stagnant water recedes into the wheel paths. A grade can keep a thin
   // sheen during rainfall even where a puddle would drain straight away.

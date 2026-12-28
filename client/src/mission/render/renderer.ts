@@ -1,9 +1,6 @@
+// Field batches are immutable. A frame resubmits visible batches and shares one lighting buffer.
 import { tileProfile } from './roadFilm.ts';
-// The Hollow Orbit's world renderer over WebGPU, drawing what ChatGPT's `src/render.js` draws, the way it draws it:
-// shapes built on the CPU between `begin` and `end`, cached batches built once and drawn on each frame that names
-// them. `end` draws all that is solid, nothing of it covered by the sky, which comes after; then what blends with
-// what is behind it: every batch's sprites and contact marks, vehicles' glass, and last the glows, added without depth
-// writes. Uniforms are written once, at `end`, after the scene has offered its lights for the single lamp.
+import { fillPicture, orbitGlass } from './orbitGlass.ts';
 import { actorDepth, actorSampler } from '../../gpu/actorShadow.ts';
 import { castPipeline, CONTACT_BLEND, shadowLayout } from '../../gpu/missionShadow.ts';
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
@@ -103,6 +100,7 @@ export async function renderer(
   target: () => GPUTexture,
   stamps = unstamped,
   outdoorStudy = false,
+  atlas?: Promise<GPUTexture>,
 ): Promise<FieldG> {
   const { format } = target();
   const module = outdoorStudy
@@ -117,14 +115,16 @@ export async function renderer(
     ],
   });
   // Group 2 holds what shades the world: the fixed sun over an outdoor study, the moving bodies everywhere else.
-  const sunlight = outdoorStudy ? await fieldShadows(device, frameLayout, pictureLayout, VERTEX, stamps) : undefined;
+  const [sunlight, orbit] = await Promise.all([
+    outdoorStudy ? fieldShadows(device, frameLayout, pictureLayout, VERTEX, stamps) : undefined,
+    atlas && orbitGlass(device, atlas),
+  ]);
   const receivers = sunlight?.layout ?? shadowLayout(device);
   // Group 3, in a mission alone, is what the strikes do to the ground.
   const strikes = outdoorStudy ? await strikeLayer(device, format, DEPTH, frameLayout, stamps) : undefined;
   const layout = device.createPipelineLayout({
     bindGroupLayouts: [frameLayout, pictureLayout, receivers, ...(strikes ? [strikes.layout] : [])],
   });
-  // The sky and the glow test depth but never write it.
   const vertex = (mode: 4 | 6 | Mode): GPUVertexState => {
     if (mode === 4) return { module, entryPoint: 'sky_corner' };
     if (mode === 6) return { module, entryPoint: 'model_vertex', buffers: [VERTEX, POSE], constants: { mode } };
@@ -210,8 +210,6 @@ export async function renderer(
   // Draws with no picture still need one bound: they never read it.
   const blank = shown(1, 1).group;
 
-  // A picture's texture is let go once it is undrawn for a while, not to the collector, which never sees the GPU's
-  // memory: a cache that drops a picture for a new one (the Bulwark's cels) would keep every texture it made.
   // The last level of the plant sheet is one texel per cell. Never average separate species together.
   const beds = new WeakSet<Picture>();
   const textures = new Map<Picture, Shown & { drawn: number }>(),
@@ -241,9 +239,9 @@ export async function renderer(
         textures.set(c, tx);
       }
       if (!sent(device.queue, c, tx.texture)) {
-        const onto = { texture: tx.texture, premultipliedAlpha: true };
-        device.queue.copyExternalImageToTexture({ source: c }, onto, [c.width, c.height]);
-        mipmaps((copies ??= device.createCommandEncoder()), tx.texture);
+        copies ??= device.createCommandEncoder();
+        fillPicture(device.queue, c, tx.texture, copies, orbit);
+        mipmaps(copies, tx.texture);
       }
       marked.delete(c);
     }
@@ -305,6 +303,7 @@ export async function renderer(
       b = bucket();
       flash.begin(uniforms);
       skyState.write(uniforms, c, out);
+      uniforms.fill(0, AT.bayA);
       if (sunlight) uniforms.set(lightWindow(c), AT.sunX);
       m = basis(c);
       uniforms.set(m.R, AT.R);
@@ -349,6 +348,21 @@ export async function renderer(
           b = prev;
         }
       }
+      // A gate can release while a teammate waits beside it. Spread the nearby unseen
+      // chamber's first texture uploads across the approach, without submitting a draw.
+      if (usage === 'unseen' && g.cam.gallery) {
+        let budget = 2;
+        warm: for (const piece of entry.batch.pieces)
+          for (const { tex } of piece.specs) {
+            if (!tex) continue;
+            const ready = textures.get(tex);
+            if (ready) ready.drawn = frames;
+            else {
+              useTex(tex);
+              if (!--budget) break warm;
+            }
+          }
+      }
       if (sunlight && (usage === 'light' || usage === 'both')) casters.push(entry.batch);
       if (usage === 'visible' || usage === 'both') list.push(entry.batch);
     },
@@ -361,7 +375,17 @@ export async function renderer(
     ground: (...corners) => ground(b.plain, ...corners),
     box: (...shape) => box(b.plain, ...shape),
     rod: (p, q, r, c, sides) => rod(b.plain, p, q, r, c, roundly(r, sides)),
-    tile: (c, p, q, r, s, uv) => sheet(group(b.tile, c), p, q, r, s, tileProfile(c) ?? WHITE, uv),
+    tile(c, p, q, r, s, uv, beyond) {
+      // Negative depth selects a window. Positive road tags and crew dimensions never enter that path.
+      let tint: Rgb = tileProfile(c) ?? WHITE;
+      if (beyond && beyond > 0) {
+        const x = q[0] - p[0],
+          z = q[2] - p[2],
+          length = Math.hypot(x, z);
+        if (length > 0) tint = [-beyond, x / length, z / length];
+      }
+      sheet(group(b.tile, c), p, q, r, s, tint, uv);
+    },
     sprite(c, x, y, z, w, h, deck, sway, went, heat = 0) {
       // Foliage has neither an eye-ray adjustment nor a strike body. Use those two fields for tint and
       // a one-based cell number instead. Zero is a whole picture from the original herbarium.
@@ -417,6 +441,7 @@ export async function renderer(
       }
     },
     glow: (...shape) => glow(b.glow, m, ...shape),
+    aperture: (slot, data) => uniforms.set(data, slot ? AT.bayB : AT.bayA),
     overhead: (ships) => void (aloft = ships),
     end() {
       flash.finish(uniforms, g.cam, m.F);

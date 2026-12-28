@@ -1,4 +1,5 @@
 // The crew console, the field pack and a container share the same cells and inspection.
+import type { CargoView } from '../platform/messages.ts';
 import { archetypeName, archetypeOf, FOUNDRY_MODELS, type Foundry } from '../../../shared/armory.ts';
 import {
   bulkSalvage,
@@ -29,6 +30,7 @@ export interface Locker {
   readonly name: string;
   readonly grid: CargoGrid;
   readonly fixed?: boolean;
+  readonly paper?: CargoView['paper'];
 }
 export interface CargoPanel {
   readonly lockers: readonly Locker[];
@@ -90,8 +92,11 @@ export function cells(data: CargoPanel, locker: Locker, index: number) {
       ${slot.count > 1 ? `<b${compact}>${slot.count}</b>` : ''}${slot.locked ? '<i class="cgLock" aria-hidden="true"></i>' : ''}</button>`;
     })
     .join('');
+  const paper = locker.paper
+    ? `<p class="cgPaper"><strong>${text(locker.paper[0])}</strong>${text(locker.paper[1])}</p>`
+    : '';
   return `<div class="cgBay"${fixed ? ' data-fixed' : ''}><div class="cgRail"><strong>${text(locker.name)}</strong><small>${fixed ? 'Primary' : packCount(grid)}</small></div>${meter}
-  <div class="cgScroll"><div class="cgGrid"${!grid.items.length ? ' data-empty' : ''} data-grid="${index}" role="group" aria-label="${text(locker.name)}" style="--cols:${grid.width};--rows:${grid.height}">${items}</div></div></div>`;
+  <div class="cgScroll">${paper}<div class="cgGrid"${!grid.items.length ? ' data-empty' : ''} data-grid="${index}" role="group" aria-label="${text(locker.name)}" style="--cols:${grid.width};--rows:${grid.height}">${items}</div></div></div>`;
 }
 
 /** What is on a gun: each part in its grade's colour, then its finish. */

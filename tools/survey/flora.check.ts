@@ -8,7 +8,7 @@ import { paintField } from '../../client/src/mission/operations/ecology.ts';
 import { digs, fieldRay } from '../../client/src/mission/operations/fieldDamage.ts';
 import { scatter } from '../../client/src/mission/operations/groundCover.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
-import { generateRegion } from '../../client/src/mission/operations/regions.ts';
+import { generateRegion } from '../../client/src/mission/operations/surveyRegion.ts';
 import type { G, Picture } from '../../client/src/mission/render/g.ts';
 import { basis, project } from '../../client/src/mission/render/geometry.ts';
 import { hasPlot, shot, studySeed } from './views.ts';

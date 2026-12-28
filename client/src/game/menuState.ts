@@ -5,7 +5,7 @@ import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { DEFAULT_VESSEL, vesselName } from '../platform/vesselName.ts';
 import { foundryMenu } from './foundry.ts';
 import { issuedPieces } from '../platform/ordnance.ts';
-import type { Choice, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
+import type { CargoView, Choice, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
 import { carriedHeavy, isHeavy } from '../rules/ordnance.ts';
 import type { Company } from '../rules/squad.ts';
@@ -17,7 +17,7 @@ import { serviceReadings } from '../platform/fieldSoldier.ts';
 import type { ShellOut } from './shellOut.ts';
 import { debriefed, pauseContext, returnReading, type Deployment } from '../platform/missionAccess.ts';
 import { cargoView } from './cargoView.ts';
-import { missionOf } from '../rules/missionOf.ts';
+import { missionOf } from '../mission/activeMission.ts';
 import { commands } from '../mission/scene/squadHud.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { intakeGuide } from '../mission/scene/intake.ts';
@@ -52,6 +52,7 @@ function named(kit: Kit, gun: Gun): MenuGun {
 // A presentation snapshot travels alongside the run. It is never written back to the rules.
 export type FieldRun = MissionState &
   Deployment & {
+    readonly paper?: CargoView['paper'];
     readonly weaponEffects?: WeaponEffectSnapshot;
     /** Who is on each pad of a mission, by the places its rules give them, and whose they are on a shared one. */
     readonly members?: readonly Starfarer[];
@@ -204,7 +205,9 @@ export function pausedOf(
     live: live.length,
     linked,
     ...(intake && { intake }),
-    ...(missionOf(run) && { place: missionNames[run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'] }),
+    ...(missionOf(run) && {
+      place: missionNames[run.expedition ? 'expedition' : run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'],
+    }),
     ...(run.company && { shared: true as const }),
     ...(run.returnToArea && { returnIn: returnIn(run) }),
     ...(run.company?.names.length === 1 && { alone: true as const }),

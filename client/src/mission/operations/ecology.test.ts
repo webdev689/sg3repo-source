@@ -11,7 +11,7 @@ import { landing } from './landings.ts';
 import { outcrops } from './outcrops.ts';
 import { backdropAxis } from './outerLand.ts';
 import { provinces } from './provinces.ts';
-import { generateRegion, type Region } from './regions.ts';
+import { generateRegion, type Region } from './surveyRegion.ts';
 
 // Exercise the same seeded batches the renderer builds on either side of
 // the distance threshold. Catch an RNG draw added inside a distance branch.

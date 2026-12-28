@@ -3,9 +3,11 @@
 import type { Point } from '../render/g.ts';
 import type { Host, Shock, Volley } from '../run.ts';
 import { Hostiles } from './elsewhere.ts';
+import { localNode } from '../hostiles/guardianNodes.ts';
 import { attackFloor, bulwarkBase } from './level.ts';
 import { g, prefs } from './frame.ts';
-import { bulwarkPose, bulwarkTime, clamp, cos, ease, enemySize, hypot, max, min, mix, pi, sin } from './shared.ts';
+import { guardianClock } from './bulwark.ts';
+import { bulwarkTime, clamp, cos, ease, enemySize, hypot, max, min, mix, pi, sin } from './shared.ts';
 
 const hot = ['#ff7643', '#ff6637', '#fd586d', '#ffc23f', '#ff442a', '#fb4678'];
 const edge = ['#ffd58a', '#ffe1b0', '#ffbe95', '#fff0ac', '#ffa763', '#ffd5c5'];
@@ -41,7 +43,7 @@ function blade(local: Local, size: number, angle: number, phase: number, lead: n
 }
 
 export function castTalons(foe: Host, volley: Volley, t: number) {
-  const [action, age] = bulwarkPose(foe, t),
+  const [action, age] = guardianClock(foe, t),
     swing = action === 'attack',
     phase = volley.phase,
     scale = enemySize.bulwark / 172,
@@ -154,20 +156,25 @@ export function impactFront(shock: Shock, dt: number) {
 // Cracked shell plates lock around the next vulnerable socket for a moment, then
 // peel away. Leave an aperture at its centre so players can still aim through it.
 export function shellGuard(foe: Host, t: number, fraction: number) {
-  const [action, age] = bulwarkPose(foe, t),
+  const [action, age] = guardianClock(foe, t),
     part = foe.mask === 1 ? 1 : foe.mask === 2 ? 0 : 2,
-    [u, v] = Hostiles.pointsAt(action, age, foe.mask)[part]!;
+    site = Hostiles.pointsAt(action, age, foe.mask)[part]!;
   const h = enemySize.bulwark,
-    x = (u - 0.5) * h * Hostiles.aspect.bulwark,
-    y = bulwarkBase(foe) + (v - Hostiles.foot.bulwark) * h,
-    right = cos(g.cam.yaw),
-    across = sin(g.cam.yaw),
+    [u, v] = site,
+    origin = foe.bearing === undefined ? null : localNode(site, part),
+    yaw = foe.bearing === undefined ? g.cam.yaw : -foe.bearing,
+    x = origin ? (origin[0] * h) / 172 : (u - 0.5) * h * Hostiles.aspect.bulwark,
+    y = bulwarkBase(foe) + (origin ? (origin[1] * h) / 172 : (v - Hostiles.foot.bulwark) * h),
+    right = cos(yaw),
+    across = sin(yaw),
+    forward = origin ? (origin[2] * h) / 172 : 0,
     unlock = ease((fraction - 0.69) / 0.31),
     size = 1.07 - ease(fraction * 7) * 0.21 + unlock * 0.52;
   for (let j = 0; j < 8; j++) {
     const base = ((j + fraction * (prefs.steady ? 0 : 1.53)) * pi) / 4;
     const vertex = (a: number, r: number, f: number): Point => {
       const side = x + size * r * cos(base + a);
+      f += forward;
       return [foe.x + side * right - f * across, y + size * r * sin(base + a), foe.z + side * across + f * right];
     };
     const l = vertex(-0.36, 0.42, 0.07),

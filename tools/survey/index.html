@@ -167,7 +167,9 @@
         width: 100%;
         height: 100%;
       }
-      #surface { pointer-events: none; }
+      #surface {
+        pointer-events: none;
+      }
       #render {
         touch-action: none;
         cursor: grab;
@@ -504,15 +506,18 @@
         #how {
           display: none;
         }
-        #where, #sky {
+        #where,
+        #sky {
           font-size: 12px;
         }
-        #where button, #sky button {
+        #where button,
+        #sky button {
           padding: 4px 7px;
         }
       }
       @media (max-height: 360px) and (orientation: landscape) {
-        #location, #visibility {
+        #location,
+        #visibility {
           display: none;
         }
         #pad {
@@ -570,10 +575,12 @@
         #sky select {
           max-width: 38vw;
         }
-        #sky, #where {
+        #sky,
+        #where {
           overflow-wrap: anywhere;
         }
-        #view, #world {
+        #view,
+        #world {
           min-width: 0;
         }
         #tools button {
@@ -619,126 +626,486 @@
           max-width: 42vw;
         }
       }
-    #actions {position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--foot) + 10px);touch-action:none}
-      #actions button {touch-action:none;padding:4px 9px}
-      #onFoot:not([hidden]) {display:flex;gap:5px}
-      #onFoot:not([hidden]) + #brake,body.cinema #actions {display:none}
-      #status,#meter,#result {background:#0a1217cd;padding:3px 6px;line-height:1.4}
-      #tools #charges {margin-top:6px}
-      #sky select, #sky button {min-height:32px;padding:3px 8px}
-      @media(max-height:520px){
-        #sky:has(#record:not([hidden])) + #sight ~ #mini {display:none}
+      #actions {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(var(--foot) + 10px);
+        touch-action: none;
       }
-      @media(pointer:fine){#actions{display:none}}
-      @media(max-width:560px){
-        #onFoot:not([hidden]){display:grid;grid-template-columns:1fr 1fr}
-        #actions{left:auto;right:var(--margin);transform:none}
-        body.free #mini {display:none}
-        #tools button,#sky select,#sky button {font-size:11px;padding:2px 5px}
-        #where,#sky {gap:4px}
+      #actions button {
+        touch-action: none;
+        padding: 4px 9px;
       }
-      @media(max-height:520px){
-        #sky,#where {top:calc(var(--top) + 4px);gap:3px}
-        #location,#visibility {display:none}
-        #tools button,#sky button,#sky select {font-size:11px;min-height:30px;padding:2px 6px}
-        #tools .row {margin-bottom:3px}
-        #tools small {font-size:10px}
-        #mini {max-width:83px}
-        #damage {max-width:31vw}
+      #onFoot:not([hidden]) {
+        display: flex;
+        gap: 5px;
+      }
+      #onFoot:not([hidden]) + #brake,
+      body.cinema #actions {
+        display: none;
+      }
+      #status,
+      #meter,
+      #result {
+        background: #0a1217cd;
+        padding: 3px 6px;
+        line-height: 1.4;
+      }
+      #tools #charges {
+        margin-top: 6px;
+      }
+      #sky select,
+      #sky button {
+        min-height: 32px;
+        padding: 3px 8px;
+      }
+      @media (max-height: 520px) {
+        #sky:has(#record:not([hidden])) + #sight ~ #mini {
+          display: none;
+        }
+      }
+      @media (pointer: fine) {
+        #actions {
+          display: none;
+        }
+      }
+      @media (max-width: 560px) {
+        #onFoot:not([hidden]) {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        #actions {
+          left: auto;
+          right: var(--margin);
+          transform: none;
+        }
+        body.free #mini {
+          display: none;
+        }
+        #tools button,
+        #sky select,
+        #sky button {
+          font-size: 11px;
+          padding: 2px 5px;
+        }
+        #where,
+        #sky {
+          gap: 4px;
+        }
+      }
+      @media (max-height: 520px) {
+        #sky,
+        #where {
+          top: calc(var(--top) + 4px);
+          gap: 3px;
+        }
+        #location,
+        #visibility {
+          display: none;
+        }
+        #tools button,
+        #sky button,
+        #sky select {
+          font-size: 11px;
+          min-height: 30px;
+          padding: 2px 6px;
+        }
+        #tools .row {
+          margin-bottom: 3px;
+        }
+        #tools small {
+          font-size: 10px;
+        }
+        #mini {
+          max-width: 83px;
+        }
+        #damage {
+          max-width: 31vw;
+        }
       }
       body.bay:has(#field:not([hidden])) header .row:has(#world),
-      body.bay #field :is(#tools,#location,#mini,#slide,#weather,#hour,#hold,#fly,#tour,#how),
-      body.bay #field footer .row:has(#view){display:none}
-      body.bay #field footer {justify-content:flex-end}
+      body.bay #field :is(#tools, #location, #mini, #slide, #weather, #hour, #hold, #fly, #tour, #how),
+      body.bay #field footer .row:has(#view) {
+        display: none;
+      }
+      body.bay #field footer {
+        justify-content: flex-end;
+      }
       #review {
-        position:fixed; inset:0; margin:0; padding:0; background:#0a1012; color:#eee9dc;
-        width:100%; height:100%; max-width:100%; max-height:100%; border:0; overflow-y:auto;
-        overscroll-behavior:contain; font:16px Space;
+        position: fixed;
+        inset: 0;
+        margin: 0;
+        padding: 0;
+        background: #0a1012;
+        color: #eee9dc;
+        width: 100%;
+        height: 100%;
+        max-width: 100%;
+        max-height: 100%;
+        border: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        font: 16px Space;
       }
-      #review .inside {max-width:min(1320px,150vh); padding:0 clamp(14px,4vw,54px) 24px; margin:auto;}
-      #review .mark, #review .film, #review .manifest, #review .play {display:flex;align-items:center;gap:14px}
-      #review .mark {min-height:70px}
-      #review .mark strong {color:#f5ead2; font:28px Barlow;letter-spacing:.07em}
-      #review .mark span, #review .film, #review .credit,#review #stillLabel{
-        font:11px DM;letter-spacing:.09em;text-transform:uppercase;color:#abb7b6;
+      #review .inside {
+        max-width: min(1320px, 150vh);
+        padding: 0 clamp(14px, 4vw, 54px) 24px;
+        margin: auto;
       }
-      #review .mark button{margin-left:auto}
-      #review .stage {position:relative; background:#151e21;aspect-ratio:16/9; width:100%;max-height:61vh; overflow:hidden}
-      #review .stage img{width:100%;height:100%;display:block;object-fit:contain;touch-action:pan-y}
-      #review .stage img[hidden]{display:none}
-      #review .film {position:absolute;top:0;left:0;right:0;padding:14px 19px 40px;color:#edeade;
-        justify-content:space-between;pointer-events:none;background:linear-gradient(#05090bad,transparent);text-shadow:0 1px 2px #000}
-      #review .stage button {position:absolute;top:50%;transform:translateY(-50%);font:30px Space;
-        line-height:1;background:#10161770;min-height:46px;width:43px; padding:0; border:none;}
-      #review .stage button:hover{background:#101617e5}
-      #older{left:0}#newer{right:0}
-      #review .manifest{justify-content:space-between; padding:20px 0 22px}
-      #review #stillLabel{color:#fdc078;white-space:pre}
-      #review h1 {font:clamp(32px,3.5vw,45px)/1.05 Barlow;letter-spacing:.012em;
-         color:#fff3de; margin:6px 0 8px;text-transform:uppercase;}
-      #review p{font:15px/1.5 Space;max-width:64ch;color:#c2caca; margin:0}
-      #review button,#review select{border-radius:2px;font:14px Space;color:#eee7da;background:#141d20;
-        border:1px solid #97acaa50;min-height:40px;padding:0 13px;white-space:nowrap}
-      #review .play{gap:6px}
-      #review #launch{background:#ffbf6c;color:#0b1517;min-height:46px;border:none;font-weight:600;padding:0 23px}
-      #review #launch:disabled{background:#20292c;color:#bac6c6;opacity:1}
-      #review #grade {height:46px}
-      #review #stops{display:flex;gap:8px;overflow-x:auto;scrollbar-color:#45504e #10171a;scrollbar-width:thin;padding-bottom:9px}
-      #review #stops button {text-align:left;white-space:normal;line-height:1.1;text-wrap:balance;text-transform:none;min-width:152px;height:80px;display:flex;align-items:end;
-        padding:8px;font-size:13px;background-size:cover;background-position:center;text-shadow:0 1px 2px black}
-      #review #stops button[aria-pressed=true]{border-color:#ffbf6c;box-shadow:inset 0 -2px #ffbf6c;color:#ffdb9d}
-      #review #moments:not([hidden]){display:flex;gap:6px;padding:10px 0 0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#45504e transparent}
-      #review #moments button{font-size:13px;padding:0 12px;min-height:36px;flex:0 0 auto}
-      #review #moments button[aria-pressed=true]{color:#ffcb87;border-color:#eea74f;background:#342b20}
-      #review.expanded #moments {position:fixed;z-index:6;bottom:12px;max-width:92%;left:50%;transform:translateX(-50%);background:#07101470;padding:4px;}
-      #review .credit{letter-spacing:.045em;line-height:1.8;margin-top:10px;font-size:10px}
-      @media(max-width:820px){
-        #review .manifest{align-items:start;flex-direction:column;gap:17px}
-        #review .play{width:100%}
-        #review #launch{flex:1}
-        #review .mark{min-height:62px;gap:8px}
-        #review .mark strong{font-size:22px}
-        #review .mark span{font-size:9px;max-width:107px;line-height:1.45}
-        #review .mark button{font-size:13px;padding:0 9px}
-        #review .film{font-size:9px;padding:9px 10px 22px}
-        #review .stage button{min-height:39px;width:31px}
-        #review .stage{width:calc(100% + 28px);margin:0 -14px}
-        #review #stops button{min-width:136px}
+      #review .mark,
+      #review .film,
+      #review .manifest,
+      #review .play {
+        display: flex;
+        align-items: center;
+        gap: 14px;
       }
-      @media(orientation:landscape) and (max-height:540px) {
-         #review .inside{max-width:100%}
-         #review .stage {float:left;width:55%;margin:0 17px 15px 0;max-height:none}
-         #review .mark {min-height:48px}
-         #review .manifest {display:block;padding:0 0 17px;overflow:hidden}
-         #review h1{font-size:24px}
-         #review p{font-size:12px}
-         #review .play{margin-top:10px}
-         #review #moments:not([hidden]){padding:0 0 7px}
-         #review #moments button{min-height:34px}
-         #review #grade,#review #launch{font-size:12px;min-height:38px;height:38px;padding:0 8px}
-         #review #stops{clear:both}
+      #review .mark {
+        min-height: 70px;
       }
-      #review img {cursor:zoom-in}
-      #review .stage #shrink {top:20px;right:12px;display:none;font-size:21px;transform:none}
-      #review.expanded .stage {position:fixed;inset:0;width:100%;height:100%;max-height:none;margin:0;z-index:4;background:#040708}
-      #review.expanded img{cursor:zoom-out;touch-action:pinch-zoom}
-      #review.expanded .stage #shrink {display:block}
-      #review.expanded .film {display:none}
-      #review .mark button{font-size:12px}
-      @media(max-width:660px) and (orientation:portrait){
-        #review:not(.expanded) #moments:not([hidden]){flex-wrap:wrap}
-        #review:not(.expanded) #moments button{flex:1 0 calc(33.333% - 4px);min-height:39px;padding:0 3px; font-size:12px;text-transform:none}
+      #review .mark strong {
+        color: #f5ead2;
+        font: 28px Barlow;
+        letter-spacing: 0.07em;
       }
-      @media(max-width:375px){#review .mark span{font-size:8px;max-width:82px}#review .mark button{padding:0 5px}#review #launch{padding:0 10px}#review #grade{padding:0 3px}}
+      #review .mark span,
+      #review .film,
+      #review .credit,
+      #review #stillLabel {
+        font: 11px DM;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #abb7b6;
+      }
+      #review .mark button {
+        margin-left: auto;
+      }
+      #review .stage {
+        position: relative;
+        background: #151e21;
+        aspect-ratio: 16/9;
+        width: 100%;
+        max-height: 61vh;
+        overflow: hidden;
+      }
+      #review .stage img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: contain;
+        touch-action: pan-y;
+      }
+      #review .stage img[hidden] {
+        display: none;
+      }
+      #review .film {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 14px 19px 40px;
+        color: #edeade;
+        justify-content: space-between;
+        pointer-events: none;
+        background: linear-gradient(#05090bad, transparent);
+        text-shadow: 0 1px 2px #000;
+      }
+      #review .stage button {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        font: 30px Space;
+        line-height: 1;
+        background: #10161770;
+        min-height: 46px;
+        width: 43px;
+        padding: 0;
+        border: none;
+      }
+      #review .stage button:hover {
+        background: #101617e5;
+      }
+      #older {
+        left: 0;
+      }
+      #newer {
+        right: 0;
+      }
+      #review .manifest {
+        justify-content: space-between;
+        padding: 20px 0 22px;
+      }
+      #review #stillLabel {
+        color: #fdc078;
+        white-space: pre;
+      }
+      #review h1 {
+        font: clamp(32px, 3.5vw, 45px)/1.05 Barlow;
+        letter-spacing: 0.012em;
+        color: #fff3de;
+        margin: 6px 0 8px;
+        text-transform: uppercase;
+      }
+      #review p {
+        font: 15px/1.5 Space;
+        max-width: 64ch;
+        color: #c2caca;
+        margin: 0;
+      }
+      #review button,
+      #review select {
+        border-radius: 2px;
+        font: 14px Space;
+        color: #eee7da;
+        background: #141d20;
+        border: 1px solid #97acaa50;
+        min-height: 40px;
+        padding: 0 13px;
+        white-space: nowrap;
+      }
+      #review .play {
+        gap: 6px;
+      }
+      #review #launch {
+        background: #ffbf6c;
+        color: #0b1517;
+        min-height: 46px;
+        border: none;
+        font-weight: 600;
+        padding: 0 23px;
+      }
+      #review #launch:disabled {
+        background: #20292c;
+        color: #bac6c6;
+        opacity: 1;
+      }
+      #review #grade {
+        height: 46px;
+      }
+      #review #stops {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-color: #45504e #10171a;
+        scrollbar-width: thin;
+        padding-bottom: 9px;
+      }
+      #review #stops button {
+        text-align: left;
+        white-space: normal;
+        line-height: 1.1;
+        text-wrap: balance;
+        text-transform: none;
+        min-width: 152px;
+        height: 80px;
+        display: flex;
+        align-items: end;
+        padding: 8px;
+        font-size: 13px;
+        background-size: cover;
+        background-position: center;
+        text-shadow: 0 1px 2px black;
+      }
+      #review #stops button[aria-pressed='true'] {
+        border-color: #ffbf6c;
+        box-shadow: inset 0 -2px #ffbf6c;
+        color: #ffdb9d;
+      }
+      #review #moments:not([hidden]) {
+        display: flex;
+        gap: 6px;
+        padding: 10px 0 0;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #45504e transparent;
+      }
+      #review #moments button {
+        font-size: 13px;
+        padding: 0 12px;
+        min-height: 36px;
+        flex: 0 0 auto;
+      }
+      #review #moments button[aria-pressed='true'] {
+        color: #ffcb87;
+        border-color: #eea74f;
+        background: #342b20;
+      }
+      #review.expanded #moments {
+        position: fixed;
+        z-index: 6;
+        bottom: 12px;
+        max-width: 92%;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #07101470;
+        padding: 4px;
+      }
+      #review .credit {
+        letter-spacing: 0.045em;
+        line-height: 1.8;
+        margin-top: 10px;
+        font-size: 10px;
+      }
+      @media (max-width: 820px) {
+        #review .manifest {
+          align-items: start;
+          flex-direction: column;
+          gap: 17px;
+        }
+        #review .play {
+          width: 100%;
+        }
+        #review #launch {
+          flex: 1;
+        }
+        #review .mark {
+          min-height: 62px;
+          gap: 8px;
+        }
+        #review .mark strong {
+          font-size: 22px;
+        }
+        #review .mark span {
+          font-size: 9px;
+          max-width: 107px;
+          line-height: 1.45;
+        }
+        #review .mark button {
+          font-size: 13px;
+          padding: 0 9px;
+        }
+        #review .film {
+          font-size: 9px;
+          padding: 9px 10px 22px;
+        }
+        #review .stage button {
+          min-height: 39px;
+          width: 31px;
+        }
+        #review .stage {
+          width: calc(100% + 28px);
+          margin: 0 -14px;
+        }
+        #review #stops button {
+          min-width: 136px;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 540px) {
+        #review .inside {
+          max-width: 100%;
+        }
+        #review .stage {
+          float: left;
+          width: 55%;
+          margin: 0 17px 15px 0;
+          max-height: none;
+        }
+        #review .mark {
+          min-height: 48px;
+        }
+        #review .manifest {
+          display: block;
+          padding: 0 0 17px;
+          overflow: hidden;
+        }
+        #review h1 {
+          font-size: 24px;
+        }
+        #review p {
+          font-size: 12px;
+        }
+        #review .play {
+          margin-top: 10px;
+        }
+        #review #moments:not([hidden]) {
+          padding: 0 0 7px;
+        }
+        #review #moments button {
+          min-height: 34px;
+        }
+        #review #grade,
+        #review #launch {
+          font-size: 12px;
+          min-height: 38px;
+          height: 38px;
+          padding: 0 8px;
+        }
+        #review #stops {
+          clear: both;
+        }
+      }
+      #review img {
+        cursor: zoom-in;
+      }
+      #review .stage #shrink {
+        top: 20px;
+        right: 12px;
+        display: none;
+        font-size: 21px;
+        transform: none;
+      }
+      #review.expanded .stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        margin: 0;
+        z-index: 4;
+        background: #040708;
+      }
+      #review.expanded img {
+        cursor: zoom-out;
+        touch-action: pinch-zoom;
+      }
+      #review.expanded .stage #shrink {
+        display: block;
+      }
+      #review.expanded .film {
+        display: none;
+      }
+      #review .mark button {
+        font-size: 12px;
+      }
+      @media (max-width: 660px) and (orientation: portrait) {
+        #review:not(.expanded) #moments:not([hidden]) {
+          flex-wrap: wrap;
+        }
+        #review:not(.expanded) #moments button {
+          flex: 1 0 calc(33.333% - 4px);
+          min-height: 39px;
+          padding: 0 3px;
+          font-size: 12px;
+          text-transform: none;
+        }
+      }
+      @media (max-width: 375px) {
+        #review .mark span {
+          font-size: 8px;
+          max-width: 82px;
+        }
+        #review .mark button {
+          padding: 0 5px;
+        }
+        #review #launch {
+          padding: 0 10px;
+        }
+        #review #grade {
+          padding: 0 3px;
+        }
+      }
     </style>
   </head>
   <body>
     <dialog id="review" aria-label="Player views">
       <section class="inside">
-        <div class="mark"><strong>STARGRIM</strong> <span>LIGHT &amp; MATERIALS &nbsp; / &nbsp; R3</span>
-          <button id="openAtlas">World map</button></div>
+        <div class="mark">
+          <strong>STARGRIM</strong> <span>LIGHT &amp; MATERIALS &nbsp; / &nbsp; R3</span>
+          <button id="openAtlas">World map</button>
+        </div>
         <div class="stage">
-          <img id="still" alt="" draggable="false" title="Inspect frame">
+          <img id="still" alt="" draggable="false" title="Inspect frame" />
           <button id="shrink" aria-label="Close enlarged view">×</button>
           <div class="film"><span id="stillType"></span> <span id="stillNumber"></span></div>
           <button id="older" aria-label="Previous scene">‹</button>
@@ -752,14 +1119,19 @@
             <p id="stillText"></p>
           </div>
           <div class="play">
-            <select id="grade" aria-label="Lighting quality"><option value="">Auto quality</option>
-              <option value="2">Full</option><option value="1">Balanced</option><option value="0">Performance</option>
+            <select id="grade" aria-label="Lighting quality">
+              <option value="">Auto quality</option>
+              <option value="2">Full</option>
+              <option value="1">Balanced</option>
+              <option value="0">Performance</option>
             </select>
             <button id="launch">Enter scene ↗</button>
           </div>
         </div>
         <nav id="stops" aria-label="Choose a scene"></nav>
-        <div class="credit">Player camera &nbsp; / &nbsp; Live views need WebGPU &nbsp; / &nbsp; Combat events are staged</div>
+        <div class="credit">
+          Player camera &nbsp; / &nbsp; Live views need WebGPU &nbsp; / &nbsp; Combat events are staged
+        </div>
       </section>
     </dialog>
 
@@ -795,15 +1167,20 @@
       <div id="where">
         <small id="location"></small>
         <div id="tools">
-          <div class="row"><button id="walk" aria-pressed="false">Walk</button>
-            <button id="test" class="fire">Test damage</button></div>
+          <div class="row">
+            <button id="walk" aria-pressed="false">Walk</button> <button id="test" class="fire">Test damage</button>
+          </div>
           <div id="soldier" hidden>
-              <div class="row"><button id="vehicle" title="F">Call Panther</button><button id="gun" title="K">Holster</button>
-              <button id="aim" title="Right click or X">Aim</button></div>
-              <div id="inCar" class="row" hidden><button id="cockpit" title="V">Chase</button><button id="recover" title="R">Recover</button></div>
-              <small id="status"></small>
+            <div class="row">
+              <button id="vehicle" title="F">Call Panther</button><button id="gun" title="K">Holster</button>
+              <button id="aim" title="Right click or X">Aim</button>
             </div>
-            <div id="charges" hidden>
+            <div id="inCar" class="row" hidden>
+              <button id="cockpit" title="V">Chase</button><button id="recover" title="R">Recover</button>
+            </div>
+            <small id="status"></small>
+          </div>
+          <div id="charges" hidden>
             <div class="row">
               <button id="blast" class="fire">Blast</button><button id="shot">Shot</button
               ><button id="restore">Restore</button>
@@ -820,12 +1197,22 @@
           <option value=".95">Storm</option>
         </select>
         <select id="hour" aria-label="Sun position">
-          <option value="">Local light</option><option value="6.6">Dawn</option><option value="12">Noon</option>
-          <option value="17.5">Dusk</option><option value="22">Night</option><option value="cycle">Day cycle</option>
+          <option value="">Local light</option>
+          <option value="6.6">Dawn</option>
+          <option value="12">Noon</option>
+          <option value="17.5">Dusk</option>
+          <option value="22">Night</option>
+          <option value="cycle">Day cycle</option>
         </select>
         <small id="visibility"></small>
         <button id="elapsed" hidden>Return in 29 min</button>
-        <div class="row"><button id="perf" title="P">FPS</button><select id="resolution" aria-label="Render scale"><option value="auto">Auto</option><option value="full">Full</option></select></div>
+        <div class="row">
+          <button id="perf" title="P">FPS</button
+          ><select id="resolution" aria-label="Render scale">
+            <option value="auto">Auto</option>
+            <option value="full">Full</option>
+          </select>
+        </div>
         <small id="meter" hidden>Measuring</small>
         <button id="record" hidden>Benchmark</button>
         <button id="compare" hidden>Compare tiers</button>
@@ -844,11 +1231,14 @@
       </div>
       <canvas id="mini" width="240" height="240" role="button" tabindex="0" aria-label="Open the map"></canvas>
       <small id="loading" role="status">Preparing the land</small>
-      <div id="actions" hidden><div id="onFoot">
+      <div id="actions" hidden>
+        <div id="onFoot">
           <button id="run">Sprint</button><button id="jump">Jump</button><button id="skid">Slide</button>
-          <button id="trigger" class="fire">Fire</button></div><button id="brake">Brake</button>
+          <button id="trigger" class="fire">Fire</button>
         </div>
-        <div id="pad"><div id="stick"></div></div>
+        <button id="brake">Brake</button>
+      </div>
+      <div id="pad"><div id="stick"></div></div>
       <footer>
         <div class="row">
           <button id="prev" aria-label="Previous viewpoint">&lt;</button>

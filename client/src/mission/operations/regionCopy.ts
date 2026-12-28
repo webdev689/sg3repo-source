@@ -7,7 +7,7 @@ import { defaults, landform, landKey, type Shape } from './geography.ts';
 import { planHold } from './holdPlan.ts';
 import { sample, step } from './land.ts';
 import type { Province } from './provinces.ts';
-import { generateRegion, regionBed, regionHeight, streetFloor, type Region } from './regions.ts';
+import { generateRegion, regionBed, regionHeight, streetFloor, type Region } from './surveyRegion.ts';
 import type { Detail } from './rockRelief.ts';
 import type { SharedLand } from './watershed.ts';
 

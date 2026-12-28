@@ -7,7 +7,7 @@ import { circuit, shellOwner, skirmish } from './skirmish.ts';
 import { patrol } from './skirmishPatrol.ts';
 import { guns } from '../../client/src/mission/arms/guns.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
-import { generateRegion } from '../../client/src/mission/operations/regions.ts';
+import { generateRegion } from '../../client/src/mission/operations/surveyRegion.ts';
 import { fieldStop } from './fieldStops.ts';
 import { roadAxes } from './substation.ts';
 

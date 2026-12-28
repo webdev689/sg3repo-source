@@ -193,7 +193,7 @@ test('the low wave calls for a jump that clears it and never promises a late or 
   const check = (seconds: number, motion: Partial<NonNullable<Player['motion']>>) =>
     lockAdvice(wave, { ...player, motion } as Player, wave.finish - seconds, 'JUMP');
   const deck = { kind: 'ground', height: 0, tick: 0, velocity: 0 } as const;
-  assert.equal(check(0.62, deck).action, 'GET READY');
+  assert.equal(check(0.62, deck).action, 'JUMP SOON');
   assert.equal(check(0.42, deck).action, 'JUMP');
   assert.equal(check(0.1, deck).action, 'JUMP');
   assert.equal(check(0.05, deck).action, 'MOVE');

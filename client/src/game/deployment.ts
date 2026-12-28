@@ -2,12 +2,14 @@
 // campaign's run waits where it was, and nothing the soldier does down here is written to the player's file.
 import type { Start } from '../../../shared/rooms/rally.ts';
 import { flightCargo } from '../../../shared/crew/flightCargo.ts';
+import { ShiftLog } from '../mission/operations/expeditionLog.ts';
 import { fieldRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
 import { keepArmies } from '../mission/hostiles/armies.ts';
 import type { FieldG } from '../mission/render/g.ts';
 import { MissionField } from '../mission/operations/missionField.ts';
 import type { MissionGround } from '../mission/operations/missionGround.ts';
 import { difficulties } from '../platform/difficulty.ts';
+import { expeditionGround } from '../mission/operations/expeditionGround.ts';
 import { holdGround, holdRegion } from '../mission/operations/holdGround.ts';
 import { landing, type Landing } from '../mission/operations/landings.ts';
 import { conquestGround, type ConquestGround } from '../mission/operations/conquestGround.ts';
@@ -38,6 +40,7 @@ export interface Step {
 /** A mission to go on: its land, what is to be done there, and its difficulty, 0 to 4. */
 export interface Place extends Omit<Landing, 'shape'>, Partial<Pick<Landing, 'shape'>> {
   readonly kind: MissionKind;
+  readonly crew?: number;
   readonly level: number;
   /** Where it is on the galaxy map, where it is one of its places. */
   readonly at?: string;
@@ -58,18 +61,23 @@ const normal = 1;
 export function askedMission(search: string): Place | undefined {
   const asked = new URLSearchParams(search),
     kind = asked.get('operation');
-  if (kind !== 'hold' && kind !== 'open' && kind !== 'conquest') return undefined;
+  if (kind !== 'hold' && kind !== 'open' && kind !== 'conquest' && kind !== 'expedition') return undefined;
+  const preview = kind === 'expedition' ? { crew: Math.min(4, Math.max(1, Number(asked.get('crew') ?? 4) | 0)) } : {};
   const level = Math.min(difficulties.length - 1, Math.max(0, Number(asked.get('level') ?? normal) | 0));
   const place = asked.get('at') ?? '',
     named = landing(place);
-  if (named) return { ...named, kind, level, at: place };
+  if (named) return { ...named, kind, level, at: place, ...preview };
   const given = Number(asked.get('seed') ?? NaN),
     seed = Number.isInteger(given) && given >= 0 && given < 2 ** 31 ? given : Math.floor(Math.random() * 2 ** 31);
-  return { province: provinces[seed % provinces.length]!, seed, kind, level };
+  // In the expedition drill, keep one blueprint while inspecting another planet's windows.
+  // Named landings above always take precedence.
+  const host = kind === 'expedition' ? provinces.find(({ id }) => id === asked.get('planet')) : undefined;
+  return { province: host ?? provinces[seed % provinces.length]!, seed, kind, level, ...preview };
 }
 
 /** The ground of a mission nobody chose a landing on, which takes a second to make. */
-export function groundOf({ province, seed, shape, kind, level }: Place, file?: unknown): MissionGround {
+export function groundOf({ province, seed, shape, kind, level, at }: Place, file?: unknown): MissionGround {
+  if (kind === 'expedition') return expeditionGround(province, seed, level, at);
   if (kind === 'hold') return holdGround(holdRegion(province, seed), level);
   const region = generateRegion(province, seed, shape);
   if (kind === 'conquest') return conquestGround(planConquest(region, seed, level, drill(file ?? {})), seed, null);
@@ -169,6 +177,7 @@ export function alone(
 }
 
 export class Deployment {
+  readonly transcript = new ShiftLog();
   readonly pen: FieldG;
   readonly field: MissionField;
   readonly play: Play;
@@ -183,6 +192,7 @@ export class Deployment {
 
   /** Puts the soldiers down at the start. */
   land(options: MissionOptions) {
+    this.transcript.clear();
     keepArmies(forcesOn(this.ground));
     const odds = this.play.land(this.ground, options);
     this.field.reset();
@@ -201,15 +211,18 @@ export class Deployment {
 
   private now() {
     const state = this.play.state(),
+      behind = this.play.behind?.() ?? false,
       { members, company, sent } = this.play,
       // The player goes on as another of them in Last Stand, so who they are is the rules' to say.
       pilot = members[state.squad?.me ?? 0],
       run: FieldRun = {
         ...state,
+        note: this.transcript.read(this.field.shift, state, behind) ?? state.note,
+        ...(this.transcript.inspection && { paper: this.transcript.inspection }),
         ...{ context: 'deployment', members, sent, world: this.world, ...(company && { company }) },
         profile: { ...state.profile, ...(pilot && { pilot }) },
       };
     this.field.follow(run);
-    return { run, events: this.play.events(), ...(this.play.behind?.() && { behind: true }) };
+    return { run, events: this.play.events(), ...(behind && { behind: true }) };
   }
 }

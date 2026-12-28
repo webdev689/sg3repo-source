@@ -401,6 +401,7 @@ impl Run {
             return;
         }
         self.attend(inputs.map(|input| input.is_some()));
+        self.release_switches(inputs);
         let prev = self.age;
         self.works.noises.clear();
         self.t += DT;
@@ -499,9 +500,9 @@ impl Run {
         self.settle(DT);
     }
 
-    /// Only those who walk an open mission have to hear a soldier to know of one.
+    /// Each commander supplies the actual origin of their own report before standing back.
     fn carry_noise(&mut self) {
-        if !matches!(self.operation.as_deref(), Some(Operation::Sortie(_))) {
+        if !matches!(self.operation.as_deref(), Some(Operation::Sortie(_) | Operation::Expedition(_))) {
             return;
         }
         let noise = crate::sortie::bands::noise(self);
@@ -568,5 +569,7 @@ impl Run {
         self.pose(crate::parts::Action::Idle);
         (self.aim, self.sprint) = (0., false);
         self.lay_down();
+        // Switching to a squadmate releases Use, including the departing seat's unfinished interaction.
+        self.work_operation(false, 0.);
     }
 }
