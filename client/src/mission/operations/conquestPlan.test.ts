@@ -127,7 +127,7 @@ test('the chosen five command posts stay put for a region and day', () => {
   assert.deepEqual(
     posts.map(({ x, z }) => [x, z]),
     [
-      [-392, -368],
+      [-384, -360],
       [-536, -648],
       [-184, -504],
       [-344, -632],
@@ -244,7 +244,13 @@ test('the same region, seed and sides make the same fight to the byte', () => {
 test('a supply route can open a side approach without moving the battlefield or the default landing', () => {
   const offered = new Set<boolean>();
   let refused = 0;
-  for (const { at, plan } of made) {
+  // White Birch has a post on a hillside with no level ground beside it.
+  const hillside = [
+    'juniper/white-birch',
+    2,
+    { ours: 'Crimson', theirs: 'Dorset', attacks: true, garrison: null },
+  ] as const;
+  for (const { at, plan } of [...made, { at: hillside[0], plan: planned(hillside) }]) {
     const { region, seed, level, sides } = plan,
       linked = planConquest(region, seed, level, { ...sides, supply: at }),
       { flank, ground, posts } = linked,

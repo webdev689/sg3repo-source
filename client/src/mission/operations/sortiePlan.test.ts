@@ -110,11 +110,11 @@ test('the return area has real ground and cover but no new landing sites', () =>
   }
 });
 
-test('Lost Harbor has ten seconds of Panther travel on all sides, including the hills beyond its eastern seam', () => {
-  const made = survey({ at: 'calyx/lost-harbor', kind: 'open', day: 20_000, won: 1, level: 2, cause: null });
+test('Cold Harbor has ten seconds of Panther travel on all sides, including the hills beyond its eastern seam', () => {
+  const made = survey({ at: 'tern/cold-harbor', kind: 'open', day: 20_000, won: 1, level: 2, cause: null });
   assert.ok(made.kind === 'open');
   const { centre } = made.plan,
-    { land, region } = groundFor(made, { x: 1004, z: 144 }),
+    { land, region } = groundFor(made, null),
     packet = new DataView(land.buffer, land.byteOffset, land.length),
     west = packet.getInt32(4, true) / 1000,
     north = packet.getInt32(8, true) / 1000,
@@ -353,7 +353,8 @@ test('the same place, seed and difficulty make the same mission to the byte, and
 });
 
 test('the map shows ground nobody can stand on by its pattern, not only by a darker color', () => {
-  const { ground } = made[0]!.plan,
+  // The sea round Breakwater: on the fen a walker can stand nearly anywhere.
+  const { ground } = made[2]!.plan,
     { side, pixels } = chartPixels(ground, ground.within),
     bright = (u: number, v: number) => pixels[(v * side + u) * 4 + 2]!;
   assert.equal(side, (ground.side - 1) * 2 + 1);

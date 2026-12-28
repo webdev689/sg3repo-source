@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { carriageway } from './alignments.ts';
 import { distance, landscape, step } from './land.ts';
 import { landing } from './landings.ts';
-import { generateRegion } from './regions.ts';
+import { generateRegion, type Region } from './regions.ts';
 import { planRoute } from './route.ts';
 import { earthworks } from './layout.ts';
 import { earthworkTotals, estimate, junctionLevels } from './roadBudget.ts';
@@ -94,19 +94,10 @@ test('a deep road cutting sends the survey back around the ridge on the same lan
   }
 });
 
-test('Iron Walk spans its canyon without deep approach cuts or embankments', () => {
-  const { province, seed, shape } = landing('spar/iron-walk')!;
-  const region = generateRegion(province, seed, shape);
-  const { cut, fill, deep } = earthworkTotals(region);
-  assert.ok(Math.max(cut, fill) < 55);
-  // The previous fill left parallel ridges outside the deck. Bank-to-bank
-  // preservation cuts the old 904 deeply disturbed cells to well under half.
-  assert.ok(deep < 440 * step * step);
-  const plan = roadWorks(region);
-  assert.ok(plan.old?.fallen && region.height(plan.old.fallen.x, plan.old.fallen.z) < 0);
-  assert.ok(plan.old.bed.every((p) => region.roadDistance(p.x, p.z) > 9 && p.y > 0));
-  assert.ok(plan.walls.length);
-  const count = region.roads.length;
+/** Draws what stands beside a region's roads: how many blocks, each whole and clear of the carriageway. */
+function walled(region: Region) {
+  const count = region.roads.length,
+    plan = roadWorks(region);
   let concrete = 0;
   const g = {
     box(x: number, y: number, z: number, w: number, h: number, d: number) {
@@ -119,9 +110,30 @@ test('Iron Walk spans its canyon without deep approach cuts or embankments', () 
     quad() {},
   };
   roadsideWorks(g, region);
-  assert.ok(concrete > 20);
   assert.equal(region.roads.length, count);
   assert.equal(roadWorks(region), plan);
+  return concrete;
+}
+
+test('the banks of a deep cutting are held by walls clear of the road', () => {
+  const { province, seed, shape } = landing('flint/frost-needle')!;
+  const region = generateRegion(province, seed, shape);
+  assert.ok(roadWorks(region).walls.length);
+  assert.ok(walled(region) > 20);
+});
+
+test('Iron Walk spans its canyon without deep approach cuts or embankments', () => {
+  const { province, seed, shape } = landing('spar/iron-walk')!;
+  const region = generateRegion(province, seed, shape);
+  const { cut, fill, deep } = earthworkTotals(region);
+  assert.ok(Math.max(cut, fill) < 55);
+  // The previous fill left parallel ridges outside the deck. Bank-to-bank
+  // preservation cuts the old 904 deeply disturbed cells to well under half.
+  assert.ok(deep < 440 * step * step);
+  const plan = roadWorks(region);
+  assert.ok(plan.old?.fallen && region.height(plan.old.fallen.x, plan.old.fallen.z) < 0);
+  assert.ok(plan.old.bed.every((p) => region.roadDistance(p.x, p.z) > 9 && p.y > 0));
+  walled(region);
   let spans = 0;
   for (const [i, road] of region.roads.entries()) {
     if (road.minor) continue;

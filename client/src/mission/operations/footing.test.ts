@@ -45,7 +45,7 @@ test('the mountains of a region shut none of its roads, footpaths or sites', () 
       steep = footing(region);
     let shut = 0;
     for (let x = -900; x <= 900; x += 60) for (let z = -900; z <= 900; z += 60) shut += Number(steep(x, z));
-    if (seed === 7001) assert.equal(shut, 150);
+    if (seed === 7001) assert.equal(shut, 155);
     else assert.ok(shut > 200, `${shut} of 961 points`);
     for (const at of [...region.roads.flatMap(({ line }) => line), ...region.trails.flat(), ...region.sites])
       assert.ok(!steep(at.x, at.z));

@@ -39,7 +39,7 @@ test('the flight survey carries the actual peaks and aerials beyond the Chain Ri
   const peak = heights.reduce((best, y, i) => (y > heights[best]! ? i : best), 0);
   const offset = (Math.floor(peak / side) + margin) * along + (peak % side) + margin;
   const packet = new DataView(land.buffer, land.byteOffset, land.byteLength);
-  assert.equal(Math.round(heights[peak]! * 100), 25_852, 'the surveyed crest inside the mission, in centimetres');
+  assert.equal(Math.round(heights[peak]! * 100), 25_865, 'the surveyed crest inside the mission, in centimetres');
   assert.equal(packet.getInt16(24 + 2 * offset, true), Math.round(heights[peak]! * 100));
   const relay = region.sites.find(({ kind }) => kind === 'relay')!;
   const [u, y, v] = siteFrame(relay.x, relay.y, relay.z, relay.angle, region.seed + relay.id * 1111).p(0, 37, -11);

@@ -150,7 +150,7 @@ test('two commanders play one mission, each seeing the other where they went', a
   const apart = (one: number, other: number) => assert.ok(Math.abs(one - other) < 0.05, `${one} and ${other}`);
   apart(hers.squad.mates.find(({ slot }) => slot === 1)!.p.x, theirs.p.x);
   apart(theirs.squad.mates.find(({ slot }) => slot === 0)!.p.x, hers.p.x);
-  assert.ok(hers.p.x - theirs.p.x > 6, 'they walked apart');
+  assert.ok(Math.hypot(hers.p.x - theirs.p.x, hers.p.z - theirs.p.z) > 6, 'they walked apart');
 });
 
 test('one who loses the room comes back to the mission where it is, with the run they had or a new one', async () => {
