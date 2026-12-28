@@ -175,9 +175,10 @@ impl Run {
                 let [body, hull] = if round.arms == Arms::Machine { BULLET } else { SLUG };
                 match struck {
                     Struck::Body(index) => {
-                        if round.by == Trigger::Relief {
+                        let crew = matches!(round.by, Trigger::Crew(_));
+                        if round.by == Trigger::Relief || crew && self.host[index].march.is_none() {
                             self.faction_hit(index, body);
-                        } else if matches!(round.by, Trigger::Crew(_)) {
+                        } else if crew {
                             self.struck_by_army(self.host[index].id, body, &["cross", "back"], at);
                         } else {
                             self.round_in(index, body, line, Source::Local);

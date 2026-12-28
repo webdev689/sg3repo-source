@@ -14,6 +14,7 @@ use super::{Conquest, Side, apart};
 use crate::json::Writer;
 use crate::land::Land;
 use crate::maths::{angle, hypot, max, min};
+use crate::ordnance::blast::girth;
 use crate::parts::Enemy;
 use crate::run::Run;
 use crate::squad::Cause;
@@ -384,7 +385,7 @@ impl Conquest {
     }
 
     /// Whoever is on foot where a hull is now goes to the side of it. At speed it runs the other army down.
-    fn clear_way(&mut self, run: &mut Run, car: &Vehicle, side: Side) {
+    pub(super) fn clear_way(&mut self, run: &mut Run, car: &Vehicle, side: Side) {
         let fast = hypot(&[car.motion.speed, car.motion.slip]) > RUNS_DOWN;
         let under: Vec<_> = {
             let foes = self
@@ -393,6 +394,17 @@ impl Conquest {
             foes.map(|foe| (foe.id, [foe.x, foe.lift + 1., foe.z])).collect()
         };
         let driver = run.gunners().into_iter().find(|(_, gunner)| gunner.car == car.id);
+        if fast {
+            let under = |_: &Run, foe: &Enemy| {
+                let there =
+                    foe.hurt <= 0. && (foe.lift - car.y).abs() < 1.6 && car.covers(foe.x, foe.z, girth(foe.kind));
+                if there { CRUSHES } else { 0. }
+            };
+            match driver {
+                Some((seat, _)) => run.as_commander(seat, |run| self.strike_lattice(run, true, &under)),
+                None => self.strike_lattice(run, false, &under),
+            }
+        }
         for (id, at) in under {
             match driver.filter(|_| side == Side::Ours) {
                 Some((seat, _)) => run.as_commander(seat, |run| {

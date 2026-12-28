@@ -12,7 +12,7 @@ fn bytes(variant: i32, scars: i32) -> Vec<u8> {
     bytes
 }
 
-fn starting(variant: i32) -> Run {
+pub(super) fn starting(variant: i32) -> Run {
     static BASE: std::sync::OnceLock<Run> = std::sync::OnceLock::new();
     let mut run = BASE.get_or_init(|| deployed(&mut land(5), &bytes(0, 0))).clone();
     change(&mut run, |fight, _| {

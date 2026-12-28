@@ -19,7 +19,7 @@ impl Conquest {
             for side in Side::BOTH {
                 self.impact(run, side, [x, floor, z], &blast);
             }
-            run.blast_lattice([x, floor, z], &blast);
+            self.blast_lattice(run, [x, floor, z], &blast);
             for dx in [-6., 0., 6.] {
                 run.strike_ground(x + dx, z + dx * 0.5, 14.);
             }

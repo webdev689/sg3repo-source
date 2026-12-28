@@ -91,17 +91,17 @@ impl Conquest {
         run.sound_at("raiderShot", x, z);
         run.burst(at, "#ffc982", 9, 4.);
         self.pin(run, side, at, 8., 0.85);
-        let Some(land) = run.land.as_deref() else { return };
-        let share = |to: Position| {
+        let sees = |run: &Run, to: Position| run.land.as_deref().is_some_and(|land| land.sees(&run.damage, at, to));
+        let share = |run: &Run, to: Position| {
             let delta: Position = core::array::from_fn(|i| to[i] - at[i]);
             let far = hypot(&delta);
-            if far < RADIUS && land.sees(&run.damage, at, to) { 1. - far / RADIUS } else { 0. }
+            if far < RADIUS && sees(run, to) { 1. - far / RADIUS } else { 0. }
         };
         let victims: Vec<_> = self
             .soldiers(run, side.other())
             .filter_map(|foe| {
                 let to = [foe.x, run.soles(foe) + 1., foe.z];
-                let hit = share(to);
+                let hit = share(run, to);
                 (hit > 0.).then_some((foe.id, to, hit))
             })
             .collect();
@@ -112,7 +112,7 @@ impl Conquest {
                 if car.hostile != (side == Side::Ours)
                     || !car.alive()
                     || car.blast_gap(at) >= RADIUS
-                    || !land.sees(&run.damage, at, [car.x, car.y + 1., car.z])
+                    || !sees(run, [car.x, car.y + 1., car.z])
                 {
                     return None;
                 }
@@ -123,10 +123,11 @@ impl Conquest {
             .afoot()
             .into_iter()
             .filter_map(|(slot, [sx, sy, sz])| {
-                let hit = share([sx, sy - 0.6, sz]);
+                let hit = share(run, [sx, sy - 0.6, sz]);
                 (side == Side::Theirs && hit > 0.).then_some((slot, hit))
             })
             .collect();
+        self.strike_lattice(run, false, &|run, foe| 2.5 * share(run, [foe.x, run.soles(foe) + 1., foe.z]));
         for (id, to, hit) in victims {
             self.cut_down(run, side, id, 2.5 * hit, to);
         }

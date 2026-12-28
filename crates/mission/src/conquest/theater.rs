@@ -494,4 +494,6 @@ impl Conquest {
 }
 
 #[cfg(test)]
+mod fire_tests;
+#[cfg(test)]
 mod tests;

@@ -8,7 +8,7 @@ use crate::destruction::collapse::CANNON;
 use crate::json::Writer;
 use crate::land::Land;
 use crate::maths::{clamp, hypot, max, min, unit};
-use crate::parts::{HitKind, Stain};
+use crate::parts::{Enemy, HitKind, Stain};
 use crate::run::Run;
 use crate::squad::Cause;
 use crate::vehicle::arms::Trigger;
@@ -492,8 +492,14 @@ impl Conquest {
             })
             .filter(|&(_, at, far)| far < REACH && sees(run, at))
             .collect();
+        let swarm = |run: &Run, foe: &Enemy| {
+            let at = [foe.x, run.soles(foe) + 1., foe.z];
+            let far = distance(at);
+            if far < REACH && sees(run, at) { KILLS * share(far) } else { 0. }
+        };
         match shell.seat {
             Some(seat) => run.as_commander(seat, |run| {
+                self.strike_lattice(run, true, &swarm);
                 for (id, _, far) in struck {
                     if let Some(index) = run.host.iter().position(|foe| foe.id == id) {
                         (run.hit, run.hit_kind) = (1., HitKind::Hit);
@@ -503,6 +509,7 @@ impl Conquest {
                 run.blast_hulls(shell.to, REACH * 0.7, HOLES);
             }),
             None => {
+                self.strike_lattice(run, false, &swarm);
                 for (id, at, far) in struck {
                     self.cut_down(run, shell.side, id, KILLS * share(far), at);
                 }

@@ -277,6 +277,33 @@ impl Conquest {
         run.sound_at("beaconLock", x, z);
     }
 
+    /// The Lattice belongs to neither army, so `soldiers` never lists it in a battle. Whatever strikes the soldiers
+    /// of a place takes `harm` of each creature there as well, once, and only a commander's own weapon is paid for it.
+    pub(super) fn strike_lattice(&self, run: &mut Run, commander: bool, harm: &dyn Fn(&Run, &Enemy) -> f64) {
+        if !self.theater.enabled {
+            return;
+        }
+        for index in 0..run.host.len() {
+            let foe = &run.host[index];
+            if foe.march.is_some() || foe.hp <= 0. || foe.t < 0. || foe.phased() {
+                continue;
+            }
+            let hurt = harm(run, foe);
+            if commander {
+                run.pound(index, hurt);
+            } else {
+                run.faction_hit(index, hurt);
+            }
+        }
+    }
+
+    /// A Fleetfall hits both armies, but the swarm only once.
+    pub(super) fn blast_lattice(&self, run: &mut Run, [x, y, z]: [f64; 3], charge: &Charge) {
+        self.strike_lattice(run, false, &|run, foe| {
+            charge.harm(hypot(&[foe.x - x, (run.soles(foe) + 1. - y) * 0.5, foe.z - z]))
+        });
+    }
+
     pub(super) fn impact(&mut self, run: &mut Run, side: Side, [x, y, z]: [f64; 3], charge: &Charge) {
         let range = |at: [f64; 3]| hypot(&[at[0] - x, (at[1] - y) * 0.5, at[2] - z]);
         self.shell_sections(run, side, [x, y, z], charge);
@@ -315,24 +342,11 @@ impl Conquest {
 }
 
 impl Run {
-    // Lattice belongs to neither army. A Fleetfall hits both sides, but the swarm only once.
-    pub(super) fn blast_lattice(&mut self, [x, y, z]: [f64; 3], charge: &Charge) {
-        for i in 0..self.host.len() {
-            let foe = &self.host[i];
-            if foe.march.is_none() && foe.hp > 0. {
-                let dist = hypot(&[foe.x - x, (self.soles(foe) + 1. - y) * 0.5, foe.z - z]);
-                self.faction_hit(i, charge.harm(dist));
-            }
-        }
-    }
-
     pub(crate) fn army_charge(&mut self, side: Side, at: [f64; 3], charge: &Charge) {
         self.with_operation(|op, run| {
             if let Operation::Conquest(fight) = op {
                 fight.impact(run, side, at, charge);
-                if fight.theater.enabled {
-                    run.blast_lattice(at, charge);
-                }
+                fight.blast_lattice(run, at, charge);
             }
         });
     }
