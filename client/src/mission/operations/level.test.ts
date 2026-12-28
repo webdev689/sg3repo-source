@@ -2,9 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { G, Point } from '../render/g.ts';
 import { FLOATS } from '../render/geometry.ts';
+import { withFieldSeed } from '../field/kit.ts';
 import { planCity } from './cityPlan.ts';
+import { cutting, viaduct } from './cityRails.ts';
+import { colony } from './colony.ts';
 import { cityLot, sight, townLot } from './drawnForTests.ts';
 import { capture } from './meshForTests.ts';
+import { siteKit } from './siteKit.ts';
 import type { Lot, LotKind } from './townPlan.ts';
 
 const minus = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
@@ -85,8 +89,8 @@ function faces(paint: (g: G) => void): { planes: Map<string, Face[]>; mesh: numb
 }
 
 /** The square metres where two faces of clearly different brightness lie within a third of a millimetre of one plane
- *  and one who stands off it sees them. */
-function fighting(paint: (g: G) => void): number {
+ *  and one who stands off it, over ground at `floor`, sees them. */
+function fighting(paint: (g: G) => void, floor = 0): number {
   const { planes, mesh } = faces(paint);
   let sum = 0;
   for (const all of planes.values()) {
@@ -107,7 +111,7 @@ function fighting(paint: (g: G) => void): number {
           side = a.out || b.out;
         const seen = (side ? [side] : [-1, 1]).some((way) => {
           const eye = middle.map((v, k) => v + a.n[k]! * way * 2.5 + [0.31, 0.27, 0.23][k]!) as unknown as Point;
-          return eye[1] > 0 && Math.abs(sight(mesh, eye, middle).far - Math.hypot(...minus(middle, eye))) < 0.001;
+          return eye[1] > floor && Math.abs(sight(mesh, eye, middle).far - Math.hypot(...minus(middle, eye))) < 0.001;
         });
         if (seen) sum += Math.abs(size) / 2;
       }
@@ -138,5 +142,19 @@ test("nor do those of a town's home", () => {
     const lot: Lot = { x: 0, z: 0, spin: 0, seed: 11, kind, broken: false };
     const area = fighting(townLot(lot, false, 'dressed'));
     assert.ok(area < least, `${kind}: ${area.toFixed(2)} square metres`);
+  }
+});
+
+test("nor do those of a city's two lines, down in the cutting and up on the piers", () => {
+  const city = planCity(7242);
+  for (const [paint, floor] of [
+    [cutting, -city.cut.depth],
+    [viaduct, 0],
+  ] as const) {
+    const area = fighting(
+      (g) => withFieldSeed(7, () => paint(colony(siteKit(g, 0, 0, 0, 0, 4), 'crystal'), city, 0)),
+      floor,
+    );
+    assert.ok(area < least, `${paint.name}: ${area.toFixed(2)} square metres`);
   }
 });
