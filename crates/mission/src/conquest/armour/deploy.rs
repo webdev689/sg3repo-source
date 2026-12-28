@@ -142,22 +142,28 @@ impl Conquest {
             pads.push((cost, index));
         }
         crate::maths::nearest_first(&mut pads);
-        if frame == Frame::Mastiff {
-            // A flag can be clear for one tick while both armies are still arriving.
-            // Keep the closest established approach first. A fresh flag remains a
-            // fallback when the earlier garrisons have no clear route or landing pad.
-            pads.sort_by_key(|&(cost, i)| !cost.is_finite() || !self.posts[i].established(self.t));
+        // A flag can be clear for one tick while both armies are still arriving.
+        // Keep distance order within each group. A fresh flag is a fallback if
+        // the established garrisons have no route or their landing pads are blocked.
+        for fallback in [false, true] {
+            for &(cost, index) in &pads {
+                let walker = frame == Frame::Mastiff;
+                if fallback != (walker && (!cost.is_finite() || !self.posts[index].established(self.t))) {
+                    continue;
+                }
+                let apron = if walker {
+                    self.walker_apron(index).map(|(along, _)| along)
+                } else if index == home {
+                    along
+                } else {
+                    None
+                };
+                if self.deploy_near(run, frame, side, index, apron, true) {
+                    return true;
+                }
+            }
         }
-        pads.into_iter().any(|(_, index)| {
-            let apron = if frame == Frame::Mastiff {
-                self.walker_apron(index).map(|(along, _)| along)
-            } else if index == home {
-                along
-            } else {
-                None
-            };
-            self.deploy_near(run, frame, side, index, apron, true)
-        })
+        false
     }
 
     fn walker_apron(&self, index: usize) -> Option<(f64, [f64; 2])> {
