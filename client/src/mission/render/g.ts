@@ -2,6 +2,7 @@
 // hostiles, the arms and the mission's effects all build their geometry through these, the same calls in the same
 // order as ChatGPT's build makes them, and the WebGPU renderer draws what they built.
 
+import type { FieldSun } from './fieldSun.ts';
 import type { StrikeLayer, Went } from './strikeLayer.ts';
 
 /** A point in the world, metres: x east, y up, z south. */
@@ -42,6 +43,7 @@ export type Wear = readonly [
 /** The camera a frame is drawn from. `fov` is vertical, radians (`EYE_FOV` when absent). `vault` is the vault's tint,
  *  `[rise, emit, surge]`, absent outside the vault's reveal. */
 export interface Camera {
+  economy?: boolean;
   x: number;
   y: number;
   z: number;
@@ -55,8 +57,12 @@ export interface Camera {
   /** Shoulder lens convergence point in world metres. */
   focus?: Point;
   skyTime?: number;
+  /** Optional local clock for a generated outdoor field. */
+  solar?: FieldSun;
   /** Hold plant motion without pausing weather, light, combat or the rest of the sky clock. */
   steadyLeaves?: boolean;
+  /** Active ground contact (metres) and bend radius. Independent of a chase camera's orbit. */
+  wake?: readonly [number, number, number, number];
   /** The mine has its own fixtures and no light from Raum's wreck. */
   gallery?: boolean;
   /** Set only for generated outdoor operations. Fog distance is independent of the clipping plane. */
@@ -68,6 +74,8 @@ export interface Camera {
     water: Colour;
     sunKey?: string;
     terrainKey?: string;
+    /** Slopes along X and Z, reciprocal bed spacing and local phase. */
+    bedding?: readonly [number, number, number, number];
     /** Wind direction in XZ and phase of the travelling front, with a fixed survey override. */
     weather?: { wave: Point; climate: number; fixed: boolean; lightning: number };
     moons: readonly { direction: Point; radius: number; seed: number }[];

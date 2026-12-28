@@ -1,4 +1,8 @@
+import type { Journey } from './crossing.ts';
+import type { Impact, RecordHit } from './journal.ts';
 // What the survey's page asks of the worker that draws, and what it hears back.
+import type { RegionCopy } from '../../client/src/mission/operations/regionCopy.ts';
+import type { MotionInput, MotionState } from './movement.ts';
 import type { MissionType } from '../../client/src/mission/operations/deployments.ts';
 import type { FieldDamage, Strike } from '../../client/src/mission/operations/fieldDamage.ts';
 import type { Shape } from '../../client/src/mission/operations/geography.ts';
@@ -8,6 +12,12 @@ import type { Camera } from '../../client/src/mission/render/g.ts';
 export type Extent = 1024 | 1472;
 /** The files the build puts into the page, in base64. */
 export interface Assets {
+  panther: string;
+  armour: string;
+  cabin: string;
+  crew: string;
+  speed: string;
+  firearms: string;
   mission: string;
   herbarium: string;
   understory: string;
@@ -21,6 +31,18 @@ export interface Hit {
 }
 export interface Draw {
   type: 'draw';
+  /** Changes on a new map request even when a cached landing is revisited. */
+  generation: number;
+  journey?: number;
+  history?: Impact[];
+  economy?: boolean;
+  survey?: RegionCopy | undefined;
+  motion?: MotionInput | undefined;
+  gun: boolean;
+  aim: boolean;
+  hour?: number | undefined;
+  cockpit?: boolean;
+
   width: number;
   height: number;
   world: number;
@@ -47,10 +69,14 @@ export interface Draw {
   walk: boolean;
   hit?: Hit | undefined;
 }
-export type Ask = (Assets & { type: 'start'; canvas: OffscreenCanvas }) | Draw;
+export type Ask = (Assets & { type: 'start'; canvas: OffscreenCanvas; arms: OffscreenCanvas }) | Draw;
 
 export interface Frame {
   type: 'frame';
+  journey?: Journey | undefined;
+  edit?: RecordHit | undefined;
+  elapsed: number;
+  motion?: MotionState | undefined;
   cam: Camera;
   visibility: number;
   front: number;
@@ -61,4 +87,4 @@ export interface Frame {
   walk: boolean;
   epoch: number;
 }
-export type Answer = { type: 'ready' } | { type: 'error'; why: string } | Frame;
+export type Answer = { type: 'ready'; fallback: boolean } | { type: 'error'; why: string } | Frame;

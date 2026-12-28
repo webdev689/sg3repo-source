@@ -68,6 +68,8 @@ pub mod stage;
 mod state;
 mod steps;
 pub mod support;
+#[cfg(feature = "operations")]
+pub mod survey;
 pub mod tables;
 pub mod tick;
 pub mod traversal;

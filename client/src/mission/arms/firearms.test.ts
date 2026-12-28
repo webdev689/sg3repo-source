@@ -109,3 +109,15 @@ test("what a skinned gun's strip puts out takes the skin, and a glass sight stay
   assert.deepEqual(await paint('solar'), [0, ['#513622', 0, 0, 1, 1], 5, 2]);
   assert.ok(!('filter' in pen), 'Safari has no filter on a canvas');
 });
+
+test('a primary reflects the room lamp on the gun before the glass and skin, without painting another sheet', async () => {
+  const view = { ...gun, optic: layer(5) };
+  const light = { action: 'idle', aim: 0, spill: [1, 0.4, 0.2] };
+  assert.deepEqual(await painted(view, light, { ...arm, shot: -1 }), [0, ['#f63', 0, 0, 1, 1], 5, 2]);
+  assert.deepEqual(await painted(view, { ...light, action: 'reload' }, { ...arm, shot: -1 }), [
+    0,
+    ['#f63', 0, 0, 1, 1],
+    5,
+    2,
+  ]);
+});

@@ -390,10 +390,26 @@ another place for any whole number; with neither a place nor a seed, the address
 the mission's own renderer ([[GPU Drawing]]). The art comes from the staged builds, in `../sg3-reference` or where
 `STARGRIM_REFERENCE` points ([[Checking the Stargrim Builds]]).
 
-- **Look**: drag, or walk with WASD. The arrows step through the named views; a slider travels along each road.
-- **Map** (M): the world, formation, size, seed and orders, with the route, its climb and every place on it. A click on
-  a ward or a yard goes there. Walled place, last of the formations, is the one a hold is played in.
-- **Test breach**: shots and blasts on the city's wall, a shutter, the cover and open ground. Walk through the gap.
+The survey opens at Iron Walk on Spar, on foot beside the highway. Drag to turn and use WASD or the stick to move.
+Eight ground views cover the highway, junction, trail, village approach, high ground, basin, riverbed and natural
+landmark. A dry catchment can have only gravel in the bed. A distant ridge stands in for a missing offshore formation.
+The four natural views compare the foreground of candidate stops with the seeded vegetation and rocks. The coastal
+view favours the side of a gate that looks through the opening. Moving a viewpoint leaves the forest intact.
+
+- **Walk** starts at standing height, 1.61 m above the ground. Shift sprints. Space jumps and can take a ledge.
+  C slides or lowers the soldier. The mission's Rust rules run against a moving local window of ground and structures.
+- **Sentry** uses the issued sight and firing poses. Tap or click to shoot. Hold the right button or use Aim to sight.
+  K holsters it. Test damage adds aimed taps, blasts and a reset. The survey has no enemies or inventory progression.
+- **Call Panther** brings the buggy to clear ground. F calls, enters or exits according to position. WASD drives,
+  Space brakes, V changes between the cabin and chase cameras, and R recovers the vehicle. Stop on clear ground to exit.
+- **Map** (M) selects a planet and landing. Walk from map places the eye near a point. Show route draws the itinerary.
+  Ride highway follows a fixed camera at 16 m/s, including through junctions. The slider follows distance.
+- **FPS** (P) shows completed frames, worker time including GPU completion, and render scale. Benchmark allows
+  12 warmup pictures and measures the next 180. A change of view cancels the sample. Full holds the survey's normal
+  resolution. Auto can lower it to 65% during slow runs. The sun selector offers fixed hours and an accelerated day.
+- **Switching planets** cancels stale work. A generation worker sends the finished terrain, roads and drainage to
+  the map. The drawing worker restores the same samples and city queries. The two most recent regions stay on the
+  page. The worker restores local impacts when a district returns.
 
 The survey is a tool, and its page never ships with the game.
 
@@ -419,18 +435,87 @@ and sky. `cast` moves what a terrain's planets share, such as worn earth and the
 its terrain's landforms, so a region is the same place on every visit. There are 164. Raum's one region is the
 campaign's own, and the four gas giants have no ground.
 
-It is made in one order, each step reading the last: the formation's scaffold (`geography.ts`), roads graded both ways
-(`alignments.ts`), sites and landmarks beside them (`regions.ts`), then the ground cut to meet them all
-(`earthworks` in `layout.ts`). The city is cut first, since its slopes run out under everything round it. The graded way
-in to a village, a mine or any other place is cut 20 m wide, some 12 m of which can be walked under a steep bank.
+The same planet exposes the same rock in each of its regions. Its bed spacing, strike, uplift, rain and weathering
+belong to the planet (`geology.ts`). The landing seed turns the local ridges and sets the breaks in them. A tilted
+ledge of basalt, a chalk shelf and a granite spur have different profiles even on the same formation and seed.
+`bedrock.ts` shapes the land out past the playable edge. It makes the islands before there are roads connecting them.
+It leaves stretches of meadow, basin floor and ice trough open. High peaks round off below the room's 327.67 m limit.
+
+Before siting anything, `watershed.ts` floods inward from the sea and the edges to find where the hollows drain.
+It shares runoff between the neighbours bounding the steepest descent, wears the channels and deposits sediment as
+the current slows. A deep hollow holds its own water. The root moisture at each sample also guides field colour,
+forest belts and undergrowth. No water simulation runs during play. A 64 m margin joins the drainage to the backdrop.
+
+The riverbed follows the saved flow direction and sediment at each grid point. On humid worlds the drawing widens
+the shallow streams in two stages as a front arrives. Separate thresholds on the way out keep the bank from flickering.
+A dry climate leaves sediment fans, and a frozen channel keeps its ice. The stream surfaces, foam and culvert mouths
+are visual. Their carved banks are part of the ground. A storm does not carry a soldier away.
+
+The near ground adds a centre sample to selected four-metre cells. Each centre meets the original corners in four
+triangles, without moving a shared edge. The same signed centimetres feed the two-metre contact grid.
+New detail appears inside 164 m of a tile centre and stays until 205 m. Roots, fallen timber and scree use a separate
+seed stream so removing small growth cannot move a tree or an existing solid. The large coastal gate is offshore
+scenery. The outer mountain skyline belongs to both the rendered backdrop and its flight survey.
+
+`geography.ts` surveys the site for a walled city. `network.ts` scores benches for access, relief and wet ground.
+It compares whole networks and tests each public connection with one road shut. A headland without enough good
+junctions gets a surveyed route around its slopes. Six parcels are reserved before the final alignments. The roads
+seek passes across and along the slope, then take a grade from each end (`alignments.ts`). The alignment
+budget samples the full corridor and foundation footprint before the final grading. It compares the deepest cut,
+the amount of material moved and the area of severe changes. Hard sites can try five alternate districts, using
+the same watershed. A predicted extreme above 80 m after those trials allows up to five further alternatives.
+The roads can bridge dry ground. The open bank continues under the span. A closed spur stays off the route graph.
+Orders can now use the dry yard for insertion and put the relay on higher ground without moving the landscape.
+
+`regions.ts` fits the other settlements and the covered pass. Foundations follow the buildings' orientation.
+Deep earthworks have a bench in the bank. Where a detached house has room to step down to the street, its floor,
+contacts, contents and rubble all use the same half-metre step (`foundation.ts`, `townPlan.ts`). The walled city,
+its streets and gate yards retain their level surfaces. The drive into a village or mine is 20 m wide, leaving
+some 12 m to walk under a steep bank. Orders, footpaths and mission bounds use the graded ground.
+
+One connected sequence of major roads becomes the highway. Long reaches with shallower grades and gentler
+turns score well. Orders and direction of travel do not change it. Open highway is 12.5 m wide. The surface
+narrows at bridges and gates, and road markings end before a junction. The arms share a paved centre. The
+survey, landing map and wrist show the same through route. See `highways.ts`, `lanes.ts` and `junctions.ts`.
+
+### From the roadside in R4
+
+Every planet has three local habitat profiles. Drainage, exposure, slope and the sediment left underfoot
+choose the blend at a point. The signed sediment grid in the region copy keeps that decision the same in
+the field and on the map. Keep talus off the protected cells. Rock shelters and covered passes add walls
+and ceilings to the walking surface. The heightfield still records the lower floor. Separate deep cuts can
+keep separate roofs. The primary pass remains the survey viewpoint. Additional passes share a budget of
+64 road stations and leave gaps at junctions, bridges and the ways into settlements. The survey reconstructs
+a city's street and lower freight bed separately, as the mission does.
+
+On suitable crossings a single elevated lane branches from the highway and returns to it. Its deck has
+contacts. The through route still uses the same graph. A low crossing that floods can divert the survey
+itinerary. A soldier or a Panther already inside gets room to leave before the patch closes.
+
+The survey opens at Iron Walk. The crossing menu uses the tested approaches in `drives.ts`. The route
+follower requests movement and brakes every 50 ms. The mission integrates the controls at 60 Hz. Only the
+visible pose is interpolated. Boarding uses the local Panther call. Take control releases the guide without
+resetting the actor. Append `#manual` to open the ordinary survey. After a mission build, run
+`node --test tools/survey/crossing.check.ts` to exercise the route list against the current mission.
+
+On a fallback GPU or after a retry, Auto starts at 72% resolution and can recover with faster frames.
+The renderer checks the size of static vertex buffers after submission. The target is 96 MiB in low power
+and 224 MiB otherwise. The visible frame can exceed that amount. On a change of world, the first new
+frame keeps pictures and models it used and releases the rest.
+
+The browser keeps up to 512 impact commands per district when storage is available. Restore clears the
+current district. This history stays on the device. Physics inputs for slippery surfaces, local flood closure
+and automatic driving apply to this survey. They do not grant a client authority over shared missions.
+
+A seed still selects the same named region. This revision changes the actual coordinates, terrain, routes and
+fixtures. The room and page must run the same generation and ground protocol revision.
 
 Nothing flat is laid over the ground for a footpath or a field: the ground's own colour is worn along the one and
 striped over the other (`ecology.ts`), and posts mark a footpath.
 
 What a region always holds to, checked by `checkRegion` in `tools/survey/regionCheck.ts`: no road steeper than 19%, no
 road under its own ground, level sites, dry footpaths, and a way round every crossing. `node tools/survey/sweep.ts 15`
-checks 840 regions, one planet of each terrain in every formation. All 164 places of the galaxy map passed as well, and
-the rules took the place to hold in each.
+checks 840 regions, one planet of each terrain in every formation. A separate sweep covers named landings.
 
 ### What grows
 
@@ -495,7 +580,7 @@ The rocks and the pieces of a yard are solid as they are drawn: `structures.ts` 
 boxes. So detail added to a piece stays inside its outer box, and a rock's finer sides (`rocks.ts`) inside the outline
 it was laid out by. Both are drawn by the finish in [[GPU Drawing]].
 
-A road's bridge stands over water or lava, never over dry ground alone, and is solid too. `decks.ts` makes its deck of
+A road can span water, lava or a dry hollow. `decks.ts` makes the solid deck of
 flat boxes as wide as the road, which begin 2 m in from each end, where the ground is level with them, so nobody trips
 on one. `land/decks.rs` finds them again, and gives one point two floors: the deck for whoever is on it or over it,
 and the ground for whoever is under it. Creatures, soldiers, drivers and players all cross, and a mission is planned
@@ -818,17 +903,17 @@ for them. A job at a nest has no name of its own.
 
 ## Limits
 
-- Timed on a software GPU only, where a city street at 540 by 338 takes about 4 s to draw and the wall 6 s. The page's
-  own work is about 3 ms of a frame. A real graphics card is not yet tried ([[Performance]]).
+- The earlier software GPU measurements at 540 by 338 predate these landings. Use the survey's benchmark to compare
+  the same stop, weather and resolution on a target machine ([[Performance]]).
 - Searchable interiors use the surveyed floors, stairs and fittings. Other scenery can still be a sealed shell.
 - Some of what is drawn in a city or a town stops nothing: a pitched roof over the slab of a top floor, the market
   hall's vault, balconies, fire stairs, what stands on a roof, benches, planters, growths of crystal, thin posts, and
   the elevated line's station stairs and fallen span. A round does stop at the ring of legs under a cooling tower,
   which one sees through about half the time.
 - Creatures and the armies keep to a bridge's deck and never go under it, so they cannot walk to a player on a dry
-  bank beneath one. All 234 bridges of the landing places were crossed by a script, on foot, driving and with a
-  creature after it. In two cities a script also walked the bridges, the street's edge and both ramps of the freight
-  cutting, and jumped over each bridge's side. Nobody has said how they are in play.
+  bank beneath one. The previous layouts had 234 bridge crossings tested on foot, driving and with a creature in
+  pursuit. Two cities also had tests of the freight cutting's bridges, street edges, ramps and jumps over the sides.
+  The new road network needs a separate playtest with a pursuing creature.
 - The town at Cairn's Stone Choir stands on a plateau with no way down to where the mission is. Neither the squad nor
   creatures walk from one to the other.
 - The owner has played missions with a Company, one of them on Grim. How hard a mission is for people where the enemy

@@ -72,7 +72,9 @@ export const barricade = (
     };
   });
 
-export function fieldParts(op: Region): FieldPart[] {
+export function fieldParts(
+  op: Pick<Region, 'landmarks' | 'outskirts' | 'sites' | 'height' | 'roadDistance'>,
+): FieldPart[] {
   const pieces: FieldPart[] = [];
   const row = (name: string, x: number, y: number, z: number, angle: number) =>
     void pieces.push(...barricade(name, x, () => y, z, angle));
@@ -86,7 +88,7 @@ export function fieldParts(op: Region): FieldPart[] {
       const yaw = -h.angle - mirror * lot.spin;
       const raise = (solid: Solid, part: Pick<FieldPart, 'id' | 'kind' | 'built'>) => {
         const [u, v, w, d, base, top] = solid;
-        const [x, y, z] = p(lot.x + u * cos - v * sin, (base + top) / 2, lot.z + u * sin + v * cos);
+        const [x, y, z] = p(lot.x + u * cos - v * sin, (lot.rise ?? 0) + (base + top) / 2, lot.z + u * sin + v * cos);
         pieces.push({
           ...part,
           x,
@@ -97,7 +99,7 @@ export function fieldParts(op: Region): FieldPart[] {
           h: top - base,
           yaw,
           paint: 0x858581,
-          ...interiorPart(of, solid, h.y),
+          ...interiorPart(of, solid, h.y + (lot.rise ?? 0)),
         });
       };
       if (!breaks) return firm(lot).forEach((part, n) => raise(part, { id: of + '-' + n, kind: 'shell' }));
@@ -180,6 +182,7 @@ export class FieldWear {
   /** What was hit, with the craters that what fell from it may lie in. */
   protected readonly effects = new Map<number, { e: ImpactArt; at: number; pits: string }>();
   private readonly tiles = new Map<number, Dug>();
+  private readonly channels = new Map<number, Dug>();
   private readonly cover = new Map<number, Dug>();
   private readonly railRows: readonly FieldPart[];
   protected groundEffects: { e: ImpactArt; at: number }[] = [];
@@ -195,6 +198,7 @@ export class FieldWear {
   reset() {
     this.effects.clear();
     this.tiles.clear();
+    this.channels.clear();
     this.cover.clear();
     this.changed.clear();
     this.down.clear();
@@ -215,8 +219,13 @@ export class FieldWear {
     return built ? standsAt(built.stages, this.stage(built.of)) : this.hp(id) > 0;
   }
   grade = (x: number, z: number) => this.region.height(x, z) - depthOf(this.craters, x, z);
+  /** Walkers and shots under a bridge meet the excavated bed. The deck is a separate solid. */
+  bed = (x: number, z: number) => this.region.bed(x, z) - depthOf(this.craters, x, z);
   tileKey(id: number) {
     return this.tiles.get(id)?.key ?? '';
+  }
+  streamKey(id: number) {
+    return this.channels.get(id)?.key ?? '';
   }
   tileCuts(id: number) {
     return this.tiles.get(id)?.cuts;
@@ -226,8 +235,9 @@ export class FieldWear {
   }
   /** The damage as the rules have it at `time`. */
   take(snap: Snapshot, time: number) {
-    let shows =
+    const changedSoil =
       snap.craters.length !== this.craters.length || snap.craters.some((c, i) => !sameCut(c, this.craters[i]!));
+    let shows = changedSoil;
     for (const hit of snap.parts) {
       const part = this.parts[hit.id]!,
         prev = this.changed.get(part.id);
@@ -259,8 +269,18 @@ export class FieldWear {
       this.down.set(of, { stage, was, at, dx, dz });
       this.shed(id, was, stage, { at, dx, dz });
     }
-    this.craters = snap.craters;
+    if (changedSoil) this.retile(snap.craters);
+    for (const effect of this.effects.values()) {
+      const { x, z } = effect.e,
+        near = this.craters.filter((cut) => cutsInto(cut, x - STREWN, z - STREWN, x + STREWN, z + STREWN));
+      effect.pits = near.map(cutKey).join('/');
+    }
+    if (shows) this.version++;
+  }
+  private retile(craters: readonly Cut[]) {
+    this.craters = craters;
     this.tiles.clear();
+    this.channels.clear();
     this.cover.clear();
     // A bare rubble surface has no province. Only wet outcrops strew seedlings beyond their
     // own tile. All surfaces need one 40 cm step for the last triangle.
@@ -283,14 +303,11 @@ export class FieldWear {
           }
       };
       mark(this.tiles, 128, reach);
+      // A section belongs to its upstream tile. Its four-metre step, bank and splash
+      // fan can sample the grade across either edge or across a corner.
+      mark(this.channels, 128, { west: 12, east: 12, across: 12 });
       mark(this.cover, 64, within);
     }
-    for (const effect of this.effects.values()) {
-      const { x, z } = effect.e,
-        near = this.craters.filter((cut) => cutsInto(cut, x - STREWN, z - STREWN, x + STREWN, z + STREWN));
-      effect.pits = near.map(cutKey).join('/');
-    }
-    if (shows) this.version++;
   }
   /** Sample the actual lost surfaces from bottom to top. A sill breaks out at the window, then higher
    * plates and a last section of roof follow, without spraying the whole intact building from its centre. */
@@ -442,7 +459,7 @@ export class FieldDamage extends FieldWear {
     const point = (n: number): Point => [cam.x + dir[0] * n, cam.y + dir[1] * n, cam.z + dir[2] * n];
     const clear = (n: number) => {
       const [x, y, z] = point(n);
-      return y - Math.max(0, this.grade(x, z));
+      return y - Math.max(0, this.bed(x, z));
     };
     const reach = action === 'ram' ? 3.25 : 900;
     let end = reach,

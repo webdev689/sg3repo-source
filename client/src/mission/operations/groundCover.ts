@@ -1,5 +1,6 @@
 // The last few inches of the landscape. Small, non-blocking growth and the stones between it
 // belong only to the view. They never consume the generator used for trees, boulders or contacts.
+import { habitatAt } from './biomes.ts';
 import { tau } from '../field/kit.ts';
 import { scree, sprig } from '../field/understory.ts';
 import { sunkAt } from '../render/foliage.ts';
@@ -66,8 +67,20 @@ export function scatter(g: Ground, op: Operation, paint: Planting, i: number, j:
       const cx = (a + hash(seed, 1)) * step - extent,
         cz = (b + hash(seed, 2)) * step - extent;
       // Gaps across several colonies, not a uniform carpet. Use the same noise as the ground.
-      const grain = land.grain(cx, cz);
-      if (hash(seed, 3) > bed.cover * fullness * (0.35 + grain * 1.18)) continue;
+      const grain = land.grain(cx, cz),
+        roots = (land.habitat?.(cx, cz) ?? 0.45) - 0.45;
+      const centre = Math.min(count - 2, Math.max(1, a)) + count * Math.min(count - 2, Math.max(1, b));
+      const soil = habitatAt(
+        op,
+        centre,
+        op.heights[centre]!,
+        (op.heights[centre + 1]! - op.heights[centre - 1]!) * 0.125,
+        (op.heights[centre + count]! - op.heights[centre - count]!) * 0.125,
+        roots + 0.45,
+        grain,
+      );
+      const density = 0.56 + 0.42 * soil.flora;
+      if (hash(seed, 3) > bed.cover * fullness * density * (0.35 + grain * 1.18 + 0.36 * roots)) continue;
       const angle = prevailing + (land.n(cx, cz, 56, 468) + 0.24 * hash(seed, 4) - 0.62) * tau * width,
         along = Math.cos(angle),
         across = Math.sin(angle);
@@ -96,8 +109,11 @@ export function scatter(g: Ground, op: Operation, paint: Planting, i: number, j:
         const broken = belt === 3 || belt === 12 || belt === 14;
         // Thaw lines leave long beds of gravel. Sand collects in the lee, where more grass
         // survives. Bare lava and stripped shelves carry the most exposed fragments.
-        const exposed = broken ? 0.22 : belt === 8 ? 0.14 : belt === 10 || belt === 1 ? -0.08 : 0;
-        if (slope > 0.35 || hash(seed, 9) < bed.stone + exposed || hash(seed, 10, n) < 0.07) {
+        const exposed =
+          (broken ? 0.22 : belt === 8 ? 0.14 : belt === 10 || belt === 1 ? -0.08 : 0) +
+          0.16 * (0.5 - soil.soil) +
+          0.1 * Math.min(1, Math.abs(op.detail?.deposit?.[k] ?? 0) * 0.04);
+        if (slope > 0.35 || hash(seed, 9) < bed.stone + exposed - 0.18 * roots || hash(seed, 10, n) < 0.07) {
           const colour = tone(province.land[3], province.land[4], 0.15 + 0.61 * hash(seed, 11, n));
           scree(g, x, y, z, (0.17 + 0.15 * hash(seed, 12, n)) * scale, colour, seed + n, dx, dz);
           continue;
@@ -105,10 +121,10 @@ export function scatter(g: Ground, op: Operation, paint: Planting, i: number, j:
         if (province.terrain === 'cinder' && y < 4) continue;
         const row = belt === 5 ? 8 : belt === 11 && bed.row === 0 ? 4 : bed.row;
         const choice = hash(seed, 13, n && hash(seed, 14, n) < 0.31 ? n : 0);
-        const type = growth(belt, (choice + strain) % 1);
+        const type = growth(!belt && soil.wet > 0.62 ? 1 : !belt && soil.sun < 0.34 ? 2 : belt, (choice + strain) % 1);
         const shelter = belt === 8 || belt === 14 ? 0.72 : belt === 10 || belt === 12 ? 0.86 : 1;
         const h = bed.height * stature * scale * (type === 1 ? 1.29 : type === 2 ? 0.65 : 1) * shelter;
-        const tint = tone(0xffffff, paint.albedo[k]!, 0.18, 0.88 + 0.2 * hash(seed, 15, n));
+        const tint = tone(0xffffff, paint.albedo[k]!, 0.18, 0.75 + 0.18 * soil.sun + 0.2 * hash(seed, 15, n));
         sprig(g, row + type, x, y, z, h, tint, dx, dz);
       }
     }

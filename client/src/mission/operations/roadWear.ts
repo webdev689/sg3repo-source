@@ -6,9 +6,10 @@ import type { Picture } from '../render/g.ts';
 import { tone, earth } from './ecology.ts';
 import { noise, random } from './land.ts';
 import type { Operation, Road } from './layout.ts';
+import { isHighway } from './highways.ts';
 import { cast, type Province } from './provinces.ts';
 
-export type RoadStyle = 'Freight' | 'Broken asphalt' | 'Gravel' | 'Twin track' | 'Causeway';
+export type RoadStyle = 'Freight' | 'Broken asphalt' | 'Gravel' | 'Twin track' | 'Causeway' | 'Highway';
 const spurs: RoadStyle[] = ['Gravel', 'Twin track', 'Broken asphalt', 'Gravel', 'Twin track', 'Gravel'];
 const trunk: RoadStyle[] = ['Freight', 'Broken asphalt', 'Gravel', 'Freight'];
 
@@ -16,6 +17,7 @@ const trunk: RoadStyle[] = ['Freight', 'Broken asphalt', 'Gravel', 'Freight'];
  * of the freight route, so a network with six service links always carries all three surfaces. */
 export function roadStyle(op: Operation, road: Road, index: number): RoadStyle {
   if (road.line.some((p) => p.bridge)) return 'Causeway';
+  if (isHighway(op, road)) return 'Highway';
   let rank = 0;
   for (let i = 0; i < index; i++) {
     const earlier = op.roads[i]!;
@@ -35,6 +37,8 @@ const atlas = new Map<string, Map<RoadStyle, Picture>>();
  *  whether there was one. */
 export function paintAhead(op: Operation) {
   const needs: RoadStyle[] = op.roads.flatMap((road, i) => (road.street ? [] : [roadStyle(op, road, i)]));
+  // A causeway on the highway still has broad asphalt approaches at both ends.
+  if (op.roads.some((road) => isHighway(op, road))) needs.push('Highway');
   // Gravel edges every road but a track.
   const style = [...needs, 'Gravel' as const].find((kind) => !atlas.get(op.province.id)?.has(kind));
   if (style) roadPainting(op.province, style);
@@ -63,7 +67,8 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
     gravel = style === 'Gravel',
     worn = style === 'Broken asphalt';
   const loose = gravel || mud,
-    deck = style === 'Causeway';
+    deck = style === 'Causeway',
+    highway = style === 'Highway';
   const wet = world.climate === 'rain' || world.climate === 'gale',
     ice = world.climate === 'snow';
   const seed = (world.land[2] ^ world.land[0]) + style.length * 831;
@@ -73,7 +78,17 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
   // Wheels press the same earth darker. Only rain turns it to mud.
   const packed = wet && mud ? 0x251f1b : mud ? tone(loam, 0x242327, 0.66) : 0x242327;
   const stone = tone(world.land[4], 0xa19886, 0.54);
-  const bed = mud ? loam : gravel ? tone(loam, stone, 0.58) : worn ? 0x575653 : deck ? 0x535453 : 0x454648;
+  const bed = mud
+    ? loam
+    : gravel
+      ? tone(loam, stone, 0.58)
+      : worn
+        ? 0x575653
+        : deck
+          ? 0x535453
+          : highway
+            ? 0x414447
+            : 0x454648;
   const shoulder = ice ? cast(world, 0x9aafb8) : tone(loam, stone, gravel ? 0.3 : 0.1);
   // Paint traffic lines, rain-filled holes and repair edges into the substrate.
   // A separate sloped quad over a warped road panel can cut through the opposite
@@ -120,7 +135,9 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
       const wash = field(x, y * 0.42, 9, 131);
       const chip = (fine - 0.5) * 0.64 + (hard - 0.5) * 0.36 + grain * 0.18;
       const drift = u - meander + chip * (mud ? 6 : 2);
-      const track = Math.abs(Math.abs(drift) - (loose ? rutCentre : Math.abs(drift) < 32 ? rutCentre : 48));
+      // Keep wheel tracks inside the highway's painted margins, clear of its breakdown strip.
+      const centre = highway ? (Math.abs(drift) < 24 ? 14 : 34) : loose || Math.abs(drift) < 32 ? rutCentre : 48;
+      const track = Math.abs(Math.abs(drift) - centre);
       const rim = sm(
         (Math.abs(u) - (mud ? 36 : gravel ? 45 : worn ? 51 : 61) + chip * (worn ? 49 : loose ? 29 : 12)) /
           (loose ? 22 : 7),
@@ -150,19 +167,22 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
         const damageAt = x < 64 ? split : trough;
         const weathering = 0.28 * wear + 0.44 * hard + 0.28 * damageAt + grain * 0.15;
         // Chip the paint before cutting through it with repairs and cracks.
-        const stripe = offset >= 55 && offset < 58;
-        const centre = offset <= 2.25 && offset > 0.75 && (y + 19) % 192 < 64;
-        if ((stripe || centre) && weathering > (worn ? 0.59 : 0.29)) {
-          const tint = stripe ? 0xede1c6 : 0xffb549;
-          colour = tone(colour, tint, sm((weathering - (worn ? 0.56 : 0.24)) * 4.4) * (worn ? 0.7 : 0.83));
+        const stripe = highway ? offset >= 47 && offset < 49 : offset >= 55 && offset < 58;
+        if (highway && offset > 49) {
+          const grit = sm((offset - 49 + chip * 6) / 15);
+          colour = tone(colour, stone, (0.14 + 0.23 * wash) * grit);
+        }
+        // A single cool grey broken divider identifies the through route. Leave the
+        // local roads unlined down the middle and blend every marking out at joins.
+        const divider = highway && offset < 1 && (y + 12) % 144 < 48;
+        if ((stripe || divider) && weathering > (worn ? 0.59 : 0.29)) {
+          const strength = worn ? 0.58 : highway ? 0.75 : 0.62;
+          colour = tone(colour, 0xd6d8d4, sm((weathering - (worn ? 0.56 : 0.24)) * 4.4) * strength);
         }
         if (deck) {
-          // Bolted expansion joint cut across the deck. The two rows of hazard paint
-          // clear the rails and remain visible from the far approach in a squall.
+          // Bolted expansion joint across the deck.
           const along = y % 256;
           if (along < 5) colour = along === 0 ? 0x8c8d84 : along === 4 ? 0x575a57 : 0x22272b;
-          if (offset > 52 && along > 9 && along < 48 && Math.floor((along + offset) / 7) % 2 === 1)
-            colour = tone(colour, 0xea993d, 0.76);
           if (offset > 35 && along >= 6 && along < 9 && x % 8 < 2) colour = 0x272621;
         }
         if (flaw.active) {

@@ -3,9 +3,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { deckOver, decks } from './decks.ts';
+import { distance } from './land.ts';
 import { landing } from './landings.ts';
 import { generateRegion } from './regions.ts';
-import { openGround } from './sortiePlan.ts';
+import { OpenGround, openGround, radius } from './sortiePlan.ts';
 
 /** The most a walker steps up or down, metres (`crates/mission/src/land.rs`). */
 const step = 0.35;
@@ -75,16 +76,32 @@ test('a mission is planned over its bridges, and never up their sides', () => {
       open = openGround(region, { x: Math.round(middle.x / 2) * 2, z: Math.round(middle.z / 2) * 2 });
     if (!open) continue;
     const { ground } = open;
+    let beside: OpenGround | undefined;
     for (const [id, floor] of ground.floors.entries()) {
       if (floor - ground.heights[id]! < 3) continue;
       on++;
-      assert.ok(ground.room[id], `${place}: a deck nobody can stand on`);
-      for (const next of [id - 1, id + 1, id - ground.side, id + ground.side])
-        if (Math.abs(ground.floors[next]! - floor) > 1) {
+      const at = ground.place(id);
+      // A second bridge can cross the mission boundary. OpenGround reserves the outer eight metres even
+      // on a deck. Verify that margin, then put the same solids inside a smaller circle to test their footing.
+      if (distance(ground.centre, at) >= radius - 8) {
+        assert.equal(ground.room[id], 0, `${place}: a route outside the mission`);
+        if (!beside || distance(beside.centre, at) >= 56) beside = new OpenGround(region, at, open.parts, 64);
+        const there = beside.near(at);
+        assert.equal(beside.floors[there], floor, `${place}: missing deck across the boundary`);
+        assert.ok(beside.room[there], `${place}: a deck nobody can stand on`);
+      } else assert.ok(ground.room[id], `${place}: a deck nobody can stand on`);
+      for (const [east, south] of [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ] as const) {
+        const next = ground.step(id, east, south);
+        if (next >= 0 && Math.abs(ground.floors[next]! - floor) > 1) {
           sides++;
-          const east = (next % ground.side) - (id % ground.side);
-          assert.ok(!ground.clear(id, east, east ? 0 : Math.sign(next - id)), `${place}: a way over a deck's side`);
+          assert.ok(!ground.clear(id, east, south), `${place}: a way over a deck's side`);
         }
+      }
     }
   }
   assert.ok(on > 100 && sides > 50, `only ${on} samples on decks, ${sides} at their sides`);

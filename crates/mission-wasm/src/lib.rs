@@ -7,6 +7,8 @@
 mod company;
 #[cfg(feature = "operations")]
 mod field;
+#[cfg(feature = "operations")]
+mod survey;
 
 use mission::json::{Text, Value, Writer, parse};
 use mission::land::Land;

@@ -1,5 +1,6 @@
 // The gun in the hand, drawn on the mission worker's existing 2D layer. The room supplies the firing, ammo and reload
 // clocks.
+import { glint } from './bounce.ts';
 import { active, lookup, selectView, type Firearm, type Tile } from './firearmAtlas.ts';
 import { equip, firing, type Firing } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
@@ -25,17 +26,20 @@ function drain(g: Context, texels: readonly (number | null)[], { fill, finish, s
   }
 }
 
-function local(g: Context, v: Firearm, hand: number, f: Firing) {
+function local(g: Context, v: Firearm, hand: number, f: Firing, light: WeaponState['spill']) {
   const arm = v.hands[hand]!;
   const [dx, dy] = f.shift;
-  function part(tile: Tile | null | undefined, x = 0, y = 0) {
+  function part(tile: Tile | null | undefined, x = 0, y = 0, metal = false) {
     if (!tile) return;
     const [u, t, w, h] = active!.at[tile[0]]!;
     g.drawImage(active!.sheet, u, t, w, h, tile[1] + x, tile[2] + y, w, h);
+    if (metal && light) glint(g, light, tile[1] + x, tile[2] + y, w, h);
   }
   if (f.reloadCel >= 0) {
     const cel = v.reload[f.frame].cells[f.reloadCel]!;
-    for (const layer of [v, v.optic, arm]) part(layer?.poses[cel]);
+    part(v.poses[cel], 0, 0, true);
+    part(v.optic?.poses[cel]);
+    part(arm.poses[cel]);
     return;
   }
   const side = f.aim ? 1 : 0;
@@ -50,7 +54,7 @@ function local(g: Context, v: Firearm, hand: number, f: Firing) {
   }
   // Glass that hides the gun leaves an exposure with a sight and no gun.
   if (!body && !sight) [body, over, sight] = f.aim ? [v.aim, arm.aim, v.optic?.aim] : [v.held, arm.held, v.optic?.held];
-  part(body, dx, dy);
+  part(body, dx, dy, true);
   // A strip shows with its gun alone, and runs on under a glass sight, whose own lights stay lit.
   const strip = body && v.fluid?.[side];
   if (strip) drain(g, strip[v.turns && f.moving && !f.steady ? f.tick + 1 : 0]!, f);
@@ -63,12 +67,12 @@ function local(g: Context, v: Firearm, hand: number, f: Firing) {
 
 let plate: Context | undefined;
 
-function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing) {
+function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing, light: WeaponState['spill']) {
   if (!plate) plate = new OffscreenCanvas(192, 108).getContext('2d')!;
   const g = plate;
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, 192, 108);
-  const pane = local(g, v, hand, f);
+  const pane = local(g, v, hand, f, light);
   // The aimed cel ends at the foot of the screen. Run its last row on down in perspective under a gun the kick lifts.
   const open = f.aim ? -f.shift[1] : 0;
   for (let i = 1; i <= open; i++) g.drawImage(g.canvas, 0, 107 - open, 192, 1, -i, 107 - open + i, 192 + 2 * i, 1);
@@ -83,7 +87,7 @@ export function drawFirearm(ctx: Context, s: WeaponState, hand: number, act: str
   const [x, y] = grip(s);
   ctx.scale(4, 4);
   ctx.translate(x, y + lowered(act, t));
-  paintFirearm(ctx, view, hand, firing(s, view));
+  paintFirearm(ctx, view, hand, firing(s, view), s.spill);
 }
 
 const fitted = (gun: string | null, armory: WeaponState['armory']) => {

@@ -7,6 +7,8 @@ import type { Cut } from './fieldDamage.ts';
 import { tone, type Raise } from './ecology.ts';
 import { gapTo, type Region } from './regions.ts';
 import { cast } from './provinces.ts';
+import { shelter, sheltered, shelterStone } from './shelters.ts';
+import type { Stand } from './structures.ts';
 import { hewn } from './rocks.ts';
 
 /** How far from the middle of its stand a seedling may root, in metres: to the west, to the east, and to the north or
@@ -26,7 +28,7 @@ export function outcrops(
   id: number,
   distant = false,
   /** Told of each boulder too large to step over, as the box it fills. */
-  boulder?: (rock: { x: number; y: number; z: number; w: number; h: number; d: number; yaw: number }) => void,
+  boulder?: (rock: Stand) => void,
   /** Where a blast or a cleared place leaves no plant. The rocks lie as they would without either. */
   cuts?: readonly Cut[],
   cleared?: Cleared,
@@ -41,6 +43,8 @@ export function outcrops(
     sand = p.terrain === 'desert',
     coal = p.terrain === 'cinder',
     struck = p.terrain === 'storm';
+  const feature = shelter(op, wear, x0, z0, range, id);
+  if (feature) shelterStone(op, feature, g, distant, boulder, raise);
   const plots = op.landmarks,
     sample = (x: number, z: number) => Math.round((x + extent) / step) + Math.round((z + extent) / step) * count;
   const clear = (x: number, z: number, span: number) =>
@@ -48,7 +52,8 @@ export function outcrops(
     op.roadDistance(x, z) > span + 8 &&
     !op.sites.some((t) => (x - t.x) ** 2 + (z - t.z) ** 2 < (29 + span) ** 2) &&
     !(span > 0 && plots.some((t) => gapTo(t, x, z) < span + 4)) &&
-    !wear[sample(x, z)];
+    !wear[sample(x, z)] &&
+    !sheltered(feature, x, z, span);
   for (let i = 0; i < (wet ? 11 : 8); i++) {
     const cx = x0 + range * r(),
       cz = z0 + range * r(),

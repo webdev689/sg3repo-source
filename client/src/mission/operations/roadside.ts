@@ -162,6 +162,7 @@ function span(
     bearing = joint,
     high = true;
   const scoured = rand() < 0.53 ? -1 : 1;
+  let lastDrop = 0;
   pier(g, joint, edge, ground);
   for (const side of sides) marker(g, joint, side * (edge + 0.16), true);
   for (let i = start; i < end; i++) {
@@ -197,19 +198,29 @@ function span(
       const rail = side * (edge + 0.16);
       const scarred = side === scoured && rand() < 0.43;
       const tint = scarred ? '#796d5c' : zinc;
-      const down = scarred ? rand() * 0.37 : 0;
-      g.quad(joint.at(rail, 0.57), joint.at(rail, 0.9), b.at(rail, 0.9 - down), b.at(rail, 0.57 - down), tint);
+      // Carry the actual bent endpoint into the next bay. Re-seat the last
+      // panel at the abutment so the rail meets its end post at both ends.
+      const up = side === scoured ? lastDrop : 0;
+      const down = scarred && !last ? rand() * 0.37 : 0;
+      if (side === scoured) lastDrop = down;
+      g.quad(
+        joint.at(rail, 0.57 - up),
+        joint.at(rail, 0.9 - up),
+        b.at(rail, 0.9 - down),
+        b.at(rail, 0.57 - down),
+        tint,
+      );
       if (scarred) {
         const u = rail - side * 0.012;
-        g.tri(joint.at(u, 0.88), joint.at(u, 0.64), b.at(u, 0.7 - down), oxide);
+        g.tri(joint.at(u, 0.88 - up), joint.at(u, 0.64 - up), b.at(u, 0.7 - down), oxide);
       }
       if (last || support) {
         // Lay hazard stripes on the chord of the bent guardrail. Using the
         // station tangent sent the last stripe into thin air on tight curves.
         const stripe = (h: number, along: number): Point => {
-          const t = -along / length;
+          const t = Math.max(0, Math.min(1, -along / length));
           const u = rail - side * 0.03,
-            src = joint.at(u, h),
+            src = joint.at(u, h - up),
             dst = b.at(u, h - down);
           return [dst[0] + t * (src[0] - dst[0]), dst[1] + t * (src[1] - dst[1]), dst[2] + t * (src[2] - dst[2])];
         };
@@ -220,7 +231,7 @@ function span(
             stripe(0.88, j + 0.05),
             stripe(0.88, j + 0.22),
             stripe(0.59, j + 0.01),
-            n % 2 ? yellow : black,
+            n % 2 ? zinc : black,
           );
         }
       }
@@ -236,14 +247,14 @@ function span(
         ];
         g.quad(a, apex(2.06), apex(2.42), joint.at(pin, 1.2), iron);
         g.quad(end, apex(2.06), apex(2.42), b.at(pin, 1.2), metal);
-        const baseA = joint.at(rail, 0.71),
+        const baseA = joint.at(rail, 0.71 - up),
           baseB = b.at(rail, 0.71 - down);
         const foot = (s: number): Point => [
           baseA[0] + (baseB[0] - baseA[0]) * s,
           baseA[1] + (baseB[1] - baseA[1]) * s,
           baseA[2] + (baseB[2] - baseA[2]) * s,
         ];
-        g.quad(foot(0.49), apex(2.021, 0.49), apex(2.021, 0.51), foot(0.51), yellow);
+        g.quad(foot(0.49), apex(2.021, 0.49), apex(2.021, 0.51), foot(0.51), metal);
       }
       if (last || (support && (!viaduct || side === (high ? 1 : -1)))) marker(g, b, rail, true);
       else g.quad(b.at(rail, -0.39, -0.14), b.at(rail, -0.39, 0.14), b.at(rail, 1, 0.14), b.at(rail, 1, -0.14), iron);
@@ -265,10 +276,11 @@ export function roadside(
   minor: boolean,
   style: RoadStyle = minor ? 'Gravel' : 'Freight',
   ground?: Height,
+  edge = minor ? 3.5 : 5,
+  excluded?: Uint8Array,
 ): void {
   if (line.length < 2) return;
   const path = profile(line);
-  const edge = minor ? 3.5 : 5;
   let state = (seed ^ 0x3ed50acb) >>> 0;
   const rand = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296;
   const mud = style === 'Twin track',
@@ -287,13 +299,13 @@ export function roadside(
     if (p.bridge || path[i + 1]!.bridge) {
       let end = i + 1;
       while (end + 1 < path.length && (path[end]!.bridge || path[end + 1]!.bridge)) end++;
-      span(g, path, i, end, edge, rand, ground);
+      span(g, path, i, end, 5, rand, ground);
       next = path[end]!.distance + 10;
       nextBend = next;
       i = end - 1;
       continue;
     }
-    if (p.distance < 35 || p.distance > stop || i === secondPole) continue;
+    if (p.distance < 35 || p.distance > stop || i === secondPole || excluded?.[i]) continue;
     const prev = path[i - 2] ?? p,
       ahead = path[i + 2] ?? p;
     const bend = Math.sin(ahead.yaw - prev.yaw);
@@ -304,7 +316,7 @@ export function roadside(
       for (let j = i; j < i + 4 && j + 1 < path.length; j++) {
         const a = path[j]!,
           b = path[j + 1]!;
-        if (b.distance > stop || j + 1 === secondPole || b.bridge || path[j + 2]?.bridge) break;
+        if (b.distance > stop || j + 1 === secondPole || b.bridge || path[j + 2]?.bridge || excluded?.[j + 1]) break;
         const x = side * (edge + 0.34);
         g.quad(a.at(x, 0.54), a.at(x, 0.83), b.at(x, 0.83), b.at(x, 0.54), zinc);
         g.quad(a.at(x, 0.83), a.at(x + side * 0.24, 0.87), b.at(x + side * 0.24, 0.87), b.at(x, 0.83), iron);
@@ -314,9 +326,9 @@ export function roadside(
       next = p.distance + 10;
     } else if (electrified && p.distance >= nextPair && p.distance >= nextBend) {
       let j = i + 1;
-      while (j < path.length && !path[j]!.bridge && path[j]!.distance - p.distance < 27) j++;
+      while (j < path.length && !path[j]!.bridge && !excluded?.[j] && path[j]!.distance - p.distance < 27) j++;
       const far = path[j];
-      if (far && !far.bridge && far.distance <= stop && !path[j + 1]?.bridge) {
+      if (far && !far.bridge && far.distance <= stop && !path[j + 1]?.bridge && !excluded?.[j]) {
         distribution(g, p, far, flank * (edge + 0.57));
         secondPole = j;
         nextPair = far.distance + 98 + rand() * 80;

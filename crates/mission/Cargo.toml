@@ -13,3 +13,6 @@ rules = { path = "../rules" }
 
 [lints]
 workspace = true
+
+[features]
+operations = []

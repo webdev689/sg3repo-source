@@ -51,6 +51,10 @@ fn lunarSky(ray: vec3f, skyColor: vec3f, air: vec3f, clarity: f32) -> vec3f {
 }
 
 fn satellite(ray:vec3f, skyColor:vec3f, air:vec3f, clarity:f32, axis:vec3f, size:f32, seed:vec2f) -> vec3f {
+  return litSatellite(ray,skyColor,air,clarity,axis,size,seed,moonSun);
+}
+
+fn litSatellite(ray:vec3f, skyColor:vec3f, air:vec3f, clarity:f32, axis:vec3f, size:f32, seed:vec2f, star:vec3f) -> vec3f {
   let toCenter=dot(ray,axis);
   if(toCenter<1.-.55*size*size){return skyColor;}
   let east=normalize(cross(axis,vec3f(0.,1.,0.)));
@@ -59,7 +63,7 @@ fn satellite(ray:vec3f, skyColor:vec3f, air:vec3f, clarity:f32, axis:vec3f, size
   let rr=dot(q,q);
   let limb=sqrt(max(0.,1.-rr));
   let n=(ray*toCenter-axis)/size-ray*limb;
-  let key=vec2f(dot(moonSun,east),dot(moonSun,north));
+  let key=vec2f(dot(star,east),dot(star,north));
   let p=q*(1.+.34*(1.-limb));
   let span=raySpan/size;
   let fault=moonNoise(p*5.6+1.93,seed);
@@ -70,7 +74,7 @@ fn satellite(ray:vec3f, skyColor:vec3f, air:vec3f, clarity:f32, axis:vec3f, size
   let scars=moonCrater(p*1.85+.26,key,seed,1.85*span)+.77*moonCrater(p*4.7+.5,key,seed,4.7*span)+
     .53*moonCrater(p*10.3,key,seed,10.3*span);
   let rock=.64+.28*plains+.21*(dust-.5)+.23*(hills-.5)+scars;
-  let sunward=dot(n,moonSun)+.15*(rock-.76);
+  let sunward=dot(n,star)+.15*(rock-.76);
   let direct=sqrt(max(0.,sunward))*smoothstep(-.06,.12,sunward);
   let fill=vec3f(.29,.36,.47)*(.72+.28*limb);
   let color=rock*(fill+vec3f(1.12,1.05,.91)*direct);

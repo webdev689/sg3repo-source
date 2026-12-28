@@ -175,7 +175,7 @@ export const WORN_STEP = 'let sideways=dpdx(at.rest);let down=dpdy(at.rest);';
 /** What the world's pixel does for a worn model, once its paint is read into \`col\`. */
 export const WORN_PIXEL = /* wgsl */ `
   let plate=cross(sideways,down); let reach=max(length(sideways),length(down));
-  let sunny=abs(dot(face/max(.0000000001,length(face)),moonSun));
+  let sunny=abs(dot(face/max(.0000000001,length(face)),fieldSun()));
   if(at.wear.z>${WORN.glass}.-.5){
     let pane=paned((world-eye)/max(.001,dist),toEye,at.rest,plate,at.hits,reach);
     col=pane.rgb; opacity=pane.a;

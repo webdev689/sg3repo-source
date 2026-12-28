@@ -3,7 +3,7 @@ import type { ArmoryState, BladeState } from '../../platform/armory.ts';
 // The guns, as The Hollow Orbit's `arms/arms.js` carries them. The rules read the same
 // figures; the drawing reads them with each gun's clips, the sheets' timing, which come with the art.
 
-import type { Projected } from '../render/g.ts';
+import type { Point, Projected } from '../render/g.ts';
 import type { HeavyState } from '../../rules/ordnance.ts';
 import type { Player } from '../run.ts';
 import type { LobSight } from './lobber.ts';
@@ -145,6 +145,8 @@ export interface WeaponState {
   gripPoint?: Projected;
   gun: string | null;
   heavy?: HeavyHands;
+  /** Nearby light that reached the hands after the world was drawn. */
+  spill?: Point;
   /** The seconds the player still burns. */
   alight?: number;
   /** The grenade in the hand, where it is no frag. */

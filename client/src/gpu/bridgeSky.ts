@@ -3,6 +3,7 @@
 // The Keel uses the orbital view and the transit's streaks, so territory ink stays out. Whatever is finer than a screen
 // pixel here widens to one and dims as it does, or shows its mean: left finer, it winks as the world turns and the eye
 // moves. The streaks are not held to that: they are moving light for under four seconds.
+import { SKY_RANDOM, SKY_STARS } from './stellarSky.ts';
 import { ORBIT } from './bridgeAxis.ts';
 import { WORLD_TILES } from './conquestWorlds.ts';
 
@@ -12,11 +13,7 @@ ${WORLD_TILES}
 @group(0) @binding(5) var skyGrain: sampler;
 const orbTau = 6.28318530718;
 
-fn orbRandom(cell: vec2f) -> vec3f {
-  var p = fract(cell.xyx * vec3f(0.1031, 0.1030, 0.0973));
-  p += dot(p, p.yxz + 33.33);
-  return fract((p.xxy + p.yxx) * p.zyx);
-}
+${SKY_RANDOM}
 
 // A place in a map, and how far it moves from one screen pixel to the next, across and down.
 struct Spot { at: vec2f, across: vec2f, down: vec2f }
@@ -44,27 +41,7 @@ fn orbField(point: Spot) -> f32 {
   return mix(field, 0.425, smoothstep(6.0, 14.0, narrow));
 }
 
-fn orbStars(ray: vec3f, scale: f32, time: f32) -> vec3f {
-  let axis = abs(ray);
-  var face = ray;
-  if (axis.y > max(axis.x, axis.z)) { face = ray.xzy; }
-  if (axis.x > max(axis.y, axis.z)) { face = ray.zyx; }
-  let uv = face.xy / face.z * scale;
-  let span = raySpan * scale / abs(face.z);
-  let seed = orbRandom(floor(uv) + floor(scale) * vec2f(7, face.z / abs(face.z)));
-  let d = abs(fract(uv) - 0.25 - 0.5 * seed.xy);
-  let rare = max(0.0, 20.0 * seed.z - 19.0);
-  let width = (0.00095 + 0.00092 * rare) * scale;
-  let disc = max(width, 1.1 * span);
-  let core = max(0.0, 1.0 - dot(d, d) / (disc * disc)) * width / disc;
-  let halo = exp2(-9.0 * length(d));
-  let beam = max(0.0214, span);
-  let spikes = max(0.0, 1.0 - min(d.x, d.y) / beam) * halo * 0.0214 / beam;
-  let light = core + rare * (0.34 * halo + 1.6 * spikes);
-  let tint = mix(vec3f(0.54, 0.78, 1.0), vec3f(1.0, 0.81, 0.65), seed.x);
-  let brightness = 0.72 + 0.22 * sin(time * 1.1 + seed.y * 71.0);
-  return light * tint * brightness * smoothstep(0.65, 1.0, seed.z);
-}
+${SKY_STARS}
 
 fn orbShear(ray: vec3f) -> vec2f { return vec2f(ray.x + ray.z * 0.42, ray.y - ray.z * 0.25); }
 
