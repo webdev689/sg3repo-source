@@ -1,6 +1,6 @@
 // The local portable save stays in the commander's original Studio slot. Check
 // every relationship the desk uses before allowing a write, including loans.
-import { materialLimit } from '../cargo.ts';
+import { stackLimit } from '../cargo.ts';
 import { readMods } from './weaponKit.ts';
 import { saveGrids, storageOf } from './storage.ts';
 import { commandRecord } from './commandRecord.ts';
@@ -207,7 +207,7 @@ function checkPlain(value: unknown): void {
 function returnBulk(crew: Roster) {
   let changed = false;
   for (const item of crew.goods ?? []) {
-    if (!item.where || item.where === 'vessel' || item.count <= (materialLimit(item) ?? item.count)) continue;
+    if (!item.where || item.where === 'vessel' || item.count <= stackLimit(item)) continue;
     delete item.where;
     delete item.x;
     delete item.y;

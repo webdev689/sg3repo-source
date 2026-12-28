@@ -9,15 +9,20 @@ import {
   footprint,
   isSupplyKind,
   materialLimit,
+  moveCargo,
+  stackLimit,
   occupied,
   salvage,
   transferFit,
 } from '../../../shared/cargo.ts';
+import { fieldValue } from '../../../shared/fieldCargo.ts';
+import { isCurrency } from '../../../shared/loot.ts';
+import { full, stackBadge } from './quantity.ts';
 import { utilities } from '../../../shared/crew/supplies.ts';
-import { isGoods, itemInfo, itemName, materials as kinds } from '../../../shared/crew/cargo.ts';
+import { isGoods, isPart, isSkin, itemInfo, itemName, materials as kinds } from '../../../shared/crew/cargo.ts';
 import { type MarketWeapon, marketStats } from '../../../shared/crew/marketWeapon.ts';
 import { goodsName, itemFacts } from '../platform/itemFacts.ts';
-import { lootIcon, lootTier } from '../platform/loot.ts';
+import { currencies, lootColor, lootIcon, lootName, lootTier } from '../platform/loot.ts';
 import { cargoIcon, cargoInk, isGraded } from './cargoIcon.ts';
 import { type Catalog, picture } from './fieldArmory.ts';
 import { fittedArt } from './fittedArt.ts';
@@ -69,34 +74,48 @@ function artwork(data: CargoPanel, item: CargoSlot) {
   return lootIcon({ kind: kind === 'repairTool' ? 'repair' : kind, tier });
 }
 
-export function cells(data: CargoPanel, locker: Locker, index: number) {
+/** The two grids have separate totals. Neither is a bank balance or a squad payout. */
+function currencyRows(locker: Locker) {
+  const held = fieldValue(locker.grid.items);
+  const source = locker.key === 'source';
+  const rows = currencies.map((kind) => {
+    const item = { kind, tier: 0 };
+    const label = lootName(item);
+    const value = full(held[kind]);
+    return `<div style="--ink:${lootColor(item)}" title="${label} · ${value}"><dt>${lootIcon(item)}<span>${label}</span></dt><dd>${value}</dd></div>`;
+  });
+  return `<dl class="cgMoney" data-funds="${source ? 'source' : 'pack'}" aria-label="${source ? 'Currency at source' : 'Currency in pack'}">${rows.join('')}</dl>`;
+}
+
+export function cells(data: CargoPanel, locker: Locker, index: number, mini = false) {
   const { grid, fixed } = locker;
   const used = occupied(grid);
   const total = grid.width * grid.height;
   const room = total - used;
   const meter = fixed
     ? ''
-    : `<div class="cgCapacity" role="meter" aria-label="Occupied cells" aria-valuemin="0" aria-valuenow="${used}" aria-valuemax="${total}" aria-valuetext="${room} cells free"${room === 0 ? ' data-full' : ''}><i style="width:${(100 * used) / total}%"></i></div>`;
+    : `<div class="cgCapacity" role="meter" aria-label="Occupied cells" aria-valuemin="0" aria-valuenow="${used}" aria-valuemax="${total}" aria-valuetext="${room} ${room === 1 ? 'cell' : 'cells'} free"${room === 0 ? ' data-full' : ''}><i style="width:${(100 * used) / total}%"></i></div>`;
   const items = grid.items
     .map((slot, n) => {
       const { width, height } = footprint(slot, slot.turned);
       const name = text(cargoName(data, slot));
       const caption = slot.kind === 'weapon' && width >= 3 ? `<span>${name}</span>` : '';
       const { weapon } = slot;
-      const compact = slot.count >= 1000 ? ' data-compact="' + Math.floor(slot.count / 1000) + 'k"' : '';
-      const description = `${gradeName(slot, ' ')}${name}, ${width} by ${height}, quantity ${slot.count}${slot.locked ? ', locked' : ''}${weapon ? `, ${cadence(slot)}, level ${weapon.level}${rank(weapon)}` : ''}`;
+      const description = `${gradeName(slot, ' ')}${name}, ${width} by ${height}, quantity ${full(slot.count)}${slot.locked ? ', locked' : ''}${weapon ? `, ${cadence(slot)}, level ${weapon.level}${rank(weapon)}` : ''}`;
       const ready = weapon && weapon.xp >= weapon.perLevel && weapon.level < weapon.cap;
       return `<button type="button" class="cgSlot" data-kind="${slot.kind}" data-n="${n}"${ready ? ' data-ready' : ''} aria-label="Inspect ${description}" title="${description}" aria-pressed="false"
       style="--grade:${cargoInk(slot.kind, slot.tier)};grid-column:${slot.x + 1}/span ${width};grid-row:${slot.y + 1}/span ${height}">
       ${slot.kind === 'weapon' ? rarityFrame(slot.tier) : ''}<i class="cgArt"${slot.turned && width < height ? ' data-turn' : ''}>${artwork(data, slot)}</i>${caption}
-      ${slot.count > 1 ? `<b${compact}>${slot.count}</b>` : ''}${slot.locked ? '<i class="cgLock" aria-hidden="true"></i>' : ''}</button>`;
+      ${stackBadge(slot.count)}${slot.locked ? '<i class="cgLock" aria-hidden="true"></i>' : ''}</button>`;
     })
     .join('');
   const paper = locker.paper
     ? `<p class="cgPaper"><strong>${text(locker.paper[0])}</strong>${text(locker.paper[1])}</p>`
     : '';
-  return `<div class="cgBay"${fixed ? ' data-fixed' : ''}><div class="cgRail"><strong>${text(locker.name)}</strong><small>${fixed ? 'Primary' : packCount(grid)}</small></div>${meter}
-  <div class="cgScroll">${paper}<div class="cgGrid"${!grid.items.length ? ' data-empty' : ''} data-grid="${index}" role="group" aria-label="${text(locker.name)}" style="--cols:${grid.width};--rows:${grid.height}">${items}</div></div></div>`;
+  const money = !mini && !fixed && data.materials === undefined ? currencyRows(locker) : '';
+  const count = fixed ? 'Primary' : packCount(grid);
+  return `<div class="cgBay"${fixed ? ' data-fixed' : ''}><div class="cgRail"><strong title="${text(locker.name)}">${text(locker.name)}</strong><small>${count}</small></div>${meter}
+  <div class="cgScroll">${paper}<div class="cgGrid"${!grid.items.length ? ' data-empty' : ''} data-grid="${index}" role="group" aria-label="${text(locker.name)}" style="--cols:${grid.width};--rows:${grid.height}">${items}</div></div>${money}</div>`;
 }
 
 /** What is on a gun: each part in its grade's colour, then its finish. */
@@ -137,22 +156,66 @@ function weaponInfo(slot: CargoSlot, data: CargoPanel) {
   return `${fittings(gun)}<div class="cgRail"><b>Level ${gun.level} / ${gun.cap}${rank(gun)}</b><small>${earned}</small></div>
   ${progress('Weapon XP', cap ? gun.perLevel : gun.xp, gun.perLevel, earned)}
   ${cap ? '' : `<p>${verb}</p>`}
-  ${next}${readings}${perks || '<p>No rolled perks</p>'}`;
+  ${next}${readings}${perks || '<p>No perks</p>'}`;
 }
 
-export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, confirm = false) {
+/** Preview the desk's quick transfer, including multi-stack fills and bulk splits. */
+export function cargoTransfer(data: CargoPanel, from: Locker, slot: CargoSlot) {
+  const destination = !from.fixed && data.lockers.find((bay) => bay !== from && !bay.fixed);
+  if (!destination || (slot.locked && destination.key === 'source')) return;
+  const to = destination.key;
+  const target = transferFit(destination.grid, slot, to);
+  if (!target) return;
+  const { x, y, turned } = target;
+  const move = { item: slot.id, from: from.key, to, x, y, turned: !!turned };
+  const result = moveCargo({ [from.key]: from.grid, [to]: destination.grid }, move);
+  if (!result) return;
+  const left = result[from.key]!.items.find(({ id }) => id === slot.id)?.count ?? 0;
+  return { move, destination, result, left };
+}
+
+/** The projected total counts the selected kind and grade, including units on locked stacks.
+ * It must match the total the destination will show on the next authoritative refresh. */
+function previewTotal(slot: CargoSlot, plan: NonNullable<ReturnType<typeof cargoTransfer>>) {
+  const { destination, result, left } = plan;
+  const label =
+    destination.key === 'source'
+      ? 'New source total'
+      : destination.key === 'vessel'
+        ? 'New vessel total'
+        : 'New pack total';
+  const total = result[destination.key]!.items.reduce(
+    (sum, item) => (item.kind === slot.kind && item.tier === slot.tier ? sum + item.count : sum),
+    0,
+  );
+  const remaining =
+    destination.key === 'pack'
+      ? 'Left at source'
+      : destination.key === 'source' || destination.key === 'vessel'
+        ? 'Left in pack'
+        : 'Left aboard';
+  const partial = left
+    ? `<div class="cgRail" id="cgSplit"><small>Moves now</small><b>${full(slot.count - left)} of ${full(slot.count)}</b></div><div class="cgRail"><small>${remaining}</small><b>${full(left)}</b></div>`
+    : '';
+  return `<div class="cgPlan">${partial}<div class="cgRail" id="cgAfter"><small>${label}</small><b>${full(total)}</b></div></div>`;
+}
+
+export function inspectCargo(
+  data: CargoPanel,
+  from: Locker,
+  slot: CargoSlot,
+  confirm = false,
+  transfer: ReturnType<typeof cargoTransfer> | null = cargoTransfer(data, from, slot),
+) {
   const { width, height } = footprint(slot, slot.turned);
-  const action = (key: string, label: string, disabled = false) =>
-    `<button type="button" data-do="${key}"${disabled ? ' disabled' : ''}>${label}</button>`;
   const { kind, locked } = slot;
   const destination = !from.fixed && data.lockers.find((bay) => bay !== from && !bay.fixed);
-  const transfer = destination && transferFit(destination.grid, slot, destination.key);
-  const limit = materialLimit(slot);
+  const limit = kind === 'medkit' ? stackLimit(slot) : materialLimit(slot);
   const stack = limit ? (from.key === 'vessel' ? 'Pack limit ' + limit : 'Stack ' + slot.count + ' / ' + limit) : '';
   const name = cargoName(data, slot);
   const gains = salvage(slot);
   const materials = gains
-    .flatMap((count, n) => (count ? [count + ' ' + goodsName(kinds[n]!, count)] : []))
+    .flatMap((count, n) => (count ? [full(count) + ' ' + goodsName(kinds[n]!, count)] : []))
     .join(', ')
     .replace(/, ([^,]+)$/, ' and $1');
   const them = gains.reduce((sum, count) => sum + count, 0) === 1 ? 'it' : 'them';
@@ -161,6 +224,15 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
   const bulk = inField && bulkSalvage(slot);
   const leavingLocked = locked && destination && destination.key === 'source';
   const source = from.key === 'source';
+  const split = !confirm && transfer && transfer.left > 0;
+  const plan =
+    confirm || !destination || leavingLocked
+      ? ''
+      : !transfer
+        ? '<p class="cgNoSpace">No space for this item. Move another item first.</p>'
+        : kind === 'weapon'
+          ? ''
+          : previewTotal(slot, transfer);
   const { attachments = {}, skin } = slot.weapon ?? {};
   const parts = Object.keys(attachments).length > 0;
   // A gun's parts are not broken down with it, and its finish is.
@@ -175,20 +247,31 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
       .slice(0, kind === 'medkit' ? 1 : 3)
       .map((row) => `<div class="cgRail"><small>${text(row.label)}</small><b>${text(row.value)}</b></div>`)
       .join('') ?? '';
+  const destinationText = isCurrency(kind)
+    ? kind === 'credits'
+      ? 'Extract to add Credits to your wallet.'
+      : 'If anyone extracts, the squad shares the full amount.'
+    : inField
+      ? 'Extract with this stack to store it aboard.'
+      : from.key !== 'vessel'
+        ? 'Stow aboard to use this item at a shop or workshop.'
+        : '';
   const info =
     kind === 'weapon'
       ? weaponInfo(slot, data)
       : isSupplyKind(kind)
-        ? `<p>${text(details?.summary ?? '')}</p>${stats}<p>${kind === 'repairTool' ? 'Equip a Repair Tool at the crew console.' : 'Used after issued supplies run out. Lock to reserve this stack.'}</p>`
-        : `<p>${isGoods(kind) ? itemInfo(kind, slot.tier) : text(details?.summary ?? '')}</p><p>${
-            inField
-              ? 'Extract with this stack to bank it.'
-              : isGoods(kind) && from.key !== 'vessel'
-                ? 'Stow it aboard before the workshop or a shop can use it.'
-                : ''
-          }</p>`;
+        ? `<p>${text(details?.summary ?? '')}</p>${stats}<p>${kind === 'repairTool' ? 'Equip a Repair Tool at the crew console.' : 'Used after issued supplies run out.'}</p>`
+        : isCurrency(kind) && details
+          ? `<p>${destinationText}</p><details class="cgUses"><summary>${text(details.purpose)}</summary><p>${text(details.summary)}</p></details>`
+          : `<p>${isGoods(kind) ? itemInfo(kind, slot.tier) : text(details?.summary ?? '')}</p>${destinationText ? '<p>' + destinationText + '</p>' : ''}`;
+  const cost =
+    isCurrency(kind) && slot.count > 1
+      ? `all ${full(slot.count)} ${text(name)}`
+      : text(name) + (slot.count > 1 ? ' × ' + full(slot.count) : '');
+  const action = (key: string, label: string, disabled = false) =>
+    `<button type="button" data-do="${key}"${key === 'transfer' && split ? ' aria-describedby="cgSplit"' : ''}${disabled ? ' disabled' : ''}>${label}</button>`;
   const buttons = confirm
-    ? `<p>Dismantle ${text(name)}${slot.count > 1 ? ' × ' + slot.count : ''} for ${materials}? ${terms}</p>
+    ? `<p>Dismantle ${cost} for ${materials}? ${terms}</p>
    ${action('cancel', 'Keep item')}${action('confirm', 'Dismantle')}`
     : (destination
         ? action(
@@ -213,20 +296,37 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
       action('lock', locked ? 'Unlock' : 'Lock');
   const guidance =
     inField && source
-      ? 'At source · Move to your pack'
+      ? 'At source'
       : inField
-        ? 'In pack · Extract to keep'
+        ? kind === 'alloy' || kind === 'shards'
+          ? 'In pack · Shared haul'
+          : 'In pack · Extract to keep'
         : from.fixed
           ? 'Equipped · Primary'
           : from.key === 'vessel'
             ? 'Stored aboard'
             : 'Packed · At risk on deployment';
   const ink = cargoInk(kind, slot.tier);
-  return `<div class="cgReading"><div class="cgLocation">${guidance}</div><div class="cgPhoto" data-kind="${kind}" style="--grade:${ink}">${artwork(data, slot)}</div>
+  const category = isCurrency(kind)
+    ? 'Currency'
+    : kind === 'weapon'
+      ? ''
+      : isSupplyKind(kind)
+        ? details?.category
+        : isPart(kind)
+          ? 'Attachment'
+          : isSkin(kind)
+            ? 'Finish'
+            : isGoods(kind)
+              ? materialLimit(slot)
+                ? 'Material'
+                : 'Trade goods'
+              : '';
+  return `<div class="cgReading"><div class="cgLocation">${guidance}</div><div class="cgPhoto" data-kind="${kind}" style="--grade:${ink}">${artwork(data, slot)}${category ? `<span aria-hidden="true">${text(category)}</span>` : ''}</div>
     <small style="color:${ink}">${gradeName(slot, ' · ')}${width} × ${height}${stack ? ` <span style="white-space:nowrap">· ${stack}</span>` : ''}${locked ? ' · Locked' : ''}</small>
-    <h3>${text(name)}${slot.count > 1 ? ' × ' + slot.count : ''}</h3>
+    <h3>${text(name)}${slot.count > 1 ? '<b> × ' + full(slot.count) + '</b>' : ''}</h3>
     ${kind === 'weapon' ? `<small>${text([data.foundry, cadence(slot)].filter(Boolean).join(' · '))}</small>` : ''}
-    ${info}${locked ? '<p class="cgLockNote">Locks prevent spending, dropping and dismantling. Gear in a lost pack is still lost.</p>' : ''}</div><div class="cgActions">${buttons}</div>`;
+    ${plan}${info}${locked ? (inField ? '<p class="cgLockNote">Locks prevent spending, dropping and dismantling. Locked gear can still be lost on a mission.</p>' : '<p class="cgLockNote">Unlock to spend or dismantle this item.</p>') : ''}</div><div class="cgActions"${confirm ? ' data-confirm' : ''}>${buttons}</div>`;
 }
 
 export function cargoDialog(aboard: boolean) {

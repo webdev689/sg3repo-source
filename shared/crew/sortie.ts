@@ -1,5 +1,6 @@
 // What a mission did to the Starfarers who went, as the room that ran it has the accounts keep it beside what it paid
 // (`server/rooms/missionPay.ts`). The crew's debrief reads it from there, once (`debrief.ts`).
+import { validMissionPay } from '../missionPay.ts';
 import { returnedPacks, type ReturnedPack } from './recovery.ts';
 import { type Limb, limbs } from './medical.ts';
 import { difficultyLevels } from './commanderCareer.ts';
@@ -89,7 +90,7 @@ export function sortieOf(raw: unknown): Sortie | null {
   const ids = new Set(team.map((sent) => sent?.id));
   if (!team.length || team.length > 4 || ids.size !== team.length) return null;
   if (!label(id) || !amount(at) || !label(place) || !label(objective) || typeof primary !== 'boolean') return null;
-  if (!whole(credits)) return null;
+  if (!validMissionPay('credits', credits)) return null;
   const { weapon, level } = raw;
   const cargo =
     raw['cargo'] === undefined

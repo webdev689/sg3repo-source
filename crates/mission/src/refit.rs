@@ -10,9 +10,9 @@ use crate::support::STRIKE;
 /// The modules, in the order of their digits in a file: the bays, the drives and the bridge.
 pub const MODULES: usize = 3;
 /// The Alloy each level of a module costs, bought in order.
-pub const LEVEL_ALLOY: [u32; 3] = [60, 150, 300];
+pub const LEVEL_ALLOY: [u64; 3] = [60, 150, 300];
 /// The Alloy a piece of ordnance costs to unlock, then each rank above its first.
-pub const RANK_ALLOY: [u32; 4] = [40, 30, 50, 80];
+pub const RANK_ALLOY: [u64; 4] = [40, 30, 50, 80];
 
 /// A piece of ordnance the vessel can send down.
 #[derive(Debug)]
@@ -56,7 +56,7 @@ pub const SUPPLY_WAIT: [f64; 4] = [150., 135., 120., 105.];
 impl Ordnance {
     /// The Alloy its rank after `rank` costs with its module at `level`, if it is on sale there.
     #[must_use]
-    pub fn price(&self, rank: u32, level: u32) -> Option<u32> {
+    pub fn price(&self, rank: u32, level: u32) -> Option<u64> {
         (rank < self.top && rank <= level).then(|| RANK_ALLOY[rank as usize])
     }
 }
@@ -195,7 +195,7 @@ impl Run {
     }
 
     /// Fits what `choose` makes of the vessel in service, for the Alloy it answers, if the commander has banked it.
-    fn buy(&mut self, sound: &'static str, choose: impl FnOnce(&mut Intro) -> Option<u32>) {
+    fn buy(&mut self, sound: &'static str, choose: impl FnOnce(&mut Intro) -> Option<u64>) {
         if !self.serving() {
             return;
         }

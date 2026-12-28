@@ -40,7 +40,7 @@ const whole = (value: unknown): value is number =>
 // field pickups or treat a weapon's salvage as currency. While the accounts have not `said` whether there is a crew,
 // its Credits are unknown: the bank has all that was ever earned, spent or not.
 export function commandFunds(record: CommandRecord | null, bank?: CommandBank, said = true) {
-  const saved = (value: unknown) => (whole(value) && value <= 0xffffffff ? value : null);
+  const saved = (value: unknown) => (whole(value) ? value : null);
   const credits = record ? record.credits : said ? saved(bank?.credits) : null;
   const alloy = saved(bank?.alloy);
   const shards = record ? record.shards : said && bank ? 0 : null;

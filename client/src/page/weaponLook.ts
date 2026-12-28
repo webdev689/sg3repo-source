@@ -13,12 +13,12 @@ export const weaponLook = `${rarityStyle}
 
 #pause .sfGunTitle{display:flex;align-items:center;gap:1em;padding:.86em 1.13em 0;position:relative;z-index:1}
 #pause .sfGunTitle>div{flex:1}
-#pause .sfMake,#pause .sfLevel{font:.85em/1.3 var(--small);text-transform:uppercase;letter-spacing:.08em}
+#pause .sfMake,#pause .sfLevel{font:.85em/1.3 var(--label);text-transform:uppercase;letter-spacing:.08em}
 #pause .sfMake{display:flex;align-items:center;gap:.81em;color:#c0cfdb;margin-top:.26em}
 #pause .sfGrade{color:var(--grade);display:flex;align-items:center;gap:.47em}
 #pause .sfGrade:before{content:'';display:block;transform:rotate(45deg);width:.57em;height:.57em;background:currentColor;margin-left:.12em;box-shadow:0 0 .45em #b3c9f238}
 #pause .sfMake span+span{border-left:1px solid #718698;padding-left:.8em}
-#pause b.sfLevel{flex:none;font:1.09em/1.4 var(--small);padding:.04em .46em;color:var(--grade);background:#071526bb;border:1px solid color-mix(in srgb,var(--grade) 54%,transparent);box-shadow:var(--socket);letter-spacing:.035em}
+#pause b.sfLevel{flex:none;font:1.09em/1.4 var(--reading);padding:.04em .46em;color:var(--grade);background:#071526bb;border:1px solid color-mix(in srgb,var(--grade) 54%,transparent);box-shadow:var(--socket);letter-spacing:.035em}
 #pause .sfGunOpen svg,#pause #sfGunTitle svg{display:block;width:1.31em;flex:none}
 #pause #sfGunTitle svg{color:var(--gold);width:1em}
 #pause .sfLinked .sfRack{cursor:pointer}
@@ -29,7 +29,7 @@ export const weaponLook = `${rarityStyle}
 #pause .sfAmmo div:first-child b{color:#ffda96}
 #pause .sfMeters{grid-area:1/1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.55em;row-gap:.76em;align-content:center;padding:0 1.19em}
 #pause .sfReading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.39em .22em}
-#pause .sfReading b{font:1em/1.2 var(--small);white-space:nowrap}
+#pause .sfReading b{font:1em/1.2 var(--reading);white-space:nowrap}
 #pause .sfReading i,#pause .sfAdvance{grid-column:1/-1;display:block;height:.39em;background:#081321;box-shadow:inset 0 1px 2px #010914cc,0 1px #54718a99}
 #pause .sfReading em,#pause .sfAdvance i{display:block;height:100%;background:linear-gradient(#f8f5e4,#c2d7db);box-shadow:inset 0 1px #ffffffa1}
 #pause .sfNumbers.sfBasic{display:flex;align-items:center;justify-content:space-around;text-align:center}
@@ -92,7 +92,7 @@ export const weaponLook = `${rarityStyle}
 #pause .sfFitting{display:grid;grid-template-columns:1fr 1fr;gap:.51em;margin-top:.75em}
 #pause .sfFitting>div{display:flex;align-items:stretch;background:#091624;border:1px solid var(--edge)}
 #pause .sfFitting span{display:grid;flex:1;text-align:center;align-content:center;line-height:1.25}
-#pause .sfFitting small{font:.8em var(--small);color:#a7bbcc;text-transform:uppercase;letter-spacing:.1em}
+#pause .sfFitting small{font:.8em var(--label);color:#a7bbcc;text-transform:uppercase;letter-spacing:.1em}
 #pause .sfFitting button{color:var(--ice);font:1.5em Space,sans-serif;min-width:2.3em;min-height:2.35em;background:var(--plate);box-shadow:var(--raised);padding:0}
 #pause .sfFitting button:disabled{color:#8092a3;opacity:.65}
 #pause .sfFitting .pEquip{grid-column:1/-1;font:1.1em Space,sans-serif;min-height:2.85em;text-transform:uppercase;letter-spacing:.06em}

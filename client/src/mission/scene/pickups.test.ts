@@ -3,12 +3,36 @@ import { test } from 'node:test';
 import { itemCell, itemSide, lootColor, lootIcon, lootName, lootTier } from '../../platform/loot.ts';
 import { pickupCue, type Receipt } from '../loot.ts';
 import { projection, unitOrigin } from '../wrist.ts';
-import { clearPickups, motion, notices, wristFeedBounds } from './pickups.ts';
+import type { Ctx } from './frame.ts';
+import { clearPickups, motion, notices, pickupAmount, pickupLabel, wristFeedBounds } from './pickups.ts';
 import { edges, REF_SCREEN } from './screen.ts';
 
 const first: Receipt = { id: 12, at: 4.5, kind: 'credits', count: 9, tier: 0 };
 const merged = { ...first, id: 16, at: 6, count: 16 };
 const gear: Receipt = { id: 22, at: 6, kind: 'medkit', tier: 2, count: 1 };
+
+test('the pickup feed uses DM and fits the amount beside a label or in a wrist tile', () => {
+  const lines: string[] = [];
+  const pen = {
+    font: '',
+    measureText: (s: string) => ({ width: s.length * 8 }),
+    fillText(s: string, x: number, _y: number, width: number) {
+      assert.ok(this.measureText(s).width <= width);
+      assert.equal(x - width, 30);
+      lines.push(s);
+    },
+  };
+  for (const [count, width] of [
+    [4294967295, 120],
+    [4294967295, 54],
+    [4294967295, 42],
+    [99999, 42],
+    [120, 42],
+  ] as const)
+    pickupAmount(pen as unknown as Ctx, count, 30 + width, 18, 14, width);
+  assert.equal(pen.font, '14px DM, monospace');
+  assert.deepEqual(lines, ['+4,294,967,295', '+4.2B', '+4.2B', '+99K', '+120']);
+});
 
 test('only a fresh acquisition plays foley, once per batch, even when a currency stack is renewed', () => {
   const initial = { drops: [], receipts: [first] };
@@ -126,5 +150,26 @@ test('relay distances stay clear while receipts stack and return when the HUD fa
     assert.ok(above + 9 < 117 + edge.t);
     assert.ok(above - 9 > 72 + edge.t);
     assert.equal(clearPickups(x, 122, [], 7, edge, false), 122);
+  }
+});
+
+test('Medpatch pickups display the grade, name and exact stack amount in both layouts', () => {
+  for (const touch of [false, true]) {
+    const lines: string[] = [];
+    const pen = {
+      font: '',
+      fillRect() {},
+      measureText: (s: string) => ({ width: s.length * 8 }),
+      fillText(s: string, _x: number, _y: number, width?: number) {
+        if (width !== undefined) assert.ok(this.measureText(s).width <= width);
+        lines.push(s + ' ' + this.font);
+      },
+    };
+    pickupLabel(pen as unknown as Ctx, { ...gear, count: 3 }, touch, 0, touch ? 142 : 170, touch ? 26 : 30);
+    assert.deepEqual(lines, [
+      'RARE 8.5px Space, sans-serif',
+      'Medpatch 12.5px Space, sans-serif',
+      '+3 12px DM, monospace',
+    ]);
   }
 });

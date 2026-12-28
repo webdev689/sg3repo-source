@@ -1,9 +1,11 @@
 // A category points to the original stock index so every input method selects the same offer.
+import { addCurrency } from '../../../shared/loot.ts';
 import { hardware, itemInfo, slots } from '../../../shared/crew/cargo.ts';
 import type { MarketId, MarketItem } from '../../../shared/crew/market.ts';
 import type { MarketBoard, MarketOffer } from '../../../shared/crew/marketDesk.ts';
 import { goodsName } from '../platform/itemFacts.ts';
 import { lootIcon, lootTier } from '../platform/loot.ts';
+import { full as count } from './quantity.ts';
 import { plainText as text } from './starfarerCard.ts';
 
 const sections = {
@@ -65,11 +67,22 @@ export function tierOf({ item, weapon }: MarketOffer) {
   return;
 }
 
-export const reading = (key: string, value: string | number) => `<div><small>${key}</small><b>${value}</b></div>`;
+export const reading = (key: string, value: string | number) => {
+  const numeric = typeof value === 'number' || /^[×+ ]*\d/.test(value);
+  return `<div${numeric ? ' class="mkNumber"' : ''}><small>${key}</small><b>${value}</b></div>`;
+};
 const credit = lootIcon({ kind: 'credits', tier: 0 });
-const count = (n: number) => n.toLocaleString('en-US');
 
 type Sale = Extract<MarketItem, { kind: 'sale' }>;
+/** Use the same arithmetic as Pawn before the crew gives up its salvage. */
+export function saleBalance(item: Sale, board: MarketBoard) {
+  try {
+    return addCurrency(board.credits, item.credits * item.count);
+  } catch {
+    return null;
+  }
+}
+
 export function payment(item: Sale) {
   return `${credit} ${count(item.credits * item.count)}`;
 }
@@ -107,7 +120,7 @@ export function tradeFacts({ item, held = 0, remaining }: MarketOffer) {
         stock,
       ];
     case 'sale':
-      return [reading('Sell stack', count(item.count)), reading('Credits each', item.credits)];
+      return [reading('Unlocked', count(item.count)), reading('Credits each', item.credits)];
     case 'reserve':
       return [
         reading('Increase', item.id === 'case' ? '+1 Medpatch' : '+1 grenade'),
@@ -148,17 +161,28 @@ export function tradeDetails(item: TradeItem) {
     case 'exchange':
       return itemInfo(item.id) + ' Trades reset at midnight UTC.';
     case 'sale':
-      return itemInfo(item.id) + ' Only the selected stack in vessel storage is sold. Recruits keep what they carry.';
+      return (
+        itemInfo(item.id) +
+        ' This sells every unlocked unit of this item aboard. Locked stacks and packed items stay with you.'
+      );
   }
 }
 
 export function tradeDialog(offer: MarketOffer, board: MarketBoard) {
   const { item } = offer;
   if (item.kind === 'sale') {
-    const credits = count(board.credits + item.credits * item.count);
+    const balance = saleBalance(item, board);
+    if (balance === null)
+      return {
+        title: 'Wallet full',
+        body: 'Spend Credits before selling these items. Your salvage stays in vessel storage.',
+        action: 'Sell all',
+        blocked: true,
+      };
+    const credits = count(balance);
     return {
       title: `Sell ${count(item.count)} × ${text(item.name)}?`,
-      body: `You’ll receive ${proceeds(item)}. Your balance will be ${credits} Credits.`,
+      body: `You’ll receive ${proceeds(item)}. Locked and packed items stay with you. Your balance will be ${credits} Credits.`,
       action: 'Sell ' + payment(item),
     };
   }

@@ -222,3 +222,20 @@ test('failed purchases and sales preserve stock, balances, and inventories', () 
   assert.throws(() => buy('tailor', 'material/material'), /limit/);
   assert.deepEqual(saved(), prior);
 });
+
+test('Pawn sells multiple full cells in one sale and leaves the locked remainder alone', () => {
+  const { saved, buy, arrange } = setup();
+  arrange((crew) => {
+    crew.itemSerial = 3;
+    crew.goods = [
+      { id: 'i1', kind: 'wire', tier: 0, count: STACK_MOST },
+      { id: 'i2', kind: 'wire', tier: 0, count: STACK_MOST },
+      { id: 'i3', kind: 'wire', tier: 0, count: 4, locked: true },
+    ];
+  });
+  const before = saved().credits;
+  buy('tailor', 'sale/wire/0');
+  assert.equal(saved().credits, before + 2 * STACK_MOST * 5);
+  assert.equal(countCargo(saved(), 'wire'), 4);
+  assert.equal(saved().goods![0]!.locked, true);
+});

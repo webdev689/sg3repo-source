@@ -11,6 +11,7 @@ import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { utilities } from '../../../shared/crew/supplies.ts';
 import { starfarerPanel } from './starfarerCard.ts';
 import { recovered, shortCount } from './recovery.ts';
+import { full } from './quantity.ts';
 import type { CargoView, Choice, GunCarried, Paused } from '../platform/messages.ts';
 import { effectDetails } from './weaponEffects.ts';
 import { plainText } from './starfarerService.ts';
@@ -230,7 +231,7 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
     art: slotArt(patch.kind),
     count: String(stock),
     available: stock > 0,
-    detail: stock ? `${stock} carried. Inspect to see each grade.` : 'No Medpatches to use.',
+    detail: stock ? `${full(stock)} carried. Inspect to see each grade.` : 'No Medpatches to use.',
     ...(run.tool && {
       ...(!run.rescue && { inspection: carriedItem(tool.id, 1) }),
       ...{ name: tool.name, art: slotArt(tool.art), count: '1', available: !run.rescue, detail: tool.summary },
@@ -244,16 +245,17 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
 }
 
 /** What a slot of the strip shows, and what a screen reader says of it. */
-export function worded({ id, name, gun, label, art, count, available }: Item) {
+export function worded({ id, name, gun, label, art, count, available, inspection }: Item) {
   const weapon = id === 'Primary';
   const state = gun?.active ? (gun.action === 'reload' ? 'Reloading' : 'In hand') : '';
   const ammo = gun ? `<b class="pRounds">${gun.ammo}<small> / ${gun.mag}</small></b>` : '';
-  const title = available ? name : 'Empty';
+  const grade = available && inspection?.tier !== undefined ? ' · ' + lootTier(inspection.tier) : '';
+  const title = available ? (inspection?.facts.name ?? name) : 'Empty';
   const text = weapon
     ? `<span class="pGunLabel">${label}${state ? `<em>${state}</em>` : ''}</span>
        ${available ? art : symbol(8)}
        <span class="pGunName"><strong>${title}</strong>${ammo}</span>`
-    : `${available ? art : symbol(8)}<span>${label}</span>${count ? `<b>${shortCount(count)}</b>` : ''}`;
+    : `${available ? art : symbol(8)}<span class="pToolName"><small>${label}${grade}</small><strong>${title}</strong></span>${count ? `<b>${shortCount(count)}</b>` : ''}`;
   const said = `${label}${weapon && !available ? ' Empty' : ''}, ${available || weapon ? name : 'empty'}${count ? ', ' + count : ''}${state ? ', ' + state : ''}`;
   return { text, said };
 }
@@ -273,15 +275,18 @@ function positioned(item: Item): string {
 export function inspectItem(item: Item): string {
   const gun = item.gun;
   if (gun?.interval && gun.reload) {
-    const stat = (label: string, value: string) => `<div class="pStat"><span>${label}</span><b>${value}</b></div>`;
+    const stat = (label: string, value: string, reading = false) =>
+      `<div class="pStat"><span>${label}</span><b${reading ? ' class="pReading"' : ''}>${value}</b></div>`;
     return (
       `<div class="pSelected"><span>${item.label}</span><b>${item.name}</b></div>` +
       stat('Feed', gun.feed.charAt(0).toUpperCase() + gun.feed.slice(1)) +
-      stat('Fire rate', Math.round(60 / gun.interval) + ' RPM') +
-      stat('Reload', gun.reload.toFixed(2) + ' s')
+      stat('Fire rate', Math.round(60 / gun.interval) + ' RPM', true) +
+      stat('Reload', gun.reload.toFixed(2) + ' s', true)
     );
   }
-  return `${item.art}<div class="pDescription"><b>${item.name}</b><span>${item.detail}</span></div>`;
+  const amount =
+    item.label === 'Currency' && item.count ? `<strong class="pAmount">${full(Number(item.count))}</strong> · ` : '';
+  return `${item.art}<div class="pDescription"><b>${item.name}</b><span>${amount}${item.detail}</span></div>`;
 }
 
 export function commanderPreview(hidden: boolean, anonymous = false): string {
@@ -305,7 +310,7 @@ export function inventory(run: Paused, starfarer: Starfarer | null): string {
     ? '<button id="inspectBuffs" aria-controls="packBuffs" aria-expanded="false" class="pSmall" type="button">Buffs</button>'
     : '';
   const count = bag.reduce((sum, item) => sum + (item.stacks ?? 1), 0);
-  const stacks = count + (count === 1 ? ' stack' : ' stacks');
+  const stacks = full(count) + (count === 1 ? ' stack' : ' stacks');
   const tools = run.cargo
     ? '<span id="cgCount"></span><button class="pSmall" id="sortPack" aria-haspopup="dialog" aria-controls="cgCard">Manage</button>'
     : `<span>${stacks}</span><button class="pSmall" id="sortPack" aria-label="Sort by name" aria-pressed="false" ${count < 2 ? 'disabled' : ''}>Sort</button>`;

@@ -3,6 +3,14 @@
 import { artAt } from './art.ts';
 import { fetchArt } from './fetchArt.ts';
 
+// Menu CSS and canvas text share the same fallback metrics while a face is loading.
+export const fontFamily = {
+  Barlow: 'Barlow, sans-serif',
+  Space: 'Space, sans-serif',
+  DM: 'DM, monospace',
+} as const;
+export type Face = keyof typeof fontFamily;
+
 const FILES = ['fonts/dm-mono', 'fonts/barlow', 'fonts/space-grotesk'] as const;
 
 /** The three faces from their `sources`, by the names the style gives them, declared as it declares them: with no

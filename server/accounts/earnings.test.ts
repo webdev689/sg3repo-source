@@ -6,6 +6,7 @@ import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { countCargo } from '../../shared/crew/cargo.ts';
 import { rollFind } from '../../shared/crew/weaponFind.ts';
+import { currencyStackLimit } from '../../shared/loot.ts';
 import { payOf, type Paid } from '../rooms/missionPay.ts';
 import { accounts } from './accountsForTests.ts';
 import { crewOf } from './crews.ts';
@@ -95,6 +96,54 @@ test('what a mission paid is in the file and the crew the next time each is read
   assert.equal(await pays(mission('m2', { credits: 25, alloy: 0, shards: 0 })), true);
   assert.deepEqual((await read()).haul.bank, { ...file.haul.bank, credits: 551, alloy: 4 });
   assert.equal((await crew()).credits, before.credits + 125);
+});
+
+test('full field stacks and the stipend cross the old wallet limit once, including a retry and a stale save', async () => {
+  const { pays, read, crew, save } = await world();
+  const before = await crew();
+  const lead = before.soldiers[0]!;
+  const items = [
+    { id: 'field-kill', kind: 'credits', tier: 0, count: currencyStackLimit, x: 0, y: 0 },
+    { id: 'field-safe', kind: 'credits', tier: 0, count: 7, x: 1, y: 0 },
+  ] as const;
+  const credits = currencyStackLimit + 7 + 100;
+  const alloy = currencyStackLimit * 2;
+  const shards = currencyStackLimit + 1;
+  const result = sortie('rich', [sent(lead, { gun: lead.weapon, shots: 1 })], {
+    credits,
+    cargo: [packOf(lead, items)],
+  });
+  const receipt = mission(result.id, { credits, alloy, shards, sortie: result });
+  assert.ok(await pays(receipt));
+  assert.ok(await pays(receipt));
+  const bank = { ...file.haul.bank, credits: file.haul.bank.credits + credits, alloy: file.haul.bank.alloy + alloy };
+  assert.deepEqual((await read()).haul.bank, bank);
+  const settled = await crew();
+  assert.deepEqual([settled.credits, settled.shards], [before.credits + credits, shards]);
+  assert.equal(settled.guns[0]!.xp, 19000);
+  assert.equal(settled.soldiers[0]!.points, lead.points + 2);
+  assert.equal(settled.reports[0]!.credits, credits);
+  assert.ok(await save(file));
+  assert.deepEqual((await read()).haul.bank, bank);
+  assert.deepEqual(await crew(), settled);
+  assert.ok(await pays(mission('one-more', { credits: 1, alloy: 1, shards: 1 })));
+  assert.deepEqual((await read()).haul.paid, [credits + 1, alloy + 1]);
+  const next = await crew();
+  assert.deepEqual([next.credits, next.shards], [settled.credits + 1, shards + 1]);
+});
+
+test('a payout that cannot fit the exact JSON range never consumes its receipt', async () => {
+  const { pays, read, save, rows } = await world();
+  const credits = Number.MAX_SAFE_INTEGER;
+  const bank = { ...file.haul.bank, credits: credits - 99, medkit: [] };
+  assert.ok(await save({ ...file, haul: { bank } }));
+  const receipt = mission('at-limit');
+  await assert.rejects(pays(receipt), /full/);
+  assert.equal(await rows('earnings'), 0);
+  assert.deepEqual((await read()).haul.bank, bank);
+  assert.ok(await save({ ...file, haul: { bank: { ...bank, credits: credits - 100 } } }));
+  assert.ok(await pays(receipt));
+  assert.deepEqual((await read()).haul.bank, { ...bank, credits, alloy: bank.alloy + 10 });
 });
 
 test('Shards spent from the crew are not found again', async () => {
@@ -500,4 +549,80 @@ test('overlapping field reports pay for the carried serial once without copying 
   assert.equal(sorties.at(-1)!.cargo![0]!.items[1]!.count, 4);
   assert.equal(sorties.at(-1)!.cargo![0]!.items[1]!.found, undefined);
   assert.equal(countCargo(await crew(), 'material'), 5);
+});
+
+test('a full crew wallet cannot strand a pending payment or consume its retry', async () => {
+  const { pays, crew, database, id, read, rows } = await world();
+  const initial = await crew();
+  const balance = Number.MAX_SAFE_INTEGER;
+  // Sales credit the crew directly, so the campaign bank can be far below the spendable balance.
+  const setCredits = async (credits: number) =>
+    database
+      .prepare('UPDATE crews SET body = ?2 WHERE account_id = ?1')
+      .bind(id, JSON.stringify({ ...initial, credits }))
+      .run();
+  const first = mission('first');
+  const next = mission('next');
+  await setCredits(balance - 199);
+  assert.ok(await pays(first));
+  await assert.rejects(pays(next), /full/);
+  assert.equal(await rows('earnings'), 1);
+  assert.deepEqual((await read()).haul.paid, [100, 10]);
+  assert.equal((await crew()).credits, balance - 99);
+  await setCredits(balance - 200);
+  assert.ok(await pays(next));
+  assert.ok(await pays(next));
+  assert.deepEqual((await read()).haul.paid, [200, 20]);
+  assert.equal((await crew()).credits, balance);
+});
+
+test('an unclaimed legacy refund is reserved before the first room payment', async () => {
+  const { save, pays, crew, rows } = await world();
+  const balance = Number.MAX_SAFE_INTEGER;
+  const keep = (credits: number) => save({ ...file, haul: { bank: { ...file.haul.bank, credits } } });
+  await keep(balance - 114);
+  await assert.rejects(pays(mission('new-crew')), /full/);
+  assert.equal(await rows('earnings'), 0);
+  await keep(balance - 115);
+  assert.ok(await pays(mission('new-crew')));
+  assert.equal((await crew()).credits, balance);
+});
+
+test('a concurrent sale makes a pending award recheck the crew balance', async () => {
+  const { database, id, pays, crew, rows } = await world();
+  const initial = await crew();
+  const credit = database
+    .prepare('UPDATE crews SET body = ?2 WHERE account_id = ?1')
+    .bind(id, JSON.stringify({ ...initial, credits: Number.MAX_SAFE_INTEGER }));
+  const pending = pays(mission('race'));
+  await credit.run();
+  await assert.rejects(pending, /full/);
+  assert.equal(await rows('earnings'), 0);
+  assert.equal((await crew()).credits, Number.MAX_SAFE_INTEGER);
+});
+
+test('a pending checkpoint pickup reserves bank space without paying it twice', async () => {
+  for (const kind of ['credits', 'alloy'] as const) {
+    const { save, read, rows, pays } = await world();
+    const receipt = mission('checkpoint');
+    const most = Number.MAX_SAFE_INTEGER - receipt[kind];
+    const checkpoint = (value: number) =>
+      save({
+        ...file,
+        save: 'search',
+        haul: {
+          bank: { credits: 0, alloy: 0, [kind]: value },
+          field: { [kind]: 2 },
+          claims: [1],
+        },
+      });
+    await checkpoint(most - 1);
+    await assert.rejects(pays(receipt), /full/);
+    assert.equal(await rows('earnings'), 0);
+    await checkpoint(most - 2);
+    assert.ok(await pays(receipt));
+    const { haul } = await read();
+    assert.equal((haul.bank as Record<string, number>)[kind], Number.MAX_SAFE_INTEGER - 2);
+    assert.deepEqual(haul.field, { [kind]: 2 });
+  }
 });

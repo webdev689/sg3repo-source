@@ -351,7 +351,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       text(storey.floor + ' / ' + storey.count, 101, 259, 12, white, 'center');
     }
     text('YOU', 101, 208, 11, glow, 'center', 'Space');
-    text(String(heading(p.yaw)).padStart(3, '0') + '°', 101, 228, 13, white, 'center', 'Space');
+    text(String(heading(p.yaw)).padStart(3, '0') + '°', 101, 228, 13, white, 'center');
   }
 
   const metres = phase ? 1 : grid;
@@ -417,7 +417,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       ctx.fillStyle = paper;
       ctx.fill();
     } else rect(left - 3, 295, 6, 6, key === 'SEAL' || key === 'CONDUIT' ? red : ice);
-    text(key, left + 9, 301.5, 9.4, muted);
+    text(key, left + 9, 301.5, 9.4, muted, 'left', 'Space');
     left += key.length * 5.65 + (shift ? 41 : legend.length > 3 ? 45 : field?.chart ? 58 : 67);
   }
   ctx.restore();
@@ -460,7 +460,7 @@ export function chart(w: Wrist) {
     width = projection.right - 16 - x;
   const right = x + width;
   const completed = stops.filter((s) => s.done).length;
-  text(title, x + 3, 86, 16, paper, 'left', 'Space');
+  text(title, x + 3, 86, 16, paper, 'left', 'Barlow');
   if (pair && !ordered) text(completed + ' / 2', right - 3, 86, 11.5, muted, 'right');
   stops.forEach((s, i) => {
     const y = projection.tasks + i * projection.taskHeight;
@@ -481,10 +481,11 @@ export function chart(w: Wrist) {
           ? 'F' + tier(field.shift, s.z) + ' · ' + s.hint
           : s.hint;
     const dist = s.path.length ? (phase ? s.distance.toFixed(1) : Math.ceil(s.distance)) + ' m' : '—';
-    ctx.font = '11px DM,monospace';
+    ctx.font = '11.5px DM, monospace';
     const space = width - 58 - (s.done ? 0 : ctx.measureText(dist).width + 8);
+    ctx.font = '11px Space, sans-serif';
     const size = Math.min(11, (11 * space) / Math.max(1, ctx.measureText(detail).width));
-    text(detail, x + 45, y + 44, size, sel || s.done ? tone : muted);
+    text(detail, x + 45, y + 44, size, sel || s.done ? tone : muted, 'left', 'Space');
     if (!s.done) text(dist, right - 11, y + 44, 11.5, sel ? tone : paper, 'right');
   });
 
@@ -534,6 +535,6 @@ export function chart(w: Wrist) {
       : touchMode
         ? 'Tap a diamond to track'
         : 'Select a task to track';
-    text(help, x + 3, dense ? 332 : 325, 10.5, muted);
+    text(help, x + 3, dense ? 332 : 325, 10.5, muted, 'left', 'Space');
   }
 }

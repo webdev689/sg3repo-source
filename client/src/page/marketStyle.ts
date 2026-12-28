@@ -9,9 +9,9 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
 #envoy[data-market] .evRail{padding:.4em 0 .85em}
 #envoy .mkOwner,#envoy .mkOwned{display:flex;align-items:center;gap:.68em}
 #envoy .mkOwner svg,#envoy .mkOwned svg{height:1.7em;width:1.7em}
-#envoy .mkOwned{font:1.14em var(--small);text-transform:uppercase;color:var(--ice)}
+#envoy .mkOwned{font:1.1em var(--label);color:var(--ice)}
 #envoy .mkTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.46em;margin-bottom:.54em}
-#envoy .mkTabs button{font:1.1em var(--title);text-transform:uppercase;letter-spacing:.06em;min-height:2.45em;padding:.3em .24em;color:var(--muted)}
+#envoy .mkTabs button{font:1em var(--label);letter-spacing:.015em;min-height:2.45em;padding:.3em .24em;color:var(--muted)}
 #envoy .mkTabs [aria-pressed=true]{background:linear-gradient(110deg,#533c2b,#2c2630);border-color:var(--gold);box-shadow:inset 0 -.19em var(--gold);color:var(--gold)}
 #envoy .mkStrip{display:grid;grid-auto-columns:minmax(22%,1fr);grid-auto-flow:column;gap:.76em;margin:0 -.25em .72em;padding:.25em;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#baa77e #17202b}
 #envoy .mkStrip button{scroll-margin-inline:.25em}
@@ -21,6 +21,10 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
 #envoy .mkSupply b{align-self:center;color:var(--ice);font:1.25em var(--small)}
 #envoy .mkBay .mkSupply b{font-size:2em}
 #envoy .mkFacts b{overflow-wrap:anywhere}
+#envoy .mkFacts:has(>div:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+#envoy .mkFacts>div+div{border-left:1px solid var(--line);padding-left:.8em}
+#envoy .mkFacts .mkNumber b,#envoy[data-market] .evActions button span,#envoy[data-market] .evFunds b{font-family:var(--reading);letter-spacing:0}
+#envoy[data-market] .mkStrip button:focus-visible{outline:2px solid var(--ice);outline-offset:-3px}
 #envoy .mkTile{position:relative;height:var(--stock);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;place-items:center;gap:0;background:var(--plate);border-color:#506477;box-shadow:var(--raised);padding:.16em}
 #envoy .mkTile>b{display:block;width:100%;font:1.12em/1.12 var(--title);padding:.28em 0;text-transform:uppercase;letter-spacing:.04em;background:#081423cf}
 #envoy .mkTile[aria-pressed=true]{box-shadow:0 0 0 1px var(--hard),0 0 0 2px var(--gold);border-color:var(--gold);background:linear-gradient(120deg,#624c38,#282838);outline:none}
@@ -31,9 +35,9 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
 #envoy .mkFabric .pFabric i{height:min(100%,25cqw);top:50%;transform:translateY(-50%)}
 #envoy .mkProduct{background:var(--plate);border:1px solid #496078;box-shadow:var(--raised);margin-bottom:1.08em}
 #envoy .mkLine{display:flex;gap:.6em;align-items:center;justify-content:space-between;padding:.85em 1.15em;background:#09152472}
-#envoy .mkLine h3{font-size:2.32em;color:var(--gold)}
-#envoy .mkLine .mkPrice{color:var(--ice);font:1.05em var(--small);white-space:nowrap}
-#envoy .mkTile[data-stock]:after{content:attr(data-stock);position:absolute;top:.25em;right:.25em;font:.86em var(--small);color:var(--ice);background:#03131bf0;padding:.15em .4em}
+#envoy .mkLine h3{overflow-wrap:anywhere;font-size:2.32em;color:var(--gold)}
+#envoy .mkLine .mkPrice{color:var(--ice);font:1.05em var(--reading);white-space:nowrap}
+#envoy .mkTile[data-stock]:after{content:attr(data-stock);position:absolute;top:.25em;right:.25em;font:max(10px,.92em) var(--label);color:var(--ice);background:#03131bf0;padding:.15em .4em}
 @media (aspect-ratio < 1/1){
  #envoy[data-market] .mkTabs button,#envoy[data-market] .evActions button{min-height:34px}
  #envoy .mkLine .mkPrice{font-size:1.1em}
@@ -41,7 +45,7 @@ ${bannerStyle.replaceAll('#pause', '#envoy')}
  #envoy .mkFacts b{font-size:1.2em}
 }
 #envoy .mkLine small,#envoy .mkFacts small,#envoy .sfNumbers small{
-font:.93em/1.3 var(--small);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+font:.96em/1.3 var(--label);letter-spacing:.035em;color:var(--muted)}
 #envoy .mkLine small{display:block;margin-top:.22em}
 #envoy .mkBay{position:relative;isolation:isolate;height:var(--hero);display:grid;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;
 background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 75%),linear-gradient(145deg,#0a1624,#14212e 65%,#253949);box-shadow:var(--socket);padding:.54em}
@@ -57,13 +61,13 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
 #envoy .mkSupply svg{height:100%;width:auto;max-width:100%}
 #envoy .mkFacts{display:grid;grid-template-columns:1.4fr 1fr 1fr;padding:1.14em 1.27em;gap:.55em}
 #envoy .mkFacts b{display:block;font-size:1.1em;margin-top:.36em}
-#envoy[data-market] .evActions button{font:1.13em var(--small);min-height:3em;padding-inline:1.45em;letter-spacing:.04em}
+#envoy[data-market] .evActions button{font:600 1.13em var(--label);min-height:max(32px,3em);padding-inline:1.45em;letter-spacing:.04em}
 #envoy[data-market] #sfOpen{background:var(--plate);border-color:#61788a;color:var(--text)}
 #envoy[data-market] #mkBuy:disabled{color:var(--gold);opacity:.88}
 #envoy .mkInspect .mkSplit{display:grid;grid-template-columns:1.32fr 1fr;align-items:center;gap:1em;padding:1em;background:var(--plate)}
 #envoy .mkSplit section{padding:.6em 1em 1em}
 #envoy .mkSplit h3{font-size:1.65em;color:var(--gold);margin:.5em 0 .32em}
-#envoy .mkSplit p{font:1.02em/1.35 Space,sans-serif;color:#e0e9ef}
+#envoy .mkSplit p{font:1.02em/1.35 var(--label);color:#e0e9ef}
 #envoy .mkSplit .mkBay{height:15em}
 #envoy .mkSplit .sfNumbers small{font-size:.77em;letter-spacing:.03em}
 #envoy .mkSplit .sfMeters{gap:.65em 1em}
@@ -95,8 +99,12 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
  #envoy[data-market] .evDesk{--hero:7.45em;--stock:4.94em}
  #envoy .mkLine h3{font-size:1.68em}
  #envoy .mkLine{padding:.3em .62em}
- #envoy .mkLine small{font-size:.8em}
- #envoy .mkTile>b{font-size:.96em;letter-spacing:0}
+ #envoy .mkLine small,#envoy .mkFacts small,#envoy[data-market] .mkTabs button{font-size:max(10px,1em)}
+ #envoy[data-market] .mkTabs button{min-height:28px}
+ #envoy .mkFacts{padding:.56em .85em}
+ #envoy .mkFacts b{margin-top:.16em}
+ #envoy .mkStrip{margin-bottom:.44em}
+ #envoy .mkTile>b{font-size:max(10px,1.1em);letter-spacing:0}
  #envoy .mkProduct .sfMeters{padding-inline:.68em;gap:.5em .7em}
  #envoy .mkProduct .sfReading{row-gap:.21em}
  #envoy .mkProduct .sfNumbers small{font-size:.77em;letter-spacing:.03em}

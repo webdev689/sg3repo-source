@@ -139,3 +139,118 @@ fn a_bulk_supply_never_turns_into_an_illegal_pile_in_a_vacated_cell() {
     assert!(apply(3 << 15, &mut pack, None, scrap));
     assert_eq!((pack.items[0].kind.as_str(), pack.items[0].count), ("material", 10));
 }
+
+#[test]
+fn a_pack_accepts_the_new_limits_without_granting_them_to_weapons_or_ordinary_stock() {
+    let read = |kind: &str, units: u64, cap: u64| {
+        let text = format!(
+            r#"{{"id":"field-a","kind":"{kind}","count":{units},"tier":0,"width":1,"height":1,"variant":0,"limit":{cap},"yield":[0,0,0]}}"#,
+        );
+        Slot::read(&parse(&text).expect("JSON"))
+    };
+    for kind in ["credits", "shards", "alloy"] {
+        let max = u64::from(u32::MAX);
+        assert_eq!(read(kind, max, max).expect("currency").count, u32::MAX);
+        assert!(read(kind, 1, max + 1).is_none());
+        assert!(read(kind, max + 1, max).is_none());
+    }
+    for (kind, cap) in [("medkit", 3), ("material", 10), ("wire", 65535), ("frag", 65535)] {
+        assert!(read(kind, cap, cap).is_some());
+        assert!(read(kind, cap + 1, cap).is_none());
+        assert!(read(kind, 1, cap + 1).is_none());
+    }
+    assert!(read("weapon", 1, 1).is_none());
+}
+
+fn patch(id: &str, units: u32) -> Slot {
+    let mut item = slot(id, "medkit", (0, 0), r#""width":2,"height":1,"limit":3,"yield":[1,0,0]"#);
+    item.resize(units);
+    item
+}
+
+#[test]
+fn a_mixed_stack_spends_finds_first_and_keeps_their_share_of_dismantled_materials() {
+    let mut pack = Grid::empty(2, 1);
+    let mut source = Grid::empty(2, 1);
+    assert!(pack.stow(patch("i1", 1)));
+    assert!(source.stow(patch("field-a", 3)));
+    assert!(apply((1 << 15) | 256, &mut pack, Some(&mut source), |_| None));
+    assert_eq!(source.items, [patch("field-a", 1)]);
+    let held = &mut pack.items[0];
+    assert_eq!((held.count, held.found, held.gain), (3, 2, [3, 0, 0]));
+    held.consume();
+    assert_eq!((held.count, held.found, held.gain), (2, 1, [2, 0, 0]));
+    let mut more = held.clone();
+    more.consume();
+    assert_eq!((more.count, more.found, more.gain), (1, 0, [1, 0, 0]));
+    assert!(apply(3 << 15, &mut pack, None, |_| Some(pile("field-scrap", 0, 1))));
+    let left = &pack.items[0];
+    assert_eq!(left.id, "field-scrap0-i1");
+    assert_eq!((left.count, left.found), (2, 1));
+}
+
+#[test]
+fn an_internal_merge_updates_both_yields_and_never_loses_a_deployed_identity() {
+    let mut pack = Grid::empty(4, 1);
+    assert!(pack.stow(patch("i1", 2)));
+    assert!(pack.stow(patch("field-a", 3)));
+    assert!(apply((1 << 15) | (1 << 9), &mut pack, None, |_| None));
+    let first = &pack.items[0];
+    assert_eq!((first.count, first.found, first.gain), (3, 1, [3, 0, 0]));
+    let second = &pack.items[1];
+    assert_eq!((second.count, second.found, second.gain), (2, 0, [2, 0, 0]));
+    let before = pack.clone();
+    assert!(!apply((1 << 15) | 2, &mut pack, None, |_| None));
+    assert_eq!(pack, before);
+}
+
+#[test]
+fn parts_goods_and_supplies_join_only_equal_unlocked_or_equally_locked_stacks() {
+    for kind in ["grip", "wire", "solar", "frag", "vortex", "inferno", "repairTool"] {
+        let gain = u32::from(supply(kind));
+        let fields = format!(r#""width":1,"height":1,"limit":65535,"yield":[{gain},0,0]"#);
+        let mut pack = Grid::empty(1, 1);
+        let mut source = Grid::empty(1, 1);
+        assert!(pack.stow(slot("i1", kind, (0, 0), &fields)));
+        assert!(source.stow(slot("field-a", kind, (0, 0), &fields)));
+        pack.items[0].locked = true;
+        let take = (1 << 15) | 256;
+        assert!(!apply(take, &mut pack, Some(&mut source), |_| None));
+        source.items[0].locked = true;
+        source.items[0].tier = 1;
+        assert!(!apply(take, &mut pack, Some(&mut source), |_| None));
+        source.items[0].tier = 0;
+        assert!(apply(take, &mut pack, Some(&mut source), |_| None));
+        let held = &pack.items[0];
+        assert!(source.items.is_empty() && held.locked);
+        assert_eq!((held.count, held.found, held.gain), (2, 1, [gain * 2, 0, 0]));
+    }
+}
+
+#[test]
+fn spare_use_preserves_deployed_units_even_when_new_units_arrive_in_later_slots() {
+    let mut pack = Grid::empty(6, 2);
+    assert!(pack.stow(patch("i1", 3)));
+    assert!(pack.stow(patch("i2", 2)));
+    assert!(pack.stow(patch("field-a", 2)));
+    assert!(apply((1 << 15) | (2 << 9) | 2, &mut pack, None, |_| None));
+    assert_eq!(pack.items[1].found, 1);
+    assert_eq!(pack.consume_spare("medkit", Some(0)), Some(0));
+    assert_eq!((pack.items[1].found, pack.items[1].count), (0, 2));
+    assert_eq!(pack.consume_spare("medkit", Some(0)), Some(0));
+    assert_eq!(pack.items.len(), 2);
+    assert_eq!((pack.items[0].count, pack.items[1].count), (3, 2));
+    let mut locked = patch("field-locked", 1);
+    locked.locked = true;
+    assert!(pack.stow(locked));
+    let mut rare = patch("field-rare", 1);
+    rare.tier = 2;
+    assert!(pack.stow(rare));
+    let before = pack.clone();
+    assert_eq!(pack.consume_spare("medkit", Some(1)), None);
+    assert_eq!(pack, before);
+    assert_eq!(pack.consume_spare("medkit", Some(0)), Some(0));
+    assert_eq!((pack.items[0].count, pack.items[1].count), (2, 2));
+    assert_eq!(pack.items.len(), 4);
+    assert!(sound(&pack));
+}
