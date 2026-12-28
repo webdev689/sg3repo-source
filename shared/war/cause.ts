@@ -2,6 +2,7 @@
 // mission that front has. The room that runs a mission says so, the page shows it, and both make its ground by it.
 import type { Foundry } from '../armory.ts';
 import type { MissionKind } from '../rooms/rally.ts';
+import { conditions, type RepairSurvey, scarsOf } from './battlefield.ts';
 import { type FleetTask, orbitalControl, taskFor } from './fleet.ts';
 import { supportFor } from './supply.ts';
 import { planetOf } from './galaxy.ts';
@@ -13,6 +14,10 @@ export interface Sides {
   readonly theirs: Foundry;
   /** The squad's faction is the one that came for the region. */
   readonly attacks: boolean;
+  /** This squad's snapshot of fortifications, damage, supplies and orbital support. */
+  readonly scars?: number;
+  /** Which damage this room can repair, frozen alongside the terrain mask. */
+  readonly survey?: RepairSurvey;
   /** The active forward post that can support a flank landing on this front. */
   readonly supply?: string;
   readonly fleet?: FleetTask;
@@ -88,6 +93,9 @@ export function causeOf(
   const fleet = taskFor(war, region, front.opened, ours);
   const winner = orbitalControl(war, region, front.opened);
   const supply = supportFor(war, front, ours);
+  const scars = scarsOf(war, front, ours, theirs);
+  const { ruined, closed } = conditions(scars);
+  const survey = (ruined || closed) && { hour: war.hour, cycle: war.battlefields?.[region]?.cycle ?? 0 };
   return {
     front: front.opened,
     sides: {
@@ -95,6 +103,8 @@ export function causeOf(
       theirs,
       attacks,
       garrison,
+      ...(scars && { scars }),
+      ...(survey && { survey }),
       ...(supply && { supply }),
       ...(fleet && { fleet }),
       ...(winner === theirs && { blockade: theirs }),

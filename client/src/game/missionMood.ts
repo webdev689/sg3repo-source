@@ -1,4 +1,5 @@
 // What the planet's music is to be on a mission, from how the mission stands.
+import { contested } from '../mission/operations/battleAir.ts';
 import { missionOf } from '../rules/missionOf.ts';
 import type { Mood } from '../platform/planetMusic.ts';
 import type { MissionState } from '../rules/mission.ts';
@@ -30,6 +31,25 @@ export class MissionMood {
     if (mission.exit.phase !== 'locked' && mission.exit.phase !== 'ready') return 'last';
     if (hold && !front) return hold.phase === 'ready' ? 'near' : 'fight';
     const near = (place: { x: number; z: number }, within: number) => Math.hypot(place.x - p.x, place.z - p.z) < within;
+    const field = conquest?.theater;
+    if (field && !run.dead && conquest?.won === null) {
+      if (field.phase === 4) return 'last';
+      // The score falls away between engagements during the blackout. A threatened
+      // landing or an approaching strike brings the combat layer back up locally.
+      const defending = conquest.posts.some((post) => contested(post) && near(post, post.radius + 38));
+      if (field.event === 5 && !defending && !conquest.hunted && t >= this.until) return 'calm';
+      if (
+        defending ||
+        (field.event !== 0 && field.event !== 5 && near(field, 115)) ||
+        conquest.combined?.assets.some(
+          (asset) =>
+            asset.side === 'theirs' &&
+            (asset.action === 1 || asset.action === 2) &&
+            near({ x: asset.tx, z: asset.tz }, 42),
+        )
+      )
+        this.until = t + BREATH;
+    }
     // A remote patrol may be hunted on the far side of the district. Let the listener hear that
     // fighting in the distance without scoring it as their own, even in a split Company.
     const danger = front
@@ -53,6 +73,7 @@ export class MissionMood {
       ].some((place) => near(place, place.radius + (this.close ? 55 : 40))),
       work = jobs.some((job) => job.state !== 'done' && near(job, this.close ? 45 : 32));
     this.close = held || work;
-    return this.close ? 'near' : 'calm';
+    const tense = field && conquest?.won === null && (field.phase >= 2 || field.event !== 0);
+    return this.close || tense ? 'near' : 'calm';
   }
 }

@@ -287,3 +287,27 @@ test('orders name the local force and give advice for its position on the front'
   assert.match(read('axis'), /Axis.*Mastiff/);
   assert.doesNotMatch(ordersPanel('open', 2, undefined, 12), /garrison/);
 });
+
+test('the selected variant replaces classic orders and inherited conditions never grant a landing', () => {
+  const scenario: BriefMap = {
+    ...map,
+    kind: 'conquest',
+    variant: 1,
+    camps: [],
+    jobs: [],
+    scars: 1 | (4 << 5) | (2 << 10) | (1 << 15) | (2 << 17) | (1 << 19) | (1 << 20) | (1 << 23),
+    posts: [
+      { name: 'Headland', letter: 'A', x: 10, z: 0, holder: 'ours' },
+      { name: 'Rubble', letter: 'B', x: 20, z: 0, holder: null },
+      { name: 'Hill', letter: 'C', x: 30, z: 0, holder: 'theirs' },
+    ],
+  };
+  const orders = ordersPanel('conquest', 1, scenario, 30);
+  assert.match(orders, /Breakthrough.*Secure B, C, then D in order/);
+  assert.doesNotMatch(orders, /hold every post for 20 seconds/);
+  assert.match(orders, /Bridge out · 1 wreck · 2 craters/);
+  assert.match(orders, /Allies — slower reinforcements · Enemy — slower fire support/);
+  assert.match(orders, /Headland.*Allied defenses.*Rubble.*Damaged.*Hill.*Enemy defenses/);
+  assert.match(orders, /data-do="post:0"/);
+  assert.doesNotMatch(orders, /data-do="post:[12]"/);
+});

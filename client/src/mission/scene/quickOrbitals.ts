@@ -38,6 +38,7 @@ export function orbitalReady({ support, brought }: Pick<Run, 'support' | 'brough
 }
 const rearms = ({ away, left }: BroughtPiece) => away === false && left === 0;
 
+const fieldGap = 15;
 const buttons = ['A', 'B', 'X', 'Y'];
 export function orbitalTabSize(touch: boolean) {
   return { width: touch ? 103 : 129, height: touch ? 29 : 23 };
@@ -54,7 +55,7 @@ export function orbitalLayout(e: Edges, touch: boolean, slots: readonly number[]
     top: 12 + e.t,
     ...orbitalTabSize(touch),
     // The weapon needs its full 28 rows. The input target follows the visible plate.
-    stride: touch || slots.includes(1) ? 32 : 23,
+    stride: touch || (slots.length <= 4 && slots.includes(1)) ? 32 : 23,
   };
 }
 
@@ -72,7 +73,11 @@ export function orbitalHit(
   if (y < top || x >= right) return null;
   if (y < top + height && x >= right - width) return 'tab';
   if (!open || x < left) return null;
-  const u = y - (top + height);
+  let u = y - (top + height);
+  if (slots.length > 4 && u >= 4 * stride) {
+    if (u < 4 * stride + fieldGap) return 0;
+    u -= fieldGap;
+  }
   if (u < 0 || u >= stride * slots.length) return null;
   return u % stride < 2 ? 0 : (slots[Math.floor(u / stride)] ?? 0);
 }
@@ -185,11 +190,16 @@ export function drawOrbitals(
         const enabled = orbitalReady(run, slot) && !busy;
         const status = orbitalStatus(state, slot);
         const tint = enabled ? color : C.blue;
-        const start = top + height + stride * i + 2,
+        if (i === 4) {
+          const y = top + height + stride * i;
+          box(left, y + 1, row, fieldGap - 1, C.ink);
+          text(pad ? 'FIELD SUPPORT  RB + ABXY' : 'FIELD SUPPORT', left + 6, y + 5, C.gold);
+        }
+        const start = top + height + stride * i + 2 + (i >= 4 ? fieldGap : 0),
           mid = start + Math.floor((stride - 2) / 2);
         bevel(left, start, row, stride - 2, 3, C.ink, '#091420f5');
         box(left + 1, start + 4, 1, stride - 10, tint);
-        if (!touch) keycap(p, pad ? buttons[i]! : String(i + 1), left + 5, mid - 5, enabled ? C.ice : C.blue);
+        if (!touch) keycap(p, pad ? buttons[i % 4]! : String(i + 1), left + 5, mid - 5, enabled ? C.ice : C.blue);
         // The intro teaches the full weapon profile. Keep its badge visible while the inventory sheet loads.
         if (slot === 1 && !run.brought && art) {
           const x = left + (touch ? 7 : 23);

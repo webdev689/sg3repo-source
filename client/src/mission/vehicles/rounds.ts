@@ -44,15 +44,21 @@ export function landing(g: G, at: Point, age: number, hull: boolean, seed: numbe
   }
 }
 
-export function shell(g: G, { from, to, born, lands }: ShellState, t: number) {
-  const u = cl((t - born) / max(0.01, lands - born)),
-    head = lerpPoint(from, to, u),
-    tail = lerpPoint(from, to, max(0, u - 0.16));
+export function shellAt({ from, to, rise = 0 }: ShellState, u: number) {
+  const at = lerpPoint(from, to, u);
+  at[1] += 4 * u * (1 - u) * rise;
+  return at;
+}
+
+export function shell(g: G, round: ShellState, t: number) {
+  const u = cl((t - round.born) / max(0.01, round.lands - round.born)),
+    head = shellAt(round, u),
+    tail = shellAt(round, max(0, u - 0.16));
   g.rod(tail, head, 0.13, '#ff9a3c', 5);
   g.rod(lerpPoint(tail, head, 0.55), head, 0.09, '#fff3c4', 4);
   g.glow(...head, 2.6, '#ffb14e', 1.5);
   for (let i = 1; i < 7; i++) {
-    const p = lerpPoint(from, to, u - i * 0.045);
+    const p = shellAt(round, u - i * 0.045);
     if (u - i * 0.045 > 0) g.sprite(wisp(3), p[0], p[1] - 0.3, p[2], 0.5 + i * 0.16, 0.45 + i * 0.12);
   }
 }

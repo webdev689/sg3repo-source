@@ -354,3 +354,10 @@ test('a generated cache opens on the page, moves once in the room and stays chan
   for (let i = 0; i < 8; i++) again.tick({});
   assert.deepEqual(again.state()!.hold!.cargo, inventory);
 });
+
+test('the offline battle selector is scoped to Conquest', () => {
+  assert.equal(askedMission('?operation=conquest&battle=total-war&seed=3')?.battle, 5);
+  assert.equal(askedMission('?operation=conquest&battle=three-way&at=juniper/sower-fen')?.battle, 6);
+  assert.equal(askedMission('?operation=open&battle=siege&seed=3')?.battle, undefined);
+  assert.equal(askedMission('?operation=conquest&battle=invalid&seed=3')?.battle, undefined);
+});

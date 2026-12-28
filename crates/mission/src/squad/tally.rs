@@ -144,6 +144,9 @@ impl Run {
         out.flag("won", ended == Some(true));
         if let Operation::Conquest(fight) = operation {
             out.whole("heldPosts", fight.held_posts());
+            if let Some(report) = fight.field_report() {
+                out.whole("fieldReport", report);
+            }
         }
         finds.result(out, squad.mates.len() + 1);
         out.open("team", "[");

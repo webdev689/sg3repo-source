@@ -28,6 +28,7 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 // dig and one for steep ground, and ends with the AIR1 heights, which take in the canopy, crystals and rock crowns.
 // The orders hold the garrison's positions, and no search in a house nobody can walk to. The graded way in to every
 // place is 20 m wide, so an army need not go up in file. Ash House is here for its road, across two flows of lava.
+// Conquest appends the field order, variant and regional record to the original order bytes.
 const pinned = readFileSync(new URL('./ground-marks.tsv', import.meta.url), 'utf8')
   .trim()
   .split('\n')

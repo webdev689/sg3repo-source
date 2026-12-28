@@ -1,4 +1,5 @@
 // A fight for command posts as the rules are given it: the plan's ground, and the orders `conquest.rs` reads.
+import { battleVariant } from '../../platform/battle.ts';
 import { arrivals } from '../../platform/difficulty.ts';
 import { FACTIONS } from '../../../../shared/war/war.ts';
 import { landsBy, type ConquestPlan } from './conquestPlan.ts';
@@ -17,7 +18,12 @@ export interface ConquestGround extends MissionGround {
 }
 
 /** The fight for a squad that asked to land at a point, or anywhere. */
-export function conquestGround(plan: ConquestPlan, seed: number, asked: XZ | null): ConquestGround {
+export function conquestGround(
+  plan: ConquestPlan,
+  seed: number,
+  asked: XZ | null,
+  variant = battleVariant(plan.seed, plan.level),
+): ConquestGround {
   const { region, parts, ground, centre, level, sides, posts, exit, lane, finds } = plan,
     drop = landsBy(plan, asked),
     out = new Bytes();
@@ -31,6 +37,7 @@ export function conquestGround(plan: ConquestPlan, seed: number, asked: XZ | nul
   out.whole(lane.length);
   for (const at of lane) out.point(at);
   out.finds([...finds, ...plan.containers]);
+  out.whole(0x435101, variant, sides.scars ?? 0);
   const field = ground.survey(roundEdge(centre), parts, foundations(ground, plan.outposts));
   return { region, ...field, conquest: plan, drop, facing, orders: out.done() };
 }

@@ -158,6 +158,11 @@ impl Run {
         if let Some(side) = army {
             self.army_charge(side, [x, y, z], charge);
         } else {
+            self.with_operation(|op, run| {
+                if let crate::operation::Operation::Conquest(fight) = op {
+                    fight.shell_sections(run, Side::Ours, [x, y, z], charge);
+                }
+            });
             self.blow(y, [x, z], charge);
             self.blast_hulls([x, y, z], charge.edge, charge.hull);
         }

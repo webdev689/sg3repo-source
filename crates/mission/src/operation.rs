@@ -197,6 +197,7 @@ impl Run {
     /// Puts the player down on a mission, with the kit their file gives them.
     pub fn deploy(&mut self, land: Land, mut operation: Operation) {
         self.start_operation();
+        self.support.calls.attach(&operation);
         self.stand_on(land);
         let [x, z, yaw] = operation.landing();
         self.reset_player(z, x);

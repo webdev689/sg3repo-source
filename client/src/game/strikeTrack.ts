@@ -1,5 +1,6 @@
 // What a commander's strikes sound like from where the player stands: each at the moment the rules say it happens, or
 // at the time of its call a thing is due, and those that go on for as long as they burn.
+import { fleetfall } from '../platform/battle.ts';
 import { beamBy, BOMB, FALL, PASS, PIECE, callClock, cased, resolvedRounds } from '../mission/ordnance/clock.ts';
 import { enemyRound } from '../mission/ordnance/observer.ts';
 import { mastiffDue } from '../mission/mount.ts';
@@ -209,6 +210,37 @@ export function strikeBeds(run: Pick<Run, 'p' | 'host' | 'works' | 'fire'> & Hea
   return beds;
 }
 
+// The impact, falling whistle and gun run are compound sounds. Only the strike mixer
+// builds them. Fleetfall's bomb already includes the deep report and falling rubble.
+function battleStrikes(run: Run, previous: Run, say: (sound: StrikeSound) => void) {
+  const now = run.conquest,
+    last = previous.conquest;
+  if (!now || !last || now.won !== null || now.outcome) return;
+  const field = now.theater;
+  if (field?.event === 2) {
+    const impact = field.started + fleetfall.delay;
+    const crosses = (time: number) => last.t < time && now.t >= time;
+    if (crosses(impact - 2.4))
+      say({ voice: 'strike.flyby', after: impact - now.t - 0.35, ...heardAt(run.p, field.x, field.z) });
+    if (crosses(impact)) say({ voice: 'strike.bomb', ...heardAt(run.p, field.x, field.z) });
+  }
+  for (const shot of now.armour.shells ?? []) {
+    const left = shot.lands - now.t;
+    if (!shot.rise || left <= 0 || left > 0.92 || shot.lands - last.t <= 0.92) continue;
+    const where = heardAt(run.p, shot.to[0], shot.to[2]);
+    if (where.far < 260) say({ voice: 'strike.whistle', after: left, ...where });
+  }
+  for (const ship of now.combined?.assets ?? []) {
+    if (ship.kind !== 'gunship') continue;
+    const prior = last.combined?.assets.find((one) => one.kind === 'gunship' && one.id === ship.id);
+    const { far, pan } = heardAt(run.p, ship.x, ship.z);
+    const range = Math.hypot(far, ship.y - run.p.y);
+    if (ship.action === 1 && ship.eta <= 0.9 && (prior?.eta ?? Infinity) > 0.9)
+      say({ voice: 'strike.flyby', after: ship.eta + 1.5, far: range, pan });
+    if (ship.action === 2 && prior?.action !== 2) say({ voice: 'strike.guns', far: Math.max(GUNS_FAR, range), pan });
+  }
+}
+
 export class StrikeTrack {
   private last: Run | null = null;
   /** The strikes that locked in a tick that caught up with the mission. What is yet to come of them is said on the next
@@ -228,8 +260,8 @@ export class StrikeTrack {
     const { last, missed } = this;
     [this.last, this.missed] = [run, []];
     const cases = cased.splice(0);
-    if (!run.brought) return;
-    if (!last?.brought) this.send({ kind: 'strike', sound: 'prepare' });
+    if (!run.brought && !run.conquest?.theater) return;
+    if (!last?.brought && !last?.conquest?.theater) this.send({ kind: 'strike', sound: 'prepare' });
     if (hearsMastiff(run) && !(last && hearsMastiff(last))) this.send({ kind: 'strike', sound: MASTIFF_SHEET });
     if (!last || brokenOff(last.t, run.t, TOLD)) {
       if (last && run.t > last.t) this.missed = locking(run, last);
@@ -237,6 +269,8 @@ export class StrikeTrack {
     }
     if (run.paused) return;
     const say = (sound: StrikeSound) => this.send({ kind: 'strike', sound });
+    battleStrikes(run, last, say);
+    if (!run.brought) return;
     const now = locking(run, last);
     for (const work of run.works ?? []) {
       const was = last.works?.find(same(work));

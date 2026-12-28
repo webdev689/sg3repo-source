@@ -231,8 +231,8 @@ fn a_wreck_hides_a_second_contact_and_an_empty_mark_costs_no_salvo() {
         wreck.wrecked = Some(run.t);
         run.vehicles.push(wreck);
         let targets = fight.targets(run, Side::Theirs);
-        assert!(!sees(run, &run.host[0], targets[0], None));
-        assert!(sees(run, &run.host[0], targets[1], None));
+        assert!(!fight.sees(run, &run.host[0], targets[0], None));
+        assert!(fight.sees(run, &run.host[0], targets[1], None));
         assert!(fight.spot(run, Side::Theirs).is_none());
         run.vehicles.clear();
         fight.direct_fire(run);
@@ -243,6 +243,26 @@ fn a_wreck_hides_a_second_contact_and_an_empty_mark_costs_no_salvo() {
         assert!(run.works.strikes.is_empty());
         assert_eq!(fight.battery.ready[1], [0.; 3]);
     });
+}
+
+#[test]
+fn wreck_smoke_prevents_spotting_and_interrupts_pending_calls() {
+    for side in Side::BOTH {
+        let mut run = section(side);
+        change(&mut run, |fight, run| {
+            fight.theater.enabled = true;
+            let n = side as usize;
+            fight.direct_fire(run);
+            assert!(fight.battery.pending[n].is_some());
+            fight.t += MARK * 0.5;
+            fight.wreck_smoke(91, side, [0., run.grade(0., 315.), 315.]);
+            assert!(fight.spot(run, side).is_none());
+            fight.direct_fire(run);
+            assert!(fight.battery.pending[n].is_none());
+            assert!(run.works.strikes.is_empty());
+            assert_eq!(fight.battery.ready[n], [0.; 3]);
+        });
+    }
 }
 
 #[test]

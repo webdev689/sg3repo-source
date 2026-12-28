@@ -7,6 +7,7 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type { VehicleState } from '../rules/vehicles.ts';
+import { battleBeds } from './battleBeds.ts';
 import { airOf, type AirRun } from './airTrack.ts';
 import { type JobRun, machines } from './jobTrack.ts';
 import { gearBeds } from './motorTrack.ts';
@@ -87,6 +88,7 @@ export class HeldTrack {
       ? air
       : [
           ...air,
+          ...battleBeds(run),
           ...machines(run),
           ...cars.flatMap(([car, ear, own]) => {
             const was = last?.vehicles?.find(({ id }) => id === car.id);

@@ -43,6 +43,8 @@ export interface SoldierState {
   /** Ballistics from the simulation. Never re-aim a fired round to follow the camera. */
   rifle?: {
     class: SoldierClass;
+    /** Live Conquest armory timing. Other troops follow the original class sheet. */
+    drill?: { variant: number; interval: number; spread: number; burst: number; reload: number };
     /** Whose armour, helmets and gun he wears. */
     faction: Army;
     /** The Honorblade is out, from the first frame of its warning. */

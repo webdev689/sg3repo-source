@@ -1,5 +1,6 @@
 // Which of a fight's command posts want the squad, and in what order the compass and the wrist show them. A post keeps
 // its letter from the briefing's map to the end.
+import { priority } from './battleOrders.ts';
 import { letters } from '../../platform/postMark.ts';
 import type { ConquestPost, ConquestState } from '../../rules/operation.ts';
 import type { SquadState } from '../../rules/squad.ts';
@@ -29,6 +30,7 @@ export function trendOf({ p, squad, conquest }: InFight, post: ConquestPost): 'o
     ours = post.near[0] + weight * up.filter((at) => far(at, post) < post.radius).length,
     [, theirs] = post.near;
   if (conquest.won !== null || (!ours && !theirs)) return null;
+  if (conquest.theater && conquest.theater.blocked & (1 << conquest.posts.indexOf(post))) return 'even';
   return ours > theirs ? 'ours' : ours < theirs ? 'theirs' : 'even';
 }
 
@@ -37,8 +39,10 @@ const slips = (post: ConquestPost) => post.holder === 'ours' && post.near[1] > 0
 
 /** Every post, the most wanted first: the one tracked, then those the enemy or nobody has and those being lost, the
  *  nearest first, and last those that are safe. */
-export function postsWanted({ p, conquest: { posts } }: InFight, tracked = -1): PostTask[] {
-  const rank = ({ post, index }: PostTask) => (index === tracked ? 0 : post.holder !== 'ours' || slips(post) ? 1 : 2);
+export function postsWanted({ p, conquest }: InFight, tracked = -1): PostTask[] {
+  const { posts } = conquest;
+  const rank = ({ post, index }: PostTask) =>
+    index === tracked ? -10 : (post.holder !== 'ours' || slips(post) ? 1 : 2) - priority(conquest, index);
   return posts
     .map((post, index) => ({ post, index, letter: letters[index]! }))
     .sort((a, b) => rank(a) - rank(b) || far(p, a.post) - far(p, b.post));

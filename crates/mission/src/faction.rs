@@ -11,6 +11,7 @@ use crate::squad::Cause;
 use crate::tables::{Gun, Kind};
 
 mod deployment;
+mod field;
 mod movement;
 mod strafe;
 mod swing;
@@ -51,6 +52,8 @@ pub struct Rifle {
     pub facing: f64,
     pub step: f64,
     pub heading: f64,
+    /// Only present in theater Conquest. Every other deployment keeps its class weapon.
+    frame: Option<field::Frame>,
     rounds: u32,
     burst: u32,
     think: f64,
@@ -77,6 +80,7 @@ impl Rifle {
             facing: core::f64::consts::PI,
             step: 0.,
             heading: core::f64::consts::PI,
+            frame: None,
             rounds: class.issue().mag,
             burst: 0,
             think: f64::from(id % 7) * 0.017,
@@ -102,6 +106,16 @@ impl Rifle {
         }
         out.text("class", self.class.name());
         out.text("faction", self.faction.name());
+        if let Some(frame) = self.frame {
+            let issue = self.issue();
+            out.open("drill", "{");
+            out.whole("variant", u32::from(frame.variant));
+            out.whole("burst", issue.burst);
+            out.number("interval", issue.interval);
+            out.number("reload", issue.reload);
+            out.number("spread", issue.spread);
+            out.close("}");
+        }
         out.flag("blade", self.blade);
         let aiming = foe.status == Status::Attack && !self.blade;
         out.number("charge", if aiming { unit(foe.age / self.class.issue().ready) } else { 0. });
@@ -157,7 +171,7 @@ impl Rifle {
 
     /// A round gone at a soldier of another army, and how long until the next. `luck` is 0 to 1.
     pub(crate) fn spend(&mut self, foe: &mut Enemy, luck: f64) {
-        let issue = self.class.issue();
+        let issue = self.issue();
         self.rounds = self.rounds.saturating_sub(1);
         self.burst += 1;
         self.reloading = self.rounds == 0;
@@ -204,12 +218,13 @@ impl Run {
     /// cover are tested separately so the same breaches used by the player open up AI sight.
     fn field_hit(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<f64> {
         let wall = self.wall_hit(from, ray, end);
-        self.damage.nearest(from, ray, wall.unwrap_or(end)).map(|(_, t)| t).or(wall)
+        let first = self.damage.nearest(from, ray, wall.unwrap_or(end)).map(|(_, t)| t).or(wall);
+        self.barrier_hit(from, ray, first.unwrap_or(end)).map(|(_, t)| t).or(first)
     }
 
     pub(crate) fn rifle_sight(&self, from: [f64; 3], to: [f64; 3]) -> bool {
         let open = self.land.as_ref().is_none_or(|land| land.sees(&self.damage, from, to));
-        open && self.field_hit(from, delta(from, to), 1.).is_none()
+        open && self.field_hit(from, delta(from, to), 1.).is_none() && !self.smoke_between(from, to)
     }
 
     /// Whether a rifleman can take a step to here.
@@ -217,13 +232,17 @@ impl Run {
         self.land.as_ref().map_or_else(|| !self.apron_blocked(x, z, RADIUS), |land| land.free(x, z, RADIUS))
     }
 
+    pub(crate) fn blocks_round(&self, peer: &Enemy, from: [f64; 3], ray: [f64; 3], end: f64) -> bool {
+        let (t, gap) = along(from, ray, peer.x, peer.z);
+        t > 0. && t < end && gap < 0.38 * 0.38 && (0.0..1.85).contains(&(from[1] + t * ray[1] - self.soles(peer)))
+    }
+
     fn ally_in_lane(&self, id: u32, from: [f64; 3], ray: [f64; 3], end: f64) -> bool {
         self.host.iter().any(|peer| {
             if peer.id == id || peer.hp <= 0. || peer.t < 0. {
                 return false;
             }
-            let (t, gap) = along(from, ray, peer.x, peer.z);
-            t > 0. && t < end && gap < 0.38 * 0.38 && (0.0..1.85).contains(&(from[1] + t * ray[1] - self.soles(peer)))
+            self.blocks_round(peer, from, ray, end)
         })
     }
 
@@ -264,7 +283,7 @@ impl Run {
     }
 
     fn rifle_shot(&mut self, foe: &mut Enemy, gun: &mut Rifle, muzzle: [f64; 3]) {
-        let issue = gun.class.issue();
+        let issue = gun.issue();
         let mut ray = delta(muzzle, gun.aim);
         let distance = max(0.1, hypot(&[ray[0], ray[2]]));
         // The lead shot ranges the target. One round of a burst crosses
@@ -311,7 +330,7 @@ impl Run {
         } else {
             (impact < end).then_some(Impact::Surface)
         };
-        self.enemy_sound(gun.report(), foe.x, foe.z);
+        gun.discharge(self, muzzle);
         if hit && wall.is_none() && soil >= t {
             let damage = issue.damage * foe.rank.might();
             match hull {
@@ -319,6 +338,11 @@ impl Run {
                 None => self.harm(Cause::Gunfire, foe.x, foe.z, damage),
             }
         } else if impact < end {
+            if let Some((i, at)) = self.barrier_hit(muzzle, ray, end)
+                && at == impact
+            {
+                self.hit_barrier(i, 1);
+            }
             self.burst(gun.tracer, "#d5a45f", 4, 1.9);
         }
         foe.wind = false;
@@ -345,7 +369,7 @@ impl Run {
             return false;
         }
         // It seats two thirds of the way through, in every class's hands.
-        let issue = gun.class.issue();
+        let issue = gun.issue();
         let latch = issue.reload * 0.32;
         if foe.cool <= latch && foe.cool + dt > latch {
             self.enemy_sound("dorsetReload", foe.x, foe.z);
@@ -358,7 +382,7 @@ impl Run {
     }
 
     fn drill(&mut self, foe: &mut Enemy, gun: &mut Rifle, dt: f64) {
-        let issue = gun.class.issue();
+        let issue = gun.issue();
         if foe.t < dt && foe.appearance < 1. && foe.march.is_none() {
             self.gate(foe);
             gun.think = 0.;
@@ -420,7 +444,8 @@ impl Run {
             }
             return;
         }
-        if gun.fired.is_some_and(|fired| self.t - fired < 0.14) {
+        let recoil = if gun.issued() && gun.burst > 0 { min(0.14, issue.interval) } else { 0.14 };
+        if gun.fired.is_some_and(|fired| self.t - fired < recoil) {
             return;
         }
         if self.draw_blade(foe, gun, chest) {

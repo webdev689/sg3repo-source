@@ -463,7 +463,9 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         if (run.blade?.drawn) input.aim = false;
         if (b(7)) shell.waitForTrigger = true;
         if (tap(6)) quick.reset();
-        for (let i = 0; i < 4; i++) if (tap(i)) quick.shortcut(run, i, 'pad' + i);
+        // The face button holds the beacon even if the bumper is released first.
+        const offset = b(5) && (run.brought?.length ?? 0) > 4 ? 4 : 0;
+        for (let i = 0; i < 4; i++) if (tap(i)) quick.shortcut(run, offset + i, 'pad' + i);
       } else {
         input.fire ||= b(7) && !shell.waitForTrigger;
         if (tap(7) && !shell.waitForTrigger && run.gun) shell.triggerTap = true;

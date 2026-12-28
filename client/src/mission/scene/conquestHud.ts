@@ -1,6 +1,8 @@
 // What the player is told of a fight for command posts: who has which, what each army has left, how the post they stand
 // at goes, and the way out once the field is won.
 import { fieldMotion } from '../hudMotion.ts';
+import { battles, phases } from '../../platform/battle.ts';
+import { duty, fleetImpact, locked, objective, postAdvice, signal, transmission } from './battleOrders.ts';
 import { RELAY_POST } from '../../../../shared/rooms/rally.ts';
 import { type FleetTask, MARKS } from '../../../../shared/war/fleet.ts';
 import { exposed } from '../ordnance/observer.ts';
@@ -61,6 +63,7 @@ function relay(fight: InFight['conquest'], task?: FleetTask) {
   if (!post) return;
   const duty = task.job === 'raid' ? 'Fleet raid' : 'Fleet guard';
   const held = post.holder === 'ours';
+  if (locked(fight, RELAY_POST)) return { held, label: duty + ' · ' + letters[RELAY_POST] + ' locked' };
   const act = held ? 'Hold' : post.holder ? 'Retake' : 'Take';
   return { held, label: duty + ' · ' + act + ' ' + letters[RELAY_POST] };
 }
@@ -73,7 +76,8 @@ export function postLine(
 ): Line | undefined {
   const { posts, armies, armour, t } = run.conquest,
     [ours, theirs] = armies;
-  if (theirs.sweep > 0) return { label: 'They hold every post', sweep: theirs.sweep, tone: sideInk.theirs };
+  const theater = run.conquest.theater;
+  const bulletin = transmission(run.conquest);
   const player = exposed(run);
   let nearest = 90;
   let urgent = Infinity;
@@ -90,7 +94,13 @@ export function postLine(
     nearest = off;
     radio = { label: `${call.label}   ${Math.ceil(off)} m`, tone: sideInk[call.side], progress: call.progress };
   }
+  const crash = fleetImpact(run.conquest, player);
+  if (crash && crash.gap <= 45 && (urgent === Infinity || (crash.danger && crash.left <= urgent)))
+    return { label: bulletin, tone: sideInk.theirs, progress: crash.progress };
+  if (urgent < Infinity) return radio;
+  if (theirs.sweep > 0) return { label: 'They hold every post', sweep: theirs.sweep, tone: sideInk.theirs };
   if (radio) return radio;
+  if (bulletin) return { label: bulletin, tone: gold };
   const fall = armour.falls.at(-1);
   if (fall)
     return {
@@ -100,9 +110,15 @@ export function postLine(
   const at = posts.findIndex((post) => far(run, post) < post.radius);
   if (at >= 0) {
     const post = posts[at]!,
-      name = `post ${letters[at]}`,
+      name = theater ? `${letters[at]} · ${duty(run.conquest, at)}` : `post ${letters[at]}`,
       trend = trendOf(run, post),
       whole = Math.abs(post.hold) >= 1;
+    if (theater && theater.blocked & (1 << at))
+      return {
+        label: `${letters[at]} blocked · ` + (locked(run.conquest, at) ? objective(run.conquest) : 'Clear the Lattice'),
+        tone: gold,
+      };
+    if (theater?.held && post.holder === 'ours') return { label: objective(run.conquest), tone: sideInk.ours };
     if (whole && post.holder === 'ours' && trend !== 'theirs')
       return ours.sweep > 0
         ? { label: 'Hold every post', sweep: ours.sweep, tone: sideInk.ours }
@@ -119,6 +135,7 @@ export function postLine(
     .filter(({ since, holder }) => since < told && holder)
     .sort((a, b) => a.since - b.since);
   if (!last) {
+    if (theater && (t < 8 || t % 16 >= 10 || theater.held > 0)) return { label: objective(run.conquest), tone: gold };
     const help = run.conquest.maneuvers
       ?.filter((order) => order.task === 'support' && far(run, order) < 120)
       .sort((a, b) => far(run, a) - far(run, b))[0];
@@ -140,7 +157,9 @@ export function postLine(
       const label = `Section ${directive.section + 1} ${doctrine[faction].order} ${letters[directive.post]}`;
       return { label, tone: sideInk.ours };
     }
-    if (pool && post && !post.holder) return { label: `Post ${letters[pool.post]}   Take the motor pool`, tone: gold };
+    if (pool && post && !post.holder && !locked(run.conquest, pool.post))
+      return { label: `Post ${letters[pool.post]}   Take the motor pool`, tone: gold };
+    if (theater) return { label: battles[theater.variant]!.name + ' · ' + phases[theater.phase], tone: white };
     return;
   }
   // It may never have been the player's side's, so it is not said to be lost.
@@ -217,7 +236,17 @@ export function conquestHint(run: Sent, use: string): Prompt | undefined {
   if (!fighting(run) || run.conquest.outcome) return;
   const { use: offer, exit, finds, t, posts } = run.conquest;
   if (offer) {
-    const what = offer.does === 'take' ? takes(run.p, finds) : does[offer.does];
+    let what = offer.does === 'take' ? takes(run.p, finds) : does[offer.does];
+    const board = run.conquest.combined?.board;
+    if (board && (offer.does === 'man' || offer.does === 'leave')) {
+      const model =
+        board.model === 'panther' || board.model === 'meerkat' || board.model === 'mastiff'
+          ? frameName[board.model]
+          : board.model;
+      const action = offer.does === 'leave' ? 'Dismount' : board.capture ? 'Capture' : 'Drive and fire';
+      const room = board.seats ? ` · ${board.seats - board.aboard}/${board.seats} seats free` : '';
+      what = `${action} ${model}${room}`;
+    }
     return [`${use}   Hold · ${what}`, { progress: offer.held / offer.seconds }];
   }
   if (exit.phase === 'locked' && t < taught && !posts.some((post) => post.changed !== null))
@@ -236,22 +265,31 @@ export function conquestOrders(run: Sent, use: string, tracked = -1, task = fiel
       route[3] = order.held ? 'Relay held. Extract for a mark.' : 'Relay lost. Extract anyway.';
     return route;
   }
+  const fieldState = run.conquest.theater;
   const held = posts.filter(({ holder }) => holder === 'ours').length;
+  const relayLine =
+    order && (locked(run.conquest, RELAY_POST) ? order.label : order.label + ' at victory, then extract.');
   return [
-    `Posts ${held} / ${posts.length}`,
+    fieldState ? `${phases[fieldState.phase]} · ${held}/${posts.length}` : `Posts ${held} / ${posts.length}`,
     postsWanted(run, tracked)
       .slice(0, 2)
-      .map(({ post, letter }) => {
-        const says =
-          post.holder === 'theirs' ? 'Enemy post' : !post.holder ? 'Open post' : post.hold < 1 ? 'Defend it' : 'Yours';
-        return stop(run, post, `Post ${letter}`, says, { mark: letter });
+      .map(({ post, letter, index }) => {
+        const says = postAdvice(run.conquest, index);
+        return stop(run, post, fieldState ? `${letter} · ${duty(run.conquest, index)}` : `Post ${letter}`, says, {
+          mark: letter,
+        });
       }),
-    order
-      ? order.label + ' at victory, then extract.'
-      : run.conquest.armour.pool
-        ? `Post ${letters[run.conquest.armour.pool.post]} has the motor pool.`
-        : 'Hold more posts than they do.',
-    foundLine(run.conquest) || 'Each soldier lost costs that side 1 reinforcement.',
+    fieldState
+      ? objective(run.conquest)
+      : relayLine
+        ? relayLine
+        : run.conquest.armour.pool
+          ? `Post ${letters[run.conquest.armour.pool.post]} has the motor pool.`
+          : 'Hold more posts than they do.',
+    signal(run.conquest) ||
+      (fieldState && relayLine) ||
+      foundLine(run.conquest) ||
+      'Each soldier lost costs that side 1 reinforcement.',
   ];
 }
 
@@ -288,12 +326,13 @@ export function drawPosts() {
     ];
     ctx.strokeText(`${Math.ceil(off)} M`, x, y + 18);
     ctx.fillText(`${Math.ceil(off)} M`, x, y + 18);
-    const pool = fieldMotion.marker('pool-' + n, n === conquest.armour.pool?.post && off < 200 && aim < 0.5);
-    if (pool) {
-      ctx.globalAlpha *= pool;
-      ctx.strokeText('MOTOR POOL', x, y + 28);
+    const role = duty(conquest, n).toUpperCase();
+    const roleAlpha = fieldMotion.marker('pool-' + n, !!role && off < 200 && aim < 0.5);
+    if (roleAlpha && role) {
+      ctx.globalAlpha *= roleAlpha;
+      ctx.strokeText(role, x, y + 28);
       ctx.fillStyle = gold;
-      ctx.fillText('MOTOR POOL', x, y + 28);
+      ctx.fillText(role, x, y + 28);
     }
     ctx.restore();
   }

@@ -2,7 +2,26 @@
 //! section's normal roads are its only inputs. No second clock for combat or source of replacements.
 
 use super::{CIRCLE, Conquest, Run, Side, Writer, min};
+use crate::rank::Class;
 use crate::tables::Gun;
+
+/// Twelve enlistments, three four-man sections. The cycle survives partial reinforcement waves
+/// and bailouts. It draws no combat randomness. Each pair of frames shares the kit baked for its class.
+pub(super) fn roster(faction: Gun, sent: u32) -> (Class, u8) {
+    let frames = match faction {
+        // Closely spaced automatic assault pairs.
+        Gun::Crimson => [0, 0, 3, 1, 0, 1, 2, 5, 0, 1, 3, 4],
+        // Burst rifles and a marksman covering the long way round.
+        Gun::Jovian => [1, 0, 5, 3, 1, 0, 2, 1, 0, 1, 4, 5],
+        // Heavy relief columns.
+        Gun::Saturnian => [1, 0, 2, 3, 0, 1, 3, 5, 1, 0, 2, 4],
+        // Dorset scouts operate from a burst rifle screen.
+        _ => [1, 0, 4, 2, 1, 0, 3, 5, 1, 1, 4, 0],
+    };
+    let variant = frames[sent as usize % frames.len()];
+    let class = [Class::Light, Class::Heavy, Class::Scout][usize::from(variant / 2)];
+    (class, variant)
+}
 
 /// Minimum interval between starts, even if a section is lost immediately. Post orders last through
 /// a few reassessments. A crossing keeps its own travel, arrival, recall and return rules instead.
@@ -11,7 +30,7 @@ const COMMIT: f64 = 12.;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Directive {
-    // At most seven sections, seven posts and five crossings. Keep this inline in each army.
+    // At most eleven sections, seven posts and five crossings. Keep this inline in each army.
     pub(super) section: u8,
     post: u8,
     route: Option<u8>,

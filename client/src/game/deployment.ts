@@ -17,6 +17,7 @@ import { generateRegion } from '../mission/operations/regions.ts';
 import { type World, worldOf } from '../mission/operations/world.ts';
 import { sortieGround, type SortieGround } from '../mission/operations/sortieGround.ts';
 import { firstDrop, planSortie } from '../mission/operations/sortiePlan.ts';
+import { battles } from '../platform/battle.ts';
 import type { Goer, MissionKind } from '../platform/briefing.ts';
 import type { Foundry } from '../../../shared/armory.ts';
 import type { Sides } from '../../../shared/war/cause.ts';
@@ -38,6 +39,7 @@ export interface Step {
 /** A mission to go on: its land, what is to be done there, and its difficulty, 0 to 4. */
 export interface Place extends Omit<Landing, 'shape'>, Partial<Pick<Landing, 'shape'>> {
   readonly kind: MissionKind;
+  readonly battle?: number;
   readonly level: number;
   /** Where it is on the galaxy map, where it is one of its places. */
   readonly at?: string;
@@ -62,17 +64,20 @@ export function askedMission(search: string): Place | undefined {
   const level = Math.min(difficulties.length - 1, Math.max(0, Number(asked.get('level') ?? normal) | 0));
   const place = asked.get('at') ?? '',
     named = landing(place);
-  if (named) return { ...named, kind, level, at: place };
+  const index = battles.findIndex(({ key }) => key === asked.get('battle')),
+    override = kind === 'conquest' && index >= 0 ? { battle: index } : {};
+  if (named) return { ...named, kind, level, at: place, ...override };
   const given = Number(asked.get('seed') ?? NaN),
     seed = Number.isInteger(given) && given >= 0 && given < 2 ** 31 ? given : Math.floor(Math.random() * 2 ** 31);
-  return { province: provinces[seed % provinces.length]!, seed, kind, level };
+  return { province: provinces[seed % provinces.length]!, seed, kind, level, ...override };
 }
 
 /** The ground of a mission nobody chose a landing on, which takes a second to make. */
-export function groundOf({ province, seed, shape, kind, level }: Place, file?: unknown): MissionGround {
+export function groundOf({ province, seed, shape, kind, level, battle }: Place, file?: unknown): MissionGround {
   if (kind === 'hold') return holdGround(holdRegion(province, seed), level);
   const region = generateRegion(province, seed, shape);
-  if (kind === 'conquest') return conquestGround(planConquest(region, seed, level, drill(file ?? {})), seed, null);
+  if (kind === 'conquest')
+    return conquestGround(planConquest(region, seed, level, drill(file ?? {})), seed, null, battle);
   const plan = planSortie(region, seed, level);
   return sortieGround(plan, seed, firstDrop(plan));
 }

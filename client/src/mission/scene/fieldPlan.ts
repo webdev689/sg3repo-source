@@ -5,6 +5,7 @@ import { fieldLabels } from './fieldLabels.ts';
 import { coverRadius, jobs, reported, symbols } from './lineHud.ts';
 import type { FieldFront, SortieState, WayOut } from '../../rules/operation.ts';
 import { campMark } from '../../platform/campMark.ts';
+import { fleetImpact } from './battleOrders.ts';
 import { fireMission } from './strikeCue.ts';
 import { inkOf, letters, postMark, sideInk } from '../../platform/postMark.ts';
 import { gold, ice, red, rect, text } from './draw.ts';
@@ -284,8 +285,8 @@ function conquestPlan({ posts, friends, exit, armour, maneuvers }: NonNullable<t
     ctx.stroke();
   }
   const player = exposed(run);
-  for (const work of run.works ?? []) {
-    const call = fireMission(work, player);
+  const calls = (run.works ?? []).map((work) => fireMission(work, player));
+  for (const call of [fleetImpact(run.conquest, player), ...calls]) {
     if (!call) continue;
     const x = across(call.x),
       y = down(call.z),

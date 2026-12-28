@@ -131,6 +131,7 @@ pub(crate) struct Ground<'a> {
     run: &'a Run,
     solids: Vec<(usize, Part)>,
     hulls: Vec<Vehicle>,
+    closure: Option<Plan>,
 }
 
 impl<'a> Ground<'a> {
@@ -152,7 +153,18 @@ impl<'a> Ground<'a> {
             run,
             solids: run.land.as_ref().map_or_else(Vec::new, |land| land.field.near(car.x, car.z, ROUND)),
             hulls: run.vehicles.iter().filter(near).copied().collect(),
+            closure: None,
         }
+    }
+
+    /// Broken beams at a crossing behave like a stationary hull, including the collision
+    /// response, but they cannot transfer damage to another vehicle or a destructible panel.
+    pub(crate) fn with_closure(mut self, closure: Option<([f64; 2], f64)>) -> Self {
+        if let Some((at, yaw)) = closure {
+            let (cos, sin) = (libm::cos(yaw), libm::sin(yaw));
+            self.closure = Some(Plan { at, axes: [[cos, sin], [sin, -cos]], half: [2.5, 0.65] });
+        }
+        self
     }
 
     /// The highest thing to stand a wheel on at a place, of what lies under `top`.
@@ -251,10 +263,10 @@ impl<'a> Ground<'a> {
             let high = clamp(sill + 0.9, part.base(), part.top());
             best = Some(Bump { id: Some(id), at: [point[0], high, point[1]], way, deep, limit, cost });
         }
-        for other in &self.hulls {
-            let Some((way, deep)) = plan.way_out(&other.plan()) else { continue };
+        for other in self.hulls.iter().map(Vehicle::plan).chain(self.closure) {
+            let Some((way, deep)) = plan.way_out(&other) else { continue };
             if best.is_none_or(|best| deep > best.deep) {
-                let [x, z] = plan.touches(&other.plan());
+                let [x, z] = plan.touches(&other);
                 best = Some(Bump { id: None, at: [x, car.y + 1., z], way, deep, limit: f64::INFINITY, cost: 0. });
             }
         }

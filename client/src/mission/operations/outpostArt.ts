@@ -234,7 +234,7 @@ function office(k: SiteKit, army: Outpost['army']) {
 }
 
 /** Main shapes follow each surviving solid. At a distance only those masses and the faction colours survive. */
-export function drawWork(g: G, at: Outpost, stage: Stage, far: boolean, drop?: number) {
+export function drawWork(g: G, at: Outpost, stage: Stage, far: boolean, drop?: number, wreck = false) {
   const { army, kind, x, y, z, seed, angle } = at,
     { paint, stripe } = colours(army),
     k = siteKit(g, x, y - (drop ?? 0), z, angle, seed),
@@ -271,11 +271,34 @@ export function drawWork(g: G, at: Outpost, stage: Stage, far: boolean, drop?: n
     case 'cabin':
       return office(k, army);
     case 'freight':
+      if (wreck) return burntCarrier(k, stripe);
       k.crate(-0.87, 0, paint);
       k.crate(0.87, 0, steel);
       k.crate(-0.87, 0, paint, 1);
       k.box(-0.87, 1.62, 0.67, 0.66, 0.14, 0.07, stripe);
   }
+}
+
+// Salvaged troop carrier used as a barricade. The cab and missing roof over
+// the flatbed fit the same three collidable pieces as the freight they replace.
+function burntCarrier({ box, bar }: SiteKit, stripe: string | number) {
+  box(0, 0.61, 0, 3.4, 0.67, 1.3, coal);
+  box(-0.87, 1.33, 0, 1.64, 0.87, 1.32, frame);
+  box(-0.87, 1.91, 0, 1.67, 0.14, 1.36, steel, 0, 0.03);
+  box(-1.71, 1.48, 0, 0.065, 0.49, 1.13, coal);
+  box(-1.72, 0.79, 0, 0.08, 0.19, 1.31, rust);
+  for (const s of [-1, 1]) {
+    const z = s * 0.67;
+    box(-0.86, 1.49, z, 1.35, 0.4, 0.05, coal);
+    box(-1.07, 1.49, z, 0.08, 0.51, 0.069, steel);
+    box(-0.92, 1.16, z, 1.5, 0.07, 0.06, stripe);
+    box(0.89, 0.85, z, 1.58, 0.28, 0.064, rust);
+    for (const x of [-1.07, 1.07]) {
+      bar([x, 0.38, s * 0.39], [x, 0.38, s * 0.68], 0.37, coal, 8);
+      bar([x, 0.38, s * 0.68], [x, 0.38, s * 0.71], 0.2, steel, 6);
+    }
+  }
+  for (let i = 0; i < 4; i++) box(0.29 + i * 0.33, 0.96, 0, 0.21, 0.17, 1.04, i % 2 ? steel : frame, 0, 0.04, -0.31);
 }
 
 type Visible = Parameters<FieldWear['draw']>[4];
@@ -288,8 +311,13 @@ export function drawOutposts(
   visible: Visible,
   remote: Remote,
   t?: number,
+  scars = 0,
 ) {
+  let hulks = (scars >>> 15) & 3;
   for (const at of outposts) {
+    // Choose in generation order, before culling, so a turn of the eye never moves a wreck.
+    const wreck = at.kind === 'freight' && hulks > 0;
+    if (wreck) hulks--;
     const usage = visible(at.x, at.z, at.radius + 1.6, at.y + 4, 7);
     if (!usage) continue;
     const key = 'conquest-' + at.id,
@@ -297,13 +325,13 @@ export function drawOutposts(
       far = remote(key, at, at.radius);
     g.cache(
       key,
-      () => drawWork(g, at, stage, far),
-      revision + '/' + stage + Number(far) + Number(!!badgeOf(at.army)),
+      () => drawWork(g, at, stage, far, undefined, wreck),
+      revision + '/' + stage + Number(far) + Number(!!badgeOf(at.army)) + Number(wreck),
       usage,
     );
     if (!stage || far || t === undefined || usage === 'light') continue;
     const down = wear.down.get(at.id)!;
     const drop = sunk(t - down.at, at.kind === 'relay' ? 10 : at.kind === 'freight' ? 2 : 7);
-    if (drop !== null) drawWork(g, at, down.was, false, drop);
+    if (drop !== null) drawWork(g, at, down.was, false, drop, wreck);
   }
 }

@@ -257,6 +257,7 @@ impl Run {
             let mut theirs = Self::new(Profile::new_file(), Some(commander.profile.clone()), commander.options, seed);
             theirs.worlds = manifest.worlds;
             theirs.start_operation();
+            theirs.support.calls.attach(run.operation.as_deref()?);
             theirs.equip();
             if let Some(&soldier) = manifest.soldiers.get(seat) {
                 theirs.embody(soldier);

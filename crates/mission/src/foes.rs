@@ -94,6 +94,9 @@ impl Run {
             }
             return;
         }
+        if matches!(foe.kind, Kind::Skitter | Kind::Husk) && self.battle_contact(foe, dt) {
+            return;
+        }
         if !boss && self.front.is_some() && self.front_contact(foe, dt) {
             return;
         }

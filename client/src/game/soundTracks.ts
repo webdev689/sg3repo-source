@@ -1,6 +1,6 @@
 // The sounds that follow the run's own state, where the rules name no effect for them: each track reads every tick and
 // says what it hears.
-import type { Prefs, ScoreCommand } from '../platform/messages.ts';
+import type { Prefs, ScoreCommand, Spot } from '../platform/messages.ts';
 import type { MissionEvent } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
 import { AirTrack } from './airTrack.ts';
@@ -41,9 +41,17 @@ export class SoundTracks {
     this.send({ kind: 'volume', level, ...Object.fromEntries(set) });
   }
 
-  /** A sound begins at a place in the world: the page is told where the player hears it from as they turn. */
-  open(run: FieldRun): void {
-    this.ear.open(run);
+  // The encounter clock owns Fletcher, including late joins and pauses.
+  effect(run: FieldRun | null, name: string, pan = 0, voice: string | null = name, spot?: Spot): void {
+    if (spot && run) this.ear.open(run);
+    if (!voice || voice === 'strafe') return;
+    // In the sound sheet, issue rifles sit near -33 dB and armory reports near -19 dB.
+    // Only soldiers carry a faction event with a separate spatial armory voice.
+    const field =
+      spot &&
+      voice.startsWith('fire') &&
+      (name === 'crimsonShot' || name === 'jovianShot' || name === 'saturnianShot' || name === 'dorsetShot');
+    this.send({ kind: 'fx', voice, pan, ...(spot && { at: spot }), ...(field && { gain: 0.2 }) });
   }
 
   follow(run: FieldRun, steady: boolean, events: readonly MissionEvent[]): void {

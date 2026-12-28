@@ -209,3 +209,48 @@ fn every_foundry_fields_the_same_opening_force_at_each_difficulty() {
         }
     }
 }
+
+#[test]
+fn three_sections_draw_their_foundrys_complete_long_gun_roster_in_order() {
+    let mut heavy = [0; 4];
+    let mut automatic = [0; 4];
+    for (i, faction) in crate::tables::FACTION_KEYS.into_iter().enumerate() {
+        let mut issued = [false; 6];
+        for sent in 0..12 {
+            let (class, variant) = roster(faction, sent);
+            assert_eq!(roster(faction, sent + 12), (class, variant));
+            assert_eq!(class, [Class::Light, Class::Heavy, Class::Scout][usize::from(variant / 2)]);
+            issued[usize::from(variant)] = true;
+            heavy[i] += usize::from(class == Class::Heavy);
+            automatic[i] += usize::from(variant == 0);
+        }
+        assert!(issued.into_iter().all(|seen| seen));
+    }
+    assert!(heavy[2] > heavy[0] && heavy[2] > heavy[1] && heavy[2] > heavy[3]);
+    assert!(automatic[0] > automatic[1] && automatic[0] > automatic[2] && automatic[0] > automatic[3]);
+}
+
+#[test]
+fn reserve_handoffs_receive_the_same_issue_as_waves_only_on_theater_fields() {
+    change(&mut begun(), |fight, run| {
+        for side in Side::BOTH {
+            fight.theater.enabled = false;
+            fight.join_line(run, side, 0, [2., 0.], 0.);
+            let line = if side == Side::Ours { &fight.friends } else { &run.host };
+            assert!(!line.last().unwrap().rifle.unwrap().issued());
+            fight.theater.enabled = true;
+            let sent = fight.armies[side as usize].sent;
+            let faction = fight.colours[side as usize];
+            let (class, variant) = roster(faction, sent);
+            fight.join_line(run, side, 0, [5., 0.], 0.);
+            let line = if side == Side::Ours { &fight.friends } else { &run.host };
+            let rifle = line.last().unwrap().rifle.unwrap();
+            assert_eq!(rifle.faction, faction);
+            assert_eq!(rifle.class, class);
+            let loadout = crate::armory::Loadout::new(faction, u32::from(variant), 0).unwrap();
+            assert_eq!(rifle.issue().mag, loadout.arms().mag);
+            assert!(rifle.issued());
+            assert_eq!(fight.armies[side as usize].sent, sent + 1);
+        }
+    });
+}
