@@ -53,7 +53,7 @@ export function operationScene(
   // These posts belong to the outdoor scene, including the ground beneath a bridge.
   const centre = orders?.plan?.centre ?? conquest?.centre;
   const markers = perimeter(orders?.hold?.sides ?? (centre ? roundEdge(centre) : []));
-  const deck = deckOver(damage?.parts.filter(({ kind }) => kind === 'deck') ?? []);
+  const deck = deckOver(damage?.parts.filter(({ kind, overhead }) => kind === 'deck' && !overhead) ?? []);
   const floor = (x: number, z: number) => Math.max(deck(x, z) ?? -Infinity, damage?.grade(x, z) ?? op.height(x, z));
   const { cleared: glade, key, keyAt } = clearances(op.trails, landings, orders);
   // The keep and the open city can share a formation, seed and radius but have different grades and streets.

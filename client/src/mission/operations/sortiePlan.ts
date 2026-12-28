@@ -129,7 +129,7 @@ export class OpenGround extends Samples {
     this.centre = centre;
     [this.room, this.parted] = [new Uint8Array(this.side * this.side), new Uint8Array(this.side * this.side)];
     [this.floors, this.closed] = [this.heights.slice(), this.shut.slice()];
-    const over = deckOver(parts.filter(({ kind }) => kind === 'deck')),
+    const over = deckOver(parts.filter(({ kind, overhead }) => kind === 'deck' && !overhead)),
       decked: number[] = [];
     this.across = Math.ceil(this.side / tile);
     this.peaks = new Float64Array(this.across ** 2).fill(-Infinity);

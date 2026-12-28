@@ -39,6 +39,9 @@ pub enum Kind {
     Piece,
     /// The deck of a road's bridge, which bodies stand on and pass under.
     Deck,
+    /// A lane carried over open ground that is ground to walk on like any other. Whoever drives up it stands on it as
+    /// on a deck, and every way on the ground goes beneath it.
+    Overpass,
 }
 impl Kind {
     /// Whether it breaks by itself, wherever it is hit.
@@ -82,7 +85,10 @@ impl Part {
         self.kind == Kind::Gate
     }
     pub(crate) fn deck(self) -> bool {
-        self.kind == Kind::Deck
+        matches!(self.kind, Kind::Deck | Kind::Overpass)
+    }
+    pub(crate) fn overpass(self) -> bool {
+        self.kind == Kind::Overpass
     }
     pub(crate) fn base(self) -> f64 {
         self.centre[1] - self.bounds.high * 0.5
@@ -107,7 +113,9 @@ impl Part {
     pub(crate) fn strength(self) -> [f64; 2] {
         let Bounds { wx, wz, high, .. } = self.bounds;
         match self.kind {
-            Kind::Shell | Kind::Gate | Kind::Nest | Kind::Piece | Kind::Deck | Kind::Bulkhead => [f64::INFINITY, 0.],
+            Kind::Shell | Kind::Gate | Kind::Nest | Kind::Piece | Kind::Deck | Kind::Overpass | Kind::Bulkhead => {
+                [f64::INFINITY, 0.]
+            }
             Kind::Rail => [7.5, 2.65],
             Kind::Bay if high < 1.4 && max(wx, wz) < 0.9 => [5.6, 1.7],
             Kind::Bay if high < 2.4 => [8.5, 3.1],
@@ -515,7 +523,7 @@ impl Field {
     pub(crate) fn stuff(&self, id: usize) -> &'static str {
         match self.parts[id].kind {
             Kind::Piece if self.metal(id) => "metal",
-            Kind::Shell | Kind::Piece | Kind::Deck => "wall",
+            Kind::Shell | Kind::Piece | Kind::Deck | Kind::Overpass => "wall",
             Kind::Bay => "crate",
             Kind::Rail | Kind::Gate | Kind::Nest | Kind::Bulkhead => "metal",
         }

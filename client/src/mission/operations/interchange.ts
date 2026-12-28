@@ -21,7 +21,9 @@ export type Interchange = {
 const cache = new WeakMap<Road[], Interchange | null>();
 const half = 2.4,
   offset = 3.5,
-  length = 27;
+  length = 27,
+  /** Metres under the slab that let the tallest hull and its gun through, and with it everyone on foot. */
+  headroom = 3.2;
 const transverse = (p: RampPoint, side: number, rise = 0): Point => [p.x + side * p.nx, p.y + rise, p.z + side * p.nz];
 function crossing(
   region: Region,
@@ -87,11 +89,11 @@ function crossing(
     const n = Math.max(1, Math.ceil(Math.abs(b.y - a.y) / 0.087));
     const lap = 0.03 + half * Math.hypot(a.nx - b.nx, a.nz - b.nz);
     for (let j = 0; j < n; j++) {
-      const t = (j + 0.5) / n;
+      const t = (j + 0.5) / n,
+        [x, y, z] = [mix(a.x, b.x, t), mix(a.y, b.y, t) - 0.28 - 0.21, mix(a.z, b.z, t)];
       deck.push({
-        x: mix(a.x, b.x, t),
-        z: mix(a.z, b.z, t),
-        y: mix(a.y, b.y, t) - 0.28 - 0.21,
+        ...{ x, y, z },
+        ...(y - 0.21 - region.height(x, z) > headroom ? { overhead: true } : {}),
         w: long / n + lap,
         h: 0.42,
         d: 2 * half,

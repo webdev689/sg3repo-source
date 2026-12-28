@@ -37,6 +37,8 @@ export class MissionField implements Field {
   /** What a mission's map is drawn from; a walled place has none. */
   private readonly plan: Pick<SortiePlan, 'ground' | 'parts'> | undefined;
   private readonly deck: ReturnType<typeof deckOver>;
+  /** The same for whoever's height is not known, who is on the ground beneath a lane overhead. */
+  private readonly crossed: ReturnType<typeof deckOver>;
   readonly route?: (from: XZ, to: XZ) => Way;
   readonly facing: number;
   readonly fleetOrder: Field['fleetOrder'];
@@ -55,7 +57,9 @@ export class MissionField implements Field {
       this.route = (from, to) => ways.between(from, to, looked);
     }
     this.wear = new FieldWear(region, parts);
-    this.deck = deckOver(parts.filter(({ kind }) => kind === 'deck'));
+    const decks = parts.filter(({ kind }) => kind === 'deck');
+    this.deck = deckOver(decks);
+    this.crossed = deckOver(decks.filter(({ overhead }) => !overhead));
     this.shift = ground.shift;
     if (this.shift) {
       const route = directions(this.shift);
@@ -79,7 +83,7 @@ export class MissionField implements Field {
 
   height(x: number, z: number, from = Infinity) {
     const bed = this.wear.region.bed(x, z),
-      deck = this.deck(x, z);
+      deck = (from === Infinity ? this.crossed : this.deck)(x, z);
     return deck === undefined || deck > from ? bed : Math.max(deck, bed);
   }
 

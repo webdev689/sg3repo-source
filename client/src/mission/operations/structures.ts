@@ -26,6 +26,8 @@ export type Stand = InteriorPart & {
   h: number;
   d: number;
   yaw: number;
+  /** A deck that the ways on the ground go beneath (`land/decks.rs`). */
+  overhead?: true;
 };
 type Top = { x: number; z: number; high: number; span: number };
 

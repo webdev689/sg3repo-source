@@ -21,6 +21,7 @@ export type FieldPart = Geometry &
     built?: Built;
     hoist?: true;
     glass?: true;
+    overhead?: true;
   };
 type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
 export type Cut = Crater;
@@ -49,7 +50,7 @@ export const solidKind = { shell: 0, bay: 1, rail: 2, piece: 3, deck: 8 } as con
 export function partCode(part: FieldPart, survey = false) {
   if (part.hoist && !survey) return 9;
   if (part.stair) return (part.kind === 'piece' && !survey ? 6 : 4) + Number(part.stair < 0);
-  return solidKind[part.built && survey ? 'shell' : part.kind];
+  return part.overhead ? 10 : solidKind[part.built && survey ? 'shell' : part.kind];
 }
 /** Whether a solid is there before anything has broken: a ruin is not. */
 export const standsWhole = ({ built }: FieldPart) => !built || standsAt(built.stages, 0);
