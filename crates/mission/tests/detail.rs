@@ -60,7 +60,7 @@ fn a_strike_spares_who_steps_clear_and_hurts_who_stands() {
 }
 
 #[test]
-fn each_gun_holds_its_stance_through_a_shot_and_reloads_on_its_commit() {
+fn each_gun_raises_its_sights_through_a_shot_and_reloads_on_its_commit() {
     let aim = Held { aim: true, ..IDLE };
     for gun in [Gun::Crimson, Gun::Jovian, Gun::Saturnian, Gun::Dorset, Gun::Gatling] {
         let mut rig = Rig::kestrel(PLAIN);
@@ -74,13 +74,11 @@ fn each_gun_holds_its_stance_through_a_shot_and_reloads_on_its_commit() {
         assert_eq!(trace.kind, gun);
         assert!(trace.impact && trace.y < 0.04);
         assert_eq!(rig.run.marks.last().map(|mark| mark.kind), Some(Stain::Scorch));
-        let locked = rig.run.aim;
         while rig.run.act + 1.0 / 60.0 < arms.interval {
+            let before = rig.run.aim;
             rig.tick(aim);
-            assert_eq!(rig.run.aim, locked, "{gun:?} raised its aim inside its interval");
+            assert!(rig.run.aim > before, "{gun:?} stopped its sights inside its interval");
         }
-        rig.tick(aim);
-        assert!(rig.run.aim > locked);
         let voices: &[Option<&str>] = match gun {
             Gun::Dorset | Gun::Jovian => &[Some("magout"), Some(arms.reload_fx)],
             _ => &[Some(arms.reload_fx)],

@@ -105,6 +105,9 @@ impl Way {
 /// Somebody at a page: they turn, walk, shoot and call for things as it takes them.
 struct Hands {
     draw: Random,
+    /// When they open the orbital list, drawn apart so that all else they do stays as it was. Its seed is one with
+    /// which a stall still breaks while a page is away, as a test here needs.
+    list: Random,
     held: Held,
     yaw: f64,
 }
@@ -122,7 +125,7 @@ impl Hands {
                 interact: one() < 0.2,
                 brake: one() < 0.2,
                 mend: one() < 0.2,
-                orbitals: one() < 0.2,
+                orbitals: self.list.draw() < 0.2,
                 ..Held::default()
             };
         }
@@ -160,7 +163,12 @@ fn play(seats: usize, mates: usize, ticks: u32, [late, uneven]: [f64; 2], drops:
     let mut up: Vec<Way> = (0..seats).map(|_| way()).collect();
     let mut down: Vec<Way> = (0..seats).map(|_| way()).collect();
     let mut hands: Vec<Hands> = (0..seats)
-        .map(|seat| Hands { draw: Random { state: seat as u32 + 1 }, held: Held::default(), yaw: 0. })
+        .map(|seat| Hands {
+            draw: Random { state: seat as u32 + 1 },
+            list: Random { state: seat as u32 + 431 },
+            held: Held::default(),
+            yaw: 0.,
+        })
         .collect();
     let (mut draw, unlucky) = (Random { state: 5 }, seats.min(2) - 1);
     let (mut heard, mut told) = (std::vec![Vec::new(); seats], 0);
