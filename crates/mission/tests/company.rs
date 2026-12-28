@@ -676,7 +676,8 @@ fn the_wrist_replaces_only_its_own_commanders_reload() {
     let mut party = Party::new(2, &[]);
     let fire = Held { fire: true, ..IDLE };
     let list = Held { orbitals: true, ..IDLE };
-    let hands = |p: &mut Party, seat| p.run.seen_by(seat, |run| (run.action, run.gun.and_then(|key| run.rounds(key))));
+    let hands =
+        |party: &mut Party, seat| party.run.seen_by(seat, |run| (run.action, run.gun.and_then(|key| run.rounds(key))));
     party.ticks(0.4, &[]);
     let full = [hands(&mut party, 0).1, hands(&mut party, 1).1];
     party.tick(&[(0, fire), (1, fire)]);
