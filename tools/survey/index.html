@@ -167,7 +167,9 @@
         width: 100%;
         height: 100%;
       }
-      #surface { pointer-events: none; }
+      #surface {
+        pointer-events: none;
+      }
       #render {
         touch-action: none;
         cursor: grab;
@@ -504,15 +506,18 @@
         #how {
           display: none;
         }
-        #where, #sky {
+        #where,
+        #sky {
           font-size: 12px;
         }
-        #where button, #sky button {
+        #where button,
+        #sky button {
           padding: 4px 7px;
         }
       }
       @media (max-height: 360px) and (orientation: landscape) {
-        #location, #visibility {
+        #location,
+        #visibility {
           display: none;
         }
         #pad {
@@ -570,10 +575,12 @@
         #sky select {
           max-width: 38vw;
         }
-        #sky, #where {
+        #sky,
+        #where {
           overflow-wrap: anywhere;
         }
-        #view, #world {
+        #view,
+        #world {
           min-width: 0;
         }
         #tools button {
@@ -619,54 +626,238 @@
           max-width: 42vw;
         }
       }
-    #actions {position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--foot) + 10px);touch-action:none}
-      #actions button {touch-action:none;padding:4px 9px}
-      #onFoot:not([hidden]) {display:flex;gap:5px}
-      #onFoot:not([hidden]) + #brake,body.cinema #actions {display:none}
-      #status,#meter,#result {background:#0a1217cd;padding:3px 6px;line-height:1.4}
-      #tools #charges {margin-top:6px}
-      #sky select, #sky button {min-height:32px;padding:3px 8px}
-      @media(max-height:520px){
-        #sky:has(#record:not([hidden])) + #sight ~ #mini {display:none}
+      #actions {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: calc(var(--foot) + 10px);
+        touch-action: none;
       }
-      @media(pointer:fine){#actions{display:none}}
-      @media(max-width:560px){
-        #onFoot:not([hidden]){display:grid;grid-template-columns:1fr 1fr}
-        #actions{left:auto;right:var(--margin);transform:none}
-        body.free #mini {display:none}
-        #tools button,#sky select,#sky button {font-size:11px;padding:2px 5px}
-        #where,#sky {gap:4px}
+      #actions button {
+        touch-action: none;
+        padding: 4px 9px;
       }
-      @media(max-height:520px){
-        #sky,#where {top:calc(var(--top) + 4px);gap:3px}
-        #location,#visibility {display:none}
-        #tools button,#sky button,#sky select {font-size:11px;min-height:30px;padding:2px 6px}
-        #tools .row {margin-bottom:3px}
-        #tools small {font-size:10px}
-        #mini {max-width:83px}
-        #damage {max-width:31vw}
+      #onFoot:not([hidden]) {
+        display: flex;
+        gap: 5px;
       }
-    #playRun {background:#bfdfb1;color:#16251b;font-weight:700;letter-spacing:.04em;min-height:34px}
-#habitat {max-width:26ch;opacity:.82}
-#voyage {position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));width:min(382px,calc(100vw - 24px));padding:9px 11px 10px;background:#0b1519e5;border:1px solid #82958b6b;z-index:8}
-#itinerary{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
-#itinerary select{padding:0 3px;min-height:30px;font-size:12px}
-#itinerary #crossingSite{flex:1;min-width:0;color:#c5e6bc}
-#control {background:#c5e6bc;color:#14241c;font-weight:600}
-#voyage .row{gap:4px} #voyage small{white-space:nowrap}
-#wayline{display:flex;align-items:center;justify-content:space-between;gap:6px;font:14px DM,monospace}
-#voyage button {padding:4px 7px;font-size:13px;flex:auto;min-width:0}
-#trail{margin:9px 0;height:3px;background:#52605a}
-#travelBar{height:100%;background:#bfdfb1}
-#returnControls {display:none;position:absolute;z-index:9;bottom:10px;right:10px}
-body.crossing :is(header,#where,#sky,#caption,#mini,#actions,#pad,footer,#shade,#reveal,#sight){display:none!important}
-body.crossing.cleanRun #voyage {display:none}
-body.crossing.cleanRun #returnControls {display:block;opacity:.28}
-#flood{color:#e9b992}
-@media(max-height:490px){#habitat{display:none} #where,#sky{gap:2px} #playRun{min-height:26px}}
-@media(max-height:480px){#voyage{padding:5px 8px;top:5px} #voyage button{min-height:30px} #itinerary{margin-bottom:5px} #trail{margin:5px 0}}
-@media(max-width:400px){#voyage button{letter-spacing:0;padding:3px 4px} #wayline,#voyage button{font-size:11px}#voyage{padding:8px}}
-</style>
+      #onFoot:not([hidden]) + #brake,
+      body.cinema #actions {
+        display: none;
+      }
+      #status,
+      #meter,
+      #result {
+        background: #0a1217cd;
+        padding: 3px 6px;
+        line-height: 1.4;
+      }
+      #tools #charges {
+        margin-top: 6px;
+      }
+      #sky select,
+      #sky button {
+        min-height: 32px;
+        padding: 3px 8px;
+      }
+      @media (max-height: 520px) {
+        #sky:has(#record:not([hidden])) + #sight ~ #mini {
+          display: none;
+        }
+      }
+      @media (pointer: fine) {
+        #actions {
+          display: none;
+        }
+      }
+      @media (max-width: 560px) {
+        #onFoot:not([hidden]) {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        #actions {
+          left: auto;
+          right: var(--margin);
+          transform: none;
+        }
+        body.free #mini {
+          display: none;
+        }
+        #tools button,
+        #sky select,
+        #sky button {
+          font-size: 11px;
+          padding: 2px 5px;
+        }
+        #where,
+        #sky {
+          gap: 4px;
+        }
+      }
+      @media (max-height: 520px) {
+        #sky,
+        #where {
+          top: calc(var(--top) + 4px);
+          gap: 3px;
+        }
+        #location,
+        #visibility {
+          display: none;
+        }
+        #tools button,
+        #sky button,
+        #sky select {
+          font-size: 11px;
+          min-height: 30px;
+          padding: 2px 6px;
+        }
+        #tools .row {
+          margin-bottom: 3px;
+        }
+        #tools small {
+          font-size: 10px;
+        }
+        #mini {
+          max-width: 83px;
+        }
+        #damage {
+          max-width: 31vw;
+        }
+      }
+      #playRun {
+        background: #bfdfb1;
+        color: #16251b;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        min-height: 34px;
+      }
+      #habitat {
+        max-width: 26ch;
+        opacity: 0.82;
+      }
+      #voyage {
+        position: absolute;
+        top: max(12px, env(safe-area-inset-top));
+        left: max(12px, env(safe-area-inset-left));
+        width: min(382px, calc(100vw - 24px));
+        padding: 9px 11px 10px;
+        background: #0b1519e5;
+        border: 1px solid #82958b6b;
+        z-index: 8;
+      }
+      #itinerary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      #itinerary select {
+        padding: 0 3px;
+        min-height: 30px;
+        font-size: 12px;
+      }
+      #itinerary #crossingSite {
+        flex: 1;
+        min-width: 0;
+        color: #c5e6bc;
+      }
+      #control {
+        background: #c5e6bc;
+        color: #14241c;
+        font-weight: 600;
+      }
+      #voyage .row {
+        gap: 4px;
+      }
+      #voyage small {
+        white-space: nowrap;
+      }
+      #wayline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        font:
+          14px DM,
+          monospace;
+      }
+      #voyage button {
+        padding: 4px 7px;
+        font-size: 13px;
+        flex: auto;
+        min-width: 0;
+      }
+      #trail {
+        margin: 9px 0;
+        height: 3px;
+        background: #52605a;
+      }
+      #travelBar {
+        height: 100%;
+        background: #bfdfb1;
+      }
+      #returnControls {
+        display: none;
+        position: absolute;
+        z-index: 9;
+        bottom: 10px;
+        right: 10px;
+      }
+      body.crossing :is(header, #where, #sky, #caption, #mini, #actions, #pad, footer, #shade, #reveal, #sight) {
+        display: none !important;
+      }
+      body.crossing.cleanRun #voyage {
+        display: none;
+      }
+      body.crossing.cleanRun #returnControls {
+        display: block;
+        opacity: 0.28;
+      }
+      #flood {
+        color: #e9b992;
+      }
+      @media (max-height: 490px) {
+        #habitat {
+          display: none;
+        }
+        #where,
+        #sky {
+          gap: 2px;
+        }
+        #playRun {
+          min-height: 26px;
+        }
+      }
+      @media (max-height: 480px) {
+        #voyage {
+          padding: 5px 8px;
+          top: 5px;
+        }
+        #voyage button {
+          min-height: 30px;
+        }
+        #itinerary {
+          margin-bottom: 5px;
+        }
+        #trail {
+          margin: 5px 0;
+        }
+      }
+      @media (max-width: 400px) {
+        #voyage button {
+          letter-spacing: 0;
+          padding: 3px 4px;
+        }
+        #wayline,
+        #voyage button {
+          font-size: 11px;
+        }
+        #voyage {
+          padding: 8px;
+        }
+      }
+    </style>
   </head>
   <body>
     <dialog id="specimen" aria-labelledby="plantName">
@@ -700,26 +891,39 @@ body.crossing.cleanRun #returnControls {display:block;opacity:.28}
       <section id="voyage" hidden>
         <div id="itinerary">
           <select id="crossingSite" aria-label="Choose a planet and crossing"></select>
-          <select id="tripQuality" aria-label="Render scale"><option value="auto">Auto</option><option value="eco">Low power</option><option value="full">Full</option></select>
+          <select id="tripQuality" aria-label="Render scale">
+            <option value="auto">Auto</option>
+            <option value="eco">Low power</option>
+            <option value="full">Full</option>
+          </select>
         </div>
         <div id="wayline"><strong id="leg"></strong> <small id="odometer"></small></div>
         <div id="trail"><div id="travelBar"></div></div>
-        <div class="row"><button id="control">Take control</button><button id="rest">Pause</button><button id="tripSound">Sound off</button><button id="wide">Hide</button></div>
-      </section><button id="returnControls">Show controls</button>
+        <div class="row">
+          <button id="control">Take control</button><button id="rest">Pause</button
+          ><button id="tripSound">Sound off</button><button id="wide">Hide</button>
+        </div>
+      </section>
+      <button id="returnControls">Show controls</button>
       <div id="shade"></div>
       <div id="where">
         <small id="location"></small><small id="habitat"></small>
-<button id="playRun" hidden>Play crossing</button>
+        <button id="playRun" hidden>Play crossing</button>
         <div id="tools">
-          <div class="row"><button id="walk" aria-pressed="false">Walk</button>
-            <button id="test" class="fire">Test damage</button></div>
+          <div class="row">
+            <button id="walk" aria-pressed="false">Walk</button> <button id="test" class="fire">Test damage</button>
+          </div>
           <div id="soldier" hidden>
-              <div class="row"><button id="vehicle" title="F">Call Panther</button><button id="gun" title="K">Holster</button>
-              <button id="aim" title="Right click or X">Aim</button></div>
-              <div id="inCar" class="row" hidden><button id="cockpit" title="V">Chase</button><button id="recover" title="R">Recover</button></div>
-              <small id="status"></small>
+            <div class="row">
+              <button id="vehicle" title="F">Call Panther</button><button id="gun" title="K">Holster</button>
+              <button id="aim" title="Right click or X">Aim</button>
             </div>
-            <div id="charges" hidden>
+            <div id="inCar" class="row" hidden>
+              <button id="cockpit" title="V">Chase</button><button id="recover" title="R">Recover</button>
+            </div>
+            <small id="status"></small>
+          </div>
+          <div id="charges" hidden>
             <div class="row">
               <button id="blast" class="fire">Blast</button><button id="shot">Shot</button
               ><button id="restore">Restore</button>
@@ -736,15 +940,27 @@ body.crossing.cleanRun #returnControls {display:block;opacity:.28}
           <option value=".95">Storm</option>
         </select>
         <select id="hour" aria-label="Sun position">
-          <option value="">Local light</option><option value="6.6">Dawn</option><option value="12">Noon</option>
-          <option value="17.5">Dusk</option><option value="22">Night</option><option value="cycle">Day cycle</option>
+          <option value="">Local light</option>
+          <option value="6.6">Dawn</option>
+          <option value="12">Noon</option>
+          <option value="17.5">Dusk</option>
+          <option value="22">Night</option>
+          <option value="cycle">Day cycle</option>
         </select>
         <small id="visibility"></small>
-        <div class="row"><button id="perf" title="P">FPS</button><select id="resolution" aria-label="Render scale"><option value="eco">Low power</option><option value="auto" selected>Auto</option><option value="full">Full</option></select></div>
+        <div class="row">
+          <button id="perf" title="P">FPS</button
+          ><select id="resolution" aria-label="Render scale">
+            <option value="eco">Low power</option>
+            <option value="auto" selected>Auto</option>
+            <option value="full">Full</option>
+          </select>
+        </div>
         <small id="meter" hidden>Measuring</small>
         <button id="record" hidden>Benchmark</button>
         <small id="result" hidden></small>
-        <button id="sound" aria-pressed="false">Sound off</button><button id="hold" aria-pressed="false">Hold weather</button>
+        <button id="sound" aria-pressed="false">Sound off</button
+        ><button id="hold" aria-pressed="false">Hold weather</button>
       </div>
       <svg id="sight" hidden width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
         <path d="M16 3v7m0 12v7M3 16h7m12 0h7" stroke="currentColor" stroke-width="2" />
@@ -758,11 +974,14 @@ body.crossing.cleanRun #returnControls {display:block;opacity:.28}
       </div>
       <canvas id="mini" width="240" height="240" role="button" tabindex="0" aria-label="Open the map"></canvas>
       <small id="loading" role="status">Preparing the land</small>
-      <div id="actions" hidden><div id="onFoot">
+      <div id="actions" hidden>
+        <div id="onFoot">
           <button id="run">Sprint</button><button id="jump">Jump</button><button id="skid">Slide</button>
-          <button id="trigger" class="fire">Fire</button></div><button id="brake">Brake</button>
+          <button id="trigger" class="fire">Fire</button>
         </div>
-        <div id="pad"><div id="stick"></div></div>
+        <button id="brake">Brake</button>
+      </div>
+      <div id="pad"><div id="stick"></div></div>
       <footer>
         <div class="row">
           <button id="prev" aria-label="Previous viewpoint">&lt;</button>
@@ -815,7 +1034,9 @@ body.crossing.cleanRun #returnControls {display:block;opacity:.28}
           <p id="detail"></p>
           <button id="focus" class="wide" disabled></button>
         </section>
-        <p id="flood" hidden role="status">Flooded route · taking the high road</p><small id="memory"></small><section id="journey">
+        <p id="flood" hidden role="status">Flooded route · taking the high road</p>
+        <small id="memory"></small>
+        <section id="journey">
           <div class="row">
             <button id="drive">Panther</button><button id="foot">On foot</button><button id="close"></button>
           </div>
