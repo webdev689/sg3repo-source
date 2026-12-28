@@ -270,7 +270,7 @@ function hall(c: Colony, { broken }: Lot) {
     for (let i = -2; i <= 2; i++) {
       const z = i * 3.3,
         u = s * (hw + 0.13);
-      box(s * (hw - 0.06), h / 2, z + 1.65, 0.5, h, 0.5, frame);
+      box(s * (hw - 0.06), h / 2, z + 1.65, 0.5, h + 0.02, 0.52, frame);
       box(s * (hw + 0.03), 3.8, z, 0.16, 3, 1.3, coal);
       if (!broken || c.rnd() < 0.3)
         quad(
@@ -286,8 +286,8 @@ function hall(c: Colony, { broken }: Lot) {
   // The porch between the door and the upper floor, and the clock over the upper window.
   box(0, DECK / 2, hd + 1.5, 7, DECK, 3, 0x5b4d3d);
   box(0, 3.06, hd + 1.4, 7.4, 0.26, 3.2, paint);
-  box(0, 3.2, hd + 2.9, 7.4, 0.5, 0.2, accent);
-  bar([0, h + 1.5, hd], [0, h + 1.5, hd + 0.3], 1.05, bone, 14);
+  box(0, 3.2, hd + 2.9, 7.42, 0.5, 0.22, accent);
+  bar([0, h + 1.5, hd + 0.02], [0, h + 1.5, hd + 0.3], 1.05, bone, 14);
   box(0, h + 1.9, hd + 0.34, 0.12, 0.8, 0.06, coal);
   box(0.24, h + 1.5, hd + 0.34, 0.6, 0.12, 0.06, coal);
   // The bell mast stands over the ridge, where the whole valley sees it.

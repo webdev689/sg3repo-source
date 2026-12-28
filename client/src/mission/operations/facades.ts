@@ -88,11 +88,12 @@ export function volume(
     if (open[s] === -1) continue; // The two wings of a tower share this interior passage.
     if (!open[s]) {
       // A party wall: bare, patched, with the outline of whatever once stood against it.
+      // Its patches stand clear of the real rooms' outer wall, which is laid 3 cm out from a row's own.
       if (level < 2 && y1 - y0 > 9) {
         const u = (hash(seed, s, 3) - 0.5) * L,
           h = 5 + hash(seed, s, 4) * 6;
-        f.pane(s, u - L * 0.42, u + L * 0.36, y0 + 0.1, Math.min(y1 - 1, y0 + h), 0.03, tone(wall, 0x3a3330, 0.3));
-        f.pane(s, -L * 0.9, -L * 0.62, y0 + 1, y1 - 1.4, 0.035, tone(wall, 0x22272a, 0.17));
+        f.pane(s, u - L * 0.42, u + L * 0.36, y0 + 0.1, Math.min(y1 - 1, y0 + h), 0.04, tone(wall, 0x3a3330, 0.3));
+        f.pane(s, -L * 0.9, -L * 0.62, y0 + 1, y1 - 1.4, 0.045, tone(wall, 0x22272a, 0.17));
       }
       continue;
     }
@@ -221,7 +222,7 @@ export function balconies(level: Level, f: Walls, s: number, floors: number, loo
         continue;
       }
       f.slab(s, u, y + 0.68, 1.54, 4.4, 1.04, 0.1, front);
-      for (const e of [-1, 1]) f.slab(s, u + e * 2.16, y + 0.68, 0.8, 0.08, 1.04, 1.5, frame);
+      for (const e of [-1, 1]) f.slab(s, u + e * 2.15, y + 0.68, 0.8, 0.08, 1.04, 1.5, frame);
       f.slab(s, u, y + 1.24, 1.54, 4.5, 0.08, 0.16, trim);
       if (roll > 0.82) f.slab(s, u - 0.4, y + 0.84, 1.54, 2.2, 0.92, 0.18, roll > 0.91 ? look.accent : bone);
       else if (roll > 0.7) f.slab(s, u + 1.3, y + 0.6, 0.62, 0.9, 0.8, 0.7, roll > 0.76 ? 0x5a6a45 : steel);

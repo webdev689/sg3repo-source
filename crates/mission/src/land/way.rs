@@ -169,7 +169,7 @@ impl Way {
             if leads {
                 next[at] = u8::try_from(step).unwrap_or(NONE);
             }
-            leads
+            leads.then_some(1)
         });
     }
 
@@ -241,11 +241,6 @@ impl Land {
         self.along(&road.0, at, RADIUS)
     }
 
-    /// How much of a road is left to walk from here, metres.
-    pub(crate) fn left(&self, road: &Road, [x, z]: [f64; 2]) -> f64 {
-        f64::from(road.0.cost[self.nearest(x, z)].tenths()) * 0.1 * self.step
-    }
-
     /// Where a way leads from here a body with `pad` about it. Nothing where there is no way, or none left to go.
     /// Whoever is squeezed in where no sample can be walked to makes for the nearest all the same.
     fn along(&self, way: &Way, at: [f64; 2], pad: f64) -> Option<[f64; 2]> {
@@ -295,10 +290,7 @@ impl Land {
 
     /// How far it is by road from here, metres. Infinitely far where there is no way.
     pub(crate) fn by_road(&self, road: &Road, [x, z]: [f64; 2]) -> f64 {
-        match road.0.cost[self.nearest(x, z)].tenths() {
-            u32::MAX => f64::INFINITY,
-            tenths => f64::from(tenths) * 0.1 * self.step,
-        }
+        road.0.cost[self.nearest(x, z)].metres(self.step)
     }
 
     /// Opens the ways that whatever has broken since there were `before` stood across.
