@@ -17,7 +17,9 @@ the SG3 code to integrate, the fixtures to connect to the room and the reference
    [[Architecture]] and the rules (`01-Rules`).
 3. **Bring it into the session's branch**: `git fetch origin pull/<number>/head`, then `git merge FETCH_HEAD`, so its
    commits stay ChatGPT's. Its own branch is never pushed to. Once the integration merges, GitHub marks it merged as
-   its commits reach main, or else Claude closes it with a link to the integration.
+   its commits reach main, or else Claude closes it with a link to the integration. Where several are ready, all of
+   them come into the one branch, each by a merge of its own; one that is not ready is left out
+   ([[Pull Requests That Are Ready Go In Together]]).
 4. **Integrate it**, all in the same branch, keeping everything it brings intact: nothing of it is dropped, and none of
    its design is changed, as much of it is already established
    ([[ChatGPT Builds, and Claude Integrates Its Pull Requests]]).
@@ -37,8 +39,8 @@ the SG3 code to integrate, the fixtures to connect to the room and the reference
      ([[The Intro Stays Contained, and Its Systems Carry Over]]).
    - **Issues and bugs**: a review of the whole change, and tests of what it adds. A bug is fixed where the fix changes
      no design; where it would, Claude asks the owner.
-5. **One pull request** from the session's branch, done once `cargo xtask check` passes in CI on its head with
-   the latest `main` in it, and merged then, without asking ([[Claude Merges and Deploys Without Asking]]).
-   ChatGPT's head is fetched again just before, for a commit added since the first read. GitHub
-   marks ChatGPT's as merged with it, and the launcher and Discord show that one's patch notes, so ours lists only
-   what Claude added for players, never the same notes again ([[Patch Notes]]).
+5. **One pull request** from the session's branch, for all it brought in, done once `cargo xtask check` passes in CI
+   on its head with the latest `main` in it, and merged then, without asking
+   ([[Claude Merges and Deploys Without Asking]]). ChatGPT's head is fetched again just before, for a commit added
+   since the first read. GitHub marks ChatGPT's as merged with it, and the launcher and Discord show that one's patch
+   notes, so ours lists only what Claude added for players, never the same notes again ([[Patch Notes]]).
