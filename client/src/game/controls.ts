@@ -345,7 +345,7 @@ function look(shell: Shell, event: Move): void {
 }
 
 function fingerDown(shell: Shell, id: number, x: number, y: number): void {
-  const button = touchButtons().find((one) => {
+  const button = touchButtons(shell.orbitalsOpen).find((one) => {
     const [across, down] = spot(one);
     return hypot(across - x, down - y) < one[3] + 4;
   });

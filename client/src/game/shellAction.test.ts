@@ -492,6 +492,25 @@ test('Conquest supports all eight payloads on pad, keyboard and touch without th
   }
 });
 
+test('the open list of eight calls hides the touch buttons it covers, and gives them back as it shuts', () => {
+  const slots = [1, 2, 5, 4, 19, 12, 6, 9];
+  const brought = slots.map((slot) => ({ slot, id: pieceOf(slot)!.id, ready: true, wait: 0 }));
+  const support = orbitalState([true, true, true, true]);
+  for (const screen of [REF_SCREEN, screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] })]) {
+    const { shell } = shellAt('operation', { support, brought });
+    shell.touchMode = true;
+    painted(shell, screen);
+    const names = (open: boolean) => touchButtons(open).map(([name]) => name);
+    assert.ok(names(false).includes('FIRE') && names(false).includes('JUMP'));
+    for (const button of touchButtons(true))
+      assert.equal(orbitalHit(shell.run!, edges(screen), ...spot(button), true, true), null, button[0]);
+    assert.ok(names(true).includes('II') && !names(true).includes('FIRE') && !names(true).includes('JUMP'));
+    // Four calls or fewer end above the buttons, which all stay.
+    painted(shellAt('operation', { support, brought: brought.slice(0, 4) }).shell, screen);
+    assert.deepEqual(names(true), names(false));
+  }
+});
+
 test('disconnect while aiming after releasing D-pad up puts the beacon away instead of throwing on reconnect', () => {
   const support = orbitalState([false, true, false, false]);
   const brought = [{ slot: 2, id: 'supply', ready: true, wait: 0 }];

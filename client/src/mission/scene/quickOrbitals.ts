@@ -49,15 +49,21 @@ export function orbitalLayout(e: Edges, touch: boolean, slots: readonly number[]
   const right = 755 + e.r - (touch ? 46 : 0);
   // Every row is as wide as the longest name needs with its uses or its wait after it.
   const row = Math.max(160, ...slots.map((slot) => 83 + 6 * (pieceOf(slot)?.name.length ?? 0)));
-  return {
-    right,
-    left: right - row,
-    row,
-    top: 12 + e.t,
-    ...orbitalTabSize(touch),
+  const top = 12 + e.t,
+    tab = orbitalTabSize(touch),
     // The weapon needs its full 28 rows. The input target follows the visible plate.
-    stride: touch || (slots.length <= 4 && slots.includes(1)) ? 32 : 23,
-  };
+    stride = touch || (slots.length <= 4 && slots.includes(1)) ? 32 : 23;
+  const bottom = top + tab.height + stride * slots.length + (slots.length > 4 ? fieldGap : 0);
+  return { right, left: right - row, row, top, ...tab, stride, bottom };
+}
+
+/** Whether the open list covers the button at (x, y) on a touch screen. Only one with Conquest's field support in it
+ *  comes down as far as the buttons, and takes the taps there. */
+export function orbitalsCover(run: State, e: Edges, x: number, y: number, radius: number): boolean {
+  const slots = orbitalSlots(run);
+  if (slots.length <= 4) return false;
+  const { left, right, bottom } = orbitalLayout(e, true, slots);
+  return x + radius > left && x - radius < right && y - radius < bottom;
 }
 
 export function orbitalHit(
@@ -70,16 +76,15 @@ export function orbitalHit(
 ): number | 'tab' | null {
   const slots = orbitalSlots(run);
   if (!slots.length) return null;
-  const { right, left, top, width, height, stride } = orbitalLayout(e, touch, slots);
+  const { right, left, top, bottom, width, height, stride } = orbitalLayout(e, touch, slots);
   if (y < top || x >= right) return null;
   if (y < top + height && x >= right - width) return 'tab';
-  if (!open || x < left) return null;
+  if (!open || x < left || y >= bottom) return null;
   let u = y - (top + height);
   if (slots.length > 4 && u >= 4 * stride) {
     if (u < 4 * stride + fieldGap) return 0;
     u -= fieldGap;
   }
-  if (u < 0 || u >= stride * slots.length) return null;
   return u % stride < 2 ? 0 : (slots[Math.floor(u / stride)] ?? 0);
 }
 
