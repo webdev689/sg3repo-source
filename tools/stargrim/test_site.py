@@ -46,7 +46,15 @@ class SiteTests(unittest.TestCase):
                      "launcher/bulletins.js"]:
             (self.root / name).write_bytes(b"test")
         (self.root / "film/hold-the-signal.vtt").write_text("WEBVTT\n\n00:00.000 --> 00:01.000\nTest")
-        (self.root / "index.html").write_text("2 regions across 2 planets")
+        (self.root / "index.html").write_text('<script src="field.js"></script>2 regions across 2 planets')
+        (self.root / "field.js").write_text("test")
+        (self.root / "launcher/index.html").write_text('<script src="../field.js"></script>')
+        for key in ("ship", "harbor", "search", "ice"):
+            (self.root / f"film/{key}-r1.mp4").write_bytes(b"film")
+            (self.root / f"film/{key}-r1.jpg").write_bytes(b"poster")
+            (self.root / f"film/{key}-r1.vtt").write_text("WEBVTT\n\n00:00.000 --> 00:01.000\nFilm")
+        for key in ("crew", "defense", "front", "support", "return", "crimson", "jovian", "saturn", "dorset"):
+            (self.root / f"film/{key}-r1.jpg").write_bytes(b"still")
         (self.root / "film/planets.json").write_text('[{"regions": ["a"]}, {"regions": ["b"]}]')
         kit = self.root / "Stargrim-Press-Kit.zip"
         with ZipFile(kit, "w") as archive:
@@ -72,8 +80,23 @@ class SiteTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing"):
             check_site.check(self.root)
 
+    def test_missing_chapter_still(self):
+        (self.root / "film/return-r1.jpg").unlink()
+        with self.assertRaisesRegex(ValueError, "return-r1"):
+            check_site.check(self.root)
+
+    def test_missing_captions(self):
+        (self.root / "film/ice-r1.vtt").write_text("WEBVTT")
+        with self.assertRaisesRegex(ValueError, "Missing captions for ice"):
+            check_site.check(self.root)
+
+    def test_launcher_disconnected(self):
+        (self.root / "launcher/index.html").write_text('<script src="other.js"></script>')
+        with self.assertRaisesRegex(ValueError, "Launcher is missing"):
+            check_site.check(self.root)
+
     def test_outdated_copy(self):
-        (self.root / "index.html").write_text("12 regions across 2 planets")
+        (self.root / "index.html").write_text('<script src="field.js"></script>12 regions across 2 planets')
         with self.assertRaisesRegex(ValueError, "disagree"):
             check_site.check(self.root)
 

@@ -3,6 +3,7 @@ type: system
 status: live
 code:
   - site/index.html
+  - site/field.js
   - site/page.js
   - site/gameplay.js
   - site/universe.js
@@ -23,13 +24,19 @@ code:
 gameplay, its universe, its factions and its media, and says where its development stands, with the game itself at
 `/play/` ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]).
 
-- **Its code is in `site/`**, plain HTML, CSS and scripts with no build step. Its four scripts load in order and share
+- **Its code is in `site/`**, plain HTML, CSS and scripts with no build step. Its five scripts load in order and share
   what each declares at its top, so the lint reads them without types, as ChatGPT wrote them.
-- **Its media** come from two verified packs kept outside git ([[Checking the Stargrim Builds]]). The deploy stages
-  `website-v2`, overlays `signal-r2` and puts the tracked page code over the originals ([[Deploying]]). The second
-  pack contains Hold the Signal, English captions, key art, stills and a replacement press kit. Intake joins four
-  parts from a pinned revision of `assets/hold-the-signal-r2` and verifies the complete ZIP against volume 17.
+- **Its media** come from three verified packs kept outside git ([[Checking the Stargrim Builds]]). The deploy stages
+  `website-v2`, overlays `signal-r2` and `field-films-r1`, then overlays the tracked page code ([[Deploying]]).
+  The second pack contains Hold the Signal, English captions, key art, stills and a replacement press kit. Intake joins
+  four parts from a pinned revision of `assets/hold-the-signal-r2` and verifies the complete ZIP against volume 17.
   [[The Launcher]] reads the same film from `/film/`. Bring Them Home remains in the archive.
+- **The films** share `field.js` with [[The Launcher]]. The third pack contains From Ship to Field, Cold Harbor,
+  Search Four and The Ice House, their English captions and thirteen stills. The game tour supplies the five muted
+  mission excerpts and the four carbine jumps. The Ice House is marked as a preview with spoilers. Links of the
+  form `#watch/ship/109` cue a known film at a time in seconds. Playback waits for a click on a shared link.
+- **Latest updates** reads the first three entries of the launcher's deployed feed, including merged patch notes.
+  Missing feed data leaves the path to the launcher available. The page does not mark updates read.
 - **The atlas** uses the game’s overhead projection, territory boundaries, names and landing data. Each deploy
   builds `film/planets.json` with `atlas.mjs.in`. It shows geography only. The game owns the live front.
 - **The press library** lists downloads and their sizes in `files.json`. The deploy checks the staged files, previews,

@@ -37,6 +37,21 @@ def check(root):
                     images += 1
         if images != catalog["count"]:
             raise ValueError("Press kit count differs from files.json")
+    # A deployment must include the posters, captions and every still shown outside the press library.
+    if 'src="field.js"' not in asset("index.html").read_text(encoding="utf-8"):
+        raise ValueError("Website is missing the shared film catalogue")
+    asset("field.js")
+    if 'src="../field.js"' not in asset("launcher/index.html").read_text(encoding="utf-8"):
+        raise ValueError("Launcher is missing the shared film catalogue")
+    for key in ("ship", "harbor", "search", "ice"):
+        stem = f"film/{key}-r1"
+        asset(stem + ".mp4")
+        asset(stem + ".jpg")
+        cues = asset(stem + ".vtt").read_text(encoding="utf-8")
+        if not cues.startswith("WEBVTT") or " --> " not in cues:
+            raise ValueError("Missing captions for " + key)
+    for key in ("crew", "defense", "front", "support", "return", "crimson", "jovian", "saturn", "dorset"):
+        asset(f"film/{key}-r1.jpg")
     for suffix in ("mp4", "jpg", "vtt"):
         asset("film/hold-the-signal." + suffix)
     asset("sound/hold-the-signal.mp3")
@@ -50,7 +65,7 @@ def check(root):
     copy = asset("index.html").read_text(encoding="utf-8")
     if not count or not re.search(rf"\b{regions} regions across {count} planets\b", copy):
         raise ValueError("The website and the current campaign disagree on playable territory")
-    print(f"Verified {images} press images, shared trailer, music and {regions} regions on {count} planets.")
+    print(f"Verified {images} press images, four films, trailer, music and {regions} regions on {count} planets.")
 
 
 if __name__ == "__main__":

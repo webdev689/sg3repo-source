@@ -36,11 +36,15 @@ def stage(kit, target):
         for file in SOURCE.iterdir():
             if file.suffix in {".html", ".css", ".js", ".json"} and file.is_file():
                 shutil.copyfile(file, pack / "dist" / file.name)
+        # The launcher and website share the same film catalogue at the site root.
+        shutil.copyfile(SOURCE.parent / "field.js", pack / "field.js")
         subprocess.run(["node", "check.mjs", "--sync"], cwd=pack, check=True)
         target.mkdir()
         try:
+            (pack / "field.js").rename(target / "field.js")
             (pack / "dist").rename(target / "launcher")
         except OSError:
+            (target / "field.js").unlink(missing_ok=True)
             target.rmdir()
             raise
 

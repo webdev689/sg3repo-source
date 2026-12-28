@@ -35,6 +35,7 @@ class LauncherTests(unittest.TestCase):
     def test_stage(self):
         launcher.stage(self.kit, self.target)
         self.assertEqual(self.run_checker.call_args.args[0], ["node", "check.mjs", "--sync"])
+        self.assertEqual((self.target / "field.js").read_bytes(), (launcher.SOURCE.parent / "field.js").read_bytes())
         dist = self.target / "launcher"
         self.assertEqual((dist / "art/test.png").read_text(), "fixture")
         self.assertEqual((dist / "index.html").read_bytes(), (launcher.SOURCE / "index.html").read_bytes())

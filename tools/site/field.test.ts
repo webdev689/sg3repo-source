@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const read = (file: string) => readFileSync(new URL('../../site/' + file, import.meta.url), 'utf8');
+interface Film {
+  id: string;
+  src: string;
+  captions: string;
+  poster: string;
+  seconds: number;
+  chapters: [number, string][];
+  spoilers?: boolean;
+}
+const page = { stargrimFilms: [] as Film[] };
+runInNewContext(read('field.js'), { window: page });
+const films = page.stargrimFilms;
+const feed = JSON.parse(read('launcher/dispatch.json')) as {
+  features: { id: string; tag: string }[];
+  notes: { id: string; film?: string; chapter?: string }[];
+};
+
+test('the launcher and website use one film catalogue and open only listed films', () => {
+  for (const [name, script, main] of [
+    ['index.html', 'field.js', 'gameplay.js'],
+    ['launcher/index.html', '../field.js', 'launcher.js'],
+  ] as const) {
+    const html = read(name);
+    assert.ok(html.includes('src="' + script + '"') && html.indexOf(script) < html.indexOf(main));
+    assert.match(read(name.replace('index.html', main)), /window\.stargrimFilms/);
+  }
+  assert.equal(films.length, 4);
+  assert.equal(new Set(films.map((film) => film.src)).size, films.length);
+  assert.deepEqual(
+    feed.features.map((story) => story.id),
+    Array.from(films, (film) => film.id),
+  );
+  assert.equal(films.find((film) => film.id === 'ice')?.spoilers, true);
+  assert.match(feed.features.find((story) => story.id === 'ice')?.tag ?? '', /spoilers/i);
+  for (const note of feed.notes) {
+    if (!note.film) continue;
+    const film = films.find((item) => item.id === note.film);
+    assert.ok(film, note.id);
+    if (note.chapter)
+      assert.ok(
+        film.chapters.some(([, title]) => title === note.chapter),
+        note.id,
+      );
+  }
+});
+
+test('every new film has ordered chapter jumps and a matching press download with captions', () => {
+  const press = JSON.parse(read('files.json')) as { groups: Record<string, [string, string, number, string][]> };
+  const downloads = press.groups['Video & motion'] ?? [];
+  for (const film of films) {
+    assert.equal(film.chapters.length, 6);
+    assert.equal(film.chapters[0]?.[0], 0);
+    let last = -1;
+    for (const [seconds, label] of film.chapters) {
+      assert.ok(seconds > last && seconds < film.seconds && label.trim(), film.id);
+      last = seconds;
+    }
+    for (const path of [film.src, film.captions]) {
+      const row = downloads.find(([, file]) => '/' + file === path);
+      assert.ok(row && row[2] > 0 && row[2] <= 25 * 1024 * 1024, path);
+      assert.equal('/' + row[3], film.poster);
+    }
+  }
+});

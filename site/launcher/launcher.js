@@ -175,7 +175,27 @@ const tabs = $('#tabs'),
   spotlight = $('#spotlight');
 // Current stills are shared with the website. Fall back to the verified launcher kit if one is missing.
 const trailer = '/film/hold-the-signal';
+const signal = {
+  id: 'signal',
+  title: 'Hold the Signal',
+  kind: 'Game trailer',
+  src: trailer + '.mp4',
+  poster: trailer + '.jpg',
+  captions: trailer + '.vtt',
+  seconds: 60,
+};
+// dispatch.json may refresh separately. It selects a known film by ID only.
+const library = [...(window.stargrimFilms || []).filter((item) => item.src !== signal.src), signal];
+function filmOf(story) {
+  return library.find((item) => item.id === (story.film || story.id));
+}
+function clock(v) {
+  return Number.isFinite(v) ? Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0') : '0:00';
+}
 function imageSource(item) {
+  if (['front', 'support', 'crew', 'defense', 'crimson'].includes(item.still)) return '/film/' + item.still + '-r1.jpg';
+  const clip = filmOf(item);
+  if (clip) return clip.poster;
   if (item.still === 'hold-the-signal') return trailer + '.jpg';
   if (['recruit', 'ember', 'contact', 'rescue', 'orbit', 'clash', 'ring'].includes(item.still))
     return '/film/' + item.still + '.jpg';
@@ -184,7 +204,7 @@ function imageSource(item) {
 function art(item, attributes = '') {
   return (
     '<img src="' +
-    imageSource(item) +
+    esc(imageSource(item)) +
     '" data-fallback="art/' +
     item.image +
     '" alt="" draggable="false" ' +
@@ -235,7 +255,9 @@ function renderFeatures() {
   hovered = false;
   focusHold = false;
   $('#plates').innerHTML = feed.features
-    .map((s, i) => art(s, 'class="plate" data-id="' + s.id + '" fetchpriority="' + (i ? 'low' : 'high') + '"'))
+    .map((s, i) =>
+      art(s, 'class="plate" data-id="' + s.id + '" fetchpriority="' + (i === slide ? 'high' : 'low') + '"'),
+    )
     .join('');
   tabs.innerHTML = feed.features
     .map(
@@ -251,7 +273,7 @@ function renderFeatures() {
         '<b>' +
         esc(s.short) +
         '</b>' +
-        (s.media === 'film' ? icon('circleplay') : '') +
+        (s.media === 'film' && filmOf(s) ? icon('circleplay') : '') +
         '<span class="timer"></span></button>',
     )
     .join('');
@@ -270,31 +292,41 @@ function showSlide(idx, focus = false) {
     if (focus && i === slide) el.focus({ preventScroll: true });
   });
   spotlight.setAttribute('aria-labelledby', 'tab-' + s.id);
-  spotlight.dataset.media = s.media;
-  $('#embers').classList.toggle('cool', s.id === 'return');
+  const filmEntry = s.media === 'film' && filmOf(s);
+  const media = !filmEntry && s.media === 'film' ? 'controls' : s.media;
+  spotlight.dataset.media = media;
+  $('#news').dataset.story = s.id;
+  $('#embers').classList.toggle('cool', ['return', 'ice', 'harbor'].includes(s.id));
   const extra = {
     trailer: ['circleplay', 'Watch trailer'],
     music: ['music', 'Play theme'],
     controls: ['controls', 'Controls'],
     film: ['book', 'First deployment'],
-  }[s.media];
+  }[media];
   spotlight.innerHTML =
     '<div class="feature"><div class="kicker">' +
-    esc(s.tag) +
-    (s.media === 'film' ? '<time datetime="PT1M">01:00</time>' : '') +
+    esc(filmEntry ? filmEntry.kind : s.tag) +
+    (filmEntry
+      ? '<time datetime="PT' + Math.round(filmEntry.seconds) + 'S">' + clock(Math.round(filmEntry.seconds)) + '</time>'
+      : '') +
     '</div><h1>' +
     esc(s.title[0]) +
     '<br><span>' +
     esc(s.title[1]) +
     '</span></h1><p>' +
     esc(s.text) +
-    '</p><div class="actions"><button class="action" id="primary">' +
-    icon(s.media === 'film' ? 'circleplay' : s.id === 'front' ? 'target' : 'file') +
-    esc(s.action) +
+    '</p><div class="actions"><button class="action" id="primary" aria-haspopup="dialog">' +
+    icon(filmEntry ? 'circleplay' : s.id === 'front' ? 'target' : 'file') +
+    esc(media === s.media ? s.action : s.guide || 'Read guide') +
     '</button>' +
-    (extra ? '<button class="ghost" id="extra">' + icon(extra[0]) + extra[1] + '</button>' : '') +
+    (extra
+      ? '<button class="ghost" id="extra" aria-haspopup="dialog">' +
+        icon(extra[0]) +
+        esc(filmEntry && s.guide ? s.guide : extra[1]) +
+        '</button>'
+      : '') +
     '</div></div>';
-  $('#primary').onclick = () => (s.media === 'film' ? openFilm() : openStory(s.article));
+  $('#primary').onclick = () => (filmEntry ? openFilm(filmEntry) : openStory(s.article));
   if (extra)
     $('#extra').onclick = () =>
       ({
@@ -305,13 +337,14 @@ function showSlide(idx, focus = false) {
         },
         controls: () => openSettings('controls'),
         film: () => openStory(s.article),
-      })[s.media]();
+      })[media]();
   start = 0;
   runClock();
   $('#count').innerHTML = '<b>' + String(slide + 1).padStart(2, '0') + '</b> / ' + String(total).padStart(2, '0');
 }
 function syncRotation() {
   const auto = $('#auto');
+  spotlight.setAttribute('aria-live', playing ? 'off' : 'polite');
   auto.title = game.steady ? 'Reduced motion is on' : playing ? 'Pause carousel' : 'Resume carousel';
   auto.disabled = game.steady;
   auto.setAttribute('aria-label', auto.title);
@@ -320,13 +353,15 @@ function syncRotation() {
 }
 $('#auto').onclick = () => {
   playing = !playing;
+  local.rotate = playing;
+  put(LOCAL, local);
   syncRotation();
 };
 $('#back').onclick = () => showSlide(slide - 1);
 $('#next').onclick = () => showSlide(slide + 1);
 tabs.onclick = (e) => {
   const b = e.target.closest('button');
-  if (b) showSlide(+b.dataset.slide);
+  if (b && +b.dataset.slide !== slide) showSlide(+b.dataset.slide);
 };
 for (const area of [spotlight, tabs]) {
   area.onpointerenter = (e) => {

@@ -61,7 +61,13 @@ function openPage() {
   const net = { made: 0, answer: (image: Part): Promise<void> => (image.naturalWidth = 1) && Promise.resolve() };
   const place = { innerHeight: 1000, innerWidth: 1600, scrollY: 0, location: { hash: '' }, scrollHeight: 5000 };
   const all = (selector: string) =>
-    selector === '#nav a' ? links : selector === '.views button' ? views : selector === '.sky' ? scenes.children : [];
+    selector === '#nav a, #install'
+      ? links
+      : selector === '.views button'
+        ? views
+        : selector === '.sky'
+          ? scenes.children
+          : [];
   const page: Record<string, unknown> = {
     matchMedia: () => ({ matches: true, addEventListener: () => undefined }),
     IntersectionObserver: class {
