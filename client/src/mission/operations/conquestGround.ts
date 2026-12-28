@@ -31,6 +31,6 @@ export function conquestGround(plan: ConquestPlan, seed: number, asked: XZ | nul
   out.whole(lane.length);
   for (const at of lane) out.point(at);
   out.finds([...finds, ...plan.containers]);
-  const land = ground.land(roundEdge(centre), parts, foundations(ground, plan.outposts));
-  return { region, parts, conquest: plan, drop, facing, land, orders: out.done() };
+  const field = ground.survey(roundEdge(centre), parts, foundations(ground, plan.outposts));
+  return { region, ...field, conquest: plan, drop, facing, orders: out.done() };
 }

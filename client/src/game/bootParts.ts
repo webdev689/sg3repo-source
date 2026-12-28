@@ -2,11 +2,43 @@
 // opening plays, as far as the film can spare the link, and the start waits for the rest of it.
 import { loadRescueCarry } from '../mission/crew/rescueCarry.ts';
 import { Arms, Crew, Hostiles, Raum } from '../mission/scene/elsewhere.ts';
+import type { Film } from '../mission/scene/frame.ts';
 import { prepareWrist } from '../mission/scene/wristArt.ts';
 import { artPicture } from '../mission/fetch.ts';
 import { artAtOnce } from '../platform/fetchArt.ts';
 import { loadedFaces } from '../platform/fonts.ts';
-import { loadMission } from '../rules/mission.ts';
+import type { FilmSaid, Prefs } from '../platform/messages.ts';
+import { defaultVolume } from '../platform/preferences.ts';
+import { loadMission, type MissionOptions } from '../rules/mission.ts';
+
+/** The settings before the page says its own: the reference's. */
+export const FIRST_PREFS: Prefs = {
+  steady: false,
+  assist: true,
+  story: false,
+  volume: defaultVolume,
+  sens: 1,
+  saver: false,
+};
+
+/** The settings the rules read. */
+export const optionsOf = ({ assist, story, steady }: Prefs): MissionOptions => ({ assist, story, steady });
+
+/** The file a room kept, as it is read: one that is no JSON is none. */
+export function fileIn(saved: string | null): unknown {
+  try {
+    return JSON.parse(saved ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+/** The title film as the 2D layer reads it: before the page shows a picture, not yet ready, so the poster shows. */
+export const filmOf = (film: FilmSaid | null, poster: ImageBitmap): Film => ({
+  readyState: film?.frame ? film.readyState : 0,
+  currentTime: film?.currentTime ?? 0,
+  image: film?.frame ?? poster,
+});
 
 /** How many files come at a time beside the opening's film: two of an even link's three shares, and the film's lead is
  *  watched the while. */

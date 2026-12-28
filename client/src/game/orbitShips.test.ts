@@ -145,7 +145,7 @@ test('a player given another place has the whole sky laid out from it at once', 
 
 test('names hang over the vessels the windows show, and the menu lists everyone aboard them', async () => {
   const crew = [
-    { account: 'Ben', name: 'Harrow' },
+    { account: 'Ben', name: 'Harrow', level: 45, busy: true },
     { account: null, name: 'Vesper' },
   ];
   const { orbit, after, hidden } = deck({ place: 0, ships: [ship(1, 'Ben', { name: 'Rook', crew }), ship(2, 'Cal')] });
@@ -155,15 +155,20 @@ test('names hang over the vessels the windows show, and the menu lists everyone 
   const eye = [0, 1.6, -11.8] as const;
   const names = orbit.names(eye);
   assert.deepEqual(
-    names.map(({ name, title }) => [name, title]),
-    [['Harrow, Vesper', 'Rook']],
+    names.map(({ name, vessel, title }) => [name, vessel, title]),
+    [['Harrow, Vesper', 'Rook', undefined]],
   );
-  const { x, y, z } = names[0]!;
+  const { x, y, z, level, busy } = names[0]!;
+  assert.deepEqual([level, busy], [45, true]);
   const away = Math.hypot(x - eye[0], y! - eye[1], z - eye[2]);
   assert.ok(away > 8 && away < 38, 'near enough to be read, and behind those on deck');
   const crews = orbit.crews();
   assert.deepEqual(
-    crews.map(({ id, name, title, guest }) => [id, name, title, guest]),
+    crews.map((person) => !!person.busy),
+    [true, false, false],
+  );
+  assert.deepEqual(
+    crews.map(({ id, name, vessel, guest }) => [id, name, vessel, guest]),
     [
       ['@Ben', 'Harrow', 'Rook', undefined],
       ['#ship-1-1', 'Vesper', 'Rook', true],

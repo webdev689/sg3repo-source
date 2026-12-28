@@ -4,7 +4,7 @@ import type { FieldFront, FieldSite, WayOut } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { gold, ice, rect, red, text, white } from './draw.ts';
 import { ctx } from './frame.ts';
-import { stripPlate } from './strip.ts';
+import { stripRow } from './strip.ts';
 import { clock, far, type Prompt, type Seen } from './wayHud.ts';
 
 const actions = { rescue: 'Stabilize soldier', intel: 'Recover intel', escort: 'Start escort' } as const;
@@ -93,17 +93,16 @@ export function linePin(run: On, pad?: WayOut): Waypoint | undefined {
 }
 
 function message(label: string, detail: string, colour: string, progress = 0) {
-  ctx.save();
-  stripPlate(103, 73, 16);
-  rect(-101, 4, 2, 8, colour);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = '9.5px Space,sans-serif';
-  ctx.fillStyle = white;
-  ctx.fillText(label, -95, 11, detail ? 111 : 190);
-  if (detail) text(detail, 95, 11, 9.5, colour, 'right');
-  if (progress > 0) rect(-95, 13, 190 * progress, 1.5, colour);
-  ctx.restore();
+  stripRow(103, 73, 16, () => {
+    rect(-101, 4, 2, 8, colour);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '9.5px Space,sans-serif';
+    ctx.fillStyle = white;
+    ctx.fillText(label, -95, 11, detail ? 111 : 190);
+    if (detail) text(detail, 95, 11, 9.5, colour, 'right');
+    if (progress > 0) rect(-95, 13, 190 * progress, 1.5, colour);
+  });
 }
 
 export function lineStrip(run: On, pad?: WayOut) {

@@ -1,6 +1,7 @@
 // The 2D layer's few primitives and colours (`paint.js`), which the HUD, the vault's meter, the director and the
 // touch controls all draw with. The fade and the vignette cover the whole screen, as they covered the reference's view,
 // and the title's picture covers it, a soft copy filling what it leaves.
+import { fieldMotion } from '../hudMotion.ts';
 import { ctx, edge } from './frame.ts';
 import { clamp } from './shared.ts';
 
@@ -31,6 +32,22 @@ export function text(
   ctx.fillStyle = col;
   ctx.font = size + 'px ' + font + ', sans-serif';
   ctx.fillText(s, x, y);
+}
+
+/** A label above a vehicle or supplies. Only its opacity survives to the next projection. */
+export function groundLabel(key: string, name: string, x: number, top: number, showing: boolean) {
+  const wide = name.length * 6 + 16;
+  const y = Math.max(90 + edge.t, top);
+  const room = Math.min(x + wide / 2, edge.w - x + wide / 2, edge.h - y + 15);
+  if (room <= 0) return;
+  const alpha = fieldMotion.marker(key, showing, room);
+  if (!alpha) return;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  rect(x - wide / 2, y - 15, wide, 15, '#07131eef');
+  rect(x - wide / 2, y - 15, 2, 15, '#79f2d6');
+  text(name, x + 1, y - 4.4, 10, white, 'center');
+  ctx.restore();
 }
 
 /** The whole layer veiled in `col` by `f`. */

@@ -11,7 +11,9 @@ test('every route declares its method, path, who may ask, and its limits, as thi
   const shown = ROUTES.map((route) => [
     `${route.method} ${route.path}`,
     route.auth,
-    route.atCloudflare === null ? '' : `Cloudflare's ${route.atCloudflare} by address`,
+    route.atCloudflare === null
+      ? ''
+      : `Cloudflare's ${route.atCloudflare} by ${route.atCloudflare === 'chats' ? 'network' : 'address'}`,
     route.limits.map((limit) => `${limit.kind} by ${limit.by}: ${limit.most} in ${limit.window / 60_000} min`),
   ]);
   assert.deepEqual(shown, [
@@ -52,6 +54,8 @@ test('every route declares its method, path, who may ask, and its limits, as thi
     ['POST /v1/discord/finish', 'live', "Cloudflare's tokens by address", []],
     ['POST /v1/ticket', 'live', "Cloudflare's tokens by address", ['ticket by account: 900 in 60 min']],
     ['POST /v1/social', 'live', "Cloudflare's tokens by address", []],
+    ['POST /v1/chat', 'live', "Cloudflare's chats by network", []],
+    ['POST /v1/chat/report', 'live', "Cloudflare's tokens by address", ['report by account: 20 in 60 min']],
     ['GET /v1/war', 'live', "Cloudflare's tokens by address", []],
     ['POST /v1/council', 'live', "Cloudflare's tokens by address", ['council by account: 30 in 1 min']],
     ['POST /v1/orbit', 'live', "Cloudflare's tokens by address", []],
@@ -256,7 +260,7 @@ test('every route that reads a token is counted at Cloudflare by address first, 
     tokens: { limit: ({ key }: { key: string }) => (keys.add(key), Promise.resolve({ success: false })) },
     database: { ...database, prepare: (sql: string) => ((statements += 1), database.prepare(sql)) },
   });
-  for (const route of ROUTES.filter((each) => each.auth !== 'none')) {
+  for (const route of ROUTES.filter((each) => each.auth !== 'none' && each.atCloudflare !== 'chats')) {
     const slowed = await ask(route.method, route.path, { token: 'f'.repeat(64), from: '2001:db8:4c:1::1' });
     assert.deepEqual(
       [slowed.status, slowed.body['error']],
@@ -273,13 +277,15 @@ test('every route Cloudflare counts is counted by network too, once its address 
   const counts = new Map<string, number>();
   let statements = 0;
   const { database } = deps;
-  Object.assign(deps, {
-    networks: {
-      limit: ({ key }: { key: string }) => {
-        counts.set(key, (counts.get(key) ?? 0) + 1);
-        return Promise.resolve({ success: (counts.get(key) ?? 0) <= 2 });
-      },
+  const network = {
+    limit: ({ key }: { key: string }) => {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+      return Promise.resolve({ success: (counts.get(key) ?? 0) <= 2 });
     },
+  };
+  Object.assign(deps, {
+    networks: network,
+    chats: network,
     database: { ...database, prepare: (sql: string) => ((statements += 1), database.prepare(sql)) },
   });
   for (const route of ROUTES.filter((each) => each.atCloudflare !== null)) {
@@ -305,4 +311,13 @@ test("an ask Cloudflare's count by address refuses spends none of its network's"
   });
   assert.equal((await ask('POST', '/v1/guest')).status, 429);
   assert.equal(counted, 0);
+});
+
+test('open chat never spends the count everything else at its address shares', async () => {
+  const { ask, deps } = accounts();
+  const spent: string[] = [];
+  const count = (name: string) => ({ limit: () => (spent.push(name), Promise.resolve({ success: true })) });
+  Object.assign(deps, { tokens: count('tokens'), networks: count('networks'), chats: count('chats') });
+  await ask('POST', '/v1/chat', { token: 'f'.repeat(64) });
+  assert.deepEqual(spent, ['chats']);
 });

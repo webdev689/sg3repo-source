@@ -10,7 +10,7 @@ import { cos, sin } from '../scene/shared.ts';
 import { rig, skins } from './atlas.ts';
 import { travelPose } from './travelPose.ts';
 import { combat, combatPose, sightSample, travel } from './combat.ts';
-import type { FieldAtlas } from './fieldAtlas.ts';
+import type { FieldAtlas, FieldCell } from './fieldAtlas.ts';
 import { fieldGear } from './fieldGear.ts';
 import { heavyPose, holdSample, type Hold } from './heavySoldier.ts';
 import { ordnancePack } from './ordnancePack.ts';
@@ -50,7 +50,7 @@ function soldierPose(
 }
 
 /** A soldier's picture, which each one drawn keeps their own of. */
-export function fieldActor() {
+export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
   const image = canvas(width * 2, height * 2);
   const pen = image.getContext('2d')!;
   const pixels = pen.createImageData(image.width, image.height);
@@ -91,7 +91,9 @@ export function fieldActor() {
       dressed = key;
     }
     if (run.blade && run.gun && !f.kneel) {
-      sight = undefined;
+      sight = hold = undefined;
+      previous = '';
+      onCell?.(undefined);
       return (blade ??= bladeSoldier())(run, run.blade, f.look, kit.tone, steel, steady, boostPack, melee, g);
     }
     sight = sightSample(run, sight);
@@ -129,6 +131,7 @@ export function fieldActor() {
                   visibleHead,
                   dress,
                 );
+        onCell?.(sprite);
         fill(deck, (native) => {
           native.set(sprite.pixels);
           // The Ordnance Pack goes over the Boost Pack, which works under it.
@@ -155,6 +158,7 @@ export function fieldActor() {
           if ('atlas' in state && !isOwn(state.gun)) beltHilt(native, run, state);
         });
       } else {
+        onCell?.(undefined);
         const pose = fieldPose(rig, f);
         closeup(body(f.clip, f.frame, f.dir, pose), dst);
         pen.putImageData(pixels, 0, 0);
@@ -182,21 +186,12 @@ export function fieldActor() {
 
 /** Anchor the tracer directly at the native rig's barrel texel. Only
  * the presentation starts there. The authoritative ray stays on the room hit. */
-function socketPoint(p: { x: number; z: number }, base: number, yaw: number, [x, y]: readonly [number, number]): Point {
+export function socketPoint(
+  p: { x: number; z: number },
+  base: number,
+  yaw: number,
+  [x, y]: readonly [number, number],
+): Point {
   const side = (x + 0.5 - pivot[0]) * scale;
   return [p.x + side * cos(yaw), base + (pivot[1] + 0.5 - y) * scale, p.z + side * sin(yaw)];
-}
-
-/** Where the mouth of the gun is of a soldier whose boots are at `base`, in the picture of them seen from `side` that
- *  stands square to a lens at `yaw`. */
-export function muzzleOf(run: Run, base: number, side: number, yaw: number, steady: boolean): Point | undefined {
-  const pose = soldierPose(fieldFrame(run, side, steady), run, steady);
-  if (!pose) return undefined;
-  const socket =
-    'atlas' in pose
-      ? bankOf(pose).socket(pose.key, pose.clip, pose.dir, pose.step, pose.index)
-      : 'step' in pose
-        ? combat.socket(pose.gun, pose.clip, pose.dir, pose.step, pose.index)
-        : ('travel' in pose ? pose.travel : travel).socket(pose.gun, pose.clip, pose.dir, pose.index);
-  return socketPoint(run.p, base, yaw, socket);
 }

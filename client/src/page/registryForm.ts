@@ -1,3 +1,4 @@
+import { activeControl } from './pageMotion.ts';
 // A vessel's name and paint, asked in one form: as it is first commissioned, and again on the large screen aboard it,
 // which asks for the color and the texture of its inside as well.
 import { interiorCode, interiorOf, splitInterior } from '../platform/interiors.ts';
@@ -39,7 +40,7 @@ export function wireRegistry(
   const tell = (inside = false) => {
     clearTimeout(pending);
     pending = undefined;
-    if (input.isConnected) tried(registered(hullLettering(input.value)), inside);
+    if (activeControl(input)) tried(registered(hullLettering(input.value)), inside);
   };
   const tint = () => {
     const { paint, stripe } = liveryOf(code());

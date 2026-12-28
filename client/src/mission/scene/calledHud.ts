@@ -1,5 +1,6 @@
 // What the player reads in a vehicle that was called down: where the look and the gun point, how fast it goes and in
 // which gear, each of its four sides, its gun's heat or load, and what can be done about any of it.
+import { fieldMotion } from '../hudMotion.ts';
 import { beltLow, called, gunned, mountOf, type Mount, type Seat } from '../mount.ts';
 import { MASTIFF_RECHARGE, type RoamState, type VehicleState } from '../../rules/vehicles.ts';
 import { C } from '../arms/painter.ts';
@@ -201,6 +202,9 @@ function stance({ roam, braking }: Car, pace: number) {
 
 /** Its panel, where a soldier's weapon is on foot, and its gun's over it for whoever has that. */
 export function drivePanel(car: Car, ride: Seat | Mount) {
+  fieldMotion.draw(ctx, 'weapon', () => dash(car, ride));
+}
+function dash(car: Car, ride: Seat | Mount) {
   const pen = fieldPen(ctx, ARMORY),
     { bevel, box, text: write } = pen;
   const { x, foot, hub: wide } = fieldLayout(edge);
@@ -326,11 +330,15 @@ function advice(car: Car, ride: Seat): Parameters<typeof hint> | undefined {
 function knocks({ roam }: Car) {
   const [x, y] = [384 + edge.x, 266 + edge.y];
   if (roam.shows > 0) {
-    rect(x - 38, y - 12, 76, 16, '#07131ee0');
-    text(SIDES[roam.side]! + ' hit', x, y, 11, red, 'center');
+    const label = SIDES[roam.side]! + ' hit';
+    fieldMotion.draw(ctx, 'sideHit', () => {
+      rect(x - 38, y - 12, 76, 16, '#07131ee0');
+      text(label, x, y, 11, red, 'center');
+    });
   }
   const flown = since.up >= 0 ? run.t - since.up : run.t - since.down < FLOWN ? since.flew : 0;
-  if (flown > 0.35) text(`Air ${flown.toFixed(2)} s`, x, y + 15, 11, gold, 'center');
+  if (flown > 0.35)
+    fieldMotion.draw(ctx, 'airTime', () => text(`Air ${flown.toFixed(2)} s`, x, y + 15, 11, gold, 'center'), 4);
 }
 
 /** The display of whoever is in a called vehicle, whatever the mission. */

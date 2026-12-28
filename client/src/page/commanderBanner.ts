@@ -1,8 +1,13 @@
 // Pause v2 IDs never change. The picker and every banner use the same bare
 // 32px glyphs (16 columns, 10 liveries). Scenes are 192x48 in a 4x4 sheet.
+import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
+import type { Paused } from '../platform/messages.ts';
+import { RETURN_LABEL } from '../platform/missionAccess.ts';
+import { plainText } from './starfarerService.ts';
 import { artAt } from '../platform/art.ts';
-import { bannerIds, presets } from '../../../shared/crew/marketBanners.ts';
-export { bannerIds, presetId } from '../../../shared/crew/marketBanners.ts';
+import { founderMark } from './founderGlyph.ts';
+import { bannerIds, presets, founderGlyph } from '../../../shared/crew/marketBanners.ts';
+export { bannerIds, bannerId, presetId } from '../../../shared/crew/marketBanners.ts';
 
 export type BannerBook = { earned?: readonly number[]; selected?: number; equip?: (id: number) => void };
 export function bannerChoice(book?: BannerBook) {
@@ -18,6 +23,7 @@ export function personalBanner(
   owner: string,
   earned?: readonly number[],
   storage: () => Pick<Storage, 'getItem' | 'setItem'> = () => localStorage,
+  changed?: (glyph: number) => void,
 ): BannerBook {
   const key = bannerKey(owner);
   const book: BannerBook = { earned: earned ?? [], selected: 0 };
@@ -30,6 +36,7 @@ export function personalBanner(
   book.equip = (id) => {
     if (!bannerIds(earned).has(id)) return;
     book.selected = id;
+    changed?.(id);
     try {
       storage().setItem(key, String(id));
     } catch {
@@ -39,21 +46,51 @@ export function personalBanner(
   return book;
 }
 
+/** The running commander's choice survives a panel redraw even when the browser denies storage. */
+export function pausedBanner(
+  run: Pick<Paused, 'alias' | 'earnedGlyphs' | 'glyph'>,
+  crew: unknown,
+  storage: () => Pick<Storage, 'getItem' | 'setItem'>,
+  changed: (glyph: number) => void,
+) {
+  const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
+  const book = personalBanner(run.alias, grants, storage, changed);
+  if (run.glyph !== undefined) book.selected = bannerChoice({ ...book, selected: run.glyph });
+  return book;
+}
+
 export function design(id: number) {
-  const [name, palette, tint] = presets[id]!;
+  const founder = id === founderGlyph;
+  const scene = founder ? 2 : id;
+  const [name, palette, tint] = founder ? (['Founder', 0, '#392a1f'] as const) : presets[id]!;
   return {
     name,
-    css: `--mark-x:${(id * 100) / 15}%;--mark-y:${(palette * 100) / 9}%;--scene-x:${((id % 4) * 100) / 3}%;--scene-y:${(Math.floor(id / 4) * 100) / 3}%;--tint:${tint}`,
+    css: `--mark-x:${(scene * 100) / 15}%;--mark-y:${(palette * 100) / 9}%;--scene-x:${((scene % 4) * 100) / 3}%;--wing-x:${((scene % 4) * 200) / 7}%;--scene-y:${(Math.floor(scene / 4) * 100) / 3}%;--tint:${tint}`,
   };
 }
 export function fabric(id: number) {
   const { name, css } = design(id);
-  return `<div class="pFabric" style="${css}" role="img" aria-label="${name} banner"><i></i><b></b></div>`;
+  return `<div class="pFabric" style="${css}" role="img" aria-label="${name} banner"${id === founderGlyph ? ' data-founder' : ''}><span></span><i></i><b>${id === founderGlyph ? founderMark : ''}</b></div>`;
 }
 
-export function pauseHeader(location: string, time: string, key: string, book?: BannerBook, live = false) {
+export const liveLabel = (reading?: string | null) => (reading ? RETURN_LABEL + ' · ' + reading : 'Mission live');
+
+export function liveBadge(reading?: string | null) {
+  const status = reading ? ' data-return data-live' : ' data-live';
+  return `<strong class="pPaused"${status}>${plainText(liveLabel(reading))}</strong>`;
+}
+
+export function pauseHeader(
+  location: string,
+  time: string,
+  key: string,
+  book?: BannerBook,
+  live = false,
+  reading?: string | null,
+) {
+  const status = live ? liveBadge(reading) : '<strong class="pPaused">Paused</strong>';
   return `<header class="pHerald">${fabric(bannerChoice(book))}
- <img src="${artAt('pause/logo')}" alt="Stargrim"><strong class="pPaused"${live ? ' data-live>Mission live' : '>Paused'}</strong>
+ <img src="${artAt('pause/logo')}" alt="Stargrim">${status}
  <span class="pLocation">${location}</span><time aria-label="Mission time">${time}</time>
  <button id="continue">Resume${key ? '<kbd>' + key + '</kbd>' : ''}</button></header>`;
 }
@@ -61,14 +98,16 @@ export function pauseHeader(location: string, time: string, key: string, book?: 
 export function collection(book?: BannerBook) {
   const owned = bannerIds(book?.earned),
     choice = bannerChoice(book);
+  const show = [...presets.keys()];
+  if (owned.has(founderGlyph)) show.unshift(founderGlyph);
   return `<div class="ccCollection"><div class="ccSample">${fabric(choice)}<h3>Banner glyph</h3><span aria-live="polite" id="ccSelected">${design(choice).name}</span>
- <small>${owned.size === presets.length ? 'All unlocked' : 'Feats and Market'}</small></div>
- <div class="ccGlyphs" role="group" aria-label="Banner glyphs">${presets
-   .map((_entry, i) => {
+ <small>${owned.size} / ${show.length} unlocked</small></div>
+ <div class="ccGlyphs" role="group" aria-label="Banner glyphs" style="--marks:${show.length}">${show
+   .map((i) => {
      const { css, name } = design(i),
        available = owned.has(i),
        title = available ? name : name + ' · Locked';
-     return `<button type="button" data-glyph="${i}" style="${css}" aria-pressed="${choice === i}" aria-label="${title}" title="${title}"${available ? '' : ' disabled'}><i aria-hidden="true"></i></button>`;
+     return `<button type="button" data-glyph="${i}" style="${css}" aria-pressed="${choice === i}" aria-label="${title}" title="${title}"${available ? '' : ' disabled'}><i aria-hidden="true">${i === founderGlyph ? founderMark : ''}</i></button>`;
    })
    .join('')}</div></div>`;
 }
@@ -84,12 +123,34 @@ export const bannerStyle = `
 #pause .pFabric b,#pause .ccGlyphs button i{aspect-ratio:1;background:url(${artAt('pause/glyphs')}) var(--mark-x) var(--mark-y)/1600% 1000% no-repeat}
 #pause .pFabric b{left:.94em;top:9%;height:82%;z-index:1;filter:drop-shadow(.09em .14em 0 #0007)}
 #pause .pHerald .pLocation,#pause .pHerald .pPaused,#pause .pHerald time{text-shadow:0 1px 3px #010512,0 0 .5em #030715}
-/* The landscape occupies the actual gap between header controls. Its subject
-   spans pixels 108–185 of 192. Keep that part centered within the gap. */
-#pause .pHerald .pFabric{order:1;position:static;container-type:normal;flex:1 1 0;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;overflow:visible;background:none}
-#pause .pHerald .pFabric:before{background:var(--grain),linear-gradient(105deg,#06101e,var(--tint) 54%,#081321 84%);opacity:1}
-#pause .pHerald .pFabric i{position:relative;flex:none;width:min(218%,400cqh);height:auto;transform:translateX(-26%);mask-image:linear-gradient(90deg,transparent 36%,#000 56% 97%,transparent),linear-gradient(0deg,transparent,#000 6% 94%,transparent);mask-composite:intersect}
-#pause .pHerald .pLocation,#pause .pHerald time,#pause .pHerald #continue{order:2}
+/* A 192×48 scene has a sky on the left and its subject in the right half. Extend only
+   the sky to the edges and keep the subject in proportion at the center of the whole header. */
+#pause .pHerald .pFabric{--span:max(0px,calc(50% - 72cqh))}
+#pause .pHerald .pFabric>span{display:block;position:absolute;inset:0;pointer-events:none}
+#pause .pHerald .pFabric>span:before,#pause .pHerald .pFabric>span:after{
+ content:'';position:absolute;top:0;bottom:0;width:var(--span);
+ background:url(${artAt('pause/panoramas')}) var(--wing-x) var(--scene-y)/800% 400% no-repeat;
+ image-rendering:pixelated;opacity:.78;mask-image:linear-gradient(90deg,#000 calc(100% - 44cqh),transparent)
+}
+#pause .pHerald .pFabric>span:before{left:0}
+#pause .pHerald .pFabric>span:after{right:0;transform:scaleX(-1)}
+#pause .pHerald .pFabric i{right:50%;transform:translateX(25%);mask-image:linear-gradient(90deg,transparent 44%,#000 54% 94%,transparent)}
+#pause .pHerald .pFabric:after{
+ --thread:color-mix(in srgb,var(--tint) 50%,#edf5ff);
+ --hem:linear-gradient(90deg,var(--thread),transparent 45% 55%,var(--thread));
+ background:var(--hem) 0 95%/100% max(1px,2cqh) no-repeat,var(--hem) 0 5%/100% 1px no-repeat,
+ linear-gradient(90deg,#07112029,#06101d69 20%,transparent 43% 57%,#050b197a 82%,#050c154d),var(--grain);
+ box-shadow:inset 0 1px #fffcde2e,inset 0 -2px #070e19aa
+}
+#pause .pHerald .pFabric[data-founder]:after{--thread:#fcc16e}
+#pause .pHerald .pFabric:before{
+ inset:0;z-index:1;background:linear-gradient(90deg,var(--tint),transparent 43% 57%,var(--tint));
+ mix-blend-mode:screen;opacity:.5;mask-image:linear-gradient(0deg,#000,transparent 40% 63%,#000)
+}
+#pause .pFabric[data-founder] i,#pause .pFabric[data-founder]>span{filter:sepia(1) saturate(1.85) brightness(1.16)}
+#pause .pFabric[data-founder] b,#pause .ccGlyphs button i:has(svg){background:none}
+#pause .pFabric b svg,#pause .ccGlyphs button i svg{display:block;width:100%;height:100%}
+#pause .ccGlyphs button:has(svg){border-color:#b69456;background:linear-gradient(135deg,#61421b,#101a26 73%)}
 #pause .pHerald .pLocation{color:#deebf4}
 #pause .pHerald .pLocation b{color:#93abba}
 #pause .ccCollection{padding:.75em 1em 1em;background:var(--plate);border-top:1px solid #55687d}
@@ -101,7 +162,7 @@ export const bannerStyle = `
 #pause .ccCollection h3{font-size:1.37em}
 #pause #ccSelected{color:var(--gold);font:1em var(--small);text-transform:uppercase}
 #pause .ccCollection small{margin-left:auto}
-#pause .ccGlyphs{display:grid;grid-template-columns:repeat(16,1fr);gap:.33em}
+#pause .ccGlyphs{display:grid;grid-template-columns:repeat(var(--marks),1fr);gap:.33em}
 #pause .ccGlyphs button{aspect-ratio:1;box-shadow:var(--socket);background:#0a1523;border-color:#354759}
 #pause .ccGlyphs button i{height:88%;max-width:88%}
 #pause .ccGlyphs button[aria-pressed=true]{background:linear-gradient(#64482e,#272223);border-color:var(--gold);box-shadow:inset 0 -2px var(--gold),0 0 .65em #e9b57029}
@@ -121,13 +182,17 @@ export const bannerStyle = `
  #pause .pFabric b{left:.4em}
  #pause .pHerald .pPaused{display:none}
  #pause .pHerald img{margin-right:auto;width:8em}
- #pause .ccGlyphs{grid-template-columns:repeat(8,1fr)}
+ #pause .ccGlyphs{grid-template-columns:repeat(round(up,calc(var(--marks) / 2),1),1fr)}
  #pause .ccCollection .ccSample{flex-wrap:wrap;gap:.3em .75em;padding-left:4.5em}
  #pause .ccSample .pFabric i{right:0;top:50%;transform:translateY(-50%);height:clamp(9.5cqw,calc(52cqw - 11.8em),100%);mask-image:linear-gradient(90deg,transparent 33%,#000 56%),linear-gradient(0deg,transparent,#000 10% 90%,transparent);mask-composite:intersect}
  #pause .ccSample #ccSelected{font-size:.9em}
  #pause .ccSample .pFabric b{height:min(76%,3.35em);top:50%;transform:translateY(-50%)}
  #pause .ccCollection .ccSample small{width:100%;margin:0}
  #pause .ccCollection small{font-size:.72em}
+}
+@media(max-width:360px){
+ #pause .pHerald img{width:6.1em}
+ #pause .pHerald .pFabric i{right:48%}
 }
 @media(max-width:460px){
  #pause .pHerald time{display:none}

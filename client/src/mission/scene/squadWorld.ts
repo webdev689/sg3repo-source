@@ -4,7 +4,10 @@ import { memberIdentity } from '../../platform/fieldIdentity.ts';
 import type { Squadmate } from '../../rules/squad.ts';
 import { actor } from '../crew/body.ts';
 import { rig } from '../crew/atlas.ts';
-import { fieldActor, muzzleOf } from '../crew/fieldPlayer.ts';
+import { fieldActor, socketPoint } from '../crew/fieldPlayer.ts';
+import type { FieldCell } from '../crew/fieldAtlas.ts';
+import { barrelWay, Rotor } from '../crew/ordnanceView.ts';
+import type { Nozzle } from '../ordnance/stream.ts';
 import { plantedFeet, scale } from '../crew/fieldPose.ts';
 import { height, pivot, width } from '../crew/native.ts';
 import { recovery } from '../crew/recovery.ts';
@@ -31,7 +34,11 @@ const tracer = '#a9efe4';
 
 /** One soldier's own pictures, and when they last went down or got up. */
 class Figure {
-  readonly stands = fieldActor();
+  readonly rotor = new Rotor();
+  cell: FieldCell | undefined;
+  readonly stands = fieldActor((cell) => {
+    this.cell = cell;
+  });
   private readonly lies = actor();
   private shown = '';
   private down = false;
@@ -88,18 +95,24 @@ function place(picture: Picture, x: number, base: number, z: number, afoot: bool
 }
 
 /** What moves the player's own soldier moves a squadmate's picture as well. */
-function asRun(mate: Squadmate): Run {
+function asRun(mate: Squadmate, rotor: Rotor): Run {
   const { blade, heavy, ...rest } = run;
   void [blade, heavy];
   const { p, gun, armory, action, act, aim, sprint, trace } = mate;
   const own = { ...(mate.blade && { blade: mate.blade }), ...(mate.heavy && { heavy: mate.heavy }) };
   const { most, ...body } = p;
   void most;
-  return { ...rest, ...own, p: { ...run.p, ...body }, gun, armory, action, act, aim, sprint, trace } as Run;
+  const phase = rotor.sample(mate, run.t);
+  const ammo = gun === 'Gatling' ? { ...run.ammo, Gatling: phase } : run.ammo;
+  const soldier = { p: { ...run.p, ...body }, gun, armory, action, act, aim, sprint, trace, ammo };
+  return { ...rest, ...own, ...soldier } as Run;
 }
 
+const jets = new Map<number, Nozzle>();
+
 function standing(mate: Squadmate, look: Look, aid: Treatment | undefined) {
-  const state = asRun(mate),
+  const figure = figureOf(mate.slot);
+  const state = asRun(mate, figure.rotor),
     { p, trace } = state,
     { steady } = prefs;
   const { x, z } = plantedFeet(state, aid);
@@ -110,12 +123,20 @@ function standing(mate: Squadmate, look: Look, aid: Treatment | undefined) {
   const base = afoot ? max(relief(x, z, feet), above) : above;
   const floor = afoot ? base : floorUnder(x, base, z);
   const angle = sideFrom(g.cam, x, z);
-  const picture = figureOf(mate.slot).stands(state, look, steady, false, angle, g, aid);
+  const picture = figure.stands(state, look, steady, false, angle, g, aid);
   place(picture, x, base + 0.018, z, afoot, floor + 0.018);
+  const { cell } = figure;
+  if (!cell) return;
+  const press = mate.heavy?.press ?? 0;
+  const socket = (pixel: readonly [number, number]) => socketPoint({ x, z }, base + 0.018, g.cam.yaw, pixel);
+  const muzzle = socket(cell.muzzle);
+  if (mate.gun === 'Flamethrower' && mate.seat !== undefined && press > 0.05 && mate.action !== 'reload') {
+    const way = barrelWay(g.cam.yaw, angle, p, muzzle, cell.breech && socket(cell.breech));
+    jets.set(mate.seat, { at: muzzle, way, press });
+  }
   const age = trace ? run.t - trace.born : Infinity;
-  if (!trace || age >= 0.19) return;
-  const muzzle = muzzleOf(state, base + 0.018, angle, g.cam.yaw, steady);
-  if (muzzle) rifleTrail(g, muzzle, [trace.x, trace.y, trace.z], age, steady, muzzle, tracer);
+  if (!trace || trace.kind !== mate.gun || age < 0 || age >= 0.19) return;
+  rifleTrail(g, muzzle, [trace.x, trace.y, trace.z], age, steady, muzzle, tracer);
 }
 
 function pair({ by, slot, action, carrier, lying: at }: Carry) {
@@ -135,7 +156,8 @@ const behind = (p: Parameters<typeof feetOf>[0]) => g.project(p.x, feetOf(p) + 1
 /** The squad, but for the player's own soldier, whom only a carry shows. */
 export function drawSquad() {
   const { squad, t } = run;
-  if (!squad) return;
+  jets.clear();
+  if (!squad) return jets;
   // Whoever is in a vehicle is inside it.
   const held = carries(run),
     aboard = [...(run.conquest?.armour.crews ?? []).map(({ pad }) => pad), ...(run.seated ?? [])],
@@ -159,4 +181,5 @@ export function drawSquad() {
     const patient = lain.find((one) => one.fall?.by === slot && one.fall.state === 'revive');
     standing(mate, look, patient && { target: patient.p, age: patient.fall!.age });
   }
+  return jets;
 }

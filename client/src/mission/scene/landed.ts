@@ -5,10 +5,10 @@ import { isHeavy } from '../../rules/ordnance.ts';
 import { ordnanceArt, ordnanceIcon, packPicture } from '../arms/ordnanceArt.ts';
 import { heavySoldier } from '../crew/heavySoldier.ts';
 import { PIECE } from '../ordnance/clock.ts';
-import { rect, text, white } from './draw.ts';
-import { edge, g, prefs, run } from './frame.ts';
+import { groundLabel } from './draw.ts';
+import { g, prefs, run } from './frame.ts';
 import { soil } from './level.ts';
-import { max, sin } from './shared.ts';
+import { sin } from './shared.ts';
 import { suitLock } from './support.ts';
 import { transmatFX } from './transmat.ts';
 
@@ -36,14 +36,10 @@ export function drawLanded(): void {
 
 /** The name of each over it. */
 export function landedNames(): void {
-  if (run.aim > 0.5) return;
   for (const { slot, x, z, born } of run.landed ?? []) {
     const at = g.project(x, soil(x, z) + 1.62, z);
     if (run.t - born < NAMED || at.depth <= 0) continue;
     const { name } = pieceOf(slot)!;
-    const [wide, y] = [name.length * 6 + 16, max(90 + edge.t, at.y)];
-    rect(at.x - wide / 2, y - 15, wide, 15, '#07131eef');
-    rect(at.x - wide / 2, y - 15, 2, 15, '#79f2d6');
-    text(name, at.x + 1, y - 4.4, 10, white, 'center');
+    groundLabel('landed-' + slot + '-' + born, name, at.x, at.y, run.aim <= 0.5);
   }
 }

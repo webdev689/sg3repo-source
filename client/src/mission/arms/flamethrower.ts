@@ -36,7 +36,9 @@ interface Burning {
 export function drawTorch(board: Board, art: OrdnanceArt, at: Stand, s: WeaponState, gauges: Gauges): void {
   const { port, dx, dy, reload, fresh, time } = at;
   const { mag, commit } = guns['Flamethrower']!;
-  const { press = 0, lean = 0 } = s.heavy ?? {};
+  const { lean = 0 } = s.heavy ?? {};
+  // The pressure dies away over the start of a change, with the nozzle turned from what it burned.
+  const press = reload === undefined ? (s.heavy?.press ?? 0) : 0;
   const { needle, pilot, heat, burnt } = gauges;
   const left = (s.ammo ?? 0) / mag;
   // The glass on its shoulder is dry while no tank is seated; the other goes with the tank it is on.

@@ -1,5 +1,6 @@
 // The readout of the strikes a commander calls: a strip that says what each is doing and shows the vessel it comes
 // from, marks over who it can reach, a tag on the spot, the way out of it, and what it did.
+import { fieldMotion } from '../hudMotion.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { PIECE, strikes } from '../ordnance/clock.ts';
 import { broughtIcon } from '../../platform/ordnanceIcons.ts';
@@ -41,27 +42,34 @@ function strip(): void {
   const tone = cue.tone === 'red' ? red : gold;
   const piece = pieceOf(slot)!;
   const [x, y] = [269 + edge.x, 331 + edge.b];
-  rect(x, y, 230, HIGH, '#07121df0');
-  rect(x, y, 2, HIGH, tone);
-  rect(x + 5, y + 3, 50, 22, '#152034');
   const vessel = slot >= PIECE.beam ? vesselPicture() : null;
-  if (vessel) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x + 5, y + 3, 50, 22);
-    ctx.clip();
-    ctx.imageSmoothingEnabled = true;
-    // The hull is lit for the dark of a sky: twice over, it reads at this size.
-    ctx.drawImage(vessel, x + 0.6, y - 1, 61, 30.5);
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.drawImage(vessel, x + 0.6, y - 1, 61, 30.5);
-    ctx.restore();
-  } else broughtIcon(icons, piece.id, x + 22, y + 7, piece.tint);
-  text(piece.name.toUpperCase(), x + 61, y + 10.5, 8, smoke, 'left', 'Space');
-  text(state, x + 61, y + 22.5, 11.5, tone, 'left', 'Space');
-  if (left) text(left, x + 222, y + 20.5, 12, white, 'right');
-  rect(x + 2, y + HIGH - 3, 228, 3, '#2c3838');
-  rect(x + 2, y + HIGH - 3, 228 * clamp(full), 3, tone);
+  fieldMotion.draw(
+    ctx,
+    'support',
+    () => {
+      rect(x, y, 230, HIGH, '#07121df0');
+      rect(x, y, 2, HIGH, tone);
+      rect(x + 5, y + 3, 50, 22, '#152034');
+      if (vessel) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x + 5, y + 3, 50, 22);
+        ctx.clip();
+        ctx.imageSmoothingEnabled = true;
+        // The hull is lit for the dark of a sky: twice over, it reads at this size.
+        ctx.drawImage(vessel, x + 0.6, y - 1, 61, 30.5);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(vessel, x + 0.6, y - 1, 61, 30.5);
+        ctx.restore();
+      } else broughtIcon(icons, piece.id, x + 22, y + 7, piece.tint);
+      text(piece.name.toUpperCase(), x + 61, y + 10.5, 8, smoke, 'left', 'Space');
+      text(state, x + 61, y + 22.5, 11.5, tone, 'left', 'Space');
+      if (left) text(left, x + 222, y + 20.5, 12, white, 'right');
+      rect(x + 2, y + HIGH - 3, 228, 3, '#2c3838');
+      rect(x + 2, y + HIGH - 3, 228 * clamp(full), 3, tone);
+    },
+    5,
+  );
 }
 
 /** A gold mark over the head of each enemy in reach; corners round the one it is after. */
@@ -126,10 +134,10 @@ function marks(): void {
 }
 
 /** How far off the spot is, over it; for the beam, whether something stands over it. */
-function tag(): void {
+function tag(open: boolean): void {
   const { selected = 0, target, flight } = run.support ?? {};
   const spot = flight && strikes(flight.slot) ? flight : strikes(selected) ? target : null;
-  if (!spot || run.aim > 0.5) return;
+  if (!spot) return;
   const at = g.project(spot.x, soil(spot.x, spot.z) + 0.4, spot.z);
   if (at.depth <= 0) return;
   const covered = 'covered' in spot;
@@ -138,10 +146,15 @@ function tag(): void {
   const x = clamp(at.x, 60 + edge.l + wide / 2, 708 + edge.r - wide / 2);
   const y = clamp(at.y - 22, 88 + edge.t, 300 + edge.b);
   const tone = covered ? red : gold;
+  const alpha = fieldMotion.marker('strike', !open && run.aim <= 0.5);
+  if (!alpha) return;
+  ctx.save();
+  if (!covered) ctx.globalAlpha *= alpha;
   rect(x - wide / 2, y - 16, wide, 15, '#07131eef');
   rect(x - wide / 2, y - 16, 2, 15, tone);
   text(said, x + 1, y - 5.2, 9.5, white, 'center', 'Space');
   rect(x - 0.75, y, 1.5, 6, tone);
+  ctx.restore();
 }
 
 /** The name of the vessel the squad came down from, under it, when the player looks up at it. */
@@ -154,9 +167,13 @@ function name(): void {
   const wide = said.length * 6.4 + 14;
   if (at.depth <= 0 || at.x < wide / 2 + 4 || at.x > 764 + edge.r - wide / 2 || at.y < 76 || at.y > 370 + edge.b)
     return;
+  const room = min(at.x - wide / 2 - 4, 764 + edge.r - wide / 2 - at.x, at.y - 76, 370 + edge.b - at.y);
+  ctx.save();
+  ctx.globalAlpha *= fieldMotion.marker('vessel', true, room);
   rect(at.x - wide / 2, at.y, wide, 14, '#07131eef');
   rect(at.x - wide / 2, at.y, 2, 14, white);
   text(said, at.x + 1, at.y + 10.3, 9, white, 'center', 'Space');
+  ctx.restore();
 }
 
 const plate = (said: string, y: number, tone: string) => {
@@ -180,6 +197,7 @@ function escape(works: readonly StrikeWork[], y: number): boolean {
     risk = call;
   }
   if (!out) return false;
+  fieldMotion.forget('result');
   if (!risk && !prefs.steady && sin(run.t * 20) < -0.6) return true;
   plate(risk ? `GET CLEAR    ${risk.label}` : 'GET CLEAR', y, red);
   ctx.save();
@@ -208,20 +226,23 @@ function escape(works: readonly StrikeWork[], y: number): boolean {
 }
 
 /** What the player reads of a strike anyone called, over whatever else the strip says: who it is after, how far off the
- *  spot of their own is where it is `tagged`, and the way out of it. Says whether it tells them to get clear. */
-export function strikeWarnings(tagged = false): boolean {
+ *  spot of their own is where theirs is `read`, and the way out of it. Says whether it tells them to get clear. */
+export function strikeWarnings(read = false, open = false): boolean {
   marks();
-  if (tagged) tag();
+  if (read) tag(open);
   name();
   return escape(run.works ?? [], high());
 }
-/** Under the lowest strip that hangs from the compass. The strips are drawn later and would cover it. */
-const high = () => 98 + edge.t;
+/** Under the lowest strip that hangs from the compass, which is drawn later and would cover it. The warning to turn
+ *  back comes under this in its turn. */
+const high = () => Math.min(98 + edge.t, run.returnToArea ? 109 + edge.y : Infinity);
+// The escape arrow rotates 42 px below the plate's top, with an 18 px outline radius.
+export const strikeBottom = () => high() + 42 + 18;
 
 export function strikeHud(open: boolean, orbitalWrist: number, warned: boolean): void {
   if (warned) return void (orbitalWrist > 0.15 || strip());
   const result = strikeResult(own());
-  if (result && !open) plate(result.said, high(), result.hit ? gold : ice);
+  if (result && !open) fieldMotion.draw(ctx, 'result', () => plate(result.said, high(), result.hit ? gold : ice), -4);
   // Keep the dial clear during the handoff.
   if (orbitalWrist <= 0.15) strip();
 }

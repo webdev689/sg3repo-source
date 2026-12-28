@@ -19,7 +19,9 @@ pub enum Value {
 
 impl Value {
     /// The value under `key` of an object; none for any other value or a key it lacks.
+    // Share the lookup across the many keys read from inputs and saves, as the state writers do.
     #[must_use]
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn get(&self, key: &str) -> Option<&Self> {
         match self {
             Self::Object(pairs) => pairs.iter().rev().find(|(name, _)| name == key).map(|(_, value)| value),

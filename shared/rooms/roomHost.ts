@@ -21,6 +21,7 @@ export interface Socket {
 /** Whose a hello's ticket is: the account, its username (null for a guest, absent alone), and which of its commander
  *  slots it plays. */
 export interface Signed {
+  readonly glyphs?: readonly number[];
   readonly account: string;
   readonly name?: string | null;
   readonly slot: number;
@@ -256,7 +257,9 @@ export class RoomHost {
       if (!older) break;
       this.dismiss(older, CLOSES.elsewhere);
     }
-    const player = this.call(() => this.door.join(hello.options, saved, signed.name ?? null, signed.account));
+    const player = this.call(() =>
+      this.door.join(hello.options, saved, signed.name ?? null, signed.account, signed.glyphs),
+    );
     if (player === undefined) return;
     if (player === 0) return this.dismiss(socket, CLOSES.full);
     held.stopWaiting();

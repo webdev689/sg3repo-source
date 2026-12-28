@@ -1,9 +1,10 @@
 // The compass and wrist map share a visibility graph. Only the room defines the collision surfaces.
 // Stand-off corners keep a player following a marker from snagging a bulkhead or a live guardrail.
+import { atLine, throwLine } from '../demolition.ts';
 import type { Run } from '../run.ts';
 import { runs, section } from '../passages.ts';
 import { deckLevel } from '../wreck/incline.ts';
-import { bays } from './guidance.ts';
+import { airlockExit, airlockZ, bays, bow } from './guidance.ts';
 type State = Pick<Run, 'walls' | 'cover' | 'p'>;
 type Place = [number, number];
 type Box = [number, number, number, number, panelHeight?: number | undefined];
@@ -200,9 +201,9 @@ function breaker(run: State, start: Place, [x, z]: Place) {
     (w) => w.kind === 'frag' && w.broken < 0 && x < w.x && start[0] > w.x && Math.abs(z - w.z) <= w.d * 0.5,
   );
   if (!seal) return;
-  const line: Place = [seal.x + 5, seal.z];
+  const line: Place = [throwLine(seal), seal.z];
   const plate: Place = [seal.x, seal.z];
-  return { line, plate, ready: span(start, line) <= 1.23 && start[0] - seal.x >= 4.8 };
+  return { line, plate, ready: atLine(seal, ...start) };
 }
 
 function reusable(last: Origin & { path: Place[] }, { map, start, support }: Origin) {
@@ -211,14 +212,32 @@ function reusable(last: Origin & { path: Place[] }, { map, start, support }: Ori
   const moved = span(last.start, start);
   if (!moved) return true;
   const next = last.path[0];
+  // Rebuild immediately on passing a turn. Otherwise a cached marker just
+  // behind the pilot points back up the passage for as much as a full stride.
+  if (next && (next[0] - start[0]) * (next[0] - last.start[0]) + (next[1] - start[1]) * (next[1] - last.start[1]) <= 0)
+    return false;
   return moved < 0.25 && next && (!inBay(start, next) || clear(map.blocks, start, next, support));
 }
 
-/** Turns ahead, or an empty path when blocked. Outside the wreck the bearing is direct. */
+/** Turns ahead, or an empty path when blocked. */
 export function passage(run: State, x: number, z: number): Place[] {
   const end: Place = [x, z],
     start: Place = [run.p.x, run.p.z];
-  if (z < -53 || start[1] < -53) return [end];
+  // From behind the bow, walk clear before turning across the projecting machinery.
+  if (start[1] <= bow.rear && start[1] > bow.front && z <= bow.front) {
+    const crossing = start[0] + (x - start[0]) * ((bow.front - start[1]) / (z - start[1]));
+    const blocked =
+      Math.abs(start[0]) <= bow.inner ? Math.abs(crossing) > bow.inner : Math.sign(start[0]) * crossing < bow.flank;
+    if (blocked) return [[start[0], bow.front - 0.25], end];
+  }
+  // Leave the vault through its 4.26 m opening, even from a far corner.
+  if (z === airlockExit && start[1] > airlockZ) {
+    const crossing = start[0] * ((airlockZ - z) / (start[1] - z));
+    if (Math.abs(crossing) > 2.13) return [[Math.sign(crossing) * 1.9, airlockZ], end];
+  }
+  // The Vault objective lies past the collar, but the pilot can still
+  // backtrack through all four winding passages until the encounter begins.
+  if (z < airlockZ || start[1] < -53) return [end];
   const map = chart(run),
     origin = { map, start, support: footing(map.blocks, run.p) },
     seal = breaker(run, start, end),

@@ -1,5 +1,6 @@
 import {
   commanderTitles,
+  distinctions,
   firstCommanderLevel,
   lastCommanderLevel,
   levelReading,
@@ -10,9 +11,16 @@ import {
   type TitleList,
 } from '../../../shared/crew/commanderCareer.ts';
 
+/** Only authored colors enter markup, even when the name came from another player. */
+export function ribbon(name?: string) {
+  const title = distinctions.find((entry) => entry.name === name);
+  return title ? ` class="ccRibbon" style="--ribbon:${title.ink};--cloth:${title.field}"` : '';
+}
+
 export function titleCaption(list?: TitleList) {
   const id = list?.current ?? noTitle;
-  return `<span data-commander-title>${id === noTitle ? 'Commander' : commanderTitles[id]}</span>`;
+  const name = id === noTitle ? 'Commander' : commanderTitles[id];
+  return `<span data-commander-title${ribbon(name)}>${name ?? 'Commander'}</span>`;
 }
 
 const shown = (x: number) => x.toLocaleString('en-US');

@@ -204,11 +204,12 @@ export class Flames {
     steady: boolean,
     own: number,
     nozzle: Nozzle | undefined,
+    jets?: ReadonlyMap<number, Nozzle>,
   ): void {
     this.count = 0;
     const globs = fire?.globs ?? [];
     for (const seat of new Set([own, ...globs.map((glob) => glob[11] ?? 0)]))
-      stream(this.layer, globs, time, seat, seat === own ? nozzle : undefined, this.put);
+      stream(this.layer, globs, time, seat, seat === own ? nozzle : jets?.get(seat), this.put, seat !== own);
     for (const g of globs) {
       const [x = 0, y = 0, z = 0, , , , born = 0, seed = 0, , push = 0, loose = 0] = g;
       if (!loose) continue;

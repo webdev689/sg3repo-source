@@ -4,9 +4,9 @@ import type { FoundryFilm } from '../platform/foundry.ts';
 // starts, so nothing the page says before the game's code has loaded is lost.
 import { PROTOCOL } from '../../../generated/messages/ts/version.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
+import type { DiscordCame } from '../platform/accountMessages.ts';
 import {
   type Choice,
-  type DiscordCame,
   type FilmSaid,
   type MenuSaid,
   type Prefs,

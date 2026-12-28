@@ -1,5 +1,5 @@
 // The open sky belongs to the whole region. The room needs its heights even where a squad has no reason to go.
-import { backdropAxis } from './ecology.ts';
+import { backdropAxis } from './outerLand.ts';
 import { standsWhole, type FieldPart } from './fieldDamage.ts';
 import { gridOf, step } from './land.ts';
 import type { Region } from './regions.ts';

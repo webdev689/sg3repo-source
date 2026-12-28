@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { AccountSaid } from '../platform/messages.ts';
+import type { AccountSaid } from '../platform/accountMessages.ts';
 import { accountRows } from './accountPart.ts';
 import { recordKeys } from './menuKeys.ts';
 import { pausedCard } from './menuPauseText.ts';

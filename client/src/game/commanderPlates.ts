@@ -1,4 +1,5 @@
-import { commanderLevel } from '../../../shared/crew/commanderCareer.ts';
+import { UiMotion } from '../platform/uiMotion.ts';
+import { commanderLevel, distinctions } from '../../../shared/crew/commanderCareer.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 // Sol Court's live commanders. Residents, recruits and their levels never enter this list.
 import type { City } from '../gpu/raumData.ts';
@@ -21,10 +22,13 @@ export interface CommanderPresence {
   readonly id: string;
   readonly name: string;
   readonly level: number;
+  readonly busy?: boolean;
   /** Equipped banner, if supplied with the account's presence. */
   readonly glyph?: number;
   /** Display text of the earned title resolved by the room, absent when unequipped. */
   readonly title?: string;
+  /** A vessel label occupies the same space without claiming a title. */
+  readonly vessel?: string;
   readonly x: number;
   readonly z: number;
   /** How high their name hangs, metres, where that is not over their head. */
@@ -45,6 +49,7 @@ interface PlateHud {
   readonly avoid?: readonly { x: number; y: number; w: number; h: number }[];
   readonly textScale?: number;
   readonly touch?: boolean;
+  readonly steady?: boolean;
 }
 
 /** Never let controls, bidi overrides or invisible names pollute a one-line label.
@@ -123,9 +128,13 @@ function label(ctx: Ink, person: CommanderPresence, size: number, limit: number)
   const clean = commanderName(person.name);
   if (!clean) return;
   const name = fit(ctx, clean, size + 'px Barlow, sans-serif', space);
-  const titleSize = Math.max(9, Math.round(size * 0.63));
-  const caption = commanderName(person.title);
-  const title = caption ? fit(ctx, caption.toUpperCase(), titleSize + 'px DM, monospace', space) : null;
+  // Earned titles use the same condensed face and authored case as Commander ID.
+  // Vessel names share the tab but keep their instrument lettering.
+  const award = person.title !== undefined;
+  const titleSize = award ? Math.max(12, Math.round(size * 0.84)) : Math.max(9, Math.round(size * 0.63));
+  const caption = commanderName(person.title ?? person.vessel);
+  const face = award ? 'px Barlow, sans-serif' : 'px DM, monospace';
+  const title = caption ? fit(ctx, award ? caption : caption.toUpperCase(), titleSize + face, space) : null;
   const width = side + 17 + Math.ceil(Math.max(name.width, title?.width ?? 0));
   if (name.text === '…' || width > limit) return;
   return { name, ...(title ? { title } : {}), width, height: side + (title ? titleSize + 5 : 0), side };
@@ -134,6 +143,7 @@ function label(ctx: Ink, person: CommanderPresence, size: number, limit: number)
 interface Spot extends Label {
   person: CommanderPresence;
   distance: number;
+  room: number;
   opacity: number;
   left: number;
   bottom: number;
@@ -172,9 +182,11 @@ function paint(ctx: Ink, spot: Spot) {
     ctx.lineTo(edge, tab + 5);
     ctx.lineTo(edge, top);
     ctx.closePath();
-    ctx.fillStyle = '#0d1a24e6';
+    const ribbon = distinctions.find((entry) => entry.name === person.title);
+    ctx.fillStyle = ribbon ? ribbon.field + 'df' : '#0d1a24e6';
     ctx.fill();
-    ctx.fillStyle = accent;
+    ctx.fillStyle = ribbon?.ink ?? accent;
+    if (ribbon) ctx.fillRect(left + side, tab, 2, top - tab);
     ctx.font = title.font;
     ctx.fillText(title.text, words, (tab + top) / 2 + 0.5);
   }
@@ -186,7 +198,13 @@ function paint(ctx: Ink, spot: Spot) {
   ctx.font = Math.floor(side * (level === 100 ? 0.47 : 0.57)) + 'px DM, monospace';
   ctx.fillStyle = '#09121a';
   ctx.textAlign = 'center';
-  ctx.fillText(String(level), left + side / 2, middle + 0.5);
+  if (person.busy) {
+    // Three centred pixels stay legible even at the smallest badge size.
+    const dotSize = Math.max(2, Math.round(side / 8));
+    const x = Math.round(left + (side - dotSize) / 2);
+    const y = Math.round(middle - dotSize / 2);
+    for (let i = -1; i <= 1; i++) ctx.fillRect(x + i * dotSize * 2, y, dotSize, dotSize);
+  } else ctx.fillText(String(level), left + side / 2, middle + 0.5);
 }
 
 /** As on No Shores, the nearest keeps its anchor. A challenger has to pass it by a clear margin
@@ -211,12 +229,14 @@ function byDistance(spots: Spot[], previous: Map<string, number>) {
 interface Measured {
   name: string;
   title: string | undefined;
+  vessel: string | undefined;
   size: number;
   limit: number;
   label: Label;
 }
 
 export class CommanderPlates {
+  private readonly motion = new UiMotion();
   private readonly measured = new Map<string, Measured>();
   private readonly order = new Map<string, number>();
   private lifts = new Map<string, number>();
@@ -242,7 +262,9 @@ export class CommanderPlates {
       this.previousHeight = height;
       this.order.clear();
       this.lifts.clear();
+      this.motion.clear();
     }
+    this.motion.begin(time, hud.steady !== false);
     // Match raumDraw's vertical lens on wide screens and its horizontal limit on tablets.
     const focal = Math.min(height, (width * 9) / 16) / (2 * Math.tan(view.fov / 2));
     const [top = 0, right = 0, bottom = 0, left = 0] = hud.safe ?? [];
@@ -277,16 +299,18 @@ export class CommanderPlates {
       if (!(x >= left && x <= width - right && y >= ceiling && y <= floor + 5) || blocked(view, person, blocks))
         continue;
       let cached = this.measured.get(person.id);
+      const { title, vessel } = person;
       if (
         !cached ||
         cached.name !== person.name ||
-        cached.title !== person.title ||
+        cached.title !== title ||
+        cached.vessel !== vessel ||
         cached.size !== size ||
         cached.limit !== limit
       ) {
         const measured = label(ctx, person, size, limit);
         if (!measured) continue;
-        cached = { name: person.name, title: person.title, size, limit, label: measured };
+        cached = { name: person.name, title, vessel, size, limit, label: measured };
         this.measured.set(person.id, cached);
       }
       const box = cached.label;
@@ -294,6 +318,8 @@ export class CommanderPlates {
         ...box,
         person,
         distance,
+        // The whole badge must clear the ceiling. Its anchor alone can reach the other edges.
+        room: Math.min(x - left, width - right - x, y - 5 - box.height - ceiling, floor + 5 - y),
         lift: 0,
         bottom: Math.round(y - 5),
         left: Math.max(left + MARGIN, Math.min(Math.round(x - box.width / 2), width - right - MARGIN - box.width)),
@@ -328,8 +354,11 @@ export class CommanderPlates {
       };
       const natural = settle(spot.bottom);
       if (natural < minBottom) continue;
+      // Retain only opacity for visible players, never a position behind cover.
+      spot.opacity *= this.motion.marker(id, true, spot.room);
+      if (!spot.opacity) continue;
       const promoted = (this.order.get(id) ?? -1) > index && candidates.length === this.order.size;
-      const falling = promoted ? 0 : Math.floor(last * decay);
+      const falling = promoted || hud.steady ? 0 : Math.floor(last * decay);
       const eased = falling > spot.bottom - natural ? settle(spot.bottom - falling) : natural;
       const base = eased < minBottom || eased < spot.bottom - falling ? natural : eased;
       spot.lift = spot.bottom - base;
@@ -346,6 +375,7 @@ export class CommanderPlates {
     this.order.clear();
     candidates.forEach((spot, index) => this.order.set(spot.person.id, index));
     this.lifts = next;
+    this.motion.end();
     ctx.restore();
   }
 }

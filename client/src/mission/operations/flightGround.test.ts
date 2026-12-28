@@ -19,8 +19,18 @@ test('the flight survey carries the actual peaks and aerials beyond the Chain Ri
   });
   assert.ok(made.kind === 'conquest');
   const { region, land } = groundFor(made, null);
-  const { west, north, heights } = made.plan.ground;
-  const high = peaksOf(land, west, north);
+  const { heights, shut, side } = made.plan.ground;
+  // The mission header is six words, followed by signed centimetres and then one flag per sample. The land goes on
+  // past the mission's own square on every side.
+  const along = new DataView(land.buffer, land.byteOffset).getInt32(16, true),
+    margin = (along - side) / 2,
+    flags = land.subarray(24 + along ** 2 * 2, 24 + along ** 2 * 3);
+  assert.ok(margin > 0 && shut.includes(1), 'this survey must contain mountains');
+  for (const [id, kind] of shut.entries()) {
+    const flag = flags[(Math.floor(id / side) + margin) * along + (id % side) + margin]!;
+    assert.equal(flag & 9, kind === 1 ? 9 : Number(kind > 0), 'only a cliff permits a local foothold');
+  }
+  const high = peaksOf(land);
 
   // On the original departure this ridge was outside the playable survey. The summit inside it exceeds i16 cm.
   assert.ok(region.height(252, -292) > 380 && high(252, -292) >= region.height(252, -292));
@@ -42,11 +52,17 @@ test('the flight survey carries the actual peaks and aerials beyond the Chain Ri
   assert.equal(sky[33 * 66 + 32 + 2 + 29], 812);
 });
 
-function peaksOf(land: Uint8Array, west: number, north: number) {
-  const left = Math.floor(west / 16) * 16 - 512,
+function peaksOf(land: Uint8Array) {
+  const header = new DataView(land.buffer, land.byteOffset, 24),
+    west = header.getInt32(4, true) / 1000,
+    north = header.getInt32(8, true) / 1000,
+    step = header.getInt32(12, true) / 1000,
+    east = west + (header.getInt32(16, true) - 1) * step,
+    south = north + (header.getInt32(20, true) - 1) * step,
+    left = Math.floor(west / 16) * 16 - 512,
     top = Math.floor(north / 16) * 16 - 512,
-    w = Math.ceil((west + 800 + 512 - left) / 16),
-    h = Math.ceil((north + 800 + 512 - top) / 16);
+    w = Math.ceil((east + 512 - left) / 16),
+    h = Math.ceil((south + 512 - top) / 16);
   const start = land.length - w * h * 2;
   assert.equal(new TextDecoder().decode(land.subarray(start - 4, start)), 'AIR1');
   const view = new DataView(land.buffer, land.byteOffset + start, w * h * 2);
@@ -63,9 +79,8 @@ test('the flight grid covers the seeded tree crowns and inclined crystal tips in
     ] as const) {
       const made = survey({ at, kind: 'open', level: 1, day: 20_000, won: 1, cause: null });
       assert.ok(made.kind === 'open');
-      const { west, north } = made.plan.ground;
       const { land, region } = groundFor(made, null);
-      const high = peaksOf(land, west, north);
+      const high = peaksOf(land);
       let checked = 0;
       const check = (x: number, y: number, z: number) => {
         if (y <= region.height(x, z) + 15) return;

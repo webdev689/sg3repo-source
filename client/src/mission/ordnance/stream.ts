@@ -31,6 +31,29 @@ function stray(age: number): number {
 /** How wide a piece itself is, for what falls and smokes off it. */
 const girth = (age: number) => 0.09 + 0.62 * (1 - exp(-age * 2.6));
 
+/** Match only the connected, fresh end of a squadmate's jet to the barrel actually drawn.
+ *  Leave the room's fuel and the end of any earlier burst alone. */
+function joinBarrel(flying: (readonly number[])[], time: number, nozzle: Nozzle) {
+  const { at, way } = nozzle;
+  let after = time;
+  for (let i = flying.length - 1; i >= 0; i--) {
+    const glob = flying[i]!;
+    const born = glob[6]!;
+    // The room already folded the pressure and the carrier's motion into this launch.
+    const far = (time - born) * hypot(glob[3]!, glob[4]!, glob[5]!);
+    if (far < 0 || far >= 5 || after - born >= JOINED) break;
+    const u = far / 5;
+    const weight = 1 - u * u * (3 - 2 * u);
+    const part = [...glob];
+    for (let axis = 0; axis < 3; axis++) {
+      const tip = at[axis]! + way[axis]! * far;
+      part[axis] = mix(glob[axis]!, tip, weight);
+    }
+    flying[i] = part;
+    after = born;
+  }
+}
+
 /** Lays the jet of the commander at `seat` into the layer, and what peels, drips and smokes off it into `put`'s
  *  batch. */
 export function stream(
@@ -40,11 +63,18 @@ export function stream(
   seat: number,
   nozzle: Nozzle | undefined,
   put: Flames['put'],
+  outside = false,
 ): void {
   const { jet, uniform } = layer;
   const { eye, right, up, ahead } = layer.view;
   const flying = globs.filter((g) => !g[10] && g[11] === seat);
   const newest = flying.at(-1);
+  // A late snapshot or a broken-off tongue cannot light or tether a remote muzzle.
+  if (outside && nozzle) {
+    const age = newest ? time - newest[6]! : Infinity;
+    if (age < 0 || age >= 0.06) nozzle = undefined;
+    else joinBarrel(flying, time, nozzle);
+  }
   if (nozzle) {
     const [x, y, z] = [0, 1, 2].map((i) => nozzle.at[i]! + 0.1 * nozzle.way[i]!) as unknown as V;
     const size = (0.05 + 0.05 * nozzle.press) * 4.5;
@@ -84,7 +114,7 @@ export function stream(
       const [px, py, pz] = next ? [mix(x, next[0]!, f), mix(y, next[1]!, f), mix(z, next[2]!, f)] : [x, y, z];
       const at: V = [
         px + way * sin(since * 9.1),
-        py - stray(age) + age * age * 1.1 + way * 0.6 * sin(since * 7.3),
+        py - (outside ? 0 : stray(age)) + age * age * 1.1 + way * 0.6 * sin(since * 7.3),
         pz + way * cos(since * 8.3),
       ];
       if (dot([at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]], ahead) < 0.12) continue;
@@ -95,7 +125,7 @@ export function stream(
     const s = girth(old);
     if (old > 0.1 && old < 1.1 && Math.trunc(seed * 11) % 2 === 0) {
       const w = thick(old) * mix(0.42, 0.7, side) * min(1, (1.1 - old) * 3);
-      const top = y - stray(old) + (thick(old) * 0.3 + old * old * 1.7) * mix(0.1, 1, side);
+      const top = y - (outside ? 0 : stray(old)) + (thick(old) * 0.3 + old * old * 1.7) * mix(0.1, 1, side);
       const [u, v] = [x + sin(seed * 9) * s * 0.5, z + cos(seed * 7) * s * 0.5];
       lay(u, top, v, w, w, 0, seat, 0.86 - old * 0.42, max(0.4, old), 0, (born * FUEL.speed) % 4096);
     }

@@ -227,6 +227,8 @@ export interface Pod {
  *  is a flag where the reference kept 0 or 1. */
 export interface MissionState extends MotorState, OrdnanceState {
   readonly land?: LandState;
+  /** Room time in seconds and the world bearing back inside the deployment area. */
+  readonly returnToArea?: { readonly left: number; readonly span: number; readonly bearing: number };
   readonly hold?: HoldState;
   readonly sortie?: SortieState;
   readonly conquest?: ConquestState;
@@ -439,6 +441,8 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly frags: number;
   /** The next to be thrown, or the one in the hand: absent for a frag. */
   readonly grenade?: { readonly kind: Grenade; readonly grade: SupplyTier };
+  /** While a tutorial seal is closed, the room reports whether it would accept a throw now. */
+  readonly canFrag?: boolean;
   readonly entry: { readonly yaw: number; readonly pitch: number } | null;
   readonly profile: MissionFile;
   readonly options: MissionOptions;

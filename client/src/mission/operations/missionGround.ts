@@ -1,5 +1,5 @@
 import type { FieldOrder } from '../../../../shared/war/cause.ts';
-// The ground of a mission as the rules are given it: a square of a region's land, what is solid on it and the mission's
+// The ground of a mission as the rules are given it: a patch of a region's land, what is solid on it and the mission's
 // edge, in the whole numbers `land.rs` reads. The page and a room each make it from the mission's seed. A page whose
 // own comes out otherwise takes the room's.
 import { containers, type Find, type FindKind } from '../../../../shared/missionPay.ts';
@@ -17,6 +17,8 @@ export const solids = 65535,
   buildings = 1024;
 /** Metres between two samples of the ground: a creature's way round a corner needs them this near. */
 export const pitch = 2;
+/** A Panther at the downhill limit (28 m/s in vehicle/drive.rs) for ten seconds, plus room for the hull. */
+const returnSpace = 288;
 /** Water deeper than this, metres, is not walked through. */
 const wade = 0.5;
 /** The kinds of finds, by the number the rules know each by (`spoils.rs`). */
@@ -103,11 +105,14 @@ export class Samples {
   readonly north: number;
   readonly side: number;
   readonly heights: Float64Array;
-  /** Where nobody stands: 1 is a mountainside, and 2 is water over the knees. */
+  /** Closed to planned routes. 1 is a mountainside, and 2 is water over the knees. */
   readonly shut: Uint8Array;
 
+  private readonly terrain: boolean;
+
   /** The square `reach` metres each way round a point, or as near it as the region's own edge allows. */
-  constructor(region: Region, at: XZ, reach: number) {
+  constructor(region: Region, at: XZ, reach: number, terrain = false) {
+    this.terrain = terrain;
     const furthest = region.radius - reach,
       corner = (v: number) => Math.min(furthest, Math.max(-furthest, Math.round(v / pitch) * pitch)) - reach,
       steep = footing(region);
@@ -130,17 +135,52 @@ export class Samples {
     return Math.min(i, j) < 0 || Math.max(i, j) >= this.side ? -1 : j * this.side + i;
   }
 
-  /** The ground the rules read: `sides` are the mission's edge, each the way out over it and how far that is. */
-  land(sides: readonly (readonly [number, number])[], parts: readonly FieldPart[], paved?: Uint8Array) {
-    const out = new Bytes();
-    out.whole(form).metres(this.west, this.north, pitch).whole(this.side, this.side);
-    for (const height of this.heights) out.centimetres(height);
-    for (let id = 0; id < this.shut.length; id++) {
-      const { x, z } = this.place(id);
-      out.byte(Number(this.shut[id]! > 0) + 2 * Number(paved?.[id] || !digs(this.region, x, z)));
+  /** The ground the rules read and the very same solids to draw. Each side gives the bearing out and how far. */
+  survey(sides: readonly (readonly [number, number])[], planned: readonly FieldPart[], paved?: Uint8Array) {
+    // Extend only the physical ground. Keep map pixels, landing candidates, routes and foundations on their
+    // original grid. The extra rows and columns use the same region heights, mountains, water and soil.
+    const out = new Bytes(),
+      padding = returnSpace / pitch,
+      side = this.side + 2 * padding,
+      west = this.west - returnSpace,
+      north = this.north - returnSpace,
+      east = west + (side - 1) * pitch,
+      south = north + (side - 1) * pitch,
+      flags = new Uint8Array(side * side),
+      steep = footing(this.region);
+    out.whole(form).metres(west, north, pitch).whole(side, side);
+    // Both grids have the same pitch. Reuse the original samples by index, without a point lookup at every cell.
+    for (let row = 0; row < side; row++) {
+      const j = row - padding,
+        z = north + row * pitch;
+      for (let col = 0; col < side; col++) {
+        const i = col - padding,
+          x = west + col * pitch,
+          inside = i >= 0 && i < this.side && j >= 0 && j < this.side,
+          sample = j * this.side + i,
+          height = inside ? this.heights[sample]! : this.region.height(x, z),
+          shut = inside ? this.shut[sample]! : height < -wade ? 2 : Number(steep(x, z)),
+          // Above the packet's centimetre range a clipped peak would otherwise be walkable from underneath.
+          high = !inside && height > 327.67;
+        out.centimetres(height);
+        // The route graph keeps the first bit. Bit 3 distinguishes a coarse slope sample
+        // from deep water and hard map limits for the soldier's actual foot placement.
+        const grade = this.terrain && shut === 1 && !high ? 8 : 0;
+        flags[row * side + col] =
+          Number(shut > 0 || high) +
+          2 * Number((inside && paved?.[sample]) || !digs(this.region, x, z, height)) +
+          grade;
+      }
     }
+    for (const flag of flags) out.byte(flag);
     out.whole(sides.length);
     for (const [turn, far] of sides) out.turn(turn).metres(far);
+    // Append cover after the fieldworks so the solid numbers in orders, cabinets and damage stay valid.
+    const at = { x: (west + east) / 2, z: (north + south) / 2 },
+      far = Math.hypot(east - at.x + 8, south - at.z + 8),
+      near = ({ x, z }: XZ) => x > west - 8 && z > north - 8 && x < east + 8 && z < south + 8,
+      known = new Set(planned.map(({ id }) => id)),
+      parts = planned.concat(partsWithin(this.region, at, far, near).filter(({ id }) => !known.has(id)));
     out.whole(parts.length);
     for (const part of parts) {
       const { x, y, z, w, h, d, yaw } = part;
@@ -158,14 +198,13 @@ export class Samples {
       out
         .whole(first, stages.length, make.strength, make.least, Number(!!make.metal) + 2 * Number(!!make.stays))
         .whole(...stages);
-    const far = (this.side - 1) * pitch;
-    const bounds = [this.west, this.north, this.west + far, this.north + far] as const;
+    const bounds = [west, north, east, south] as const;
     out.whole(0x31524941); // AIR1
     for (const peak of flightGround(this.region, bounds, parts, solidsOf(this.region))) {
       out.byte(peak & 255);
       out.byte(peak >> 8);
     }
-    return out.done();
+    return { parts, land: out.done() };
   }
 }
 

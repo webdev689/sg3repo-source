@@ -1,3 +1,4 @@
+import { arrive } from './pageMotion.ts';
 // The vessel's large screen as the player works it: its tabs, what is picked in each, the ship shown as it would be,
 // and the button held to buy. What the vessel has is the game's, which says it again as the rules change it.
 import { commandFunds, commandRecord } from '../../../shared/crew/commandRecord.ts';
@@ -245,6 +246,7 @@ export class OperationsDesk {
   private turnTo(tab: number): void {
     this.typed();
     this.typed = () => undefined;
+    if (tab !== this.tab) arrive(this.menus.part('opView'), true);
     this.tab = tab;
     this.leaving = false;
     this.holding.clear();

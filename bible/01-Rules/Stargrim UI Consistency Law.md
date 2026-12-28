@@ -4,6 +4,10 @@ status: in force
 code:
   - client/src/page
   - client/src/platform/fonts.ts
+  - client/src/platform/uiMotion.ts
+  - client/src/page/pageMotion.ts
+  - client/src/game/conquestMotion.ts
+  - client/src/mission/hudMotion.ts
   - crates/xtask/src/checks/faces.rs
   - shared/crew/starfarer.ts
   - client/src/game/commanderPlates.ts
@@ -51,6 +55,18 @@ Follow [[Stargrim Keeps Its Interface Consistent]] and [[Stargrim Reuse Law]] to
 
 Paths start at `client/src/`. Unqualified menu files are in `page/`. Keep Starfarer mission-only.
 Equipment shows Utility and Throw. Back and ordnance stay off that panel. Follow [[Terms]] for all labels and prompts.
+
+## Entering and leaving a screen
+
+Use the shared 180 ms entrance and 120 ms exit in `platform/uiMotion.ts` for a group that appears or
+leaves. Keep counters and live data updating in place. The page uses `pageMotion.ts` to release input
+and focus immediately while the outgoing view finishes. Native controls close instantly on engines
+without discrete transitions. The chart clips its existing WebGPU draw spans. The Court, deck and field
+HUDs paint from their own clocks. Keep established wrist, film and map camera timing.
+
+Respect reduced motion. Keep aim, hits and urgent warnings immediate. Drop a projected label the
+instant its owner disappears or passes behind cover. Check a rapid reversal, a resize, and the first
+press after closing a menu on touch, pad and keyboard.
 
 ## Pause by location
 

@@ -17,10 +17,9 @@ The owner wants commander mastery leveled up at the crew console
 - **Leveling it up.** A full bar is claimed at the crew console, for some Credits. There are ten levels for each model.
 - **What a level gives.** Every copy of that model levels up 10% faster for each level, so at level 10 a replacement
   for a lost gun levels twice as fast. This answers the Game Design's Q24.
-- **The commander's own level.** Missions raise it too, with a new title every five levels. Other players see both in
-  Sol Court. It locks nothing.
-
-The owner has since replaced that last line: [[Harder Missions Open With the Commander's Level]].
+- **The commander's own level.** Missions raise it too. Commanders earn one title every 15 levels
+  ([[The Commander Slots]]). Other players see the level and equipped title in Sol Court.
+  See [[Harder Missions Open With the Commander's Level]] for difficulty unlocks.
 
 ## Claude's calls
 
@@ -77,9 +76,11 @@ that is ten wins, or three.
 | Level 10 takes 1,260 in all, level 50 takes 16,660, and level 100 takes 58,410 | Level 50 is 167 wins on Normal or 53 on Grim, and level 100 is 585 or 183 |
 | It opens titles, and since then the harder missions ([[Harder Missions Open With the Commander's Level]]) | Helldivers 2 locks some gear by level. Here Alloy and Credits do that |
 
-### Titles
+### Original titles
 
-One for every five levels. A commander wears any title they have, or none, chosen on the Commander ID.
+[[The Commander Slots]] supersedes the table below. Six titles now unlock at 15-level intervals.
+
+The old schedule offered a title every five levels. A commander could wear any earned title or none.
 
 | Level | Title | Level | Title |
 | --- | --- | --- | --- |
@@ -94,8 +95,7 @@ One for every five levels. A commander wears any title they have, or none, chose
 | 45 | Dust Walker | 95 | Master of Orbits |
 | 50 | Line Captain | 100 | Stargrim |
 
-The six titles the Commander ID had before stay locked, for feats the owner has yet to name: Of the Last Fleet, First
-Light, Keeper of Sol, The Unbroken, Wayfarer and Lost in Orbit.
+The six earlier feat titles were never awarded and have been retired from the Commander ID.
 
 ## Where it stands
 

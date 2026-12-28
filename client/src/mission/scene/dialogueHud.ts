@@ -1,5 +1,6 @@
 // One caption surface for the field, the films and in-person conversations.
 // The caller owns the clock, the speaker and the clear space between controls.
+import { uiPaint } from '../../platform/uiMotion.ts';
 import { kit } from '../../platform/kitSurface.ts';
 import { captionRows } from '../captions.ts';
 import type { Ctx } from './frame.ts';
@@ -23,6 +24,7 @@ interface Caption {
   level?: (offset: number) => number;
   progress?: number;
   warning?: string;
+  warningAlpha?: number;
 }
 
 export function captionLayout(ctx: Pick<Ctx, 'font' | 'measureText'>, space: CaptionSpace, caption: Caption) {
@@ -100,7 +102,9 @@ export function drawCaption(ctx: Ctx, space: CaptionSpace, caption: Caption) {
       const length = Math.ceil(ctx.measureText(words).width);
       if (length > right - begin) continue;
       ctx.fillStyle = label === warning ? kit.gold : kit.muted;
-      ctx.fillText(words, right, header);
+      if (label === warning && caption.warningAlpha !== undefined)
+        uiPaint(ctx, caption.warningAlpha, () => ctx.fillText(words, right, header));
+      else ctx.fillText(words, right, header);
       right -= length + 9;
     }
     if (level && right - begin >= 38) {

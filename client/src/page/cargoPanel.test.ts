@@ -2,7 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FOUNDRY_MODELS, type Foundry, variantFor } from '../../../shared/armory.ts';
 import type { CargoItem } from '../../../shared/cargo.ts';
-import { addCargo, isPart, itemName, materials, parts, salvage, skins } from '../../../shared/crew/cargo.ts';
+import {
+  addCargo,
+  isPart,
+  type ItemKey,
+  itemName,
+  materials,
+  parts,
+  salvage,
+  skins,
+} from '../../../shared/crew/cargo.ts';
 import { boardOf } from '../../../shared/crew/gearDesk.ts';
 import { marketNames } from '../../../shared/crew/market.ts';
 import { gunRecord } from '../../../shared/crew/marketWeapon.ts';
@@ -113,6 +122,47 @@ test('inspection identifies the next perk, currency risk and where to retrieve d
   assert.doesNotMatch(inspectCargo(field, source, grip), /data-do="dismantle"/);
 });
 
+test('the pack shows the material limit and leaves transfer enabled when a full grid can take a partial stack', () => {
+  const alloy = { id: 'field-0-1', kind: 'alloy', tier: 0, count: 2, x: 0, y: 0 } as const;
+  const source = { key: 'source', name: 'Field loot', grid: { width: 2, height: 1, items: [alloy] } };
+  const show = (count: number) =>
+    inspectCargo(
+      {
+        lockers: [source, { ...locker, grid: { width: 2, height: 1, items: [{ ...alloy, id: 'field-0-0', count }] } }],
+      },
+      source,
+      alloy,
+    );
+  assert.match(show(9), /Stack 2 \/ 10/);
+  assert.match(show(9), /Breaks down to 1 Material</);
+  assert.match(show(9), /data-do="transfer">To pack/);
+  assert.match(show(10), /data-do="transfer" disabled>No room/);
+  for (const [kind, name, cap] of [
+    ['highGrade', 'Legendary', 3],
+    ['anomalous', 'Isotope', 2],
+  ] as const) {
+    const card = inspectCargo({ lockers: [source] }, source, { ...alloy, kind });
+    assert.ok(card.includes(name) && card.includes('Stack 2 / ' + cap));
+  }
+});
+
+test('bulk supplies explain their safe dismantle location instead of offering an illegal field stack', () => {
+  const frag = { id: 'i1', kind: 'frag', tier: 0, count: 11, x: 0, y: 0 } as const;
+  const held = { ...locker, grid: { ...pack, items: [frag] } };
+  const field = inspectCargo({ lockers: [held] }, held, frag);
+  assert.match(field, /data-do="dismantle" disabled>Dismantle aboard/);
+  assert.match(inspectCargo(data, held, frag), /Breaks down to 11 Materials<\/p><button[^>]*data-do="dismantle">/);
+});
+
+test('a narrow storage badge keeps the precise quantity in the label and inspector', () => {
+  const coil = { id: 'i3', kind: 'coil', tier: 0, count: 65535, x: 0, y: 0 } as const;
+  const shelf = { key: 'vessel', name: 'Stores', grid: { width: 10, height: 12, items: [coil] } };
+  const cell = cells(data, shelf, 0);
+  assert.match(cell, /data-compact="65k">65535</);
+  assert.match(cell, /quantity 65535/);
+  assert.match(inspectCargo(data, shelf, coil), /Copper winding × 65535/);
+});
+
 test("the pause's pack shows every row: its cells are sized by the room it has, not by the screen", () => {
   assert.match(cargoStyle, /#pause \.cgMini\{container-type:size;/);
   assert.match(cargoStyle, /\.cgMini \.cgGrid\{--cell:min\(100cqh\/var\(--rows\),100cqw\/var\(--cols\)\)/);
@@ -172,6 +222,11 @@ test('only what has a grade is given one, and the rest has the colour the worksh
   const bench = workshopPanel(board, book, { gun: crew.guns[0]!.id, pack: who });
   const panel = stores(board, who, book);
   const hold = cells(panel, panel.lockers[0]!, 0);
+  // The two finer materials are of a grade of their own.
+  const graded = (kind: ItemKey) =>
+    isPart(kind)
+      ? '(Common|Uncommon|Rare|Legendary|Isotope) '
+      : (({ highGrade: 'Legendary ', anomalous: 'Isotope ' } as Partial<Record<ItemKey, string>>)[kind] ?? '');
   for (const kind of goods) {
     const name = itemName(kind).replace(/s?$/, 's?');
     const tone = new RegExp(`aria-label="${name}(?: · \\w+)? ×2"[^>]*--tier:([^"]+)"`).exec(bench)?.[1];
@@ -179,7 +234,7 @@ test('only what has a grade is given one, and the rest has the colour the worksh
       new RegExp(`aria-label="Inspect ((?:\\w+ )?${name}), [^>]*--grade:([^;]+);`).exec(hold) ?? [];
     assert.ok(tone, kind);
     assert.equal(grade, tone, `${kind} has the workshop's colour`);
-    assert.match(label!, new RegExp(isPart(kind) ? `^(Common|Uncommon|Rare|Legendary|Isotope) ${name}$` : `^${name}$`));
+    assert.match(label!, new RegExp(`^${graded(kind)}${name}$`));
   }
   const pick = (kind: CargoItem['kind'], tier = 0) => {
     const item = { id: 'field-1', kind, tier, count: 1, x: 0, y: 0 } as const;

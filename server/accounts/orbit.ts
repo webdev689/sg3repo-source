@@ -1,10 +1,10 @@
 /**
  * Whose vessels are round a planet together: up to `ORBIT_PLACES` players, each aboard their own vessel or their
  * Company's, which has a place there as long as one of them says they are aboard. All others see of it is read from its
- * players' files, so a page says only which commander is on deck.
+ * players' files except whether a menu currently covers the level badge.
  */
 
-import { ORBIT_PLACES, slotOf } from '../../shared/rooms/roomNames.ts';
+import { ORBIT_PLACES, savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
 import { companyOf } from './companies.ts';
 import type { Db } from './database.ts';
 import { bodyOf, json, refused } from './http.ts';
@@ -25,11 +25,17 @@ interface Neighbour {
   readonly livery: number;
   readonly pledge: string | null;
   readonly modules: number;
-  readonly crew: { readonly account: string | null; readonly name: string; readonly level: number }[];
+  readonly crew: {
+    readonly account: string | null;
+    readonly name: string;
+    readonly level: number;
+    readonly busy?: boolean;
+  }[];
 }
 
 /** What a player's row says of them: the account whose vessel they are aboard, where it is, and what others see. */
 interface Aboard {
+  readonly slot: number;
   readonly ship: string;
   readonly planet: string;
   readonly callsign: string;
@@ -38,6 +44,7 @@ interface Aboard {
   readonly pledge: string | null;
   readonly modules: number;
   readonly level: number;
+  readonly busy: number;
 }
 
 /** The row of one round a planet, by the id of their account and its username. */
@@ -53,7 +60,7 @@ async function around(database: Db, account: string, now: number): Promise<Row[]
   const { results } = await database
     .prepare(
       `SELECT account_id AS id, username AS account, ship, planet, place, until, callsign, vessel, livery, pledge,
-         modules, level FROM orbits JOIN accounts ON accounts.id = account_id WHERE until > ?2
+         modules, level, busy, slot FROM orbits JOIN accounts ON accounts.id = account_id WHERE until > ?2
        AND (planet, copy) = (SELECT planet, copy FROM orbits WHERE account_id = ?1)`,
     )
     .bind(account, now)
@@ -66,14 +73,16 @@ async function around(database: Db, account: string, now: number): Promise<Row[]
 /** Gives the vessel `account` is aboard its place, and keeps that they are. One statement, so two who come at once are
  *  not given one place: that their vessel has already, unless another has it too, else the lowest free in the copy the
  *  player is in, or the first with room for them. A Company is never parted, so its members may take a copy past its
- *  fifty players, though not past fifty vessels.
+ *  fifty players, though not past fifty vessels. Every write expires ORBIT_MS after the request began,
+ *  so an earlier request that finishes late must not replace one with a later expiry.
  *  shortcut: friends are not brought to one copy, until more than one copy fills. */
 async function board(database: Db, account: string, aboard: Aboard, now: number): Promise<void> {
-  const { ship, planet, callsign, vessel, livery, pledge, modules, level } = aboard;
+  const { ship, planet, callsign, vessel, livery, pledge, modules, level, busy, slot } = aboard;
+  // Recheck the slot in the insert so an earlier read cannot restore a commander deleted meanwhile.
   await database
     .prepare(
       `INSERT INTO orbits (account_id, ship, planet, copy, place, callsign, vessel, livery, pledge, until, modules,
-         level)
+         level, busy, slot)
        WITH RECURSIVE near AS (SELECT account_id = ?1 AS own, ship, copy, place FROM orbits
            WHERE planet = ?3 AND until > ?8),
          held AS (SELECT copy, place FROM near WHERE ship = ?2 AND NOT EXISTS (SELECT 1 FROM near AS other
@@ -84,18 +93,21 @@ async function board(database: Db, account: string, aboard: Aboard, now: number)
            (SELECT max(copy) + 1 FROM near), 0)),
          spots (place) AS (SELECT 0 UNION ALL SELECT place + 1 FROM spots WHERE place < ${ORBIT_PLACES - 1})
        SELECT ?1, ?2, ?3, copy, coalesce((SELECT place FROM held), (SELECT min(place) FROM (SELECT place FROM spots
-         EXCEPT SELECT near.place FROM near WHERE near.copy = room.copy AND NOT own))), ?4, ?5, ?6, ?7, ?9, ?11, ?12
-       FROM room WHERE true
+         EXCEPT SELECT near.place FROM near WHERE near.copy = room.copy AND NOT own))),
+         ?4, ?5, ?6, ?7, ?9, ?11, ?12, ?13, ?14 FROM room
+       WHERE EXISTS (SELECT 1 FROM saves WHERE account_id = ?1 AND game = ?15
+           AND json_extract(body, '$.cleared') = 1)
        ON CONFLICT (account_id) DO UPDATE SET ship = excluded.ship, planet = excluded.planet, copy = excluded.copy,
          place = excluded.place, callsign = excluded.callsign, vessel = excluded.vessel, livery = excluded.livery,
-         pledge = excluded.pledge, until = excluded.until, modules = excluded.modules, level = excluded.level
-       WHERE until < ?10 OR (ship, planet, callsign, vessel, livery, pledge, modules, level) IS NOT (excluded.ship,
-         excluded.planet, excluded.callsign, excluded.vessel, excluded.livery, excluded.pledge, excluded.modules,
-         excluded.level)`,
+         pledge = excluded.pledge, until = excluded.until, modules = excluded.modules, level = excluded.level,
+         busy = excluded.busy, slot = excluded.slot
+       WHERE until <= ?9 AND (until < ?10 OR (ship, planet, callsign, vessel, livery, pledge, modules, level, busy, slot)
+         IS NOT (excluded.ship, excluded.planet, excluded.callsign, excluded.vessel, excluded.livery, excluded.pledge,
+          excluded.modules, excluded.level, excluded.busy, excluded.slot))`,
     )
     .bind(
       ...[account, ship, planet, callsign, vessel, livery, pledge],
-      ...[now, now + ORBIT_MS, now + AGAIN_MS, modules, level],
+      ...[now, now + ORBIT_MS, now + AGAIN_MS, modules, level, busy, slot, savedGame(slot)],
     )
     .run();
 }
@@ -112,15 +124,23 @@ export async function orbit(
   account: string,
   slot: number,
   now: number,
+  busy = false,
 ): Promise<{ readonly place: number; readonly ships: Neighbour[] }> {
   const [own, company] = await Promise.all([commanderOf(database, account, slot), companyOf(database, account)]);
-  if (!own) return { place: 0, ships: [] };
+  if (!own) {
+    // An empty or uncleared slot leaves the previous vessel, unless a newer request already boarded.
+    await database
+      .prepare('DELETE FROM orbits WHERE account_id = ?1 AND until <= ?2')
+      .bind(account, now + ORBIT_MS)
+      .run();
+    return { place: 0, ships: [] };
+  }
   const leader = company?.leader ?? account;
   // While a leader has no vessel yet, each member is aboard their own.
   const theirs = leader === account ? null : await commanderOf(database, leader);
   const [ship, { planet, vessel }] = theirs ? [leader, theirs] : [account, own];
   const aboard: Aboard = {
-    ...{ ship, planet, callsign: own.callsign, level: own.level },
+    ...{ slot, ship, planet, callsign: own.callsign, level: own.level, busy: Number(busy) },
     ...{ vessel: vessel.name, livery: vessel.livery, pledge: vessel.pledge, modules: vessel.modules },
   };
   // Whoever has their place already only says they are there still, which reads none of the rest of the planet's. Those
@@ -131,14 +151,14 @@ export async function orbit(
     await board(database, account, aboard, now);
     there = await around(database, account, now);
   } else if (mine.until < now + AGAIN_MS) {
-    const again = database.prepare('UPDATE orbits SET until = ?2 WHERE account_id = ?1');
-    await again.bind(account, now + ORBIT_MS).run();
+    const again = database.prepare('UPDATE orbits SET until = ?2 WHERE account_id = ?1 AND until < ?2 AND slot = ?3');
+    await again.bind(account, now + ORBIT_MS, slot).run();
   }
   const ships = new Map<string, Neighbour>();
   for (const row of there) {
     const known = ships.get(row.ship);
     const crew = known?.crew ?? [];
-    crew.push({ account: row.account, name: row.callsign, level: row.level });
+    crew.push({ account: row.account, name: row.callsign, level: row.level, ...(row.busy === 1 && { busy: true }) });
     const { place, vessel: name, livery, pledge, modules } = row;
     if (!known) ships.set(row.ship, { place, name, livery, pledge, modules, crew });
   }
@@ -149,7 +169,8 @@ export async function orbit(
 
 /** The player's game says which commander is on deck, and is told whose vessels are round the planet with theirs. */
 export async function askOrbit({ request, deps, now }: Asked, { account }: Session): Promise<Response> {
-  const slot = slotOf((await bodyOf(request))?.['slot']);
+  const body = await bodyOf(request);
+  const slot = slotOf(body?.['slot']);
   if (slot === null) return refused(400, 'Name the commander on deck.');
-  return json(await orbit(deps.database, account, slot, now));
+  return json(await orbit(deps.database, account, slot, now, body?.['busy'] === true));
 }

@@ -15,6 +15,7 @@ code:
   - tools/crawl/orbit.ts
   - tools/crawl/run.ts
   - tools/crawl/scenes.ts
+  - tools/crawl/shaders.ts
   - tools/crawl/standIn.ts
   - .cargo/config.toml
   - clippy.toml
@@ -71,8 +72,10 @@ and its own.
   one flat colour, as nothing of it drew. Pictures of plates and seams stand in for the art, which is not in git, and
   Chrome's software GPU draws, so it needs no graphics card and takes about 15 seconds, a minute on CI's machines. Each
   scene and its pops are left in `target/crawl/` as pictures. It needs Chrome, found where it is usually installed or
-  named in `CHROME`, and fails without it. A new renderer gets a scene of its own. It first reads back eight points of
-  the orbit's worlds (`orbit.ts`): a region's color is its current holder's, and a ring draws past the air.
+  named in `CHROME`, and fails without it. A new renderer gets a scene of its own. It first has Chrome compile every
+  shader the client makes (`shaders.ts`), as Chrome's own compiler refuses some that naga finds valid, such as a
+  derivative taken after a return only some pixels take. It then reads back eight points of the orbit's worlds
+  (`orbit.ts`): a region's color is its current holder's, and a ring draws past the air.
 - `cargo xtask decisions`: the owner's decisions over the files a change touches, read before making it. A changed
   file leads to each note whose `code:` names it, and that note to the decisions it links.
 

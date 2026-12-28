@@ -1,13 +1,16 @@
 // The crew console, the field pack and a container share the same cells and inspection.
 import { archetypeName, archetypeOf, FOUNDRY_MODELS, type Foundry } from '../../../shared/armory.ts';
 import {
+  bulkSalvage,
+  cargoTier,
   type CargoGrid,
   type CargoSlot,
-  firstFit,
   footprint,
   isSupplyKind,
+  materialLimit,
   occupied,
   salvage,
+  transferFit,
 } from '../../../shared/cargo.ts';
 import { utilities } from '../../../shared/crew/supplies.ts';
 import { isGoods, itemInfo, itemName, materials as kinds } from '../../../shared/crew/cargo.ts';
@@ -45,6 +48,9 @@ export function cargoName({ foundry }: CargoPanel, item: CargoSlot) {
   if (isGoods(item.kind)) return goodsName(item.kind, item.count);
   return facts(item)?.name ?? item.kind;
 }
+/** The grade written beside a thing's name. A common material has none. */
+const gradeName = (item: CargoSlot, after: string) =>
+  isGraded(item.kind) || cargoTier(item) ? lootTier(cargoTier(item)) + after : '';
 const cadence = ({ weapon, variant = 0 }: CargoSlot) => archetypeName(weapon?.archetype ?? archetypeOf(variant));
 const rank = ({ plus }: MarketWeapon) => (plus ? ' +' + plus : '');
 
@@ -75,13 +81,13 @@ export function cells(data: CargoPanel, locker: Locker, index: number) {
       const name = text(cargoName(data, slot));
       const caption = slot.kind === 'weapon' && width >= 3 ? `<span>${name}</span>` : '';
       const { weapon } = slot;
-      const grade = isGraded(slot.kind) ? lootTier(slot.tier) + ' ' : '';
-      const description = `${grade}${name}, ${width} by ${height}, quantity ${slot.count}${slot.locked ? ', locked' : ''}${weapon ? `, ${cadence(slot)}, level ${weapon.level}${rank(weapon)}` : ''}`;
+      const compact = slot.count >= 1000 ? ' data-compact="' + Math.floor(slot.count / 1000) + 'k"' : '';
+      const description = `${gradeName(slot, ' ')}${name}, ${width} by ${height}, quantity ${slot.count}${slot.locked ? ', locked' : ''}${weapon ? `, ${cadence(slot)}, level ${weapon.level}${rank(weapon)}` : ''}`;
       const ready = weapon && weapon.xp >= weapon.perLevel && weapon.level < weapon.cap;
-      return `<button type="button" class="cgSlot" data-n="${n}"${ready ? ' data-ready' : ''} aria-label="Inspect ${description}" title="${description}" aria-pressed="false"
+      return `<button type="button" class="cgSlot" data-kind="${slot.kind}" data-n="${n}"${ready ? ' data-ready' : ''} aria-label="Inspect ${description}" title="${description}" aria-pressed="false"
       style="--grade:${cargoInk(slot.kind, slot.tier)};grid-column:${slot.x + 1}/span ${width};grid-row:${slot.y + 1}/span ${height}">
       ${slot.kind === 'weapon' ? rarityFrame(slot.tier) : ''}<i class="cgArt"${slot.turned && width < height ? ' data-turn' : ''}>${artwork(data, slot)}</i>${caption}
-      ${slot.count > 1 ? `<b>${slot.count}</b>` : ''}${slot.locked ? '<i class="cgLock" aria-hidden="true"></i>' : ''}</button>`;
+      ${slot.count > 1 ? `<b${compact}>${slot.count}</b>` : ''}${slot.locked ? '<i class="cgLock" aria-hidden="true"></i>' : ''}</button>`;
     })
     .join('');
   return `<div class="cgBay"${fixed ? ' data-fixed' : ''}><div class="cgRail"><strong>${text(locker.name)}</strong><small>${fixed ? 'Primary' : packCount(grid)}</small></div>${meter}
@@ -135,7 +141,9 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
     `<button type="button" data-do="${key}"${disabled ? ' disabled' : ''}>${label}</button>`;
   const { kind, locked } = slot;
   const destination = !from.fixed && data.lockers.find((bay) => bay !== from && !bay.fixed);
-  const transfer = destination && firstFit(destination.grid, slot);
+  const transfer = destination && transferFit(destination.grid, slot, destination.key);
+  const limit = materialLimit(slot);
+  const stack = limit ? (from.key === 'vessel' ? 'Pack limit ' + limit : 'Stack ' + slot.count + ' / ' + limit) : '';
   const name = cargoName(data, slot);
   const gains = salvage(slot);
   const materials = gains
@@ -145,6 +153,7 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
   const them = gains.reduce((sum, count) => sum + count, 0) === 1 ? 'it' : 'them';
   const breaks = !from.fixed && materials;
   const inField = data.materials === undefined;
+  const bulk = inField && bulkSalvage(slot);
   const leavingLocked = locked && destination && destination.key === 'source';
   const source = from.key === 'source';
   const { attachments = {}, skin } = slot.weapon ?? {};
@@ -193,7 +202,9 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
         : '') +
       (!from.fixed && width !== height ? action('rotate', 'Rotate') : '') +
       // Dismantle stands where Keep item will, so a second tap on it breaks nothing down.
-      (breaks ? `<p>Breaks down to ${materials}</p>${action('dismantle', 'Dismantle', !!locked)}` : '') +
+      (breaks
+        ? `<p>Breaks down to ${materials}</p>${action('dismantle', bulk ? 'Dismantle aboard' : 'Dismantle', bulk || !!locked)}`
+        : '') +
       action('lock', locked ? 'Unlock' : 'Lock');
   const guidance =
     inField && source
@@ -206,8 +217,8 @@ export function inspectCargo(data: CargoPanel, from: Locker, slot: CargoSlot, co
             ? 'Stored aboard'
             : 'Packed · At risk on deployment';
   const ink = cargoInk(kind, slot.tier);
-  return `<div class="cgReading"><div class="cgLocation">${guidance}</div><div class="cgPhoto" style="--grade:${ink}">${artwork(data, slot)}</div>
-    <small style="color:${ink}">${isGraded(kind) ? lootTier(slot.tier) + ' · ' : ''}${width} × ${height}${locked ? ' · Locked' : ''}</small>
+  return `<div class="cgReading"><div class="cgLocation">${guidance}</div><div class="cgPhoto" data-kind="${kind}" style="--grade:${ink}">${artwork(data, slot)}</div>
+    <small style="color:${ink}">${gradeName(slot, ' · ')}${width} × ${height}${stack ? ` <span style="white-space:nowrap">· ${stack}</span>` : ''}${locked ? ' · Locked' : ''}</small>
     <h3>${text(name)}${slot.count > 1 ? ' × ' + slot.count : ''}</h3>
     ${kind === 'weapon' ? `<small>${text([data.foundry, cadence(slot)].filter(Boolean).join(' · '))}</small>` : ''}
     ${info}${locked ? '<p class="cgLockNote">Locks prevent spending, dropping and dismantling. Gear in a lost pack is still lost.</p>' : ''}</div><div class="cgActions">${buttons}</div>`;

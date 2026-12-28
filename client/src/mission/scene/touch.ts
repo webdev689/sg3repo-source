@@ -4,8 +4,9 @@
 // left thumb's share of the screen is the reference's.
 // Optional dual-zone touch controls. The left thumb steers, the right turns.
 // Action buttons keep their own pointer ids so looking and firing can overlap.
+import { fieldMotion } from '../hudMotion.ts';
 import { rescueCanMove, rescueStep, rescueStop } from './rescueGuide.ts';
-import { offeredMount } from './intake.ts';
+import { grenadeLesson, offeredMount } from './intake.ts';
 import { navigation } from './compass.ts';
 import { missionOf } from './missionHud.ts';
 import { canCall, landedNear } from './supportCue.ts';
@@ -144,15 +145,22 @@ export function coordinates(
 ) {
   return [((e.clientX - b.left) * edge.w) / b.width, ((e.clientY - b.top) * edge.h) / b.height] as const;
 }
+
+// The knob can travel past its ring. Reserve the whole reach from where the finger
+// first landed so a drag never shifts a notice back and forth.
+const travel = 30,
+  knob = 13,
+  ring = 34;
+export const stickReach = Math.max(ring, travel + knob);
+export function moveStick() {
+  for (const finger of touches.values()) if (finger.k === 'move') return finger;
+  return undefined;
+}
+
 /** The move stick and the buttons. */
 export function touchHud() {
   const phase = rescueStep(run);
-  const disk = (x: number, y: number, r: number, t: string) => {
-    const jet = t === 'BOOST' && run.ride ? (run.vehicles?.find(({ id }) => id === run.ride!.id)?.roam?.jet ?? 0) : 0;
-    const ready =
-      (t === 'CAST' && run.ordnance === 'ready') ||
-      (t === 'USE' && (!!phase || usable() || arrived())) ||
-      (t === 'THROW' && run.rack?.broken === -1);
+  const disk = (x: number, y: number, r: number, t: string, jet = 0, ready = false) => {
     ctx.fillStyle = t === 'BOOST' && !jet ? '#133858e8' : ready ? '#124347de' : 'rgba(7,17,26,.6)';
     ctx.strokeStyle = t === 'BOOST' && !jet ? boostTint : ready ? '#79f2d6' : '#c2d7cdad';
     ctx.lineWidth = 1;
@@ -170,11 +178,33 @@ export function touchHud() {
     if (t) text(t, x, y + 3.5, 10.5, white, 'center', 'Space');
   };
   if (run.squad?.fall || drivenFor(run) ? false : !phase || rescueCanMove(phase)) {
-    const a = Array.from(touches.values()).find((t) => t.k === 'move'),
+    const a = moveStick(),
       x = a ? a.x : 80 + edge.l,
       y = a ? a.y : 269 + edge.b;
-    disk(x, y, a ? 34 : 30, '');
-    disk(a ? x + clamp(a.u - x, -30, 30) : x, a ? y + clamp(a.v - y, -30, 30) : y, 13, '');
+    const u = a ? x + clamp(a.u - x, -travel, travel) : x;
+    const v = a ? y + clamp(a.v - y, -travel, travel) : y;
+    fieldMotion.draw(ctx, 'stick', () => {
+      disk(x, y, a ? ring : 30, '');
+      disk(u, v, knob, '');
+    });
   }
-  for (const b of touchButtons()) disk(...spot(b), b[3], b[0]);
+  // A 32px cell groups alternate controls a few pixels apart, such as USE, CAST and OUT.
+  // Replacing the label there never leaves a ghost over the next action. Input still uses spot().
+  const buttons = touchButtons();
+  const casting = buttons.some(([name]) => name === 'CAST');
+  for (const b of buttons) {
+    const [x, y] = spot(b);
+    const [t] = b;
+    const jet = t === 'BOOST' && run.ride ? (run.vehicles?.find(({ id }) => id === run.ride!.id)?.roam?.jet ?? 0) : 0;
+    const ready =
+      (t === 'CAST' && run.ordnance === 'ready') ||
+      (t === 'USE' && (!!phase || usable() || arrived())) ||
+      (t === 'THROW' && !profile.drill && !missionOf(run) && grenadeLesson(run, true, false)?.light);
+    const cell = Math.floor(b[1] / 32) + '-' + Math.floor(b[2] / 32);
+    // CAST moves USE away from its usual spot. Once the same action moves back, the
+    // temporary spot must not remain visible as a second, unresponsive USE button.
+    if (b[4] === 'e' && !casting) fieldMotion.forget('casting-use');
+    const key = b[4] === 'e' && casting ? 'casting-use' : 'finger-' + cell;
+    fieldMotion.draw(ctx, key, () => disk(x, y, b[3], t, jet, ready));
+  }
 }

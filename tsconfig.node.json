@@ -18,6 +18,7 @@
     "shared",
     "site/launcher/*.test.ts",
     "tools/crawl/run.ts",
+    "tools/crawl/shaders.ts",
     "tools/crawl/*.test.ts",
     "tools/deploy",
     "tools/patch-notes",

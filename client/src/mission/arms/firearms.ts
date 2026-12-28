@@ -3,6 +3,7 @@
 import { active, lookup, selectView, type Firearm, type Tile } from './firearmAtlas.ts';
 import { equip, firing, type Firing } from './firearmMotion.ts';
 import { guns, type WeaponState } from './guns.ts';
+import { drawPosts } from './reflex.ts';
 import { ironView } from './kick.ts';
 import { grip, lowered } from './traversal.ts';
 import { artSight, skinned } from '../../platform/armory.ts';
@@ -53,8 +54,11 @@ function local(g: Context, v: Firearm, hand: number, f: Firing) {
   // A strip shows with its gun alone, and runs on under a glass sight, whose own lights stay lit.
   const strip = body && v.fluid?.[side];
   if (strip) drain(g, strip[v.turns && f.moving && !f.steady ? f.tick + 1 : 0]!, f);
-  part(sight, dx, dy);
+  const pane = f.aim && sight ? active!.reflex.get(sight) : undefined;
+  if (!pane || !sight) part(sight, dx, dy);
+  else g.drawImage(pane.strip, 0, pane.top, pane.w, pane.h, sight[1] + dx, sight[2] + dy, pane.w, pane.h);
   part(over, dx, dy);
+  return pane;
 }
 
 let plate: Context | undefined;
@@ -64,11 +68,12 @@ function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing) {
   const g = plate;
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, 192, 108);
-  local(g, v, hand, f);
+  const pane = local(g, v, hand, f);
   // The aimed cel ends at the foot of the screen. Run its last row on down in perspective under a gun the kick lifts.
   const open = f.aim ? -f.shift[1] : 0;
   for (let i = 1; i <= open; i++) g.drawImage(g.canvas, 0, 107 - open, 192, 1, -i, 107 - open + i, 192 + 2 * i, 1);
   ctx.drawImage(g.canvas, 0, 0);
+  if (pane) drawPosts(ctx, pane, f.shift[0], f.shift[1]);
 }
 
 export function drawFirearm(ctx: Context, s: WeaponState, hand: number, act: string, t: number) {

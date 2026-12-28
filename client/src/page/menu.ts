@@ -1,7 +1,6 @@
 // The worker owns game state. The page owns focus, accessible names and browser preferences.
 import { bindCargo } from './cargoScreens.ts';
 import { AccountPart } from './accountPart.ts';
-import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
 import type { Choice, Menu, MenuSaid, Paused, Prefs, ToGame } from '../platform/messages.ts';
 import {
   openCreate,
@@ -12,12 +11,15 @@ import {
   wireSocial,
   wireSettings,
   updateSetting,
+  noteSettings,
+  refreshReturn,
 } from './menuForms.ts';
 import { openAccount, openLocalPilot } from './menuAccount.ts';
 import { PREFS_KEY, readPrefs, withVolume } from '../platform/preferences.ts';
 import { faces } from '../platform/fonts.ts';
-import { MARKUP, STYLE } from './menuLook.ts';
-import { bindInventory, flipMute, cardPad, menuPad, PadEdges, recordFocus, recordKeys } from './menuKeys.ts';
+import { MARKUP, STYLE, stageControl, pausePages, visible } from './menuLook.ts';
+import { cardPad } from './inspect.ts';
+import { bindInventory, flipMute, menuPad, PadEdges, recordFocus, recordKeys } from './menuKeys.ts';
 import { type Panel, pauseStart, resumeKey, showsCrew, TAB_COUNT } from './menuKeys.ts';
 import { wireArmory } from './armoryPanel.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
@@ -27,12 +29,12 @@ import { titleList } from './commanderProgress.ts';
 import { soloRoster } from '../platform/social.ts';
 import { SocialDesk } from './socialDesk.ts';
 import { type CrewBook, CrewBooks, type CrewReader, crewSaid } from './crewBook.ts';
-import { personalBanner } from './commanderBanner.ts';
+import { pausedBanner } from './commanderBanner.ts';
 import { CommanderPanel, FoundryPanel, DELETE_BUTTON } from './commanderScreen.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import type { DesktopBridge } from '../platform/desktop.ts';
 import { AppPart } from './menuDesktop.ts';
-import { type Asked, openConfirm } from './menuConfirm.ts';
+import { type Asked, openConfirm, openWelcome } from './menuConfirm.ts';
 import { firstOf } from './menuFirst.ts';
 import { openOutcome } from './menuOutcome.ts';
 import { openCommission } from './registryForm.ts';
@@ -40,7 +42,8 @@ import { OperationsDesk } from './operationsDesk.ts';
 import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { repacked } from './pauseInventory.ts';
-import { SKIP, PLAYING, covering, completeCard, defeatCard, freshPrefs } from './menuText.ts';
+import { turnMenu, depart, steadyPage, watchMotion } from './pageMotion.ts';
+import { PLAYING, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
 export class Menus implements Panel {
   route = '';
@@ -123,15 +126,21 @@ export class Menus implements Panel {
     } catch {
       this.deviceSettings = false;
     }
-    this.prefs = readPrefs(kept, view.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const system = view.matchMedia('(prefers-reduced-motion: reduce)');
+    watchMotion(page, system);
+    this.prefs = readPrefs(kept, system.matches);
+    steadyPage(page, this.prefs.steady);
     this.touchScreen = view.matchMedia('(pointer: coarse)').matches;
     this.send({ kind: 'prefs', prefs: this.prefs });
     this.panel.addEventListener('keydown', (event) => {
       this.gesture(event);
       recordKeys(this, event);
     });
-    // The opening can reach the first playable frame entirely through menus.
-    // Carry the player's input method into the HUD before they touch the canvas.
+    this.panel.addEventListener('click', (event) => {
+      if (this.route === 'welcome' && !(event.target as Element).closest('button'))
+        this.part('beginWatch').focus({ preventScroll: true });
+    });
+    // Carry the menu input method into the HUD before the player touches the canvas.
     for (const part of [this.panel, this.part('skip'), this.part('practice')]) {
       part.addEventListener('pointerdown', (event) => {
         this.panel.removeAttribute('data-pad');
@@ -151,13 +160,18 @@ export class Menus implements Panel {
       this.part(id).onclick = () => this.choose({ kind: 'practice', drill });
     }
   }
-  /** What the game said. */
-  heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'briefing' | 'enlist' | 'news' }>): void {
+  heard(
+    said: Exclude<MenuSaid, { kind: 'envoy' | 'briefing' | 'enlist' | 'news' | 'chatAnswer' | 'chatState' }>,
+  ): void {
     switch (said.kind) {
       case 'menu':
         this.prefs = said.prefs;
+        steadyPage(this.page, this.prefs.steady);
         if (said.menu) this.open(said.menu);
         else this.close();
+        return;
+      case 'returnClock':
+        this.paused = refreshReturn(this.panel, this.paused, said.reading);
         return;
       case 'cargoView':
         if (this.paused) this.paused = repacked(this.paused, said.cargo);
@@ -186,24 +200,9 @@ export class Menus implements Panel {
         this.part('announce').textContent = said.text;
         return;
       case 'skip':
-        if (said.label) {
-          const button = this.part('cut');
-          button.innerHTML = SKIP[said.label];
-          button.setAttribute('aria-keyshortcuts', said.label === 'cancel' ? 'Escape' : 'Enter Space');
-        }
-        this.part('skip').hidden = !said.label;
-        return;
       case 'practice':
-        this.part('drillJump').hidden = this.part('vaultJump').hidden = !said.shown;
-        this.part('drillKey').textContent = said.pad ? 'X' : 'B';
-        this.part('vaultKey').textContent = said.pad ? 'Y' : 'V';
-        return;
-      case 'loading': {
-        const cover = this.part('loading');
-        cover.hidden = !said.loading;
-        if (said.loading) cover.textContent = covering(said.loading);
-        return;
-      }
+      case 'loading':
+        return stageControl(this, said);
       case 'playing':
         this.canvas.setAttribute('aria-label', PLAYING[said.where]);
         if (said.where !== 'title' && !this.route) this.canvas.focus({ preventScroll: true });
@@ -268,12 +267,7 @@ export class Menus implements Panel {
     const count = TAB_COUNT - first;
     this.pauseTab = first + ((index - first + count) % count);
     if (this.behind && showsCrew(this.pauseTab)) this.redraw();
-    for (let j = first; j < TAB_COUNT; j++) {
-      const tab = this.part('pauseTab' + j);
-      tab.setAttribute('aria-selected', String(j === this.pauseTab));
-      tab.tabIndex = j === this.pauseTab ? 0 : -1;
-      this.part('pauseView' + j).hidden = j !== this.pauseTab;
-    }
+    pausePages(this, focus);
     if (this.pauseTab === 2) this.roster?.refresh();
     if (focus) recordFocus(this.part('pauseTab' + this.pauseTab));
   }
@@ -302,7 +296,10 @@ export class Menus implements Panel {
         ? withVolume(this.prefs, Number(control.value), muting ? 0 : this.slidFrom)
         : { ...this.prefs, [name]: control.type === 'checkbox' ? control.checked : +control.value };
     this.send({ kind: 'prefs', prefs: this.prefs });
-    if (name === 'steady') this.part('pause').toggleAttribute('data-reduced-motion', this.prefs.steady);
+    if (name === 'steady') {
+      this.part('pause').toggleAttribute('data-reduced-motion', this.prefs.steady);
+      steadyPage(this.page, this.prefs.steady);
+    }
     updateSetting(control);
     this.keep();
   }
@@ -318,18 +315,14 @@ export class Menus implements Panel {
   }
 
   private storageNote() {
-    const note = this.panel.querySelector('.stFoot [role="status"]')?.lastChild;
-    if (note && this.deviceSettings !== undefined)
-      note.textContent = this.deviceSettings
-        ? 'Saved on this device.'
-        : 'This session only: device storage is unavailable.';
+    if (this.deviceSettings !== undefined) noteSettings(this.panel, this.deviceSettings);
   }
 
   /** Back to the settings from a question asked over them, at the control `asker` that asked it. */
   restoreSettings(asker: string) {
     if (!this.paused) return;
     this.reopen(this.paused);
-    this.pauseSelect(TAB_COUNT - 1);
+    this.pauseSelect(TAB_COUNT - 1, false);
     recordFocus(this.part(asker));
   }
   /** Puts this device's settings back as they were at first. */
@@ -342,6 +335,7 @@ export class Menus implements Panel {
     }
     const view = this.page.defaultView ?? window;
     this.prefs = freshPrefs(view.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    steadyPage(this.page, this.prefs.steady);
     this.send({ kind: 'prefs', prefs: this.prefs });
   }
   /** Lets go of the parts of the menu open that hold something, as it closes or another opens over it. */
@@ -362,13 +356,17 @@ export class Menus implements Panel {
     this.letGo();
     const { kind } = menu;
     const { panel } = this;
-    this.route = kind;
-    panel.hidden = false;
-    this.part('skip').hidden = true;
+    if (kind === 'clear') this.settingGroup = this.part('pauseView3').dataset['category'] ?? 'audio';
+    turnMenu(panel, this.route, kind);
+    [this.route, panel.hidden] = [kind, false];
+    visible(this.part('skip'), false);
     const field = ['commission', 'create', 'history', 'account', 'policy'].includes(kind);
     panel.className = (field ? 'field' : kind === 'complete' ? 'end' : 'center') + ' view-' + kind;
     if (['commission', 'create', 'history'].includes(kind)) panel.classList.add('creator');
     switch (menu.kind) {
+      case 'welcome':
+        openWelcome(this);
+        break;
       case 'foundry':
         this.foundry = new FoundryPanel(panel, menu, this.send, () => this.commanderKept(), this.prefs.steady);
         return;
@@ -403,8 +401,7 @@ export class Menus implements Panel {
         this.openPaused(menu, again);
         break;
       case 'clear':
-        this.settingGroup = this.part('pauseView3').dataset['category'] ?? 'audio';
-        openConfirm(this, menu);
+        openConfirm(this, menu, this.paused);
         break;
       case 'defeat':
         panel.innerHTML = defeatCard(menu.respawn, this.prefs.story);
@@ -504,13 +501,13 @@ export class Menus implements Panel {
     const picked = () => (crew ? selectedStarfarer(crew, run.alias, book.now()) : null);
     const lead = context === 'deployment' ? (run.soldier ?? picked()) : null;
     const [command, said] = [crew ? commandRecord(crew, run.alias) : null, crewSaid(book.open)];
-    const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
-    const banner = personalBanner(run.alias, grants, () => this.commanderKept());
     // The card keeps what the commander puts on, as it may be drawn again before the game's next word.
     const wear = (choice: Choice, worn: Partial<Paused>) => {
       this.choose(choice);
       if (this.paused) this.paused = { ...this.paused, ...worn };
     };
+    const sendGlyph = (glyph: number) => wear({ kind: 'wearGlyph', glyph }, { glyph });
+    const banner = pausedBanner(run, crew, () => this.commanderKept(), sendGlyph);
     const titles = titleList(run.commanderProgress?.level, run.title, (title) =>
       wear({ kind: 'wearTitle', title }, { title }),
     );
@@ -555,6 +552,7 @@ export class Menus implements Panel {
   private close(): void {
     this.letGo();
     const held = this.panel.contains(this.page.activeElement);
+    depart(this.panel);
     this.panel.hidden = true;
     this.panel.innerHTML = '';
     this.figures.clear();
@@ -569,6 +567,7 @@ export class Menus implements Panel {
    *  menu, and Escape leaves a policy or a screen that may be left. */
   private action(key: string): void {
     const paused = this.route === 'paused';
+    if (key === 'escape' && this.route === 'welcome') return this.part('exploreCourt').focus();
     if (key === 'escape' && (this.commanders ?? this.operations)) return this.back();
     if ((key === 'u' && paused) || key === 'm') {
       // In pause, wherever focus is, as from the panel itself.

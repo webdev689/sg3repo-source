@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { socialMore, socialOptions, socialView, soloRoster, type SocialPlayer } from '../platform/social.ts';
 import { noTitle } from '../../../shared/crew/commanderCareer.ts';
+import { founderGlyph } from '../../../shared/crew/marketBanners.ts';
 import { titleList } from './commanderProgress.ts';
 import { equippedRoster, groupList, groupHeading, playerDetails, socialPanel } from './socialPanel.ts';
 
@@ -9,17 +10,44 @@ const home = soloRoster('Mercer', 'mission', 'Raum Relay');
 const online: SocialPlayer = { id: '1', name: 'Kite', glyph: 12, online: true, location: 'Sol Court', join: 'public' };
 const offline: SocialPlayer = { ...online, id: '2', name: 'Corvus', online: false };
 
+test('a present friend keeps their username and shows the same verified glyph in both columns', () => {
+  const friend = { id: '@Rey', name: 'Rey', online: true, company: true };
+  const entry = { ...home, friends: [friend, { ...friend, id: '@Rook', name: 'Rook' }] };
+  const game = [{ ...friend, name: 'Rook', glyph: founderGlyph, busy: true, level: 15 }];
+  const current = equippedRoster({ ...entry, game });
+  assert.deepEqual(
+    current.friends.map(({ name, glyph }) => [name, glyph]),
+    [
+      ['Rey', founderGlyph],
+      ['Rook', undefined],
+    ],
+  );
+  for (const group of ['game', 'friends'] as const) assert.match(groupList(current, group), /Founder banner/);
+  assert.match(playerDetails(current, '@Rey', true, null, ''), /In menu/);
+  assert.doesNotMatch(groupList(equippedRoster(entry), 'friends'), /Founder banner/);
+});
+
+test('a vessel name cannot claim the tint of an earned title or be hidden as the unequip label', () => {
+  for (const vessel of ['Signal Keeper', 'No title']) {
+    const data = equippedRoster({ ...home, game: [{ ...online, vessel }] });
+    for (const list of [groupList(data, 'game'), playerDetails(data, online.id, true, null, '')]) {
+      assert.ok(list.includes(vessel));
+      assert.doesNotMatch(list, /ccRibbon/);
+    }
+  }
+});
+
 test('Game and Union follow the equipped Commander, even when clearing a stale host title', () => {
   const self = { id: home.selfId, name: 'Mercer', online: true, title: 'Night Watch', glyph: 0 };
   const entry = { ...home, game: [self, online], union: [self, online] };
-  const titles = titleList(5);
+  const titles = titleList(15);
   const banner = { earned: [7], selected: 7 };
-  titles.select(7);
+  titles.select(9);
   const dressed = equippedRoster(entry, banner, titles);
-  assert.match(groupList(dressed, 'game'), /Newly Sworn/);
+  assert.match(groupList(dressed, 'game'), /Signal Keeper/);
   titles.select(noTitle);
   const cleared = equippedRoster(entry, banner, titles);
-  assert.doesNotMatch(groupList(cleared, 'game'), /Night Watch|Newly Sworn/);
+  assert.doesNotMatch(groupList(cleared, 'game'), /Night Watch|Signal Keeper/);
   for (const group of ['game', 'union'] as const) {
     assert.match(groupList(cleared, group), /Wyrm banner/);
     assert.equal(cleared[group]?.[1]?.glyph, online.glyph);

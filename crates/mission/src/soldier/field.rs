@@ -34,6 +34,12 @@ pub(crate) struct Service {
     pub(crate) damage: f64,
     pub(crate) healed: f64,
     pub(crate) downs: u32,
+    /// Consecutive simulation ticks past the mission line, shared across changes of seat.
+    pub(crate) beyond: u32,
+    /// The direction at the instant the room counted the tick, before display smoothing.
+    pub(crate) return_bearing: f64,
+    /// Last in-bounds position, for a landing off the navigation grid.
+    pub(crate) crossing: Option<[f64; 2]>,
     /// They have seen a squadmate through already.
     aided: bool,
 }

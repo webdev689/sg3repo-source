@@ -1,3 +1,4 @@
+import { UiMotion } from '../platform/uiMotion.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { C } from '../mission/arms/painter.ts';
@@ -171,5 +172,63 @@ test('the cards names keep clear of are along the top of every screen, inside it
           assert.ok(apart, `${view.width}: ${JSON.stringify([cards[index], other])}`);
         }
       }
+    }
+});
+
+test('bridge HUD fades on and off across layouts, keeps its original location, and clears on reduced motion', () => {
+  for (const display of screens)
+    for (const mode of modes) {
+      const { home, shell } = walk(display);
+      const screen = screenOf(display);
+      shell.padMode = mode.padMode;
+      shell.touchMode = mode.touch;
+      const motion = new UiMotion();
+      const stack: number[] = [];
+      const readings: number[] = [];
+      const ink = {
+        globalAlpha: 1,
+        save() {
+          stack.push(this.globalAlpha);
+        },
+        restore() {
+          this.globalAlpha = stack.pop()!;
+        },
+        translate() {},
+        scale() {},
+        fillRect() {},
+        createLinearGradient: () => ({ addColorStop() {} }),
+        fillText(word: string) {
+          if (word === profile.alias) readings.push(this.globalAlpha);
+        },
+        measureText: (word: string) => ({ width: word.length * 5 }),
+      };
+      const draw = (time: number, shown = true, steady = false) => {
+        readings.length = 0;
+        motion.begin(time, steady);
+        if (shown)
+          home.deckPrompt(
+            ink as unknown as OffscreenCanvasRenderingContext2D,
+            screen,
+            shell,
+            { glyphs: {} },
+            undefined,
+            undefined,
+            false,
+            motion,
+          );
+        motion.end();
+        assert.equal(ink.globalAlpha, 1);
+        assert.equal(stack.length, 0);
+        return readings[0];
+      };
+      const start = draw(0)!;
+      assert.ok(start > 0 && start < 1);
+      assert.equal(draw(0.19), 1);
+      draw(0.2, false);
+      const fading = draw(0.24, false)!;
+      assert.ok(fading > 0 && fading < 1);
+      assert.equal(draw(0.34, false), undefined);
+      assert.equal(draw(0.35, true, true), 1);
+      assert.equal(draw(0.36, false, true), undefined);
     }
 });

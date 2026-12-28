@@ -1,6 +1,5 @@
 // Whose vessels are round the planet with the player's, as the accounts have it: asked as the player comes on deck and
-// each half minute they stay, which also keeps theirs in the others' windows. Vessels keep their places, so nothing
-// needs to be heard sooner.
+// each half minute they stay, which also keeps theirs in the others' windows. Menu changes are sent sooner.
 
 import { commanderLevel } from '../../../shared/crew/commanderCareer.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
@@ -10,6 +9,11 @@ import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { AccountLink } from './accounts.ts';
 import { READ_MS } from './socialLink.ts';
 
+// Bound menu-only refreshes, even for a key that rapidly opens and closes inventory.
+const STATUS_MS = 1000;
+// One early retry after a failed badge change. A continued outage follows the ordinary read interval.
+const RETRY_MS = 3000;
+
 /** Another player's vessel, in its place of the orbit's, and who is aboard, its owner first. */
 export interface OrbitShip {
   readonly place: number;
@@ -18,7 +22,12 @@ export interface OrbitShip {
   readonly modules: number;
   readonly pledge: RecruitFaction | null;
   /** Each by the username of their account, null for a guest, their callsign and their level. */
-  readonly crew: readonly { readonly account: string | null; readonly name: string; readonly level: number }[];
+  readonly crew: readonly {
+    readonly account: string | null;
+    readonly name: string;
+    readonly level: number;
+    readonly busy?: boolean;
+  }[];
 }
 
 /** The place the player's own vessel has, and the others. */
@@ -34,11 +43,18 @@ function shipOf(raw: unknown): OrbitShip | null {
   const { place, name, livery, modules, pledge, crew } = (raw ?? {}) as Record<string, unknown>;
   if (!isPlace(place) || typeof name !== 'string' || typeof livery !== 'number' || !Array.isArray(crew)) return null;
   if (typeof modules !== 'number') return null;
-  const aboard = crew.flatMap((each: { account?: unknown; name?: unknown; level?: unknown } | null) => {
+  const aboard = crew.flatMap((each: { account?: unknown; name?: unknown; level?: unknown; busy?: unknown } | null) => {
     if (typeof each?.name !== 'string') return [];
-    const { account, name, level } = each;
+    const { account, name, level, busy } = each;
     // Accounts of an older build say no level.
-    return [{ account: typeof account === 'string' ? account : null, name, level: commanderLevel(Number(level)) }];
+    return [
+      {
+        account: typeof account === 'string' ? account : null,
+        name,
+        level: commanderLevel(Number(level)),
+        ...(busy === true && { busy }),
+      },
+    ];
   });
   if (!aboard.length) return null;
   return { place, name, livery, modules, pledge: factions.find((each) => each === pledge) ?? null, crew: aboard };
@@ -55,43 +71,79 @@ export function orbitOf({ place, ships }: Readonly<Record<string, unknown>>): Or
   return { place: own, ships: [...held.values()] };
 }
 
+export type OrbitAccounts = Pick<AccountLink, 'orbit'> & Partial<Pick<AccountLink, 'revision'>>;
+
 export class OrbitLink {
-  /** As last heard, and kept while the player is off the deck, so it is there as they come back; null before that. */
-  orbit: Orbit | null = null;
-  private readonly accounts: Pick<AccountLink, 'orbit'>;
+  private last: Orbit | null = null;
+  private readonly accounts: OrbitAccounts;
   private readonly slot: () => number;
   private readonly clock: Clock;
-  /** Which commander is on deck and aboard whose vessel, as last asked, and when. */
-  private asked: string | null = null;
-  private askedAt = 0;
+  private revision: number | undefined;
+  private commander = -1;
+  private vessel: string | null = null;
+  private asked: { at: number; busy: boolean; pending: boolean; retry: boolean } | null = null;
+  private badgesUntil = Infinity;
 
-  constructor(accounts: Pick<AccountLink, 'orbit'>, slot: () => number, clock: Clock) {
+  constructor(accounts: OrbitAccounts, slot: () => number, clock: Clock) {
     [this.accounts, this.slot, this.clock] = [accounts, slot, clock];
+  }
+
+  /** Keep the sky off deck for the trip back, but never show it to a different account or commander. */
+  get orbit(): Orbit | null {
+    return this.revision === this.accounts.revision && this.commander === this.slot() ? this.last : null;
   }
 
   /** The vessel leaves for another planet: no one is round it, and who is round that one is asked anew. */
   leave(): void {
-    [this.asked, this.orbit] = [null, null];
+    [this.asked, this.last] = [null, null];
   }
 
   /** Each frame: whose vessel the player is on the deck of, by name, or null off it. A page out of sight draws no
    *  frames, so its vessel is gone from the others' windows a while after. */
-  frame(aboard: string | null): void {
+  frame(aboard: string | null, busy = false): void {
+    const now = this.clock.now();
+    const [slot, revision] = [this.slot(), this.accounts.revision];
+    if (this.revision !== revision || this.commander !== slot || (aboard !== null && aboard !== this.vessel)) {
+      this.leave();
+      [this.commander, this.revision, this.vessel] = [slot, revision, aboard];
+    }
+    if (this.last && now >= this.badgesUntil) {
+      // Keep the sky through a lost connection, but don't leave a stale menu over a level indefinitely.
+      this.badgesUntil = Infinity;
+      this.last = {
+        place: this.last.place,
+        ships: this.last.ships.map((ship) => ({
+          ...ship,
+          crew: ship.crew.map(({ busy: _busy, ...person }) => person),
+        })),
+      };
+    }
     if (aboard === null) {
       this.asked = null;
       return;
     }
-    const slot = this.slot();
-    const [now, asking] = [this.clock.now(), `${slot}/${aboard}`];
-    if (asking === this.asked && now - this.askedAt < READ_MS) return;
-    [this.asked, this.askedAt] = [asking, now];
-    this.accounts.orbit(slot).then(
-      (body) => {
+    const before = this.asked;
+    const changed = (before?.busy ?? false) !== busy;
+    // Coalesce toggles while a write is pending, so a slow pause cannot land after a fast resume.
+    if (before) {
+      const interval = before.pending ? READ_MS : changed ? STATUS_MS : before.retry ? RETRY_MS : READ_MS;
+      if (now - before.at < interval) return;
+    }
+    const request = { at: now, busy, pending: true, retry: false };
+    this.asked = request;
+    void this.accounts
+      .orbit(slot, busy)
+      .catch(() => null)
+      .then((body) => {
         // One that comes after the player left the deck, or asked again, is no news.
-        if (body && this.asked === asking && this.askedAt === now) this.orbit = orbitOf(body);
-      },
-      // One that fails is asked again in half a minute, and the sky stays as it was.
-      () => undefined,
-    );
+        if (this.asked !== request || this.accounts.revision !== revision) return;
+        request.pending = false;
+        if (!body) {
+          request.retry = changed;
+          return;
+        }
+        this.last = orbitOf(body);
+        this.badgesUntil = this.clock.now() + 2 * READ_MS;
+      });
   }
 }

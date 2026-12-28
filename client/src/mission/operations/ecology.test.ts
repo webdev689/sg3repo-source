@@ -113,7 +113,7 @@ test('adjacent high pass tiles retain every shared boundary vertex at opposite d
   assert.deepEqual(edge(256, true), line);
 });
 
-test('the land past the edge meets every corner of the survey, and its water covers each low cell once', () => {
+test('the land past the edge meets the survey and the collision surface, with one sheet over each low cell', () => {
   const op = generateRegion(provinces[3], 1942, 'Archipelago', 1472),
     { radius } = op;
   const rim = new Set<string>(),
@@ -130,6 +130,10 @@ test('the land past the edge meets every corner of the survey, and its water cov
         return;
       }
       faces++;
+      // Check the actual interior of every drawn triangle, including all four seams and the coarser hills.
+      const x = (p[0] + q[0] + r[0]) / 3,
+        z = (p[2] + q[2] + r[2]) / 3;
+      assert.ok(Math.abs(op.height(x, z) - (p[1] + q[1] + r[1]) / 3) < 1e-8, `${x}, ${z}`);
       for (const [x, y, z] of points)
         if (Math.max(Math.abs(x), Math.abs(z)) === radius) {
           assert.equal(y, op.height(x, z));
@@ -140,6 +144,10 @@ test('the land past the edge meets every corner of the survey, and its water cov
   backdrop(batch as FieldG, op, paintField(op));
   assert.ok(wet.size > 400);
   assert.ok(faces < 40000, String(faces));
+  for (const x of [radius + 16, radius + 256]) {
+    const left = x - x * Number.EPSILON;
+    assert.ok(left < x && Math.abs(op.height(left, 0) - op.height(x, 0)) < 1e-8);
+  }
   const dry = (x: number, z: number) => op.height(x, z) > 0;
   for (let t = -radius; t <= radius; t += step)
     for (const [x, z] of [

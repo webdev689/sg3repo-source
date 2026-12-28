@@ -121,7 +121,16 @@ export class RoomObject extends DurableObject<Env> {
         this.flying = missions.flying;
         return missions;
       }
-      return name === COURT ? openCourtDoor() : openRoomDoor(room);
+      if (name !== COURT) return openRoomDoor(room);
+      // A purchase in this copy belongs to the commander's authenticated slot, never one named in a walk.
+      return openCourtDoor(
+        COURT_PLACES,
+        () => null,
+        async (account) => {
+          const who = this.host?.playing().find((player) => player.account === account);
+          return who ? accounts.glyphs(who.account, who.slot) : [];
+        },
+      );
     };
     this.host ??= new RoomHost(door(), {
       clock: realClock,

@@ -1,6 +1,7 @@
 // The first-person view on the 2D overlay, as The Hollow Orbit's `arms/arms.js` draws it each frame: the weapon cel at
 // four times its size with its muzzle flash, the throwing hands, and the HUD panel over them. On a screen of another
 // shape the hands keep to its middle and its foot, and the panel's instruments to their edges and its middle.
+import { fieldMotion } from '../hudMotion.ts';
 import { fieldArt, heldUtility, type FieldUtility } from './fieldUtility.ts';
 import { bladeTravel, drawBlade } from './blade.ts';
 import { drawFirearm, firearmIcon } from './firearms.ts';
@@ -8,7 +9,7 @@ import { equip } from './firearmMotion.ts';
 import { bladeStow, orbitalPose } from './orbitalWrist.ts';
 import { wristView } from './wrist.ts';
 import { ironView, shotClock } from './kick.ts';
-import { eject } from './ignition.ts';
+import { eject, flashGrade, rotaryFlash } from './ignition.ts';
 import { brace } from './brace.ts';
 import { drawThrow } from './throws.ts';
 import { LEFT_PAD, VIEW_STRIDE, prepareWeaponCel } from './cel.ts';
@@ -32,7 +33,7 @@ import {
 } from './hud.ts';
 import { C, clamp, painter } from './painter.ts';
 import { drawBuffs, type FieldBuffs } from './weaponBuffs.ts';
-import { muzzle, pose, ports } from './pose.ts';
+import { muzzle, pose, ports, rotaryIndex } from './pose.ts';
 import { grip, windFrame } from './traversal.ts';
 import { ARMORY, getTone, iconAtlas, live, page, prepare } from './sheets.ts';
 import { edges, REF_SCREEN, type Edges } from '../scene/screen.ts';
@@ -47,76 +48,54 @@ function flare(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, age: numb
   if (age < 0 || age > 0.235 || s.steady) return;
   const [x, y] = muzzle(s),
     aim = s.aim > 0.5,
-    heavy = s.gun === 'Gatling',
     rgb = h.colors[0]!;
   const u = clamp(age / 0.096),
     power = (1 - u) ** 2,
-    q = (s.ammo ?? 0) % 7;
+    q = rotaryIndex(s.ammo);
   const c = blastCel;
   c.clearRect(0, 0, 192, 108);
   c.save();
   c.translate(x / 4, y / 4);
   const glow = c.createRadialGradient(0, 0, 0, 0, 0, h.radius);
-  const k = power * (aim && !heavy ? 0.44 : 0.89);
+  const k = power * (aim ? 0.44 : 0.75);
   glow.addColorStop(0, 'rgba(' + rgb + ',' + k + ')');
   glow.addColorStop(0.48, 'rgba(' + rgb + ',' + k * 0.37 + ')');
   glow.addColorStop(1, 'rgba(' + rgb + ',0)');
   c.fillStyle = glow;
   c.fillRect(-38, -38, 76, 76);
-  if (heavy && age < 0.065) {
-    // Three transient tongues originate just in front of the turning barrel.
-    const delta = 0.15 * Math.sin(q * 4),
-      a = Math.atan2(54 - y / 4, 96 - x / 4) + delta;
-    for (const j of [-1, 1, 0]) {
-      const len = round(((j ? 8 : 16) + (q % 4)) * (1 - age / 0.075)),
-        head = a + 0.86 * j;
-      for (let i = 0; i < len; i++) {
-        const w = Math.max(1, round((1 - i / len) * (j ? 3 : 7)));
-        const py = round(Math.sin(head) * i - w / 2),
-          px = round(Math.cos(head) * i - w / 2);
-        c.fillStyle = h.colors[i > len * 0.74 ? 3 : 2]!;
-        c.fillRect(px, py, w, w);
-        if (w >= 3) {
-          c.fillStyle = h.colors[1]!;
-          c.fillRect(px + 1, py + 1, w - 2, w - 2);
-        }
-      }
-    }
+  rotaryFlash(c, x / 4, y / 4, q, flashGrade(age));
+  // Low-resolution ion/combustion fragments with fixed shot seeds. All
+  // emissions sit behind the receiver and its baked effects.
+  for (let j = 0; j < 12; j++) {
+    const p = age / (0.075 + ((q * 7 + j * 19) % 8) * 0.01);
+    if (p >= 1) continue;
+    const diag = Math.atan2(216 - y, 384 - x) + Math.sin(j * 8.71 + q * 11.3) * 1.17;
+    const d = 6 + ((q + j) % 7) + (9 + ((j * 7 + q * 5) % 15)) * p;
+    const px = round(Math.cos(diag) * d),
+      py = round(Math.sin(diag) * d + 4 * p * p);
+    c.globalAlpha = 1 - p * 0.9;
+    c.fillStyle = h.colors[p > 0.63 ? 3 : j % 2 ? 1 : 2]!;
+    c.fillRect(px, py, 1, 1);
+    if (p < 0.38) c.fillRect(px - round(Math.cos(diag)), py - round(Math.sin(diag)), 1, 1);
   }
-  if (!aim || heavy) {
-    // Low-resolution ion/combustion fragments with fixed shot seeds. All
-    // emissions sit behind the receiver and its baked effects.
-    for (let j = 0; j < (heavy ? 12 : 6); j++) {
-      const p = age / (0.075 + ((q * 7 + j * 19) % 8) * 0.01);
-      if (p >= 1) continue;
-      const diag = -2.5 + Math.sin(j * 8.71 + q * 11.3) * 1.17;
-      const d = 6 + ((q + j) % 7) + (9 + ((j * 7 + q * 5) % 15)) * p;
-      const px = round(Math.cos(diag) * d),
-        py = round(Math.sin(diag) * d + 4 * p * p);
-      c.globalAlpha = 1 - p * 0.9;
-      c.fillStyle = h.colors[p > 0.63 ? 3 : j % 2 ? 1 : 2]!;
-      c.fillRect(px, py, 1, 1);
-      if (p < 0.38) c.fillRect(px - round(Math.cos(diag)), py - round(Math.sin(diag)), 1, 1);
-    }
-    if (s.gun !== 'Saturnian' && age > 0.033) {
-      for (let j = 0; j < 10; j++) {
-        const p = (age - 0.033) / 0.203,
-          v = round(-p * 15 - j * 0.4),
-          d = round(-3 - (j % 3) - Math.sin(j + q) * p * 7);
-        c.globalAlpha = 0.105 * (1 - p);
-        c.fillStyle = '#b8bec8';
-        c.fillRect(d, v, 2 + (j % 3), 2);
-      }
+  if (age > 0.033) {
+    for (let j = 0; j < 10; j++) {
+      const p = (age - 0.033) / 0.203,
+        v = round(-p * 15 - j * 0.4),
+        d = round(-3 - (j % 3) - Math.sin(j + q) * p * 7);
+      c.globalAlpha = 0.105 * (1 - p);
+      c.fillStyle = '#b8bec8';
+      c.fillRect(d, v, 2 + (j % 3), 2);
     }
   }
   c.restore();
-  if (heavy) {
-    const [mx, my] = grip(s);
-    c.save();
-    c.translate(mx, my);
-    eject(c, age, q, aim);
-    c.restore();
-  }
+  const [mx, my] = grip(s);
+  c.save();
+  c.translate(mx, my);
+  eject(c, age, q, aim);
+  c.restore();
+  // Keep the eight-pixel centre clear of the flash, smoke and sparks, including when braced.
+  c.clearRect(92, 50, 8, 8);
   ctx.drawImage(c.canvas, 0, 0, 768, 432);
 }
 
@@ -257,10 +236,10 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
       reach: s.heavy?.reach,
     },
   };
-  fieldVitals(ctx, p, l, state, pilot);
+  fieldMotion.draw(ctx, 'vitals', () => fieldVitals(ctx, p, l, state, pilot), 0, -5);
   if (gun) {
-    hub(p, l, state);
-    if (buffs) drawBuffs(ctx, p, e, buffs.touch, !!other, buffs.effects);
+    fieldMotion.draw(ctx, 'weapon', () => hub(p, l, state));
+    if (buffs) fieldMotion.draw(ctx, 'buffs', () => drawBuffs(ctx, p, e, buffs.touch, !!other, buffs.effects), 0, -5);
     // The marker stays above the progress rail. At the exact authored
     // commitment frame it lights and the counters refresh together.
     if (reload !== null) {

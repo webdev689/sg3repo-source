@@ -143,8 +143,17 @@ test('the archive leads to orbital support before the vault, without sending pla
     assert.match(objective({ touch: true }), /Tap Orbitals, then Gatling/);
     assert.match(objective({ ordnance: 'ready' }), /Aim and tap Q/);
   }
-  assert.match(pauseObjective(pausedAt('breach'))[1], /G .*west seal.*east rail/);
-  assert.match(pauseObjective(pausedAt('survivors'))[1], /Space .*west recorder.*east recorder’s carrier/);
+  assert.match(pauseObjective(pausedAt('breach'))[1], /press G .*throw a frag.*orange X on the west door.*east rail/);
+  for (const [input, climb, use] of [
+    [{}, 'Press Space', 'Press E'],
+    [{ pad: true }, 'Press LB', 'Press A'],
+    [{ touch: true }, 'Tap Climb', 'Tap Use'],
+  ] as const) {
+    const copy = pauseObjective(pausedAt('survivors', input))[1];
+    assert.ok(copy.startsWith(climb));
+    assert.match(copy, /west.*moving ring.*east.*5 seconds/);
+    for (const step of ['pad', 'heavy', 'search']) assert.ok(pauseObjective(pausedAt(step, input))[1].includes(use));
+  }
 });
 
 test('field controls follow the issued pack, blade and active utility', () => {

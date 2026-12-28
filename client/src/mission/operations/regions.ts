@@ -1,3 +1,4 @@
+import { terrainHeight } from './outerLand.ts';
 import { distance, random, step, type XZ } from './land.ts';
 import { earthworks, type Road, type Node, type Site, type Operation, type Station } from './layout.ts';
 import type { Province, SiteKind } from './provinces.ts';
@@ -371,6 +372,7 @@ export function generateRegion(
     low,
     high,
     ...field,
+    height: terrainHeight(radius, field.height, raw),
     radius,
     landmarks,
     reserved,

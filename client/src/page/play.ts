@@ -1,7 +1,8 @@
 // The page's side of a game's thread, as its page starts it: the canvas handed over, keys, mouse, pad, sound, the
 // pointer's lock and the title film sent to it, and what it says done on the page.
 import type { DesktopBridge } from '../platform/desktop.ts';
-import type { DiscordCame, ToPage } from '../platform/messages.ts';
+import type { DiscordCame } from '../platform/accountMessages.ts';
+import type { ToPage } from '../platform/messages.ts';
 import { withVolume } from '../platform/preferences.ts';
 import { watchCanvas } from './canvasView.ts';
 import { Film } from './film.ts';
@@ -11,6 +12,7 @@ import { commanderStorage } from './commanderStorage.ts';
 import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
 import { briefingScreen } from './briefingScreen.ts';
 import { envoyScreen } from './envoyScreen.ts';
+import { ChatPanel } from './chatPanel.ts';
 import { Menus } from './menu.ts';
 import { outcomeFront } from './menuOutcome.ts';
 import type { Notice } from './notice.ts';
@@ -64,8 +66,10 @@ export function play(
     sound,
     lock,
     commanderKept: (slot) => commanderStorage(() => localStorage, slot)(),
+    stopChat: () => chat.stop(),
     menus: {
       heard: (said) => {
+        if (said.kind === 'chatState' || said.kind === 'chatAnswer') return chat.heard(said);
         if (said.kind === 'enlist') {
           const result = syncCrew(
             commanderStorage(() => localStorage, said.slot),
@@ -86,7 +90,7 @@ export function play(
     film,
     perf: perfAsked(location.search) ? new PerfReadout(document) : null,
     pad: () => {
-      const sample = pads.read(padsNow());
+      const sample = chat.pad(pads.read(padsNow()));
       if (sample !== undefined) for (const screen of [envoy, briefing]) screen.pad(sample);
       return sample;
     },
@@ -112,6 +116,21 @@ export function play(
     undefined,
     desktop,
   );
+  let restoreLock = false;
+  const chat = new ChatPanel(
+    menus.part('stage'),
+    (choice) => menus.choose(choice),
+    (active, resume) => {
+      host.chatFocus(active);
+      if (active) {
+        restoreLock = lock.held;
+        lock.want(false);
+      } else if (resume && !menus.route && !document.hidden) {
+        canvas.focus({ preventScroll: true });
+        if (restoreLock) lock.want(true);
+      }
+    },
+  );
   // The opening's mute is the game's own, which U and the settings undo.
   if (muted) host.post({ kind: 'prefs', prefs: (menus.prefs = withVolume(menus.prefs, 0)) });
   hearPanels(menus.part('stage'), (cue) => sound.panel(cue));
@@ -126,7 +145,10 @@ export function play(
   const shown = () => host.shown(document.hidden);
   document.addEventListener('visibilitychange', shown);
   // A browser may hide the page on leaving it without a visibility change; one shown from its cache comes back.
-  addEventListener('pagehide', () => host.shown(true));
+  addEventListener('pagehide', () => {
+    chat.close(false);
+    host.shown(true);
+  });
   addEventListener('pageshow', shown);
   shown();
   watchCanvas(canvas, (view) => host.resized(view));

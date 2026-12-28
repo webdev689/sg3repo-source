@@ -1,11 +1,21 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { freshPrefs } from './menuText.ts';
 import { readPrefs } from '../platform/preferences.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { design, fabric, collection, bannerChoice, bannerStyle } from './commanderBanner.ts';
+import { refreshReturn } from './menuForms.ts';
 import { artAt } from '../platform/art.ts';
 import { settingsPanel, settingSlider, settingToggle, fill, reading } from './settingsPanel.ts';
+
+test('the controls list chat only where online players can open it', () => {
+  const controls = (online: boolean, touch = false) =>
+    pausedCard(pausedAt('orbit', { context: 'vessel', ...(online ? { online: true } : {}), touch }), freshPrefs(false));
+  assert.match(controls(true), /Text chat<\/th><td>Y or \/<\/td><td>View \+ Start/);
+  assert.match(controls(true, true), /Text chat<\/th><td>Chat</);
+  assert.doesNotMatch(controls(false), /Text chat/);
+});
 
 test('All 16 existing glyph IDs use individual undistorted scenes and emblems', () => {
   const pairs = new Set<string>();
@@ -27,7 +37,16 @@ test('All 16 existing glyph IDs use individual undistorted scenes and emblems', 
   assert.ok(!bannerStyle.includes(artAt('pause/seals')));
   assert.equal(bannerChoice({ selected: 15 }), 0);
   assert.match(bannerStyle, /\.pFabric i\{[^}]*aspect-ratio:4\}/);
-  assert.match(bannerStyle, /\.pHerald \.pFabric i\{[^}]*width:min\(218%,400cqh\)[^}]*#000 56% 97%/);
+  // The full bar belongs to the fabric. The center keeps its proportions and the sky fills both wings.
+  assert.match(bannerStyle, /\.pFabric\{position:absolute;inset:0/);
+  assert.match(bannerStyle, /\.pHerald \.pFabric i\{[^}]*right:50%;transform:translateX\(25%\)/);
+  assert.match(bannerStyle, /\.pHerald \.pFabric>span:before\{left:0\}/);
+  assert.match(bannerStyle, /\.pHerald \.pFabric>span:after\{right:0;transform:scaleX\(-1\)\}/);
+  for (const id of Array.from({ length: 16 }, (_item, id) => id)) {
+    const cell = design(id).css;
+    assert.ok(cell.includes(`--wing-x:${((id % 4) * 200) / 7}%`));
+    assert.ok(cell.includes(`--scene-y:${(Math.floor(id / 4) * 100) / 3}%`));
+  }
 });
 
 test('Settings shows one group at a time, pairs hints with native inputs, and keeps exact units', () => {
@@ -77,4 +96,30 @@ test('the menu says a mission goes on behind it only where a squad is on it', ()
     assert.match(waits, />Paused</);
     assert.doesNotMatch(waits, /Mission live|fights on/);
   }
+});
+
+test('the Company header follows the live timer, including a crew redraw and a return inside', () => {
+  const mission = deployedAt('operation', { shared: true, returnIn: '10 s' });
+  const banner = {
+    textContent: '',
+    toggleAttribute: (name: string, active: boolean) => {
+      assert.equal(name, 'data-return');
+      return active;
+    },
+  };
+  const panel = {
+    querySelector: (selector: string) => {
+      assert.equal(selector, '[data-live]');
+      return banner;
+    },
+  } as unknown as ParentNode;
+  const prefs = readPrefs(null, false);
+  assert.match(pausedCard(mission, prefs), /data-return data-live>Return to mission area · 10 s</);
+  const current = refreshReturn(panel, mission, '2.2 s')!;
+  assert.equal(banner.textContent, 'Return to mission area · 2.2 s');
+  assert.match(pausedCard(current, prefs), /data-return data-live>Return to mission area · 2\.2 s</);
+  const inside = refreshReturn(panel, current, null)!;
+  assert.equal(banner.textContent, 'Mission live');
+  assert.doesNotMatch(pausedCard(inside, prefs), /data-return/);
+  assert.doesNotMatch(pausedCard({ ...mission, alone: true }, prefs), /data-return|Return to mission area/);
 });

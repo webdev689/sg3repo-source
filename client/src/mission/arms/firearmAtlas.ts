@@ -2,6 +2,7 @@
 // a view of it for each sight. Only the chosen gun's sheet is decoded, in the finish it wears.
 import type { WeaponSkin } from '../../../../shared/armory.ts';
 import { skinned } from '../../platform/armory.ts';
+import { prepareReflex, type Reflex } from './reflex.ts';
 import { artTable, retryMs } from '../fetch.ts';
 
 /** A tile of the gun's sheet, and where it stands on the 192 × 108 cel. */
@@ -61,7 +62,7 @@ const coated = new WeakMap<ImageBitmap, Partial<Record<WeaponSkin, ImageBitmap>>
 let atlas: GunAtlas | undefined;
 type Chosen = { weapon: string; finish: WeaponSkin | undefined };
 /** The chosen gun's sheet in the finish it wears, once it is decoded. */
-export let active: (Chosen & { sheet: ImageBitmap; at: Gun['at'] }) | undefined;
+export let active: (Chosen & { sheet: ImageBitmap; at: Gun['at']; reflex: Reflex }) | undefined;
 
 export function lookup(weapon: string, sight: number): Firearm | undefined {
   const views = atlas?.[weapon]?.views;
@@ -138,7 +139,7 @@ async function decode(art: GunAtlas) {
       const plain = await image(gun.sheet);
       const sheet = finish ? coat(plain, ownBoxes(gun), finish) : plain;
       if (finish) plain.close();
-      active = { weapon, finish, sheet, at: gun.at };
+      active = { weapon, finish, sheet, at: gun.at, reflex: prepareReflex(sheet, gun) };
     }
   } finally {
     decoding = false;

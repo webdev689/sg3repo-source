@@ -158,6 +158,11 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   and its `look` is the player's own, which a health bar, a store's label and a vessel's name go by. The spark waits
   for the room's hit and the first held contact pose. The sight and the room's aim stay in place.
   `blade_sheets.txt` and `blade_cels.json` hold the drawings, `blade_art.py` packs them with the soldiers' R5 blade.
+  The resting grip stays at 3.5 logical pixels per texel across screen shapes. The point
+  tapers above the old crop. A cut expands to cover the frame at contact and returns to
+  the same grip after the follow-through. When a linked cut returns to the ready drawing,
+  its scale and position come back on that same frame. Check the release after two cuts
+  and the switch from the Claret on a phone and a tablet.
   During a sprint, slide, jump or fall, the point lowers over 12 ticks, by thirds. A crouch lowers it halfway, drawn
   as the second third. The gun stride and landing tracks move the whole grip, and a thrust continues from the lowered
   position without delaying contact. The metal takes the foundry's colours and the hand its skin's.

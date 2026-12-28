@@ -43,3 +43,28 @@ test('the vault door is built once while it stands shut or open, and drawn anew 
   assert.deepEqual(frame(1), { box: 128, glow: 8 });
   assert.deepEqual(frame(1), { glow: 8 });
 });
+
+test('the collar shows the sealed direction, marks the drop lane and opens for the carried Gatling', () => {
+  const sample = (step: string) => {
+    const boxes: number[][] = [];
+    const g = {
+      box(x: number, y: number, z: number, w: number) {
+        boxes.push([x, y, z, w]);
+      },
+      glow() {},
+      cache(_key: string, draw: () => void) {
+        draw();
+      },
+    } as unknown as G;
+    setFrame({ run: { step, door: 0 }, g, screen: REF_SCREEN } as unknown as Frame);
+    aperture();
+    return boxes;
+  };
+  for (const step of ['survivors', 'throw', 'inbound', 'heavy', 'vault']) {
+    const boxes = sample(step);
+    assert.equal(boxes.filter(([, , z, w]) => z === -53.2 && w === 6.2).length, step === 'vault' ? 0 : 6);
+    assert.equal(boxes.filter(([, , z]) => z === -47.25).length, 2);
+    assert.ok(boxes.every(([, y, z]) => z !== -47.25 || y! < 0.02));
+  }
+  for (const step of ['awaken', 'boss', 'exit']) assert.ok(sample(step).some(([, , z]) => z === -51.7));
+});

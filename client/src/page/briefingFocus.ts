@@ -1,3 +1,5 @@
+import { fadingControl } from './pageMotion.ts';
+
 // The way about the briefing's controls by Tab and by the arrows of a keyboard or a controller, and the focus kept as
 // its parts are written again.
 
@@ -8,7 +10,7 @@ const ASIDE = 2.4;
 export function focusAmong(root: HTMLElement, skipped: (one: HTMLElement) => boolean) {
   const controls = () =>
     [...root.querySelectorAll<HTMLElement>('button:enabled, #brMap')].filter(
-      (one) => one.offsetWidth > 0 && !skipped(one),
+      (one) => one.offsetWidth > 0 && !fadingControl(one) && !skipped(one),
     );
   function focus(one: HTMLElement | undefined) {
     one?.focus({ preventScroll: true });

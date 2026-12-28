@@ -2,10 +2,13 @@
 // each join of a room. The token is kept in the game's own store under the accounts' origin, and is sent only there,
 // only as a bearer token: never to the rooms, never in an address.
 
+import { marketGlyphs } from '../../../shared/crew/marketBanners.ts';
+import { readChatFeed } from '../../../shared/chat.ts';
+import type { ChatAnswer, ChatAsk } from '../platform/chat.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { SLOTS } from '../../../shared/rooms/roomNames.ts';
 import type { CrewSaid } from '../platform/crewSaid.ts';
-import type { AccountSaid, DiscordCame } from '../platform/messages.ts';
+import type { AccountSaid, DiscordCame } from '../platform/accountMessages.ts';
 import type { Store } from '../platform/platform.ts';
 
 /** How long an ask of the accounts may go unanswered, milliseconds, before it is given up. */
@@ -64,6 +67,8 @@ export interface Ticket {
 
 /** An account's commanders as the accounts say them: whose they are, and each slot's file, its JSON, or null. */
 export interface AccountCommanders {
+  readonly founder?: boolean;
+  readonly purchases?: readonly (readonly number[])[];
   readonly id: string;
   readonly username: string | null;
   /** Whether Discord keeps the account. */
@@ -79,7 +84,16 @@ function commandersOf({ status, body }: Answered): AccountCommanders | null {
   if (typeof id !== 'string' || (username !== null && typeof username !== 'string') || files.length !== SLOTS)
     return null;
   const kept = files.map((file: unknown) => (typeof file === 'string' ? file : null));
-  return { id, username, discord: discord === true, files: kept };
+  const bought = body['purchases'];
+  const purchases = Array.isArray(bought) && bought.length === SLOTS ? bought.map(marketGlyphs) : undefined;
+  return {
+    id,
+    username,
+    discord: discord === true,
+    ...(body['founder'] === true && { founder: true }),
+    ...(purchases && { purchases }),
+    files: kept,
+  };
 }
 
 /** An answer's account, or null where it is none. */
@@ -152,6 +166,23 @@ export class AccountLink {
     );
   }
 
+  /** Never replay a send or report under a renewed session. Read the room again after a move. */
+  async chat({ channel, scope, text, id, ask }: ChatAsk): Promise<ChatAnswer> {
+    const body = id !== undefined ? { channel, scope, id } : { channel, scope, text };
+    const path = id !== undefined ? '/v1/chat/report' : '/v1/chat';
+    const reply = await this.send('POST', path, body, await this.token());
+    const { error, reported } = reply.body;
+    const ok = id !== undefined ? reported === true || null : readChatFeed(reply.body);
+    if (reply.status === 200 && ok) return { kind: 'chatAnswer', ask, answer: ok };
+    return {
+      kind: 'chatAnswer',
+      ask,
+      answer: typeof error === 'string' ? error : 'Chat is unavailable. Try again.',
+      reset: [401, 403, 409].includes(reply.status),
+      ...(reply.status === 401 && { expired: true }),
+    };
+  }
+
   /** Whom the player is tied to, after doing `ask` where one is given; or the accounts' refusal, in words. A session
    *  they no longer know is left for the room's next join to let go of, as the game still plays as it. Throws
    *  `SignInDown` when the accounts give neither, and `NotReached` when they are not reached. */
@@ -177,8 +208,8 @@ export class AccountLink {
 
   /** Says the commander in `slot` is on their vessel's deck, and answers whose vessels are round the planet with it, or
    *  null without an answer. Throws `NotReached` when the accounts are not reached. */
-  async orbit(slot: number): Promise<Answered['body'] | null> {
-    const answer = await this.send('POST', '/v1/orbit', { slot }, await this.token());
+  async orbit(slot: number, busy = false): Promise<Answered['body'] | null> {
+    const answer = await this.send('POST', '/v1/orbit', { slot, busy }, await this.token());
     return answer.status === 200 ? answer.body : null;
   }
 

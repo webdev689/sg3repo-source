@@ -1,3 +1,4 @@
+import { activeControl } from './pageMotion.ts';
 import {
   gridSize,
   hardware,
@@ -190,7 +191,7 @@ export function openWorkshop(
     } finally {
       waiting = false;
       dialog.removeAttribute('aria-busy');
-      if (dialog.isConnected && dialog.open) {
+      if (activeControl(dialog) && dialog.open) {
         const progress = change.kind === 'push' || change.kind === 'upgrade';
         paint(progress ? '[data-wk=push]:enabled, [data-wk=upgrade]:enabled, [data-trait=context] summary' : focus);
       }
@@ -373,7 +374,7 @@ export function openWorkshop(
     else action('cancel');
   };
   dialog.onclose = () => {
-    if (dialog.isConnected && !dialog.open) close(state.gun, turned);
+    if (activeControl(dialog) && !dialog.open) close(state.gun, turned);
   };
   dialog.showModal();
   paint();

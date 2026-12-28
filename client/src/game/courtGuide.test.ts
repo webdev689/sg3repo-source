@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { cityGuide, clear, CourtGuide, wardAt, goals } from './courtGuide.ts';
+import { cityGuide, clear, CourtGuide, courtStep, wardAt, goals } from './courtGuide.ts';
 import { courtBoundary, expandCourt } from '../gpu/districts.ts';
 import { courtObstructed, courtSight } from '../gpu/courtSight.ts';
 import type { City, Person } from '../gpu/raumData.ts';
@@ -34,6 +34,31 @@ test('a walking guide goes around a wall, recalculates after a transfer and rota
 test('an isolated destination never directs someone through scenery', () => {
   const guide = new CourtGuide((x, z) => courtBoundary(x, z) && Math.abs(z - 11) > 1);
   assert.equal(guide.follow({ x: 0, z: 20, yaw: 0 }, 4), null);
+});
+
+test('the guide finds a shoulder-width aisle between map rows and respects a closed gap', () => {
+  const route = (gap: number) => {
+    const blocks = [-1, 1].map((sign) => ({
+      x: -2,
+      z: 10.25 + sign * (50 + gap / 2),
+      w: 1,
+      d: 100,
+      s: 0,
+      c: 1,
+    }));
+    const guide = cityGuide({ blocks, people: [] });
+    const player = { x: -4, z: 11, yaw: 0 };
+    for (let i = 0; i < 100; i++) {
+      const way = guide.follow(player, 4);
+      if (!way || way.arrived) return way;
+      player.yaw += way.angle;
+      courtStep(blocks, player, 0.08 * Math.sin(player.yaw), -0.08 * Math.cos(player.yaw));
+      assert.ok(clear(blocks, player.x, player.z));
+    }
+    assert.fail('guide stopped inside the aisle');
+  };
+  assert.ok(route(0.74)?.arrived);
+  assert.equal(route(0.66), null);
 });
 
 test('the lookout has its own ward and the walking guide reaches both ends of the span', () => {
@@ -126,10 +151,15 @@ if (stage)
         assert.ok(route && step < 1600, 'reachable stop ' + index);
         player.yaw += route.angle;
         if (route.arrived) break;
-        player.x += stride * Math.sin(player.yaw);
-        assert.ok(clear(city.blocks, player.x, player.z), 'clear horizontal step to ' + index);
-        player.z -= stride * Math.cos(player.yaw);
-        assert.ok(clear(city.blocks, player.x, player.z), 'clear vertical step to ' + index);
+        const stepX = stride * Math.sin(player.yaw),
+          stepZ = -stride * Math.cos(player.yaw);
+        const nextX = player.x + stepX,
+          nextZ = player.z + stepZ;
+        assert.ok(clear(city.blocks, nextX, player.z), 'clear horizontal step to ' + index);
+        assert.ok(clear(city.blocks, nextX, nextZ), 'clear vertical step to ' + index);
+        courtStep(city.blocks, player, stepX, stepZ);
+        assert.equal(player.x, nextX);
+        assert.equal(player.z, nextZ);
       }
       if (index === 4 || index === 5) return;
       const speaker = city.people.find(({ id }) =>
@@ -149,6 +179,10 @@ if (stage)
     walk(7, goals[5], 0.067);
     walk(8, goals[0], 0.084);
     walk(8, { x: 14.42, z: -shopLane });
+    // A shoulder-width gap beside the casting press falls between grid
+    // rows. The angle out of the south workshop also needs a local turn.
+    walk(4, { x: -8.43, z: -40.28 }, 0.084);
+    walk(4, { x: -10.88, z: 53.74 }, 0.084);
     assert.equal(guide.goal(9), undefined);
     // Approach from the delivery lane, cross between neighbouring shops,
     // then change rows through the square. No path may cut a cabinet or counter.
@@ -159,3 +193,27 @@ if (stage)
     }
   });
 else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
+
+test('a rounded shoulder clears a cabinet tip and a head-on push cannot move the viewer', () => {
+  const cabinet = [{ x: 0, z: 0, w: 2, d: 2, c: 1, s: 0 }];
+  assert.equal(clear(cabinet, 1.25, 1.25), true);
+  assert.equal(clear(cabinet, 1.23, 1.23), false);
+  const player = { x: 0, z: 1.35 };
+  for (let i = 0; i < 10; i++) courtStep(cabinet, player, 0, -0.08);
+  assert.ok(Math.abs(player.z - 1.35) < 1e-9);
+});
+
+test('a forward stride glides along either diagonal facade without slipping over a lookout rail', () => {
+  for (const sign of [-1, 1]) {
+    const wall = [{ x: 0, z: 0, w: 10, d: 0.2, c: Math.SQRT1_2, s: sign * Math.SQRT1_2 }];
+    const player = { x: 0, z: 0.63 };
+    for (let i = 0; i < 24; i++) {
+      courtStep(wall, player, 0, -0.08);
+      assert.ok(clear(wall, player.x, player.z));
+    }
+    assert.ok(player.x * sign > 0.9 && player.z < -0.3);
+    const pier = { x: sign * 2.5, z: -40 };
+    courtStep([], pier, sign * 0.05, -0.04);
+    assert.deepEqual(pier, { x: sign * 2.5, z: -40.04 });
+  }
+});

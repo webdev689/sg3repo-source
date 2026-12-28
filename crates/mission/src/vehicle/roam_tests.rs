@@ -216,12 +216,12 @@ fn a_low_step_is_driven_over() {
 }
 
 #[test]
-fn the_edge_of_the_mission_and_closed_ground_hold_it() {
+fn the_hull_crosses_the_mission_line_but_keeps_to_the_terrain() {
     let mut run = flat(&[]);
     let mut car = car(&run, Frame::Panther, [0., -150.]);
     drive(&mut run, &mut car, 6., AHEAD, false);
     let nose = car.z - car.frame.size()[2];
-    assert!((-190.4..-188.).contains(&nose), "its nose is at {nose}");
+    assert!((-200.4..-198.).contains(&nose), "its nose is at {nose}");
 }
 
 #[test]

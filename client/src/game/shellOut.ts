@@ -1,5 +1,6 @@
 import type { CommanderFiles } from '../net/commanders.ts';
-import type { AccountAsk, MenuSaid, ScoreCommand } from '../platform/messages.ts';
+import type { AccountAsk } from '../platform/accountMessages.ts';
+import type { MenuSaid, ScoreCommand } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
 
 /** What the shell asks of the page and the game around it. */

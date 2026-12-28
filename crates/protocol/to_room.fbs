@@ -75,6 +75,8 @@ table Walk {
   walking: bool;
   look: [ubyte];
   title: ubyte;
+  busy: bool;
+  glyph: ubyte;
 }
 
 // What a commander at their Company's transmat pads would have, a few times a second and as it changes: JSON, `Say` in

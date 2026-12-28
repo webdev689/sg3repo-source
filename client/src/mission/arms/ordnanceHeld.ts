@@ -32,28 +32,30 @@ export class Gauges {
 
   /** Seconds since the last shot. */
   since(s: WeaponState): number {
+    if (s.gun !== this.gun && s.action !== 'fire') return LONG_AGO;
     return s.action === 'fire' && s.gun !== 'Flamethrower' ? (s.age ?? 0) : clamp(this.at - this.shot, 0, LONG_AGO);
   }
   step(s: WeaponState): void {
     const now = s.time ?? 0;
     const gap = now - this.at;
     this.at = now;
-    if (gap < 0) this.burnt = this.heat = 0;
+    if (gap < 0) this.burnt = 0;
+    const age = s.age ?? 0;
+    const { mag, commit } = guns[s.gun!]!;
+    const level = clamp((s.ammo ?? 0) / mag);
+    const seated = s.action !== 'reload' || age < OFF || age >= commit;
     if (gap < 0 || gap > 0.5 || s.gun !== this.gun) {
-      this.needle = this.swing = this.pilot = 0;
-      this.heat = s.gun === this.gun ? max(0, this.heat - gap * 0.16) : 0;
+      this.needle = seated ? level : 0;
+      this.swing = this.pilot = 0;
+      this.heat = gap > 0 && s.gun === this.gun ? max(0, this.heat - gap * 0.16) : 0;
       this.shot = now - LONG_AGO;
       this.gun = s.gun!;
     }
-    const age = s.age ?? 0;
-    const { mag, commit } = guns[s.gun!]!;
     if (s.gun !== 'Flamethrower' && s.action === 'fire' && now - age > this.shot + 0.1) {
       this.shot = now - age;
       if (s.gun === 'Lobber') this.heat = min(1, this.heat + 0.3);
     }
-    const press = s.heavy?.press ?? 0;
-    const level = (s.ammo ?? 0) / mag;
-    const seated = s.action !== 'reload' || age < OFF || age >= commit;
+    const press = s.action === 'reload' ? 0 : (s.heavy?.press ?? 0);
     for (let left = clamp(gap, 0, 0.1); left > 0; left -= 1 / 60) {
       const dt = min(left, 1 / 60);
       this.swing += (((seated ? level : 0) - this.needle) * 190 - this.swing * 13) * dt;
@@ -150,10 +152,9 @@ export function stand({ guns: drawn }: OrdnanceArt, s: WeaponState, act: string,
   const share = aimed ? s.aim - 1 : min(0.5, s.aim);
   const tread = aimed ? [0, 0] : gait(s);
   const [step, ...thrown] = KICK[gun] ?? [1];
-  const kick =
-    gun === 'Flamethrower'
-      ? tremble(s.heavy?.press ?? 0, time, aimed)
-      : (!s.steady && thrown[aimed ? 1 : 0]?.[floor(since / step)]) || [0, 0];
+  const jolt =
+    gun === 'Flamethrower' ? tremble(s.heavy?.press ?? 0, time, aimed) : thrown[aimed ? 1 : 0]?.[floor(since / step)];
+  const kick = (!s.steady && jolt) || [0, 0];
   const [dx, low] = [0, 1].map((i) => round(way[i]! * share) + tread[i]! + kick[i]!) as [number, number];
   const port = weapon.ports[view]!;
   const dy = max(-SPARE, low + lowered(act, t));

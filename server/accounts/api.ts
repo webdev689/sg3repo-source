@@ -13,7 +13,11 @@ import { NAMED } from './signIn.ts';
 const NOT_SIGNED_IN = 'You are not signed in: sign in first.';
 const ELSEWHERE = "Not a page of the game: play on the game's own page.";
 /** What a refusal by each of Cloudflare's counts says. */
-const FROM_HERE = { signIns: 'Too many sign-ins from here', tokens: 'Too many tries from here' } as const;
+const FROM_HERE = {
+  signIns: 'Too many sign-ins from here',
+  tokens: 'Too many tries from here',
+  chats: 'Too many are in chat from here',
+} as const;
 
 async function respond(request: Request, deps: Deps): Promise<Response> {
   const path = new URL(request.url).pathname;
@@ -34,11 +38,13 @@ async function respond(request: Request, deps: Deps): Promise<Response> {
   const first = route.atCloudflare;
   // By network after the address allows it, so one address past its count spends none of its neighbours'.
   const allowed = async (counter: Counter, key: string) => (await counter.limit({ key })).success;
-  if (
-    first !== null &&
-    !((await allowed(deps[first], addressKey(address))) && (await allowed(deps.networks, networkKey(address))))
-  )
-    return tooMany(MINUTE, FROM_HERE[first]);
+  const network = networkKey(address);
+  const within =
+    first === null ||
+    (first === 'chats'
+      ? await allowed(deps.chats, network)
+      : (await allowed(deps[first], addressKey(address))) && (await allowed(deps.networks, network)));
+  if (!within) return tooMany(MINUTE, FROM_HERE[first]);
   const limited = (account: string | null) =>
     counted(
       deps.database,

@@ -17,18 +17,19 @@ export function pauseObjective(run: Paused): readonly [string, string] {
     const wave = run.step === 'siege' ? 'Dorset wave 0' + run.wave + '. ' : '';
     return [plain(order), plain(wave + action + (hint ? ' ' + hint : ''))];
   }
-  const frag = run.touch ? 'Throw' : run.pad ? 'RB' : 'G';
+  const frag = run.touch ? 'tap Throw' : run.pad ? 'press RB' : 'press G';
   const { call } = orbitalGuide(run);
-  const climb = run.touch ? 'Climb' : run.pad ? 'LB' : 'Space';
+  const climb = run.touch ? 'Tap Climb' : run.pad ? 'Press LB' : 'Press Space';
+  const use = run.touch ? 'Tap Use' : run.pad ? 'Press A' : 'Press E';
   const map = run.touch ? 'your codex' : run.pad ? 'View' : 'M';
   if (linked === 2 && (run.step === 'pad' || run.step === 'breach' || run.step === 'survivors')) {
     if (run.step === 'pad')
       return live
         ? ['Clear the relay yard', 'Drive off the remaining Dorset riflemen. Check your codex for contacts.']
-        : ['Power the transmat', 'Return to the blue platform and interact to start charging.'];
+        : ['Power the transmat', 'Step into the blue ring. ' + use + ' to start charging.'];
     if (live) return ['Clear the area', 'Eliminate the remaining Lattice before moving on.'];
     if (run.step === 'breach')
-      return ['Enter the archive', 'Follow the amber diamond back to the central passage and through the open lock.'];
+      return ['Reach quarantine', 'Head back to the central passage and go through the open lock.'];
     if (run.step === 'survivors') return ['Reach the drop zone', 'Follow the diamond back to the central passage.'];
   }
   // The pause objective, wrist and radio reveal each destination on approach.
@@ -56,39 +57,40 @@ export function pauseObjective(run: Paused): readonly [string, string] {
       run.vesselName ? 'Answer your commander' : 'Answer Commander Venn',
       'Your commander is calling from above the wreck.',
     ],
-    search: [
-      'Recover your weapon',
-      'Interact beside the weapon at the amber diamond. Use ' + map + ' to check the route and tasks.',
-    ],
+    search: ['Recover your weapon', 'Stand beside the weapon at the amber diamond. ' + use + ' to pick it up.'],
     breach: [
       linked ? 'Reset the last breaker' : 'Reset both breakers',
-      'From the yellow line, use ' + frag + ' to blast the west seal. Climb the east rail. Interact inside each ring.',
+      'From the yellow line, ' +
+        frag +
+        ' to throw a frag at the orange X on the west door. Climb the east rail. Use both breakers.',
     ],
     survivors: [
       linked ? 'Copy the last recording' : 'Copy both recordings',
-      'Press ' +
-        climb +
-        ' to climb the yellow ledge to the west recorder, and hold position while it copies. Follow the east recorder’s carrier. Then clear the archive.',
+      climb +
+        ' at the yellow ledge on the west side. Follow the moving ring on the east side. Stay inside a ring for 5 seconds to copy the recording.',
     ],
     throw: ['Deploy the orbital beacon', call],
     inbound: ['Wait for the drop', 'Watch the beacon for the incoming Gatling.'],
-    heavy: ['Collect the Gatling', 'Interact at the drop to equip the Gatling. Your primary stays in the first slot.'],
+    heavy: ['Collect the Gatling', 'Stand beside the drop. ' + use + ' to equip the Gatling.'],
     vault: ['Enter the vault', 'Take the Gatling through the pressure ring.'],
     awaken: ['The Bulwark', 'The vault has sealed. Watch the two amber growths on its shoulders.'],
     boss:
       mask === 3
-        ? ['Destroy the exposed core', 'Aim at the chest. Stand between the three marked lanes before impact.']
+        ? [
+            'Destroy the exposed core',
+            'Shoot the exposed core in its chest. Move off the marked ground before it strikes.',
+          ]
         : mask
-          ? ['Break the last shoulder', 'Hit the remaining amber growth. Sidestep the marked lane.']
+          ? ['Break the last shoulder', 'Shoot the last amber shoulder. Move off the marked ground before it strikes.']
           : [
               'Break both shoulders',
-              'Shoot the amber growths on either side of its head. Leave the marked ground before impact.',
+              'Shoot the amber growths on both shoulders. Move off the marked ground before it strikes.',
             ],
     exit: ['Leave the frigate', 'Take the pressure gate beyond the vault.'],
     emerge: ['Locate the transmat', 'Find the blue ring on the open ground.'],
     pad: [
       linked ? 'Link the last relay' : 'Link the ground relays',
-      'Expect Dorset riflemen at both relays. Move between bursts. Link the relays inside the amber rings, then clear the yard.',
+      use + ' inside each amber ring to link the relay. Clear the Dorset riflemen from the yard.',
     ],
     siege: ['Defend the transmat', 'Dorset wave 0' + run.wave + '. Hold until Fletcher arrives. Watch the flanks.'],
     strafe: [

@@ -57,9 +57,9 @@ export function tiesOf(body: Readonly<Record<string, unknown>>): Ties {
 }
 
 export class SocialLink {
-  /** As last read; null before the first. */
-  ties: Ties | null = null;
-  private readonly accounts: Pick<AccountLink, 'social'>;
+  private last: Ties | null = null;
+  private revision: number | undefined;
+  private readonly accounts: Pick<AccountLink, 'social'> & { readonly revision?: number };
   private readonly clock: Clock;
   private hidden = false;
   private reading = false;
@@ -67,8 +67,13 @@ export class SocialLink {
   private made = 0;
   private heard = 0;
 
-  constructor(accounts: Pick<AccountLink, 'social'>, clock: Clock) {
+  constructor(accounts: SocialLink['accounts'], clock: Clock) {
     [this.accounts, this.clock] = [accounts, clock];
+  }
+
+  /** Never show the prior session's friends or Company while the new one is being read. */
+  get ties(): Ties | null {
+    return this.revision === this.accounts.revision ? this.last : null;
   }
 
   /** Reads all of it now, and from the first time on each half minute; a guest has nothing to read again. */
@@ -92,9 +97,11 @@ export class SocialLink {
    *  `AccountLink.social` does. */
   async ask(ask?: string, name = ''): Promise<string | null> {
     const mine = ++this.made;
+    const { revision } = this.accounts;
     const answer = await this.accounts.social(ask === undefined ? undefined : { ask, name });
+    if (revision !== this.accounts.revision) return 'Account changed. Try again.';
     if (typeof answer === 'string') return answer;
-    if (mine > this.heard) [this.heard, this.ties] = [mine, tiesOf(answer)];
+    if (mine > this.heard) [this.heard, this.last, this.revision] = [mine, tiesOf(answer), revision];
     // A read made after this ask was answered before it, and may not have what it did.
     else if (ask !== undefined) await this.ask().catch(() => undefined);
     return null;

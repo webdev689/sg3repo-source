@@ -37,6 +37,8 @@ table Person {
   account: string;
   level: ubyte = 1;
   title: ubyte;
+  busy: bool;
+  glyph: ubyte;
 }
 
 // The vessel a Company is aboard, its leader's, as their file has it: its name (empty where others should not read

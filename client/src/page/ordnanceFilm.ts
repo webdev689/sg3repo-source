@@ -1,3 +1,4 @@
+import { arrive } from './pageMotion.ts';
 // A refit or wallet update can redraw the desk. Keep the selected decoder, play
 // position and explicit pause until the player changes the selection.
 import { restoreInspection } from './inspect.ts';
@@ -178,6 +179,7 @@ export class OrdnanceFilm {
       }
     };
     const size = (full: boolean) => {
+      if (!steady) arrive(dialog, !full);
       zoom.setAttribute('aria-label', (full ? 'Close ' : 'Enlarge ') + name + ' preview');
       zoom.innerHTML = full ? exit : expand;
       seek.hidden = !full || !ready;

@@ -4,14 +4,15 @@ import { C, type Signal } from '../mission/arms/painter.ts';
 import { DECK_SECTIONS, deckSection } from '../mission/keel/sections.ts';
 import { drawCompass } from '../mission/scene/compass.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
-import { gearPlate } from '../mission/scene/gear.ts';
+import { fieldPen, gearPlate } from '../mission/scene/gear.ts';
 import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
 import { edges, REF_SCREEN, type Screen } from '../mission/scene/screen.ts';
+import type { UiMotion } from '../platform/uiMotion.ts';
 import type { View } from '../platform/messages.ts';
 import { chartLabel } from '../platform/skyCatalog.ts';
 import { BRIDGE_Z } from '../platform/vessel.ts';
 import { vesselName } from '../platform/vesselName.ts';
-import { hubActions, hubCommands, label } from './courtControls.ts';
+import { hubActions, hubCommands, hubParts, label } from './courtControls.ts';
 import { type Box, courtStrip } from './courtDirectory.ts';
 import { locationLabel } from './courtHud.ts';
 import { atTable } from './galaxyTable.ts';
@@ -84,67 +85,74 @@ export function vesselHud(
   shipIcon?: OffscreenCanvas,
   /** What the marker under the compass leads to: the pads once a landing site is set, the table before. */
   guide: 'table' | 'pads' | null = 'table',
+  motion?: UiMotion,
 ) {
   const { layout, strip, travel, ratio } = deckControls(screen, mode, display);
   const { plate, left, top, w, h, scale, tapeY, zoom } = layout;
   const { profile, p } = run;
   const zone = deckSection(p.z);
   const ship = vesselName(profile.intro);
-  ctx.save();
-  ctx.scale(ratio, ratio);
-  ctx.imageSmoothingEnabled = false;
-
-  ctx.save();
-  ctx.translate(plate.x, plate.y + plate.h / 2 - 18 * scale);
-  ctx.scale(scale, scale);
-  const width = cardWidth(layout);
-  const pen = locationLabel(ctx, signal, width, zone, ship, C.gold);
-  gearPlate(pen, 0, 0, 36, 36, C.gold);
-  if (shipIcon) ctx.drawImage(shipIcon, 6, 6);
-  else pen.text(String(DECK_SECTIONS.indexOf(zone) + 1).padStart(2, '0'), 18, 11, C.gold, 2, 0.5);
-  // Each illuminated segment follows the same bulkhead as the location text.
-  const part = (width - 4) / DECK_SECTIONS.length;
-  DECK_SECTIONS.forEach((name, i) => pen.box(3 + part * i, 39, part - 2, 2, name === zone ? C.gold : C.steel));
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(left + w / 2, tapeY);
-  ctx.scale(zoom, zoom);
-  ctx.translate(-384, 0);
+  const part = hubParts(ctx, ratio, motion);
+  const pen = fieldPen(ctx, signal);
+  part('section', -5, () => {
+    ctx.translate(plate.x, plate.y + plate.h / 2 - 18 * scale);
+    ctx.scale(scale, scale);
+    const width = cardWidth(layout);
+    locationLabel(ctx, signal, width, zone, ship, C.gold);
+    gearPlate(pen, 0, 0, 36, 36, C.gold);
+    if (shipIcon) ctx.drawImage(shipIcon, 6, 6);
+    else pen.text(String(DECK_SECTIONS.indexOf(zone) + 1).padStart(2, '0'), 18, 11, C.gold, 2, 0.5);
+    // Each illuminated segment follows the same bulkhead as the location text.
+    const segment = (width - 4) / DECK_SECTIONS.length;
+    DECK_SECTIONS.forEach((name, i) => pen.box(3 + segment * i, 39, segment - 2, 2, name === zone ? C.gold : C.steel));
+  });
+  const heading = () => {
+    ctx.translate(left + w / 2, tapeY);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-384, 0);
+  };
   // This is the direct bearing to the glass or a pad. Only atTable and onPad offer an interaction.
   const landing = guide === 'pads';
   const to = landing ? nearestPad(p) : { x: 0, z: BRIDGE_Z };
   const distance = Math.hypot(p.x - to.x, p.z - to.z);
   const bearing = Math.atan2(to.x - p.x, p.z - to.z);
   const track = !!guide && !(landing ? onPad(p) : atTable(p));
-  drawCompass(ctx, tape, p.yaw, track ? [{ bearing, distance, id: 0, focus: true }] : []);
-  if (track) {
-    pen.bevel(324, 33, 120, 20, 5, C.ink, C.glass, true);
-    pen.text(landing ? 'TRANSMAT' : 'GALAXY MAP', 334, 40, C.ice);
-    pen.text(Math.ceil(distance) + ' M', 434, 40, C.teal, 1, 1);
-  }
-  ctx.restore();
+  part('compass', -4, () => {
+    heading();
+    drawCompass(ctx, tape, p.yaw, track ? [{ bearing, distance, id: 0, focus: true }] : []);
+  });
+  if (track)
+    part('bearing', -5, () => {
+      heading();
+      pen.bevel(324, 33, 120, 20, 5, C.ink, C.glass, true);
+      pen.text(landing ? 'TRANSMAT' : 'GALAXY MAP', 334, 40, C.ice);
+      pen.text(Math.ceil(distance) + ' M', 434, 40, C.teal, 1, 1);
+    });
 
   // Leave the centre clear for the table prompt. Movement tips expire after the first ten seconds.
-  ctx.save();
-  ctx.translate(plate.x, top + h - 50 * scale);
-  ctx.scale(scale, scale);
+  const foot = () => {
+    ctx.translate(plate.x, top + h - 50 * scale);
+    ctx.scale(scale, scale);
+  };
   const span = Math.min(186, Math.floor((strip.x - plate.x) / scale) - 8);
   if (span > 80) {
-    pen.bevel(0, 0, span, 37, 5, C.ink, C.glass, true);
-    pen.box(6, 1, 27, 1, C.gold);
-    label(ctx, profile.alias, 10, 12, 11.5, C.hot, span - 20, 'Space');
-    label(ctx, chartLabel(profile.planet) + ' ORBIT', 10, 26, 10, C.cloud, span - 20);
-    if (run.age < 10) {
-      const tip = mode.touch
-        ? 'Drag left   Move      Drag right   Look'
-        : mode.padMode
-          ? 'Left stick   Move      Right stick   Look'
-          : 'WASD   Move      Mouse   Look';
-      drawPrompt(ctx, tip, { center: span / 2, left: 0, right: span, top: -29, touch: mode.touch });
-    }
+    part('orbit', 5, () => {
+      foot();
+      pen.bevel(0, 0, span, 37, 5, C.ink, C.glass, true);
+      pen.box(6, 1, 27, 1, C.gold);
+      label(ctx, profile.alias, 10, 12, 11.5, C.hot, span - 20, 'Space');
+      label(ctx, chartLabel(profile.planet) + ' ORBIT', 10, 26, 10, C.cloud, span - 20);
+    });
+    if (run.age < 10)
+      part('movement', 5, () => {
+        foot();
+        const tip = mode.touch
+          ? 'Drag left   Move      Drag right   Look'
+          : mode.padMode
+            ? 'Left stick   Move      Right stick   Look'
+            : 'WASD   Move      Mouse   Look';
+        drawPrompt(ctx, tip, { center: span / 2, left: 0, right: span, top: -29, touch: mode.touch });
+      });
   }
-  ctx.restore();
-  hubActions(ctx, signal, strip, 'SOL COURT', hold ? travel : null, hold?.key ?? '', hold?.progress ?? 0);
-  ctx.restore();
+  hubActions(ctx, signal, strip, 'SOL COURT', hold ? travel : null, hold?.key ?? '', hold?.progress ?? 0, part);
 }

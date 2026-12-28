@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { ByteBuffer } from 'flatbuffers';
+import { ToRoom, Walk } from '../../../generated/messages/ts/to_room.ts';
+import { founderGlyph } from '../../../shared/crew/marketBanners.ts';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
 import { settled } from '../../../shared/rooms/hostForTests.ts';
@@ -23,10 +26,16 @@ const HERON = { name: 'Night Heron', livery: 3, modules: 6, hangar: 5, interior:
 /** Ada, in the Company `leader` leads, on the deck over a room the test speaks for. */
 function deck(leader: string | null) {
   const [clock, dials] = [new HandClock(), [] as { heard: Heard; left: boolean }[]];
+  const walks: Walk[] = [];
   const dial: Dial = (heard) => {
     const channel = { heard, left: false };
     dials.push(channel);
-    return Promise.resolve({ send: () => undefined, close: () => void (channel.left = true) });
+    const send = (bytes: Uint8Array) => {
+      const walk = new Walk();
+      ToRoom.getRootAsToRoom(new ByteBuffer(bytes)).body(walk);
+      walks.push(walk);
+    };
+    return Promise.resolve({ send, close: () => void (channel.left = true) });
   };
   const reads = { count: 0 };
   const social = { ties: null as Ties | null, read: () => void (reads.count += 1) };
@@ -49,7 +58,7 @@ function deck(leader: string | null) {
     heard.message(people(0, [{ player: 7, name: 'Harrow', account: 'Ben', x: 1 }], vessel));
     await drawn();
   };
-  return { company, dials, drawn, boards, led, reads };
+  return { company, dials, drawn, boards, led, reads, clock, walks };
 }
 
 test('a commander in no Company joins no one, and flies their own', async () => {
@@ -74,12 +83,38 @@ test('one aboard their leader’s vessel flies its name, colours and Foundry, an
   assert.equal(company.arrival(), null);
 });
 
+test('Company deck storage and Pause send the same busy badge, and Social follows live insignia', async () => {
+  const { company, dials, boards, clock, walks } = deck('Ben');
+  await boards(HERON);
+  const { heard } = dials[0]!;
+  const ben = { player: 7, name: 'Harrow', account: 'Ben', x: 1, level: 30 };
+  const pose = { ...LANDING, yaw: 0 };
+  for (const [still, busy] of [
+    [false, true],
+    [true, true],
+    [false, false],
+  ] as const) {
+    clock.advance(101);
+    const [glyph, title] = busy ? ([founderGlyph, 12] as const) : ([0, 0] as const);
+    company.glyph = glyph;
+    company.frame(pose, { look: LOOK, title }, still, busy);
+    const walk = walks.at(-1)!;
+    assert.deepEqual([walk.busy(), walk.glyph(), walk.title()], [busy, glyph, title]);
+    heard.message(people(clock.now(), [{ ...ben, busy, title, glyph }], HERON));
+    const peer = company.roster(mine)!.game[1]!;
+    assert.deepEqual(
+      [peer.id, peer.level, !!peer.busy, peer.glyph, peer.title],
+      ['@Ben', 30, busy, glyph, busy ? 'Pathfinder' : undefined],
+    );
+  }
+});
+
 test('with others round the planet, the menu lists them after those aboard, and names the planet', async () => {
   const { company, boards, drawn } = deck('Ben');
   assert.equal(company.aboardOf, null, 'not on the deck yet');
   await boards(HERON);
   assert.equal(company.aboardOf, 'Ben');
-  const around = [{ id: '@Cal', name: 'Rook', level: 1, title: 'Red Wake', online: true }];
+  const around = [{ id: '@Cal', name: 'Rook', level: 1, vessel: 'Red Wake', online: true }];
   const { location, game } = company.roster({ ...mine, planet: 'Raum' }, around)!;
   assert.deepEqual([location, game.map(({ name }) => name)], ['Raum', ['Wren', 'Harrow', 'Rook']]);
   await drawn(null);

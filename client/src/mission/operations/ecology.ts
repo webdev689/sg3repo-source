@@ -1,3 +1,4 @@
+import { backdropAxis, backdropFaces } from './outerLand.ts';
 import { cutsInto, depthOf } from '../scene/fragments.ts';
 import { disturbed } from './clearance.ts';
 import type { Cut } from './fieldDamage.ts';
@@ -515,13 +516,6 @@ function sheet(g: FieldG, x0: number, z0: number, x1: number, z1: number, under:
   g.ground([x1, 0, z0], [x0, 0, z1], [x1, 0, z1], b, c, d);
 }
 
-/** The same backdrop vertices feed the drawn mountains and the flight survey. */
-export function backdropAxis(extent: number) {
-  const axis: number[] = [];
-  for (let t = -extent - 1056; t <= extent + 1056; t += Math.abs(t + 0.5) < extent + 224 ? 16 : 32) axis.push(t);
-  return axis;
-}
-
 /** The land past the survey's edge, in steps of 16 m and then 32. Against the edge it takes in every corner of the
  *  ground inside, so no gap opens between the two. */
 export function backdrop(g: FieldG, op: Operation, paint: Albedo) {
@@ -560,7 +554,6 @@ export function backdrop(g: FieldG, op: Operation, paint: Albedo) {
       const [x0, x1, z0, z1] = [axis[i - 1]!, axis[i]!, axis[j - 1]!, axis[j]!];
       if (inside(x0, z0) && inside(x1, z1)) continue;
       const corners = [node(x0, z0), node(x1, z0), node(x0, z1), node(x1, z1)] as const;
-      const [a, b, c, d] = corners;
       const under = corners.map((v) => v.p[1]);
       if (Math.min(...under) < 0) {
         // A hand under the survey's own water, as a sheet of its own steps finer along the edge.
@@ -568,26 +561,6 @@ export function backdrop(g: FieldG, op: Operation, paint: Albedo) {
         sheet(g, lap(x0, x1), lap(z0, z1), lap(x1, x0), lap(z1, z0), under);
         if (Math.max(...under) < -0.05) continue;
       }
-      const edge = ([p, q]: readonly [Node, Node]) => inside(p.p[0], p.p[2]) && inside(q.p[0], q.p[2]);
-      const seam = (
-        [
-          [a, b, c, d],
-          [c, d, a, b],
-          [a, c, b, d],
-          [b, d, a, c],
-        ] as const
-      ).find(([p, q]) => edge([p, q]));
-      if (!seam) {
-        tri(a, c, b);
-        tri(b, c, d);
-        continue;
-      }
-      const [from, to, near, far] = seam,
-        steps = 16 / step;
-      const rim = Array.from({ length: steps + 1 }, (_unused, k) =>
-        node(mix(from.p[0], to.p[0], k / steps), mix(from.p[2], to.p[2], k / steps)),
-      );
-      for (let k = 0; k < steps; k++) tri(k < steps / 2 ? near : far, rim[k]!, rim[k + 1]!);
-      tri(near, rim[steps / 2]!, far);
+      backdropFaces(extent, corners, node, tri);
     }
 }

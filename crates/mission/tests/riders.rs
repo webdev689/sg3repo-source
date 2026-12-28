@@ -209,6 +209,57 @@ fn what_hits_them_in_there_the_hull_takes() {
     assert!(car(&rig).hp < hull, "it was not bitten");
 }
 
+/// One live hit, on foot or through the hull, then no more while we read the room.
+fn bitten(rig: &mut Rig, x: f64, z: f64) {
+    creature(rig, x, z);
+    rig.until(5., IDLE, |run| run.hurt > 0.);
+    rig.run.host.clear();
+}
+
+fn one_loss(rig: &Rig) -> f64 {
+    let view = state(rig);
+    let Some(Value::Array(hits)) = view.get("incoming") else { panic!("no hit") };
+    assert_eq!(hits.len(), 1, "another bar's damage carried over: {hits:?}");
+    hits[0].get("loss").and_then(Value::number).expect("damage taken")
+}
+
+#[test]
+fn switching_between_a_soldier_and_a_hull_starts_a_new_damage_reading() {
+    let mut rig = beside(PANTHER, 0);
+    let me = rig.run.player;
+    bitten(&mut rig, me.x - 1., me.z);
+    assert_eq!(one_loss(&rig), me.hp - rig.run.player.hp);
+    rig.command(Command::SeatGun);
+    assert_eq!(crew(&rig), GUN);
+    assert_eq!((rig.run.hurt, rig.run.from), (0., None));
+    let before = car(&rig);
+    bitten(&mut rig, before.x - 4., before.z);
+    rig.tick(IDLE);
+    let percent = 100. * (before.hp - car(&rig).hp) / before.full;
+    assert!((one_loss(&rig) - percent).abs() < 1e-9, "the same hull keeps its hit");
+
+    rig.command(Command::SeatGun);
+    assert_eq!(crew(&rig), 0);
+    assert_eq!((rig.run.hurt, rig.run.from), (0., None));
+    let me = rig.run.player;
+    bitten(&mut rig, me.x + 1., me.z);
+    assert_eq!(one_loss(&rig), me.hp - rig.run.player.hp);
+}
+
+#[test]
+fn a_wreck_reports_only_the_crash_in_hp_even_with_a_fresh_hull_hit() {
+    let mut rig = aboard(PANTHER, 0);
+    let before = car(&rig);
+    let hp = rig.run.player.hp;
+    bitten(&mut rig, before.x - 4., before.z);
+    assert!(one_loss(&rig) > 0.);
+    assert_eq!(rig.run.player.hp, hp);
+    rig.run.vehicles[0].hp = 0.;
+    rig.tick(IDLE);
+    assert!(rig.run.player.hp < hp);
+    assert_eq!(one_loss(&rig), hp - rig.run.player.hp);
+}
+
 #[test]
 fn a_lost_hull_throws_them_out_hurt_and_on_their_feet() {
     let mut rig = aboard(PANTHER, 3);

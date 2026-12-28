@@ -25,6 +25,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
+- **Expeditions stay out until they are finished.** The owner, on 2026-12-28: "Dont do the expeditions PR. Its not
+  finished". Bring that work in only once the owner says so.
 - **Talk with the owner about Operations**, one question at a time: the jobs, the names, what a mission on a gas giant
   is ([[Operations' Names and Mission Types]]), and a voice for a squadmate's words. Claude's calls stand meanwhile.
 - **Loot, the grid inventory, the workshop, Sol Court's three shops, patrols, vehicle crews and rescues are in**, all on
@@ -52,8 +54,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   `bake/hands-sources.json` of the owner's private gun page on claude.ai. A soldier seen from outside still carries the
   old blade.
 - **The ordnance pass is done.** The Gatling, the Flamethrower and the Lobber have their new look, hands and reloads in
-  the hand and on a soldier, and keep the sounds they had, as the owner chose
-  ([[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]]).
+  the hand and on a soldier ([[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]]).
+- **Put the owner's approved gun sounds in the game**: 363 takes for the twenty guns and the three ordnance weapons are
+  in the intake as `weapon-audio-r1`, and the game does not play them yet. The pack's `INTEGRATION.md` says how each is
+  timed and used. They follow the owner's earlier word to leave those three weapons' sounds.
 - **How guns are going to change**: the owner wants each weapon and its archetype gone through and overhauled, one at
   a time with Claude. That talk has not begun.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. Still theirs
@@ -69,7 +73,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - The owner saw the opening's film not play on the live site, and why is not known ([[The Opening]]).
 - On a link under about 6 Mbit/s the opening leaves no room for the game's art: the wait after the title is long.
-- Another commander's Flamethrower jet bends as the player's own does in first person (`mission/ordnance/stream.ts`).
 - An Artillery Strike's scorch ahead of the eye goes on costing the graphics card for the rest of the mission, however
   far off (`strikeGround.ts`).
 - Vehicles thrown at one place within a second, up to four, can rarely overlap.
@@ -80,6 +83,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Not yet known from play
 
+- [[First Contact]] now teaches both grenade throws and keeps the rail cue on the east route.
+  With sound muted, try a side shot on the seal and a throw during a support drop.
+  Check the warning below 35% HP under a thumb, hull loss on ejection and the grip after
+  two linked cuts on a wide phone.
 - The owner has played the intro, and missions with a Company, one of them on Grim, and a player has driven a called
   Panther. No one has said yet how these are in a person's hands: the finale since its films were made anew, the strikes
   and the other vehicles, breaking buildings, enemies who climb or hold the jobs, planning a mission at the console, the
@@ -100,7 +107,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game
   now rolls one to four ([[A Starfarer Rolls One to Four Traits]]). Its Q24, how much faster mastery makes a
   replacement, is answered ([[Commander Mastery and Levels Grow With Each Mission]]).
-- The codex's "Climb the rail" once only the west breaker is left: its wording.
 - In Discord: removing the No Shores bot; trying the sign-in, now that the owner has added both redirects to the
   Stargrim app; and checking that Public Bot is off ([[The Discord Bot]]).
 - Whether a weapon skin bought with Shards is still used once and lost with its gun, before Shards are sold

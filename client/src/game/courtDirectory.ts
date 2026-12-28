@@ -1,7 +1,7 @@
 // A local walking route. Selecting a destination never spends, pledges, or starts a transfer.
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
-import { counters, marketNames } from '../../../shared/crew/market.ts';
+import { counters, marketNames, type MarketId } from '../../../shared/crew/market.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import { finish } from '../platform/marketSigns.ts';
 
@@ -11,6 +11,7 @@ const goods = {
   tailor: 'Materials and salvage',
 };
 // Targets 0–3 are halls, 4–5 are public landmarks, and 6–8 follow the three sellers.
+export const shopTarget = (id: MarketId) => 6 + counters.indexOf(id);
 export const destinations = [
   ...districts.map((district, index) => ({
     title: district.name,
@@ -20,16 +21,16 @@ export const destinations = [
   })),
   { title: 'Central square', role: 'Sol Court', light: '#ffcf84', target: 4 },
   { title: 'North lookout', role: 'Observation deck', light: '#8ce1e3', target: 5 },
-  ...counters.map((id, index) => ({
+  ...counters.map((id) => ({
     title: marketNames[id],
     role: goods[id],
     light: finish[id][3],
-    target: 6 + index,
+    target: shopTarget(id),
   })),
 ];
 
 const columns = [
-  { title: 'MARKETS  /  SQUARE', targets: [...counters.map((_id, index) => 6 + index), 4] },
+  { title: 'MARKETS  /  SQUARE', targets: [...counters.map(shopTarget), 4] },
   { title: 'FACTIONS  /  LOOKOUT', targets: [...districts.map((_ward, index) => index), 5] },
 ] as const;
 export const routeOrder = columns.flatMap(({ targets }) => targets);
@@ -126,6 +127,9 @@ export class CourtDirectory {
   snapshot(view: View): CityHud {
     return { view, target: this.target, cursor: this.cursor };
   }
+  guide(target: number) {
+    this.target = destinations[target]?.target ?? -1;
+  }
   private select() {
     const choice = routeOrder[this.cursor];
     if (choice !== undefined) this.target = choice === this.target ? -1 : choice;
@@ -151,15 +155,14 @@ export class CourtDirectory {
     view: View,
     locked: boolean,
     shortcut: Box,
+    suggestion = -1,
   ) {
     const down = (index: number) => !!pad?.standard && !!pad.pressed[index] && !previous[index];
     const result = { pause: false, used: this.open, touch: undefined as boolean | undefined, pad: false };
     const open = () => {
       result.used = true;
-      this.cursor = Math.max(
-        0,
-        routeOrder.findIndex((id) => id === this.target),
-      );
+      // The first suggested row is a focus hint. Only the player's choice can set a route.
+      this.cursor = Math.max(0, routeOrder.indexOf(this.target >= 0 ? this.target : suggestion));
     };
     if (!this.open) {
       const click = events.find(
@@ -240,10 +243,10 @@ export class CourtDirectory {
 /** How to walk the city, said as the commander can first move. */
 export const landingAnnouncement = ({ touch, padMode }: { touch: boolean; padMode?: boolean }) =>
   touch
-    ? 'Sol Court. Drag on the left to move, on the right to look. Tap the location for directions. Tap Pause for the menu. Hold Vessel to board.'
+    ? 'Sol Court.\nDrag on the left to move and the right to look.\nTap Directory to choose a destination.\nTap Pause for the menu.\nHold Vessel to board.'
     : padMode
-      ? 'Sol Court. Move and look with the sticks, A to interact. View opens directions. Start opens the pause menu. Hold Y to return to your vessel.'
-      : 'Sol Court. Walk with WASD, look with the mouse, E to interact. Tab opens directions. P or Escape pauses. Hold N to return to your vessel.';
+      ? 'Sol Court.\nMove and look with the sticks.\nPress A to interact.\nView opens the directory.\nStart opens the pause menu.\nHold Y to board.'
+      : 'Sol Court.\nUse WASD to move and the mouse to look.\nPress E to interact.\nTab opens the directory.\nP or Escape pauses.\nHold N to board.';
 
 // Narrate changes through the same live region as arrival and travel.
 export function directoryAnnouncement(current: CityHud, previous?: CityHud) {

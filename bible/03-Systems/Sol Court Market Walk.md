@@ -4,6 +4,9 @@ status: live
 code:
   - client/src/game/homecoming.ts
   - client/src/game/homeRoute.ts
+  - client/src/game/firstWatch.ts
+  - client/src/game/watchTracker.ts
+  - client/src/page/welcome.ts
   - client/src/game/vesselHud.ts
   - client/src/gpu/marketStalls.ts
   - client/src/gpu/raumDraw.ts#courtLights
@@ -22,11 +25,40 @@ walkable Sol Court share the same game worker (`game/homecoming.ts`, `game/homeR
 with the same arrival clock, camera, crew, navigation, occlusion and WebGPU renderer, for a walk after deploying or in a
 local review.
 
+## First Watch
+
+**First Watch** is the optional tutorial from the Market in Sol Court to the galaxy map aboard the player's vessel.
+
+Remember the first visit when the meeting saves the orbit checkpoint. After the flight to the Court,
+wait until the player can walk before opening the letter.
+Skipping the flight still leads to the letter. Thank the player for joining development and introduce
+Raum, the Axis and the Lattice. Choose Start tutorial or Skip tutorial. Escape or B
+focuses the skip button so the player can confirm the choice.
+
+1. Select the highlighted Market in the directory or go straight to the seller.
+2. Speak to the Market seller. The compass then points to the pledged faction's hall.
+3. Meet that faction's envoy. A player without a pledge can meet any envoy.
+4. Return to the vessel. Wait for a live command deck before advancing.
+5. Open the galaxy map all the way. Viewing the glass in passing leaves the task open.
+
+The tour uses the desks and compass below. Players can change the pin, leave early and return.
+If they travel to another planet, the tracker points them back to Raum first.
+Purchases, hiring, travel orders and mission launches stay in the player's hands.
+
+The game keeps the pending letter, task, skip or completion in the device store under the commander's
+slot, alias and intro seed. A pending letter survives a reload into orbit. An existing orbit save with
+no record, a practice run or a drill stays quiet. The tour changes no account saves or rewards.
+
 ## Finding a destination
 
 Select the location in the upper left, press Tab or use View. Select a destination with the arrows and
 Enter, the D-pad and A, or a tap. Select the marked row again to clear the route. Escape or B closes
 the directory without changing the route. Opening the directory interrupts a transfer hold.
+
+The guide and the walk use the same 34 cm shoulder radius around each object. A glancing step
+slides along a turned wall or around a counter corner. Camera bob and footsteps follow the distance
+walked, so pushing straight into a wall is silent. If the half-metre route grid misses a narrow aisle, the
+guide searches in quarter-metre steps nearby to join it. The same shoulder must fit at every step.
 
 The walking HUD in `game/courtHud.ts` shares the combat nameplate, Signal letters, slim compass,
 orbital tab and action strip. The location takes the place of the soldier. The upper right tab returns

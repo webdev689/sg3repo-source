@@ -61,6 +61,9 @@ impl Own {
     /// patch, the tool or the blade in their hands.
     pub(crate) fn write(&self, out: &mut Writer<'_>, soldier: Soldier, t: f64) {
         out.whole("seat", self.seat as u32);
+        if self.service.beyond > 0 {
+            out.unseen(|out| out.whole("beyond", self.service.beyond));
+        }
         self.support.write_calls(out);
         match &self.thrown {
             Some(thrown) => thrown.write(out),

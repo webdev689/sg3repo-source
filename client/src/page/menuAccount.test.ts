@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { liveries, liveryCode, patterns } from '../platform/liveries.ts';
-import { type Choice, SAVES_REFUSED } from '../platform/messages.ts';
+import { SAVES_REFUSED } from '../platform/accountMessages.ts';
+import type { Choice } from '../platform/messages.ts';
 import type { Menus } from './menu.ts';
 import { openCommission } from './registryForm.ts';
 import { hullLettering, nextVessel, validVesselName, vesselError, vesselName } from '../platform/vesselName.ts';

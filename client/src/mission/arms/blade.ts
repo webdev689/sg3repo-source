@@ -44,43 +44,60 @@ function surface(width: number, height: number) {
   return { pen, pixels, post: () => pen.putImageData(image, 0, 0), frame: -1 };
 }
 
-// The grip rests against the bottom right, and a cut is centred. The drawings themselves pass below the sight.
-export function bladeView(edge: Pick<Edges, 'w' | 'h'>, move: BladeState) {
+// Guns keep a fixed texel size at the hip. The blade's closer grip gets seven raster pixels per texel
+// (two per logical pixel), even on a tablet or a wide phone. Only a swing needs to fill the whole view.
+const READY = 3.5;
+export function bladeView(edge: Pick<Edges, 'w' | 'h'>, move: BladeState, key?: number) {
   const { action, p, linkIn, linkOut, settleMs } = move;
-  let strike = 0;
-  if (action === 'quick') strike = 1;
-  else if (settleMs !== undefined) strike = 1 - ease(settleMs / 125);
+  let strike = 0,
+    spread = 0;
+  if (action === 'quick') strike = spread = 1;
+  // A return cut can reach the upright guard (key 0) before the room ends its settle.
+  else if (settleMs !== undefined && key !== 0) strike = spread = 1 - ease(settleMs / 125);
   else if (action !== 'idle' && action !== 'draw' && action !== 'sheathe') {
     strike = ease(Math.min(linkIn ? 1 : p / 0.24, linkOut ? 1 : (1 - p) / 0.2));
+    // The overhead wind-up needs the top edge by 12%. The last wide follow-through is at 84%,
+    // then the lunge is back at the grip by 91%. Linked cuts never pass through the grip.
+    spread = ease(Math.min(linkIn ? 1 : p / 0.12, linkOut ? 1 : (0.91 - p) / 0.06));
   }
-  const scale = Math.max(edge.w / 768, edge.h / 432);
-  const width = Math.round(768 * scale);
-  const height = Math.round(432 * scale);
+  // Keep both cut ends of the wrist on the bottom right as the grip moves in towards the centre.
+  const cover = Math.max(edge.w / 192, edge.h / 108);
+  const unit = READY + (cover - READY) * spread;
+  const width = Math.round(192 * unit);
+  const height = Math.round(108 * unit);
   const anchor = 1 - strike / 2;
-  const x = Math.round((edge.w - width) * anchor);
-  const y = Math.round((edge.h - height) * anchor);
+  const x = Math.max(edge.w - width, Math.round((edge.w - width) * anchor));
+  const y = Math.max(edge.h - height, Math.round((edge.h - height) * anchor));
   return { x, y, width, height };
 }
 
-// The lowered drawing has a complete point, so it needs no extra width
-// to cover a wide screen. Register the hand to the right and keep the
-// blade the same fraction of screen height on phones and tablets.
-export function guardView({ w, h }: Pick<Edges, 'w' | 'h'>) {
-  const width = Math.round((h * 192) / 108);
-  return { x: w - width, y: 0, width, height: h };
-}
-
-// Four gun pixels cover the largest R5 step. Continue the top of the
-// diagonal blade and the cropped wrist outside the viewport once, so bob
-// can move the drawing in whole screen pixels at any aspect ratio.
-function readyPose(source: Pen['canvas']) {
-  const pen = canvas(196, 116).getContext('2d')!;
-  pen.imageSmoothingEnabled = false;
-  pen.drawImage(source, 0, 4);
-  pen.drawImage(source, 1, 0, 191, 4, 0, 0, 191, 4);
-  pen.drawImage(source, 191, 0, 1, 108, 192, 4, 4, 108);
-  pen.drawImage(pen.canvas, 0, 111, 196, 1, 0, 112, 196, 4);
-  return pen.canvas;
+// The old camera cut through the point. Continue the glowing edge at its drawn slope and taper the spine
+// into it, using the colours of that cel. The two lower guards already have their points.
+const POINT = 10;
+export function bladePoint(pixels: Uint32Array, ramp: Uint32Array, tip: Uint32Array) {
+  const first = pixels.subarray(0, 192);
+  tip.fill(0);
+  tip.set(first, POINT * 192);
+  if (!first.some(Boolean)) return;
+  const rim = ramp[17]!,
+    glow = ramp[22]!,
+    edge = ramp[23]!;
+  const line = pixels.subarray(192, 384);
+  const left = line.indexOf(edge);
+  const next = pixels.subarray(16 * 192, 17 * 192).indexOf(edge);
+  if (left < 0 || next < 0) return;
+  const width = line.lastIndexOf(rim) - left + 1;
+  const slope = (next - left) / 15;
+  const base = first.includes(edge) ? first.indexOf(edge) : left - Math.round(slope);
+  tip[POINT * 192 + base] = edge;
+  for (let y = 0; y < POINT; y++) {
+    const start = y * 192 + base - Math.round((POINT - y) * slope);
+    const span = Math.round((width * (y + 1)) / POINT);
+    tip[start - 1] = glow;
+    tip[start] = edge;
+    for (let i = 1; i < span; i++) tip[start + i] = line[left + i]!;
+    if (span > 1) tip[start + span - 1] = rim;
+  }
 }
 
 // The forward guard already lowers the point by half a screen. Use only
@@ -102,7 +119,11 @@ export function lowGuardOffset(state: WeaponState, lower: number) {
 function firstPerson() {
   const blade = surface(192, 108),
     flash = surface(120, 120);
-  const poses = new Map<number, Pen['canvas']>();
+  const ready = canvas(196, 108 + POINT + 4).getContext('2d')!;
+  ready.imageSmoothingEnabled = false;
+  const point = ready.createImageData(192, POINT + 1);
+  const tip = new Uint32Array(point.data.buffer);
+  let padded = -1;
   let ink = '',
     ramp: Uint32Array;
   return (ctx: Pen, state: WeaponState, edge: Edges, move: BladeState) => {
@@ -115,7 +136,7 @@ function firstPerson() {
       ink = id;
       ramp = atlas.handRamp(hand, foundry, steady);
       blade.frame = flash.frame = -1;
-      poses.clear();
+      padded = -1;
     }
     const shown = atlas.stepped(move);
     const { key, carry } = atlas.sample(shown, !steady && (state.walk ?? 0) > 0.05, steady ? 0 : (state.time ?? 0));
@@ -124,19 +145,31 @@ function firstPerson() {
       blade.post();
       blade.frame = key;
     }
-    const view = carry && key !== 0 ? guardView(edge) : bladeView(edge, shown);
-    if (carry) {
-      let ready = poses.get(key);
-      if (!ready) {
-        ready = readyPose(blade.pen.canvas);
-        poses.set(key, ready);
+    const view = bladeView(edge, shown, key);
+    const lunge = shown.action === 'sprint' && shown.p === 0 && key !== 0;
+    if (carry || view.y > 0) {
+      // Four texels of wrist beyond the edges cover the full stride. Only a new pose needs painting.
+      if (padded !== key) {
+        const source = blade.pen.canvas;
+        bladePoint(blade.pixels, ramp, tip);
+        ready.clearRect(0, 0, ready.canvas.width, ready.canvas.height);
+        ready.drawImage(source, 0, POINT);
+        ready.putImageData(point, 0, 0);
+        ready.drawImage(source, 191, 0, 1, 108, 192, POINT, 4, 108);
+        ready.drawImage(ready.canvas, 0, POINT + 107, 196, 1, 0, POINT + 108, 196, 4);
+        padded = key;
       }
-      const [dx, dy] = key === 0 ? [carry[0] / 3, carry[1] / 3] : lowGuardOffset(state, shown.lower!);
+      const [dx, dy] =
+        lunge || (carry && key !== 0)
+          ? lowGuardOffset(state, shown.lower!)
+          : carry
+            ? [carry[0] / 3, carry[1] / 3]
+            : [0, 0];
       const sx = view.width / 192,
         sy = view.height / 108;
       const x = view.x + Math.round(dx * sx);
-      const y = view.y + Math.round(dy * sy) - Math.round(4 * sy);
-      ctx.drawImage(ready, x, y, Math.round(196 * sx), Math.round(116 * sy));
+      const y = view.y + Math.round(dy * sy) - Math.round(POINT * sy);
+      ctx.drawImage(ready.canvas, x, y, Math.round(ready.canvas.width * sx), Math.round(ready.canvas.height * sy));
     } else ctx.drawImage(blade.pen.canvas, view.x, view.y, view.width, view.height);
     const age = atlas.impactAge(move);
     if (!steady && age !== undefined && age >= 0 && age < 120) {

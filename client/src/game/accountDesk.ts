@@ -2,7 +2,8 @@
 // password, signing out and deleting it. Each is answered in words, or by the room joined again as whoever this browser
 // now is.
 import { type AccountLink, TooManyTries } from '../net/accounts.ts';
-import type { AccountAsk, MenuSaid } from '../platform/messages.ts';
+import type { AccountAsk } from '../platform/accountMessages.ts';
+import type { MenuSaid } from '../platform/messages.ts';
 import { WORDS } from '../platform/words.ts';
 
 /** Why the accounts gave no answer, in words for the player. */

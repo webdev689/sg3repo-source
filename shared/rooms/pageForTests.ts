@@ -71,9 +71,22 @@ export function walkBytes({
   walking = false,
   look = [0, 2, 1, 1, 1, 0, 4],
   title = 0,
+  busy = false,
+  glyph = 0,
 } = {}): Uint8Array {
   const builder = new Builder(128);
-  const body = Walk.createWalk(builder, when, x, z, yaw, walking, Walk.createLookVector(builder, look), title);
+  const body = Walk.createWalk(
+    builder,
+    when,
+    x,
+    z,
+    yaw,
+    walking,
+    Walk.createLookVector(builder, look),
+    title,
+    busy,
+    glyph,
+  );
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Walk, body));
   return builder.asUint8Array().slice();
 }
@@ -91,6 +104,8 @@ export interface PersonRead {
   readonly look: number[];
   readonly level: number;
   readonly title: number;
+  readonly busy: boolean;
+  readonly glyph: number;
 }
 
 /** The vessel a Company is aboard, as its room says it. */
@@ -118,7 +133,20 @@ function peopleOf(message: FromRoom): { people: PersonRead[]; vessel: VesselRead
     const [player, account, name, pledge] = [person.player(), person.account(), person.name(), person.pledge()];
     const look = [...(person.lookArray() ?? [])];
     const [x, z, walking, level, title] = [person.x(), person.z(), person.walking(), person.level(), person.title()];
-    return { player, account, name, pledge, x, z, walking, look, level, title };
+    return {
+      player,
+      account,
+      name,
+      pledge,
+      x,
+      z,
+      walking,
+      look,
+      level,
+      title,
+      busy: person.busy(),
+      glyph: person.glyph(),
+    };
   });
   return { people: there, vessel };
 }

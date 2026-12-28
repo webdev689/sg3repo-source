@@ -62,7 +62,10 @@ impl Stock {
             let item = if find.kind == Kind::Weapon {
                 self.weapon(seat, find.ordinal)?.clone()
             } else {
-                self.one(find.kind.name(), format!("field-{seat}-{id}"), find.count, 0)?
+                let mut item = self.one(find.kind.name(), format!("field-{seat}-{id}"), find.count, 0)?;
+                // Find IDs fit in 16 bits. The same loose unit can appear in several commanders' packs.
+                item.shared = (0..find.count).map(|unit| ((id as u32) << 16) | unit).collect();
+                item
             };
             if !grid.stow(item) {
                 return None;

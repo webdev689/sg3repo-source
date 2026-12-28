@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { edges, REF_SCREEN } from '../scene/screen.ts';
 import { fieldLayout, fieldVitals, gearPosition, gearRow, hub, reticle, type HudState, type Layout } from './hud.ts';
-import { painter } from './painter.ts';
+import { badgeState } from '../../platform/portrait/badge.ts';
+import { C, painter } from './painter.ts';
 
 const slot = { name: 'SENTRY', type: 'rifle', ammo: 'magazine', icon: 12, rounds: 24, max: 24, reserve: 24 };
 const state = {
@@ -92,20 +93,30 @@ test('a long callsign yields to the critical warning and the field portrait stay
       ctx,
       {
         ...p,
-        text(label) {
+        text(label, _x, _y, color) {
+          if (label === '30') assert.equal(color, C.warn);
           words.push(label);
         },
       },
       l,
-      { ...state, hp: 20, lagHp: 48, hurt: 0.5 },
+      { ...state, hp: 30, lagHp: 48, hurt: 0 },
       pilot,
     );
-    assert.ok(words.includes('CRITICAL') && words.includes('20') && words.includes('95'));
+    assert.ok(words.includes('CRITICAL') && words.includes('30') && words.includes('95'));
     for (const [x, y, w, h] of pts) {
       assert.ok(x! >= 13 + e.l && x! + w! <= 223 + e.l);
       assert.ok(y! >= 12 + e.t && y! + h! <= 72 + e.t);
     }
   }
+});
+
+test('a soldier warns below 35% of their own health and a hull still warns at or below 25%', () => {
+  assert.equal(badgeState(38, 110, 0).critical, true);
+  assert.equal(badgeState(38.5, 110, 0).critical, false);
+  assert.equal(badgeState(35, 100, 1).critical, false);
+  assert.equal(badgeState(0, 100, 1).critical, false);
+  assert.equal(badgeState(30, 100, 0, true).critical, false);
+  assert.equal(badgeState(25, 100, 0, true).critical, true);
 });
 
 test('aiming leaves the gun’s own sights alone, and only the Gatling, which has none, keeps a reticle', () => {

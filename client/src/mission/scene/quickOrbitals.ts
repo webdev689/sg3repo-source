@@ -1,5 +1,6 @@
 // The mission chooses which hardpoints the soldier carries. Their shortcuts stay
 // in the same order when a charge is spent, a crate lands or a cooldown starts.
+import { fieldMotion } from '../hudMotion.ts';
 import { keycap, type InputMode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import type { BroughtPiece } from '../../rules/ordnance.ts';
@@ -144,10 +145,12 @@ export function drawOrbitals(
   open: boolean,
   art: OffscreenCanvas | undefined,
 ) {
-  if (run.dead || run.blade?.drawn) return;
   const state = { ...run, profile };
   const slots = orbitalSlots(state);
-  if (!slots.length) return;
+  // A closed list gives its space straight back to the radio. Paint the last of the
+  // list in its own layer, before any widened caption uses that space.
+  if (!open || run.dead || !slots.length) fieldMotion.draw(ctx, 'orbitalList', null);
+  if (run.dead || !slots.length) return;
   const touch = mode === 'touch',
     pad = mode === 'pad';
   const { right, left, row, top, width, height, stride } = orbitalLayout(e, touch, slots);
@@ -170,44 +173,47 @@ export function drawOrbitals(
   const accent = busy ? C.gold : ready ? C.teal : C.blue;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  orbitalTab(p, x, top, width, height, accent, 'ORBITALS', touch ? '' : pad ? '↑' : 'Q', open, casting);
-  if (open) {
-    for (let i = 0; i < slots.length; i++) {
-      const slot = slots[i]!,
-        { id, name: said, tint: color } = pieceOf(slot)!;
-      const name = said.toUpperCase();
-      const enabled = orbitalReady(run, slot) && !busy;
-      const status = orbitalStatus(state, slot);
-      const tint = enabled ? color : C.blue;
-      const start = top + height + stride * i + 2,
-        mid = start + Math.floor((stride - 2) / 2);
-      bevel(left, start, row, stride - 2, 3, C.ink, '#091420f5');
-      box(left + 1, start + 4, 1, stride - 10, tint);
-      if (!touch) keycap(p, pad ? buttons[i]! : String(i + 1), left + 5, mid - 5, enabled ? C.ice : C.blue);
-      // The intro teaches the full weapon profile. Keep its badge visible while the inventory sheet loads.
-      if (slot === 1 && !run.brought && art) {
-        const x = left + (touch ? 7 : 23);
-        box(x, mid - 12, 64, 24, C.steel);
-        ctx.drawImage(art, x, mid - 14, 64, 28);
-        text(name, x + 70, mid - 9, enabled ? C.ice : C.blue);
-        text(status || 'READY', x + 70, mid + 2, tint);
-        box(right - 11, mid - 2, 4, 4, tint);
-        continue;
+  fieldMotion.draw(ctx, 'orbitalTab', () =>
+    orbitalTab(p, x, top, width, height, accent, 'ORBITALS', touch ? '' : pad ? '↑' : 'Q', open, casting),
+  );
+  if (open)
+    fieldMotion.draw(ctx, 'orbitalList', () => {
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i]!,
+          { id, name: said, tint: color } = pieceOf(slot)!;
+        const name = said.toUpperCase();
+        const enabled = orbitalReady(run, slot) && !busy;
+        const status = orbitalStatus(state, slot);
+        const tint = enabled ? color : C.blue;
+        const start = top + height + stride * i + 2,
+          mid = start + Math.floor((stride - 2) / 2);
+        bevel(left, start, row, stride - 2, 3, C.ink, '#091420f5');
+        box(left + 1, start + 4, 1, stride - 10, tint);
+        if (!touch) keycap(p, pad ? buttons[i]! : String(i + 1), left + 5, mid - 5, enabled ? C.ice : C.blue);
+        // The intro teaches the full weapon profile. Keep its badge visible while the inventory sheet loads.
+        if (slot === 1 && !run.brought && art) {
+          const x = left + (touch ? 7 : 23);
+          box(x, mid - 12, 64, 24, C.steel);
+          ctx.drawImage(art, x, mid - 14, 64, 28);
+          text(name, x + 70, mid - 9, enabled ? C.ice : C.blue);
+          text(status || 'READY', x + 70, mid + 2, tint);
+          box(right - 11, mid - 2, 4, 4, tint);
+          continue;
+        }
+        ordnanceIcon(p, id, left + (touch ? 8 : 24), mid - 7, tint);
+        text(name, left + (touch ? 31 : 45), mid - 3, enabled ? C.ice : C.blue);
+        if (status) {
+          const room = touch ? 40 : row - 45 - name.length * 6 - 8;
+          const k = Math.min(1, room / (6 * status.length));
+          if (k < 1) {
+            ctx.font = '8px Space, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = tint;
+            ctx.fillText(status, right - 6, mid + 1, room);
+          } else text(status, right - 6, mid - 3, tint, 1, 1);
+        } else box(right - 11, mid - 1, 4, 4, tint);
       }
-      ordnanceIcon(p, id, left + (touch ? 8 : 24), mid - 7, tint);
-      text(name, left + (touch ? 31 : 45), mid - 3, enabled ? C.ice : C.blue);
-      if (status) {
-        const room = touch ? 40 : row - 45 - name.length * 6 - 8;
-        const k = Math.min(1, room / (6 * status.length));
-        if (k < 1) {
-          ctx.font = '8px Space, sans-serif';
-          ctx.textAlign = 'right';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = tint;
-          ctx.fillText(status, right - 6, mid + 1, room);
-        } else text(status, right - 6, mid - 3, tint, 1, 1);
-      } else box(right - 11, mid - 1, 4, 4, tint);
-    }
-  }
+    });
   ctx.restore();
 }

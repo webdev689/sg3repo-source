@@ -48,8 +48,9 @@ export function mountedPicture(book: Catalog, name: string, arm: ArmoryChoice) {
   return layered(base ? sprite(base) : picture(book, name, artSight(arm)), name, arm, missing, source);
 }
 
-export function fittedArt(book: Catalog, foundry: Foundry, variant: number, weapon?: MarketWeapon) {
+export function fittedArt(book: Catalog, foundry: Foundry, variant: number, weapon?: MarketWeapon, fallback = '') {
   const name = book.founders[foundry].arms[Math.floor(variant / 2)]!;
   const source = mountedPicture(book, name, { foundry, variant, ...mountsOf(weapon?.attachments), tuning: {} });
+  if (source === 'none' && fallback) return fallback;
   return `<i class="mkGun" aria-hidden="true" style="background-image:${source};filter:${skinFilter(weapon?.skin)}"></i>`;
 }

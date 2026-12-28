@@ -4,7 +4,7 @@ import { countCargo, vessel } from '../../shared/crew/cargo.ts';
 import { crewOf, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
 import { storeGun } from '../../shared/crew/recruitRoster.ts';
 import { sortieOf } from '../../shared/crew/sortie.ts';
-import { breakGun } from '../../shared/crew/storage.ts';
+import { breakGun, handleCargo, storageOf } from '../../shared/crew/storage.ts';
 import { settled } from '../../shared/rooms/hostForTests.ts';
 import { perksOf } from '../../shared/war/perks.ts';
 import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
@@ -166,6 +166,50 @@ test('the accounts are told the weapon each went down with, and no page is told 
     'cargo and the deployment record use the same private serials',
   );
   for (const page of [ada, ben]) assert.ok(!JSON.stringify(page.rally).includes(`"${first}"`));
+});
+
+test('a lost pack costs only the materials on the pad at launch, even if another desk later adds stock', async () => {
+  const hers = crewOf(2, 'Harrow');
+  const id = hers.crew().soldiers[0]!.id;
+  hers.have((crew) => {
+    crew.itemSerial = 2;
+    crew.goods = [
+      { id: 'i1', kind: 'material', tier: 0, count: 7, where: id, x: 0, y: 0 },
+      { id: 'i2', kind: 'material', tier: 0, count: 3, where: 'vessel', x: 0, y: 0 },
+    ];
+  });
+  const { arrives, pass, over, paid, kept } = pads({ ada: hers });
+  const ada = await arrives('ada', { flight: HOLD, ready: true, squad: idsOf(hers) });
+  pass(3.2);
+  ada.lands();
+  assert.ok(!JSON.stringify(ada.rally).includes('"down":['));
+  hers.have((crew) =>
+    handleCargo(crew, storageOf(crew), id, {
+      action: 'move',
+      item: 'i2',
+      from: 'vessel',
+      to: id,
+      x: 0,
+      y: 0,
+      turned: false,
+    }),
+  );
+  kept();
+  assert.equal(hers.crew().goods![0]!.count, 10);
+  over.done = true;
+  over.status = ['left', 'standing'];
+  over.how = true;
+  pass(1);
+  const report = sortieOf(JSON.parse(JSON.stringify(paid[0]!.sortie)))!;
+  assert.equal(report.cargo![0]!.down!.find(({ id }) => id === 'i1')!.count, 7);
+  assert.deepEqual(report.cargo![0]!.items, []);
+  assert.equal(hers.fly([report]).error, undefined);
+  assert.equal(hers.fly([report]).error, undefined);
+  assert.deepEqual(
+    hers.crew().goods!.map(({ count }) => count),
+    [3],
+  );
+  assert.equal(hers.crew().reports[0]!.loot, undefined);
 });
 
 test('the accounts are told what each took down as it was then, so a pack stripped meanwhile is lost all the same', async () => {

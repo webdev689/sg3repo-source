@@ -44,6 +44,12 @@ How a soldier moves, is seen and gets health back, and how one soldier lifts, ca
   and look, movement and guidance use the same heading in both views. A single shot kicks the view a little;
   automatic fire lifts it steadily instead, the Gatling least
   ([[Firing Shakes the View a Little Less, the Gatling Least]], `arms/kick.ts`).
+- **Taking damage.** Each direction has an outlined arc. Its size and hold reflect the loss
+  from that direction during the room's 650 ms injury window. Total HP lost appears left
+  of the sight, clear of the squad rows. Below 35% health the cross and LOW HP stay visible
+  after the impact fades, including with flashes off. On touch, the warning and loss move
+  together to clear the movement stick. Boarding and leaving reset recent hits so hull
+  percentages never add to lost HP. Vehicle hulls keep the 25% warning.
 - **Jump and Boost Pack** share Traversal v5's timing. Each pose lasts three room ticks.
   Both moves start at frame 5, the one that leaves the ground, so the feet rise on the tick
   after the press; v5's crouch before it is not played ([[Jumping Is Instant]]). On level ground
@@ -58,6 +64,13 @@ How a soldier moves, is seen and gets health back, and how one soldier lifts, ca
   The jets light during thrust. The timer rounds the room's remaining charge ticks up to
   the next tenth of a second. An amber lightning bolt beside LOW means the soldier lacks
   stamina for the jump and boost, or for the boost alone in midair (`scene/boostGauge.ts`).
+- **Drops and grips.** On a deployment, a soldier can pull up onto the end of a panel, a turned rail or a
+  vehicle roof. The rules check the full shoulder path and release a grip if its support disappears. A drop of up
+  to 3 m is safe. Each extra metre costs 12 health, rounded to whole points before the usual story adjustment.
+  A jump counts the drop from takeoff even under a low beam. A Boost Pack burn can brake a fall.
+  Boosting on the way up preserves the free rise of the jump. Damage goes through
+  the soldier's normal health, recovery and debrief as a Fall, with no attacker arrow. See [[Operations]] for
+  the ground under a bridge.
 - **The armed soldier seen from outside** is how other players see an armed player
   ([[The Armed Soldier Stays, for Other Players to See]]). `squadWorld.ts` draws the rest of the squad with it on a
   mission.

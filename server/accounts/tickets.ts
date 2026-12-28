@@ -5,6 +5,8 @@
  * its session.
  */
 
+import { COURT, VESSEL } from '../../shared/rooms/roomNames.ts';
+import { glyphsOf } from './glyphs.ts';
 import type { Db } from './database.ts';
 import { MINUTE } from './limits.ts';
 import { hashOf, randomToken } from './secrets.ts';
@@ -21,6 +23,7 @@ export interface Redeemed {
   readonly account: string;
   readonly name: string | null;
   readonly slot: number;
+  readonly glyphs?: readonly number[];
 }
 
 /** A new ticket for a session to join a room with the commander in `slot`. */
@@ -53,5 +56,9 @@ export async function redeem(database: Db, ticket: string, room: string, now: nu
     .bind(await hashOf(ticket))
     .first<{ room: string; expires_at: number; slot: number; account: string | null; name: string | null }>();
   if (!spent || spent.room !== room || spent.expires_at <= now || spent.account === null) return null;
-  return { account: spent.account, name: spent.name, slot: spent.slot };
+  const { account, name, slot } = spent;
+  const signed = { account, name, slot };
+  if (room !== COURT && !room.startsWith(VESSEL + '-')) return signed;
+  // The client picks from the grants. Never accept the list itself from the page or a save.
+  return { ...signed, glyphs: await glyphsOf(database, account, slot) };
 }

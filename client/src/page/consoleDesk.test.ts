@@ -209,7 +209,7 @@ test('a stack dragged to a pack without room stays and says why, and one whose h
   };
   lift();
   await drop();
-  assert.equal(said(workshop), 'No room in this pack. Free one cell first.');
+  assert.equal(said(workshop), 'No room in this pack. Free some space first.');
   lift();
   await elsewhere((crew) => (crew.goods = crew.goods!.filter(({ kind }) => kind !== 'frag')));
   await drop();

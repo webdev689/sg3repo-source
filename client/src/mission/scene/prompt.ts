@@ -1,5 +1,6 @@
 // What a key does now: one plate for every field prompt, with the command strip's bevel and raised keys. Words are in
 // Space Grotesk and readings in DM Mono, as on the caption plate.
+import { fieldMotion } from '../hudMotion.ts';
 import { C } from '../arms/painter.ts';
 import type { Ctx } from './frame.ts';
 import { fieldPen } from './gear.ts';
@@ -33,7 +34,7 @@ export function promptParts(line: string) {
   });
 }
 
-function arrow(ctx: Ctx, x: number, y: number, heading: number, tone: string) {
+export function promptArrow(ctx: Ctx, x: number, y: number, heading: number, tone: string) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(heading);
@@ -48,7 +49,11 @@ function arrow(ctx: Ctx, x: number, y: number, heading: number, tone: string) {
   ctx.restore();
 }
 
-export function drawPrompt(ctx: Ctx, line: string, look: PromptLook) {
+/** A plate that can be up beside another fades by a `key` of its own. */
+export function drawPrompt(ctx: Ctx, line: string, look: PromptLook, key = 'prompt') {
+  fieldMotion.draw(ctx, key, () => plate(ctx, line, look), 5);
+}
+function plate(ctx: Ctx, line: string, look: PromptLook) {
   const { center, left, right, top, touch, size = 12, quiet, reading, heading, progress } = look;
   const steps = promptParts(line);
   const tone = look.tone ?? (steps.some((step) => step.key) ? C.teal : C.gold);
@@ -107,7 +112,7 @@ export function drawPrompt(ctx: Ctx, line: string, look: PromptLook) {
   if (reading) {
     if (heading !== undefined) {
       rule();
-      runs.push({ width: 10, gap: 9, paint: (x) => arrow(ctx, x + 5, mid, heading, tone) });
+      runs.push({ width: 10, gap: 9, paint: (x) => promptArrow(ctx, x + 5, mid, heading, tone) });
     }
     write(reading, size - 1, 'DM', tone, 9);
   }

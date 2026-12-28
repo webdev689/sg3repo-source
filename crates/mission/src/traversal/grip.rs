@@ -90,9 +90,9 @@ impl Run {
     fn solids(&self, who: Reach) -> impl Iterator<Item = Solid> + '_ {
         let set =
             self.barriers().map(Wall::bounds).chain(self.damage.rails()).map(|bounds| Solid { bounds, turn: None });
-        let hulls = self.vehicles.iter().filter(move |_| who.hulls).map(|car| {
+        let hulls = self.vehicles.iter().filter(move |car| who.hulls && !car.overhead(who.at, who.feet)).map(|car| {
             let ([wx, high, wz], cos, sin) = (car.frame.size(), libm::cos(car.yaw), libm::sin(car.yaw));
-            let bounds = Bounds { x: 0., z: 0., wx, wz, high: self.grade(car.x, car.z) + high };
+            let bounds = Bounds { x: 0., z: 0., wx, wz, high: car.y + high };
             Solid { bounds, turn: Some(([car.x, car.z], [cos, -sin])) }
         });
         set.chain(hulls).chain(self.land.iter().flat_map(move |land| {
@@ -108,9 +108,10 @@ impl Run {
     /// The pilot's own reach, this far. None in the drill, which has nothing to climb.
     fn hands(&self, far: f64) -> Option<Reach> {
         let me = self.player;
-        let (at, feet, head) = ([me.x, me.z], self.feet(), me.motion.height + BODY);
-        let knees = feet + KNEES;
-        (!self.profile.drill).then_some(Reach { at, feet, far, rise: RISE, head, knees, boots: true, hulls: false })
+        let (at, feet) = ([me.x, me.z], self.feet());
+        let (head, knees) = (max(me.motion.height + BODY, feet + RISE), feet + KNEES);
+        let hulls = self.land.is_some();
+        (!self.profile.drill).then_some(Reach { at, feet, far, rise: RISE, head, knees, boots: true, hulls })
     }
 
     /// An explicit jump uses movement first. A pilot standing still or looking ahead while moving obliquely
@@ -164,7 +165,10 @@ impl Run {
         let ([wx, wz], [ux, uz], face) = ([ox, oz], [dx, dz], turned.bounds);
         let ([ox, oz], [dx, dz]) = (turned.inward([ox, oz]), turned.along([dx, dz]));
         let y = face.high;
-        if y - feet > who.rise || who.boots && (face.wx < INSET || face.wz < INSET) {
+        // A rail can carry a boot lengthwise. Keep cables and small posts out of the
+        // grab search, and the scripted wreck's two-boot clearance intact.
+        let narrow = min(face.wx, face.wz) < if self.land.is_some() { 0.09 } else { INSET };
+        if y - feet > who.rise || who.boots && (narrow || max(face.wx, face.wz) < INSET) {
             return None;
         }
         let (hit_x, hit_z) = (ox + dx * distance, oz + dz * distance);
@@ -207,6 +211,14 @@ impl Run {
                 return None;
             }
         }
+        // The starting head height alone misses beams over the hands. Sweep the shoulder
+        // space above the lip before committing, including the upper deck of a stairwell.
+        if who.boots
+            && let Some(land) = &self.land
+            && !land.field.clear([wx, wz], [tx, tz], RADIUS, BODY, |_| y + 1e-6)
+        {
+            return None;
+        }
         // The passage edges and ceiling are linear between stops. Check each bend crossed by the pull.
         let (ox, oz, x, z) = (wx, wz, tx, tz);
         for stop in passages::RUNS.iter().flat_map(|run| run.iter()).filter(|_| self.land.is_none()) {
@@ -222,6 +234,14 @@ impl Run {
 
     /// Recheck through the last contact frame. A destroyed support or newly closed route releases the grip.
     pub(super) fn can_plant(&self, [x, y, z]: [f64; 3]) -> bool {
+        if let Some(land) = &self.land {
+            // The footprint was inset in the solid's local axes. World-aligned corner
+            // samples incorrectly disqualified angled walls, even those wider than a boot.
+            return land.walk([self.player.x, self.player.z], x, z, y) == (x, z)
+                && self.floor_from(x, z, y) <= y + 1e-6
+                && self.support_from(x, z, y) <= y + 0.04
+                && (self.surface(x, z, y) - y).abs() <= 0.04;
+        }
         y <= self.flight_cap(z)
             && self.bounded(x, z) == (x, z)
             && self.floor_from(x, z, y) <= y

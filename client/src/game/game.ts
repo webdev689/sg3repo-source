@@ -1,6 +1,8 @@
 import { AccountDesk, accountsFailed } from './accountDesk.ts';
 import { CrewConsole } from './crewConsole.ts';
+import { badgeBusy } from './courtRoster.ts';
 import { CrewDesk } from './crewDesk.ts';
+import { ChatDesk, chatPlace } from './chatDesk.ts';
 import { FriendsDesk } from './friendsDesk.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
 // The Hollow Orbit, once its thread has a device: booted as ChatGPT's `boot()` boots it (every part ready, the fonts,
@@ -9,6 +11,7 @@ import { ARMORY } from '../mission/arms/sheets.ts';
 // way `frame(t)` does: not while it is paused or down. Loaded by the thread's entry while the device is asked for.
 import { realClock } from '../../../shared/rooms/clock.ts';
 import { COURT, MISSION, RUN, VESSEL } from '../../../shared/rooms/roomNames.ts';
+import { UiMotion } from '../platform/uiMotion.ts';
 import { sizeCanvas } from '../platform/canvasSize.ts';
 import { FrameGuard } from '../gpu/frameGuard.ts';
 import { GpuTimer } from '../gpu/gpuTimer.ts';
@@ -16,12 +19,10 @@ import { missionTransfer } from '../gpu/passage.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
-import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { renderer } from '../mission/render/renderer.ts';
 import type { Particle } from '../mission/run.ts';
 import { followBlood, loadAftermath } from '../mission/hostiles/aftermath.ts';
 import { Arms, Crew, Hostiles } from '../mission/scene/elsewhere.ts';
-import type { Film } from '../mission/scene/frame.ts';
 import { loadTravel } from '../mission/crew/combat.ts';
 import { deckForeground, paint } from '../mission/scene/paint.ts';
 import { REF_SCREEN, screenOf } from '../mission/scene/screen.ts';
@@ -34,14 +35,14 @@ import { openMissionLink } from '../net/missionLink.ts';
 import { SocialLink } from '../net/socialLink.ts';
 import { SquadLink } from '../net/squadLink.ts';
 import { WarLink } from '../net/warLink.ts';
-import { defaultVolume } from '../platform/preferences.ts';
-import { type FilmSaid, type Prefs, SAVES_REFUSED, SAVES_UNREAD } from '../platform/messages.ts';
+import { SAVES_REFUSED, SAVES_UNREAD } from '../platform/accountMessages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { loadCompany } from '../rules/company.ts';
 import type { MissionInput } from '../rules/input.ts';
-import { loadMission, type MissionOptions } from '../rules/mission.ts';
-import { bootParts } from './bootParts.ts';
+import { loadMission } from '../rules/mission.ts';
+import { bootParts, fileIn, filmOf, FIRST_PREFS, optionsOf } from './bootParts.ts';
 import { campaignTick, leaveChart, leftMission, settingsIn, startsAs } from './campaign.ts';
+import { theaterOf } from './conquestWar.ts';
 import { controls, hear } from './controls.ts';
 import { DeckCompany } from './deckCompany.ts';
 import { askedMission, type Step, supplied } from './deployment.ts';
@@ -50,12 +51,15 @@ import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
 import { createHomecoming } from './homecoming.ts';
 import { GalaxyRoute } from './galaxyRoute.ts';
+import { belowTracker, trackWatch, trackerBounds } from './watchTracker.ts';
+import { FirstWatch } from './firstWatch.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { menuPictures } from './menuPictures.ts';
 import { Operations } from './operations.ts';
 import { OrbitShips } from './orbitShips.ts';
 import { Layers, type Showing } from './layers.ts';
 import { PerfMeter } from './perfMeter.ts';
+import { orbitalRaise } from './quickCall.ts';
 import { roomLines } from './roomLines.ts';
 import { looksBehind } from './seatControls.ts';
 import { Shell } from './shell.ts';
@@ -72,20 +76,8 @@ import { Warp } from './warp.ts';
 
 export { preload } from './bootParts.ts';
 
-/** The settings before the page says its own: the reference's. */
-const FIRST_PREFS: Prefs = { steady: false, assist: true, story: false, volume: defaultVolume, sens: 1, saver: false };
-
 /** The longest frame the reference steps whole, seconds: a longer one is let go. */
 const FRAME_MOST_S = 0.14;
-
-const optionsOf = ({ assist, story, steady }: Prefs): MissionOptions => ({ assist, story, steady });
-
-/** The title film as the 2D layer reads it: before the page shows a picture, not yet ready, so the poster shows. */
-const filmOf = (film: FilmSaid | null, poster: ImageBitmap): Film => ({
-  readyState: film?.frame ? film.readyState : 0,
-  currentTime: film?.currentTime ?? 0,
-  image: film?.frame ?? poster,
-});
 
 /** Starts the game on `device`, drawing into `canvas`, with what it has of the page in `platform`; alone, its room
  *  runs on a thread `startRoom` starts. Done once the run is made and its first frame asked for. */
@@ -138,6 +130,7 @@ export async function runGame(
   let handed = optionsOf(heardPrefs ?? FIRST_PREFS);
   const link = openMissionLink(dial, handed, said, realClock);
 
+  const deckMotion = new UiMotion();
   const galaxy = new GalaxyRoute(device, platform, ARMORY);
   // Online, the city is shared; alone, no one else walks it.
   const court: CourtLink | undefined =
@@ -148,11 +141,13 @@ export async function runGame(
         )
       : undefined;
   const social = accounts && new SocialLink(accounts, realClock);
+  const chat = accounts && social && new ChatDesk(accounts, social, (said) => platform.menus(said));
   const company =
     place.kind === 'online' && accounts && social
       ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
       : null;
-  const orbit = new OrbitShips(company && accounts, slot, realClock);
+  const inMenu = () => badgeBusy(shell, crewConsole.active);
+  const orbit = new OrbitShips(company && accounts, slot, realClock, inMenu);
   const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock, Date.now, slot) : null;
   const squad =
     company && place.kind === 'online' && accounts
@@ -165,7 +160,8 @@ export async function runGame(
   const warp = new Warp();
   const operations = new Operations(platform, ARMORY);
   const crewConsole = new CrewConsole(platform, ARMORY);
-  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court, stamps), warp);
+  const watch = new FirstWatch(platform, slot);
+  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court, stamps), warp, watch);
   const shell: Shell = new Shell(
     {
       land: () => home.enter(shell),
@@ -295,6 +291,7 @@ export async function runGame(
     if (!run) return false;
     if (before?.step !== run.step) courtArrival = home.active && stageOf(run.step).screen === 'hub';
     sparks = sparked(sparks, before, run, events, shell.prefs.damageNumbers !== false);
+    if (before?.step !== run.step && stageOf(run.step).screen === 'debrief') watch.follow(run.profile, true);
     shell.stepped(run, events);
     if (run.step !== before?.step && !run.profile.practice && stageOf(run.step).homeward) home.prepare(run.step);
     return false;
@@ -303,13 +300,9 @@ export async function runGame(
   let started = false;
   link.onStart(({ saved, seed, options }) => {
     // Joined as whoever this browser is now.
+    if (accounts) shell.commanders.session(accounts.revision, true);
     social?.read();
-    let file: unknown = null;
-    try {
-      file = JSON.parse(saved ?? 'null');
-    } catch {
-      // A file that is no JSON is none.
-    }
+    const file = fileIn(saved);
     handed = options;
     missions.renewed();
     const was = mission.state()?.step;
@@ -328,6 +321,7 @@ export async function runGame(
       missions.stop();
       leaveChart(galaxy, missions.briefing, shell.commanders);
       home.stop();
+      deckMotion.clear();
       crewConsole.leave();
       shell.made(run, mission.events());
     }
@@ -387,9 +381,13 @@ export async function runGame(
         // even though a paused room ordinarily keeps its last rendered frame.
         const wasRaised = shell.wrist.active || shell.orbitalsOpen || shell.orders.open || orbitalWrist > 0;
         const events = platform.takeInput();
-        const said = platform.takeChoices();
+        if (accounts && started) shell.commanders.session(accounts.revision, false);
+        const requests = platform.takeChoices();
+        const said = chat?.take(requests) ?? requests;
         const asked = friends?.take(said) ?? said;
         const choices = crew?.take(asked, commanders.slot) ?? asked;
+        if (court) court.glyph = shell.commanders.glyph;
+        if (company) company.glyph = shell.commanders.glyph;
         const visiting = home.active;
         let navigating = false;
         const crossing = missions.route.state === 'crossing';
@@ -414,15 +412,8 @@ export async function runGame(
         const deck = home.active ? null : commandDeck(shell.run);
         const { planet } = (deck && company?.fly(deck.profile)) ?? deck?.profile ?? { planet: '' };
         const hour = deck ? war?.hour : undefined;
-        const theater =
-          deck && war?.war && hour !== undefined
-            ? {
-                war: war.war,
-                hour,
-                pledge: deck.profile.pledge,
-                ...((shell.commanders.username !== null || shell.commanders.discord) && { council: war }),
-              }
-            : null;
+        const votes = shell.commanders.username !== null || shell.commanders.discord;
+        const theater = deck ? theaterOf(war, deck.profile.pledge, votes) : null;
         if (deck) {
           galaxy.berth = { planet, guest: !!company?.guest };
           galaxy.tell(theater, missions.call);
@@ -431,16 +422,24 @@ export async function runGame(
         const vesselId = deck ? (company?.aboardOf ?? '') : null;
         if (warp.frame(vesselId, planet, elapsed, shell.prefs.steady))
           platform.sound.score({ kind: 'home', action: 'transmit' });
+        if (deck) watch.deck(deck.profile, galaxy.full, warp.berth);
         Keel.warp(warp.streaks, warp.window(theater), warp.skyTime(hour));
         if (friends && shell.run) {
           const free = !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
           const { p, profile } = shell.run;
-          company?.frame(deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null, profile, !!shell.route);
+          const onDeck = deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null;
+          company?.frame(onDeck, profile, !!shell.route, inMenu());
           const court = home.court(shell.profile?.alias ?? '');
           friends.frame(menu, court ?? company?.roster(shell.profile, orbit.crews()) ?? null);
           const aboard = free ? company?.arrival() : null;
           if (aboard) platform.menus({ kind: 'news', text: aboard });
+        }
+        if (chat) {
+          const covered = navigating || crossing || transfer >= 0;
+          const here = chatPlace(shell, covered, home.canChat, !!deck && !warp.active, !!missions.mission);
+          const guided = watch.active && here && here !== 'mission';
+          chat.frame(here, here === 'orbit' ? planet : '', guided ? belowTracker(platform.view) : 0);
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
         missions.frame(!!deck, seconds, choices, navigating);
@@ -469,19 +468,7 @@ export async function runGame(
           return true;
         });
         if (!visiting && home.active) home.step(shell, 0, []);
-        const current = shell.run;
-        if (
-          !current ||
-          current.step !== run.step ||
-          home.active ||
-          shell.wrist.active ||
-          shell.route ||
-          !shell.playable()
-        ) {
-          orbitalWrist = 0;
-        } else if (!shell.quick.pendingCast || current.action === 'throw') {
-          orbitalWrist = advanceOrbitalWrist(orbitalWrist, seconds, shell.orbitalsOpen, current, shell.prefs.steady);
-        }
+        orbitalWrist = home.active ? 0 : orbitalRaise(shell, run.step, orbitalWrist, seconds);
         painting =
           !vessel.holds(shell.refit.open) &&
           (visiting || plays || (wasRaised && shell.paused) || (!!shell.run && !shell.paused && !shell.run.dead));
@@ -498,26 +485,40 @@ export async function runGame(
         );
         const { profile: own, saved } = shipProfiles(shell, platform, commanders.slot);
         const flown = own && (company?.fly(own) ?? own);
-        const profile = flown && { ...flown, ...(warp.active && { planet: warp.outside }) };
+        const profile = flown ? { ...flown, ...(warp.active && { planet: warp.outside }) } : undefined;
         missions.vessels(orbit, company, flown, warp.active);
         const window = shell.refit.open ? platform.shipWindow : null;
         vessel.draw(window, shell.refit.shown, own ?? {}, last ?? 0, shell.prefs.steady);
+        if (resized || home.showsHome || !run || stageOf(run.step).screen !== 'hub') deckMotion.clear();
+        deckMotion.begin((last ?? 0) / 1000, shell.prefs.steady);
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
-          if (galaxy.draw(layers, stamps, shell, screen, deckForeground, profile ?? undefined, company?.aboard)) {
+          const chart = galaxy.draw(
+            layers,
+            stamps,
+            shell,
+            screen,
+            deckForeground,
+            profile,
+            company?.aboard,
+            deckMotion,
+          );
+          if (chart) {
+            deckMotion.end();
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
             return;
           }
         }
         if (home.showsHome) {
           cursor = 'default';
-          home.draw(layers.world, layers.ctx, ARMORY, resized, profile ?? undefined);
+          home.draw(layers.world, layers.ctx, ARMORY, resized, profile);
           resized = false;
           showing = { screenHidden: false, bridgeHidden: true };
         } else if ((painting || resized) && run && profile) {
           resized = false;
+          const player = { ...run.p, ...shell.facing() };
           const shown = paint({
-            run: { ...run, p: { ...run.p, ...shell.facing() }, fx: sparks, dead: run.dead ? 1 : 0 },
+            run: { ...run, p: player, fx: sparks, paused: shell.paused, dead: run.dead ? 1 : 0 },
             profile,
             prefs: shell.prefs,
             ctx: layers.ctx,
@@ -545,16 +546,23 @@ export async function runGame(
           if (!shell.wrist.active && !shell.orbitalsOpen) {
             const { touchMode: touch, padMode } = shell;
             const cards = deckCards(screen, { touch, padMode }, platform.view);
-            if (shown.deckCamera) company?.names(layers.ctx, screen, touch, cards, (eye) => orbit.names(eye));
-            orbit.nameOver(layers.ctx, screen, touch, shown.fieldCamera, missions.mission?.field);
+            if (watch.active && shown.deckCamera) cards.push(trackerBounds(platform.view, screen.width));
+            if (shown.deckCamera)
+              company?.names(layers.ctx, screen, touch, cards, (eye) => orbit.names(eye), shell.prefs.steady);
+            orbit.nameOver(layers.ctx, screen, touch, shown.fieldCamera, missions.mission?.field, shell.prefs.steady);
           }
           const panel = crewConsole.active || missions.briefing.active;
-          if (!panel) home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile, missions.called);
+          if (!panel)
+            home.deckPrompt(layers.ctx, screen, shell, ARMORY, galaxy.shipIcon, profile, missions.called, deckMotion);
           if (!home.active && !panel) {
-            galaxy.deckPrompt(layers.ctx, screen, shell);
-            operations.deckPrompt(layers.ctx, screen, shell, galaxy.shipIcon);
-            for (const station of [crewConsole, missions.pads]) station.deckPrompt(layers.ctx, screen, shell);
+            if (shown.deckCamera && !shell.paused && !shell.route && !shell.wrist.active)
+              trackWatch(watch, deckMotion, layers.ctx, platform.view, screen.width, shell.touchMode, shell.padMode);
+            galaxy.deckPrompt(layers.ctx, screen, shell, deckMotion);
+            operations.deckPrompt(layers.ctx, screen, shell, galaxy.shipIcon, deckMotion);
+            for (const station of [crewConsole, missions.pads])
+              station.deckPrompt(layers.ctx, screen, shell, deckMotion);
           }
+          deckMotion.end();
           showing = shown;
           if (shown.cursor !== cursor) platform.menus({ kind: 'cursor', cursor: (cursor = shown.cursor) });
           if (shown.portrait) shell.portrait();

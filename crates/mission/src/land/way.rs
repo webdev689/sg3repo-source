@@ -4,7 +4,7 @@
 //! out again.
 
 use super::Land;
-use super::spread::spread;
+use super::spread::{Far, spread};
 use crate::foes::navigation::{MARGIN, RADIUS};
 use crate::maths::{hypot, max, nearest_first};
 use alloc::collections::BinaryHeap;
@@ -40,7 +40,7 @@ pub(crate) struct Road(Arc<Way>);
 pub(super) struct Way {
     /// The step to take from each sample of the land, by its place in `STEPS`, and how far it is from there.
     next: Vec<u8>,
-    cost: Vec<u32>,
+    cost: Vec<Far>,
     /// Every step that can be taken from each sample, a bit for each of `STEPS`. The roads of a mission share them.
     steps: Arc<[u8]>,
 }
@@ -132,7 +132,7 @@ impl Way {
     /// may be any distance from it, so this one needs a heap.
     fn mend(&mut self, land: &Land, mut heap: Heap) {
         while let Some(Reverse((spent, at))) = heap.pop() {
-            if spent > self.cost[at] {
+            if spent > self.cost[at].tenths() {
                 continue;
             }
             for (step, &(dx, dz, price)) in STEPS.iter().enumerate() {
@@ -141,8 +141,8 @@ impl Way {
                     continue;
                 };
                 let total = spent + price;
-                if total < self.cost[from] {
-                    self.cost[from] = total;
+                if let Some(near) = self.cost[from].nearer(total) {
+                    self.cost[from] = near;
                     self.next[from] = u8::try_from(step).unwrap_or(NONE);
                     heap.push(Reverse((total, from)));
                 }
@@ -153,7 +153,7 @@ impl Way {
     /// Fills in the way to the samples within `near` metres of a point, which itself may stand under something solid.
     fn lead(&mut self, land: &Land, [x, z]: [f64; 2], near: f64) {
         let Self { next, cost, steps } = self;
-        (*next, *cost) = (vec![NONE; steps.len()], vec![u32::MAX; steps.len()]);
+        (*next, *cost) = (vec![NONE; steps.len()], vec![Far::NONE; steps.len()]);
         let stands_at_it = |&at: &usize| {
             let [east, south] = land.place(at);
             steps[at] != 0 && hypot(&[east - x, south - z]) <= near
@@ -184,7 +184,7 @@ impl Way {
                 break;
             }
             // The further of the two goes on, so that neither goes past where they join.
-            let (side, at) = if self.cost[up] < self.cost[down] { (1, down) } else { (0, up) };
+            let (side, at) = if self.cost[up].tenths() < self.cost[down].tenths() { (1, down) } else { (0, up) };
             let step = STEPS.get(usize::from(self.next[at]));
             let Some(on) = step.and_then(|&(dx, dz, _)| land.step_from(at, dx, dz)) else { break };
             ways[side].push(on);
@@ -236,19 +236,20 @@ impl Land {
 
     /// Where to head from here to be on a road, as `toward`.
     pub(crate) fn along_road(&self, road: &Road, at: [f64; 2]) -> Option<[f64; 2]> {
-        self.along(&road.0, at)
+        self.along(&road.0, at, RADIUS)
     }
 
-    /// Where a way leads from here. Nothing where there is no way, or none left to go. Whoever is squeezed in where no
-    /// sample can be walked to makes for the nearest all the same.
-    fn along(&self, way: &Way, at: [f64; 2]) -> Option<[f64; 2]> {
-        let cost = |sample: usize| way.cost[sample];
+    /// Where a way leads from here a body with `pad` about it. Nothing where there is no way, or none left to go.
+    /// Whoever is squeezed in where no sample can be walked to makes for the nearest all the same.
+    fn along(&self, way: &Way, at: [f64; 2], pad: f64) -> Option<[f64; 2]> {
+        let cost = |sample: usize| way.cost[sample].tenths();
         let on = |sample: usize| {
             let &(dx, dz, _) = STEPS.get(usize::from(way.next[sample]))?;
             self.step_from(sample, dx, dz)
         };
-        let squeezed = || self.doors(at).into_iter().filter(|&at| cost(at) != u32::MAX).min_by_key(|&at| cost(at));
-        let to = self.steer(at, cost, on).or_else(squeezed)?;
+        let squeezed =
+            || self.doors_for(at, pad).into_iter().filter(|&at| cost(at) != u32::MAX).min_by_key(|&at| cost(at));
+        let to = self.steer(at, pad, cost, on).or_else(squeezed)?;
         (cost(to) > 0 || to != self.nearest(at[0], at[1])).then(|| self.place(to))
     }
 
@@ -259,6 +260,7 @@ impl Land {
     pub(super) fn steer(
         &self,
         [x, z]: [f64; 2],
+        pad: f64,
         cost: impl Fn(usize) -> u32,
         on: impl Fn(usize) -> Option<usize>,
     ) -> Option<usize> {
@@ -274,10 +276,10 @@ impl Land {
             ways.map(|at| (f64::from(cost(at)) * 0.1 * self.step + far(at) * SHORT, at)).collect();
         nearest_first(&mut ahead);
         ahead.dedup();
-        let sees = |&at: &usize| self.straight([x, z], self.place(at), RADIUS);
+        let sees = |&at: &usize| self.straight([x, z], self.place(at), pad);
         let best = ahead.into_iter().map(|(_, at)| at).find(sees).or_else(|| {
             // Beside a wall, none of the four may be in sight.
-            let doors = self.doors([x, z]).into_iter();
+            let doors = self.doors_for([x, z], pad).into_iter();
             doors.filter(|&at| cost(at) != u32::MAX).filter(sees).min_by_key(|&at| cost(at))
         })?;
         // Whoever stands right on a sample can take the step from it, however near it goes by something.
@@ -286,7 +288,7 @@ impl Land {
 
     /// How far it is by road from here, metres. Infinitely far where there is no way.
     pub(crate) fn by_road(&self, road: &Road, [x, z]: [f64; 2]) -> f64 {
-        match road.0.cost[self.nearest(x, z)] {
+        match road.0.cost[self.nearest(x, z)].tenths() {
             u32::MAX => f64::INFINITY,
             tenths => f64::from(tenths) * 0.1 * self.step,
         }
@@ -321,7 +323,7 @@ impl Land {
         for patch in patches {
             way.walk(self, patch);
             let known = patch.wider(self, 1).samples(self).filter(|&at| way.open(at));
-            let heap = known.map(|at| Reverse((way.cost[at], at))).collect();
+            let heap = known.map(|at| Reverse((way.cost[at].tenths(), at))).collect();
             way.mend(self, heap);
         }
         self.way = shared;
@@ -334,6 +336,11 @@ impl Land {
         self.reopen(before);
     }
 
+    /// A field has routes once `lead` has chosen, sample by sample, where everyone makes for.
+    pub(super) fn charted(&self) -> bool {
+        !self.way.next.is_empty()
+    }
+
     /// Whether the mission's own place can be reached from here.
     pub(crate) fn reaches(&self, x: f64, z: f64) -> bool {
         self.way.open(self.nearest(x, z))
@@ -341,7 +348,12 @@ impl Land {
 
     /// Where to head for it from here. Nothing where there is no way, or none left to go.
     pub(crate) fn toward(&self, x: f64, z: f64) -> Option<[f64; 2]> {
-        self.along(&self.way, [x, z])
+        self.along(&self.way, [x, z], RADIUS)
+    }
+
+    /// The same for a soldier, who needs more room about them than a creature.
+    pub(super) fn soldier_toward(&self, at: [f64; 2]) -> Option<[f64; 2]> {
+        self.along(&self.way, at, crate::traversal::RADIUS)
     }
 }
 

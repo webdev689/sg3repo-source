@@ -1,5 +1,6 @@
 // Bearings use the wrist map's axes. Behind the pilot, pins stop at the
 // edge of the tape and a chevron indicates the shorter turn.
+import { fieldMotion } from '../hudMotion.ts';
 import { inkOf, type PostHolder } from '../../platform/postMark.ts';
 import { compassPin } from './compassPin.ts';
 import { intakeGuide } from './intake.ts';
@@ -10,7 +11,7 @@ import { angle, clamp } from './shared.ts';
 import { firstContact } from './contactHud.ts';
 import { missionOf, missionPins } from './missionHud.ts';
 import { squadPins } from './squadHud.ts';
-import { launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transit } from './guidance.ts';
+import { airlockExit, launchZ, powerExit, relayGuard, rifleZ, ringRadius, ringZ, transit } from './guidance.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { passage, routeLength, transitTurn } from './passage.ts';
 import { yardGuide } from '../repairs.ts';
@@ -55,7 +56,9 @@ export function navigation(run: Run, target = -1, drill = false) {
   const complete = sites.length > 0 && !pending.length;
   const live = run.host.filter((h) => h.hp > 0 && h.t >= 0);
   const boss = live.find((h) => h.kind === 'bulwark');
-  const clear = !live.length;
+  // The room keeps a completed pair locked until the last patrol arrives and falls.
+  // Only hostiles already present can have a bearing.
+  const clear = !live.length && (!complete || !relayGuard(run.host));
   const waypoints: Waypoint[] = [];
   let ready = false;
   const result = () => ({ pending, current, ready, waypoints: [...waypoints, ...supply(run)], live, boss });
@@ -104,14 +107,14 @@ export function navigation(run: Run, target = -1, drill = false) {
     ready = s === 'heavy' && distance(thrown.x, thrown.z) < 2.8;
     if (s === 'inbound' || age >= 0.42) add(thrown.x, thrown.z);
   } else if (s === 'exit') {
-    if (!run.host.length || age >= 4.23) add(0, -84);
+    if (!run.host.length || age >= 4.23) add(0, airlockExit);
   } else if (s === 'vault') add(0, -55);
   else if (s === 'boss' && boss) threat(boss, 'boss');
   else if (s === 'strafe') add(0, ringZ);
   else if (s === 'repair') {
     const { stop } = yardGuide(run, false, false);
     add(stop.x, stop.z);
-  } else if (s === 'siege' || (s === 'pad' && complete && !relayGuard(run.host))) {
+  } else if (s === 'siege' || (s === 'pad' && complete && clear)) {
     ready = s !== 'siege' && distance(0, ringZ) < ringRadius(s);
     add(0, ringZ);
   } else if (pending.length && (s === 'pad' || s === 'breach' || s === 'survivors')) {
@@ -119,7 +122,7 @@ export function navigation(run: Run, target = -1, drill = false) {
     for (const site of selected && !selected.linked ? [selected] : pending) {
       add(site.x, site.z, sites.indexOf(site) + 1, site === selected || site === current);
     }
-  } else if (complete && !clear && (s === 'pad' || s === 'breach' || s === 'survivors')) {
+  } else if (complete && live.length && (s === 'pad' || s === 'breach' || s === 'survivors')) {
     const close = live.reduce((a, b) => (distance(a.x, a.z) <= distance(b.x, b.z) ? a : b));
     threat(close, 'contact');
   } else if (complete && clear && (s === 'breach' || s === 'survivors'))
@@ -156,6 +159,10 @@ export function pins(yaw: number, waypoints: readonly Waypoint[]) {
 }
 
 export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly Waypoint[]) {
+  fieldMotion.draw(ctx, 'compass', () => tape(ctx, e, yaw, waypoints), -5);
+}
+function tape(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly Waypoint[]) {
+  const opacity = ctx.globalAlpha;
   const center = Math.round(384 + (e.l + e.r) / 2);
   const room = Math.min(center - 231 - e.l, 546 + e.r - center);
   const marks = pins(yaw, waypoints);
@@ -189,14 +196,14 @@ export function drawCompass(ctx: Ctx, e: Edges, yaw: number, waypoints: readonly
     let alpha = clamp((half - Math.abs(x)) / 23);
     for (const pin of marks) alpha = Math.min(alpha, clamp((Math.abs(x - pin.x) - clearance) / 5));
     if (!alpha) continue;
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = opacity * alpha;
     if (label) {
       ctx.font = label.length === 1 ? '10px Space, sans-serif' : '8px Space, sans-serif';
       ctx.fillStyle = deg === 0 ? amber : label.length === 1 ? white : '#c4d1d7';
       ctx.fillText(label, x, 26);
     } else fill(x, 21, 1, 3, '#becfd2aa');
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = opacity;
   // The sight index and each pin stay within one 20-pixel band.
   let sight = white;
   for (const { x, stem, turn, id, letter, side, focus, threat, aid, supply: rounds, distance } of marks) {

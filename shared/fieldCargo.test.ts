@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type CargoGrid, type CargoMove, type CargoOrder, salvage } from './cargo.ts';
+import {
+  type CargoGrid,
+  type CargoMove,
+  type CargoOrder,
+  cargoTier,
+  materialLimit,
+  moveCargo,
+  occupied,
+  salvage,
+  transferFit,
+  validGrid,
+} from './cargo.ts';
 import { packSize } from './crew/storage.ts';
 import { flightCargo } from './crew/flightCargo.ts';
 import { findOdds } from './crew/weaponFind.ts';
@@ -108,4 +119,85 @@ test('malformed field actions never turn into a dismantle or change the placemen
   assert.equal(encode({ ...item, action: 'move', to: 'pack', x: 0, y: 2, turned: 2 }), null);
   assert.equal(encode(item), null);
   assert.notEqual(encode({ ...item, action: 'dismantle' }), null);
+});
+
+test('a full pack accepts matching materials in place and leaves every excess unit available', () => {
+  const item = source.items[0]!;
+  const take = { action: 'move', item: item.id, from: 'source', to: 'pack', x: 0, y: 0, turned: false } as const;
+  for (const [tier, cap] of [10, 8, 5, 3, 2].entries()) {
+    const incoming = { ...item, tier, x: 0, y: 0 };
+    assert.equal(materialLimit(incoming), cap);
+    const inPack = { ...incoming, id: 'field-0-0', count: cap - 1, turned: true };
+    const grids = {
+      pack: { width: 1, height: 2, items: [inPack] },
+      source: { width: 2, height: 1, items: [incoming] },
+    };
+    assert.equal(transferFit(grids.pack, incoming, 'pack'), inPack);
+    assert.ok(cargoCommand({ pad: 0, opened: 1, revision: 1, ...grids }, take));
+    const changed = moveCargo(grids, take)!;
+    assert.deepEqual(changed['pack']!.items, [{ ...inPack, count: cap }]);
+    assert.deepEqual(changed['source']!.items, [{ ...incoming, count: 1 }]);
+    assert.equal(occupied(changed['pack']!), 2);
+    assert.equal(moveCargo(changed, take), null);
+    assert.equal(transferFit(changed['pack']!, incoming, 'pack'), null);
+    for (const override of [{ tier: (tier + 1) % 5 }, { locked: true }, { kind: 'medkit' as const }]) {
+      assert.equal(transferFit(grids.pack, { ...incoming, ...override }, 'pack'), null);
+    }
+  }
+});
+
+test('a named pile fills first, then other compatible stacks, before more cells are spent', () => {
+  const stack = (id: string, count: number, x: number) => ({ id, kind: 'material', tier: 0, count, x, y: 0 }) as const;
+  const input = {
+    pack: { width: 3, height: 1, items: [stack('i1', 6, 0), stack('field-a', 9, 1)] },
+    source: { width: 1, height: 1, items: [stack('field-b', 7, 0)] },
+  };
+  const take = { item: 'field-b', from: 'source', to: 'pack', x: 1, y: 0, turned: false };
+  const changed = moveCargo(input, take)!;
+  assert.equal(changed['source']!.items.length, 0);
+  assert.deepEqual(
+    changed['pack']!.items.map(({ id, count, x }) => [id, count, x]),
+    [
+      ['i1', 10, 0],
+      ['field-a', 10, 1],
+      ['field-b', 2, 2],
+    ],
+  );
+  assert.deepEqual(recoveredStock(changed['pack']!.items).goods, [{ item: 'material', tier: 0, count: 16 }]);
+  assert.ok(validGrid(changed['pack']!));
+  const manual = moveCargo(input, { ...take, from: 'pack', item: 'field-a', x: 0 })!;
+  assert.deepEqual(manual['pack']!.items, [{ ...stack('i1', 10, 0), found: 4 }, stack('field-a', 5, 1)]);
+  assert.deepEqual(
+    input.pack.items.map(({ count }) => count),
+    [6, 9],
+  );
+});
+
+test('the mission room receives the displayed material limits without regrading workshop serials', () => {
+  const manifest = flightCargo([{ seat: 0, person, faction: 'Dorset' }], 42, 3);
+  const stock = new Map(manifest.supplies.map((slot) => [slot.kind, slot]));
+  for (const [kind, grade, limit] of [
+    ['alloy', 0, 10],
+    ['material', 0, 10],
+    ['highGrade', 3, 3],
+    ['anomalous', 4, 2],
+  ] as const) {
+    const item = stock.get(kind)!;
+    assert.deepEqual([item.tier, cargoTier(item), item.limit], [0, grade, limit]);
+  }
+  for (const kind of ['medkit', 'frag', 'repairTool', 'credits', 'shards'] as const)
+    assert.equal(stock.get(kind)!.limit, undefined);
+  const over = { ...pack, items: [{ id: 'i5', kind: 'anomalous', tier: 0, count: 3, x: 0, y: 0 } as const] };
+  assert.throws(() => flightCargo([{ seat: 0, person, faction: 'Dorset', pack: over }], 42, 3), /Invalid field pack/);
+});
+
+test('a legacy supply stack must fit in its material cell before a field breakdown', () => {
+  const order = { action: 'dismantle', from: 'pack', item: 'i1' } as const;
+  for (const kind of ['frag', 'medkit', 'repairTool'] as const) {
+    for (const count of [10, 11, 65535]) {
+      const items = [{ id: 'i1', kind, tier: 0, x: 0, y: 0, count }];
+      const word = cargoCommand({ pad: 0, revision: 0, opened: 0, pack: { width, height, items } }, order);
+      assert.equal(word !== null, count === 10);
+    }
+  }
 });

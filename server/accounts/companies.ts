@@ -95,7 +95,8 @@ export async function remove(database: Db, own: string, them: string): Promise<R
       .bind(them, mine.id, own),
     ...afterLeaving(database, mine.id),
   ]);
-  return taken?.meta.changes === 1 ? null : NOT_IN;
+  // D1 also counts the departing player's chat seat.
+  return taken?.meta.changes ? null : NOT_IN;
 }
 
 /** Hands the lead of the Company `own` leads to `them`, while both still are what they were as it was read. */
@@ -208,7 +209,8 @@ async function enter(database: Db, joining: string, host: string, now: number): 
     )
     .bind(joining, company.id, now + 1)
     .run();
-  if (joined.meta.changes !== 1) return false;
+  // A successful admission also creates or replaces a chat seat in the same statement.
+  if (joined.meta.changes === 0) return false;
   await database.batch([
     ...(own ? afterLeaving(database, own.id) : []),
     database.prepare('DELETE FROM company_invites WHERE from_id = ?1').bind(joining),

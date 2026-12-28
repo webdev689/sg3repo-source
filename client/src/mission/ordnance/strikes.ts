@@ -48,6 +48,7 @@ export interface Scene {
   beacon: typeof Arms.beacon;
   /** The Flamethrower's nozzle in the hands, while it burns. */
   nozzle?: Nozzle | undefined;
+  jets?: ReadonlyMap<number, Nozzle>;
 }
 
 const waiting: OrdnanceEvent[] = [];
@@ -193,7 +194,7 @@ export class Strikes {
       moments.flames.ash(e.x, scene.body(e).y, e.z, e.kind !== 'skitter', t);
     }
     moments.flames.breathe(run.fire, alight, dt, t);
-    moments.flames.draw(run.fire, alight, t, comfort.steady, run.company?.seat ?? 0, nozzle);
+    moments.flames.draw(run.fire, alight, t, comfort.steady, run.company?.seat ?? 0, nozzle, scene.jets);
     moments.draw(t);
     moments.scars.upload();
     uniform[STRIKE_AT.touched] = touched(uniform, moments.scars.burnt);

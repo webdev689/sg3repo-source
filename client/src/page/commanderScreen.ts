@@ -1,3 +1,4 @@
+import { turnMenu } from './pageMotion.ts';
 // The title's commander screen, as No Shores' character screen works, in the pause menu's own frame: the chosen
 // commander at full height in the hangar, the four slots down the side as banner glyphs, and Play, Delete (held) and
 // the way back along the foot. Choosing is the page's, as it must answer at once; what the slots keep is the game's.
@@ -11,10 +12,11 @@ import { checkCrew } from '../../../shared/crew/commanderCrew.ts';
 import { type Catalog, fetchCatalog } from './fieldArmory.ts';
 import { type Briefing, type FoundryView, foundryPanel } from './foundryPanel.ts';
 import { drawStarfarer } from './starfarerArt.ts';
-import { presets } from '../../../shared/crew/marketBanners.ts';
+import { founderGlyph } from '../../../shared/crew/marketBanners.ts';
 import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
 import { stageOf } from '../platform/introStage.ts';
-import type { Choice, Commanders, CommanderSaid } from '../platform/messages.ts';
+import type { Commanders, CommanderSaid } from '../platform/accountMessages.ts';
+import type { Choice } from '../platform/messages.ts';
 import { localCrew } from '../../../shared/crew/starfarer.ts';
 import { artAt } from '../platform/art.ts';
 import { vesselName } from '../platform/vesselName.ts';
@@ -176,7 +178,9 @@ export class CommanderPanel {
     const { chosen, slots, username } = this.menu;
     // A new commander starts with none of what an earlier one of the same name left in this slot.
     if (slots && !slots[chosen] && username) forgetCommander(this.kept(chosen), username);
-    this.act('play');
+    const commander = slots?.[chosen];
+    const glyph = commander ? this.glyph(chosen, commander) : 0;
+    this.choose({ kind: 'commander', action: 'play', slot: chosen, ...(glyph && { glyph }) });
     this.waits('entering');
   }
 
@@ -193,15 +197,18 @@ export class CommanderPanel {
     this.paint(`cmSlot${slot}`);
   }
 
+  private glyph(slot: number, { alias }: CommanderSaid): number {
+    const kept = this.kept(slot);
+    const earned = this.menu.online
+      ? [...(this.menu.purchases?.[slot] ?? [])]
+      : [...localMarketGlyphs(localCrew(kept, alias), alias)];
+    if (this.menu.online && this.menu.founder) earned.push(founderGlyph);
+    return bannerChoice(personalBanner(alias, earned, kept));
+  }
+
   private paint(focus: string | null): void {
     const { panel, menu } = this;
-    const glyphs: Glyphs = (slot, { alias }) => {
-      const kept = this.kept(slot);
-      // Online the accounts have not said this crew here, and the browser kept only a glyph the commander had.
-      const earned = menu.online ? [...presets.keys()] : localMarketGlyphs(localCrew(kept, alias), alias);
-      return bannerChoice(personalBanner(alias, earned, kept));
-    };
-    const html = commanderScreen(menu, glyphs, this.steady);
+    const html = commanderScreen(menu, (slot, commander) => this.glyph(slot, commander), this.steady);
     if (html !== this.shown.html) this.draw(html);
     // While it waits, the screen itself has the focus: a second press of Enter or A must not take the way back.
     const chosen = menu.busy ? 'pause' : menu.slots ? `cmSlot${menu.chosen}` : 'cmRetry';
@@ -275,6 +282,7 @@ export class FoundryPanel {
   private hull = false;
   private closed = false;
   private signed = false;
+  private shownPage = '';
 
   constructor(
     panel: HTMLElement,
@@ -407,6 +415,9 @@ export class FoundryPanel {
     const continuing = this.showing && (focus === 'motion' || focus === 'sound');
     if (!continuing && !hull) this.stop();
     this.hull = ship;
+    const page = view.index < 0 ? 'cards' : view.tab;
+    if (this.shownPage) turnMenu(panel, this.shownPage, page);
+    this.shownPage = page;
     panel.innerHTML = foundryPanel(menu, this.book, view);
     const buttons = panel.querySelectorAll<HTMLButtonElement>('button[data-fo]');
     for (const button of buttons) {

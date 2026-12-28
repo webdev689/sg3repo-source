@@ -1,6 +1,7 @@
 import { C, type Signal } from '../mission/arms/painter.ts';
 import { drawFieldStrip, fieldCell, fieldPen, stripWidth } from '../mission/scene/gear.ts';
 import { orbitalTab } from '../mission/scene/quickOrbitals.ts';
+import type { UiMotion } from '../platform/uiMotion.ts';
 import type { View } from '../platform/messages.ts';
 import { courtStrip, type Box } from './courtDirectory.ts';
 type Ink = OffscreenCanvasRenderingContext2D;
@@ -54,6 +55,22 @@ export function hubCommands(view: View, touch: boolean, pad: boolean, own?: Retu
   };
 }
 
+// Exit frames run after the rest of the HUD, so each part restores its own layout
+// from the root transform. A control's hit box is always at its resting position.
+export function hubParts(ctx: Ink, ratio: number, motion?: UiMotion) {
+  return (name: string, offset: number, ink: () => void) => {
+    const paint = () => {
+      ctx.save();
+      ctx.scale(ratio, ratio);
+      ctx.imageSmoothingEnabled = false;
+      ink();
+      ctx.restore();
+    };
+    if (motion) motion.draw(ctx, name, paint, offset);
+    else paint();
+  };
+}
+
 export function hubActions(
   ctx: Ink,
   signal: Signal,
@@ -62,24 +79,25 @@ export function hubActions(
   travel: Box | null,
   holdKey: string,
   progress: number,
+  part: ReturnType<typeof hubParts>,
 ) {
   const pen = fieldPen(ctx, signal);
   const { x, y, scale } = controls;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-  drawFieldStrip(pen, controls);
-  ctx.restore();
+  part('commands', 4, () => {
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    drawFieldStrip(pen, controls);
+  });
   if (!travel) return;
-  ctx.save();
-  ctx.translate(travel.x, travel.y);
-  ctx.scale(scale, scale);
-  const width = Math.round(travel.w / scale);
-  const height = Math.round(travel.h / scale);
-  orbitalTab(pen, 0, 0, width, height, C.teal, destination, holdKey);
-  if (progress > 0) {
-    pen.box(5, height - 3, width - 10, 2, C.steel);
-    pen.box(5, height - 3, (width - 10) * progress, 2, C.teal);
-  }
-  ctx.restore();
+  part('travel', -4, () => {
+    ctx.translate(travel.x, travel.y);
+    ctx.scale(scale, scale);
+    const width = Math.round(travel.w / scale);
+    const height = Math.round(travel.h / scale);
+    orbitalTab(pen, 0, 0, width, height, C.teal, destination, holdKey);
+    if (progress > 0) {
+      pen.box(5, height - 3, width - 10, 2, C.steel);
+      pen.box(5, height - 3, (width - 10) * progress, 2, C.teal);
+    }
+  });
 }

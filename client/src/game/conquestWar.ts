@@ -13,7 +13,7 @@ import {
   isContest,
   type News,
 } from '../../../shared/war/war.ts';
-import type { CouncilActions, Reported } from '../net/warLink.ts';
+import type { CouncilActions, Reported, WarLink } from '../net/warLink.ts';
 import { onlySides, sideOf } from './frontWords.ts';
 
 /** The war as the map is told it, at an hour of its own clock, by a commander of `pledge`. */
@@ -22,6 +22,13 @@ export interface Theater {
   readonly hour: number;
   readonly pledge: Foundry | null;
   readonly council?: CouncilActions;
+}
+
+/** The war as it is told a commander of `pledge` at the map, who `votes` on it with an account of their own. Null while
+ *  it is told of none. */
+export function theaterOf(war: WarLink | null, pledge: Foundry | null, votes: boolean): Theater | null {
+  if (!war?.war) return null;
+  return { war: war.war, hour: war.hour, pledge, ...(votes && { council: war }) };
 }
 
 /** What a front is, which its mark on the map tells by its shape. */

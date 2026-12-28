@@ -1,6 +1,6 @@
 //! The ways across rolling ground with a walled yard in the middle: what opens them, and what stands in them.
 use super::super::{BODY, Land, STEP, ground, near};
-use super::{HERE, Heap, NONE, RADIUS, Road, STEPS, Way};
+use super::{Far, HERE, Heap, NONE, RADIUS, Road, STEPS, Way};
 use crate::destruction::field::Kind as Solid;
 use crate::maths::{Random, hypot};
 use core::cmp::Reverse;
@@ -47,6 +47,20 @@ fn flat(side: i32, step: i32, solids: &[ground::Solid]) -> Land {
     });
     bytes[12..16].copy_from_slice(&(step * 1000).to_le_bytes());
     Land::read(&bytes).expect("a ground")
+}
+
+#[test]
+fn a_route_is_ready_after_leading_even_when_no_sample_reaches_the_goal() {
+    let mut land = yard();
+    land.way = Default::default();
+    assert!(!land.charted());
+    assert!(*land.way == Way::default());
+    for x in [200., 0.] {
+        land.lead(x, 0., 1.5);
+        assert!(land.charted());
+        assert!(*land.way != Way::default());
+        assert_eq!(land.reaches(0., 0.), x == 0.);
+    }
 }
 
 #[test]
@@ -251,17 +265,28 @@ fn a_creature_can_walk_every_step_of_a_way() {
 }
 
 #[test]
+fn how_far_a_sample_is_keeps_every_tenth_until_there_is_no_way() {
+    assert!(STEPS.iter().all(|&(_, _, price)| price % 2 == 0), "a step's half tenth would be lost");
+    assert_eq!((Far::HERE.tenths(), Far::NONE.tenths()), (0, u32::MAX));
+    for tenths in [10, 14, 24, 65_536, 131_068] {
+        assert_eq!(Far::NONE.nearer(tenths).map(Far::tenths), Some(tenths));
+    }
+    let near = Far::NONE.nearer(24).unwrap();
+    assert_eq!((near.nearer(24), near.nearer(34), Far::NONE.nearer(131_070)), (None, None, None));
+}
+
+#[test]
 fn a_road_takes_the_very_steps_a_heap_finds_where_many_are_as_short() {
     let land = yard();
     for (to, near) in [([0., 0.], 1.5), ([30., 31.], 4.), ([-39., 12.], 13.), ([2., -15.], 3.), ([400., 0.], 1.)] {
         let Road(road) = land.road(to, near);
         let samples = road.steps.len();
-        let mut plain = Way { next: vec![NONE; samples], cost: vec![u32::MAX; samples], steps: road.steps.clone() };
+        let mut plain = Way { next: vec![NONE; samples], cost: vec![Far::NONE; samples], steps: road.steps.clone() };
         let mut heap = Heap::new();
         for at in (0..samples).filter(|&at| road.steps[at] != 0) {
             let [x, z] = land.place(at);
             if hypot(&[x - to[0], z - to[1]]) <= near {
-                (plain.next[at], plain.cost[at]) = (HERE, 0);
+                (plain.next[at], plain.cost[at]) = (HERE, Far::HERE);
                 heap.push(Reverse((0, at)));
             }
         }

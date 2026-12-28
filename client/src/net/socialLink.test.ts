@@ -12,7 +12,8 @@ function asking() {
     new Promise<Record<string, unknown> | string>((answer, fail) => {
       asks.push({ ask: ask ? `${ask.ask} ${ask.name}` : null, answer, fail: () => fail(new Error('down')) });
     });
-  return { clock, asks, link: new SocialLink({ social }, clock) };
+  const accounts = { social, revision: 0 };
+  return { clock, asks, accounts, link: new SocialLink(accounts, clock) };
 }
 
 test('the accounts’ answer is taken with nothing of another shape in it', () => {
@@ -97,4 +98,22 @@ test('an answer that comes after a newer one is no news, and a refusal changes n
   asks[2]!.answer('No player has that username.');
   assert.equal(await refused, 'No player has that username.');
   assert.deepEqual(link.ties?.asked, ['Sol']);
+});
+
+test('a session change hides the previous roster and rejects replies from the old account', async () => {
+  const { asks, link, accounts } = asking();
+  link.read();
+  asks[0]!.answer({ username: 'Rey', blocked: ['Ace'] });
+  await settled();
+  assert.equal(link.ties?.username, 'Rey');
+  const old = link.ask('block', 'Jax');
+  accounts.revision++;
+  assert.equal(link.ties, null);
+  asks[1]!.answer({ username: 'Rey', blocked: ['Ace', 'Jax'] });
+  assert.equal(await old, 'Account changed. Try again.');
+  assert.equal(link.ties, null);
+  link.read();
+  asks[2]!.answer({ username: 'Pax' });
+  await settled();
+  assert.deepEqual(link.ties, tiesOf({ username: 'Pax' }));
 });

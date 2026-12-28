@@ -1,0 +1,185 @@
+// One page of lines and one draft per audience. Never echo a send before the server accepts it.
+import {
+  CHAT_CHANNELS as channels,
+  cleanLine,
+  type ChatChannel,
+  type ChatFeed,
+  type ChatLine,
+} from '../../../shared/chat.ts';
+import type { ChatAnswer, ChatAsk, ChatState } from '../platform/chat.ts';
+
+export { channels };
+export const channelNames = { court: 'Sol Court', orbit: 'Orbit', company: 'Company' } as const;
+export function channelReason(state: ChatState | null, channel: ChatChannel): string {
+  if (!state?.here) return 'Chat is unavailable here.';
+  if (!state.self) return 'Choose a username in Settings to chat.';
+  if (channel === 'company') return state.company ? '' : 'Join a Company to use this channel.';
+  if (state.here === channel) return '';
+  return channel === 'court' ? 'Visit Sol Court to chat here.' : 'Board your vessel to use Orbit.';
+}
+
+export class ChatRoom {
+  feed: ChatFeed | null = null;
+  pending: ChatAsk | null = null;
+  draft = '';
+  message = '';
+  readError = '';
+  readonly unseen = new Set<string>();
+  get unread() {
+    return this.unseen.size;
+  }
+  get busy() {
+    const ask = this.pending;
+    return !!(ask?.text || ask?.block || ask?.id);
+  }
+}
+
+export class ChatBook {
+  private serial = 0;
+  private expired = false;
+  private readonly post: (choice: ChatAsk) => void;
+  state: ChatState | null = null;
+  channel: ChatChannel = 'court';
+  readonly rooms = { court: new ChatRoom(), orbit: new ChatRoom(), company: new ChatRoom() };
+  readonly muted = new Set<string>();
+
+  constructor(post: (choice: ChatAsk) => void) {
+    this.post = post;
+  }
+
+  get room() {
+    return this.rooms[this.channel];
+  }
+
+  changed(next: ChatState) {
+    const was = this.state;
+    this.state = next;
+    const switched = was?.self !== next.self || was.session !== next.session;
+    const moved = switched || was?.here !== next.here || was.location !== next.location;
+    const left = this.channel === 'company' && !!was?.company && !next.company;
+    if (switched) this.muted.clear();
+    if (moved) this.close();
+    else if (next.company !== was?.company) this.rooms.company = new ChatRoom();
+    if (moved || left) this.channel = next.here === 'mission' ? 'company' : (next.here ?? 'court');
+    this.prune();
+    // Never retarget an open private conversation to a public room.
+    return moved || left;
+  }
+
+  private prune() {
+    for (const key of channels) {
+      const room = this.rooms[key];
+      if (!room.feed) continue;
+      const lines = room.feed.lines.filter((line) => !this.state?.blocked.includes(line.name));
+      if (lines.length !== room.feed.lines.length) room.feed = { ...room.feed, lines };
+      for (const id of room.unseen)
+        if (!lines.some((line) => line.id === id && this.visible(line))) room.unseen.delete(id);
+    }
+  }
+
+  visible(line: ChatLine) {
+    return !this.muted.has(line.name) && !this.state?.blocked.includes(line.name);
+  }
+
+  close() {
+    this.expired = false;
+    // Recheck access before showing any history again. No draft can outlive its audience.
+    for (const key of channels) this.rooms[key] = new ChatRoom();
+  }
+
+  read() {
+    if (this.expired) return;
+    for (const channel of channels) {
+      const room = this.rooms[channel];
+      if (channelReason(this.state, channel) || room.pending) continue;
+      room.pending = { kind: 'chat', channel, ask: ++this.serial };
+      this.post(room.pending);
+    }
+  }
+
+  select(channel: ChatChannel) {
+    if (channelReason(this.state, channel)) return false;
+    this.channel = channel;
+    this.room.unseen.clear();
+    return true;
+  }
+
+  send() {
+    const text = cleanLine(this.room.draft.trim().replace(/^\/\//, '/'));
+    if (!text) {
+      this.room.message = 'Enter a single line of plain text.';
+      return;
+    }
+    this.act({ text });
+  }
+
+  moderate(id: string, action: 'mute' | 'block' | 'report') {
+    const line = this.room.feed?.lines.find((item) => item.id === id);
+    if (!line || line.name === this.state?.self || !this.visible(line)) return;
+    if (action === 'mute') {
+      this.muted.add(line.name);
+      this.prune();
+      this.room.message = `Muted ${line.name} for this session.`;
+      return;
+    }
+    this.act(action === 'block' ? { block: line.name } : { id });
+  }
+
+  private act(action: { text: string } | { id: string } | { block: string }) {
+    const { room, channel } = this;
+    if (room.busy || !room.feed || channelReason(this.state, channel)) return;
+    // A write supersedes a read in flight, so a delayed poll cannot remove a sent message.
+    room.pending = { kind: 'chat', ask: ++this.serial, channel, scope: room.feed.scope, ...action };
+    room.message = '';
+    this.post(room.pending);
+  }
+
+  private expire(message: string) {
+    this.close();
+    this.expired = true;
+    this.muted.clear();
+    for (const key of channels) this.rooms[key].readError = message;
+  }
+
+  heard({ ask, answer, reset, expired }: ChatAnswer) {
+    const channel = channels.find((key) => this.rooms[key].pending?.ask === ask);
+    if (!channel) return;
+    const room = this.rooms[channel];
+    const sent = room.pending!;
+    room.pending = null;
+    if (typeof answer === 'string') {
+      if (expired) return this.expire(answer);
+      if (reset) this.rooms[channel] = new ChatRoom();
+      if (sent.text || sent.block || sent.id) this.rooms[channel].message = answer;
+      else this.rooms[channel].readError = answer;
+    } else if (answer === true) {
+      if (sent.block && this.state) this.state = { ...this.state, blocked: [...this.state.blocked, sent.block] };
+      if (sent.id && room.feed)
+        room.feed = { ...room.feed, lines: room.feed.lines.filter((line) => line.id !== sent.id) };
+      room.message = sent.block ? 'Blocked. Manage blocks in Social.' : 'Message reported.';
+    } else if (answer.self !== this.state?.self) {
+      this.expire('Account changed. Reopen chat.');
+    } else if (channel === 'orbit' && (!answer.planet || answer.planet !== this.state.location)) {
+      // The vessel heartbeat may still name the previous planet just after warp.
+      this.rooms[channel] = new ChatRoom();
+      this.rooms[channel].readError = 'Waiting for your vessel to enter orbit…';
+    } else if (room.feed && answer.scope !== room.feed.scope) {
+      const next = (this.rooms[channel] = new ChatRoom());
+      if (!sent.scope) next.feed = answer;
+      next.message = 'Channel changed. Your old draft was cleared.';
+    } else {
+      if (room.feed && channel !== this.channel) {
+        const seen = new Set(room.feed.lines.map((line) => line.id));
+        for (const line of answer.lines)
+          if (!seen.has(line.id) && line.name !== answer.self && this.visible(line)) room.unseen.add(line.id);
+      }
+      room.feed = answer;
+      room.readError = '';
+      if (sent.text) {
+        room.draft = '';
+        room.message = '';
+      }
+    }
+    this.prune();
+  }
+}

@@ -72,6 +72,7 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 | `POST /v1/discord/finish` | a live session | Cloudflare's 240 a minute per address | Links Discord, or answers a session for the account it is linked to |
 | `POST /v1/ticket` | a live session | Cloudflare's 240 a minute per address first; then 900 an hour per account, above the tries of a page that waits for three rooms (one each 15 seconds) | A one-time ticket to join one room, as the commander in the slot it names (the first where it names none), and for the city the copy to ask first |
 | `POST /v1/social` | a live session | Cloudflare's 240 a minute per address | The player's friends, Company, requests, invites and blocks ([[Friends and Companies]]) |
+| `POST /v1/chat` | a live session with a username | Cloudflare's 960 a minute per network, chat's own | Reads one channel's lines, or says one |
 | `POST /v1/orbit` | a live session | Cloudflare's 240 a minute per address | Says which commander is on deck, and answers whose vessels are around the planet ([[The Shared Orbit]]) |
 | `GET /v1/war` | a live session | Cloudflare's 240 a minute per address | The war as it stands, asked each minute on a vessel's deck, at its galaxy map and on a mission ([[The War]]) |
 | `POST /v1/council` | a live session with a username or Discord | Cloudflare's 240 a minute per address first; then 30 a minute per account | Backs a proposal of the War Council of the faction that the commander in the slot it names is pledged to, and answers with the war and the account's choice ([[War Council]]) |
@@ -156,8 +157,10 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   Sign-in and a new guest, and every route that reads a session token, are counted first by address by one of
   Cloudflare's rate limit bindings (`SIGN_INS`, `TOKENS`), then all of them by network by a third (`NETWORKS`, 480 a
   minute), before the database or a hash is reached, so floods and made-up tokens cost the database nothing past those
-  counts, from one address or from the many /64s of one /48. A refusal says how long to wait, in words and in
-  `Retry-After`, which the game's page may read (`Access-Control-Expose-Headers`). The numbers are tunables.
+  counts, from one address or from the many /64s of one /48. Chat, which an open page asks after every three seconds,
+  has a count of its own by network (`CHATS`, 960 a minute), so it slows nobody's game. A refusal says how long to
+  wait, in words and in `Retry-After`, which the game's page may read (`Access-Control-Expose-Headers`). The numbers
+  are tunables.
 - **Every body** is read up to 2,048 bytes however it is sent, by its declared length and by counting the bytes, then
   parsed. Anything that throws is answered as JSON: 409 for a write a constraint refused, else 500.
 - **Housekeeping** runs on the hour, by a Cron Trigger, never on a request: counts whose window ended (so an address in

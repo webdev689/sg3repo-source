@@ -72,16 +72,15 @@ export function drawDrum(board: Board, art: OrdnanceArt, at: Stand, s: WeaponSta
   };
 
   // The flash and its smoke leave the far side of the muzzle, so they are drawn first and the metal covers their root.
-  const [mx, my] = port.mouth;
-  if (reload === undefined)
-    report(board, [mx + dx, my + dy], atan2(54 - my, 96 - mx), port.rim, since, spent, !!s.steady);
+  const [mx, my] = [port.mouth[0] + dx, port.mouth[1] + dy];
+  if (reload === undefined) report(board, [mx, my], atan2(54 - my, 96 - mx), port.rim, since, spent, !!s.steady);
   board.lay(art, cels[view]!, dx, dy, look);
   if (reload !== undefined) return;
   if (i && i < 6 && !aimed && !s.steady) board.lay(art, cels['turn' + i]!, dx, dy, look);
 
   // The glass on the sight says how far off a shot fired now would land, red where it would not have armed. Down the
   // ladder it is let into the block.
-  const sight = s.heavy?.sight;
+  const sight = left ? s.heavy?.sight : undefined;
   const [gx, gy] = aimed ? [96 + dx, 90 + dy] : [round(glass![0]) + dx, round(glass![1]) - 2 + dy];
   for (let j = -4; j <= 4; j++)
     for (let k = -6; k <= 6; k++) {
@@ -90,7 +89,7 @@ export function drawDrum(board: Board, art: OrdnanceArt, at: Stand, s: WeaponSta
     }
   const range = sight && sight.far < 99.5 ? String(round(sight.far)) : '--';
   board.figures(range, gx + 1 - range.length * 2, gy - 2, range === '--' ? [74, 112, 112] : sight!.armed ? MINT : RED);
-  if (aimed && port.ladder && sight) ladder(board, art, port.ladder, dx, dy, sight);
+  if (aimed && port.ladder && sight && s.aim >= 0.875) ladder(board, art, port.ladder, dx, dy, sight);
 }
 
 /** A rung for each distance, the nearest to where the grenade would land lit, and a bead that rides where it will. */
@@ -100,12 +99,13 @@ function ladder(
   [left, right]: readonly [number, number],
   dx: number,
   dy: number,
-  { rungs, mark, armed }: LobSight,
+  { rungs, mark, armed, far }: LobSight,
 ): void {
   const [steel, amber] = [ramp[MADE.steel]!, ramp[MADE.amber]!];
+  if (!rungs.length) return;
   const near = rungs.reduce((best, one) => (abs(one.y - mark) < abs(best.y - mark) ? one : best));
   for (const rung of rungs) {
-    const [lit, y] = [rung === near, round(rung.y + dy)];
+    const [lit, y] = [rung === near && Number.isFinite(far), round(rung.y + dy)];
     for (let i = 0; i < 4; i++)
       for (const x of [left + dx + i, right + dx - i]) {
         board.dot(x, y, lit ? amber[12]! : steel[10]!);
@@ -113,7 +113,9 @@ function ladder(
       }
     board.figures(String(rung.far), left + dx - 12, y - 2, lit ? amber[14]! : amber[10]!, RIM);
   }
-  const [x, y] = [96 + dx, round(mark + dy)];
+  if (!Number.isFinite(mark) || !Number.isFinite(far)) return;
+  // The bead stands on the hit, which stays where it is as the kick lifts the ladder.
+  const [x, y] = [96, round(mark)];
   for (const [i, j] of ROUND) board.dot(x + i, y + j, RIM);
   for (let i = -1; i < 2; i++)
     for (let j = -1; j < 2; j++) {

@@ -136,11 +136,23 @@ impl Run {
         self.profile.intro.is_some()
             && !self.profile.practice
             && !self.profile.drill
-            && matches!(self.step, Step::Search | Step::Breach | Step::Survivors | Step::Vault)
+            && matches!(
+                self.step,
+                Step::Search | Step::Breach | Step::Survivors | Step::Throw | Step::Inbound | Step::Heavy | Step::Vault
+            )
     }
 
     pub(crate) fn rack_closed(&self) -> bool {
         self.step == Step::Search && self.has_rack() && self.rack_at.is_none()
+    }
+
+    fn west_sealed(&self) -> bool {
+        self.step == Step::Breach && self.breach_at.is_none()
+    }
+
+    /// A support drop can still block the throw after the hand returns to idle.
+    pub(crate) fn grenade_lesson(&self) -> Option<bool> {
+        (self.rack_closed() || self.west_sealed()).then(|| self.can_frag())
     }
 
     pub(crate) fn bridge(&self) -> f64 {
@@ -382,7 +394,7 @@ impl Run {
             self.frags = 1;
             self.panned("supply", self.pan(LOCKER.x, LOCKER.z));
             self.com("Frag loaded. Throw at the fractured seal.".into(), 2.8, "Visor");
-        } else if self.step == Step::Breach && self.breach_at.is_none() && self.near(-17., 196.) < 3.65 {
+        } else if self.west_sealed() && self.near(-17., 196.) < 3.65 {
             self.frags = 1;
             self.sound("supply");
             self.com("Demolition locker. Frag replenished.".into(), 2.4, "Visor");
@@ -395,7 +407,7 @@ impl Run {
         // The fractured weld yields to the whole frag radius. The west plate is reinforced.
         let (plate, radius) = if self.rack_closed() {
             (SEAL, 4.8)
-        } else if self.step == Step::Breach && self.breach_at.is_none() {
+        } else if self.west_sealed() {
             (PLATE, 3.6)
         } else {
             return;

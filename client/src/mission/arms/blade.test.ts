@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import type { BladeState } from '../../platform/armory.ts';
 import { ART } from '../../platform/art.ts';
-import { bladeTravel, bladeView, guardView, hipBob, lowGuardOffset } from './blade.ts';
+import { bladePoint, bladeTravel, bladeView, hipBob, lowGuardOffset } from './blade.ts';
 import { bladeAtlas, held, steelRamp } from './bladeAtlas.ts';
 import type { WeaponState } from './guns.ts';
 
@@ -55,7 +55,8 @@ test('all seven attacks are centred, without exposing a cropped edge or lifting 
     for (const action of ['quick', 'light1', 'light2', 'light3', 'heavy', 'sprint', 'aerial'] as const) {
       for (let i = 0; i <= 100; i++) {
         const { x, y, width, height } = bladeView(edge, move(action, i / 100));
-        assert.ok(x <= 0 && x + width >= w && y <= 0 && y + height >= h);
+        assert.ok(x + width >= w && y + height >= h, 'the wrist never floats above the right or bottom edge');
+        if (action === 'quick' || (i >= 12 && i <= 85)) assert.ok(x <= 0 && y <= 0, 'the swing covers every edge');
         assert.ok(Math.abs(width * 9 - height * 16) <= 13);
         if (i >= 46 && i < 78) {
           assert.ok(Math.abs(x + width / 2 - w / 2) <= 0.5);
@@ -67,6 +68,8 @@ test('all seven attacks are centred, without exposing a cropped edge or lifting 
     assert.deepEqual(end, bladeView(edge, { ...move('light2', 0), linkIn: true }));
     assert.deepEqual(end, bladeView(edge, { ...move('idle', 0), settle: 'light1', settleMs: 0 }));
     assert.deepEqual(rest, bladeView(edge, { ...move('idle', 0), settle: 'light1', settleMs: 125 }));
+    const tail = { ...move('idle', 0), settle: 'light2' as const, settleMs: 66 };
+    assert.deepEqual(bladeView(edge, tail, 0), rest, 'the upright guard is already home during the settle');
   }
 });
 
@@ -85,18 +88,30 @@ test('an attack and its settle hold each pose for 66 ms; idle, draw and sheathe 
   assert.equal(held(draw, undefined), draw);
 });
 
-test('the lowered tip and grip keep the same height across desktop, tablet and wide phone screens', () => {
+test('the ready grip uses seven raster pixels per texel from draw to low guard and back, at every aspect', () => {
   for (const [w, h] of [
     [768, 432],
     [768, 576],
+    [768, 768],
     [935, 432],
+    [960, 432],
     [1024, 432],
   ] as const) {
-    const view = guardView({ w, h });
-    assert.equal(view.x + view.width, w);
-    assert.equal(view.y, 0);
-    assert.equal(view.height, h);
-    assert.ok(Math.abs(view.width - (view.height * 16) / 9) <= 0.5);
+    const grip = { x: w - 672, y: h - 378, width: 672, height: 378 };
+    for (const lower of [0, 3, 7, 12]) {
+      for (const action of ['idle', 'draw', 'sheathe', 'sprint'] as const) {
+        assert.deepEqual(bladeView({ w, h }, { ...move(action, 0), lower }), grip);
+      }
+    }
+    for (const [action, length] of [
+      ['light1', 420],
+      ['light3', 550],
+      ['heavy', 950],
+      ['sprint', 650],
+      ['aerial', 790],
+    ] as const) {
+      assert.deepEqual(bladeView({ w, h }, held(move(action, 0.999), length)), grip);
+    }
   }
 });
 
@@ -160,6 +175,60 @@ const stage = process.env.STARGRIM_REFERENCE;
 if (stage) {
   const bytes = inflateSync(readFileSync(join(stage, ART['mission/arms/blade'][0])));
   const atlas = bladeAtlas(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+
+  test('releasing a linked return cut keeps the same grip from the first ready drawing through idle', () => {
+    const edge = { w: 768, h: 576 };
+    const frame = (state: BladeState) => {
+      const shown = atlas.stepped(state);
+      const { key } = atlas.sample(shown, false, 0);
+      return { key, view: bladeView(edge, shown, key) };
+    };
+    const idle = { ...move('idle', 0), connected: false, ready: true };
+    const ready = frame(idle);
+    const tail = (settleMs: number) => frame({ ...idle, settle: 'light2', settleMs });
+    assert.notEqual(tail(65).key, ready.key);
+    assert.deepEqual(tail(65).view, frame({ ...move('light2', 0.97), linkIn: true, linkOut: true }).view);
+    for (const ms of [66, 100, 116.67, 124]) assert.deepEqual(tail(ms), ready);
+    assert.notDeepEqual(frame({ ...idle, settle: 'light1', settleMs: 66 }).view, ready.view);
+  });
+
+  test('the new framing finishes every exposed blade point in its own inks and leaves complete tips alone', () => {
+    const pixels = new Uint32Array(192 * 108);
+    const tip = new Uint32Array(192 * 11);
+    const frames = new Set<number>();
+    const collect = (state: BladeState) => {
+      const pose = atlas.stepped(state);
+      const { key } = atlas.sample(pose, false, 0);
+      if (bladeView({ w: 768, h: 432 }, pose, key).y > 0) frames.add(key);
+    };
+    for (const lower of [0, 3, 7, 12]) collect({ ...move('idle', 0), lower });
+    for (const action of ['draw', 'sheathe', 'light1', 'light2', 'light3', 'heavy', 'sprint', 'aerial'] as const) {
+      for (let i = 0; i < 100; i++) collect(move(action, i / 100));
+    }
+    for (const settle of ['light1', 'light2'] as const) collect({ ...move('idle', 0), settle, settleMs: 66 });
+    for (const foundry of ['Crimson', 'Dorset', 'Jovian', 'Saturnian'] as const) {
+      for (const hand of [2, 6])
+        for (const steady of [false, true]) {
+          const ramp = atlas.handRamp(hand, foundry, steady);
+          for (const key of frames) {
+            atlas.front(pixels, key, hand, ramp);
+            bladePoint(pixels, ramp, tip);
+            if (!pixels.subarray(0, 192).some(Boolean)) {
+              assert.ok(!tip.some(Boolean), 'a drawn point keeps its silhouette');
+              continue;
+            }
+            let last = -1;
+            for (let y = 0; y <= 10; y++) {
+              const row = tip.subarray(y * 192, (y + 1) * 192);
+              const x = row.indexOf(ramp[23]!);
+              assert.ok(x > 0 && x < 191 && (last < 0 || Math.abs(last - x) <= 2), 'a continuous edge on cel ' + key);
+              if (!y) assert.equal(row.filter((ink) => ink >>> 24 === 255).length, 1, 'ends in a single texel');
+              last = x;
+            }
+          }
+        }
+    }
+  });
 
   test('idle and walk translate one drawing, keeping the original foot and hand motion', () => {
     const idle = move('idle', 0);

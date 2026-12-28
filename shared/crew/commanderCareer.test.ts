@@ -45,18 +45,20 @@ test('Easy and Normal are open to everyone, and each harder difficulty from the 
     );
 });
 
-test('every fifth level gives a title, and the six for feats stay locked', () => {
-  assert.deepEqual([commanderTitles.length, new Set(commanderTitles).size], [27, 27]);
-  assert.deepEqual(titlesAt(4), [noTitle]);
+test('only the original fifteen-level milestones survive and all earned titles are selectable', () => {
+  const ids = [9, 12, 15, 18, 21, 24];
   assert.deepEqual(
-    titlesAt(10).map((id) => commanderTitles[id]),
-    ['No title', 'Newly Sworn', 'Deck Officer'],
+    titlesAt(100).map((id) => commanderTitles[id]),
+    ['No title', 'Signal Keeper', 'Pathfinder', 'Dust Walker', 'Iron Commodore', 'Last One Out', 'Warden of Raum'],
   );
-  assert.equal(titlesAt(100).length, 21);
-  assert.deepEqual(
-    [titleLevel(noTitle), titleLevel(6), titleLevel(7), titleLevel(26), titleLevel(27)],
-    [null, null, 5, 100, null],
-  );
-  assert.equal(commanderTitles[26], 'Stargrim');
-  assert.deepEqual([titleWorn(7, 5), titleWorn(7, 4), titleWorn(3, 100), titleWorn(undefined, 100)], [7, 0, 0, 0]);
+  for (let level = 1; level <= 100; level++) {
+    const earned = [noTitle, ...ids.slice(0, Math.floor(level / 15))];
+    assert.deepEqual(titlesAt(level), earned);
+    for (let id = 0; id <= 27; id++) {
+      assert.equal(titleWorn(id, level), earned.includes(id) ? id : 0);
+      assert.equal(titleLevel(id), ids.includes(id) ? (ids.indexOf(id) + 1) * 15 : null);
+    }
+  }
+  assert.equal(titleWorn(undefined, 100), noTitle);
+  for (const level of [NaN, Infinity, -1]) assert.deepEqual(titlesAt(level), [noTitle]);
 });

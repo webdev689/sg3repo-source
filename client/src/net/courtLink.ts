@@ -31,6 +31,7 @@ export interface Visitor extends Omit<Here, 'title'> {
 }
 
 export class CourtLink {
+  glyph = 0;
   /** The player's own number in the copy joined, or none while not in one. */
   selfId = '';
   /** The friend whose copy the next join asks for, if any. */
@@ -87,13 +88,22 @@ export class CourtLink {
     );
   }
 
-  /** Each frame of the visit, drawn or behind a menu, where the commander stands `still`: says where they are. */
-  frame(still: boolean): void {
+  /** A menu freezes the last drawn pose, but a new title can be equipped or cleared while it stays open. */
+  frame(still: boolean, busy = false, title = this.here?.title): void {
     const now = this.clock.now();
     if (!this.connection || !this.here || now - this.saidAt < SAY_MS) return;
     this.saidAt = now;
     this.connection.played();
-    this.connection.send(walkBytes({ ...this.here, when: now, walking: this.here.walking && !still }));
+    this.connection.send(
+      walkBytes({
+        ...this.here,
+        title: title ?? noTitle,
+        glyph: this.glyph,
+        when: now,
+        busy,
+        walking: this.here.walking && !still,
+      }),
+    );
   }
 
   /** The page's network came back: join the city again now rather than at the next wait's end. */
@@ -113,13 +123,16 @@ export class CourtLink {
     const now = this.clock.now();
     const elapsed = now - this.drawnAt;
     this.drawnAt = now;
-    return this.others.map(({ person: { title, ...person }, glide }) => ({
+    return this.others.map(({ person: { title, busy, glyph, ...person }, glide }) => ({
       ...glide.follow(person, elapsed),
       look: person.look,
       id: String(person.player),
       account: person.account,
       name: person.name,
       level: person.level,
+      // The latest status and insignia take effect at once, even if motion is interpolating older samples.
+      ...(busy && { busy }),
+      ...(glyph !== undefined && { glyph }),
       ...(title !== noTitle && { title: commanderTitles[title] ?? '' }),
       ...(person.pledge && { faction: person.pledge.toLowerCase() as NonNullable<Visitor['faction']> }),
     }));

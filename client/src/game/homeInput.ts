@@ -2,12 +2,13 @@ import type { EnvoyMenu } from '../platform/envoys.ts';
 // A frame of input for the first arrival and every later visit. Presentation only.
 // The room keeps ticking the authoritative mission while the player explores.
 import type { InputEvent, Pad } from '../platform/input.ts';
+import type { UiMotion } from '../platform/uiMotion.ts';
 import type { View } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import type { Registry } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
-import { hubActions, courtCommands } from './courtControls.ts';
+import { hubActions, hubParts, courtCommands } from './courtControls.ts';
 import { TravelHold } from './travelHold.ts';
 import { CourtDirectory, courtStrip, inside, type CityHud } from './courtDirectory.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
@@ -17,6 +18,8 @@ import { WalkingKeys, walks } from './walkingKeys.ts';
 export const HOME_TIMING = { skip: 51, control: 56.5, score: 57 } as const;
 
 export interface HomeFrame {
+  readonly guideActive?: boolean;
+  readonly welcome?: boolean;
   readonly largeCaptions?: boolean;
   readonly city?: CityHud;
   readonly meet?: (index: number, name: string, lines: readonly string[], market?: EnvoyMenu['market']) => void;
@@ -68,6 +71,7 @@ export interface HomeVisit {
   readonly board?: () => void;
   /** A desk has the input. */
   readonly desk?: boolean;
+  readonly suggestion?: number;
   /** Native Court visits can open the pause menu. */
   readonly pause?: () => void;
   readonly mute: () => void;
@@ -146,6 +150,10 @@ export class HomeInput {
   private hasPause = false;
   private readonly directory = new CourtDirectory();
 
+  guide(target: number) {
+    this.directory.guide(target);
+  }
+
   clearGuide() {
     this.directory.clear();
   }
@@ -195,7 +203,15 @@ export class HomeInput {
     // The directory takes one whole frame of input, even on dismissal. A tap must
     // never open a shop or finish a hold through the sheet.
     if (moving && visit.pause && commands) {
-      const guide = this.directory.read(events, pad, this.buttons, view, this.locked, commands.directory);
+      const guide = this.directory.read(
+        events,
+        pad,
+        this.buttons,
+        view,
+        this.locked,
+        commands.directory,
+        visit.suggestion,
+      );
       if (guide.used) {
         this.walking.frame(events, 'screen');
         this.resumed = true;
@@ -451,13 +467,19 @@ export class HomeInput {
   }
 
   /** Draw in the same logical coordinates as the flight's HUD. */
-  paint(ctx: OffscreenCanvasRenderingContext2D, view: View, width: number, canBoard: boolean, signal: Signal): void {
+  paint(
+    ctx: OffscreenCanvasRenderingContext2D,
+    view: View,
+    width: number,
+    canBoard: boolean,
+    signal: Signal,
+    motion?: UiMotion,
+  ): void {
     if (this.directory.open) return;
     if (!this.touch && !canBoard && !this.hasPause) return;
     const { w, scale, left, bottom } = layout(view);
     if (!(w > 0)) return;
-    ctx.save();
-    ctx.scale(width / w, width / w);
+    const part = hubParts(ctx, width / w, motion);
     const touchLayout = this.touchLayout;
     const { vessel, y: top, h, scale: size } = travelButtons(view, touchLayout, this.hasPause);
     if (this.hasPause) {
@@ -469,16 +491,17 @@ export class HomeInput {
         canBoard ? { ...vessel, y: top, h } : null,
         this.travel.binding(this.touch, this.padMode),
         this.travel.progress,
+        part,
       );
     } else if (canBoard) {
-      ctx.font = 'bold ' + 12 * size + 'px DM, monospace';
-      ctx.textAlign = 'center';
-      this.travel.paint(ctx, { ...vessel, y: top, h }, size, this.touch, this.padMode, 'VESSEL');
+      const { touch, padMode } = this;
+      part('travel', -4, () => {
+        ctx.font = 'bold ' + 12 * size + 'px DM, monospace';
+        ctx.textAlign = 'center';
+        this.travel.paint(ctx, { ...vessel, y: top, h }, size, touch, padMode, 'VESSEL');
+      });
     }
-    if (!touchLayout) {
-      ctx.restore();
-      return;
-    }
+    if (!touchLayout) return;
     const press = [...this.presses.values()].find((finger) => finger.stick);
     const x = press?.x ?? left + 77 * scale,
       y = press?.y ?? bottom - 88 * scale;
@@ -491,11 +514,12 @@ export class HomeInput {
       ctx.lineWidth = scale;
       ctx.stroke();
     };
-    disk(x, y, 34, '#07131e75');
     const across = (press?.lastX ?? x) - x;
     const down = (press?.lastY ?? y) - y;
     const gain = Math.min(1, (29 * scale) / (Math.hypot(across, down) || 1));
-    disk(x + across * gain, y + down * gain, 11, '#c0e4e250');
-    ctx.restore();
+    part('stick', 0, () => {
+      disk(x, y, 34, '#07131e75');
+      disk(x + across * gain, y + down * gain, 11, '#c0e4e250');
+    });
   }
 }

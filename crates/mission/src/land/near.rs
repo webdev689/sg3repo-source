@@ -2,7 +2,7 @@
 //! for the squadmates who keep by them. `Way` says beforehand which samples of the ground can be walked at all.
 
 use super::Land;
-use super::spread::spread;
+use super::spread::{Far, spread};
 use super::way::STEPS;
 use crate::foes::navigation::RADIUS;
 use crate::maths::hypot;
@@ -29,7 +29,7 @@ pub(crate) struct Near {
     top: usize,
     wide: usize,
     /// How far each of them is from the place, tenths of a sample.
-    cost: Vec<u32>,
+    cost: Vec<Far>,
 }
 
 /// Where the ways to a soldier upstairs end, as they and the ground were when it was looked for.
@@ -44,6 +44,11 @@ impl Land {
     /// Where a way to or from a place begins: the samples nearest to it that whoever is there could step to, not one
     /// across a wall. Whoever stands on a roof, or in a corner no creature fits, is got to from beside them.
     pub(super) fn doors(&self, at: [f64; 2]) -> Vec<usize> {
+        self.doors_for(at, RADIUS)
+    }
+
+    /// The same for a body with this much room about it.
+    pub(super) fn doors_for(&self, at: [f64; 2], pad: f64) -> Vec<usize> {
         let root = self.nearest(at[0], at[1]);
         let mut found = Vec::new();
         for (far, steps) in (0..4).map(|far| (far, true)).chain((0..4).map(|far| (far, false))) {
@@ -51,7 +56,7 @@ impl Land {
             for row in square(root / self.across).filter(|&row| row < self.along) {
                 for column in square(root % self.across).filter(|&column| column < self.across) {
                     let sample = row * self.across + column;
-                    if self.way.open(sample) && (!steps || self.straight(at, self.place(sample), RADIUS)) {
+                    if self.way.open(sample) && (!steps || self.straight(at, self.place(sample), pad)) {
                         found.push(sample);
                     }
                 }
@@ -94,7 +99,7 @@ impl Land {
 
     /// An unshared approach to a building, for one patrol.
     pub(super) fn patrol_corner(&self, [x, z]: [f64; 2], to: [f64; 2]) -> Option<[f64; 2]> {
-        if *self.way == super::way::Way::default() {
+        if !self.charted() {
             return None;
         }
         Near::to(self, to).ahead(self, x, z)
@@ -125,7 +130,7 @@ impl Near {
         let out = (REACH / land.step) as usize;
         let (left, top) = ((root % land.across).saturating_sub(out), (root / land.across).saturating_sub(out));
         let wide = 2 * out + 1;
-        let mut near = Self { at, broken: land.field.broken(), left, top, wide, cost: vec![NONE; wide * wide] };
+        let mut near = Self { at, broken: land.field.broken(), left, top, wide, cost: vec![Far::NONE; wide * wide] };
         let doors = land.doors(at).into_iter().filter_map(|sample| near.slot(land, sample)).collect();
         // The land's edge may cut it short to the east and the south.
         let size = [wide.min(land.across - left), wide.min(land.along - top), wide];
@@ -137,7 +142,7 @@ impl Near {
 
     /// The best of the samples beside one that a way leads on from.
     fn beside(&self, land: &Land, at: usize, fits: impl Fn(usize) -> bool) -> Option<usize> {
-        let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot]);
+        let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot].tenths());
         let beside = STEPS.iter().filter_map(|&(dx, dz, _)| land.step_from(at, dx, dz));
         beside.filter(|&at| cost(at) != NONE && fits(at)).min_by_key(|&at| cost(at))
     }
@@ -145,7 +150,7 @@ impl Near {
     /// How far a walk it is from here, tenths of a sample. Whoever is squeezed up to something solid, where the sample
     /// nearest them is shut, goes by the best beside it that can be walked to straight.
     fn walk(&self, land: &Land, [x, z]: [f64; 2]) -> u32 {
-        let cost = |at: usize| self.slot(land, at).map(|slot| self.cost[slot]);
+        let cost = |at: usize| self.slot(land, at).map(|slot| self.cost[slot].tenths());
         let at = land.nearest(x, z);
         match cost(at) {
             Some(NONE) => {
@@ -169,13 +174,13 @@ impl Near {
 
     /// Where to head from here. Nothing where it does not lead from here, or is there already.
     fn ahead(&self, land: &Land, x: f64, z: f64) -> Option<[f64; 2]> {
-        let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot]);
+        let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot].tenths());
         let on = |at: usize| {
             let taken = STEPS.iter().enumerate().filter(|&(step, _)| land.way.leads(at, step));
             let next = taken.filter_map(|(_, &(dx, dz, _))| land.step_from(at, dx, dz)).min_by_key(|&next| cost(next));
             next.filter(|&next| cost(next) < cost(at))
         };
-        let to = land.steer([x, z], cost, on)?;
+        let to = land.steer([x, z], RADIUS, cost, on)?;
         let ([east, south], last) = (land.place(to), |from| land.straight(from, self.at, RADIUS));
         if cost(to) > 0 {
             return Some([east, south]);

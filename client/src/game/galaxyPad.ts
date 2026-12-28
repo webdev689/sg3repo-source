@@ -1,8 +1,13 @@
+import type { UiMotion } from '../platform/uiMotion.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
 import { clamp } from '../mission/scene/shared.ts';
 import { ice, ink, white } from '../mission/scene/draw.ts';
-import type { Screen } from '../mission/scene/screen.ts';
+import { screenOf, type Screen } from '../mission/scene/screen.ts';
+
+const radius = 7;
+const rim = 4;
+const inset = radius + rim / 2;
 
 // A controller drives the chart's own pointer and keyboard actions, so hit testing, panels,
 // and selection order stay the same for all inputs.
@@ -19,14 +24,18 @@ export class GalaxyPad {
   }
   read(events: readonly InputEvent[], pad: Pad | null, previous: readonly boolean[], dt: number, view: View) {
     const input = [...events];
+    if (!pad?.standard) {
+      if (this.visible || this.down) input.unshift({ kind: 'blur' });
+      this.reset();
+      return input;
+    }
     if (events.some((event) => event.kind === 'move' || event.kind === 'pointer' || event.kind === 'key'))
       this.visible = false;
-    const pressed = pad?.standard ? pad.pressed : [];
+    const pressed = pad.pressed;
     const tapped = (i: number) => pressed[i] && !previous[i];
     const key = (key: string) => input.push({ kind: 'key', code: '', key, down: true, repeat: false });
-    const active = !!pad?.standard;
     const axis = (index: number) => {
-      const a = active ? (pad?.axes[index] ?? 0) : 0;
+      const a = pad.axes[index] ?? 0;
       return Math.sign(a) * clamp((Math.abs(a) - 0.18) / 0.82) ** 1.5;
     };
     const stickX = axis(0),
@@ -35,17 +44,20 @@ export class GalaxyPad {
       h = view.height / view.ratio;
     const x = this.across * w,
       y = this.downward * h;
-    this.across = clamp(this.across + (stickX * dt * h) / w, 0.001, 0.999);
-    this.downward = clamp(this.downward + stickY * dt, 0.001, 0.999);
+    // Keep the entire ring visible. Use the same normalized point for hits and ink.
+    const {
+      width,
+      height,
+      safe: [top, right, bottom, left],
+    } = screenOf(view);
+    this.across = clamp(this.across + (stickX * dt * h) / w, (left + inset) / width, 1 - (right + inset) / width);
+    this.downward = clamp(this.downward + stickY * dt, (top + inset) / height, 1 - (bottom + inset) / height);
     const move = { x: this.across * w, y: this.downward * h };
-    if (stickX || stickY || tapped(0) || this.down) {
+    if (stickX || stickY || tapped(0) || this.down || (this.visible && (move.x !== x || move.y !== y))) {
       this.visible = true;
       input.push({ kind: 'move', ...move, dx: move.x - x, dy: move.y - y });
     }
-    if (!active && this.down) {
-      input.push({ kind: 'blur' });
-      this.reset();
-    } else if (tapped(0) || (this.down && !pressed[0])) {
+    if (tapped(0) || (this.down && !pressed[0])) {
       this.down = !!pressed[0];
       input.push({ kind: 'pointer', id: -1, type: 'mouse', button: 0, phase: this.down ? 'down' : 'up', ...move });
     }
@@ -68,20 +80,25 @@ export class GalaxyPad {
     return input;
   }
 
-  draw(ctx: OffscreenCanvasRenderingContext2D, screen: Screen) {
+  draw(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, motion?: UiMotion) {
     if (!this.visible) return;
-    ctx.save();
-    ctx.translate(screen.width * this.across, screen.height * this.downward);
-    ctx.beginPath();
-    ctx.arc(0, 0, 7, 0, Math.PI * 2);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.strokeStyle = this.down ? ice : white;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = ice;
-    ctx.fillRect(-1, -1, 2, 2);
-    ctx.restore();
+    const { across, downward, down } = this;
+    const paint = () => {
+      ctx.save();
+      ctx.translate(screen.width * across, screen.height * downward);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = rim;
+      ctx.stroke();
+      ctx.strokeStyle = down ? ice : white;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = ice;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    };
+    if (motion) motion.draw(ctx, 'chartCursor', paint);
+    else paint();
   }
 }
