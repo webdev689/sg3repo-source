@@ -1,11 +1,9 @@
 // Every burn on the ground, eight to the metre: how burnt each place is, and when it was. The burns lie on whatever
 // the soil does next. The texture holds the ground round the player and wraps, so walking on uncovers old burns.
-import { SCAR_FINE, SCAR_SIDE } from '../render/strikeGround.ts';
+import { SCAR_FINE, SCAR_SIDE, SCAR_STRIDE as STRIDE, STRIKE_AT } from '../render/strikeGround.ts';
 import type { StrikeLayer } from '../render/strikeLayer.ts';
 import { abs, ceil, clamp, floor, hypot, max, min, sin } from './kit.ts';
 
-/** A patch of texels, by the ground's own count: from `x0`, `z0` up to but not into `x1`, `z1`. */
-type Patch = readonly [x0: number, z0: number, x1: number, z1: number];
 /** One burn: what it does to a texel `u`, `v` metres from its middle. */
 interface Burn {
   x: number;
@@ -15,90 +13,222 @@ interface Burn {
 }
 
 const WRAP = SCAR_SIDE - 1;
-/** The texture's middle moves this many texels at a time. */
-const STRIDE = 128;
 const KEPT = 4000;
 
+const ACROSS = SCAR_SIDE / STRIDE;
+const HALF = ACROSS / 2;
+const METRES = STRIDE / SCAR_FINE;
+const key = (x: number, z: number) => x + ',' + z;
+const slot = (x: number, z: number) => (x & (ACROSS - 1)) + (z & (ACROSS - 1)) * ACROSS;
+
+/** Half-open texel rectangle, always within a single stride of the physical texture. */
+class Rect {
+  left = SCAR_SIDE;
+  top = SCAR_SIDE;
+  right = 0;
+  bottom = 0;
+  include(x0: number, z0: number, x1: number, z1: number): void {
+    this.left = min(this.left, x0);
+    this.top = min(this.top, z0);
+    this.right = max(this.right, x1);
+    this.bottom = max(this.bottom, z1);
+  }
+  clear(): void {
+    this.left = this.top = SCAR_SIDE;
+    this.right = this.bottom = 0;
+  }
+}
+
+/** World-space envelope of the resident texels the shader may sample. */
+class Footprint {
+  private x0 = Infinity;
+  private z0 = Infinity;
+  private x1 = -Infinity;
+  private z1 = -Infinity;
+  clear(): void {
+    this.x0 = this.z0 = Infinity;
+    this.x1 = this.z1 = -Infinity;
+  }
+  get present(): boolean {
+    return this.x0 <= this.x1;
+  }
+  include(r: Rect, dx: number, dz: number, centre: readonly [number, number]): void {
+    if (!r.right) return;
+    const x0 = dx + r.left / SCAR_FINE,
+      x1 = dx + r.right / SCAR_FINE;
+    const z0 = dz + r.top / SCAR_FINE,
+      z1 = dz + r.bottom / SCAR_FINE;
+    // scarAt includes +reach, while the stored texel interval excludes its far edge.
+    if (x0 > Scars.reach || x1 <= -Scars.reach || z0 > Scars.reach || z1 <= -Scars.reach) return;
+    this.x0 = min(this.x0, centre[0] + x0);
+    this.z0 = min(this.z0, centre[1] + z0);
+    this.x1 = max(this.x1, centre[0] + x1);
+    this.z1 = max(this.z1, centre[1] + z1);
+  }
+  write(u: Float32Array, at: number): void {
+    // A torn sample moves by up to .15 m in either direction. Leave room for f32 rounding.
+    const pad = 0.16;
+    u[at] = this.present ? this.x0 - pad : 1;
+    u[at + 1] = this.present ? this.z0 - pad : 1;
+    u[at + 2] = this.present ? this.x1 + pad : 0;
+    u[at + 3] = this.present ? this.z1 + pad : 0;
+  }
+}
+
 export class Scars {
-  /** How far from the middle the ground still holds true, in metres. */
   static readonly reach = (SCAR_SIDE - STRIDE) / 2 / SCAR_FINE;
   private readonly layer: StrikeLayer;
   private middle: readonly [number, number] = [0, 0];
-  private burns: Burn[] = [];
-  private readonly dirty = new Uint8Array(SCAR_SIDE);
+  // One chronological history. Cells hold references, never another copy of the texture.
+  private readonly burns: Burn[] = [];
+  private oldest = 0;
+  private readonly cells = new Map<string, Set<Burn>>();
+  private readonly ink = Array.from({ length: ACROSS * ACROSS }, () => new Rect());
+  private readonly dirty = new Map<number, Rect>();
+  private readonly glass = Array.from({ length: ACROSS * ACROSS }, () => new Rect());
+  private readonly soilArea = new Footprint();
+  private readonly glassArea = new Footprint();
 
   constructor(layer: StrikeLayer) {
     this.layer = layer;
   }
   reset(): void {
-    if (!this.burns.length) return;
-    this.burns = [];
-    this.layer.scars.fill(0);
-    this.dirty.fill(1);
+    this.burns.length = this.oldest = 0;
+    this.cells.clear();
+    this.soilArea.clear();
+    this.glassArea.clear();
+    for (let i = 0; i < this.ink.length; i++) this.wipe(i);
   }
-  /** Whether any burn lies on the ground it holds, where the player may see it. */
   get burnt(): boolean {
-    const [x, z] = this.centre;
-    // A burn paints up to three texels past its reach.
-    return this.burns.some((one) => max(abs(one.x - x), abs(one.z - z)) < Scars.reach + one.reach + 1);
+    return this.soilArea.present;
   }
-  /** The middle of the ground it holds, in metres. */
+  /** The colour and age texture must be sampled only where it can affect a pixel. */
+  bounds(uniform: Float32Array): void {
+    this.soilArea.write(uniform, STRIKE_AT.soil);
+    this.glassArea.write(uniform, STRIKE_AT.glass);
+  }
   get centre(): readonly [number, number] {
-    return [this.middle[0] / SCAR_FINE, this.middle[1] / SCAR_FINE];
+    return this.middle;
   }
 
-  /** Keeps the ground round `x`, `z`: what comes into it is wiped, and given back the burns it had. */
+  /** Visit each newly exposed cell exactly once, even on a diagonal move or teleport. */
   follow(x: number, z: number): void {
-    const snap = (v: number) => Math.round((v * SCAR_FINE) / STRIDE) * STRIDE;
-    const [ox, oz] = this.middle;
-    const [nx, nz] = [snap(x), snap(z)];
+    const nx = Math.round(x / METRES),
+      nz = Math.round(z / METRES);
+    const ox = this.middle[0] / METRES,
+      oz = this.middle[1] / METRES;
     if (nx === ox && nz === oz) return;
-    this.middle = [nx, nz];
+    this.middle = [nx * METRES, nz * METRES];
     if (!this.burns.length) return;
-    const half = SCAR_SIDE / 2;
-    const fresh: Patch[] = [];
-    if (abs(nx - ox) >= SCAR_SIDE || abs(nz - oz) >= SCAR_SIDE)
-      fresh.push([nx - half, nz - half, nx + half, nz + half]);
-    else {
-      if (nx > ox) fresh.push([ox + half, nz - half, nx + half, nz + half]);
-      if (nx < ox) fresh.push([nx - half, nz - half, ox - half, nz + half]);
-      if (nz > oz) fresh.push([nx - half, oz + half, nx + half, nz + half]);
-      if (nz < oz) fresh.push([nx - half, nz - half, nx + half, oz - half]);
-    }
-    for (const patch of fresh) {
-      this.wipe(patch);
-      for (const burn of this.burns) this.lay(burn, patch);
-    }
+    this.soilArea.clear();
+    this.glassArea.clear();
+    for (let j = nz - HALF; j < nz + HALF; j++)
+      for (let i = nx - HALF; i < nx + HALF; i++) {
+        const index = slot(i, j);
+        if (i < ox - HALF || i >= ox + HALF || j < oz - HALF || j >= oz + HALF) {
+          this.wipe(index);
+          const cell = this.cells.get(key(i, j));
+          if (cell) for (const burn of cell) this.lay(burn, i, j);
+        }
+        this.check(index, i, j);
+      }
   }
-  private wipe([x0, z0, x1, z1]: Patch): void {
-    for (let z = z0; z < z1; z++) {
-      this.dirty[z & WRAP] = 1;
-      for (let x = x0; x < x1; x++) this.layer.scars.fill(0, this.at(x, z), this.at(x, z) + 2);
-    }
+  /** Include the outer texel at +reach. An ember can straddle the edge even if its centre is outside. */
+  private check(index: number, x: number, z: number): void {
+    const r = this.ink[index]!;
+    if (!r.right) return;
+    const dx = x * METRES - this.middle[0] - ((x * STRIDE) & WRAP) / SCAR_FINE;
+    const dz = z * METRES - this.middle[1] - ((z * STRIDE) & WRAP) / SCAR_FINE;
+    this.soilArea.include(r, dx, dz, this.middle);
+    this.glassArea.include(this.glass[index]!, dx, dz, this.middle);
   }
-  private at = (x: number, z: number) => ((x & WRAP) + SCAR_SIDE * (z & WRAP)) * 2;
+  private changed(index: number): Rect {
+    let r = this.dirty.get(index);
+    if (!r) this.dirty.set(index, (r = new Rect()));
+    return r;
+  }
+  private wipe(index: number): void {
+    const r = this.ink[index]!;
+    if (!r.right) return;
+    for (let j = r.top; j < r.bottom; j++) {
+      const row = j * SCAR_SIDE;
+      this.layer.scars.fill(0, (row + r.left) * 2, (row + r.right) * 2);
+    }
+    this.changed(index).include(r.left, r.top, r.right, r.bottom);
+    r.clear();
+    this.glass[index]!.clear();
+  }
 
   private burn(burn: Burn): void {
-    this.burns.push(burn);
-    if (this.burns.length > KEPT) this.burns.splice(0, 200);
-    const [x, z] = this.middle;
-    const half = SCAR_SIDE / 2;
-    this.lay(burn, [x - half, z - half, x + half, z + half]);
+    if (this.burns.length === KEPT) {
+      this.index(this.burns[this.oldest]!, false);
+      this.burns[this.oldest] = burn;
+      this.oldest = (this.oldest + 1) % KEPT;
+    } else this.burns.push(burn);
+    this.index(burn, true);
   }
-  private lay({ x, z, reach, paint }: Burn, [x0, z0, x1, z1]: Patch): void {
-    const { scars } = this.layer;
-    const far = ceil(reach * SCAR_FINE) + 1;
-    const [cx, cz] = [floor(x * SCAR_FINE), floor(z * SCAR_FINE)];
-    for (let j = max(z0, cz - far); j < min(z1, cz + far); j++) {
-      this.dirty[j & WRAP] = 1;
-      for (let i = max(x0, cx - far); i < min(x1, cx + far); i++) {
-        const o = this.at(i, j);
-        const [u, v] = [(i + 0.5) / SCAR_FINE - x, (j + 0.5) / SCAR_FINE - z];
-        const [much, when] = paint(u, v, i, j, scars[o]!, scars[o + 1]!);
-        scars[o] = much;
-        scars[o + 1] = when;
+  private index(burn: Burn, add: boolean): void {
+    const far = ceil(burn.reach * SCAR_FINE) + 1;
+    const cx = floor(burn.x * SCAR_FINE),
+      cz = floor(burn.z * SCAR_FINE);
+    const ox = this.middle[0] / METRES,
+      oz = this.middle[1] / METRES;
+    for (let z = floor((cz - far) / STRIDE); z * STRIDE < cz + far; z++) {
+      for (let x = floor((cx - far) / STRIDE); x * STRIDE < cx + far; x++) {
+        const id = key(x, z);
+        let cell = this.cells.get(id);
+        if (!add) {
+          cell!.delete(burn);
+          if (!cell!.size) this.cells.delete(id);
+          continue;
+        }
+        if (!cell) this.cells.set(id, (cell = new Set()));
+        cell.add(burn);
+        if (x >= ox - HALF && x < ox + HALF && z >= oz - HALF && z < oz + HALF) {
+          this.lay(burn, x, z);
+          this.check(slot(x, z), x, z);
+        }
       }
     }
+  }
+
+  private lay({ x, z, reach, paint }: Burn, column: number, row: number): void {
+    const { scars } = this.layer;
+    const far = ceil(reach * SCAR_FINE) + 1;
+    const cx = floor(x * SCAR_FINE),
+      cz = floor(z * SCAR_FINE);
+    const x0 = max(column * STRIDE, cx - far),
+      x1 = min((column + 1) * STRIDE, cx + far);
+    const z0 = max(row * STRIDE, cz - far),
+      z1 = min((row + 1) * STRIDE, cz + far);
+    let melted = false;
+    let left = x1,
+      right = x0,
+      top = z1,
+      bottom = z0;
+    for (let j = z0; j < z1; j++) {
+      for (let i = x0; i < x1; i++) {
+        const o = ((i & WRAP) + (j & WRAP) * SCAR_SIDE) * 2;
+        const u = (i + 0.5) / SCAR_FINE - x,
+          v = (j + 0.5) / SCAR_FINE - z;
+        const [much, when] = paint(u, v, i, j, scars[o]!, scars[o + 1]!);
+        if (Math.fround(much) === scars[o] && Math.fround(when) === scars[o + 1]) continue;
+        if (much > 0.9) melted = true;
+        scars[o] = much;
+        scars[o + 1] = when;
+        left = min(left, i);
+        right = max(right, i + 1);
+        top = min(top, j);
+        bottom = max(bottom, j + 1);
+      }
+    }
+    if (right <= left) return;
+    const index = slot(column, row);
+    const dx = (left & WRAP) - left,
+      dz = (top & WRAP) - top;
+    if (melted) this.glass[index]!.include(left + dx, top + dz, right + dx, bottom + dz);
+    this.ink[index]!.include(left + dx, top + dz, right + dx, bottom + dz);
+    this.changed(index).include(left + dx, top + dz, right + dx, bottom + dz);
   }
 
   /** Fire blackens soil, ragged at the edge; `live` is how much of it is left glowing. */
@@ -154,14 +284,11 @@ export class Scars {
     });
   }
 
-  /** Sends the rows that changed to the GPU. */
+  /** Empty frames do no scanning. Each rectangle stays inside one physical cell. */
   upload(): void {
-    for (let top = 0; top < SCAR_SIDE; top++) {
-      if (!this.dirty[top]) continue;
-      let end = top;
-      while (end < SCAR_SIDE && this.dirty[end]) this.dirty[end++] = 0;
-      this.layer.scarred(top, end - top);
-      top = end;
+    for (const { left, top, right, bottom } of this.dirty.values()) {
+      this.layer.scarred(top, bottom - top, left, right - left);
     }
+    this.dirty.clear();
   }
 }
