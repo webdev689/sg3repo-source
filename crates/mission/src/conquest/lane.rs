@@ -1,4 +1,4 @@
-//! A corridor the planner has surveyed for clear drop sites. Its distance and bearing are used only on deployment.
+//! A corridor the planner has surveyed for clear drop sites. Walker crews can also follow it off a ridge.
 
 use super::apart;
 use crate::maths::{clamp, max};
