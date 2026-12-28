@@ -44,10 +44,12 @@ const gun = {
 };
 
 const laid: unknown[] = [];
+const ink: unknown[] = [];
 const sheet = { close() {} };
 /** Notes each tile laid on the cel by its number, and each texel the strip puts out. */
 const pen = {
   fillStyle: '',
+  strokeStyle: '',
   fillRect: (...box: number[]) => laid.push([pen.fillStyle, ...box]),
   drawImage: (from: unknown, tile: number) => void (from === sheet && laid.push(tile)),
   getImageData: () => ({ data: new Uint8ClampedArray(4) }),
@@ -55,11 +57,32 @@ const pen = {
   clearRect() {},
   scale() {},
   translate() {},
+  transform(a: number, b: number, _c: number, _d: number, x: number, y: number) {
+    laid.push(['sight', a, b, x, y]);
+  },
+  save() {},
+  restore() {},
+  beginPath() {},
+  closePath() {},
+  moveTo(x: number, y: number) {
+    ink.push(x, y);
+  },
+  lineTo(x: number, y: number) {
+    ink.push(x, y);
+  },
+  stroke() {
+    ink.push(pen.strokeStyle);
+  },
+  fill() {
+    ink.push(pen.fillStyle);
+  },
+  arc() {},
 };
 
 /** All that drawing `view` puts on the cel, in turn. */
 async function painted(view: object, over: object, armory = arm) {
-  const table = { Undertow: { sheet: '', at: Array.from({ length: 9 }, (_, i) => [i, 0, 1, 1]), views: [view] } };
+  const at = Array.from({ length: 9 }, (_, i) => [i, 0, 1, 108]);
+  const table = { [armory.weapon]: { sheet: '', at, views: armory.sight ? [gun, view] : [view] } };
   Object.assign(globalThis, {
     createImageBitmap: () => Promise.resolve(sheet),
     fetch: () => Promise.resolve(Response.json(table)),
@@ -69,13 +92,32 @@ async function painted(view: object, over: object, armory = arm) {
     },
   });
   await loadFirearms();
-  selectView('Undertow', 1, armory.skin);
+  selectView(armory.weapon, armory.sight, armory.skin);
   await new Promise((done) => setImmediate(done));
-  laid.length = 0;
+  laid.length = ink.length = 0;
   const state = { gun: 'Jovian', action: 'fire', age: 0.05, aim: 1, armory, ...over };
   drawFirearm(pen as unknown as OffscreenCanvasRenderingContext2D, state, 0, 'Fire', 0.05);
   return [...laid];
 }
+
+test('Warden keeps its live charge indication without painting spent texels above the new iron mount', async () => {
+  const strip = [64 * 192 + 96, 50, 0x010203, 82 * 192 + 96, 50, 0x040506];
+  const view = { ...gun, turns: false, fluid: [[strip], [strip]] };
+  const warden = { ...arm, weapon: 'Warden', sight: 0, variant: 6, shot: -1 };
+  const draw = async (rounds: number) => {
+    const layers = await painted(view, { action: 'idle' }, { ...warden, rounds });
+    const sight = layers.findIndex((item) => Array.isArray(item) && item[0] === 'sight');
+    assert.deepEqual(layers.slice(0, sight), [0, 2], 'only receiver and hand below the sight');
+    return [...ink, ...layers.slice(sight)];
+  };
+  assert.notDeepEqual(await draw(0), await draw(6), 'the procedural gauge changes with the magazine');
+  assert.deepEqual(await painted(view, { action: 'idle', aim: 0 }, { ...warden, rounds: 0 }), [
+    0,
+    ['#010203', 96, 64, 1, 1],
+    ['#040506', 96, 82, 1, 1],
+    2,
+  ]);
+});
 
 test("a turned gun's strip goes dark but for a texel the bake gave no colour, and the shot is drawn whole", async () => {
   const strip = [20821, 103, null, 20822, 40, 0x10203, 20823, 30, 0xffffff];
@@ -84,7 +126,9 @@ test("a turned gun's strip goes dark but for a texel the bake gave no colour, an
     [[], strip],
   ];
   const spent = ['#010203', 20822 % 192, Math.floor(20822 / 192), 1, 1];
-  assert.deepEqual(await painted({ ...gun, fluid }, {}), [4, 1, spent, 3], 'the flash, the gun, its strip, the arm');
+  const frames = await painted({ ...gun, fluid }, {});
+  assert.deepEqual(frames.slice(0, -1), [4, 1, spent, 3], 'the flash, the gun, its strip, the arm');
+  assert.equal((frames.at(-1) as unknown[])[0], 'sight');
 });
 
 test('a handgun aimed through glass that hides it kicks with the glass', async () => {
@@ -94,9 +138,14 @@ test('a handgun aimed through glass that hides it kicks with the glass', async (
     [strip, strip],
   ];
   const hidden = { ...gun, ...unseen, hands: [unseen], optic: layer(5), fluid };
-  assert.deepEqual(await painted(hidden, {}), [4, 6], "the flash, then the glass's own picture of the shot");
-  assert.deepEqual(await painted(hidden, { steady: true }), [4, 5], 'with reduced motion it stays where it rests');
-  assert.deepEqual(await painted({ ...hidden, optic: undefined }, {}), [4], 'and nothing else stands in for it');
+  const fired = await painted(hidden, {});
+  assert.equal(fired.length, 2, 'flash and sight alone');
+  assert.equal(fired[0], 4);
+  const [name, a, b, x, y] = fired[1] as [string, number, number, number, number];
+  assert.equal(name, 'sight');
+  assert.ok(a > 1 && b < 0 && x < 96 && y < 62);
+  assert.deepEqual(await painted(hidden, { steady: true }), [4, ['sight', 1, 0, 96, 62]]);
+  assert.deepEqual(await painted({ ...hidden, optic: undefined }, {}), fired, 'no baked layer needed');
 });
 
 test("what a skinned gun's strip puts out takes the skin, and a glass sight stays lit over it", async () => {
@@ -113,11 +162,31 @@ test("what a skinned gun's strip puts out takes the skin, and a glass sight stay
 test('a primary reflects the room lamp on the gun before the glass and skin, without painting another sheet', async () => {
   const view = { ...gun, optic: layer(5) };
   const light = { action: 'idle', aim: 0, spill: [1, 0.4, 0.2] };
-  assert.deepEqual(await painted(view, light, { ...arm, shot: -1 }), [0, ['#f63', 0, 0, 1, 1], 5, 2]);
+  assert.deepEqual(await painted(view, light, { ...arm, shot: -1 }), [0, ['#f63', 0, 0, 1, 108], 5, 2]);
   assert.deepEqual(await painted(view, { ...light, action: 'reload' }, { ...arm, shot: -1 }), [
     0,
-    ['#f63', 0, 0, 1, 1],
+    ['#f63', 0, 0, 1, 108],
     5,
     2,
   ]);
+});
+
+test('the lamp and the shade on a gun reach the metal of its sight, and never its mark or its lights', async () => {
+  const inks = async (over: object) => {
+    await painted(gun, { action: 'idle', ...over }, { ...arm, shot: -1 });
+    return ink.filter((one) => typeof one === 'string');
+  };
+  const dry = { wet: 0, grit: 0, frost: 0, iron: 0, drift: 0, flash: 0, slight: false };
+  const [plain, lamp, dusk] = [
+    await inks({}),
+    await inks({ spill: [1, 0.4, 0.2] }),
+    await inks({ finish: { ...dry, shade: 0.46 } }),
+  ];
+  for (const lit of [lamp, dusk]) {
+    assert.equal(lit.length, plain.length);
+    assert.ok(lit.some((colour, i) => colour !== plain[i]));
+    for (const own of ['#ff654b', '#4494cb1c']) assert.deepEqual(lit.indexOf(own), plain.indexOf(own));
+  }
+  assert.ok(plain.includes('#ff654b') && plain.includes('#4494cb1c'));
+  assert.deepEqual(await inks({ finish: { ...dry, shade: 0 } }), plain, 'daylight leaves the approved metal alone');
 });

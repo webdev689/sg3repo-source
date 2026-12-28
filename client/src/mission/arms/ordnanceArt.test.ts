@@ -128,3 +128,30 @@ test('a nearby lamp catches steel and brass lips, holds rubber matte, and leaves
   assert.ok(lit.every((v, i) => i % 4 === 0 || !v));
   assert.deepEqual(draw(DARK), base);
 });
+
+test('live hands, gauges and effects keep their native coverage and a removed post leaves the flash behind it', () => {
+  const board = new Board(WIDE, HIGH);
+  const place: Place = [WIDE, 0, WIDE, HIGH, 0, 0];
+  const flash = [248, 90, 27] as const;
+  board.lay(art, place, 0, 0, () => {});
+  let checked = 0;
+  for (let y = 0; y < HIGH; y++) {
+    for (let x = 0; x < WIDE; x++) {
+      const at = y * 2 * WIDE + x + WIDE;
+      if (pixels[at + 2 * PLANE] === 255) continue;
+      const material = pixels[at]! >> 4;
+      assert.equal(board.protectedMask[y * WIDE + x], +(material === MADE.skin));
+      checked++;
+    }
+  }
+  assert.ok(checked > 0);
+  board.dot(1, 0, flash);
+  assert.equal(board.protectedMask[1], 1);
+  const first: Place = [0, 0, WIDE, HIGH, 0, 0];
+  board.lay(art, first, 0, 0, (_made, _step, _gauge, x, y, ink) => {
+    if (x === 1 && y === 0) ink.hide = true;
+  });
+  assert.deepEqual([...board.out.subarray(4, 8)], [...flash, 255]);
+  assert.equal(board.protectedMask[4], 1);
+  assert.equal(board.protectedMask[5], 0);
+});

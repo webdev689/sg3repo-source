@@ -1,5 +1,5 @@
 import { filmAtEye } from '../operations/weather.ts';
-import type { Camera } from '../render/g.ts';
+import type { Camera, Point } from '../render/g.ts';
 
 /** Only the gun receives this material. It lives on the 192x108 weapon plate, below hands and reticles. */
 export interface FieldFinish {
@@ -36,6 +36,14 @@ export function fieldFinish(cam: Camera | undefined, t: number, steady: boolean)
     flash,
     slight: cam.visualTier === 0,
   };
+}
+
+/** What a gun out of the sun is darkened with, and how much of it one takes that a lamp or a flash also lights. */
+export const SHADE = '#101b2a';
+export function shadeOn(coat: FieldFinish | undefined, light: Point | undefined, moving: boolean): number {
+  if (!coat?.shade) return 0;
+  const cast = light ? Math.max(...light) : 0;
+  return coat.shade * (moving ? 0.32 : 1) * (1 - Math.min(0.8, cast * 0.76 + coat.flash));
 }
 
 type Pen = OffscreenCanvasRenderingContext2D;
