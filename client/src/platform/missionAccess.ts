@@ -1,6 +1,11 @@
 import { stageOf } from './introStage.ts';
 import type { Paused } from './messages.ts';
 
+// The HUD and the live Company menu use the same reading. Round up so the last tick never says zero.
+export const RETURN_LABEL = 'Return to mission area';
+export const returnReading = (left: number) =>
+  (left <= 3 ? (Math.ceil(left * 10) / 10).toFixed(1) : Math.ceil(left)) + ' s';
+
 // Combat controls are available in The Hollow Orbit as well as a Starfarer deployment.
 export function inMission(step: string, practice = false, drill = false): boolean {
   return !practice && !drill && stageOf(step).field;
@@ -23,4 +28,16 @@ export function pauseContext(run: Location, mode: Mode = run): NonNullable<Pause
 export function debriefed({ step, age }: { readonly step: string; readonly age: number }): boolean {
   const { screen, film = 0 } = stageOf(step);
   return screen === 'debrief' && age >= film;
+}
+
+type Met = { readonly step: string; readonly age: number; readonly dead: boolean; readonly paused: boolean } & {
+  readonly profile: { readonly cleared: boolean; readonly practice?: boolean; readonly save: string };
+};
+
+/** Where a commander who asks to board stands: `aboard` already, or with the meeting before it `met` and its film over.
+ *  Null where there is no vessel to board. */
+export function boardingFrom(run: Met | null): 'aboard' | 'met' | null {
+  if (!run?.profile.cleared || run.profile.practice || run.dead) return null;
+  if (stageOf(run.step).screen === 'hub') return 'aboard';
+  return debriefed(run) && run.paused && stageOf(run.profile.save).screen === 'hub' ? 'met' : null;
 }

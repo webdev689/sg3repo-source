@@ -44,11 +44,11 @@ const grounded = (height: number) =>
 test('the opening marker leads to the yellow line and then the seam until the frag goes off', () => {
   const run = scene(-13, 198, { ...seal });
   assert.deepEqual(passage(run, -26, 196), [
-    [-16, 196],
+    [-14, 196],
     [-21, 196],
     [-26, 196],
   ]);
-  run.p.x = -16;
+  run.p.x = -14;
   run.p.z = 196;
   assert.deepEqual(passage(run, -26, 196), [
     [-21, 196],
@@ -57,11 +57,11 @@ test('the opening marker leads to the yellow line and then the seam until the fr
   assert.equal(passageHint(run, false, false), '');
   assert.equal(passageHint(run, false, true), '');
   assert.equal(passageHint(run, true, false), '');
-  run.p.x = -16.21;
-  assert.deepEqual(passage(run, -26, 196)[0], [-16, 196], 'even a short step past the safe stance must update the pin');
+  run.p.x = -14.36;
+  assert.deepEqual(passage(run, -26, 196)[0], [-14, 196], 'even a short step past the safe stance must update the pin');
   run.p.x = -18;
   assert.equal(passageHint(run, false, false), '');
-  assert.deepEqual(passage(run, -26, 196)[0], [-16, 196]);
+  assert.deepEqual(passage(run, -26, 196)[0], [-14, 196]);
   assert.ok(wallInView(run.walls, [-26, 1, 196], [-16, 1, 196]));
   run.walls[0]!.broken = 0;
   assert.deepEqual(passage(run, -26, 196), [[-26, 196]]);
@@ -87,7 +87,7 @@ test('leaving either height of cover still routes around the closed turbine and 
     run.p.motion = grounded(height);
     const way = passage(run, -26, 196);
     assert.deepEqual(way.slice(-3), [
-      [-16, 196],
+      [-14, 196],
       [-21, 196],
       [-26, 196],
     ]);
@@ -149,14 +149,14 @@ test('only the current support is exempt, including on a cache hit after a tiny 
 });
 
 test('a blocked destination or throwing stance never fabricates the remaining steps', () => {
-  const obstacle = { ...well, x: -16, z: 196, w: 1, d: 1 };
+  const obstacle = { ...well, x: -14, z: 196, w: 1, d: 1 };
   const run = scene(-12, 196, obstacle, seal);
-  assert.deepEqual(passage(run, -16, 196), []);
+  assert.deepEqual(passage(run, -14, 196), []);
   assert.deepEqual(passage(run, -26, 196), []);
   obstacle.x = -26;
   assert.deepEqual(passage(run, -26, 196), []);
   obstacle.broken = 0;
-  assert.deepEqual(passage(run, -26, 196)[0], [-16, 196]);
+  assert.deepEqual(passage(run, -26, 196)[0], [-14, 196]);
 });
 
 test('bearing across the two bays returns through the gallery and avoids the blocking wall', () => {

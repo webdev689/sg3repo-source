@@ -32,6 +32,7 @@ export interface FieldClip {
 export interface FieldCell {
   pixels: Uint32Array;
   muzzle: readonly [number, number];
+  breech?: readonly [number, number];
 }
 
 export interface FieldAtlas<Key extends string = Gun, Action extends string = FieldAction> {
@@ -197,6 +198,8 @@ export function combatBank<Key extends string, Action extends string>(
       const { frames, rows, palette, joints } = chunks[gun];
       let at = frame(gun, action, dir, step, index);
       const pose = (at / 81) * combatWords;
+      // The heavy bank keeps the other end of the barrel in the high word of this same exposure.
+      const rear = frames[at]! >>> 16;
       const muzzle = socket(gun, at++);
       const pixels =
         dress?.(joints.subarray(pose, pose + combatWords), dir, action === 'Sprint') ?? new Uint32Array(96 * 80);
@@ -229,6 +232,7 @@ export function combatBank<Key extends string, Action extends string>(
           dst++;
         }
       }
+      if (rear) return { pixels, muzzle, breech: [rear & 255, rear >> 8] as const };
       return { pixels, muzzle };
     },
   };

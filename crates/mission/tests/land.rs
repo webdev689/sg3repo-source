@@ -34,7 +34,7 @@ fn bytes(solids: &[Solid]) -> Vec<u8> {
         height: &height,
         // The mountainside is closed. South of 380 the ground is paved.
         flags: &|_, z| u8::from(z < CLIFF) + 2 * u8::from(z >= 380.),
-        // The squad keeps north of 390, east of 204, west of 292 and south of 302.
+        // The mission line runs along z = 390 and 302, x = 204 and 292.
         sides: &[(0., -302.), (90., 292.), (180., 390.), (270., -204.)],
         solids,
     })
@@ -94,7 +94,7 @@ fn a_soldier_walks_up_a_hill_and_down_it_with_their_feet_on_the_ground() {
 }
 
 #[test]
-fn no_one_climbs_a_mountainside_or_leaves_the_mission() {
+fn the_mission_line_can_be_crossed_but_the_mountainside_and_end_of_the_terrain_cannot() {
     let mut rig = on(&[], 240., 326., 0.);
     rig.ticks(ticks(4.), RUN);
     assert!((CLIFF - 0.6..CLIFF + 0.6).contains(&rig.run.player.z), "stood at {}", rig.run.player.z);
@@ -104,7 +104,9 @@ fn no_one_climbs_a_mountainside_or_leaves_the_mission() {
     assert!(rig.run.player.x > 244.);
     let mut rig = on(&[], 284., 350., EAST);
     rig.ticks(ticks(4.), RUN);
-    assert!((rig.run.player.x - 292.).abs() < 0.001);
+    assert!((rig.run.player.x - 296.).abs() < 0.001);
+    // A terrain fixture without a deployed operation has no timer. Deployed crossings are in perimeter.rs.
+    assert!(!rig.run.state_json().contains("\"returnToArea\""));
 }
 
 #[test]

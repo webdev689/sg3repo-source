@@ -16,7 +16,7 @@ import { loadMotors, motors } from '../vehicles/motorPool.ts';
 import { drawFall, landing, tracer } from '../vehicles/rounds.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
 import { barrelWake, battleView, hullWake } from './conquestEffects.ts';
-import { gold, rect, red, text, white } from './draw.ts';
+import { gold, groundLabel, rect, red, text, white } from './draw.ts';
 import { ctx, edge, g, near, prefs, run } from './frame.ts';
 import { relief, soil } from './level.ts';
 
@@ -223,17 +223,15 @@ export function calledNames() {
     rect(spot.x - 38, top + 22, 76, 15, '#07131eef');
     text('Stand clear', spot.x, top + 33, 10, tone, 'center');
   }
-  if (ride || run.aim > 0.5) return;
+  if (ride) return;
   for (const { id, x, y, z, roam, frame, wrecked, hostile, side } of vehicles) {
-    if (!roam || hostile || wrecked !== null || hatch?.id === id || near(x, z) > 90) continue;
+    if (!roam || hostile || wrecked !== null || near(x, z) > 90) continue;
     // Army vehicles already carry the allied marker or enemy brackets. Never give a hostile a friendly nameplate.
     if (run.conquest?.armour.crews.some((crew) => crew.id === id) || (run.front && side)) continue;
     const at = g.project(x, y + (frame === 'mastiff' ? 5.55 : frame === 'meerkat' ? 2.6 * SCALE : 3.4), z);
     if (at.depth <= 0) continue;
     const name = nameOf(roam.arms);
-    const [wide, high] = [name.length * 6 + 16, max(90 + edge.t, at.y)];
-    rect(at.x - wide / 2, high - 15, wide, 15, '#07131eef');
-    rect(at.x - wide / 2, high - 15, 2, 15, '#79f2d6');
-    text(name, at.x + 1, high - 4.4, 10, white, 'center');
+    const shown = run.aim <= 0.5 && hatch?.id !== id;
+    groundLabel('vehicle-' + id, name, at.x, at.y, shown);
   }
 }

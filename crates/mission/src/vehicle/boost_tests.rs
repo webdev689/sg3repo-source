@@ -50,7 +50,7 @@ fn a_sprint_carries_it_over_cover_without_walking_or_braking_in_the_air() {
 }
 
 #[test]
-fn a_boost_stops_against_a_wall_under_a_roof_and_at_the_maps_edge() {
+fn a_boost_clears_the_mission_line_but_respects_walls_roofs_and_the_terrain_limit() {
     let wall = (0, [0., 0., -7.], [14., 7., 1.2], 0.);
     let mut run = sprint(&[wall]);
     tick(&mut run, Held::default(), 180);
@@ -73,7 +73,8 @@ fn a_boost_stops_against_a_wall_under_a_roof_and_at_the_maps_edge() {
     run.vehicles[0].motion.speed = 10.;
     run.command(Command::Jump);
     tick(&mut run, Held { z: 1., sprint: true, ..Held::default() }, 140);
-    assert!((-188.86..-188.).contains(&run.vehicles[0].z));
+    let z = run.vehicles[0].z;
+    assert!((-199.1..-197.).contains(&z), "stopped at {z}");
 }
 
 #[test]

@@ -122,6 +122,30 @@ class IntakeTests(unittest.TestCase):
         self.assertTrue(url.endswith("/ordnance/" + name))
         self.assertRegex(url, r"^https://raw\.githubusercontent\.com/webdev689/sg3repo-source/[a-f0-9]{40}/")
 
+    def test_weapon_audio_stages_from_a_pinned_volume_and_reuses_the_cache(self):
+        key = "weapon-audio-r1"
+        pack = intake.read_rows("packs.tsv", "key")[key]
+        volume = intake.read_rows("delivery.tsv", "volume")[pack["volume"]]
+        name = pack["file"]
+        for field in ("file", "bytes", "sha256"):
+            self.assertEqual(pack[field], volume[field])
+        self.assertEqual(pack["entry"], "README.md")
+        source, parts = intake.SPLIT[name]
+        self.assertRegex(
+            source, r"^https://raw\.githubusercontent\.com/webdev689/sg3repo-source/[a-f0-9]{40}/weapon-audio/$"
+        )
+        data = archive((pack["entry"], b"guide"), ("index.json", b"{}"))
+        item = dict(pack, **record(name, data))
+        self.request.side_effect = [io.BytesIO(data[i * len(data) // parts:(i + 1) * len(data) // parts])
+                                    for i in range(parts)]
+        for fetch in (True, False):
+            paths = intake.locate(self.cache, self.scratch, {key: item}, {pack["volume"]: item}, fetch)
+            self.assertEqual(paths[key].read_bytes(), data)
+        self.assertEqual(self.request.call_count, parts)
+        intake.stage(self.output, {key: item}, paths, False)
+        self.assertEqual((self.output / key / "README.md").read_bytes(), b"guide")
+        self.assertEqual((self.output / key / "index.json").read_bytes(), b"{}")
+
     def test_a_split_pack_is_put_together_from_its_pinned_parts_and_shares_its_cache(self):
         for name, (source, parts) in intake.SPLIT.items():
             with self.subTest(name=name):

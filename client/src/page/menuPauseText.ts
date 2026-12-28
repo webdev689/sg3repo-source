@@ -210,6 +210,8 @@ function pauseControls(run: Paused): string {
       hint += ' Jump again in midair to boost.';
     }
   }
+  if (run.online && !practice && context !== 'intro' && !run.rescue)
+    system.push(['Text chat', 'Y or /', 'View + Start', 'Chat']);
   if (!run.rescue) system.push(['Mute / Unmute', 'U', 'Settings', 'Settings']);
   system.push([
     'Pause / Resume',
@@ -414,6 +416,6 @@ export function pausedCard(
   const next = run.pad ? 'RB' : 'E';
   const hint = (key: string) => (run.touch || intro ? '' : `<kbd aria-hidden="true">${key}</kbd>`);
   return `<div id="pause" role="dialog" aria-modal="true" aria-label="Stargrim pause menu"${prefs.steady ? ' data-reduced-motion' : ''}>
- ${pauseHeader(run.place ? plain(run.place) : field ? 'Mission' : 'Raum <b>/</b> ' + location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', intro ? undefined : command.banner, run.shared && !run.alone)}
+ ${pauseHeader(run.place ? plain(run.place) : field ? 'Mission' : 'Raum <b>/</b> ' + location, time, run.touch ? '' : run.pad ? 'Start' : 'Esc', intro ? undefined : command.banner, run.shared && !run.alone, run.returnIn)}
  <nav role="tablist" aria-label="Pause menu">${hint(previous)}${tabs}${hint(next)}</nav>${content}${intro ? '' : commanderDialogs(command) + socialDialog()}${field && person ? identityCard(person, run) : ''}${field && run.primary && !run.rescue ? campaignWeapon(run.primary) : ''}</div>`;
 }

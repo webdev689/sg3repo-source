@@ -14,6 +14,7 @@ import { ctx, field, near, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
 import { squadTint } from './squadHud.ts';
 import { lifted, tasksLeft } from './sortieTasks.ts';
+import { clamp } from './shared.ts';
 import { marker, muted } from './watchInk.ts';
 
 type Project = ReturnType<typeof view>;
@@ -27,13 +28,17 @@ export const scan = ({ worlds }: { readonly worlds?: readonly string[] | undefin
 export function fieldView(x: number, z: number, zoom: boolean): Project {
   const chart = field?.chart,
     scale = zoom ? 3.72 : chart ? 0.27 : 1,
-    [cx, cz] = zoom
+    [centerX, centerZ] = zoom
       ? [x, z]
       : chart
         ? [chart.west + chart.metres / 2, chart.north + chart.metres / 2]
         : run.hold
           ? [run.hold.core.x, run.hold.core.z]
           : [x, z],
+    // Pan at the edge, including beyond the line. The full player marker and its return arrow
+    // stay inside the clip and clear of the scale and north key. Routes share this projection.
+    cx = clamp(centerX, x - 112 / scale, x + 112 / scale),
+    cz = clamp(centerZ, z - 81 / scale, z + 81 / scale),
     gutter = zoom ? 84 : 0;
   return {
     scale,

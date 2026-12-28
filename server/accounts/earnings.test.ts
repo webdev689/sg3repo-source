@@ -479,9 +479,10 @@ test('overlapping field reports pay for the carried serial once without copying 
     {
       id: lead.id,
       equipped: lead.weapon,
-      deployed: ['i9'],
+      deployed: ['i9', 'ia'],
       items: [
         { id: 'i9', kind: 'medkit' as const, tier: 0, count: 1, x: 0, y: 0 },
+        { id: 'ia', kind: 'material' as const, tier: 0, count: 6, found: 2, x: 2, y: 0 },
         { id: 'field-extra', kind: 'material' as const, tier: 0, count: 3, x: 3, y: 0 },
       ],
     },
@@ -494,7 +495,9 @@ test('overlapping field reports pay for the carried serial once without copying 
   const { sorties } = JSON.parse(row!.body) as Earnings;
   assert.deepEqual(
     sorties.at(-1)!.cargo?.[0]?.items.map(({ id }) => id),
-    ['i9'],
+    ['i9', 'ia'],
   );
-  assert.equal(countCargo(await crew(), 'material'), 3);
+  assert.equal(sorties.at(-1)!.cargo![0]!.items[1]!.count, 4);
+  assert.equal(sorties.at(-1)!.cargo![0]!.items[1]!.found, undefined);
+  assert.equal(countCargo(await crew(), 'material'), 5);
 });

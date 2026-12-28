@@ -1,5 +1,5 @@
 //! A mission's own ground, in place of the opening's wreck and yard: how high it stands, where a body can walk, the
-//! solids on it and the edge the squad keeps within. The page and the room's host each make it from the mission's
+//! solids on it and the mission perimeter. The page and the room's host each make it from the mission's
 //! seed and hand it over as whole numbers, so both runs stand on the same ground to the bit. The run holds it, and
 //! every shared system asks the run, never which map it is on. Metres, x east, z south, y up from the region's zero.
 
@@ -19,6 +19,7 @@ mod flight;
 pub(crate) mod ground;
 mod layers;
 mod near;
+mod perimeter;
 mod spots;
 mod spread;
 mod trail;
@@ -36,8 +37,10 @@ pub(crate) const BODY: f64 = 1.8;
 pub(crate) const STEP: f64 = 0.35;
 /// How far a round and a creature's look carry.
 pub(crate) const FAR: f64 = 60.;
-/// No one stands on this: a mountainside, or water over the knees.
+/// Closed to planned routes: a mountainside, water over the knees or a hard boundary.
 const CLOSED: u8 = 1;
+/// A mountainside sample. A soldier on foot tests the actual triangle at the boots.
+const GRADE: u8 = 8;
 /// A blast digs no crater here.
 const PAVED: u8 = 2;
 
@@ -55,7 +58,7 @@ pub struct Land {
     /// The visible high ground beyond what the squad walks on.
     peaks: Option<flight::Peaks>,
     flags: Arc<[u8]>,
-    /// The mission's edge: the way out over each side, `[x, z]`, and how far that way the squad may go.
+    /// The mission's edge: the way out over each side, `[x, z]`, and how far that way it lies.
     sides: Vec<[f64; 3]>,
     pub(crate) field: Field,
     /// The way to the mission's own place, and to each soldier on it by pad.
@@ -68,8 +71,8 @@ pub struct Land {
 impl Land {
     /// The ground `bytes` describe, or nothing where they are not one. Whole numbers of four bytes: the form, the
     /// west and north corner and the step in millimetres, and the samples across and along; then each sample's height
-    /// in centimetres, two bytes; then a byte of flags for each, 1 where no one stands and 2 where a blast digs no
-    /// crater; then the count of the edge's sides, each the bearing out over it in millionths of a radian and how far
+    /// in centimetres, two bytes; then flags for each, 1 for closed routes, 2 for no craters and 8 for steep ground;
+    /// then the count of the edge's sides, each the bearing out over it in millionths of a radian and how far
     /// that way it lies in millimetres; then the count of solids, each its kind, its centre and size in millimetres
     /// and its turn in millionths of a radian, a row of four rails bearings first and last; then the buildings, by
     /// count: each its first solid, how many it has, what it can take, the least blow it feels, 1 for metal and 2 for
@@ -249,28 +252,53 @@ impl Land {
         way.map(|part| part / far)
     }
 
-    /// A step as far as the mission's edge and the ground let one of the squad go whose soles are at `feet`, along
-    /// either where it cannot go on.
+    /// Slide along unwalkable ground. The mission line is a warning, independent of the terrain underfoot.
     pub(crate) fn walk(&self, from: [f64; 2], x: f64, z: f64, feet: f64) -> (f64, f64) {
-        let (mut x, mut z) = (x, z);
-        for [dx, dz, reach] in &self.sides {
-            let over = x * dx + z * dz - reach;
-            if over > 0. {
-                (x, z) = (x - dx * over, z - dz * over);
-            }
-        }
+        let [west, north, east, south] = self.corners();
+        let (x, z) = (clamp(x, west, east), clamp(z, north, south));
         let [old_x, old_z] = from;
-        let opens = |x: f64, z: f64| self.opens(x, z, feet) && !self.ledge(from, [x, z], feet, STEP);
-        // Whoever stands on closed ground already may walk off it.
-        if opens(x, z) || !self.opens(old_x, old_z, feet) {
-            (x, z)
-        } else if opens(x, old_z) {
+        let opens = |x: f64, z: f64| self.footstep(from, [x, z], feet) && self.bank_below(from, [x, z], feet);
+        if opens(x, z) {
+            return (x, z);
+        }
+        if opens(x, old_z) {
             (x, old_z)
         } else if opens(old_x, z) {
             (old_x, z)
         } else {
             (old_x, old_z)
         }
+    }
+
+    /// The surveyed cliff samples cover several square metres each. Test the actual rise
+    /// at the feet, so that a level shoulder beside a cliff or a roof above it is usable.
+    /// A sprint, a slow stick and a diagonal step get the same grade limit.
+    fn footstep(&self, [ox, oz]: [f64; 2], [x, z]: [f64; 2], feet: f64) -> bool {
+        let [west, north, east, south] = self.corners();
+        if !(west..=east).contains(&x) || !(north..=south).contains(&z) {
+            return false;
+        }
+        let bed = self.bed(x, z);
+        // The nearest survey sample may still be dry where the actual triangle is
+        // already below wading depth. A bridge or catwalk can carry the boots there.
+        if bed < -0.5 {
+            return self.floor_at(x, z, feet, 0.) >= -0.5;
+        }
+        if self.opens(x, z, feet) {
+            return bed <= feet + STEP || bed <= self.bed(ox, oz);
+        }
+        // A slab, platform or bridge carries the soldier above a closed bed. Only a
+        // surface already underfoot or within a step counts, never an overhead floor.
+        let floor = self.floor_at(x, z, feet, 0.);
+        if floor > bed && floor <= feet + STEP {
+            return true;
+        }
+        if !self.flagged(x, z, GRADE) {
+            return false;
+        }
+        const SCRAMBLE: f64 = 1.15;
+        let rise = bed - self.bed(ox, oz);
+        bed <= feet || (bed <= feet + STEP && rise <= SCRAMBLE * hypot(&[x - ox, z - oz]) + 1e-9)
     }
 
     /// The highest top under a body of radius `pad`, of the solids that begin below its head.

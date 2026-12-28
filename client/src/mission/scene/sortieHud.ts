@@ -7,7 +7,7 @@ import { foundLine, takes } from './finds.ts';
 import { C } from '../arms/painter.ts';
 import { compassPin } from './compassPin.ts';
 import { ctx } from './frame.ts';
-import { strip, stripPlate } from './strip.ts';
+import { strip, stripRow } from './strip.ts';
 import { type Crewed, tasksLeft, tended } from './sortieTasks.ts';
 import type { Orders } from './watchOrders.ts';
 import { clock, far, nearest, pin, stop, wayHint, wayOrders, wayStrip, type Place, type Prompt } from './wayHud.ts';
@@ -86,32 +86,31 @@ export function sortieStrips(run: Sent, tracked = -1) {
     }
   }
   const camp = camps.find((one) => one.size !== 'post' && one.cleared === null && far(run, one) < one.radius + around);
-  ctx.save();
-  stripPlate(98, 55, 16);
-  if (hunted) rect(-96, 4, 2, 8, red);
-  text(hunted ? 'HUNTED' : 'UNSEEN', -90, 11.5, 9.5, hunted ? red : ice, 'left', 'Space');
-  if (camp) {
-    text('NESTS', 59, 11.5, 9, C.cloud, 'right', 'Space');
-    const left = camp.nests.filter((nest) => nest.left > 0).length;
-    text(`${left}/${camp.nests.length}`, 91, 11.5, 10, white, 'right');
-  } else if (!leaving) {
-    const remaining = tasksLeft(run, tracked),
-      next = remaining[0];
-    if (jobs.some((job) => job.task === 'carry' && job.held))
-      text('CARRYING CELL', 91, 11.5, 9.5, gold, 'right', 'Space');
-    else if (next?.job.task === 'machine' && next.job.state === 'running' && !warned) {
-      text('JOBS DONE', 59, 11.5, 9, C.cloud, 'right', 'Space');
-      text(`${jobs.length - remaining.length}/${jobs.length}`, 91, 11.5, 10, white, 'right');
-    } else if (next) {
-      const [title] = told(run, next.job);
-      text(title, 3, 11.5, 10, white, 'left', 'Space');
-      ctx.translate(-11, 8);
-      ctx.scale(0.88, 0.88);
-      ctx.textAlign = 'center';
-      compassPin(ctx, 0, 0, ice, { id: next.id, framed: next.id - 1 === tracked });
+  stripRow(98, 55, 16, () => {
+    if (hunted) rect(-96, 4, 2, 8, red);
+    text(hunted ? 'HUNTED' : 'UNSEEN', -90, 11.5, 9.5, hunted ? red : ice, 'left', 'Space');
+    if (camp) {
+      text('NESTS', 59, 11.5, 9, C.cloud, 'right', 'Space');
+      const left = camp.nests.filter((nest) => nest.left > 0).length;
+      text(`${left}/${camp.nests.length}`, 91, 11.5, 10, white, 'right');
+    } else if (!leaving) {
+      const remaining = tasksLeft(run, tracked),
+        next = remaining[0];
+      if (jobs.some((job) => job.task === 'carry' && job.held))
+        text('CARRYING CELL', 91, 11.5, 9.5, gold, 'right', 'Space');
+      else if (next?.job.task === 'machine' && next.job.state === 'running' && !warned) {
+        text('JOBS DONE', 59, 11.5, 9, C.cloud, 'right', 'Space');
+        text(`${jobs.length - remaining.length}/${jobs.length}`, 91, 11.5, 10, white, 'right');
+      } else if (next) {
+        const [title] = told(run, next.job);
+        text(title, 3, 11.5, 10, white, 'left', 'Space');
+        ctx.translate(-11, 8);
+        ctx.scale(0.88, 0.88);
+        ctx.textAlign = 'center';
+        compassPin(ctx, 0, 0, ice, { id: next.id, framed: next.id - 1 === tracked });
+      }
     }
-  }
-  ctx.restore();
+  });
 }
 
 const does = {

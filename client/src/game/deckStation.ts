@@ -1,3 +1,4 @@
+import type { UiMotion } from '../platform/uiMotion.ts';
 // What every station on the vessel's deck shares: whether the commander faces its glass, the prompt over the deck and
 // the press that opens it. Each station keeps the place of its own glass (`galaxyTable.ts`, `operations.ts`).
 import { C, type Painter, type Signal } from '../mission/arms/painter.ts';
@@ -71,10 +72,16 @@ export function stationPrompt(
   ctx: OffscreenCanvasRenderingContext2D,
   screen: Screen,
   { touchMode: touch, padMode }: Pick<Shell, 'touchMode' | 'padMode'>,
-  { label, detail, symbol, action = 'OPEN' }: Plate,
+  plate: Plate,
   signal: Signal,
   view?: View,
-) {
+  motion?: UiMotion,
+): void {
+  if (motion) {
+    const mode = { touchMode: touch, padMode };
+    return motion.draw(ctx, 'station', () => stationPrompt(ctx, screen, mode, plate, signal, view), 5);
+  }
+  const { label, detail, symbol, action = 'OPEN' } = plate;
   const { x, y, w, h } = stationButton(screen, view);
   const scale = h / 48;
   const cells = action ? [fieldCell(touch ? '' : padMode ? 'A' : 'E', touch ? 'TAP' : action, C.ice)] : [];

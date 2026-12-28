@@ -345,7 +345,10 @@ impl Squad {
             }
             match event {
                 Some(Event::Revived) => self.raise(run, slot, by),
-                Some(Event::SetDown | Event::Dropped) => self.release(slot),
+                Some(Event::SetDown | Event::Dropped) => {
+                    self.recover_inside(run, slot);
+                    self.release(slot);
+                }
                 _ => {}
             }
         }
@@ -386,12 +389,23 @@ impl Squad {
             (Some(land), Some(y)) => land.floor_at(x, z, y, 0.),
             _ => run.floor(x, z),
         };
+        self.move_body(run, slot, x, z, floor);
+    }
+
+    fn move_body(&mut self, run: &mut Run, slot: u32, x: f64, z: f64, floor: f64) {
         let me = self.me;
         let mate = self.mates.iter_mut().find(|mate| mate.slot == slot);
         let body = if slot == me { Some(&mut run.player) } else { mate.map(|mate| &mut mate.body) };
         if let Some(body) = body {
             body.y += floor - body.motion.height;
             (body.x, body.z, body.motion.height) = (x, z, floor);
+        }
+    }
+
+    /// A casualty may have crossed in a vehicle or on another soldier's shoulders.
+    pub(super) fn recover_inside(&mut self, run: &mut Run, slot: u32) {
+        if let Some([x, z]) = self.place(run, slot).and_then(|at| run.inside_position_at(at, Some(self))) {
+            self.move_body(run, slot, x, z, run.soil(x, z));
         }
     }
 
@@ -463,6 +477,13 @@ impl Squad {
 }
 
 impl Run {
+    /// During aid the squad is lent to the caller. Check its live positions, including every casualty
+    /// already placed this tick, even when the run temporarily has no squad.
+    pub(crate) fn vacant_with(&self, squad: Option<&Squad>, spot: [f64; 2]) -> bool {
+        apart([self.player.x, self.player.z], spot) > 0.8
+            && squad.is_none_or(|squad| squad.mates.iter().all(|mate| apart(mate.at(), spot) > 0.8))
+    }
+
     /// Whether somebody of the squad lies in the player's reach, or over their shoulders: E is for them first.
     pub(crate) fn attends(&self) -> bool {
         self.squad.as_ref().is_some_and(|squad| squad.offers(self).is_some())

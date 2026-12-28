@@ -1,6 +1,7 @@
 // Commander ID and every account banner share the original Pause v2 art.
 import { commanderTitles, noTitle, type TitleList } from '../../../shared/crew/commanderCareer.ts';
-import { fabric, presetId, bannerChoice, type BannerBook } from './commanderBanner.ts';
+import { ribbon } from './commanderProgress.ts';
+import { fabric, bannerId, bannerChoice, type BannerBook } from './commanderBanner.ts';
 import { crest } from './menuText.ts';
 import { line, symbol } from './pauseInventory.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
@@ -31,7 +32,15 @@ export function equippedRoster(entry: SocialSnapshot, banner?: BannerBook, title
     };
   };
   view.game = view.game.map(own);
-  if (view.union) view.union = view.union.map(own);
+  // Rows supplied by the friends service carry the username and relationship. Match by account
+  // to show the same verified glyph as in Game, without replacing that username with a callsign.
+  const present = new Map(view.game.map(({ id, glyph }) => [id, glyph]));
+  const dressed = (player: SocialPlayer) => {
+    const glyph = present.get(player.id);
+    return player.online && glyph !== undefined ? { ...player, glyph } : player;
+  };
+  view.friends = view.friends.map(dressed);
+  if (view.union) view.union = view.union.map((player) => dressed(own(player)));
   return view;
 }
 
@@ -106,13 +115,13 @@ const tieOf = (person: SocialPlayer, place: string) =>
 
 function banner(person: SocialPlayer, data: SocialView, showTitle: boolean) {
   const own = person.id === data.selfId;
-  const glyph = presetId(person.glyph);
+  const glyph = bannerId(person.glyph);
   const role = person.title && person.title !== 'No title' ? person.title : '';
   const location = !person.online
     ? 'Offline'
     : person.location || (data.game.some((member) => member.id === person.id) ? data.location : 'Online');
-  const sub = showTitle ? role : tieOf(person, location) || location;
-  return `${fabric(glyph)}<span class="soIdentity"><strong>${text(person.name)}</strong>${sub ? `<small>${text(sub)}</small>` : ''}</span>
+  const sub = showTitle ? role || person.vessel : tieOf(person, location) || location;
+  return `${fabric(glyph)}<span class="soIdentity"><strong>${text(person.name)}</strong>${sub ? `<small${showTitle ? ribbon(role) : ''}>${text(sub)}</small>` : ''}</span>
  ${own ? '<b class="soMe">You</b>' : knownAway(person) || person.online ? `<i class="soPresence" role="img" aria-label="${person.online ? 'Online' : 'Offline'}"></i>` : ''}`;
 }
 
@@ -161,7 +170,9 @@ export function playerDetails(
   const sub = text(tieOf(person, place) || place);
   const lvl =
     person.level && Number.isInteger(person.level) && person.level >= 1 && person.level <= 100
-      ? `<span>Level ${person.level}</span>`
+      ? person.busy
+        ? '<span aria-label="In menu">...</span>'
+        : `<span>Level ${person.level}</span>`
       : '';
   const buttons = socialActions
     .map((key) => {

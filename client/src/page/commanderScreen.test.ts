@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Choice, Commanders, CommanderSaid } from '../platform/messages.ts';
+import type { Commanders, CommanderSaid } from '../platform/accountMessages.ts';
+import type { Choice } from '../platform/messages.ts';
 import { design } from './commanderBanner.ts';
 import { CommanderPanel, commanderScreen, placeOf } from './commanderScreen.ts';
 import { DELETE_MS, Hold } from './hold.ts';
@@ -35,11 +36,11 @@ test("the chosen commander reads as the pause menu's profile does: title over na
   assert.match(screen(), /<h4>.*Commander.*<\/h4><h2>Kestrel<\/h2>[\s\S]*Checkpoint<\/small><h3>The passage</);
   const home = screen({ chosen: 2 });
   assert.match(home, /Checkpoint<\/small><h3>Orbit</, "the checkpoint is the pause menu's word for it");
-  const known = { ...KESTREL, save: 'orbit', cleared: true, level: 5, title: 7 };
+  const known = { ...KESTREL, save: 'orbit', cleared: true, level: 15, title: 9 };
   const worn = screen({ slots: [known, null, null, null] });
   assert.match(
     worn,
-    /<h4>.*Newly Sworn.*<\/h4>[\s\S]*Level<\/small><h3>5</,
+    /<h4>.*Signal Keeper.*<\/h4>[\s\S]*Level<\/small><h3>15</,
     'with the title they wear and their level',
   );
   assert.match(screen({ slots: [{ ...known, level: 4 }, null, null, null] }), /<h4>.*Commander.*<\/h4>/);
@@ -103,7 +104,7 @@ test('Delete acts once, after two seconds held; let go sooner it does nothing', 
 });
 
 /** The panel open on a stand-in element, which knows its buttons only by what was written into it. */
-function open(menu: Partial<Commanders> = {}) {
+function open(menu: Partial<Commanders> = {}, preference: string | null = null) {
   const chosen: Choice[] = [];
   const buttons = new Map<string, Record<string, unknown>>();
   let html = '';
@@ -140,7 +141,7 @@ function open(menu: Partial<Commanders> = {}) {
       return buttons.get(id);
     },
   };
-  const none = { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 };
+  const none = { getItem: () => preference, setItem() {}, removeItem() {}, key: () => null, length: 0 };
   const storage = () => none as unknown as Storage;
   const panel = new CommanderPanel(element as unknown as HTMLElement, { ...MENU, ...menu }, storage, false, (choice) =>
     chosen.push(choice),
@@ -215,4 +216,26 @@ test('while it waits no button has the focus, so a second press of Play cannot t
   assert.equal(focused(), 'pause', "nor once the game's own answer paints it");
   panel.update({ ...MENU, slots: null, refused: 'No answer. Try again.' });
   assert.equal(focused(), 'cmRetry');
+});
+
+test('online slot art and Play accept the same verified grants before the first crew read', () => {
+  const purchases = [[3], [], [8], []];
+  for (const [preference, slot, founder, expected] of [
+    ['3', 0, false, 3],
+    ['3', 2, false, 0],
+    ['8', 2, true, 8],
+    ['16', 0, false, 0],
+    ['16', 2, true, 16],
+    ['15', 0, true, 0],
+  ] as const) {
+    const { press, chosen, html } = open({ purchases, chosen: slot, founder }, preference);
+    assert.ok(
+      html()
+        .split('id="cmSlot' + slot + '"')[1]!
+        .split('</button>')[0]!
+        .includes(design(expected).css),
+    );
+    press('cmPlay');
+    assert.deepEqual(chosen.at(-1), { kind: 'commander', action: 'play', slot, ...(expected && { glyph: expected }) });
+  }
 });

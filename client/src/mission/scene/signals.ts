@@ -24,20 +24,23 @@ export function confirmed(s: Pick<Run, 't' | 'hit' | 'hitKind' | 'host'>): Confi
 /** A world-space bearing swings with the camera. A second contact from the same
  * direction refreshes the arc and contributes to the health change exactly once. */
 export function injuries(s: Pick<Run, 't' | 'hurt' | 'from' | 'incoming' | 'p'>) {
-  const marks: { yaw: number; power: number }[] = [];
+  const marks: { yaw: number; power: number; loss: number }[] = [];
   let loss = 0;
   if (s.hurt > 0) {
     for (const hit of s.incoming ?? []) {
       const age = s.t - hit.born;
-      if (age < 0 || age >= 0.65) continue;
+      if (age < 0 || age >= 0.65 || hit.loss <= 0) continue;
       loss += hit.loss;
       const yaw = angle(hit.bearing - s.p.yaw);
       const power = clamp(1 - age / 0.65);
       const mark = marks.find((m) => Math.abs(angle(m.yaw - yaw)) < 0.56);
-      if (!mark) marks.push({ yaw, power });
-      else if (power >= mark.power) Object.assign(mark, { yaw, power });
+      if (!mark) marks.push({ yaw, power, loss: hit.loss });
+      else {
+        mark.loss += hit.loss;
+        if (power >= mark.power) Object.assign(mark, { yaw, power });
+      }
     }
-    if (!s.incoming && typeof s.from === 'number') marks.push({ yaw: s.from, power: s.hurt });
+    if (!s.incoming && typeof s.from === 'number') marks.push({ yaw: s.from, power: s.hurt, loss: 0 });
   }
   return { loss: Math.round(loss * 10) / 10, marks };
 }

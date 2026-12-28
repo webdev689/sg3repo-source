@@ -2,7 +2,7 @@
 export const settingsStyle = `
 #pause[data-reduced-motion] *,#pause[data-reduced-motion] *::before,#pause[data-reduced-motion] *::after,#pause[data-reduced-motion] dialog::backdrop{animation:none!important;transition:none!important}
 :host(.steady) #pause *,:host(.steady) #pause *::before,:host(.steady) #pause *::after,:host(.steady) #pause dialog::backdrop{animation:none!important;transition:none!important}
-#pause #pauseView3:not([hidden]){display:grid;grid-template-columns:minmax(0,24%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:.9em 1.25em;overflow:hidden}
+#pause #pauseView3:is(:not([hidden]),[inert]){display:grid;grid-template-columns:minmax(0,24%) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:.9em 1.25em;overflow:hidden}
 #pause .stRail,#pause .stMain{min-height:0}
 #pause .stRail{display:flex;flex-direction:column;gap:.38em;overflow:auto;overscroll-behavior:contain}
 #pause .stRail button{padding:0 1em;display:flex;justify-content:flex-start;flex:1 0 3.3em;max-height:4.28em;gap:1em;border:1px solid var(--edge);background:var(--plate);box-shadow:var(--raised);color:#b6cad9}
@@ -88,7 +88,7 @@ export const settingsStyle = `
  #pause .stFoot{padding-top:.55em}
 }
 @media(orientation:landscape) and (max-height:560px){
- #pause #pauseView3:not([hidden]){padding:.48em .7em;gap:.44em .7em;font-size:max(11px,1em)}
+ #pause #pauseView3:is(:not([hidden]),[inert]){padding:.48em .7em;gap:.44em .7em;font-size:max(11px,1em)}
  #pause .stRail button{flex-basis:2.85em;gap:.56em}
  #pause .stRail button span{font-size:1.29em}
  #pause .stHead{padding:.5em .93em;gap:.8em}
@@ -104,7 +104,7 @@ export const settingsStyle = `
  #pause .stFoot>span{font-size:.95em}
 }
 @media(orientation:landscape) and (max-width:650px){
- #pause #pauseView3:not([hidden]){grid-template-columns:minmax(105px,24%) minmax(0,1fr)}
+ #pause #pauseView3:is(:not([hidden]),[inert]){grid-template-columns:minmax(105px,24%) minmax(0,1fr)}
  #pause .stRail button{padding-inline:.45em;gap:.42em}
  #pause .stRail button span{font-size:1.17em}
  #pause .stHead p{font-size:.93em}
@@ -120,7 +120,7 @@ export const settingsStyle = `
  #pause .stScale,#pause .stSecret{width:100%}
 }
 @media(max-width:680px) and (orientation:portrait){
- #pause #pauseView3:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.68em;padding:.82em}
+ #pause #pauseView3:is(:not([hidden]),[inert]){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.68em;padding:.82em}
  #pause .stRail{display:grid;grid-template-columns:repeat(3,1fr);gap:.36em;max-height:10.5em}
  #pause .stRail button{padding:.25em .5em;gap:.44em;min-height:max(35px,3em);justify-content:center}
  #pause .stRail:has(button:nth-child(7)){grid-template-columns:repeat(12,1fr)}

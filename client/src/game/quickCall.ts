@@ -1,9 +1,11 @@
 // A shortcut chooses one equipped payload. The mission validates the selection on its own tick
 // before a separate tick may throw it. Neither the selector nor a pending request pauses the run.
+import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
 import { orbitalReady, orbitalSlots } from '../mission/scene/quickOrbitals.ts';
 import { pieceOf } from '../platform/ordnance.ts';
 import type { MissionAct } from '../rules/input.ts';
 import type { MissionState } from '../rules/mission.ts';
+import type { Shell } from './shell.ts';
 
 const selections = ['selectGatling', 'selectSupply', 'selectStrike', 'selectBoost'] as const;
 
@@ -104,4 +106,13 @@ export class QuickCall {
     this.pending = null;
     return support.selected === slot && run.ordnance === 'ready' ? 'ordnance' : null;
   }
+}
+
+/** How far the wrist with the Orbital list is up, `seconds` on from `raised`. It is down at once where the play it is
+ *  raised in ended, as the step `from` a frame ago did, and a cast chosen on it leaves the hand first. */
+export function orbitalRaise(shell: Shell, from: string, raised: number, seconds: number): number {
+  const { run } = shell;
+  if (!run || run.step !== from || shell.wrist.active || shell.route || !shell.playable()) return 0;
+  if (shell.quick.pendingCast && run.action !== 'throw') return raised;
+  return advanceOrbitalWrist(raised, seconds, shell.orbitalsOpen, run, shell.prefs.steady);
 }

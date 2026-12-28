@@ -198,14 +198,13 @@ export function fieldRail(
 }
 
 /** The vitals: health and stamina rails and their counts. */
-function vitals(p: Painter, l: Layout, s: Vitals) {
+function vitals(p: Painter, l: Layout, s: Vitals, low: boolean) {
   const { box, bevel, text, mask, line } = p;
   const w = l.vitals,
     x = l.x + 59,
     y = l.top + 17;
   const hp = clamp(s.hp / s.maxHp),
-    st = clamp(s.stamina / s.maxStamina),
-    low = hp <= 0.25;
+    st = clamp(s.stamina / s.maxStamina);
   const danger = low || s.hurt > 0.63;
   bevel(x, y, w, 43, 6, C.ink, C.glass, true);
   box(x + 5, y + 3, 19, 37, '#192331');
@@ -274,14 +273,14 @@ export function fieldVitals(ctx: OffscreenCanvasRenderingContext2D, p: Painter, 
     y = l.top,
     end = x + 59 + l.vitals;
   const { box, text } = p;
-  const { critical, accent } = badgeState(s.hp, s.maxHp, s.hurt);
+  const { critical, accent } = badgeState(s.hp, s.maxHp, s.hurt, s.turret);
   const status = critical ? 'CRITICAL' : s.exhausted ? (s.turret ? 'TOO HOT' : 'WINDED') : '';
   const tint = critical ? C.warn : C.gold;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   fieldNameplate(ctx, p, x + 53, y, l.vitals + 6, id.callsign, accent, status ? status.length * 6 + 5 : 0);
   if (status) text(status, end - 7, y + 6, tint, 1, 1);
-  vitals(p, l, s);
+  vitals(p, l, s, critical);
   ctx.restore();
   drawPortraitBadge(ctx, p, x, y, id, accent);
   box(x + 60, y + 24, 2, 8, critical ? C.warn : C.blood);

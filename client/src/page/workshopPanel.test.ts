@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FOUNDRY_MODELS, type Foundry } from '../../../shared/armory.ts';
-import { addCargo, type ItemKey, STACK_MOST } from '../../../shared/crew/cargo.ts';
+import { addCargo, type ItemKey } from '../../../shared/crew/cargo.ts';
+import { materialLimit } from '../../../shared/cargo.ts';
 import { boardOf } from '../../../shared/crew/gearDesk.ts';
 import { newRoster, pledge } from '../../../shared/crew/recruitRoster.ts';
 import { type Supply, transfer } from '../../../shared/crew/storage.ts';
@@ -250,7 +251,7 @@ test('a stack is sent to a pack only where it fits or joins its like, and the re
   const pack = (units?: number) => {
     const picked = show({ picked: pick('material'), ...(units && { units }) });
     const [, disabled] = /data-wk="pack"[^>]*?( disabled)?>Pack</.exec(picked)!;
-    assert.equal(picked.includes('No room in this pack. Free one cell first.'), !!disabled);
+    assert.equal(picked.includes('No room in this pack. Free some space first.'), !!disabled);
     const sent = () => transfer(structuredClone(crew), pick('material'), crew.soldiers[0]!.id, units);
     if (disabled) assert.throws(sent, /Make room there first/);
     else sent();
@@ -263,7 +264,7 @@ test('a stack is sent to a pack only where it fits or joins its like, and the re
   assert.equal(pack(), false, 'none is');
   fill(0, materials);
   assert.equal(pack(), true, 'they join the materials there');
-  fill(0, { ...materials, count: STACK_MOST - 1 });
+  fill(0, { ...materials, count: materialLimit(materials)! - 1 });
   assert.deepEqual([pack(), pack(1)], [false, true], 'one more is all a cell can take');
   fill(0, { ...materials, locked: true });
   assert.equal(pack(), false, 'what is locked stays apart');

@@ -50,6 +50,20 @@ fn flat(side: i32, step: i32, solids: &[ground::Solid]) -> Land {
 }
 
 #[test]
+fn a_route_is_ready_after_leading_even_when_no_sample_reaches_the_goal() {
+    let mut land = yard();
+    land.way = Default::default();
+    assert!(!land.charted());
+    assert!(*land.way == Way::default());
+    for x in [200., 0.] {
+        land.lead(x, 0., 1.5);
+        assert!(land.charted());
+        assert!(*land.way != Way::default());
+        assert_eq!(land.reaches(0., 0.), x == 0.);
+    }
+}
+
+#[test]
 fn what_breaks_opens_the_same_ways_as_working_them_all_out_again() {
     let mut land = yard();
     assert!(land.reaches(3., 3.) && !land.reaches(0., 30.), "the yard is shut");

@@ -44,6 +44,11 @@ impl Land {
     /// Where a way to or from a place begins: the samples nearest to it that whoever is there could step to, not one
     /// across a wall. Whoever stands on a roof, or in a corner no creature fits, is got to from beside them.
     pub(super) fn doors(&self, at: [f64; 2]) -> Vec<usize> {
+        self.doors_for(at, RADIUS)
+    }
+
+    /// The same for a body with this much room about it.
+    pub(super) fn doors_for(&self, at: [f64; 2], pad: f64) -> Vec<usize> {
         let root = self.nearest(at[0], at[1]);
         let mut found = Vec::new();
         for (far, steps) in (0..4).map(|far| (far, true)).chain((0..4).map(|far| (far, false))) {
@@ -51,7 +56,7 @@ impl Land {
             for row in square(root / self.across).filter(|&row| row < self.along) {
                 for column in square(root % self.across).filter(|&column| column < self.across) {
                     let sample = row * self.across + column;
-                    if self.way.open(sample) && (!steps || self.straight(at, self.place(sample), RADIUS)) {
+                    if self.way.open(sample) && (!steps || self.straight(at, self.place(sample), pad)) {
                         found.push(sample);
                     }
                 }
@@ -94,7 +99,7 @@ impl Land {
 
     /// An unshared approach to a building, for one patrol.
     pub(super) fn patrol_corner(&self, [x, z]: [f64; 2], to: [f64; 2]) -> Option<[f64; 2]> {
-        if *self.way == super::way::Way::default() {
+        if !self.charted() {
             return None;
         }
         Near::to(self, to).ahead(self, x, z)
@@ -175,7 +180,7 @@ impl Near {
             let next = taken.filter_map(|(_, &(dx, dz, _))| land.step_from(at, dx, dz)).min_by_key(|&next| cost(next));
             next.filter(|&next| cost(next) < cost(at))
         };
-        let to = land.steer([x, z], cost, on)?;
+        let to = land.steer([x, z], RADIUS, cost, on)?;
         let ([east, south], last) = (land.place(to), |from| land.straight(from, self.at, RADIUS));
         if cost(to) > 0 {
             return Some([east, south]);

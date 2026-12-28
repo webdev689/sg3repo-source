@@ -4,10 +4,14 @@ import { wallInView } from '../wreck/bulkhead.ts';
 import { damageLabels } from './damageNumbers.ts';
 import { deckAt } from './deckContact.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
-import { ctx, edge, field, g, prefs, profile, run } from './frame.ts';
+import { ctx, edge, field, g, playable, prefs, profile, run, touchMode } from './frame.ts';
 import { standing } from './level.ts';
 import { abs, clamp, cos, ease, min, pi, sin } from './shared.ts';
 import { confirmed, injuries, rifleLanes, swipes } from './signals.ts';
+import { cut } from './watchInk.ts';
+import { drivenFor, moveStick, stickReach } from './touch.ts';
+import { C } from '../arms/painter.ts';
+import { woundedFraction } from '../../platform/portrait/portraitMood.ts';
 import { fullHealth } from '../../platform/fieldSoldier.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
@@ -56,11 +60,18 @@ export function damageNumbers(meter: boolean) {
   }
 }
 
-/** Keep the middle of the view unshaded even on a lethal hit. A soft wash follows
- * only the most recent bearing. The corners hold their colour until health recovers. */
+/** Never carry a soldier's warnings through a fall, a film or a change of control. */
+function inFight() {
+  return playable() && run.p.hp > 0 && !run.squad?.fall && stageOf(run.step).combat && !profile.drill;
+}
+
+/** The flash slider affects the impact, never the standing warning. A called vehicle
+ * has its own hull meter and its riders' health is unchanged by a hit. */
 export function damageFilm() {
-  const critical = clamp(1 - run.p.hp / (fullHealth(run) * 0.35));
-  const amount = run.hurt;
+  if (!inFight()) return;
+  const critical = run.ride ? 0 : clamp(1 - run.p.hp / (fullHealth(run) * woundedFraction));
+  const flash = prefs.damageFlash ?? 1;
+  const amount = flash === 0 ? 0 : run.hurt;
   if (!amount && !critical) return;
   const { w, h } = edge;
   ctx.save();
@@ -69,7 +80,7 @@ export function damageFilm() {
   shade.addColorStop(0, '#48021100');
   shade.addColorStop(0.58, '#6f03174b');
   shade.addColorStop(1, '#9f081ef4');
-  ctx.globalAlpha = min(0.9, 0.8 * critical + amount * (prefs.damageFlash ?? 1) * (prefs.steady ? 0.28 : 0.63));
+  ctx.globalAlpha = min(0.9, 0.8 * critical + amount * flash * (prefs.steady ? 0.28 : 0.63));
   rect(0, 0, 1, 1, shade);
   const latest = run.incoming?.at(-1);
   const yaw = latest ? latest.bearing - run.p.yaw : run.from;
@@ -80,7 +91,7 @@ export function damageFilm() {
     falloff.addColorStop(0, '#cc1c1200');
     falloff.addColorStop(0.8, '#ec261b60');
     falloff.addColorStop(1, '#ff5434c4');
-    ctx.globalAlpha = (prefs.damageFlash ?? 1) * (prefs.steady ? 0.35 : 0.8) * amount * amount;
+    ctx.globalAlpha = flash * (prefs.steady ? 0.35 : 0.8) * amount * amount;
     rect(0, 0, 1, 1, falloff);
   }
   ctx.restore();
@@ -122,20 +133,49 @@ function blocked(e: Host) {
   return false;
 }
 
+// Keep both plates between squad orders and the blast pointer. If the movement
+// stick lands there, clear its whole throw, including the row the loss fades out of.
+const left = -153,
+  width = 59,
+  height = 19,
+  stride = 22;
+function healthTop() {
+  const top = 11;
+  const stick = touchMode && !drivenFor(run) && moveStick();
+  if (!stick) return top;
+  const x = stick.x - (384 + edge.x),
+    y = stick.y - (216 + edge.y),
+    reach = stickReach + 4,
+    both = stride + height;
+  if (x < left - reach || x > left + width + reach || y < top - reach || y > top + both + reach) return top;
+  return y < 0 ? Math.ceil(y + reach) : Math.floor(y - reach - both);
+}
+
+function healthReadout(loss: number) {
+  const low = !run.ride && !run.pursuit && (run.soldier?.low ?? run.p.hp < fullHealth(run) * woundedFraction);
+  if (!low && !loss) return;
+  const top = healthTop();
+  if (low) {
+    cut(left, top, width, height, 3, ink, C.warn);
+    rect(left + 5, top + 8, 9, 3, C.warn);
+    rect(left + 8, top + 5, 3, 9, C.warn);
+    text('LOW HP', left + 18, top + 13, 10, C.ice, 'left', 'Space');
+  }
+  if (loss > 0) {
+    ctx.save();
+    ctx.globalAlpha = clamp(run.hurt * 4);
+    const y = low ? top + stride : top;
+    cut(left, y, width, height, 3, '#240c14ef', ink);
+    rect(left, y + 3, 2, 13, hot);
+    text('−' + loss + (run.ride ? '%' : ' HP'), left + 30, y + 13, 11, C.ice, 'center');
+    ctx.restore();
+  }
+}
+
 /** Live blows use an open amber arc that fills towards impact. Actual impacts are
  * solid red with a white inside edge. Preserve ADS, including an empty sight centre. */
 export function feedback() {
-  const { loss, marks } = injuries(run);
-  if (loss > 0 && run.p.hp > 0) {
-    ctx.save();
-    ctx.translate(168 + edge.l, 85 + edge.t);
-    ctx.globalAlpha = clamp(run.hurt * 3);
-    rect(0, -11, 55, 17, '#240c14ef');
-    rect(0, -11, 2, 17, hot);
-    text('−' + loss, 6, 1, 12, '#ffd7be', 'left', 'Space');
-    text('HP', 50, 1, 8, '#ffa084', 'right');
-    ctx.restore();
-  }
+  if (!playable() || run.p.hp <= 0 || run.squad?.fall) return;
   ctx.save();
   ctx.translate(384 + edge.x, 216 + edge.y);
   // A pair of open brackets closes as the rifle settles. A three-round burst
@@ -181,29 +221,38 @@ export function feedback() {
       ctx.restore();
     }
   }
-  for (const { yaw, power } of marks) {
+  if (inFight()) incoming();
+  if (run.hit > 0 && prefs.hitMarkers !== false) confirmation();
+  ctx.restore();
+}
+
+function incoming() {
+  const { loss, marks } = injuries(run);
+  healthReadout(loss);
+  // A hit or burst taking 30% of a full bar holds for half a second. Even a
+  // graze gets the old arc. Both clear with the room's last injury at 650 ms.
+  for (const { yaw, power, loss: taken } of marks) {
     ctx.save();
     ctx.rotate(yaw);
-    ctx.globalAlpha = clamp(power * 1.88);
-    const r = 42 + (prefs.steady ? 0 : 4 * ease(1 - power));
-    arc(r, 0.325, '#ff4025', 5);
-    arc(r - 2, 0.2, '#ffb78f', 1.3);
+    const strength = clamp(taken / (0.3 * (run.ride ? 100 : fullHealth(run))));
+    ctx.globalAlpha = clamp(power / (0.53 - strength * 0.31));
+    const r = 45 + (prefs.steady ? 0 : ease(1 - power));
+    arc(r, 0.325 + 0.1 * strength, '#ff4025', 5 + 3 * strength);
+    arc(r - 2, 0.2 + 0.09 * strength, C.hot, 1.3 + strength);
     ctx.fillStyle = dim;
     ctx.beginPath();
-    ctx.moveTo(0, -r - 10);
+    ctx.moveTo(0, -r - 9);
     ctx.lineTo(6, -r - 2);
     ctx.lineTo(-6, -r - 2);
     ctx.fill();
     ctx.fillStyle = hot;
     ctx.beginPath();
-    ctx.moveTo(0, -r - 8);
+    ctx.moveTo(0, -r - 7);
     ctx.lineTo(4, -r - 2);
     ctx.lineTo(-4, -r - 2);
     ctx.fill();
     ctx.restore();
   }
-  if (run.hit > 0 && prefs.hitMarkers !== false) confirmation();
-  ctx.restore();
 }
 
 function confirmation() {

@@ -1,5 +1,4 @@
 import { archetypeName, archetypeOf, weaponStats } from '../../../shared/armory.ts';
-import { firstFit } from '../../../shared/cargo.ts';
 import {
   countCargo,
   gridSize,
@@ -12,7 +11,6 @@ import {
   resale,
   slots,
   spareCargo,
-  STACK_MOST,
   vessel,
   type Address,
   type ItemKey,
@@ -21,7 +19,7 @@ import {
 } from '../../../shared/crew/cargo.ts';
 import type { CrewGun, GearBoard } from '../../../shared/crew/gearDesk.ts';
 import type { MarketWeapon } from '../../../shared/crew/marketWeapon.ts';
-import { isStock } from '../../../shared/crew/storage.ts';
+import { isStock, stowStock } from '../../../shared/crew/storage.ts';
 import { compatible, tuningOf } from '../../../shared/crew/weaponKit.ts';
 import { upgradePlan, yieldFor } from '../../../shared/crew/workshop.ts';
 import { lootTier } from '../../../shared/loot.ts';
@@ -66,17 +64,17 @@ export const atCell = (board: GearBoard, a?: Address): Stack | undefined =>
 const usable = (stack?: Stack) => stack?.hold === vessel && !stack.locked;
 
 /** What the player reads where a pack cannot take what they chose. */
-export const noRoom = 'No room in this pack. Free one cell first.';
-/** Whether `units` of a stack can go to `hold`, onto what is there of the same or into a cell of their own. The vessel
- *  always makes room. */
+export const noRoom = 'No room in this pack. Free some space first.';
+/** Whether `units` of a stack can go to `hold`, onto what is there of the same or into cells of their own, as the move
+ *  itself puts them there. The vessel always makes room. */
 export function roomFor({ storage }: GearBoard, hold: string, stack: Stack, units = stack.count) {
-  const { item: kind, tier, locked } = stack;
-  const { [hold]: grid } = storage;
-  if (hold === vessel || !grid) return hold === vessel;
-  const joined = grid.items.some(
-    (one) => one.kind === kind && one.tier === tier && !one.locked === !locked && one.count + units <= STACK_MOST,
-  );
-  return joined || !!firstFit(grid, { id: '', kind, tier, count: units });
+  if (hold === vessel || !storage[hold]) return hold === vessel;
+  try {
+    stowStock({ ...storage }, hold, { ...stack, count: units }, !!stack.locked, 0);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function comparison(heat: boolean, variant: number, w: MarketWeapon, next: MarketWeapon) {

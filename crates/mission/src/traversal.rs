@@ -248,9 +248,7 @@ impl Run {
     /// What is under a body whose soles are at `feet`. Only a mission's own ground has solids to walk beneath.
     pub(crate) fn support_from(&self, x: f64, z: f64, feet: f64) -> f64 {
         if let Some(land) = &self.land {
-            let hull = self.hull_at(x, z, RADIUS, feet);
-            let top = land.top(x, z, RADIUS, feet + BODY);
-            return if hull > 0. { max(top, land.floor_by(x, z, feet) + hull) } else { top };
+            return max(land.top(x, z, RADIUS, feet + BODY), self.roof_at(x, z, RADIUS, feet));
         }
         let mut highest = self.wall_at(x, z, RADIUS);
         for (dx, dz) in STANCE {
@@ -268,9 +266,18 @@ impl Run {
             .max_by(|a, b| a.high.total_cmp(&b.high))
     }
 
+    /// Use the hull's actual elevation all the way across it, including over uneven ground.
+    fn roof_at(&self, x: f64, z: f64, pad: f64, feet: f64) -> f64 {
+        self.vehicles
+            .iter()
+            .filter(|car| !car.overhead([x, z], feet) && car.covers(x, z, pad))
+            .map(|car| car.y + car.frame.size()[1])
+            .fold(f64::NEG_INFINITY, max)
+    }
+
     pub(crate) fn surface(&self, x: f64, z: f64, feet: f64) -> f64 {
         if let Some(land) = &self.land {
-            return land.top(x, z, 0., feet + BODY);
+            return max(land.top(x, z, 0., feet + BODY), self.roof_at(x, z, 0., feet));
         }
         max(self.cover_at(x, z), self.wall_at(x, z, 0.))
     }
@@ -323,7 +330,14 @@ impl Run {
         let (before, elapsed) = (movement.frame(movement.tick), movement.frame(movement.tick + 1));
         let progress = clamp(f64::from(elapsed) / f64::from(plant), 0., 1.);
         let [rise, along] = haul(high, progress);
-        self.bound(mix(ox, x, along), mix(oz, z, along));
+        let (tx, tz) = (mix(ox, x, along), mix(oz, z, along));
+        if self.land.is_some() {
+            // The whole pull has been swept. Testing each intermediate foot as a step would
+            // pin the pilot to the bank until their leading boot cleared the lip.
+            (self.player.x, self.player.z) = (tx, tz);
+        } else {
+            self.bound(tx, tz);
+        }
         self.player.motion.height = mix(oy, y, rise);
         if before < plant && elapsed >= plant {
             self.sound("step");
@@ -341,6 +355,10 @@ impl Run {
         let me = &mut self.player;
         let movement = &mut me.motion;
         let from_slide = movement.kind == Travel::Slide;
+        // A burn on the way down brakes the fall. A burn on the way up must not
+        // turn the free rise of the preceding jump into an extra drop.
+        movement.origin[1] =
+            if movement.kind == Travel::Jump { min(movement.origin[1], movement.height) } else { movement.height };
         movement.tick = TAKEOFF;
         movement.kind = if boost { Travel::Boost } else { Travel::Jump };
         movement.landing = None;
@@ -539,6 +557,7 @@ impl Run {
             }
             // A fast pack leap can meet rising plating even while the pilot is still ascending.
             if movement.height <= floor + 1e-8 && (movement.velocity < 0.0 || movement.height < floor) {
+                let injury = movement.landing_damage(floor);
                 movement.impact = clamp(-movement.velocity / JUMP_SPEED, 0., 1.);
                 movement.landing = (movement.kind != Travel::Fall).then_some(movement.kind);
                 movement.pace = 1. / landing;
@@ -549,6 +568,9 @@ impl Run {
                 movement.height = floor;
                 self.step_timer = 0.22;
                 self.sound("step");
+                if injury > 0. {
+                    self.harm(crate::squad::Cause::Fall, x, z, injury);
+                }
             }
         } else {
             movement.height = floor;

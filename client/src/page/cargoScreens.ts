@@ -1,3 +1,4 @@
+import { activeControl } from './pageMotion.ts';
 import { isGoods, vessel } from '../../../shared/crew/cargo.ts';
 import { type GearBoard } from '../../../shared/crew/gearDesk.ts';
 import { packSize, storageLimit } from '../../../shared/crew/storage.ts';
@@ -79,7 +80,7 @@ export function bindCargo(menu: Menus, run: Paused) {
       if (command !== null) menu.choose({ kind: 'cargo', command });
     },
     () => {
-      if (!root.isConnected) return;
+      if (!activeControl(root)) return;
       if (view.source) return menu.resume();
       const index = view.pack.items.findIndex((item) => item.id === opener);
       const slot = mini.querySelectorAll<HTMLButtonElement>('.cgSlot')[index];
@@ -110,12 +111,12 @@ export function bindCargo(menu: Menus, run: Paused) {
   show(view);
   if (view.source)
     queueMicrotask(() => {
-      if (root.isConnected) modal.open(button);
+      if (activeControl(root)) modal.open(button);
     });
   void fetchCatalog().then(
     (result) => {
       book = result;
-      if (root.isConnected) show(view);
+      if (activeControl(root)) show(view);
     },
     () => undefined,
   );

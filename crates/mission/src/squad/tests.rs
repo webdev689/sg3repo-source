@@ -421,3 +421,69 @@ fn everybody_near_a_bulwarks_slam_feels_the_ground_shake() {
     let (friend, hp) = run.as_commander(1, |run| (run.shake, run.player.hp));
     assert!(run.shake > 0. && friend > 0. && hp >= 100., "{} and {friend}, who has {hp}", run.shake);
 }
+
+#[test]
+fn an_outside_dismount_returns_before_holding_and_a_fallen_mate_is_recovered_once() {
+    let mut run = Run::at_title(None, Options::default(), 1);
+    let mut land = field::land(&[]);
+    let sortie = Operation::read(&field::orders(1), &mut land).expect("a sortie");
+    run.deploy(land, sortie);
+    run.muster(&Kits { mates: field::kits(2), ..Kits::default() });
+    let squad = run.squad.as_mut().expect("a squad");
+    for mate in &mut squad.mates {
+        (mate.body.x, mate.body.z) = (199., 140.);
+        mate.order = Order::Hold([mate.body.x, mate.body.motion.height, mate.body.z]);
+    }
+    // One is down before they can move. The second still has the hold order from their ride.
+    run.drop_mate(0);
+    let first = run.squad.as_ref().expect("a squad").mates[0].at();
+    assert!(first[0] < 196.);
+    for _ in 0..180 {
+        run.t += crate::tick::DT;
+        run.lead_squad(false, crate::tick::DT);
+    }
+    let squad = run.squad.as_ref().expect("a squad");
+    let other = &squad.mates[1];
+    assert_eq!(squad.mates[0].at(), first);
+    assert!(other.at()[0] <= 196., "{:?}", other.at());
+    assert!(matches!(other.order, Order::Hold([x, ..]) if x <= 196.));
+}
+
+#[test]
+fn changing_hands_outside_keeps_the_clock_until_the_soldier_walks_back_in() {
+    let mut run = two_commanders();
+    let idle = crate::Input { held: crate::events::Held::default(), look: None, acts: Vec::new() };
+    let together = [Some(&idle), Some(&idle), None, None];
+    let away = [Some(&idle), None, None, None];
+    run.tick_company(together);
+    run.seen_by(1, |guest| (guest.player.x, guest.player.z) = (199., 140.));
+    for _ in 0..60 {
+        run.tick_company(together);
+    }
+    let ticks = |run: &mut Run| run.seen_by(1, |guest| guest.service.beyond);
+    assert_eq!(ticks(&mut run), 60);
+    run.tick_company(away);
+    assert_eq!(ticks(&mut run), 61);
+    run.tick_company(together);
+    assert_eq!(ticks(&mut run), 62);
+    for _ in 0..90 {
+        run.tick_company(away);
+    }
+    assert!(run.seen_by(1, |guest| guest.player.x < 196. && !guest.fallen()));
+    assert_eq!(ticks(&mut run), 0);
+}
+
+#[test]
+fn disconnecting_at_the_last_tick_does_not_buy_more_time() {
+    let mut run = two_commanders();
+    let idle = crate::Input { held: crate::events::Held::default(), look: None, acts: Vec::new() };
+    let together = [Some(&idle), Some(&idle), None, None];
+    run.tick_company(together);
+    run.seen_by(1, |guest| (guest.player.x, guest.player.z) = (199., 140.));
+    for _ in 0..599 {
+        run.tick_company(together);
+    }
+    assert_eq!(run.seen_by(1, |guest| guest.service.beyond), 599);
+    run.tick_company([Some(&idle), None, None, None]);
+    assert!(run.seen_by(1, |guest| guest.fallen() && guest.player.x < 196.));
+}

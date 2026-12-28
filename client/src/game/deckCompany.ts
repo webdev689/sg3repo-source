@@ -89,6 +89,9 @@ export const hosted = (profile: Profile, flown: Flown): Profile =>
   }) as Profile;
 
 export class DeckCompany {
+  set glyph(id: number) {
+    this.link.glyph = id;
+  }
   private readonly link: CourtLink;
   private readonly clock: Clock;
   private readonly social: Friends;
@@ -113,7 +116,7 @@ export class DeckCompany {
   }
 
   /** Each frame: where the commander stands on the deck and as whom, `still` behind a menu; `place` null off it. */
-  frame(place: Place | null, who: Pick<MissionFile, 'look' | 'title'>, still: boolean): void {
+  frame(place: Place | null, who: Pick<MissionFile, 'look' | 'title'>, still: boolean, busy = false): void {
     const company = this.social.ties?.company ?? null;
     const leader = company && (company.leader ?? '');
     if (leader !== this.leader) {
@@ -137,7 +140,7 @@ export class DeckCompany {
       look: who.look,
       title: who.title ?? noTitle,
     });
-    this.link.frame(still);
+    this.link.frame(still || busy, busy);
     this.flown = this.link.vessel ?? this.flown;
     // The room let the player go, or the link dropped: whether they are still in the Company is read now, as its
     // vessel is theirs to see only while they are.
@@ -239,6 +242,7 @@ export class DeckCompany {
     touch: boolean,
     avoid: readonly Box[] = [],
     outside: (eye: View['eye']) => readonly CommanderPresence[] = () => [],
+    steady = false,
   ): void {
     if (!this.onDeck || !this.seen) return;
     const { view, figures } = this.seen;
@@ -248,6 +252,7 @@ export class DeckCompany {
     this.plates.draw(ctx, screen.width, screen.height, view, [], people, this.link.selfId, this.seconds, {
       safe: screen.safe,
       touch,
+      steady,
       avoid,
     });
   }

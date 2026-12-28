@@ -3,6 +3,7 @@ import type { InputEvent } from '../platform/input.ts';
 import type { ConquestPass } from '../gpu/conquestPass.ts';
 import type { Campaign, ChartState, Landing, Topology } from './conquestTypes.ts';
 import { ChartPaint, type Atlas } from './conquestPaint.ts';
+import { ChartMotion, overlay } from './conquestMotion.ts';
 import { ChartPointer } from './conquestPointer.ts';
 import { Navigation, initial } from './conquestInput.ts';
 import { drawHud, layout } from './conquestHud.ts';
@@ -26,6 +27,7 @@ function viewport(size: View) {
 // panel. The mission owns movement, profile and orbit throughout inspection.
 export class Conquest {
   private cursor = new ChartPointer();
+  private motion = new ChartMotion();
   private readonly navigation: Navigation;
   private readonly paint: ChartPaint;
   private readonly pass: ConquestPass;
@@ -99,6 +101,7 @@ export class Conquest {
     this.locate(planet);
     this.navigation.state.guest = guest;
     this.cursor = new ChartPointer();
+    this.motion = new ChartMotion();
     this.navigation.resume();
     this.last = null;
     this.previous = null;
@@ -134,36 +137,52 @@ export class Conquest {
     return navigation.closed;
   }
 
-  private compose(size: View, reduced: boolean) {
+  private compose(size: View, reduced: boolean, present = false) {
     this.previous = size;
     const { navigation, paint } = this;
     const state = reduced ? { ...navigation.state, time: 2.25 } : navigation.state;
     const { width, height } = viewport(size);
-    const report = state.modal === 'fleets' ? drawFleets : state.modal === 'council' ? drawCouncil : null;
-    const { stage, brief } = layout(width, height, !!report);
+    // Rebuilding hit targets between input events must never start an animation.
+    const sweep = present && this.motion.frame(state, width, height, reduced);
+    const { stage } = layout(width, height, state.modal === 'fleets' || state.modal === 'council');
     paint.begin(size, stage, state.yaw);
-    if (report) {
-      navigation.scrollMax = 0;
-      report(paint, state, width, height, stage, brief);
-      return;
-    }
-    paint.clip(stage);
-    if (state.level < 2) drawTable(paint, state, stage);
-    else drawOrbit(paint, state, stage);
-    paint.clip(null);
-    const { limit, page } = drawHud(
-      paint,
-      state.modal ? { ...state, scroll: navigation.briefScroll } : state,
-      width,
-      height,
-    );
-    navigation.briefPage = page;
-    navigation.scrollMax = state.modal ? drawMenus(paint, state, width, height) : limit;
+    const chart = (view: ChartState) => {
+      const report = view.modal === 'fleets' ? drawFleets : view.modal === 'council' ? drawCouncil : null;
+      const { stage, brief } = layout(width, height, !!report);
+      if (report) {
+        report(paint, view, width, height, stage, brief);
+        return { limit: 0, page: navigation.briefPage };
+      }
+      paint.clip(stage);
+      if (view.level < 2) drawTable(paint, view, stage);
+      else drawOrbit(paint, view, stage);
+      paint.clip(null);
+      return drawHud(paint, view.modal ? { ...view, scroll: navigation.briefScroll } : view, width, height);
+    };
+    // The directory, map key and war log are overlays. Their base is drawn
+    // only once, including when the keyboard opens or the directory closes.
+    const layers = sweep && (overlay(state) || overlay(sweep.old));
+    const brief = sweep && !layers ? paint.band(...sweep.current, true, () => chart(state)) : chart(state);
+    navigation.briefPage = brief.page;
+    const menu = () => drawMenus(paint, state, width, height);
+    navigation.scrollMax = overlay(state) ? (sweep ? paint.band(...sweep.current, true, menu) : menu()) : brief.limit;
     navigation.state.scroll = Math.min(navigation.state.scroll, navigation.scrollMax);
+    if (sweep) {
+      const { old, previous } = sweep;
+      if (overlay(old)) paint.band(...previous, false, () => drawMenus(paint, old, width, height));
+      else if (!layers) paint.band(...previous, false, () => chart(old));
+      // The lit leading edge separates two chart levels during the scan.
+      const { edge } = sweep;
+      if (edge > 1 && edge < height - 1) {
+        paint.gradient(0, edge - 7, width, 7, kit.ice + '00', kit.ice + '3d');
+        paint.rect(0, edge, width, 1, kit.ice + 'bc');
+        paint.gradient(0, edge + 1, width, 5, kit.hard + '88', kit.hard + '00');
+      }
+    }
   }
 
   draw(target: GPUTexture, size: View, reduced: boolean, writes?: GPURenderPassTimestampWrites) {
-    this.compose(size, reduced);
+    this.compose(size, reduced, true);
     this.paint.submit(this.pass, target, writes);
   }
 

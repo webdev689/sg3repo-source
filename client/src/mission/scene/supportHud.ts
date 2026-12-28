@@ -1,4 +1,5 @@
 // A single channel strip leaves the crosshair, captions, equipment and touch controls free.
+import { fieldMotion } from '../hudMotion.ts';
 import { callClock } from '../ordnance/clock.ts';
 import { gold, rect, text, white } from './draw.ts';
 import { ctx, edge, field, g, near, prefs, run, touchMode } from './frame.ts';
@@ -13,6 +14,9 @@ const mint = '#79f2d6',
   hazard = '#ff8159';
 function marker(x: number, z: number, slot: number, crate: boolean, open: boolean) {
   const kinetic = slot === 3;
+  const visible = !crate || (!run.support?.crate?.near && run.aim <= 0.5);
+  const alpha = fieldMotion.marker(crate ? 'crate' : 'supportSpot', visible);
+  if (!alpha) return;
   const d = near(x, z);
   const tone = kinetic ? hazard : mint;
   const p = g.project(x, (field ? soil(x, z) : 0) + (crate ? 1.58 : 0.36), z);
@@ -34,6 +38,7 @@ function marker(x: number, z: number, slot: number, crate: boolean, open: boolea
   // Leave a clear vertical path for the carrier jets and the descending round.
   const inset = off || crate ? 0 : clamp(px - lo, 0, 76);
   ctx.save();
+  if (!kinetic) ctx.globalAlpha *= alpha;
   ctx.translate(px - inset, py);
   rect(-43, -10, 86, 19, '#07131eef');
   rect(-43, -10, 2, 19, tone);
@@ -90,8 +95,8 @@ export function supportHud(open = false, orbitalWrist = 0) {
   const strike = strikesRead() && !(elapsed !== null && danger);
   // What is marked in the world comes first, so that a strike's warning lies over it.
   if (target && !strike) marker(target.x, target.z, slot, false, open);
-  else if (crate && !crate.near && run.aim <= 0.5) marker(crate.x, crate.z, 2, true, open);
-  const warned = strikeWarnings(strike && !open);
+  else if (crate) marker(crate.x, crate.z, 2, true, open);
+  const warned = strikeWarnings(strike, open);
   if (strike) return strikeHud(open, orbitalWrist, warned);
   const relay = stageOf(run.step).relay && s?.available[3];
   const calls = fieldCalls(run.step) || relay || s?.selected === 4;
@@ -107,16 +112,23 @@ export function supportHud(open = false, orbitalWrist = 0) {
     : s?.available[slot - 1]
       ? 'READY'
       : 'WAIT';
-  ctx.save();
-  ctx.translate(384 + edge.x, 343 + edge.b);
-  rect(-115, 0, 230, 19, danger ? '#39151aef' : '#07121df0');
-  rect(-115, 0, 2, 19, tint);
-  rect(-111, 2, 48, 14, danger ? '#792923' : '#243840');
-  text(cue.detail, -87, 12.5, 8.8, tint, 'center');
-  text(caption, -56, 12.7, 10, white, 'left', 'Space');
-  text(right, 106, 12.5, 9.5, tint, 'right');
-  if (inFlight) rect(-113, 17, 228 * clamp(1 - remaining / callClock.impact), 2, tint);
-  ctx.restore();
+  const message = () => {
+    ctx.save();
+    ctx.translate(384 + edge.x, 343 + edge.b);
+    rect(-115, 0, 230, 19, danger ? '#39151aef' : '#07121df0');
+    rect(-115, 0, 2, 19, tint);
+    rect(-111, 2, 48, 14, danger ? '#792923' : '#243840');
+    text(cue.detail, -87, 12.5, 8.8, tint, 'center');
+    text(caption, -56, 12.7, 10, white, 'left', 'Space');
+    text(right, 106, 12.5, 9.5, tint, 'right');
+    if (inFlight) rect(-113, 17, 228 * clamp(1 - remaining / callClock.impact), 2, tint);
+    ctx.restore();
+  };
+  if (danger) {
+    // Never dim an impact warning or keep one after the soldier is clear.
+    fieldMotion.forget('support');
+    message();
+  } else fieldMotion.draw(ctx, 'support', message, 5);
   if (inFlight && target && danger) {
     // Stay visible if the player has turned away from the planted beacon.
     const yaw = angle(atan2(target.x - run.p.x, run.p.z - target.z) - run.p.yaw);

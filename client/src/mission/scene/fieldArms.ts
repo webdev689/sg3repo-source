@@ -1,6 +1,7 @@
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { selectUtility } from '../arms/fieldUtility.ts';
 import type { Identity } from '../arms/hud.ts';
+import { fieldMotion } from '../hudMotion.ts';
 import { fieldBuffs } from '../arms/weaponBuffs.ts';
 import { rankForService } from '../arms/soldierRank.ts';
 import { Arms, Crew } from './elsewhere.ts';
@@ -22,5 +23,9 @@ export function pilot(): Identity {
 export function drawFieldArms(state: WeaponState, orbitalWrist = 0) {
   const slot = run.dead ? undefined : run.utility;
   selectUtility(slot);
-  Arms.draw(ctx, orbitalWrist ? { ...state, orbitalWrist } : state, edge, pilot(), fieldBuffs(run, touchMode), slot);
+  const buffs = state.gun ? fieldBuffs(run, touchMode) : undefined;
+  // The boost gauge immediately reclaims the empty effect row. A switch of weapons
+  // also invalidates the previous gun's timers, even when the row is left clear.
+  if (!buffs && (profile.boostPack || state.gun !== run.weaponEffects?.weapon)) fieldMotion.forget('buffs');
+  Arms.draw(ctx, orbitalWrist ? { ...state, orbitalWrist } : state, edge, pilot(), buffs, slot);
 }

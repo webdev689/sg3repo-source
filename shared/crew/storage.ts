@@ -10,6 +10,7 @@ import {
   isStock,
   isSupplyKind,
   moveCargo,
+  materialLimit,
   salvage,
   type SupplyKind,
   validGrid,
@@ -206,7 +207,13 @@ export function handleCargo(crew: Roster, shown: Storage, id: string, order: Car
   const item = grid.items.find((entry) => entry.id === order.item);
   if (!item) throw Error('That item is no longer here.');
   if (action === 'move') {
-    const moved = !equipped && permitted(order.to) && moveCargo(shown, order);
+    const moved =
+      !equipped &&
+      permitted(order.to) &&
+      moveCargo(shown, order, () => {
+        crew.itemSerial = (crew.itemSerial ?? 0) + 1;
+        return 'i' + crew.itemSerial.toString(36);
+      });
     if (!moved) throw Error('Make room there first.');
     saveGrids(crew, moved);
     return;
@@ -253,6 +260,40 @@ export function stacksOf(grids: Storage): Cargo {
     return cells.map((stack, cell) => ({ ...stack, cell }));
   });
 }
+/** Fill compatible cells in order. The workshop and a returning mission use the same per-cell
+ * limits. Only the vessel can open a new rack, and the caller commits the serial on success. */
+export function stowStock(
+  grids: Storage,
+  to: string,
+  { item: kind, tier, count }: Pick<Stack, 'item' | 'tier' | 'count'>,
+  locked: boolean,
+  serial: number,
+) {
+  const dest = grids[to]!;
+  const limit = to === vessel ? STACK_MOST : (materialLimit({ kind, tier }) ?? STACK_MOST);
+  let more = count;
+  const slots = dest.items.map((item) => {
+    if (!more || item.count >= limit || item.kind !== kind || item.tier !== tier || !!item.locked !== locked)
+      return item;
+    const take = Math.min(more, limit - item.count);
+    more -= take;
+    return { ...item, count: item.count + take };
+  });
+  grids[to] = { ...dest, items: slots };
+  while (more) {
+    const count = Math.min(more, limit);
+    const loose = { id: 'i' + (++serial).toString(36), kind, tier, count, ...(locked && { locked }) };
+    if (to === vessel) loadAboard(grids, loose);
+    else {
+      const slot = firstFit(grids[to], loose);
+      if (!slot) throw Error('Make room there first.');
+      slots.push(slot);
+    }
+    more -= count;
+  }
+  return serial;
+}
+
 /** Sends some of a stack from one hold to another, onto what is there of the same, locked as it is. */
 export function transfer(crew: Roster, from: Address, to: string, units?: number) {
   const grids = { ...storageOf(crew) };
@@ -264,28 +305,16 @@ export function transfer(crew: Roster, from: Address, to: string, units?: number
   const { item: kind, tier, locked } = stack;
   const same = (item: CargoItem) => item.kind === kind && item.tier === tier && !item.locked === !locked;
   let left = moving;
+  let serial = crew.itemSerial ?? 0;
   const items = grids[from.hold]!.items.map((item) => {
-    if (!same(item)) return item;
+    if (!left || !same(item)) return item;
     const taken = Math.min(left, item.count);
+    serial = stowStock(grids, to, { ...stack, count: taken }, !!item.locked, serial);
     left -= taken;
     return { ...item, count: item.count - taken };
   });
   grids[from.hold] = { ...grids[from.hold]!, items: items.filter(({ count }) => count) };
-  const dest = grids[to]!;
-  const there = dest.items.find((item) => same(item) && item.count + moving <= STACK_MOST);
-  if (there) {
-    const more = dest.items.map((item) => (item === there ? { ...item, count: item.count + moving } : item));
-    grids[to] = { ...dest, items: more };
-  } else {
-    crew.itemSerial = (crew.itemSerial ?? 0) + 1;
-    const loose = { id: 'i' + crew.itemSerial.toString(36), kind, tier, count: moving, ...(locked && { locked }) };
-    if (to === vessel) loadAboard(grids, loose);
-    else {
-      const slot = firstFit(dest, loose);
-      if (!slot) throw Error('Make room there first.');
-      grids[to] = { ...dest, items: [...dest.items, slot] };
-    }
-  }
+  if (serial !== (crew.itemSerial ?? 0)) crew.itemSerial = serial;
   saveGrids(crew, grids);
 }
 

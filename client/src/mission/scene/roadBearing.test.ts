@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { gearPosition, gearRow } from '../arms/hud.ts';
 import type { Run } from '../run.ts';
 import { approach } from '../field/pantherDrive.ts';
 import { pantherLine } from '../../platform/panthers.ts';
 import { roadBearing, roadCall, transmatGuide } from './guidance.ts';
+import { navigation } from './compass.ts';
 import { orders } from './watchOrders.ts';
 import { edges, REF_SCREEN, screenOf } from './screen.ts';
+import { unitOrigin, projection } from '../wrist.ts';
+import { wristFeedBounds } from './pickups.ts';
 import { setFrame, type Frame } from './frame.ts';
 
 test('the pilot west of the ring sees the lead cross left to right, not a pointer to a parked vehicle', () => {
@@ -57,11 +61,14 @@ registerHooks({
           }
         : next(specifier, context),
 });
-const { hud } = await import('./hud.ts');
+const { hud, returnWarning } = await import('./hud.ts');
+const { strikeBottom } = await import('./strikeHud.ts');
 
 function fieldCanvas() {
   const labels: string[] = [];
   const hints: string[] = [];
+  const bracket = gearPosition(edges(REF_SCREEN), true);
+  let brackets = 0;
   const turns: number[] = [];
   const origins: number[][] = [];
   const ctx = {
@@ -77,7 +84,9 @@ function fieldCanvas() {
     createLinearGradient: () => ({ addColorStop() {} }),
     save() {},
     restore() {},
-    fillRect() {},
+    fillRect(x: number, y: number, w: number, h: number) {
+      if (x === bracket.x - 3 && y === bracket.y - 1 && w === 2 && h === gearRow.height + 2) brackets++;
+    },
     beginPath() {},
     closePath() {},
     stroke() {},
@@ -87,18 +96,29 @@ function fieldCanvas() {
     scale() {},
     arc() {},
   };
-  return { ctx, labels, hints, turns, origins };
+  return { ctx, labels, hints, turns, origins, brackets: () => brackets };
 }
 
-test('approaching breakables leaves the hint line clear until a weapon is available', () => {
+test('the two intro seals teach the throw and yield the prompt to real mounts', () => {
   const supply = { x: -1.65, z: 304 };
   const sealed = { supply, broken: -1, slots: [], near: -1, taken: -1 };
   const weapon = { foundry: 'Jovian', weapon: 'Horizon', variant: 0, sight: 1, x: -2.92, z: 298.2 } as const;
   const wall = { kind: 'frag', x: -21, z: 196, w: 1.45, d: 5.2, high: 4.83, broken: -1 } as const;
   for (const mode of ['keyboard', 'pad', 'touch']) {
-    const { ctx, hints } = fieldCanvas();
+    const { ctx, hints, labels, brackets } = fieldCanvas();
     const p = { x: 0, z: 306, yaw: 0, hp: 100, stam: 100 };
-    const run = { step: 'search', age: 80, p, walls: [], ammo: {}, host: [], sites: [], fx: [], cover: [] };
+    const run = {
+      step: 'search',
+      action: 'idle',
+      age: 80,
+      p,
+      walls: [],
+      ammo: {},
+      host: [],
+      sites: [],
+      fx: [],
+      cover: [],
+    };
     const frame = {
       ctx,
       screen: REF_SCREEN,
@@ -107,20 +127,97 @@ test('approaching breakables leaves the hint line clear until a weapon is availa
       profile: { look: { skin: 1 } },
       prefs: {},
     };
-    function draw(state: Pick<Run, 'frags' | 'rack'> & Partial<Pick<Run, 'walls' | 'step'>> & { p?: typeof p }) {
+    function draw(
+      state: Pick<Run, 'frags' | 'rack'> &
+        Partial<Pick<Run, 'walls' | 'step' | 'action' | 'canFrag'>> & { p?: typeof p },
+    ) {
       setFrame({ ...frame, run: { ...run, ...state } } as unknown as Frame);
       hud();
     }
-    for (const frags of [0, 1]) draw({ frags, rack: sealed });
-    for (const x of [-16, -18]) {
-      draw({ step: 'breach', frags: 1, p: { ...p, x, z: 196, yaw: -Math.PI / 2 }, walls: [wall] });
-    }
-    assert.equal(hints.length, 0, mode + ' drew ' + hints.join(', '));
+    const key = mode === 'touch' ? 'THROW' : mode === 'pad' ? 'RB' : 'G';
+    draw({ frags: 0, rack: sealed });
+    assert.match(hints.pop()!, /case for a frag grenade/);
+    assert.equal(brackets(), 0);
+    draw({ frags: 1, rack: sealed });
+    assert.equal(brackets(), 1);
+    assert.match(hints.pop()!, /grenade at the cracked weld/);
+    assert.ok(labels.includes(key));
+    labels.length = 0;
+    const west = { step: 'breach' as const, frags: 1, p: { ...p, x: -14, z: 196, yaw: -Math.PI / 2 }, walls: [wall] };
+    draw(west);
+    assert.equal(brackets(), 2);
+    assert.match(hints.pop()!, /grenade at the orange X/);
+    assert.ok(labels.includes(key));
+    draw({ ...west, p: { ...west.p, x: -18 } });
+    assert.match(labels.join(' '), /Back up to the yellow line/);
+    hints.length = 0;
+    labels.length = 0;
+    draw({ ...west, canFrag: false });
+    assert.ok(!labels.includes(key));
+    assert.equal(brackets(), 2);
+    draw({ ...west, action: 'frag', canFrag: false });
+    assert.equal(hints.length, 0);
+    draw({ ...west, action: 'frag', canFrag: false, p: { ...west.p, x: -16 } });
+    assert.deepEqual(hints.splice(0), ['Back up! Live grenade.']);
+    draw({ ...west, walls: [{ ...wall, broken: 0 }] });
+    assert.equal(hints.length, 0);
+    assert.equal(brackets(), 2);
     // The same HUD must still draw a real prompt when the room offers a weapon.
     draw({ frags: 0, p: { ...p, x: -2, z: 298 }, rack: { ...sealed, broken: 2, near: 0, slots: [weapon] } });
     assert.equal(hints.length, 1, mode);
     assert.match(hints[0]!, /Take Horizon/);
   }
+});
+
+test('the wrist and the field hint send a pilot who backed away to the marked drop lane', () => {
+  for (const [z, outside] of [
+    [-44, true],
+    [-47.25, false],
+    [-52.9, false],
+  ] as const) {
+    const { ctx, hints } = fieldCanvas();
+    const p = { x: 0, z, yaw: 0, hp: 100, stam: 100 };
+    const run = { step: 'throw', age: 20, p, walls: [], ammo: {}, host: [], sites: [], fx: [], cover: [] };
+    setFrame({ run, ctx, screen: REF_SCREEN, profile: { look: { skin: 1 } }, prefs: {} } as unknown as Frame);
+    hud();
+    const [order, stops, action] = orders();
+    assert.equal(stops[0]!.z, -50);
+    assert.equal(order, outside ? 'Reach the drop zone' : 'Call the Gatling');
+    assert.deepEqual(hints, outside ? [action] : []);
+  }
+});
+
+test('backtracking keeps the next bend on both instruments until the vault, then leads through the airlock', () => {
+  const p = { x: 5, z: 49, yaw: 0 };
+  const run = { step: 'vault', age: 10, p, walls: [], host: [], sites: [], cover: [] } as unknown as Run;
+  setFrame({ run, screen: REF_SCREEN, profile: {} } as unknown as Frame);
+  const target = () => orders()[1][0]!;
+  const compass = () => navigation(run).waypoints[0]!;
+  assert.deepEqual(target().path.slice(0, 2), [
+    [5, 44],
+    [-4, 34],
+  ]);
+  assert.deepEqual(target().path.at(-1), [0, -55]);
+  assert.equal(compass().bearing, 0);
+  assert.equal(compass().distance, Math.ceil(target().distance));
+
+  run.step = 'throw';
+  p.x = 0;
+  p.z = -44.97;
+  assert.deepEqual(target().path[0], [0, -45]);
+  p.z = -45.15;
+  assert.equal(compass().bearing, 0, 'no backward pin after walking past a bend');
+  assert.deepEqual(target().path[0], [0, -48]);
+
+  run.step = 'exit';
+  p.x = 7;
+  p.z = -79;
+  assert.deepEqual(target().path[0], [1.9, -79.74]);
+  assert.equal(compass().bearing, Math.atan2(1.9 - p.x, p.z + 79.74));
+  p.x = 0;
+  p.z = -84.7;
+  assert.ok(target().z < -85.1 && target().z >= -86);
+  assert.equal(compass().bearing, 0, 'keep walking until the room triggers the exit');
 });
 
 test('one needle inside the wave rail, with no world projection, even facing away on a notched phone', () => {
@@ -163,4 +260,44 @@ test('one needle inside the wave rail, with no world projection, even facing awa
   assert.ok(labels.some((s) => s.includes('WAVE 03')));
   assert.ok(labels.includes('2 S'));
   assert.ok(!labels.some((s) => s.includes('PANTHERS')));
+});
+
+test('the return arrow follows the camera on foot and the soldier on the wrist, clear of the sights', () => {
+  const phone = screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] });
+  const notched = { width: 768, height: 432, safe: [10, 50, 35, 22] as const };
+  const tablet = screenOf({ width: 1024, height: 768, ratio: 1 });
+  const wide = screenOf({ width: 3440, height: 1440, ratio: 1 });
+  for (const screen of [REF_SCREEN, phone, notched, tablet, wide]) {
+    for (const wrist of [true, false]) {
+      const { ctx, labels, turns, origins } = fieldCanvas();
+      const edge = edges(screen);
+      const p = { hp: 100, yaw: Math.PI / 2 };
+      const clock = { left: 9.98, span: 10, bearing: Math.PI / 2 };
+      const run = { p, returnToArea: clock, works: [{}] };
+      const frame = {
+        ctx,
+        screen,
+        run,
+        g: { cam: { yaw: 0 } },
+        touchMode: screen === phone || screen === notched,
+        padMode: screen === wide,
+      };
+      setFrame(frame as unknown as Frame);
+      returnWarning(wrist);
+      assert.deepEqual(turns, [wrist ? 0 : Math.PI / 2]);
+      assert.ok(labels.includes('Return to mission area') && labels.includes('10 s'));
+      const top = origins[0]![1]!;
+      if (wrist) {
+        const [, y] = unitOrigin(edge);
+        const feed = wristFeedBounds(edge);
+        assert.ok(top >= y + projection.bottom + 5 && top + 34 < 432 + edge.b);
+        // The reading and final padding extend 5 + 9 + 24 + 10 pixels past the arrow's pivot.
+        assert.ok(origins[0]![0]! + origins[1]![0]! + 48 < feed.right - feed.width * feed.scale);
+      } else assert.ok(top > strikeBottom() && top + 34 < 216 + edge.y);
+      labels.length = 0;
+      p.hp = 0;
+      returnWarning(wrist);
+      assert.equal(labels.length, 0);
+    }
+  }
 });

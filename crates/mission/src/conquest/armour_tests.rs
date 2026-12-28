@@ -275,7 +275,9 @@ fn a_meerkats_shell_goes_where_whoever_it_is_after_was_and_its_breech_is_open_af
 #[test]
 fn a_commander_takes_a_gun_drives_and_gets_out_beside_it() {
     let (mut run, id) = with(Frame::Panther, Side::Ours, 30.);
+    run.harm(Cause::Gunfire, 0., 0., 10.);
     manned(&mut run, id);
+    assert!(run.incoming.is_empty() && run.from.is_none(), "a wound is not hull damage");
     let from = car(&run, id);
     quiet(&mut run, 3., Held { z: 1., interact: false, ..USE });
     assert!(from.local(car(&run, id).x, car(&run, id).z)[1] > 12., "W drives it on");
@@ -416,6 +418,8 @@ fn a_commander_in_a_vehicle_that_is_destroyed_is_thrown_out_hurt_and_alive() {
     });
     assert!(run.gunner.is_none() && !run.fallen());
     assert!((run.player.hp - LEFT).abs() < 1e-9);
+    assert_eq!(run.incoming.len(), 1, "only the ejection hurt the soldier");
+    assert_eq!(run.incoming[0].loss, 30. - LEFT);
 }
 
 #[test]
@@ -577,19 +581,6 @@ fn tracks_pivot_in_place_and_the_squad_climbs_out_only_after_braking() {
     quiet(&mut run, 1., Held { brake: true, ..Held::default() });
     quiet(&mut run, 0.6, USE);
     assert!(run.gunner.is_none());
-}
-
-#[test]
-fn field_vehicles_cannot_pass_through_intact_buildings_or_the_edge() {
-    let (mut run, id) = range(Frame::Panther, true);
-    manned(&mut run, id);
-    quiet(&mut run, 5., Held { z: 1., ..Held::default() });
-    let stopped = car(&run, id);
-    assert!(stopped.z > 158. && stopped.z < 162., "stopped at {}", stopped.z);
-    assert!(crew(&run, id).gear.expect("detached running gear").condition.sides[0] > 0.);
-    quiet(&mut run, 31., Held { z: -1., ..Held::default() });
-    let edge = car(&run, id);
-    assert!(edge.z > 349. && edge.z + edge.frame.size()[2] <= 354.001, "edge at {}", edge.z);
 }
 
 #[test]
@@ -762,6 +753,8 @@ fn a_clear_pad_facing_a_wall_is_not_a_departure_route() {
 mod empty;
 #[path = "mastiff_tests.rs"]
 mod mastiff;
+#[path = "perimeter_tests.rs"]
+mod perimeter;
 
 #[test]
 fn a_hidden_section_does_not_screen_a_visible_flanker_from_the_gunner() {

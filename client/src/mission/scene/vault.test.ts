@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import type { Host } from '../run.ts';
+import { beginFieldMotion, fieldMotion } from '../hudMotion.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN } from './screen.ts';
 
@@ -63,4 +64,33 @@ test('the shadow of the name over the boss’s meter is blurred once for the fig
   assert.deepEqual(frame(), []);
   assert.deepEqual(frame(0.5), [6]);
   assert.deepEqual(frame(0.5), [6]);
+});
+
+test('returning from the wrist gives an active dodge warning full contrast immediately', () => {
+  const p = { x: 0, z: -60, yaw: 0, stam: 50 };
+  const volley = { phase: 3, radius: 1, start: 64, finish: 65.25, tracks: [[p, p]] };
+  const boss = {
+    kind: 'bulwark',
+    hp: 80,
+    full: 120,
+    mask: 0,
+    parts: [40, 40, 40],
+    wind: true,
+    volley,
+  } as unknown as Host;
+  const frame = {
+    run: { t: 65, step: 'boss', p, host: [boss], brood: [] },
+    ctx: pen(1536, 864),
+    prefs: { steady: false },
+    screen: REF_SCREEN,
+  } as unknown as Frame;
+  const warnings: number[] = [];
+  frame.ctx.fillText = (word) => {
+    if (word === 'LOW WAVE') warnings.push(frame.ctx.globalAlpha);
+  };
+  setFrame(frame);
+  beginFieldMotion(frame);
+  Vault.fight(boss);
+  fieldMotion.end();
+  assert.deepEqual(warnings, [1]);
 });

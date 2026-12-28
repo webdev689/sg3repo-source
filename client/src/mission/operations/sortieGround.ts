@@ -27,7 +27,7 @@ export interface SortieGround extends MissionGround {
   readonly drop: XZ;
 }
 
-/** The edge of a mission over open country, as `Samples.land` takes it. */
+/** The edge of a mission over open country, as `Samples.survey` takes it. */
 export const roundEdge = (centre: XZ) =>
   Array.from({ length: sides }, (_, n) => {
     const turn = (n * 2 * Math.PI) / sides,
@@ -61,13 +61,12 @@ export function sortieGround(survey: SortiePlan, seed: number, drop: XZ): Sortie
   return {
     region,
     field,
-    parts,
     plan,
     drop,
     facing,
     positions: posts,
     works: { region, posts, outposts, parts, key: [seed, level, field.ours, field.region, drop.x, drop.z].join('-') },
-    land: ground.land(roundEdge(centre), parts, foundations(ground, outposts)),
+    ...ground.survey(roundEdge(centre), parts, foundations(ground, outposts)),
     orders: fieldOrders(out, field, posts),
   };
 }

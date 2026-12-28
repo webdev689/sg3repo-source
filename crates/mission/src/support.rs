@@ -158,7 +158,7 @@ impl Run {
         let delay = self.cooldowns();
         [
             // The practice range offers the heavy weapon's drop again once the first has landed.
-            self.stage.heavy || self.profile.drill && self.stage.heavy_landed,
+            self.stage.heavy && self.in_drop_lane() || self.profile.drill && self.stage.heavy_landed,
             // On a mission's land a crate left behind would keep a soldier from ever calling another, so a new one
             // takes its place.
             field && delay[1] == 0. && (support.supplies.is_none() || support.had(self.seat) || self.land.is_some()),
@@ -350,7 +350,9 @@ impl Run {
     pub(crate) fn advance_beacon(&mut self, dt: f64, prev: f64) {
         // An uncommitted indoor cast loses its link when leaving the bay. A launched
         // beacon still resolves even if the caller moves out of range.
-        if self.support.selected == BOOST && self.stage.relay && !self.in_relay() {
+        if self.support.selected == BOOST && self.stage.relay && !self.in_relay()
+            || self.support.selected == GATLING && self.stage.heavy && !self.in_drop_lane()
+        {
             self.disarm();
         }
         if let Some(impact) = &mut self.support.impact {

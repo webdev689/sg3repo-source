@@ -2,6 +2,8 @@
 // Squad tab, who needs them and where, what use does for whoever lies in reach, and what a fallen player waits for.
 // It keeps to the left edge under the player's own plate, as the vessel's calls keep to the right. The words are
 // stand-ins.
+import { fieldMotion } from '../hudMotion.ts';
+import { uiEnvelope } from '../../platform/uiMotion.ts';
 import { memberIdentity } from '../../platform/fieldIdentity.ts';
 import type { SquadLine, SquadOrder, SquadState } from '../../rules/squad.ts';
 import { keycap, type InputMode } from '../arms/hud.ts';
@@ -9,7 +11,7 @@ import { C, clamp, type Signal } from '../arms/painter.ts';
 import { pairedAction, reviveSeconds } from '../recovery.ts';
 import type { Run } from '../run.ts';
 import { stance } from '../squad.ts';
-import { ctx, edge, g, near } from './frame.ts';
+import { ctx, edge, g, near, prefs } from './frame.ts';
 import { fieldPen } from './gear.ts';
 import { relief } from './level.ts';
 import { chevron } from './quickOrbitals.ts';
@@ -142,51 +144,59 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   const { said } = squad;
-  squad.mates.forEach((mate, i) => {
-    const y = at.top + i * row,
-      { slot, p, fall } = mate;
-    const tint = fall ? C.blood : squadTint,
-      pointed = squad.pointed === slot && !squad.fall;
-    bevel(at.left, y, wide, row - 1, 3, pointed ? C.ice : C.ink, C.glass);
-    // A commander has a mark of rank by their name, and a crew's soldier a plain bar.
-    if (commander(mate)) mask(at.left + 1, y + 4, rank, tint);
-    else box(at.left + 2, y + 3, 2, row - 7, tint);
-    text(callOf(run, slot).slice(0, 11), at.left + 8, y + 4, pointed ? C.hot : C.ice);
-    if (said?.slot === slot && run.t - said.born < says) {
-      ctx.font = '9px Space, sans-serif';
-      [ctx.textAlign, ctx.textBaseline, ctx.fillStyle] = ['left', 'alphabetic', C.hot];
-      ctx.fillText(barks[said.what], at.left + 80, y + 10, wide - 86);
-      return;
+  const led = commands(run);
+  const { left, tab, height, half } = at;
+  fieldMotion.draw(ctx, 'squad', () => {
+    squad.mates.forEach((mate, i) => {
+      const y = at.top + i * row,
+        { slot, p, fall } = mate;
+      const tint = fall ? C.blood : squadTint,
+        pointed = squad.pointed === slot && !squad.fall;
+      bevel(at.left, y, wide, row - 1, 3, pointed ? C.ice : C.ink, C.glass);
+      // A commander has a mark of rank by their name, and a crew's soldier a plain bar.
+      if (commander(mate)) mask(at.left + 1, y + 4, rank, tint);
+      else box(at.left + 2, y + 3, 2, row - 7, tint);
+      text(callOf(run, slot).slice(0, 11), at.left + 8, y + 4, pointed ? C.hot : C.ice);
+      if (said?.slot === slot && run.t - said.born < says) {
+        const age = run.t - said.born;
+        ctx.save();
+        ctx.globalAlpha *= uiEnvelope(age, says - age, prefs.steady);
+        ctx.font = '9px Space, sans-serif';
+        [ctx.textAlign, ctx.textBaseline, ctx.fillStyle] = ['left', 'alphabetic', C.hot];
+        ctx.fillText(barks[said.what], at.left + 80, y + 10, wide - 86);
+        ctx.restore();
+        return;
+      }
+      const helped = fall?.state === 'revive';
+      box(at.left + 80, y + 5, 72, 4, '#3a2a2c');
+      box(
+        at.left + 80,
+        y + 5,
+        72 * clamp(helped ? fall.age / reviveSeconds : p.hp / p.most),
+        4,
+        helped ? C.teal : C.blood,
+      );
+      text(state(run, mate), at.left + wide - 5, y + 4, fall ? C.warn : C.cloud, 1, 1);
+    });
+    // The revives are everyone's together, so they stand beside the tab and by nobody's name.
+    const beside = led ? left + half + 2 : left,
+      mid = tab + Math.floor(height / 2);
+    bevel(beside, tab, half, height, 4, C.ink, C.glass, true);
+    mask(beside + 8, mid - 3, cross, squad.charges ? C.teal : C.warn);
+    text('REVIVES', beside + 17, mid - 3, C.cloud);
+    text(String(squad.charges), beside + half - 7, mid - 3, squad.charges ? C.ice : C.warn, 1, 1);
+    if (led) {
+      const whom = squad.pointed === null ? 'TO ALL' : 'TO ' + callOf(run, squad.pointed).slice(0, 8);
+      bevel(left, tab, half, height, 4, C.ink, open ? '#112733f5' : C.glass, true);
+      box(left + 6, tab + 1, 25, 1, squadTint);
+      mask(left + 7, mid - 3, emblem, squadTint);
+      text(open ? whom : 'SQUAD', left + 21, mid - 3, C.ice);
+      if (touch) mask(left + half - 17, mid - 1, chevron(open), squadTint);
+      else keycap(pen, mode === 'pad' ? '↓' : 'T', left + half - 19, mid - 5, squadTint);
     }
-    const helped = fall?.state === 'revive';
-    box(at.left + 80, y + 5, 72, 4, '#3a2a2c');
-    box(
-      at.left + 80,
-      y + 5,
-      72 * clamp(helped ? fall.age / reviveSeconds : p.hp / p.most),
-      4,
-      helped ? C.teal : C.blood,
-    );
-    text(state(run, mate), at.left + wide - 5, y + 4, fall ? C.warn : C.cloud, 1, 1);
   });
-  // The revives are everyone's together, so they stand beside the tab and by nobody's name.
-  const led = commands(run),
-    { left, tab, height, half } = at,
-    beside = led ? left + half + 2 : left,
-    mid = tab + Math.floor(height / 2);
-  bevel(beside, tab, half, height, 4, C.ink, C.glass, true);
-  mask(beside + 8, mid - 3, cross, squad.charges ? C.teal : C.warn);
-  text('REVIVES', beside + 17, mid - 3, C.cloud);
-  text(String(squad.charges), beside + half - 7, mid - 3, squad.charges ? C.ice : C.warn, 1, 1);
-  if (led) {
-    const whom = squad.pointed === null ? 'TO ALL' : 'TO ' + callOf(run, squad.pointed).slice(0, 8);
-    bevel(left, tab, half, height, 4, C.ink, open ? '#112733f5' : C.glass, true);
-    box(left + 6, tab + 1, 25, 1, squadTint);
-    mask(left + 7, mid - 3, emblem, squadTint);
-    text(open ? whom : 'SQUAD', left + 21, mid - 3, C.ice);
-    if (touch) mask(left + half - 17, mid - 1, chevron(open), squadTint);
-    else keycap(pen, mode === 'pad' ? '↓' : 'T', left + half - 19, mid - 5, squadTint);
-    if (open)
+  if (led && open)
+    fieldMotion.draw(ctx, 'squadOrders', () =>
       orders.forEach((name, i) => {
         const x = left + (i % 2) * (half + 2),
           y = at.list + (i >> 1) * at.stride,
@@ -198,8 +208,8 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
         if (!touch)
           keycap(pen, mode === 'pad' ? buttons[i]! : String(i + 1), x + 4, line - 5, able ? C.ice : C.blue, 13);
         text(i === 3 ? aidOrder(squad.charges) : name, x + (touch ? 9 : 21), line - 3, able ? C.ice : C.blue);
-      });
-  }
+      }),
+    );
   ctx.restore();
 }
 
@@ -227,7 +237,8 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
     // Clear of the compass and the clock under it, however near they stand.
     const y = Math.max(head - above, edge.t + (Math.abs(x - 384 - edge.x) < 130 ? 84 : 12));
     ctx.save();
-    ctx.globalAlpha *= clamp(1.25 - near(p.x, p.z) / 90, 0.45, 1);
+    const room = Math.min(x - edge.l, 768 + edge.r - x, head - edge.t + 90, 432 + edge.b - head);
+    ctx.globalAlpha *= fieldMotion.marker('mate-' + slot, true, room) * clamp(1.25 - near(p.x, p.z) / 90, 0.45, 1);
     ctx.font = '9px Space, sans-serif';
     [ctx.textAlign, ctx.textBaseline] = ['center', 'alphabetic'];
     [ctx.lineJoin, ctx.lineWidth, ctx.strokeStyle, ctx.fillStyle] = [
@@ -282,31 +293,38 @@ export function drawSuccessors(signal: Signal, run: Run, mode: InputMode) {
     { box, text, bevel } = pen,
     { left, top, width, stride } = choice(edge, touch),
     center = left + width / 2;
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  [ctx.textAlign, ctx.textBaseline, ctx.lineJoin, ctx.lineWidth] = ['center', 'alphabetic', 'round', 4];
-  ctx.strokeStyle = '#050911c9';
-  for (const [line, font, y, ink] of [
-    ['LAST STAND', '26px Barlow, sans-serif', top - 25, C.hot],
-    ['Choose who fights on.', '12px Space, sans-serif', top - 9, C.ice],
-  ] as const) {
-    [ctx.font, ctx.fillStyle] = [font, ink];
-    ctx.strokeText(line, center, y);
-    ctx.fillText(line, center, y);
-  }
-  heirs.forEach(({ slot, p, armory, held }, i) => {
-    const y = top + i * stride,
-      tall = stride - 2,
-      mid = y + Math.floor(tall / 2);
-    bevel(left, y, width, tall, 4, C.ink, '#091420f5', true);
-    box(left + 6, y + 1, 25, 1, squadTint);
-    if (!touch) keycap(pen, mode === 'pad' ? buttons[i]! : String(i + 1), left + 7, mid - 5, held ? C.blue : C.ice);
-    const x = left + (touch ? 12 : 28);
-    text(callOf(run, slot).slice(0, 11), x, mid - 7, held ? C.cloud : C.ice);
-    // Another commander's own soldier is theirs to choose first.
-    text(held ? `Free in ${Math.ceil(held)} s` : armory.weapon.slice(0, 18), x, mid + 2, held ? C.warn : C.blue);
-    box(left + width - 77, mid - 2, 70, 4, '#3a2a2c');
-    box(left + width - 77, mid - 2, 70 * clamp(p.hp / p.most), 4, C.blood);
-  });
-  ctx.restore();
+  fieldMotion.draw(
+    ctx,
+    'successors',
+    () => {
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      [ctx.textAlign, ctx.textBaseline, ctx.lineJoin, ctx.lineWidth] = ['center', 'alphabetic', 'round', 4];
+      ctx.strokeStyle = '#050911c9';
+      for (const [line, font, y, ink] of [
+        ['LAST STAND', '26px Barlow, sans-serif', top - 25, C.hot],
+        ['Choose who fights on.', '12px Space, sans-serif', top - 9, C.ice],
+      ] as const) {
+        [ctx.font, ctx.fillStyle] = [font, ink];
+        ctx.strokeText(line, center, y);
+        ctx.fillText(line, center, y);
+      }
+      heirs.forEach(({ slot, p, armory, held }, i) => {
+        const y = top + i * stride,
+          tall = stride - 2,
+          mid = y + Math.floor(tall / 2);
+        bevel(left, y, width, tall, 4, C.ink, '#091420f5', true);
+        box(left + 6, y + 1, 25, 1, squadTint);
+        if (!touch) keycap(pen, mode === 'pad' ? buttons[i]! : String(i + 1), left + 7, mid - 5, held ? C.blue : C.ice);
+        const x = left + (touch ? 12 : 28);
+        text(callOf(run, slot).slice(0, 11), x, mid - 7, held ? C.cloud : C.ice);
+        // Another commander's own soldier is theirs to choose first.
+        text(held ? `Free in ${Math.ceil(held)} s` : armory.weapon.slice(0, 18), x, mid + 2, held ? C.warn : C.blue);
+        box(left + width - 77, mid - 2, 70, 4, '#3a2a2c');
+        box(left + width - 77, mid - 2, 70 * clamp(p.hp / p.most), 4, C.blood);
+      });
+      ctx.restore();
+    },
+    0,
+  );
 }

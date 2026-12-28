@@ -1,11 +1,13 @@
 // Frame-accurate overlay transitions, readability and encounter cues (`director.js`): the eyelids and the threat
 // ticks. The ticks move to the screen's edges (`edge`); the eyelids close over the whole of it.
+import { fieldMotion } from '../hudMotion.ts';
 import { deckLevel } from '../wreck/incline.ts';
 import { gaze } from '../render/geometry.ts';
 import type { Step } from '../run.ts';
 import { wallInView } from '../wreck/bulkhead.ts';
 import { gold, ice, ink, rect, red, text } from './draw.ts';
-import { ctx, edge, g, near, outside, run, touchMode } from './frame.ts';
+import { uiEnvelope } from '../../platform/uiMotion.ts';
+import { ctx, edge, g, near, outside, prefs, run, touchMode } from './frame.ts';
 import { dot } from './ribbon.ts';
 import { abs, angle, atan2, clamp, cos, ease, hypot, pi, stores } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -80,7 +82,7 @@ export function rangeTicks() {
   });
   if (t - run.repair < 1.56) {
     ctx.save();
-    ctx.globalAlpha = clamp((1.56 - t + run.repair) * 2.36);
+    ctx.globalAlpha = uiEnvelope(t - run.repair, Infinity, prefs.steady) * clamp((1.56 - t + run.repair) * 2.36);
     ctx.translate(73 + edge.l, 74 + edge.t);
     rect(0, 0, 91, 17, '#0c1c22e8');
     text('+' + run.amount + '   TRAUMA KIT', 6, 12, 9, '#a2f8c4');
@@ -96,8 +98,15 @@ export function rangeTicks() {
       ahead = dot(to, gaze(g.cam));
     if (ahead < 0.63 || ahead < CONE * hypot(...to)) continue;
     const label = aid ? 'TRAUMA KIT   +40' : 'PRESSURE CELL';
-    rect(327 + edge.x, 252 + edge.y, 114, 16, '#0b111cde');
-    text(label, 384 + edge.x, 263 + edge.y, 9, aid ? ice : gold, 'center');
+    fieldMotion.draw(
+      ctx,
+      'supplies',
+      () => {
+        rect(327 + edge.x, 252 + edge.y, 114, 16, '#0b111cde');
+        text(label, 384 + edge.x, 263 + edge.y, 9, aid ? ice : gold, 'center');
+      },
+      4,
+    );
     break;
   }
 }

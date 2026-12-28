@@ -1,6 +1,7 @@
 // Keep the action in the same place from target acquisition to impact. A timed bar, a shape
 // and a verb communicate the lock independently of the floor colour or the weapon sight.
 import { exposed } from '../ordnance/observer.ts';
+import { fieldMotion } from '../hudMotion.ts';
 import type { Host, Volley } from '../run.ts';
 import { braced, carapace, escape, hullAdvice, lockAdvice, STEP_WINDOW } from './bulwark.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
@@ -63,6 +64,7 @@ function warning(v: Volley, mission = false) {
   const filled = clamp(1 - rest / max(0.001, v.finish - v.start));
   ctx.save();
   if (mission) {
+    fieldMotion.forget('incident');
     stripPlate(123, 73, 24);
     ctx.translate(0, 11);
   } else ctx.translate(384, 60);
@@ -84,11 +86,14 @@ function warning(v: Volley, mission = false) {
   ctx.restore();
 }
 
+export const activeVolley = (e: Host) =>
+  e.hp > 0 && (e.wind || (e.status === 'attack' && !e.dealt)) ? e.volley : null;
+
 /** A live volley takes precedence over the radio. The mission clocks and main objective stay visible. */
 export function fieldLock() {
   const boss = run.host?.find((e) => {
-    const v = e.volley;
-    if (e.kind !== 'bulwark' || e.hp <= 0 || !v || !(e.wind || (e.status === 'attack' && !e.dealt))) return false;
+    const v = activeVolley(e);
+    if (e.kind !== 'bulwark' || !v) return false;
     // A lane aimed across the map at a teammate must not drown out local requests.
     return v.tracks.some(([a, b]) => areaDist(run.p, a, b) <= v.radius + 4);
   });
@@ -98,10 +103,8 @@ export function fieldLock() {
 }
 
 export function objective(e: Host) {
-  if (e.hp > 0 && e.volley && (e.wind || (e.status === 'attack' && !e.dealt))) {
-    warning(e.volley);
-    return;
-  }
+  const volley = activeVolley(e);
+  if (volley) return warning(volley);
   const armour = braced(e, run.t);
   const msg = armour
     ? 'Plate broken    /    75% resist'

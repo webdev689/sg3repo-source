@@ -1,3 +1,4 @@
+import type { UiMotion } from '../platform/uiMotion.ts';
 // The vessel's four transmat pads, under the bridge's window rafters: shut until a mission is locked in at the galaxy
 // console, by the player or by whoever leads their Company. A press on any of them then readies the player to go down.
 import { C, type Painter, type Signal } from '../mission/arms/painter.ts';
@@ -98,7 +99,7 @@ export class TransmatPads {
       : { label, detail: 'PREPARING', action: '', symbol };
   }
 
-  deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell) {
-    if (this.stands(shell)) stationPrompt(ctx, screen, shell, this.plate, this.signal, this.platform.view);
+  deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell, motion?: UiMotion) {
+    if (this.stands(shell)) stationPrompt(ctx, screen, shell, this.plate, this.signal, this.platform.view, motion);
   }
 }

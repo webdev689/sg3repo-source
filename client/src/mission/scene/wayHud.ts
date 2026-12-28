@@ -24,14 +24,19 @@ export const nearest = (from: Place, places: readonly Place[]): Place =>
 /** The way on foot, where the ground knows one: both instruments tell its length. */
 const way = ({ p }: Seen, to: Place): [number, number][] => field?.route?.(p, to) ?? [[to.x, to.z]];
 
-/** A place on the compass. Whoever calls, a breach and one who is down are as far as they are, for a shot or a run. */
-export const pin = (run: Seen, to: Place, focus: boolean, more?: Partial<Waypoint>): Waypoint => ({
-  id: 0,
-  focus,
-  bearing: Math.atan2(to.x - run.p.x, run.p.z - to.z),
-  distance: Math.ceil(more?.threat || more?.aid ? far(run, to) : length(run.p, way(run, to))),
-  ...more,
-});
+/** Steer for the next turn on the wrist map, but count the whole trip.
+ * Threats and downed soldiers keep their actual bearing and range. */
+export function pin(run: Seen, to: Place, focus: boolean, more?: Partial<Waypoint>): Waypoint {
+  const path = more?.threat || more?.aid ? undefined : way(run, to);
+  const [x, z] = path?.[0] ?? [to.x, to.z];
+  return {
+    id: 0,
+    focus,
+    bearing: Math.atan2(x - run.p.x, run.p.z - z),
+    distance: Math.ceil(path?.length ? length(run.p, path) : far(run, to)),
+    ...more,
+  };
+}
 
 export function stop(run: Seen, to: Place, title: string, hint: string, more?: Partial<Stop>): Stop {
   const path = way(run, to);

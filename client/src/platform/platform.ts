@@ -1,6 +1,7 @@
 import type { FoundryFilm } from './foundry.ts';
 import type { InputEvent, Pad } from './input.ts';
-import type { Choice, DiscordCame, FilmSaid, MenuSaid, Prefs, ScoreCommand, View } from './messages.ts';
+import type { DiscordCame } from './accountMessages.ts';
+import type { Choice, FilmSaid, MenuSaid, Prefs, ScoreCommand, View } from './messages.ts';
 import type { ShipWindow } from './operations.ts';
 import type { PerfSaid } from './perf.ts';
 import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';

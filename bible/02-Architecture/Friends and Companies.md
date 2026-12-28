@@ -53,6 +53,24 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
 - **On the page** the game's thread holds the link and the menu asks it ([[The Game Thread]]). In the city a player is
   known by their account's username, which the room says of all but guests ([[Messages]]).
 
+## Text chat
+
+Open Chat with Y, / or the HUD control. A named account can speak to its Sol Court copy, its orbit around
+one planet in one copy, or its Company. The Company channel travels with the squad. The server checks
+membership on reads, sends and reports. A draft cannot follow its author into another audience.
+
+Each channel shows at most 40 recent messages from the last 15 minutes. A Company member sees only
+messages since joining. Each line allows 240 characters. The server checks text, limits repeats and shares
+the rate limit across channels. Muting lasts for this session. A block works both ways across sessions.
+A report hides the message from its reporter and copies the original into `chat_reports` for private review.
+The hourly sweep removes reports after 30 days. Operators can set an account's `chat_restrictions.until`
+in Unix milliseconds. Reports never impose restrictions automatically.
+
+Apply accounts migrations 0018 through 0020 before serving the new accounts code. Rebuild the protocol
+and ship matching rooms and client builds together. In Sol Court, on the deck and in orbit, three dots
+replace a commander's level for other players while inventory or pause is open. Orbit updates on the
+presence refresh. The saved level never changes.
+
 ## Limits
 
 - Players in the city can read each other's usernames, which is what a friend is added by. A username alone signs no

@@ -1,8 +1,10 @@
 // Equipment and the action strip share the weapon hub's integer grid, palette and Signal font.
+import { fieldMotion } from '../hudMotion.ts';
 import type { UtilityItem } from '../arms/fieldUtility.ts';
 import { gearPosition, gearRow, keycap, type InputMode as Mode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import { patchable, utilityStock } from '../../platform/fieldSoldier.ts';
+import { grenadeReady, liveThrow } from '../demolition.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
 import type { ItemArt } from '../../platform/loot.ts';
 import { inMission, pauseContext, type Deployment } from '../../platform/missionAccess.ts';
@@ -23,7 +25,7 @@ type StripState = BladeState &
   Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'grenade' | 'aim' | 'rack'> & {
     note: { who: string } | null;
   };
-type State = StripState & Pick<Run, 'dead' | 'frag' | 'utility' | 'weaponEffects'>;
+type State = StripState & Pick<Run, 'dead' | 'frag' | 'canFrag' | 'utility' | 'weaponEffects'>;
 
 type ThrowState = Pick<State, 'step' | 'rack' | 'frags' | 'squad'>;
 export function throwEnabled({ step, rack, frags, squad }: ThrowState, drill = false) {
@@ -34,7 +36,7 @@ export function throwEnabled({ step, rack, frags, squad }: ThrowState, drill = f
 }
 
 export function gearVisible(run: ThrowState & Pick<State, 'action'> & { frag: { age: number } | null }, drill = false) {
-  return throwEnabled(run, drill) || run.action === 'frag' || (run.frag?.age ?? Infinity) < fragClock.fuse;
+  return throwEnabled(run, drill) || liveThrow(run);
 }
 
 export function equipment(run: State, file: File) {
@@ -53,7 +55,8 @@ export function equipment(run: State, file: File) {
       pauseContext(run, file) === 'deployment' ||
       (stock > 0 && patchable(run)),
     stock,
-    stowed: !!run.blade?.drawn,
+    teachThrow: false,
+    stowed: !!run.blade?.drawn || run.canFrag === false,
     frags: file.drill ? Infinity : run.frags,
     drawing: run.action === 'frag' && !live,
     fuse: live ? fragClock.fuse - age : null,
@@ -239,6 +242,13 @@ export function gearSlots(
     const tint = fuse !== null && fuse < 0.36 ? C.warn : isThrow ? C.gold : C.teal;
     const w = gearRow.width,
       h = gearRow.height;
+    if (isThrow && kit.teachThrow && count && !kit.stowed && fuse === null && !drawing) {
+      // A steady bracket follows the slot. Keep the button, counter and hitbox intact.
+      for (const side of [x - 3, x + w + 1]) {
+        box(side, y - 1, 2, h + 2, C.teal);
+        for (const end of [y - 2, y + h]) box(side < x ? side : side - 6, end, 8, 2, C.teal);
+      }
+    }
     gearPlate(p, x, y, w, h, tint);
     picture(isThrow, x + 6, y + 2);
     if (fuse !== null) {
@@ -284,22 +294,36 @@ export function drawGear(
   mode: Mode,
   secondary: boolean,
   orbitalsOpen = false,
+  teachThrow?: boolean,
 ) {
   if (run.dead || stageOf(run.step).screen === 'hub') return;
   const p = fieldPen(ctx, signal);
-  if (file.boostPack) drawBoostGauge(p, run, e, mode === 'touch', secondary);
+  if (file.boostPack) fieldMotion.draw(ctx, 'boost', () => drawBoostGauge(p, run, e, mode === 'touch', secondary));
   const kit = equipment(run, file);
+  if (kit && teachThrow !== undefined) {
+    kit.teachThrow = teachThrow;
+    kit.stowed ||= !grenadeReady(run);
+  }
   const { kind, grade } = run.utility?.item ?? { kind: 'medkit', grade: 0 };
   if (kit)
-    gearSlots(p, kit, e, mode, (isThrow, x, y) =>
-      isThrow
-        ? drawItem(ctx, run.grenade?.kind ?? 'frag', run.grenade?.grade ?? 0, x, y, 32)
-        : drawItem(ctx, pictures[kind], grade, x, y, 32),
+    fieldMotion.draw(ctx, 'gear', () =>
+      gearSlots(p, kit, e, mode, (isThrow, x, y) =>
+        isThrow
+          ? drawItem(ctx, run.grenade?.kind ?? 'frag', run.grenade?.grade ?? 0, x, y, 32)
+          : drawItem(ctx, pictures[kind], grade, x, y, 32),
+      ),
     );
   const strip = fieldStrip(run, file, e, mode, orbitalsOpen);
-  ctx.save();
-  ctx.translate(strip.x, strip.y);
-  ctx.scale(strip.scale, 1);
-  drawFieldStrip(p, strip);
-  ctx.restore();
+  fieldMotion.draw(
+    ctx,
+    'controls',
+    () => {
+      ctx.save();
+      ctx.translate(strip.x, strip.y);
+      ctx.scale(strip.scale, 1);
+      drawFieldStrip(p, strip);
+      ctx.restore();
+    },
+    0,
+  );
 }

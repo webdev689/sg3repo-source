@@ -2,21 +2,11 @@
 // broken down there, and a stack moved or added to, before the mission is settled. What was left behind is lost all the
 // same, and what was added since is not.
 import { type CargoItem, salvage } from '../cargo.ts';
-import {
-  addCargo,
-  countCargo,
-  hardware,
-  isPart,
-  itemName,
-  materials,
-  STACK_MOST,
-  validStack,
-  vessel,
-} from './cargo.ts';
+import { hardware, isPart, itemName, materials, validStack, vessel } from './cargo.ts';
 import { type Parcel, stacked } from './fieldCargo.ts';
 import { armory, type Roster } from './recruitRoster.ts';
 import type { ReturnedPack } from './recovery.ts';
-import type { Supply } from './storage.ts';
+import { saveGrids, storageOf, stowStock, type Supply } from './storage.ts';
 import { type Fittings, readMods } from './weaponKit.ts';
 
 type Fitting = NonNullable<Fittings[keyof Fittings]>;
@@ -51,7 +41,9 @@ export const downOf = (items: readonly CargoItem[]): Down[] =>
 /** By serial, the fate of all that `packs` say went down. A soldier who was `left` there has the gun in hand there
  *  too. */
 export function fatesOf(packs: readonly ReturnedPack[], left: ReadonlySet<string>) {
-  const home = new Map(packs.flatMap(({ items }) => items.map(({ id, count }) => [id, count] as const)));
+  const home = new Map(
+    packs.flatMap(({ items }) => items.map(({ id, count, found = 0 }) => [id, count - found] as const)),
+  );
   const fates = new Map<string, Fate>();
   for (const { id: who, equipped, down = [] } of packs)
     for (const one of down) {
@@ -62,10 +54,12 @@ export function fatesOf(packs: readonly ReturnedPack[], left: ReadonlySet<string
   return fates;
 }
 
-/** Puts something aboard. A full stack must never keep a crew from hearing of the mission. */
-export function stow(crew: Roster, { item, tier, count }: Parcel, locked?: boolean) {
-  const room = Math.min(count, STACK_MOST - countCargo(crew, item, tier));
-  if (room > 0) addCargo(crew, item, tier, room, locked);
+/** Puts something aboard, onto the stacks there and what they cannot hold into new ones. */
+export function stow(crew: Roster, parcel: Parcel, locked = false) {
+  const grids = storageOf(crew);
+  const serial = stowStock(grids, vessel, parcel, locked, crew.itemSerial ?? 0);
+  if (serial !== (crew.itemSerial ?? 0)) crew.itemSerial = serial;
+  saveGrids(crew, grids);
 }
 
 /** Takes what is `owed` from what the vessel has of it, as far as it is there: loose in the hold first, then in the

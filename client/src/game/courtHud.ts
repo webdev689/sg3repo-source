@@ -1,5 +1,6 @@
 // The field compass, combat equipment and original ID insignia on Sol Court’s walking HUD.
-import { label } from './courtControls.ts';
+import { hubParts, label } from './courtControls.ts';
+import type { UiMotion } from '../platform/uiMotion.ts';
 import { compassPin } from '../mission/scene/compassPin.ts';
 import { drawItem } from '../mission/itemArt.ts';
 import { drawCompass } from '../mission/scene/compass.ts';
@@ -210,6 +211,7 @@ export function street(
   district: number,
   guide: CourtGuide,
   signal: Signal,
+  motion?: UiMotion,
 ) {
   const {
     left,
@@ -226,43 +228,48 @@ export function street(
   const mid = y + height / 2;
   const here = area(guide, player, district);
 
-  ctx.save();
-  ctx.scale(w / width, w / width);
-  ctx.imageSmoothingEnabled = false;
-  ctx.save();
-  ctx.translate(x, mid - 18 * unit);
-  ctx.scale(unit, unit);
-  streetBadge(
-    ctx,
-    signal,
-    art,
-    here.target,
-    Math.round(b / unit),
-    here.title,
-    mode.touch && b < 150 * unit ? 'SOL COURT' : 'RAUM / SOL COURT',
-  );
-  ctx.restore();
-  ctx.translate(center, tapeY);
-  ctx.scale(zoom, zoom);
-  ctx.translate(-384, 0);
+  const part = hubParts(ctx, w / width, motion);
+  part('district', -5, () => {
+    ctx.translate(x, mid - 18 * unit);
+    ctx.scale(unit, unit);
+    streetBadge(
+      ctx,
+      signal,
+      art,
+      here.target,
+      Math.round(b / unit),
+      here.title,
+      mode.touch && b < 150 * unit ? 'SOL COURT' : 'RAUM / SOL COURT',
+    );
+  });
+  const heading = () => {
+    ctx.translate(center, tapeY);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-384, 0);
+  };
   const faceSpeaker = route?.arrived && (city.target < 4 || city.target >= 6) && Math.abs(route.angle) > 0.66;
   const pin =
     route && (!route.arrived || faceSpeaker)
       ? [{ bearing: player.yaw + route.angle, distance: route.distance, id: 0, focus: true }]
       : [];
-  drawCompass(ctx, tape, player.yaw, pin);
-  if (dest && (!route?.arrived || faceSpeaker)) {
-    const text = !route ? 'OFF ROUTE' : faceSpeaker ? 'TURN' : Math.ceil(route.distance) + ' M';
-    const name = dest.title.toUpperCase();
-    const half = 22 + 3 * (name.length + text.length);
-    const pen = fieldPen(ctx, signal);
-    pen.bevel(384 - half, 33, half * 2, 21, 5, C.ink, C.glass, true);
-    pen.box(391 - half, 34, 13, 1, dest.light);
-    sign(ctx, art, dest.target, 397 - half, 44, 21);
-    pen.text(name, 410 - half, 40, C.ice);
-    pen.text(text, 377 + half, 40, C.teal, 1, 1);
-  }
-  ctx.restore();
+  const { yaw } = player;
+  part('compass', -4, () => {
+    heading();
+    drawCompass(ctx, tape, yaw, pin);
+  });
+  if (dest && (!route?.arrived || faceSpeaker))
+    part('bearing', -5, () => {
+      heading();
+      const text = !route ? 'OFF ROUTE' : faceSpeaker ? 'TURN' : Math.ceil(route.distance) + ' M';
+      const name = dest.title.toUpperCase();
+      const half = 22 + 3 * (name.length + text.length);
+      const pen = fieldPen(ctx, signal);
+      pen.bevel(384 - half, 33, half * 2, 21, 5, C.ink, C.glass, true);
+      pen.box(391 - half, 34, 13, 1, dest.light);
+      sign(ctx, art, dest.target, 397 - half, 44, 21);
+      pen.text(name, 410 - half, 40, C.ice);
+      pen.text(text, 377 + half, 40, C.teal, 1, 1);
+    });
 }
 function speakerPlate(city: CityHud) {
   const { left, top, w: span, h, scale: unit, width } = courtStrip(city.view);

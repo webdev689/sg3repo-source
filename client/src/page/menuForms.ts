@@ -1,3 +1,4 @@
+import { turnPages } from './pageMotion.ts';
 import { portableItems } from './itemInspection.ts';
 import { inspect, itemInspector } from './inspect.ts';
 import { reading, fill } from './settingsPanel.ts';
@@ -14,7 +15,8 @@ import {
 } from '../platform/social.ts';
 import { actionWords, equippedRoster, groupHeading, groupList, playerDetails } from './socialPanel.ts';
 import { commanderTitles, noTitle, type TitleList } from '../../../shared/crew/commanderCareer.ts';
-import { bannerIds, bannerChoice, design, fabric, type BannerBook } from './commanderBanner.ts';
+import { ribbon, titleCaption } from './commanderProgress.ts';
+import { bannerIds, bannerChoice, design, fabric, liveLabel, type BannerBook } from './commanderBanner.ts';
 import { options, style } from '../../../shared/crew/look.ts';
 import { pieceNote } from './commanderWardrobe.ts';
 import { faces } from '../platform/fonts.ts';
@@ -22,13 +24,24 @@ import { starfarerRecord, type Starfarer } from '../../../shared/crew/starfarer.
 import type { Readings } from './starfarerCard.ts';
 import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
 import { relayCard, type Snapshot } from './starfarerRelay.ts';
-import type { Look, Menu } from '../platform/messages.ts';
+import type { Look, Menu, Paused } from '../platform/messages.ts';
 import type { Piece } from '../platform/wardrobe.ts';
 import type { Menus } from './menu.ts';
 import * as forms from './menuText.ts';
 
 /** A portrait whose art failed to load stays blank: the game plays on, and the page reports no fault for it. */
 const blank = () => undefined;
+
+/** Update the visible banner and the snapshot used when the crew or a dialog redraws this menu. */
+export function refreshReturn(panel: ParentNode, paused: Paused | null, value: string | null) {
+  if (!paused?.shared || paused.alone) return paused;
+  const banner = panel.querySelector('[data-live]');
+  if (banner) {
+    banner.toggleAttribute('data-return', !!value);
+    banner.textContent = liveLabel(value);
+  }
+  return { ...paused, returnIn: value };
+}
 
 /** One selector's control: its arrows and swatches move `config[key]` through `list`; `shown` shows what it chose,
  *  each time, and `changed` tells the game, each time the player changes it. The update it does, to call again. */
@@ -153,13 +166,13 @@ function wireSlots(root: HTMLElement, changed: () => void, titles?: TitleList) {
   const names = root.querySelectorAll<HTMLButtonElement>('[data-title]');
   for (const button of names)
     button.onclick = () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
       titles?.select(Number(button.dataset['title']));
       const current = titles?.current ?? noTitle;
       const label = commanderTitles[current]!;
       for (const other of names) other.setAttribute('aria-pressed', String(Number(other.dataset['title']) === current));
-      root.querySelector('[data-value="title"]')!.textContent = label;
-      for (const target of root.querySelectorAll('[data-commander-title]'))
-        target.textContent = current === noTitle ? 'Commander' : label;
+      root.querySelector('[data-value="title"]')!.outerHTML = `<b data-value="title"${ribbon(label)}>${label}</b>`;
+      for (const target of root.querySelectorAll('[data-commander-title]')) target.outerHTML = titleCaption(titles);
     };
 }
 
@@ -240,15 +253,16 @@ export function updateSetting(control: HTMLInputElement) {
 export function wireSettings(section: HTMLElement) {
   const buttons = Array.from(section.querySelectorAll<HTMLButtonElement>('button[data-category]'));
   const pages = Array.from(section.querySelectorAll<HTMLElement>('[data-settings]'));
-  const show = (active: HTMLButtonElement) => {
+  const show = (active: HTMLButtonElement, animate = true) => {
     const category = active.dataset['category']!;
     section.dataset['category'] = category;
     for (const button of buttons) button.setAttribute('aria-pressed', String(button === active));
-    for (const panel of pages) panel.hidden = panel.dataset['settings'] !== category;
+    const activePage = pages.find((panel) => panel.dataset['settings'] === category);
+    if (activePage) turnPages(pages, activePage, animate);
   };
   for (const button of buttons) button.onclick = () => show(button);
   if (buttons.length)
-    show(buttons.find((btn) => btn.dataset['category'] === section.dataset['category']) ?? buttons[0]!);
+    show(buttons.find((btn) => btn.dataset['category'] === section.dataset['category']) ?? buttons[0]!, false);
   for (const slider of section.querySelectorAll<HTMLInputElement>('input[type=range]'))
     slider.addEventListener('input', () => updateSetting(slider));
 }
@@ -476,8 +490,12 @@ export function openStarfarer(host: HTMLElement, data: Snapshot, actions: Action
     const { button, page } = tabs[active]!;
     const route = routes[active]!;
     panel.dataset['view'] = route;
+    turnPages(
+      tabs.map((item) => item.page),
+      page,
+      !host.classList.contains('steady'),
+    );
     for (const item of tabs) {
-      item.page.hidden = item.page !== page;
       if (item.page === page) item.button.setAttribute('aria-current', 'page');
       else {
         item.button.removeAttribute('aria-current');
@@ -523,4 +541,10 @@ export function openStarfarer(host: HTMLElement, data: Snapshot, actions: Action
     currentDialog()?.close();
     panel.onkeydown = null;
   };
+}
+
+/** Says under the settings whether this browser `keeps` them. */
+export function noteSettings(panel: HTMLElement, keeps: boolean) {
+  const note = panel.querySelector('.stFoot [role="status"]')?.lastChild;
+  if (note) note.textContent = keeps ? 'Saved on this device.' : 'This session only: device storage is unavailable.';
 }

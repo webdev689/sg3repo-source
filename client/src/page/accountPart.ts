@@ -1,7 +1,8 @@
 // Settings' Account section, where the game is played online: who the player is signed in as, Discord, a new password,
 // signing out here or everywhere, and deleting the account, held as a commander's deletion is. It asks the accounts
 // as it is opened, and says their refusals in their own words.
-import type { AccountAsk, AccountSaid, Choice } from '../platform/messages.ts';
+import type { AccountAsk, AccountSaid } from '../platform/accountMessages.ts';
+import type { Choice } from '../platform/messages.ts';
 import { Hold, letSlide } from './hold.ts';
 import { plainText as plain } from './starfarerService.ts';
 

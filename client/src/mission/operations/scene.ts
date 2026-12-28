@@ -14,7 +14,10 @@ import { cityScene } from './cityScene.ts';
 import { drawLandmark, drawYardAt } from './settlements.ts';
 import { gridLink, plotDetail, snowShed } from './districts.ts';
 import { gridOf, step, type XZ } from './land.ts';
-import type { SortieGround } from './sortieGround.ts';
+import { roundEdge, type SortieGround } from './sortieGround.ts';
+import type { HoldGround } from './holdGround.ts';
+import { deckOver } from './decks.ts';
+import { perimeter } from './perimeter.ts';
 import type { ConquestPlan } from './conquestPlan.ts';
 import { drawOutposts, clearWorks } from './outpostArt.ts';
 import { clearances, type Orders } from './clearance.ts';
@@ -28,11 +31,21 @@ export function operationScene(
   paint = paintField(op),
   damage?: FieldWear,
   landings: readonly XZ[] = [],
-  orders?: Orders & { conquest?: ConquestPlan; works?: SortieGround['works'] },
+  orders?: Orders & {
+    conquest?: ConquestPlan;
+    works?: SortieGround['works'];
+    plan?: Pick<SortieGround['plan'], 'centre'>;
+    hold?: Pick<HoldGround['hold'], 'sides'>;
+  },
 ) {
   const { extent, count } = gridOf(op);
   const conquest = orders?.conquest,
     sites = conquest ?? orders?.works;
+  // These posts belong to the outdoor scene, including the ground beneath a bridge.
+  const centre = orders?.plan?.centre ?? conquest?.centre;
+  const markers = perimeter(orders?.hold?.sides ?? (centre ? roundEdge(centre) : []));
+  const deck = deckOver(damage?.parts.filter(({ kind }) => kind === 'deck') ?? []);
+  const floor = (x: number, z: number) => Math.max(deck(x, z) ?? -Infinity, damage?.grade(x, z) ?? op.height(x, z));
   const { cleared: glade, key, keyAt } = clearances(op.trails, landings, orders);
   const revision = [op.province.id, op.seed, op.shape, op.radius].join('-');
   const works = conquest
@@ -250,6 +263,7 @@ export function operationScene(
     if (image && !conquest) g.sprite(image, x, deploy.y - 0.26, z, 6, 4);
     damage?.draw(g, mission, fieldTime, steady, visible);
     if (sites && damage) drawOutposts(g, sites, damage, mission, visible, remote, steady ? undefined : fieldTime);
+    markers(g, floor);
     also?.(g);
     drift(g, op, t, air);
     g.end();

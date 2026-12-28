@@ -22,14 +22,12 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 /** A place of each terrain and each landform, the kinds in turn, at every difficulty, and the marks of what is made:
  *  the region, the land the rules are given and the orders. The file is in the protocol's version too, so that a page
  *  opened before the ground changed loads anew and draws the ground its room plays on. */
-// Conquest outposts add solids and undiggable foundations, and finds move clear of them. A road's bridges are solid.
-// The graded way in to every place is cut 20 m wide, not 12: an army could only go up most of them in file.
-// The AIR1 heights include the canopy, crystals and rock crowns, and end the land the rules are given.
-// Extraction adds walkable storeys and indexed search furniture. The local garrison adds positions to open and
-// hold orders, and destructible fieldworks and foundations between jobs. A house nobody can walk to holds nothing to
-// search. What stands on a lot beside its rooms is solid too: a column, a stall, a parked car, a chimney, a crate.
-// Of two solids as large to the litre the one found first comes first, so that every browser has them in one order.
-// Ash House is here for its road, which crosses two flows of lava without a bridge.
+// The solids take in outposts, a road's bridges, storeys, search furniture, fieldworks and all that stands on a lot,
+// and of two as large to the litre the one found first comes first, so that every browser has them in one order. The
+// land goes on 288 m past the mission's own square, for whoever has to turn back. It has a flag for ground nobody can
+// dig and one for steep ground, and ends with the AIR1 heights, which take in the canopy, crystals and rock crowns.
+// The orders hold the garrison's positions, and no search in a house nobody can walk to. The graded way in to every
+// place is 20 m wide, so an army need not go up in file. Ash House is here for its road, across two flows of lava.
 const pinned = readFileSync(new URL('./ground-marks.tsv', import.meta.url), 'utf8')
   .trim()
   .split('\n')

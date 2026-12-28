@@ -114,10 +114,25 @@ Rules for a new piece:
 
 ## The intake
 
-[[Breakables Use Visual Cues]]. The cracked weld marks the intake hatch. The striped
-braces mark the west seal. Leave the doors, grenade case and supply line free of
-instructions. Players can check the wrist for help. The field HUD keeps the grenade
-count and throw control visible without telling the player where to throw.
+[[Breakables Use Visual Cues]]. Two doors teach grenade use. At the intake, walk up to
+the case and throw a frag grenade at the cracked weld. On the west ramp, stand on
+the yellow line and aim at the orange X. The existing field prompt names G, RB or
+Throw and brackets the grenade slot when ready. Turning away clears the throw cue.
+While either seal is closed, the room supplies `canFrag` from the command check. This
+keeps the prompt, gear and touch cues off during a support flight or a busy hand.
+Even from a side aisle, a direct hit on the west seal calls for a grenade. A missed
+throw returns the player to the case or the next grenade. The doors carry no text.
+
+The west line and its route marker share a position seven metres east of the seal.
+The mark fits inside the locker’s refill radius. Keep a standing, level throw clear
+of the player at both ends of the mark. Stepping past it during a live throw toward
+the seal calls for the recruit to back up. The room still computes ordinary splash
+damage, including for a soldier who moves toward the blast.
+
+Wrist instructions follow the pinned or closest reachable station. The rail belongs
+to the east breaker. Once the west seal opens, the next step there is to enter the
+ring and use the breaker. The recorder, relay and support drop each show the next
+action as the room advances. An incoming patrol holds the exit closed.
 
 The map, radio and wrist reveal the blocked route at Z 312. The emergency case at Z 304
 supplies one frag. A missed throw can be replaced as soon as its fuse and blast finish.
@@ -176,8 +191,8 @@ WebAssembly campaign fingerprint before using [[The Hollow Orbit's Parts]] in a 
 
 ## Limits
 
-- The owner has played the wreck and Raum's flats ([[The Intro's Music and Its Fights Turn Into Each Other]]). No one
-  has said yet how these go for a person: the intake's blast, its weapon wall and the Flicker, and finding the hatch and
-  the west seal with no labels or HUD prompts ([[Breakables Use Visual Cues]]).
+- A player spent about five minutes trying gunfire at a door before finding the grenade.
+  Watch a new player find the case, open both seals and recover from a miss without coaching.
+  Check the weapon wall and Flicker encounter on the same run.
 - The long walks were looked at on a software GPU. How they are on a real graphics card or on a phone, no one has said.
   The body on Triage's table was drawn in a browser outside the game.

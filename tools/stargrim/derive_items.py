@@ -1,4 +1,4 @@
-"""Draw the inventory's items, one sheet of them, out of their models in `items.cjs.in`.
+"""Draw the shared sheet from the models in `items.cjs.in` and `cargo_items.cjs.in`.
 
 The models are marched by the ordnance weapons' workshop, `ordnance_solids.cjs.in`, so every item shares its light and
 its pixels. `client/src/platform/loot.ts` finds an item's cell by the same order.
@@ -22,11 +22,15 @@ GRADED = ("medkit", "ammo", "repair", "inferno", "vortex")
 ITEMS = ("credits", "alloy", "shards", "frag", "weapon", *GRADED)
 # Each cell of the sheet, left to right: its item and its grade.
 CELLS = [(name, grade) for name in ITEMS for grade in range(3 if name in GRADED else 1)]
+GOODS = ("material", "highGrade", "anomalous", "wire", "coil", "lens", "regulator", "archive", "prism", "relic", "core",
+         "dusk", "glacier", "solar", "grip", "laser", "dot", "optic", "scope", "extended", "light")
+CELLS.extend((name, 0) for name in GOODS)
 
 
 def sheet():
     """The cells side by side, as rows of red, green, blue and alpha."""
-    parts = [(HERE / name).read_text(encoding="utf-8") for name in ("ordnance_solids.cjs.in", "items.cjs.in")]
+    files = ("ordnance_solids.cjs.in", "items.cjs.in", "cargo_items.cjs.in")
+    parts = [(HERE / name).read_text(encoding="utf-8") for name in files]
     parts.append(f"main({json.dumps(CELLS)});")
     return subprocess.run(["node", "--permission", "--input-type=commonjs", "-"], input="\n".join(parts).encode(),
                           stdout=subprocess.PIPE, check=True).stdout

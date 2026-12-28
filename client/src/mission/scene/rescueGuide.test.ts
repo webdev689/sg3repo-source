@@ -30,6 +30,7 @@ registerHooks({
 });
 const { hud } = await import('./hud.ts');
 const { chart } = await import('./chart.ts');
+const { fieldView } = await import('./fieldPlan.ts');
 const { rescuePaint } = await import('./rescuePaint.ts');
 const { reviveBar } = await import('./rescueHud.ts');
 const screen = screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] });
@@ -261,4 +262,73 @@ test('field prompts and progress follow another teammate without the wreck objec
   assert.deepEqual(labels, ['HOLD USE', 'Reviving Ren']);
   assert.equal(fills.at(-1)![2], fills.at(-2)![2]! / 2);
   assert.equal(images(), 0);
+});
+
+test('the field chart keeps the soldier and the north-up return arrow visible outside every edge', () => {
+  const bearings = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+  const chartGround = { west: -400, north: -976, metres: 800 };
+  const p = { x: 0, z: -132, yaw: 0.4, hp: 100 };
+  const run = {
+    step: 'operation',
+    p,
+    host: [],
+    sites: [],
+    cover: [],
+    walls: [],
+    craters: [],
+    returnToArea: { left: 2, span: 10, bearing: 0 },
+    hold: {
+      core: { x: 0, z: -576, hp: 100, full: 100 },
+      gates: [],
+      finds: [],
+      exit: { x: 0, z: -600, radius: 4, phase: 'locked' },
+    },
+  };
+  const move: number[][] = [],
+    turn: number[] = [];
+  const ctx = new Proxy(
+    {
+      translate: (x: number, y: number) => move.push([x, y]),
+      rotate: (angle: number) => turn.push(angle),
+      measureText: (s: string) => ({ width: s.length * 6 }),
+      createRadialGradient: () => ({ addColorStop() {} }),
+    },
+    {
+      get: (target, key): unknown => Reflect.get(target, key) ?? (() => undefined),
+    },
+  );
+  const wrist = new Wrist();
+  const field = { height: () => 0, solids: [], chart: chartGround };
+  setFrame({ screen, field, run, ctx, prefs: { steady: true }, profile: {} } as unknown as Frame);
+  for (const [x, z] of [
+    [0, -132],
+    [0, -1020],
+    [444, -576],
+    [-444, -576],
+    [-493, -84],
+  ] as const) {
+    Object.assign(p, { x, z });
+    for (const zoom of [false, true]) {
+      wrist.zoom = zoom;
+      const view = fieldView(x, z, zoom),
+        px = view.across(x),
+        py = view.down(z);
+      assert.ok(px >= 60 + view.gutter + 25 && px <= 466 - 25 && py >= 74 + 25 && py <= 296 - 25);
+      assert.equal(view.scale, zoom ? 3.72 : 0.27);
+      if (zoom) assert.deepEqual([px, py], [306, 188]);
+      for (const bearing of bearings) {
+        turn.length = move.length = 0;
+        run.returnToArea.bearing = bearing;
+        chart(wrist);
+        const player = turn.indexOf(p.yaw);
+        const point = move.findIndex(([u, v]) => u === px && v === py);
+        assert.ok(player >= 0 && point >= 0);
+        assert.deepEqual(turn.slice(player, player + 2), [p.yaw, bearing]);
+        assert.deepEqual(move.slice(point, point + 2), [
+          [px, py],
+          [px + 17 * Math.sin(bearing), py - 17 * Math.cos(bearing)],
+        ]);
+      }
+    }
+  }
 });

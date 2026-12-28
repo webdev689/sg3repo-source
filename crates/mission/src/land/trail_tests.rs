@@ -106,3 +106,21 @@ fn a_ground_full_of_craters_takes_a_new_one_for_its_smallest() {
     assert_eq!(dug.dug(7. * 20., 0.), 0.);
     assert_eq!(dug.dug(200. * 20., 0.), 1.);
 }
+
+#[test]
+fn return_guidance_leads_around_a_wall_even_when_the_nearest_sample_is_inside_it() {
+    let mut land = walled();
+    land.sides = vec![[0., -1., -4.], [0., 1., 30.], [-1., 0., 30.], [1., 0., 30.]];
+    for from in [[0.4, -1.31], [0., -7.], [9.5, -1.35]] {
+        let mut at = from;
+        for _ in 0..600 {
+            let Some(target) = land.return_target(at) else { break };
+            let [dx, dz] = [target[0] - at[0], target[1] - at[1]];
+            let scale = 0.1 / hypot(&[dx, dz]);
+            let next = [at[0] + dx * scale, at[1] + dz * scale];
+            assert!(land.free(next[0], next[1], crate::traversal::RADIUS), "from {from:?} at {at:?} via {target:?}");
+            at = next;
+        }
+        assert!(at[1] >= 4., "from {from:?} stuck at {at:?}");
+    }
+}

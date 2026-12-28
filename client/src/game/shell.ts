@@ -22,12 +22,13 @@ import { handOf } from '../platform/fieldIdentity.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { MissionStage } from '../platform/missionStage.ts';
-import { debriefed, pauseContext } from '../platform/missionAccess.ts';
+import { boardingFrom, debriefed, pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
-import type { Choice, Commanders, Menu, Prefs, SkipLabel, Spot } from '../platform/messages.ts';
+import type { Commanders } from '../platform/accountMessages.ts';
+import type { Choice, Menu, Prefs, SkipLabel, Spot } from '../platform/messages.ts';
 import type { MissionAct, MissionInput } from '../rules/input.ts';
 import type { MissionEvent, MissionFile, Step } from '../rules/mission.ts';
-import { canDress, packAction, playedAt, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
+import { canDress, packAction, playedAt, syncReturn, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
 import { wardrobeAct } from './pauseChoices.ts';
 import { QuickCall, type Caller } from './quickCall.ts';
 import { SquadCall } from './squadCall.ts';
@@ -118,9 +119,6 @@ export class Shell {
     // Preview a wardrobe change even if a turn arrived in the same frame.
     return { ...file, ...this.edits, look: { ...look, ...this.acts.wardrobe } };
   }
-  /** What a run made again does, as it stands at the title: `go` on through the crossing to its file, where it had left
-   *  the title for the campaign; `choose` a commander; or stay (null). A practice file is never kept, so a practice
-   *  run made again stays at the title. */
   get next(): 'choose' | 'go' | null {
     if (this.commanders.next) return this.commanders.next;
     return this.run && stageOf(this.run.step).screen !== 'title' && !this.run.profile.practice ? 'go' : null;
@@ -190,6 +188,7 @@ export class Shell {
     const change = this.music.update(run);
     if (change && !events.some((event) => event.kind === 'scene')) this.out.score({ kind: 'cue', name: change });
     for (const event of events) if (!originalCall(run, event)) this.hook(event);
+    if (this.route === 'paused') syncReturn(this.out, previous, run);
     this.cargo.follow(this, previous);
     this.tracks.follow(this.run, this.prefs.steady, events);
     this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && stageOf(run.step).play));
@@ -248,12 +247,10 @@ export class Shell {
     this.waitForTrigger = true;
   }
 
-  /** Handles a single press from any input device. */
   action(key: string): void {
     shellAction(this, this.out, this.dialogue, key);
   }
 
-  /** The title's start: the commander screen. */
   begin(): void {
     if (this.stage?.screen !== 'title') return;
     this.sound();
@@ -401,8 +398,12 @@ export class Shell {
         if (this.route === 'paused') this.out.pauseActor({ ...profile, look: { ...profile.look, outfit, headset } });
         return;
       }
+      case 'wearGlyph':
+        if (this.route === 'paused') this.commanders.wear(choice.glyph);
+        return;
       case 'wearTitle':
-        if (this.route === 'paused' && profile.cleared) this.act({ wearTitle: choice.title });
+        if (this.route === 'paused' && this.commanders.canWearTitle(profile, choice.title))
+          this.act({ wearTitle: choice.title });
         return;
       case 'turnCommander':
         if (this.route !== 'create' && (this.route !== 'paused' || !canDress(run))) return;
@@ -435,6 +436,8 @@ export class Shell {
       case 'pointer':
         return void ([this.padMode, this.touchMode] = [false, choice.touch]);
       case 'envoy': // Each of these is heard by its own desk alone.
+      case 'welcome':
+      case 'chat':
       case 'social':
       case 'crew':
       case 'briefing':
@@ -468,7 +471,7 @@ export class Shell {
     const played = { touch: this.touchMode, pad: this.padMode, localCrew: this.localCrew };
     const menu =
       kind === 'paused'
-        ? pausedOf(this.kit, run, profile, played, focus, court)
+        ? pausedOf(this.kit, run, profile, { ...played, insignia: this.commanders.insignia }, focus, court)
         : menuOf(this.kit, kind, run, profile, {
             ...played,
             online: !!this.out.account,
@@ -501,15 +504,12 @@ export class Shell {
 
   /** Switch the paused, completed meeting to its deck on the same tick in the page and the room. */
   boardVessel(): boolean {
-    const run = this.run;
-    if (!run || !run.profile.cleared || run.profile.practice || run.dead || this.route || this.wrist.active)
-      return false;
-    const { screen } = stageOf(run.step);
-    if (screen === 'hub') return true;
-    if (!debriefed(run) || !run.paused || !this.paused || stageOf(run.profile.save).screen !== 'hub') return false;
-    if (this.boarding) return true;
-    this.release();
-    this.act('boardVessel');
+    const from = this.route || this.wrist.active ? null : boardingFrom(this.run);
+    if (from !== 'met' || !this.paused) return from === 'aboard';
+    if (!this.boarding) {
+      this.release();
+      this.act('boardVessel');
+    }
     return true;
   }
 

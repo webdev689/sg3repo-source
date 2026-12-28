@@ -52,6 +52,7 @@ fn wrist_slots_append_to_the_wire_and_zero_is_never_a_throw() {
         assert!(rig.run.thrown.is_none());
     }
     rig.enter(Step::Throw);
+    rig.run.player.z = -49.;
     rig.command(Command::Ordnance);
     assert_eq!(rig.run.ordnance, Ordnance::Locked);
     let acts = vec![Act::Command(Command::SelectGatling), Act::Command(Command::Ordnance)];

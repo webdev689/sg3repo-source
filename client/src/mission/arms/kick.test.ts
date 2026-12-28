@@ -90,6 +90,8 @@ test('a rotary shot samples the appropriate barrel and never reuses another barr
   };
   for (let i = 0; i < 9; i++) {
     const s = { gun: 'Gatling', action: 'fire', aim: 1, age: 0.05, ammo: 71 - i };
+    const grades = [0, 1 / 60, 2 / 60].map((age) => flashGrade(shotClock({ ...s, age })!.elapsed));
+    assert.deepEqual(grades, [2, 1, 0]);
     const at = shotClock(s)!;
     assert.ok(Math.abs(at.elapsed - 0.05) < 1e-8);
     assert.equal(at.cel, 7 + 3 * i);
@@ -106,7 +108,10 @@ test('iron sights stay on the central ray with bottom coverage through tablet an
     assert.equal(ironView(false, h, 'Dorset').y, h - 432);
     // A jet runs down its barrel to the reticle from the hip as well, and nothing jumps as the gun comes up.
     for (const gun of ['Gatling', 'Flamethrower', 'Lobber']) {
-      assert.deepEqual(ironView(false, h, gun), ironView(true, h, gun));
+      const hip = ironView(false, h, gun);
+      assert.deepEqual(hip, ironView(true, h, gun));
+      assert.ok(hip.y + 432 * hip.scale >= h);
+      assert.equal(hip.scale * 8, Math.round(hip.scale * 8));
       assert.equal(ironView(false, h, gun).y + 216 * ironView(false, h, gun).scale, Math.round(h / 2));
     }
   }

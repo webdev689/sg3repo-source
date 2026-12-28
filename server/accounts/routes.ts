@@ -15,6 +15,7 @@ import {
   soloRoom,
   vesselRoom,
 } from '../../shared/rooms/roomNames.ts';
+import { chat, reportChat } from './chat.ts';
 import { commanders, deleteCommander } from './commanders.ts';
 import { companyOf, leave } from './companies.ts';
 import { crew } from './crews.ts';
@@ -277,6 +278,16 @@ export const ROUTES: readonly Route[] = [
   },
   // Asked every half minute by each game played, so nothing here is counted in the database.
   { method: 'POST', path: '/v1/social', auth: 'live', atCloudflare: 'tokens', limits: [], answer: social },
+  // Reads occur while the player has chat open. The insert counts sent lines across all channels.
+  { method: 'POST', path: '/v1/chat', auth: 'live', atCloudflare: 'tokens', limits: [], answer: chat },
+  {
+    method: 'POST',
+    path: '/v1/chat/report',
+    auth: 'live',
+    atCloudflare: 'tokens',
+    limits: [{ kind: 'report', by: 'account', most: 20, window: HOUR }],
+    answer: reportChat,
+  },
   // Asked each minute by each player on a vessel's deck or on a mission.
   { method: 'GET', path: '/v1/war', auth: 'live', atCloudflare: 'tokens', limits: [], answer: war },
   {

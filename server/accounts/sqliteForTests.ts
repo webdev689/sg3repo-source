@@ -47,7 +47,11 @@ class Prepared implements Statement {
   }
 
   runNow(): number {
-    return Number(this.#sqlite.prepare(this.sql).run(...this.#values).changes);
+    // D1 includes trigger and foreign-key writes in meta.changes. Statement.run().changes omits both.
+    const total = this.#sqlite.prepare('SELECT total_changes() AS n');
+    const before = Number(total.get()?.['n']);
+    this.#sqlite.prepare(this.sql).run(...this.#values);
+    return Number(total.get()?.['n']) - before;
   }
 
   /** The rows it returns, or for one that returns none, how many it changed. */

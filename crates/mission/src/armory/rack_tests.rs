@@ -548,3 +548,30 @@ fn facing_between_two_mounts_picks_the_one_in_view_and_never_the_one_behind() {
         assert_eq!(run.profile.armory, expected.map(|index| stock(77)[index as usize]));
     }
 }
+
+#[test]
+fn a_return_to_the_rack_during_the_drop_never_claims_or_loses_the_delivery() {
+    let mut run = issued(0);
+    run.host.clear();
+    wait(&mut run, 20);
+    run.enter(Step::Throw);
+    run.reset_player(-49., 0.);
+    run.command(Command::SelectGatling);
+    wait(&mut run, 1);
+    run.command(Command::Ordnance);
+    wait(&mut run, 150);
+    assert_eq!(run.step, Step::Heavy);
+    let landed = run.thrown.unwrap();
+    face(&mut run, 9);
+    assert!(run.has_rack());
+    assert!(run.wall_at(3.16, 294., 0.) > 3.);
+    run.command(Command::Use);
+    assert_eq!(run.profile.armory, Some(stock(71)[9]));
+    assert_eq!(run.thrown, Some(landed));
+    assert_eq!(run.step, Step::Heavy);
+    wait(&mut run, 20);
+    (run.player.x, run.player.z) = (landed.x, landed.z);
+    run.command(Command::Use);
+    assert_eq!(run.step, Step::Vault);
+    assert_eq!(run.gun, Some(Gun::Gatling));
+}

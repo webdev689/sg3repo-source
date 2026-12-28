@@ -11,9 +11,12 @@ export interface Condition {
   aim: number;
 }
 
+/** Matches the deployed soldier's low flag in soldier/field.rs. The portrait has a second expression below it. */
+export const woundedFraction = 0.35;
+
 export function injury(hp: number, full = 100) {
   if (hp <= full * 0.25) return 'critical';
-  if (hp < full * 0.35) return 'wounded';
+  if (hp < full * woundedFraction) return 'wounded';
   return null;
 }
 

@@ -1,5 +1,6 @@
 // The local portable save stays in the commander's original Studio slot. Check
 // every relationship the desk uses before allowing a write, including loans.
+import { materialLimit } from '../cargo.ts';
 import { readMods } from './weaponKit.ts';
 import { saveGrids, storageOf } from './storage.ts';
 import { commandRecord } from './commandRecord.ts';
@@ -202,6 +203,20 @@ function checkPlain(value: unknown): void {
     }
 }
 
+// Old packs could hold an entire rack in a single cell. Keep the quantity and serial aboard.
+function returnBulk(crew: Roster) {
+  let changed = false;
+  for (const item of crew.goods ?? []) {
+    if (!item.where || item.where === 'vessel' || item.count <= (materialLimit(item) ?? item.count)) continue;
+    delete item.where;
+    delete item.x;
+    delete item.y;
+    delete item.turned;
+    changed = true;
+  }
+  return changed;
+}
+
 // Leave imports, medical records and older extensions intact. Reject invalid
 // input before JSON serialization could silently replace a nonfinite number.
 function decode(raw: string, commander: string): { crew: Roster; aged: boolean } {
@@ -215,8 +230,9 @@ function decode(raw: string, commander: string): { crew: Roster; aged: boolean }
       person.memories ??= [];
       person.injuries ??= {};
     }
-    const aged = paced(crew);
+    const pacedCrew = paced(crew);
     validate(crew, commander);
+    const aged = returnBulk(crew) || pacedCrew;
     // An imported crew can arrive without its counter or with gaps in its serials.
     // Recover it before a loss or dismantling can remove the last trace of a gun.
     for (const gun of crew.guns) {
@@ -278,7 +294,8 @@ export function recruitFile(open: () => RecruitStore, commander: string) {
     ...(before === null ? { crew: null, aged: false } : decode(before, commander)),
     write(crew: Roster) {
       storePurchases(crew);
-      const grids = validate(crew, commander);
+      let grids = validate(crew, commander);
+      if (returnBulk(crew)) grids = storageOf(crew);
       // A fallen Starfarer or a loan returned to its faction leaves belongings in the hold.
       // Commit those spaces once, so another purchase cannot shift them on the next read.
       const orphan = (where: string) => !Object.hasOwn(grids, where);

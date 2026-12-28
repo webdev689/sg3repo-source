@@ -74,3 +74,28 @@ export function itemInspector(root: HTMLElement) {
     showInspection(dialog);
   };
 }
+
+/** The pad's buttons on a `card` open over a menu or a desk: B or Start answers its question with the cancel, else
+ *  closes it; LB and RB scroll what is read there; a card of choices walks its buttons and what opens to be read, and
+ *  presses the one in focus, and any other scrolls. */
+export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolean): void {
+  if (tap(1) || tap(9)) {
+    const cancel = card.querySelector<HTMLElement>('[data-do=cancel]');
+    if (cancel) cancel.click();
+    else card.close();
+  } else if (tap(4) || tap(5)) {
+    const parts = Array.from(card.querySelectorAll<HTMLElement>('.cgReading, .wkMain main, .wkStock, .wkVeil section'));
+    const read = parts.find((part) => part.offsetWidth && !part.closest('[inert]')) ?? card;
+    read.scrollTop += read.clientHeight * (tap(4) ? -0.65 : 0.65);
+  } else if (['cgCard', 'ccCard', 'soCard'].includes(card.id) || card.querySelector('.sfFitting')) {
+    const stops = Array.from(card.querySelectorAll<HTMLElement>(REACHED + ', summary'));
+    const focused = card.ownerDocument.activeElement;
+    const index = Math.max(0, stops.indexOf(focused as HTMLElement));
+    if (tap(0)) stops[index]?.click();
+    else if (tap(12) || tap(13) || tap(14) || tap(15)) {
+      const step = tap(12) || tap(14) ? -1 : 1;
+      stops[(index + step + stops.length) % stops.length]?.focus();
+    }
+  } else if (tap(0)) card.close();
+  else if (tap(12) || tap(13)) card.scrollTop += card.clientHeight * (tap(12) ? -0.65 : 0.65);
+}

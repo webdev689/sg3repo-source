@@ -90,6 +90,11 @@ export function stations(g: G, run: Run, steady = false): void {
   const locked = run.sites.some((site) => !site.linked) || run.host.some((enemy) => enemy.hp > 0);
   const z = run.step === 'breach' ? 189.35 : 62.35;
   if (Math.abs(g.cam.z - z) > 40) return;
+  pressureGate(g, z, locked);
+}
+
+/** The same red curtain spans every closed interlock. Green jambs leave a visibly clear lane. */
+export function pressureGate(g: G, z: number, locked: boolean) {
   for (const s of [-1, 1]) {
     g.box(s * 3.16, 2.05, z, 0.28, 4.1, 0.33, dark);
     g.box(s * 3.16, 2.05, z + 0.19, 0.079, 3.26, 0.043, locked ? '#ff6848' : linked);

@@ -236,19 +236,20 @@ impl Land {
 
     /// Where to head from here to be on a road, as `toward`.
     pub(crate) fn along_road(&self, road: &Road, at: [f64; 2]) -> Option<[f64; 2]> {
-        self.along(&road.0, at)
+        self.along(&road.0, at, RADIUS)
     }
 
-    /// Where a way leads from here. Nothing where there is no way, or none left to go. Whoever is squeezed in where no
-    /// sample can be walked to makes for the nearest all the same.
-    fn along(&self, way: &Way, at: [f64; 2]) -> Option<[f64; 2]> {
+    /// Where a way leads from here a body with `pad` about it. Nothing where there is no way, or none left to go.
+    /// Whoever is squeezed in where no sample can be walked to makes for the nearest all the same.
+    fn along(&self, way: &Way, at: [f64; 2], pad: f64) -> Option<[f64; 2]> {
         let cost = |sample: usize| way.cost[sample];
         let on = |sample: usize| {
             let &(dx, dz, _) = STEPS.get(usize::from(way.next[sample]))?;
             self.step_from(sample, dx, dz)
         };
-        let squeezed = || self.doors(at).into_iter().filter(|&at| cost(at) != u32::MAX).min_by_key(|&at| cost(at));
-        let to = self.steer(at, cost, on).or_else(squeezed)?;
+        let squeezed =
+            || self.doors_for(at, pad).into_iter().filter(|&at| cost(at) != u32::MAX).min_by_key(|&at| cost(at));
+        let to = self.steer(at, pad, cost, on).or_else(squeezed)?;
         (cost(to) > 0 || to != self.nearest(at[0], at[1])).then(|| self.place(to))
     }
 
@@ -259,6 +260,7 @@ impl Land {
     pub(super) fn steer(
         &self,
         [x, z]: [f64; 2],
+        pad: f64,
         cost: impl Fn(usize) -> u32,
         on: impl Fn(usize) -> Option<usize>,
     ) -> Option<usize> {
@@ -274,10 +276,10 @@ impl Land {
             ways.map(|at| (f64::from(cost(at)) * 0.1 * self.step + far(at) * SHORT, at)).collect();
         nearest_first(&mut ahead);
         ahead.dedup();
-        let sees = |&at: &usize| self.straight([x, z], self.place(at), RADIUS);
+        let sees = |&at: &usize| self.straight([x, z], self.place(at), pad);
         let best = ahead.into_iter().map(|(_, at)| at).find(sees).or_else(|| {
             // Beside a wall, none of the four may be in sight.
-            let doors = self.doors([x, z]).into_iter();
+            let doors = self.doors_for([x, z], pad).into_iter();
             doors.filter(|&at| cost(at) != u32::MAX).filter(sees).min_by_key(|&at| cost(at))
         })?;
         // Whoever stands right on a sample can take the step from it, however near it goes by something.
@@ -334,6 +336,11 @@ impl Land {
         self.reopen(before);
     }
 
+    /// A field has routes once `lead` has chosen, sample by sample, where everyone makes for.
+    pub(super) fn charted(&self) -> bool {
+        !self.way.next.is_empty()
+    }
+
     /// Whether the mission's own place can be reached from here.
     pub(crate) fn reaches(&self, x: f64, z: f64) -> bool {
         self.way.open(self.nearest(x, z))
@@ -341,7 +348,12 @@ impl Land {
 
     /// Where to head for it from here. Nothing where there is no way, or none left to go.
     pub(crate) fn toward(&self, x: f64, z: f64) -> Option<[f64; 2]> {
-        self.along(&self.way, [x, z])
+        self.along(&self.way, [x, z], RADIUS)
+    }
+
+    /// The same for a soldier, who needs more room about them than a creature.
+    pub(super) fn soldier_toward(&self, at: [f64; 2]) -> Option<[f64; 2]> {
+        self.along(&self.way, at, crate::traversal::RADIUS)
     }
 }
 

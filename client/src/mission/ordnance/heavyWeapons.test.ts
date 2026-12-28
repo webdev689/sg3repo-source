@@ -102,3 +102,30 @@ test('the jet runs unbroken from the nozzle, and its pieces never stand apart', 
   for (const [i, [z, wide]] of deep.entries())
     if (i) assert.ok(deep[i - 1]![0] - z < Math.max(wide, deep[i - 1]![1]), `a gap at ${z}`);
 });
+
+test('a remote jet follows its own fresh muzzle without moving any simulated fuel', () => {
+  const data = new Float32Array(100 * 11);
+  const jet = { data, floats: 11, count: 0, next: () => jet.count++ * 11 };
+  const view = { eye: [0, 1.6, 0], right: [1, 0, 0], up: [0, 1, 0], ahead: [0, 0, -1] };
+  const layer = { jet, view, uniform: new Float32Array(4096) } as unknown as StrikeLayer;
+  const fuel = [1, 0, -3, 26, 0, 0, 0.988, 0.3, 1, 1, 0, 2];
+  const globs = [fuel, [...fuel.slice(0, 11), 1]];
+  const nozzle = { at: [0, 1.5, -4], way: [1, 0, 0], press: 1 } as const;
+  let blooms = 0;
+  stream(layer, globs, 1, 2, nozzle, () => blooms++, true);
+  assert.equal(blooms, 1);
+  assert.ok(Math.abs(data[0]! - 0.312) < 0.02);
+  const end = (jet.count - 1) * jet.floats;
+  assert.deepEqual([...data.slice(end, end + 3)], [0, 1.5, -4]);
+  assert.equal(data[end + 6], 2);
+  assert.deepEqual(fuel.slice(0, 3), [1, 0, -3]);
+  jet.count = 0;
+  stream(layer, globs, 1.06, 2, nozzle, () => blooms++, true);
+  assert.equal(blooms, 1);
+  assert.equal(jet.count, 1);
+  assert.ok(data[0]! > 0.99);
+  jet.count = 0;
+  const low = [1, 0, -3, 15.6, 0, 0, 0.988, 0.3, 1, 0.2, 0, 2];
+  stream(layer, [low], 1, 2, { ...nozzle, press: 0.2 }, () => undefined, true);
+  assert.ok(Math.abs(data[0]! - 0.1872) < 0.02);
+});

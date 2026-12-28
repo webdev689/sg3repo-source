@@ -7,6 +7,7 @@ import type { HomeFrame } from './homeInput.ts';
 import type { CourtPresence } from './homecoming.ts';
 import type { Shell } from './shell.ts';
 import { HomeRoute } from './homeRoute.ts';
+import { badgeBusy } from './courtRoster.ts';
 import { fileOf, key, shellAt, VIEW } from './shellForTests.ts';
 
 const look = { face: 3, skin: 1, hair: 5, color: 4, beard: 0, headset: 2, outfit: 2 };
@@ -183,7 +184,7 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     const profile = fileOf({ cleared: true, save: 'orbit', wardrobe: { headset: 0b100, outfit: 0b10 } });
     const { shell, said } = shellAt(step, { age: 18.5, paused: first, profile }, false);
     const platform = { view: VIEW, pad: null, menus() {}, sound: { score() {} } } as unknown as Platform;
-    const visitor = { id: '7', account: 'Rey', name: 'Peregrine', level: 23, glyph: 3, title: 'Vanguard' };
+    const visitor = { id: '7', account: 'Rey', name: 'Peregrine', level: 23, glyph: 3, title: 'Vanguard', busy: true };
     const heard: string[] = [];
     const guest = { id: '8', name: 'Harrow', level: 1 };
     let here: ReturnType<CourtPresence['roster']> = [visitor, guest].map((peer) => ({ ...peer, x: 500, z: -40 }));
@@ -191,7 +192,8 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
       selfId: 'here',
       roster: () => here,
       stands: () => undefined,
-      frame: (still: boolean) => void heard.push(still ? 'still' : 'free'),
+      frame: (still: boolean, busy: boolean, title: number) =>
+        void heard.push(busy ? 'busy-' + title : still ? 'still' : 'free'),
       leave: () => void heard.push('left'),
     };
     const home = new HomeRoute(platform, () =>
@@ -226,9 +228,12 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     });
     assert.equal(shell.paused, true);
     heard.length = 0;
-    home.step(shell, 1, []);
-    // A menu keeps the commander's place in the shared city, standing.
-    assert.deepEqual(heard, first ? ['still'] : []);
+    // A menu keeps the commander standing, but title changes from the run still reach the city.
+    for (const title of [9, 0]) {
+      shell.run = { ...shell.run!, profile: { ...profile, title } };
+      home.step(shell, 1, []);
+    }
+    assert.deepEqual(heard, first ? ['busy-9', 'busy-0'] : []);
     here = [];
     assert.deepEqual(home.court(profile.alias)?.game, [own]);
     home.step(shell, 5, [key('Escape')], [{ kind: 'resume' }]);
@@ -236,6 +241,7 @@ test('Sol Court opens pause with the instance roster over the active visit, pres
     assert.equal(shell.paused, first);
     assert.deepEqual(shell.take(), first ? {} : { acts: ['pause', 'pause'] });
     home.step(shell, 1, []);
+    if (first) assert.equal(heard.at(-1), 'free', 'the meeting is still paused, the menu is closed');
     assert.equal(home.showsHome, true);
     assert.equal(home.transferAge, -1);
     home.step(shell, 0, [], [{ kind: 'wardrobe', owner: profile.alias, outfit: 1, headset: 2 }]);
@@ -263,6 +269,18 @@ test('one who transmits up leaves the shared city at once, before the crossing c
   for (let held = 0; held < 20 && !left; held++) home.step(shell, 0.1, []);
   assert.equal(left, 1);
   assert.equal(home.active, true);
+});
+
+test('the field inventory shortcut and vessel storage hide the remote level until the player returns', () => {
+  const { shell } = shellAt('breach', { context: 'deployment' });
+  assert.equal(badgeBusy(shell), false);
+  shell.action('i');
+  assert.equal(badgeBusy(shell), true);
+  shell.choose({ kind: 'resume' });
+  assert.equal(badgeBusy(shell), false);
+  const deck = shellAt('orbit').shell;
+  assert.equal(badgeBusy(deck, true), true);
+  assert.equal(badgeBusy(deck, false), false);
 });
 
 test('the command bay pause uses its own instance and does not force the Social tab', () => {

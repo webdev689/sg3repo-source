@@ -1,3 +1,4 @@
+import type { UiMotion } from '../platform/uiMotion.ts';
 // The crew console in the vessel's passage: the commander's Starfarers, what each carries and the vessel's stores, on
 // the page's own screen. The deck holds still behind it until the player leaves it. Aboard their Company's leader's
 // vessel it is the player's own crew and stores still.
@@ -81,7 +82,7 @@ export class CrewConsole extends WallStation {
     this.active = false;
   }
 
-  deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell) {
-    this.invite(ctx, screen, shell, { label: 'CREW', detail: 'YOUR STORES', symbol: squad });
+  deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell, motion?: UiMotion) {
+    this.invite(ctx, screen, shell, { label: 'CREW', detail: 'YOUR STORES', symbol: squad }, motion);
   }
 }

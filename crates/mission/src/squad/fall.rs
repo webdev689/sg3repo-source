@@ -16,16 +16,21 @@ impl Squad {
 }
 
 impl Run {
-    /// A squadmate goes down where they stand, and lets go of whoever they were helping.
+    /// A squadmate goes down on recoverable ground and lets go of whoever they were helping.
     pub(super) fn drop_mate(&mut self, at: usize) {
-        let t = self.t;
-        let Some(squad) = &mut self.squad else { return };
-        let mate = &mut squad.mates[at];
-        mate.fall = Some(Recovery::down());
-        (mate.errand, mate.action, mate.act, mate.aim) = (None, Action::Idle, 0., 0.);
-        (mate.body.vx, mate.body.vz, mate.sprint) = (0., 0., false);
-        let (slot, x, z) = (mate.slot, mate.body.x, mate.body.z);
-        squad.say(t, slot, "down");
+        let Some((slot, [x, z])) = self.with_squad(|squad, run| {
+            let slot = squad.mates[at].slot;
+            squad.recover_inside(run, slot);
+            let mate = &mut squad.mates[at];
+            mate.fall = Some(Recovery::down());
+            (mate.errand, mate.action, mate.act, mate.aim) = (None, Action::Idle, 0., 0.);
+            (mate.body.vx, mate.body.vz, mate.sprint) = (0., 0., false);
+            let place = mate.at();
+            squad.say(run.t, slot, "down");
+            (slot, place)
+        }) else {
+            return;
+        };
         self.count_fall(slot);
         self.enemy_sound("down", x, z);
         if self.soldiers().iter().all(|(_, up)| !up) && !self.squad.as_ref().is_some_and(|squad| squad.saved()) {
@@ -35,6 +40,7 @@ impl Run {
 
     /// The player's soldier is hurt to nothing: they go down, and with nobody left on their feet the mission is over.
     pub(crate) fn drop_player(&mut self) {
+        self.recover_inside();
         self.blade = crate::blade::Blade::default();
         let t = self.t;
         match self.squad.as_mut().filter(|squad| squad.saved() || squad.mates.iter().any(Mate::up)) {

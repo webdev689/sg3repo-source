@@ -220,8 +220,8 @@ export const starfarerSurface = `
 }
 @media(prefers-reduced-motion:no-preference){
  #pause :is(:is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction),:is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#soClose,#foClose,#cmBack,#cmRetry,#cmDelete),.pTab,.pEquip,button.pSlot){transition:filter .13s ease,border-color .13s ease,box-shadow .13s ease}
- #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#soCard)[open]{animation:sfUnfold .24s cubic-bezier(.14,.75,.24,1)}
- #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#soCard)[open]::backdrop{animation:sfDim .2s ease}
+ #pause dialog:not(.opFilm)[open]{animation:sfUnfold .24s cubic-bezier(.14,.75,.24,1)}
+ #pause dialog:not(.opFilm)[open]::backdrop{animation:sfDim .2s ease}
  #pause :is(#sfCard,#ccCard)[open] .sfPaper:before{animation:sfFoil .58s ease-out}
  #pause #sfCard[open] .sfTraits li{animation:sfRead .24s ease-out backwards}
  #pause #sfCard[open] .sfTraits li:nth-child(2){animation-delay:.025s}

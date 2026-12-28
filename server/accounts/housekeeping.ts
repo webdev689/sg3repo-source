@@ -1,5 +1,6 @@
 /** The hourly housekeeping a Cron Trigger runs, so no player's request pays for it. */
 
+import { expiredChat } from './chat.ts';
 import { INVITE_MS } from './companies.ts';
 import type { Db } from './database.ts';
 import { SESSION_IDLE_MS } from './sessions.ts';
@@ -24,6 +25,7 @@ export async function sweep(database: Db, now: number): Promise<void> {
     database.prepare('DELETE FROM places WHERE until <= ?1').bind(now),
     database.prepare('DELETE FROM orbits WHERE until <= ?1').bind(now),
     database.prepare('DELETE FROM company_invites WHERE created_at < ?1').bind(now - INVITE_MS),
+    ...expiredChat(database, now),
     ...expiredReceipts(database, now),
     // A council closes for everyone together. Clear old choices in bounded batches, oldest first.
     database

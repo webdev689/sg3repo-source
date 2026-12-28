@@ -100,6 +100,13 @@ for (const [who, ride, mission] of [
     assert.ok(read(ride, mission, { works }).words.includes('GET CLEAR'));
     assert.ok(!read(ride, mission, {}).words.includes('GET CLEAR'));
   });
+  test(`in ${who} the return timer clears on re-entry and leaves the strike warning visible`, () => {
+    const state = { ...mission, returnToArea: { left: 2.14, span: 10, bearing: 1.5 } };
+    const { words } = read(ride, state, { works });
+    assert.equal(words.filter((word) => word === 'Return to mission area').length, 1);
+    assert.ok(words.includes('2.2 s') && words.includes('GET CLEAR'));
+    assert.ok(!read(ride, mission, {}).words.includes('Return to mission area'));
+  });
   test(`in ${who} the compass shows a squadmate who is down`, () => {
     assert.equal(read(ride, mission, {}).crosses, 0);
     assert.equal(read(ride, mission, { down: true }).crosses, 2);

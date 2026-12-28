@@ -20,7 +20,8 @@ function render(
     hud?: Parameters<CommanderPlates['draw']>[8];
   } = {},
 ) {
-  const text: { word: string; x: number; y: number; alpha: number }[] = [];
+  const measurements = new Map<string, string>();
+  const text: { word: string; font: string; x: number; y: number; alpha: number }[] = [];
   const boxes: { x: number; y: number; w: number; h: number; ink: string }[] = [];
   const strips: { left: number; right: number; top: number; bottom: number }[] = [];
   const noop = () => undefined;
@@ -50,9 +51,10 @@ function render(
       boxes.push({ x, y, w, h, ink: this.fillStyle });
     },
     fillText(word: string, x: number, y: number) {
-      text.push({ word, x, y, alpha: this.globalAlpha });
+      text.push({ word, font: this.font, x, y, alpha: this.globalAlpha });
     },
     measureText(word: string) {
+      measurements.set(word, this.font);
       return { width: Array.from(word).length * 7 };
     },
   };
@@ -68,7 +70,7 @@ function render(
     opts.time ?? 1,
     opts.hud,
   );
-  return { text, boxes, strips, words: text.map((line) => line.word) };
+  return { text, boxes, strips, measurements, words: text.map((line) => line.word) };
 }
 
 test('Only visible remote identities get a single plate', () => {
@@ -88,7 +90,7 @@ test('Only visible remote identities get a single plate', () => {
 test('The selected title sits above the name, beside a level square. Unequipping and renaming refresh the label', () => {
   const plates = new CommanderPlates();
   const { boxes, text, words } = render([tor], { plates });
-  assert.deepEqual(words, ['SUN KEEPER', 'Tor', '100']);
+  assert.deepEqual(words, ['Sun Keeper', 'Tor', '100']);
   const [title, name, level] = text;
   assert.equal(title!.x, name!.x);
   assert.ok(title!.y < name!.y && level!.x < name!.x);
@@ -96,6 +98,37 @@ test('The selected title sits above the name, beside a level square. Unequipping
   const renamed = render([{ ...tor, name: 'Tora', title: ' ', squad: true }], { plates, time: 1.01 });
   assert.deepEqual(renamed.words, ['Tora', '100']);
   assert.notEqual(boxes[0]!.ink, renamed.boxes[0]!.ink);
+});
+
+test('a ship named for a title keeps its name without wearing the earned ribbon', () => {
+  const plates = new CommanderPlates();
+  const earned = render([{ ...rey, level: 15, title: 'Signal Keeper' }], { plates });
+  const vessel = render([{ ...rey, level: 15, vessel: 'Signal Keeper' }], { plates });
+  assert.deepEqual(earned.words, ['Signal Keeper', 'Rey', '15']);
+  assert.deepEqual(vessel.words, ['SIGNAL KEEPER', 'Rey', '15']);
+  assert.match(earned.text[0]!.font, /px Barlow,/);
+  assert.match(vessel.text[0]!.font, /px DM,/);
+  assert.equal(earned.measurements.get('Signal Keeper'), earned.text[0]!.font);
+  assert.equal(vessel.measurements.get('SIGNAL KEEPER'), vessel.text[0]!.font);
+  assert.equal(earned.text[1]!.font, vessel.text[1]!.font);
+  assert.match(earned.text[2]!.font, /px DM,/);
+  assert.ok(earned.boxes.some(({ ink }) => ink === '#84e2d2'));
+  assert.ok(!vessel.boxes.some(({ ink }) => ink === '#84e2d2'));
+  assert.equal(render([{ ...rey, vessel: 'Rook' }], { plates }).words[0], 'ROOK');
+});
+
+test('Pause replaces only the level with three square dots and restores the current number on resume', () => {
+  const plates = new CommanderPlates();
+  const active = render([tor], { plates });
+  const busy = render([{ ...tor, busy: true }], { plates, time: 1.01 });
+  assert.deepEqual(busy.words, ['Sun Keeper', 'Tor']);
+  assert.deepEqual(busy.strips, active.strips);
+  assert.deepEqual(busy.boxes.slice(0, active.boxes.length), active.boxes);
+  const dots = busy.boxes.slice(active.boxes.length);
+  assert.equal(dots.length, 3);
+  const [left, mid, right] = dots;
+  assert.ok(left!.x < mid!.x && mid!.x < right!.x && left!.y === mid!.y && mid!.y === right!.y);
+  assert.deepEqual(render([{ ...tor, level: 90 }], { plates, time: 1.02 }).words, ['Sun Keeper', 'Tor', '90']);
 });
 
 test('Legacy level zero and invalid readings respect the level 1 to 100 display range', () => {
@@ -161,7 +194,7 @@ test('Depth hysteresis protects crowded labels through updates, then yields to a
   assert.deepEqual(second.words, first.words);
   assert.ok(second.boxes[0]!.y > second.boxes[1]!.y + second.boxes[1]!.h);
   const third = render([rey, { ...tor, z: -6 }], { plates, time: 1.02 });
-  assert.deepEqual(third.words, ['SUN KEEPER', 'Tor', '100', 'Rey', '1']);
+  assert.deepEqual(third.words, ['Sun Keeper', 'Tor', '100', 'Rey', '1']);
   assert.ok(third.boxes[0]!.y > third.boxes[1]!.y + third.boxes[1]!.h);
   const released = render([rey], { plates, time: 1.04 });
   assert.ok(released.boxes[0]!.y > third.boxes[1]!.y && released.boxes[0]!.y < first.boxes[0]!.y);
@@ -268,5 +301,43 @@ test('Moving groups of 24 keep titles and levels inside the safe area, apart fro
         occupied.push(full);
       }
     }
+  }
+});
+
+test('new tags settle at their projected anchor, fade at the edge and never linger behind cover', () => {
+  const plates = new CommanderPlates();
+  const sample = (time: number, x = 0, steady = false) =>
+    render([{ ...rey, x }], { time, plates, hud: { steady } }).text[0]!;
+  const first = sample(0);
+  const middle = sample(0.06);
+  const full = sample(0.2);
+  assert.ok(first.alpha > 0 && first.alpha < middle.alpha && middle.alpha < full.alpha);
+  assert.deepEqual([first.x, first.y], [full.x, full.y]);
+  assert.equal(full.alpha, 1);
+  const edge = sample(0.22, 14);
+  assert.ok(edge.alpha > 0 && edge.alpha < 1);
+  const walls = [{ x: 0, z: -3, c: 1, s: 0, w: 4, d: 0.2 }];
+  assert.deepEqual(render([rey], { plates, walls, time: 0.23, hud: { steady: false } }).words, []);
+  assert.equal(sample(0.24, 0, true).alpha, 1);
+});
+
+test('the top of a name or title fades before hitting the safe area, without changing the anchor', () => {
+  for (const person of [rey, tor]) {
+    const plates = new CommanderPlates();
+    const sample = (time: number, lift: number, steady = false) =>
+      render([{ ...person, y: 1.85 + (lift * -person.z) / 216 }], {
+        plates,
+        time,
+        hud: { steady, safe: [17, 0, 0, 0] },
+      });
+    const start = sample(0, 0);
+    const room = Math.min(...start.strips.map(({ top }) => top)) - 17 - 20;
+    assert.equal(sample(0.2, 0).text[0]!.alpha, 1);
+    const near = sample(0.21, room - 6);
+    assert.ok(near.text[0]!.alpha > 0 && near.text[0]!.alpha < 1);
+    const still = sample(0.22, room - 6, true);
+    assert.equal(still.text[0]!.alpha, 1);
+    assert.deepEqual(still.strips, near.strips);
+    assert.deepEqual(sample(0.23, room + 2).words, []);
   }
 });

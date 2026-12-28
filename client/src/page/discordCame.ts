@@ -1,5 +1,5 @@
 // What a sign-in with Discord sent the page back with, in its address's fragment, which no server is sent.
-import type { DiscordCame } from '../platform/messages.ts';
+import type { DiscordCame } from '../platform/accountMessages.ts';
 
 /** Takes it from the address `place`, so a reload or a shared link does not carry it; null for any other visit. */
 export function discordCame(

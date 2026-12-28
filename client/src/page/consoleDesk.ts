@@ -1,3 +1,4 @@
+import { activeControl } from './pageMotion.ts';
 // The crew console as the player works it: a Starfarer and a weapon chosen, and the weapon handed to them.
 import { openWorkshop } from './workshopDesk.ts';
 import { cargoDesk } from './cargoDesk.ts';
@@ -115,7 +116,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
           });
         },
         () => {
-          if (pack.isConnected) present('#cgOpen');
+          if (activeControl(pack)) present('#cgOpen');
         },
       );
       storage = desk;
@@ -247,7 +248,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
     });
   }
   function update(message = '') {
-    if (!root.isConnected || loading) return;
+    if (root.inert || !root.isConnected || loading) return;
     try {
       const shown = board?.revision;
       read();

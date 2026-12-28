@@ -1,5 +1,4 @@
-// The overlay follows the field HUD's graphite plates, amber selection and teal status lights.
-// Keep sizes relative to the usable play area, including the compact and portrait layouts below.
+import { menuMotion } from './motionStyle.ts';
 import { kit } from '../platform/kitSurface.ts';
 import { panelInk } from './panelInk.ts';
 import { surfaceInk } from './starfarerSurface.ts';
@@ -377,8 +376,11 @@ ${bannerStyle}
 ${wardrobeStyle}
 ${socialStyle}
 ${settingsStyle}
+${menuMotion}
 /* The squad keeps fighting during an online pause. Keep that state beside Resume even on a short phone. */
 #pause .pHerald .pPaused[data-live]{display:flex}
+#panel.view-clear [data-return],#pause .pHerald .pPaused[data-return]{background:#511f19;color:#ffd3c2;border-color:#ec7757}
+#pause .pHerald:has([data-return]) :is(img,.pLocation,time){display:none}
 @media(orientation:landscape) and (max-height:560px){
  #pause:has(#pauseView3){font-size:clamp(10px,2.04dvh,11px)}
  #pause header.pHerald{height:4em;padding-left:4.6em;gap:.9em}

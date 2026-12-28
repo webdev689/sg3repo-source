@@ -96,6 +96,10 @@ const sheet = { close() {} };
 const pen = {
   canvas: {},
   drawImage: (from: unknown, ...box: number[]) => void (from === sheet && laid.push(box)),
+  // No mark shows in the glass of a sight, which is so drawn as it was baked.
+  getImageData: (_x: number, _y: number, width: number, height: number) => {
+    return { data: new Uint8ClampedArray(width * height * 4), width, height };
+  },
   fillRect() {},
   clearRect() {},
   scale() {},

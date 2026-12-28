@@ -1,8 +1,9 @@
 import { amber, cap, cut, glow, marker, muted, night, paper } from './watchInk.ts';
 import { yardPlan } from './yardPlan.ts';
 import { fieldPlan, fieldView, scan } from './fieldPlan.ts';
+import { promptArrow } from './prompt.ts';
 import { heading } from './compass.ts';
-import { orders, type Stop } from './watchOrders.ts';
+import { activeStop, orders, type Stop } from './watchOrders.ts';
 import { rescueStep } from './rescueGuide.ts';
 // North-up plot of the same room, damage state and collision strips used for movement.
 // All distances alongside numbered destinations use their walkable route through the hull.
@@ -288,7 +289,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       w.pins.push({ x: mapX + (x - 60) * fit, y: mapY + (y - 74) * fit, key: i === 0 ? 'focusA' : 'focusB' });
   });
   ctx.save();
-  ctx.translate(across(p.x), down(p.z));
+  ctx.translate(px, py);
   ctx.rotate(p.yaw);
   const fov = ctx.createRadialGradient(0, 0, 0, 0, 0, 52);
   fov.addColorStop(0, '#b9f8ff65');
@@ -310,6 +311,11 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
   ctx.fillStyle = white;
   ctx.fill();
   ctx.restore();
+  if (run.returnToArea && !run.dead && p.hp > 0) {
+    // The chart is north-up. The field prompt is relative to the player's view.
+    const { bearing, left } = run.returnToArea;
+    promptArrow(ctx, px + Math.sin(bearing) * 17, py - Math.cos(bearing) * 17, bearing, left <= 3 ? red : gold);
+  }
   ctx.restore();
   if (w.zoom) {
     // The position readout carries the native third-person pose. The arrow stays
@@ -415,15 +421,7 @@ export function chart(w: Wrist) {
     ordered = follows !== undefined,
     // Defense can show a gate and the machine together, but neither accepts a pin.
     pair = stops.length === 2 && (ordered || !missionOf(run));
-  const pinned = pair && (ordered ? follows : tracked >= 0 && !!stops[tracked] && !stops[tracked].done);
-  const active = ordered
-    ? 0
-    : pinned
-      ? tracked
-      : stops.reduce(
-          (best, s, i) => (!s.path.length || (best >= 0 && stops[best]!.distance <= s.distance) ? best : i),
-          -1,
-        );
+  const { active, pinned } = ordered ? { active: 0, pinned: pair && follows } : activeStop(stops, pair ? tracked : -1);
 
   const phase = rescueStep(run);
   const route = phase === 'carry' || phase === 'aid' ? ice : pinned ? glow : amber;

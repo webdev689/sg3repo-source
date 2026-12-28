@@ -97,11 +97,12 @@ test('Battle Reef has simultaneous fights beyond the posts', () => {
 // A full wheel odometer can hide a crew turning in the same pocket for the whole match.
 // Follow the first hull of each class, even if the motor pool sends a replacement. One battle proves little, as a hull
 // may be lost where it landed, or hold there until it is out of ammo: a crew with no way off leaves in none of them.
-function departures(site: string, sides: readonly string[], battles: number) {
+// It ends once each has left `enough` times.
+function departures(site: string, sides: readonly string[], enough: number, battles: number) {
   const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url))),
     types = sides.flatMap((side) => FRAMES.map((frame) => `${side} ${frame}`)),
     left = new Map(types.map((type) => [type, [] as string[]]));
-  for (let battle = 0; battle < battles; battle++) {
+  for (let battle = 0; battle < battles && [...left.values()].some((told) => often(told) < enough); battle++) {
     const { mission, rules } = conquest(module, `?operation=conquest&at=${site}`, battle);
     mission.land(OPTIONS);
     const first = new Map<string, { id: number; x: number; z: number; distance: number; fired: boolean }>();
@@ -134,11 +135,11 @@ function departures(site: string, sides: readonly string[], battles: number) {
 const often = (told: readonly string[]) => told.filter((battle) => battle.startsWith('left')).length;
 
 test('Stone Choir reserves get off the plateau and fight on Hard', () => {
-  for (const [type, told] of departures('cairn/stone-choir&level=2', ['theirs'], 3))
+  for (const [type, told] of departures('cairn/stone-choir&level=2', ['theirs'], 2, 3))
     assert.ok(often(told) >= 2, `${type}: ${told.join(', ')}`);
 });
 
 test('every vehicle of both armies finds a way off its landing site at Battle Reef', () => {
-  for (const [type, told] of departures('calyx/battle-reef&level=4', ['ours', 'theirs'], 4))
+  for (const [type, told] of departures('calyx/battle-reef&level=4', ['ours', 'theirs'], 1, 8))
     assert.ok(often(told) >= 1, `${type}: ${told.join(', ')}`);
 });

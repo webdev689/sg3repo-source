@@ -4,6 +4,12 @@
 // and `#bridge` and takes the player's input, and ChatGPT's `#overlay` over it, which the browser stacks and smooths as
 // it did ChatGPT's, so the game never copies it. On a screen wider than tall the stage fills it in place of ChatGPT's
 // 16∶9 box, its menus sized as that box sized them.
+import { TAB_COUNT } from './menuKeys.ts';
+import { turnPages } from './pageMotion.ts';
+import type { MenuSaid } from '../platform/messages.ts';
+import type { Menus } from './menu.ts';
+import { SKIP, covering } from './menuText.ts';
+import { welcomeStyle } from './welcome.ts';
 import { cargoStyle } from './cargoStyle.ts';
 import { foundryStyle } from './foundryStyle.ts';
 import { commanderScreenStyle } from './commanderScreenStyle.ts';
@@ -386,4 +392,46 @@ export const STYLE =
   commanderScreenStyle +
   operationsStyle +
   foundryStyle +
+  welcomeStyle +
   cargoStyle;
+
+/** A fading control must never keep a key, click or touch after the game has dismissed it. */
+export function visible(part: HTMLElement, shown: boolean) {
+  part.inert = part.hidden = !shown;
+}
+
+export function stageControl(menu: Menus, said: Extract<MenuSaid, { kind: 'skip' | 'practice' | 'loading' }>) {
+  switch (said.kind) {
+    case 'skip':
+      if (said.label) {
+        const button = menu.part('cut');
+        button.innerHTML = SKIP[said.label];
+        button.setAttribute('aria-keyshortcuts', said.label === 'cancel' ? 'Escape' : 'Enter Space');
+      }
+      visible(menu.part('skip'), !!said.label);
+      return;
+    case 'practice':
+      visible(menu.part('drillJump'), said.shown);
+      visible(menu.part('vaultJump'), said.shown);
+      menu.part('drillKey').textContent = said.pad ? 'X' : 'B';
+      menu.part('vaultKey').textContent = said.pad ? 'Y' : 'V';
+      return;
+    case 'loading': {
+      const cover = menu.part('loading');
+      visible(cover, !!said.loading);
+      if (said.loading) cover.textContent = covering(said.loading);
+      return;
+    }
+  }
+}
+
+export function pausePages(menu: Menus, animate: boolean) {
+  const pages: HTMLElement[] = [];
+  for (let j = menu.firstPauseTab; j < TAB_COUNT; j++) {
+    const tab = menu.part('pauseTab' + j);
+    tab.setAttribute('aria-selected', String(j === menu.pauseTab));
+    tab.tabIndex = j === menu.pauseTab ? 0 : -1;
+    pages.push(menu.part('pauseView' + j));
+  }
+  turnPages(pages, pages[menu.pauseTab - menu.firstPauseTab]!, animate);
+}

@@ -75,3 +75,23 @@ test('alone, the store keeps the four, a commander from before the slots in the 
   assert.equal((await aloneCommanders(store).list()).last, 3, 'the slot last played is chosen first next time');
   assert.deepEqual((await commanders.remove(0)).files, [null, null, null, '{"alias":"Orion"}']);
 });
+
+test('online commander grants are separate per slot and reject a Founder ID in a Market receipt', async () => {
+  const store = memoryStore();
+  const ask = ((url: string) =>
+    Promise.resolve(
+      Response.json(
+        new URL(url).pathname === '/v1/guest'
+          ? { token: 'c'.repeat(64) }
+          : {
+              account: { id: 'guest' },
+              files: [null, null, null, null],
+              founder: true,
+              purchases: [[6, 16, 3, 6], ['15', -2, null], [8], 7],
+            },
+      ),
+    )) as typeof fetch;
+  const files = await onlineCommanders(new AccountLink('https://accounts.test', store, ask), store).list();
+  assert.deepEqual(files.purchases, [[6, 3], [], [8], []]);
+  assert.equal(files.founder, true);
+});

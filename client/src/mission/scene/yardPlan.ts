@@ -2,7 +2,7 @@
 // wheel marks follow the field texture, so only real cover gets a solid symbol.
 import { fence, routes, track } from '../field/apron.ts';
 import { Raum } from './elsewhere.ts';
-import { ringZ } from './guidance.ts';
+import { bow, ringZ } from './guidance.ts';
 import { ctx, run } from './frame.ts';
 import { rect } from './draw.ts';
 import type { view } from './shipPlan.ts';
@@ -17,11 +17,28 @@ export function yardPlan({ across, down, scale }: ReturnType<typeof view>) {
     ctx.drawImage(Raum.soil, -48, -145, 96, 60);
     ctx.restore();
   }
-  rect(-44, -141, 88, 52, '#07455c7e');
-  // The boundary and fence are distinct, with the entrance open at the south.
+  // Match the room's apron_limit. Walk to the rear fence on either flank
+  // and to the lock between the two projecting banks on the bow.
+  ctx.beginPath();
+  ctx.moveTo(-44, -141);
+  ctx.lineTo(44, -141);
+  ctx.lineTo(44, bow.rear);
+  for (const [from, to] of [
+    [bow.flank, bow.inner],
+    [-bow.inner, -bow.flank],
+  ] as const) {
+    ctx.lineTo(from, bow.rear);
+    ctx.lineTo(from, bow.front);
+    ctx.lineTo(to, bow.front);
+    ctx.lineTo(to, bow.rear);
+  }
+  ctx.lineTo(-44, bow.rear);
+  ctx.closePath();
+  ctx.fillStyle = '#07455c7e';
+  ctx.fill();
   ctx.strokeStyle = '#4794a0';
   ctx.lineWidth = 0.8 / scale;
-  ctx.strokeRect(-44, -141, 88, 52);
+  ctx.stroke();
   for (const [x, z, dx, dz, n] of fence) {
     ctx.beginPath();
     ctx.moveTo(x, z);

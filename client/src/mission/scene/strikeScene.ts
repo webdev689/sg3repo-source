@@ -9,6 +9,7 @@ import { Arms, Keel } from './elsewhere.ts';
 import { field, g, prefs, profile, run } from './frame.ts';
 import { boots, groundDig, soil } from './level.ts';
 import { clamp, ease, enemySize, max, min } from './shared.ts';
+import type { Nozzle } from '../ordnance/stream.ts';
 import { nozzle } from './weaponFire.ts';
 
 let shown: { layer: StrikeLayer; strikes: Strikes } | null = null;
@@ -87,12 +88,12 @@ export function ordealOf({ ordeal, hp, downAt }: Host): Went | undefined {
   return [char, min(1, burn), max(0, left), tilt];
 }
 
-export function drawStrikes(): void {
+export function drawStrikes(jets: ReadonlyMap<number, Nozzle>): void {
   const strikes = field && current();
   if (!field || !strikes) return;
   hang(g.strikes!);
   const { beacon } = Arms;
-  strikes.draw({ g, run, field, comfort: comfort(), soil, body: bodyOf, beacon, nozzle: nozzle() });
+  strikes.draw({ g, run, field, comfort: comfort(), soil, body: bodyOf, beacon, nozzle: nozzle(), jets });
 }
 /** The white of a blast, over the world and the hands. */
 export function strikeFlash(): void {

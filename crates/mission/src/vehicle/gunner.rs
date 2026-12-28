@@ -92,8 +92,17 @@ impl Run {
         others.filter_map(|own| Some((own.seat, own.gunner?))).chain(mine).collect()
     }
 
+    /// A soldier loses HP and a hull loses a percentage. Change the readout only when
+    /// boarding or leaving, before a wreck can deal its own blow to the soldier.
+    pub(super) fn clear_incoming(&mut self) {
+        self.incoming.clear();
+        self.hurt = 0.;
+        self.from = None;
+    }
+
     pub(crate) fn take_gun(&mut self, id: u32) {
         let Some(car) = self.vehicle(id).copied() else { return };
+        self.clear_incoming();
         self.cancel_burst();
         self.patch = None;
         self.put_by();
@@ -125,6 +134,7 @@ impl Run {
     /// Out of the vehicle and onto the ground beside it, where there is room.
     pub(crate) fn leave_gun(&mut self) {
         let Some(gunner) = self.gunner.take() else { return };
+        self.clear_incoming();
         if gunner.chair.drives()
             && let Some(roam) = self.car(gunner.car).and_then(|held| held.roam.as_mut())
         {
@@ -171,7 +181,6 @@ impl Run {
             return spots.map(foot).into_iter().filter(clear).find(|&[x, y, z]| {
                 (y - car.y).abs() < LEVEL
                     && self.vacant(0.5, |by, on| hypot(&[by - x, on - z]))
-                    && land.past(x, z).is_none()
                     && land.straight([car.x, car.z], [x, z], 0.15)
             });
         }
@@ -197,8 +206,7 @@ impl Run {
                 let far = long + 0.9 + f64::from(n / 16);
                 let [x, _, z] = car.point([side * far * libm::cos(turn), 0., far * libm::sin(turn)]);
                 let y = land.floor_by(x, z, car.y);
-                if land.past(x, z).is_none()
-                    && !car.overhangs(land, [x, z])
+                if !car.overhangs(land, [x, z])
                     && land.stands(x, y, z, 0.4)
                     && self.hull_at(x, z, 0.4, y) == 0.
                     && self.vacant(0.5, |by, on| hypot(&[by - x, on - z]))

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { GRAVITY } from '../../../../generated/messages/ts/flight.ts';
 import type { Host, Player, Volley } from '../run.ts';
+import { setFrame, type Finger, type Frame } from './frame.ts';
+import { damageFilm, feedback } from './feedback.ts';
+import { steers, touchHud } from './touch.ts';
 import { escape, lockAdvice } from './bulwark.ts';
-import { feedback } from './feedback.ts';
-import { setFrame, type Frame } from './frame.ts';
 import { confirmed, feetAt, injuries, rifleLanes, swipes } from './signals.ts';
 import { fieldClock, relayGuard, ringOrder, ringRadius, ringZ, routeMarker } from './guidance.ts';
 import { edges, REF_SCREEN, screenOf } from './screen.ts';
@@ -112,7 +113,7 @@ test('damage arcs rotate with the view, merge across the rear seam and exclude e
   assert.equal(report.marks.length, 2);
   assert.equal(report.marks[0]!.yaw, -3);
   const turned = injuries({ ...event, p: { ...player, yaw: Math.PI / 2 } });
-  assert.deepEqual(turned.marks[1], { yaw: 0, power: 1 });
+  assert.deepEqual(turned.marks[1], { yaw: 0, power: 1, loss: 7 });
   assert.deepEqual(injuries({ ...event, hurt: 0 }), { loss: 0, marks: [] });
 });
 
@@ -246,7 +247,7 @@ test('the arc of a bite that lands as a jump ends shows for all of its windup, h
       const husk = { kind: 'husk', hp: 5, t: 3, x: 0, z: -1.2, lift: floor, age: tick / 60, status: 'attack' };
       const run = { t: 9, hurt: 0, hit: 0, cover: [], walls: [], ramps: [], craters: [], step: 'operation' };
       setFrame({
-        ...{ ctx, prefs: {}, screen: REF_SCREEN, ...world },
+        ...{ ctx, prefs: {}, profile: {}, screen: REF_SCREEN, ...world },
         run: { ...run, ...world, host: [husk], p: { x: 0, y: height + 1.6, z: 0, yaw: 0, hp: 80, motion } },
       } as unknown as Frame);
       feedback();
@@ -333,4 +334,194 @@ test('map pins clear pause, the radio, action buttons and weapon sights on phone
           }
       }
   }
+});
+
+// Exercise both actual HUD passes with a recording pen. Apply translation to the status
+// text so tests catch a plate returning to the row drawn over by the squad.
+function drawHits(
+  state: Record<string, unknown>,
+  prefs: Record<string, unknown> = {},
+  screen = REF_SCREEN,
+  drill = false,
+  move?: Finger,
+) {
+  let x = 0,
+    y = 0;
+  const stack: [number, number, number][] = [];
+  const labels: { value: string; x: number; y: number }[] = [];
+  const arcs: { x: number; y: number; radius: number; span: number; alpha: number }[] = [];
+  const films: number[] = [];
+  const gradient = { addColorStop() {} };
+  const ctx = {
+    globalAlpha: 1,
+    save() {
+      stack.push([x, y, this.globalAlpha]);
+    },
+    restore() {
+      [x, y, this.globalAlpha] = stack.pop()!;
+    },
+    translate(dx: number, dy: number) {
+      x += dx;
+      y += dy;
+    },
+    scale() {},
+    rotate() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    closePath() {},
+    stroke() {},
+    fill() {},
+    createRadialGradient: () => gradient,
+    createLinearGradient: () => gradient,
+    fillRect(_a: number, _b: number, w: number, h: number) {
+      if (w === 1 && h === 1) films.push(this.globalAlpha);
+    },
+    fillText(value: string, dx: number, dy: number) {
+      labels.push({ value, x: x + dx, y: y + dy });
+    },
+    arc(dx: number, dy: number, radius: number, from: number, to: number) {
+      arcs.push({ x: x + dx, y: y + dy, radius, span: to - from, alpha: this.globalAlpha });
+    },
+  };
+  const run = { step: 'breach', host: [], t: 4, p: { ...player, hp: 75 }, aim: 1, hurt: 0, ...state };
+  const touches = new Map(move ? [[1, move]] : []);
+  setFrame({ ctx, screen, run, prefs, profile: { drill }, touches, touchMode: !!move } as unknown as Frame);
+  damageFilm();
+  feedback();
+  assert.deepEqual(stack, []);
+  return { labels, arcs, films };
+}
+
+test('a large hit and a burst on one bearing get a wider arc and a longer hold, measured against full health', () => {
+  const read = (hits: number[], maxHp = 100, age = 0.45) =>
+    drawHits({
+      hurt: 1 - 1.54 * age,
+      soldier: { maxHp, low: false },
+      incoming: hits.map((loss, i) => ({ bearing: 0.1 * i, born: 4 - age - (hits.length - i - 1) * 0.05, loss })),
+    });
+  const graze = read([7]);
+  const slam = read([30]);
+  const burst = read([10, 12, 8]);
+  assert.ok(slam.arcs[0]!.span > graze.arcs[0]!.span);
+  assert.ok(slam.arcs[0]!.alpha > graze.arcs[0]!.alpha);
+  assert.deepEqual(burst.arcs, slam.arcs);
+  assert.deepEqual(
+    burst.labels.map((label) => label.value),
+    ['−30 HP'],
+  );
+  assert.deepEqual(read([15], 100).arcs, read([18], 120).arcs);
+  assert.deepEqual(read([30], 100, 0.66).arcs, []);
+  const { marks } = injuries({
+    from: null,
+    p: player,
+    t: 4,
+    hurt: 1,
+    incoming: [
+      { bearing: 0, born: 4, loss: 7 },
+      { bearing: 1, born: 4, loss: 23 },
+      { bearing: 1, born: 4.2, loss: 65 },
+      { bearing: 2, born: 4, loss: 0 },
+    ],
+  });
+  assert.deepEqual(
+    marks.map((m) => m.loss),
+    [7, 23],
+  );
+});
+
+test('low health stays visible without animation or flash, clear of the squad and the blast arrow even in ADS', () => {
+  const prefs = { steady: true, damageFlash: 0, hitMarkers: false, damageNumbers: false };
+  const injury = { hurt: 1, incoming: [{ bearing: 0, born: 4, loss: 31 }] };
+  const low = { p: { ...player, hp: 38 }, soldier: { maxHp: 110, low: true } };
+  assert.deepEqual(drawHits(injury, prefs).films, []);
+  assert.ok(drawHits(injury).films[0]! > drawHits(injury, { steady: true }).films[0]!);
+  for (const screen of [
+    REF_SCREEN,
+    screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] }),
+    screenOf({ width: 2048, height: 1536, ratio: 2 }),
+    screenOf({ width: 3440, height: 1440, ratio: 1 }),
+  ]) {
+    const edge = edges(screen);
+    const hit = drawHits({ ...injury, ...low }, prefs, screen);
+    const held = drawHits(low, prefs, screen);
+    assert.deepEqual(hit.films, held.films);
+    assert.deepEqual(
+      hit.labels.map((l) => l.value),
+      ['LOW HP', '−31 HP'],
+    );
+    assert.deepEqual(held.labels, hit.labels.slice(0, 1));
+    assert.deepEqual(held.arcs, []);
+    for (const label of hit.labels) {
+      const left = label.x - (label.value === 'LOW HP' ? 18 : 30);
+      assert.ok(left > edge.l + 223);
+      assert.ok(left + 59 < 384 + edge.x - 90);
+    }
+    const fading = drawHits({ ...low, ...injury, t: 4.55, hurt: 0.153 }, prefs, screen);
+    assert.deepEqual(
+      hit.arcs.map((a) => a.radius),
+      fading.arcs.map((a) => a.radius),
+    );
+    assert.ok(hit.arcs.every((a) => a.radius >= 42 && a.radius <= 46));
+  }
+  assert.deepEqual(drawHits({ p: { ...player, hp: 35 } }).labels, []);
+  assert.deepEqual(
+    drawHits({ p: { ...player, hp: 34 } }).labels.map((l) => l.value),
+    ['LOW HP'],
+  );
+});
+
+test('both health plates clear the floating stick throughout a drag and stay together as the loss fades', () => {
+  const low = { step: 'operation', p: { ...player, hp: 23 }, ammo: {} };
+  const hit = { ...low, hurt: 1, incoming: [{ bearing: 0, born: 4, loss: 15 }] };
+  for (const screen of [
+    REF_SCREEN,
+    screenOf({ width: 2532, height: 1170, ratio: 3, safe: [0, 47, 21, 47] }),
+    screenOf({ width: 2048, height: 1536, ratio: 2 }),
+    screenOf({ width: 3440, height: 1440, ratio: 1 }),
+  ]) {
+    const e = edges(screen);
+    const normal = drawHits(hit, {}, screen).labels;
+    const x = 261 + e.x;
+    for (const y of [196 + e.y, 236 + e.y, 260 + e.y, 305 + e.y]) {
+      const finger = { k: 'move', x, y, u: x, v: y };
+      const held = drawHits(low, {}, screen, false, finger).labels;
+      assert.ok(steers(x));
+      for (const dy of [-60, 0, 60]) {
+        const { labels, arcs } = drawHits(hit, {}, screen, false, { ...finger, v: y + dy });
+        assert.deepEqual(labels.slice(0, 1), held);
+        assert.equal(labels[1]!.y - labels[0]!.y, 22);
+        assert.equal(labels[0]!.x, normal[0]!.x);
+        const start = arcs.length;
+        touchHud();
+        const stick = arcs.slice(start, start + 2);
+        assert.equal(stick[0]!.x, x);
+        for (const disk of stick) {
+          assert.ok(disk.y + disk.radius < labels[0]!.y - 13 || disk.y - disk.radius > labels[1]!.y + 6);
+        }
+      }
+    }
+    const thumb = { k: 'move', x: 80 + e.l, y: 269 + e.b, u: 105 + e.l, v: 240 + e.b };
+    assert.deepEqual(drawHits(hit, {}, screen, false, thumb).labels, normal);
+  }
+});
+
+test('a handoff, drill or protected stage cannot keep warning about a previous injury', () => {
+  const hit = { p: { ...player, hp: 11 }, hurt: 1, incoming: [{ bearing: 0, born: 4, loss: 20 }] };
+  const empty = { labels: [], arcs: [], films: [] };
+  for (const next of [
+    { dead: 1 },
+    { paused: true },
+    { squad: { fall: {} } },
+    { step: 'search' },
+    { step: 'wake' },
+    { p: { hp: 0 } },
+  ])
+    assert.deepEqual(drawHits({ ...hit, ...next }), empty);
+  assert.deepEqual(drawHits(hit, {}, REF_SCREEN, true), empty);
+  const ride = drawHits({ ...hit, step: 'operation', ride: { id: 1 } });
+  assert.deepEqual(
+    ride.labels.map((l) => l.value),
+    ['−20%'],
+  );
 });

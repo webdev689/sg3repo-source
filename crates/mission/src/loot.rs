@@ -277,7 +277,8 @@ impl Run {
             let inside = if let Some(land) = &self.land {
                 land.clear_at(tx, tz, land.floor_at(tx, tz, feet, 0.), 0.25)
             } else if self.outside() {
-                tx.abs() <= 44. && (-141.0..=-89.0).contains(&tz)
+                tx.abs() <= crate::bounds::APRON_HALF_WIDTH
+                    && (crate::bounds::APRON_FAR..=crate::bounds::apron_limit(tx)).contains(&tz)
             } else {
                 let (low, high) = crate::passages::edges(tz, 0.25);
                 (low..=high).contains(&tx) && (-79.2..=434.2).contains(&tz)

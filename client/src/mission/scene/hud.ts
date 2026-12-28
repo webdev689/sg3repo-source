@@ -4,13 +4,13 @@ import { foePin, rideHud } from './rideHud.ts';
 import { called, gunned, mountOf, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
-import { fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
+import { dropReturn, fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
 import { replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
 import type { Gun, Step } from '../run.ts';
 import { handsFull } from '../squad.ts';
-import { rect, red, text, white } from './draw.ts';
+import { gold, rect, red, text, white } from './draw.ts';
 import { drawUtilityEffect } from '../arms/utilityEffects.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { drawPlates, platesOf } from './plates.ts';
@@ -29,7 +29,7 @@ import { landedNames } from './landed.ts';
 import { landedNear } from './supportCue.ts';
 import { heavyHint } from './heavyHint.ts';
 import { Vault } from './vault.ts';
-import { intakeHint, swapAction } from './intake.ts';
+import { grenadeLesson, intakeHint, swapAction } from './intake.ts';
 import { weaponState } from './weapon.ts';
 import { clearPickups } from './pickups.ts';
 import { ARMORY } from '../arms/sheets.ts';
@@ -43,9 +43,11 @@ import { gunReadings, markFoes } from './conquestGun.ts';
 import { drawPosts } from './conquestHud.ts';
 import { missionHint, missionOf, missionPins, missionStrips } from './missionHud.ts';
 import { drawMates, drawSquad, drawSuccessors, squadHint, squadPins } from './squadHud.ts';
-import { strikeWarnings } from './strikeHud.ts';
+import { RETURN_LABEL, returnReading } from '../../platform/missionAccess.ts';
+import { projection, unitOrigin } from '../wrist.ts';
+import { strikeWarnings, strikeBottom } from './strikeHud.ts';
 import { stageOf } from '../../platform/introStage.ts';
-import { fragClock } from '../../platform/itemFacts.ts';
+import { liveThrow } from '../demolition.ts';
 
 /** A marker on the point `x, y, z`: a diamond where it is in view, an arrow at the edge where it is not. */
 function mark(x: number, y: number, z: number, open: boolean, color = red) {
@@ -113,6 +115,35 @@ function conquestRide(mount: Mount, target: number) {
 }
 /** The HUD of the steps the player moves in. */
 export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orbitalsOpen), ordersOpen = false) {
+  fieldHud(target, orbitalsOpen, orbitalWrist, ordersOpen);
+  returnWarning(false);
+}
+
+/** Above the sights on foot and in every seat. Keep the warning below the wrist projection when it is raised. */
+export function returnWarning(wrist: boolean) {
+  const clock = run.returnToArea;
+  if (!clock || run.dead || run.p.hp <= 0) return;
+  const { left, span, bearing } = clock;
+  const urgent = left <= 3;
+  const [x, y] = unitOrigin(edge);
+  // Below the wrist, the right-hand strip belongs to pickup receipts. In the field a
+  // concurrent strike has an arrow that rotates under its plate, even on a notched screen.
+  const top = Math.max(157 + edge.y, run.works?.length ? strikeBottom() + 3 : 0);
+  drawPrompt(ctx, RETURN_LABEL, {
+    center: x + (wrist ? projection.mapX + projection.mapWidth / 2 : 384),
+    left: wrist ? x + projection.mapX : 222 + edge.l,
+    right: wrist ? x + projection.divider - 24 : (touchMode ? 514 : 546) + edge.r,
+    top: wrist ? Math.min(y + projection.bottom + 12, 432 + edge.b - 36) : top,
+    touch: touchMode,
+    size: 14,
+    tone: urgent ? red : gold,
+    heading: angle(bearing - (wrist ? run.p.yaw : g.cam.yaw)),
+    reading: returnReading(left),
+    progress: left / span,
+  });
+}
+
+function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, ordersOpen: boolean) {
   const phase = rescueStep(run);
   if (phase) return rescueHud(phase);
   const mount = mountOf(run);
@@ -123,7 +154,11 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   const defended = s === 'pad' && relayGuard(run.host);
   // The walkable deck shares Sol Court's controls and Signal plates in HomeRoute.
   if (stageOf(s).screen === 'hub') return;
-  const activeFrag = run.action === 'frag' || (run.frag && run.frag.age < fragClock.fuse);
+  const activeFrag = liveThrow(run);
+  const lesson =
+    !profile.drill && !orbitalsOpen && !ordersOpen && !handsFull(run) && !missionOf(run)
+      ? grenadeLesson(run, touchMode, padMode)
+      : undefined;
   const state = weaponState();
   const collecting = run.support?.crate?.near && !toolUp(run);
   if (run.utilityConfirmation) drawUtilityEffect(ctx, edge, run, run.utilityConfirmation, prefs);
@@ -139,14 +174,14 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   strikeFlash();
   feedback();
   const mode = touchMode ? 'touch' : padMode ? 'pad' : 'keys';
-  drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen);
+  drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen, lesson?.light);
   traversalHud();
   if (run.brought) landedNames();
   if (run.brought || run.front) calledNames();
   // A strike's warning lies over the names in the world.
   supportHud(orbitalsOpen, orbitalWrist);
   const use = touchMode ? 'Use' : padMode ? 'A' : 'E';
-  if (meter) Vault.meter(meter);
+  if (meter) Vault.fight(meter);
   if (!run.dead) drawCompass(ctx, edge, p.yaw, waypoints);
   if (s === 'siege' || s === 'strafe') {
     // Keep the strike cue under the compass, clear of the Orbital tab.
@@ -174,6 +209,7 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
   const climb = run.p.motion?.ledge !== 0 && obstacle;
   const swapGun = swapAction(run.rack, touchMode, padMode);
+  const returnHint = dropReturn(s, p.z, !!profile.drill);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
   const waiting = handsFull(run) ? undefined : landedNear(run);
   const door = handsFull(run) ? undefined : hatchHint();
@@ -191,7 +227,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
   } else if (missionPrompt) {
     hint(...missionPrompt);
   } else if (activeFrag || (profile.drill && (run.frag?.age ?? NaN) < 2.42)) {
-    // Leave the centre clear for the release, throw and first impact.
+    // A single warning on the existing plate if the player crosses the west throw line.
+    if (lesson?.field) hint(lesson.field);
   } else if (profile.drill && (s === 'throw' || s === 'heavy') && !ready) {
     const swap = touchMode ? 'HAND' : padMode ? 'D-pad →' : 'H';
     hint(swap + '   ' + (profile.steel ? 'Human hand' : 'Bionic hand'));
@@ -201,6 +238,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
     hint(use + '   Replay recorder');
   } else if (swapGun) {
     hint(swapGun);
+  } else if (returnHint) {
+    hint(returnHint);
   } else if (climb) {
     hint(climb);
   } else if (current) {
@@ -216,6 +255,8 @@ export function hud(target = -1, orbitalsOpen = false, orbitalWrist = Number(orb
       reading,
       progress: stranded.progress,
     });
+  } else if (lesson?.field) {
+    hint(lesson.field);
   } else if (obstacle) {
     hint(obstacle);
   } else if (s === 'search' && !ready && p.z > 421 && t < 9)

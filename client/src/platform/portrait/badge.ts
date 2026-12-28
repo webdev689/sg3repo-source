@@ -1,12 +1,14 @@
 // Use the same frame, source pixels and promotion insignia on the HUD and the Starfarer ID.
 import { C, type Painter } from './painter.ts';
+import { woundedFraction } from './portraitMood.ts';
 import { drawRank, type SoldierRank } from './soldierRank.ts';
 
 export const badgeWidth = 61;
 export const badgeHeight = 60;
 
-export function badgeState(health: number, maxHp: number, hurt: number) {
-  const critical = health > 0 && health <= maxHp * 0.25;
+// The soldier's warning starts when the room flags low health. A vehicle keeps its last-quarter alarm.
+export function badgeState(health: number, maxHp: number, hurt: number, turret = false) {
+  const critical = health > 0 && (turret ? health <= maxHp * 0.25 : health < maxHp * woundedFraction);
   return { critical, accent: critical || hurt > 0.05 ? C.warn : C.gold };
 }
 

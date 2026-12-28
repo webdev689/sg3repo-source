@@ -1,5 +1,6 @@
 // What the player is told of a fight for command posts: who has which, what each army has left, how the post they stand
 // at goes, and the way out once the field is won.
+import { fieldMotion } from '../hudMotion.ts';
 import { RELAY_POST } from '../../../../shared/rooms/rally.ts';
 import { type FleetTask, MARKS } from '../../../../shared/war/fleet.ts';
 import { exposed } from '../ordnance/observer.ts';
@@ -12,7 +13,7 @@ import { fireMission } from './strikeCue.ts';
 import type { Waypoint } from './compass.ts';
 import { postsWanted, trendOf, type InFight } from './conquestTasks.ts';
 import { C } from '../arms/painter.ts';
-import { stripPlate } from './strip.ts';
+import { stripRow } from './strip.ts';
 import { gold, rect, text, white } from './draw.ts';
 import { foundLine, takes } from './finds.ts';
 import { ctx, edge, field, g, near, run as live } from './frame.ts';
@@ -172,7 +173,6 @@ function army(side: 'ours' | 'theirs', { strength, full }: ConquestState['armies
 /** The flag lowers to neutral before the other side can raise theirs. Each side fills toward its own tally.
  *  A sweep, by contrast, is one clock across the full width. */
 function situation({ label, tone, hold, sweep, progress }: Line) {
-  stripPlate(half, 58, 16);
   const share = hold ?? sweep ?? progress;
   if (share === undefined) return text(label, 0, 11.5, 10, tone, 'center', 'Space');
   const reach = half - 6,
@@ -198,23 +198,18 @@ export function conquestStrips(run: Sent, tracked = -1) {
     const order = relay(run.conquest, task);
     return wayStrip(run, exit, order ? (order.held ? 'RELAY HELD' : 'RELAY LOST') : 'CONQUEST WON');
   }
-  ctx.save();
-  stripPlate(half, 36, 21);
-  army('ours', armies[0]);
-  army('theirs', armies[1]);
-  for (const [n, post] of posts.entries()) {
-    const x = (n - (posts.length - 1) / 2) * 21;
-    postMark(ctx, x, 10, { ...post, letter: letters[n]! }, 0.86);
-    if (n === tracked) rect(x - 7, 18.5, 14, 2, gold);
-    if (n === RELAY_POST && relay(run.conquest, task)) rect(x - 4, 0, 8, 2, gold);
-  }
-  ctx.restore();
+  stripRow(half, 36, 21, () => {
+    army('ours', armies[0]);
+    army('theirs', armies[1]);
+    for (const [n, post] of posts.entries()) {
+      const x = (n - (posts.length - 1) / 2) * 21;
+      postMark(ctx, x, 10, { ...post, letter: letters[n]! }, 0.86);
+      if (n === tracked) rect(x - 7, 18.5, 14, 2, gold);
+      if (n === RELAY_POST && relay(run.conquest, task)) rect(x - 4, 0, 8, 2, gold);
+    }
+  });
   const line = postLine(run, task);
-  if (line) {
-    ctx.save();
-    situation(line);
-    ctx.restore();
-  }
+  if (line) stripRow(half, 58, 16, () => situation(line));
 }
 
 const does = { call: 'Call transmat', man: 'Drive and fire', leave: 'Get out' } as const;
@@ -269,15 +264,19 @@ export function drawPosts() {
   if (!conquest || conquest.outcome || conquest.exit.phase !== 'locked') return;
   for (const [n, post] of conquest.posts.entries()) {
     const off = near(post.x, post.z);
-    if (off < post.radius || off > shown) continue;
+    const key = 'post-' + n;
+    const visible = off >= post.radius && off <= shown;
+    if (!fieldMotion.needsProjection(key, visible)) continue;
     const { x, y: top, depth } = g.project(post.x, relief(post.x, post.z) + floats, post.z);
     if (depth <= 0.4 || x < edge.l + 12 || x > 756 + edge.r || top > 420 + edge.b) continue;
+    const alpha = fieldMotion.marker(key, visible);
+    if (!alpha) continue;
     // Clear of the compass and the tally under it.
     const y = Math.max(top, edge.t + (Math.abs(x - 384 - edge.x) < half + 14 ? 92 : 16)),
       middle = Math.hypot(x - 384 - edge.x, y - 216 - edge.y);
     ctx.save();
     // Out of the way of whatever the player takes aim at.
-    ctx.globalAlpha *= (aim > 0.5 ? clamp(middle / 90, 0.15, 1) : clamp(middle / 40, 0.45, 1)) * 0.92;
+    ctx.globalAlpha *= alpha * (aim > 0.5 ? clamp(middle / 90, 0.15, 1) : clamp(middle / 40, 0.45, 1)) * 0.92;
     postMark(ctx, x, y, { ...post, letter: letters[n]! }, 0.92);
     ctx.font = '8px DM, sans-serif';
     [ctx.textAlign, ctx.lineJoin, ctx.lineWidth, ctx.strokeStyle, ctx.fillStyle] = [
@@ -289,7 +288,9 @@ export function drawPosts() {
     ];
     ctx.strokeText(`${Math.ceil(off)} M`, x, y + 18);
     ctx.fillText(`${Math.ceil(off)} M`, x, y + 18);
-    if (n === conquest.armour.pool?.post && off < 200 && aim < 0.5) {
+    const pool = fieldMotion.marker('pool-' + n, n === conquest.armour.pool?.post && off < 200 && aim < 0.5);
+    if (pool) {
+      ctx.globalAlpha *= pool;
       ctx.strokeText('MOTOR POOL', x, y + 28);
       ctx.fillStyle = gold;
       ctx.fillText('MOTOR POOL', x, y + 28);

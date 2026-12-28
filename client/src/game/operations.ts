@@ -1,3 +1,4 @@
+import type { UiMotion } from '../platform/uiMotion.ts';
 // The great screen of Operations, before the hangar rail: where the commander sees to their own vessel, and to the
 // ordnance they bring, aboard their Company's leader's vessel too.
 import type { Signal } from '../mission/arms/painter.ts';
@@ -20,8 +21,14 @@ export class Operations extends WallStation {
     });
   }
 
-  deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell, ship?: OffscreenCanvas) {
+  deckPrompt(
+    ctx: OffscreenCanvasRenderingContext2D,
+    screen: Screen,
+    shell: Shell,
+    ship?: OffscreenCanvas,
+    motion?: UiMotion,
+  ) {
     const symbol = () => ship && ctx.drawImage(ship, 0, 0);
-    this.invite(ctx, screen, shell, { label: 'OPERATIONS', detail: 'YOUR UPGRADES', symbol });
+    this.invite(ctx, screen, shell, { label: 'OPERATIONS', detail: 'YOUR UPGRADES', symbol }, motion);
   }
 }
