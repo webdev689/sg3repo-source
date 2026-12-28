@@ -7,7 +7,7 @@ import type { ScoreCommand } from '../platform/messages.ts';
 import { STRIKE_SOUNDS, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent } from '../rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../rules/ordnance.ts';
-import { flight, OPTIONS } from './deploymentForTests.ts';
+import { conquest, OPTIONS } from './deploymentForTests.ts';
 import type { FieldRun } from './menuState.ts';
 import { runAt } from './shellForTests.ts';
 import { heardAt, strikeBeds, StrikeTrack } from './strikeTrack.ts';
@@ -295,27 +295,31 @@ test('the beam and the fires are held for as long as they burn, duller from furt
 
 test('the rules’ own events say whose a round from orbit is', () => {
   const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
-  const { mission, rules } = flight(module, '?operation=conquest&at=calyx/battle-reef&level=4');
-  mission.land(OPTIONS);
-  // A spotter can mark a hull for the railcannon instead of calling a barrage. Both
-  // use the firing ship's direction in guns.rs and the same ownership check here.
+  // Like the vehicle departure test, use fixed plans on the same map. A single opening
+  // can leave an observer pinned or without a safe target for the entire first minute.
+  const reef = '?operation=conquest&at=calyx/battle-reef&level=4';
   const armies = new Set<string>();
   const kinds = new Set<string>();
-  for (let i = 0; i < 60 * 60 && (armies.size < 2 || kinds.size < 2); i++) {
-    rules.tick({});
-    for (const event of rules.events()) {
-      if (event.kind !== 'ordnance' || (event.what !== 'shell' && event.what !== 'slug')) continue;
-      const piece = event.what === 'shell' ? PIECE.barrage : PIECE.railcannon;
-      const call = rules
-        .state()!
-        .works!.find(
-          ({ slot, rounds }) =>
-            slot === piece && rounds?.some(({ foot }) => foot?.[0] === event.x && foot[2] === event.z),
-        );
-      assert.ok(call?.army, `no observer for ${event.what}`);
-      assert.equal(enemyRound(event), call.army === 'theirs', `a ${event.what} of ${call.army}`);
-      armies.add(call.army);
-      kinds.add(event.what);
+  const covered = () => armies.size === 2 && kinds.size === 2;
+  for (let battle = 0; battle < 8 && !covered(); battle++) {
+    const { mission, rules } = conquest(module, reef, battle);
+    mission.land(OPTIONS);
+    for (let i = 0; i < 60 * 60 && !covered(); i++) {
+      rules.tick({});
+      for (const event of rules.events()) {
+        if (event.kind !== 'ordnance' || (event.what !== 'shell' && event.what !== 'slug')) continue;
+        const piece = event.what === 'shell' ? PIECE.barrage : PIECE.railcannon;
+        const call = rules
+          .state()!
+          .works!.find(
+            ({ slot, rounds }) =>
+              slot === piece && rounds?.some(({ foot }) => foot?.[0] === event.x && foot[2] === event.z),
+          );
+        assert.ok(call?.army, `no observer for ${event.what}`);
+        assert.equal(enemyRound(event), call.army === 'theirs', `a ${event.what} of ${call.army}`);
+        armies.add(call.army);
+        kinds.add(event.what);
+      }
     }
   }
   assert.deepEqual(armies, new Set(['ours', 'theirs']));
