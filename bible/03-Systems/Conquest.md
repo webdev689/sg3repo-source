@@ -409,5 +409,10 @@ builder's colours.
 - The posts change with the day, and a post can have only a narrow way to it. Over eight days it was so in 44 of 1312
   fights: on each at Moth's Last Echo and Tern's Foxtail, on six at Eidolon's Choir Loft and Moth's Dish Array, on three
   at Ember's Old Ladle, Parch's Well Seven and Rusk's Battery Hill, and on one or two at six others.
-- Squadmates do not shoot at vehicles, and the map cannot be opened from a gun.
+- Squadmates do not shoot at vehicles, the crews of the armies' vehicles do not aim at the Lattice, and the map cannot
+  be opened from a gun.
+- A field Panther was not tried with its commander losing the connection, with squadmates aboard as it is destroyed, or
+  with two commanders who reach for it together.
+- In 24 battles between armies alone, on Hard with no commander taking part, a post changed hands three to six times
+  before the end, and the allied army won two. With commanders the numbers are not known.
 - Army crews deploy the cannon Meerkat. Commanders can bring their own vehicle variants through [[Ordnance]].

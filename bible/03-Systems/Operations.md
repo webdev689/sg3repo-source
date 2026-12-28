@@ -918,6 +918,7 @@ for them. A job at a nest has no name of its own.
   bridge: everyone goes beneath it and up on it. The previous layouts had 234 bridge crossings tested on foot, driving
   and with a creature in pursuit. Two cities also had tests of the freight cutting's bridges, street edges, ramps and
   jumps over the sides. The new road network needs a separate playtest with a pursuing creature.
+- Flood water that lies over a road, in some 5 of 164 regions, is drawn alone: it slows nobody.
 - The owner has played missions with a Company, one of them on Grim. How hard a mission is for people where the enemy
   holds the jobs from the start, no one has said ([[Enemies Hold the Jobs, and Few Walk Between Them]]).
 - Alone, a script has played a mission's planning in the whole game, from the console to the ground and back. A
