@@ -6,6 +6,7 @@ import { renderer } from './renderer.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { frameOf, recordingDevice, screen, picture, CAM, made, type Buffer, type Step } from './rendererForTests.ts';
 import { WORLD_SHADER } from './shader.ts';
+import { showScorches, STRIKE_AT, touched, TOUCHED } from './strikeGround.ts';
 import { MASK } from './wornMask.ts';
 import { WORN, wornAs } from './wornShader.ts';
 

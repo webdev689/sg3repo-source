@@ -7,6 +7,9 @@ use crate::vehicle::arms::Arms;
 use crate::vehicle::crash::Ground;
 use core::f64::consts::TAU;
 
+/// What a walker's crew counts a garrison as further off by that has only just taken its flag: more than any approach.
+const FRESH: f64 = 1e6;
+
 impl Fall {
     pub(super) fn car(self, run: &Run) -> Vehicle {
         let [x, z] = self.spot;
@@ -111,12 +114,11 @@ impl Conquest {
     /// calls for wheeled and tracked reserves. A motor pool always dispatches locally.
     fn dispatch(&mut self, run: &mut Run, frame: Frame, side: Side, home: usize, along: Option<f64>) -> bool {
         let Some(land) = run.land.as_deref() else { return false };
-        let mut pads = alloc::vec::Vec::new();
+        let (walker, mut pads) = (frame == Frame::Mastiff, alloc::vec::Vec::new());
         for (index, post) in self.posts.iter().enumerate() {
             if !self.secure(side, index) {
                 continue;
             }
-            let walker = frame == Frame::Mastiff;
             let start = if walker { self.walker_apron(index).map_or(post.at, |(_, at)| at) } else { post.at };
             let [x, z] = start;
             let mut cost = f64::INFINITY;
@@ -136,20 +138,20 @@ impl Conquest {
                 let climb = (run.soil(x, z) - run.soil(tx, tz)).abs();
                 cost = crate::maths::min(cost, way + climb * 2.);
             }
-            if index == home && frame != Frame::Mastiff {
+            if index == home && !walker {
                 cost -= 42.;
+            }
+            // A flag can be clear for one tick while both armies are still arriving.
+            // Keep the closest established approach first. A fresh flag remains a
+            // fallback when the earlier garrisons have no clear route or landing pad.
+            if walker && !post.established(self.t) {
+                cost += FRESH;
             }
             pads.push((cost, index));
         }
         crate::maths::nearest_first(&mut pads);
-        if frame == Frame::Mastiff {
-            // A flag can be clear for one tick while both armies are still arriving.
-            // Keep the closest established approach first. A fresh flag remains a
-            // fallback when the earlier garrisons have no clear route or landing pad.
-            pads.sort_by_key(|&(cost, i)| !cost.is_finite() || !self.posts[i].established(self.t));
-        }
         pads.into_iter().any(|(_, index)| {
-            let apron = if frame == Frame::Mastiff {
+            let apron = if walker {
                 self.walker_apron(index).map(|(along, _)| along)
             } else if index == home {
                 along

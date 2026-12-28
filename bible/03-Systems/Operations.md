@@ -489,8 +489,10 @@ keep separate roofs. The primary pass remains the survey viewpoint. Additional p
 a city's street and lower freight bed separately, as the mission does.
 
 On suitable crossings a single elevated lane branches from the highway and returns to it. Its deck has
-contacts. The through route still uses the same graph. A low crossing that floods can divert the survey
-itinerary. A soldier or a Panther already inside gets room to leave before the patch closes.
+contacts. Where it has room for a hull beneath, 3.2 m, the rules take it as an overpass: routes, creatures and
+armies go on the ground beneath it, and whoever is up on it stands on it (`Overpass` in `destruction/field.rs`,
+`overhead` in `interchange.ts`). The through route still uses the same graph. A low crossing that floods can
+divert the survey itinerary. A soldier or a Panther already inside gets room to leave before the patch closes.
 
 The survey opens at Iron Walk. The crossing menu uses the tested approaches in `drives.ts`. The route
 follower requests movement and brakes every 50 ms. The mission integrates the controls at 60 Hz. Only the
@@ -911,11 +913,10 @@ for them. A job at a nest has no name of its own.
   the elevated line's station stairs and fallen span. A round does stop at the ring of legs under a cooling tower,
   which one sees through about half the time.
 - Creatures and the armies keep to a bridge's deck and never go under it, so they cannot walk to a player on a dry
-  bank beneath one. The previous layouts had 234 bridge crossings tested on foot, driving and with a creature in
-  pursuit. Two cities also had tests of the freight cutting's bridges, street edges, ramps and jumps over the sides.
-  The new road network needs a separate playtest with a pursuing creature.
-- The town at Cairn's Stone Choir stands on a plateau with no way down to where the mission is. Neither the squad nor
-  creatures walk from one to the other.
+  bank beneath one. About 5 in 131 open missions have such a bridge near where one fights. A raised lane is not a
+  bridge: everyone goes beneath it and up on it. The previous layouts had 234 bridge crossings tested on foot, driving
+  and with a creature in pursuit. Two cities also had tests of the freight cutting's bridges, street edges, ramps and
+  jumps over the sides. The new road network needs a separate playtest with a pursuing creature.
 - The owner has played missions with a Company, one of them on Grim. How hard a mission is for people where the enemy
   holds the jobs from the start, no one has said ([[Enemies Hold the Jobs, and Few Walk Between Them]]).
 - Alone, a script has played a mission's planning in the whole game, from the console to the ground and back. A

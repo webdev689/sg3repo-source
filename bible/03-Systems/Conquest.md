@@ -192,6 +192,8 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
   Below Hard it also requires losses. Its pilot can sidestep, sprint and boost, line up a burst, then
   pause to cool. The army and player share the same 240-round belt, heat, bracing, impact and damage rules.
   Use Space to boost, C to brace and Shift to sprint. The pilot cannot leave in the air.
+  It lands at the garrison nearest the front by a way its hull fits, and at one that has only just taken its flag
+  if no other has room.
 - **The Meerkat** can enter at half strength or 72% on Brutal and Grim. On Hard and above the reserve
   also becomes available at 45 seconds for allies and 49 seconds for opponents.
 - On Easy the enemy has neither a Mastiff nor a Meerkat.
