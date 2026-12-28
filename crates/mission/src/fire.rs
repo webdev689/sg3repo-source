@@ -21,11 +21,11 @@ pub struct Struck {
 }
 
 /// What a shot struck: an enemy of the host, or a pod of the brood, by its place in each.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Struck2 {
     Foe(usize),
     Pod(usize),
-    Section((usize, u8)),
+    Section(crate::conquest::Reservist),
     Falling(usize, &'static str, i8),
 }
 
@@ -203,8 +203,8 @@ impl Run {
                 best = Some((Struck2::Pod(index), struck));
             }
         }
-        if let Some((id, struck)) = self.reserve_target(best.map_or(f64::INFINITY, |(_, hit)| hit.dist)) {
-            best = Some((Struck2::Section(id), struck));
+        if let Some((man, struck)) = self.reserve_target(best.map_or(f64::INFINITY, |(_, hit)| hit.dist)) {
+            best = Some((Struck2::Section(man), struck));
         }
         // A slow fall can take one more impact. It must never steal a shot
         // intended for a living target, or restart when the actor has settled.
@@ -318,7 +318,7 @@ impl Run {
         }
         let index = match struck {
             Struck2::Foe(index) | Struck2::Falling(index, ..) => index,
-            Struck2::Section(id) => self.commit_reservist(id, [x, z]),
+            Struck2::Section(man) => self.commit_reservist(man),
             Struck2::Pod(index) => {
                 let t = self.t;
                 let pod = &mut self.brood[index];

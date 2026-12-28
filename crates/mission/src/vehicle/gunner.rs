@@ -5,6 +5,7 @@ use super::drive::Controls;
 use super::seats::{Chair, View};
 use super::turret::{REACH, Sights};
 use super::{Frame, Vehicle};
+use crate::conquest::Reservist;
 use crate::events::{Event, Held};
 use crate::json::Writer;
 use crate::land::{BODY, STEP};
@@ -58,6 +59,8 @@ pub(super) enum Met {
     Solid,
     Hull(u32),
     Soldier(usize),
+    /// One of the second line, who is not yet of the host.
+    Section(Reservist),
 }
 
 impl Gunner {
@@ -347,6 +350,9 @@ impl Run {
                 best = (past, Met::Soldier(index));
             }
         }
+        if let Some((man, far)) = self.reserve_on(from, way, best.0) {
+            best = (far, Met::Section(man));
+        }
         best
     }
 
@@ -409,13 +415,14 @@ impl Run {
             beam: false,
             kind: Gun::Gatling,
             impact: !matches!(met, Met::Nothing),
-            organic: matches!(met, Met::Soldier(_)),
+            organic: matches!(met, Met::Soldier(_) | Met::Section(_)),
         };
         if self.guessed() {
             return trace;
         }
+        let met = if let Met::Section(man) = met { Met::Soldier(self.commit_reservist(man)) } else { met };
         match met {
-            Met::Nothing => {}
+            Met::Nothing | Met::Section(_) => {}
             Met::Ground => self.burst(at, "#c7a884", 5, 3.),
             Met::Solid => {
                 self.shoot_cover(from, way, far + 0.05, 2);

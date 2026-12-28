@@ -1,7 +1,7 @@
 //! Field observers. Each army has one radio net. A soldier must see a worthwhile mark and hold it long enough
 //! to call. After confirmation, even killing the observer cannot recall the shot. A driver can still move out.
 use super::{Conquest, Side, apart};
-use crate::maths::{hypot, unit};
+use crate::maths::unit;
 use crate::operation::Operation;
 use crate::ordnance::{self, ARTILLERY, BARRAGE, RAILCANNON, blast::Charge};
 use crate::parts::{Enemy, Status};
@@ -298,15 +298,15 @@ impl Conquest {
     }
 
     /// A Fleetfall hits both armies, but the swarm only once.
-    pub(super) fn blast_lattice(&self, run: &mut Run, [x, y, z]: [f64; 3], charge: &Charge) {
+    pub(super) fn blast_lattice(&self, run: &mut Run, burst: [f64; 3], charge: &Charge) {
         self.strike_lattice(run, false, &|run, foe| {
-            charge.harm(hypot(&[foe.x - x, (run.soles(foe) + 1. - y) * 0.5, foe.z - z]))
+            charge.harm(charge.gap(burst, [foe.x, run.soles(foe) + 1., foe.z]))
         });
     }
 
     pub(super) fn impact(&mut self, run: &mut Run, side: Side, [x, y, z]: [f64; 3], charge: &Charge) {
-        let range = |at: [f64; 3]| hypot(&[at[0] - x, (at[1] - y) * 0.5, at[2] - z]);
-        self.shell_sections(run, side, [x, y, z], charge);
+        let range = |at: [f64; 3]| charge.gap([x, y, z], at);
+        self.shell_sections(run, side, [x, y, z], charge.edge, &|at| charge.harm(range(at)));
         let struck: Vec<_> = self
             .soldiers(run, side.other())
             .filter_map(|foe| {

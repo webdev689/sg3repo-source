@@ -492,11 +492,12 @@ impl Conquest {
             })
             .filter(|&(_, at, far)| far < REACH && sees(run, at))
             .collect();
-        let swarm = |run: &Run, foe: &Enemy| {
-            let at = [foe.x, run.soles(foe) + 1., foe.z];
+        let harm = |run: &Run, at: [f64; 3]| {
             let far = distance(at);
             if far < REACH && sees(run, at) { KILLS * share(far) } else { 0. }
         };
+        self.shell_sections(run, shell.side, shell.to, REACH, &|at| harm(run, at));
+        let swarm = |run: &Run, foe: &Enemy| harm(run, [foe.x, run.soles(foe) + 1., foe.z]);
         match shell.seat {
             Some(seat) => run.as_commander(seat, |run| {
                 self.strike_lattice(run, true, &swarm);

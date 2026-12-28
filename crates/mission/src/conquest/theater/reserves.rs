@@ -2,8 +2,21 @@
 //! near the squad. Shots and blasts reach the second line even when the active line is full.
 use super::{Conquest, Run, Side, apart, max};
 use crate::maths::{hypot, min};
-use crate::ordnance::blast::Charge;
+use crate::operation::Operation;
+use crate::ordnance::blast::vertical_gap;
+use crate::ordnance::sight::meets;
+use alloc::vec::Vec;
 const MAX_SECTIONS: usize = 20;
+/// The least harm that ends a man of the second line, who has no wounds to carry.
+const FELLS: f64 = 3.;
+
+/// One man of the second line: his section, his place in it as a bit, and where he stands.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Reservist {
+    section: usize,
+    place: u8,
+    at: [f64; 2],
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::conquest) struct Group {
@@ -26,7 +39,7 @@ impl Conquest {
         let Some(land) = run.land.as_deref() else { return };
         let sections = if self.theater.variant == 5 { 16 + self.level } else { 3 + self.level * 2 };
         for side in Side::BOTH {
-            let homes: alloc::vec::Vec<_> =
+            let homes: Vec<_> =
                 self.posts.iter().filter(|post| post.holder == Some(side)).map(|post| post.at).collect();
             if homes.is_empty() {
                 continue;
@@ -162,26 +175,32 @@ impl Conquest {
         }
     }
 
-    /// A direct strike reaches individual positions in a formation. Materialised troops
-    /// have already left the group and are struck by the ordinary charge logic instead.
-    pub(crate) fn shell_sections(&mut self, run: &Run, side: Side, at: [f64; 3], charge: &Charge) {
-        let mut dead = 0;
-        for reserve in &mut self.theater.groups {
-            if reserve.side == side || reserve.count() == 0 || apart(reserve.at, [at[0], at[2]]) > charge.edge + 7. {
-                continue;
-            }
-            let hit = reserve
-                .files(self.posts[reserve.goal].at, self.t)
-                .filter(|&(_, [x, z])| {
-                    let dist = hypot(&[at[0] - x, (at[1] - run.soil(x, z) - 1.) * 0.5, at[2] - z]);
-                    charge.harm(dist) >= 3.
-                })
-                .fold(0, |mask, (bit, _)| mask | bit);
-            reserve.alive &= !hit;
-            dead += hit.count_ones();
+    /// The men of a side's sections within `far` metres of a place, each where he stands in his formation.
+    fn ranks(&self, side: Side, at: [f64; 2], far: f64) -> impl Iterator<Item = Reservist> + '_ {
+        let near = move |group: &Group| group.side == side && group.count() > 0 && apart(group.at, at) < far + 7.;
+        self.theater.groups.iter().enumerate().filter(move |(_, group)| near(group)).flat_map(|(section, group)| {
+            let files = group.files(self.posts[group.goal].at, self.t);
+            files.map(move |(place, at)| Reservist { section, place, at })
+        })
+    }
+
+    /// An army's shell takes the men it catches out of a formation, where `harm` says what it does to a man at a point.
+    /// Materialised troops have already left the group and are struck by the ordinary charge logic instead.
+    pub(crate) fn shell_sections(
+        &mut self,
+        run: &Run,
+        side: Side,
+        [x, _, z]: [f64; 3],
+        edge: f64,
+        harm: &dyn Fn([f64; 3]) -> f64,
+    ) {
+        let caught = |man: &Reservist| harm([man.at[0], run.soil(man.at[0], man.at[1]) + 1., man.at[1]]) >= FELLS;
+        let dead: Vec<_> = self.ranks(side.other(), [x, z], edge).filter(caught).collect();
+        for man in &dead {
+            self.theater.groups[man.section].alive &= !man.place;
         }
         let army = &mut self.armies[side.other() as usize];
-        army.strength = max(0., army.strength - f64::from(dead));
+        army.strength = max(0., army.strength - dead.len() as f64);
     }
 }
 
@@ -221,50 +240,70 @@ impl Group {
 }
 
 impl Run {
-    pub(crate) fn reserve_target(&self, mut limit: f64) -> Option<((usize, u8), crate::fire::Struck)> {
-        let crate::operation::Operation::Conquest(fight) = self.operation.as_deref()? else { return None };
-        if fight.theater.groups.is_empty() {
-            return None;
-        }
-        let mut best = None;
-        let land = self.land.as_ref()?;
-        limit = min(limit, 390.);
-        for (id, reserve) in fight.theater.groups.iter().enumerate() {
-            if reserve.side != Side::Theirs
-                || reserve.count() == 0
-                || self.near(reserve.at[0], reserve.at[1]) > limit + 8.
-            {
-                continue;
-            }
-            for (bit, [x, z]) in reserve.files(fight.posts[reserve.goal].at, fight.t) {
-                let Some((across, dist, h, _)) = self.sight(x, z) else { continue };
-                if across.abs() > 0.42 || dist >= limit || !land.passable(x, z, 0.32) {
-                    continue;
-                }
-                let feet = self.footing(x, z);
-                if !(feet..=feet + 1.86).contains(&h) {
-                    continue;
-                }
-                best =
-                    Some(((id, bit), crate::fire::Struck { dist, part: None, shield: false, point: Some([x, h, z]) }));
-                limit = dist;
+    fn second_line(&self, at: [f64; 2], far: f64) -> impl Iterator<Item = Reservist> + '_ {
+        let fight = match self.operation.as_deref() {
+            Some(Operation::Conquest(fight)) => Some(fight),
+            _ => None,
+        };
+        fight.into_iter().flat_map(move |fight| fight.ranks(Side::Theirs, at, far))
+    }
+
+    /// The first man of the second line a round meets, and how far along `way` in lengths of it, nearer than `limit`.
+    pub(crate) fn reserve_on(&self, from: [f64; 3], way: [f64; 3], limit: f64) -> Option<(Reservist, f64)> {
+        let (land, mut best) = (self.land.as_ref()?, None);
+        let mut limit = min(limit, 390.);
+        for man in self.second_line([from[0], from[2]], limit) {
+            let [x, z] = man.at;
+            // Whoever stands beside the muzzle, or behind it, is not in front of it.
+            let ahead = (x - from[0]) * way[0] + (z - from[2]) * way[2] > 0.;
+            let near = meets(from, way, [x, self.footing(x, z), z], 0.42, 1.86, limit);
+            if let Some(far) = near.filter(|&far| ahead && far < limit && land.passable(x, z, 0.32)) {
+                (best, limit) = (Some((man, far)), far);
             }
         }
         best
     }
 
+    /// The same for the gun in the player's hands, whose ranges are along the ground.
+    pub(crate) fn reserve_target(&self, limit: f64) -> Option<(Reservist, crate::fire::Struck)> {
+        let me = &self.player;
+        let way = [libm::sin(me.yaw), libm::tan(me.pitch), -libm::cos(me.yaw)];
+        let (man, _) = self.reserve_on([me.x, me.y, me.z], way, limit + 0.42)?;
+        // The host's soldiers are ranged to their middles, so he is as well.
+        let dist = (man.at[0] - me.x) * way[0] + (man.at[1] - me.z) * way[2];
+        if dist >= limit {
+            return None;
+        }
+        let point = Some([man.at[0], me.y + way[1] * dist, man.at[1]]);
+        Some((man, crate::fire::Struck { dist, part: None, shield: false, point }))
+    }
+
     /// Called only after the shot clears walls, terrain, vehicles and destructible cover.
     /// This soldier now has an actual magazine, health, hit reaction and casualty record.
-    pub(crate) fn commit_reservist(&mut self, (id, bit): (usize, u8), at: [f64; 2]) -> usize {
+    pub(crate) fn commit_reservist(&mut self, man: Reservist) -> usize {
         let index = self.host.len();
         self.with_operation(|op, run| {
-            if let crate::operation::Operation::Conquest(fight) = op {
-                let reserve = &mut fight.theater.groups[id];
-                reserve.alive &= !bit;
-                let section = id % fight.armies[Side::Theirs as usize].lanes();
-                fight.join_line(run, Side::Theirs, section, at, 0.);
+            if let Operation::Conquest(fight) = op {
+                fight.theater.groups[man.section].alive &= !man.place;
+                let section = man.section % fight.armies[Side::Theirs as usize].lanes();
+                fight.join_line(run, Side::Theirs, section, man.at, 0.);
             }
         });
         index
+    }
+
+    /// A burst of the squad's own guns is aimed fire. Whoever it can reach in the second line joins the full
+    /// simulation first, and takes it there as any other soldier does.
+    pub(crate) fn commit_caught(&mut self, [x, y, z]: [f64; 3], reach: f64) {
+        let Some(land) = self.land.as_deref() else { return };
+        let caught = |man: &Reservist| {
+            let foot = self.footing(man.at[0], man.at[1]);
+            hypot(&[man.at[0] - x, vertical_gap(y, foot, foot + 1.8), man.at[1] - z]) < reach
+                && land.sees(&self.damage, [x, y + 0.12, z], [man.at[0], foot + 1.35, man.at[1]])
+        };
+        let all: Vec<_> = self.second_line([x, z], reach).filter(caught).collect();
+        for man in all {
+            self.commit_reservist(man);
+        }
     }
 }

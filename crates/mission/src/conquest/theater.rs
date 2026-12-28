@@ -12,6 +12,8 @@ mod incidents;
 mod rescue;
 mod reserves;
 
+pub(crate) use self::reserves::Reservist;
+
 pub(super) const FLEETFALL_RADIUS: f64 = 30.;
 // Allow one nanosecond for accumulated error over 5,400 simulation steps.
 const BEACHHEAD_DEADLINE: f64 = 90. + 1e-9;

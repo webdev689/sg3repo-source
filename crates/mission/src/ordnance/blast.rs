@@ -6,7 +6,7 @@ use crate::casualty::Blast as Source;
 use crate::conquest::Side;
 use crate::destruction::Pit;
 use crate::destruction::field::building::Blow;
-use crate::maths::{max, min, unit};
+use crate::maths::{hypot, max, min, unit};
 use crate::parts::{HitKind, Stain};
 use crate::run::Run;
 use crate::squad::Cause;
@@ -94,6 +94,11 @@ pub(crate) const SLUG: Charge = Charge {
 };
 
 impl Charge {
+    /// How far a point is from where it bursts. It reaches twice as far up and down as along the ground.
+    pub(crate) fn gap(&self, burst: [f64; 3], at: [f64; 3]) -> f64 {
+        hypot(&[at[0] - burst[0], (at[1] - burst[1]) * 0.5, at[2] - burst[2]])
+    }
+
     /// What it does to a creature `far` off, in the game's health.
     pub(crate) fn harm(&self, far: f64) -> f64 {
         if far > self.edge {
@@ -160,7 +165,9 @@ impl Run {
         } else {
             self.with_operation(|op, run| {
                 if let crate::operation::Operation::Conquest(fight) = op {
-                    fight.shell_sections(run, Side::Ours, [x, y, z], charge);
+                    fight.shell_sections(run, Side::Ours, [x, y, z], charge.edge, &|at| {
+                        charge.harm(charge.gap([x, y, z], at))
+                    });
                 }
             });
             self.blow(y, [x, z], charge);
@@ -192,7 +199,7 @@ impl Run {
     /// What a charge does to a player near it, whoever called it.
     fn feel_charge(&mut self, [x, y, z]: [f64; 3], charge: &Charge) {
         let foot = self.feet();
-        let off = crate::maths::hypot(&[self.near(x, z), vertical_gap(y, foot, foot + 1.77)]);
+        let off = hypot(&[self.near(x, z), vertical_gap(y, foot, foot + 1.77)]);
         self.shake = max(self.shake, charge.shake[0] * (1. - unit(off / charge.shake[1])));
         if self.gunner.is_some() {
             if off <= charge.edge {
@@ -220,7 +227,7 @@ impl Run {
             let [dx, dz] = [foe.x - x, foe.z - z];
             let foot = self.footing_of(index) + foe.ordeal.up();
             let rise = vertical_gap(y, foot, foot + height(foe.kind));
-            let far = max(0., crate::maths::hypot(&[dx, dz, rise]) - girth(foe.kind) * 0.5);
+            let far = max(0., hypot(&[dx, dz, rise]) - girth(foe.kind) * 0.5);
             if far > charge.push {
                 continue;
             }
@@ -237,7 +244,7 @@ impl Run {
                 }
                 continue;
             }
-            let (near, flat) = (1. - far / charge.push, max(0.4, crate::maths::hypot(&[dx, dz])));
+            let (near, flat) = (1. - far / charge.push, max(0.4, hypot(&[dx, dz])));
             let [a, b] = [0.8 + 0.4 * self.random.draw(), 0.8 + 0.4 * self.random.draw()];
             let speed = (charge.out[0] + charge.out[1] * near) / mass(kind) * a;
             let up = (charge.up[0] + charge.up[1] * near * near) * b;

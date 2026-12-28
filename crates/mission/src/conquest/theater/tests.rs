@@ -422,7 +422,7 @@ fn a_bomb_debits_only_hostile_reserves_and_cannot_kill_them_twice() {
         }
         let initial = fight.armies.each_ref().map(|a| a.strength);
         for _ in 0..2 {
-            fight.shell_sections(run, Side::Ours, [0., run.soil(0., 326.), 326.], &crate::ordnance::blast::ARTILLERY);
+            fight.impact(run, Side::Ours, [0., run.soil(0., 326.), 326.], &crate::ordnance::blast::ARTILLERY);
             assert_eq!(fight.armies[0].strength, initial[0]);
             assert_eq!(fight.armies[1].strength, initial[1] - 4.);
         }

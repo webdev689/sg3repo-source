@@ -35,6 +35,7 @@ pub(crate) use armour::relief::MotorPool;
 use army::Army;
 pub(crate) use march::March;
 use post::Post;
+pub(crate) use theater::Reservist;
 
 /// The form `Conquest::read` takes.
 pub const FORM: i32 = 3;

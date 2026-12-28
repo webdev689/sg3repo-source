@@ -117,6 +117,9 @@ impl Run {
                 best = Some((at, Struck::Body(index)));
             }
         }
+        if let Some((man, at)) = self.reserve_on(from, line, far(&best)) {
+            best = Some((at, Struck::Section(man)));
+        }
         if hostile {
             for (slot, [x, y, z]) in self.afoot() {
                 if let Some(at) = meets(from, line, [x, y - 1.6, z], 0.38, 1.8, far(&best)) {
@@ -140,6 +143,7 @@ impl Run {
         {
             car.turret.mark = at;
         }
+        let struck = if let Struck::Section(man) = struck { Struck::Body(self.commit_reservist(man)) } else { struck };
         let back = line.map(|part| -part);
         let met = if let Struck::Land(met) = struck { Some(met) } else { None };
         let face = met.map_or(back, |met| self.facing_of(&met));
@@ -200,7 +204,7 @@ impl Run {
                         }
                         self.happened("roundHit", at, back, "steel", 0.);
                     }
-                    Struck::Barrier(_) => self.happened("roundHit", at, back, "steel", 0.),
+                    Struck::Barrier(_) | Struck::Section(_) => self.happened("roundHit", at, back, "steel", 0.),
                     Struck::Land(met) => {
                         let on = self.stuff_of(&met);
                         if met.solid.is_some() {

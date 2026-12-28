@@ -56,3 +56,107 @@ fn a_field_vehicle_at_speed_runs_down_the_lattice_and_one_at_a_crawl_does_not() 
         assert_eq!(run.host[0].hp <= 0., speed > 5., "{side:?} at {speed}");
     }
 }
+
+/// The same field with one whole section of a side in place of the creature.
+fn reserved(side: Side) -> Run {
+    let mut run = starting(5);
+    change(&mut run, |fight, run| {
+        fight.open_reserves(run);
+        fight.friends.clear();
+        run.host.clear();
+        fight.theater.groups.retain(|group| group.side == side);
+        fight.theater.groups.truncate(1);
+        fight.theater.groups[0].at = AT;
+        fight.theater.groups[0].from = AT;
+    });
+    run
+}
+
+fn whole(run: &Run) -> u32 {
+    crate::conquest::tests::conquest(run).theater.groups[0].count()
+}
+
+#[test]
+fn a_field_shell_takes_the_other_armys_reserves_and_their_tickets() {
+    for (side, seat) in [(Side::Ours, Some(0)), (Side::Ours, None), (Side::Theirs, None)] {
+        let mut run = reserved(side.other());
+        let gun = hull(&mut run, Frame::Meerkat, side, [40., 300.]);
+        change(&mut run, |fight, run| {
+            let y = run.soil(AT[0], AT[1]) + 1.;
+            let before = fight.armies.each_ref().map(|army| army.strength);
+            fight.lob(run, gun.id, [AT[0], y + 6., AT[1]], [AT[0], y, AT[1]], seat);
+            run.t += 5.;
+            fight.shells_land(run);
+            let lost = 4 - fight.theater.groups[0].count();
+            assert!(lost > 0, "{side:?} {seat:?}");
+            assert_eq!(fight.armies[side.other() as usize].strength, before[side.other() as usize] - f64::from(lost));
+            assert_eq!(fight.armies[side as usize].strength, before[side as usize]);
+        });
+    }
+}
+
+#[test]
+fn every_gun_and_burst_of_the_squads_brings_whoever_it_hits_in_the_second_line_into_the_fight() {
+    use crate::ordnance::lobber::{Burst, GRENADE, SHELL};
+    use crate::vehicle::arms::{Arms, Trigger};
+    use crate::vehicle::roam::Roam;
+    let bursts = |run: &mut Run, shot| {
+        let at = [AT[0], run.soil(AT[0], AT[1]) + 0.3, AT[1]];
+        run.lob_bursts(Burst { at, way: [0., 1., 0.], met: None, line: [0., -1., 0.] }, shot);
+    };
+    let from_ahead = |run: &mut Run, frame, arms: Option<Arms>| {
+        let mut car = hull(run, frame, Side::Ours, [AT[0], AT[1] + 12.]);
+        car.roam = arms.map(|arms| Roam::new(arms, 0));
+        let (muzzle, chest) = (car.muzzle(), run.soil(AT[0], AT[1]) + 1.2);
+        (car.x, car.y) = (car.x + AT[0] - muzzle[0], car.y + chest - muzzle[1]);
+        car
+    };
+    let weapons: [(&str, &dyn Fn(&mut Run)); 6] = [
+        ("launcher", &|run| bursts(run, &GRENADE)),
+        ("cannon", &|run| bursts(run, &SHELL)),
+        ("frag", &|run| {
+            let (x, y, z) = (AT[0], run.soil(AT[0], AT[1]) + 0.2, AT[1]);
+            run.frag = Some(crate::parts::Frag {
+                grenade: crate::parts::Grenade::default(),
+                origin: [x, y, z],
+                born: run.t - crate::tables::FRAG_FUSE,
+                hits: Vec::new(),
+                out: true,
+                x,
+                y,
+                z,
+                vx: 0.,
+                vy: 0.,
+                vz: 0.,
+                yaw: 0.,
+                pitch: 0.,
+                age: 0.,
+                seed: 0.,
+                ticks: 0,
+            });
+            run.update_frag();
+        }),
+        ("Panther", &|run| {
+            let car = from_ahead(run, Frame::Panther, None);
+            run.roof_round(&car, [0., 0., -1.], 60.);
+        }),
+        ("autocannon", &|run| {
+            let car = from_ahead(run, Frame::Meerkat, Some(Arms::Autocannon));
+            run.launch_round(&car, Trigger::Pilot(0), None);
+            run.fly_rounds(20. / Arms::Autocannon.gun().speed);
+        }),
+        ("Fletcher", &|run| {
+            let mut pass = run.strafe_pass([AT[0], run.soil(AT[0], AT[1]), AT[1]], 0., 7);
+            for tick in 0..240 {
+                run.strafe(&mut pass, f64::from(tick) / 60., 1. / 60.);
+            }
+        }),
+    ];
+    for (name, fire) in weapons {
+        let mut run = reserved(Side::Theirs);
+        fire(&mut run);
+        assert!(!run.host.is_empty(), "{name} brings nobody in");
+        assert_eq!(run.host.len() as u32 + whole(&run), 4, "{name} moves each man once");
+        assert!(run.host.iter().any(|foe| foe.hp < foe.full), "{name} hurts nobody");
+    }
+}

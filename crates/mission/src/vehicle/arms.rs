@@ -5,7 +5,7 @@ mod flight;
 
 use super::turret::way;
 use super::{Frame, MEERKAT_SCALE, Turret, Vehicle};
-use crate::conquest::{Conquest, Side};
+use crate::conquest::{Conquest, Reservist, Side};
 use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, min, mix};
 use crate::ordnance::ranks::{STOCK, at};
@@ -210,6 +210,7 @@ enum Struck {
     Barrier(usize),
     Hull(u32),
     Body(usize),
+    Section(Reservist),
     Squad(u32),
 }
 
