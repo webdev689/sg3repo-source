@@ -133,7 +133,7 @@ impl Front {
         // The rest of the patrol keeps to the survivor's pace, and stops short of one who waits.
         let ahead = site.state == State::Moving
             && !escort
-            && land.left(&road.road, site.at) - land.left(&road.road, here(soldier))
+            && land.by_road(&road.road, site.at) - land.by_road(&road.road, here(soldier))
                 > if site.escorted { ABREAST } else { -ABREAST };
         let next = land.along_road(&road.road, here(soldier)).unwrap_or(road.at);
         let emergency =

@@ -14,7 +14,7 @@ const FRAMES = ['panther', 'mastiff', 'meerkat'];
 
 test('a Crimson advance reaches the tally through the mission snapshot with just the allied section and post', () => {
   const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
-  const { mission, rules } = flight(module, '?operation=conquest&at=calyx/battle-reef&level=4', {
+  const { mission, rules } = flight(module, '?operation=conquest&at=anvil/strike-basin&level=3', {
     version: 3,
     alias: 'Mercer',
     save: 'pad',

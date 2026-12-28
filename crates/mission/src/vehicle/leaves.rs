@@ -3,6 +3,7 @@
 
 use super::Frame;
 use crate::land::Land;
+use crate::land::hull::{LEVEL, TRACKS};
 use crate::maths::hypot;
 use crate::run::Run;
 use core::f64::consts::PI;
@@ -11,19 +12,11 @@ use core::f64::consts::PI;
 const CLEARS: f64 = 10.;
 /// How much wider than its hull that way has to be, each side, metres.
 const SPARE: f64 = 0.6;
-/// How much wider than its hull the ground under its tracks has to be, each side, metres.
-pub(crate) const TRACKS: f64 = 0.85;
 
 /// Use the same footprint before dispatch and at every steering decision. A foot road may pass
 /// over a shoulder which lifts one track clear of the ground, or a crater left by a recent salvo.
-pub(crate) fn driveable(run: &Run, land: &Land, [x, z]: [f64; 2], half: f64) -> bool {
-    if !land.free(x, z, half) || land.past(x, z).is_some() {
-        return false;
-    }
-    let height = run.soil(x, z);
-    [[-half, 0.], [half, 0.], [0., -half], [0., half]]
-        .iter()
-        .all(|[dx, dz]| land.open(x + dx, z + dz) && (run.soil(x + dx, z + dz) - height).abs() < half * 0.57)
+pub(crate) fn driveable(run: &Run, land: &Land, at: [f64; 2], half: f64) -> bool {
+    land.bears(at, half, LEVEL, |x, z| run.soil(x, z))
 }
 
 impl Frame {

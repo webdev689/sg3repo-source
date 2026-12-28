@@ -141,7 +141,7 @@ impl Near {
         // The land's edge may cut it short to the east and the south.
         let size = [wide.min(land.across - left), wide.min(land.along - top), wide];
         spread(&mut near.cost, size, doors, false, |[column, row], step| {
-            land.way.leads((top + row) * land.across + left + column, step)
+            land.way.leads((top + row) * land.across + left + column, step).then_some(1)
         });
         near
     }
