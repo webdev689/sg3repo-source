@@ -10,6 +10,8 @@ use crate::rank::{Class, Rank};
 
 /// Seconds from an observer's call to the strike it brings. The page counts them down (`lineHud.ts`).
 const CALLED: f64 = 4.5;
+/// How far in front of their survivor the rest of a patrol walks at the most, metres.
+const ABREAST: f64 = 3.;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Detail {
@@ -128,6 +130,11 @@ impl Front {
         let road = &self.routes[detail.route];
         // A separated survivor waits at cover. Do not send an unescorted survivor across the map.
         let wait = escort && !site.escorted;
+        // The rest of the patrol keeps to the survivor's pace, and stops short of one who waits.
+        let ahead = site.state == State::Moving
+            && !escort
+            && land.left(&road.road, site.at) - land.left(&road.road, here(soldier))
+                > if site.escorted { ABREAST } else { -ABREAST };
         let next = land.along_road(&road.road, here(soldier)).unwrap_or(road.at);
         let emergency =
             self.strike.filter(|strike| gap(strike.at, here(soldier)) < 9.).map(|strike| strike.at).or_else(|| {
@@ -185,7 +192,7 @@ impl Front {
                 }
             }
             detail.goal = best.1;
-        } else if gap(here(soldier), road.at) < 4.5 {
+        } else if ahead || gap(here(soldier), road.at) < 4.5 {
             detail.goal = here(soldier);
         } else {
             let span = max(0.1, gap(next, here(soldier)));
