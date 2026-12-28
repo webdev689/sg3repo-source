@@ -12,9 +12,6 @@ const audio = $('#score'),
 let track = clamp(parseInt(get(LOCAL + '.song', 0)) || 0, 0, tracks.length - 1),
   resume = false;
 audio.volume = local.music;
-function clock(v) {
-  return Number.isFinite(v) ? Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0') : '0:00';
-}
 function syncAudio() {
   const on = !audio.paused;
   document.body.classList.toggle('playing', on);
@@ -127,7 +124,7 @@ function openMusic() {
   syncAudio();
   musicGain(local.music);
 }
-$('#open-player').onclick = openMusic;
+$('#open-player').onclick = $('#mobile-player').onclick = openMusic;
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -140,63 +137,131 @@ document.addEventListener('click', (e) => {
 for (const event of ['play', 'pause', 'loadedmetadata', 'durationchange']) audio.addEventListener(event, syncAudio);
 audio.ontimeupdate = syncTime;
 audio.onended = () => playTrack(track + 1);
-// One trailer is shared with the website. Do not fetch video or captions on a game launch.
+
+// Opening the player is the only way to request a video or its captions. The
+// soundtrack stays paused throughout a screening, including changes of film.
 const filmError = $('#film-error');
+const reelList = $('#reels');
+const signalChapters = $$('#reels [data-at]').map((button) => [Number(button.dataset.at), button.textContent]);
+let currentFilm,
+  chapters = [];
+function renderChapters() {
+  const points = currentFilm === signal ? signalChapters : currentFilm.chapters || [];
+  chapters = points.map(([seconds, title]) => {
+    const b = document.createElement('button');
+    b.dataset.at = seconds;
+    b.setAttribute('aria-label', 'Play from ' + title + ' at ' + clock(seconds));
+    const stamp = document.createElement('small');
+    stamp.textContent = clock(seconds);
+    b.append(stamp, title);
+    return b;
+  });
+  reelList.replaceChildren(...chapters);
+  reelList.hidden = !chapters.length;
+  reelList.scrollLeft = 0;
+}
 function startChapter(seconds) {
   filmError.hidden = true;
-  if (!film.getAttribute('src') || film.error) {
-    film.poster = trailer + '.jpg';
-    $('track', film).src = trailer + '.vtt';
-    film.src = trailer + '.mp4';
+  if (film.getAttribute('src') !== currentFilm.src || film.error) {
+    film.pause();
+    film.poster = currentFilm.poster;
+    const track = document.createElement('track');
+    track.kind = 'captions';
+    track.srclang = 'en';
+    track.label = 'English';
+    if (currentFilm.captions) track.src = currentFilm.captions;
+    film.replaceChildren(track);
+    film.src = currentFilm.src;
+    film.load();
+    track.track.mode = local.subtitles && currentFilm.captions ? 'showing' : 'disabled';
   }
   film.currentTime = seconds;
   film.play().catch((e) => {
-    if (e.name !== 'AbortError' && !film.error && theater.open) toast('Use the video controls to start the trailer.');
+    if (e.name !== 'AbortError' && !film.error && theater.open) toast('Use the video controls to start playback.');
   });
+  syncChapters();
 }
-function openFilm() {
+function chooseFilm(item, seconds = 0) {
+  currentFilm = item;
+  $('#film-title').textContent = item.title;
+  $('#film-summary').textContent = item.description || '';
+  $('#film-summary').hidden = !item.description || !!item.chapters?.length;
+  $('#video-select').value = item.id;
+  $$('#film-list button').forEach((b) => {
+    if (b.dataset.video === item.id) {
+      b.setAttribute('aria-current', 'true');
+      b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    } else b.removeAttribute('aria-current');
+  });
+  renderChapters();
+  startChapter(seconds);
+}
+function openFilm(item = signal, seconds = 0) {
   resume = !audio.paused;
   audio.pause();
   film.volume = game.volume;
+  if (!$('#film-list').childElementCount) {
+    for (const clip of library) {
+      const b = document.createElement('button');
+      b.dataset.video = clip.id;
+      b.innerHTML =
+        '<img src="' +
+        esc(clip.poster) +
+        '" alt=""><span><small>' +
+        esc(clip.kind) +
+        '</small><b>' +
+        esc(clip.title) +
+        '</b></span><time>' +
+        clock(Math.round(clip.seconds)) +
+        '</time>';
+      b.onclick = () => chooseFilm(clip);
+      $('#film-list').append(b);
+      const label = clip.spoilers ? 'Spoilers · ' + clip.title : clip.title + ' · ' + clip.kind;
+      $('#video-select').add(new Option(label, clip.id));
+    }
+    $('#video-select').onchange = (e) => chooseFilm(library[e.target.selectedIndex]);
+  }
   openPanel(theater);
-  $('#reels').scrollLeft = 0;
-  startChapter(0);
-  syncChapters();
-  if (film.textTracks[0]) film.textTracks[0].mode = local.subtitles ? 'showing' : 'disabled';
+  chooseFilm(item, seconds);
 }
-$('#watch').onclick = openFilm;
+$('#watch').onclick = () => openFilm();
+$('#replay').onclick = () => startChapter(0);
 $('#retry-film').onclick = () => {
   startChapter(0);
   film.focus();
 };
 film.onerror = () => {
-  filmError.hidden = false;
+  if (theater.open && film.error) filmError.hidden = false;
 };
 theater.onclose = () => {
+  if (theater.open) return;
   film.pause();
+  film.removeAttribute('src');
+  film.replaceChildren();
+  film.load();
   if (resume) startAudio();
   resume = false;
 };
-$$('[data-at]').forEach((b) => (b.onclick = () => startChapter(Number(b.dataset.at))));
-const chapters = $$('#reels button:not(#replay)');
-for (const button of chapters) {
-  const at = Number(button.dataset.at);
-  button.setAttribute('aria-label', 'Play from ' + button.textContent + ' at ' + at + ' seconds');
-  const stamp = document.createElement('small');
-  stamp.textContent = clock(at);
-  button.prepend(stamp);
-}
+reelList.onclick = (e) => {
+  const b = e.target.closest('button[data-at]');
+  if (b) startChapter(Number(b.dataset.at));
+};
 theater.onkeydown = (e) => {
-  if (e.target === film || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target === film || e.target.matches('select') || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     e.preventDefault();
-    film.currentTime = clamp(film.currentTime + (e.key === 'ArrowLeft' ? -3 : 3), 0, film.duration || 60);
+    film.currentTime = clamp(
+      film.currentTime + (e.key === 'ArrowLeft' ? -3 : 3),
+      0,
+      film.duration || currentFilm.seconds,
+    );
   }
 };
 function syncChapters() {
+  if (!theater.open) return;
   chapters.forEach((b, i) => {
     const start = +b.dataset.at;
-    const end = chapters[i + 1] ? +chapters[i + 1].dataset.at : film.duration || 60;
+    const end = chapters[i + 1] ? +chapters[i + 1].dataset.at : film.duration || currentFilm.seconds;
     const current = film.currentTime >= start && film.currentTime < end;
     b.style.setProperty('--watched', clamp((film.currentTime - start) / (end - start), 0, 1));
     if (current) {

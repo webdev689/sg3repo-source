@@ -7,14 +7,14 @@
     <meta name="theme-color" content="#070911" />
     <meta
       name="description"
-      content="Fight for 164 regions across 31 planets in Stargrim. Play solo or in a Company of four. Watch Hold the Signal and play the development build in your browser."
+      content="Fight for 164 regions across 31 planets in Stargrim. Play solo or in a Company of four. Watch From Ship to Field, then play the early build in your browser."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://stargrim.com/" />
     <meta property="og:title" content="Stargrim | Vestige Studios" />
     <meta
       property="og:description"
-      content="Watch Hold the Signal. Command a vessel, recruit Starfarers and fight for Andromeda in a shared PvE war."
+      content="See the new gameplay tour. Choose a crew in orbit and fight as one of them on the ground. Play solo or with up to three friends."
     />
     <meta property="og:image" content="https://stargrim.com/film/hold-the-signal.jpg" />
     <meta property="og:image:width" content="1672" />
@@ -26,6 +26,7 @@
     <link rel="preload" href="film/hold-the-signal.jpg" as="image" fetchpriority="high" />
     <link rel="preload" href="fonts/SpaceGrotesk-Bold.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
+    <script src="field.js" defer></script>
     <script src="page.js" defer></script>
     <script src="gameplay.js" defer></script>
     <script src="universe.js" defer></script>
@@ -78,22 +79,21 @@
           <img src="art/Vestige-Horizontal-8x.png" alt="Vestige Studios" />
         </a>
         <nav id="nav" aria-label="Main">
-          <a href="#about">The war</a>
           <a href="#gameplay">Gameplay</a>
+          <a href="#about">The war</a>
           <a href="#universe">Universe</a>
           <a href="#factions">Factions</a>
-          <a href="#media">Media</a>
-          <a href="#development">Development</a>
+          <a href="#media">Films &amp; art</a>
+          <a href="#development">Updates</a>
           <a href="#download">Download</a>
         </nav>
         <div class="tools">
           <button class="icon soundSwitch" aria-label="Play soundtrack" title="Play soundtrack" aria-pressed="false">
             <svg><use href="#muted" /></svg>
           </button>
-          <button data-press class="pressBtn">
-            <svg><use href="#folder" /></svg>
-            Press kit
-          </button>
+          <a class="pressBtn" href="/launcher/"
+            >Launcher <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></svg
+          ></a>
           <button aria-label="Open menu" aria-controls="nav" aria-expanded="false" id="burger" class="icon">
             <i></i>
             <i></i>
@@ -111,15 +111,15 @@
         <canvas class="embers" aria-hidden="true"></canvas>
         <div class="hero-inner wide">
           <div class="lead">
-            <div class="kicker">1–4 players · Co-op PvE</div>
+            <div class="kicker">1–4 players · Co-op FPS</div>
             <h1>
               <img src="art/Stargrim-Axis-Tight.png" alt="Stargrim" width="1720" height="616" fetchpriority="high" />
             </h1>
-            <p>Command a vessel in orbit. Fight as one of your Starfarers on the ground.</p>
+            <p>Choose your squad in orbit. On the ground, you fight as one of them.</p>
             <div class="actions">
-              <button class="btn primary" data-trailer aria-label="Watch Hold the Signal, the Stargrim trailer">
+              <button class="btn primary" data-film="ship" aria-label="Watch gameplay, From Ship to Field">
                 <svg><use href="#play" /></svg>
-                Watch trailer <span class="length">1:00</span>
+                Watch gameplay <span class="length">4:32</span>
               </button>
               <a class="btn ghost" href="/play/">Play early build</a>
               <a class="btn discord" href="https://discord.gg/mdfRMu9RdN" target="_blank" rel="noopener">
@@ -130,33 +130,143 @@
           </div>
         </div>
         <div class="hero-floor wide">
-          <div class="tune">
-            <button class="round soundtrack" id="heroPlay" aria-label="Play The Fifth Light">
-              <svg><use href="#play" /></svg>
+          <div class="hero-controls">
+            <div class="tune">
+              <button class="round soundtrack" id="heroPlay" aria-label="Play The Fifth Light">
+                <svg><use href="#play" /></svg>
+              </button>
+              <button class="tune-name" data-album aria-label="Open soundtrack player">
+                <span class="micro">Original soundtrack</span>
+                <strong>The Fifth Light</strong>
+              </button>
+              <button class="wave" data-album aria-label="Choose a track"></button>
+            </div>
+            <button
+              type="button"
+              id="showViews"
+              class="icon"
+              aria-label="Choose background"
+              title="Choose background"
+              popovertarget="artMenu"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <circle cx="8" cy="9" r="1.7" />
+                <path d="m3 18 6-5 3 3 4-6 6 7" />
+              </svg>
             </button>
-            <button class="tune-name" data-album aria-label="Open soundtrack player">
-              <span class="micro">Original soundtrack</span>
-              <strong>The Fifth Light</strong>
-            </button>
-            <button class="wave" data-album aria-label="Choose a track"></button>
+            <div id="artMenu" popover>
+              <div class="views" role="group" aria-label="Select a background">
+                <button data-scene="signal" aria-label="Hold the Signal" aria-pressed="true">
+                  <img src="film/hold-the-signal.jpg" alt="" />
+                </button>
+                <button data-scene="Crimson-Flight" aria-label="Crimson Flight" aria-pressed="false">
+                  <img src="images/Crimson-Flight.jpg" alt="" />
+                </button>
+                <button data-scene="Raum-Orbit-1920x1080" aria-label="Raum orbit" aria-pressed="false">
+                  <img src="images/Raum-Orbit-1920x1080.jpg" alt="" />
+                </button>
+                <button data-scene="Mars-Relay-1920x1080" aria-label="Mars relay" aria-pressed="false">
+                  <img src="images/Mars-Relay-1920x1080.jpg" alt="" />
+                </button>
+                <button data-scene="Crimson-Arrival-1920x1080" aria-label="Crimson arrival" aria-pressed="false">
+                  <img src="images/Crimson-Arrival-1920x1080.jpg" alt="" />
+                </button>
+              </div>
+            </div>
           </div>
-          <div class="views" role="group" aria-label="Select a background">
-            <button data-scene="signal" aria-label="Hold the Signal" aria-pressed="true">
-              <img src="film/hold-the-signal.jpg" alt="" />
-            </button>
-            <button data-scene="Crimson-Flight" aria-label="Crimson Flight" aria-pressed="false">
-              <img src="images/Crimson-Flight.jpg" alt="" />
-            </button>
-            <button data-scene="Raum-Orbit-1920x1080" aria-label="Raum orbit" aria-pressed="false">
-              <img src="images/Raum-Orbit-1920x1080.jpg" alt="" />
-            </button>
-            <button data-scene="Mars-Relay-1920x1080" aria-label="Mars relay" aria-pressed="false">
-              <img src="images/Mars-Relay-1920x1080.jpg" alt="" />
-            </button>
-            <button data-scene="Crimson-Arrival-1920x1080" aria-label="Crimson arrival" aria-pressed="false">
-              <img src="images/Crimson-Arrival-1920x1080.jpg" alt="" />
-            </button>
+          <div id="marquee" role="group" aria-label="More Stargrim films"></div>
+        </div>
+      </section>
+      <section id="gameplay" class="section gameplay">
+        <div class="wrap">
+          <div class="section-intro">
+            <div>
+              <div class="kicker">Gameplay</div>
+              <h2>From ship to field</h2>
+            </div>
+            <p>
+              Start solo in The Hollow Orbit. After the story, take your recruits into the field or form a Company with
+              up to three friends.
+            </p>
           </div>
+          <div class="game-grid">
+            <div id="chapters" class="chapters">
+              <details open data-img="crew">
+                <summary>Choose your crew</summary>
+                <p>
+                  Pledge to a Foundry, then recruit your first Starfarers in Sol Court. Your commander stays aboard.
+                  Choose the soldier you’ll take into the field.
+                </p>
+              </details>
+              <details data-img="defense">
+                <summary>Hold Cold Harbor</summary>
+                <p>
+                  One minute to set up. Five to keep the machine running. Close the gates, check the lockers and leave
+                  room in your pack for what you find.
+                </p>
+              </details>
+              <details data-img="frontline">
+                <summary>Take the post</summary>
+                <p>
+                  At Black Lens, two armies fight for five command posts. Watch the flag at C. Your squad has to stay
+                  inside the line to take it.
+                </p>
+              </details>
+              <details data-img="support">
+                <summary>Call for support</summary>
+                <p>
+                  Mark a road for a gunship, call down a Panther for the squad or take the Gatling yourself. Pick four
+                  pieces of ordnance before you drop.
+                </p>
+              </details>
+              <details data-img="carry">
+                <summary>Bring them back</summary>
+                <p>
+                  Brink has Sable on his shoulders. The squad shares revives. Get them both inside the ring before the
+                  transmat leaves and you keep both packs.
+                </p>
+              </details>
+            </div>
+            <figure class="feature">
+              <div class="stageClip">
+                <button class="frame" id="gameImage" aria-label="Expand development still">
+                  <img src="film/crew-r1.jpg" loading="lazy" alt="A Starfarer on the ground" />
+                  <span class="expand"
+                    ><svg><use href="#expand" /></svg
+                  ></span>
+                </button>
+                <video
+                  hidden
+                  muted
+                  playsinline
+                  preload="none"
+                  id="gameClip"
+                  aria-label="Muted gameplay preview"
+                ></video>
+                <span class="clipMeter" aria-hidden="true"></span>
+              </div>
+              <figcaption>
+                <span id="frame-title" aria-live="polite">Your Starfarer</span>
+                <button id="playCapture" class="clipAction">
+                  <svg aria-hidden="true"><use href="#play" /></svg> Play scene
+                </button>
+              </figcaption>
+              <button class="timeLink" id="watchFrom"></button>
+            </figure>
+          </div>
+          <aside class="squadInvite" aria-labelledby="squad-title">
+            <div>
+              <h3 id="squad-title">Looking for a squad?</h3>
+              <p>
+                Tell us what you want to play and when you’re free. New to Stargrim? Ask for a first run after the solo
+                opening.
+              </p>
+            </div>
+            <a class="btn discord" href="https://discord.gg/mdfRMu9RdN" target="_blank" rel="noopener">
+              <svg aria-hidden="true"><use href="#discord" /></svg> Join Discord
+            </a>
+          </aside>
         </div>
       </section>
       <section id="about" class="section">
@@ -167,8 +277,8 @@
               <h2>Fight for Andromeda</h2>
             </div>
             <p>
-              Four factions fight over 164 regions on 31 planets. Take on the Lattice or face rival armies led by AI. A
-              win online moves the front for everyone.
+              Four factions fight for 164 regions across 31 planets. Take on the Lattice or face rival armies led by AI.
+              A win online moves the front for everyone.
             </p>
           </div>
           <div id="atlas" class="atlas" hidden>
@@ -201,85 +311,6 @@
                 army.
               </p>
             </div>
-          </div>
-        </div>
-      </section>
-      <section id="gameplay" class="section gameplay">
-        <div class="wrap">
-          <div class="section-intro">
-            <div>
-              <div class="kicker">Gameplay</div>
-              <h2>Orbit to extraction</h2>
-            </div>
-            <p>
-              Start alone in The Hollow Orbit. After the story, lead your own recruits or form a Company with up to
-              three other players.
-            </p>
-          </div>
-          <div class="game-grid">
-            <div id="chapters" class="chapters">
-              <details open data-img="orbit">
-                <summary>Answer the call</summary>
-                <p>
-                  Your squad goes missing inside a Deep Reach wreck on Raum. Only you answer the Commander’s call. Find
-                  Hale, restore power and get to the surface.
-                </p>
-              </details>
-              <details data-img="recruit">
-                <summary>Take command</summary>
-                <p>
-                  Choose a Foundry, recruit in Sol Court and welcome your Company aboard. Train Starfarers at the crew
-                  console. Spend Alloy on your vessel’s bays, drives and bridge.
-                </p>
-              </details>
-              <details data-img="ember">
-                <summary>Plan the drop</summary>
-                <p>
-                  Pick a front on the galaxy map, mark your landing and take four pieces of ordnance. Leave the ship by
-                  transmat and look up to see the fleet overhead.
-                </p>
-              </details>
-              <details data-img="clash">
-                <summary>Break their line</summary>
-                <p>
-                  Throw a beacon to call down a barrage or a four-seat Panther. Heavy fire can bring down a building. A
-                  fresh crater can save your squad.
-                </p>
-              </details>
-              <details data-img="ring">
-                <summary>Reach the ring</summary>
-                <p>
-                  The squad shares revives. Carry a fallen Starfarer to extraction before the ring closes. Finish the
-                  work but lose everyone and your faction earns half the influence.
-                </p>
-              </details>
-            </div>
-            <figure class="feature">
-              <div class="stageClip">
-                <button class="frame" id="gameImage" aria-label="Expand development still">
-                  <img src="film/orbit.jpg" loading="lazy" alt="Above Raum" />
-                  <span class="expand"
-                    ><svg><use href="#expand" /></svg
-                  ></span>
-                </button>
-                <video
-                  hidden
-                  muted
-                  playsinline
-                  preload="none"
-                  id="gameClip"
-                  aria-label="Silent trailer excerpt"
-                ></video>
-                <span class="clipMeter" aria-hidden="true"></span>
-              </div>
-              <figcaption>
-                <span id="frame-title" aria-live="polite">Above Raum</span>
-                <button id="playCapture" class="clipAction">
-                  <svg aria-hidden="true"><use href="#play" /></svg> Play scene
-                </button>
-              </figcaption>
-              <span class="micro footageNote">Hold the Signal · Gameplay and cinematics</span>
-            </figure>
           </div>
         </div>
       </section>
@@ -347,8 +378,8 @@
               <h2>Choose your allegiance</h2>
             </div>
             <p>
-              Pledge as you create your commander. Your vessel carries your Foundry’s mark. Against the Lattice,
-              commanders from different factions can fight together and share the benefits of the planets they hold.
+              Choose a Foundry when you create your commander. Friends from different factions can fight the Lattice
+              together. In Conquest, your Company must pledge to the same side.
             </p>
           </div>
           <div id="teams" role="group" aria-label="Select a faction"></div>
@@ -356,7 +387,7 @@
             <div class="file" aria-live="polite" id="teamContent"></div>
             <div class="turntable">
               <img id="insignia" loading="lazy" src="art/Mars-Anvil-128.png" alt="" />
-              <canvas width="96" height="80" id="soldier" role="img" aria-label="Crimson soldier with Claret"></canvas>
+              <canvas width="96" height="80" id="soldier" role="img" aria-label="Crimson soldier"></canvas>
               <div class="modes">
                 <div id="stance" class="switches" role="group" aria-label="Soldier action">
                   <button aria-pressed="true">Ready</button>
@@ -370,12 +401,35 @@
               </div>
             </div>
           </div>
+          <div class="rifleStrip">
+            <button class="frame" id="rifleStill" aria-label="Expand carbine">
+              <img loading="lazy" id="rifleImage" src="film/crimson-r1.jpg" alt="Claret" /><span class="expand"
+                ><svg aria-hidden="true"><use href="#expand" /></svg
+              ></span>
+            </button>
+            <div>
+              <div class="kicker">Firing range</div>
+              <h3 id="rifleName">Claret</h3>
+              <p>
+                Every Foundry makes five guns. Compare the four carbines at the range, then see how a different sight
+                and magazine fit at the workshop.
+              </p>
+              <button class="timeLink" id="compareRifle"></button>
+            </div>
+          </div>
         </div>
       </section>
       <section class="section" id="media">
         <div class="wrap">
-          <div class="kicker">Media</div>
-          <h2>Inside Stargrim</h2>
+          <div class="media-head">
+            <div>
+              <div class="kicker">Films &amp; art</div>
+              <h2>Inside Stargrim</h2>
+            </div>
+            <button class="btn ghost" data-press>
+              <svg aria-hidden="true"><use href="#folder" /></svg>Press kit
+            </button>
+          </div>
           <button
             type="button"
             data-trailer
@@ -393,6 +447,7 @@
               >
             </span>
           </button>
+          <div id="films" aria-label="Films" role="group"></div>
           <div class="tabline" id="mediaTabs" role="group" aria-label="Browse media"></div>
           <div class="gallery" id="gallery"></div>
           <div class="more-row"><button id="more" class="btn ghost"></button></div>
@@ -411,13 +466,18 @@
         </div>
       </section>
       <section class="section questions" id="development">
+        <div class="wrap newsIntro">
+          <div class="kicker">Development</div>
+          <h2>Latest updates</h2>
+          <div id="updates"><p>See the launcher for the latest build notes.</p></div>
+        </div>
         <div class="wrap split">
           <div>
-            <div class="kicker">Development</div>
+            <div class="kicker">Getting started</div>
             <h2>What’s playable</h2>
             <p>
-              The opening story, Sol Court and the shared war are playable. Missions, rewards and enemy strength are
-              still changing. The trailer and gallery show development builds.
+              You can play the opening story, visit Sol Court and join the shared war. The films show development
+              builds. Expeditions are still in testing.
             </p>
             <div class="actions">
               <a class="btn primary" href="/play/">Play early build</a>
@@ -426,12 +486,19 @@
           </div>
           <div class="chapters">
             <details open>
-              <summary>Life between missions</summary>
+              <summary>Playing with friends</summary>
               <p>
-                Each of your four commander slots has a separate campaign, pledge and crew. Meet friends in Sol Court
-                and board your Company leader’s vessel. Everyone aboard can manage their own crew and equipment. The
-                leader chooses the destination and mission.
+                Start as a guest. To play together, set a username in Settings. After the solo opening, use Social in
+                Sol Court to add friends and form a Company.
               </p>
+              <p>
+                Board your Company leader’s vessel. The leader picks the mission. Each commander chooses a soldier and
+                equipment.
+              </p>
+            </details>
+            <details>
+              <summary>Life between missions</summary>
+              <p>Each of your four commander slots has a separate campaign, pledge and crew.</p>
               <p>
                 Veterans can mentor new recruits. The wounded need time to recover and may return with a bionic limb.
                 The crew console keeps a memorial to those who died.
@@ -449,9 +516,13 @@
               </p>
             </details>
             <details>
-              <summary>Work in progress</summary>
+              <summary>Equipment and loot</summary>
               <p>
-                The team is working on more tools for the utility slot. Check the launcher for changes to the build.
+                Find Inferno and Vortex grenades in the field or buy them at the Market. Inferno spreads burning fuel.
+                Vortex pulls enemies together.
+              </p>
+              <p>
+                Check your recruits’ gear before you leave. They can arrive with different throwables and utilities.
               </p>
             </details>
             <details>
@@ -474,8 +545,8 @@
             <div class="kicker">Desktop app</div>
             <h2>Install Stargrim</h2>
             <p>
-              The desktop app opens the launcher, checks for updates and plays the same build as your browser. The
-              installers are unsigned, so Windows and macOS may show a warning.
+              The desktop app opens the launcher and runs the same build as your browser. Windows and macOS may warn you
+              about unsigned installers. On Mac, download each update here.
             </p>
           </div>
           <div class="actions">
@@ -496,8 +567,8 @@
             <a href="#gameplay">Gameplay</a>
             <a href="#universe">Universe</a>
             <a href="#factions">Factions</a>
-            <a href="#media">Media</a>
-            <a href="#development">Development</a>
+            <a href="#media">Films &amp; art</a>
+            <a href="#development">Updates</a>
             <a href="#download">Download</a>
             <a href="https://discord.gg/mdfRMu9RdN" target="_blank" rel="noopener">Discord</a>
             <a href="/panel/">Discord bot</a>
@@ -524,12 +595,14 @@
         </button>
       </div>
       <div id="screen"></div>
+      <input id="filmLink" aria-label="Film link" readonly hidden />
       <div id="filmBar" hidden>
-        <div role="group" aria-label="Jump to a trailer scene" id="sceneTrack"></div>
+        <div role="group" aria-label="Jump to a chapter" id="sceneTrack"></div>
       </div>
       <div class="viewerInfo" aria-live="polite">
         <h3 id="viewTitle"></h3>
         <div class="viewActions">
+          <button class="save" id="copyFilm" hidden>Copy link</button>
           <button class="save" id="replay" hidden>
             <svg aria-hidden="true"><use href="#play" /></svg>Replay
           </button>

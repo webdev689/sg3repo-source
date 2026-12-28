@@ -22,9 +22,12 @@ function openStory(id) {
           (img ? '<img loading="lazy" alt="" src="art/' + img + '">' : ''),
       )
       .join('') +
-    '<button class="action" id="related">' +
+    '<div class="reading-actions"><button class="action" id="related">' +
     icon('file') +
-    'Related update</button></div></div>';
+    'Related update</button><button class="ghost" id="guide-controls" aria-haspopup="dialog">' +
+    icon('controls') +
+    'Controls</button></div></div></div>';
+  $('#guide-controls').onclick = () => openSettings('controls');
   $('#related').onclick = () => {
     d.close();
     readNote(a.related);
@@ -62,6 +65,7 @@ function renderNotes() {
   const n = feed.notes.find((x) => x.id === selectedNote) || feed.notes[0];
   selectedNote = n.id;
   seen.add(readKey(n));
+  for (const key of [].concat(get(READ, []))) seen.add(key);
   put(READ, [...seen]);
   badgeCount();
   $('#note-list').innerHTML = feed.notes
@@ -82,6 +86,10 @@ function renderNotes() {
         '</button>',
     )
     .join('');
+  const guide = feed.stories.find((story) => story.related === n.id);
+  const video = filmOf(n);
+  const chapter = video?.chapters?.find(([, title]) => title === n.chapter);
+  const watch = video?.spoilers ? 'Watch with spoilers' : chapter ? 'Watch chapter' : 'Watch video';
   $('#note').innerHTML =
     '<div class="cover">' +
     art(n) +
@@ -100,9 +108,18 @@ function renderNotes() {
           '<h3>' + esc(h) + '</h3><ul>' + points.map((p) => '<li>' + esc(p) + '</li>').join('') + '</ul>',
       )
       .join('') +
-    '<button class="action" id="prior">' +
+    '<div class="reading-actions">' +
+    (guide
+      ? '<button id="note-guide" class="action" aria-haspopup="dialog">' + icon('book') + esc(guide.tag) + '</button>'
+      : '') +
+    (video
+      ? '<button id="note-video" class="ghost" aria-haspopup="dialog">' + icon('circleplay') + watch + '</button>'
+      : '') +
+    '<button class="ghost" id="prior">' +
     icon('archive') +
-    'Browse archive</button></div>';
+    'Browse archive</button></div></div>';
+  if (guide) $('#note-guide').onclick = () => openStory(guide.id);
+  if (video) $('#note-video').onclick = () => openFilm(video, chapter?.[0]);
   $('#prior').onclick = () => {
     page('archive');
     ($('#results [data-note="' + selectedNote + '"]') || $('#query')).focus();
@@ -158,7 +175,7 @@ function renderResults() {
           '<button class="result" data-note="' +
           n.id +
           '">' +
-          art(n) +
+          art(n, 'loading="lazy"') +
           '<span><span class="meta">' +
           esc(n.category) +
           (seen.has(readKey(n)) ? '' : '<span class="unread" aria-label="Unread"></span>') +

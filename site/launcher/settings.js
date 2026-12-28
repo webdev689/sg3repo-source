@@ -3,13 +3,13 @@ const settings = $('#settings');
 const pages = {
   game: ['sliders', 'Game'],
   launcher: ['gear', 'Launcher'],
-  controls: ['controls', 'Bindings'],
+  controls: ['controls', 'Controls'],
   system: ['screen', 'System'],
 };
 // Keep the order, ranges and labels of the in-game settings in menuPauseText.ts.
 const gameGroups = {
   Audio: [
-    ['volume', 'Master volume', 'All game audio and the trailer. Press U in the game to mute.', 0, 100, 1],
+    ['volume', 'Master volume', 'All game audio and videos. Press U in the game to mute.', 0, 100, 1],
     ['music', 'Music', 'Mission score, arrival and Sol Court.', 0, 100, 1],
     ['effects', 'Sound effects', 'Weapons, movement and impacts.', 0, 100, 1],
     ['speech', 'Speech', 'Radio calls and conversations.', 0, 100, 1],
@@ -46,11 +46,12 @@ let gameGroup = 'Audio';
 const launcherFields = [
   ['music', 'Soundtrack volume', 'Adjust the music in the launcher.', 0, 100, 1],
   ['fx', 'Menu sounds', 'Play a soft click when you choose a control.'],
-  ['subtitles', 'Trailer captions', 'Show English captions when the trailer starts.'],
+  ['subtitles', 'Video captions', 'Show English captions when available.'],
   ['rotate', 'Rotate stories', 'Advance the carousel on its own. Reduced motion takes priority.'],
   ['seconds', 'Story interval', 'Time to read each story.', [8, 15, 25, 40]],
 ];
 const controls = [
+  ['Basics'],
   ['Move / Sprint', 'WASD / Shift', 'Left stick / L3', 'Drag left / farther'],
   ['Look', 'Mouse / arrows', 'Right stick', 'Drag right'],
   ['Pause / Resume', 'P / Esc', 'Start', 'Pause / Resume'],
@@ -64,22 +65,29 @@ const controls = [
   ['Codex', 'M', 'View', 'Codex'],
   ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
   ['Zoom map', 'E / Enter', 'A', 'Tap map'],
-  ['Frag grenade', 'G', 'RB', 'Throw'],
+  ['Close Codex', 'Esc / M', 'B / View', 'Tap ×'],
+  ['Ordnance'],
   ['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item'],
   ['Throw armed beacon', 'Q', 'D-pad up', 'Cast'],
   ['Aim mission call', 'Keep holding the number', 'Keep holding the button', 'Slide'],
-  ['Throw / Put away', 'Let go / Right-click', 'Let go / LT', 'Let go / Menu'],
+  ['Throw / Put away', 'Let go / Right-click', 'Let go / LT', 'Let go / II (pause)'],
+  ['Refill ordnance', 'Tap T', 'Tap D-pad down', 'Fill'],
+  ['Grenades hit / bounce', 'V', 'D-pad right', 'Fuse'],
+  ['Combat'],
   ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
+  ['Throw grenade', 'G', 'RB', 'Throw'],
   ['Melee attack', 'B', 'Tap B', 'Quick cut / Strike'],
   ['Draw / Sheathe blade', 'Z', 'Hold B', 'Draw blade / Sheathe'],
+  ['Strike / Chain', 'Hold click or J', 'Hold RT', 'Hold Strike'],
   ['Reload', 'R', 'X', 'R'],
   ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
   ['Repair vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
   ['Squad'],
   ['Order the squad', 'Hold T + number', 'Hold ↓ + face button', 'Squad / order'],
+  ['Cancel orders', 'Release held T', 'Release held ↓', 'Tap Squad again'],
   ['Revive a squadmate', 'Hold E', 'Hold A', 'Hold USE'],
   ['Carry / Set down', 'E', 'A', 'Use'],
-  ['Starfarer', 'I', 'Start', 'Pause'],
+  ['Starfarer', 'I', 'Start', 'Pause (II)'],
   ['Sol Court'],
   ['Interact', 'E / Enter', 'A', 'Tap'],
   ['Back', 'Q / Backspace', 'B', 'Back'],
@@ -88,7 +96,15 @@ const controls = [
   ['Vessel'],
   ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
   ['Sol Court at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],
+  ['Mission planning'],
+  ['Choose a region', 'Left / Right', 'D-pad left / right', 'Tap region'],
+  ['Plan mission', 'Enter', 'Point and press A', 'Plan mission'],
+  ['Choose landing', 'WASD', 'Left stick', 'Tap map'],
+  ['Mission / Squad', 'Q / E', 'LB / RB', 'Tap tab'],
+  ['Back', 'Esc / Backspace', 'B', 'Back'],
+  ['Transmat pad · Ready / Stop', 'E', 'A', 'Ready / Stop'],
 ];
+let bindingGroup = '';
 let draftGame,
   draftLocal,
   settingsPage,
@@ -173,8 +189,10 @@ function setValues() {
 }
 function controlsView() {
   const labels = ['Action', 'Keyboard', 'Controller', 'Touch'];
+  const areas = controls.filter((row) => row.length === 1).map(([title]) => title);
+  let visible = true;
   $('#setbody').innerHTML =
-    '<div class="devices">' +
+    '<div class="binding-filters"><div class="devices" role="group" aria-label="Input device">' +
     labels
       .slice(1)
       .map(
@@ -182,10 +200,18 @@ function controlsView() {
           '<button aria-pressed="' + (i + 1 === device) + '" data-device="' + (i + 1) + '">' + name + '</button>',
       )
       .join('') +
-    '</div><table><thead><tr><th>Action</th><th>' +
+    '</div><span class="selectbox"><select id="binding-group" aria-label="Control group"><option value="">All controls</option>' +
+    areas.map((area) => '<option' + (bindingGroup === area ? ' selected' : '') + '>' + area + '</option>').join('') +
+    '</select>' +
+    icon('down') +
+    '</span></div><table><thead><tr><th scope="col">Action</th><th scope="col">' +
     labels[device] +
     '</th></tr></thead><tbody>' +
     controls
+      .filter((row) => {
+        if (row.length === 1) visible = !bindingGroup || bindingGroup === row[0];
+        return visible;
+      })
       .map((row) =>
         row.length === 1
           ? '<tr><th colspan="2">' + row[0] + '</th></tr>'
@@ -193,6 +219,12 @@ function controlsView() {
       )
       .join('') +
     '</tbody></table><p class="hint">Available controls depend on your location and equipment. Open Settings in the game for the current list.</p>';
+  $('#binding-group').onchange = (event) => {
+    bindingGroup = event.target.value;
+    controlsView();
+    $('#setbody').scrollTop = 0;
+    $('#binding-group').focus({ preventScroll: true });
+  };
   $$('[data-device]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -274,10 +306,7 @@ function changeSettings(page) {
   setValues();
 }
 function openSettings(page = 'game') {
-  if (!temporary) {
-    game = readGame();
-    local = readLocal();
-  }
+  syncPreferences();
   draftGame = { ...game };
   draftLocal = { ...local };
   settings.innerHTML =
@@ -332,25 +361,26 @@ function saveSettings() {
       : 'Storage is unavailable. Changes last for this session.',
   );
 }
-settings.addEventListener('close', () => (audio.volume = local.music));
+// Collect changes made in another tab even when a draft is canceled. A volume
+// change elsewhere must not restart a carousel the reader paused by hand.
+function syncPreferences() {
+  if (!temporary) {
+    const nextGame = readGame();
+    const nextLocal = readLocal();
+    if (game.steady !== nextGame.steady || local.rotate !== nextLocal.rotate)
+      playing = !nextGame.steady && nextLocal.rotate;
+    game = nextGame;
+    local = nextLocal;
+    applyMotion();
+    syncRotation();
+  }
+  audio.volume = local.music;
+}
+settings.addEventListener('close', syncPreferences);
 $('#gear').onclick = () => openSettings();
 $('#system').onclick = () => openSettings('system');
 window.addEventListener('storage', (e) => {
-  if (settings.open) return;
-  if (e.key === PREFS) {
-    game = readGame();
-    applyMotion();
-    if (game.steady || local.rotate) {
-      playing = !game.steady && local.rotate;
-      syncRotation();
-    }
-  }
-  if (e.key === LOCAL) {
-    local = readLocal();
-    audio.volume = local.music;
-    playing = !game.steady && local.rotate;
-    syncRotation();
-  }
+  if (!settings.open && (!e.key || e.key === PREFS || e.key === LOCAL)) syncPreferences();
 });
 let engine;
 function clickFx() {

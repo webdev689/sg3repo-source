@@ -116,6 +116,7 @@ $$('.views button').forEach((btn, i) => {
     }
     if (chosen !== btn) return;
     press(btn);
+    $('#artMenu').hidePopover?.();
     $$('.sky').forEach((pic) => pic.classList.toggle('visible', pic === image));
     $('.hero').classList.toggle('alt', i !== 0);
   };
