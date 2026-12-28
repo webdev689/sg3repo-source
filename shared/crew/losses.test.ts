@@ -299,18 +299,20 @@ test('what a stack lost on earlier missions pays for nothing of what it went dow
   const survived = (id: string) => diagnose(sent(lead, { status: 'left' }), [], id, 0).outcome !== 'dead';
   const missions = Array.from({ length: 50 }, (_none, index) => 'm' + index).filter(survived);
   for (const kind of ['frag', 'medkit', 'repairTool'] as const) {
+    const count = kind === 'medkit' ? 3 : 9;
+    const remaining = kind === 'medkit' ? 1 : 4;
     const { crew, launch, gear, settles } = aboard(1, (roster) => {
       roster.itemSerial = 1;
-      roster.goods = [{ id: 'i1', kind, tier: 0, count: 9, where: roster.soldiers[0]!.id, x: 0, y: 0 }];
+      roster.goods = [{ id: 'i1', kind, tier: 0, count, where: roster.soldiers[0]!.id, x: 0, y: 0 }];
     });
     const { id } = crew().soldiers[0]!;
     const first = launch(missions[0]);
-    settles(first.lands([first.packs[0]!.map((item) => (item.id === 'i1' ? { ...item, count: 4 } : item))]));
+    settles(first.lands([first.packs[0]!.map((item) => (item.id === 'i1' ? { ...item, count: remaining } : item))]));
     const second = launch(missions[1]);
     gear({ id, cargo: { action: 'dismantle', item: 'i1', from: id } });
-    assert.equal(countCargo(crew(), 'material'), 4);
+    assert.equal(countCargo(crew(), 'material'), remaining);
     settles(second.lands(['left']));
-    assert.equal(countCargo(crew(), 'material'), 0, 'the four that were left behind, though five were used up before');
+    assert.equal(countCargo(crew(), 'material'), 0, 'the second loss is independent of what was used up before');
   }
 });
 
@@ -484,4 +486,115 @@ test('left alone, a crew comes to exactly what the serials alone would leave it'
     for (const report of said!.reports) delete (report as { lost?: unknown }).lost;
     assert.deepEqual(said, silent);
   }
+});
+
+test('merged spares neither escape losses nor spend unrelated materials on a second desk', () => {
+  for (const where of ['pack', 'vessel'])
+    for (const action of ['use', 'break', 'lose', 'keep']) {
+      const { launch, gear, settles, board, crew } = aboard(1, (roster) => {
+        roster.itemSerial = 2;
+        roster.goods = [
+          { id: 'i1', kind: 'frag', tier: 1, count: 2, where: roster.soldiers[0]!.id, x: 0, y: 0 },
+          { id: 'i2', kind: 'frag', tier: 1, count: 5, where: vessel, x: 0, y: 0 },
+        ];
+        addCargo(roster, 'material', 0, 5);
+      });
+      const { lands, packs } = launch();
+      const id = crew().soldiers[0]!.id;
+      const original = packs[0]![0]!;
+      const toPack = where === 'pack';
+      gear({
+        id,
+        cargo: {
+          action: 'move',
+          item: toPack ? 'i2' : 'i1',
+          from: toPack ? vessel : id,
+          to: toPack ? id : vessel,
+          x: 0,
+          y: 0,
+          turned: false,
+        },
+      });
+      assert.equal(board().storage[toPack ? id : vessel]!.items.find((i) => i.kind === 'frag')!.count, 7);
+      const scrap = { id: 'field-scrap0-i1', kind: 'material', tier: 0, count: 2, x: 0, y: 0 } as const;
+      const result = lands([
+        action === 'lose' ? 'left' : action === 'break' ? [scrap] : [{ ...original, count: action === 'use' ? 1 : 2 }],
+      ]);
+      settles(result);
+      const goods = crew().goods!;
+      assert.equal(
+        goods.filter((slot) => slot.kind === 'frag').reduce((n, slot) => n + slot.count, 0),
+        action === 'keep' ? 7 : action === 'use' ? 6 : 5,
+        where + action,
+      );
+      assert.equal(countCargo(crew(), 'material'), action === 'break' ? 7 : 5, where + action);
+    }
+});
+
+test('losing both ends of a merge settles the same in either deployment order', () => {
+  for (const reverse of [false, true]) {
+    const { launch, gear, settles, board, crew } = aboard(1, (roster) => {
+      const where = roster.soldiers[0]!.id;
+      roster.itemSerial = 2;
+      roster.goods = [
+        { id: 'i1', kind: 'frag', tier: 1, count: 2, where, x: 0, y: 0 },
+        { id: 'i2', kind: 'frag', tier: 1, count: 5, where, x: 1, y: 0 },
+      ];
+      addCargo(roster, 'material', 0, 5);
+    });
+    const { lands } = launch();
+    const id = crew().soldiers[0]!.id;
+    gear({
+      id,
+      cargo: { action: 'move', item: reverse ? 'i2' : 'i1', from: id, to: id, x: reverse ? 0 : 1, y: 0, turned: false },
+    });
+    assert.equal(board().storage[id]!.items.find((i) => i.kind === 'frag')!.count, 7);
+    settles(lands(['left']));
+    assert.ok(!crew().goods!.some((slot) => slot.kind === 'frag'));
+    assert.equal(countCargo(crew(), 'material'), 5);
+  }
+});
+
+test('a dismantled pack owes its own Materials and leaves identical spares alone', () => {
+  for (const locked of [true, false]) {
+    const { launch, gear, settles, crew } = aboard(1, (roster) => {
+      roster.itemSerial = 2;
+      roster.goods = [
+        { id: 'i1', kind: 'frag', tier: 1, count: 2, where: roster.soldiers[0]!.id, x: 0, y: 0 },
+        { id: 'i2', kind: 'frag', tier: 1, count: 5, where: vessel, x: 0, y: 0, locked },
+      ];
+      addCargo(roster, 'material', 0, 5);
+    });
+    const { lands } = launch();
+    const id = crew().soldiers[0]!.id;
+    gear({ id, cargo: { action: 'dismantle', item: 'i1', from: id } });
+    assert.equal(countCargo(crew(), 'material'), 7);
+    settles(lands(['left']));
+    assert.equal(crew().goods!.find((slot) => slot.id === 'i2')?.count, 5);
+    assert.equal(countCargo(crew(), 'material'), 5);
+  }
+});
+
+test('a merged spare is collected from the receiving serial, through another merge', () => {
+  const { launch, gear, settles, crew } = aboard(1, (roster) => {
+    roster.itemSerial = 4;
+    roster.goods = [
+      { id: 'i1', kind: 'frag', tier: 0, count: 2, where: roster.soldiers[0]!.id, x: 0, y: 0 },
+      { id: 'i2', kind: 'frag', tier: 0, count: 5, where: vessel, x: 0, y: 0 },
+      { id: 'i3', kind: 'frag', tier: 0, count: 1, where: vessel, x: 1, y: 0 },
+      { id: 'i4', kind: 'frag', tier: 0, count: 3, where: vessel, x: 2, y: 0 },
+    ];
+  });
+  const { lands } = launch();
+  const id = crew().soldiers[0]!.id;
+  gear({ id, cargo: { action: 'move', item: 'i1', from: id, to: vessel, x: 1, y: 0, turned: false } });
+  gear({ id, cargo: { action: 'move', item: 'i3', from: vessel, to: vessel, x: 2, y: 0, turned: false } });
+  settles(lands(['left']));
+  assert.deepEqual(
+    crew().goods!.map((slot) => [slot.id, slot.count]),
+    [
+      ['i2', 5],
+      ['i4', 4],
+    ],
+  );
 });

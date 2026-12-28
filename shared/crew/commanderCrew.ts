@@ -1,10 +1,11 @@
 // The room owns the commander's pledge. A crew is a separate, slot-scoped record: the page's where the commander
 // plays alone, the accounts' online. Read it during creation and enlist only after the room accepts the oath.
+import { addCurrency } from '../loot.ts';
 import type { CrewOwner } from './crewOwner.ts';
 import { debrief } from './debrief.ts';
 import { trainSquad } from './mastery.ts';
 import { type RecruitFaction, utcDay } from './recruitDesk.ts';
-import { deployed, keepManned, newRoster, pledge, type Roster } from './recruitRoster.ts';
+import { deployed, economy, keepManned, newRoster, pledge, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
 
@@ -54,15 +55,23 @@ export function syncCrew(open: () => RecruitStore, owner: CrewOwner, now = Date.
 /** What a Frag and a Medpatch each cost before supplies were bought once: any still held are paid back at it. */
 const PAID_BACK = 15;
 
-/** Pays back the supplies `crew` bought one at a time, and those its commander brought home, `patches` in all. */
-function payBack(crew: Roster, patches: number): boolean {
-  const { market, repaid = 0 } = crew;
-  const left = Math.max(0, patches - repaid) + (market?.patches ?? 0) + (market?.frags ?? 0);
-  if (patches > repaid) crew.repaid = patches;
-  if (market) market.patches = 0;
-  delete market?.frags;
-  crew.credits += left * PAID_BACK;
-  return left > 0;
+/** The mission bank is cumulative. Only the crew knows about sales, purchases and legacy refunds.
+ * Project both spendable balances before the accounts accept a receipt and again when the crew settles it. */
+export function projectedWallet(
+  crew: Pick<Roster, 'credits' | 'banked' | 'shards' | 'found' | 'market' | 'repaid'> | null,
+  { earned, patches = 0, shards = 0 }: Pick<CrewOwner, 'earned' | 'patches' | 'shards'>,
+) {
+  const market = crew?.market;
+  const left = Math.max(0, patches - (crew?.repaid ?? 0)) + (market?.patches ?? 0) + (market?.frags ?? 0);
+  const pay = Math.max(0, earned - (crew?.banked ?? 0));
+  const credits = addCurrency(crew?.credits ?? economy.start, pay);
+  const refund = left * PAID_BACK;
+  return {
+    pay,
+    refund,
+    credits: addCurrency(credits, refund),
+    shards: addCurrency(crew?.shards ?? 0, Math.max(0, shards - (crew?.found ?? 0))),
+  };
 }
 
 /** Pays the crew what the commander's missions earned since the last time, once, trains the guns that went, and
@@ -71,15 +80,14 @@ function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, 
   const { earned, patches = 0, shards = 0, sorties = [] } = owner;
   const { crew, aged } = file;
   if (!crew) return;
-  const { banked } = crew;
-  const pay = Math.max(0, earned - (banked ?? 0));
-  if (earned > (banked ?? -1)) {
-    crew.credits += pay;
-    crew.banked = earned;
-  }
-  const { found = 0 } = crew;
-  if (shards > found) [crew.shards, crew.found] = [(crew.shards ?? 0) + shards - found, shards];
-  const back = payBack(crew, patches);
+  const { banked, found = 0, market } = crew;
+  const { pay, refund, credits, shards: available } = projectedWallet(crew, owner);
+  crew.credits = credits;
+  if (earned > (banked ?? -1)) crew.banked = earned;
+  if (shards > found) [crew.shards, crew.found] = [available, shards];
+  if (patches > (crew.repaid ?? 0)) crew.repaid = patches;
+  if (market) market.patches = 0;
+  delete market?.frags;
   let settled = false;
   // Account manifests arrive in payment order, the newest last, even when rooms finish out of order.
   // A reconnect can include more reports than fit in the visible history. Advance the receipt together
@@ -102,5 +110,5 @@ function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, 
   // Only a legacy payment without a manifest can stand in for the guns that actually fired.
   if (!sorties.length && banked !== undefined && pay) trainSquad(crew, pay);
   const manned = keepManned(crew, now);
-  if (aged || settled || manned || back || crew.banked !== banked || shards > found) file.write(crew);
+  if (aged || settled || manned || refund || crew.banked !== banked || shards > found) file.write(crew);
 }

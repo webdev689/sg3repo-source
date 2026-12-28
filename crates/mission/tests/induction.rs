@@ -296,7 +296,7 @@ fn a_vessel_in_service_takes_a_new_name_and_paint_in_orbit_and_nothing_else_chan
 }
 
 /// A commander in orbit aboard their vessel, with `alloy` banked.
-fn in_orbit(alloy: u32) -> Rig {
+fn in_orbit(alloy: u64) -> Rig {
     let mut rig = before_pledge();
     rig.act(&Act::Pledge { origin: 8, path: 5, foundry: 3 });
     rig.command(Command::Skip);
@@ -318,7 +318,7 @@ fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_a
     early.run.profile.haul.bank.alloy = LEVEL_ALLOY[0];
     early.act(&Act::Module { module: 0, level: 1 });
     assert_eq!(refit(&early), Refit::default(), "only in orbit");
-    let mut rig = in_orbit(1000);
+    let mut rig = in_orbit((1 << 40) + 1000);
     let mut expected = rig.run.profile.clone();
     let mut saves = rig.log.saves.len();
     let level = |module, level| Act::Module { module, level };

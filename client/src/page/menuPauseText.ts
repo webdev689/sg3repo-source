@@ -61,7 +61,7 @@ export function pauseBeacon(run: Paused): string {
     status +
     '</strong></div><div class="supplyBrief">Grenades · ' +
     (run.drill ? 'Unlimited' : (run.frags || 0) + ' remaining') +
-    ' &nbsp; / &nbsp; Trauma kits restore up to 40 health.</div>'
+    ' &nbsp; / &nbsp; Medpatch healing depends on grade.</div>'
   );
 }
 
@@ -163,7 +163,7 @@ function pauseControls(run: Paused): string {
       codex,
       ['Track task', 'Up / Down', 'D-pad up / down', 'Tap pin or task'],
       ['Zoom map', 'E / Enter', 'A', 'Tap map'],
-      ['Close codex', 'Esc / M', 'B / View', 'Tap ×'],
+      ['Close Codex', 'Esc / M', 'B / View', 'Tap ×'],
     ]);
     const weapons: Binding[] = [
       ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],

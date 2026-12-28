@@ -18,7 +18,7 @@ import { dismissInspection } from './inspect.ts';
 import { atCell, matchesFilter, noRoom, roomFor, workshopPanel, type Bench } from './workshopPanel.ts';
 
 // Follow the six-column pack or eight-column vessel without jumping between rows.
-export function gridTarget({ hold, cell }: Address, key: string, whole = false) {
+export function gridTarget({ hold, cell }: Address, key: string, whole = false, occupied = 0) {
   const columns = hold === vessel ? 8 : 6;
   const first = cell - (cell % columns);
   const last = first + columns - 1;
@@ -30,11 +30,11 @@ export function gridTarget({ hold, cell }: Address, key: string, whole = false) 
     case 'ArrowUp':
       return cell < columns ? cell : cell - columns;
     case 'ArrowDown':
-      return cell + columns >= gridSize(hold) ? cell : cell + columns;
+      return cell + columns >= gridSize(hold, occupied) ? cell : cell + columns;
     case 'Home':
       return whole ? 0 : first;
     case 'End':
-      return whole ? gridSize(hold) - 1 : last;
+      return whole ? gridSize(hold, occupied) - 1 : last;
   }
   return;
 }
@@ -326,7 +326,8 @@ export function openWorkshop(
     if (mount && part && part.hold === vessel && isPart(part.item)) {
       const slot = hardware[part.item][1];
       const fitted = current()?.attachments?.[slot];
-      if (mount !== slot || !compatible(current()?.variant ?? 0, part.item))
+      if (part.locked) report('Unlock this part in storage before fitting it.');
+      else if (mount !== slot || !compatible(current()?.variant ?? 0, part.item))
         report('This part does not fit that mount.');
       else if (fitted?.item === part.item && fitted.tier === part.tier) report('This part is already fitted.');
       else void send({ gun: state.gun, kind: 'fit', item: part.item, tier: part.tier });
@@ -361,7 +362,8 @@ export function openWorkshop(
     }
     const a = cellOf(event.target);
     if (!a) return;
-    const next = gridTarget(a, event.key, event.ctrlKey || event.metaKey);
+    const occupied = board.cargo.filter(({ hold }) => hold === a.hold).length;
+    const next = gridTarget(a, event.key, event.ctrlKey || event.metaKey, occupied);
     if (next === undefined) return;
     event.preventDefault();
     const cell = dialog.querySelector<HTMLButtonElement>(placeOf({ hold: a.hold, cell: next }));

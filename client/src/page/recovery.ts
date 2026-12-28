@@ -14,16 +14,8 @@ import {
 import { medpatchLimit, medpatchPercent, medpatchStacks } from '../platform/supplyGrades.ts';
 import type { Item } from './pauseInventory.ts';
 
-const full = (n: number) => n.toLocaleString('en-US');
-
-/** At most five characters in a slot. The inspector, accessible name and wallet keep the exact count. */
-export function shortCount(value: string): string {
-  if (value.length <= 5 || !/^\d+$/.test(value)) return value;
-  const n = Number(value);
-  const index = n >= 1e9 ? 3 : n >= 1e6 ? 2 : 1;
-  const scaled = Math.floor((n * 10) / 1000 ** index) / 10;
-  return (scaled >= 100 ? Math.floor(scaled) : scaled) + ['', 'K', 'M', 'B'][index]!;
-}
+import { full, shortCount } from './quantity.ts';
+export { shortCount };
 
 /** Show the two resources first, then Medpatches from highest to lowest grade. */
 export function recovered(balance: LootBalance, secured: boolean): Item[] {
@@ -33,7 +25,7 @@ export function recovered(balance: LootBalance, secured: boolean): Item[] {
     if (!count) return;
     const group = lootName(item);
     const gear = kind === 'medkit';
-    const label = { credits: 'Currency', alloy: 'Material', medkit: 'Utility' }[kind];
+    const label = gear ? 'Utility' : 'Currency';
     const pips = gear ? '<i></i>'.repeat(tier + 1) : '';
     entries.push({
       id: 'Loot' + kind + tier + suffix,
@@ -44,10 +36,15 @@ export function recovered(balance: LootBalance, secured: boolean): Item[] {
       label,
       art: `<i class="pLoot" aria-hidden="true" style="color:${lootColor(item)}">${lootIcon(item)}${pips}</i>`,
       available: true,
-      count: copies > 1 ? shortCount(String(copies)) + '×' + medpatchLimit : String(count),
+      // A grouped slot still reports units, just like its inspection and the equipment strip.
+      count: String(count * copies),
       detail: gear
-        ? `Utility × ${count}/${medpatchLimit} · ${medpatchPercent(tier)}% max HP · ${copies > 1 ? full(copies) + ' stacks · ' : ''}${secured ? 'Secured' : 'Carried'}`
-        : `${label} × ${full(count)} · ${secured ? 'Secured' : 'Carried'}`,
+        ? copies > 1
+          ? `${full(count * copies)} · ${full(copies)} stacks of ${count} · ${medpatchPercent(tier)}% max HP · ${secured ? 'Secured' : 'Carried'}`
+          : `Utility × ${count}/${medpatchLimit} · ${medpatchPercent(tier)}% max HP · ${secured ? 'Secured' : 'Carried'}`
+        : secured
+          ? 'Secured'
+          : 'Carried',
     });
   }
   stack({ kind: 'credits', tier: 0, count: balance.credits });

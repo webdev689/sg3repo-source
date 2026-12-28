@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FOUNDRY_MODELS, type Foundry } from '../../../shared/armory.ts';
-import { addCargo, type ItemKey } from '../../../shared/crew/cargo.ts';
+import { addCargo, type ItemKey, parts } from '../../../shared/crew/cargo.ts';
 import { materialLimit } from '../../../shared/cargo.ts';
 import { boardOf } from '../../../shared/crew/gearDesk.ts';
 import { newRoster, pledge } from '../../../shared/crew/recruitRoster.ts';
 import { type Supply, transfer } from '../../../shared/crew/storage.ts';
 import { awardGun } from '../../../shared/crew/workshop.ts';
 import type { Catalog } from './fieldArmory.ts';
-import { workshopPanel, type Bench } from './workshopPanel.ts';
+import { packable, roomFor, workshopPanel, type Bench } from './workshopPanel.ts';
 import { gridTarget } from './workshopDesk.ts';
 
 const maker = (name: Foundry) => ({ arms: [...FOUNDRY_MODELS[name]], intrinsic: '', rule: '', tech: '' });
@@ -251,7 +251,7 @@ test('a stack is sent to a pack only where it fits or joins its like, and the re
   const pack = (units?: number) => {
     const picked = show({ picked: pick('material'), ...(units && { units }) });
     const [, disabled] = /data-wk="pack"[^>]*?( disabled)?>Pack</.exec(picked)!;
-    assert.equal(picked.includes('No room in this pack. Free some space first.'), !!disabled);
+    assert.equal(/No room in this pack|Pack space ·/.test(picked), !!disabled);
     const sent = () => transfer(structuredClone(crew), pick('material'), crew.soldiers[0]!.id, units);
     if (disabled) assert.throws(sent, /Make room there first/);
     else sent();
@@ -294,4 +294,61 @@ test('what is locked in the hold is no stock to spend, and says to unlock it fir
   assert.doesNotMatch(picked('grip'), /data-wk="fit"|Preview ·/);
   assert.match(picked('material'), /Unlock in storage before upgrading\./);
   assert.match(picked('wire'), /Unlock in storage before selling\./);
+});
+
+test('a packed serial cannot collide with a transfer preview for one or several new stacks', () => {
+  const { crew, show, pick } = fixture();
+  const pack = crew.soldiers[0]!.id;
+  crew.itemSerial = 2;
+  crew.goods = [
+    { id: 'i1', kind: 'frag', tier: 0, count: 1, where: pack, x: 0, y: 0 },
+    { id: 'i2', kind: 'material', tier: 0, count: 9, where: pack, x: 1, y: 0 },
+  ];
+  addCargo(crew, 'material', 0, 12);
+  const board = boardOf(crew);
+  const before = structuredClone(board);
+  const stock = board.cargo.find((slot) => slot.hold === 'vessel')!;
+  const picked = pick('material');
+  assert.match(show({ picked }), /data-wk="pack" class="">Pack</);
+  for (const units of [1, 2, 11, 12]) {
+    assert.ok(roomFor(board, pack, stock, units));
+    transfer(structuredClone(crew), picked, pack, units);
+  }
+  for (const units of [0, -1, 1.5, 13, NaN]) assert.equal(roomFor(board, pack, stock, units), false);
+  assert.deepEqual(board, before);
+});
+
+test('every locked fitting remains visible and reachable beyond the eighth vessel row', () => {
+  const { crew, show } = fixture();
+  for (const item of parts)
+    for (let tier = 0; tier < 5; tier++) for (const locked of [false, true]) addCargo(crew, item, tier, 1, locked);
+  const board = boardOf(crew);
+  assert.equal(board.cargo.length, 70);
+  const last = { hold: 'vessel', cell: 69 };
+  const markup = show({ picked: last });
+  assert.match(markup, /tabindex="0" data-cell="69"[^>]*Locked/);
+  assert.equal(gridTarget({ hold: 'vessel', cell: 61 }, 'ArrowDown', false, 70), 69);
+  assert.equal(gridTarget(last, 'ArrowDown', false, 70), 69);
+  assert.equal(gridTarget(last, 'End', true, 70), 71);
+  assert.equal(gridTarget(last, 'Home', false, 70), 64);
+});
+
+test('a large stack offers the exact amount that fits after topping up unlocked piles', () => {
+  const { crew, show, pick, fill } = fixture();
+  addCargo(crew, 'material', 0, 65535);
+  const material = { kind: 'material', tier: 0, count: 7 } as const;
+  fill(2, material, { ...material, locked: true });
+  const board = boardOf(crew);
+  const stack = board.cargo.find((slot) => slot.hold === 'vessel' && slot.item === 'material')!;
+  const pack = crew.soldiers[0]!.id;
+  const picked = pick('material');
+  assert.equal(packable(board, pack, stack), 23);
+  assert.match(show({ picked }), /Pack space · 23 of 65,535/);
+  const order = show({ picked, units: 23 });
+  assert.match(order, /data-quantity="23" aria-pressed="true">Max · 23/);
+  assert.match(order, /data-wk="pack" class="">Pack/);
+  assert.match(order, /class="wkCount">× 65,535/);
+  assert.throws(() => transfer(structuredClone(crew), picked, pack, 24), /Make room/);
+  transfer(crew, picked, pack, 23);
+  assert.equal(boardOf(crew).cargo.find((slot) => slot.hold === 'vessel' && slot.item === 'material')?.count, 65512);
 });

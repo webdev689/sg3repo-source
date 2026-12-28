@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { surround, titleBox, vignette } from './draw.ts';
+import { surround, text, titleBox, vignette } from './draw.ts';
 import { setFrame, type Frame } from './frame.ts';
 
 /** The strengths the darkened corners were painted with. */
@@ -89,4 +89,14 @@ test('the darkened corners are painted once for a screen and a strength, and lai
     [1536, 1152, 0, 0],
     [1536, 1152, 0, 0],
   ]);
+});
+
+test('canvas readings keep a fixed width fallback alongside headings and labels', () => {
+  const calls: string[] = [];
+  const ctx = { font: '', fillText: () => calls.push(ctx.font) };
+  setFrame({ ctx, run: {}, screen: { width: 768, height: 432, safe: [0, 0, 0, 0] } } as unknown as Frame);
+  text('TASKS', 0, 0, 16, undefined, 'left', 'Barlow');
+  text('YOU', 0, 0, 11, undefined, 'left', 'Space');
+  text('180°', 0, 0, 13);
+  assert.deepEqual(calls, ['16px Barlow, sans-serif', '11px Space, sans-serif', '13px DM, monospace']);
 });

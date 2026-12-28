@@ -12,10 +12,12 @@ import {
   tradeDialog,
   payment,
   proceeds,
+  saleBalance,
   tierOf,
   tradeFacts,
   tradeSummary,
 } from './marketTrade.ts';
+import { full } from './quantity.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { marketStats, type MarketWeapon } from '../../../shared/crew/marketWeapon.ts';
 import { itemArt, itemDialog } from './itemInspection.ts';
@@ -218,20 +220,22 @@ function actions(offer: MarketOffer, wearing: boolean, board: MarketBoard) {
   if (item.kind === 'weapon' && board.armoryFull)
     return details + '<b class="mkOwned">Armory full · Dismantle a spare first</b>';
   const short = item.kind === 'exchange' ? item.amount - (offer.held ?? 0) : price - board[currencyOf(item)];
-  const blocked = short > 0;
+  const blocked = item.kind === 'sale' ? saleBalance(item, board) === null : short > 0;
   const label =
     item.kind === 'sale'
-      ? `Sell stack <span>${payment(item)}</span>`
+      ? blocked
+        ? 'Wallet full'
+        : `Sell all <span>${payment(item)}</span>`
       : item.kind === 'exchange'
         ? !blocked
           ? 'Trade'
           : (offer.locked ?? 0) < short
-            ? 'Need more materials · ' + short
+            ? 'Need more materials · ' + full(short)
             : 'Unlock materials first'
-        : `${blocked ? 'Need' : 'Buy'}<span>${money(item).icon} ${blocked ? short + ' more' : price}</span>`;
+        : `${blocked ? 'Need' : 'Buy'}<span>${money(item).icon} ${blocked ? full(short) + ' more' : full(price)}</span>`;
   return (
     details +
-    `<button type="button" id="mkBuy" class="evPrimary" aria-haspopup="dialog"${blocked ? ' disabled' : ''}>${label}</button>`
+    `<button type="button" id="mkBuy" class="evPrimary" aria-haspopup="dialog" aria-describedby="mkOffer"${blocked ? ' disabled' : ''}>${label}</button>`
   );
 }
 /** What fits under a tile, whose picture and frame already say the rest. */
@@ -251,7 +255,7 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
   const { tabs, same } = category(id, board, item);
   const maker = board.pledge ?? 'Unpledged';
   const manifest = `<div class="evManifest"><span class="mkOwner">${board.pledge ? factionGlyph(maker) : ''}${maker}</span>
- <span class="evFunds">${purse.icon}<b>${held.toLocaleString('en-US')}</b> ${purse.name}</span></div>`;
+ <span class="evFunds">${purse.icon}<b>${full(held)}</b> ${purse.name}</span></div>`;
   const cards = board.items
     .map((each, index) => {
       const { item: entry } = each;
@@ -266,7 +270,7 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
           : each.remaining === 0
             ? ' · Sold out today'
             : each.price
-              ? ' · ' + each.price + ' ' + money(entry).name
+              ? ' · ' + full(each.price) + ' ' + money(entry).name
               : '');
       return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}"${each.owned || each.remaining === 0 ? ' data-stock="' + (each.owned ? 'Owned' : 'Sold out') + '"' : ''} aria-label="${title}" title="${title}" tabindex="${active ? 0 : -1}">${rarityFrame(tierOf(each))}${art(each.item, book, each.weapon, board.pledge)}<b>${text(tileName(entry))}</b></button>`;
     })
@@ -275,8 +279,8 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
  ${board.resetsAt && !isSupply(item) ? `<div>${clock}Refresh <time></time></div>` : `<div>In stock</div>`}</div>
  ${board.items.length > 1 ? `<div class="mkStrip" role="group" aria-label="Stock">${cards}</div>` : ''}
  <section class="mkProduct">
- <div class="mkLine"><div><h3>${text(item.name)}</h3><small>${summary(offer, book)}</small></div>
- ${offer.price && !offer.owned ? `<b class="mkPrice">${offer.price.toLocaleString('en-US')} ${purse.name}</b>` : ''}</div>
+ <div class="mkLine" id="mkOffer"><div><h3>${text(item.name)}</h3><small>${summary(offer, book)}</small></div>
+ ${offer.price && !offer.owned ? `<b class="mkPrice">${full(offer.price)} ${purse.name}</b>` : ''}</div>
  ${artBox(offer, book, board.pledge)}${values(offer, book)}
  </section>
  <div class="evActions">${actions(offer, worn, board)}</div>
@@ -291,7 +295,7 @@ function collection(item: MarketItem) {
 }
 /** What the counter says once `item` is paid for. A room opens an outfit as it loads the commander, not before. */
 export function bought(item: MarketItem, held?: number) {
-  if (item.kind === 'sale') return `Sold ${item.count} × ${item.name} for ${proceeds(item)}.`;
+  if (item.kind === 'sale') return `Sold ${full(item.count)} × ${item.name} for ${proceeds(item)}.`;
   if (item.kind === 'grenade') return `${item.name} is yours to give out. Choose who throws it at the crew console.`;
   if (isSupply(item)) return `Your crew now goes down with ${packed(item, held)} each.`;
   const worn = item.kind === 'outfit' ? ' You can wear it the next time you play.' : '';
@@ -313,22 +317,21 @@ export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoar
   } else if (item.kind === 'part' || item.kind === 'skin' || item.kind === 'material') {
     if (item.kind === 'part') label = lootTier(item.tier) + ' ' + label;
     const detail = itemInfo(item.id, item.kind === 'part' ? item.tier : 0);
-    gives = text(detail) + ' · ' + (offer.held ?? 0) + ' → ' + ((offer.held ?? 0) + 1) + ' in vessel storage.';
+    gives = text(detail) + ' · ' + full(offer.held ?? 0) + ' → ' + full((offer.held ?? 0) + 1) + ' in vessel storage.';
   }
   const purse = money(item);
   const trade = tradeDialog(offer, board);
   const balance = board[currencyOf(item)] - price;
   const missing = item.kind === 'exchange' ? item.amount > (offer.held ?? 0) : balance < 0;
-  const blocked = offer.owned || offer.remaining === 0 || (board.armoryFull && item.kind === 'weapon') || missing;
+  const blocked =
+    offer.owned || offer.remaining === 0 || (board.armoryFull && item.kind === 'weapon') || missing || trade?.blocked;
   const funds =
-    balance < 0
-      ? `Need ${(-balance).toLocaleString('en-US')} more ${purse.name}.`
-      : `You’ll have ${balance.toLocaleString('en-US')} ${purse.name} left.`;
+    balance < 0 ? `Need ${full(-balance)} more ${purse.name}.` : `You’ll have ${full(balance)} ${purse.name} left.`;
   const perks = offer.weapon?.perks.map((perk) => text(perk.name) + ' (Lv ' + perk.level + ')').join(' · ');
   const summary = perks ? `<div class="evIssue">Weapon traits · ${perks}</div>` : '';
   return `<dialog class="evConfirm" aria-labelledby="evQuestion">
  <div class="evLabel">${marketNames[id]}</div><h3 id="evQuestion">${trade?.title ?? `Buy ${text(label)}?`}</h3>
  ${summary}<p>${trade?.body ?? `${gives} ${funds}`}</p>
  <div class="evChoices"><button type="button" id="evCancel" autofocus>Cancel</button>
- <button type="button" data-pay="buy"${blocked ? ' disabled' : ''}>${trade?.action ?? `Confirm ${purse.icon} ${price} ${purse.name}`}</button></div></dialog>`;
+ <button type="button" data-pay="buy"${blocked ? ' disabled' : ''}>${trade?.action ?? `Confirm ${purse.icon} ${full(price)} ${purse.name}`}</button></div></dialog>`;
 }

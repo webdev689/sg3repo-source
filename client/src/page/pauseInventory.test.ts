@@ -8,7 +8,8 @@ import { bindCargo } from './cargoScreens.ts';
 import { Menus } from './menu.ts';
 import { bindInventory } from './menuKeys.ts';
 import { deployedAt } from './pausedForTests.ts';
-import { fieldInventory, inventory } from './pauseInventory.ts';
+import { recovered } from './recovery.ts';
+import { fieldInventory, inspectItem, inventory, worded } from './pauseInventory.ts';
 
 const stack = (kind: 'medkit' | 'frag' | 'credits', count: number, tier = 0, locked = false): CargoSlot => ({
   ...{ id: `${kind}-${tier}-${locked}`, kind, count, tier, locked },
@@ -156,6 +157,7 @@ test('the Throw slot names the grenade that is next, and follows the pack to ano
   assert.equal(said('equipFrag'), 'Throw, Frag grenade, 2');
   menus.heard({ kind: 'cargoView', cargo: { ...viewOf([], 3, NONE, 2), grenade: { kind: 'inferno', grade: 0 } } });
   assert.equal(said('equipFrag'), 'Throw, Common Inferno grenade, 2');
+  assert.match(part('equipFrag').innerHTML, /<small>Throw · Common<\/small><strong>Inferno grenade<\/strong>/);
   assert.match(part('equipFrag').innerHTML, /<b>2<\/b>/);
 });
 
@@ -176,4 +178,25 @@ test('F at full health opens the menu on the Medpatch: its slot in the strip mar
   assert.equal(part('equipUtility').getAttribute('aria-pressed'), 'true');
   assert.equal(part('equipFrag').getAttribute('aria-pressed'), 'false');
   assert.match(part('itemInfo').innerHTML, /Medpatch.*5 carried/s);
+});
+
+test('equipment names are visible with the role and the full count remains in the accessible name', () => {
+  const patch = worded(slotOf(packed([4294967295], []), 'Utility'));
+  assert.match(patch.text, /<small>Utility<\/small><strong>Medpatch<\/strong>.*<b>4.2B<\/b>/);
+  assert.equal(patch.said, 'Utility, Medpatch, 4294967295');
+  assert.match(worded(slotOf(packed(NONE, []), 'Utility')).text, /<strong>Empty<\/strong>/);
+  assert.match(worded(slotOf(packed(NONE, [], { tool: true }), 'Utility')).text, /<strong>Repair Tool<\/strong>/);
+});
+
+test('full currency balances and grouped Medpatch units agree with the item inspector', () => {
+  const max = 4294967295;
+  const items = recovered(
+    { credits: Number.MAX_SAFE_INTEGER, alloy: 0, plate: [], medkit: [0, 0, max, max, max] },
+    false,
+  );
+  assert.match(inspectItem(items[0]!), /<strong class="pAmount">9,007,199,254,740,991<\/strong> · Carried/);
+  const patches = items[1]!;
+  assert.equal(patches.stacks, max);
+  assert.equal(patches.count, String(patches.inspection?.count));
+  assert.match(inspectItem(patches), /12,884,901,885 · 4,294,967,295 stacks of 3/);
 });

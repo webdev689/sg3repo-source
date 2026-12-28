@@ -152,6 +152,19 @@ test('settling a crew that has enlisted leaves the file it would have enlisted w
     }
 });
 
+test('one more Shard is credited exactly near the safe integer limit, even on a repeated sync', () => {
+  const { open } = browser();
+  const add = (shards: number) => syncCrew(open, { ...owner(name, 'Dorset'), shards });
+  const most = Number.MAX_SAFE_INTEGER;
+  for (const total of [most - 1, most, most]) {
+    assert.deepEqual(add(total), { faction: 'Dorset' });
+    const { found, shards } = recruitFile(open, name).crew!;
+    assert.deepEqual([found, shards], [total, total]);
+  }
+  assert.match(add(most + 1).error!, /full/);
+  assert.equal(recruitFile(open, name).crew!.shards, most);
+});
+
 test('a settled crew is read once each time it is asked for', () => {
   const { open, data } = browser();
   syncCrew(open, owner(name, 'Crimson', service));

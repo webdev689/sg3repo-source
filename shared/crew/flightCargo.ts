@@ -1,7 +1,7 @@
 // Only the room and the local practice deployment issue this manifest. The input stream never carries items,
 // sizes, quantities, or rolls. The rules consume the same authored dimensions and salvage as the vessel.
 import type { Foundry } from '../armory.ts';
-import { type CargoGrid, type CargoItem, footprint, materialLimit, salvage, supplyKinds, validGrid } from '../cargo.ts';
+import { type CargoGrid, type CargoItem, footprint, stackLimit, salvage, supplyKinds, validGrid } from '../cargo.ts';
 import { type FindKind, findsAt } from '../missionPay.ts';
 import { materials, salvage as goods } from './cargo.ts';
 import { contents } from './fieldCargo.ts';
@@ -18,7 +18,7 @@ interface Flown {
 }
 
 const fitted = (item: CargoItem) => {
-  const limit = materialLimit(item);
+  const limit = item.kind === 'weapon' ? undefined : stackLimit(item);
   return { ...item, ...footprint(item), yield: salvage(item), ...(limit && { limit }) };
 };
 
@@ -30,7 +30,7 @@ export function flightCargo(who: readonly Flown[], seed: number, level: number) 
       (pack.width !== width ||
         pack.height !== height ||
         !validGrid(pack) ||
-        pack.items.some((item) => item.count > (materialLimit(item) ?? item.count)))
+        pack.items.some((item) => item.count > stackLimit(item)))
     )
       throw Error('Invalid field pack.');
     return { width, height, items: pack?.items.map(fitted) ?? [] };

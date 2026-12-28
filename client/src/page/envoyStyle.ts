@@ -26,7 +26,7 @@ export const envoyStyle = `
 #envoy .evScene,#envoy .evDesk{font-size:clamp(8.7px,min(1.33cqw,1.8cqh),32px);position:relative}
 #envoy .evScene{background:linear-gradient(#040a1699,transparent 17%,transparent 46%,#03091451 57%,#050b15df 78%,#060c16f5 100%)}
 #envoy .evPlace,#envoy .evLabel,#envoy .evDetail small,#envoy .evTraits small,#envoy #evAccess{
- font:1em/1.3 DM,monospace;text-transform:uppercase;letter-spacing:.14em;display:flex;align-items:center;gap:.72em;color:var(--light)}
+ font:1em/1.3 var(--label);letter-spacing:.04em;display:flex;align-items:center;gap:.72em;color:var(--light)}
 #envoy .evPlace{position:absolute;top:max(2.3em,env(safe-area-inset-top));left:max(8%,env(safe-area-inset-left));color:#fff8eb;text-shadow:0 2px 4px black;font-size:1.06em}
 #envoy .evPlace svg{color:var(--light)}
 #envoy .evPlace i{height:.75em;width:1px;transform:skew(-28deg);background:#f1f0da99}
@@ -62,14 +62,14 @@ export const envoyStyle = `
 #envoy .evOffice .evLabel{letter-spacing:.18em}
 #envoy #evAccess{color:#e8e8e3;letter-spacing:.08em;font-size:.99em;gap:.3em}
 #envoy #evAccess svg{color:var(--ice)}
-#envoy .evManifest{display:flex;align-items:center;gap:.92em;padding:.74em 0;color:var(--muted);font:1.04em DM,monospace;letter-spacing:.045em;text-transform:uppercase}
-#envoy .evManifest b{color:var(--text);font-size:1.14em;letter-spacing:0}
+#envoy .evManifest{display:flex;flex-wrap:wrap;align-items:center;gap:.46em .92em;padding:.74em 0;color:var(--muted);font:1.04em var(--label);letter-spacing:.02em}
+#envoy .evManifest b{color:var(--text);font:1.14em var(--reading);letter-spacing:0}
 #envoy .evManifest>div{display:flex;align-items:stretch;gap:.26em;width:21%;height:.84em}
 #envoy .evManifest i{background:#233748;border:1px solid #4a6174;flex:1;transform:skew(-16deg)}
 #envoy #evMember{gap:.46em;padding:0 .65em;min-height:2.7em;flex:none;color:var(--ice);border-color:#638997;text-transform:uppercase}
 #envoy .evManifest:has(#evMember){padding-block:.26em}
 #envoy .evManifest i.filled{background:var(--ice);border-color:var(--ice)}
-#envoy .evFunds{display:flex;align-items:center;gap:.5em;margin-left:auto}
+#envoy .evFunds{display:flex;align-items:center;gap:.4em;margin-left:auto;white-space:nowrap;flex:none}
 #envoy .evFunds svg{width:1.46em;height:1.46em}
 #envoy .evFunds b{color:var(--gold)}
 #envoy .evRail{display:flex;gap:1.2em;align-items:center;padding:.64em 0 .95em}

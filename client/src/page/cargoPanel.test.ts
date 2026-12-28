@@ -19,7 +19,7 @@ import { newRoster, pledge, standardRoll } from '../../../shared/crew/recruitRos
 import { storageLimit } from '../../../shared/crew/storage.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { currencies, lootColor } from '../platform/loot.ts';
-import { cargoDialog, cells, inspectCargo } from './cargoPanel.ts';
+import { cargoDialog, cargoTransfer, cells, inspectCargo } from './cargoPanel.ts';
 import { fieldPanel, stores } from './cargoScreens.ts';
 import { cargoStyle } from './cargoStyle.ts';
 import type { Catalog } from './fieldArmory.ts';
@@ -75,7 +75,7 @@ test('an equipped weapon and the loose copy share rarity, size, XP, cap and perk
   const locked = inspectCargo(data, locker, { ...gun, locked: true });
   assert.match(locked, /Unlock/);
   assert.match(locked, /data-do="dismantle" disabled/);
-  assert.match(locked, /Locks prevent spending, dropping and dismantling\./);
+  assert.match(locked, /Unlock to spend or dismantle this item/);
   assert.match(cargoDialog(true), /cgClose/);
 });
 
@@ -122,7 +122,7 @@ test('inspection identifies the next perk, currency risk and where to retrieve d
   assert.doesNotMatch(inspectCargo(field, source, grip), /data-do="dismantle"/);
 });
 
-test('the pack shows the material limit and leaves transfer enabled when a full grid can take a partial stack', () => {
+test('Alloy stacks past ten, while a full grid still respects the exact material limits', () => {
   const alloy = { id: 'field-0-1', kind: 'alloy', tier: 0, count: 2, x: 0, y: 0 } as const;
   const source = { key: 'source', name: 'Field loot', grid: { width: 2, height: 1, items: [alloy] } };
   const show = (count: number) =>
@@ -133,10 +133,15 @@ test('the pack shows the material limit and leaves transfer enabled when a full 
       source,
       alloy,
     );
-  assert.match(show(9), /Stack 2 \/ 10/);
+  assert.doesNotMatch(show(9), /Stack 2 \/ 10/);
   assert.match(show(9), /Breaks down to 1 Material</);
   assert.match(show(9), /data-do="transfer">To pack/);
-  assert.match(show(10), /data-do="transfer" disabled>No room/);
+  assert.match(show(10), /data-do="transfer">To pack/);
+  assert.match(show(4294967294), /data-do="transfer" aria-describedby="cgSplit">To pack/);
+  assert.match(show(4294967294), /Moves now<\/small><b>1 of 2<\/b>/);
+  assert.match(words(show(4294967294)), /Moves now 1 of 2 Left at source 1 New pack total 4,294,967,295/);
+  assert.doesNotMatch(show(4294967293), /cgSplit/);
+  assert.match(show(4294967295), /data-do="transfer" disabled>No room/);
   for (const [kind, name, cap] of [
     ['highGrade', 'Legendary', 3],
     ['anomalous', 'Isotope', 2],
@@ -144,6 +149,16 @@ test('the pack shows the material limit and leaves transfer enabled when a full 
     const card = inspectCargo({ lockers: [source] }, source, { ...alloy, kind });
     assert.ok(card.includes(name) && card.includes('Stack 2 / ' + cap));
   }
+});
+
+test('the preview counts both a top-up and a new pack stack from a bulk vessel pile', () => {
+  const stock = { id: 'i1', kind: 'material', tier: 0, x: 0, y: 0, count: 65535 } as const;
+  const vessel = { key: 'vessel', name: 'Vessel', grid: { width: 10, height: 12, items: [stock] } };
+  const to = { key: 's1', name: 'Kestrel', grid: { width: 5, height: 4, items: [{ ...stock, id: 'i2', count: 8 }] } };
+  const card = inspectCargo({ lockers: [vessel, to], materials: stock.count }, vessel, stock);
+  assert.match(card, /Moves now<\/small><b>12 of 65,535<\/b>/);
+  assert.match(words(card), /Left aboard 65,523 New pack total 20/);
+  assert.match(card, /data-do="transfer" aria-describedby="cgSplit"/);
 });
 
 test('bulk supplies explain their safe dismantle location instead of offering an illegal field stack', () => {
@@ -158,9 +173,9 @@ test('a narrow storage badge keeps the precise quantity in the label and inspect
   const coil = { id: 'i3', kind: 'coil', tier: 0, count: 65535, x: 0, y: 0 } as const;
   const shelf = { key: 'vessel', name: 'Stores', grid: { width: 10, height: 12, items: [coil] } };
   const cell = cells(data, shelf, 0);
-  assert.match(cell, /data-compact="65k">65535</);
-  assert.match(cell, /quantity 65535/);
-  assert.match(inspectCargo(data, shelf, coil), /Copper winding × 65535/);
+  assert.match(cell, /data-compact="65K">65535</);
+  assert.match(cell, /quantity 65,535/);
+  assert.match(inspectCargo(data, shelf, coil), /Copper winding<b> × 65,535/);
 });
 
 test("the pause's pack shows every row: its cells are sized by the room it has, not by the screen", () => {
@@ -275,7 +290,10 @@ test('one of a thing is singular, a button is three words at most, and no text n
     ({ id: 'field-1', kind, tier, count, x: 0, y: 0, ...(kind === 'weapon' && { variant: 4 }) }) as const;
   const source = { ...locker, key: 'source' };
   const field = { lockers: [source, locker], foundry: 'Dorset' } as const;
-  const read = (item: ReturnType<typeof one>) => words(inspectCargo(field, locker, item));
+  const read = (item: ReturnType<typeof one>) => {
+    const held = { ...locker, grid: { ...pack, items: [item] } };
+    return words(inspectCargo({ ...field, lockers: [source, held] }, held, item));
+  };
   assert.match(read(one('frag')), / Put back Breaks down to 1 Material Dismantle Lock $/);
   assert.match(read(one('medkit', 0, 3)), / Put back Rotate Breaks down to 3 Materials Dismantle Lock $/);
   assert.match(read(one('weapon', 2)), / Breaks down to 6 Materials and 1 High Grade Material Dismantle Lock $/);
@@ -283,7 +301,7 @@ test('one of a thing is singular, a button is three words at most, and no text n
     read(one('weapon', 4)),
     / Breaks down to 10 Materials, 3 High Grade Materials and 1 Anomalous Material Dismantle Lock $/,
   );
-  assert.match(read(one('material')), /Material Standard upgrades/);
+  assert.match(read(one('material')), /1 × 1 .*Material .*Standard upgrades/);
   assert.doesNotMatch(read(one('material', 0, 2)), /Breaks down/);
   const kinds = ['weapon', 'medkit', 'frag', 'repairTool', ...currencies, ...materials, ...skins, ...salvage, ...parts];
   for (const kind of kinds as CargoItem['kind'][])
@@ -322,4 +340,67 @@ test('only the searched source carries the paper, separately from items and trai
   assert.doesNotMatch(cells(field, field.lockers[1]!, 1), /cgPaper/);
   const broken = fieldPanel({ ...view, paper: ['<img>', '<script>'] }, run);
   assert.match(cells(broken, broken.lockers[0]!, 0), /&lt;img&gt;.*&lt;script&gt;/);
+});
+
+test('compact currency badges always have exact accessible and inspected quantities', () => {
+  for (const kind of currencies) {
+    const item = { id: 'field-big', kind, tier: 0, count: 4294967295, x: 0, y: 0 };
+    const pack = { key: 'pack', name: 'Pack', grid: { width: 2, height: 1, items: [item] } };
+    const shown = { lockers: [pack] };
+    const chip = cells(shown, pack, 0);
+    assert.match(chip, /quantity 4,294,967,295/);
+    assert.match(chip, /data-compact="4B">4.2B/);
+    const detail = inspectCargo(shown, pack, item);
+    assert.match(detail, /4,294,967,295/);
+    assert.match(detail, kind === 'credits' ? /your wallet/ : /squad shares/);
+    assert.doesNotMatch(detail, /Stack .+ \/ 10/);
+    assert.match(
+      inspectCargo(shown, pack, item, true),
+      /Dismantle all 4,294,967,295 (Credits|Alloy|Shards) for 1 Material/,
+    );
+    assert.equal(itemFacts(kind)!.category, 'Currency');
+  }
+});
+
+test('the transfer shows the final count for just this grade, without combining locked and unlocked stacks', () => {
+  const item = { id: 'field-1', kind: 'medkit', count: 2, tier: 2, x: 0, y: 0 } as const;
+  const source = { key: 'source', name: 'Supply crate', grid: { width: 2, height: 1, items: [item] } };
+  const held = {
+    ...locker,
+    grid: {
+      width: 6,
+      height: 1,
+      items: [
+        { ...item, id: 'field-2', locked: true },
+        { ...item, id: 'field-3', tier: 1, x: 2 },
+        { ...item, id: 'field-4', x: 4 },
+      ],
+    },
+  };
+  const field = { lockers: [source, held] };
+  const plan = cargoTransfer(field, source, item)!;
+  assert.equal(plan.left, 1);
+  assert.deepEqual(
+    plan.result['pack']!.items.map((entry) => entry.count),
+    [2, 2, 3],
+  );
+  assert.match(words(inspectCargo(field, source, item)), /Moves now 1 of 2 Left at source 1 New pack total 5/);
+  assert.doesNotMatch(inspectCargo(field, source, item, true), /cgPlan|cgNoSpace/);
+  assert.doesNotMatch(inspectCargo(field, held, held.grid.items[0]!), /cgPlan|cgNoSpace/);
+  assert.equal(cargoTransfer(field, held, held.grid.items[0]!), undefined);
+});
+
+test('field totals are separate, exact and absent from pause miniatures and vessel storage', () => {
+  const cash = { id: 'field-1', kind: 'credits', count: 4000000000, tier: 0, x: 0, y: 0 } as const;
+  const held = { ...locker, grid: { ...pack, items: [cash] } };
+  const source = { ...locker, key: 'source', grid: { ...pack, items: [{ ...cash, id: 'field-2', count: 12345 }] } };
+  const field = { lockers: [source, held] };
+  const crate = cells(field, source, 0);
+  const player = cells(field, held, 1);
+  assert.match(crate, /data-funds="source"[\s\S]*<dd>12,345<\/dd>/);
+  assert.match(player, /data-funds="pack"[\s\S]*<dd>4,000,000,000<\/dd>/);
+  assert.doesNotMatch(crate, /4,000,000,000/);
+  assert.doesNotMatch(player, /12,345/);
+  assert.doesNotMatch(cells(field, held, 1, true), /cgMoney/);
+  assert.doesNotMatch(cells(data, locker, 0), /cgMoney/);
 });

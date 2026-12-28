@@ -11,7 +11,7 @@ export { lootName, lootTier } from '../../../shared/loot.ts';
 /** Armory v13's weapon rarity colours, Common to Isotope. */
 export const gradeInk = ['#d9e1e3', '#7fe6a9', '#80c2ff', '#ffd080', '#d9a3ff'] as const;
 
-export const currencies = ['credits', 'alloy', 'shards'] as const;
+export { currencies } from '../../../shared/loot.ts';
 const colors = ['#e1e7e4', '#92d69b', '#82c7ff', '#ffc174', '#e1a0ff'];
 export function lootColor(item: LootLabel): string {
   if (item.kind === 'credits') return '#ffd085';

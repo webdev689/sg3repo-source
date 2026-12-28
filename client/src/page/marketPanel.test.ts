@@ -231,7 +231,7 @@ test('the Black Market previews the exact archetype, traits, available sights an
         assert.ok(shelf.includes(perk.name));
         assert.ok(confirm.includes(perk.name + ' (Lv ' + perk.level + ')'));
       }
-      assert.ok(shelf.includes(row.price + ' Credits'));
+      assert.ok(shelf.includes(row.price.toLocaleString('en-US') + ' Credits'));
     }
   }
   assert.equal(rates.size, 4);
@@ -302,6 +302,15 @@ test('Pawn shows precise costs, daily limits, empty salvage and the complete sal
   assert.match(shelf, /Sell all 3 for 300 Credits</);
   assert.match(orderSummary('tailor', offer, salvage), /Sell 3 × Resonant core/);
   assert.match(bought(offer.item), /300 Credits/);
+  const fits = { ...salvage, credits: Number.MAX_SAFE_INTEGER - 300 };
+  assert.match(orderSummary('tailor', offer, fits), /balance will be 9,007,199,254,740,991 Credits/);
+  assert.doesNotMatch(shelves(data, fits, fits.items.length - 1), /id="mkBuy"[^>]* disabled/);
+  const full = { ...fits, credits: fits.credits + 1 };
+  assert.match(shelves(data, full, full.items.length - 1), /id="mkBuy"[^>]* disabled>Wallet full/);
+  const unavailable = orderSummary('tailor', offer, full);
+  assert.match(unavailable, /Spend Credits before selling these items/);
+  assert.match(unavailable, /data-pay="buy" disabled/);
+  assert.doesNotMatch(unavailable, /You’ll receive|balance will be/);
 });
 
 test('an owned serial shows its actual cadence, finish and fittings and starts overcharge at zero', () => {
@@ -338,4 +347,21 @@ test('an owned serial shows its actual cadence, finish and fittings and starts o
   assert.match(detail, /Overcharge rank"[^>]*aria-valuenow="0"/);
   assert.match(detail, /Next rank \+1/);
   assert.doesNotMatch(detail, /Obsolete capacity|undefined|NaN/);
+});
+
+test('Pawn groups large quantities and identifies the unlocked stock that will be sold', () => {
+  const crew = newRoster('Rook');
+  addCargo(crew, 'wire', 0, 65535);
+  const board = marketDesk(
+    () => ({ getItem: () => JSON.stringify(crew), setItem: () => assert.fail('read only') }),
+    'Rook',
+    'tailor',
+    0,
+  );
+  const sale = board.items.at(-1)!;
+  const shelf = shelves(visit('tailor'), board, board.items.length - 1);
+  assert.match(shelf, /class="mkNumber"><small>Unlocked<\/small><b>65,535/);
+  assert.match(shelf, /aria-describedby="mkOffer"/);
+  assert.match(shelf, /every unlocked unit/);
+  assert.match(bought(sale.item), /Sold 65,535 × Wiring spool for 327,675 Credits/);
 });

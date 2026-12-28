@@ -8,7 +8,7 @@ export const starfarerStyle = `
 #pause [data-star=portrait]{width:100%;height:100%}
 #pause .sfCross{display:block;width:1.14em;aspect-ratio:1;background:currentColor;clip-path:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%)}
 #pause .sfOrigin{display:flex;align-items:center;justify-content:space-between;gap:.4em;padding:.78em var(--p)}
-#pause :is(.sfOrigin,.sfKit,#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#soCard) small{display:block;text-transform:uppercase;letter-spacing:.085em;font:.85em/1.3 var(--small);color:var(--muted)}
+#pause :is(.sfOrigin,.sfKit,#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#soCard) small{display:block;text-transform:uppercase;letter-spacing:.085em;font:.85em/1.3 var(--label);color:var(--muted)}
 #pause :is(.sfOrigin,.sfItem) b{display:block;font:1.1em/1.22 Space;margin-top:.24em;overflow-wrap:anywhere}
 #pause .sfIdIcon{width:1.28em;display:block;flex:none}
 #pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction){gap:.56em;font:1.1em Space;color:var(--ice);background:#163538;border-color:#4b938f;min-height:2.6em;padding:0 .9em;white-space:nowrap;flex:none;text-transform:uppercase}
@@ -17,7 +17,7 @@ export const starfarerStyle = `
 #pause .sfTop{display:flex;align-items:center;justify-content:space-between;background:var(--plate);border-bottom:1px solid #64798a;box-shadow:var(--raised);padding:0 1.32em;position:sticky;top:0;z-index:2;min-height:4em}
 #pause :is(#sfTitle,#sfGunTitle,#sfItemTitle,#ccTitle,#ccLogTitle,#evTitle,#soTitle,#foTitle){display:flex;align-items:center;gap:.54em;font-size:2.04em;letter-spacing:.04em}
 #pause :is(#sfTitle,#sfGunTitle,#sfItemTitle,#ccTitle,#ccLogTitle,#evTitle,#soTitle,#foTitle) .sfIdIcon{color:var(--gold);width:1.03em}
-#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#evClose,#soClose,#foClose){min-height:2.45em;padding:0 .8em;gap:.75em;font:.96em/1 var(--small);letter-spacing:.05em;text-transform:uppercase;color:var(--text);border-color:#486078}
+#pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#evClose,#soClose,#foClose){min-height:2.45em;padding:0 .8em;gap:.75em;font:.96em/1 var(--label);letter-spacing:.05em;text-transform:uppercase;color:var(--text);border-color:#486078}
 #pause :is(#sfClose,#sfGunClose,#sfItemClose,#ccClose,#ccLogClose,#evClose,#soClose,#foClose) i{width:1em;aspect-ratio:1;background:linear-gradient(45deg,transparent 43%,currentColor 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,currentColor 43% 57%,transparent 57%)}
 #pause .sfSpread{display:grid;grid-template-columns:42% 1fr;background:linear-gradient(115deg,#273747,#0a121b 40%);padding:.66em;gap:.66em}
 #pause .sfPaper{display:flex;flex-direction:column;gap:.8em;color:#192735;padding:1.1em 1.32em 1.1em 1.85em;position:relative;isolation:isolate;overflow:hidden}
@@ -37,7 +37,7 @@ export const starfarerStyle = `
 #pause .sfStats{display:grid;grid-template-columns:repeat(3,1fr);padding-top:.82em;border-top:2px solid #283c49}
 #pause .sfStats div{text-align:center}
 #pause .sfStats div+div{border-left:1px solid #263b4b66}
-#pause .sfStats b{display:block;font:1.72em/1.2 var(--title);margin-top:.12em}
+#pause .sfStats b{display:block;font:1.45em/1.42 var(--reading);overflow-wrap:anywhere;margin-top:.12em}
 #pause .sfTraits{display:flex;flex-direction:column;padding:1em 1.25em .8em;background:var(--plate)}
 #pause .sfTraits h3{display:flex;align-items:center;gap:.65em;color:var(--gold);font-size:1.77em}
 #pause .sfTraits>h3:after{content:'';height:1px;background:#486077;flex:1}
@@ -61,7 +61,7 @@ export const starfarerStyle = `
 #pause .sfItem .sfCross{width:1.46em;flex:none;color:#ff9386}
 #pause .sfItem .pLoot{width:2.18em;height:2.18em}
 #pause .sfItem b{font-size:1em}
-#pause .sfItem strong{margin-left:auto;color:var(--gold);font:1.16em var(--small);flex:none}
+#pause .sfItem strong{margin-left:auto;color:var(--gold);font:1.16em var(--reading);flex:none}
 @media(max-height:570px),(max-width:930px){
  #pause .sfMini{width:3.25em}
  #pause .sfOrigin{padding:.58em .82em}
@@ -109,8 +109,9 @@ export const starfarerStyle = `
 #pause .sfXP{--unfilled:#394f63;--xp:#ffce81;color:var(--gold);display:grid;gap:.42em}
 #pause .sfHero .sfXP{padding:0 var(--p) .83em}
 #pause .sfXP>div{display:flex;gap:.55em;align-items:center}
-#pause .sfXP small,#pause .sfCondition{font:.84em/1.24 var(--small);color:var(--muted);letter-spacing:.055em;text-transform:uppercase}
-#pause .sfXP b{font:1em var(--small);white-space:nowrap}
+#pause .sfXP small,#pause .sfCondition{font:.84em/1.24 var(--label);color:var(--muted);letter-spacing:.055em;text-transform:uppercase}
+#pause .sfXP b{font:1em var(--reading);white-space:nowrap}
+#pause .sfXP.sfLoan b{font-family:var(--label)}
 #pause .sfXP span{margin-left:auto;color:var(--text);font:1em/1.22 Space;text-align:right}
 #pause .sfXP .sfProgress{height:.55em;gap:.2em;transform:skewX(-14deg);margin-inline:.07em}
 #pause .sfProgress i{display:block;background:var(--unfilled);flex:1;height:100%}
@@ -126,10 +127,10 @@ export const starfarerStyle = `
 #pause .sfCondition .sfCross{width:.94em}
 #pause .sfMedical{border-top:2px solid #283c49;padding-top:.71em}
 #pause .sfMedHead,#pause .sfLine,#pause .sfTreatment{display:flex;align-items:center;justify-content:space-between;gap:.44em}
-#pause .sfTreatment{font:.86em var(--small);color:#702e26;margin:.8em 0;flex-wrap:wrap}
+#pause .sfTreatment{font:.86em var(--reading);color:#702e26;margin:.8em 0;flex-wrap:wrap}
 #pause .sfMedHead h3{display:flex;align-items:center;gap:.46em;font-size:1.38em}
 #pause .sfMedHead .sfCross{width:.72em;color:#9f4938}
-#pause .sfMedHead b{font:.96em var(--small);color:#11594d}
+#pause .sfMedHead b{font:.96em var(--reading);color:#11594d}
 #pause .sfMedHead .damaged{color:#8b392a}
 #pause .sfLine{margin:.56em 0 .08em}
 #pause .sfLine b{text-align:right;overflow-wrap:anywhere}

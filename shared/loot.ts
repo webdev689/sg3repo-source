@@ -18,6 +18,22 @@ export interface LootHaul {
 /** What a commander's bank holds to spend; their crew holds the Shards. */
 export type CommandBank = Pick<LootBalance, 'credits' | 'alloy'>;
 
+export const currencies = ['credits', 'alloy', 'shards'] as const;
+export const isCurrency = (kind: unknown): kind is (typeof currencies)[number] =>
+  currencies.some((one) => one === kind);
+
+/** One field cell uses the rules' unsigned count. Lifetime balances use the full exact range of JSON numbers. */
+export const currencyStackLimit = 0xffffffff;
+
+/** Refuse overflow before committing a receipt or consuming the goods sold. */
+export function addCurrency(held: number, gain: number) {
+  const total = held + gain;
+  if (!Number.isSafeInteger(held) || !Number.isSafeInteger(gain) || held < 0 || gain < 0)
+    throw Error('Invalid currency amount.');
+  if (!Number.isSafeInteger(total)) throw Error('Wallet is full.');
+  return total;
+}
+
 export type LootKind = 'credits' | 'alloy' | 'medkit';
 /** Loose supplies, currency and weapons occupy pack cells. Ammo goes straight into the primary reserve. */
 export type DropKind = LootKind | 'shards' | 'weapon' | 'ammo';

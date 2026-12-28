@@ -1,12 +1,14 @@
 import { variantFor, archetypesFor, type Archetype } from '../armory.ts';
 import {
-  addCargo,
+  gridSize,
   hardware,
   isPart,
   isSkin,
   itemName,
   takeCargo,
   validStack,
+  vessel,
+  vesselEntries,
   yieldFor,
   type Address,
   type Material,
@@ -20,7 +22,7 @@ import { roll } from './recruitIdentity.ts';
 import { requireGunSpace, storeGun, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
 import { crewRow as row } from './starfarer.ts';
-import { breakGun, transfer } from './storage.ts';
+import { breakGun, stow, transfer } from './storage.ts';
 import { compatible, rollTraits } from './weaponKit.ts';
 
 export { yieldFor };
@@ -54,7 +56,13 @@ export type WorkshopOrder = WorkshopAction & { revision: string };
 function address(raw: unknown) {
   if (!row(raw)) return;
   const { hold, cell } = raw;
-  if (typeof hold === 'string' && typeof cell === 'number' && Number.isInteger(cell) && cell >= 0 && cell < 64)
+  if (
+    typeof hold === 'string' &&
+    typeof cell === 'number' &&
+    Number.isInteger(cell) &&
+    cell >= 0 &&
+    cell < (hold === vessel ? vesselEntries : gridSize(hold))
+  )
     return { hold, cell };
   return;
 }
@@ -138,7 +146,7 @@ function change(crew: Roster, order: WorkshopAction) {
         delete parts[slot];
         note = 'Removed ' + itemName(old.item) + '.';
       }
-      if (old) addCargo(crew, old.item, old.tier, 1);
+      if (old) stow(crew, { item: old.item, tier: old.tier, count: 1 });
       gun['attachments'] = parts;
       break;
     }

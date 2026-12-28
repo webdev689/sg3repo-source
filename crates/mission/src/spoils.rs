@@ -296,12 +296,11 @@ impl Finds {
         search.revision += 1;
     }
 
-    /// A dropped stack takes a cell too. If the pack is full it stays on the ground.
+    /// Dropped Credits join the same piles as Credits in containers.
     pub(crate) fn pocket(&mut self, seat: usize, pad: usize, count: u32) -> bool {
         let id = format!("field-c{seat}-{}", self.seats[seat].serial);
-        let Some(mut item) = self.stock.one("credits", id, count, 0) else { return false };
-        item.collected = true;
-        if !self.packs[pad].stow(item) {
+        let Some(item) = self.stock.one("credits", id, count, 0) else { return false };
+        if !self.packs[pad].pickup(item) {
             return false;
         }
         self.seats[seat].serial += 1;
@@ -322,17 +321,7 @@ impl Finds {
 
     /// Recheck the grade shown in the hand before spending a spare.
     pub(crate) fn consume(&mut self, seat: usize, pad: usize, kind: &str, grade: Option<u32>) -> Option<u32> {
-        let slots = &mut self.packs[pad].items;
-        let index = slots
-            .iter()
-            .position(|item| !item.locked && item.kind == kind && grade.is_none_or(|tier| tier == item.tier.min(2)))?;
-        let item = &mut slots[index];
-        let tier = item.tier;
-        item.count -= 1;
-        item.gain[0] = item.gain[0].saturating_sub(1);
-        if item.count == 0 {
-            slots.remove(index);
-        }
+        let tier = self.packs[pad].consume_spare(kind, grade)?;
         self.seats[seat].revision += 1;
         Some(tier)
     }
@@ -410,24 +399,25 @@ impl Finds {
 
     /// What the squad's packs hold of the Alloy or the Shards, which everyone who went is paid once anyone gets out. A
     /// loose pile lies there for each commander, and counts once.
-    fn haul(&self, kind: Kind) -> u32 {
+    fn haul(&self, kind: Kind) -> u64 {
         let mut loose = Vec::new();
         let mut total = 0;
         for item in self.packs.iter().flat_map(|pack| &pack.items).filter(|item| item.kind == kind.name()) {
             // Furniture rolls are personal. The same ground units count only once, even in mixed stacks.
-            total += item.count - item.shared.len() as u32;
+            total += u64::from(item.count) - item.shared.len() as u64;
             for &unit in &item.shared {
                 if !loose.contains(&unit) {
                     loose.push(unit);
                 }
             }
         }
-        total + loose.len() as u32
+        total + loose.len() as u64
     }
 
     fn write_haul(&self, out: &mut Writer<'_>) {
-        out.whole("alloy", self.haul(Kind::Alloy));
-        out.whole("shards", self.haul(Kind::Shards));
+        // Four packs of at most 64 piles, each at most u32::MAX, are exact in JSON.
+        out.number("alloy", self.haul(Kind::Alloy) as f64);
+        out.number("shards", self.haul(Kind::Shards) as f64);
     }
 
     pub(crate) fn result(&self, out: &mut Writer<'_>, pads: usize) {

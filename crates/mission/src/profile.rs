@@ -19,7 +19,7 @@ pub(crate) const MAX_LIVERY: u32 = 12 * 4 - 1;
 pub(crate) const MAX_INTERIOR: u32 = 8 * 4 - 1;
 
 /// What the Artillery Strike cost to unlock while it was sold.
-pub const ARTILLERY_COST: u32 = 8;
+pub const ARTILLERY_COST: u64 = 8;
 
 /// The field soldier predates the captain. The crew generator reads this immutable seed,
 /// never the commander's look, vessel, or the current encounter's random stream.
@@ -397,7 +397,7 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     // The Artillery Strike is issued now. A file that names its first rank paid to unlock it, and has that back.
     if raw.get("intro").and_then(|intro| crate::refit::bought(intro, "artillery")) == Some(1) {
         let alloy = &mut file.haul.bank.alloy;
-        *alloy = alloy.saturating_add(ARTILLERY_COST);
+        *alloy = (*alloy + ARTILLERY_COST).min(crate::haul::MAX_BALANCE);
     }
     Some(file)
 }

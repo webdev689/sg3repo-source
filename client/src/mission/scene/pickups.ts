@@ -1,5 +1,7 @@
 // Receipts are a short, bounded part of the simulation snapshot. Drawing the same frame twice,
 // pausing or opening the map cannot grant an item or replay an acquisition.
+import { fontFamily } from '../../platform/fonts.ts';
+import { full, shortCount } from '../../platform/quantity.ts';
 import { lootColor, lootName, lootTier } from '../../platform/loot.ts';
 import { supplyTier } from '../../platform/supplyGrades.ts';
 import { drawItem } from '../itemArt.ts';
@@ -51,29 +53,43 @@ export function motion(age: number, steady: boolean, pinned = false) {
   };
 }
 
-function caption(ctx: Ctx, label: string, x: number, y: number, size: number, color: string, title = false) {
-  ctx.font = size + (title ? 'px Space, sans-serif' : 'px DM, monospace');
+function caption(ctx: Ctx, label: string, x: number, y: number, size: number, color: string) {
+  ctx.font = size + 'px ' + fontFamily.Space;
   ctx.fillStyle = color;
   ctx.fillText(label, x, y);
+}
+
+// Leave the label and icon their own space. Keep the exact amount whenever it fits and
+// abbreviate with the same downward truncation as the inventory badge on narrower displays.
+export function pickupAmount(ctx: Ctx, count: number, x: number, y: number, size: number, width: number) {
+  ctx.font = size + 'px ' + fontFamily.DM;
+  ctx.fillStyle = brass;
+  ctx.textAlign = 'right';
+  let label = '+' + full(count);
+  if (ctx.measureText(label).width > width) {
+    label = '+' + shortCount(String(count));
+    if (ctx.measureText(label).width > width) label = '+' + shortCount(String(count), true);
+  }
+  ctx.fillText(label, x, y, width);
 }
 
 function rowPaint(ctx: Ctx, item: Receipt, touch: boolean, flash: number) {
   const color = lootColor(item);
   const currency = item.kind === 'credits';
-  const stock = item.kind !== 'medkit';
   const compact = !touch && currency;
   const h = touch ? 26 : compact ? 21 : 30;
   const width = touch ? 142 : 170;
   const icon = touch ? 0 : width - h;
-  const label = touch ? h + 6 : icon - 7;
-  const entered = '+' + item.count.toLocaleString('en-US');
   ctx.textAlign = touch ? 'left' : 'right';
   ctx.textBaseline = 'alphabetic';
   if (compact) {
+    const label = icon - 7;
     ctx.shadowColor = '#010810';
     ctx.shadowBlur = 4;
     ctx.shadowOffsetY = 2;
-    caption(ctx, entered + ' Credits', label, 15, 13 + flash, brass, true);
+    caption(ctx, lootName(item), label, 15, 13, brass);
+    const end = label - ctx.measureText(lootName(item)).width - 6;
+    pickupAmount(ctx, item.count, end, 15, 13 + flash, end);
     drawItem(ctx, item.kind, item.tier, icon + 1, 1, 19);
     return;
   }
@@ -97,22 +113,31 @@ function rowPaint(ctx: Ctx, item: Receipt, touch: boolean, flash: number) {
     ctx.restore();
   }
   drawItem(ctx, item.kind, item.tier, icon + 3, 3, h - 6);
-  if (stock) {
-    caption(ctx, lootName(item), label, h * 0.5 + 4.5, 12, color, true);
-    const count = touch ? width - 7 : label - ctx.measureText(lootName(item)).width - 10;
-    ctx.textAlign = 'right';
-    caption(ctx, entered, count, h * 0.5 + 4.5, 12 + flash, brass, true);
-  } else {
+  pickupLabel(ctx, item, touch, flash, width, h);
+}
+
+/** The icon is on the outside edge. Leave the measured name clear when printing the amount. */
+export function pickupLabel(ctx: Ctx, item: Receipt, touch: boolean, flash: number, width: number, h: number) {
+  const label = touch ? h + 6 : width - h - 7;
+  const color = lootColor(item);
+  const patch = item.kind === 'medkit';
+  if (patch) {
     const grade = supplyTier(item.tier);
     const tier = lootTier(grade).toUpperCase();
     caption(ctx, tier, label, 10, 8.5, color);
-    caption(ctx, lootName(item), label, h - 3, 12.5, paper, true);
+    const extent = ctx.measureText(tier).width;
     for (let k = 0; k <= grade; k++) {
-      const shift = tier.length * 5.1 + 6 + 4 * k;
-      ctx.fillStyle = color;
+      const shift = extent + 6 + 4 * k;
       ctx.fillRect(label + (touch ? shift : -shift - 2), 4, 2, 6);
     }
   }
+  const y = patch ? h - 3 : h * 0.5 + 4.5;
+  const name = lootName(item);
+  caption(ctx, name, label, y, patch ? 12.5 : 12, patch ? paper : color);
+  const span = ctx.measureText(name).width;
+  const end = touch ? width - 7 : label - span - 10;
+  const start = touch ? label + span + 6 : 0;
+  pickupAmount(ctx, item.count, end, y, 12 + flash, end - start);
 }
 
 export function feedBounds(edge: Inset, touch: boolean) {
@@ -228,8 +253,7 @@ export function drawWristPickups(
       ctx.restore();
     }
     drawItem(ctx, item.kind, item.tier, 4, 2, 22);
-    ctx.font = '14px Space, sans-serif';
-    ctx.fillText('+' + item.count.toLocaleString('en-US'), tile.width - 7, 18, tile.width - tile.height - 10);
+    pickupAmount(ctx, item.count, tile.width - 7, 18, 14, tile.width - tile.height - 10);
     ctx.restore();
   }
   ctx.restore();

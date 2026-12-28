@@ -122,6 +122,9 @@ test('Commander uses the secured bank and keeps weapon salvage out of all curren
     ...{ credits: 1000, alloy: null, shards: 71 },
   });
   assert.equal(commandRecord({ ...crew, shards: -1 }, 'Mercer'), null);
+  const large = { credits: 2 ** 32, alloy: Number.MAX_SAFE_INTEGER };
+  assert.deepEqual(commandFunds(null, large), { ...large, shards: 0 });
+  assert.equal(commandFunds(null, { ...large, alloy: 2 ** 53 }).alloy, null);
   assert.deepEqual(commandFunds(null), { credits: null, alloy: null, shards: null });
   assert.deepEqual(commandFunds(null, { credits: -5, alloy: 0.5 }), { credits: null, alloy: null, shards: 0 });
 });
