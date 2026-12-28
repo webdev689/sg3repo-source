@@ -2,7 +2,7 @@
 //! by an individual client. Sudden losses can change the next draw, never an incident in progress.
 use super::{Conquest, Run, Side, apart};
 use crate::ordnance::blast::{ARTILLERY, Charge};
-use crate::parts::Status;
+use crate::parts::{Enemy, Status};
 use crate::tables::Kind;
 use alloc::vec::Vec;
 
@@ -179,6 +179,30 @@ impl Conquest {
         Some((side.other(), target, pos))
     }
 
+    /// A soldier with a round ready fires it at what the two armies' own rifle rules leave out, a creature or a
+    /// section of the second line. What it takes there, or nothing if he has no round for it.
+    pub(super) fn snap_shot(
+        &mut self,
+        run: &mut Run,
+        side: Side,
+        id: u32,
+        from: [f64; 3],
+        to: [f64; 3],
+    ) -> Option<f64> {
+        let army = if side == Side::Ours { &mut self.friends } else { &mut run.host };
+        let ready = |foe: &Enemy| foe.id == id && foe.hp > 0. && foe.cool <= 0. && foe.status != Status::Attack;
+        let shooter = army.iter_mut().find(|foe| ready(foe))?;
+        let mut rifle = shooter.rifle.filter(|rifle| !rifle.reloading && rifle.suppressed <= 0.)?;
+        rifle.launch = from;
+        rifle.tracer = to;
+        rifle.fired = Some(run.t);
+        rifle.facing = libm::atan2(to[0] - from[0], from[2] - to[2]);
+        rifle.spend(shooter, self.theater.random.draw());
+        shooter.rifle = Some(rifle);
+        rifle.discharge(run, from);
+        Some(rifle.field_damage())
+    }
+
     // Native creature AI still handles the squad. Resolve contact with either army and return fire
     // here so the third force never belongs to the attacking faction or consumes its reinforcement pool.
     pub(super) fn lattice(&mut self, run: &mut Run) {
@@ -238,24 +262,9 @@ impl Conquest {
                     }
                 }
                 let Some((unit_id, from)) = shot else { continue };
-                let army = if side == Side::Ours { &mut self.friends } else { &mut run.host };
-                let Some(shooter) =
-                    army.iter_mut().find(|soldier| soldier.id == unit_id && soldier.hp > 0. && soldier.cool <= 0.)
-                else {
-                    continue;
-                };
-                let Some(mut rifle) = shooter.rifle.filter(|rifle| !rifle.reloading && rifle.suppressed <= 0.) else {
-                    continue;
-                };
-                rifle.launch = from;
-                rifle.tracer = to;
-                rifle.fired = Some(run.t);
-                rifle.facing = libm::atan2(to[0] - from[0], from[2] - to[2]);
-                rifle.spend(shooter, self.theater.random.draw());
-                shooter.rifle = Some(rifle);
-                rifle.discharge(run, from);
+                let Some(damage) = self.snap_shot(run, side, unit_id, from, to) else { continue };
                 if let Some(index) = run.host.iter().position(|soldier| soldier.id == id) {
-                    run.faction_hit(index, rifle.field_damage());
+                    run.faction_hit(index, damage);
                 }
                 if !run.host.iter().any(|soldier| soldier.id == id && soldier.hp > 0.) {
                     break;

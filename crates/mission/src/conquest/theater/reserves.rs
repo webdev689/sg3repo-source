@@ -9,6 +9,17 @@ use alloc::vec::Vec;
 const MAX_SECTIONS: usize = 20;
 /// The least harm that ends a man of the second line, who has no wounds to carry.
 const FELLS: f64 = 3.;
+/// How far a section trades fire, metres, and the chance of a loss for each rifle in an exchange.
+const TRADES: f64 = 52.;
+const LOSSES: f64 = 0.18;
+const CHEST: f64 = 1.3;
+
+/// Whom a section has in front of it: another section, or a soldier of the active line by his id.
+#[derive(Clone, Copy)]
+enum Facing {
+    Section(usize),
+    Soldier(u32),
+}
 
 /// One man of the second line: his section, his place in it as a bit, and where he stands.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -97,35 +108,56 @@ impl Conquest {
             live[index] += handed as usize;
         }
         let mut casualties = [0u32; MAX_SECTIONS * 2];
+        let mut felled = Vec::new();
         for n in 0..self.theater.groups.len() {
             let group = self.theater.groups[n];
             if group.count() == 0 {
                 continue;
             }
             let (side, at, goal) = (group.side, group.at, group.goal);
-            let enemy = self
-                .theater
-                .groups
-                .iter()
-                .enumerate()
-                .filter(|(_, reserve)| reserve.side != side && reserve.count() > 0 && apart(reserve.at, at) < 52.)
-                .min_by(|(_, a), (_, b)| apart(a.at, at).total_cmp(&apart(b.at, at)))
-                .map(|(id, reserve)| (id, reserve.at));
-            if let Some((id, other)) = enemy {
-                let from = [at[0], run.floor(at[0], at[1]) + 1.3, at[1]];
-                let to = [other[0], run.floor(other[0], other[1]) + 1.3, other[1]];
-                if !self.obscured(from, to) && self.parapet(from, to).is_none() && Self::sight_past(run, from, to, None)
-                {
-                    if group.fires <= self.t {
-                        if self.theater.random.draw() < 0.18 * f64::from(group.count()) {
-                            casualties[id] += 1;
+            let from = [at[0], run.floor(at[0], at[1]) + CHEST, at[1]];
+            let open = |to: [f64; 3]| {
+                !self.obscured(from, to) && self.parapet(from, to).is_none() && Self::sight_past(run, from, to, None)
+            };
+            let sections = self.theater.groups.iter().enumerate();
+            let section = sections
+                .filter(|(_, reserve)| reserve.side != side && reserve.count() > 0)
+                .map(|(id, reserve)| (apart(reserve.at, at), Facing::Section(id), reserve.at))
+                .filter(|&(gap, ..)| gap < TRADES)
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map(|(gap, who, [x, z])| (gap, who, [x, run.floor(x, z) + CHEST, z]));
+            let mut line: Vec<_> = self
+                .soldiers(run, side.other())
+                .map(|foe| (apart([foe.x, foe.z], at), foe.id, [foe.x, run.soles(foe) + CHEST, foe.z]))
+                .filter(|&(gap, ..)| gap < TRADES)
+                .collect();
+            line.sort_by(|a, b| a.0.total_cmp(&b.0));
+            line.truncate(4);
+            let soldier = line.first().map(|&(gap, id, to)| (gap, Facing::Soldier(id), to));
+            let mut near = [section, soldier];
+            near.sort_by(|a, b| {
+                let gap = |one: &Option<(f64, Facing, [f64; 3])>| one.map_or(f64::INFINITY, |(gap, ..)| gap);
+                gap(a).total_cmp(&gap(b))
+            });
+            if let Some((_, who, to)) = near.into_iter().flatten().find(|&(_, _, to)| open(to)) {
+                if group.fires <= self.t {
+                    let rifles = line.iter().filter(|&&(_, _, to)| open(to)).count();
+                    let hits = self.theater.random.draw() < LOSSES * f64::from(group.count());
+                    match who {
+                        Facing::Section(id) => casualties[id] += u32::from(hits),
+                        Facing::Soldier(id) => {
+                            if hits {
+                                felled.push((side, id, to));
+                            }
+                            casualties[n] += u32::from(self.theater.random.draw() < LOSSES * rifles as f64);
+                            self.snap_shot(run, side.other(), id, to, from);
                         }
-                        self.theater.groups[n].fired = self.t;
-                        self.theater.groups[n].target = other;
-                        self.theater.groups[n].fires = self.t + 4. + self.theater.random.draw() * 4.;
                     }
-                    continue;
+                    self.theater.groups[n].fired = self.t;
+                    self.theater.groups[n].target = [to[0], to[2]];
+                    self.theater.groups[n].fires = self.t + 4. + self.theater.random.draw() * 4.;
                 }
+                continue;
             }
             let stand = self.posts[goal].at;
             if apart(at, stand) < 8. {
@@ -172,6 +204,10 @@ impl Conquest {
             reserve.depart(loss);
             let a = &mut self.armies[reserve.side as usize];
             a.strength = max(0., a.strength - f64::from(loss));
+        }
+        // The army counts a soldier who falls from the active line itself.
+        for (side, id, at) in felled {
+            self.cut_down(run, side, id, FELLS, at);
         }
     }
 

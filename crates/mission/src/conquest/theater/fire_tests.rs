@@ -160,3 +160,46 @@ fn every_gun_and_burst_of_the_squads_brings_whoever_it_hits_in_the_second_line_i
         assert!(run.host.iter().any(|foe| foe.hp < foe.full), "{name} hurts nobody");
     }
 }
+
+#[test]
+fn a_section_and_the_soldiers_it_can_see_wear_each_other_down_at_a_post() {
+    for side in Side::BOTH {
+        let mut run = reserved(side);
+        let post = change_with(&mut run, |fight, run| {
+            let post = fight.posts[1].at;
+            for group in &mut fight.theater.groups {
+                (group.at, group.from, group.goal) = (post, post, 1);
+            }
+            for n in 0..4 {
+                fight.join_line(run, side.other(), 0, [post[0] + 3. + f64::from(n), post[1] + 4.], 0.);
+            }
+            let ground = run.soil(post[0], post[1]);
+            for foe in fight.friends.iter_mut().chain(&mut run.host) {
+                (foe.t, foe.lift, foe.cool) = (1., ground, 0.);
+            }
+            post
+        });
+        assert!(run.nearest(post[0], post[1]) > 92., "no player calls the section in");
+        change(&mut run, |fight, run| {
+            let before = fight.armies[side as usize].strength;
+            let (mut shot, mut wounded) = (false, false);
+            for _ in 0..240 {
+                fight.t += 0.5;
+                run.t += 0.5;
+                fight.advance_reserves(run);
+                let line = if side == Side::Ours { &run.host } else { &fight.friends };
+                shot |= line.iter().any(|foe| foe.rifle.is_some_and(|gun| gun.fired == Some(run.t)));
+                wounded |= line.iter().any(|foe| foe.hp < foe.full);
+            }
+            let lost = 4 - fight.theater.groups[0].count();
+            assert!(lost > 0 && wounded && shot, "{side:?}: {lost} lost, wounded {wounded}, shot {shot}");
+            assert_eq!(fight.armies[side as usize].strength, before - f64::from(lost), "each loss is one ticket");
+        });
+    }
+}
+
+fn change_with<T>(run: &mut Run, act: impl FnOnce(&mut Conquest, &mut Run) -> T) -> T {
+    let mut out = None;
+    change(run, |fight, run| out = Some(act(fight, run)));
+    out.expect("a fight")
+}
