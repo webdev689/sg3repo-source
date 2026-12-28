@@ -49,18 +49,21 @@ function eyed({ at, pose }, s, { size = 1, keep = 0.6, sag = 0, low = 0 } = {}) 
   };
 }
 // A hand on its way from one hold to another, both as the eye sees them: its fingers open as it goes, and close again.
-function passing(a, b, t) {
+function passing(a, b, t, bow) {
   const m = (p, q) => p + (q - p) * t,
     ends = (k) => [a, b].map((h) => h.pose[k]),
     sides = ends('turn').map(frame),
     way = ([e, l]) => [Math.cos(e) * Math.cos(l), Math.sin(e) * Math.cos(l), Math.sin(l)],
     w = V.unit(V.mix(...ends('elbow').map(way), t)),
-    ajar = 1 - 0.35 * Math.sin(Math.PI * t);
+    lift = Math.sin(Math.PI * t),
+    ajar = 1 - (bow ? 0.6 : 0.35) * lift,
+    at = V.mix(a.at, b.at, t);
   return {
-    at: V.mix(a.at, b.at, t),
+    // Clear the sides early and stay outside until the fingers can reach around the next hold.
+    at: bow ? V.add(at, V.mul(bow, lift ** 0.25)) : at,
     size: m(a.size, b.size),
     sag: m(a.sag, b.sag),
-    low: 0,
+    low: bow ? 1 : 0,
     pose: {
       ...a.pose,
       tip: m(...ends('tip')),
@@ -162,14 +165,14 @@ function hooked(at) {
   };
 }
 // The same as a fist, for a handle that it hauls back.
-function hauling(at) {
-  const along = V.unit([0.35, 0.45, 0.82]),
+function hauling(at, upright) {
+  const along = V.unit(upright ? [0, 0.8, 0.6] : [0.35, 0.45, 0.82]),
     A = flip(along);
   return {
-    at: V.add(at, [-0.024, -0.02, -0.024]),
+    at: V.add(at, upright ? [-0.024, -0.03, -0.012] : [-0.024, -0.02, -0.024]),
     pose: spread(
       angles(A, V.cross(flip([-0.9, 0.4, 0.1]), A)),
-      [152, 2],
+      upright ? [152, 27] : [152, 2],
       [
         [60, 80],
         [70, 92],
@@ -189,7 +192,8 @@ const PLACES = {
   wind: () => WIND,
   hit: () => HIT,
   bolt: (o, m, g) => hooked(g.mounts.bolt),
-  haul: (o, m, g, pull = 0) => hauling(V.sub(g.mounts.bolt, [0, 0, pull])),
+  // Keep the wrist under the handle on Firmament's short draw.
+  haul: (o, m, g, pull = 0) => hauling(V.sub(g.mounts.bolt, [0, 0, pull]), g.name === 'Firmament'),
   back: (o) => shifted(o, [-0.045, -0.035, -0.09], 0.3),
 };
 // The packed pictures of a gun's moves, opened when they are first needed.

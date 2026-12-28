@@ -1,6 +1,6 @@
 // Shared native-pixel flashes and first-person projection for the
 // pressure and photonic guns. The shell and case renderer stays in shot.js.
-function dischargeViews({ ramp, mix, held, lot, W, SIDE, OX, put }) {
+function dischargeViews({ ramp, mix, held, lot, W, OX, put }) {
   const { ION, opacity, photonic } = crimsonDischarge({ ramp, mix, held, lot });
   const { fluid, blue, density, hydraulic } = jovianDischarge({ ramp, mix, held, lot });
   // Soldier sprites supply their own projected muzzle and bore direction.
@@ -78,21 +78,14 @@ function dischargeViews({ ramp, mix, held, lot, W, SIDE, OX, put }) {
   const { saturnianShot, ...jade } = saturnianDischarge({ ramp, lot, held, spritePixels, nozzle, OX, CY, put });
   // Bind the brake ports and direction to the same wrist as the barrel.
   // The range supplies its own whole-pixel kick for the projected tip.
-  function muzzleView(shots, at, tip, aimed, kick, pistol) {
+  function muzzleView(shots, at, tip, aimed, kick, id) {
     const project = nozzle(at, kick);
     const [x, y] = project(tip);
-    if (!pistol) return { x, y, along: project, spin: 0 };
+    if (!id) return { x, y, along: project, spin: 0 };
     const cel = carmineCel(shots.at(-1).age * 1000 + 0.000001);
-    const base = [x - SIDE - kick[0], y - kick[1]];
-    const profile = carmineProfile(at, tip);
-    const arc = profile.arcs[aimed ? 1 : 0][cel],
+    const arc = aimed ? CARMINE_KICK.arcs[1][cel] : STROKES[id][cel],
       spin = Math.atan2(arc.b, arc.a);
-    const origin = profile.project(profile, cel, base, !!aimed);
-    const along = (depth, lateral) => {
-      const p = project(depth, lateral);
-      const q = profile.project(profile, cel, [p[0] - SIDE - kick[0], p[1] - kick[1]], !!aimed);
-      return [x + q[0] - origin[0], y + q[1] - origin[1]];
-    };
+    const along = (...p) => aroundTip(arc, [x, y], project(...p));
     return { x, y, along, spin, arc };
   }
   function jovianShot(
@@ -100,7 +93,7 @@ function dischargeViews({ ramp, mix, held, lot, W, SIDE, OX, put }) {
     { at, tip, fire, aimed, marked, kick = [0, 0], id, aggressive, concussion, tempered, parallax, quickdraw },
   ) {
     const pistol = id === 'undertow';
-    const { x, y, along: project, spin, arc } = muzzleView(shots, at, tip, aimed, kick, pistol);
+    const { x, y, along: project, spin, arc } = muzzleView(shots, at, tip, aimed, kick, pistol && id);
     const [a, b] = project(tip + 0.8);
     const eye = aimed ? (marked ? 4 : aimed === 1.4 ? 2 : 3) : 1;
     const barrel = fire === 'sides' ? 2 : fire === 'none' ? 1 : 0;
@@ -146,7 +139,7 @@ function dischargeViews({ ramp, mix, held, lot, W, SIDE, OX, put }) {
     shots,
     { heavy, sniper, shotgun, concussion, pistol, quickdraw, at, tip, fire, aimed, marked, kick },
   ) {
-    const { x, y, along, spin, arc } = muzzleView(shots, at, tip, aimed, kick, pistol);
+    const { x, y, along, spin, arc } = muzzleView(shots, at, tip, aimed, kick, pistol && 'carmine');
     const [a, b] = along(tip + 0.8);
     const eye = aimed ? (marked ? 4 : aimed === 1.4 ? 2 : 3) : 1;
     const barrel = fire === 'sides' ? 2 : fire === 'none' ? 1 : 0;

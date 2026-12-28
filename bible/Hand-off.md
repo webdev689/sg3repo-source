@@ -38,8 +38,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
 - **The coded guns are the game's guns** ([[The Coded Guns Are the Game's Guns]]). All twenty are drawn in
   `tools/guns/` ([[How a Gun Is Drawn in Code]]). A mission shows each in the hand with its sight, aimed and on the
-  soldier who carries it, and the inventory and the workshop show it with every part. A change to one needs a new
-  `coded-guns` pack ([[Checking the Stargrim Builds]]). Dorset's and Crimson's looks are the owner's approved ones
+  soldier who carries it, and the inventory and the workshop show it with every part. A handgun has no posts: aimed, it
+  projects a mark of its own, which a fitted sight replaces. A change to one needs a new `coded-guns` pack
+  ([[Checking the Stargrim Builds]]). Dorset's and Crimson's looks are the owner's approved ones
   ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]), and so are every gun's reload and
   shading ([[Every Coded Gun's Reload Is Worked by the Hand, in Flat Hard Tones]]); Jovian's and Saturnian's models
   are as ChatGPT sent them. Still open: a fitted grip or magazine does not show in the hand on a mission; a skin
@@ -55,9 +56,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   old blade.
 - **The ordnance pass is done.** The Gatling, the Flamethrower and the Lobber have their new look, hands and reloads in
   the hand and on a soldier ([[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]]).
-- **Put the owner's approved gun sounds in the game**: 363 takes for the twenty guns and the three ordnance weapons are
-  in the intake as `weapon-audio-r1`, and the game does not play them yet. The pack's `INTEGRATION.md` says how each is
-  timed and used. They follow the owner's earlier word to leave those three weapons' sounds.
+- **The guns and the ordnance weapons have their own sounds**, louder than before by some 10 dB, as approved
+  ([[Every Gun and Ordnance Weapon Has Recorded Sounds of Its Own]]). How a long fight sounds with them is not yet said.
 - **How guns are going to change**: the owner wants each weapon and its archetype gone through and overhauled, one at
   a time with Claude. That talk has not begun.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. Still theirs

@@ -1,6 +1,18 @@
 // Compare the baked gun and the live hand by depth. Reconstruct the paint position from the gun pose.
 // For a moving finish, keep only its painted pixels, materials, tones and coordinates for the next redraw.
-function stack(gun, hand, skin, coat, { R, T, offset = 0 }, w = 192, h = 108, step = 0, log, still = 0) {
+function stack(
+  gun,
+  hand,
+  skin,
+  coat,
+  { R, T, offset = 0 },
+  w = 192,
+  h = 108,
+  step = 0,
+  log,
+  still = 0,
+  outline = 'dark',
+) {
   const N = w * h,
     out = new Uint8ClampedArray(N * 4),
     front = (i) => hand && hand.z[i] > 0 && (!gun.z[i] || hand.z[i] < gun.z[i]),
@@ -95,50 +107,51 @@ function stack(gun, hand, skin, coat, { R, T, offset = 0 }, w = 192, h = 108, st
       const i = y * w + x,
         at = (a, b) => (x + a >= 0 && x + a < w && y + b >= 0 && y + b < h ? i + b * w + a : -1);
       let c;
-      if (under[i] >= 0) c = skin[Math.round(under[i])];
+      if (under[i] >= 0) c = skin[Math.min(14, 2 * Math.round(under[i] / 2))];
       else if (side[i]) {
         let j = i + side[i] + 1;
         const l = x && (held(i - 1) || gun.z[i - 1]);
         c = coat.finish[gun.k[j] || 1][Math.max(2, gun.s[j] - (l ? 4 : 2))];
       } else if (held(i)) {
-        let t = hand.v[i]; // what stands before the hand shades it
-        for (const [a, b] of [
-          [0, -1],
-          [1, 0],
-          [0, -2],
-        ]) {
-          const j = at(a, b);
-          if (j >= 0 && gun.z[j] && !held(j) && gun.z[j] < hand.z[i] - 0.004) t -= 1.6;
-        }
-        // Where one finger passes behind another, the one behind darkens, so each reads on its own.
+        // The upper-left key casts a short shadow onto the lower surface. Cap it at the nearest
+        // contact so a corner does not collect the same shadow three times.
+        let shade = 0;
         for (const [a, b] of [
           [-1, 0],
-          [1, 0],
           [0, -1],
+          [1, 0],
           [0, 1],
+          [-1, -1],
+          [-2, -2],
         ]) {
           const j = at(a, b);
-          if (j >= 0 && held(j) && hand.part[j] >= 2 && hand.part[j] < 2.35 && hand.z[i] - hand.z[j] > 0.009) {
-            t -= 2.4;
-            break;
+          if (j < 0) continue;
+          if (held(j)) {
+            // A curled digit shades the one behind it, never its own flank.
+            if (hand.part[i] !== hand.part[j] && hand.z[i] - hand.z[j] > 0.009 && a * b === 0)
+              shade = Math.max(shade, 2);
+          } else if (gun.z[j]) {
+            const gap = hand.z[i] - gun.z[j];
+            if (gap > 0 && gap < 0.095) shade = Math.max(shade, a + b > 0 || a === -2 ? 1.4 : 2.8);
           }
         }
-        // Hard flats, as on the metal: eight tones of skin, and no fade between them.
-        t = 2 * Math.round(t / 2);
-        c = skin[Math.max(0, Math.min(15, Math.round(t)))];
+        c = skin[Math.max(0, Math.min(14, 2 * Math.round((hand.v[i] - shade) / 2)))];
       } else if (gun.z[i]) {
-        let s = gun.s[i]; // and the hand's shadow falls on the gun, down and to the right; a dark line rounds it
-        for (const [a, b, d] of [
-          [-1, 0, 2],
+        let s = gun.s[i];
+        for (const [a, b, shade] of [
+          [-1, 0, 4],
+          [0, -1, 4],
+          [-1, -1, 4],
           [1, 0, 2],
-          [0, -1, 2],
           [0, 1, 2],
-          [-1, -1, 1],
-          [-2, -2, 1],
+          [-2, -2, 2],
         ]) {
           const j = at(a, b);
-          if (j >= 0 && held(j) && hand.z[j] < gun.z[i] && gun.z[i] - hand.z[j] < 0.09) {
-            s -= d * 2;
+          if (j < 0 || !held(j)) continue;
+          const gap = gun.z[i] - hand.z[j];
+          if (gap > 0 && gap < 0.09) {
+            // Contact keeps the material's shadow colour. Only a drawn outline reaches black.
+            if (s > 0) s = Math.max(2, s - shade);
             break;
           }
         }
@@ -147,6 +160,18 @@ function stack(gun, hand, skin, coat, { R, T, offset = 0 }, w = 192, h = 108, st
           e = [(x + 0.5 - CX) * q - T[0], (CY + offset - y - 0.5) * q - T[1], gun.z[i] - T[2]],
           g = [0, 1, 2].map((j) => R[0][j] * e[0] + R[1][j] * e[1] + R[2][j] * e[2]);
         s = Math.max(0, 2 * Math.round(s / 2));
+        // Compare outer edges only. Leave seams, glass, the hand and contact shadows alone.
+        // Along the silhouette recover the nearest painted face's tone in the same material.
+        if (outline !== 'dark' && !s && !gun.s[i] && (k === 0 || k === 1 || k === 4)) {
+          let edge = false,
+            tone = 0;
+          for (const j of [at(-1, 0), at(1, 0), at(0, -1), at(0, 1)]) {
+            if (j < 0) continue;
+            if (empty(j) && !shut[j]) edge = true;
+            if (!held(j) && gun.z[j] && gun.k[j] === k) tone = Math.max(tone, gun.s[j]);
+          }
+          if (edge) s = outline === 'soft' ? 4 : Math.max(6, Math.min(10, tone));
+        }
         c = (gun.own[i] ? coat.optics || FACTORY : coat).shade(k, s, g, x, y, step);
         if (log && !gun.own[i] && coat.paint(k, s)) log.push(i, k, s, ...g);
       } else if (shut[i]) c = coat.finish[1][0];
@@ -163,7 +188,7 @@ function lit(px, gun, hand, at, which, w = 192, h = 108, photonic = false, blue 
     out = new Uint8ClampedArray(px),
     fire = which === 'fire',
     V = new Float32Array(N),
-    depth = hand && ((i) => hand.z[i]);
+    depth = hand && hand.z;
   for (let i = 0; i < N; i++) {
     if (!px[i * 4 + 3]) continue;
     if (px[i * 4 + 3] < 255) {
@@ -171,61 +196,78 @@ function lit(px, gun, hand, at, which, w = 192, h = 108, photonic = false, blue 
       continue;
     }
     let v;
-    if (hand && hand.z[i] > 0 && (!gun.z[i] || hand.z[i] < gun.z[i])) {
-      const z = depth(i),
-        side = (a, b) => {
-          const p = a >= 0 && a < N && Math.abs(depth(a) - z) < 0.02 && depth(a) ? depth(a) : z,
-            q = b >= 0 && b < N && Math.abs(depth(b) - z) < 0.02 && depth(b) ? depth(b) : z;
-          return (q - p) / 2;
-        },
+    const palm = hand && hand.z[i] > 0 && (!gun.z[i] || hand.z[i] < gun.z[i]);
+    if (palm) {
+      // Use a one-sided slope at a silhouette. A different finger across a depth step
+      // must not tip this one into the light.
+      const z = depth[i],
+        x = i % w,
         u = z / F,
-        nx = side(i - 1, i + 1) / u,
-        ny = -side(i - w, i + w) / u,
-        l = Math.hypot(nx, ny, 1),
-        n = [nx / l, ny / l, -1 / l];
+        slope = (a, b) => {
+          const p = depth[a],
+            q = depth[b],
+            left = Math.abs(p - z) < 0.013,
+            right = Math.abs(q - z) < 0.013;
+          return ((right ? q - z : 0) + (left ? z - p : 0)) / ((left && right ? 2 : 1) * u);
+        },
+        nx = slope(x ? i - 1 : -1, x < w - 1 ? i + 1 : -1),
+        ny = slope(i + w < N ? i + w : -1, i - w),
+        len = Math.hypot(nx, ny, 1);
       if (fire) {
-        const p = [((i % w) + 0.5 - CX) * u, (CY - ((i / w) | 0) - 0.5) * u, z],
-          d = [at[0] - p[0], at[1] - p[1], at[2] - p[2]],
-          r = Math.hypot(...d);
-        v = (Math.max(0, (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) / r) * 0.85 + 0.25) / (1 + r * r * 5);
-      } else v = Math.max(0, n[1] * 0.95 - n[0] * 0.12 - n[2] * 0.3) * 0.8;
-    } else if (gun.z[i]) v = gun.s[i] ? (fire ? gun.l[i] >> 4 : gun.l[i] & 15) / 15 : 0;
-    else v = i < w ? 0 : V[i - w]; // a closed sliver is lit as what it runs down from
-    if (photonic || blue) {
-      // The baked lighting encodes surface orientation. Attenuate it from the
-      // installed emitter and catch the forward-facing bevels.
-      const palm = hand && hand.z[i] > 0 && (!gun.z[i] || hand.z[i] < gun.z[i]);
-      const z = palm ? hand.z[i] : gun.z[i],
-        x = (((i % w) + 0.5 - CX) * z) / F,
-        y = ((CY - ((i / w) | 0) - 0.5) * z) / F;
-      const r = Math.hypot(at[0] - x, at[1] - y, at[2] - z);
-      const edge = !palm && (gun.s[i] >= 8 || gun.k[i] === 8);
-      if (!palm && (gun.k[i] === 5 || gun.k[i] === 9)) v = 0;
-      else if (z > 0) v = (v * (palm ? 0.32 : 0.93) + (edge ? 0.165 : 0.028)) / (1 + 3.4 * r * r);
-      if (photonic && !palm && gun.k[i] === 3 && gun.s[i] >= 5) v = Math.max(v, 0.21);
-    }
+        const dx = at[0] - (x + 0.5 - CX) * u,
+          dy = at[1] - (CY - ((i / w) | 0) - 0.5) * u,
+          dz = at[2] - z,
+          r = Math.max(0.001, Math.hypot(dx, dy, dz)),
+          facing = Math.max(0, (nx * dx + ny * dy - dz) / (len * r));
+        // One falloff, including coloured emitters. Keep the reflected light on skin modest.
+        v = (0.17 + 0.42 * facing) / (1 + 5 * r * r);
+      } else v = 0.48 * Math.max(0, (ny * 0.95 - nx * 0.12 + 0.3) / len);
+    } else if (gun.z[i]) {
+      const k = gun.k[i],
+        s = gun.s[i];
+      // Glass is composited only once. Lit inserts and the aiming bead have their own light.
+      if (!s || k === 5 || k === 6 || k === 9) continue;
+      v = (fire ? gun.l[i] >> 4 : gun.l[i] & 15) / 15;
+      if (photonic || blue) {
+        const z = gun.z[i],
+          u = z / F,
+          x = ((i % w) + 0.5 - CX) * u,
+          y = (CY - ((i / w) | 0) - 0.5) * u,
+          r = Math.hypot(at[0] - x, at[1] - y, at[2] - z);
+        // The installed emitter catches bevels near the muzzle, never the dark seams.
+        v = (v + (s >= 8 || k === 8 ? 0.14 : 0.025)) / (1 + 3.4 * r * r);
+        if (photonic && k === 3 && s >= 5) v = Math.max(v, 0.17);
+      }
+      // Rubber takes diffuse light. Polished copper and brass throw a sharper glint.
+      v *= k === 4 ? 0.48 : k === 2 || k === 8 ? 1.17 : k === 1 ? 0.88 : 1;
+    } else v = i < w ? 0 : V[i - w]; // a closed sliver is lit as what it runs down from
     V[i] = v;
-    shine(px, out, i, v, fire, photonic, blue);
+    shine(px, out, i, V[i], fire, photonic, blue);
   }
   out.v = V;
   return out;
 }
 // A pixel under so much of a light, in four flat bands, as all its shading is.
 function shine(px, out, i, v, fire, photonic = false, blue = false) {
-  v = Math.round(Math.min(1, v * (fire ? 3.4 : 1.25)) * 4) / 4;
-  const full = Math.min(1, Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]) / 80); // the dark lines stay dark
-  for (let c = 0; c < 3; c++) {
-    const b = px[i * 4 + c];
-    out[i * 4 + c] =
+  const j = i * 4,
+    band = Math.round(Math.min(1, v * (fire ? 3.4 : 1.25)) * 4) / 4,
+    peak = Math.max(px[j], px[j + 1], px[j + 2]),
+    strength = band * Math.min(1, Math.max(0, (peak - 16) / 104)),
+    tint =
       photonic === 'jade'
-        ? b * (1 + v * [0.04, 0.55, 0.29][c]) + [6, 74, 35][c] * v * full
+        ? [0.065, 0.67, 0.32]
         : photonic
-          ? b * (1 + v * [0.67, 0.105, 0.08][c]) + [109, 12, 10][c] * v * full
+          ? [0.74, 0.11, 0.08]
           : blue
-            ? b * (1 + v * [0.1, 0.36, 0.62][c]) + [7, 31, 64][c] * v * full
+            ? [0.08, 0.38, 0.68]
             : fire
-              ? b * (1 + v * [0.5, 0.27, 0.05][c]) + [36, 19, 3][c] * v * full
-              : b * (1 + v * 0.75) + 20 * v * full;
+              ? [0.58, 0.29, 0.07]
+              : [0.42, 0.44, 0.48];
+  // Spend only a fraction of each channel's remaining headroom. A pale facet
+  // keeps its colour and stays distinct from the next step up, even at full flash.
+  for (let c = 0; c < 3; c++) {
+    const b = px[j + c];
+    out[j + c] = b + Math.max(0, 254 - b) * strength * tint[c];
   }
 }
 if (typeof module !== 'undefined') module.exports = { stack, lit };

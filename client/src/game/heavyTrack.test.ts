@@ -15,8 +15,9 @@ const voices = (track: HeavyTrack, run: Heard, last: Heard, names: string[] = []
 
 test('each thing the hands do has its sound, and no other path plays it', () => {
   const track = new HeavyTrack();
-  const names = ['flameStart', 'flameStop', 'flameEmpty', 'flameUnlatch', 'flameLatch', 'dryClick', 'packOn'];
-  const lobber = ['lobFire', 'lobTurn', 'lobUnlatch', 'lobLatch', 'packFill', 'packFilled'];
+  const names = ['flameStart', 'flameStop', 'flameEmpty', 'flameHandle', 'flameUnlatch', 'flameLatch', 'dryClick'];
+  const lobber = ['lobFire', 'lobTurn', 'lobHandle', 'lobUnlatch', 'lobLatch', 'lobClick', 'lobFuse'];
+  names.push('packOn', 'packFill', 'packFilled');
   const said = voices(track, when(1), when(0.98), [...names, ...lobber]);
   assert.equal(said.length, names.length + lobber.length);
   assert.ok(said.every((voice) => STRIKE_SOUNDS.has(voice)));
@@ -29,7 +30,7 @@ test('the pack fills a weapon with that weapon’s own sound', () => {
     voices(new HeavyTrack(), when(1, { gun }), when(0.98, { gun }), ['packFill', 'packFilled']);
   assert.deepEqual(fills('Flamethrower'), ['flame.fill', 'flame.latch']);
   assert.deepEqual(fills('Lobber'), ['lobber.fill', 'lobber.latch']);
-  assert.deepEqual(fills('Gatling'), ['lobber.fill', 'lobber.latch']);
+  assert.deepEqual(fills('Gatling'), ['ordnance.fill', 'ordnance.filled']);
 });
 
 test('a long burn dies away louder than a touch of it', () => {

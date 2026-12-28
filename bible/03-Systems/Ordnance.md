@@ -172,7 +172,9 @@ Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordn
   `ordnance_cels.cjs.in` draws each on a soldier, after those models. `ordnance_drawing.py` puts it in the soldier's
   own renderers, for the Gatling in `derive_field.py` and `derive_travel.py` and for the other two in
   `ordnance_soldier.py`.
-- **The sounds** are on the sheet in the group "Ordnance weapons".
+- **The sounds** are on the sheet in the group "Ordnance weapons", from recordings of their own
+  ([[Every Gun and Ordnance Weapon Has Recorded Sounds of Its Own]]). A Lobber set to bounce or to burst clicks apart
+  from an empty one. A called vehicle's grenade and shell burst with a sound of theirs.
 
 ## The vehicles
 

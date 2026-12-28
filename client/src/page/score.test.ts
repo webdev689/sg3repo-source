@@ -166,10 +166,11 @@ test('each place plays its own music, crossfaded in time, and a fight lifts its 
   const incoming = siege.next!.gain.ramps[7]![0] / music('siege');
   assert.ok(Math.abs(outgoing ** 2 + incoming ** 2 - 1) < 1e-9);
   context.currentTime = 4.35;
+  score.guns(['gatling']);
+  await settle();
   score.fx('gatling');
   const shot = voices.at(-1)!;
-  assert.equal(shot.buffer?.file, 'freesound/gatling');
-  near(shot.next!.next!.gain.value, levelOf('gatling'));
+  assert.match(shot.buffer!.file, /^guns\/gatling\.fire/);
   const base = music('siege');
   assert.deepEqual(siege.next?.gain.targets.slice(-2), [
     [base * 1.18, shot.startTime],
@@ -577,24 +578,30 @@ test('a distant Dorset volley uses the same rifle, lower gain and independent co
   assert.equal(voices[2]?.buffer?.file, 'effects:magin');
 });
 
-/** A score whose kit has one take, for the Oracle's shot and its reload. */
+/** A score with the Oracle in play. */
 async function withOracle() {
-  const { audio, load, voices, context } = studio();
-  const header = new TextEncoder().encode(
-    JSON.stringify({
-      takes: { bolt: [0, 1] },
-      events: { reloadOracle0: [['bolt', 200, 1, 1]], fireOracle0: [['bolt', 0, 1, 1]] },
-    }),
-  );
-  const sheet = new ArrayBuffer(6 + header.length);
-  new DataView(sheet).setUint32(0, header.length, true);
-  new Uint8Array(sheet, 4).set(header);
-  Object.assign(context, { createBuffer: () => ({ getChannelData: () => new Float32Array(1) }) });
-  const score = new Score((name) => (name === 'mission/arms/cues' ? Promise.resolve(sheet) : load(name)));
+  const { audio, load, voices, context, files } = studio();
+  const score = new Score(load);
+  score.guns(['fireOracle0', 'reloadOracle0']);
   score.unlock(audio);
   await score.ready();
-  return { score, voices, context };
+  await settle();
+  return { score, voices, context, files };
 }
+
+test('the guns in play alone are fetched, once the page may sound, and heard at once', async () => {
+  const { score, voices, files } = await withOracle();
+  const guns = () => files.filter((name) => name.startsWith('guns/'));
+  assert.equal(guns().length, 6);
+  assert.ok(guns().every((name) => name.startsWith('guns/oracle.')));
+  score.guns(['fireRouge1']);
+  const fetched = guns().length;
+  assert.ok(fetched > 6);
+  await settle();
+  score.fx('fireRouge1');
+  assert.match(voices.at(-1)!.buffer!.file, /^guns\/rouge\./);
+  assert.equal(guns().length, fetched);
+});
 
 test("a gun's reload sounds until its next shot, and another commander's gun is heard apart, from its place", async () => {
   const { score, voices, context } = await withOracle();
@@ -614,19 +621,16 @@ test("a gun's reload sounds until its next shot, and another commander's gun is 
   assert.ok(reload!.stopTime);
   assert.equal(voices.length, before + 3, 'the same gun at the same time is heard in both hands');
   assert.equal(theirs!.stopTime, undefined);
-  // A gun with a recording of its own keeps to the same, and its reload is played as it was recorded.
-  score.fx('fireFurrow0', 0.6, 1, [30, -40]);
-  score.fx('fireFurrow0');
-  await settle();
-  assert.equal(voices.length, before + 5);
-  score.fx('reloadMarshal0', 0, 1, undefined, undefined, 1.5);
-  await settle();
+  // A quicker reload is no higher.
+  score.fx('reloadOracle0', 0, 1, undefined, undefined, 1.5);
+  assert.equal(voices.length, before + 4);
   assert.equal(voices.at(-1)!.playbackRate.value, 1);
   context.currentTime += 1;
-  const level = ({ next }: (typeof voices)[number]) => next!.next!.gain.value;
   score.fx('fireOracle0', 0, 0.5);
   await settle();
-  assert.ok(Math.abs(level(voices.at(-1)!) - level(voices[before + 2]!) / 2) < 1e-9, 'half as loud');
+  // Its takes are within a fifth of a decibel of each other.
+  const [half, whole] = [voices.at(-1)!, voices[before + 2]!].map(({ next }) => next!.next!.gain.value);
+  assert.ok(Math.abs((2 * half!) / whole! - 1) < 0.04, 'half as loud');
 });
 
 test("a friend's reload plays on whoever else fires, and the player's own stops once it is broken off", async () => {

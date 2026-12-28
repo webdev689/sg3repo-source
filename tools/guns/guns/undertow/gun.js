@@ -3,20 +3,21 @@
 const { dot, optic, silencer, brake } = require('../../kit/jovian-sights.js');
 const { ready, moves } = require('./moves.js');
 
+// Pinch the exposed cap from above. Keep the contact plate underneath clear of the palm.
 const clasp = (gap) => ({
   gap,
-  across: 1,
+  overhand: true,
   mid: [0, 0, 0],
-  span: [-0.003, 0.003],
+  span: [0, 0.001],
   thumb: 0.026,
-  move: { along: 0, round: 0, twist: 6, off: -1, arm: 6, fingers: 1 },
+  move: { along: 0, round: -10, twist: 5, off: -1, arm: 35, fingers: 1 },
 });
 module.exports = {
   name: 'Undertow',
   variant: 8,
   pistol: true,
   ready,
-  eye: [0, 0.058, -0.198],
+  eye: [0, 0.071, -0.198],
   port: [-0.026, 0.012, 0.264],
   tips: { Basic: 0.424, Silencer: 0.94, 'Muzzle brake': 0.755 },
   fittings: { dot, optic, silencer, brake },

@@ -31,7 +31,8 @@ import type { Moment, Told } from './moments.ts';
 import { wielded } from './wield.ts';
 
 /** A command told to the score: a moment's, or one of the game's own trackers'. */
-export type Said = Told | Extract<ScoreCommand, { kind: 'fx' | 'held' | 'planet' | 'survey' | 'panthers' | 'strike' }>;
+export type Said =
+  Told | Extract<ScoreCommand, { kind: 'fx' | 'held' | 'planet' | 'survey' | 'panthers' | 'strike' | 'guns' }>;
 /** The survey shot's length, seconds, and the game's frames a second, at which it follows the camera. */
 const [SURVEY, FRAMES] = [21, 60];
 
@@ -69,6 +70,8 @@ export function tell(score: Score, audio: BaseAudioContext, command: Said): void
       return score.held(command.sounds);
     case 'strike':
       return score.strike(command.sound);
+    case 'guns':
+      return score.guns(command.names);
   }
 }
 

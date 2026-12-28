@@ -1,5 +1,6 @@
 // An ordnance weapon as a mission has it, for the bench: its link opens, it is taken and fired, it is empty, it is
 // loaded again, and the Ordnance Pack goes on and fills it.
+import { GunTrack } from '../../client/src/game/gunTrack.ts';
 import { HeldTrack } from '../../client/src/game/heldTrack.ts';
 import { StrikeTrack } from '../../client/src/game/strikeTrack.ts';
 import { PIECE } from '../../client/src/mission/ordnance/clock.ts';
@@ -32,6 +33,7 @@ const said: Readonly<Record<Weapon, readonly (readonly [number, MissionEvent])[]
     [9, says('flameStart')],
     [10, says('flameEmpty')],
     [10.5, says('dryClick')],
+    [RELOADS, says('flameHandle')],
     [RELOADS + 0.64, says('flameUnlatch')],
     [RELOADS + 1.9, says('flameLatch')],
     ...after.map(([when, name]) => [when, says(name)] as const),
@@ -44,7 +46,9 @@ const said: Readonly<Record<Weapon, readonly (readonly [number, MissionEvent])[]
       ...(nth === 3 ? [[4.9 + nth * 1.4, shows('lobThump', 0, -16)] as const] : []),
       [5 + nth * 1.4 + (nth > 1 ? 1 : 0), shows('lob', 0, -18)] as const,
     ]),
-    [10.6, says('dryClick')],
+    [9.8, says('lobFuse')],
+    [10.6, says('lobClick')],
+    [RELOADS, says('lobHandle')],
     [RELOADS + 0.64, says('lobUnlatch')],
     [RELOADS + 1.9, says('lobLatch')],
     ...after.map(([when, name]) => [when, says(name)] as const),
@@ -56,7 +60,7 @@ export function wielded(gun: Weapon, seconds: number): [number, Said][] {
   const told: [number, Said][] = [];
   let t = 0;
   const send = (command: ScoreCommand) => told.push([t, command as Said]);
-  const [strikes, held] = [new StrikeTrack(send), new HeldTrack(send)];
+  const [strikes, held, arms] = [new StrikeTrack(send), new HeldTrack(send), new GunTrack()];
   const place = { x: 1, z: -2, near: false };
   const slot = PIECE[gun === 'Lobber' ? 'lobber' : 'flamethrower'];
   const burning = [
@@ -80,6 +84,7 @@ export function wielded(gun: Weapon, seconds: number): [number, Said][] {
         ...(t >= PACKS - 1 && t < PACKS + 1.7 ? [{ slot: PIECE.pack, born: PACKS, ...place }] : []),
       ],
     } as unknown as Parameters<StrikeTrack['heard']>[0];
+    arms.follow(state, send);
     strikes.heard(state, events);
     held.follow({ ...state, step: 'operation', age: t });
   }

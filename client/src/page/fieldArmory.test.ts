@@ -10,9 +10,9 @@ import { drawStarfarer } from './starfarerArt.ts';
 import { campaignWeapon } from './weaponInspection.ts';
 
 const stage = process.env['STARGRIM_REFERENCE'];
-test('handguns are iron only, Rouge and the three long scopes keep distinct glass', () => {
+test('stock handguns project a sight, Rouge and the three long scopes keep distinct glass', () => {
   for (const gun of ['Carmine', 'Undertow', 'Equinox', 'Marshal'])
-    for (const variant of [8, 9]) assert.deepEqual(sightLabels(gun, variant), ['Irons']);
+    for (const variant of [8, 9]) assert.deepEqual(sightLabels(gun, variant), ['Projected sight']);
   assert.equal(sightLabels('Rouge', 4).length, 3);
   for (const weapon of ['Solstice', 'Oracle']) assert.equal(sightLabels(weapon, 5).length, 4);
   assert.deepEqual(sightLabels('Longwatch', 5), ['2.25× sniper', 'Red dot', '2× prism']);
@@ -23,7 +23,7 @@ test('the authored sounds keep the interval and pan of each layer and discard a 
     JSON.stringify({
       takes: { a: [0, 2] },
       events: {
-        fireMarshal0: [
+        bladeLight1Dorset: [
           ['a', 0, 1, 1],
           ['a', 70, 0.5, 0.9, 0.25],
         ],
@@ -43,7 +43,7 @@ test('the authored sounds keep the interval and pan of each layer and discard a 
     kit.play(
       audio,
       load,
-      'fireMarshal0',
+      'bladeLight1Dorset',
       2,
       0,
       () => current,
@@ -57,26 +57,19 @@ test('the authored sounds keep the interval and pan of each layer and discard a 
     [2, 0, 1, 1],
     [2.07, 0.25, 0.5, 0.9],
   ]);
-  assert.equal(armoryEvent('bladeLight2Saturnian'), true);
-  assert.equal(armoryEvent('dorsetReload'), false);
+  for (const name of ['bladeLight2Saturnian', 'fireSickleHigh', 'reloadBarrageBurst', 'gatlingCoast', 'reloadGatling'])
+    assert.equal(armoryEvent(name), true, name);
+  for (const name of ['dorsetReload', 'reloadDorset', 'fire.catch']) assert.equal(armoryEvent(name), false, name);
 });
 
-test('all fitted models have matching R5 icons and sound cues', { skip: !stage }, () => {
+test('all fitted models have matching R5 icons', { skip: !stage }, () => {
   const book = JSON.parse(readFileSync(resolve(stage!, ART['mission/arms/catalog'][0]), 'utf8')) as Catalog;
-  const sounds = readFileSync(resolve(stage!, ART['mission/arms/cues'][0]));
-  const { events } = JSON.parse(sounds.subarray(4, 4 + sounds.readUInt32LE()).toString()) as {
-    events: Record<string, unknown[]>;
-  };
   const icons = new Set<string>();
   let current: ArmoryChoice = { foundry: 'Crimson', variant: 0, sight: 0 };
   for (let i = 0; i < 4; i++) {
     for (let j = 0; j < 5; j++) {
       const gun = book.founders[current.foundry].arms[j]!;
-      for (const bit of [0, 1]) {
-        for (const event of ['fire' + gun + bit, 'reload' + gun + bit]) {
-          assert.ok(events[event]?.length);
-          assert.ok(armoryEvent(event));
-        }
+      for (let bit = 0; bit < 2; bit++) {
         for (const label of sightLabels(gun, current.variant)) {
           const sprite = picture(book, gun, current.sight);
           assert.notEqual(sprite, 'none');
@@ -102,31 +95,19 @@ test('all fitted models have matching R5 icons and sound cues', { skip: !stage }
           for (const feed of foundry === 'Crimson' ? '0' : '012')
             assert.ok(book.fits![`${weapon}/${sight}${rail}${feed}`], weapon + sight + rail + feed);
   assert.equal(icons.size, 54);
-  assert.equal(Object.keys(events).length, 120);
-  for (const event of Object.keys(events)) assert.ok(armoryEvent(event), event);
 });
 
-test("the owner's picks play for the Dorset guns' parts and the blades, and the rest keep the kit's takes", () => {
-  for (const kept of ['Sentry', 'Barrage', 'Marshal-swing', 'heavyCrimson', 'light1Jovian', 'Furrow', 'Claret-vent'])
-    assert.equal(pickFor(kept), undefined, kept);
-  assert.equal(pickFor('Longwatch'), 'freesound/shot.Longwatch');
-  assert.equal(pickFor('Sentry-release'), 'freesound/reload.magOut');
-  assert.equal(pickFor('Sentry-clear'), '');
-  assert.equal(pickFor('Marshal-loader'), 'freesound/reload.loader');
+test("the owner's picks play for the parts of the blades' sounds they are for, and the rest keep the kit's", () => {
+  for (const kept of ['Sentry', 'heavyCrimson', 'light1Jovian']) assert.equal(pickFor(kept), undefined, kept);
   for (const maker of ['Crimson', 'Jovian', 'Saturnian', 'Dorset'])
     assert.equal(pickFor('shard' + maker), 'freesound/blade.impact');
 });
 
-/** A Longwatch whose shot has a pick, which `load` fetches, heard as the buffer and the speed of each take. `more` is
- *  what its clock has besides. */
-function longwatch(load: () => Promise<ArrayBuffer>, more: object = {}) {
-  const takes = { Longwatch: [0, 1], 'Longwatch-clear': [0, 1] };
-  const events = {
-    fireLongwatch0: [
-      ['Longwatch', 0, 0.8, 1.2],
-      ['Longwatch-clear', 90, 1, 1],
-    ],
-  };
+/** A Dorset blade whose draw has a pick, which `load` fetches, heard as the buffer and the speed of each take. `more`
+ *  is what its clock has besides. */
+function blade(load: () => Promise<ArrayBuffer>, more: object = {}) {
+  const takes = { drawDorset: [0, 1] };
+  const events = { bladeDrawDorset: [['drawDorset', 0, 0.8, 1.2]] };
   const header = new TextEncoder().encode(JSON.stringify({ takes, events }));
   const sheet = new ArrayBuffer(6 + header.length);
   new DataView(sheet).setUint32(0, header.length, true);
@@ -140,17 +121,17 @@ function longwatch(load: () => Promise<ArrayBuffer>, more: object = {}) {
   } as unknown as BaseAudioContext;
   const kit = new ArmorySound();
   const heard: unknown[] = [];
-  const fire = () =>
+  const draw = () =>
     kit.play(
       audio,
       (name) => (name === 'mission/arms/cues' ? Promise.resolve(sheet.slice(0)) : load()),
-      'fireLongwatch0',
+      'bladeDrawDorset',
       1,
       0,
       () => true,
       (sample) => heard.push([sample.buffer, sample.rate]),
     );
-  return { fire, heard, pick, own };
+  return { draw, heard, pick, own };
 }
 
 test('a pick plays at its own pitch once decoded, and one that fails is asked for again only after a while', async ({
@@ -159,41 +140,41 @@ test('a pick plays at its own pitch once decoded, and one that fails is asked fo
   mock.timers.enable({ apis: ['setTimeout'] });
   let [asks, offline] = [0, true];
   const load = () => (asks++, offline ? Promise.reject(Error('offline')) : Promise.resolve(new ArrayBuffer(1)));
-  const { fire, heard, pick, own } = longwatch(load);
-  for (let shot = 0; shot < 6; shot++) await fire();
-  assert.deepEqual(heard.splice(0), Array(6).fill([own, 1.2]), "each shot is the kit's take meanwhile");
+  const { draw, heard, pick, own } = blade(load);
+  for (let stroke = 0; stroke < 6; stroke++) await draw();
+  assert.deepEqual(heard.splice(0), Array(6).fill([own, 1.2]), "each is the kit's take meanwhile");
   assert.equal(asks, 1);
   offline = false;
   mock.timers.tick(10_000);
-  await fire();
+  await draw();
   assert.deepEqual([heard, asks], [[[pick, 1]], 2]);
 });
 
-test("a pick that is late leaves each shot the kit's take, and is asked for once", async () => {
+test("a pick that is late leaves each stroke the kit's take, and is asked for once", async () => {
   let asks = 0;
   let arrive = (_bytes: ArrayBuffer) => {};
   const load = () => {
     asks++;
     return new Promise<ArrayBuffer>((resolve) => (arrive = resolve));
   };
-  const { fire, heard, pick, own } = longwatch(load);
-  await fire();
-  await fire();
+  const { draw, heard, pick, own } = blade(load);
+  await draw();
+  await draw();
   assert.deepEqual(heard, [
     [own, 1.2],
     [own, 1.2],
   ]);
   assert.equal(asks, 1);
   arrive(new ArrayBuffer(1));
-  await fire();
+  await draw();
   assert.deepEqual(heard[2], [pick, 1]);
   assert.equal(asks, 1);
 });
 
-test('on an offline clock, which waits, a shot is always its pick', async () => {
+test('on an offline clock, which waits, a stroke is always its pick', async () => {
   const slow = () => new Promise<ArrayBuffer>((resolve) => setTimeout(() => resolve(new ArrayBuffer(1)), 60));
-  const { fire, heard, pick } = longwatch(slow, { startRendering: () => {} });
-  await fire();
+  const { draw, heard, pick } = blade(slow, { startRendering: () => {} });
+  await draw();
   assert.deepEqual(heard, [[pick, 1]]);
 });
 

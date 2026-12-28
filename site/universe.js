@@ -325,12 +325,20 @@ const teams = [
     2,
     'Mercury & Venus',
     'Projectiles',
-    'Bulwark',
+    'Sentry',
     'Trust no one. Defend everything.',
     'Dorset troops guarded the old colonies. Today the descendants of Commander Elise Voss keep those forces close, defending the Consortium’s independence under a single military command.',
     '#c3a2ff',
     '125,78,175',
   ],
+];
+const rifles = ['crimsonRifle', 'jovianRifle', 'saturnRifle', 'dorsetRifle'];
+const rangeTimes = [123.067, 131.267, 139.5, 147.667];
+const tactics = [
+  'Crimson sends two sections after one flag. Watch for the second group.',
+  'Jovian troops go around the front. Keep an eye on your flanks.',
+  'Saturnian troops reinforce a flag that comes under attack.',
+  'Dorset sends troops to investigate when a patrol reports a crossing.',
 ];
 options(
   '#teams',
@@ -346,16 +354,23 @@ options(
       motto +
       '”</blockquote><p>' +
       bio +
+      '</p><p class="tactic"><strong>Conquest</strong> ' +
+      tactics[i] +
       '</p><dl><div><dt>Origin</dt><dd>' +
       origin +
       '</dd></div><div><dt>Weapon tech</dt><dd>' +
       tech +
-      '</dd></div><div><dt>Shown</dt><dd>' +
+      '</dd></div><div><dt>Carbine</dt><dd>' +
       weapon +
       '</dd></div></dl>';
     $('#factions').style.setProperty('--team', hue);
     $('#factions').style.setProperty('--rgb', rgb);
-    soldier.setAttribute('aria-label', name + ' soldier with ' + weapon);
+    soldier.setAttribute('aria-label', name + ' soldier');
+    $('#rifleImage').src = assets[rifles[i]][2];
+    $('#rifleImage').alt = $('#rifleName').textContent = weapon;
+    $('#rifleStill').setAttribute('aria-label', 'Expand ' + weapon);
+    $('#rifleStill').onclick = () => display(rifles, i);
+    tourButton($('#compareRifle'), rangeTimes[i], 'Watch ' + weapon);
     animate();
   },
 );

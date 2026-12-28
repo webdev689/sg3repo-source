@@ -18,16 +18,20 @@ const HANDS: Readonly<Record<string, Omit<StrikeSound, 'far' | 'pan'>>> = {
   flameStart: { voice: 'flame.start', gap: 0.25 },
   flameStop: { voice: 'flame.stop' },
   flameEmpty: { voice: 'flame.empty' },
+  flameHandle: { voice: 'flame.handle' },
   flameUnlatch: { voice: 'flame.unlatch' },
   flameLatch: { voice: 'flame.latch' },
   lobFire: { voice: 'lobber.fire' },
   lobTurn: { voice: 'lobber.turn', gain: 0.9 },
+  lobHandle: { voice: 'lobber.handle' },
   lobUnlatch: { voice: 'lobber.unlatch' },
   lobLatch: { voice: 'lobber.latch' },
+  lobClick: { voice: 'lobber.click', gap: 0.25 },
+  lobFuse: { voice: 'lobber.fuse', gain: 1.2, gap: 0.05 },
   dryClick: { voice: 'ordnance.click', gap: 0.25 },
   packOn: { voice: 'ordnance.pack' },
-  packFill: { voice: 'lobber.fill' },
-  packFilled: { voice: 'lobber.latch', gain: 0.6, rate: 1.15 },
+  packFill: { voice: 'ordnance.fill' },
+  packFilled: { voice: 'ordnance.filled', gain: 0.6, rate: 1.15 },
 };
 /** Whether the rules' sound `name` is one of these, which no other path plays. */
 export const inHands = (name: string): boolean => Object.hasOwn(HANDS, name);
@@ -50,7 +54,7 @@ export class HeavyTrack {
     for (const event of events) {
       const sound = event.kind === 'fx' ? HANDS[event.name] : undefined;
       if (event.kind !== 'fx' || !sound) continue;
-      if (!event.at) said.push({ far: 0, pan: 0, ...sound, ...this.own(sound.voice, run, last) });
+      if (!event.at) said.push({ far: 0, pan: 0, ...sound, ...this.own(sound.voice, run) });
       else {
         // Another commander's hands are heard from where they stand.
         const [x, z] = event.at;
@@ -71,18 +75,17 @@ export class HeavyTrack {
   }
 
   /** What the state of the weapon makes of a sound. */
-  private own(voice: string, run: HeavyRun, last: HeavyRun): Partial<StrikeSound> {
+  private own(voice: string, run: HeavyRun): Partial<StrikeSound> {
     if (voice === 'flame.stop') return { gain: 0.55 + 0.45 * Math.min(1, this.heat * 2) };
-    // The same click, a little louder, says that the fuse was changed.
-    if (voice === 'ordnance.click') return run.heavy?.bounce === last.heavy?.bounce ? {} : { gain: 1.2, gap: 0.05 };
     return { voice: voiceFor(voice, run.gun) };
   }
 }
 
 /** The voice of what the hands do to any ordnance weapon, for the one they hold. */
 function voiceFor(voice: string, gun: HeavyRun['gun']): string {
-  if (gun !== 'Flamethrower') return voice;
-  return { 'lobber.fill': 'flame.fill', 'lobber.latch': 'flame.latch' }[voice] ?? voice;
+  const weapon = gun === 'Flamethrower' ? 'flame' : gun === 'Lobber' ? 'lobber' : undefined;
+  if (!weapon) return voice;
+  return { 'ordnance.fill': `${weapon}.fill`, 'ordnance.filled': `${weapon}.latch` }[voice] ?? voice;
 }
 
 /** When, in a change of tank, the old one is off and the new one home, and how long the pilot light takes to catch. */

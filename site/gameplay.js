@@ -1,6 +1,15 @@
 'use strict';
 // Mission briefings
 const assets = {
+  crew: ['Your Starfarer', 'Game tour', 'film/crew-r1.jpg'],
+  defense: ['Cold Harbor', 'Game tour', 'film/defense-r1.jpg'],
+  frontline: ['Black Lens', 'Game tour', 'film/front-r1.jpg'],
+  support: ['Gatling', 'Game tour', 'film/support-r1.jpg'],
+  carry: ['Extraction', 'Game tour', 'film/return-r1.jpg'],
+  crimsonRifle: ['Claret', 'Crimson Foundry', 'film/crimson-r1.jpg'],
+  jovianRifle: ['Horizon', 'Jovian Syndicate', 'film/jovian-r1.jpg'],
+  saturnRifle: ['Furrow', 'Saturnian Collective', 'film/saturn-r1.jpg'],
+  dorsetRifle: ['Sentry', 'Dorset Consortium', 'film/dorset-r1.jpg'],
   trailer: ['Hold the Signal', 'Official trailer', 'film/hold-the-signal.mp4', 'film/hold-the-signal.jpg', '1:00'],
   orbit: ['Above Raum', 'Cinematic render', 'film/orbit.jpg'],
   recruit: ['Sol Court', 'In-game capture', 'film/recruit.jpg'],
@@ -43,7 +52,7 @@ const assets = {
   spur: ['The Orion Spur', 'Key art', 'art/The-Orion-Spur-1920x1080.png'],
   city: ['Raum from above', 'Key art', 'art/Raum-City-1920x1080.png'],
 };
-// Full playback, the gallery and chapter previews share the same cut.
+// Hold the Signal keeps its original trailer chapters.
 const scenes = [
   [0, 'Raum', 'orbit'],
   [12, 'Sol Court', 'recruit'],
@@ -52,6 +61,27 @@ const scenes = [
   [40, 'Extraction', 'ring'],
   [52, 'Stargrim'],
 ];
+const filmTable = new Map((window.stargrimFilms || []).map((film) => [film.id, film]));
+function stamp(seconds) {
+  return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+}
+for (const { id, title, kind, src, poster, seconds } of filmTable.values()) {
+  assets[id] = [title, kind, src, poster, stamp(seconds)];
+}
+// Bound previews to the actual edits in the tour. They never play past the selected scene.
+const excerpts = [
+  [35.8, 51.8],
+  [92.5, 108.9],
+  [173.067, 191.267],
+  [191.267, 210.267],
+  [230.467, 248.167],
+];
+const tour = filmTable.get('ship');
+function tourButton(button, time, label) {
+  button.hidden = !tour;
+  button.innerHTML = icon('play') + label + ' <span>' + stamp(time) + '</span>';
+  button.onclick = () => display(['ship'], 0, time);
+}
 const missions = $$('#chapters details'),
   shot = $('#gameImage img'),
   preview = $('#gameClip'),
@@ -64,7 +94,7 @@ function updateClip() {
   const play = preview.paused;
   const text = play ? (complete ? 'Replay scene' : preview.hidden ? 'Play scene' : 'Resume scene') : 'Pause scene';
   clipButton.innerHTML = icon(play ? 'play' : 'pause') + text;
-  clipButton.setAttribute('aria-label', text + ' · ' + scenes[scene][1]);
+  clipButton.setAttribute('aria-label', text + ' · ' + assets[missions[scene].dataset.img][0]);
 }
 function restoreStill() {
   preview.pause();
@@ -74,8 +104,8 @@ function restoreStill() {
   updateClip();
 }
 function showProgress() {
-  const start = scenes[scene][0],
-    stop = scenes[scene + 1][0];
+  const [start, stop] = excerpts[scene];
+  if (preview.hidden) return;
   if (preview.currentTime >= stop) {
     complete = true;
     restoreStill();
@@ -94,6 +124,10 @@ function stopTracking() {
   frameRequest = undefined;
 }
 preview.addEventListener('playing', () => {
+  if (preview.paused || document.hidden || $('dialog[open]')) {
+    preview.pause();
+    return;
+  }
   stopTracking();
   preview.hidden = false;
   clipFrame.classList.add('showClip');
@@ -110,10 +144,10 @@ clipButton.onclick = async () => {
     return;
   }
   const selectedScene = scene;
-  if (!preview.getAttribute('src')) preview.src = assets.trailer[2];
-  preview.setAttribute('aria-label', scenes[scene][1] + ' · silent trailer scene');
+  if (!preview.getAttribute('src')) preview.src = tour.src;
+  preview.setAttribute('aria-label', assets[missions[scene].dataset.img][0] + ' · silent gameplay scene');
   preview.muted = true;
-  if (preview.hidden) preview.currentTime = scenes[scene][0];
+  if (preview.hidden) preview.currentTime = excerpts[scene][0];
   complete = false;
   try {
     await preview.play();
@@ -126,6 +160,8 @@ clipButton.onclick = async () => {
     }
   }
 };
+clipButton.hidden = !tour;
+tourButton($('#watchFrom'), excerpts[scene][0], 'Watch with sound');
 updateClip();
 onView(clipFrame, (visible) => {
   if (!visible) preview.pause();
@@ -146,6 +182,7 @@ missions.forEach(
       if (chapter.open) return;
       missions.forEach((el) => (el.open = el === chapter));
       scene = i;
+      tourButton($('#watchFrom'), excerpts[scene][0], 'Watch with sound');
       complete = false;
       restoreStill();
       const asset = assets[chapter.dataset.img];

@@ -445,14 +445,14 @@ dialog::backdrop {
   text-transform: uppercase;
   min-height: 35px;
 }
-#reels button:not(#replay) {
+#reels button {
   position: relative;
   flex-direction: column;
   align-items: flex-start;
   gap: 3px;
   padding-bottom: 6px;
   flex: 1;
-  min-width: max-content;
+  min-width: 0;
 }
 #reels small {
   font: var(--label);
@@ -462,8 +462,8 @@ dialog::backdrop {
 #reels button[aria-current] {
   color: var(--bright);
 }
-#reels button:not(#replay):before,
-#reels button:not(#replay):after {
+#reels button:before,
+#reels button:after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -472,7 +472,7 @@ dialog::backdrop {
   height: 2px;
   background: var(--rule);
 }
-#reels button:not(#replay):after {
+#reels button:after {
   background: var(--orange);
   transform-origin: left;
   transform: scaleX(var(--watched, 0));
@@ -1196,5 +1196,268 @@ dialog .toast {
 @media (max-height: 565px) {
   .settings-nav {
     overflow-y: auto;
+  }
+}
+
+/* The bindings use the same device choices as the game's Controls page. */
+.binding-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+#setbody .binding-filters .devices {
+  position: static;
+  margin: 0;
+}
+.binding-filters .selectbox {
+  height: 43px;
+}
+.binding-filters select {
+  font-size: 0.94rem;
+}
+@media (max-width: 465px) {
+  #setbody .binding-filters .devices,
+  .binding-filters .selectbox,
+  .binding-filters select {
+    width: 100%;
+  }
+  #setbody .binding-filters .devices button {
+    min-height: 43px;
+  }
+}
+@media (max-height: 510px) {
+  #setbody .devices {
+    position: static;
+  }
+}
+
+/* The playlist scrolls independently. The chapter strip stays with the film. */
+#theater {
+  --playlist: clamp(275px, 23vw, 380px);
+  width: min(95vw, 1680px, calc(155dvh - 240px + var(--playlist)));
+  overflow: hidden;
+}
+#replay {
+  margin-left: auto;
+}
+#film-title {
+  line-height: 1.2;
+}
+#screening {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--playlist);
+  min-height: 0;
+  overflow-y: auto;
+}
+.screen {
+  min-width: 0;
+  position: relative;
+  container-type: inline-size;
+  flex: none;
+}
+#film-list {
+  border-left: 1px solid var(--rule);
+  overflow: auto;
+  height: 0;
+  min-height: 100%;
+  background: #0b1016c9;
+}
+#film-list button {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr);
+  gap: 3px 14px;
+  padding: 17px 16px;
+  outline-offset: -3px;
+  border-bottom: 1px solid var(--rule);
+}
+#film-list button:hover {
+  background-color: #ffffff0a;
+}
+#film-list button[aria-current] {
+  background: linear-gradient(90deg, #ff653522, #ff633008);
+  box-shadow: inset 3px 0 var(--signal);
+  color: var(--bright);
+}
+#film-list button img {
+  width: 100%;
+  aspect-ratio: 1.65;
+  object-fit: cover;
+}
+#film-list b {
+  font: var(--compact);
+  font-size: 1.26rem;
+}
+#film-list time,
+#film-list small {
+  font: var(--label);
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+#film-list small {
+  display: block;
+  margin-bottom: 4px;
+  color: #d1d9e2;
+}
+#film-list time {
+  grid-column: 1;
+  grid-row: 2;
+  text-align: center;
+}
+#film-list span {
+  grid-column: 2;
+  grid-row: 1/3;
+}
+#film-list [data-video='ice'] small {
+  color: #ffc08d;
+}
+#quick-film {
+  display: none;
+}
+#film-error {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0a101ad9;
+  flex-wrap: wrap;
+  text-align: center;
+  width: max-content;
+  max-width: 100%;
+}
+#film-summary {
+  padding: 12px 18px;
+}
+#reels {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  padding-inline: 18px;
+  scroll-padding-inline: 18px;
+  background: #111721;
+}
+#reels button {
+  min-height: 42px;
+}
+@container (max-width: 620px) {
+  #reels {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 10px 12px;
+    gap: 8px 12px;
+  }
+  #reels button {
+    font-size: 0.95rem;
+  }
+}
+@container (max-width: 330px) {
+  #reels button {
+    font-size: 0.86rem;
+  }
+}
+@media (max-width: 860px) and (min-height: 566px), (orientation: portrait) {
+  #theater {
+    width: min(94vw, 720px);
+  }
+  #screening {
+    display: flex;
+    flex-direction: column;
+  }
+  #film-list {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    min-height: 76px;
+    height: auto;
+  }
+  #film-list button {
+    grid-template-columns: min(24vw, 108px) 1fr auto;
+    padding: 10px 16px;
+    gap: 12px;
+  }
+  #film-list time,
+  #film-list span {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  #film-list b {
+    font-size: 1.16rem;
+  }
+  #film-list small {
+    font-size: 0.72rem;
+  }
+  #film {
+    max-height: min(45dvh, 53vw);
+  }
+  #film-title {
+    font-size: clamp(1.18rem, 5.6vw, 1.75rem);
+  }
+}
+@media (orientation: landscape) and (max-height: 565px) {
+  #theater {
+    max-height: calc(100dvh - 8px);
+    width: min(95vw, calc(176dvh - 184px));
+  }
+  #screening {
+    display: block;
+  }
+  #film-list,
+  #film-title {
+    display: none;
+  }
+  #theater .modal-head {
+    padding-block: 0;
+  }
+  #quick-film {
+    display: flex;
+    height: 39px;
+    width: calc(100% - 84px);
+    border: 0;
+  }
+  #quick-film select {
+    width: 100%;
+    font-size: 0.94rem;
+    padding-inline: 6px 32px;
+    text-overflow: ellipsis;
+  }
+  #reels {
+    padding: 4px 10px;
+    gap: 4px 8px;
+  }
+  #reels button {
+    font-size: 0.92rem;
+    letter-spacing: 0.02em;
+    justify-content: center;
+  }
+  #film {
+    max-height: calc(100dvh - 105px);
+  }
+  @container (max-width: 620px) {
+    #reels button {
+      min-height: 32px;
+    }
+    #film {
+      max-height: calc(100dvh - 132px);
+    }
+  }
+}
+.reading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+  margin-top: 24px;
+}
+.reading-actions .action {
+  margin-top: 0;
+}
+@media (max-width: 480px) {
+  .reading-actions {
+    gap: 8px 17px;
+  }
+  .reading-actions .ghost {
+    gap: 6px;
   }
 }

@@ -217,6 +217,7 @@ export class Moments {
         return this.burnt(at, way, born);
       }
       case 'lob':
+      case 'grenade':
         return this.lob(event, at, born, GRENADE, 1.35, 1.55);
       case 'tankShell':
         return this.lob(event, at, born, SHELL, 0.95, 2.2);

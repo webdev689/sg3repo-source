@@ -1,5 +1,6 @@
 // The Foundry selection is a range film. Feed display-only snapshots to
 // the active field renderer. No inventory, damage, RNG or room inputs.
+import { gunSounds } from '../../../../shared/armory.ts';
 import type { Foundry, ArmoryState } from '../../platform/armory.ts';
 import { artTable } from '../fetch.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
@@ -100,7 +101,7 @@ export function rangeReport({ armory, shots }: Take, after: number, seconds: num
   if (!shot) return;
   const at = cycle * duration + shot.born;
   if (at <= after || seconds - at > 0.07) return;
-  return { voice: 'fire' + armory.weapon + (armory.variant % 2), at };
+  return { voice: gunSounds(armory).fire, at };
 }
 
 let catalog: Catalog | undefined;

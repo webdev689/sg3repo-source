@@ -106,7 +106,7 @@ async function draw([id, sight, strip]) {
   };
   // The profile, its clock and its marks, before any tone is chosen.
   await W.opened();
-  const profile = await W.warmRecoil(),
+  const profile = W.recoilProfile(),
     wrist = profile.draw,
     ms = [...profile.ms];
   const starts = ms.map((_, i) => ms.slice(0, i).reduce((a, b) => a + b, 0));
@@ -157,18 +157,18 @@ async function draw([id, sight, strip]) {
     return cv(map);
   };
   const fluids = [[], []],
-    dark = new Map(),
-    none = cv(new ImageData(1, 1));
+    dark = new Map();
   const level = ({ data }) => {
     const out = new Map();
     for (let i = 0; i < data.length / 4; i++) if (data[4 * i + 3]) out.set(i, [data[4 * i], dark.get(data[4 * i])]);
     return out;
   };
   // The pixels of a sight that keeps its own finish, painted, and all else clear.
-  const lensOf = ({ body, image }) => {
+  const lensOf = ({ body, image, projection }) => {
     const map = new ImageData(image.width, image.height),
       paint = new Uint32Array(map.data.buffer);
     paint.forEach((_, i) => body.z[i] && body.own[i] && (paint[i] = 0xffffffff));
+    if (projection) for (const i of projection) paint[i] = 0xffffffff;
     return cv(map);
   };
   const lenses = { poses: new Map() };
@@ -182,8 +182,7 @@ async function draw([id, sight, strip]) {
   for (let tone = 0; tone < 7; tone++) {
     tones[tone].click();
     W.fit.sight = sight;
-    const at = await W.opened(),
-      kick = await W.warmRecoil();
+    const at = await W.opened();
     for (const [name, clip, rest] of [
       ['ready', 'fire', 'held'],
       ['aim', 'aim', 'aimed'],
@@ -197,32 +196,22 @@ async function draw([id, sight, strip]) {
         const lens = lensOf(l),
           still = composed((c) => c.drawImage(lens, 0, 0));
         lenses[rest] = still;
-        lenses[clip] = starts.map(() => still);
-        if (wrist) {
-          const turned = carmineProfile(stand(GUNS[id].ready), GUNS[id].tips.Basic, (n) => [
-            lensOf(W.moved(at, ['jump' + n, 'in', 'own'])),
-            none,
-          ]);
-          lenses[clip] = starts.map((_, i) => composed((c) => turned.draw(c, turned, i, lens, none, 0, !!aim)));
-        }
+        // The hand, receiver, unpainted glass and charge strip all follow the same sprite.
+        lenses[clip] = starts.map((_, i) =>
+          wrist ? composed((c) => wrist(c, profile, i, lens, null, 0, !!aim)) : still,
+        );
       }
       if (strip) {
         const map = gauge(l),
           cels = [level(composed((c) => c.drawImage(map, 0, 0)))];
-        if (wrist) {
-          // From the hip each exposure is a pose of its own. Aimed, the resting picture is turned.
-          const strips = carmineProfile(stand(GUNS[id].ready), GUNS[id].tips.Basic, (n) => [
-            gauge(W.moved(at, ['jump' + n, 'in', 'own'])),
-            none,
-          ]);
-          starts.forEach((_, i) => cels.push(level(composed((c) => strips.draw(c, strips, i, map, none, 0, !!aim)))));
-        }
+        if (wrist)
+          starts.forEach((_, i) => cels.push(level(composed((c) => wrist(c, profile, i, map, null, 0, !!aim)))));
         // Only what every arm leaves in sight.
         fluids[aim] = tone ? fluids[aim].map((was, i) => new Map([...was].filter(([at]) => cels[i].has(at)))) : cels;
       }
       starts.forEach((from, i) => {
         const light = Math.max(0, 1 - from / 74);
-        if (wrist) pictures[clip][i].push(composed((c) => wrist(c, kick, i, gun, lit, light, !!aim)));
+        if (wrist) pictures[clip][i].push(composed((c) => wrist(c, profile, i, gun, lit, light, !!aim)));
         else if (light)
           pictures[clip][i].push(
             composed((c) => {
@@ -312,7 +301,7 @@ async function draw([id, sight, strip]) {
       aim: aim.arms[t],
       poses: order.map((k) => drawn.get(k)[1][t]),
     })),
-    optic: heldOptic && {
+    optic: (heldOptic || aimedOptic) && {
       held: heldOptic,
       aimed: aimedOptic,
       fire: fire.optic,
@@ -331,6 +320,7 @@ async function draw([id, sight, strip]) {
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();

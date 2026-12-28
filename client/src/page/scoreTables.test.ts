@@ -23,12 +23,9 @@ test('each foot alternates sides on deck and dirt, and only a sound with one of 
   assert.deepEqual(contacts.next('step', 'gallery'), ['step', -0.16]);
 });
 
-test("a fitted gun's two frames share its line of the sheet, and a blade's makers theirs", () => {
-  assert.equal(soundOf('reloadHorizon0'), SOUNDS['reloadHorizon']);
-  assert.equal(soundOf('reloadHorizon1'), SOUNDS['reloadHorizon']);
-  assert.equal(soundOf('reloadCrimson'), SOUNDS['reloadCrimson'], 'a starter is no blade');
+test("a blade's makers share its line of the sheet, and nothing else is found by a part of its name", () => {
   assert.equal(soundOf('bladeDrawJovian'), SOUNDS['bladeDraw']);
-  assert.equal(soundOf('doorHit1'), SOUNDS['doorHit1'], 'nor is a number of its own a frame');
+  assert.equal(soundOf('reloadCrimson'), SOUNDS['reloadCrimson'], 'a starter is no blade');
   assert.equal(soundOf('constructor').recording, undefined);
 });
 

@@ -70,8 +70,7 @@ vec2 nose(vec3 p) {
  d=near(d,part(slab(q,.010,.016,.042,.046,.319,.406,.001),STEEL));
  d=near(d,part(slab(p,-.006,.006,.043,.045,.322,.377,.0005),RUBBER));
  d=near(d,part(rodx(p-vec3(0.,.026,.401),.005,-.027,.027),HOT));
- d=near(d,part(slab(p,-.005,.005,.043,.052,.394,.405,.001),RUBBER));
- return near(d,part(slab(p,-.0025,.0025,.047,.051,.393,.395,.0006),HOT));
+ return d;
 }
 vec2 slide(vec3 p) {
  vec3 q=vec3(abs(p.x),p.yz);
@@ -108,18 +107,13 @@ vec2 slide(vec3 p) {
  vec3 seal=vec3(q.x-.007,abs(q.y-.002)-.006,p.z);
  d=near(d,part(rodz(seal,.004,.077,.081),BRASS));
  d=near(d,part(slab(p,-.006,.006,-.002,.006,.064,.081,.001),PLATE));
- // Low, open rear gate for the integral holographic sight.
+ // The low saddle stays on the slide with or without the fitted rail.
  d=near(d,part(slab(p,-.023,.023,.021,.031,.109,.150,.002),RUBBER));
  d=near(d,part(slab(p,-.016,.016,.024,.028,.107,.111,.0007),AMBER));
 #if RAIL==1
  // The lock slides back underneath, so the rail stands clear of it on the one block.
  d=near(d,part(slab(p,-.016,.016,.028,.036,.109,.150,.0015),PLATE));
  d=near(d,part(slotted(p-vec3(0.,.0108,0.),.0240,.109,.192),PLATE));
-#else
- float gate=slab(q,.010,.023,.028,.046,.111,.130,.001);
- d=near(d,part(max(gate,(q.x+p.y-.063)*.7071),PLATE));
- d=near(d,part(slab(q,.012,.017,.038,.043,.109,.112,.0008),BRASS));
- d=near(d,part(slab(q,.021,.024,.030,.038,.115,.124,.0008),AMBER));
 #endif
  d=near(d,part(slab(q,.014,.018,.021,.024,.151,.191,.0008),STEEL));
  return d;

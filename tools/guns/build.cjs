@@ -6,6 +6,7 @@ const fs = require('fs'),
   bake = require('./kit/bake.cjs'),
   ink = require('./kit/ink.js'),
   form = require('./kit/form.js'),
+  relief = require('./kit/relief.js'),
   planes = require('./kit/planes.js'),
   { stand } = require('./kit/view.js'),
   straight = require('./kit/straight.js'),
@@ -159,6 +160,7 @@ async function build(name) {
       (sides[id] ??= [])[o.side] = t.rows().map((q, i) => (i % 192 < 128 && i < 192 * 56 ? q : 0));
       return;
     }
+    relief(t, ink);
     if (glass) glass(t, ink);
     t.tidy();
     rest ? (ready[id] = t.rows()) : ((moves[id] ??= {})[o.name] = t.rows());
@@ -203,11 +205,11 @@ async function build(name) {
   }
   for (const id in MAGS) {
     if ((gun.thermal && id !== 'basic') || (gun.pistol && id === 'light')) continue;
-    const jumps = Object.keys(poses)
-      .filter((k) => /^(jump|spin|brace|turn)/.test(k))
+    const seated = Object.keys(poses)
+      .filter((k) => /^(spin|brace|turn)/.test(k))
       .map((k) => [k, 'in']);
     const seat = [
-      ...new Map([...reload.filter((r) => r[1]), ...jumps].map((r) => [r[0] + '-' + r[1], r])).values(),
+      ...new Map([...reload.filter((r) => r[1]), ...seated].map((r) => [r[0] + '-' + r[1], r])).values(),
     ].map(([g, m]) => ({
       ...on(
         carried(

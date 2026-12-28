@@ -1505,17 +1505,6 @@
       "fade": 0.4
     },
     {
-      "id": "fire.furrow",
-      "use": "The Furrow's shot",
-      "query": "energy gun",
-      "seconds": [0.1, 10],
-      "picked": 531861,
-      "cut": [0.134, 0.3],
-      "mono": true,
-      "gain": -5.5,
-      "fade": 0.15
-    },
-    {
       "id": "flickerCharge",
       "use": "A Flicker locking on to you: the warning to dodge",
       "query": "laser charging",
@@ -2330,144 +2319,6 @@
       ]
     },
     {
-      "id": "flame.loop",
-      "use": "The Flamethrower's roar, for as long as it burns",
-      "mix": [
-        {
-          "picked": 563138,
-          "for": 7,
-          "fx": "loudnorm=I=-18:TP=-2"
-        },
-        {
-          "picked": 867029,
-          "for": 7,
-          "fx": "loudnorm=I=-21:TP=-2"
-        },
-        {
-          "picked": 453408,
-          "from": 12,
-          "for": 7,
-          "fx": "highpass=f=1400,loudnorm=I=-31:TP=-4"
-        }
-      ],
-      "fx": "amix=3:normalize=0,alimiter=limit=0.9"
-    },
-    {
-      "id": "flame.start",
-      "use": "The Flamethrower lights",
-      "mix": [
-        {
-          "picked": 459884,
-          "fx": "loudnorm=I=-15:TP=-1.5,atrim=0:1.35,afade=t=out:st=0.55:d=0.8"
-        }
-      ]
-    },
-    {
-      "id": "flame.stop",
-      "use": "It is let go",
-      "mix": [
-        {
-          "picked": 447941,
-          "from": 0.27,
-          "fx": "loudnorm=I=-16:TP=-2,afade=t=in:d=0.03,atrim=0:1.5,afade=t=out:st=0.7:d=0.8"
-        }
-      ]
-    },
-    {
-      "id": "flame.pilot",
-      "use": "Its pilot light, while it is held",
-      "mix": [
-        {
-          "picked": 453408,
-          "from": 20,
-          "for": 5,
-          "fx": "highpass=f=700,loudnorm=I=-24:TP=-4"
-        }
-      ]
-    },
-    {
-      "id": "flame.unlatch",
-      "use": "Its tank comes off",
-      "mix": [
-        {
-          "picked": 177851,
-          "fx": "loudnorm=I=-16:TP=-2"
-        },
-        {
-          "picked": 513304,
-          "fx": "loudnorm=I=-19:TP=-3,aresample=32000,adelay=90"
-        }
-      ],
-      "fx": "amix=2:duration=longest:normalize=0"
-    },
-    {
-      "id": "flame.latch",
-      "use": "Its new tank goes home, and the valve opens",
-      "mix": [
-        {
-          "picked": 488953,
-          "fx": "loudnorm=I=-17:TP=-2"
-        },
-        {
-          "picked": 391723,
-          "fx": "loudnorm=I=-19:TP=-3,aresample=32000,adelay=120"
-        },
-        {
-          "picked": 698386,
-          "fx": "loudnorm=I=-20:TP=-3,aresample=32000,adelay=430"
-        }
-      ],
-      "fx": "amix=3:duration=longest:normalize=0,atrim=0:1.3"
-    },
-    {
-      "id": "flame.empty",
-      "use": "Its tank runs dry",
-      "mix": [
-        {
-          "picked": 879625,
-          "fx": "loudnorm=I=-20:TP=-3,atrim=0:1,afade=t=out:st=0.2:d=0.8"
-        }
-      ]
-    },
-    {
-      "id": "flame.fill",
-      "use": "An Ordnance Pack fills its tank",
-      "mix": [
-        {
-          "picked": 386698,
-          "from": 0.45,
-          "fx": "loudnorm=I=-17:TP=-2"
-        },
-        {
-          "picked": 513304,
-          "fx": "loudnorm=I=-18:TP=-3,aresample=32000,adelay=380"
-        }
-      ],
-      "fx": "amix=2:duration=longest:normalize=0"
-    },
-    {
-      "id": "flame.sear",
-      "use": "Fire dies on wet ground",
-      "mix": [
-        {
-          "picked": 351406,
-          "from": 2.5,
-          "fx": "highpass=f=500,loudnorm=I=-20:TP=-3,atrim=0:1.6,afade=t=out:st=0.8:d=0.8"
-        }
-      ]
-    },
-    {
-      "id": "flame.sear.2",
-      "use": "Fire dies on wet ground",
-      "mix": [
-        {
-          "picked": 587177,
-          "from": 6,
-          "fx": "highpass=f=500,loudnorm=I=-20:TP=-3,atrim=0:1.4,afade=t=in:d=0.03,afade=t=out:st=0.6:d=0.8"
-        }
-      ]
-    },
-    {
       "id": "ordnance.click",
       "use": "An ordnance weapon with nothing left",
       "mix": [
@@ -2510,21 +2361,6 @@
         }
       ],
       "fx": "amix=3:duration=longest:normalize=0,alimiter=limit=0.92,apad=pad_dur=0.1"
-    },
-    {
-      "id": "lobber.turn",
-      "use": "Its drum turns to the next round",
-      "mix": [
-        {
-          "picked": 94130,
-          "fx": "loudnorm=I=-19:TP=-3"
-        },
-        {
-          "picked": 495238,
-          "fx": "atrim=0:0.12,loudnorm=I=-30:TP=-9,lowpass=f=6500,aresample=32000,adelay=215"
-        }
-      ],
-      "fx": "amix=2:duration=longest:normalize=0,atrim=0:0.45"
     },
     {
       "id": "lobber.unlatch",
@@ -2585,85 +2421,6 @@
         }
       ],
       "fx": "amix=4:duration=longest:normalize=0,atrim=0:1.4"
-    },
-    {
-      "id": "lobber.bounce",
-      "use": "Its grenade knocks on something hard",
-      "mix": [
-        {
-          "picked": 329906,
-          "fx": "loudnorm=I=-17:TP=-2,atrim=0:0.7"
-        }
-      ]
-    },
-    {
-      "id": "lobber.bounce.2",
-      "use": "Its grenade knocks on something hard",
-      "mix": [
-        {
-          "picked": 79691,
-          "from": 0.96,
-          "fx": "atrim=0:0.8,loudnorm=I=-18:TP=-2,lowpass=f=4200,afade=t=out:st=0.3:d=0.5"
-        }
-      ]
-    },
-    {
-      "id": "lobber.bounce.3",
-      "use": "Its grenade knocks on something hard",
-      "mix": [
-        {
-          "picked": 867500,
-          "fx": "loudnorm=I=-17:TP=-2"
-        },
-        {
-          "picked": 259553,
-          "from": 0.4,
-          "fx": "atrim=0:0.4,loudnorm=I=-22:TP=-5,lowpass=f=4500"
-        }
-      ],
-      "fx": "amix=2:duration=longest:normalize=0"
-    },
-    {
-      "id": "lobber.thump",
-      "use": "Its grenade thumps into a body unarmed",
-      "mix": [
-        {
-          "picked": 434782,
-          "from": 0.15,
-          "fx": "loudnorm=I=-17:TP=-2,atrim=0:0.6,afade=t=out:st=0.3:d=0.3"
-        }
-      ]
-    },
-    {
-      "id": "lobber.case",
-      "use": "Its spent case on the ground",
-      "mix": [
-        {
-          "picked": 773860,
-          "fx": "loudnorm=I=-22:TP=-4,atrim=0:1"
-        }
-      ]
-    },
-    {
-      "id": "lobber.case.2",
-      "use": "Its spent case on the ground",
-      "mix": [
-        {
-          "picked": 523059,
-          "fx": "loudnorm=I=-21:TP=-4,atrim=0:1.1,afade=t=out:st=0.6:d=0.5"
-        }
-      ]
-    },
-    {
-      "id": "lobber.case.3",
-      "use": "Its spent case on the ground",
-      "mix": [
-        {
-          "picked": 436070,
-          "from": 1.56,
-          "fx": "loudnorm=I=-21:TP=-4,atrim=0:1.1,afade=t=out:st=0.6:d=0.5"
-        }
-      ]
     },
     {
       "id": "lobber.burst",

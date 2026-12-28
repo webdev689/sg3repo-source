@@ -134,7 +134,7 @@ img {
   grid-template-rows: var(--head) 1fr var(--foot);
   height: 100vh;
   height: 100dvh;
-  min-height: 590px;
+  min-height: 566px;
   overflow: hidden;
 }
 header,
@@ -249,10 +249,13 @@ nav button[aria-current]:before {
 .tools button {
   height: 44px;
 }
+#mobile-player {
+  display: none;
+}
 .tools #expand {
   width: auto;
   padding-left: clamp(18px, 2vw, 40px);
-  height: 24px;
+  height: 42px;
   border-left: 1px solid var(--rule);
 }
 .tools #expand:hover {
@@ -814,7 +817,7 @@ footer:before {
   text-transform: uppercase;
   letter-spacing: 0.065em;
 }
-#discord span {
+#discord > span {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1122,8 +1125,8 @@ footer:before {
     border: 1px solid #ffffff26;
   }
   #stepper .icon {
-    width: 34px;
-    height: 34px;
+    width: 42px;
+    height: 42px;
   }
   #stepper #auto {
     border: 0;
@@ -1149,28 +1152,14 @@ footer:before {
     background: linear-gradient(0deg, #03081261, transparent 36%);
   }
   #transport {
-    position: absolute;
-    right: calc(var(--edge) + 136px);
-    top: calc(-100dvh + var(--foot) + env(safe-area-inset-top) + 11px);
-  }
-  #transport,
-  .tools {
-    z-index: 3;
-  }
-  #transport .track,
-  .track-buttons {
     display: none;
   }
-  #open-player {
-    height: 40px;
-    width: 40px;
+  #mobile-player {
+    display: flex;
+    width: 38px;
   }
-  .equalizer {
-    height: 19px;
-    gap: 2px;
-  }
-  .equalizer i {
-    width: 2px;
+  .playing #mobile-player svg {
+    color: var(--orange);
   }
   #gear span {
     display: none;
@@ -1198,6 +1187,7 @@ footer:before {
     gap: 7px;
   }
   #system b {
+    white-space: nowrap;
     font-size: 0.93rem;
   }
   #system small {
@@ -1213,9 +1203,6 @@ footer:before {
 @media (max-width: 365px) {
   .tools #expand {
     display: none;
-  }
-  #transport {
-    right: calc(var(--edge) + 84px);
   }
   #brand {
     width: 125px;
@@ -1239,11 +1226,6 @@ footer:before {
   }
   #system svg {
     display: none;
-  }
-}
-@media (max-height: 645px) and (max-width: 580px) and (orientation: portrait) {
-  #transport {
-    top: calc(-646px + var(--foot) + env(safe-area-inset-top) + 11px);
   }
 }
 @media (max-height: 565px) and (min-width: 511px) {
@@ -1439,12 +1421,6 @@ body.steady *:after {
   .feature p {
     text-wrap: pretty;
   }
-  #transport {
-    top: calc(
-      -1 * max(100dvh, 534px + env(safe-area-inset-top) + env(safe-area-inset-bottom)) + var(--foot) +
-        env(safe-area-inset-top) + 11px
-    );
-  }
   .tools {
     gap: 4px;
   }
@@ -1466,9 +1442,6 @@ body.steady *:after {
   }
   nav {
     height: 42px;
-  }
-  #transport {
-    margin-top: -6px;
   }
   #news {
     padding-bottom: 12px;
@@ -1517,10 +1490,6 @@ body.steady *:after {
   }
   .feature .kicker:after {
     display: none;
-  }
-  #stepper .icon {
-    width: 32px;
-    height: 32px;
   }
 }
 @media (max-width: 700px) and (orientation: portrait) and (min-height: 720px) and (min-width: 511px) {
@@ -1646,6 +1615,9 @@ body.steady *:after {
   #brand {
     width: 94px;
   }
+  .tools button {
+    height: 42px;
+  }
   .feature h1 {
     margin: 4px 0;
     line-height: 0.93;
@@ -1659,5 +1631,186 @@ body.steady *:after {
   }
   #tabs .tile {
     max-height: 32px;
+  }
+}
+
+/* Keep the whole vessel in view alongside the guide, even in wide launchers. */
+.plate[data-id='ship'] {
+  object-position: 60% 42%;
+}
+@media (min-width: 701px) and (orientation: landscape) {
+  .plate[data-id='ship'] {
+    left: 13%;
+    width: 87%;
+    mask-image: linear-gradient(90deg, transparent, #000 26%);
+  }
+}
+#news[data-story='ship'] .shade {
+  background:
+    linear-gradient(90deg, #050911f5, #070c15ba 28%, #090e1661 43%, transparent 66%),
+    linear-gradient(0deg, #050a11f7, #05091178 17%, transparent 48%);
+}
+#news[data-story='ship'] .kicker {
+  color: #ffc08d;
+}
+#news[data-story='ship'] #embers {
+  display: none;
+}
+#news[data-story='ice'] .kicker {
+  letter-spacing: 0.035em;
+  text-transform: none;
+  color: #ffd09c;
+}
+#news[data-story='ice'] .kicker:after {
+  display: none;
+}
+.ghost {
+  text-shadow: 0 1px 5px #03070e;
+}
+.tile:before {
+  background: linear-gradient(0deg, #02060bfa, #040911ba 27%, #09111c04 69%);
+}
+.tile[aria-selected='true'] b {
+  color: #ffd8ba;
+}
+#latest {
+  padding: 8px 10px 8px 14px;
+  background: linear-gradient(90deg, #080d16db, #070b1080);
+}
+#latest:hover,
+#latest:focus-visible {
+  background-color: #1c2331;
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 510px) {
+  .plate[data-id='ship'] {
+    height: 58%;
+    object-position: 59% 42%;
+    mask-image: linear-gradient(#000 57%, transparent);
+  }
+  #news[data-story='ship'] .shade {
+    background: linear-gradient(0deg, #060a11 36%, #05091182 55%, transparent 74%);
+  }
+  #news[data-story='ship'] .shade:before {
+    display: none;
+  }
+  .tile:before {
+    background: linear-gradient(0deg, #03081291, transparent 42%);
+  }
+  #stepper {
+    top: 10px;
+    background: #060c16b5;
+  }
+  #news[data-story='ice'] .kicker {
+    gap: 7px;
+    font-size: 0.76rem;
+    letter-spacing: 0;
+  }
+  #news[data-story='ice'] .kicker time {
+    padding-left: 8px;
+  }
+  #discord .join-word {
+    display: none;
+  }
+  #system {
+    min-height: 44px;
+  }
+  #system small {
+    font-size: clamp(0.66rem, 2.75vw, 0.76rem);
+  }
+}
+@media (min-width: 417px) and (max-width: 510px) and (orientation: portrait) {
+  #discord b {
+    display: block;
+    font-size: 0.96rem;
+  }
+  #discord > span {
+    padding-inline: 11px;
+    gap: 6px;
+  }
+  #launch {
+    width: 34vw;
+  }
+}
+@media (max-width: 390px) and (orientation: portrait) {
+  #system svg {
+    display: none;
+  }
+  #launch {
+    width: 35vw;
+  }
+}
+@media (max-width: 510px) and (min-height: 790px),
+  (max-width: 700px) and (min-height: 860px) and (orientation: portrait) {
+  .rail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  #latest {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24px;
+    padding: 3px 7px 3px 12px;
+  }
+  #latest strong {
+    font-size: 0.93rem;
+  }
+  #latest span {
+    font-size: 0.68rem;
+  }
+  #news[data-story='ship'] .plate {
+    height: 50%;
+  }
+}
+@media (min-width: 701px) and (orientation: landscape) {
+  .plate[data-id='search'] {
+    left: 20%;
+    width: 80%;
+    mask-image: linear-gradient(90deg, transparent, #000 29%);
+  }
+}
+@media (max-width: 900px) {
+  #launch {
+    gap: 6px;
+    font-size: clamp(1.6rem, 4.4vw, 2.1rem);
+  }
+  #launch span {
+    gap: 8px;
+  }
+}
+@media (min-width: 701px) and (max-width: 850px) {
+  #refresh {
+    display: none;
+  }
+  #transport .song-step {
+    display: none;
+  }
+}
+@media (min-width: 511px) and (max-width: 700px) and (orientation: landscape) {
+  #transport .song-step,
+  #discord .join-word,
+  #system svg {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  #launch span {
+    gap: 5px;
+  }
+  #system b {
+    font-size: 0.84rem;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait), (max-width: 510px) {
+  .plate[data-id='search'] {
+    object-position: center;
+    height: 61%;
+  }
+  .plate[data-id='harbor'] {
+    object-position: 60% 42%;
+    height: 63%;
+  }
+  .plate[data-id='ice'] {
+    object-position: 37% 41%;
+    height: 61%;
   }
 }

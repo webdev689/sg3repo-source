@@ -161,7 +161,7 @@ function armoryRig(state) {
       log = coat.live && [],
       lens = hand && !(model() === 'warden' && at.pull) && KIT.grip[fit.grip].lens,
       image = new ImageData(
-        stack(body, hand, ramps[state.skin], coat, at, 192, rows, state.step, log, still),
+        stack(body, hand, ramps[state.skin], coat, at, 192, rows, state.step, log, still, state.outline),
         192,
         rows,
       );
@@ -212,27 +212,11 @@ function armoryRig(state) {
         }
     return h;
   }
-  function undertowRing(l) {
-    const dot = (x, y, c) => l.image.data.set([...c, 255], ((y + 62) * 192 + 96 + x) * 4);
-    for (let x = -5; x <= 4; x++) {
-      dot(x, 5, Math.abs(x) < 3 ? [167, 194, 210] : [33, 45, 54]);
-      dot(x, 6, Math.abs(x) < 2 ? [255, 87, 69] : [52, 65, 76]);
-    }
-    for (let y = -5; y <= 5; y++)
-      for (let x = -5; x <= 5; x++) {
-        const r = Math.hypot(x, y);
-        if (r >= 4.12 && r <= 5.1) dot(x, y, y < 2 ? [201, 241, 255] : [74, 137, 255]);
-        if (r === 1) dot(x, y, [236, 65, 62]);
-        if (r === 0) dot(x, y, [255, 226, 193]);
-      }
-    if (l.plain) l.plain.set(l.image.data);
-    return l;
-  }
   function whole(name) {
     if (name === 'aim') {
       const { body, at } = sighted();
       const l = layers(body, sidearm() ? bracedHands(at, at.offset) : null, at, gun().aimRows || 108);
-      return model() === 'undertow' && !fit.sight ? undertowRing(l) : l;
+      return sidearm() && !fit.sight ? projectSidearm(l, model()) : l;
     }
     const body = join([...chosen(), KIT.mag[fit.mag].part].map((n) => pic('parts', n)));
     const h = sidearm() ? bracedHands(rest()) : handAt(own(), rest(), holdsOf(gun())[held()].size, 0, undefined, 0, 1);
@@ -271,8 +255,14 @@ function armoryRig(state) {
     // The hand in a picture, before the eye; or on its way, some part of the way from its place in one picture to
     // its place in another.
     const there = ([pose, mag, place]) => {
-      if (Array.isArray(place)) return passing(...place.slice(0, 2).map(there), place[2]);
       const s = all.stands[pose];
+      if (Array.isArray(place)) {
+        // Sweep around the trigger hand and jacket in the gun's axes, even as it rolls.
+        const [from, to, t] = place,
+          path = [-0.1, -0.05, model() === 'firmament' ? 0.025 : 0],
+          bow = ['horizon', 'oracle', 'firmament'].includes(model()) && s.R.map((r) => V.dot(r, path));
+        return passing(there(from), there(to), t, bow);
+      }
       if (place === 'own') {
         const contact = gun().pump && s.pull ? shifted(own(), [0, 0, -s.pull]) : own();
         return eyed(contact, s, { size, keep: 1, low: 1 });
@@ -299,12 +289,15 @@ function armoryRig(state) {
       const h = PLACES[place](own(), onMag(), gun(), s.pull);
       return h.eye ? eyed(h, EYE, { keep: 1 }) : eyed(h, s, { sag: 1 });
     };
-    const planted = (hasVents() || sidearm()) && place === 'own',
-      h = !planted && place && there([pose, mag, place]),
-      hand =
-        planted && !sidearm()
-          ? handAt(own(), s, holdsOf(gun())[held()].size, 0, undefined, 0, 1)
-          : h && handAt(h, EYE, h.size, 0, 1, h.sag, h.low);
+    // Pass under Undertow's trigger guard with open fingers on the way out and back.
+    const under = model() === 'undertow' && (pose === 'set' || pose === 'shut'),
+      planted = (hasVents() || sidearm()) && place === 'own',
+      h = under ? there([pose, mag, 'open']) : !planted && place && there([pose, mag, place]);
+    if (under) h.at = V.add(h.at, [0.135, -0.1, 0.05]);
+    const hand =
+      planted && !sidearm()
+        ? handAt(own(), s, holdsOf(gun())[held()].size, 0, undefined, 0, 1)
+        : h && handAt(h, EYE, h.size, 0, 1, h.sag, h.low);
     const hands = sidearm() ? (planted ? bracedHands(s) : both(trigger(s), hand)) : both(right(s), hand);
     const l = layers(join(parts), hands, s);
     if (vent) bankExhaust(l, s, vent, { heavy, rifle, shotgun, sidearm });
@@ -349,23 +342,10 @@ function armoryRig(state) {
           ? 0
           : 20 + (300 * (age - hold)) / (duration - hold);
   }
-  // A handgun's kick is drawn from its model once its moves are open (moves.js), each picture when it is first shown.
   function recoilProfile() {
     if (!sidearm()) return kickFor(frame(), model());
-    const all = gun().opened,
-      kept = [];
-    return carmineProfile(
-      rest(),
-      gun().tips[KIT.barrel[fit.barrel].name],
-      all &&
-        ((n) => {
-          if (!kept[n]) {
-            const l = enliven(moved(all, ['jump' + n, 'in', 'own']), state.step);
-            kept[n] = [canvasOf(l.image), canvasOf(glow(l, 'fire'))];
-          }
-          return kept[n];
-        }),
-    );
+    const tips = gun().tips;
+    return carmineProfile(rest(), tips[KIT.barrel[fit.barrel].name], model(), tips.Basic);
   }
   function prepareShot(seed, canvases = [$('ready'), $('aim')], close = state.near, profile = recoilProfile()) {
     const variant = frame(),

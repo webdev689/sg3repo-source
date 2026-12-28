@@ -53,7 +53,10 @@ fn roster_has_twenty_weapons_with_two_variants_each_and_only_valid_sights() {
             names.insert(name.to_owned());
             assert_eq!(readout.get("variant").unwrap().number(), Some(f64::from(variant)));
             assert_eq!(run.rounds(gun), Some(kit.stats().mag));
-            assert_eq!(run.arms(gun).fx, format!("fire{name}{}", variant % 2));
+            // The two light rifles with a sound for each cadence keep the fast one's apart.
+            let own = variant == 0 && matches!(gun, Gun::Jovian | Gun::Saturnian);
+            let key = if own { "High".into() } else { (variant % 2).to_string() };
+            assert_eq!(run.arms(gun).fx, format!("fire{name}{key}"));
             assert_eq!(run.arms(gun).reload_fx, format!("reload{name}{}", variant % 2));
             assert_eq!(SUPPLY % kit.stats().capacity, 0);
             assert_eq!(MAGAZINE % kit.stats().mag, 0);

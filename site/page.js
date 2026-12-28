@@ -55,7 +55,18 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('focusin', (e) => {
   if (!$('#bar').contains(e.target)) menu();
 });
-const links = $$('#nav a'),
+// Keep the normal download section usable for direct links and without scripting.
+$('#install').onclick = (event) => {
+  const picker = $('#installPicker');
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !picker.showModal) return;
+  const platforms = picker.querySelector('.platforms');
+  if (!platforms.childElementCount) {
+    platforms.append($('#download p').cloneNode(true), ...$$('#download .actions a').map((a) => a.cloneNode(true)));
+  }
+  picker.showModal();
+  event.preventDefault();
+};
+const links = $$('#nav a, #install'),
   zones = links.map((a) => $(a.hash));
 let active = -2;
 function spy() {
@@ -116,6 +127,7 @@ $$('.views button').forEach((btn, i) => {
     }
     if (chosen !== btn) return;
     press(btn);
+    $('#artMenu').hidePopover?.();
     $$('.sky').forEach((pic) => pic.classList.toggle('visible', pic === image));
     $('.hero').classList.toggle('alt', i !== 0);
   };

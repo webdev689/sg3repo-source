@@ -27,7 +27,8 @@ function sight(key, eye) {
         a = u - v * 0.75;
       if (prism) {
         K[i] = a < -0.72 || a > 0.6 ? TRIM : STEEL;
-        S[i] = a < -1.05 ? 2 : a < -0.95 ? 6 : a < -0.72 ? 3 : a > 0.8 ? 3 : a > 0.6 ? 1 : 1;
+        // Ruby coating over a split reflection of the upper and lower hood.
+        S[i] = a < -1.05 ? 2 : a < -0.95 ? 6 : a < -0.72 ? 4 : a > 0.8 ? 3 : a > 0.6 ? 1 : v > 0.22 ? 2 : 1;
       } else S[i] = a < -0.86 ? 5 : a < -0.7 ? 6 : 2;
     }
   };

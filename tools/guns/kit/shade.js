@@ -1,5 +1,6 @@
 // The light on an aimed sight, cut hard and clean, with no grit on it: the owner's choice.
-const { F } = require('./view.js'),
+const relief = require('./relief.js'),
+  { F } = require('./view.js'),
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 // Each face takes one whole tone from the way it leans, and a wide one breaks into three flats on a slant. The corner
 // that meets the light wears bright, in runs; an inner corner is dark; and black lies wherever one part stands before
@@ -122,6 +123,7 @@ module.exports = (t, ink) => {
     if (cel[i].pt > 0.15) s = 0;
     S[i] = Math.max(0, Math.min(7, s));
   }
+  relief(t, ink);
   // No lone pixel: one that no neighbour on its sheet comes near takes the middle of theirs.
   for (let r = 0; r < 2; r++) {
     const w = S.slice();

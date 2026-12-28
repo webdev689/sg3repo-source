@@ -24,16 +24,17 @@ const MAGAZINE: u32 = 720;
 #[derive(Clone, Copy)]
 struct Model {
     name: &'static str,
-    fire: [&'static str; 2],
-    reload: [&'static str; 2],
+    fire: [&'static str; 3],
+    reload: [&'static str; 3],
 }
 
+/// Each model's sounds: its two art keys', and those of the cadence that shares one of them (`frames::EXTRA`).
 macro_rules! models {
-    ($($name:literal),+) => {
+    ($($name:literal $third:literal),+) => {
         [$(Model {
             name: $name,
-            fire: [concat!("fire", $name, "0"), concat!("fire", $name, "1")],
-            reload: [concat!("reload", $name, "0"), concat!("reload", $name, "1")],
+            fire: [concat!("fire", $name, "0"), concat!("fire", $name, "1"), concat!("fire", $name, $third)],
+            reload: [concat!("reload", $name, "0"), concat!("reload", $name, "1"), concat!("reload", $name, $third)],
         }),+]
     };
 }
@@ -129,10 +130,18 @@ impl Loadout {
 
     fn model(self) -> Model {
         let row = match self.foundry {
-            Gun::Crimson => models!("Claret", "Sanguine", "Rouge", "Insurgent", "Carmine"),
-            Gun::Jovian => models!("Horizon", "Firmament", "Oracle", "Warden", "Undertow"),
-            Gun::Saturnian => models!("Furrow", "Thresher", "Solstice", "Sickle", "Equinox"),
-            Gun::Dorset => models!("Sentry", "Barrage", "Longwatch", "Breacher", "Marshal"),
+            Gun::Crimson => {
+                models!("Claret" "High", "Sanguine" "Burst", "Rouge" "Burst", "Insurgent" "High", "Carmine" "Burst")
+            }
+            Gun::Jovian => {
+                models!("Horizon" "High", "Firmament" "Burst", "Oracle" "Burst", "Warden" "High", "Undertow" "Burst")
+            }
+            Gun::Saturnian => {
+                models!("Furrow" "High", "Thresher" "Burst", "Solstice" "Burst", "Sickle" "High", "Equinox" "Burst")
+            }
+            Gun::Dorset => {
+                models!("Sentry" "High", "Barrage" "Burst", "Longwatch" "Burst", "Breacher" "High", "Marshal" "Burst")
+            }
             Gun::Gatling | Gun::Flamethrower | Gun::Lobber => unreachable!(),
         };
         row[(self.variant / 2) as usize]
@@ -152,16 +161,30 @@ impl Loadout {
 
     pub(crate) fn arms(self) -> Arms {
         let stats = self.stats();
-        let index = (self.variant % 2) as usize;
         let model = self.model();
+        let [fire, reload] = self.sounds();
         Arms {
             mag: stats.mag,
             interval: 60. / stats.rpm / if self.is_burst() { 2.25 } else { 1. },
             reload: stats.reload,
             commit: stats.reload,
-            fx: model.fire[index],
-            reload_fx: model.reload[index],
+            fx: model.fire[fire],
+            reload_fx: model.reload[reload],
         }
+    }
+
+    /// Which of its model's shots and reloads it sounds with: its art key's, but where a cadence has its own
+    /// (`gunSounds` in `shared/armory.ts` says the same).
+    fn sounds(self) -> [usize; 2] {
+        let key = (self.variant % 2) as usize;
+        let shared = matches!((self.variant, self.archetype), (0 | 7, Archetype::High) | (2 | 5 | 9, Archetype::Burst));
+        let fires = match self.foundry {
+            Gun::Dorset => false,
+            Gun::Crimson => self.variant >= 7,
+            _ => true,
+        };
+        let reloads = matches!(self.variant, 2 | 7);
+        [fires, reloads].map(|own| if shared && own { 2 } else { key })
     }
 
     pub(crate) fn write(self, out: &mut Writer<'_>) {

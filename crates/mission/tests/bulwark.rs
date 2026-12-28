@@ -106,7 +106,9 @@ fn the_bulwark_winds_up_strikes_and_falls_on_its_clock() {
     assert_eq!(rig.run.door, 1.0);
     assert!(pose(&rig).0 == "death" && pose(&rig).1 >= 4.2);
     let marks = rig.run.marks[rest..].to_vec();
-    let cues: Vec<_> = rig.log.fx[said..].iter().filter(|(name, ..)| *name != "gate").copied().collect();
+    // The Gatling that felled it spins down first.
+    let own = ["gate", "gatlingCoast"];
+    let cues: Vec<_> = rig.log.fx[said..].iter().filter(|(name, ..)| !own.contains(name)).copied().collect();
     let gates: Vec<_> = rig.log.fx[said..].iter().filter(|(name, ..)| *name == "gate").copied().collect();
     assert_eq!(gates.len(), 1);
     assert!((gates[0].2 - down - 2.9).abs() < DT + 1e-8);
@@ -121,7 +123,7 @@ fn the_bulwark_winds_up_strikes_and_falls_on_its_clock() {
     assert!(rig.run.discharge.is_none());
     assert_eq!((rig.run.player.hp, rig.run.kills), (100.0, 1));
     rig.until(10.0, IDLE, |run| run.host[0].age > 8.0);
-    assert_eq!(rig.log.fx.len(), said + timings.len() + gates.len());
+    assert_eq!(rig.log.fx.len(), said + timings.len() + own.len());
     assert_eq!(rig.run.marks.len(), rest + timings.len());
     assert_eq!(rig.run.host[0].kind, Kind::Bulwark);
 }

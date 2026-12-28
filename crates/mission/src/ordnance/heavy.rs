@@ -146,7 +146,7 @@ impl Run {
             return false;
         }
         if self.heavy.spares == 0 {
-            self.sound("dryClick");
+            self.sound(if gun == Gun::Lobber { "lobClick" } else { "dryClick" });
             self.advise(if self.pack_left() {
                 "Refill from the Ordnance Pack."
             } else {
@@ -156,9 +156,12 @@ impl Run {
         }
         self.heavy.told = 0;
         self.pose(Action::Reload);
-        if gun == Gun::Gatling {
-            self.sound("magout");
-        }
+        self.sound(match gun {
+            Gun::Flamethrower => "flameHandle",
+            Gun::Lobber => "lobHandle",
+            // One recording from the first touch to the lock.
+            _ => gun.arms().reload_fx,
+        });
         true
     }
 
@@ -214,7 +217,9 @@ impl Run {
                     self.heavy.spares = self.heavy.spares.saturating_sub(1);
                     self.heavy.held = false;
                     self.heavy.drum.fill();
-                    self.sound(arms.reload_fx);
+                    if gun != Gun::Gatling {
+                        self.sound(arms.reload_fx);
+                    }
                 }
             }
         }

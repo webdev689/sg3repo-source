@@ -1,11 +1,6 @@
 // Parallax. The ocular is round. A folding ceramic visor stands proud of
 // the square objective hood, on the opposite end of the instrument block.
-vec2 solid(vec3 p) {
-#if !defined(CLOSE) && !defined(SIDE)
-  // Seat the whole assembly three rail teeth farther forward at arm's
-  // length. The shoe, optic and recessed reflection stay together on reload.
-  p.z -= .063;
-#endif
+vec2 parallax(vec3 p) {
   vec3 q = p - vec3(0., .083, 0.);
   vec3 side = vec3(abs(q.x), q.yz);
 
@@ -66,4 +61,18 @@ vec2 solid(vec3 p) {
   d = near(d, part(rodx(pivot, .004, .039, .041), STEEL));
   d = near(d, part(bar(q, vec2(.180,.036), vec2(.248,.059), .005, .041), BRASS));
   return near(d, part(bar(q, vec2(.191,.033), vec2(.249,.0526), .002, .039), RUBBER));
+}
+
+// In hand, keep the shoe three teeth forward and shrink about its rail
+// contact. The sight picture and the side portrait use the full-size model.
+vec2 solid(vec3 p) {
+#if defined(CLOSE) || defined(SIDE)
+  return parallax(p);
+#else
+  const vec3 seat = vec3(0., .027, .072);
+  const float scale = .74;
+  p.z -= .063;
+  vec2 d = parallax(seat + (p - seat) / scale);
+  return vec2(d.x * scale, d.y);
+#endif
 }

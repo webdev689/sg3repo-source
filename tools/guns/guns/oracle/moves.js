@@ -35,22 +35,31 @@ const pulled = {
   in: [0, 0, 0, 0],
   strip: rock(lip, 0, 0.061),
   out: seen(open, 83, 122, 0.342, 0, 4, -6),
-  fresh: seen(sunk, 68, 100, 0.365, 0, 6, -8),
-  line: seen(met, 92, 89, 0.356, 0, 4, -4),
+  fresh: seen(sunk, 68, 88, 0.365, 0, 6, -8),
+  line: seen(met, 92, 80, 0.356, 0, 4, -4),
   dock: rock(lip, 0, 0.039),
 };
-const move = { along: -20, round: 51, twist: -13, off: -1, arm: 10, fingers: 1 };
+// Grip the rear spine below the collar. The thumb and fingers must land on opposite
+// faces, clear of the return bottle behind the well. Include the neck in the contact surface.
+const span = [-0.06, 0];
 const clasps = [
-  { gap: (q) => box(q, -0.019, 0.019, -0.162, -0.074, 0.053, 0.159, 0.004), mid: [0, -0.124, 0.106], move },
   {
-    gap: (q) => box(q, -0.023, 0.023, -0.209, -0.074, 0.053, 0.159, 0.004),
-    mid: [0, -0.144, 0.106],
-    move: { ...move, along: -22 },
+    gap: (q) => box(q, -0.019, 0.019, -0.162, -0.044, 0.05, 0.159, 0.004),
+    mid: [0, -0.124, 0.106],
+    span,
+    move: { along: -47, round: -77, twist: 50, off: 1, arm: -20, fingers: 1 },
   },
   {
-    gap: (q) => box(q, -0.015, 0.015, -0.145, -0.074, 0.062, 0.15, 0.004),
+    gap: (q) => box(q, -0.023, 0.023, -0.209, -0.044, 0.05, 0.159, 0.004),
+    mid: [0, -0.144, 0.106],
+    span,
+    move: { along: -48, round: -70, twist: 52, off: 1, arm: -30, fingers: 1 },
+  },
+  {
+    gap: (q) => box(q, -0.015, 0.015, -0.145, -0.044, 0.059, 0.15, 0.004),
     mid: [0, -0.107, 0.106],
-    move: { ...move, along: -16 },
+    span,
+    move: { along: -30, round: -70, twist: 34, off: 1, arm: -30, fingers: 1 },
   },
 ];
 // Hold each authored drawing. Cuts at 152,339,421,661 and 924 follow

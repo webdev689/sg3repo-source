@@ -3,13 +3,15 @@ const file = 'kit/parts/jovian/scope.glsl';
 const eye = [0, 0.083, -0.17];
 
 function ready({ G, K, S }, { LENS, STEEL, TRIM }) {
-  // Anchor the reflected strip to the recessed pane during the reload.
+  // Undo the in-hand scale about the foot in scope.glsl. The reflection
+  // stays fixed to the recessed pane when the shoulder rolls.
+  const scale = 0.74;
   for (let i = 0; i < G.length; i++) {
     if (K[i] !== LENS) continue;
     const [x, y] = G[i];
-    const u = x - (y - eye[1]) * 0.65;
+    const u = x / scale - ((y - 0.027) / scale + 0.027 - eye[1]) * 0.65;
     K[i] = u < -0.016 || u > 0.021 ? TRIM : STEEL;
-    S[i] = u < -0.024 ? 3 : u < -0.021 ? 6 : u < -0.016 ? 4 : u < -0.011 ? 2 : 1;
+    S[i] = u < -0.024 ? 3 : u < -0.021 ? 6 : u < -0.016 ? 4 : u > 0.021 ? 3 : u < -0.011 || u > 0.012 ? 2 : 1;
   }
 }
 

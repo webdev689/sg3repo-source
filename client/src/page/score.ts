@@ -22,8 +22,8 @@ import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from 
 import { gainOf, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
 import { UtilitySound } from './utilitySound.ts';
 import { changeTo, type Dying } from './musicChange.ts';
-import { Contacts, Takes } from './scoreTables.ts';
-import { floorPassed, interrupts, sameEncounter } from './scoreTables.ts';
+import { quickened } from './quickened.ts';
+import { Contacts, floorPassed, interrupts, sameEncounter, Takes } from './scoreTables.ts';
 
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
@@ -82,9 +82,11 @@ export class Score {
   private seq = 0;
   private pending: Promise<void> = Promise.resolve();
   private failure = '';
+  private readonly failed = (error: unknown) => void (this.failure = String(error));
   private retryCueAt = Infinity;
   private incomplete = false;
   private readonly kit = new ArmorySound();
+  private readonly armed = new Set<string>();
   private readonly lasting = new HeldSounds();
   private strikes: StrikeSounds | null = null;
   private tools: UtilitySound | null = null;
@@ -110,12 +112,11 @@ export class Score {
         this.speaker = new BlurbPlayer(audio, this.buses.speech, this.voice);
         this.bank = new AudioBank(audio, this.load, true);
         if (this.fielded) this.aftermath('prepare');
+        this.guns([...this.armed]);
         this.dialogue = new DialogueEffects(audio, this.buses.dry, this.bank, this.load);
         this.planet(this.world);
         this.transition();
-        this.warming = this.bank.warm().catch((error: unknown) => {
-          this.failure = String(error);
-        });
+        this.warming = this.bank.warm().catch(this.failed);
       } catch (error) {
         this.failure = String(error);
       }
@@ -190,8 +191,7 @@ export class Score {
     this.world = planet;
     if (!this.audio || !this.buses || !this.bank) return;
     this.bank.landscape(planet?.ground);
-    for (const name of planet ? soundsOn(planet.ground) : [])
-      for (const take of takesOf(soundOf(name))) void this.bank.buffer(take).catch(() => undefined);
+    this.bank.ready(planet ? soundsOn(planet.ground) : []);
     if (!this.music || (!planet && !this.planets)) return;
     // Its music takes the album's place as soon as there is some.
     this.planets ??= new PlanetScore(this.audio, this.buses.score, this.music, () => {
@@ -285,15 +285,17 @@ export class Score {
       : sounds;
     this.lasting.follow(this.audio, this.bank, this.buses, road);
   }
+  /** Readies the sounds `names` of the guns come into play, now or once the page may sound. */
+  guns(names: readonly string[]): void {
+    for (const name of names) this.armed.add(name);
+    this.bank?.ready(names);
+  }
   /** A commander's strike: a sound of it, all of them readied, or none any more. */
   strike(sound: StrikeSound | 'prepare' | null): void {
     if (!sound) return this.strikes?.hush();
     if (!this.audio || !this.buses || !this.bank) return;
     this.strikes ??= new StrikeSounds(this.audio, this.buses, this.bank);
-    if (sound === 'prepare')
-      void this.strikes.prepare().catch((error: unknown) => {
-        this.failure = String(error);
-      });
+    if (sound === 'prepare') void this.strikes.prepare().catch(this.failed);
     else if (!this.paused) this.strikes.play(sound);
   }
   /** Keep both stereo takes on the clock through the last frame of Fletcher's pass. */
@@ -340,9 +342,7 @@ export class Score {
     if (this.paused || (!film && !floorPassed(this.last, clock, t))) return;
     if (name === 'utility.start' || name === 'utility.stop') {
       this.tools ??= new UtilitySound(audio, buses, this.load);
-      return void this.tools.trigger(name === 'utility.start' ? 'start' : 'stop').catch((error: unknown) => {
-        this.failure = String(error);
-      });
+      return void this.tools.trigger(name === 'utility.start' ? 'start' : 'stop').catch(this.failed);
     }
     if (!film) {
       // The player's own reload stops for what they do next, and no reload does for what somebody else does.
@@ -360,23 +360,22 @@ export class Score {
       const { standIn } = soundOf(name);
       return standIn ? this.fx(standIn, pan, gain, spot) : undefined;
     }
-    // The kit builds a gun's sounds of several takes, but one with a recording of its own plays that as it was made.
+    // The kit builds a blade's sounds of several takes. A gun's are recordings.
     if (gun && !soundOf(name).recording) {
       const ticket = this.generation;
-      const current = () => (film ? film.current() && audio.state === 'running' : this.last.get(clock) === t);
-      const valid = () => !this.paused && ticket === this.generation && current();
+      const valid = () => !this.paused && ticket === this.generation && this.last.get(clock) === t;
       const emit = (sample: Sample, when: number, side: number) =>
-        this.admit(name, side, { ...sample, gain: sample.gain * gain, ...(spot && { at: spot }) }, when, film);
-      void this.kit.play(audio, this.load, name, t, pan, valid, emit, rate).catch((error: unknown) => {
+        this.admit(name, side, { ...sample, gain: sample.gain * gain, ...(spot && { at: spot }) }, when);
+      void this.kit.play(audio, this.load, name, t, pan, valid, emit).catch((error: unknown) => {
         if (valid()) this.failure = String(error);
       });
       return;
     }
     const [sound, offset] = this.contacts.next(name, MUSIC[this.target]?.room);
     const side = Math.max(-1, Math.min(1, (Number.isFinite(pan) ? pan : 0) + offset));
-    this.schedule(clock, sound, side, t, gain, { ...(spot && { at: spot }), pace: gun ? 1 : rate }, film);
+    this.schedule(clock, sound, side, t, gain, { ...(spot && { at: spot }), pace: rate }, film);
   }
-  /** Plays the sheet's `sound` for the event `name`, whose clock it keeps. */
+  /** Plays the sheet's `sound` for the event `name`, whose clock it keeps; a gun's keeps its pitch at any `pace`. */
   private schedule(
     name: string,
     sound: string,
@@ -394,7 +393,8 @@ export class Score {
     if (!audio || !bank || !id) return;
     const from = (sample: Sample) => ({
       ...sample,
-      rate: sample.rate * rate * pace,
+      buffer: armoryEvent(sound) ? quickened(audio, sample.buffer, pace) : sample.buffer,
+      rate: sample.rate * rate * (armoryEvent(sound) ? 1 : pace),
       route: (sample.route ?? sample.gain) * gain * gainOf(takes?.[ids.indexOf(id)] ?? 0),
       ...more,
     });
@@ -405,7 +405,8 @@ export class Score {
     void bank
       .buffer(id)
       .then((sample) => {
-        if (!sample || ticket !== this.generation || this.paused || this.last.get(name) !== t) return;
+        if (!sample || ticket !== this.generation || this.paused) return;
+        if (!(film ? film.current() && audio.state === 'running' : this.last.get(name) === t)) return;
         // A late charge would teach the wrong moment to dodge.
         const flicker = name.startsWith('flicker');
         const grace = rank >= 5 && !flicker ? 0.46 : 0.12;

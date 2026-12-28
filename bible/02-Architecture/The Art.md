@@ -31,7 +31,8 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
 ## How it works
 
 - **The table** (`client/src/platform/art.ts`) names each file the game plays, once: the file of the staged builds
-  it comes from, the SHA-256 of its bytes and its size. The game asks for a file by its name there (`artAt`).
+  it comes from, the SHA-256 of its bytes and its size. The game asks for a file by its name there (`artAt`). The
+  guns' 363 recordings are in a table beside it (`gunArt.ts`), which it takes in.
 - **Named by its bytes.** Each file is served as its hash and its ending, so a name is never reused: a file once
   fetched is kept for good, and art that changes is a new name in the table.
 - **Fetched one way** (`client/src/platform/fetchArt.ts`). A file is whole in hand before anything reads it. One that

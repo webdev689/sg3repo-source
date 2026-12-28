@@ -2,7 +2,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { stand, seen, CY } = require('../kit/view.js');
+const { stand, seen, CX, CY, F } = require('../kit/view.js');
 const { carried } = require('../kit/poses.js');
 const { eyes } = require('../kit/aimed.js');
 const { KIT } = require('../page/src/kit.js');
@@ -16,7 +16,7 @@ assert.equal(gun.pistol, true);
 assert.equal(gun.variant, 8);
 assert.deepEqual(stand(gun.ready), stand(marshal.ready), 'pistol ready perspective');
 assert.deepEqual(gun.mounts.hand, marshal.mounts.hand, 'pistol hand contacts');
-assert.deepEqual(eyes(gun).iron, [0, 0.058, -0.198], 'its own sight');
+assert.deepEqual(eyes(gun).iron, [0, 0.071, -0.198], 'its own sight');
 assert.deepEqual(Object.keys(gun.fittings).sort(), ['brake', 'dot', 'optic', 'silencer']);
 for (const glass of ['dot', 'optic'])
   assert.equal(gun.fittings[glass], horizon.fittings[glass], glass + ' must use the Jovian model');
@@ -29,16 +29,16 @@ for (const { name, parts } of KIT.barrel.slice(1)) {
   assert(Math.abs(gun.tips[name] - end) < 1e-6, name + ' shot origin off the barrel');
 }
 
-const source = ['catalog', 'skeleton', 'gun', 'rig'].map((id) =>
+const source = ['catalog', 'skeleton', 'gun', 'hand', 'grip', 'moves', 'rig'].map((id) =>
   fs.readFileSync(__dirname + '/../page/src/' + id + '.js', 'utf8'),
 );
-const { ARMORY, armoryRig, holdsOf, box } = new Function(
-  'module',
-  'stand',
-  'SKINS',
-  'LOOKS',
-  source.join('\n;') + '\nreturn {ARMORY,armoryRig,holdsOf,box}',
-)(undefined, stand, [], []);
+const { ARMORY, armoryRig, holdsOf, box, tube, regrip, GRIP, ELBOW, eyed, HOLD, HAND, FRAME, handRow, V } =
+  new Function(
+    'module',
+    'stand',
+    source.join('\n;') +
+      '\nreturn {ARMORY,armoryRig,holdsOf,box,tube,regrip,GRIP,ELBOW,eyed,HOLD,HAND,FRAME,handRow,V}',
+  )(undefined, stand);
 assert.equal(ARMORY.founders.Jovian.arms[gun.variant >> 1], gun.name);
 const no = () => false;
 const fit = { frame: 0, mag: 0 };
@@ -62,7 +62,12 @@ assert(
   gun.mounts.well[1] > 0 && gun.mounts.well[2] > gun.mounts.hand[2],
   'reservoir must sit above and forward of the grip',
 );
-const clasps = gun.clasps.map((clasp) => ({ ...clasp, gap: new Function('box', 'return ' + clasp.gap)(box) }));
+const contacts = (weapon) =>
+  weapon.clasps.map((clasp) => ({
+    ...clasp,
+    gap: new Function('box', 'tube', 'return ' + clasp.gap)(box, tube),
+  }));
+const clasps = contacts(gun);
 
 // Bank positions are thousandths of the selected frame's duration.
 const cues = [
@@ -134,6 +139,37 @@ for (const [name, pack, hand, hold] of reload) {
 assert.equal(time, 1000);
 assert.deepEqual(stand(poses.home), stand(gun.ready));
 assert.deepEqual(reload.at(-1).slice(0, 3), ['home', 'in', 'own']);
+// Check the actual shoulder and wrist solution on each fresh and spent reservoir.
+// The shader row has projected x/y and depth relative to the grasp, scaled by F.
+for (const id of ['undertow', 'horizon', 'firmament', 'oracle', 'warden']) {
+  const weapon = require('../guns/' + id + '/gun.js');
+  const fitted = { ...weapon, clasps: contacts(weapon) };
+  const { poses, pulled, reload } = weapon.moves;
+  for (const [index, clasp] of fitted.clasps.entries()) {
+    const grip = regrip(GRIP, GRIP.from, clasp.move, ELBOW, holdsOf(fitted, index).mag);
+    if (id === 'undertow') assert(grip.at[1] > weapon.mounts.well[1], 'palm covers the valve under the cap');
+    for (const [pose, pack, hand] of reload) {
+      if (hand !== 'mag') continue;
+      const body = stand(poses[pose]);
+      const cell = carried(body, pulled[pack]);
+      const label = id + ' ' + index + ' ' + pose;
+      if (id === 'undertow') {
+        assert(cell.R[1][1] > 0, label + ' inverted cap');
+        if (pack === 'slide' || pack === 'in') assert.deepEqual(cell.R, body.R, label + ' turned in socket');
+      }
+      const h = eyed(grip, cell);
+      const row = handRow(h.pose, h.at, null, 0, { hold: HOLD, f: F, unit: HAND, keep: 1, sag: 0.85, low: 1 });
+      const joint = (i) => {
+        const [x, y, z] = row.slice((FRAME + i) * 4, (FRAME + i) * 4 + 3);
+        const depth = Math.max(0.1, h.at[2] * (1 - z / F));
+        return [(x - CX) * depth, (y - CY) * depth, z * h.at[2]];
+      };
+      const forearm = V.unit(V.sub(joint(0), joint(4)));
+      const palm = row.slice((FRAME + 1) * 4, (FRAME + 1) * 4 + 3);
+      assert(V.dot(forearm, palm) > Math.cos(Math.PI / 3), label + ' folds the wrist over 60 degrees');
+    }
+  }
+}
 console.log(
-  'Undertow: both frame reservoirs, pistol sight and barrel alignment, eight cues and held exchange at 15 Hz',
+  'Undertow: both frame reservoirs, pistol sight and barrel alignment, eight cues and held exchange at 15 Hz. Jovian grips on all 14 reservoirs',
 );

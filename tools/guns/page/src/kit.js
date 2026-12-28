@@ -52,12 +52,30 @@ function open({ box: [X, Y, w, h], px }, own = 0) {
 // Parts laid together: the nearest wins, and clear glass never hides what stands behind it.
 function join(parts) {
   if (parts.length === 1) return parts[0];
-  const g = blank();
-  for (const p of parts)
+  const g = blank(),
+    owner = new Uint8Array(CELLS);
+  for (const [k, p] of parts.entries())
     for (let i = 0; i < CELLS; i++) {
       if (!p.z[i] || (g.z[i] && (p.k[i] === LENS || (g.k[i] !== LENS && p.z[i] > g.z[i])))) continue;
       for (const a in g) g[a][i] = p[a][i];
+      owner[i] = k + 1;
     }
+  // Fittings are baked separately. Cast their short contact shadow onto the
+  // assembled metal, only where a nearer solid actually interrupts the light.
+  // Glass, dots and gauges keep their authored transmission and brightness.
+  const { s, z, k } = g;
+  for (let i = 0; i < CELLS; i++) {
+    if (!z[i] || s[i] < 4 || (k[i] !== 0 && k[i] !== 1 && k[i] !== 4 && k[i] !== 8)) continue;
+    const x = i % 192;
+    for (const d of [192, 1, 193, 385]) {
+      const j = i - d;
+      if (j < 0 || (d !== 192 && !x) || !owner[j] || owner[j] === owner[i] || k[j] === LENS) continue;
+      const gap = z[i] - z[j];
+      if (gap < 0.001 || gap > 0.065 || (d > 193 && gap < 0.007)) continue;
+      s[i] = Math.max(2, s[i] - (d <= 192 && gap < 0.024 ? 4 : 2));
+      break;
+    }
+  }
   return g;
 }
 // The scope a gun was built with is glass as well. What it puts before the gun with a bare rail keeps its finish too;
