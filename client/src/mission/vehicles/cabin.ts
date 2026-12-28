@@ -30,8 +30,15 @@ const SEATS: readonly (readonly [belt: 'beltFL' | 'beltFR' | 'beltRL' | 'beltRR'
   ['beltRR', [0.505, 1.04, 0.652]],
 ];
 /** Where the driver's wheel turns, how far its column leans and how far round full lock is. */
-const COLUMN: Point = [-0.505, 1.395, -0.865];
-const [LEANS, LOCK] = [0.42, 1.08];
+export const COLUMN: Point = [-0.505, 1.395, -0.865];
+// The measured top of the packed rim is behind the column, towards -Z.
+// Rotate in that plane. The previous positive lean swung the rim out of the driver's hands.
+const [LEANS, LOCK] = [-0.42, 1.08];
+export const wheelLean = () => tilt(LEANS);
+export const wheelTurn = (input: number) => {
+  const steer = Math.round(24 * Math.max(-1, Math.min(1, input))) / 24;
+  return compose(wheelLean(), compose(bank(-LOCK * steer), tilt(-LEANS)));
+};
 /** A soldier's picture, pixels, and how many of them the driver and each other has for each of eight sides. */
 const [WIDE, HIGH, SIDES] = [56, 52, 8];
 export const PICTURES = [49, 24, 24, 24] as const;
@@ -84,14 +91,21 @@ export const shellOf = ({ texture, vertices }: Model, { glass }: CabinRig): Mode
 });
 
 /** Loads it for the Panther `rig`. Until it is there the windows are dark. */
-export function loadCabin({ hull }: PantherRig): Promise<void> {
+export function loadCabin(
+  { hull }: PantherRig,
+  embedded?: readonly [mesh: ArrayBuffer, crew: Uint8Array<ArrayBuffer>, dial: Uint8Array<ArrayBuffer>],
+): Promise<void> {
   const gunzipped = async (name: 'mission/field/panther-crew' | 'mission/field/panther-speed') =>
     new Uint8Array(await inflated(name, 'gzip'));
-  return (pending ??= Promise.all([
-    artBytes('mission/field/panther-cabin'),
-    gunzipped('mission/field/panther-crew'),
-    gunzipped('mission/field/panther-speed'),
-  ]).then(
+  return (pending ??= (
+    embedded
+      ? Promise.resolve(embedded)
+      : Promise.all([
+          artBytes('mission/field/panther-cabin'),
+          gunzipped('mission/field/panther-crew'),
+          gunzipped('mission/field/panther-speed'),
+        ])
+  ).then(
     ([mesh, crew, dial]) => {
       const rig = decodeCabin(mesh, hull.texture);
       const runs = PICTURES.flatMap((count) => Array.from({ length: SIDES }, () => count));
@@ -164,7 +178,12 @@ export function turned(body: Axes, hips: Point, eye: Point): { side: number; axe
 const CLEAN: Point = [1, 1, 1];
 
 /** What shows through the windows of `car` now, or nothing before it is loaded. */
-export function insideOf(g: G, car: VehicleState & { roam?: RoamState }, t: number): Inside | undefined {
+export function insideOf(
+  g: G,
+  car: VehicleState & { roam?: RoamState },
+  t: number,
+  driving = false,
+): Inside | undefined {
   const now = loaded;
   const { roam } = car;
   if (!now || !roam) return undefined;
@@ -177,9 +196,10 @@ export function insideOf(g: G, car: VehicleState & { roam?: RoamState }, t: numb
       const pen: Drawer = g;
       place(pen, rig.cabin, body, base, CLEAN);
       place(pen, dialAt(kmh, now), body, base, CLEAN);
-      const turns = compose(tilt(LEANS), compose(bank(-LOCK * steer), tilt(-LEANS)));
+      const turns = wheelTurn(steer);
       place(pen, rig.wheel, compose(body, turns), move(body, COLUMN, base), CLEAN, COLUMN);
       for (const [seat, [belt, at]] of SEATS.entries()) {
+        if (driving && seat === 0) continue;
         if (!(roam.crew & (1 << seat))) {
           place(pen, rig[belt], body, base, CLEAN);
           continue;
@@ -188,7 +208,7 @@ export function insideOf(g: G, car: VehicleState & { roam?: RoamState }, t: numb
         const { side, axes } = turned(body, hips, [g.cam.x, g.cam.y, g.cam.z]);
         pen.model(figure(g, car.id, seat, pictureOf(seat, side, steer, t), now), ...axes, hips, CLEAN);
       }
-      place(pen, rig.glass, body, base, CLEAN, undefined, wornAs(roam, WORN.panther, WORN.glass));
+      if (!driving) place(pen, rig.glass, body, base, CLEAN, undefined, wornAs(roam, WORN.panther, WORN.glass));
     },
   };
 }

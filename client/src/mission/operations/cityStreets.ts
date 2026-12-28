@@ -1,6 +1,7 @@
 // The ground a city is walked on: carriageways and their markings, pavements, alleys, lamps, trees and the traffic
 // that never got out. Each street and block draws only what lies in its own rectangle.
 import { cos, sin } from '../field/kit.ts';
+import { apron } from './cityPlace.ts';
 import { parked } from './parked.ts';
 import { gatehouse } from './gatehouse.ts';
 import {
@@ -142,11 +143,11 @@ export function carriage(c: Colony, city: City, s: Street, id: number, level: Le
   const edge = wide / 2;
   const paintwork = terrain === 'frost' ? 0xa9b6ba : tone(0xc4c3ae, base, 0.18);
   if (s.rank === 'wall') {
-    for (let t = 5; t < long - 4; t += 9) strip(t, 0, 3.4, 0.18, 0.045, tone(0xecb451, base, 0.42));
+    for (let t = 5; t < long - 4; t += 9) strip(t, 0, 3.4, 0.18, 0.045, tone(0xcdd0ce, base, 0.55));
     for (const e of [-1, 1]) strip(long / 2, e * (edge - 0.5), long, 0.14, 0.045, paintwork);
   } else if (s.rank === 'avenue') {
     for (const e of [-1, 1]) {
-      strip(long / 2, e * 0.24, long - 12, 0.16, 0.045, tone(0xecb451, base, 0.3));
+      strip(long / 2, e * 0.24, long - 12, 0.16, 0.045, tone(0xcdd0ce, base, 0.48));
       strip(long / 2, e * (edge - 3.9), long - 12, 0.13, 0.045, paintwork);
       for (let t = 12; t < long - 10; t += 8.4)
         if (roll(3, t | 0) < 0.86) strip(t, e * 3.7, 3.6, 0.15, 0.045, paintwork);
@@ -468,23 +469,26 @@ export function gateway(c: Colony, city: City): void {
         at(a - w / 2, b + l / 2, y),
         col,
       );
-    strip(0, 0, 12, 9.4, 0.032, tone(base, 0x2a2d2f, 0.3));
+    strip(0, -0.35, 12, 8.7, 0.032, tone(base, 0x2a2d2f, 0.3));
     // It opens out from the arch and narrows again to the road beyond.
     for (let i = 0; i < 9; i++) {
-      const w = (k: number) => 6 + 9 * Math.sin((Math.PI * k) / 9) ** 0.8 * (k < 9 ? 1 : 0),
-        b0 = 4 + i * 4,
-        b1 = b0 + 4;
+      // The last two vertices are the road's gate station, including its deck height.
+      const w = (k: number) => (k === 9 ? 5 : 6 + 9 * Math.sin((Math.PI * k) / 9) ** 0.8),
+        along = (k: number) => 4 + ((apron - 4) * k) / 9,
+        b0 = along(i),
+        b1 = along(i + 1),
+        y = i === 8 ? 0.06 : 0.032;
       c.quad(
         at(-w(i), b0, 0.032),
         at(w(i), b0, 0.032),
-        at(w(i + 1), b1, 0.032),
-        at(-w(i + 1), b1, 0.032),
+        at(w(i + 1), b1, y),
+        at(-w(i + 1), b1, y),
         tone(base, i % 3 ? 0x5b5a56 : 0x2f3234, 0.14),
       );
     }
     for (const s of [-1, 1]) {
       strip(s * 5.7, 16, 0.18, 24, 0.047, tone(0xc4c3ae, base, 0.2));
-      for (let i = 0; i < 5; i++) strip(s * 2.9, 7 + i * 6, 0.16, 3, 0.047, tone(0xecb451, base, 0.25));
+      for (let i = 0; i < 5; i++) strip(s * 2.9, 7 + i * 6, 0.16, 3, 0.047, tone(0xcdd0ce, base, 0.42));
       // Both barriers stand open, one of them bent.
       c.bar(at(s * 7.4, 15, 0), at(s * 7.4, 15, 1.2), 0.22, steel, 6);
       c.bar(at(s * 7.4, 15, 1), at(s * 6.6, s > 0 ? 15 : 17.4, s > 0 ? 6.6 : 4.4), 0.1, s > 0 ? orange : bone, 4);

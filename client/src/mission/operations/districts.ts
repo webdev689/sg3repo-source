@@ -43,7 +43,11 @@ export function zones(op: Region) {
         k = i + count * j,
         y = op.heights[k]!,
         t = op.land.n(x, z, 131, 982);
-      const moisture = op.land.n(x, z, 222, 641) * 0.6 + 0.4 * t;
+      // The same catchment that fed the trees before grading determines where the
+      // meadow survives. A little local variation breaks the stands up along a bank.
+      const shelter = op.land.n(x, z, 222, 641) * 0.6 + 0.4 * t,
+        roots = op.land.habitat?.(x, z) ?? shelter,
+        moisture = mix(shelter, roots, 0.58);
       const slope =
         Math.abs(op.heights[k + (i < count - 1 ? 1 : -1)]! - y) +
         Math.abs(op.heights[k + (j < count - 1 ? count : -count)]! - y);
@@ -69,12 +73,12 @@ export function zones(op: Region) {
         if (y < 19 && moisture > 0.35) code = 1;
         else if (moisture > 0.455 && y < 93) code = 2;
         else if (y > 72 && moisture > 0.4) code = 11;
-      } else if (terrain === 'desert') code = moisture > 0.51 ? 10 : 0;
+      } else if (terrain === 'desert') code = shelter > 0.51 && roots < 0.33 ? 10 : 0;
       else if (terrain === 'cinder') code = t > 0.61 ? 9 : 12;
-      else if (terrain === 'frost') code = t > 0.5 ? 11 : 3;
+      else if (terrain === 'frost') code = moisture > 0.42 ? 11 : 3;
       else if (terrain === 'crystal') code = t > 0.57 ? 13 : 0;
       // What grows on a storm planet keeps to the hollows, out of the wind.
-      else if (terrain === 'storm') code = moisture > 0.56 && y < 48 ? 11 : t > 0.5 ? 14 : 3;
+      else if (terrain === 'storm') code = moisture > 0.51 && y < 48 ? 11 : t > 0.5 ? 14 : 3;
       if (op.reserved[k]) code = 6;
       result[k] = code;
     }
@@ -173,17 +177,53 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
   const span = distance(h, h.access),
     c = Math.cos(h.angle),
     s = Math.sin(h.angle);
-  const pt = (u: number, w: number, lift = 0.1): Point => {
-    const x = h.x + c * u - s * w,
-      z = h.z + s * u + c * w;
-    return [x, op.height(x, z) + lift, z];
-  };
+  // The clipper resolves height at the actual mesh edges, including the
+  // change of slope between the loading yard and the main road.
+  const pt = (u: number, w: number): Point => [h.x + c * u - s * w, 0, h.z + s * u + c * w];
   const r = random(h.seed ^ 0x25910);
-  for (let t = h.radius - 8; t < span - 8; t += 2) {
-    const v = Math.min(span - 8, t + 2);
+  const start = h.radius - 8;
+  if (h.kind === 'mine' || h.kind === 'power') {
+    const crushed = h.kind === 'mine',
+      stone = crushed ? 0x756356 : 0x646566;
+    // Haul trucks swing wide at the gate and again as they turn onto
+    // the through road. Two pairs of tyre paths meet the existing paving.
+    const flare = (w: number) => Math.max(0, 1 - Math.min(w - start, span - w) / 18) ** 2;
+    const width = (w: number) => 4.1 + flare(w) * 2.1;
+    for (let t = start; t < span; t += 6) {
+      const v = Math.min(t + 6, span);
+      groundMark(
+        g,
+        op.height,
+        [pt(-width(t), t), pt(width(t), t), pt(width(v), v), pt(-width(v), v)],
+        stone - (r() < 0.27 ? 0x040404 : 0),
+        0.031,
+      );
+      for (const lane of [-1, 1]) {
+        const track = (w: number, d: number) => pt(lane * (2.05 + 0.85 * flare(w)) + d, w);
+        for (const wheel of [-1, 1]) {
+          const a = wheel * 0.99 - 0.29,
+            b = wheel * 0.99 + 0.29;
+          groundMark(g, op.height, [track(t, a), track(t, b), track(v, b), track(v, a)], crushed ? 0x594f44 : 0x555659);
+        }
+      }
+    }
+    // Catch runoff at the yard lip. Keep the grate flush with the grade.
+    const lip = h.radius + 1;
+    for (const delta of [-0.21, 0, 0.21]) {
+      const w = lip + delta;
+      groundMark(g, op.height, [pt(-4, w), pt(4, w), pt(4, w + 0.12), pt(-4, w + 0.12)], 0x323434, 0.068);
+    }
+    return;
+  }
+  const end = h.kind === 'village' ? span - 3 : span - 8;
+  for (let t = start; t < end; t += 2) {
+    const v = Math.min(end, t + 2);
     for (const side of [-1, 1]) {
       const centre = (w: number) => side * (1 + 0.13 * Math.cos(w * 0.063));
-      const edge = (w: number, d: number) => pt(centre(w) + d * (0.39 + 0.06 * Math.sin(w * 0.217)), w);
+      const edge = (w: number, d: number) => {
+        const wear = h.kind === 'village' ? 0.38 * Math.max(0, 1 - Math.min(w - start, end - w) / 12) : 0;
+        return pt(centre(w) + d * (0.39 + 0.06 * Math.sin(w * 0.217) + wear), w);
+      };
       groundMark(g, op.height, [edge(t, -1), edge(t, 1), edge(v, 1), edge(v, -1)], r() < 0.17 ? 0x544b3f : 0x624e3a);
     }
   }
@@ -226,22 +266,25 @@ export function gateposts(g: G, op: Region, h: Landmark) {
   }
 }
 /** How high the rock over a tunnel reaches at one of its stations, and how far out from its middle it comes down. */
-export const crown = (passage: readonly Station[], j: number) => 10 + Math.min(j, passage.length - 1 - j) * 0.69;
+export const crown = (passage: readonly Station[], j: number) =>
+  passage[j]!.roof ?? 10 + Math.min(j, passage.length - 1 - j) * 0.69;
 export const burrow = { wall: 8, brow: 5, foot: 25, root: -2 } as const;
+/** A station's transverse section is shared by its incoming and outgoing panels.
+ * Both the drawn shell and its solids use this tangent through the bend. */
+export function tunnelPoint(passage: readonly Station[], j: number, v: number, h: number): Point {
+  const a = passage[j - 1] ?? passage[j]!,
+    b = passage[j + 1] ?? passage[j]!,
+    p = passage[j]!,
+    d = distance(a, b);
+  return [p.x + (v * (b.z - a.z)) / d, p.y + h, p.z - (v * (b.x - a.x)) / d];
+}
 export function snowShed(g: G, passage: Station[]) {
   // Rockfall tunnel. The inner arch and broken stone cap are one structure
   // draped over the real carriageway. Both mouths remain open.
   for (let i = 1; i < passage.length; i++) {
-    const at = (j: number, v: number, h: number): Point => {
-      const a = passage[j - 1] ?? passage[j]!,
-        b = passage[j + 1] ?? passage[j]!,
-        p = passage[j]!,
-        d = distance(a, b);
-      return [p.x + (v * (b.z - a.z)) / d, p.y + h, p.z - (v * (b.x - a.x)) / d];
-    };
     for (const side of [-1, 1]) {
-      const p = (u: number, h: number) => at(i, side * u, h),
-        q = (u: number, h: number) => at(i - 1, side * u, h);
+      const p = (u: number, h: number) => tunnelPoint(passage, i, side * u, h),
+        q = (u: number, h: number) => tunnelPoint(passage, i - 1, side * u, h);
       const top = crown(passage, i),
         prev = crown(passage, i - 1);
       // A painted band belongs to the lining. Split the face at both edges
@@ -261,7 +304,7 @@ export function snowShed(g: G, passage: Station[]) {
       }
       g.quad(q(8, 7), p(8, 7), p(5, 9.3), q(5, 9.3), 0x30343c);
       g.quad(q(5, 9.3), p(5, 9.3), p(0, 9.3), q(0, 9.3), 0x26272b);
-      g.quad(q(8, 0.88), p(8, 0.88), p(8, 1.28), q(8, 1.28), 0xdbc38b);
+      g.quad(q(8, 0.88), p(8, 0.88), p(8, 1.28), q(8, 1.28), 0x899292);
       g.quad(q(25, -2), p(25, -2), p(5, top), q(5, prev), 0x545455);
       g.quad(q(5, prev), p(5, top), p(0, top + 1), q(0, prev + 1), 0x75797b);
       if (i % 3 === 1 || i === passage.length - 1) {

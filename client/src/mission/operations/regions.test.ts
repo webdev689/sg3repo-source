@@ -11,6 +11,7 @@ import { planRoute } from './route.ts';
 
 test('changing the formation changes the terrain and network, retaining four metre samples at both sizes', () => {
   const seen = new Set<string>();
+  let bored = 0;
   for (const [i, shape] of formations.entries()) {
     const radius = i % 2 ? 1472 : 1024;
     const r = generateRegion(provinces[0], 7314, shape, radius);
@@ -30,12 +31,22 @@ test('changing the formation changes the terrain and network, retaining four met
     if (shape === 'Archipelago' || shape === 'Sea cliffs') assert.ok(r.landmarks.some((h) => h.kind === 'platform'));
     if (shape === 'Archipelago') assert.ok(surfaces.has('Causeway'));
     if (shape === 'Fallen city') assert.ok(r.landmarks.some((h) => h.kind === 'city'));
-    assert.equal(r.tunnel.length > 0, shape === 'Switchbacks');
+    // Switchbacks always gets a shelter. The other formations earn one
+    // only if the existing natural ridge actually covers the whole bore.
+    if (shape === 'Switchbacks') assert.ok(r.tunnel.length);
+    if (shape === 'Archipelago') assert.equal(r.tunnel.length, 0);
+    if (shape !== 'Switchbacks' && r.tunnel.length) {
+      assert.ok(r.tunnel.length >= 13);
+      assert.ok(r.tunnel.every((p) => !p.bridge && p.roof !== undefined && r.raw(p.x, p.z) - p.y > 9.8));
+      assert.ok(r.tunnel.some((p) => r.raw(p.x, p.z) - p.y >= 16));
+      bored++;
+    }
     for (const [j, road] of r.roads.entries()) {
       if (!road.minor) assert.equal(planRoute(r, 'drive', j).legs.length, 3, shape + ' road ' + j);
     }
   }
   assert.equal(seen.size, formations.length);
+  assert.ok(bored > 0);
 });
 test('returning to Briar reproduces the actual ground, parcels, weather-independent surfaces and trail network', () => {
   const first = generateRegion(provinces[0], 7314);

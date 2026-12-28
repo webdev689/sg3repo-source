@@ -1,3 +1,4 @@
+import { trimGround } from './residency.ts';
 // The Hollow Orbit's world renderer over WebGPU, drawing what ChatGPT's `src/render.js` draws, the way it draws it:
 // shapes built on the CPU between `begin` and `end`, cached batches built once and drawn on each frame that names
 // them. `end` draws all that is solid, nothing of it covered by the sky, which comes after; then what blends with
@@ -37,6 +38,7 @@ import {
   zoom,
 } from './geometry.ts';
 import { columns, gradeKey, rows } from './foliage.ts';
+import { skyTint } from './fieldSun.ts';
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
@@ -172,7 +174,8 @@ export async function renderer(
     const entries = [shadow, actorSampler(device)].map((resource, binding) => ({ binding, resource }));
     return { shadow, group: device.createBindGroup({ layout: receivers, entries }) };
   };
-  const { shadow, group: shadeGroup } = sunlight ? { shadow: undefined, group: sunlight.group } : bodies();
+  const actors = sunlight ? undefined : bodies(),
+    shadow = actors?.shadow;
 
   const uniforms = new Float32Array(FRAME_FLOATS);
   const frameBuffer = device.createBuffer({
@@ -213,11 +216,14 @@ export async function renderer(
   const beds = new WeakSet<Picture>();
   const textures = new Map<Picture, Shown & { drawn: number }>(),
     marked = new WeakSet<Picture>(),
-    statics = new Map<string, { batch: Batch; revision: string }>();
-  let lastTerrain: string | undefined;
+    statics = new Map<string, { batch: Batch; revision: string; touched: number }>();
+  let lastTerrain: string | undefined,
+    terrainChanged = false,
+    staticBytes = 0;
   const forget = () => {
     for (const { batch } of statics.values()) batch.buffer?.destroy();
     statics.clear();
+    staticBytes = 0;
   };
   let frames = 0,
     // The smaller copies of the frame's uploads, drawn before the frame that shows them.
@@ -302,6 +308,8 @@ export async function renderer(
       uniforms[AT.steadyLeaves] = Number(!!c.steadyLeaves);
       uniforms[AT.gallery] = c.gallery ? 1 : 0;
       if (sunlight) uniforms.set(lightWindow(c), AT.sunX);
+      uniforms[AT.slope] = c.solar?.slope ?? 0;
+      if (c.solar) uniforms.set(c.solar.direction, AT.star);
       m = basis(c);
       uniforms.set(m.R, AT.R);
       uniforms.set(m.U, AT.U);
@@ -316,12 +324,15 @@ export async function renderer(
       // Keep the cache when changing orders or using the lower gallery.
       if (air?.terrainKey && air.terrainKey !== lastTerrain) {
         forget();
+        terrainChanged = lastTerrain !== undefined;
         lastTerrain = air.terrainKey;
       }
       uniforms[AT.front] = air?.front ?? -1;
+      uniforms.set(air?.bedding ?? [0, 0, 0, 0], AT.bedding);
+      uniforms.set(c.wake ?? [0, 0, 0, 0], AT.wake);
       if (air) {
-        uniforms.set(rgb(air.haze), AT.haze);
-        uniforms.set(rgb(air.zenith), AT.zenith);
+        uniforms.set(skyTint(rgb(air.haze), c.solar, true), AT.haze);
+        uniforms.set(skyTint(rgb(air.zenith), c.solar, false), AT.zenith);
         uniforms.set(rgb(air.water), AT.water);
         uniforms[AT.farZ] = air.visibility;
         uniforms.set(air.weather?.wave ?? [1, 0, 0], AT.wave);
@@ -329,11 +340,12 @@ export async function renderer(
         uniforms[AT.lightning] = air.weather?.lightning ?? 0;
         uniforms[AT.holdWeather] = air.weather && !air.weather.fixed ? 0 : 1;
         for (const i of [0, 1]) {
-          const moon = air.moons[i];
+          const moon = (c.solar?.moons ?? air.moons)[i];
           const j = i ? AT.second : AT.first;
           uniforms.set(moon?.direction ?? [0, 0, 0], j);
           uniforms[j + 3] = moon ? Math.sin(moon.radius) : 0;
           uniforms.set(moon ? [moon.seed & 65535, moon.seed >>> 16, 0] : [0, 0, 0], i ? AT.seedB : AT.seedA);
+          uniforms[(i ? AT.seedB : AT.seedA) + 2] = c.solar?.gains[i] ?? 0;
         }
       }
       uniforms[AT.height] = screen.height;
@@ -359,13 +371,15 @@ export async function renderer(
         try {
           draw();
           const batch = finish(b, true);
+          staticBytes += (batch.buffer?.size ?? 0) - (entry?.batch.buffer?.size ?? 0);
           entry?.batch.buffer?.destroy();
-          entry = { batch, revision };
+          entry = { batch, revision, touched: frames };
           statics.set(key, entry);
         } finally {
           b = prev;
         }
       }
+      entry.touched = frames;
       if (sunlight && (usage === 'light' || usage === 'both')) casters.push(entry.batch);
       if (usage === 'visible' || usage === 'both') list.push(entry.batch);
     },
@@ -497,6 +511,7 @@ export async function renderer(
           depthStoreOp: 'discard',
         },
       });
+      const shadeGroup = sunlight?.group ?? actors!.group;
       pass.setBindGroup(0, frameGroup);
       pass.setBindGroup(1, blank);
       pass.setBindGroup(2, shadeGroup);
@@ -547,18 +562,26 @@ export async function renderer(
       if (glass || hot) focus.draw(encoder, screen, glass, hot);
       device.queue.submit(copies ? [copies.finish(), encoder.finish()] : [encoder.finish()]);
       copies = null;
-      if (++frames % UNDRAWN_MOST !== 0) return;
+      // Check after submission, including the first frame at a smaller budget. An entry
+      // last used in an earlier submission is safe to retire even on a short trip.
+      const budget = (g.cam.economy ? 96 : 224) * 1024 * 1024;
+      if (sunlight && staticBytes > budget) staticBytes = trimGround(statics, frames, budget, staticBytes);
+      ++frames;
+      if (!terrainChanged && frames % UNDRAWN_MOST !== 0) return;
+      // Retain shared pictures and meshes that also appeared on the new planet.
+      const oldest = frames - (terrainChanged ? 1 : UNDRAWN_MOST);
+      terrainChanged = false;
       for (const [c, { texture, drawn }] of textures) {
-        if (frames - drawn <= UNDRAWN_MOST) continue;
+        if (drawn >= oldest) continue;
         texture.destroy();
         textures.delete(c);
       }
-      fleet.prune(frames - UNDRAWN_MOST);
-      worn?.prune(frames - UNDRAWN_MOST);
+      fleet.prune(oldest);
+      worn?.prune(oldest);
     },
     release() {
       forget();
-      sunlight?.forget();
+      sunlight?.release();
       for (const held of [depth, samples, dynamic]) held?.destroy();
       depth = samples = dynamic = spare = null;
       focus.release();

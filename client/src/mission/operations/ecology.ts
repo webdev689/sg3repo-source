@@ -1,5 +1,9 @@
+import { biomes, habitatAt } from './biomes.ts';
+import { fabric } from './rockRelief.ts';
 import { backdropAxis, backdropFaces } from './outerLand.ts';
 import { cutsInto, depthOf } from '../scene/fragments.ts';
+import { shelter, sheltered } from './shelters.ts';
+import { forestFloor } from './forestFloor.ts';
 import { disturbed } from './clearance.ts';
 import type { Cut } from './fieldDamage.ts';
 // Shadows and the wrist survey use the same colour field as the rendered triangles.
@@ -7,7 +11,8 @@ import { cl, mix, sm, species, tau } from '../field/kit.ts';
 import { plant } from '../field/understory.ts';
 import { rock, crystal } from '../field/terrain.ts';
 import type { FieldG, G, Point, Soil } from '../render/g.ts';
-import { sunward } from '../render/fieldShadows.ts';
+import { cornerOf, soil, type Albedo } from './fieldSoil.ts';
+export { gentle, soil, earthOf } from './fieldSoil.ts';
 import { hewn } from './rocks.ts';
 import { lattice, stony } from './siteKit.ts';
 import { hash } from './facades.ts';
@@ -51,15 +56,22 @@ export function paintField(op: Region) {
   const yards: Parameters<typeof gapTo>[0][] = [...op.landmarks.filter((h) => h.kind !== 'platform'), ...op.outskirts];
   const farm = op.landmarks.find((h) => h.kind === 'village');
   // How far feet and wheels have worn the ground: whole inside a yard, and gone in tongues a few metres past it.
-  const usedAt = (x: number, z: number) => {
-    let most = 0;
-    for (const h of yards) {
-      if (!h.city && (Math.abs(h.x - x) > h.radius + 30 || Math.abs(h.z - z) > h.radius + 30)) continue;
-      const gap = gapTo(h, x, z);
-      if (gap < 30) most = Math.max(most, 1 - sm((gap + 5 - 34 * (land.n(x, z, 27, 611) - 0.34)) / 15));
-    }
-    return most;
-  };
+  const used = new Float32Array(h.length);
+  const stone = fabric(p, op.seed),
+    home = biomes[p.id]!;
+  for (const yard of yards) {
+    const span = yard.radius + 32;
+    const start = (v: number) => Math.max(0, Math.floor((v - span + extent) / step));
+    const end = (v: number) => Math.min(count, 1 + Math.ceil((v + span + extent) / step));
+    for (let j = start(yard.z); j < end(yard.z); j++)
+      for (let i = start(yard.x); i < end(yard.x); i++) {
+        const x = i * step - extent,
+          z = j * step - extent,
+          k = j * count + i;
+        const gap = gapTo(yard, x, z);
+        if (gap < 30) used[k] = Math.max(used[k]!, 1 - sm((gap + 5 - 34 * (land.n(x, z, 27, 611) - 0.34)) / 15));
+      }
+  }
   // A city's ground, a farm's and a scar's are the same on every planet.
   const cover = tint.map((colour, zone) => (zone > 3 && zone < 7 ? colour : cast(p, colour))),
     { bed } = earth[p.terrain],
@@ -81,7 +93,8 @@ export function paintField(op: Region) {
         grain = land.grain(x, z);
       const g = land.n(x, z, 94, 392),
         shelf = Math.sin(y * 0.77 + x * 0.013 - z * 0.009 + g);
-      const field = mix(g, grain, 0.38),
+      const roots = land.habitat?.(x, z) ?? 0.45,
+        field = mix(g, grain, 0.38),
         level = (y + field * 30) / 95;
       let colour = tone(
         p.land[1],
@@ -89,12 +102,27 @@ export function paintField(op: Region) {
         p.terrain === 'frost' ? sm((level - 0.31) * 3) : sm((field - 0.12) * 1.26 + level * 0.23),
       );
       colour = tone(p.land[0], colour, sm((y + 4 * grain - 1) / 10));
-      if (p.terrain === 'spore' || p.terrain === 'ocean') colour = tone(colour, thicket, sm((g - 0.55) * 3.8) * 0.65);
+      if (p.climate === 'rain') colour = tone(colour, thicket, sm((g + roots - 0.86) * 1.9) * 0.68);
+      else colour = tone(colour, p.land[0], sm((roots - 0.26) * 2) * 0.38);
       const cut = sm((tilt - 0.28 + grain * 0.14) * 1.8);
       colour = tone(colour, tone(p.land[3], p.land[4], 0.18 + shelf * 0.12 + g * 0.17), cut);
       if (y > 75) colour = tone(colour, p.land[4], sm((y - 75) / 83) * (0.8 - cut * 0.63));
+      if (y > 0 && !wear[idx]) {
+        const habitat = habitatAt(op, idx, y, dx, dz, roots, grain);
+        const depth = (op.detail?.deposit?.[idx] ?? 0) / 100;
+        const peat = p.climate === 'rain' ? sm((habitat.wet - 0.46) * 2.6) * (1 - 0.62 * habitat.sun) : 0;
+        // Moss establishes on the damp, shaded side of exposed beds. On dry,
+        // bare faces the fresh scar shows through a trail of fallen material.
+        const moss = peat * sm((grain - 0.15) * 2.6) * (1 - 0.6 * cut);
+        const faded = sm((0.55 - habitat.soil) * 2 + 0.43 * habitat.sun);
+        const stain = sm((habitat.wet + grain - 0.77) * 1.43);
+        const mineral = depth < 0 ? beds : home.sediment;
+        const weathering = cl(0.29 * faded + 0.5 * sm(Math.abs(depth) * 3.4) + stain * 0.12);
+        colour = tone(colour, mineral, weathering, 1 - 0.1 * stain - 0.08 * peat);
+        if (moss > 0) colour = tone(colour, thicket, 0.59 * moss);
+      }
       const zone = mask[idx]!;
-      const worn = usedAt(x, z);
+      const worn = used[idx]!;
       if (zone && zone !== 6)
         colour = tone(
           colour,
@@ -107,11 +135,18 @@ export function paintField(op: Region) {
       // Bedding follows a gently folded plane through the slopes. Use wide layers on
       // very steep ground so each band spans several four-metre samples.
       if (cut > 0) {
-        const rise = y + x * 0.051 - z * 0.036 + 26 * g + 8 * grain;
+        const age = (op.detail?.grain[idx] ?? 128) / 255;
+        const rise = stone.planes(x, y, z, age - 0.5) * 39.5 + 3 * grain;
         const band = 0.5 + 0.5 * Math.sin(0.152 * rise + 0.88 * Math.sin(rise * 0.05));
         const exposed = sm((band - 0.38) * 2.1) * sm((grain - 0.205) * 2.65);
         const seam = sm((0.26 - band) * 4);
         colour = tone(colour, beds, cut * exposed * (p.terrain === 'desert' ? 0.4 : 0.24), 1 - cut * 0.19 * seam);
+      }
+      const trace = land.runoff?.flow[(j + 16) * (count + 32) + i + 16] ?? 0;
+      if (trace && y > 0 && op.lanes[idx]! > 12 && !op.reserved[idx]) {
+        const erosion = sm(((trace >>> 8) - 9) / 39),
+          sediment = ((trace >>> 4) & 15) / 15;
+        colour = tone(colour, shore, 0.48 * sediment + 0.24 * erosion, 1 - 0.2 * erosion);
       }
       if (zone !== 6 && y < 6) {
         const bank = sm((4.8 + 4.5 * (grain - 0.5) - y) * 0.38);
@@ -154,55 +189,6 @@ function cropped(farm: XZ & { angle: number; seed: number }, x: number, z: numbe
   return tone(crop, 0x47542f, 0.72 * (1 - sm(Math.min(edge, side) / 5.5)));
 }
 
-/** One corner of open ground, lit by the slope of the land round it, so no triangle shows an edge of its own. */
-/** Ground this much longer than it is level still shows no rock. */
-export const gentle = 1.09;
-/** Ground of `colour` on this slope, lit, with how bare it is and how squarely it faces the sun. */
-export function soil(colour: number, dx: number, dz: number, shade = 1): Soil {
-  const l = Math.hypot(dx, 1, dz),
-    [nx, ny, nz] = [-dx / l, 1 / l, -dz / l];
-  const k = (0.76 + ny * 0.32 + Math.abs(nz) * 0.13 + Math.abs(nx * 0.14 + nz * 0.11 + ny * 0.05)) * shade;
-  const lit = (n: number) => {
-    const c = ((colour >> n) & 255) / 255;
-    return c * (k + (1 - k) * Math.max(0, c - 0.45));
-  };
-  const slope = l < gentle ? l / gentle - 1 : sm((l - gentle) * 2.6);
-  return { light: [lit(16), lit(8), lit(0)], slope, sun: sunward(nx, ny, nz) };
-}
-
-type Albedo = Pick<ReturnType<typeof paintField>, 'albedo'>;
-/** The ground at a corner of the survey's grid. */
-function cornerOf(op: Operation, { albedo }: Albedo, i: number, j: number, shade = 1): Soil {
-  const { count } = gridOf(op),
-    { heights } = op,
-    n = j * count + i;
-  const dx = heights[n + Number(i < count - 1)]! - heights[n - Number(i > 0)]!,
-    dz = heights[n + (j < count - 1 ? count : 0)]! - heights[n - (j ? count : 0)]!;
-  return soil(albedo[n]!, dx / (2 * step), dz / (2 * step), shade);
-}
-/** The ground between the corners, as its triangles blend them. What ends in open ground ends in this. */
-export function earthOf(op: Operation, paint: Albedo) {
-  const { count, extent } = gridOf(op);
-  return (x: number, z: number): Soil => {
-    const [u, v] = [x, z].map((at) => cl((at + extent) / (2 * extent)) * (count - 1)) as [number, number];
-    const [i, j] = [Math.min(count - 2, Math.floor(u)), Math.min(count - 2, Math.floor(v))],
-      [a, b] = [u - i, v - j],
-      far = a + b > 1;
-    const corners = [
-      far ? cornerOf(op, paint, i + 1, j + 1) : cornerOf(op, paint, i, j),
-      cornerOf(op, paint, i + 1, j),
-      cornerOf(op, paint, i, j + 1),
-    ];
-    const share = far ? [a + b - 1, 1 - b, 1 - a] : [1 - a - b, a, b];
-    const blend = (of: (s: Soil) => number) => corners.reduce((sum, s, k) => sum + of(s) * share[k]!, 0);
-    return {
-      light: [blend((s) => s.light[0]), blend((s) => s.light[1]), blend((s) => s.light[2])],
-      slope: blend((s) => s.slope),
-      sun: blend((s) => s.sun),
-    };
-  };
-}
-
 /** A squad's glades are exact circles. They leave the neighbouring grass and the wear map alone. */
 export type Planting = ReturnType<typeof paintField> & { cleared?: (x: number, z: number) => boolean };
 
@@ -216,7 +202,9 @@ export function growth(
   a: number,
   b: number,
   size: number,
-  mode: { raise: Raise } | { g: FieldG; albedo: Uint32Array; distant: boolean; cuts: readonly Cut[] | undefined },
+  mode:
+    | { raise: Raise; eye?: boolean }
+    | { g: FieldG; albedo: Uint32Array; distant: boolean; cuts: readonly Cut[] | undefined },
 ) {
   const surveying = 'raise' in mode;
   const g = surveying ? undefined : mode.g,
@@ -270,6 +258,19 @@ export function growth(
     infested = province.terrain === 'crystal';
   // The candidate count, RNG calls, and the shape of every rock, tree and
   // crystal remain identical on either side of the view-distance threshold.
+  const floor = surveying ? undefined : forestFloor(op, paint, mode.g, cuts, a, b, size, distant);
+  const feature = shelter(
+    op,
+    paint.wear,
+    a * step - extent,
+    b * step - extent,
+    size * step,
+    a / size + ((count - 1) * b) / (size * size),
+  );
+  if (feature && surveying && mode.eye)
+    mode.raise(feature.x, feature.z, feature.width + 4, feature.y + feature.rise + 4);
+  // Bake the dark core of the sheltered ground at both detail levels.
+  if (feature) shadow(feature.x, feature.z, 2 * (feature.width + feature.depth), feature.shape === 'ledge' ? 0.3 : 0.5);
   const density = wild ? 364 : infested ? 123 : 97;
   const vent = op.sites.find((v) => v.kind === 'siphon')!;
   for (let k = 0; k < density; k++) {
@@ -277,17 +278,20 @@ export function growth(
       z = (b + r() * size) * step - extent;
     const y = op.height(x, z),
       lane = op.roadDistance(x, z);
-    if (lane < 7.7 || y < -0.15) continue;
+    if (lane < 7.7 || y < -0.15 || sheltered(feature, x, z, 1.5)) continue;
     const nearest = Math.round((x + extent) / step) + Math.round((z + extent) / step) * count;
     if (paint.wear[nearest] || op.sites.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 30 ** 2)) continue;
     const cleared = paint.cleared?.(x, z);
     const belt = paint.mask[nearest]!;
     if (belt === 4 || belt === 6) continue;
-    const q = land.n(x, z, 84, 392),
+    const roots = land.habitat?.(x, z) ?? 0.45,
+      q = cl(land.n(x, z, 84, 392) + 0.54 * (roots - 0.45)),
       cluster = land.grain(x, z);
-    const slope =
-      (Math.abs(op.height(x + 2, z) - op.height(x - 2, z)) + Math.abs(op.height(x, z + 2) - op.height(x, z - 2))) *
-      0.25;
+    const east = (op.height(x + 2, z) - op.height(x - 2, z)) * 0.25;
+    const south = (op.height(x, z + 2) - op.height(x, z - 2)) * 0.25;
+    const slope = Math.abs(east) + Math.abs(south);
+    const age = (op.detail?.grain[nearest] ?? 0) / 255;
+    if (age && slope > 0.42) floor?.talus(k, x, z, age);
     const axis =
       belt === 5 || (infested && cluster > 0.52) || (Math.hypot(vent.x - x, vent.z - z) < 88 && cluster > 0.32);
     if (axis && r() < 0.12 && lane > 13 && slope < 0.82) {
@@ -301,7 +305,7 @@ export function growth(
           dx = H * (0.42 - r() * 0.57),
           dz = H * (r() - 0.4) * 0.53;
         if (surveying) {
-          if (H > 5)
+          if (H > (mode.eye ? 1.1 : 5))
             mode.raise(u + dx / 2, v + dz / 2, Math.max(Math.abs(dx), Math.abs(dz)) / 2 + radius, op.height(u, v) + H);
           continue;
         }
@@ -349,7 +353,7 @@ export function growth(
         const ring = (m: number, up: number) => Array.from({ length: 6 }, (_, j) => pt(j, m, up));
         const shades = Array.from({ length: 6 }, () => [r() * 0.22, 0.35 + r() * 0.2]);
         if (surveying) {
-          if (h > 4) mode.raise(x + (h * tilt) / 2, z, w * 1.3 + (h * tilt) / 2, y + h + w * 0.12);
+          if (h > (mode.eye ? 1.1 : 4)) mode.raise(x + (h * tilt) / 2, z, w * 1.3 + (h * tilt) / 2, y + h + w * 0.12);
           continue;
         }
         const layers = [ring(1, -w * 0.84).map(sunk), ring(0.83, h * 0.68), ring(0.61, h)];
@@ -358,7 +362,7 @@ export function growth(
       } else {
         const h = w * (0.48 + r() * 0.8);
         if (surveying) {
-          if (h > 4) mode.raise(x, z, w * 1.3, y + h * 1.14);
+          if (h > (mode.eye ? 1.1 : 4)) mode.raise(x, z, w * 1.3, y + h * 1.14);
         } else rock((cleared ? omit : loose) as G, x, y - w * 0.21, z, w, h, w * 0.86, true);
       }
       continue;
@@ -382,7 +386,13 @@ export function growth(
           ? 1
           : 1 + Math.floor(r() * 3));
     const sp = species[type]!;
-    const h = sp.meters * (belt === 2 ? 1.35 : 1) * (0.65 + r() * 0.92) * (type % 4 === 0 ? 1.05 + q : 1.3);
+    const habitat = habitatAt(op, nearest, y, east, south, roots, cluster);
+    const tree = type % 4 === 0;
+    const scale = axis ? 1 : 0.8 + 0.21 * habitat.flora;
+    const h = sp.meters * (belt === 2 ? 1.35 : 1) * (0.65 + r() * 0.92) * (tree ? 1.05 + q : 1.3) * scale;
+    // Keep the seed stream independent of culling, damage, and the quality setting.
+    if (!axis && hash(op.seed + nearest, k, 399) > 0.52 + 0.53 * habitat.flora) continue;
+    if (age && type % 4 === 0) floor?.stand(k, x, z, h, type, age);
     // Consume the whole site's sequence before a crater takes a root and its contact shade.
     if (y <= 0 || cleared || disturbed(cuts, x, z)) continue;
     const dx = op.height(x + 0.5, z) - op.height(x - 0.5, z),
@@ -393,11 +403,17 @@ export function growth(
     // Only omit plants after the wind shader has brought them below the soil.
     if (distant && h < 3.4) continue;
     if (surveying) {
-      if (h > 5) mode.raise(x, z, w * 0.55, y + h);
+      if (h > (mode.eye ? 1.1 : 5)) mode.raise(x, z, w * 0.55, y + h);
       continue;
     }
-    const tint = tone(0xffffff, mode.albedo[nearest]!, 0.14, 0.9 + 0.16 * cluster);
-    plant(mode.g, type, x, y, z, h, tint, dx, dz);
+    const tint = tone(
+      0xffffff,
+      mode.albedo[nearest]!,
+      0.1 + 0.12 * habitat.wet,
+      0.8 + 0.1 * habitat.sun + 0.16 * cluster,
+    );
+    const stature = age && type % 4 !== 0 && h < 3.4 ? h * (0.62 + 0.38 * age) : h;
+    plant(mode.g, type, x, y, z, stature, tint, dx, dz);
   }
   return shade;
 }
@@ -411,6 +427,7 @@ export function groundTile(
   size: number,
   distant = false,
   cuts?: readonly Cut[],
+  fine = !distant,
 ) {
   const { count, extent } = gridOf(op),
     { heights } = op;
@@ -444,7 +461,7 @@ export function groundTile(
       // A 2.6 m blast is smaller than the 4 m grid. Refine the two
       // original triangles locally so even a strike between vertices cuts
       // the visible ground. Boundary vertices sample the same height plane.
-      const near = cut.filter((p) => cutsInto(p, x, z, x + step, z + step));
+      const near = cut.length ? cut.filter((p) => cutsInto(p, x, z, x + step, z + step)) : cut;
       if (near.length) {
         const at = (a: number, b: number): Point => {
           const x = u[0] + a * 0.4,
@@ -482,6 +499,20 @@ export function groundTile(
             g.ground(left.p, back.p, right.p, left.s, back.s, right.s);
             g.ground(right.p, back.p, end.p, right.s, back.s, end.s);
           }
+        continue;
+      }
+      const lift = fine && op.detail?.lift[n];
+      if (lift) {
+        const middle: Soil = {
+          light: sv.light.map((c, i) => (c + sw.light[i]!) * (0.5 + lift * 0.002)) as [number, number, number],
+          slope: (sv.slope + sw.slope) / 2,
+          sun: (sv.sun + sw.sun) / 2,
+        };
+        const p: Point = [x + 2, (v[1] + w[1]) / 2 + lift * 0.01, z + 2];
+        g.ground(u, w, p, su, sw, middle);
+        g.ground(w, q, p, sw, sq, middle);
+        g.ground(q, v, p, sq, sv, middle);
+        g.ground(v, u, p, sv, su, middle);
         continue;
       }
       g.ground(u, w, v, su, sw, sv);

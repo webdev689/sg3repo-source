@@ -1,6 +1,7 @@
 // `npm run survey`: builds the survey into one file that opens with no server, `target/survey.html`. The mission's
 // WebAssembly is built apart from the game's, with the field's contacts in it (`--features operations`). The art comes
 // from the staged builds, as `npm run dev` has it, and is held to its hash.
+import { rifleSource } from './rifleSource.ts';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -51,7 +52,9 @@ execFileSync(
   ].concat(['--features', 'operations']),
   { cwd: root, stdio: 'inherit' },
 );
-execFileSync(process.execPath, ['--test', '--test-reporter=dot', here('damage.check.ts')], { stdio: 'inherit' });
+execFileSync(process.execPath, ['--test', '--test-reporter=dot', here('damage.check.ts'), here('movement.check.ts')], {
+  stdio: 'inherit',
+});
 const base64 = (bytes: Buffer) => bytes.toString('base64');
 const assets = {
   mission: base64(readFileSync(join(root, 'target/operations', wasm, 'release/mission_wasm.wasm'))),
@@ -59,14 +62,22 @@ const assets = {
   study: process.argv.includes('--flora'),
   herbarium: base64(art('mission/field/herbarium')),
   convoy: base64(art('mission/field/convoy')),
+  firearms: rifleSource(staged),
+  panther: base64(art('mission/field/panther')),
+  armour: base64(art('mission/field/armour')),
+  cabin: base64(art('mission/field/panther-cabin')),
+  crew: base64(art('mission/field/panther-crew')),
+  speed: base64(art('mission/field/panther-speed')),
 };
 const faces = { Barlow: 'fonts/barlow', DM: 'fonts/dm-mono', Space: 'fonts/space-grotesk' } as const;
 const fonts = Object.entries(faces).map(
   ([face, name]) => `@font-face{font-family:${face};src:url(data:font/woff2;base64,${base64(art(name))})}`,
 );
 const licences = Object.values(faces).map((name) => art(`${name}-licence`).toString());
-const [page, worker] = [await bundle('page.ts', 'es'), await bundle('worker.ts', 'iife')];
-const script = `const ASSETS=${JSON.stringify(assets)},WORKER=${JSON.stringify(worker)};\n${page}`;
+const page = await bundle('page.ts', 'es');
+const worker = await bundle('worker.ts', 'iife');
+const terrain = await bundle('terrainJob.ts', 'iife');
+const script = `const ASSETS=${JSON.stringify(assets)},WORKER=${JSON.stringify(worker)},TERRAIN=${JSON.stringify(terrain)};\n${page}`;
 const html = readFileSync(here('index.html'), 'utf8')
   .replace('/*FONTS*/', () => fonts.join('\n'))
   .replace('/*APP*/', () => script.replace(/<\/script>/gi, '<\\/script>'))

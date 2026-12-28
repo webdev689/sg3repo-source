@@ -18,4 +18,4 @@ mission = { path = "../mission" }
 workspace = true
 
 [features]
-operations = []
+operations = ["mission/operations"]

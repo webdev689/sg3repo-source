@@ -1,6 +1,7 @@
 import { SKY_WORLDS } from '../../platform/skyCatalog.ts';
 import { cl, sm } from '../field/kit.ts';
-import type { Camera, G, Point } from '../render/g.ts';
+import { Brush, TONE } from '../ordnance/kit.ts';
+import type { Camera, FieldG, G, Point } from '../render/g.ts';
 import { tone } from './ecology.ts';
 import { normal, ribbon } from '../scene/ribbon.ts';
 import { boltAt, flash, galeRate, sheetLight, stormWave, weatherAt } from './front.ts';
@@ -63,7 +64,53 @@ function stroke(g: G, seed: number, t: number, light: number) {
   }
 }
 
-export function drift(g: G, op: WeatherRegion, t: number, air: ReturnType<typeof forecast>) {
+type FieldWeather = WeatherRegion & Partial<Pick<Operation, 'height' | 'land'>>;
+type WeatherPen = G & Pick<FieldG, 'strikes'>;
+
+// The front lifts fine material just above the ground. Over damp, sheltered land the
+// rain leaves a slower vapour behind. Keep these wisps in world space and fade at
+// the wrap seam. They use the existing depth-tested particles, without a fog pass.
+function skimming(g: WeatherPen, op: FieldWeather, t: number, air: ReturnType<typeof forecast>) {
+  const c = g.cam;
+  if (!g.strikes || c.steadyLeaves || !op.height || !op.land || c.y - op.height(c.x, c.z) > 68) return;
+  const wet = air.weather.climate === 1;
+  const tint = wet
+    ? TONE.vapor
+    : air.weather.climate === 2
+      ? TONE.white
+      : air.weather.climate === 3
+        ? TONE.sand
+        : TONE.smoke;
+  const pen = new Brush(g.strikes),
+    r = random(op.seed + 173);
+  const [u, v] = air.weather.wave;
+  const wake = wet && !air.weather.fixed ? stormWave(op.missionSeed ?? op.seed, t - 17) : undefined;
+  const along = (wet ? 0.83 : 5.2) * (t + 0.53 * Math.sin(t * 0.74));
+  const wrap = (x: number) => x - 132 * Math.floor(x / 132) - 66;
+  const count = c.economy ? 24 : 56;
+  for (let i = 0; i < count; i++) {
+    const dx = wrap(132 * r() + along * u - c.x),
+      dz = wrap(132 * r() + along * v - c.z),
+      size = r(),
+      d = Math.hypot(dx, dz);
+    if (d < 3 || d > 66) continue;
+    const x = c.x + dx,
+      z = c.z + dz;
+    const front = air.weather.fixed ? air.front : weatherAt(air.weather.wave, x, z);
+    const moisture = wake ? Math.max(front, 0.69 * weatherAt(wake, x, z)) : front;
+    if (moisture < 0.18) continue;
+    const y = op.height(x, z);
+    if (y < 0 || pen.depth([x, y, z]) < 0.5) continue;
+    const grade = Math.abs(op.height(x + 3 * u, z + 3 * v) - y);
+    const cover = wet ? (op.land.habitat?.(x, z) ?? 0.45) : 0.82;
+    const strength = sm((moisture - 0.18) / 0.65) * sm((66 - d) / 18) * sm((d - 3) / 6) * sm(1 - grade / 1.3);
+    const tall = (wet ? 1.2 : 0.45) + size * 0.79;
+    pen.haze([x, y + tall * 0.57, z], 3.4 + size * 5, tall, tint, 0.31 * cover * strength, i + 389);
+  }
+}
+
+export function drift(g: WeatherPen, op: FieldWeather, t: number, air: ReturnType<typeof forecast>) {
+  skimming(g, op, t, air);
   const r = random(op.seed + 710),
     climate = op.province.climate;
   const gale = climate === 'gale',
@@ -85,7 +132,8 @@ export function drift(g: G, op: WeatherRegion, t: number, air: ReturnType<typeof
   const c = g.cam,
     side = Math.cos(c.yaw),
     along = Math.sin(c.yaw);
-  for (let k = 0; k < Math.floor(amount * 650); k++) {
+  const count = amount * (c.economy ? 340 : 650);
+  for (let k = 0; k < Math.floor(count); k++) {
     const eddy = rain ? 0 : (ash ? 1.16 : 0.53) * Math.sin(t * 1.45 + k * 33.7);
     const dx = wrap(r() * 42 + u * travel - eddy * v - c.x, 42),
       dz = wrap(r() * 42 + v * travel + eddy * u - c.z, 42),
@@ -100,7 +148,7 @@ export function drift(g: G, op: WeatherRegion, t: number, air: ReturnType<typeof
     const color = ash && k % 4 === 0 ? 0xf7924b : grain;
     // Taper at the wrapping planes and the near field. A gust no longer
     // moves a full-sized streak from the bottom of the frame to the top.
-    const fade = sm((d - 1.7) / 2.9) * sm((21 - d) / 5) * sm((11 - Math.abs(dy)) / 2) * sm((amount * 650 - k) / 12);
+    const fade = sm((d - 1.7) / 2.9) * sm((21 - d) / 5) * sm((11 - Math.abs(dy)) / 2) * sm((count - k) / 12);
     const a: Point = [x, y, z],
       b: Point = [x + side * width * fade, y, z + along * width * fade];
     g.tri(a, b, [x - u * wind * 0.014 * fade, y + (speed * 0.022 + 0.032) * fade, z - v * wind * 0.014 * fade], color);

@@ -127,6 +127,43 @@ test('the rock over a mountain tunnel is solid to where the hillside takes it in
   assert.ok(walled > 60, `${walled}`);
 });
 
+test('the outside of a curved tunnel stays closed across every joint without narrowing the road', () => {
+  const radius = 40,
+    count = 22;
+  const tunnel = Array.from({ length: count }, (_, i) => ({
+    x: radius * Math.cos(i / 10),
+    z: radius * Math.sin(i / 10),
+    y: 12,
+    bridge: false,
+  }));
+  const hill = { ...region, tunnel, height: () => 12 };
+  const walls = structures(hill).find(({ of }) => of === 'tunnel')!.stands;
+  const occupied = (angle: number, out: number) => {
+    const x = (radius + out) * Math.cos(angle),
+      z = (radius + out) * Math.sin(angle);
+    return walls.some((s) => {
+      const dx = x - s.x,
+        dz = z - s.z,
+        co = Math.cos(s.yaw),
+        si = Math.sin(s.yaw);
+      return (
+        Math.abs(dx * co - dz * si) <= s.w / 2 &&
+        Math.abs(dx * si + dz * co) <= s.d / 2 &&
+        Math.abs(13 - s.y) <= s.h / 2
+      );
+    });
+  };
+  for (let i = 1; i < count - 1; i++)
+    for (const offset of [-0.005, 0, 0.005]) {
+      const angle = (i + offset) / 10;
+      for (const side of [-1, 1]) {
+        assert.ok(!occupied(angle, side * 7), 'traffic clears the lining');
+        for (const out of [9, 12, 15, 18])
+          assert.ok(occupied(angle, side * out), 'wall at ' + i + ', ' + side * out + ' m out');
+      }
+    }
+});
+
 test('a cleared place and a blast take plants from among the rocks, which lie where the rules have them', () => {
   const wet = generateRegion(firsts[0]!, 7314),
     bare = worn(wet),

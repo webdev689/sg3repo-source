@@ -12,8 +12,10 @@ import { receiveLight } from './fieldShadows.ts';
 import { FRAME } from './frameUniform.ts';
 import { TURNED, WORKED } from './geometry.ts';
 import { LUNAR_SKY } from '../../gpu/celestial.ts';
+import { solarLight } from './fieldSun.ts';
 import { SURFACE } from '../../gpu/surface.ts';
 import { STRIKE_GROUND } from './strikeGround.ts';
+import { WATER_PIXEL } from './waterShader.ts';
 import { WORN_PIXEL, WORN_WGSL } from './wornShader.ts';
 import { RAUM_LIGHTING, RAUM_SKY, WRECK_LIGHTING } from './lighting.ts';
 
@@ -25,7 +27,7 @@ const UNWORN = ',vec3f(0.),vec4f(0.),vec3f(0.)';
  *  adds the wear of a driven vehicle (`worn_vertex`). */
 export const worldShader = (shadows = false, worn = false) => /* wgsl */ `
 ${LUNAR_SKY}${SURFACE}${LEAF}${FADE}
-${FRAME}
+${FRAME}${solarLight}
 @group(1) @binding(0) var tex: texture_2d<f32>;
 @group(1) @binding(1) var blended: sampler;
 override mode: i32;
@@ -118,6 +120,17 @@ fn stormAt(locationXZ: vec2f) -> f32 {
         let bend=(.019+.094*strength)*(gust+tip)*min(h,4.8)*(.49+.86*flexible)*(1.-smoothstep(70.,260.,range));
         world+=vec3f(direction.x,-.035,direction.y)*bend;
       }
+      // A boot parts the grass. A wider hull flattens it. Use the controlled actor, so moving
+      // the eye, crossing a bridge or flying above a bush never pushes the grass underneath.
+      if(uv.y<1. && size<2.8 && frame.wake.w>0. && frame.steadyLeaves<.5 && range<28.){
+        let gap=pos-frame.wake.xyz;
+        let radius=frame.wake.w;
+        let away=length(gap.xz);
+        let contact=(1.-smoothstep(.34,.98,abs(gap.y)))*(1.-smoothstep(.12*radius,radius,away));
+        let weight=contact*(1.-smoothstep(.46,2.8,size));
+        let press=gap.xz/max(.08,away)*weight*min(h,.85)*.55;
+        world+=vec3f(press.x,-h*weight*(.40+.33*smoothstep(1.,2.4,radius)),press.y);
+      }
       // RGB fits exactly in the spare depth field of a leaf vertex. A negative pigment keeps it distinct
       // from a hit body. Encode before interpolation, and always submit the unmodified depth.
       let tint=unpack4x8unorm(u32(color.z)).bgr;
@@ -152,7 +165,13 @@ fn landAt(world: vec3f, normal: vec3f, lit: vec3f, slope: f32, span: f32) -> vec
   var col=lit;
   let rock=smoothstep(.16,.62,slope);
   if(rock>0.){
-    let lie=(world.y+9.*cloud(world.xz*.017)+1.6*cloud(world.xz*.12))*.21;
+    // Keep the small bedding planes on the same dip as the exposed parent rock.
+    // Clouds break the overhangs into local patches, keeping one seam from circling a whole valley.
+    let plane=frame.bedding;
+    let offset=dot(world.xz,plane.xy)+plane.w;
+    let scarp=cloud(world.xz*.017);
+    let scale=select(.21,clamp(plane.z*4.5,.095,.29),plane.z>0.);
+    let lie=(world.y+offset+9.*scarp+1.6*cloud(world.xz*.12))*scale;
     let fold=lie+.45*sin(lie*1.9)+.3*sin(lie*.73);
     let bed=floor(fold); let rise=fold-bed;
     let turn=hash(vec2f(bed,5.3))*6.283;
@@ -168,7 +187,7 @@ fn landAt(world: vec3f, normal: vec3f, lit: vec3f, slope: f32, span: f32) -> vec
     let line=(1.-smoothstep(vec2f(0.),vec2f(.018+span*wide),gap))*smoothstep(vec2f(.35),vec2f(.8),cross);
     let near=1.-smoothstep(.22,.8,span); let mid=1.-smoothstep(.7,2.2,span);
     // Two beds in five stand out over the one below. The rest only change their shade.
-    let heavy=.2+.8*step(.6,hash(vec2f(bed,7.7)));
+    let heavy=(.11+.62*step(.6,hash(vec2f(bed,7.7))))*smoothstep(.17,.72,scarp+.4*block);
     let under=1.-smoothstep(.0,.05+span*.21,rise);
     let brow=smoothstep(.84-span*.2,.93,rise);
     let grit=cloud(vec2f(world.x+world.z,world.y*1.6)*1.9)-.5;
@@ -283,7 +302,9 @@ fn pixelAt(at: Varyings) -> Lit {
  let field=mode==0 && frame.front>=0.;
  let glass=field && uv.x>.5 && uv.x<1.5; let shining=field && uv.x>1.5 && uv.x<2.5;
  // Still water and lava lie at no height. Red tells how near the shore is: 1 at its edge, 0 where no ground shows.
- let still=field && abs(world.y)<.0001;
+ // Streams can lie at any elevation. The bank weight is below the range of a ground slope.
+ let stream=field && uv.x>2.5 && uv.x<3.5 && uv.y< -0.4;
+ let still=field && (abs(world.y)<.0001 || stream);
  let ground=field && uv.x>2.5 && uv.x<3.5 && !still; let crystal=field && uv.x>3.5 && uv.x<4.5;
  let stony=field && uv.x>4.5 && uv.x<5.5; let worked=field && uv.x>${WORKED.from}.;
  if(field){
@@ -298,12 +319,14 @@ fn pixelAt(at: Varyings) -> Lit {
   var c=mix(haze,zenith,smoothstep(-.055,.78,ray.y));
   if(day>.5){
    let noise=grainAt(ray);
-   c+=smoothstep(.1,.35,ray.y)*(.18*vec3f(.95,.77,.62)*smoothstep(.4,.63,noise)-.06*smoothstep(.62,.7,noise));
-   let sun=length(ray-moonSun);
-   c+=vec3f(.59,.4,.21)*(.62*exp(-sun*3.2)+.85*exp(-sun*13.)+1.-smoothstep(.046,.05,sun));
+   let daylight=smoothstep(-.15,.1,fieldSun().y);
+   c+=daylight*smoothstep(.1,.35,ray.y)*(.18*vec3f(.95,.77,.62)*smoothstep(.4,.63,noise)-.06*smoothstep(.62,.7,noise));
+   let sun=length(ray-fieldSun());
+   c+=daylight*vec3f(.59,.4,.21)*(.62*exp(-sun*3.2)+.85*exp(-sun*13.)+1.-smoothstep(.046,.05,sun));
    if(frame.front<0.){
      ${RAUM_SKY}
    }else{
+     if(daylight<1.){c+=fieldStars(ray,skyTime)*(.63*(1.-daylight));}
      let cloudPoint=eye.xz+ray.xz*min(910.,226./max(.17,ray.y));
      let clouds=cloudsAt(ray,noise);
      let front=clouds.front; let cover=clouds.cover;
@@ -311,8 +334,8 @@ fn pixelAt(at: Varyings) -> Lit {
      let cld=mix(zenith*.64,haze*1.11,light);
      c=mix(c,cld,cover*.94);
      let clarity=(1.-cover)*(.8-.52*front);
-     if(frame.sizeA>0.){ c=satellite(ray,c,haze,clarity,frame.first,frame.sizeA,frame.seedA.xy*.001); }
-     if(frame.sizeB>0.){ c=satellite(ray,c,haze,clarity,frame.second,frame.sizeB,frame.seedB.xy*.001); }
+     if(frame.sizeA>0.){ c=litSatellite(ray,c,haze,clarity,frame.first,frame.sizeA,frame.seedA.xy*.001,fieldSun()); }
+     if(frame.sizeB>0.){ c=litSatellite(ray,c,haze,clarity,frame.second,frame.sizeB,frame.seedB.xy*.001,fieldSun()); }
      // Anvil and vertical streaks below it. Only the rain-bearing part of
      // the cloud reflects the brief sheet of light through its folds.
      let curtain=front*(1.-smoothstep(.13,.52,ray.y))*(.61+noise*.39);
@@ -384,8 +407,8 @@ fn pixelAt(at: Varyings) -> Lit {
    let front=stormAt(world.xz);
    let shift=world.xz*.0034-frame.wave.xy*.02*skyTime;
    let shade=smoothstep(.32,.72,cloud(shift)+.08*cloud(shift*4.));
-   let sunlit=vec3f(1.08,1.02,.93);
-   let open=mix(sunlit,vec3f(.66,.74,.84),shade*.68+front*.3);
+   let sunlit=airColour(frame.seedA.z,vec3f(1.08,1.02,.93));
+   let open=mix(sunlit,airColour(frame.seedB.z,vec3f(.66,.74,.84)),shade*.68+front*.3);
    col*=open;
    col+=vec3f(.054,.069,.085)*frame.lightning*front;
    if(mode==2 && pigment.x<0.){
@@ -447,42 +470,7 @@ fn pixelAt(at: Varyings) -> Lit {
        col=select(mix(col*.82,sky*(1.-.45*front),.2+.62*rim),col*(1.+.3*stain)+pigment*(.16+.5*rim)+sky*.12*rim,crystal);
      }
      if(still){
-       let ribbon=world.xz*vec2f(.19,.78)+vec2f(skyTime*.32,skyTime*.11);
-       // Attenuate each octave at its own projected footprint, including on
-       // the narrow lava ribbons. Distant highlights must not flash pixel by pixel.
-       let f=max(fw.x*.19,fw.z*.78);
-       let ripple=mix(cloud(ribbon),.5,smoothstep(.33,.98,f))*.5+
-          mix(cloud(ribbon*2.5),.5,smoothstep(.33,.98,2.5*f))*.3+
-          mix(cloud(ribbon*6.),.5,smoothstep(.33,.98,6.*f))*.2;
-       let grazing=1.-abs(normalize(eye-world).y);
-       let water=frame.water;
-       let warm=water.r>.75;
-       let reflected=mix(water,haze,.42*grazing*grazing);
-       let crest=smoothstep(.66,.74,ripple)*(1.-smoothstep(.32,1.9,span));
-       let fault=cloud(world.xz*.043-vec2f(skyTime*.018,skyTime*.046));
-       let curl=cloud(world.xz*.127+vec2f(fault*2.,-skyTime*.13));
-       let seam=abs(curl-.48);
-       let crust=smoothstep(.35,.69,fault*.48+ripple*.39+curl*.21);
-       let vein=(1.-smoothstep(.015,.093+min(.04,.018*span),seam))*(1.-smoothstep(2.5,8.,span));
-       let lava=mix(vec3f(.31,.068,.034),water*1.09,crust)+vec3f(.31,.52,.12)*(smoothstep(.39,.67,ripple+.24*(fault-.43))+.83*vein);
-       let bands=cloud(world.xz*.038-frame.wave.xy*skyTime*.096);
-       let shore=saturate(pigment.r); let ragged=cloud(world.xz*.61+vec2f(0.,skyTime*.04))-.5;
-       if(warm){
-         // Lava skins over where it meets cold rock. The skin splits, and the splits still burn.
-         let skin=smoothstep(.5,.86,shore+.42*ragged);
-         let split=(1.-smoothstep(.02,.07+.03*span,abs(cloud(world.xz*.83+vec2f(9.,3.))-.5)))*(1.-smoothstep(.7,2.4,span));
-         col=mix(lava,vec3f(.105,.062,.055)*(.8+.5*ripple)+vec3f(1.05,.31,.05)*split*(1.-.6*shore),skin);
-       }else{
-         // The bed shows through the shallows. Surf runs up them, thins, and draws back.
-         let shoal=shore*shore;
-         let open=reflected*(.69+.37*ripple+.13*bands)+crest*.116;
-         let run=fract(shore*2.6-skyTime*.11+.55*ragged+.7*cloud(world.xz*.045));
-         let surf=smoothstep(.62,.93,run)*(1.-smoothstep(.93,1.,run))*smoothstep(.35,.8,shore);
-         let foam=max(surf*.75,smoothstep(.88,.97,shore+.09*ragged+.03*sin(skyTime*.8+world.x*.11)));
-         let lace=mix(smoothstep(.3,.62,cloud(world.xz*2.7+vec2f(skyTime*.13,0.))),.6,smoothstep(.1,.5,span));
-         col=mix(open,open*1.2+vec3f(.1,.125,.09),.85*shoal);
-         col=mix(col,mix(haze,vec3f(.93),.55)*.94,foam*lace*.8);
-       }
+       ${WATER_PIXEL}
      }else if(frame.climate==2.){
        // Sample a delayed portion of the same front so deposits last beyond a gust.
        let driftSnow=stormAt(world.xz+frame.wave.xy*204.);
@@ -512,10 +500,13 @@ fn pixelAt(at: Varyings) -> Lit {
        ? `if((mode==0&&!shining)||mode==1){
        var sun=contactLight(world,eye,select(faceUp,1.,mode==1),span);
        // A face turned from the sun is in shade at any distance, past the last cast shadow too.
-       if(ground){sun=min(sun,saturate((uv.x-2.6)/.8));}
+       if(ground){
+         let direct=select(saturate((uv.x-2.6)/.8),sunward(normal*sign(normal.y)),frame.slope>0.);
+         sun=min(sun,direct);
+       }
        else if(mode==0){sun=min(sun,sunward(normal*sign(dot(normal,eye-world))));}
        // Only the open sky lights a shadow, so a cloud over it takes little more away.
-       let sky=vec3f(.67,.71,.77)*(1.-.09*shade-.13*front);
+       let sky=airColour(frame.seedB.z,vec3f(.67,.71,.77))*(1.-.09*shade-.13*front);
        if(!(frame.water.r>.75&&still)){col*=mix(min(vec3f(1.),sky/open),vec3f(1.),sun);}
    }`
        : ''

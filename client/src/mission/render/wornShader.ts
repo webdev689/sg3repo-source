@@ -173,7 +173,7 @@ fn made_lamp(color: vec3f) -> bool { return all(abs(color-vec3f(1.08))<vec3f(.00
 export const WORN_PIXEL = /* wgsl */ `
   let sideways=dpdx(at.rest); let down=dpdy(at.rest);
   let plate=cross(sideways,down); let reach=max(length(sideways),length(down));
-  let sunny=abs(dot(face/max(.0000000001,length(face)),moonSun));
+  let sunny=abs(dot(face/max(.0000000001,length(face)),fieldSun()));
   if(at.wear.z>${WORN.glass}.-.5){
     let pane=paned((world-eye)/max(.001,dist),toEye,at.rest,plate,at.hits,reach);
     col=pane.rgb; opacity=pane.a;

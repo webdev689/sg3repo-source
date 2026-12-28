@@ -7,7 +7,7 @@ import { SCALE } from '../field/meerkatGauge.ts';
 import { mountMeerkat } from '../field/meerkatRig.ts';
 import { wisp } from '../field/paint.ts';
 import { hubs } from '../field/pantherDrive.ts';
-import { move } from '../field/pantherRig.ts';
+import { move, type PantherRig } from '../field/pantherRig.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Brass } from './mastiffBrass.ts';
 import { exhaust } from './mastiffJets.ts';
@@ -152,6 +152,8 @@ export interface Look {
   readonly sight?: Point | undefined;
   /** What shows through a Panther's windows until it is wrecked. */
   readonly inside?: Inside | undefined;
+  /** The same rig supplied directly by a standalone survey that has no motor pool. */
+  readonly panther?: PantherRig;
   /** What one has before anyone can drive it, and the supplies on its rack. */
   readonly arms?: Arms;
   readonly supplies?: Supplies | undefined;
@@ -297,7 +299,7 @@ export function drawVehicle(
   const turn = lock(car);
   const mount = mountPanther(
     g,
-    motors.panther,
+    bare.panther ?? motors.panther,
     {
       x: car.x,
       y: car.y + hop - 0.11 * settle,
@@ -313,7 +315,7 @@ export function drawVehicle(
       tint,
       ...(roam && { wear: roam }),
       inside: dead ? undefined : inside,
-      rack: supplies && supplyRack(motors.panther.hull.texture, ...supplies),
+      rack: supplies && supplyRack((bare.panther ?? motors.panther).hull.texture, ...supplies),
     },
     (i) => {
       const [, u, w] = hubs[i]!;

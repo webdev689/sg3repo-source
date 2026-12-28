@@ -1,5 +1,6 @@
 // The decks of a region's road bridges: the solids a road goes over a gorge or a channel on, and which of them is over
 // a point. `land/decks.rs` finds a mission's again from the same solids.
+import { interchange } from './interchange.ts';
 import type { Region } from './regions.ts';
 import type { Stand } from './structures.ts';
 
@@ -9,6 +10,8 @@ import type { Stand } from './structures.ts';
 const edge = 5,
   sunk = 0.27,
   thick = 0.43;
+/** Metres from the surveyed centre line to the underside of the slab. */
+export const deckDepth = sunk + thick;
 /** How far in from the two ends of its road's bridge a deck begins, where the ground has come level and not yet dropped
  *  away, and how much longer a stretch is where the next goes on from it, for the outside of a bend, metres. */
 const inset = 2,
@@ -16,26 +19,28 @@ const inset = 2,
 
 /** Every stretch of deck between two stations of a road. */
 export const decks = (region: Region): Stand[] =>
-  region.roads.flatMap(({ line }) =>
-    line.slice(1).flatMap((b, i): Stand[] => {
-      const a = line[i]!;
-      if (!a.bridge || !b.bridge) return [];
-      const long = Math.hypot(b.x - a.x, b.z - a.z),
-        [before, after] = [line[i - 1], line[i + 2]].map((next) => (next?.bridge ? lap : -inset)) as [number, number],
-        along = 0.5 + (after - before) / 2 / long;
-      return [
-        {
-          x: a.x + (b.x - a.x) * along,
-          y: (a.y + b.y) / 2 - sunk - thick / 2,
-          z: a.z + (b.z - a.z) * along,
-          w: long + before + after,
-          h: thick,
-          d: 2 * edge,
-          yaw: Math.atan2(a.z - b.z, b.x - a.x),
-        },
-      ];
-    }),
-  );
+  region.roads
+    .flatMap(({ line }) =>
+      line.slice(1).flatMap((b, i): Stand[] => {
+        const a = line[i]!;
+        if (!a.bridge || !b.bridge) return [];
+        const long = Math.hypot(b.x - a.x, b.z - a.z),
+          [before, after] = [line[i - 1], line[i + 2]].map((next) => (next?.bridge ? lap : -inset)) as [number, number],
+          along = 0.5 + (after - before) / 2 / long;
+        return [
+          {
+            x: a.x + (b.x - a.x) * along,
+            y: (a.y + b.y) / 2 - sunk - thick / 2,
+            z: a.z + (b.z - a.z) * along,
+            w: long + before + after,
+            h: thick,
+            d: 2 * edge,
+            yaw: Math.atan2(a.z - b.z, b.x - a.x),
+          },
+        ];
+      }),
+    )
+    .concat(interchange(region)?.deck ?? []);
 
 /** Squares this wide, metres, say which decks are by a point. */
 const square = 16;

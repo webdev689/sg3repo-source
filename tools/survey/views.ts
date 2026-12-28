@@ -1,6 +1,5 @@
 // The survey's cameras. Each finds its subject in the region it is given, so a new seed keeps every view.
 import type { Deployment } from '../../client/src/mission/operations/deployments.ts';
-import type { FieldDamage } from '../../client/src/mission/operations/fieldDamage.ts';
 import { galleryCamera } from '../../client/src/mission/operations/gallery.ts';
 import { defaults } from '../../client/src/mission/operations/geography.ts';
 import { distance, type XZ } from '../../client/src/mission/operations/land.ts';
@@ -11,6 +10,7 @@ import { roadStyle, type RoadStyle } from '../../client/src/mission/operations/r
 import type { planRoute } from '../../client/src/mission/operations/route.ts';
 import { siteFrame } from '../../client/src/mission/operations/siteKit.ts';
 import type { Camera, Point } from '../../client/src/mission/render/g.ts';
+import { fieldStop, highwayRide, walkingViews } from './fieldStops.ts';
 import { cityKeys, cityLabels, cityShot, heldKeys } from './cityViews.ts';
 import { heldPlace } from '../../client/src/mission/operations/holdPlan.ts';
 
@@ -19,6 +19,15 @@ type Spot = XZ & { y: number };
 const labels: Record<string, string> = {
   ...landmarkNames,
   ...cityLabels,
+  drain: 'Riverbed',
+  bearing: 'Natural landmark',
+  upland: 'High country',
+  lowland: 'Shore and basin',
+  verge: 'Highway shoulder',
+  junction: 'Intersection',
+  trailhead: 'Backcountry',
+  approach: 'Village approach',
+  arterial: 'Highway run',
   growth: 'Ground cover',
   rail: 'Roadside cover',
   hollow: 'Hunt basin',
@@ -42,6 +51,7 @@ export const roadViews: Record<RoadStyle, string> = {
   'Twin track': 'track',
   'Causeway': 'span',
   'Freight': 'haul',
+  'Highway': 'arterial',
 };
 
 export const subject = (key: string) => key.split('-')[0]!;
@@ -68,13 +78,17 @@ export function viewGroups(op: Deployment): [string, string[]][] {
   const onFoot = (h: Landmark) => (h.kind === 'platform' || h.kind === 'wreck' ? [h.kind] : [h.kind, h.kind + '-foot']);
   const city = op.landmarks.some((h) => h.city);
   const groups: [string, string[]][] = [
+    ['On foot', walkingViews],
     ['City', heldPlace(op) ? heldKeys : city ? cityKeys : []],
     ['Places', [...op.landmarks.filter((h) => !h.city).flatMap(onFoot), 'gallery', ...(city ? [] : ['rail'])]],
     ['Order sites', ['relay', 'relay-foot', 'works', 'works-foot', 'siphon', 'siphon-foot', 'dock', 'drop', 'cache']],
     [
       'Roads',
       [
-        ...Object.entries(roadViews).flatMap(([style, key]) => (styles.has(style as RoadStyle) ? [key] : [])),
+        'arterial',
+        ...Object.entries(roadViews).flatMap(([style, key]) =>
+          style !== 'Highway' && styles.has(style as RoadStyle) ? [key] : [],
+        ),
         ...(styles.has('Causeway') ? ['bridge'] : []),
         ...(op.tunnel.length ? ['hairpin', 'pass'] : []),
       ],
@@ -128,6 +142,8 @@ const look = ([x, y, z]: Point, to: Spot, fov = 0.93): Camera => ({
 });
 
 export function shot(op: Deployment, key: string, u = 0): Camera {
+  if (walkingViews.includes(key)) return fieldStop(op, key);
+  if (key === 'arterial') return highwayRide(op).at(u);
   const kind = subject(key),
     near = key.endsWith('-foot');
   const land = (x: number, z: number) => Math.max(0, op.height(x, z));
@@ -255,28 +271,7 @@ export function shot(op: Deployment, key: string, u = 0): Camera {
     : clear([x, Math.max(site.y + 26 - u * 12, land(x, z) + 17), z], to, 0.93);
 }
 
-/** A walker's next eye: stepped along the volumes a shot meets, sliding along a wall or the foot of a mountain, on the
- * ground as it is cut. Who starts on a mountain can walk off it. */
-export function walkEye(
-  damage: Pick<FieldDamage, 'blocked' | 'grade'>,
-  steep: (x: number, z: number) => boolean,
-  from: XZ,
-  eye: Camera,
-): Camera {
-  let { x, z } = from;
-  const steps = Math.max(1, Math.ceil(Math.hypot(eye.x - x, eye.z - z) / 0.16)),
-    [dx, dz] = [(eye.x - x) / steps, (eye.z - z) / steps];
-  const open = (a: number, b: number) =>
-    !damage.blocked(a, damage.grade(a, b) + 0.04, b) && (!steep(a, b) || steep(x, z));
-  for (let i = 0; i < steps; i++) {
-    if (open(x + dx, z + dz)) {
-      x += dx;
-      z += dz;
-    } else if (open(x + dx, z)) x += dx;
-    else if (open(x, z + dz)) z += dz;
-  }
-  return { ...eye, x, z, y: Math.max(0, damage.grade(x, z)) + 1.75 };
-}
+export { walkEye } from './walker.ts';
 
 /** Over a whole route, from above, with north kept up: the eye by how far along it is, 0 to 1. */
 export function routeCamera(

@@ -490,7 +490,7 @@ test('a grounded sprite adds the strip below its deck, drawn at the depth where 
 });
 
 test("the shader's Frame is laid out as the renderer writes it", () => {
-  const sizes: Record<string, [number, number]> = { f32: [4, 4], vec3f: [12, 16] };
+  const sizes: Record<string, [number, number]> = { f32: [4, 4], vec3f: [12, 16], vec4f: [16, 16] };
   const fields = /struct Frame \{([^}]*)\}/.exec(WORLD_SHADER)?.[1] ?? '';
   let [end, widest] = [0, 0];
   const offsets: Record<string, number> = {};
@@ -673,7 +673,9 @@ test('released, a renderer keeps nothing of the mission it drew, and draws the n
   manned();
   await new Promise(setImmediate);
   const drawn = textures.slice(kept);
-  assert.equal(drawn.length, 5, 'the picture, the two targets, what is seen through a scope, and the mask of wear');
+  assert.equal(drawn.length, 6, 'the sun map, picture, two targets, scope image and wear mask');
+  const atlas = drawn.find((texture) => texture.width === 2048 && texture.height === 2048);
+  assert.ok(atlas);
   manned();
   g.release();
   const left = <T extends { destroyed: boolean }>(made: T[]) => made.filter(({ destroyed }) => !destroyed);
@@ -681,6 +683,7 @@ test('released, a renderer keeps nothing of the mission it drew, and draws the n
     left(drawn).map(({ width }) => width),
     [MASK],
   );
+  assert.equal(atlas.destroyed, true);
   assert.equal(left(textures).length, kept + 1);
   assert.deepEqual(
     left(buffers.slice(held)).map(({ size }) => size),
@@ -690,7 +693,10 @@ test('released, a renderer keeps nothing of the mission it drew, and draws the n
   g.release();
   assert.equal(paint('briar').passes, 2, "the sun's map is drawn again");
   assert.equal(built.length, 4);
-  assert.equal(textures.length, kept + drawn.length + 2, 'the two targets again');
+  assert.equal(textures.length, kept + drawn.length + 3, 'the two targets and a new sun map');
+  const fresh = left(textures).filter((texture) => texture.width === 2048 && texture.height === 2048);
+  assert.equal(fresh.length, 1);
+  assert.notEqual(fresh[0], atlas);
 });
 
 test('field sprite edges preserve partial colour coverage without changing opaque depth or the regular renderer', async () => {
@@ -708,4 +714,68 @@ test('field sprite edges preserve partial colour coverage without changing opaqu
       } else assert.equal(target.blend, undefined);
     }
   }
+});
+
+test('a chase view bends shrubs at the actor and leaves an unoccupied view still', async () => {
+  const gpu = recordingDevice();
+  const g = await renderer(gpu.device, () => screen);
+  const wake = () => Array.from(frameOf(gpu)!.data.slice(AT.wake, AT.wake + 4));
+  g.begin({ ...CAM, x: -2, z: -5, wake: [11, 2, 4, 2.5] }, true);
+  g.end();
+  assert.deepEqual(wake(), [11, 2, 4, 2.5]);
+  g.begin(CAM, true);
+  g.end();
+  assert.deepEqual(wake(), [0, 0, 0, 0]);
+});
+
+test('the first frame on another world releases old pictures and retains shared pictures', async () => {
+  const gpu = recordingDevice();
+  const g = await renderer(gpu.device, () => screen, undefined, true);
+  const shared = picture('driver');
+  const road = picture('old paving');
+  function frame(terrainKey: string, drawRoad: boolean) {
+    const air = { haze: 0, zenith: 0, water: 0, visibility: 900, front: 0, moons: [], sunKey: 'day' };
+    g.begin({ ...CAM, atmosphere: { ...air, terrainKey } }, true);
+    if (drawRoad) g.sprite(road, 0, 0, -4, 1, 1);
+    g.sprite(shared, 0, 0, -4, 1, 1);
+    g.end();
+  }
+  frame('spar', true);
+  const texture = (image: OffscreenCanvas) => gpu.uploads.find(([source]) => source === image)?.[1];
+  frame('spar', false);
+  assert.equal(texture(road)?.destroyed, false);
+  frame('tern', false);
+  assert.equal(texture(road)?.destroyed, true);
+  assert.equal(texture(shared)?.destroyed, false);
+  assert.equal(gpu.uploads.filter(([source]) => source === shared).length, 1);
+  g.release();
+});
+
+test('low power never allocates the full sun map until a camera asks for it', async () => {
+  const gpu = recordingDevice();
+  const g = await renderer(gpu.device, () => screen, undefined, true);
+  const atmosphere = { haze: 0, zenith: 0, water: 0, visibility: 405, front: 0, moons: [], sunKey: 'day' };
+  const frame = (economy: boolean) => {
+    g.begin({ ...CAM, atmosphere, economy }, true);
+    g.end();
+  };
+  const maps = () => gpu.textures.filter((tx) => tx.width === tx.height && [768, 2048].includes(tx.width));
+  frame(true);
+  frame(true);
+  assert.deepEqual(
+    maps().map((tx) => tx.width),
+    [768],
+  );
+  frame(false);
+  frame(true);
+  assert.deepEqual(
+    maps().map((tx) => tx.width),
+    [768, 2048, 768],
+  );
+  assert.deepEqual(
+    maps().map((tx) => tx.destroyed),
+    [true, true, false],
+  );
+  g.release();
+  assert.ok(maps().every((tx) => tx.destroyed));
 });

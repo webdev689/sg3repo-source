@@ -1,5 +1,14 @@
 // What the survey says under each view that is not an order's site.
 export const notes: Record<string, string> = {
+  drain: 'Follow the catchment downhill. A storm widens streams in wet regions.',
+  bearing: 'Look toward the dominant landform on this horizon.',
+  upland: 'Follow the high ground toward the valley. The way down may be steep beyond the lip.',
+  lowland: 'The lowest open ground faces the water or a rise across the basin.',
+  verge: 'Start on the paved shoulder. Drag to look around, then use the stick or WASD to walk.',
+  junction: 'Look along each arm of the intersection and walk onto the side road.',
+  trailhead: 'Follow the footpath away from the road. Rock and water govern where you can walk.',
+  approach: 'The access track leads from the road into the settlement.',
+  arterial: 'Tour follows the through highway. Drag the slider to inspect a bend or a junction.',
   growth: 'Grass, seed heads and loose stones follow the slope. Try a blast on bare ground next to a tuft.',
   city: 'Four arterials enter by four gates and meet at the exchange. The Lattice has torn a scar through the blocks.',
   skyline: 'The freight road runs straight at the south gate. The tallest roofs stand over the exchange.',
@@ -40,7 +49,7 @@ export const notes: Record<string, string> = {
   asphalt: 'Missing topcoat, open seams and repairs on an old freight road.',
   gravel: 'Wheels have pressed two strips into the loose stone.',
   track: 'Two ruts through the local earth, with growth between them.',
-  haul: 'The widest road, for the longest loads.',
+  haul: 'Reinforced pavement carries heavy loads between yards.',
   span: 'The deck of the crossing.',
   bridge: 'The supports follow the bend of the road. Tap the crossing on the map to close it.',
   hairpin: 'The road climbs the slope in bends.',
