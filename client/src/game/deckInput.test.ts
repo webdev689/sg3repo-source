@@ -33,6 +33,7 @@ function deck() {
     bladeInput: new BladeInput(),
     orders: new SquadCall(),
     bindings: [],
+    mapButtons: new Set(),
     playable: () => true,
     action: (key: string) => actions.push(key),
     togglePause: () => actions.push('pause'),
