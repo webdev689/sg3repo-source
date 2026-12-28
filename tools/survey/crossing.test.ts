@@ -37,6 +37,23 @@ test('district history isolates the keep and map extent, handles denial and forg
     'Session',
   );
 });
+test('malformed local hits cannot displace a valid entry or reach the field', () => {
+  const valid: Impact = [9, 7, 6, 0, -1, 0, 'blast'];
+  const hits = [
+    ['9', 7, 6, 0, -1, 0, 'shot'],
+    [9, 7, 6, 0, null, 0, 'blast'],
+    [9, 7, 6, 0, 1, 0, ['ram']],
+    [9, 7, 6, 0, 2, 0, 'ram'],
+    [5000, 7, 6, 0, -1, 0, 'blast'],
+    valid,
+  ];
+  const book = historyOfGround({
+    getItem: () => JSON.stringify(hits),
+    setItem: () => assert.fail('read must not write'),
+    removeItem: () => assert.fail('read must not erase'),
+  });
+  assert.deepEqual(book.read('yard'), [valid]);
+});
 test('an over-budget cache retires the oldest buffers first, including recent ones only under pressure', () => {
   const gone: number[] = [];
   const cache = new Map(

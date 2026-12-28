@@ -7,11 +7,20 @@ export type Impact = [number, number, number, number, number, number, 'shot' | '
 export type RecordHit = { district: string; impact: Impact | null };
 export const district = (d: Pick<Draw, 'world' | 'seed' | 'shape' | 'extent' | 'held'>) =>
   [d.world, d.seed, d.shape, d.extent, d.held].join('/');
+const bounded = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 5000;
 const eligible = (p: unknown): p is Impact => {
-  if (!Array.isArray(p) || p.length !== 7 || !['shot', 'blast', 'ram'].includes(p[6])) return false;
+  if (!Array.isArray(p) || p.length !== 7) return false;
+  const [x, y, z, a, b, c, kind]: readonly unknown[] = p;
   return (
-    p.slice(0, 6).every((n) => Number.isFinite(n) && Math.abs(n) < 5000) &&
-    Math.abs(Math.hypot(p[3], p[4], p[5]) - 1) < 0.005
+    (kind === 'shot' || kind === 'blast' || kind === 'ram') &&
+    bounded(x) &&
+    bounded(y) &&
+    bounded(z) &&
+    bounded(a) &&
+    bounded(b) &&
+    bounded(c) &&
+    Math.abs(Math.hypot(a, b, c) - 1) < 0.005
   );
 };
 const limit = 512;
