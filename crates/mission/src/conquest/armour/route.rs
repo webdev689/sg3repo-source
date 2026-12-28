@@ -3,8 +3,8 @@
 
 use super::pilot::standoff;
 use super::{Frame, Run, Vehicle, apart};
-use crate::land::hull::{SQUEEZE, TRACKS};
-use crate::land::{Land, Road};
+use crate::land::Land;
+use crate::land::hull::{Drive, SQUEEZE, TRACKS};
 use crate::maths::{max, min};
 use alloc::collections::BinaryHeap;
 use alloc::vec;
@@ -31,7 +31,7 @@ const LOST: f64 = 400.;
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Drives {
     at: [f64; 2],
-    roads: [Road; 2],
+    roads: [Drive; 2],
 }
 
 impl Drives {
@@ -41,7 +41,7 @@ impl Drives {
         places.map(|at| Self { at, roads: roads(at) }).collect()
     }
 
-    fn of(&self, frame: Frame) -> &Road {
+    fn of(&self, frame: Frame) -> &Drive {
         &self.roads[usize::from(frame == Frame::Meerkat)]
     }
 }
@@ -72,7 +72,7 @@ impl Route<'_> {
     /// How far it is by road from a point, where the road goes to the goal and not only to somewhere by it.
     fn by_road(&self, at: [f64; 2]) -> Option<f64> {
         let roads = self.road.filter(|roads| apart(roads.at, self.end) < 15.)?;
-        Some(self.land.by_road(roads.of(self.car.frame), at)).filter(|far| far.is_finite())
+        Some(self.land.by_drive(roads.of(self.car.frame), at)).filter(|far| far.is_finite())
     }
 
     /// A world-space look-ahead. Prefer a straight run if the first stretch is clear and the road goes no other way.
@@ -109,7 +109,7 @@ impl Route<'_> {
             // leaves the crew driving into the cliff.
             let far = self.by_road(at).map_or_else(
                 || {
-                    let near = self.road.map_or(direct, |roads| self.land.by_road(roads.of(self.car.frame), at));
+                    let near = self.road.map_or(direct, |roads| self.land.by_drive(roads.of(self.car.frame), at));
                     LOST + min(near, direct + 22.) * 0.65 + direct * 0.35
                 },
                 |road| road + direct * 0.1,

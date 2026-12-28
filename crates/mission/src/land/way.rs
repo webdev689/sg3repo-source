@@ -34,7 +34,7 @@ type Heap = BinaryHeap<Reverse<(u32, usize)>>;
 /// The way to one more place that stays put, for whoever makes for that rather than the mission's own. It is as the
 /// ground was when it was worked out, and keeps the steps there were: what breaks since only opens more.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Road(pub(super) Arc<Way>);
+pub(crate) struct Road(Arc<Way>);
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct Way {
@@ -173,24 +173,6 @@ impl Way {
         });
     }
 
-    /// How far it is to within `near` metres of a point for a hull, over what each sample costs it. It is never asked
-    /// for its next step: a driver looks for their own about them.
-    pub(super) fn drives(land: &Land, tracks: &[u8], [x, z]: [f64; 2], near: f64) -> Self {
-        let mut cost = vec![Far::NONE; tracks.len()];
-        let ends = |&at: &usize| {
-            let [east, south] = land.place(at);
-            tracks[at] != 0 && hypot(&[east - x, south - z]) <= near
-        };
-        let there = Patch::about(land, [x, z, near]).samples(land).filter(ends).collect();
-        spread(&mut cost, [land.across, land.along, land.across], there, false, |[column, row], step| {
-            let at = row * land.across + column;
-            let (dx, dz, _) = STEPS[step];
-            let beside = [at.wrapping_add_signed(dx), at.wrapping_add_signed(dz * land.across as isize)];
-            (tracks[at] != 0 && beside.iter().all(|&side| tracks[side] != 0)).then(|| u32::from(tracks[at]))
-        });
-        Self { cost, ..Self::default() }
-    }
-
     /// From one sample to another by the ways from both of them to the place: up the one to where the other joins it,
     /// and back down that.
     pub(super) fn round(&self, land: &Land, from: usize, to: usize) -> Vec<usize> {
@@ -257,11 +239,6 @@ impl Land {
         self.along(&road.0, at, RADIUS)
     }
 
-    /// How much of a road is left to walk from here, metres.
-    pub(crate) fn left(&self, road: &Road, [x, z]: [f64; 2]) -> f64 {
-        f64::from(road.0.cost[self.nearest(x, z)].tenths()) * 0.1 * self.step
-    }
-
     /// Where a way leads from here a body with `pad` about it. Nothing where there is no way, or none left to go.
     /// Whoever is squeezed in where no sample can be walked to makes for the nearest all the same.
     fn along(&self, way: &Way, at: [f64; 2], pad: f64) -> Option<[f64; 2]> {
@@ -311,10 +288,7 @@ impl Land {
 
     /// How far it is by road from here, metres. Infinitely far where there is no way.
     pub(crate) fn by_road(&self, road: &Road, [x, z]: [f64; 2]) -> f64 {
-        match road.0.cost[self.nearest(x, z)].tenths() {
-            u32::MAX => f64::INFINITY,
-            tenths => f64::from(tenths) * 0.1 * self.step,
-        }
+        road.0.cost[self.nearest(x, z)].metres(self.step)
     }
 
     /// Opens the ways that whatever has broken since there were `before` stood across.

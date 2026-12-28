@@ -23,6 +23,11 @@ impl Far {
         if self == Self::NONE { u32::MAX } else { u32::from(self.0) * 2 }
     }
 
+    /// In metres, on ground with a sample each `step`. Infinitely far where there is no way.
+    pub(super) fn metres(self, step: f64) -> f64 {
+        if self == Self::NONE { f64::INFINITY } else { f64::from(self.tenths()) * 0.1 * step }
+    }
+
     /// `tenths` where that is nearer than this and fits.
     pub(super) fn nearer(self, tenths: u32) -> Option<Self> {
         let near = u16::try_from(tenths / 2).ok().filter(|_| tenths < self.tenths()).map(Self);
