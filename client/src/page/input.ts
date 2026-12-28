@@ -192,7 +192,9 @@ export function hearInput(
     // A finger's moves stay the canvas's until it lifts, and make no mouse events.
     if (event.pointerType === 'touch') {
       event.preventDefault();
-      canvas.setPointerCapture(event.pointerId);
+      // A locked mouse forbids explicit capture, even for an independent touch pointer.
+      // Touch screens already grant implicit capture. The game releases its mouse on this press.
+      if (!lock.held && !canvas.hasPointerCapture?.(event.pointerId)) canvas.setPointerCapture(event.pointerId);
     }
     pointer('down', event);
   });

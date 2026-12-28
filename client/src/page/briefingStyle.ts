@@ -24,6 +24,7 @@ ${rarityStyle}
 #briefing[data-pad] .brPick:focus,#briefing[data-pad] nav button:focus{outline-offset:-3px}
 #briefing [aria-selected=false]:disabled{color:var(--muted)}
 #briefing nav button:enabled:hover{color:var(--text);box-shadow:inset 0 -2px var(--ice)}
+#briefing .brLine[data-expedition] h3{text-transform:none}
 #briefing .brLine small{font-size:.82em;letter-spacing:.03em;text-transform:uppercase}
 #briefing .brStep{background:repeating-linear-gradient(127deg,transparent 0 4px,#abc9e405 4px 5px)}
 #briefing[data-touch] kbd{display:none}
@@ -101,6 +102,9 @@ ${rarityStyle}
 #briefing .brKinds [aria-pressed=true] b:before{content:'';display:inline-block;width:.68em;height:.68em;margin-right:.45em;background:var(--gold);clip-path:var(--tick)}
 #briefing .brKinds+p{color:var(--text);font-size:1em;line-height:1.3}
 #briefing .brKinds small{flex:none}
+#briefing .brKinds:has(button:nth-child(3)) button{flex-direction:column;gap:.2em;padding:.4em .12em}
+#briefing .brKinds:has(button:nth-child(4)){grid-template-columns:1fr 1fr;grid-auto-flow:row}
+#briefing .brKinds:has(button:nth-child(3)) [aria-pressed=true] b:before{display:none}
 #briefing .brKinds b{font:1.35em/1.1 var(--title);text-transform:uppercase;letter-spacing:.02em}
 #briefing .brLevels button{flex-direction:column;gap:.3em;min-height:3.1em;padding:.4em .2em}
 #briefing .brLevels i{display:flex;gap:.18em;height:.62em}
@@ -116,6 +120,10 @@ ${rarityStyle}
 #briefing #brOrders dl{border:1px solid #2c4155;min-height:2.35em;box-shadow:var(--socket);background:#0a1521}
 #briefing #brOrders dl div{flex:1 1 auto;white-space:nowrap;flex-direction:row;align-items:center;justify-content:space-between;gap:.3em;padding:.45em .65em}
 #briefing #brOrders dl div:first-child{border:0}
+#briefing #brOrders .brInterior{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#briefing #brOrders .brInterior div:nth-child(odd){border-left:0}
+#briefing #brOrders .brInterior div:nth-child(n+3){border-top:1px solid var(--line)}
+#briefing #brOrders .brInterior dt{white-space:normal}
 #briefing .brFleet{border-left:3px solid var(--gold)}
 #briefing .brFleet .brBattle b{color:var(--gold)}
 #briefing .brFleet .brSides b{flex:1;min-width:0;--side:${sideInk.ours}}

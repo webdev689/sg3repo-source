@@ -1,9 +1,7 @@
-import { trimGround } from './residency.ts';
-// The Hollow Orbit's world renderer over WebGPU, drawing what ChatGPT's `src/render.js` draws, the way it draws it:
-// shapes built on the CPU between `begin` and `end`, cached batches built once and drawn on each frame that names
-// them. `end` draws all that is solid, nothing of it covered by the sky, which comes after; then what blends with
-// what is behind it: every batch's sprites and contact marks, vehicles' glass, and last the glows, added without depth
-// writes. Uniforms are written once, at `end`, so the last `light` of a frame lights all of it, as the reference's do.
+// Field batches are immutable. A frame resubmits visible batches, then draws the sky,
+// sprites and glows in depth order. The last light in a frame applies to every batch.
+import { fillPicture, orbitGlass } from './orbitGlass.ts';
+import { trimGround, warmGallery, prunePictures, UNDRAWN_MOST, type Shown } from './residency.ts';
 import { actorDepth, actorSampler } from '../../gpu/actorShadow.ts';
 import { castPipeline, CONTACT_BLEND, shadowLayout } from '../../gpu/missionShadow.ts';
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
@@ -54,15 +52,6 @@ interface Batch {
   readonly models: Bucket['models'];
 }
 
-/** A picture's texture, and the bind group the shader reads it through. */
-interface Shown {
-  readonly texture: GPUTexture;
-  readonly group: GPUBindGroup;
-}
-
-/** How many frames a picture's texture is kept undrawn: ten seconds at 60 a second. */
-const UNDRAWN_MOST = 600;
-
 /** The depth buffer's format: floats, with depth reversed (near 1, far 0), keep their precision far off, where a
  * fixed-point depth made a decal and the floor under it trade places frame by frame. Sol Court's depth is the same. */
 const DEPTH: GPUTextureFormat = 'depth32float';
@@ -102,6 +91,7 @@ export async function renderer(
   target: () => GPUTexture,
   stamps = unstamped,
   outdoorStudy = false,
+  atlas?: Promise<GPUTexture>,
 ): Promise<FieldG> {
   const { format } = target();
   const module = outdoorStudy
@@ -116,14 +106,16 @@ export async function renderer(
     ],
   });
   // Group 2 holds what shades the world: the fixed sun over an outdoor study, the moving bodies everywhere else.
-  const sunlight = outdoorStudy ? await fieldShadows(device, frameLayout, pictureLayout, VERTEX, stamps) : undefined;
+  const [sunlight, orbit] = await Promise.all([
+    outdoorStudy ? fieldShadows(device, frameLayout, pictureLayout, VERTEX, stamps) : undefined,
+    atlas && orbitGlass(device, atlas),
+  ]);
   const receivers = sunlight?.layout ?? shadowLayout(device);
   // Group 3, in a mission alone, is what the strikes do to the ground.
   const strikes = outdoorStudy ? await strikeLayer(device, format, DEPTH, frameLayout, stamps) : undefined;
   const layout = device.createPipelineLayout({
     bindGroupLayouts: [frameLayout, pictureLayout, receivers, ...(strikes ? [strikes.layout] : [])],
   });
-  // The sky and the glow test depth but never write it.
   const vertex = (mode: 4 | 6 | Mode): GPUVertexState => {
     if (mode === 4) return { module, entryPoint: 'sky_corner' };
     if (mode === 6) return { module, entryPoint: 'model_vertex', buffers: [VERTEX, POSE], constants: { mode } };
@@ -210,8 +202,6 @@ export async function renderer(
   // Draws with no picture still need one bound: they never read it.
   const blank = shown(1, 1).group;
 
-  // A picture's texture is let go once it is undrawn for a while, not to the collector, which never sees the GPU's
-  // memory: a cache that drops a picture for a new one (the Bulwark's cels) would keep every texture it made.
   // The last level of the plant sheet is one texel per cell. Never average separate species together.
   const beds = new WeakSet<Picture>();
   const textures = new Map<Picture, Shown & { drawn: number }>(),
@@ -244,9 +234,9 @@ export async function renderer(
         textures.set(c, tx);
       }
       if (!sent(device.queue, c, tx.texture)) {
-        const onto = { texture: tx.texture, premultipliedAlpha: true };
-        device.queue.copyExternalImageToTexture({ source: c }, onto, [c.width, c.height]);
-        mipmaps((copies ??= device.createCommandEncoder()), tx.texture);
+        copies ??= device.createCommandEncoder();
+        fillPicture(device.queue, c, tx.texture, copies, orbit);
+        mipmaps(copies, tx.texture);
       }
       marked.delete(c);
     }
@@ -306,6 +296,7 @@ export async function renderer(
       uniforms[AT.flashRange] = 0;
       uniforms[AT.skyTime] = c.skyTime || 0;
       uniforms[AT.steadyLeaves] = Number(!!c.steadyLeaves);
+      uniforms.fill(0, AT.bayA);
       uniforms[AT.gallery] = c.gallery ? 1 : 0;
       if (sunlight) uniforms.set(lightWindow(c), AT.sunX);
       uniforms[AT.slope] = c.solar?.slope ?? 0;
@@ -380,6 +371,7 @@ export async function renderer(
         }
       }
       entry.touched = frames;
+      if (usage === 'unseen' && g.cam.gallery) warmGallery(entry.batch.pieces, textures, frames, useTex);
       if (sunlight && (usage === 'light' || usage === 'both')) casters.push(entry.batch);
       if (usage === 'visible' || usage === 'both') list.push(entry.batch);
     },
@@ -392,7 +384,18 @@ export async function renderer(
     ground: (...corners) => ground(b.plain, ...corners),
     box: (...shape) => box(b.plain, ...shape),
     rod: (p, q, r, c, sides) => rod(b.plain, p, q, r, c, roundly(r, sides)),
-    tile: (c, p, q, r, s, uv) => sheet(group(b.tile, c), p, q, r, s, WHITE, uv),
+    tile(c, p, q, r, s, uv, beyond) {
+      // The ordinary tile pipeline always uses white. A negative first component carries the
+      // virtual distance and leaves two components for the rightward horizontal unit vector.
+      let tint: Rgb = WHITE;
+      if (beyond && beyond > 0) {
+        const x = q[0] - p[0],
+          z = q[2] - p[2],
+          length = Math.hypot(x, z);
+        if (length > 0) tint = [-beyond, x / length, z / length];
+      }
+      sheet(group(b.tile, c), p, q, r, s, tint, uv);
+    },
     sprite(c, x, y, z, w, h, deck, sway, went) {
       // Foliage has neither an eye-ray adjustment nor a strike body. Use those two fields for tint and
       // a one-based cell number instead. Zero is a whole picture from the original herbarium.
@@ -447,6 +450,7 @@ export async function renderer(
       }
     },
     glow: (...shape) => glow(b.glow, m, ...shape),
+    aperture: (slot, data) => uniforms.set(data, slot ? AT.bayB : AT.bayA),
     overhead: (ships) => void (aloft = ships),
     end() {
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
@@ -571,11 +575,7 @@ export async function renderer(
       // Retain shared pictures and meshes that also appeared on the new planet.
       const oldest = frames - (terrainChanged ? 1 : UNDRAWN_MOST);
       terrainChanged = false;
-      for (const [c, { texture, drawn }] of textures) {
-        if (drawn >= oldest) continue;
-        texture.destroy();
-        textures.delete(c);
-      }
+      prunePictures(textures, oldest);
       fleet.prune(oldest);
       worn?.prune(oldest);
     },

@@ -91,10 +91,13 @@ impl Run {
     /// `target(e)`: what a shot along the look would strike of `e`, if anything.
     #[must_use]
     pub fn target(&self, foe: &Enemy) -> Option<Struck> {
-        let (x, depth, h, dist) = self.sight(foe.x, foe.z)?;
         if foe.phased() || foe.brood_id.is_some() && foe.appearance < 0.42 {
             return None;
         }
+        if let Some(gait) = foe.gait {
+            return self.guard_target(foe, gait);
+        }
+        let (x, depth, h, dist) = self.sight(foe.x, foe.z)?;
         let assist = self.options.assist;
         if foe.kind == Kind::Bulwark {
             let tall = Kind::Bulwark.size();
@@ -412,6 +415,16 @@ impl Run {
     }
 
     pub(crate) fn bullet_hit(&mut self, index: usize, gun: Gun, dmg: f64, part: Option<usize>, at: [f64; 3]) {
+        // The shell is never a fourth damage pool. Discard a stale target if another
+        // soldier broke the same organ before this round landed.
+        let actor = &self.host[index];
+        if actor.kind == Kind::Bulwark
+            && part.is_none_or(|site| {
+                site >= actor.parts.len() || actor.parts[site] <= 0. || site == 2 && actor.mask & 3 != 3
+            })
+        {
+            return;
+        }
         self.host[index].prey = self.doer();
         let foe = &self.host[index];
         if foe.kind == Kind::Soldier {
@@ -438,8 +451,9 @@ impl Run {
 
     /// A round into the Bulwark's organ `j` at `at`: its meter's trail carried on, and the organ broken at nothing.
     pub(crate) fn wound(&mut self, index: usize, j: usize, dmg: f64, at: [f64; 3]) {
-        let (t, yaw) = (self.t, self.player.yaw);
+        let t = self.t;
         let foe = &mut self.host[index];
+        let yaw = foe.gait.map_or(self.player.yaw, |gait| -gait.bearing);
         let before = foe.hp;
         let braced = crate::foes::braced(foe, t);
         let damage = min(foe.parts[j], if braced { dmg * 0.25 } else { dmg });

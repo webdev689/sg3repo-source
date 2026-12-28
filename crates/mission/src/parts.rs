@@ -199,9 +199,21 @@ pub struct Pod {
     pub shot: bool,
 }
 
+/// Orientation and odometer of a recorder guardian. The heading points from +Z towards +X.
+/// Each soldier sees these same values, including if another soldier drew the attack.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Gait {
+    pub bearing: f64,
+    /// Metres of equivalent forward walking. A side step is shorter.
+    pub stride: f64,
+    pub travel: f64,
+}
+
 /// An enemy, as `spawn` makes it and the rules later add to it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Enemy {
+    /// Expedition awareness. Other missions keep their original targeting rules.
+    pub(crate) spoor: Option<crate::foes::spoor::Spoor>,
     /// The last concussive hit, for its interruption and immunity window.
     pub(crate) stagger: Option<f64>,
     /// Aim, cover and burst timing belong to the firing soldier, in both the room and the client.
@@ -240,6 +252,9 @@ pub struct Enemy {
     pub(crate) lost: f64,
     /// Its way over a mission's own ground, until it looks again.
     pub(crate) course: crate::foes::throng::Course,
+    /// Lattice guardian on the common three-socket rig. Zero is the original Bulwark.
+    pub form: u8,
+    pub gait: Option<Gait>,
     pub mask: u32,
     pub parts: [f64; 3],
     pub round: u32,

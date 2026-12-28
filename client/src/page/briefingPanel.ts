@@ -23,6 +23,11 @@ import { hears, sees, shifted } from './briefingMap.ts';
 import { plainText as text } from './starfarerService.ts';
 
 export const kinds: Readonly<Record<MissionKind, readonly [name: string, size: string, words: string]>> = {
+  expedition: [
+    missionNames.expedition,
+    'Interior',
+    'Start the relay. Keep one soldier in its ring until power returns. Copy the crew roll, then call the transmat at the entry pad.',
+  ],
   open: [missionNames.open, '800 m', 'Do the jobs in any order. Then call the transmat and extract.'],
   hold: [missionNames.hold, '200 m', 'Protect the machine until it finishes. Then extract.'],
   conquest: [
@@ -91,19 +96,32 @@ export function jobWords(job: BriefJob): [asks: string, where: string] {
       name === to.name ? `${name}, ${metres(between(job, to))} ${quarter(job, to)}` : `${name} to ${to.name}`,
     ];
   }
+  if (job.task === 'contract')
+    return [job.action, (job.mode === 'choice' ? 'Choice · ' : job.mode === 'extra' ? 'Optional · ' : '') + job.name];
+  if (job.task === 'feed') return ['Power freight', job.name];
+  if (job.task === 'circuit') return ['Close the breaker', job.name];
+  if (job.task === 'transmit') return ['Send the names', job.name];
+  if (job.task === 'relay') return ['Restore power', job.name];
+  if (job.task === 'roll') return ['Copy the crew roll', job.name];
+  if (job.task === 'recorder') return ['Optional recorder', job.name];
   if (job.task === 'hold') return ['Protect the machine', 'Keep the gates shut'];
   return ['Start the machine and stay by it', job.name];
 }
 
 /** How many of each place the enemy holds, and the wait for the transmat: what a harder mission has more of. */
-function facts({ camps, gates, posts, arrival, kind }: BriefMap, war?: BriefWar): string {
-  // The Transmitter applies the Desert bonus to all three kinds (worlds.rs).
+function facts({ camps, gates, posts, arrival, kind, interior }: BriefMap, war?: BriefWar): string {
+  // The Transmitter applies the Desert bonus to every kind (worlds.rs).
   const wait = war?.perks.includes('desert') ? arrival * 0.8 : arrival;
   const guards = camps.filter(({ size }) => size === 'post').length,
     nested = camps.filter(({ size }) => size !== 'post' && size !== 'job').length;
   const has = (whose: 'ours' | 'theirs' | null) => posts.filter(({ holder }) => holder === whose).length;
-  const rows =
-    kind === 'conquest'
+  const rows = interior
+    ? [
+        [interior.site, interior.rooms + ' rooms'],
+        ...(interior.district ? [[interior.district, interior.floors + ' floors']] : []),
+        ['Orbital support', 'Blocked'],
+      ]
+    : kind === 'conquest'
       ? [
           ['Your posts', has('ours')],
           ['Open posts', has(null)],
@@ -124,6 +142,11 @@ function facts({ camps, gates, posts, arrival, kind }: BriefMap, war?: BriefWar)
 }
 
 const marks: Readonly<Record<MissionKind, readonly (readonly [mark: string, what: string])[]>> = {
+  expedition: [
+    ['land', 'Entry pad'],
+    ['job', 'Objective'],
+    ['exit', 'Extraction'],
+  ],
   open: [
     ['land', 'You land'],
     ['job', 'Job'],
@@ -148,6 +171,7 @@ const marks: Readonly<Record<MissionKind, readonly (readonly [mark: string, what
   ],
 };
 const notes: Readonly<Record<MissionKind, string>> = {
+  expedition: 'Stay in the entry pad ring until the transmat leaves.',
   open: 'Enemies guard every job. The map marks camps and guard posts, but not patrols.',
   hold: 'Enemies attack the outer gates from every side.',
   conquest: 'Each side has limited reinforcements. Losing soldiers or holding fewer posts uses them up.',
@@ -251,7 +275,28 @@ export function ordersPanel(
     hardest = leads ? hardestAt(own) : difficulties.length - 1,
     next = difficulties[hardest + 1];
   const choice = (made: boolean) => `aria-pressed="${made}"${leads ? '' : ' disabled'}`;
-  const [, , words] = kinds[kind];
+  const sequence = kind === 'expedition' ? map?.interior?.sequence : undefined;
+  const contract = kind === 'expedition' ? map?.interior?.contract : undefined;
+  const words = contract
+    ? text(contract.summary)
+    : kind === 'expedition' && !map
+      ? 'Surveying the route from the entry pad.'
+      : sequence === 1
+        ? 'Power the freight door at the circuit box. Copy the crew roll, then start the relay on the way back.'
+        : sequence === 2
+          ? 'Close the breaker and start the relay in either order. Copy the crew roll and return to the entry pad.'
+          : sequence === 3
+            ? 'Start the relay and copy the crew roll. Send the names from freight or the relay before calling the transmat.'
+            : kinds[kind][2];
+  const freight = contract
+    ? text(contract.note)
+    : sequence === 1
+      ? 'The freight door leads straight from entry to the inner decks.'
+      : sequence === 2
+        ? 'Open the freight door from inside for supplies.'
+        : sequence === undefined
+          ? 'Open the freight door from inside for a shortcut and supplies.'
+          : 'Isolate the line at the first junction to keep the intake open. If the shutter falls, leave through freight.';
   // With no war to go by, or no front there any more, whatever is flown there is for nothing.
   const had = war ? (war.front?.kinds ?? [kind]) : (Object.keys(kinds) as MissionKind[]);
   const missions = had.map((each) =>
@@ -279,10 +324,20 @@ export function ordersPanel(
     const said = `<i class="brPost" data-holder="${holder ?? 'none'}" aria-hidden="true"><b>${letter}</b></i><span><b>${text(name)}</b><small>${whose}</small></span>${range(post)}`;
     return `<li>${holder === 'ours' && leads ? button(`post:${i}`, said, `title="Land by post ${letter}"`) : `<div>${said}</div>`}</li>`;
   });
+  const headingText =
+    kind === 'conquest'
+      ? 'Command posts'
+      : kind === 'expedition'
+        ? contract
+          ? text(contract.title)
+          : map
+            ? 'The Last Shift'
+            : 'Site orders'
+        : 'Jobs';
   const jobs = map?.jobs.map((job, i) => {
     const [asks, where] = jobWords(job),
       open = map.kind === 'open' && leads;
-    const said = `<i class="brNumber" aria-hidden="true"><b>${i + 1}</b></i><span><b>${asks}</b><small>${text(where)}</small></span>${range(job)}`;
+    const said = `<i class="brNumber" aria-hidden="true"><b>${i + 1}</b></i><span><b>${text(asks)}</b><small>${text(where)}</small></span>${range(job)}`;
     return `<li>${open ? button(`job:${i}`, said, `title="Land near this job"`) : `<div>${said}</div>`}</li>`;
   });
   return `${war?.front ? frontPanel(war.front) : ''}<div class="brKinds" role="group" aria-label="Mission">${missions.join('')}</div>
@@ -290,11 +345,12 @@ export function ordersPanel(
  ${map?.field ? `<p class="brNote"><strong>${text(map.field.ours)} garrison</strong> · ${dispatch[map.field.region]}</p>` : ''}
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}
- <dl${map ? '' : ' data-wait'}>${map ? facts(map, war) : ''}</dl>
+ <dl${map?.interior ? ' class="brInterior"' : map ? '' : ' data-wait'}>${map ? facts(map, war) : ''}</dl>
  ${kind === 'conquest' && map?.kind === 'conquest' ? fleetPanel(map) : ''}
  ${kind === 'conquest' && map?.kind === 'conquest' && map.sides ? doctrinePanel(map.sides) : ''}
  ${map ? flankRow(map, leads, drop) : ''}
- <div class="brLine"><h3>${kind === 'conquest' ? 'Command posts' : 'Jobs'}</h3><i></i>${drop ? '<small>From landing</small>' : ''}</div><ol${kind === 'conquest' ? ' class="brPosts"' : ''}>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
+ <div class="brLine"${kind === 'expedition' ? ' data-expedition' : ''}><h3>${headingText}</h3><i></i>${drop ? '<small>From landing</small>' : ''}</div><ol${kind === 'conquest' ? ' class="brPosts"' : ''}>${(kind === 'conquest' ? posts : jobs)?.join('') ?? ''}</ol>
+ ${kind === 'expedition' && map ? `<p class="brNote">Play the recording to unlock the weapon case. Watch for a guardian.</p><p class="brNote">${freight}</p>` : ''}
  ${map ? marksPanel(landings, map, leads) : ''}`;
 }
 
@@ -317,6 +373,16 @@ export interface Reading {
 /** What landing at a point means: whether guards see it, hear a shot from it, or neither, by the rules' own ranges. */
 export function landingRead(map: BriefMap, drop: BriefDrop): Reading {
   const exit = ['Extraction', metres(between(drop, map.exit))] as const;
+  if (map.interior)
+    return {
+      tone: 'clear',
+      title: map.interior.name,
+      moved: '',
+      rows: [
+        ['Landing', 'Fixed'],
+        ['Extraction', 'Same pad'],
+      ],
+    };
   if (map.kind === 'hold')
     return {
       ...{ tone: 'clear', title: 'You land by the machine', moved: '' },

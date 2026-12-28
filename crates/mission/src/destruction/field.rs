@@ -7,6 +7,8 @@ use crate::maths::{clamp, hypot, max, min};
 use alloc::{collections::BTreeMap, sync::Arc, vec::Vec};
 
 pub mod building;
+mod footprints;
+mod indoors;
 mod snapshot;
 mod stair;
 use building::Building;
@@ -29,6 +31,8 @@ pub enum Kind {
     Rail,
     /// A mission's gate. Its bars stop bodies and not rounds, and only the mission shuts, opens or breaks it.
     Gate,
+    /// A sealed door blocks paths and rounds until the mission opens it for good.
+    Bulkhead,
     /// A nest, which stops bodies as a gate's bars do. Its creature takes the rounds, and a way goes round it.
     Nest,
     /// One solid of a building, which comes down with the rest of it.
@@ -103,7 +107,7 @@ impl Part {
     pub(crate) fn strength(self) -> [f64; 2] {
         let Bounds { wx, wz, high, .. } = self.bounds;
         match self.kind {
-            Kind::Shell | Kind::Gate | Kind::Nest | Kind::Piece | Kind::Deck => [f64::INFINITY, 0.],
+            Kind::Shell | Kind::Gate | Kind::Nest | Kind::Piece | Kind::Deck | Kind::Bulkhead => [f64::INFINITY, 0.],
             Kind::Rail => [7.5, 2.65],
             Kind::Bay if high < 1.4 && max(wx, wz) < 0.9 => [5.6, 1.7],
             Kind::Bay if high < 2.4 => [8.5, 3.1],
@@ -335,22 +339,6 @@ impl Field {
         self.strike(id, 4, at, dir, hit[1]);
         self.rest_rails(at);
     }
-    /// The footprints of the parts broken since there were `count`, each by its centre and reach.
-    pub(crate) fn broken_since(&self, count: usize) -> impl Iterator<Item = [f64; 3]> + '_ {
-        self.broken.iter().skip(count).map(|&id| {
-            let part = self.parts[usize::from(id)];
-            [part.centre[0], part.centre[2], part.reach()]
-        })
-    }
-    /// The footprints of the parts registered since there were `count`, each by its centre and reach.
-    pub(crate) fn added_since(&self, count: usize) -> impl Iterator<Item = [f64; 3]> + '_ {
-        self.parts.iter().skip(count).map(|part| [part.centre[0], part.centre[2], part.reach()])
-    }
-    /// The footprints of the bridges' decks, each by its centre and reach.
-    pub(crate) fn decks(&self) -> impl Iterator<Item = [f64; 3]> + '_ {
-        let decks = self.parts.iter().filter(|part| part.deck());
-        decks.map(|part| [part.centre[0], part.centre[2], part.reach()])
-    }
     pub(crate) fn count(&self) -> usize {
         self.parts.len()
     }
@@ -361,7 +349,7 @@ impl Field {
             Arc::make_mut(&mut self.parts)[id].state.hp = hp;
         }
     }
-    /// Takes a nest's body away for good.
+    /// Opens a sealed door or takes a nest away for good.
     pub(crate) fn raze(&mut self, id: usize) {
         Arc::make_mut(&mut self.parts)[id].state.hp = 0;
         self.broken.push(id as u16);
@@ -529,7 +517,7 @@ impl Field {
             Kind::Piece if self.metal(id) => "metal",
             Kind::Shell | Kind::Piece | Kind::Deck => "wall",
             Kind::Bay => "crate",
-            Kind::Rail | Kind::Gate | Kind::Nest => "metal",
+            Kind::Rail | Kind::Gate | Kind::Nest | Kind::Bulkhead => "metal",
         }
     }
     /// Heat on everything breakable within reach of a point: a quarter of a panel's strength each fifth of a second.

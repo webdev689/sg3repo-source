@@ -1,5 +1,10 @@
 // The wrist map's plan of a mission's own ground: what stands on it now, with a held place's gates or an open mission's
 // camps and jobs, and the way out.
+import { discovered, serviceEnds, serviceWall } from '../operations/shiftService.ts';
+import { boundsOf } from '../operations/expeditionGround.ts';
+import { unsealed } from '../operations/expeditionPath.ts';
+import { wall } from '../operations/expeditionPlan.ts';
+import { tier } from '../operations/shiftStrata.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { fieldLabels } from './fieldLabels.ts';
 import { coverRadius, jobs, reported, symbols } from './lineHud.ts';
@@ -12,6 +17,7 @@ import { onMap, type Landing } from './landing.ts';
 import { mapped } from './conquestArmour.ts';
 import { ctx, field, near, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
+import { strataPlan, workFaces } from './strataPlan.ts';
 import { squadTint } from './squadHud.ts';
 import { lifted, tasksLeft } from './sortieTasks.ts';
 import { clamp } from './shared.ts';
@@ -26,19 +32,24 @@ export const scan = ({ worlds }: { readonly worlds?: readonly string[] | undefin
 
 /** Round the player: near enough to steer by, or the whole of a place 200 m across or a mission's 800 m. */
 export function fieldView(x: number, z: number, zoom: boolean): Project {
+  const area = field?.shift && boundsOf(field.shift);
   const chart = field?.chart,
-    scale = zoom ? 3.72 : chart ? 0.27 : 1,
+    scale = zoom ? 3.72 : area ? Math.min(369 / area.w, 195 / area.d) : chart ? 0.27 : 1,
     [centerX, centerZ] = zoom
       ? [x, z]
-      : chart
-        ? [chart.west + chart.metres / 2, chart.north + chart.metres / 2]
-        : run.hold
-          ? [run.hold.core.x, run.hold.core.z]
-          : [x, z],
+      : area
+        ? [area.x, area.z]
+        : chart
+          ? [chart.west + chart.metres / 2, chart.north + chart.metres / 2]
+          : run.hold
+            ? [run.hold.core.x, run.hold.core.z]
+            : [x, z],
     // Pan at the edge, including beyond the line. The full player marker and its return arrow
-    // stay inside the clip and clear of the scale and north key. Routes share this projection.
-    cx = clamp(centerX, x - 112 / scale, x + 112 / scale),
-    cz = clamp(centerZ, z - 81 / scale, z + 81 / scale),
+    // stay inside the clip and clear of the scale and north key. Routes share this projection. A site indoors is
+    // shown whole, so it stays put.
+    [across, down] = area && !zoom ? [Infinity, Infinity] : [112 / scale, 81 / scale],
+    cx = clamp(centerX, x - across, x + across),
+    cz = clamp(centerZ, z - down, z + down),
     gutter = zoom ? 84 : 0;
   return {
     scale,
@@ -362,12 +373,15 @@ function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
   }
 }
 
-/** The rest of the squad: which way each faces, or a cross where one is down. */
 function squadPlan({ across, down }: Project) {
   for (const { p, fall, out } of run.squad?.mates ?? []) {
     if (out) continue;
     ctx.save();
     ctx.translate(across(p.x), down(p.z));
+    if (field?.shift && tier(field.shift, p.z) !== tier(field.shift, run.p.z)) {
+      rect(-7, -19, 14, 11, '#061620');
+      text('F' + tier(field.shift, p.z), 0, -10, 9, fall ? red : squadTint, 'center');
+    }
     if (fall) {
       rect(-5.5, -2.5, 11, 5, '#061620');
       rect(-2.5, -5.5, 5, 11, '#061620');
@@ -398,6 +412,7 @@ export function fieldPlan(project: Project, landing?: Landing) {
     const side = chart.metres * scale;
     ctx.drawImage(scale > 1 ? chart.ground : chart.picture, across(chart.west), down(chart.north), side, side);
   }
+  if (field.shift) strataPlan(field.shift, project);
   for (const pit of run.craters) {
     ctx.beginPath();
     ctx.arc(across(pit.x), down(pit.z), pit.radius * scale, 0, Math.PI * 2);
@@ -407,11 +422,12 @@ export function fieldPlan(project: Project, landing?: Landing) {
   ctx.lineWidth = 0.8;
   // The picture of a whole mission has its buildings already.
   const near = !chart || scale > 1 ? field.solids : [];
+  const concealed = field.shift?.halls.find((h) => !discovered(h));
   const flights: number[] = [];
   for (const [i, part] of near.entries()) {
     const { x, z, w, d, yaw, kind } = part;
     // A bridge is on the picture already, as the road it carries.
-    if (kind === 'deck') continue;
+    if (kind === 'deck' || (concealed && serviceWall(concealed, part))) continue;
     const [u, v] = [across(x), down(z)],
       far = (Math.hypot(w, d) / 2) * scale;
     if (
@@ -439,6 +455,15 @@ export function fieldPlan(project: Project, landing?: Landing) {
     }
     ctx.restore();
   }
+  if (concealed) {
+    ctx.strokeStyle = '#3b9da9';
+    for (const end of serviceEnds(concealed, wall)) {
+      const u = across(end.x),
+        v = down(end.z);
+      rect(u, v, end.width * scale, end.depth * scale, '#1c5264');
+      ctx.strokeRect(u, v, end.width * scale, end.depth * scale);
+    }
+  }
   // Flights are stacked. Draw one well with an arrow at each usable end, even on the top floor.
   if (landing && flights.length) {
     const first = field.solids[flights[0]!]!;
@@ -465,6 +490,17 @@ export function fieldPlan(project: Project, landing?: Landing) {
       ctx.stroke();
     }
     ctx.restore();
+  }
+  if (field.shift) workFaces(field.shift, project);
+  if (field.shift && run.expedition) {
+    scanned(project);
+    for (const door of field.shift.doors) {
+      const open = unsealed(door, run.expedition);
+      const w = door.acrossX ? 3.6 * scale : 1.5,
+        d = door.acrossX ? 1.5 : 3.6 * scale;
+      if (!open) rect(across(door.x) - w, down(door.z) - d, w * 2, d * 2, red);
+    }
+    wayOut(run.expedition.exit, project);
   }
   const { hold } = run;
   if (hold) {

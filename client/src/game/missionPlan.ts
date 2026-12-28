@@ -9,7 +9,7 @@ import type { ConsoleView } from './galaxyRoute.ts';
 export type Site = NonNullable<ConsoleView['landing']>;
 /** The army or armies whose troops must be visible when the squad lands. */
 export type Forces = Sides | FieldOrder;
-export const forcesOf = (made: Surveyed): Forces =>
+export const forcesOf = (made: Exclude<Surveyed, { kind: 'expedition' }>): Forces =>
   made.kind === 'conquest' ? made.plan.sides : made.kind === 'hold' ? made.ground.field : made.plan.field;
 
 /** What a mission's ground is made of. */

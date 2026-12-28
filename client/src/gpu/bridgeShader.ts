@@ -113,6 +113,24 @@ fn readSites(pixel: SkyVertex) {
   return Output(vec4f(color+echo,1.),vec4f(echo,0.));
 }
 
+// One cylindrical sweep of the same sky for the expedition renderer. The attached deck is
+// tangent to the primary, with the observation band canted toward the surface. Keep north
+// aligned across the four walls, including across the wrap behind the observer.
+@fragment fn stationSky(pixel:SkyVertex) -> @location(0) vec4f {
+  readSites(pixel);
+  let uv = pixel.pos.xy / vec2f(1536.,768.);
+  let longitude = (uv.x-.5)*orbTau;
+  let latitude = (.5-uv.y)*.5*orbTau;
+  let aim = latitude - .385*cos(latitude);
+  let north = normalize(cross(vec3f(1.,0.,0.), -windowCenter));
+  let ray = (sin(longitude)*vec3f(1.,0.,0.) - cos(longitude)*north)*cos(aim) - windowCenter*sin(aim);
+  let across = dpdx(ray);
+  let down = dpdy(ray);
+  raySpan = max(length(across),length(down));
+  let color = bridgeSky(ray,Pixel(across,down),i32(camera.orbit.y),camera.orbit.x,camera.orbit.z);
+  return vec4f(color,1.);
+}
+
 struct Placed {
   @builtin(position) pos: vec4f,
   @location(0) @interpolate(perspective, centroid) point: vec3f,

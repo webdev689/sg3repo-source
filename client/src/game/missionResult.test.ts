@@ -176,3 +176,21 @@ test('the garrison debrief keeps the field decisions without changing primary ob
     ],
   });
 });
+
+test('the contract debrief keeps the unfinished order when the recorder is already accessible', () => {
+  const contract = { kind: 6, action: 22, survivor: true, power: 2, depth: 0 };
+  const expedition = {
+    outcome: 'down',
+    t: 245,
+    finds: [],
+    exit: { phase: 'locked' },
+    contract,
+    powered: true,
+    recovered: true,
+    opened: false,
+    shortcut: false,
+  };
+  const told = resultOf(over('down', { sortie: undefined, expedition }))!;
+  assert.equal(told.primary, false);
+  assert.deepEqual('expedition' in told && told.expedition.contract, contract);
+});

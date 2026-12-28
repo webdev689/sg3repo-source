@@ -18,6 +18,10 @@ const WEBSITE = 'Website and launcher';
 /** Where a player meets the words of a file. The first that fits is its area; the board lists them in this order. The
  *  mission's dialogue is set out by the story, whatever file holds it. */
 const AREAS: readonly (readonly [string, RegExp])[] = [
+  [
+    'Expeditions',
+    /(game\/contractBrief|platform\/expeditionNames|mission\/(operations\/(expedition(Log|Plan)|shift(Radio|Papers|Manifest|ReturnLine|Contract))|scene\/expeditionHud))\.ts$/,
+  ],
   [DIALOGUE, /mission\/(dialogue|passageDialogue|rescueDialogue)\.ts$/],
   [
     'Galaxy map, briefings and missions',

@@ -2,7 +2,7 @@
 // Later corrections refresh only the cargo, keeping focus and the live pause menu.
 import { samePack } from '../../../shared/fieldCargo.ts';
 import type { CargoView } from '../platform/messages.ts';
-import { missionOf } from '../rules/missionOf.ts';
+import { missionOf } from '../mission/activeMission.ts';
 import type { FieldRun } from './menuState.ts';
 import { brokenOff, TOLD } from './runClock.ts';
 import type { Shell } from './shell.ts';
@@ -20,6 +20,7 @@ export function cargoView(run: FieldRun): CargoView | undefined {
   return {
     ...state,
     label: spot?.storey === undefined ? label : label + ' · Floor ' + (spot.storey + 1),
+    ...(run.expedition && state.source && spot?.searched && run.paper && { paper: run.paper }),
     ...{ frags: run.frags, medkit: run.profile.haul?.field.medkit ?? [] },
     ...(run.grenade && { grenade: run.grenade }),
   };

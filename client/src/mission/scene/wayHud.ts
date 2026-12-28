@@ -1,6 +1,7 @@
 // What every kind of mission tells the player alike: a place's bearing on the compass, a clock, and the way out.
 import type { WayOut } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
+import { insideLanding } from '../operations/shiftLimits.ts';
 import { length } from '../operations/ways.ts';
 import { gold, ice, red } from './draw.ts';
 import { field } from './frame.ts';
@@ -49,7 +50,8 @@ export const clock = (seconds: number) => {
 };
 
 // At the edge of the ring the rules still count the soldier as inside (Run::board).
-const outside = (run: Seen, exit: WayOut) => far(run, exit) > exit.radius;
+export const outside = (run: Seen, exit: WayOut) =>
+  field?.shift ? !insideLanding(field.shift, run.p, exit) : far(run, exit) > exit.radius;
 
 /** The way out under the compass. The ring says where the player stands, never who will get out. */
 export function wayStrip(run: Seen, exit: WayOut, done: string) {

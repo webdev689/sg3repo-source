@@ -111,7 +111,7 @@ test("a wheel with Ctrl or Meta held is the browser's zoom, and a trackpad's pin
 
 /** The page heard as `hearInput` hears it, made up: its window and document, and the canvas, each event's listener
  *  options kept by its type, and what each event was when the gesture heard it. */
-function heardPage() {
+function heardPage(locked = false) {
   const [page, documentHeard] = [new EventTarget(), new EventTarget()];
   const captured: number[] = [];
   const canvas = Object.assign(new EventTarget(), {
@@ -131,7 +131,7 @@ function heardPage() {
   });
   const queue = new InputQueue(() => 10_000);
   const gestures: { type: string; kept: boolean }[] = [];
-  const lock = { held: false, changed: () => false } as unknown as PointerLock;
+  const lock = { held: locked, changed: () => false } as unknown as PointerLock;
   hearInput(canvas as unknown as HTMLCanvasElement, queue, lock, (event) =>
     gestures.push({ type: event.type, kept: event.defaultPrevented }),
   );
@@ -238,4 +238,16 @@ test('mouse chords send every press and release once, with either button first a
     });
     assert.deepEqual(queue.take(), [sent('down', first), sent('down', other), sent('up', other), sent('up', first)]);
   }
+});
+
+test('a finger can begin a drag with mouse lock still held, without requesting illegal pointer capture', () => {
+  const { canvas, event, queue, captured } = heardPage(true);
+  const contact = { pointerId: 12, pointerType: 'touch', button: 0, clientX: 120, clientY: 130 };
+  canvas.dispatchEvent(event('pointerdown', contact));
+  canvas.dispatchEvent(event('pointermove', { ...contact, clientX: 140 }));
+  assert.deepEqual(captured, []);
+  assert.deepEqual(
+    queue.take().map((item) => (item.kind === 'pointer' ? item.phase : item.kind)),
+    ['down', 'move'],
+  );
 });

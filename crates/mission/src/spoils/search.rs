@@ -13,6 +13,9 @@ use alloc::vec::Vec;
 pub(super) const LOT: &str = "field-l";
 pub(super) const CONTAINERS: [&str; 6] = ["locker", "desk", "cabinet", "crate", "satchel", "safe"];
 
+// Keep in lockstep with shared/missionPay.ts. Old finds omit this word entirely.
+pub(super) const CACHES: [&str; 7] = ["medical", "engineering", "survey", "stores", "watch", "vault", "hold"];
+
 #[derive(Clone, Debug, PartialEq, Default)]
 pub(super) struct Stock {
     supplies: Vec<Slot>,
@@ -101,12 +104,33 @@ impl Stock {
             state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             (state >> 8) % ceiling
         };
-        for lane in 0..=roll(limit) {
-            // Half of what there is to throw is frags.
-            let kind = match pool[roll(pool.len() as u32) as usize] {
-                "frag" => ["frag", "inferno", "frag", "vortex"][roll(4) as usize],
-                kind => kind,
+        // The first compartment reflects the room. This replaces a roll, so adding a
+        // label never pays for another stack. Only the two optional caches have a minimum haul.
+        let rolls = roll(limit);
+        let stock = match find.cache {
+            Some("vault") => rolls.max(2),
+            Some("hold") => rolls.max(1),
+            _ => rolls,
+        };
+        for lane in 0..=stock {
+            let base = pool[roll(pool.len() as u32) as usize];
+            let chosen = match (find.cache, lane) {
+                (Some("medical"), 0) => "medkit",
+                (Some("engineering"), 0) => ["wire", "coil", "regulator", "repairTool"][roll(4) as usize],
+                (Some("survey"), 0) => ["lens", "wire", "credits"][roll(3) as usize],
+                (Some("stores"), 0) => ["alloy", "material", "repairTool"][roll(3) as usize],
+                (Some("watch"), 0) => ["frag", "medkit", "frag"][roll(3) as usize],
+                (Some("vault"), 0) if roll(8) == 0 => "relic",
+                (Some("vault"), 0) => "archive",
+                (Some("vault"), 1) => "highGrade",
+                (Some("hold"), 0) => ["coil", "regulator", "lens", "prism", "archive"][roll(5) as usize],
+                _ => base,
             };
+            // A manifest may lack a particular salvage blank. Fall back to
+            // its own furniture pool instead of abandoning a completed search.
+            let kind = if self.supplies.iter().any(|blank| blank.kind == chosen) { chosen } else { base };
+            // Half of what there is to throw is frags.
+            let kind = if kind == "frag" { ["frag", "inferno", "frag", "vortex"][roll(4) as usize] } else { kind };
             let count = match kind {
                 "credits" => 2 + roll(6),
                 "material" => 1 + roll(3),

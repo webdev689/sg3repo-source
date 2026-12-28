@@ -200,3 +200,158 @@ fn two_commanders_combining_the_same_ground_pile_and_private_alloy_pay_each_unit
     finds.order(&mut run, 0, back);
     assert_eq!(finds.haul(Kind::Alloy), 6);
 }
+
+// The same encoded words as Bytes.finds. One search location keeps this test
+// about authority, with floor and travel exercised separately by the walks.
+fn caches(sites: &[(i32, i32)], seed: u32) -> Option<Finds> {
+    let mut bytes = Bytes::default();
+    bytes.whole(sites.len() as i32);
+    for &(kind, profile) in sites {
+        let (height, solid) = if profile == 6 { (3200, 1) } else { (0, 0) };
+        for value in [21 + kind, 1, 0, 0, 0, height, solid, solid, profile] {
+            bytes.whole(value);
+        }
+    }
+    let mut finds = Finds::read(&mut Reader(&bytes.0))?;
+    finds.hide(seed);
+    let names = [
+        "medkit",
+        "repairTool",
+        "material",
+        "highGrade",
+        "frag",
+        "inferno",
+        "vortex",
+        "credits",
+        "alloy",
+        "regulator",
+        "coil",
+        "wire",
+        "lens",
+        "prism",
+        "archive",
+        "relic",
+    ];
+    let items = names.map(|kind| {
+        format!(r#"{{"id":"{kind}","kind":"{kind}","count":1,"width":1,"height":1,"tier":0,"yield":[0,0,0]}}"#)
+    });
+    let manifest =
+        format!(r#"{{"packs":[{{"width":6,"height":6,"items":[]}}],"weapons":[],"supplies":[{}]}}"#, items.join(","));
+    finds.load(&parse(&manifest).expect("manifest"), &[0])?;
+    Some(finds)
+}
+
+#[test]
+fn vault_opens_with_two_distinct_searches_from_one_or_more_seats() {
+    let (mut run, _) = room();
+    let sites = [(0, 1), (1, 0), (5, 5)];
+    for split in [false, true] {
+        let mut finds = caches(&sites, 17).expect("vault and keys");
+        run.seat = 0;
+        finds.take(&run, 2);
+        assert_eq!(finds.source(&run, 0), None);
+        finds.take(&run, 1);
+        assert_eq!(finds.seals, Some(1));
+        assert_eq!(finds.seats[0].get(1).expect("desk").grid.items[0].kind, "medkit");
+        finds.close(0);
+        finds.take(&run, 1);
+        finds.close(0);
+        finds.take(&run, 2);
+        assert_eq!(finds.source(&run, 0), None);
+        run.seat = usize::from(split);
+        finds.take(&run, 0);
+        assert_eq!(finds.seals, Some(3));
+        assert_eq!(view(&run, &finds).get("seals"), Some(&Value::Number(3.)));
+        run.seat = 0;
+        finds.take(&run, 2);
+        assert_eq!(finds.source(&run, 0), Some(2));
+        let treasure = finds.seats[0].get(2).expect("vault").grid.clone();
+        assert_eq!(treasure.items.len(), 3);
+        assert!(matches!(treasure.items[0].kind.as_str(), "archive" | "relic"));
+        assert_eq!(treasure.items[1].kind, "highGrade");
+        assert!(finds.packs[0].items.is_empty());
+        finds.close(0);
+        finds.take(&run, 2);
+        assert_eq!(finds.seats[0].get(2).expect("vault").grid, treasure);
+        run.seat = 1;
+        finds.take(&run, 2);
+        let other = finds.seats[1].get(2).expect("squad vault");
+        assert_ne!(other.grid.items[0].id, treasure.items[0].id);
+    }
+}
+
+#[test]
+fn false_bottom_is_hidden_until_its_own_panel_breaks() {
+    let (mut run, _) = room();
+    let mut finds = caches(&[(3, 6)], 1).expect("crate under cover");
+    run.player.motion.height = 3.2;
+    assert!(finds.within(run.land.as_ref().expect("land"), |_| false));
+    assert!(rows(&view(&run, &finds), "finds").expect("empty").is_empty());
+    finds.take(&run, 0);
+    assert!(finds.seats[0].sources.is_empty());
+    run.land.as_mut().expect("land").field.shoot([0., 4., 0.], [0., 0., -1.], 3., 20, 2.);
+    assert_eq!(finds.near(&run), Some(0));
+    let state = view(&run, &finds);
+    let revealed = &rows(&state, "finds").expect("tray")[0];
+    assert_eq!(revealed.get("cache").and_then(Value::text), Some("hold"));
+    assert!(revealed.get("solid").is_none());
+    finds.take(&run, 0);
+    assert!(finds.seats[0].get(0).expect("tray stock").grid.items.len() >= 2);
+}
+
+#[test]
+fn invalid_profiles_cannot_hide_a_safe_or_leave_it_permanently_sealed() {
+    assert!(caches(&[(3, 7)], 0).is_none());
+    assert!(caches(&[(5, 6)], 0).is_none());
+    assert!(caches(&[(5, 5), (0, 1)], 0).is_none());
+    assert!(caches(&[(0, 5), (1, 0)], 0).is_none());
+}
+
+#[test]
+fn leftover_finish_keeps_its_open_bag_and_serial_across_restore() {
+    let (mut run, _) = room();
+    let mut bytes = Bytes::default();
+    for word in [1, 0, 2, 0, 0] {
+        bytes.whole(word);
+    }
+    let mut finds = Finds::read(&mut Reader(&bytes.0)).expect("alloy pile");
+    finds.hide(1);
+    let raw = r#"{
+        "packs":[{"width":5,"height":4,"items":[]}],
+        "weapons":[],
+        "supplies":[{"id":"field","kind":"alloy","tier":0,"count":1,"width":2,"height":1,"yield":[1,0,0]}],
+        "lots":[{"alloy":[[
+            {"id":"field-l0-alloy0-1","kind":"solar","tier":0,"count":1,"width":1,"height":1,"yield":[0,0,0]}
+        ]],"shards":[],"weapon":[]}]
+    }"#;
+    finds.load(&parse(raw).expect("manifest"), &[0]).expect("stock");
+    let take = |revision: u32, x: u32| (revision << 17) | (1 << 15) | 256 | x;
+    finds.take(&run, 0);
+    let first = take(finds.seats[0].revision, 0);
+    finds.order(&mut run, 0, first);
+    assert_eq!(finds.haul(Kind::Alloy), 2);
+    finds.close(0);
+
+    let mut restored = finds.clone();
+    let snapshot = view(&run, &restored);
+    let bag = &rows(&snapshot, "finds").expect("finds")[0];
+    assert_eq!(bag.get("container").and_then(Value::text), Some("satchel"));
+    assert_eq!(bag.get("searched"), Some(&Value::Bool(true)));
+    assert!(bag.get("item").is_none());
+    run.seat = 1;
+    let other = view(&run, &restored);
+    let pile = &rows(&other, "finds").expect("untouched")[0];
+    assert!(pile.get("searched").is_none() && pile.get("container").is_none());
+
+    run.seat = 0;
+    restored.take(&run, 0);
+    restored.order(&mut run, 0, first | 2);
+    assert_eq!(restored.packs[0].items.len(), 1);
+    let second = take(restored.seats[0].revision, 2);
+    restored.order(&mut run, 0, second);
+    restored.order(&mut run, 0, second);
+    assert_eq!(restored.packs[0].items.len(), 2);
+    assert_eq!(restored.packs[0].items[1].id, "field-l0-alloy0-1");
+    assert_eq!(restored.packs[0].items[1].kind, "solar");
+    assert_eq!(restored.near(&run), None);
+}

@@ -2,7 +2,7 @@ import type { FieldOrder } from '../../../../shared/war/cause.ts';
 // The ground of a mission as the rules are given it: a patch of a region's land, what is solid on it and the mission's
 // edge, in the whole numbers `land.rs` reads. The page and a room each make it from the mission's seed. A page whose
 // own comes out otherwise takes the room's.
-import { containers, type Find, type FindKind } from '../../../../shared/missionPay.ts';
+import { caches, containers, type Find, type FindKind } from '../../../../shared/missionPay.ts';
 import type { Make } from './breakable.ts';
 import { digs, fieldParts, partCode, type FieldPart } from './fieldDamage.ts';
 import { flightGround } from './flightGround.ts';
@@ -74,9 +74,15 @@ export class Bytes {
         : findKinds.indexOf(find.kind);
       // A second range of container codes adds floor and solid identity. Piles and old ground caches keep their format.
       const fixed = find.container && find.y !== undefined && find.solid !== undefined;
-      this.whole(fixed ? code + containers.length : code, find.count).point(find);
+      // Two further ranges keep the floor distinction and append a stock profile.
+      // Ground without a profile still serialises byte for byte as before.
+      const profile = find.container && find.cache;
+      this.whole(code + (fixed ? containers.length : 0) + (profile ? containers.length * 2 : 0), find.count).point(
+        find,
+      );
       if (find.container) this.turn(find.yaw ?? 0);
       if (fixed) this.metres(find.y).whole(find.storey ?? 0, find.solid);
+      if (profile) this.whole(caches.indexOf(profile));
     }
     return this;
   }
@@ -135,15 +141,21 @@ export class Samples {
     return Math.min(i, j) < 0 || Math.max(i, j) >= this.side ? -1 : j * this.side + i;
   }
 
-  /** The ground the rules read and the very same solids to draw. Each side gives the bearing out and how far. */
-  survey(sides: readonly (readonly [number, number])[], planned: readonly FieldPart[], paved?: Uint8Array) {
+  /** The ground the rules read and the very same solids to draw. Each side gives the bearing out and how far. `indoors`
+   *  nothing lies beyond the walls and nothing flies. */
+  survey(
+    sides: readonly (readonly [number, number])[],
+    planned: readonly FieldPart[],
+    paved?: Uint8Array,
+    indoors = false,
+  ) {
     // Extend only the physical ground. Keep map pixels, landing candidates, routes and foundations on their
     // original grid. The extra rows and columns use the same region heights, mountains, water and soil.
     const out = new Bytes(),
-      padding = returnSpace / pitch,
+      padding = indoors ? 0 : returnSpace / pitch,
       side = this.side + 2 * padding,
-      west = this.west - returnSpace,
-      north = this.north - returnSpace,
+      west = this.west - padding * pitch,
+      north = this.north - padding * pitch,
       east = west + (side - 1) * pitch,
       south = north + (side - 1) * pitch,
       flags = new Uint8Array(side * side),
@@ -183,7 +195,9 @@ export class Samples {
       far = Math.hypot(east - at.x + 8, south - at.z + 8),
       near = ({ x, z }: XZ) => x > west - 8 && z > north - 8 && x < east + 8 && z < south + 8,
       known = new Set(planned.map(({ id }) => id)),
-      parts = planned.concat(partsWithin(this.region, at, far, near).filter(({ id }) => !known.has(id)));
+      parts = indoors
+        ? planned
+        : planned.concat(partsWithin(this.region, at, far, near).filter(({ id }) => !known.has(id)));
     out.whole(parts.length);
     for (const part of parts) {
       const { x, y, z, w, h, d, yaw } = part;
@@ -201,6 +215,8 @@ export class Samples {
       out
         .whole(first, stages.length, make.strength, make.least, Number(!!make.metal) + 2 * Number(!!make.stays))
         .whole(...stages);
+    // Indoors there are no aircraft. Land::read ends here without the optional AIR1 flight grid.
+    if (indoors) return { parts, land: out.done() };
     const bounds = [west, north, east, south] as const;
     out.whole(0x31524941); // AIR1
     for (const peak of flightGround(this.region, bounds, parts, solidsOf(this.region))) {

@@ -3,6 +3,7 @@
 // the frame, and every scene module reads them by the names the reference gives them, so each line still reads as
 // the line it came from. The run's own questions (`near`, `outside`, `readTag`) are asked here, of the bound run.
 import type { FleetTask } from '../../../../shared/war/fleet.ts';
+import type { ExpeditionPlan } from '../operations/expeditionPlan.ts';
 import type { GroundChart } from '../operations/groundChart.ts';
 import type { Aboard } from '../keel/keel.ts';
 import type { Wrist } from '../wrist.ts';
@@ -39,6 +40,7 @@ type Place = { readonly x: number; readonly z: number };
 
 /** A mission's own ground, in place of the wreck and the yard. */
 export interface Field {
+  readonly shift?: ExpeditionPlan | undefined;
   /** An optional order on this deployment. A new chart report never changes it after launch. */
   readonly fleetOrder?: FleetTask | undefined;
   /** How high the ground stands, or the deck of a bridge over it where that is no higher than `from`. */

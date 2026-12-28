@@ -19,6 +19,8 @@ export type FieldPart = Geometry &
     kind: 'rail' | 'shell' | 'bay' | 'piece' | 'deck';
     paint: Colour;
     built?: Built;
+    hoist?: true;
+    glass?: true;
   };
 type Changed = { id: number; hp: number; scar: number; dx: number; dz: number; at: number };
 export type Cut = Crater;
@@ -45,6 +47,7 @@ export type Strike = 'shot' | 'blast' | 'ram';
 export const solidKind = { shell: 0, bay: 1, rail: 2, piece: 3, deck: 8 } as const;
 /** Shared with Land::read. The survey keeps even destructible flights standing. */
 export function partCode(part: FieldPart, survey = false) {
+  if (part.hoist && !survey) return 9;
   if (part.stair) return (part.kind === 'piece' && !survey ? 6 : 4) + Number(part.stair < 0);
   return solidKind[part.built && survey ? 'shell' : part.kind];
 }
@@ -247,7 +250,15 @@ export class FieldWear {
       this.effects.set(hit.id, {
         pits: '',
         at: time,
-        e: { ...part, dx: hit.dx, dz: hit.dz, seed: hit.id + 1, broken: hit.hp === 0, hit: pt },
+        e: {
+          ...part,
+          dx: hit.dx,
+          dz: hit.dz,
+          seed: hit.id + 1,
+          broken: hit.hp === 0,
+          hit: pt,
+          ...(part.glass ? { pane: hit.hp } : {}),
+        },
       });
     }
     for (const { id, stage, at, dx, dz } of snap.buildings ?? []) {
@@ -378,7 +389,7 @@ export class FieldWear {
     }
     for (const [i, { e, at, pits }] of this.effects) {
       const age = time - at;
-      if (!e.broken && age > 2.4) {
+      if (!e.broken && e.pane === undefined && age > 2.4) {
         this.effects.delete(i);
         continue;
       }
@@ -387,7 +398,7 @@ export class FieldWear {
         // Rubble at rest stays for the whole mission, so it is built once, and only what is in view is drawn.
         const usage = visible(e.x, e.z, STREWN, e.y, STREWN);
         if (!usage || usage === 'light') continue;
-        const revision = [pits, e.dx, e.dz, e.hit, e.seed, e.y, e.h].join();
+        const revision = [pits, e.dx, e.dz, e.hit, e.seed, e.y, e.h, e.pane].join();
         g.cache('ops-rubble' + i, () => drawImpact(g, e, age, this.grade, true), revision, 'visible');
       } else drawImpact(g, e, age, this.grade, steady);
     }

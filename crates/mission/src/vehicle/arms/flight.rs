@@ -75,6 +75,14 @@ impl Run {
             if foe.hp <= 0. || foe.phased() || foe.t < 0. || foe.ordeal.gone.is_some() {
                 continue;
             }
+            if let Some(gait) = foe.gait {
+                if let Some(hit) = self.guard_line(foe, gait, from, line, 1.35)
+                    && hit.dist < far(&best)
+                {
+                    best = Some((hit.dist, Struck::Body(index)));
+                }
+                continue;
+            }
             let foot = [foe.x, self.footing_of(index) + foe.ordeal.up(), foe.z];
             if let Some(at) = meets(from, line, foot, girth(foe.kind) * 1.1, height(foe.kind) * 1.12, far(&best)) {
                 best = Some((at, Struck::Body(index)));

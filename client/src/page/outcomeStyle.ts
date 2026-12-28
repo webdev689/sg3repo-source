@@ -12,6 +12,7 @@ export const outcomeStyle = `${plates('#outcome')}
 @keyframes ouRise{from{opacity:0;transform:translateY(.8em)}}
 #outcome[data-how=out]{--tone:var(--ice)}
 #outcome[data-how=left]{--tone:var(--gold)}
+#outcome[data-expedition] :is(h2,h3){text-transform:none}
 #outcome .brFrame{container:results / inline-size;width:min(95%,82em);max-height:95%}
 #outcome .ouBody{flex:0 1 auto;min-height:0;display:grid;align-content:start;grid-template-columns:1.15fr 1fr;gap:var(--g);padding:var(--g);overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
 #outcome .ouBody:focus-visible,#panel[data-pad] #outcome .ouBody:focus{outline:2px solid #fff1bd;outline-offset:-3px}
