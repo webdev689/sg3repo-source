@@ -3,6 +3,8 @@
 // world's own shader takes these in at `strikeLit` and `strikeWarned`; the trial pages' shaders say the same in GLSL.
 
 import type { StrikeWork } from '../../rules/ordnance.ts';
+import { inView } from './geometry.ts';
+import type { StrikeView } from './strikeLayer.ts';
 import { sunSlope } from './fieldShadows.ts';
 
 // One pass per commander and one per army. Each needs a position and the inverse of the projected axes.
@@ -47,27 +49,102 @@ export const STRIKE_AT = {
   bodies: bodyStart,
   /** The way the newest fuel of each commander's Flamethrower flies, by their seat. */
   along: bodyStart + 96,
+  /** Lighting, texture burns, visible scorch bit mask and shock. */
+  effects: bodyStart + 112,
+  /** Combined XZ bounds of visible bomb burns. */
+  extent: bodyStart + 116,
+  /** Padded bounds of resident scars and the subset that can have torn glass edges. */
+  soil: bodyStart + 120,
+  glass: bodyStart + 124,
+  /** End of the landing, call and blast arrays, then whether a flight casts a shadow. */
+  limits: bodyStart + 128,
+  /** Ground on which any warning can appear, independent of the strike lighting. */
+  warning: bodyStart + 132,
 } as const;
-export const STRIKE_FLOATS = STRIKE_AT.along + 16;
+export const STRIKE_FLOATS = STRIKE_AT.warning + 4;
 /** How many of each the ground can show at once. */
 export const MOST = { fires: 8, lands: 8, blasts: 3, scorch: 6, marks: 4, bodies: 24 } as const;
 /** How far from its middle a great blast's scorch shows, metres, and how much a metre up or down counts of that. A
- *  scorch never fades out, so one wholly behind the eye is left out of the uniform, or the ground pays for it. */
+ *  scorch never fades out, so the uniform keeps only those whose footprints can reach the view. */
 export const SCORCH = { reach: 13.5, rise: 0.7 } as const;
 
 /** What a frame's strikes do to the ground: nothing, so its shader leaves out all of theirs; light, shade or burn it;
  *  or lay a warning on it as well. */
 export const TOUCHED = { not: 0, lit: 1, warned: 2 } as const;
 
-/** Which of them this uniform's strikes do. `burnt` is whether a burn lies on the ground the scars are kept for. */
+/** Only cull the frame's copy. Slot i seeds the rays, so never compact around a hidden neighbour.
+ *  Bound the ellipsoid by its longest radius, including on a pitched or rolled camera. */
+export function showScorches(
+  uniform: Float32Array,
+  marks: readonly { at: StrikeView['eye']; born: number }[],
+  view: StrikeView,
+  time: number,
+): void {
+  if (!marks.length) return;
+  const { eye, ahead } = view;
+  const radius = SCORCH.reach / SCORCH.rise;
+  const far = (view.visibility ?? Infinity) + radius + 0.01;
+  const sides = view.sides?.();
+  let left = Infinity,
+    right = -Infinity,
+    top = Infinity,
+    bottom = -Infinity;
+  for (let i = 0; i < marks.length; i++) {
+    const {
+      at: [x, y, z],
+      born,
+    } = marks[i]!;
+    const dx = x - eye[0],
+      dy = y - eye[1],
+      dz = z - eye[2];
+    if (born > time || dx * dx + dy * dy + dz * dz > far * far) continue;
+    if (sides ? !inView(sides, x, y, z, radius) : dx * ahead[0] + dy * ahead[1] + dz * ahead[2] < -radius) continue;
+    const offset = STRIKE_AT.scorch + i * 4;
+    uniform[offset] = x;
+    uniform[offset + 1] = y;
+    uniform[offset + 2] = z;
+    uniform[offset + 3] = time - born;
+    left = Math.min(left, x);
+    top = Math.min(top, z);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, z);
+  }
+  if (left <= right) {
+    const pad = SCORCH.reach + 0.01;
+    uniform.set([left - pad, top - pad, right + pad, bottom + pad], STRIKE_AT.extent);
+  }
+}
+
+/** Finish the shader gates independently. A warning can coincide with any of the other effects. */
 export function touched(uniform: Float32Array, burnt: boolean): number {
-  const any = (from: number, to: number) => uniform.subarray(from, to).some((value) => value !== 0);
-  const { fires, lands, rims, blasts, scorch, decks, beam, marks, zones, shock, hullAt, misc, craft } = STRIKE_AT;
-  if (any(lands, rims) || any(marks, zones)) return TOUCHED.warned;
-  const scorched = uniform.subarray(scorch, decks).some((age, i) => i % 4 === 3 && age >= 0);
-  const lit =
-    any(fires, lands) || any(blasts, scorch) || any(beam, beam + 4) || any(shock, hullAt) || uniform[craft + 3]! > 0;
-  return burnt || scorched || lit || uniform[misc + 3] !== 1 ? TOUCHED.lit : TOUCHED.not;
+  const any = (from: number, to: number) => {
+    for (let i = from; i < to; i++) if (uniform[i] !== 0) return true;
+    return false;
+  };
+  const { fires, lands, rims, blasts, scorch, beam, marks, zones, shock, hullAt, misc, craft, effects } = STRIKE_AT;
+  let mask = 0;
+  for (let i = 0; i < MOST.scorch; i++) if (uniform[scorch + i * 4 + 3]! >= 0) mask |= 1 << i;
+  const limits = STRIKE_AT.limits;
+  let flashes: number = MOST.blasts;
+  while (flashes && uniform[blasts + flashes * 4 - 1]! <= 0) flashes--;
+  uniform[limits + 2] = flashes;
+  uniform[limits + 3] = Number(uniform[craft + 3]! > 0);
+  const light =
+    any(fires, lands) ||
+    any(blasts, scorch) ||
+    any(beam, beam + 4) ||
+    uniform[craft + 3]! > 0 ||
+    uniform[misc + 3] !== 1;
+  const dust = any(shock, hullAt);
+  uniform[effects] = Number(light);
+  uniform[effects + 1] = Number(burnt);
+  uniform[effects + 2] = mask;
+  uniform[effects + 3] = Number(dust);
+  if (any(lands, rims) || any(marks, zones)) {
+    warningBounds(uniform);
+    return TOUCHED.warned;
+  }
+  return burnt || mask || light || dust ? TOUCHED.lit : TOUCHED.not;
 }
 
 /** Invert the banked wing and nose after projecting them onto the same sun plane as terrain. An edge-on
@@ -106,10 +183,54 @@ export function shadeFlights(
 /** The shapes of a warning. */
 export const ZONE = { none: 0, ring: 1, walk: 2, rail: 3, artillery: 4, strafe: 5, beam: 6 } as const;
 
+/** Conservative envelope of the quantised warning shapes in landing and warned. Walking
+ *  salvos and strafes run along rotated lanes. Their far corners reach hypot(114,14)
+ *  and hypot(36.3,3.8) respectively. The other shapes use the call's actual radius. */
+function warningBounds(u: Float32Array): void {
+  const { lands, rims, marks, zones, warning, limits } = STRIKE_AT;
+  let x0 = Infinity,
+    z0 = Infinity,
+    x1 = -Infinity,
+    z1 = -Infinity;
+  const include = (at: number, r: number) => {
+    const x = u[at]!,
+      z = u[at + 2]!;
+    x0 = Math.min(x0, x - r);
+    x1 = Math.max(x1, x + r);
+    z0 = Math.min(z0, z - r);
+    z1 = Math.max(z1, z + r);
+  };
+  let rounds = 0,
+    calls = 0;
+  for (let i = 0; i < MOST.lands; i++) {
+    const at = lands + i * 4;
+    if (u[at + 3]! <= 0) continue;
+    rounds = i + 1;
+    include(at, u[rims + i]! + 6);
+  }
+  for (let i = 0; i < MOST.marks; i++) {
+    const at = marks + i * 4,
+      zone = zones + i * 4;
+    const kind = u[zone]!;
+    if (u[at + 3]! < 0.5 || kind === ZONE.none) continue;
+    calls = i + 1;
+    include(at, kind === ZONE.walk ? 115 : kind === ZONE.strafe ? 37 : u[zone + 1]! + 1);
+  }
+  u[limits] = rounds;
+  u[limits + 1] = calls;
+  // Rounding to 1/22 m in both axes, plus a margin for the uniform conversion.
+  u[warning] = rounds || calls ? x0 - 0.06 : 1;
+  u[warning + 1] = rounds || calls ? z0 - 0.06 : 1;
+  u[warning + 2] = rounds || calls ? x1 + 0.06 : 0;
+  u[warning + 3] = rounds || calls ? z1 + 0.06 : 0;
+}
+
 /** The scars' texture: how many texels a side, and how many a metre. It wraps, and holds the ground round the
  *  player. */
 export const SCAR_SIDE = 1024;
 export const SCAR_FINE = 8;
+/** The window moves in cells this many texels across. Uploads stay within one cell. */
+export const SCAR_STRIDE = 128;
 
 /** The uniform in WGSL, bound as `group`. */
 export const strikeUniform = (group: number) => /* wgsl */ `
@@ -118,7 +239,8 @@ struct Strikes {
   fires: array<vec4f,8>, lands: array<vec4f,8>, rims: array<vec4f,2>, blasts: array<vec4f,3>, scorch: array<vec4f,6>,
   decks: array<vec4f,3>, beam: vec4f, beamUp: vec4f, marks: array<vec4f,4>, zones: array<vec4f,4>, close: vec4f,
   salvo: vec4f, shock: vec4f, hullAt: vec4f, hullX: vec4f, hullY: vec4f, misc: vec4f, scars: vec4f,
-  craft: array<FlightShade,${flights}>, bodies: array<vec4f,24>, along: array<vec4f,4>,
+  craft: array<FlightShade,${flights}>, bodies: array<vec4f,24>, along: array<vec4f,4>, effects: vec4f, extent: vec4f,
+  soil: vec4f, glass: vec4f, limits: vec4f, warning: vec4f,
 }
 @group(${group}) @binding(0) var<uniform> strikes: Strikes;
 @group(${group}) @binding(1) var scarred: texture_2d<f32>;`;
@@ -155,7 +277,7 @@ fn lamps(p: vec3f, N: vec3f) -> vec3f {
     let d=f.xyz-p; let far=dot(d,d);
     sum+=mix(vec3f(1.,.31,.07),vec3f(1.,.52,.2),1.5/(1.5+far))*f.w*(.24+.76*max(0.,dot(N,d)/sqrt(far+.0001)))*16./(16.+far)*16./(16.+far);
   }
-  for(var i=0;i<3;i++){
+  for(var i=0;i<i32(strikes.limits.z);i++){
     let b=strikes.blasts[i]; if(b.w<=0.){continue;}
     let d=b.xyz-p;
     sum+=mix(vec3f(1.,.36,.10),vec3f(1.,.94,.84),smoothstep(1.6,5.,b.w))*b.w*(.28+.72*max(0.,dot(N,d)/sqrt(dot(d,d)+.001)))*away(p,b.xyz,64.);
@@ -164,6 +286,7 @@ fn lamps(p: vec3f, N: vec3f) -> vec3f {
 }
 // Project onto the banked airframe. Multiple passes cast independent silhouettes without darkening twice.
 fn craftShade(p: vec3f) -> f32 {
+  if(strikes.limits.w==0.){return 1.;}
   var amount=0.;
   for(var i=0;i<${flights};i++){
     let plane=strikes.craft[i];
@@ -188,6 +311,9 @@ fn plates(x: vec2f) -> f32 {
   }}
   return b-a;
 }
+fn insideStrike(p: vec2f, box: vec4f) -> bool {
+  return all(p>=box.xy) && all(p<=box.zw);
+}
 fn scarAt(q: vec2f) -> vec2f {
   if(max(abs(q.x-strikes.scars.x),abs(q.y-strikes.scars.y))>strikes.scars.z){return vec2f(0.);}
   return textureLoad(scarred,vec2i(floor(q*${SCAR_FINE}.))&vec2i(${SCAR_SIDE - 1}),0).rg;
@@ -195,54 +321,80 @@ fn scarAt(q: vec2f) -> vec2f {
 // Ground that is lit, burnt, melted and dusted. N is the way it faces; level tells ground from a body standing on it.
 fn strikeLit(lit: vec3f, p: vec3f, N: vec3f, level: bool) -> vec3f {
   if(strikes.hullAt.w<${TOUCHED.lit}.){return lit;}
-  let day=strikes.misc.w; let clock=strikes.misc.z; let ray=normalize(p-frame.eye);
-  var col=lit*craftShade(p)*mix(.4,1.,day); let lamp=lamps(p,N);
-  col+=lamp*(.046+lit*.98);
+  let day=strikes.misc.w; let clock=strikes.misc.z; let fx=strikes.effects;
+  var col=lit;
+  if(fx.x>0.){
+    col=lit*craftShade(p)*mix(.4,1.,day);
+    col+=lamps(p,N)*(.046+lit*.98);
+  }
   if(!level||N.y<.02){return col;}
-  let grain=floor(p.xz*15.); let torn=(vec2f(hash(grain),hash(grain+37.))-.5)*.30;
-  var scar=select(vec2f(0.),scarAt(p.xz),N.y>.25); let pool=scarAt(p.xz+torn);
-  if(pool.x>.9){scar=pool;}else if(scar.x>.9){scar.x=.8;}
-  if(scar.x>.9){
-    // Melted: it runs white, then yellow, orange and red, skins over, and is left as dark glass.
-    let q=floor(p.xz*20.)/20.; let age=clock-scar.y; let odd=hash(floor(p.xz*13.));
-    let flow=cloud(q*2.6+vec2f(0.,clock*.22*exp(-age*.3)))*.65+cloud(q*7.+vec2f(clock*.1*exp(-age*.3),0.))*.35;
-    let gap=plates(q*1.75+(vec2f(cloud(q*3.1),cloud(q*3.1+19.))-.5)*.7); let skin=smoothstep(1.2,6.,age);
-    // The gaps between its plates stay hot long after the plates have set.
-    var heat=1.62*exp(-age*.36)+.62*exp(-age*.085)+(flow-.5)*.95*exp(-age*.16)-.12-skin*smoothstep(.04,.24,gap)*(.34+.3*odd*exp(-age*.2));
-    let sun=normalize(vec3f(castSlope().x,1.,castSlope().y));
-    let bump=normalize(N+(vec3f(cloud(p.xz*9.),0.,cloud(p.zx*9.+7.))-vec3f(.5,0.,.5))*.9);
-    let glint=step(.80,pow(max(dot(reflect(ray,bump),sun),0.),24.)*1.3)*day; let rim=pow(1.-abs(dot(ray,N)),3.);
-    var glass=vec3f(.052,.062,.066)*(.35+.65*day)+vec3f(.05,.085,.09)*rim*(.3+.7*day)+vec3f(1.,.9,.75)*glint*.42+(odd-.5)*.018;
-    // Each plate has its own shade, and the gaps are left as dark seams.
-    glass*=.82+.36*cloud(q*1.75+5.); if(gap<.05){glass*=1.-.55*skin;}
-    glass+=beamLight(p,N)*.22; heat=floor(max(heat,0.)*6.+.35*odd)/6.;
-    var melt=vec3f(.30,.06,.03);
-    if(heat>1.35){melt=vec3f(1.,.985,.86);}else if(heat>1.05){melt=vec3f(1.,.83,.38);}else if(heat>.78){melt=vec3f(1.,.60,.15);}else if(heat>.52){melt=vec3f(.95,.38,.08);}else if(heat>.30){melt=vec3f(.62,.15,.04);}
-    col=mix(glass,melt,clamp(heat*3.2,0.,1.));
-  }else if(scar.x>.02){
-    // Burnt soil, and embers in it that glow and cool.
-    let grit=hash(floor(p.xz*17.)); let burn=smoothstep(.16,.5,scar.x+(grit-.5)*.3);
-    col=mix(col,vec3f(dot(col,vec3f(.3,.5,.2)))*vec3f(.25,.215,.205),burn*.84);
-    let age=clock-scar.y;
-    // A bullet's hole, at .86, is hotter than an ember and cools sooner.
-    let ember=select(0.,.5*exp(-age*1.3)+1.25*exp(-age*.21)*(.15+grit)*(.8+.2*sin(clock*2.3+grit*40.)),scar.x>.74&&grit>.42);
-    let heat=select(ember,1.5*exp(-age*2.6)+.95*exp(-age*.42)*(.35+.9*grit),scar.x>.83);
-    if(heat>.24){col+=mix(vec3f(.72,.08,.012),vec3f(1.,.74,.36),smoothstep(.45,1.5,heat))*(floor(min(heat,1.6)*5.)/5.)*(.88+.12*sin(clock*7.+grit*40.));}
+  // Only melted ground needs the displaced second load and the two noise hashes.
+  if(fx.y>0. && insideStrike(p.xz,strikes.soil)){
+    var scar=vec2f(0.);
+    if(N.y>.25){scar=scarAt(p.xz);}
+    if(insideStrike(p.xz,strikes.glass)){
+      let grain=floor(p.xz*15.); let torn=(vec2f(hash(grain),hash(grain+37.))-.5)*.30;
+      let pool=scarAt(p.xz+torn);
+      if(pool.x>.9){scar=pool;}else if(scar.x>.9){scar.x=.8;}
+    }
+    if(scar.x>.9){
+      // Melted: it runs white, then yellow, orange and red, skins over, and is left as dark glass.
+      let ray=normalize(p-frame.eye); let q=floor(p.xz*20.)/20.; let age=clock-scar.y; let odd=hash(floor(p.xz*13.));
+      let flow=cloud(q*2.6+vec2f(0.,clock*.22*exp(-age*.3)))*.65+cloud(q*7.+vec2f(clock*.1*exp(-age*.3),0.))*.35;
+      let gap=plates(q*1.75+(vec2f(cloud(q*3.1),cloud(q*3.1+19.))-.5)*.7); let skin=smoothstep(1.2,6.,age);
+      // The gaps between its plates stay hot long after the plates have set.
+      var heat=1.62*exp(-age*.36)+.62*exp(-age*.085)+(flow-.5)*.95*exp(-age*.16)-.12-skin*smoothstep(.04,.24,gap)*(.34+.3*odd*exp(-age*.2));
+      let sun=normalize(vec3f(castSlope().x,1.,castSlope().y));
+      let bump=normalize(N+(vec3f(cloud(p.xz*9.),0.,cloud(p.zx*9.+7.))-vec3f(.5,0.,.5))*.9);
+      let glint=step(.80,pow(max(dot(reflect(ray,bump),sun),0.),24.)*1.3)*day; let rim=pow(1.-abs(dot(ray,N)),3.);
+      var glass=vec3f(.052,.062,.066)*(.35+.65*day)+vec3f(.05,.085,.09)*rim*(.3+.7*day)+vec3f(1.,.9,.75)*glint*.42+(odd-.5)*.018;
+      // Each plate has its own shade, and the gaps are left as dark seams.
+      glass*=.82+.36*cloud(q*1.75+5.); if(gap<.05){glass*=1.-.55*skin;}
+      glass+=beamLight(p,N)*.22; heat=floor(max(heat,0.)*6.+.35*odd)/6.;
+      var melt=vec3f(.30,.06,.03);
+      if(heat>1.35){melt=vec3f(1.,.985,.86);}else if(heat>1.05){melt=vec3f(1.,.83,.38);}else if(heat>.78){melt=vec3f(1.,.60,.15);}else if(heat>.52){melt=vec3f(.95,.38,.08);}else if(heat>.30){melt=vec3f(.62,.15,.04);}
+      col=mix(glass,melt,clamp(heat*3.2,0.,1.));
+    }else if(scar.x>.02){
+      // Burnt soil, and embers in it that glow and cool.
+      let grit=hash(floor(p.xz*17.)); let burn=smoothstep(.16,.5,scar.x+(grit-.5)*.3);
+      col=mix(col,vec3f(dot(col,vec3f(.3,.5,.2)))*vec3f(.25,.215,.205),burn*.84);
+      let age=clock-scar.y;
+      // A bullet's hole, at .86, is hotter than an ember and cools sooner.
+      // At ten seconds even the brightest ember is below .18, under the .24 threshold.
+      if(age<10. && scar.x>.74){
+        var heat=0.;
+        if(scar.x>.83){heat=1.5*exp(-age*2.6)+.95*exp(-age*.42)*(.35+.9*grit);}
+        else if(grit>.42){heat=.5*exp(-age*1.3)+1.25*exp(-age*.21)*(.15+grit)*(.8+.2*sin(clock*2.3+grit*40.));}
+        if(heat>.24){col+=mix(vec3f(.72,.08,.012),vec3f(1.,.74,.36),smoothstep(.45,1.5,heat))*(floor(min(heat,1.6)*5.)/5.)*(.88+.12*sin(clock*7.+grit*40.));}
+      }
+    }
   }
   // A great blast leaves its ground burnt in rays, with embers cooling in the bowl.
-  for(var i=0;i<6;i++){
-    let mark=strikes.scorch[i]; if(mark.w<0.){continue;}
-    let v=p-mark.xyz; let d=length(v*vec3f(1.,${SCORCH.rise},1.)); if(d>${SCORCH.reach}){continue;}
-    let a=atan2(v.z,v.x); let ray=cloud(vec2f(a*7.+f32(i)*9.,d*.23))*.6+cloud(vec2f(a*19.,d*.6))*.4;
-    let burn=1.-smoothstep(4.6,6.2+8.*ray,d+(hash(floor(p.xz*34.))-.5)*.7); let age=mark.w; let cell=cloud(floor(p.xz*9.)*.41+p.y)*.7+.3*hash(floor(p.xz*9.));
-    col=mix(col,vec3f(dot(col,vec3f(.3,.5,.2)))*vec3f(.26,.235,.23),burn*.86);
-    let heat=exp(-age*.24)*(1.-smoothstep(1.2,5.6,d))*1.5-.55+cell*.6*step(.02,exp(-age*.16)-.05);
-    if(heat>.32){col+=mix(vec3f(.75,.085,.012),vec3f(1.,.62,.19),smoothstep(.5,1.3,heat))*(floor(heat*5.)/5.)*(.85+.15*sin(clock*5.+cell*30.))*exp(-age*.10);}
+  if(fx.z>0. && insideStrike(p.xz,strikes.extent)){
+    // Visit occupied slots from low to high without renumbering their noise or blend order.
+    for(var bits=u32(fx.z);bits!=0u;bits=bits&(bits-1u)){
+      let i=firstTrailingBit(bits);
+      let mark=strikes.scorch[i];
+      let v=p-mark.xyz; let scaled=v*vec3f(1.,${SCORCH.rise},1.);
+      let d2=dot(scaled,scaled); if(d2>${SCORCH.reach ** 2}){continue;}
+      let d=sqrt(d2);
+      let a=atan2(v.z,v.x); let ray=cloud(vec2f(a*7.+f32(i)*9.,d*.23))*.6+cloud(vec2f(a*19.,d*.6))*.4;
+      let burn=1.-smoothstep(4.6,6.2+8.*ray,d+(hash(floor(p.xz*34.))-.5)*.7); let age=mark.w;
+      col=mix(col,vec3f(dot(col,vec3f(.3,.5,.2)))*vec3f(.26,.235,.23),burn*.86);
+      // Even at the centre, 1.5*exp(-.24*8)-.55+.6 < .32. Cold rays still darken the soil.
+      if(age>=8. || d>=5.6){continue;}
+      let cell=cloud(floor(p.xz*9.)*.41+p.y)*.7+.3*hash(floor(p.xz*9.));
+      let heat=exp(-age*.24)*(1.-smoothstep(1.2,5.6,d))*1.5-.55+cell*.6*step(.02,exp(-age*.16)-.05);
+      if(heat>.32){col+=mix(vec3f(.75,.085,.012),vec3f(1.,.62,.19),smoothstep(.5,1.3,heat))*(floor(heat*5.)/5.)*(.85+.15*sin(clock*5.+cell*30.))*exp(-age*.10);}
+    }
   }
   // Dust thrown out along the ground as it strikes.
   let shock=strikes.shock;
-  if(shock.w>0.&&N.y>.25){
-    let q=floor((p.xz-shock.xy)*14.)/14.; let w=.35+shock.z*.10; let g=1.-abs(length(q)-shock.z+w*(hash(q)-.5))/w;
+  if(fx.w>0.&&shock.w>0.&&N.y>.25){
+    let delta=p.xz-shock.xy; let w=.35+shock.z*.10;
+    // The hash displaces the ring by half a width. Quantising q shifts it by at most sqrt(2)/14.
+    if(abs(length(delta)-shock.z)>1.5*w+.11){return col;}
+    let q=floor(delta*14.)/14.; let g=1.-abs(length(q)-shock.z+w*(hash(q)-.5))/w;
     if(g>0.){col=mix(col,vec3f(.93,.74,.56)*(.35+.65*day),floor(g*3.+.5)/3.*shock.w*.55);}
   }
   return col;
@@ -314,9 +466,10 @@ fn warned(p: vec3f, i: u32) -> f32 {
 // The warnings lie over the haze, so a call far off still reads.
 fn strikeWarned(col: vec3f, p: vec3f, fog: f32) -> vec3f {
   if(strikes.hullAt.w<${TOUCHED.warned}.){return col;}
+  if(!insideStrike(p.xz,strikes.warning)){return col;}
   var red=0.; var gold=0.; var ally=0.;
-  for(var i=0;i<8;i++){red=max(red,landing(p,i));}
-  for(var i=0u;i<4u;i++){
+  for(var i=0;i<i32(strikes.limits.x);i++){red=max(red,landing(p,i));}
+  for(var i=0u;i<u32(strikes.limits.y);i++){
     let a=warned(p,i); let state=strikes.marks[i].w;
     if(state<1.5){gold=max(gold,a);}else if(state>3.5){ally=max(ally,a);}else{red=max(red,a);}
   }

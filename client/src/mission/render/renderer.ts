@@ -341,7 +341,7 @@ export async function renderer(
       }
       uniforms[AT.height] = screen.height;
       [uniforms[AT.zoomX], uniforms[AT.zoomY]] = zoom(screen.width, screen.height);
-      strikes?.see(c, m, 2 / (screen.height * m.scale * uniforms[AT.zoomY]!));
+      strikes?.see(c, m, 2 / (screen.height * m.scale * uniforms[AT.zoomY]!), planes, uniforms[AT.farZ]!);
     },
     viewport: () => [screen.width, screen.height],
     project: (x, y, z) => project(g.cam, m, x, y, z, screen.width, screen.height),
