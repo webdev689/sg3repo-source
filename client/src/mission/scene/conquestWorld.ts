@@ -15,7 +15,7 @@ import { drawArmour } from './conquestArmour.ts';
 import { evacuation } from './conquestRescue.ts';
 import { reserves } from './conquestReserve.ts';
 import { mastArray } from './conquestPosts.ts';
-import { battleView, column } from './conquestEffects.ts';
+import { battleView, column, type BattleView } from './conquestEffects.ts';
 import { battlefieldAir } from './conquestAtmosphere.ts';
 import { fleet } from './conquestFleet.ts';
 import { armyFire } from './conquestFire.ts';
@@ -145,6 +145,7 @@ function post(
   { x, z, radius, holder, hold, changed }: ConquestPost,
   n: number,
   { ours, theirs, t, theater, armour }: ConquestState<unknown>,
+  see: BattleView,
 ) {
   const letter = letters[n]!;
   const role = theater?.roles[n];
@@ -167,7 +168,7 @@ function post(
     const strength = prefs.steady ? 0.52 : 0.48 + 0.29 * sin(t * 3.4 + n);
     g.glow(x, y + mast + 0.2, z, max(0.64, off * 0.01), '#ff922d', strength);
   }
-  if (damaged && off < 280) column(g, [x, y + mast + 0.8, z], t, 13, prefs.steady);
+  if (damaged && see([x, y + mast + 7, z], 14, 266)) column(g, [x, y + mast + 0.8, z], t, 13, prefs.steady);
   if (off > detail) return;
   progress(x, y, z, letter, hold, lit);
   if (lit && !prefs.steady && changed !== null && t >= changed && t - changed < 1.2) {
@@ -227,15 +228,16 @@ export function marked(x: number, y: number, z: number, scale = 1) {
 export function drawConquest() {
   const { conquest, t } = run;
   if (!conquest) return;
-  for (const [n, one] of conquest.posts.entries()) post(one, n, conquest);
   const see = battleView(g);
+  for (const [n, one] of conquest.posts.entries()) post(one, n, conquest, see);
   battlefieldAir(g, conquest, prefs.steady, see, relief);
   allies(conquest);
   fleet(g, conquest, prefs.steady, see, relief);
   evacuation(g, run, see, prefs.steady);
   reserves(g, conquest, prefs.steady, see, relief, marked);
   const mounts = drawArmour(marked, see);
-  if (conquest.combined) combinedArms(g, conquest.combined.assets, mounts, conquest.t, prefs.steady, see, relief);
+  if (conquest.combined)
+    combinedArms(g, conquest.combined.assets, mounts, run.vehicles, conquest.t, prefs.steady, see, relief);
   drawCrossfire(g, run, prefs.steady);
   armyFire(g, run.works, exposed(run), prefs.steady, see, relief);
   drawFinds(conquest.finds);

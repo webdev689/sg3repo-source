@@ -117,7 +117,8 @@ test('combined arms submit finite geometry for all eleven jobs and cull off-scre
       action,
       id: 4,
     };
-    combinedArms(g, [one], undefined, 14.5, false, () => visible, floor);
+    const bed = { ...one, pitch: 0, roll: 0 };
+    combinedArms(g, [one], undefined, [bed], 14.5, false, () => visible, floor);
     return calls;
   };
   const jobs: FieldAsset['kind'][] = [
@@ -145,6 +146,30 @@ test('combined arms submit finite geometry for all eleven jobs and cull off-scre
     assert.equal(render(job, 1, false).length, 0, job);
   assert.ok(render('gunship', 1).length > render('gunship', 0).length);
   assert.ok(render('howitzer', 2).length > render('howitzer', 0).length);
+});
+
+test('the load of a convoy and of a transport leans with the vehicle that carries it', () => {
+  for (const kind of ['convoy', 'transport'] as const) {
+    const at = { x: 2, y: 5, z: -18, yaw: 0, id: 4 };
+    const load = { ...at, kind, side: 'ours', tx: 0, ty: 0, tz: 0, hp: 1, action: 0, eta: 0 } as FieldAsset;
+    const highest = (pitch: number, roll: number) => {
+      const { g, calls } = scene();
+      combinedArms(g, [load], undefined, [{ ...at, pitch, roll }], 1, true, () => true, floor);
+      const boxes = calls.filter((call) => call.length === 10) as number[][];
+      assert.ok(boxes.length > 3);
+      for (const box of boxes) assert.deepEqual(box.slice(8), [pitch, roll]);
+      return boxes.map(([x, y, z]) => [x!, y!, z!] as const);
+    };
+    const [level, nose] = [highest(0, 0), highest(0.3, 0)];
+    // Everything a load is made of stands behind its axles, so a hull that points up lets it down.
+    for (const [i, [x, y, z]] of level.entries()) {
+      const behind = z - at.z,
+        high = y - at.y;
+      assert.ok(Math.abs(nose[i]![0] - x) < 1e-9);
+      assert.ok(Math.abs(nose[i]![1] - at.y - (high * Math.cos(0.3) - behind * Math.sin(0.3))) < 1e-9);
+      assert.ok(Math.abs(nose[i]![2] - at.z - (high * Math.sin(0.3) + behind * Math.cos(0.3))) < 1e-9);
+    }
+  }
 });
 
 test('lofted shells use the room arc, and straight tank fire keeps its original path', () => {

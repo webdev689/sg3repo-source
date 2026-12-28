@@ -9,13 +9,17 @@ import { airframe, breechOf } from '../field/strike.ts';
 import { coal, frame, rust, shining, siteKit, steel, trim, yellow } from '../operations/siteKit.ts';
 import { placed } from '../ordnance/jet.ts';
 import { heading } from '../ordnance/kit.ts';
-import type { G, Point } from '../render/g.ts';
+import type { Colour, G, Point } from '../render/g.ts';
+import { bank, compose, move, tilt, turn } from '../field/pantherRig.ts';
+import type { VehicleState } from '../../rules/vehicles.ts';
 import { tracer } from '../vehicles/rounds.ts';
 import type { Floor } from '../vehicles/vehicle.ts';
 import { column, fragments, pressure, type BattleView } from './conquestEffects.ts';
 import { perimeter } from './conquestFire.ts';
 import { sparks } from './repairSparks.ts';
 import { ahead, normal, ribbon } from './ribbon.ts';
+
+type Bed = Pick<VehicleState, 'id' | 'x' | 'y' | 'z' | 'yaw' | 'pitch' | 'roll'>;
 
 const colour = (a: FieldAsset) => shining(parseInt(sideInk[a.side].slice(1), 16));
 
@@ -57,9 +61,14 @@ function cover(g: G, a: FieldAsset) {
   g.cache(`works/${kind}/${id}`, draw, [x, y, z, yaw, side, broken].join(), 'visible');
 }
 
-function cargo(g: G, a: FieldAsset, t: number, steady: boolean) {
-  const { x, y, z, yaw, id, action, kind } = a;
-  const { box, bar, p } = siteKit(g, x, y, z, yaw, id);
+/** A load leans with the vehicle that carries it. */
+function cargo(g: G, a: FieldAsset, { x, y, z, yaw, pitch, roll }: Bed, t: number, steady: boolean) {
+  const { action, kind } = a;
+  const axes = compose(turn(yaw), compose(tilt(pitch), bank(roll)));
+  const p = (...at: Point) => move(axes, at, [x, y, z]);
+  const box = (u: number, v: number, w: number, wide: number, high: number, deep: number, ink: Colour) =>
+    g.box(...p(u, v, w), wide, high, deep, ink, -yaw, pitch, roll);
+  const bar = (from: Point, to: Point, r: number, ink: Colour) => g.rod(p(...from), p(...to), r, ink, 4);
   const sign = colour(a);
   if (kind === 'convoy') {
     for (const s of [-1, 1]) {
@@ -201,6 +210,7 @@ export function combinedArms(
   g: G,
   assets: readonly FieldAsset[],
   mounts: ReadonlyMap<number, Point> | undefined,
+  cars: readonly Bed[] | undefined,
   t: number,
   steady: boolean,
   see: BattleView,
@@ -213,7 +223,8 @@ export function combinedArms(
     else if (kind === 'barrier' || kind === 'closure') {
       if (see(at, 4)) cover(g, a);
     } else if (kind === 'transport' || kind === 'convoy') {
-      if (see(at, 6)) cargo(g, a, t, steady);
+      const bed = cars?.find(({ id }) => id === a.id);
+      if (bed && see(at, 6)) cargo(g, a, bed, t, steady);
     } else if (kind === 'smoke') {
       if (!see(at, 27, 380)) continue;
       column(g, at, t, max(4, 21 * cl(a.eta / 4)), steady);
