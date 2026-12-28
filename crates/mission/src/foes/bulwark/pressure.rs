@@ -35,10 +35,10 @@ impl Run {
             if let Some((first, along)) = land.field.nearest(eye, ray, 1.)
                 && first == id
             {
-                let away = hypot(&ray) * along;
-                if away < reach {
+                let distance = hypot(&ray) * along;
+                if distance < reach {
                     best = Some([foe.x + ray[0] * along, foe.z + ray[2] * along]);
-                    reach = away;
+                    reach = distance;
                 }
             }
         }

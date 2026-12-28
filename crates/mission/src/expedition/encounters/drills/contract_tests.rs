@@ -92,7 +92,11 @@ fn the_growth_clock_skips_sealed_openings_and_stops_before_the_relay() {
         job.write_contract(&mut out, None, run);
         out.close("}");
         let state = parse(&text.0).expect("contract snapshot");
-        state.get("contract").and_then(|part| part.get("clock")).and_then(|part| part.number()).expect("clock")
+        state
+            .get("contract")
+            .and_then(|contract| contract.get("clock"))
+            .and_then(|clock| clock.number())
+            .expect("clock")
     };
     for (level, gap) in [52., 46., 40., 35., 30.].into_iter().enumerate() {
         let (mut job, mut run) = court(1, &[]);

@@ -23,21 +23,22 @@ impl Return {
         };
         let until = self.cut.unwrap_or(t);
         // Transmitting gives the growth a live line to the landing pad.
-        max(until - start, self.call.filter(|&since| since <= until).map_or(0., |since| 75. + until - since))
+        let transmitted = self.call.filter(|&call| call <= until).map_or(0., |call| 75. + until - call);
+        max(until - start, transmitted)
     }
     fn residual(&self, t: f64) -> f64 {
-        self.cut.map_or(1., |since| (1. - (t - since) / 6.).clamp(0., 1.))
+        self.cut.map_or(1., |cut| (1. - (t - cut) / 6.).clamp(0., 1.))
     }
     fn ring(&self, t: f64, at: Point) -> f64 {
         let age = self.elapsed(t);
         let mut force: f64 = 0.;
         for (i, station) in self.stations.iter().enumerate() {
-            let Some(spot) = station else { continue };
+            let Some(point) = station else { continue };
             if age <= DELAYS[i] {
                 continue;
             }
-            let dx = (at[0] - spot[0]).abs();
-            let dz = (at[1] - spot[1]).abs();
+            let dx = (at[0] - point[0]).abs();
+            let dz = (at[1] - point[1]).abs();
             // Keep the crossing clear, including a stretcher through the centre.
             if dx >= 10. || dz >= 10. || dx <= 1.5 || dz <= 1.5 {
                 continue;
@@ -49,8 +50,9 @@ impl Return {
                 continue;
             }
             let width = if i == 4 && distance < radius { radius - crate::extraction::CIRCLE } else { 1.65 };
-            let reach = max(1. - (distance - radius).abs() / width, 0.);
-            force = max(force, reach * min((age - DELAYS[i]) / 8., 1.));
+            let strength = max(1. - (distance - radius).abs() / width, 0.);
+            let spread = min((age - DELAYS[i]) / 8., 1.);
+            force = max(force, strength * spread);
         }
         force * self.residual(t)
     }
@@ -86,7 +88,7 @@ impl Expedition {
             .rooms
             .iter()
             .map(|room| room.at)
-            .filter(|spot| ![self.roll, self.release, self.relay, self.recorder, home].contains(spot))
+            .filter(|point| ![self.roll, self.release, self.relay, self.recorder, home].contains(point))
             .min_by(|a, b| run.soil(a[0], a[1]).total_cmp(&run.soil(b[0], b[1])));
         line.stations = [Some(self.roll), line.low, Some(self.release), Some(self.relay), Some(home)];
         run.sound_at("hullFlex", self.roll[0], self.roll[1]);
@@ -184,9 +186,9 @@ mod tests {
     fn roots_leave_two_clear_rescue_paths_and_a_safe_pad() {
         let line = failure();
         for i in -11..=11 {
-            let off = f64::from(i);
-            assert_eq!(line.ring(110., [off, 0.]), 0.);
-            assert_eq!(line.ring(110., [100., off]), 0.);
+            let offset = f64::from(i);
+            assert_eq!(line.ring(110., [offset, 0.]), 0.);
+            assert_eq!(line.ring(110., [100., offset]), 0.);
         }
         assert!(line.ring(22., [5., 5.]) > 0.7);
         assert_eq!(line.ring(110., [100., 0.]), 0.);

@@ -25,7 +25,7 @@ impl Run {
         self.squad
             .iter()
             .flat_map(|squad| &squad.mates)
-            .any(|mate| mate.up() && close(&mate.body, mate.own.as_ref().map(|own| own.seat)))
+            .any(|mate| mate.up() && close(&mate.body, mate.own.as_ref().map(|owner| owner.seat)))
             .then_some("mate")
     }
 

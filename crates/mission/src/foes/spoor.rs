@@ -237,11 +237,11 @@ impl Run {
             let Some(trail) = foe.spoor else {
                 continue;
             };
-            for [a, b] in trail.roots() {
-                if hypot(&[a - x, b - z]) < Spoor::radius(foe.mask)
+            for [root_x, root_z] in trail.roots() {
+                if hypot(&[root_x - x, root_z - z]) < Spoor::radius(foe.mask)
                     && (self.floor(x, z) - y).abs() <= 0.32
-                    && (self.floor(a, b) - y).abs() < 0.58
-                    && land.straight([a, b], [x, z], 0.06)
+                    && (self.floor(root_x, root_z) - y).abs() < 0.58
+                    && land.straight([root_x, root_z], [x, z], 0.06)
                 {
                     return 0.72;
                 }

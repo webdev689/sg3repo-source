@@ -68,7 +68,7 @@ impl Expedition {
         let director = &mut self.director;
         if self.guardian != 1
             || !self.finds.case_locked
-            || self.warning.is_some_and(|warning| warning.beat.boss())
+            || self.warning.is_some_and(|w| w.beat.boss())
             || run.host.iter().any(|foe| foe.kind == Kind::Bulwark)
         {
             director.trail.clear();
@@ -81,7 +81,7 @@ impl Expedition {
         let Some((seat, body)) = run
             .standing()
             .into_iter()
-            .filter(|(_, body)| !body.motion.low && body.vx * body.vx + body.vz * body.vz > 0.16)
+            .filter(|(_, soldier)| !soldier.motion.low && soldier.vx * soldier.vx + soldier.vz * soldier.vz > 0.16)
             .min_by_key(|(seat, _)| (Some(*seat) != director.seat, *seat))
         else {
             return;
@@ -111,7 +111,7 @@ impl Expedition {
             || director.trace.is_some_and(|(_, _, born)| self.t - born < 6.)
             || !land.straight(old, next, 0.12)
             || !land.straight(old, at, 0.12)
-            || !run.vacant(3., |x, z| apart(old, [x, z]))
+            || !run.vacant(3., |other_x, other_z| apart(old, [other_x, other_z]))
         {
             return;
         }
@@ -165,10 +165,10 @@ impl Expedition {
             if left <= 0. || run.nearest(at[0], at[1]) > 11. {
                 continue;
             }
-            if !run.standing().into_iter().any(|(_, body)| {
-                apart(at, [body.x, body.z]) <= 11.
-                    && (run.floor(body.x, body.z) - body.motion.height).abs() < 1.2
-                    && land.straight(at, [body.x, body.z], 0.15)
+            if !run.standing().into_iter().any(|(_, soldier)| {
+                apart(at, [soldier.x, soldier.z]) <= 11.
+                    && (run.floor(soldier.x, soldier.z) - soldier.motion.height).abs() < 1.2
+                    && land.straight(at, [soldier.x, soldier.z], 0.15)
             }) {
                 continue;
             }

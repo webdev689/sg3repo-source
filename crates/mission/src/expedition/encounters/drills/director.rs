@@ -68,8 +68,8 @@ fn a_ravager_follows_old_footfalls_until_the_box_opens() {
         }
         assert_eq!(job.director.trace.is_none(), low);
         assert!(run.host.is_empty());
-        if let Some(([x, _], [ahead, _], _)) = job.director.trace {
-            assert!(x < ahead && ahead < run.player.x - 5.);
+        if let Some(([x, _], [to_x, _], _)) = job.director.trace {
+            assert!(x < to_x && to_x < run.player.x - 5.);
         }
         job.finds.case_locked = false;
         job.warn(&mut run, CENTRE, Beat::Recorder);

@@ -79,9 +79,6 @@ export interface BlurbLine {
 /** A point on the ground, [x, z], metres. */
 export type Spot = readonly [x: number, z: number];
 
-/** What the sound round the player comes back off. */
-export type Reflection = 'duct' | 'steel' | 'hold' | 'tunnel' | 'stone' | 'chamber';
-
 /** Where the player hears from: their feet, and the way they look. */
 export interface Ear {
   readonly x: number;
@@ -116,7 +113,6 @@ export type ScoreCommand =
       /** How many times its own speed. A gun's reload comes sooner or later by it, and is not pitched. */
       readonly rate?: number;
     }
-  | { readonly kind: 'reflections'; readonly mode: Reflection | null }
   | { readonly kind: 'ear'; readonly ear: Ear }
   /** The guns in play have these sounds: they are readied before the first is heard. */
   | { readonly kind: 'guns'; readonly names: readonly string[] }

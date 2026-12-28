@@ -18,6 +18,7 @@ use crate::run::Run;
 use crate::spoils::{Finds, TAKES};
 use crate::squad::SEATS;
 use crate::whole::Reader;
+use alloc::boxed::Box;
 use alloc::collections::VecDeque;
 use alloc::vec::Vec;
 use encounters::{Breach, Room};
@@ -135,7 +136,8 @@ pub struct Expedition {
     recorder: Point,
     release: Point,
     doors: [Door; 3],
-    incident: Incident,
+    // Keep contract and return state out of the space reserved for every operation.
+    incident: Box<Incident>,
     charge: Option<f64>,
     powered: bool,
     shortcut: bool,

@@ -35,7 +35,6 @@ function fakeScore() {
     home: (action) => asked.push(['home', action]),
     cue: (name) => asked.push(['cue', name]),
     planet: (planet) => asked.push(['planet', planet]),
-    reflect: (mode) => asked.push(['reflect', mode]),
     fx: (name, pan) => asked.push(['fx', name, pan]),
     survey: (cues) => asked.push(['survey', cues]),
     held: (sounds) => asked.push(['held', sounds]),
@@ -205,17 +204,4 @@ test("the crossing sounds on the opening's audio before another press and closes
   host.close();
   host.close();
   assert.deepEqual(calls, ['close']);
-});
-
-test('a change of compartment and a return outdoors reach the score before sound unlocks', () => {
-  const { score, asked } = fakeScore();
-  const host = new SoundHost(() => assert.fail('unexpected audio unlock'), score);
-  host.run([
-    { kind: 'reflections', mode: 'steel' },
-    { kind: 'reflections', mode: null },
-  ]);
-  assert.deepEqual(asked, [
-    ['reflect', 'steel'],
-    ['reflect', null],
-  ]);
 });

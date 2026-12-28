@@ -181,7 +181,7 @@ impl Expedition {
                 .into_iter()
                 .filter(|(_, [x, _, z])| apart([*x, *z], from) < 14.)
                 .filter_map(|(seat, _)| run.body(seat))
-                .map(|body| [body.x, body.z, libm::sin(body.yaw), -libm::cos(body.yaw)])
+                .map(|soldier| [soldier.x, soldier.z, libm::sin(soldier.yaw), -libm::cos(soldier.yaw)])
                 .collect::<alloc::vec::Vec<_>>()
         } else {
             alloc::vec::Vec::new()

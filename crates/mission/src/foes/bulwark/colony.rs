@@ -9,8 +9,8 @@ use crate::tables::Kind;
 
 type Point = [f64; 2];
 
-fn span([x, z]: Point, [a, b]: Point) -> f64 {
-    hypot(&[x - a, z - b])
+fn span([x, z]: Point, [other_x, other_z]: Point) -> f64 {
+    hypot(&[x - other_x, z - other_z])
 }
 
 impl Spoor {
