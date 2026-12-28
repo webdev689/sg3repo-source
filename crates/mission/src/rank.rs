@@ -190,7 +190,7 @@ impl Enemy {
 pub(crate) const fn guardian_name(form: u8) -> &'static str {
     match form {
         1 => "ravager",
-        2 => "amalgation",
+        2 => "amalgamation",
         3 => "tyrant",
         _ => "bulwark",
     }

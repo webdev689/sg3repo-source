@@ -172,7 +172,7 @@ export function drawPursuit(g: G, e: Signal, steady: boolean, grade: Grade) {
       if (i % 3 === 0) bud(g, point(a, 0.55, 0.027), a, 0.3 + 0.21 * pulse, 0.132, '#542847', tint);
     }
   }
-  if (e.form === 'amalgation') {
+  if (e.form === 'amalgamation') {
     if (e.tether) {
       const link = e.tether;
       const from = { x: link.fromX, z: link.fromZ };

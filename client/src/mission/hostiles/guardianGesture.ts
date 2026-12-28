@@ -5,7 +5,7 @@ import type { BossForm } from '../../rules/enemies.ts';
 import type { V } from './guardianSculpt.ts';
 
 const { sin } = Math;
-const buckle = { bulwark: 4, ravager: 7, amalgation: 11, tyrant: 5 };
+const buckle = { bulwark: 4, ravager: 7, amalgamation: 11, tyrant: 5 };
 function ease(from: number, to: number, at: number) {
   const v = Math.min(1, Math.max(0, (at - from) / (to - from)));
   return v * v * (3 - 2 * v);
@@ -73,7 +73,7 @@ export function gesture(
         reach(lead ? beat(6, 9, 13) : beat(18, 21, 24), [78, 66, -16], [81, 33, 6], 0.05, 0.2, 0.9);
         break;
       }
-      case 'amalgation': {
+      case 'amalgamation': {
         const twitch = lead ? beat(2, 4, 9) + beat(8, 9, 12) * 0.61 : beat(13, 18, 22);
         reach(twitch, [87, 76, 2], [83 + 9 * sin(f), 49, 27], 0.36, 0.71, 1.48);
         break;
@@ -98,7 +98,7 @@ export function gesture(
       case 'ravager':
         reach(kick, [82, 77, -15], [98, 41, 9], 0.15, 0.72, 1.24);
         break;
-      case 'amalgation':
+      case 'amalgamation':
         reach(kick, [79, 62, 8], [60, 49, 49], 0.43, -0.65, -1.2);
         break;
       case 'tyrant':
@@ -118,7 +118,7 @@ export function gesture(
         reach(arc(0, 6, 16, 24), [84, 83, -14], [111, 99, 21], 0.65, 0.73, 1.55);
         reach(lead ? beat(6, 10, 15) : beat(10, 14, 19), [78, 70, 14], [51, 68, 62], 0.37, -0.77, -0.7);
         break;
-      case 'amalgation': {
+      case 'amalgamation': {
         const pull = sin(1.21 * f + s);
         reach(
           lead ? arc(0, 4, 14, 23) : arc(2, 9, 18, 24),
@@ -189,7 +189,7 @@ export function gesture(
       reach(lead ? beat(9, 14, 22) : beat(13, 17, 24), [83, 66, -5], [99, 48, 27], 0.17, 0.65, 1.21);
       break;
     }
-    case 'amalgation': {
+    case 'amalgamation': {
       // Different hands gather and release at opposite points in a travelling
       // contraction. The embrace encloses its mark, the bloom opens along the deck.
       const coil = lead ? arc(-15, -9, -4, 4) : arc(-11, -4, 0, 6);

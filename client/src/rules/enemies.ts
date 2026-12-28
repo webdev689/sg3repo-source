@@ -129,7 +129,7 @@ export interface Drop extends Spot {
 }
 
 export type GuardianStrain = 'cinder' | 'crystal' | 'hollow';
-export type BossForm = 'bulwark' | 'ravager' | 'amalgation' | 'tyrant';
+export type BossForm = 'bulwark' | 'ravager' | 'amalgamation' | 'tyrant';
 
 /** An enemy, as logic.js keeps it. `t` runs from minus its spawn delay: it is hidden while below zero. */
 export interface MissionEnemy extends SoldierState {
@@ -144,7 +144,7 @@ export interface MissionEnemy extends SoldierState {
     readonly clock: number;
   };
   readonly pursuit?: 'sleep' | 'rise' | 'drop' | 'order' | 'stalk' | 'search' | 'wait' | 'hunt' | 'retreat';
-  /** The vent above the landing, and the last live Amalgation root. */
+  /** The vent above the landing, and the last live Amalgamation root. */
   readonly vent?: number;
   readonly graft?: Spot;
   /** Live feet traps and the fixed origin of a closing service hatch. */

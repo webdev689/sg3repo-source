@@ -23,7 +23,7 @@ export function mantleGrowth(g: Sculpt, m: Anatomy, strain: GuardianStrain) {
           ? sickle(m, side, row)
           : m.form === 'tyrant'
             ? 0.5 + 0.5 * coronet(m, side, row)
-            : m.form === 'amalgation'
+            : m.form === 'amalgamation'
               ? colony(m, side + row).reach
               : shield(m, side, row);
       const lift = load * (1 - 0.72 * m.damage(side)) * m.active;

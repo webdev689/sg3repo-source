@@ -13,7 +13,7 @@ const sites: Point[] = [
 ];
 const unit = 4.6 / 172;
 const native = sites.map(localNode);
-const forms = ['bulwark', 'ravager', 'amalgation', 'tyrant'] as const;
+const forms = ['bulwark', 'ravager', 'amalgamation', 'tyrant'] as const;
 function close(a: number, b: number, limit = 1e-6) {
   assert.ok(Math.abs(a - b) < limit, a + ' vs ' + b);
 }

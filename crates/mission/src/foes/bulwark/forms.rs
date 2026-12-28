@@ -10,7 +10,7 @@ use crate::run::Run;
 use alloc::vec::Vec;
 
 pub(super) const RAVAGER: u8 = 1;
-pub(super) const AMALGATION: u8 = 2;
+pub(super) const AMALGAMATION: u8 = 2;
 pub(super) const TYRANT: u8 = 3;
 
 fn wounds(foe: &Enemy) -> u32 {
@@ -32,7 +32,7 @@ pub(super) fn recovery(foe: &Enemy) -> f64 {
     let stage = wounds(foe) as usize;
     match foe.form {
         RAVAGER => [2.34, 2.11, 1.87][stage],
-        AMALGATION => [3.05, 2.85, 2.55][stage],
+        AMALGAMATION => [3.05, 2.85, 2.55][stage],
         TYRANT => [2.9, 2.55, 2.22][stage],
         _ if foe.mask == 3 => 1.75,
         _ => 2.65,
@@ -49,7 +49,7 @@ pub(super) fn stride(foe: &Enemy, dist: f64, hunting: bool, dt: f64) -> Option<(
             let chase = if dist > 6. { ahead } else { [if dist < 4. { -0.6 } else { 0. }, hand(foe) * 0.8] };
             Some((dt * (3.68 + 0.45 * boost), chase))
         }
-        AMALGATION if hunting => (dist > 7.8).then_some((dt * (1.45 + 0.22 * boost), ahead)),
+        AMALGAMATION if hunting => (dist > 7.8).then_some((dt * (1.45 + 0.22 * boost), ahead)),
         TYRANT if hunting => {
             let step = if dist > 13. {
                 ahead
@@ -155,7 +155,7 @@ impl Aim<'_> {
         }
     }
 
-    fn amalgation(&mut self) -> (u32, f64, f64) {
+    fn amalgamation(&mut self) -> (u32, f64, f64) {
         let stage = wounds(self.foe);
         match self.foe.round % 4 {
             0 => {
@@ -304,7 +304,7 @@ impl Run {
         let mut aim = Aim { run: self, foe, axis, here, tracks: Vec::new() };
         let (phase, radius, power) = match foe.form {
             RAVAGER => aim.ravager(dist),
-            AMALGATION => aim.amalgation(),
+            AMALGAMATION => aim.amalgamation(),
             TYRANT => aim.tyrant(dist),
             _ => return self.lock_bulwark(foe, dist, axis, target, true),
         };

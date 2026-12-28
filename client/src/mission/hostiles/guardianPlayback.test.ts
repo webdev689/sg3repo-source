@@ -165,7 +165,7 @@ test('the terminal flash decays even though the room freezes hurt on death', () 
 
 test('expedition tells use four different arm movements and release before impact without moving a socket or foot', () => {
   const actions = new Set<string>();
-  for (const form of ['bulwark', 'ravager', 'amalgation', 'tyrant'] as const) {
+  for (const form of ['bulwark', 'ravager', 'amalgamation', 'tyrant'] as const) {
     const graft = { x: 5, z: 1 };
     const volley = cast(0, [[{ x: 0, z: 1 }, graft]]);
     const e = { pursuit: 'hunt' as const, x: 0, z: 0, bearing: 0, graft, volley };

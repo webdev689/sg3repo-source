@@ -225,7 +225,7 @@ locks the exit.
 | --- | --- | --- |
 | 1 | Bulwark | Keep clear of the first strike. Its next charge stops at cover. Jump the low wave. |
 | 2 | Ravager | It closes quickly and cuts sideways with a hooked blade. Step across the charge and watch the return cut. |
-| 3 | Amalgation | It erupts under separated targets and reaches around them. Leave space to step outside each marked patch. |
+| 3 | Amalgamation | It erupts under separated targets and reaches around them. Leave space to step outside each marked patch. |
 | 4 | Tyrant | It can pick the far soldier. Cross between the arms of the trident and leave the centre of the crown. |
 
 The four repeat in seed order across all nine districts. The crew sees the same choice on every difficulty.
@@ -244,7 +244,7 @@ nine. The vault and surface nests keep their original Bulwark presentation.
 
 Read the body as well as the lanes. Bulwark sets its knuckles and locks its shield plates.
 Ravager coils its hind legs and folds the sickles while keeping its eyes on the target.
-Amalgation drags the weight of the graft, then the smaller hands reach in sequence.
+Amalgamation drags the weight of the graft, then the smaller hands reach in sequence.
 Tyrant steps from heel to foreleg and raises the crown before bringing the arms down.
 The warning on the floor still marks the danger. A trailing hand or a dying swipe deals no extra hit.
 
@@ -260,7 +260,7 @@ The pack can investigate the last sound after a soldier leaves the room. A mine 
 the floor for a Skitterling to drop. Watch for the entry mark under low bridges.
 
 Put breakable cover between Bulwark and the squad. It shields a soldier on the impact that breaks it.
-Ravager can move around an obstacle. With Amalgation, remember the first rupture and check the line
+Ravager can move around an obstacle. With Amalgamation, remember the first rupture and check the line
 back to it. Break a plate on Tyrant and watch which escorts follow the next order.
 
 ### How many arrive
