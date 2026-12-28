@@ -130,7 +130,7 @@ test('a road cabin has a passage from the service yard to its back wall', () => 
 });
 
 const flat = (parts: FieldPart[], reach: number) => {
-  const region = { radius: 400, height: () => 1, trails: [], roads: [] } as unknown as Region;
+  const region = { radius: 400, height: () => 1, bed: () => 1, trails: [], roads: [] } as unknown as Region;
   const here = { x: 0, z: 0 };
   const ground = new OpenGround(region, here, parts, reach);
   ground.flood(ground.near(here), 1, 2);

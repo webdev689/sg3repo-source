@@ -122,7 +122,7 @@ export class Samples {
     this.shut = new Uint8Array(this.side * this.side);
     for (let id = 0; id < this.heights.length; id++) {
       const { x, z } = this.place(id);
-      this.heights[id] = region.height(x, z);
+      this.heights[id] = region.bed(x, z);
       this.shut[id] = this.heights[id]! < -wade ? 2 : Number(steep(x, z));
     }
   }
@@ -147,7 +147,8 @@ export class Samples {
       east = west + (side - 1) * pitch,
       south = north + (side - 1) * pitch,
       flags = new Uint8Array(side * side),
-      steep = footing(this.region);
+      steep = footing(this.region),
+      city = this.region.landmarks.find((place) => place.city)?.city;
     out.whole(form).metres(west, north, pitch).whole(side, side);
     // Both grids have the same pitch. Reuse the original samples by index, without a point lookup at every cell.
     for (let row = 0; row < side; row++) {
@@ -158,7 +159,7 @@ export class Samples {
           x = west + col * pitch,
           inside = i >= 0 && i < this.side && j >= 0 && j < this.side,
           sample = j * this.side + i,
-          height = inside ? this.heights[sample]! : this.region.height(x, z),
+          height = inside ? this.heights[sample]! : this.region.bed(x, z),
           shut = inside ? this.shut[sample]! : height < -wade ? 2 : Number(steep(x, z)),
           // Above the packet's centimetre range a clipped peak would otherwise be walkable from underneath.
           high = !inside && height > 327.67;
@@ -169,7 +170,9 @@ export class Samples {
         flags[row * side + col] =
           Number(shut > 0 || high) +
           2 * Number((inside && paved?.[sample]) || !digs(this.region, x, z, height)) +
-          grade;
+          grade +
+          // Whoever drops into a city's cutting goes out beneath its bridges, which no planned route does.
+          16 * Number(!!city?.sunk(x, z));
       }
     }
     for (const flag of flags) out.byte(flag);

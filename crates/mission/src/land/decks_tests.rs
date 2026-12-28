@@ -1,5 +1,5 @@
 //! A gorge with a strip of dry bank at its bottom, and a road's bridge over it.
-use super::super::{Land, STEP, ground};
+use super::super::{BENEATH, Land, STEP, ground};
 use super::DECK;
 use crate::destruction::Pit;
 use crate::stage::Stage;
@@ -77,4 +77,13 @@ fn a_crater_in_the_bank_lowers_nobody_on_the_deck_over_it() {
         assert!((run.feet() - (feet - dug)).abs() < 0.01, "a soldier at {feet} stands at {}", run.feet());
     }
     assert!((run.soil(0., 0.) - TOP).abs() < 0.01, "what lies on the bridge lies on its deck");
+}
+
+#[test]
+fn whoever_goes_over_the_side_lands_only_where_there_is_a_way_out() {
+    let mut land = gorge(true);
+    let off = |land: &Land| land.walk([0., 4.9], 0., 5.6, TOP);
+    assert_eq!(off(&land), (0., 4.9), "nothing leads out of the gorge");
+    land.flags = land.flags.iter().map(|flags| flags | BENEATH).collect();
+    assert_eq!(off(&land), (0., 5.6), "a cutting is left beneath its bridge");
 }

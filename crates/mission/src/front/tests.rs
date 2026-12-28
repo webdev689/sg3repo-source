@@ -192,6 +192,53 @@ fn the_stabilised_soldier_walks_the_route_and_holds_the_transmitter() {
 }
 
 #[test]
+fn the_whole_patrol_goes_with_the_survivor_it_was_found_with() {
+    let mut run = play(false, 1, 1);
+    let (start, exit) = (front(&run).sites[1].at, front(&run).exit);
+    let patrol = |run: &Run| -> Vec<Point> {
+        let line = front(run);
+        let of = line.details.iter().zip(&line.friends).filter(|(detail, _)| detail.home == 1);
+        of.map(|(_, soldier)| here(soldier)).collect()
+    };
+    assert_eq!(patrol(&run).len(), 3);
+    stand(&mut run, start);
+    assert!(run.work_front(true, 2.1));
+    // Nobody wanders off between the bandage and the order to move.
+    ticks(&mut run, 40.);
+    assert!(patrol(&run).iter().all(|&at| gap(at, start) < 12.), "{:?} left {start:?}", patrol(&run));
+    run.work_front(false, DT);
+    assert!(run.work_front(true, 1.3));
+    for _ in 0..200 {
+        let at = front(&run).sites[1].at;
+        stand(&mut run, [at[0] + 1., at[1] + 1.]);
+        ticks(&mut run, 0.5);
+        run.host.retain(|foe| !threat(foe));
+    }
+    assert_eq!(front(&run).sites[1].state, State::Held);
+    assert!(patrol(&run).iter().all(|&at| gap(at, exit) < 14.), "{:?} are not all at {exit:?}", patrol(&run));
+}
+
+#[test]
+fn a_patrol_waits_with_its_survivor_for_a_squad_that_pulls_ahead() {
+    let mut run = play(false, 1, 1);
+    let start = front(&run).sites[1].at;
+    stand(&mut run, start);
+    assert!(run.work_front(true, 2.1));
+    run.work_front(false, DT);
+    assert!(run.work_front(true, 1.3));
+    stand(&mut run, [start[0], start[1] + 60.]);
+    for _ in 0..40 {
+        run.host.retain(|foe| !threat(foe));
+        ticks(&mut run, 0.5);
+    }
+    let line = front(&run);
+    assert!(!line.sites[1].escorted);
+    for (_, soldier) in line.details.iter().zip(&line.friends).filter(|(detail, _)| detail.home == 1) {
+        assert!(gap(here(soldier), line.sites[1].at) < 12., "one walked on alone to {:?}", here(soldier));
+    }
+}
+
+#[test]
 fn cover_repairs_the_original_hull_and_keeps_the_primary_locked() {
     let mut run = play(false, 1, 2);
     let site = front(&run).sites.iter().find(|site| site.hull.is_some()).expect("stranded crew");

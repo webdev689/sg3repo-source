@@ -45,6 +45,8 @@ export interface Operation {
   readonly low: number;
   readonly high: number;
   readonly height: (x: number, z: number) => number;
+  /** The ground under every deck: as `height`, but for a city's rail cutting, which goes on beneath its bridges. */
+  readonly bed: (x: number, z: number) => number;
   readonly roadDistance: (x: number, z: number) => number;
   readonly water: number;
   /** Metres from its middle to its edge. */

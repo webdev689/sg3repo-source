@@ -8,7 +8,7 @@ import { generateRegion } from './regions.ts';
 const footpath = [-50, 50].map((z) => ({ x: 40, z }));
 /** Land of one shape, with the footpath along it. */
 const land = (height: (x: number) => number) =>
-  ({ height, radius: 64, roads: [], trails: [footpath] }) as unknown as Operation;
+  ({ height, bed: height, radius: 64, roads: [], trails: [footpath] }) as unknown as Operation;
 
 test('a mountainside is shut, and a hill, a bank and a footpath are not', () => {
   const slope = (rise: number) => footing(land((x) => 100 + x * rise));

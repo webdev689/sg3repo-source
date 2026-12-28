@@ -16,7 +16,7 @@ export function footing(op: Operation): (x: number, z: number) => boolean {
   const half = Math.ceil(op.radius / pace) + 2,
     side = 2 * half + 1,
     judged = new Uint8Array(side * side),
-    land = (x: number, z: number) => Math.max(0, op.height(x, z));
+    land = (x: number, z: number) => Math.max(0, op.bed(x, z));
   const square = (x: number, z: number) => {
     const i = Math.round(x / pace) + half,
       j = Math.round(z / pace) + half;

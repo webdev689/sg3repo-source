@@ -1,4 +1,5 @@
 // A city plan set down on a region: its frame, the ground inside its walls, and the streets its roads run on into.
+import { cityBed, cutAway } from './cityCutting.ts';
 import { cityGround, outside, planCity, spanX, middle, type City } from './cityPlan.ts';
 import type { XZ } from './land.ts';
 import { siteFrame } from './siteKit.ts';
@@ -80,6 +81,16 @@ export function settle(at: XZ & { y: number }, angle: number, seed: number, scal
     floor: (u: number, v: number) => {
       const q = local(u, v);
       return y + cityGround(plan, q.x, q.z);
+    },
+    /** The same under every deck: the cutting's bed goes on beneath its bridges and the edges of the streets. */
+    base: (u: number, v: number) => {
+      const q = local(u, v);
+      return y + cityBed(plan, q.x, q.z);
+    },
+    /** Whether the ground there is the cutting's bed. */
+    sunk: (u: number, v: number) => {
+      const q = local(u, v);
+      return cutAway(plan, q.x, q.z);
     },
     /** Where the landscape itself lies under the paving, clear of every surface the city lays over it. */
     bed: (u: number, v: number) => {
