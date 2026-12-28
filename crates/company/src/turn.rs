@@ -90,13 +90,29 @@ impl Turn {
         Self { axes: self.axes, keys: self.keys, look: None, acts: Vec::new() }
     }
 
+    /// A throw has to follow the tick on which the selection was made, even if both arrive together.
+    /// Keep whole turns waiting too where their acts would not fit across the link as one.
+    pub(crate) fn can_combine(&self, next: &Self) -> bool {
+        let selects = |act: &Act| {
+            matches!(
+                act,
+                Act::Call { .. }
+                    | Act::Command(
+                        Command::SelectGatling | Command::SelectSupply | Command::SelectStrike | Command::SelectBoost
+                    )
+            )
+        };
+        self.acts.len() + next.acts.len() <= ACTS_MOST
+            && !(next.acts.contains(&Act::Command(Command::Ordnance)) && self.acts.iter().any(selects))
+    }
+
     /// This turn and the one after it, taken as one: nothing done in either is lost, only a tick of moving.
     pub(crate) fn with(mut self, next: Self) -> Self {
+        debug_assert!(self.can_combine(&next));
         self.axes = next.axes;
         self.keys = next.keys | self.keys & (FIRE | INTERACT);
         self.look = next.look.or(self.look);
         self.acts.extend(next.acts);
-        self.acts.truncate(ACTS_MOST);
         self
     }
 }

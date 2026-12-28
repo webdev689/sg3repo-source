@@ -91,10 +91,16 @@ impl Seat {
         self.quiet = 0;
         let burst = self.waiting.len().checked_sub(BURST).map(|_| self.waiting.len() - self.spare);
         let more = burst.unwrap_or(self.extra.min(1));
-        for (number, next) in self.waiting.drain(..more.min(self.waiting.len())) {
+        let mut combined = 0;
+        while combined < more {
+            let Some((number, next)) = self.waiting.pop_front_if(|(_, next)| turn.can_combine(next)) else {
+                break;
+            };
             (sequence, turn) = (number, turn.with(next));
+            combined += 1;
         }
-        self.extra = self.extra.saturating_sub(more);
+        // If the next act needs a tick of its own, catch up from there on the following tick.
+        self.extra = self.extra.max(more) - combined;
         self.least = self.least.min(self.waiting.len());
         if clock.is_multiple_of(JUDGED) {
             if clock - self.steady >= STEADY {

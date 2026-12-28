@@ -105,9 +105,8 @@ impl Way {
 /// Somebody at a page: they turn, walk, shoot and call for things as it takes them.
 struct Hands {
     draw: Random,
-    /// When they open the orbital list, drawn apart so that all else they do stays as it was. Its seed is one with
-    /// which a stall still breaks while a page is away, as a test here needs.
-    list: Random,
+    wrist: Random,
+    chosen: bool,
     held: Held,
     yaw: f64,
 }
@@ -125,7 +124,8 @@ impl Hands {
                 interact: one() < 0.2,
                 brake: one() < 0.2,
                 mend: one() < 0.2,
-                orbitals: self.list.draw() < 0.2,
+                // Browsing must not redraw the walk, the shots or the calls this link is tested with.
+                orbitals: self.wrist.draw() < 0.2,
                 ..Held::default()
             };
         }
@@ -133,9 +133,11 @@ impl Hands {
         let acts = [Command::Jump, Command::Reload, Command::Frag, Command::Quick, Command::Follow];
         let mut drawn = || (self.draw.draw() * 300.) as usize;
         let act = acts.get(drawn()).copied().map(Act::Command);
-        // A piece is held up for a tick and thrown on the next that throws.
-        let call = (drawn() == 0).then(|| [Act::Call { piece: CALLED[drawn() % 4] }, Act::Command(Command::Ordnance)]);
-        let acts = act.into_iter().chain(call.into_iter().flatten()).collect();
+        // Like the page's shortcut, let the mission take the selection before asking it to throw.
+        let throw = self.chosen.then_some(Act::Command(Command::Ordnance));
+        let call = (drawn() == 0).then(|| Act::Call { piece: CALLED[drawn() % 4] });
+        self.chosen = call.is_some();
+        let acts = throw.into_iter().chain(act).chain(call).collect();
         Input { held: self.held, look: Some((self.yaw, 0.)), acts }
     }
 }
@@ -165,7 +167,8 @@ fn play(seats: usize, mates: usize, ticks: u32, [late, uneven]: [f64; 2], drops:
     let mut hands: Vec<Hands> = (0..seats)
         .map(|seat| Hands {
             draw: Random { state: seat as u32 + 1 },
-            list: Random { state: seat as u32 + 431 },
+            wrist: Random { state: SEED + seat as u32 },
+            chosen: false,
             held: Held::default(),
             yaw: 0.,
         })
@@ -398,6 +401,39 @@ fn a_page_that_stood_still_looks_on_only_as_its_hand_does() {
         // The page turns it on from where it is drawn.
         look = Some(angle(yaw + 0.002));
     }
+}
+
+#[test]
+fn a_burst_keeps_a_tick_between_choosing_and_throwing_then_catches_up() {
+    let mut host = Host::new(&ground(), &orders(2), &manifest(2, 0), SEED).expect("a room");
+    let send = |host: &mut Host, sequence| {
+        let acts = match sequence {
+            3 => std::vec![Act::Call { piece: BEAM }],
+            4 => std::vec![Act::Command(Command::Ordnance)],
+            _ => Vec::new(),
+        };
+        let input = Input { acts, look: Some((f64::from(sequence) / 32., 0.)), ..Input::default() };
+        let mut bytes = Vec::new();
+        Pen::default().write(&mut bytes, 0, Some(&(sequence, Turn::of(&input))));
+        host.hear(0, &bytes).expect("turns in order");
+    };
+    // The selection is partway through a burst. Once taken, too few turns remain to trigger
+    // another burst, and the page keeps sending one turn each tick.
+    for sequence in 1..=13 {
+        send(&mut host, sequence);
+    }
+    host.tick();
+    assert_eq!(host.run.support.selected, BEAM);
+    assert!(host.run.support.flight.is_none());
+    send(&mut host, 14);
+    host.tick();
+    assert_eq!(host.run.support.selected, 0);
+    assert_eq!(host.run.support.flight.map(|flight| flight.slot), Some(BEAM));
+    for sequence in 15..=26 {
+        send(&mut host, sequence);
+        host.tick();
+    }
+    assert!(host.run.player.yaw >= 25. / 32., "the room stayed behind");
 }
 
 #[test]

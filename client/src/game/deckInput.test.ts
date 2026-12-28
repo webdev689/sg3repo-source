@@ -8,9 +8,7 @@ import { REF_SCREEN } from '../mission/scene/screen.ts';
 import { touchButtons } from '../mission/scene/touch.ts';
 import { deckControls } from './vesselHud.ts';
 import { HomeRoute } from './homeRoute.ts';
-import type { Shell } from './shell.ts';
-import { SquadCall } from './squadCall.ts';
-import { BladeInput, controls, hear, Interaction } from './controls.ts';
+import { controls, hear } from './controls.ts';
 import { fileOf, key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts';
 
 test('section names follow the deck from the normal spawn to the hangar rail in both directions', () => {
@@ -20,29 +18,11 @@ test('section names follow the deck from the normal spawn to the hangar rail in 
 });
 
 function deck() {
-  const actions: string[] = [];
-  const shell = {
-    initialized: true,
-    prefs: freshPrefs(false),
-    locked: true,
-    run: { step: 'orbit' },
-    wrist: { active: false },
-    pressed: new Set(),
-    keyOf: new Map(),
-    interaction: new Interaction(),
-    bladeInput: new BladeInput(),
-    orders: new SquadCall(),
-    bindings: [],
-    mapButtons: new Set(),
-    playable: () => true,
-    action: (key: string) => actions.push(key),
-    togglePause: () => actions.push('pause'),
-    resetInput(this: Shell) {
-      this.pressed.clear();
-      this.interaction.clear();
-    },
-  } as unknown as Shell;
-  return { shell, actions };
+  const fixture = shellAt('orbit', { profile: fileOf({ cleared: true, save: 'orbit' }) });
+  fixture.shell.locked = true;
+  fixture.shell.prefs = freshPrefs(false);
+  fixture.clear();
+  return fixture;
 }
 
 function trip(view = VIEW, vessel = { berth: 'Raum' }) {
@@ -94,10 +74,13 @@ test('interacting on the deck and releasing pointer lock cannot land the player'
 });
 
 test('A does not steal the Start button on the deck', () => {
-  const { shell, actions } = deck();
+  const { shell, said, asked } = deck();
   controls(shell, padOf([0, 9]));
   controls(shell, padOf([0, 9]));
-  assert.deepEqual(actions, ['pause']);
+  assert.equal(shell.route, 'paused');
+  assert.equal(said.filter((message) => message.kind === 'menu' && message.menu?.kind === 'paused').length, 1);
+  assert.equal(asked.includes('land'), false);
+  assert.equal(shell.interaction.held, false);
 });
 
 test('deck pause interrupts a departure on the last frame with P, Escape, Start or a tap', () => {

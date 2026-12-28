@@ -60,7 +60,7 @@ fn a_strike_spares_who_steps_clear_and_hurts_who_stands() {
 }
 
 #[test]
-fn each_gun_raises_its_sights_through_a_shot_and_reloads_on_its_commit() {
+fn each_gun_raises_on_time_through_a_shot_and_reloads_on_its_commit() {
     let aim = Held { aim: true, ..IDLE };
     for gun in [Gun::Crimson, Gun::Jovian, Gun::Saturnian, Gun::Dorset, Gun::Gatling] {
         let mut rig = Rig::kestrel(PLAIN);
@@ -69,16 +69,26 @@ fn each_gun_raises_its_sights_through_a_shot_and_reloads_on_its_commit() {
         rig.run.gun = Some(gun);
         let arms = gun.arms();
         rig.run.player.pitch = -0.72;
+        let mut resting = Rig { run: rig.run.clone(), log: common::Log::default() };
+        resting.tick(IDLE);
         rig.tick(FIRE);
         let trace = rig.run.trace.expect("the shot's trace");
         assert_eq!(trace.kind, gun);
         assert!(trace.impact && trace.y < 0.04);
         assert_eq!(rig.run.marks.last().map(|mark| mark.kind), Some(Stain::Scorch));
+        // Aim begins on the very next tick. Only the shot, never the sight, waits for the interval.
+        assert_eq!(rig.run.aim, resting.run.aim);
         while rig.run.act + 1.0 / 60.0 < arms.interval {
-            let before = rig.run.aim;
+            let previous = rig.run.aim;
+            resting.tick(aim);
             rig.tick(aim);
-            assert!(rig.run.aim > before, "{gun:?} stopped its sights inside its interval");
+            assert!(rig.run.aim > previous, "{gun:?} stalled during recoil");
+            assert_eq!(rig.run.aim, resting.run.aim, "{gun:?} changed sight travel during recoil");
         }
+        resting.tick(aim);
+        rig.tick(aim);
+        assert_eq!(rig.run.aim, resting.run.aim, "{gun:?} jumped at the end of recoil");
+        assert!(rig.run.aim > 0.);
         let voices: &[Option<&str>] = match gun {
             Gun::Dorset | Gun::Jovian => &[Some("magout"), Some(arms.reload_fx)],
             _ => &[Some(arms.reload_fx)],
