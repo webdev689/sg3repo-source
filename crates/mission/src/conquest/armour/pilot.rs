@@ -108,6 +108,14 @@ impl Conquest {
                 if age > 6. || far > range || self.posts.iter().any(|post| apart(post.at, there) < 28.) {
                     return None;
                 }
+                // A report already covered by the walker's gun is not a new destination.
+                // Otherwise the same report can keep the driver parked through every reload.
+                if car.frame == Frame::Mastiff
+                    && (far <= standoff(car.frame) + 0.6
+                        || crew.mark.is_some() && far < crate::conquest::crew::sight(car.frame))
+                {
+                    return None;
+                }
                 let sent = self.armour.crews.iter().any(|other| {
                     other.id != crew.id
                         && other.side == crew.side
@@ -126,7 +134,7 @@ impl Conquest {
     }
 
     /// Nearest threatened or unheld post, favouring relief and avoiding sending both vehicles the same way.
-    fn objective(&self, land: &Land, crew: &Crew, at: [f64; 2]) -> Option<usize> {
+    fn objective(&self, land: &Land, crew: &Crew, at: [f64; 2], frame: Frame) -> Option<usize> {
         self.posts
             .iter()
             .enumerate()
@@ -141,8 +149,13 @@ impl Conquest {
                     .iter()
                     .any(|ally| ally.side == crew.side && ally.id != crew.id && ally.driver.post == Some(index));
                 let nearby = apart(at, post.at);
-                let road = land.by_road(&self.roads[index], at);
-                let cost = nearby * 0.35 + min(road, nearby * 1.65) * 0.65;
+                let cost = if frame == Frame::Mastiff {
+                    let drive = land.by_drive(self.drives[index].of(frame), at);
+                    if drive.is_finite() { drive + nearby * 0.1 } else { nearby + super::route::LOST }
+                } else {
+                    let road = land.by_road(&self.roads[index], at);
+                    nearby * 0.35 + min(road, nearby * 1.65) * 0.65
+                };
                 let score =
                     cost - if relief { 34. } else { 0. } - if crew.driver.post == Some(index) { 15. } else { 0. }
                         + if other { 44. } else { 0. };
@@ -216,7 +229,14 @@ impl Conquest {
                 .iter()
                 .any(|post| post.holder == Some(crew.side) && post.slips() && apart(post.at, here) < 60.);
             let support = if relief { None } else { self.support(run, crew, car) };
-            let post = self.objective(land, crew, here).or_else(|| {
+            // Away from a crossing an indirect report has no navigation field. Do not
+            // abandon a walkable route to the flag for a report across a cliff.
+            let support = support.filter(|&point| {
+                !walker
+                    || self.crossings.iter().any(|bend| apart(bend.at, point) < 15.)
+                    || land.straight(here, point, car.frame.size()[0] + 0.5)
+            });
+            let post = self.objective(land, crew, here, car.frame).or_else(|| {
                 let point = support?;
                 self.posts
                     .iter()
