@@ -4,9 +4,10 @@ import type { Gun } from '../../rules/mission.ts';
 import type { Arms, RaiderState, Supplies, VehicleState } from '../../rules/vehicles.ts';
 import { cl, cos, max, min, mix, PI, sin, sm, type V } from '../field/kit.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
-import { mountMeerkat } from '../field/meerkatRig.ts';
+import { barrelStroke } from '../field/meerkatMotion.ts';
+import { meerkatSupport, mountMeerkat } from '../field/meerkatRig.ts';
 import { wisp } from '../field/paint.ts';
-import { hubs } from '../field/pantherDrive.ts';
+import { frontLock, hubs } from '../field/pantherDrive.ts';
 import { move } from '../field/pantherRig.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Brass } from './mastiffBrass.ts';
@@ -145,6 +146,8 @@ export interface Look {
   readonly coat?: Point;
   readonly foe?: boolean;
   readonly brass?: Brass;
+  /** The drop frame is carrying the vehicle. None of its running gear is on the ground yet. */
+  readonly suspended?: boolean;
   /** Seconds since a walker's soles first touched the ground. */
   readonly landed?: number | undefined;
   /** How far open the hatch is, and the place a Meerkat's sight head looks at. */
@@ -243,15 +246,13 @@ export function drawVehicle(
     return mount;
   }
   if (car.frame === 'meerkat') {
-    const back = min(0.05, runs / 3);
-    const kick = shot < back ? shot / back : sm(1 - (shot - back) / runs);
     const mount = mountMeerkat(g, motors.meerkat, {
       ...car,
       turret: car.turret.yaw - car.yaw,
       gun: car.turret.pitch,
-      kick: dead ? 0 : kick,
+      kick: dead ? 0 : barrelStroke(shot, runs),
       ...(arms !== 'roof' && arms !== 'rack' && arms !== 'machine' && { arms }),
-      springs: dead ? undefined : roam?.springs.map((up) => up / SCALE),
+      ...(!dead && (bare.suspended ? { down: 0 } : meerkatSupport(car, floor))),
       wear: roam,
       tint,
       lid,
@@ -295,6 +296,8 @@ export function drawVehicle(
   const settle = dead ? sm(age / 0.6) : 0;
   const hop = dead ? 0.3 * sin(min(PI, age * 8)) * Math.exp(-age * 2) : 0;
   const turn = lock(car);
+  const lifted = bare.suspended || roam?.tipped || roam?.tumbles || roam?.contact === 0;
+  const kick = roam && !dead && shot >= 0 ? THROWN * sm(1 - shot / runs) : 0;
   const mount = mountPanther(
     g,
     motors.panther,
@@ -307,9 +310,10 @@ export function drawVehicle(
       roll: car.roll + (dead ? (car.id % 2 ? 0.06 : -0.06) * settle : 0),
       gunYaw: car.turret.yaw - car.yaw + (dead ? (car.id % 2 ? 1 : -0.8) * sm(age / 0.8) : 0),
       gunPitch: mix(car.turret.pitch, car.id % 2 ? 0.5 : -0.12, settle),
-      ...(roam && !dead && { kick: THROWN * sm(1 - shot / runs) }),
+      kick,
       sag: 0.16 * settle,
       loose: dead,
+      down: dead ? undefined : lifted ? 0 : roam?.down,
       tint,
       ...(roam && { wear: roam }),
       inside: dead ? undefined : inside,
@@ -318,8 +322,8 @@ export function drawVehicle(
     (i) => {
       const [, u, w] = hubs[i]!;
       const [x, z] = beside(car, u, w);
-      const lift = dead ? undefined : roam?.springs[i];
-      return { x, z, steer: w < 0 ? turn : 0, travel: -(u < 0 ? car.left : car.right), lift };
+      const lift = bare.suspended ? 0 : dead ? undefined : roam?.springs[i];
+      return { x, z, steer: w < 0 ? frontLock(turn, u) : 0, travel: -(u < 0 ? car.left : car.right), lift };
     },
     floor,
   );
@@ -327,7 +331,9 @@ export function drawVehicle(
     shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor);
     return { ...mount, muzzle: mount.joint };
   }
-  const muzzle = move(mount.gun, [0, 0, -1.62], mount.joint);
+  // The baked barrel ends 1.4 m from its trunnion. The ballistic ray still starts 1.62 m out.
+  const barrel = (ahead: number) => move(mount.gun, [0, 0, kick - ahead], mount.joint);
+  const muzzle = barrel(1.4);
   const way: Point = [-mount.gun[2][0], -mount.gun[2][1], -mount.gun[2][2]];
   // The gunner looks along their own barrels, so their flash is kept off the target.
   flash(g, muzzle, way, shot, foe ? 1 : 0.55, steady);
@@ -353,8 +359,7 @@ export function drawVehicle(
   } else if (car.turret.heat > 0.3) {
     // The player's own barrels glow as they near their limit.
     const heat = cl((car.turret.heat - 0.3) / 0.7);
-    for (const d of [0.5, 0.95, 1.4])
-      g.glow(...move(mount.gun, [0, 0, -d], mount.joint), 0.26 + 0.2 * heat, '#ff6a2c', heat * max(0.35, d / 1.4));
+    for (const d of [0.5, 0.95, 1.4]) g.glow(...barrel(d), 0.26 + 0.2 * heat, '#ff6a2c', heat * max(0.35, d / 1.4));
   }
   return { ...mount, muzzle };
 }

@@ -157,6 +157,22 @@ Meerkat's ring turns green when they meet, and the Panther's goes.
 - **It drives in the rules** (`roam.rs`): the page's driveline over the mission's own ground, with a spring at each
   wheel, slides, jumps, rolls and dust. `crash.rs` finds what a hull meets. It breaks what a vehicle that fast would,
   pushes other hulls aside and stops at the rest.
+- **Weight at the controls.** Called Panthers and Meerkats and their Conquest crews share the same two steps per
+  tick. The first step takes the pedal and the wheel. Brake pressure builds as the front springs load. The Panther's
+  front wheels, tread probes and steering share one turning circle. With the front axle in the air, turning the
+  wheel moves the tyres but cannot add yaw until they touch down. The Meerkat takes longer to build a swing and
+  keeps its full countersteer. A glancing hit loads the springs across the hull while it slides along the wall.
+- **Ground contact.** The rules send a bit for each wheel that touches the ground (`down`, left then right from
+  the nose), and the acceleration on the springs (`felt`, ahead and right). The running gear, prints and sound use
+  those readings. A pivot can throw soil in opposite directions off the two tracks. A driving impact names the
+  vehicle in the event. A landing keeps the heading and contact mask of the tick it was heard on. On a crest the
+  planted section of each track prints the ground, even when neither end touches. A change of support starts
+  a new mark. The wheels stay with the hull on the way down from the drop frame.
+- **View and sound.** The outer camera follows the lean above the slope and the compression on the wheels.
+  This motion fades away down the sights or with Camera shake at zero, and Steady removes it. The original gun
+  bearings and driving controls still set the aim. The motor works under load before the hull gathers speed,
+  and a pivot works the hydraulic drive. Hard compression sounds once across an axle. A touchdown takes the place
+  of any suspension knock as that same vehicle settles. A nearby vehicle can still be heard landing.
 - **It climbs what a soldier can walk up** (`drive.rs`), from a standstill and with a full crew. A low range takes over
   half of the hill off it, and its brakes hold it until its engine pulls.
 - **It shows its wear** (`condition.rs`, `wornShader.ts`): mud, torn paint, bent plates, cracked glass and dead lamps,

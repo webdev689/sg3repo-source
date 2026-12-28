@@ -198,8 +198,9 @@ test('what a strike called while the page was away has yet to do is heard as it 
 
 test('a motor let go is heard in the mission it was worked hard in, and not in the next', () => {
   const car = (throttle: number) => ({
-    ...{ id: 1, x: 0, z: 0, wrecked: null, throttle, rpm: 0.6, gear: 2, speed: 10, slip: 0 },
-    ...{ turret: { fired: null }, roam: { arms: 'cannon' } },
+    ...{ id: 1, frame: 'meerkat', x: 0, z: 0, wrecked: null, running: true, yawRate: 0 },
+    ...{ throttle, rpm: 0.6, gear: 2, speed: 10, slip: 0, turret: { fired: null } },
+    roam: { arms: 'cannon', grade: [0, 0], contact: 1, springs: Array<number>(10).fill(0) },
   });
   const drives = (t: number, throttle: number) => ({ t, vehicles: [car(throttle)] }) as unknown as Partial<FieldRun>;
   const hear = listener();

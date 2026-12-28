@@ -4,6 +4,7 @@ import { withGear } from '../mount.ts';
 import { beamBy, BOMB, BURNS, cased, FALL, FIRES, PASS, PIECE, callClock } from './clock.ts';
 import type { MissionEvent, MissionState } from '../../rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../../rules/ordnance.ts';
+import type { VehicleState } from '../../rules/vehicles.ts';
 import type { G } from '../render/g.ts';
 import { AIR } from '../render/focus.ts';
 import type { StrikeLayer } from '../render/strikeLayer.ts';
@@ -51,11 +52,23 @@ export interface Scene {
   jets?: ReadonlyMap<number, Nozzle>;
 }
 
-const waiting: OrdnanceEvent[] = [];
+const waiting: (OrdnanceEvent & { landing?: VehicleState })[] = [];
 /** Takes what the rules said happened in a tick. It is shown in the next frame. */
-export function trackOrdnance(events: readonly MissionEvent[], after: Pick<MissionState, 'works'>): void {
+export function trackOrdnance(
+  events: readonly MissionEvent[],
+  after: Pick<MissionState, 'works' | 'vehicles' | 'conquest'>,
+): void {
   if (!after.works) return;
-  for (const event of events) if (event.kind === 'ordnance') waiting.push(event);
+  for (const event of events) {
+    if (event.kind !== 'ordnance') continue;
+    // Several physics ticks can arrive before a picture. Keep the first contact and heading,
+    // even when the next picture already shows a level hull or another jump.
+    const car =
+      event.what === 'landed' && event.vehicle !== undefined
+        ? after.vehicles?.find(({ id }) => id === event.vehicle)
+        : undefined;
+    waiting.push(car ? { ...event, landing: withGear(car, after.conquest) } : event);
+  }
   if (waiting.length > 600) waiting.splice(0, waiting.length - 600);
 }
 
@@ -116,6 +129,14 @@ export class Strikes {
     const off = ({ x, z }: OrdnanceEvent, { jet }: StrikeWork) => hypot(jet!.at[0] - x, jet!.at[2] - z);
     for (const event of waiting.splice(0)) {
       if (event.born > t + 0.5) continue;
+      if (event.what === 'landed' && event.vehicle !== undefined) {
+        const car = event.landing ?? run.vehicles?.find(({ id }) => id === event.vehicle);
+        if (car && car.frame !== 'mastiff') {
+          const { x, y, z, born, size, on } = event;
+          moments.ruts.land(event.landing ?? withGear(car, run.conquest), [x, y, z], born, size, on === 'soil');
+          continue;
+        }
+      }
       moments.take(event, passes.length > 1 ? passes.sort((a, b) => off(event, a) - off(event, b))[0] : passes[0]);
       if (event.what === 'beamOff') this.tails.push({ at: [event.x, event.y, event.z], born: event.born });
     }

@@ -290,7 +290,7 @@ impl Run {
 
     /// Tells the page of something it draws and sounds: `what`, where, which way it went or faced, on what, how big.
     pub(crate) fn happened(&mut self, what: &'static str, at: [f64; 3], way: [f64; 3], on: &'static str, size: f64) {
-        self.events.push(Event::Ordnance { what, at, way, on, size, born: self.t });
+        self.events.push(Event::Ordnance { what, at, way, on, size, born: self.t, vehicle: None });
     }
 }
 

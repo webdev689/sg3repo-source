@@ -10,6 +10,8 @@ use crate::maths::{angle, clamp, hypot, max, min, mix};
 const STEPS: u32 = 2;
 /// From the front axle to the back one.
 const WHEELBASE: f64 = 3.4;
+/// Half the distance between the Panther's tyre centres.
+pub(super) const TRACK: f64 = 1.12;
 /// How much quicker the Panther is without a turret's weight.
 const LIGHTER: f64 = 1.06;
 /// How hard the Panther's handbrake holds.
@@ -256,7 +258,9 @@ impl Vehicle {
         }
         let waiting = motion.wait > 0. && pace < 0.15;
         let gas = if stop || waiting { 0. } else { pedal };
-        motion.throttle = approach(motion.throttle, gas, dt * if gas == 0. { 12. } else { 6. });
+        // Take up the slack at once. Even a tank can overcome rolling drag on the first half tick.
+        let takes_up = roams && motion.throttle.abs() < 0.1;
+        motion.throttle = approach(motion.throttle, gas, dt * if gas == 0. || takes_up { 12. } else { 6. });
         motion.braking = approach(motion.braking, if stop { 1. } else { 0. }, dt * if stop { 16. } else { 10. });
         motion.shift = max(0., motion.shift - dt);
         if now < -0.15 || pace <= 0.15 && gas < 0. {
@@ -287,7 +291,15 @@ impl Vehicle {
         drag *= load;
         let (hill, traction) = (-12.1 * libm::sin(feel.grade.along) * load, load * (1. - line.slick * rough));
         let slope = if roams && hill * gas < 0. { hill * LOW_RANGE } else { hill };
-        let pull = line.pull[if motion.gear < 0 { 0 } else { gear }] * if motion.shift > 0.024 { 0.34 } else { 1. };
+        // Bring the torque back over the tail of the shift instead of applying the full pull in a single step.
+        let coupled = if roams {
+            1. - 0.66 * min(1., motion.shift / 0.054)
+        } else if motion.shift > 0.024 {
+            0.34
+        } else {
+            1.
+        };
+        let pull = line.pull[if motion.gear < 0 { 0 } else { gear }] * coupled;
         let pull = pull * light * feel.left[0];
         let target = if gas < 0. { line.back } else { line.top * light } * libm::pow(gas.abs(), 1.32);
         let torque =
@@ -298,9 +310,17 @@ impl Vehicle {
             (_, true) => HANDBRAKE,
             _ => line.brakes[1],
         };
-        let hold = if stop { grips * feel.left[1] * traction } else { 0. };
+        // The brakes bite immediately, reaching full pressure as the nose loads up. Keep full hill holding
+        // force and the handbrake's sharp breakaway.
+        let bite = if roams && !hand { 1. - 0.32 * (1. - motion.braking) * min(1., pace) } else { 1. };
+        let hold = if stop { grips * feel.left[1] * traction * bite } else { 0. };
         let push = if gas < 0. { -torque } else { torque };
-        let mut next = approach(now + (slope + push) * dt, 0., dt * (drag + hold));
+        // The running gear carries momentum once rolling, particularly the two belts. Scale the change in speed,
+        // so neither the top speed nor the pull needed to climb in low range changes. The brakes already have
+        // their own pressure ramp. Scaling them twice makes the stopping distance too long.
+        let carry =
+            if roams && !hand && !stop { 1. - min(1., pace / 2.) * if belts { 0.15 } else { 0.09 } } else { 1. };
+        let mut next = approach(now + (slope + push) * dt * carry, 0., dt * (drag + hold) * carry);
         // Parked belts hold a hill that wheels would roll down.
         let [still, holds] = if belts && roams { [0.1, 5.5] } else { [0.085, 1.8] };
         let parked = load > 0.49 && next.abs() < still && gas == 0. && slope.abs() < holds + hold;
@@ -415,20 +435,24 @@ impl Vehicle {
                 skid += side.abs() * load / 10.;
             }
             let settles = if contact > 0. { 0.6 } else { 0.16 };
-            let yaw_rate = clamp((was + torque / 1.45 * dt) * libm::exp(-dt * settles), -1.75, 1.75);
+            // Turning the entire hull takes more work as it swings. Keep the full braking torque when the
+            // driver centres the stick or counters the turn.
+            let inertia = if roams && !hand && torque * was > 0. { 1.45 + 0.48 * min(1., was.abs()) } else { 1.45 };
+            let yaw_rate = clamp((was + torque / inertia * dt) * libm::exp(-dt * settles), -1.75, 1.75);
             let brake = if roams && controls.brake { 0.6 * min(1., pace * 0.2) } else { 0. };
             (yaw_rate, push, min(1., contact * 1.6), skid * 0.42 + brake)
         } else {
             let spin = if hand { 1.55 } else { 1. };
-            let handling = (13.3 - 3.45 * rough) / max(1., pace) * spin;
-            let curve = mean * libm::tan(self.lock()) / WHEELBASE;
+            // One normally loaded front tyre can steer. With both fronts off the ground the rack still
+            // moves, but the rear tyres cannot turn the hull on command, even under the handbrake.
+            let front = if contact > 0. { min(1., (feel.loads[0] + feel.loads[1]) * 0.5) } else { 0. };
+            let grip_front = min(1., 2. * front);
+            let handling = (13.3 - 3.45 * rough) / max(1., pace) * spin * grip_front;
+            let curve = mean * self.rack() / WHEELBASE;
             let turn = clamp(curve * spin, -handling, handling);
-            // Turning the wheels in the air moves nothing but them.
-            let rate = if contact > 0. {
-                follow(was, turn, if hand { 6.5 } else { 12.9 - 0.18 * pace }, dt)
-            } else {
-                was * libm::exp(-0.16 * dt)
-            };
+            let response = if hand { 6.5 } else { (12.9 - 0.18 * pace) * (0.66 + 0.34 * front) };
+            let steering = follow(was, turn, response, dt);
+            let rate = if grip_front < 1. { mix(was * libm::exp(-0.16 * dt), steering, grip_front) } else { steering };
             let rate = clamp(rate, -1.88, 1.88);
             let grip = (1. - rough * 0.32) * min(1., contact * 1.55);
             let slides = if hand { 0.31 } else { 1. };
@@ -443,7 +467,7 @@ impl Vehicle {
                 (_, true) => 0.73,
                 _ => 0.,
             };
-            let over = if roams { ((curve * mean).abs() - holds) * 0.08 } else { 0. };
+            let over = if roams { ((curve * mean).abs() - holds) * 0.08 * grip_front } else { 0. };
             let spent = max((lat - drift).abs() * 0.39, over);
             (rate, force, grip, max(spent, locked))
         };
@@ -471,17 +495,30 @@ impl Vehicle {
         (motion.speed, motion.slip, motion.yaw_rate) = (ahead, side, yaw_rate);
         let shows = if belts && roams { 1. } else { min(1., pace * 0.16) };
         motion.skid = follow(motion.skid, contact * shows * clamp(scrub, 0., 1.), 13., dt);
-        // The belts run at their own speeds; the wheels all roll with the hull.
-        let (lead, runs) = (ask * BELT * MEERKAT_SCALE * 0.72, if contact > 0. || !belts { 1. } else { 1.25 });
+        // The belts run at their commanded speeds. On open ground the outer tyres cover the longer arc.
+        let lead = if belts {
+            ask * BELT * MEERKAT_SCALE * 0.72
+        } else if roams {
+            yaw_rate * TRACK
+        } else {
+            0.
+        };
+        let runs = if contact > 0. || !belts { 1. } else { 1.25 };
         motion.travel[0] += (ahead * runs + lead) * dt;
         motion.travel[1] += (ahead * runs - lead) * dt;
         Step { by: [sin * along + cos * over, -cos * along + sin * over], turn: da, felt }
     }
 
-    /// How far its front wheels are turned, radians.
-    pub(super) fn lock(&self) -> f64 {
+    /// The tangent of the steering angle at the centre of the axle. The drive and both tread
+    /// probes must agree on a single turning circle, including at parking speeds.
+    fn rack(&self) -> f64 {
         let pace = self.motion.speed;
-        self.motion.steer * (0.48 / (1. + 0.00272 * pace * pace))
+        libm::tan(self.motion.steer * (0.48 / (1. + 0.00272 * pace * pace)))
+    }
+
+    pub(super) fn front_lock(&self, across: f64) -> f64 {
+        let rack = self.rack();
+        libm::atan2(rack, 1. - across * rack / WHEELBASE)
     }
 
     /// Weight goes back under power and out of a turn, against stiff springs.
