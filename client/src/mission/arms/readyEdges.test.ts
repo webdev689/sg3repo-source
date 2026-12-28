@@ -39,6 +39,7 @@ test('ready corners use original colours and stop at hand, fitting and gauge con
 test('only ready gun and optic tiles are refined, once per shared tile, before drawing', (t) => {
   const put: number[][] = [];
   const read: number[][] = [];
+  const contexts: [string, boolean][] = [];
   const fake = {
     clearRect() {},
     drawImage() {},
@@ -57,9 +58,10 @@ test('only ready gun and optic tiles are refined, once per shared tile, before d
   Object.defineProperty(globalThis, 'OffscreenCanvas', {
     configurable: true,
     value: class {
-      getContext() {
+      readonly getContext = (kind: string, options?: { willReadFrequently?: boolean }) => {
+        contexts.push([kind, options?.willReadFrequently ?? false]);
         return fake;
-      }
+      };
     },
   });
   t.after(() => {
@@ -80,6 +82,10 @@ test('only ready gun and optic tiles are refined, once per shared tile, before d
   } as unknown as GunAtlas[string];
   const plate = prepareReady({} as ImageBitmap, gun)!;
   assert.deepEqual([...plate.boxes.keys()].sort(), [0, 1, 2, 3]);
+  assert.deepEqual(contexts, [
+    ['2d', false],
+    ['2d', true],
+  ]);
   assert.equal(put.length, 4);
   assert.ok(read.every(([, , w, h]) => w === 4 && h === 4));
   assert.deepEqual(plate.boxes.get(0), [0, 0, 8, 8]);
