@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stargrim | Fleet watch lab</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101517;
+        --panel: #1b2225;
+        --line: #374146;
+        --text: #f2eee2;
+        --mute: #afbdbe;
+        --mint: #77e0c7;
+        --amber: #f3bc70;
+        --steel: #657581;
+        --blue: #92b5df;
+        --mono: 'DM Mono', ui-monospace, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: linear-gradient(#172125, transparent 450px), var(--bg);
+        font:
+          15px/1.5 'Space Grotesk',
+          Arial,
+          sans-serif;
+        color: var(--text);
+      }
+      main {
+        max-width: 1080px;
+        margin: auto;
+        padding: 20px 16px 48px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+        line-height: 1.1;
+      }
+      h1 {
+        font-size: clamp(28px, 6vw, 46px);
+        letter-spacing: -0.04em;
+        margin: 9px 0;
+      }
+      h2 {
+        font-size: 21px;
+        letter-spacing: -0.02em;
+      }
+      h3 {
+        font-size: 17px;
+      }
+      p,
+      .muted,
+      small {
+        color: var(--mute);
+      }
+      p {
+        margin-top: 8px;
+        font-size: 14px;
+      }
+      small {
+        font-size: 12px;
+      }
+      .tag,
+      output,
+      .num,
+      td:not(:first-child),
+      .count {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .tag {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--amber);
+        font-weight: bold;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header {
+        position: relative;
+        overflow: hidden;
+        padding: 4px 0 18px;
+      }
+      header svg {
+        position: absolute;
+        width: 220px;
+        right: 0;
+        top: -20px;
+        height: 140px;
+        opacity: 0.85;
+        pointer-events: none;
+      }
+      header p {
+        max-width: 68%;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: inherit;
+        accent-color: var(--mint);
+        touch-action: manipulation;
+      }
+      button,
+      select,
+      input[type='number'] {
+        border: 1px solid #495658;
+        border-radius: 4px;
+        min-height: 44px;
+        background: #242e32;
+        padding: 8px 12px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      button:hover,
+      summary:hover {
+        color: var(--mint);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--amber);
+        outline-offset: 3px;
+      }
+      nav {
+        display: flex;
+        margin-bottom: 16px;
+        gap: 4px;
+        border-bottom: 1px solid var(--line);
+      }
+      nav button {
+        flex: 1;
+        border: none;
+        border-radius: 0;
+        background: transparent;
+        color: var(--mute);
+        border-bottom: 3px solid transparent;
+      }
+      nav [aria-pressed='true'] {
+        color: var(--mint);
+        border-color: var(--mint);
+        background: #78e0ca0b;
+      }
+      .box {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        padding: 18px;
+        border-radius: 6px;
+        margin-bottom: 14px;
+        min-width: 0;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(260px, 32%) minmax(0, 1fr);
+        gap: 16px;
+      }
+      strong,
+      output,
+      .teal {
+        color: var(--mint);
+      }
+      .gold {
+        color: var(--amber);
+      }
+      .stamp {
+        font-family: var(--mono);
+        color: var(--mute);
+        font-size: 12px;
+      }
+      .kpi {
+        font: 600 36px/1.15 var(--mono);
+        letter-spacing: -0.06em;
+        margin-top: 6px;
+      }
+      .hero {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin: 14px 0;
+      }
+      .ring {
+        height: 116px;
+        width: 116px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        border-radius: 50%;
+      }
+      .ring div {
+        background: var(--panel);
+        border-radius: 50%;
+        height: 88px;
+        width: 88px;
+        text-align: center;
+        display: grid;
+        align-content: center;
+      }
+      .ring b {
+        font: 600 22px var(--mono);
+        letter-spacing: -1px;
+      }
+      .ring small {
+        letter-spacing: 0.1em;
+        font-size: 10px;
+      }
+      .legend {
+        flex: 1;
+        font-size: 13px;
+      }
+      .legend .row {
+        border-bottom: 1px solid var(--line);
+        padding: 5px 0;
+        gap: 4px;
+      }
+      .sw {
+        width: 8px;
+        height: 8px;
+        background: var(--c);
+        display: inline-block;
+        margin-right: 7px;
+      }
+      details > summary {
+        cursor: pointer;
+        font-weight: bold;
+        min-height: 44px;
+        line-height: 1.5;
+        padding: 10px 0;
+      }
+      details.box {
+        padding-block: 8px;
+      }
+      label {
+        display: block;
+        font-size: 14px;
+      }
+      .setting {
+        margin: 10px 0;
+      }
+      input[type='range'] {
+        display: block;
+        margin: 0;
+        width: 100%;
+        height: 37px;
+        cursor: pointer;
+      }
+      input[type='number'],
+      select {
+        width: 100%;
+        margin-top: 4px;
+      }
+      select {
+        max-width: 100%;
+      }
+      .action {
+        background: var(--mint);
+        color: #102422;
+        border-color: var(--mint);
+        flex: 1;
+      }
+      .action:hover {
+        background: #acffe8;
+        color: #111;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        margin: 14px 0 8px;
+      }
+      .bar {
+        background: #344044;
+        height: 9px;
+        margin: 7px 0;
+        border-radius: 1px;
+      }
+      .bar div {
+        height: 100%;
+        background: var(--mint);
+      }
+      .comparison {
+        margin: 17px 0 10px;
+      }
+      .comparison button {
+        display: block;
+        width: 100%;
+        background: transparent;
+        text-align: left;
+        font-weight: 400;
+        padding: 11px 10px;
+        border: 1px solid transparent;
+        border-bottom-color: var(--line);
+      }
+      .comparison button[aria-pressed='true'] {
+        border-color: var(--mint);
+        background: #76e2c50a;
+      }
+      .comparison small {
+        font-size: 12px;
+      }
+      .comparison .num {
+        font-weight: bold;
+        color: var(--mint);
+      }
+      .detail {
+        border-left: 2px solid var(--amber);
+        padding-left: 12px;
+        margin-top: 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 10px 0;
+        font-size: 13px;
+      }
+      td,
+      th {
+        padding: 9px 3px;
+        border-bottom: 1px solid var(--line);
+        text-align: right;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      th {
+        font-weight: normal;
+        color: var(--mute);
+        font-size: 12px;
+      }
+      td:not(:first-child) {
+        white-space: nowrap;
+      }
+      td:first-child {
+        padding-right: 6px;
+      }
+      footer {
+        font: 11px/1.7 var(--mono);
+        color: var(--mute);
+        margin: 12px 0;
+      }
+      #status {
+        color: var(--amber);
+        font: 12px/1.5 var(--mono);
+      }
+      #status:empty {
+        display: none;
+      }
+      .teams {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin: 18px 0;
+      }
+      .teams div {
+        background: #151b1e;
+        padding: 12px;
+        border: 1px solid var(--line);
+      }
+      .teams button {
+        width: 100%;
+        margin-top: 8px;
+        font-size: 13px;
+        padding: 6px;
+      }
+      .teams b {
+        display: block;
+        font: 600 26px var(--mono);
+        margin: 8px 0;
+      }
+      .teams small {
+        display: block;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 14px;
+      }
+      .presets button {
+        flex: auto;
+      }
+      .watchBody {
+        max-width: 710px;
+        margin: auto;
+      }
+      @media (max-width: 730px) {
+        .layout {
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+        }
+        .box {
+          padding: 14px;
+        }
+        main {
+          padding: 14px 12px 30px;
+        }
+        header svg {
+          width: 120px;
+          right: -24px;
+          top: -34px;
+          opacity: 0.6;
+        }
+        header p {
+          max-width: 100%;
+        }
+        header h1 {
+          font-size: 30px;
+        }
+        header .tag {
+          font-size: 10px;
+        }
+        .hero {
+          gap: 12px;
+        }
+        .ring {
+          width: 100px;
+          height: 100px;
+        }
+        .ring div {
+          width: 76px;
+          height: 76px;
+        }
+        .ring b {
+          font-size: 20px;
+        }
+        .legend {
+          font-size: 12px;
+        }
+        .teams {
+          gap: 8px;
+        }
+        .teams div {
+          padding: 8px;
+        }
+        .teams button {
+          font-size: 12px;
+        }
+        .comparison button {
+          padding: 10px 6px;
+        }
+        .comparison small {
+          font-size: 11px;
+        }
+        td,
+        th {
+          font-size: 12px;
+        }
+        .row {
+          gap: 5px;
+        }
+        h2 {
+          font-size: 19px;
+        }
+      }
+      @media (max-width: 355px) {
+        .ring {
+          width: 82px;
+          height: 82px;
+        }
+        .ring div {
+          width: 65px;
+          height: 65px;
+        }
+        .ring b {
+          font-size: 17px;
+        }
+        main {
+          padding-inline: 8px;
+        }
+        .box {
+          padding-inline: 10px;
+        }
+        .legend {
+          font-size: 11px;
+        }
+        header svg {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="tag">Stargrim &nbsp; / &nbsp; Conquest research</div>
+        <h1>Fleet watch lab</h1>
+        <p>December 28 hand-off · 764 draws in 810 watches (94.3%).</p>
+        <svg viewBox="0 0 220 140" aria-hidden="true" fill="none" stroke="#547174">
+          <circle cx="115" cy="70" r="55" stroke-dasharray="2 6" />
+          <circle cx="115" cy="70" r="44" />
+          <circle cx="115" cy="70" r="33" fill="#26393e" />
+          <path
+            d="M83 64L96 53L120 55L133 39M85 80L102 74L128 77L139 64L147 64M115 103L117 93L136 90"
+            stroke-width="4"
+          />
+          <ellipse cx="115" cy="70" rx="100" ry="20" transform="rotate(-22 115 70)" stroke="#96c6bf" />
+          <g fill="#f3bc70" stroke="none">
+            <path d="M35 109l29 -15 11 2-25 13-4 -2zM36 115l16 -5-7 6zM42 95l12 -4-8 6z" />
+            <circle cx="183" cy="28" r="4" />
+          </g>
+        </svg>
+      </header>
+      <nav>
+        <button id="campTab" aria-pressed="true">Campaign</button
+        ><button id="watchTab" aria-pressed="false">Test a watch</button>
+      </nav>
+      <section id="camp">
+        <div class="layout">
+          <aside>
+            <details class="box" id="settings">
+              <summary>Campaign settings</summary>
+              <form id="params">
+                <label>Scenario<select id="preset"></select></label>
+                <div id="sliders"></div>
+                <div class="row">
+                  <label style="flex: 1"
+                    >Days<select id="days">
+                      <option>14</option>
+                      <option>30</option>
+                      <option selected>90</option>
+                    </select></label
+                  >
+                  <label style="flex: 1"
+                    >Seed<input type="number" id="seed" min="0" max="99999999" required value="2812"
+                  /></label>
+                </div>
+                <div class="actions">
+                  <button class="action" type="submit" id="run">Run one seed</button
+                  ><button id="reset" type="button">Reset</button>
+                </div>
+                <p>Presets load saved runs. Custom runs pair the same mission rolls across four campaigns.</p>
+              </form>
+            </details>
+            <div class="box">
+              <div class="tag">Experiment</div>
+              <h2 id="label" style="margin-top: 8px"></h2>
+              <p id="subtitle"></p>
+              <p id="status" role="status"></p>
+            </div>
+            <details class="box">
+              <summary>How the model works</summary>
+              <p>
+                The original run supplied a total, with no mission log. These are new simulations of the shared campaign
+                clock, damage, dispatch and ground reports.
+              </p>
+              <p>
+                Each solo Company completes a Normal objective at a random hour on a random eligible front. Crimson
+                takes the selected mission share. The other three split the rest equally. A failed extraction still
+                moves the ground. Holding C is rolled independently.
+              </p>
+              <p>
+                Offers change the target of an existing mission only if the Company opts in. No new flights or NPC
+                results. The model assumes results arrive in the launch hour, valid flags and no player ballots. Uptake
+                is hypothetical.
+              </p>
+              <p>
+                Closed watches include early stand-downs. Only wins on a surviving front start control. Exposure counts
+                active orbit-hours after that hour’s reports, up to three per win. Pending watches are excluded.
+              </p>
+            </details>
+          </aside>
+          <div>
+            <div class="box">
+              <div class="row">
+                <h2>Control gained</h2>
+                <small>per 90 days</small>
+              </div>
+              <p>Choose a rule to inspect its draws and costs. Bars scale to the highest result.</p>
+              <div class="comparison" id="compare"></div>
+              <p class="detail" id="description"></p>
+            </div>
+            <div class="box">
+              <div class="row">
+                <h2 id="title"></h2>
+                <span class="stamp" id="total"></span>
+              </div>
+              <div class="hero">
+                <div id="ring" class="ring">
+                  <div><b id="draw"></b><small>DRAWS</small></div>
+                </div>
+                <div id="legend" class="legend"></div>
+              </div>
+              <p id="insight"></p>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Campaign cost</th>
+                    <th>Current</th>
+                    <th>Selected</th>
+                  </tr>
+                </thead>
+                <tbody id="costs"></tbody>
+              </table>
+              <small
+                >Totals across the displayed run(s). Land share is the daily average. A control win can expire
+                early.</small
+              >
+            </div>
+            <div class="box">
+              <h2>Scoring alternatives</h2>
+              <p>Replay the selected campaign’s final records. Only the current rule drives campaign outcomes.</p>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rule</th>
+                    <th>Decisions</th>
+                    <th>Draws</th>
+                  </tr>
+                </thead>
+                <tbody id="score"></tbody>
+              </table>
+              <p>
+                First extraction ignores recovery. The two amber rules fail fairness checks. Extra marks can beat a
+                perfect solo, and walkovers reward an absent opponent’s rival.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section hidden id="watch" class="watchBody">
+        <div class="box">
+          <div class="row">
+            <h2>Post C · Six-hour watch</h2>
+            <button id="clear">Clear</button>
+          </div>
+          <p>
+            Each tap records one Company mission against a separate PvE garrison. A four-seat squad earns the same mark
+            as a solo.
+          </p>
+          <div class="presets">
+            <button id="perfect">1/1 vs 2/2</button><button id="absent">No reply</button
+            ><button id="catch">Late recovery</button>
+          </div>
+          <div class="teams" id="teams"></div>
+          <div id="message" role="status" class="detail"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>If closed now</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="verdict"></tbody>
+          </table>
+          <p id="explain"></p>
+          <p>
+            Two marks lock a side. Six or more successful extractions use a denominator of six. Failed extractions never
+            add a run. Unanswered marks still damage both rival escorts.
+          </p>
+        </div>
+      </section>
+      <footer>OFFLINE REVIEW &nbsp; / &nbsp; SG3 · 9166535 &nbsp; / &nbsp; No live campaign writes</footer>
+    </main>
+    <script>
+      /*ENGINE*/
+      const saved = /*ROWS*/;
+    </script>
+    <script>
+      /*UI*/
+    </script>
+  </body>
+</html>
