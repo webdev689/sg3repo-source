@@ -170,13 +170,13 @@ export function frontPanel({ title, sides: [attack, defense], bar, left }: Brief
 function fieldPanel(map: BriefMap) {
   const battle = battles[map.variant ?? 0] ?? battles[0];
   const { closed, wrecks, craters, supply, orbital } = conditions(map.scars);
-  const side = (mask: number) => (mask === 3 ? 'Both sides' : mask === 1 ? 'Allies' : 'Enemy');
+  const side = (mask: number) => (mask === 3 ? 'both sides' : mask === 1 ? 'your side' : 'the enemy');
   const lines = [];
   if (closed) lines.push('Bridge out');
   if (wrecks) lines.push(many(wrecks, 'wreck'));
   if (craters) lines.push(many(craters, 'crater'));
-  if (supply) lines.push(side(supply) + ' — slower reinforcements');
-  if (orbital) lines.push(side(orbital) + ' — slower fire support');
+  if (supply) lines.push('Reinforcements take longer for ' + side(supply));
+  if (orbital) lines.push('Fire support takes longer for ' + side(orbital));
   const directive = battle.key === 'classic' ? kinds.conquest[2] : battle.order + ' Then extract.';
   return (
     `<p><strong>${text(battle.name)}</strong> · ${text(directive)}</p>` +

@@ -306,7 +306,7 @@ test('the selected variant replaces classic orders and inherited conditions neve
   assert.match(orders, /Breakthrough.*Secure B, C, then D in order/);
   assert.doesNotMatch(orders, /hold every post for 20 seconds/);
   assert.match(orders, /Bridge out · 1 wreck · 2 craters/);
-  assert.match(orders, /Allies — slower reinforcements · Enemy — slower fire support/);
+  assert.match(orders, /Reinforcements take longer for your side · Fire support takes longer for the enemy/);
   assert.match(orders, /Headland.*Allied defenses.*Rubble.*Damaged.*Hill.*Enemy defenses/);
   assert.match(orders, /data-do="post:0"/);
   assert.doesNotMatch(orders, /data-do="post:[12]"/);

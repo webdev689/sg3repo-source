@@ -297,17 +297,27 @@ test('the rules’ own events say whose a round from orbit is', () => {
   const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
   const { mission, rules } = flight(module, '?operation=conquest&at=calyx/battle-reef&level=4');
   mission.land(OPTIONS);
+  // A spotter can mark a hull for the railcannon instead of calling a barrage. Both
+  // use the firing ship's direction in guns.rs and the same ownership check here.
   const armies = new Set<string>();
-  for (let i = 0; i < 60 * 60 && armies.size < 2; i++) {
+  const kinds = new Set<string>();
+  for (let i = 0; i < 60 * 60 && (armies.size < 2 || kinds.size < 2); i++) {
     rules.tick({});
     for (const event of rules.events()) {
-      if (event.kind !== 'ordnance' || event.what !== 'shell') continue;
+      if (event.kind !== 'ordnance' || (event.what !== 'shell' && event.what !== 'slug')) continue;
+      const piece = event.what === 'shell' ? PIECE.barrage : PIECE.railcannon;
       const call = rules
         .state()!
-        .works!.find(({ rounds }) => rounds?.some(({ foot }) => foot?.[0] === event.x && foot[2] === event.z));
-      assert.equal(enemyRound(event), call?.army === 'theirs', `a shell of ${call?.army}`);
-      armies.add(call!.army!);
+        .works!.find(
+          ({ slot, rounds }) =>
+            slot === piece && rounds?.some(({ foot }) => foot?.[0] === event.x && foot[2] === event.z),
+        );
+      assert.ok(call?.army, `no observer for ${event.what}`);
+      assert.equal(enemyRound(event), call.army === 'theirs', `a ${event.what} of ${call.army}`);
+      armies.add(call.army);
+      kinds.add(event.what);
     }
   }
-  assert.equal(armies.size, 2);
+  assert.deepEqual(armies, new Set(['ours', 'theirs']));
+  assert.deepEqual(kinds, new Set(['shell', 'slug']));
 });

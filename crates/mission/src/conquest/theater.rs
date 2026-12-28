@@ -317,8 +317,8 @@ impl Conquest {
         // Legacy orders count ownership alone. In theater battles all timed holds must stay clear.
         // Post.near counts armies and reserves, while the player's squad is tracked separately.
         !self.theater.enabled
-            || self.posts.iter().enumerate().all(|(i, p)| {
-                self.uncontested(side, i) && (side == Side::Ours || !run.guarded(p.at[0], p.at[1], post::CIRCLE))
+            || self.posts.iter().enumerate().all(|(i, post)| {
+                self.uncontested(side, i) && (side == Side::Ours || !run.guarded(post.at[0], post.at[1], post::CIRCLE))
             })
     }
 

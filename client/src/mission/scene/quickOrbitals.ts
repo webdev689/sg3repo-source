@@ -193,7 +193,7 @@ export function drawOrbitals(
         if (i === 4) {
           const y = top + height + stride * i;
           box(left, y + 1, row, fieldGap - 1, C.ink);
-          text(pad ? 'FIELD SUPPORT  RB + ABXY' : 'FIELD SUPPORT', left + 6, y + 5, C.gold);
+          text(pad ? 'Field support  RB + ABXY' : 'FIELD SUPPORT', left + 6, y + 5, C.gold);
         }
         const start = top + height + stride * i + 2 + (i >= 4 ? fieldGap : 0),
           mid = start + Math.floor((stride - 2) / 2);
