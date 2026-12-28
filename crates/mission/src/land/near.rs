@@ -2,7 +2,7 @@
 //! for the squadmates who keep by them. `Way` says beforehand which samples of the ground can be walked at all.
 
 use super::Land;
-use super::spread::spread;
+use super::spread::{Far, spread};
 use super::way::STEPS;
 use crate::foes::navigation::RADIUS;
 use crate::maths::hypot;
@@ -29,7 +29,7 @@ pub(crate) struct Near {
     top: usize,
     wide: usize,
     /// How far each of them is from the place, tenths of a sample.
-    cost: Vec<u32>,
+    cost: Vec<Far>,
 }
 
 /// Where the ways to a soldier upstairs end, as they and the ground were when it was looked for.
@@ -130,7 +130,7 @@ impl Near {
         let out = (REACH / land.step) as usize;
         let (left, top) = ((root % land.across).saturating_sub(out), (root / land.across).saturating_sub(out));
         let wide = 2 * out + 1;
-        let mut near = Self { at, broken: land.field.broken(), left, top, wide, cost: vec![NONE; wide * wide] };
+        let mut near = Self { at, broken: land.field.broken(), left, top, wide, cost: vec![Far::NONE; wide * wide] };
         let doors = land.doors(at).into_iter().filter_map(|sample| near.slot(land, sample)).collect();
         // The land's edge may cut it short to the east and the south.
         let size = [wide.min(land.across - left), wide.min(land.along - top), wide];
@@ -142,7 +142,7 @@ impl Near {
 
     /// The best of the samples beside one that a way leads on from.
     fn beside(&self, land: &Land, at: usize, fits: impl Fn(usize) -> bool) -> Option<usize> {
-        let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot]);
+        let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot].tenths());
         let beside = STEPS.iter().filter_map(|&(dx, dz, _)| land.step_from(at, dx, dz));
         beside.filter(|&at| cost(at) != NONE && fits(at)).min_by_key(|&at| cost(at))
     }
@@ -150,7 +150,7 @@ impl Near {
     /// How far a walk it is from here, tenths of a sample. Whoever is squeezed up to something solid, where the sample
     /// nearest them is shut, goes by the best beside it that can be walked to straight.
     fn walk(&self, land: &Land, [x, z]: [f64; 2]) -> u32 {
-        let cost = |at: usize| self.slot(land, at).map(|slot| self.cost[slot]);
+        let cost = |at: usize| self.slot(land, at).map(|slot| self.cost[slot].tenths());
         let at = land.nearest(x, z);
         match cost(at) {
             Some(NONE) => {
@@ -174,7 +174,7 @@ impl Near {
 
     /// Where to head from here. Nothing where it does not lead from here, or is there already.
     fn ahead(&self, land: &Land, x: f64, z: f64) -> Option<[f64; 2]> {
-        let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot]);
+        let cost = |at: usize| self.slot(land, at).map_or(NONE, |slot| self.cost[slot].tenths());
         let on = |at: usize| {
             let taken = STEPS.iter().enumerate().filter(|&(step, _)| land.way.leads(at, step));
             let next = taken.filter_map(|(_, &(dx, dz, _))| land.step_from(at, dx, dz)).min_by_key(|&next| cost(next));

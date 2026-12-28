@@ -7,19 +7,41 @@ use alloc::vec::Vec;
 
 const LISTS: usize = 15;
 
+/// How far a sample is from a place, in two bytes, as a mission keeps one for every sample of its ground on every road.
+/// Each step is an even number of tenths of a sample, so half of them loses nothing. A sample past the 131,068 tenths
+/// that fit, 26 km at two metres, counts as one with no way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Far(u16);
+
+impl Far {
+    pub(super) const HERE: Self = Self(0);
+    pub(super) const NONE: Self = Self(u16::MAX);
+
+    /// In tenths of a sample, `u32::MAX` where there is no way.
+    pub(super) fn tenths(self) -> u32 {
+        if self == Self::NONE { u32::MAX } else { u32::from(self.0) * 2 }
+    }
+
+    /// `tenths` where that is nearer than this and fits.
+    pub(super) fn nearer(self, tenths: u32) -> Option<Self> {
+        let near = u16::try_from(tenths / 2).ok().filter(|_| tenths < self.tenths()).map(Self);
+        near.filter(|&near| near != Self::NONE)
+    }
+}
+
 /// Fills in `cost` from the `first` of its slots, which are at the place. It has `columns` by `rows` samples, each row
 /// `wide` slots after the last. `takes` is asked whether whoever stands at a column and row can take one of the
 /// `STEPS`, and only where that brings them nearer than any before. Of samples equally far, the lowest slot is looked
 /// at first where they go `in_turn`: which step is found first then never changes, though the cost is the same anyway.
 pub(super) fn spread(
-    cost: &mut [u32],
+    cost: &mut [Far],
     [columns, rows, wide]: [usize; 3],
     first: Vec<usize>,
     in_turn: bool,
     mut takes: impl FnMut([usize; 2], usize) -> bool,
 ) {
     for &slot in &first {
-        cost[slot] = 0;
+        cost[slot] = Far::HERE;
     }
     let mut lists = [const { Vec::new() }; LISTS];
     lists[0] = first;
@@ -32,7 +54,7 @@ pub(super) fn spread(
         }
         for &slot in &here {
             // A shorter way to it has been found since.
-            if spent > cost[slot] {
+            if spent > cost[slot].tenths() {
                 continue;
             }
             let (column, row) = (slot % wide, slot / wide);
@@ -43,8 +65,10 @@ pub(super) fn spread(
                     continue;
                 }
                 let (slot, total) = (from[1] * wide + from[0], spent + price);
-                if total < cost[slot] && takes(from, step) {
-                    cost[slot] = total;
+                if let Some(near) = cost[slot].nearer(total)
+                    && takes(from, step)
+                {
+                    cost[slot] = near;
                     lists[total as usize % LISTS].push(slot);
                 }
             }
