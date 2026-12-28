@@ -9,7 +9,8 @@ import type { Floor } from './storeys.ts';
 import { tone } from './ecology.ts';
 import type { Room } from './interiors.ts';
 import type { Colour } from '../render/g.ts';
-import { filterKit, coal, frame, lamp, steel, trim, yellow } from './siteKit.ts';
+import { roomLight } from './roomLight.ts';
+import { castConcrete, filterKit, coal, frame, lamp, steel, trim, yellow } from './siteKit.ts';
 
 /** How much of a building's inside is drawn: none of it, the outlines of what stops a round, for one who sees it
  *  through a window some streets off, the plain shapes themselves, or all its dressing. */
@@ -53,12 +54,18 @@ function threshold(c: Colony, { d, z, height, door, use }: Room, lit: boolean) {
 
 /** Translate within this pen, preserving damage and collapse filters already on it. What stands there in a frame of its
  *  own, as a car does, starts from the deck too. */
-export function onDeck(c: Colony, y: number) {
+export function onDeck(c: Colony, y: number, paint?: ReturnType<typeof roomLight>['paint']) {
   const deck = filterKit(c, (raw) => ({
-    box: (x, a, z, ...rest) => raw.box(x, a + y, z, ...rest),
+    box: (x, a, z, w, h, d, col, ...rest) => raw.box(x, a + y, z, w, h, d, paint ? paint(x, a, z, col) : col, ...rest),
     bar: (a, b, ...rest) => raw.bar([a[0], a[1] + y, a[2]], [b[0], b[1] + y, b[2]], ...rest),
     quad: (a, b, d, e, col) =>
-      raw.quad([a[0], a[1] + y, a[2]], [b[0], b[1] + y, b[2]], [d[0], d[1] + y, d[2]], [e[0], e[1] + y, e[2]], col),
+      raw.quad(
+        [a[0], a[1] + y, a[2]],
+        [b[0], b[1] + y, b[2]],
+        [d[0], d[1] + y, d[2]],
+        [e[0], e[1] + y, e[2]],
+        paint ? paint((a[0] + d[0]) / 2, (a[1] + d[1]) / 2, (a[2] + d[2]) / 2, col) : col,
+      ),
     tri: (a, b, d, col) => raw.tri([a[0], a[1] + y, a[2]], [b[0], b[1] + y, b[2]], [d[0], d[1] + y, d[2]], col),
   }));
   return colony({ ...deck, p: (u, v, w) => c.p(u, v + y, w) }, c.terrain);
@@ -182,8 +189,11 @@ export function drawFloors(
   c.box(0, first.base / 2, first.room.z, first.room.w, first.base, first.room.d, 0x42494a);
   for (const [i, floor] of floors.entries()) {
     const { base, room, walls, guards, slab, flight, open, windows } = floor;
-    const here = onDeck(c, base);
     const detailed = eye === undefined ? i < 3 : Math.abs(base + 1.6 - eye) < 6.6;
+    const lights = detailed && !compact && !open ? roomLight(floor) : undefined;
+    const here = onDeck(c, base, lights?.paint);
+    // Build the real fixtures first, so dark lamps and missing slabs contribute nothing.
+    if (detailed && !compact) seams(here, slab, room, first.flight, i, lit, lights);
     const wall = open ? rail(i) : lining(c, room, i, lit);
     if (!i && compact) doorway(c, room, base, lit);
     if (!i && !open && detailed) threshold(here, room, lit);
@@ -193,8 +203,9 @@ export function drawFloors(
       if (detailed && !open && !compact) skirting(here, part, room, lit);
     }
     drawWindows(here, windows, detailed && !compact, i);
-    for (const [x, v, wide, deep, low, high] of slab)
-      c.box(x, (low + high) / 2, v, wide, high - low, deep, lit ? 0x4e575a : 0x393937);
+    const plate = lit ? 0x4e575a : 0x393937;
+    const slabColour = open || room.use === 'plant' ? castConcrete(plate) : plate;
+    for (const [x, v, wide, deep, low, high] of slab) c.box(x, (low + high) / 2, v, wide, high - low, deep, slabColour);
     for (const [x, v, wide, deep, low, high] of guards)
       here.box(x, (low + high) / 2, v, wide, high - low, deep, shade(c, lit));
     if (flight && !detailed) slope(c, flight);
@@ -208,7 +219,6 @@ export function drawFloors(
       if (slab.length) here.box(1.1, room.height - 0.06, room.z, 1.2, 0.08, 0.2, lit ? lamp : steel);
       continue;
     }
-    seams(here, slab, room, first.flight, i, lit);
     livedIn(here, room, i, lit);
     dressRoom(here, room, i, lit);
     if (first.flight) casing(here, floor, first.flight, i, lit);

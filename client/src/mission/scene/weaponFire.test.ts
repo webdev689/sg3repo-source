@@ -16,18 +16,25 @@ const p = { x: 0, y: 1.6, z: -100, yaw: 0, pitch: 0, hp: 100, stam: 100, bob: 0,
 const hit = { x: 0, y: 1.2, z: -120 };
 
 /** Where the shot's light is drawn `age` seconds after it left, by a player looking down the lane. */
-function lit(kind: Gun, age: number): Point[] {
+function lit(kind: Gun, age: number, smoke: Point[] = [], organic = false, impact = true): Point[] {
   const drawn: Point[] = [];
   const at = (...[x, y, z]: number[]) => void drawn.push([x!, y!, z!]);
   const line = (from: Point, to: Point) => void drawn.push(from, to);
-  const trace = { ...hit, born: 30, beam: kind === 'Saturnian', kind, impact: true, organic: false };
+  const trace = { ...hit, born: 30, beam: kind === 'Saturnian', kind, impact, organic };
   const fx: Particle[] = [];
   noteShot([], fx, { t: 30, trace, p }, false);
   setFrame({
     run: { t: 30 + age, step: 'siege', p, gun: kind, aim: 0, action: 'fire', act: age, ammo: {}, fx, trace, walls: [] },
     prefs: { steady: false },
     profile: { look: { skin: 2 } },
-    g: { cam: { ...p }, glow: at, light: at, box: at, rod: line },
+    g: {
+      cam: { ...p },
+      sprite: (_ink: unknown, x: number, y: number, z: number) => smoke.push([x, y, z]),
+      glow: at,
+      light: at,
+      box: at,
+      rod: line,
+    },
     screen: REF_SCREEN,
   } as unknown as Frame);
   discharges();
@@ -45,4 +52,23 @@ test("a player's shot lights the muzzle and the hit, and nothing on its way betw
       }
     assert.ok(muzzle > 0 && struck > 0, `${kind}: ${muzzle} at the muzzle, ${struck} at the hit`);
   }
+});
+
+test('the displaced dust is rooted at a real hard contact and leaves organic hits and open rays alone', (t) => {
+  const original = globalThis.OffscreenCanvas;
+  t.after(() => {
+    globalThis.OffscreenCanvas = original;
+  });
+  globalThis.OffscreenCanvas = class {
+    getContext = () => ({ fillRect() {} });
+  } as unknown as typeof OffscreenCanvas;
+  const smoke: Point[] = [];
+  lit('Dorset', 0.18, smoke, true);
+  lit('Dorset', 0.18, smoke, false, false);
+  assert.equal(smoke.length, 0);
+  lit('Dorset', 0.18, smoke);
+  assert.equal(smoke.length, 1);
+  const [x, y, z] = smoke[0]!;
+  assert.equal(x, hit.x);
+  assert.ok(y > hit.y && z > hit.z && z - hit.z < 0.1);
 });

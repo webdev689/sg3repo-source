@@ -1,3 +1,6 @@
+import { surfacePass } from '../render/roadFilm.ts';
+import { isHighway, roadWidth } from './highways.ts';
+import { crossSection, paveJoin, roadEnds, vergeAt } from './junctions.ts';
 import { roadside } from './roadside.ts';
 import { gridOf, random, noise, step } from './land.ts';
 import { mix, sm, species } from '../field/kit.ts';
@@ -25,17 +28,43 @@ function chip(g: G, at: SurfacePoint, r: () => number, x: number, t: number, siz
   g.tri(c, a, top, tone(aggregate, 0xe1d4b7, 0.13));
 }
 
+// Reflect the body of a texture at real stations. The two aprons blend out
+// markings before an intersection or a change between asphalt and bridge deck.
+function textureAt(i: number, limit: number) {
+  // On a short approach reflect only the first few metres. Squeezing all
+  // 128 metres into a gate or abutment would turn the divider into a ladder.
+  if (limit <= 1) return i / 64;
+  if (limit < 20) {
+    const turn = Math.floor(limit / 2);
+    return ((i <= turn ? i / turn : (limit - i) / (limit - turn)) * limit) / 64;
+  }
+  const head = 3;
+  if (i <= head) return (i / head) * 0.09375;
+  if (i >= limit - head) return 1 - ((limit - i) / head) * 0.09375;
+  const body = limit - 2 * head,
+    repeats = 1 + 2 * Math.floor(body / 52);
+  const row = i - head;
+  const k = Math.min(repeats - 1, Math.floor(((row + 0.499999) / body) * repeats));
+  const from = Math.round((k * body) / repeats),
+    to = Math.round(((k + 1) * body) / repeats);
+  const fraction = (row - from) / (to - from);
+  return 0.09375 + 0.8125 * (k % 2 ? 1 - fraction : fraction);
+}
+
 // The roots on a shoulder follow the same torn edge as the paving.
-function profile(road: Road, seed: number, index: number, op?: Operation) {
+export function pavingProfile(road: Road, seed: number, index: number, op?: Operation) {
   const { line, minor } = road;
   const world = op?.province ?? provinces[0];
-  const pavingStyle: RoadStyle = op
-    ? roadStyle(op, road, index)
-    : line.some((p) => p.bridge)
-      ? 'Causeway'
-      : minor
-        ? 'Gravel'
-        : 'Freight';
+  const highway = op && isHighway(op, road);
+  const pavingStyle: RoadStyle = highway
+    ? 'Highway'
+    : op
+      ? roadStyle(op, road, index)
+      : line.some((p) => p.bridge)
+        ? 'Causeway'
+        : minor
+          ? 'Gravel'
+          : 'Freight';
   const mud = pavingStyle === 'Twin track',
     gravel = pavingStyle === 'Gravel',
     broken = pavingStyle === 'Broken asphalt';
@@ -44,49 +73,45 @@ function profile(road: Road, seed: number, index: number, op?: Operation) {
   const r = random(seedId),
     n = noise(seedId);
   const wild = random(seedId ^ 0xd1bf47ac);
-  const edge = minor ? 3.5 : 5;
+  const edge = op ? roadWidth(op, road) : minor ? 3.5 : 5;
   const aggregate = tone(world.land[4], 0x908374, 0.53);
   const shoulder = tone(world.land[0], 0x705645, 0.57);
   const wet = world.climate === 'rain';
-  const end = Math.max(2, line.length - (minor ? 5 : 0));
-  // Approaches at a junction may overlap. Give each a precise order
-  // only on its level junction apron. Away from the apron all roads return to
-  // the same grade. Never offset an entire link by its global array index.
-  const phase = (node: number) => {
-    if (!op) return 0;
-    const entries = op.roads.filter((r) => !r.street && (r.from === node || r.to === node));
-    const rank = entries.indexOf(road);
-    return entries.length < 2 || rank < 0 ? 0 : (rank / (entries.length - 1) - 0.5) * 0.04;
-  };
-  const firstJoin = phase(road.from),
-    lastJoin = phase(road.to);
-  // The first and last twelve metres of the painted strip blend into shared
-  // junction aggregate. Reflect the middle 104 m, pinning every seam to a
-  // common texel. An odd number of lengths always ends on the far apron.
-  const limit = end - 1,
-    head = Math.min(3, limit * 0.25),
-    body = limit - 2 * head;
-  const repeats = 1 + 2 * Math.floor(body / 52);
-  const textureAt = (i: number) => {
-    if (i <= head) return (i / head) * 0.09375;
-    if (i >= limit - head) return 1 - ((limit - i) / head) * 0.09375;
-    // Turn the UV at an actual sample. Reflecting between two samples of a
-    // mirrored run can collapse four metres to a single texel row.
-    const row = i - head;
-    const k = Math.min(repeats - 1, Math.floor(((row + 0.499999) / body) * repeats));
-    const from = Math.round((k * body) / repeats),
-      to = Math.round(((k + 1) * body) / repeats);
-    const fraction = body < 1 ? 0.5 : (row - from) / (to - from);
-    return 0.09375 + 0.8125 * (k % 2 ? 1 - fraction : fraction);
-  };
+  const { start, last, head, tail, gateStart, gateEnd, joins } = roadEnds(op, road);
+  const end = last + 1;
+  // The bridge fascia runs from the station before the first deck flag to
+  // the station after its last. Take five stations to taper down to that width.
+  const deckStart = line.findIndex((v) => v.bridge) - 1;
+  const deckEnd = line.findLastIndex((v) => v.bridge) + 1;
+  const crossing = deckEnd > 0;
+  function paint(i: number) {
+    let from = start,
+      to = last,
+      deck = false;
+    if (highway && crossing) {
+      if (i <= deckStart) to = deckStart;
+      else if (i > deckEnd) from = deckEnd;
+      else {
+        from = deckStart;
+        to = deckEnd;
+        deck = true;
+      }
+    }
+    return { deck, top: textureAt(i - 1 - from, to - from), bottom: textureAt(i - from, to - from) };
+  }
   const samples = line.map((v, i) => {
     const a = line[i - 1] ?? v,
       b = line[i + 1] ?? v;
-    const dx = b.x - a.x,
-      dz = b.z - a.z,
-      d = Math.hypot(dx, dz) || 1;
     const deck = v.bridge || !!a.bridge || !!b.bridge;
-    const wear = deck ? 0 : sm(Math.min(i, end - i - 1) / 6);
+    const mouth = i === start ? head : i === last ? tail : undefined;
+    const gate = i === start ? gateStart : i === last ? gateEnd : undefined;
+    const wear = deck ? 0 : sm(Math.min(i - start, last - i) / 6);
+    // A bridge can start just four stations past a tight junction. Finish the
+    // taper in that space, keeping the complete width at the mouth of the fork.
+    const taper = (d: number, run: number) => sm(d / Math.max(1, Math.min(5, run)));
+    const span = crossing ? Math.max(taper(deckStart - i, deckStart - start), taper(i - deckEnd, last - deckEnd)) : 1;
+    const opening = Math.min(span, gateStart ? sm((i - start) / 5) : 1, gateEnd ? sm((last - i) / 5) : 1);
+    const width = highway ? mix(5, edge, opening) : edge;
     const distress = sm((n(i, 3, 9, 1) - 0.12) * 1.26);
     const cut = (side: number) => {
       const tooth = 0.45 * distress + 0.28 * n(i, side, 3, 3) + 0.27 * r();
@@ -96,35 +121,44 @@ function profile(road: Road, seed: number, index: number, op?: Operation) {
           ? 0.046 + 0.23 * tooth
           : broken
             ? 0.034 + 0.31 * tooth ** 2
-            : 0.015 + 0.064 * tooth;
-      return edge * (1 - loss * wear);
+            : highway
+              ? 0.005 + 0.024 * tooth
+              : 0.015 + 0.064 * tooth;
+      return width * (1 - loss * wear * (highway ? opening : 1));
     };
     const left = cut(-1),
       right = cut(1);
-    const p = (u: number, h = 0): Point => [
-      v.x + (dz * u) / d,
-      v.y + 0.06 + firstJoin * sm((7 - i) / 3) + lastJoin * sm((i - limit + 7) / 3) + h,
-      v.z - (dx * u) / d,
-    ];
-    // Mirrored UV motion avoids a jump where the sampled trace wraps.
-    const uv = textureAt(Math.min(i, limit));
+    const p = mouth?.point ?? gate ?? crossSection(v, b.x - a.x, b.z - a.z);
     const apron = (lane: number) =>
-      lane + (loose ? 0.32 : 0.18) + (0.24 + r() ** 2 * (mud ? 1.94 : gravel ? 1.65 : broken ? 1.45 : 0.72)) * wear;
+      lane +
+      (mouth || loose ? 0.32 : 0.18) +
+      (0.24 + r() ** 2 * (mud ? 1.94 : gravel ? 1.65 : broken ? 1.45 : 0.72)) * wear;
     const flanks = [apron(left), apron(right)];
     // The rough outside skirt ends just below the actual graded ground. A
     // shallow berm follows it down, including where the alignment meets a pad.
-    const vergePoint = (u: number, outer: boolean): Point => {
-      const [x, y, z] = p(u),
-        ground = op?.height(x, z) ?? y - 0.28;
-      return [
-        x,
-        outer ? Math.min(ground - 0.095, y - 0.18) : Math.min(y - 0.055, Math.max(y - 0.18, ground + 0.075)),
-        z,
-      ];
-    };
-    return { p, uv, left, right, distress, flanks, deck, vergePoint };
+    const vergePoint = (u: number, outer: boolean) => vergeAt(p(u), outer, op?.height);
+    const toe = 1.1 + distress * 0.5 * wear;
+    return { p, left, right, distress, flanks, deck, vergePoint, toe };
   });
-  return { samples, end, world, pavingStyle, loose, mud, broken, gravel, shoulder, aggregate, wet, r, wild, edge };
+  return {
+    samples,
+    start,
+    end,
+    world,
+    pavingStyle,
+    paint,
+    joins,
+    loose,
+    mud,
+    broken,
+    gravel,
+    shoulder,
+    aggregate,
+    wet,
+    r,
+    wild,
+    edge,
+  };
 }
 
 /** Index rooted plants by terrain tile. Paving stays cached when a blast takes the verge out,
@@ -135,8 +169,13 @@ export function verges(op: Operation, paint: Planting) {
   const { extent, count } = gridOf(op);
   op.roads.forEach((road, index) => {
     if (road.street || road.line.length < 2) return;
-    const { samples, end, world, loose, broken, shoulder, wet, wild, edge } = profile(road, op.seed, index, op);
-    for (let i = 4; i < end - 3; i++) {
+    const { samples, start, end, world, loose, broken, shoulder, wet, wild, edge } = pavingProfile(
+      road,
+      op.seed,
+      index,
+      op,
+    );
+    for (let i = start + 4; i < end - 3; i++) {
       const a = samples[i - 1]!,
         b = samples[i]!;
       const age = mix(a.distress, b.distress, 0.5);
@@ -146,7 +185,9 @@ export function verges(op: Operation, paint: Planting) {
         if (
           !a.deck &&
           !b.deck &&
-          wild() < (wet ? 0.75 : world.terrain === 'frost' ? 0.14 : 0.36) * (loose || broken ? 1 : 0.47)
+          wild() <
+            (wet ? 0.75 : world.terrain === 'frost' ? 0.14 : 0.36) *
+              (loose || broken ? 1 : surfacePass && wet ? 0.98 : 0.47)
         ) {
           const x = side * a.flanks[side < 0 ? 0 : 1]!,
             y = side * b.flanks[side < 0 ? 0 : 1]!;
@@ -162,9 +203,10 @@ export function verges(op: Operation, paint: Planting) {
             const px = mix(from[0], to[0], t),
               pz = mix(from[2], to[2], t);
             const ground = op.height(px, pz);
-            const h = sp.meters * (0.61 + 0.97 * wild());
-            if (ground <= 0 || Math.max(Math.abs(px), Math.abs(pz)) >= extent || op.roadDistance(px, pz) <= edge)
-              continue;
+            const h = sp.meters * (0.61 + 0.97 * wild()) * (surfacePass && wet ? 1.15 : 1);
+            if (ground <= 0 || Math.max(Math.abs(px), Math.abs(pz)) >= extent) continue;
+            const gap = op.roadDistance(px, pz);
+            if (gap <= edge || (surfacePass && wet && gap < 6)) continue;
             const cell = Math.round((px + extent) / step) + Math.round((pz + extent) / step) * count;
             const belt = paint.mask[cell];
             if (
@@ -214,18 +256,36 @@ export function paving(
   op?: Operation,
   painting = roadPainting,
   earth: (x: number, z: number) => Soil = () => ({ light: [0.4, 0.4, 0.4], slope: 0, sun: 1 }),
+  remember?: (a: Point, b: Point, c: Point, d: Point) => void,
 ) {
   const { line, minor } = road;
   if (line.length < 2) return;
-  const { samples, end, world, pavingStyle, loose, mud, broken, gravel, shoulder, aggregate, r } = profile(
-    road,
-    seed,
-    index,
-    op,
-  );
+  const {
+    samples,
+    start,
+    end,
+    world,
+    pavingStyle,
+    paint,
+    joins,
+    loose,
+    mud,
+    broken,
+    gravel,
+    shoulder,
+    aggregate,
+    r,
+    edge,
+  } = pavingProfile(road, seed, index, op);
   const sheet = painting(world, pavingStyle);
   const verge = mud ? sheet : painting(world, 'Gravel');
-  for (let i = 1; i < end; i++) {
+  const tile: G['tile'] = (image, a, b, c, d, uv) => {
+    remember?.(a, b, c, d);
+    g.tile(image, a, b, c, d, uv);
+  };
+  if (op) for (const join of joins) paveJoin(g, join, sheet, verge, op.height, earth, tile);
+  let deckSheet: typeof sheet | undefined;
+  for (let i = start + 1; i < end; i++) {
     const a = samples[i - 1]!,
       b = samples[i]!,
       bridge = line[i]!.bridge || line[i - 1]!.bridge;
@@ -233,7 +293,9 @@ export function paving(
       second = a.p(a.right),
       third = b.p(b.right),
       fourth = b.p(-b.left);
-    g.tile(sheet, first, second, third, fourth, [0, a.uv, 1, b.uv]);
+    const { deck, top, bottom } = paint(i);
+    if (deck) deckSheet ??= painting(world, 'Causeway');
+    tile(deck ? deckSheet! : sheet, first, second, third, fourth, [0, top, 1, bottom]);
     // Barycentrics follow the two triangles in the renderer's tile() call exactly.
     // Loose stones use the actual surface. All flat wear lives in the paint.
     const at: SurfacePoint = (t, x, lift = 0.018) => {
@@ -245,7 +307,7 @@ export function paving(
       return [axis(0), axis(1) + lift, axis(2)];
     };
     const age = mix(a.distress, b.distress, 0.5);
-    const active = i > 3 && i < end - 3;
+    const active = i > start + 3 && i < end - 3;
     for (const side of [-1, 1]) {
       const left = side < 0;
       const u = side * (left ? a.left : a.right),
@@ -258,7 +320,7 @@ export function paving(
         const offset = left ? 0.038 : 0.96;
         const outerA = a.vergePoint(x, false),
           outerB = b.vergePoint(y, false);
-        g.tile(verge, a.p(u), outerA, outerB, b.p(v), [offset, a.uv, offset - side * (loose ? 0.22 : 0.11), b.uv]);
+        tile(verge, a.p(u), outerA, outerB, b.p(v), [offset, top, offset - side * (loose ? 0.22 : 0.11), bottom]);
         // Past the berm it is open ground, trodden at first. The wear is spent where it goes under the land, a little
         // before its foot, so there the two are one colour.
         const trodden = ([x, , z]: Point, wear: number): Soil => {
@@ -266,8 +328,8 @@ export function paving(
             lit = (k: 0 | 1 | 2) => Math.max(0, mix(own.light[k], ((c >> (16 - 8 * k)) & 255) / 255, wear));
           return { ...own, light: [lit(0), lit(1), lit(2)] };
         };
-        const footA = a.vergePoint(x + side * (1.1 + a.distress * 0.5), true),
-          footB = b.vergePoint(y + side * (1.1 + b.distress * 0.5), true);
+        const footA = a.vergePoint(x + side * a.toe, true),
+          footB = b.vergePoint(y + side * b.toe, true);
         const [bermA, bermB, bareA, bareB] = [
           trodden(outerA, 0.38),
           trodden(outerB, 0.38),
@@ -278,7 +340,7 @@ export function paving(
         g.ground(footA, footB, outerB, bareA, bareB, bermB);
         // The chipped edge is in the paint itself. These loose pieces are the
         // only debris that stand above it. Avoid tiny coplanar decorative fans.
-        if (active && r() < (broken ? 0.63 : loose ? 0.41 : 0.11)) {
+        if (active && r() < (broken ? 0.63 : loose ? 0.41 : surfacePass && world.climate === 'rain' ? 0.39 : 0.11)) {
           const t = 0.13 + 0.74 * r();
           chip(g, at, r, mix(u, v, t) - side * (0.23 + r() * 0.47), t, 0.09 + 0.14 * r(), c);
         }
@@ -293,7 +355,7 @@ export function paving(
       }
     }
   }
-  roadside(g, line, seed + 72 * index, minor, pavingStyle, op?.height);
+  roadside(g, line, seed + 72 * index, minor, pavingStyle, op?.height, edge);
 }
 
 /** The posts along the footpaths. Feet have worn the ground itself (`ecology.ts`), so nothing is laid over it. */

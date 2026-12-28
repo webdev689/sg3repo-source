@@ -12,6 +12,11 @@ export function shining(colour: number) {
   return colour | (FINISH.light << 24);
 }
 
+// These surfaces need their own grain instead of plate seams and bolts.
+export const woven = (colour: Colour) => finished(colour, FINISH.cloth);
+export const moulded = (colour: Colour) => finished(colour, FINISH.polymer);
+export const castConcrete = (colour: Colour) => finished(colour, FINISH.concrete);
+
 /** Rock is drawn in the beds and joints of the land's own cliffs. */
 export const stony = (colour: Colour) => finished(colour, FINISH.stone);
 const finished = (colour: Colour, finish: number) =>

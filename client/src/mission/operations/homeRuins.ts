@@ -69,7 +69,7 @@ export function razedKit(c: Colony, lot: Lot, stage: Stage, after: (raw: Raw) =>
       ? 0
       : high(x, z);
   return colony(
-    insetKit(c, lot.x, lot.z, lot.spin, seed, 0, (raw) => dark(razed(left)(after(raw)))),
+    insetKit(c, lot.x, lot.z, lot.spin, seed, lot.rise, (raw) => dark(razed(left)(after(raw)))),
     c.terrain,
   );
 }
@@ -89,7 +89,7 @@ export function lotDown(
   const crown = stage === 1 ? tornHeight(lot) : 0;
   paint(razedKit(c, lot, stage, after), lot, stage);
 
-  const at = colony(insetKit(c, lot.x, lot.z, lot.spin, seed, 0, after), c.terrain);
+  const at = colony(insetKit(c, lot.x, lot.z, lot.spin, seed, lot.rise, after), c.terrain);
   const wall = tone(c.wallTint, 0x3a3634, 0.45),
     soot = tone(c.wallTint, 0x1c1a19, 0.72),
     tones = [wall, char, c.paint, frame, wall, rust];

@@ -1,15 +1,17 @@
+import { tileProfile } from './roadFilm.ts';
 // The Hollow Orbit's world renderer over WebGPU, drawing what ChatGPT's `src/render.js` draws, the way it draws it:
 // shapes built on the CPU between `begin` and `end`, cached batches built once and drawn on each frame that names
 // them. `end` draws all that is solid, nothing of it covered by the sky, which comes after; then what blends with
 // what is behind it: every batch's sprites and contact marks, vehicles' glass, and last the glows, added without depth
-// writes. Uniforms are written once, at `end`, so the last `light` of a frame lights all of it, as the reference's do.
+// writes. Uniforms are written once, at `end`, after the scene has offered its lights for the single lamp.
 import { actorDepth, actorSampler } from '../../gpu/actorShadow.ts';
 import { castPipeline, CONTACT_BLEND, shadowLayout } from '../../gpu/missionShadow.ts';
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { timing, unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
-import { focuser } from './focus.ts';
+import { Flash } from './flash.ts';
+import { focuser, visibleHeat } from './focus.ts';
 import type { Camera, FieldG, Overhead, Picture, Point } from './g.ts';
 import { modelFleet, POSE, POSE_FLOATS } from './modelFleet.ts';
 import { overhead } from './overhead.ts';
@@ -37,6 +39,7 @@ import {
   zoom,
 } from './geometry.ts';
 import { columns, gradeKey, rows } from './foliage.ts';
+import { SkyFrame } from './skyFrame.ts';
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
@@ -288,7 +291,10 @@ export async function renderer(
       })
     : undefined;
 
+  const skyState = new SkyFrame();
+  const flash = new Flash();
   const g: FieldG = {
+    spill: flash.spill,
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
     ...(strikes && { strikes }),
     begin(c: Camera, out: boolean) {
@@ -297,20 +303,14 @@ export async function renderer(
       list = [];
       casters = [];
       b = bucket();
-      uniforms[AT.flashRange] = 0;
-      uniforms[AT.skyTime] = c.skyTime || 0;
-      uniforms[AT.steadyLeaves] = Number(!!c.steadyLeaves);
-      uniforms[AT.gallery] = c.gallery ? 1 : 0;
+      flash.begin(uniforms);
+      skyState.write(uniforms, c, out);
       if (sunlight) uniforms.set(lightWindow(c), AT.sunX);
       m = basis(c);
       uniforms.set(m.R, AT.R);
       uniforms.set(m.U, AT.U);
       uniforms.set(m.F, AT.F);
       uniforms.set([c.x, c.y, c.z, m.scale], AT.eye);
-      uniforms[AT.farZ] = out ? 680 : 36;
-      uniforms[AT.day] = out ? 1 : 0;
-      uniforms.set(rgb(out ? '#dac19b' : '#1c2830'), AT.haze);
-      uniforms.set(rgb(out ? '#44555f' : '#111822'), AT.zenith);
       const air = c.atmosphere;
       // Do not leave hundreds of unseen cells resident after switching worlds, nor what stood on them.
       // Keep the cache when changing orders or using the lower gallery.
@@ -318,31 +318,14 @@ export async function renderer(
         forget();
         lastTerrain = air.terrainKey;
       }
-      uniforms[AT.front] = air?.front ?? -1;
-      if (air) {
-        uniforms.set(rgb(air.haze), AT.haze);
-        uniforms.set(rgb(air.zenith), AT.zenith);
-        uniforms.set(rgb(air.water), AT.water);
-        uniforms[AT.farZ] = air.visibility;
-        uniforms.set(air.weather?.wave ?? [1, 0, 0], AT.wave);
-        uniforms[AT.climate] = air.weather?.climate ?? 0;
-        uniforms[AT.lightning] = air.weather?.lightning ?? 0;
-        uniforms[AT.holdWeather] = air.weather && !air.weather.fixed ? 0 : 1;
-        for (const i of [0, 1]) {
-          const moon = air.moons[i];
-          const j = i ? AT.second : AT.first;
-          uniforms.set(moon?.direction ?? [0, 0, 0], j);
-          uniforms[j + 3] = moon ? Math.sin(moon.radius) : 0;
-          uniforms.set(moon ? [moon.seed & 65535, moon.seed >>> 16, 0] : [0, 0, 0], i ? AT.seedB : AT.seedA);
-        }
-      }
       uniforms[AT.height] = screen.height;
       [uniforms[AT.zoomX], uniforms[AT.zoomY]] = zoom(screen.width, screen.height);
       strikes?.see(c, m, 2 / (screen.height * m.scale * uniforms[AT.zoomY]!));
     },
     viewport: () => [screen.width, screen.height],
     project: (x, y, z) => project(g.cam, m, x, y, z, screen.width, screen.height),
-    light(x, y, z, color, energy, range) {
+    light(x, y, z, color, energy, range, kind) {
+      if (kind) return flash.offer(g.cam, m.F, x, y, z, color, energy, range, kind);
       const [red, green, blue] = rgb(color);
       uniforms.set([x, y, z], AT.flashPoint);
       uniforms.set([red * energy, green * energy, blue * energy], AT.flashTint);
@@ -378,15 +361,16 @@ export async function renderer(
     ground: (...corners) => ground(b.plain, ...corners),
     box: (...shape) => box(b.plain, ...shape),
     rod: (p, q, r, c, sides) => rod(b.plain, p, q, r, c, roundly(r, sides)),
-    tile: (c, p, q, r, s, uv) => sheet(group(b.tile, c), p, q, r, s, WHITE, uv),
-    sprite(c, x, y, z, w, h, deck, sway, went) {
+    tile: (c, p, q, r, s, uv) => sheet(group(b.tile, c), p, q, r, s, tileProfile(c) ?? WHITE, uv),
+    sprite(c, x, y, z, w, h, deck, sway, went, heat = 0) {
       // Foliage has neither an eye-ray adjustment nor a strike body. Use those two fields for tint and
       // a one-based cell number instead. Zero is a whole picture from the original herbarium.
       const leaves = typeof sway === 'object' ? sway : undefined;
       const cell = leaves?.cell === undefined ? 0 : leaves.cell + 1;
       if (cell) beds.add(c);
       const size: Rgb = sway ? [leaves?.mirror ? -w : w, -h, leaves?.tint ?? 0xffffff] : [w, h, 1];
-      const slot = sway ? cell : went && strikes?.went(went);
+      // Only whole integer slots preserve both UV edges through floor in the shader.
+      const slot = sway ? cell : went ? strikes?.went(went) : 0 - Math.round(255 * Math.min(1, Math.max(0, heat)));
       billboard(group(b.sprite, c), [x, y, z], size, g.cam, deck, slot, leaves ? gradeKey(leaves.dx, leaves.dz) : 0);
     },
     casts: !!caster,
@@ -435,7 +419,11 @@ export async function renderer(
     glow: (...shape) => glow(b.glow, m, ...shape),
     overhead: (ships) => void (aloft = ships),
     end() {
-      uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
+      flash.finish(uniforms, g.cam, m.F);
+      const strata = g.cam.atmosphere?.strata;
+      uniforms.set(g.cam.vault ?? strata ?? [-1, 0, 0], AT.vault);
+      if (!g.cam.vault && strata && flash.blast) uniforms[AT.vault] = strata[0] - 0x800000;
+      if (uniforms[AT.day] === 0) uniforms[AT.climate] = Number(!!g.cam.drill);
       list.push(finish(b, false));
       const cast = ({ pieces }: Batch) => pieces.flatMap(({ specs }) => specs.filter(({ mode }) => mode === 7));
       const active = !!caster && !!shadow && list.some((batch) => cast(batch).length > 0);
@@ -455,7 +443,7 @@ export async function renderer(
         samples = device.createTexture({ size, format, sampleCount: SAMPLES, usage: TEXTURE_USAGE.renderAttachment });
       }
       const { glass } = g.cam;
-      const hot = strikes?.hot();
+      const hot = visibleHeat(g, screen, strikes?.hot());
       const encoder = device.createCommandEncoder();
       sunlight?.bake(encoder, g.cam, frameGroup, casters, useTex);
       if (active) {
@@ -544,7 +532,7 @@ export async function renderer(
       faces(seen, 5);
       strikes?.over(pass);
       pass.end();
-      if (glass || hot) focus.draw(encoder, screen, glass, hot);
+      if (glass || hot) focus.draw(encoder, screen, g, hot);
       device.queue.submit(copies ? [copies.finish(), encoder.finish()] : [encoder.finish()]);
       copies = null;
       if (++frames % UNDRAWN_MOST !== 0) return;
@@ -562,6 +550,7 @@ export async function renderer(
       for (const held of [depth, samples, dynamic]) held?.destroy();
       depth = samples = dynamic = spare = null;
       focus.release();
+      skyState.reset();
       for (const { texture } of textures.values()) texture.destroy();
       textures.clear();
       fleet.prune(Infinity);

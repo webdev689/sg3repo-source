@@ -3,7 +3,24 @@
 import type { G, Point } from '../render/g.ts';
 import { abyss, brass, plate, verdigris } from './insignia.ts';
 import type { P3 } from './kit.ts';
-import { TAU, black, cold, copper, cos, dark, edge, floor, iron, min, mix, seed, sin, tint, warm } from './kit.ts';
+import {
+  TAU,
+  black,
+  cold,
+  copper,
+  cos,
+  dark,
+  edge,
+  floor,
+  iron,
+  min,
+  mix,
+  reflected,
+  seed,
+  sin,
+  tint,
+  warm,
+} from './kit.ts';
 import { skin } from './skins.ts';
 
 // Y-up. Burst ribs on the wall never enter the safe width. The cross section
@@ -53,7 +70,7 @@ export function arc(g: G, w: number, h: number, z: number, d: number, q: number,
       for (let k = 0; k < 2; k++) {
         g.box(x, 0.92 + k * 0.09, z, 0.12, 0.052, d * 1.88, k ? black : verdigris);
       }
-      g.box(x, h - (w > 5 ? 3 : 1.65), z, 0.11, 0.74, d * 1.8, black);
+      g.box(x, h - (w > 5 ? 3 : 1.65), z, 0.11, 0.74, d * 1.8, reflected(black, cold, 0.23));
       g.box(x - s * 0.071, h - (w > 5 ? 3 : 1.65), z, 0.045, 0.56, d * 1.4, cold);
     }
   }
@@ -107,13 +124,15 @@ export function shell(g: G, w: number, h: number, a: number, b: number): void {
     g.box(0.69 * s, h - 0.08, mid, 0.16, 0.19, len, black);
     g.box(0.69 * s, h - 0.15, mid, 0.08, 0.08, len, edge);
     for (let z = a + 1; z < b; z += 4) {
-      g.box(s * 1.54, 0.017, z, 0.14, 0.018, 0.28, brass);
-      g.box(s * 1.54, 0.032, z, 0.08, 0.019, 0.17, r() > 0.24 ? warm : iron);
+      const lit = r() > 0.24;
+      g.box(s * 1.54, 0.017, z, 0.14, 0.018, 0.28, lit ? reflected(brass, warm, 0.26) : brass);
+      g.box(s * 1.54, 0.032, z, 0.08, 0.019, 0.17, lit ? warm : iron);
       const x = s * (w - 0.14);
       g.box(x, v, z, 0.14, 0.1, 1.72, r() > 0.3 ? verdigris : dark);
       if (!large && r() < 0.78) {
-        g.box(0.42 * s, h - 0.11, z, 0.29, 0.15, 1.29, dark);
-        g.box(0.42 * s, h - 0.19, z, 0.14, 0.03, 1.18, r() > 0.24 ? '#93b7bd' : dark);
+        const lens = r() > 0.24 ? '#93b7bd' : dark;
+        g.box(0.42 * s, h - 0.11, z, 0.29, 0.15, 1.29, lens === dark ? dark : reflected(dark, lens, 0.28));
+        g.box(0.42 * s, h - 0.19, z, 0.14, 0.03, 1.18, lens);
       }
     }
   }

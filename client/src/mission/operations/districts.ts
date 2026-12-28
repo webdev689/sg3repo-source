@@ -1,4 +1,5 @@
-import { distance, random, gridOf, type XZ } from './land.ts';
+import { band, distance, random, gridOf, type XZ } from './land.ts';
+import { surveyOffset } from './watershed.ts';
 import type { Operation, Station } from './layout.ts';
 import { gapTo, type Region, type Landmark } from './regions.ts';
 import type { G, Point } from '../render/g.ts';
@@ -36,14 +37,24 @@ export function zones(op: Region) {
   const sick = op.sites.find((h) => h.kind === 'siphon')!;
   const f = Math.sin(farm.angle),
     c = Math.cos(farm.angle);
-  for (let j = 0; j < count; j++)
+  const { survey, n } = op.land;
+  const patch = band(n, count, 131, 982),
+    shade = band(n, count, 222, 641);
+  for (let j = 0; j < count; j++) {
+    const z = 4 * j - extent,
+      patches = patch(z),
+      shadows = shade(z),
+      offset = survey ? surveyOffset(survey, count, j) : 0;
     for (let i = 0; i < count; i++) {
       const x = 4 * i - extent,
-        z = 4 * j - extent,
         k = i + count * j,
         y = op.heights[k]!,
-        t = op.land.n(x, z, 131, 982);
-      const moisture = op.land.n(x, z, 222, 641) * 0.6 + 0.4 * t;
+        t = patches[i]!;
+      // The same catchment that fed the trees before grading determines where the
+      // meadow survives. A little local variation breaks the stands up along a bank.
+      const shelter = shadows[i]! * 0.6 + 0.4 * t,
+        roots = survey ? survey.soil[k + offset]! : (op.land.habitat?.(x, z) ?? shelter),
+        moisture = mix(shelter, roots, 0.58);
       const slope =
         Math.abs(op.heights[k + (i < count - 1 ? 1 : -1)]! - y) +
         Math.abs(op.heights[k + (j < count - 1 ? count : -count)]! - y);
@@ -69,15 +80,16 @@ export function zones(op: Region) {
         if (y < 19 && moisture > 0.35) code = 1;
         else if (moisture > 0.455 && y < 93) code = 2;
         else if (y > 72 && moisture > 0.4) code = 11;
-      } else if (terrain === 'desert') code = moisture > 0.51 ? 10 : 0;
+      } else if (terrain === 'desert') code = shelter > 0.51 && roots < 0.33 ? 10 : 0;
       else if (terrain === 'cinder') code = t > 0.61 ? 9 : 12;
-      else if (terrain === 'frost') code = t > 0.5 ? 11 : 3;
+      else if (terrain === 'frost') code = moisture > 0.42 ? 11 : 3;
       else if (terrain === 'crystal') code = t > 0.57 ? 13 : 0;
       // What grows on a storm planet keeps to the hollows, out of the wind.
-      else if (terrain === 'storm') code = moisture > 0.56 && y < 48 ? 11 : t > 0.5 ? 14 : 3;
+      else if (terrain === 'storm') code = moisture > 0.51 && y < 48 ? 11 : t > 0.5 ? 14 : 3;
       if (op.reserved[k]) code = 6;
       result[k] = code;
     }
+  }
   return result;
 }
 export function coverAt(op: Operation, mask: Uint8Array, x: number, z: number) {
@@ -228,20 +240,22 @@ export function gateposts(g: G, op: Region, h: Landmark) {
 /** How high the rock over a tunnel reaches at one of its stations, and how far out from its middle it comes down. */
 export const crown = (passage: readonly Station[], j: number) => 10 + Math.min(j, passage.length - 1 - j) * 0.69;
 export const burrow = { wall: 8, brow: 5, foot: 25, root: -2 } as const;
+/** A station's transverse section is shared by its incoming and outgoing panels.
+ * Both the drawn shell and its solids use this tangent through the bend. */
+export function tunnelPoint(passage: readonly Station[], j: number, v: number, h: number): Point {
+  const a = passage[j - 1] ?? passage[j]!,
+    b = passage[j + 1] ?? passage[j]!,
+    p = passage[j]!,
+    d = distance(a, b);
+  return [p.x + (v * (b.z - a.z)) / d, p.y + h, p.z - (v * (b.x - a.x)) / d];
+}
 export function snowShed(g: G, passage: Station[]) {
   // Rockfall tunnel. The inner arch and broken stone cap are one structure
   // draped over the real carriageway. Both mouths remain open.
   for (let i = 1; i < passage.length; i++) {
-    const at = (j: number, v: number, h: number): Point => {
-      const a = passage[j - 1] ?? passage[j]!,
-        b = passage[j + 1] ?? passage[j]!,
-        p = passage[j]!,
-        d = distance(a, b);
-      return [p.x + (v * (b.z - a.z)) / d, p.y + h, p.z - (v * (b.x - a.x)) / d];
-    };
     for (const side of [-1, 1]) {
-      const p = (u: number, h: number) => at(i, side * u, h),
-        q = (u: number, h: number) => at(i - 1, side * u, h);
+      const p = (u: number, h: number) => tunnelPoint(passage, i, side * u, h),
+        q = (u: number, h: number) => tunnelPoint(passage, i - 1, side * u, h);
       const top = crown(passage, i),
         prev = crown(passage, i - 1);
       // A painted band belongs to the lining. Split the face at both edges

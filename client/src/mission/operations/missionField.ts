@@ -3,7 +3,9 @@ import type { MissionState } from '../../rules/mission.ts';
 import type { LandState } from '../../rules/operation.ts';
 import type { FieldG } from '../render/g.ts';
 import type { Profile } from '../run.ts';
-import type { Field } from '../scene/frame.ts';
+import { prefs, type Field } from '../scene/frame.ts';
+import { fieldPace } from '../fieldPace.ts';
+import type { TraceFeed } from './surfaceTraces.ts';
 import { deckOver } from './decks.ts';
 import { paintField, tone } from './ecology.ts';
 import { FieldWear, sameCut, type Cut } from './fieldDamage.ts';
@@ -79,7 +81,12 @@ export class MissionField implements Field {
   }
 
   /** The ground as `run` has it now. */
-  follow({ land, craters = [], t }: Pick<MissionState, 'land' | 'craters' | 't'>) {
+  follow(state: Pick<MissionState, 'land' | 'craters' | 't'> & TraceFeed) {
+    this.changes(state);
+    this.wear.traces.follow(state, state.t);
+  }
+
+  private changes({ land, craters = [], t }: Pick<MissionState, 'land' | 'craters' | 't'>) {
     if (!land) return;
     const { parts, buildings = [] } = land;
     if (
@@ -105,6 +112,17 @@ export class MissionField implements Field {
   }
 
   draw(...[cam, t, steady, also]: Parameters<Field['draw']>) {
-    this.scene(this.g, cam, t, undefined, undefined, false, t, steady, also);
+    this.wear.traces.blood = prefs?.blood !== false;
+    this.scene(
+      this.g,
+      { ...cam, visualTier: cam.visualTier ?? fieldPace.tier },
+      t,
+      undefined,
+      undefined,
+      false,
+      t,
+      steady,
+      also,
+    );
   }
 }

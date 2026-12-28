@@ -8,6 +8,7 @@ import { tone } from './ecology.ts';
 import { hash, walls } from './facades.ts';
 import type { Room } from './interiors.ts';
 import { bone, coal, frame, lamp, rust, shining, signal, steel, trim, yellow } from './siteKit.ts';
+import type { roomLight } from './roomLight.ts';
 import type { Floor } from './storeys.ts';
 
 const amber = shining(0xff8136);
@@ -51,6 +52,7 @@ export function seams(
   flight: Solid | undefined,
   i: number,
   lit: boolean,
+  lights?: ReturnType<typeof roomLight>,
 ) {
   const { box } = c;
   const { w, d, z, seed, use, height } = room;
@@ -103,16 +105,19 @@ export function seams(
     for (let j = 0; j < count; j++) {
       const pos = span * ((j + 0.5) / count - 0.5);
       const alive = hash(seed, 570 + i, Math.round(x * 100), j) > (lit ? 0.12 : 0.74);
-      element(pos, drop * 0.56, 0, length, 0.08, 0.37, steel);
-      element(
-        pos,
-        drop * 0.56 + 0.05,
-        0,
-        length - 0.18,
-        0.035,
-        0.19,
-        alive ? (lit ? (bonded ? lamp : cold) : amber) : coal,
-      );
+      const lens = lit ? (bonded ? lamp : cold) : amber;
+      const y = drop * 0.56 + 0.05;
+      if (alive)
+        lights?.strip(
+          wide ? x + pos : x,
+          height - y,
+          wide ? v : v + pos,
+          wide ? length - 0.18 : 0.19,
+          wide ? 0.19 : length - 0.18,
+          lens,
+        );
+      element(pos, drop * 0.56, 0, length, 0.08, 0.37, alive ? tone(0x38444b, lens, 0.23) : steel);
+      element(pos, y, 0, length - 0.18, 0.035, 0.19, alive ? lens : coal);
     }
     if (industrial && Math.min(width, deep) > 2.7) {
       element(0, drop * 0.42, -0.51, span, 0.08, 0.12, trim);

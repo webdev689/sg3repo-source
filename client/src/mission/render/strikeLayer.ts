@@ -1,3 +1,4 @@
+import { smokeTiles } from './smokeTiles.ts';
 // The strikes on the GPU: the batches of cards their picture is made of each frame, the uniform and the scars the
 // ground reads, and the player's vessel in the sky. `ordnance/` fills them; nothing is drawn in a frame that gave
 // nothing.
@@ -127,6 +128,7 @@ export async function strikeLayer(
     entries: [
       { binding: 0, visibility: both, buffer: {} },
       { binding: 1, visibility: SHADER_STAGE.fragment, texture: { sampleType: 'unfilterable-float' } },
+      { binding: 2, visibility: SHADER_STAGE.fragment, texture: {} },
     ],
   });
   const hullLayout = device.createBindGroupLayout({
@@ -197,6 +199,12 @@ export async function strikeLayer(
     usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
   });
   const scars = new Float32Array(SCAR_SIDE * SCAR_SIDE * 2);
+  const smoke = device.createTexture({
+    size: [128, 32],
+    format: 'r8unorm',
+    usage: TEXTURE_USAGE.textureBinding | TEXTURE_USAGE.copyDestination,
+  });
+  device.queue.writeTexture({ texture: smoke }, smokeTiles(), { bytesPerRow: 128 }, [128, 32]);
   const scarred = device.createTexture({
     size: [SCAR_SIDE, SCAR_SIDE],
     format: 'rg32float',
@@ -207,6 +215,7 @@ export async function strikeLayer(
     entries: [
       { binding: 0, resource: { buffer: uniforms } },
       { binding: 1, resource: scarred.createView() },
+      { binding: 2, resource: smoke.createView() },
     ],
   });
   const batches = [

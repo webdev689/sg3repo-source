@@ -40,11 +40,20 @@ export interface Spec {
 
 /** What a plain face is made of, for the field shader alone: a number colour's top byte. Other scenes draw every
  *  finish alike. */
-export const FINISH = { glass: 1, light: 2, ground: 3, crystal: 4, stone: 5 } as const;
+export const FINISH = {
+  glass: 1,
+  light: 2,
+  ground: 3,
+  crystal: 4,
+  stone: 5,
+  concrete: 6,
+  cloth: 7,
+  polymer: 8,
+} as const;
 
 /** Where the texture coordinates of a plain box's faces begin, over every finish, and how finely each side's length
  *  is told in them: this many steps to a doubling, from a centimetre up. */
-export const WORKED = { from: 8, steps: 32 } as const;
+export const WORKED = { from: 10, steps: 32 } as const;
 
 /** Where those round a drum begin, for one that stands and one that lies: a whole number to each plate of it, which is
  *  about this many metres wide. */
@@ -317,16 +326,18 @@ function faceLight(p: Point, q: Point, r: Point, color: Colour): Rgb {
 
 /** Where a side `long` metres long begins in the coordinates: two apart for each length, and its face runs from half
  *  to one and a half over that, so that no sample beside an edge reads another length. */
-const sided = (long: number) =>
-  WORKED.from + 0.5 + 2 * Math.max(0, Math.round(WORKED.steps * Math.log2(Math.abs(long) * 100 + 0.01)));
+const sideCode = (long: number) => Math.max(0, Math.round(WORKED.steps * Math.log2(Math.abs(long) * 100 + 0.01)));
+const sided = (long: number) => WORKED.from + 0.5 + 2 * sideCode(long);
 
 /** A triangle of open ground. Its corners bring their own light and slope, so the shader runs both across the seams. */
 export function ground(out: number[], p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void {
   // The finish has room either side of its number for how squarely the corner faces the sun.
   const lit = ({ sun }: Soil) => FINISH.ground - 0.4 + 0.8 * sun;
-  v(out, p, a.light, lit(a), a.slope);
-  v(out, q, b.light, lit(b), b.slope);
-  v(out, r, c.light, lit(c), c.slope);
+  // Recover the original signed slope in the vertex shader before interpolation.
+  const bed = (s: Soil) => s.slope + (s.puddle ? 4 * Math.round(255 * s.puddle) : 0);
+  v(out, p, a.light, lit(a), bed(a));
+  v(out, q, b.light, lit(b), bed(b));
+  v(out, r, c.light, lit(c), bed(c));
 }
 
 /** The box's six faces, as corner indices: bit 0 is +x, bit 1 +y, bit 2 +z. Then which of its lengths each runs along
@@ -372,10 +383,25 @@ export function box(
   }
   // A plain box tells each pixel where on its face it is, and how large that face is, so the field shader can work
   // its edges.
-  const plain = typeof c !== 'number' || c >>> 24 === 0,
-    long = plain ? [sided(w), sided(h), sided(d)] : [];
+  const finish = typeof c === 'number' ? c >>> 24 : 0,
+    plain = finish === 0,
+    pour = finish === FINISH.concrete,
+    long = plain ? [sided(w), sided(h), sided(d)] : pour ? [sideCode(w), sideCode(h), sideCode(d)] : [];
   for (const [i, j, k, l, along, up] of SIDES) {
     const [p, q, r, s] = [a[i]!, a[j]!, a[k]!, a[l]!];
+    if (pour) {
+      // Preserve the concrete finish tag. Pack both 11-bit lengths and two corner
+      // bits into the spare coordinate, decoded in world_vertex before interpolation.
+      const lit = faceLight(p, q, r, c);
+      const base = (long[along]! + 2048 * long[up]!) * 4;
+      v(out, p, lit, finish, base);
+      v(out, q, lit, finish, base + 1);
+      v(out, r, lit, finish, base + 3);
+      v(out, r, lit, finish, base + 3);
+      v(out, s, lit, finish, base + 2);
+      v(out, p, lit, finish, base);
+      continue;
+    }
     if (!plain) {
       face(out, p, q, r, s, c);
       continue;

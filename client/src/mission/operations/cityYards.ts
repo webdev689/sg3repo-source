@@ -22,9 +22,22 @@ import { dispatchFloors } from './storeys.ts';
 import { char, colony, type Colony } from './colony.ts';
 import { tone } from './ecology.ts';
 import { hash, walls, type Level, type Look } from './facades.ts';
-import { insetKit, bone, coal, frame, lamp, orange, rust, steel, trim, yellow, glazed } from './siteKit.ts';
+import {
+  castConcrete,
+  insetKit,
+  bone,
+  coal,
+  frame,
+  lamp,
+  orange,
+  rust,
+  steel,
+  trim,
+  yellow,
+  glazed,
+} from './siteKit.ts';
 
-export const concrete = 0x85867d;
+export const concrete = castConcrete(0x85867d);
 
 const boxes = [0x8d4a33, 0x3c6163, 0xb08c4b, 0x556052, 0x7b8482, 0x6b3f3c];
 /** One freight box with its ribs and doors. */

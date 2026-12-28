@@ -2,6 +2,7 @@
 // Heights are shaded from the north-west and lined every ten metres. Ground nobody can stand on is told by its pattern
 // as well as its color: mountainsides are hatched, and water is ruled.
 import { standsWhole, type FieldPart } from './fieldDamage.ts';
+import { isHighway } from './highways.ts';
 import { pitch, type Samples } from './missionGround.ts';
 
 /** Pixels to a sample, each way. */
@@ -80,8 +81,11 @@ export function chartPixels(ground: Samples, within: Within): { side: number; pi
       for (let n = 0; n < 3; n++) pixels[id * 4 + n] = ink[n]! * light;
       pixels[id * 4 + 3] = 255;
     }
-  // Roads over the ground, as wide as they are.
-  for (const { line, minor } of region.roads)
+  // Paint the through road last. A bright contour must not show through the carriageway.
+  const roads = region.roads.toSorted((a, b) => Number(isHighway(region, a)) - Number(isHighway(region, b)));
+  for (const road of roads) {
+    const { line, minor } = road,
+      arterial = isHighway(region, road);
     for (let n = 1; n < line.length; n++) {
       const [a, b] = [line[n - 1]!, line[n]!],
         steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z));
@@ -92,17 +96,18 @@ export function chartPixels(ground: Samples, within: Within): { side: number; pi
           Math.round(((x - ground.west) * fine) / pitch),
           Math.round(((z - ground.north) * fine) / pitch),
         ];
-        const wide = minor ? 2 : 3;
+        const wide = minor ? 2 : arterial && !(a.bridge || b.bridge) ? 4 : 3;
         for (let j = -wide; j <= wide; j++)
           for (let i = -wide; i <= wide; i++) {
             const [p, q] = [u + i, v + j];
             if (Math.min(p, q) < 0 || Math.max(p, q) >= side || i * i + j * j > wide * wide || inside(p, q) < 2)
               continue;
             const id = (q * side + p) * 4;
-            for (let m = 0; m < 3; m++) pixels[id + m] = way[m]!;
+            for (let m = 0; m < 3; m++) pixels[id + m] = way[m]! + (arterial ? 38 : 0);
           }
       }
     }
+  }
   return { side, pixels };
 }
 

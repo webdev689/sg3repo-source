@@ -9,6 +9,7 @@ import { backdrop, gentle, groundTile, paintField, soil } from './ecology.ts';
 import { gridOf, step } from './land.ts';
 import { landing } from './landings.ts';
 import { outcrops } from './outcrops.ts';
+import { backdropAxis } from './outerLand.ts';
 import { provinces } from './provinces.ts';
 import { generateRegion, type Region } from './regions.ts';
 
@@ -47,7 +48,9 @@ function mesh(op: Region, paint: ReturnType<typeof paintField>, i: number, j: nu
     },
   };
   withFieldSeed(op.seed + 19391 * id, () => {
-    groundTile(g as FieldG, op, paint, i * size, j * size, size, distant);
+    // Hold the foot mesh constant while swapping the vegetation and rock detail.
+    // The next test exercises the finer mesh against a coarse neighbour.
+    groundTile(g as FieldG, op, paint, i * size, j * size, size, distant, undefined, false);
     outcrops(g as FieldG, op, paint.wear, i * span - extent, j * span - extent, span, id, distant);
   });
   return { solid, rock, canopy, small };
@@ -92,6 +95,7 @@ test('switching tile detail retains terrain, contact shade, outcrops, crystal se
 test('adjacent high pass tiles retain every shared boundary vertex at opposite detail levels', () => {
   const op = generateRegion(provinces[1], 1041),
     paint = paintField(op);
+  let centres = 0;
   const edge = (i: number, far: boolean) => {
     const seen = new Set<number>();
     const g: Pick<FieldG, 'ground' | 'tri' | 'quad' | 'rod' | 'sprite'> = {
@@ -99,6 +103,11 @@ test('adjacent high pass tiles retain every shared boundary vertex at opposite d
       ground(a, b, c) {
         for (const [x, y, z] of [a, b, c]) {
           if (x === 0 && Number.isInteger(z / 4) && y === op.height(x, z)) seen.add(z);
+          if (!Number.isInteger(x / step) || !Number.isInteger(z / step)) {
+            assert.ok(!far && Number.isInteger(x / step + 0.5) && Number.isInteger(z / step + 0.5));
+            assert.ok(Math.abs(y - op.height(x, z)) < 1e-6, 'the raised centre is where the player stands');
+            centres++;
+          }
         }
       },
       rod() {},
@@ -111,6 +120,7 @@ test('adjacent high pass tiles retain every shared boundary vertex at opposite d
   const line = Array.from({ length: 33 }, (_, i) => i * step);
   assert.deepEqual(edge(224, false), line);
   assert.deepEqual(edge(256, true), line);
+  assert.ok(centres > 0 && centres % 4 === 0, 'each lifted cell is a four-triangle fan');
 });
 
 test('the land past the edge meets the survey and the collision surface, with one sheet over each low cell', () => {
@@ -141,7 +151,18 @@ test('the land past the edge meets the survey and the collision surface, with on
         }
     },
   };
-  backdrop(batch as FieldG, op, paintField(op));
+  const sampled = new Set<string>();
+  const raw = (x: number, z: number) => {
+    const key = x + '/' + z;
+    assert.ok(!sampled.has(key), 'repeated exterior height sample at ' + key);
+    sampled.add(key);
+    return op.raw(x, z);
+  };
+  backdrop(batch as FieldG, { ...op, raw }, paintField(op));
+  // No additional probes between the 32 m vertices just to estimate a normal.
+  const axis = backdropAxis(radius),
+    interior = axis.filter((t) => Math.abs(t) <= radius).length;
+  assert.equal(sampled.size, axis.length ** 2 - interior ** 2);
   assert.ok(wet.size > 400);
   assert.ok(faces < 40000, String(faces));
   for (const x of [radius + 16, radius + 256]) {
@@ -174,6 +195,7 @@ test('neighbouring triangles agree on the light and slope of every corner they s
         const key = [at[0], at[2]].join('/'),
           value = JSON.stringify(own),
           known = seen.get(key);
+        assert.ok((own.puddle ?? 0) >= 0 && (own.puddle ?? 0) <= 1, value);
         assert.ok(own.slope >= -1 && own.slope <= 1 && own.light.every((v) => v >= 0 && v < 1.4), value);
         if (known) {
           assert.equal(value, known, key);
@@ -213,33 +235,38 @@ test('the ground of each kind of planet, and what blasts leave of it, looks as i
     { x: 300, z: 38, radius: 2.6, depth: 0.36 },
   ];
   // The marks of the whole region's colours, then of one tile with the blasts in it.
+  // R3 weathered rock and runoff change the colour field and the raised centres beneath the cuts.
   const looks = {
-    'juniper/sower-fen': '0e1100b5f1b74011 fbd487b3cca486ad',
-    'tern/chain-ridge': 'c7453a978e0674a8 2ae2ddbb4ffd7e41',
-    'rusk/last-bore': '294edd5b676cfd3b c5c43a9088b9d859',
-    'nacre/breakwater': 'afdcc3f874283c9a aa7f320981ae056e',
-    'brindle/canvas-road': '17b0ffa1fec303b6 1dc8fa55c7300303',
-    'castor/rotor-beach': 'ebad1dcbc0022d4c 9dd33561e104f33c',
-    'thorn/needle-field': 'c6ede6be1658d0fa 998255ea42812edb',
+    'juniper/sower-fen': 'add6bd5d2ea7b95a 0d3e90ec7593c077',
+    'tern/chain-ridge': 'fc2ad468cf0fae1b 036b2567daf5284d',
+    'rusk/last-bore': 'fabe83bd7f89bb5f 0712e19bb1c1eb9b',
+    'nacre/breakwater': 'c08f94d38d8c193f aeabf4a1a8632fd5',
+    'brindle/canvas-road': 'c0c1b077883099ca 675806fc999b38f2',
+    'castor/rotor-beach': '700809e22c569a8b 9534be68462fa537',
+    'thorn/needle-field': 'a0444a7c0f1487fe 206879a196af5891',
   };
   const seen = Object.keys(looks).map((at) => {
     const { province, seed, shape } = landing(at)!,
       op = generateRegion(province, seed, shape),
-      { albedo, wear, mask } = paintField(op),
+      { albedo, wear, mask, puddle } = paintField(op),
       corners: number[] = [];
     const g: Pick<FieldG, 'ground' | 'tri' | 'quad' | 'rod' | 'sprite'> = {
       ground(p, q, r, a, b, c) {
         corners.push(...p, ...q, ...r);
-        for (const { light, slope, sun } of [a, b, c]) corners.push(...light, slope, sun);
+        for (const { light, slope, sun, puddle } of [a, b, c]) corners.push(...light, slope, sun, puddle ?? 0);
       },
       tri() {},
       rod() {},
       quad() {},
       sprite() {},
     };
-    withFieldSeed(1, () => groundTile(g as FieldG, op, { albedo, wear, mask }, 256, 256, 32, false, pits));
-    assert.ok(corners.length > 24 * 2000, at);
-    return [at, mark(albedo, wear, mask) + ' ' + mark(new Float64Array(corners))];
+    withFieldSeed(1, () => groundTile(g as FieldG, op, { albedo, wear, mask, puddle }, 256, 256, 32, false, pits));
+    assert.ok(corners.length > 27 * 2000, at);
+    assert.ok(
+      puddle.some((v) => v > 128),
+      at,
+    );
+    return [at, mark(albedo, wear, mask, puddle) + ' ' + mark(new Float64Array(corners))];
   });
   assert.deepEqual(Object.fromEntries(seen), looks);
 });

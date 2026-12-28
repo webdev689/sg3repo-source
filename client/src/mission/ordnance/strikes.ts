@@ -102,6 +102,7 @@ export class Strikes {
 
   /** Draws the frame. The layer already holds its eye. */
   draw(scene: Scene): void {
+    this.brush.wind = scene.g.cam.atmosphere?.weather?.wave;
     const { run, field, comfort, soil } = scene;
     const { moments, layer } = this;
     const t = run.t;

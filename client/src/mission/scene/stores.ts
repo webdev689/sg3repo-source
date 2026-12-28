@@ -3,7 +3,7 @@
 import type { FoundThing } from '../../rules/operation.ts';
 import { furniture } from '../operations/interiors.ts';
 import { atDoor } from '../operations/searchPlaces.ts';
-import { bone, coal, frame, signal, steel, trim, yellow, type Raw } from '../operations/siteKit.ts';
+import { woven, moulded, bone, coal, frame, signal, steel, trim, yellow, type Raw } from '../operations/siteKit.ts';
 import type { G } from '../render/g.ts';
 
 export function drawStore(g: G, find: FoundThing, y: number, live: boolean) {
@@ -18,8 +18,8 @@ export function drawStore(g: G, find: FoundThing, y: number, live: boolean) {
   let high = 0.3,
     depth = 0;
   if (container === 'crate') {
-    box(0, 0.095, 0, 1.18, 0.22, 0.75, 0x4b5d64);
-    box(0, 0.21, 0, 1.12, 0.02, 0.66, coal);
+    box(0, 0.095, 0, 1.18, 0.22, 0.75, moulded(0x4b5d64));
+    box(0, 0.21, 0, 1.12, 0.02, 0.66, moulded(coal));
     for (const end of [-1, 1]) {
       box(end * 0.57, 0.25, 0, 0.08, 0.1, 0.78, frame);
       box(0, 0.25, end * 0.355, 1.06, 0.1, 0.07, frame);
@@ -43,17 +43,17 @@ export function drawStore(g: G, find: FoundThing, y: number, live: boolean) {
     }
     high = 0.319;
   } else if (container === 'satchel' || !live) {
-    box(0, 0.096, 0, 0.65, 0.2, 0.43, 0x656549);
-    box(0, 0.23, -0.02, 0.54, 0.12, 0.34, empty ? coal : 0x8b8966);
+    box(0, 0.096, 0, 0.65, 0.2, 0.43, woven(0x656549));
+    box(0, 0.23, -0.02, 0.54, 0.12, 0.34, empty ? coal : woven(0x8b8966));
     for (const end of [-1, 1]) {
-      box(end * 0.18, 0.15, 0, 0.065, 0.31, 0.45, frame);
+      box(end * 0.18, 0.15, 0, 0.065, 0.31, 0.45, woven(frame));
       box(end * 0.18, empty ? 0.07 : 0.155, 0.23, 0.086, 0.056, 0.03, trim);
-      if (near) box(end * 0.29, 0.146, 0, 0.065, 0.16, 0.31, 0x555740);
+      if (near) box(end * 0.29, 0.146, 0, 0.065, 0.16, 0.31, woven(0x555740));
     }
     if (near) {
-      box(0, 0.11, 0.22, 0.25, 0.14, 0.05, frame);
+      box(0, 0.11, 0.22, 0.25, 0.14, 0.05, moulded(frame));
       box(0, 0.11, 0.245, 0.17, 0.08, 0.01, bone);
-      if (empty) box(0, 0.27, -0.19, 0.51, 0.063, 0.082, 0x8b8966);
+      if (empty) box(0, 0.27, -0.19, 0.51, 0.063, 0.082, woven(0x8b8966));
     }
   } else {
     high = furniture[container][1] - 0.19;

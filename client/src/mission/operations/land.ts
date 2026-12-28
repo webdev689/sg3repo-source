@@ -1,4 +1,7 @@
+import type { SharedLand } from './watershed.ts';
 import { mix, sm } from '../field/kit.ts';
+import type { Bedding } from './geology.ts';
+import type { Survey } from './watershed.ts';
 /** Metres between two corners of the ground's grid. */
 export const step = 4;
 export interface XZ {
@@ -41,10 +44,78 @@ export function noise(seed: number) {
     );
   };
 }
+/** Sample the same value noise along the regular survey grid. Reuse the two lattice rows for all
+ *  intervening heights. Interpolate across first, just like noise(), to preserve every placement bit. */
+export function band(
+  n: ReturnType<typeof noise>,
+  count: number,
+  scale: number,
+  salt: number,
+  pitch: number = step,
+  extent = ((count - 1) * pitch) / 2,
+) {
+  const start = Math.floor(-extent / scale),
+    length = Math.floor(((count - 1) * pitch - extent) / scale) - start + 2;
+  const left = new Uint16Array(count),
+    weight = new Float64Array(count),
+    row = new Float64Array(count);
+  for (let i = 0; i < count; i++) {
+    const x = (i * pitch - extent) / scale;
+    left[i] = Math.floor(x) - start;
+    weight[i] = sm(x - Math.floor(x));
+  }
+  let north = new Float64Array(count),
+    south = new Float64Array(count),
+    last = -Infinity;
+  const lattice = new Float64Array(length);
+  const fill = (to: Float64Array, z: number) => {
+    for (let i = 0; i < length; i++) lattice[i] = n((start + i) * scale, z * scale, scale, salt);
+    for (let i = 0; i < count; i++) {
+      const k = left[i]!;
+      to[i] = mix(lattice[k]!, lattice[k + 1]!, weight[i]!);
+    }
+  };
+  return (z: number) => {
+    const v = z / scale,
+      b = Math.floor(v),
+      q = sm(v - b);
+    if (last !== b) {
+      if (last === b - 1) [north, south] = [south, north];
+      else fill(north, b);
+      fill(south, b + 1);
+      last = b;
+    }
+    for (let i = 0; i < count; i++) row[i] = mix(north[i]!, south[i]!, q);
+    return row;
+  };
+}
+
+// Ground structure is the same at an individual root and in a survey scanline.
+const grainOf = (broad: number, medium: number, fine: number) => broad * 0.6 + medium * 0.3 + fine * 0.1;
+export function grainBand(n: ReturnType<typeof noise>, count: number) {
+  const broad = band(n, count, 56, 508),
+    medium = band(n, count, 17, 12),
+    fine = band(n, count, 8, 15);
+  return (z: number) => {
+    const a = broad(z),
+      b = medium(z),
+      c = fine(z);
+    for (let i = 0; i < count; i++) a[i] = grainOf(a[i]!, b[i]!, c[i]!);
+    return a;
+  };
+}
+
 /** What a seed's land is shaped and coloured by: its noise, and the grain of its soil. */
-export function landscape(seed: number) {
+export function landscape(seed: number): {
+  n: ReturnType<typeof noise>;
+  grain: (x: number, z: number) => number;
+  habitat?: (x: number, z: number) => number;
+  runoff?: SharedLand;
+  bedding?: Bedding;
+  survey?: Survey;
+} {
   const n = noise(seed);
-  const grain = (x: number, z: number) => n(x, z, 56, 508) * 0.6 + n(x, z, 17, 12) * 0.3 + n(x, z, 8, 15) * 0.1;
+  const grain = (x: number, z: number) => grainOf(n(x, z, 56, 508), n(x, z, 17, 12), n(x, z, 8, 15));
   return { n, grain };
 }
 // Match the two triangles used by the SG3 mission renderer, including on the diagonal.

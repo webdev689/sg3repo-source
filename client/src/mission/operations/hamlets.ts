@@ -212,7 +212,7 @@ const standing: LotStage = () => 0;
 const frameOf = (c: Colony, lot: Lot, stage: Stage, through?: (raw: Raw) => Raw) =>
   stage
     ? razedKit(c, lot, stage, through)
-    : colony(insetKit(c, lot.x, lot.z, lot.spin, lot.seed, 0, through), c.terrain);
+    : colony(insetKit(c, lot.x, lot.z, lot.spin, lot.seed, lot.rise, through), c.terrain);
 /** What stands in a lot's rooms. */
 const furnished = (own: Colony, lot: Lot, stage: Stage, inside: Inside) =>
   drawInside(own, townFloors(lot, bulk(lot.kind), stage === 1), !lot.broken && !stage, inside);

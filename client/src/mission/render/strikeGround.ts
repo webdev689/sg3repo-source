@@ -209,7 +209,7 @@ fn strikeLit(lit: vec3f, p: vec3f, N: vec3f, level: bool) -> vec3f {
     let gap=plates(q*1.75+(vec2f(cloud(q*3.1),cloud(q*3.1+19.))-.5)*.7); let skin=smoothstep(1.2,6.,age);
     // The gaps between its plates stay hot long after the plates have set.
     var heat=1.62*exp(-age*.36)+.62*exp(-age*.085)+(flow-.5)*.95*exp(-age*.16)-.12-skin*smoothstep(.04,.24,gap)*(.34+.3*odd*exp(-age*.2));
-    let sun=normalize(vec3f(castSlope.x,1.,castSlope.y));
+    let sun=normalize(vec3f(castSlope().x,1.,castSlope().y));
     let bump=normalize(N+(vec3f(cloud(p.xz*9.),0.,cloud(p.zx*9.+7.))-vec3f(.5,0.,.5))*.9);
     let glint=step(.80,pow(max(dot(reflect(ray,bump),sun),0.),24.)*1.3)*day; let rim=pow(1.-abs(dot(ray,N)),3.);
     var glass=vec3f(.052,.062,.066)*(.35+.65*day)+vec3f(.05,.085,.09)*rim*(.3+.7*day)+vec3f(1.,.9,.75)*glint*.42+(odd-.5)*.018;

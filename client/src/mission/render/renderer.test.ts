@@ -490,7 +490,7 @@ test('a grounded sprite adds the strip below its deck, drawn at the depth where 
 });
 
 test("the shader's Frame is laid out as the renderer writes it", () => {
-  const sizes: Record<string, [number, number]> = { f32: [4, 4], vec3f: [12, 16] };
+  const sizes: Record<string, [number, number]> = { f32: [4, 4], vec2f: [8, 8], vec3f: [12, 16], vec4f: [16, 16] };
   const fields = /struct Frame \{([^}]*)\}/.exec(WORLD_SHADER)?.[1] ?? '';
   let [end, widest] = [0, 0];
   const offsets: Record<string, number> = {};

@@ -265,10 +265,10 @@ export function roadside(
   minor: boolean,
   style: RoadStyle = minor ? 'Gravel' : 'Freight',
   ground?: Height,
+  edge = minor ? 3.5 : 5,
 ): void {
   if (line.length < 2) return;
   const path = profile(line);
-  const edge = minor ? 3.5 : 5;
   let state = (seed ^ 0x3ed50acb) >>> 0;
   const rand = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296;
   const mud = style === 'Twin track',
@@ -287,7 +287,7 @@ export function roadside(
     if (p.bridge || path[i + 1]!.bridge) {
       let end = i + 1;
       while (end + 1 < path.length && (path[end]!.bridge || path[end + 1]!.bridge)) end++;
-      span(g, path, i, end, edge, rand, ground);
+      span(g, path, i, end, 5, rand, ground);
       next = path[end]!.distance + 10;
       nextBend = next;
       i = end - 1;

@@ -145,6 +145,15 @@ async function decode(art: GunAtlas) {
     decoding = false;
   }
 }
+/** An offline field study owns a fresh worker with one staged gun and no inventory screen. */
+export async function primeFirearm(data: GunAtlas, weapon: string) {
+  if (atlas || decoding || !data[weapon]?.views[0]) throw new Error('Expected a fresh worker with its field weapon');
+  atlas = data;
+  requested = { weapon, finish: undefined };
+  await decode(data);
+  return data[weapon].views[0];
+}
+
 /** The gun's view for the sight, once its sheet is decoded in `finish`. */
 export function selectView(weapon: string, sight: number, finish?: WeaponSkin) {
   const view = lookup(weapon, sight);

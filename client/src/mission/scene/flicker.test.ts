@@ -145,7 +145,17 @@ test('the glass demonstration spans the wounded rig and the exact clipped endpoi
     g.cam.z = 143 + 6 * Math.cos(yaw);
     draw();
     assert.deepEqual(poses, [[42, 'fire', 5 / 41, (turn + 6) % 8]]);
-    assert.deepEqual(sprites, [[scarred, 11.04, floor - 24 * unit, 143, 160 * unit, 112 * unit, undefined]]);
+    assert.equal(sprites.length, 1);
+    assert.deepEqual(sprites[0]!.slice(0, 7), [
+      scarred,
+      11.04,
+      floor - 24 * unit,
+      143,
+      160 * unit,
+      112 * unit,
+      undefined,
+    ]);
+    assert.ok(sprites[0]![9]! > 0.45, 'the red seams transmit the firing pulse');
     // The light sees the clean body where the wounded one is drawn.
     assert.deepEqual(
       casts.map(([, ...at]) => at),
@@ -197,7 +207,12 @@ test('live fire aligns with the simulated lane and leaves no impact in air, incl
     near(middle(reach![0], reach![1]), junction);
     near(middle(reach![2], reach![3]), at);
     assert.equal(facets.length, 0);
-    assert.equal(lights.length, 0);
+    assert.equal(lights.length, steady ? 0 : 1);
+    if (!steady) {
+      const [x, , z, , , , kind] = lights[0]!;
+      assert.equal(kind, 'lattice');
+      assert.ok(Math.hypot(x - 11, z - 143) < 1, 'a live beam ending in air lights its emitter alone');
+    }
     assert.ok(!glows.some((p) => p[4] === '#ff4416'));
   }
   const clipped = scene();
@@ -301,3 +316,13 @@ if (stage)
     }
   });
 else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
+
+test('the seams on the real Flicker cel warm as the wrists converge and stay quiet in steady mode', () => {
+  const radiance = (tick: number, steady: boolean) => {
+    const s = scene();
+    s.draw({ state: 'charge', tick, locked: true }, steady);
+    return s.sprites[0]![9]!;
+  };
+  assert.ok(radiance(59, false) > radiance(8, false));
+  assert.equal(radiance(59, true), 0);
+});

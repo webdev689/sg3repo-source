@@ -4,7 +4,7 @@ import type { Colour, Point } from '../render/g.ts';
 import { char, glass, type Colony } from './colony.ts';
 import { storey } from './cityPlan.ts';
 import { tone } from './ecology.ts';
-import { bone, coal, frame, rust, steel, trim, glazed, shining } from './siteKit.ts';
+import { castConcrete, bone, coal, frame, rust, steel, trim, glazed, shining } from './siteKit.ts';
 import type { Terrain } from './provinces.ts';
 
 /** 0 near, 1 across a few blocks, 2 the skyline. */
@@ -78,7 +78,7 @@ export function volume(
   const { wall, metal, accent, order, seed, damage } = look;
   const floors = Math.max(1, Math.round((y1 - y0) / storey)),
     rise = (y1 - y0) / floors;
-  box(x, (y0 + y1) / 2, z, 2 * hw, y1 - y0, 2 * hd, wall);
+  box(x, (y0 + y1) / 2, z, 2 * hw, y1 - y0, 2 * hd, castConcrete(wall));
   const lip = order === 'fins' ? 0.1 : 0.19,
     band = order === 'ribbon' ? 0.52 : 0.3;
   const pale = tone(wall, 0xffffff, 0.16),
@@ -311,8 +311,8 @@ export function roof(
   box(x, y - 0.09, z, 2 * hw + 0.24, 0.22, 2 * hd + 0.24, top);
   if (level < 2)
     for (const s of [-1, 1]) {
-      box(x + s * (hw - 0.02), y + 0.52, z, 0.34, 1.06, 2 * hd + 0.34, look.wall);
-      box(x, y + 0.52, z + s * (hd - 0.02), 2 * hw + 0.34, 1.06, 0.34, look.wall);
+      box(x + s * (hw - 0.02), y + 0.52, z, 0.34, 1.06, 2 * hd + 0.34, castConcrete(look.wall));
+      box(x, y + 0.52, z + s * (hd - 0.02), 2 * hw + 0.34, 1.06, 0.34, castConcrete(look.wall));
       if (level) continue;
       box(x + s * (hw + 0.02), y + 1.08, z, 0.5, 0.12, 2 * hd + 0.5, look.metal);
       box(x, y + 1.08, z + s * (hd + 0.02), 2 * hw + 0.5, 0.12, 0.5, look.metal);
@@ -322,7 +322,7 @@ export function roof(
   const hx = x + (hash(seed, 61) - 0.5) * hw * 0.9,
     hz = z + hd * (back ? -0.42 : 0.5);
   // The stair head stands on every roof, so there is always one door up there.
-  box(hx, y + 1.45, hz, Math.min(5.2, hw), 2.9, Math.min(4.4, hd * 0.8), look.wall);
+  box(hx, y + 1.45, hz, Math.min(5.2, hw), 2.9, Math.min(4.4, hd * 0.8), castConcrete(look.wall));
   box(hx, y + 2.98, hz, Math.min(5.6, hw + 0.4), 0.24, Math.min(4.8, hd * 0.8 + 0.4), look.metal);
   if (level === 2) return;
   const cx = x + (hx > x ? -1 : 1) * hw * 0.46,

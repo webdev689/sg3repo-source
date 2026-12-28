@@ -12,6 +12,7 @@ import type { Gun, Run } from '../run.ts';
 import type { Edges } from './screen.ts';
 import { edge, g, prefs, run } from './frame.ts';
 import { abs, hypot, min } from './shared.ts';
+import { fragCloud } from './smoke.ts';
 import { weaponState } from './weapon.ts';
 
 /** Fuel that leaves nearer the eye than this leaves a nozzle with a wall before it: the rules hold it further off. */
@@ -69,7 +70,7 @@ function ignite(a: Pulse, look: Look, age: number) {
     return [g.cam.x + 0.55 * way[0], g.cam.y + 0.55 * way[1], g.cam.z + 0.55 * way[2]] as const;
   });
   const power = (1 - age / burn) ** 2;
-  g.light(...ports[0]!, look.color, power * (0.6 + 0.5 * look.punch), 6 * Math.sqrt(look.punch));
+  g.light(...ports[0]!, look.color, power * (0.6 + 0.5 * look.punch), 6 * Math.sqrt(look.punch), 'player');
   const flicker = 0.85 + 0.3 * ((a.seed * 0.618) % 1);
   // As large on the screen whatever the sight magnifies.
   const size = ((0.07 + 0.035 * look.punch) * flicker * (aimed ? 1.3125 : 1.75)) / basis(g.cam).scale;
@@ -112,8 +113,34 @@ function contact(a: Pulse, look: Look, age: number) {
     }
   }
   if (a.organic) return;
+  // A hard impact can light its own face once the muzzle has dimmed. Leave free rays dark.
+  if (!prefs.steady && age < 0.096)
+    g.light(a.x, a.y, a.z, look.color, 0.39 * look.punch * (1 - age / 0.096) ** 2, 1.46, 'muzzle');
   scorch(a, look, age);
-  if (!prefs.steady) impactSparks(a, look, age, spark);
+  if (!prefs.steady && age < 0.3) {
+    // Exchange one of the ten spark trails for a fleck of displaced dust. Its silhouette
+    // comes from the Frag's existing cold ash cache. Avoid a sheet against the player's eye.
+    const dx = g.cam.x - a.x,
+      dz = g.cam.z - a.z;
+    const d2 = dx * dx + dz * dz + (g.cam.y - a.y) ** 2;
+    const smoke = d2 > 1.44 && d2 < 625 && typeof OffscreenCanvas !== 'undefined';
+    if (smoke) {
+      const u = age / 0.3;
+      const size = Math.sqrt(look.punch) * (0.12 + 0.55 * u) * (1 - u * u);
+      const wind = g.cam.atmosphere?.weather?.wave;
+      const drift = 0.19 * u * u;
+      const gap = 0.075 / Math.sqrt(d2);
+      g.sprite(
+        fragCloud(0, 0, 0.52),
+        a.x + dx * gap + drift * (wind?.[0] ?? 0),
+        a.y + (g.cam.y - a.y) * gap + 0.23 * u,
+        a.z + dz * gap + drift * (wind?.[1] ?? 0),
+        size,
+        size * 0.79,
+      );
+    }
+    impactSparks(a, look, age, spark, smoke ? 9 : 10);
+  }
 }
 
 function spark(from: Point, to: Point, radius: number, color: string) {

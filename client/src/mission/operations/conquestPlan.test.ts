@@ -121,17 +121,17 @@ test('a contested front has a fight every day, though the first draws on its lan
     assert.equal(front(at, day).posts.length, 5, at);
 });
 
-test('a region with one part to fight over keeps the first fight found there, even by a narrow way', () => {
-  // More draws over the same ground would find a broader way to every post, and move a fight that is good already.
+test('the chosen five command posts stay put for a region and day', () => {
+  // R3 drainage and new rock faces moved the usable plateau. Pin the selected posts in their mission order.
   const { posts } = front('flint/south-pack', 20_825);
   assert.deepEqual(
     posts.map(({ x, z }) => [x, z]),
     [
-      [344, 624],
-      [152, 656],
-      [-48, 584],
-      [160, 440],
-      [120, 288],
+      [-392, -368],
+      [-536, -648],
+      [-184, -504],
+      [-344, -632],
+      [-200, -712],
     ],
   );
 });

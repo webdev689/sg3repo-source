@@ -31,7 +31,8 @@ export interface DeckCamera {
 /** Bytes of one vertex: position f32×3, uv unorm16×2, lighting unorm8×4. */
 export const VERTEX_BYTES = 20;
 
-/** The vertex as the GPU reads it: rgb of the lighting is the baked light, a its emission weight. */
+/** RGB carries baked light. Alpha carries emission weight, with values 1 and 2 reserved aboard
+ *  for polished metal and glass. */
 export const VERTEX: GPUVertexBufferLayout = {
   arrayStride: VERTEX_BYTES,
   attributes: [

@@ -1,8 +1,15 @@
+import { fabric } from './rockRelief.ts';
+import { seaGate } from './horizon.ts';
+import { channelTile, streams, stageOf } from './runoff.ts';
+import { roadsideWorks } from './roadWorks.ts';
+import { airOf, geologyFrame } from './biosphere.ts';
+import { daylight } from '../render/daylight.ts';
 import { basis, modelPlanes, zoom } from '../render/geometry.ts';
 import { drawEscorts, pantherHeading } from './escorts.ts';
 import { outcrops, strewn } from './outcrops.ts';
 import { drawYard } from './yards.ts';
-import { forecast, drift } from './weather.ts';
+import { surfaceWeather, drift } from './weather.ts';
+import { shelterAt } from './shelter.ts';
 export { forecast } from './weather.ts';
 import { panthers, withFieldSeed } from '../field/kit.ts';
 import type { Camera, FieldG, Usage } from '../render/g.ts';
@@ -32,6 +39,9 @@ export function operationScene(
   damage?: FieldWear,
   landings: readonly XZ[] = [],
   orders?: Orders & {
+    /** Local sight distance through a screened deployment. No effect on simulation. */
+    woodland?: number;
+    overhead?: (x: number, y: number, z: number) => boolean;
     conquest?: ConquestPlan;
     works?: SortieGround['works'];
     plan?: Pick<SortieGround['plan'], 'centre'>;
@@ -39,6 +49,11 @@ export function operationScene(
   },
 ) {
   const { extent, count } = gridOf(op);
+  const strata = geologyFrame(op.province.id, op.land.bedding);
+  const [sun, fill] = daylight[op.province.id]!;
+  const beam = airOf[op.province.id]![2];
+  const keyGain = (shift: number) => Math.min(255, Math.round(((sun >> shift) & 255) * beam)) << shift;
+  const skyLight = [keyGain(16) | keyGain(8) | keyGain(0), fill] as const;
   const conquest = orders?.conquest,
     sites = conquest ?? orders?.works;
   // These posts belong to the outdoor scene, including the ground beneath a bridge.
@@ -47,7 +62,9 @@ export function operationScene(
   const deck = deckOver(damage?.parts.filter(({ kind }) => kind === 'deck') ?? []);
   const floor = (x: number, z: number) => Math.max(deck(x, z) ?? -Infinity, damage?.grade(x, z) ?? op.height(x, z));
   const { cleared: glade, key, keyAt } = clearances(op.trails, landings, orders);
-  const revision = [op.province.id, op.seed, op.shape, op.radius].join('-');
+  // The keep and the open city can share a formation, seed and radius but have different grades and streets.
+  const held = op.landmarks.some((h) => h.city?.plan.keep);
+  const revision = [op.province.id, op.seed, op.shape, op.radius, held ? 'hold' : 'open'].join('-');
   const works = conquest
     ? [conquest.seed, conquest.level, conquest.sides.ours, conquest.sides.theirs].join('-')
     : (orders?.works?.key ?? '');
@@ -66,6 +83,9 @@ export function operationScene(
   }
   const planting = { ...paint, cleared };
   const roadside = verges(op, planting);
+  const water = streams(op);
+  const { bedding } = fabric(op.province, op.seed);
+  let flood = 0;
   const chunk = 32,
     tiles = (count - 1) / chunk;
   const deploy = op.itinerary[0]!;
@@ -94,7 +114,7 @@ export function operationScene(
     // for a neighbouring wet stand and for the offset spikes of a crystal.
     const spread = op.province.climate === 'rain' ? strewn.east : 2.5,
       ground = surface + keyAt(x - span / 2, z - span / 2, span, spread);
-    const made: { distant?: boolean; cuts?: string } = {};
+    const made: { fine?: boolean; distant?: boolean; cuts?: string } = {};
     const [y, margin] = [(top + bottom) * 0.5, (top - bottom) * 0.5 + 55];
     return { id, key: 'ops-cell' + id, i, j, x, z, y, margin, ground, made };
   });
@@ -102,21 +122,26 @@ export function operationScene(
    *  well past the line, so that a step aside and back makes nothing again. */
   const plain = new Set<string>();
   const lay = (g: FieldG, { id, key, i, j, ground, made }: (typeof cells)[number], usage: Usage | 'unseen') => {
-    const distant = plain.has(key),
+    const fine = !plain.has(key + '-foot'),
+      distant = plain.has(key),
       dug = damage?.tileKey(id) ?? '',
       cuts = damage?.tileCuts(id),
       span = chunk * step,
       [x, z] = [i * step - extent, j * step - extent];
-    [made.distant, made.cuts] = [distant, dug];
+    [made.fine, made.distant, made.cuts] = [fine, distant, dug];
     const draw = () =>
       withFieldSeed(op.seed + 19391 * id, () => {
-        groundTile(g, op, planting, i, j, chunk, distant, cuts);
+        groundTile(g, op, planting, i, j, chunk, distant, cuts, fine);
         outcrops(g, op, paint.wear, x, z, span, id, distant, undefined, cuts, cleared);
         if (!distant) roadside(g, id, cuts);
       });
-    g.cache(key, draw, ground + (distant ? '-far' : '-near') + dug, usage);
+    g.cache(key, draw, ground + (fine ? '-foot' : distant ? '-far' : '-near') + dug, usage);
   };
   const towns = townScene(op, revision, damage);
+  const weatherHere = surfaceWeather();
+  const roof = shelterAt(damage),
+    canopy = orders?.overhead;
+  const covered = canopy ? (x: number, y: number, z: number) => canopy(x, y, z) || !!roof?.(x, y, z) : roof;
   return function draw(
     g: FieldG,
     cam: Camera,
@@ -128,14 +153,20 @@ export function operationScene(
     steady = false,
     /** Drawn into the same frame, before the weather. */
     also?: (g: FieldG) => void,
+    prefetch = true,
   ) {
-    const air = forecast(op, cam, t, setting);
+    const air = weatherHere(op, cam, t, setting);
+    if (orders?.woodland) air.visibility = Math.min(air.visibility, orders.woodland);
     if (holdWeather || steady) air.weather.lightning = 0;
     g.begin(
       {
         ...cam,
+        sheltered: cam.sheltered || !!covered?.(cam.x, cam.y, cam.z),
         atmosphere: {
           ...air,
+          bedding,
+          daylight: skyLight,
+          ...(strata && { strata }),
           terrainKey: revision,
           sunKey: sunlightKey + '/' + (closure ?? -1) + '/' + (damage?.version ?? 0),
         },
@@ -144,6 +175,7 @@ export function operationScene(
       },
       true,
     );
+    flood = stageOf(water, air.front, flood);
     const far = air.visibility * 1.07;
     const viewport = g.viewport?.() ?? [768, 432];
     const planes = modelPlanes(cam, basis(cam), ...zoom(...viewport)).slice(0, 5);
@@ -158,7 +190,7 @@ export function operationScene(
         v = z - cam.z;
       const distance = Math.hypot(u, v);
       // The eye and the shadow window need different sets of tiles.
-      const cast = distance < 350 + r;
+      const cast = distance < (orders?.woodland ? 264 : 350) + r;
       const show =
         distance <= far + r &&
         planes.every(([a, b, c, d]) => a * x + b * y + c * z + d + Math.hypot(a, c) * r + Math.abs(b) * margin >= 0);
@@ -173,28 +205,44 @@ export function operationScene(
     for (const cell of cells) {
       const usage = visible(cell.x, cell.z, reach, cell.y, cell.margin),
         away = Math.hypot(cell.x - cam.x, cell.z - cam.z);
-      if (!usage && away > nearest) continue;
+      if (!usage && (!prefetch || away > nearest)) continue;
       const distant = remote(cell.key, cell, 0, 520, 542),
-        made = cell.made.distant === distant && cell.made.cuts === (damage?.tileKey(cell.id) ?? '');
+        fine = !remote(cell.key + '-foot', cell, 0, 164, 205),
+        made =
+          cell.made.fine === fine &&
+          cell.made.distant === distant &&
+          cell.made.cuts === (damage?.tileKey(cell.id) ?? '');
       if (usage) lay(g, cell, usage);
       else if (!made) [next, nearest] = [cell, away];
+      if (usage && !distant && water.byTile[cell.id]!.length) {
+        const key = revision + '/' + flood + '/' + (damage?.streamKey(cell.id) ?? '');
+        g.cache(
+          'ops-stream' + cell.id,
+          () => channelTile(g, op, water, cell.id, flood, damage?.grade ?? op.height),
+          key,
+          usage,
+        );
+      }
       if (usage && usage !== 'light')
-        groundCover(g, op, planting, cam, cell.i / chunk, cell.j / chunk, cell.ground, damage);
+        groundCover(g, op, planting, cam, cell.i / chunk, cell.j / chunk, cell.ground, damage, fieldTime);
       busy ||= !!usage && !made;
     }
-    // One behind the eye is made on each frame that made none before it, so that turning round makes nothing.
+    // With time to spare, prepare one tile behind the eye for a turn.
     if (next && !busy) lay(g, next, 'unseen');
     g.cache(
       'ops-lanes',
       () => {
+        damage?.traces.roads.clear();
         op.roads.forEach((road, i) => {
-          if (!road.street) paving(g, road, op.seed, i, op, undefined, earth);
+          if (!road.street) paving(g, road, op.seed, i, op, undefined, earth, damage?.traces.roads.record);
         });
         trailMarkers(g, op);
         gridLink(g, op);
         snowShed(g, op.tunnel);
+        roadsideWorks(g, op);
+        seaGate(g, op);
       },
-      revision,
+      damage ? revision + '/' + damage.traces.session : revision,
     );
     towns.look(cam);
     op.landmarks.forEach((h, i) => {
@@ -265,7 +313,7 @@ export function operationScene(
     if (sites && damage) drawOutposts(g, sites, damage, mission, visible, remote, steady ? undefined : fieldTime);
     markers(g, floor);
     also?.(g);
-    drift(g, op, t, air);
+    drift(g, op, t, air, covered);
     g.end();
   };
 }

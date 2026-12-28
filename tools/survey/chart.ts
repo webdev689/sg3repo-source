@@ -8,6 +8,7 @@ import { distance, gridOf, step, type XZ } from '../../client/src/mission/operat
 import { orders, type SiteKind } from '../../client/src/mission/operations/provinces.ts';
 import { rings } from '../../client/src/mission/operations/ramparts.ts';
 import type { Landmark, Outskirt, Region } from '../../client/src/mission/operations/regions.ts';
+import { isHighway } from '../../client/src/mission/operations/highways.ts';
 import { roadStyle, type RoadStyle } from '../../client/src/mission/operations/roadWear.ts';
 import type { planRoute } from '../../client/src/mission/operations/route.ts';
 import { siteFrame } from '../../client/src/mission/operations/siteKit.ts';
@@ -21,10 +22,11 @@ export const side = 1024;
 
 export const roadInk: Record<RoadStyle, string> = {
   'Broken asphalt': '#d69874',
-  'Gravel': '#cdbc93',
+  'Gravel': '#b1aca1',
   'Twin track': '#b6ce83',
   'Causeway': '#d3e9ee',
-  'Freight': '#ffefe1',
+  'Freight': '#e3e5df',
+  'Highway': '#d8ebfb',
 };
 export const wardInk: Record<Ward, string> = {
   exchange: '#e8c57a',
@@ -114,12 +116,20 @@ export function baseMap(op: Region, sheet: HTMLCanvasElement): HTMLCanvasElement
     g.strokeRect(0, t, side, side / 6);
   }
   for (const line of op.trails) stroke(g, op, line, '#bfeae1bb', 3, [7, 6]);
-  op.roads.forEach((road, i) => {
-    if (road.street) return;
-    const style = roadStyle(op, road, i);
-    stroke(g, op, road.line, '#081316c0', road.minor ? 6 : 9);
-    stroke(g, op, road.line, roadInk[style], road.minor ? 3.2 : 4, style === 'Twin track' ? [11, 5] : []);
-  });
+  // Draw every casing before any road surface so it cannot close a neighbouring junction.
+  const roads = op.roads.flatMap((road, i) =>
+    road.street ? [] : [{ road, style: roadStyle(op, road, i), main: isHighway(op, road) }],
+  );
+  for (const { road, main } of roads) stroke(g, op, road.line, '#081316d0', main ? 12 : road.minor ? 6 : 8);
+  for (const { road, style, main } of roads)
+    stroke(
+      g,
+      op,
+      road.line,
+      main ? roadInk.Highway : roadInk[style],
+      main ? 8 : road.minor ? 3.2 : 4,
+      style === 'Twin track' ? [11, 5] : [],
+    );
   for (const h of op.landmarks) if (h.kind === 'village' || h.kind === 'overrun') town(g, op, h);
   for (const h of op.outskirts) town(g, op, h);
   g.fillStyle = '#ffffff';
@@ -174,6 +184,7 @@ function cityMap(g: Pen, op: Region, { plan, mirror, angle, x, z }: CityPlace, g
 
 export interface Shown {
   route: Route;
+  showRoute?: boolean;
   /** The road that is closed, or -1. */
   closed: number;
   selected: SiteKind;
@@ -278,7 +289,12 @@ function name(g: Pen, text: string, [x, y]: [number, number], taken: Box[]) {
   g.fillText(text, l + 11, t + 30);
 }
 
-export function drawMap(g: Pen, op: Deployment, base: CanvasImageSource, { route, closed, selected, gaps }: Shown) {
+export function drawMap(
+  g: Pen,
+  op: Deployment,
+  base: CanvasImageSource,
+  { route, closed, selected, gaps, showRoute = false }: Shown,
+) {
   g.drawImage(base, 0, 0);
   const local = op.brief.mode !== 'Operations',
     city = op.landmarks.find((h) => h.city);
@@ -289,9 +305,9 @@ export function drawMap(g: Pen, op: Deployment, base: CanvasImageSource, { route
     g.rect(0, 0, side, side);
     g.arc(...on(op, op.brief.centre), op.brief.radius * scaleOf(op), 0, Math.PI * 2, true);
     g.fill('evenodd');
-  } else {
-    stroke(g, op, route.points, '#13191cbb', 11);
-    stroke(g, op, route.points, '#ffc05a', 6);
+  } else if (showRoute) {
+    stroke(g, op, route.points, '#13282eaa', 7);
+    stroke(g, op, route.points, '#69ead6', 4, [14, 6]);
   }
   const taken: Box[] = [
     [0, 945, 175, side],
@@ -374,7 +390,7 @@ export function drawProfile(g: Pen, { points, distance: total }: Route) {
     g.lineTo((run / total) * width, height * (1 - p.y / top));
   });
   g.lineTo(width, height);
-  Object.assign(g, { fillStyle: '#f3b85c35', strokeStyle: '#ffbd5d', lineWidth: 2 });
+  Object.assign(g, { fillStyle: '#7fccc735', strokeStyle: '#92d7cf', lineWidth: 2 });
   g.fill();
   g.stroke();
 }
