@@ -194,7 +194,7 @@ function hall(c: Colony, b: Building, level: Level) {
         );
       }
   }
-  if (level < 2) for (const { x, z } of ribFeet(b)) box(x, spring / 2, z, 0.8, spring, 0.8, wallTint);
+  if (level < 2) for (const { x, z } of ribFeet(b)) box(x, spring / 2, z, 0.8, spring + 0.02, 0.8, wallTint);
   for (const s of [-1, 1]) {
     // Fan-lit ends, and a clock over the main door.
     for (let i = 0; i < arc; i++) {
@@ -203,11 +203,12 @@ function hall(c: Colony, b: Building, level: Level) {
       tri([s * hw, spring, 0], [s * hw, y0, z0], [s * hw, y1, z1], i % 2 ? 0x3d5f63 : 0x4f7377);
       if (level < 2) bar([s * hw, spring, 0], [s * hw, y0, z0], 0.2, wallTint, 3);
     }
-    box(s * hw, spring, 0, 1, 0.9, 2 * hd + 0.6, wallTint);
+    box(s * hw, spring, 0, 1, 0.9, 2 * hd + 0.64, wallTint);
     if (level === 2) box(0, spring / 2, s * hd, 2 * hw, spring, 0.6, coal);
     box(s * (hw + 0.1), 2.8, s * hd * 0.6, 0.8, 5.6, hd * 0.7, wallTint);
     box(s * (hw + 0.1), 2.8, -s * hd * 0.6, 0.8, 5.6, hd * 0.7, wallTint);
-    bar([s * hw, spring + rise * 0.42, 0], [s * (hw + 0.9), spring + rise * 0.42, 0], 1.7, bone, 14);
+    // Its back stands clear of the glass, which shows from inside.
+    bar([s * (hw + 0.02), spring + rise * 0.42, 0], [s * (hw + 0.9), spring + rise * 0.42, 0], 1.7, bone, 14);
     box(s * (hw + 1), spring + rise * 0.42 + 0.5, 0, 0.1, 1.1, 0.16, coal);
     box(s * (hw + 1), spring + rise * 0.42, s * 0.36, 0.1, 0.16, 0.8, coal);
   }

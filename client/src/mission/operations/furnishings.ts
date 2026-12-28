@@ -80,7 +80,7 @@ export function furnishing(c: Colony, type: Fitting, [x, z, w, d, , h]: Solid, r
   switch (type) {
     case 'partition': {
       const half = w / 2;
-      box(x, h / 2, z, w, h, d, paint);
+      box(x, h / 2, z, w - 0.02, h - 0.02, d, paint);
       for (const s of sides) {
         const v = z + s * (d / 2 + 0.021);
         box(x, 1.69, v, w - 0.21, 1.02, 0.044, glazed(0x30454d));
@@ -189,10 +189,10 @@ export function furnishing(c: Colony, type: Fitting, [x, z, w, d, , h]: Solid, r
         box(x + s * (w / 2 - 0.05), h / 2, z, 0.1, h, d, frame);
         box(x + s * (w / 2 - 0.051), h / 2, face, 0.092, h, 0.047, accent);
       }
-      box(x, h / 2, back, w, h, 0.065, steel);
+      box(x, h / 2, back, w - 0.02, h - 0.02, 0.065, steel);
       for (let j = 0; j < 4; j++) {
         const y = 0.16 + j * 0.602;
-        box(x, y, z, w, 0.083, d, steel);
+        box(x, y, z, w - 0.02, 0.083, d - 0.02, steel);
         box(x, y, face, w, 0.06, 0.056, trim);
         if (j === 3) continue;
         const count = w > 2.6 ? 3 : 2,

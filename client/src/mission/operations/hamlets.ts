@@ -114,7 +114,8 @@ function lay(c: Colony, { line, half }: Lane, seed: number, y: number) {
       if (thin) continue;
       const rut = (k: number, w: number): [number, number, number] => {
         const [x, h, z] = at(k, s * (1.05 + 0.2 * hash(seed, k, 5)) + w);
-        return [x, h + 0.008, z];
+        // Half the step between two lanes: a whole one would level the ruts with the lane that crosses over them.
+        return [x, h + 0.004, z];
       };
       c.quad(
         rut(i - 1, -0.4),

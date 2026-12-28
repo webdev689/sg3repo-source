@@ -176,7 +176,7 @@ function office(c: Colony, b: Building, level: Level, look: Look) {
     hd = b.d / 2,
     top = b.floors * storey,
     cut = b.damage === 2 ? top - storey : top;
-  c.box(0, 1.9, 0, 2 * hw, 3.8, 2 * hd, tone(look.wall, 0x22282b, 0.4));
+  c.box(0, 1.9, 0, 2 * hw - 0.04, 3.8, 2 * hd - 0.04, tone(look.wall, 0x22282b, 0.4));
   const f = walls(c, hw, hd);
   if (b.ward === 'exchange') lobby(c, level, hw, hd, look, b.open, 3.76);
   else for (let s = 0; s < 4; s++) if (b.open[s] === 2) shopfront(c, level, f, s, look);
@@ -195,7 +195,7 @@ function slab(c: Colony, b: Building, level: Level, look: Look) {
     top = b.floors * storey,
     cut = b.damage === 2 ? top - 2 * storey : top;
   const f = walls(c, hw, hd);
-  c.box(0, 1.9, 0, 2 * hw, 3.8, 2 * hd, tone(look.wall, 0x22282b, 0.35));
+  c.box(0, 1.9, 0, 2 * hw - 0.04, 3.8, 2 * hd - 0.04, tone(look.wall, 0x22282b, 0.35));
   for (let s = 0; s < 4; s++) if (b.open[s] === 2) shopfront(c, level, f, s, look);
   volume(c, level, [0, 0], [hw, hd], [storey, cut], look, b.open);
   for (let s = 0; s < 4; s++) if (b.open[s] === 2) balconies(level, f, s, Math.round(cut / storey), look);
@@ -203,7 +203,7 @@ function slab(c: Colony, b: Building, level: Level, look: Look) {
   const { x: u, z, wide, deep, foot, top: head } = shaft(b),
     proud = z + deep / 2 - hd;
   c.box(u, (foot + head) / 2, z, wide, head - foot, deep, tone(look.wall, 0xffffff, 0.14));
-  c.box(u, head + 0.2, z, wide + 0.5, 0.4, deep + 0.5, look.accent);
+  c.box(u, head + 0.19, z, wide + 0.5, 0.4, deep + 0.5, look.accent);
   if (level < 2)
     for (let j = 1; j < cut / storey; j++)
       f.pane(
@@ -275,7 +275,12 @@ function row(c: Colony, b: Building, level: Level, look: Look) {
         f.pane(0, -0.6, 0.6, top + 0.5, top + 1.7, 0.03, glazed(0x2b444a));
         c.box(x + hw * 0.5, top + ridge * 0.7, -hd * 0.3, 0.9, 2.6, 0.9, tone(wall, 0x5a3b30, 0.5));
       }
-    } else roof(c, level, [x, deep - hd], [hw - 0.02, deep], top, own);
+    } else {
+      // Every other roof a centimetre off, and the rows round a corner two, so that no parapet lies level with the next
+      // house's where the two cross.
+      const off = ((i % 2) + 2 * (b.spin % 2)) * 0.01;
+      roof(c, level, [x, deep - hd], [hw - 0.02 - off, deep + off], top + off, own);
+    }
     if (level === 0 && hash(seed, 17) < 0.66 && Math.abs(x + hw * 0.62) > 4) {
       // Blade signs over the pavement, but none before the windows in the middle of the row.
       const y = 5.2 + hash(seed, 18) * 1.6,
@@ -357,7 +362,7 @@ function shed(c: Colony, b: Building, level: Level, look: Look) {
         f.slab(s, u, 4.3, 0.7, 4.7, 0.2, 1.4, look.metal);
       } else if (roll < 0.7)
         for (let j = 0; j < 3; j++)
-          f.pane(s, u - 1.7, u + 1.7, 3.6 + j * 0.42, 3.8 + j * 0.42, 0.06, tone(wall, 0x1d2325, 0.5));
+          f.pane(s, u - 1.7, u + 1.7, 3.6 + j * 0.42, 3.8 + j * 0.42, 0.065, tone(wall, 0x1d2325, 0.5));
     }
   }
   const x = hw * (b.seed % 2 ? 0.7 : -0.7),
