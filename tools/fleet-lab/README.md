@@ -25,7 +25,7 @@ Do not publish it as a game build.
 3. campaign feeds real begin, step, taskFor and report. Paired schedules use territory.draws. Each day
    has fixed input volume. Ground response, hull recovery and subsequent front availability can diverge.
    Do not treat a comparison between modes as a rescore of identical battles.
-4. bundle.mjs packages seven known modules in dependency order with Node's TypeScript stripper. Only the
+4. bundle.mjs packages eight known modules in dependency order with Node's TypeScript stripper. Only the
    experimental 9-hour build changes WATCH. No source files are rewritten. Recheck transformations
    and parity tests if module shapes change. build.mjs inlines the simulator, scenario records and UI.
 5. Closed includes stand-down on a settled front. Early winners still cause damage but grant no control.
