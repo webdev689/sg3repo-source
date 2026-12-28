@@ -203,3 +203,21 @@ fn change_with<T>(run: &mut Run, act: impl FnOnce(&mut Conquest, &mut Run) -> T)
     change(run, |fight, run| out = Some(act(fight, run)));
     out.expect("a fight")
 }
+
+#[test]
+fn a_section_wiped_out_leaves_the_places_of_the_rest_as_they_were() {
+    let mut run = starting(5);
+    change(&mut run, |fight, run| {
+        fight.open_reserves(run);
+        let told = |fight: &Conquest| {
+            let mut text = crate::json::Text::default();
+            let mut out = Writer::new(&mut text);
+            fight.write_theater(&mut out);
+            text.0.matches("\"alive\":").count()
+        };
+        let sections = fight.theater.groups.len();
+        assert_eq!(told(fight), sections);
+        fight.theater.groups[0].alive = 0;
+        assert_eq!(told(fight), sections);
+    });
+}

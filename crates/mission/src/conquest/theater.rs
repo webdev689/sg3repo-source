@@ -471,10 +471,8 @@ impl Conquest {
         }
         out.close("]");
         out.open("groups", "[");
+        // An empty section is sent too, so each of the rest keeps its place and its soldiers their looks.
         for group in &field.groups {
-            if group.count() == 0 {
-                continue;
-            }
             out.open("", "{");
             out.number("x", group.at[0]);
             out.number("z", group.at[1]);
