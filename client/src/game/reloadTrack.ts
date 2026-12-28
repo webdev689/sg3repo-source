@@ -1,12 +1,14 @@
-// The reload of a fitted gun, told with how fast it goes, so that its sounds end as it does. The rules name it as it
-// begins. What quickens it, by the gun's parts, by whose hands it is in or by a perk, shows on its own clock a tick on.
+// The reload of a fitted gun or the Gatling, told with how fast it goes, so that its sounds end as it does. The rules
+// name it as it begins. What quickens it, by the gun's parts, by whose hands it is in or by a perk, shows on its own
+// clock a tick on.
 import { TICK_HZ } from '../../../generated/messages/ts/rules.ts';
-import { weaponStats } from '../../../shared/armory.ts';
+import { weaponStats, type ArmoryChoice } from '../../../shared/armory.ts';
+import { guns } from '../mission/arms/guns.ts';
 import { mateNear } from '../mission/squad.ts';
 import type { Spot } from '../platform/messages.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
 
-export type ReloadRun = Pick<MissionState, 't' | 'action' | 'act' | 'armory' | 'squad'>;
+export type ReloadRun = Pick<MissionState, 't' | 'action' | 'act' | 'armory' | 'gun' | 'squad'>;
 interface Sound {
   readonly voice: string;
   readonly pan: number;
@@ -27,11 +29,18 @@ interface Begun {
  *  and gives it again, and the page names it once (`ALIKE` in `crates/company/src/page.rs`). */
 const AGAIN = 12;
 
-/** Whether the rules' sound `name` is a fitted gun's reload, which no other path plays. */
-export const isReload = (name: string): boolean => /^reload[A-Z][a-z]+[01]$/.test(name);
+/** Whether the rules' sound `name` is a fitted gun's reload or the Gatling's, which no other path plays. */
+export const isReload = (name: string): boolean => /^reload(?:[A-Z][a-z]+(?:[01]|High|Burst)|Gatling)$/.test(name);
 
 const hands = (run: ReloadRun, slot: number | null) =>
   slot === null ? run : run.squad?.mates.find((mate) => mate.slot === slot);
+
+type Loading = Pick<ReloadRun, 'gun'> & { readonly armory?: ArmoryChoice & { readonly reload: number } };
+/** The seconds the reload in hand takes, and the seconds its sounds were made for. */
+function lengths({ gun, armory }: Loading): readonly [number, number] | undefined {
+  if (gun === 'Gatling') return [guns.Gatling!.reload, guns.Gatling!.reload];
+  return armory && [armory.reload, weaponStats(armory.variant, armory.archetype).reload];
+}
 
 export class ReloadTrack {
   private begun: Begun[] = [];
@@ -45,18 +54,21 @@ export class ReloadTrack {
     cut: () => void,
   ): void {
     this.begun = this.begun.filter((one) => {
-      const { action, act, armory } = hands(run, one.slot) ?? {};
+      const holds = hands(run, one.slot);
+      const { action, act } = holds ?? {};
+      const takes = holds && lengths(holds);
       const ticks = (run.t - one.t) * TICK_HZ;
-      if (action !== 'reload' || act === undefined || !armory) {
+      if (action !== 'reload' || act === undefined || !takes) {
         if (Math.abs(ticks) <= AGAIN) return true;
         if (one.told && one.left > 3 / TICK_HZ) cut();
         return false;
       }
       const speed = (act - one.act) * TICK_HZ;
-      [one.t, one.act, one.left] = [run.t, act, armory.reload - act];
+      const [whole, made] = takes;
+      [one.t, one.act, one.left] = [run.t, act, whole - act];
       // A pause holds the clock, and a mission catching up with its room jumps: neither says how fast the reload goes.
       if (one.told || Math.abs(ticks - 1) > 0.5 || speed <= 0) return true;
-      tell({ ...one.sound, rate: (speed * weaponStats(armory.variant).reload) / armory.reload });
+      tell({ ...one.sound, rate: (speed * made) / whole });
       one.told = true;
       return one.slot === null;
     });

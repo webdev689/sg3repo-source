@@ -82,7 +82,7 @@ fn each_gun_holds_its_stance_through_a_shot_and_reloads_on_its_commit() {
         rig.tick(aim);
         assert!(rig.run.aim > locked);
         let voices: &[Option<&str>] = match gun {
-            Gun::Dorset | Gun::Jovian | Gun::Gatling => &[Some("magout"), Some(arms.reload_fx)],
+            Gun::Dorset | Gun::Jovian => &[Some("magout"), Some(arms.reload_fx)],
             _ => &[Some(arms.reload_fx)],
         };
         let before = rig.log.voices.len();

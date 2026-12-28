@@ -470,16 +470,14 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
 };
 
 /** Each sound of the sheet, heard alone for this long, but those that play by a path of their own: Fletcher's pass in
- *  `siege`, the flight's in `survey`, the field tools' and the menus'. Of each fitted gun its first frame, whose takes
- *  its second plays faster, and of the blade one maker's. */
+ *  `siege`, the flight's in `survey`, the field tools' and the menus'. Of the blade one maker's. */
 export const EFFECT_SECONDS = 6;
 const ELSEWHERE = /^(?:utility\.|menu\.|court\.(?:buy|refuse)$|(?:panthers|strafe|survey)$)/;
 /** The seconds a shell is heard coming in, and until the jet is overhead: the two sounds of a strike that lead up to
  *  something. */
 export const STRIKE_AFTER: Readonly<Record<string, number>> = { 'strike.whistle': 1.15, 'strike.flyby': 1.68 };
 /** What the game asks for the sheet's sound `name` by. */
-export const asked = (name: string): string =>
-  SOUNDS[name]!.recording || SOUNDS[name]!.on ? name : name.startsWith('blade') ? name + 'Crimson' : name + '0';
+export const asked = (name: string): string => (name.startsWith('blade') ? name + 'Crimson' : name);
 export const EFFECTS: readonly string[] = Object.keys(SOUNDS).filter((name) => !ELSEWHERE.test(name));
 /** Each of them and each of its takes: the name it is measured by, the sound's, and which take it is. */
 export const TAKES: readonly (readonly [key: string, name: string, take: number])[] = EFFECTS.flatMap((name) =>

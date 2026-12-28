@@ -6,6 +6,7 @@ import type { FieldRun } from './menuState.ts';
 import { AirTrack } from './airTrack.ts';
 import { EarTrack } from './earTrack.ts';
 import { FallTrack } from './fallTrack.ts';
+import { GunTrack } from './gunTrack.ts';
 import { HeldTrack } from './heldTrack.ts';
 import { JobTrack } from './jobTrack.ts';
 import { MomentTrack } from './momentTrack.ts';
@@ -28,6 +29,7 @@ export class SoundTracks {
   private readonly strikes = new StrikeTrack((command) => this.send(command));
   private readonly panthers = new PantherTrack((cue) => this.send(cue));
   private readonly reloads = new ReloadTrack();
+  private readonly guns = new GunTrack();
 
   constructor(send: (command: ScoreCommand) => void) {
     this.send = send;
@@ -45,6 +47,7 @@ export class SoundTracks {
   }
 
   follow(run: FieldRun, steady: boolean, events: readonly MissionEvent[]): void {
+    this.guns.follow(run, this.send);
     this.falls.follow(run, (cue) => this.send({ kind: 'aftermath', cue }));
     this.moments.follow(run, (voice, pan, gain) => this.send({ kind: 'fx', voice, pan, gain }));
     this.strikes.heard(run, events);

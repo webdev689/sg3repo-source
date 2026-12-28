@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { SOUNDS, takesOf } from '../platform/soundSheet.ts';
+import { ofGun, SOUNDS, takesOf } from '../platform/soundSheet.ts';
 import { MASTIFF_SHEET, STRIKE_SOUNDS, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { Sample } from './audioBank.ts';
 import type { Buses } from './scoreMixer.ts';
@@ -74,11 +74,12 @@ test('every sound of a strike plays, and one whose recording is missing plays no
   }
 });
 
-test('all of their recordings are fetched before the first is called for, but for the Mastiff’s', async () => {
+test('all of their recordings are fetched before the first is called for, but for the Mastiff’s and the guns’', async () => {
   const { sounds, fetched } = studio();
   await sounds.prepare();
   for (const name of STRIKE_SOUNDS)
-    for (const id of takesOf(SOUNDS[name]!)) assert.equal(fetched.includes(id), !id.startsWith('mastiff.'), id);
+    for (const id of takesOf(SOUNDS[name]!))
+      assert.equal(fetched.includes(id), !id.startsWith('mastiff.') && !ofGun(id), id);
 });
 
 test('the Mastiff’s sheet is fetched once one is due, and again by a sound of its that is missing', () => {
@@ -89,6 +90,8 @@ test('the Mastiff’s sheet is fetched once one is due, and again by a sound of 
   assert.equal(fetched.length, 1);
   sounds.play({ voice: 'mastiff.step', far: 0, pan: 0 });
   assert.deepEqual([fetched.length, started.length], [2, 0]);
+  sounds.play({ voice: 'lobber.click', far: 0, pan: 0 });
+  assert.match(fetched[2]!, /^guns\/lobber\.click/, 'and so is a gun’s');
 });
 
 test('a sound comes as late as it is far, and the jet is overhead when it is due', () => {

@@ -164,7 +164,10 @@ async function alone(name: string) {
         : { kind: 'fx', voice: asked(name), pan: 0 };
   const ready: [number, Said][] =
     said.kind === 'strike'
-      ? [[0, { kind: 'strike', sound: name.startsWith('mastiff') ? MASTIFF_SHEET : 'prepare' }]]
+      ? [
+          [0, { kind: 'strike', sound: name.startsWith('mastiff') ? MASTIFF_SHEET : 'prepare' }],
+          [0, { kind: 'guns', names: [name] }],
+        ]
       : isSting(name)
         ? [[0, { kind: 'planet', planet: planetOf(SOUNDS[name]!) }]]
         : [];

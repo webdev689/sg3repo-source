@@ -8,7 +8,7 @@ import { pantherSound } from './pantherSound.ts';
 import { ART, type ArtName } from '../platform/art.ts';
 import { ArtNotLoaded, fetchArt } from '../platform/fetchArt.ts';
 import type { Ground } from '../platform/planetMusic.ts';
-import { MUSIC, SOUNDS, takesOf } from '../platform/soundSheet.ts';
+import { MUSIC, ofGun, soundOf, SOUNDS, takesOf } from '../platform/soundSheet.ts';
 import { STRIKE_SOUNDS } from '../platform/strikeSounds.ts';
 
 export type LoadAudio = (name: ArtName) => Promise<ArrayBuffer>;
@@ -82,12 +82,16 @@ export const SURVEY_ROOM = 'survey.room';
 const OUTDOORS = 'orbit.room.flats';
 /** The recordings the sheet's sounds play. One the owner picked on Freesound is a file of its own. */
 const recordings = () => new Set(Object.values(SOUNDS).flatMap(takesOf));
-/** Those every player hears. A strike's own are fetched by a mission it can be called in (`strikeSound.ts`). */
+/** Those every player hears. A strike's own are fetched by a mission it can be called in (`strikeSound.ts`), and a
+ *  gun's once it is in play. */
 const everyones = () =>
-  Object.keys(SOUNDS).flatMap((name) => (STRIKE_SOUNDS.has(name) || SOUNDS[name]!.on ? [] : takesOf(SOUNDS[name]!)));
+  Object.keys(SOUNDS)
+    .filter((name) => !STRIKE_SOUNDS.has(name) && !SOUNDS[name]!.on)
+    .flatMap((name) => takesOf(SOUNDS[name]!))
+    .filter((id) => !ofGun(id));
 // The two original Axis transients are separate from the shared guns, blasts and debris.
 const pickOf = (id: string) =>
-  id === 'axis/pressure' || id === 'axis/front' || id.startsWith('air/') ? id : 'freesound/' + id;
+  id === 'axis/pressure' || id === 'axis/front' || id.startsWith('air/') || ofGun(id) ? id : 'freesound/' + id;
 const picked = (id: string) => Object.hasOwn(ART, pickOf(id)) && recordings().has(id);
 /** The first sounds a run needs, whose recordings are readied before the long collapses, which would otherwise hold the
  *  decoders ahead of the first footfall; and what the flight over Raum passes, by its names in the mix. */
@@ -259,6 +263,10 @@ export class AudioBank {
     return this.samples.get(id);
   }
 
+  /** Fetches and decodes the takes of the sounds `names`. One that fails is asked for again as it is to play. */
+  ready(names: readonly string[]): void {
+    for (const id of names.flatMap((name) => takesOf(soundOf(name)))) void this.buffer(id).catch(() => undefined);
+  }
   async buffer(id: string): Promise<Sample | undefined> {
     const sample = this.peek(id);
     if (sample && !sample.partial) return sample;

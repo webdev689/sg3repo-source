@@ -20,6 +20,20 @@ export const FOUNDRY_MODELS = {
 export type WeaponSkin = 'dusk' | 'glacier' | 'solar';
 export type Archetype = 'low' | 'medium' | 'high' | 'burst';
 
+/** The names of a gun's shot and of its reload in the sound sheet: its art key's, but where a cadence that shares the
+ *  key has a sound of its own (`Loadout::sounds` in `crates/mission/src/armory.rs` says the same). */
+export function gunSounds({ foundry, variant, archetype = archetypeOf(variant) }: Omit<ArmoryChoice, 'sight'>) {
+  const weapon = FOUNDRY_MODELS[foundry][Math.floor(variant / 2)];
+  const shares = { high: [0, 7], burst: [2, 5, 9], low: [], medium: [] }[archetype] as readonly number[];
+  const own = shares.includes(variant) && (archetype === 'high' ? 'High' : 'Burst');
+  const fires = foundry === 'Crimson' ? variant >= 7 : foundry !== 'Dorset';
+  const reloads = variant === 2 || variant === 7;
+  return {
+    fire: `fire${weapon}${(fires && own) || variant % 2}`,
+    reload: `reload${weapon}${(reloads && own) || variant % 2}`,
+  };
+}
+
 /** Percentage bonuses from the issued copy. Reload affects speed, spread and recoil reduce error. */
 const limits = { damage: 70, rpm: 30, range: 50, reload: 60, mag: 80, capacity: 65, recoil: 40, spread: 40 };
 export type WeaponTuning = Partial<Record<keyof typeof limits, number>>;

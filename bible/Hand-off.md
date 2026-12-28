@@ -55,9 +55,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   old blade.
 - **The ordnance pass is done.** The Gatling, the Flamethrower and the Lobber have their new look, hands and reloads in
   the hand and on a soldier ([[The Gatling, the Flamethrower and the Lobber Are Drawn in Code]]).
-- **Put the owner's approved gun sounds in the game**: 363 takes for the twenty guns and the three ordnance weapons are
-  in the intake as `weapon-audio-r1`, and the game does not play them yet. The pack's `INTEGRATION.md` says how each is
-  timed and used. They follow the owner's earlier word to leave those three weapons' sounds.
+- **The guns and the ordnance weapons have their own sounds**, louder than before by some 10 dB, as approved
+  ([[Every Gun and Ordnance Weapon Has Recorded Sounds of Its Own]]). How a long fight sounds with them is not yet said.
 - **How guns are going to change**: the owner wants each weapon and its archetype gone through and overhauled, one at
   a time with Claude. That talk has not begun.
 - **The owner picks sounds on the sound board** ([[Using the Sound Board]]), a private page on claude.ai. Still theirs

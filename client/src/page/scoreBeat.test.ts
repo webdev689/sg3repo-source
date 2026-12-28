@@ -149,6 +149,7 @@ test('gunfire keeps the chase crossfade and the first downbeat of the Meerkat in
   const { audio, context, load, voices } = studio();
   const score = new Score(load);
   score.unlock(audio);
+  score.guns(['gatling']);
   score.cue('depart');
   await score.ready();
   context.currentTime += 13;
@@ -158,7 +159,7 @@ test('gunfire keeps the chase crossfade and the first downbeat of the Meerkat in
     const voice = voices.find(({ buffer }) => buffer?.file === 'music/' + name)!;
     assert.ok(voice.startTime! > context.currentTime);
     score.fx('gatling');
-    assert.equal(voices.at(-1)?.buffer?.file, 'freesound/gatling');
+    assert.match(voices.at(-1)!.buffer!.file, /^guns\/gatling\.fire/);
     assert.equal(voice.next!.gain.targets.length, 0, 'the opening is protected');
     context.currentTime = voice.startTime! + 2;
     score.fx('gatling');

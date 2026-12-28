@@ -59,6 +59,8 @@ Save:
 - Offered beside others and left as they were: the Iron Vow's new music; the boss's roar, slam and steps and a shot on
   its armor; a Husk's steps; a Flicker hurt, stunned and dying; the orbital call hitting the ground; and the hum on a
   recording.
+- Later the Gatling, the Furrow and the Marshal's reload got recordings of their own
+  ([[Every Gun and Ordnance Weapon Has Recorded Sounds of Its Own]]).
 
 Links: [[Using the Sound Board]], [[Picking Sounds on Freesound]], [[The Score and the Sounds]],
 [[The Step Outside, the Boost, the Recorders and the Boss Play the Owner's Picks]]
