@@ -5,12 +5,17 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Stargrim · Launcher</title>
     <meta name="theme-color" content="#0b0e13" />
+    <meta
+      name="description"
+      content="Watch Stargrim footage, check the latest updates, set your controls and play the early build."
+    />
     <link rel="icon" href="art/S-32.png" />
     <link rel="preload" href="fonts/BarlowCondensed_700Bold.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="shell.css" />
     <link rel="stylesheet" href="panels.css" />
     <script defer src="icons.js"></script>
     <script defer src="snapshot.js"></script>
+    <script defer src="../field.js"></script>
     <script defer src="launcher.js"></script>
     <script defer src="bulletins.js"></script>
     <script defer src="connection.js"></script>
@@ -27,10 +32,19 @@
           <button data-view="archive"><i data-icon="archive"></i>Archive</button>
         </nav>
         <div class="tools">
-          <button id="watch" title="Watch trailer" aria-label="Watch trailer" aria-haspopup="dialog">
-            <i data-icon="circleplay"></i><span>Trailer</span>
+          <button
+            id="mobile-player"
+            class="icon"
+            title="Soundtrack"
+            aria-label="Open soundtrack"
+            aria-haspopup="dialog"
+          >
+            <i data-icon="music"></i>
           </button>
-          <button id="gear" title="Settings" aria-label="Settings">
+          <button id="watch" title="Trailer and videos" aria-label="Trailer and videos" aria-haspopup="dialog">
+            <i data-icon="circleplay"></i><span>Videos</span>
+          </button>
+          <button id="gear" aria-haspopup="dialog" title="Settings" aria-label="Settings">
             <i data-icon="gear"></i><span>Settings</span>
           </button>
           <button id="expand" class="icon" title="Full screen" aria-label="Full screen">
@@ -95,7 +109,7 @@
       </main>
       <footer>
         <section class="status" aria-label="Launcher status">
-          <button id="system" data-action="system" title="System information">
+          <button id="system" aria-haspopup="dialog" data-action="system" title="System information">
             <i data-icon="refresh"></i
             ><span><b id="ready">Checking GPU</b><small id="edition">Checking device</small></span>
           </button>
@@ -104,7 +118,7 @@
           </button>
         </section>
         <section id="transport" aria-label="Soundtrack">
-          <button id="open-player" title="Open soundtrack" aria-label="Open soundtrack">
+          <button id="open-player" aria-haspopup="dialog" title="Open soundtrack" aria-label="Open soundtrack">
             <span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span
             ><span class="track"><small>Soundtrack</small><strong id="trackname">The Fifth Light</strong></span>
           </button>
@@ -126,7 +140,9 @@
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Join Discord"
-          ><span><i data-icon="discord"></i><b>Join Discord</b></span></a
+          ><span
+            ><i data-icon="discord"></i><b><span class="join-word">Join </span>Discord</b></span
+          ></a
         >
         <a
           id="launch"
@@ -143,21 +159,38 @@
     <dialog id="settings" aria-labelledby="settings-title"></dialog>
     <dialog id="theater" aria-labelledby="film-title">
       <div class="modal-head">
-        <h2 id="film-title">Hold the Signal</h2>
-        <button class="icon close" data-close aria-label="Close trailer"><i data-icon="x"></i></button>
+        <h2 id="film-title" aria-live="polite">Hold the Signal</h2>
+        <span class="selectbox" id="quick-film">
+          <select id="video-select" aria-label="Choose video"></select
+          ><i data-icon="down"></i>
+        </span>
+        <button class="icon" id="replay" aria-label="Replay" title="Replay"><i data-icon="replay"></i></button>
+        <button class="icon close" data-close aria-label="Close video"><i data-icon="x"></i></button>
       </div>
-      <video id="film" playsinline controls preload="none" aria-labelledby="film-title">
-        <track kind="captions" srclang="en" label="English" />
-      </video>
-      <div id="film-error" role="alert" hidden>Trailer unavailable. <button id="retry-film">Try again</button></div>
-      <div id="reels" role="group" aria-label="Chapters">
-        <button data-at="0">Raum</button>
-        <button data-at="12">Sol Court</button>
-        <button data-at="19">Conquest</button>
-        <button data-at="26">Ambush</button>
-        <button data-at="40">Extraction</button>
-        <button data-at="52">Stargrim</button>
-        <button data-at="0" id="replay"><i data-icon="replay"></i>Replay</button>
+      <div id="screening">
+        <div class="screen">
+          <video
+            id="film"
+            playsinline
+            controls
+            preload="none"
+            aria-labelledby="film-title"
+            aria-describedby="film-summary"
+          >
+            <track kind="captions" srclang="en" label="English" />
+          </video>
+          <div id="film-error" role="alert" hidden>Video unavailable. <button id="retry-film">Try again</button></div>
+          <p id="film-summary"></p>
+          <div id="reels" role="group" aria-label="Chapters">
+            <button data-at="0">Raum</button>
+            <button data-at="12">Sol Court</button>
+            <button data-at="19">Conquest</button>
+            <button data-at="26">Ambush</button>
+            <button data-at="40">Extraction</button>
+            <button data-at="52">Stargrim</button>
+          </div>
+        </div>
+        <div id="film-list" role="group" aria-label="Choose video"></div>
       </div>
     </dialog>
     <dialog id="player" aria-labelledby="music-title"></dialog>

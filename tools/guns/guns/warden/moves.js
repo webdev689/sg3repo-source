@@ -64,7 +64,7 @@ const pulled = {
   drive: fore(poses.drive.pull),
 };
 // Hold the cell from below so the forearm trails the insertion axis.
-const move = { along: 0, round: 22, twist: 12, off: -1, arm: 8, fingers: 1 };
+const move = { along: 0, round: 21, twist: 9, off: -1, arm: 13, fingers: 1 };
 // Allow for the raised end collar and the corner ribs of the light cell.
 // The baker serializes each contact function independently.
 const basic = (q) => Math.min(tube(q, 0.025, -0.06, 0.077), tube(q, 0.027, -0.06, -0.039));
@@ -79,7 +79,7 @@ const clasps = [basic, extended, light].map((gap, i) => ({
   across: 1,
   gap,
   mid: [0, 0, 0],
-  span: [-0.06, i === 1 ? -0.053 : -0.039],
+  span: [-0.064, i === 1 ? -0.061 : -0.047],
   thumb: 0.033,
   move,
   // Slide back to the end rim as the nose engages. Keep the fingers curled.

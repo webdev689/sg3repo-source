@@ -40,7 +40,7 @@ test("a reload's sounds are told to take as long as the reload does, whatever ma
       for (const said of score)
         if (said.kind === 'fx' && said.voice.startsWith('reload')) told.push({ ...said, after: (tick - from) * TICK });
     }
-    return { took, told, stock: weaponStats(goer.gun.variant).reload };
+    return { took, told, stock: weaponStats(goer.gun.variant, goer.gun.archetype).reload };
   };
   const cases = {
     'as it is issued': reload({}),
@@ -104,6 +104,13 @@ test("the player's own reload broken off is heard no further, and one that ends 
   assert.deepEqual(said(ended), [0, 1, 0, 0, 0]);
   const back = [loads(0, 0), loads(1, TICK), off(2), loads(9, 9 * TICK), loads(10, 10 * TICK)];
   assert.deepEqual(said(back), [0, 1, 0, 0, 0], 'taken back by its room and given again');
+});
+
+test("the Gatling's reload is told at its own clock's speed, whatever else is carried, and is cut where it is broken off", () => {
+  const loads = (tick: number) => when(tick, { act: tick * TICK, gun: 'Gatling' });
+  const runs = [loads(0), loads(1), loads(2), when(3, { action: 'equip' }), when(15, { action: 'idle' })];
+  const told = { voice: 'reloadGatling', pan: 0, rate: 1 };
+  assert.deepEqual(follow(says('reloadGatling'), runs), [[], [told], [], [], ['cut']]);
 });
 
 test("another commander's reload is told at the speed of their own, from where it is heard", () => {

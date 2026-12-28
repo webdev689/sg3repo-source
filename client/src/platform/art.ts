@@ -3,6 +3,8 @@
 // it comes from; `tools/stargrim/art.py` holds the two to each other and the deploy puts each file the art does not
 // hold yet into it.
 
+import { GUN_ART } from './gunArt.ts';
+
 /** Where the art is served, written in by the deploy (`.github/workflows/deploy.yml`); empty serves it from the
  *  page's own `/art`, as `npm run dev` does from the staged builds. */
 export const ART_AT = '';
@@ -20,7 +22,7 @@ export const ART = {
   'air/desert': ['score-r5/planets/desert.wav', '21e6b29d1d8176189cd0a6e9df1920bc776f968a6027470456696161652bf612', 1931564],
   'air/crystal': ['score-r5/planets/crystal.wav', '20c8f2f0318564a63b171698a4f8ae58a74f81c9460923c040917a6ace8871a6', 1931564],
   'air/cinder': ['score-r5/planets/cinder.wav', '8dd4de77305f8d39f7974c8077de8bbaeaa13662df709d13267b0e39dc53eea1', 1931564],
-  'mission/crew/armory': ['derived/armory/actors.bin', 'e7e96e6a6e352df55aa56c56201cec870590fd89fe41e905cf947cadacd4f9ac', 53335604],
+  'mission/crew/armory': ['derived/armory/actors.bin', 'db47bf1b4bf826dbcf4a6cbced14d8136dd9af55175434e18ecb9d8f223cad5c', 53391822],
   'mission/utility/crate-0': ['field-utilities/crate-0.png', '30d9af3f34deaa04677f7bba0f11b99f8d1507f3372720c1f7132b19bc853aa9', 139537],
   'mission/utility/crate-1': ['field-utilities/crate-1.png', '1706ff9699cca548f42bd6dcdd6617c98c1822ab9fa36e9afeb7144ca5154782', 140210],
   'mission/utility/crate-2': ['field-utilities/crate-2.png', 'a965dbf8ec07d35741d75ed6074b48aa2df4bf568e324c236cfefc695bacc9b0', 140480],
@@ -32,10 +34,10 @@ export const ART = {
   'mission/utility/supply': ['field-utilities/supply.wav', '7a209d4a57a1b5565023a9ca9970f3e6fcfe6809adeac46511fb48f276a71904', 124844],
   'mission/utility/tool': ['derived/drill/tool.png', 'da482d4cf84052296458384c34cae25ad333709e884655e40ceaf4c60fbb710d', 17077],
   'mission/utility/unclip': ['field-utilities/unclip.wav', '5f6739af54da73273cbe339dce5f6825593491be631fe5edcd8b6e1d6f644a2f', 49964],
-  'mission/arms/catalog': ['derived/armory/icons.json', '627adfd25aeccb71a2603d891c663b53556ee797523f5b3ed990ae0ec6b9b82a', 1203609],
+  'mission/arms/catalog': ['derived/armory/icons.json', '240daf03ef6685efd3f61e4396726d346aae4dc4a47867cc3511b5ca30ce2ed9', 1215377],
   'mission/arms/cues': ['derived/armory/cues.bin', 'e827e33042bf41e4a5d94c521aace6c3fecfe0caf2d37745e0535c13e4b9877b', 3173709],
   'mission/arms/blade': ['derived/armory/blade.bin', '27dd4e24f2fc63e8f4d8d46a2b6a8cae861af6b5aa4a5506870480ebad0e05ae', 1081860],
-  'mission/arms/firearms': ['derived/armory/firearms.json', '56b1e30cf51763415e3bb10812bcf7176428ff0fc693764deda33304614117a2', 4151559],
+  'mission/arms/firearms': ['derived/armory/firearms.json', '8875149fce4e8e213d35e6364cc2ff37a3ffdb22e06c302e4659804f4c7ae811', 3967251],
   'mission/soldiers/dorset': ['derived/soldier/dorset.bin', '916683842be13c1add3f6422dc26960c618a03455491d6036e4cd20b8796e628', 2111338],
   'mission/soldiers/crimson': ['derived/soldier/crimson.bin', 'dca6eef831769d0ccdaf62174fc21b57c2355c8d9e416387620bf83b40c22311', 2150399],
   'mission/soldiers/jovian': ['derived/soldier/jovian.bin', '134a7a93d6d7e90fd963717762a238fd6a3304d29b0added2ec41868eaa6c4ab', 2406609],
@@ -84,8 +86,8 @@ export const ART = {
   'mission/crew/travel': ['derived/travel/travel.bin', '5dfabaa14f09ec0df5a3c0edb7e4253ece9972410e725647555f69f17bdb316a', 12106106],
   'mission/crew/field': ['derived/field/field.bin', 'a0598d7450a9d860cbfd3cbc7520f6412b244492b40f5b78e3e2de14409ad4d4', 9860417],
   'mission/crew/cradle': ['derived/rescue/cradle.png', 'd42f4137c5603bb3a47facb04df060df4b7f0a4038ff9bfcab0d0d02a3f512ec', 284261],
-  'mission/ordnance/arms': ['derived/ordnance/arms.bin', 'fb90e4e409fb322734c1a214daa5cc8d730ef35a79a723c9aa6633ebd34c123e', 612695],
-  'mission/ordnance/icons': ['derived/ordnance/icons.png', '820bf3c17c2ee660d0b640bd7d058928831a03f813ec54d018230abc45b6c6fb', 4221],
+  'mission/ordnance/arms': ['derived/ordnance/arms.bin', 'bb3fd5bf34396670a4d8c5915018462310bda14cadf89a0c37962705933d0881', 596993],
+  'mission/ordnance/icons': ['derived/ordnance/icons.png', '7e814f91cfd1768015f4d06a512da920ba3de041a78561bdb0774444deec2de1', 4084],
   'ordnance/film/gatling': ['ordnance-film/gatling.webm', '087bf22a246fa4b9046c7ca79c861d3f7d42c977ba0f9ee5c25c367b1172c732', 455884],
   'ordnance/film/boost': ['ordnance-film/boost.webm', '86c27b65664d736c968f7a2d469c0ea8e2815c7aa147bc83334344d9da666555', 298185],
   'ordnance/film/flamethrower': ['ordnance-film/flamethrower.webm', '4a216554029bb3e45c9e3b3a370183d80656c5289e74bac82d952c3ef7cf0e36', 858009],
@@ -292,18 +294,7 @@ export const ART = {
   'freesound/fire.catch': ['freesound/fire.catch.mp3', '59007b747a038354388fe3197b1fb92980230d54bf5695eae552d2d32b5a790d', 9800],
   'freesound/fire.catch.2': ['freesound/fire.catch.2.mp3', 'b29e202eed3153f301e93b2b04c358b9aeb334d86c5d27eff7dbb015c902fe83', 8072],
   'freesound/fire.catch.3': ['freesound/fire.catch.3.mp3', 'fbe6b3de6980a7d96718748ebedaec6e6b9706a290a1d1bd72d68861bc293e8f', 11240],
-  'freesound/fire.furrow': ['freesound/fire.furrow.mp3', '9a73ffc356e30d9403f86905ca5825d3bd1868b291f78c1e6a9f26c18ce7a387', 7244],
   'freesound/fire.ground': ['freesound/fire.ground.mp3', 'd4587620e2b00a0ed872841731e4f9158ef95b866b57dc883da731d9fa130e78', 104804],
-  'freesound/flame.empty': ['freesound/flame.empty.mp3', 'a8938d5a9827822f9c1e9a48a18506e209cac3442d077881e443150ae9510b0b', 8288],
-  'freesound/flame.fill': ['freesound/flame.fill.mp3', '4a892ce74ebb1645b109819ecf8119fa25586926127293f9fc214ba778d3dfe4', 13904],
-  'freesound/flame.latch': ['freesound/flame.latch.mp3', 'db4f7a2fbfa61aa969dd4d0e59b173622cf0b99e78d6bee32abca7d98061e95a', 12428],
-  'freesound/flame.loop': ['freesound/flame.loop.mp3', '83f7b04cd310c6b13e8e3edb7427ea1302e17cc9867db28687ad5ac42383088d', 45908],
-  'freesound/flame.pilot': ['freesound/flame.pilot.mp3', '8fe51361b92cba88f2135584d76b10508afcdf86bfcc36e330dc4ff20de513bf', 37268],
-  'freesound/flame.sear': ['freesound/flame.sear.mp3', '4f11232bf24ee1de68b355716b86bd36e6da105fe410f02f45f5bf8729308377', 11384],
-  'freesound/flame.sear.2': ['freesound/flame.sear.2.mp3', '0a0a82e573b4b8392b34e80788d27c496ccc2adbd266ab2a0d8513d1e9e34e66', 11672],
-  'freesound/flame.start': ['freesound/flame.start.mp3', 'ff1362155a03ef7ac0752f0286bdca86aad7976acb299387877a1cb27297e8f8', 9764],
-  'freesound/flame.stop': ['freesound/flame.stop.mp3', '81a0ab840716767fe9473085bf0c680275b5a2959812c11be12e4a6342fb9fa6', 12788],
-  'freesound/flame.unlatch': ['freesound/flame.unlatch.mp3', 'c0d3fee9c21569d6b1b6dae71715bdffefbf808b4ccaca29b3746dd4693d3eff', 12644],
   'freesound/flickerCharge': ['freesound/flickerCharge.mp3', '89c1245fe8e866bd7349549679b13cfb05004b0f855b34ce1a63a2bd6018c0f9', 23564],
   'freesound/flickerFire': ['freesound/flickerFire.mp3', '8b24a1f06a78a69347ee09fc3ce407bbad398594785f8685030c6e20860b9c22', 14672],
   'freesound/flickerIdle': ['freesound/flickerIdle.mp3', '2ef426fd57d066e160f83fad42d4dcaabf8eef1cf07d8640a23e382200c8b816', 28256],
@@ -349,20 +340,12 @@ export const ART = {
   'freesound/insect': ['freesound/insect.mp3', 'bd824adc4977fb61ad205da6888bea04e19d0360080134bdf7e920495031346a', 6835],
   'freesound/landing': ['freesound/landing.mp3', '0f9beb3656dae0fc2c2193e7f7045e0466a7317687e8c59c198231a581c859f1', 9164],
   'freesound/landing.hard': ['freesound/landing.hard.mp3', '58ef5bf4514c1a21d8ae4cbac155241ceda08066bec0ea7c0e688ac0f24a2c49', 11084],
-  'freesound/lobber.bounce': ['freesound/lobber.bounce.mp3', '95062309ca92fb75ef6bd9478cb9b67a50c6692340c3278da9fb8709bf9dce05', 5300],
-  'freesound/lobber.bounce.2': ['freesound/lobber.bounce.2.mp3', '17ad5182e13d5b959797da46c11ffc9f2cc6cae66d693ecbd9ddf4664ccb5a78', 5768],
-  'freesound/lobber.bounce.3': ['freesound/lobber.bounce.3.mp3', '4ff84bddaf6092da6b775e0e5a706c1366e82a9497ab097cde9e1db729aee6e5', 4616],
   'freesound/lobber.burst': ['freesound/lobber.burst.mp3', 'ba7d0503f56d066be224b592aedaad7a4802d255596aabf81a0eb618a3a1ec7f', 18836],
   'freesound/lobber.burst.2': ['freesound/lobber.burst.2.mp3', 'c74289bf66c21122c11cbbcb62d99637343d093044a6fb53e5678cd29feebc85', 19304],
   'freesound/lobber.burst.3': ['freesound/lobber.burst.3.mp3', 'e5cc13c432af4f8487992b4f7bd1eb736ece2d5669beab183e27788079929444', 17792],
-  'freesound/lobber.case': ['freesound/lobber.case.mp3', '3c61980a1acb583ee916e2d3ab71158cc071269723675ebdffb964db64707e70', 10160],
-  'freesound/lobber.case.2': ['freesound/lobber.case.2.mp3', 'b7362846504dff2e4fa975b6971dfe09792382155ab4f010ab27032d96a9965b', 10052],
-  'freesound/lobber.case.3': ['freesound/lobber.case.3.mp3', '0670131547b65745828a4ae9a7379e07a61e931806b497463db672d6979f1af2', 8324],
   'freesound/lobber.fill': ['freesound/lobber.fill.mp3', '24365e5d6ac3d0fcde424f0ac230ca462daa9b3f045bee8a846f915162ea0470', 9548],
   'freesound/lobber.fire': ['freesound/lobber.fire.mp3', 'f2e0ab584a75f59e702eee0b30e9472f8c99eefdd0e0c367176236cdbe707557', 5048],
   'freesound/lobber.latch': ['freesound/lobber.latch.mp3', 'fce9cbf4a82d1cd5d40ffed54a2a4160b73b20a6d5c0578f4b5c61f7960cb0f6', 8612],
-  'freesound/lobber.thump': ['freesound/lobber.thump.mp3', 'a8c39ccf7c531964a5e9599f251c5dbac1093f11fbe5c0df6a6f76ee624d846a', 5660],
-  'freesound/lobber.turn': ['freesound/lobber.turn.mp3', 'e137c6ef7247968679812a9e64850eca91ed81368ab8fc9c08e629724181dfe2', 3788],
   'freesound/lobber.unlatch': ['freesound/lobber.unlatch.mp3', 'f2a8beb113f95606ed3fbf91d2125c3ce6f8e360ead8d1244f08af5cd25f3d5a', 6560],
   'freesound/loot.land': ['freesound/loot.land.mp3', 'ba7596c0ba897af49db0825a8cf19b9ff9c8a7dabeb6d6023a43f36785d69a7b', 12044],
   'freesound/machine.run': ['freesound/machine.run.wav', '05fbcfe9736387c4a735042b1bd200a700fa9dc5119329d277887d841a52b5f4', 245934],
@@ -430,6 +413,7 @@ export const ART = {
   'freesound/vessel.gun': ['freesound/vessel.gun.mp3', 'e5e81efccc2aac4f58b4f0aca4389be6fddd5e1551087c9fe4a4356150fa767b', 12968],
   'freesound/vessel.rail': ['freesound/vessel.rail.mp3', '03cca9a886b9a398806f82b8e97a924e67f872e695e24cfc66234a6b5ac4062c', 20348],
   'freesound/weak': ['freesound/weak.mp3', '5ffcfd96b5f15088c8754e80130ac2009050ab371c16f0fd434228ce3c1d2dcc', 5324],
+  ...GUN_ART,
 } as const satisfies Readonly<Record<string, readonly [string, string, number]>>;
 
 /** The name of a file of the art. */

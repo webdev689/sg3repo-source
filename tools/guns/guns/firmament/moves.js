@@ -47,31 +47,31 @@ const pulled = {
   drop: rock(lip, 6, 0.055),
   out: seen(poses.clear, 76, 108, 0.404, 14, 7, -12),
   gone: seen(poses.cast, 72, 135, 0.384, 24, 12, -28),
-  new: seen(poses.rise, 36, 127, 0.341, 16, 47, -44),
-  present: seen(poses.show, 47, 93, 0.361, 11, 40, -41),
-  line: seen(poses.turn, 61, 88, 0.398, 6, 27, -29),
-  meet: seen(poses.guide, 75, 96, 0.443, 7, 13, -14),
+  new: seen(poses.rise, 45, 109, 0.368, 12, 45, 85),
+  present: seen(poses.show, 50, 67, 0.393, 11, 40, 73),
+  line: seen(poses.turn, 61, 66, 0.407, 6, 27, 49),
+  meet: seen(poses.guide, 75, 78, 0.443, 7, 13, 24),
   engage: rock(lip, 4, 0.043),
   push: rock(lip, 1, 0.015),
 };
-const move = { along: -8, round: 50, twist: 20, off: -2, arm: 12, fingers: 1 };
-// The leading edge is raked. The extended shoe and the light shell have
-// separate contact surfaces so the hand travels with the actual fitting.
+const move = { along: -24, round: 130, twist: 48, off: -1, arm: 40, fingers: 1 };
+// Wrap the leading edge, clear of the firing hand and the skid behind the cell.
+// Follow the rake of each block so the hand stays clear of the chamber.
 const clasps = [
   {
-    gap: (q) => box([q[0], q[1], q[2] - 0.28 * (q[1] + 0.13)], -0.025, 0.025, -0.192, -0.073, 0.051, 0.161, 0.004),
+    gap: (q) => box([q[0], q[1], q[2] - 0.28 * (q[1] + 0.13)], -0.028, 0.028, -0.196, -0.047, 0.048, 0.161, 0.004),
     mid: [0, -0.132, 0.106],
     move,
   },
   {
-    gap: (q) => box([q[0], q[1], q[2] - 0.28 * (q[1] + 0.13)], -0.028, 0.028, -0.235, -0.073, 0.051, 0.161, 0.004),
+    gap: (q) => box([q[0], q[1], q[2] - 0.28 * (q[1] + 0.13)], -0.032, 0.032, -0.238, -0.047, 0.048, 0.161, 0.004),
     mid: [0, -0.147, 0.102],
-    move: { ...move, along: -13 },
+    move: { ...move, twist: 54 },
   },
   {
-    gap: (q) => box([q[0], q[1], q[2] - 0.28 * (q[1] + 0.13)], -0.019, 0.019, -0.165, -0.073, 0.058, 0.154, 0.004),
+    gap: (q) => box([q[0], q[1], q[2] - 0.28 * (q[1] + 0.13)], -0.022, 0.022, -0.168, -0.047, 0.055, 0.154, 0.004),
     mid: [0, -0.12, 0.109],
-    move: { ...move, along: -4 },
+    move: { ...move, twist: 42, along: -27 },
   },
 ];
 const charge = { seat: 1, brace: 1, catch: 2, haul: 3, snap: 4, recover: 4, home: 4, ready: 4 };

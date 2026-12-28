@@ -16,6 +16,7 @@ else:
     import intake
 
 ART = "client/src/platform/art.ts"
+GUNS = "client/src/platform/gunArt.ts"
 PACKS = "tools/stargrim/packs.tsv"
 DELIVERY = "tools/stargrim/delivery.tsv"
 LISTS = {"files", "remove", "requires", "art", "packs"}
@@ -94,7 +95,9 @@ def records(revision, path, key):
 
 def artwork(plan, head, stage):
     def table(ref):
-        return {row[0]: row for row in art.table(read_at(ref, ART))}
+        # A base from before the guns had recordings has no table of them.
+        guns = read_at(ref, GUNS) if git("ls-tree", "--name-only", ref, GUNS) else ""
+        return {row[0]: row for row in art.table(read_at(ref, ART) + "\n" + guns)}
 
     before, after = table(plan["base"]), table(head)
     names = set(plan["art"]) | {key for key in after if before.get(key) != after[key]}

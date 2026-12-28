@@ -131,6 +131,7 @@ impl Run {
         let done = self.action == Action::Equip && self.act >= EQUIP
             || self.action == Action::Fire && self.act >= interval
             || self.action == Action::Throw && self.act >= 1.18;
+        let fired = self.action == Action::Fire && self.gun == Some(Gun::Gatling);
         if done {
             self.pose(Action::Idle);
         }
@@ -159,6 +160,10 @@ impl Run {
             } else {
                 self.shoot();
             }
+        }
+        // Its barrels spin down once no round follows the last.
+        if fired && self.action == Action::Idle {
+            self.sound("gatlingCoast");
         }
         self.advance_heavy(dt, fire && self.t + 1e-6 >= self.service.up);
         self.tend_wells(dt);

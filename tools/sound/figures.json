@@ -1,5 +1,5 @@
 {
-  "fingerprint": "2ed99bdb",
+  "fingerprint": "732feafb",
   "art": [
     "air/cinder",
     "air/crystal",
@@ -94,18 +94,7 @@
     "freesound/fire.catch",
     "freesound/fire.catch.2",
     "freesound/fire.catch.3",
-    "freesound/fire.furrow",
     "freesound/fire.ground",
-    "freesound/flame.empty",
-    "freesound/flame.fill",
-    "freesound/flame.latch",
-    "freesound/flame.loop",
-    "freesound/flame.pilot",
-    "freesound/flame.sear",
-    "freesound/flame.sear.2",
-    "freesound/flame.start",
-    "freesound/flame.stop",
-    "freesound/flame.unlatch",
     "freesound/flickerCharge",
     "freesound/flickerFire",
     "freesound/flickerIdle",
@@ -113,7 +102,6 @@
     "freesound/foe.bulwarkStep",
     "freesound/foe.huskStep",
     "freesound/fragBurst",
-    "freesound/gatling",
     "freesound/heal.patch",
     "freesound/hull.blindTap",
     "freesound/hull.doorBreak",
@@ -149,20 +137,12 @@
     "freesound/husk.hurt.4",
     "freesound/landing",
     "freesound/landing.hard",
-    "freesound/lobber.bounce",
-    "freesound/lobber.bounce.2",
-    "freesound/lobber.bounce.3",
     "freesound/lobber.burst",
     "freesound/lobber.burst.2",
     "freesound/lobber.burst.3",
-    "freesound/lobber.case",
-    "freesound/lobber.case.2",
-    "freesound/lobber.case.3",
     "freesound/lobber.fill",
     "freesound/lobber.fire",
     "freesound/lobber.latch",
-    "freesound/lobber.thump",
-    "freesound/lobber.turn",
     "freesound/lobber.unlatch",
     "freesound/loot.land",
     "freesound/machine.run",
@@ -172,11 +152,6 @@
     "freesound/ordnance.click",
     "freesound/ordnance.pack",
     "freesound/rack",
-    "freesound/reload.bolt",
-    "freesound/reload.brass",
-    "freesound/reload.loader",
-    "freesound/reload.magIn",
-    "freesound/reload.magOut",
     "freesound/reload.marshal",
     "freesound/rescue.arc",
     "freesound/rescue.blast",
@@ -186,9 +161,6 @@
     "freesound/rock",
     "freesound/rupture",
     "freesound/scrape",
-    "freesound/shot.Breacher",
-    "freesound/shot.Longwatch",
-    "freesound/shot.Marshal",
     "freesound/skitter.call",
     "freesound/skitter.call.2",
     "freesound/skitter.call.3",
@@ -225,6 +197,369 @@
     "freesound/vessel.gun",
     "freesound/vessel.rail",
     "freesound/weak",
+    "guns/barrage.A",
+    "guns/barrage.A.2",
+    "guns/barrage.A.3",
+    "guns/barrage.A.4",
+    "guns/barrage.A.5",
+    "guns/barrage.burst.A",
+    "guns/barrage.burst.A.2",
+    "guns/barrage.high.A",
+    "guns/barrage.high.A.2",
+    "guns/barrage.medium.A",
+    "guns/barrage.medium.A.2",
+    "guns/breacher.high.B",
+    "guns/breacher.high.B.2",
+    "guns/breacher.low.B",
+    "guns/breacher.low.B.2",
+    "guns/breacher.medium.B",
+    "guns/breacher.medium.B.2",
+    "guns/breacher.shell.B",
+    "guns/breacher.shell.B.2",
+    "guns/breacher.shell.B.3",
+    "guns/breacher.shell.B.4",
+    "guns/breacher.slug.B",
+    "guns/breacher.slug.B.2",
+    "guns/breacher.slug.B.3",
+    "guns/breacher.slug.B.4",
+    "guns/carmine.burstFire.B",
+    "guns/carmine.burstFire.B.2",
+    "guns/carmine.burstFire.B.3",
+    "guns/carmine.burstFire.B.4",
+    "guns/carmine.high.B",
+    "guns/carmine.high.B.2",
+    "guns/carmine.highFire.B",
+    "guns/carmine.highFire.B.2",
+    "guns/carmine.highFire.B.3",
+    "guns/carmine.highFire.B.4",
+    "guns/carmine.low.B",
+    "guns/carmine.low.B.2",
+    "guns/carmine.lowFire.B",
+    "guns/carmine.lowFire.B.2",
+    "guns/carmine.lowFire.B.3",
+    "guns/carmine.lowFire.B.4",
+    "guns/claret.auto.A",
+    "guns/claret.auto.A.2",
+    "guns/claret.autoFire.A",
+    "guns/claret.autoFire.A.2",
+    "guns/claret.autoFire.A.3",
+    "guns/claret.autoFire.A.4",
+    "guns/claret.burst.A",
+    "guns/claret.burst.A.2",
+    "guns/claret.burstFire.A",
+    "guns/claret.burstFire.A.2",
+    "guns/claret.burstFire.A.3",
+    "guns/claret.burstFire.A.4",
+    "guns/equinox.burstFire.A",
+    "guns/equinox.burstFire.A.2",
+    "guns/equinox.burstFire.A.3",
+    "guns/equinox.burstFire.A.4",
+    "guns/equinox.high.A",
+    "guns/equinox.high.A.2",
+    "guns/equinox.highFire.A",
+    "guns/equinox.highFire.A.2",
+    "guns/equinox.highFire.A.3",
+    "guns/equinox.highFire.A.4",
+    "guns/equinox.low.A",
+    "guns/equinox.low.A.2",
+    "guns/equinox.lowFire.A",
+    "guns/equinox.lowFire.A.2",
+    "guns/equinox.lowFire.A.3",
+    "guns/equinox.lowFire.A.4",
+    "guns/firmament.burst.B",
+    "guns/firmament.burst.B.2",
+    "guns/firmament.burstFire.B",
+    "guns/firmament.burstFire.B.2",
+    "guns/firmament.burstFire.B.3",
+    "guns/firmament.burstFire.B.4",
+    "guns/firmament.high.B",
+    "guns/firmament.high.B.2",
+    "guns/firmament.highFire.B",
+    "guns/firmament.highFire.B.2",
+    "guns/firmament.highFire.B.3",
+    "guns/firmament.highFire.B.4",
+    "guns/firmament.highFire.B.5",
+    "guns/firmament.medium.B",
+    "guns/firmament.medium.B.2",
+    "guns/firmament.mediumFire.B",
+    "guns/firmament.mediumFire.B.2",
+    "guns/firmament.mediumFire.B.3",
+    "guns/firmament.mediumFire.B.4",
+    "guns/flame.empty.B",
+    "guns/flame.empty.B.2",
+    "guns/flame.fill.B",
+    "guns/flame.fill.B.2",
+    "guns/flame.handle.B",
+    "guns/flame.handle.B.2",
+    "guns/flame.latch.B",
+    "guns/flame.latch.B.2",
+    "guns/flame.loop.B",
+    "guns/flame.pilot.B",
+    "guns/flame.sear.B",
+    "guns/flame.sear.B.2",
+    "guns/flame.start.B",
+    "guns/flame.start.B.2",
+    "guns/flame.start.B.3",
+    "guns/flame.stop.B",
+    "guns/flame.stop.B.2",
+    "guns/flame.unlatch.B",
+    "guns/flame.unlatch.B.2",
+    "guns/furrow.burst.A",
+    "guns/furrow.burst.A.2",
+    "guns/furrow.burstFire.A",
+    "guns/furrow.burstFire.A.2",
+    "guns/furrow.burstFire.A.3",
+    "guns/furrow.burstFire.A.4",
+    "guns/furrow.highFire.A",
+    "guns/furrow.highFire.A.2",
+    "guns/furrow.highFire.A.3",
+    "guns/furrow.highFire.A.4",
+    "guns/furrow.highFire.A.5",
+    "guns/furrow.medium.A",
+    "guns/furrow.medium.A.2",
+    "guns/furrow.mediumFire.A",
+    "guns/furrow.mediumFire.A.2",
+    "guns/furrow.mediumFire.A.3",
+    "guns/furrow.mediumFire.A.4",
+    "guns/furrow.mediumFire.A.5",
+    "guns/gatling.coast.A",
+    "guns/gatling.coast.A.2",
+    "guns/gatling.fire.A",
+    "guns/gatling.fire.A.2",
+    "guns/gatling.fire.A.3",
+    "guns/gatling.fire.A.4",
+    "guns/gatling.fire.A.5",
+    "guns/gatling.fire.A.6",
+    "guns/gatling.fire.A.7",
+    "guns/gatling.fire.A.8",
+    "guns/gatling.reload.A",
+    "guns/gatling.reload.A.2",
+    "guns/horizon.burst.A",
+    "guns/horizon.burst.A.2",
+    "guns/horizon.burstFire.A",
+    "guns/horizon.burstFire.A.2",
+    "guns/horizon.burstFire.A.3",
+    "guns/horizon.burstFire.A.4",
+    "guns/horizon.highFire.A",
+    "guns/horizon.highFire.A.2",
+    "guns/horizon.highFire.A.3",
+    "guns/horizon.highFire.A.4",
+    "guns/horizon.highFire.A.5",
+    "guns/horizon.medium.A",
+    "guns/horizon.medium.A.2",
+    "guns/horizon.mediumFire.A",
+    "guns/horizon.mediumFire.A.2",
+    "guns/horizon.mediumFire.A.3",
+    "guns/horizon.mediumFire.A.4",
+    "guns/horizon.mediumFire.A.5",
+    "guns/insurgent.high.A",
+    "guns/insurgent.high.A.2",
+    "guns/insurgent.highFire.A",
+    "guns/insurgent.highFire.A.2",
+    "guns/insurgent.highFire.A.3",
+    "guns/insurgent.highFire.A.4",
+    "guns/insurgent.low.A",
+    "guns/insurgent.low.A.2",
+    "guns/insurgent.lowFire.A",
+    "guns/insurgent.lowFire.A.2",
+    "guns/insurgent.lowFire.A.3",
+    "guns/insurgent.lowFire.A.4",
+    "guns/insurgent.medium.A",
+    "guns/insurgent.medium.A.2",
+    "guns/insurgent.mediumFire.A",
+    "guns/insurgent.mediumFire.A.2",
+    "guns/insurgent.mediumFire.A.3",
+    "guns/insurgent.mediumFire.A.4",
+    "guns/lobber.bounce.A",
+    "guns/lobber.bounce.A.2",
+    "guns/lobber.bounce.A.3",
+    "guns/lobber.burst.A",
+    "guns/lobber.burst.A.2",
+    "guns/lobber.burst.A.3",
+    "guns/lobber.burst.A.4",
+    "guns/lobber.case.A",
+    "guns/lobber.case.A.2",
+    "guns/lobber.case.A.3",
+    "guns/lobber.click.A",
+    "guns/lobber.click.A.2",
+    "guns/lobber.fill.A",
+    "guns/lobber.fill.A.2",
+    "guns/lobber.fire.A",
+    "guns/lobber.fire.A.2",
+    "guns/lobber.fire.A.3",
+    "guns/lobber.fire.A.4",
+    "guns/lobber.fire.A.5",
+    "guns/lobber.fire.A.6",
+    "guns/lobber.fuse.A",
+    "guns/lobber.fuse.A.2",
+    "guns/lobber.handle.A",
+    "guns/lobber.handle.A.2",
+    "guns/lobber.latch.A",
+    "guns/lobber.latch.A.2",
+    "guns/lobber.thump.A",
+    "guns/lobber.thump.A.2",
+    "guns/lobber.turn.A",
+    "guns/lobber.turn.A.2",
+    "guns/lobber.turn.A.3",
+    "guns/lobber.turn.A.4",
+    "guns/lobber.unlatch.A",
+    "guns/lobber.unlatch.A.2",
+    "guns/longwatch.B",
+    "guns/longwatch.B.2",
+    "guns/longwatch.B.3",
+    "guns/longwatch.B.4",
+    "guns/longwatch.low.B",
+    "guns/longwatch.low.B.2",
+    "guns/longwatch.medium.B",
+    "guns/longwatch.medium.B.2",
+    "guns/marshal.fire.B",
+    "guns/marshal.fire.B.2",
+    "guns/marshal.fire.B.3",
+    "guns/marshal.fire.B.4",
+    "guns/marshal.high.B",
+    "guns/marshal.high.B.2",
+    "guns/marshal.low.B",
+    "guns/marshal.low.B.2",
+    "guns/marshal.lowFire.B",
+    "guns/marshal.lowFire.B.2",
+    "guns/marshal.lowFire.B.3",
+    "guns/marshal.lowFire.B.4",
+    "guns/oracle.burstFire.B",
+    "guns/oracle.burstFire.B.2",
+    "guns/oracle.burstFire.B.3",
+    "guns/oracle.burstFire.B.4",
+    "guns/oracle.low.B",
+    "guns/oracle.low.B.2",
+    "guns/oracle.lowFire.B",
+    "guns/oracle.lowFire.B.2",
+    "guns/oracle.lowFire.B.3",
+    "guns/oracle.lowFire.B.4",
+    "guns/oracle.medium.B",
+    "guns/oracle.medium.B.2",
+    "guns/oracle.mediumFire.B",
+    "guns/oracle.mediumFire.B.2",
+    "guns/oracle.mediumFire.B.3",
+    "guns/oracle.mediumFire.B.4",
+    "guns/rouge.low.A",
+    "guns/rouge.low.A.2",
+    "guns/rouge.lowFire.A",
+    "guns/rouge.lowFire.A.2",
+    "guns/rouge.lowFire.A.3",
+    "guns/rouge.lowFire.A.4",
+    "guns/rouge.medium.A",
+    "guns/rouge.medium.A.2",
+    "guns/rouge.mediumFire.A",
+    "guns/rouge.mediumFire.A.2",
+    "guns/rouge.mediumFire.A.3",
+    "guns/rouge.mediumFire.A.4",
+    "guns/sanguine.burst.B",
+    "guns/sanguine.burst.B.2",
+    "guns/sanguine.high.B",
+    "guns/sanguine.high.B.2",
+    "guns/sanguine.highFire.B",
+    "guns/sanguine.highFire.B.2",
+    "guns/sanguine.highFire.B.3",
+    "guns/sanguine.highFire.B.4",
+    "guns/sanguine.highFire.B.5",
+    "guns/sanguine.medium.B",
+    "guns/sanguine.medium.B.2",
+    "guns/sanguine.mediumFire.B",
+    "guns/sanguine.mediumFire.B.2",
+    "guns/sanguine.mediumFire.B.3",
+    "guns/sanguine.mediumFire.B.4",
+    "guns/sentry.D",
+    "guns/sentry.D.2",
+    "guns/sentry.D.3",
+    "guns/sentry.D.4",
+    "guns/sentry.load.B",
+    "guns/sentry.load.B.2",
+    "guns/sickle.high.B",
+    "guns/sickle.high.B.2",
+    "guns/sickle.highFire.B",
+    "guns/sickle.highFire.B.2",
+    "guns/sickle.highFire.B.3",
+    "guns/sickle.highFire.B.4",
+    "guns/sickle.low.B",
+    "guns/sickle.low.B.2",
+    "guns/sickle.lowFire.B",
+    "guns/sickle.lowFire.B.2",
+    "guns/sickle.lowFire.B.3",
+    "guns/sickle.lowFire.B.4",
+    "guns/sickle.medium.B",
+    "guns/sickle.medium.B.2",
+    "guns/sickle.mediumFire.B",
+    "guns/sickle.mediumFire.B.2",
+    "guns/sickle.mediumFire.B.3",
+    "guns/sickle.mediumFire.B.4",
+    "guns/solstice.burstFire.B",
+    "guns/solstice.burstFire.B.2",
+    "guns/solstice.burstFire.B.3",
+    "guns/solstice.burstFire.B.4",
+    "guns/solstice.low.B",
+    "guns/solstice.low.B.2",
+    "guns/solstice.lowFire.B",
+    "guns/solstice.lowFire.B.2",
+    "guns/solstice.lowFire.B.3",
+    "guns/solstice.lowFire.B.4",
+    "guns/solstice.medium.B",
+    "guns/solstice.medium.B.2",
+    "guns/solstice.mediumFire.B",
+    "guns/solstice.mediumFire.B.2",
+    "guns/solstice.mediumFire.B.3",
+    "guns/solstice.mediumFire.B.4",
+    "guns/thresher.burst.B",
+    "guns/thresher.burst.B.2",
+    "guns/thresher.burstFire.B",
+    "guns/thresher.burstFire.B.2",
+    "guns/thresher.burstFire.B.3",
+    "guns/thresher.burstFire.B.4",
+    "guns/thresher.high.B",
+    "guns/thresher.high.B.2",
+    "guns/thresher.highFire.B",
+    "guns/thresher.highFire.B.2",
+    "guns/thresher.highFire.B.3",
+    "guns/thresher.highFire.B.4",
+    "guns/thresher.highFire.B.5",
+    "guns/thresher.medium.B",
+    "guns/thresher.medium.B.2",
+    "guns/thresher.mediumFire.B",
+    "guns/thresher.mediumFire.B.2",
+    "guns/thresher.mediumFire.B.3",
+    "guns/thresher.mediumFire.B.4",
+    "guns/undertow.burstFire.B",
+    "guns/undertow.burstFire.B.2",
+    "guns/undertow.burstFire.B.3",
+    "guns/undertow.burstFire.B.4",
+    "guns/undertow.high.B",
+    "guns/undertow.high.B.2",
+    "guns/undertow.highFire.B",
+    "guns/undertow.highFire.B.2",
+    "guns/undertow.highFire.B.3",
+    "guns/undertow.highFire.B.4",
+    "guns/undertow.low.B",
+    "guns/undertow.low.B.2",
+    "guns/undertow.lowFire.B",
+    "guns/undertow.lowFire.B.2",
+    "guns/undertow.lowFire.B.3",
+    "guns/undertow.lowFire.B.4",
+    "guns/warden.high.A",
+    "guns/warden.high.A.2",
+    "guns/warden.highFire.A",
+    "guns/warden.highFire.A.2",
+    "guns/warden.highFire.A.3",
+    "guns/warden.highFire.A.4",
+    "guns/warden.low.A",
+    "guns/warden.low.A.2",
+    "guns/warden.lowFire.A",
+    "guns/warden.lowFire.A.2",
+    "guns/warden.lowFire.A.3",
+    "guns/warden.lowFire.A.4",
+    "guns/warden.medium.A",
+    "guns/warden.medium.A.2",
+    "guns/warden.mediumFire.A",
+    "guns/warden.mediumFire.A.2",
+    "guns/warden.mediumFire.A.3",
+    "guns/warden.mediumFire.A.4",
     "mission/arms/cues",
     "mission/flicker/voice",
     "mission/mastiff/voice",
@@ -510,12 +845,12 @@
       ]
     },
     "guns": {
-      "peak": -6.8,
-      "rms": -27,
+      "peak": -3.6,
+      "rms": -21.5,
       "curve": [
-        -33.8, -26.3, -25.7, -26, -26.9, -31, -30.5, -31.7, -22.3, -22, -22.8, -26.6, -29, -32.9, -27.6, -30.2, -29,
-        -29.6, -25.8, -29.1, -30.6, -25.6, -25.4, -25.8, -26.8, -25.7, -30.6, -32.7, -24.4, -24.1, -25, -28.2, -27.7,
-        -29.9, -27.6, -28, -28.9, -28.7, -30.9, -31.2
+        -33.8, -26.3, -25.7, -26, -26.9, -31, -30.5, -31.7, -15.3, -15.3, -16.2, -29.9, -29.6, -32.9, -20.6, -23.2, -23,
+        -28.8, -27.5, -30.6, -30.6, -18.4, -18.3, -18.4, -28.5, -27.1, -30.5, -32.7, -14.9, -15.1, -15.7, -29.3, -28.3,
+        -29.9, -22.4, -22.6, -24.8, -30, -28.9, -31.2
       ]
     },
     "door": {
@@ -524,12 +859,12 @@
       "curve": [-36.1, -29.8, -30.3, -30, -30.9, -27.8, -24.8, -31.4, -25.4, -25.2, -27.1, -24.5, -30.5, -30.7]
     },
     "siege": {
-      "peak": -13.2,
-      "rms": -29.8,
+      "peak": -4.6,
+      "rms": -24.3,
       "curve": [
-        -37.3, -34.4, -27.9, -26.8, -27.2, -27.4, -30.4, -30.1, -30.2, -28.6, -28, -29.4, -27.2, -27.4, -28, -28.6,
-        -26.3, -29.3, -25.3, -28.2, -33.3, -32.2, -31.3, -31, -31.3, -32.2, -33.4, -33.4, -32.4, -30, -31.3, -32.1,
-        -32.6, -32, -33.1, -30.7, -32.3, -32.9, -33.7, -34.8
+        -37.3, -34.4, -17.6, -17.6, -17.8, -17.6, -26.6, -30.1, -30.2, -28.6, -28, -29.4, -17.6, -17.6, -18, -28, -26.3,
+        -29.3, -25.3, -28.2, -33.3, -32.2, -31.3, -31, -31.3, -32.2, -33.4, -33.4, -32.4, -30, -31.3, -32.1, -32.6, -32,
+        -33.1, -30.7, -32.3, -32.9, -33.7, -34.8
       ]
     },
     "voices": {
@@ -622,19 +957,19 @@
       ]
     },
     "flamethrower": {
-      "peak": -13.1,
-      "rms": -28.7,
+      "peak": -5.6,
+      "rms": -24.5,
       "curve": [
-        -36, -29.7, -30.9, -30.2, -26, -25.9, -25.4, -26.8, -28.8, -25.8, -27.7, -27.8, -30.2, -29.8, -31.9, -31, -31.7,
-        -29.9, -29.2, -31.6, -30.2, -30.2
+        -36, -29.7, -30.9, -30.2, -18.9, -19.2, -19.8, -21, -29.1, -18.3, -25.8, -26.3, -28.1, -29.6, -31.8, -31, -31.7,
+        -29.8, -26.9, -29.9, -30.2, -30.2
       ]
     },
     "lobber": {
-      "peak": -12.8,
-      "rms": -28.6,
+      "peak": -5.7,
+      "rms": -27.4,
       "curve": [
-        -36, -29.7, -30.9, -30.2, -28.2, -25.7, -26.4, -25.8, -25.9, -27.2, -26.2, -27.5, -30.4, -29.8, -31.9, -31,
-        -31.7, -29.9, -28.5, -30.2, -30.2, -30.2
+        -36, -29.7, -30.9, -30.2, -24.1, -22.8, -23, -28.5, -23.2, -27.6, -26.4, -26.4, -28, -29.6, -31.9, -31, -31.7,
+        -30, -27.6, -30.3, -30.2, -30.2
       ]
     },
     "bulwark": {
@@ -798,151 +1133,1593 @@
         "heard": -26.3
       },
       "gatling": {
-        "peak": -17.4,
-        "loudest": -27.6,
-        "hits": 0.03,
-        "lasts": 0.18,
-        "heard": -29.9
-      },
-      "fireClaret": {
-        "peak": -16.4,
-        "loudest": -24.1,
+        "peak": -7.3,
+        "loudest": -15.8,
         "hits": 0.02,
-        "lasts": 0.4,
-        "heard": -28.3
+        "lasts": 0.22,
+        "heard": -19.5
       },
-      "fireSanguine": {
-        "peak": -13.7,
-        "loudest": -21.5,
+      "gatling.2": {
+        "peak": -7.7,
+        "loudest": -16.2,
         "hits": 0.02,
-        "lasts": 0.44,
-        "heard": -25.7
+        "lasts": 0.31,
+        "heard": -19.5
       },
-      "fireRouge": {
-        "peak": -14.8,
-        "loudest": -21.6,
+      "gatling.3": {
+        "peak": -7.2,
+        "loudest": -15.1,
         "hits": 0.02,
-        "lasts": 0.64,
-        "heard": -25.4
+        "lasts": 0.31,
+        "heard": -19.5
       },
-      "fireInsurgent": {
-        "peak": -14.5,
-        "loudest": -21.9,
+      "gatling.4": {
+        "peak": -7.9,
+        "loudest": -16.2,
         "hits": 0.02,
-        "lasts": 0.54,
-        "heard": -24.8
+        "lasts": 0.31,
+        "heard": -19.5
       },
-      "fireCarmine": {
-        "peak": -13,
-        "loudest": -22.1,
+      "gatling.5": {
+        "peak": -6.6,
+        "loudest": -15.1,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -19.5
+      },
+      "gatling.6": {
+        "peak": -6.6,
+        "loudest": -15.7,
+        "hits": 0.02,
+        "lasts": 0.21,
+        "heard": -19.4
+      },
+      "gatling.7": {
+        "peak": -7.4,
+        "loudest": -15,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -19.5
+      },
+      "gatling.8": {
+        "peak": -6.8,
+        "loudest": -15.9,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -19.3
+      },
+      "gatlingCoast": {
+        "peak": -17.3,
+        "loudest": -27.3,
         "hits": 0.02,
         "lasts": 0.58,
-        "heard": -23.9
+        "heard": -25.8
       },
-      "fireHorizon": {
-        "peak": -15.5,
-        "loudest": -25,
+      "gatlingCoast.2": {
+        "peak": -16.7,
+        "loudest": -27.6,
         "hits": 0.02,
-        "lasts": 0.15,
-        "heard": -31.1
+        "lasts": 0.58,
+        "heard": -25.8
       },
-      "fireFirmament": {
-        "peak": -14.9,
-        "loudest": -22.6,
-        "hits": 0.02,
-        "lasts": 0.19,
-        "heard": -28.8
-      },
-      "fireOracle": {
-        "peak": -15.2,
-        "loudest": -22.5,
-        "hits": 0.02,
-        "lasts": 0.27,
-        "heard": -27.8
-      },
-      "fireWarden": {
-        "peak": -14.8,
-        "loudest": -22.5,
-        "hits": 0.02,
-        "lasts": 0.26,
-        "heard": -27.7
-      },
-      "fireUndertow": {
-        "peak": -12.3,
-        "loudest": -22.4,
-        "hits": 0.02,
-        "lasts": 0.65,
-        "heard": -23.4
-      },
-      "fireFurrow": {
-        "peak": -19.1,
-        "loudest": -28.3,
-        "hits": 0.03,
-        "lasts": 0.29,
-        "heard": -31.1
-      },
-      "fireThresher": {
-        "peak": -14.5,
-        "loudest": -21.9,
-        "hits": 0.02,
-        "lasts": 0.22,
-        "heard": -27.5
-      },
-      "fireSolstice": {
-        "peak": -13.5,
-        "loudest": -22.4,
-        "hits": 0.02,
-        "lasts": 0.26,
-        "heard": -27.5
-      },
-      "fireSickle": {
-        "peak": -13.3,
-        "loudest": -21.8,
-        "hits": 0.02,
-        "lasts": 0.29,
-        "heard": -27
-      },
-      "fireEquinox": {
-        "peak": -11.3,
-        "loudest": -22.1,
-        "hits": 0.02,
-        "lasts": 0.7,
-        "heard": -23.3
-      },
-      "fireSentry": {
-        "peak": -13.3,
-        "loudest": -25.7,
-        "hits": 0.02,
-        "lasts": 0.16,
-        "heard": -29.1
-      },
-      "fireBarrage": {
-        "peak": -13.6,
-        "loudest": -23.5,
-        "hits": 0.02,
-        "lasts": 0.22,
-        "heard": -27.8
-      },
-      "fireLongwatch": {
-        "peak": -14,
-        "loudest": -21.4,
-        "hits": 0.02,
-        "lasts": 1.18,
-        "heard": -23.3
-      },
-      "fireBreacher": {
-        "peak": -12.8,
-        "loudest": -22.2,
-        "hits": 0.02,
-        "lasts": 0.6,
-        "heard": -22.5
-      },
-      "fireMarshal": {
-        "peak": -15.1,
-        "loudest": -21.9,
+      "fireClaret0": {
+        "peak": -6.1,
+        "loudest": -14.5,
         "hits": 0.02,
         "lasts": 0.25,
-        "heard": -26.1
+        "heard": -18.8
+      },
+      "fireClaret0.2": {
+        "peak": -5.7,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -18.8
+      },
+      "fireClaret0.3": {
+        "peak": -6,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -18.8
+      },
+      "fireClaret0.4": {
+        "peak": -5.9,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -18.8
+      },
+      "fireClaret1": {
+        "peak": -5.6,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -18.6
+      },
+      "fireClaret1.2": {
+        "peak": -5.9,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -18.7
+      },
+      "fireClaret1.3": {
+        "peak": -5.8,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -18.9
+      },
+      "fireClaret1.4": {
+        "peak": -5.9,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -18.5
+      },
+      "fireSanguine0": {
+        "peak": -5.5,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.34,
+        "heard": -18.3
+      },
+      "fireSanguine0.2": {
+        "peak": -5.5,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.34,
+        "heard": -17.7
+      },
+      "fireSanguine0.3": {
+        "peak": -5.3,
+        "loudest": -13.7,
+        "hits": 0.02,
+        "lasts": 0.34,
+        "heard": -18.2
+      },
+      "fireSanguine0.4": {
+        "peak": -5.4,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.35,
+        "heard": -18.4
+      },
+      "fireSanguine1": {
+        "peak": -5.3,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19.3
+      },
+      "fireSanguine1.2": {
+        "peak": -5.4,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.29,
+        "heard": -19.7
+      },
+      "fireSanguine1.3": {
+        "peak": -5.6,
+        "loudest": -13.8,
+        "hits": 0.02,
+        "lasts": 0.29,
+        "heard": -19.2
+      },
+      "fireSanguine1.4": {
+        "peak": -5.3,
+        "loudest": -13.7,
+        "hits": 0.02,
+        "lasts": 0.28,
+        "heard": -19.2
+      },
+      "fireSanguine1.5": {
+        "peak": -5.2,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.28,
+        "heard": -19.5
+      },
+      "fireRouge0": {
+        "peak": -5.3,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.64,
+        "heard": -17.4
+      },
+      "fireRouge0.2": {
+        "peak": -5.5,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.79,
+        "heard": -17.6
+      },
+      "fireRouge0.3": {
+        "peak": -6,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.66,
+        "heard": -17.1
+      },
+      "fireRouge0.4": {
+        "peak": -5.9,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.69,
+        "heard": -17.3
+      },
+      "fireRouge1": {
+        "peak": -6.3,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.47,
+        "heard": -18.3
+      },
+      "fireRouge1.2": {
+        "peak": -5.7,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.46,
+        "heard": -18.5
+      },
+      "fireRouge1.3": {
+        "peak": -6.1,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.47,
+        "heard": -18.3
+      },
+      "fireRouge1.4": {
+        "peak": -6.3,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.46,
+        "heard": -18.3
+      },
+      "fireInsurgent0": {
+        "peak": -5.7,
+        "loudest": -13.7,
+        "hits": 0.02,
+        "lasts": 0.38,
+        "heard": -17.1
+      },
+      "fireInsurgent0.2": {
+        "peak": -5.6,
+        "loudest": -13.5,
+        "hits": 0.02,
+        "lasts": 0.36,
+        "heard": -17.3
+      },
+      "fireInsurgent0.3": {
+        "peak": -5.4,
+        "loudest": -13.8,
+        "hits": 0.02,
+        "lasts": 0.34,
+        "heard": -17.5
+      },
+      "fireInsurgent0.4": {
+        "peak": -5.9,
+        "loudest": -13.7,
+        "hits": 0.02,
+        "lasts": 0.35,
+        "heard": -17.2
+      },
+      "fireInsurgent1": {
+        "peak": -6,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.28,
+        "heard": -17.8
+      },
+      "fireInsurgent1.2": {
+        "peak": -7.5,
+        "loudest": -14.8,
+        "hits": 0.02,
+        "lasts": 0.27,
+        "heard": -17.8
+      },
+      "fireInsurgent1.3": {
+        "peak": -6.1,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -17.7
+      },
+      "fireInsurgent1.4": {
+        "peak": -6.2,
+        "loudest": -14.8,
+        "hits": 0.02,
+        "lasts": 0.28,
+        "heard": -17.9
+      },
+      "fireInsurgentHigh": {
+        "peak": -6.6,
+        "loudest": -15,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -18.4
+      },
+      "fireInsurgentHigh.2": {
+        "peak": -7.4,
+        "loudest": -15,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -18.5
+      },
+      "fireInsurgentHigh.3": {
+        "peak": -6.3,
+        "loudest": -15.1,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -18.3
+      },
+      "fireInsurgentHigh.4": {
+        "peak": -6.3,
+        "loudest": -14.9,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -18.3
+      },
+      "fireCarmine0": {
+        "peak": -5.6,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -18.8
+      },
+      "fireCarmine0.2": {
+        "peak": -5.5,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -18.9
+      },
+      "fireCarmine0.3": {
+        "peak": -5.7,
+        "loudest": -13.8,
+        "hits": 0.02,
+        "lasts": 0.32,
+        "heard": -18.4
+      },
+      "fireCarmine0.4": {
+        "peak": -5.4,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.3,
+        "heard": -18.9
+      },
+      "fireCarmine1": {
+        "peak": -6.1,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.27,
+        "heard": -19
+      },
+      "fireCarmine1.2": {
+        "peak": -5.6,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.27,
+        "heard": -19.1
+      },
+      "fireCarmine1.3": {
+        "peak": -6,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.27,
+        "heard": -19.3
+      },
+      "fireCarmine1.4": {
+        "peak": -5.6,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.27,
+        "heard": -18.8
+      },
+      "fireCarmineBurst": {
+        "peak": -6.1,
+        "loudest": -15.2,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -21
+      },
+      "fireCarmineBurst.2": {
+        "peak": -6.1,
+        "loudest": -15.4,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -21
+      },
+      "fireCarmineBurst.3": {
+        "peak": -6.7,
+        "loudest": -15.4,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -20.8
+      },
+      "fireCarmineBurst.4": {
+        "peak": -5.8,
+        "loudest": -15.4,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -21.1
+      },
+      "fireHorizon0": {
+        "peak": -5.7,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.22,
+        "heard": -19.4
+      },
+      "fireHorizon0.2": {
+        "peak": -6,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.22,
+        "heard": -19.4
+      },
+      "fireHorizon0.3": {
+        "peak": -5.4,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -19.1
+      },
+      "fireHorizon0.4": {
+        "peak": -5.4,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -19.4
+      },
+      "fireHorizon0.5": {
+        "peak": -5.7,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -19.3
+      },
+      "fireHorizon1": {
+        "peak": -5.6,
+        "loudest": -15,
+        "hits": 0.02,
+        "lasts": 0.19,
+        "heard": -20.5
+      },
+      "fireHorizon1.2": {
+        "peak": -6,
+        "loudest": -14.8,
+        "hits": 0.02,
+        "lasts": 0.19,
+        "heard": -20.6
+      },
+      "fireHorizon1.3": {
+        "peak": -5.7,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.2,
+        "heard": -20.4
+      },
+      "fireHorizon1.4": {
+        "peak": -5.9,
+        "loudest": -15.2,
+        "hits": 0.02,
+        "lasts": 0.19,
+        "heard": -20.7
+      },
+      "fireHorizonHigh": {
+        "peak": -6,
+        "loudest": -15,
+        "hits": 0.02,
+        "lasts": 0.18,
+        "heard": -20.7
+      },
+      "fireHorizonHigh.2": {
+        "peak": -5.8,
+        "loudest": -15.3,
+        "hits": 0.02,
+        "lasts": 0.18,
+        "heard": -20.7
+      },
+      "fireHorizonHigh.3": {
+        "peak": -5.8,
+        "loudest": -15.2,
+        "hits": 0.02,
+        "lasts": 0.19,
+        "heard": -20.9
+      },
+      "fireHorizonHigh.4": {
+        "peak": -5.8,
+        "loudest": -15,
+        "hits": 0.02,
+        "lasts": 0.18,
+        "heard": -20.5
+      },
+      "fireHorizonHigh.5": {
+        "peak": -5.7,
+        "loudest": -15.1,
+        "hits": 0.02,
+        "lasts": 0.19,
+        "heard": -20.9
+      },
+      "fireFirmament0": {
+        "peak": -5.6,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.35,
+        "heard": -18.1
+      },
+      "fireFirmament0.2": {
+        "peak": -5.9,
+        "loudest": -13.8,
+        "hits": 0.02,
+        "lasts": 0.33,
+        "heard": -18
+      },
+      "fireFirmament0.3": {
+        "peak": -5.8,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.35,
+        "heard": -18.3
+      },
+      "fireFirmament0.4": {
+        "peak": -5.9,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -18.4
+      },
+      "fireFirmament1": {
+        "peak": -5.8,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -20.2
+      },
+      "fireFirmament1.2": {
+        "peak": -5.8,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -20.2
+      },
+      "fireFirmament1.3": {
+        "peak": -5.8,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -20
+      },
+      "fireFirmament1.4": {
+        "peak": -5.7,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -20.3
+      },
+      "fireFirmament1.5": {
+        "peak": -6.1,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19.9
+      },
+      "fireFirmamentBurst": {
+        "peak": -6.4,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -20
+      },
+      "fireFirmamentBurst.2": {
+        "peak": -6.5,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.27,
+        "heard": -20
+      },
+      "fireFirmamentBurst.3": {
+        "peak": -5.8,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -20.1
+      },
+      "fireFirmamentBurst.4": {
+        "peak": -6.3,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19.8
+      },
+      "fireOracle0": {
+        "peak": -6.4,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.63,
+        "heard": -16.8
+      },
+      "fireOracle0.2": {
+        "peak": -6.5,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.54,
+        "heard": -16.8
+      },
+      "fireOracle0.3": {
+        "peak": -5.7,
+        "loudest": -13.8,
+        "hits": 0.02,
+        "lasts": 0.62,
+        "heard": -16.9
+      },
+      "fireOracle0.4": {
+        "peak": -5.7,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.52,
+        "heard": -16.8
+      },
+      "fireOracle1": {
+        "peak": -6.3,
+        "loudest": -13.7,
+        "hits": 0.02,
+        "lasts": 0.49,
+        "heard": -17.1
+      },
+      "fireOracle1.2": {
+        "peak": -6.2,
+        "loudest": -13.5,
+        "hits": 0.02,
+        "lasts": 0.45,
+        "heard": -17.2
+      },
+      "fireOracle1.3": {
+        "peak": -5.9,
+        "loudest": -13.6,
+        "hits": 0.02,
+        "lasts": 0.51,
+        "heard": -17.5
+      },
+      "fireOracle1.4": {
+        "peak": -5.6,
+        "loudest": -13.6,
+        "hits": 0.02,
+        "lasts": 0.45,
+        "heard": -17.3
+      },
+      "fireOracleBurst": {
+        "peak": -7.1,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.4,
+        "heard": -18.8
+      },
+      "fireOracleBurst.2": {
+        "peak": -6.1,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.35,
+        "heard": -18.9
+      },
+      "fireOracleBurst.3": {
+        "peak": -6.5,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.4,
+        "heard": -18.8
+      },
+      "fireOracleBurst.4": {
+        "peak": -6.9,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.33,
+        "heard": -18.6
+      },
+      "fireWarden0": {
+        "peak": -5.7,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.53,
+        "heard": -17
+      },
+      "fireWarden0.2": {
+        "peak": -5.8,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.52,
+        "heard": -17.2
+      },
+      "fireWarden0.3": {
+        "peak": -6.3,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.52,
+        "heard": -17.2
+      },
+      "fireWarden0.4": {
+        "peak": -5.7,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.53,
+        "heard": -17.1
+      },
+      "fireWarden1": {
+        "peak": -6.3,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.46,
+        "heard": -17.8
+      },
+      "fireWarden1.2": {
+        "peak": -6.2,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.46,
+        "heard": -17.7
+      },
+      "fireWarden1.3": {
+        "peak": -5.5,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.48,
+        "heard": -18
+      },
+      "fireWarden1.4": {
+        "peak": -5.4,
+        "loudest": -14.9,
+        "hits": 0.02,
+        "lasts": 0.48,
+        "heard": -17.6
+      },
+      "fireWardenHigh": {
+        "peak": -5.5,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.41,
+        "heard": -18.7
+      },
+      "fireWardenHigh.2": {
+        "peak": -5.8,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.38,
+        "heard": -18.6
+      },
+      "fireWardenHigh.3": {
+        "peak": -5.7,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.41,
+        "heard": -18.4
+      },
+      "fireWardenHigh.4": {
+        "peak": -6.6,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.39,
+        "heard": -18.5
+      },
+      "fireUndertow0": {
+        "peak": -5.3,
+        "loudest": -15,
+        "hits": 0.02,
+        "lasts": 0.29,
+        "heard": -18.9
+      },
+      "fireUndertow0.2": {
+        "peak": -5.7,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.3,
+        "heard": -18.7
+      },
+      "fireUndertow0.3": {
+        "peak": -5.7,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.3,
+        "heard": -18.7
+      },
+      "fireUndertow0.4": {
+        "peak": -6.3,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.29,
+        "heard": -18.6
+      },
+      "fireUndertow1": {
+        "peak": -5.9,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.28,
+        "heard": -19.1
+      },
+      "fireUndertow1.2": {
+        "peak": -5.3,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.27,
+        "heard": -19.2
+      },
+      "fireUndertow1.3": {
+        "peak": -5.5,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.28,
+        "heard": -19.2
+      },
+      "fireUndertow1.4": {
+        "peak": -5.9,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19.1
+      },
+      "fireUndertowBurst": {
+        "peak": -6.8,
+        "loudest": -15.7,
+        "hits": 0.02,
+        "lasts": 0.18,
+        "heard": -20.8
+      },
+      "fireUndertowBurst.2": {
+        "peak": -6.5,
+        "loudest": -15.5,
+        "hits": 0.02,
+        "lasts": 0.19,
+        "heard": -20.9
+      },
+      "fireUndertowBurst.3": {
+        "peak": -5.9,
+        "loudest": -15.2,
+        "hits": 0.02,
+        "lasts": 0.17,
+        "heard": -20.7
+      },
+      "fireUndertowBurst.4": {
+        "peak": -6.9,
+        "loudest": -15.7,
+        "hits": 0.02,
+        "lasts": 0.18,
+        "heard": -21
+      },
+      "fireFurrow0": {
+        "peak": -6.1,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -19.1
+      },
+      "fireFurrow0.2": {
+        "peak": -6.6,
+        "loudest": -14.9,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19.2
+      },
+      "fireFurrow0.3": {
+        "peak": -6.3,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.22,
+        "heard": -19.2
+      },
+      "fireFurrow0.4": {
+        "peak": -7.4,
+        "loudest": -14.9,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -19.3
+      },
+      "fireFurrow0.5": {
+        "peak": -6.6,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.22,
+        "heard": -19.1
+      },
+      "fireFurrow1": {
+        "peak": -7.3,
+        "loudest": -15.7,
+        "hits": 0.02,
+        "lasts": 0.21,
+        "heard": -20.7
+      },
+      "fireFurrow1.2": {
+        "peak": -7.3,
+        "loudest": -15.8,
+        "hits": 0.02,
+        "lasts": 0.21,
+        "heard": -20.6
+      },
+      "fireFurrow1.3": {
+        "peak": -8.3,
+        "loudest": -16,
+        "hits": 0.02,
+        "lasts": 0.2,
+        "heard": -20.9
+      },
+      "fireFurrow1.4": {
+        "peak": -7,
+        "loudest": -15.7,
+        "hits": 0.02,
+        "lasts": 0.2,
+        "heard": -20.5
+      },
+      "fireFurrowHigh": {
+        "peak": -7.2,
+        "loudest": -15.8,
+        "hits": 0.02,
+        "lasts": 0.21,
+        "heard": -20.6
+      },
+      "fireFurrowHigh.2": {
+        "peak": -7,
+        "loudest": -15.7,
+        "hits": 0.02,
+        "lasts": 0.21,
+        "heard": -20.5
+      },
+      "fireFurrowHigh.3": {
+        "peak": -8.1,
+        "loudest": -15.8,
+        "hits": 0.02,
+        "lasts": 0.19,
+        "heard": -20.9
+      },
+      "fireFurrowHigh.4": {
+        "peak": -7.6,
+        "loudest": -15.9,
+        "hits": 0.02,
+        "lasts": 0.19,
+        "heard": -20.8
+      },
+      "fireFurrowHigh.5": {
+        "peak": -6.6,
+        "loudest": -15.7,
+        "hits": 0.02,
+        "lasts": 0.2,
+        "heard": -20.5
+      },
+      "fireThresher0": {
+        "peak": -5.6,
+        "loudest": -13.8,
+        "hits": 0.02,
+        "lasts": 0.29,
+        "heard": -18.6
+      },
+      "fireThresher0.2": {
+        "peak": -5.5,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.29,
+        "heard": -18.4
+      },
+      "fireThresher0.3": {
+        "peak": -5.4,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.29,
+        "heard": -18.6
+      },
+      "fireThresher0.4": {
+        "peak": -5.7,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.3,
+        "heard": -18.6
+      },
+      "fireThresher1": {
+        "peak": -6,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.22,
+        "heard": -20.3
+      },
+      "fireThresher1.2": {
+        "peak": -5.6,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.21,
+        "heard": -20.1
+      },
+      "fireThresher1.3": {
+        "peak": -5.6,
+        "loudest": -15,
+        "hits": 0.02,
+        "lasts": 0.21,
+        "heard": -20.6
+      },
+      "fireThresher1.4": {
+        "peak": -6,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.22,
+        "heard": -20.3
+      },
+      "fireThresher1.5": {
+        "peak": -5.6,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -20.2
+      },
+      "fireThresherBurst": {
+        "peak": -5.6,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.22,
+        "heard": -20.1
+      },
+      "fireThresherBurst.2": {
+        "peak": -5.8,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -20
+      },
+      "fireThresherBurst.3": {
+        "peak": -5.4,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -19.5
+      },
+      "fireThresherBurst.4": {
+        "peak": -5.7,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -20
+      },
+      "fireSolstice0": {
+        "peak": -5.8,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.56,
+        "heard": -16.5
+      },
+      "fireSolstice0.2": {
+        "peak": -5.4,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.56,
+        "heard": -16.6
+      },
+      "fireSolstice0.3": {
+        "peak": -6.1,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.56,
+        "heard": -16.7
+      },
+      "fireSolstice0.4": {
+        "peak": -6,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.56,
+        "heard": -16.7
+      },
+      "fireSolstice1": {
+        "peak": -5.4,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.48,
+        "heard": -17.3
+      },
+      "fireSolstice1.2": {
+        "peak": -5.9,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.48,
+        "heard": -17
+      },
+      "fireSolstice1.3": {
+        "peak": -5.6,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.48,
+        "heard": -17
+      },
+      "fireSolstice1.4": {
+        "peak": -5.9,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.48,
+        "heard": -17.2
+      },
+      "fireSolsticeBurst": {
+        "peak": -6.4,
+        "loudest": -14.8,
+        "hits": 0.02,
+        "lasts": 0.37,
+        "heard": -18.6
+      },
+      "fireSolsticeBurst.2": {
+        "peak": -6,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.37,
+        "heard": -18.6
+      },
+      "fireSolsticeBurst.3": {
+        "peak": -5.9,
+        "loudest": -14.8,
+        "hits": 0.02,
+        "lasts": 0.37,
+        "heard": -18.6
+      },
+      "fireSolsticeBurst.4": {
+        "peak": -6.2,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.36,
+        "heard": -18.7
+      },
+      "fireSickle0": {
+        "peak": -5.9,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.44,
+        "heard": -17.3
+      },
+      "fireSickle0.2": {
+        "peak": -5.2,
+        "loudest": -15,
+        "hits": 0.02,
+        "lasts": 0.44,
+        "heard": -17.5
+      },
+      "fireSickle0.3": {
+        "peak": -5.9,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.44,
+        "heard": -17.4
+      },
+      "fireSickle0.4": {
+        "peak": -6.1,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.44,
+        "heard": -17.4
+      },
+      "fireSickle1": {
+        "peak": -6.1,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.34,
+        "heard": -18
+      },
+      "fireSickle1.2": {
+        "peak": -5.3,
+        "loudest": -14.9,
+        "hits": 0.02,
+        "lasts": 0.35,
+        "heard": -18.1
+      },
+      "fireSickle1.3": {
+        "peak": -6.7,
+        "loudest": -13.8,
+        "hits": 0.02,
+        "lasts": 0.34,
+        "heard": -18
+      },
+      "fireSickle1.4": {
+        "peak": -5.9,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.34,
+        "heard": -18.1
+      },
+      "fireSickleHigh": {
+        "peak": -5.5,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.29,
+        "heard": -18.6
+      },
+      "fireSickleHigh.2": {
+        "peak": -6.2,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.29,
+        "heard": -18.4
+      },
+      "fireSickleHigh.3": {
+        "peak": -6.8,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.32,
+        "heard": -18.4
+      },
+      "fireSickleHigh.4": {
+        "peak": -7,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -18.4
+      },
+      "fireEquinox0": {
+        "peak": -6.6,
+        "loudest": -15.1,
+        "hits": 0.02,
+        "lasts": 0.28,
+        "heard": -18.7
+      },
+      "fireEquinox0.2": {
+        "peak": -6.8,
+        "loudest": -15,
+        "hits": 0.02,
+        "lasts": 0.28,
+        "heard": -18.7
+      },
+      "fireEquinox0.3": {
+        "peak": -6.5,
+        "loudest": -15.2,
+        "hits": 0.02,
+        "lasts": 0.28,
+        "heard": -18.8
+      },
+      "fireEquinox0.4": {
+        "peak": -6.4,
+        "loudest": -14.8,
+        "hits": 0.02,
+        "lasts": 0.28,
+        "heard": -18.6
+      },
+      "fireEquinox1": {
+        "peak": -6.3,
+        "loudest": -15.3,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19
+      },
+      "fireEquinox1.2": {
+        "peak": -7.3,
+        "loudest": -15.2,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19.1
+      },
+      "fireEquinox1.3": {
+        "peak": -6.4,
+        "loudest": -15.1,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19
+      },
+      "fireEquinox1.4": {
+        "peak": -7,
+        "loudest": -14.8,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19
+      },
+      "fireEquinoxBurst": {
+        "peak": -6.6,
+        "loudest": -16,
+        "hits": 0.02,
+        "lasts": 0.17,
+        "heard": -20.8
+      },
+      "fireEquinoxBurst.2": {
+        "peak": -7,
+        "loudest": -16.1,
+        "hits": 0.02,
+        "lasts": 0.17,
+        "heard": -20.7
+      },
+      "fireEquinoxBurst.3": {
+        "peak": -6.7,
+        "loudest": -15.7,
+        "hits": 0.02,
+        "lasts": 0.17,
+        "heard": -20.7
+      },
+      "fireEquinoxBurst.4": {
+        "peak": -6.3,
+        "loudest": -16.1,
+        "hits": 0.02,
+        "lasts": 0.17,
+        "heard": -20.7
+      },
+      "fireSentry0": {
+        "peak": -5.8,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -18.8
+      },
+      "fireSentry0.2": {
+        "peak": -6,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -18.7
+      },
+      "fireSentry0.3": {
+        "peak": -6.1,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -18.7
+      },
+      "fireSentry0.4": {
+        "peak": -5.9,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.32,
+        "heard": -18.9
+      },
+      "fireSentry1": {
+        "peak": -5.8,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -18.8
+      },
+      "fireSentry1.2": {
+        "peak": -6,
+        "loudest": -14,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -18.7
+      },
+      "fireSentry1.3": {
+        "peak": -6.1,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.31,
+        "heard": -18.7
+      },
+      "fireSentry1.4": {
+        "peak": -5.9,
+        "loudest": -14.1,
+        "hits": 0.02,
+        "lasts": 0.32,
+        "heard": -18.9
+      },
+      "fireBarrage0": {
+        "peak": -5.2,
+        "loudest": -14.9,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19.9
+      },
+      "fireBarrage0.2": {
+        "peak": -5.1,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19.3
+      },
+      "fireBarrage0.3": {
+        "peak": -5.6,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -19.3
+      },
+      "fireBarrage0.4": {
+        "peak": -5.6,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -19.2
+      },
+      "fireBarrage0.5": {
+        "peak": -5.3,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.27,
+        "heard": -19.8
+      },
+      "fireBarrage1": {
+        "peak": -5.2,
+        "loudest": -14.9,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19.9
+      },
+      "fireBarrage1.2": {
+        "peak": -5.1,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19.3
+      },
+      "fireBarrage1.3": {
+        "peak": -5.6,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -19.3
+      },
+      "fireBarrage1.4": {
+        "peak": -5.6,
+        "loudest": -14.2,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -19.2
+      },
+      "fireBarrage1.5": {
+        "peak": -5.3,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.27,
+        "heard": -19.8
+      },
+      "fireLongwatch0": {
+        "peak": -5.4,
+        "loudest": -13.7,
+        "hits": 0.02,
+        "lasts": 0.61,
+        "heard": -18.1
+      },
+      "fireLongwatch0.2": {
+        "peak": -5.3,
+        "loudest": -13.3,
+        "hits": 0.02,
+        "lasts": 0.63,
+        "heard": -17.8
+      },
+      "fireLongwatch0.3": {
+        "peak": -5.5,
+        "loudest": -13.7,
+        "hits": 0.02,
+        "lasts": 0.62,
+        "heard": -17.9
+      },
+      "fireLongwatch0.4": {
+        "peak": -5.2,
+        "loudest": -13.6,
+        "hits": 0.02,
+        "lasts": 0.64,
+        "heard": -18
+      },
+      "fireLongwatch1": {
+        "peak": -5.4,
+        "loudest": -13.7,
+        "hits": 0.02,
+        "lasts": 0.61,
+        "heard": -18.1
+      },
+      "fireLongwatch1.2": {
+        "peak": -5.3,
+        "loudest": -13.3,
+        "hits": 0.02,
+        "lasts": 0.63,
+        "heard": -17.8
+      },
+      "fireLongwatch1.3": {
+        "peak": -5.5,
+        "loudest": -13.7,
+        "hits": 0.02,
+        "lasts": 0.62,
+        "heard": -17.9
+      },
+      "fireLongwatch1.4": {
+        "peak": -5.2,
+        "loudest": -13.6,
+        "hits": 0.02,
+        "lasts": 0.64,
+        "heard": -18
+      },
+      "fireBreacher0": {
+        "peak": -5.4,
+        "loudest": -13.8,
+        "hits": 0.02,
+        "lasts": 0.4,
+        "heard": -19.2
+      },
+      "fireBreacher0.2": {
+        "peak": -5.6,
+        "loudest": -13.5,
+        "hits": 0.02,
+        "lasts": 0.38,
+        "heard": -18.8
+      },
+      "fireBreacher0.3": {
+        "peak": -5.4,
+        "loudest": -13.1,
+        "hits": 0.02,
+        "lasts": 0.41,
+        "heard": -18.4
+      },
+      "fireBreacher0.4": {
+        "peak": -5.4,
+        "loudest": -13.2,
+        "hits": 0.02,
+        "lasts": 0.41,
+        "heard": -18.4
+      },
+      "fireBreacher1": {
+        "peak": -6,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.34,
+        "heard": -19.3
+      },
+      "fireBreacher1.2": {
+        "peak": -6.1,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.35,
+        "heard": -19.3
+      },
+      "fireBreacher1.3": {
+        "peak": -5.8,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.35,
+        "heard": -18.8
+      },
+      "fireBreacher1.4": {
+        "peak": -5.9,
+        "loudest": -13.9,
+        "hits": 0.02,
+        "lasts": 0.35,
+        "heard": -18.8
+      },
+      "fireMarshal0": {
+        "peak": -5.5,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -20
+      },
+      "fireMarshal0.2": {
+        "peak": -5.6,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -20
+      },
+      "fireMarshal0.3": {
+        "peak": -5.4,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -19.8
+      },
+      "fireMarshal0.4": {
+        "peak": -5.1,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.26,
+        "heard": -19.8
+      },
+      "fireMarshal1": {
+        "peak": -5.3,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.19,
+        "heard": -20.5
+      },
+      "fireMarshal1.2": {
+        "peak": -5.4,
+        "loudest": -14.8,
+        "hits": 0.02,
+        "lasts": 0.19,
+        "heard": -20.8
+      },
+      "fireMarshal1.3": {
+        "peak": -5.4,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.2,
+        "heard": -20.7
+      },
+      "fireMarshal1.4": {
+        "peak": -5.6,
+        "loudest": -14.6,
+        "hits": 0.02,
+        "lasts": 0.2,
+        "heard": -20.6
       },
       "reloadCrimson": {
         "peak": -15,
@@ -973,11 +2750,18 @@
         "heard": -24.8
       },
       "reloadGatling": {
-        "peak": -6.5,
-        "loudest": -21.4,
-        "hits": 0.06,
-        "lasts": 0.38,
-        "heard": -23.5
+        "peak": -12.6,
+        "loudest": -22.9,
+        "hits": 0.65,
+        "lasts": 2.7,
+        "heard": -24.1
+      },
+      "reloadGatling.2": {
+        "peak": -12.6,
+        "loudest": -22.5,
+        "hits": 0.65,
+        "lasts": 2.7,
+        "heard": -24.1
       },
       "magout": {
         "peak": -11,
@@ -993,145 +2777,677 @@
         "lasts": 0.28,
         "heard": -34.7
       },
-      "reloadClaret": {
-        "peak": -11.7,
-        "loudest": -19.7,
-        "hits": 0.45,
-        "lasts": 1.44,
-        "heard": -21.7
+      "reloadClaret0": {
+        "peak": -15.3,
+        "loudest": -25.6,
+        "hits": 0.41,
+        "lasts": 1.36,
+        "heard": -25.7
       },
-      "reloadSanguine": {
-        "peak": -10.7,
-        "loudest": -19.5,
-        "hits": 0.54,
-        "lasts": 1.73,
-        "heard": -21.4
-      },
-      "reloadRouge": {
-        "peak": -11.5,
-        "loudest": -19.4,
-        "hits": 0.45,
-        "lasts": 1.46,
-        "heard": -21.3
-      },
-      "reloadInsurgent": {
-        "peak": -11.8,
-        "loudest": -19.2,
-        "hits": 0.44,
-        "lasts": 1.43,
-        "heard": -20.8
-      },
-      "reloadCarmine": {
-        "peak": -11.6,
-        "loudest": -19.4,
-        "hits": 0.54,
-        "lasts": 1.72,
-        "heard": -21.3
-      },
-      "reloadHorizon": {
-        "peak": -13.9,
-        "loudest": -21.7,
-        "hits": 0.25,
-        "lasts": 1.51,
-        "heard": -21.4
-      },
-      "reloadFirmament": {
-        "peak": -14.1,
-        "loudest": -21.6,
-        "hits": 0.29,
-        "lasts": 1.79,
-        "heard": -21.8
-      },
-      "reloadOracle": {
-        "peak": -14,
-        "loudest": -21.7,
-        "hits": 0.25,
-        "lasts": 1.5,
-        "heard": -21.9
-      },
-      "reloadWarden": {
-        "peak": -14,
-        "loudest": -21.7,
-        "hits": 0.25,
-        "lasts": 1.5,
-        "heard": -21.9
-      },
-      "reloadUndertow": {
-        "peak": -12.2,
-        "loudest": -23,
-        "hits": 0.29,
-        "lasts": 1.8,
-        "heard": -21.6
-      },
-      "reloadFurrow": {
-        "peak": -14.6,
-        "loudest": -21.5,
-        "hits": 0.19,
-        "lasts": 1.38,
-        "heard": -21.4
-      },
-      "reloadThresher": {
-        "peak": -14.3,
-        "loudest": -21.5,
-        "hits": 0.24,
-        "lasts": 1.65,
-        "heard": -21.5
-      },
-      "reloadSolstice": {
-        "peak": -14.9,
-        "loudest": -21.8,
-        "hits": 0.2,
+      "reloadClaret0.2": {
+        "peak": -15.1,
+        "loudest": -25.8,
+        "hits": 0.41,
         "lasts": 1.37,
-        "heard": -21.3
+        "heard": -25.5
       },
-      "reloadSickle": {
-        "peak": -13.3,
-        "loudest": -21.7,
-        "hits": 0.2,
-        "lasts": 1.38,
-        "heard": -21.9
+      "reloadClaret1": {
+        "peak": -15.1,
+        "loudest": -25.8,
+        "hits": 0.41,
+        "lasts": 1.37,
+        "heard": -25.5
       },
-      "reloadEquinox": {
+      "reloadClaret1.2": {
+        "peak": -15.5,
+        "loudest": -25.8,
+        "hits": 0.41,
+        "lasts": 1.37,
+        "heard": -25.4
+      },
+      "reloadSanguine0": {
+        "peak": -16,
+        "loudest": -24.8,
+        "hits": 0.41,
+        "lasts": 1.68,
+        "heard": -25.6
+      },
+      "reloadSanguine0.2": {
+        "peak": -16.5,
+        "loudest": -25.5,
+        "hits": 0.42,
+        "lasts": 1.68,
+        "heard": -25.3
+      },
+      "reloadSanguine1": {
+        "peak": -16.4,
+        "loudest": -25.3,
+        "hits": 0.48,
+        "lasts": 2.22,
+        "heard": -25.3
+      },
+      "reloadSanguine1.2": {
+        "peak": -16.6,
+        "loudest": -25.4,
+        "hits": 0.47,
+        "lasts": 2.22,
+        "heard": -25.6
+      },
+      "reloadSanguineBurst": {
+        "peak": -16.1,
+        "loudest": -25,
+        "hits": 0.48,
+        "lasts": 1.81,
+        "heard": -25.7
+      },
+      "reloadSanguineBurst.2": {
+        "peak": -17.5,
+        "loudest": -25.8,
+        "hits": 0.42,
+        "lasts": 1.82,
+        "heard": -25.4
+      },
+      "reloadRouge0": {
+        "peak": -15.3,
+        "loudest": -24.8,
+        "hits": 0.21,
+        "lasts": 1.45,
+        "heard": -25.6
+      },
+      "reloadRouge0.2": {
+        "peak": -15.9,
+        "loudest": -25.5,
+        "hits": 0.21,
+        "lasts": 1.46,
+        "heard": -25.6
+      },
+      "reloadRouge1": {
+        "peak": -16.6,
+        "loudest": -26,
+        "hits": 0.35,
+        "lasts": 1.85,
+        "heard": -25.6
+      },
+      "reloadRouge1.2": {
+        "peak": -15.6,
+        "loudest": -25.7,
+        "hits": 0.34,
+        "lasts": 1.86,
+        "heard": -25.5
+      },
+      "reloadInsurgent0": {
+        "peak": -16.6,
+        "loudest": -26.2,
+        "hits": 0.35,
+        "lasts": 1.52,
+        "heard": -25.5
+      },
+      "reloadInsurgent0.2": {
+        "peak": -16.4,
+        "loudest": -26,
+        "hits": 0.35,
+        "lasts": 1.52,
+        "heard": -25.4
+      },
+      "reloadInsurgent1": {
+        "peak": -16.3,
+        "loudest": -25.9,
+        "hits": 0.42,
+        "lasts": 1.73,
+        "heard": -25.4
+      },
+      "reloadInsurgent1.2": {
+        "peak": -15.7,
+        "loudest": -25.4,
+        "hits": 0.41,
+        "lasts": 1.75,
+        "heard": -25.4
+      },
+      "reloadInsurgentHigh": {
+        "peak": -15.9,
+        "loudest": -25.4,
+        "hits": 0.41,
+        "lasts": 1.87,
+        "heard": -25.5
+      },
+      "reloadInsurgentHigh.2": {
+        "peak": -17.1,
+        "loudest": -26.5,
+        "hits": 0.42,
+        "lasts": 1.88,
+        "heard": -25.5
+      },
+      "reloadCarmine0": {
+        "peak": -17.6,
+        "loudest": -25.8,
+        "hits": 0.42,
+        "lasts": 1.74,
+        "heard": -25.8
+      },
+      "reloadCarmine0.2": {
+        "peak": -16.4,
+        "loudest": -25,
+        "hits": 0.41,
+        "lasts": 1.74,
+        "heard": -25.9
+      },
+      "reloadCarmine1": {
+        "peak": -16.6,
+        "loudest": -25.4,
+        "hits": 0.35,
+        "lasts": 1.51,
+        "heard": -25.9
+      },
+      "reloadCarmine1.2": {
+        "peak": -17.1,
+        "loudest": -25.6,
+        "hits": 0.35,
+        "lasts": 1.52,
+        "heard": -25.9
+      },
+      "reloadHorizon0": {
+        "peak": -13.8,
+        "loudest": -24.2,
+        "hits": 0.21,
+        "lasts": 1.48,
+        "heard": -25.4
+      },
+      "reloadHorizon0.2": {
+        "peak": -15,
+        "loudest": -24.5,
+        "hits": 0.21,
+        "lasts": 1.48,
+        "heard": -25.4
+      },
+      "reloadHorizon1": {
+        "peak": -15.1,
+        "loudest": -24.7,
+        "hits": 0.21,
+        "lasts": 1.48,
+        "heard": -25.2
+      },
+      "reloadHorizon1.2": {
+        "peak": -14.4,
+        "loudest": -24.3,
+        "hits": 0.21,
+        "lasts": 1.48,
+        "heard": -25.1
+      },
+      "reloadFirmament0": {
+        "peak": -15.2,
+        "loudest": -23.6,
+        "hits": 0.22,
+        "lasts": 1.82,
+        "heard": -24.7
+      },
+      "reloadFirmament0.2": {
+        "peak": -15.1,
+        "loudest": -23.4,
+        "hits": 0.22,
+        "lasts": 1.82,
+        "heard": -25.1
+      },
+      "reloadFirmament1": {
+        "peak": -14.5,
+        "loudest": -23.3,
+        "hits": 0.29,
+        "lasts": 2.35,
+        "heard": -25
+      },
+      "reloadFirmament1.2": {
+        "peak": -13.9,
+        "loudest": -23.2,
+        "hits": 0.28,
+        "lasts": 2.34,
+        "heard": -24.9
+      },
+      "reloadFirmamentBurst": {
+        "peak": -15,
+        "loudest": -23.6,
+        "hits": 0.28,
+        "lasts": 2,
+        "heard": -24.8
+      },
+      "reloadFirmamentBurst.2": {
+        "peak": -14.7,
+        "loudest": -23.6,
+        "hits": 0.29,
+        "lasts": 1.99,
+        "heard": -25
+      },
+      "reloadOracle0": {
+        "peak": -15.6,
+        "loudest": -24.8,
+        "hits": 0.28,
+        "lasts": 1.48,
+        "heard": -24.8
+      },
+      "reloadOracle0.2": {
+        "peak": -14.7,
+        "loudest": -23.9,
+        "hits": 0.28,
+        "lasts": 1.47,
+        "heard": -24.8
+      },
+      "reloadOracle1": {
+        "peak": -15.3,
+        "loudest": -24.8,
+        "hits": 0.35,
+        "lasts": 1.95,
+        "heard": -24.9
+      },
+      "reloadOracle1.2": {
+        "peak": -14.8,
+        "loudest": -24.3,
+        "hits": 0.35,
+        "lasts": 1.95,
+        "heard": -25
+      },
+      "reloadWarden0": {
+        "peak": -14.7,
+        "loudest": -24.4,
+        "hits": 0.15,
+        "lasts": 1.47,
+        "heard": -25.1
+      },
+      "reloadWarden0.2": {
+        "peak": -14.4,
+        "loudest": -24.6,
+        "hits": 0.15,
+        "lasts": 1.47,
+        "heard": -25
+      },
+      "reloadWarden1": {
+        "peak": -14.3,
+        "loudest": -24.4,
+        "hits": 0.22,
+        "lasts": 1.74,
+        "heard": -25.1
+      },
+      "reloadWarden1.2": {
         "peak": -14.6,
-        "loudest": -21.5,
-        "hits": 0.23,
-        "lasts": 1.61,
-        "heard": -21.6
+        "loudest": -24.6,
+        "hits": 0.22,
+        "lasts": 1.74,
+        "heard": -25.2
       },
-      "reloadSentry": {
-        "peak": -7.6,
-        "loudest": -22.3,
-        "hits": 0.3,
-        "lasts": 1.33,
-        "heard": -23.8
+      "reloadWardenHigh": {
+        "peak": -15.4,
+        "loudest": -24.8,
+        "hits": 0.22,
+        "lasts": 1.95,
+        "heard": -25.1
       },
-      "reloadBarrage": {
-        "peak": -6.6,
-        "loudest": -22,
-        "hits": 0.3,
-        "lasts": 1.6,
-        "heard": -23.5
+      "reloadWardenHigh.2": {
+        "peak": -15.1,
+        "loudest": -25.4,
+        "hits": 0.22,
+        "lasts": 1.94,
+        "heard": -25.1
       },
-      "reloadLongwatch": {
-        "peak": -8.1,
-        "loudest": -22.4,
-        "hits": 0.23,
+      "reloadUndertow0": {
+        "peak": -13.5,
+        "loudest": -23.6,
+        "hits": 0.21,
+        "lasts": 1.75,
+        "heard": -25.3
+      },
+      "reloadUndertow0.2": {
+        "peak": -14.1,
+        "loudest": -23.9,
+        "hits": 0.22,
+        "lasts": 1.75,
+        "heard": -25.3
+      },
+      "reloadUndertow1": {
+        "peak": -13.6,
+        "loudest": -24.2,
+        "hits": 0.22,
+        "lasts": 1.49,
+        "heard": -25.2
+      },
+      "reloadUndertow1.2": {
+        "peak": -14.4,
+        "loudest": -24.4,
+        "hits": 0.22,
+        "lasts": 1.48,
+        "heard": -25.3
+      },
+      "reloadFurrow0": {
+        "peak": -15.1,
+        "loudest": -27.4,
+        "hits": 0.22,
+        "lasts": 1.49,
+        "heard": -25.3
+      },
+      "reloadFurrow0.2": {
+        "peak": -16.3,
+        "loudest": -28.3,
+        "hits": 0.21,
+        "lasts": 1.49,
+        "heard": -25.5
+      },
+      "reloadFurrow1": {
+        "peak": -16.2,
+        "loudest": -27.4,
+        "hits": 0.14,
+        "lasts": 1.49,
+        "heard": -25.3
+      },
+      "reloadFurrow1.2": {
+        "peak": -14.9,
+        "loudest": -27.9,
+        "hits": 0.22,
+        "lasts": 1.49,
+        "heard": -25.3
+      },
+      "reloadThresher0": {
+        "peak": -15.8,
+        "loudest": -24.9,
+        "hits": 0.15,
+        "lasts": 1.78,
+        "heard": -24.7
+      },
+      "reloadThresher0.2": {
+        "peak": -16.2,
+        "loudest": -25.3,
+        "hits": 0.15,
+        "lasts": 1.78,
+        "heard": -25.2
+      },
+      "reloadThresher1": {
+        "peak": -15.4,
+        "loudest": -25.7,
+        "hits": 0.21,
+        "lasts": 2.38,
+        "heard": -24.9
+      },
+      "reloadThresher1.2": {
+        "peak": -15.9,
+        "loudest": -25.6,
+        "hits": 0.22,
+        "lasts": 2.38,
+        "heard": -24.6
+      },
+      "reloadThresherBurst": {
+        "peak": -15.7,
+        "loudest": -25.8,
+        "hits": 0.22,
+        "lasts": 1.98,
+        "heard": -25
+      },
+      "reloadThresherBurst.2": {
+        "peak": -15.1,
+        "loudest": -25,
+        "hits": 0.22,
+        "lasts": 1.98,
+        "heard": -24.3
+      },
+      "reloadSolstice0": {
+        "peak": -15.3,
+        "loudest": -25.2,
+        "hits": 0.22,
+        "lasts": 1.5,
+        "heard": -24.8
+      },
+      "reloadSolstice0.2": {
+        "peak": -15.9,
+        "loudest": -25,
+        "hits": 0.18,
+        "lasts": 1.5,
+        "heard": -24.8
+      },
+      "reloadSolstice1": {
+        "peak": -15.9,
+        "loudest": -25.7,
+        "hits": 0.35,
+        "lasts": 1.94,
+        "heard": -25
+      },
+      "reloadSolstice1.2": {
+        "peak": -14.5,
+        "loudest": -25.1,
+        "hits": 0.35,
+        "lasts": 1.95,
+        "heard": -25
+      },
+      "reloadSickle0": {
+        "peak": -16.6,
+        "loudest": -25.9,
+        "hits": 0.22,
+        "lasts": 1.49,
+        "heard": -25.1
+      },
+      "reloadSickle0.2": {
+        "peak": -16.3,
+        "loudest": -26.5,
+        "hits": 0.18,
+        "lasts": 1.49,
+        "heard": -25.1
+      },
+      "reloadSickle1": {
+        "peak": -15.8,
+        "loudest": -26.2,
+        "hits": 0.21,
+        "lasts": 1.76,
+        "heard": -25.1
+      },
+      "reloadSickle1.2": {
+        "peak": -15.7,
+        "loudest": -25.8,
+        "hits": 0.21,
+        "lasts": 1.76,
+        "heard": -25.1
+      },
+      "reloadSickleHigh": {
+        "peak": -15.1,
+        "loudest": -26.3,
+        "hits": 0.28,
+        "lasts": 1.96,
+        "heard": -25.1
+      },
+      "reloadSickleHigh.2": {
+        "peak": -14.8,
+        "loudest": -26,
+        "hits": 0.24,
+        "lasts": 1.96,
+        "heard": -25.1
+      },
+      "reloadEquinox0": {
+        "peak": -16,
+        "loudest": -27.3,
+        "hits": 0.22,
+        "lasts": 1.75,
+        "heard": -25.4
+      },
+      "reloadEquinox0.2": {
+        "peak": -16.8,
+        "loudest": -27.9,
+        "hits": 0.22,
+        "lasts": 1.75,
+        "heard": -25.5
+      },
+      "reloadEquinox1": {
+        "peak": -16.1,
+        "loudest": -27.1,
+        "hits": 0.22,
+        "lasts": 1.48,
+        "heard": -25.4
+      },
+      "reloadEquinox1.2": {
+        "peak": -16.7,
+        "loudest": -27.5,
+        "hits": 0.22,
+        "lasts": 1.48,
+        "heard": -25.4
+      },
+      "reloadSentry0": {
+        "peak": -14.8,
+        "loudest": -23.4,
+        "hits": 0.21,
         "lasts": 1.35,
-        "heard": -23.9
+        "heard": -27.4
       },
-      "reloadBreacher": {
-        "peak": -6.3,
-        "loudest": -21.7,
-        "hits": 0.23,
+      "reloadSentry0.2": {
+        "peak": -15.2,
+        "loudest": -23.4,
+        "hits": 0.21,
+        "lasts": 1.46,
+        "heard": -27.5
+      },
+      "reloadSentry1": {
+        "peak": -14.8,
+        "loudest": -23.4,
+        "hits": 0.21,
         "lasts": 1.35,
-        "heard": -23.2
+        "heard": -27.4
       },
-      "reloadMarshal": {
-        "peak": -10.4,
-        "loudest": -19.9,
-        "hits": 0.03,
-        "lasts": 1.44,
-        "heard": -21.5
+      "reloadSentry1.2": {
+        "peak": -15.2,
+        "loudest": -23.4,
+        "hits": 0.21,
+        "lasts": 1.46,
+        "heard": -27.5
+      },
+      "reloadBarrage0": {
+        "peak": -14.1,
+        "loudest": -23.9,
+        "hits": 0.16,
+        "lasts": 1.68,
+        "heard": -25.5
+      },
+      "reloadBarrage0.2": {
+        "peak": -14.1,
+        "loudest": -24.1,
+        "hits": 0.16,
+        "lasts": 1.67,
+        "heard": -25.9
+      },
+      "reloadBarrage1": {
+        "peak": -14.1,
+        "loudest": -23.9,
+        "hits": 0.4,
+        "lasts": 2.2,
+        "heard": -26.7
+      },
+      "reloadBarrage1.2": {
+        "peak": -14.1,
+        "loudest": -24.1,
+        "hits": 0.18,
+        "lasts": 2.21,
+        "heard": -27
+      },
+      "reloadBarrageBurst": {
+        "peak": -14.1,
+        "loudest": -23.8,
+        "hits": 0.16,
+        "lasts": 1.88,
+        "heard": -25.5
+      },
+      "reloadBarrageBurst.2": {
+        "peak": -14.1,
+        "loudest": -24.1,
+        "hits": 0.16,
+        "lasts": 1.86,
+        "heard": -25.9
+      },
+      "reloadLongwatch0": {
+        "peak": -14.7,
+        "loudest": -23,
+        "hits": 0.28,
+        "lasts": 1.47,
+        "heard": -26
+      },
+      "reloadLongwatch0.2": {
+        "peak": -14.6,
+        "loudest": -22.9,
+        "hits": 0.28,
+        "lasts": 1.46,
+        "heard": -25.9
+      },
+      "reloadLongwatch1": {
+        "peak": -14.7,
+        "loudest": -23,
+        "hits": 0.28,
+        "lasts": 1.94,
+        "heard": -26.2
+      },
+      "reloadLongwatch1.2": {
+        "peak": -14.4,
+        "loudest": -22.8,
+        "hits": 0.28,
+        "lasts": 1.93,
+        "heard": -26
+      },
+      "reloadBreacher0": {
+        "peak": -15.2,
+        "loudest": -24.4,
+        "hits": 0.18,
+        "lasts": 1.49,
+        "heard": -25
+      },
+      "reloadBreacher0.2": {
+        "peak": -15.2,
+        "loudest": -24.6,
+        "hits": 0.18,
+        "lasts": 1.49,
+        "heard": -25.2
+      },
+      "reloadBreacher1": {
+        "peak": -13.9,
+        "loudest": -23.2,
+        "hits": 0.25,
+        "lasts": 1.76,
+        "heard": -25.1
+      },
+      "reloadBreacher1.2": {
+        "peak": -13.9,
+        "loudest": -23.3,
+        "hits": 0.25,
+        "lasts": 1.75,
+        "heard": -25.2
+      },
+      "reloadBreacherHigh": {
+        "peak": -13.9,
+        "loudest": -23.2,
+        "hits": 0.25,
+        "lasts": 1.96,
+        "heard": -25
+      },
+      "reloadBreacherHigh.2": {
+        "peak": -13.8,
+        "loudest": -23.2,
+        "hits": 0.25,
+        "lasts": 1.95,
+        "heard": -25.1
+      },
+      "reloadMarshal0": {
+        "peak": -14.2,
+        "loudest": -24.2,
+        "hits": 0.19,
+        "lasts": 1.55,
+        "heard": -25.5
+      },
+      "reloadMarshal0.2": {
+        "peak": -14.1,
+        "loudest": -24.3,
+        "hits": 0.19,
+        "lasts": 1.54,
+        "heard": -25.6
+      },
+      "reloadMarshal1": {
+        "peak": -14.8,
+        "loudest": -24.9,
+        "hits": 0.2,
+        "lasts": 1.28,
+        "heard": -25.5
+      },
+      "reloadMarshal1.2": {
+        "peak": -14.8,
+        "loudest": -25,
+        "hits": 0.2,
+        "lasts": 1.28,
+        "heard": -25.6
       },
       "bladeDraw": {
         "peak": -13.4,
@@ -1505,179 +3821,375 @@
         "heard": -26.5
       },
       "flame.start": {
-        "peak": -17.5,
-        "loudest": -27.7,
-        "hits": 0.01,
-        "lasts": 1.25,
-        "heard": -29.1
-      },
-      "flame.loop": {
-        "peak": -15,
-        "loudest": -26.9,
+        "peak": -8,
+        "loudest": -15.1,
         "hits": 0.03,
-        "lasts": 5,
-        "heard": -26.1
+        "lasts": 0.52,
+        "heard": -18.3
       },
-      "flame.pilot": {
-        "peak": -26.9,
-        "loudest": -39.5,
+      "flame.start.2": {
+        "peak": -8.4,
+        "loudest": -15.5,
         "hits": 0.03,
-        "lasts": 5,
-        "heard": -34.5
+        "lasts": 0.5,
+        "heard": -18.2
       },
-      "flame.stop": {
-        "peak": -22.9,
-        "loudest": -30.9,
-        "hits": 0.05,
-        "lasts": 1.32,
-        "heard": -32
-      },
-      "flame.empty": {
-        "peak": -28.9,
-        "loudest": -40.2,
-        "hits": 0.1,
-        "lasts": 0.97,
-        "heard": -37.9
-      },
-      "flame.unlatch": {
-        "peak": -16,
-        "loudest": -38.9,
-        "hits": 0.02,
-        "lasts": 1.15,
-        "heard": -39.6
-      },
-      "flame.latch": {
-        "peak": -17.6,
-        "loudest": -28.7,
-        "hits": 0.02,
-        "lasts": 0.84,
-        "heard": -31.7
-      },
-      "flame.fill": {
-        "peak": -16,
-        "loudest": -30.4,
-        "hits": 0.07,
-        "lasts": 1.4,
-        "heard": -31.5
-      },
-      "flame.sear": {
-        "peak": -35.1,
-        "loudest": -46.1,
-        "hits": 0.4,
-        "lasts": 1.6,
-        "heard": -40.8
-      },
-      "flame.sear.2": {
-        "peak": -31.9,
-        "loudest": -45.6,
-        "hits": 0.04,
-        "lasts": 1.36,
-        "heard": -40.8
-      },
-      "lobber.fire": {
-        "peak": -15.8,
-        "loudest": -25.3,
+      "flame.start.3": {
+        "peak": -8,
+        "loudest": -14.9,
         "hits": 0.03,
         "lasts": 0.51,
-        "heard": -26
+        "heard": -18.2
+      },
+      "flame.loop": {
+        "peak": -9.7,
+        "loudest": -19.2,
+        "hits": 0.02,
+        "lasts": 5,
+        "heard": -18.4
+      },
+      "flame.pilot": {
+        "peak": -13.2,
+        "loudest": -25.5,
+        "hits": 0.01,
+        "lasts": 2.66,
+        "heard": -20.7
+      },
+      "flame.stop": {
+        "peak": -14.9,
+        "loudest": -23.4,
+        "hits": 0.03,
+        "lasts": 0.45,
+        "heard": -23.8
+      },
+      "flame.stop.2": {
+        "peak": -15,
+        "loudest": -23.6,
+        "hits": 0.03,
+        "lasts": 0.44,
+        "heard": -23.9
+      },
+      "flame.empty": {
+        "peak": -14.3,
+        "loudest": -22.8,
+        "hits": 0.03,
+        "lasts": 0.38,
+        "heard": -25.5
+      },
+      "flame.empty.2": {
+        "peak": -15.4,
+        "loudest": -22.9,
+        "hits": 0.02,
+        "lasts": 0.38,
+        "heard": -25.4
+      },
+      "flame.handle": {
+        "peak": -18,
+        "loudest": -29.4,
+        "hits": 0.02,
+        "lasts": 0.62,
+        "heard": -28.3
+      },
+      "flame.handle.2": {
+        "peak": -17.7,
+        "loudest": -28.4,
+        "hits": 0.37,
+        "lasts": 0.62,
+        "heard": -28.3
+      },
+      "flame.unlatch": {
+        "peak": -16.7,
+        "loudest": -25.7,
+        "hits": 0.02,
+        "lasts": 1.27,
+        "heard": -24.5
+      },
+      "flame.unlatch.2": {
+        "peak": -17.3,
+        "loudest": -25.6,
+        "hits": 0.02,
+        "lasts": 1.27,
+        "heard": -24.6
+      },
+      "flame.latch": {
+        "peak": -11.6,
+        "loudest": -21.3,
+        "hits": 0.02,
+        "lasts": 0.64,
+        "heard": -23.9
+      },
+      "flame.latch.2": {
+        "peak": -12.9,
+        "loudest": -21.7,
+        "hits": 0.02,
+        "lasts": 0.66,
+        "heard": -23.8
+      },
+      "flame.fill": {
+        "peak": -19.4,
+        "loudest": -27.9,
+        "hits": 0.03,
+        "lasts": 1.23,
+        "heard": -24.4
+      },
+      "flame.fill.2": {
+        "peak": -19.2,
+        "loudest": -27.5,
+        "hits": 0.03,
+        "lasts": 1.23,
+        "heard": -24.5
+      },
+      "flame.sear": {
+        "peak": -15.6,
+        "loudest": -23.2,
+        "hits": 0.03,
+        "lasts": 0.77,
+        "heard": -23.3
+      },
+      "flame.sear.2": {
+        "peak": -15.4,
+        "loudest": -23.3,
+        "hits": 0.03,
+        "lasts": 0.77,
+        "heard": -23.3
+      },
+      "lobber.fire": {
+        "peak": -8.3,
+        "loudest": -14.8,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -19.4
+      },
+      "lobber.fire.2": {
+        "peak": -7,
+        "loudest": -14.5,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -19.4
+      },
+      "lobber.fire.3": {
+        "peak": -6.9,
+        "loudest": -14.4,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -19.4
+      },
+      "lobber.fire.4": {
+        "peak": -6.5,
+        "loudest": -14.7,
+        "hits": 0.02,
+        "lasts": 0.25,
+        "heard": -19.3
+      },
+      "lobber.fire.5": {
+        "peak": -7.2,
+        "loudest": -14.3,
+        "hits": 0.02,
+        "lasts": 0.24,
+        "heard": -19.4
+      },
+      "lobber.fire.6": {
+        "peak": -8.2,
+        "loudest": -15,
+        "hits": 0.02,
+        "lasts": 0.23,
+        "heard": -19.4
       },
       "lobber.turn": {
-        "peak": -26.6,
-        "loudest": -38.2,
-        "hits": 0.11,
-        "lasts": 0.31,
-        "heard": -41.2
+        "peak": -16.2,
+        "loudest": -28,
+        "hits": 0.02,
+        "lasts": 0.4,
+        "heard": -27
+      },
+      "lobber.turn.2": {
+        "peak": -16.7,
+        "loudest": -28,
+        "hits": 0.02,
+        "lasts": 0.4,
+        "heard": -27
+      },
+      "lobber.turn.3": {
+        "peak": -17.1,
+        "loudest": -27.2,
+        "hits": 0.02,
+        "lasts": 0.4,
+        "heard": -27
+      },
+      "lobber.turn.4": {
+        "peak": -16.3,
+        "loudest": -26.5,
+        "hits": 0.02,
+        "lasts": 0.4,
+        "heard": -27
+      },
+      "lobber.handle": {
+        "peak": -14.5,
+        "loudest": -26.8,
+        "hits": 0.02,
+        "lasts": 0.63,
+        "heard": -28
+      },
+      "lobber.handle.2": {
+        "peak": -14.9,
+        "loudest": -26.5,
+        "hits": 0.02,
+        "lasts": 0.63,
+        "heard": -28
       },
       "lobber.unlatch": {
-        "peak": -18.4,
-        "loudest": -33.2,
-        "hits": 0.19,
-        "lasts": 0.56,
-        "heard": -32.8
+        "peak": -14.2,
+        "loudest": -24.5,
+        "hits": 0.02,
+        "lasts": 1.25,
+        "heard": -24.6
+      },
+      "lobber.unlatch.2": {
+        "peak": -14.6,
+        "loudest": -24.5,
+        "hits": 0.02,
+        "lasts": 1.26,
+        "heard": -24.5
       },
       "lobber.latch": {
-        "peak": -15.8,
-        "loudest": -26.8,
-        "hits": 0.12,
-        "lasts": 0.76,
-        "heard": -28.4
+        "peak": -11.4,
+        "loudest": -21.5,
+        "hits": 0.02,
+        "lasts": 0.59,
+        "heard": -23.9
+      },
+      "lobber.latch.2": {
+        "peak": -10.3,
+        "loudest": -21.5,
+        "hits": 0.02,
+        "lasts": 0.59,
+        "heard": -23.9
       },
       "lobber.fill": {
-        "peak": -17,
-        "loudest": -24.1,
-        "hits": 0.12,
-        "lasts": 1.36,
-        "heard": -27.4
+        "peak": -17.2,
+        "loudest": -27.6,
+        "hits": 0.08,
+        "lasts": 1.22,
+        "heard": -24.4
+      },
+      "lobber.fill.2": {
+        "peak": -16.1,
+        "loudest": -27,
+        "hits": 0.08,
+        "lasts": 1.22,
+        "heard": -24.4
       },
       "lobber.bounce": {
-        "peak": -18.3,
-        "loudest": -26,
-        "hits": 0.01,
-        "lasts": 0.27,
-        "heard": -31.5
+        "peak": -11.1,
+        "loudest": -21.1,
+        "hits": 0.02,
+        "lasts": 0.22,
+        "heard": -26.4
       },
       "lobber.bounce.2": {
-        "peak": -19.7,
-        "loudest": -27.6,
-        "hits": 0.06,
-        "lasts": 0.25,
-        "heard": -31.5
+        "peak": -9.8,
+        "loudest": -21.4,
+        "hits": 0.02,
+        "lasts": 0.13,
+        "heard": -26.4
       },
       "lobber.bounce.3": {
-        "peak": -12.4,
-        "loudest": -28.6,
+        "peak": -9.7,
+        "loudest": -21.4,
         "hits": 0.02,
-        "lasts": 0.39,
-        "heard": -31.5
+        "lasts": 0.17,
+        "heard": -26.4
       },
       "lobber.thump": {
-        "peak": -18.1,
-        "loudest": -28.7,
-        "hits": 0.07,
-        "lasts": 0.36,
-        "heard": -35.4
+        "peak": -9.8,
+        "loudest": -20.8,
+        "hits": 0.01,
+        "lasts": 0.18,
+        "heard": -25.9
+      },
+      "lobber.thump.2": {
+        "peak": -10.1,
+        "loudest": -20.9,
+        "hits": 0.01,
+        "lasts": 0.17,
+        "heard": -25.9
       },
       "lobber.case": {
-        "peak": -17.9,
-        "loudest": -34.5,
-        "hits": 0.02,
-        "lasts": 0.97,
-        "heard": -36.9
+        "peak": -15.3,
+        "loudest": -26.1,
+        "hits": 0.01,
+        "lasts": 0.44,
+        "heard": -28.3
       },
       "lobber.case.2": {
-        "peak": -18.9,
-        "loudest": -33.6,
+        "peak": -15,
+        "loudest": -26.7,
         "hits": 0.01,
-        "lasts": 0.87,
-        "heard": -36.9
+        "lasts": 0.44,
+        "heard": -28.3
       },
       "lobber.case.3": {
-        "peak": -21.5,
-        "loudest": -34.2,
-        "hits": 0.07,
-        "lasts": 1.06,
-        "heard": -36.9
+        "peak": -14.1,
+        "loudest": -26.9,
+        "hits": 0.01,
+        "lasts": 0.45,
+        "heard": -28.3
       },
       "lobber.burst": {
-        "peak": -11,
-        "loudest": -18.8,
-        "hits": 0.03,
-        "lasts": 1.96,
-        "heard": -18
+        "peak": -8.5,
+        "loudest": -16.5,
+        "hits": 0.02,
+        "lasts": 0.85,
+        "heard": -16.9
       },
       "lobber.burst.2": {
-        "peak": -6.9,
-        "loudest": -17.4,
-        "hits": 0.03,
-        "lasts": 2.64,
-        "heard": -18
+        "peak": -7.9,
+        "loudest": -15.9,
+        "hits": 0.02,
+        "lasts": 0.82,
+        "heard": -16.9
       },
       "lobber.burst.3": {
-        "peak": -8.5,
-        "loudest": -19.7,
+        "peak": -8.6,
+        "loudest": -16.5,
         "hits": 0.02,
-        "lasts": 1.57,
-        "heard": -18
+        "lasts": 0.83,
+        "heard": -16.8
+      },
+      "lobber.burst.4": {
+        "peak": -8,
+        "loudest": -16.4,
+        "hits": 0.02,
+        "lasts": 0.85,
+        "heard": -16.8
+      },
+      "lobber.click": {
+        "peak": -16.4,
+        "loudest": -27.6,
+        "hits": 0.03,
+        "lasts": 0.16,
+        "heard": -30
+      },
+      "lobber.click.2": {
+        "peak": -15.4,
+        "loudest": -27.6,
+        "hits": 0.03,
+        "lasts": 0.15,
+        "heard": -30
+      },
+      "lobber.fuse": {
+        "peak": -14.2,
+        "loudest": -25.7,
+        "hits": 0.03,
+        "lasts": 0.26,
+        "heard": -26.5
+      },
+      "lobber.fuse.2": {
+        "peak": -12.9,
+        "loudest": -25.6,
+        "hits": 0.03,
+        "lasts": 0.26,
+        "heard": -26.5
       },
       "ordnance.click": {
         "peak": -19.8,
@@ -1685,6 +4197,20 @@
         "hits": 0.02,
         "lasts": 0.12,
         "heard": -46.3
+      },
+      "ordnance.fill": {
+        "peak": -17,
+        "loudest": -24.1,
+        "hits": 0.12,
+        "lasts": 1.36,
+        "heard": -27.4
+      },
+      "ordnance.filled": {
+        "peak": -15.8,
+        "loudest": -26.8,
+        "hits": 0.12,
+        "lasts": 0.76,
+        "heard": -28.4
       },
       "ordnance.pack": {
         "peak": -18.5,
@@ -1706,6 +4232,27 @@
         "hits": 0.03,
         "lasts": 0.53,
         "heard": -39.1
+      },
+      "called.burst": {
+        "peak": -11,
+        "loudest": -18.8,
+        "hits": 0.03,
+        "lasts": 1.96,
+        "heard": -18
+      },
+      "called.burst.2": {
+        "peak": -6.9,
+        "loudest": -17.4,
+        "hits": 0.03,
+        "lasts": 2.64,
+        "heard": -18
+      },
+      "called.burst.3": {
+        "peak": -8.5,
+        "loudest": -19.7,
+        "hits": 0.02,
+        "lasts": 1.57,
+        "heard": -18
       },
       "mastiff.drive": {
         "peak": -29.5,

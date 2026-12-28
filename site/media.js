@@ -102,7 +102,7 @@ ost.ontimeupdate = () => {
 };
 
 // Gallery and full-screen player
-const categories = ['Featured', 'Cinematics', 'Key art', 'Archive'];
+const categories = ['Game tour', 'Hold the Signal', 'Cinematics', 'Key art', 'Archive'];
 // Keep legacy clips separate from this film and the new development stills.
 const oldClips = ['corridor', 'map', 'panther', 'beacon', 'extract'].map((key, i) => {
   const id = key + 'Clip';
@@ -116,6 +116,7 @@ const oldClips = ['corridor', 'map', 'panther', 'beacon', 'extract'].map((key, i
   return id;
 });
 const collections = [
+  [...missions.map((node) => node.dataset.img), ...rifles],
   [...scenes.slice(0, -1).map(([, , key]) => key), 'signal'],
   ...['Cinematic', 'Key art'].map((category) => Object.keys(assets).filter((k) => assets[k][1] === category)),
   [...oldClips, ...Object.keys(assets).filter((k) => assets[k][1] === 'Early build' && !assets[k][4])],
@@ -164,7 +165,8 @@ options('#mediaTabs', categories, (i) => {
 function endFilm() {
   const film = $('#screen video');
   viewer.classList.remove('cinema');
-  $('#filmBar').hidden = $('#replay').hidden = true;
+  $('#filmBar').hidden = $('#replay').hidden = $('#copyFilm').hidden = $('#filmLink').hidden = true;
+  $('#copyFilm').onclick = null;
   $('#sceneTrack').replaceChildren();
   if (film) {
     film.ontimeupdate = film.onseeked = film.onended = film.onerror = null;
@@ -179,8 +181,12 @@ function endFilm() {
   }
   $('#screen').replaceChildren();
 }
-viewer.addEventListener('close', endFilm);
-function display(keys, i) {
+viewer.addEventListener('close', () => {
+  if (viewer.open) return;
+  endFilm();
+  if (location.hash.startsWith('#watch/')) history.replaceState(null, '', location.pathname + location.search);
+});
+function display(keys, i, startAt = 0, autoplay = true) {
   endFilm();
   list = keys;
   slide = (i + keys.length) % keys.length;
@@ -193,7 +199,8 @@ function display(keys, i) {
   $('#count').textContent = slide + 1 + ' / ' + keys.length;
   if (!viewer.open) viewer.showModal();
   viewer.scrollTop = 0;
-  if (time && keys[slide] !== 'trailer') {
+  const entry = filmTable.get(keys[slide]);
+  if (time && !entry && keys[slide] !== 'trailer') {
     const clip = document.createElement('video');
     clip.controls = clip.playsInline = clip.muted = true;
     clip.poster = poster;
@@ -206,35 +213,51 @@ function display(keys, i) {
   } else if (time) {
     viewer.classList.add('cinema');
     $('#filmBar').hidden = false;
-    $('#saveMedia').download = 'Stargrim-Hold-the-Signal.mp4';
+    $('#saveMedia').download = 'Stargrim-' + name.replaceAll(' ', '-') + '.mp4';
+    $('#copyFilm').hidden = false;
     $('#replay').hidden = false;
     resume = !ost.paused;
     ost.pause();
     const film = document.createElement('video');
     film.controls = true;
     film.playsInline = true;
+    film.preload = autoplay ? 'metadata' : 'none';
     film.src = file;
+    $('#copyFilm').onclick = async () => {
+      const link = new URL('https://stargrim.com/');
+      link.hash = 'watch/' + keys[slide] + '/' + Math.min(Math.floor(film.currentTime), (entry?.seconds || 60) - 1);
+      try {
+        await navigator.clipboard.writeText(link.href);
+        if (film.isConnected) notify('Film link copied.');
+      } catch {
+        if (!film.isConnected) return;
+        const fallback = $('#filmLink');
+        fallback.value = link.href;
+        fallback.hidden = false;
+        fallback.select();
+      }
+    };
     film.poster = poster;
     film.setAttribute('aria-label', name);
     const captions = document.createElement('track');
     captions.kind = 'captions';
-    captions.src = file.replace(/\.mp4$/, '.vtt');
+    captions.src = entry?.captions || file.replace(/\.mp4$/, '.vtt');
     captions.label = 'English';
     captions.srclang = 'en';
     film.append(captions);
     $('#screen').append(film);
     const track = $('#sceneTrack');
-    const marks = scenes;
+    const marks = entry?.chapters || scenes;
     const playAt = (t) => {
       if (!film.isConnected) return;
       if (t !== undefined) film.currentTime = t;
       film.play().catch((e) => {
-        if (e.name !== 'AbortError' && film.isConnected && !film.error) notify('Press play to start the trailer.');
+        if (e.name !== 'AbortError' && film.isConnected && !film.error) notify('Press play to start the film.');
       });
     };
     for (const [t, label] of marks) {
       const b = document.createElement('button');
-      b.innerHTML = '<small>0:' + String(t).padStart(2, '0') + '</small><span>' + label + '</span>';
+      b.innerHTML = '<small>' + stamp(t) + '</small><span>' + label + '</span>';
       b.setAttribute('aria-label', 'Play from ' + label + ' at ' + Math.floor(t) + ' seconds');
       b.onclick = () => playAt(t);
       track.append(b);
@@ -243,17 +266,18 @@ function display(keys, i) {
       const t = film.currentTime;
       [...track.children].forEach((b, i) => {
         const start = marks[i][0],
-          end = marks[i + 1]?.[0] ?? (film.duration || 60);
+          end = marks[i + 1]?.[0] ?? (film.duration || entry?.seconds || 60);
         b.style.setProperty('--watched', Math.min(1, Math.max(0, (t - start) / (end - start))));
         if (t >= start && t < end) b.setAttribute('aria-current', 'true');
         else b.removeAttribute('aria-current');
       });
     }
     film.ontimeupdate = film.onseeked = film.onended = progress;
-    film.onerror = () => notify('Playback failed. Use Save file to open the trailer in your video player.');
+    film.onerror = () => notify('Playback failed. Use Save file to watch the film.');
     $('#replay').onclick = () => playAt(0);
+    if (startAt) film.currentTime = startAt;
     progress();
-    playAt();
+    if (autoplay) playAt();
   } else {
     const pic = new Image();
     pic.onerror = () => {
@@ -273,7 +297,7 @@ viewer.onkeydown = (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       film.currentTime = Math.min(
-        film.duration || 60,
+        film.duration || filmTable.get(list[slide])?.seconds || 60,
         Math.max(0, film.currentTime + (e.key === 'ArrowLeft' ? -3 : 3)),
       );
     }
@@ -293,6 +317,115 @@ viewer.ontouchend = (e) => {
   }
 };
 $$('[data-trailer]').forEach((btn) => (btn.onclick = () => display(['trailer'], 0)));
+
+// A shared link opens the requested film paused. The fragment can only select a known film.
+function openLinkedFilm() {
+  const match = /^#watch\/([a-z]+)(?:\/(\d{1,4}))?$/.exec(location.hash);
+  if (!match) return;
+  const [, id, seconds] = match;
+  const length = id === 'trailer' ? 60 : filmTable.get(id)?.seconds;
+  if (!length || Number(seconds || 0) >= length) return;
+  display([id], 0, Number(seconds || 0), false);
+}
+function filmButton(id, full) {
+  const [title, kind, , poster, duration] = assets[id];
+  const b = document.createElement('button');
+  b.className = 'poster';
+  b.innerHTML =
+    '<span class="still"><img alt="" loading="lazy" src="' +
+    poster +
+    '"><span>' +
+    icon('play') +
+    '</span></span><span class="posterCopy"><span class="micro">' +
+    (full ? kind + ' · ' : '') +
+    duration +
+    '</span><strong>' +
+    title +
+    '</strong></span>';
+  if (full) {
+    const blurb = document.createElement('span');
+    blurb.className = 'synopsis';
+    blurb.textContent = filmTable.get(id).description;
+    b.append(blurb);
+  }
+  b.setAttribute('aria-label', 'Watch ' + title + ', ' + kind + ', ' + duration);
+  b.onclick = () => display([id], 0);
+  return b;
+}
+for (const button of $$('[data-film]')) {
+  const id = button.dataset.film;
+  if (filmTable.has(id)) {
+    button.onclick = () => display([id], 0);
+    button.querySelector('.length').textContent = assets[id][4];
+  } else {
+    button.innerHTML = icon('play') + 'Watch trailer';
+    button.setAttribute('aria-label', 'Watch trailer');
+    button.onclick = () => display(['trailer'], 0);
+  }
+}
+for (const id of ['harbor', 'search', 'trailer']) if (assets[id]) $('#marquee').append(filmButton(id, false));
+for (const id of filmTable.keys()) $('#films').append(filmButton(id, true));
+window.addEventListener('hashchange', openLinkedFilm);
+openLinkedFilm();
+
+// Render the same deployed notes as the launcher. Treat the feed as text, even for merged PR titles.
+async function loadUpdates() {
+  try {
+    const response = await fetch('launcher/dispatch.json');
+    if (!response.ok) return;
+    const { notes } = await response.json();
+    if (!Array.isArray(notes)) return;
+    const rows = document.createDocumentFragment();
+    for (const note of notes.slice(0, 3)) {
+      if (![note?.title, note?.lead, note?.date, note?.category].every((v) => typeof v === 'string' && v.trim()))
+        continue;
+      const row = document.createElement('details');
+      const summary = document.createElement('summary');
+      const heading = document.createElement('strong');
+      const time = document.createElement('span');
+      time.className = 'micro';
+      time.textContent = note.date + ' · ' + note.category;
+      heading.textContent = note.title;
+      const lead = document.createElement('span');
+      lead.textContent = note.lead;
+      summary.append(time, heading, lead);
+      row.append(summary);
+      if (Array.isArray(note.sections))
+        for (const section of note.sections) {
+          if (!Array.isArray(section) || !Array.isArray(section[1])) continue;
+          const points = document.createElement('ul');
+          for (const line of section[1]) {
+            if (typeof line !== 'string') continue;
+            const li = document.createElement('li');
+            li.textContent = line;
+            points.append(li);
+          }
+          if (!points.childElementCount) continue;
+          const subhead = document.createElement('h4');
+          if (typeof section[0] === 'string') subhead.textContent = section[0];
+          row.append(subhead, points);
+        }
+      const video = filmTable.get(note.film);
+      if (video) {
+        const start = video.chapters.find(([, name]) => name === note.chapter)?.[0] || 0;
+        const watch = document.createElement('button');
+        watch.className = 'timeLink';
+        watch.textContent = video.spoilers ? 'Watch with spoilers' : 'Watch ' + (note.chapter || video.title);
+        watch.onclick = () => display([video.id], 0, start);
+        row.append(watch);
+      }
+      if (row.childElementCount === 1) {
+        const article = document.createElement('article');
+        article.append(time, heading, lead);
+        rows.append(article);
+      } else rows.append(row);
+    }
+    if (rows.childElementCount) $('#updates').replaceChildren(rows);
+  } catch {
+    // Keep the link to the launcher when the update feed cannot be read.
+  }
+}
+loadUpdates();
 
 // Direct downloads stay available without extracting an archive.
 const pressDialog = $('#press'),

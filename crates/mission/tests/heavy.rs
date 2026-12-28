@@ -58,6 +58,20 @@ fn a_called_gatling_drops_a_husk_in_three_rounds() {
 }
 
 #[test]
+fn the_gatling_spins_down_once_when_it_is_let_go_and_not_into_a_reload() {
+    let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, GATLING]);
+    take(&mut rig, GATLING);
+    hold(&mut rig, FIRE, 0.6);
+    assert_eq!((rig.log.count("gatling"), rig.log.count("gatlingCoast")), (5, 0), "it still turns");
+    hold(&mut rig, IDLE, 1.);
+    assert_eq!(rig.log.count("gatlingCoast"), 1);
+    rig.until(12., FIRE, |run| run.action == Action::Reload);
+    hold(&mut rig, IDLE, 3.);
+    assert_eq!((rig.log.count("reloadGatling"), rig.log.count("gatlingCoast")), (1, 1));
+    assert_eq!(rig.log.count("magout"), 0, "one recording from the first touch to the lock");
+}
+
+#[test]
 fn a_short_jet_pays_for_every_drop_even_after_release() {
     let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, GATLING]);
     take(&mut rig, FLAMETHROWER);

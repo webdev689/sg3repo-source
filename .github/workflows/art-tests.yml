@@ -39,7 +39,7 @@ jobs:
       - name: The art these tests read
         shell: bash
         env:
-          FOLDERS: mission/(arms|crew|field|hostiles|keel|ordnance|soldiers)|pause|raum
+          FOLDERS: mission/(arms|crew|field|hostiles|keel|ordnance|soldiers)|guns|pause|raum
         run: |
           unnamed() { echo "::error::The live page names no $1, by which this art is found."; exit 1; }
           page=$(curl -fsS --retry 3 https://stargrim.com/play/)
@@ -47,7 +47,7 @@ jobs:
           code=$(curl -fsS --retry 3 "https://stargrim.com$script")
           art=$(grep -oE 'https://stargrim-art\.[a-z0-9-]+\.workers\.dev' <<< "$code" | sort -u) ||
             unnamed "address of the art"
-          sed -nE "s#^  '($FOLDERS)/[^']+': \['([^']+)', '([0-9a-f]{64})'.*#\4  \3#p" client/src/platform/art.ts > sums
+          sed -nE "s#^  '($FOLDERS)/[^']+': \['([^']+)', '([0-9a-f]{64})'.*#\4  \3#p" client/src/platform/{art,gunArt}.ts > sums
           mv sums "$RUNNER_TEMP/" && mkdir "$RUNNER_TEMP/art" && cd "$RUNNER_TEMP/art"
           while read -r sha path; do
             printf 'url = "%s/%s.%s"\noutput = "%s"\n' "$art" "$sha" "${path##*.}" "$path"

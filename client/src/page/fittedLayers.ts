@@ -4,7 +4,7 @@ import type { ArmoryChoice, Foundry } from '../../../shared/armory.ts';
 import type { Part } from '../../../shared/crew/cargo.ts';
 
 type Sockets = [number, number, number, number]; // feed, underbarrel
-/** With irons, under a red dot and under an optic: a handgun is drawn smaller to leave room for its glass. The long
+/** With no glass, under a red dot and under an optic: a handgun is drawn smaller to leave room for its glass. The long
  *  guns' are corrected as they are laid. */
 const sockets: Record<string, readonly [Sockets, Sockets?, Sockets?]> = {
   Claret: [[43, 45, 85, 34]],
@@ -12,22 +12,22 @@ const sockets: Record<string, readonly [Sockets, Sockets?, Sockets?]> = {
   Rouge: [[43, 40, 72, 30]],
   Insurgent: [[52, 36, 98, 33]],
   Carmine: [
-    [62, 46, 87, 36],
+    [62, 44, 93, 31],
     [62, 47, 86, 37],
     [62, 47, 85, 38],
   ],
   Undertow: [
-    [50, 51, 90, 23],
+    [50, 51, 91, 22],
     [52, 51, 86, 28],
     [53, 51, 84, 31],
   ],
   Equinox: [
-    [43, 26, 88, 25],
+    [41, 24, 90, 23],
     [45, 30, 85, 29],
     [46, 31, 84, 31],
   ],
   Marshal: [
-    [51, 27, 86, 24],
+    [50, 25, 88, 22],
     [53, 31, 83, 28],
     [53, 31, 83, 29],
   ],

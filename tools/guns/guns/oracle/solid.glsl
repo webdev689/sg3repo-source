@@ -1,5 +1,9 @@
 // Oracle. One long pressure lance, the reservoir behind the firing hand,
 // and a recirculation block ahead of it. The two sling loops are open.
+// Grazing rays can run nearly parallel to the foredeck before reaching
+// the far collar. Allow them to converge instead of losing a strip of barrel.
+#define MARCH_STEPS 220
+
 vec2 swivel(vec3 p) {
   vec3 q = vec3(abs(p.x), p.yz);
   vec2 d = part(slab(q,.025,.043,-.024,.016,-.021,.021,.005), RUBBER);

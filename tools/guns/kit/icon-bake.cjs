@@ -116,7 +116,7 @@ function project(scene, w, h, detail, frame = scene) {
     const k = m.k,
       glow = lamp(k);
     const mean = m.total / m.area;
-    let level = glow ? mean : mean * 0.68 + (0.32 * c.total) / c.area;
+    let level = glow ? mean : mean * 0.8 + (0.2 * c.total) / c.area;
     if (!glow) {
       level += (m.hi * 0.35 - m.lo * 0.28) / m.area;
       level = (level - 5.5) * 1.18 + 5.5;
@@ -144,13 +144,14 @@ function project(scene, w, h, detail, frame = scene) {
       if (lamp(n.k)) shadow = Math.max(shadow, 2.2);
       local += sat(f.level - n.level, -3, 3) / 4;
       const delta = n.z - z;
-      if (delta > pitch * 1.55 && top) light = Math.max(light, 1.1);
-      if (delta < -pitch * 1.55) shadow = Math.max(shadow, top ? 1.6 : 0.65);
+      if (delta > pitch * 1.1 && top) light = Math.max(light, d === -w ? 2 : 1.2);
+      if (delta < -pitch * 1.1) shadow = Math.max(shadow, top ? 2.5 : 0.6);
     }
-    const metal = [0, 1, 4, 10, 11, 12].includes(k) || (k === 6 && o.burnt);
-    let value = f.level + (metal ? light - shadow + local * 0.86 : 0);
-    if (metal && value > 9) value = 9 + (value - 9) * 0.47;
-    const tone = sat(Math.round(value), 0, 14);
+    // Keep even the deepest cuts on the material ramp. Only the outside line uses ink zero.
+    const solid = [0, 1, 4, 8, 10, 11, 12].includes(k) || (k === 6 && o.burnt);
+    let value = f.level + (solid ? light - shadow + local * 0.68 : 0);
+    if (solid && value > 9) value = 9 + (value - 9) * 0.58;
+    const tone = sat(Math.round(value), solid ? 1 : 0, 14);
     ink[i] = (k << 4) | tone;
     depth[i] = sat(Math.round((z - near) / zStep), 0, 255);
   }
@@ -213,11 +214,11 @@ function rim({ ink, depth, w, zStep, pitch, cells }, rifle = false) {
     if (rifle) {
       const m = cells[i].types[type];
       const sheen = Math.min(1, m.hi / m.area / 2);
-      if (lit > 0) tone = Math.max(tone, 4 + lit * (type === 4 || type === 12 ? 5.4 : 7) + sheen);
-      if (shade > 0 && lit < 0.55) tone = Math.min(tone, Math.max(3, tone * (1 - 0.29 * shade)));
+      if (lit > 0) tone = Math.max(tone, 4 + lit * (type === 4 || type === 12 ? 5.2 : 7.8) + sheen);
+      if (shade > 0 && lit < 0.55) tone = Math.min(tone, Math.max(2, tone * (1 - 0.37 * shade)));
       else if (!lit && tone > 6) tone += sheen;
-    } else if (lit > 0) tone = Math.max(tone, (type === 3 ? 7 : type === 4 ? 4 : 6) + 5.5 * lit);
-    else if (shade > 0) tone *= 1 - 0.41 * shade;
+    } else if (lit > 0) tone = Math.max(tone, (type === 3 ? 7 : type === 4 ? 3.5 : 5.5) + 6.5 * lit);
+    else if (shade > 0) tone *= 1 - 0.48 * shade;
     ink[i] = (type << 4) | Math.max(1, Math.min(14, Math.round(tone)));
   }
 }

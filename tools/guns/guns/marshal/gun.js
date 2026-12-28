@@ -16,7 +16,7 @@ module.exports = {
   variant: 8,
   pistol: true,
   ready,
-  eye: [0, 0.0385, -0.1],
+  eye: [0, 0.047, -0.1],
   port: [0.024, 0.008, 0.229],
   tips: { Basic: 0.4215, Silencer: 0.94, 'Muzzle brake': 0.74 },
   mounts: { muzzle: [0, 0, -0.32], hand: [0, 0, 0.182], well: [0, 0, 0], under: [0, 0, 0], rail: [0, 0, 0.13] },

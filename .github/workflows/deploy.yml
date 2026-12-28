@@ -182,11 +182,12 @@ jobs:
           mkdir -p target/served
           # The website at the root: ChatGPT's pack brings its media, and site/ the pages' code, which replaces the
           # pack's own.
-          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only website-v2 signal-r2 \
+          python3 -B tools/stargrim/intake.py "$RUNNER_TEMP/downloads" --fetch --only website-v2 signal-r2 field-films-r1 \
             --stage "$RUNNER_TEMP/website"
           cp -R "$RUNNER_TEMP/website/website-v2/site/." target/served/
           # One copy of the new trailer, its captions and stills for both pages. Keep the earlier film in the archive.
           cp -R "$RUNNER_TEMP/website/signal-r2/." target/served/
+          cp -R "$RUNNER_TEMP/website/field-films-r1/." target/served/
           node --input-type=module < tools/stargrim/atlas.mjs.in > target/served/film/planets.json
           rm target/served/*.html target/served/*.js target/served/*.css target/served/*.json
           find site -maxdepth 1 -type f -exec cp {} target/served/ \;

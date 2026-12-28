@@ -119,12 +119,12 @@ float st(float a, float b, float x) { return smoothstep(0., 1., (x - a) / (b - a
 vec3 LIGHT, GLINT;
 float skin(vec3 p, vec3 n, float open, float closed, int part, int f, vec3 W, vec3 al, vec3 si, vec3 ba, float upArm,
            float across) {
-  float lit = clamp(dot(n, LIGHT), 0., 1.), sky = .5 + .5 * dot(n, normalize(vec3(-.25, -.9, .35))), back = dot(n, ba),
+  float lit = clamp(dot(n, LIGHT), 0., 1.), sky = .5 + .5 * dot(n, normalize(vec3(0., -.9, .35))), back = dot(n, ba),
         gl = clamp(dot(n, GLINT), 0., 1.);
-  float v = K[0] + K[1] * sky * (.45 + .55 * open) + K[2] * pow(lit, 1.15) * (1. - K[3] + K[3] * open);
+  float v = K[0] + K[1] * sky * (.45 + .55 * open) + K[2] * lit * (.6 + .4 * lit) * (1. - K[3] + K[3] * open);
   if (part == 0) v -= K[4] * lit * lit;
-  v += K[5] * clamp(dot(n, normalize(vec3(.62, .68, .3))), 0., 1.);
-  v += K[6] * pow(gl, 9.) * open;
+  v += K[5] * clamp(dot(n, normalize(vec3(-LIGHT.x, .68, .3))), 0., 1.);
+  v += K[6] * pow(gl, 14.) * open;
   v *= 1. - K[7] * pow(closed, 1.1);
   float D = K[8];
   vec3 q = p - W;
@@ -139,7 +139,7 @@ float skin(vec3 p, vec3 n, float open, float closed, int part, int f, vec3 W, ve
     float b1 = dot(p - j1, normalize(j2 - j0)), b2 = dot(p - j2, normalize(j3 - j1));
     for (int k = 0; k < 2; k++) {
       float bend = k == 0 ? b1 : b2;
-      v += D * outer * (1.3 * ridge(bend, .8) - 1.9 * ridge(bend - 1.4, .45) - 1.6 * ridge(bend + 1.4, .45));
+      v += D * outer * (2.1 * lit * ridge(bend, 1.) - 1.8 * ridge(bend - 1.55, .65));
       v -= D * 2.6 * st(.2, .6, -up) * ridge(bend, .55);
     }
     v -= D * .9 * ridge(tu - .62, .16) * st(-7., -3., e);
@@ -157,7 +157,7 @@ float skin(vec3 p, vec3 n, float open, float closed, int part, int f, vec3 W, ve
     for (int g = 0; g < 4; g++)
       if (g != f)
         for (int k = 0; k < 3; k++) next = min(next, cone(p, 14 + 3 * g + k));
-    v *= 1. - .68 * (1. - st(.15, 1.5, next));
+    v *= .43 + .57 * st(.1, 1.35, next);
   } // a seam where two fingers touch
   for (int g = 0; g < 4; g++) {
     vec3 kn = S(2 * (14 + 3 * g)).xyz;
@@ -167,7 +167,7 @@ float skin(vec3 p, vec3 n, float open, float closed, int part, int f, vec3 W, ve
       float along = dot(p - o, line), side = dot(p - o - along * line, cross(line, ba));
       v += D * st(2., 9., along) * st(.1, .6, back) * (1.5 * ridge(side, .8) - 1.5 * ridge(side - 2.1, .9));
     }
-    if (back > .1) v += D * 1.4 * clamp(exp(-(dot(p - kn, p - kn) - 9.) / 7.), 0., 1.);
+    if (back > .1) v += D * 2. * lit * clamp(exp(-(dot(p - kn, p - kn) - 9.) / 7.), 0., 1.);
   }
   {
     vec3 kn = S(2 * 26 + 1).xyz;
@@ -220,11 +220,7 @@ float skin(vec3 p, vec3 n, float open, float closed, int part, int f, vec3 W, ve
     float fold = length(p - tip.xyz) / tip.w;
     v += 1.1 * exp(-fold * fold * 1.4) - .9 * ridge(fold - 1.5, .14);
     float vein = muscle(p, VEINS, PIECES - 1);
-    v += 1.2 * (1. - st(.0, .6, vein)) * (.4 + .6 * open) - 1.1 * ridge(vein - 1.2, .45);
-  }
-  if (part < 2) {
-    float limb = part == 0 ? -upArm : a, girth = part == 0 ? across : b;
-    v += K[13] * sin(girth * 2.3 + 1.2 * sin(limb * .31)) * sin(limb * .52 + girth * .9);
+    v += .8 * lit * (1. - st(.0, .8, vein)) - .6 * ridge(vein - 1.2, .6);
   }
   // What wraps round behind the thing it holds lies in that thing's shade.
   vec4 dark = S(FRAME + 5);
@@ -233,9 +229,9 @@ float skin(vec3 p, vec3 n, float open, float closed, int part, int f, vec3 W, ve
     v = v * (1. - s * (1. - K[28])) - s * K[28] * 6.;
     v -= s * K[30] * closed * 4.;
   }
-  // The painter's own curve: half tones a step darker, lights a step brighter.
+  // Keep half tones broad and reserve the lightest skin for the knuckles and nail beds.
   v = K[14] + (v - 6.4) * K[15];
-  v += .62 * max(0., v - 10.9) - .85 * exp(-(v - 8.6) * (v - 8.6) / 5.);
+  v -= K[13] * st(9., 13., v);
   return clamp(v, 0., 15.);
 }
 // Polished plate mirrors what is round it: a lit sky, a black horizon, a dim floor. The pads are satin, the joints
@@ -244,7 +240,7 @@ float steel(vec3 p, vec3 n, float open, float closed, int i, vec3 W, vec3 al, ve
   int kind = int(S(PARTS + 2 * i).w / 32.);
   vec3 r = reflect(vec3(0, 0, -1), n), a = S(PARTS + 2 * i).xyz, b = S(PARTS + 1 + 2 * i).xyz;
   float ra = mod(S(PARTS + 2 * i).w, 32.);
-  float s = dot(r, normalize(vec3(M[0], M[1], M[2]))), lit = clamp(dot(n, LIGHT), 0., 1.), v;
+  float s = dot(r, normalize(vec3(abs(M[0]) * sign(LIGHT.x), M[1], M[2]))), lit = clamp(dot(n, LIGHT), 0., 1.), v;
   if (i == parts - 2) s += .16;
   {
     float h = M[8], w = M[9]; // three flat facets, dark to light, as a file leaves them
@@ -252,7 +248,9 @@ float steel(vec3 p, vec3 n, float open, float closed, int i, vec3 W, vec3 al, ve
         M[7] * (.4 * st(h, h + w, s) + .28 * st(h + .36, h + .36 + w, s) + .32 * st(h + .72, h + .72 + w, s)) *
             (.8 + .2 * open) +
         M[10] * st(M[11], M[11] + .18, s) * (.6 + .4 * open) + M[12] * st(-.45, -.95, s);
-    if (kind == 1) v = v * M[13];
+    // A reflected band still receives light from the key. Keep the recesses below the plate.
+    v = mix(v, 3. + M[20] * lit, M[21]) * (1. - M[22] * (1. - open));
+    if (kind == 1) v *= M[13];
     if (kind == 2) v = v * M[14];
     if (kind == 4) v += M[15] * st(-.1, .6, s);
   }
@@ -264,10 +262,6 @@ float steel(vec3 p, vec3 n, float open, float closed, int i, vec3 W, vec3 al, ve
                 5. * (1. - st(.2, 1.3, min(t + .6, length(b - a) - t + (i > parts - 11 ? 9. : .6)))),
             pad);
   }
-  if (kind == 1 && length(b - a) > 3.) {
-    vec3 q = p - W;
-    v += M[20] * sign(sin(dot(q, al) * M[21]) * sin((dot(q, si) + dot(q, ba)) * M[21])) * (1. - M[22] * closed);
-  } // the dark parts are woven
   v *= 1. - M[16] * closed * (kind == 3 ? .5 : 1.);
   if (kind == 3) {
     vec3 q = p - W;
@@ -436,16 +430,17 @@ void main() {
   B = BYTES ? vec4((sum / n + 1.) / 17., n / all, clamp(z / n / 200. + .5, 0., 1.), 1.)
             : vec4(sum / n, n / all, z / n, part);
 }`;
-// ambient, sky, lit, shade by others, arm, bounce, glint, closed, detail, nail, palm, pads, cords, grain, mid,
+// ambient, sky, lit, shade by others, arm, bounce, glint, closed, detail, nail, palm, pads, cords, shoulder, mid,
 // contrast, light xyz, rim up/left, rim down/right, overlap depth, overlap, furrows between muscles
 const LOOK = [
   1.5, 3.1, 6.3, 0.7, 1.3, 2.5, 2.1, 0.62, 1, 1, 0.9, 1, 1, 0.7, 7, 1.28, -0.5, -0.62, 0.6, 0.74, 0.58, 1.7, 0.5, 1, 2,
   3, 1.5, 1, 0.5, 9, 1, 1.8,
 ];
 // mirror's up xyz; pad: base, lit, glint; plate: base, sky, where it starts, how fast, flare, where it starts, floor;
-// joints, cables, cuff, closed, edge, ribs, overlap
+// joints, cables, cuff, closed, edge, ribs, overlap, key intensity, key mix, shade by others
 const METAL = [
-  -0.5, -0.74, 0.45, 6, 2.8, 2.2, 0.7, 12, -0.1, 0.13, 5, 0.86, 4, 0.38, 1.05, 2.8, 0.24, 3.4, 1.8, 0.36, 3.2, 1.7, 0.4,
+  -0.55, -0.75, 0.56, 5, 3.5, 2.2, 1.8, 10.5, -0.12, 0.095, 4, 0.84, 2.8, 0.49, 0.92, 2, 0.4, 3, 1.8, 0.45, 9, 0.28,
+  0.38,
 ];
 // The box the one hand in a row can reach, in the art's pixels, without the parts of the arm that are off the
 // picture, `w` by `h`.

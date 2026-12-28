@@ -71,8 +71,8 @@ const LOB: Shot = Shot {
     hole: [1.12, 0.62, 0.06],
     shake: [0.52, 24.],
 };
-/// The Meerkat's launcher shares the blast shape and danger to the squad.
-pub(crate) const GRENADE: Shot = Shot { harm: 7., hull: 28., ..LOB };
+/// The Meerkat's launcher shares the blast shape and danger to the squad, and sounds as a vehicle's gun.
+pub(crate) const GRENADE: Shot = Shot { what: "grenade", harm: 7., hull: 28., ..LOB };
 /// The Meerkat's cannon.
 pub(crate) const SHELL: Shot = Shot {
     what: "tankShell",
@@ -153,7 +153,7 @@ impl Run {
         }
         let bounce = !self.heavy.drum.bounce;
         self.heavy.drum.bounce = bounce;
-        self.sound("dryClick");
+        self.sound("lobFuse");
         self.advise(if bounce { "Bounces first, then goes off." } else { "Goes off when it hits." });
     }
 

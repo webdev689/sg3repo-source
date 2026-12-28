@@ -46,9 +46,14 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   [[We Make Stargrim's Sound Ourselves, Back on the Original Theme]]) on the page's shared audio context, from
   `audio-v3/index` (`client/src/page/audioBank.ts`). The first gesture wakes the mixer.
 - **The sounds the owner picked on Freesound** ([[Picking Sounds on Freesound]]) play in place of their takes, as
-  `freesound/<cue>` from the art's table. The enemies, the guns, the kit and the recorders have the owner's
-  second picks ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and Hale breathes
+  `freesound/<cue>` from the art's table. The enemies, the kit and the recorders have the owner's second picks
+  ([[The Enemies, the Guns, the Kit and the Recorders Play the Owner's Second Picks]]), and Hale breathes
   with one of them ([[Hale's Breathing Is the Recorded Breath, and Quieter]]).
+- **The guns have recordings of their own** ([[Every Gun and Ordnance Weapon Has Recorded Sounds of Its Own]]), as
+  `guns/<take>` from a table of their own (`platform/gunArt.ts`). A gun's shot and reload go by its model, its variant
+  and its archetype: `gunSounds` (`shared/armory.ts`) names them for the page as the rules do. They are too many to
+  fetch for everyone, so the game names the guns in play, the squad's and the ordnance weapons brought among them
+  (`game/gunTrack.ts`), and the page readies those before the first is heard.
 - **Each sound's recording, level, timing and what stops it**, each piece of music's and each room's are one line of
   `platform/sounds.json` ([[Using the Sound Board]]).
 - **One ceiling** limits the mix ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']],
@@ -104,11 +109,13 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   owner's Freesound picks, and the wire's snap and the nest's rustle come from the v15 studio (`studio/index`).
   Walking alternates feet on each surface's take. A jump, ledge grab, slide, hard landing and boost have separate
   sounds. Aim and ready stay silent.
-- The rules send **magazine removal** at reload start for Dorset, Jovian and the Gatling. The second sound plays when
+- The rules send **magazine removal** at reload start for the starters of Dorset and Jovian. The second sound plays when
   the magazine fills. A switch before that point cancels it. Crimson and Saturnian each sound once at the start, as
-  does any fitted Armory weapon. Both practice and the room use these rules. A fitted weapon's sounds are spread over
-  the time its reload really takes, each at its own pitch, and stop where the player breaks it off, as by a climb or a
-  throw (`game/reloadTrack.ts`). The Marshal's reload is one recording, which plays as it was made.
+  do any fitted Armory weapon and the Gatling. Both practice and the room use these rules. A fitted weapon's reload is
+  one recording, as long as the reload it was made for, and stops where the player breaks it off, as by a climb or a
+  throw (`game/reloadTrack.ts`). A quicker reload cuts it where it is quietest and has each piece sooner, at its own
+  pitch (`page/quickened.ts`).
+- **The Gatling's barrels** are heard spinning down once no round follows the last, and not into a reload.
 
 ## The voices
 

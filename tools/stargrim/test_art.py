@@ -23,7 +23,10 @@ class ArtTests(unittest.TestCase):
                          [("opening/film", "opening/work/flight.webm", SHA, len(FILM))])
 
     def test_the_real_table_reads(self):
-        self.assertTrue(art.table(art.TABLE.read_text(encoding="utf-8")))
+        files = art.table(art.TABLE.read_text(encoding="utf-8") + art.GUNS.read_text(encoding="utf-8"))
+        guns = [row for row in files if row[0].startswith("guns/")]
+        self.assertEqual(len(guns), 363)
+        self.assertFalse(art.studio_kit.held(guns), "they come from a pack of their own")
 
     def test_a_line_that_names_a_file_but_does_not_read_is_refused(self):
         for line in (ROW.replace(SHA, SHA[:63]), ROW.replace(",", ", ", 1), ROW.replace("work/", "../"),

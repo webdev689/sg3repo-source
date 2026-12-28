@@ -91,9 +91,10 @@ const holdsOf = (
     thumb: 0.03,
     size: 0.92,
   },
-  mag: (({ gap = magazine, mid = [0, -0.128, 0.11], across, ...own } = {}) => ({
+  mag: (({ gap = magazine, mid = [0, -0.128, 0.11], overhand, across, ...own } = {}) => ({
     gap: (q) => gap(from(q, well)),
-    ...(across ? { turn: (p) => p, back: (p) => p } : UPRIGHT),
+    // A cell inserted from above takes the same transverse grip, half-turned about its width.
+    ...(overhand ? { turn: flip, back: flip } : across ? { turn: (p) => p, back: (p) => p } : UPRIGHT),
     mid: V.add(mid, well),
     span: [-0.03, 0.03],
     thumb: 0.036,

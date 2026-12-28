@@ -1,6 +1,6 @@
 // The sounds of a commander's strikes. Each is heard from as far off as it is: later, quieter and duller. The blast, a
 // shell coming in, the jet overhead and its gun run are built here of several.
-import { gainOf, soundOf, takesOf } from '../platform/soundSheet.ts';
+import { gainOf, ofGun, soundOf, takesOf } from '../platform/soundSheet.ts';
 import { GUN_RUN, LESS, MASTIFF_SHEET, STRIKE_SOUNDS, type StrikeSound } from '../platform/strikeSounds.ts';
 import type { AudioBank, Sample } from './audioBank.ts';
 import { gainOn, link, type Buses } from './scoreMixer.ts';
@@ -60,10 +60,10 @@ export class StrikeSounds {
     this.bank = bank;
   }
 
-  /** Fetches and decodes all of them but the Mastiff's before the first is called for. */
+  /** Fetches and decodes all of them but the Mastiff's, and the guns' own, before the first is called for. */
   async prepare(): Promise<void> {
     const takes = [...STRIKE_SOUNDS].flatMap((name) => takesOf(soundOf(name)));
-    const wanted = takes.filter((id) => !id.startsWith('mastiff.'));
+    const wanted = takes.filter((id) => !id.startsWith('mastiff.') && !ofGun(id));
     await Promise.all([...new Set([...wanted, ...GUNS])].map((id) => this.bank.buffer(id)));
     for (const kind of ['guns', 'hits'] as const) this.gunRun(kind);
   }
@@ -143,8 +143,9 @@ export class StrikeSounds {
     const ids = takesOf(line);
     const id = this.takes.next(voice, ids);
     const sample = id ? this.bank.peek(id) : builtLoop(audio, voice);
-    // A bad connection as one was called can have lost its sheet.
+    // A bad connection as one was called can have lost its sheet, or a gun's as it came into play.
     if (!sample && id?.startsWith('mastiff.')) this.fetchMastiff();
+    else if (!sample && id && ofGun(id)) void this.bank.buffer(id).catch(() => undefined);
     if (!sample) return;
     const own = gainOf((id && line.takes?.[ids.indexOf(id)]) || 0);
     const side = this.panner(pan * Math.min(0.8, far / 6));

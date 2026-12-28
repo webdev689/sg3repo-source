@@ -164,40 +164,490 @@
       },
       "gatling": {
         "use": "The Gatling firing",
-        "recording": "gatling",
-        "level": -0.5,
-        "stray": 0.067,
+        "recording": "guns/gatling.fire.A",
+        "level": 11.543,
+        "takes": [0.288, -1.012, 0.587, -0.812, 0.587, 0.188, 0.688, -0.512],
+        "stray": 0.009,
         "rank": 2,
         "lifts": true,
-        "heard": -30,
-        "lasts": 0.2
+        "heard": -19.4
       },
-      "fireClaret": { "use": "The Claret's shot", "level": 4.82, "far": true, "heard": -28.3 },
-      "fireSanguine": { "use": "The Sanguine's shot", "level": 4.82, "far": true, "heard": -25.7 },
-      "fireRouge": { "use": "The Rouge's shot", "level": 4.82, "far": true, "heard": -25.4 },
-      "fireInsurgent": { "use": "The Insurgent's shot", "level": 4.82, "far": true, "heard": -24.8 },
-      "fireCarmine": { "use": "The Carmine's shot", "level": 4.82, "far": true, "heard": -23.9 },
-      "fireHorizon": { "use": "The Horizon's shot", "level": 4.82, "far": true, "heard": -31.1 },
-      "fireFirmament": { "use": "The Firmament's shot", "level": 4.82, "far": true, "heard": -28.8 },
-      "fireOracle": { "use": "The Oracle's shot", "level": 4.82, "far": true, "heard": -27.8 },
-      "fireWarden": { "use": "The Warden's shot", "level": 4.82, "far": true, "heard": -27.7 },
-      "fireUndertow": { "use": "The Undertow's shot", "level": 4.82, "far": true, "heard": -23.4 },
-      "fireFurrow": {
-        "use": "The Furrow's shot",
-        "level": -1.08,
+      "gatlingCoast": {
+        "use": "Its barrels spin down once it is let go",
+        "recording": "guns/gatling.coast.A",
+        "level": -0.4,
+        "takes": [-0.1, 0.1],
+        "stoppedBy": ["gatling", "reloadGatling", "equip"],
+        "heard": -25.8
+      },
+      "fireClaret0": {
+        "use": "The Claret's shot, medium and high fire rate",
+        "recording": "guns/claret.autoFire.A",
+        "level": 13.03,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.009,
         "far": true,
-        "heard": -31.1,
-        "recording": "fire.furrow"
+        "heard": -18.8
       },
-      "fireThresher": { "use": "The Thresher's shot", "level": 4.82, "far": true, "heard": -27.5 },
-      "fireSolstice": { "use": "The Solstice's shot", "level": 4.82, "far": true, "heard": -27.5 },
-      "fireSickle": { "use": "The Sickle's shot", "level": 4.82, "far": true, "heard": -27 },
-      "fireEquinox": { "use": "The Equinox's shot", "level": 4.82, "far": true, "heard": -23.3 },
-      "fireSentry": { "use": "The Sentry's shot", "level": 4.82, "far": true, "heard": -29.1 },
-      "fireBarrage": { "use": "The Barrage's shot", "level": 4.82, "far": true, "heard": -27.8 },
-      "fireLongwatch": { "use": "The Longwatch's shot", "level": 4.82, "far": true, "heard": -23.3 },
-      "fireBreacher": { "use": "The Breacher's shot", "level": 4.82, "far": true, "heard": -22.5 },
-      "fireMarshal": { "use": "The Marshal's shot", "level": 4.82, "far": true, "heard": -26.1 }
+      "fireClaret1": {
+        "use": "The Claret's shot, burst fire rate",
+        "recording": "guns/claret.burstFire.A",
+        "level": 13.11,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.009,
+        "far": true,
+        "heard": -18.7
+      },
+      "fireSanguine0": {
+        "use": "The Sanguine's shot, medium and burst fire rate",
+        "recording": "guns/sanguine.mediumFire.B",
+        "level": 13.68,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.009,
+        "far": true,
+        "heard": -18.1
+      },
+      "fireSanguine1": {
+        "use": "The Sanguine's shot, high fire rate",
+        "recording": "guns/sanguine.highFire.B",
+        "level": 13.8,
+        "takes": [0, 0, 0, 0, 0],
+        "stray": 0.009,
+        "far": true,
+        "heard": -19.4
+      },
+      "fireRouge0": {
+        "use": "The Rouge's shot, low fire rate",
+        "recording": "guns/rouge.lowFire.A",
+        "level": 12.77,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.008,
+        "far": true,
+        "heard": -17.4
+      },
+      "fireRouge1": {
+        "use": "The Rouge's shot, medium and burst fire rate",
+        "recording": "guns/rouge.mediumFire.A",
+        "level": 12.46,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.008,
+        "far": true,
+        "heard": -18.3
+      },
+      "fireInsurgent0": {
+        "use": "The Insurgent's shot, low fire rate",
+        "recording": "guns/insurgent.lowFire.A",
+        "level": 13.2,
+        "takes": [0, 0, 0.16, 0.18],
+        "stray": 0.009,
+        "far": true,
+        "heard": -17.2
+      },
+      "fireInsurgent1": {
+        "use": "The Insurgent's shot, medium fire rate",
+        "recording": "guns/insurgent.mediumFire.A",
+        "level": 11.97,
+        "takes": [0.15, -0.16, 0.13, -0.12],
+        "stray": 0.009,
+        "far": true,
+        "heard": -17.8
+      },
+      "fireInsurgentHigh": {
+        "use": "The Insurgent's shot, high fire rate",
+        "recording": "guns/insurgent.highFire.A",
+        "level": 11.92,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.009,
+        "far": true,
+        "heard": -18.4
+      },
+      "fireCarmine0": {
+        "use": "The Carmine's shot, low fire rate",
+        "recording": "guns/carmine.lowFire.B",
+        "level": 13.43,
+        "takes": [0.04, 0, -0.28, 0.2],
+        "stray": 0.006,
+        "far": true,
+        "heard": -18.7
+      },
+      "fireCarmine1": {
+        "use": "The Carmine's shot, high fire rate",
+        "recording": "guns/carmine.highFire.B",
+        "level": 13.05,
+        "takes": [-0.12, 0.09, 0.12, -0.06],
+        "stray": 0.006,
+        "far": true,
+        "heard": -19.0
+      },
+      "fireCarmineBurst": {
+        "use": "The Carmine's shot, burst fire rate",
+        "recording": "guns/carmine.burstFire.B",
+        "level": 12.91,
+        "takes": [0.21, 0.1, -0.33, 0.05],
+        "stray": 0.006,
+        "far": true,
+        "heard": -21.0
+      },
+      "fireHorizon0": {
+        "use": "The Horizon's shot, medium fire rate",
+        "recording": "guns/horizon.mediumFire.A",
+        "level": 13.36,
+        "takes": [0, 0, 0.03, 0.23, -0.17],
+        "stray": 0.009,
+        "far": true,
+        "heard": -19.3
+      },
+      "fireHorizon1": {
+        "use": "The Horizon's shot, burst fire rate",
+        "recording": "guns/horizon.burstFire.A",
+        "level": 13.33,
+        "takes": [0.09, 0.03, -0.17, 0.02],
+        "stray": 0.009,
+        "far": true,
+        "heard": -20.5
+      },
+      "fireHorizonHigh": {
+        "use": "The Horizon's shot, high fire rate",
+        "recording": "guns/horizon.highFire.A",
+        "level": 13.21,
+        "takes": [-0.03, -0.12, 0.19, -0.09, 0.12],
+        "stray": 0.009,
+        "far": true,
+        "heard": -20.7
+      },
+      "fireFirmament0": {
+        "use": "The Firmament's shot, medium fire rate",
+        "recording": "guns/firmament.mediumFire.B",
+        "level": 13.62,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.008,
+        "far": true,
+        "heard": -18.2
+      },
+      "fireFirmament1": {
+        "use": "The Firmament's shot, high fire rate",
+        "recording": "guns/firmament.highFire.B",
+        "level": 13.65,
+        "takes": [0, 0, 0, 0, 0],
+        "stray": 0.008,
+        "far": true,
+        "heard": -20.1
+      },
+      "fireFirmamentBurst": {
+        "use": "The Firmament's shot, burst fire rate",
+        "recording": "guns/firmament.burstFire.B",
+        "level": 13.59,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.008,
+        "far": true,
+        "heard": -20.0
+      },
+      "fireOracle0": {
+        "use": "The Oracle's shot, low fire rate",
+        "recording": "guns/oracle.lowFire.B",
+        "level": 12.96,
+        "takes": [0, -0.05, 0.2, 0],
+        "stray": 0.006,
+        "far": true,
+        "heard": -16.8
+      },
+      "fireOracle1": {
+        "use": "The Oracle's shot, medium fire rate",
+        "recording": "guns/oracle.mediumFire.B",
+        "level": 13.26,
+        "takes": [-0.16, -0.22, 0.24, 0.36],
+        "stray": 0.006,
+        "far": true,
+        "heard": -17.3
+      },
+      "fireOracleBurst": {
+        "use": "The Oracle's shot, burst fire rate",
+        "recording": "guns/oracle.burstFire.B",
+        "level": 13.09,
+        "takes": [-0.22, 0.39, -0.12, -0.14],
+        "stray": 0.006,
+        "far": true,
+        "heard": -18.8
+      },
+      "fireWarden0": {
+        "use": "The Warden's shot, low fire rate",
+        "recording": "guns/warden.lowFire.A",
+        "level": 12.64,
+        "takes": [-0.14, 0.19, -0.16, 0.12],
+        "stray": 0.008,
+        "far": true,
+        "heard": -17.1
+      },
+      "fireWarden1": {
+        "use": "The Warden's shot, medium fire rate",
+        "recording": "guns/warden.mediumFire.A",
+        "level": 12.79,
+        "takes": [0.12, -0.25, 0.43, -0.29],
+        "stray": 0.008,
+        "far": true,
+        "heard": -17.8
+      },
+      "fireWardenHigh": {
+        "use": "The Warden's shot, high fire rate",
+        "recording": "guns/warden.highFire.A",
+        "level": 12.95,
+        "takes": [0.53, 0.24, -0.21, -0.65],
+        "stray": 0.008,
+        "far": true,
+        "heard": -18.6
+      },
+      "fireUndertow0": {
+        "use": "The Undertow's shot, low fire rate",
+        "recording": "guns/undertow.lowFire.B",
+        "level": 13.42,
+        "takes": [0.27, 0.07, -0.13, -0.13],
+        "stray": 0.006,
+        "far": true,
+        "heard": -18.7
+      },
+      "fireUndertow1": {
+        "use": "The Undertow's shot, high fire rate",
+        "recording": "guns/undertow.highFire.B",
+        "level": 12.96,
+        "takes": [-0.3, 0.1, 0.2, 0],
+        "stray": 0.006,
+        "far": true,
+        "heard": -19.1
+      },
+      "fireUndertowBurst": {
+        "use": "The Undertow's shot, burst fire rate",
+        "recording": "guns/undertow.burstFire.B",
+        "level": 11.84,
+        "takes": [-0.28, 0.12, 0.32, -0.18],
+        "stray": 0.006,
+        "far": true,
+        "heard": -20.9
+      },
+      "fireFurrow0": {
+        "use": "The Furrow's shot, medium fire rate",
+        "recording": "guns/furrow.mediumFire.A",
+        "level": 12.15,
+        "takes": [0.41, -0.13, 0.33, -0.53, 0.01],
+        "stray": 0.008,
+        "far": true,
+        "heard": -19.2
+      },
+      "fireFurrow1": {
+        "use": "The Furrow's shot, burst fire rate",
+        "recording": "guns/furrow.burstFire.A",
+        "level": 11.47,
+        "takes": [-0.18, 0.52, -0.64, 0.29],
+        "stray": 0.008,
+        "far": true,
+        "heard": -20.6
+      },
+      "fireFurrowHigh": {
+        "use": "The Furrow's shot, high fire rate",
+        "recording": "guns/furrow.highFire.A",
+        "level": 11.52,
+        "takes": [-0.03, -0.18, 0.13, -0.12, 0.31],
+        "stray": 0.008,
+        "far": true,
+        "heard": -20.6
+      },
+      "fireThresher0": {
+        "use": "The Thresher's shot, medium fire rate",
+        "recording": "guns/thresher.mediumFire.B",
+        "level": 13.39,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.008,
+        "far": true,
+        "heard": -18.5
+      },
+      "fireThresher1": {
+        "use": "The Thresher's shot, high fire rate",
+        "recording": "guns/thresher.highFire.B",
+        "level": 12.96,
+        "takes": [0, 0, 0, 0, 0],
+        "stray": 0.008,
+        "far": true,
+        "heard": -20.3
+      },
+      "fireThresherBurst": {
+        "use": "The Thresher's shot, burst fire rate",
+        "recording": "guns/thresher.burstFire.B",
+        "level": 12.96,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.008,
+        "far": true,
+        "heard": -19.9
+      },
+      "fireSolstice0": {
+        "use": "The Solstice's shot, low fire rate",
+        "recording": "guns/solstice.lowFire.B",
+        "level": 12.61,
+        "takes": [-0.23, 0.56, -0.37, 0.04],
+        "stray": 0.006,
+        "far": true,
+        "heard": -16.6
+      },
+      "fireSolstice1": {
+        "use": "The Solstice's shot, medium fire rate",
+        "recording": "guns/solstice.mediumFire.B",
+        "level": 12.47,
+        "takes": [0.44, -0.41, 0.14, -0.17],
+        "stray": 0.006,
+        "far": true,
+        "heard": -17.1
+      },
+      "fireSolsticeBurst": {
+        "use": "The Solstice's shot, burst fire rate",
+        "recording": "guns/solstice.burstFire.B",
+        "level": 12.29,
+        "takes": [-0.2, 0.09, 0.0, 0.11],
+        "stray": 0.006,
+        "far": true,
+        "heard": -18.6
+      },
+      "fireSickle0": {
+        "use": "The Sickle's shot, low fire rate",
+        "recording": "guns/sickle.lowFire.B",
+        "level": 13.02,
+        "takes": [-0.21, 0.29, -0.21, 0.13],
+        "stray": 0.007,
+        "far": true,
+        "heard": -17.4
+      },
+      "fireSickle1": {
+        "use": "The Sickle's shot, medium fire rate",
+        "recording": "guns/sickle.mediumFire.B",
+        "level": 12.83,
+        "takes": [-0.27, 0.12, -0.19, 0.34],
+        "stray": 0.007,
+        "far": true,
+        "heard": -18.1
+      },
+      "fireSickleHigh": {
+        "use": "The Sickle's shot, high fire rate",
+        "recording": "guns/sickle.highFire.B",
+        "level": 12.45,
+        "takes": [0.29, -0.25, -0.26, 0.22],
+        "stray": 0.007,
+        "far": true,
+        "heard": -18.4
+      },
+      "fireEquinox0": {
+        "use": "The Equinox's shot, low fire rate",
+        "recording": "guns/equinox.lowFire.A",
+        "level": 12.02,
+        "takes": [-0.09, -0.17, -0.01, 0.27],
+        "stray": 0.006,
+        "far": true,
+        "heard": -18.6
+      },
+      "fireEquinox1": {
+        "use": "The Equinox's shot, high fire rate",
+        "recording": "guns/equinox.highFire.A",
+        "level": 11.92,
+        "takes": [0.11, -0.16, -0.17, 0.22],
+        "stray": 0.006,
+        "far": true,
+        "heard": -19.0
+      },
+      "fireEquinoxBurst": {
+        "use": "The Equinox's shot, burst fire rate",
+        "recording": "guns/equinox.burstFire.A",
+        "level": 11.46,
+        "takes": [-0.244, 0.069, -0.187, 0.342],
+        "stray": 0.006,
+        "far": true,
+        "heard": -20.8
+      },
+      "fireSentry0": {
+        "use": "The Sentry's shot, medium and high fire rate",
+        "recording": "guns/sentry.D",
+        "level": 14.35,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.012,
+        "far": true,
+        "heard": -18.8
+      },
+      "fireSentry1": {
+        "use": "The Sentry's shot, burst fire rate",
+        "recording": "guns/sentry.D",
+        "level": 14.35,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.012,
+        "far": true,
+        "heard": -18.8
+      },
+      "fireBarrage0": {
+        "use": "The Barrage's shot, medium and burst fire rate",
+        "recording": "guns/barrage.A",
+        "level": 14.45,
+        "takes": [0, 0, 0, 0, 0],
+        "stray": 0.015,
+        "far": true,
+        "heard": -19.5
+      },
+      "fireBarrage1": {
+        "use": "The Barrage's shot, high fire rate",
+        "recording": "guns/barrage.A",
+        "level": 14.45,
+        "takes": [0, 0, 0, 0, 0],
+        "stray": 0.015,
+        "far": true,
+        "heard": -19.5
+      },
+      "fireLongwatch0": {
+        "use": "The Longwatch's shot, low fire rate",
+        "recording": "guns/longwatch.B",
+        "level": 14.42,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.012,
+        "far": true,
+        "heard": -17.9
+      },
+      "fireLongwatch1": {
+        "use": "The Longwatch's shot, medium and burst fire rate",
+        "recording": "guns/longwatch.B",
+        "level": 14.42,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.012,
+        "far": true,
+        "heard": -17.9
+      },
+      "fireBreacher0": {
+        "use": "The Breacher's shot, low fire rate",
+        "recording": "guns/breacher.slug.B",
+        "level": 14.66,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.014,
+        "far": true,
+        "heard": -18.7
+      },
+      "fireBreacher1": {
+        "use": "The Breacher's shot, medium and high fire rate",
+        "recording": "guns/breacher.shell.B",
+        "level": 13.72,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.014,
+        "far": true,
+        "heard": -19.0
+      },
+      "fireMarshal0": {
+        "use": "The Marshal's shot, low fire rate",
+        "recording": "guns/marshal.lowFire.B",
+        "level": 14.14,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.011,
+        "far": true,
+        "heard": -19.9
+      },
+      "fireMarshal1": {
+        "use": "The Marshal's shot, high and burst fire rate",
+        "recording": "guns/marshal.fire.B",
+        "level": 13.77,
+        "takes": [0, 0, 0, 0],
+        "stray": 0.011,
+        "far": true,
+        "heard": -20.6
+      }
     },
     "Your reloads": {
       "reloadCrimson": { "use": "The Crimson starter's reload", "recording": "vent", "level": 2.23, "heard": -20.6 },
@@ -210,7 +660,15 @@
         "hits": 0.25
       },
       "reloadDorset": { "use": "The Dorset starter's reload", "recording": "magin", "level": 6.73, "heard": -24.8 },
-      "reloadGatling": { "use": "The Gatling's reload", "recording": "rack", "level": 6.73, "heard": -23.5 },
+      "reloadGatling": {
+        "use": "The Gatling's reload",
+        "recording": "guns/gatling.reload.A",
+        "level": 4.8,
+        "takes": [-0.1, 0.1],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip", "gatling"],
+        "heard": -24.1,
+        "hits": 0.7
+      },
       "magout": { "use": "A magazine pulled out", "recording": "magout", "level": 4.82, "heard": -24.4 },
       "equip": {
         "use": "Changing to another gun or tool",
@@ -220,145 +678,437 @@
         "stray": 0.04,
         "heard": -34.7
       },
-      "reloadClaret": {
-        "use": "The Claret's reload",
-        "level": 7.74,
+      "reloadClaret0": {
+        "use": "The Claret's reload, medium and high fire rate",
+        "recording": "guns/claret.auto.A",
+        "level": 2.06,
+        "takes": [0, 0],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.7,
-        "hits": 0.45
+        "heard": -25.6,
+        "hits": 0.46
       },
-      "reloadSanguine": {
-        "use": "The Sanguine's reload",
-        "level": 7.74,
+      "reloadClaret1": {
+        "use": "The Claret's reload, burst fire rate",
+        "recording": "guns/claret.burst.A",
+        "level": 2.06,
+        "takes": [0, 0],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.4,
-        "hits": 0.55
+        "heard": -25.4,
+        "hits": 0.46
       },
-      "reloadRouge": {
-        "use": "The Rouge's reload",
-        "level": 7.74,
+      "reloadSanguine0": {
+        "use": "The Sanguine's reload, medium fire rate",
+        "recording": "guns/sanguine.medium.B",
+        "level": 2.12,
+        "takes": [0.81, -0.39],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.3,
-        "hits": 0.45
+        "heard": -25.5,
+        "hits": 0.47
       },
-      "reloadInsurgent": {
-        "use": "The Insurgent's reload",
-        "level": 7.74,
+      "reloadSanguine1": {
+        "use": "The Sanguine's reload, high fire rate",
+        "recording": "guns/sanguine.high.B",
+        "level": 2.12,
+        "takes": [-0.13, -0.23],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -20.8,
-        "hits": 0.45
+        "heard": -25.5,
+        "hits": 0.53
       },
-      "reloadCarmine": {
-        "use": "The Carmine's reload",
-        "level": 7.74,
+      "reloadSanguineBurst": {
+        "use": "The Sanguine's reload, burst fire rate",
+        "recording": "guns/sanguine.burst.B",
+        "level": 2.12,
+        "takes": [0.86, -0.31],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.3,
-        "hits": 0.55
+        "heard": -25.5,
+        "hits": 0.5
       },
-      "reloadHorizon": {
-        "use": "The Horizon's reload",
-        "level": 4.89,
+      "reloadRouge0": {
+        "use": "The Rouge's reload, low fire rate",
+        "recording": "guns/rouge.low.A",
+        "level": 2.12,
+        "takes": [0.77, -0.1],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.4,
-        "hits": 0.25
+        "heard": -25.6,
+        "hits": 0.27
       },
-      "reloadFirmament": {
-        "use": "The Firmament's reload",
-        "level": 4.89,
+      "reloadRouge1": {
+        "use": "The Rouge's reload, medium and burst fire rate",
+        "recording": "guns/rouge.medium.A",
+        "level": 2.12,
+        "takes": [-0.63, -0.59],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.8,
-        "hits": 0.3
+        "heard": -25.6,
+        "hits": 0.4
       },
-      "reloadOracle": {
-        "use": "The Oracle's reload",
-        "level": 4.89,
+      "reloadInsurgent0": {
+        "use": "The Insurgent's reload, low fire rate",
+        "recording": "guns/insurgent.low.A",
+        "level": 1.66,
+        "takes": [-0.68, 0.04],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.9,
-        "hits": 0.25
+        "heard": -25.4,
+        "hits": 0.4
       },
-      "reloadWarden": {
-        "use": "The Warden's reload",
-        "level": 4.89,
+      "reloadInsurgent1": {
+        "use": "The Insurgent's reload, medium fire rate",
+        "recording": "guns/insurgent.medium.A",
+        "level": 1.66,
+        "takes": [0.04, 0.24],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.9,
-        "hits": 0.25
+        "heard": -25.4,
+        "hits": 0.47
       },
-      "reloadUndertow": {
-        "use": "The Undertow's reload",
-        "level": 3.59,
+      "reloadInsurgentHigh": {
+        "use": "The Insurgent's reload, high fire rate",
+        "recording": "guns/insurgent.high.A",
+        "level": 1.66,
+        "takes": [0.36, -0.44],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.6,
-        "hits": 0.3
+        "heard": -25.5,
+        "hits": 0.46
       },
-      "reloadFurrow": {
-        "use": "The Furrow's reload",
-        "level": 4.77,
+      "reloadCarmine0": {
+        "use": "The Carmine's reload, low fire rate",
+        "recording": "guns/carmine.low.B",
+        "level": 1.75,
+        "takes": [-0.54, 0.44],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.4,
+        "heard": -25.9,
+        "hits": 0.47
+      },
+      "reloadCarmine1": {
+        "use": "The Carmine's reload, high and burst fire rate",
+        "recording": "guns/carmine.high.B",
+        "level": 1.75,
+        "takes": [0.03, -0.29],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.9,
+        "hits": 0.4
+      },
+      "reloadHorizon0": {
+        "use": "The Horizon's reload, medium and high fire rate",
+        "recording": "guns/horizon.medium.A",
+        "level": 3.56,
+        "takes": [0.55, -0.31],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.4,
+        "hits": 0.26
+      },
+      "reloadHorizon1": {
+        "use": "The Horizon's reload, burst fire rate",
+        "recording": "guns/horizon.burst.A",
+        "level": 3.56,
+        "takes": [-0.75, 0.28],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.1,
+        "hits": 0.26
+      },
+      "reloadFirmament0": {
+        "use": "The Firmament's reload, medium fire rate",
+        "recording": "guns/firmament.medium.B",
+        "level": 3.07,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -24.9,
+        "hits": 0.27
+      },
+      "reloadFirmament1": {
+        "use": "The Firmament's reload, high fire rate",
+        "recording": "guns/firmament.high.B",
+        "level": 3.66,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -24.9,
+        "hits": 0.34
+      },
+      "reloadFirmamentBurst": {
+        "use": "The Firmament's reload, burst fire rate",
+        "recording": "guns/firmament.burst.B",
+        "level": 3.419,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -24.9,
+        "hits": 0.34
+      },
+      "reloadOracle0": {
+        "use": "The Oracle's reload, low fire rate",
+        "recording": "guns/oracle.low.B",
+        "level": 2.49,
+        "takes": [-0.1, 0.13],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -24.8,
+        "hits": 0.33
+      },
+      "reloadOracle1": {
+        "use": "The Oracle's reload, medium and burst fire rate",
+        "recording": "guns/oracle.medium.B",
+        "level": 2.22,
+        "takes": [-0.1, 0.08],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -24.9,
+        "hits": 0.4
+      },
+      "reloadWarden0": {
+        "use": "The Warden's reload, low fire rate",
+        "recording": "guns/warden.low.A",
+        "level": 3.07,
+        "takes": [-0.1, 0.1],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.1,
         "hits": 0.2
       },
-      "reloadThresher": {
-        "use": "The Thresher's reload",
-        "level": 4.77,
+      "reloadWarden1": {
+        "use": "The Warden's reload, medium fire rate",
+        "recording": "guns/warden.medium.A",
+        "level": 3.01,
+        "takes": [0.02, -0.02],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.5,
-        "hits": 0.25
+        "heard": -25.1,
+        "hits": 0.27
       },
-      "reloadSolstice": {
-        "use": "The Solstice's reload",
-        "level": 4.77,
+      "reloadWardenHigh": {
+        "use": "The Warden's reload, high fire rate",
+        "recording": "guns/warden.high.A",
+        "level": 2.33,
+        "takes": [0.17, -0.14],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.3,
+        "heard": -25.1,
+        "hits": 0.27
+      },
+      "reloadUndertow0": {
+        "use": "The Undertow's reload, low fire rate",
+        "recording": "guns/undertow.low.B",
+        "level": 4.48,
+        "takes": [0.33, -0.33],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.3,
+        "hits": 0.27
+      },
+      "reloadUndertow1": {
+        "use": "The Undertow's reload, high and burst fire rate",
+        "recording": "guns/undertow.high.B",
+        "level": 3.88,
+        "takes": [0.37, -0.37],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.2,
+        "hits": 0.27
+      },
+      "reloadFurrow0": {
+        "use": "The Furrow's reload, medium and high fire rate",
+        "recording": "guns/furrow.medium.A",
+        "level": -0.28,
+        "takes": [0.81, -0.81],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.4,
+        "hits": 0.27
+      },
+      "reloadFurrow1": {
+        "use": "The Furrow's reload, burst fire rate",
+        "recording": "guns/furrow.burst.A",
+        "level": 0.07,
+        "takes": [-0.05, 0.05],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.3,
+        "hits": 0.27
+      },
+      "reloadThresher0": {
+        "use": "The Thresher's reload, medium fire rate",
+        "recording": "guns/thresher.medium.B",
+        "level": 1.63,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -24.9,
         "hits": 0.2
       },
-      "reloadSickle": {
-        "use": "The Sickle's reload",
-        "level": 4.77,
+      "reloadThresher1": {
+        "use": "The Thresher's reload, high fire rate",
+        "recording": "guns/thresher.high.B",
+        "level": 1.51,
+        "takes": [0, 0],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.9,
-        "hits": 0.2
+        "heard": -24.8,
+        "hits": 0.27
       },
-      "reloadEquinox": {
-        "use": "The Equinox's reload",
-        "level": 4.77,
+      "reloadThresherBurst": {
+        "use": "The Thresher's reload, burst fire rate",
+        "recording": "guns/thresher.burst.B",
+        "level": 1.46,
+        "takes": [0, 0],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.6,
-        "hits": 0.25
+        "heard": -24.6,
+        "hits": 0.27
       },
-      "reloadSentry": {
-        "use": "The Sentry's reload",
-        "level": 6.33,
+      "reloadSolstice0": {
+        "use": "The Solstice's reload, low fire rate",
+        "recording": "guns/solstice.low.B",
+        "level": 1.94,
+        "takes": [0.2, -0.2],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -23.8,
+        "heard": -24.8,
+        "hits": 0.27
+      },
+      "reloadSolstice1": {
+        "use": "The Solstice's reload, medium and burst fire rate",
+        "recording": "guns/solstice.medium.B",
+        "level": 1.82,
+        "takes": [-0.46, 0.46],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.0,
+        "hits": 0.4
+      },
+      "reloadSickle0": {
+        "use": "The Sickle's reload, low fire rate",
+        "recording": "guns/sickle.low.B",
+        "level": 0.69,
+        "takes": [-0.25, 0.25],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.1,
+        "hits": 0.27
+      },
+      "reloadSickle1": {
+        "use": "The Sickle's reload, medium fire rate",
+        "recording": "guns/sickle.medium.B",
+        "level": 1.21,
+        "takes": [-0.6, 0.6],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.1,
+        "hits": 0.26
+      },
+      "reloadSickleHigh": {
+        "use": "The Sickle's reload, high fire rate",
+        "recording": "guns/sickle.high.B",
+        "level": 1.37,
+        "takes": [0.19, -0.19],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.1,
+        "hits": 0.33
+      },
+      "reloadEquinox0": {
+        "use": "The Equinox's reload, low fire rate",
+        "recording": "guns/equinox.low.A",
+        "level": -0.51,
+        "takes": [0.26, -0.26],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.4,
+        "hits": 0.27
+      },
+      "reloadEquinox1": {
+        "use": "The Equinox's reload, high and burst fire rate",
+        "recording": "guns/equinox.high.A",
+        "level": -0.54,
+        "takes": [0.2, -0.2],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.4,
+        "hits": 0.27
+      },
+      "reloadSentry0": {
+        "use": "The Sentry's reload, medium and high fire rate",
+        "recording": "guns/sentry.load.B",
+        "level": 3.43,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -27.4,
+        "hits": 0.26
+      },
+      "reloadSentry1": {
+        "use": "The Sentry's reload, burst fire rate",
+        "recording": "guns/sentry.load.B",
+        "level": 3.43,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -27.4,
+        "hits": 0.26
+      },
+      "reloadBarrage0": {
+        "use": "The Barrage's reload, medium fire rate",
+        "recording": "guns/barrage.medium.A",
+        "level": 4.35,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.7,
+        "hits": 0.32
+      },
+      "reloadBarrage1": {
+        "use": "The Barrage's reload, high fire rate",
+        "recording": "guns/barrage.high.A",
+        "level": 4.35,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -26.8,
+        "hits": 0.42
+      },
+      "reloadBarrageBurst": {
+        "use": "The Barrage's reload, burst fire rate",
+        "recording": "guns/barrage.burst.A",
+        "level": 4.35,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.7,
+        "hits": 0.21
+      },
+      "reloadLongwatch0": {
+        "use": "The Longwatch's reload, low fire rate",
+        "recording": "guns/longwatch.low.B",
+        "level": 4.21,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.9,
+        "hits": 0.33
+      },
+      "reloadLongwatch1": {
+        "use": "The Longwatch's reload, medium and burst fire rate",
+        "recording": "guns/longwatch.medium.B",
+        "level": 4.21,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -26.1,
+        "hits": 0.33
+      },
+      "reloadBreacher0": {
+        "use": "The Breacher's reload, low fire rate",
+        "recording": "guns/breacher.low.B",
+        "level": 2.62,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.1,
+        "hits": 0.23
+      },
+      "reloadBreacher1": {
+        "use": "The Breacher's reload, medium fire rate",
+        "recording": "guns/breacher.medium.B",
+        "level": 3.88,
+        "takes": [0, 0],
+        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
+        "heard": -25.1,
         "hits": 0.3
       },
-      "reloadBarrage": {
-        "use": "The Barrage's reload",
-        "level": 6.33,
+      "reloadBreacherHigh": {
+        "use": "The Breacher's reload, high fire rate",
+        "recording": "guns/breacher.high.B",
+        "level": 3.88,
+        "takes": [0, 0],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -23.5,
+        "heard": -25.1,
         "hits": 0.3
       },
-      "reloadLongwatch": {
-        "use": "The Longwatch's reload",
-        "level": 6.33,
+      "reloadMarshal0": {
+        "use": "The Marshal's reload, low fire rate",
+        "recording": "guns/marshal.low.B",
+        "level": 3.75,
+        "takes": [0, 0],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -23.9,
-        "hits": 0.25
+        "heard": -25.6,
+        "hits": 0.24
       },
-      "reloadBreacher": {
-        "use": "The Breacher's reload",
-        "level": 6.33,
+      "reloadMarshal1": {
+        "use": "The Marshal's reload, high and burst fire rate",
+        "recording": "guns/marshal.high.B",
+        "level": 3.1,
+        "takes": [0, 0],
         "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -23.2,
+        "heard": -25.6,
         "hits": 0.25
-      },
-      "reloadMarshal": {
-        "use": "The Marshal's reload",
-        "level": 7.44,
-        "stoppedBy": ["fire*", "reload*", "blade*", "equip"],
-        "heard": -21.5,
-        "recording": "reload.marshal"
       }
     },
     "Your blade": {
@@ -648,124 +1398,170 @@
     "Ordnance weapons": {
       "flame.start": {
         "use": "The Flamethrower lights",
-        "recording": "flame.start",
-        "level": -0.41,
-        "heard": -29
+        "recording": "guns/flame.start.B",
+        "level": 11.7,
+        "takes": [0.1, -0.4, 0.3],
+        "heard": -18.2
       },
       "flame.loop": {
         "use": "Its roar, for as long as it burns",
-        "recording": "flame.loop",
-        "level": 0.69,
-        "heard": -26
+        "recording": "guns/flame.loop.B",
+        "level": 8.65,
+        "heard": -18.0
       },
       "flame.pilot": {
         "use": "Its pilot light, while it is held",
-        "recording": "flame.pilot",
-        "level": -12.96,
-        "heard": -34.5
+        "recording": "guns/flame.pilot.B",
+        "level": 1.45,
+        "heard": -20.7
       },
       "flame.stop": {
         "use": "It is let go",
-        "recording": "flame.stop",
-        "level": -3.95,
-        "heard": -32
+        "recording": "guns/flame.stop.B",
+        "level": 3.05,
+        "takes": [-0.2, 0.2],
+        "heard": -23.9
       },
       "flame.empty": {
         "use": "Its tank runs dry",
-        "recording": "flame.empty",
-        "level": -13.79,
-        "heard": -38
+        "recording": "guns/flame.empty.B",
+        "level": 4.32,
+        "takes": [0.35, -0.35],
+        "heard": -25.4
+      },
+      "flame.handle": {
+        "use": "The hands take hold of its tank",
+        "recording": "guns/flame.handle.B",
+        "level": -1.3,
+        "takes": [0.05, -0.05],
+        "heard": -28.3,
+        "hits": 0.42
       },
       "flame.unlatch": {
         "use": "Its tank comes off",
-        "recording": "flame.unlatch",
-        "level": -3.73,
-        "heard": -39.5
+        "recording": "guns/flame.unlatch.B",
+        "level": 1.77,
+        "takes": [-0.05, 0.05],
+        "heard": -24.6
       },
       "flame.latch": {
         "use": "Its new tank goes home, and the valve opens",
-        "recording": "flame.latch",
-        "level": -0.35,
-        "heard": -31.5
+        "recording": "guns/flame.latch.B",
+        "level": 6.05,
+        "takes": [0.2, -0.2],
+        "heard": -23.9
       },
       "flame.fill": {
         "use": "The Ordnance Pack fills its tanks",
-        "recording": "flame.fill",
-        "level": -1.32,
-        "heard": -31.5
+        "recording": "guns/flame.fill.B",
+        "level": -1.22,
+        "takes": [-0.15, 0.15],
+        "heard": -24.4
       },
       "flame.sear": {
         "use": "Its fuel hisses out where it strikes",
-        "recording": "flame.sear",
-        "level": -19.79,
-        "takes": [0, 1.24],
-        "heard": -40.8,
-        "hits": 0.45
+        "recording": "guns/flame.sear.B",
+        "level": 3.05,
+        "takes": [-0.1, 0.1],
+        "heard": -23.3
       },
       "lobber.fire": {
         "use": "The Lobber fires",
-        "recording": "lobber.fire",
-        "level": 2.29,
-        "heard": -26
+        "recording": "guns/lobber.fire.A",
+        "level": 12.167,
+        "takes": [-0.517, 0.083, 0.683, -0.417, 0.483, -0.317],
+        "heard": -19.4
       },
       "lobber.turn": {
         "use": "Its drum turns to the next grenade",
-        "recording": "lobber.turn",
-        "level": -10.51,
-        "heard": -41
+        "recording": "guns/lobber.turn.A",
+        "level": 0.135,
+        "takes": [-0.375, -0.175, 0.025, 0.525],
+        "heard": -27.0
+      },
+      "lobber.handle": {
+        "use": "The hands take hold of its drum",
+        "recording": "guns/lobber.handle.A",
+        "level": 1.22,
+        "takes": [-0.05, 0.05],
+        "heard": -28.0
       },
       "lobber.unlatch": {
         "use": "Its drum comes off",
-        "recording": "lobber.unlatch",
-        "level": -5.82,
-        "heard": -33,
-        "hits": 0.24
+        "recording": "guns/lobber.unlatch.A",
+        "level": 3.55,
+        "takes": [0.1, -0.1],
+        "heard": -24.6
       },
       "lobber.latch": {
         "use": "Its new drum goes home",
-        "recording": "lobber.latch",
-        "level": 2.43,
-        "heard": -28.5
+        "recording": "guns/lobber.latch.A",
+        "level": 6.25,
+        "takes": [0.0, 0.0],
+        "heard": -23.9
       },
       "lobber.fill": {
         "use": "The Ordnance Pack fills its drums",
-        "recording": "lobber.fill",
-        "level": 3.34,
-        "heard": -27.5
+        "recording": "guns/lobber.fill.A",
+        "level": -0.2,
+        "takes": [-0.25, 0.25],
+        "heard": -24.4
       },
       "lobber.bounce": {
         "use": "Its grenade knocks on something",
-        "recording": "lobber.bounce",
-        "level": 2.12,
-        "takes": [0, -1.74, -2.47],
-        "heard": -31.5
+        "recording": "guns/lobber.bounce.A",
+        "level": 6.967,
+        "takes": [0.033, -0.367, 0.333],
+        "heard": -26.4
       },
       "lobber.thump": {
         "use": "Its grenade thumps into a body before it is armed",
-        "recording": "lobber.thump",
-        "level": -0.36,
-        "heard": -35.5
+        "recording": "guns/lobber.thump.A",
+        "level": 6.31,
+        "takes": [0.0, 0.0],
+        "heard": -25.9
       },
       "lobber.case": {
         "use": "Its empty case on the ground",
-        "recording": "lobber.case",
-        "level": -5.89,
-        "takes": [0, 1.23, -0.01],
-        "heard": -36.9
+        "recording": "guns/lobber.case.A",
+        "level": 0.683,
+        "takes": [0.467, -0.333, -0.133],
+        "heard": -28.3
       },
       "lobber.burst": {
         "use": "Its grenade bursts",
-        "recording": "lobber.burst",
-        "level": 9.52,
-        "takes": [0, 2.31, -0.5],
-        "heard": -18
+        "recording": "guns/lobber.burst.A",
+        "level": 10.175,
+        "takes": [-0.025, 0.575, -0.325, -0.225],
+        "heard": -16.9
+      },
+      "lobber.click": {
+        "use": "Its trigger with nothing left",
+        "recording": "guns/lobber.click.A",
+        "level": 0.15,
+        "takes": [0.05, -0.05],
+        "heard": -30.0
+      },
+      "lobber.fuse": {
+        "use": "Its fuse is changed",
+        "recording": "guns/lobber.fuse.A",
+        "level": 2.1,
+        "takes": [-0.6, 0.6],
+        "heard": -26.5
       },
       "ordnance.click": {
-        "use": "An ordnance weapon with nothing left, or its fuse changed",
+        "use": "An ordnance weapon or a vehicle with nothing left",
         "recording": "ordnance.click",
         "level": -7.81,
         "heard": -46.5
       },
+      "ordnance.fill": {
+        "use": "The Ordnance Pack fills any other weapon",
+        "recording": "lobber.fill",
+        "level": 3.34,
+        "heard": -27.5
+      },
+      "ordnance.filled": { "use": "And is done", "recording": "lobber.latch", "level": 2.43, "heard": -28.5 },
       "ordnance.pack": {
         "use": "The Ordnance Pack goes on",
         "recording": "ordnance.pack",
@@ -787,6 +1583,13 @@
       }
     },
     "Called vehicles": {
+      "called.burst": {
+        "use": "The Meerkat's grenade or shell bursts",
+        "recording": "lobber.burst",
+        "level": 9.52,
+        "takes": [0, 2.31, -0.5],
+        "heard": -18
+      },
       "mastiff.drive": {
         "use": "Mastiff turbine under load",
         "recording": "mastiff.drive",

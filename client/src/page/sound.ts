@@ -54,6 +54,7 @@ export type Scored = Pick<
   | 'survey'
   | 'held'
   | 'strike'
+  | 'guns'
   | 'panthers'
   | 'rescue'
   | 'aftermath'
@@ -77,7 +78,7 @@ export class SoundHost {
   /** The menus' own sounds, and how loud the player has effects. */
   private readonly panels: Pick<PanelSound, 'play' | 'close'>;
   private effects = 1;
-  readonly reports = new FoundrySound();
+  readonly reports: FoundrySound;
   private alert: Line | null = null;
 
   /** A host whose audio is made by `make`, playing the mission's `score`, and the menus' sounds on `panels`. */
@@ -89,6 +90,7 @@ export class SoundHost {
     ),
   ) {
     [this.make, this.score, this.panels] = [make, score, panels];
+    this.reports = new FoundrySound(score);
   }
 
   /** Plays a menu's own sound, which the game's pause does not silence. */
@@ -157,6 +159,9 @@ export class SoundHost {
         case 'ear':
           if (this.audio) listen(this.audio, command.ear);
           break;
+        case 'guns':
+          this.score.guns(command.names);
+          break;
         case 'foundryShot':
           if (
             !this.closed &&
@@ -166,7 +171,7 @@ export class SoundHost {
             this.effects > 0 &&
             this.audio?.state === 'running'
           ) {
-            this.reports.shot(command, this.score);
+            this.reports.shot(command);
           }
           break;
         case 'survey':

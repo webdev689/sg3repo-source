@@ -1,6 +1,5 @@
-// Carmine uses the common Crimson muzzle fittings. Its open rear gate and
-// front emitter are part of the slide. Both hands hold it.
-const { PULLED, jumps } = require('../../kit/poses.js');
+// Carmine uses the common Crimson muzzle fittings. Both hands hold it.
+const { PULLED } = require('../../kit/poses.js');
 const { dot, optic, silencer, brake } = require('../claret/fittings.js');
 // The shared ready camera points straight down +Z. Place the grip by
 // translation alone. A barrel fitting must not reorient the receiver.
@@ -13,7 +12,7 @@ const at = (yaw, pitch, roll, x, y, z, lift = 0) => ({
 });
 const ready = at(0, 0, 0, 46.1, 46, -7);
 // Two hands take it over to the left. As the vent bursts open the left one lets go, and the gun is thrown down in the
-// right hand and rocks there; the left closes on it again as the vent shuts. The rear gate stays below the mark.
+// right hand and rocks there; the left closes on it again as the vent shuts.
 const poses = {
   dip: at(-1.5, -1.5, 1.5, 41, 48, -9),
   cant: at(-7.5, -8, -9, 19, 43, -22),
@@ -26,7 +25,6 @@ const poses = {
   bounce: at(-7, -6, -6, 17, 46, -23),
   recover: at(-3, -4, -3, 33, 45, -13),
   home: ready,
-  ...jumps(ready),
 };
 const holds = [
   // stand, pictures, steam, heat, hand off
@@ -57,7 +55,7 @@ module.exports = {
   fittings: { dot, optic, silencer, brake },
   // The flanks of the .35 mm deep scores are deliberately angled.
   slants: { 'serrated cell face': [0.234, 0.283] },
-  eye: [0, 0.062, -0.19],
+  eye: [0, 0.077, -0.19],
   port: [0.029, 0.003, 0.286],
   tips: { Basic: 0.424, Silencer: 0.94, 'Muzzle brake': 0.755 },
   mounts: { muzzle: [0, 0, -0.32], hand: [0, 0, 0.182], well: [0, 0, 0], under: [0, 0, 0], rail: [0, 0.0108, 0.118] },

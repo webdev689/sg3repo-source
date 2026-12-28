@@ -80,6 +80,14 @@
       ["Profile cover", "art/Profile-Cover-960x540.png", 104930, "art/Profile-Cover-960x540.png"]
     ],
     "Video & motion": [
+      ["From Ship to Field · Film", "film/ship-r1.mp4", 24251764, "film/ship-r1.jpg"],
+      ["From Ship to Field · English captions", "film/ship-r1.vtt", 5744, "film/ship-r1.jpg"],
+      ["Cold Harbor · Film", "film/harbor-r1.mp4", 19858917, "film/harbor-r1.jpg"],
+      ["Cold Harbor · English captions", "film/harbor-r1.vtt", 1128, "film/harbor-r1.jpg"],
+      ["Search Four · Film", "film/search-r1.mp4", 18924746, "film/search-r1.jpg"],
+      ["Search Four · English captions", "film/search-r1.vtt", 526, "film/search-r1.jpg"],
+      ["The Ice House · Spoilers · Film", "film/ice-r1.mp4", 21374351, "film/ice-r1.jpg"],
+      ["The Ice House · Spoilers · English captions", "film/ice-r1.vtt", 2671, "film/ice-r1.jpg"],
       ["Hold the Signal · Game trailer", "film/hold-the-signal.mp4", 19731309, "film/hold-the-signal.jpg"],
       ["Hold the Signal · English captions", "film/hold-the-signal.vtt", 1505, "film/hold-the-signal.jpg"],
       ["Bring Them Home · Archive trailer", "film/stargrim.mp4", 13730680, "images/front.jpg"],

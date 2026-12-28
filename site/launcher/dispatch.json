@@ -1,79 +1,82 @@
 {
-  "revision": "2026-12-25.3",
+  "revision": "2026-12-27.1",
   "features": [
     {
-      "id": "signal",
-      "tag": "Game trailer",
-      "title": ["Hold the", "Signal"],
-      "short": "Hold the Signal",
+      "id": "ship",
+      "tag": "Game tour",
+      "title": ["From ship", "to field"],
+      "short": "Game tour",
       "image": "orbit.png",
-      "text": "One signal is coming from the wreck. Meet the crew in Sol Court, breach the vault and race the Axis to the ring.",
-      "action": "Watch trailer",
-      "article": "signal",
+      "text": "Your commander stays aboard. On the ground you play as one soldier. Go solo, take recruits or bring up to three friends.",
+      "action": "Watch tour",
+      "article": "deploy",
       "media": "film",
-      "still": "hold-the-signal"
+      "guide": "Field guide"
     },
     {
-      "id": "hollow",
-      "tag": "First mission",
-      "title": ["The Hollow", "Orbit"],
-      "short": "The Hollow Orbit",
-      "image": "bulwark.png",
-      "text": "Hale is down. The vault is sealed. Get your squadmate to cover before you cut a path through the frigate.",
-      "action": "Survival guide",
-      "article": "hollow",
-      "media": "controls"
-    },
-    {
-      "id": "return",
-      "tag": "Crew and vessel",
-      "title": ["Your", "Company"],
-      "short": "Your Company",
-      "image": "raum.png",
-      "text": "Recruit Starfarers in Sol Court. Invite friends aboard your vessel and take a squad of four to the front.",
-      "action": "Crew guide",
-      "article": "return",
-      "media": "music"
-    },
-    {
-      "id": "front",
-      "tag": "Shared war",
-      "title": ["Active", "fronts"],
-      "short": "Active fronts",
+      "id": "harbor",
+      "tag": "Defense film",
+      "title": ["Cold", "Harbor"],
+      "short": "Cold Harbor",
       "image": "front.jpg",
-      "text": "A region can change hands while you sleep. Choose a front on the galaxy map and fight to hold it.",
-      "action": "Mission types",
-      "article": "front",
-      "media": "trailer"
+      "text": "Iles has a minute to get three recruits ready for their first fight. The Lattice are already at the gate.",
+      "action": "Watch film",
+      "article": "return",
+      "media": "film",
+      "guide": "Crew guide"
+    },
+    {
+      "id": "search",
+      "tag": "Story trailer",
+      "title": ["Search", "Four"],
+      "short": "Search Four",
+      "image": "bulwark.png",
+      "text": "A search party finds a way into the wreck on Raum. Venn tries to reach them on the radio.",
+      "action": "Watch trailer",
+      "article": "hollow",
+      "media": "film",
+      "guide": "Survival guide"
+    },
+    {
+      "id": "ice",
+      "tag": "Expedition preview · Spoilers",
+      "title": ["The Ice", "House"],
+      "short": "The Ice House",
+      "image": "corridor.jpg",
+      "text": "The crew left years ago. Someone still clocks in every morning. This preview reveals the ending.",
+      "action": "Watch preview",
+      "article": "ice",
+      "media": "film",
+      "guide": "About the film"
     }
   ],
   "stories": [
     {
-      "id": "signal",
+      "id": "deploy",
       "tag": "Field guide",
       "title": "Your first deployment",
       "image": "orbit.png",
-      "lead": "The Hollow Orbit starts with one Starfarer. After the mission, you take command of a vessel and choose who goes down next.",
+      "lead": "Start The Hollow Orbit solo as a guest. You play a soldier on Raum before you meet your commander aboard the ship.",
       "sections": [
         [
           "Choose a Foundry",
-          "Set your commander’s background, name your vessel and pledge to a Foundry. Each of the four commander slots keeps a separate campaign and crew."
+          "Name your vessel and watch each Foundry’s weapons in action. Your pledge is permanent for this commander."
         ],
         [
-          "Pick a landing site",
-          "At the bridge, open the galaxy map and choose an active front. Check the guards on the map before you mark the spot where your squad will land."
+          "Find a squad",
+          "Set a username in Settings. In Sol Court, open Social to invite friends to your Company. To play solo, you can bring up to three recruits."
         ],
         [
-          "Pack for the mission",
-          "Pick four pieces of ordnance at the screen by the hangar. Equip each Starfarer at the crew console. Once the plan is final, use the transmat pads."
+          "Plan the drop",
+          "At the bridge, choose a region on the galaxy map and mark a landing site. Check each soldier’s gear at the crew console. Choose four pieces of ordnance by the hangar."
         ],
         [
-          "Get everyone out",
-          "Call for extraction. Defend the transmitter, then step into the ring. If someone goes down, carry them out. The crew console shows who needs treatment on your return."
+          "Bring the packs home",
+          "Finish the objective and call for extraction. Keep the transmitter safe until the ring opens. Carry a wounded soldier into the ring to recover their pack too."
         ]
       ],
-      "related": "field",
-      "still": "orbit"
+      "related": "pack",
+      "still": "support"
     },
     {
       "id": "hollow",
@@ -107,31 +110,35 @@
       "tag": "Crew guide",
       "title": "Your Company",
       "image": "raum.png",
-      "lead": "Invite another commander to your Company. Recruit a Starfarer for your crew.",
+      "lead": "A Company brings commanders together. Your crew is made up of the soldiers you recruit.",
       "sections": [
         [
           "Find your friends",
-          "Open Social in Sol Court. Add a friend by username or from their card in the city. Invite up to three friends to your Company."
+          "Choose a username in Settings. Open Social in Sol Court. Add a friend by username or from their card in the city. Invite up to three friends to your Company."
         ],
         [
           "Board the vessel",
           "The leader picks the destination and mission. Everyone aboard can use the crew console for their own gear and the large screen for their own ordnance and vessel upgrades."
         ],
         [
+          "Pick a side",
+          "A Company from different Foundries can fight the Lattice together. For Conquest, everyone must belong to the same Foundry on that front."
+        ],
+        [
           "Train a recruit",
-          "Pair a Veteran with a Recruit or Trooper. The first time both extract with the objective complete, the junior Starfarer earns five extra service points."
+          "Pair a Veteran with a Recruit or Trooper. The first time both extract with the objective complete, the junior soldier earns five extra service points."
         ],
         [
           "Go solo",
-          "Choose your Starfarer and bring up to three more from your crew. Give orders, revive a squadmate or carry them to cover. In Last Stand, take control of a survivor."
+          "Choose your soldier and bring up to three more from your crew. Give orders, revive a squadmate or carry them to cover. In Last Stand, take control of a survivor."
         ],
         [
           "After the fight",
-          "Check the crew console for injuries, bionic limbs and the memorial. Recovery takes an hour. Each mission you finish with another Starfarer cuts up to 15 minutes off that time."
+          "Check the crew console for injuries, bionic limbs and the memorial. Recovery takes an hour. Each mission you finish with another soldier cuts up to 15 minutes off that time."
         ]
       ],
       "related": "company",
-      "still": "recruit"
+      "still": "crew"
     },
     {
       "id": "front",
@@ -158,10 +165,122 @@
         ]
       ],
       "related": "field",
-      "still": "ember"
+      "still": "front"
+    },
+    {
+      "id": "ice",
+      "image": "corridor.jpg",
+      "title": "The Ice House",
+      "tag": "Expedition preview",
+      "lead": "This film shows an Expedition in development. It reveals the ending.",
+      "sections": [
+        [
+          "The job",
+          "Board a refrigerated freighter. Find the record of the last shift and bring the names back to the pad."
+        ],
+        [
+          "The detour",
+          "The flight recorder is deep in the cold archive. The squad can turn back with the list or risk the longer route."
+        ],
+        ["A question for the crew", "If the crew left years ago, who still punches a card every morning?"]
+      ],
+      "related": "preview"
     }
   ],
   "notes": [
+    {
+      "id": "range",
+      "date": "2026-12-27",
+      "category": "Gear",
+      "title": "Four rifles on the range",
+      "image": "beacon.jpg",
+      "still": "crimson",
+      "film": "ship",
+      "chapter": "Range",
+      "lead": "Each Foundry makes five guns. The first rifle you try can change how you fight.",
+      "sections": [
+        [
+          "Crimson · Claret",
+          ["Vent the heat to keep firing. A vent cools the rifle, but it cannot give back the charge you spent."]
+        ],
+        [
+          "Jovian · Horizon",
+          ["Give the rifle a moment between bursts. As pressure builds, the next shot spreads less."]
+        ],
+        [
+          "Saturnian · Furrow",
+          ["Keep the beam on a distant target. Each hit recovers some of the damage the shot lost over distance."]
+        ],
+        [
+          "Dorset · Sentry",
+          ["Wait for two enemies to line up. One round can pass through the first and hit the soldier behind them."]
+        ]
+      ]
+    },
+    {
+      "id": "pack",
+      "date": "2026-12-27",
+      "category": "Gear",
+      "title": "What fits in a pack?",
+      "image": "bridge.jpg",
+      "film": "ship",
+      "lead": "A rifle takes up space you might need for supplies. Check the pack size before you hire a recruit.",
+      "sections": [
+        [
+          "Before you drop",
+          [
+            "Check which grenades each recruit carries. Bring frags to break seals, an Inferno to block a doorway or a Vortex to pull enemies together.",
+            "A Repair Tool takes the place of Medpatches. If you plan to drive, check who can mend the vehicle."
+          ]
+        ],
+        [
+          "In the field",
+          [
+            "Small packs have 20 spaces, medium packs have 30 and large packs have 42.",
+            "Inspect loose guns and check beside them for attachments. A squadmate can search the same spot for their own gear."
+          ]
+        ],
+        [
+          "At extraction",
+          [
+            "Finish the mission and get the soldier out to keep the pack. Carry a wounded soldier into the ring to save theirs.",
+            "A lock stops you from dropping an item. It cannot save anything left behind."
+          ]
+        ],
+        [
+          "Back aboard",
+          [
+            "Open Weapon Workshop at the crew console. Compare parts before you fit them. A part you take off goes back into storage.",
+            "Sell salvage at Pawn in Sol Court for Credits. Visit the Black Market for guns and attachments."
+          ]
+        ]
+      ],
+      "still": "defense",
+      "chapter": "Cold Harbor"
+    },
+    {
+      "id": "preview",
+      "date": "2026-12-27",
+      "category": "Preview",
+      "title": "Aboard the Ice House",
+      "image": "corridor.jpg",
+      "film": "ice",
+      "lead": "The Ice House is a preview of Expeditions. The film reveals the ending.",
+      "sections": [
+        [
+          "The last shift",
+          [
+            "A squad of four boards a freighter to find a list of names. The crew left years ago, but the clock still shows someone at work."
+          ]
+        ],
+        [
+          "In development",
+          [
+            "The film shows work in progress. Expeditions are separate from the current Operation, Defense and Conquest missions."
+          ]
+        ]
+      ]
+    },
     {
       "id": "field",
       "date": "2026-12-25",

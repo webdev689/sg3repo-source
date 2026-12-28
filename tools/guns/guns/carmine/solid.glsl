@@ -55,19 +55,6 @@ vec2 muzzle(vec3 p){
  d=near(d,part(max(ringz(p,.0215,.001,.385,.405),-port),PLATE));
  return d;
 }
-vec2 sights(vec3 p,vec3 q){
- // Crimson's cradle, cut small for a handgun, and its blade.
- vec2 d=part(slab(p,-.0125,.0125,.034,.0385,.192,.228,.0015),STEEL);
-#if RAIL==1
- d=near(d,part(slotted(p-vec3(0.,.0108,0.),.0232,.140,.234),PLATE));
-#else
- // Farther from the eye than a long gun's, so its walls are over twice as thick.
- vec2 c=cradle((p-vec3(0.,.062,.200))*.42,.0078,.0100,.0040);
- d=near(d,vec2(max(c.x/.42,p.y<.0425?abs(p.x)-.0190:-1.),c.y)); // its foot no wider than the slide
-#endif
- d=near(d,part(slab(p,-.0024,.0024,.036,.062,.368,.380,.0006),STEEL));
- return near(d,part(slab(p,-.0019,.0019,.0570,.0622,.3668,.3685,.0004),BEAD));
-}
 vec2 body(vec3 p){
  vec3 q=vec3(abs(p.x),p.yz);
  // Recessed frame underneath the slide. The guard joins the lip of the cell.
@@ -174,6 +161,11 @@ vec2 solid(vec3 p){
  vec2 d=slim(body(vec3(p.x/SLIM,p.yz)),SLIM);
  if(p.z<.246)d=near(d,hold(p,q));
  if(p.z>.270)d=near(d,slim(muzzle(vec3(p.xy/BORE,p.z)),BORE));
- if(p.y>.009)d=near(d,sights(p,q));
+#if RAIL==1
+ if(p.y>.009){
+  d=near(d,part(slab(p,-.0125,.0125,.034,.0385,.192,.228,.0015),STEEL));
+  d=near(d,part(slotted(p-vec3(0.,.0108,0.),.0232,.140,.234),PLATE));
+ }
+#endif
  return d;
 }

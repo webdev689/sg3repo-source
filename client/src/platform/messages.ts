@@ -113,6 +113,8 @@ export type ScoreCommand =
       readonly rate?: number;
     }
   | { readonly kind: 'ear'; readonly ear: Ear }
+  /** The guns in play have these sounds: they are readied before the first is heard. */
+  | { readonly kind: 'guns'; readonly names: readonly string[] }
   | { readonly kind: 'foundryShot'; readonly id: number; readonly voice: string; readonly at: number }
   | { readonly kind: 'survey'; readonly cues: readonly SurveyCue[] }
   /** Every held sound there is now: one left out ends. */
