@@ -145,6 +145,7 @@ function regionOf(province: Province, plan: ExpeditionPlan): Region {
     heights,
     lanes: new Float32Array(n),
     height,
+    bed: height,
     raw: height,
     roadDistance: () => Infinity,
   };
