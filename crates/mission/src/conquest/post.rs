@@ -38,6 +38,11 @@ impl Post {
         Self { at, holder, hold, near: [0.; 2], changed: None }
     }
 
+    /// Has the garrison had a full settling interval since the last change of hands?
+    pub(super) fn established(&self, now: f64) -> bool {
+        self.holder.is_some() && self.changed.is_none_or(|when| now - when >= SETTLES)
+    }
+
     /// Whether the side that holds it is losing it.
     pub(super) fn slips(&self) -> bool {
         self.holder.is_some() && self.hold.abs() < 1.
@@ -90,4 +95,16 @@ impl Post {
         crate::operation::write_moment(out, "changed", self.changed);
         out.close("}");
     }
+}
+
+#[test]
+fn a_new_flag_needs_time_to_establish_a_drop_site() {
+    assert!(Post::new([0.; 2], Some(Side::Ours)).established(0.));
+    let mut flag = Post::new([0.; 2], None);
+    assert!(!flag.established(0.));
+    assert!(flag.tend([0., 1.], TAKES, TAKES));
+    assert!(!flag.established(TAKES + SETTLES - 0.1));
+    assert!(flag.established(TAKES + SETTLES));
+    assert!(flag.tend([1., 0.], 50., TAKES));
+    assert!(!flag.established(50. + SETTLES));
 }

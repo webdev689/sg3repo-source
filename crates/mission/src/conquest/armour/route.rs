@@ -24,7 +24,7 @@ const FAR: f64 = 12.;
 /// How much longer than the straight line a road is that goes some other way.
 const WINDS: f64 = 1.1;
 /// What it is worth to a crew to get back to where a road leads on from, metres.
-const LOST: f64 = 400.;
+pub(super) const LOST: f64 = 400.;
 
 /// The roads to one place, for a hull as wide as a Panther's or a Mastiff's and for a Meerkat's. Each ends where such a
 /// crew stands off from it.
@@ -41,7 +41,7 @@ impl Drives {
         places.map(|at| Self { at, roads: roads(at) }).collect()
     }
 
-    fn of(&self, frame: Frame) -> &Drive {
+    pub(super) fn of(&self, frame: Frame) -> &Drive {
         &self.roads[usize::from(frame == Frame::Meerkat)]
     }
 }

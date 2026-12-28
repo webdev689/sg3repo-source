@@ -116,15 +116,23 @@ impl Conquest {
             if !self.secure(side, index) {
                 continue;
             }
-            let [x, z] = post.at;
+            let walker = frame == Frame::Mastiff;
+            let start = if walker { self.walker_apron(index).map_or(post.at, |(_, at)| at) } else { post.at };
+            let [x, z] = start;
             let mut cost = f64::INFINITY;
             for (i, target) in self.posts.iter().enumerate() {
                 if self.secure(side, i) {
                     continue;
                 }
                 let [tx, tz] = target.at;
-                let distance = apart(post.at, target.at);
-                let way = crate::maths::min(land.by_road(&self.roads[i], post.at), distance * 1.65);
+                // A footpath may cut straight down a shelf. Score the walker from its actual
+                // apron on the same hull-width field it will use after landing.
+                let distance = apart(start, target.at);
+                let way = if walker {
+                    land.by_drive(self.drives[i].of(frame), start)
+                } else {
+                    crate::maths::min(land.by_road(&self.roads[i], start), distance * 1.65)
+                };
                 let climb = (run.soil(x, z) - run.soil(tx, tz)).abs();
                 cost = crate::maths::min(cost, way + climb * 2.);
             }
@@ -134,15 +142,15 @@ impl Conquest {
             pads.push((cost, index));
         }
         crate::maths::nearest_first(&mut pads);
+        if frame == Frame::Mastiff {
+            // A flag can be clear for one tick while both armies are still arriving.
+            // Keep the closest established approach first. A fresh flag remains a
+            // fallback when the earlier garrisons have no clear route or landing pad.
+            pads.sort_by_key(|&(cost, i)| !cost.is_finite() || !self.posts[i].established(self.t));
+        }
         pads.into_iter().any(|(_, index)| {
-            // A walker can be sent to any secure post. Use that post's surveyed corridor before
-            // trying the side pads, which may have room for a first step but end at a cliff.
             let apron = if frame == Frame::Mastiff {
-                self.armour.lane.as_ref().and_then(|lane| {
-                    let [along, gap] = lane.near(self.posts[index].at);
-                    // The field planner searches fourteen two-metre samples around the flag.
-                    (gap <= 28.).then_some(along)
-                })
+                self.walker_apron(index).map(|(along, _)| along)
             } else if index == home {
                 along
             } else {
@@ -150,6 +158,13 @@ impl Conquest {
             };
             self.deploy_near(run, frame, side, index, apron, true)
         })
+    }
+
+    fn walker_apron(&self, index: usize) -> Option<(f64, [f64; 2])> {
+        let lane = self.armour.lane.as_ref()?;
+        let [along, gap] = lane.near(self.posts[index].at);
+        // The field planner searches fourteen two-metre samples around the flag.
+        (gap <= 28.).then(|| (along, lane.at(along)))
     }
 
     fn secure(&self, side: Side, post: usize) -> bool {
