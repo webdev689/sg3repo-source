@@ -32,12 +32,16 @@ function walk(m: Mission, x: number, z: number) {
   assert.fail(`Could not reach test waypoint (${x}, ${z})`);
 }
 
+// Cross the western line and pass the north end of the convoy barricade.
+const approach = [-633, -426.6] as const;
 function sowerFen() {
-  const m = deploy('juniper/sower-fen', 0, 264, 48);
-  walk(m, 277.31, 42.78);
-  walk(m, 281.52, 52.94);
+  const m = deploy('juniper/sower-fen', 0, -616, -422);
+  walk(m, ...approach);
+  walk(m, -643, -426.85);
   const { p, returnToArea } = m.state()!;
   assert.ok(returnToArea && returnToArea.left > 4.8 && p.hp === 100);
+  // A straight return heads southeast through the rail. The arrow must first steer northeast.
+  assert.ok(returnToArea.bearing > 0 && returnToArea.bearing < Math.PI / 2);
   return m;
 }
 
@@ -57,7 +61,7 @@ test('Sower Fen has a survivable way back when following the return arrow every 
 
 test('Backtracking around the obstruction first gets the same soldier back unharmed', () => {
   const m = sowerFen();
-  walk(m, 277.31, 42.78);
+  walk(m, ...approach);
   followBearing(m);
   assert.equal(m.state()!.p.hp, 100);
 });

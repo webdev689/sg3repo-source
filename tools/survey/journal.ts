@@ -7,11 +7,12 @@ export type Impact = [number, number, number, number, number, number, 'shot' | '
 export type RecordHit = { district: string; impact: Impact | null };
 export const district = (d: Pick<Draw, 'world' | 'seed' | 'shape' | 'extent' | 'held'>) =>
   [d.world, d.seed, d.shape, d.extent, d.held].join('/');
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 const bounded = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && Math.abs(value) < 5000;
 const eligible = (p: unknown): p is Impact => {
-  if (!Array.isArray(p) || p.length !== 7) return false;
-  const [x, y, z, a, b, c, kind]: readonly unknown[] = p;
+  if (!isList(p) || p.length !== 7) return false;
+  const [x, y, z, a, b, c, kind] = p;
   return (
     (kind === 'shot' || kind === 'blast' || kind === 'ram') &&
     bounded(x) &&
@@ -43,7 +44,7 @@ export function historyOfGround(storage?: Pick<Storage, 'getItem' | 'setItem' | 
         const raw = storage?.getItem(prefix + id);
         if (raw && raw.length < 150000) {
           const data: unknown = JSON.parse(raw);
-          if (Array.isArray(data)) list = data.slice(0, limit).filter(eligible);
+          if (isList(data)) list = data.slice(0, limit).filter(eligible);
         }
       } catch {
         /* Private browsing can disallow local storage. */

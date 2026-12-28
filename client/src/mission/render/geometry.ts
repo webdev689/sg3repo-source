@@ -294,9 +294,17 @@ function norm(p: Point): Point {
 
 /** A flat triangle `pqr`, or with `s` the quad `pqrs`, lit once for its whole face: brighter as it faces up, south
  *  and a fixed sky, and a colour's bright channels lifted more than its dark ones. */
-export function face(out: number[], p: Point, q: Point, r: Point, s: Point | null, color: Colour, settle = 0): void {
-  const c = faceLight(p, q, r, color),
-    finish = typeof color === 'number' ? color >>> 24 : 0;
+export function face(
+  out: number[],
+  p: Point,
+  q: Point,
+  r: Point,
+  s: Point | null,
+  color: Colour,
+  settle = 0,
+  finish = typeof color === 'number' ? color >>> 24 : 0,
+): void {
+  const c = faceLight(p, q, r, color);
   v(out, p, c, finish);
   v(out, q, c, finish);
   v(out, r, c, finish, settle);
@@ -403,6 +411,10 @@ export function rod(out: number[], p: Point, q: Point, r: number, c: Colour, N =
   const n = norm(sub(q, p)),
     e = norm(cross(n, Math.abs(n[1]) < 0.89 ? [0, 1, 0] : [1, 0, 0])),
     f = cross(n, e);
+  // Thin triangular conductors carry their radius in the plain face's unused
+  // material coordinate. Keep deliberate finishes, including lights, intact.
+  const finish = typeof c === 'number' ? c >>> 24 : 0;
+  const coating = !finish && N === 3 && r <= 0.07 ? -r : finish;
   // A drum tells each pixel how far round and how far up it is, as a box does.
   const worked = r >= drum && N > 4 && (typeof c !== 'number' || c >>> 24 === 0),
     plates = Math.round((6.2831853 * r) / TURNED.plate),
@@ -428,9 +440,9 @@ export function rod(out: number[], p: Point, q: Point, r: number, c: Colour, N =
         v(out, k, lit, w, high);
         v(out, b, lit, u, high);
         v(out, a, lit, u, low);
-      } else face(out, a, l, k, b, c);
-      face(out, p, a, l, null, c);
-      face(out, q, b, k, null, c);
+      } else face(out, a, l, k, b, c, 0, coating);
+      face(out, p, a, l, null, c, 0, coating);
+      face(out, q, b, k, null, c, 0, coating);
     }
     a = l;
     b = k;

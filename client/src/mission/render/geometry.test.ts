@@ -346,3 +346,15 @@ test('a drum is rounder than it is laid out and carries plates all the way round
   assert.deepEqual([Math.min(...lying), Math.max(...lying)], [TURNED.lying, TURNED.lying + plates]);
   assert.equal(round(0.1, [0, 3, 0]).length, 0);
 });
+
+test('thin cable faces carry one radius while thicker rods and painted finishes keep their material', () => {
+  const marks = (radius: number, color: number, sides: number) => {
+    const out: number[] = [];
+    rod(out, [1, 2, 3], [9, 4, 7], radius, color, sides);
+    return [...new Set(vertices(out).map(({ st }) => st[0]))];
+  };
+  assert.deepEqual(marks(0.047, 0x161c23, 3), [-0.047]);
+  assert.deepEqual(marks(0.047, 0x161c23 | (FINISH.light << 24), 3), [FINISH.light]);
+  assert.deepEqual(marks(0.047, 0x161c23, 4), [0]);
+  assert.deepEqual(marks(0.12, 0x161c23, 3), [0]);
+});
