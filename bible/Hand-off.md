@@ -76,8 +76,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
   game plays its own copies.
 - The owner saw the opening's film not play on the live site, and why is not known ([[The Opening]]).
 - On a link under about 6 Mbit/s the opening leaves no room for the game's art: the wait after the title is long.
-- An Artillery Strike's scorch ahead of the eye goes on costing the graphics card for the rest of the mission, however
-  far off (`strikeGround.ts`).
 - Vehicles thrown at one place within a second, up to four, can rarely overlap.
 - A bin at the back of a city's building stops nobody and no shot: `cityBacks.ts` draws it and `cityCover.ts` has none.
 - A city block takes about twice as long to build as one comes near than before its rooms were cut open
