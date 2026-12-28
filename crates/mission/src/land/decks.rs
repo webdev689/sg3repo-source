@@ -3,7 +3,7 @@
 //! and a look can pass under it too, and which floor is theirs goes by how high they are.
 
 use super::way::Patch;
-use super::{CLOSED, Land, STEP};
+use super::{BENEATH, CLOSED, Land, STEP};
 use crate::destruction::field::Part;
 use crate::maths::{hypot, max};
 
@@ -75,7 +75,7 @@ impl Land {
     /// is too high to climb back from and the bank is cut off from the entire mission.
     /// Check neighbours because the nearest survey point may still be on the deck.
     pub(super) fn bank_below(&self, from: [f64; 2], to: [f64; 2], feet: f64) -> bool {
-        if !self.ledge(from, to, feet, 3.) || !self.charted() {
+        if !self.ledge(from, to, feet, 3.) || !self.charted() || self.flagged(to[0], to[1], BENEATH) {
             return true;
         }
         // A landing or catwalk alongside the deck can span a gorge. Judge the drop

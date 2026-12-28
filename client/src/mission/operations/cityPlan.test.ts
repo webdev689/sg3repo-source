@@ -140,7 +140,9 @@ test('every solid has a name of its own, a size and a place inside the walls or 
         assert.ok(count <= 2048, p.built.of);
         sizes.set(p.built.of, count);
       }
-      assert.ok(p.w > 0 && p.h > 0 && p.d > 0 && p.y - p.h / 2 >= -0.001, p.id);
+      assert.ok(p.w > 0 && p.h > 0 && p.d > 0, p.id);
+      // Only what the cutting is made of goes down below the street.
+      assert.ok(p.y - p.h / 2 >= -0.001 || /^(cutting|parapet)-/.test(p.id), p.id);
       const edge = p.id.startsWith('post-') ? 25 : p.id.startsWith('checkpoint-') ? 17 : 4;
       assert.ok(Math.abs(p.x) <= city.half.x + edge && Math.abs(p.z) <= city.half.z + edge, p.id);
     }

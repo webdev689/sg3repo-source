@@ -174,12 +174,14 @@ it was laid out by. Both are drawn by the finish in [[GPU Drawing]].
 
 A road's bridge stands over water or lava, never over dry ground alone, and is solid too. `decks.ts` makes its deck of
 flat boxes as wide as the road, which begin 2 m in from each end, where the ground is level with them, so nobody trips
-on one. `land/decks.rs` finds them again, and gives one point two floors: the deck for whoever is on it or over it, and
-the ground for whoever is under it. Creatures, soldiers, drivers and players all cross, and a mission is planned over
-its bridges. A player on foot can jump or walk off onto a connected bank and take the landing
-([[The Soldier's Body and Moves]]). A high drop over a trapped bank still has a guard, as do deep water and the survey
-edge. Vehicles and planned routes keep to the bridge. Crossed amber bars and red lamps on short posts mark the survey
-edge on land.
+on one. `land/decks.rs` finds them again, and gives one point two floors: the deck for whoever is on it or over it,
+and the ground for whoever is under it. Creatures, soldiers, drivers and players all cross, and a mission is planned
+over its bridges. A city's freight cutting is made the same way (`cityCutting.ts`): the samples have its bed, and its
+bridges, its ramps and the street along its edge are decks, for samples 2 m apart would make a slope of a wall. So it
+is walked over and beneath its bridges, and what stands in it is solid. A player on foot can jump or walk off onto a
+connected bank and take the landing ([[The Soldier's Body and Moves]]), or into a cutting, whose ramps lead out. A
+high drop over a trapped bank still has a guard, as do deep water and the survey edge. Vehicles and planned routes
+keep to the bridge. Crossed amber bars and red lamps on short posts mark the survey edge on land.
 
 ## What breaks
 
@@ -291,9 +293,10 @@ keep the same damage and ammunition when the player boards and when the crew tak
 
 - **At a post**, stay within 14 m and keep enemies outside 10 m for eight seconds. A patrol can lose the post
   if all its soldiers die. A fallen patrol can leave a report to collect at the body.
-- **At a wounded survivor**, hold the interaction for two seconds, release, then give the escort order. Their 115
-  seconds run from when a soldier is within 80 m, or enemies reach them. They wait for the squad if it pulls too far
-  ahead. Reach the transmitter together. A casualty can still leave intelligence.
+- **At a wounded survivor**, hold the interaction for two seconds, release, then give the escort order. The rest of
+  the patrol waits for that order with them, and then goes along at their pace. Their 115 seconds run from when a
+  soldier is within 80 m, or enemies reach them. They wait for the squad if it pulls too far ahead. Reach the
+  transmitter together. A casualty can still leave intelligence.
 - **At a disabled vehicle**, cover the crew on foot within 7 m for eight seconds, or use the repair tool. A wreck
   stays a wreck. The Panther screens a moving section, the Meerkat covers approaches and the Mastiff intercepts.
 - **At an extra nest**, clear its camp to cut off a source of patrols. It is separate from the required nest job.
