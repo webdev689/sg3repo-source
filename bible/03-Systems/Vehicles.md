@@ -44,7 +44,8 @@ drives are in [[Called Vehicles]].
   who joins (`join_chase`), who is called down (`call_down`) and when it ends. `raider.rs` drives and fights those who
   do.
 - **The camera is the rules'**, outside the hull ([[Vehicles Are Only Seen From Outside]]): the shot starts from the
-  same eye the player sees through, so the crosshair and the gun agree.
+  same eye the player sees through, so the crosshair and the gun agree. Every shake of the view in a
+  vehicle is a quarter of its full strength ([[Swings and Rides Shake the View Much Less]]).
 - **Hulls are solid to each other**: `Vehicle::way_out` is the shortest way out of an overlap, and says when a ram
   lands. Raiders steer round wrecks and each other, and supplies called from orbit never land inside a hull.
 - **The page draws between ticks**, so it hangs the camera from the turret itself (`boom`, `tilt`), as the rules do. An

@@ -26,7 +26,7 @@ owner's to change:
 | Calling the ship | Nothing says whether the garrison sends help to Extraction |
 | A rifleman aiming from behind | The brackets round the sight that show which way are the intro's alone |
 | A Low Wave, from a Mastiff | Its pilot reads MOVE, and CLEAR once the jump carries over the wave. Nothing says to jump |
-| A blow with the Honorblade | The view leans. The crosshair stays in the middle of the screen, a little off the place aimed at |
+| A blow with the Honorblade | The view leans a little. The crosshair stays in the middle of the screen, a little off the place aimed at |
 | A climb, looking down | The hands sink below the edge they hold, as the drawn arms end |
 | An enemy's strike | It comes from the other side of the sky, and no ship is drawn there |
 | The legs of a cooling tower | One sees between them about half the time. A round stops there all the same |

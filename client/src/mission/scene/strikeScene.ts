@@ -1,6 +1,7 @@
 // The strikes in the mission's frame: the shake they give the view, their picture on the ground, and the white of a
 // blast over everything.
 import { Strikes, type Scene } from '../ordnance/strikes.ts';
+import { mountOf } from '../mount.ts';
 import type { StrikeLayer, Went } from '../render/strikeLayer.ts';
 import type { Camera } from '../render/g.ts';
 import type { Host } from '../run.ts';
@@ -8,6 +9,7 @@ import { fade } from './draw.ts';
 import { Arms, Keel } from './elsewhere.ts';
 import { field, g, prefs, profile, run } from './frame.ts';
 import { boots, groundDig, soil } from './level.ts';
+import { SOFT } from './rideCamera.ts';
 import { clamp, ease, enemySize, max, min } from './shared.ts';
 import type { Nozzle } from '../ordnance/stream.ts';
 import { nozzle } from './weaponFire.ts';
@@ -49,7 +51,7 @@ function hang(layer: StrikeLayer): void {
   );
 }
 
-const comfort = () => ({ steady: prefs.steady, shake: prefs.shake ?? 1 });
+const comfort = () => ({ steady: prefs.steady, shake: (prefs.shake ?? 1) * (mountOf(run) ? SOFT : 1) });
 
 /** The camera as the strikes shake it. The hands do not move with it. */
 export function swayed(c: Camera): Camera {

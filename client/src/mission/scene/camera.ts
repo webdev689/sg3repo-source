@@ -11,12 +11,12 @@ import { EYE_FOV } from '../render/geometry.ts';
 import { axisCamera } from './axisFilm.ts';
 import { departCamera } from './departFilm.ts';
 import { rescueCamera } from './rescueCamera.ts';
-import { rideCamera } from './rideCamera.ts';
+import { rideCamera, SOFT } from './rideCamera.ts';
 import { Raum } from './elsewhere.ts';
 import { aboard, vesselCamera } from './vesselFilm.ts';
 import { edge, prefs, profile, road, run, stowed } from './frame.ts';
 import { grade } from './level.ts';
-import { clamp, ease, max, min, mix, pi, sin } from './shared.ts';
+import { abs, clamp, ease, max, min, mix, pi, sin } from './shared.ts';
 import { mountOf } from '../mount.ts';
 import { stance } from '../squad.ts';
 import { roadY } from '../vehicles/road.ts';
@@ -65,15 +65,28 @@ function sunk(stable: boolean) {
   return low;
 }
 
-/** How the blade's picture leans the view, as far as the blade is in view. */
-const swung = () => (stowed < 1 ? bladeLean(run.blade)?.map((part) => part * (1 - stowed)) : undefined);
+const LEVEL: Lean = [0, 0, 0, 0];
+/** How far the view leans by now, and what that goes after: twice eased, it neither jumps nor starts with a jerk. */
+let [leant, after] = [LEVEL, LEVEL],
+  leantAt = 0;
+/** How the blade's pictures lean the view, as far as the blade is in view. They change in jumps; the view does not. */
+function swung() {
+  const elapsed = run.t - leantAt,
+    share = elapsed < 0 || elapsed > 0.5 ? 1 : 1 - Math.exp(-28 * elapsed);
+  leantAt = run.t;
+  const nearer = (from: Lean, to: Lean) => from.map((part, i) => mix(part, to[i]!, share)) as unknown as Lean;
+  after = nearer(after, bladeLean(run.blade) ?? LEVEL);
+  leant = nearer(leant, after);
+  const leans = stowed < 1 && leant.some((part) => abs(part) > 1e-3);
+  return leans ? leant.map((part) => part * (1 - stowed)) : undefined;
+}
 
-/** The view thrown after the blade: rolled, turned and brought nearer as each picture of it says, `strength` as far.
+/** The view thrown after the blade: rolled, turned and brought nearer as its pictures say, `strength` as far.
  *  The aim is the rules' and stays where it was, and `look` says where the player still looks. */
 function leaned(view: Camera & { fov: number }, strength: number): Camera {
   const lean = strength ? swung() : undefined;
   if (!lean) return view;
-  const [roll, right, down, nearer] = lean.map((part) => part * strength) as unknown as Lean;
+  const [roll, right, down, nearer] = lean.map((part) => part * strength * SOFT) as unknown as Lean;
   // A drawing is 108 texels high.
   const half = Math.tan(view.fov / 2);
   return {
