@@ -134,8 +134,22 @@ impl Conquest {
             pads.push((cost, index));
         }
         crate::maths::nearest_first(&mut pads);
-        pads.into_iter()
-            .any(|(_, index)| self.deploy_near(run, frame, side, index, if index == home { along } else { None }, true))
+        pads.into_iter().any(|(_, index)| {
+            // A walker can be sent to any secure post. Use that post's surveyed corridor before
+            // trying the side pads, which may have room for a first step but end at a cliff.
+            let apron = if frame == Frame::Mastiff {
+                self.armour.lane.as_ref().and_then(|lane| {
+                    let [along, gap] = lane.near(self.posts[index].at);
+                    // The field planner searches fourteen two-metre samples around the flag.
+                    (gap <= 28.).then_some(along)
+                })
+            } else if index == home {
+                along
+            } else {
+                None
+            };
+            self.deploy_near(run, frame, side, index, apron, true)
+        })
     }
 
     fn secure(&self, side: Side, post: usize) -> bool {

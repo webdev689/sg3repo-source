@@ -14,28 +14,32 @@ const FRAMES = ['panther', 'mastiff', 'meerkat'];
 
 test('a Crimson advance reaches the tally through the mission snapshot with just the allied section and post', () => {
   const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
-  const { mission, rules } = flight(module, '?operation=conquest&at=calyx/battle-reef&level=4', {
-    version: 3,
-    alias: 'Mercer',
-    save: 'pad',
-    starter: 'Crimson',
-    pledge: 'Crimson',
-  });
-  const { run } = mission.land(OPTIONS);
-  assert.equal(run.conquest!.ours, 'Crimson');
-  assert.equal(run.conquest!.directive, undefined);
-  for (let tick = 0; tick < 60 * 20; tick++) {
-    rules.tick();
-    rules.events();
-    if (tick % 15 !== 0) continue;
-    const state = rules.state()!;
-    const { directive, posts } = state.conquest!;
-    if (!directive) continue;
-    assert.deepEqual(Object.keys(directive).sort(), ['post', 'section']);
-    assert.ok(Number.isInteger(directive.section) && directive.section >= 0);
-    assert.ok(posts[directive.post]);
-    const label = postLine({ ...state, conquest: state.conquest! })?.label;
-    if (label === `Section ${directive.section + 1} joins the push on ${letters[directive.post]}`) return;
+  // Crimson only doubles a single advancing section within a 210 m road budget. A ridge
+  // can put every objective out of reach during the opening, even on a working battlefield.
+  for (const site of ['calyx/battle-reef', 'cairn/stone-choir', 'juniper/sower-fen', 'nacre/breakwater']) {
+    const { mission, rules } = flight(module, `?operation=conquest&at=${site}&level=4`, {
+      version: 3,
+      alias: 'Mercer',
+      save: 'pad',
+      starter: 'Crimson',
+      pledge: 'Crimson',
+    });
+    const { run } = mission.land(OPTIONS);
+    assert.equal(run.conquest!.ours, 'Crimson');
+    assert.equal(run.conquest!.directive, undefined);
+    for (let tick = 0; tick < 60 * 20; tick++) {
+      rules.tick();
+      rules.events();
+      if (tick % 15 !== 0) continue;
+      const state = rules.state()!;
+      const { directive, posts } = state.conquest!;
+      if (!directive) continue;
+      assert.deepEqual(Object.keys(directive).sort(), ['post', 'section']);
+      assert.ok(Number.isInteger(directive.section) && directive.section >= 0);
+      assert.ok(posts[directive.post]);
+      const label = postLine({ ...state, conquest: state.conquest! })?.label;
+      if (label === `Section ${directive.section + 1} joins the push on ${letters[directive.post]}`) return;
+    }
   }
   assert.fail('no allied push reached the tally');
 });

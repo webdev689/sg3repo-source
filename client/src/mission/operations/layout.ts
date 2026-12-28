@@ -1,3 +1,4 @@
+import type { SharedLand } from './watershed.ts';
 import type { Detail } from './rockRelief.ts';
 import { cl, mix, sm } from '../field/kit.ts';
 import type { Shape } from './geography.ts';
@@ -36,7 +37,11 @@ export interface Operation {
   readonly detail?: Detail;
   readonly seed: number;
   readonly province: Province;
-  readonly land: ReturnType<typeof landscape> & { readonly formation: Shape };
+  readonly land: ReturnType<typeof landscape> & {
+    readonly formation: Shape;
+    readonly habitat?: (x: number, z: number) => number;
+    readonly runoff?: SharedLand;
+  };
   /** How high the land would lie with nothing built on it, past its edge as well. */
   readonly raw: (x: number, z: number) => number;
   readonly nodes: Node[];
