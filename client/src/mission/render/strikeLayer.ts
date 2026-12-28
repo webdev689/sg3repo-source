@@ -6,9 +6,9 @@ import { type Stamps, timing } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
 import { AIR } from './focus.ts';
-import type { Basis } from './geometry.ts';
+import type { Basis, modelPlanes } from './geometry.ts';
 import type { Point } from './g.ts';
-import { MOST, SCAR_SIDE, STRIKE_AT, STRIKE_FLOATS } from './strikeGround.ts';
+import { MOST, SCAR_SIDE, SCAR_STRIDE, STRIKE_AT, STRIKE_FLOATS } from './strikeGround.ts';
 import {
   DUST_FLOATS,
   DUST_SHADER,
@@ -48,6 +48,8 @@ export class Cards {
 /** Where the frame is seen from: the eye, the way its right, its top and its middle point, and how many metres a pixel
  *  spans for each metre of depth. */
 export interface StrikeView {
+  readonly sides?: () => ReturnType<typeof modelPlanes>;
+  readonly visibility?: number;
   readonly eye: Point;
   readonly right: Point;
   readonly up: Point;
@@ -74,8 +76,8 @@ export interface StrikeLayer {
   readonly uniform: Float32Array;
   /** The scars, two floats a texel, as the texture holds them. */
   readonly scars: Float32Array<ArrayBuffer>;
-  /** Uploads the scars' rows from `top`, `rows` of them. */
-  scarred(top: number, rows: number): void;
+  /** Uploads one dirty rectangle in the wrapping texture. */
+  scarred(top: number, rows: number, left: number, width: number): void;
   /** The vessel's pictures: its hull and its lit ports. Nothing is drawn of it until it has them. */
   vessel(hull: ImageBitmap, lamps: ImageBitmap): void;
   /** The frame's hot air, as `AIR` lays it out (`focus.ts`), from its first place. */
@@ -89,7 +91,13 @@ export interface StrikePasses extends StrikeLayer {
   readonly layout: GPUBindGroupLayout;
   readonly group: GPUBindGroup;
   /** Takes the frame's eye. */
-  see(eye: { x: number; y: number; z: number }, basis: Basis, pixel: number): void;
+  see(
+    eye: { x: number; y: number; z: number },
+    basis: Basis,
+    pixel: number,
+    planes: () => ReturnType<typeof modelPlanes>,
+    visibility: number,
+  ): void;
   /** Takes in what a body the frame draws went through, and says its place, from 1: 0 once there are too many. */
   went(body: Went): number;
   /** Uploads the frame's cards, once they are all in. */
@@ -197,6 +205,9 @@ export async function strikeLayer(
     usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
   });
   const scars = new Float32Array(SCAR_SIDE * SCAR_SIDE * 2);
+  // Keep row padding out of the browser's upload copy, especially on a phone. writeTexture
+  // snapshots its input, so the same 128 KiB staging area serves every dirty cell.
+  const patch = new Float32Array(SCAR_STRIDE * SCAR_STRIDE * 2);
   const scarred = device.createTexture({
     size: [SCAR_SIDE, SCAR_SIDE],
     format: 'rg32float',
@@ -269,15 +280,22 @@ export async function strikeLayer(
     air: new Float32Array(AIR.floats - AIR.at),
     // The strength of the first place: the rest follow it.
     hot: () => (sailing && layer.air[3]! > 0 ? layer.air : undefined),
-    see({ x, y, z }, { R, U, F }, pixel) {
-      layer.view = { eye: [x, y, z], right: R, up: U, ahead: F, pixel };
+    see({ x, y, z }, { R, U, F }, pixel, planes, visibility) {
+      // All but the farthest plane: the field goes on past it, until haze hides its ground at `visibility`.
+      const sides = () => planes().slice(0, 5);
+      layer.view = { eye: [x, y, z], right: R, up: U, ahead: F, pixel, sides, visibility };
     },
-    scarred(top, rows) {
+    scarred(top, rows, left, width) {
+      const stride = width * 2;
+      for (let j = 0; j < rows; j++) {
+        const at = ((top + j) * SCAR_SIDE + left) * 2;
+        patch.set(scars.subarray(at, at + stride), j * stride);
+      }
       device.queue.writeTexture(
-        { texture: scarred, origin: [0, top] },
-        scars,
-        { offset: top * SCAR_SIDE * 8, bytesPerRow: SCAR_SIDE * 8 },
-        [SCAR_SIDE, rows],
+        { texture: scarred, origin: [left, top] },
+        patch.subarray(0, stride * rows),
+        { bytesPerRow: width * 8 },
+        [width, rows],
       );
     },
     vessel(hullPicture, lamps) {
