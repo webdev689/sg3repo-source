@@ -12,6 +12,7 @@ mod tests;
 /// What breaking something down leaves, in the order of the manifest's yields.
 pub(super) const MATERIALS: [&str; 3] = ["material", "highGrade", "anomalous"];
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn supply(kind: &str) -> bool {
     matches!(kind, "medkit" | "frag" | "inferno" | "vortex" | "repairTool")
 }
@@ -40,12 +41,15 @@ pub(super) struct Slot {
     weapon: Option<Arc<Value>>,
 }
 
+// Share the bounded integer checks across all manifest fields in both WebAssembly modules.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn count(value: &Value, max: u32) -> Option<u32> {
     let n = value.number()?;
     let int = n as u32;
     (int <= max && f64::from(int) == n).then_some(int)
 }
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn number(value: &Value, key: &str, max: u32) -> Option<u32> {
     count(value.get(key)?, max)
 }
@@ -70,9 +74,9 @@ impl Slot {
             Some(Value::Bool(on)) => Some(*on),
             _ => None,
         };
-        let position = |key| value.get(key).map_or(Some(0), |_| number(value, key, 7));
+        let position = |key| value.get(key).map_or(Some(0), |position| count(position, 7));
         let id = value.get("id")?.text()?;
-        let limit = if value.get("limit").is_some() {
+        let limit = if let Some(limit) = value.get("limit") {
             // The manifest owns the actual limits. Keep the wire bounds separate so that a
             // material cannot use currency's range or a weapon be merged into another roll.
             let max = match kind {
@@ -82,7 +86,7 @@ impl Slot {
                 _ if currency => u32::MAX,
                 _ => 65535,
             };
-            let cap = number(value, "limit", max)?;
+            let cap = count(limit, max)?;
             if units > cap {
                 return None;
             }
@@ -134,6 +138,7 @@ impl Slot {
     }
 
     /// A spare yields one Material per unit. A currency pile always yields just one in total.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(super) fn resize(&mut self, count: u32) {
         self.count = count;
         if supply(&self.kind) && self.gain[0] > 0 {

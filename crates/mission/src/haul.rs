@@ -214,7 +214,7 @@ impl Haul {
         out.open("haul", "{");
         self.bank.write(out, "bank");
         if self.paid != [0; 2] {
-            out.list("paid", &self.paid.map(|v| v as f64));
+            out.list("paid", &self.paid.map(|amount| amount as f64));
         }
         self.field.write(out, "field");
         if !self.claims.is_empty() {
