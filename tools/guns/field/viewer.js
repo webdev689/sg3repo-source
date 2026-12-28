@@ -88,10 +88,16 @@
       960,
       640,
     ][pose];
-    const start = performance.now() - (resume ? (duration * step.value) / 1000 : 0);
+    // The range can start compiling while the phone turns. Start on the first
+    // displayed frame and keep a long rendering stall from skipping the whole
+    // preview. This clock belongs only to the soldier inspector.
+    let elapsed = resume ? (duration * step.value) / 1000 : 0,
+      last;
     play.textContent = 'Pause';
     function tick(now) {
-      step.value = Math.min(1000, Math.max(0, Math.round((1000 * (now - start)) / duration)));
+      if (last !== undefined) elapsed += Math.max(0, Math.min(100, now - last));
+      last = now;
+      step.value = Math.min(1000, Math.round((1000 * elapsed) / duration));
       draw();
       if (+step.value === 1000) stop();
       else active = requestAnimationFrame(tick);

@@ -11,6 +11,7 @@ async function outfitting(root) {
   const parts = JSON.parse(fs.readFileSync(path.join(root, 'attachments', 'manifest.json'))).items;
   const fits = {};
   for (const [foundry, ids] of Object.entries(FOUNDERS)) {
+    if (foundry === 'Ordnance') continue;
     for (const id of ids) {
       const name = id === 'm16' ? 'Sentry' : id[0].toUpperCase() + id.slice(1);
       const files = fs.readdirSync(path.join(root, 'inventory', id));

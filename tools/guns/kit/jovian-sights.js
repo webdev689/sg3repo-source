@@ -1,5 +1,21 @@
 // Jovian's two sights use the same rail datum and blue anti-reflective coating.
+const { F, CX, CY } = require('./view.js');
 const part = (key, seat) => ({ file: 'kit/parts/jovian/' + key + '.glsl', seat });
+
+// The first surface returned by the baker is Tide's pane. Continue that ray
+// to the inside face of either swept guard in dot.glsl. Seen from the left,
+// the right guard cuts into the window, especially when the gun rolls.
+function guard([x, y, z], i, W, R) {
+  const u = ((i % W) + 0.5 - CX) / F,
+    v = (CY - Math.floor(i / W) - 0.5) / F,
+    ray = (j) => u * R[0][j] + v * R[1][j] + R[2][j],
+    dx = ray(0);
+  if (Math.abs(dx) < 1e-6) return false;
+  const t = (Math.sign(dx) * 0.0208 - x) / dx,
+    h = y + t * ray(1),
+    d = z + t * ray(2);
+  return t >= 0 && h >= 0.039 && h <= 0.08 && d >= 0.043 && d <= 0.079 && h + d <= 0.141 && h - d <= 0.029;
+}
 
 function sight(key, eye) {
   const glass = part(key, 'rail'),
@@ -7,12 +23,24 @@ function sight(key, eye) {
 
   // Pin the reflected strip to the glass so that it stays in place during
   // the held poses. Only a sight at the eye projects the reticle.
-  function ready({ G, K, S }, { LENS }) {
+  function ready({ G, K, S, W, R }, { LENS, STEEL, TRIM }) {
     for (let i = 0; i < G.length; i++) {
       if (!G[i] || K[i] !== LENS) continue;
+      if (!prism && guard(G[i], i, W, R)) {
+        K[i] = STEEL;
+        S[i] = 2;
+        continue;
+      }
       const [x, y] = G[i],
         a = (x - (y - eye[1]) * 0.65) / (prism ? 0.024 : 0.021);
-      S[i] = a < -1.04 ? 3 : a < -0.85 ? 6 : a < -0.7 ? 5 : a > 0.8 ? 1 : 2;
+      // Off axis the sealed Sounder reflects its coating. Only the open
+      // Tide combiner lets background pixels pass through at the ready.
+      if (prism) {
+        // The deep window returns a second, dimmer reflection below its bright lip.
+        const low = (eye[1] - y) / 0.024;
+        K[i] = a < -0.7 || a > 0.74 ? TRIM : STEEL;
+        S[i] = a < -1.04 ? 3 : a < -0.85 ? 6 : a < -0.7 ? 5 : a > 0.92 ? 2 : a > 0.74 ? 3 : low > 0.42 ? 2 : 1;
+      } else S[i] = a < -1.04 ? 3 : a < -0.85 ? 6 : a < -0.7 ? 5 : a > 0.8 ? 1 : 2;
     }
   }
 

@@ -106,7 +106,7 @@ function finish(p, o) {
       [1, 0],
       [0, 1],
     ];
-  const liftByMaterial = [0.79, -0.06, 0, 0, -0.18, 0, 0, 0, 0.97, 0];
+  const liftByMaterial = [1, 0.12, 0, 0, -0.32, 0, 0, 0, 0.78, 0];
   let left = W,
     right = 0,
     top = H,
@@ -144,8 +144,8 @@ function finish(p, o) {
           side = -u * 0.51 - v * 0.74;
         const disjoint = Math.abs(dz) > Math.min(0.008, 0.0026 + 1 / (o.ortho * (0.16 - nz)));
         if (disjoint) {
-          if (dz < 0) cut = Math.max(cut, 2.1);
-          else edge = Math.max(edge, 0.5 + 1.6 * side);
+          if (dz < 0) cut = Math.max(cut, 1.55 + 1.15 * side);
+          else edge = Math.max(edge, 0.42 + 2.3 * side);
           continue;
         }
         const bend = dot(p, j, nx, ny, nz);
@@ -163,21 +163,22 @@ function finish(p, o) {
       const gloss = sat(dot(p, i, -0.297, 0.444, -0.845)) ** (copper ? 32 : k === 4 ? 18 : 44);
       const rim = sat(dot(p, i, 0.92, 0.28, 0.27)) ** 3;
       const strip = sat(1 - Math.abs(ny - 0.27 + 0.2 * u + 0.1 * v) * 9) ** 2;
+      // Keep planar faces in whole steps. Separate the upper and lower
+      // facets by inclination, leaving the narrow reflections to the metal.
+      const metal = k === 0 || k === 1 || copper;
+      const plane = ny > 0.15 ? 0.42 : ny < -0.15 ? -0.47 : 0;
       const lift = 1.76 + liftByMaterial[k];
       const bounce = sat(dot(p, i, 0.74, -0.17, -0.65)) ** 4;
       let tone =
         lift +
-        sat(l) * (3.02 + 0.68 * shadow) +
+        sat(l) * (2.6 + 1.12 * shadow) +
         0.72 * Math.min(l, 0) +
-        0.32 * ny -
-        0.34 * u -
-        0.61 * v +
-        1.36 * gloss +
-        2.8 * rim +
-        strip * (k === 4 ? 0.45 : 1.65) +
+        plane +
+        (metal ? 1.95 * gloss + 2.1 * strip : 0.55 * gloss) * shadow +
+        (metal ? 2.8 : 1.3) * rim +
         0.84 * bounce -
-        (1 - shadow) * 0.93 -
-        (1 - ao) * 2.28 -
+        (1 - shadow) * 1.17 -
+        (1 - ao) * 2.65 -
         p[i + PT] * 5;
       if (hot) tone = k === 6 ? 6.7 : 4.6 + 1.15 * l + 0.65 * ny - 1.3 * (1 - ao);
       tone += edge - cut;

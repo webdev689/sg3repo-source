@@ -25,7 +25,10 @@ const int STEPS = 190, SHADES = 40;
 #else
 const float SMALL = .0009, HIT = .0006, OUT = .06, ROUND = 1., OFF = .003, FROM = .012, TO = .5;
 const vec2 STRIDE = vec2(.008, .05);
-const int STEPS = 110, SHADES = 18;
+#ifndef MARCH_STEPS
+#define MARCH_STEPS 110
+#endif
+const int STEPS = MARCH_STEPS, SHADES = 18;
 #endif
 uniform vec3 T, fireAt, mid3, half3;
 uniform mat3 R, Q;

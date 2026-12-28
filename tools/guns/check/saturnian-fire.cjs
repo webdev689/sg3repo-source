@@ -20,7 +20,6 @@ const serve = require('../serve.cjs');
         sniper = weapon === 'solstice',
         shotgun = weapon === 'sickle',
         pistol = weapon === 'equinox';
-      const steps = pistol && (await WORKBENCH.opened());
       const shot = (ms) => [{ age: ms / 1000, seed: 4 }];
       const sprite = (ms, options = {}, pixelsFor = shoot[weapon + 'Pixels']) => {
         const pixels = new Map();
@@ -125,11 +124,7 @@ const serve = require('../serve.cjs');
                   const kick = jolt(age, ease, profile)[aim ? 'drop' : 'kick'];
                   const [dx, dy] = kick;
                   const cel = pistol ? carmineCel(ms) : 0;
-                  // The handgun draws a new picture at each wrist angle.
-                  // Test visibility against that exposure, including both hands.
-                  const jump = pistol && !aim && ms < 40 && 'jump' + CARMINE_JUMP[cel];
-                  const wrist = jump && WORKBENCH.moved(steps, [jump, 'in', 'own']).image.data;
-                  const [tx, ty] = jump ? seen(steps.stands[jump], [0, 0, view.tip]) : [mx + dx, my + dy];
+                  const [tx, ty] = pistol && !aim ? profile.project(profile, cel, profile.tip) : [mx + dx, my + dy];
                   const { width, data } = shoot(shot(ms), { ...view, kick });
                   let count = 0,
                     visible = 0,
@@ -168,13 +163,8 @@ const serve = require('../serve.cjs');
                       core++;
                       if (Math.hypot(x + dx + 0.5 - tx, y + dy + 0.5 - ty) <= 1) atTip++;
                     }
-                    const [sx, sy] =
-                      pistol && aim
-                        ? profile.inverse(profile, cel, [x + dx, y + dy], true)
-                        : wrist
-                          ? [x + dx, y + dy]
-                          : [x, y];
-                    if ((wrist || gun)[4 * (sx + sy * 192) + 3] < 255) visible++;
+                    const [sx, sy] = pistol ? profile.inverse(profile, cel, [x + dx, y + dy], !!aim) : [x, y];
+                    if (gun[4 * (sx + sy * 192) + 3] < 255) visible++;
                     count++;
                   }
                   if (fit.barrel === 1 || ms >= 100 || (aim && ms >= 40)) check(count === 0, 'Lingering discharge');

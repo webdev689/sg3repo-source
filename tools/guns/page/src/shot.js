@@ -106,7 +106,6 @@
     held,
     lot,
     W,
-    SIDE,
     OX,
     put,
   });
@@ -296,8 +295,10 @@
             if (v > heat[y * W + x]) heat[y * W + x] = v;
           }
       };
+      const stroke = id === 'marshal' && !aimed && STROKES.marshal[carmineCel(age * 1000 + 1e-6)];
       const jump = (p) => {
         const q = onto(p);
+        if (stroke) return [...aroundTip(stroke, onto(end), q).map((v, i) => v + kick[i]), q[2]];
         return [q[0] + kick[0], q[1] + kick[1], q[2]];
       };
       f.tongues.forEach(([back, d, length, thick], i) => {

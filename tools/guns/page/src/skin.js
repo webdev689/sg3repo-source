@@ -112,10 +112,7 @@ function skinned(colour, design, foundry = 'Dorset') {
             : STEEL;
   const c = COLOURS[colour],
     { mark, live } = DESIGNS[design],
-    on = ([h, g]) =>
-      steel.map((r, k) =>
-        k === 0 || k === 1 || k === 4 ? tint(steel[k === 4 ? 4 : 1], h, g * (k === 4 ? 1.12 : 1)) : r,
-      );
+    on = ([h, g]) => steel.map((r, k) => (k === 0 || k === 1 || k === 4 ? tint(r, h, g * (k === 4 ? 1.12 : 1)) : r));
   const steps = [c.base ? on(c.base) : steel, ...(live ? live.hues : [c.alt]).map(on)],
     finishes = steps.map((r) => r.map(halves));
   const paint = (k, s) => s > 0 && s < 14 && (k === 0 || k === 1 || k === 4),

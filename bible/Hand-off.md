@@ -38,8 +38,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
 - **The coded guns are the game's guns** ([[The Coded Guns Are the Game's Guns]]). All twenty are drawn in
   `tools/guns/` ([[How a Gun Is Drawn in Code]]). A mission shows each in the hand with its sight, aimed and on the
-  soldier who carries it, and the inventory and the workshop show it with every part. A change to one needs a new
-  `coded-guns` pack ([[Checking the Stargrim Builds]]). Dorset's and Crimson's looks are the owner's approved ones
+  soldier who carries it, and the inventory and the workshop show it with every part. A handgun has no posts: aimed, it
+  projects a mark of its own, which a fitted sight replaces. A change to one needs a new `coded-guns` pack
+  ([[Checking the Stargrim Builds]]). Dorset's and Crimson's looks are the owner's approved ones
   ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]), and so are every gun's reload and
   shading ([[Every Coded Gun's Reload Is Worked by the Hand, in Flat Hard Tones]]); Jovian's and Saturnian's models
   are as ChatGPT sent them. Still open: a fitted grip or magazine does not show in the hand on a mission; a skin

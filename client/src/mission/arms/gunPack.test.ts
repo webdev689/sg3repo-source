@@ -169,7 +169,9 @@ if (stage) {
       for (const [sight, view] of views.entries()) {
         const where = `${weapon} view ${sight}`;
         whole(where, view, frames, foundry === 'Jovian');
-        assert.equal(!!view.optic, sight > 0 || weapon === 'Longwatch', where + ' sight layer');
+        // A stock handgun's mark, which it projects as it is aimed, is a layer of its own as a glass sight is.
+        const marked = sight > 0 || weapon === 'Longwatch' || frames[0] === 8;
+        assert.equal(!!view.optic, marked, where + ' sight layer');
         assert.equal(!!view.glass, view.zoom === 2.25, where + ' scope glass');
       }
     }

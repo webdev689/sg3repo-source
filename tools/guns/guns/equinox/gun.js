@@ -1,10 +1,8 @@
-// The irons are cast into the bridge. The captive
-// cylinder is thrown out of its cradle and runs through the charge.
+// The captive cylinder is thrown out of its cradle and runs through the charge.
 const { ready, moves } = require('./moves.js');
 const planes = require('../../kit/planes.js');
-const iron = require('../../kit/saturnian-iron.js');
 const { sights, muzzle } = require('../../kit/saturnian-sights.js');
-const eye = [0, 0.0515, -0.175];
+const eye = [0, 0.066, -0.175];
 function ink(t, pens) {
   planes(t, pens);
   const { K, G, S } = t;
@@ -25,21 +23,6 @@ module.exports = {
   variant: 8,
   ready,
   eye,
-  // The open rear gate supports a projected broken ring. It is part of
-  // the aimed layer, so it follows the pistol through the entire kick.
-  aim: {
-    solid: iron.solid,
-    eye,
-    ink({ put }, { TRIM, BEAD }) {
-      for (let y = -4; y <= 4; y++)
-        for (let x = -4; x <= 4; x++) {
-          const d = x * x + y * y;
-          if (d >= 12 && d <= 19 && Math.abs(y) > 0) put(96 + x, 54 + y, y < 0 ? BEAD : TRIM, y < 0 ? 5 : 4);
-        }
-      for (const side of [-1, 1]) put(96 + side * 5, 54, TRIM, 6);
-      put(96, 54, BEAD, 7);
-    },
-  },
   port: [-0.029, 0.003, 0.204],
   tips: { Basic: 0.52, Silencer: 1.038, 'Muzzle brake': 0.838 },
   mounts: { muzzle: [0, 0, -0.222], hand: [0, 0, 0.182], well: [0, 0, 0], under: [0, 0, 0], rail: [0, 0.0108, 0.122] },

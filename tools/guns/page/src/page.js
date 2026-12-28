@@ -140,6 +140,9 @@
     get skin() {
       return skin;
     },
+    get outline() {
+      return $('outline').value;
+    },
     get near() {
       return near;
     },
@@ -273,36 +276,12 @@
       }
     }
   }
-  // A cold two-hand render can outlast the whole kick on a slow GPU. Build
-  // each wrist pose once per selection, before the audio clock can run.
-  // The workbench and the range wait on the same current selection.
-  let wrist;
-  function warmRecoil() {
-    if (!sidearm()) return recoilProfile();
-    if (wrist) return wrist;
-    const current = gun();
-    const pending = (async () => {
-      await opened(current);
-      if (wrist !== pending) return;
-      const profile = recoilProfile();
-      for (let i = 0; i < JUMPS.length; i++) {
-        if (wrist !== pending) return;
-        profile.frames(i);
-        if (i + 1 < JUMPS.length) await new Promise((done) => setTimeout(done));
-      }
-      return profile;
-    })();
-    wrist = pending;
-    return pending;
-  }
   async function burst() {
     cancelVent();
     const turn = (playing = ++sequence),
       stepped = hasVents() || foundry() === 'Saturnian';
     const startSound = window.armoryCue?.(frame(), 'fire', model());
-    const profile = await warmRecoil();
-    if (turn !== playing) return;
-    const plan = prepareShot(performance.now() | 0, undefined, near, profile);
+    const plan = prepareShot(performance.now() | 0, undefined, near);
     const sound = await startSound;
     if (turn !== playing) return;
     if (sound) fireSound = sound(plan);
@@ -400,7 +379,7 @@
     $('fit-sight').children[1].textContent = dot;
     $('fit-sight').children[3].textContent = long;
     $('fit-sight').children[2].textContent = optic;
-    $('fit-sight').firstChild.textContent = gun().scope?.name || KIT.sight[0].name;
+    $('fit-sight').firstChild.textContent = sidearm() ? 'Projected sight' : gun().scope?.name || KIT.sight[0].name;
     attachmentIcons($, model(), frameReservoir());
     $('slotname').textContent = $('fit-sight').children[fit.sight].textContent;
     $('fit-gun')
@@ -426,14 +405,6 @@
     document.documentElement.style.setProperty('--scene', GROUNDS[ground][1]);
     keep();
     show();
-    wrist = undefined;
-    if (sidearm()) {
-      const selected = gun();
-      const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 16));
-      idle(() => {
-        if (gun() === selected && !playing) warmRecoil();
-      });
-    }
     dispatchEvent(new Event('gun'));
   }
   const button = (box, text, go, colour) => {
@@ -557,11 +528,13 @@
     sync();
   };
   sync();
+  // Inspection only. The bake and a fresh workbench always open on the original edge.
+  $('outline').onchange = sync;
   $('fire').onclick = burst;
   $('reload').onclick = () => play(reel());
   window.WORKBENCH = {
     CALM,
-    warmRecoil,
+    warmRecoil: recoilProfile, // Existing viewer scripts can still await the profile.
     recoilProfile,
     get mark() {
       return sidearm() ? 62 : 54;
