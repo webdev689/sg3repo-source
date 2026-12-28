@@ -432,8 +432,8 @@ export function reticle(p: Painter, l: Layout, s: HudState) {
     line(x + a, y + b, x + u, y + v, color);
   };
   const disabled = s.reload !== null || s.swap !== null;
-  const ordnance = k === 'flamethrower' || k === 'lobber';
-  const sight = s.aim && k !== 'gatling' && !ordnance;
+  const ordnance = k === 'gatling' || k === 'flamethrower' || k === 'lobber';
+  const sight = s.aim && !ordnance;
   const ready = !disabled && !s.sprint && !s.dead;
   if (ready && !sight) {
     if (k === 'rifle' || k === 'handgun') {
@@ -469,15 +469,7 @@ export function reticle(p: Painter, l: Layout, s: HudState) {
       }
       for (let j = 0; j < 2; j++) dot(x, y + 3 + j * 3, C.gold);
     }
-    if (k === 'gatling') {
-      for (let i = 0; i < 3; i++) {
-        const a = (i * TAU) / 3 + s.spin * 1.9 + (s.spin > 0.98 ? s.time * 0.005 : 0);
-        circle(gap, a - 0.69, a + 0.69);
-        circle(gap + 3, a - 0.45, a + 0.45, s.spin > 0.85 ? C.warn : C.gold);
-      }
-      for (const d of [-1, 1]) bar(d * 5 - (d < 0 ? 1 : 0), 0, 2, 1);
-    }
-    if (ordnance) ordnanceReticle({ bar, circle }, s, k);
+    if (ordnance) ordnanceReticle({ bar, circle }, s, k, gap);
     else bar(0, 0, 1, 1, C.hot);
   }
   if (s.sprint && !disabled) {

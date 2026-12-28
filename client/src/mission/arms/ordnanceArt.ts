@@ -64,7 +64,7 @@ export function ordnanceArt(): OrdnanceArt | undefined {
   if (!sheet && performance.now() >= again) {
     again = Infinity;
     inflated('mission/ordnance/arms').then(
-      (data) => (sheet = opened(data)),
+      (data) => (sheet = openOrdnance(data)),
       (cause: unknown) => {
         again = performance.now() + retryMs;
         console.warn("Could not load the ordnance weapons' pictures:", cause);
@@ -88,7 +88,7 @@ function picture(pixels: Uint8ClampedArray<ArrayBuffer>, wide: number, high: num
   canvas.getContext('2d')!.putImageData(new ImageData(pixels, wide, high), 0, 0);
   return canvas;
 }
-function opened(data: ArrayBuffer): OrdnanceArt {
+export function openOrdnance(data: ArrayBuffer): OrdnanceArt {
   const { table, from } = tableOf(data);
   const [w, h] = table.page;
   const pixels = new Uint8Array(data, from, w * h * 3);
@@ -110,6 +110,8 @@ export const packPicture = (charges = 4): OffscreenCanvas | undefined => ordnanc
 
 /** What a weapon makes of one pixel: its colour, and what heat or a lamp of its own adds. */
 export interface Ink {
+  /** Omit a part replaced by a live sight without cutting into a flash behind the weapon. */
+  hide?: boolean;
   col: Rgb;
   add: Rgb;
 }
@@ -141,6 +143,8 @@ export class Board {
   readonly wide: number;
   readonly high: number;
   readonly out: Uint8ClampedArray<ArrayBuffer>;
+  /** Keep the authored hands, gauges and live marks untouched when refining the weapon's contours. */
+  readonly protectedMask: Uint8Array;
   /** How brightly fire lights what is laid, 0 to 1 and a little more. */
   glow = 0;
   /** Whose hands hold it, by their skin tone. */
@@ -149,6 +153,7 @@ export class Board {
   constructor(wide = 192, high = 108) {
     [this.wide, this.high] = [wide, high];
     this.out = new Uint8ClampedArray(wide * high * 4);
+    this.protectedMask = new Uint8Array(wide * high);
   }
   /** Lays the picture at `place`, moved by `dx`, `dy`. */
   lay({ pixels, ramp, hands, page }: OrdnanceArt, place: Place, dx: number, dy: number, look: Look): void {
@@ -168,11 +173,14 @@ export class Board {
         if (light === 255) continue;
         const made = is >> 4,
           shade = is & 15;
+        this.protectedMask[o >> 2] = +(made === MADE.skin || made === MADE.gauge || made === MADE.dial);
         ink.add = DARK;
         if (made === MADE.skin) ink.col = hand[shade]!;
         else {
           ink.col = ramp[made]![shade]!;
+          ink.hide = false;
           look(made, shade, pixels[at + plane]! / 255, i + left, y, ink);
+          if (ink.hide) continue;
         }
         const lit = Math.floor((light / 15) * glow * 7 + 0.5) / 7;
         const { col, add } = ink;
@@ -187,6 +195,7 @@ export class Board {
     const [i, j] = [Math.round(x), Math.round(y)];
     if (i < 0 || j < 0 || i >= this.wide || j >= this.high) return;
     const o = (j * this.wide + i) * 4;
+    this.protectedMask[o >> 2] = 1;
     this.out[o] = col[0];
     this.out[o + 1] = col[1];
     this.out[o + 2] = col[2];

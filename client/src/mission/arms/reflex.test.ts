@@ -3,53 +3,47 @@ import { test } from 'node:test';
 import type { ArmoryState } from '../../platform/armory.ts';
 import { loadFirearms, selectView } from './firearmAtlas.ts';
 import { drawFirearm } from './firearms.ts';
+import type { SightOptions } from './sights.ts';
 
-// Leave the actual loader, sight selection, motion, layer order and post drawing in the path.
+// Use the mission's loader and its mapping from fitting numbers to views (including Rouge's reordered glass).
 function fixture(turns: boolean, sights: number[]) {
-  const cel = [0, 74, 32];
-  const layer = { held: cel, aim: cel, shot: [[cel], [cel]], poses: [cel] };
+  const layer = (tile: number) => {
+    const cel = [tile, 74, 32];
+    return { held: cel, aim: cel, shot: [[cel], [cel]], poses: [cel] };
+  };
   const load = { ms: [1500], total: 1500, cells: [0] };
   const pair = [[[0, 0]], [turns ? [-3, -8] : [1, -3]]];
-  const views = sights.map((zoom) => ({
-    ...layer,
+  const views = sights.map((zoom, i) => ({
+    ...layer(0),
     turns,
     zoom,
+    glass: zoom > 2 ? [44, 44, 44] : undefined,
     icon: '',
     icon64: '',
     ms: [140],
     total: 140,
-    optic: layer,
-    hands: [layer],
+    optic: turns || i ? layer(i + 2) : undefined,
+    hands: [layer(1)],
     kick: [pair, pair],
     bursts: [[[null]], [[null]]],
     reload: [load, load],
   }));
-  return { sheet: '', at: [[0, 0, 48, 56]], views };
+  // Narrow tiles isolate sight selection from edge refinement. There is no dot to sample.
+  return { sheet: '', at: Array.from({ length: 6 }, (_, i) => [i, 0, 2, 76]), views };
 }
 
-test('only the fitted 1× sight draws posts, following both kinds of kick and retaining translucent glass', async (t) => {
+test('the live ADS sight follows recoil and replaces the embedded optic only while aimed', async (t) => {
   const table = { Rouge: fixture(false, [1, 2, 2.25, 1]), Marshal: fixture(true, [1, 1, 2]) };
-  let reads = 0;
-  const strokes: number[][] = [];
-  const positions: number[][] = [];
-  const calls: string[] = [];
+  const sheet = { close() {} };
+  const layers: number[] = [];
   const pen = {
-    getImageData() {
-      const turned = ++reads === 4;
-      const data = new Uint8ClampedArray(12 * 12 * 4);
-      for (let i = 0; i < data.length; i += 4) data.set([94, 33, 51, 22], i);
-      for (const y of turned ? [2, 3, 4] : [5, 6])
-        for (const x of turned ? [4, 5, 6] : [5, 6]) data.set([198, 57, 61, 255], 4 * (y * 12 + x));
-      return { data, width: 12, height: 12 };
+    drawImage(from: unknown, x: number) {
+      if (from === sheet) layers.push(x);
     },
-    putImageData({ data }: ImageData) {
-      for (let i = 0; i < data.length; i += 4) assert.deepEqual([...data.slice(i, i + 4)], [94, 33, 51, 22]);
-    },
-    drawImage() {},
     clearRect() {},
   };
   const originals = Object.entries({
-    createImageBitmap: () => Promise.resolve({ close() {} }),
+    createImageBitmap: () => Promise.resolve(sheet),
     OffscreenCanvas: class {
       getContext = () => pen;
     },
@@ -61,24 +55,47 @@ test('only the fitted 1× sight draws posts, following both kinds of kick and re
   t.after(() => originals.forEach((restore) => restore()));
   t.mock.method(globalThis, 'fetch', () => Promise.resolve(Response.json(table)));
   await loadFirearms();
+  const transforms: number[][] = [],
+    radii: number[] = [],
+    scales: number[] = [],
+    lines: number[][] = [];
+  const colours: string[] = [];
   const ctx = {
     save() {},
     restore() {},
-    scale() {},
-    translate: (x: number, y: number) => positions.push([x, y]),
-    drawImage: () => calls.push('gun'),
+    scale(x: number) {
+      scales.push(x);
+    },
+    translate() {},
+    drawImage() {},
+    transform(...matrix: number[]) {
+      transforms.push(matrix);
+    },
     beginPath() {},
-    moveTo: (x: number, y: number) => strokes.push([x, y]),
-    lineTo: (x: number, y: number) => strokes.push([x, y]),
-    stroke: () => calls.push('posts'),
+    moveTo(x: number, y: number) {
+      lines.push([x, y]);
+    },
+    lineTo() {},
+    arc(_x: number, _y: number, r: number) {
+      radii.push(r);
+    },
+    closePath() {},
+    stroke() {},
+    fill() {},
+    set strokeStyle(value: string) {
+      colours.push(value);
+    },
+    set fillStyle(value: string) {
+      colours.push(value);
+    },
   } as unknown as OffscreenCanvasRenderingContext2D;
   for (const weapon of ['Rouge', 'Marshal']) {
     const turns = weapon === 'Marshal';
     const foundry = turns ? 'Dorset' : 'Crimson';
     selectView(weapon, 0);
     await new Promise((resolve) => setImmediate(resolve));
-    function draw(sight: number, action = 'idle', aim = 1, steady = false) {
-      calls.length = strokes.length = positions.length = 0;
+    function draw(sight: number, action = 'idle', aim = 1, steady = false, options?: SightOptions) {
+      transforms.length = radii.length = scales.length = colours.length = lines.length = layers.length = 0;
       const armory: ArmoryState = {
         weapon,
         foundry,
@@ -100,31 +117,37 @@ test('only the fitted 1× sight draws posts, following both kinds of kick and re
         range: 30,
         capacity: 60,
       };
-      drawFirearm(ctx, { gun: foundry, aim, action, armory, steady }, 0, 'Idle', 0);
+      drawFirearm(ctx, { gun: foundry, aim, action, armory, steady }, 0, 'Idle', 0, options);
     }
-    draw(1);
-    assert.deepEqual(calls, ['gun', 'posts', 'posts']);
-    assert.deepEqual(positions.at(-1), [96, turns ? 62 : 54]);
-    assert.deepEqual(strokes, [
-      [-10, 0],
-      [-4, 0],
-      [4, 0],
-      [10, 0],
-      [0, 4],
-      [0, 7.5],
-    ]);
-    draw(1, 'fire');
-    assert.deepEqual(positions.at(-1), turns ? [92.5, 51.5] : [97, 51]);
-    draw(1, 'fire', 1, true);
-    assert.deepEqual(positions.at(-1), [96, turns ? 62 : 54]);
-    for (const sight of [0, 2, 3, 9]) {
+    const home = [96, turns ? 62 : 54];
+    for (const sight of turns ? [0, 1, 2] : [0, 1, 2, 3]) {
       draw(sight);
-      assert.deepEqual(calls, ['gun']);
+      assert.deepEqual(layers, [0, 1]);
+      assert.equal(transforms.length, 1);
+      assert.deepEqual(transforms[0]!.slice(4), home);
+      assert.ok(colours.length > 0);
+      if (sight === 1)
+        assert.ok(
+          lines.some(([x, y]) => x === -4 && y === 0),
+          'three-post reflex',
+        );
+      if (sight === 3) assert.ok(radii.includes(44), 'sniper glass follows the zoom aperture');
+      draw(sight, 'fire');
+      const [a, b, , , x, y] = transforms[0]!;
+      if (turns) assert.ok(a! > 1 && b! < 0 && x! < 96 && y! < 62, 'handgun tilts with the slide');
+      else assert.deepEqual([a, b, x, y], [1, 0, 97, 51]);
+      draw(sight, 'fire', 1, true);
+      assert.deepEqual(transforms[0]!.slice(4), home);
+      draw(sight, 'idle', 1, false, { mark: 'ring', colour: '#ffe244', size: 1.25 });
+      assert.ok(colours.includes('#ffe244') && radii.includes(3.55));
+      assert.equal(scales.at(-1), 1.25);
+      assert.deepEqual(transforms[0]!.slice(4), home);
     }
-    draw(1, 'idle', 0);
-    assert.deepEqual(calls, ['gun']);
-    draw(1, 'reload');
-    assert.deepEqual(calls, ['gun']);
+    for (const action of ['idle', 'fire', 'reload']) {
+      draw(1, action, action === 'reload' ? 1 : 0);
+      assert.deepEqual(layers, [0, turns ? 3 : 5, 1]);
+      assert.equal(transforms.length, 0);
+      assert.equal(colours.length, 0);
+    }
   }
-  assert.equal(reads, 4, 'only the two aimed cels per gun are sampled, once on decode');
 });

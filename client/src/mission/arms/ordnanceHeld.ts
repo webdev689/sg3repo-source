@@ -1,14 +1,16 @@
 // The ordnance weapons in the hands, frame by frame: which of the gun kit's pictures shows and how far it is moved, the
 // gauges that run on the mission's clock, and where each muzzle stands on the view.
 import { isHeavy, type HeavyGun } from '../../rules/ordnance.ts';
+import { LEFT_PAD, prepareWeaponCel, VIEW_STRIDE } from './cel.ts';
 import { frame, gait } from './firearmMotion.ts';
 import { drawTorch, tremble } from './flamethrower.ts';
 import { drawGatling } from './gatling.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { flashGrade } from './ignition.ts';
-import { drawDrum } from './lobber.ts';
+import { drawDrum, drawLadder } from './lobber.ts';
 import { Board, type OrdnanceArt, ordnanceArt, type Place, type Port } from './ordnanceArt.ts';
-import { lowered } from './traversal.ts';
+import { refineReady } from './readyEdges.ts';
+import { grip, lowered } from './traversal.ts';
 
 const { floor, min, max, round } = Math;
 const clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
@@ -163,19 +165,44 @@ export function stand({ guns: drawn }: OrdnanceArt, s: WeaponState, act: string,
 
 const draws = { Gatling: drawGatling, Flamethrower: drawTorch, Lobber: drawDrum } as const;
 
-/** Paints the weapon `t` seconds into `act`, in hands of skin tone `tone`. Its pixels, or none until its pictures are
- *  here. */
-export function paintOrdnance(s: WeaponState, act: string, t: number, tone: number) {
-  const art = ordnanceArt();
+function plate(w: number, h: number) {
+  const pen = new OffscreenCanvas(w, h).getContext('2d')!;
+  return { pen, image: pen.createImageData(w, h) };
+}
+let ready: ReturnType<typeof plate> | undefined;
+let wide: ReturnType<typeof plate> | undefined;
+
+/** The ready pictures sit entirely inside the cel. The reload can sweep off either side of it. */
+export function drawOrdnance(
+  ctx: OffscreenCanvasRenderingContext2D,
+  s: WeaponState,
+  act: string,
+  t: number,
+  tone: number,
+  art = ordnanceArt(),
+) {
   if (!art || !isHeavy(s.gun)) return;
   gauges.step(s);
   const at = stand(art, s, act, t, tone);
   board.out.fill(0);
+  board.protectedMask.fill(0);
   board.tone = tone;
   const flash = s.gun === 'Gatling' && !s.steady && at.reload === undefined ? flashGrade(at.since) * 0.4 : 0;
   board.glow = (s.heavy?.lit ?? 0) + flash;
   draws[s.gun](board, art, at, s, gauges);
-  return board.out;
+  const [mx, my] = grip(s);
+  if (at.view === 'ready') {
+    const { pen, image } = (ready ??= plate(384, 216));
+    refineReady(board.out, board.wide, board.high, image.data, board.protectedMask);
+    pen.putImageData(image, 0, 0);
+    ctx.drawImage(pen.canvas, mx * 4, my * 4, 768, 432);
+  } else {
+    const { pen, image } = (wide ??= plate(VIEW_STRIDE, 108));
+    prepareWeaponCel(board.out, image.data);
+    pen.putImageData(image, 0, 0);
+    ctx.drawImage(pen.canvas, (mx - LEFT_PAD) * 4, my * 4, VIEW_STRIDE * 4, 432);
+    if (s.gun === 'Lobber' && at.aimed) drawLadder(ctx, at, s);
+  }
 }
 
 /** Where the drawn muzzle is, on the cel. */
