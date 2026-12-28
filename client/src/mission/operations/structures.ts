@@ -8,6 +8,7 @@ import { decks } from './decks.ts';
 import { burrow, crown, gateposts, gridLink, tunnelPoint, zones } from './districts.ts';
 import { growth, worn } from './ecology.ts';
 import { escorts } from './escorts.ts';
+import { horizon, seaGate } from './horizon.ts';
 import { distance, gridOf, step, type XZ } from './land.ts';
 import { outcrops } from './outcrops.ts';
 import type { Region } from './regions.ts';
@@ -323,6 +324,10 @@ export function structures(region: Region): Standing[] {
     roadsideWorks(g, region, false);
   });
   drawn({ of: 'mast', ...everywhere }, (g) => gridLink(g, region));
+  if (terrain === 'ocean') {
+    const arch = horizon(region);
+    if (arch.width) drawn({ of: 'arch', at: arch, far: arch.width + 40 }, (g) => seaGate(g, region));
+  }
   for (const [i, pass] of [region.tunnel, ...region.otherPasses].entries()) {
     if (!pass.length) continue;
     // Keep each distant bore lazy. Half the arc bounds its centreline,

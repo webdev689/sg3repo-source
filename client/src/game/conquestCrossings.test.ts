@@ -138,8 +138,8 @@ function departures(site: string, sides: readonly string[], enough: number, batt
 }
 const often = (told: readonly string[]) => told.filter((battle) => battle.startsWith('left')).length;
 
-test('Stone Choir reserves get off the plateau and fight on Hard', () => {
-  for (const [type, told] of departures('cairn/stone-choir&level=2', ['theirs'], 2, 3))
+test('Dry Lightning reserves get down off the ridge and fight on Hard', () => {
+  for (const [type, told] of departures('kestrel/dry-lightning&level=2', ['theirs'], 2, 3))
     assert.ok(often(told) >= 2, `${type}: ${told.join(', ')}`);
 });
 

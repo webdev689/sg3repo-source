@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { landing } from './landings.ts';
 import { generateRegion } from './regions.ts';
+import { structures } from './structures.ts';
 import { horizon, seaGate } from './horizon.ts';
 import { channelTile, stageOf, streams } from './runoff.ts';
 import type { Point, Soil } from '../render/g.ts';
@@ -142,4 +143,9 @@ test('Breakwater keeps its sea gate on the drowned shelf, clear of working roads
   };
   seaGate(g, op);
   assert.ok(count >= 100 && count < 2300);
+  const [arch] = structures(op).filter(({ of }) => of === 'arch');
+  assert.ok(
+    arch!.tops.some(({ high }) => high > loc.y * 0.8),
+    'an aircraft clears it',
+  );
 });

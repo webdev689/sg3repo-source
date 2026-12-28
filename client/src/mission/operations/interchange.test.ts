@@ -98,6 +98,10 @@ test('a freight lane takes the highway above both exits, including its shoulders
     assert.ok(Math.abs(b.y - a.y) < 0.58);
   }
   assert.ok(drive.some((p) => p.y > 16));
+  // Whatever is on the ground passes beneath all of it that has room for a hull.
+  const [over, low] = [true, undefined].map((overhead) => plan.deck.filter((p) => p.overhead === overhead));
+  assert.ok(over!.length > 60 && over!.every((p) => p.y - p.h / 2 - land.height(p.x, p.z) > 3.2));
+  assert.ok(low!.length > 20 && low!.every((p) => p.y - p.h / 2 - land.height(p.x, p.z) <= 3.2));
   const floor = deckOver(decks(land));
   for (const out of [-1.8, 0, 1.8]) {
     let last = 9.78;
