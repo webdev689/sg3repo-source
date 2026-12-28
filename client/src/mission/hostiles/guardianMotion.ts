@@ -47,7 +47,7 @@ function idle(m: Motion, form: BossForm, t: number) {
       m.gape = 0.34 * sniff;
       break;
     }
-    case 'amalgation': {
+    case 'amalgamation': {
       const left = pulse(0.03, 0.15, 0.22, 0.51),
         right = pulse(0.27, 0.48, 0.54, 0.77);
       const swallow = pulse(0.51, 0.61, 0.68, 0.79) + 0.57 * pulse(0.74, 0.8, 0.82, 0.98);
@@ -111,7 +111,7 @@ function cast(m: Motion, form: BossForm, at: number, phase: number, hand: number
       m.gape = -0.51 * coil + 0.65 * slash;
       break;
     }
-    case 'amalgation': {
+    case 'amalgamation': {
       const rise = pulse(-14, -7, -5, 2),
         wave = pulse(-7, -1, 4, 9),
         tear = pulse(7, 11, 13, 20);
@@ -169,7 +169,7 @@ function outcry(m: Motion, form: BossForm, t: number, hand: number) {
       m.nod = 0.36 * jaws;
       break;
     }
-    case 'amalgation': {
+    case 'amalgamation': {
       const retch = pulse(0.07, 0.25, 0.66, 0.94);
       const whip = sin(t * PI * 5) * retch;
       m.y = 3.6 * whip;
@@ -221,7 +221,7 @@ export function motion(
         m.nod = -0.15 * sin(2 * a);
         m.thrust = 3.2 * sin(2 * a + 0.5);
         m.pitch = 0.082 * sin(2 * a);
-      } else if (form === 'amalgation') {
+      } else if (form === 'amalgamation') {
         m.bank = 0.087 * cos(a + 0.5) + 0.033 * sin(3 * a);
         m.look = 0.23 * cos(a);
         m.tilt = -0.15 * sin(2 * a);
@@ -255,7 +255,7 @@ export function motion(
         m.look = -0.33 * flinch;
         m.x = -3 * flinch;
         m.thrust = -4 * recoil;
-      } else if (form === 'amalgation') {
+      } else if (form === 'amalgamation') {
         m.bank = 0.137 * flinch;
         m.tilt = 0.36 * flinch;
         m.nod = 0.25 * recover;

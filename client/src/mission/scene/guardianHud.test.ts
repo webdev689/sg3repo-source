@@ -81,13 +81,13 @@ test('both seal attempts identify the same guardian and describe the right rewar
   for (const alone of [false, true]) {
     const state = {
       ...expedition,
-      warning: { x: p.x + 8, z: p.z, clock: 2, guardian: 'amalgation' as const, alone, guard: null },
+      warning: { x: p.x + 8, z: p.z, clock: 2, guardian: 'amalgamation' as const, alone, guard: null },
     };
     const { labels, run } = captions(state, []);
-    assert.deepEqual(labels.slice(-3), ['AMALGATION', alone ? 'STOP BOSS' : 'BLOCK ESCORT', '2 S']);
+    assert.deepEqual(labels.slice(-3), ['AMALGAMATION', alone ? 'STOP BOSS' : 'BLOCK ESCORT', '2 S']);
     assert.match(missionHint(run, 'E')![0], alone ? /second circle/ : /escort/);
     const [title, stops, action] = missionTasks(run, 'E');
-    assert.equal(title, 'AMALGATION');
+    assert.equal(title, 'AMALGAMATION');
     assert.ok(stops.length);
     assert.match(action, alone ? /second/ : /escort/);
   }
@@ -104,7 +104,7 @@ test('the local field shows the caster, weak point and actual attack beside the 
   for (const [form, phase, spell] of [
     ['bulwark', 0, 'STRIKE'],
     ['ravager', 1, 'SICKLE'],
-    ['amalgation', 5, 'EMBRACE'],
+    ['amalgamation', 5, 'EMBRACE'],
     ['tyrant', 2, 'TRIDENT'],
   ] as const) {
     const enemy = guardian(form, phase);

@@ -37,7 +37,7 @@ export function collapse(form: BossForm, side: number, f: number, m: Spine, ramp
       m.thrust += 6.4 * curl + 2.1 * drop;
       m.gape = -0.69 * curl + 0.18 * landed;
       break;
-    case 'amalgation': {
+    case 'amalgamation': {
       // Movement passes down the spine, then repeats in a single extremity.
       const writhe = beat(3, 19, 46),
         echo = beat(22, 36, 56);
@@ -86,7 +86,7 @@ export function collapse(form: BossForm, side: number, f: number, m: Spine, ramp
         wrist[2] += 24 * rake + 9 * dropArm;
         break;
       }
-      case 'amalgation': {
+      case 'amalgamation': {
         const wave = first ? beat(0, 18, 41) : beat(6, 28, 55);
         const twitch = beat(59, first ? 64 : 71, 77);
         wrist[1] += wave * (14 + 11 * sin(0.56 * f + s)) + 4 * twitch;
@@ -124,7 +124,7 @@ export function collapse(form: BossForm, side: number, f: number, m: Spine, ramp
         ankle[2] -= kick * (rear ? 14 : 8) + stretch * (rear ? 10 : 3);
         break;
       }
-      case 'amalgation': {
+      case 'amalgamation': {
         const pulse = beat(20, 35, 55) * sin(f * 0.56 + i * 2 + s);
         ankle[0] += s * (4 * pulse + (s === side ? 8 : -4) * stretch);
         ankle[1] += 6 * Math.abs(pulse);

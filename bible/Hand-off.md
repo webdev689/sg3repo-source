@@ -27,7 +27,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **Expeditions are in**, with their eight assignments ([[Expeditions Send Four Soldiers Inside]]). The seeds to try and
   the controls are in [[Operations]]. Not yet known: how one plays with four people, its balance, and how it runs on a
-  phone. The guardians' "Amalgation" may be a misspelling of Amalgamation: the owner's to say.
+  phone.
 - **Talk with the owner about Operations**, one question at a time: the jobs, the names, what a mission on a gas giant
   is ([[Operations' Names and Mission Types]]), and a voice for a squadmate's words. Claude's calls stand meanwhile.
 - **Loot, the grid inventory, the workshop, Sol Court's three shops, patrols, vehicle crews and rescues are in**, all on

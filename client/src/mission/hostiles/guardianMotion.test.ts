@@ -4,7 +4,7 @@ import { footPrint, handPrint } from './guardianDigits.ts';
 import { pose, type Anatomy } from './guardianPose.ts';
 import type { V } from './guardianSculpt.ts';
 
-const forms = ['bulwark', 'ravager', 'amalgation', 'tyrant'] as const;
+const forms = ['bulwark', 'ravager', 'amalgamation', 'tyrant'] as const;
 // Hold the damage sockets fixed to isolate the motion of the bones.
 const sites: V[] = [
   [-48, 103, 29],
