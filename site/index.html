@@ -85,7 +85,6 @@
           <a href="#factions">Factions</a>
           <a href="#media">Films &amp; art</a>
           <a href="#development">Updates</a>
-          <a href="#download">Download</a>
         </nav>
         <div class="tools">
           <button class="icon soundSwitch" aria-label="Play soundtrack" title="Play soundtrack" aria-pressed="false">
@@ -94,6 +93,16 @@
           <a class="pressBtn" href="/launcher/"
             >Launcher <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></svg
           ></a>
+          <a
+            class="pressBtn primary"
+            id="install"
+            href="#download"
+            aria-haspopup="dialog"
+            aria-controls="installPicker"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg>
+            Install
+          </a>
           <button aria-label="Open menu" aria-controls="nav" aria-expanded="false" id="burger" class="icon">
             <i></i>
             <i></i>
@@ -587,6 +596,15 @@
       </div>
     </footer>
     <audio id="ost" preload="none"></audio>
+    <dialog id="installPicker" aria-labelledby="installHeading">
+      <div class="viewerTop">
+        <div class="kicker" id="installHeading">Install Stargrim</div>
+        <button class="icon close" aria-label="Close installer choices">
+          <svg aria-hidden="true"><use href="#x" /></svg>
+        </button>
+      </div>
+      <div class="platforms"></div>
+    </dialog>
     <dialog id="viewer" aria-labelledby="viewTitle">
       <div class="viewerTop">
         <div class="kicker" id="viewType"></div>

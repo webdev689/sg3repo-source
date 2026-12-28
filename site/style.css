@@ -380,11 +380,13 @@ body.menu #bar {
   justify-content: flex-end;
   gap: clamp(16px, 1.65vw, 40px);
 }
-.pressBtn {
-  --cut: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+.pressBtn:where(:not(.primary)) {
   --fill: #111317;
   --rim: #bb9465;
   color: var(--gold2);
+}
+.pressBtn {
+  --cut: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
   min-height: 41px;
   padding: 0 20px;
   gap: 10px;
@@ -1527,6 +1529,35 @@ figcaption span + span {
   flex-wrap: wrap;
   margin: 0;
 }
+#installPicker {
+  width: min(92vw, 550px);
+}
+.platforms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: clamp(16px, 4vw, 28px);
+}
+.platforms p {
+  color: var(--ice);
+  margin-bottom: 8px;
+}
+.platforms p,
+.platforms a:first-of-type {
+  grid-column: 1 / -1;
+}
+.platforms .btn {
+  padding-inline: 6px;
+  min-height: 48px;
+  letter-spacing: 0.04em;
+  font-size: 0.875rem;
+}
+@media (max-width: 510px) {
+  .platforms {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
 footer {
   border-top: 1px solid #232c3c;
   background: #050710;
@@ -1934,7 +1965,7 @@ input[type='range'] {
   .menu #bar:after {
     content: '';
     position: fixed;
-    inset: calc(var(--bar) + 352px) 0 auto;
+    inset: calc(var(--bar) + 340px) 0 auto;
     height: 100vh;
     background: #040811be;
     z-index: -1;
@@ -2552,6 +2583,18 @@ input[type='range'] {
   }
   .filter input {
     min-width: 0;
+  }
+}
+@media (max-width: 465px) {
+  .tools .soundSwitch {
+    display: none;
+  }
+  .tools .pressBtn {
+    min-height: 42px;
+    padding-inline: clamp(7px, 2.4vw, 11px);
+  }
+  .bar-wrap .brand {
+    width: min(30vw, 127px);
   }
 }
 @media (max-width: 380px) {
