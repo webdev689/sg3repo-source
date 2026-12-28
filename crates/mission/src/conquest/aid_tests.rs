@@ -23,6 +23,7 @@ const NONE: Held = Held {
     interact: false,
     brake: false,
     mend: false,
+    orbitals: false,
 };
 const USE: Held = Held { interact: true, ..NONE };
 /// A corner of the ground with no post and nobody near it.

@@ -105,7 +105,23 @@ fn none_comes_down_in_a_cut_it_cannot_drive_out_of() {
         let side = |x: f64| (0, [x, LEVEL, (60. + north) / 2.], [2., 6., 60. - north], 0.);
         [side(-wide / 2. - 1.), side(wide / 2. + 1.)]
     };
-    let taken = |solids: &[Solid], piece| call(&mut deployed(solids, [piece, 2, 3, 4]), piece);
+    let taken = |solids: &[Solid], piece| {
+        let mut rig = deployed(solids, [piece, 2, 3, 4]);
+        rig.act(&Act::Call { piece });
+        rig.tick(IDLE);
+        assert_eq!(rig.run.support.selected, piece);
+        rig.command(Command::Ordnance);
+        assert_eq!(rig.run.support.selected, 0, "the release returns the hand even when the landing fails");
+        if rig.run.ordnance == Ordnance::Inbound {
+            return true;
+        }
+        assert!(rig.run.support.flight.is_none());
+        wait(&mut rig, 0.4);
+        assert_eq!(rig.run.action, mission::parts::Action::Idle);
+        rig.act(&Act::Call { piece });
+        assert_eq!(rig.run.support.selected, piece, "the rejected call is still available");
+        false
+    };
     // It fits, and that was once enough: a tank stood in six metres of rock with nowhere to turn.
     assert!(!taken(&cut(5., -60.), MEERKAT_CANNON), "no wider than itself");
     assert!(!taken(&cut(6., -60.), MEERKAT_CANNON), "it could roll, and never turn");
@@ -343,6 +359,7 @@ fn it_goes_through_a_crowd_and_what_bites_it_bites_the_hull() {
     hold(&mut rig, AHEAD, 3.);
     let left = |rig: &Rig| rig.run.host.iter().filter(|foe| crowd.contains(&foe.id) && foe.hp > 0.).count();
     assert!(left(&rig) < 3 && !at(&rig, "crush").is_empty(), "{}", left(&rig));
+    assert!(car(&rig).hp < start.hp, "a collision takes hull before any bite");
     hold(&mut rig, Held { brake: true, ..IDLE }, 2.);
     let (hull, me) = (car(&rig).hp, rig.run.player.hp);
     let place = car(&rig);
@@ -721,5 +738,25 @@ fn a_creature_comes_round_a_parked_hull_to_whoever_is_behind_it() {
                 assert!(struck, "{kind:?} from {from:?} of a {:?} never got to {to:?}", hull.frame);
             }
         }
+    }
+}
+
+#[test]
+fn a_surrounded_vehicle_loses_hull_to_multiple_flanks_without_hurting_the_driver() {
+    for piece in [PANTHER, MEERKAT_CANNON, MASTIFF] {
+        let mut rig = seated(piece);
+        let hull = car(&rig);
+        let [half, _, long] = hull.frame.size();
+        let me = rig.run.player.hp;
+        for sign in [-1., 1.] {
+            for offset in [-0.9, 0.9] {
+                creature(&mut rig, Kind::Husk, hull.x + sign * (half + 0.65), hull.z + offset);
+                creature(&mut rig, Kind::Skitter, hull.x + offset, hull.z + sign * (long + 0.65));
+            }
+        }
+        wait(&mut rig, 3.);
+        let lost = hull.hp - car(&rig).hp;
+        assert!(lost > hull.hp * 0.1 && lost < hull.hp * 0.85, "{piece}: {lost} in 3 seconds");
+        assert_eq!(rig.run.player.hp, me);
     }
 }

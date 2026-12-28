@@ -4,6 +4,7 @@ status: live
 code:
   - client/src/page/score.ts
   - client/src/page/scoreTables.ts
+  - client/src/page/shotTiming.test.ts
   - client/src/page/scoreMixer.ts
   - client/src/page/audioBank.ts
   - client/src/page/passage.ts
@@ -104,6 +105,13 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   from the body the same way (`game/fallTrack.ts`). Another commander's gun is heard whole as far off as any rifle, and
   their steps, boosts and blade from where they stand, by their own pose and in their own gun's make
   (`game/bodySound.ts`). What anyone else does stops no reload.
+- **A fitted gun in the player's hands** sends each shot with its mission time. The page uses the gap between
+  shots even when two reach it together. It delays the next attack at most 40 ms and recovers a quarter of
+  that delay per round. Under the 26-voice limit the first 50 ms have priority over routine impacts, then
+  the tail gives way normally. A take still loading can use another ready take of the same shot. Each squad
+  slot has a separate clock, so two commanders firing the same model together are heard from both places.
+  Pause drops scheduled attacks that have yet to start. Leaving the mission also clears pending downloads
+  from the firing clock. A wrist handoff cancels an unheard reload even if its recording is still loading.
 - **A motor**, the ground under it and the Axis overhead are heard for as long as they last ([[Vehicles]]).
 - **Seventeen contact sounds** follow the wreck, ducts and door. The v3 mix has no takes for them: fifteen are the
   owner's Freesound picks, and the wire's snap and the nest's rustle come from the v15 studio (`studio/index`).

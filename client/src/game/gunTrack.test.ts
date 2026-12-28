@@ -20,6 +20,7 @@ import { missionFrom } from '../rules/mission.ts';
 import { OPTIONS } from './deploymentForTests.ts';
 import { alone, askedMission, groundOf } from './deployment.ts';
 import { GunTrack } from './gunTrack.ts';
+import { runAt, shellAt } from './shellForTests.ts';
 
 /** Every gun there is to fit, in each cadence it comes in. */
 const fits: ArmoryChoice[] = (Object.keys(FOUNDRY_MODELS) as Foundry[]).flatMap((foundry) =>
@@ -81,4 +82,20 @@ test('the page is told once of each gun that comes into play: its own, the squad
   assert.ok(brought.length === 12 && brought.every((name) => name.startsWith('lobber.')));
   const burns = told({ squad: { mates: [{ gun: 'Flamethrower', armory: claret }] } });
   assert.ok(burns.length === 10 && burns.every((name) => name.startsWith('flame.')));
+});
+
+test('local rounds reach the mixer with their own mission times even in a shared draw', () => {
+  const { shell, score, clear } = shellAt('search');
+  clear();
+  const shot = { kind: 'fx', name: 'fireSentry0', voice: 'fireSentry0', pan: 0 } as const;
+  shell.stepped(runAt('search', { t: 8 }), [shot]);
+  shell.stepped(runAt('search', { t: 8.08 }), [shot, { ...shot, at: [2, 1] }]);
+  assert.deepEqual(
+    score.filter((command) => command.kind === 'fx' && command.voice === shot.voice),
+    [
+      { kind: 'fx', voice: shot.voice, pan: 0, shot: 8 },
+      { kind: 'fx', voice: shot.voice, pan: 0, shot: 8.08 },
+      { kind: 'fx', voice: shot.voice, pan: 0, at: [2, 1], shot: { time: 8.08, slot: null } },
+    ],
+  );
 });

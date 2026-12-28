@@ -270,7 +270,7 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly t: number;
   readonly age: number;
   readonly act: number;
-  readonly action: 'idle' | 'fire' | 'reload' | 'equip' | 'throw' | 'frag' | 'fill';
+  readonly action: 'idle' | 'fire' | 'reload' | 'equip' | 'throw' | 'frag' | 'fill' | 'orbitals';
   readonly paused: boolean;
   readonly dead: boolean;
   readonly ammo: Readonly<Partial<Record<Gun, number>>>;

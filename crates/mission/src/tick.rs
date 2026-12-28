@@ -86,7 +86,7 @@ impl Run {
             return;
         }
         self.end_shocks();
-        self.hold_beacon();
+        self.hold_beacon(held.orbitals);
         self.reloading(true);
         if !self.fight(dt, prev, held) {
             return;
@@ -239,7 +239,6 @@ impl Run {
         let assisted = hauling && self.braced_at([me.x, me.motion.height, me.z]);
         let laden =
             self.soldier.carrying(if hauling { crate::squad::LADEN } else { CARRY }) * if assisted { 1.25 } else { 1. };
-        let interval = self.gun.map_or(f64::NAN, |gun| self.arms(gun).interval);
         let me = &mut self.player;
         me.stam = clamp(me.stam + dt * breath, 0.0, most);
         if me.stam < 1.0 {
@@ -251,13 +250,11 @@ impl Run {
         let ran = core::mem::replace(&mut self.sprint, run);
         self.stand(dt, mag > 0., aiming, ran);
         let raise = 17.0 / self.aim_time();
-        let steady = self.action == Action::Fire && self.act < interval;
-        if !steady || matches!(self.gun, Some(Gun::Flamethrower | Gun::Lobber)) {
-            let busy = !matches!(self.action, Action::Idle | Action::Fire) || self.handling();
-            let raised =
-                if aiming && self.gun.is_some() && !busy && !self.player.motion.climbing() { 1.0 } else { 0.0 };
-            self.aim = mix(self.aim, raised, 1.0 - libm::exp(-dt * raise));
-        }
+        // A shot samples the aim at ignition. Its recovery and the next round's deadline must never
+        // stop the sights, including during a burst or while the trigger is held across a reversal.
+        let busy = !matches!(self.action, Action::Idle | Action::Fire) || self.handling();
+        let raised = if aiming && self.gun.is_some() && !busy && !self.player.motion.climbing() { 1.0 } else { 0.0 };
+        self.aim = mix(self.aim, raised, 1.0 - libm::exp(-dt * raise));
         let burdened = self.heavy_firing();
         let roots = if ground && matches!(self.operation.as_deref(), Some(crate::operation::Operation::Expedition(_))) {
             self.root_drag([self.player.x, self.player.motion.height, self.player.z])

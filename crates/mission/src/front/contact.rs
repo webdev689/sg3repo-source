@@ -16,6 +16,11 @@ pub(super) struct Contact {
 }
 
 impl Front {
+    /// A strike committed to field troops is independent of the squad prey a creature tracks.
+    pub(crate) fn engaging(&self, foe: u32) -> bool {
+        self.contacts.iter().any(|contact| contact.foe == foe)
+    }
+
     pub(crate) fn line(&self) -> impl Iterator<Item = &Enemy> {
         self.friends.iter().filter(|soldier| live(soldier))
     }

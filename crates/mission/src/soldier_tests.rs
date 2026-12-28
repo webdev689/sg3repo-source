@@ -212,6 +212,7 @@ const SPRINT: Held = Held {
     interact: false,
     brake: false,
     mend: false,
+    orbitals: false,
 };
 
 #[test]

@@ -1,5 +1,6 @@
 // What the player is told of a mission to hold a place: its clock, the machine and the gates, where to go, and what
 // use does here.
+import type { MotorState } from '../../rules/vehicles.ts';
 import type { HoldGate, HoldState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { C } from '../arms/painter.ts';
@@ -10,8 +11,8 @@ import type { Orders } from './watchOrders.ts';
 import { clock, far, pin, stop, wayHint, wayOrders, wayStrip, type Place, type Prompt } from './wayHud.ts';
 
 /** What of a run is read here: the page's own, or the rules' as it comes. */
-type Holding = { readonly p: Place; readonly hold?: HoldState | undefined };
-type Held = { readonly p: Place; readonly hold: HoldState };
+type Holding = Pick<MotorState, 'ride'> & { readonly p: Place; readonly hold?: HoldState | undefined };
+type Held = Holding & { readonly hold: HoldState };
 
 /** Seconds a gate a wave was called at stays marked. */
 const marked = 12;
@@ -102,7 +103,7 @@ export function holdOrders(run: Holding, use: string): Orders {
     return [
       'Set up',
       [...open.slice(0, 1).map((gate) => stop(run, gate, gate.inner ? 'Inner gate' : 'Outer gate', 'Open')), machine],
-      `${use}   Hold at a gate to shut it`,
+      run.ride ? 'Get out to shut a gate.' : `${use}   Hold at a gate to shut it`,
       found || 'Gates stop enemies, not shots.',
     ];
   return [

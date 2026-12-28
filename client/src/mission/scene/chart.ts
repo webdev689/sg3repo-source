@@ -13,6 +13,10 @@ import { projection, type Wrist } from '../wrist.ts';
 import { rect, text, white, ice, gold, red } from './draw.ts';
 import { ctx, field, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { wristActor } from './wristArt.ts';
+import { frameName } from '../../rules/vehicles.ts';
+import { withGear } from '../mount.ts';
+import { worn } from '../vehicles/vehicle.ts';
+import { vehiclePlan } from './calledHud.ts';
 import { handsOf } from '../squad.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
 import { wayOut } from './strikeCue.ts';
@@ -335,22 +339,27 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     promptArrow(ctx, px + Math.sin(bearing) * 17, py - Math.cos(bearing) * 17, bearing, left <= 3 ? red : gold);
   }
   ctx.restore();
+  const car = run.ride && run.vehicles?.find(({ id }) => id === run.ride?.id);
+  const vehicle = car && withGear(car, run.conquest);
   if (w.zoom) {
-    // The position readout carries the native third-person pose. The arrow stays
-    // at the measured position and faces the same heading on either scale.
-    const cell = wristActor(w.progress, w.clock, w.tap, !w.raised);
+    // Keep the same heading on either scale. A seat uses the dashboard's own diagram.
     ctx.save();
     rect(60, 74, 82, 222, '#0b2132e0');
     rect(141, 74, 0.7, 222, '#7ef9f18e');
     ctx.globalAlpha *= 0.94;
-    ctx.drawImage(cell, 9, 8, 72, 69, 53, 111, 86, 82);
+    if (vehicle) {
+      if (vehicle.roam) vehiclePlan(101, 140, { ...vehicle, roam: vehicle.roam });
+    } else if (!run.ride) {
+      const cell = wristActor(w.progress, w.clock, w.tap, !w.raised);
+      ctx.drawImage(cell, 9, 8, 72, 69, 53, 111, 86, 82);
+    }
     ctx.restore();
     const storey = shift ? { floor: tier(shift, p.z), count: floors(shift), stairs: false } : landing;
     if (storey) {
       text(storey.stairs ? 'STAIRS' : 'FLOOR', 101, 245, 9, glow, 'center', 'Space');
       text(storey.floor + ' / ' + storey.count, 101, 259, 12, white, 'center');
     }
-    text('YOU', 101, 208, 11, glow, 'center', 'Space');
+    text(car ? frameName[car.frame].toUpperCase() : 'YOU', 101, 208, 11, glow, 'center', 'Space');
     text(String(heading(p.yaw)).padStart(3, '0') + '°', 101, 228, 13, white, 'center', 'Space');
   }
 
@@ -377,6 +386,13 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
   ctx.fillStyle = glow;
   ctx.fill();
   ctx.restore();
+  // Keep the live hull visible even on the overview. The legend below stays free for strike warnings.
+  if (vehicle && !shift) {
+    const hull = Math.round(100 * (1 - worn(vehicle)));
+    const hit = (vehicle.roam?.shows ?? 0) > 0;
+    const label = (hit ? 'HIT   ' : '') + 'HULL ' + hull + '%';
+    text(label, 371, 43, 10.5, hit || hull < 50 ? red : paper, 'right');
+  }
   ctx.save();
   ctx.translate(0, 24);
   const legend = phase

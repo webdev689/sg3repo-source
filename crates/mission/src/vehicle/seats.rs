@@ -125,7 +125,7 @@ impl Run {
         let near = self
             .vehicles
             .iter()
-            .filter(|car| !car.hostile && car.alive() && car.running && car.gap(me.x, me.z) < BOARDS);
+            .filter(|car| !car.hostile && car.intact() && car.running && car.gap(me.x, me.z) < BOARDS);
         let left = |id: u32| matches!(self.operation.as_deref(), Some(Operation::Conquest(fight)) if fight.left(id));
         near.filter(|car| car.stands_by() && !left(car.id))
             .filter(|car| car.boarding_path(self, me))
@@ -135,7 +135,7 @@ impl Run {
     /// What E would do here, where the mission has nothing for it.
     fn door(&self) -> Option<Door> {
         if self.riding() {
-            return Some(Door::Out);
+            return self.vehicle(self.gunner?.car)?.intact().then_some(Door::Out);
         }
         let car = self.boardable()?;
         let chairs = [Chair::Wheel, Chair::Gun, Chair::Left, Chair::Right];
@@ -181,8 +181,7 @@ impl Run {
                     && let Some(car) = self.car(seat.car)
                     && car.frame == Frame::Mastiff
                     && car.running
-                    && car.alive()
-                    && car.hp > 0.
+                    && car.intact()
                     && let Some(roam) = &mut car.roam
                 {
                     roam.ask_boost();
@@ -235,6 +234,9 @@ impl Run {
         let Some((gunner, car)) = self.gunner.and_then(|gunner| Some((gunner, *self.vehicle(gunner.car)?))) else {
             return;
         };
+        if !car.intact() {
+            return;
+        }
         if car.frame == Frame::Mastiff && !car.stands_by() {
             return self.advise("Wait for the Mastiff to settle");
         }
@@ -258,7 +260,7 @@ impl Run {
     /// A tick in a called vehicle, in place of all that a soldier on foot does.
     pub(super) fn rides(&mut self, held: &Held, dt: f64) {
         let Some(mut gunner) = self.gunner else { return };
-        let Some(car) = self.vehicle(gunner.car).filter(|car| car.alive()).copied() else { return };
+        let Some(car) = self.vehicle(gunner.car).filter(|car| car.intact()).copied() else { return };
         let guns = gunner.chair.guns(&car);
         (self.sprint, self.action) = (false, Action::Idle);
         self.aim = mix(self.aim, if held.aim && guns { 1. } else { 0. }, 1. - libm::exp(-dt * 9.));
@@ -266,7 +268,7 @@ impl Run {
             self.drives(&mut gunner.view, &car, held, dt);
         }
         // What it ran into may have been its end.
-        let Some(car) = self.vehicle(gunner.car).copied() else { return };
+        let Some(car) = self.vehicle(gunner.car).filter(|car| car.intact()).copied() else { return };
         self.sit(&car);
         self.look_from(&mut gunner, &car, held, dt);
         if guns {
@@ -292,7 +294,7 @@ impl Run {
         };
         let sprint = held.sprint && (!walker || (!brake && push > 0.));
         self.roams(car.id, Controls { throttle, steer, brake }, sprint, dt);
-        let Some(car) = self.car(car.id) else { return };
+        let Some(car) = self.car(car.id).filter(|car| car.intact()) else { return };
         let still = car.roam.is_some_and(|roam| roam.settled(car, 0.24));
         let pace = if walker { hypot(&[car.motion.speed, car.motion.slip]) } else { car.motion.speed.abs() };
         view.stuck = if push > 0.3 && pace < 0.4 && !(walker && brake) {
@@ -380,7 +382,7 @@ impl Run {
             let (far, met) = self.meets(&car, start, line, if roof { CARRIES } else { LOOKS });
             gunner.sights.target = along(start, line, far);
             gunner.sights.marked = match met {
-                Met::Hull(id) => self.vehicle(id).filter(|car| car.hostile && car.alive()).map(|car| car.id),
+                Met::Hull(id) => self.vehicle(id).filter(|car| car.hostile && car.intact()).map(|car| car.id),
                 Met::Soldier(index) => Some(self.host[index].id),
                 _ if self.options.assist => self.near_middle(eye, line).map(|(id, middle)| {
                     gunner.sights.target = middle;
@@ -422,7 +424,7 @@ impl Run {
     /// Puts a vehicle that lies on its side, or is wedged, back on its wheels.
     fn recover_vehicle(&mut self) {
         let Some(gunner) = self.gunner else { return };
-        let Some(car) = self.vehicle(gunner.car).filter(|car| car.alive()).copied() else { return };
+        let Some(car) = self.vehicle(gunner.car).filter(|car| car.intact()).copied() else { return };
         if car.frame == Frame::Mastiff && !car.stands_by() {
             return;
         }
@@ -461,10 +463,24 @@ impl Run {
             return;
         }
         let Some(car) = self.rides_in().and_then(|id| self.vehicle(id)).copied() else { return };
-        if car.roam.is_some() && car.alive() {
-            let eased = if self.options.story { 0.45 } else { 1. };
-            self.batter_hull(car.id, amount * super::driver::plate(&car) * eased, [x, z], false);
+        if car.roam.is_some() && car.intact() {
+            let eased = if self.hull_story(&car) { 0.45 } else { 1. };
+            // Lattice attacks hit the hull directly, just as they do against a field crew.
+            // The cabin's protection still applies to fire aimed at its riders.
+            let share = if matches!(cause, Cause::Claws | Cause::Beam) { 1. } else { super::driver::plate(&car) };
+            self.batter_hull(car.id, amount * share * eased, [x, z], false);
         }
+    }
+
+    /// One difficulty per hull. A different passenger standing in for the player
+    /// must not change either the swarm cap or the damage of the same impact.
+    pub(crate) fn hull_story(&self, car: &Vehicle) -> bool {
+        let caller = car.roam.map_or(0, |roam| roam.by);
+        self.squad
+            .iter()
+            .flat_map(|squad| squad.commanders())
+            .find(|own| own.seat == caller)
+            .map_or(self.options.story, |own| own.options.story)
     }
 
     /// Where a creature finds whoever is in a called vehicle: at the side of the hull nearest it, on its own level.

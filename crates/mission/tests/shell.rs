@@ -313,6 +313,7 @@ fn a_paused_or_fallen_run_stands_still_through_every_tick_whatever_it_holds() {
         interact: true,
         brake: true,
         mend: true,
+        orbitals: true,
     };
     for fallen in [false, true] {
         // Paused first, then unpaused and down.

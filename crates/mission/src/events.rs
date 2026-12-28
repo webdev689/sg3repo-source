@@ -329,6 +329,8 @@ pub struct Held {
     pub interact: bool,
     pub brake: bool,
     pub mend: bool,
+    /// The orbital list is open before any piece has been chosen.
+    pub orbitals: bool,
 }
 
 /// A tick's input: the controls held, the look the mouse or a finger left the player at, and what it applies first.
@@ -340,7 +342,7 @@ pub struct Input {
 }
 
 impl Input {
-    /// Input in `json` is `{x, z, turn, tilt, sprint, aim, fire, interact, brake, mend, look: [yaw, pitch],
+    /// Input in `json` is `{x, z, turn, tilt, sprint, aim, fire, interact, brake, mend, orbitals, look: [yaw, pitch],
     /// acts: [...]}`, every field optional and each act as `act` reads it. A number that is not finite reads as 0;
     /// anything else unknown is refused whole.
     #[must_use]
@@ -363,6 +365,7 @@ impl Input {
             interact: flag("interact")?,
             brake: flag("brake")?,
             mend: flag("mend")?,
+            orbitals: flag("orbitals")?,
         };
         let look = match json.get("look") {
             None | Some(Value::Null) => None,

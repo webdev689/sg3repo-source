@@ -382,7 +382,7 @@ impl Run {
     /// vehicle as it is once a round has left it, if one did.
     pub(crate) fn pull(&mut self, id: u32) -> Option<Vehicle> {
         let now = self.t;
-        let car = self.car(id)?;
+        let car = self.car(id).filter(|car| car.intact())?;
         if car.rounds()[0] == 0 {
             if car.turret.wait <= 0. {
                 car.turret.wait = CLICKS;

@@ -79,6 +79,9 @@ export interface BlurbLine {
 /** A point on the ground, [x, z], metres. */
 export type Spot = readonly [x: number, z: number];
 
+/** A shot on the mission clock. A spatial report carries its squad slot when available. */
+export type ShotTime = number | { readonly time: number; readonly slot: number | null };
+
 /** Where the player hears from: their feet, and the way they look. */
 export interface Ear {
   readonly x: number;
@@ -110,6 +113,7 @@ export type ScoreCommand =
       readonly pan: number;
       readonly gain?: number;
       readonly at?: Spot;
+      readonly shot?: ShotTime;
       /** How many times its own speed. A gun's reload comes sooner or later by it, and is not pitched. */
       readonly rate?: number;
     }

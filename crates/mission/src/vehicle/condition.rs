@@ -101,15 +101,20 @@ impl Condition {
         self.mark(if front > 0.5 { 0 } else { 2 }, cost);
     }
 
-    /// Fire from across and ahead of it took this share of the hull.
-    pub(crate) fn shot(&mut self, [across, ahead]: [f64; 2], frame: Frame, share: f64) {
+    /// Which face an attacker can reach, in the same order as the damage indicators.
+    pub(crate) fn face([across, ahead]: [f64; 2], frame: Frame) -> usize {
         let [long, wide, ..] = reach(frame);
-        let side = match (ahead.abs() / long > across.abs() / wide, ahead > 0., across > 0.) {
+        match (ahead.abs() / long > across.abs() / wide, ahead > 0., across > 0.) {
             (true, true, _) => 0,
             (true, false, _) => 2,
             (false, _, true) => 1,
             (false, _, false) => 3,
-        };
+        }
+    }
+
+    /// Fire from across and ahead of it took this share of the hull.
+    pub(crate) fn shot(&mut self, at: [f64; 2], frame: Frame, share: f64) {
+        let side = Self::face(at, frame);
         self.sides[side] += share * 2.;
         self.mark(side, 0.);
     }

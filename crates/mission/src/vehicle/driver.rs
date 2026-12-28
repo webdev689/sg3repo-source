@@ -8,7 +8,7 @@ use super::{Frame, Vehicle};
 use crate::casualty::Blast as Source;
 use crate::destruction::collapse::RAM;
 use crate::land::Land;
-use crate::maths::{angle, hypot, max, min};
+use crate::maths::{angle, hypot, max, min, unit};
 use crate::ordnance::blast::{girth, mass};
 use crate::run::Run;
 use crate::tables::Kind;
@@ -63,8 +63,12 @@ impl Vehicle {
 impl Run {
     /// Moves a vehicle on, in two steps as its trial did.
     pub(crate) fn roams(&mut self, id: u32, controls: Controls, hand: bool, dt: f64) {
+        // Once wrecked, a falling shell still has to settle on its springs.
+        if self.vehicle(id).is_some_and(|car| car.alive() && !car.intact()) {
+            return;
+        }
         self.roll_hull(id, controls, hand, dt, None);
-        if let Some(car) = self.vehicle(id).filter(|car| car.alive()).copied() {
+        if let Some(car) = self.vehicle(id).copied() {
             self.runs_down(car);
         }
     }
@@ -146,21 +150,45 @@ impl Run {
 
     /// Whoever is under a hull goes to the side of it, and at speed a creature goes under it.
     pub(crate) fn runs_down(&mut self, car: Vehicle) {
+        if !car.intact() {
+            return;
+        }
         let Some(land) = self.land.take() else { return };
         let (sin, cos) = (libm::sin(car.yaw), libm::cos(car.yaw));
         let (ahead, side) = (car.motion.speed, car.motion.slip);
         let way = [sin * ahead + cos * side, sin * side - cos * ahead];
         let (pace, mut slowed) = (car.pace(), 0.);
+        // Breaking through crystalline bodies costs hull as well as speed. Sum this tick's
+        // contacts before moving them aside, so one pile-up gives one directional hit.
+        let mut load = 0.;
+        let mut contact = [0.; 2];
         let mut struck = alloc::vec::Vec::new();
         for (index, foe) in self.host.iter_mut().enumerate() {
             let there = foe.hp > 0. && foe.t >= 0. && foe.ordeal.gone.is_none() && !foe.phased();
-            let level = (foe.lift + foe.ordeal.up() - car.y).abs() < 1.6;
-            if !there || !level || matches!(foe.kind, Kind::Bulwark) || !car.covers(foe.x, foe.z, girth(foe.kind)) {
+            let overlaps = || {
+                let feet = foe.lift + foe.ordeal.up();
+                let sill = car.sill([foe.x, foe.z]);
+                feet + foe.size() > sill && feet < sill + car.frame.size()[1]
+            };
+            if !there || matches!(foe.kind, Kind::Bulwark) || !car.covers(foe.x, foe.z, girth(foe.kind)) || !overlaps()
+            {
+                if foe.crushed_by == Some(car.id) {
+                    foe.crushed_by = None;
+                }
                 continue;
             }
-            if pace > RUNS_DOWN && foe.hurt <= 0. {
+            // The damage flash also belongs to bullets and burns. Only a prior
+            // ram by this hull can suppress a second hit during the same contact.
+            if pace > RUNS_DOWN && foe.crushed_by != Some(car.id) {
+                foe.crushed_by = Some(car.id);
                 struck.push(index);
                 slowed += COSTS;
+                if foe.kind != Kind::Soldier {
+                    let weight = mass(foe.kind) * foe.rank.might();
+                    load += weight;
+                    contact[0] += foe.x * weight;
+                    contact[1] += foe.z * weight;
+                }
             }
             if foe.kind != Kind::Nest
                 && let Some([x, z]) = car.beside(&land, foe.x, foe.z, girth(foe.kind))
@@ -173,6 +201,11 @@ impl Run {
         self.with_operation(|operation, run| operation.gives_way(run, &car));
         if struck.is_empty() {
             return;
+        }
+        if load > 0. {
+            let impact = 5. + 3. * unit((pace - RUNS_DOWN) / 9.);
+            let eased = if self.hull_story(&car) { 0.45 } else { 1. };
+            self.batter_hull(car.id, load * impact * eased, contact.map(|axis| axis / load), false);
         }
         let kept = max(0., 1. - slowed / pace);
         if let Some(car) = self.car(car.id) {

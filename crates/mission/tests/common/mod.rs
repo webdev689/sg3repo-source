@@ -169,6 +169,7 @@ pub const IDLE: Held = Held {
     interact: false,
     brake: false,
     mend: false,
+    orbitals: false,
 };
 
 pub const FIRE: Held = Held { fire: true, ..IDLE };

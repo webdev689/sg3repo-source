@@ -81,6 +81,9 @@ export const soundOf = (name: string): Sound =>
 /** Whether the recording `id` is one of a gun's, fetched only once such a gun is in play (`game/gunTrack.ts`). */
 export const ofGun = (id: string): boolean => id.startsWith('guns/');
 
+/** A fitted gun's single discharge. Only a local discharge owns the player's firing clock. */
+export const gunReport = (name: string) => name.startsWith('fire') && !!SOUNDS[name]?.recording?.startsWith('guns/');
+
 /** A sound inside a recorder's or a radio's line, as its script asks for it. */
 export interface Recorded {
   /** A `dialogue.` pick plays whole, at its own level. Any other is a short edit of the game's own sound. */

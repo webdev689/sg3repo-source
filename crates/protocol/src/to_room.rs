@@ -117,6 +117,7 @@ fn tick_of(held: &Held) -> mission::Input {
         interact: flags.contains(Flags::Interact),
         brake: flags.contains(Flags::Brake),
         mend: flags.contains(Flags::Mend),
+        orbitals: flags.contains(Flags::Orbitals),
     };
     mission::Input { held: moved, look, acts: Vec::new() }
 }

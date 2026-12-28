@@ -35,7 +35,7 @@ import { clearPickups } from './pickups.ts';
 import { ARMORY } from '../arms/sheets.ts';
 import { ordnanceIcon } from '../arms/ordnanceArt.ts';
 import { drawOrbitals } from './quickOrbitals.ts';
-import { drawGear } from './gear.ts';
+import { drawControls, drawGear, fieldPen, fieldStrip } from './gear.ts';
 import { traversalHud } from './traversal.ts';
 import { strip } from './strip.ts';
 import { foesOf } from './conquestArmour.ts';
@@ -153,8 +153,13 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   if (phase) return rescueHud(phase);
   const mount = mountOf(run);
   if (run.pursuit) return mount && gunned(mount) && rideHud(run.pursuit, mount);
-  if (mount && called(mount)) return calledRide(target);
-  if (mount) return conquestRide(mount, target);
+  const mode = touchMode ? 'touch' : padMode ? 'pad' : 'keys';
+  if (mount) {
+    if (called(mount)) calledRide(target);
+    else conquestRide(mount, target);
+    if (!run.dead) drawControls(ctx, fieldPen(ctx, ARMORY), fieldStrip(run, profile, edge, mode));
+    return;
+  }
   const { step: s, age: t, p } = run;
   const defended = s === 'pad' && relayGuard(run.host);
   // The walkable deck shares Sol Court's controls and Signal plates in HomeRoute.
@@ -178,7 +183,6 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   drawFieldArms(state, orbitalWrist);
   strikeFlash();
   feedback();
-  const mode = touchMode ? 'touch' : padMode ? 'pad' : 'keys';
   drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen, lesson?.light);
   traversalHud();
   if (run.brought) landedNames();

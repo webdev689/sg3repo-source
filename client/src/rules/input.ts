@@ -84,6 +84,8 @@ export interface MissionInput {
   /** At the wheel of a vehicle: its brake, and its repair where it stands. */
   readonly brake?: boolean;
   readonly mend?: boolean;
+  /** Reading the orbital list occupies the gun hand before a beacon is selected. */
+  readonly orbitals?: boolean;
   readonly look?: readonly [number, number];
   readonly acts?: readonly MissionAct[];
 }

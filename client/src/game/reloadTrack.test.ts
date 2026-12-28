@@ -139,3 +139,23 @@ test("another commander's reload is told after where the player hears it from", 
   const told = score.flatMap(({ kind }) => (kind === 'ear' || kind === 'fx' ? [kind] : []));
   assert.deepEqual(told, ['ear', 'fx']);
 });
+
+test('the wrist takes the gun hand immediately, even between ordering a reload and hearing it', () => {
+  for (const action of ['orbitals', 'throw']) {
+    const interrupted = [
+      when(0, {}),
+      when(1, { act: TICK }),
+      when(2, { action }),
+      when(3, { action }),
+      when(17, { action }),
+    ];
+    assert.deepEqual(
+      follow(says(barrage1), interrupted).map((heard) => heard.length),
+      [0, 1, 1, 0, 0],
+    );
+    assert.deepEqual(follow(says(barrage1), interrupted)[2], ['cut']);
+    const dropped = [when(0, {}), when(1, { action }), when(2, {}), when(3, { act: TICK })];
+    assert.deepEqual(follow(says(barrage1), dropped), [[], [], [], []]);
+    assert.deepEqual(follow(says(barrage1), dropped.slice(1)), [[], [], []], 'a same-tick event cannot play later');
+  }
+});

@@ -18,6 +18,7 @@ const USE: Held = Held {
     interact: true,
     brake: false,
     mend: false,
+    orbitals: false,
 };
 const FIRE: Held = Held { fire: true, interact: false, ..USE };
 const FAR: [f64; 2] = [-300., -300.];

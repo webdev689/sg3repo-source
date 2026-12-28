@@ -163,6 +163,7 @@ const USE: Held = Held {
     interact: true,
     brake: false,
     mend: false,
+    orbitals: false,
 };
 
 #[test]

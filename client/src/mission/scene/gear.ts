@@ -22,7 +22,7 @@ type File = Pick<Profile, 'drill' | 'practice' | 'boostPack' | 'haul'>;
 type BladeState = Pick<Run, 'step' | 'gun' | 'action' | 'p' | 'rescue' | 'blade' | 'sprint' | 'squad'>;
 type StripState = BladeState &
   Deployment &
-  Pick<Run, 'age' | 'ordnance' | 'support' | 'frags' | 'grenade' | 'aim' | 'rack'> & {
+  Pick<Run, 'ride' | 'age' | 'ordnance' | 'support' | 'frags' | 'grenade' | 'aim' | 'rack'> & {
     note: { who: string } | null;
   };
 type State = StripState & Pick<Run, 'dead' | 'frag' | 'canFrag' | 'utility' | 'weaponEffects'>;
@@ -151,7 +151,7 @@ export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, or
   const add = (key: string, label: string, tint: string, target: Target = null, off = false) => {
     cells.push({ ...fieldCell(key, label, tint, off), target });
   };
-  if (!orbitalsOpen && bladeCarried(run)) {
+  if (!run.ride && !orbitalsOpen && bladeCarried(run)) {
     // A reload, a throw or a climb dims them where they are: they never leave and come back under a finger.
     const off = !bladeAvailable(run);
     const toggle = touch ? '' : pad ? 'HOLD B' : 'Z';
@@ -166,7 +166,7 @@ export function fieldStrip(run: StripState, file: File, e: Edges, mode: Mode, or
   if (touch) add('', 'CODEX', C.teal, 'm');
   else {
     add(pad ? 'VIEW' : 'M', 'CODEX', C.ice, 'm');
-    const action = movement(run, file);
+    const action = !run.ride && movement(run, file);
     if (action) add(pad ? 'LB' : 'SPACE', action, action === 'BOOST' ? boostTint : C.gold, ' ');
     else if (pauseContext(run, file) === 'deployment') add(pad ? 'START' : 'I', 'STARFARER', C.cloud, 'i');
     else add(pad ? 'START' : 'P', 'PAUSE', C.cloud, 'p');
@@ -313,7 +313,10 @@ export function drawGear(
           : drawItem(ctx, pictures[kind], grade, x, y, 32),
       ),
     );
-  const strip = fieldStrip(run, file, e, mode, orbitalsOpen);
+  drawControls(ctx, p, fieldStrip(run, file, e, mode, orbitalsOpen));
+}
+
+export function drawControls(ctx: OffscreenCanvasRenderingContext2D, p: Painter, strip: ReturnType<typeof fieldStrip>) {
   fieldMotion.draw(
     ctx,
     'controls',

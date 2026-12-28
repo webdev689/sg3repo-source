@@ -3,6 +3,8 @@ type: system
 status: live
 code:
   - crates/mission/src/vehicle.rs
+  - crates/mission/src/fire.rs
+  - crates/mission/src/vehicle/balance_tests.rs
   - crates/mission/src/vehicle/drive.rs
   - crates/mission/src/vehicle/road.rs
   - crates/mission/src/vehicle/turret.rs
@@ -75,6 +77,11 @@ drives are in [[Called Vehicles]].
   a soldier, the beam follows one and is through a Meerkat in seven seconds, and the jet's rounds do little. A grenade
   of the Lobber takes up to 40, a Meerkat grenade up to 28, a shell from its cannon up to 90, and a whole tank
   of the Flamethrower's fuel some 170, about one Panther. No side's fire harms its own.
+- **Aimed shots** check the nearest hull and body, then all the cover and terrain up to that contact. The 60 m
+  length applies to an empty tracer. Longwatch, Rouge, Oracle and Solstice retain their own falloff and the
+  target's armour. Hull damage uses the distance the shot travels to the point of impact, including elevation.
+  The same contact drives the tracer, impact, damage event and hit marker. Wrecks and friendly hulls block
+  a shot without taking damage.
 - **Its sound**: `heldTrack.ts` tells the page each tick which motors run and how hard; `heldSound.ts` plays each for as
   long as it is named, on a loop with no seam. A sound left out fades, so none is ever left running.
 

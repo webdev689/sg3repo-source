@@ -25,6 +25,8 @@ pub enum Action {
     Frag,
     /// Filling an ordnance weapon's spares from the pack.
     Fill,
+    /// The wrist is up, before a beacon is drawn.
+    Orbitals,
 }
 
 impl Action {
@@ -38,6 +40,7 @@ impl Action {
             Self::Throw => "throw",
             Self::Frag => "frag",
             Self::Fill => "fill",
+            Self::Orbitals => "orbitals",
         }
     }
 }
@@ -240,6 +243,10 @@ pub struct Enemy {
     pub age: f64,
     pub hurt: f64,
     pub(crate) field_hit: Option<f64>,
+    /// The occupied hull this strike was committed to, independent of its riders.
+    pub(crate) claw_hull: Option<u32>,
+    /// A hull already bearing down on this creature, until it clears the contact.
+    pub(crate) crushed_by: Option<u32>,
     pub cool: f64,
     /// What it goes for, and the seconds since it last saw a soldier, in a mission with more to go for than one.
     pub after: crate::foes::siege::Quarry,

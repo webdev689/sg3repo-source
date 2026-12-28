@@ -1,6 +1,8 @@
 // The sounds that follow the run's own state, where the rules name no effect for them: each track reads every tick and
 // says what it hears.
-import type { Prefs, ScoreCommand } from '../platform/messages.ts';
+import { mateNear } from '../mission/squad.ts';
+import { gunReport } from '../platform/soundSheet.ts';
+import type { Prefs, ScoreCommand, Spot } from '../platform/messages.ts';
 import type { MissionEvent } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
 import { AirTrack } from './airTrack.ts';
@@ -43,9 +45,14 @@ export class SoundTracks {
     this.send({ kind: 'volume', level, ...Object.fromEntries(set) });
   }
 
-  /** A sound begins at a place in the world: the page is told where the player hears it from as they turn. */
-  open(run: FieldRun): void {
-    this.ear.open(run);
+  // The encounter clock owns Fletcher, including late joins and pauses.
+  effect(run: FieldRun | null, name: string, pan = 0, voice: string | null = name, spot?: Spot): void {
+    if (spot && run) this.ear.open(run);
+    if (!voice || voice === 'strafe') return;
+    const report = gunReport(voice) ? run : null;
+    const slot = report && spot ? mateNear(report, spot, () => true)?.slot : undefined;
+    const shot = report ? { shot: spot ? { time: report.t, slot: slot ?? null } : report.t } : undefined;
+    this.send({ kind: 'fx', voice, pan, ...(spot && { at: spot }), ...shot });
   }
 
   follow(run: FieldRun, steady: boolean, events: readonly MissionEvent[]): void {
