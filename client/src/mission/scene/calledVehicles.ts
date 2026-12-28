@@ -12,9 +12,10 @@ import { cabinReady, insideOf, loadCabin } from '../vehicles/cabin.ts';
 import { JetWash } from '../vehicles/mastiffJets.ts';
 import { Brass } from '../vehicles/mastiffBrass.ts';
 import { readyMastiff } from '../vehicles/mastiffRig.ts';
-import { loadMotors, motors } from '../vehicles/motorPool.ts';
+import { distantMotors, loadMotors, motors } from '../vehicles/motorPool.ts';
 import { drawFall, landing, tracer } from '../vehicles/rounds.ts';
 import { drawVehicle } from '../vehicles/vehicle.ts';
+import { distantArmour } from '../vehicles/vehicleLod.ts';
 import { barrelWake, battleView, hullWake } from './conquestEffects.ts';
 import { gold, groundLabel, rect, red, text, white } from './draw.ts';
 import { ctx, edge, g, near, prefs, run } from './frame.ts';
@@ -163,6 +164,7 @@ export function drawCalled() {
     const crew = run.conquest?.armour.crews.find(({ id }) => id === car.id),
       section = run.front?.crews.find(({ id }) => id === car.id);
     const mount = drawVehicle(g, car, t, steady, soil, crew ?? section, {
+      ...((crew || section) && distantArmour(g, car, ride?.id) && distantMotors),
       foe: crew ? crew.side === 'theirs' : !!car.hostile,
       lid: lidOf(car.id, since),
       sight,
@@ -177,7 +179,7 @@ export function drawCalled() {
     if (car.frame === 'mastiff' && car.running && near(car.x, car.z) < 80) wash.note(car, t);
     if (car.wrecked !== null || car.turret.fired === null) continue;
     if (car.roam.arms === 'roof') roofShot(car, mount, steady, section?.pad === null ? section.tracer : undefined);
-    if (!steady && t - car.turret.fired < 0.05) g.light(...mount.muzzle, '#ffb863', 0.28, 5);
+    if (!steady && t - car.turret.fired < 0.05) g.light(...mount.muzzle, '#ffb863', 0.28, 5, 'muzzle');
   }
   wash.draw(g, t, soil, steady);
   if (!steady) brass.draw(g, t, soil);

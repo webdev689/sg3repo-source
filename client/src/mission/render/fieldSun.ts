@@ -85,9 +85,7 @@ fn fieldStars(ray:vec3f, time:f32)->vec3f {
   let skyRay=vec3f(c*ray.x+s*ray.y,c*ray.y-s*ray.x,ray.z);
   return (orbStars(skyRay,46.,time)+1.6*orbStars(skyRay.zxy,17.,time))*smoothstep(.03,.46,ray.y);
 }
-fn airColour(packed:f32, fallback:vec3f)->vec3f {
-  let bits=u32(packed);
-  let rgb=vec3f(vec3u(bits>>16u,(bits>>8u)&255u,bits&255u))/200.;
-  return select(fallback,rgb,frame.slope>0.);
+fn airColour(packed:f32)->vec3f {
+  return unpack4x8unorm(u32(packed)).bgr*1.275;
 }
 `;

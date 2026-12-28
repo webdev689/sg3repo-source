@@ -5,7 +5,7 @@ import { sides, type Colony } from './colony.ts';
 import type { City, Gate } from './cityPlan.ts';
 import type { XZ } from './land.ts';
 import { hash, type Level } from './facades.ts';
-import { bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow } from './siteKit.ts';
+import { castConcrete, bone, coal, frame, lamp, orange, rust, signal, steel, trim, yellow } from './siteKit.ts';
 
 export interface WallPart {
   id: string;
@@ -145,7 +145,7 @@ function panel(c: Colony, chain: readonly WallPart[], i: number, health: (i: num
   const left = Math.tan(((chain[i - 1]?.yaw ?? p.yaw) - p.yaw) / 2);
   const right = Math.tan((p.yaw - (chain[i + 1]?.yaw ?? p.yaw)) / 2);
   const edge = (s: number, y: number, v: number) => at(s * (half + (s < 0 ? left : right) * v), y, v);
-  const concrete = tint < 0.22 ? 0x797a70 : tint < 0.51 ? 0x67685e : 0x85867d;
+  const concrete = castConcrete(tint < 0.22 ? 0x797a70 : tint < 0.51 ? 0x67685e : 0x85867d);
   // Cross-section from the foot of the exterior battered skirt to the
   // inner service walkway. Only close a cut face when its neighbour
   // is missing. Intact panels meet without a duplicate internal face.

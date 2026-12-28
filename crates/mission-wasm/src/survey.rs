@@ -57,3 +57,26 @@ pub extern "C" fn survey_motion(x: f64, z: f64, yaw: f64, pitch: f64, buttons: u
         door::hand_over(walk.survey_view().into_bytes())
     })
 }
+
+/// Step only the survey's private deployment. This module has no link to the networked room.
+#[unsafe(no_mangle)]
+pub extern "C" fn survey_fight(x: f64, z: f64, yaw: f64, pitch: f64, fire: u32, ticks: u32) -> u64 {
+    if ![x, z, yaw, pitch].into_iter().all(f64::is_finite) {
+        return 0;
+    }
+    super::with_run(|run| {
+        run.survey_fight(x, z, yaw, pitch, fire != 0, ticks);
+        // The wheels are a parallel stream in the same order as the hulls. Preserve
+        // exact per-side travel when the two tracks turn in opposite directions.
+        let mut wheels = mission::json::Text::default();
+        let mut out = mission::json::Writer::new(&mut wheels);
+        out.open("", "[");
+        for car in &run.vehicles {
+            let drive = &car.motion;
+            out.list("", &[drive.steer, drive.travel[0], drive.travel[1], drive.roll, drive.pitch]);
+        }
+        out.close("]");
+        door::hand_over(format!("[{},{}]", run.survey_snapshot(), wheels.0).into_bytes())
+    })
+    .unwrap_or(0)
+}

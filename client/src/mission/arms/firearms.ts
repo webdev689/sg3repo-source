@@ -1,3 +1,4 @@
+import { fouling, lensWater } from './fieldFinish.ts';
 // The gun in the hand, drawn on the mission worker's existing 2D layer. The room supplies the firing, ammo and reload
 // clocks.
 import { glint } from './bounce.ts';
@@ -26,20 +27,45 @@ function drain(g: Context, texels: readonly (number | null)[], { fill, finish, s
   }
 }
 
-function local(g: Context, v: Firearm, hand: number, f: Firing, light: WeaponState['spill']) {
+function local(
+  g: Context,
+  v: Firearm,
+  hand: number,
+  f: Firing,
+  light: WeaponState['spill'],
+  coat: WeaponState['finish'],
+) {
   const arm = v.hands[hand]!;
   const [dx, dy] = f.shift;
-  function part(tile: Tile | null | undefined, x = 0, y = 0, metal = false) {
+  function part(tile: Tile | null | undefined, x = 0, y = 0, metal = false, handTile = false) {
     if (!tile) return;
     const [u, t, w, h] = active!.at[tile[0]]!;
     g.drawImage(active!.sheet, u, t, w, h, tile[1] + x, tile[2] + y, w, h);
+    // Use the same clipped plate for the lit gun and the arm. Leave sight glass and the muzzle
+    // burst alone. Recoil can reveal the edge of a lower tile beneath the hand.
+    if (coat?.shade && (metal || handTile)) {
+      const cast = light ? Math.max(...light) : 0;
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = '#101b2a';
+      g.globalAlpha = coat.shade * (f.moving ? 0.32 : 1) * (1 - Math.min(0.8, cast * 0.76 + coat.flash));
+      g.fillRect(tile[1] + x, tile[2] + y, w, h);
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = 1;
+    }
+    // The glove and forearm receive the nearby lamp as well. Keep colour off
+    // glass and iron posts by confining it to the bottom third of the hand cel.
+    if (handTile && light && coat && !coat.slight && Math.max(...light) > 0.28) {
+      const depth = Math.floor(h * 0.32);
+      glint(g, light, tile[1] + x, tile[2] + y + h - depth, w, depth);
+    }
+    if (metal && coat) fouling(g, coat, tile[1] + x, tile[2] + y, w, h);
     if (metal && light) glint(g, light, tile[1] + x, tile[2] + y, w, h);
   }
   if (f.reloadCel >= 0) {
     const cel = v.reload[f.frame].cells[f.reloadCel]!;
     part(v.poses[cel], 0, 0, true);
     part(v.optic?.poses[cel]);
-    part(arm.poses[cel]);
+    part(arm.poses[cel], 0, 0, false, true);
     return;
   }
   const side = f.aim ? 1 : 0;
@@ -61,18 +87,29 @@ function local(g: Context, v: Firearm, hand: number, f: Firing, light: WeaponSta
   const pane = f.aim && sight ? active!.reflex.get(sight) : undefined;
   if (!pane || !sight) part(sight, dx, dy);
   else g.drawImage(pane.strip, 0, pane.top, pane.w, pane.h, sight[1] + dx, sight[2] + dy, pane.w, pane.h);
-  part(over, dx, dy);
+  if (f.aim && coat && sight) {
+    if (pane) lensWater(g, coat, pane.x + dx, pane.y + dy, 6, 6);
+    else if (v.glass) lensWater(g, coat, 96 + dx, 54 + dy, v.glass[0] - 2, v.glass[1] - 2);
+  }
+  part(over, dx, dy, false, true);
   return pane;
 }
 
 let plate: Context | undefined;
 
-function paintFirearm(ctx: Context, v: Firearm, hand: number, f: Firing, light: WeaponState['spill']) {
+function paintFirearm(
+  ctx: Context,
+  v: Firearm,
+  hand: number,
+  f: Firing,
+  light: WeaponState['spill'],
+  coat: WeaponState['finish'],
+) {
   if (!plate) plate = new OffscreenCanvas(192, 108).getContext('2d')!;
   const g = plate;
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, 192, 108);
-  const pane = local(g, v, hand, f, light);
+  const pane = local(g, v, hand, f, light, coat);
   // The aimed cel ends at the foot of the screen. Run its last row on down in perspective under a gun the kick lifts.
   const open = f.aim ? -f.shift[1] : 0;
   for (let i = 1; i <= open; i++) g.drawImage(g.canvas, 0, 107 - open, 192, 1, -i, 107 - open + i, 192 + 2 * i, 1);
@@ -87,7 +124,7 @@ export function drawFirearm(ctx: Context, s: WeaponState, hand: number, act: str
   const [x, y] = grip(s);
   ctx.scale(4, 4);
   ctx.translate(x, y + lowered(act, t));
-  paintFirearm(ctx, view, hand, firing(s, view), s.spill);
+  paintFirearm(ctx, view, hand, firing(s, view), s.spill, s.finish);
 }
 
 const fitted = (gun: string | null, armory: WeaponState['armory']) => {

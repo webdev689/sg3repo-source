@@ -164,6 +164,7 @@ export function paveJoin(
   verge: Picture,
   height: Height,
   earth: (x: number, z: number) => Soil,
+  tile: FieldG['tile'] = g.tile.bind(g),
 ) {
   const rim: Point[] = [];
   const soil = ([x, , z]: Point) => earth(x, z);
@@ -173,7 +174,7 @@ export function paveJoin(
     for (let j = 1; j < path.length; j++) {
       const p = path[j - 1]!,
         q = path[j]!;
-      g.tile(verge, p.top, p.bank, q.bank, q.top, [0.037, 0.001, 0.08, 0.017]);
+      tile(verge, p.top, p.bank, q.bank, q.top, [0.037, 0.001, 0.08, 0.017]);
       g.ground(p.bank, p.foot, q.bank, soil(p.bank), soil(p.foot), soil(q.bank));
       g.ground(p.foot, q.foot, q.bank, soil(p.foot), soil(q.foot), soil(q.bank));
     }
@@ -190,11 +191,11 @@ export function paveJoin(
       const j = (i + 1) % rim.length,
         b = outside[j]!;
       const width = Math.min(0.97, 0.025 + Math.hypot(b[0] - a[0], b[2] - a[2]) / 12);
-      g.tile(sheet, a, b, inside[j]!, inside[i]!, [0.02, 0.001, width, 0.017]);
+      tile(sheet, a, b, inside[j]!, inside[i]!, [0.02, 0.001, width, 0.017]);
     });
     outside = inside;
   }
   // The renderer splits a tile on its first diagonal, here the middle radius.
   for (let i = 0; i < outside.length; i += 2)
-    g.tile(sheet, centre, outside[i]!, outside[i + 1]!, outside[(i + 2) % outside.length]!, [0.39, 0.001, 0.61, 0.017]);
+    tile(sheet, centre, outside[i]!, outside[i + 1]!, outside[(i + 2) % outside.length]!, [0.39, 0.001, 0.61, 0.017]);
 }

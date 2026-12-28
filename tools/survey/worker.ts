@@ -1,6 +1,13 @@
+import { GpuTimer } from '../../client/src/gpu/gpuTimer.ts';
+import { setSurfacePass } from '../../client/src/mission/render/roadFilm.ts';
+import { crossing } from './juniperCrossing.ts';
 import { convoyRun } from './convoyRun.ts';
 import { restoreGround, district, type RecordHit } from './journal.ts';
 import type { Journey } from './crossing.ts';
+import { loadConvoy } from './convoy.ts';
+import { blackoutEye, drawBlackout } from './blackout.ts';
+import { actors, exercise, poses } from './fireLine.ts';
+import { FieldPace } from '../../client/src/mission/fieldPace.ts';
 import { readRegion } from '../../client/src/mission/operations/regionCopy.ts';
 // The survey's drawing thread: SG3's own terrain, scene and renderer, and its Rust contacts from the survey's build of
 // the mission's WebAssembly.
@@ -26,6 +33,7 @@ import { movement } from './movement.ts';
 import { panther } from './panther.ts';
 
 interface Stage {
+  timer: GpuTimer | null;
   canvas: OffscreenCanvas;
   engine: WebAssembly.Instance;
   mission: WebAssembly.Module;
@@ -47,7 +55,7 @@ interface Survey {
 interface Order {
   key: string;
   site: Deployment;
-  draw: ReturnType<typeof operationScene>;
+  draw?: ReturnType<typeof operationScene>;
 }
 let stage: Stage | undefined, survey: Survey | undefined, order: Order | undefined;
 let last: number | undefined;
@@ -55,6 +63,12 @@ let guide: ReturnType<typeof convoyRun>;
 // Leave headroom in a 60 Hz frame before spending time on unseen tiles.
 let canPrefetch = false,
   frameId = 0;
+const pace = new FieldPace();
+let drill: ReturnType<typeof exercise> | undefined;
+let runKey = '';
+let battle: ReturnType<typeof crossing> | undefined;
+let gpu = 0,
+  serial = 0;
 
 const tell = (answer: Answer) => postMessage(answer);
 const failure = (error: unknown) => {
@@ -81,6 +95,7 @@ async function atlas(data: string, cells: readonly (readonly [number, number, nu
 
 async function start(ask: Extract<Ask, { type: 'start' }>) {
   const { instance, module } = await WebAssembly.instantiate(bytes(ask.mission), {});
+  if (ask.crossing) postMessage({ type: 'loading', label: 'Connecting to WebGPU' });
   let fallback = false;
   const device = await requestDevice(navigator, (event) => {
     if (event.ask === 'gpu') fallback = event.report.fallback;
@@ -91,6 +106,7 @@ async function start(ask: Extract<Ask, { type: 'start' }>) {
     { length: 24 },
     (_unused, i) => [(i % 8) * 144, Math.floor(i / 8) * 96, 144, 96] as const,
   );
+  if (ask.crossing) postMessage({ type: 'loading', label: 'Loading armour and infantry' });
   const [vehicle, rifle] = await Promise.all([
     panther(ask, bytes),
     fieldRifle(ask.arms, ask.firearms),
@@ -101,9 +117,24 @@ async function start(ask: Extract<Ask, { type: 'start' }>) {
     ),
     atlas(ask.understory, [plantSheet], understory),
     atlas(ask.convoy, headings, panthers),
+    ...(ask.actors && !ask.crossing ? [atlas(ask.actors, poses, actors)] : []),
   ]);
-  const pen = await renderer(device, () => context.getCurrentTexture(), undefined, true);
-  stage = { canvas: ask.canvas, engine: instance, mission: module, device, pen, vehicle, rifle };
+  setSurfacePass(!ask.baseline);
+  const timer = ask.crossing
+    ? GpuTimer.forDevice(device, (ms) => {
+        gpu = ms;
+        serial++;
+      })
+    : null;
+  if (ask.crossing) await loadConvoy(ask, bytes);
+  if (ask.crossing) postMessage({ type: 'loading', label: 'Compiling light and materials' });
+  const pen = await renderer(
+    device,
+    () => context.getCurrentTexture(),
+    () => timer?.writes(),
+    true,
+  );
+  stage = { timer, canvas: ask.canvas, engine: instance, mission: module, device, pen, vehicle, rifle };
   tell({ type: 'ready', fallback });
 }
 
@@ -128,24 +159,58 @@ async function draw(ask: Draw, { canvas, engine, mission, device, pen, vehicle, 
       key,
       generation: ask.generation,
       gaps: [],
-      gapVersion: 0,
+      gapVersion: -1,
       region,
       paint: paintField(region),
       damage: new FieldDamage(region, engine),
     };
     guide = undefined;
     if (ask.history?.length) restoreGround(survey.damage, ask.history);
-    order = undefined;
+    battle = undefined;
+    order = drill = undefined;
     last = undefined;
+    canPrefetch = false;
+    runKey = '';
   }
   const { region, damage, paint } = survey,
     brief = [key, ask.mode, ask.missionSeed].join('_');
   if (order?.key !== brief) {
     const site = deploy(region, ask.mode, ask.missionSeed);
-    order = { key: brief, site, draw: operationScene(site, paint, damage) };
+    order = { key: brief, site };
   }
   const { site } = order,
     below = ask.view === 'gallery';
+  if (ask.crossing) {
+    const tier = ask.tier ?? pace.sample(started);
+    if (!battle) postMessage({ type: 'loading', label: 'Deploying the column' });
+    battle ??= crossing(site, damage, mission, paint);
+    const timer = stage?.timer;
+    timer?.start();
+    const result = battle(ask.crossing, ask, pen, rifle, tier);
+    timer?.finish();
+    const cpu = performance.now() - started;
+    await device.queue.onSubmittedWorkDone();
+    tell({
+      type: 'frame',
+      generation: ask.generation,
+      epoch: ask.epoch,
+      tier,
+      battle: result,
+      elapsed: performance.now() - started,
+      cpu,
+      gpu,
+      serial,
+      cam: result.cam,
+      visibility: pen.cam.atmosphere?.visibility ?? 0,
+      front: result.rain,
+      feedback: '',
+      damage: damage.state,
+      gaps: [],
+      walk: true,
+      ...(ask.crossing.tick % 60 === 0 && { traces: damage.traces.stats() }),
+    });
+    return;
+  }
   let feedback = '';
   if (ask.hit?.kind === 'restore') {
     damage.reset();
@@ -153,9 +218,10 @@ async function draw(ask: Draw, { canvas, engine, mission, device, pen, vehicle, 
     last = undefined;
     feedback = 'Restored';
   }
-  const requested = ask.cam ?? shot(site, ask.view, ask.along);
+  const dark = ask.exercise === 'blackout';
+  const requested = dark ? blackoutEye() : (ask.cam ?? shot(site, ask.view, ask.along));
   let moving: ReturnType<ReturnType<typeof movement>> | undefined;
-  if (ask.walk && ask.cam && !below) {
+  if (ask.walk && !below && ask.exercise !== 'blackout') {
     survey.walk ??= movement(region, damage, engine, mission);
     if (last !== ask.epoch || ask.journey === undefined) guide = undefined;
     if (ask.journey !== undefined) guide ??= convoyRun(region, survey.walk, ask.journey);
@@ -164,57 +230,86 @@ async function draw(ask: Draw, { canvas, engine, mission, device, pen, vehicle, 
       moving = leg.actor;
       journey = leg.info;
     } else moving = survey.walk(requested, last !== ask.epoch, ask.motion, ask.aim && ask.gun, ask.steady, ask);
+    damage.traces.follow(moving.state, ask.fieldTime);
     last = ask.epoch;
     if (moving.notice) feedback = moving.notice;
   } else last = undefined;
   const cam = moving?.cam ?? requested,
     ride = moving && vehicle(ask, moving.state, moving.field),
-    sight = rifle.frame(
-      ask,
-      ride?.cam ?? cam,
-      moving?.motion,
-      ask.cockpit && moving?.state.driving ? moving.state.vehicles?.[0] : undefined,
-    );
-  sight.economy = !!ask.economy;
+    tier = ask.tier ?? pace.sample(started),
+    sight = {
+      ...rifle.frame(
+        dark ? { ...ask, hour: undefined } : ask,
+        ride?.cam ?? cam,
+        moving?.motion,
+        // A staged driving sheet already has the hands on its wheel.
+        ask.cockpit && !vehicle.gripped && moving?.state.driving ? moving.state.vehicles?.[0] : undefined,
+      ),
+      visualTier: tier,
+      economy: !!ask.economy,
+    };
   if (moving?.cam.wake) sight.wake = moving.cam.wake;
   else delete sight.wake;
+  const mode = [brief, ask.epoch, ask.exercise ?? ''].join('/');
+  if (runKey !== mode || ask.hit?.kind === 'restore') {
+    runKey = mode;
+    drill = ask.exercise ? exercise(damage, sight, ask.exercise, ask.fieldTime) : undefined;
+  }
+  const shotAllowed = canShoot(moving?.motion);
+  const also = (g: FieldG) => {
+    moving?.wake(g);
+    ride?.draw(g);
+    if (moving) damage.drive(g, moving.state, ask.steady);
+    drill?.(g, ask.fieldTime, ask.steady);
+    if (ask.hit?.kind === 'shot' && shotAllowed && !ask.steady)
+      g.light(
+        sight.x + Math.sin(sight.yaw) * 0.88,
+        sight.y - 0.19,
+        sight.z - Math.cos(sight.yaw) * 0.88,
+        0xffb75e,
+        0.92,
+        5.1,
+        'player',
+      );
+  };
   if (
     ask.hit &&
     ask.hit.kind !== 'restore' &&
     !below &&
+    !dark &&
     !moving?.motion.driving &&
-    (ask.hit.kind !== 'shot' || canShoot(moving?.motion))
+    (ask.hit.kind !== 'shot' || shotAllowed)
   ) {
     const direction = fieldRay(sight, ask.width, ask.height, ...ask.hit.aim);
     feedback = damage.fire(sight, direction, ask.hit.kind, ask.fieldTime);
     if (feedback !== 'No damage' && feedback !== 'No change')
       edit = { district: key, impact: [sight.x, sight.y, sight.z, ...direction, ask.hit.kind] };
   }
-  const { visibility, front } = forecast(site, sight, ask.time, ask.weather),
-    { draw: paintScene } = order;
+  const { visibility, front } = forecast(site, sight, ask.time, ask.weather);
+  const paintScene = (order.draw ??= operationScene(site, paint, damage));
   const drawn = guard.run(() =>
-    below
-      ? drawGallery(pen, site, sight, ask.time)
-      : paintScene(
-          pen,
-          sight,
-          ask.time,
-          ask.weather,
-          ask.closed,
-          ask.still,
-          ask.fieldTime,
-          ask.steady,
-          (g) => {
-            moving?.wake(g);
-            ride?.draw(g);
-          },
-          canPrefetch,
-          (job) => {
-            warm = job;
-          },
-        ),
+    dark
+      ? drawBlackout(pen, sight, ask.time, ask.steady)
+      : below
+        ? drawGallery(pen, site, sight, ask.time)
+        : paintScene(
+            pen,
+            sight,
+            ask.time,
+            ask.weather,
+            ask.closed,
+            ask.still,
+            ask.fieldTime,
+            ask.steady,
+            also,
+            canPrefetch,
+            (job) => {
+              warm = job;
+            },
+          ),
   );
   if (!drawn) return;
+  rifle.paint(pen, ask);
   // Only a break or restoration can change the map openings. A moving camera cannot.
   if (survey.gapVersion !== damage.version) {
     survey.gapVersion = damage.version;
@@ -228,6 +323,9 @@ async function draw(ask: Draw, { canvas, engine, mission, device, pen, vehicle, 
     edit,
     journey,
     elapsed,
+    generation: ask.generation,
+    tier,
+    ...(ask.exercise && { traces: damage.traces.stats() }),
     motion: moving?.motion,
     cam,
     visibility: ask.economy ? Math.min(405, visibility) : visibility,

@@ -161,6 +161,7 @@ export function fieldControls(hands: Hands, fire: () => void) {
     const visible = find('meter').hasAttribute('hidden');
     show('meter', visible);
     show('record', visible);
+    show('compare', visible);
     if (!visible) {
       timer.cancel();
       show('result', false);
@@ -183,6 +184,14 @@ export function fieldControls(hands: Hands, fire: () => void) {
       walking = walk;
       driving = false;
       pause();
+    },
+    preset(aimed: boolean, driver: boolean) {
+      gun = true;
+      if (driver) {
+        cockpit = true;
+        hands.action('vehicle');
+      }
+      sight(aimed);
     },
     key(key: string) {
       if (key === 'p') perf();
@@ -233,7 +242,8 @@ export function fieldControls(hands: Hands, fire: () => void) {
             Math.round(meter.worker) +
             ' ms worker · ' +
             Math.round((list('resolution').value === 'eco' ? 0.72 : meter.scale) * 100) +
-            '%',
+            '% · ' +
+            ['Low', 'Mid', 'Full'][frame.tier ?? 2],
         );
       const m = frame.motion;
       if (!m || !walking || !cam || !facing) return cam;

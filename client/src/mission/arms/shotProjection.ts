@@ -81,10 +81,11 @@ export function impactSparks(
   look: Look,
   age: number,
   rod: (from: Point, to: Point, radius: number, color: string) => void,
+  count = 10,
 ) {
   if (age < 0 || age >= 0.3) return;
   const force = Math.sqrt(look.punch);
-  for (let j = 0; j < 10; j++) {
+  for (let j = 0; j < count; j++) {
     const spin = a.seed + j * 2.4;
     const yaw = a.yaw + Math.sin(spin) * 1.29;
     const speed = force * (3 + 3 * Math.cos(4 * spin));

@@ -1,5 +1,5 @@
 // A GPU for the renderer's tests, which records what is asked of it, and the frame and camera they draw with.
-import type { Camera, G } from './g.ts';
+import type { Camera, FieldG } from './g.ts';
 import { renderer } from './renderer.ts';
 import { FRAME_FLOATS } from './frameUniform.ts';
 
@@ -161,7 +161,7 @@ export const CAM: Camera = { x: 0, y: 1.6, z: -5, yaw: 0, pitch: 0, fov: 1.04 };
 
 export async function made() {
   const gpu = recordingDevice();
-  const g: G = await renderer(gpu.device, () => screen);
+  const g: FieldG = await renderer(gpu.device, () => screen);
   // The uniform buffer is the first buffer made.
   const frame = () => frameOf(gpu)?.data ?? new Float32Array(0);
   return { ...gpu, g, frame };

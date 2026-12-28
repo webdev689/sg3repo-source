@@ -90,6 +90,7 @@ test('holds restore their exact reflected plan, while open country reuses only t
     assert.equal(previous.floor(x, z), city.floor(x, z));
     assert.equal(previous.bed(x, z), city.bed(x, z));
     assert.equal(held.height(x, z), region.height(x, z));
+    assert.equal(held.bed(x, z), region.bed(x, z));
   }
   const open = readRegion(world, seed, 'Fallen city', 1024, undefined, copy);
   assert.notEqual(open.roads, held.roads);

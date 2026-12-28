@@ -6,6 +6,8 @@ mod deploy;
 mod pilot;
 pub(crate) mod relief;
 pub(crate) mod route;
+#[cfg(feature = "operations")]
+mod survey;
 
 use self::pilot::Driver;
 use super::crew::{Duty, Mark, OPEN, Shell};

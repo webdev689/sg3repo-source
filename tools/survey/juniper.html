@@ -1,0 +1,599 @@
+<template id="junction">
+  <div id="jx">
+    <div id="viewport"></div>
+    <div id="hud" hidden>
+      <div id="line">
+        <span id="sector">JUNIPER</span><span id="circuit"></span><span id="clock"></span
+        ><button id="pause" aria-label="Pause">II</button>
+      </div>
+      <div id="wounds"></div>
+      <div id="crosshair"></div>
+      <div id="walkpad" aria-label="Move"><i></i></div>
+      <button id="shoot">FIRE</button><button id="sights">AIM</button>
+      <div id="ammo"></div>
+      <div id="bench"></div>
+      <div id="track"><i></i></div>
+    </div>
+    <main>
+      <div id="hero"></div>
+      <button id="flip" hidden>Show R3</button>
+      <div id="crest">
+        <strong>STARGRIM</strong><span>LIGHT &amp; MATERIALS &nbsp; / &nbsp; R4</span
+        ><button id="sound" aria-pressed="true">Sound on</button><button id="atlas">R3 FIELD ATLAS</button>
+      </div>
+      <article>
+        <div id="kicker">CONQUEST &nbsp; / &nbsp; 17:40 &nbsp; / &nbsp; TIMBERLINE</div>
+        <h1>Juniper <br />Crossing</h1>
+        <p id="mission">
+          Push through the rain with the column. The amber breaker on the right feeds the road lamps. Shoot it to cut
+          the power.
+        </p>
+        <div id="jx-actions"><button id="patrol">Watch patrol</button><button id="manual">Take control</button></div>
+        <div id="options">
+          <select id="quality" aria-label="Detail">
+            <option value="auto">Auto detail</option>
+            <option value="2">Full</option>
+            <option value="1">Balanced</option>
+            <option value="0">Performance</option></select
+          ><button id="compare">Test R3 / R4</button><button id="clean">HUD on</button>
+        </div>
+        <div id="hint">90 s patrol · Drag to look · WASD to move · Space to fire · F to aim · Esc to pause</div>
+        <button id="saveBench" hidden>Save measurements</button>
+      </article>
+      <footer>
+        <button id="prev" aria-label="Previous frame">←</button>
+        <div>
+          <small id="count"></small>
+          <div id="tag"></div>
+        </div>
+        <button id="next" aria-label="Next frame">→</button><button id="expand">Inspect</button>
+      </footer>
+    </main>
+    <div id="busy" hidden>
+      <div>
+        <small>STARGRIM &nbsp; / &nbsp; JUNIPER</small>
+        <div id="progress">Preparing the crossing</div>
+        <button id="cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <style>
+    #jx {
+      isolation: isolate;
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: #090f11;
+      color: #faf2de;
+      font: 15px Space;
+      touch-action: none;
+    }
+    #jx button,
+    #jx select {
+      font: 13px DM;
+      min-height: 42px;
+      color: inherit;
+      line-height: 1;
+      background: #0a1216bf;
+      border: 1px solid #fff3da57;
+      border-radius: 2px;
+      padding: 0 16px;
+      cursor: pointer;
+    }
+    #jx button:hover,
+    #jx select:hover,
+    #jx button:focus-visible {
+      border-color: #ffbc62;
+      color: #ffbc62;
+    }
+    #jx main,
+    #jx #busy,
+    #jx #hero,
+    #jx #hero:after,
+    #jx #hud,
+    #jx #viewport,
+    #jx canvas,
+    #jx #wounds {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #jx #viewport {
+      background: #081012;
+    }
+    #jx #hud {
+      margin: auto;
+      inset: 0;
+      width: min(100vw, 177.778vh);
+      height: min(56.25vw, 100vh);
+    }
+    #jx button:disabled {
+      opacity: 0.48;
+      cursor: default;
+    }
+    #jx canvas {
+      position: absolute;
+      margin: auto;
+      image-rendering: pixelated;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    #jx main {
+      isolation: isolate;
+      padding: clamp(16px, 4vw, 70px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: auto;
+      touch-action: pan-y;
+    }
+    #jx #saveBench {
+      margin-top: 8px;
+      min-height: 32px;
+      color: #ffbf65;
+    }
+    #jx #hero {
+      background: #142326 center/cover no-repeat;
+      z-index: -1;
+      image-rendering: pixelated;
+    }
+    #jx #hero:after {
+      content: '';
+      background:
+        linear-gradient(90deg, #061113ef 0%, #081113ab 32%, transparent 80%),
+        linear-gradient(0deg, #070c11d4, transparent 32% 72%, #060d13b8);
+    }
+    #jx #crest,
+    #jx footer,
+    #jx #jx-actions,
+    #jx #options,
+    #jx #line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    #jx #crest {
+      font: 13px DM;
+      letter-spacing: 0.12em;
+    }
+    #jx #crest strong {
+      font: 32px Barlow;
+      letter-spacing: 0.08em;
+    }
+    #jx #sound,
+    #jx #expand {
+      margin-left: auto;
+    }
+    #jx #sound,
+    #jx #atlas {
+      font-size: 11px;
+      padding: 0 10px;
+    }
+    @media (max-width: 740px) {
+      #jx #crest span {
+        display: none;
+      }
+      #jx #crest {
+        gap: 6px;
+      }
+      #jx #crest strong {
+        font-size: 24px;
+      }
+      #jx #sound,
+      #jx #atlas {
+        font-size: 10px;
+        padding: 0 6px;
+      }
+    }
+    @media (max-width: 360px) {
+      #jx #crest strong {
+        font-size: 20px;
+      }
+      #jx #sound,
+      #jx #atlas {
+        font-size: 9px;
+        padding: 0 4px;
+      }
+    }
+    #jx article {
+      width: min(100%, 520px);
+      margin: 14px 0;
+    }
+    #jx #kicker,
+    #jx small {
+      font: 13px DM;
+      letter-spacing: 0.1em;
+      color: #ffc475;
+    }
+    #jx h1 {
+      font: clamp(58px, min(10vw, 13vh), 150px)/0.85 Barlow;
+      letter-spacing: -0.014em;
+      text-transform: uppercase;
+      margin: 14px 0 18px;
+    }
+    #jx #mission {
+      max-width: 408px;
+      font: clamp(14px, 1.4vw, 18px)/1.45 Space;
+      margin: 0 0 18px;
+      white-space: pre-line;
+    }
+    #jx #patrol:before {
+      display: inline-block;
+      content: '';
+      border: 6px solid transparent;
+      border-left: 9px solid currentColor;
+      border-right: 0;
+      margin: 0 10px 1px 0;
+    }
+    #jx #patrol {
+      background: #ffbd68;
+      color: #0e1a1d;
+      border-color: #ffbd68;
+    }
+    #jx #jx-actions button {
+      font: 22px Barlow;
+      padding: 0 23px;
+      height: 54px;
+    }
+    #jx #options {
+      gap: 6px;
+      margin: 9px 0 14px;
+    }
+    #jx #options > * {
+      font-size: 11px;
+      padding: 0 10px;
+      min-height: 35px;
+    }
+    #jx #hint {
+      color: #d4d8cd;
+      font-size: 13px;
+    }
+    #jx footer {
+      position: relative;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      padding: 0;
+      border: 0;
+      height: auto;
+    }
+    #jx footer > div {
+      min-width: 150px;
+    }
+    #jx #tag {
+      font-size: 16px;
+      margin-top: 3px;
+    }
+    #jx #busy {
+      background: #071011ee;
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+    #jx #progress {
+      font: 34px Barlow;
+      text-transform: uppercase;
+      margin: 12px;
+    }
+    #jx #hud {
+      width: min(100vw, 177.778vh);
+      height: min(56.25vw, 100vh);
+      pointer-events: none;
+      font: 14px DM;
+      text-shadow: 1px 1px 3px #000;
+    }
+    #jx #hud button,
+    #jx #walkpad {
+      pointer-events: auto;
+    }
+    #jx #line {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      left: 18px;
+    }
+    #jx #circuit {
+      color: #ffcf85;
+    }
+    #jx #clock {
+      margin-left: auto;
+    }
+    #jx #track {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 3px;
+      background: #111b;
+    }
+    #jx #track i {
+      display: block;
+      background: #ffbe6a;
+      height: 100%;
+      transform-origin: left;
+    }
+    #jx #ammo,
+    #jx #bench {
+      position: absolute;
+      bottom: 18px;
+      right: 24px;
+    }
+    #jx #bench {
+      right: auto;
+      left: 20px;
+    }
+    #jx #crosshair {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 3px;
+      height: 3px;
+      transform: translate(-50%, -50%);
+      background: white;
+      box-shadow: 0 0 1px 1px #0008;
+    }
+    #jx #wounds {
+      background: radial-gradient(ellipse at center, transparent 52%, #951500ab);
+      opacity: 0;
+    }
+    #jx #walkpad,
+    #jx #shoot,
+    #jx #sights {
+      display: none;
+    }
+    #jx.touch.hand #walkpad,
+    #jx.touch.hand #shoot,
+    #jx.touch.hand #sights {
+      display: grid;
+      place-items: center;
+      position: absolute;
+      bottom: 48px;
+      border: 1px solid #ffedce8c;
+      border-radius: 50%;
+      background: #0b171b48;
+      backdrop-filter: none;
+    }
+    #jx #walkpad {
+      width: 104px;
+      height: 104px;
+      left: 26px;
+    }
+    #jx #walkpad i {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #e9ecd572;
+    }
+    #jx #shoot {
+      width: 82px;
+      height: 82px;
+      right: 28px;
+    }
+    #jx #sights {
+      width: 54px;
+      height: 54px;
+      right: 122px;
+    }
+    #jx #flip {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      z-index: 2;
+      background: #071011b8;
+      color: #ffca83;
+    }
+    #jx:not(.inspect) #flip {
+      display: none;
+    }
+    #jx.inspect main > *:not(footer):not(#hero):not(#flip),
+    #jx.inspect #hero:after,
+    #jx.clean:not(.benchmark) #hud > :is(#wounds, #crosshair, #track, #ammo, #bench),
+    #jx.clean:not(.benchmark) #line > *:not(button) {
+      display: none;
+    }
+    #jx.clean:not(.benchmark) #pause {
+      opacity: 0.22;
+      margin-left: auto;
+    }
+    #jx.inspect #hero {
+      background-color: #090f11;
+      background-size: contain;
+    }
+    #jx.inspect footer {
+      margin-top: auto;
+      background: #071011ba;
+      padding: 5px;
+    }
+    @media (max-width: 380px) {
+      #jx.inspect footer {
+        padding: 2px;
+        gap: 4px;
+      }
+      #jx.inspect footer button {
+        padding: 0 7px;
+      }
+      #jx.inspect #tag {
+        font-size: 11px;
+      }
+    }
+    @media (max-width: 610px) {
+      #jx #crest span {
+        display: none;
+      }
+      #jx #jx-actions button {
+        font-size: 18px;
+        height: 46px;
+        padding: 0 15px;
+      }
+      #jx #options > * {
+        font-size: 10px;
+        padding: 0 7px;
+      }
+      #jx #hero:after {
+        background: linear-gradient(0deg, #061011ef 12%, #061011ab 50%, transparent 91%);
+      }
+      #jx article {
+        margin-top: auto;
+        margin-bottom: 24px;
+      }
+      #jx #kicker {
+        font-size: 11px;
+      }
+      #jx footer {
+        gap: 6px;
+      }
+      #jx footer > div {
+        min-width: 115px;
+      }
+      #jx #tag {
+        font-size: 12px;
+      }
+      #jx footer button {
+        padding: 0 11px;
+      }
+      #jx #hero {
+        background-position: 56% center;
+      }
+    }
+    @media (max-height: 560px) {
+      #jx main {
+        padding: 12px 22px;
+      }
+      #jx #crest strong {
+        font-size: 22px;
+      }
+      #jx h1 {
+        font-size: clamp(40px, 12vh, 62px);
+        margin: 5px 0 8px;
+      }
+      #jx h1 br {
+        display: none;
+      }
+      #jx h1 br:after {
+        content: ' ';
+      }
+      #jx article {
+        margin: 6px 0;
+        width: 64%;
+      }
+      #jx #mission {
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      #jx #jx-actions button {
+        height: 39px;
+        font-size: 17px;
+      }
+      #jx #options {
+        margin: 5px 0;
+      }
+      #jx #hint {
+        font-size: 11px;
+      }
+      #jx #tag {
+        font-size: 13px;
+      }
+      #jx #kicker,
+      #jx small {
+        font-size: 10px;
+      }
+      #jx #hero:after {
+        background: linear-gradient(90deg, #071011eb, transparent);
+      }
+      #jx button {
+        min-height: 34px;
+        font-size: 11px;
+      }
+      #jx #line {
+        top: 7px;
+      }
+      #jx #hud {
+        font-size: 12px;
+      }
+    }
+    @media (orientation: portrait) {
+      #jx.touch.hand #walkpad,
+      #jx.touch.hand #shoot,
+      #jx.touch.hand #sights {
+        position: fixed;
+        bottom: max(20px, calc(25vh - 14vw - 40px));
+      }
+      #jx #line {
+        font-size: 11px;
+        top: 4px;
+        gap: 5px;
+        left: 6px;
+        right: 6px;
+      }
+      #jx #pause {
+        min-height: 32px;
+      }
+      #jx #ammo,
+      #jx #bench {
+        font-size: 11px;
+        bottom: 7px;
+      }
+      #jx #bench {
+        left: 8px;
+      }
+      #jx #ammo {
+        right: 8px;
+      }
+    }
+    @media (max-width: 370px) {
+      #jx article {
+        width: 100%;
+      }
+      #jx #jx-actions {
+        gap: 6px;
+      }
+      #jx #jx-actions button {
+        padding: 0 10px;
+      }
+      #jx #options > * {
+        padding: 0 4px;
+      }
+      #jx footer > div {
+        min-width: 100px;
+      }
+    }
+    @media (max-height: 380px) {
+      #jx #hint {
+        display: none;
+      }
+      #jx main {
+        padding: 6px 16px;
+      }
+      #jx #mission {
+        font-size: 12px;
+        max-width: 435px;
+      }
+      #jx #jx-actions button {
+        min-height: 33px;
+        height: 34px;
+      }
+      #jx h1 {
+        font-size: 36px;
+      }
+      #jx #options > * {
+        min-height: 30px;
+      }
+    }
+    @media (max-height: 675px) and (max-width: 500px) {
+      #jx #hint {
+        font-size: 11px;
+      }
+      #jx #mission {
+        font-size: 13px;
+      }
+      #jx #options {
+        margin: 6px 0;
+      }
+      #jx #jx-actions {
+        gap: 6px;
+      }
+      #jx #jx-actions button {
+        padding: 0 12px;
+      }
+    }
+  </style>
+</template>

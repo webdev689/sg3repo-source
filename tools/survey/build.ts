@@ -1,6 +1,7 @@
 // `npm run survey`: builds the survey into one file that opens with no server, `target/survey.html`. The mission's
 // WebAssembly is built apart from the game's, with the field's contacts in it (`--features operations`). The art comes
 // from the staged builds, as `npm run dev` has it, and is held to its hash.
+import { stillKeys } from './reviewFrames.ts';
 import { rifleSource } from './rifleSource.ts';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -56,7 +57,21 @@ execFileSync(process.execPath, ['--test', '--test-reporter=dot', here('damage.ch
   stdio: 'inherit',
 });
 const base64 = (bytes: Buffer) => bytes.toString('base64');
+// Optional in-engine frames and the licensed review actors from a local light study.
+const review = process.env['STARGRIM_LIGHT_REVIEW'];
 const assets = {
+  ...(review
+    ? {
+        pictures: Object.fromEntries(
+          stillKeys.flatMap((key) => {
+            const picture = join(review, key + '.webp');
+            return existsSync(picture) ? [[key, base64(readFileSync(picture))]] : [];
+          }),
+        ),
+        ...(existsSync(join(review, 'actors.png')) ? { actors: base64(readFileSync(join(review, 'actors.png'))) } : {}),
+        ...(existsSync(join(review, 'grip.png')) ? { grip: base64(readFileSync(join(review, 'grip.png'))) } : {}),
+      }
+    : {}),
   mission: base64(readFileSync(join(root, 'target/operations', wasm, 'release/mission_wasm.wasm'))),
   understory: base64(art('mission/field/understory')),
   study: process.argv.includes('--flora'),

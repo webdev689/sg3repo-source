@@ -58,10 +58,13 @@ struct Placed {
   @location(1) @interpolate(perspective, centroid) light: vec4f,
   @location(2) @interpolate(perspective, centroid) inside: vec2f,
   @location(3) @interpolate(perspective, centroid) local: vec3f,
+  @location(4) @interpolate(flat) polish: f32,
 }
 
 @vertex fn place(@location(0) position: vec3f, @location(1) texUV: vec2f, @location(2) lighting: vec4f) -> Placed {
-  return Placed(clipOf(position), texUV, lighting, texUV, position);
+  let polish=select(0.,round(lighting.a*255.),view.atmospheric>0. && lighting.a<.01);
+  let glow=select(lighting.a,0.,polish>0.);
+  return Placed(clipOf(position), texUV, vec4f(lighting.rgb,glow), texUV, position,polish);
 }
 
 // The art's bake inside is neutral and about a quarter as bright as the bridge: it is raised to the bridge's, its
@@ -81,6 +84,7 @@ struct Lit {
 @fragment fn surface(placed: Placed) -> Lit {
   // At an edge a pixel's middle can fall off the face, into the next tile: read where the face covers the pixel.
   let ink = surfaceAt(atlas, blended, placed.inside, dpdx(placed.uv), dpdy(placed.uv), slotAt(slots, atlas, placed.inside));
+  let plane=cross(dpdx(placed.local),dpdy(placed.local));
   let covered = cutout(ink.a);
   if (covered == 0u) {
     discard;
@@ -89,7 +93,20 @@ struct Lit {
   if (textureDimensions(atlas).y == 512u) {
     pigment = hullPaint(atlas, placed.inside, placed.local, pigment);
   }
-  let c = pigment * select(placed.light.rgb, aboard(placed.light.rgb, placed.light.a), view.atmospheric > 0.0);
+  let light=select(placed.light.rgb, aboard(placed.light.rgb, placed.light.a), view.atmospheric > 0.0);
+  var c = pigment * light;
+  if(placed.polish>0.){
+    // A broad reflection of the strip overhead. Keep the tint of the
+    // nearest lamp and the commander's lighting, including under a lid.
+    let n=plane/max(length(plane),1e-12);
+    let ray=normalize(placed.local-view.eye);
+    let grazing=1.-saturate(abs(dot(n,ray)));
+    let sky=reflect(ray,n).y;
+    let strip=1.-smoothstep(.03,.23,abs(sky-.33));
+    let fresnel=grazing*grazing;
+    let strength=select(.12,.26,placed.polish>1.);
+    c+=light*vec3f(.77,.92,1.)*strength*(.3+.7*strip)*(.09+.91*fresnel);
+  }
   let fog = view.atmospheric * clamp((1.0 / placed.position.w - 2.0) * 0.007, 0.0, 0.16);
   // Keep the dark grounds of the pixel displays out of the light mask.
   let strength = mix(max(c.r, max(c.g, c.b)), dot(c, vec3f(0.299, 0.587, 0.114)), 0.6);

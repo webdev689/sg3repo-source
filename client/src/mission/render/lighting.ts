@@ -3,15 +3,37 @@
 // `src/render.js` splices it. They read the shader's own names: `world`, `toEye`, `col`, `mode`, `eye`, `uv`, `dist`,
 // `fog`, `skyTime`, `ray`, `c`, `sun`, and its `hash`, `cloud` and `floor_mod` (GLSL's `mod`, which floors).
 
-/** The wreck's world-locked light bake, on every inside surface but sprites. */
+import { SHAFTS } from '../wreck/shafts.ts';
+
+/** The wreck's world-locked light bake, with a soft pool for the moving cast. */
 export const WRECK_LIGHTING = /* wgsl */ `
  // The original rooms retain their local light coordinates on the longer keel.
  // The conduits have their own work lamps on a twelve metre pitch.
  // A wall between two rooms stands on the line that parts their light, and takes the light of the one it is seen from.
  let drZ=world.z+toEye.z*.01;
- let drPass=(drZ> -48. && drZ<62.) || (drZ>77. && drZ<189.) ||
-            (drZ>204. && drZ<284.) || (drZ>302. && drZ<426.);
- if (drPass && mode!=2) {
+ // The last conduit crosses the original short gallery. Indoors the unused
+ // weather climate field tells us which layout the crew is walking through.
+ let drill=frame.climate>.5;
+ let drPass=!drill && ((drZ> -48. && drZ<62.) || (drZ>77. && drZ<189.) ||
+            (drZ>204. && drZ<284.) || (drZ>302. && drZ<426.));
+ // A billboard has a changing face normal. Tint it from the same ceiling stations as the deck
+ // without projecting slat shadows or wall stains over a moving silhouette.
+ if(mode==2 && drZ<436.2 && drZ> -86.1) {
+    var colour=vec3f(.86,.94,.98);
+    if(drPass){
+      let lamp=select(select(vec3f(.42,.76,.79),vec3f(.97,.53,.22),drZ>204. && drZ<284.),
+                      select(vec3f(.32,.64,.93),vec3f(.94,.28,.19),drZ<62.),drZ<189.);
+      let direct=(1.-smoothstep(.06,4.2,abs(floor_mod(drZ,12.)-6.)))*(1.-smoothstep(.0,1.,min(drZ-1.,16.-drZ)));
+      colour=vec3f(.73,.76,.82)+lamp*(.46*direct);
+    }else{
+      let shift=select(select(0.,110.,drZ>=62.),select(220.,select(300.,430.,drZ>=426.),drZ>=284.),drZ>=189.);
+      let d=shift-drZ;
+      let strip=min(abs(d-7.4),min(abs(d-21.),min(abs(d-41.),abs(d-51.54))));
+      colour+=vec3f(.14,.17,.18)*(1.-smoothstep(.1,4.67,strip));
+      colour+=vec3f(.32,.09,.015)*(1.-smoothstep(.2,4.9,abs(d-29.)));
+    }
+    col*=mix(colour,vec3f(1.),smoothstep(.61,.87,max(max(col.r,col.g),col.b)));
+ }else if (drPass) {
     let amber=drZ>204. && drZ<284.;
     let lower=drZ<62.;
     let iso=drZ>77. && drZ<189.;
@@ -21,6 +43,8 @@ export const WRECK_LIGHTING = /* wgsl */ `
     let direct=1.-smoothstep(.06,4.2,pool);
     let spill=1.-smoothstep(.1,1.9,6.-pool);
     let flash=sin(skyTime*1.53+floor(drZ/12.)*2.);
+    // No intact work lamp or rib hangs over the open deck.
+    let roof=select(1.,1.-smoothstep(.0,1.,min(drZ-1.,16.-drZ)),lower);
     let rays=drZ+world.x*.38-world.y*.27;
     let band=1.-smoothstep(.023,.111,abs(fract(rays*2.)-.5));
     let rake=smoothstep(.2,1.,spill)*(1.-band);
@@ -28,11 +52,11 @@ export const WRECK_LIGHTING = /* wgsl */ `
     let shadow=1.-.42*(1.-smoothstep(.01,.26,abs(floor_mod(drZ,4.)-2.)));
     let ambient=select(vec3f(.36,.49,.61),vec3f(.38,.34,.46),lower);
     let nearshade=mix(.05,.22,smoothstep(1.,4.,dist));
-    let light=ambient+poolTint*direct*(.93+.045*flash)+shafts+vec3f(.17,.21,.24)*spill;
+    let light=ambient+(poolTint*direct*(.93+.045*flash)+shafts+vec3f(.17,.21,.24)*spill)*roof;
     let emission=smoothstep(.43,.79,max(max(col.r,col.g),col.b));
-    col=col*mix(light*shadow,vec3f(1.08),emission)+poolTint*nearshade*.13*direct;
+    col=col*mix(light*mix(1.,shadow,roof),vec3f(1.08),emission)+poolTint*nearshade*.13*direct*roof;
     // The grilles leave a shallow wedge of particulate backscatter.
-    col+=vec3f(.011,.018,.02)*rake*smoothstep(1.,6.,dist);
+    col+=vec3f(.011,.018,.02)*rake*smoothstep(1.,6.,dist)*roof;
  } else if(mode!=2 && drZ<436.2 && drZ> -86.1) {
     let shift=select(select(0.,110.,drZ>=62.),select(220.,select(300.,430.,drZ>=426.),drZ>=284.),drZ>=189.);
     let d=shift-drZ; let ax=abs(world.x);
@@ -123,45 +147,8 @@ export const WRECK_LIGHTING = /* wgsl */ `
     }
     col*=mix(shade,vec3f(1.06),emission);
     col+=vec3f(.27,.034,.018)*red+vec3f(.18,.29,.3)*bulb;
-    // A narrow shaft between the split shutters. Work in the projection
-    // of the angled shaft axis. The closest point is clamped at the first
-    // solid fragment, keeping the light behind a wall from leaking through.
-    let drRay=world-eye;
-    let drLow=min(eye.z,world.z)-4.1;
-    let drHigh=max(eye.z,world.z)+4.1;
-    for(var dr=0;dr<7;dr++){
-      var vent=vec4f(1.,-72.14,5.42,9.32);
-      if(dr==0){vent=vec4f(1.,-2.51,2.31,4.51);}else if(dr==1){vent=vec4f(-1.,-5.36,2.36,4.5);}
-      else if(dr==2){vent=vec4f(1.,-27.09,2.35,4.51);}else if(dr==3){vent=vec4f(-1.,-37.85,2.34,4.51);}
-      else if(dr==4){vent=vec4f(1.,-48.29,2.36,4.51);}else if(dr==5){vent=vec4f(-1.,-58.67,5.42,9.32);}
-      vent.y+=shift;
-      if(vent.y<drLow||vent.y>drHigh||abs(eye.z-vent.y)>23.){continue;}
-      let scaleW=select(1.,1.64,dr>4);
-      let top=vent.w-.21*scaleW;
-      let origin=vec2f(vent.x*eye.x-vent.z+.731*(top-eye.y),eye.z-vent.y+.115*(top-eye.y))/scaleW;
-      let delta=vec2f(vent.x*drRay.x-.731*drRay.y,drRay.z-.115*drRay.y)/scaleW;
-      let lengthSq=max(.0001,dot(delta,delta));
-      let closest=clamp(-dot(origin,delta)/lengthSq,0.,1.);
-      let radial=origin+closest*delta;
-      let fall=(top-(eye.y+closest*drRay.y))/top;
-      if(fall< -.03||fall>1.1){continue;}
-      let taper=.73+.69*clamp(fall,0.,1.);
-      let r=length(radial)/taper;
-      if(r>1.31){continue;}
-      let shade=1.-smoothstep(.11,.94,r);
-      let slit=.37+.63*smoothstep(.23,.91,abs(fract(3.43*(radial.x+.17*radial.y))-.5)*2.);
-      let power=(.985+.015*sin(skyTime*9.+vent.y))*(1.-.65*fall)*smoothstep(-.03,.06,fall);
-      let thickness=smoothstep(-.87,.9,-dot(origin,delta)/sqrt(lengthSq))*smoothstep(-.77,.78,dot(origin+delta,delta)/sqrt(lengthSq));
-      let hue=select(select(vec3f(.64,.85,1.),vec3f(.47,.79,.91),dr>4),vec3f(.97,.75,.55),dr==2||dr==4);
-      col+=hue*power*thickness*shade*(.053+slit*.11)*(1.-smoothstep(19.,23.,abs(eye.z-vent.y)));
-      // Reflected deck and wall light from the same aperture.
-      let foot=origin+delta;
-      let mask=(1.-smoothstep(.3,1.71,length(foot)))*(1.-smoothstep(19.,23.,abs(eye.z-vent.y)));
-      let slats=smoothstep(.33,.92,abs(fract(3.43*(foot.y+.25*foot.x))-.5)*2.);
-      col+=hue*mask*(.029+slats*.14)*(.47+col*.88);
-    }
-
  }
+ ${SHAFTS}
 `;
 
 /** Raum's light: blowing mist, pitted rock, oxide runnels and the long shadows of its growth. */
@@ -185,7 +172,7 @@ export const RAUM_LIGHTING = /* wgsl */ `
  // Ribbon of heat rising up the inner side of the ruptured hatch.
  let bore=(w-vec3f(11.,6.4,-46.3))*vec3f(.14,.19,.17);
  let interior=clamp(1.-dot(bore,bore),0.,1.);
- col+=vec3f(.21,.042,.023)*interior*(.85+.15*sin(skyTime*12.));
+ col+=vec3f(.25,.067,.027)*interior*(.85+.15*sin(skyTime*12.));
 
 
  let p=floor(w.xz*16.)*.0625;

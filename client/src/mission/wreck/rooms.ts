@@ -8,9 +8,10 @@ import { tornRoof } from './tornRoof.ts';
 import { turbine } from './turbine.ts';
 import { ducts } from './ducts.ts';
 import { hangar } from './hangar.ts';
-import { electric, lamps } from './layout.ts';
+import { beams, electric, lamps } from './layout.ts';
 import { spark } from './motion.ts';
 import { cold, warm } from './kit.ts';
+import { ventDust } from './ventDust.ts';
 
 export function room(g: G, shift: number): G {
   const translate = ([x, y, z]: Point): Point => [x, y, z + shift];
@@ -56,6 +57,7 @@ export function ship(
   bridge = 0,
   lockers = false,
 ) {
+  g.cam.drill = false;
   const camera = g.cam.z;
   ducts(g, t, steady, furthestZ);
   turbine(g, t, bridge, steady);
@@ -66,6 +68,7 @@ export function ship(
       rear(start);
       passage(start, -4, 6);
     });
+    ventDust(start, beams[0]!, t, steady);
     for (const side of [-1, 1]) start.glow(side * 2.13, 2.79, 5.27, 1.24, warm, 0.18);
   }
   if (camera < 337 && camera > 249) {
@@ -89,6 +92,7 @@ export function ship(
     bay.cache('hangar', () => hangar(bay, low, high, archive, localRamps), revision);
     bulkheads(bay, t, localWalls, steady, localRamps, revision);
     live(bay, t, low, high, steady);
+    ventDust(bay, beams[archive ? 3 : 2]!, t, steady);
     for (const side of [-1, 1]) bay.glow(side * 3.28, 3.18, archive ? -41 : -21, 0.78, cold, 0.25);
   }
   if (camera < -15) {
@@ -96,6 +100,7 @@ export function ship(
     g.cache('dr-nave', () => nave(g));
     if (camera < -44) g.cache('dr-airlock', () => exit(g));
     live(g, t, -80, -48, steady);
+    for (const vent of beams) if (vent[1] < -48) ventDust(g, vent, t, steady);
     for (const side of [-1, 1]) {
       g.glow(side * 3.28, 3.18, -51.54, 0.78, cold, 0.25);
       for (const [x, y, z] of [

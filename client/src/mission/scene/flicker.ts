@@ -146,6 +146,8 @@ function impact(g: G, at: Point, source: Point, t: number, steady: boolean) {
   g.glow(...p, 26 * unit, '#ff4416', steady ? 0.38 : 0.94);
   g.glow(...p, 0.24, '#fffed6', steady ? 0.53 : 1.35);
   if (steady || hypot(...delta(p, eye(g))) < 0.7) return;
+  // Only a clipped endpoint has a reflecting surface. Keep this candidate on the shooter's side.
+  g.light(...p, '#ff743a', 0.53, 2.35, 'lattice');
   const random = rng(7492),
     ax = right(g.cam.yaw);
   for (let i = 0; i < 30; i++) {
@@ -252,7 +254,7 @@ function beam(g: G, f: Flicker, start: Point, muzzle: Point, end: Point, u: numb
       }
       g.glow(...start, 0.41, '#ff9453', steady ? 0.35 : 0.94);
     }
-    if (!steady && f.demo) g.light(...start, '#ff4316', 0.31 * k * k, 2.6);
+    if (!steady && (f.demo || f.locked)) g.light(...start, '#ff4316', 0.31 * k * k, 2.6, 'lattice');
     return;
   }
   const star = power * unit * (3.35 + (steady ? 0 : 3.92 * (1 - ease(u / 0.27))));
@@ -265,7 +267,8 @@ function beam(g: G, f: Flicker, start: Point, muzzle: Point, end: Point, u: numb
         z = star * (0.9 + 1.74 * random());
       streak(g, start, along(start, radial(angle, axis), z), i % 2 ? '#ffcd73' : '#fff0bf', i % 3 ? 0.009 : 0.017);
     }
-    if (f.demo) g.light(...lerpPoint(start, end, 0.72), '#ff7038', 0.82 * power, 3.24);
+    if (f.demo) g.light(...lerpPoint(start, end, 0.72), '#ff7038', 0.82 * power, 3.24, 'lattice');
+    else g.light(...start, '#ff541f', 0.43 * power, 2.95, 'lattice');
   }
   impact(g, end, muzzle, t, steady);
 }
@@ -327,7 +330,12 @@ export function drawFlicker(
   const age = dead ? e.age - flickerGround(e) + Hostiles.groundAt('husk', e.id) : 0;
   Hostiles.shadow(g, 'husk', x, y, z, tall, dead, dead ? 'death' : null, age, e.id, sloping(x, z, y));
   g.cast(cel.picture, x, y - 24 * unit, z, 160 * unit, 112 * unit);
-  g.sprite(picture, x, y - 24 * unit, z, 160 * unit, 112 * unit, under(e, x, z, y));
+  const heat = clip === 'fire' ? 1 : clip === 'charge' ? ease((u - 0.11) / 0.87) : 0;
+  const pulse = clip === 'listen' ? sin(pi * clamp((u - 0.17) / 0.65)) : 0;
+  // Transmit the same countdown through the red seams of the actual exposure. The mask
+  // comes from its painted pixels, so the pulse follows every wound and change of direction.
+  const glow = dead || steady ? 0 : 0.12 * pulse + heat * (0.51 + 0.12 * sin(f.tick * 0.32));
+  g.sprite(picture, x, y - 24 * unit, z, 160 * unit, 112 * unit, under(e, x, z, y), false, undefined, glow);
 
   if (clip === 'shift') {
     shift(g, f, [e.x, base, e.z], u, steady);
@@ -342,8 +350,6 @@ export function drawFlicker(
     return;
   }
   const active = clip === 'charge' || clip === 'fire';
-  const heat = clip === 'fire' ? 1 : clip === 'charge' ? ease((u - 0.11) / 0.87) : 0;
-  const pulse = clip === 'listen' ? sin(pi * clamp((u - 0.17) / 0.65)) : 0;
   g.glow(...along(head, up, 7 * unit), 23 * unit, '#f8181a', 0.14 + heat * 0.24);
   if (cos((dir * pi) / 4) >= -0.2) g.glow(...head, 9 * unit, '#ff3620', 0.22 + 0.44 * pulse + 0.35 * heat);
   const bore = socket(cel.bore);

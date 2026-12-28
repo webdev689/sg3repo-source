@@ -205,7 +205,7 @@ function strike(x: number, z: number, age: number) {
         r = ignition * 0.5;
       g.rod([x + r * cos(a), y, z + r * sin(a)], [x + r * cos(a), y + 67, z + r * sin(a)], 0.072 * ignition, heat, 4);
     }
-    g.light(x, y + 1, z, fire, 1.1 * ignition * bright, 12);
+    g.light(x, y + 1, z, fire, 1.1 * ignition * bright, 12, 'blast');
   }
   fragBurstFX(x, y + 0.1, z, age * 1.74, prefs.steady, 28);
   for (let j = 0; j < 24; j++) {

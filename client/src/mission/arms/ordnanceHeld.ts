@@ -7,7 +7,7 @@ import { drawGatling } from './gatling.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { flashGrade } from './ignition.ts';
 import { drawDrum } from './lobber.ts';
-import { Board, type OrdnanceArt, ordnanceArt, type Place, type Port } from './ordnanceArt.ts';
+import { Board, DARK, type OrdnanceArt, ordnanceArt, type Place, type Port } from './ordnanceArt.ts';
 import { lowered } from './traversal.ts';
 
 const { floor, min, max, round } = Math;
@@ -172,6 +172,7 @@ export function paintOrdnance(s: WeaponState, act: string, t: number, tone: numb
   const at = stand(art, s, act, t, tone);
   board.out.fill(0);
   board.tone = tone;
+  board.spill = s.spill ?? DARK;
   const flash = s.gun === 'Gatling' && !s.steady && at.reload === undefined ? flashGrade(at.since) * 0.4 : 0;
   board.glow = (s.heavy?.lit ?? 0) + flash;
   draws[s.gun](board, art, at, s, gauges);

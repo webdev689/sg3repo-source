@@ -24,7 +24,7 @@ export function brokenShell(e: Host, t: number) {
     const flash = 1 - ease(age / 0.31);
     if (flash > 0) {
       g.glow(w.x - 0.18 * S, w.y, w.z + 0.18 * C, 0.93, gold, flash * 0.88);
-      if (!prefs.steady) g.light(w.x, w.y, w.z, '#ff592c', flash * 0.6, 3.25);
+      if (!prefs.steady) g.light(w.x, w.y, w.z, '#ff592c', flash * 0.6, 3.25, 'lattice');
     }
     for (let k = 0; k < 10; k++) {
       const n = k + w.j * 10,

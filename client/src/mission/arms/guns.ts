@@ -1,3 +1,4 @@
+import { type FieldFinish } from './fieldFinish.ts';
 import type { Grenade } from '../../../../shared/crew/supplies.ts';
 import type { ArmoryState, BladeState } from '../../platform/armory.ts';
 // The guns, as The Hollow Orbit's `arms/arms.js` carries them. The rules read the same
@@ -147,6 +148,7 @@ export interface WeaponState {
   heavy?: HeavyHands;
   /** Nearby light that reached the hands after the world was drawn. */
   spill?: Point;
+  finish?: FieldFinish;
   /** The seconds the player still burns. */
   alight?: number;
   /** The grenade in the hand, where it is no frag. */

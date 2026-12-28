@@ -8,7 +8,7 @@ import type { Operation } from './layout.ts';
 /** Ground this much longer than it is level still shows no rock. */
 export const gentle = 1.09;
 /** Ground of `colour` on this slope, lit, with how bare it is and how squarely it faces the sun. */
-export function soil(colour: number, dx: number, dz: number, shade = 1): Soil {
+export function soil(colour: number, dx: number, dz: number, shade = 1, puddle = 0): Soil {
   const l = Math.hypot(dx, 1, dz),
     [nx, ny, nz] = [-dx / l, 1 / l, -dz / l];
   const k = (0.76 + ny * 0.32 + Math.abs(nz) * 0.13 + Math.abs(nx * 0.14 + nz * 0.11 + ny * 0.05)) * shade;
@@ -17,18 +17,18 @@ export function soil(colour: number, dx: number, dz: number, shade = 1): Soil {
     return c * (k + (1 - k) * Math.max(0, c - 0.45));
   };
   const slope = l < gentle ? l / gentle - 1 : sm((l - gentle) * 2.6);
-  return { light: [lit(16), lit(8), lit(0)], slope, sun: sunward(nx, ny, nz) };
+  return { light: [lit(16), lit(8), lit(0)], slope, sun: sunward(nx, ny, nz), puddle };
 }
 
-export type Albedo = { albedo: Uint32Array };
+export type Albedo = { albedo: Uint32Array; puddle?: Uint8Array };
 /** The ground at a corner of the survey's grid. */
-export function cornerOf(op: Operation, { albedo }: Albedo, i: number, j: number, shade = 1): Soil {
+export function cornerOf(op: Operation, { albedo, puddle }: Albedo, i: number, j: number, shade = 1): Soil {
   const { count } = gridOf(op),
     { heights } = op,
     n = j * count + i;
   const dx = heights[n + Number(i < count - 1)]! - heights[n - Number(i > 0)]!,
     dz = heights[n + (j < count - 1 ? count : 0)]! - heights[n - (j ? count : 0)]!;
-  return soil(albedo[n]!, dx / (2 * step), dz / (2 * step), shade);
+  return soil(albedo[n]!, dx / (2 * step), dz / (2 * step), shade, (puddle?.[n] ?? 0) / 255);
 }
 /** The ground between the corners, as its triangles blend them. What ends in open ground ends in this. */
 export function earthOf(op: Operation, paint: Albedo) {
@@ -49,6 +49,7 @@ export function earthOf(op: Operation, paint: Albedo) {
       light: [blend((s) => s.light[0]), blend((s) => s.light[1]), blend((s) => s.light[2])],
       slope: blend((s) => s.slope),
       sun: blend((s) => s.sun),
+      puddle: blend((s) => s.puddle ?? 0),
     };
   };
 }

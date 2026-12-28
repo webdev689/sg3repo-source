@@ -95,7 +95,12 @@ export function landform(province: Province, seed: number, shape: Shape, radius:
     saved,
   );
   const habitat = raw.habitat;
-  return { land: { ...base, formation: shape, habitat, runoff: raw.data }, raw, habitat, scale };
+  return {
+    land: { ...base, formation: shape, habitat, runoff: raw.data, survey: raw.survey, bedding: bedrock.bedding },
+    raw,
+    habitat,
+    scale,
+  };
 }
 
 export function geography(

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
+import { rutProfiles, setSurfacePass } from '../render/roadFilm.ts';
 import type { FieldG, Picture, Point } from '../render/g.ts';
 import { distance, step } from './land.ts';
 import { isHighway, roadWidth } from './highways.ts';
@@ -88,13 +89,29 @@ test('each road surface looks as it did', () => {
     },
   );
   assert.deepEqual(looks, [
-    'Freight 9de1259bda7972e7',
-    'Broken asphalt 96fc8bde652851f6',
-    'Gravel 1ed7394a96fecd6b',
-    'Twin track 273c5a203f90fce3',
+    'Freight 5b377e23a2c439ef',
+    'Broken asphalt 5b3f8a9f24c324bc',
+    'Gravel 0d4193c046178907',
+    'Twin track bf6b5e080d83f0f0',
     'Causeway df1de900a6534721',
-    'Highway d160f5c6c26c9d36',
+    'Highway 79303c63540a0cb7',
   ]);
+  setSurfacePass(false);
+  try {
+    const original = (['Freight', 'Broken asphalt', 'Gravel', 'Twin track', 'Causeway', 'Highway'] as const).map(
+      (style, i) => style + ' ' + createHash('sha256').update(paint(firsts[i]!, style)).digest('hex').slice(0, 16),
+    );
+    assert.deepEqual(original, [
+      'Freight ba026bf8dceb5da3',
+      'Broken asphalt a86759b7e40f3ff3',
+      'Gravel a103ea420c53723b',
+      'Twin track 22b12767a00cf2a1',
+      'Causeway df1de900a6534721',
+      'Highway 7853366b5f6b2938',
+    ]);
+  } finally {
+    setSurfacePass(true);
+  }
 });
 
 test('a land’s roads are painted one surface at a time, and those of the last two planets are kept', () => {
@@ -123,6 +140,15 @@ test('a land’s roads are painted one surface at a time, and those of the last 
   roadPainting(provinces[2], 'Gravel');
   assert.equal(roadPainting(provinces[0], 'Gravel'), near, 'one gone back to is kept');
   assert.notEqual(roadPainting(provinces[1], 'Gravel'), next);
+  assert.deepEqual(rutProfiles.get(near), [3, 0.34, 0.34]);
+  setSurfacePass(false);
+  try {
+    const earlier = roadPainting(provinces[0], 'Gravel');
+    assert.notEqual(earlier, near);
+    assert.equal(rutProfiles.has(earlier), false);
+  } finally {
+    setSurfacePass(true);
+  }
 });
 
 // The height map is linear on either side of each x+z diagonal. The lowest clearance

@@ -137,7 +137,7 @@ export function embers(t: number, _c: Camera, out: boolean) {
     if (u < 0 || u > 8) continue;
     if (u < 0.54) {
       const life = 1 - u / 0.54;
-      if (!prefs.steady) g.light(m.x, 1, m.z, '#ff993d', 1.9 * life, 7.5);
+      if (!prefs.steady) g.light(m.x, 1, m.z, '#ff993d', 1.9 * life, 7.5, 'blast');
       ring(m.x, 0.115, m.z, 4.8 * ease(u / 0.54), '#ff7138', 27, 0.047 * life);
       g.glow(m.x, 0.81, m.z, 5.2, '#ff893a', 1.51 * life);
     }

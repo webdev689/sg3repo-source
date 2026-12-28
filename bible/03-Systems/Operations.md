@@ -390,7 +390,8 @@ another place for any whole number; with neither a place nor a seed, the address
 the mission's own renderer ([[GPU Drawing]]). The art comes from the staged builds, in `../sg3-reference` or where
 `STARGRIM_REFERENCE` points ([[Checking the Stargrim Builds]]).
 
-The survey opens at Iron Walk on Spar, on foot beside the highway. Drag to turn and use WASD or the stick to move.
+The survey opens on a deck of views. Its World map button starts the crossing at Iron Walk on Spar, beside the
+highway. Drag to turn and use WASD or the stick to move.
 Eight ground views cover the highway, junction, trail, village approach, high ground, basin, riverbed and natural
 landmark. A dry catchment can have only gravel in the bed. A distant ridge stands in for a missing offshore formation.
 The four natural views compare the foreground of candidate stops with the seeded vegetation and rocks. The coastal
@@ -494,11 +495,11 @@ armies go on the ground beneath it, and whoever is up on it stands on it (`Overp
 `overhead` in `interchange.ts`). The through route still uses the same graph. A low crossing that floods can
 divert the survey itinerary. A soldier or a Panther already inside gets room to leave before the patch closes.
 
-The survey opens at Iron Walk. The crossing menu uses the tested approaches in `drives.ts`. The route
-follower requests movement and brakes every 50 ms. The mission integrates the controls at 60 Hz. Only the
-visible pose is interpolated. Boarding uses the local Panther call. Take control releases the guide without
-resetting the actor. Append `#manual` to open the ordinary survey. After a mission build, run
-`node --test tools/survey/crossing.check.ts` to exercise the route list against the current mission.
+The crossing menu uses the tested approaches in `drives.ts`. The route follower requests movement and brakes every 50
+ms. The mission integrates the controls at 60 Hz. Only the visible pose is interpolated. Boarding uses the local
+Panther call. Take control releases the guide without resetting the actor. Append `#manual` to open the ordinary
+survey. After a mission build, run `node --test tools/survey/crossing.check.ts` to exercise the route list against the
+current mission.
 
 On a fallback GPU or after a retry, Auto starts at 72% resolution and can recover with faster frames.
 The renderer checks the size of static vertex buffers after submission. The target is 96 MiB in low power

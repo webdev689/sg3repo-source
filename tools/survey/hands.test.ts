@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Frame } from './messages.ts';
+import { fieldWorker } from './fieldWorker.ts';
 import type { Region } from '../../client/src/mission/operations/regions.ts';
 import { Hands } from './hands.ts';
 import { fieldControls } from './fieldControls.ts';
@@ -199,4 +200,133 @@ test('the current terrain is sent once per worker, including a retry on the same
   view.resend();
   assert.ok(view.request(0, undefined, region).survey);
   assert.equal(view.request(0, undefined, region).survey, undefined);
+});
+
+test('review presets apply the sight or cabin only after the map has released its controls', () => {
+  const { view, hands } = field();
+  const region = { land: { runoff: {} }, landmarks: [], detail: {} } as unknown as Region;
+  view.key('k');
+  view.pause();
+  hands.release();
+  view.preset(true, false);
+  const aim = view.request(0, undefined, region);
+  assert.equal(aim.aim, true);
+  assert.equal(aim.gun, true);
+  view.pause();
+  hands.release();
+  view.preset(false, true);
+  const cab = view.request(0, undefined, region);
+  assert.equal(cab.aim, false);
+  assert.equal(cab.cockpit, true);
+  assert.deepEqual(cab.motion?.actions, ['vehicle']);
+  assert.deepEqual(view.request(0, undefined, region).motion?.actions, []);
+});
+
+test('the page owns its pictures and input canvas across refused workers, device loss and a retry', (t) => {
+  const cleanup: (() => void)[] = [];
+  function replace(name: string, value: unknown) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+    cleanup.push(() => {
+      if (before) Object.defineProperty(globalThis, name, before);
+      else Reflect.deleteProperty(globalThis, name);
+    });
+  }
+  t.after(() => cleanup.reverse().forEach((undo) => undo()));
+  const nodes = new Map<string, Layer>();
+  class Layer {
+    id = '';
+    style = {};
+    setAttribute() {}
+    after(layer: Layer) {
+      nodes.set(layer.id, layer);
+    }
+    remove() {
+      nodes.delete(this.id);
+    }
+    transferControlToOffscreen() {
+      return {};
+    }
+  }
+  const used: string[] = [],
+    released: string[] = [];
+  t.mock.method(URL, 'createObjectURL', () => 'blob:test-' + used.length);
+  t.mock.method(URL, 'revokeObjectURL', (url: string) => released.push(url));
+  const sent: Record<string, unknown>[] = [];
+  const workers: Stub[] = [];
+  let deny = true;
+  class Stub {
+    onmessage?: (packet: { data: object }) => void;
+    terminated = false;
+    constructor(url: string) {
+      used.push(url);
+      if (deny) throw new Error('Blocked');
+      workers.push(this);
+    }
+    postMessage(packet: Record<string, unknown>) {
+      sent.push(packet);
+    }
+    terminate() {
+      this.terminated = true;
+    }
+  }
+  replace('Worker', Stub);
+  replace('document', { createElement: () => new Layer(), getElementById: (id: string) => nodes.get(id) });
+  replace('navigator', {});
+  const refused: boolean[] = [];
+  let ready = 0;
+  const render = new Layer() as unknown as HTMLCanvasElement;
+  const start = fieldWorker(
+    render,
+    {
+      pictures: { one: 'photo' },
+      grip: 'grip',
+      mission: 'module',
+      panther: '',
+      armour: '',
+      cabin: '',
+      crew: '',
+      speed: '',
+      firearms: '',
+      herbarium: '',
+      understory: '',
+      study: false,
+      convoy: '',
+    },
+    'worker',
+    () => ready++,
+    () => assert.fail(),
+    (_reason, retry) => refused.push(retry),
+  );
+  start.start();
+  assert.deepEqual(refused, [false]);
+  assert.deepEqual(used, []);
+  replace('navigator', { gpu: {} });
+  start.start();
+  assert.deepEqual(refused, [false, true]);
+  assert.deepEqual(released, used);
+  deny = false;
+  start.retry();
+  start.start();
+  assert.equal(sent.length, 1);
+  assert.equal('pictures' in sent[0]!, false);
+  assert.equal(sent[0]!.grip, 'grip');
+  assert.equal(sent[0]!.mission, 'module');
+  const first = workers[0]!;
+  const original = nodes.get('surface');
+  assert.ok(original && nodes.has('arms'));
+  assert.equal(released.length, 1);
+  first.onmessage!({ data: { type: 'ready' } });
+  assert.equal(ready, 1);
+  assert.deepEqual(released, used);
+  first.onmessage!({ data: { type: 'error', why: 'Device lost' } });
+  assert.ok(first.terminated);
+  assert.equal(nodes.size, 0);
+  start.retry();
+  assert.notEqual(original, nodes.get('surface'));
+  first.onmessage!({ data: { type: 'ready' } });
+  assert.equal(ready, 1);
+  workers[1]!.onmessage!({ data: { type: 'ready' } });
+  assert.equal(ready, 2);
+  assert.deepEqual(released, used);
 });

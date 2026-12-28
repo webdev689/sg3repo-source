@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { daylight } from './daylight.ts';
+import { daylight, raumLight } from './daylight.ts';
 import { fieldSun, skyTint } from './fieldSun.ts';
 import { frameOf, recordingDevice, screen, CAM } from './rendererForTests.ts';
 import { renderer } from './renderer.ts';
@@ -48,8 +48,8 @@ test('changing the sun rebuilds just the light map, and a frame without a clock 
     g.end();
     const data = frameOf(gpu)!.data;
     assert.equal(data[AT.slope], Math.fround(solar?.slope ?? 0));
-    assert.equal(data[AT.seedA + 2], solar?.gains[0] ?? 0);
-    assert.equal(data[AT.seedB + 2], solar?.gains[1] ?? 0);
+    assert.equal(data[AT.seedA + 2], solar?.gains[0] ?? raumLight[0]);
+    assert.equal(data[AT.seedB + 2], solar?.gains[1] ?? raumLight[1]);
     if (solar) assert.deepEqual(Array.from(data.slice(AT.star, AT.star + 3)), solar.direction.map(Math.fround));
     return gpu.passes.length - before;
   };

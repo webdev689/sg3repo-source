@@ -8,7 +8,8 @@ import { cos, ease, hypot, mix, sin } from '../scene/shared.ts';
 import type { Limb, Pose, Rig, Vec } from './native.ts';
 import { keys, ramp } from './timing.ts';
 
-export const scale = 1.85 / 60;
+import { scale } from './native.ts';
+export { scale };
 type Player = Pick<Run['p'], 'x' | 'z' | 'vx' | 'vz' | 'yaw' | 'pitch' | 'bob' | 'motion'>;
 type State = Pick<Run, 'gun' | 'aim' | 'action' | 'act' | 't' | 'sprint' | 'rescue' | 'step'> & { p: Player };
 function blend(a: Vec, b: Vec, t: number): Vec {

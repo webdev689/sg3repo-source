@@ -38,6 +38,19 @@ export function tint(col: string, f: number): string {
   return '#' + (0x1000000 + (v(16) << 16) + (v(8) << 8) + v(0)).toString(16).slice(1);
 }
 
+/** Pigment in contact with a fixed lamp. The geometry cache owns the result,
+ *  so a swinging torch or a combat flash still plays over it normally. */
+export function reflected(metal: string, lamp: string, amount: number) {
+  const base = parseInt(metal.slice(1), 16);
+  const source = parseInt(lamp.slice(1), 16);
+  const channel = (shift: number) => {
+    const a = (base >> shift) & 255;
+    const b = (source >> shift) & 255;
+    return Math.round(a + (255 - a) * amount * (b / 255) ** 2);
+  };
+  return (channel(16) << 16) | (channel(8) << 8) | channel(0);
+}
+
 /** A room's light, set as the frame's one point light only while the camera is within its `range` along the wreck:
  *  the last light set lights the whole frame, so a room's light set from farther off would put out the lights
  *  beside the camera. */

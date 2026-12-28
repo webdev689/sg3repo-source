@@ -1,5 +1,5 @@
-// Field batches are immutable. A frame resubmits visible batches, then draws the sky,
-// sprites and glows in depth order. The last light in a frame applies to every batch.
+// Field batches are immutable. A frame resubmits visible batches and shares one lighting buffer.
+import { tileProfile } from './roadFilm.ts';
 import { fillPicture, orbitGlass } from './orbitGlass.ts';
 import { trimGround, warmGallery, prunePictures, UNDRAWN_MOST, type Shown } from './residency.ts';
 import { actorDepth, actorSampler } from '../../gpu/actorShadow.ts';
@@ -8,7 +8,8 @@ import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { timing, unstamped } from '../../gpu/gpuTimer.ts';
 import { levels, mipmapper } from '../../gpu/mipmaps.ts';
 import { SAMPLES } from '../../gpu/surface.ts';
-import { focuser } from './focus.ts';
+import { Flash } from './flash.ts';
+import { focuser, visibleHeat } from './focus.ts';
 import type { Camera, FieldG, Overhead, Picture, Point } from './g.ts';
 import { modelFleet, POSE, POSE_FLOATS } from './modelFleet.ts';
 import { overhead } from './overhead.ts';
@@ -36,7 +37,7 @@ import {
   zoom,
 } from './geometry.ts';
 import { columns, gradeKey, rows } from './foliage.ts';
-import { skyTint } from './fieldSun.ts';
+import { SkyFrame } from './skyFrame.ts';
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
@@ -284,7 +285,10 @@ export async function renderer(
       })
     : undefined;
 
+  const skyState = new SkyFrame();
+  const flash = new Flash();
   const g: FieldG = {
+    spill: flash.spill,
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
     ...(strikes && { strikes }),
     begin(c: Camera, out: boolean) {
@@ -293,23 +297,15 @@ export async function renderer(
       list = [];
       casters = [];
       b = bucket();
-      uniforms[AT.flashRange] = 0;
-      uniforms[AT.skyTime] = c.skyTime || 0;
-      uniforms[AT.steadyLeaves] = Number(!!c.steadyLeaves);
+      flash.begin(uniforms);
+      skyState.write(uniforms, c, out);
       uniforms.fill(0, AT.bayA);
-      uniforms[AT.gallery] = c.gallery ? 1 : 0;
       if (sunlight) uniforms.set(lightWindow(c), AT.sunX);
-      uniforms[AT.slope] = c.solar?.slope ?? 0;
-      if (c.solar) uniforms.set(c.solar.direction, AT.star);
       m = basis(c);
       uniforms.set(m.R, AT.R);
       uniforms.set(m.U, AT.U);
       uniforms.set(m.F, AT.F);
       uniforms.set([c.x, c.y, c.z, m.scale], AT.eye);
-      uniforms[AT.farZ] = out ? 680 : 36;
-      uniforms[AT.day] = out ? 1 : 0;
-      uniforms.set(rgb(out ? '#dac19b' : '#1c2830'), AT.haze);
-      uniforms.set(rgb(out ? '#44555f' : '#111822'), AT.zenith);
       const air = c.atmosphere;
       // Do not leave hundreds of unseen cells resident after switching worlds, nor what stood on them.
       // Keep the cache when changing orders or using the lower gallery.
@@ -318,34 +314,14 @@ export async function renderer(
         terrainChanged = lastTerrain !== undefined;
         lastTerrain = air.terrainKey;
       }
-      uniforms[AT.front] = air?.front ?? -1;
-      uniforms.set(air?.bedding ?? [0, 0, 0, 0], AT.bedding);
-      uniforms.set(c.wake ?? [0, 0, 0, 0], AT.wake);
-      if (air) {
-        uniforms.set(skyTint(rgb(air.haze), c.solar, true), AT.haze);
-        uniforms.set(skyTint(rgb(air.zenith), c.solar, false), AT.zenith);
-        uniforms.set(rgb(air.water), AT.water);
-        uniforms[AT.farZ] = air.visibility;
-        uniforms.set(air.weather?.wave ?? [1, 0, 0], AT.wave);
-        uniforms[AT.climate] = air.weather?.climate ?? 0;
-        uniforms[AT.lightning] = air.weather?.lightning ?? 0;
-        uniforms[AT.holdWeather] = air.weather && !air.weather.fixed ? 0 : 1;
-        for (const i of [0, 1]) {
-          const moon = (c.solar?.moons ?? air.moons)[i];
-          const j = i ? AT.second : AT.first;
-          uniforms.set(moon?.direction ?? [0, 0, 0], j);
-          uniforms[j + 3] = moon ? Math.sin(moon.radius) : 0;
-          uniforms.set(moon ? [moon.seed & 65535, moon.seed >>> 16, 0] : [0, 0, 0], i ? AT.seedB : AT.seedA);
-          uniforms[(i ? AT.seedB : AT.seedA) + 2] = c.solar?.gains[i] ?? 0;
-        }
-      }
       uniforms[AT.height] = screen.height;
       [uniforms[AT.zoomX], uniforms[AT.zoomY]] = zoom(screen.width, screen.height);
       strikes?.see(c, m, 2 / (screen.height * m.scale * uniforms[AT.zoomY]!), planes, uniforms[AT.farZ]!);
     },
     viewport: () => [screen.width, screen.height],
     project: (x, y, z) => project(g.cam, m, x, y, z, screen.width, screen.height),
-    light(x, y, z, color, energy, range) {
+    light(x, y, z, color, energy, range, kind) {
+      if (kind) return flash.offer(g.cam, m.F, x, y, z, color, energy, range, kind);
       const [red, green, blue] = rgb(color);
       uniforms.set([x, y, z], AT.flashPoint);
       uniforms.set([red * energy, green * energy, blue * energy], AT.flashTint);
@@ -385,9 +361,8 @@ export async function renderer(
     box: (...shape) => box(b.plain, ...shape),
     rod: (p, q, r, c, sides) => rod(b.plain, p, q, r, c, roundly(r, sides)),
     tile(c, p, q, r, s, uv, beyond) {
-      // The ordinary tile pipeline always uses white. A negative first component carries the
-      // virtual distance and leaves two components for the rightward horizontal unit vector.
-      let tint: Rgb = WHITE;
+      // Negative depth selects a window. Positive road tags and crew dimensions never enter that path.
+      let tint: Rgb = tileProfile(c) ?? WHITE;
       if (beyond && beyond > 0) {
         const x = q[0] - p[0],
           z = q[2] - p[2],
@@ -396,14 +371,15 @@ export async function renderer(
       }
       sheet(group(b.tile, c), p, q, r, s, tint, uv);
     },
-    sprite(c, x, y, z, w, h, deck, sway, went) {
+    sprite(c, x, y, z, w, h, deck, sway, went, heat = 0) {
       // Foliage has neither an eye-ray adjustment nor a strike body. Use those two fields for tint and
       // a one-based cell number instead. Zero is a whole picture from the original herbarium.
       const leaves = typeof sway === 'object' ? sway : undefined;
       const cell = leaves?.cell === undefined ? 0 : leaves.cell + 1;
       if (cell) beds.add(c);
       const size: Rgb = sway ? [leaves?.mirror ? -w : w, -h, leaves?.tint ?? 0xffffff] : [w, h, 1];
-      const slot = sway ? cell : went && strikes?.went(went);
+      // Only whole integer slots preserve both UV edges through floor in the shader.
+      const slot = sway ? cell : went ? strikes?.went(went) : 0 - Math.round(255 * Math.min(1, Math.max(0, heat)));
       billboard(group(b.sprite, c), [x, y, z], size, g.cam, deck, slot, leaves ? gradeKey(leaves.dx, leaves.dz) : 0);
     },
     casts: !!caster,
@@ -453,7 +429,11 @@ export async function renderer(
     aperture: (slot, data) => uniforms.set(data, slot ? AT.bayB : AT.bayA),
     overhead: (ships) => void (aloft = ships),
     end() {
-      uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);
+      flash.finish(uniforms, g.cam, m.F);
+      const strata = g.cam.atmosphere?.strata;
+      uniforms.set(g.cam.vault ?? strata ?? [-1, 0, 0], AT.vault);
+      if (!g.cam.vault && strata && flash.blast) uniforms[AT.vault] = strata[0] - 0x800000;
+      if (uniforms[AT.day] === 0) uniforms[AT.climate] = Number(!!g.cam.drill);
       list.push(finish(b, false));
       const cast = ({ pieces }: Batch) => pieces.flatMap(({ specs }) => specs.filter(({ mode }) => mode === 7));
       const active = !!caster && !!shadow && list.some((batch) => cast(batch).length > 0);
@@ -473,7 +453,7 @@ export async function renderer(
         samples = device.createTexture({ size, format, sampleCount: SAMPLES, usage: TEXTURE_USAGE.renderAttachment });
       }
       const { glass } = g.cam;
-      const hot = strikes?.hot();
+      const hot = visibleHeat(g, screen, strikes?.hot());
       const encoder = device.createCommandEncoder();
       sunlight?.bake(encoder, g.cam, frameGroup, casters, useTex);
       if (active) {
@@ -563,7 +543,7 @@ export async function renderer(
       faces(seen, 5);
       strikes?.over(pass);
       pass.end();
-      if (glass || hot) focus.draw(encoder, screen, glass, hot);
+      if (glass || hot) focus.draw(encoder, screen, g, hot);
       device.queue.submit(copies ? [copies.finish(), encoder.finish()] : [encoder.finish()]);
       copies = null;
       // Check after submission, including the first frame at a smaller budget. An entry
@@ -585,6 +565,7 @@ export async function renderer(
       for (const held of [depth, samples, dynamic]) held?.destroy();
       depth = samples = dynamic = spare = null;
       focus.release();
+      skyState.reset();
       for (const { texture } of textures.values()) texture.destroy();
       textures.clear();
       fleet.prune(Infinity);

@@ -7,10 +7,13 @@ import type { MissionState } from '../../rules/mission.ts';
 import type { LandState } from '../../rules/operation.ts';
 import type { FieldG } from '../render/g.ts';
 import type { Profile } from '../run.ts';
-import type { Field } from '../scene/frame.ts';
+import { sameCut } from '../scene/fragments.ts';
+import { prefs, type Field } from '../scene/frame.ts';
+import { fieldPace } from '../fieldPace.ts';
+import type { TraceFeed } from './surfaceTraces.ts';
 import { deckOver } from './decks.ts';
 import { paintField, tone } from './ecology.ts';
-import { FieldWear, sameCut, type Cut } from './fieldDamage.ts';
+import { FieldWear, type Cut } from './fieldDamage.ts';
 import { groundChart } from './groundChart.ts';
 import type { XZ } from './land.ts';
 import type { MissionGround } from './missionGround.ts';
@@ -99,10 +102,14 @@ export class MissionField implements Field {
   }
 
   /** The ground as `run` has it now. */
-  follow({ land, craters = [], t, expedition }: Pick<MissionState, 'land' | 'craters' | 't' | 'expedition'>) {
-    this.state = expedition;
-    // The recorder room now has breakable fittings. Retain the ordinary
-    // prediction rollback path even when there are no outdoor buildings.
+  follow(state: Pick<MissionState, 'land' | 'craters' | 't' | 'expedition'> & TraceFeed) {
+    this.state = state.expedition;
+    this.changes(state);
+    if (!this.shift) this.wear.traces.follow(state, state.t);
+  }
+
+  // The recorder room has breakable fittings. Keep the same rollback path indoors.
+  private changes({ land, craters = [], t }: Pick<MissionState, 'land' | 'craters' | 't'>) {
     if (!land) return;
     const { parts, buildings = [] } = land;
     if (
@@ -122,7 +129,7 @@ export class MissionField implements Field {
       this.seen.some(({ id, hp }) => (repaired.get(id) ?? 4) > hp) ||
       this.struck.some(({ id, stage }) => (rebuilt.get(id) ?? 0) < stage)
     )
-      this.wear.reset();
+      this.wear.mend();
     [this.seen, this.struck, this.pits] = [parts, buildings, craters];
     this.wear.take({ ...land, craters }, t);
   }
@@ -151,6 +158,17 @@ export class MissionField implements Field {
       this.g.end();
       return;
     }
-    this.scene?.(this.g, cam, t, undefined, undefined, false, t, steady, also);
+    this.wear.traces.blood = prefs?.blood !== false;
+    this.scene?.(
+      this.g,
+      { ...cam, visualTier: cam.visualTier ?? fieldPace.tier },
+      t,
+      undefined,
+      undefined,
+      false,
+      t,
+      steady,
+      also,
+    );
   }
 }

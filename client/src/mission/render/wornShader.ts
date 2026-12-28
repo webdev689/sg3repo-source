@@ -151,7 +151,10 @@ fn paned(ray: vec3f, toEye: vec3f, p: vec3f, plate: vec3f, hits: vec4f, span: f3
   let ends=facing.y>.72*length(plate)||facing.x<=facing.z;
   let cut=cracked(p,hits,ends,span);
   let sky=mix(vec3f(.042,.076,.105),vec3f(.183,.274,.348),smoothstep(-.1,.94,reflect(ray,toEye).y));
-  return vec4f(mix(sky,vec3f(.674,.723,.733),cut),max(.665+.24*rim*rim,cut));
+  // The upper edge picks up the local sky. The cracks retain the uncoated glass colour.
+  let air=mix(frame.haze,frame.zenith,saturate(reflect(ray,toEye).y));
+  let pane=mix(sky,air,select(0.,.11+.19*rim*rim,frame.front>=0.));
+  return vec4f(mix(pane,vec3f(.674,.723,.733),cut),max(.665+.24*rim*rim,cut));
 }
 
 fn made_lamp(color: vec3f) -> bool { return all(abs(color-vec3f(1.08))<vec3f(.0005)); }
@@ -182,5 +185,17 @@ export const WORN_PIXEL = /* wgsl */ `
   }else if(at.wear.z>${LAMPS}.-.5){col=lampAt(col,at.rest,at.hits,at.wear.yz,reach);}
   else{
     col=weathered(col,pigment.g,at.rest,plate/max(.0000000001,length(plate)),uv,at.hits,at.wear.x,at.wear.yz,sunny,reach);
+    // Painted shoulders of the Panther catch skylight grazing the metal. Leave rubber, the tank,
+    // damaged lamps and the window mask alone. Dirt dulls both the sky and the reflected flash.
+    if(at.wear.y<.5 && (at.wear.z<.5 || at.wear.z>1.5)){
+      let eyeRay=(eye-world)/max(.001,dist);
+      let rim=saturate(1.-dot(eyeRay,toEye));
+      let coat=(1.-.74*saturate(at.wear.x))*(.18+.82*rim*rim);
+      let open=saturate(.36+.64*toEye.y);
+      if(frame.front>=0.){col+=mix(zenith,haze,rim)*(.15*coat*open);}
+      if(flashRange>0.){
+        col+=localLight(world,vec4f(toEye*2.,.12))*coat*.32;
+      }
+    }
   }
 `;

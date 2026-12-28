@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { renderer } from './renderer.ts';
+import { AIR } from './focus.ts';
+import { STRIKE_AT } from './strikeGround.ts';
 import type { Camera } from './g.ts';
 import { recordingDevice, screen, CAM, type Texture } from './rendererForTests.ts';
 
@@ -53,4 +55,45 @@ test('hot air over a fire bends the picture in the same pass, and only while the
   assert.equal(gpu.copies.length, copies + 1, 'no smaller copies: nothing is blurred');
   assert.deepEqual([...gpu.buffers.at(-1)!.data].slice(4, 8), [300, 200, 40, 0.5]);
   assert.equal(paint([300, 200, 40, 0.5], false), 'screen', 'nothing burns in a frame without strikes');
+});
+
+test('offscreen heat, reduced rendering and steady motion bypass the distortion pass', async () => {
+  const gpu = recordingDevice();
+  const g = await renderer(gpu.device, () => screen, undefined, true);
+  const draw = (cam: Camera, x: number) => {
+    g.begin(cam, true);
+    g.strikes!.shown = true;
+    g.strikes!.air.set([x, 220, 40, 0.7]);
+    g.end();
+    return gpu.drawnInto.at(-1)!.resolveTarget;
+  };
+  assert.equal(draw(CAM, -900), 'screen');
+  assert.equal(draw({ ...CAM, visualTier: 0 }, 380), 'screen');
+  assert.equal(draw({ ...CAM, steadyLeaves: true }, 380), 'screen');
+  assert.equal(gpu.copies.length, 0);
+  assert.notEqual(draw(CAM, -35), 'screen', 'heat at the edge is still visible');
+});
+
+test('the shock follows the matching blast projection in the existing heat pass', async () => {
+  const gpu = recordingDevice();
+  const g = await renderer(gpu.device, () => screen, undefined, true);
+  for (const tier of [2, 1] as const) {
+    g.begin({ ...CAM, visualTier: tier }, true);
+    const { air, uniform } = g.strikes!;
+    g.strikes!.shown = true;
+    air.set([380, 220, 40, 0.7]);
+    uniform.set([3, 5, -24, 0.72], STRIKE_AT.blasts);
+    uniform.set([3, -24, 9, 0.6], STRIKE_AT.shock);
+    g.end();
+    const data = gpu.buffers.at(-1)!.data;
+    const { x, y, k } = g.project(3, 5, -24);
+    assert.deepEqual([...data.slice(AIR.pulse)], [x, y, k * 9, 0.6].map(Math.fround));
+    assert.equal(data[AIR.clock + 1], tier === 1 ? 32 : 64);
+  }
+  assert.equal(gpu.copies.length, 2);
+  g.begin({ ...CAM, visualTier: 0, glass: [120, 120, 120, 9] }, true);
+  g.end();
+  const lens = gpu.buffers.at(-1)!.data;
+  assert.equal(lens[AIR.clock + 1], 16);
+  assert.equal(lens[AIR.pulse + 3], 0);
 });

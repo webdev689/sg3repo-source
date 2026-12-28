@@ -5,15 +5,21 @@ import { distance, type XZ } from '../../client/src/mission/operations/land.ts';
 import { landing } from '../../client/src/mission/operations/landings.ts';
 import { heldPlace } from '../../client/src/mission/operations/holdPlan.ts';
 import { histories } from '../../client/src/mission/operations/geology.ts';
-import { setting } from '../../client/src/mission/operations/geography.ts';
+import { setting, type Shape } from '../../client/src/mission/operations/geography.ts';
 import { planRoute } from '../../client/src/mission/operations/route.ts';
 import { REGIONS } from '../../shared/war/galaxy.ts';
-import { options, lit, say, pen, show, label, km, list } from './controls.ts';
-import { drawProfile, type Route } from './chart.ts';
+import { input, preparingMap, button, options, lit, say, pen, show, label, km, list } from './controls.ts';
+import { baseMap, side, drawProfile, type Route } from './chart.ts';
 import { roadStyle } from '../../client/src/mission/operations/roadWear.ts';
 import { provinces, orders } from '../../client/src/mission/operations/provinces.ts';
 import type { Camera } from '../../client/src/mission/render/g.ts';
-import { title, roadCamera, roadViews, routeCamera } from './views.ts';
+import { loadRegion } from './regionLoader.ts';
+import { surveyCover } from './naturalViews.ts';
+import type { Region } from '../../client/src/mission/operations/regions.ts';
+import type { Extent } from './messages.ts';
+import { highwayRide } from './fieldStops.ts';
+import { notes } from './notes.ts';
+import { subject, plotRail, shot, title, roadCamera, roadViews, routeCamera } from './views.ts';
 
 type Picked =
   | { kind: 'view'; view: string }
@@ -142,4 +148,91 @@ export function closedRoad(site: Deployment, travel: 'drive' | 'foot') {
     }
   }
   return index;
+}
+
+/** Keep the last published map and packet until both cover and cartography succeed. A more recent request
+ * supersedes pending work, including a cached result that has not yet reached its callback. */
+export function surveyLoader(walled: string) {
+  let pending = 0;
+  return (
+    world: number,
+    seed: number,
+    land: string,
+    previous: Region | undefined,
+    accept: (region: Region, cover: Uint8Array, map: HTMLCanvasElement) => void,
+    refused: (world: number) => void,
+  ) => {
+    const held = land === walled,
+      shape = held ? 'Fallen city' : (land as Shape);
+    list('world').value = String(world);
+    list('formation').value = land;
+    input('seed').value = String(seed);
+    show('loading', true);
+    preparingMap(true);
+    show('surveyError', false);
+    say('shape', 'Preparing the land');
+    const revision = ++pending;
+    button('toField').disabled = true;
+    void loadRegion(world, seed, shape, Number(list('size').value) as Extent, held)
+      .then((next) => {
+        if (!next || revision !== pending) return;
+
+        const nextCover = surveyCover(next);
+        const nextMap = baseMap(next, Object.assign(document.createElement('canvas'), { width: side, height: side }));
+
+        list('weather').options[3]!.text = next.province.storm;
+        preparingMap(false);
+        accept(next, nextCover, nextMap);
+      })
+      .catch((error: unknown) => {
+        if (revision !== pending) return;
+        console.warn(error);
+        preparingMap(false);
+        show('loading', false);
+        // The previous survey remains drawable only with its own request parameters.
+        if (previous) {
+          world = provinces.findIndex((p) => p.id === previous.province.id);
+          worlds(world);
+          list('world').value = String(world);
+          list('size').value = String(previous.radius);
+          input('seed').value = String(previous.seed);
+          list('formation').value = heldPlace(previous) ? walled : previous.shape;
+          list('weather').options[3]!.text = previous.province.storm;
+        }
+        refused(world);
+        show('surveyError', true);
+        say(
+          'surveyError',
+          previous
+            ? 'Could not load that landing. Returned to the previous map.'
+            : 'Could not load the map. Choose another landing or seed.',
+        );
+      });
+  };
+}
+
+export function firstView(site: Deployment, key: string, rail: Rail | undefined, along: number) {
+  if (!rail && key === 'arterial') {
+    rail = highwayRide(site);
+    along = 0;
+  }
+  if (!rail && key === 'growth') rail = plotRail(site);
+  if (!rail && key === 'gallery') {
+    const top = site.landmarks.find(({ kind }) => kind === 'mine')?.y ?? site.brief.centre.y;
+    const at = (t: number) => shot(site, 'gallery', t);
+    rail = { seconds: 18, at, says: (t) => Math.round(top - at(t).y) + ' m below the hoist' };
+    along = 0.065;
+  }
+
+  return { rail, along, cam: rail?.at(along) ?? shot(site, key, along) };
+}
+
+export function caption(site: Deployment, view: string, rail: Rail | undefined, along: number) {
+  const key = subject(view),
+    stop = site.sites.find(({ kind }) => kind === key);
+  say('heading', title(view));
+  say('sub', rail?.says(along) ?? (stop ? `${stop.priority} / ${Math.round(stop.y)} m` : site.province.region));
+  say('note', stop ? orders[stop.kind][1] : (notes[key] ?? setting[site.shape]));
+  show('slide', !!rail);
+  input('slide').value = String(Math.round(along * 1000));
 }

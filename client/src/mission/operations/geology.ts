@@ -5,6 +5,26 @@ import { random, type noise } from './land.ts';
 import type { Province } from './provinces.ts';
 
 type Rock = 'granite' | 'shale' | 'chalk' | 'basalt' | 'sandstone' | 'quartzite' | 'gneiss';
+/** Strike is a horizontal unit vector in world coordinates. Span is the distance between large folds.
+ *  Spacing and dip describe the individual beds exposed in a cliff face. */
+export interface Bedding {
+  readonly rock: Rock;
+  readonly x: number;
+  readonly z: number;
+  readonly span: number;
+  readonly spacing: number;
+  readonly dip: number;
+  readonly moisture: number;
+}
+const strata: Record<Rock, readonly [metres: number, gradient: number]> = {
+  granite: [7.1, 0.1],
+  shale: [2.6, 0.18],
+  chalk: [4.3, 0.07],
+  basalt: [6.3, 0.04],
+  sandstone: [3.8, 0.11],
+  quartzite: [5.4, 0.26],
+  gneiss: [3.2, 0.32],
+};
 function history(rock: Rock, strike: number, span: number, uplift: number, erosion: number, rain: number) {
   return { rock, strike, span, uplift, erosion, rain };
 }
@@ -60,7 +80,17 @@ export function range(province: Province, seed: number, n: ReturnType<typeof noi
   const length = 370 + r() * 450;
   const offset = 1150 * r() + 375,
     start = 224 - r() * 980;
-  return (x: number, z: number) => {
+  const [thickness, dip] = strata[rock];
+  const beds: Bedding = {
+    rock,
+    x: ca,
+    z: sa,
+    span,
+    spacing: thickness * (0.7 + span / 1000),
+    dip,
+    moisture: cl(histories[province.id]!.rain / 1.4),
+  };
+  function at(x: number, z: number) {
     const u = ca * x + sa * z,
       v = ca * z - sa * x;
     const a = n(u + offset, v + start, 370, 291);
@@ -120,5 +150,7 @@ export function range(province: Province, seed: number, n: ReturnType<typeof noi
     const floor = mix(wash, (b - 0.5) * 14 + scree, exposed);
     const hills = height * (base * (11 + 25 * bedding) + 26 * fault + 88 * crown * exposed);
     return { p, q, a, b, c, kink, grit, wash, floor, hills, crown, bedding, exposed, fine };
-  };
+  }
+  at.bedding = beds;
+  return at;
 }

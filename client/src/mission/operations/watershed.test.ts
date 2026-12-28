@@ -13,10 +13,17 @@ test('a valley collects runoff from both slopes, preserves the shore and cuts de
   const ridge = watershed((x, z) => 12 - Math.abs(x) * 0.4 - z * 0.25, 96, 'spore');
   assert.ok(wet(0, 0) < dry(0, 0) && dry(0, 0) < bed(0, 0));
   assert.ok(wet(0, 0) < ridge(0, 0));
+  const { count, bed: surface, soil, catchment } = wet.survey,
+    centre = (count * count - 1) / 2;
+  assert.ok(catchment[centre]! > catchment[centre + 12]!);
   for (let z = -96; z <= 96; z += step) {
     for (let x = 0; x <= 96; x += step) {
       assert.ok(Math.abs(wet(x, z) - wet(-x, z)) < 0.0001);
-      const habitat = wet.habitat(x, z);
+      const habitat = wet.habitat(x, z),
+        k = centre + x / step + (z / step) * count;
+      assert.equal(wet(x, z), surface[k]);
+      assert.equal(habitat, soil[k]);
+      assert.equal(catchment[k]! > 0, bed(x, z) > 0);
       assert.ok(habitat >= 0 && habitat <= 1);
       if (bed(x, z) <= 0) assert.equal(habitat, 0);
       if (bed(x, z) <= 0) assert.equal(wet(x, z), Math.fround(bed(x, z)));

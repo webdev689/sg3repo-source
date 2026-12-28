@@ -1,3 +1,4 @@
+import { surfacePass } from '../render/roadFilm.ts';
 import { isHighway, roadWidth } from './highways.ts';
 import { crossSection, paveJoin, roadEnds, vergeAt } from './junctions.ts';
 import { roadside } from './roadside.ts';
@@ -185,7 +186,9 @@ export function verges(op: Operation, paint: Planting) {
         if (
           !a.deck &&
           !b.deck &&
-          wild() < (wet ? 0.75 : world.terrain === 'frost' ? 0.14 : 0.36) * (loose || broken ? 1 : 0.47)
+          wild() <
+            (wet ? 0.75 : world.terrain === 'frost' ? 0.14 : 0.36) *
+              (loose || broken ? 1 : surfacePass && wet ? 0.98 : 0.47)
         ) {
           const x = side * a.flanks[side < 0 ? 0 : 1]!,
             y = side * b.flanks[side < 0 ? 0 : 1]!;
@@ -201,9 +204,10 @@ export function verges(op: Operation, paint: Planting) {
             const px = mix(from[0], to[0], t),
               pz = mix(from[2], to[2], t);
             const ground = op.height(px, pz);
-            const h = sp.meters * (0.61 + 0.97 * wild());
-            if (ground <= 0 || Math.max(Math.abs(px), Math.abs(pz)) >= extent || op.roadDistance(px, pz) <= edge)
-              continue;
+            const h = sp.meters * (0.61 + 0.97 * wild()) * (surfacePass && wet ? 1.15 : 1);
+            if (ground <= 0 || Math.max(Math.abs(px), Math.abs(pz)) >= extent) continue;
+            const gap = op.roadDistance(px, pz);
+            if (gap <= edge || (surfacePass && wet && gap < 6)) continue;
             const cell = Math.round((px + extent) / step) + Math.round((pz + extent) / step) * count;
             const belt = paint.mask[cell];
             if (
@@ -253,6 +257,7 @@ export function paving(
   op?: Operation & Partial<Pick<Region, 'tunnel' | 'landmarks'>>,
   painting = roadPainting,
   earth: (x: number, z: number) => Soil = () => ({ light: [0.4, 0.4, 0.4], slope: 0, sun: 1 }),
+  remember?: (a: Point, b: Point, c: Point, d: Point) => void,
 ) {
   const { line, minor } = road;
   if (line.length < 2) return;
@@ -275,7 +280,11 @@ export function paving(
   } = pavingProfile(road, seed, index, op);
   const sheet = painting(world, pavingStyle);
   const verge = mud ? sheet : painting(world, 'Gravel');
-  if (op) for (const join of joins) paveJoin(g, join, sheet, verge, op.height, earth);
+  const tile: G['tile'] = (image, a, b, c, d, uv) => {
+    remember?.(a, b, c, d);
+    g.tile(image, a, b, c, d, uv);
+  };
+  if (op) for (const join of joins) paveJoin(g, join, sheet, verge, op.height, earth, tile);
   let deckSheet: typeof sheet | undefined;
   for (let i = start + 1; i < end; i++) {
     const a = samples[i - 1]!,
@@ -287,7 +296,7 @@ export function paving(
       fourth = b.p(-b.left);
     const { deck, top, bottom } = paint(i);
     if (deck) deckSheet ??= painting(world, 'Causeway');
-    g.tile(deck ? deckSheet! : sheet, first, second, third, fourth, [0, top, 1, bottom]);
+    tile(deck ? deckSheet! : sheet, first, second, third, fourth, [0, top, 1, bottom]);
     // Barycentrics follow the two triangles in the renderer's tile() call exactly.
     // Loose stones use the actual surface. All flat wear lives in the paint.
     const at: SurfacePoint = (t, x, lift = 0.018) => {
@@ -312,7 +321,7 @@ export function paving(
         const offset = left ? 0.038 : 0.96;
         const outerA = a.vergePoint(x, false),
           outerB = b.vergePoint(y, false);
-        g.tile(verge, a.p(u), outerA, outerB, b.p(v), [offset, top, offset - side * (loose ? 0.22 : 0.11), bottom]);
+        tile(verge, a.p(u), outerA, outerB, b.p(v), [offset, top, offset - side * (loose ? 0.22 : 0.11), bottom]);
         // Past the berm it is open ground, trodden at first. The wear is spent where it goes under the land, a little
         // before its foot, so there the two are one colour.
         const trodden = ([x, , z]: Point, wear: number): Soil => {
@@ -332,7 +341,7 @@ export function paving(
         g.ground(footA, footB, outerB, bareA, bareB, bermB);
         // The chipped edge is in the paint itself. These loose pieces are the
         // only debris that stand above it. Avoid tiny coplanar decorative fans.
-        if (active && r() < (broken ? 0.63 : loose ? 0.41 : 0.11)) {
+        if (active && r() < (broken ? 0.63 : loose ? 0.41 : surfacePass && world.climate === 'rain' ? 0.39 : 0.11)) {
           const t = 0.13 + 0.74 * r();
           chip(g, at, r, mix(u, v, t) - side * (0.23 + r() * 0.47), t, 0.09 + 0.14 * r(), c);
         }

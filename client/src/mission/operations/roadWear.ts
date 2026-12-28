@@ -3,8 +3,10 @@
 // broken shoulders, verge growth and scree are individual to each stretch.
 import { rgba, sm } from '../field/kit.ts';
 import type { Picture } from '../render/g.ts';
+import { rutProfiles, surfacePass } from '../render/roadFilm.ts';
 import { tone, earth } from './ecology.ts';
 import { noise, random } from './land.ts';
+import { band } from './terrainBands.ts';
 import type { Operation, Road } from './layout.ts';
 import { isHighway } from './highways.ts';
 import { cast, type Province } from './provinces.ts';
@@ -31,6 +33,7 @@ export function roadStyle(op: Operation, road: Road, index: number): RoadStyle {
 export const stripWidth = 128,
   stripHeight = 2048;
 /** The surfaces of the last two planets, 1 MB each, the later planet last. */
+const atlasKey = (world: Province) => world.id + (surfacePass ? '/film' : '');
 const atlas = new Map<string, Map<RoadStyle, Picture>>();
 
 /** Paints one of the surfaces a region's roads need and nothing has asked for yet, some 0.1 s of work, and says
@@ -40,17 +43,17 @@ export function paintAhead(op: Operation) {
   // A causeway on the highway still has broad asphalt approaches at both ends.
   if (op.roads.some((road) => isHighway(op, road))) needs.push('Highway');
   // Gravel edges every road but a track.
-  const style = [...needs, 'Gravel' as const].find((kind) => !atlas.get(op.province.id)?.has(kind));
+  const style = [...needs, 'Gravel' as const].find((kind) => !atlas.get(atlasKey(op.province))?.has(kind));
   if (style) roadPainting(op.province, style);
   return !!style;
 }
 
 /** A 128 m strip. The two 12 m aprons share the same crushed aggregate across material changes. */
 export function roadPainting(world: Province, style: RoadStyle) {
-  const sheets = atlas.get(world.id) ?? new Map<RoadStyle, Picture>(),
+  const sheets = atlas.get(atlasKey(world)) ?? new Map<RoadStyle, Picture>(),
     known = sheets.get(style);
-  atlas.delete(world.id);
-  atlas.set(world.id, sheets);
+  atlas.delete(atlasKey(world));
+  atlas.set(atlasKey(world), sheets);
   if (atlas.size > 2) atlas.delete(atlas.keys().next().value!);
   if (known) return known;
   const sheet = rgba(stripWidth, stripHeight),
@@ -58,6 +61,18 @@ export function roadPainting(world: Province, style: RoadStyle) {
   const pixels = ctx.createImageData(stripWidth, stripHeight);
   paintStrip(world, style, pixels.data);
   ctx.putImageData(pixels, 0, 0);
+  if (surfacePass) {
+    // Distances from centreline in fractions of the half-width, matching the paint below.
+    const profile =
+      style === 'Twin track'
+        ? ([3, 0.39, 0.39] as const)
+        : style === 'Gravel'
+          ? ([3, 0.34, 0.34] as const)
+          : style === 'Highway'
+            ? ([2, 14 / 64, 34 / 64] as const)
+            : ([2, 0.25, 0.75] as const);
+    rutProfiles.set(sheet, profile);
+  }
   sheets.set(style, sheet);
   return sheet;
 }
@@ -74,6 +89,10 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
   const seed = (world.land[2] ^ world.land[0]) + style.length * 831;
   const rand = random(seed),
     field = noise(seed + 779);
+  // The same lattice as the point samples, now evaluated once per row of paving.
+  const subgrade = band(field, stripWidth, 28, 1, 1, 0);
+  const chips = band(field, stripWidth, 6, 2, 1, 0);
+  const rivulets = band(field, stripWidth, 9, 131, 1, 0);
   const loam = tone(world.land[0], cast(world, earth[world.terrain].bare), 0.6, wet ? 0.88 : 1);
   // Wheels press the same earth darker. Only rain turns it to mud.
   const packed = wet && mud ? 0x251f1b : mud ? tone(loam, 0x242327, 0.66) : 0x242327;
@@ -119,6 +138,9 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
     pixels[k + 3] = 255;
   };
   for (let y = 0; y < stripHeight; y++) {
+    const substrate = subgrade(y),
+      flecks = chips(y),
+      runoff = rivulets(y * 0.42);
     const flaw = damage[Math.floor(y / 64)]!;
     const emergence = sm((Math.min(y, stripHeight - 1 - y) - 36) / 149);
     const wear = field(y, 0, 94, 309);
@@ -129,10 +151,10 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
     const split = field(y, 0, 18, 29);
     for (let x = 0; x < stripWidth; x++) {
       const u = x - 63.5;
-      const hard = field(x, y, 28, 1),
-        fine = field(x, y, 6, 2),
+      const hard = substrate[x]!,
+        fine = flecks[x]!,
         grain = rand() - 0.5;
-      const wash = field(x, y * 0.42, 9, 131);
+      const wash = runoff[x]!;
       const chip = (fine - 0.5) * 0.64 + (hard - 0.5) * 0.36 + grain * 0.18;
       const drift = u - meander + chip * (mud ? 6 : 2);
       // Keep wheel tracks inside the highway's painted margins, clear of its breakdown strip.
@@ -155,6 +177,15 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
       const factor = 0.89 + 0.2 * hard + (fine - 0.5) * 0.14 + grain * (loose ? 0.29 : 0.16) + (wash - 0.5) * 0.16;
       const scar = pressed * (mud ? 0.72 : gravel ? 0.38 : worn ? 0.19 : 0.16);
       colour = tone(colour, packed, scar, factor);
+      // Aggregate piles against the outside of the compressed tyre path. The broken edge catches silt.
+      if (!deck) {
+        const lip = sm(1 - Math.abs(track - (loose ? 8 : 5) - chip * 2) * 0.35);
+        const grit = sm((fine + 0.44 * grain - 0.49) * 3);
+        const eroded = sm((wash + chip * 0.56 - 0.56) * 3.4) * rim;
+        if (lip > 0) colour = tone(colour, stone, lip * grit * (loose ? 0.38 : 0.19));
+        if (eroded > 0) colour = tone(colour, loam, eroded * 0.63, 1 - eroded * 0.22);
+        if (!loose && pressed > 0.31) colour = tone(colour, 0x26272b, pressed * (0.09 + 0.19 * wash));
+      }
       if (loose && track < 8 && track > 6) colour = tone(colour, stone, pressed * 0.52);
       if (loose && pressed > 0.48) {
         const tread = Math.floor(y + Math.abs(drift) * 0.66) % 9;
@@ -212,6 +243,26 @@ export function paintStrip(world: Province, style: RoadStyle, pixels: Uint8Clamp
       if (wet && loose && trough + 0.21 * split > 0.86 && track + chip * 6 < (mud ? 6 : 3))
         colour = tone(0x343631, 0x829998, 0.43 + 0.19 * fine);
       if (ice) colour = tone(colour, 0xb7c8ce, sm((wash + chip + 0.35 * rim - 0.61 - pressed * 0.26) * 2.8) * 0.7);
+      // Keep the join's apron and deck intact. Broken aggregate and washed-in
+      // soil interrupt the hard outer strip before the grass beyond the berm.
+      if (surfacePass && !deck) {
+        const out = Math.abs(u);
+        const bank = sm((out - (highway ? 47 : loose ? 42 : 53) + 12 * chip + 11 * (wash - 0.5)) / 10);
+        if (bank > 0) {
+          const clast = sm((fine + 0.5 * grain - 0.53) * 4);
+          const silt = tone(shoulder, loam, wash, 0.79 + 0.39 * hard);
+          const edge = tone(silt, stone, clast * 0.88, 0.86 + 0.26 * grain);
+          colour = tone(colour, edge, bank * 0.89);
+        }
+        if (!loose) {
+          const fissure = sm((0.046 - Math.abs(0.6 * fine + 0.4 * wash - 0.51)) * 26) * sm((hard - 0.45) * 4);
+          colour = tone(colour, 0x171b1d, 0.58 * fissure, 1 + 0.19 * grain - 0.09 * pressed);
+        }
+        if (wet && out > 46 && hard + 0.47 * wash > 1.02 && grain > 0.17) {
+          const leaf = tone(world.land[1], 0xaa6836, wash, 0.64 + 0.26 * fine);
+          colour = tone(colour, leaf, bank * 0.87);
+        }
+      }
       if (emergence < 1) {
         // Merge the worn shoulders and outgoing traffic at junctions. Edges reach
         // the new material unevenly, keeping the end of a track free of a hard seam.

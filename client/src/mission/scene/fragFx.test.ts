@@ -35,10 +35,10 @@ const bridged = (wide: number): Partial<Field> => ({
 });
 
 /** What a burst at a height of `y` shows `age` seconds after the fuse: its puffs, its steel and all its heights. */
-function burst(on: Partial<Field>, y: number, age: number, craters: object[] = []) {
+function burst(on: Partial<Field>, y: number, age: number, craters: object[] = [], wave?: Point) {
   const [puffs, steel, heights] = [[] as Point[], [] as Point[], [] as number[]];
   const g = {
-    cam: { x: 0, y: y + 1.6, z: 9, yaw: 0, pitch: 0 },
+    cam: { x: 0, y: y + 1.6, z: 9, yaw: 0, pitch: 0, atmosphere: wave && { weather: { wave } } },
     sprite: (_picture: unknown, ...at: Point) => void (puffs.push(at), heights.push(at[1])),
     box: (...at: Point) => void (steel.push(at), heights.push(at[1])),
     rod: (a: Point, b: Point) => void heights.push(a[1], b[1]),
@@ -127,4 +127,18 @@ test('a burst beside a tower reads its floors once a frame at the most, and not 
   const tower = { ...open, solids: Array.from({ length: 40 }, (_, i) => floor(i + 1)) };
   burst(tower, street + rest, 0.12);
   assert.ok(reads <= tower.solids.length, `${reads} reads of ${tower.solids.length} floors in one frame`);
+});
+
+test('turning the wind carries the same smoke across the field without changing its rise', () => {
+  const plume = (wave?: Point) => burst(open, street + rest, 1.1, [], wave).puffs;
+  const east = plume([1, 0, 0]);
+  const south = plume([0, 1, 0]);
+  assert.deepEqual(east, plume(), 'indoor draught');
+  assert.ok(east.length > 0);
+  assert.equal(south.length, east.length);
+  for (const [i, [x, y, z]] of east.entries()) {
+    const [a, b, c] = south[i]!;
+    assert.equal(y, b);
+    assert.ok(x > a && Math.abs(x - a - (c - z)) < 1e-7);
+  }
 });

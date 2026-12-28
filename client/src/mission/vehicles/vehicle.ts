@@ -4,7 +4,7 @@ import type { Gun } from '../../rules/mission.ts';
 import type { Arms, RaiderState, Supplies, VehicleState } from '../../rules/vehicles.ts';
 import { cl, cos, max, min, mix, PI, sin, sm, type V } from '../field/kit.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
-import { mountMeerkat } from '../field/meerkatRig.ts';
+import { mountMeerkat, type MeerkatRig } from '../field/meerkatRig.ts';
 import { wisp } from '../field/paint.ts';
 import { hubs } from '../field/pantherDrive.ts';
 import { move, type PantherRig } from '../field/pantherRig.ts';
@@ -142,6 +142,8 @@ function flash(g: G, at: Point, way: Point, age: number, size: number, steady: b
 /** A colour in place of its side's, and whether it is the enemy's where its side does not say so: an enemy's lamps burn
  *  amber and the eye of its gun red. */
 export interface Look {
+  /** The scene supplies a depth-tested plume and flash for this wreck. */
+  readonly sceneFire?: boolean;
   readonly coat?: Point;
   readonly foe?: boolean;
   readonly brass?: Brass;
@@ -152,8 +154,9 @@ export interface Look {
   readonly sight?: Point | undefined;
   /** What shows through a Panther's windows until it is wrecked. */
   readonly inside?: Inside | undefined;
-  /** The same rig supplied directly by a standalone survey that has no motor pool. */
+  /** An alternate rig for distant armour or a standalone survey without a motor pool. */
   readonly panther?: PantherRig;
+  readonly meerkat?: MeerkatRig;
   /** What one has before anyone can drive it, and the supplies on its rack. */
   readonly arms?: Arms;
   readonly supplies?: Supplies | undefined;
@@ -217,7 +220,7 @@ export function drawVehicle(
         });
     }
     if (dead) {
-      shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor);
+      shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire);
       return mount;
     }
     const way: Point = [-gun[2][0], -gun[2][1], -gun[2][2]];
@@ -247,7 +250,7 @@ export function drawVehicle(
   if (car.frame === 'meerkat') {
     const back = min(0.05, runs / 3);
     const kick = shot < back ? shot / back : sm(1 - (shot - back) / runs);
-    const mount = mountMeerkat(g, motors.meerkat, {
+    const mount = mountMeerkat(g, bare.meerkat ?? motors.meerkat, {
       ...car,
       turret: car.turret.yaw - car.yaw,
       gun: car.turret.pitch,
@@ -261,7 +264,7 @@ export function drawVehicle(
       wrecked: dead,
     });
     if (dead) {
-      shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor);
+      shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire);
       return mount;
     }
     const way: Point = [-mount.gun[2][0], -mount.gun[2][1], -mount.gun[2][2]];
@@ -326,7 +329,7 @@ export function drawVehicle(
     floor,
   );
   if (dead) {
-    shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor);
+    shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire);
     return { ...mount, muzzle: mount.joint };
   }
   const muzzle = move(mount.gun, [0, 0, -1.62], mount.joint);

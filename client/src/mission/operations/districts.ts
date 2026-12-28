@@ -1,4 +1,6 @@
 import { distance, random, gridOf, type XZ } from './land.ts';
+import { band } from './terrainBands.ts';
+import { surveyOffset } from './watershed.ts';
 import type { Operation, Station } from './layout.ts';
 import { gapTo, type Region, type Landmark } from './regions.ts';
 import type { G, Point } from '../render/g.ts';
@@ -36,17 +38,23 @@ export function zones(op: Region) {
   const sick = op.sites.find((h) => h.kind === 'siphon')!;
   const f = Math.sin(farm.angle),
     c = Math.cos(farm.angle);
-  for (let j = 0; j < count; j++)
+  const { survey, n } = op.land;
+  const patch = band(n, count, 131, 982),
+    shade = band(n, count, 222, 641);
+  for (let j = 0; j < count; j++) {
+    const z = 4 * j - extent,
+      patches = patch(z),
+      shadows = shade(z),
+      offset = survey ? surveyOffset(survey, count, j) : 0;
     for (let i = 0; i < count; i++) {
       const x = 4 * i - extent,
-        z = 4 * j - extent,
         k = i + count * j,
         y = op.heights[k]!,
-        t = op.land.n(x, z, 131, 982);
+        t = patches[i]!;
       // The same catchment that fed the trees before grading determines where the
       // meadow survives. A little local variation breaks the stands up along a bank.
-      const shelter = op.land.n(x, z, 222, 641) * 0.6 + 0.4 * t,
-        roots = op.land.habitat?.(x, z) ?? shelter,
+      const shelter = shadows[i]! * 0.6 + 0.4 * t,
+        roots = survey ? survey.soil[k + offset]! : (op.land.habitat?.(x, z) ?? shelter),
         moisture = mix(shelter, roots, 0.58);
       const slope =
         Math.abs(op.heights[k + (i < count - 1 ? 1 : -1)]! - y) +
@@ -82,6 +90,7 @@ export function zones(op: Region) {
       if (op.reserved[k]) code = 6;
       result[k] = code;
     }
+  }
   return result;
 }
 export function coverAt(op: Operation, mask: Uint8Array, x: number, z: number) {

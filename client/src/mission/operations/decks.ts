@@ -45,26 +45,41 @@ export const decks = (region: Region): Stand[] =>
 /** Squares this wide, metres, say which decks are by a point. */
 const square = 16;
 
-/** How high the deck over a point is, or nothing where none of `stands` is over it. */
-export function deckOver(stands: readonly Stand[]): (x: number, z: number) => number | undefined {
-  const by = new Map<string, Stand[]>(),
-    name = (i: number, j: number) => `${i}/${j}`;
+/** Highest deck above a point. An optional predicate lets the weather use the same
+ * projection for a roof whose panels may come down or be restored during a mission. */
+export function deckOver<T extends Stand>(
+  stands: readonly T[],
+  present?: (stand: T) => boolean,
+): (x: number, z: number) => number | undefined {
+  type Projection = { stand: T; cos: number; sin: number; top: number };
+  const by = new Map<number, Projection[]>(),
+    name = (i: number, j: number) => i + 65536 * j;
   for (const stand of stands) {
     const reach = Math.hypot(stand.w, stand.d) / 2,
       [west, east, north, south] = [stand.x - reach, stand.x + reach, stand.z - reach, stand.z + reach].map((at) =>
         Math.floor(at / square),
       ) as [number, number, number, number];
+    const plane = { stand, cos: Math.cos(stand.yaw), sin: Math.sin(stand.yaw), top: stand.y + stand.h / 2 };
     for (let i = west; i <= east; i++)
-      for (let j = north; j <= south; j++) by.set(name(i, j), [...(by.get(name(i, j)) ?? []), stand]);
+      for (let j = north; j <= south; j++) {
+        const key = name(i, j);
+        const bucket = by.get(key);
+        if (bucket) bucket.push(plane);
+        else by.set(key, [plane]);
+      }
   }
   if (!by.size) return () => undefined;
+  // Look down from the sky. The first intact slab wins even in a tall stack of storeys.
+  for (const bucket of by.values()) bucket.sort((a, b) => b.top - a.top);
   return (x, z) => {
-    let top: number | undefined;
-    for (const stand of by.get(name(Math.floor(x / square), Math.floor(z / square))) ?? []) {
-      const [u, v, cos, sin] = [x - stand.x, z - stand.z, Math.cos(stand.yaw), Math.sin(stand.yaw)];
+    const bucket = by.get(name(Math.floor(x / square), Math.floor(z / square)));
+    if (!bucket) return;
+    for (const { stand, cos, sin, top } of bucket) {
+      const u = x - stand.x,
+        v = z - stand.z;
       if (Math.abs(u * cos - v * sin) > stand.w / 2 || Math.abs(u * sin + v * cos) > stand.d / 2) continue;
-      top = Math.max(top ?? -Infinity, stand.y + stand.h / 2);
+      if (!present || present(stand)) return top;
     }
-    return top;
+    return;
   };
 }

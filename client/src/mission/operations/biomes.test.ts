@@ -76,7 +76,7 @@ test('rock weathering stops across the full rotated city apron, even where no ve
     new Float32Array(n * n).fill(128),
     new Uint8Array(n * n),
     [],
-    { key: '', bed: new Float32Array(m * m), soil: new Float32Array(m * m), flow },
+    { key: '', bed: new Float32Array(m * m), soil: new Float32Array(m * m), flow, catchment: new Uint8Array(m * m) },
     512,
     city,
   );

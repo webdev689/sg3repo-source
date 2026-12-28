@@ -23,6 +23,7 @@
     "tools/survey/worker.ts",
     "tools/survey/terrainJob.ts",
     "tools/survey/build.ts",
+    "tools/survey/juniperBuild.ts",
     "tools/survey/rifleSource.ts",
     "tools/survey/sweep.ts",
     "tools/survey/regionCheck.ts",

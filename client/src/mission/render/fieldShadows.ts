@@ -36,6 +36,10 @@ ${transform}
 fn sunward(normal:vec3f)->f32{return smoothstep(-.06,.34,dot(normal,normalize(vec3f(castSlope().x,1.,castSlope().y))));}
 @group(2) @binding(0) var shadows: texture_depth_2d;
 @group(2) @binding(1) var shadowRead: sampler_comparison;
+fn skyGap(p:vec3f)->f32{
+  let uv=(sunUV(p)-vec2f(frame.sunX,frame.sunZ))/${radius * 2}.+.5;
+  return textureSampleCompareLevel(shadows,shadowRead,uv,castDepth(p)-.00008);
+}
 fn contactLight(world:vec3f,eye:vec3f,faceUp:f32,span:f32)->f32 {
   let offset=sunUV(world)-sunUV(eye);
   let fade=(1.-smoothstep(93.,146.,max(abs(offset.x),abs(offset.y))))*
@@ -44,13 +48,34 @@ fn contactLight(world:vec3f,eye:vec3f,faceUp:f32,span:f32)->f32 {
   let p=(sunUV(world)-vec2f(frame.sunX,frame.sunZ))/${radius * 2}.+.5;
   let bias=.083+.22*(1.-faceUp)+min(.48,span*.56);
   let z=castDepth(world)-bias/1024.;
+  // A comparison sampler already filters four texels per call. Spend extra taps close to the eye.
+  if(frame.visualTier<.5){return mix(1.,textureSampleCompareLevel(shadows,shadowRead,p,z),fade);}
   let k=.65/f32(textureDimensions(shadows).x);
+  if(frame.visualTier<1.5){
+    let axis=vec2f(k,k*.49);
+    let pair=textureSampleCompareLevel(shadows,shadowRead,p+axis,z)
+            +textureSampleCompareLevel(shadows,shadowRead,p-axis,z);
+    return mix(1.,pair*.5,fade);
+  }
   let lit=textureSampleCompareLevel(shadows,shadowRead,p+vec2f(k,k),z)
          +textureSampleCompareLevel(shadows,shadowRead,p+vec2f(k,-k),z)
          +textureSampleCompareLevel(shadows,shadowRead,p+vec2f(-k,k),z)
          +textureSampleCompareLevel(shadows,shadowRead,p-vec2f(k,k),z);
   return mix(1.,lit*.25,fade);
 }
+`;
+// One comparison on nearby ground cover and actors. Tall trees themselves are in this atlas.
+// A billboard turning to face the eye must never receive its own baked silhouette.
+export const PROP_SHADE = /* wgsl */ `
+   if(mode==2 && ((at.cell>0. && at.cell<=GROUND_CELLS) || pigment.x>=0.) && frame.visualTier>.5){
+     let reach=select(31.,57.,frame.visualTier>1.5);
+     if(dist<reach){
+       let coveredSky=1.-skyGap(world+vec3f(0.,.17,0.));
+       let under=coveredSky*(1.-smoothstep(.63*reach,reach,dist));
+       let indirect=min(vec3f(1.),skylight/max(vec3f(.01),open));
+       col*=mix(vec3f(1.),indirect,under*select(.67,.9,at.cell>0.));
+     }
+   }
 `;
 export const FIELD_CAST = /* wgsl */ `
 ${transform}${LEAF}
@@ -71,14 +96,16 @@ fn projected(p:vec3f)->vec4f{
   let tangent=normalize(vec2f(-castSlope().y,castSlope().x));
   let slot=floor(uv.x*.5);
   // Fine plants use short contact shadows. A frozen sun map outlives their draw distance.
-  if(scale.y<0. && slot>0.){return Caster(vec4f(0.,0.,2.,1.),vec2f(0.));}
+  if(scale.y<0. && slot>0. && slot<=GROUND_CELLS){return Caster(vec4f(0.,0.,2.,1.),vec2f(0.));}
   let slope=select(0.,floor(uv.y*.5),scale.y<0.);
   let local=uv-2.*vec2f(slot,slope);
   let lateral=tangent*(local.x-.5)*scale.x;
   let h=abs(scale.y);
   let y=(1.-local.y)*h+seat(slope,lateral,h,local.y);
   let p=pos+vec3f(lateral.x,y,lateral.y);
-  return Caster(projected(p),local);
+  var st=local;
+  if(scale.y<0. && slot>GROUND_CELLS){st=crownAt(slot,local);}
+  return Caster(projected(p),st);
 }
 @fragment fn leaf(at:Caster){
   if(textureSample(picture,filtered,at.st).a<.47){discard;}

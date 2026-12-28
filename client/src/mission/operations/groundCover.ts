@@ -12,6 +12,7 @@ import { windAt } from './front.ts';
 import type { Cut, FieldWear } from './fieldDamage.ts';
 import { gridOf, step } from './land.ts';
 import type { Operation } from './layout.ts';
+import type { PressedCover } from './pressedCover.ts';
 import type { Terrain } from './provinces.ts';
 
 type Ground = Pick<G, 'sprite' | 'tri'>;
@@ -47,7 +48,15 @@ const cells = span / step;
 /** A single 64 m square. Address each colony by its own grid coordinates. One cell of overlap gives
  *  a straddling cluster its full shape, with each root owned by exactly one square. A crater, a road
  *  or a landing can then remove any one root without moving the others. */
-export function scatter(g: Ground, op: Operation, paint: Planting, i: number, j: number, cuts?: readonly Cut[]) {
+export function scatter(
+  g: Ground,
+  op: Operation,
+  paint: Planting,
+  i: number,
+  j: number,
+  cuts?: readonly Cut[],
+  pressed?: ReturnType<PressedCover['patch']>,
+) {
   const { extent, count } = gridOf(op);
   const { land, province, height } = op;
   const bed = beds[province.terrain];
@@ -84,7 +93,8 @@ export function scatter(g: Ground, op: Operation, paint: Planting, i: number, j:
       const angle = prevailing + (land.n(cx, cz, 56, 468) + 0.24 * hash(seed, 4) - 0.62) * tau * width,
         along = Math.cos(angle),
         across = Math.sin(angle);
-      const group = 3 + Math.floor(hash(seed, 5) * 5);
+      const group = 3 + Math.floor(hash(seed, 5) * 5),
+        rock = hash(seed, 9);
       for (let n = 0; n < group; n++) {
         const arc = n * 2.4 + hash(seed, 6, n),
           radius = n ? (0.42 + (2.3 * n) / group) * (0.48 + 0.52 * hash(seed, 7, n)) : 0,
@@ -113,8 +123,12 @@ export function scatter(g: Ground, op: Operation, paint: Planting, i: number, j:
           (broken ? 0.22 : belt === 8 ? 0.14 : belt === 10 || belt === 1 ? -0.08 : 0) +
           0.16 * (0.5 - soil.soil) +
           0.1 * Math.min(1, Math.abs(op.detail?.deposit?.[k] ?? 0) * 0.04);
-        if (slope > 0.35 || hash(seed, 9) < bed.stone + exposed - 0.18 * roots || hash(seed, 10, n) < 0.07) {
-          const colour = tone(province.land[3], province.land[4], 0.15 + 0.61 * hash(seed, 11, n));
+        // Material catches on the sheltered face. Increase the local soil tint there, with a paler
+        // exposed edge on the windward face. Keep the exact same roots, stone facets and sprite cells.
+        const windward = wind.x * dx + wind.z * dz;
+        if (slope > 0.35 || rock < bed.stone + exposed - 0.18 * roots || hash(seed, 10, n) < 0.07) {
+          const edge = 0.15 + 0.61 * hash(seed, 11, n) + windward * 0.16;
+          const colour = tone(tone(province.land[3], province.land[4], edge), paint.albedo[k]!, 0.22 - windward * 0.21);
           scree(g, x, y, z, (0.17 + 0.15 * hash(seed, 12, n)) * scale, colour, seed + n, dx, dz);
           continue;
         }
@@ -124,8 +138,23 @@ export function scatter(g: Ground, op: Operation, paint: Planting, i: number, j:
         const type = growth(!belt && soil.wet > 0.62 ? 1 : !belt && soil.sun < 0.34 ? 2 : belt, (choice + strain) % 1);
         const shelter = belt === 8 || belt === 14 ? 0.72 : belt === 10 || belt === 12 ? 0.86 : 1;
         const h = bed.height * stature * scale * (type === 1 ? 1.29 : type === 2 ? 0.65 : 1) * shelter;
-        const tint = tone(0xffffff, paint.albedo[k]!, 0.18, 0.75 + 0.18 * soil.sun + 0.2 * hash(seed, 15, n));
-        sprig(g, row + type, x, y, z, h, tint, dx, dz);
+        const brightness = 0.77 + 0.16 * soil.sun + 0.14 * hash(seed, 15, n) + 0.12 * grain;
+        const tint = tone(0xffffff, paint.albedo[k]!, 0.24 - windward * 0.18, brightness);
+        const wear = pressed?.at(x, z);
+        if (wear) {
+          const burnt = wear === 2;
+          sprig(
+            g,
+            row + type,
+            x,
+            y,
+            z,
+            h * (burnt ? 0.27 : 0.18),
+            tone(tint, burnt ? 0x2c2021 : paint.albedo[k]!, burnt ? 0.93 : 0.54),
+            dx,
+            dz,
+          );
+        } else sprig(g, row + type, x, y, z, h, tint, dx, dz);
       }
     }
   }
@@ -141,7 +170,8 @@ export function groundCover(
   tileX: number,
   tileZ: number,
   revision: string,
-  damage?: Pick<FieldWear, 'coverCuts'>,
+  damage?: Pick<FieldWear, 'coverCuts'> & Partial<Pick<FieldWear, 'traces'>>,
+  time = 0,
 ) {
   const reach = sunkAt + 4;
   const dx = cam.x + op.radius - tileX * span * 2,
@@ -153,11 +183,12 @@ export function groundCover(
       if (off(dx - a * span) ** 2 + off(dz - b * span) ** 2 > reach ** 2) continue;
       const i = tileX * 2 + a,
         j = tileZ * 2 + b,
-        dug = damage?.coverCuts(i, j);
+        dug = damage?.coverCuts(i, j),
+        pressed = damage?.traces?.cover.patch(i * span - op.radius, j * span - op.radius, time);
       g.cache(
         'ops-understory/' + ((i % 4) + (j % 4) * 4),
-        () => scatter(g, op, paint, i, j, dug?.cuts),
-        revision + '/' + i + '/' + j + (dug?.key ?? ''),
+        () => scatter(g, op, paint, i, j, dug?.cuts, pressed),
+        revision + '/' + i + '/' + j + (dug?.key ?? '') + (pressed?.key ?? ''),
         'visible',
       );
     }

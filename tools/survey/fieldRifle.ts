@@ -1,4 +1,5 @@
 import { wheelHands, type Wheel } from './wheelHands.ts';
+import { fieldFinish } from '../../client/src/mission/arms/fieldFinish.ts';
 // A field survey has no player inventory. One Sentry, its original sight, hands, shot timing and traverse poses
 // come from the game's armory. A survey shot starts its animation on the same frame as the field strike.
 import { reflected } from '../../client/src/mission/arms/bounce.ts';
@@ -9,7 +10,7 @@ import { ironView, recoilLens, recoilPixels, type Pulse } from '../../client/src
 import { pose } from '../../client/src/mission/arms/pose.ts';
 import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import { fieldSun } from '../../client/src/mission/render/fieldSun.ts';
-import type { Camera } from '../../client/src/mission/render/g.ts';
+import type { Camera, FieldG } from '../../client/src/mission/render/g.ts';
 import { EYE_FOV } from '../../client/src/mission/render/geometry.ts';
 import { REF, screenOf } from '../../client/src/mission/scene/screen.ts';
 import type { Draw } from './messages.ts';
@@ -21,7 +22,10 @@ type Movement = {
   walk: number;
   sprint: boolean;
 };
-type Frame = Pick<Draw, 'epoch' | 'fieldTime' | 'hit' | 'steady' | 'walk'> & { gun: boolean; aim: boolean };
+type Frame = Pick<Draw, 'epoch' | 'fieldTime' | 'hit' | 'steady' | 'walk' | 'magazine'> & {
+  gun: boolean;
+  aim: boolean;
+};
 
 const gun = 'Dorset';
 const weapon = guns[gun]!;
@@ -53,7 +57,7 @@ export function surveyHands() {
         y: cam.y,
         z: cam.z,
         yaw: cam.yaw,
-        born: now,
+        born: now - (ask.magazine?.age ?? 0),
         kind: gun,
         seed: Math.round(now * 60),
         distance: 0,
@@ -81,6 +85,14 @@ export function surveyHands() {
       sprint: !!move?.sprint && !aiming,
       ...(move && { motion: move.travel, stepPhase: move.bob / (2 * Math.PI) }),
     };
+    if (ask.magazine) {
+      state.ammo = ask.magazine.ammo;
+      if (ask.magazine.reload > 0) {
+        state.action = 'reload';
+        state.age = Math.max(0, weapon.reload - ask.magazine.reload);
+        state.aim = 0;
+      }
+    }
     const fov = (cam.fov ?? EYE_FOV) - 0.35 * state.aim;
     const offset = recoilPixels(state, shots, now);
     const lens = recoilLens(cam.pitch, fov, offset);
@@ -114,6 +126,7 @@ export async function fieldRifle(layer: OffscreenCanvas, source: string) {
   const context = layer.getContext('2d')!;
   const hands = surveyHands();
   let visible = false;
+  let pending: WeaponState | undefined;
   return {
     frame(ask: Draw, cam: Camera, move?: Movement, driver?: Wheel): Camera {
       const next = hands(ask, cam, move);
@@ -126,12 +139,21 @@ export async function fieldRifle(layer: OffscreenCanvas, source: string) {
       visible = !!next || !!driver;
       if (driver) wheelHands(context, cam, driver, ask.width, ask.height);
       const solar = ask.hour === undefined ? undefined : fieldSun(provinces[ask.world]!.id, ask.hour);
-      if (next) {
-        if (solar) next.state.spill = reflected(solar.gains[1], undefined);
-        draw(context, next.state, ask.width, ask.height);
-      }
+      pending = next?.state;
       const eye = next?.eye ?? cam;
       return solar ? { ...eye, solar } : eye;
+    },
+    paint(pen: FieldG, ask: Draw) {
+      if (!pending) return;
+      const state = pending;
+      pending = undefined;
+      state.spill = reflected(
+        pen.cam.solar?.gains[1] ?? pen.cam.atmosphere?.daylight?.[1],
+        ask.steady ? undefined : pen.spill,
+      );
+      const finish = fieldFinish(pen.cam, ask.fieldTime, ask.steady);
+      if (finish) state.finish = finish;
+      draw(context, state, ask.width, ask.height);
     },
   };
 }

@@ -8,6 +8,7 @@ import { discharges } from './weaponFire.ts';
 import type { Host, Shock, Volley } from '../run.ts';
 import { localNode, worldNode } from '../hostiles/guardianNodes.ts';
 import { castTalons, impactFront, lockColour } from './bulwarkFx.ts';
+import { burntFloor } from './char.ts';
 import { creature } from './creature.ts';
 import { gold, ice, red } from './draw.ts';
 import { Hostiles } from './elsewhere.ts';
@@ -47,34 +48,37 @@ export function floorDamage() {
       continue;
     if (deck !== undefined && !supported(field, m.x, m.z, deck)) continue;
     const human = k === 'seep' && inOpen(m.z);
-    const c = floorStamp('floor' + (human ? 'blood' : k) + (m.seed & 3), 56, 56, (b) => {
-      const blood = k === 'ichor' || k === 'seep',
-        split = k === 'fracture';
-      for (let i = 0; i < 950; i++) {
-        const a = hashFloat(m.seed + i * 3) * 2 * pi,
-          r = hashFloat(i * 3 + 1) ** (split ? 0.69 : 1.75) * 25;
-        const x = Math.round(28 + r * cos(a)),
-          y = Math.round(28 + r * sin(a));
-        if (split && i % 3) continue;
-        b.fillStyle = blood
-          ? ['#280d17', '#3e141c', '#631d25', '#35131c'][i % 4]!
-          : ['#1b1d21', '#12161b', '#32292a', '#504038'][i % 4]!;
-        if (k === 'seep' && !human && i % 22 === 1) b.fillStyle = i % 5 === 3 ? '#ed7844' : '#942435';
-        b.fillRect(x, y, i % 7 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
-      }
-      if (split)
-        for (let i = 0; i < 7; i++) {
-          let x = 28,
-            y = 28;
-          for (let j = 0; j < 24; j++) {
-            const a = i * 0.9 + hashFloat(i * 7 + j) * 1.82 - 0.9;
-            x += cos(a);
-            y += sin(a);
-            b.fillStyle = j % 5 ? '#151317' : '#75322b';
-            b.fillRect(x | 0, y | 0, j < 10 ? 3 : 1, 2);
-          }
-        }
-    });
+    const c =
+      k === 'scorch'
+        ? burntFloor(run.t - m.born, m.radius, prefs.steady)
+        : floorStamp('floor' + (human ? 'blood' : k) + (m.seed & 3), 56, 56, (b) => {
+            const blood = k === 'ichor' || k === 'seep',
+              split = k === 'fracture';
+            for (let i = 0; i < 950; i++) {
+              const a = hashFloat(m.seed + i * 3) * 2 * pi,
+                r = hashFloat(i * 3 + 1) ** (split ? 0.69 : 1.75) * 25;
+              const x = Math.round(28 + r * cos(a)),
+                y = Math.round(28 + r * sin(a));
+              if (split && i % 3) continue;
+              b.fillStyle = blood
+                ? ['#280d17', '#3e141c', '#631d25', '#35131c'][i % 4]!
+                : ['#1b1d21', '#12161b', '#32292a', '#504038'][i % 4]!;
+              if (k === 'seep' && !human && i % 22 === 1) b.fillStyle = i % 5 === 3 ? '#ed7844' : '#942435';
+              b.fillRect(x, y, i % 7 === 0 ? 2 : 1, i % 3 === 0 ? 2 : 1);
+            }
+            if (split)
+              for (let i = 0; i < 7; i++) {
+                let x = 28,
+                  y = 28;
+                for (let j = 0; j < 24; j++) {
+                  const a = i * 0.9 + hashFloat(i * 7 + j) * 1.82 - 0.9;
+                  x += cos(a);
+                  y += sin(a);
+                  b.fillStyle = j % 5 ? '#151317' : '#75322b';
+                  b.fillRect(x | 0, y | 0, j < 10 ? 3 : 1, 2);
+                }
+              }
+          });
     const radius = deck === undefined ? m.radius : Math.min(0.95, m.radius);
     // Additional droplets re-wet the same stain. Resetting its age should
     // never shrink the visible footprint back to half of its current radius.
@@ -291,7 +295,7 @@ export function warnVolley(e: Host, v: Volley, t: number) {
       color,
       heat * (0.45 + level * 0.48),
     );
-    g.light(at.x, at.y, at.z, red, heat * (level * 0.51 + 0.11), 5.7);
+    g.light(at.x, at.y, at.z, red, heat * (level * 0.51 + 0.11), 5.7, 'lattice');
   }
 }
 // Use the same cel and facing as the body for every observer.
@@ -346,7 +350,8 @@ function clawContact(v: Shock, t: number) {
       if (y > 0.05) g.box(u, base + y, w, 0.04, 0.048, 0.074, j % 3 ? '#ac7961' : '#f59b56', age * 17, age * 14);
     }
   }
-  if (!prefs.steady) g.light(v.contactX, attackFloor(v.contactX, v.contactZ) + 0.1, v.contactZ, '#ff6939', 0.6 * h, 4);
+  if (!prefs.steady)
+    g.light(v.contactX, attackFloor(v.contactX, v.contactZ) + 0.1, v.contactZ, '#ff6939', 0.6 * h, 4, 'lattice');
 }
 function blastWave(v: Shock, t: number) {
   clawContact(v, t);
@@ -395,7 +400,7 @@ export function damageAndLight() {
     // short enough to leave the failing limbs visible through the fall.
     const flash = 1 - ease(age / 0.36);
     g.glow(d.x, y0, d.z, 2.7, gold, 0.74 * flash);
-    if (!prefs.steady) g.light(d.x, y0, d.z, red, 0.53 * flash + 0.11 * h, 6.3);
+    if (!prefs.steady) g.light(d.x, y0, d.z, red, 0.53 * flash + 0.11 * h, 6.3, 'lattice');
     for (let j = 0; j < 16; j++) {
       const rot = j * 2.4,
         r = ease(q * 1.66) * (2.8 + 2.46 * hashFloat(j));

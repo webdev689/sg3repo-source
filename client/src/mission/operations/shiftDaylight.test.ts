@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { G, FieldG, Point } from '../render/g.ts';
+import type { G, Point } from '../render/g.ts';
 import { AT } from '../render/frameUniform.ts';
 import { made, CAM } from '../render/rendererForTests.ts';
 import { deck, planExpedition } from './expeditionPlan.ts';
@@ -61,8 +61,7 @@ test('changing landing on Tern attenuates the daylight without changing the aper
 });
 
 test('visible windows select the two nearest sources and do not leak into a later frame', async () => {
-  const { g: draw, frame } = await made();
-  const g = draw as FieldG;
+  const { g, frame } = await made();
   const lights = [34, 17, 9, 4].map((x) => new Float32Array([x, 0, 0, 6, 1, 0, 0, 0.8, 1, 1, 1, 2]));
   g.begin({ ...CAM, gallery: true }, false);
   admit(g, CAM, lights);
@@ -133,7 +132,7 @@ test('at a three-way light handoff neither candidate can jump into the second sl
   for (const x of [-1, -0.01, 0, 0.01, 1]) {
     const cam = { ...CAM, x, y: 0, z: 0, gallery: true };
     g.begin(cam, false);
-    admit(g as FieldG, cam, lights);
+    admit(g, cam, lights);
     g.end();
     assert.equal(frame()[AT.tintA], 1);
     const strength = frame()[AT.tintB]!;

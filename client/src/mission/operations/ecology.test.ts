@@ -9,6 +9,7 @@ import { backdrop, gentle, groundTile, paintField, soil } from './ecology.ts';
 import { gridOf, step } from './land.ts';
 import { landing } from './landings.ts';
 import { outcrops } from './outcrops.ts';
+import { backdropAxis } from './outerLand.ts';
 import { provinces } from './provinces.ts';
 import { generateRegion, type Region } from './regions.ts';
 
@@ -150,7 +151,18 @@ test('the land past the edge meets the survey and the collision surface, with on
         }
     },
   };
-  backdrop(batch as FieldG, op, paintField(op));
+  const sampled = new Set<string>();
+  const raw = (x: number, z: number) => {
+    const key = x + '/' + z;
+    assert.ok(!sampled.has(key), 'repeated exterior height sample at ' + key);
+    sampled.add(key);
+    return op.raw(x, z);
+  };
+  backdrop(batch as FieldG, { ...op, raw }, paintField(op));
+  // No additional probes between the 32 m vertices just to estimate a normal.
+  const axis = backdropAxis(radius),
+    interior = axis.filter((t) => Math.abs(t) <= radius).length;
+  assert.equal(sampled.size, axis.length ** 2 - interior ** 2);
   assert.ok(wet.size > 400);
   assert.ok(faces < 40000, String(faces));
   for (const x of [radius + 16, radius + 256]) {
@@ -183,6 +195,7 @@ test('neighbouring triangles agree on the light and slope of every corner they s
         const key = [at[0], at[2]].join('/'),
           value = JSON.stringify(own),
           known = seen.get(key);
+        assert.ok((own.puddle ?? 0) >= 0 && (own.puddle ?? 0) <= 1, value);
         assert.ok(own.slope >= -1 && own.slope <= 1 && own.light.every((v) => v >= 0 && v < 1.4), value);
         if (known) {
           assert.equal(value, known, key);
@@ -224,32 +237,36 @@ test('the ground of each kind of planet, and what blasts leave of it, looks as i
   // The marks of the whole region's colours, then of one tile with the blasts in it.
   // R4 faults, sediment fans and sun exposure change colour, relief and contact shade.
   const looks = {
-    'juniper/sower-fen': '62291993fa4ff97e 636f940d7b74f6c3',
-    'tern/chain-ridge': '49da70a3a8cd4bc7 10b88a8611033394',
-    'rusk/last-bore': 'ba42c23abb3e6724 a6fadc601d0e81a7',
-    'nacre/breakwater': 'dfd84ad1ff079464 a8cb4f008339ca85',
-    'brindle/canvas-road': 'a92b3bd7978d8043 683954c503271f64',
-    'castor/rotor-beach': '514c16ba80de83e8 40660cd565921f4d',
-    'thorn/needle-field': '231a1af09c597770 64964480d75e111a',
+    'juniper/sower-fen': 'd9bbd7b15c9a0be3 17e53ff0f6614fe3',
+    'tern/chain-ridge': 'bbbae68f280e0798 f7f3af472d071bfc',
+    'rusk/last-bore': '06b7929a86f312b5 5d42bccb1d384129',
+    'nacre/breakwater': '87eac49851d98dcd b760437a24bdce0f',
+    'brindle/canvas-road': '044de0ac1a48ba36 15bb840ea6b65c31',
+    'castor/rotor-beach': 'f6b6430bd8b56810 22c52a43bb108a94',
+    'thorn/needle-field': '42d1dbb40023908c 206879a196af5891',
   };
   const seen = Object.keys(looks).map((at) => {
     const { province, seed, shape } = landing(at)!,
       op = generateRegion(province, seed, shape),
-      { albedo, wear, mask } = paintField(op),
+      { albedo, wear, mask, puddle } = paintField(op),
       corners: number[] = [];
     const g: Pick<FieldG, 'ground' | 'tri' | 'quad' | 'rod' | 'sprite'> = {
       ground(p, q, r, a, b, c) {
         corners.push(...p, ...q, ...r);
-        for (const { light, slope, sun } of [a, b, c]) corners.push(...light, slope, sun);
+        for (const { light, slope, sun, puddle } of [a, b, c]) corners.push(...light, slope, sun, puddle ?? 0);
       },
       tri() {},
       rod() {},
       quad() {},
       sprite() {},
     };
-    withFieldSeed(1, () => groundTile(g as FieldG, op, { albedo, wear, mask }, 256, 256, 32, false, pits));
-    assert.ok(corners.length > 24 * 2000, at);
-    return [at, mark(albedo, wear, mask) + ' ' + mark(new Float64Array(corners))];
+    withFieldSeed(1, () => groundTile(g as FieldG, op, { albedo, wear, mask, puddle }, 256, 256, 32, false, pits));
+    assert.ok(corners.length > 27 * 2000, at);
+    assert.ok(
+      puddle.some((v) => v > 128),
+      at,
+    );
+    return [at, mark(albedo, wear, mask, puddle) + ' ' + mark(new Float64Array(corners))];
   });
   assert.deepEqual(Object.fromEntries(seen), looks);
 });

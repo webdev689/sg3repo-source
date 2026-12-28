@@ -17,6 +17,9 @@ function localGround() {
   }
 }
 
+/** The crossing a world's survey opens on. */
+export const crossingOf = (world: string) => Object.keys(journeys).find((key) => key.startsWith(world + '/'));
+
 export function fieldTrip(begin: () => void, pause: () => void, choose: (world: number, at: string) => void) {
   const archive = localGround(),
     sound = fieldSound();

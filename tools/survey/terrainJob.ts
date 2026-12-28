@@ -9,10 +9,10 @@ import type { TerrainRequest } from './regionLoader.ts';
 onmessage = ({ data }: MessageEvent<TerrainRequest>) => {
   const { world, seed, shape, radius, held } = data;
   const copy = packRegion(generateRegion(provinces[world]!, seed, shape, radius, held ? planHold : undefined));
-  const { bed, soil, flow } = copy.runoff;
+  const { bed, soil, flow, catchment } = copy.runoff;
   const { heights, lanes, reserved, detail } = copy.survey;
   const transfer = new Set<ArrayBuffer>();
-  for (const grid of [bed, soil, flow, heights, lanes, reserved, detail.lift, detail.grain, detail.deposit])
+  for (const grid of [bed, soil, flow, catchment, heights, lanes, reserved, detail.lift, detail.grain, detail.deposit])
     if (grid?.buffer instanceof ArrayBuffer) transfer.add(grid.buffer);
   postMessage(copy, [...transfer]);
 };

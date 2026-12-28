@@ -75,3 +75,38 @@ export function preparingMap(on: boolean) {
     find(id).toggleAttribute('inert', on);
   }
 }
+
+export function flightButtons(view: string, free: boolean, walking: boolean) {
+  lit('fly', free && !walking);
+  say('fly', free && !walking ? 'Reset' : 'Fly');
+  button('walk').disabled = view === 'gallery';
+  button('walk').setAttribute('aria-pressed', String(walking));
+  lit('walk', walking);
+  document.body.classList.toggle('free', free);
+}
+
+export function testButtons(view: string, on: boolean) {
+  say('test', on ? 'Done' : 'Test damage');
+  show('test', view !== 'gallery');
+  show('charges', on);
+  show('sight', on);
+  say('damage', 'Aim at the center, or tap a target');
+}
+
+export function switchMap(map: boolean) {
+  lit('toMap', map);
+  lit('toField', !map);
+  show('survey', map);
+  show('field', !map);
+}
+
+export function pickButton(on: boolean) {
+  lit('pickStart', on);
+  say('pickStart', on ? 'Tap the map to walk' : 'Walk from map');
+}
+
+export function routeButton(on: boolean) {
+  lit('showRoute', on);
+  button('showRoute').setAttribute('aria-pressed', String(on));
+  say('showRoute', on ? 'Hide route' : 'Show route');
+}

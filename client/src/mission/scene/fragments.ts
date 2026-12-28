@@ -26,6 +26,16 @@ export function cutsInto(cut: Cuts[number], x0: number, z0: number, x1: number, 
   return right > x0 && left < x1 && bottom > z0 && top < z1;
 }
 
+/** Whether a crater is as it was: a second blast in its place deepens it. */
+export const sameCut = (a: Cuts[number], b: Cuts[number]) =>
+  a.x === b.x &&
+  a.z === b.z &&
+  a.depth === b.depth &&
+  a.radius === b.radius &&
+  a.tx === b.tx &&
+  a.tz === b.tz &&
+  a.lip === b.lip;
+
 /** Depth below grade, matching Damage in the room: below zero on the lip a strike throws up. Soil cannot erode below
  *  the basal layer. */
 export function depthOf(cuts: readonly Cuts[number][], x: number, z: number) {

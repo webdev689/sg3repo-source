@@ -183,6 +183,7 @@ export function insideOf(
   car: VehicleState & { roam?: RoamState },
   t: number,
   driving = false,
+  grip?: { poses: readonly Model[]; seat: Point; pitch: number },
 ): Inside | undefined {
   const now = loaded;
   const { roam } = car;
@@ -196,8 +197,9 @@ export function insideOf(
       const pen: Drawer = g;
       place(pen, rig.cabin, body, base, CLEAN);
       place(pen, dialAt(kmh, now), body, base, CLEAN);
-      const turns = wheelTurn(steer);
-      place(pen, rig.wheel, compose(body, turns), move(body, COLUMN, base), CLEAN, COLUMN);
+      const pose = driving && grip?.poses[pictureOf(0, 0, steer, t)];
+      if (pose && grip) place(pen, pose, compose(body, tilt(grip.pitch)), move(body, grip.seat, base), CLEAN);
+      else place(pen, rig.wheel, compose(body, wheelTurn(steer)), move(body, COLUMN, base), CLEAN, COLUMN);
       for (const [seat, [belt, at]] of SEATS.entries()) {
         if (driving && seat === 0) continue;
         if (!(roam.crew & (1 << seat))) {

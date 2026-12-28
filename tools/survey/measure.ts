@@ -26,6 +26,7 @@ export function measure() {
   let prior: number | undefined;
   const finish = (result: string) => {
     reading = undefined;
+    button('compare').disabled = false;
     prior = undefined;
     say('record', 'Benchmark');
     lit('record', false);
@@ -38,6 +39,7 @@ export function measure() {
   press('record', () => {
     if (reading) return cancel();
     reading = samples();
+    button('compare').disabled = true;
     say('result', '12 warmup · 180 frames');
     show('result', true);
     say('record', 'Stop test');

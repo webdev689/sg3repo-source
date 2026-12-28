@@ -149,6 +149,9 @@ function incise(bed: Float32Array, count: number, strength: number, rain: number
     silt[k] = moisture * (0.25 * rain + (0.82 * flow) / (flow + 5) + 0.17 * deposit) * (1 - 0.8 * sm(tilt));
   }
   const habitat = new Float32Array(bed.length);
+  // One byte stores the square root of the upstream area in half-cell units.
+  // The paint transfer is effectively saturated by this point. Retire the full flow grid.
+  const catchment = new Uint8Array(bed.length);
   const bank = (a: Float32Array, k: number) => {
     const sides = a[k - 1]! + a[k + 1]! + a[k - count]! + a[k + count]!;
     const corners = a[k - count - 1]! + a[k - count + 1]! + a[k + count - 1]! + a[k + count + 1]!;
@@ -160,8 +163,9 @@ function incise(bed: Float32Array, count: number, strength: number, rain: number
     const y = bed[k]!;
     bed[k] = mix(y, Math.max(Math.min(y, 0.01), bank(cut, k)), sm(y / 6));
     habitat[k] = cl(bank(silt, k)) * sm(y / 2);
+    catchment[k] = Math.min(255, Math.round(2 * Math.sqrt(area[k]! / rain)));
   }
-  return { soil: habitat, flow: drainage };
+  return { soil: habitat, flow: drainage, catchment };
 }
 
 export interface SharedLand {
@@ -169,6 +173,7 @@ export interface SharedLand {
   bed: Float32Array;
   soil: Float32Array;
   flow: Uint16Array;
+  catchment: Uint8Array;
 }
 
 function carve(
@@ -200,10 +205,15 @@ export function watershed(
     count = (2 * extent) / step + 1;
   const size = count * count;
   const data =
-    key && saved?.key === key && saved.bed.length === size && saved.soil.length === size && saved.flow.length === size
+    key &&
+    saved?.key === key &&
+    saved.bed.length === size &&
+    saved.soil.length === size &&
+    saved.flow.length === size &&
+    saved.catchment?.length === size
       ? saved
       : carve(rock, extent, count, terrain, history, key);
-  const { bed, soil } = data;
+  const { bed, soil, catchment } = data;
   function height(x: number, z: number) {
     const margin = extent - Math.max(Math.abs(x), Math.abs(z));
     if (margin <= 0) return rock(x, z);
@@ -212,5 +222,15 @@ export function watershed(
   }
   height.data = data;
   height.habitat = (x: number, z: number) => (sample(bed, x, z, count) <= 0 ? 0 : sample(soil, x, z, count));
+  height.survey = { bed, soil, count, catchment };
   return height;
+}
+
+export type Survey = ReturnType<typeof watershed>['survey'];
+
+/** Aligned 4 m samples. The watershed grid extends past the graded grid on every side.
+ *  Add this offset to a graded index to get the original soil, bed or discharge in that row. */
+export function surveyOffset(survey: Survey, count: number, row: number) {
+  const margin = (survey.count - count) / 2;
+  return margin * (survey.count + 1) + 2 * margin * row;
 }

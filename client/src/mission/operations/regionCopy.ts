@@ -156,7 +156,9 @@ export function readRegion(
     !(water.soil instanceof Float32Array) ||
     water.soil.length !== length ||
     !(water.flow instanceof Uint16Array) ||
-    water.flow.length !== length
+    water.flow.length !== length ||
+    !(water.catchment instanceof Uint8Array) ||
+    water.catchment.length !== length
   )
     return generateRegion(province, seed, shape, radius, town);
   if (!matches(copy, seed, shape, radius, town)) return generateRegion(province, seed, shape, radius, town, water);

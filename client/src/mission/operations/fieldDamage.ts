@@ -1,8 +1,8 @@
 // The region supplies positions, the rules own contacts, support collapse and cuts. Order changes keep the same
 // area's damage.
 import { basis, zoom } from '../render/geometry.ts';
-import type { G, Camera, Point, Colour, Usage } from '../render/g.ts';
-import { cutBounds, cutsInto, depthOf } from '../scene/fragments.ts';
+import type { FieldG, G, Camera, Point, Colour, Usage } from '../render/g.ts';
+import { cutBounds, cutsInto, depthOf, sameCut } from '../scene/fragments.ts';
 import type { Crater } from '../../rules/ordnance.ts';
 import { drawCoverPanel, drawImpact, type ImpactArt } from './impactArt.ts';
 import { firm, interiorPart, lotOf, standsAt, type InteriorPart, type Solid, type Stage } from './breakable.ts';
@@ -11,6 +11,9 @@ import type { XZ } from './land.ts';
 import { strewn } from './outcrops.ts';
 import { siteFrame } from './siteKit.ts';
 import { gapTo, type Landmark, type Outskirt, type Region } from './regions.ts';
+import { Ruts } from '../ordnance/ruts.ts';
+import { Brush } from '../ordnance/kit.ts';
+import { SurfaceTraces, type TraceFeed } from './surfaceTraces.ts';
 import { planOf } from './townPlan.ts';
 
 type Geometry = { id: string; x: number; y: number; z: number; w: number; h: number; d: number; yaw: number };
@@ -161,20 +164,12 @@ export function digs(op: Region, x: number, z: number, height = op.height(x, z))
 /** The seconds after which nothing of what broke still moves, and how far from it, in metres, any of it may lie. */
 const SETTLED = 6,
   STREWN = 30;
-/** Whether a crater is as it was: a second blast in its place deepens it. */
-export const sameCut = (a: Cut, b: Cut) =>
-  a.x === b.x &&
-  a.z === b.z &&
-  a.depth === b.depth &&
-  a.radius === b.radius &&
-  a.tx === b.tx &&
-  a.tz === b.tz &&
-  a.lip === b.lip;
 /** A crater told apart from any other, and from itself once it is deeper. */
 const cutKey = ({ x, z, radius, depth, tx, tz, lip }: Cut) => [x, z, radius, depth, tx, tz, lip].join();
 
 /** What `parts` of a region and its soil have lost, as it is drawn. The rules own what breaks: `take` hears it. */
 export class FieldWear {
+  readonly traces: SurfaceTraces;
   readonly parts: readonly FieldPart[];
   readonly region: Region;
   protected readonly changed = new Map<string, Changed>();
@@ -194,9 +189,16 @@ export class FieldWear {
   constructor(region: Region, parts: readonly FieldPart[] = fieldParts(region)) {
     this.region = region;
     this.parts = parts;
+    this.traces = new SurfaceTraces(region, this.grade);
     this.railRows = this.parts.filter((p) => p.kind === 'rail');
   }
   reset() {
+    this.traces.reset();
+    this.mend();
+  }
+  /** Whole again before a correction is taken. Who walked, drove and bled here stays on the ground. */
+  mend() {
+    this.traces.clear();
     this.effects.clear();
     this.tiles.clear();
     this.channels.clear();
@@ -239,6 +241,7 @@ export class FieldWear {
     const changedSoil =
       snap.craters.length !== this.craters.length || snap.craters.some((c, i) => !sameCut(c, this.craters[i]!));
     let shows = changedSoil;
+    if (changedSoil) this.traces.excavate(snap.craters, time);
     for (const hit of snap.parts) {
       const part = this.parts[hit.id]!,
         prev = this.changed.get(part.id);
@@ -248,6 +251,8 @@ export class FieldWear {
       const y = part.y - part.h / 2 + hit.scar;
       const c = snap.contact;
       const pt: Point = c?.id === hit.id ? [c.x, c.y, c.z] : [part.x, y, part.z];
+      if (!hit.hp && !part.glass) this.traces.mark('rubble', pt[0], pt[2], 1.1, time, hit.id, true);
+      if (!hit.hp && part.id.startsWith('overrun-')) this.traces.mark('lattice', pt[0], pt[2], 2.7, time, hit.id, true);
       this.effects.set(hit.id, {
         pits: '',
         at: time,
@@ -330,6 +335,10 @@ export class FieldWear {
     for (let i = 0; i < count; i++) {
       const index = lost[Math.round((i * (lost.length - 1)) / Math.max(1, count - 1))]!;
       const piece = this.parts[index]!;
+      if (!i) {
+        this.traces.mark('rubble', piece.x, piece.z, 1.8, at, index, true);
+        if (of.startsWith('overrun-')) this.traces.mark('lattice', piece.x, piece.z, 2 + now * 0.6, at, index, true);
+      }
       this.effects.set(index, {
         pits: '',
         at: at + i * 0.085,
@@ -353,6 +362,7 @@ export class FieldWear {
     steady: boolean,
     visible: (x: number, z: number, r: number, y: number, h: number) => Usage | undefined,
   ) {
+    this.traces.draw(g, time, visible);
     // One static buffer per row. Losing a bearing must not rebuild the
     // intact barricades in other yards or draw distant rows behind the eye.
     for (let i = 0; i < this.railRows.length; i += 4) {
@@ -413,12 +423,32 @@ export class FieldWear {
  *  buildings stand whole and never come down. */
 export class FieldDamage extends FieldWear {
   private readonly door: Door;
+  private ruts?: Ruts;
+  private brush?: Brush;
+  private driven = -Infinity;
+
+  /** The survey has a real driven Panther but no mission strike queue. Reuse its wheel spray and thrown gravel. */
+  drive(g: FieldG, { vehicles, t }: Pick<TraceFeed, 'vehicles'> & { t: number }, steady: boolean) {
+    if (!g.strikes || !vehicles?.length || steady) return;
+    if (!this.brush || this.brush.layer !== g.strikes) {
+      this.brush = new Brush(g.strikes);
+      this.ruts = new Ruts(this.brush, this.grade);
+    }
+    this.brush.wind = g.cam.atmosphere?.weather?.wave;
+    const dt = t - this.driven;
+    if (dt < 0 || dt > 1) this.ruts!.reset();
+    this.driven = t;
+    this.ruts!.drive(vehicles, t, Math.min(0.1, dt));
+    this.ruts!.draw(t);
+  }
   constructor(region: Region, engine: WebAssembly.Instance) {
     super(region, fieldParts(region).filter(standsWhole));
     this.door = engine.exports as unknown as Door;
     this.reset();
   }
   override reset() {
+    this.ruts?.reset();
+    this.driven = -Infinity;
     this.door.field_clear();
     for (const p of this.parts)
       if (!this.door.field_part(p.x, p.y, p.z, p.w, p.h, p.d, p.yaw, partCode(p, true)))

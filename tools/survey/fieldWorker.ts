@@ -12,8 +12,14 @@ export function fieldWorker(
   offline: (reason: string, retry: boolean) => void,
 ) {
   let current: Worker | undefined;
+  let url: string | undefined;
+  const disposeSource = () => {
+    if (url) URL.revokeObjectURL(url);
+    url = undefined;
+  };
   function retire() {
     current?.terminate();
+    disposeSource();
     current = undefined;
     document.getElementById('surface')?.remove();
     document.getElementById('arms')?.remove();
@@ -24,21 +30,30 @@ export function fieldWorker(
   }
   function start() {
     retire();
-    if (!navigator.gpu || typeof Worker === 'undefined' || !render.transferControlToOffscreen)
-      return offline('Missing WebGPU or OffscreenCanvas', false);
-    let url: string | undefined;
+    if (
+      !navigator.gpu ||
+      typeof Worker === 'undefined' ||
+      !render.transferControlToOffscreen ||
+      typeof WebAssembly === 'undefined'
+    )
+      return offline('Missing WebGPU, WebAssembly or OffscreenCanvas', false);
     try {
       url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
       const worker = new Worker(url);
       current = worker;
       worker.onerror = (event) => {
-        if (current === worker) stop(event.message || 'Drawing worker stopped');
+        if (current === worker) {
+          event.preventDefault();
+          stop(event.message || 'Drawing worker stopped');
+        }
       };
       worker.onmessageerror = () => {
         if (current === worker) stop('Unreadable worker response');
       };
       worker.onmessage = ({ data }: MessageEvent<Answer>) => {
         if (current !== worker) return;
+        // The worker has loaded its script. A failed constructor, message or device also releases this URL.
+        disposeSource();
         if (data.type === 'error') stop(data.why);
         else if (data.type === 'ready') online(data.fallback);
         else frame(data);
@@ -49,15 +64,19 @@ export function fieldWorker(
       render.after(surface);
       const arms = rifleCanvas(surface);
       const canvas = surface.transferControlToOffscreen();
-      worker.postMessage({ type: 'start', canvas, arms, ...assets }, [canvas, arms]);
+      // Review photographs are page-only. Avoid structured-cloning the gallery on every renderer restart.
+      const payload = { ...assets };
+      delete payload.pictures;
+      worker.postMessage({ type: 'start', canvas, arms, ...payload }, [canvas, arms]);
     } catch (error) {
       stop(error);
-    } finally {
-      if (url) URL.revokeObjectURL(url);
     }
   }
   return {
-    start,
+    start() {
+      if (!current) start();
+    },
+    retry: start,
     draw(packet: Draw) {
       try {
         current?.postMessage(packet);
@@ -74,12 +93,14 @@ export function fieldAccess(ready: boolean, enabled: boolean) {
     made.disabled = !ready;
 }
 
-export function fieldUnavailable(retry: boolean) {
+export function fieldFailure(why: string, retry: boolean) {
+  console.warn(why);
+  fieldAccess(false, false);
   say(
     'refused',
     retry
       ? '3D stopped. The map still works. Retry resets the vehicle and restores saved damage.'
-      : 'The 3D field needs WebGPU and offscreen rendering. The map and routes still work.',
+      : 'The 3D field needs WebGPU, WebAssembly and offscreen rendering. The map and routes still work.',
   );
   show('refused', true);
   show('retry', retry);

@@ -14,6 +14,7 @@ export function reflected(sky: number | undefined, lamp: Point | undefined): Poi
       b = sky & 255;
     const low = Math.min(r, g, b);
     cast = [(r - low) / 216, (g - low) / 216, (b - low) / 216];
+    if (bounce.size >= 128) bounce.clear();
     bounce.set(sky, cast);
   }
   if (!lamp || lamp[0] + lamp[1] + lamp[2] === 0) return cast;

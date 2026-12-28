@@ -185,6 +185,13 @@ export function rifleAim(g: G, from: Point, e: Host, gun: Rifle, t: number, stea
   g.glow(...from, size * 0.45 * focus, core, steady ? 0.8 : 1.6);
 }
 
+// Only the already visible shot can light a nearby body. The last two metres fade the
+// source before it leaves the budget so an army firing on the far ridge costs no extra pass.
+function muzzleLight(g: G, tip: Point, tint: string, age: number) {
+  const d2 = (tip[0] - g.cam.x) ** 2 + (tip[1] - g.cam.y) ** 2 + (tip[2] - g.cam.z) ** 2;
+  if (d2 < 144) g.light(...tip, tint, 0.37 * (1 - age / 0.055) ** 2 * clamp((144 - d2) / 44), 3.8, 'muzzle');
+}
+
 export function rifleTrail(
   g: G,
   origin: Point,
@@ -198,6 +205,7 @@ export function rifleTrail(
   if (age < 0.09) g.glow(...flash, steady ? 0.36 : 0.94, '#ffb251', (1 - age / 0.09) * (steady ? 0.48 : 1.35));
   const length = hypot(origin[0] - end[0], origin[1] - end[1], origin[2] - end[2]);
   if (length < 0.02) return;
+  if (!steady && age < 0.055) muzzleLight(g, flash, ink, age);
   const travel = rifleTravel(length);
   const from = clamp((age - 0.035) / travel),
     to = clamp(age / travel);
@@ -251,7 +259,10 @@ export function drawSoldier(
     if (age >= 0 && age < 0.08 && pose[0] === 'AimFire') {
       const light = (1 - age / 0.08) * (steady ? 0.44 : 1);
       g.glow(...tip, steady ? 0.34 : 0.82, tracers[gun.faction], light * 1.5);
-      if (!steady) g.glow(...tip, 0.22, '#fff6d7', light * 1.9);
+      if (!steady) {
+        g.glow(...tip, 0.22, '#fff6d7', light * 1.9);
+        if (age < 0.055) muzzleLight(g, tip, tracers[gun.faction], age);
+      }
     }
   } else if (gun.fired !== null && t - gun.fired < 0.19) {
     // The feet can change course 140 ms after discharge, while the tracer

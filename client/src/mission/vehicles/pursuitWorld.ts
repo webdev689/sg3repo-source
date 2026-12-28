@@ -94,7 +94,7 @@ export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camer
     const to: Point = [trace.x, trace.y, trace.z];
     tracer(g, muzzle, to, t - trace.born, '#ffd27a', '#ffffff', 0.05);
     landing(g, to, t - trace.born, trace.impact, trace.born * 7, steady);
-    if (!steady && t - trace.born < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5);
+    if (!steady && t - trace.born < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5, 'muzzle');
   }
   for (const one of chase.shells) shell(g, one, t);
   if (chase.fall) {

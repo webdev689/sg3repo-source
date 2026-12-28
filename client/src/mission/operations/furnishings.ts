@@ -6,7 +6,7 @@ import { vehicle } from './cityStreets.ts';
 import { colony, sides, type Colony } from './colony.ts';
 import type { Fitting, Room } from './interiors.ts';
 import { random } from './land.ts';
-import { bone, coal, frame, glazed, lamp, orange, rust, shining, steel, trim, yellow } from './siteKit.ts';
+import { woven, bone, coal, frame, glazed, lamp, orange, rust, shining, steel, trim, yellow } from './siteKit.ts';
 
 const ink = 0x222e31,
   canvas = 0x70695b,
@@ -62,7 +62,7 @@ function terminal(c: Colony, x: number, base: number, z: number, lit: boolean) {
 function carton(c: Colony, x: number, y: number, z: number, w: number, h: number, d: number, col: Colour) {
   const { box } = c;
   box(x, y + h / 2, z, w, h, d, col);
-  box(x, y + h / 2, z, 0.11, h + 0.006, d + 0.012, canvas);
+  box(x, y + h / 2, z, 0.11, h + 0.006, d + 0.012, woven(canvas));
   box(x - w * 0.26, y + h * 0.59, z + d / 2, Math.min(0.26, w * 0.34), h * 0.39, 0.018, paper);
   box(x - w * 0.26, y + h * 0.61, z + d / 2 + 0.011, Math.min(0.18, w * 0.21), 0.025, 0.009, ink);
 }
@@ -158,8 +158,8 @@ export function furnishing(
         const depth = d * (folded ? 0.24 : 0.49);
         const at = face - 0.25 - depth / 2;
         const thick = folded ? 0.16 : 0.08;
-        box(x, y + 0.17 + thick / 2, at, w - 0.14, thick, depth, fabric);
-        box(x, y + 0.17 + thick, at - depth / 2 + 0.06, w - 0.14, 0.052, 0.18, canvas);
+        box(x, y + 0.17 + thick / 2, at, w - 0.14, thick, depth, woven(fabric));
+        box(x, y + 0.17 + thick, at - depth / 2 + 0.06, w - 0.14, 0.052, 0.18, woven(canvas));
         for (const side of sides) box(x + side * (w / 2 - 0.14), y + 0.17 + thick, at, 0.038, 0.011, depth - 0.1, trim);
       }
       for (const s of sides) {
@@ -175,15 +175,15 @@ export function furnishing(
         wide = (w - 0.28) / seats;
       box(x, 0.215, z, w - 0.15, 0.35, d - 0.14, leather);
       for (const s of sides) {
-        box(x + s * (w / 2 - 0.095), 0.38, z, 0.19, 0.61, d, fabric);
-        box(x + s * (w / 2 - 0.095), 0.71, z, 0.2, 0.07, d, canvas);
+        box(x + s * (w / 2 - 0.095), 0.38, z, 0.19, 0.61, d, woven(fabric));
+        box(x + s * (w / 2 - 0.095), 0.71, z, 0.2, 0.07, d, woven(canvas));
       }
       for (let j = 0; j < seats; j++) {
         const u = x + (j - (seats - 1) / 2) * wide;
-        box(u, 0.466, z + 0.085, wide - 0.047, 0.21, d - 0.28, fabric);
-        box(u, 0.623, back + 0.169, wide - 0.04, 0.69, 0.275, fabric, 0, -0.092);
+        box(u, 0.466, z + 0.085, wide - 0.047, 0.21, d - 0.28, woven(fabric));
+        box(u, 0.623, back + 0.169, wide - 0.04, 0.69, 0.275, woven(fabric), 0, -0.092);
         for (const s of sides) box(u + s * wide * 0.24, 0.76, back + 0.291, 0.041, 0.041, 0.056, leather);
-        box(u, 0.48, face - 0.053, wide - 0.09, 0.026, 0.013, canvas);
+        box(u, 0.48, face - 0.053, wide - 0.09, 0.026, 0.013, woven(canvas));
       }
       const end = roll() < 0.5 ? -1 : 1;
       const book = x + end * w * 0.234;
@@ -224,8 +224,8 @@ export function furnishing(
         const v = face - 0.39;
         for (const sign of sides) box(x, 0.1, v, 0.68, 0.065, 0.075, frame, sign * 0.76);
         bar([x, 0.11, v], [x, 0.44, v], 0.066, steel, 6);
-        box(x, 0.49, v, 0.66, 0.15, 0.61, fabric);
-        box(x, 0.814, face - 0.115, 0.63, 0.58, 0.124, fabric, 0, 0.1);
+        box(x, 0.49, v, 0.66, 0.15, 0.61, woven(fabric));
+        box(x, 0.814, face - 0.115, 0.63, 0.58, 0.124, woven(fabric), 0, 0.1);
         box(x, 0.84, face - 0.03, 0.32, 0.13, 0.065, steel);
       }
       return;
@@ -261,7 +261,7 @@ export function furnishing(
     }
     case 'pallet': {
       for (const s of [-1, 0, 1]) box(x + s * w * 0.39, 0.087, z, 0.146, 0.17, d, leather);
-      for (let j = 0; j < 6; j++) box(x, 0.192, back + (d * (j + 0.5)) / 6, w, 0.055, d / 7, canvas);
+      for (let j = 0; j < 6; j++) box(x, 0.192, back + (d * (j + 0.5)) / 6, w, 0.055, d / 7, woven(canvas));
       const rows = w > 2.8 ? 3 : 2;
       for (let l = 0; l < 2; l++)
         for (let j = 0; j < rows; j++) {
