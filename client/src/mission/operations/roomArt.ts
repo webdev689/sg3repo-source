@@ -26,9 +26,9 @@ export function doorway(c: Colony, { w, d, z, height, door, dock }: Room, base: 
   };
   post(0, top - 0.24, top, w, 0.34, steel);
   for (const s of [-1, 1]) {
-    // A centimetre into the opening, off the end of the wall.
+    // A centimetre into the opening, off the end of the wall, and as far under the lintel's top.
     const x = (s * (door + 0.16)) / 2;
-    post(x, base, top, 0.18, 0.38, frame);
+    post(x, base, top - 0.01, 0.18, 0.38, frame);
     if (dock) post(s * 3.12, base, base + 3.16, 0.2, 0.38, steel);
     if (!afar) c.box(x, base + 1.89, front + 0.2, 0.11, 0.48, 0.02, lit ? lamp : trim);
   }
@@ -196,8 +196,10 @@ export function drawFloors(
     drawWindows(here, windows, detailed && !compact, i);
     for (const [x, v, wide, deep, low, high] of slab)
       c.box(x, (low + high) / 2, v, wide, high - low, deep, lit ? 0x4e575a : 0x393937);
+    // A casing hides where a guard meets the slab's edge. With none, the guard stands a centimetre proud of it.
+    const proud = compact ? 0.02 : 0;
     for (const [x, v, wide, deep, low, high] of guards)
-      here.box(x, (low + high) / 2, v, wide, high - low, deep, shade(c, lit));
+      here.box(x, (low + high) / 2, v, wide + proud, high - low, deep + proud, shade(c, lit));
     if (flight && !detailed) slope(c, flight);
     else if (flight) steps(c, flight, !compact);
     for (const { type, solid } of room.fittings) {

@@ -5,10 +5,13 @@ import { FLOATS } from '../render/geometry.ts';
 import { withFieldSeed } from '../field/kit.ts';
 import { planCity } from './cityPlan.ts';
 import { cutting, viaduct } from './cityRails.ts';
-import { colony } from './colony.ts';
+import { checkpoint, vehicle } from './cityStreets.ts';
+import { colony, type Colony } from './colony.ts';
 import { cityLot, sight, townLot } from './drawnForTests.ts';
+import { gatehouse } from './gatehouse.ts';
 import { capture } from './meshForTests.ts';
-import { siteKit } from './siteKit.ts';
+import { checkpoint as post } from './relief.ts';
+import { orange, siteKit } from './siteKit.ts';
 import type { Lot, LotKind } from './townPlan.ts';
 
 const minus = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
@@ -89,8 +92,9 @@ function faces(paint: (g: G) => void): { planes: Map<string, Face[]>; mesh: numb
 }
 
 /** The square metres where two faces of clearly different brightness lie within a third of a millimetre of one plane
- *  and one who stands off it, over ground at `floor`, sees them. */
-function fighting(paint: (g: G) => void, floor = 0): number {
+ *  and one who stands off it, over ground at `floor`, sees them. From `close` by the least patch counts. */
+function fighting(paint: (g: G) => void, floor = 0, close = false): number {
+  const [speck, away] = close ? [0.001, 0.8] : [0.02, 2.5];
   const { planes, mesh } = faces(paint);
   let sum = 0;
   for (const all of planes.values()) {
@@ -106,11 +110,11 @@ function fighting(paint: (g: G) => void, floor = 0): number {
           size = part
             .slice(2)
             .reduce((s, q, k) => s + dot(cross(minus(part[k + 1]!, first!), minus(q, first!)), a.n), 0);
-        if (Math.abs(size) < 0.04) continue;
+        if (Math.abs(size) < 2 * speck) continue;
         const middle = [0, 1, 2].map((k) => part.reduce((s, q) => s + q[k]!, 0) / part.length) as unknown as Point,
           side = a.out || b.out;
         const seen = (side ? [side] : [-1, 1]).some((way) => {
-          const eye = middle.map((v, k) => v + a.n[k]! * way * 2.5 + [0.31, 0.27, 0.23][k]!) as unknown as Point;
+          const eye = middle.map((v, k) => v + a.n[k]! * way * away + [0.31, 0.27, 0.23][k]!) as unknown as Point;
           return eye[1] > floor && Math.abs(sight(mesh, eye, middle).far - Math.hypot(...minus(middle, eye))) < 0.001;
         });
         if (seen) sum += Math.abs(size) / 2;
@@ -156,5 +160,42 @@ test("nor do those of a city's two lines, down in the cutting and up on the pier
       floor,
     );
     assert.ok(area < least, `${paint.name}: ${area.toFixed(2)} square metres`);
+  }
+});
+
+/** What stands about in a yard or a street is small, and seen from close by. */
+const alone = (draw: (c: Colony) => void) =>
+  fighting((g) => withFieldSeed(7, () => draw(colony(siteKit(g, 0, 0, 0, 0, 4), 'crystal'))), 0, true);
+
+test('nor does any of a freight case, by itself or two high, a road barrier, a cabin or a watch tower', () => {
+  const props: [string, (c: Colony) => void][] = [
+    ['case', (c) => c.crate(0, 0, c.paint)],
+    ...[0.97, 0.99, 1, 1.04].map((up): [string, (c: Colony) => void] => [
+      `case on another at ${up}`,
+      (c) => [0, up].forEach((base) => c.crate(0, 0, base ? c.paint : c.accent, base)),
+    ]),
+    ['barrier', (c) => c.wall(0, 0)],
+    ['cabin', (c) => c.cabin(0, 0, orange)],
+    ['checkpoint', post],
+  ];
+  for (const [name, draw] of props) assert.ok(alone(draw) < 0.005, `${name}: ${alone(draw).toFixed(3)} square metres`);
+});
+
+test("nor does any of a parked vehicle, or of a gate's booths and their blocks", () => {
+  for (const kind of ['car', 'van', 'truck', 'bus'] as const)
+    for (const wreck of [false, true])
+      for (const level of [0, 1, 2] as const)
+        // Where it stands decides its trim.
+        for (let x = 0; x < 24; x += 3) {
+          const area = alone((c) => vehicle(c, { x, z: 0, yaw: 0, kind, wreck, paint: 0x7b8583 }, level));
+          assert.ok(
+            area < 0.005,
+            `${wreck ? 'burnt ' : ''}${kind} at ${x}, ${level}: ${area.toFixed(3)} square metres`,
+          );
+        }
+  const city = planCity(7);
+  for (const [i, piece] of checkpoint(city).slice(0, 4).entries()) {
+    const area = alone((c) => gatehouse(c, { ...piece, x: 0, z: 0, yaw: 0 }, city.seed, i));
+    assert.ok(area < 0.005, `gate piece ${i}: ${area.toFixed(3)} square metres`);
   }
 });
