@@ -43,8 +43,10 @@ export function forecast(op: WeatherRegion, cam: Camera, time: number, setting =
     ...(origin && { bolt: [origin.x, origin.z] as const }),
   };
   return {
-    haze,
-    zenith,
+    // The storm washes soot from the horizon. Keep both the planet's own weather and
+    // the distance at which its terrain and opponents are visible.
+    haze: cam.soot ? tone(haze, 0xb06a47, cam.soot * (0.23 - 0.16 * front)) : haze,
+    zenith: cam.soot ? tone(zenith, 0x373039, cam.soot * (0.18 - 0.08 * front)) : zenith,
     visibility,
     front,
     moons: sky.moons,

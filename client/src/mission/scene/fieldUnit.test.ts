@@ -5,7 +5,7 @@ import { setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN } from './screen.ts';
 import { deck, planExpedition } from '../operations/expeditionPlan.ts';
 import { elevation, tier } from '../operations/shiftStrata.ts';
-import { selectControl, Wrist } from '../wrist.ts';
+import { projection, selectControl, Wrist } from '../wrist.ts';
 import type { FoundThing } from '../../rules/operation.ts';
 import { ice } from './draw.ts';
 import { glow } from './watchInk.ts';
@@ -206,5 +206,78 @@ test('every ramp points uphill and a loose find without height points to the cor
     for (const { points } of chevrons) assert.equal(Math.sign(points[1]![1]! - points[0]![1]!), direction);
     const loot = strokes.find((s) => s.color === glow && s.points.length === 3)!;
     assert.equal(Math.sign(loot.points[1]![1]! - loot.points[0]![1]!), direction);
+  }
+});
+
+/** The words the open wrist writes in a fight for posts, each with its place, its size and how wide it comes out. */
+function fightMap(theater: object, p: object = {}, touchMode = false) {
+  const words: { word: string; x: number; y: number; size: number; end: number }[] = [];
+  const set: Record<string | symbol, unknown> = {
+    font: '',
+    measureText: (word: string) => ({ width: word.length * 0.46 * parseFloat(String(set['font'])) }),
+    fillText: (word: string, x: number, y: number) => {
+      const size = parseFloat(String(set['font']));
+      words.push({ word, x, y, size, end: x + word.length * 0.46 * size });
+    },
+  };
+  const ctx = new Proxy(set, { get: (_, name) => set[name] ?? (() => ({ addColorStop() {} })) });
+  const post = { name: 'Mine', radius: 12, holder: 'theirs', near: [0, 0], changed: null, hold: -1 };
+  const army = { strength: 100, full: 110, sweep: 0 };
+  const conquest = {
+    ...{ t: 62, level: 1, ours: 'Crimson', theirs: 'Dorset', attacks: true, armies: [army, army], friends: [] },
+    ...{ medics: [], finds: [], won: null, hunted: false, use: null, outcome: null },
+    exit: { x: 0, z: 90, radius: 4, phase: 'locked', clock: 0, span: 0 },
+    armour: { pool: null, crews: [], falls: [], shells: [] },
+    posts: [-200, -100, 0, 100, 200].map((x) => ({ ...post, x, z: 0 })),
+    theater: {
+      ...{
+        variant: 1,
+        sector: 1,
+        held: 0,
+        beachhead: false,
+        phase: 2,
+        serial: 1,
+        started: 60,
+        blocked: 0,
+        damaged: 0,
+        scars: 0,
+        roles: [2, 2, 2, 2, 2],
+      },
+      ...theater,
+    },
+  };
+  const run = {
+    ...{ t: 62, step: 'operation', craters: [], cover: [], host: [], worlds: [], works: [], vehicles: [] },
+    ...{ p: { x: 0, y: 1.7, z: 0, yaw: 0, bob: 0, hp: 80, ...p }, squad: { mates: [], fall: null }, conquest },
+  };
+  const state = run as unknown as Parameters<Wrist['input']>[1];
+  const wrist = new Wrist();
+  wrist.input('m', state);
+  wrist.advance(0.1, state, true, true);
+  const field = { solids: [], height: () => 0, stands: () => true };
+  const frame = { run, ctx, field, prefs: { steady: true }, profile: { look: {} }, screen: REF_SCREEN };
+  setFrame({ ...frame, touchMode, padMode: false } as unknown as Frame);
+  drawFieldUnit(wrist);
+  return words;
+}
+
+test('the raised wrist says to get clear of a Fleetfall on the player, and only of one on them', () => {
+  const says = (theater: object, p: object = {}) => fightMap(theater, p).some(({ word }) => word === 'GET CLEAR');
+  const falling = { event: 2, target: 2, x: 0, z: 0 };
+  assert.equal(says(falling), true);
+  assert.equal(says(falling, { x: 90 }), false);
+  assert.equal(says({ ...falling, event: 0 }), false);
+});
+
+test('the longest name of a post keeps clear of the key beside it on the wrist', () => {
+  for (const [damaged, state] of [
+    [0, 'Motor pool fortified'],
+    [0b11111, 'Motor pool offline'],
+  ] as const) {
+    const words = fightMap({ event: 0, target: 0, x: 0, z: 0, damaged, scars: 0b11111 << 5 });
+    const posts = words.filter(({ word }) => word.endsWith(state));
+    assert.equal(posts.length, 2, words.map(({ word }) => word).join());
+    const limit = projection.right - 16 - 18 - 8;
+    for (const { word, end, size } of posts) assert.ok(end <= limit && size > 11, `${word} at ${size} ends at ${end}`);
   }
 });

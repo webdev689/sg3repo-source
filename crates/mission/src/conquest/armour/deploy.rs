@@ -55,8 +55,8 @@ impl Conquest {
             if self.armies[index].strength <= 0. {
                 continue;
             }
-            // A side gets only one Panther even if the motor pool opens while its home drop is blocked.
-            if self.level >= 2
+            // The opening escort is a single drop, even if the motor pool has already opened.
+            if (self.level >= 2 || self.theater.enabled)
                 && !self.armour.escorts[index]
                 && self.t >= 3. + 2. * index as f64
                 && run.t >= self.armour.retry[index]
@@ -67,10 +67,12 @@ impl Conquest {
                 self.armour.escorts[index] = sent;
                 self.armour.retry[index] = run.t + 1.;
             }
-            // Send the walker to protect the exposed approach. On lower difficulties wait until the
-            // first contact costs lives. A blocked beacon cannot hold the rest of the reserve in the air.
+            // A blocked beacon cannot hold the rest of the reserve in the air. Older orders on low
+            // difficulties wait until the first contact costs lives before sending the walker.
             let called = self.t >= 18. + 3. * index as f64
-                && (self.level >= 2 || (self.armies[index].worn(0.93) && self.soldiers(run, side).next().is_some()));
+                && (self.level >= 2
+                    || self.theater.enabled
+                    || (self.armies[index].worn(0.93) && self.soldiers(run, side).next().is_some()));
             if called && !self.armour.walkers[index] && run.t >= self.armour.walker_retry[index] {
                 self.armour.walkers[index] = self.dispatch(run, Frame::Mastiff, side, home, None);
                 self.armour.walker_retry[index] = run.t + 1.;
@@ -86,22 +88,57 @@ impl Conquest {
                 self.armour.tanks[index] = self.dispatch(run, Frame::Meerkat, side, home, along);
                 self.armour.retry[index] = run.t + 1.;
             }
+            if self.theater.enabled {
+                self.reinforce_column(run, side, home);
+            }
+        }
+        if self.theater.enabled
+            && self.theater.event == 4
+            && self.combined.breakthrough != self.theater.serial
+            && run.t >= self.armour.retry[1]
+        {
+            let side = Side::Theirs;
+            let present = |frame| {
+                run.vehicles.iter().any(|car| car.fielded && car.hostile && car.alive() && car.frame == frame)
+                    || self.armour.falls.iter().any(|drop| drop.side == side && drop.frame == frame)
+            };
+            let frame = if self.level > 0 && !present(Frame::Meerkat) {
+                Some(Frame::Meerkat)
+            } else if !present(Frame::Panther) {
+                Some(Frame::Panther)
+            } else {
+                None
+            };
+            if let Some(frame) = frame {
+                if self.dispatch(run, frame, side, self.posts.len() - 1, None) {
+                    self.armour.tanks[1] |= frame == Frame::Meerkat;
+                    self.combined.breakthrough = self.theater.serial;
+                }
+                self.armour.retry[1] = run.t + 1.;
+            }
         }
         let Some(mut pool) = self.armour.pool else { return };
         let holder = self.posts[pool.post].holder;
         if holder != pool.side {
             (pool.side, pool.wait) = (holder, FIRST);
         }
-        if let Some(side) = pool.side.filter(|side| self.armies[*side as usize].strength > 0.) {
-            pool.wait = if self.has_panther(run, side) { AGAIN } else { pool.wait - dt };
-            if pool.wait <= 0. && !self.deploy_near(run, Frame::Panther, side, pool.post, pool.along, false) {
-                pool.wait = 1.;
+        if let Some(side) = pool.side.filter(|side| self.armies[*side as usize].strength > 0.)
+            && (!self.theater.enabled || self.controls(side, 2))
+        {
+            let rate = if self.theater.enabled { 1.4 } else { 1. };
+            pool.wait = if self.panther_room(run, side) { pool.wait - dt * rate } else { AGAIN };
+            if pool.wait <= 0. {
+                if !self.deploy_near(run, Frame::Panther, side, pool.post, pool.along, false) {
+                    pool.wait = 1.;
+                } else if self.theater.enabled {
+                    pool.wait = AGAIN;
+                }
             }
         }
         self.armour.pool = Some(pool);
     }
 
-    fn has_panther(&self, run: &Run, side: Side) -> bool {
+    pub(in crate::conquest) fn has_panther(&self, run: &Run, side: Side) -> bool {
         self.armour.crews.iter().any(|crew| {
             crew.side == side && run.vehicle(crew.id).is_some_and(|car| car.alive() && car.frame == Frame::Panther)
         }) || self.armour.falls.iter().any(|fall| fall.side == side && fall.frame == Frame::Panther)
@@ -109,7 +146,14 @@ impl Conquest {
 
     /// Prefer an established garrison with a drive to the front. Tanks need a broad
     /// turn out of the depot. A motor pool always dispatches locally.
-    fn dispatch(&mut self, run: &mut Run, frame: Frame, side: Side, home: usize, along: Option<f64>) -> bool {
+    pub(super) fn dispatch(
+        &mut self,
+        run: &mut Run,
+        frame: Frame,
+        side: Side,
+        home: usize,
+        along: Option<f64>,
+    ) -> bool {
         let Some(land) = run.land.as_deref() else { return false };
         let mut pads = alloc::vec::Vec::new();
         // A shortened lane may end by another post. An occupied depot must not
@@ -122,7 +166,7 @@ impl Conquest {
             .map(|(lane, distance)| (distance, lane.at(distance)))
             .filter(|(_, point)| apart(*point, self.posts[home].at) <= 28. + END);
         for (index, post) in self.posts.iter().enumerate() {
-            if !self.secure(side, index) {
+            if !self.clear_post(side, index) {
                 continue;
             }
             let start = match frame {
@@ -133,7 +177,7 @@ impl Conquest {
             let [x, z] = start;
             let mut cost = f64::INFINITY;
             for (i, target) in self.posts.iter().enumerate() {
-                if self.secure(side, i) {
+                if self.clear_post(side, i) {
                     continue;
                 }
                 let [tx, tz] = target.at;
@@ -189,7 +233,7 @@ impl Conquest {
         (gap <= 28.).then(|| (along, lane.at(along)))
     }
 
-    fn secure(&self, side: Side, post: usize) -> bool {
+    pub(in crate::conquest) fn clear_post(&self, side: Side, post: usize) -> bool {
         let point = &self.posts[post];
         point.holder == Some(side) && !point.slips() && point.near[side.other() as usize] == 0.
     }
@@ -216,7 +260,7 @@ impl Conquest {
             Frame::Meerkat => 2,
             Frame::Mastiff => 3,
             Frame::Panther => {
-                if self.posts.iter().enumerate().any(|(i, post)| post.at != home && self.secure(side, i)) {
+                if self.posts.iter().enumerate().any(|(i, post)| post.at != home && self.clear_post(side, i)) {
                     return None;
                 }
                 6
@@ -267,7 +311,7 @@ impl Conquest {
     }
 
     /// Try the surveyed apron first, then a fan of alternatives around the post, facing the opposing end.
-    fn deploy_near(
+    pub(in crate::conquest) fn deploy_near(
         &mut self,
         run: &mut Run,
         frame: Frame,
@@ -276,7 +320,7 @@ impl Conquest {
         along: Option<f64>,
         reserve: bool,
     ) -> bool {
-        if !self.secure(side, post) {
+        if !self.clear_post(side, post) {
             return false;
         }
         let fits = |fall: &Fall| self.available(run, *fall) && fall.clear(run) && fall.departure(run);
@@ -292,7 +336,7 @@ impl Conquest {
             .posts
             .iter()
             .enumerate()
-            .filter(|(i, _)| !self.secure(side, *i))
+            .filter(|(i, _)| !self.clear_post(side, *i))
             .map(|(_, post)| post.at)
             .min_by(|a, b| apart([x, z], *a).total_cmp(&apart([x, z], *b)))
             .unwrap_or(self.posts[self.posts.len() / 2].at);
@@ -329,6 +373,9 @@ impl Conquest {
                 || run.works.falls.iter().any(|other| other.hull().crowds(&fall.car(run)))
                 || !run.vacant(4.5, |px, pz| apart([px, pz], [x, z]))
             {
+                if self.resolve_column(fall, None, now) {
+                    continue;
+                }
                 if frame == Frame::Mastiff {
                     self.armour.walkers[side as usize] = false;
                 } else if frame == Frame::Meerkat {
@@ -353,6 +400,7 @@ impl Conquest {
             car.fielded = true;
             car.side = Some(self.colours[side as usize]);
             (car.running, car.hostile) = (false, side == Side::Theirs);
+            self.resolve_column(fall, Some(car.id), now);
             run.vehicles.push(car);
             run.sound_at("dropLand", x, z);
             run.burst([x, car.y + 0.3, z], "#d5a45f", 26, 8.);
@@ -373,6 +421,8 @@ impl Conquest {
                 since: now,
                 empty: None,
                 out: false,
+                abandoned: None,
+                handoff: 0.,
             });
             self.clear_way(run, &car, side);
         }

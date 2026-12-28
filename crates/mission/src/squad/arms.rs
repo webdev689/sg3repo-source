@@ -105,11 +105,14 @@ impl Squad {
     /// Only the vault and nest sprites turn towards the gun. If a bulkhead or a friendly body
     /// screens the preferred side, the other exposed side can still present a shot.
     pub(super) fn mark(&self, run: &Run, at: usize, foe: &Enemy) -> Option<([f64; 3], Option<usize>)> {
+        let eye = self.mates[at].eye();
         if foe.kind != Kind::Bulwark {
-            return Some((chest(run, foe), None));
+            let point = chest(run, foe);
+            let line = core::array::from_fn(|i| point[i] - eye[i]);
+            let shown = !run.smoke_between(eye, point) && run.barrier_hit(eye, line, 1.).is_none();
+            return shown.then_some((point, None));
         }
         let land = run.land.as_deref()?;
-        let eye = self.mates[at].eye();
         let (dx, dz) = (foe.x - eye[0], foe.z - eye[2]);
         let dist = hypot(&[dx, dz]);
         let sites = bulwark_sites(foe, run.t);

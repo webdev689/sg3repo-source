@@ -95,8 +95,7 @@ impl Front {
 
     fn pursue(&mut self, run: &mut Run, foe: &mut Enemy, enemy: Target, dt: f64) -> bool {
         let source = here(foe);
-        let bug = foe.kind == Kind::Skitter;
-        let Some((pos, feet, dist)) = (match enemy {
+        let location = match enemy {
             Target::Infantry(id) => self
                 .line()
                 .find(|soldier| soldier.id == id)
@@ -105,94 +104,131 @@ impl Front {
                 .vehicle(id)
                 .filter(|vehicle| vehicle.fielded && vehicle.alive())
                 .map(|vehicle| ([vehicle.x, vehicle.z], vehicle.y, vehicle.gap(foe.x, foe.z))),
-        }) else {
-            foe.status = Status::Idle;
-            foe.dealt = false;
-            if let Some(flicker) = &mut foe.flicker {
-                flicker.stroll(None);
-            }
-            foe.cool = max(foe.cool, 0.55);
-            return false;
         };
-        if foe.stagger.is_some_and(|t| run.t - t < 0.48) {
-            return true;
+        engage(run, foe, enemy, dt, location, &mut |run, id, harm| self.strike_line(run, id, harm))
+    }
+}
+
+// Front and Conquest use one attack clock, reach test and path follower. Only the target roster
+// and the side to which casualties belong differ.
+fn engage(
+    run: &mut Run,
+    foe: &mut Enemy,
+    enemy: Target,
+    dt: f64,
+    location: Option<([f64; 2], f64, f64)>,
+    strike: &mut dyn FnMut(&mut Run, u32, f64),
+) -> bool {
+    let source = here(foe);
+    let bug = foe.kind == Kind::Skitter;
+    let Some((pos, feet, dist)) = location else {
+        foe.status = Status::Idle;
+        foe.dealt = false;
+        if let Some(flicker) = &mut foe.flicker {
+            flicker.stroll(None);
         }
-        let to = [pos[0], feet + 1., pos[1]];
-        foe.cool -= dt;
-        let side = if foe.id.is_multiple_of(2) { 1. } else { -1. };
-        let mut aim = pos;
-        let far = max(0.01, gap(source, pos));
-        let axis = [(pos[0] - source[0]) / far, (pos[1] - source[1]) / far];
-        let across = |out: f64, flank: f64| {
-            [source[0] + axis[0] * out - axis[1] * flank * side, source[1] + axis[1] * out + axis[0] * flank * side]
-        };
-        if let Some(mut flicker) = foe.flicker.take() {
-            if flicker.busy() || (foe.cool <= 0. && dist < 16.5) {
-                let hit = flicker.support_shot(run, foe, to);
-                if !flicker.busy() {
-                    foe.cool = 1.3;
-                }
-                foe.flicker = Some(flicker);
-                if hit
-                    && let Target::Infantry(id) = enemy
-                    && Conquest::sight_past(run, [foe.x, foe.lift + 0.93, foe.z], to, None)
-                {
-                    self.strike_line(run, id, 1.55 * foe.rank.might());
-                }
-                foe.status = Status::Idle;
-                return true;
+        foe.cool = max(foe.cool, 0.55);
+        return false;
+    };
+    if foe.stagger.is_some_and(|t| run.t - t < 0.48) {
+        return true;
+    }
+    let to = [pos[0], feet + 1., pos[1]];
+    foe.cool -= dt;
+    let side = if foe.id.is_multiple_of(2) { 1. } else { -1. };
+    let mut aim = pos;
+    let far = max(0.01, gap(source, pos));
+    let axis = [(pos[0] - source[0]) / far, (pos[1] - source[1]) / far];
+    let across = |out: f64, flank: f64| {
+        [source[0] + axis[0] * out - axis[1] * flank * side, source[1] + axis[1] * out + axis[0] * flank * side]
+    };
+    if let Some(mut flicker) = foe.flicker.take() {
+        if flicker.busy() || (foe.cool <= 0. && dist < 16.5) {
+            let hit = flicker.support_shot(run, foe, to);
+            if !flicker.busy() {
+                foe.cool = 1.3;
             }
-            if dist < 16.5 {
-                aim = across(if dist < 10. { -4. } else { 0. }, 4.);
-            }
-            flicker.stroll(Some(axis));
             foe.flicker = Some(flicker);
-        } else if let Target::Infantry(id) = enemy {
-            let reach = if bug { 1.65 } else { 2.05 };
-            let close = dist < reach && (feet - foe.lift).abs() < if bug { 0.75 } else { 1.48 };
-            if foe.status == Status::Attack {
-                if !foe.dealt && foe.age >= 0.36 {
-                    foe.dealt = true;
-                    if close && Conquest::sight_past(run, [foe.x, foe.lift + 0.8, foe.z], to, None) {
-                        self.strike_line(run, id, if bug { 0.72 } else { 1.25 } * foe.rank.might());
-                    }
-                }
-                if foe.age >= 0.64 {
-                    foe.status = Status::Idle;
-                    foe.age = 0.;
-                    foe.cool = if bug { 0.76 } else { 1.1 };
-                }
-                return true;
+            if hit
+                && let Target::Infantry(id) = enemy
+                && Conquest::sight_past(run, [foe.x, foe.lift + 0.93, foe.z], to, None)
+            {
+                strike(run, id, 1.55 * foe.rank.might());
             }
-            if close {
-                foe.status = if foe.cool <= 0. { Status::Attack } else { Status::Idle };
-                foe.age = 0.;
-                foe.dealt = false;
-                return true;
-            }
-            if bug && dist > 5. && !foe.id.is_multiple_of(3) {
-                aim = across(dist * 0.65, min(5., dist * 0.45));
-            }
-        } else if let Target::Armour(id) = enemy
-            && run.bite_vehicle(foe, id)
-        {
+            foe.status = Status::Idle;
             return true;
         }
-        if let Some(land) = run.land.as_deref() {
-            let dest = if aim != pos && land.free(aim[0], aim[1], 0.4) {
-                [aim[0], run.grade(aim[0], aim[1]), aim[1]]
-            } else {
-                [pos[0], feet, pos[1]]
-            };
-            let step = run.pace(foe, bug) * dt;
-            if let Some(next) = foe.course.guide.patrol(land, [foe.x, foe.lift, foe.z], dest, 0.38, step, run.t)
-                && Conquest::off_hulls(run, [next[0], next[2]])
-            {
-                [foe.x, foe.lift, foe.z] = next;
-                foe.status = Status::Walk;
-            }
+        if dist < 16.5 {
+            aim = across(if dist < 10. { -4. } else { 0. }, 4.);
         }
-        true
+        flicker.stroll(Some(axis));
+        foe.flicker = Some(flicker);
+    } else if let Target::Infantry(id) = enemy {
+        let reach = if bug { 1.65 } else { 2.05 };
+        let close = dist < reach && (feet - foe.lift).abs() < if bug { 0.75 } else { 1.48 };
+        if foe.status == Status::Attack {
+            if !foe.dealt && foe.age >= 0.36 {
+                foe.dealt = true;
+                if close && Conquest::sight_past(run, [foe.x, foe.lift + 0.8, foe.z], to, None) {
+                    strike(run, id, if bug { 0.72 } else { 1.25 } * foe.rank.might());
+                }
+            }
+            if foe.age >= 0.64 {
+                foe.status = Status::Idle;
+                foe.age = 0.;
+                foe.cool = if bug { 0.76 } else { 1.1 };
+            }
+            return true;
+        }
+        if close {
+            foe.status = if foe.cool <= 0. { Status::Attack } else { Status::Idle };
+            foe.age = 0.;
+            foe.dealt = false;
+            return true;
+        }
+        if bug && dist > 5. && !foe.id.is_multiple_of(3) {
+            aim = across(dist * 0.65, min(5., dist * 0.45));
+        }
+    } else if let Target::Armour(id) = enemy
+        && run.bite_vehicle(foe, id)
+    {
+        return true;
+    }
+    if let Some(land) = run.land.as_deref() {
+        let dest = if aim != pos && land.free(aim[0], aim[1], 0.4) {
+            [aim[0], run.grade(aim[0], aim[1]), aim[1]]
+        } else {
+            [pos[0], feet, pos[1]]
+        };
+        let step = run.pace(foe, bug) * dt;
+        if let Some(next) = foe.course.guide.patrol(land, [foe.x, foe.lift, foe.z], dest, 0.38, step, run.t)
+            && Conquest::off_hulls(run, [next[0], next[2]])
+        {
+            [foe.x, foe.lift, foe.z] = next;
+            foe.status = Status::Walk;
+        }
+    }
+    true
+}
+
+impl Run {
+    pub(crate) fn battle_contact(&mut self, foe: &mut Enemy, dt: f64) -> bool {
+        use crate::operation::Operation;
+        let Some(Operation::Conquest(fight)) = self.operation.as_deref() else { return false };
+        let Some((side, soldier, position)) = fight.quarry_at(self, foe.id) else { return false };
+        let location = position.map(|(pos, y)| (pos, y, gap(here(foe), pos)));
+        let mut harm = 0.;
+        let acted = engage(self, foe, Target::Infantry(soldier), dt, location, &mut |_, _, damage| harm = damage);
+        if harm > 0.
+            && let Some(([x, z], y)) = position
+        {
+            self.with_operation(|op, run| {
+                if let Operation::Conquest(fight) = op {
+                    fight.cut_down(run, side, soldier, harm, [x, y + 0.9, z]);
+                }
+            });
+        }
+        acted
     }
 }
 impl Run {

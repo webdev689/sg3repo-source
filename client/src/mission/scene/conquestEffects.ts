@@ -1,6 +1,6 @@
 // Extra field geometry follows the time of each event, so the view can skip frames or run twice at the same time.
 import type { VehicleState } from '../../rules/vehicles.ts';
-import { abs, cl, cos, hypot, max, sin, sm, tau } from '../field/kit.ts';
+import { abs, cl, cos, hypot, max, min, sin, sm, tau } from '../field/kit.ts';
 import { gauge, SCALE } from '../field/meerkatGauge.ts';
 import { hubs } from '../field/pantherDrive.ts';
 import { wisp } from '../field/paint.ts';
@@ -142,4 +142,24 @@ export function barrelWake(g: G, car: VehicleState, muzzle: Point, t: number, mi
       size * 0.82,
     );
   }
+}
+
+/** A column rises from its actual seat and bends into the current weather. Shrink at both
+ * ends of the cycle, and keep the lens clear when a soldier walks through the base. */
+export function column(g: G, at: Point, t: number, height: number, steady: boolean, age = Infinity) {
+  const [x, y, z] = at;
+  const [wx, wz] = g.cam.atmosphere?.weather?.wave ?? [0.74, 0.27];
+  const drift = (height * 0.33) / max(0.001, hypot(wx, wz));
+  const layers = steady ? 5 : 9;
+  for (let i = 0; i < layers; i++) {
+    const u = ((i + 0.5) / layers + (steady ? 0 : (t * 0.13) % 1)) % 1;
+    if (u > age * 0.19) continue;
+    const width = height * (0.22 + 0.36 * u) * sm((1 - u) * 3.8) * sm(u * 16);
+    const px = x + u * (drift * u * wx + sin(i * 4.21) * height * 0.08);
+    const pz = z + u * (drift * u * wz + cos(i * 3.17) * height * 0.08);
+    if (width < 0.05 || hypot(px - g.cam.x, pz - g.cam.z, y + u * height - g.cam.y) < 1.4 + width * 0.72) continue;
+    g.sprite(wisp(u < 0.16 ? 3 : u < 0.59 ? 4 : 1), px, y + u * height, pz, width * 1.38, width);
+  }
+  const heat = steady ? 0.4 : 0.81 + 0.14 * sin(t * 7 + x) + 0.11 * cos(t * 11 + z);
+  if (hypot(x - g.cam.x, z - g.cam.z) > 2) g.glow(x, y + 0.7, z, min(5, height * 0.28), '#ff6528', heat);
 }

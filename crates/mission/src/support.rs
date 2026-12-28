@@ -167,7 +167,7 @@ impl Run {
         ]
     }
 
-    /// A mission offers the four pieces brought to it, by their own limits.
+    /// The personal hardpoints and the column's loans each keep their own limits.
     pub(crate) fn can_select(&self, slot: u32) -> bool {
         if self.brings() && !matches!(slot, SUPPLY..=BOOST) {
             return self.free_hand() && self.offers_piece(slot);

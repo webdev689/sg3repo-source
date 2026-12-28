@@ -385,7 +385,7 @@ impl Squad {
             if look || near || self.mates[at].mind.steer[0].is_nan() {
                 self.mates[at].mind.steer = self.steer(run, at, goal.at);
             }
-            toward = self.mates[at].mind.steer;
+            toward = run.round_works(here, self.mates[at].mind.steer, self.mates[at].body.motion.height);
             let hurry = goal.hurry && gap > 2.5 && self.mates[at].mind.mending.is_none();
             pace = if laden {
                 self.mates[at].soldier.carrying(LADEN)
@@ -439,6 +439,7 @@ impl Squad {
                 && land.joins(here, [x, z])
                 && (feet <= land.height(x, z) + crate::land::STEP || feet - y <= crate::land::STEP)
                 && (squeezes || !hulled([x, z]))
+                && !run.crosses_works(here, [x, z], feet)
         };
         // Whoever something has closed on walks out of it. Anyone else goes round what is in the way, by the side they
         // last went by for as long as that serves.

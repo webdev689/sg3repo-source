@@ -9,7 +9,14 @@ code:
   - crates/mission/src/conquest
   - crates/mission/src/conquest/army/front.rs
   - crates/mission/src/conquest/battery.rs
+  - crates/mission/src/conquest/combined.rs
+  - crates/mission/src/conquest/theater.rs
+  - client/src/platform/battle.ts
+  - client/src/mission/scene/battleOrders.ts
+  - client/src/mission/scene/conquestArms.ts
   - crates/mission/src/conquest/armour/pilot.rs
+  - crates/mission/src/conquest/armour/column.rs
+  - crates/mission/src/squad/riders.rs
   - crates/mission/src/conquest/march/tactics.rs
   - client/src/mission/operations/conquestWorks.ts
   - client/src/mission/operations/outpostArt.ts
@@ -39,6 +46,98 @@ field but the squad's own is the game's.
 `npm run dev`, then the game's address with `?operation=conquest&at=calyx/battle-reef&level=2`, as [[Operations]] has
 it for the other missions.
 
+## Field orders
+
+One to four commanders fight alongside the army. The mission seed decides the order before anyone selects a landing.
+Every seat, including a late arrival, sees the room's clock. Easy uses the classic objective. In offline practice,
+append `&battle=total-war` or another key below to choose an order. The override never crosses a room boundary.
+
+| Practice key | What to do |
+| --- | --- |
+| `classic` | Exhaust enemy reserves or hold all five flags for twenty seconds. |
+| `breakthrough` | Secure B, C, then D. Each must stand clear for eight continuous seconds. A completed sector opens the next and releases up to five reserve tickets. |
+| `siege` | Secure B and D together to breach the fortified end post E. Once inside, hold E for ten seconds. |
+| `invasion` | Secure B in the first ninety seconds or lose fifteen reserve tickets. Hold B, C and D together for twelve seconds to win. |
+| `encirclement` | Protect A, open C and keep a route through B or D for fifteen seconds. |
+| `total-war` | Break the opposing army. Each side has 16 to 20 reserve sections and four extra front-line soldiers. |
+| `three-way` | Survive recurring Lattice breaches. A creature in the circle arrests both armies' progress. It costs neither army a ticket when killed. |
+
+The ordinary reserve and sweep endings still stand. Every win opens the same extraction. Holding an objective means
+the flag is fully raised with no opposing soldiers in the circle. Completing the primary records damage and repairs
+even if extraction fails. Only a squad that gets out can fortify a post. See [[The War]] for what survives an
+operation and which side inherits it.
+
+All seven orders have a second line. Each section of four marches at two decisions per second and has half
+weight per soldier at a post. It trades fire with the nearest opposing section or soldier in clear sight
+within 52 m, so neither can hold a post against the other for good. Losses cost tickets. The army commits
+individuals inside 92 m of a player while there is room for them. Up to four more soldiers per side can
+arrive this way, eight in Total War. A shot through a clear sight line brings the soldier it hits into the
+full simulation immediately, even if the nearest section is already full, and so does a commander's blast.
+An army's own shells and strikes remove the individuals they catch. A transferred soldier leaves his position in
+the formation exactly once.
+
+## Field support
+
+Your first four hardpoints keep their original order. Each commander receives four additional calls for
+this deployment. On keyboard hold Q, then hold a number to aim and release the number to throw. Use
+1–4 for personal calls and 5–8 for field support. On controller hold D-pad up and a face button, adding
+RB for field support. On touch open Orbitals and hold the payload. Release it to throw.
+
+| Order | Vehicle | Equipment | Air | Orbital |
+| --- | --- | --- | --- | --- |
+| Classic | Panther | Lobber | Strafing Run | Railcannon |
+| Breakthrough | Panther | Flamethrower | Strafing Run | Walking Barrage |
+| Siege | Meerkat cannon | Lobber | Artillery | Barrage |
+| Invasion | Meerkat autocannon | Gatling | Strafing Run | Beam |
+| Encirclement | Supply Panther | Pack | Strafing Run | Railcannon |
+| Total War | Mastiff | Lobber | Strafing Run | Walking Barrage |
+| Three-way | Meerkat launcher | Flamethrower | Artillery | Beam |
+
+The column substitutes for any duplicate, including a call on a personal hardpoint. All eight draw on
+the same hand, flight and cooldown rules. Both passes of the Fletcher share its airframe and rearm.
+A loan ends at extraction and grants no permanent unlock.
+
+## The changing front
+
+Landing brings in both garrisons by transmat. Engagement begins on contact at a held flag or after 23 seconds.
+Escalation begins at 72 percent reserves or 112 seconds. Desperation begins at 34 percent or seven minutes and slows
+replacement waves. Collapse begins at 12 percent, six seconds into a sweep, or on victory. A successful convoy can buy
+time but never turns the clock back. The briefing names the order. The wrist shows current priorities. Extraction
+replaces those tasks as soon as the field is won.
+
+Five sites draw distinct functions from eight possibilities. Control requires a fully raised, working post.
+Damage suspends its benefit. Fortifications slow capture until the site is damaged.
+
+| Site | What its holder gains |
+| --- | --- |
+| Airfield | Gunship support on reported contacts. |
+| Battery | Earlier air support and access to barrage calls. |
+| Motor pool | A forward vehicle route with faster replacement. |
+| Headquarters | Faster radio calls, reinforcement and orders to relieve threatened positions. |
+| Medical | A shorter wait for replacements. |
+| Orbital uplink | Faster rail and salvo rearming. |
+| Supply depot | Faster infantry relief and convoy support. |
+| Shield | Enemy observers cannot confirm a mark within 36 m. |
+
+Crimson presses the centre and accelerates salvo fire. Jovian commits to the two wings. Saturnian reinforces
+threatened positions. Dorset seeks guns, motor pools and relays and turns air support around faster. These preferences
+add to the existing section orders, sight checks and fire limits. An injured soldier may withdraw with a nearby
+escort. Both remain exposed and either can interrupt the rescue.
+
+## Calls on the net
+
+Only one incident owns the radio at a time. A pressured garrison can call Broken Arrow for a relief drop. An
+isolated patrol can trigger Encirclement, with a hostile drop on its flank. An Armored Breakthrough directs an
+enemy push. Last Convoy calls for an emergency supply run when the allied reserve is low. Losing enemy headquarters
+can trigger Command Collapse, which disrupts hostile fire support and replacement waves.
+
+Blackout cuts post power and unconfirmed observer calls for eighteen seconds. Shots in flight still land.
+Fleetfall marks a post for ten seconds before impact. Clear a 30 m radius. It hits both armies, digs the field
+and disables the post until engineers restore it. A breach can bring Skitterlings, Husks and, from Hard up,
+ranged Flickers. Both armies can fight the Lattice, and shells, strikes and moving hulls hurt it. A creature inside a
+flag circle interrupts timed holds.
+Clear the circle to restart the clock.
+
 ## How a battle goes
 
 1. **The landing.** The squad comes down by a post its side holds, chosen on the mission's map. An attacker starts
@@ -55,20 +154,30 @@ It pays as every mission does, Credits for the work and what the squad picks up 
 
 | | Easy | Normal | Hard | Brutal | Grim |
 | --- | --- | --- | --- | --- | --- |
-| The squad's side's reinforcements | 110 | 110 | 105 | 98 | 96 |
-| The enemy's | 90 | 130 | 150 | 182 | 186 |
-| Allied soldiers on the field | 12 | 12 | 16 | 20 | 24 |
-| Hostile soldiers on the field | 12 | 14 | 20 | 24 | 28 |
+| Allied tickets | 130 | 136 | 137 | 136 | 140 |
+| Hostile tickets | 110 | 156 | 182 | 220 | 230 |
+| Allied front line | 14 | 16 | 22 | 28 | 34 |
+| Hostile front line | 16 | 20 | 28 | 34 | 40 |
+| Reserve soldiers per army | 12 | 20 | 28 | 36 | 44 |
+| Total War allied tickets | 260 | 260 | 255 | 248 | 246 |
+| Total War hostile tickets | 240 | 280 | 300 | 332 | 336 |
+| Total War reserve soldiers per army | 64 | 68 | 72 | 76 | 80 |
 | Who aim at the squad together | 2 | 3 | 3 | 4 | 4 |
 | The rearguard | 8 | 12 | 16 | 20 | 24 |
 | Revives the squad shares | 5 | 4 | 4 | 3 | 3 |
 
-The side whose faction controls the planet has 20 more.
+The faction controlling the planet has 20 more tickets. Total War adds four soldiers to each front line
+and uses its own ticket and reserve rows. These are opening allocations. A blocked landing can delay a
+squad. Vehicle crews, commanders and creatures are counted separately.
 
 ## The soldiers
 
 - **Both armies are the enemy's own soldiers** ([[The Enemies]]) with orders to march: the same three types and six
   ranks, in their faction's uniform, voice and rifle.
+- **Weapons and fire discipline.** Each foundry fields automatic and burst carbines, heavy and suppressing
+  guns, precision rifles and repeaters. Their armory frames determine magazine, range, cadence, reload
+  and report. Troops check for friendly soldiers crossing the shot. A section can cover a reload, work
+  around a flank or hold fire through smoke. The simultaneous aim limits above still apply.
 - **Sections of four** each go for the post most worth it: what it is worth, how far it is, who is there already and
   who is on the way. One of the squad's side leans toward the post the squad is at. Fresh soldiers come down at the
   nearest safe post their side holds. When none is clear they arrive in smaller groups from farther out.
@@ -184,13 +293,19 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
 
 ## The vehicles
 
-- On Hard and above each army can dispatch a Panther from a secure post in the opening 18 seconds.
-  The first allied attempt is at 3 seconds and the first hostile attempt at 5 seconds.
-- **The motor pool** sends a Panther to its holder after 12 seconds if that army has none in the field or inbound.
-  It replaces a lost Panther after 75 seconds while held.
+- **Opening escort.** On new battle plans each army can send a Panther from a secure post during the first
+  18 seconds. The allies first try at 3 seconds and the enemy at 5. Older orders require Hard or above.
+- **The column.** Each army has room for two Panthers and two Mastiffs. A working motor pool or Total War
+  opens a third Panther slot. Drops count against capacity while still in the air. From 25 seconds the allies
+  can send a second Panther and from 46 seconds a second Mastiff. The enemy follows three seconds later.
+  Each side has two extra dispatches of each frame, or three in Total War, separate from the pool and supply
+  runs. Damage and blocked landing sites can keep the column below its limit.
+- **The motor pool** normally counts down 12 seconds to its first Panther, then 75 seconds between calls.
+  On new plans the countdown runs at 1.4 times that rate while the pool works. Damage or a blackout
+  pauses it. A full column resets the replacement timer. Older orders allow only one Panther at a time.
 - **The Mastiff** can reinforce a held approach from 18 seconds for allies and 21 seconds for opponents.
-  Below Hard it also requires losses. Its pilot can sidestep, sprint and boost, line up a burst, then
-  pause to cool. The army and player share the same 240-round belt, heat, bracing, impact and damage rules.
+  Below Hard, older orders also require losses. Its pilot can sidestep, sprint and boost, line up a burst,
+  then pause to cool. The army and player share the same 240-round belt, heat, bracing, impact and damage rules.
   Use Space to boost, C to brace and Shift to sprint. The pilot cannot leave in the air.
   It lands at the garrison nearest the front by a way its hull fits, and at one that has only just taken its flag
   if no other has room.
@@ -214,14 +329,24 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
   The driver can reverse out of a jam. After 11 s of trying to advance within the same 10 m, the crew sets that
   approach aside for up to 65 s and looks for another post. It remembers the obstruction even if the
   new order leads back to the same bottleneck. If every approach failed, it retries the least costly one.
-  A Panther warns before a burst. A Meerkat holds its gun still before
-  it fires, then opens its breech to load. A hit during that interval bypasses the armour.
+  Crews approaching the same flag spread to clear flanks. Gunners prioritise loaded transports, avoid
+  duplicating infantry targets and break off if cover or smoke cuts their sight. A Panther warns before
+  a burst. A Meerkat locks its final aim before firing and opens its breech to load. A hit during that
+  interval bypasses the armour.
 - **Out of ammo**, a crew brakes, gets out after 1.5 s to fight on foot, and the vehicle blows up at 5 s. It costs the
   army what one shot down does ([[A Vehicle Out of Ammo Is Left by Its Crew and Destroyed]]). A crew's rounds are the
   vehicle's own, so a commander who takes its gun has what is left.
 - **Hold Use** to take the wheel and gun together. Steer independently of the sight. Hold the exit control to
   brake. The vehicle must slow below 3 m/s and have a clear place to stand. A wreck throws the occupant clear,
   hurt but alive. A commander can still call personal vehicles with their own seats and supplies.
+- **Take your squad.** A field Panther without cargo has two rear seats for following squadmates.
+  Stop to let them board. The prompt shows how many seats remain. When you dismount they look for clear
+  exits and the driver waits four seconds for you to get back in. The AI then resumes driving. Changing
+  hands preserves ammunition, heat, damage and position.
+- **Capture an abandoned Panther.** A hit that takes an AI-driven Panther below 22% hull can
+  force its crew out if it still has ammunition and carries no passengers or cargo. Clear enemy soldiers
+  within 12 m and hold Use when offered Capture. An abandoned vehicle self-destructs after 28 seconds.
+  Seizing one costs its former army five reinforcements once. The new crew inherits the damaged vehicle.
 
 | Action | Keyboard and mouse | Controller | Touch |
 | --- | --- | --- | --- |
@@ -231,6 +356,26 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
 | Brake | Space | A | Brake |
 | Slide | Shift | X | Slide |
 | Leave | Hold E | Hold Y | Hold Out |
+
+## Field engineering and combined arms
+
+These orders run on the new battle plans. Older saved deployments keep their original rules.
+
+- **Escort the Panther.** A carrier can take a reinforcement section from a secure post. The riders count
+  against the army's limit while aboard. Contact, hull damage or arrival brings them out. A supply Panther
+  needs 2.5 uninterrupted seconds stopped near a secure destination. A successful run returns up to five
+  reinforcements and resupplies nearby allied players. Hit an enemy convoy or contest its flag to stall it.
+- **Cover the engineer.** Either army can put a rifleman to work nearby. Suppression or a rescue call
+  interrupts him, and a job he cannot reach in 13 seconds waits while he tries another. He can restore a damaged
+  post, clear a blocked crossing, weld a stationary field vehicle
+  or strip a wreck for up to two reinforcements. Welding preserves the magazine. Wrecks stay destroyed.
+- **Mind the firing lane.** Barricades stop low shots and wear under fire. Flank the ends or fire from
+  above. Wreck smoke hides targets from riflemen, squadmates and crew sights but rounds can still travel
+  through it. Foot soldiers, squadmates and drivers look for a detour until the crossing reopens.
+- **Break the warning.** Suppress an anti-tank gunner or a deployed machine gun before it fires.
+  A Meerkat can fire over a ridge at a fresh radio contact. Move off the marked spot. Holding a working
+  airfield allows a strafing run along a fixed 30 m line. Step sideways beyond its 4 m margin or protect
+  a Panther or infantry gunner long enough for anti-air fire to bring the aircraft down.
 
 ## The ground
 

@@ -33,6 +33,7 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 // The revised bores change land contacts on Chain Ridge, Canvas Road and Needle Field.
 // Needle Field also has the city's rail cutting, which changes both its bed and its orders.
 // Drum Hill is here for its raised lane, which the ground goes on beneath. Breakwater's sea arch stands in its land.
+// Conquest appends the field order, variant and regional record to the original order bytes.
 const pinned = readFileSync(new URL('./ground-marks.tsv', import.meta.url), 'utf8')
   .trim()
   .split('\n')

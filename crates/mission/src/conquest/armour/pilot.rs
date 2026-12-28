@@ -4,6 +4,7 @@
 use super::route::{Drives, Route};
 use super::{Conquest, Crew, Duty, Frame, Mark, Run, Side, Vehicle, apart};
 use crate::land::Land;
+use crate::land::hull::TRACKS;
 use crate::maths::{angle, clamp, max, min};
 use crate::vehicle::drive::Controls;
 use crate::vehicle::leaves::driveable;
@@ -216,7 +217,13 @@ impl Conquest {
         if let Some(orders) = crew.driver.displace(run, land, car) {
             return orders;
         }
-        if duels
+        if self.crew_busy(car.id) {
+            crew.driver.check = 0.;
+            return PARK;
+        }
+        let assault = self.theater.enabled && self.theater.event == 4 && crew.side == Side::Theirs;
+        let delivery = self.delivery_to(car.id).or_else(|| assault.then_some(self.theater.target));
+        if duels && delivery.is_none()
             || (tank && matches!(crew.duty, Duty::Warn | Duty::Open))
             || (walker && matches!(crew.duty, Duty::Warn | Duty::Fire))
         {
@@ -228,7 +235,7 @@ impl Conquest {
                 .posts
                 .iter()
                 .any(|post| post.holder == Some(crew.side) && post.slips() && apart(post.at, here) < 60.);
-            let support = if relief { None } else { self.support(run, crew, car) };
+            let support = if relief || delivery.is_some() { None } else { self.support(run, crew, car) };
             // Away from a crossing an indirect report has no navigation field. Do not
             // abandon a walkable route to the flag for a report across a cliff.
             let support = support.filter(|&point| {
@@ -236,7 +243,7 @@ impl Conquest {
                     || self.crossings.iter().any(|bend| apart(bend.at, point) < 15.)
                     || land.straight(here, point, car.frame.size()[0] + 0.5)
             });
-            let post = self.objective(land, crew, here, car.frame).or_else(|| {
+            let post = delivery.or_else(|| self.objective(land, crew, here, car.frame)).or_else(|| {
                 let point = support?;
                 self.posts
                     .iter()
@@ -244,6 +251,36 @@ impl Conquest {
                     .filter(|(i, _)| crew.driver.closed[*i] <= self.t)
                     .min_by(|(_, a), (_, b)| apart(a.at, point).total_cmp(&apart(b.at, point)))
                     .map(|(i, _)| i)
+            });
+            let support = support.or_else(|| {
+                if !self.theater.enabled || self.delivery_to(crew.id).is_some() {
+                    return None;
+                }
+                let index = post?;
+                let rank = self
+                    .armour
+                    .crews
+                    .iter()
+                    .filter(|other| {
+                        other.id < crew.id
+                            && other.side == crew.side
+                            && other.driver.post == post
+                            && other.abandoned.is_none()
+                            && run.vehicle(other.id).is_some_and(|hull| hull.alive())
+                    })
+                    .count();
+                if rank == 0 {
+                    return None;
+                }
+                let point = self.posts[index].at;
+                let origin = self.posts[if crew.side == Side::Ours { 0 } else { self.posts.len() - 1 }].at;
+                let turn = libm::atan2(point[0] - origin[0], origin[1] - point[1]);
+                let offset = (if rank.is_multiple_of(2) { -1. } else { 1. }) * if rank > 2 { 21. } else { 12. };
+                let wing = [point[0] + offset * libm::cos(turn), point[1] + offset * libm::sin(turn)];
+                (driveable(run, land, wing, car.frame.size()[0] + TRACKS)
+                    && land.reaches(wing[0], wing[1])
+                    && self.incoming(crew.side, wing).is_none())
+                .then_some(wing)
             });
             crew.driver.support = support;
             if crew.driver.post != post {
@@ -253,7 +290,8 @@ impl Conquest {
                 crew.driver.stalled = 0.;
             }
             crew.driver.post = post;
-            crew.driver.check = run.t + EVERY;
+            // Stagger the map searches when a column reaches the same congested turn.
+            crew.driver.check = run.t + EVERY + if self.theater.enabled { f64::from(car.id % 5) * 0.02 } else { 0. };
             if let Some(index) = post {
                 let end = support.unwrap_or(self.posts[index].at);
                 // Use the shared crossing flow field when the sighting is away from the intended post.
@@ -267,7 +305,9 @@ impl Conquest {
                             .and_then(|(i, _)| self.drives.get(self.posts.len() + 1 + i))
                     })
                     .unwrap_or(&self.drives[index]);
-                let blocked = crew.driver.blocked.filter(|&(_, until)| until > run.t).map(|(at, _)| at);
+                let blocked = self
+                    .lane_hazard(here, end)
+                    .or_else(|| crew.driver.blocked.filter(|&(_, until)| until > run.t).map(|(at, _)| at));
                 crew.driver.aim =
                     Route { run, land, road: Some(road), car, end, blocked, bypass: run.t < crew.driver.bypass }
                         .ahead();

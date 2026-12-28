@@ -1,6 +1,7 @@
 // The readout of the strikes a commander calls: a strip that says what each is doing and shows the vessel it comes
 // from, marks over who it can reach, a tag on the spot, the way out of it, and what it did.
 import { fieldMotion } from '../hudMotion.ts';
+import { fleetImpact } from './battleOrders.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { PIECE, strikes } from '../ordnance/clock.ts';
 import { broughtIcon } from '../../platform/ordnanceIcons.ts';
@@ -187,7 +188,13 @@ const plate = (said: string, y: number, tone: string) => {
 function escape(works: readonly StrikeWork[], y: number): boolean {
   let out: [number, number] | null = null;
   const player = exposed(run);
-  let risk: ReturnType<typeof fireMission>;
+  const crash = fleetImpact(run.conquest, player);
+  let risk: { left: number; label: string } | undefined;
+  if (crash?.danger) {
+    risk = crash;
+    out = [player.x - crash.x, player.z - crash.z];
+    if (!out[0] && !out[1]) out = [sin(run.p.yaw), -Math.cos(run.p.yaw)];
+  }
   for (const work of works) {
     const bearing = wayOut(work, player);
     if (!bearing) continue;

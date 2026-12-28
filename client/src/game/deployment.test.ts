@@ -379,3 +379,10 @@ test('the expedition drill can hold a seed fixed between planets, and a named la
   assert.equal(named.province.id, 'tern');
   assert.equal(named.at, 'tern/south-cut');
 });
+
+test('the offline battle selector is scoped to Conquest', () => {
+  assert.equal(askedMission('?operation=conquest&battle=total-war&seed=3')?.battle, 5);
+  assert.equal(askedMission('?operation=conquest&battle=three-way&at=juniper/sower-fen')?.battle, 6);
+  assert.equal(askedMission('?operation=open&battle=siege&seed=3')?.battle, undefined);
+  assert.equal(askedMission('?operation=conquest&battle=invalid&seed=3')?.battle, undefined);
+});

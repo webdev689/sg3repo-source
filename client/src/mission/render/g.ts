@@ -75,6 +75,8 @@ export interface Camera {
   gallery?: boolean;
   /** The short training gallery occupies the same Z range as the ship's final conduit. */
   drill?: boolean;
+  /** Combustion haze from a battle. Never reduces the view distance. */
+  soot?: number;
   /** Set only for generated outdoor operations. Fog distance is independent of the clipping plane. */
   atmosphere?: {
     haze: Colour;

@@ -117,7 +117,7 @@ export function rifleLanes({
       dz = p.z - e.z;
     const range = hypot(ax, az);
     if (range < 0.001 || dx * ax + dz * az <= 0 || hypot(dx - ax, dz - az) > 3) continue;
-    const { burst, spread } = issues[rifle.class];
+    const { burst, spread } = rifle.drill ?? issues[rifle.class];
     const sent = rifle.burst ?? (e.wind ? 0 : 1);
     const remaining = Math.min(burst - sent, rifle.rounds ?? burst);
     if (remaining <= 0) continue;

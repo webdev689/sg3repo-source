@@ -341,7 +341,7 @@ export function paint(frame: Frame): Shown {
     hud(frame.wrist?.tracked(run), frame.orbitalsOpen, frame.orbitalWrist, frame.ordersOpen);
     if (run.loot && !run.dead && s !== 'orbit')
       drawPickups(ctx, run.loot.receipts, run.t, edge, touchMode, prefs.steady);
-    if (touchMode) touchHud();
+    if (touchMode) touchHud(frame.orbitalsOpen);
   }
   annunciate(frame.orbitalsOpen);
   const rescue = rescueStep(run);

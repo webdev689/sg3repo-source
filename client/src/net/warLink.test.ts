@@ -170,3 +170,26 @@ test('the chart refuses malformed territory, objectives and history before rende
   ])
     assert.equal(warOf({ ...war, ...change }), null, JSON.stringify(change));
 });
+
+test('invalid regional history cannot create orders or discard a healthy map', () => {
+  const region = 'nacre/east-pier';
+  const fort = { post: 0, owner: 'Jovian', until: HOUR_NOW + 72 };
+  const field = { sites: [fort], wrecks: [HOUR_NOW + 1], craters: [], crossing: HOUR_NOW + 3 };
+  const read = (snapshot: unknown) => warOf({ ...war, battlefields: snapshot });
+  assert.deepEqual(read({ [region]: field })?.battlefields, { [region]: field });
+  for (const bad of [
+    null,
+    [],
+    { 'missing/ground': field },
+    { [region]: null },
+    { [region]: { ...field, sites: [fort, fort] } },
+    { [region]: { ...field, craters: [HOUR_NOW + 50] } },
+    { [region]: { ...field, sites: [{ ...fort, owner: 'Lattice' }] } },
+    { [region]: { ...field, wrecks: [1, 2, 3, 4].map((n) => HOUR_NOW + n) } },
+    { [region]: { ...field, crossing: HOUR_NOW + 7 } },
+  ]) {
+    const report = read(bad);
+    assert.ok(report);
+    assert.equal(report.battlefields, undefined);
+  }
+});

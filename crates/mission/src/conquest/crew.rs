@@ -8,7 +8,7 @@ use crate::destruction::collapse::CANNON;
 use crate::json::Writer;
 use crate::land::Land;
 use crate::maths::{clamp, hypot, max, min, unit};
-use crate::parts::{HitKind, Stain};
+use crate::parts::{Enemy, HitKind, Stain};
 use crate::run::Run;
 use crate::squad::Cause;
 use crate::vehicle::arms::Trigger;
@@ -85,6 +85,7 @@ pub(super) struct Shell {
     to: [f64; 3],
     born: f64,
     lands: f64,
+    rise: f64,
     side: Side,
     /// The commander who fired it, if one did.
     seat: Option<usize>,
@@ -97,6 +98,10 @@ impl Shell {
         out.list("to", &self.to);
         out.number("born", self.born);
         out.number("lands", self.lands);
+        if self.rise > 0. {
+            out.number("rise", self.rise);
+            out.text("side", self.side.name());
+        }
         out.close("}");
     }
 }
@@ -129,6 +134,14 @@ impl Conquest {
         // through the last part of a tank warning, even if the target runs straight away.
         let still = crew.duty == Duty::Open || tank && crew.duty == Duty::Warn && crew.age > LAY - STILL;
         let at = crew.mark.filter(|_| !still).and_then(|mark| self.in_sights(run, &car, crew.side, mark));
+        // Lose contact before committing and the gunner holds fire. A tank already locked
+        // to the last point still expends its round, so a well-timed sidestep works.
+        if self.theater.enabled && !still && at.is_none() && matches!(crew.duty, Duty::Fire | Duty::Warn) {
+            crew.turn(Duty::Hold);
+            crew.mark = None;
+            crew.cool = 0.75;
+            crew.looks = 0.;
+        }
         let step = if matches!(crew.duty, Duty::Hold) || tank { f64::INFINITY } else { TRACKS * dt };
         match at {
             Some(at) => {
@@ -219,10 +232,17 @@ impl Conquest {
                 crew.rounds += 1;
                 car.turret.spent += 1;
                 let shot = *car;
-                self.against(run, crew.side, |run| run.launch_round(&shot, Trigger::Crew(crew.side)));
+                self.against(run, crew.side, |run, fight| {
+                    run.launch_round(&shot, Trigger::Crew(crew.side), Some(fight))
+                });
             }
             _ => {}
         }
+    }
+
+    /// Check again during a warning or burst. A crew may have bailed out or lost its hull since acquisition.
+    pub(super) fn enemy_hull(&self, side: Side, car: &Vehicle) -> bool {
+        car.alive() && car.hp > 0. && car.hostile == (side == Side::Ours) && !self.deserted(car.id)
     }
 
     /// Where whoever a gun is on is hit, while they are there to be.
@@ -235,7 +255,9 @@ impl Conquest {
                 let foe = self.soldiers(run, side.other()).find(|foe| foe.id == id)?;
                 Some([foe.x, run.soles(foe) + 1.1, foe.z])
             }
-            Mark::Hull(id) => run.vehicle(id).filter(|car| car.alive()).map(|car| [car.x, car.y + 1.3, car.z]),
+            Mark::Hull(id) => {
+                run.vehicle(id).filter(|car| self.enemy_hull(side, car)).map(|car| [car.x, car.y + 1.3, car.z])
+            }
         }
     }
 
@@ -247,7 +269,7 @@ impl Conquest {
         let blocked = run.vehicles.iter().any(|other| {
             other.id != car.id && mark != Mark::Hull(other.id) && other.intercept(eye, line, 1.).is_some()
         });
-        (!blocked && run.land.as_deref()?.sees(&run.damage, eye, to)).then_some(to)
+        (!blocked && !self.obscured(eye, to) && run.land.as_deref()?.sees(&run.damage, eye, to)).then_some(to)
     }
 
     /// Whom a gun goes for: whoever it sees nearest, and another vehicle before anybody on foot.
@@ -258,13 +280,26 @@ impl Conquest {
         let mut adds = |share: f64, at: [f64; 2], mark: Mark| {
             let far = apart(at, [car.x, car.z]);
             if far < sight(car.frame) {
-                let cost = far * share * if crew.mark == Some(mark) { KEEPS } else { 1. };
+                let split = if self.theater.enabled
+                    && !matches!(mark, Mark::Hull(_))
+                    && self
+                        .armour
+                        .crews
+                        .iter()
+                        .any(|ally| ally.id != crew.id && ally.side == crew.side && ally.mark == Some(mark))
+                {
+                    1.8
+                } else {
+                    1.
+                };
+                let cost = far * share * split * if crew.mark == Some(mark) { KEEPS } else { 1. };
                 order.push((cost, marks.len()));
                 marks.push(mark);
             }
         };
-        for other in run.vehicles.iter().filter(|other| other.alive() && other.hostile != car.hostile) {
-            adds(0.5, [other.x, other.z], Mark::Hull(other.id));
+        for other in run.vehicles.iter().filter(|other| self.enemy_hull(crew.side, other)) {
+            let load = self.delivery_to(other.id).is_some();
+            adds(if load { 0.28 } else { 0.5 }, [other.x, other.z], Mark::Hull(other.id));
         }
         for foe in self.soldiers(run, crew.side.other()) {
             adds(1., [foe.x, foe.z], Mark::Soldier(foe.id));
@@ -292,7 +327,7 @@ impl Conquest {
         let spread = [-way[2] * aside, (up - 0.5) * wide, way[0] * aside];
         let line = core::array::from_fn(|i| way[i] * far + spread[i]);
         // The driver can put a ridge or another hull between the muzzle and the target during a burst.
-        let (stop, hull) = Self::first_hit(run, Some(crew.id), from, line);
+        let (stop, hull) = self.field_round(run, Some(crew.id), from, line, 2);
         let mark = core::array::from_fn(|i| from[i] + line[i] * stop);
         if let Some(car) = run.car(crew.id) {
             car.turret.mark = mark;
@@ -344,18 +379,34 @@ impl Conquest {
         run.first_hull(source, from, line, stop).map_or((stop, None), |(at, id)| (at, Some(id)))
     }
 
+    /// The operation is detached from the run during crew turns. Test its field works here,
+    /// up to the nearest terrain or hull. Shells demolish cover on impact, not on launch.
+    pub(super) fn field_round(
+        &mut self,
+        run: &mut Run,
+        source: Option<u32>,
+        from: [f64; 3],
+        line: [f64; 3],
+        force: u8,
+    ) -> (f64, Option<u32>) {
+        let hit = Self::first_hit(run, source, from, line);
+        let Some((index, stop)) = self.barrier_hit(from, line, hit.0) else { return hit };
+        self.strike_barrier(run, index, force);
+        (stop, None)
+    }
+
     /// A soldier of the other side from `side` is hit by something nobody of the squad fired.
-    pub(super) fn cut_down(&mut self, run: &mut Run, side: Side, id: u32, damage: f64, at: [f64; 3]) {
-        self.against(run, side, |run| run.struck_by_army(id, damage, &["blast", "cross", "back"], at));
+    pub(crate) fn cut_down(&mut self, run: &mut Run, side: Side, id: u32, damage: f64, at: [f64; 3]) {
+        self.against(run, side, |run, _| run.struck_by_army(id, damage, &["blast", "cross", "back"], at));
     }
 
     /// Present only the opposing army to the shared projectile and casualty paths. The firing side stays
     /// on the round after a takeover or destruction, even if it lands several ticks later.
-    pub(crate) fn against<T>(&mut self, run: &mut Run, side: Side, act: impl FnOnce(&mut Run) -> T) -> T {
+    pub(crate) fn against<T>(&mut self, run: &mut Run, side: Side, act: impl FnOnce(&mut Run, &mut Self) -> T) -> T {
         if side == Side::Theirs {
             core::mem::swap(&mut self.friends, &mut run.host);
         }
-        let result = act(run);
+        let result = act(run, self);
         if side == Side::Theirs {
             core::mem::swap(&mut self.friends, &mut run.host);
         }
@@ -370,10 +421,43 @@ impl Conquest {
         run.sound_at("cannon", from[0], from[2]);
         run.shake = max(run.shake, 0.3 * (1. - unit(run.near(from[0], from[2]) / 40.)));
         let line: [f64; 3] = core::array::from_fn(|i| to[i] - from[i]);
-        let (stop, _) = Self::first_hit(run, Some(id), from, line);
+        let (stop, _) = self.field_round(run, Some(id), from, line, 0);
         let to = core::array::from_fn(|i| from[i] + line[i] * stop);
         let lands = run.t + max(0.1, hypot(&line) * stop / FLIGHT);
-        self.armour.shells.push(Shell { from, to, born: run.t, lands, side, seat });
+        self.armour.shells.push(Shell { from, to, born: run.t, lands, rise: 0., side, seat });
+    }
+
+    /// A reported target can be behind a ridge. Sample the rising and descending legs of the
+    /// artillery arc, stopping at the first roof, hillside or hull it meets.
+    pub(super) fn loft(&mut self, run: &mut Run, id: u32, side: Side, from: [f64; 3], target: [f64; 3]) {
+        let mut to = from;
+        let mut fraction = 0.;
+        for n in 1..=12 {
+            let share = f64::from(n) / 12.;
+            let mut next: [f64; 3] = core::array::from_fn(|i| from[i] + (target[i] - from[i]) * share);
+            next[1] += 4. * share * (1. - share) * 38.;
+            let ray = core::array::from_fn(|i| next[i] - to[i]);
+            let (stop, _) = self.field_round(run, Some(id), to, ray, 0);
+            to = core::array::from_fn(|i| to[i] + ray[i] * stop);
+            fraction = (f64::from(n - 1) + stop) / 12.;
+            if stop < 1. {
+                break;
+            }
+        }
+        run.sound_at("cannon", from[0], from[2]);
+        if let Some(car) = run.car(id) {
+            car.shove(-1.2, 0.);
+        }
+        let lands = run.t + max(0.1, 2.45 * fraction);
+        self.armour.shells.push(Shell {
+            from,
+            to,
+            born: run.t,
+            lands,
+            rise: 38. * fraction * fraction,
+            side,
+            seat: None,
+        });
     }
 
     pub(super) fn shells_land(&mut self, run: &mut Run) {
@@ -393,6 +477,7 @@ impl Conquest {
         if y < ground + 1.5 {
             run.stain(x, z, Stain::Scorch, 2.2);
         }
+        self.shell_damage(shell.to);
         run.blast_cover(x, z, y);
         run.pummel(shell.to, CANNON);
         let shakes = |run: &mut Run| run.shake = max(run.shake, 0.5 * (1. - unit(run.near(x, z) / 32.)));
@@ -412,8 +497,15 @@ impl Conquest {
             })
             .filter(|&(_, at, far)| far < REACH && sees(run, at))
             .collect();
+        let harm = |run: &Run, at: [f64; 3]| {
+            let far = distance(at);
+            if far < REACH && sees(run, at) { KILLS * share(far) } else { 0. }
+        };
+        self.shell_sections(run, shell.side, shell.to, REACH, &|at| harm(run, at));
+        let swarm = |run: &Run, foe: &Enemy| harm(run, [foe.x, run.soles(foe) + 1., foe.z]);
         match shell.seat {
             Some(seat) => run.as_commander(seat, |run| {
+                self.strike_lattice(run, true, &swarm);
                 for (id, _, far) in struck {
                     if let Some(index) = run.host.iter().position(|foe| foe.id == id) {
                         (run.hit, run.hit_kind) = (1., HitKind::Hit);
@@ -423,6 +515,7 @@ impl Conquest {
                 run.blast_hulls(shell.to, REACH * 0.7, HOLES);
             }),
             None => {
+                self.strike_lattice(run, false, &swarm);
                 for (id, at, far) in struck {
                     self.cut_down(run, shell.side, id, KILLS * share(far), at);
                 }

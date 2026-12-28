@@ -223,6 +223,7 @@ impl Run {
         }
         self.blast_hulls(center, 4.8, HULL);
         let before = self.kills;
+        self.commit_caught(center, 4.8);
         // The weak points, and enemies not yet come, are beyond the splash.
         for index in 0..self.host.len() {
             let foe = &self.host[index];

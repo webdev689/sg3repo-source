@@ -59,8 +59,8 @@ pub(super) struct Section {
 pub(super) struct Army {
     /// How many more soldiers it can lose, and could at the start.
     pub(super) strength: f64,
-    full: f64,
-    most: u32,
+    pub(super) full: f64,
+    pub(super) most: u32,
     sections: Vec<Section>,
     directive: Option<doctrine::Directive>,
     next_directive: f64,
@@ -72,6 +72,10 @@ pub(super) struct Army {
 }
 
 impl Army {
+    pub(super) fn lanes(&self) -> usize {
+        self.sections.len()
+    }
+
     pub(super) fn new(strength: f64, most: u32) -> Self {
         let section = |n: u32| Section {
             patrol: None,
@@ -271,14 +275,24 @@ impl Conquest {
                     lead.patrol = patrol;
                     lead.orders = if patrol.is_some() { 5. } else { 11. };
                 }
-                self.muster(run, side, section, at.unwrap_or(home), left.min(SECTION), false);
+                self.muster(run, side, section, at.unwrap_or(home), left.min(SECTION), self.theater.enabled);
+                if self.theater.enabled && section == 0 {
+                    run.sound_at("arrive", home[0], home[1]);
+                }
             }
         }
     }
 
     /// So many more of a side's soldiers about a place, for one of its sections.
-    fn muster(&mut self, run: &mut Run, side: Side, section: usize, at: [f64; 2], count: u32, down: bool) -> u32 {
-        let press = if side == Side::Theirs { LEVELS[self.level].press } else { 1 };
+    pub(super) fn muster(
+        &mut self,
+        run: &mut Run,
+        side: Side,
+        section: usize,
+        at: [f64; 2],
+        count: u32,
+        down: bool,
+    ) -> u32 {
         for n in 0..count {
             let Some(land) = run.land.as_deref() else { return n };
             // Check the actual boots, including troops still materialising. Exhausting the search
@@ -300,23 +314,35 @@ impl Conquest {
                     break;
                 }
             }
-            let Some([x, z]) = place else { return n };
-            let army = &mut self.armies[side as usize];
-            let (class, rank) = recruit(army.sent, press);
-            army.sent += 1;
-            let index = run.enlist(class, rank, x, z, if down { 0.05 + f64::from(n) * 0.35 } else { 0. });
-            let mut foe = run.host.remove(index);
-            foe.march = Some(March::new(side, section, foe.id));
-            foe.status = Status::Idle;
-            if let Some(gun) = &mut foe.rifle {
-                gun.faction = self.colours[side as usize];
-            }
-            match side {
-                Side::Ours => self.friends.push(foe),
-                Side::Theirs => run.host.push(foe),
-            }
+            let Some(spot) = place else { return n };
+            self.join_line(run, side, section, spot, if down { 0.05 + f64::from(n) * 0.35 } else { 0. });
         }
         count
+    }
+
+    /// A checked placement, whether from a wave or a distant section joining the close fight.
+    pub(super) fn join_line(&mut self, run: &mut Run, side: Side, section: usize, [x, z]: [f64; 2], delay: f64) {
+        let press = if side == Side::Theirs { LEVELS[self.level].press } else { 1 };
+        let army = &mut self.armies[side as usize];
+        let (legacy, rank) = recruit(army.sent, press);
+        let faction = self.colours[side as usize];
+        let equipment = self.theater.enabled.then(|| doctrine::roster(faction, army.sent));
+        let class = equipment.map_or(legacy, |(class, _)| class);
+        army.sent += 1;
+        let index = run.enlist(class, rank, x, z, delay);
+        let mut foe = run.host.remove(index);
+        foe.march = Some(March::new(side, section, foe.id));
+        foe.status = Status::Idle;
+        if let Some(gun) = &mut foe.rifle {
+            gun.faction = faction;
+            if let Some((_, variant)) = equipment {
+                gun.equip(variant);
+            }
+        }
+        match side {
+            Side::Ours => self.friends.push(foe),
+            Side::Theirs => run.host.push(foe),
+        }
     }
 
     /// The crew of a vehicle joins whichever of its side's sections is nearest.
@@ -453,7 +479,7 @@ impl Conquest {
                 0.
             };
             let pool = self.armour.motor_pool() == Some(goal) && (!defending || urgent);
-            value - far * FAR - there * CROWDED - short * FEARED
+            value + self.objective_weight(side, goal) - far * FAR - there * CROWDED - short * FEARED
                 + if there < 2. { relief } else { 0. }
                 + if pool { 0.2 } else { 0. }
                 + if section.goal == goal { GOING } else { 0. }
@@ -477,8 +503,10 @@ impl Conquest {
     }
 
     fn reinforce(&mut self, run: &mut Run, side: Side, dt: f64) {
+        let rate = self.reinforcement_rate(side);
+        let boarded = self.embarked(side);
         let army = &mut self.armies[side as usize];
-        army.wave -= dt;
+        army.wave -= dt * rate;
         if army.wave > 0. {
             return;
         }
@@ -486,7 +514,7 @@ impl Conquest {
         army.wave = 0.7;
         let alive: u32 = army.sections.iter().map(|section| section.count).sum();
         let ceiling = army.most;
-        let room = army.most.min(libm::ceil(army.strength) as u32).saturating_sub(alive);
+        let room = army.most.min(libm::ceil(army.strength) as u32).saturating_sub(alive + boarded);
         let weakest = army.sections.iter().enumerate().min_by_key(|(_, section)| section.count);
         let Some((id, count)) = weakest.map(|(id, section)| (id, section.count)) else { return };
         let count = SECTION.saturating_sub(count).min(room);
@@ -519,7 +547,8 @@ impl Conquest {
                 (at, WAVE * 1.7)
             }
         };
-        if self.muster(run, side, id, at, count, true) == 0 {
+        let aboard = if self.theater.enabled { self.embark(run, side, id, count) } else { 0 };
+        if aboard == 0 && self.muster(run, side, id, at, count, true) == 0 {
             return;
         }
         let army = &mut self.armies[side as usize];
@@ -528,6 +557,8 @@ impl Conquest {
             army.sections[id].patrol = None;
         }
         army.sections[id].goal = goal;
-        run.sound_at("arrive", at[0], at[1]);
+        if aboard == 0 {
+            run.sound_at("arrive", at[0], at[1]);
+        }
     }
 }

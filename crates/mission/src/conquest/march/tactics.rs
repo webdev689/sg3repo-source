@@ -1,7 +1,7 @@
 //! Fire and movement within one section. A sighting can guide a bound by someone who cannot see the target,
 //! but he has to see it for himself to shoot. The same roads, walls and holes serve both armies.
 
-use super::{CHEST, CROUCH, Conquest, KEEPS, Land, MUZZLE, March, PACE, RADIUS, Rifle, SPACING, Side, apart};
+use super::{CHEST, CROUCH, Conquest, Land, MUZZLE, March, PACE, RADIUS, Rifle, SPACING, Side, TOGETHER, apart};
 use crate::conquest::post::CIRCLE;
 use crate::maths::{clamp, max};
 use crate::operation::Operation;
@@ -21,8 +21,6 @@ const PLACES: usize = 6;
 const DEEP: f64 = 0.8;
 const DASH: f64 = 15.;
 const CLIMBS: f64 = 0.3;
-/// How close the section has to be to work as a pair, metres.
-const TOGETHER: f64 = 28.;
 
 impl Conquest {
     /// Behind the near edge of each of the two nearest craters deep enough to fight from, in reach of a dash, and
@@ -181,60 +179,6 @@ impl Conquest {
         best.1
     }
 
-    /// Consider soldiers contesting the assigned flag and those firing first, inside actual sight range.
-    pub(super) fn look(&self, run: &Run, foe: &Enemy, class: Class, march: &mut March) {
-        let at = [foe.x, foe.z];
-        let (_, post, _) = self.bound(march.side, march.section);
-        let range = |other: &Enemy| {
-            run.land
-                .as_ref()
-                .map_or_else(|| apart(at, [other.x, other.z]), |land| super::fighting_distance(land, foe, other))
-        };
-        let score = |other: &Enemy| {
-            let gap = range(other);
-            if gap >= class.issue().sight {
-                return f64::INFINITY;
-            }
-            let taking = apart(post, [other.x, other.z]) < CIRCLE;
-            let firing = other.status == Status::Attack
-                || other.rifle.and_then(|gun| gun.fired).is_some_and(|time| run.t - time < 0.55);
-            gap * if firing { 0.82 } else { 1. }
-                * if taking { 0.78 } else { 1. }
-                * if march.mark == Some(other.id) { KEEPS } else { 1. }
-        };
-        let mut near = [(f64::INFINITY, None); 5];
-        for other in self.soldiers(run, march.side.other()) {
-            let value = score(other);
-            if let Some(i) = near.iter().position(|&(far, _)| value < far) {
-                near[i..].rotate_right(1);
-                near[i] = (value, Some(other));
-            }
-        }
-        let eye = [foe.x, run.soles(foe) + MUZZLE, foe.z];
-        let visible = |other: &Enemy| Self::infantry_sight(run, eye, [other.x, run.soles(other) + CHEST, other.z]);
-        let mut seen = near.into_iter().filter_map(|(_, other)| other).find(|other| visible(other));
-        // A squad behind a wall must not hide an exposed flanker from the search.
-        // Keep the common case cheap by looking past the shortlist only if all five are obscured.
-        if seen.is_none() && near[4].1.is_some() {
-            let mut best = f64::INFINITY;
-            for other in self.soldiers(run, march.side.other()) {
-                let value = score(other);
-                if value < best
-                    && !near.iter().any(|(_, known)| known.is_some_and(|soldier| soldier.id == other.id))
-                    && visible(other)
-                {
-                    best = value;
-                    seen = Some(other);
-                }
-            }
-        }
-        march.mark = seen.map(|other| other.id);
-        march.gap = seen.map_or(f64::INFINITY, range);
-        if let Some(other) = seen {
-            march.report = Some(([other.x, other.z], run.t));
-        }
-    }
-
     /// Only first-hand observations propagate. A hidden target's position expires even with the whole section
     /// together. Fire teams exchange places as the previous covering pair reloads or comes under fire.
     fn section(&self, run: &Run, foe: &Enemy, gun: &Rifle, march: &March) -> (Task, Option<Point>, Pair) {
@@ -242,11 +186,20 @@ impl Conquest {
         let (mut lights, mut others, mut exposed) = (0, 0, false);
         let mut latest = march.report;
         let ready = |soldier: &Enemy, weapon: &Rifle, member: &March| {
-            soldier.cool < 0.6
-                && soldier.status != Status::Attack
+            let reach = weapon.issue().range;
+            let sees_army = soldier.status != Status::Attack
                 && member.mark.is_some()
                 && member.report.is_some_and(|(_, when)| run.t - when < 0.55)
-                && member.gap < weapon.class.issue().range
+                && member.gap < reach;
+            // An enemy watching a commander can anchor his own section's advance too.
+            let sees_squad = weapon.issued()
+                && !weapon.blade
+                && (soldier.status == Status::Attack
+                    || member
+                        .squad
+                        .is_some_and(|(to, when)| run.t - when < 0.5 && apart([soldier.x, soldier.z], to) < reach));
+            soldier.cool < 0.6
+                && (sees_army || sees_squad)
                 && !weapon.reloading
                 && weapon.suppressed <= 0.
                 && !member.escaping
@@ -362,7 +315,17 @@ impl Conquest {
             // The flag needs a body inside its circle. An interception between posts can fan out.
             let holding = holding && road <= self.posts.len();
             let orders = Orders { task, against, post, road, holding, pinned, base: pair.base };
-            let spot = if covering { at } else { self.bounds(run, land, foe, march, orders).unwrap_or(at) };
+            // Settle a support gun with a clean shot before it goes looking for a better position.
+            // A new bound starts as soon as the lane closes or the magazine runs dry.
+            let supporting = gun.issued()
+                && !pinned
+                && matches!(task, Task::Support | Task::Watch)
+                && march.mark.is_some()
+                && march.gap < gun.issue().range
+                && march.gap > 11.
+                && (march.spot.is_none() || gun.fired.is_some_and(|time| run.t - time < 0.3));
+            let spot =
+                if covering || supporting { at } else { self.bounds(run, land, foe, march, orders).unwrap_or(at) };
             let duration = match task {
                 Task::Support => 1.28,
                 Task::Watch => 1.15,
@@ -370,7 +333,7 @@ impl Conquest {
                 Task::Assault => 0.94,
             };
             // A second bound follows promptly if the first only closed the range.
-            let rest = if !holding && !pinned && apart(spot, against) > gun.class.issue().range {
+            let rest = if !holding && !pinned && apart(spot, against) > gun.issue().range {
                 0.24
             } else {
                 (STAYS[0] + (STAYS[1] - STAYS[0]) * self.random.draw()) * duration
@@ -447,12 +410,14 @@ impl Conquest {
         let near = apart(at, against);
         let flank = if let Task::Flank(sign) = task { sign } else { 0. };
         // A second angle across the same target, measured from the covering rifle's line.
-        // Once the separation reaches ten metres, start closing rather than circling forever.
+        // Once the flanker has opened a second angle, close the distance.
         let [east, south] = base.unwrap_or(against);
         let scale = 1. / max(1., apart([east, south], against));
         let offset = |[x, z]: Point| ((x - east) * (against[1] - south) - (z - south) * (against[0] - east)) * scale;
-        let opening = clamp(1. - flank * offset(at) / 10., 0., 1.);
-        let reach = foe.rifle.map_or(0., |rifle| rifle.class.issue().range);
+        let weapon = foe.rifle.as_ref().filter(|gun| gun.issued());
+        let separation = if weapon.is_some_and(|gun| gun.faction == crate::tables::Gun::Jovian) { 14. } else { 10. };
+        let opening = clamp(1. - flank * offset(at) / separation, 0., 1.);
+        let reach = foe.rifle.as_ref().map_or(0., |rifle| rifle.issue().range);
         let mut arc = [None; PLACES];
         for (i, place) in arc.iter_mut().enumerate() {
             let out = BOUND[0] + (BOUND[1] - BOUND[0]) * self.random.draw();
@@ -461,6 +426,9 @@ impl Conquest {
                 (post, turn * core::f64::consts::TAU, out * 1.1)
             } else if pinned {
                 (at, toward + core::f64::consts::PI + turn * 3.4, out * 0.7)
+            } else if weapon.is_some() && task == Task::Watch && near < 0.4 * reach && i < 3 {
+                // A screened marksman can back away from a rush without abandoning a held ring.
+                (at, toward + core::f64::consts::PI + turn * 1.8, out)
             } else if flank != 0. && i < 3 && near > 7. {
                 (at, toward + flank * (1.4 * opening + turn), out)
             } else {
@@ -484,8 +452,11 @@ impl Conquest {
                 continue;
             }
             let here = ground(spot);
-            let covered = !land.sees(&run.damage, muzzle, [spot[0], here + CROUCH, spot[1]]);
-            let sees = Self::infantry_sight(run, [spot[0], here + MUZZLE, spot[1]], muzzle);
+            let chest = [spot[0], here + CROUCH, spot[1]];
+            let covered = self.parapet(muzzle, chest).is_some() || !land.sees(&run.damage, muzzle, chest);
+            let shoulder = [spot[0], here + MUZZLE, spot[1]];
+            let sees =
+                Self::infantry_sight(run, shoulder, muzzle) && (weapon.is_none() || !self.obscured(shoulder, muzzle));
             let taken = self.reserved(run, march.side, foe.id, spot);
             let angle = libm::atan2(spot[0] - at[0], spot[1] - at[1]);
             let progress = if holding || pinned { 0. } else { libm::cos(angle - forward) };
@@ -498,11 +469,11 @@ impl Conquest {
                     Task::Flank(_) => {
                         let side = flank * libm::sin(angle - toward);
                         let closing = libm::cos(angle - toward);
-                        let spread = clamp(flank * offset(spot) / 10., -1., 1.);
+                        let spread = clamp(flank * offset(spot) / separation, -1., 1.);
                         0.65 * (opening * side + (1. - opening) * closing) + 0.76 * spread
                     }
                     Task::Support => {
-                        if sees && range < Class::Heavy.issue().range {
+                        if sees && range < weapon.map_or(Class::Heavy.issue().range, |_| reach) {
                             0.4
                         } else {
                             0.
@@ -510,16 +481,19 @@ impl Conquest {
                     }
                     Task::Watch => {
                         clamp((here - ground(at)) * 0.32, -0.3, 0.5)
-                            - (range - Class::Scout.issue().range * 0.75).abs() * 0.035
+                            - (range - weapon.map_or(Class::Scout.issue().range, |_| reach) * 0.75).abs() * 0.035
                     }
                 }
             };
             let exposure = if pinned { 1.6 } else { 0.87 };
+            // Prefer a parapet with a clear muzzle to standing fully exposed or staring into a wall.
+            let shelter = if weapon.is_some() && !pinned && covered && sees && range < reach { 0.72 } else { 0. };
             let closing = if !pinned && !holding && near > reach { clamp((near - range) / 6., -1., 1.) } else { 0. };
             let worth = self.random.draw() * 0.19
                 + 0.55 * progress
                 + closing
                 + role
+                + shelter
                 + if covered { exposure } else { 0. }
                 + if sees && !pinned { 0.74 } else { 0. }
                 - if straight { 0. } else { CLIMBS }

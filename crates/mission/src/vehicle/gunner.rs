@@ -5,6 +5,7 @@ use super::drive::Controls;
 use super::seats::{Chair, View};
 use super::turret::{REACH, Sights};
 use super::{Frame, Vehicle};
+use crate::conquest::Reservist;
 use crate::events::{Event, Held};
 use crate::json::Writer;
 use crate::land::{BODY, STEP};
@@ -58,6 +59,8 @@ pub(super) enum Met {
     Solid,
     Hull(u32),
     Soldier(usize),
+    /// One of the second line, who is not yet of the host.
+    Section(Reservist),
 }
 
 impl Gunner {
@@ -133,6 +136,12 @@ impl Run {
 
     /// Out of the vehicle and onto the ground beside it, where there is room.
     pub(crate) fn leave_gun(&mut self) {
+        self.leave_at(None);
+    }
+
+    /// A commander who has checked a field exit steps onto that exact spot. A wreck can eject
+    /// anyone, including those who have no unobstructed exit, through the fallback search.
+    pub(crate) fn leave_at(&mut self, exit: Option<[f64; 3]>) {
         let Some(gunner) = self.gunner.take() else { return };
         self.clear_incoming();
         if gunner.chair.drives()
@@ -143,7 +152,7 @@ impl Run {
         self.pose(Action::Idle);
         self.aim = 0.;
         let Some(car) = self.vehicle(gunner.car).copied() else { return };
-        let [x, height, z] = self.step_out(&car, gunner.chair);
+        let [x, height, z] = exit.unwrap_or_else(|| self.step_out(&car, gunner.chair));
         let me = &mut self.player;
         (me.x, me.y, me.z, me.motion) = (x, height + 1.61, z, Motion::standing(height));
         (me.vx, me.vz) = (0., 0.);
@@ -151,6 +160,19 @@ impl Run {
 
     /// A voluntary departure from a field vehicle needs a free, reachable step on its own level.
     pub(crate) fn safe_exit(&self, car: &Vehicle, chair: Chair) -> Option<[f64; 3]> {
+        let fight = match self.operation.as_deref() {
+            Some(Operation::Conquest(fight)) => Some(fight),
+            _ => None,
+        };
+        self.exit_from(car, chair, fight)
+    }
+
+    pub(crate) fn exit_from(
+        &self,
+        car: &Vehicle,
+        chair: Chair,
+        fight: Option<&crate::conquest::Conquest>,
+    ) -> Option<[f64; 3]> {
         let land = self.land.as_ref()?;
         let [half, _, long] = car.frame.size();
         let right = matches!(chair, Chair::Gun | Chair::Right);
@@ -180,6 +202,7 @@ impl Run {
         if car.fielded {
             return spots.map(foot).into_iter().filter(clear).find(|&[x, y, z]| {
                 (y - car.y).abs() < LEVEL
+                    && fight.is_none_or(|fight| fight.safe_hatch(self, car, [x, y, z]))
                     && self.vacant(0.5, |by, on| hypot(&[by - x, on - z]))
                     && land.straight([car.x, car.z], [x, z], 0.15)
             });
@@ -298,6 +321,9 @@ impl Run {
             if let Some((_, far)) = land.field.nearest(from, way, best.0) {
                 best = (far, Met::Solid);
             }
+            if let Some((_, far)) = self.barrier_hit(from, way, best.0) {
+                best = (far, Met::Solid);
+            }
         }
         if let Some((at, id)) = self.first_hull(Some(mine.id), from, way, best.0) {
             best = (at, Met::Hull(id));
@@ -323,6 +349,9 @@ impl Run {
             if (0.0..foe.size()).contains(&high) {
                 best = (past, Met::Soldier(index));
             }
+        }
+        if let Some((man, far)) = self.reserve_on(from, way, best.0) {
+            best = (far, Met::Section(man));
         }
         best
     }
@@ -386,13 +415,14 @@ impl Run {
             beam: false,
             kind: Gun::Gatling,
             impact: !matches!(met, Met::Nothing),
-            organic: matches!(met, Met::Soldier(_)),
+            organic: matches!(met, Met::Soldier(_) | Met::Section(_)),
         };
         if self.guessed() {
             return trace;
         }
+        let met = if let Met::Section(man) = met { Met::Soldier(self.commit_reservist(man)) } else { met };
         match met {
-            Met::Nothing => {}
+            Met::Nothing | Met::Section(_) => {}
             Met::Ground => self.burst(at, "#c7a884", 5, 3.),
             Met::Solid => {
                 self.shoot_cover(from, way, far + 0.05, 2);

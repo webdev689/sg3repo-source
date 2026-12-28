@@ -1,5 +1,7 @@
 // Voice follows the caption selected for this tick, including the archive's interruptions.
 // Raw room announcements also contain earlier versions of the dialogue and visor prompts.
+import { calls, incidents } from '../platform/battle.ts';
+import { letters } from '../platform/postMark.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { Performed } from '../mission/dialogue.ts';
 import type { BlurbLine, ScoreCommand } from '../platform/messages.ts';
@@ -33,6 +35,25 @@ function voice(run: MissionState, caption: Performed): BlurbLine | null {
   return null;
 }
 
+// The HUD counts down Fleetfall every second. A transmission has one unchanging
+// text and start time, so the radio never restarts on a new number or a seat change.
+function commandRadio({ conquest, t }: MissionState): Performed | null {
+  const field = conquest?.theater;
+  if (!field?.event || !conquest || conquest.won !== null || conquest.outcome) return null;
+  const elapsed = conquest.t - field.started;
+  const duration = field.event === 5 ? 1.15 : 2.78;
+  if (elapsed < 0 || elapsed >= duration) return null;
+  const born = t - elapsed;
+  const post = [5, 7, 8].includes(field.event) ? '' : ' ' + letters[field.target];
+  const distress = field.event === 1 || field.event === 3;
+  return {
+    who: conquest.ours + (distress ? ' patrol' : ' command'),
+    text: incidents[field.event] + post + '. ' + calls[field.event],
+    born,
+    end: born + duration,
+  };
+}
+
 export class SpeechTrack {
   private current: Performed | null = null;
   private time = 0;
@@ -51,8 +72,9 @@ export class SpeechTrack {
   }
 
   follow(run: MissionState, hidden: boolean): void {
-    const note: Performed | null = run.note;
     const { t } = run;
+    const current = run.note && t >= run.note.born - 1e-6 && t < run.note.end ? run.note : null;
+    const note: Performed | null = current ?? commandRadio(run);
     if (hidden || run.dead || !note || t < note.born - 1e-6 || t >= note.end) return this.stop();
     // Pause suspends the audio clock. The same caption resumes without another attack.
     if (run.paused) return;
@@ -69,7 +91,14 @@ export class SpeechTrack {
       Math.abs(prior.born - note.born) < 1e-6
     )
       return;
-    const line = voice(run, note);
+    const line: BlurbLine | null = current
+      ? voice(run, note)
+      : {
+          speaker: note.who,
+          text: note.text,
+          duration: note.end - note.born,
+          channel: 'radio',
+        };
     if (!line) return this.stop();
     this.current = note;
     const offset = Math.max(0, t - note.born);

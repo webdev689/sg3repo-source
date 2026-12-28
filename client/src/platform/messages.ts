@@ -279,7 +279,7 @@ export interface Paused extends Partial<ServiceReadings> {
   /** The piece on its way, else the one selected, as the rules number them, and the seconds one has been on its way. */
   readonly orbital?: number;
   readonly flightAge?: number;
-  /** The four pieces brought to this mission, as the rules number them. */
+  /** Personal calls followed by any field support issued on deployment. */
   readonly brought?: readonly number[];
   /** The player carries a Repair Tool. */
   readonly tool?: true;

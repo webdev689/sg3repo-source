@@ -71,7 +71,7 @@ export function operationScene(
   const held = op.landmarks.some((h) => h.city?.plan.keep);
   const revision = [op.province.id, op.seed, op.shape, op.radius, held ? 'hold' : 'open'].join('-');
   const works = conquest
-    ? [conquest.seed, conquest.level, conquest.sides.ours, conquest.sides.theirs].join('-')
+    ? [conquest.seed, conquest.level, conquest.sides.ours, conquest.sides.theirs, conquest.sides.scars ?? 0].join('-')
     : (orders?.works?.key ?? '');
   const surface = works ? revision + '/' + works : revision;
   const mission = surface + '/' + key;
@@ -325,7 +325,8 @@ export function operationScene(
     const image = panthers[heading];
     if (image && !conquest) g.sprite(image, x, deploy.y - 0.26, z, 6, 4);
     damage?.draw(g, mission, fieldTime, steady, visible);
-    if (sites && damage) drawOutposts(g, sites, damage, mission, visible, remote, steady ? undefined : fieldTime);
+    if (sites && damage)
+      drawOutposts(g, sites, damage, mission, visible, remote, steady ? undefined : fieldTime, conquest?.sides.scars);
     markers(g, floor);
     also?.(g);
     remains(g, t, revision, steady, damage?.grade ?? op.height);

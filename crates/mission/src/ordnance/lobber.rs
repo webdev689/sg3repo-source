@@ -362,6 +362,9 @@ impl Run {
         self.happened(shot.what, at, burst.way, stuff, 1.);
         self.works.noises.push((at, FRAG));
         let before = self.kills;
+        if !relief {
+            self.commit_caught(at, shot.reach);
+        }
         for index in 0..self.host.len() {
             let foe = &self.host[index];
             if foe.phased() || foe.t < 0. || foe.kind == Kind::Bulwark || foe.ordeal.gone.is_some() {
