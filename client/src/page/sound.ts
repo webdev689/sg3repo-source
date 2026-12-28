@@ -50,6 +50,7 @@ export type Scored = Pick<
   | 'unlock'
   | 'cue'
   | 'planet'
+  | 'reflect'
   | 'fx'
   | 'survey'
   | 'held'
@@ -153,6 +154,9 @@ export class SoundHost {
           break;
         case 'fx':
           this.score.fx(command.voice, command.pan, command.gain, command.at, undefined, command.rate);
+          break;
+        case 'reflections':
+          this.score.reflect(command.mode);
           break;
         case 'ear':
           if (this.audio) listen(this.audio, command.ear);
