@@ -107,17 +107,29 @@ impl Conquest {
         }) || self.armour.falls.iter().any(|fall| fall.side == side && fall.frame == Frame::Panther)
     }
 
-    /// Prefer a garrison with a short, level approach to the front. The home apron wins close
-    /// calls for wheeled and tracked reserves. A motor pool always dispatches locally.
+    /// Prefer an established garrison with a drive to the front. Tanks need a broad
+    /// turn out of the depot. A motor pool always dispatches locally.
     fn dispatch(&mut self, run: &mut Run, frame: Frame, side: Side, home: usize, along: Option<f64>) -> bool {
         let Some(land) = run.land.as_deref() else { return false };
         let mut pads = alloc::vec::Vec::new();
+        // A shortened lane may end by another post. An occupied depot must not
+        // authorize a landing outside its own secured approach.
+        let depot = self
+            .armour
+            .lane
+            .as_ref()
+            .zip(along)
+            .map(|(lane, distance)| (distance, lane.at(distance)))
+            .filter(|(_, point)| apart(*point, self.posts[home].at) <= 28. + END);
         for (index, post) in self.posts.iter().enumerate() {
             if !self.secure(side, index) {
                 continue;
             }
-            let walker = frame == Frame::Mastiff;
-            let start = if walker { self.walker_apron(index).map_or(post.at, |(_, at)| at) } else { post.at };
+            let start = match frame {
+                Frame::Mastiff => self.walker_apron(index).map_or(post.at, |(_, at)| at),
+                Frame::Meerkat if index == home => depot.map_or(post.at, |(_, at)| at),
+                _ => post.at,
+            };
             let [x, z] = start;
             let mut cost = f64::INFINITY;
             for (i, target) in self.posts.iter().enumerate() {
@@ -125,10 +137,10 @@ impl Conquest {
                     continue;
                 }
                 let [tx, tz] = target.at;
-                // A footpath may cut straight down a shelf. Score the walker from its actual
+                // A footpath may cut straight down a shelf. Score each reserve from its
                 // apron on the same hull-width field it will use after landing.
                 let distance = apart(start, target.at);
-                let way = if walker {
+                let way = if frame != Frame::Panther {
                     land.by_drive(self.drives[i].of(frame), start)
                 } else {
                     crate::maths::min(land.by_road(&self.roads[i], start), distance * 1.65)
@@ -145,18 +157,22 @@ impl Conquest {
         // A flag can be clear for one tick while both armies are still arriving.
         // Keep distance order within each group. A fresh flag is a fallback if
         // the established garrisons have no route or their landing pads are blocked.
-        for fallback in [false, true] {
+        for group in 0..3 {
             for &(cost, index) in &pads {
-                let walker = frame == Frame::Mastiff;
-                if fallback != (walker && (!cost.is_finite() || !self.posts[index].established(self.t))) {
+                let priority = if frame == Frame::Panther {
+                    0
+                } else if !cost.is_finite() || !self.posts[index].established(self.t) {
+                    2
+                } else {
+                    u8::from(frame == Frame::Meerkat && index != home)
+                };
+                if group != priority {
                     continue;
                 }
-                let apron = if walker {
-                    self.walker_apron(index).map(|(along, _)| along)
-                } else if index == home {
-                    along
-                } else {
-                    None
+                let apron = match frame {
+                    Frame::Mastiff => self.walker_apron(index).map(|(along, _)| along),
+                    Frame::Meerkat if index == home => depot.map(|(distance, _)| distance),
+                    _ => None,
                 };
                 if self.deploy_near(run, frame, side, index, apron, true) {
                     return true;
@@ -211,7 +227,13 @@ impl Conquest {
         }
         let yaw = libm::atan2(end[0] - home[0], home[1] - end[1]);
         for n in 0..5 {
-            let distance = (if frame == Frame::Panther { 95. } else { 70. }) + f64::from(n) * 10.;
+            // A turning tank needs more open ground behind the screen than a walker.
+            let step = f64::from(n) * 10.;
+            let distance = match frame {
+                Frame::Panther => 95. + step,
+                Frame::Mastiff => 70. + step,
+                Frame::Meerkat => 110. - step,
+            };
             for offset in [0., 0.18, -0.18, 0.36, -0.36, 0.54, -0.54, 0.72, -0.72] {
                 let angle = yaw + offset;
                 let spot = [end[0] - distance * libm::sin(angle), end[1] + distance * libm::cos(angle)];
@@ -282,9 +304,9 @@ impl Conquest {
             let spot = [x + far * libm::sin(turn), z - far * libm::cos(turn)];
             Fall { frame, side, spot, yaw, at: run.t }
         });
-        // The walker can leave on a surveyed lane. Keep it behind the infantry when
-        // that exit is open, instead of dropping directly into a fight on the far slope.
-        let apron = preferred.filter(|fall| frame == Frame::Mastiff && fits(fall));
+        // Let reserves leave on a clear surveyed lane behind the infantry before
+        // considering an exposed drop on the far slope.
+        let apron = preferred.filter(|fall| reserve && fits(fall));
         let forward = apron.or_else(|| if reserve { self.forward_pad(run, frame, side, [x, z], end) } else { None });
         let Some(fall) = forward.or_else(|| preferred.into_iter().chain(around).find(fits)) else {
             return false;

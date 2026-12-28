@@ -108,9 +108,9 @@ impl Conquest {
                 if age > 6. || far > range || self.posts.iter().any(|post| apart(post.at, there) < 28.) {
                     return None;
                 }
-                // A report already covered by the walker's gun is not a new destination.
+                // A report already covered by the reserve's gun is not a new destination.
                 // Otherwise the same report can keep the driver parked through every reload.
-                if car.frame == Frame::Mastiff
+                if car.frame != Frame::Panther
                     && (far <= standoff(car.frame) + 0.6
                         || crew.mark.is_some() && far < crate::conquest::crew::sight(car.frame))
                 {
@@ -149,7 +149,7 @@ impl Conquest {
                     .iter()
                     .any(|ally| ally.side == crew.side && ally.id != crew.id && ally.driver.post == Some(index));
                 let nearby = apart(at, post.at);
-                let cost = if frame == Frame::Mastiff {
+                let cost = if frame != Frame::Panther {
                     let drive = land.by_drive(self.drives[index].of(frame), at);
                     if drive.is_finite() { drive + nearby * 0.1 } else { nearby + super::route::LOST }
                 } else {
@@ -232,7 +232,7 @@ impl Conquest {
             // Away from a crossing an indirect report has no navigation field. Do not
             // abandon a walkable route to the flag for a report across a cliff.
             let support = support.filter(|&point| {
-                !walker
+                !(walker || tank)
                     || self.crossings.iter().any(|bend| apart(bend.at, point) < 15.)
                     || land.straight(here, point, car.frame.size()[0] + 0.5)
             });
