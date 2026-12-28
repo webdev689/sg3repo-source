@@ -136,7 +136,7 @@ function kitOn(
       box(u + 0.53 * side, base + 0.49, w, 0.12, 1, 1.27, frame);
       box(u + 0.5 * side, base + 0.05, w, 0.24, 0.12, 1.3, coal);
       for (const end of [-1, 1]) box(u + 0.75 * side, base + 0.46, w + 0.575 * end, 0.14, 0.92, 0.14, steel);
-      box(u + 0.24 * side, base + 0.76, w + 0.63, 0.1, 0.2, 0.06, trim);
+      box(u + 0.24 * side, base + 0.76, w + 0.63, 0.1, 0.2, 0.08, trim);
       box(u + 0.79 * side, base + 0.44, w, 0.03, 0.5, 0.8, frame);
     }
     box(u - 0.18, base + 0.6, w + 0.62, 0.43, 0.13, 0.035, bone);
@@ -157,7 +157,7 @@ function kitOn(
       box(u + side * 1.91, 0.5, w, 0.23, 1.25, 0.86, steel);
       box(u + side * 1.91, 1.17, w, 0.31, 0.1, 0.5, coal);
       box(u + side * 1.91, 1.24, w, 0.14, 0.08, 0.24, side < 0 ? lamp : signal);
-      box(u + side * 2.24, 0.3, w, 0.12, 0.2, 0.3, trim);
+      box(u + side * 2.25, 0.3, w, 0.12, 0.2, 0.3, trim);
     }
   }
 
@@ -245,7 +245,7 @@ function kitOn(
         front = w + 2.19;
       box(bay, 0.52, front, 1.2, 1.04, 0.32, steel);
       fitting(bay, 2.63, front, 1.2, 0.74, 0.32, steel, 'ceiling');
-      box(bay, 1, front, 1.2, 0.08, 0.48, paint);
+      box(bay, 1, front, 1.22, 0.1, 0.48, paint);
       box(u + side * 2.27, 1.65, front, 0.14, 1.22, 0.32, frame);
     }
   }

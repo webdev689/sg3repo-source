@@ -72,9 +72,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ### Faults found and not mended
 
-- A few small faces still lie level with each other and can flicker: a yard's stacked crates (`siteKit.crate`), its
-  scrap and relief stores, a gate's guard booth and parked trucks, each some 1 to 4 m² (`level.test.ts` holds the
-  buildings and the city's two lines). Ruined buildings and walled cities were not looked over.
+- A ruined cabin's roof and walls still show some half a square metre of faces level with each other, which can flicker.
+  Other ruined buildings and walled cities were not looked over ([[GPU Drawing]]).
 - About one in twenty of the trips a vehicle's crew can be sent on still ends short: most of those have no road its hull
   fits, from where it lands or to where it is sent. A Panther still goes to and fro in the tightest lanes
   ([[Vehicles]]).

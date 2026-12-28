@@ -116,7 +116,7 @@ export function parked(c: Colony, v: Car, level: Level, { l, d, drop, col, pane 
     box(-1.35, 2.02, 0, 5.7, 2.36, d, wreck ? tone(col, 0x713825, 0.48) : fleet ? cap : col);
     box(2.95, 1.03, 0, 2.5, 1.24, d, col);
     cab(1.71, 4.17, 1.73, 3.87, 1.65, 2.53);
-    box(-1.2, 0.65, 0, 6, 0.43, d - 0.25, coal);
+    box(-1.19, 0.65, 0, 5.98, 0.43, d - 0.25, coal);
     if (level < 2) {
       for (const s of sides) {
         flank(s, -4.15, 1.44, 0.91, 1.13, stripe);
