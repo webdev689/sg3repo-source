@@ -100,7 +100,8 @@ const jobs = (gun, solid, P, write) =>
             own[i] = g ? 1 : 0;
           },
         };
-      (g ? g.ink : gun.aim?.ink || bead)(f, ink, spot);
+      // Stock handgun marks are projected after material shading, with no physical bead.
+      if (g || !gun.pistol) (g ? g.ink : gun.aim?.ink || bead)(f, ink, spot);
       const row = (n) =>
           K.map((k, i) => {
             if (k < 0 || own[i] !== n) return 0;

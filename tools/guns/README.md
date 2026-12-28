@@ -37,6 +37,27 @@ Run `node build.cjs` once for the entire workbench. Later builds can name the we
 
 `out/` and `page/guns/` are built, and not in git. CI checks the code's layout and lint, and does not draw the guns.
 
+## Handgun sights and ready fire
+
+Stock pistols project their marks only in ADS. Each pattern in `page/src/projection.js` follows the
+same reference point as the receiver under recoil. A fitted dot or optic replaces the projection.
+Ready fire uses the twelve Armory R5 exposures of one sprite with both hands and fittings.
+Check these with `node check/projected.cjs` and `node check/fire.cjs marshal carmine undertow equinox`.
+
+The workbench Outline selector compares Dark, Soft and Off on first-person weapon edges.
+It preserves internal seams, hands, glass and the silhouette. The mission export defaults to Dark.
+
+## Lighting
+
+The key light comes from the upper left. In first person, `kit/relief.js` reads the solid's normals,
+depth and visibility after detail painting, before the glass and aiming marks. Steel takes a narrow
+highlight, coated plate a broader one and polymer a soft edge. The viewer adds short contact shadows
+when it fits separate parts and places the hand. Lamp and muzzle light use the remaining headroom in
+each colour channel. Inventory art and the soldier's weapon use the same light direction at their own scale.
+
+Run `node check/shading.cjs` for material response, contacts, glass and dynamic lighting. After changing
+baked light, rebuild the guns, inventory, attachment portraits and field models before exporting.
+
 ## Furrow
 
 Furrow opens on the automatic frame with the open irons. The second frame fires three shots per burst.
@@ -86,7 +107,7 @@ for cue alignment, `node check/play.cjs sickle` for the range and `node check/ri
 
 High Caliber carries six charges and Quickdraw carries nine. Switching frames changes the visible cylinder as well as
 the firing rate and recharge time. The left hand lets go. A flick throws the cylinder out, it spins, a flick shuts it
-and the hand comes back. The upper bridge carries open irons and a broken ring that moves with the receiver.
+and the hand comes back. The green wings and amber point float above the bridge in ADS.
 
 Use `node build.cjs equinox` after the first bake. Run `node check/fire.cjs equinox` for the first shot and both
 views. With the practice pack, use `node check/play.cjs equinox` to switch frames and `node check/rigid.cjs equinox`
@@ -129,6 +150,10 @@ absent from the first-person bake. To refresh these three profiles and their par
 - `kit/crimson-sights.js` defines Claret's glass for the foundry. Dorset shares the original `kit/parts` sights.
 - The Jovian V and front fibre are in `kit/parts/jovian/iron.glsl` with a shared eye in `kit/jovian-iron.js`.
   Run `node build.cjs horizon firmament warden oracle` after changes to these parts.
+- Horizon and Oracle wrap the rear rib of the reservoir. Firmament takes the leading edge to clear its skid.
+  The thumb and four fingers must close on opposite faces and travel with the block until release.
+  Run `node check/jovian-grip.cjs` to test all 14 fits against the reservoir shaders and `node check/undertow.cjs`
+  to check wrist angles. Inspect the reach, seating and release in the workbench with both grip options.
 - Horizon, Firmament, Warden and Oracle share the Tide red dot, Sounder 2×, barrel and grip fittings from `kit/jovian-sights.js`.
   Each has three reservoirs. Horizon feeds behind the firing hand and keeps its forward block fixed. Firmament feeds
   in front of the firing hand. Warden's ceramic upper hinges open for a single horizontal pressure cartridge.
@@ -137,7 +162,7 @@ absent from the first-person bake. To refresh these three profiles and their par
   in a few whole stands, each held, and never drifts. Both the workbench and range sample those drawings at 15 Hz.
 - Oracle uses the Powered and Tempered sniper frames. Rebuild with `node build.cjs oracle`.
   Run `node check/oracle.cjs` for timing and receiver holds, then `node check/play.cjs oracle` for the range.
-- Undertow uses the handgun grip, holographic sight and shared Jovian barrel fittings. The High caliber and
+- Undertow uses the handgun grip, holographic sight and shared Jovian barrel fittings. An overhand grip keeps the contacts pointing into the saddle. The High caliber and
   Quickdraw frames load six- and nine-round reservoirs through the top saddle. Rebuild with `node build.cjs undertow`.
   Run `node check/undertow.cjs` for timing and registration, then `node check/play.cjs undertow` for the range.
 - The Firmament LMG uses the Impact and Aggressive heavy carbine frames. Rebuild with `node build.cjs firmament`.
@@ -165,8 +190,8 @@ python3 -B field/actors.py "$ARMORY" --output out/field/actors.bin
 Rebuild after model or fitting changes. The field build samples the inventory layers from six directions.
 The R5 pass uses the existing garments, joint tracks, muzzle lights and pose clocks. Reloads use the
 weapon's held frames. A detached magazine follows the support hand. Add `--samples` to the check for
-base64 RGBA previews in the JSON report. The check covers every loadout of each gun, and eight directions for each of
-six actions. `./check.sh` runs it as well where `ARMORY` is set.
+base64 RGBA previews in the JSON report. The check covers every loadout of each gun and eight directions for each of
+six actions. `./check.sh` runs it too when `ARMORY` is set.
 
 The mission bank has 55 keys. It selects a gun and sight, or the cylinder size on Marshal. All
 twenty guns use the new models. To encode one compressed chunk for a specific inventory combination, pass the four inventory indices in sight, barrel, grip, magazine order.
@@ -194,17 +219,18 @@ node outfitting.cjs out out/coded-guns/fits.json
 node field/build.cjs
 python3 -B field/actors.py "$ARMORY" --check
 python3 -B field/actors.py "$ARMORY" --output out/coded-guns/actors.bin
-python3 -B ../stargrim/pack_guns.py out/coded-guns out/Stargrim-Coded-Guns-R5.zip
+PACK=out/Stargrim-Coded-Guns-R8.zip
+python3 -B ../stargrim/pack_guns.py out/coded-guns "$PACK"
 ```
 
 - `mission.cjs` takes the names of the guns to draw. All twenty are needed before `mission.py` packs them. Run it for
   three groups of guns at once: together they take some four minutes on four cores.
-- A glass sight is a layer of its own, `optic`, as it keeps the finish it came with under any skin.
-- `mission.py` needs Pillow. The bank takes about 40 minutes. The pinned pack was drawn on Ubuntu 24.04 with `MESA=1`,
+- A glass sight or projected handgun mark has a layer of its own, `optic`, so it keeps its finish under any skin.
+- `mission.py` needs Pillow. The bank takes about 40 minutes. R4 was drawn on Ubuntu 24.04 with `MESA=1`,
   Node 22.24.0, Pillow 13.0.0 and Playwright 1.63.0.
-- `pack_guns.py` makes the same zip of the same files, and prints its row for `packs.tsv` and for
-  `tools/stargrim/delivery.tsv`. Give the zip the next number after the pinned one: the release keeps every pack.
-- Put the zip on the release a deploy fetches it from: `gh release upload sg3-handoff-1 out/Stargrim-Coded-Guns-R5.zip`.
+- `pack_guns.py` makes the same zip of the same files and prints its rows for `tools/stargrim/packs.tsv` and
+  `tools/stargrim/delivery.tsv`. Use the next number after the pinned pack (currently R7). The release keeps every pack.
+- Upload the zip with `gh release upload sg3-handoff-1 "$PACK"`.
 - Then set the bytes and hashes of the files `derive_armory.py` makes of it in `client/src/platform/art.ts`
   (`bible/05-Procedures/Checking the Stargrim Builds.md`).
 

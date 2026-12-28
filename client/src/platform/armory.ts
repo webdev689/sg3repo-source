@@ -8,7 +8,7 @@ export function weaponClass(variant: number) {
 
 // The weapon inspector and each wall mount read the same fitted sight names.
 export function sightLabels(weapon: string, variant: number) {
-  if (variant >= 8) return ['Irons'];
+  if (variant >= 8) return [projected];
   if (weapon === 'Rouge') return ['Irons', '2× dot', 'Ruby 2.25×'];
   const dorset = ['Sentry', 'Barrage', 'Longwatch', 'Breacher'].includes(weapon);
   const glass = dorset ? '2× prism' : ['Oracle', 'Horizon'].includes(weapon) ? '2× optic' : '2× dot';
@@ -26,7 +26,10 @@ export function artSight(arm?: ArmoryChoice): number {
   return arm.foundry === 'Crimson' && (arm.variant === 4 || arm.variant === 5) ? arm.sight - 1 || 3 : arm.sight;
 }
 
-export const glassNames = ['Irons', 'Red dot', 'Optic', 'Long range'] as const;
+const projected = 'Projected sight';
+const glass = ['Irons', 'Red dot', 'Optic', 'Long range'] as const;
+const pistolGlass = [projected, 'Red dot', 'Optic'] as const;
+export const glassNames = (variant: number) => (variant >= 8 ? pistolGlass : glass);
 /** Each finish: its sepia, how strong its colours are, how far round their hue is turned, and how bright they are. */
 const palettes = {
   dusk: [0.75, 2.2, 233, 0.89],

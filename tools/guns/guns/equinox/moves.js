@@ -1,6 +1,5 @@
 // The left hand lets go. A flick of the wrist throws the yoke out to the left; the rotor runs free on its own axis, a
 // turn and a third, quickly and then less so; a flick back shuts it, and the left hand takes its hold again.
-const { jumps } = require('../../kit/poses.js');
 const about = [0, -0.036, 0.133];
 const at = (turn, shift, pull = 0) => ({ turn, shift, about, pull });
 const ready = at([0, 0, 0], [0.0461, 0.046, -0.007]);
@@ -19,7 +18,6 @@ const poses = {
   fall: at([-8, -7, -3], [0.028, 0.041, -0.015]),
   recover: at([-3, -2, -2], [0.038, 0.045, -0.01]),
   home: ready,
-  ...jumps(ready),
 };
 // carried() rolls about the kit pivot below the bore. Cancel the translation
 // that would otherwise pull the rotor away from the centre of its axle.

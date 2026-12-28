@@ -6,7 +6,10 @@ from pathlib import Path
 import subprocess
 import zlib
 
-import ordnance_drawing
+if __package__:
+    from . import ordnance_drawing
+else:
+    import ordnance_drawing
 
 PACKS = ("master",)
 SOURCE = "master/Stargrim-Assets-v1.84.0/Shared/Weapons/HipFire/Source/live.js"

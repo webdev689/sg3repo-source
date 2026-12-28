@@ -99,7 +99,7 @@ test('the first exposed flash survives a burst, and the clip finishes by the nex
   assert.equal(clock(clip, 25, 500).phase, 25);
 });
 
-test('all four handguns align the resting iron sights with the central ray', () => {
+test('all four handguns align the resting projected sights with the central ray', () => {
   for (const h of [432, 433, 540, 768]) {
     const fitted = ironView(true, h, 'Dorset', { ...arm, shot: -1 });
     assert.equal(fitted.y + 62 * 4 * fitted.scale, Math.round(h / 2));
