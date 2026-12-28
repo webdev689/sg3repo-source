@@ -1,5 +1,5 @@
 // Which kind of mission the run is on, for the compass, the field display and the wrist.
-import { choices, shiftHint, shiftOrders, shiftPins, shiftStrip } from './expeditionHud.ts';
+import { choiceBase, shiftListed, shiftHint, shiftOrders, shiftPins, shiftStrip } from './expeditionHud.ts';
 import { fieldLock } from './lockHud.ts';
 import type { FieldFront } from '../../rules/operation.ts';
 import { lineHint, linePin, lineStrip } from './lineHud.ts';
@@ -65,7 +65,10 @@ function selectable({ sortie, conquest }: MissionKinds) {
 
 /** Whether the one tracked can still be, or nothing when the wrist lists no choices. */
 export function tracking(run: MissionKinds, tracked: number) {
-  if (run.expedition && choices(run.expedition)) return tracked === 1 || tracked === 0;
+  if (run.expedition) {
+    const base = choiceBase(run.expedition);
+    return base === undefined ? undefined : tracked === base || tracked === base + 1;
+  }
   if (!selectable(run)) return;
   return run.sortie ? tracks({ sortie: run.sortie }, tracked) : !!run.conquest?.posts[tracked];
 }
@@ -75,7 +78,7 @@ export function listed(
   tracked: number,
   second: boolean,
 ): number | undefined {
-  if (run.expedition && choices(run.expedition)) return Number((tracked === 1) !== second);
+  if (run.expedition) return shiftListed(run.expedition, run.p, tracked, second);
   if (!selectable(run)) return;
   const { p, sortie, conquest } = run,
     n = Number(second);

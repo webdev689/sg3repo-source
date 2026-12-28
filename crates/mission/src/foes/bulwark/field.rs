@@ -11,12 +11,21 @@ use crate::tables::{CONTACT, Gun, Kind, LOCK, RECOVER};
 use crate::vehicle::Vehicle;
 use alloc::vec::Vec;
 
+#[path = "ambit.rs"]
+mod ambit;
+#[path = "colony.rs"]
+mod colony;
 #[path = "forms.rs"]
 mod forms;
+#[path = "pressure.rs"]
+mod pressure;
 
 const REACH: f64 = 24.;
 const NOTICE: f64 = 36.;
 const ROOM: f64 = 1.5;
+/// Keep the same full shoulder clearance throughout an indoor swing as when
+/// the breach opened, even when the hunting guide suggests a shorter route.
+const SHOULDERS: f64 = crate::foes::mesh::Body::Bulwark.agent().radius;
 
 fn distance(foe: &Enemy, [x, z]: [f64; 2]) -> f64 {
     hypot(&[x - foe.x, z - foe.z])
@@ -78,6 +87,14 @@ impl Run {
             } else {
                 dist * bias
             };
+            // Within striking range the standard protects its patch of floor.
+            // Targets behind walls and the upper deck remain ineligible.
+            let claimed = dist <= REACH
+                && foe
+                    .spoor
+                    .and_then(crate::foes::spoor::Spoor::territory)
+                    .is_some_and(|([u, v], radius)| hypot(&[x - u, z - v]) <= radius);
+            let priority = if claimed { priority - 2. * NOTICE } else { priority };
             if dist > if quiet { 8. } else { NOTICE }
                 || priority >= score
                 || (y - self.floor(x, z)).abs() > 1.2
@@ -108,10 +125,11 @@ impl Run {
         let Some(land) = self.land.as_deref() else { return false };
         let (x, z) = (foe.x + dx, foe.z + dz);
         let lift = land.height(x, z);
+        let body = if foe.spoor.is_some() { SHOULDERS } else { ROOM };
         if (lift - foe.lift).abs() > 0.48
             || land.past(x, z).is_some()
-            || !land.free(x, z, ROOM)
-            || land.ceiling(x, z, ROOM, lift) < lift + Kind::Bulwark.size()
+            || !land.free(x, z, body)
+            || land.ceiling(x, z, body, lift) < lift + Kind::Bulwark.size()
             || self.vehicles.iter().any(|car| car.gap(x, z) < ROOM)
             || !self.vacant(ROOM, |px, pz| hypot(&[px - x, pz - z]))
         {
@@ -138,7 +156,39 @@ impl Run {
             return;
         }
 
+        if foe.form == forms::TYRANT
+            && let Some(trail) = foe.spoor.as_mut()
+            && let crate::foes::spoor::Maneuver::Claim(_, plates) = trail.maneuver
+            && plates != foe.mask & 3
+        {
+            trail.claim([foe.x, foe.z], foe.mask);
+            self.sound_at("roar", foe.x, foe.z);
+        }
         let mark = self.guard_mark(foe);
+        if foe.spoor.is_some() {
+            if foe.form == forms::AMALGATION && self.cultivate(foe) {
+                return;
+            }
+            if foe.form == 0
+                && mark.is_some()
+                && foe.round % 3 == 1
+                && foe.cool <= LOCK + dt
+                && let Some(at) = self.partition(foe)
+            {
+                self.hit_screen(foe, at, dt);
+                return;
+            }
+            if foe.form == forms::RAVAGER && (self.hide(foe, dt) || self.stalk(foe, mark, dt)) {
+                return;
+            }
+            if matches!(foe.form, 0 | forms::TYRANT)
+                && mark.is_none()
+                && let Some(at) = self.screen(foe)
+            {
+                self.hit_screen(foe, at, dt);
+                return;
+            }
+        }
         let nest = self
             .host
             .iter()
@@ -158,6 +208,10 @@ impl Run {
                     foe.cool = LOCK;
                 } else if foe.cool <= LOCK {
                     self.lock_guardian(foe, dist, [vx, vz], goal);
+                    self.strain_lanes(foe, [vx, vz], goal);
+                    if foe.form == forms::TYRANT && foe.spoor.is_some() {
+                        self.direct_escorts(foe, goal);
+                    }
                     return;
                 }
             }
@@ -202,10 +256,14 @@ impl Run {
         {
             foe.dealt = true;
             self.guard_impact(foe, volley);
+            self.change_ground(foe);
         }
         if foe.age > RECOVER {
             (foe.status, foe.age, foe.volley) = (Status::Walk, 0., None);
             foe.cool = forms::recovery(foe);
+            if foe.form == forms::RAVAGER && foe.spoor.is_some() {
+                self.withdraw(foe);
+            }
         }
     }
 

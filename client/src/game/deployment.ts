@@ -69,12 +69,15 @@ export function askedMission(search: string): Place | undefined {
   if (named) return { ...named, kind, level, at: place, ...preview };
   const given = Number(asked.get('seed') ?? NaN),
     seed = Number.isInteger(given) && given >= 0 && given < 2 ** 31 ? given : Math.floor(Math.random() * 2 ** 31);
-  return { province: provinces[seed % provinces.length]!, seed, kind, level, ...preview };
+  // In the expedition drill, keep one blueprint while inspecting another planet's windows.
+  // Named landings above always take precedence.
+  const host = kind === 'expedition' ? provinces.find(({ id }) => id === asked.get('planet')) : undefined;
+  return { province: host ?? provinces[seed % provinces.length]!, seed, kind, level, ...preview };
 }
 
 /** The ground of a mission nobody chose a landing on, which takes a second to make. */
-export function groundOf({ province, seed, shape, kind, level }: Place, file?: unknown): MissionGround {
-  if (kind === 'expedition') return expeditionGround(province, seed, level);
+export function groundOf({ province, seed, shape, kind, level, at }: Place, file?: unknown): MissionGround {
+  if (kind === 'expedition') return expeditionGround(province, seed, level, at);
   if (kind === 'hold') return holdGround(holdRegion(province, seed), level);
   const region = generateRegion(province, seed, shape);
   if (kind === 'conquest') return conquestGround(planConquest(region, seed, level, drill(file ?? {})), seed, null);
@@ -174,7 +177,7 @@ export function alone(
 }
 
 export class Deployment {
-  private readonly transcript = new ShiftLog();
+  readonly transcript = new ShiftLog();
   readonly pen: FieldG;
   readonly field: MissionField;
   readonly play: Play;
@@ -208,16 +211,18 @@ export class Deployment {
 
   private now() {
     const state = this.play.state(),
+      behind = this.play.behind?.() ?? false,
       { members, company, sent } = this.play,
       // The player goes on as another of them in Last Stand, so who they are is the rules' to say.
       pilot = members[state.squad?.me ?? 0],
       run: FieldRun = {
         ...state,
-        note: this.transcript.read(this.field.shift, state) ?? state.note,
+        note: this.transcript.read(this.field.shift, state, behind) ?? state.note,
+        ...(this.transcript.inspection && { paper: this.transcript.inspection }),
         ...{ context: 'deployment', members, sent, world: this.world, ...(company && { company }) },
         profile: { ...state.profile, ...(pilot && { pilot }) },
       };
     this.field.follow(run);
-    return { run, events: this.play.events(), ...(this.play.behind?.() && { behind: true }) };
+    return { run, events: this.play.events(), ...(behind && { behind: true }) };
   }
 }

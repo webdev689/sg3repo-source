@@ -1,6 +1,10 @@
 // Four commanders, one set of walls. Outside a compartment the samples themselves are closed, so
 // reinforcements and adaptive navigation cannot take a shortcut through the void between rooms.
-import { elevation, lift, floors } from './shiftStrata.ts';
+import type { Find } from '../../../../shared/missionPay.ts';
+import { cacheCover, fitStores } from './shiftStorage.ts';
+import { elevation, lift, floors, tier } from './shiftStrata.ts';
+import { glassParts } from './shiftGlass.ts';
+import { galleryParts } from './shiftGalleries.ts';
 import { arrivals } from '../../platform/difficulty.ts';
 import { deck, opening, planExpedition, wall, type ExpeditionPlan, type Side, type Role } from './expeditionPlan.ts';
 import type { FieldPart } from './fieldDamage.ts';
@@ -12,10 +16,13 @@ import type { Region } from './regions.ts';
 export interface ExpeditionGround extends MissionGround {
   readonly shift: ExpeditionPlan;
   readonly samples: Samples;
+  readonly containers: readonly Find[];
+  /** Separate from furniture. The room only reveals it when its cover is gone. */
+  readonly secret?: Find;
 }
 
 const roles: Role[] = ['arrival', 'relay', 'roll', 'box', 'release'];
-function orders(p: ExpeditionPlan) {
+function orders(p: ExpeditionPlan, containers: readonly Find[]) {
   const bytes = new Bytes();
   const venue = { wreck: 0, cave: 1, derelict: 2 };
   bytes
@@ -30,9 +37,11 @@ function orders(p: ExpeditionPlan) {
   for (const door of p.doors) bytes.point(door).whole(Number(door.acrossX));
   bytes.whole(p.rooms.length);
   for (const room of p.rooms) bytes.point(room).whole(roles.includes(room.role) ? roles.indexOf(room.role) : 5);
-  return bytes.finds(p.finds).done();
+  return bytes.finds([...p.finds, ...containers]).done();
 }
 
+/** Stable through a correction or a second walk of the room for the warning painter. */
+export const screenId = (room: number, index: number) => 'shift-cover-' + room + '-' + index;
 export function structure(plan: ExpeditionPlan) {
   const { rooms, halls } = plan;
   let base = deck;
@@ -55,7 +64,15 @@ export function structure(plan: ExpeditionPlan) {
     side('S', z + d / 2, w);
     side('W', x - w / 2, d);
     side('E', x + w / 2, d);
-    for (const c of room.cover) solid(c.x, c.z, c.w, c.d, c.h);
+    for (const [i, c] of room.cover.entries()) {
+      solid(c.x, c.z, c.w, c.d, c.h);
+      if (room.role === 'box' && !c.pier && (c.kind === 'crate' || c.kind === 'bank' || c.kind === 'rack')) {
+        const part = parts[parts.length - 1]!;
+        part.kind = 'bay';
+        part.id = screenId(room.id, i);
+      }
+    }
+    if (room.crossing) for (const pad of room.crossing.pads) solid(pad.x, pad.z, pad.w, pad.d, pad.h);
   }
   for (const { x, z, w, d, h, alongX } of halls) {
     const a = elevation(plan, z - d / 2),
@@ -133,9 +150,32 @@ function regionOf(province: Province, plan: ExpeditionPlan): Region {
   };
 }
 
-export function expeditionGround(province: Province, seed: number, level: number): ExpeditionGround {
-  const shift = planExpedition(seed, level),
-    parts = structure(shift),
+function falseBottom(shift: ExpeditionPlan, parts: FieldPart[]): Find | undefined {
+  const room = shift.rooms.find((r) => r.role === 'box');
+  const index = cacheCover(shift);
+  if (!room || index < 0) return undefined;
+  const solid = parts.findIndex((part) => part.id === screenId(room.id, index) && part.kind === 'bay');
+  if (solid < 0) return undefined;
+  const { x, z } = room.cover[index]!;
+  return {
+    x,
+    z,
+    kind: 'alloy',
+    count: 1,
+    container: 'crate',
+    cache: 'hold',
+    solid,
+    storey: tier(shift, z) - 1,
+    y: deck + elevation(shift, z),
+    yaw: Math.atan2(room.x - x, room.z - z),
+  };
+}
+
+export function expeditionGround(province: Province, seed: number, level: number, at?: string): ExpeditionGround {
+  const shift = planExpedition(seed, level, province, at),
+    parts = [...structure(shift), ...galleryParts(shift), ...glassParts(shift)],
+    containers = fitStores(shift, parts),
+    secret = falseBottom(shift, parts),
     region = regionOf(province, shift);
   const center = boundsOf(shift),
     reach = 2 * Math.ceil(Math.max(center.w, center.d) / 4) + 10;
@@ -150,5 +190,15 @@ export function expeditionGround(province: Province, seed: number, level: number
     return [yaw, Math.sin(yaw) * center.x - Math.cos(yaw) * center.z + reach - 2] as const;
   });
   const land = samples.land(sides, parts, new Uint8Array(samples.shut.length).fill(1), true);
-  return { region, shift, samples, parts, land, facing: 0, orders: orders(shift) };
+  return {
+    region,
+    shift,
+    samples,
+    parts,
+    containers,
+    ...(secret ? { secret } : {}),
+    land,
+    facing: 0,
+    orders: orders(shift, secret ? [...containers, secret] : containers),
+  };
 }

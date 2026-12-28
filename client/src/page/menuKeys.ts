@@ -244,7 +244,7 @@ export function recordMove(menu: Panel, key: string, pad = false): void {
  *  its buttons and presses the one in focus, and any other scrolls. */
 export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolean): void {
   if (tap(1) || tap(9)) card.close();
-  else if (card.id === 'cgCard' || card.id === 'ccCard' || card.id === 'soCard' || card.querySelector('.sfFitting')) {
+  else if (['cgCard', 'ccCard', 'soCard', 'evCard'].includes(card.id) || card.querySelector('.sfFitting')) {
     const buttons = Array.from(card.querySelectorAll<HTMLButtonElement>(REACHED));
     const index = Math.max(
       0,

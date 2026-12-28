@@ -168,3 +168,123 @@ test('stacked fittings share one wrist symbol and only the selected floor lights
   assert.equal(lights.length, 1);
   assert.deepEqual([...mapFinds(both, 4, field as unknown as Frame['field'])], [{ find: lower, rise: -3 }]);
 });
+
+test('a locked crew vault identifies the remaining seal without exposing its roll', () => {
+  const vault: FoundThing = {
+    kind: 'alloy',
+    count: 1,
+    x: 0,
+    z: 0,
+    target: true,
+    container: 'safe',
+    cache: 'vault',
+    taken: null,
+  };
+  for (const [seals, clue] of ['desk and locker', 'locker', 'desk'].entries()) {
+    const item = { ...vault, seals };
+    assert.equal(takes(item, [item]), 'Vault locked · Search the ' + clue);
+  }
+  assert.equal(searchPrompt({ ...vault, seals: 3 }), 'Search crew vault');
+  assert.equal(searchPrompt({ ...vault, seals: 3, searched: true }), 'Reopen crew vault');
+  assert.equal(searchPrompt({ ...vault, cache: 'hold', container: 'crate' }), 'Search hidden tray');
+});
+
+test('crate lid and satchel flap pitch about the rear seam throughout a search', () => {
+  for (const container of ['crate', 'satchel'] as const) {
+    const pose = (held: number, searched = false, inspecting = false) => {
+      const results: number[][] = [];
+      const frame = { cam: { x: 0, z: 1 }, glow() {}, box: (...args: number[]) => results.push(args) };
+      drawStore(frame as unknown as G, { ...gun, container, target: true, searched }, 0, true, held, inspecting);
+      const lamp = results.find((b) => b[3] === 0.194)!;
+      assert.deepEqual(lamp.slice(1, 3), container === 'crate' ? [0.225, 0.395] : [0.132, 0.255]);
+      const lid = results.find(
+        (b) => b[3] === (container === 'crate' ? 1.06 : 0.54) && b[4] === (container === 'crate' ? 0.031 : 0.09),
+      )!;
+      return [lid[1]!, lid[2]!, lid[8]!];
+    };
+    const [y, z, pitch] = pose(0);
+    assert.equal(Math.abs(pitch!), 0);
+    const middle = pose(0.5);
+    const full = pose(1);
+    assert.ok(middle[0]! > y! && middle[1]! < z! && middle[2]! < 0 && middle[2]! > full[2]!);
+    assert.deepEqual(pose(0, true, true), full);
+    assert.notDeepEqual(pose(0, true), pose(0, false));
+  }
+});
+
+test('expedition lamps stay bolted to the stationary header or desk panel at every bearing', () => {
+  for (const container of ['desk', 'locker', 'cabinet', 'safe'] as const)
+    for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      const lamp = (seals: number) => {
+        const boxes: number[][] = [];
+        let glow: number[] = [];
+        const g = {
+          cam: { x: 0, z: 0 },
+          box: (...b: number[]) => boxes.push(b),
+          glow: (...a: number[]) => {
+            glow = a;
+          },
+        };
+        drawStore(
+          g as unknown as G,
+          {
+            ...gun,
+            ...searchPoint(3, 7, yaw),
+            container,
+            yaw,
+            cache: container === 'safe' ? 'vault' : 'survey',
+            seals,
+          },
+          3,
+          true,
+          0.65,
+        );
+        const [x, y, z] = boxes[0]!;
+        const c = Math.cos(yaw),
+          s = Math.sin(yaw);
+        const u = (x! - 3) * c - (z! - 7) * s;
+        const front = (x! - 3) * s + (z! - 7) * c;
+        assert.ok(Math.abs(u - (container === 'desk' ? -0.46 : 0)) < 0.001);
+        assert.ok(front > 0.39 && front < 0.44);
+        assert.ok(Math.abs((glow[0]! - x!) * c - (glow[2]! - z!) * s) < 0.001);
+        if (container !== 'desk') {
+          const height = container === 'safe' ? 1.14 : container === 'locker' ? 2.14 : 1.52;
+          assert.ok(y! - 3 + 0.075 <= height && y! - 3 - 0.075 >= height - 0.18);
+        }
+        return boxes;
+      };
+      if (container === 'safe') {
+        const first = lamp(1),
+          second = lamp(2);
+        assert.notDeepEqual(first, second);
+        assert.deepEqual(first[0], second[0]);
+        assert.deepEqual(first[0], lamp(3)[0]);
+      } else lamp(0);
+    }
+});
+
+test('salvaging a loose gun leaves a disturbed bag that follows only its own inspection', () => {
+  const parts = { id: 'field-p0-0-material', kind: 'material', count: 6, tier: 0, x: 0, y: 0 } as const;
+  const sample = (held: number, index: number, target = true) => {
+    const bag = { ...gun, item: parts, target };
+    const field = { solids: [], height: () => 0 };
+    const expedition = { use: { does: 'take', held, seconds: 1 }, cargo: { index } };
+    const run = { p: { x: 0, z: 1 }, craters: [], expedition, t: 0 };
+    let pitch = 0;
+    const g = {
+      cam: run.p,
+      glow() {},
+      box(...box: number[]) {
+        if (box[3] === 0.54 && box[4] === 0.09) pitch = box[8]!;
+      },
+    };
+    setFrame({ g, field, run, prefs: { steady: false }, screen: REF_SCREEN } as unknown as Frame);
+    drawFinds([bag]);
+    return Math.abs(pitch);
+  };
+  const rest = sample(0, 1);
+  assert.ok(rest > 0);
+  assert.equal(sample(0.5, 1, false), rest);
+  assert.ok(sample(0.5, 1) > rest);
+  assert.equal(sample(1, 1), sample(0, 0));
+});

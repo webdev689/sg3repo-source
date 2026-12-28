@@ -3,7 +3,7 @@
 import type { Foundry } from '../armory.ts';
 import { type CargoGrid, type CargoItem, footprint, salvage, validGrid } from '../cargo.ts';
 import { type FindKind, findsAt } from '../missionPay.ts';
-import { materials } from './cargo.ts';
+import { materials, salvage as goods } from './cargo.ts';
 import { contents } from './fieldCargo.ts';
 import { packSize } from './storage.ts';
 import { rollFind } from './weaponFind.ts';
@@ -52,7 +52,7 @@ export function flightCargo(who: readonly Flown[], seed: number, level: number) 
         );
       return { alloy: lot('alloy', places.alloy), shards: lot('shards', 1), weapon: lot('weapon', perSeat) };
     });
-  const kinds = ['credits', 'alloy', 'shards', 'medkit', 'frag', 'repairTool', ...materials] as const;
+  const kinds = ['credits', 'alloy', 'shards', 'medkit', 'frag', 'repairTool', ...materials, ...goods] as const;
   const supplies = kinds.map((kind) => fitted({ id: 'field', kind, count: 1, tier: 0 }));
   return { packs, perSeat, weapons, lots, supplies };
 }

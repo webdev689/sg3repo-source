@@ -77,3 +77,14 @@ test('inspection identifies the next perk, currency risk and where to retrieve d
   );
   assert.doesNotMatch(inspectCargo(field, source, grip), /data-do="dismantle"/);
 });
+
+test('only the searched source carries the paper, separately from items and training notices', () => {
+  const paper = ['Dorset search log', 'Lamp seven came off the empty Deep Reach vessel at 04:10.'] as const;
+  const view = { paper, label: 'Desk', pad: 0, revision: 1, opened: 1, pack, source: pack };
+  const run = pausedAt('operation', { context: 'deployment' });
+  const field = fieldPanel(view, run);
+  assert.match(cells(field, field.lockers[0]!, 0), /Dorset search log.*Lamp seven/);
+  assert.doesNotMatch(cells(field, field.lockers[1]!, 1), /cgPaper/);
+  const broken = fieldPanel({ ...view, paper: ['<img>', '<script>'] }, run);
+  assert.match(cells(broken, broken.lockers[0]!, 0), /&lt;img&gt;.*&lt;script&gt;/);
+});

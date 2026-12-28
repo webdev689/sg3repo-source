@@ -19,6 +19,7 @@ pub(crate) mod navigation;
 mod roam;
 pub(crate) mod routing;
 pub(crate) mod siege;
+pub(crate) mod spoor;
 mod steps;
 pub(crate) mod throng;
 pub(crate) mod well;
@@ -95,6 +96,9 @@ impl Run {
             return;
         }
         if !boss && self.front.is_some() && self.front_contact(foe, dt) {
+            return;
+        }
+        if foe.spoor.is_some() && self.investigate(index, foe, dt) {
             return;
         }
         if foe.kind == Kind::Nest || !self.roused(index, foe, dt) {

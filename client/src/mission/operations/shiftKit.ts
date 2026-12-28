@@ -4,7 +4,7 @@ import { drawLettering } from '../keel/pixels.ts';
 import type { Colour, G, Picture, Point } from '../render/g.ts';
 import { black, dark, tint } from '../wreck/kit.ts';
 import { skin, tiles } from '../wreck/skins.ts';
-import { deck, wall, opening, type Side, type Site } from './expeditionPlan.ts';
+import { deck, wall, opening, type Side } from './expeditionPlan.ts';
 import { stone } from './shiftCave.ts';
 import { noise, random } from './land.ts';
 
@@ -44,7 +44,7 @@ export function wallKit(g: G, x: number, z: number, side: Side = 'N', floor = de
       b = d / 2;
     g.tile(c, p(u - a, y, v - b), p(u + a, y, v - b), p(u + a, y, v + b), p(u - a, y, v + b));
   };
-  return { g, p, block, bar, panel, mat };
+  return { g, p, block, bar, panel, mat, side };
 }
 export type Kit = ReturnType<typeof wallKit>;
 
@@ -157,78 +157,6 @@ export function dispatch(portSide: boolean) {
         const col = i === 2 ? amber : j === 0 ? '#94b3ca' : j === 1 ? '#eff1d3' : ice;
         drawLettering(b, entry, col, [14, 78, 182][j]!, y, entry.length * 10 - 1, 13, false);
       }
-    }
-  });
-}
-
-// Looking through the salvage gantry. The exposed flank of a hull sees either the impact trench
-// or the limb below the drifting vessel. The mountain plates and buckled ribs stand in front of the glass.
-export function port(site: Site) {
-  return canvas('port/' + site, 448, 160, (b) => {
-    const r = random(315),
-      n = noise(127),
-      space = site === 'derelict';
-    const sky = b.createLinearGradient(0, 0, 0, 160);
-    for (const [t, c] of (space
-      ? [
-          [0, '#030712'],
-          [0.8, '#1d344c'],
-          [1, '#708ba0'],
-        ]
-      : [
-          [0, '#5e4548'],
-          [0.38, '#e98049'],
-          [0.58, '#ffcb79'],
-          [1, '#a54831'],
-        ]) as [number, string][])
-      sky.addColorStop(t, c);
-    b.fillStyle = sky;
-    b.fillRect(0, 0, 448, 160);
-    if (space) {
-      for (let i = 0; i < 420; i++) {
-        b.fillStyle = i % 9 ? '#93aecb' : '#fffdc8';
-        b.fillRect(Math.floor(r() * 448), Math.floor(r() * 160), i % 18 ? 1 : 2, 1);
-      }
-      for (let x = 0; x < 448; x++) {
-        const y = Math.floor(441 - Math.sqrt(400 ** 2 - (x - 170) ** 2));
-        for (let k = 0; k <= 4; k++) {
-          b.fillStyle = ['#a0e7ff', '#619bfa', '#4e8af7', '#355bac', '#2b4977'][k]!;
-          b.fillRect(x, y - 1 - 2 * k, 1, 2);
-        }
-        for (let j = y; j < 160; j += 2) {
-          const u = j - y,
-            t = n(x, u * 4 + x * 0.24, 27, 120) * 0.65 + n(x, u * 2, 9, 441) * 0.35;
-          const lit = 0.45 + 0.67 * Math.max(0, 1 - (x + u) * 0.0021);
-          b.fillStyle = tint(u < 3 ? '#faffec' : t > 0.54 ? '#c3e2ef' : t > 0.46 ? '#5f91ac' : '#28577e', lit);
-          b.fillRect(x, j, 1, 2);
-        }
-      }
-    } else {
-      for (let i = 0; i < 350; i++) {
-        b.fillStyle = i % 2 ? '#5428351f' : '#ffdd8b1f';
-        b.fillRect(Math.floor(r() * 445), Math.floor(r() * 95), 4 + Math.floor(r() * 55), 1 + Math.floor(r() * 5));
-      }
-      for (let h = 31; h > 0; h--) {
-        const w = Math.round(Math.sqrt(31 ** 2 - h ** 2));
-        b.fillStyle = '#fff1b8';
-        b.fillRect(348 - w, 86 - h, 2 * w, 2);
-        b.fillRect(348 - w, 86 + h, 2 * w, 2);
-      }
-      for (let k = 0; k < 4; k++)
-        for (let x = 0; x < 448; x++) {
-          const terrain = n(x, k * 9, 41, 145 + k) + n(x, 22, 9, k) * 0.19;
-          const y = Math.floor(103 + k * 16 - 44 * terrain);
-          b.fillStyle = ['#aa5e4a', '#6c4640', '#44363b', '#2c2932'][k]!;
-          b.fillRect(x, y, 1, 160 - y);
-          if (k === 2 && x % 7 === 1) {
-            b.fillStyle = '#ff8943';
-            b.fillRect(x, y + 7, 3, 1);
-          }
-        }
-    }
-    for (let i = 0; i < 120; i++) {
-      b.fillStyle = '#0d21352b';
-      b.fillRect(Math.floor(r() * 448), Math.floor(r() * 160), 1, Math.floor(r() * 70));
     }
   });
 }

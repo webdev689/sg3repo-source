@@ -10,7 +10,7 @@ import { leaveChart } from './campaign.ts';
 import type { Departure } from './departure.ts';
 import type { Deployment } from './deployment.ts';
 import type { Locked, Site } from './missionPlan.ts';
-import { KIT, runAt, shellAt } from './shellForTests.ts';
+import { fileOf, KIT, runAt, shellAt } from './shellForTests.ts';
 
 // The arms' art makes canvases as it is read; nothing here is painted on one.
 const pen: unknown = new Proxy({}, { get: (_pen, name) => (name === 'data' ? [] : () => pen), set: () => true });
@@ -372,4 +372,52 @@ test('a passenger hears only their own pending order, once per live mission', ()
   ballot.counted = false;
   war.hour = report.councils!.Dorset.ends;
   assert.deepEqual(hear(5, 'Dorset'), []);
+});
+
+test('the pad sends only live Expedition discoveries to the commander who left the vessel', () => {
+  for (const online of [false, true]) {
+    const { shell, said } = shellAt('orbit', {}, online);
+    const parts = {
+      platform: { menus: (line: MenuSaid) => shell.out.menus(line), sound: { score: () => undefined } },
+      shell,
+      guns: KIT.guns,
+      load: () => Promise.reject(new Error('unused')),
+      squad: null,
+      war: null,
+      file: () => fileOf({ alias: 'Quill' }),
+      options: () => ({}),
+      chart: chartOf(),
+      landed: () => undefined,
+      company: () => null,
+    };
+    const trip = new Expedition(parts as unknown as ConstructorParameters<typeof Expedition>[0]);
+    const pad = (trip as unknown as { departure: { parts: ConstructorParameters<typeof Departure>[0] } }).departure
+      .parts;
+    shell.out.commanders.play(2);
+    let behind = false,
+      expedition = true;
+    const page = { id: 'trace/cave' };
+    const mission = {
+      play: {},
+      land: () => ({ odds: 1 }),
+      transcript: { drain: () => page },
+      tick: () => ({ run: { expedition: expedition ? {} : undefined }, behind }),
+    } as unknown as Deployment;
+    trip.route.mission = mission;
+    trip.tick({});
+    pad.down({ at: high.at, world: 'Kestrel', site: 'High Kite' }, () => mission);
+    trip.route.step(TRANSFER.cover + 1);
+    shell.out.commanders.play(1);
+    behind = true;
+    trip.tick({});
+    behind = false;
+    expedition = false;
+    trip.tick({});
+    expedition = true;
+    trip.tick({});
+    assert.deepEqual(
+      said.filter((one) => one.kind === 'evidence'),
+      [{ kind: 'evidence', alias: 'Quill', slot: 2, online, page }],
+    );
+  }
 });

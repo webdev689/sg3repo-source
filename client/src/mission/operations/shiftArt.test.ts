@@ -1,3 +1,4 @@
+import { remnant } from './shiftRelics.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ExpeditionState } from '../../rules/operation.ts';
@@ -5,16 +6,22 @@ import type { Camera, FieldG, Picture, Point } from '../render/g.ts';
 import { skin, tiles } from '../wreck/skins.ts';
 import { deck, gateDepth, gateHeight, opening, planExpedition } from './expeditionPlan.ts';
 import { evidenceWall } from './shiftEvidence.ts';
-import { drift } from './shiftReveal.ts';
+import { firsts } from './provinces.ts';
+import { drift, driftSpeed, glazing, frozen } from './shiftReveal.ts';
 import { random } from './land.ts';
 import { alarm, amber, enamel, ice, sides, shale, wallKit } from './shiftKit.ts';
+import { brine } from './shiftLake.ts';
+import { contractOf } from './shiftContract.ts';
 import { drawShift } from './shiftArt.ts';
 import { burst } from './shiftBreach.ts';
 import { breachRadius } from './shiftLimits.ts';
 import { onDeck } from './shiftGrades.ts';
 import { horizon, lookout, weather } from './shiftVistas.ts';
-import { elevation } from './shiftStrata.ts';
+import { locality, elevation } from './shiftStrata.ts';
 import { sightlines } from './shiftView.ts';
+import { watch } from './shiftLookthrough.ts';
+import { landmark, transit } from './shiftLandmark.ts';
+import { outsideWalk, perimeter } from './shiftSpan.ts';
 
 const gradient = () => ({ addColorStop() {} });
 globalThis.OffscreenCanvas = class {
@@ -276,15 +283,60 @@ test('service rooms draw from both approaches and reuse their static geometry', 
   }
 });
 
+test('the entry truss and both flanks of the first door always face the interior', () => {
+  for (let seed = 1; seed <= 18; seed++) {
+    const p = planExpedition(seed, 1),
+      r = p.rooms[0]!;
+    const view = render();
+    view.g.cam = eye(r);
+    drawShift(view.g, view.g.cam, p, clear, true);
+    const windows = view.panoramas.filter((m) => m.key === 'shift/room/0');
+    assert.equal(windows.length, Number(!!lookout(r, p)));
+    for (const pane of windows) assert.equal(pane.nw[0], pane.se[0]);
+  }
+});
+
+test('changing the destination keeps the course but replaces the scene, glazing, plates and bounce light', () => {
+  const worlds = firsts;
+  const view = render(),
+    textures = new Set(),
+    plates = new Set(),
+    lights = new Set();
+  const original = planExpedition(1, 1);
+  for (const world of worlds) {
+    const plan = planExpedition(1, 1, world);
+    assert.deepEqual(plan.rooms, original.rooms);
+    assert.deepEqual(plan.doors, original.doors);
+    assert.equal(frozen(plan), world.climate === 'snow');
+    const room = plan.rooms.find((r) => lookout(r, plan))!;
+    view.consume();
+    view.g.cam = eye(room);
+    drawShift(view.g, view.g.cam, plan, clear, true);
+    const key = 'shift/room/' + room.id;
+    assert.ok(view.made.includes(key));
+    const panels = view.images.filter((m) => m.key === key).map((m) => m.texture);
+    const horizonImage = horizon(plan, lookout(room, plan)!);
+    assert.ok(panels.includes(horizonImage));
+    assert.ok(panels.includes(glazing(plan)));
+    assert.ok(panels.includes(enamel(world.name.toUpperCase(), ice)));
+    assert.ok(panels.includes(enamel(locality(plan).toUpperCase(), weather(plan)[0])));
+    textures.add(horizonImage);
+    plates.add(locality(plan));
+    lights.add(weather(plan)[1]);
+  }
+  assert.deepEqual([textures.size, plates.size, lights.size], [7, 7, 7]);
+});
+
 test('the nine views share the texture cache and every site has real window bays', () => {
   const skies = new Set<Picture>();
   for (let seed = 1; seed <= 9; seed++) {
     const p = planExpedition(seed, 1);
-    const sky = horizon(p);
-    assert.equal(sky, horizon(planExpedition(seed, 4)));
-    skies.add(sky);
     const window = p.rooms.find((r) => lookout(r, p));
     assert.ok(window);
+    const side = lookout(window, p)!;
+    const sky = horizon(p, side);
+    assert.equal(sky, horizon(planExpedition(seed, 4), side));
+    skies.add(sky);
     const view = render();
     view.g.cam = { ...eye(window), y: deck + elevation(p, window.z) + 1.62 };
     drawShift(view.g, view.g.cam, p, clear, true);
@@ -412,7 +464,7 @@ test('the sill carries the district below the overhang and the cave ramps reuse 
     const { g, images } = render();
     g.cam = eye(window);
     drawShift(g, g.cam, plan, clear, true);
-    const label = enamel(plan.district.toUpperCase(), weather(plan)[0]);
+    const label = enamel(locality(plan).toUpperCase(), weather(plan)[0]);
     const sign = images.find((m) => m.key === 'shift/room/' + window.id && m.texture === label);
     assert.ok(sign);
     assert.ok(sign.nw[1] < deck + elevation(plan, window.z) + 1.12);
@@ -458,7 +510,7 @@ test('the distant scene stays square to the local deck when a bay overhangs the 
       const passage = 'shift/room/' + r.id;
       const bay = v.panoramas.find((m) => m.key === passage && m.nw[1] - m.se[1] > 7);
       assert.ok(bay);
-      assert.equal(bay.texture, horizon(plan));
+      assert.equal(bay.texture, horizon(plan, side));
       assert.ok(Math.abs((bay.nw[1] + bay.se[1]) / 2 - deck - elevation(plan, r.z) - 3.345) < 1e-6);
       depths.set(plan.site, bay.depth);
       directions.add(side);
@@ -479,8 +531,7 @@ test('wrapping a mote at the edge of the pane leaves its neighbours on their own
     const k = wallKit(g, 0, 0);
     const r = random(1807 + seed * 17);
     const z = -0.48 - r() * 1.88;
-    const speed =
-      ((0.57 + r() * 0.5) / (1 - z)) * (plan.site === 'derelict' ? 0.041 : plan.variant === 2 ? 0.126 : 0.28);
+    const speed = ((0.57 + r() * 0.5) / (1 - z)) * driftSpeed(plan);
     const wrap = (1 - r()) / speed;
     function centres(t: number) {
       const points: number[] = [];
@@ -495,5 +546,181 @@ test('wrapping a mote at the edge of the pane leaves its neighbours on their own
     assert.ok(before.length >= 9);
     assert.equal(before.length, after.length);
     before.forEach((v, i) => assert.ok(Math.abs(v - after[i]!) < 0.02));
+  }
+});
+
+test('orbital panoramas wrap below and above the span, while grounded spans have a physical ceiling', () => {
+  for (let seed = 0; seed < 18; seed++) {
+    const plan = planExpedition(seed, 1);
+    const hall = plan.halls.find((h) => h.exterior)!;
+    const { g, panoramas, images } = render();
+    const k = perimeter(g, hall, plan);
+    outsideWalk(g, plan, hall, plan.halls.indexOf(hall));
+    assert.equal(panoramas.length, plan.site === 'derelict' ? 3 : 1);
+    const depth = plan.site === 'derelict' ? 94 : plan.site === 'wreck' ? 29 : 11;
+    for (const part of panoramas) {
+      assert.equal(part.texture, horizon(plan, k.side));
+      assert.equal(part.depth, depth);
+    }
+    if (plan.site === 'cave') {
+      const surface = deck + elevation(plan, hall.z) - 1.84;
+      const tile = images.find(({ nw, se }) => nw[1] === surface && se[1] === surface);
+      assert.ok(tile);
+      const half = (hall.alongX ? hall.w : hall.d) / 2;
+      assert.deepEqual(tile.nw, k.p(-half, -1.84, -12.82));
+      assert.deepEqual(tile.se, k.p(half, -1.84, 0.26));
+    }
+  }
+});
+
+test('the wreck alarm reaches the room on its own deck and water rises around the dry register', () => {
+  const plan = planExpedition(1, 0),
+    view = render(),
+    { g } = view;
+  const { x, z } = plan.roll,
+    level = deck + elevation(plan, z);
+  g.cam = { ...eye(plan.roll), y: level + 1.62 };
+  const bulbs: unknown[] = [];
+  g.light = (...args) => bulbs.push(args);
+  for (const age of [0, 2.5, 5, 12]) {
+    view.consume();
+    const incident = { age, job: 0 as const, isolated: false, intake: age < 12, spent: age >= 12 };
+    drawShift(g, g.cam, plan, { ...clear, incident, t: age }, true);
+    const water = view.images.filter((i) => i.texture === brine(3));
+    assert.equal(water.length, 4);
+    for (const { nw, se } of water) {
+      assert.ok(Math.abs(nw[1] - level - 0.062 - 0.3 * Math.min(age / 5, 1)) < 1e-6);
+      assert.ok(nw[0] >= x + 3 || se[0] <= x - 3 || nw[2] >= z + 3 || se[2] <= z - 3);
+    }
+    assert.equal(bulbs.length, 1);
+    const [px, py, pz, col] = bulbs.pop() as [number, number, number, string];
+    assert.ok(Math.hypot(px - x, py - level - 4.62, pz - z) < 1e-5);
+    assert.equal(col, alarm);
+  }
+});
+
+test('all nine objects stay on their mounts and match across the three accounts', () => {
+  const samples = new Map<string, string>();
+  for (let seed = 1; seed <= 27; seed++) {
+    const plan = planExpedition(seed, 0);
+    const parts: unknown[][] = [];
+    const check = (x: number, y: number, z: number) => {
+      assert.ok(Math.abs(x) < 0.39 && y >= 0.56 && y < 2.5 && z >= 0 && z < 0.48);
+    };
+    const kit: Pick<FieldG, 'box' | 'rod' | 'tile'> = {
+      box(x, y, z, w, h, d, col) {
+        check(x, y, z);
+        assert.ok(w > 0 && h > 0 && d > 0);
+        parts.push([x, y, z, w, h, d, col]);
+      },
+      rod(a, b, r, col) {
+        check(...a);
+        check(...b);
+        assert.ok(r > 0);
+        parts.push([a, b, r, col]);
+      },
+      tile(_picture, a, b, c, d) {
+        check(...a);
+        check(...b);
+        check(...c);
+        check(...d);
+        parts.push([a, b, c, d]);
+      },
+    };
+    remnant(wallKit(kit as FieldG, 0, 0, 'N', 0), plan);
+    const desc = JSON.stringify(parts);
+    if (samples.has(plan.district)) assert.equal(desc, samples.get(plan.district));
+    samples.set(plan.district, desc);
+  }
+  assert.equal(samples.size, 9);
+  assert.equal(new Set(samples.values()).size, 9);
+});
+
+test('a shared well draws from either window and retains one mesh between the two rooms', () => {
+  for (const seed of [1, 5, 15, 92]) {
+    const p = planExpedition(seed, 1);
+    const well = watch(p)!;
+    const view = render();
+    for (const id of [well.b, well.a]) {
+      const room = p.rooms[id]!;
+      view.g.cam = eye(room);
+      view.g.cam.y += elevation(p, room.z);
+      drawShift(view.g, view.g.cam, p, clear, false);
+      assert.equal(view.submissions.get('shift/well'), 'visible');
+      assert.equal(view.made.includes('shift/well'), id === well.b);
+      if (id === well.b) {
+        for (const end of [well.a, well.b]) {
+          const pane = view.images.find((i) => i.key === 'shift/room/' + end && i.texture === glazing(p));
+          assert.ok(pane);
+        }
+      }
+      view.consume();
+    }
+  }
+});
+
+test('the load above each landing stays above the upper passage and the same evacuation tag appears in each district', () => {
+  const sites = new Set<string>();
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 30, 65, 70]) {
+    const p = planExpedition(seed, 1);
+    const court = p.rooms.find((room) => room.form === 'court')!;
+    const hall = p.halls.find((h) => h.exterior)!;
+    const view = render();
+    outsideWalk(view.g, p, hall, p.halls.indexOf(hall));
+    const tags = view.images.filter((i) => i.texture === enamel('S-417', amber));
+    assert.equal(tags.length, 1);
+    sites.add(p.district);
+    const ys: number[] = [];
+    const kit: Pick<FieldG, 'rod' | 'box' | 'tri' | 'quad' | 'tile'> = {
+      box: (_, y, __, ___, h) => ys.push(y - h / 2, y + h / 2),
+      rod: (a, b) => ys.push(a[1], b[1]),
+      tile: (_, a, b, c, d) => ys.push(a[1], b[1], c[1], d[1]),
+      tri: (a, b, c) => ys.push(a[1], b[1], c[1]),
+      quad: (a, b, c, d) => ys.push(a[1], b[1], c[1], d[1]),
+    };
+    landmark(wallKit(kit as FieldG, court.x, court.z), court, p);
+    if (p.site === 'derelict') transit(kit as FieldG, court, 8);
+    assert.ok(ys.length > 45 && Math.min(...ys) > deck + 11 && Math.max(...ys) <= deck + court.h);
+  }
+  assert.equal(sites.size, 9);
+});
+
+test('the new work floors reuse one dry shell while the live mechanisms and orders advance', () => {
+  for (const seed of [109, 110, 111, 112, 115, 117, 119, 120]) {
+    const plan = planExpedition(seed, 3);
+    const room = plan.rooms.find((r) => r.landmark)!;
+    const view = render();
+    const { g } = view;
+    g.cam = eye(room);
+    g.cam.y += elevation(plan, room.z);
+    const state: ExpeditionState = {
+      ...clear,
+      contract: {
+        kind: contractOf(seed),
+        phase: 1,
+        completed: false,
+        objective: room,
+        action: 1,
+        alternative: 0,
+        offered: 0,
+        progress: 0.5,
+        mask: 0,
+        survivor: false,
+        power: 1,
+        clock: 12,
+        flood: 0.4,
+        loss: 0,
+        depth: 1,
+      },
+    };
+    drawShift(g, g.cam, plan, state, false);
+    const key = 'shift/room/' + room.id;
+    assert.equal(view.submissions.get(key), 'visible');
+    assert.ok(view.made.includes(key));
+    const first = view.consume().geometry;
+    drawShift(g, g.cam, plan, { ...state, t: 29 }, false);
+    assert.ok(!view.made.includes(key));
+    const second = view.consume().geometry;
+    assert.ok(second > 0 && second < first / 2, JSON.stringify({ seed, first, second }));
   }
 });

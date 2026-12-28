@@ -51,6 +51,9 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64, now: f64) {
     out.open("", "{");
     out.text("kind", foe.kind.name());
     // Omission preserves old recordings and the original vault fingerprint.
+    if let Some(spoor) = foe.spoor {
+        spoor.write(out, foe);
+    }
     if foe.form != 0 {
         out.text("form", crate::rank::guardian_name(foe.form));
     }

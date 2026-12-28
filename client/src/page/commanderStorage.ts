@@ -4,6 +4,10 @@
 import { crewKeys } from '../../../shared/crew/starfarer.ts';
 import { bannerKey } from './commanderBanner.ts';
 
+/** The slot prefix belongs to commanderStorage. The same alias can play alone or online. */
+export const evidenceKey = (alias: string, online: boolean) =>
+  'stargrim.evidence.v1.' + (online ? 'room.' : 'solo.') + encodeURIComponent(alias);
+
 type Kept = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** `storage` as the commander in `slot` has it. */
@@ -21,11 +25,12 @@ export function commanderStorage(storage: () => Kept, slot: number): () => Kept 
 }
 
 /** Drops what `storage` keeps for the commander `alias`, so one who takes their slot starts with none of it. */
-export function forgetCommander(storage: () => Kept, alias: string): void {
+export function forgetCommander(storage: () => Kept, alias: string, online = false): void {
   const { primary, legacy } = crewKeys(alias);
   try {
     const kept = storage();
-    for (const key of [bannerKey(alias), primary, primary + '.backup', legacy]) kept.removeItem(key);
+    for (const key of [bannerKey(alias), primary, primary + '.backup', legacy, evidenceKey(alias, online)])
+      kept.removeItem(key);
   } catch {
     // Storage that is refused kept nothing.
   }

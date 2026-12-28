@@ -2,7 +2,7 @@ import type { FieldOrder } from '../../../../shared/war/cause.ts';
 // The ground of a mission as the rules are given it: a square of a region's land, what is solid on it and the mission's
 // edge, in the whole numbers `land.rs` reads. The page and a room each make it from the mission's seed, so both stand
 // on the same ground to the bit.
-import { containers, type Find, type FindKind } from '../../../../shared/missionPay.ts';
+import { caches, containers, type Find, type FindKind } from '../../../../shared/missionPay.ts';
 import type { Make } from './breakable.ts';
 import { digs, fieldParts, partCode, type FieldPart } from './fieldDamage.ts';
 import { flightGround } from './flightGround.ts';
@@ -72,9 +72,15 @@ export class Bytes {
         : findKinds.indexOf(find.kind);
       // A second range of container codes adds floor and solid identity. Piles and old ground caches keep their format.
       const fixed = find.container && find.y !== undefined && find.solid !== undefined;
-      this.whole(fixed ? code + containers.length : code, find.count).point(find);
+      // Two further ranges keep the floor distinction and append a stock profile.
+      // Ground without a profile still serialises byte for byte as before.
+      const profile = find.container && find.cache;
+      this.whole(code + (fixed ? containers.length : 0) + (profile ? containers.length * 2 : 0), find.count).point(
+        find,
+      );
       if (find.container) this.turn(find.yaw ?? 0);
       if (fixed) this.metres(find.y).whole(find.storey ?? 0, find.solid);
+      if (profile) this.whole(caches.indexOf(profile));
     }
     return this;
   }

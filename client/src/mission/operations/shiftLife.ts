@@ -65,18 +65,34 @@ function impeller(k: Kit, u: number, y: number, r: number, col: string) {
       j = q(a, 0.99, 0.49),
       f = q(a + 0.38, 0.99, 0.49);
     g.rod(j, f, 0.081, i % 4 ? iron : col, 4);
-    g.quad(
-      q(a, 0.16, 0.55),
-      q(a + 0.18, 0.82, 0.49),
-      q(a + 0.42, 0.84, 0.53),
-      q(a + 0.21, 0.19, 0.61),
-      i % 2 ? plate : edge,
-    );
-    g.tri(q(a + 0.09, 0.28, 0.54), q(a + 0.14, 0.76, 0.49), q(a + 0.19, 0.77, 0.51), steel);
+    if (i % 4 === 0) {
+      const tip = q(a + 0.47, 0.91, 0.64);
+      g.rod(q(a, 0.18, 0.64), tip, 0.069, iron, 5);
+      g.rod(tip, q(a + 0.47, 1, 0.49), 0.069, steel, 5);
+    }
   }
   bar([u, y, 0.51], [u, y, 0.69], r * 0.21, iron, 8);
   bar([u, y, 0.68], [u, y, 0.74], r * 0.14, col, 8);
   for (const s of pair) block(u + s * r * 0.76, y - r, 0.47, 0.19, r * 0.55, 0.31, iron);
+}
+
+// Both lobes are mounted on the same shaft axis as their static hubs. A worn
+// tip makes the rate legible even in silhouette. The pair have mirrored pitch.
+function rotor(k: Kit, u: number, y: number, r: number, t: number) {
+  const sign = Math.sign(u);
+  const angle = sign * t * (sign > 0 ? 0.93 : 1.09);
+  const q = (a: number, s: number, d: number): Point => k.p(u + r * s * Math.sin(a), y + r * s * Math.cos(a), d);
+  for (let i = 0; i < 12; i++) {
+    const a = angle + (i * Math.PI) / 6,
+      b = a + sign * 0.26;
+    const c = q(b, 0.852, 0.53),
+      d = q(b + sign * 0.24, 0.839, 0.56);
+    const root = q(a, 0.16, 0.55),
+      rear = q(a + sign * 0.32, 0.18, 0.61);
+    k.g.quad(root, q(b, 0.56, 0.575), d, rear, i % 2 ? plate : edge);
+    k.g.tri(root, c, q(b, 0.56, 0.575), iron);
+    k.g.tri(q(b, 0.56, 0.575), c, d, i === 0 ? brass : steel);
+  }
 }
 
 function circuit(k: Kit, y: number, site: Site) {
@@ -491,7 +507,7 @@ export function dressing(g: G, r: Room, site: Site, id: number) {
 }
 
 // Fixture bloom is not cached. The light quads face the current view, and a sparking feed respects steady mode.
-export function life(g: G, r: Room, site: Site, t: number, steady: boolean) {
+export function life(g: G, r: Room, site: Site, t: number, steady: boolean, powered: boolean) {
   const { x, z, role } = r;
   const lit = site === 'wreck' ? amber : ice;
   const p = wallKit(g, x, z).p;
@@ -525,14 +541,17 @@ export function life(g: G, r: Room, site: Site, t: number, steady: boolean) {
       }
     }
   }
-  for (const side of r.opens) {
-    const k = bulkhead(g, r, side);
-    for (const s of pair) g.glow(...k.p(3.12 * s, 2.96, 0.72), 2.31, ice, 0.31);
-  }
   const side = evidenceWall(r);
-  if (side && role === 'box' && site === 'derelict') {
+  const store = role === 'box' && site === 'derelict';
+  if (side && (store || role === 'sump' || role === 'turbine' || role === 'pump' || role === 'drill')) {
     const k = bulkhead(g, r, side);
-    for (const s of pair) g.glow(...k.p(s * 7.62, 4.24, 0.92), 6.51, ice, 0.24);
+    for (const s of pair) {
+      const u = s * (store ? 7.62 : 3.88),
+        y = store ? 4.24 : 4.1;
+      rotor(k, u, y, store ? 2.02 : 3.37, powered && !steady ? t : 0);
+      if (store || powered)
+        g.glow(...k.p(u, y, 0.92), store ? 6.51 : 3.7, role === 'sump' ? amber : ice, powered ? 0.24 : 0.09);
+    }
   }
   if (side && (role === 'box' || role === 'relay' || role === 'sump' || role === 'ward')) {
     const k = bulkhead(g, r, side),

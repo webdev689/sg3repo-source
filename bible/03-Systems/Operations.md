@@ -9,6 +9,12 @@ code:
   - crates/mission/src/destruction/collapse.rs
   - crates/mission/src/land.rs
   - crates/mission/src/land/way.rs
+  - crates/mission/src/land/gallery.rs
+  - crates/mission/src/land/hoist.rs
+  - crates/mission/src/foes/spoor.rs
+  - crates/mission/src/foes/bulwark/pressure.rs
+  - client/src/page/evidenceBook.ts
+  - client/src/mission/operations/shiftTraces.ts
   - crates/mission/src/land/decks.rs
   - crates/mission/src/operation.rs
   - crates/mission/src/expedition.rs
@@ -49,6 +55,32 @@ command posts between two factions. Players read Extraction for what these notes
 decided by the war there ([[The War]]). A commander warps to a planet, picks a region on the galaxy
 map, plans the mission and locks it in there, and goes down by a transmat pad ([[The Vessel's Stations]]).
 
+## The return line
+
+When both the relay and the crew roll are live, the return circuit begins to fail. The first growth
+breaks through around the roll. The lowest available side room follows after twelve seconds, freight
+at 29 seconds, the relay at 49 and the landing at 82. Calling the transmat gives any remaining growth
+a live path to the landing. The center lanes through the growth remain clear for rescues.
+
+Closing the breaker before the failure protects the intake and the work lights. It does not stop the
+growth. After fulfilling the order, a soldier can hold Use at freight or the relay to cut the return
+line. Open freight first if the switch still controls its door. Allow six seconds at the usual repair
+speed. Two soldiers working opposite ends together can cut the time to a second and a half. The growth
+and any water on the lower deck recede over six seconds. A blocked intake stays blocked. Cutting the
+line also opens freight. Calling the transmat commits the crew to the exit.
+
+A crouched soldier beside a ledge can help a teammate climb or move a casualty. A lone soldier can
+still cross every required ledge. Keep the lip in reach and the approach clear.
+
+The desk and the locker each release one seal on a crew vault. Either soldier can search them in
+either order. The seals are shared. The contents and the paper inside belong to each soldier who looks.
+The papers carry the number S-417. Compare copies from separate landings in the records. A marked
+screen can also conceal a cache. Its contents only become available when the screen breaks.
+
+For a repeatable survey, run `node tools/company/shiftSurvey.ts 10000` after preparing the game.
+The next argument sets the first seed. This checks routes and placements on generated plans. Use
+the walking and room tests below to check the actual soldiers, cargo, clock and rejoining players.
+
 ## Expedition playtest
 
 [[Expeditions Send Four Soldiers Inside]] adds a fourth mission to test on either kind of Lattice front. The other
@@ -60,7 +92,57 @@ For The Last Shift, try `?operation=expedition&seed=1&level=1&crew=4` at the loc
 one player with three companions. Seeds 1, 2 and 3 are Mercy of Kestrel, Nine Bell Mine and The Ice House.
 Add three for a new plan at the same workplace. The survey shows the district and floor count. Read the Codex
 for the current floor and the amber sign above each incline for the next one. The two to four floors connect
-by ramps. They occupy different parts of the map. Arm selection in the drill is fixed.
+by ramps. One loading court also has three levels over the same ground. Arm selection in the drill is fixed.
+
+### New assignments
+
+Use the same expedition address with one of these seeds. The room assigns the work, checks the
+deck and line of sight, and tells each soldier which control is in reach. Hold Use at a station.
+The wrist can track a second point when the crew splits up. One soldier can finish every job.
+
+| First survey | Assignment | Work on site |
+| --- | --- | --- |
+| 109 | Dead Freight | Start the winch, release the load and stay close as it crosses the rails. Secure it at freight. |
+| 110 | The Hollow | Sound the cavern, cut through the roots and bring back a core. Watch the intake as the ceiling gives way. |
+| 111 | Silent Orbit | Send power to the armory or the pad. Close the hull and restore air. A broken pressure pane draws air for 20 seconds. Close the valves to stop it sooner. |
+| 112 | Blackwater | Drain through one of two outlets. Reach the other side, reverse the pumps and close the sump. |
+| 115 | Buried Signal | Tune three aerials in any order. The last bearing leads to the source. |
+| 117 | Last Contact | Read the patrol log, recover a tag and match the names. A soldier at the register can still get out. |
+| 119 | Deep Descent | Take a first sample and leave, or search two more sites for salvage. The pad stays available. |
+| 120 | Quarantine | Close three openings before the growth spreads. Start quarantine at the relay. Higher difficulties shorten the time between outbreaks. |
+
+Every 18 surveys from 109, the pattern repeats with another floor plan. The last three in each set
+use the original orders. Surveys 1 through 108 retain their layouts. An older custom chart with no
+reachable circuit box also keeps the original orders. A new operation never changes an active chart.
+
+Rescuing a survivor shortens the wait for a transmat. At a live power choice the armory supplies the
+squad and puts salvage in the operator's pack. Power to the pad protects the intake and shortens the
+wait instead. A full pack leaves the crew eligible for a supply drop if a slot is free. The recorder
+and its guardian remain a separate risk on either route.
+
+Run `node tools/company/contractSurvey.ts 100000 1` from the project root to check the five
+difficulties, sealed and open routes, containers and returns after a shutter failure. The movement
+tests use actual stick inputs in the built mission. The survey only checks the generated plans.
+
+### Original orders on arrival
+
+Read the tasks before leaving the pad. Each group of nine seeds covers the three workplaces.
+The order changes again after seed 36. A drill without a service point keeps its usual relay task.
+
+| Seeds | Work before calling the transmat |
+| --- | --- |
+| 1 to 9 | Start the relay and copy the roll. |
+| 10 to 18 | Power freight at the junction. Take the rear way in, copy the roll and start the relay on the way out. |
+| 19 to 27 | Start the relay and close the breaker in either order. A second pair can take the other task. Copy the roll. |
+| 28 to 36 | Start the relay and copy the roll. Send the names at the relay or at freight. |
+
+On the first and fourth orders, try making a copy with the circuit still live. Look for a flood on a wreck,
+falling shoring in a mine or a rush of air in orbit. The centre of the flooded register stays dry.
+At twelve seconds freight opens. The intake shutter can close only if the threshold is clear and
+every room still has a way to the pad. Stand in the opening for the full eight seconds after the
+warning to keep both ways open. Check again with the circuit isolated before copying the roll.
+
+### Moving between levels
 
 Check the two ends of an incline. The jamb chevrons show whether the passage ahead rises or falls. On the
 Codex, the arrow points uphill, including in a mine where the squad usually goes down first. Compare the floor
@@ -69,14 +151,50 @@ continue along the nearer open passage. Check the district on the sill beneath t
 
 | Site | First three survey seeds and their surroundings |
 | --- | --- |
-| Mercy of Kestrel | 1 Cinder coast, 4 White shelf, 7 Salt marsh |
+| Mercy of Kestrel | On Tern, 1 Ice field, 4 White shelf, 7 Glacial cut |
 | Nine Bell Mine | 2 Basalt flues, 5 Blue ice, 8 Root vault |
-| The Ice House | 3 Low orbit, 6 Shatter belt, 9 Red giant |
+| The Ice House | 3 Low orbit, 6 Shatter belt, 9 Orbital yard |
+
+Keep the same seed and change the landing. The rooms, locks and recordings stay in place. The name
+above the glass follows the planet. To compare the same drill in two places, try
+`?operation=expedition&seed=1&planet=tern` and replace `tern` with `mire`. A named landing supplied
+through `at` takes precedence. On a wreck, compare Cold Harbor in daylight with South Cut at night.
+The survey uses the named region's longitude and latitude from [[Location Skies]]. On the ground,
+the sill, survey and Codex share a local name. Check Tern for snow, Bastion for windblown dust
+and Mire for spray. The sun stays on the same bearing when a soldier steps sideways.
+The ridges belong to the landing. Cold Harbor has a mast above the ice. At South Cut, two derricks
+stand over the stores. Change difficulty and check that the same skyline comes back.
+A mine looks into the next working through local rock.
+
+Stand a few steps back from the glass. On a sunny landing the shadows of the uprights fall away
+from the sun. The light should meet the deck on either side of a climb. Look along an enclosed
+service recess to check for stray light from a window in the next room.
+
+In orbit the bridge and the observation panes draw the same planet from the Conquest atlas. Each room
+and passage sees its own part of one orbital view. Follow the limb through a corner or a zoomed sight.
+The first door leads farther inside. The truss above it carries pipes, even on a ship in orbit.
 
 Beyond isolation, look for a second passage around the changing rooms or an approach from the far side of
 the register. An observation window is sealed. The scenery outside it never supplies a route through a wall.
 Move sideways by the sill. The grit should follow the glass, the fittings should cross the distant landmarks
 and the horizon should stay level. Try the same check on an upper landing and at both edges of the glass.
+
+On later surveys, follow a second approach to the relay or take the other arm of a divided archive.
+Both arms meet before the recorder. Look for a narrow arcade, parallel service lanes, a hard corner,
+a high court, staggered banks of cover and a loading bay with a pipe bridge. The center of each room
+stays open to a soldier carrying a casualty. The outer lanes let a second pair move out of sight.
+
+Find the court with two flights on opposite sides of the aisle. Cross the bridge and check the locker
+on the upper walk. Return by the far stairs. The freight lift takes sixteen seconds to make a round trip.
+A soldier can board at either end. A pursuer uses the stairs. Pass under the bridge and look up to check
+the floor above. Take the outside walk along the rail. The gap above the flooded cut in the mine has a
+different view in each district. In orbit compare the light on the deck with the shadow on the planet.
+
+Each survey has one optional platform climb. Look for two amber arrows beside the first
+numbered platform. Climb up, sprint toward the next platform and jump just before the edge. Stop on
+the turns to line up the next jump. The arrows stop at a satchel. A fall leaves the soldier on the same
+floor as the squad. Follow the gap between the platforms back to the aisle. The squad can finish every
+task without making the climb.
 
 Stand on either side of a sealed passage as another soldier restores power, takes the roll or operates the
 release. Both leaves should retract into the frame with the next chamber already visible through the gap.
@@ -128,6 +246,14 @@ clips its first segment. A flinch or roar can play while the legs keep walking.
 The room's damage flag gates claw contact. Keep the shoulder and core samples on the room's
 clock when the body anticipates a strike. Turning and settling affect only the local limbs.
 
+On a wreck, move quietly past a sleeping pack. Compare a shot from behind cover with a clean sighting.
+The pack can investigate the last sound after a soldier leaves the room. A mine breach needs space above
+the floor for a Skitterling to drop. Watch for the entry mark under low bridges.
+
+Put breakable cover between Bulwark and the squad. It shields a soldier on the impact that breaks it.
+Ravager can move around an obstacle. With Amalgation, remember the first rupture and check the line
+back to it. Break a plate on Tyrant and watch which escorts follow the next order.
+
 ### How many arrive
 
 Only standing soldiers in sight within 18 metres of the job increase a wave. A nearby fight reduces the
@@ -148,20 +274,70 @@ split up. The extraction pulses come closer together as the transmat prepares to
 
 ### What the squad reads and hears
 
-The Last Shift is the Expedition at all three sites. The crew roll lists the people on duty. Copying it
-unlocks the transmat at the entry pad. The recorder holds a separate message. Playing it unlocks a weapon
-case and can draw a guardian. The freight door opens from inside and gives a shortcut and supplies.
+The Last Shift can turn up at all three sites. The crew roll lists the people on duty.
+Finish the work on the briefing to unlock the entry pad. The recorder holds a separate message.
+Playing it unlocks a weapon case and can draw a guardian. Freight gives a shortcut and supplies.
+
+### Searching the decks
+
+A satchel sits just outside the boarding ring. Look for lights on lockers, desks, cabinets, safes
+and crates along the route. The number of search points grows from six on Easy to ten on Grim.
+The room chooses what is inside. Closed containers never show their contents on the map.
+Story papers, the letter upstairs and the note on the last jump remain separate discoveries.
+
+Hold Use beside a lit container to open the field inventory. Drag an item into the pack or select
+it and choose To pack. Leave a space for the weapon at the recorder. A partially searched container
+keeps its remaining items. Each commander can search it once, including after reconnecting.
+A squadmate can empty their copy without taking yours. Opening a container pays nothing.
+Bring the pack back to keep the items under the same rules as other missions.
+
+The terrain builder appends fittings after the court solids. Each search point names its host
+solid and floor when fixed. Loose piles and the sealed weapon case keep their original order.
+The active search grid, item rolls, transfers and extraction all belong to the mission room.
+
+### Field records
+
+Restoring power brings up a document someone kept from Sol. The crew roll belongs to the shift here.
+Each district has three sets of records and calls. Seeds 1 through 9 cover the first set. Seeds 10
+through 18 and 19 through 27 visit the districts in different orders. Cold start brings up the roll
+before the relay document. The four assignments and three sets of accounts meet in every combination
+over 108 seeds. The squad shares one set at every difficulty. Replaying a seed keeps its records.
+Look beside the drawing on each visit. The object stays in place across all three accounts.
+
+The old documents and the crew rolls carry clues across sites. The recorder adds a witness and a reply
+from Dispatch. Neither is needed to spot a connection. Local clues describe objects in the rooms a soldier
+visits. Some routes pass none of them. At the vessel open Pause, Commander and Archive.
+Pin a record and open another beside it. Matches highlights words that both pages contain.
+Link saves a pair of your choice. Swap keeps the other page in view as you follow a lead.
+With a pin, Linked lists its neighbours. Clear the pin to see every page you linked.
+
+There are 237 records. A second visit leaves one copy of each. The archive, pin and links stay
+in this browser under the current commander slot, callsign and play mode. Drills leave them alone.
+The desk and locker on a new contract carry separate papers. Both remain with the open container.
+Search both to unlock the safe. Each district has three S-417 slips. The squad shares the seals.
+Only the soldier who opens a container reads its paper. No paper takes space in a pack.
+
+Try the desk on survey 109 and the locker on 112. Compare the passenger list on 114 with the
+school bill on 145. These are separate trips. The archive supplies neither missing records nor
+a verdict about the dates.
+
+On Split feed the route follows the nearer unfinished circuit by walking distance. A soldier can
+track the other task from the Codex. Once the relay starts, one standing soldier must stay in range.
+On Second copy a squad can use either transmitter while the intake is open. Look for the lit panel
+at freight if the intake closes.
 
 The Codex uses the same floor numbers as the briefing and the signs at the ramps. The warning on its map
 and the field prompt use the guard named by the room. A soldier can block the escort at the first breach
 and the guardian at the second. The boarding count includes anyone down inside the ring. The room settles
-who got out. The result shows optional work separately from the three required steps.
+who got out. The result shows optional work separately from the work on the briefing.
 
 The Expeditions section of the text board lists each call from Dispatch and each recording with its speaker
 and duration. The hospital ship holds S. Orr’s recording, the mine holds M. Saye’s and the freighter holds
-B. Ren’s. The local shift log feeds the same timed words to the captions and the squad’s voice player.
-The Codex cuts the voice until it closes. A recording still in progress resumes where it would be by then.
-The records at the terminals and the clues in side rooms are silent.
+B. Ren’s. The local shift log feeds the same timed words to the captions and the squad’s blurbs.
+Opening the Codex silences the blurbs. A recording still in progress resumes where it would be by then.
+The records at the terminals and the clues in side rooms are silent. Each district has a separate paper
+in the satchel. Stand on the last platform with hands free to read it before opening the recorder.
+Only the soldier who made the climb sees the paper. It adds no item to the haul.
 
 ### Checks on the route
 
@@ -170,8 +346,13 @@ The records at the terminals and the clues in side rooms are silent.
   opening. A broken red ring becomes a double blue ring when someone is in position. Try stepping back
   behind a bulkhead at the last second. A fallen soldier cannot hold a breach. If a casualty leaves no
   safe spawn point, a new approach must give the squad another full warning.
-- Copy the crew roll beyond the first door to unlock extraction. Play the optional recording and check the
+- Copy the crew roll and finish the work on the briefing. Play the optional recording and check the
   weapon case separately. Open the freight door to find a supply crate and a way past the changing rooms.
+- At the bilge pumps, watch the brass blade on each fan as another soldier brings the relay online.
+  The fans turn in opposite directions. The blades should hold still with steady motion selected.
+- Look for two red bars beside a sealed passage. After copying the roll, follow the paired chevrons
+  back to the boat bay or the freight switch. Check both sides when a teammate opens the door.
+  The chevrons mark the route from the middle of the room. The wrist can still lead to a tracked find.
 - Seeds 4, 5 and 6 open a second intake, a mine crosscut and a cold-chain dispatch lane respectively.
   Each has an alloy pile from the existing budget and one clue for anyone who enters. The next three seeds
   vary those passages. This three-survey rotation repeats on each site.

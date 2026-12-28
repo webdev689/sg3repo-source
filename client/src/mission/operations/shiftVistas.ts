@@ -1,12 +1,16 @@
 // A closed observation window replaces a solid wall panel. The opening ends in a deep exterior box
 // behind the glass. Foreground structures move against the horizon as a soldier crosses the room.
-import type { ExpeditionPlan, Room, Side } from './expeditionPlan.ts';
+import { wall as thickness, type ExpeditionPlan, type Room, type Side } from './expeditionPlan.ts';
 import { black, dark, iron, steel } from '../wreck/kit.ts';
 import { random } from './land.ts';
 import { enamel, ice, type Kit, pair, sides } from './shiftKit.ts';
 import { horizon } from './shiftHorizon.ts';
 export { horizon };
+import { reveal } from './shiftFrames.ts';
 import { fixtures, glazing } from './shiftReveal.ts';
+import { sunlight } from './shiftBrush.ts';
+import { locality } from './shiftStrata.ts';
+import { tone } from './ecology.ts';
 import { evidenceWall } from './shiftEvidence.ts';
 
 // Hard points, dust and bounce light take their colour from the outside. The relay and lock colours stay fixed.
@@ -16,11 +20,6 @@ const conditions = {
     ['#95edfa', '#99deff', '#abddf4'],
     ['#aac67d', '#d3e8ac', '#b9bb7b'],
   ],
-  wreck: [
-    ['#fa904b', '#ffcf96', '#d6a372'],
-    ['#cee0ed', '#c0daff', '#d2e2f1'],
-    ['#89b39d', '#c4dfc0', '#9ea782'],
-  ],
   derelict: [
     ['#73d3ec', '#b5e9ff', '#8bafba'],
     ['#b7b4c2', '#c7d1ff', '#b9b6d1'],
@@ -28,7 +27,23 @@ const conditions = {
   ],
 } as const;
 const rock = conditions.cave.map((c) => c[0]);
-export const weather = ({ site, variant }: ExpeditionPlan) => conditions[site][variant]!;
+const bounce = new WeakMap<ExpeditionPlan, readonly [string, string, string]>();
+export function weather(plan: ExpeditionPlan) {
+  const { site, variant } = plan;
+  if (site !== 'wreck') return conditions[site][variant]!;
+  let colours = bounce.get(plan);
+  if (!colours) {
+    const { land, haze, sky } = sunlight(plan).land;
+    const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
+    colours = [
+      hex(tone(tone(haze, sky, 0.12), 0x9eddf7, sunlight(plan).night * 0.76)),
+      hex(tone(haze, 0xffffff, 0.33)),
+      hex(tone(land[4], haze, 0.48)),
+    ];
+    bounce.set(plan, colours);
+  }
+  return colours;
+}
 
 // Omit the story wall, the boarding instructions and any side facing more of this structure.
 export function lookout(r: Room, plan: ExpeditionPlan): Side | undefined {
@@ -37,11 +52,18 @@ export function lookout(r: Room, plan: ExpeditionPlan): Side | undefined {
     if (r.opens.includes(s) || s === main || (r.role === 'arrival' && (s === 'S' || s === 'N'))) return false;
     const across = s === 'E' || s === 'W';
     const sign = s === 'E' || s === 'S' ? 1 : -1;
-    return !plan.rooms.some((other) => {
+    // Project the whole face out from its edge. A connecting gallery can cross this strip
+    // even when both of its end rooms sit well to either side of the window.
+    const edge = (across ? r.w : r.d) / 2;
+    const span = (across ? r.d : r.w) / 2;
+    const blocked = (other: Pick<Room, 'x' | 'z' | 'w' | 'd'>) => {
       const dx = other.x - r.x,
         dz = other.z - r.z;
-      return sign * (across ? dx : dz) > 0 && Math.abs(across ? dz : dx) < 30;
-    });
+      const far = sign * (across ? dx : dz) + (across ? other.w : other.d) / 2;
+      const gap = Math.abs(across ? dz : dx) - (across ? other.d : other.w) / 2;
+      return far > edge && gap <= span + thickness;
+    };
+    return !plan.rooms.some(blocked) && !plan.halls.some(blocked);
   });
 }
 
@@ -54,15 +76,25 @@ export function outside(k: Kit, plan: ExpeditionPlan, u: number, mid: number, v:
     r = u + w / 2,
     top = mid + h / 2,
     low = mid - h / 2;
-  const y = mid + ((mid - 1.72) * depth) / 10.9;
-  g.tile(horizon(plan), p(l, top, v), p(r, top, v), p(r, low, v), p(l, low, v), [l, y - top, r, y - low], depth);
+  const y = 3.36;
+  g.tile(
+    horizon(plan, k.side),
+    p(l, top, v),
+    p(r, top, v),
+    p(r, low, v),
+    p(l, low, v),
+    [l, y - top, r, y - low],
+    depth,
+  );
 }
 
+export const sill = 1.05,
+  head = 5.64;
 export function windowBay(k: Kit, plan: ExpeditionPlan, r: Room, half: number) {
   const { g, p, block, bar, panel } = k;
   const edge = weather(plan)[0];
-  const low = 1.05,
-    top = 5.64,
+  const low = sill,
+    top = head,
     mid = (low + top) / 2,
     width = 2 * half;
   const back = -2.65,
@@ -90,12 +122,6 @@ export function windowBay(k: Kit, plan: ExpeditionPlan, r: Room, half: number) {
       block(x, low - 0.26, 0.34, half / 3 - 0.052, 0.21, 0.16, dark);
       for (const j of pair) block(x + j * (half / 6 - 0.14), low - 0.26, 0.43, 0.063, 0.054, 0.052, steel);
     }
-    const x = s * (half - 0.85);
-    for (const y of [low, top]) {
-      const sign = y === low ? 1 : -1;
-      bar([x, y, 0.29], [s * (half - 0.08), y + 0.78 * sign, 0.29], 0.151, iron, 6);
-      bar([x, y, 0.43], [s * (half - 0.08), y + 0.78 * sign, 0.43], 0.038, steel);
-    }
     const base = s * half * (plan.site === 'cave' ? 0.58 : 0.44),
       cap = base - s * (plan.site === 'derelict' ? 0.91 : 0.48);
     bar([base, low, 0.14], [cap, top, 0.14], 0.138, black, 6);
@@ -111,8 +137,18 @@ export function windowBay(k: Kit, plan: ExpeditionPlan, r: Room, half: number) {
     block(s * half * 0.76, 0.49, 0.3, 1.49, 0.43, 0.11, black);
     for (let j = 0; j < 8; j++) block(s * half * 0.76 + 0.15 * (j - 3.5), 0.5, 0.371, 0.067, 0.266, 0.08, iron);
   }
-  panel(enamel(plan.district.toUpperCase(), edge), 0, 0.449, 0.368, 4.18, 0.63);
+  // The world goes on the stamped header. The sill reads from the floor below.
+  block(0, top + 0.49, 0.28, 3.71, 0.68, 0.18, black);
+  panel(enamel(plan.province.name.toUpperCase(), ice), 0, top + 0.49, 0.376, 3.56, 0.57);
+  panel(enamel(locality(plan).toUpperCase(), edge), 0, 0.449, 0.368, 4.18, 0.63);
   panel(glazing(plan), 0, mid, 0.05, width, top - low);
+  if (plan.seed >= 109)
+    for (const s of pair) {
+      const u = (s * half) / 3;
+      block(u, mid, 0.074, 0.034, top - low, 0.053, steel);
+      for (const y of [top - 0.21, low + 0.21]) block(u, y, 0.122, 0.17, 0.23, 0.069, iron);
+    }
+  reveal(k, plan, half, r.id, edge);
   fixtures(k, plan, half, r.id);
 }
 

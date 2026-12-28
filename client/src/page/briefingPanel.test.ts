@@ -297,7 +297,9 @@ test('an Expedition briefing identifies the site, fixed pad, indoor limits and t
     ],
   };
   const route = /Start the relay.*ring until power returns.*Copy the crew roll.*transmat at the entry pad/;
-  assert.match(ordersPanel('expedition', 2, undefined, 12), route, 'the route is available during the survey');
+  const surveying = ordersPanel('expedition', 2, undefined, 12);
+  assert.match(surveying, /Surveying the route/);
+  assert.doesNotMatch(surveying, /relay|freight|crew roll|Last Shift/i, 'the assignment is unknown during the survey');
   for (const own of [12, null]) {
     const order = ordersPanel('expedition', 2, inside, own, undefined, [], { ...dropAt(0), fixed: true });
     assert.match(order, route);
@@ -317,4 +319,27 @@ test('an Expedition briefing identifies the site, fixed pad, indoor limits and t
     ['Landing', 'Fixed'],
     ['Extraction', 'Same pad'],
   ]);
+});
+
+test('indoor orders show the assigned contract at a fixed landing without legacy directions', () => {
+  const inside: BriefMap = {
+    ...map,
+    kind: 'expedition',
+    interior: {
+      name: 'The Ice House',
+      site: 'Space derelict',
+      rooms: 16,
+      sequence: 0,
+      contract: {
+        title: 'Silent Orbit',
+        summary: 'Choose where to send power.',
+        note: 'Powering the pad speeds up extraction.',
+      },
+    },
+    jobs: [{ x: 5, z: 1, task: 'contract', action: 'Power the pad', mode: 'choice', name: 'Circuit box' }],
+  };
+  const html = ordersPanel('expedition', 1, inside, 12);
+  assert.match(html, /Silent Orbit.*Power the pad.*Choice · Circuit box/s);
+  assert.match(html, /Powering the pad speeds up extraction/);
+  assert.doesNotMatch(html, /the crew roll|The Last Shift|data-do="job|Start the relay|Isolate the line/);
 });

@@ -1,6 +1,6 @@
 // A guardian has a single pose in the room. The player's eye never enters its transform.
 import { GuardianBalance } from '../hostiles/guardianBalance.ts';
-import { playback, guardianFlash } from '../hostiles/guardianPlayback.ts';
+import { anticipate, playback, guardianFlash } from '../hostiles/guardianPlayback.ts';
 import { articulatedFrame } from '../hostiles/hostiles.ts';
 import { handPrint, footPrint } from '../hostiles/guardianDigits.ts';
 import { sculpt } from '../hostiles/guardianMesh.ts';
@@ -44,6 +44,7 @@ class Shell implements Model {
     const movement = playback(e, track);
     const key = [
       form,
+      e.strain,
       track.action,
       track.frame,
       e.mask,
@@ -54,17 +55,29 @@ class Shell implements Model {
       movement.lead,
       movement.strideTime,
       movement.action,
+      e.pursuit,
+      e.graft?.x,
+      e.graft?.z,
+      e.volley?.start,
       e.bearing,
     ].join('/');
     if (!this.rig || this.key !== key || (this.balance.moving && e.t !== this.stamp)) {
       this.stamp = e.t;
       this.rig = sculpt(
         this.mesh,
-        { ...track, ...movement, adjust: (m) => this.balance.apply(e, m) },
+        {
+          ...track,
+          ...movement,
+          adjust: (m) => {
+            anticipate(e, m);
+            this.balance.apply(e, m);
+          },
+        },
         form,
         e.mask,
         phase,
         movement.travel,
+        e.strain,
       );
       this.stream.revision++;
       this.key = key;

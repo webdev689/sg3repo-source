@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type CargoGrid, type CargoMove, type CargoOrder, salvage } from './cargo.ts';
+import { findsAt } from './missionPay.ts';
 import { packSize } from './crew/storage.ts';
 import { flightCargo } from './crew/flightCargo.ts';
 import { cargoCommand, fieldValue, recoveredStock } from './fieldCargo.ts';
@@ -90,4 +91,27 @@ test('malformed field actions never turn into a dismantle or change the placemen
   assert.equal(encode({ ...item, action: 'move', to: 'pack', x: 0, y: 2, turned: 2 }), null);
   assert.equal(encode(item), null);
   assert.notEqual(encode({ ...item, action: 'dismantle' }), null);
+});
+
+test('four seats have distinct loose cargo and the vault and hidden tray stock on every difficulty', () => {
+  const crew = [0, 1, 2, 3].map((seat) => ({ seat, person, faction: 'Dorset' as const }));
+  for (let level = 0; level < 5; level++) {
+    const { lots, supplies } = flightCargo(crew, 71, level);
+    assert.equal(lots.length, 4);
+    const serials = new Set<string>();
+    for (const [seat, stock] of lots.entries()) {
+      assert.equal(stock.alloy.length, findsAt(level).alloy);
+      assert.equal(stock.shards.length, 1);
+      for (const item of [...stock.alloy, ...stock.shards, ...stock.weapon].flat()) {
+        assert.ok(item.id.startsWith('field-l' + seat + '-'));
+        assert.ok(!serials.has(item.id));
+        serials.add(item.id);
+      }
+    }
+    for (const key of ['coil', 'lens', 'prism', 'regulator', 'highGrade', 'archive', 'relic']) {
+      const blanks = supplies.filter((item) => item.kind === key);
+      assert.equal(blanks.length, 1);
+      assert.deepEqual(blanks[0]!.yield, [0, 0, 0]);
+    }
+  }
 });

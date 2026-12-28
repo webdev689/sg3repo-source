@@ -1,3 +1,5 @@
+import type { EvidenceBook } from './evidenceBook.ts';
+import { evidenceContents } from './evidenceCard.ts';
 import { portableItems } from './itemInspection.ts';
 import { inspect, itemInspector } from './inspect.ts';
 import { reading, fill } from './settingsPanel.ts';
@@ -212,11 +214,51 @@ function wireWardrobe(root: HTMLElement, look: Look, dress?: Dress) {
   return undress;
 }
 
-export function wireCommander(root: HTMLElement, look?: Look, book?: BannerBook, titles?: TitleList, dress?: Dress) {
+export function wireCommander(
+  root: HTMLElement,
+  look?: Look,
+  book?: BannerBook,
+  titles?: TitleList,
+  dress?: Dress,
+  archive?: EvidenceBook,
+) {
   wireBanners(root, book);
   wireSlots(root, look ? wireWardrobe(root, look, dress) : blank, titles);
   if (root.querySelector('#ccOpen')) inspect(root, '#cc', '.ccProfile .pHead');
   if (root.querySelector('#ccLogOpen')) inspect(root, '#ccLog', '.ccLatest');
+  if (archive && root.querySelector('#evOpen')) wireEvidence(root, archive);
+}
+
+export function wireEvidence(root: HTMLElement, archive: EvidenceBook) {
+  const card = inspect(root, '#ev');
+  const body = card.querySelector<HTMLElement>('.evBody')!;
+  const choosePage = (action: string) => {
+    archive.turn(action);
+    body.innerHTML = evidenceContents(archive);
+    const selected = action.startsWith('entry-');
+    const focus = selected ? 'browse' : action;
+    const button = body.querySelector<HTMLButtonElement>('[data-ev="' + focus + '"]:enabled');
+    const current = body.querySelector<HTMLButtonElement>('[aria-current="true"]');
+    if (selected || action === 'browse') card.scrollTop = 0;
+    if (action === 'browse' && current) {
+      const list = current.closest<HTMLElement>('.evIndex')!;
+      current.focus({ preventScroll: true });
+      list.scrollTop = current.offsetTop - (list.clientHeight - current.clientHeight) / 2;
+      return;
+    }
+    button?.focus({ preventScroll: true });
+  };
+  body.onclick = (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('[data-ev]');
+    const action = button?.dataset['ev'];
+    if (action && !button?.disabled) choosePage(action);
+  };
+  card.addEventListener('keydown', (event) => {
+    if (archive.browsing || archive.list.length < 2 || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    if (!event.repeat) choosePage(event.key === 'ArrowLeft' ? 'previous' : 'next');
+  });
 }
 
 export function wireWeapon(root: HTMLElement) {

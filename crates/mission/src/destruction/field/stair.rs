@@ -92,6 +92,13 @@ impl Part {
 }
 
 impl Field {
+    /// A piston stays in the same spatial bins throughout its stroke. Only its height changes.
+    pub(crate) fn move_hoist(&mut self, id: usize, y: f64) {
+        if self.parts[id].centre[1] != y {
+            alloc::sync::Arc::make_mut(&mut self.parts)[id].centre[1] = y;
+        }
+    }
+
     pub(crate) fn stairs(&self) -> impl Iterator<Item = ([f64; 3], [f64; 3], f64)> + '_ {
         self.flights.iter().map(|&id| self.parts[usize::from(id)]).filter(|part| part.state.hp > 0).map(Part::ends)
     }

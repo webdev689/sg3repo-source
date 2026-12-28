@@ -2,8 +2,20 @@
 // attached fixtures use this list. The mission still draws all actors, even on the other side of a door.
 import type { ExpeditionState } from '../../rules/operation.ts';
 import type { Camera } from '../render/g.ts';
+import { basis, inView, modelPlanes, zoom } from '../render/geometry.ts';
+import { elevation } from './shiftStrata.ts';
+import { wells } from './shiftLookthrough.ts';
 import { unsealed } from './expeditionPath.ts';
-import { opening, wall, type ExpeditionPlan, type Hall, type Room } from './expeditionPlan.ts';
+import {
+  deck,
+  gateHeight,
+  opening,
+  wall,
+  type Door,
+  type ExpeditionPlan,
+  type Hall,
+  type Room,
+} from './expeditionPlan.ts';
 
 interface Angle {
   middle: number;
@@ -35,11 +47,30 @@ function end(h: Hall, r: Room) {
   return h.alongX ? (Math.sign(r.x - h.x) * h.w) / 2 : (Math.sign(r.z - h.z) * h.d) / 2;
 }
 
-export function sightlines(cam: Camera, plan: ExpeditionPlan, state: ExpeditionState) {
+export function sightlines(
+  cam: Camera,
+  plan: ExpeditionPlan,
+  state: ExpeditionState,
+  viewport?: readonly [number, number],
+  closing?: Door,
+) {
+  // A cold room behind the eye can cost several texture uploads before any
+  // piece reaches the renderer. Reject a branch only if even its entire near
+  // doorway, with the collar and a two-metre margin, misses the real camera.
+  const planes =
+    viewport && viewport[0] > 0 && viewport[1] > 0 ? modelPlanes(cam, basis(cam), ...zoom(...viewport)) : undefined;
+  const radius = Math.hypot(opening / 2 + collar, gateHeight / 2) + 2;
+  const inSight = (h: Hall, d: number) => {
+    if (!planes) return true;
+    const x = h.x + (h.alongX ? d : 0),
+      z = h.z + (h.alongX ? 0 : d);
+    return inView(planes, x, deck + elevation(plan, z) + gateHeight / 2, z, radius);
+  };
   const rooms = new Set<number>(),
     halls = new Set<number>(),
     warmRooms = new Set<number>();
   const { rooms: all, halls: links } = plan;
+  const windows = wells(plan);
   const reach = (s: Room | Hall) =>
     Math.hypot(Math.max(0, Math.abs(cam.x - s.x) - s.w / 2), Math.max(0, Math.abs(cam.z - s.z) - s.d / 2));
   const far = (cam.atmosphere?.visibility ?? 52) + 2;
@@ -47,7 +78,7 @@ export function sightlines(cam: Camera, plan: ExpeditionPlan, state: ExpeditionS
   const path = new Set<number>();
   const open = (hall: Hall) => {
     const door = plan.doors.find((d) => d.x === hall.x && d.z === hall.z);
-    return !door || unsealed(door, state);
+    return !door || door === closing || unsealed(door, state);
   };
   // A partner can lift a seal while we approach. Prepare only the nearest chamber behind a visible
   // lock, without submitting it, walking its exits, or bringing its effects to life.
@@ -69,6 +100,7 @@ export function sightlines(cam: Camera, plan: ExpeditionPlan, state: ExpeditionS
       const next = all[h.a === r.id ? h.b : h.a]!;
       if (path.has(next.id)) continue;
       const d = end(h, r);
+      if (!inSight(h, d)) continue;
       const inner = narrow(cam, h, d, angle);
       if (!inner) continue;
       halls.add(id);
@@ -78,6 +110,18 @@ export function sightlines(cam: Camera, plan: ExpeditionPlan, state: ExpeditionS
       }
       const outer = narrow(cam, h, -d, inner);
       if (outer) visit(next, outer, h);
+    }
+    // Carry the sight cone through the two panes just as at a doorway.
+    // The well is never added to the set of walkable halls.
+    for (const well of windows) {
+      if (r.id !== well.a && r.id !== well.b) continue;
+      const next = all[r.id === well.a ? well.b : well.a]!;
+      const d = end(well, r);
+      if (!path.has(next.id) && inSight(well, d)) {
+        const inner = narrow(cam, well, d, angle);
+        const outer = inner && narrow(cam, well, -d, inner);
+        if (outer) visit(next, outer);
+      }
     }
     path.delete(r.id);
   }

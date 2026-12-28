@@ -1,8 +1,6 @@
-// The Hollow Orbit's world renderer over WebGPU, drawing what ChatGPT's `src/render.js` draws, the way it draws it:
-// shapes built on the CPU between `begin` and `end`, cached batches built once and drawn on each frame that names
-// them. `end` draws all that is solid, nothing of it covered by the sky, which comes after; then what blends with
-// what is behind it: every batch's sprites and contact marks, vehicles' glass, and last the glows, added without depth
-// writes. Uniforms are written once, at `end`, so the last `light` of a frame lights all of it, as the reference's do.
+// Field batches are immutable. A frame resubmits visible batches, then draws the sky,
+// sprites and glows in depth order. The last light in a frame applies to every batch.
+import { fillPicture, orbitGlass } from './orbitGlass.ts';
 import { actorDepth, actorSampler } from '../../gpu/actorShadow.ts';
 import { castPipeline, CONTACT_BLEND, shadowLayout } from '../../gpu/missionShadow.ts';
 import { BUFFER_USAGE, SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
@@ -100,6 +98,7 @@ export async function renderer(
   target: () => GPUTexture,
   stamps = unstamped,
   outdoorStudy = false,
+  atlas?: Promise<GPUTexture>,
 ): Promise<FieldG> {
   const { format } = target();
   const module = outdoorStudy
@@ -114,14 +113,16 @@ export async function renderer(
     ],
   });
   // Group 2 holds what shades the world: the fixed sun over an outdoor study, the moving bodies everywhere else.
-  const sunlight = outdoorStudy ? await fieldShadows(device, frameLayout, pictureLayout, VERTEX, stamps) : undefined;
+  const [sunlight, orbit] = await Promise.all([
+    outdoorStudy ? fieldShadows(device, frameLayout, pictureLayout, VERTEX, stamps) : undefined,
+    atlas && orbitGlass(device, atlas),
+  ]);
   const receivers = sunlight?.layout ?? shadowLayout(device);
   // Group 3, in a mission alone, is what the strikes do to the ground.
   const strikes = outdoorStudy ? await strikeLayer(device, format, DEPTH, frameLayout, stamps) : undefined;
   const layout = device.createPipelineLayout({
     bindGroupLayouts: [frameLayout, pictureLayout, receivers, ...(strikes ? [strikes.layout] : [])],
   });
-  // The sky and the glow test depth but never write it.
   const vertex = (mode: 4 | 6 | Mode): GPUVertexState => {
     if (mode === 4) return { module, entryPoint: 'sky_corner' };
     if (mode === 6) return { module, entryPoint: 'model_vertex', buffers: [VERTEX, POSE], constants: { mode } };
@@ -207,8 +208,6 @@ export async function renderer(
   // Draws with no picture still need one bound: they never read it.
   const blank = shown(1, 1).group;
 
-  // A picture's texture is let go once it is undrawn for a while, not to the collector, which never sees the GPU's
-  // memory: a cache that drops a picture for a new one (the Bulwark's cels) would keep every texture it made.
   // The last level of the plant sheet is one texel per cell. Never average separate species together.
   const beds = new WeakSet<Picture>();
   const textures = new Map<Picture, Shown & { drawn: number }>(),
@@ -238,9 +237,9 @@ export async function renderer(
         textures.set(c, tx);
       }
       if (!sent(device.queue, c, tx.texture)) {
-        const onto = { texture: tx.texture, premultipliedAlpha: true };
-        device.queue.copyExternalImageToTexture({ source: c }, onto, [c.width, c.height]);
-        mipmaps((copies ??= device.createCommandEncoder()), tx.texture);
+        copies ??= device.createCommandEncoder();
+        fillPicture(device.queue, c, tx.texture, copies, orbit);
+        mipmaps(copies, tx.texture);
       }
       marked.delete(c);
     }
@@ -300,6 +299,7 @@ export async function renderer(
       uniforms[AT.flashRange] = 0;
       uniforms[AT.skyTime] = c.skyTime || 0;
       uniforms[AT.steadyLeaves] = Number(!!c.steadyLeaves);
+      uniforms.fill(0, AT.bayA);
       uniforms[AT.gallery] = c.gallery ? 1 : 0;
       if (sunlight) uniforms.set(lightWindow(c), AT.sunX);
       m = basis(c);
@@ -459,6 +459,7 @@ export async function renderer(
       }
     },
     glow: (...shape) => glow(b.glow, m, ...shape),
+    aperture: (slot, data) => uniforms.set(data, slot ? AT.bayB : AT.bayA),
     overhead: (ships) => void (aloft = ships),
     end() {
       uniforms.set(g.cam.vault || [-1, 0, 0], AT.vault);

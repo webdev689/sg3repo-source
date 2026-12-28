@@ -35,7 +35,7 @@ impl Gait {
 
     /// Native rig units. Depth runs towards the face and the positive lateral axis is the
     /// shoulder on the right when looking at a guardian facing +Z.
-    pub(super) fn place(self, foe: &Enemy, x: f64, z: f64) -> [f64; 2] {
+    pub(in crate::foes) fn place(self, foe: &Enemy, x: f64, z: f64) -> [f64; 2] {
         let (sin, cos) = (libm::sin(self.bearing), libm::cos(self.bearing));
         [foe.x + (x * cos + z * sin) * UNIT, foe.z + (z * cos - x * sin) * UNIT]
     }

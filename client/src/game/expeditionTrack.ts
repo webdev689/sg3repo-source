@@ -16,6 +16,8 @@ export class ExpeditionTrack {
     this.last = run;
     const now = run.expedition;
     const was = last?.expedition;
+    const mode = now?.outcome ? undefined : now?.acoustics;
+    if (mode !== (was?.outcome ? undefined : was?.acoustics)) send({ kind: 'reflections', mode: mode ?? null });
     const says = (voice: string, place?: Place) => {
       if (place) open();
       const spot: readonly [number, number] | undefined = place && [place.x, place.z];
@@ -34,7 +36,8 @@ export class ExpeditionTrack {
       says('wave', warning);
     if (charge !== null && was.charge === null) says('job.start');
     if (powered && !was.powered) says('job.done');
-    if (recovered && !was.recovered) says('job.all');
+    if (now.exit.phase !== 'locked' && was.exit.phase === 'locked') says('job.all');
+    else if (recovered && !was.recovered) says('job.step');
     if ((shortcut && !was.shortcut) || (opened && !was.opened)) says('job.step');
     const { phase } = now.exit;
     if (phase === 'arriving' && was.exit.phase === 'ready') {

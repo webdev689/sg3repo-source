@@ -1,8 +1,9 @@
 // The wrist map's plan of a mission's own ground: what stands on it now, with a held place's gates or an open mission's
 // camps and jobs, and the way out.
+import { discovered, serviceEnds, serviceWall } from '../operations/shiftService.ts';
 import { boundsOf } from '../operations/expeditionGround.ts';
 import { unsealed } from '../operations/expeditionPath.ts';
-import type { ExpeditionPlan } from '../operations/expeditionPlan.ts';
+import { wall, type ExpeditionPlan } from '../operations/expeditionPlan.ts';
 import { tier } from '../operations/shiftStrata.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { fieldLabels } from './fieldLabels.ts';
@@ -18,7 +19,7 @@ import { ctx, field, near, prefs, run } from './frame.ts';
 import type { view } from './shipPlan.ts';
 import { squadTint } from './squadHud.ts';
 import { lifted, tasksLeft } from './sortieTasks.ts';
-import { marker, muted } from './watchInk.ts';
+import { amber, marker, muted, night } from './watchInk.ts';
 
 type Project = ReturnType<typeof view>;
 
@@ -380,13 +381,13 @@ export function uphill(x: number, y: number, south: boolean) {
 
 function strataPlan(plan: ExpeditionPlan, { across, down, scale }: Project) {
   const current = tier(plan, run.p.z);
-  for (const parts of [plan.rooms, plan.halls])
+  for (const parts of [plan.rooms, plan.halls.filter((h) => discovered(h, run.p))])
     for (const { x, z, w, d } of parts) {
       const ink = tier(plan, z) === current ? '#10394a' : '#0d2333';
       rect(across(x - w / 2), down(z - d / 2), w * scale, d * scale, ink);
     }
   for (const hall of plan.halls) {
-    if (hall.alongX) continue;
+    if (hall.alongX || !discovered(hall)) continue;
     for (let i = 0; i < plan.rises.length; i += 2) {
       const south = plan.rises[i]!,
         north = plan.rises[i + 1]!;
@@ -396,6 +397,50 @@ function strataPlan(plan: ExpeditionPlan, { across, down, scale }: Project) {
       uphill(x - 6, down((south + north) / 2), plan.descending);
     }
   }
+}
+
+// The shell outlines are already on the glass. Recess the piers to distinguish them from
+// loose cover, and use the same ascending order and amber finish as the hoists in the room.
+function workFaces(plan: ExpeditionPlan, { across, down, scale, gutter }: Project) {
+  ctx.save();
+  const alpha = ctx.globalAlpha;
+  for (const room of plan.rooms) {
+    if (!room.form && !room.crossing) continue;
+    if (
+      across(room.x + room.w / 2) < 60 + gutter ||
+      across(room.x - room.w / 2) > 466 ||
+      down(room.z + room.d / 2) < 74 ||
+      down(room.z - room.d / 2) > 296
+    )
+      continue;
+    for (const c of room.cover) {
+      if (!c.pier) continue;
+      const x = across(c.x - c.w / 2),
+        y = down(c.z - c.d / 2);
+      rect(x, y, c.w * scale, c.d * scale, c.h === room.h ? night : '#0d2333');
+      ctx.strokeStyle = c.h === room.h ? '#3b9da9' : muted;
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(x, y, c.w * scale, c.d * scale);
+    }
+    if (!room.crossing) continue;
+    const { pads } = room.crossing;
+    const top = pads.at(-1)!;
+    for (const [index, pad] of pads.entries()) {
+      const x = across(pad.x),
+        y = down(pad.z);
+      const w = pad.w * scale,
+        d = pad.d * scale;
+      const numbered = w >= 10;
+      ctx.globalAlpha = alpha * (0.4 + (0.6 * pad.h) / top.h);
+      rect(x - w / 2, y - d / 2, w, d, numbered && pad !== top ? night : amber);
+      ctx.strokeStyle = amber;
+      ctx.lineWidth = numbered ? 1 : 0.55;
+      ctx.strokeRect(x - w / 2, y - d / 2, w, d);
+      ctx.globalAlpha = alpha;
+      if (numbered) text(String(index + 1), x, y + 3, 9, pad === top ? night : amber, 'center');
+    }
+  }
+  ctx.restore();
 }
 
 /** The rest of the squad: which way each faces, or a cross where one is down. */
@@ -448,11 +493,12 @@ export function fieldPlan(project: Project, landing?: Landing) {
   ctx.lineWidth = 0.8;
   // The picture of a whole mission has its buildings already.
   const near = !chart || scale > 1 ? field.solids : [];
+  const concealed = field.shift?.halls.find((h) => !discovered(h));
   const flights: number[] = [];
   for (const [i, part] of near.entries()) {
     const { x, z, w, d, yaw, kind } = part;
     // A bridge is on the picture already, as the road it carries.
-    if (kind === 'deck') continue;
+    if (kind === 'deck' || (concealed && serviceWall(concealed, part))) continue;
     const [u, v] = [across(x), down(z)],
       far = (Math.hypot(w, d) / 2) * scale;
     if (
@@ -479,6 +525,15 @@ export function fieldPlan(project: Project, landing?: Landing) {
       for (const n of [-1, 0, 1]) rect(-w * scale * 0.4, (n * d * scale) / 4 - 0.5, w * scale * 0.8, 1, ice);
     }
     ctx.restore();
+  }
+  if (concealed) {
+    ctx.strokeStyle = '#3b9da9';
+    for (const end of serviceEnds(concealed, wall)) {
+      const u = across(end.x),
+        v = down(end.z);
+      rect(u, v, end.width * scale, end.depth * scale, '#1c5264');
+      ctx.strokeRect(u, v, end.width * scale, end.depth * scale);
+    }
   }
   // Flights are stacked. Draw one well with an arrow at each usable end, even on the top floor.
   if (landing && flights.length) {
@@ -507,6 +562,7 @@ export function fieldPlan(project: Project, landing?: Landing) {
     }
     ctx.restore();
   }
+  if (field.shift) workFaces(field.shift, project);
   if (field.shift && run.expedition) {
     scanned(project);
     for (const door of field.shift.doors) {

@@ -3,20 +3,18 @@ import { test } from 'node:test';
 import { OrbitDialogue } from '../mission/dialogue.ts';
 import { ShiftLog } from '../mission/operations/expeditionLog.ts';
 import { planExpedition } from '../mission/operations/expeditionPlan.ts';
-import { calls } from '../mission/operations/shiftRadio.ts';
+import { calls, excerptOf } from '../mission/operations/shiftRadio.ts';
 import { blurbPlan } from '../platform/blurbPlan.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type { ExpeditionState } from '../rules/operation.ts';
 import { SpeechTrack } from './speechTrack.ts';
 
-for (const [seed, name] of [
-  [1, 'S. Orr'],
-  [2, 'M. Saye'],
-  [3, 'B. Ren'],
-] as const) {
-  test(name + ' speaks once on the recorder between dispatch calls, with no voice on the terminal', () => {
-    const plan = planExpedition(seed, 2);
+const voices = { wreck: 'S. Orr', cave: 'M. Saye', derelict: 'B. Ren' };
+for (let seed = 1; seed <= 27; seed++) {
+  const plan = planExpedition(seed, 2);
+  const name = voices[plan.site];
+  test(plan.district + ' ' + seed + ' plays only calls and one recording', () => {
     const log = new ShiftLog(),
       dialogue = new OrbitDialogue();
     const sent: Extract<ScoreCommand, { kind: 'blurb' }>[] = [];
@@ -82,7 +80,7 @@ for (const [seed, name] of [
         ['Dispatch', 'radio'],
       ],
     );
-    const site = calls[plan.site];
+    const site = calls[plan.district][excerptOf(seed)];
     for (const [i, [seconds, who, text]] of [site.entry, site.opened, site.opened, site.leaving].entries()) {
       const line = spoken[i]!;
       assert.equal(line.speaker, who);
@@ -94,3 +92,25 @@ for (const [seed, name] of [
     assert.equal(sent.at(-1)?.line, null);
   });
 }
+
+test('each account can play on all four orders without changing the first eighteen surveys', () => {
+  const sets = new Map<string, Set<number>>();
+  const lines = new Set<string>();
+  for (let seed = 1; seed <= 108; seed++) {
+    const plan = planExpedition(seed, seed % 5);
+    const copy = excerptOf(seed);
+    const key = plan.district + '/' + copy;
+    const orders = sets.get(key) ?? new Set<number>();
+    orders.add(Math.floor((seed - 1) / 9) % 4);
+    sets.set(key, orders);
+    if (seed <= 18) assert.equal(copy, seed <= 9 ? 'a' : 'b');
+    assert.equal(excerptOf(seed + 108), copy);
+    for (const [seconds, , text] of Object.values(calls[plan.district][copy])) {
+      assert.ok(seconds >= 4.8 && text.split(/\s+/).length <= 14, text);
+      lines.add(text);
+    }
+  }
+  assert.equal(sets.size, 27);
+  assert.equal(lines.size, 81);
+  for (const [key, orders] of sets) assert.equal(orders.size, 4, key);
+});

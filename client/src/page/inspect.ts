@@ -37,7 +37,7 @@ export function inspect(root: HTMLElement, prefix: string, surfaces?: string, fo
       dialog.close();
   });
   dialog.addEventListener('keydown', (event) => {
-    if (prefix === '#so' && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+    if ((prefix === '#so' || prefix === '#ev') && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
       const controls = Array.from(dialog.querySelectorAll<HTMLButtonElement>(REACHED));
       const index = controls.indexOf(event.target as HTMLButtonElement);

@@ -196,6 +196,7 @@ impl Run {
         let size = Kind::Bulwark.size();
         let yaw = foe.down_yaw.unwrap_or(f64::NAN);
         if crossed(RUPTURE) {
+            self.release_pack(foe);
             // The exact rupture frame, even if this tick crossed several cels.
             let (action, _) = bulwark_pose(foe, self.t);
             let [x, y, z] = self.organ(foe, 2, points_at(action, RUPTURE, foe.mask)[2], yaw);

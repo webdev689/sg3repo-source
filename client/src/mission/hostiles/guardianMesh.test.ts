@@ -96,3 +96,36 @@ test('the four articulated bodies stay finite inside the culling volume from bre
   }
   assert.equal(fingerprints.size, 4);
 });
+
+test('the three strains add distinct moving silhouettes while leaving every aimed node intact', () => {
+  const pen = new Sculpt();
+  for (const form of forms) {
+    const sizes = new Set<number>();
+    for (const [action, time, mask] of [
+      ['idle', 0, 0],
+      ['attack', 9 / 24, 2],
+      ['deathR', 1, 3],
+    ] as const) {
+      const frame = { action, time, sites };
+      const original = sculpt(pen, frame, form, mask, 3, 0);
+      const base = pen.vertices().length;
+      for (const strain of ['cinder', 'crystal', 'hollow'] as const) {
+        const rig = sculpt(pen, frame, form, mask, 3, 0, strain);
+        assert.deepEqual([rig.left, rig.right, rig.core], [original.left, original.right, original.core]);
+        const extra = pen.vertices().subarray(base);
+        assert.ok(extra.length > 0 && extra.length % 24 === 0);
+        sizes.add(extra.length);
+        for (let i = 0; i < extra.length; i += 8) {
+          if (!(
+            Math.abs(extra[i]!) <= 160 &&
+            extra[i + 1]! >= 0 &&
+            extra[i + 1]! <= 210 &&
+            Math.abs(extra[i + 2]!) <= 160
+          ))
+            assert.fail(form + ' ' + strain + ' overran the host volume');
+        }
+      }
+    }
+    assert.equal(sizes.size, 3);
+  }
+});

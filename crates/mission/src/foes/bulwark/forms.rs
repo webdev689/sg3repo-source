@@ -3,13 +3,14 @@
 use super::super::{BULWARK_ADVANCE, BULWARK_WOUND_GAIN, PULSE, RUSH, SCISSORS};
 use super::{REACH, distance};
 use crate::foes::area_dist;
+use crate::foes::spoor::Strain;
 use crate::maths::{hypot, min};
 use crate::parts::{Enemy, Spot};
 use crate::run::Run;
 use alloc::vec::Vec;
 
 pub(super) const RAVAGER: u8 = 1;
-const AMALGATION: u8 = 2;
+pub(super) const AMALGATION: u8 = 2;
 pub(super) const TYRANT: u8 = 3;
 
 fn wounds(foe: &Enemy) -> u32 {
@@ -177,6 +178,22 @@ impl Aim<'_> {
                     let long = stage == 2 || stage == 1 && side == hand(self.foe);
                     self.arm(elbow, reach * if long { 6. } else { 3.8 }, -side * 0.75);
                 }
+                // The old wound closes one side of the next rake. The line joins
+                // the same lock as every other arm and must leave a way out.
+                if let Some([x, z]) = self.foe.spoor.and_then(|trail| trail.graft) {
+                    let old = Spot { x, z };
+                    let span = hypot(&[x - self.here.x, z - self.here.z]);
+                    if (2.8..=14.).contains(&span)
+                        && self.run.guard_reaches(self.foe, [x, z])
+                        && self
+                            .run
+                            .land
+                            .as_ref()
+                            .is_some_and(|land| land.straight([self.here.x, self.here.z], [x, z], 0.15))
+                    {
+                        self.tracks.push([self.here, old]);
+                    }
+                }
                 (SCISSORS, 1.05, 28.)
             }
         }
@@ -241,6 +258,47 @@ impl Aim<'_> {
 }
 
 impl Run {
+    /// On alternating locks a mutation adds a site-specific tell. Commit it on
+    /// the same tick as the ordinary swing and discard the entire addition if it
+    /// removes the last sidestep. The first lane still drives the original rush.
+    pub(super) fn strain_lanes(&self, foe: &mut Enemy, axis: [f64; 2], [x, z]: [f64; 2]) {
+        let Some(strain) = foe.spoor.and_then(|trail| trail.strain) else { return };
+        if foe.round.is_multiple_of(2) {
+            return;
+        }
+        let Some(mut volley) = foe.volley.take() else { return };
+        let here = Spot { x, z };
+        let mut aim = Aim { run: self, foe, axis, here, tracks: volley.tracks };
+        let count = aim.tracks.len();
+        let side = hand(foe);
+        match strain {
+            Strain::Cinder => {
+                // A hooked scorch that curls back past one shoulder.
+                let tip = aim.arm(here, 2.8, side * 3.3);
+                aim.arm(tip, -3.7, side * 1.3);
+            }
+            Strain::Crystal => {
+                // Two facets split forward. Both leave the retreat open.
+                for sign in [-1., 1.] {
+                    aim.arm(here, 4.9, sign * 2.8);
+                }
+            }
+            Strain::Hollow => {
+                // An isolated echo, never an unmarked line between the two.
+                let [dx, dz] = axis;
+                let tip = self.end_lane([x, z], [x - dz * 5.2 * side, z + dx * 5.2 * side]);
+                if hypot(&[tip.x - x, tip.z - z]) >= 4. && self.guard_reaches(foe, [tip.x, tip.z]) {
+                    aim.tracks.push([tip, tip]);
+                }
+            }
+        }
+        if !aim.sidestep(volley.radius) {
+            aim.tracks.truncate(count);
+        }
+        volley.tracks = aim.tracks;
+        foe.volley = Some(volley);
+    }
+
     pub(super) fn lock_guardian(&mut self, foe: &mut Enemy, dist: f64, axis: [f64; 2], target: [f64; 2]) {
         let here = Spot { x: target[0], z: target[1] };
         let mut aim = Aim { run: self, foe, axis, here, tracks: Vec::new() };
@@ -250,6 +308,16 @@ impl Run {
             TYRANT => aim.tyrant(dist),
             _ => return self.lock_bulwark(foe, dist, axis, target, true),
         };
+        if foe.form == TYRANT
+            && foe.spoor.is_some()
+            && phase != PULSE
+            && let Some(target) = self.adjacent_screen(foe, here)
+        {
+            aim.tracks.push([here, target]);
+            if !aim.sidestep(radius) {
+                aim.tracks.pop();
+            }
+        }
         if aim.tracks.is_empty() || phase != PULSE && !aim.sidestep(radius) {
             self.windup(foe, alloc::vec![[here, here]], 0, 0.95, 18.);
         } else {

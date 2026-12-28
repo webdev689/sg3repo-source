@@ -55,7 +55,7 @@ function afresh({ at, kind, level, day, won, cause }: Omit<Planned, 'drop'>): Su
   if (last?.at !== at) last = { at };
   if (kind === 'expedition') {
     const seed = missionSeed(site, day, won);
-    return { kind, level, seed, ground: expeditionGround(province, seed, level) };
+    return { kind, level, seed, ground: expeditionGround(province, seed, level, at) };
   }
   if (kind === 'hold') {
     const region = (last.walled ??= holdRegion(province, site.seed));

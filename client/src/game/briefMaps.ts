@@ -1,17 +1,19 @@
 // The map of the ground a mission is flown on, as its planning shows it, and where on it a squad lands that asks for a
 // point.
+import { contractBrief } from './contractBrief.ts';
 import { arrivals } from '../platform/difficulty.ts';
 import { siteAt, type Planned } from '../../../shared/rooms/rally.ts';
 import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
 import { landsBy } from '../mission/operations/conquestPlan.ts';
+import { serviceChart } from '../mission/operations/shiftService.ts';
 import { boundsOf, interior } from '../mission/operations/expeditionGround.ts';
-import { floors, tier } from '../mission/operations/shiftStrata.ts';
-import { siteNames, siteTypes } from '../mission/operations/expeditionPlan.ts';
+import { floors, locality, tier } from '../mission/operations/shiftStrata.ts';
+import { siteNames, siteTypes, wall } from '../mission/operations/expeditionPlan.ts';
 import { holdWithin } from '../mission/operations/holdGround.ts';
 import type { XZ } from '../mission/operations/land.ts';
 import type { Surveyed } from '../mission/operations/missionAt.ts';
 import { campRadius, dropAt, edge, firstDrop } from '../mission/operations/sortiePlan.ts';
-import type { BriefDrop, BriefMap } from '../platform/briefing.ts';
+import type { BriefDrop, BriefMap, BriefJob } from '../platform/briefing.ts';
 import { letters } from '../platform/postMark.ts';
 import { missionNames } from '../platform/warWords.ts';
 
@@ -76,12 +78,30 @@ function holdMap({ ground, level }: Extract<Surveyed, { kind: 'hold' }>): [Mappe
 
 function shiftMap({ ground, level }: Extract<Surveyed, { kind: 'expedition' }>): [Mapped, GroundChart] {
   const { samples, parts, shift } = ground;
-  const chart = groundChart(samples, interior(shift), parts),
+  // Briefing begins with the original survey. Do not stamp the service
+  // trunk, or the two walls beside it, onto the fixed deployment image.
+  const cut = shift.halls.find((h) => h.service);
+  const survey = cut ? { ...shift, halls: shift.halls.filter((h) => h !== cut) } : shift;
+  const chart = groundChart(samples, interior(survey), cut ? serviceChart(cut, parts, wall) : parts),
     { x, z, w, d } = boundsOf(shift);
   const label = ({ x, z }: XZ) => {
     const room = shift.rooms.find((room) => room.x === x && room.z === z)!;
     return `${room.name} · Floor\u00a0${tier(shift, z)}`;
   };
+  // A forecast only. Once deployed every seat reads its orders from the room.
+  const forecast = contractBrief(shift, label);
+  const sequence = forecast ? 0 : Math.floor(Math.max(0, (shift.seed >>> 0) - 1) / 9) % 4;
+  const relay: BriefJob = { ...shift.relay, task: 'relay', name: label(shift.relay) };
+  const roll: BriefJob = { ...shift.roll, task: 'roll', name: label(shift.roll) };
+  const { x: panelX, z: panelZ } = shift.rooms[1]!;
+  const box: BriefJob = {
+    x: panelX,
+    z: panelZ,
+    task: sequence === 1 ? 'feed' : 'circuit',
+    name: label({ x: panelX, z: panelZ }),
+  };
+  const orders: BriefJob[] = sequence === 1 ? [box, roll, relay] : sequence === 2 ? [box, relay, roll] : [relay, roll];
+  if (sequence === 3) orders.push({ ...shift.release, task: 'transmit', name: 'Freight or relay' });
   return [
     {
       kind: 'expedition',
@@ -93,7 +113,9 @@ function shiftMap({ ground, level }: Extract<Surveyed, { kind: 'expedition' }>):
         name: siteNames[shift.site],
         site: siteTypes[shift.site],
         rooms: shift.rooms.length,
-        district: shift.district,
+        district: locality(shift),
+        sequence,
+        ...(forecast && { contract: forecast.contract }),
         floors: floors(shift),
       },
       middle: { x, z },
@@ -103,11 +125,7 @@ function shiftMap({ ground, level }: Extract<Surveyed, { kind: 'expedition' }>):
       camps: [],
       posts: [],
       gates: [],
-      jobs: [
-        { ...shift.relay, task: 'relay', name: label(shift.relay) },
-        { ...shift.roll, task: 'roll', name: label(shift.roll) },
-        { ...shift.box, task: 'recorder', name: label(shift.box) },
-      ],
+      jobs: forecast?.jobs ?? [...orders, { ...shift.box, task: 'recorder', name: label(shift.box) }],
     },
     chart,
   ];

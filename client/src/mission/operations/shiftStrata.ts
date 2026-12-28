@@ -1,5 +1,7 @@
-// Three conditions at each workplace. Shared by the survey, architecture, light and view from the glass.
-import type { Site } from './expeditionPlan.ts';
+// Three surveys at each workplace. The seed determines architecture, heights and records.
+// The landing determines the exterior and the place name shown to the squad.
+import type { Terrain } from './provinces.ts';
+import type { ExpeditionPlan, Site } from './expeditionPlan.ts';
 
 export const districts = {
   wreck: ['Cinder coast', 'White shelf', 'Salt marsh'],
@@ -7,8 +9,25 @@ export const districts = {
   derelict: ['Low orbit', 'Shatter belt', 'Red giant'],
 } as const;
 
+// The original nine district keys also identify recordings in the archive.
+// Keep their order stable when naming the landing site for the briefing and wall plates.
+const landings = {
+  spore: ['Spore flats', 'Reed beds', 'Salt marsh'],
+  frost: ['Ice field', 'White shelf', 'Glacial cut'],
+  cinder: ['Cinder coast', 'Slag ridge', 'Ash basin'],
+  ocean: ['Outer shoal', 'Sea cliffs', 'Tidal flats'],
+  desert: ['Dry lake', 'High mesa', 'Salt pan'],
+  crystal: ['Shard field', 'Glass ridge', 'Quartz pit'],
+  storm: ['Wind farm', 'Storm front', 'Breakwater'],
+} as const satisfies Record<Terrain, readonly [string, string, string]>;
+
+export function locality({ site, province, variant, district }: ExpeditionPlan) {
+  if (site === 'wreck') return landings[province.terrain][variant]!;
+  return site === 'derelict' && variant === 2 ? 'Orbital yard' : district;
+}
+
 export interface Strata {
-  district: string;
+  district: (typeof districts)[Site][number];
   variant: number;
   rises: number[];
   descending: boolean;

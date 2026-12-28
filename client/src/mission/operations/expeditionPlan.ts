@@ -1,4 +1,12 @@
 // The interior plan is the only source of geometry for art, navigation, the wrist and mission orders.
+import { contractOf } from './shiftContract.ts';
+import { extension, greatHall, type Landmark } from './shiftWings.ts';
+import { dryDock, serviceCut } from './shiftService.ts';
+import { expose } from './shiftPerimeter.ts';
+import { provinces, type Province } from './provinces.ts';
+import { diversifyCircuits } from './shiftCircuits.ts';
+import { refit, type Form } from './shiftRooms.ts';
+import { installCrossing, type Crossing } from './shiftCrossing.ts';
 import { strata, type Strata } from './shiftStrata.ts';
 import type { XZ } from './land.ts';
 import type { Find } from '../../../../shared/missionPay.ts';
@@ -24,6 +32,7 @@ export type Role =
   | 'chapel';
 export type Side = 'N' | 'E' | 'S' | 'W';
 export interface Cover extends XZ {
+  pier?: boolean;
   w: number;
   d: number;
   h: number;
@@ -38,6 +47,9 @@ export interface Room extends XZ {
   h: number;
   opens: Side[];
   cover: Cover[];
+  crossing?: Crossing;
+  form?: Form;
+  landmark?: Landmark;
 }
 export interface Hall extends XZ {
   a: number;
@@ -46,12 +58,16 @@ export interface Hall extends XZ {
   d: number;
   h: number;
   alongX: boolean;
+  exterior?: 1 | -1;
+  service?: boolean;
 }
 export interface Door extends XZ {
   acrossX: boolean;
   kind: 'relay' | 'roll' | 'release';
 }
 export interface ExpeditionPlan extends Strata {
+  readonly province: Province;
+  readonly at: string;
   seed: number;
   site: Site;
   level: number;
@@ -137,13 +153,17 @@ const shapes: Record<Cover['kind'], [number, number, number]> = {
   rack: [3.2, 1.5, 2.7],
 };
 
-function furnish(room: Room, site: Site, r: () => number) {
+function furnish(room: Room, site: Site, r: () => number, seed: number) {
   const { role, x, z, w, d, h } = room;
   const turn = Math.floor(r() * 4);
   contents[role].forEach((item, i) => {
     const corner = (i + turn) % 4;
     const kind = site === 'cave' && (item === 'pillar' || (i === 2 && r() < 0.65)) ? 'rock' : item;
-    const [a, b, tall] = shapes[kind],
+    // The recorder's old blast bank becomes an inner partition on the new charts.
+    // Keep the four-metre axial lanes, the rib behind it and the original random
+    // draw count. Its entire silhouette belongs to one destructible field part.
+    const partition = seed >= 109 && role === 'box' && kind === 'bank';
+    const [a, b, tall] = partition ? ([7.75, 1.3, 4.85] as const) : shapes[kind],
       along = role === 'ward' || role === 'berths' || r() < 0.5;
     const width = along ? a : b,
       depth = along ? b : a;
@@ -154,18 +174,18 @@ function furnish(room: Room, site: Site, r: () => number) {
   });
 }
 
-type Grid = [x: number, z: number];
-interface Cell {
+export type Grid = [x: number, z: number];
+export interface Cell {
   at: Grid;
   stationName?: string;
   role: Role;
 }
-type Join = [a: Cell, b: Cell, gate?: Door['kind']];
+export type Join = [a: Cell, b: Cell, gate?: Door['kind']];
 
 // Start with two paths to power. The relay is on the far corner of a working circuit.
 // After the seal comes a second circuit through the freight return. Only a deliberate
 // detour beyond the registry can reach the incident recorder. No unmotivated dead ends.
-function layout(site: Site, r: () => number, extended: boolean, pattern: number) {
+function layout(site: Site, r: () => number, extended: boolean, pattern: number, deep: boolean) {
   const cells: Cell[] = [],
     joins: Join[] = [];
   const add = (x: number, z: number, role: Role) => {
@@ -183,7 +203,7 @@ function layout(site: Site, r: () => number, extended: boolean, pattern: number)
     return pool[Math.floor(r() * pool.length)]!;
   };
   const port = 1 + Number(r() < (site === 'wreck' ? 0.75 : 0.36));
-  const top = 2 + Number(r() < (site === 'cave' ? 0.8 : 0.58));
+  const top = 2 + Number(r() < (site === 'cave' ? 0.8 : 0.58) || deep);
   const starboard = 1 + Number(r() < (site === 'derelict' ? 0.75 : 0.5));
   const start = add(0, 0, 'arrival');
   const fork = pass(start, add(0, -1, pick('mess', 'berths', 'gallery')));
@@ -297,16 +317,24 @@ function layout(site: Site, r: () => number, extended: boolean, pattern: number)
   return { cells, joins, top };
 }
 
-export function planExpedition(seed: number, level: number): ExpeditionPlan {
+export function planExpedition(
+  seed: number,
+  level: number,
+  province: Province = provinces[seed % provinces.length]!,
+  at = '',
+): ExpeditionPlan {
   const site = sites[seed % 3]!;
   // The original survey of each site is retained. The next two surveys open its service passages.
   const extended = seed > 0 && (seed - 1) % 9 >= 3;
   const geology = random(seed ^ 0x4e8bb);
   const pattern = seed < 4 ? 0 : Math.floor(geology() * 4);
-  const { cells, joins, top } = layout(site, random(seed ^ 0x782be), extended, pattern);
+  const contract = contractOf(seed);
+  const { cells, joins, top } = layout(site, random(seed ^ 0x782be), extended, pattern, contract === 8);
+  extension(contract, cells, joins);
+  diversifyCircuits(seed, site, cells, joins);
   const first = top === 2 ? 3 : 5;
   const choices = top === 2 ? 3 : 7;
-  const pick = seed < 4 ? first : 1 + Math.floor(geology() * choices);
+  const pick = contract === 8 ? 7 : seed < 4 ? first : 1 + Math.floor(geology() * choices);
   const r = random(seed ^ 0xc144),
     mirror = r() < 0.5 ? -1 : 1;
   const spacing = () => 36 + 2 * Math.floor(4 * r());
@@ -320,7 +348,9 @@ export function planExpedition(seed: number, level: number): ExpeditionPlan {
         p.set(sign * i, p.get(sign * (i - 1))! + sign * gap);
       }
     }
-    return (at: number) => p.get(at)! * offset;
+    // Keep the central aisle at positive zero when mirroring. A descent projected
+    // onto the aisle must have the same coordinates as its room and route cache.
+    return (at: number) => (at === 0 ? 0 : p.get(at)! * offset);
   };
   const east = centers(mirror),
     south = centers(1, true);
@@ -349,7 +379,7 @@ export function planExpedition(seed: number, level: number): ExpeditionPlan {
     } else if (role === 'pump' || role === 'turbine') {
       room.h = 14 + levels.variant;
     }
-    furnish(room, site, random(seed ^ Math.imul(72871, id + 3)));
+    furnish(room, site, random(seed ^ Math.imul(72871, id + 3)), seed);
     return room;
   });
   for (const room of rooms) {
@@ -357,16 +387,27 @@ export function planExpedition(seed: number, level: number): ExpeditionPlan {
     if (cells[room.id]!.stationName) continue;
     if (same.length > 1) room.name += ' ' + String.fromCharCode(65 + same.indexOf(room));
   }
+  for (const [one, two] of joins) {
+    const a = rooms[cells.indexOf(one)]!,
+      b = rooms[cells.indexOf(two)]!;
+    const alongX = a.z === b.z;
+    a.opens.push(alongX ? (b.x > a.x ? 'E' : 'W') : b.z > a.z ? 'S' : 'N');
+    b.opens.push(alongX ? (b.x > a.x ? 'W' : 'E') : b.z > a.z ? 'N' : 'S');
+  }
+  installCrossing(seed, rooms, cells, joins);
+  refit(seed, rooms, cells);
+  dryDock(seed, rooms);
+  greatHall(seed, contract, rooms, cells);
+  const cut = serviceCut(seed, rooms, cells, joins);
   const halls: Hall[] = [],
     doors: Door[] = [];
-  for (const [one, two, gate] of joins) {
+  for (const join of joins) {
+    const [one, two, gate] = join;
     const a = rooms[cells.indexOf(one)]!,
       b = rooms[cells.indexOf(two)]!;
     const alongX = a.z === b.z,
       dx = Math.sign(b.x - a.x),
       dz = Math.sign(b.z - a.z);
-    a.opens.push(alongX ? (dx > 0 ? 'E' : 'W') : dz > 0 ? 'S' : 'N');
-    b.opens.push(alongX ? (dx > 0 ? 'W' : 'E') : dz > 0 ? 'N' : 'S');
     const x0 = a.x + (dx * a.w) / 2,
       x1 = b.x - (dx * b.w) / 2,
       z0 = a.z + (dz * a.d) / 2,
@@ -382,6 +423,7 @@ export function planExpedition(seed: number, level: number): ExpeditionPlan {
       d: alongX ? opening : Math.abs(z1 - z0),
       h: gateHeight,
       alongX,
+      ...(join === cut ? { service: true } : {}),
     });
     if (gate) doors.push({ x, z, acrossX: !alongX, kind: gate });
   }
@@ -409,8 +451,10 @@ export function planExpedition(seed: number, level: number): ExpeditionPlan {
   for (const kind of ['alloy', 'shards'] as const)
     for (let i = 0; i < findsAt(level)[kind]; i++) finds.push({ ...places.shift()!, kind, count: pile[kind] });
   finds.push({ kind: 'weapon', count: pile.weapon, x: box.x + 4, z: box.z });
-  return {
+  const plan: ExpeditionPlan = {
     ...levels,
+    province,
+    at,
     seed,
     site,
     level,
@@ -425,4 +469,6 @@ export function planExpedition(seed: number, level: number): ExpeditionPlan {
     release: point('release'),
     finds,
   };
+  expose(plan);
+  return plan;
 }

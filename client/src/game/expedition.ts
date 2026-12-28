@@ -72,6 +72,9 @@ export class Expedition {
   private readonly departure: Departure;
   readonly pads: TransmatPads;
   private readonly parts: Parts;
+  // Only pad departures can add to a commander's book. Keep practice URLs and
+  // catch-up ticks on rejoin from granting discoveries.
+  private owner: { alias: string; slot: number; online: boolean } | null = null;
   /** What the mission paid: yet to come, being read, or in the player's file. */
   private pay: 'due' | 'asked' | 'read' = 'due';
   /** The Company whose room the player hears from elsewhere, empty for their own, null while they hear none, and what
@@ -108,7 +111,12 @@ export class Expedition {
           () => {
             this.pay = 'due';
             this.briefing.unlock();
-            const first = begin(this.route, parts.file()).land(parts.options());
+            const file = parts.file();
+            this.owner =
+              file?.alias && !file.practice && !file.drill && file.intro?.commander !== false
+                ? { alias: file.alias, slot: shell.out.commanders.slot, online: !shell.localCrew }
+                : null;
+            const first = begin(this.route, file).land(parts.options());
             parts.landed(first, first.odds);
           },
           art,
@@ -190,6 +198,7 @@ export class Expedition {
 
   /** Straight down to a mission the page's address asks for. */
   goTo(place: Place, file: unknown, options: MissionOptions) {
+    this.owner = null;
     this.music(place.province);
     const ground = groundOf(place, file);
     const forces = forcesOn(ground);
@@ -222,6 +231,10 @@ export class Expedition {
     const missed = !!mission.play.company && this.parts.squad?.state === 'over' && !this.outcome;
     const next = missed ? undefined : mission.tick(input);
     if (!next) this.returns(missed ? 'The mission ended without you.' : 'Leaving the mission.');
+    if (this.owner && next?.run.expedition && !next.behind) {
+      const page = mission.transcript.drain();
+      if (page) this.parts.platform.menus({ kind: 'evidence', ...this.owner, page });
+    }
     return next;
   }
 
@@ -344,6 +357,7 @@ export class Expedition {
   /** Off any mission and done planning one at once: the campaign starts anew. What was locked in is not dropped here,
    *  as the same commander may only have lost the room (`leaveChart`). */
   stop() {
+    this.owner = null;
     this.music();
     this.route.stop();
     this.departure.stop();

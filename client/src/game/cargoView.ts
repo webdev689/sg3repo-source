@@ -11,7 +11,11 @@ export function cargoView(run: FieldRun): CargoView | undefined {
   if (!state || !mission || run.dead || run.squad?.fall || mission.outcome || run.context !== 'deployment') return;
   const spot = state.index === undefined ? undefined : mission.finds[state.index];
   const label = spot?.container ?? 'Field loot';
-  return { ...state, label: spot?.storey === undefined ? label : label + ' · Floor ' + (spot.storey + 1) };
+  return {
+    ...state,
+    ...(run.expedition && state.source && spot?.searched && run.paper && { paper: run.paper }),
+    label: spot?.storey === undefined ? label : label + ' · Floor ' + (spot.storey + 1),
+  };
 }
 
 export function followCargo(shell: Shell, previous: FieldRun | null) {

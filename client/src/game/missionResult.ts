@@ -84,8 +84,25 @@ export function resultOf(run: Over): Outcome | null {
       ...paidFor(run, over, primary),
     };
   if (run.expedition) {
-    const { powered, opened, shortcut } = run.expedition;
-    return { ...all, expedition: { powered, opened, shortcut } };
+    const { powered, opened, shortcut, recovered, incident, contract } = run.expedition;
+    return {
+      ...all,
+      expedition: {
+        powered,
+        opened,
+        shortcut,
+        ...(contract && {
+          contract: {
+            kind: contract.kind,
+            action: contract.action,
+            survivor: contract.survivor,
+            power: contract.power,
+            depth: contract.depth,
+          },
+        }),
+        ...(incident && { job: incident.job, copied: recovered, circuit: incident.isolated }),
+      },
+    };
   }
   if (hold) return { ...all, machine: Math.ceil((hold.core.hp / hold.core.full) * 100) };
   if (sortie) return { ...all, jobs: jobsOf(sortie) };

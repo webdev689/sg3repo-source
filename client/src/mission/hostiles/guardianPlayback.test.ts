@@ -7,7 +7,7 @@ import { indexAt } from './anim.ts';
 import { GuardianBalance } from './guardianBalance.ts';
 import { footPrint, handPrint } from './guardianDigits.ts';
 import { localNode } from './guardianNodes.ts';
-import { guardianFlash, playback } from './guardianPlayback.ts';
+import { anticipate, guardianFlash, playback } from './guardianPlayback.ts';
 import { pose } from './guardianPose.ts';
 import { sculpt } from './guardianMesh.ts';
 import { Sculpt, type V } from './guardianSculpt.ts';
@@ -161,4 +161,37 @@ test('the terminal flash decays even though the room freezes hurt on death', () 
   assert.equal(guardianFlash({ ...foe, age: 0.08 }, false), 0.48);
   assert.equal(guardianFlash({ ...foe, age: 4.2 }, false), 0);
   assert.equal(guardianFlash({ ...foe, hp: 1, age: 3 }, false), 0.96);
+});
+
+test('expedition tells use four different arm movements and release before impact without moving a socket or foot', () => {
+  const actions = new Set<string>();
+  for (const form of ['bulwark', 'ravager', 'amalgation', 'tyrant'] as const) {
+    const graft = { x: 5, z: 1 };
+    const volley = cast(0, [[{ x: 0, z: 1 }, graft]]);
+    const e = { pursuit: 'hunt' as const, x: 0, z: 0, bearing: 0, graft, volley };
+    for (const clip of ['windup', 'attack', 'death'] as const) {
+      const rig = pose(clip, 0.5, 0, native, form);
+      const before = structuredClone({ arms: rig.arms, head: rig.head, legs: rig.legs });
+      anticipate(e, rig);
+      assert.deepEqual([rig.left, rig.right, rig.core], native);
+      assert.deepEqual(rig.legs, before.legs);
+      if (clip === 'windup') {
+        assert.notDeepEqual(rig.arms, before.arms);
+        actions.add(JSON.stringify(rig.arms.map((a, i) => a.elbow.map((v, j) => v - before.arms[i]!.elbow[j]!))));
+      } else {
+        assert.deepEqual(rig.arms, before.arms);
+        assert.deepEqual(rig.head, before.head);
+      }
+    }
+  }
+  assert.equal(actions.size, 4);
+  const stalk = pose('walk', 0.31, 0, native, 'ravager');
+  const feet = stalk.legs.map((leg) => footPrint(stalk, leg));
+  const y = stalk.head[1];
+  anticipate({ pursuit: 'stalk', x: 0, z: 0, volley: null }, stalk);
+  assert.ok(stalk.head[1] < y);
+  assert.deepEqual(
+    stalk.legs.map((leg) => footPrint(stalk, leg)),
+    feet,
+  );
 });

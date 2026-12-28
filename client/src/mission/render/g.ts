@@ -212,6 +212,8 @@ export interface Overhead {
 
 /** What an outdoor region draws on besides: open ground, its light and slope blended between a triangle's corners. */
 export interface FieldG extends G {
+  /** The two nearest openings that admit light onto a gallery floor. */
+  aperture?(slot: 0 | 1, projection: Float32Array): void;
   /** The vessels in orbit over it, from this frame on. */
   overhead(ships: readonly Overhead[]): void;
   /** What a strike's picture is made of, in a mission. */

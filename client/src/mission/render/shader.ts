@@ -347,7 +347,10 @@ fn pixelAt(at: Varyings) -> Lit {
     box=vec4f(base,base+${pitch}.);
   }
   if(vista){coords=outsideAt(uv,world-eye,pigment);}
-  let ink=surfaceAt(tex,blended,coords,dpdx(coords),dpdy(coords),box);
+  var dx=dpdx(coords);var dy=dpdy(coords);
+  let orbit=vista && pigment.x < -90.;
+  if(orbit){dx.x-=round(dx.x);dy.x-=round(dy.x);}
+  let ink=surfaceAt(tex,blended,coords,dx,dy,box);
   covered=cutout(ink.a);
   ${
     shadows
@@ -367,7 +370,7 @@ fn pixelAt(at: Varyings) -> Lit {
   if(foliage){col*=-pigment-vec3f(.01);}
   if(vista){
     // No interior rock grain, torch or ceiling tint on the exterior landscape.
-    let lit=windowLight(col,coords,abs(dot(toEye,normalize(eye-world))));
+    let lit=windowLight(col,coords,abs(dot(toEye,normalize(eye-world))),orbit);
     return Lit(vec4f(mix(lit,haze,fog),1.),covered);
   }
   if(mode==6){col*=pigment;${worn ? WORN_PIXEL : ''}}
@@ -389,6 +392,10 @@ fn pixelAt(at: Varyings) -> Lit {
    let natural=cloud(world.xz*.56+world.y*vec2f(.19,.72));
    col*=vec3f(.91,.96,1.02)*(.81+.32*natural);
    col+=vec3f(.006,.012,.021);
+   if(mode==0 || mode==1){
+     col+=admitted(world,eye,toEye,natural,span,frame.bayA,frame.wayA,frame.tintA);
+     col+=admitted(world,eye,toEye,natural,span,frame.bayB,frame.wayB,frame.tintB);
+   }
  }else if(day<.5){let bounce=clamp((world.y+.25)*.9,0.,1.);col*=mix(.84,1.08,bounce);col+=vec3f(.006,.011,.019);${WRECK_LIGHTING}}
  else if(frame.front<0.){col*=vec3f(1.06,1.,.96);${RAUM_LIGHTING}}
  else {

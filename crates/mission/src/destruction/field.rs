@@ -326,6 +326,12 @@ impl Field {
         self.rest_rails(at);
     }
     /// The footprints of the parts broken since there were `count`, each by its centre and reach.
+    pub(crate) fn broken_pane(&self, count: usize) -> Option<[f64; 2]> {
+        self.broken.iter().skip(count).rev().find_map(|&id| {
+            let p = self.parts[usize::from(id)];
+            (p.kind == Kind::Bay && (p.bounds.high - 4.59).abs() < 0.005).then_some([p.centre[0], p.centre[2]])
+        })
+    }
     pub(crate) fn broken_since(&self, count: usize) -> impl Iterator<Item = [f64; 3]> + '_ {
         self.broken.iter().skip(count).map(|&id| {
             let part = self.parts[usize::from(id)];
@@ -336,6 +342,10 @@ impl Field {
     pub(crate) fn decks(&self) -> impl Iterator<Item = [f64; 3]> + '_ {
         let decks = self.parts.iter().filter(|part| part.deck());
         decks.map(|part| [part.centre[0], part.centre[2], part.reach()])
+    }
+    /// Expedition cover. Never ram an objective door, post or supporting deck.
+    pub(crate) fn sacrificial(&self, id: usize) -> bool {
+        self.parts.get(id).is_some_and(|part| part.kind == Kind::Bay && part.state.hp > 0)
     }
     pub(crate) fn count(&self) -> usize {
         self.parts.len()
@@ -376,6 +386,11 @@ impl Field {
         };
         let squares = columns.flat_map(move |column| rows(column).map(move |row| (column, row)));
         squares.filter_map(|at| self.squares.get(&at)).flatten().map(|&id| usize::from(id))
+    }
+    /// The first solid blocking an approach. Its oriented bounds let a wide
+    /// creature find a corner without searching the entire neighbourhood.
+    pub(crate) fn obstruction(&self, eye: [f64; 3], ray: [f64; 3]) -> Option<Part> {
+        self.nearest(eye, ray, 1.).map(|(id, _)| self.parts[id])
     }
     #[must_use]
     pub fn nearest(&self, from: [f64; 3], dir: [f64; 3], mut end: f64) -> Option<(usize, f64)> {

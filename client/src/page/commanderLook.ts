@@ -148,3 +148,68 @@ ${missionResultStyle}#pause #ccLogOpen{flex:none}
  #pause .ccLatest{padding:.46em .72em}
 }
 `;
+
+export const evidenceLook = `
+#pause #evOpen{min-height:2.19em;font-size:1em}
+#pause #evOpen svg,#pause #evTitle svg{width:1.12em;flex:none}
+#pause #evOpen b{font:1em var(--small);color:var(--text)}
+#pause #evTitle svg{color:var(--gold)}
+#pause #evCard .sfWing{position:static;transform:none;flex:1;max-width:25%;margin-inline:1em}
+#pause #evCard{width:min(94vw,57em)}
+#pause .evBody{background:var(--grain),#08111c;padding:1em}
+#pause .evBlank{font:1.1em/1.5 Space;padding:1em;text-align:center;color:var(--text)}
+#pause .evTools{display:flex;flex-wrap:wrap;gap:.51em;align-items:center}
+#pause .evTools button{font:1em Space;min-height:2.64em;padding:.44em 1em}
+#pause .evTools button[aria-pressed=true]{color:var(--gold);border-color:var(--gold);box-shadow:inset 0 -.19em var(--gold),var(--socket)}
+#pause .evTools button:disabled{opacity:.52}
+#pause .evTools [data-ev=browse]{border-color:#568888;color:var(--ice)}
+#pause .evBound{font:1.06em/1.32 Space;color:var(--gold);margin:.76em 0 0;overflow-wrap:anywhere}
+#pause .evIndex{position:relative;display:grid;list-style:none;padding:0 .2em 0 0;gap:.45em;margin:.85em 0 0;max-height:54dvh;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+#pause .evIndex li{min-width:0}
+#pause .evIndex button{display:grid;grid-template-columns:1fr auto;width:100%;text-align:left;align-items:baseline;justify-items:start;gap:.4em 1em;padding:.78em .92em;background:var(--grain),#142334;overflow-wrap:anywhere;white-space:normal;text-transform:none}
+#pause .evIndex button[aria-current=true]{background:var(--grain),#233543;box-shadow:inset .26em 0 var(--ice)}
+#pause .evIndex strong{font:600 1.08em/1.23 Space;color:var(--ice)}
+#pause .evIndex small{color:var(--gold)}
+#pause .evIndex span{grid-column:1/-1;font:1.07em/1.35 Space;color:var(--text)}
+#pause .evBody mark{background-color:#4d3e24;color:#ffe2a5;box-shadow:inset 0 -.11em var(--gold)}
+#pause .evFoot{justify-content:flex-end}
+#pause .evFoot small{margin-right:auto}
+#pause .evFoot span{font:1em var(--small);padding:0 .32em}
+#pause .evPair{margin:.9em 0;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:.95em}
+#pause .evPage{display:flex;flex-direction:column;min-width:0;gap:.48em;overflow-wrap:anywhere}
+#pause .evPage .ccEvent small{color:var(--gold);font:1em var(--small)}
+#pause .evPage h3{color:var(--text);font-size:1.93em;line-height:1.1}
+#pause .evPage p{font:1.21em/1.48 Space;color:var(--text);padding:.24em 0 .96em;max-width:54ch}
+#pause .evPlace{margin-top:auto;border-top:1px solid var(--line);padding-top:.75em;display:grid;gap:.28em}
+#pause .evPlace strong{font:1.05em/1.24 Space;color:var(--ice)}
+#pause .evDrawing{display:block;aspect-ratio:120/76;width:min(100%,16em,37dvh);align-self:center;margin:.38em 0;box-shadow:0 .2em .6em #020711ab}
+#pause .evDrawing.pencil{background:linear-gradient(90deg,transparent 49%,#bbaf97 50%,#f9f1d430 51%),#e4d9b9;color:#14508c}
+#pause .evDrawing.carbon{background:repeating-linear-gradient(#a6b7b2 0 9%,#899ca0 9% 10%);color:#282b57}
+#pause .evDrawing.cut{background:var(--grain),#594037;color:#f1be83}
+@media(max-height:530px){
+ #pause .evBody{padding:.65em}
+ #pause .evPair{margin:.65em 0;gap:.65em}
+ #pause .evPage{padding:.72em .98em;gap:.25em}
+ #pause .evPage h3{font-size:1.56em}
+ #pause .evPage p{font-size:1.14em;padding:0 0 .35em}
+ #pause .evDrawing{width:min(100%,27dvh)}
+ #pause .evPlace{padding-top:.37em}
+ #pause .evTools button{padding:.3em .71em;min-height:2.85em}
+}
+@media(max-width:590px){
+ #pause #evCard .sfTop{gap:.6em;padding-inline:1em}
+ #pause #evCard #evTitle{font-size:min(2em,4.3vw);min-width:0;white-space:normal;line-height:1.08}
+ #pause #evCard .sfWing{display:none}
+ #pause #evCard #evClose{flex:none;min-height:3.25em}
+ #pause .evPair{grid-auto-flow:row}
+ #pause .evIndex button{grid-template-columns:1fr}
+ #pause .evIndex{max-height:50dvh}
+ #pause .evTools button{padding:.4em .63em}
+ #pause .evFoot small{flex-basis:100%}
+ #pause .evTools{gap:.46em}
+ #pause .evFoot{justify-content:space-between}
+ #pause .evFoot:has([data-ev=link]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+ #pause .evFoot:has([data-ev=link]) small{grid-column:1/-1;text-align:left}
+ #pause .evFoot:has([data-ev=link]) button{padding-inline:.18em}
+}
+`;

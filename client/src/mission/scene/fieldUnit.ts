@@ -5,6 +5,7 @@ import { tier } from '../operations/shiftStrata.ts';
 import { missionNames } from '../../platform/warWords.ts';
 import { projection, rescueOpener, unitOrigin, type Wrist } from '../wrist.ts';
 import { weaponState } from './weapon.ts';
+import { locality } from '../operations/shiftStrata.ts';
 import { sector } from './guidance.ts';
 import { rescueFree, rescueStep } from './rescueGuide.ts';
 import { chart } from './chart.ts';
@@ -104,7 +105,7 @@ function panel(w: Wrist) {
   text(zone, 122, 43, 10.5, '#afced6');
   if (field?.shift) {
     // The zoom control owns the right edge of this header on every input.
-    text(field.shift.district.toUpperCase(), 245, 43, 10, muted);
+    text(locality(field.shift).toUpperCase(), 245, 43, 10, muted);
     text('FLOOR ' + tier(field.shift, run.p.z), mid - 117, 43, 10.5, glow, 'right');
   }
   for (let j = 0; j < 3; j++) {

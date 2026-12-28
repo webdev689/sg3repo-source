@@ -1,3 +1,4 @@
+import { contractAction, contractNames } from '../platform/expeditionNames.ts';
 // The results of a mission, in the planning screen's own frame: how it ended, each thing it asked, what it paid, what
 // it did for its front, and what became of everyone who went.
 import type { FieldAction } from '../../../shared/war/cause.ts';
@@ -28,6 +29,27 @@ const recovered: Partial<Ends> = {
   left: ['Left behind', 'Stay in the ring until the transmat leaves.'],
   lost: ['Expedition failed', 'Return to the entry pad after copying the crew roll.'],
 };
+// The original recovery remains available between contract charts.
+const completed = [
+  '',
+  'You secured the freight and extracted.',
+  'You sealed the sump and extracted.',
+  'You brought the core sample home.',
+  'You restored the air supply and extracted.',
+  'You traced the signal to its source and extracted.',
+  'You matched the field tag to the patrol records.',
+  'You sealed the openings and started quarantine.',
+  'You brought a sample back from the shaft.',
+];
+function expeditionEnds(outcome: Outcome): Partial<Ends> {
+  const job = 'expedition' in outcome && outcome.expedition.contract;
+  if (!job) return recovered;
+  return {
+    out: [contractNames[job.kind] ?? 'Expedition', completed[job.kind] ?? 'You completed the contract and extracted.'],
+    left: recovered.left!,
+    lost: ['Expedition failed', 'Finish the contract and return to the entry pad.'],
+  };
+}
 /** An open mission's, where they are not the same. */
 const open: Partial<Ends> = {
   out: ['Mission complete', 'Every job is done and you extracted.'],
@@ -49,7 +71,21 @@ const swept = (outcome: Outcome) => outcome.primary && 'armies' in outcome && ou
 function summaryLine(outcome: Outcome, line: string): string {
   const { how, team } = outcome;
   if (how === 'lost' && 'armies' in outcome && outcome.armies[0].left > 0) return 'The enemy held every command post.';
-  if ('expedition' in outcome && how === 'down') {
+  if ('expedition' in outcome && (how === 'down' || (how === 'lost' && outcome.expedition.contract))) {
+    const { job, circuit, copied, contract } = outcome.expedition;
+    if (contract) {
+      if (outcome.primary) return 'Call the transmat and hold the entry pad until it leaves.';
+      if (contract.action === 3) return 'Stay near the carriage while the winch runs.';
+      if (contract.action === 5) return 'Choose a drain before reversing the pumps.';
+      if (contract.action === 12) return 'Send power to the armory or the pad.';
+      if (contract.kind === 5 && contract.action !== 19) return 'Tune all three aerials in any order.';
+      if (contract.kind === 7 && contract.action !== 26) return 'Seal all three openings before the growth spreads.';
+      return contract.action ? contractAction(contract.action) + '.' : 'Finish the contract to unlock the transmat.';
+    }
+    if (job === 1 && !circuit) return 'Use the circuit box to open freight.';
+    if (job === 1 && !copied) return 'Copy the crew roll before starting the relay.';
+    if (job === 2 && !circuit) return 'Close the breaker at the first junction.';
+    if (job === 3 && copied && !outcome.primary) return 'Send the names from freight or the relay.';
     if (!outcome.expedition.powered) return 'Stay inside the relay ring until power returns.';
     if (!outcome.primary) return 'Copy the crew roll to unlock the transmat.';
     return 'Call the transmat and hold the entry pad until it leaves.';
@@ -95,18 +131,51 @@ function goals(outcome: Outcome): string {
     extract = goal(extracted, outcome.team.length > 1 ? 'Squad extraction' : 'Extract'),
     objectives = (done: number, count: number) => heading(`Objectives ${done + Number(extracted)} / ${count + 1}`);
   if ('expedition' in outcome) {
-    const { powered, opened, shortcut } = outcome.expedition;
+    const { powered, opened, shortcut, job, circuit, copied } = outcome.expedition;
+    const jobState = outcome.expedition.contract;
+    if (jobState) {
+      const lower =
+        jobState.kind === 8
+          ? goal(jobState.depth >= 2, 'Second sample') + goal(jobState.depth === 3, 'Recover drill head')
+          : '';
+      const route =
+        jobState.power === 1 ? goal(true, 'Armory supplied') : jobState.power === 2 ? goal(true, 'Pad secured') : '';
+      return (
+        objectives(Number(primary), 1) +
+        '<ol>' +
+        goal(primary, contractNames[jobState.kind] ?? 'Expedition') +
+        extract +
+        '</ol>' +
+        heading('Optional') +
+        '<ol>' +
+        lower +
+        route +
+        goal(jobState.survivor, 'Evacuate survivor') +
+        goal(opened, 'Open weapon case') +
+        goal(shortcut, 'Open freight door') +
+        '</ol>'
+      );
+    }
+    const names = goal(copied ?? primary, 'Copy the crew roll');
+    const power = goal(powered, 'Restore power');
+    const extra = job === 1 || job === 2 || job === 3;
+    const step = job === 3 ? primary : !!circuit;
+    const route =
+      job === 1
+        ? goal(step, 'Power freight') + names + power
+        : job === 2
+          ? goal(step, 'Close the breaker') + power + names
+          : power + names + (job === 3 ? goal(step, 'Send the names') : '');
     return (
-      objectives(Number(powered) + Number(primary), 2) +
+      objectives(Number(powered) + Number(copied ?? primary) + Number(extra && step), extra ? 3 : 2) +
       '<ol>' +
-      goal(powered, 'Restore power') +
-      goal(primary, 'Copy the crew roll') +
+      route +
       extract +
       '</ol>' +
       heading('Optional') +
       '<ol>' +
       goal(opened, 'Recorder', opened ? 'Played' : 'Not played') +
-      goal(shortcut, 'Freight door', shortcut ? 'Open' : 'Closed') +
+      (job === 1 ? '' : goal(shortcut, 'Freight door', shortcut ? 'Open' : 'Closed')) +
       '</ol>'
     );
   }
@@ -212,7 +281,8 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
   const { seconds, shared, paid, level, world, site, team, revives } = outcome,
     how = outcome.how === 'out' && team.some((one) => one.you && one.status === 'left') ? 'left' : outcome.how,
     kind = kindOf(outcome),
-    own = kind === 'expedition' ? recovered : kind === 'open' ? open : kind === 'conquest' ? fought : held,
+    own =
+      kind === 'expedition' ? expeditionEnds(outcome) : kind === 'open' ? open : kind === 'conquest' ? fought : held,
     [title, line] = (team.length > 1 && together[how]) || own[how] || held[how],
     total = team.reduce((sum, each) => sum + each.kills, 0),
     // A short squad leaves room beside the primary objectives for the local force's report.

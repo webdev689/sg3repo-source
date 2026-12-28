@@ -1,4 +1,5 @@
 // The ground a mission is drawn on, over the whole region it is in, with what the rules say it lost.
+import { outage } from './shiftFailures.ts';
 import { drawShift } from './shiftArt.ts';
 import { directions } from './expeditionPath.ts';
 import type { ExpeditionPlan } from './expeditionPlan.ts';
@@ -43,7 +44,8 @@ export class MissionField implements Field {
 
   constructor(
     g: FieldG,
-    ground: MissionGround & Partial<SortieGround & ConquestGround & HoldGround & { shift: ExpeditionPlan }>,
+    ground: MissionGround &
+      Partial<SortieGround & ConquestGround & Omit<HoldGround, 'samples'> & { shift: ExpeditionPlan }>,
   ) {
     const { region, parts, conquest, plan = conquest, drop, facing } = ground;
     [this.g, this.plan, this.facing] = [g, plan, facing];
@@ -95,7 +97,8 @@ export class MissionField implements Field {
   /** The ground as `run` has it now. */
   follow({ land, craters = [], t, expedition }: Pick<MissionState, 'land' | 'craters' | 't' | 'expedition'>) {
     this.state = expedition;
-    if (expedition) return;
+    // The recorder room now has breakable fittings. Retain the ordinary
+    // prediction rollback path even when there are no outdoor buildings.
     if (!land) return;
     const { parts, buildings = [] } = land;
     if (
@@ -122,23 +125,24 @@ export class MissionField implements Field {
 
   draw(...[cam, t, steady, also]: Parameters<Field['draw']>) {
     if (this.shift && this.state) {
+      const dim = outage(this.shift, this.state, cam.x, cam.z);
       const eye = {
         ...cam,
         gallery: true,
-        skyTime: t,
+        skyTime: steady ? 0 : this.state.t,
         steadyLeaves: steady,
         atmosphere: {
           front: -1,
-          visibility: 52,
+          visibility: 52 - 16 * dim,
           haze: 0x1b2530,
           zenith: 0x0e1c26,
           water: 0x000000,
           moons: [],
-          terrainKey: 'shift/' + this.shift.seed,
+          terrainKey: ['shift', this.shift.seed, this.shift.province.id, this.shift.at].join('/'),
         },
       };
       this.g.begin(eye, false);
-      drawShift(this.g, eye, this.shift, this.state, steady);
+      drawShift(this.g, eye, this.shift, this.state, steady, this.wear);
       also();
       this.g.end();
       return;

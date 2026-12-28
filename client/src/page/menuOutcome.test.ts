@@ -308,3 +308,42 @@ test('an Expedition failure tells the squad where it stopped without claiming th
     assert.ok(tip.split(' ').length <= 12);
   }
 });
+
+test('each contract reports its own success, unfinished work and missed extraction', () => {
+  const titles = [
+    'Dead Freight',
+    'Blackwater',
+    'The Hollow',
+    'Silent Orbit',
+    'Buried Signal',
+    'Last Contact',
+    'Quarantine',
+    'Deep Descent',
+  ];
+  const actions = [3, 5, 10, 12, 17, 22, 24, 28];
+  for (const [i, title] of titles.entries()) {
+    const job = (how: How, primary: boolean, action: number) => ({
+      ...base(how),
+      primary,
+      expedition: {
+        powered: i % 2 === 1,
+        opened: false,
+        shortcut: false,
+        job: 0,
+        contract: { kind: i + 1, action, survivor: false, power: 0, depth: i === 7 ? 1 : 0 },
+      },
+    });
+    const victory = job('out', true, 0);
+    assert.equal(titleOf(victory), title);
+    assert.match(outcomeCard(victory), /Objectives 2 \/ 2/);
+    for (const how of ['down', 'lost'] as const) {
+      const failed = outcomeCard(job(how, false, actions[i]!));
+      assert.match(failed, /Objectives 0 \/ 2/);
+      assert.doesNotMatch(failed + outcomeCard(victory), /The Last Shift|crew roll|relay ring/);
+      assert.match(outcomeCard(job(how, true, 0)), /hold the entry pad/);
+    }
+    const missed = { ...victory, team: [{ ...you, status: 'left' as const }, mate] };
+    assert.equal(titleOf(missed), 'Left behind');
+    assert.match(outcomeCard(missed), /Join your squad/);
+  }
+});

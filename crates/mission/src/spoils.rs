@@ -6,7 +6,7 @@ mod search;
 mod tests;
 
 use self::cargo::{Grid, MATERIALS, rows};
-use self::search::{CONTAINERS, Stock};
+use self::search::{CACHES, CONTAINERS, Stock};
 use crate::json::{Value, Writer};
 use crate::land::Land;
 use crate::loot::Kind;
@@ -42,16 +42,22 @@ struct Find {
     container: Option<usize>,
     yaw: f64,
     fixed: Option<Fitting>,
+    cache: Option<&'static str>,
 }
 
 impl Find {
+    /// A false bottom appears after the marked screen is destroyed. Other fittings require an intact host.
+    fn exposed(&self, land: &Land, part: Fitting) -> bool {
+        part.solid < land.field.count() && land.standing(part.solid) != (self.cache == Some("hold"))
+    }
+
     fn reachable(&self, run: &Run) -> bool {
         if run.near(self.x, self.z) >= REACH {
             return false;
         }
         let y = if let Some(fixed) = self.fixed {
             let Some(land) = &run.land else { return false };
-            if !land.standing(fixed.solid)
+            if !self.exposed(land, fixed)
                 || !land.clear_at(self.x, self.z, fixed.y, 0.38)
                 || (land.floor_at(self.x, self.z, fixed.y, 0.38) - fixed.y).abs() > 0.5
             {
@@ -97,6 +103,8 @@ pub(crate) struct Finds {
     all: Arc<Vec<Find>>,
     /// The recorder opens the case for all commanders. The contents belong to each separately.
     pub(crate) case_locked: bool,
+    // Shared bits in the room snapshot. The vault's contents are still personal.
+    seals: Option<u32>,
     nearby: Arc<[usize]>,
     packs: [Grid; SEATS],
     deployed: [Vec<String>; SEATS],
@@ -111,7 +119,9 @@ impl Finds {
         let mut all = Vec::new();
         let mut met = [0; 3];
         for _ in 0..from.count(0, u16::MAX)? {
-            let code = usize::from(from.count(0, 2 + 2 * CONTAINERS.len() as u16)?);
+            let code = usize::from(from.count(0, 2 + 4 * CONTAINERS.len() as u16)?);
+            let themed = code >= 3 + 2 * CONTAINERS.len();
+            let code = if themed { code - 2 * CONTAINERS.len() } else { code };
             let kind = [Kind::Alloy, Kind::Shards, Kind::Weapon].get(code).copied().unwrap_or(Kind::Alloy);
             let count = from.count(1, 100)?.into();
             let (x, z) = (from.metres()?, from.metres()?);
@@ -126,14 +136,34 @@ impl Finds {
             } else {
                 None
             };
+            let cache = if themed {
+                let name = CACHES[usize::from(from.count(0, CACHES.len() as u16 - 1)?)];
+                let body = CONTAINERS[container?];
+                if (name == "hold" && (body != "crate" || fixed.is_none()))
+                    || (name == "vault" && (body != "safe" || fixed.is_none()))
+                {
+                    return None;
+                }
+                Some(name)
+            } else {
+                None
+            };
             // Which of its kind it is, for what the manifest left at it.
             let ordinal = met.get_mut(code).map_or(0, |met| {
                 *met += 1;
                 *met - 1
             });
-            all.push(Find { kind, count, ordinal, x, z, container, yaw, fixed });
+            all.push(Find { kind, count, ordinal, x, z, container, yaw, fixed, cache });
         }
-        Some(Self { all: Arc::new(all), ..Self::default() })
+        let seals = all.iter().any(|find| find.cache == Some("vault")).then_some(0);
+        if seals.is_some()
+            && !["desk", "locker"].iter().all(|key| {
+                all.iter().any(|find| find.cache.is_some() && find.container.is_some_and(|i| CONTAINERS[i] == *key))
+            })
+        {
+            return None;
+        }
+        Some(Self { all: Arc::new(all), seals, ..Self::default() })
     }
 
     pub(crate) fn one_case(&self) -> bool {
@@ -241,7 +271,7 @@ impl Finds {
         let Some(pad) = run.pack_pad() else { return };
         let search = &mut self.seats[run.seat];
         let Some(find) = self.all.get(id).filter(|find| find.reachable(run)) else { return };
-        if self.case_locked && find.kind == Kind::Weapon {
+        if self.case_locked && find.kind == Kind::Weapon || find.cache == Some("vault") && self.seals != Some(3) {
             return;
         }
         match search.index(id) {
@@ -251,6 +281,15 @@ impl Finds {
                 let Some(grid) = self.stock.search(find, id, run.seat, self.seed) else { return };
                 search.sources.insert(index, Opened { id, grid, taken: None });
             }
+        }
+        // Only a completed local search can collect a seal. Reopening, packet replay and
+        // changing soldiers can never turn a bit off or collect the same seal twice.
+        if let (Some(seals), Some(body), Some(_)) = (&mut self.seals, find.container, find.cache) {
+            *seals |= match CONTAINERS[body] {
+                "desk" => 1,
+                "locker" => 2,
+                _ => 0,
+            };
         }
         search.open = Some((pad, id));
         search.opened += 1;
@@ -411,10 +450,15 @@ impl Finds {
             .in_range(run, VIEW)
             .filter(|&id| self.available(id))
             .filter(|&id| {
-                self.all[id].fixed.is_none_or(|part| run.land.as_ref().is_some_and(|land| land.standing(part.solid)))
+                self.all[id]
+                    .fixed
+                    .is_none_or(|part| run.land.as_ref().is_some_and(|land| self.all[id].exposed(land, part)))
             })
             .collect();
         visible.sort_unstable();
+        if let Some(seals) = self.seals {
+            out.whole("seals", seals);
+        }
         out.open("finds", "[");
         for (index, id) in visible.into_iter().enumerate() {
             let find = &self.all[id];
@@ -437,11 +481,20 @@ impl Finds {
                     out.flag("searched", true);
                 }
                 out.text("container", CONTAINERS[index]);
+                if let Some(name) = find.cache {
+                    out.text("cache", name);
+                    if name == "vault" {
+                        out.whole("seals", self.seals.unwrap_or(0));
+                    }
+                }
                 out.number("yaw", find.yaw);
                 if let Some(fixed) = find.fixed {
                     out.number("y", fixed.y);
                     out.whole("storey", u32::from(fixed.storey));
-                    out.whole("solid", fixed.solid as u32);
+                    // The cover is gone. The revealed tray no longer points at a standing fitting.
+                    if find.cache != Some("hold") {
+                        out.whole("solid", fixed.solid as u32);
+                    }
                 }
             } else if taken.is_none() {
                 // A loose find can be replaced, dismantled or joined by other items. Show what is there now, and its
@@ -450,7 +503,12 @@ impl Finds {
                     let mut pile = grid.items.iter().filter(|item| !item.id.starts_with(search::LOT));
                     match (pile.next(), pile.next()) {
                         (Some(item), None) => item.write(out, "item"),
-                        _ => out.text("container", "satchel"),
+                        _ => {
+                            // The main prize has moved, but the remaining parcels belong
+                            // to this same opened grid. Other seats still see their own roll.
+                            out.text("container", "satchel");
+                            out.flag("searched", true);
+                        }
                     }
                 } else if find.kind == Kind::Weapon
                     && let Some(gun) = self.stock.weapon(seat, find.ordinal)

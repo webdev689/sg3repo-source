@@ -73,7 +73,11 @@ const FILLED = /\{(?:call|player)?\}/g;
 
 /** Whether a string reads as words: never an id, a path, a style, a shader, a palette or code. */
 export function looksLikeWords(text: string): boolean {
-  const plain = text.replace(FILLED, ' ').trim();
+  // Clock times are player text. Mask their colon only while looking for code or a URL.
+  const plain = text
+    .replace(FILLED, ' ')
+    .replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g, '$1.$2')
+    .trim();
   if (!/\p{L}{2}/u.test(plain)) return false;
   if (/[=<>{}\\`_[\]]|;(?! \p{L})|\|(?! )|--|\w\(|:\w|^[#.@/]|\w\/\w+\/|^\W*[a-z]+:\/\//u.test(plain)) return false;
   if (/\d(px|rem|em|vh|vw|deg)\b|^\W*px |\.(ts|js|json|png|webp|wav|bin|wasm)\b/.test(plain)) return false;
@@ -163,8 +167,22 @@ function isShown(node: tsc.Node): boolean {
 }
 
 /** The kind the code gives a text: by the call that draws it, or by the names of what holds it. */
-function kindOf(node: tsc.Node): Kind {
+function kindOf(node: tsc.Node, file: string): Kind {
   let step = node.parent;
+  if (
+    file === 'client/src/mission/operations/shiftManifest.ts' &&
+    tsc.isPropertyAssignment(step) &&
+    step.initializer === node
+  )
+    return 'message';
+  // Silent Expedition records are [source, message]. A room name can come from the plan.
+  if (
+    (file === 'client/src/mission/operations/expeditionLog.ts' ||
+      file === 'client/src/mission/operations/shiftPapers.ts') &&
+    tsc.isArrayLiteralExpression(step) &&
+    step.elements.length === 2
+  )
+    return step.elements[0] === node ? 'label' : 'message';
   while (tsc.isConditionalExpression(step) || tsc.isParenthesizedExpression(step)) step = step.parent;
   if ((tsc.isCallExpression(step) || tsc.isNewExpression(step)) && ERROR.test(step.expression.getText()))
     return 'message';
@@ -226,7 +244,7 @@ export function wordsOfScript(file: string, code: string): Word[] {
         const { text } = part;
         if (!looksLikeWords(text)) continue;
         const said = SPOKEN.has(file) && isSaid(text);
-        const kind = said ? (text.endsWith('!') ? 'bark' : 'line') : (part.kind ?? kindOf(node));
+        const kind = said ? (text.endsWith('!') ? 'bark' : 'line') : (part.kind ?? kindOf(node, file));
         const cue = said ? cueOf(node) : {};
         found.push({ file, line, text, kind, from: fromOf(node), ...cue, ...(fills.length && { fills }) });
       }

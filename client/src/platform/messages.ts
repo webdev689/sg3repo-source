@@ -3,6 +3,7 @@ import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
 import type { BriefingChoice, BriefingSaid } from './briefing.ts';
 import type { CommanderProgress } from '../../../shared/crew/commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
+import type { EvidenceSaid } from './fieldEvidence.ts';
 import type { CrewAsk, CrewSaid, Enlist } from './crewSaid.ts';
 import type { DesktopAsk } from './desktop.ts';
 import type { FoundryMenu, FoundryFilm } from './foundry.ts';
@@ -76,6 +77,7 @@ export interface BlurbLine {
 export type Spot = readonly [x: number, z: number];
 
 /** Where the player hears from: their feet, and the way they look. */
+export type Reflection = 'duct' | 'steel' | 'hold' | 'tunnel' | 'stone' | 'chamber';
 export interface Ear {
   readonly x: number;
   readonly z: number;
@@ -109,6 +111,7 @@ export type ScoreCommand =
       /** How many times its own speed. */
       readonly rate?: number;
     }
+  | { readonly kind: 'reflections'; readonly mode: Reflection | null }
   | { readonly kind: 'ear'; readonly ear: Ear }
   | { readonly kind: 'foundryShot'; readonly id: number; readonly voice: string; readonly at: number }
   | { readonly kind: 'survey'; readonly cues: readonly SurveyCue[] }
@@ -184,6 +187,7 @@ export interface GunCarried extends Gun {
 
 /** The pause menu's one look at the run: the step, the profile's and the run's fields it shows, as they stand. */
 export interface CargoView extends FieldCargo {
+  readonly paper?: readonly [source: string, text: string];
   readonly label: string;
 }
 
@@ -509,6 +513,7 @@ export type ToGame =
 export type MenuSaid =
   | Enlist
   | CrewSaid
+  | EvidenceSaid
   | { readonly kind: 'envoy'; readonly data: EnvoyMenu | null }
   | { readonly kind: 'briefing'; readonly said: BriefingSaid | null }
   /** Opens `menu`, in place of any open, with the settings as the game has them; null closes the menu. */

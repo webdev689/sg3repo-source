@@ -1,5 +1,6 @@
 // The world of a frame (`paint.js` `paintWorld`), drawn through `g` in ChatGPT's order: Raum or the wreck, what
 // stands in it, the stores and stains, the hostiles, the particles, the shots and the frag.
+import { drawPursuit as drawShiftHunt } from './shiftPredators.ts';
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { drawRescueCarry } from '../crew/rescueCarry.ts';
 import { drawConduit } from '../wreck/conduit.ts';
@@ -227,6 +228,14 @@ function presence(c: Camera, exterior: boolean) {
       continue;
     }
     if (!contactVisible(e) || ordealOf(e)?.[2] === 0) continue;
+    if (
+      e.pursuit &&
+      e.hp > 0 &&
+      (!planes ||
+        inView(planes, e.x, e.lift ?? 0, e.z, e.kind === 'bulwark' ? 26 : REACHES) ||
+        e.roots?.some((root) => inView(planes, root.x, grade(root.x, root.z), root.z, 16)))
+    )
+      drawShiftHunt(g, e, prefs.steady, grade);
     if (e.flicker) {
       drawFlicker(g, e, prefs.steady, stagger);
       continue;

@@ -2,6 +2,7 @@
 import type { MixLevels, Spot } from '../platform/messages.ts';
 import type { Sample } from './audioBank.ts';
 import { MUSIC, soundOf } from '../platform/soundSheet.ts';
+import { reflections } from './shiftAcoustics.ts';
 import { ECHOES, MOST_VOICES, victim, Wobble } from './scoreTables.ts';
 import { watchReport, type FoundryReport } from './foundrySound.ts';
 import { place } from './placedSound.ts';
@@ -189,6 +190,7 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number,
   filter.frequency.value = 2530;
   filter.Q.value = -1.5;
   dry.connect(filter);
+  const taps: AudioParam[] = [];
   for (const [delay, level, pan] of ECHOES) {
     const echo = gainOn(audio, level, effects);
     const panner = link(audio.createStereoPanner(), echo);
@@ -196,7 +198,9 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number,
     const line = link(audio.createDelay(0.33), panner);
     line.delayTime.value = delay;
     wet.connect(line);
+    taps.push(echo.gain);
   }
+  reflections(wet, filter.frequency, taps);
   return {
     master,
     out,

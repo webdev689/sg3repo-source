@@ -4,11 +4,28 @@ import { random } from './land.ts';
 import { black, dark, iron, steel } from '../wreck/kit.ts';
 
 // Only the sediment and etched marks are opaque. Clear glass stays free of a second depth surface.
-export function glazing({ site, variant }: ExpeditionPlan) {
-  return canvas('pane/' + site + variant, 768, 256, (c) => {
+export const frozen = ({ site, variant, province }: ExpeditionPlan) =>
+  site === 'wreck' ? province.climate === 'snow' : site === 'cave' && variant === 1;
+export const wet = ({ site, province }: ExpeditionPlan) =>
+  site === 'wreck' && (province.climate === 'rain' || province.climate === 'gale');
+export function glazing(plan: ExpeditionPlan) {
+  const { site, variant, province } = plan;
+  const climate = site === 'wreck' ? province.climate : '';
+  return canvas('pane/' + site + variant + climate, 768, 256, (c) => {
     const r = random(721 + variant * 17);
-    const frost = variant === 1 && site !== 'derelict';
-    const col = frost ? '#b9deef' : site === 'wreck' ? '#938070' : '#8fa3ae';
+    const frost = frozen(plan);
+    const col = frost ? '#b9deef' : climate === 'dust' ? '#b18961' : climate === 'ash' ? '#766559' : '#8fa3ae';
+    if (wet(plan)) {
+      for (let i = 0; i < 100; i++) {
+        const x = Math.floor(r() * 767),
+          y = Math.floor(r() ** 3 * 228);
+        const length = Math.floor(r() ** 2 * 18) + 1;
+        c.fillStyle = '#d2e8f645';
+        c.fillRect(x, y, 1, length);
+        c.fillStyle = '#d6f0ff80';
+        c.fillRect(x, y + length, 2, 2);
+      }
+    }
     for (let i = 0; i < 1150; i++) {
       const upper = i % 2 === 0,
         x = Math.floor(768 * r());
@@ -74,7 +91,8 @@ function ledge(k: Kit, v: number, half: number, r: () => number) {
   }
 }
 
-function wreckage(k: Kit, variant: number, half: number, s: number) {
+function wreckage(k: Kit, plan: ExpeditionPlan, half: number, s: number) {
+  const variant = frozen(plan) ? 1 : wet(plan) ? 2 : 0;
   const { block, bar } = k;
   const x = (u: number) => s * (half - u);
   // Port and starboard are different. Hinges with sheared hydraulic rods on the broken side.
@@ -135,8 +153,14 @@ export function fixtures(k: Kit, plan: ExpeditionPlan, half: number, id: number)
   const r = random(plan.seed ^ (id * 97));
   const s = r() > 0.5 ? 1 : -1;
   if (plan.site === 'cave') ledge(k, plan.variant, half, r);
-  else if (plan.site === 'wreck') wreckage(k, plan.variant, half, s);
+  else if (plan.site === 'wreck') wreckage(k, plan, half, s);
   else array(k, plan.variant, half, s);
+}
+
+export function driftSpeed(plan: ExpeditionPlan) {
+  if (plan.site === 'derelict') return 0.041;
+  if (plan.site === 'cave') return plan.variant === 2 ? 0.126 : 0.28;
+  return wet(plan) ? 0.72 : frozen(plan) ? 0.19 : plan.province.climate === 'dust' ? 0.12 : 0.28;
 }
 
 // Different velocities front to back. An object is fully inside the reveal before it grows
@@ -145,23 +169,28 @@ export function drift(k: Kit, plan: ExpeditionPlan, half: number, id: number, t:
   const r = random(1807 + plan.seed * 17 + id * 137);
   const { site, variant } = plan;
   const orbit = site === 'derelict',
-    rises = variant === 0;
-  const coat = site === 'cave' ? '#d5f1a2' : '#b5e8df';
-  const colour = variant === 1 ? '#c4efff' : rises ? '#ffb367' : coat;
+    rises = site === 'wreck' ? plan.province.climate === 'ash' : variant === 0;
+  const dust = site === 'wreck' && plan.province.climate === 'dust';
+  const rain = wet(plan),
+    speed = driftSpeed(plan);
+  const coat = site === 'cave' ? '#d5f1a2' : dust ? '#c39871' : '#b5d2df';
+  const colour = frozen(plan) ? '#c4efff' : rises ? '#ffb367' : coat;
   for (let i = 0; i < (orbit ? 10 : 25); i++) {
     const z = -0.48 - r() * 1.88;
     const rate = (0.57 + r() * 0.5) / (1 - z);
-    const progress = (r() + t * rate * (orbit ? 0.041 : variant === 2 ? 0.126 : 0.28)) % 1;
+    const progress = (r() + t * rate * speed) % 1;
     const fade = Math.min(1, Math.min(progress, 1 - progress) * 15);
     // Consume the same samples even at a wrap. Skipping a hidden particle would reseed
     // all those after it and make the debris jump across the window together.
     const scale = r(),
       height = r();
     if (fade <= 0.003) continue;
-    const x = orbit ? half * (2 * progress - 1) : half * (scale * 1.91 - 0.955) + Math.sin(i + progress * 6) * 0.36;
-    const y = orbit
-      ? 1.08 + scale * 4.55 + 0.29 * Math.sin(4 * progress + i)
-      : 0.94 + 4.94 * (rises ? progress : 1 - progress);
+    const x =
+      orbit || dust ? half * (2 * progress - 1) : half * (scale * 1.91 - 0.955) + Math.sin(i + progress * 6) * 0.36;
+    const y =
+      orbit || dust
+        ? 1.08 + scale * 4.55 + 0.29 * Math.sin(4 * progress + i)
+        : 0.94 + 4.94 * (rises ? progress : 1 - progress);
     if (orbit) {
       const span = 0.027 + height ** 4 * (variant === 1 ? 0.43 : 0.167),
         w = fade * span,
@@ -171,7 +200,7 @@ export function drift(k: Kit, plan: ExpeditionPlan, half: number, id: number, t:
         k.block(x, y, z, w * 1.018, w * 0.27, w * 0.936, variant === 2 ? '#ec934e' : '#b0bccb', a + i * 0.7, a * 0.4);
     } else {
       const w = (0.01 + 0.027 * height) * fade;
-      k.block(x, y, z, w, w * (site === 'wreck' && variant === 2 ? 7 : 1.42), w, colour);
+      k.block(x, y, z, rain ? w * 0.47 : w, w * (rain ? 7 : 1.42), w, colour, 0, rain ? 0.13 : 0);
     }
   }
 }

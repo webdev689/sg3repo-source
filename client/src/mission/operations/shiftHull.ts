@@ -5,15 +5,18 @@ import { black, copper, dark, edge, iron, seed, steel, tint, wire } from '../wre
 import { bone, brass, plate as steelBlue } from '../wreck/insignia.ts';
 import { spike } from '../wreck/crystal.ts';
 import { stamp } from '../wreck/stamps.ts';
+import { wells } from './shiftLookthrough.ts';
+import { inspection, serviceMouth } from './shiftWell.ts';
 import { timeClock } from './shiftClock.ts';
 import { tape, toolShadows } from '../wreck/walkStamps.ts';
 import { gateHeight, type ExpeditionPlan, type Room, type Side, type Site } from './expeditionPlan.ts';
-import { elevation, tier } from './shiftStrata.ts';
-import { outside, lookout, windowBay, weather } from './shiftVistas.ts';
+import { windowFrame } from './shiftGlass.ts';
+import { tier } from './shiftStrata.ts';
+import { frozen, wet } from './shiftReveal.ts';
+import { windowBay, weather } from './shiftVistas.ts';
 import { fault, stone } from './shiftCave.ts';
 import {
   amber,
-  deck,
   dispatch,
   enamel,
   hues,
@@ -66,9 +69,9 @@ export function plating(k: Kit, a: number, b: number, h: number, plan: Expeditio
         for (let j = -2; j <= 2; j++) {
           const x = u + j * 0.29;
           const length = 0.56 + 0.21 * ((j + id + 5) % 4);
-          if (variant === 0) {
+          if (!frozen(plan) && !wet(plan)) {
             bar([x, 0.36, 0.075], [x + 0.36, 0.36 + length, 0.075], 0.086, black);
-          } else if (variant === 1) {
+          } else if (frozen(plan)) {
             k.g.tri(
               k.p(x - 0.16, 3.3, 0.06),
               k.p(x + 0.15, 3.3, 0.09),
@@ -170,8 +173,8 @@ function portal(k: Kit, h: number, label: string, site: Site, id: number) {
   mat(stamp(3), 0, 0.012, 1.48, 1.31, 1.52);
 }
 
-// A fractured truss divides the long sightline into the bay. The glass sits behind the brace and its broken
-// sunshade. The lower grille resolves as a time clock and the last row of punches when the player approaches.
+// The north face shares a wall with the first corridor. A service trunk runs through
+// its truss above the door, with paired intakes beside the time clock and tool board.
 function gantry(k: Kit, w: number, h: number, plan: ExpeditionPlan) {
   const { site } = plan;
   const { g, p, block, bar, panel } = k;
@@ -179,11 +182,19 @@ function gantry(k: Kit, w: number, h: number, plan: ExpeditionPlan) {
     top = h - 0.54,
     bottom = gateHeight + 1.05;
   if (site !== 'cave') {
-    outside(k, plan, 0, (top + bottom) / 2, 0.52, width, top - bottom);
+    const tone = weather(plan)[0];
+    block(0, (top + bottom) / 2, 0.36, width, top - bottom, 0.18, black);
+    for (let j = 0; j < 3; j++) {
+      const level = bottom + (top - bottom) * (0.28 + 0.21 * j);
+      block(0, level, 0.5, width, 0.17, 0.12, j === 1 ? copper : iron);
+      block(0, level + 0.05, 0.57, width, 0.029, 0.03, j === 1 ? brass : steel);
+    }
     for (const y of [bottom, top]) block(0, y, 0.7, width, 0.28, 0.52, black);
     for (let i = -4; i < 5; i++) {
       const u = (i * width) / 9,
         lean = i % 2 ? 0.68 : -0.68;
+      block(u, bottom + 0.32, 0.56, 1.14, 0.19, 0.12, iron);
+      block(u, bottom + 0.32, 0.63, 0.93, 0.08, 0.04, i % 3 === 1 ? copper : tone);
       bar([u - lean, bottom, 0.61], [u + lean, top, 0.61], 0.129, black);
       bar([u - lean, bottom, 0.82], [u + lean, top, 0.82], 0.045, steel);
     }
@@ -208,7 +219,20 @@ function gantry(k: Kit, w: number, h: number, plan: ExpeditionPlan) {
     const x = s * (w * 0.27);
     if (site !== 'cave') {
       if (site === 'wreck') panel(dispatch(s < 0), x, 5.42, 0.56, w * 0.24, 3.02);
-      else outside(k, plan, x, 5.42, 0.56, w * 0.24, 3.02);
+      else {
+        const span = w * 0.24;
+        block(x, 5.42, 0.38, span, 3.02, 0.22, black);
+        for (let j = 0; j < 9; j++) {
+          const y = 4.22 + 0.3 * j;
+          block(x, y, 0.53, span, 0.14, 0.12, iron);
+          block(x, y + 0.067, 0.6, span, 0.026, 0.08, steel);
+        }
+        for (const sign of pair) {
+          const rail = x + sign * span * 0.45;
+          block(rail, 5.42, 0.68, 0.34, 2.84, 0.13, dark);
+          block(rail, 5.42, 0.75, 0.08, 2.48, 0.06, weather(plan)[0]);
+        }
+      }
       for (const y of [3.92, 6.92]) block(x, y, 0.78, w * 0.25, 0.32, 0.5, black);
       const bars = site === 'wreck' ? [-3.34, 3.34] : [-2.08, 0, 2.08];
       for (const dx of bars) block(x + dx, 5.42, 0.74, 0.13, 3.23, 0.38, black);
@@ -240,15 +264,15 @@ function gantry(k: Kit, w: number, h: number, plan: ExpeditionPlan) {
 // All layers of an observation bay use the same frame, extent and elevation. The exterior
 // can overhang a slope, so do not project its footings down onto the next walking surface.
 export function observation(g: G, r: Room, plan: ExpeditionPlan) {
-  const side = lookout(r, plan);
-  if (!side) return;
-  const [x, , z] = bulkhead(g, r, side).p(0, 0, 0);
-  const half = Math.min(6.8, (side === 'N' || side === 'S' ? r.w : r.d) / 2 - 3.5);
-  return { side, half, k: wallKit(g, x, z, side, deck + elevation(plan, r.z)) };
+  const frame = windowFrame(r, plan);
+  if (!frame) return;
+  const { side, half, x, z, floor } = frame;
+  return { side, half, k: wallKit(g, x, z, side, floor) };
 }
 
 export function shell(g: G, r: Room, plan: ExpeditionPlan, bay: ReturnType<typeof observation>) {
   const { site } = plan;
+  const well = wells(plan).find((w) => r.id === w.a || r.id === w.b);
   for (const [i, side] of sides.entries()) {
     const k = bulkhead(g, r, side),
       opened = r.opens.includes(side),
@@ -268,7 +292,8 @@ export function shell(g: G, r: Room, plan: ExpeditionPlan, bay: ReturnType<typeo
           h.alongX === (i % 2 === 1),
       );
       const to = hall && plan.rooms.find((b) => b.id === (hall.a === r.id ? hall.b : hall.a));
-      portal(k, r.h, to?.name.toUpperCase() ?? 'PASSAGE', site, to?.id ?? r.id);
+      if (hall?.service) serviceMouth(k, r.h, site);
+      else portal(k, r.h, to?.name.toUpperCase() ?? 'PASSAGE', site, to?.id ?? r.id);
       if (to && tier(plan, to.z) !== tier(plan, r.z)) {
         const arrow = tier(plan, to.z) > tier(plan, r.z) ? 'UP ' : 'DOWN ';
         // On the face of the jamb, clear of the cave and of the clock and tool boards at arrival.
@@ -283,6 +308,10 @@ export function shell(g: G, r: Room, plan: ExpeditionPlan, bay: ReturnType<typeo
         k.block(0, gateHeight - 0.41, 0.28, 3.34, 0.82, 0.26, black);
         k.panel(enamel(arrow + tier(plan, to.z), amber), 0, gateHeight - 0.41, 0.43, 3.13, 0.74);
       }
+    } else if (well && ((r.id === well.a && side === well.near) || (r.id === well.b && side === well.far))) {
+      field(-width / 2, -mouth, key);
+      field(mouth, width / 2, key + 5);
+      inspection(k, plan, r, well);
     } else if (bay?.side === side) {
       const { half } = bay;
       field(-width / 2, -half, key);

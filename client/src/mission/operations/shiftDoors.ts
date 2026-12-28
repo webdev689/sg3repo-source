@@ -10,7 +10,7 @@ import { gateHeight, gateDepth, type Door, type ExpeditionPlan } from './expedit
 import { unsealed } from './expeditionPath.ts';
 import { alarm, amber, enamel, ice, mouth, pair, wallKit, type Kit } from './shiftKit.ts';
 
-const captions = { relay: 'NO POWER', roll: 'CREW ROLL', release: 'FREIGHT DOOR' };
+const captions = { relay: 'ISOLATION', roll: 'CREW ROLL', release: 'FREIGHT DOOR' };
 const half = gateDepth / 2;
 const travel = mouth + 0.05;
 const seconds = 0.84;
@@ -46,6 +46,63 @@ function stroke(cam: Camera, d: Door, open: boolean, t: number, steady: boolean)
   const clearance = Math.min(1, (lateral + 0.57) / travel) * Math.max(0, Math.min(1, (2.75 - normal) / 1.8));
   s.slide = Math.max(s.slide, drive, clearance);
   return s.slide;
+}
+
+// When the intake trips, the passage closes. Keep the room beyond
+// in the sight set while the two leaves cross it. This presentation state
+// never opens a route or permits a shot through the room's closed seal.
+const closingTime = 0.42;
+const witnessed = new WeakMap<Door, { last: number; open: boolean; start: number | null }>();
+export function shutter(plan: ExpeditionPlan, state: ExpeditionState, steady: boolean) {
+  const intake = plan.doors.find((door) => door.kind === 'relay');
+  if (!intake) return;
+  const { incident, t } = state;
+  const open = unsealed(intake, state);
+  const prior = witnessed.get(intake);
+  const stroke = prior ?? { last: t, open, start: null };
+  if (
+    steady ||
+    open ||
+    !incident?.spent ||
+    incident.isolated ||
+    incident.age === undefined ||
+    t < stroke.last ||
+    t - stroke.last > closingTime
+  ) {
+    stroke.start = null;
+  } else if (stroke.open) {
+    stroke.start = t;
+  }
+  stroke.last = t;
+  stroke.open = open;
+  if (!prior) witnessed.set(intake, stroke);
+  if (stroke.start === null) return;
+  const progress = (t - stroke.start) / closingTime;
+  if (progress >= 1) {
+    stroke.start = null;
+    return;
+  }
+  return { door: intake, slide: 1 - progress * progress * (3 - 2 * progress) };
+}
+
+function tripWarning(g: G, door: Door, state: ExpeditionState, steady: boolean) {
+  const trip = state.incident;
+  if (door.kind !== 'relay' || !trip?.intake || trip.age === undefined || trip.isolated || trip.spent) return;
+  // One pair of lamps goes dark every two seconds. If the threshold is
+  // occupied, a steady red line stays lit until the catches settle.
+  const remaining = Math.max(0, Math.ceil((12 - trip.age) / 2));
+  const pulse = steady || !remaining ? 0.65 : 0.56 + 0.21 * Math.cos(trip.age * 3.6);
+  for (const front of [true, false]) {
+    const { block, p } = kit(g, door, front);
+    for (const sign of pair) {
+      for (let i = 0; i < 6; i++) {
+        const x = sign * (0.2 + 0.38 * i);
+        block(x, gateHeight - 0.478, half + 0.525, 0.292, 0.108, 0.048, i < remaining ? amber : alarm);
+      }
+      block(sign * 2.84, 1.94, half + 0.542, 0.087, 1.86, 0.06, alarm);
+      g.glow(...p(sign * 2.84, 2.58, half + 0.61), 1.48, alarm, pulse);
+    }
+  }
 }
 
 // The guides, limit switches and track stay bolted in place after the panels disappear into the wall.
@@ -105,9 +162,9 @@ function leaves(g: G, d: Door, slide: number, open: boolean) {
   const offset = slide * travel;
   const near = kit(g, d, true);
   const far = kit(g, d, false);
-  if (!open) near.block(0, gateHeight / 2, 0, 2 * mouth, gateHeight, gateDepth, dark);
+  if (!open && !slide) near.block(0, gateHeight / 2, 0, 2 * mouth, gateHeight, gateDepth, dark);
   for (const side of pair) {
-    if (open) {
+    if (open || slide > 0) {
       near.block(side * (offset + mouth / 2), gateHeight / 2, 0, mouth, gateHeight, gateDepth, dark);
       // Machined tongues appear only on the revealed edge between the two plates.
       for (const y of [0.91, 2.86, 5.66]) near.block(side * offset, y, 0, 0.041, 0.27, 0.31, brass);
@@ -117,24 +174,34 @@ function leaves(g: G, d: Door, slide: number, open: boolean) {
   }
 }
 
-export function doors(g: G, plan: ExpeditionPlan, status: ExpeditionState, revision: string, steady: boolean) {
+export function doors(
+  g: G,
+  plan: ExpeditionPlan,
+  status: ExpeditionState,
+  revision: string,
+  steady: boolean,
+  closure?: ReturnType<typeof shutter>,
+) {
   const far = (g.cam.atmosphere?.visibility ?? 52) + mouth + 1.5;
   for (const door of plan.doors) {
     const { x, z, kind } = door;
     const open = unsealed(door, status);
     const slide = stroke(g.cam, door, open, status.t, steady);
     if (Math.hypot(g.cam.x - x, g.cam.z - z) > far) continue;
+    const closing = closure?.door === door;
     g.cache(
       'shift/lock/' + kind,
       () => {
         frame(kit(g, door, true), open);
         frame(kit(g, door, false), open);
-        if (!open) leaves(g, door, 0, false);
+        if (!open && !closing) leaves(g, door, 0, false);
       },
-      revision + '/' + open,
+      revision + '/' + (closing ? 'closing' : open),
       'visible',
     );
     if (open && slide < 1) leaves(g, door, slide, true);
+    if (closing) leaves(g, door, closure.slide, false);
+    tripWarning(g, door, status, steady);
     // Fade the halo as the eye passes the lamp. The two physical strips stay lit on both faces.
     const normal = door.acrossX ? g.cam.z - z : g.cam.x - x;
     const falloff = Math.max(0, Math.min(1, (Math.abs(normal) - half - 0.48) / 1.32));

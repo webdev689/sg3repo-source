@@ -81,6 +81,26 @@ impl Squad {
         self.at_work(slot, |state| matches!(state, State::Lift | State::Lower | State::Revive))
     }
 
+    // Revive, automatic rescue and the closing steps of a lift all need
+    // contact at the actual deck height. A narrow gate can separate two
+    // soldiers well within arm's reach, including on an upper walkway.
+    fn aid_gap(&self, run: &Run, helper: u32, patient: u32) -> f64 {
+        let (Some(from), Some(to)) = (self.place(run, helper), self.place(run, patient)) else {
+            return f64::INFINITY;
+        };
+        let low = self.feet(run, helper).unwrap_or_default();
+        let high = self.feet(run, patient).unwrap_or_default();
+        let distance = hypot(&[apart(from, to), low - high]);
+        if distance <= REACH
+            && matches!(run.operation.as_deref(), Some(Operation::Expedition(_)))
+            && let Some(land) = &run.land
+            && !land.sees(&run.damage, [from[0], low + 0.75, from[1]], [to[0], high + 0.48, to[1]])
+        {
+            return f64::INFINITY;
+        }
+        distance
+    }
+
     /// Whom the player can see to where they stand, and what they would do.
     fn offers(&self, run: &Run) -> Option<(u32, Help)> {
         if self.down.is_some() || run.dead || run.player.motion.climbing() || run.laden() {
@@ -95,7 +115,7 @@ impl Squad {
         }
         let open = |mate: &&Mate| {
             mate.fall.as_ref().is_some_and(|fall| fall.helper().is_none_or(|slot| slot == self.me))
-                && hypot(&[apart(mate.at(), me), mate.body.motion.height - run.player.motion.height]) <= REACH
+                && self.aid_gap(run, self.me, mate.slot) <= REACH
         };
         let nearest = self.mates.iter().filter(open).min_by(|a, b| apart(a.at(), me).total_cmp(&apart(b.at(), me)));
         nearest.map(|mate| (mate.slot, if self.last_stand() { Help::Carry } else { Help::Revive }))
@@ -217,19 +237,22 @@ impl Squad {
             let Some(mut fall) = self.fall(slot).copied() else { continue };
             let Some(place) = self.place(run, slot) else { continue };
             let medic = if self.last_stand() { None } else { run.medic(slot) };
-            let floor = self.feet(run, slot).unwrap_or_default();
             let gap = |squad: &Self, id: u32| {
                 if id == MEDIC {
                     return medic.map_or(f64::INFINITY, |at| apart(at, place));
                 }
-                let dy = squad.feet(run, id).unwrap_or_default() - floor;
-                squad.place(run, id).map_or(f64::INFINITY, |at| hypot(&[apart(at, place), dy]))
+                squad.aid_gap(run, id, slot)
             };
             let sent = self.mates.iter().find(|mate| mate.up() && mate.errand == Some(slot)).map(|mate| mate.slot);
             let up = |squad: &Self, id: u32| squad.fall(id).is_none() && squad.place(run, id).is_some();
             let helper = match fall.state() {
                 State::Lift | State::Carry | State::Lower => {
-                    let holds = fall.helper().filter(|&id| up(self, id));
+                    let holds = fall.helper().filter(|&id| {
+                        up(self, id)
+                            && (fall.state() != State::Lift
+                                || !matches!(run.operation.as_deref(), Some(Operation::Expedition(_)))
+                                || gap(self, id) <= REACH)
+                    });
                     // Hands that fight have let them go first, and an order calls a squadmate off.
                     if let Some(id) = holds.filter(|_| fall.state() == State::Carry) {
                         let pressed = of(id).map(|hand| hand.held && !self.spent[id as usize]);

@@ -35,10 +35,11 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
-# The rules of a mission are built for speed: a page plays every tick of a Company's again and again, as often as word
-# comes from the room, and with a full horde about it. Built for size they take about twice as long.
+# Both WebAssembly modules embed the mission rules. Keep their existing size limits
+# and leave the Company's replay loop optimized for speed. Check the same inputs
+# on the page and in the room when changing either release profile.
 [profile.release.package.mission]
-opt-level = 2
+opt-level = "s"
 [profile.release.package.company]
 opt-level = 2
 

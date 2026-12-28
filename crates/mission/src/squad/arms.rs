@@ -46,7 +46,9 @@ fn chest(run: &Run, foe: &Enemy) -> [f64; 3] {
 
 /// Whether it comes for the squad, or for what they hold, of its own accord.
 fn comes(foe: &Enemy) -> bool {
-    foe.kind != Kind::Nest && (foe.roam.is_none() || foe.after == Quarry::Player)
+    foe.kind != Kind::Nest
+        && foe.spoor.is_none_or(|trail| !trail.sleeping())
+        && (foe.roam.is_none() || foe.after == Quarry::Player)
 }
 
 impl Mate {
@@ -165,7 +167,8 @@ impl Squad {
         for (index, foe) in run.host.iter().enumerate() {
             let far = hypot(&[apart(mate.at(), [foe.x, foe.z]), mate.body.motion.height - run.soles(foe)]);
             let able = foe.hp > 0. && foe.t >= 0. && !foe.phased() && foe.appearance > 0.4;
-            if !able || far > sees || !hot && !comes(foe) {
+            // A companion covering a retreat must not open a fresh ward of sleepers.
+            if !able || far > sees || foe.spoor.is_some_and(|trail| trail.sleeping()) || !hot && !comes(foe) {
                 continue;
             }
             let others = self.mates.iter().filter(|other| other.slot != mate.slot);

@@ -1,8 +1,12 @@
-//! The Last Shift. A Company restores a relay, recovers the crew roll and transmits from where it came in.
+//! The Last Shift. The assignment determines entry, circuit work and how the Company sends the roll.
 //! The recorder beyond the roll opens a weapon case. A latch on the inside opens a short way home and a cache.
 //! The squad can leave either alone. All of this runs once per tick in the mission, wherever it is played from.
 
+mod contract;
 mod encounters;
+mod incident;
+mod returning;
+use incident::{Incident, Job};
 
 use crate::destruction::field::Kind as Solid;
 use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
@@ -28,33 +32,45 @@ type Point = [f64; 2];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Use {
+    Site(u8),
+    Panel,
+    Send,
     Relay,
     Roll,
     Box,
     Release,
     Call,
+    Drain(usize),
     Take(usize),
 }
 
 impl Use {
     const fn seconds(self) -> f64 {
         match self {
+            Self::Site(id) => contract::seconds(id),
+            Self::Panel => 2.4,
+            Self::Send => 1.6,
             Self::Relay => 1.4,
             Self::Roll => 2.5,
             Self::Box => 2.,
             Self::Release => 0.8,
             Self::Call => 1.,
+            Self::Drain(_) => 6.,
             Self::Take(_) => TAKES,
         }
     }
 
     const fn name(self) -> &'static str {
         match self {
+            Self::Site(_) => "site",
+            Self::Panel => "panel",
+            Self::Send => "send",
             Self::Relay => "relay",
             Self::Roll => "roll",
             Self::Box => "box",
             Self::Release => "release",
             Self::Call => "call",
+            Self::Drain(_) => "drain",
             Self::Take(_) => "take",
         }
     }
@@ -119,6 +135,7 @@ pub struct Expedition {
     recorder: Point,
     release: Point,
     doors: [Door; 3],
+    incident: Incident,
     charge: Option<f64>,
     powered: bool,
     shortcut: bool,
@@ -127,6 +144,7 @@ pub struct Expedition {
     guardian: u8,
     flank: Option<Point>,
     rooms: Vec<Room>,
+    director: encounters::Director,
     random: Random,
     warning: Option<Breach>,
     waiting: VecDeque<(Point, encounters::Beat)>,
@@ -173,6 +191,7 @@ impl Expedition {
         let doors = [door()?, door()?, door()?];
         let mut rooms = Vec::new();
         let mut roles = 0_u8;
+        let mut services = Vec::new();
         for _ in 0..from.count(9, 24)? {
             let at = point(&mut from)?;
             let role = from.count(0, 5)?;
@@ -181,6 +200,9 @@ impl Expedition {
                     return None;
                 }
                 roles |= 1 << role;
+            }
+            if role == 5 {
+                services.push(at);
             }
             rooms.push(Room::new(at, role, level, &mut survey));
         }
@@ -211,6 +233,16 @@ impl Expedition {
         {
             return None;
         }
+        // An older custom layout need not have an accessible service room. Preserve its original orders.
+        let panel = services.into_iter().find(|&at| reached(&sealed, at));
+        let incident = Incident::plan(seed, panel);
+        if incident.job == Job::Cold {
+            let mut reverse = sealed.clone();
+            reverse.raze(doors[2].solid);
+            if !reached(&reverse, roll) || !reached(&reverse, release) {
+                return None;
+            }
+        }
         *land = sealed;
         Some(Self {
             landing,
@@ -224,6 +256,7 @@ impl Expedition {
             recorder,
             release,
             doors,
+            incident,
             charge: None,
             powered: false,
             shortcut: false,
@@ -232,6 +265,7 @@ impl Expedition {
             guardian: encounters::guardian(seed),
             flank: None,
             rooms,
+            director: encounters::Director::new(seed, site, level),
             random,
             warning: None,
             waiting: VecDeque::new(),
@@ -245,34 +279,68 @@ impl Expedition {
             return None;
         }
         let near = |at| run.drop_range(at, REACH) < REACH;
-        if !self.powered && self.charge.is_none() && near(self.relay) {
-            return Some(Use::Relay);
-        }
-        if self.powered {
-            if self.exit.phase == Exit::Locked && near(self.roll) {
+        let route = &self.incident;
+        if route.contract.kind > 0 {
+            if let Some(action) = self.contract_offer(run) {
+                return Some(Use::Site(action));
+            }
+        } else {
+            if route.panel.is_some_and(near) && !route.isolated && self.exit.phase == Exit::Locked {
+                return Some(Use::Panel);
+            }
+            if !self.powered && self.charge.is_none() && near(self.relay) && (route.job != Job::Cold || route.copied) {
+                return Some(Use::Relay);
+            }
+            if !route.copied && (route.intake || self.shortcut) && near(self.roll) {
                 return Some(Use::Roll);
             }
-            if !self.shortcut && near(self.release) {
+            if route.copied
+                && route.job == Job::Send
+                && self.exit.phase == Exit::Locked
+                && (near(self.relay) || near(self.release))
+            {
+                return Some(Use::Send);
+            }
+            if self.powered && !self.shortcut && near(self.release) {
                 return Some(Use::Release);
             }
-            if self.exit.phase != Exit::Locked && self.finds.case_locked && near(self.recorder) {
-                return Some(Use::Box);
-            }
-            if self.exit.phase == Exit::Ready && near([self.exit.x, self.exit.z]) {
-                return Some(Use::Call);
-            }
         }
-        self.finds.near(run).map(Use::Take)
+        if route.copied && self.finds.case_locked && near(self.recorder) {
+            return Some(Use::Box);
+        }
+        if self.exit.phase == Exit::Ready && near([self.exit.x, self.exit.z]) {
+            return Some(Use::Call);
+        }
+        self.finds.near(run).map(Use::Take).or_else(|| self.return_offer(run))
     }
 
     fn act(&mut self, run: &mut Run, what: Use) {
         match what {
+            Use::Site(action) => self.contract_act(run, action),
+            Use::Panel => {
+                self.incident.isolated = true;
+                if self.incident.job == Job::Cold {
+                    self.freight(run);
+                }
+                if let Some([x, z]) = self.incident.panel {
+                    run.sound_at("lock", x, z);
+                }
+                self.advance(run);
+            }
+            Use::Send => {
+                if run.near(self.release[0], self.release[1]) < REACH {
+                    self.freight(run);
+                }
+                run.sound_at("lock", run.player.x, run.player.z);
+                self.exit.unlock();
+            }
             Use::Relay => {
                 self.charge = Some(CHARGE);
                 self.warn(run, self.relay, encounters::Beat::Relay);
             }
             Use::Roll => {
-                self.exit.unlock();
+                self.incident.copied = true;
+                self.advance(run);
                 self.doors[1].open(run);
                 self.warn(run, self.roll, encounters::Beat::Roll);
             }
@@ -280,17 +348,10 @@ impl Expedition {
                 self.finds.case_locked = false;
                 self.warn(run, self.recorder, encounters::Beat::Recorder);
             }
-            Use::Release => {
-                self.shortcut = true;
-                self.doors[2].open(run);
-                let [x, z] = self.release;
-                let clear = run
-                    .land
-                    .as_ref()
-                    .is_some_and(|land| land.free(x, z - 3., 0.6) && land.straight(self.release, [x, z - 3.], 0.3));
-                run.leave_crate(if clear { [x, z - 3.] } else { self.release });
-            }
+            Use::Release => self.freight(run),
+            Use::Drain(end) => self.contain(run, end),
             Use::Call => {
+                self.transmit_load(run);
                 self.exit.call();
                 self.next = self.t + 1.;
             }
@@ -298,9 +359,19 @@ impl Expedition {
         }
     }
 
+    /// Apply releases for every seat before any seat can benefit from its partner.
+    pub(crate) fn release_hands(&mut self, held: [bool; SEATS]) {
+        for (hand, pressing) in self.hands.iter_mut().zip(held) {
+            if !pressing {
+                *hand = Hands::empty();
+            }
+        }
+    }
+
     pub(crate) fn work(&mut self, run: &mut Run, held: bool, dt: f64) {
         let offer = held.then(|| self.offers(run)).flatten();
         let speed = match offer {
+            Some(Use::Drain(end)) if self.coupled(run.seat, end, run) => 4.,
             Some(Use::Take(_) | Use::Roll | Use::Box) => run.soldier.search_speed(),
             _ => 1. / run.soldier.repair_time(),
         };
@@ -314,14 +385,20 @@ impl Expedition {
             return;
         }
         self.t += dt;
+        if let Some(land) = &mut run.land {
+            land.cycle_hoist(self.t);
+        }
+        self.contract_tick(run, dt);
+        self.environment(run, dt);
+        self.return_tick(run, dt);
         if let Some(left) = &mut self.charge
-            && run.guarded(self.relay[0], self.relay[1], BESIDE)
+            && run.at_station(self.relay, BESIDE, None).is_some()
         {
             *left -= dt;
             if *left <= 0. {
                 self.charge = None;
                 self.powered = true;
-                self.doors[0].open(run);
+                self.advance(run);
             }
         }
         if self.exit.tick(dt) {
@@ -335,13 +412,36 @@ impl Expedition {
     pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
         out.open("expedition", "{");
         out.number("t", self.t);
+        if let Some(lift) = run.land.as_ref().and_then(|land| land.hoist_rise()) {
+            out.number("lift", lift);
+        }
+        // The ear follows this seat. Use the local room rather than the commander's position.
+        let space = if run.near(self.recorder[0], self.recorder[1]) < 14. {
+            "chamber"
+        } else if self.rooms.iter().any(|room| run.near(room.at[0], room.at[1]) < 12.) {
+            ["hold", "stone", "steel"][usize::from(self.site)]
+        } else if self.site == 1 {
+            "tunnel"
+        } else {
+            "duct"
+        };
+        out.text("acoustics", space);
+        self.incident.write(out, self.t);
+        self.incident.line.write(out, self.t);
         out.flag("powered", self.powered);
-        out.flag("recovered", self.exit.phase != Exit::Locked);
+        out.flag("recovered", self.incident.copied);
         out.flag("opened", !self.finds.case_locked);
         out.flag("shortcut", self.shortcut);
         write_moment(out, "charge", self.charge);
+        if self.charge.is_some() {
+            match run.at_station(self.relay, BESIDE, None) {
+                Some(guard) => out.text("relayGuard", guard),
+                None => out.null("relayGuard"),
+            }
+        }
         self.write_encounters(out, run);
         let offer = self.offers(run);
+        self.write_contract(out, offer, run);
         let target = if let Some(Use::Take(id)) = offer { Some(id) } else { None };
         self.finds.write(out, run, target);
         self.exit.write(out);

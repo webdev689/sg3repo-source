@@ -17,6 +17,7 @@ import { stageOf } from '../platform/introStage.ts';
 import { watchDevice } from '../gpu/start.ts';
 import { Keel } from '../mission/keel/keel.ts';
 import { advanceOrbitalWrist } from '../mission/arms/orbitalWrist.ts';
+import { worldAtlas } from '../gpu/conquestAtlas.ts';
 import { renderer } from '../mission/render/renderer.ts';
 import type { Particle } from '../mission/run.ts';
 import { followBlood, loadAftermath } from '../mission/hostiles/aftermath.ts';
@@ -252,7 +253,7 @@ export async function runGame(
     load: async () => {
       const [rules, pen, shared] = await Promise.all([
         loadMission(),
-        renderer(device, () => layers.world, stamps, true),
+        renderer(device, () => layers.world, stamps, true, worldAtlas(device)),
         squad ? loadCompany() : undefined,
         loadTravel(),
       ]);

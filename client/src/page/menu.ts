@@ -1,3 +1,4 @@
+import { fileEvidence, vesselBook } from './evidenceBook.ts';
 import { bindCargo } from './cargoScreens.ts';
 import { AccountPart } from './accountPart.ts';
 import { localMarketGlyphs } from '../../../shared/crew/marketDesk.ts';
@@ -63,7 +64,6 @@ export class Menus implements Panel {
   private deviceSettings: boolean | undefined;
   private settingGroup = 'audio';
   private readonly edges = new PadEdges();
-  /** Snapshot restored when the player cancels a settings reset. */
   private cargo: ReturnType<typeof bindCargo>;
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
@@ -84,9 +84,7 @@ export class Menus implements Panel {
   private operations: OperationsDesk | null = null;
   /** Says the accounts' refusal on the account form or in Settings, while either is open. */
   refused: ((why: string) => void) | null = null;
-  /** The slot of the commander played, whose own banner, title and crew the browser keeps. */
   private slot = 0;
-  /** The volume as its slider was last taken hold of. */
   private slidFrom = 0;
   /** Builds the stage round `canvas` on `page`, its settings read from `storage` and sent with `send`; `gesture` hears
    *  each key and press in a menu, as the browser lets sound start only on one. */
@@ -151,7 +149,6 @@ export class Menus implements Panel {
       this.part(id).onclick = () => this.choose({ kind: 'practice', drill });
     }
   }
-  /** What the game said. */
   heard(said: Exclude<MenuSaid, { kind: 'envoy' | 'briefing' | 'enlist' | 'news' }>): void {
     switch (said.kind) {
       case 'menu':
@@ -174,6 +171,10 @@ export class Menus implements Panel {
       case 'roster':
       case 'socialAnswer':
         return this.social.heard(said);
+      case 'evidence':
+        if (!fileEvidence(this.storage, said))
+          this.part('announce').textContent = 'Check browser storage to save evidence.';
+        return;
       case 'crew':
         return this.crews.heard(said);
       case 'account':
@@ -213,7 +214,6 @@ export class Menus implements Panel {
         return;
     }
   }
-  /** Each page frame: the pad's presses work the menu open. */
   frame(pads: readonly (Gamepad | null)[]): void {
     const tap = this.edges.read(pads);
     this.commanders?.frame(performance.now(), !!tap?.(DELETE_BUTTON), this.edges.held(DELETE_BUTTON));
@@ -225,13 +225,11 @@ export class Menus implements Panel {
     if (card) cardPad(card, tap);
     else menuPad(this, tap);
   }
-  /** The element `id` on the stage. */
   part<Element extends HTMLElement = HTMLElement>(id: string): Element {
     const found = this.page.getElementById(id);
     if (!found) throw new Error(`the menus have no #${id}`);
     return found as Element;
   }
-  /** Tells the game what the player chose. */
   choose(choice: Choice): void {
     if (choice.kind === 'commander' && choice.action === 'play') this.slot = choice.slot;
     // A pilot named alone is new to their slot, and starts with nothing an earlier one of that name kept there.
@@ -253,7 +251,6 @@ export class Menus implements Panel {
     showEven(face, this.picture);
   }
 
-  /** The browser's storage, as the commander played has it. */
   commanderKept(): ReturnType<ReturnType<typeof commanderStorage>> {
     return commanderStorage(this.storage, this.slot)();
   }
@@ -513,7 +510,8 @@ export class Menus implements Panel {
     const titles = titleList(run.commanderProgress?.level, run.title, (title) =>
       wear({ kind: 'wearTitle', title }, { title }),
     );
-    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles, said);
+    const archive = vesselBook(run, () => this.commanderKept());
+    this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles, said, archive);
     if (!run.anonymous)
       wireCommander(
         this.part('pause'),
@@ -526,6 +524,7 @@ export class Menus implements Panel {
               wear({ kind: 'wardrobe', outfit, headset, trying }, trying ? {} : { commanderLook });
             }
           : undefined,
+        archive,
       );
     for (const name of this.panel.querySelectorAll('[data-alias]'))
       name.textContent = run.anonymous ? 'Commander' : run.alias;

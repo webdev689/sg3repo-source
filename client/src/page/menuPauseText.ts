@@ -355,6 +355,7 @@ export function pausedCard(
   banner: NonNullable<CommandView['banner']> = {},
   titles?: CommandView['titles'],
   crewSaid = true,
+  archive?: CommandView['archive'],
 ): string {
   const context = pauseContext(run);
   const first = pauseStart(run);
@@ -362,6 +363,7 @@ export function pausedCard(
   const intro = context === 'intro';
   const known = !intro && !run.anonymous && !stageOf(run.step).faceless;
   const command: CommandView = {
+    ...(known && context === 'vessel' && archive && { archive }),
     banner,
     ...(known && titles && { titles }),
     ...(known && run.commanderProgress && { progress: run.commanderProgress }),

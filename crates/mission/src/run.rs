@@ -417,6 +417,7 @@ impl Run {
     pub fn spawn(&mut self, kind: Kind, x: f64, z: f64, delay: f64) -> usize {
         self.n += 1;
         self.host.push(Enemy {
+            spoor: None,
             rifle: (kind == Kind::Soldier).then(|| crate::faction::Rifle::new(self.n, Class::Light)),
             flicker: None,
             fallout: crate::casualty::Aftermath::default(),
