@@ -90,6 +90,7 @@ drives are in [[Called Vehicles]].
 
 - The Autocannon and the Launcher types of the Meerkat only come when they are called ([[Called Vehicles]]).
 - Recruits cannot fall, and nobody rides beside the gunner of one that was not called down.
-- Only an army's crew in [[Conquest]] finds its own way over open ground, and the soldiers' routes only tell it how far
-  a place is ([[Adaptive Navigation]]).
+- Only an army's crew in [[Conquest]] and a relief crew in [[Operations]] find their own way over open ground, by roads
+  worked out for their hull's width ([[Adaptive Navigation]]). Neither plans for how wide the Panther turns: in the
+  tightest lanes it still goes to and fro.
 - How the Repair Tool goes on a mission's vehicle with a real pad or on a real phone, no one has said.

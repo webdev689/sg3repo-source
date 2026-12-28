@@ -185,7 +185,7 @@ impl Front {
             sites.push(Site::at(route.at, task));
         }
         routes.push(Route { at: exit, road: land.road(exit, 3.) });
-        let motors = MotorPool::with_roads(routes.iter().map(|route| (route.at, route.road.clone())));
+        let motors = MotorPool::with_roads(land, routes.iter().map(|route| route.at));
         Some(Self {
             t: 0.,
             region: survey.region,

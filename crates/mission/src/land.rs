@@ -17,6 +17,7 @@ mod flight;
 #[cfg(test)]
 #[path = "../tests/common/ground.rs"]
 pub(crate) mod ground;
+pub(crate) mod hull;
 mod layers;
 mod near;
 mod perimeter;

@@ -34,7 +34,7 @@ type Heap = BinaryHeap<Reverse<(u32, usize)>>;
 /// The way to one more place that stays put, for whoever makes for that rather than the mission's own. It is as the
 /// ground was when it was worked out, and keeps the steps there were: what breaks since only opens more.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Road(Arc<Way>);
+pub(crate) struct Road(pub(super) Arc<Way>);
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct Way {
@@ -169,8 +169,26 @@ impl Way {
             if leads {
                 next[at] = u8::try_from(step).unwrap_or(NONE);
             }
-            leads
+            leads.then_some(1)
         });
+    }
+
+    /// How far it is to within `near` metres of a point for a hull, over what each sample costs it. It is never asked
+    /// for its next step: a driver looks for their own about them.
+    pub(super) fn drives(land: &Land, tracks: &[u8], [x, z]: [f64; 2], near: f64) -> Self {
+        let mut cost = vec![Far::NONE; tracks.len()];
+        let ends = |&at: &usize| {
+            let [east, south] = land.place(at);
+            tracks[at] != 0 && hypot(&[east - x, south - z]) <= near
+        };
+        let there = Patch::about(land, [x, z, near]).samples(land).filter(ends).collect();
+        spread(&mut cost, [land.across, land.along, land.across], there, false, |[column, row], step| {
+            let at = row * land.across + column;
+            let (dx, dz, _) = STEPS[step];
+            let beside = [at.wrapping_add_signed(dx), at.wrapping_add_signed(dz * land.across as isize)];
+            (tracks[at] != 0 && beside.iter().all(|&side| tracks[side] != 0)).then(|| u32::from(tracks[at]))
+        });
+        Self { cost, ..Self::default() }
     }
 
     /// From one sample to another by the ways from both of them to the place: up the one to where the other joins it,

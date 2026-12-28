@@ -1,11 +1,12 @@
 //! How far it is to a place from each sample about it, carried outward from there with the nearest looked at first.
-//! No step costs more than 14 tenths of a sample, so whatever is still to be looked at is less than 15 further than
-//! what is looked at, and a list for each of those distances does a heap's work.
+//! No step costs more than 14 tenths of a sample `TIGHT` times over, so whatever is still to be looked at is no further
+//! than that past what is looked at, and a list for each of those distances does a heap's work.
 
+use super::hull::TIGHT;
 use super::way::STEPS;
 use alloc::vec::Vec;
 
-const LISTS: usize = 15;
+const LISTS: usize = 14 * TIGHT as usize + 1;
 
 /// How far a sample is from a place, in two bytes, as a mission keeps one for every sample of its ground on every road.
 /// Each step is an even number of tenths of a sample, so half of them loses nothing. A sample past the 131,068 tenths
@@ -30,15 +31,16 @@ impl Far {
 }
 
 /// Fills in `cost` from the `first` of its slots, which are at the place. It has `columns` by `rows` samples, each row
-/// `wide` slots after the last. `takes` is asked whether whoever stands at a column and row can take one of the
-/// `STEPS`, and only where that brings them nearer than any before. Of samples equally far, the lowest slot is looked
-/// at first where they go `in_turn`: which step is found first then never changes, though the cost is the same anyway.
+/// `wide` slots after the last. `takes` is asked how many times its price one of the `STEPS` costs whoever stands at a
+/// column and row, if they can take it, and only where that could bring them nearer than any before. Of samples as far
+/// as each other, the lowest slot is looked at first where they go `in_turn`: which step is found first then never
+/// changes, though the cost is the same anyway.
 pub(super) fn spread(
     cost: &mut [Far],
     [columns, rows, wide]: [usize; 3],
     first: Vec<usize>,
     in_turn: bool,
-    mut takes: impl FnMut([usize; 2], usize) -> bool,
+    mut takes: impl FnMut([usize; 2], usize) -> Option<u32>,
 ) {
     for &slot in &first {
         cost[slot] = Far::HERE;
@@ -64,10 +66,13 @@ pub(super) fn spread(
                 if from[0] >= columns || from[1] >= rows {
                     continue;
                 }
-                let (slot, total) = (from[1] * wide + from[0], spent + price);
-                if let Some(near) = cost[slot].nearer(total)
-                    && takes(from, step)
-                {
+                let slot = from[1] * wide + from[0];
+                if cost[slot].nearer(spent + price).is_none() {
+                    continue;
+                }
+                let Some(times) = takes(from, step) else { continue };
+                let total = spent + price * times;
+                if let Some(near) = cost[slot].nearer(total) {
                     cost[slot] = near;
                     lists[total as usize % LISTS].push(slot);
                 }

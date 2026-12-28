@@ -5,6 +5,7 @@
 mod deploy;
 mod pilot;
 pub(crate) mod relief;
+pub(crate) mod route;
 
 use self::pilot::Driver;
 use super::crew::{Duty, Mark, OPEN, Shell};

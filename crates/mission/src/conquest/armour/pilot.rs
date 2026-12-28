@@ -1,23 +1,17 @@
-//! A crew chooses its own post and a firing position, then steers the real vehicle there. The shared foot roads
-//! give a cost to the far side of the map. Only local steering needs to know a hull's width or where a wreck lies.
+//! A crew chooses its own post and a firing position, then steers the real vehicle there. `route` knows the way:
+//! here is only how the vehicle is driven along it.
 
+use super::route::{Drives, Route};
 use super::{Conquest, Crew, Duty, Frame, Mark, Run, Side, Vehicle, apart};
-use crate::land::{Land, Road};
+use crate::land::Land;
 use crate::maths::{angle, clamp, max, min};
 use crate::vehicle::drive::Controls;
-use crate::vehicle::leaves::{TRACKS, driveable};
-use alloc::collections::BinaryHeap;
-use alloc::vec;
-use core::cmp::Reverse;
+use crate::vehicle::leaves::driveable;
 use core::f64::consts::PI;
 
 pub(super) const PARK: Controls = Controls { throttle: 0., steer: 0., brake: true };
-/// A steering decision twice a second at most, over a patch 60 metres wide.
+/// A steering decision twice a second at most.
 const EVERY: f64 = 0.5;
-const SPACING: f64 = 2.5;
-const ROW: usize = 25;
-const START: usize = ROW * ROW / 2;
-const BUDGET: usize = 130;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Driver {
@@ -88,7 +82,7 @@ impl Driver {
     }
 }
 
-const fn standoff(frame: Frame) -> f64 {
+pub(super) const fn standoff(frame: Frame) -> f64 {
     match frame {
         Frame::Panther => 14.,
         Frame::Meerkat => 23.,
@@ -250,9 +244,9 @@ impl Conquest {
                             .enumerate()
                             .filter(|(_, bend)| apart(bend.at, point) < apart(self.posts[index].at, point))
                             .min_by(|(_, a), (_, b)| apart(a.at, point).total_cmp(&apart(b.at, point)))
-                            .and_then(|(i, _)| self.roads.get(self.posts.len() + 1 + i))
+                            .and_then(|(i, _)| self.drives.get(self.posts.len() + 1 + i))
                     })
-                    .unwrap_or(&self.roads[index]);
+                    .unwrap_or(&self.drives[index]);
                 let blocked = crew.driver.blocked.filter(|&(_, until)| until > run.t).map(|(at, _)| at);
                 crew.driver.aim =
                     Route { run, land, road: Some(road), car, end, blocked, bypass: run.t < crew.driver.bypass }
@@ -303,7 +297,7 @@ impl Crew {
         car: &Vehicle,
         dt: f64,
         goal: [f64; 2],
-        road: Option<&Road>,
+        road: Option<&Drives>,
     ) -> Controls {
         let Some(land) = run.land.as_deref() else { return PARK };
         if self.picks_up(run, car, dt) {
@@ -418,125 +412,5 @@ impl Crew {
         }
         let gas = clamp(0.39 + (speed - pace) * 0.4 + 0.019 * speed, 0., 1.);
         Controls { throttle: if reverse { -gas } else { gas }, steer, brake: pace > speed + 0.5 }
-    }
-}
-
-struct Route<'a> {
-    run: &'a Run,
-    land: &'a Land,
-    road: Option<&'a Road>,
-    car: &'a Vehicle,
-    end: [f64; 2],
-    blocked: Option<[f64; 2]>,
-    bypass: bool,
-}
-
-impl Route<'_> {
-    fn clear(&self, [x, z]: [f64; 2]) -> bool {
-        let half = self.car.frame.size()[0] + TRACKS;
-        driveable(self.run, self.land, [x, z], half)
-            && (!self.bypass || self.run.vacant(half + 0.8, |a, b| apart([a, b], [x, z])))
-            && self.run.vehicles.iter().all(|car| {
-                car.id == self.car.id || apart([x, z], [car.x, car.z]) > half + 4. || car.gap(x, z) > half + 0.4
-            })
-    }
-
-    /// A world-space look-ahead. Prefer a straight run if the first stretch is clear.
-    fn ahead(&self) -> [f64; 2] {
-        let here = [self.car.x, self.car.z];
-        let far = max(0.1, apart(here, self.end));
-        let forward = |n| {
-            let share = min(1., f64::from(n) * SPACING / far);
-            core::array::from_fn(|i| here[i] + (self.end[i] - here[i]) * share)
-        };
-        if (1..=9).all(|n| {
-            let at = forward(n);
-            self.blocked.is_none_or(|spot| apart(at, spot) > 13.) && self.clear(at)
-        }) {
-            return self.end;
-        }
-        self.detour(here)
-    }
-
-    /// Bounded A* to an approach, re-evaluated as obstacles move. Integer costs and cell indices break ties
-    /// identically in the room and on the client. Unreachable goals use the best approach considered so far.
-    fn detour(&self, here: [f64; 2]) -> [f64; 2] {
-        let point = |at: usize| {
-            [
-                here[0] + ((at % ROW) as f64 - (ROW / 2) as f64) * SPACING,
-                here[1] + ((at / ROW) as f64 - (ROW / 2) as f64) * SPACING,
-            ]
-        };
-        let follows = self.road.is_some_and(|road| self.land.by_road(road, self.end) < 15.);
-        let estimate = |at| {
-            let direct = apart(at, self.end);
-            // A long detour down from a plateau is real. Capping its cost to the straight-line
-            // distance flattens the gradient and leaves the crew driving into the cliff.
-            let road = self.road.map_or(direct, |way| self.land.by_road(way, at));
-            let via = if follows && road.is_finite() { road } else { min(road, direct + 22.) };
-            let penalty = self.blocked.map_or(0., |spot| 3. * max(0., 13. - apart(at, spot)));
-            ((via * 0.65 + direct * 0.35 + penalty) * 12. / SPACING) as u32
-        };
-        let mut open = BinaryHeap::new();
-        let mut cost = vec![u32::MAX; ROW * ROW];
-        let mut through = vec![START; ROW * ROW];
-        let mut clear = vec![None; ROW * ROW];
-        let mut best = (START, estimate(here));
-        cost[START] = 0;
-        open.push(Reverse((best.1, 0, START)));
-        for _ in 0..BUDGET {
-            let Some(Reverse((_, spent, at))) = open.pop() else { break };
-            if cost[at] < spent {
-                continue;
-            }
-            let left = estimate(point(at));
-            if left < best.1 {
-                best = (at, left);
-            }
-            if left < 10 || !(ROW..ROW * (ROW - 1)).contains(&at) || at.is_multiple_of(ROW) || at % ROW == ROW - 1 {
-                break;
-            }
-            for row in [at - ROW, at, at + ROW] {
-                for next in [row - 1, row, row + 1] {
-                    let diagonal = row != at && next != row;
-                    let returns = self.blocked.is_some_and(|spot| {
-                        apart(point(next), spot) < 7. && apart(point(next), spot) < apart(point(at), spot)
-                    });
-                    let price = spent + if diagonal { 14 } else { 10 } + if returns { 60 } else { 0 };
-                    if price >= cost[next] || !*clear[next].get_or_insert_with(|| self.clear(point(next))) {
-                        continue;
-                    }
-                    if diagonal {
-                        let side = at + next - row;
-                        if !*clear[side].get_or_insert_with(|| self.clear(point(side)))
-                            || !*clear[row].get_or_insert_with(|| self.clear(point(row)))
-                        {
-                            continue;
-                        }
-                    }
-                    cost[next] = price;
-                    through[next] = at;
-                    open.push(Reverse((price + estimate(point(next)), price, next)));
-                }
-            }
-        }
-        let mut next = best.0;
-        if next == START {
-            return self.end;
-        }
-        // Aim through a short, unobstructed stretch instead of sawing the wheel at every sample.
-        while through[next] != START {
-            let at = point(next);
-            if apart(here, at) < 12.
-                && self.blocked.is_none_or(|spot| apart(at, spot) > 8.)
-                && self.land.straight(here, at, self.car.frame.size()[0] + 0.75)
-                && (1..=4)
-                    .all(|n| self.clear(core::array::from_fn(|i| here[i] + (at[i] - here[i]) * f64::from(n) / 4.)))
-            {
-                break;
-            }
-            next = through[next];
-        }
-        point(next)
     }
 }

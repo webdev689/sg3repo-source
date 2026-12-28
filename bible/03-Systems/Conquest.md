@@ -207,7 +207,8 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
   65 m from every post and clear of enemy infantry for 60 m.
   A blocked drop waits for a safe site. The crew checks again for vehicles, incoming fire and the squad
   at touchdown. Once on the ground all three vehicles can leave the road.
-- **The crew** picks a post to attack or relieve and checks the next stretch for hull clearance.
+- **The crew** picks a post to attack or relieve, follows the road there that its hull fits, not the soldiers', and
+  checks the next stretch for hull clearance ([[Adaptive Navigation]]).
   The driver can reverse out of a jam. After 11 s of trying to advance within the same 10 m, the crew sets that
   approach aside for up to 65 s and looks for another post. It remembers the obstruction even if the
   new order leads back to the same bottleneck. If every approach failed, it retries the least costly one.
