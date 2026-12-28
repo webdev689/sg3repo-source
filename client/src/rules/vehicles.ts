@@ -207,6 +207,9 @@ export interface DropState extends Pick<VehicleState, 'frame' | 'x' | 'y' | 'z' 
 
 /** A tank's shell in the air. */
 export interface ShellState {
+  /** Indirect fire rises this far above the straight path, at mid-flight. */
+  readonly rise?: number;
+  readonly side?: Side;
   readonly from: Place;
   readonly to: Place;
   readonly born: number;

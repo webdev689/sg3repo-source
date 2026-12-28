@@ -383,3 +383,19 @@ test('a soldier is painted from the side of the light only for a renderer that c
     ],
   );
 });
+
+test('issued bursts and magazine changes follow their field timing on the class sheet', () => {
+  const { e, gun } = guard();
+  gun.drill = { variant: 1, interval: 0.12, spread: 0.88, burst: 3, reload: 1.52 };
+  gun.burst = 1;
+  gun.fired = 10;
+  e.dealt = true;
+  e.age = 0.79;
+  assert.deepEqual(soldierPose(e, gun, 10.11), ['AimFire', 0]);
+  gun.reloading = true;
+  e.status = 'idle';
+  e.cool = 1.52;
+  assert.deepEqual(soldierPose(e, gun, 20), ['Reload', 0]);
+  e.cool = 0;
+  assert.deepEqual(soldierPose(e, gun, 21.52), ['Reload', 35]);
+});

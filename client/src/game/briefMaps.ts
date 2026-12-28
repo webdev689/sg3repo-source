@@ -4,6 +4,7 @@ import { contractBrief } from './contractBrief.ts';
 import { arrivals } from '../platform/difficulty.ts';
 import { siteAt, type Planned } from '../../../shared/rooms/rally.ts';
 import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
+import { battleVariant } from '../platform/battle.ts';
 import { landsBy } from '../mission/operations/conquestPlan.ts';
 import { serviceChart } from '../mission/operations/shiftService.ts';
 import { boundsOf, interior } from '../mission/operations/expeditionGround.ts';
@@ -49,6 +50,8 @@ function conquestMap({ plan, level }: Extract<Surveyed, { kind: 'conquest' }>): 
   return [
     {
       ...{ kind: 'conquest', level, west: chart.west, north: chart.north, metres: chart.metres },
+      variant: battleVariant(plan.seed, level),
+      ...(plan.sides.scars && { scars: plan.sides.scars }),
       sides: { ours: plan.sides.ours, theirs: plan.sides.theirs },
       ...(plan.sides.fleet && { fleet: plan.sides.fleet }),
       ...(plan.sides.blockade && { blockade: plan.sides.blockade }),

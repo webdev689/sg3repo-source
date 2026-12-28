@@ -34,6 +34,7 @@ import { drawInteriorNest } from './nests.ts';
 import { drawSortie } from './sortieWorld.ts';
 import { drawCalled } from './calledVehicles.ts';
 import { drawLine, waiting } from './lineWorld.ts';
+import { pressureOf } from '../operations/battleAir.ts';
 import { drawConquest } from './conquestWorld.ts';
 import { handsOf } from '../squad.ts';
 import { drawSquad } from './squadWorld.ts';
@@ -69,7 +70,8 @@ import { drawRepairs } from './repairSparks.ts';
 export function paintWorld(c: Camera) {
   if (field) {
     const eye = swayed(c);
-    field.draw(eye, run.t, prefs.steady, () => {
+    const view = run.conquest?.theater ? { ...eye, soot: pressureOf(run.conquest) } : eye;
+    field.draw(view, run.t, prefs.steady, () => {
       if (run.expedition) {
         drawFinds(run.expedition.finds);
         wayOut(run.expedition.exit, run.t, 0.06);
@@ -197,7 +199,20 @@ function trooper(
     drawAftermath(g, e, y, soldierDirection(sideFrom(g.cam, x, z), e.rifle?.facing ?? pi), blood);
   } else if (e.rifle) {
     const wounds = blood ? surfaceFor(run.fx)?.wounds.get(e.id)?.sites : undefined;
-    drawSoldier(g, e, e.rifle, run.t, y + 0.018, prefs.steady, wounds, patrol);
+    const assisted =
+      e.status === 'walk' &&
+      run.conquest?.theater?.rescues?.some((link) => link.patient === e.id || link.helper === e.id);
+    // Use the short, weight-bearing stride for both members of an evacuation.
+    drawSoldier(
+      g,
+      assisted && !e.limp ? { ...e, limp: true } : e,
+      e.rifle,
+      run.t,
+      y + 0.018,
+      prefs.steady,
+      wounds,
+      patrol,
+    );
   }
 }
 /** How far from where a Husk or a Skitterling stands anything of it is drawn, its blood on the ground included. */

@@ -2,6 +2,7 @@
 // (`report`). Each answers a new war and touches nothing else, so accounts keep it in one row and a test can run a
 // year of it. Who may land where, and for whom, is `cause.ts`; what a faction's planets give it, `perks.ts`.
 import type { Foundry } from '../armory.ts';
+import { type Battlefield, remember, type RepairSurvey, restore, settleField } from './battlefield.ts';
 import { type FleetCredit, type Fleets, fleetResult, type Orbit } from './fleet.ts';
 import { dispatch, standDown } from './fleetOrders.ts';
 import { deliver, type Delivery, type ForwardPost, receipts, reconnect, takeOver } from './supply.ts';
@@ -86,6 +87,8 @@ export interface War {
   readonly news: readonly News[];
   /** At most one construction site or working post per region, absent on older wars. */
   readonly posts?: Readonly<Record<string, ForwardPost>>;
+  /** Per-region Conquest defenses and repair schedules, absent in older wars. */
+  readonly battlefields?: Readonly<Record<string, Battlefield>>;
   /** The last missions counted and how far each moved its front, so one told twice counts once and is answered the
    *  same. */
   readonly counted: readonly Receipt[];
@@ -115,6 +118,7 @@ export interface Result {
   readonly level: number;
   /** Its work was done, and somebody got out. */
   readonly out: boolean;
+  readonly battle?: { readonly held: number; readonly report: number; readonly survey?: RepairSurvey };
   readonly fleet?: { readonly hour: number; readonly secured: boolean };
   /** The faction of each commander on it who has one. */
   readonly pledges: readonly Foundry[];
@@ -236,20 +240,15 @@ function settle(war: War, front: Front, won: boolean): War {
   const { axis } = war,
     grasped = won && attacker === 'Lattice' && axis?.planet === planetOf(region)!.id;
   const fronts = war.fronts.filter((each) => each !== front);
-  const after = standDown(
-    takeOver(
-      {
-        ...{ ...war, axis: grasped ? { ...axis, took: axis.took + 1 } : axis },
-        held: occupied(war, region, winner),
-        fronts,
-        counted: receipts(war.counted, fronts),
-        rests: { ...war.rests, [region]: war.hour + REST },
-      },
-      front,
-      winner,
-    ),
-    front,
-  );
+  const settled: War = {
+    ...war,
+    axis: grasped ? { ...axis, took: axis.took + 1 } : axis,
+    held: occupied(war, region, winner),
+    fronts,
+    counted: receipts(war.counted, fronts),
+    rests: { ...war.rests, [region]: war.hour + REST },
+  };
+  const after = settleField(standDown(takeOver(settled, front, winner), front), front, winner);
   // One that all four gave up on is no news.
   if (attacker === null && !won) return after;
   const held = winner === defender;
@@ -404,6 +403,7 @@ function hourOn(war: War): War {
     if (front.bar >= 1 || (front.bar <= 0 && front.attacker !== null) || over || idle)
       now = settle(now, front, idle ? front.bar >= 1 : front.bar > 0.5);
   }
+  now = restore(now);
   return dispatch(openCouncils(muster(closeCouncils(reconnect(finishAxis(now))))));
 }
 
@@ -477,7 +477,8 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
   const bar = clamp(front.bar + (forward ? push : -push), 0, 1);
   const pushed = Object.fromEntries(FACTIONS.map((faction, n) => [faction, front.pushed[faction] + weighed[n]!]));
   const naval = fleetResult(war, result);
-  const unloaded = deliver(naval.war, front, result);
+  const fought = contest && side ? remember(naval.war, front, result, side) : naval.war;
+  const unloaded = deliver(fought, front, result);
   const moved = {
     ...unloaded.front,
     bar,

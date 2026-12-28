@@ -63,7 +63,11 @@ impl Vehicle {
 impl Run {
     /// Moves a vehicle on, in two steps as its trial did.
     pub(crate) fn roams(&mut self, id: u32, controls: Controls, hand: bool, dt: f64) {
-        self.roll_hull(id, controls, hand, dt, None);
+        let closure = match self.operation.as_deref() {
+            Some(crate::operation::Operation::Conquest(fight)) => fight.road_blockage(self, id),
+            _ => None,
+        };
+        self.roll_hull(id, controls, hand, dt, None, closure);
         if let Some(car) = self.vehicle(id).filter(|car| car.alive()).copied() {
             self.runs_down(car);
         }
@@ -71,7 +75,15 @@ impl Run {
 
     /// Shared suspension, drivetrain and impacts. Field armour has its own running gear and a stabilised gun.
     /// Keep the field gear out of the live vehicle list so the called-vehicle loop never advances it a second time.
-    pub(crate) fn roll_hull(&mut self, id: u32, controls: Controls, hand: bool, dt: f64, mut field: Option<&mut Roam>) {
+    pub(crate) fn roll_hull(
+        &mut self,
+        id: u32,
+        controls: Controls,
+        hand: bool,
+        dt: f64,
+        mut field: Option<&mut Roam>,
+        closure: Option<([f64; 2], f64)>,
+    ) {
         for step in 0..2 {
             let Some(mut car) = self.vehicle(id).copied() else { return };
             if step == 0
@@ -85,7 +97,7 @@ impl Run {
             if let Some(gear) = field.as_deref() {
                 car.roam = Some(*gear);
             }
-            let knock = car.step(controls, hand, &Ground::about(self, &car), dt / 2.);
+            let knock = car.step(controls, hand, &Ground::about(self, &car).with_closure(closure), dt / 2.);
             if let Some(gear) = field.as_deref_mut() {
                 if car.roam.is_some_and(|gear| gear.tipped()) {
                     car.rest(&Ground::about(self, &car));

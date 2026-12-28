@@ -162,8 +162,79 @@ export interface ConquestArmy {
   readonly full: number;
   readonly sweep: number;
 }
+export interface Theater {
+  readonly phase: number;
+  readonly variant: number;
+  readonly roles: readonly number[];
+  readonly scars: number;
+  readonly damaged: number;
+  readonly blocked: number;
+  readonly event: number;
+  readonly target: number;
+  readonly serial: number;
+  readonly started: number;
+  readonly ends: number;
+  readonly x: number;
+  readonly z: number;
+  readonly sector: number;
+  readonly held: number;
+  readonly beachhead: boolean;
+  readonly rescues?: readonly { helper: number; patient: number; side: 'ours' | 'theirs' }[];
+  readonly groups: readonly {
+    x: number;
+    z: number;
+    side: 'ours' | 'theirs';
+    count: number;
+    alive?: number;
+    goal: number;
+    fromX: number;
+    fromZ: number;
+    moved: number;
+    fired: number;
+    tx: number;
+    tz: number;
+  }[];
+}
+export interface FieldAsset {
+  kind:
+    | 'transport'
+    | 'convoy'
+    | 'gunship'
+    | 'flak'
+    | 'howitzer'
+    | 'turret'
+    | 'barrier'
+    | 'repair'
+    | 'smoke'
+    | 'antiTank'
+    | 'closure';
+  side: 'ours' | 'theirs';
+  id: number;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  tx: number;
+  ty: number;
+  tz: number;
+  hp: number;
+  action: number;
+  eta: number;
+}
+
 /** A fight for command posts (`conquest.rs`), while the run is on one. The enemy's soldiers are the run's `host`. */
 export interface ConquestState<Soldier = MissionEnemy> extends Finds {
+  readonly theater?: Theater;
+  readonly combined?: {
+    readonly assets: readonly FieldAsset[];
+    readonly board?: {
+      readonly id: number;
+      readonly model: string;
+      readonly capture: boolean;
+      readonly seats: number;
+      readonly aboard: number;
+    };
+  };
   readonly t: number;
   /** 0 for Easy to 4 for Grim. */
   readonly level: number;

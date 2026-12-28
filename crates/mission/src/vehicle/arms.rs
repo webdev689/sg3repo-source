@@ -5,7 +5,7 @@ mod flight;
 
 use super::turret::way;
 use super::{Frame, MEERKAT_SCALE, Turret, Vehicle};
-use crate::conquest::Side;
+use crate::conquest::{Conquest, Side};
 use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, min, mix};
 use crate::ordnance::ranks::{STOCK, at};
@@ -207,6 +207,7 @@ impl Round {
 #[derive(Clone, Copy, Debug)]
 enum Struck {
     Land(Met),
+    Barrier(usize),
     Hull(u32),
     Body(usize),
     Squad(u32),
@@ -403,10 +404,10 @@ impl Run {
 
     /// A round leaves the gun, and the hull rocks with it.
     pub(super) fn shell(&mut self, car: &Vehicle) {
-        self.launch_round(car, Trigger::Pilot(self.seat));
+        self.launch_round(car, Trigger::Pilot(self.seat), None);
     }
 
-    pub(crate) fn launch_round(&mut self, car: &Vehicle, by: Trigger) {
+    pub(crate) fn launch_round(&mut self, car: &Vehicle, by: Trigger, field: Option<&mut Conquest>) {
         let Some(arms) = car.arms() else { return };
         let mut gun = arms.gun();
         if arms == Arms::Machine {
@@ -433,8 +434,8 @@ impl Run {
             speed: core::array::from_fn(|i| line[i] * gun.speed + 0.5 * hull[i]),
             born: self.t,
         };
-        if let Some((at, struck)) = self.obstructed(car, by == Trigger::Crew(Side::Theirs)) {
-            self.round_lands(&round, at, line, struck);
+        if let Some((at, struck)) = self.obstructed(car, by == Trigger::Crew(Side::Theirs), field.as_deref()) {
+            self.round_lands(&round, at, line, struck, field);
         } else {
             self.works.rounds.push(round);
         }

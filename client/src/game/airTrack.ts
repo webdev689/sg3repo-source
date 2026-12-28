@@ -79,7 +79,7 @@ export function gustAt(seed: number, t: number): number {
   return Math.max(0, Math.min(1, 0.42 + 0.22 * swell + 0.35 * gust));
 }
 /** How much of the weather is over the player, from 0 to 1, as the sky they see has it. */
-const frontOf = ({ t, p, world }: AirRun) => weatherAt(stormWave(world!.sky, t), p.x, p.z);
+export const frontOf = ({ t, p, world }: AirRun) => weatherAt(stormWave(world!.sky, t), p.x, p.z);
 
 /** What goes on in the air where the player stands. */
 export function airOf(run: AirRun): HeldSound[] {

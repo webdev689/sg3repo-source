@@ -2,7 +2,7 @@
 
 use super::{Arms, BULLET, FEELS, FLIES, Round, SLUG, Struck, Trigger};
 use crate::casualty::Blast as Source;
-use crate::conquest::Side;
+use crate::conquest::{Conquest, Side};
 use crate::destruction::collapse::ROUND;
 use crate::maths::hypot;
 use crate::operation::Operation;
@@ -15,12 +15,17 @@ use crate::vehicle::{Frame, Vehicle};
 
 impl Run {
     /// The arm can reach over low cover, but it may never fire through a wall between the shoulder and the muzzle.
-    pub(super) fn obstructed(&self, car: &Vehicle, hostile: bool) -> Option<([f64; 3], Struck)> {
+    pub(super) fn obstructed(
+        &self,
+        car: &Vehicle,
+        hostile: bool,
+        field: Option<&Conquest>,
+    ) -> Option<([f64; 3], Struck)> {
         if car.frame != Frame::Mastiff {
             return None;
         }
         let (joint, way) = car.gun();
-        let (far, struck) = self.round_meets(car.id, joint, way, car.frame.mount().barrel, hostile)?;
+        let (far, struck) = self.round_meets(car.id, joint, way, car.frame.mount().barrel, hostile, field)?;
         Some((along(joint, way, far), struck))
     }
 
@@ -28,15 +33,17 @@ impl Run {
     pub(crate) fn fly_rounds(&mut self, dt: f64) {
         for mut round in core::mem::take(&mut self.works.rounds) {
             let by = round.by;
-            let mut fly = |run: &mut Run| (0..2).all(|_| run.round_flies(&mut round, dt / 2.));
+            let mut fly = |run: &mut Run, mut field: Option<&mut Conquest>| {
+                (0..2).all(|_| run.round_flies(&mut round, dt / 2., field.as_deref_mut()))
+            };
             let flying = match by {
-                Trigger::Relief => fly(self),
-                Trigger::Pilot(seat) => self.as_commander(seat, fly),
+                Trigger::Relief => fly(self, None),
+                Trigger::Pilot(seat) => self.as_commander(seat, |run| fly(run, None)),
                 Trigger::Crew(side) => {
                     let mut keep = false;
                     self.with_operation(|op, run| {
                         if let Operation::Conquest(fight) = op {
-                            keep = fight.against(run, side, fly);
+                            keep = fight.against(run, side, |run, fight| fly(run, Some(fight)));
                         }
                     });
                     keep
@@ -48,12 +55,17 @@ impl Run {
         }
     }
 
-    fn round_flies(&mut self, round: &mut Round, dt: f64) -> bool {
+    fn round_flies(&mut self, round: &mut Round, dt: f64, field: Option<&mut Conquest>) -> bool {
         let (line, step) = (unit_of(round.speed), hypot(&round.speed) * dt);
-        if let Some((far, struck)) =
-            self.round_meets(round.car, round.at, line, step + FEELS, round.by == Trigger::Crew(Side::Theirs))
-        {
-            self.round_lands(round, along(round.at, line, far), line, struck);
+        if let Some((far, struck)) = self.round_meets(
+            round.car,
+            round.at,
+            line,
+            step + FEELS,
+            round.by == Trigger::Crew(Side::Theirs),
+            field.as_deref(),
+        ) {
+            self.round_lands(round, along(round.at, line, far), line, struck, field);
             return false;
         }
         round.at = along(round.at, round.speed, dt);
@@ -62,10 +74,27 @@ impl Run {
     }
 
     /// A friendly round passes the squad by. A hostile one can catch anyone still in its path.
-    fn round_meets(&self, car: u32, from: [f64; 3], line: [f64; 3], step: f64, hostile: bool) -> Option<(f64, Struck)> {
+    fn round_meets(
+        &self,
+        car: u32,
+        from: [f64; 3],
+        line: [f64; 3],
+        step: f64,
+        hostile: bool,
+        field: Option<&Conquest>,
+    ) -> Option<(f64, Struck)> {
         let met = self.met(from, line, step);
         let mut best = met.map(|met| (met.far, Struck::Land(met)));
         let far = |best: &Option<(f64, Struck)>| best.as_ref().map_or(step, |(far, _)| *far);
+        // Army turns detach the operation to present the opposing soldiers. Test the same live
+        // barrier geometry on each segment, including the sight prediction and the barrel itself.
+        let barrier = match field {
+            Some(fight) => fight.barrier_hit(from, line, far(&best)),
+            None => self.barrier_hit(from, line, far(&best)),
+        };
+        if let Some((index, at)) = barrier {
+            best = Some((at, Struck::Barrier(index)));
+        }
         for other in self.vehicles.iter().filter(|other| other.id != car) {
             if let Some(contact) = other.intercept(from, line, far(&best)) {
                 best = Some((contact.at, Struck::Hull(other.id)));
@@ -98,7 +127,14 @@ impl Run {
         best
     }
 
-    pub(super) fn round_lands(&mut self, round: &Round, at: [f64; 3], line: [f64; 3], struck: Struck) {
+    pub(super) fn round_lands(
+        &mut self,
+        round: &Round,
+        at: [f64; 3],
+        line: [f64; 3],
+        struck: Struck,
+        field: Option<&mut Conquest>,
+    ) {
         if round.arms == Arms::Machine
             && let Some(car) = self.car(round.car)
         {
@@ -107,6 +143,13 @@ impl Run {
         let back = line.map(|part| -part);
         let met = if let Struck::Land(met) = struck { Some(met) } else { None };
         let face = met.map_or(back, |met| self.facing_of(&met));
+        if let Struck::Barrier(index) = struck {
+            let force = if matches!(round.arms, Arms::Cannon | Arms::Launcher) { 4 } else { 2 };
+            match field {
+                Some(fight) => fight.strike_barrier(self, index, force),
+                None => self.hit_barrier(index, force),
+            }
+        }
         if let Trigger::Pilot(_) = round.by
             && let Struck::Body(index) = struck
             && self.host[index].kind == crate::tables::Kind::Bulwark
@@ -156,6 +199,7 @@ impl Run {
                         }
                         self.happened("roundHit", at, back, "steel", 0.);
                     }
+                    Struck::Barrier(_) => self.happened("roundHit", at, back, "steel", 0.),
                     Struck::Land(met) => {
                         let on = self.stuff_of(&met);
                         if met.solid.is_some() {
@@ -174,7 +218,7 @@ impl Run {
     /// Where a round fired now would come down, which is not yet where its gunner looks.
     pub(crate) fn falls_on(&self, car: &Vehicle) -> Option<[f64; 3]> {
         let gun = car.arms().map(Arms::gun).filter(|gun| gun.speed > 0.)?;
-        if let Some((at, _)) = self.obstructed(car, false) {
+        if let Some((at, _)) = self.obstructed(car, false, None) {
             return Some(at);
         }
         let mut at = car.muzzle();
@@ -185,7 +229,7 @@ impl Run {
         let step = if gun.speed > 60. { 0.045 } else { 0.07 };
         for _ in 0..44 {
             let (line, far) = (unit_of(speed), hypot(&speed) * step);
-            if let Some((far, _)) = self.round_meets(car.id, at, line, far, false) {
+            if let Some((far, _)) = self.round_meets(car.id, at, line, far, false, None) {
                 return Some(along(at, line, far));
             }
             at = along(at, speed, step);

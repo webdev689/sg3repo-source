@@ -60,8 +60,8 @@ export const fieldSound = (effect: string) =>
 /** A planet's own air: its weather and its wildlife, which the player turns up and down with the ambience. */
 const airy = (name: string) => name.startsWith('air.');
 /** The bus a sound that goes on plays on. */
-export const busOfHeld = <Node>(buses: Record<'motors' | 'roomBus', Node>, voice: string): Node =>
-  airy(voice) ? buses.roomBus : buses.motors;
+export const busOfHeld = <Node>(buses: Record<'motors' | 'roomBus', Node>, voice: string, bus?: 'ambience'): Node =>
+  bus === 'ambience' || airy(voice) ? buses.roomBus : buses.motors;
 /** The bus the effect `name` plays on. */
 export const busOf = (buses: Buses, name: string): AudioNode =>
   rifles.includes(name)

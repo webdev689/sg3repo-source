@@ -59,6 +59,8 @@ export interface Camera {
   steadyLeaves?: boolean;
   /** The mine has its own fixtures and no light from Raum's wreck. */
   gallery?: boolean;
+  /** Combustion haze from a battle. Never reduces the view distance. */
+  soot?: number;
   /** Set only for generated outdoor operations. Fog distance is independent of the clipping plane. */
   atmosphere?: {
     haze: Colour;

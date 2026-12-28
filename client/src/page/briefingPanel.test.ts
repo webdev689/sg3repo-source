@@ -347,3 +347,27 @@ test('indoor orders show the assigned contract at a fixed landing without legacy
   assert.match(html, /Powering the pad speeds up extraction/);
   assert.doesNotMatch(html, /the crew roll|The Last Shift|data-do="job|Start the relay|Isolate the line/);
 });
+
+test('the selected variant replaces classic orders and inherited conditions never grant a landing', () => {
+  const scenario: BriefMap = {
+    ...map,
+    kind: 'conquest',
+    variant: 1,
+    camps: [],
+    jobs: [],
+    scars: 1 | (4 << 5) | (2 << 10) | (1 << 15) | (2 << 17) | (1 << 19) | (1 << 20) | (1 << 23),
+    posts: [
+      { name: 'Headland', letter: 'A', x: 10, z: 0, holder: 'ours' },
+      { name: 'Rubble', letter: 'B', x: 20, z: 0, holder: null },
+      { name: 'Hill', letter: 'C', x: 30, z: 0, holder: 'theirs' },
+    ],
+  };
+  const orders = ordersPanel('conquest', 1, scenario, 30);
+  assert.match(orders, /Breakthrough.*Secure B, C, then D in order/);
+  assert.doesNotMatch(orders, /hold every post for 20 seconds/);
+  assert.match(orders, /Bridge out · 1 wreck · 2 craters/);
+  assert.match(orders, /Reinforcements take longer for your side · Fire support takes longer for the enemy/);
+  assert.match(orders, /Headland.*Allied defenses.*Rubble.*Damaged.*Hill.*Enemy defenses/);
+  assert.match(orders, /data-do="post:0"/);
+  assert.doesNotMatch(orders, /data-do="post:[12]"/);
+});

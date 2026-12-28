@@ -1,6 +1,6 @@
 // The war around the wreck, drawn each frame from the clock: the Panther convoy, the ships and search escorts, the
 // infantry's firefight across the aqueduct, the ground bursts and the cinders and sparks at the hull.
-import type { G } from '../render/g.ts';
+import type { G, Point } from '../render/g.ts';
 import { height, roadZ } from './ground.ts';
 import { atan2, cos, lerpPoint, max, min, panthers, PI, round, sin, sm, tau, type V } from './kit.ts';
 import { wisp } from './paint.ts';
@@ -119,11 +119,24 @@ function ships(g: G, t: number) {
 export function escort(g: G, t: number, x: number, y: number, z: number, k: number, i: number): void {
   const bank = 0.17 + 0.09 * sin(t * 0.27 + i);
   const pc = (a: number, b: number, c: number): V => [x + k * a, y + k * (b + c * bank), z + k * (c - b * bank)];
+  escortHull(g, t, pc, k, i);
+}
+
+/** The same cruiser on patrol, in the line of battle, and falling from it. Its bow is local +X. */
+export function escortHull(
+  g: G,
+  t: number,
+  pc: (a: number, b: number, c: number) => Point,
+  k: number,
+  i: number,
+  running = '#d99768',
+  engines = true,
+  steady = false,
+) {
   const shadow = '#16232e',
     shell = '#30404a',
-    titanium = '#596369',
-    running = '#d99768';
-  let prev: V[] | undefined;
+    titanium = '#596369';
+  let prev: Point[] | undefined;
   const segments = [
     [-15, 2.11, 1.93],
     [-10, 3.18, 2.51],
@@ -168,7 +181,7 @@ export function escort(g: G, t: number, x: number, y: number, z: number, k: numb
     }
   }
   for (const s of [-1, 1]) {
-    const p = (u: number, v: number, w: number): V => pc(u, v, w * s);
+    const p = (u: number, v: number, w: number) => pc(u, v, w * s);
     g.quad(p(-13, 1.34, 2.2), p(-18, 0.38, 7), p(-12, 0.22, 7), p(-2, 0.85, 2.15), shell);
     g.quad(p(-12, 0.22, 7), p(-2, 0.85, 2.15), p(-2, -0.5, 2.14), p(-12, -0.67, 7), shadow);
     g.quad(p(-9, 1, 1.31), p(-13, 4.16, 4.28), p(-10, 4.71, 4.7), p(-4, 1, 1.17), shell);
@@ -184,14 +197,17 @@ export function escort(g: G, t: number, x: number, y: number, z: number, k: numb
       g.quad(p(-13.7, 0.87, 4.14), p(-14.87, 0.68, 5.97), p(-14.21, 0.63, 5.97), p(-13.09, 0.82, 4.14), running);
     }
     g.rod(p(-17.41, 0, 4.31), p(-16.5, 0, 4.31), 1.02 * k, titanium, 4);
-    g.glow(...p(-17.65, 0, 4.31), k * 4.27, '#9ae7e0', 1.64);
-    g.tri(p(-17.73, 0.44, 4.31), p(-17.73, -0.49, 4.31), p(-29.2, 0.06, 4.31), '#d5f4dc');
-    g.tri(p(-22, 0.21, 4.31), p(-22, -0.22, 4.31), p(-58, 1.13, 4.18), '#e3bb92');
+    if (engines) {
+      g.glow(...p(-17.65, 0, 4.31), k * 4.27, '#9ae7e0', 1.64);
+      g.tri(p(-17.73, 0.44, 4.31), p(-17.73, -0.49, 4.31), p(-29.2, 0.06, 4.31), '#d5f4dc');
+      g.tri(p(-22, 0.21, 4.31), p(-22, -0.22, 4.31), p(-58, 1.13, 4.18), '#e3bb92');
+    }
     g.quad(p(1, 1.03, 2.87), p(8, 1.03, 2.55), p(8, 0.58, 2.55), p(1, 0.58, 2.87), running);
     g.quad(p(-4, -1.6, 0.62), p(-0.6, -3.08, 0.82), p(1, -3.06, 0.8), p(4, -1.41, 0.68), shadow);
-    if ((t * 1.4 + 0.55 * s + 1) % 1 < 0.235) g.glow(...p(-15, 0.42, 7.31), k * 2.81, '#ff5326', 1.3);
+    if (engines && !steady && (t * 1.4 + 0.55 * s + 1) % 1 < 0.235)
+      g.glow(...p(-15, 0.42, 7.31), k * 2.81, '#ff5326', 1.3);
   }
-  g.glow(...pc(16.1, 0, 0.2), 2.23 * k, '#faca8f', 0.89);
+  if (engines) g.glow(...pc(16.1, 0, 0.2), 2.23 * k, '#faca8f', 0.89);
 }
 /** A ground burst at (x, y, z), radius `r`, at phase `p` of its life (nothing outside [0, 1]). */
 export function burst(g: G, x: number, y: number, z: number, r: number, p: number, _t: number, light = 1): void {

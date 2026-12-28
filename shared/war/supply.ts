@@ -154,6 +154,20 @@ export function supportFor(war: Omit<MapState, 'hour'>, front: Front, side: Foun
   );
 }
 
+/** Only losing an established line causes a shortage. An alternate source or orbital escort restores it. */
+export function shortOfStores(war: MapState, front: Front, side: Foundry): boolean {
+  if (!war.posts || supportFor(war, front, side)) return false;
+  const cut = (region: string) => {
+    const post = war.posts?.[region];
+    return post?.owner === side && post.loads === POST_LOADS && post.cut !== undefined;
+  };
+  if (front.defender === side) return cut(front.region);
+  return (
+    front.attacker === side &&
+    roads(front.region).some((region) => cut(region) && !war.fronts.some((one) => one.region === region))
+  );
+}
+
 /** Read the same line in the chart and at the launch pads. Unclaimed ground can show a pledge's staged stores. */
 export function supplyAt(war: MapState, region: string, pledge: Foundry | null): SupplyView | null {
   if (!hasGround(region)) return null;

@@ -1,6 +1,7 @@
 // What the planning of a mission says: which it is, its jobs and how hard it is, and how near the enemy the squad
 // lands. The map beside it is `briefingMap.ts`'s, and the pads are `briefingSquad.ts`'s.
 import { RELAY_POST } from '../../../shared/rooms/rally.ts';
+import { conditions } from '../../../shared/war/battlefield.ts';
 import { CONTROL, MARKS, RUN_LIMIT } from '../../../shared/war/fleet.ts';
 import { difficultyLevels, hardestAt } from '../../../shared/crew/commanderCareer.ts';
 import type {
@@ -14,6 +15,7 @@ import type {
   MissionKind,
 } from '../platform/briefing.ts';
 import { nextFlight, relayRecord } from '../platform/relayWords.ts';
+import { battles } from '../platform/battle.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { frontPercent } from '../platform/outcome.ts';
 import { artAt } from '../platform/art.ts';
@@ -188,6 +190,24 @@ export function frontPanel({ title, sides: [attack, defense], bar, left }: Brief
  <div class="brSides">${side(attack, 'Attacking', got)}${side(defense, 'Defending', leftOver)}</div></section>`;
 }
 
+/** A room's launch order is fixed even if the regional works change before a late arrival. */
+function fieldPanel(map: BriefMap) {
+  const battle = battles[map.variant ?? 0] ?? battles[0];
+  const { closed, wrecks, craters, supply, orbital } = conditions(map.scars);
+  const side = (mask: number) => (mask === 3 ? 'both sides' : mask === 1 ? 'your side' : 'the enemy');
+  const lines = [];
+  if (closed) lines.push('Bridge out');
+  if (wrecks) lines.push(many(wrecks, 'wreck'));
+  if (craters) lines.push(many(craters, 'crater'));
+  if (supply) lines.push('Reinforcements take longer for ' + side(supply));
+  if (orbital) lines.push('Fire support takes longer for ' + side(orbital));
+  const directive = battle.key === 'classic' ? kinds.conquest[2] : battle.order + ' Then extract.';
+  return (
+    `<p><strong>${text(battle.name)}</strong> · ${text(directive)}</p>` +
+    (lines.length ? `<p class="brNote">${lines.join(' · ')}</p>` : '')
+  );
+}
+
 /** A secondary order. Neither a hostile post nor an orbital contest changes who can choose a drop. */
 function fleetPanel({ fleet, posts, sides, blockade }: BriefMap): string {
   if (blockade)
@@ -311,6 +331,7 @@ export function ordersPanel(
   });
   const range = (place: { x: number; z: number }) =>
     drop ? `<small class="brRange">${metres(between(drop, place))}</small>` : '';
+  const field = conditions(map?.scars);
   const posts = map?.posts.map((post, i) => {
     const { letter, name, holder } = post;
     const order = map.fleet && map.fleet.ours < MARKS && i === RELAY_POST;
@@ -321,7 +342,16 @@ export function ordersPanel(
         : holder === 'theirs'
           ? 'Enemy post'
           : 'Open post';
-    const said = `<i class="brPost" data-holder="${holder ?? 'none'}" aria-hidden="true"><b>${letter}</b></i><span><b>${text(name)}</b><small>${whose}</small></span>${range(post)}`;
+    const bit = 1 << i;
+    const works =
+      field.ruined & bit
+        ? 'Damaged'
+        : field.ours & bit
+          ? 'Allied defenses'
+          : field.theirs & bit
+            ? 'Enemy defenses'
+            : '';
+    const said = `<i class="brPost" data-holder="${holder ?? 'none'}" aria-hidden="true"><b>${letter}</b></i><span><b>${text(name)}</b><small>${whose}</small>${works ? `<small>${works}</small>` : ''}</span>${range(post)}`;
     return `<li>${holder === 'ours' && leads ? button(`post:${i}`, said, `title="Land by post ${letter}"`) : `<div>${said}</div>`}</li>`;
   });
   const headingText =
@@ -341,7 +371,7 @@ export function ordersPanel(
     return `<li>${open ? button(`job:${i}`, said, `title="Land near this job"`) : `<div>${said}</div>`}</li>`;
   });
   return `${war?.front ? frontPanel(war.front) : ''}<div class="brKinds" role="group" aria-label="Mission">${missions.join('')}</div>
- <p>${words}</p>
+ ${kind === 'conquest' && map?.kind === 'conquest' ? fieldPanel(map) : `<p>${words}</p>`}
  ${map?.field ? `<p class="brNote"><strong>${text(map.field.ours)} garrison</strong> · ${dispatch[map.field.region]}</p>` : ''}
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}

@@ -22,9 +22,11 @@ use alloc::vec::Vec;
 mod armour;
 mod army;
 mod battery;
+mod combined;
 mod crew;
 mod lane;
 mod march;
+mod theater;
 pub(crate) use march::round;
 mod post;
 
@@ -125,6 +127,8 @@ pub struct Conquest {
     roads: Arc<[Road]>,
     armies: [Army; 2],
     armour: Armour,
+    theater: alloc::boxed::Box<theater::Theater>,
+    combined: alloc::boxed::Box<combined::Combined>,
     battery: alloc::boxed::Box<battery::Battery>,
     /// The squad's side of the field: soldiers as the enemy's are, on the other side.
     friends: Vec<Enemy>,
@@ -142,13 +146,31 @@ pub struct Conquest {
 }
 
 impl Conquest {
+    pub(crate) fn order(&self) -> Option<u8> {
+        self.theater.enabled.then_some(self.theater.variant)
+    }
+
+    /// Full, individually simulated infantry. Extra assault sections scale independently
+    /// of the limit on simultaneous aimed attacks against the squad.
+    fn line_strength(level: usize, side: Side, field: &theater::Theater) -> u32 {
+        let base = LEVELS[level].most[side as usize];
+        if !field.enabled {
+            return base;
+        }
+        let pairs = match side {
+            Side::Ours => [1, 2, 3, 4, 5][level],
+            Side::Theirs => [2, 3, 4, 5, 6][level],
+        };
+        base + pairs * 2 + if field.variant == 5 { 4 } else { 0 }
+    }
+
     /// The mission `bytes` describe on this ground, or nothing where they do not fit it. Whole numbers of four bytes:
     /// the form, the seed, the seconds the way out takes to arrive, the difficulty from 0 to 4, the squad's faction and
     /// the other side's by their place in `FACTION_KEYS`, 1 where the squad's side attacks, and who has the planet, 0
     /// for neither, 1 for the squad's side and 2 for the other; then points in millimetres: the landing, with the way
     /// it faces in millionths of a radian clockwise from north, and the way out; then the count of posts, each a point
     /// and who holds it, as who has the planet; the count of the corners of the vehicles' lane, each a point; and the
-    /// finds (`Finds::read`).
+    /// finds (`Finds::read`). New fields carry a versioned theater, battle and campaign record after the finds.
     #[must_use]
     pub fn read(bytes: &[u8], land: &mut Land) -> Option<Self> {
         let mut from = Reader(bytes);
@@ -173,6 +195,7 @@ impl Conquest {
             lane.push([from.metres()?, from.metres()?]);
         }
         let finds = Finds::read(&mut from)?;
+        let mut theater = theater::Theater::read(&mut from, seed, posts.len())?;
         if !from.0.is_empty() || colours[0] == colours[1] {
             return None;
         }
@@ -186,10 +209,18 @@ impl Conquest {
         let crossings = army::front::crossings(&posts, land);
         places.extend(crossings.iter().map(|crossing| crossing.at));
         let armour = Armour::new(&lane, &at, level > 0);
+        theater.assign(armour.motor_pool());
         let rules = &LEVELS[level];
         let armies = Side::BOTH.map(|side| {
             let more = if garrison == Some(side) { GARRISON } else { 0. };
-            Army::new(rules.strength[side as usize] + more, rules.most[side as usize])
+            let reserve = if theater.variant == 5 {
+                150.
+            } else if theater.enabled {
+                20. + 6. * level as f64
+            } else {
+                0.
+            };
+            Army::new(rules.strength[side as usize] + more + reserve, Self::line_strength(level, side, &theater))
         });
         Some(Self {
             t: 0.,
@@ -202,6 +233,8 @@ impl Conquest {
             roads: places.into_iter().map(|at| land.road(at, land.step * 1.5)).collect(),
             armies,
             armour,
+            theater: alloc::boxed::Box::new(theater),
+            combined: alloc::boxed::Box::default(),
             battery: alloc::boxed::Box::default(),
             friends: Vec::new(),
             finds,
@@ -248,7 +281,7 @@ impl Conquest {
                 self.exit.call();
                 self.next = self.t + 4.;
             }
-            Some(Use::Man(id)) => run.take_gun(id),
+            Some(Use::Man(id)) => self.commandeer(run, id),
             Some(Use::Leave) => self.dismount(run),
             Some(Use::Take(id)) => self.finds.take(run, id),
             None => {}
@@ -261,11 +294,18 @@ impl Conquest {
             self.open(run);
         }
         self.t += dt;
+        if self.theater.enabled {
+            self.progress_theater(run, dt);
+        }
         run.back(self.outcome.is_none() && self.armies[0].strength > 0.);
         self.send_medics(run);
         self.direct_fire(run);
         self.friends_act(run, dt);
         self.armour_acts(run, dt);
+        if self.theater.enabled {
+            self.combined_acts(run, dt);
+            self.record_field(run);
+        }
         self.count(run);
         self.tend_posts(run, dt);
         self.command(run, dt);
@@ -282,9 +322,10 @@ impl Conquest {
             let [x, z] = self.posts[id].at;
             let [ours, theirs] = Side::BOTH.map(|side| self.around(run, side, [x, z], post::CIRCLE));
             let squad = f64::from(run.standing_within(x, z, post::CIRCLE));
+            let (ours, theirs, pace) = self.line_at(run, id, ours, theirs);
             let post = &mut self.posts[id];
             post.near = [ours, theirs];
-            if self.won.is_some() || !post.tend([ours + squad * post::SQUAD, theirs], self.t, dt) {
+            if self.won.is_some() || !post.tend([ours + squad * post::SQUAD, theirs], self.t, dt * pace) {
                 continue;
             }
             // What is brought down with the first soldiers to hold it.
@@ -310,7 +351,7 @@ impl Conquest {
             Side::Ours => &self.friends,
             Side::Theirs => &run.host,
         };
-        all.iter().filter(|foe| foe.hp > 0. && foe.t >= 0.)
+        all.iter().filter(|foe| foe.hp > 0. && foe.t >= 0. && (!self.theater.enabled || foe.march.is_some()))
     }
 
     /// The reinforcements that go, and who has won by it.
@@ -321,14 +362,17 @@ impl Conquest {
         let held = Side::BOTH.map(|side| self.posts.iter().filter(|post| post.holder == Some(side)).count());
         for side in Side::BOTH {
             let (mine, others) = (held[side as usize], held[side.other() as usize]);
+            let sweeping = mine == self.posts.len() && self.sweep_clear(run, side);
             let army = &mut self.armies[side as usize];
             army.strength = max(0., army.strength - DRAIN * others.saturating_sub(mine) as f64 * dt);
-            army.sweep = if mine == self.posts.len() { army.sweep + dt } else { 0. };
+            army.sweep = if sweeping { army.sweep + dt } else { 0. };
         }
         let beaten =
             |side: Side| self.armies[side as usize].strength <= 0. || self.armies[side.other() as usize].sweep >= SWEEP;
-        if beaten(Side::Theirs) {
+        let lost = beaten(Side::Ours);
+        if beaten(Side::Theirs) || (!lost && self.objective_won(dt)) {
             self.won = Some(self.t);
+            self.theater.withdraw();
             self.exit.unlock();
             self.scuttle(run, Side::Theirs);
             for foe in run.host.iter_mut().filter(|foe| foe.hp > 0.) {
@@ -336,7 +380,7 @@ impl Conquest {
                     march.pull_out(self.t + 0.4 + self.random.draw() * 2.4);
                 }
             }
-        } else if beaten(Side::Ours) {
+        } else if lost {
             self.outcome = Some(Outcome::Lost);
         }
     }
@@ -395,6 +439,10 @@ impl Conquest {
             Use::Take(_) => "take",
         });
         self.armour.write(out, run);
+        if self.theater.enabled {
+            self.write_theater(out);
+            self.write_combined(out, run);
+        }
         write_outcome(out, run.dead, self.outcome);
         out.close("}");
     }

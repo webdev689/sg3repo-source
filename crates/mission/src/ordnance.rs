@@ -5,6 +5,7 @@
 pub(crate) mod beam;
 pub(crate) mod blast;
 pub(crate) mod body;
+mod field;
 pub(crate) mod fire;
 pub(crate) mod flamer;
 mod flight;
@@ -88,6 +89,7 @@ pub struct Calls {
     pub worlds: crate::worlds::Worlds,
     /// The four pieces they brought, and the rank their vessel has every piece at.
     pub brought: [u32; 4],
+    column: Option<[u32; 4]>,
     pub ranks: [u32; PIECES],
     /// When each may be called again, on the run's clock.
     ready: [f64; PIECES],
@@ -101,6 +103,7 @@ impl Default for Calls {
         Self {
             worlds: crate::worlds::Worlds::default(),
             brought: ISSUED,
+            column: None,
             ranks: crate::refit::Refit::default().ranks,
             ready: [0.; PIECES],
             used: [0; PIECES],
@@ -156,7 +159,7 @@ impl Calls {
 
     /// The strikes they brought that the Fletcher flies.
     fn flown(&self) -> impl Iterator<Item = u32> {
-        self.brought.into_iter().filter(|&piece| ranks::flown(piece))
+        self.payloads().filter(|&piece| ranks::flown(piece))
     }
 
     /// The crew services both racks in parallel. Only racks that fired need service.
@@ -236,7 +239,7 @@ impl Run {
     pub(crate) fn offers_piece(&self, piece: u32) -> bool {
         let calls = &self.support.calls;
         self.brings()
-            && calls.brought.contains(&piece)
+            && calls.payloads().any(|offered| offered == piece)
             && calls.wait(piece, self.t) == 0.
             && calls.left(piece) != Some(0)
     }
@@ -245,7 +248,8 @@ impl Run {
     pub(crate) fn call_piece(&mut self, piece: u32) {
         if self.brings() && ranks::flown(piece) {
             let calls = &mut self.support.calls;
-            if calls.brought.contains(&piece) && calls.left(piece) == Some(0) && calls.armed <= self.t {
+            if calls.payloads().any(|offered| offered == piece) && calls.left(piece) == Some(0) && calls.armed <= self.t
+            {
                 calls.rearm(self.t);
                 self.sound("equip");
                 return;
@@ -361,7 +365,7 @@ impl Run {
         }
         let calls = &self.support.calls;
         out.open("brought", "[");
-        for piece in calls.brought {
+        for piece in calls.payloads() {
             let kept = !matches!(piece, GATLING..=BOOST) || piece == GATLING;
             out.open("", "{");
             out.whole("slot", piece);

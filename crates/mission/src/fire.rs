@@ -25,6 +25,7 @@ pub struct Struck {
 enum Struck2 {
     Foe(usize),
     Pod(usize),
+    Section((usize, u8)),
     Falling(usize, &'static str, i8),
 }
 
@@ -202,6 +203,9 @@ impl Run {
                 best = Some((Struck2::Pod(index), struck));
             }
         }
+        if let Some((id, struck)) = self.reserve_target(best.map_or(f64::INFINITY, |(_, hit)| hit.dist)) {
+            best = Some((Struck2::Section(id), struck));
+        }
         // A slow fall can take one more impact. It must never steal a shot
         // intended for a living target, or restart when the actor has settled.
         if best.is_none() && self.outside() {
@@ -314,6 +318,7 @@ impl Run {
         }
         let index = match struck {
             Struck2::Foe(index) | Struck2::Falling(index, ..) => index,
+            Struck2::Section(id) => self.commit_reservist(id, [x, z]),
             Struck2::Pod(index) => {
                 let t = self.t;
                 let pod = &mut self.brood[index];

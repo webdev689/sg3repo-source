@@ -6,6 +6,8 @@ import { distance } from '../../client/src/mission/operations/land.ts';
 import { groundFor, survey } from '../../client/src/mission/operations/missionAt.ts';
 import { FILES, pads } from '../../server/rooms/missionForTests.ts';
 import { markOf, type Spot } from '../../shared/rooms/rally.ts';
+import { conditions } from '../../shared/war/battlefield.ts';
+import { causeOf } from '../../shared/war/cause.ts';
 import { report } from '../../shared/war/war.ts';
 import { HOUR_NOW, warWith } from '../../shared/war/warForTests.ts';
 
@@ -42,6 +44,7 @@ async function muster() {
     );
     assert.equal(war.posts?.[site]?.cut, HOUR_NOW);
     wages(war);
+    return war;
   };
   const ada = await arrives('ada', { flight }),
     ben = await arrives('ben');
@@ -118,18 +121,24 @@ test('losing the depot during countdown sends all four to the regular landing ev
   room.pass(1.5);
   const stale = pages[0].rally!.planned!;
   assert.equal(stale.cause?.sides?.supply, site);
-  cut();
+  const cause = causeOf(cut(), site, flight.kind, [front.defender]);
+  assert.ok(typeof cause !== 'string' && cause.sides);
+  assert.equal(conditions(cause.sides.scars).supply, 1);
   // A page may repeat its old coordinates and cause. Only the room's current cause may authorize the flank.
   pages[0].says({ flight: stale });
   room.pass(0.3);
   for (const page of pages) {
     const plan = page.rally!.planned!;
+    assert.deepEqual(plan.cause, cause);
     assert.equal(plan.cause?.sides?.supply, undefined);
     assert.equal(plan.cause?.sides?.ours, front.defender);
   }
   room.pass(3.3);
   const start = launch(regular);
   assert.equal(start.planned.cause?.sides?.supply, undefined);
-  assert.equal(start.ground, markOf(groundFor(terrain, null)));
+  // The regular landing stays put, but the orders must include the loss of supplies.
+  const current = survey({ ...stale, cause });
+  assert.equal(start.ground, markOf(groundFor(current, null)));
+  assert.notEqual(start.ground, markOf(groundFor(terrain, null)));
   assert.notEqual(start.ground, markOf(groundFor(terrain, drop)));
 });

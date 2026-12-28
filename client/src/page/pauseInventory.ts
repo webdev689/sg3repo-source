@@ -122,8 +122,14 @@ export function orbitalGuide(run: Paused) {
     detail = `${name} · Armed · Tap ${control} to throw.`;
   } else if (run.brought) {
     status = run.touch ? 'Tap Orbitals' : hold;
-    const pieces = run.brought.map((slot, place) => `${run.pad ? PAD[place] : place + 1} ${pieceOf(slot)!.name}`);
-    detail = run.touch ? 'Tap Orbitals, then choose a payload.' : `${hold} · ${pieces.join(' · ')}`;
+    if (run.touch) detail = 'Tap Orbitals, then choose a payload.';
+    else if (run.brought.length > 4) {
+      detail =
+        hold + (run.pad ? ' · A/B/X/Y personal · RB + A/B/X/Y field support' : ' · 1–4 personal · 5–8 field support');
+    } else {
+      const pieces = run.brought.map((slot, place) => `${run.pad ? PAD[place] : place + 1} ${pieceOf(slot)!.name}`);
+      detail = `${hold} · ${pieces.join(' · ')}`;
+    }
   } else if (gatling || field) {
     status = run.touch ? 'Tap Orbitals' : hold;
     const pack = run.boost === null && !run.practice && !run.drill;
