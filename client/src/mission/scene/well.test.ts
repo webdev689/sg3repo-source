@@ -19,6 +19,9 @@ const street = 20,
 const slab = { x: 0, y: storey - 0.12, z: 0, w: 60, h: 0.24, d: 60, yaw: 0, ceiling: true, building: 'house' };
 const open: Partial<Field> = { height: () => street, solids: [] };
 const house: Partial<Field> = { ...open, solids: [slab] };
+/** A fort's roof, which nothing marks as one, and a container as high. */
+const fort = { ...{ x: 0, y: storey - 0.2, z: 0 }, ...{ w: 8, h: 0.4, d: 5.8, yaw: 0 } };
+const container = { ...fort, y: (street + storey) / 2, w: 12, h: storey - street, d: 9 };
 
 /** All that is shown a moment after each opened over a point, its feet at `y`. */
 const shown = {
@@ -63,4 +66,10 @@ for (const [what, draw] of Object.entries(shown))
       [street, 'in the street under a house’s floor'],
     ] as const)
       assert.deepEqual(rises(house, floor), ground, name);
+    assert.deepEqual(rises({ ...open, solids: [fort] }, storey), ground, 'on the roof of a fort');
+    assert.deepEqual(rises({ ...open, solids: [fort] }, street), ground, 'under it');
   });
+
+for (const [what, draw] of Object.entries({ well: shown.well, vortex: shown.vortex }))
+  test(`${what}: from up on a container it lies in the street`, () =>
+    assert.deepEqual(heights({ ...open, solids: [container] }, storey, draw), heights(open, street, draw)));

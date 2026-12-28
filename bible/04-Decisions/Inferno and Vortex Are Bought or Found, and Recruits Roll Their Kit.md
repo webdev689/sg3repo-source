@@ -24,7 +24,8 @@ Asked how soldiers should get them:
 ## What it settles
 
 - **Inferno** throws burning fuel around where it goes off, and the fire hurts whatever stands in it.
-- **Vortex** draws the enemies within its reach in to where it goes off.
+- **Vortex** draws the enemies within its reach in to where it goes off, on a roof too
+  ([[A Vortex on a Roof Pulls Those on the Roof]]).
 - A soldier's throwing slot holds one kind: Frags, Infernos or Vortexes.
 - Both are sold at Sol Court, and both are found on missions.
 - A recruit comes with a utility and a throwable rolled for them.

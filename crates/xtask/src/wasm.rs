@@ -15,7 +15,7 @@ use std::process::Command;
 /// each is some 280 KB more. Field packs, searches and settlement add 25, sloped ground and storeys 50, patrols and
 /// nests 20, the garrison with its vehicles 35, the ways round walls, hulls and upper floors 28, and weapon profiles,
 /// fitted parts and squad fire come on top.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_617_000), ("mission-wasm", "mission", 1_637_000)];
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_628_000), ("mission-wasm", "mission", 1_648_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 
