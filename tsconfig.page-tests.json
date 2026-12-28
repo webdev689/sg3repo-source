@@ -13,6 +13,7 @@
     "site/panel/*ForTests.ts",
     "tools/survey/build.ts",
     "tools/survey/juniperBuild.ts",
+    "tools/survey/rifleSource.ts",
     "tools/survey/regionCheck.ts",
     "tools/survey/sweep.ts",
     "tools/survey/*.test.ts",
