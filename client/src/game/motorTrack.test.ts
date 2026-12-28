@@ -127,10 +127,39 @@ test('two wheels hit their bump rubbers together, including on a Conquest hull, 
   };
   const hear = (was: VehicleState, elapsed = dt) =>
     motorsHeard(crew(jolted, elapsed), crew(was, 0), [], from, new Set()).map((sound) => sound.voice);
-  assert.deepEqual(hear(base), ['called.shut']);
+  assert.deepEqual(hear(base), ['called.land']);
   assert.deepEqual(hear(jolted), []);
   assert.deepEqual(hear(car('panther', { contact: 0 })), []);
   assert.deepEqual(hear(base, 0.4), []);
+});
+
+test('a Meerkat hitting its stops during recoil still closes its breech exactly once', () => {
+  const was = car('meerkat');
+  const compressed = { springs: Array<number>(10).fill(0.096) };
+  const fired = { turret: { ...was.turret, fired: dt } };
+  const tank = car('meerkat', compressed, fired);
+  const other = car('meerkat', {}, { id: 2 });
+  const settling = new Map<number, number>();
+  const hit = (t: number, vehicles: VehicleState[], before: VehicleState[]) =>
+    motorsHeard({ t, vehicles }, { t: t - dt, vehicles: before }, [], from, new Set(), settling);
+  const sounds = hit(dt, [tank, other], [was, other]);
+  assert.deepEqual(
+    sounds.map(({ voice, after }) => [voice, after ?? 0]),
+    [
+      ['called.breech', 0.42],
+      ['called.shut', 1.72],
+      ['called.land', 0],
+    ],
+  );
+  const level = car('meerkat', {}, fired);
+  hit(2 * dt, [level, other], [tank, other]);
+  const next = hit(3 * dt, [tank, car('meerkat', compressed, { id: 2 })], [level, other]);
+  assert.deepEqual(
+    next.map(({ voice }) => voice),
+    ['called.land'],
+    'only the other tank makes a new impact',
+  );
+  assert.equal(next[0]?.gap, 0, 'a different hull cannot silence this impact in the mixer');
 });
 
 test('a fast Panther stop skids once, then a hard collision has a delayed body hit over its onset', () => {
@@ -209,10 +238,10 @@ test('a landing survives another hull striking steel and absorbs only its own co
     'called.land',
   ]);
   assert.equal(said[2]?.gap, 0, 'a preceding collision must not lock out a real landing in the mixer');
-  assert.deepEqual(tick(2 * dt, [shock(truck), shock(other)]), ['called.shut']);
+  assert.deepEqual(tick(2 * dt, [shock(truck), shock(other)]), ['called.land']);
   assert.equal(said[0]?.far, 4, 'the other vehicle still makes a road knock');
   tick(0.25, [truck, other]);
-  assert.deepEqual(tick(0.25 + dt, [shock(truck), other]), ['called.shut']);
+  assert.deepEqual(tick(0.25 + dt, [shock(truck), other]), ['called.land']);
   assert.deepEqual(tick(0.25 + 2 * dt, [truck, other], [touch('bump', truck.id), touch('landed', truck.id)]), [
     'called.knock',
     'called.land',

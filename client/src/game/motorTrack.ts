@@ -87,7 +87,8 @@ function works(
   place: ReturnType<Place>,
   worked: Set<number>,
   dt: number,
-  settling: boolean,
+  settling: Map<number, number>,
+  now: number,
 ): StrikeSound[] {
   if (car.frame === 'mastiff') return mastiffHeard(car, was, place);
   const said: StrikeSound[] = [];
@@ -104,9 +105,13 @@ function works(
   const load = motorLoad(car);
   const tank = car.frame === 'meerkat';
   if (place.far < 32 && was.running && was.frame === car.frame) {
-    const hard = settling ? 0 : compression(car, was, dt);
-    if (hard > 0)
-      said.push({ voice: 'called.shut', ...place, rate: tank ? 0.58 : 0.77, gain: 0.21 + 0.41 * hard, gap: SHOCK });
+    const hard = settling.has(car.id) ? 0 : compression(car, was, dt);
+    if (hard > 0) {
+      // A spring hitting its stop is a small ground impact, even when cannon recoil drove it there.
+      // Only this hull takes time to settle. The next one can hit its stops on the same tick.
+      settling.set(car.id, now + SHOCK);
+      said.push({ voice: 'called.land', ...place, rate: tank ? 0.58 : 0.77, gain: 0.15 + 0.3 * hard, gap: 0 });
+    }
     if (!tank && car.roam?.contact && car.braking > 0.55 && was.braking <= 0.55 && Math.abs(car.speed) > 6)
       said.push({ voice: 'drive.brake', ...place, rate: 0.9, gain: 0.51 * unit(Math.abs(car.speed) / 18), gap: 0.82 });
   }
@@ -135,7 +140,8 @@ export function motorsHeard(
 ): StrikeSound[] {
   const said: StrikeSound[] = [];
   for (const id of worked) if (!run.vehicles?.some((car) => car.id === id)) worked.delete(id);
-  for (const [id, until] of settling) if (run.t >= until) settling.delete(id);
+  for (const [id, until] of settling)
+    if (run.t >= until || !run.vehicles?.some((car) => car.id === id)) settling.delete(id);
   // Resolve landings before road shocks and collision tails, independent of the order of a tick's events.
   for (const event of events)
     if (event.kind === 'ordnance' && event.what === 'landed' && event.vehicle !== undefined)
@@ -145,7 +151,7 @@ export function motorsHeard(
     const was = car.roam && last.vehicles?.find(({ id }) => id === car.id);
     if (was && car.wrecked === null) {
       const previous = car.frame === 'mastiff' ? was : withGear(was, last.conquest);
-      said.push(...works(car, previous, from(car.x, car.z), worked, run.t - last.t, settling.has(car.id)));
+      said.push(...works(car, previous, from(car.x, car.z), worked, run.t - last.t, settling, run.t));
     } else worked.delete(car.id);
   }
   // The belt indicator is local to the pilot. Mounting another chassis must not replay a warning.

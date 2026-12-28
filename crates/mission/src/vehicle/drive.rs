@@ -509,11 +509,15 @@ impl Vehicle {
         Step { by: [sin * along + cos * over, -cos * along + sin * over], turn: da, felt }
     }
 
-    /// The tangent of the steering angle at the centre of the axle. The drive and both tread
-    /// probes must agree on a single turning circle, including at parking speeds.
-    fn rack(&self) -> f64 {
+    /// Steering angle at the centre of the axle, in radians. The client checks its copy against this angle.
+    fn lock(&self) -> f64 {
         let pace = self.motion.speed;
-        libm::tan(self.motion.steer * (0.48 / (1. + 0.00272 * pace * pace)))
+        self.motion.steer * (0.48 / (1. + 0.00272 * pace * pace))
+    }
+
+    /// The drive and both tread probes use the same turning circle, including at parking speeds.
+    fn rack(&self) -> f64 {
+        libm::tan(self.lock())
     }
 
     pub(super) fn front_lock(&self, across: f64) -> f64 {
