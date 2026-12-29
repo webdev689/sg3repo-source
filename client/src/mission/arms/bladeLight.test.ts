@@ -46,7 +46,7 @@ test('the bevel stays on steel through empty space, light, fingers and the dark 
 });
 
 const stage = process.env.STARGRIM_REFERENCE;
-if (stage)
+if (stage) {
   test('both complete blade sheets retain all their original pixels outside the four guard bevels', () => {
     const raw = Uint8Array.from(inflateSync(readFileSync(join(stage, ART['mission/arms/blade'][0]))));
     const view = new DataView(raw.buffer);
@@ -84,3 +84,4 @@ if (stage)
       assert.ok(changed > 0 && changed < 100);
     }
   });
+} else test('the staged guard bevels', { skip: 'needs STARGRIM_REFERENCE' });

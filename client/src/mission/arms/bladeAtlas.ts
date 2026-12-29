@@ -186,11 +186,16 @@ export function held(state: BladeState, length: number | undefined): BladeState 
 export function bladeAtlas(buffer: ArrayBuffer) {
   const length = new DataView(buffer).getUint32(0, true);
   const table = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length))) as Directory;
-  const data = new DataView(buffer, 4 + length);
+  const data = new DataView(buffer, 4 + length, table.soldierStart);
   const side = new DataView(buffer, data.byteOffset + table.soldierStart);
   const { rows, icon } = soldierIndex(side, table.cells);
   const { first, third } = table;
-  const guards = guardLight(data, table.starts, first.guard ?? [], first.lean.length);
+  // The camera and the soldier can load only the pose table and the soldier sheet.
+  // A guard key can still describe a lean when there are no first-person pixels.
+  const frontBytes = table.hitStart ?? table.soldierStart;
+  const guards = frontBytes
+    ? guardLight(new DataView(buffer, data.byteOffset, frontBytes), table.starts, first.guard ?? [], first.lean.length)
+    : undefined;
   const hilt = Object.fromEntries(Object.entries(third.hipPaint).map(([code, hex]) => [code, ink(hex)]));
 
   /** The drawing of the blade in the hand in a clip that is not at rest, or nothing as a lunge sets out. */
@@ -244,7 +249,7 @@ export function bladeAtlas(buffer: ArrayBuffer) {
 
   function front(dst: Uint32Array, key: number, hand: number, ramp: Uint32Array) {
     const index = key + (hand === 6 ? first.lean.length : 0);
-    const source = guards.get(index) ?? data;
+    const source = guards?.get(index) ?? data;
     let offset = source === data ? table.starts[index]! : 0;
     dst.fill(0);
     for (let y = 0; y < 108; y++) {
