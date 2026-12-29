@@ -29,9 +29,14 @@ fn dot(a: [f64; 2], b: [f64; 2]) -> f64 {
 }
 
 impl Plan {
-    fn of(part: Part) -> Self {
+    pub(super) fn of(part: Part) -> Self {
         let (bounds, at, [cos, sin]) = part.face();
         Self { at, axes: [[cos, -sin], [sin, cos]], half: [bounds.wx, bounds.wz] }
+    }
+
+    pub(super) fn closure(at: [f64; 2], yaw: f64) -> Self {
+        let (cos, sin) = (libm::cos(yaw), libm::sin(yaw));
+        Self { at, axes: [[cos, sin], [sin, -cos]], half: [2.5, 0.65] }
     }
 
     fn reach(&self, along: [f64; 2]) -> f64 {
@@ -161,8 +166,7 @@ impl<'a> Ground<'a> {
     /// response, but they cannot transfer damage to another vehicle or a destructible panel.
     pub(crate) fn with_closure(mut self, closure: Option<([f64; 2], f64)>) -> Self {
         if let Some((at, yaw)) = closure {
-            let (cos, sin) = (libm::cos(yaw), libm::sin(yaw));
-            self.closure = Some(Plan { at, axes: [[cos, sin], [sin, -cos]], half: [2.5, 0.65] });
+            self.closure = Some(Plan::closure(at, yaw));
         }
         self
     }

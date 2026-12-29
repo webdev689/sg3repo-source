@@ -181,12 +181,7 @@ impl Conquest {
                 let [tx, tz] = target.at;
                 // A footpath may cut straight down a shelf. Score each reserve from its
                 // apron on the same hull-width field it will use after landing.
-                let distance = apart(start, target.at);
-                let way = if frame != Frame::Panther {
-                    land.by_drive(self.drives[i].of(frame), start)
-                } else {
-                    crate::maths::min(land.by_road(&self.roads[i], start), distance * 1.65)
-                };
+                let way = land.by_drive(self.drives[i].of(frame), start);
                 let climb = (run.soil(x, z) - run.soil(tx, tz)).abs();
                 cost = crate::maths::min(cost, way + climb * 2.);
             }
@@ -201,9 +196,8 @@ impl Conquest {
         // the established garrisons have no route or their landing pads are blocked.
         for group in 0..3 {
             for &(cost, index) in &pads {
-                let priority = if frame == Frame::Panther {
-                    0
-                } else if !cost.is_finite() || !self.posts[index].established(self.t) {
+                let priority = if !cost.is_finite() || frame != Frame::Panther && !self.posts[index].established(self.t)
+                {
                     2
                 } else {
                     u8::from(frame == Frame::Meerkat && index != home)
@@ -348,9 +342,21 @@ impl Conquest {
         });
         // Let reserves leave on a clear surveyed lane behind the infantry before
         // considering an exposed drop on the far slope.
-        let apron = preferred.filter(|fall| reserve && fits(fall));
+        let connected = |fall: &Fall| {
+            run.land.as_ref().is_some_and(|land| {
+                self.posts.iter().enumerate().any(|(i, _)| {
+                    !self.clear_post(side, i) && land.by_drive(self.drives[i].of(frame), fall.spot).is_finite()
+                })
+            })
+        };
+        let apron = preferred.filter(|fall| reserve && connected(fall) && fits(fall));
         let forward = apron.or_else(|| if reserve { self.forward_pad(run, frame, side, [x, z], end) } else { None });
-        let Some(mut fall) = forward.or_else(|| preferred.into_iter().chain(around).find(fits)) else {
+        // Check the actual pad too. The flag and its apron can lie on opposite sides of a barrier.
+        let candidates = preferred.into_iter().chain(around);
+        let Some(mut fall) = forward
+            .or_else(|| candidates.clone().find(|fall| connected(fall) && fits(fall)))
+            .or_else(|| candidates.into_iter().find(fits))
+        else {
             return false;
         };
         fall.arms = self.next_arms(run, side, frame);
@@ -368,7 +374,9 @@ impl Conquest {
             // Another driver may have crossed the beacon during its descent, or a commander called one down onto it.
             // Give the army its call back.
             if !fall.clear(run)
-                || !fall.departure(run)
+                // Traffic may have entered the forward lane during descent. A Panther can
+                // still back out if its pad, rear sweep and turning space are all clear.
+                || !(fall.departure(run) || frame == Frame::Panther && frame.gets_away(run, fall.spot, fall.yaw))
                 || self.incoming_hull(side, &fall.car(run)).is_some()
                 || run.works.falls.iter().any(|other| other.hull().crowds(&fall.car(run)))
                 || !run.vacant(4.5, |px, pz| apart([px, pz], [x, z]))

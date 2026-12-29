@@ -8,11 +8,11 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Keep about 10 KB above each measured release to catch unexpected growth. Both modules include the
-/// mission rules. Building for speed adds about 280 KB. Vehicles take 110 KB, Company play 80, orbital
-/// support 65, posts 95, Expeditions 125 and Conquest battles 130. Packs, terrain, nests and garrisons
+/// mission rules. Building for speed adds about 280 KB. Vehicles take 110 KB, a crew's turns on wheels 21, Company
+/// play 80, orbital support 65, posts 95, Expeditions 125 and Conquest battles 130. Packs, terrain, nests and garrisons
 /// share space with navigation, fitted weapons and squad fire. The 47 enemy moves add about 55 KB for
 /// decisions, collision, recovery, squad effects and snapshots. Poses, effects and audio stay on the client.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_926_000), ("mission-wasm", "mission", 1_952_000)];
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_943_000), ("mission-wasm", "mission", 1_969_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 
