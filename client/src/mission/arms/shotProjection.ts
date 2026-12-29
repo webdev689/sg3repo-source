@@ -75,6 +75,20 @@ export function spreadOf(a: Pulse, look: Look): (readonly [number, number])[] {
   });
 }
 
+/** Both the field and the range project this same contact into their own camera.
+ * Only a hard surface shows the separate pellet strikes. */
+export function impactLight(shot: Pulse, look: Look, age: number, steady: boolean) {
+  if (!shot.impact || age < 0 || age >= 0.12) return;
+  const power = 1 - age / 0.12;
+  return {
+    color: shot.organic ? '#fa5851' : look.color,
+    strength: power * (steady ? 0.24 : 0.92),
+    radius: (0.32 + 0.63 * power) * Math.sqrt(look.punch),
+    pellets: look.pellets > 1 && !shot.organic ? spreadOf(shot, look) : undefined,
+    pelletRadius: 0.24,
+  };
+}
+
 /** Ten fragments spit out against the incoming direction and fall back. */
 export function impactSparks(
   a: Pulse,

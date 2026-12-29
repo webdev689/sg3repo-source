@@ -4,7 +4,7 @@ import type { HeavyGun } from '../../rules/ordnance.ts';
 import type { Gun } from '../run.ts';
 import type { Pulse } from './kick.ts';
 import { ignition } from './pose.ts';
-import { arrivalOf, impactSparks, lookOf, spreadOf } from './shotProjection.ts';
+import { arrivalOf, impactLight, impactSparks, lookOf, spreadOf } from './shotProjection.ts';
 
 const shot = (kind: Gun, distance = 40) =>
   ({ kind, distance, seed: 7, beam: kind === 'Saturnian' }) as unknown as Pulse;
@@ -31,6 +31,23 @@ test('the pellet shotguns show each pellet and Sickle shows both its barrels', (
   assert.deepEqual(spreadOf(shot('Dorset', 10), look('Dorset', 'Breacher', 6)), [[0, 0]]);
   assert.equal(look('Saturnian', 'Sickle', 6).barrels.length, 2);
   assert.equal(look('Saturnian', 'Solstice', 4).barrels.length, 1);
+});
+
+test('the range and field share the impact envelope and the eight points of a shell', () => {
+  const shell = look('Dorset', 'Breacher', 7);
+  const plate = { ...shot('Dorset', 4), impact: true, organic: false };
+  const hit = impactLight(plate, shell, 0, false)!;
+  assert.deepEqual(hit.pellets, spreadOf(plate, shell));
+  assert.equal(hit.pellets?.length, 8);
+  assert.equal(hit.strength, 0.92);
+  assert.equal(hit.color, shell.color);
+  assert.equal(impactLight(plate, shell, 0.06, true)!.strength, 0.12);
+  const flesh = impactLight({ ...plate, organic: true }, shell, 0, false)!;
+  assert.equal(flesh.pellets, undefined);
+  assert.equal(flesh.color, '#fa5851');
+  assert.equal(impactLight(plate, shell, -0.01, false), undefined);
+  assert.equal(impactLight(plate, shell, 0.12, false), undefined);
+  assert.equal(impactLight({ ...plate, impact: false }, shell, 0, false), undefined);
 });
 
 test('a beam lands at once, and a round after the time it takes to fly there', () => {

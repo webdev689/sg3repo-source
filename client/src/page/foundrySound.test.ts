@@ -129,12 +129,25 @@ test('muting, hiding, pausing, an alert or shutdown immediately stops the shot',
   }
 });
 
-test("a range film readies its own gun's shot, and no other gun's", async () => {
+test('a film can only play its own reload and stops the take when the player leaves', async (context) => {
+  context.mock.method(performance, 'now', () => 0);
+  const { host, voices } = range();
+  host.reports.select(film);
+  const cue = { ...shot(), voice: 'reloadClaret0' };
+  host.run([{ ...cue, voice: 'reloadHorizon0' }, { ...cue, voice: 'fireHorizonHigh' }, cue, cue]);
+  await settle();
+  assert.equal(voices.length, 1);
+  assert.match(voices[0]!.buffer!.file, /^guns\/claret\.auto\./);
+  host.reports.select(null);
+  assert.equal(voices[0]!.stopTime, 0);
+});
+
+test("a range film readies only its own gun's shot and reload", async () => {
   const { host, files } = range();
   const guns = () => files.filter((name) => name.startsWith('guns/'));
   await settle();
   assert.deepEqual(guns(), []);
   host.reports.select({ ...film, faction: 'Jovian', variant: 0 });
   await settle();
-  assert.deepEqual(guns(), takesOf(SOUNDS.fireHorizonHigh!));
+  assert.deepEqual(guns(), [...takesOf(SOUNDS.fireHorizonHigh!), ...takesOf(SOUNDS.reloadHorizon0!)]);
 });
