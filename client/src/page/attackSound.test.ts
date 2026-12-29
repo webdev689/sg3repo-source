@@ -6,6 +6,7 @@ import { studio } from './scoreForTests.ts';
 import { AttackMix } from './attackMix.ts';
 import { SoundHost, type Audio } from './sound.ts';
 import { Score } from './score.ts';
+import { wire } from './scoreMixer.ts';
 import { MOST_VOICES } from './scoreTables.ts';
 
 test('every move has a distinct levelled warning and release, cached per audio context', () => {
@@ -89,4 +90,23 @@ test('the live page host issues an attack from its world position and respects m
   assert.equal(voices.length, 2);
   host.run([{ kind: 'fx', voice: 'planet.cut', pan: 0 }]);
   assert.ok(voices[1]!.stopTime);
+});
+
+test("the attacks' mix and the score's are held under full scale together, not each alone", () => {
+  const { audio, voices } = studio();
+  new AttackMix(audio, 1).play(
+    'attack.stomp.strike',
+    { actor: 1, move: 'stomp', phase: 'strike', variation: 0, priority: 9 },
+    0,
+    [0, -2],
+  );
+  // The last limiter each reaches is one and the same, with nothing past it that the other could add to.
+  type Step = { next?: Step };
+  const way = (from: Step): Step[] => (from.next ? [from, ...way(from.next)] : [from]);
+  const score = way(wire(audio, 1, 1).out as unknown as Step);
+  const attack = way(voices[0]!);
+  assert.deepEqual(
+    attack.slice(-5).map((step) => score.includes(step)),
+    Array(5).fill(true),
+  );
 });

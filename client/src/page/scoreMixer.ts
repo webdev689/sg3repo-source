@@ -148,14 +148,24 @@ function ceilingOf(audio: BaseAudioContext, threshold: number, knee: number, to:
   return link(cut, limit);
 }
 
-/** The score's buses on `audio`, its master at `level`. */
-export function wire(audio: BaseAudioContext, level: number, voiceLevel: number, levels: MixLevels = {}): Buses {
+/** The last of the way to each context's speakers, shared by every mix on it: two mixes held under full scale apart
+ *  would still go over it together. */
+const tops = new WeakMap<BaseAudioContext, AudioNode>();
+function topOf(audio: BaseAudioContext): AudioNode {
+  const made = tops.get(audio);
+  if (made) return made;
   // Every bus together is held under full scale rather than clipped; under it, as it was.
   const safety = link(audio.createWaveShaper(), audio.destination);
   safety.curve = SAFETY;
   safety.oversample = '2x';
   const top = ceilingOf(audio, MIX_TOP_DB, 0, gainOn(audio, MIX_KEPT, safety));
-  const master = gainOn(audio, level, top);
+  tops.set(audio, top);
+  return top;
+}
+
+/** The score's buses on `audio`, its master at `level`. */
+export function wire(audio: BaseAudioContext, level: number, voiceLevel: number, levels: MixLevels = {}): Buses {
+  const master = gainOn(audio, level, topOf(audio));
   const out = gainOn(audio, SUM, master);
   // Apply one user fader to both the limited dry signal and its separate room echoes.
   const effects = gainOn(audio, levels.effects ?? 1, out);
