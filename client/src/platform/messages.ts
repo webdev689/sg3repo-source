@@ -64,8 +64,19 @@ export type Started = { readonly kind: 'started' } | { readonly kind: 'refused';
 /** What the page asks the game's thread, and what each is answered. */
 export type GameCalls = { readonly start: { readonly ask: Start; readonly answer: Started } };
 
+export type VoiceMood =
+  'relaxed' | 'nervous' | 'aggressive' | 'panicked' | 'injured' | 'exhausted' | 'whispering' | 'relieved';
+
 /** A spoken line. Face track times are relative to its caption and use the crew’s mouth shapes. */
 export interface BlurbLine {
+  /** Stable cast or roster key. Caption labels can change without recasting the voice. */
+  readonly identity?: string;
+  readonly mood?: VoiceMood;
+  /** Fixed for the lifetime of this utterance, including seeks and interruptions. */
+  readonly take?: number;
+  readonly room?: 'open' | 'cabin' | 'cavern' | 'helmet';
+  readonly obstruction?: number;
+  readonly interference?: number;
   /** Unexpanded script for a performed line. The visible caption can change mid-playback. */
   readonly script?: string;
   readonly alias?: string;
@@ -100,7 +111,7 @@ export type ScoreCommand =
       readonly gain?: number;
       readonly pan?: number;
     }
-  | { readonly kind: 'blurbMove'; readonly gain: number; readonly pan: number }
+  | { readonly kind: 'blurbMove'; readonly gain: number; readonly pan: number; readonly obstruction?: number }
   /** `prepare` readies the flight down to the city and the city, `court` the city alone. A number is a position in the
    *  flight's score, in seconds. */
   | { readonly kind: 'home'; readonly action: 'prepare' | 'court' | 'transmit' | 'stop' | number }

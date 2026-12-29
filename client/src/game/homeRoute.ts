@@ -20,6 +20,7 @@ import { TravelHold } from './travelHold.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { debriefed } from '../platform/missionAccess.ts';
 import { CourtSpeech } from './homeSpeech.ts';
+import type { CourtReports } from './courtReports.ts';
 import type { CourtPresence } from './homecoming.ts';
 
 interface Arrival {
@@ -97,10 +98,16 @@ export class HomeRoute {
     });
   }
 
-  constructor(platform: Platform, load: () => Promise<Arrival>, vessel = { berth: 'Raum' }, watch?: FirstWatch) {
+  constructor(
+    platform: Platform,
+    load: () => Promise<Arrival>,
+    vessel = { berth: 'Raum' },
+    watch?: FirstWatch,
+    reports?: CourtReports,
+  ) {
     this.watch = watch;
     [this.platform, this.vessel] = [platform, vessel];
-    this.speech = new CourtSpeech((command) => platform.sound.score(command));
+    this.speech = new CourtSpeech((command) => platform.sound.score(command), reports);
     this.load = load;
     this.bridge = new DeckTravel(
       platform,

@@ -91,8 +91,7 @@ export function courtResident(person: Person): Person {
   const id = marketFor(person.id);
   if (id) return { ...person, role: marketNames[id], lines: [calls[id]] };
   if (canAddress(person)) return person;
-  // Only the first line accompanies a recorded talk pose. Drop the old conversation branches
-  // and keep bystanders from inviting the player on an errand.
+  // Keep just the street line for the authored exchange. Errands and desk branches never enter the crowd.
   const lines = person.lines.slice(0, 1);
   if (person.id === 'local-13') lines[0] = 'The crust goes fast. The next watch will be lucky to get a slice.';
   const anonymous = { ...person, name: '', role: '', lines };
@@ -104,4 +103,19 @@ export function courtResident(person: Person): Person {
 const voices = new WeakMap<Person, string>();
 export function voiceSeed(person: Person) {
   return voices.get(person) ?? person.name;
+}
+
+/** A portable recruit can share a voice with their field record only when both owner and seed are present. */
+export function soldierVoice(person: Person) {
+  if (
+    canAddress(person) &&
+    person.id.startsWith('squad/') &&
+    'seed' in person &&
+    typeof person.seed === 'number' &&
+    Number.isSafeInteger(person.seed) &&
+    person.seed >= 0 &&
+    person.seed <= 0xffffffff
+  )
+    return 'soldier/' + person.seed;
+  return;
 }

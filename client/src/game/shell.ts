@@ -175,7 +175,7 @@ export class Shell {
     this.stepped(run, events);
   }
   /** The run after a tick, and what it said. */
-  stepped(run: FieldRun, events: readonly MissionEvent[]): void {
+  stepped(run: FieldRun, events: readonly MissionEvent[], behind = false): void {
     if (this.run?.step !== run.step || run.dead || run.paused)
       for (const chord of [this.quick, this.orders]) chord.reset();
     // Simulation follows the input frame. Never paint a seat's open map on the soldier who just got out.
@@ -184,14 +184,15 @@ export class Shell {
       this.handBack(stageOf(run.step).play && !run.dead && !run.paused);
     }
     // Finish can arrive on an early skip. Never announce a deck line over the next scene.
-    const { note, say } = events.some((event) => event.kind === 'finish')
+    const finished = events.some((event) => event.kind === 'finish');
+    const { note, say } = finished
       ? { note: null, say: '' }
-      : this.dialogue.read(run, this.wrist.active);
+      : this.dialogue.read(run, this.wrist.active, events, behind);
     const cue = pickupCue(run.loot, this.run?.loot, run.t);
     if (cue && !run.dead && !run.paused) this.tracks.effect(this.run, cue);
     const effects = run.weaponEffects ?? fieldEffects(run);
     const previous = this.run;
-    this.run = { ...run, note, ...(effects && { weaponEffects: effects }) };
+    this.run = { ...run, note: this.speech.caption(run, note), ...(effects && { weaponEffects: effects }) };
     if (this.route === 'foundry' && run.profile.pledge) this.closeMenu();
     this.refit.follow();
     const change = this.music.update(run);
@@ -200,7 +201,8 @@ export class Shell {
     if (this.route === 'paused') syncReturn(this.out, previous, run);
     this.cargo.follow(this, previous);
     this.tracks.follow(this.run, this.prefs.steady, events);
-    this.speech.follow(this.run, this.route === 'complete' || (this.wrist.active && stageOf(run.step).play));
+    const hidden = behind || finished || this.route === 'complete' || (this.wrist.active && stageOf(run.step).play);
+    this.speech.follow(this.run, hidden);
     if (say && !this.route) this.announce(say);
   }
   /** `sound()`: the score at the player's volume; its cue follows the run's step. */

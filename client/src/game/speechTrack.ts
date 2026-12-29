@@ -1,61 +1,36 @@
 // Voice follows the caption selected for this tick, including the archive's interruptions.
 // Raw room announcements also contain earlier versions of the dialogue and visor prompts.
-import { calls, incidents } from '../platform/battle.ts';
-import { letters } from '../platform/postMark.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
-import type { Performed } from '../mission/dialogue.ts';
-import type { BlurbLine, ScoreCommand } from '../platform/messages.ts';
+import { present, reading, type Presented } from '../mission/crew/reading.ts';
+import { commandRadio, liveCaption, type Performed } from '../mission/dialogue.ts';
+import type { ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
-import { stageOf } from '../platform/introStage.ts';
 
 type Command = Extract<ScoreCommand, { kind: 'blurb' }>;
 
-const team = ['Iles', 'Okafor', 'Reyes'];
-/** The soldiers sent down, who speak from beside the player. */
-const recruits = ['Kovac', 'Adair', 'Moss'];
-
-/** Keep a speaker's voice across radio calls and recorder labels. */
-function voice(run: MissionState, caption: Performed): BlurbLine | null {
-  const { who, text, end, born } = caption;
-  const words = {
-    text,
-    duration: end - born,
-    ...(caption.script && { script: caption.script, alias: fieldIdentity(run.profile).call || 'Four' }),
-  };
-  // Terminal entries share the caption queue with Dispatch and the three recordings.
-  if (run.expedition) return caption.channel ? { ...words, speaker: who, channel: caption.channel } : null;
-  if (who === 'Venn' && stageOf(run.step).inPerson) return { ...words, speaker: who, channel: 'near' };
-  if (who === 'You' || recruits.includes(who)) return { ...words, speaker: who, channel: 'near' };
-  // Search Team 04 only speaks live before the channel goes dead.
-  if (who === 'Venn' || (stageOf(run.step).squadRadio && team.includes(who)))
-    return { ...words, speaker: who, channel: 'radio' };
-  const [speaker, source] = who.split('/');
-  if (speaker && team.includes(speaker.trim()) && source?.endsWith('recorder'))
-    return { ...words, speaker: speaker.trim(), channel: 'recording' };
-  return null;
-}
-
-// The HUD counts down Fleetfall every second. A transmission has one unchanging
-// text and start time, so the radio never restarts on a new number or a seat change.
-function commandRadio({ conquest, t }: MissionState): Performed | null {
-  const field = conquest?.theater;
-  if (!field?.event || !conquest || conquest.won !== null || conquest.outcome) return null;
-  const elapsed = conquest.t - field.started;
-  const duration = field.event === 5 ? 1.15 : 2.78;
-  if (elapsed < 0 || elapsed >= duration) return null;
-  const born = t - elapsed;
-  const post = [5, 7, 8].includes(field.event) ? '' : ' ' + letters[field.target];
-  const distress = field.event === 1 || field.event === 3;
-  return {
-    who: conquest.ours + (distress ? ' patrol' : ' command'),
-    text: incidents[field.event] + post + '. ' + calls[field.event],
-    born,
-    end: born + duration,
-  };
+function sameCue(one: Performed, other: Performed): boolean {
+  return (
+    one.who === other.who &&
+    one.text === other.text &&
+    one.script === other.script &&
+    one.channel === other.channel &&
+    one.command?.serial === other.command?.serial &&
+    Math.abs(one.born - other.born) < 1e-6 &&
+    Math.abs(one.end - other.end) < 1e-6 &&
+    one.voice?.identity === other.voice?.identity &&
+    one.voice?.take === other.voice?.take &&
+    one.voice?.speaker === other.voice?.speaker &&
+    one.voice?.channel === other.voice?.channel &&
+    one.voice?.slot === other.voice?.slot &&
+    one.voice?.mood === other.voice?.mood
+  );
 }
 
 export class SpeechTrack {
-  private current: Performed | null = null;
+  private held:
+    { note: Presented; step: MissionState['step']; seed: number | undefined; call: string | undefined } | undefined;
+  private current: Presented | null = null;
+  private keyed = false;
   private time = 0;
   private readonly send: (command: Command) => void;
   private readonly keyRadio: (() => void) | undefined;
@@ -66,52 +41,66 @@ export class SpeechTrack {
   }
 
   stop(): void {
+    this.held = undefined;
+    this.silence();
+  }
+
+  private silence(): void {
     if (!this.current) return;
     this.current = null;
     this.send({ kind: 'blurb', line: null, offset: 0 });
   }
 
+  // The room sends fresh objects at each tick. Keep one take across a temporary
+  // interruption, but never lend it to a new recruit, a replacement cue or a retry.
+  caption(run: MissionState, note: Performed | null): Presented | null {
+    if (!note) return null;
+    const actor = note.who === 'You' || note.script ? fieldIdentity(run.profile) : null;
+    const seed = actor?.soldier?.seed,
+      call = actor?.call;
+    const held = this.held;
+    if (held && held.step === run.step && held.seed === seed && held.call === call && sameCue(held.note, note))
+      return held.note;
+    const shown = present(run, note);
+    this.held = { note: shown, step: run.step, seed, call };
+    this.keyed = false;
+    return shown;
+  }
+
   follow(run: MissionState, hidden: boolean): void {
     const { t } = run;
-    const current = run.note && t >= run.note.born - 1e-6 && t < run.note.end ? run.note : null;
-    const note: Performed | null = current ?? commandRadio(run);
-    if (hidden || run.dead || !note || t < note.born - 1e-6 || t >= note.end) return this.stop();
+    if (run.dead || !Number.isFinite(t)) return this.stop();
+    const active = liveCaption(run.note, t);
+    // Conquest already displays a live countdown. Its fixed radio script never replaces the HUD.
+    const cue = active && !active.voice ? active : (commandRadio(run) ?? active);
+    if (run.note && !cue) return this.stop();
+    if (hidden || !cue) {
+      if (this.held && (t >= this.held.note.end || t < this.held.note.born - 1e-6)) return this.stop();
+      return this.silence();
+    }
     // Pause suspends the audio clock. The same caption resumes without another attack.
     if (run.paused) return;
-    const prior = this.current;
+    const note = this.caption(run, cue)!;
     const replay = t < this.time;
     this.time = t;
-    // A recording can cross a doorway. Its start time, not the room, identifies it.
-    if (
-      !replay &&
-      prior &&
-      prior.who === note.who &&
-      prior.text === note.text &&
-      prior.script === note.script &&
-      Math.abs(prior.born - note.born) < 1e-6
-    )
-      return;
-    const line: BlurbLine | null = current
-      ? voice(run, note)
-      : {
-          speaker: note.who,
-          text: note.text,
-          duration: note.end - note.born,
-          channel: 'radio',
-        };
-    if (!line) return this.stop();
+    if (!replay && this.current === note) return;
+    const line = reading(run, note);
+    if (!line) return this.silence();
     this.current = note;
     const offset = Math.max(0, t - note.born);
     // The older room prompt can fall halfway through the player's reply. Only key
     // a new transmission, never an offset resume. Drills retain the room's own FX.
     if (
+      !this.keyed &&
       offset < 0.04 &&
+      !note.voice &&
       line.speaker === 'Venn' &&
       line.channel === 'radio' &&
       !run.profile?.practice &&
       !run.profile?.drill
     )
       this.keyRadio?.();
+    this.keyed = true;
     this.send({ kind: 'blurb', line, offset });
   }
 }
