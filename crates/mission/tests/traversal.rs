@@ -697,8 +697,8 @@ fn a_wall_cannot_bank_a_run_for_takeoff_or_stop_a_parallel_jump() {
         assert_eq!(pilot.run.player.motion.kind, Travel::Jump);
         assert!(pilot.run.player.vz < 0. && pilot.run.player.vx.abs() < 1e-10);
     }
-    // Turning off the wall has exactly the same launch speed as a jump from rest.
-    assert_eq!(rig.run.player.vz, standing.run.player.vz);
+    // Turning off the wall has the launch speed of a jump from rest, but for the rounding of a run due east.
+    assert!((rig.run.player.vz - standing.run.player.vz).abs() < 1e-12);
 
     let mut along = yard(44., -95., 0.);
     let diagonal = Held { x: 1., ..RUN };
