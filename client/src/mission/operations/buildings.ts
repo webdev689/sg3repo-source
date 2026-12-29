@@ -385,7 +385,7 @@ function shed(c: Colony, b: Building, level: Level, look: Look) {
     box(s * (w / 2 - 0.16), 0.36, v, 0.22, 0.5, bay.depth - 0.4, steel);
     box(s * 1.8, top - 0.12, v, 0.3, 0.16, bay.depth - 1.6, lamp);
     box(s * (w / 2 + 0.34), 0.5, hd + 1.9, 0.34, 1, 0.34, orange);
-    box(s * 2.4, 0.031, hd + 2.6, 0.14, 0.03, 4.4, yellow);
+    box(s * 2.4, 0.001, hd + 2.6, 0.14, 0.03, 4.4, yellow);
   }
   c.crate(-1.5, hd - bay.depth + 1.2, look.accent, base);
   c.crate(-1.4, hd - bay.depth + 1.2, steel, 1.04);

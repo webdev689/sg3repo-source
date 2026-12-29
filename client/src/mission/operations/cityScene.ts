@@ -75,8 +75,10 @@ export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down 
       top: 12,
       marks: () => traffic[i]!.map(({ of }) => stage(of)).join(''),
       paint: (kit, level) => {
-        const c = colony(insetKit(kit, 0, 0, 0, seed + i), terrain, cleared);
-        carriage(c, plan, s, i, level);
+        const at = (y: number) => colony(insetKit(kit, 0, 0, 0, seed + i, y), terrain, cleared);
+        // Its asphalt is painted 3 cm up. It lies at the height the rules keep, so the shade at the boots shows.
+        carriage(at(-0.03), plan, s, i, level);
+        const c = at(0);
         for (const { car, of } of traffic[i]!) vehicle(c, stage(of) ? { ...car, wreck: true } : car, level);
       },
     }),
@@ -89,7 +91,7 @@ export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down 
       marks: () => stages(b),
       paint: (kit, level) => {
         // The painter's flags are 16 cm up. The rules have no kerb, so they lie as low as the street does.
-        pavement(colony(insetKit(kit, 0, 0, 0, seed + b.id * 31, -0.132), terrain, cleared), plan, b, level);
+        pavement(colony(insetKit(kit, 0, 0, 0, seed + b.id * 31, -0.162), terrain, cleared), plan, b, level);
         for (const h of b.buildings) drawLot(lot(kit, h), h, level, stage('lot-' + h.id), level ? 'outlines' : 'none');
       },
       block: b,

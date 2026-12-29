@@ -27,19 +27,34 @@ function look(draw: ReturnType<typeof cityScene>, x: number, z: number, count = 
   return { levels, triangles };
 }
 
-test('a block is drawn underfoot where the rules stand a soldier: at the street, or on the floor of a room', () => {
+test('a city is drawn underfoot where the rules stand a soldier, and never over the shade at the boots', () => {
+  // The lowest shade a soldier, a foot of the Mastiff or a wheel lays on level ground.
+  const shade = 0.017;
+  const painted = (key: string, x: number, z: number) => {
+    let mesh: number[] = [];
+    const [ex, , ez] = place.p(x, 0, z);
+    const g = {
+      cache: (of: string, paint: () => void) => {
+        if (of === 'ops-city-' + key) mesh = capture((pen) => (Object.assign(g, pen), paint()));
+      },
+    } as unknown as G;
+    cityScene(place, 'storm')(g, { x: ex, y: place.y + 3, z: ez, yaw: 0, pitch: 0 }, 'r', () => 'both');
+    assert.ok(mesh.length, key);
+    return (u: number, v: number) => {
+      const [px, , pz] = place.p(u, 0, v);
+      return 0.3 - sight(mesh, [px, place.y + 0.3, pz], [px, place.y - 1, pz]).far;
+    };
+  };
+  // A few spots hold a barrow, a kerb stone or a drain's lid. Nine in ten are bare ground.
+  const lies = (what: string, over: number[]) => {
+    const worst = over.sort((a, b) => Math.abs(a) - Math.abs(b))[Math.floor(over.length * 0.9)] ?? 0;
+    assert.ok(Math.abs(worst) < shade, `${what}: ${worst.toFixed(3)} m`);
+  };
   const seen = new Set<string>();
   for (const block of place.plan.blocks) {
     const lots = block.buildings.filter(({ form }) => !seen.has(form));
     if (!lots.length) continue;
-    let mesh: number[] = [];
-    const [ex, , ez] = place.p(lots[0]!.x, 0, lots[0]!.z);
-    const g = {
-      cache: (key: string, paint: () => void) => {
-        if (key === 'ops-city-block' + block.id) mesh = capture((pen) => (Object.assign(g, pen), paint()));
-      },
-    } as unknown as G;
-    cityScene(place, 'storm')(g, { x: ex, y: place.y + 3, z: ez, yaw: 0, pitch: 0 }, 'r', () => 'both');
+    const drawn = painted('block' + block.id, lots[0]!.x, lots[0]!.z);
     for (const b of lots) {
       seen.add(b.form);
       const [c, s] = [Math.cos((b.spin * Math.PI) / 2), Math.sin((b.spin * Math.PI) / 2)],
@@ -49,17 +64,26 @@ test('a block is drawn underfoot where the rules stand a soldier: at the street,
         const [u, v] = [((i % 9) / 8 - 0.5) * (b.w + 5), (Math.floor(i / 9) / 8 - 0.5) * (b.d + 5)],
           on = solids(b).filter(([x, z, w, d]) => Math.abs(u - x) < w / 2 + 0.2 && Math.abs(v - z) < d / 2 + 0.2);
         if (on.some(({ 4: low, 5: high }) => low < 1.8 && high > 0.3)) continue;
-        const [x, , z] = place.p(b.x + u * c - v * s, 0, b.z + u * s + v * c),
-          floor = Math.max(0, ...on.map(({ 5: high }) => high).filter((high) => high < 0.3));
-        const drawn = 0.3 - sight(mesh, [x, place.y + 0.3, z], [x, place.y - 1, z]).far;
+        const floor = Math.max(0, ...on.map(({ 5: high }) => high).filter((high) => high < 0.3)),
+          y = drawn(b.x + u * c - v * s, b.z + u * s + v * c);
         // The rooms are drawn apart from the block, which may only keep under their floors.
-        if (!floor || drawn > floor) over.push(drawn - floor);
+        if (!floor || y > floor) over.push(y - floor);
       }
-      const worst = over.sort((a, b) => Math.abs(a) - Math.abs(b))[Math.floor(over.length * 0.9)] ?? 0;
-      assert.ok(Math.abs(worst) < 0.05, `${b.form} ${b.id}: ${worst.toFixed(3)} m`);
+      lies(`${b.form} ${b.id}`, over);
     }
   }
   assert.ok(seen.size > 9, [...seen].join());
+  place.plan.streets.slice(0, 6).forEach((s, i) => {
+    const drawn = painted('street' + i, (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2);
+    const at = (k: number) => [
+      s.x0 + ((s.x1 - s.x0) * ((k % 9) + 1)) / 10,
+      s.z0 + ((s.z1 - s.z0) * (((k / 9) | 0) + 1)) / 10,
+    ];
+    lies(
+      'street ' + i,
+      Array.from({ length: 81 }, (_, k) => drawn(...(at(k) as [number, number]))),
+    );
+  });
 });
 
 test('detail falls with distance and does not flicker on the line between two levels', () => {

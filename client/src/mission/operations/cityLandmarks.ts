@@ -76,10 +76,10 @@ function spire(c: Colony, b: Building, level: Level, look: Look) {
       const u = cos(a),
         v = sin(a);
       quad(
-        [0, 0.036, 0],
-        [u * 9 - v * 3, 0.036, v * 9 + u * 3],
-        [u * r, 0.036, v * r],
-        [u * 9 + v * 3, 0.036, v * 9 - u * 3],
+        [0, 0.006, 0],
+        [u * 9 - v * 3, 0.006, v * 9 + u * 3],
+        [u * r, 0.006, v * r],
+        [u * 9 + v * 3, 0.006, v * 9 - u * 3],
         i % 2 ? 0x55605e : tone(accent, 0x55524c, 0.42),
       );
     }
@@ -103,8 +103,8 @@ function spire(c: Colony, b: Building, level: Level, look: Look) {
           for (const e of [-1, 1]) box(x + e, 0.24, s * 26.4, 0.14, 0.5, 0.5, frame);
         }
   }
-  box(0, -0.052, 0, b.w + 11, 0.18, b.d + 11, concrete);
-  box(0, -0.045, 0, b.w + 8, 0.18, b.d + 8, trim);
+  box(0, -0.082, 0, b.w + 11, 0.18, b.d + 11, concrete);
+  box(0, -0.075, 0, b.w + 8, 0.18, b.d + 8, trim);
   // The hall at the foot stands open on tall piers.
   box(0, 5, 0, b.w - 7, 9.6, b.d - 7, 0x2f4f55);
   for (const { x, z } of piers(b)) box(x, 5, z, 1.3, 10, 1.3, look.wall);
@@ -151,8 +151,8 @@ function hall(c: Colony, b: Building, level: Level) {
     rise = Math.min(13, hd * 0.62);
   const ribs = level === 2 ? 4 : all,
     arc = level === 2 ? 6 : 10;
-  box(0, -0.009, 0, b.w, 0.09, b.d, paving);
-  box(0, -0.007, 0, 2 * hw + 2.4, 0.1, 2 * hd + 2.4, concrete);
+  box(0, -0.039, 0, b.w, 0.09, b.d, paving);
+  box(0, -0.037, 0, 2 * hw + 2.4, 0.1, 2 * hd + 2.4, concrete);
   const at = (i: number): [number, number] => {
     const a = (i * Math.PI) / arc;
     return [spring + rise * sin(a), hd * cos(a)];
@@ -246,20 +246,20 @@ function park(c: Colony, b: Building, level: Level) {
             : c.terrain === 'storm'
               ? 0x474d58
               : 0x566339;
-  box(0, -0.096, 0, b.w, 0.26, b.d, lawn);
+  box(0, -0.126, 0, b.w, 0.26, b.d, lawn);
   // Two paths cross at a round pool. The shorter way over is always the diagonal.
   const px = 2.1,
     pz = (px * hw) / hd;
   for (const s of [-1, 1]) {
     quad(
-      [-hw, 0.039, s * hd - s * px],
-      [-hw + pz, 0.039, s * hd],
-      [hw, 0.039, -s * hd + s * px],
-      [hw - pz, 0.039, -s * hd],
+      [-hw, 0.009, s * hd - s * px],
+      [-hw + pz, 0.009, s * hd],
+      [hw, 0.009, -s * hd + s * px],
+      [hw - pz, 0.009, -s * hd],
       0x837a68,
     );
   }
-  drum(0, 0, -0.1, 0.044, 8.6, 0x837a68, 20);
+  drum(0, 0, -0.1, 0.014, 8.6, 0x837a68, 20);
   drum(0, 0, 0, pool.top, pool.r, concrete, 20);
   drum(0, 0, 0.3, 0.86, 4.9, dry ? 0x3f3a35 : 0x2b5a5d, 20);
   for (const { x, high, lean } of stones) box(x, high / 2, 0, 1.1, high, 1.7, lean ? concrete : accent, 0, 0, lean);
@@ -270,22 +270,22 @@ function park(c: Colony, b: Building, level: Level) {
     const diagonal = Math.abs(Math.abs(x) * hd - Math.abs(z) * hw);
     if (Math.hypot(x, z) < 10.5 || diagonal < px * hw + 1.65 * Math.hypot(hw, hd)) continue;
     if ((Math.abs(x + hw * 0.62) < 7.2 && Math.abs(z) < 10.9) || Math.hypot(x - hw * 0.62, z) < 6.2) continue;
-    plant(c, x, 0.034, z, i % 5 < 3 ? 0 : 1 + (i % 3), 0.85 + 0.6 * hash(b.seed, 14, i));
-    if (!level) border(c, x, 0.034, z, 2.6, 2.5, b.seed + i);
+    plant(c, x, 0.004, z, i % 5 < 3 ? 0 : 1 + (i % 3), 0.85 + 0.6 * hash(b.seed, 14, i));
+    if (!level) border(c, x, 0.004, z, 2.6, 2.5, b.seed + i);
   }
   if (level === 2) return;
   for (const s of [-1, 1]) {
     // A ball court on one side, a bandstand on the other.
     if (s < 0) {
       const x = -hw * 0.62;
-      box(x, 0.01, 0, 11, 0.06, 18, tone(paint, 0x3b3c3c, 0.5));
+      box(x, -0.02, 0, 11, 0.06, 18, tone(paint, 0x3b3c3c, 0.5));
       for (const e of [-1, 1]) {
-        box(x, 0.036, e * 8.6, 10.4, 0.02, 0.14, bone);
-        box(x + e * 5.2, 0.036, 0, 0.14, 0.02, 17.2, bone);
+        box(x, 0.006, e * 8.6, 10.4, 0.02, 0.14, bone);
+        box(x + e * 5.2, 0.006, 0, 0.14, 0.02, 17.2, bone);
         bar([x, 0, e * 9.2], [x, 3.7, e * 8.4], 0.12, frame, 4);
         box(x, 3.6, e * 8.2, 1.8, 1.1, 0.1, bone);
       }
-      box(x, 0.036, 0, 10.4, 0.02, 0.14, bone);
+      box(x, 0.006, 0, 10.4, 0.02, 0.14, bone);
     } else {
       const { x, r, top } = bandstand(b);
       drum(x, 0, 0, top, r, concrete, 8);
@@ -318,9 +318,9 @@ function park(c: Colony, b: Building, level: Level) {
 function scar(c: Colony, b: Building, level: Level) {
   const { box, breach, rubble, stain, bar } = c;
   const r = Math.min(b.w, b.d) / 2;
-  box(0, -0.026, 0, b.w, 0.12, b.d, 0x3f3b3b);
-  stain(0, 0, r * 0.98, r * 0.98, 0x2c1a20, 0.039);
-  stain(0, 0, r * 0.62, r * 0.62, 0x4b1b27, 0.044);
+  box(0, -0.056, 0, b.w, 0.12, b.d, 0x3f3b3b);
+  stain(0, 0, r * 0.98, r * 0.98, 0x2c1a20, 0.009);
+  stain(0, 0, r * 0.62, r * 0.62, 0x4b1b27, 0.014);
   breach(0, 0, 52, level === 2 ? 9 : 26);
   breach(-r * 0.36, r * 0.24, 30, level === 2 ? 6 : 15);
   breach(r * 0.42, -r * 0.3, 24, level === 2 ? 5 : 13);

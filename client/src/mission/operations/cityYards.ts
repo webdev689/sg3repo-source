@@ -61,10 +61,10 @@ export function yard(c: Colony, b: Building, level: Level) {
   const { box, bar, stripe, light } = c;
   const hw = b.w / 2,
     hd = b.d / 2;
-  box(0, -0.074, 0, b.w, 0.22, b.d, 0x4c4d4b);
+  box(0, -0.104, 0, b.w, 0.22, b.d, 0x4c4d4b);
   for (const s of stacks(b))
     for (let k = 0; k < s.n; k++)
-      container(c, s.x, 0.02 + k * 2.6, s.z + (hash(s.seed, 9, k) - 0.5) * 0.3, true, s.seed + k, level);
+      container(c, s.x, k * 2.6, s.z + (hash(s.seed, 9, k) - 0.5) * 0.3, true, s.seed + k, level);
   const crane = gantry(b);
   if (crane) {
     // A travelling gantry straddles the stacks.
@@ -94,7 +94,7 @@ export function yard(c: Colony, b: Building, level: Level) {
     box(at, 4.22, room.z, 9.6, 0.4, 6, frame);
   }
   if (level < 2) for (const s of [-1, 1]) light(s * (hw - 1.2), hd - 1.4, 11, s < 0);
-  if (level === 0) for (let i = 0; i < 6; i++) box(-hw + 2 + (i * (b.w - 4)) / 6, 0.036, hd - 5, 0.18, 0.02, 7, yellow);
+  if (level === 0) for (let i = 0; i < 6; i++) box(-hw + 2 + (i * (b.w - 4)) / 6, 0.006, hd - 5, 0.18, 0.02, 7, yellow);
 }
 
 export function works(c: Colony, b: Building, level: Level) {
@@ -104,7 +104,7 @@ export function works(c: Colony, b: Building, level: Level) {
   const { r, d, z, towers, flues, tank, rack } = plant(b);
   if (level < 2)
     for (let i = 0; i < 4; i++)
-      stain((hash(b.seed, 1, i) - 0.5) * b.w * 0.7, (hash(b.seed, 2, i) - 0.5) * b.d * 0.7, 7, 5, 0x3a3a38, 0.038);
+      stain((hash(b.seed, 1, i) - 0.5) * b.w * 0.7, (hash(b.seed, 2, i) - 0.5) * b.d * 0.7, 7, 5, 0x3a3a38, 0.008);
   // Two cooling towers. Their waisted shells stand on legs over a basin.
   for (const { x, z, tall } of towers) {
     drum(x, z, 0.1, 0.9, basinRim(r), concrete, n);
