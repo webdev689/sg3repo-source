@@ -44,7 +44,7 @@ struct Node {
 
 impl Node {
     fn key(self) -> (i32, i32, i32, bool) {
-        let [x, z] = self.pose.at.map(|v| libm::round(v) as i32);
+        let [x, z] = self.pose.at.map(|coordinate| libm::round(coordinate) as i32);
         let heading = libm::round(self.pose.yaw * 32. / core::f64::consts::TAU) as i32;
         (x, z, heading.rem_euclid(32), self.leg.gear < 0.)
     }
