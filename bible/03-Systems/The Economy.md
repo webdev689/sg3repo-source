@@ -311,6 +311,9 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
 
 ## Limits
 
+- **What containers hold, what stacks and what dismantling gives are to change.** Every container is to draw from one
+  list. It is not built yet
+  ([[Any Container Can Hold Anything, and Difficulty Makes It Better]]).
 - **What a kill pays on a mission has to stay small**: at the intro's rates a hundred Husks would leave about 700
   Credits, seven times what a Normal mission pays. At a mission's they leave 5.
 - **An outfit bought while playing alone cannot be worn yet**: the accounts add it to a commander's wardrobe online only

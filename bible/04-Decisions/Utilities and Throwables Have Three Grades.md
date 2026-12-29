@@ -22,6 +22,9 @@ The Inferno and the Vortex are the first throwables with grades
 ([[Inferno and Vortex Are Bought or Found, and Recruits Roll Their Kit]]).
 Apply [[An Item Says What It Does Anywhere, and the Wallet Is the Commander's]] and [[Stargrim Reuse Law]].
 
+How often each is found, and how a found Frag's grade counts, is in
+[[Any Container Can Hold Anything, and Difficulty Makes It Better]].
+
 ## Medpatch
 
 A Common patch restores up to 25% of maximum HP, Uncommon 50% and Rare 75%. Cap healing at full health.

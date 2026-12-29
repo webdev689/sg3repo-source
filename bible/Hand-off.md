@@ -62,7 +62,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   is ([[Operations' Names and Mission Types]]). Claude's calls stand meanwhile.
 - **Loot, the grid inventory, the workshop, Sol Court's three shops, patrols, vehicle crews and rescues are in**, all on
   one store. The two pull requests they came in each had their own, so Claude joined them: the calls that took are a
-  table for the owner to change ([[Everything Found on a Mission Goes Into One Store]]).
+  table for the owner to change ([[Everything Found on a Mission Goes Into One Store]]). ChatGPT is to build one loot
+  list for every container, with more to sell and scrap to dismantle, exactly as
+  [[Any Container Can Hold Anything, and Difficulty Makes It Better]] has it.
 - **What a mission ends with changes the next one in its region, and open Operations rotate seven orders beside the
   sweep** ([[Operations]], [[The War]]). Not yet known: how it goes in a connected Company, above all when the orders
   change while a seat is ready, and when a player comes back late. The pump room has no indoor air of its own, and the

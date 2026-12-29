@@ -79,4 +79,5 @@ What the pages read ask of a sold currency. It is no lawyer's advice, and what a
 
 Links: [[The Economy]], [[The Crew Between Missions]], [[Shards Are Very Rare Finds, and Will Be Sold]],
 [[Everything a Commander Earns Is a Long Grind]], [[Everything Found on a Mission Goes Into One Store]],
-[[Sol Court Market Walk]]
+[[Sol Court Market Walk]],
+[[Any Container Can Hold Anything, and Difficulty Makes It Better]]
