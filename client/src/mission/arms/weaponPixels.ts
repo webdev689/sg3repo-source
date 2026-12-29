@@ -60,7 +60,7 @@ function fired(age: number, base: Map<number, Face>) {
         const channel = (rgb: number, k: number) => {
           const base = (rgb >>> (8 * k)) & 255;
           litSample[k] = base + Math.max(0, 254 - base) * ((band / 4) * gain) * tint[k]!;
-          return Math.round(base * (1 - strength) + litSample[k]! * strength);
+          return Math.round(base * (1 - strength) + litSample[k] * strength);
         };
         const reflect = (rgb: number) =>
           (0xff000000 | channel(rgb, 0) | (channel(rgb, 1) << 8) | (channel(rgb, 2) << 16)) >>> 0;

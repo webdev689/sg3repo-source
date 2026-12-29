@@ -25,11 +25,11 @@ test('a flat face has one tone right up to a bevel, with softer internal seams',
   const face = pixels[21]!;
   assert.notEqual(face, plate);
   assert.ok((face & 255) < ((face >>> 16) & 255), 'a cold steel face');
-  assert.ok((pixels[34]! & 255) > (pixels[4]! & 255));
-  assert.ok((pixels[34]! & 255) < (face & 255));
+  assert.ok((pixels[34] & 255) > (pixels[4]! & 255));
+  assert.ok((pixels[34] & 255) < (face & 255));
   assert.equal(pixels[46], face);
   assert.equal(pixels[52], pixels[53]);
-  assert.ok((pixels[53]! & 255) > (face & 255));
+  assert.ok((pixels[53] & 255) > (face & 255));
   assert.ok(pixels.subarray(10, 30).every((c) => c === face));
 });
 

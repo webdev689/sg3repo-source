@@ -22,8 +22,8 @@ export const materials = [
 // metal and grip. These are display colours. The bake's material keys stay
 // independent so a finish cannot change the placement of a specular.
 function swatch(hex: string) {
-  return hex.split(' ').map((s) => {
-    const n = Number.parseInt(s, 16);
+  return hex.split(' ').map((value) => {
+    const n = Number.parseInt(value, 16);
     return (0xff000000 | ((n & 255) << 16) | (n & 0xff00) | (n >>> 16)) >>> 0;
   });
 }
@@ -89,15 +89,15 @@ export function metalKeys(row: number) {
 
 const painted = new Set(metal.values());
 /** Already enameled HUD images can be reused across finishes. */
-export function finishMetal(c: number, finish: WeaponSkin) {
-  return painted.has(c >>> 0) ? skinned(c, finish) >>> 0 : c;
+export function finishMetal(colour: number, finish: WeaponSkin) {
+  return painted.has(colour >>> 0) ? skinned(colour, finish) >>> 0 : colour;
 }
 
 /** Resolve keys in the original image, before a finish can merge them.
  * Masked lights, trim, glass and transparent edges pass through unchanged. */
-export function metalColour(c: number, finish?: WeaponSkin) {
-  const ink = metal.get(c >>> 0);
-  return ink === undefined ? c : finish ? skinned(ink, finish) >>> 0 : ink;
+export function metalColour(colour: number, finish?: WeaponSkin) {
+  const ink = metal.get(colour >>> 0);
+  return ink === undefined ? colour : finish ? skinned(ink, finish) >>> 0 : ink;
 }
 
 /** Only pass owned, newly decoded weapon side views. Reuse the readback
@@ -111,10 +111,10 @@ export function enamelPicture(src: ImageBitmap, finish?: WeaponSkin): ImageBitma
     scratch = canvas.getContext('2d', { willReadFrequently: true }) ?? undefined;
   }
   if (!scratch) return src;
-  const g = scratch;
-  g.clearRect(0, 0, w, h);
-  g.drawImage(src, 0, 0);
-  const frame = g.getImageData(0, 0, w, h);
+  const context = scratch;
+  context.clearRect(0, 0, w, h);
+  context.drawImage(src, 0, 0);
+  const frame = context.getImageData(0, 0, w, h);
   const pixels = new Uint32Array(frame.data.buffer);
   let changed = false;
   for (let i = 0; i < pixels.length; i++) {

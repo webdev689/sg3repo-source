@@ -191,7 +191,7 @@ export function offAxisGlass(data: Uint8ClampedArray, w: number, h: number, view
       continue;
     }
     if (prism[alpha] === undefined) continue;
-    const colour = coat ? coat(i / 4, alpha) : prism[alpha]!;
+    const colour = coat ? coat(i / 4, alpha) : prism[alpha];
     data[i] = colour >> 16;
     data[i + 1] = (colour >> 8) & 255;
     data[i + 2] = colour & 255;

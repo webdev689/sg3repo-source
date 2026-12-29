@@ -86,7 +86,7 @@ test('visible profiles cache metal by source and finish without staining the gla
   const enamel = metalColour(steel);
   assert.deepEqual(
     colors,
-    [enamel, enamel, ...skins.map((skin) => skinned(enamel, skin) >>> 0)].map((c) => [c, ...glass]),
+    [enamel, enamel, ...skins.map((skin) => skinned(enamel, skin) >>> 0)].map((colour) => [colour, ...glass]),
   );
   for (const profile of pictures) {
     const key = /^var\((--[^,]+),url\(data:/.exec(profile)![1]!;

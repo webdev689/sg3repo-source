@@ -163,7 +163,7 @@ function corners(pixels: Uint32Array, source: Uint32Array, steps: Uint8Array, ho
   const h = pixels.length / w;
   if (w < 28 || h < 24) return;
   const glass = (i: number) =>
-    !housing[i] && !!source[i] && (source[i]! >>> 24 < 255 || enamel.has(source[i]!) || returnLight.has(source[i]!));
+    !housing[i] && !!source[i] && (source[i] >>> 24 < 255 || enamel.has(source[i]) || returnLight.has(source[i]));
   let width = 0,
     l = 0,
     r = 0;
