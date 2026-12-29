@@ -1,8 +1,7 @@
 import { turnPages } from './pageMotion.ts';
 import type { EvidenceBook } from './evidenceBook.ts';
 import { evidenceContents } from './evidenceCard.ts';
-import { portableItems } from './itemInspection.ts';
-import { inspect, itemInspector } from './inspect.ts';
+import { inspect } from './inspect.ts';
 import { reading, fill } from './settingsPanel.ts';
 import { soloRoster } from '../platform/social.ts';
 import {
@@ -23,11 +22,9 @@ import { ribbon, titleCaption } from './commanderProgress.ts';
 import { bannerIds, bannerChoice, design, fabric, liveLabel, type BannerBook } from './commanderBanner.ts';
 import { options, style } from '../../../shared/crew/look.ts';
 import { pieceNote } from './commanderWardrobe.ts';
-import { faces } from '../platform/fonts.ts';
-import { starfarerRecord, type Starfarer } from '../../../shared/crew/starfarer.ts';
+import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Readings } from './starfarerCard.ts';
 import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
-import { relayCard, type Snapshot } from './starfarerRelay.ts';
 import type { Look, Paused } from '../platform/messages.ts';
 import type { Piece } from '../platform/wardrobe.ts';
 
@@ -46,12 +43,6 @@ export function refreshReturn(panel: ParentNode, paused: Paused | null, value: s
 }
 
 export { choose, openCreate, openHistory } from './registryForm.ts';
-
-/** What the relay's form asks of whoever mounts it: the game resumed, and its pause page filled as it opens. */
-export type Actions = {
-  resume: () => void;
-  show: (tool: 'pause', page: HTMLElement) => void;
-};
 
 function wireBanners(root: HTMLElement, book?: BannerBook) {
   const keys = root.querySelectorAll<HTMLButtonElement>('[data-glyph]');
@@ -191,7 +182,7 @@ export function wireEvidence(root: HTMLElement, archive: EvidenceBook) {
 }
 
 export function wireWeapon(root: HTMLElement) {
-  return inspect(root, '#sfGun', '.sfKit .sfRack');
+  return inspect(root, '#sfGun');
 }
 
 export function wireStarfarer(root: HTMLElement, person: Starfarer, run: Readings) {
@@ -223,116 +214,6 @@ export function wireSettings(section: HTMLElement) {
     show(buttons.find((btn) => btn.dataset['category'] === section.dataset['category']) ?? buttons[0]!, false);
   for (const slider of section.querySelectorAll<HTMLInputElement>('input[type=range]'))
     slider.addEventListener('input', () => updateSetting(slider));
-}
-
-let registered = false;
-/** Mount the pause panel in the portable field frame without changing the underlying game's keys or styles. */
-export function openStarfarer(host: HTMLElement, data: Snapshot, actions: Actions): () => void {
-  const person = starfarerRecord(data.soldier, data.commander, data.sources);
-  if (!person) throw new Error('Unavailable deployment record');
-  if (!registered) {
-    for (const face of faces()) document.fonts.add(face);
-    registered = true;
-  }
-  const root = host.attachShadow({ mode: 'open' });
-  root.innerHTML = relayCard(person, data, matchMedia('(pointer:coarse)').matches);
-  const panel = root.querySelector<HTMLElement>('#panel')!;
-  for (const icon of root.querySelectorAll<HTMLImageElement>('[data-weapon-art]')) icon.src = data.weaponIcon;
-  const open = (id: string, act: () => void) => {
-    const btn = root.querySelector<HTMLButtonElement>(id)!;
-    btn.onclick = act;
-    return btn;
-  };
-  const resume = open('#continue', actions.resume);
-  wireStarfarer(panel, person, data);
-  if (data.inspection) wireWeapon(panel);
-  if (panel.querySelector('#sfItemCard')) {
-    const openItem = itemInspector(panel);
-    const items = portableItems(person, data.med, data.frags);
-    for (const slot of panel.querySelectorAll<HTMLButtonElement>('[data-inspect-item]')) {
-      const reading = items[Number(slot.dataset['inspectItem'])];
-      if (reading) slot.onclick = () => openItem(reading, slot);
-    }
-  }
-  for (const name of panel.querySelectorAll('[data-alias]')) name.textContent = data.commander;
-  const command = data.command;
-  wireCommander(panel, command?.profile?.look, command?.banner, command?.titles);
-  const roster = wireSocial(
-    panel,
-    data.social,
-    soloRoster(data.commander, 'mission', 'Raum Relay'),
-    command?.banner,
-    command?.titles,
-  );
-  const actor = panel.querySelector<HTMLCanvasElement>('#commanderActor');
-  if (actor && command?.drawActor) {
-    const draw = command.drawActor;
-    draw(actor, 0);
-    open('#turnCrewPrev', () => draw(actor, -1));
-    open('#turnCrewNext', () => draw(actor, 1));
-  }
-  const routes = ['starfarer', 'commander', 'social', 'pause'] as const;
-  const tabs = Array.from(panel.querySelectorAll<HTMLButtonElement>('nav .pTab'), (button, index) => ({
-    button,
-    page: panel.querySelector<HTMLElement>('#pauseView' + index)!,
-  }));
-  let active = 0;
-  const select = (next: number) => {
-    active = (next + tabs.length) % tabs.length;
-    const { button, page } = tabs[active]!;
-    const route = routes[active]!;
-    panel.dataset['view'] = route;
-    turnPages(
-      tabs.map((item) => item.page),
-      page,
-      !host.classList.contains('steady'),
-    );
-    for (const item of tabs) {
-      if (item.page === page) item.button.setAttribute('aria-current', 'page');
-      else {
-        item.button.removeAttribute('aria-current');
-        if (item.page.id === 'pauseView3') item.page.replaceChildren();
-      }
-    }
-    if (route === 'social') roster.refresh();
-    if (route === 'pause') actions.show(route, page);
-    button.focus({ preventScroll: true });
-  };
-  tabs.forEach(({ button }, index) => {
-    button.onclick = () => select(index);
-  });
-  const currentDialog = () => panel.querySelector<HTMLDialogElement>('dialog[open]');
-  panel.onkeydown = (event) => {
-    event.stopPropagation();
-    if (currentDialog()) return;
-    if (
-      ['q', 'e'].includes(event.key.toLowerCase()) ||
-      (['ArrowLeft', 'ArrowRight'].includes(event.key) && tabs.some((tab) => tab.button === event.target))
-    ) {
-      event.preventDefault();
-      if (!event.repeat) select(active + (['q', 'arrowleft'].includes(event.key.toLowerCase()) ? -1 : 1));
-      return;
-    }
-    if (['Escape', 'i', 'I', 'p', 'P'].includes(event.key)) {
-      event.preventDefault();
-      if (!event.repeat) actions.resume();
-    } else if (event.key === 'Tab') {
-      const page = tabs[active]!.page;
-      const controls = page.querySelectorAll<HTMLElement>('button:enabled,input:enabled,summary');
-      const visible = Array.from(controls).filter((item) => !item.closest('[hidden]'));
-      const last = visible.at(-1) ?? page;
-      if ((event.shiftKey && root.activeElement === resume) || (!event.shiftKey && root.activeElement === last)) {
-        event.preventDefault();
-        (event.shiftKey ? last : resume).focus();
-      }
-    }
-  };
-  resume.focus({ preventScroll: true });
-  return () => {
-    roster.dispose();
-    currentDialog()?.close();
-    panel.onkeydown = null;
-  };
 }
 
 /** Says under the settings whether this browser `keeps` them. */

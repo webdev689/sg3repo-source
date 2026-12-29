@@ -129,25 +129,25 @@ function exchange(tiers: Tiers, n: number): [string, string] {
     case 0:
       return tiers.bays
         ? ['Who left the hoist up?', 'I did. We need the clearance.']
-        : ['You going down next?', 'If my number comes up.'];
+        : ['You going down next?', 'If it’s my turn, yes.'];
     case 1:
       return ['You get any sleep?', 'Two hours. Best I’ve had all week.'];
     case 2:
       return tiers.drives >= 3
-        ? ['Feel that through your boots?', 'The coils. I felt it too.']
-        : ['Coffee still hot?', 'It was when I left.'];
+        ? ['Feel that?', 'Yeah, probably the coils.']
+        : ['Coffee still hot?', 'It’s cold brew..'];
     case 3:
-      return ['Your sleeve’s torn.', 'I know. I like the breeze.'];
+      return ['Your sleeve’s torn.', 'Did I ask you for your input?'];
     case 4:
-      if (tiers.bridge >= 3) return ['How’s the command gallery?', 'Quieter behind all that plating.'];
+      if (tiers.bridge >= 3) return ['How’s the command gallery?', 'I like it here. Much more quiet.'];
       return tiers.bridge >= 2
-        ? ['How’s the new sensor array?', 'Picks up every tug in orbit.']
-        : ['Still got my wrench?', 'Left it by your bunk.'];
+        ? ['How’s the new sensor array?', 'Works like a dream.']
+        : ['Still got my wrench?', 'No.'];
     case 5:
       return ['You still owe me a rematch.', 'You still owe me ten Credits.'];
     case 6:
       return tiers.bays >= 3
-        ? ['Where did you put the spares?', 'Top shelf. Past the crane.']
+        ? ['Where did you put the spares?', 'Have you even tried to look?']
         : ['Who keeps taking my mug?', 'The red one? That’s mine.'];
     default:
       return ['Save me a seat at mess?', 'Better hurry.'];

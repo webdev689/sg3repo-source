@@ -328,7 +328,6 @@ test('an Expedition briefing identifies the site, fixed pad, indoor limits and t
     assert.match(order, /16 rooms.*Red giant.*3 floors.*Orbital support.*Blocked/s);
     assert.match(order, /The Last Shift.*Restore power.*Shore power · Floor 1.*Copy the crew roll.*Purser · Floor 2/s);
     assert.match(order, /Optional recorder.*Archive · Floor 3.*Play the recording.*weapon case.*guardian/s);
-    assert.match(order, /freight door from inside.*shortcut.*supplies/);
     assert.doesNotMatch(order, /data-do="job|freight return/i);
   }
   assert.match(briefingStyle, /\.brInterior\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
@@ -395,7 +394,7 @@ test('mission planning takes over the console without a second floating frame', 
   assert.match(briefingStyle, /#briefing\[data-steady\]/);
 });
 
-test('Conquest briefs both stages, the right beachhead and the legacy practice order', () => {
+test('Conquest briefs both stages and the right beachhead', () => {
   const brief = (variant: number, attacks = true, level = 1) =>
     ordersPanel(
       'conquest',
@@ -422,5 +421,4 @@ test('Conquest briefs both stages, the right beachhead and the legacy practice o
   assert.match(brief(3), /Take B within 90s.*12s from any of them.*from D or E/);
   assert.match(brief(3, false), /Take C within 90s.*from D or E/);
   assert.match(brief(4), /A, B and C for 15s.*from B or D/);
-  assert.match(brief(4, false, 0), /either B or D for 15s/);
 });

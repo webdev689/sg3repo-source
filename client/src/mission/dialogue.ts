@@ -61,7 +61,7 @@ const scenes: Partial<Record<Step, readonly Cue[]>> = {
   ],
   descent: [
     [0.55, 3.05, 'Iles', 'Back up. Back up! It’s turning on its own.'],
-    [3.3, 9.8, 'Okafor', '*hum* You hear that? Commander, we have.. *screeching and hum*'],
+    [3.3, 9.8, 'Okafor', '*hum* You hear that? Commander, we have.. *hum*'],
     [10.05, 12.3, 'Venn', 'Search Four, do you copy?'],
   ],
   radio: [
@@ -93,7 +93,7 @@ const scenes: Partial<Record<Step, readonly Cue[]>> = {
   ],
   // The last round lands at 4.4 s.
   strafe: [
-    [0.27, 2.2, 'Venn', 'Haha! Fletcher inbound!'],
+    [0.27, 2.2, 'Venn', 'Fletcher inbound!'],
     [4.5, 6.2, 'Venn', 'That’ll keep them down.'],
   ],
   // The commander names the dead over the burning world. The vessel's deck is seen from 17.6 s.
@@ -155,7 +155,6 @@ function cinematic(run: MissionState): Line | null {
 export const breakerTalk: readonly (readonly [seconds: number, who: string, text: string])[] = [
   [5.3, 'Venn', 'Not much is known about the Lattice. Don’t worry, though. They won’t infect you.'],
   [4.7, 'Venn', 'Your codex helps keep track of the small details and guides the way.'],
-  [4.1, 'Venn', 'I’m sorry, kid. It was a mistake bringing you all here.'],
 ];
 
 /** What Venn says once both are up. */
@@ -309,9 +308,7 @@ export class OrbitDialogue {
       // From here the rules speak every line, as the beats they belong to come round.
       line = note;
     } else if (step === 'boss') {
-      if (note) {
-        line = note.text === 'There! The chest is open.' ? { ...note, text: 'It’s broken! Target the core!' } : note;
-      }
+      line = note;
     } else if (pair && (this.pending || this.active)) {
       if (this.pending && !run.paused) {
         const queued = this.pending;
@@ -320,8 +317,7 @@ export class OrbitDialogue {
       }
       line = this.active;
     } else if (step === 'throw') {
-      if (run.support?.selected !== 1 && note?.who === 'Venn' && age < 6.5)
-        line = { ...note, text: 'You’re going to need this. Use your codex to call in ordnance.' };
+      if (run.support?.selected !== 1 && note?.who === 'Venn' && age < 6.5) line = note;
     } else if (step === 'inbound') {
       // Release is 0.66 s into the throw. The lock comes later.
       line = at(run, 0.66, 2.35, 'You', 'Beacon away.');
@@ -330,7 +326,7 @@ export class OrbitDialogue {
       // land before the radio cuts in, and stay silent on a quick pickup.
       line = at(run, 2.2, 3.8, 'Venn', 'Grab it.');
     } else if (step === 'vault' && note?.who === 'Venn') {
-      line = at(run, 1.2, 2.7, 'Venn', 'What the..');
+      line = at(run, 1.2, 2.7, note.who, note.text);
     } else if (approach) {
       line = approach;
     } else {

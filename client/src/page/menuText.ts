@@ -383,7 +383,7 @@ export const defeatCard = (respawn: string, story: boolean): string =>
     badge('Signal lost', 'Team 04') +
       title('Recruit down') +
       '<p>Return to <strong>' +
-      (recordActions[respawn] || 'Search team') +
+      recordActions[respawn]! +
       '</strong> with full health and ammunition.</p>' +
       button('retry', 'Retry checkpoint', true) +
       button('easy', story ? 'Retry: normal damage' : 'Retry: reduced damage'),
@@ -426,8 +426,4 @@ export const PLAYING = {
 
 /** What covers the stage, by why. */
 export const covering = (loading: Loading): string =>
-  loading.kind === 'signal'
-    ? 'ACQUIRING SIGNAL'
-    : loading.kind === 'failed'
-      ? 'Could not enter Raum. ' + loading.why
-      : 'The graphics card stopped drawing: reload to resume your checkpoint.';
+  loading.kind === 'signal' ? 'ACQUIRING SIGNAL' : 'Could not enter Raum. ' + loading.why;

@@ -2,7 +2,6 @@
 import { carriedItem, itemDialog, type ItemReading } from './itemInspection.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { artAt } from '../platform/art.ts';
-import { pieceOf } from '../platform/ordnance.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import { lootIcon, lootName, lootTier, type ItemArt } from '../platform/loot.ts';
 import { medpatchCounts, supplyTier } from '../platform/supplyGrades.ts';
@@ -15,7 +14,6 @@ import { full } from './quantity.ts';
 import type { CargoView, Choice, GunCarried, Paused } from '../platform/messages.ts';
 import { effectDetails } from './weaponEffects.ts';
 import { plainText } from './starfarerService.ts';
-import { stageOf } from '../platform/introStage.ts';
 
 export function symbol(index: number): string {
   return `<i class="pSymbol" aria-hidden="true" style="--at:${(index % 6) * 20}% ${Math.floor(index / 6) * 50}%"></i>`;
@@ -60,7 +58,7 @@ function firearm(gun: GunCarried | null, canOperate: boolean): Item {
       ...place,
       name: 'Weapon',
       art: symbol(8),
-      detail: 'Find a weapon in the wreck.',
+      detail: '',
       available: false,
     };
   const action = !canOperate
@@ -70,87 +68,18 @@ function firearm(gun: GunCarried | null, canOperate: boolean): Item {
         ? 'reload'
         : undefined
       : 'primary';
-  const state = gun.active ? (gun.action === 'reload' ? 'Reloading' : 'In hand') : 'Stowed';
   return {
     ...place,
     name: gun.name,
     gun,
     ...(gun.active && gun.effects && { effects: gun.effects }),
     art: firearmArt(gun),
-    detail: `${state} · ${gun.ammo} / ${gun.mag} ${gun.feed}`,
+    // Its readings say it.
+    detail: '',
     available: true,
     count: String(gun.ammo),
     ...(action ? { action } : {}),
   };
-}
-
-/** What calls each of the four brought pieces on a pad. */
-const PAD = ['A', 'B', 'X', 'Y'];
-/** Quick calls use the order displayed in the Orbitals shortcut. */
-export function orbitalGuide(run: Paused) {
-  const stage = stageOf(run.step);
-  const field = stage.fieldSupport;
-  const gatling = stage.heavy || (run.drill && stage.heavyLanded);
-  const relay = stage.relay && run.boost === null && !run.practice && !run.drill;
-  const control = run.touch ? 'Cast' : run.pad ? 'D-pad up' : 'Q';
-  const hold = 'Hold ' + control;
-  const first = hold + (run.pad ? ' and press A' : ' and press 1');
-  const ready = run.ordnance === 'ready';
-  const inbound = run.ordnance === 'inbound';
-  const id = run.orbital || (gatling || stage.heavyInbound ? 1 : 0);
-  const name = pieceOf(id)?.name ?? 'Orbital support';
-  const call = ready
-    ? `Aim and tap ${control} to throw the Gatling beacon.`
-    : run.touch
-      ? 'Tap Orbitals, then Gatling.'
-      : `${first} to call the Gatling.`;
-  const boost =
-    !relay && !field
-      ? 'Call the boost pack at the west relay or outside.'
-      : run.touch
-        ? 'Tap Orbitals, then Boost pack' + (relay ? ' at the west relay.' : '.')
-        : field
-          ? `${hold} and press ${run.pad ? 'X' : '3'} for the boost pack.`
-          : `${first} at the west relay for the boost pack.`;
-  let status = run.ordnance === 'spent' ? 'Delivered' : 'Offline';
-  let detail = 'Orbital support offline.';
-  if (inbound) {
-    const time = Math.max(0, 2.39 - (run.flightAge ?? run.age)).toFixed(1);
-    status = `Inbound · ${time} s`;
-    detail = `${name} · ${time} s to impact`;
-  } else if (ready) {
-    status = `Armed · Tap ${control}`;
-    detail = `${name} · Armed · Tap ${control} to throw.`;
-  } else if (run.brought) {
-    status = run.touch ? 'Tap Orbitals' : hold;
-    if (run.touch) detail = 'Tap Orbitals, then choose a payload.';
-    else if (run.brought.length > 4) {
-      detail =
-        hold + (run.pad ? ' · A/B/X/Y personal · RB + A/B/X/Y field support' : ' · 1–4 personal · 5–8 field support');
-    } else {
-      const pieces = run.brought.map((slot, place) => `${run.pad ? PAD[place] : place + 1} ${pieceOf(slot)!.name}`);
-      detail = `${hold} · ${pieces.join(' · ')}`;
-    }
-  } else if (gatling || field) {
-    status = run.touch ? 'Tap Orbitals' : hold;
-    const pack = run.boost === null && !run.practice && !run.drill;
-    detail = gatling
-      ? call
-      : run.touch
-        ? 'Tap Orbitals, then choose a payload.'
-        : `${hold} · ${run.pad ? 'A supplies · B strike' : '1 supplies · 2 strike'}` +
-          (pack ? (run.pad ? ' · X boost' : ' · 3 boost') : '');
-  } else if (relay) {
-    status = 'West bay relay';
-    detail = boost;
-  } else if (stage.heavyLanded) {
-    status = 'Awaiting pickup';
-    detail = 'Collect the Gatling at the drop.';
-  } else if (stage.relay && run.boost !== null) {
-    status = 'Boost fitted';
-    detail = 'Boost pack fitted. Jump again in midair.';
-  }
-  return { name, status, detail, call, boost };
 }
 
 /** What a slot of the equipment strip holds. */

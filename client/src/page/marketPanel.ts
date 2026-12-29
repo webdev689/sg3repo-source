@@ -42,12 +42,8 @@ const racks = {
 };
 
 const heading: Partial<Record<MarketItem['kind'], string>> = {
-  weapon: 'Weapon',
   outfit: 'Commander outfit',
   glyph: 'Banner glyph',
-  utility: 'Field utility',
-  throwable: 'Throwable',
-  grenade: 'Throwable',
 };
 
 /** The mark and the name of what `item` is paid for with. */
@@ -163,7 +159,7 @@ export function inspectorPrefix(item: MarketItem) {
   return item.kind === 'weapon' ? 'sfGun' : ['utility', 'throwable', 'grenade'].includes(item.kind) ? 'sfItem' : 'sf';
 }
 export function inspector(offer: MarketOffer, book?: Catalog, pledge?: Foundry | null, worn?: number) {
-  const { item, owned, price, weapon } = offer;
+  const { item, price, weapon } = offer;
   if (item.kind === 'weapon' && book) {
     const frame = book.types[item.variant]!,
       maker = book.founders[item.id];
@@ -192,15 +188,7 @@ export function inspector(offer: MarketOffer, book?: Catalog, pledge?: Foundry |
         note,
         fitted,
         sights: compatible(item.variant, 'scope') ? glassNames(item.variant) : glassNames(item.variant).slice(0, 3),
-        status: item.roll
-          ? lootTier(item.roll.tier)
-          : weapon?.source === 'owned'
-            ? 'Owned · ' + weapon.id
-            : owned
-              ? 'Owned'
-              : weapon
-                ? 'New issue'
-                : 'Collection',
+        status: item.roll ? lootTier(item.roll.tier) : weapon?.source === 'owned' ? 'Owned · ' + weapon.id : 'Owned',
       },
     });
   }

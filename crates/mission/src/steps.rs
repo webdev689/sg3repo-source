@@ -328,7 +328,7 @@ impl Run {
         if next == Step::Throw {
             self.ordnance = Ordnance::Locked;
             if !self.profile.drill {
-                self.venn("Something big in the vault. Select the Gatling on your codex, then throw the beacon.", 6.5);
+                self.venn("You’re going to need this. Use your codex to call in ordnance.", 6.5);
             }
         }
         if next == Step::Breach {
@@ -342,7 +342,7 @@ impl Run {
             self.load(Gun::Gatling, Gun::Gatling.arms().mag);
             self.player.hp = self.soldier.max_hp();
             self.sound("heal");
-            self.venn("Gatling linked. Move through the pressure ring.", 4.0);
+            self.venn("What the..", 4.0);
         }
         if next == Step::Awaken {
             // The approach and the reveal are one room: the enemy clock waits until control returns.
@@ -409,7 +409,6 @@ impl Run {
         }
         if next == Step::Pad {
             self.player.pitch = -0.04;
-            self.venn("Dorset rifles at the relays. Get down! Bring up both ground relays.", 6.0);
         }
         if next == Step::Siege {
             // The relay fight and the siege share the same ground and casualties.
@@ -424,13 +423,11 @@ impl Run {
             }
             self.wave = 1;
             self.wave(1);
-            self.venn("Transmat charging. Keep moving.", 4.0);
             self.sound("alarm");
         }
         if next == Step::Strafe {
             self.assign_fletcher();
             self.sound("strafe");
-            self.venn("Haha! Fletcher inbound!", 4.0);
         }
         if matches!(next, Step::Emerge | Step::Pad) {
             self.leave_panther();

@@ -22,7 +22,6 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
   [
     'Objectives and orders',
     {
-      'The first mission': 'page/introObjective',
       'Rescue, hatch and passage': 'scene/rescueGuide scene/rescueHud scene/intake scene/passage',
       'Grenades and repairs': 'mission/demolition mission/repairs',
       'Orders on the map': 'scene/watchOrders',
@@ -164,7 +163,6 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
       'Desktop app': 'desktop/src/*',
     },
   ],
-  ['Practice and backup lines', { 'Said in practice': 'src/* ordnance/* squad/* vehicle/*' }],
   [
     'Website and launcher',
     {

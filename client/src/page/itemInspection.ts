@@ -1,7 +1,6 @@
 // All supply inspections read a snapshot. Item facts carry no price, wallet or purchase commands.
 import { itemFacts, type ItemFacts } from '../platform/itemFacts.ts';
 import { lootColor, lootIcon, lootTier } from '../platform/loot.ts';
-import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { isThrowable } from '../../../shared/crew/supplies.ts';
 import { medpatchCounts, supplyTier } from '../platform/supplyGrades.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
@@ -29,14 +28,6 @@ export function carriedItem(
     ...(tier !== undefined && { tier: supplyTier(tier) }),
     ...(grades && { grades: medpatchCounts(grades) }),
   };
-}
-
-export function portableItems(person: Starfarer, med: number, frags: number) {
-  const read = (id: string, count: number) => {
-    const facts = itemFacts(id, undefined, 'portable', person);
-    return facts && { facts, count };
-  };
-  return [read(person.utility, med), read(person.throwable, frags)];
 }
 
 const symbols = {

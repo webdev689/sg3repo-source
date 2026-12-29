@@ -29,7 +29,6 @@ const held: Ends = {
 const recovered: Partial<Ends> = {
   out: ['The Last Shift', 'You brought the crew roll home.'],
   left: ['Left behind', 'Stay in the ring until the transmat leaves.'],
-  lost: ['Expedition failed', 'Return to the entry pad after copying the crew roll.'],
 };
 // The original recovery remains available between contract charts.
 const completed = [
@@ -47,9 +46,8 @@ function expeditionEnds(outcome: Outcome): Partial<Ends> {
   const job = 'expedition' in outcome && outcome.expedition.contract;
   if (!job) return recovered;
   return {
-    out: [contractNames[job.kind] ?? 'Expedition', completed[job.kind] ?? 'You completed the contract and extracted.'],
+    out: [contractNames[job.kind]!, completed[job.kind]!],
     left: recovered.left!,
-    lost: ['Expedition failed', 'Finish the contract and return to the entry pad.'],
   };
 }
 /** An open mission's, where they are not the same. */
@@ -73,7 +71,7 @@ const swept = (outcome: Outcome) => outcome.primary && 'armies' in outcome && ou
 function summaryLine(outcome: Outcome, line: string): string {
   const { how, team } = outcome;
   if (how === 'lost' && 'armies' in outcome && outcome.armies[0].left > 0) return 'The enemy held every command post.';
-  if ('expedition' in outcome && (how === 'down' || (how === 'lost' && outcome.expedition.contract))) {
+  if ('expedition' in outcome && how === 'down') {
     const { job, circuit, copied, contract } = outcome.expedition;
     if (contract) {
       if (outcome.primary) return 'Call the transmat and hold the entry pad until it leaves.';
@@ -82,7 +80,7 @@ function summaryLine(outcome: Outcome, line: string): string {
       if (contract.action === 12) return 'Send power to the armory or the pad.';
       if (contract.kind === 5 && contract.action !== 19) return 'Tune all three aerials in any order.';
       if (contract.kind === 7 && contract.action !== 26) return 'Seal all three openings before the growth spreads.';
-      return contract.action ? contractAction(contract.action) + '.' : 'Finish the contract to unlock the transmat.';
+      return contractAction(contract.action!) + '.';
     }
     if (job === 1 && !circuit) return 'Use the circuit box to open freight.';
     if (job === 1 && !copied) return 'Copy the crew roll before starting the relay.';
@@ -93,8 +91,7 @@ function summaryLine(outcome: Outcome, line: string): string {
     return 'Call the transmat and hold the entry pad until it leaves.';
   }
   if (how !== 'out') return line;
-  const own = team.find(({ you }) => you);
-  if (!own) return 'Your squad extracted.';
+  const own = team.find(({ you }) => you)!;
   if (own.status === 'left')
     return 'expedition' in outcome
       ? 'Join your squad in the ring before the transmat leaves.'
@@ -146,7 +143,7 @@ function goals(outcome: Outcome): string {
       return (
         objectives(Number(primary), 1) +
         '<ol>' +
-        goal(primary, contractNames[jobState.kind] ?? 'Expedition') +
+        goal(primary, contractNames[jobState.kind]!) +
         extract +
         '</ol>' +
         heading('Optional') +

@@ -82,11 +82,11 @@ test('timed effect captions never start a second utterance', () => {
   for (let frame = 0; frame < 380; frame++) read('descent', 3.35 + frame / 60);
   assert.equal(sent.length, 1);
   const hum = sent[0]!.line!;
-  assert.equal(hum.script, '*hum* You hear that? Commander, we have.. *screeching and hum*');
-  assert.equal(hum.text, '[Hum] You hear that? Commander, we have.. [Screech · Hum]');
+  assert.equal(hum.script, '*hum* You hear that? Commander, we have.. *hum*');
+  assert.equal(hum.text, '[Hum] You hear that? Commander, we have.. [Hum]');
   assert.equal(captionAt(hum.script, 'Four', hum.duration, 0.2), '[Hum]');
   assert.equal(captionAt(hum.script, 'Four', hum.duration, 2.3), 'You hear that? Commander, we have..');
-  assert.equal(captionAt(hum.script, 'Four', hum.duration, 5), '[Screech · Hum]');
+  assert.equal(captionAt(hum.script, 'Four', hum.duration, 5), '[Hum]');
 });
 
 test('the two of them speak in person aboard, each line once, with mouths that open on it and close at its end', () => {
@@ -404,5 +404,5 @@ test('command clears active squad chatter and consumes suppressed reactions with
   blocked.read(sample(7.9, 41), false);
   assert.deepEqual(blocked.read(sample(8, 40), false), { note: null, say: '' });
   for (let n = 1; n <= 6; n++) assert.equal(blocked.read(sample(8 + n / 2, 40), false).note, null);
-  assert.equal(blocked.read(sample(11.1, 0), false).note?.text, 'I’m dry!');
+  assert.equal(blocked.read(sample(11.1, 0), false).note?.text, 'I’m out of ammo!');
 });

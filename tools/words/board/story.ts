@@ -47,9 +47,8 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
   [
     'The archive',
     [
-      { from: 'passageDialogue/passages.survivors', nth: [1] },
+      { from: 'passageDialogue/passages.survivors' },
       { from: 'specimen/specimen_contact', ...Venn },
-      { from: 'passageDialogue/passages.survivors', nth: [2] },
       { from: 'dialogue/tape' },
       { from: 'passageDialogue/afterArchive', nth: [1, 2] },
       { from: 'passageDialogue/afterArchive', nth: [3] },
@@ -58,7 +57,7 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
   [
     'Calling in the Gatling',
     [
-      { from: 'dialogue/OrbitDialogue.read.throw.text', ...Venn },
+      { from: 'steps/enter.Throw' },
       { from: 'dialogue/OrbitDialogue.read.inbound' },
       { from: 'dialogue/OrbitDialogue.read.heavy' },
     ],
@@ -66,9 +65,11 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
   [
     'The vault and the Bulwark',
     [
-      { from: 'dialogue/OrbitDialogue.read.vault' },
-      { from: 'steps/enter.Boss', ...Venn },
-      { from: 'dialogue/OrbitDialogue.read.boss.text', ...Venn },
+      { from: 'steps/enter.Vault' },
+      { from: 'steps/enter.Awaken', when: 'Read out by a screen reader' },
+      { from: 'steps/enter.Boss' },
+      { from: 'brood/call_brood', when: 'Read out by a screen reader' },
+      { from: 'fire/wound' },
     ],
   ],
   ['Out of the wreck', [{ from: 'dialogue/scenes.exit' }, { from: 'dialogue/scenes.emerge' }]],

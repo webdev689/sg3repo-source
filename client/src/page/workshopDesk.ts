@@ -166,7 +166,7 @@ export function openWorkshop(
     const msg = {
       move: 'Cargo transferred.',
       fit: 'Part fitted. Replaced parts return to vessel storage.',
-      remove: 'Part returned to vessel storage.',
+      remove: 'Part moved to storage.',
       skin: 'Finish applied.',
       upgrade: 'Weapon upgraded.',
       push: 'Overcharge successful.',
@@ -292,7 +292,6 @@ export function openWorkshop(
       const first = board.guns.find((copy) => matchesFilter(copy, filter));
       if (filter && !first) {
         field.value = state.filter ?? '';
-        report('No weapons match this filter.');
         return;
       }
       state.filter = filter;

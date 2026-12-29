@@ -16,7 +16,7 @@ use super::size::is_test_file;
 /// scripted pilot that flies it. On the page: the table of its steps, its objectives, its dialogue and its score, its
 /// map's orders and guidance, its props (the wreck's, the stations' and the vault's), its first contact, its first
 /// recovery, its last film, and the sound of its opening flight, of its siege and of its finale's films.
-const INTRO: [&str; 38] = [
+const INTRO: [&str; 37] = [
     "crates/mission/src/tables.rs",
     "crates/mission/src/steps.rs",
     "crates/mission/src/intro_actions.rs",
@@ -32,7 +32,6 @@ const INTRO: [&str; 38] = [
     "crates/mission/src/agreement/finale.rs",
     "client/src/rules/mission.ts",
     "client/src/platform/introStage.ts",
-    "client/src/page/introObjective.ts",
     "client/src/mission/dialogue.ts",
     "client/src/mission/passageDialogue.ts",
     "client/src/mission/records.ts",

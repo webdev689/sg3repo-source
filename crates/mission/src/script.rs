@@ -6,32 +6,15 @@ use crate::maths::{max, min, unit};
 use crate::parts::{Action, Ordnance};
 use crate::run::Run;
 use crate::tables::{Gun, Kind, SKULL, Step};
-use alloc::format;
 
 impl Run {
-    /// The tick before the player has the controls: the crossing, the debrief, Venn's radio, the finale's films and the
+    /// The tick before the player has the controls: the crossing, the debrief, the finale's films and the
     /// vault's awakening, and the end of each film. True when the tick ends here.
     pub(crate) fn script_start(&mut self, dt: f64, prev: f64) -> bool {
         let (t, step) = (self.age, self.step);
         if step == Step::Crossing && t >= if self.options.steady { 0.38 } else { 2.42 } {
             self.cross();
             return true;
-        }
-        if step == Step::Radio {
-            if prev < 0.65 && t >= 0.65 {
-                let line = if self.profile.intro.is_some() {
-                    "Search Four, this is Command. Your suit just came back online. Can you hear me?".into()
-                } else {
-                    format!("Search Four, this is Venn. {}, come in. Give me a signal.", self.profile.alias)
-                };
-                self.com(line, 4.65, "Venn");
-            }
-            if prev < 5.5 && t >= 5.5 {
-                self.venn("I’m over the wreck. I’ve lost the others. Any signs of life?", 4.6);
-            }
-            if prev < 10.25 && t >= 10.25 {
-                self.com("No voices. Just that low hum the salvage crews talk about.".into(), 2.72, "Sound");
-            }
         }
         self.film_beats(step, t, prev);
         if step == Step::Awaken {

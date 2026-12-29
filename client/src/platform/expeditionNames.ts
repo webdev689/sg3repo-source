@@ -46,4 +46,4 @@ const actions = [
   'Evacuate survivor',
   'Open freight door',
 ];
-export const contractAction = (id: number) => actions[id] ?? 'Check orders';
+export const contractAction = (id: number) => actions[id]!;

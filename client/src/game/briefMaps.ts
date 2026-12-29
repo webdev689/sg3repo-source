@@ -49,7 +49,7 @@ function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped,
               : index === 0 && (plan.order === 2 || plan.order === 6)
                 ? 'Check the radio at landing'
                 : job.name;
-          return { task: 'contract', action: step?.[1] ?? 'Check the signal', name, x, z };
+          return { task: 'contract', action: step![1], name, x, z };
         }
         if (job.task !== 'nest') return job;
         const { nests, size } = camps[job.camp]!,

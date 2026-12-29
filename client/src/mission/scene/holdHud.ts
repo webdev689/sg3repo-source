@@ -151,12 +151,8 @@ export function holdOrders(run: Holding, use: string): Orders {
     return [
       'Set up',
       [...open.slice(0, 1).map((gate) => stop(run, gate, gate.inner ? 'Inner gate' : 'Outer gate', 'Open')), machine],
-      run.ride
-        ? 'Get out to shut a gate.'
-        : hold.fort
-          ? `${use}   Center to shut · ends to reinforce`
-          : `${use}   Hold at a gate to shut it`,
-      found || powerLine(hold) || 'Gates stop enemies, not shots.',
+      run.ride ? 'Get out to shut a gate.' : `${use}   Center to shut · ends to reinforce`,
+      found || powerLine(hold),
     ];
   return [
     'Protect the machine',

@@ -32,10 +32,6 @@ export const inspectionLook = `
 #pause .siSheet .sfPerk>i{color:var(--grade);background:#0f2535}
 #pause .siSheet .sfPerk{padding-block:1.1em}
 #pause .siSheet .sfPerk p{margin-top:.48em}
-#pause .sfEquipment button.sfItem{color:var(--text);text-align:left;text-transform:none;cursor:pointer}
-#pause .sfEquipment button.sfItem:is(:hover,:focus-visible){border-color:var(--gold)}
-#pause .sfEquipment .sfItem .sfSocket svg{width:2em;max-height:2.3em}
-#pause .sfEquipment .sfItem .siPrompt{color:var(--ice);font-size:.75em;letter-spacing:.06em}
 @media (max-width:560px),(max-aspect-ratio:4/5){
  #pause .sfFrameInfo .sfPerksTitle,#pause .sfFrameInfo+.sfPerksTitle{margin-block:.55em .18em}
  #pause .sfGlass{margin-top:.52em;padding:.4em .64em}

@@ -42,7 +42,7 @@ export function rescueStop(phase: RescuePhase, player: Point) {
   return { ...prompt, title, hint, approach };
 }
 
-export function rescueGuide(phase: RescuePhase, touch: boolean, pad: boolean) {
+export function rescueGuide(phase: Exclude<RescuePhase, 'loss'>, touch: boolean, pad: boolean) {
   const use = touch ? 'Tap Use' : pad ? 'Press A' : 'Press E';
   switch (phase) {
     case 'find':
@@ -60,8 +60,6 @@ export function rescueGuide(phase: RescuePhase, touch: boolean, pad: boolean) {
         action: holdKey(touch, pad) + ' for ' + reviveSeconds + ' seconds.',
         hint: 'Releasing resets your progress.',
       };
-    case 'loss':
-      return { order: 'Hale', action: 'No pulse.', hint: 'Leave through the breach.' };
   }
 }
 
