@@ -9,7 +9,7 @@ import { unitOrigin } from '../mission/wrist.ts';
 import { withGear } from '../mission/mount.ts';
 import { looksBehind } from './seatControls.ts';
 import type { FieldRun } from './menuState.ts';
-import type { VehicleState } from '../rules/vehicles.ts';
+import type { Chair, VehicleState } from '../rules/vehicles.ts';
 
 function driver() {
   return shellAt(
@@ -31,6 +31,48 @@ function driver() {
     false,
   ).shell;
 }
+
+test('a fresh V or D-pad right press changes only the local vehicle camera, including the chase', () => {
+  const chase = shellAt('chase', { pursuit: { ride: 1, raiders: [] } } as unknown as Partial<FieldRun>).shell;
+  const ride = { id: 51, chair: 'wheel', stuck: 0, tilt: [-1, 1], orbit: 0 } as const;
+  const seated = (chair: Chair) => shellAt('operation', { ride: { ...ride, chair } }).shell;
+  for (const shell of [driver(), chase, seated('wheel'), seated('gun'), seated('left'), seated('right')]) {
+    assert.equal(shell.vehicleThirdPerson, false);
+    hear(shell, [key('V'), key('v', true, true), key('v', false)], VIEW);
+    assert.equal(shell.vehicleThirdPerson, true);
+    controls(shell, padOf([15]));
+    controls(shell, padOf([15]));
+    assert.equal(shell.vehicleThirdPerson, false);
+    controls(shell, padOf());
+    controls(shell, padOf([15]));
+    assert.equal(shell.vehicleThirdPerson, true);
+    assert.deepEqual(shell.take(), {});
+    painted(shell);
+    assert.ok(touchButtons().some(([name]) => name === 'VIEW'));
+  }
+});
+
+test('the Codex, pause and films cannot switch the camera, and V still sets the Lobber fuse on foot', () => {
+  const shell = driver();
+  hear(shell, [key('m'), key('v'), key('v', false)], VIEW);
+  controls(shell, padOf([15]));
+  assert.ok(shell.wrist.active);
+  assert.equal(shell.vehicleThirdPerson, false);
+  for (const state of [
+    shellAt('operation', { ride: shell.run!.ride!, paused: true }).shell,
+    shellAt('depart', { pursuit: { ride: 1, raiders: [] } } as unknown as Partial<FieldRun>).shell,
+  ]) {
+    hear(state, [key('v')], VIEW);
+    controls(state, padOf([15]));
+    assert.equal(state.vehicleThirdPerson, false);
+  }
+  const soldier = shellAt('operation', { gun: 'Lobber' }).shell;
+  soldier.action('vehicleView');
+  assert.deepEqual(soldier.take(), {});
+  hear(soldier, [key('v')], VIEW);
+  assert.deepEqual(soldier.take().acts, ['fuse']);
+  assert.equal(soldier.vehicleThirdPerson, false);
+});
 
 test('the driver can steer, brake, slide, aim and fire at the same time', () => {
   const shell = driver();
@@ -149,6 +191,18 @@ test('the mounted strip opens the live chart and its touch targets follow the sa
       const [x, y] = spot(button);
       assert.ok(y + button[3] + 4 <= strip.y - 4 || x + button[3] + 4 <= strip.x);
     }
+    const buttons = touchButtons();
+    const camera = buttons.find(([name]) => name === 'VIEW')!;
+    const [x, y] = spot(camera);
+    for (const other of buttons) {
+      if (other === camera) continue;
+      const [otherX, otherY] = spot(other);
+      assert.ok(Math.hypot(x - otherX, y - otherY) > camera[3] + other[3] + 8);
+    }
+    tap(x, y);
+    assert.equal(shell.vehicleThirdPerson, true);
+    tap(x, y);
+    assert.equal(shell.vehicleThirdPerson, false);
     tap(strip.x + (strip.width * strip.scale) / 2, strip.y + strip.height / 2);
     assert.ok(shell.wrist.active);
     const [left, top] = unitOrigin(bounds);

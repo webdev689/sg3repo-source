@@ -219,13 +219,7 @@ impl Conquest {
         let rules = &LEVELS[level];
         let armies = Side::BOTH.map(|side| {
             let more = if garrison == Some(side) { GARRISON } else { 0. };
-            let reserve = if theater.variant == 5 {
-                150.
-            } else if theater.enabled {
-                20. + 6. * level as f64
-            } else {
-                0.
-            };
+            let reserve = theater.reserves(level, side);
             Army::new(rules.strength[side as usize] + more + reserve, Self::line_strength(level, side, &theater))
         });
         Some(Self {
@@ -325,10 +319,14 @@ impl Conquest {
 
     /// Who stands at each post, and what that makes of it.
     fn tend_posts(&mut self, run: &mut Run, dt: f64) {
+        self.theater.squad = 0;
         for id in 0..self.posts.len() {
             let [x, z] = self.posts[id].at;
             let [ours, theirs] = Side::BOTH.map(|side| self.around(run, side, [x, z], post::CIRCLE));
             let squad = f64::from(run.standing_within(x, z, post::CIRCLE));
+            if squad > 0. {
+                self.theater.squad |= 1 << id;
+            }
             let (ours, theirs, pace) = self.line_at(run, id, ours, theirs);
             let post = &mut self.posts[id];
             post.near = [ours, theirs];

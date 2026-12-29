@@ -213,7 +213,10 @@ together and pinned as the `coded-guns` pack in `tools/stargrim/packs.tsv`.
 node build.cjs
 node mission.cjs m16 barrage longwatch breacher marshal
 mkdir -p out/coded-guns
-python3 -B mission.py out/mission out/inventory out/coded-guns/firearms.json
+python3 -B mission.py out/mission out/inventory out/native.json
+MESA=1 node build.cjs --ready out/surfaces
+node kit/ready.test.cjs out/surfaces
+node readyArt.cjs out/native.json out/surfaces out/coded-guns/firearms.json
 node attachments/build.cjs
 node outfitting.cjs out out/coded-guns/fits.json
 node field/build.cjs
@@ -225,12 +228,24 @@ python3 -B ../stargrim/pack_guns.py out/coded-guns "$PACK"
 
 - `mission.cjs` takes the names of the guns to draw. All twenty are needed before `mission.py` packs them. Run it for
   three groups of guns at once: together they take some four minutes on four cores.
+- For the R8 first-person pass, use R7's native `firearms.json` as `out/native.json` and copy its unchanged
+  `fits.json` and `actors.bin` into `out/coded-guns/`. Run the three ready steps above and pack that directory.
+  The native table belongs to the same models and poses as the fine bake. Regenerate it whenever those change.
+- The ready pass samples the kit's camera at twice the resolution. The stock receiver, bare rail and basic magazine
+  use their own surfaces. The magazine stays seated. Paint in `handLight.cjs` follows the solid's material and
+  depth. `finishLight.cjs` colours edge reflections before the kit casts the light of each shot. A sidearm uses
+  the same wrist arc as the bench. Keep the skin, hand, glass and charge masks registered to the original tile.
+- `readyArt.cjs` adds lossless body tiles below the native sheet and checks every original RGBA byte on decode.
+  `gun.ready` maps each native body tile to its painted counterpart. The worker copies those tiles once at equip.
+  Test the staged pack with `client/src/mission/arms/gunPack.test.ts` and `STARGRIM_REFERENCE` set to the stage.
 - A glass sight or projected handgun mark has a layer of its own, `optic`, so it keeps its finish under any skin.
 - `mission.py` needs Pillow. The bank takes about 40 minutes. R4 was drawn on Ubuntu 24.04 with `MESA=1`,
   Node 22.24.0, Pillow 13.0.0 and Playwright 1.63.0.
 - `pack_guns.py` makes the same zip of the same files and prints its rows for `tools/stargrim/packs.tsv` and
-  `tools/stargrim/delivery.tsv`. Use the next number after the pinned pack (currently R7). The release keeps every pack.
-- Upload the zip with `gh release upload sg3-handoff-1 "$PACK"`.
+  `tools/stargrim/delivery.tsv`. Use the next number after the pinned pack (currently R8). The release keeps every pack.
+- The R8 ZIP is in 18 parts on `assets/coded-guns-r8`. Keep this branch separate from main. The `SPLIT` table in
+  `tools/stargrim/intake.py` pins its commit. Intake verifies the assembled archive against the delivery table.
+  For a future single-file revision, upload the new ZIP with `gh release upload sg3-handoff-1 "$PACK"`.
 - Then set the bytes and hashes of the files `derive_armory.py` makes of it in `client/src/platform/art.ts`
   (`bible/05-Procedures/Checking the Stargrim Builds.md`).
 

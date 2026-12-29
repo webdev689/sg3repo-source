@@ -173,26 +173,32 @@ test('the hatch lifts at its hinge, and the sight head turns to the place looked
   assert.deepEqual(models.get(rig.cannonGun), shut.get(rig.cannonGun));
 });
 
-test('the periscope sees only the moving barrel, and a low bridge never buries the reticle', () => {
+test('the lowered periscope keeps its mount and sliding tube without moving the field gun', () => {
+  const silent = { model() {}, quad() {} };
   for (const arms of ['auto', 'cannon', 'launcher'] as const) {
-    const pose = { ...still, arms, gun: arms === 'launcher' ? 0.2 : 0.02, kick: 0.45 };
-    const outside = drawn(pose);
-    const shown: Model[] = [];
-    const eye = {
-      cam: { ...still, y: still.y + 3.56 },
-      model: (mesh: Model) => shown.push(mesh),
-      quad() {},
-    };
-    const silent = { model() {}, quad() {} };
-    const pilot = mountMeerkat(silent, rig, pose, eye);
-    assert.deepEqual(shown, [rig[`${arms}Gun`]]);
-    close(pilot.muzzle, outside.tank.muzzle);
-    shown.length = 0;
-    eye.cam.y = still.y + 2.38;
-    close(mountMeerkat(silent, rig, pose, eye).muzzle, pilot.muzzle);
-    assert.equal(shown.length, 0);
-    eye.cam.y = still.y + 3.56;
-    mountMeerkat(silent, rig, { ...pose, gun: 0.55 }, eye);
-    assert.equal(shown.length, 0, 'steep elevation across the look must not mask the target');
+    for (const y of [2.38, 3.56]) {
+      const pose = { ...still, arms, gun: 0.55, kick: 0.45 };
+      const outside = drawn(pose);
+      const shown = new Map<Model, Drawn>();
+      const eye = {
+        cam: { ...still, y: still.y + y, pitch: -0.25 },
+        model(mesh: Model, x: Point, y: Point, z: Point, at: Point, tint: Point) {
+          shown.set(mesh, { axes: [x, y, z], at, tint });
+        },
+        quad() {},
+      };
+      const { sight, muzzle, gun } = mountMeerkat(silent, rig, pose, eye);
+      assert.ok(sight);
+      assert.deepEqual([...shown.keys()], [rig[`${arms}Mount`], rig[`${arms}Gun`]]);
+      close(muzzle, outside.tank.muzzle);
+      assert.deepEqual(gun, outside.tank.gun);
+      const [socket, tube] = [...shown.values()];
+      close(move(socket!.axes, gauge.joint, socket!.at), sight.joint);
+      close(move(tube!.axes, gauge.joint, tube!.at), sight.slide);
+      assert.deepEqual(tube!.axes, socket!.axes);
+      const ready = mountMeerkat(silent, rig, { ...pose, kick: 0 }, eye).sight!;
+      close(ready.joint, sight.joint);
+      assert.notDeepEqual(ready.slide, sight.slide);
+    }
   }
 });

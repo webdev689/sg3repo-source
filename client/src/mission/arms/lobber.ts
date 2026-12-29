@@ -114,7 +114,12 @@ export function drawLadder(
     box(x + 2, top + 3, post - 4, height - 3, side < 0 ? '#435064' : '#2a3546');
     box(lip + 2, top + 2, hook + post - 4, post - 5, '#566377');
     box(lip + 3, top + 2, hook + post - 6, 2, '#84909f');
-    box(x + 2, top + 4, 2, height - 6, '#68768a');
+    // The hinge darkens the foot. Only the left bevel and the hook catch direct light.
+    const glint = side < 0 ? '#c0c7d0' : '#84909f';
+    box(x + 2, top + 4, 2, height - 6, side < 0 ? '#68768a' : '#435064');
+    box(x + 2, foot - 24, post - 4, 22, side < 0 ? '#2a3546' : '#1a2231');
+    box(x + 2, top + 7, 2, 11, glint);
+    box(lip + 4, top + 2, Math.min(hook, 9), 2, glint);
   }
   const sight = s.ammo && s.aim >= 0.875 ? s.heavy?.sight : undefined;
   if (sight && sight.rungs.length) {

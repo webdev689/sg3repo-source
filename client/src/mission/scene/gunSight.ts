@@ -37,7 +37,7 @@ function direction(yaw: number, pitch: number) {
   return g.project(cam.x + sin(yaw) * cos(pitch) * 60, cam.y + sin(pitch) * 60, cam.z - cos(yaw) * cos(pitch) * 60);
 }
 
-function graduations(x: number, y: number, tank: boolean, close: number, tone: string) {
+function graduations(x: number, y: number, tank: boolean, close: number, tone: string, offset: number) {
   const { yaw, pitch } = run.p;
   const start = Math.round(pitch / degree / 5);
   const rail = tank ? 144 : 126;
@@ -57,16 +57,17 @@ function graduations(x: number, y: number, tank: boolean, close: number, tone: s
   for (let i = start - 3; i <= start + 3; i++) {
     const angle = 5 * i;
     const mark = direction(yaw, angle * degree);
-    if (Math.abs(mark.y - y) > 63 || Math.abs(angle) > 90 || mark.depth <= 0) continue;
+    const tick = mark.y + offset;
+    if (Math.abs(tick - y) > 63 || Math.abs(angle) > 90 || mark.depth <= 0) continue;
     for (const s of [-1, 1]) {
       const a = x + (rail + 3) * s;
-      line(a, mark.y, a + s * (angle === 0 ? 19 : i % 2 ? 5 : 10), mark.y);
-      if (angle === 0) line(a + 13 * s, mark.y - 2, a + 13 * s, mark.y + 2);
+      line(a, tick, a + s * (angle === 0 ? 19 : i % 2 ? 5 : 10), tick);
+      if (angle === 0) line(a + 13 * s, tick - 2, a + 13 * s, tick + 2);
     }
     if (i % 2 === 0) {
       const label = (angle > 0 ? '+' : '') + angle + '°';
-      text(label, x + rail + 23, mark.y + 4, 10, ink);
-      text(label, x + rail + 23, mark.y + 3, 10, tone);
+      text(label, x + rail + 23, tick + 4, 10, ink);
+      text(label, x + rail + 23, tick + 3, 10, tone);
     }
   }
   etched(tone, 1.1);
@@ -152,7 +153,9 @@ function impact(x: number, y: number, dx: number, dy: number, visible: boolean, 
 export function ballisticSight(car: VehicleState, mount: Mount) {
   const { yaw, pitch } = run.p;
   const { turret, roam, frame } = car;
-  const look = direction(yaw, pitch);
+  const axis = direction(yaw, pitch);
+  // The exterior lens is above the gun. Move the scale with the projected sight, leaving impact in the world.
+  const look = g.cam.focus ? g.project(...g.cam.focus) : axis;
   const [x, y] = look.depth > 0 ? [look.x, look.y] : [384 + edge.x, 216 + edge.y];
   const tank = frame === 'meerkat';
   const tone = tank ? brass : cyan;
@@ -165,7 +168,7 @@ export function ballisticSight(car: VehicleState, mount: Mount) {
   const ready = spent ? 0 : 1 - clamp(cycle ? turret.wait / cycle : turret.heat);
   const style = reticleFor(arms);
   ctx.save();
-  if (mount.close !== undefined) graduations(x, y, tank, mount.close, tone);
+  if (mount.close !== undefined) graduations(x, y, tank, mount.close, tone, y - axis.y);
   pattern(x, y, style, settled, jammed ? red : settled ? mint : white);
   const result = sightRange(car, mount);
   let rangeLeft = false;

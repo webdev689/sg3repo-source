@@ -52,6 +52,12 @@ export function prepareReady(sheet: ImageBitmap, gun: GunAtlas[string]): ReadyPl
   for (const [id, { part, covers, strip }] of jobs) {
     const [u, v, w, h] = gun.at[id]!;
     const [x, y] = boxes.get(id)!;
+    const origin = gun.ready?.[id];
+    if (origin) {
+      // The kit painted this exposure on the finer grid, including contact and charge masks.
+      out.drawImage(sheet, origin[0], origin[1], 2 * w, 2 * h, x, y, 2 * w, 2 * h);
+      continue;
+    }
     stage.clearRect(0, 0, w, h);
     for (const [n, a, b] of covers) {
       const [s, t, c, d] = gun.at[n]!;

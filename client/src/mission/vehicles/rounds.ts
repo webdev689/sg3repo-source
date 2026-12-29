@@ -11,14 +11,28 @@ import { drawVehicle, type Floor, type Look } from './vehicle.ts';
 /** How long a tracer takes to reach what it was fired at. */
 const FLIGHT = 0.085;
 
-export function tracer(g: G, from: Point, to: Point, age: number, hue: string, core: string, wide: number) {
+export function tracer(
+  g: G,
+  from: Point,
+  to: Point,
+  age: number,
+  hue: string,
+  core: string,
+  wide: number,
+  tip?: Point,
+) {
   const u = age / FLIGHT;
   if (u < 0 || u > 1.25) return;
-  const head = lerpPoint(from, to, min(1, u)),
-    tail = lerpPoint(from, to, max(0, u - 0.42));
-  g.rod(tail, head, wide, hue, 4);
-  g.rod(lerpPoint(tail, head, 0.4), head, wide * 0.5, core, 3);
-  g.glow(...head, wide * 16, hue, 0.9);
+  // Only the local roof sight needs a near end in the glass. Once the tail leaves the tube,
+  // let it join the world path. Keep the same flight time, impact and light at the far end.
+  const back = max(0, u - 0.42);
+  const at = (p: number) => lerpPoint(tip && p < 0.125 ? lerpPoint(tip, from, sm(p * 8)) : from, to, p);
+  const radius = (p: number) => (tip && p < 0.125 ? wide * (0.065 + 0.935 * sm(p * 8)) : wide);
+  const head = at(min(1, u));
+  const tail = at(back);
+  g.rod(tail, head, radius(back), hue, 4);
+  g.rod(lerpPoint(tail, head, 0.4), head, radius(back) * 0.5, core, 3);
+  g.glow(...head, radius(u) * 16, hue, 0.9);
 }
 
 /** Where a round of the player's lands: sparks off a hull, or the dust of a miss. */

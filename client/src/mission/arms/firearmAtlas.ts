@@ -47,6 +47,8 @@ interface Gun {
   sheet: string;
   at: readonly (readonly [number, number, number, number])[];
   views: readonly Firearm[];
+  /** Upper left of each double-resolution ready body in the same sheet, indexed by its native tile. */
+  ready?: Readonly<Record<number, Point>>;
 }
 export type GunAtlas = Record<string, Gun>;
 
@@ -117,9 +119,14 @@ function coat(plain: ImageBitmap, boxes: Gun['at'], finish: WeaponSkin) {
 }
 
 /** The boxes of the sheet that hold the gun itself, and not the arms, a glass sight or what burns at the muzzle. */
-function ownBoxes({ at, views }: Gun) {
+function ownBoxes({ at, views, ready }: Gun) {
   const cels = views.flatMap(({ held, aim, shot, poses }) => [held, aim, ...shot.flat(), ...poses]);
-  return [...new Set(cels.flatMap((cel) => (cel ? [cel[0]] : [])))].map((tile) => at[tile]!);
+  const boxes = [...new Set(cels.flatMap((cel) => (cel ? [cel[0]] : [])))].map((tile) => at[tile]!);
+  for (const [tile, [x, y]] of Object.entries(ready ?? {})) {
+    const [, , w, h] = at[Number(tile)]!;
+    boxes.push([x, y, 2 * w, 2 * h]);
+  }
+  return boxes;
 }
 
 // Serialize decodes so rapidly cycling through a locker cannot leave a stale sheet attached, or decode every weapon in

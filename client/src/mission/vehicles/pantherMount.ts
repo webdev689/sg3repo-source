@@ -1,6 +1,7 @@
 // The Panther posed on whatever ground it stands on: the hull on its springs, each wheel at its own height, and the
 // turret on its ring and the gun in it, or what it carries in their place.
-import type { Model, Point } from '../render/g.ts';
+import { alloy, black, chrome, dark, iron, metal, signal } from './mastiffMetal.ts';
+import type { Model, Picture, Point } from '../render/g.ts';
 import { WORN, type WornSides, wornAs } from '../render/wornShader.ts';
 import { hubs, tyreRadius } from '../field/pantherDrive.ts';
 import {
@@ -17,7 +18,34 @@ import {
 import { cl, cos, max, sin, type V } from '../field/kit.ts';
 
 const socket: Point = [0, 2.22, 0.303];
-const trunnion: Point = [0, 2.519, -0.293];
+export const ROOF_JOINT: Point = [0, 2.519, -0.293];
+/** Baked tip from the trunnion. The room casts from 1.62 m out. */
+export const ROOF_BORE = 1.4;
+
+// The narrow top face of the v13 barrel jacket sits at y=2.637. Its fasteners and vent lips
+// only resolve in the gunner's optic. Share the barrel's paint sheet and moving transform.
+let jacket: Model | undefined;
+export function roofJacket(texture: Picture) {
+  if (jacket && jacket.texture === texture) return jacket;
+  const { panel, tube, finish } = metal(texture, true);
+  panel(iron, 0, 2.637, -1.422, 0.151, 0.012, 0.365, 0.005);
+  for (const side of [-1, 1]) {
+    const x = side * 0.057;
+    panel(alloy, x, 2.644, -1.427, 0.012, 0.005, 0.252);
+    for (const z of [-1.575, -1.27]) {
+      tube(black, [x, 2.642, z], [x, 2.647, z], 0.013, 8);
+      tube(chrome, [x, 2.647, z], [x, 2.65, z], 0.008, 6);
+    }
+  }
+  for (let i = 0; i < 5; i++) {
+    const z = -1.537 + i * 0.046;
+    panel(black, 0, 2.644, z, 0.084, 0.004, 0.021);
+    panel(alloy, 0, 2.646, z + 0.012, 0.084, 0.004, 0.005);
+  }
+  panel(dark, 0, 2.644, -1.278, 0.082, 0.005, 0.04);
+  panel(signal, 0, 2.647, -1.278, 0.064, 0.004, 0.022);
+  return (jacket = finish());
+}
 
 export interface PantherPose {
   readonly x: number;
@@ -132,8 +160,8 @@ export function mountPanther(
   pivot[1] -= a.sag;
   if (a.rack) place(g, a.rack, body, base, tint, undefined, wornAs(wear, WORN.panther, WORN.hull));
   else place(g, rig.turret, traverse, pivot, tint, socket);
-  const joint = move(traverse, [0, trunnion[1] - socket[1], trunnion[2] - socket[2]], pivot);
+  const joint = move(traverse, [0, ROOF_JOINT[1] - socket[1], ROOF_JOINT[2] - socket[2]], pivot);
   const gun = compose(traverse, tilt(a.gunPitch));
-  if (!a.rack) place(g, rig.barrel, gun, move(gun, [0, 0, a.kick ?? 0], joint), tint, trunnion);
+  if (!a.rack) place(g, rig.barrel, gun, move(gun, [0, 0, a.kick ?? 0], joint), tint, ROOF_JOINT);
   return { hull, gun, joint };
 }

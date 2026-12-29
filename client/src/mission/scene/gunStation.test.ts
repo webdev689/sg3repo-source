@@ -67,3 +67,76 @@ for (const frame of ['mastiff', 'meerkat', 'panther'] as const) {
     }
   });
 }
+
+function outside(run: Run, ride: RideState, solids: unknown[] = []) {
+  const field = { solids, height: () => 0, stands: () => true };
+  setFrame({ run, field, vehicleThirdPerson: true, prefs: {}, screen: REF_SCREEN } as unknown as Frame);
+  return rideCamera(run, ride, true, () => 0);
+}
+
+test('the exterior gun camera keeps the optical sight ray and the room range through traverse and zoom', () => {
+  for (const frame of ['panther', 'mastiff', 'meerkat'] as const) {
+    for (const army of [false, true]) {
+      const { cam, ride, run } = station(frame, { army });
+      assert.ok(firstPersonGun(ride));
+      const { F } = basis(cam);
+      const snapshots = [6, 30, 130].map((range) => {
+        const target = [cam.x + range * F[0], cam.y + range * F[1], cam.z + range * F[2]] as const;
+        const wide = outside(run, { ...ride, target });
+        assert.equal(wide.gunner, undefined);
+        assert.ok(wide.focus);
+        assert.ok(Math.hypot(wide.x - cam.x, wide.z - cam.z) > 7);
+        for (const close of [0, 0.5, 1]) {
+          const third = outside(run, { ...ride, close, target });
+          assert.deepEqual([third.x, third.y, third.z], [wide.x, wide.y, wide.z]);
+          assert.deepEqual(third.focus, wide.focus);
+          if (close) assert.ok(third.fov! < wide.fov!);
+          const pin = project(third, basis(third), ...wide.focus);
+          const hit = project(third, basis(third), ...target);
+          assert.ok(Math.hypot(pin.x - hit.x, pin.y - hit.y) < 1e-6);
+          assert.ok(pin.y > 80 && pin.y < 340);
+        }
+        const turning = { ...run, p: { ...run.p, yaw: run.p.yaw + 0.14 } };
+        const next = outside(turning, { ...ride, target });
+        assert.ok(next.focus);
+        const direction = basis({ ...cam, yaw: turning.p.yaw }).F;
+        assert.ok(Math.abs(next.focus[0] - cam.x - range * direction[0]) < 1e-6);
+        return [wide.x, wide.y, wide.z, wide.yaw, wide.pitch];
+      });
+      assert.deepEqual(snapshots[0], snapshots[1]);
+      assert.deepEqual(snapshots[0], snapshots[2]);
+      assert.deepEqual(station(frame, { army }).cam, cam, 'leaving the mode restores the optic');
+    }
+  }
+});
+
+test('a rear wall shortens the gun boom and a low bridge restores the optic rather than exposing the deck', () => {
+  const { ride, run, car } = station('mastiff');
+  const level = { ...run, p: { ...run.p, yaw: 0, pitch: 0 } };
+  const free = outside(level, ride);
+  const wall = { x: car.x, y: car.y + 5, z: car.z + 8, w: 10, d: 0.15, h: 12, yaw: 0 };
+  const near = outside(level, ride, [wall]);
+  assert.ok(near.focus && near.z < wall.z - wall.d / 2 && near.z > car.z + 5);
+  for (const stop of [
+    { ...wall, z: car.z + 2 },
+    { ...wall, z: car.z, y: car.y + 2.9, h: 0.25, d: 10 },
+  ]) {
+    const safe = outside(level, ride, [stop]);
+    assert.equal(safe.gunner, car.id);
+    assert.equal(safe.focus, undefined);
+    assert.equal(safe.z, car.z);
+  }
+  assert.deepEqual(outside(level, ride), free);
+});
+
+test('the playable chase can show the hull while the departure film still ends at the scripted optic', () => {
+  const { ride, run } = station('panther', { army: true, old: true });
+  const chase = { ...run, step: 'chase', pursuit: { ...ride, ride: ride.id } } as unknown as Run;
+  for (const step of ['chase', 'tank', 'depart'] as const) {
+    const shown = { ...chase, step };
+    setFrame({ run: shown, prefs: {}, vehicleThirdPerson: true, screen: REF_SCREEN } as unknown as Frame);
+    const cam = rideCamera(shown, ride, true, () => 0);
+    if (step === 'depart') assert.equal(cam.gunner, ride.id);
+    else assert.ok(cam.focus && cam.gunner === undefined);
+  }
+});

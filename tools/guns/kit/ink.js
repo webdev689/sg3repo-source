@@ -2,9 +2,9 @@
 // shows, so a rib or a line is put where it really is, keeps its depth, and stays there when the gun turns. Light
 // comes from the upper left. A tone is a step from 0, the outline, to 7, a worn edge; paint() and line() keep to
 // whole steps, shade() may use halves.
-const { F, CX, CY, seen } = require('./view.js'),
-  W = 192,
-  H = 116;
+const { raster, seen } = require('./view.js'),
+  width = 192,
+  height = 116;
 const STEEL = 0,
   PLATE = 1,
   TRIM = 3,
@@ -20,14 +20,18 @@ const clip = (s) => Math.max(0, Math.min(7, Math.round(s))),
   step = (v) => Math.max(0, Math.min(7, Math.floor(Math.pow(Math.max(0, v) * 1.18, 0.86) * 8.4)));
 // still: the gun at rest, whose every pixel was placed by hand. In a move the worn dashes along a line are left out,
 // for they would crawl.
-function easel(cel, stand, still = true) {
-  const N = W * H,
+function easel(cel, stand, still = true, scale = 1) {
+  const camera = raster(scale),
+    { F, CX, CY } = camera,
+    W = width * scale,
+    H = height * scale,
+    N = W * H,
     K = Array(N).fill(-1),
     S = Array(N).fill(0),
     Z = Array(N).fill(0),
     G = Array(N).fill(null),
     { R, T } = stand,
-    at = (p) => seen(stand, p);
+    at = (p) => seen(stand, p, scale);
   cel.forEach((q, i) => {
     if (!q || i >= N) return;
     const u = ((i % W) + 0.5 - CX) / F,
@@ -49,7 +53,7 @@ function easel(cel, stand, still = true) {
       (x > 0 && !on(x - 1, y)) ||
       (x < W - 1 && !on(x + 1, y)) ||
       (y > 0 && !on(x, y - 1)) ||
-      (y < H - 1 && y !== 107 && !on(x, y + 1))
+      (y < H - 1 && y !== 2 * CY - 1 && !on(x, y + 1))
     );
   };
   // Repaint what a rule claims. The rule sees the gun's own coordinates and gives [stuff, step] or nothing.
@@ -224,6 +228,7 @@ function easel(cel, stand, still = true) {
       k < 0 ? 0 : [k, S[i], +Z[i].toFixed(4), i < N && cel[i] ? cel[i].lamp : 0.2, cel[i] ? cel[i].fire : 0.1],
     );
   return {
+    camera,
     W,
     H,
     R,
@@ -252,4 +257,4 @@ function easel(cel, stand, still = true) {
     near: (g, z0, z1) => g[2] > z0 && g[2] < z1,
   };
 }
-module.exports = { easel, STEEL, PLATE, TRIM, POLY, LENS, HOT, BEAD, W, H };
+module.exports = { easel, STEEL, PLATE, TRIM, POLY, LENS, HOT, BEAD, W: width, H: height };

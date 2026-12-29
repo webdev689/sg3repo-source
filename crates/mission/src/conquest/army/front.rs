@@ -134,7 +134,7 @@ impl Conquest {
             && team
                 .push
                 .is_some_and(|(post, until, first)| post == road && self.t < until && (self.t % 6. < 3.) == first)
-            && self.posts.get(road).is_some_and(|post| post.holder != Some(side))
+            && self.posts.get(road).is_some_and(|post| post.holder != Some(side) || self.responds(side) && post.slips())
     }
 
     /// A section in the middle of a capture can be spread over a wall or filled out from
@@ -154,22 +154,79 @@ impl Conquest {
         })
     }
 
-    /// Once fighting settles into a static line, pair the two nearest available sections for a
-    /// push. Choose one approach by distance and public ownership, with a preference for a flag
-    /// already being turned. Both sections keep their own paths and close combat decisions.
-    pub(super) fn counterattack(&self, run: &Run, side: Side) -> Option<(usize, [usize; 2])> {
-        let army = self.army(side);
-        if self.t < 55. || self.won.is_some() || self.outcome.is_some() || self.needed(run, side, self.posts.len()) {
+    /// A visible fight on the active objective can call for relief immediately. Once the flag
+    /// changes hands the alarm lasts only until its new garrison is established.
+    fn threatened(&self, run: &Run, i: usize) -> bool {
+        let post = &self.posts[i];
+        if post.holder == Some(Side::Ours) {
+            return !post.established(self.t);
+        }
+        post.slips() || post.near[0] > 0. || run.standing_within(post.at[0], post.at[1], CIRCLE) > 0
+    }
+
+    /// The last garrison takes precedence over an ongoing counteroffensive. Use the same target
+    /// for the next available reserves when the patrols have nobody to spare.
+    fn priority_post(&self, run: &Run, side: Side) -> Option<usize> {
+        if !self.responds(side) {
             return None;
         }
+        let mut home = self.posts.iter().enumerate().filter(|(_, post)| post.holder == Some(side));
+        if let Some((i, _)) = home.next()
+            && home.next().is_none()
+            && self.threatened(run, i)
+        {
+            return Some(i);
+        }
+        self.counter_post().filter(|&i| self.posts[i].holder != Some(side) || self.threatened(run, i))
+    }
+
+    pub(super) fn relief_goal(&self, run: &Run, side: Side, id: usize) -> usize {
+        let army = self.army(side);
+        let section = &army.sections[id];
+        if let Some(post) = self.priority_post(run, side)
+            && self.theater.fleetfall() != Some(post)
+            && self.committed(run, side, id).is_none()
+            && (section.count == 0
+                || section.goal == post
+                || self.posts[section.goal].holder != Some(side)
+                || !self.threatened(run, section.goal))
+            && self.column(side, id, post) < 2
+        {
+            return post;
+        }
+        self.goal(run, side, id)
+    }
+
+    /// Pair the nearest available sections. Save the last foothold first. If it falls, keep
+    /// a pair together on the shortest way back to a flag, even during a full sweep.
+    pub(super) fn counterattack(&self, run: &Run, side: Side) -> Option<(usize, [usize; 2])> {
+        let army = self.army(side);
+        if self.won.is_some() || self.outcome.is_some() || army.sections.len() < 3 {
+            return None;
+        }
+        let responds = self.responds(side);
         let held = self.posts.iter().filter(|post| post.holder == Some(side)).count();
-        if held * 2 > self.posts.len() || army.sections.len() < 3 {
+        let last = self.needed(run, side, self.posts.len());
+        let start = match (responds, self.level) {
+            (false, _) => 55.,
+            (true, 1) => 26.,
+            _ => 20.,
+        };
+        let routine = self.t >= start && held * 2 <= self.posts.len();
+        if !responds && (!routine || last) {
             return None;
         }
         let land = run.land.as_deref()?;
-        let mut best = (f64::INFINITY, None);
+        let priority = self.priority_post(run, side);
+        let mut best = ((true, true, f64::INFINITY), None);
         for (i, post) in self.posts.iter().enumerate() {
-            if post.holder == Some(side) {
+            let own = post.holder == Some(side);
+            if responds && (self.theater.fleetfall() == Some(i) || last && held == 1 && !own) {
+                continue;
+            }
+            let urgent =
+                responds && (priority == Some(i) || last || self.objective_target(i) && self.threatened(run, i));
+            if !urgent && (!routine || own) {
                 continue;
             }
             let mut two = [(f64::INFINITY, usize::MAX); 2];
@@ -177,6 +234,9 @@ impl Conquest {
                 if team.count < 2
                     || team.patrol.is_some()
                     || self.committed(run, side, id).is_some_and(|held| held != i)
+                    // Keep a section already sending relief to a different threatened garrison on task.
+                    || responds && team.goal != i && self.posts[team.goal].holder == Some(side)
+                        && self.threatened(run, team.goal)
                 {
                     continue;
                 }
@@ -191,8 +251,9 @@ impl Conquest {
                 }
             }
             let score = two[0].0 + two[1].0 - if post.near[side as usize] > 0. { 70. } else { 0. };
-            if score < best.0 {
-                best = (score, Some((i, [two[0].1, two[1].1])));
+            let rank = (priority != Some(i), !urgent, score);
+            if score.is_finite() && rank < best.0 {
+                best = (rank, Some((i, [two[0].1, two[1].1])));
             }
         }
         best.1

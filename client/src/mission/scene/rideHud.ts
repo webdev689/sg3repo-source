@@ -129,8 +129,9 @@ export function layOf({ x, y, z, turret: { yaw, pitch } }: VehicleState, mount: 
 
 /** The crosshair is where a round is meant to go, and the ring round a dot is where the barrel points now. */
 export function crosshair(car: VehicleState, mount: Sighted) {
-  const x = 384 + edge.x,
-    y = 216 + edge.y;
+  const pin = g.cam.focus && g.project(...g.cam.focus);
+  const x = pin ? pin.x : 384 + edge.x,
+    y = pin ? pin.y : 216 + edge.y;
   const { turret } = car;
   const hot = turret.locked,
     spent = mount.rounds?.[0] === 0;

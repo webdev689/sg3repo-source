@@ -74,6 +74,7 @@ export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camer
   horizon(g, cam, t, steady);
   for (const [x, y, z, high] of fires(road, cam)) plume(g, x, y, z, high, t);
   let muzzle: Point | undefined;
+  let tip: Point | undefined;
   for (const car of run.vehicles ?? []) {
     const far = hypot(car.x - cam.x, car.z - cam.z);
     if (far > 560) continue;
@@ -84,6 +85,7 @@ export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camer
     const mount = drawVehicle(g, lost, t, steady, floor, raider);
     if (mine) {
       muzzle = mount.muzzle;
+      if ('traceFrom' in mount) tip = mount.traceFrom;
       if (ahead !== undefined) beacon(g, road, car.z - ahead, t, steady);
     }
     if (raider?.tracer && car.turret.fired !== null)
@@ -92,7 +94,7 @@ export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camer
   const { trace } = run;
   if (trace && muzzle) {
     const to: Point = [trace.x, trace.y, trace.z];
-    tracer(g, muzzle, to, t - trace.born, '#ffd27a', '#ffffff', 0.05);
+    tracer(g, muzzle, to, t - trace.born, '#ffd27a', '#ffffff', 0.05, tip);
     landing(g, to, t - trace.born, trace.impact, trace.born * 7, steady);
     if (!steady && t - trace.born < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5, 'muzzle');
   }

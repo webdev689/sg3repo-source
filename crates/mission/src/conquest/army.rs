@@ -143,6 +143,24 @@ impl Conquest {
         &self.armies[side as usize]
     }
 
+    /// Enemy relief on current orders. Keep the original cadence for allies, Easy and old deployments.
+    fn responds(&self, side: Side) -> bool {
+        self.theater.enabled && self.level > 0 && side == Side::Theirs && self.won.is_none() && self.outcome.is_none()
+    }
+
+    fn wave_gap(&self, side: Side, foothold: bool, stressed: bool) -> f64 {
+        match (foothold, self.responds(side), self.level, stressed) {
+            (false, true, 1, _) => 10.5,
+            (false, true, _, _) => WAVE,
+            (false, false, _, _) => WAVE * 1.7,
+            (true, true, 1, true) => 5.5,
+            (true, true, 1, false) => 7.5,
+            (true, _, 0..=1, _) => WAVE,
+            (true, _, _, true) => 4.5,
+            (true, _, _, false) => 6.5,
+        }
+    }
+
     /// The road a section takes, where it ends, and how near its end is there.
     pub(super) fn bound(&self, side: Side, section: usize) -> (usize, [f64; 2], f64) {
         let team = &self.army(side).sections[section];
@@ -158,15 +176,24 @@ impl Conquest {
         self.posts.get(goal).map_or((goal, [self.exit.x, self.exit.z], 14.), |post| (goal, post.at, CIRCLE * 0.8))
     }
 
+    /// Check the centre before mustering. The soldiers themselves disperse up to 13 m around it.
+    fn clear_relief(&self, run: &Run, side: Side, at: [f64; 2]) -> bool {
+        self.posts.iter().all(|post| apart(post.at, at) > 38.)
+            && self.around(run, side.other(), at, PRESSED + 9.) == 0.
+            && (side == Side::Ours || run.nearest(at[0], at[1]) > 62.)
+            && self.incoming(side, at).is_none()
+            && Self::off_hulls(run, at)
+    }
+
     /// A section already on the way from a held post. A relief wave can use that approach only while
     /// its side still has boots there. Keep the drop outside every other post and beyond contact range.
     fn approach(&mut self, run: &Run, side: Side, home: [f64; 2], point: [f64; 2], opening: bool) -> Option<[f64; 2]> {
         let [x, z] = point;
-        if self.level < 2 || self.won.is_some() || apart(home, point) < 105. {
+        if self.won.is_some() || apart(home, point) < 105. || self.level < 2 && (opening || !self.responds(side)) {
             return None;
         }
         // A supported approach can be pinned just beyond the ordinary relief radius.
-        let forward = !opening && self.t >= 55. && self.around(run, side, point, 40.) < 2.;
+        let forward = !opening && self.level >= 2 && self.t >= 55. && self.around(run, side, point, 40.) < 2.;
         if !opening
             && (apart(home, point) < 145. || self.around(run, side, point, if forward { 85. } else { 40. }) < 2.)
         {
@@ -182,13 +209,7 @@ impl Conquest {
         };
         for _ in 0..3 {
             let at = run.cover(&mut self.random, eye, band, Some(home))?;
-            if self.posts.iter().all(|post| apart(post.at, at) > 38.)
-                && (!forward || self.around(run, side, at, 60.) >= 2.)
-                && self.around(run, side.other(), at, PRESSED + 9.) == 0.
-                && (side == Side::Ours || run.nearest(at[0], at[1]) > 62.)
-                && self.incoming(side, at).is_none()
-                && Self::off_hulls(run, at)
-            {
+            if (!forward || self.around(run, side, at, 60.) >= 2.) && self.clear_relief(run, side, at) {
                 return Some(at);
             }
         }
@@ -387,13 +408,17 @@ impl Conquest {
             let tempo = self.tempo(side);
             let due = self.army(side).sections.iter().any(|team| team.orders <= dt);
             let push = if due { self.counterattack(run, side) } else { None };
+            let together = self.responds(side);
             for id in 0..self.army(side).sections.len() {
+                let paired = push.filter(|(_, pair)| pair.contains(&id));
                 let section = &mut self.armies[side as usize].sections[id];
                 section.orders -= dt;
-                if section.orders <= 0. {
-                    section.orders = (ORDERS + LONGER * self.random.draw()) * tempo;
-                    let goal = if let Some((post, pair)) = push
-                        && pair.contains(&id)
+                // Both ends of the pair hear a call together. Keep their own reassessment clocks.
+                if section.orders <= 0. || together && paired.is_some() {
+                    if section.orders <= 0. {
+                        section.orders = (ORDERS + LONGER * self.random.draw()) * tempo;
+                    }
+                    let goal = if let Some((post, pair)) = paired
                         && self.committed(run, side, id).is_none()
                     {
                         let team = &mut self.armies[side as usize].sections[id];
@@ -521,7 +546,7 @@ impl Conquest {
         if count == 0 {
             return;
         }
-        let goal = self.goal(run, side, id);
+        let goal = self.relief_goal(run, side, id);
         let (at, wave) = match self.landing_for(run, side, Some(goal)) {
             Some(at) => {
                 let stressed = alive * 2 < ceiling;
@@ -530,29 +555,32 @@ impl Conquest {
                     .get(goal)
                     .map(|post| post.at)
                     .and_then(|point| self.approach(run, side, at, point, false));
-                let gap = if self.level < 2 {
-                    WAVE
-                } else if stressed {
-                    4.5
-                } else {
-                    6.5
-                };
-                (ahead.unwrap_or(at), gap)
+                (ahead.unwrap_or(at), self.wave_gap(side, true, stressed))
             }
-            // No post left to come down at: they come down short of the fight, and fewer of them.
+            // Without a safe post, use the existing covered landing outside the circle.
             None => {
                 let from = self.posts.get(goal).map_or([self.exit.x, self.exit.z], |post| post.at);
                 let eye = [from[0], run.floor(from[0], from[1]) + 1.6, from[1]];
-                let Some(at) = run.cover(&mut self.random, eye, REAR, None) else { return };
-                (at, WAVE * 1.7)
+                let check = self.responds(side);
+                let Some(at) = (0..if check { 3 } else { 1 }).find_map(|_| {
+                    let at = run.cover(&mut self.random, eye, REAR, None)?;
+                    (!check || self.clear_relief(run, side, at)).then_some(at)
+                }) else {
+                    return;
+                };
+                (at, self.wave_gap(side, false, false))
             }
         };
         let aboard = if self.theater.enabled { self.embark(run, side, id, count) } else { 0 };
         if aboard == 0 && self.muster(run, side, id, at, count, true) == 0 {
             return;
         }
+        let responding = self.responds(side);
         let army = &mut self.armies[side as usize];
         army.wave = wave;
+        if responding && (army.sections[id].count == 0 || army.sections[id].goal != goal) {
+            army.sections[id].push = None;
+        }
         if army.sections[id].count < 2 {
             army.sections[id].patrol = None;
         }

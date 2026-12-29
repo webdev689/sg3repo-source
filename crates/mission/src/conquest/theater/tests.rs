@@ -58,10 +58,11 @@ fn trailer_is_strict_and_older_orders_stay_playable() {
 }
 
 #[test]
-fn serial_sectors_relays_and_escape_require_continuous_control() {
+fn introductory_sectors_relays_and_escape_require_continuous_control() {
     for variant in 1..=4 {
         let mut run = starting(variant);
         change(&mut run, |fight, _| {
+            fight.level = 0;
             let ours = Some(Side::Ours);
             assert!(!fight.objective_won(30.));
             if variant == 1 {
@@ -305,7 +306,7 @@ fn low_tickets_advance_the_battle_and_a_supply_drop_cannot_rewind_it() {
         fight.t = 120.;
         fight.progress_theater(run, 0.5);
         assert_eq!(fight.theater.phase, 2);
-        fight.armies[0].strength = 21.;
+        fight.armies[0].strength = fight.armies[0].full * 0.2;
         fight.progress_theater(run, 0.5);
         assert_eq!(fight.theater.phase, 3);
         fight.armies[0].strength = 6.;

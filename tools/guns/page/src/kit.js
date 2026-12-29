@@ -25,12 +25,12 @@ const KIT = {
 };
 const LENS = 5,
   CELLS = 192 * 116;
-const blank = () => ({
-  own: new Uint8Array(CELLS),
-  k: new Uint8Array(CELLS),
-  s: new Uint8Array(CELLS),
-  z: new Float32Array(CELLS),
-  l: new Uint8Array(CELLS),
+const blank = (cells = CELLS) => ({
+  own: new Uint8Array(cells),
+  k: new Uint8Array(cells),
+  s: new Uint8Array(cells),
+  z: new Float32Array(cells),
+  l: new Uint8Array(cells),
 });
 // Every sight but the gun's own iron one keeps the finish it came with, on the gun and aimed.
 const bought = (id) => id !== 'iron' && KIT.sight.some((s) => s.aim === id);
@@ -50,12 +50,13 @@ function open({ box: [X, Y, w, h], px }, own = 0) {
   return g;
 }
 // Parts laid together: the nearest wins, and clear glass never hides what stands behind it.
-function join(parts) {
+function join(parts, width = 192) {
+  const cells = parts[0].z.length;
   if (parts.length === 1) return parts[0];
-  const g = blank(),
-    owner = new Uint8Array(CELLS);
+  const g = blank(cells),
+    owner = new Uint8Array(cells);
   for (const [k, p] of parts.entries())
-    for (let i = 0; i < CELLS; i++) {
+    for (let i = 0; i < cells; i++) {
       if (!p.z[i] || (g.z[i] && (p.k[i] === LENS || (g.k[i] !== LENS && p.z[i] > g.z[i])))) continue;
       for (const a in g) g[a][i] = p[a][i];
       owner[i] = k + 1;
@@ -64,15 +65,15 @@ function join(parts) {
   // assembled metal, only where a nearer solid actually interrupts the light.
   // Glass, dots and gauges keep their authored transmission and brightness.
   const { s, z, k } = g;
-  for (let i = 0; i < CELLS; i++) {
+  for (let i = 0; i < cells; i++) {
     if (!z[i] || s[i] < 4 || (k[i] !== 0 && k[i] !== 1 && k[i] !== 4 && k[i] !== 8)) continue;
-    const x = i % 192;
-    for (const d of [192, 1, 193, 385]) {
+    const x = i % width;
+    for (const d of [width, 1, width + 1, width * 2 + 1]) {
       const j = i - d;
-      if (j < 0 || (d !== 192 && !x) || !owner[j] || owner[j] === owner[i] || k[j] === LENS) continue;
+      if (j < 0 || (d !== width && !x) || !owner[j] || owner[j] === owner[i] || k[j] === LENS) continue;
       const gap = z[i] - z[j];
-      if (gap < 0.001 || gap > 0.065 || (d > 193 && gap < 0.007)) continue;
-      s[i] = Math.max(2, s[i] - (d <= 192 && gap < 0.024 ? 4 : 2));
+      if (gap < 0.001 || gap > 0.065 || (d > width + 1 && gap < 0.007)) continue;
+      s[i] = Math.max(2, s[i] - (d <= width && gap < 0.024 ? 4 : 2));
       break;
     }
   }
