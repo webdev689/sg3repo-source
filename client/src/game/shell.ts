@@ -139,7 +139,6 @@ export class Shell {
   get stage(): MissionStage | undefined {
     return this.run ? stageOf(this.run.step) : undefined;
   }
-  /** Asks the next tick to apply `act`. */
   act(act: MissionAct): void {
     this.acts.add(act);
   }
@@ -178,7 +177,6 @@ export class Shell {
     this.commanders.made();
     this.stepped(run, events);
   }
-  /** The run after a tick, and what it said. */
   stepped(run: FieldRun, events: readonly MissionEvent[], behind = false): void {
     if (this.run?.step !== run.step || run.dead || run.paused)
       for (const chord of [this.quick, this.orders]) chord.reset();
@@ -271,14 +269,12 @@ export class Shell {
     this.act('begin');
   }
 
-  /** The commander screen, as `CommanderSelect` has it now. */
   showCommanders(menu: Commanders): void {
     if (this.route !== menu.kind) turn(0);
     this.route = menu.kind;
     this.out.menus({ kind: 'menu', menu, prefs: this.prefs });
   }
 
-  /** Back from the commander screen to the title. */
   toTitle(): void {
     this.closeMenu();
     this.practiceKeys(true);
@@ -328,7 +324,6 @@ export class Shell {
     this.out.score({ kind: 'pause', paused: this.paused && this.route !== 'complete' });
   }
 
-  /** The settings as the page changed them: the run's options and the score's volume. */
   heardPrefs(prefs: Prefs): void {
     const before = this.prefs;
     this.prefs = prefs;
@@ -440,6 +435,10 @@ export class Shell {
         return this.practice(choice.drill);
       case 'pointer':
         return void ([this.padMode, this.touchMode] = [false, choice.touch]);
+      case 'firstWatch':
+        if (this.route === 'paused' && boardingFrom(run) && this.out.watch?.change(choice.action, profile))
+          this.togglePause();
+        return;
       case 'courtRecords':
       case 'envoy': // Each of these is heard by its own desk alone.
       case 'welcome':
@@ -485,7 +484,8 @@ export class Shell {
     const actor = menu.kind === 'paused' && menu.context !== 'intro';
     if (kind === 'create' || actor) turn(0);
     if (kind === 'create' || kind === 'history') this.out.portrait(profile, run.t);
-    this.out.menus({ kind: 'menu', menu, prefs: this.prefs });
+    const shown = this.out.watch?.present(menu, profile) ?? menu;
+    this.out.menus({ kind: 'menu', menu: shown, prefs: this.prefs });
     if (actor) this.out.pauseActor(profile);
   }
 

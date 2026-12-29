@@ -6,16 +6,18 @@ import { label } from './courtControls.ts';
 import type { FirstWatch, Objective } from './firstWatch.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
+const span = 248;
 
 export function trackerBounds(view: View, width: number) {
-  const { plate, w, scale, tapeY, zoom, width: css } = courtStrip(view);
-  const unit = Math.min(scale, (w - 26) / 245);
+  const { plate, w, h, scale, tapeY, zoom, width: css } = courtStrip(view);
+  const unit = Math.min(scale, (w - 26) / span);
   const ratio = width / css;
+  const height = h < 345 && tapeY > plate.y ? 57 : 75;
   return {
     x: plate.x * ratio,
     y: (Math.max(plate.y + plate.h, tapeY + 55 * zoom) + 7 * unit) * ratio,
-    w: 245 * unit * ratio,
-    h: 59 * unit * ratio,
+    w: span * unit * ratio,
+    h: height * unit * ratio,
   };
 }
 
@@ -26,22 +28,27 @@ export function belowTracker(view: View) {
 }
 
 export function drawObjective(ctx: Ink, objective: Objective, box: ReturnType<typeof trackerBounds>) {
-  const { step, total, title, hint } = objective;
-  const scale = box.w / 245;
+  const { step, total, title, hint, detail } = objective;
+  const scale = box.w / span;
+  const h = box.h / scale;
+  const end = span - 11;
   ctx.save();
   ctx.translate(box.x, box.y);
   ctx.scale(scale, scale);
-  cutOn(ctx, 0, 0, 245, 59, 4, '#071320eb', '#486173');
-  ctx.fillStyle = amber;
-  ctx.fillRect(6, 0, 42, 2);
-  label(ctx, 'FIRST WATCH', 10, 12, 10, amber, 110);
-  label(ctx, step + ' / ' + total, 235, 12, 10, muted, 43, 'DM', 'right');
+  cutOn(ctx, 0, 0, span, h, 4, '#071320ed', '#486173');
+  label(ctx, 'FIRST WATCH', 11, 13, 10, amber, 85);
+  label(ctx, step + ' / ' + total, end, 13, 10, paper, 39, 'DM', 'right');
+  const gap = 3;
+  const segment = (91 + gap) / total;
   for (let n = 0; n < total; n++) {
     ctx.fillStyle = n + 1 === step ? amber : n < step ? glow : '#405669';
-    ctx.fillRect(115 + n * 15, 10, 12, 4);
+    ctx.fillRect(99 + n * segment, 11, segment - gap, 4);
   }
-  label(ctx, title, 10, 29, 16, paper, 225, 'Barlow');
-  label(ctx, hint, 10, 46, 11, '#bdd1dd', 225, 'Space');
+  ctx.fillStyle = amber;
+  ctx.fillRect(0, 23, 2, 17);
+  label(ctx, title, 11, 31, 18, paper, span - 22, 'Barlow');
+  label(ctx, hint, 11, 48, 11.5, glow, span - 22);
+  if (h > 60) label(ctx, detail, 11, 64, 10.5, muted, span - 22);
   ctx.restore();
 }
 

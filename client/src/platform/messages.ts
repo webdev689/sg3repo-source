@@ -228,6 +228,8 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly cargo?: CargoView;
   /** Presentation route for this visit. Older snapshots have no deployment authority. */
   readonly context?: 'intro' | 'city' | 'vessel' | 'deployment';
+  /** The action available for this commander's local guide in Sol Court or aboard the vessel. */
+  readonly firstWatch?: 'start' | 'stop' | 'resume' | 'replay';
   /** Where a mission other than the intro is. */
   readonly place?: string;
   /** A mission its room runs, which goes on behind the menu, or waits for a player who is on it alone. */
@@ -432,6 +434,8 @@ export type Choice =
   | { readonly kind: 'signPledge'; readonly faction: RecruitFaction }
   /** The pause menu closes: Resume, its Escape or P, or the pad's B or Start. */
   | { readonly kind: 'resume' }
+  /** Apply only the action offered at pause time, then return to play. */
+  | { readonly kind: 'firstWatch'; readonly action: NonNullable<Paused['firstWatch']> }
   /** An order on the pack, as the one word that the mission's rules read (`cargoCommand`). */
   | { readonly kind: 'cargo'; readonly command: number }
   /** Resume the mission with a request for the carried weapon. */

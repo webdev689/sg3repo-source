@@ -126,10 +126,13 @@ export interface CityHud {
   view: View;
   target: number;
   cursor: number;
+  speaker?: number;
+  suggestion?: number;
 }
 
 export class CourtDirectory {
   private cursor = -1;
+  private automatic = false;
   private target = -1;
   private pressed: { id: number; index: number } | undefined;
   get open() {
@@ -141,15 +144,21 @@ export class CourtDirectory {
   }
   clear() {
     this.target = -1;
+    this.automatic = false;
     this.close();
   }
-  snapshot(view: View): CityHud {
-    return { view, target: this.target, cursor: this.cursor };
+  snapshot(view: View, suggestion = -1): CityHud {
+    return { view, target: this.target, cursor: this.cursor, ...(suggestion >= 0 && { suggestion }) };
+  }
+  releaseGuide() {
+    if (this.automatic) this.clear();
   }
   guide(target: number) {
+    this.automatic = target >= 0;
     this.target = destinations[target]?.target ?? -1;
   }
   private select() {
+    this.automatic = false;
     const choice = routeOrder[this.cursor];
     if (choice !== undefined) this.target = choice === this.target ? -1 : choice;
     this.close();
@@ -283,6 +292,7 @@ export function directoryAnnouncement(current: CityHud, previous?: CityHud) {
       '. ' +
       place.role +
       '.' +
+      (current.suggestion === index ? ' First Watch.' : '') +
       (current.target === index ? ' Tracking. Select again to clear.' : '')
     );
   }

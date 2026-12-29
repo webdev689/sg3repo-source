@@ -111,11 +111,11 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
   label(ctx, 'CITY DIRECTORY', x + 50 * unit, y + 24 * unit, 22 * unit, paper, 174 * unit, 'Barlow');
   label(
     ctx,
-    'RAUM  /  SOL COURT',
+    city.suggestion !== undefined ? 'FIRST WATCH' : 'RAUM  /  SOL COURT',
     close.x - 9 * unit,
     y + 24 * unit,
     10 * unit,
-    muted,
+    city.suggestion !== undefined ? amber : muted,
     b - 264 * unit,
     'Space',
     'right',
@@ -130,7 +130,8 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
     const place = destinations[target]!;
     const tint = place.light;
     const mid = rowY + rowHeight / 2;
-    const color = focused ? paper : active ? glow : '#355266';
+    const suggested = target === city.suggestion;
+    const color = suggested ? amber : focused ? paper : active ? glow : '#355266';
     cutOn(
       ctx,
       rowX,
@@ -142,6 +143,7 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
       color,
     );
     rule(ctx, rowX, mid - rowHeight * 0.31, 2 * unit, rowHeight * 0.62, active ? glow : tint);
+    if (suggested) rule(ctx, rowX + 3 * unit, rowY + 3 * unit, 26 * unit, 2 * unit, amber);
     const side = Math.min(34 * unit, rowHeight - 9 * unit);
     sign(ctx, art, target, rowX + 7 * unit + side / 2, mid, side, true);
     const info = rowX + side + 15 * unit;
@@ -162,7 +164,7 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
       info,
       mid + Math.max(8, 9 * unit),
       Math.max(10, 10.4 * unit),
-      focused ? '#d8e8ef' : muted,
+      suggested ? amber : focused ? '#d8e8ef' : muted,
       length,
       'Space',
     );

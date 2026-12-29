@@ -1,4 +1,5 @@
 // Both sides of the bridge's Sol Court control share the same hold, layout and availability.
+import type { FirstWatch } from './firstWatch.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import type { Profile } from '../mission/run.ts';
 import type { Screen } from '../mission/scene/screen.ts';
@@ -17,6 +18,7 @@ export class DeckTravel {
   private readonly platform: Platform;
   private readonly deckHold: TravelHold;
   private readonly available: () => boolean;
+  private readonly watch: FirstWatch | undefined;
   private readonly berth: () => string;
   private readonly enter: (shell: Shell) => void;
   /** The bridge goes down to the city as soon as the menu is closed. */
@@ -28,7 +30,9 @@ export class DeckTravel {
     available: () => boolean,
     berth: () => string,
     enter: (shell: Shell) => void,
+    watch?: FirstWatch,
   ) {
+    this.watch = watch;
     this.platform = platform;
     this.deckHold = hold;
     this.available = available;
@@ -124,6 +128,7 @@ export class DeckTravel {
     const hold = courtAccess(run, this.berth())
       ? { key: this.deckHold.binding(shell.touchMode, shell.padMode), progress: this.deckHold.progress }
       : null;
+    const station = this.watch?.station;
     vesselHud(
       ctx,
       screen,
@@ -133,7 +138,7 @@ export class DeckTravel {
       hold,
       this.platform.view,
       shipIcon,
-      commandDeck(run) && (landing ? 'pads' : 'table'),
+      commandDeck(run) && (landing ? 'pads' : station === undefined ? 'glass' : station),
       motion,
     );
   }

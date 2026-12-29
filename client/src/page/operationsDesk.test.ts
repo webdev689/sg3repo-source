@@ -80,6 +80,22 @@ function open(menu = MENU, crew: () => Pick<Storage, 'getItem' | 'setItem'> = no
   };
   return { desk, chosen, windows, asked, said, hold, type, part, clicks, heard: () => heardCrew?.() };
 }
+test('First Watch opens the carried item and leaves the bank and loadout alone', () => {
+  const menu: OperationsMenu = { ...MENU, reviewOrdnance: true, brought: ['artillery', 'supply', 'gatling', 'boost'] };
+  const before = JSON.stringify(menu);
+  const { part, chosen, asked } = open(menu);
+  assert.equal(part('opGear')['hidden'], false);
+  assert.match(String(part('opDetail')['innerHTML']), /Artillery Strike/i);
+  assert.deepEqual(asked(), []);
+  assert.deepEqual(
+    chosen.map((choice) => choice.kind),
+    ['refit'],
+    'only the existing hull preview',
+  );
+  assert.equal(JSON.stringify(menu), before);
+  assert.equal(open().part('opGear')['hidden'], true);
+});
+
 test('the button buys once it is held to its end, once a hold, and answers when the game does', () => {
   const { desk, asked, said, hold } = open();
   desk.turn(-1);

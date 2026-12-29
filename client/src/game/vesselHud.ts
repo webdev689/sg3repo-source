@@ -10,13 +10,12 @@ import { edges, REF_SCREEN, type Screen } from '../mission/scene/screen.ts';
 import type { UiMotion } from '../platform/uiMotion.ts';
 import type { View } from '../platform/messages.ts';
 import { chartLabel } from '../platform/skyCatalog.ts';
-import { BRIDGE_Z } from '../platform/vessel.ts';
+import { deckBearing, type DeckGuide } from './watchDeck.ts';
 import { vesselName } from '../platform/vesselName.ts';
 import { hubActions, hubCommands, hubParts, label } from './courtControls.ts';
 import { type Box, courtStrip } from './courtDirectory.ts';
 import { locationLabel } from './courtHud.ts';
-import { atTable } from './galaxyTable.ts';
-import { nearestPad, onPad } from './transmatPads.ts';
+import type { Commander } from './deckStation.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
 interface Mode {
@@ -24,7 +23,7 @@ interface Mode {
   padMode: boolean;
 }
 interface Deck {
-  p: Parameters<typeof atTable>[0];
+  p: Commander;
   profile: { alias: string; planet: string; intro?: { vessel: string } };
   age: number;
 }
@@ -83,8 +82,7 @@ export function vesselHud(
   hold: { key: string; progress: number } | null,
   display?: View,
   shipIcon?: OffscreenCanvas,
-  /** What the marker under the compass leads to: the pads once a landing site is set, the table before. */
-  guide: 'table' | 'pads' | null = 'table',
+  guide: DeckGuide = 'glass',
   motion?: UiMotion,
 ) {
   const { layout, strip, travel, ratio } = deckControls(screen, mode, display);
@@ -111,12 +109,11 @@ export function vesselHud(
     ctx.scale(zoom, zoom);
     ctx.translate(-384, 0);
   };
-  // This is the direct bearing to the glass or a pad. Only atTable and onPad offer an interaction.
-  const landing = guide === 'pads';
-  const to = landing ? nearestPad(p) : { x: 0, z: BRIDGE_Z };
-  const distance = Math.hypot(p.x - to.x, p.z - to.z);
+  const marker = guide && deckBearing(p, guide);
+  const to = marker?.to ?? p;
+  const distance = marker?.distance ?? 0;
   const bearing = Math.atan2(to.x - p.x, p.z - to.z);
-  const track = !!guide && !(landing ? onPad(p) : atTable(p));
+  const track = marker && !marker.ready;
   part('compass', -4, () => {
     heading();
     drawCompass(ctx, tape, p.yaw, track ? [{ bearing, distance, id: 0, focus: true }] : []);
@@ -125,7 +122,7 @@ export function vesselHud(
     part('bearing', -5, () => {
       heading();
       pen.bevel(324, 33, 120, 20, 5, C.ink, C.glass, true);
-      pen.text(landing ? 'TRANSMAT' : 'GALAXY MAP', 334, 40, C.ice);
+      pen.text(marker.name, 334, 40, C.ice);
       pen.text(Math.ceil(distance) + ' M', 434, 40, C.teal, 1, 1);
     });
 

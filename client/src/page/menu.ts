@@ -378,7 +378,7 @@ export class Menus implements Panel {
         this.operations = new OperationsDesk(this, menu, (window, moved) =>
           this.send({ kind: 'shipWindow', window }, moved),
         );
-        this.part('opTab0').focus();
+        this.part(this.part('opView').getAttribute('aria-labelledby')!).focus();
         return;
       case 'account':
         if (menu.online) openAccount(this, menu);
@@ -457,6 +457,9 @@ export class Menus implements Panel {
       this.refused = (why) => account.refused(why);
     }
     this.click('continue', () => this.resume());
+    const action = run.firstWatch;
+    if (action && settings.querySelector('#firstWatch'))
+      this.click('firstWatch', () => this.choose({ kind: 'firstWatch', action }));
     const goes = (to: 'saveTitle' | 'switchCommander') => () =>
       run.shared ? this.open({ kind: 'clear', leaves: { to, alone: !!run.alone } }) : this.choose({ kind: to });
     this.click('return', goes('saveTitle'));

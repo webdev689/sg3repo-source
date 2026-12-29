@@ -1,4 +1,3 @@
-import { dispatchCaption } from './courtHud.ts';
 import { loadPanther } from '../mission/field/pantherRig.ts';
 import { UiMotion } from '../platform/uiMotion.ts';
 import { Keel } from '../mission/keel/keel.ts';
@@ -12,13 +11,14 @@ import { courtObstructed } from '../gpu/courtSight.ts';
 import { insignia } from '../mission/insignia.ts';
 import { drawCaption } from '../mission/scene/dialogueHud.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
-import { street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
+import { dispatchCaption, street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
 import { clear, cityGuide, courtStep, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
 import { courtUse } from './courtUse.ts';
 import { courtHeight, seatedAt, standFrom, type Seat } from '../gpu/courtAnnex.ts';
 import { CourtActors, LANDINGS, landing, gestureDuration } from './courtActors.ts';
 import { trackerBounds } from './watchTracker.ts';
+import { shopTarget } from './courtDirectory.ts';
 import { CommanderPlates } from './commanderPlates.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
@@ -330,6 +330,10 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           : [];
       })
       .sort((a, b) => a.dist - b.dist)[0]?.person;
+    if (frame.guideActive && frame.city && near) {
+      const shop = marketFor(near.id);
+      frame.city.speaker = shop ? shopTarget(shop) : envoyIndex(near.id);
+    }
     if (talking && (frame.back || near !== talking)) talking = undefined;
     let desk = frame.visitingEnvoy && talking;
     if (desk && frame.nextLine && conversation.length) line = (line + 1) % conversation.length;

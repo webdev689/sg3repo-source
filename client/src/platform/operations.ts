@@ -6,6 +6,7 @@ import type { ShipPart } from './vesselModules.ts';
  *  to spend. Said again as any of it changes. */
 export interface OperationsMenu {
   readonly kind: 'operations';
+  readonly reviewOrdnance?: boolean;
   readonly planet: string;
   readonly name: string;
   readonly livery: number;
