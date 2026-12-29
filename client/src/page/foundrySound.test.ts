@@ -151,3 +151,50 @@ test("a range film readies only its own gun's shot and reload", async () => {
   await settle();
   assert.deepEqual(guns(), [...takesOf(SOUNDS.fireHorizonHigh!), ...takesOf(SOUNDS.reloadHorizon0!)]);
 });
+
+test('a new loop ends the previous reload but leaves the new shot playing', async (context) => {
+  let now = 0;
+  context.mock.method(performance, 'now', () => now);
+  const { host, voices } = range();
+  host.reports.select(film);
+  const reload = { ...shot(), voice: 'reloadClaret0' };
+  host.run([reload]);
+  await settle();
+  now = 2800;
+  host.run([shot(), reload]);
+  await settle();
+  assert.deepEqual(
+    voices.map((source) => source.stopTime),
+    [0, undefined],
+  );
+});
+
+test('switching to the ship during a cold reload prevents any late sound', async (context) => {
+  context.mock.method(performance, 'now', () => 0);
+  let finish!: () => void;
+  const { host, voices } = range(new Promise<void>((resolve) => (finish = resolve)));
+  host.reports.select(film);
+  host.run([{ ...shot(), voice: 'reloadClaret0' }]);
+  host.reports.select({ ...film, mode: 'ship' });
+  finish();
+  await settle();
+  assert.deepEqual(voices, []);
+});
+
+test('a reload decoded after its visible action does not start late', async (context) => {
+  let now = 0;
+  context.mock.method(performance, 'now', () => now);
+  let finish!: () => void;
+  const { host, voices } = range(new Promise<void>((resolve) => (finish = resolve)));
+  host.reports.select(film);
+  host.run([{ ...shot(), voice: 'reloadClaret0' }]);
+  now = 122;
+  finish();
+  await settle();
+  assert.equal(voices.length, 0);
+  host.run([{ ...shot(), voice: 'reloadClaret0' }]);
+  await settle();
+  assert.equal(voices.length, 1);
+  host.hidden(true);
+  assert.equal(voices[0]!.stopTime, 0);
+});
