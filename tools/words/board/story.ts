@@ -13,6 +13,9 @@ interface Part {
 }
 
 const Venn = { who: 'Venn' };
+const Moss = { who: 'Moss' };
+const Kovac = { who: 'Kovac' };
+const Adair = { who: 'Adair' };
 
 export const STORY: readonly (readonly [string, readonly Part[]])[] = [
   ['Search Four finds the wreck', [{ from: 'dialogue/scenes.survey' }]],
@@ -100,13 +103,37 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
     [
       { from: 'finale/DRIVE' },
       { from: 'finale/enter_finale', nth: [2] },
-      { from: 'finale/chase_beats', nth: [1], who: 'Moss', when: 'One Panther' },
-      { from: 'finale/chase_beats', nth: [4], when: 'You have not fired yet' },
-      { from: 'finale/chase_beats', nth: [2], who: 'Moss', when: 'Two Panthers' },
-      { from: 'finale/chase_beats', nth: [3], who: 'Adair', when: 'Three Panthers' },
+      { from: 'finale/ROAD_CALLS', nth: [1], ...Moss },
+      { from: 'finale/CONTACTS', nth: [1], ...Moss },
+      { from: 'finale/chase_beats', nth: [3], when: 'You have not fired yet' },
+      { from: 'finale/CONTACTS', nth: [2], ...Moss },
+      { from: 'finale/ROAD_CALLS', nth: [2], ...Kovac },
+      { from: 'finale/ROAD_CALLS', nth: [3], ...Adair },
+      { from: 'finale/CONTACTS', nth: [3], ...Moss },
+      { from: 'finale/ROAD_CALLS', nth: [4], ...Kovac },
+      { from: 'finale/ROAD_CALLS', nth: [5], ...Kovac },
+      { from: 'finale/CONTACTS', nth: [4], ...Moss },
+      { from: 'finale/ROAD_CALLS', nth: [6], ...Adair },
+      { from: 'finale/CONTACTS', nth: [5], ...Moss },
+      { from: 'finale/ROAD_CALLS', nth: [7], ...Adair },
+      { from: 'finale/ROAD_CALLS', nth: [8], ...Kovac },
+      { from: 'finale/CONTACTS', nth: [6], ...Moss },
+      { from: 'finale/ROAD_CALLS', nth: [9], ...Moss },
+      { from: 'finale/CONTACTS', nth: [7], ...Moss },
+      { from: 'finale/ROAD_CALLS', nth: [10], ...Adair },
+      { from: 'finale/ROAD_CALLS', nth: [11], ...Kovac },
+      { from: 'finale/CONTACTS', nth: [8], ...Moss },
+      { from: 'finale/chase_beats', nth: [1, 2], ...Moss, when: 'No side road for them to join from' },
     ],
   ],
-  ['The Meerkat', [{ from: 'finale/enter_finale', nth: [3] }, { from: 'finale/tank_beats' }]],
+  [
+    'The Meerkat',
+    [
+      { from: 'finale/enter_finale', nth: [3] },
+      { from: 'finale/tank_beats', nth: [1, 2], ...Moss },
+      { from: 'finale/tank_beats', nth: [3, 4, 5, 6, 7] },
+    ],
+  ],
   ['The second ring', [{ from: 'finale/AXIS' }]],
   ['The commander over Raum', [{ from: 'dialogue/scenes.boarding' }]],
   ['Talking the Foundries over', [{ from: 'dialogue/scenes.foundries' }]],
