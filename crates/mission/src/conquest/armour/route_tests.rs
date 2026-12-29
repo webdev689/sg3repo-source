@@ -232,10 +232,14 @@ fn turning_sweeps_the_front_corner_and_reverse_retraces_the_arc() {
 
 #[test]
 fn a_relief_drop_prefers_the_connected_side_of_a_wall() {
-    // The field format caps each solid at 256 m. Seal the entire field with two spans.
-    let mut run = field(&[wall([-180., 0.], [0., 0.]), wall([0., 0.], [180., 0.])]);
+    // Both pads must pass the infantry access check. A two-metre gate admits
+    // soldiers but keeps the Panther on its own side of the wall.
+    let mut run = field(&[wall([-180., 0.], [-1.5, 0.]), wall([1.5, 0.], [180., 0.])]);
     let goal = [0., -90.];
-    let mut pool = MotorPool::with_roads(run.land.as_deref().unwrap(), core::iter::once(goal));
-    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, [0., 9.], goal, false).unwrap();
+    let origin = [0., 9.];
+    let land = run.land.as_deref().unwrap();
+    assert!(land.reaches(0., 9.) && land.reaches(0., -9.));
+    let mut pool = MotorPool::with_roads(land, core::iter::once(goal));
+    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, origin, goal, false).unwrap();
     assert!(run.vehicle(id).unwrap().z < 0.);
 }
