@@ -14,10 +14,15 @@ owner answered:
 
 > "Earn them by tasks"
 
+Claude then listed every task with its number, as below, and asked whether they go live as listed. The owner answered:
+
+> "Merge titles as listed"
+
 ## What it settles
 
 - Each title is earned by doing all of its own tasks. A commander's level gives none.
 - No Shores' titles come over whole, in Stargrim's own look ([[Titles and Their Seals]]).
+- The tasks and their numbers below go live as they stand.
 
 ## Claude's calls
 
