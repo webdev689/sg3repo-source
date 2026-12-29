@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import type { BladeState } from '../../platform/armory.ts';
 import { ART } from '../../platform/art.ts';
-import { bladePoint, bladeTravel, bladeView, hipBob, lowGuardOffset } from './blade.ts';
+import { bladePoint, bladeTravel, hipBob, lowGuardOffset } from './blade.ts';
+import { bladeView, striking } from './bladeReach.ts';
 import { bladeAtlas, held, steelRamp } from './bladeAtlas.ts';
 import type { WeaponState } from './guns.ts';
 
@@ -39,37 +40,29 @@ test('the belt hilt bobs with the soldier on the walk and the sprint, and holds 
   assert.deepEqual(at(-1, 'Sprint', 13), [0, -1]);
 });
 
-test('all seven attacks are centred, without exposing a cropped edge or lifting the resting grip', () => {
+test('the seven strikes reach out past the guard without zooming in on wide displays', () => {
   for (const [w, h] of [
     [768, 432],
-    [1024, 432],
     [935, 432],
+    [1024, 432],
+    [2304, 432],
     [768, 576],
+    [768, 768],
   ] as const) {
     const edge = { w, h };
-    const rest = bladeView(edge, move('idle', 0));
-    assert.equal(rest.x + rest.width, w);
-    assert.equal(rest.y + rest.height, h);
-    assert.deepEqual(bladeView(edge, move('draw', 0.5)), rest);
-    assert.deepEqual(bladeView(edge, move('sheathe', 0.5)), rest);
-    for (const action of ['quick', 'light1', 'light2', 'light3', 'heavy', 'sprint', 'aerial'] as const) {
-      for (let i = 0; i <= 100; i++) {
-        const { x, y, width, height } = bladeView(edge, move(action, i / 100));
-        assert.ok(x + width >= w && y + height >= h, 'the wrist never floats above the right or bottom edge');
-        if (action === 'quick' || (i >= 12 && i <= 85)) assert.ok(x <= 0 && y <= 0, 'the swing covers every edge');
-        assert.ok(Math.abs(width * 9 - height * 16) <= 13);
-        if (i >= 46 && i < 78) {
-          assert.ok(Math.abs(x + width / 2 - w / 2) <= 0.5);
-          assert.ok(Math.abs(y + height / 2 - h / 2) <= 0.5);
-        }
-      }
+    const rest = bladeView(edge, 0);
+    for (const key of [55, 6, 15, 24, 65, 77, 87]) {
+      const { x, y, width, height } = bladeView(edge, key);
+      assert.ok(width <= rest.width && height <= rest.height);
+      assert.ok(Math.abs(width * 9 - height * 16) <= 13);
+      if (h === 432) assert.deepEqual([width, height], [576, 324]);
+      assert.ok(x < w / 2 && x + width > w / 2 && y < h / 2 && y + height > h / 2);
     }
-    const end = bladeView(edge, { ...move('light1', 1), linkOut: true });
-    assert.deepEqual(end, bladeView(edge, { ...move('light2', 0), linkIn: true }));
-    assert.deepEqual(end, bladeView(edge, { ...move('idle', 0), settle: 'light1', settleMs: 0 }));
-    assert.deepEqual(rest, bladeView(edge, { ...move('idle', 0), settle: 'light1', settleMs: 125 }));
-    const tail = { ...move('idle', 0), settle: 'light2' as const, settleMs: 66 };
-    assert.deepEqual(bladeView(edge, tail, 0), rest, 'the upright guard is already home during the settle');
+    for (const [end, next] of [
+      [9, 12],
+      [17, 20],
+    ] as const)
+      assert.deepEqual(bladeView(edge, end), bladeView(edge, next));
   }
 });
 
@@ -98,19 +91,8 @@ test('the ready grip uses seven raster pixels per texel from draw to low guard a
     [1024, 432],
   ] as const) {
     const grip = { x: w - 672, y: h - 378, width: 672, height: 378 };
-    for (const lower of [0, 3, 7, 12]) {
-      for (const action of ['idle', 'draw', 'sheathe', 'sprint'] as const) {
-        assert.deepEqual(bladeView({ w, h }, { ...move(action, 0), lower }), grip);
-      }
-    }
-    for (const [action, length] of [
-      ['light1', 420],
-      ['light3', 550],
-      ['heavy', 950],
-      ['sprint', 650],
-      ['aerial', 790],
-    ] as const) {
-      assert.deepEqual(bladeView({ w, h }, held(move(action, 0.999), length)), grip);
+    for (let key = 0; key <= 92; key++) {
+      if (!striking(key) || [11, 28, 72, 81, 92].includes(key)) assert.deepEqual(bladeView({ w, h }, key), grip);
     }
   }
 });
@@ -181,7 +163,7 @@ if (stage) {
     const frame = (state: BladeState) => {
       const shown = atlas.stepped(state);
       const { key } = atlas.sample(shown, false, 0);
-      return { key, view: bladeView(edge, shown, key) };
+      return { key, view: bladeView(edge, key) };
     };
     const idle = { ...move('idle', 0), connected: false, ready: true };
     const ready = frame(idle);
@@ -189,17 +171,19 @@ if (stage) {
     assert.notEqual(tail(65).key, ready.key);
     assert.deepEqual(tail(65).view, frame({ ...move('light2', 0.97), linkIn: true, linkOut: true }).view);
     for (const ms of [66, 100, 116.67, 124]) assert.deepEqual(tail(ms), ready);
-    assert.notDeepEqual(frame({ ...idle, settle: 'light1', settleMs: 66 }).view, ready.view);
+    const cross = frame({ ...idle, settle: 'light1', settleMs: 66 });
+    assert.notEqual(cross.key, ready.key);
+    assert.deepEqual(cross.view, ready.view);
   });
 
-  test('the new framing finishes every exposed blade point in its own inks and leaves complete tips alone', () => {
+  test('the guard and draw finish each exposed blade point in its own inks and leave complete tips alone', () => {
     const pixels = new Uint32Array(192 * 108);
     const tip = new Uint32Array(192 * 11);
     const frames = new Set<number>();
     const collect = (state: BladeState) => {
       const pose = atlas.stepped(state);
       const { key } = atlas.sample(pose, false, 0);
-      if (bladeView({ w: 768, h: 432 }, pose, key).y > 0) frames.add(key);
+      if (!striking(key)) frames.add(key);
     };
     for (const lower of [0, 3, 7, 12]) collect({ ...move('idle', 0), lower });
     for (const action of ['draw', 'sheathe', 'light1', 'light2', 'light3', 'heavy', 'sprint', 'aerial'] as const) {
