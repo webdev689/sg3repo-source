@@ -182,6 +182,6 @@ export function drawHold() {
   }
   hold.gates.forEach((gate, id) => grille(gate, hold.t, id, !hold.outcome && pressed(hold, gate), hold.fort));
   drawFinds(hold.finds);
-  // The exit is on the outer road. Its projected circle crosses the raised pavement beside it.
-  wayOut(exit, t, 0.17);
+  // The exit is on the outer road. Its circle keeps clear of the road's paint and the pavement beside it.
+  wayOut(exit, t, 0.06);
 }

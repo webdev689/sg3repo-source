@@ -191,7 +191,7 @@ export function carriage(c: Colony, city: City, s: Street, id: number, level: Le
       }
     }
   }
-  // A dark gutter runs the whole kerb. What the wind brings lies against it in heaps, each thinning out at both ends.
+  // A dark gutter runs the whole edge. What the wind brings lies along it, each drift thinning out at both ends.
   const deep = depths[terrain] ?? 1;
   for (const e of [-1, 1]) {
     if (!level) strip(long / 2, e * (edge - 0.17), long, 0.34, 0.036, tone(base, 0x1f2223, 0.55));
@@ -207,7 +207,7 @@ export function carriage(c: Colony, city: City, s: Street, id: number, level: Le
             [bx, bz] = f.at(t + (l * (k + 1)) / 4, e * edge),
             [cx, cz] = f.at(t + (l * (k + 1)) / 4, e * (edge - w1)),
             [dx, dz] = f.at(t + (l * k) / 4, e * (edge - w0));
-          c.quad([ax, 0.04 + w0 * 0.12, az], [bx, 0.04 + w1 * 0.12, bz], [cx, 0.04, cz], [dx, 0.04, dz], col);
+          c.quad([ax, 0.04, az], [bx, 0.04, bz], [cx, 0.04, cz], [dx, 0.04, dz], col);
         }
       t += l + 2 + 17 * roll(19, i, e + 1);
     }
@@ -272,12 +272,12 @@ function lampPost(
   box(x, 2.6, z, 0.3, 0.7, 0.3, c.accent);
 }
 function streetTree(c: Colony, x: number, z: number, seed: number) {
-  c.box(x, 0.19, z, 1.7, 0.16, 1.7, 0x3a332b);
-  if (hash(seed, 30) < 0.74) plant(c, x, 0.27, z, 0, 0.82 + 0.36 * hash(seed, 31));
-  border(c, x, 0.27, z, 1.7, 1.7, seed);
+  c.box(x, 0.06, z, 1.7, 0.16, 1.7, 0x3a332b);
+  if (hash(seed, 30) < 0.74) plant(c, x, 0.14, z, 0, 0.82 + 0.36 * hash(seed, 31));
+  border(c, x, 0.14, z, 1.7, 1.7, seed);
   for (const s of [-1, 1]) {
-    c.box(x + s * 0.92, 0.42, z, 0.09, 0.66, 1.9, frame);
-    c.box(x, 0.42, z + s * 0.92, 1.9, 0.66, 0.09, frame);
+    c.box(x + s * 0.92, 0.29, z, 0.09, 0.66, 1.9, frame);
+    c.box(x, 0.29, z + s * 0.92, 1.9, 0.66, 0.09, frame);
   }
 }
 // A sign bridge over the avenue: the next ward on the left, the gate on the right.
@@ -296,7 +296,7 @@ function gantry(c: Colony, f: Line, block: ReturnType<typeof lines>['block'], t:
   }
 }
 
-/** The raised pavement round a block, its alleys and what stands on it. */
+/** The pavement round a block, its alleys and what stands on it. `cityScene` sets its frame down on the street. */
 export function pavement(c: Colony, city: City, b: Block, level: Level): void {
   const { box, quad } = c;
   const { x, z } = middle(b),

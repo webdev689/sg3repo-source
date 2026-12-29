@@ -178,8 +178,8 @@ test('eight approaches count down separately from the charging pad and disappear
       'solid boarding ring',
     );
     assert.ok(
-      marks.every(([a, b, r]) => Math.min(a[1], b[1]) - r > 0.162),
-      'above the pavement',
+      marks.every(([a, b, r]) => Math.min(a[1], b[1]) - r > 0.046),
+      'above the paint of the road',
     );
     const ticks = marks.filter(([a, b]) => Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.2);
     assert.equal(marks.length - ticks.length, 16, 'paired chevrons');
