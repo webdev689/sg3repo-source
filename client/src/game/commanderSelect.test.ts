@@ -70,17 +70,13 @@ test("a file says its commander's name, look and checkpoint; one the rules would
 });
 
 test('the title start shows the four slots, whose they are, and the chosen commander dressed', async () => {
-  const { screen, asked, said } = await opened([null, JSON_OF('Mariner'), null, null]);
+  const { screen, asked } = await opened([null, JSON_OF('Mariner'), null, null]);
   assert.deepEqual(
     screen().slots?.map((slot) => slot?.alias ?? null),
     [null, 'Mariner', null, null],
   );
   assert.deepEqual([screen().username, screen().chosen, screen().busy], ['Mariner', 0, null]);
   assert.ok(!asked.includes('actor'), 'an empty slot shows no one');
-  assert.deepEqual(
-    said.filter(({ kind }) => kind === 'practice'),
-    [{ kind: 'practice', shown: false, pad: false }],
-  );
 });
 
 test("the figure shown is met or not by the chosen commander's own story, never the run's", async () => {
@@ -220,7 +216,6 @@ test('the screen stays up, its slots read, while the room lets a deleted command
   assert.deepEqual([names(screen()), screen().busy], [[null, 'Second', null, null], 'deleting']);
   await answered();
   assert.ok(menus().every((menu) => menu?.kind === 'commanders' && menu.slots));
-  assert.ok(!said.some(({ kind }) => kind === 'practice'), "nor do the title's own buttons show");
   assert.deepEqual([names(screen()), screen().busy], [[null, 'Second', null, null], null]);
   // Slots that cannot be read again are not shown as if they had been.
   choose('delete', 1);
@@ -312,18 +307,16 @@ test("a signed-in account's new commander takes its username; a guest and a play
   }
 });
 
-test('while the screen is open the practice drills stay away, by button, key and pad, and come back with the title', async () => {
-  const { shell, said, choose } = await opened([null, null, null, null]);
-  const practice = () => said.findLast(({ kind }) => kind === 'practice');
-  controls(shell, null);
-  hear(shell, [key('v'), key('b')], VIEW);
-  controls(shell, padOf([2]));
-  controls(shell, padOf([3]));
-  assert.deepEqual(shell.take(), {});
-  assert.deepEqual(practice(), { kind: 'practice', shown: false, pad: true });
+test('at the title, and with the screen open over it, V, B and a pad’s X and Y do nothing', async () => {
+  const { shell, choose } = await opened([null, null, null, null]);
+  const press = () => {
+    hear(shell, [key('v'), key('b')], VIEW);
+    for (const button of [2, 3]) controls(shell, padOf([button]));
+    return shell.take();
+  };
+  assert.deepEqual([press(), shell.route], [{}, 'commanders']);
   choose('back');
-  controls(shell, null);
-  assert.deepEqual(practice(), { kind: 'practice', shown: true, pad: true });
+  assert.deepEqual([press(), shell.route], [{}, '']);
 });
 
 test('Switch commander saves, and the title opens the screen by itself', async () => {

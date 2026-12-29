@@ -99,6 +99,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **What the field utilities still need from the room**: a stock of Ammo Crates; then the slot carries them too.
 - **The intro's last ties**: the files of `client/src/mission/scene/` that still ask for its steps, each held to a count
   (`CEILINGS` in `checks/intro.rs`). Move them out, one file to a pull request ([[Running the Checks]]).
+- **The throw drill and the vault practice have no way in** since the title lost their buttons
+  ([[The Title Has No Test Shortcuts]]). The rules' tests fly them. Taking them out of the rules and
+  the client is a change of its own ([[The Hollow Orbit's Parts]]).
 - **The website's Archive**: its early clips and stills are to be recorded again, in a new pack ([[The Website]]).
 
 ### Faults found and not mended

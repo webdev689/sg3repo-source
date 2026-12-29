@@ -46,11 +46,10 @@ function blank() {
 }
 
 const panels = [{ x: -7, z: -96 }];
-/** A new commander at `step`, with no commander screen up, but for `changes`. */
+/** A new commander at `step`, but for `changes`. */
 const asked = (step: string, changes: Partial<Asked> = {}): Asked => ({
   step,
   cleared: false,
-  choosing: false,
   panels,
   ...changes,
 });
@@ -101,7 +100,7 @@ test('the next build is timed from the end of the last, so a slow one leaves roo
   };
   warmUp(world, () => asked('title'));
   while (due.length) due.shift()?.();
-  assert.equal(ended, 5, 'and each is built');
+  assert.equal(ended, 4, 'and each is built');
 });
 
 /** The game as it asks who plays, with a count of what is built and a clock to wait on. */
@@ -117,26 +116,18 @@ function game(t: TestContext, first: Asked) {
   return { seen, built, wait };
 }
 
-test('a commander past the intro has the drills built, and the outside once the vault practice stays on offer', (t) => {
-  const { seen, built, wait } = game(t, asked('title', { cleared: true, choosing: true }));
+test('a commander past the intro, who sees none of it again, has nothing built', (t) => {
+  const { seen, wait } = game(t, asked('title', { cleared: true }));
   wait(20_000);
-  assert.equal(seen.count, 1, 'the drills alone, however long the commanders are looked at');
-  assert.ok(!built.includes('raum'));
-  seen.now = asked('title', { cleared: true });
-  wait(2000);
-  assert.ok(!built.includes('raum'), 'a player who starts at once is not held up for it');
-  wait(3000);
-  assert.ok(built.includes('raum'));
-  wait(20_000);
-  assert.equal(seen.count, 2, 'and none of the way in');
+  assert.equal(seen.count, 0);
 });
 
 test('choosing a new commander has the story built before it starts, whether a name is asked or not', (t) => {
-  const { seen, wait } = game(t, asked('title', { cleared: true, choosing: true }));
+  const { seen, wait } = game(t, asked('title', { cleared: true }));
   wait(2000);
-  seen.now = asked('title', { choosing: true });
+  seen.now = asked('title');
   wait(3500);
-  assert.equal(seen.count, 5, 'all four scenes of the story while its slot is looked at, wherever the crossing ends');
+  assert.equal(seen.count, 4, 'all four scenes of the story while its slot is looked at, wherever the crossing ends');
   // A signed-in account's name is known: the crossing ends at the story, and the form shows for a tick.
   seen.now = asked('crossing');
   wait(2420);
@@ -144,30 +135,30 @@ test('choosing a new commander has the story built before it starts, whether a n
   wait(20);
   seen.now = asked('survey');
   wait(20_000);
-  assert.equal(seen.count, 5, 'nothing twice');
+  assert.equal(seen.count, 4, 'nothing twice');
 });
 
 test('a new commander started at once has the outside built first, and what is left of the rest at the form', (t) => {
-  const { seen, built, wait } = game(t, asked('title', { cleared: true, choosing: true }));
+  const { seen, built, wait } = game(t, asked('title', { cleared: true }));
   wait(2000);
-  seen.now = asked('title', { choosing: true });
+  seen.now = asked('title');
   wait(440);
   assert.ok(built.includes('raum'), 'the longest to build is under way before the room is joined again');
   seen.now = asked('crossing');
   wait(2420);
-  assert.equal(seen.count, 2, 'the crossing is not held up');
+  assert.equal(seen.count, 1, 'the crossing is not held up');
   seen.now = asked('account');
   wait(4000);
-  assert.equal(seen.count, 5);
+  assert.equal(seen.count, 4);
 });
 
 test('back at the title from the campaign, a new commander chosen there has the story built too', (t) => {
-  const { seen, wait } = game(t, asked('title', { cleared: true, choosing: true }));
+  const { seen, wait } = game(t, asked('title', { cleared: true }));
   wait(2000);
   seen.now = asked('orbit', { cleared: true });
   wait(60_000);
-  assert.equal(seen.count, 1);
-  seen.now = asked('title', { choosing: true });
+  assert.equal(seen.count, 0);
+  seen.now = asked('title');
   wait(3500);
-  assert.equal(seen.count, 5);
+  assert.equal(seen.count, 4);
 });
