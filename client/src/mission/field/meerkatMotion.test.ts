@@ -10,6 +10,12 @@ import { move, type Axes } from './pantherRig.ts';
 // Draw through the mission entry with empty meshes in place of the art download. Each part keeps its identity.
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === './mastiffMetal.ts' && context.parentURL?.endsWith('/meerkatSleeve.ts')) {
+      // Supply only the texture in Node. The sleeve keeps its real geometry and recoil transform.
+      const source = JSON.stringify(next(specifier, context).url);
+      const code = `export * from ${source}; const texture = {}; export const mastiffSkin = () => texture;`;
+      return { url: 'data:text/javascript,' + encodeURIComponent(code), shortCircuit: true };
+    }
     if (specifier !== './motorPool.ts' && specifier !== '../vehicles/motorPool.ts') return next(specifier, context);
     const stub = 'export const motors={meerkat:new Proxy({}, {get:(rig,key)=>rig[key]??={}})}';
     return { url: 'data:text/javascript,' + encodeURIComponent(stub), shortCircuit: true };
