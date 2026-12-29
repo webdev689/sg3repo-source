@@ -1,6 +1,8 @@
 //! How a crew finds its way: the road for its hull says which way to go from anywhere, and a search of the ground about
 //! it finds the way round whatever has come to stand on that road since.
 
+pub(super) mod wheels;
+
 use super::pilot::standoff;
 use super::{Frame, Run, Vehicle, apart};
 use crate::land::Land;
@@ -18,8 +20,7 @@ const START: usize = ROW * ROW / 2;
 const BUDGET: usize = 200;
 /// How far apart a straight run is looked at, metres.
 const SPACING: f64 = 2.5;
-/// The least and the most of its way ahead that a crew steers for, metres.
-const NEAR: f64 = 5.;
+/// The most of its way ahead that a crew steers for, metres.
 const FAR: f64 = 12.;
 /// How much longer than the straight line a road is that goes some other way.
 const WINDS: f64 = 1.1;
@@ -163,14 +164,13 @@ impl Route<'_> {
             }
         }
         if best.0 == START {
-            return self.end;
+            return here;
         }
         let mut way: Vec<usize> =
             successors(Some(best.0), |&at| Some(through[at])).take_while(|&at| at != START).collect();
         way.reverse();
-        // Aim as far along it as there is a straight run over ground no worse than the way itself has. Wheels cannot
-        // turn onto anything nearer than their own lock allows: aimed there they go to and fro beside it.
-        let (mut aim, mut worst) = (point(way[0]), 1);
+        // Aim as far along it as there is a straight run over ground no worse than the way itself has.
+        let (mut aim, mut worst) = (here, 1);
         for at in way {
             let (to, far) = (point(at), apart(here, point(at)));
             worst = worst.max(clear[at].flatten().unwrap_or(1));
@@ -185,7 +185,7 @@ impl Route<'_> {
                         self.clear(on).is_some_and(|price| price <= worst)
                     })
             };
-            if far < NEAR || straight() {
+            if straight() {
                 aim = to;
             }
         }

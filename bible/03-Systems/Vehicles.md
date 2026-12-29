@@ -6,6 +6,10 @@ code:
   - crates/mission/src/fire.rs
   - crates/mission/src/vehicle/balance_tests.rs
   - crates/mission/src/vehicle/drive.rs
+  - crates/mission/src/vehicle/leaves.rs
+  - crates/mission/src/conquest/armour/pilot.rs
+  - crates/mission/src/conquest/armour/route.rs
+  - crates/mission/src/conquest/armour/route/wheels.rs
   - crates/mission/src/vehicle/road.rs
   - crates/mission/src/vehicle/turret.rs
   - crates/mission/src/vehicle/gunner.rs
@@ -42,6 +46,10 @@ drives are in [[Called Vehicles]].
   `Controls`, so a player at the wheel needs no second model.
 - **A road** is a sum of a few waves (`road.rs`), so any place on it costs a few sines and both languages lay the same
   one. A driver keeps to it with `Road::follow`.
+- **On open ground**, an army crew in [[Conquest]] and a relief crew in [[Operations]] prefer a landing
+  with a road their hull fits. The Panther plans forward and reverse arcs from its current heading
+  ([[Adaptive Navigation]]). Its driver brakes for a corner or a change of direction. A fresh obstruction
+  inside stopping distance interrupts the plan. The Meerkat can pivot and the Mastiff can step sideways.
 - **A pursuit** (`pursuit.rs`) is a fight from the turret of a vehicle someone else drives. The mission's script says
   who joins (`join_chase`), who is called down (`call_down`) and when it ends. `raider.rs` drives and fights those who
   do.
@@ -97,7 +105,6 @@ drives are in [[Called Vehicles]].
 
 - The Autocannon and the Launcher types of the Meerkat only come when they are called ([[Called Vehicles]]).
 - Recruits cannot fall, and nobody rides beside the gunner of one that was not called down.
-- Only an army's crew in [[Conquest]] and a relief crew in [[Operations]] find their own way over open ground, by roads
-  worked out for their hull's width ([[Adaptive Navigation]]). Neither plans for how wide the Panther turns: in the
-  tightest lanes it still goes to and fro.
+- A hull road is a guide. A severed crossing or a bend too tight even with reversing can still stop a crew.
+  The Panther checks a limited distance ahead. Steering lag, damage and loose ground can change the actual turn.
 - How the Repair Tool goes on a mission's vehicle with a real pad or on a real phone, no one has said.
