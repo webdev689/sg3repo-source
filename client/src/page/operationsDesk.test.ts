@@ -5,6 +5,7 @@ import { marketKey } from '../../../shared/crew/market.ts';
 import { marketDesk } from '../../../shared/crew/marketDesk.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { OperationsMenu } from '../platform/operations.ts';
+import { LEVEL_ALLOY } from '../platform/vesselModules.ts';
 import type { Menus } from './menu.ts';
 import { BUY_MS, OperationsDesk } from './operationsDesk.ts';
 
@@ -145,7 +146,7 @@ test('a purchase the game never answers is said, and what cannot be bought is ne
   lost.desk.update({ ...MENU, modules: 1, bank: { ...MENU.bank, alloy: 10 } });
   assert.match(String(lost.part('opDetail')['innerHTML']), /Fitted/, 'and an answer that comes late is still shown');
   assert.equal(lost.said(), 'Bays I is fitted.', 'and said');
-  const poor = open({ ...MENU, bank: { ...MENU.bank, alloy: 59 } });
+  const poor = open({ ...MENU, bank: { ...MENU.bank, alloy: LEVEL_ALLOY[0] - 1 } });
   poor.desk.turn(-1);
   poor.hold(0, BUY_MS * 2);
   assert.deepEqual(poor.asked(), []);
