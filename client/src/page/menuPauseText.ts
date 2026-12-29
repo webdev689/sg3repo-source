@@ -157,7 +157,7 @@ function pauseControls(run: Paused): string {
   } else {
     move.push(['Jump / Climb', 'Space', 'LB', 'Jump / Climb'], ['Crouch / Slide', 'C', 'R3', 'Low / Slide']);
     if (boost) move.push(['Boost pack', 'Space in air', 'LB in air', 'Boost in air']);
-    move.push(['Interact', 'E', 'A', 'Use']);
+    move.push(['Interact', 'E', 'A', 'Use'], ['Vehicle camera', 'V', 'D-pad right', 'View']);
     group('Movement', move);
     group('Navigation', [
       codex,

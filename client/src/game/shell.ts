@@ -60,6 +60,7 @@ export class Shell {
   /** What the card of a mission's end says while it is open, but for its clock. */
   private ended = '';
   padMode = false;
+  vehicleThirdPerson = false;
   readonly wrist = new Wrist();
   readonly quick = new QuickCall();
   readonly orders = new SquadCall();

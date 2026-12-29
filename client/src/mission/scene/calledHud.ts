@@ -202,6 +202,8 @@ function advice(car: Car, ride: Seat): Parameters<typeof hint> | undefined {
   if (wheel && roam.service > 0) return ['Repairing', { progress: roam.service }];
   if (wheel && pace < 0.25 && roam.sides.some((bent) => bent > 0.02)) return [mends];
   const out = `Hold ${key('E', 'Y', 'OUT')}   Get out`;
+  if (!touchMode && run.t - since.at >= WORDS && run.t - since.at < WORDS + 3)
+    return [`${padMode ? 'D-pad →' : 'V'}   Camera     ${out}`];
   if (car.frame === 'mastiff' && run.t - since.at < WORDS) {
     const first =
       run.t - since.at < WORDS / 2
