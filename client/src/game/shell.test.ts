@@ -9,14 +9,13 @@ import { controls, hear } from './controls.ts';
 import type { FieldRun } from './menuState.ts';
 import { fileOf, key, LOOK, padOf, painted, pointer, PREFS, runAt, scene, shellAt, VIEW } from './shellForTests.ts';
 
-test('a scene cues the score, sets the skip button, the practice keys and the canvas, and opens its menu', () => {
+test('a scene cues the score, sets the skip button and the canvas, and opens its menu', () => {
   const { shell, said, score, asked, clear } = shellAt('crossing');
   clear();
   shell.stepped(runAt('title'), [scene('title', 'title')]);
   assert.deepEqual(score, [{ kind: 'cue', name: 'title' }]);
   assert.deepEqual(said, [
     { kind: 'skip', label: null },
-    { kind: 'practice', shown: true, pad: false },
     { kind: 'playing', where: 'title' },
   ]);
   assert.deepEqual(asked, ['film true']);
@@ -126,27 +125,16 @@ test('Meta coming up lets every key go, as macOS sends no keyup for a key let go
   assert.deepEqual([controls(shell, null).x, controls(shell, null).z], [0, 0]);
 });
 
-test("the title's keys: Enter opens the commander screen, V and B the practices, Escape nothing", () => {
-  const { shell, score, asked, said, clear } = shellAt('title');
+test("the title's keys: Enter opens the commander screen, and Escape, V and B do nothing", () => {
+  const { shell, score, asked, clear } = shellAt('title');
   clear();
   hear(shell, [key('Escape'), key('Enter')], VIEW);
   assert.equal(shell.route, 'commanders');
   assert.deepEqual(shell.take(), {}, 'nothing begins until a commander is chosen');
   assert.deepEqual(score, [{ kind: 'volume', level: 0.78 }]);
   shell.toTitle();
-  hear(shell, [key('v')], VIEW);
-  assert.deepEqual(shell.take(), { acts: ['practiceVault'] });
-  assert.deepEqual(asked, ['film false']);
-  clear();
-  hear(shell, [key('b')], VIEW);
-  assert.deepEqual(shell.take(), { acts: ['throwDrill'] });
-  assert.deepEqual(asked, ['film false', 'arms 2']);
-  assert.deepEqual(said, [
-    {
-      kind: 'announce',
-      text: 'Throw drill. Hold Q and press 1 to call the Gatling. G throws a frag grenade.',
-    },
-  ]);
+  hear(shell, [key('v'), key('b')], VIEW);
+  assert.deepEqual([shell.take(), shell.route, asked], [{}, '', []]);
   hear(shell, [pointer('down', 'touch', 300, 200)], VIEW);
   assert.equal(shell.route, 'commanders', 'a press on the title starts it');
 });
