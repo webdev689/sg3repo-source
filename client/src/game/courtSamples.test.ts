@@ -211,18 +211,30 @@ if (stage)
       const mark = (await blob.text()) === artAt('pause/glyphs');
       return { width: mark ? 512 : 41 * 192, height: mark ? 320 : 192, close() {} };
     }) as unknown as typeof createImageBitmap;
+    let profiles = 0;
     globalThis.OffscreenCanvas = class {
+      readonly canvas = this;
+      readonly width = 128;
+      readonly height = 56;
       readonly getContext = (kind: string) => {
         assert.equal(kind, '2d');
         return this;
       };
       drawImage() {}
+      clearRect() {}
+      getImageData(_left: number, _top: number, width: number, height: number) {
+        assert.deepEqual([width, height], [128, 56]);
+        profiles++;
+        return { data: new Uint8ClampedArray(width * height * 4) };
+      }
     } as unknown as typeof OffscreenCanvas;
     for (const pledge of factions) {
       const frames = new Set<string>();
       for (let day = 0; day < 15; day++) {
         const art = await courtSamples(day * marketDay, pledge);
         assert.equal(decoded.length, 2);
+        assert.equal(profiles, 2, 'only the two issued weapon profiles go through the palette');
+        profiles = 0;
         for (const { item, picture } of art.rack.slice(0, 2)) {
           assert.ok(item.kind === 'weapon' && picture);
           assert.equal(item.id, pledge);

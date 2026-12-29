@@ -58,6 +58,25 @@ each colour channel. Inventory art and the soldier's weapon use the same light d
 Run `node check/shading.cjs` for material response, contacts, glass and dynamic lighting. After changing
 baked light, rebuild the guns, inventory, attachment portraits and field models before exporting.
 
+## Reload lighting
+
+After the ready bake, run these from the gun kit. Give the first command the ready atlas before installing the
+result. It reads the same model cameras at 384 × 232 and writes one compressed lighting film per weapon.
+
+```sh
+node reloadArt.cjs out/coded-guns/firearms.json out/fine.json out/relief.json
+node check/reloadArt.cjs out/fine.json
+```
+
+The third file can be reused with `node reloadArt.cjs out/coded-guns/firearms.json out/fine.json --merge out/relief.json`
+while the kit and native poses remain unchanged. Package the checked result as `firearms.json`. Keep older
+atlases playable through the material fallback. The optional film adds no hands, outlines or sights. The
+worker uses the rig transforms and registered receiver edges for both paths. Ordinary bevels stay on
+their material ramps. Only broad reflected bands pick up the colour of the emitter.
+
+Heavy ordnance uses the separate indexed sheet. `ordnanceReload.ts` picks held poses at integer offsets,
+separates the hand and load and registers the live counter to the moving drum.
+
 ## Furrow
 
 Furrow opens on the automatic frame with the open irons. The second frame fires three shots per burst.
@@ -175,6 +194,20 @@ absent from the first-person bake. To refresh these three profiles and their par
   share a camera scale so their sizes remain comparable. The laser's mounting catch is visible in side profile.
 - `page/guns/` holds generated programs, including the interactive paint layers and inventory buttons.
 
+## Receiver reflections
+
+The marks in `reflectionTracks.cjs` locate the two ends of a highlight in the ready camera of each gun.
+After changing a receiver, pose, wrist arc or reload clock, check the marks and regenerate the tracks
+from the matching staged atlas. From the repository root, with `STAGE` set to the staged game, run
+
+```sh
+node tools/guns/reflectionTracks.cjs "$STAGE/derived/armory/firearms.json" > client/src/mission/arms/reflectionTracks.ts
+STARGRIM_REFERENCE="$STAGE" node --test client/src/mission/arms/{receiverLight,gunPack}.test.ts
+```
+
+The client prepares reflections once per distinct exposure on equip. Check the glint through the
+reload and pistol recoil. Aim uses the receiver under the sight with the original sight alignment.
+
 ## Third-person sprites
 
 Run these from `tools/guns`. Set `ARMORY` to the original Armory R5 HTML listed under `armory` in
@@ -187,7 +220,11 @@ python3 -B field/actors.py "$ARMORY" --check
 python3 -B field/actors.py "$ARMORY" --output out/field/actors.bin
 ```
 
-Rebuild after model or fitting changes. The field build samples the inventory layers from six directions.
+Rebuild after model, fitting or material changes. Use Node 24 or a Node release with TypeScript stripping
+enabled for the shared `client/src/platform/weaponEnamel.ts` palette. Run `node --test field/build.test.cjs`
+to check the colour mapping without a bake. The field build samples the inventory layers from six directions.
+Colour the steel, painted metal and grip here while the material IDs are available. The packed actor can
+use one colour for the weapon, arm and effects. A palette change requires a fresh `actors.bin` in the pack.
 The R5 pass uses the existing garments, joint tracks, muzzle lights and pose clocks. Reloads use the
 weapon's held frames. A detached magazine follows the support hand. Add `--samples` to the check for
 base64 RGBA previews in the JSON report. The check covers every loadout of each gun and eight directions for each of
@@ -238,7 +275,8 @@ python3 -B ../stargrim/pack_guns.py out/coded-guns "$PACK"
 - `readyArt.cjs` adds lossless body tiles below the native sheet and checks every original RGBA byte on decode.
   `gun.ready` maps each native body tile to its painted counterpart. The worker copies those tiles once at equip.
   Test the staged pack with `client/src/mission/arms/gunPack.test.ts` and `STARGRIM_REFERENCE` set to the stage.
-- A glass sight or projected handgun mark has a layer of its own, `optic`, so it keeps its finish under any skin.
+- Bake the `optic` layer separately. Keep the original metal keys on the housing so the equipped finish
+  follows the frame and mount. Preserve glass, reflections, illuminated inserts and projected marks.
 - `mission.py` needs Pillow. The bank takes about 40 minutes. R4 was drawn on Ubuntu 24.04 with `MESA=1`,
   Node 22.24.0, Pillow 13.0.0 and Playwright 1.63.0.
 - `pack_guns.py` makes the same zip of the same files and prints its rows for `tools/stargrim/packs.tsv` and

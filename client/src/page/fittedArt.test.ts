@@ -7,6 +7,8 @@ import type { ArmoryChoice, Foundry } from '../../../shared/armory.ts';
 import type { MarketWeapon } from '../../../shared/crew/marketWeapon.ts';
 import { fittedGun } from '../../../shared/crew/weaponKit.ts';
 import { ART } from '../platform/art.ts';
+import { skinned } from '../platform/armory.ts';
+import { metalColour } from '../platform/weaponEnamel.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { fittedArt, mountedPicture, partIcon } from './fittedArt.ts';
 
@@ -18,6 +20,81 @@ function catalog(fits: Record<string, string>, sheet?: string) {
   } as unknown as Catalog;
 }
 const arm: ArmoryChoice = { foundry: 'Crimson', variant: 0, sight: 1, under: 'grip', feed: 'light', tuning: {} };
+test('visible profiles cache metal by source and finish without staining the glass', async (context) => {
+  const { document, createImageBitmap, OffscreenCanvas } = globalThis;
+  context.after(() => {
+    Object.assign(globalThis, { document, createImageBitmap, OffscreenCanvas });
+  });
+  const decoded: string[] = [];
+  const colors: number[][] = [];
+  const shown = new Map<string, string>();
+  let closed = 0;
+  const bitmap = () => ({
+    width: 128,
+    height: 56,
+    close() {
+      closed++;
+    },
+  });
+  globalThis.createImageBitmap = ((blob: Blob) => {
+    decoded.push(blob.type);
+    return Promise.resolve(bitmap());
+  }) as unknown as typeof createImageBitmap;
+  const steel = 0xff46352a;
+  const glass = [0xff6f4551, 0x806f4551, 0xff72c409, 0];
+  globalThis.OffscreenCanvas = class {
+    readonly canvas = this;
+    readonly width = 128;
+    readonly height = 56;
+    readonly getContext = () => this;
+    clearRect() {}
+    drawImage() {}
+    getImageData() {
+      return { data: new Uint32Array([steel, ...glass]) };
+    }
+    putImageData(frame: ImageData) {
+      colors.push([...new Uint32Array(frame.data.buffer)]);
+    }
+    transferToImageBitmap = bitmap;
+  } as unknown as typeof OffscreenCanvas;
+  globalThis.document = {
+    documentElement: { style: { setProperty: (key: string, value: string) => shown.set(key, value) } },
+    createElement: () => ({
+      getContext: () => ({ drawImage() {} }),
+      toDataURL: () => 'data:image/png;base64,dGVzdA==',
+    }),
+  } as unknown as Document;
+  const book = catalog({ 'Claret/112': 'YQ==', 'Claret/110': 'Yg==', 'Claret/grip': 'Yw==' }, 'ZA==');
+  const fitted = mountedPicture(book, 'Claret', arm);
+  const stock = mountedPicture(book, 'Claret', { foundry: 'Crimson', variant: 0, sight: 1 });
+  const skins = ['dusk', 'glacier', 'solar'] as const;
+  const finished = skins.map((skin) => mountedPicture(book, 'Claret', { ...arm, skin }));
+  const pictures = [fitted, stock, ...finished];
+  assert.equal(new Set(pictures).size, pictures.length);
+  assert.equal(mountedPicture(book, 'Claret', { ...arm, skin: 'solar' }), finished[2]);
+  const weapon = {
+    skin: 'solar',
+    attachments: { sight: { item: 'dot' }, under: { item: 'grip' }, mag: { item: 'light' } },
+  } as MarketWeapon;
+  const panel = fittedArt(book, 'Crimson', 0, weapon);
+  assert.ok(panel.includes(finished[2]!));
+  assert.doesNotMatch(panel, /;filter:/);
+  assert.equal(mountedPicture(book, 'Claret', arm), fitted);
+  assert.match(partIcon(book, 'Claret', 'grip', 1), /base64,Yw==/);
+  await new Promise(setImmediate);
+  assert.deepEqual(decoded, ['image/png', 'image/webp', ...skins.map(() => 'image/png')]);
+  const enamel = metalColour(steel);
+  assert.deepEqual(
+    colors,
+    [enamel, enamel, ...skins.map((skin) => skinned(enamel, skin) >>> 0)].map((c) => [c, ...glass]),
+  );
+  for (const profile of pictures) {
+    const key = /^var\((--[^,]+),url\(data:/.exec(profile)![1]!;
+    assert.equal(shown.get(key), 'url(data:image/png;base64,dGVzdA==)');
+  }
+  assert.equal(closed, 2 * pictures.length);
+});
+
 test('exact orthographic renders take precedence over layers and the R5 sheet', () => {
   const book = catalog({ 'Claret/112': 'exact', 'Claret/110': 'mounts' }, 'sheet');
   assert.equal(mountedPicture(book, 'Claret', arm), 'url(data:image/png;base64,exact)');

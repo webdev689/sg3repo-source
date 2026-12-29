@@ -8,6 +8,7 @@ import type { Foundry } from '../platform/armory.ts';
 import type { MarketSignal } from '../platform/envoys.ts';
 import { itemCell, itemColumns, itemSide } from '../platform/loot.ts';
 import { canvas } from '../platform/portrait/pen.ts';
+import { enamelPicture } from '../platform/weaponEnamel.ts';
 import type { HomeFrame } from './homeInput.ts';
 import { marketStock } from './marketStock.ts';
 
@@ -41,8 +42,9 @@ async function gun(book: Pictures, maker: Foundry, variant: number) {
   const data = png || book.icons[model]?.[0];
   if (!data) return null;
   const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
-  const sheet = await createImageBitmap(new Blob([bytes], { type: png ? 'image/png' : 'image/webp' }));
+  let sheet = await createImageBitmap(new Blob([bytes], { type: png ? 'image/png' : 'image/webp' }));
   try {
+    sheet = enamelPicture(sheet);
     return cut(sheet, 0, 0, sheet.width, sheet.height);
   } finally {
     sheet.close();

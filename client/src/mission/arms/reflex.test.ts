@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ArmoryState } from '../../platform/armory.ts';
-import { loadFirearms, selectView } from './firearmAtlas.ts';
+import { active, loadFirearms, selectView } from './firearmAtlas.ts';
 import { drawFirearm } from './firearms.ts';
 import type { SightOptions } from './sights.ts';
 
@@ -22,14 +22,14 @@ function fixture(turns: boolean, sights: number[]) {
     icon64: '',
     ms: [140],
     total: 140,
-    optic: turns || i ? layer(i + 2) : undefined,
+    optic: turns || i ? { ...layer(i + 2), aim: [i + 6, 74, 32] } : undefined,
     hands: [layer(1)],
     kick: [pair, pair],
     bursts: [[[null]], [[null]]],
     reload: [load, load],
   }));
-  // Narrow tiles isolate sight selection from edge refinement. There is no dot to sample.
-  return { sheet: '', at: Array.from({ length: 6 }, (_, i) => [i, 0, 2, 76]), views };
+  // Only the aimed fittings have a full window. Held tiles stay narrow to isolate selection.
+  return { sheet: '', at: Array.from({ length: 10 }, (_, i) => [i, 0, i < 6 ? 2 : 44, 76]), views };
 }
 
 test('the live ADS sight follows recoil and replaces the embedded optic only while aimed', async (t) => {
@@ -41,6 +41,9 @@ test('the live ADS sight follows recoil and replaces the embedded optic only whi
       if (from === sheet) layers.push(x);
     },
     createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    getImageData: (_x: number, _y: number, w: number, h: number) => ({
+      data: new Uint8ClampedArray(w * h * 4).fill(22),
+    }),
     putImageData() {},
     clearRect() {},
   };
@@ -62,6 +65,7 @@ test('the live ADS sight follows recoil and replaces the embedded optic only whi
     scales: number[] = [],
     lines: number[][] = [];
   const colours: string[] = [];
+  const painted: unknown[] = [];
   const ctx = {
     save() {},
     restore() {},
@@ -69,7 +73,9 @@ test('the live ADS sight follows recoil and replaces the embedded optic only whi
       scales.push(x);
     },
     translate() {},
-    drawImage() {},
+    drawImage(from: unknown) {
+      painted.push(from);
+    },
     transform(...matrix: number[]) {
       transforms.push(matrix);
     },
@@ -97,7 +103,14 @@ test('the live ADS sight follows recoil and replaces the embedded optic only whi
     selectView(weapon, 0);
     await new Promise((resolve) => setImmediate(resolve));
     function draw(sight: number, action = 'idle', aim = 1, steady = false, options?: SightOptions) {
-      transforms.length = radii.length = scales.length = colours.length = lines.length = layers.length = 0;
+      painted.length =
+        transforms.length =
+        radii.length =
+        scales.length =
+        colours.length =
+        lines.length =
+        layers.length =
+          0;
       const armory: ArmoryState = {
         weapon,
         foundry,
@@ -128,12 +141,18 @@ test('the live ADS sight follows recoil and replaces the embedded optic only whi
       assert.equal(transforms.length, 1);
       assert.deepEqual(transforms[0]!.slice(4), home);
       assert.ok(colours.length > 0);
-      if (sight === 1)
+      if (sight) {
+        const v = selectView(weapon, weapon === 'Rouge' ? [0, 3, 1, 2][sight]! : sight)!;
+        const plate = active!.optics.get(v)!;
+        assert.ok(plate);
+        assert.deepEqual(painted.slice(-2), [plate.frame, plate.glass]);
+        assert.deepEqual([plate.x, plate.y], [-22, turns ? -30 : -22]);
+        assert.ok(colours.includes('#fffce7'), 'illuminated core');
         assert.ok(
-          lines.some(([x, y]) => x === -4 && y === 0),
-          'three-post reflex',
+          lines.some(([x, y]) => x === -0.32 && y === -0.32),
+          'core sits on the aim ray',
         );
-      if (sight === 3) assert.ok(radii.includes(44), 'sniper glass follows the zoom aperture');
+      }
       draw(sight, 'fire');
       const [a, b, , , x, y] = transforms[0]!;
       if (turns) assert.ok(a! > 1 && b! < 0 && x! < 96 && y! < 62, 'handgun tilts with the slide');

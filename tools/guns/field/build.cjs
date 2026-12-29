@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
+const { metalColour } = require('../../../client/src/platform/weaponEnamel.ts');
 const mesa = require('../kit/mesa.cjs');
 const { partsOf } = require('../inventory.cjs');
 const root = path.resolve(__dirname, '..');
@@ -142,6 +143,12 @@ function relief(points, pistol) {
     return !polymer && t >= 5 && t < 9 ? t + 1 : t;
   };
 }
+// Apply the shared finish while each sample still has a material. The actor
+// palette later merges identical colours from the gun, gloves and effects.
+function fieldColour(k, [r, g, b]) {
+  const pixel = (255 << 24) | (b << 16) | (g << 8) | r;
+  return k === 0 || k === 1 || k === 4 ? metalColour(pixel) | 0 : pixel;
+}
 async function model(id) {
   const { gun, parts, rows } = partsOf(id);
   const coat = skinned(0, 0, maker(id));
@@ -168,9 +175,9 @@ async function model(id) {
               ? Math.min(11, t + 1)
               : t
         : t;
-      const [r, g, b] = dye.shade(k, lit(p, k, tone), p, 0, 0, 0);
+      const colour = fieldColour(k, dye.shade(k, lit(p, k, tone), p, 0, 0, 0));
       const [across, up, forward] = p.map((v, i) => Math.round((v + mount[i]) * 1000));
-      data.push(forward, -up, -across, (255 << 24) | (b << 16) | (g << 8) | r);
+      data.push(forward, -up, -across, colour);
     }
     layers[name] = data;
   }
@@ -247,7 +254,9 @@ async function build() {
   }
   fs.writeFileSync(path.join(dest, 'models.json'), JSON.stringify(models));
 }
-build().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+module.exports = { fieldColour };
+if (require.main === module)
+  build().catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  });

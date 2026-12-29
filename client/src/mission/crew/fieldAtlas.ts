@@ -1,6 +1,7 @@
 // The data-only combat bake has one independently indexed chunk per native gun.
 // Facing, gait and action time remain separate axes, including during recoil.
-import type { WeaponSkin } from '../../../../shared/armory.ts';
+import { FOUNDRY_MODELS, type WeaponSkin } from '../../../../shared/armory.ts';
+import { metalColour, metalKeys } from '../../platform/weaponEnamel.ts';
 import type { Gun } from '../run.ts';
 import type { Ramp } from './look.ts';
 import { combatWords, garment, type Dressing } from './outfit.ts';
@@ -67,6 +68,7 @@ interface Chunk<Action extends string> {
   frames: Uint32Array;
   rows: Uint16Array;
   palette: Uint32Array;
+  coatings: Coatings | undefined;
   joints: Int16Array;
 }
 
@@ -110,7 +112,7 @@ function open<Key extends string, Action extends string>(
     offset += palette.byteLength;
     const joints = new Int16Array(data, offset, count * combatWords);
     offset += joints.byteLength;
-    chunks[gun] = { clips, frames, rows, palette, joints };
+    chunks[gun] = { clips, frames, rows, palette, joints, coatings: finishes.get(gun.split('/')[0]!) };
   }
   if (offset !== data.byteLength) throw Error('Unexpected combat atlas size');
   return chunks;
@@ -132,21 +134,25 @@ export function tone(hex: string) {
   return 0xff000000 | ((rgb & 255) << 16) | (rgb & 65280) | (rgb >> 16);
 }
 
-// Match the receiver finishes without tinting the soldier. The bake has separate tags for
-// skin, clothing and head pixels. Keep transparent smoke and bright muzzle flashes intact.
-const finishes = {
-  dusk: [1.08, 0.73, 1.37],
-  glacier: [0.7, 1.31, 1.58],
-  solar: [1.55, 0.93, 0.49],
-} as const;
-function enamel(pixel: number, finish: WeaponSkin) {
-  if (pixel >>> 24 !== 255) return pixel;
-  const light = (3 * (pixel & 255) + 6 * ((pixel >>> 8) & 255) + ((pixel >>> 16) & 255)) / 10;
-  if (light > 218) return pixel;
-  const [red, green, blue] = finishes[finish];
-  return (
-    0xff000000 | Math.min(255, light * red) | (Math.min(255, light * green) << 8) | (Math.min(255, light * blue) << 16)
-  );
+// Untagged actor texels include the gun, glass, flash, boots and shadows.
+// Only the fitted model's three metal ramps are eligible. Other foundries'
+// swatches can coincide with those shadows. The staged bank has native
+// colours, while regenerated solids already carry the display palette.
+type Coatings = Map<WeaponSkin | undefined, Map<number, number>>;
+const finishes = new Map<string, Coatings>();
+for (const [maker, foundry] of (['Dorset', 'Crimson', 'Jovian', 'Saturnian'] as const).entries()) {
+  const keys = [0, 1, 2].flatMap((k) => metalKeys(maker * 3 + k));
+  const coatings: Coatings = new Map();
+  for (const finish of [undefined, 'dusk', 'glacier', 'solar'] as const) {
+    const colours = new Map<number, number>();
+    for (const key of keys) {
+      const colour = metalColour(key, finish);
+      colours.set(key, colour);
+      colours.set(metalColour(key), colour);
+    }
+    coatings.set(finish, colours);
+  }
+  for (const model of FOUNDRY_MODELS[foundry]) finishes.set(model, coatings);
 }
 
 /** Read a decompressed field.bin without fetching assets or creating canvases. */
@@ -195,7 +201,8 @@ export function combatBank<Key extends string, Action extends string>(
     },
     cell(gun, action, dir, step, index, head, skin, visibleHead, dress, finish) {
       visibleHead?.fill(0);
-      const { frames, rows, palette, joints } = chunks[gun];
+      const { frames, rows, palette, joints, coatings } = chunks[gun];
+      const paint = coatings?.get(finish);
       let at = frame(gun, action, dir, step, index);
       const pose = (at / 81) * combatWords;
       // The heavy bank keeps the other end of the barrel in the high word of this same exposure.
@@ -227,7 +234,7 @@ export function combatBank<Key extends string, Action extends string>(
           else if (cloth) pixels[dst] = fx;
           else if (palette[pos]) {
             const pixel = palette[pos];
-            pixels[dst] = finish && !tag ? enamel(pixel, finish) : pixel;
+            pixels[dst] = paint && !tag && !fx ? (paint.get(pixel) ?? pixel) : pixel;
           }
           dst++;
         }

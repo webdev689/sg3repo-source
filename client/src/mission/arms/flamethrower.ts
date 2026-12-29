@@ -1,5 +1,6 @@
 // The Flamethrower in the hands: its fuel behind two glasses, the needle that says what is left, the pilot light, the
 // fire that licks round the nozzle and the metal glowing after a long burn.
+import { layWeapon } from './ordnanceReload.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { type Board, DARK, FIRE, type Look, MADE, noise, type OrdnanceArt, type Rgb, upright } from './ordnanceArt.ts';
 import { type Gauges, OFF, type Stand } from './ordnanceHeld.ts';
@@ -80,7 +81,7 @@ export function drawTorch(board: Board, art: OrdnanceArt, at: Stand, s: WeaponSt
         board.dot(mx - 2 + sin(f * 5 + j) * 2.4 * f, my - rim + 2 - f * 15, [104 - f * 50, 96 - f * 46, 94 - f * 40]);
     }
   pilotLight(board, port.pilot![0] + dx, port.pilot![1] + dy, pilot, burning);
-  board.lay(art, at.cels[at.view]!, dx, dy, look);
+  layWeapon(board, art, at, look);
 
   // The needle trembles while it feeds, and shakes once it is in the red.
   const low = needle < 0.2 && feeds;
@@ -89,7 +90,7 @@ export function drawTorch(board: Board, art: OrdnanceArt, at: Stand, s: WeaponSt
   for (let r = 0; r <= 4; r += 0.5)
     board.dot(cx + cos(turn) * r, cy + sin(turn) * r, low ? [214, 40, 20] : [150, 30, 20]);
   board.dot(cx, cy, [48, 34, 26]);
-  if (reload !== undefined) vapour(board, reload - OFF, port.seat![0], port.seat![1]);
+  if (reload !== undefined) vapour(board, reload - OFF, port.seat![0] + dx, port.seat![1] + dy);
 }
 
 /** Licks curl out round the lip, longest on the side the jet leaves by, which is toward the sight. */

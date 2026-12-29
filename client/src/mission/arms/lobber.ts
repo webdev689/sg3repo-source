@@ -1,5 +1,6 @@
 // The Lobber in the hands: a drum whose chambers show which rounds are left and whose hub counts them, a glass that
 // says how far off a shot would land, and the ladder that shows where.
+import { layWeapon } from './ordnanceReload.ts';
 import type { WeaponState } from './guns.ts';
 import {
   type Board,
@@ -37,7 +38,7 @@ const DIAL: Rgb = [13, 27, 31];
 const HINGE = 79;
 
 export function drawDrum(board: Board, art: OrdnanceArt, at: Stand, s: WeaponState, { heat }: Gauges): void {
-  const { cels, view, port, aimed, dx, dy, since, reload, fresh } = at;
+  const { cels, port, aimed, dx, dy, since, reload, fresh } = at;
   const left = fresh ? DRUM : (s.ammo ?? 0);
   const spent = DRUM - left;
   // The drum turns a sixth after a shot: `i` sixths of that so far. Then every chamber is one further on.
@@ -67,7 +68,7 @@ export function drawDrum(board: Board, art: OrdnanceArt, at: Stand, s: WeaponSta
   // The flash and its smoke leave the far side of the muzzle, so they are drawn first and the metal covers their root.
   const [mx, my] = [port.mouth[0] + dx, port.mouth[1] + dy];
   if (reload === undefined) report(board, [mx, my], atan2(54 - my, 96 - mx), port.rim, since, spent, !!s.steady);
-  board.lay(art, cels[view]!, dx, dy, look);
+  layWeapon(board, art, at, look);
   if (reload !== undefined) return;
   if (i && i < 6 && !aimed && !s.steady) board.lay(art, cels['turn' + i]!, dx, dy, look);
 

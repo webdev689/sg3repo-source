@@ -17,7 +17,7 @@ import {
   utilityOf,
 } from '../../../shared/crew/supplies.ts';
 import { toldOf } from '../../../shared/rooms/rally.ts';
-import { skinFilter, weaponClass } from '../platform/armory.ts';
+import { weaponClass } from '../platform/armory.ts';
 import type { BriefingMenu, Goer, MissionKind } from '../platform/briefing.ts';
 import type { Perk } from '../../../shared/war/perks.ts';
 import { difficulties, revives } from '../platform/difficulty.ts';
@@ -107,12 +107,11 @@ function weapon(fit: ArmoryChoice | undefined, { gun }: BriefingMenu, book: Cata
     made = FOUNDRY_MODELS[foundry][variant >> 1]!,
     shown = book ? mountedPicture(book, made, fit) : 'none',
     family = classes[weaponClass(variant)]!,
-    cadence = archetypeName(fit.archetype ?? archetypeOf(variant)),
-    tint = fit.skin ? ';filter:' + skinFilter(fit.skin) : '';
+    cadence = archetypeName(fit.archetype ?? archetypeOf(variant));
   return [
     made,
     fit.tuning ? family + ' · ' + cadence : family,
-    `<i class="brGun brFitted" style="background-image:${shown}${tint}"></i>`,
+    `<i class="brGun brFitted" style="background-image:${shown}"></i>`,
   ] as const;
 }
 

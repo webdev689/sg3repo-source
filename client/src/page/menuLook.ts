@@ -1,8 +1,8 @@
 // How The Hollow Orbit's menus look, as ChatGPT built them (`src/style.css` and the menus' part of `src/shell.html`):
 // its stage and shared type roles. Its three faces and the weapon icons come from the art, in place
 // of the copies the reference wrote into its style. The stage holds the game's canvas, which draws ChatGPT's `#screen`
-// and `#bridge` and takes the player's input, and ChatGPT's `#overlay` over it, which the browser stacks and smooths as
-// it did ChatGPT's, so the game never copies it. On a screen wider than tall the stage fills it in place of ChatGPT's
+// and `#bridge` and takes the player's input, and ChatGPT's `#overlay` over it, which the browser composites
+// without a screen copy. On a screen wider than tall the stage fills it in place of ChatGPT's
 // 16∶9 box, its menus sized as that box sized them.
 import { TAB_COUNT } from './menuKeys.ts';
 import { turnPages } from './pageMotion.ts';
@@ -40,6 +40,7 @@ body{display:grid;place-items:center;font-family:var(--label)}
 #stage>canvas,#loading,#panel{position:absolute;inset:0;width:100%;height:100%}
 #screen,#bridge{image-rendering:pixelated}
 #overlay{outline:none;touch-action:none}
+#stage:has(#panel[hidden])>#overlay{image-rendering:pixelated}
 #panel{display:flex;align-items:center;justify-content:flex-end;font-size:1.39cqw;font-family:var(--label);overscroll-behavior:contain}
 #panel.field{background:linear-gradient(90deg,transparent 43%,#030a138a 56.25%)}
 #panel.center{justify-content:center;background:#030811b8}

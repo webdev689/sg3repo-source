@@ -5,13 +5,19 @@ function sight(key, eyeZ, paneZ, width, draw) {
   const file = 'kit/parts/saturnian/' + key + '.glsl',
     eye = [0, 0.064, eyeZ],
     depth = paneZ - eyeZ;
-  const ready = ({ G, K, S }, { LENS, TRIM }) => {
+  const ready = ({ G, K, S }, { LENS, TRIM, STEEL }) => {
     for (let i = 0; i < G.length; i++) {
       if (K[i] === TRIM) S[i] = Math.max(4, S[i]);
       if (K[i] !== LENS || !G[i]) continue;
       const [x, y] = G[i],
         reflection = (x - 0.72 * (y - eye[1])) / width;
-      S[i] = reflection < -0.95 ? 3 : reflection < -0.72 ? 6 : reflection < -0.62 ? 4 : reflection > 0.86 ? 3 : 2;
+      const tone = reflection < -0.95 ? 3 : reflection < -0.72 ? 6 : reflection < -0.62 ? 4 : reflection > 0.86 ? 3 : 2;
+      if (key === 'optic') {
+        // The folded prism is sealed. Off axis its jade reflection hides the
+        // barrel and the sky. Only the open reflex pane transmits the scene.
+        K[i] = tone >= 4 ? TRIM : STEEL;
+        S[i] = tone === 6 ? 6 : tone - 1;
+      } else S[i] = tone;
     }
   };
   const ink = ({ W, H, K, S, put }, materials) => {

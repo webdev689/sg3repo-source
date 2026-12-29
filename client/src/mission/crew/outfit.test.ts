@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { inflateSync } from 'node:zlib';
 import { ART, type ArtName } from '../../platform/art.ts';
+import { metalColour } from '../../platform/weaponEnamel.ts';
 import { bladeAtlas } from '../arms/bladeAtlas.ts';
 import { actorIndex, decodeActor } from './actorBank.ts';
 import { bladeOutfit } from './bladeOutfit.ts';
@@ -18,25 +19,36 @@ test('cloth can change cut beneath the gun, grips, face and muzzle light', () =>
   // One shared scanline. Five visible materials, a narrower cuff and an empty
   // texel where the new sleeve can widen beyond the original silhouette.
   const old = 0xff151515;
-  const barrel = 0xffb4ab83;
+  const native = 0xff46352a;
+  const barrel = metalColour(native);
+  const lens = 0xff6f4551;
+  const other = 0xff3f362d;
   const face = 18 * 96 + 48;
   // prettier-ignore
   const palette = new Uint32Array([
     old, garment, 0,
-    barrel, 0, 0,
+    native, 0, 0,
     old, 1, 0,
     old, garment | face, 0,
     old, garment, 0x80ffffff,
     0, 0, 0,
+    barrel, 0, 0,
+    lens, 0, 0,
+    other, 0, 0,
+    native, garment, 0,
   ]);
-  const rows = new Uint16Array([0, 7 << 8, 0, 1, 2, 3, 4, 0, 5, 0]);
+  const rows = new Uint16Array([0, 11 << 8, 0, 1, 2, 3, 4, 0, 5, 6, 7, 8, 9, 0]);
   const frames = new Uint32Array(81 * 8);
   frames[0] = 9 | (11 << 8);
   frames[1] = 1;
   const clips = { Ready: { start: 0, moving: false, ms: [0], fires: [] } };
   const header = Buffer.alloc(256, 32);
   header.writeUInt32LE(header.length);
-  header.write(JSON.stringify({ gun: 'test', clips, count: 8, rows: rows.length, colours: 6, joints: combatWords }), 4);
+  const gun = 'Sentry/2';
+  header.write(
+    JSON.stringify({ gun, clips, count: 8, rows: rows.length, colours: palette.length / 3, joints: combatWords }),
+    4,
+  );
   const bytes = Buffer.concat([
     header,
     Buffer.from(frames.buffer),
@@ -44,7 +56,7 @@ test('cloth can change cut beneath the gun, grips, face and muzzle light', () =>
     Buffer.from(palette.buffer),
     Buffer.alloc(8 * combatWords * 2),
   ]);
-  const atlas = combatBank(new Uint8Array(bytes).buffer, ['test'], ['Ready']);
+  const atlas = combatBank(new Uint8Array(bytes).buffer, [gun], ['Ready']);
   const head = new Uint32Array(96 * 80);
   head[face] = 0xff778899;
   const skin: Ramp = ['#abcdef', '#000000', '#000000', '#000000', '#000000', '#000000', '#000000'];
@@ -54,20 +66,27 @@ test('cloth can change cut beneath the gun, grips, face and muzzle light', () =>
     result[5] = 0;
     return result;
   };
-  const { pixels, muzzle } = atlas.cell('test', 'Ready', 0, -1, 0, head, skin, undefined, dress);
+  const { pixels, muzzle } = atlas.cell(gun, 'Ready', 0, -1, 0, head, skin, undefined, dress);
   const finishes = new Set<number>();
   for (const finish of ['dusk', 'glacier', 'solar'] as const) {
-    const painted = atlas.cell('test', 'Ready', 0, -1, 0, head, skin, undefined, dress, finish);
+    const painted = atlas.cell(gun, 'Ready', 0, -1, 0, head, skin, undefined, dress, finish);
     assert.deepEqual(painted.muzzle, muzzle);
     finishes.add(painted.pixels[1]!);
     assert.notEqual(painted.pixels[1], barrel);
-    painted.pixels[1] = barrel;
+    assert.equal(painted.pixels[1], metalColour(native, finish));
+    assert.equal(painted.pixels[7], painted.pixels[1], 'both generations of actor art take the same finish');
+    painted.pixels[1] = painted.pixels[7] = barrel;
     assert.deepEqual(painted.pixels, pixels);
   }
   assert.equal(finishes.size, 3);
   assert.deepEqual(muzzle, [9, 11]);
   assert.deepEqual([...pixels.slice(0, 7)], [coat, barrel, 0xffefcdab, head[face], 0xff808080, 0, coat]);
-  assert.equal(atlas.cell('test', 'Ready', 0, -1, 0, head, skin).pixels[0], old);
+  assert.deepEqual([...pixels.slice(7, 11)], [barrel, lens, other, 0]);
+  for (const finish of [undefined, 'solar'] as const) {
+    const plain = atlas.cell(gun, 'Ready', 0, -1, 0, head, skin, undefined, undefined, finish);
+    assert.equal(plain.pixels[0], old);
+    assert.equal(plain.pixels[10], native, 'a tagged garment sharing a metal swatch is untouched');
+  }
 });
 
 const stage = process.env.STARGRIM_REFERENCE;

@@ -6,6 +6,24 @@ const ink = require('./ink.js');
 const { armory, full, viewport } = require('./ready.cjs');
 const { READY } = require('./poses.js');
 const { seen, stand } = require('./view.js');
+const { sights } = require('./saturnian-sights.js');
+
+// The same four reflection bands move on both panes. Only the dot transmits
+// the background off axis. A prism returns steel and jade, even in a reload.
+for (const key of ['dot', 'optic']) {
+  const radius = key === 'optic' ? 0.0188 : 0.0162;
+  const G = [0, 0.9, -0.67, -0.8].map((x) => [x * radius, 0.064, 0]);
+  const K = G.map(() => ink.LENS);
+  const S = G.map(() => 0);
+  sights[key].ready({ G, K, S }, ink);
+  if (key === 'optic') {
+    assert.deepEqual(K, [ink.STEEL, ink.STEEL, ink.TRIM, ink.TRIM]);
+    assert.deepEqual(S, [1, 2, 3, 6]);
+  } else {
+    assert.ok(K.every((k) => k === ink.LENS));
+    assert.deepEqual(S, [2, 3, 4, 6]);
+  }
+}
 
 const { left, top, width, height, scale } = viewport;
 const stride = ink.W * scale;
