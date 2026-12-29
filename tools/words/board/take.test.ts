@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { sectionOf, UNSORTED } from './areas.ts';
 import { remarksOn, tidy } from './edits.ts';
 import { boardLines, heldAt } from './lines.ts';
 import { STORY } from './story.ts';
@@ -126,6 +127,20 @@ test('the board lists every line where it stands, with who says it and for how l
   assert.ok(!lines.some(({ text }) => text === 'BayExtended'), 'a model’s part is no line');
   assert.ok(lines.length > 2500 && lines.some(({ file }) => file === 'site/index.html'));
   assert.ok(!lines.some(({ file }) => /^(site\/panel|server\/bot)\//.test(file)), 'the staff panel is no player text');
+});
+
+test('a line is in the section a player meets it in, and code is no line', () => {
+  const lines = boardLines(root);
+  const sorted = (file: string) => [sectionOf(file, 'X').area, sectionOf(file, 'X').part];
+  assert.deepEqual(sorted('client/src/page/workshopPanel.ts'), ['Gear, shops and workshop', 'Workshop']);
+  assert.deepEqual(sorted('client/src/mission/scene/conquestHud.ts'), [
+    'Galaxy map and Conquest',
+    'Battles on the ground',
+  ]);
+  assert.deepEqual(sorted('client/src/game/courtTalk.ts'), ['Voices and overheard talk', 'People in Sol Court']);
+  assert.deepEqual(sorted('client/src/page/brandNew.ts'), [UNSORTED, 'X'], 'a new file is listed all the same');
+  const shaders = lines.filter(({ text }) => /: array|^NFK?C$|^Bearer /.test(text)).map(({ text }) => text);
+  assert.deepEqual(shaders, []);
 });
 
 test('the mission’s dialogue runs in the order it plays, each line in its moment', () => {

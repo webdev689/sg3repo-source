@@ -119,7 +119,8 @@ header p,
   border-color: var(--gold);
   color: var(--paper);
 }
-#find {
+#find,
+#within {
   display: grid;
   gap: 4px;
   padding-top: 16px;
@@ -138,6 +139,7 @@ header p,
   accent-color: var(--gold);
 }
 input,
+select,
 textarea {
   width: 100%;
   min-height: 44px;
@@ -287,6 +289,8 @@ footer {
   #areas {
     top: 16px;
     display: grid;
+    max-height: calc(100dvh - 84px);
+    overflow-y: auto;
     margin: 0;
     padding: 0;
     border: 0;
