@@ -162,7 +162,15 @@ test('a shared orbit checkpoint names the right hub and shows the current contro
       assert.match(touch, /City directory<\/th><td>Tap location<\/td><td>View/);
     } else {
       assert.doesNotMatch(bindings, /City directory/);
+      assert.match(bindings, /Crew \/ Operations<\/th><td>E<\/td><td>A/);
+      assert.match(touch, /Crew \/ Operations<\/th><td>Tap the screen/);
       assert.match(bindings, /Galaxy map at the table<\/th><td>E \/ M<\/td><td>A/);
+      assert.match(bindings, /Choose a planet.*Open Intel<\/th><td>I<\/td><td>Point and press A/);
+      assert.match(touch, /Tap planet.*Tap Intel.*Tap System.*Tap Warp/);
+      assert.match(
+        bindings,
+        /Warp to planet<\/th><td>Enter in system.*Choose a region.*Plan mission<\/th><td>Enter at site/,
+      );
       assert.match(bindings, /Mission planning.*Choose landing<\/th><td>WASD<\/td><td>Left stick/);
       assert.match(bindings, /Transmat pad · Ready \/ Stop<\/th><td>E<\/td><td>A/);
       assert.match(touch, /Plan mission.*Tap map.*Ready \/ Stop/);

@@ -1,3 +1,4 @@
+import type { FirstWatch } from './firstWatch.ts';
 import type { CommanderFiles } from '../net/commanders.ts';
 import type { AccountAsk } from '../platform/accountMessages.ts';
 import type { MenuSaid, ScoreCommand } from '../platform/messages.ts';
@@ -8,6 +9,7 @@ export interface ShellOut {
   menus(said: MenuSaid): void;
   /** Optional while a standalone mission is used without Sol Court. */
   land?(): void;
+  readonly watch?: Pick<FirstWatch, 'present' | 'change'>;
   score(command: ScoreCommand): void;
   /** Takes the pointer's lock, or lets it go. */
   lock(want: boolean): void;

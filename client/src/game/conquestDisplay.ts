@@ -4,7 +4,7 @@ import type { ChartPaint } from './conquestPaint.ts';
 import type { Bounds, ChartState, Paint } from './conquestTypes.ts';
 import { allegiance, mission } from './conquestTypes.ts';
 import { clamp, button } from './conquestBars.ts';
-import { kit } from './conquestSurface.ts';
+import { kit, metal } from './conquestSurface.ts';
 import { holdingsBar, localFleet } from './conquestFronts.ts';
 import { standing, fightsOf, fightAt } from './conquestWar.ts';
 import { planetKinds } from '../platform/warWords.ts';
@@ -32,7 +32,9 @@ function key(
 ) {
   const hot = button(ui, state, id, x, y, w, h);
   const mid = round(y + h / 2);
-  const color = hot ? '#ffffff' : ink;
+  const guided = id === state.firstWatch?.target;
+  if (guided) metal(ui, x + 2, y + 4, w - 4, h - 8, 'slot', hot);
+  const color = hot ? '#ffffff' : guided ? gold : ink;
   const size = w >= 106 ? 15 : 13;
   if (icon) ui.image('icon-' + icon, title ? x + 13 : x + w / 2, mid, 17, 17, color);
   if (title) {
@@ -43,11 +45,35 @@ function key(
   if (hot) ui.rect(x + 3, y + h - 5, w - 6, 1, color);
 }
 
+/** Use the space between the bearing and instruments, clear of the map's selection
+ * and the separate travel order. The hint has no hit box of its own. */
+function watchCaption(ui: Paint, state: ChartState, left: number, right: number, mid: number) {
+  if (!state.firstWatch) return right;
+  const { hint } = state.firstWatch;
+  const size = right - left > 300 ? 15 : 12;
+  const span = min(right - left, max(114, Math.ceil(ui.width(hint, size)) + 22));
+  if (span < 72) return right;
+  const x = right - span;
+  metal(ui, x, mid - 20, span, 40, 'socket');
+  ui.rect(x, mid - 18, 2, 36, gold);
+  const narrow = ui.width(hint, size) > span - 16;
+  const split = narrow ? hint.lastIndexOf(' ', Math.ceil(hint.length / 2)) : -1;
+  if (split > 0) {
+    ui.text(hint.slice(0, split), x + 9, mid - 8, size, text, 'signal', 'left', span - 16);
+    ui.text(hint.slice(split + 1), x + 9, mid + 7, size, text, 'signal', 'left', span - 16);
+  } else {
+    ui.text('FIRST WATCH', x + 9, mid - 8, 10, gold, 'mono', 'left', span - 16);
+    ui.text(hint, x + 9, mid + 7, size, text, 'signal', 'left', span - 16);
+  }
+  return x - 8;
+}
+
 export function dismiss(ui: Paint, state: ChartState, width: number, h: number) {
   ui.gradient(0, 0, width, h, '#030914ec', '#07131fc4');
   key(ui, state, state.modal ? 'dir-close' : 'details', 10, 0, 110, 'MAP', 'back', ice, h);
   const title = state.modal ? 'ANDROMEDA' : state.world.name.toUpperCase() + '   /   INTEL';
-  ui.text(title, width - 14, h / 2, 17, text, 'display', 'right', width - 144);
+  const end = watchCaption(ui, state, 223, width - 14, h / 2);
+  ui.text(title, end, h / 2, 17, text, 'display', 'right', end - 130);
 }
 
 function bearing(ui: Paint, state: ChartState, width: number, height: number, pad: number) {
@@ -61,7 +87,14 @@ function bearing(ui: Paint, state: ChartState, width: number, height: number, pa
   ][level]!;
   const sub = ['GALAXY MAP', 'SECTOR', sector.name.toUpperCase(), system.name.toUpperCase() + ' SYSTEM'][level]!;
   const font = small ? 20 : round(clamp(width * 0.024, 24, 44));
-  const right = width - pad - (width >= 930 ? 292 : width > 590 ? 190 : 132);
+  const tools = width - pad - (width >= 930 ? 292 : width > 590 ? 190 : 132);
+  const right = watchCaption(
+    ui,
+    state,
+    pad + (width < 480 ? 104 : 156),
+    tools - (state.firstWatch ? 5 : 0),
+    max(2, pad - 4) + 22,
+  );
   const x = pad + font * 0.68,
     y = pad + font * 0.96;
   const edge = pad + font * 1.78;

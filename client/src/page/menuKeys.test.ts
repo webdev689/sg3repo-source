@@ -363,6 +363,30 @@ test('U restores custom volume in Settings and the controller changes all sound 
   }
 });
 
+test('Gameplay offers the current First Watch action only in Sol Court and aboard the vessel', () => {
+  const prefs = freshPrefs(false);
+  for (const context of ['city', 'vessel'] as const) {
+    const render = (change: Partial<Paused>) => pausedCard(pausedAt('orbit', { context, ...change }), prefs);
+    assert.doesNotMatch(render({}), /firstWatch/);
+    for (const [firstWatch, verb] of [
+      ['start', 'Start'],
+      ['stop', 'Pause'],
+      ['resume', 'Resume'],
+      ['replay', 'Replay'],
+    ] as const) {
+      const card = render({ firstWatch });
+      assert.equal(card.match(/id="firstWatch"/g)?.length, 1);
+      const gameplay = card.slice(card.indexOf('id="stGroup-gameplay"'), card.indexOf('id="stGroup-display"'));
+      assert.ok(gameplay.includes('id="firstWatch" aria-describedby="watchHint">' + verb + ' First Watch</button>'));
+      assert.match(gameplay, /<small id="watchHint">[^<]+<\/small>/);
+    }
+    for (const change of [{ practice: true }, { drill: true }])
+      assert.doesNotMatch(render({ firstWatch: 'start', ...change }), /firstWatch/);
+  }
+  for (const context of ['deployment', 'intro'] as const)
+    assert.doesNotMatch(pausedCard(pausedAt('boss', { context, firstWatch: 'resume' }), prefs), /firstWatch/);
+});
+
 test('a controller enters the active settings group and can return without passing every category', () => {
   const { menu, stop, active } = pausedStops();
   const category = stop('stPick-audio');

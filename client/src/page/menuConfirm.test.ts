@@ -44,6 +44,11 @@ test('the first arrival thanks the player and offers two explicit choices', () =
   assert.match(panel.innerHTML, /role="dialog" aria-modal="true"/);
   assert.match(panel.innerHTML, /Welcome to Sol Court.*Thank you for playing Stargrim.*development/s);
   assert.match(panel.innerHTML, /Raum.*Axis.*Lattice/s);
+  assert.match(
+    panel.innerHTML,
+    /First Watch.*Market.*envoy.*vessel.*gear.*ordnance.*Galaxy map.*Intel.*landing sites/s,
+  );
+  assert.match(panel.innerHTML, /No purchase or flight required.*Replay in Settings under Gameplay/s);
   assert.match(panel.innerHTML, />Start tutorial<\/button>/);
   assert.match(panel.innerHTML, />Skip tutorial<\/button>/);
   for (const [, text] of panel.innerHTML.matchAll(/<(?:p|span)[^>]*>([^<]+)<\//g)) {

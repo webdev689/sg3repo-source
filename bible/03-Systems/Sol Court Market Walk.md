@@ -6,6 +6,9 @@ code:
   - client/src/game/homeRoute.ts
   - client/src/game/firstWatch.ts
   - client/src/game/watchTracker.ts
+  - client/src/game/watchDeck.ts
+  - client/src/game/watchChart.ts
+  - client/src/page/operationsDesk.ts
   - client/src/page/welcome.ts
   - client/src/game/vesselHud.ts
   - client/src/gpu/marketStalls.ts
@@ -28,27 +31,35 @@ local review.
 
 ## First Watch
 
-**First Watch** is the optional tutorial from the Market in Sol Court to the galaxy map aboard the player's vessel.
+**First Watch** is the optional tour from the first landing in Sol Court to scouting a mission planet.
 
-Remember the first visit when the meeting saves the orbit checkpoint. After the flight to the Court,
-wait until the player can walk before opening the letter.
-Skipping the flight still leads to the letter. Thank the player for joining development and introduce
-Raum, the Axis and the Lattice. Choose Start tutorial or Skip tutorial. Escape or B
-focuses the skip button so the player can confirm the choice.
+The meeting saves the orbit checkpoint before the flight. Wait until the commander can walk in the
+Court to show the welcome letter. Skipping the flight still leads to the letter. A reload into orbit
+points back to Sol Court. Escape or B focuses Skip tutorial for confirmation.
 
-1. Select the highlighted Market in the directory or go straight to the seller.
+1. Open the directory and track the marked Market, or walk straight to the seller.
 2. Speak to the Market seller. The compass then points to the pledged faction's hall.
-3. Meet that faction's envoy. A player without a pledge can meet any envoy.
-4. Return to the vessel. Wait for a live command deck before advancing.
-5. Open the galaxy map all the way. Viewing the glass in passing leaves the task open.
+3. Meet that faction's envoy. A commander without a pledge can meet any envoy.
+4. Hold the boarding control and wait until the command deck is live.
+5. Open Crew at the passage screen to review Starfarers and their equipment.
+6. Open Operations beside the hangar. This visit starts on Ordnance with a carried item selected.
+7. Open the bridge map all the way from the passage side of the table.
+8. Select a planet with a ground site and open Intel. Raum and gas planets do not qualify.
 
-The tour uses the desks and compass below. Players can change the pin, leave early and return.
-If they travel to another planet, the tracker points them back to Raum first.
-Purchases, hiring, travel orders and mission launches stay in the player's hands.
+The compass uses the same reach and facing checks as the desks. It points through the doors and
+around the bridge table. The readout gives the distance to the station. The map guide follows the
+selected planet and the current input method. Intel is safe to open in a Company. Opening a briefing
+can send a proposal to the room, so the tour stops at Intel. Purchases, hiring, travel orders and
+launches stay in the player's hands. A locked mission takes priority over the guide.
 
-The game keeps the pending letter, task, skip or completion in the device store under the commander's
-slot, alias and intro seed. A pending letter survives a reload into orbit. An existing orbit save with
-no record, a practice run or a drill stays quiet. The tour changes no account saves or rewards.
+In the city or on the vessel, open Pause, then Settings, then Gameplay to start, pause, resume or
+replay First Watch. Pausing releases an automatic destination and preserves a manual pin. Boarding
+early points back to the Court. Landing again leaves the saved deck task intact. If the vessel is
+elsewhere, the player needs to return to Raum or ask the Company leader to return.
+
+The device store keeps the pending letter, task, paused task, skip or completion under the commander's
+slot, alias and intro seed. Earlier saves keep their progress and skip unavailable stations. A commander
+with no record may opt in. Practice and drills stay quiet. The tour changes no account saves or rewards.
 
 ## Finding a destination
 
@@ -389,6 +400,11 @@ alone keeps the crew in their browser, and online the accounts keep it ([[Accoun
 the other.
 
 ## Checks
+
+Run the First Watch, watchDeck, watchChart and galaxyRoute tests. On a first landing, pause at the
+envoy, reload in orbit, resume and follow the return prompt. Try the wrong seller and hall. Board
+and approach the table from the windows. Close the map early, reopen it, inspect Raum, then open
+Intel on Tern. Check that only the last action completes the tour and that no order was issued.
 
 Run the court, homecoming, market, district and Raum tests with STARGRIM_REFERENCE pointing to staged assets, as
 GitHub does on each pull request that changes the client ([[Running the Checks]]).

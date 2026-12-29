@@ -92,6 +92,8 @@ export interface ChartState {
   zoomTarget?: string;
   /** Additional information is shown only by explicit request. */
   details?: boolean;
+  /** An instruction in the live chart's header. It never creates a hit target or an order. */
+  firstWatch?: { hint: string; target: 'details' | 'bridge' | 'up' | 'index' | '' };
   tools?: boolean;
   panX: number;
   panY: number;

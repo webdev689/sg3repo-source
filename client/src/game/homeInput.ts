@@ -182,6 +182,10 @@ export class HomeInput {
     this.directory.guide(target);
   }
 
+  releaseGuide() {
+    this.directory.releaseGuide();
+  }
+
   clearGuide() {
     this.directory.clear();
   }
@@ -270,7 +274,7 @@ export class HomeInput {
           z: 0,
           turn: 0,
           tilt: 0,
-          city: this.directory.snapshot(view),
+          city: this.directory.snapshot(view, visit.suggestion),
         };
       }
     }

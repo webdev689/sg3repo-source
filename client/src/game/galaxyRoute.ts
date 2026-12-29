@@ -171,6 +171,10 @@ export class GalaxyRoute {
   get full() {
     return this.progress === 1;
   }
+  /** A closing projection can still fill the screen for one frame. Only the live chart takes input. */
+  get openChart(): ChartState | undefined {
+    return this.full && this.desired ? this.chart?.map.signalState : undefined;
+  }
 
   /** Called after the bridge has advanced the neighbours' motion and the Company has heard its room. */
   contacts(
@@ -235,6 +239,7 @@ export class GalaxyRoute {
 
   /** A fresh room or an interrupted transfer must never inherit the previous visit's inputs. */
   stop() {
+    if (this.chart?.map.signalState) delete this.chart.map.signalState.firstWatch;
     if (this.outgoing) this.missed();
     this.channel = null;
     this.signals.reset();
@@ -265,6 +270,7 @@ export class GalaxyRoute {
   }
 
   private change(shell: Shell, opening: boolean, words?: string) {
+    if (!opening && this.chart?.map.signalState) delete this.chart.map.signalState.firstWatch;
     this.desired = opening;
     delete this.backdrop;
     this.queued = false;
@@ -380,6 +386,15 @@ export class GalaxyRoute {
     if (wasActive && this.desired) {
       if (this.full) {
         const input = this.pad.read(events, pad, previous, dt, this.size);
+        // The map owns input here. The deck cannot update the prompts when the player
+        // switches devices. GalaxyPad preserves page events and adds its own presses.
+        const press = input.findLast(
+          (event) => (event.kind === 'key' && event.down) || (event.kind === 'pointer' && event.phase === 'down'),
+        );
+        if (press) {
+          shell.padMode = !events.includes(press);
+          shell.touchMode = press.kind === 'pointer' && press.type === 'touch';
+        }
         if (this.blur) input.unshift({ kind: 'blur' });
         this.blur = false;
         const { map } = this.chart!;

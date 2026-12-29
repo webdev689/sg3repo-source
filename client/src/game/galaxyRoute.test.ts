@@ -7,6 +7,8 @@ import { BRIDGE_Z } from '../platform/vessel.ts';
 import { controls, hear } from './controls.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { type ConsoleView, GalaxyRoute } from './galaxyRoute.ts';
+import { chart } from './conquestJourneyForTests.ts';
+import { watchChart } from './watchChart.ts';
 import { stationButton } from './deckStation.ts';
 import { atTable, chartLens, chartPane, hitsGlass } from './galaxyTable.ts';
 import { fileOf, key, padOf, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
@@ -119,6 +121,42 @@ function table(steady = false) {
     },
   };
 }
+
+test('First Watch only sees the settled chart, even on the first frame of a return', async () => {
+  const { route, view, frame, wait } = table();
+  const { state } = chart();
+  Object.assign(view, { signalState: state });
+  await route.prepare();
+  assert.equal(route.openChart, undefined);
+  frame(key('e'));
+  assert.equal(route.openChart, undefined);
+  wait();
+  assert.equal(route.openChart, state);
+  watchChart(state, { touch: true }, 'intel');
+  assert.ok(state.firstWatch);
+  frame(key('b'));
+  assert.equal(route.openChart, undefined);
+  assert.equal(state.firstWatch, undefined);
+  assert.equal(route.full, true);
+});
+
+test('the open chart follows the active input when a player changes devices mid-lesson', async () => {
+  const { route, view, frame, shell, platform } = table(true);
+  const { state, activate } = chart();
+  activate('cell-tern');
+  Object.assign(view, { signalState: state });
+  await route.prepare();
+  frame(key('e'));
+  const cue = () => watchChart(route.openChart!, { touch: shell.touchMode, padMode: shell.padMode }, 'intel');
+  assert.match(cue().hint, /Press I/);
+  frame(pointer('down', 'touch', 50, 50), pointer('up', 'touch', 50, 50));
+  assert.match(cue().hint, /Tap Intel/);
+  platform.pad = padOf([15]);
+  frame();
+  assert.match(cue().hint, /press A/);
+  frame(key('ArrowLeft'));
+  assert.match(cue().hint, /Press I/);
+});
 
 test('use at the table borrows the lens, releases input, and returns the same untouched orbit file', async (t) => {
   const { route, shell, frame, wait, logs, asked, received } = table();

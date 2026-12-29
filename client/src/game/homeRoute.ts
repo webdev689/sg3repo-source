@@ -110,6 +110,7 @@ export class HomeRoute {
       () => !this.active && !this.hidden,
       () => this.vessel.berth,
       (shell) => this.enter(shell),
+      watch,
     );
   }
 
@@ -273,7 +274,8 @@ export class HomeRoute {
       if (!taken && !(choice.kind === 'wardrobe' && choice.owner)) continue;
       shell.choose(choice);
       if (['saveTitle', 'switchCommander'].includes(choice.kind)) return this.stop();
-      if (choice.kind === 'resume') {
+      if (choice.kind === 'resume' || (choice.kind === 'firstWatch' && !shell.route)) {
+        if (choice.kind === 'firstWatch' && choice.action === 'stop') this.input.releaseGuide();
         // Consume the menu's closing press, including held pad buttons and touch releases.
         this.input.waits(events, shell.touchMode, this.platform.pad);
         return shell.handBack(true);
@@ -532,7 +534,10 @@ export class HomeRoute {
             this.envoy = true;
             const before = this.watch?.destination;
             this.watch?.meet(index, !!market);
-            if (this.watch && this.watch.destination !== before) this.input.guide(this.watch.destination);
+            if (this.watch && this.watch.destination !== before) {
+              const pin = frame.city?.target ?? -1;
+              if (pin < 0 || pin === before || pin === this.watch.suggestion) this.input.guide(this.watch.destination);
+            }
             [shell.touchMode, shell.padMode] = [frame.touch, !!frame.padMode];
             shell.release();
             this.platform.lock(false);
