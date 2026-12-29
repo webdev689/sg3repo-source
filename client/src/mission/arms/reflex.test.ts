@@ -40,6 +40,8 @@ test('the live ADS sight follows recoil and replaces the embedded optic only whi
     drawImage(from: unknown, x: number) {
       if (from === sheet) layers.push(x);
     },
+    createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData() {},
     clearRect() {},
   };
   const originals = Object.entries({

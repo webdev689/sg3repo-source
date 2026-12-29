@@ -25,14 +25,14 @@ function uniforms(o) {
     fireAt: o.fireAt || [0.1, 0.05, 1.6],
   };
 }
-module.exports = async function* (html, shader, poses) {
+module.exports = async function* (html, shader, poses, viewport) {
   const [, w, h] = html.match(/W\s*=\s*(\d+),\s*H\s*=\s*(\d+)/),
-    width = +w,
-    height = +h;
+    width = viewport ? viewport.width * 4 : +w,
+    height = viewport ? viewport.height * 4 : +h;
   const [, vertex] = html.match(/const vs\s*=\s*'([^']+)'/);
   const [, prefix, body] = html.match(/const fs\s*=\s*'([^']+)'\s*\+\s*model\s*\+\s*`([\s\S]*?)`/);
   const vs = vertex.replaceAll('\\n', '\n'),
-    fs = prefix.replaceAll('\\n', '\n') + shader + body.replaceAll('${H}', h);
+    fs = prefix.replaceAll('\\n', '\n') + shader + body.replaceAll('${H}', String(height));
   const child = spawn('python3', [__dirname + '/mesa.py'], { stdio: ['pipe', 'pipe', 'inherit'] });
   const result = once(child, 'close');
   child.stdin.end(JSON.stringify({ vs, fs, width, height, poses: poses.map(uniforms) }));

@@ -53,6 +53,7 @@ const pen = {
   fillRect: (...box: number[]) => laid.push([pen.fillStyle, ...box]),
   drawImage: (from: unknown, tile: number) => void (from === sheet && laid.push(tile)),
   getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+  createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
   putImageData() {},
   clearRect() {},
   scale() {},

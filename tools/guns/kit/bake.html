@@ -7,6 +7,11 @@ room's lamp above and the muzzle's fire strike it. --><canvas id="c"></canvas>
     H = 488,
     pr = {};
   const c = document.getElementById('c');
+  // The headless host resolves the same grid as the browser.
+  window.sizeBake = ({ width, height }) => {
+    W = width * 4;
+    H = height * 4;
+  };
   window.setup = (model) => {
     c.width = W;
     c.height = H;
@@ -309,7 +314,7 @@ void main() {
         up *
           line *
           [1, 1, 0.8, 0.8, 0.8, 0.8, 0.75, 0, 0.7, 0.8][q.k] *
-          (0.62 + 0.55 * grit(x, y)) *
+          (0.62 + 0.55 * grit(x + (o.viewport?.left ?? 0), y + (o.viewport?.top ?? 0))) *
           (persp && q.z > 0.8 && q.k !== 6 ? 0.5 : 1);
       if (edge) t.v = Math.min(t.v * 0.4, 0.12);
     });
