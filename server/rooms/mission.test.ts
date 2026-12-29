@@ -7,6 +7,7 @@ import type { CompanyPage } from '../../shared/rooms/companyForTests.ts';
 import { type Flight, padsOf } from '../../shared/rooms/rally.ts';
 import { PLACEHOLDER_AWAY_MS } from '../../shared/rooms/roomHost.ts';
 import { warWith } from '../../shared/war/warForTests.ts';
+import { revised } from './missionOrders.ts';
 import { BARREN, CAUSE, FILES, HOLD, WAR, idsOf, pads } from './missionForTests.ts';
 
 test('pads are filled by the commanders in turn, whoever leads first', () => {
@@ -481,4 +482,16 @@ test('a Conquest blocked by a missing pledge cannot reopen on a different front 
   lead.says({ locked: true, ready: true });
   pass(0.2);
   assert.equal(lead.rally!.count, 3);
+});
+
+test('the leader’s late victory advances just one survey without accepting new orders', () => {
+  const prior = { ...HOLD, day: 20_000, won: 3, cause: CAUSE };
+  const next = { ...prior, won: 4 };
+  assert.equal(revised(prior, next, true), false);
+  assert.equal(revised(prior, next, false), true);
+  assert.equal(revised(prior, { ...next, won: 5 }, true), true);
+  const newFront = { ...CAUSE, front: CAUSE.front + 1 };
+  const newOrders = { ...CAUSE, field: { ...CAUSE.field, after: 1 } };
+  for (const cause of [newFront, newOrders, null]) assert.equal(revised(prior, { ...next, cause }, true), true);
+  assert.equal(prior.won, 3);
 });
