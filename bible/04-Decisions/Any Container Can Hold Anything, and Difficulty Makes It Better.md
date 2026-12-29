@@ -75,7 +75,7 @@ Today each commander rolls their own, so four who search one crate bring home fo
   Hard, 40/38/22 on Brutal and 30/40/30 on Grim. Half of what there is to throw is Frags, and a quarter each of the
   other two.
 - A better Frag reaches farther, as a Vortex does: 4.8, 5.6 and 6.4 m. It hurts as much at the middle. The whole blast
-  stretches, for enemies, for vehicles and for whoever threw it.
+  stretches, for enemies, for vehicles and for whoever threw it. It breaks no more wall and digs no bigger crater.
 - All but the Alloy and the Shards is each commander's own roll, as now.
 - A container holds one gun at most, and a commander sees four guns from containers on a mission at most, taken or not.
   Past that the row is rolled again without its gun.
@@ -185,7 +185,8 @@ difficulty. An Operation has 17 to 1,020 containers, 70 in the middle, a Defense
 - A test rolls the real list and holds the table above, as `economyPace.test.ts` holds the rest.
 - Every crew saved before loads whole. A stack over its new limit moves aboard as an older Medpatch stack does. A
   reliquary or a core, which now takes four squares, finds another place in the same hold, or else goes aboard. Both
-  happen before the save is checked, as `storageOf` refuses two things in one square.
+  happen before the save is checked, wherever it is (`decode` and `savedMarket`), as `storageOf` refuses two things in
+  one square.
 - Alloy deposits keep their own eight things to sell in their order. They pick by position in `salvage`, so the new
   things and the scrap are lists of their own.
 - Scrap that was carried down, added to in the field and then dismantled brings home the Materials of all of it. Only
