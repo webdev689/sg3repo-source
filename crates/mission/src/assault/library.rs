@@ -41,6 +41,7 @@ const fn claw(bug: bool) -> Spec {
 // One row defines the move, its wire name, its timing and its entry in the full list.
 macro_rules! attacks {
     ($($kind:ident $name:literal => $spec:expr;)+) => {
+        #[repr(u8)]
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub(crate) enum Move { $($kind),+ }
 
@@ -51,8 +52,11 @@ macro_rules! attacks {
                 match self { $(Self::$kind => $name),+ }
             }
 
-            pub(crate) const fn spec(self) -> Spec {
-                match self { $(Self::$kind => $spec),+ }
+            // The same expansion fixes both the discriminants and the table order.
+            // Borrow one immutable row across decisions, movement, impacts and snapshots.
+            pub(crate) const fn spec(self) -> &'static Spec {
+                const SPECS: &[Spec] = &[$($spec),+];
+                &SPECS[self as usize]
             }
         }
     };
