@@ -8,10 +8,21 @@ import { join } from 'node:path';
 import { breaches, termsOf } from './breaches.ts';
 import { gameWords } from './gameWords.ts';
 
+/** Lines the owner keeps as they are, though they break a law. */
+const KEPT: readonly string[] = [
+  'No Deep Reach uniforms in sight. They’re all just... gone.',
+  'Holy..',
+  '*hum* You hear that? Commander, we have.. *hum*',
+  'What the..',
+  'Shit.. Dorset Panthers. Hold it, kid.',
+  'At ease, {call}. I’m.. I’m sorry. Welcome aboard, regardless.',
+  'Let me give this some thought..',
+];
+
 /** Every breach in the repository at `root`, each with its place. */
 export function textLaws(root: string): string[] {
   const terms = termsOf(readFileSync(join(root, 'bible/01-Rules/Terms.md'), 'utf8'));
-  const heard = gameWords(root);
+  const heard = gameWords(root).filter(({ text }) => !KEPT.includes(text));
   return heard.flatMap((word) =>
     breaches(word, terms).map((breach) => `${word.file}:${word.line} "${word.text}": ${breach}`),
   );

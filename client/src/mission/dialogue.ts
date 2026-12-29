@@ -147,7 +147,7 @@ function cinematic(run: MissionState): Line | null {
 
 /** What Venn says from the first breaker on, one line after another, whichever breaker it was. */
 export const breakerTalk: readonly (readonly [seconds: number, who: string, text: string])[] = [
-  [5.3, 'Venn', 'Not much is known about the Lattice. Don’t worry, though. They won’t infect you.'],
+  [5.3, 'Venn', 'No Deep Reach uniforms in sight. They’re all just... gone.'],
   [4.7, 'Venn', 'Your codex helps keep track of the small details and guides the way.'],
 ];
 
