@@ -4,6 +4,7 @@ import { socialMore, socialOptions, socialView, soloRoster, type SocialPlayer } 
 import { noTitle } from '../../../shared/crew/commanderCareer.ts';
 import { founderGlyph } from '../../../shared/crew/marketBanners.ts';
 import { titleList } from './commanderProgress.ts';
+import { handleNotice, newNotice } from './departureBoard.ts';
 import { equippedRoster, groupList, groupHeading, playerDetails, socialPanel } from './socialPanel.ts';
 
 const home = soloRoster('Mercer', 'mission', 'Raum Relay');
@@ -180,4 +181,112 @@ test('one who waits for an answer can be answered though they are offline', () =
   assert.match(card, /Decline invitation[\s\S]*Decline friend request[\s\S]*Block player/);
   const guest = socialView({ ...home, account: 'named', game: [...home.game, { ...online, guest: true }] });
   assert.equal(socialOptions(guest, '1', true).request, 'No account yet');
+});
+
+test('Sol Court exposes real open notices, volunteers and safe service details only in the city', () => {
+  const service = {
+    name: 'Rey',
+    faction: 'Jovian Syndicate',
+    missions: 12,
+    wins: 9,
+    rescues: 6,
+    kills: 38,
+    kit: { weapon: '<Horizon>', rarity: 'Rare', utility: 'Medical cartridge', throwable: 'Frag' },
+  };
+  const member = { id: '@Rey', name: '<Kite>', online: true, service };
+  const court = soloRoster('Mercer', 'space', 'Sol Court');
+  const view = socialView({
+    ...court,
+    game: [...court.game, member],
+    account: 'named',
+    postedBy: 'Mercer',
+    departures: {
+      notices: [{ name: 'Rey', mode: 2, difficulty: 2, seats: 2, interested: false }],
+      volunteers: [],
+      canPost: true,
+      hardest: 1,
+    },
+  });
+  const html = groupList(view, 'union');
+  assert.match(html, /Expedition · Hard · 2 open/);
+  assert.match(html, /Interested/);
+  assert.doesNotMatch(html, /<Kite>/);
+  const own = socialView({
+    ...view,
+    postedBy: 'Rey',
+    departures: {
+      ...view.departures!,
+      notices: [{ name: 'Rey', mode: 2, difficulty: 1, seats: 3, interested: false }],
+    },
+  });
+  assert.match(groupList(own, 'union'), /Close notice/);
+  const card = playerDetails(view, '@Rey', true, null, '');
+  assert.match(card, /12 missions · 9 wins/);
+  assert.match(card, /Rare &lt;Horizon&gt;/);
+  assert.doesNotMatch(card, /<Horizon>/);
+  assert.doesNotMatch(groupList(socialView({ ...view, place: 'mission' }), 'union'), /Interested/);
+});
+
+test('Company controls distinguish incoming invitations from leadership and seating restrictions', () => {
+  const options = (leads: boolean, inviting = false) =>
+    socialOptions(
+      socialView({
+        ...home,
+        place: 'space',
+        account: 'named',
+        leads,
+        departures: { notices: [], volunteers: [], canPost: false, hardest: 1 },
+        friends: [{ ...online, id: 'mate', company: true }],
+        game: [{ ...online, inviting, invited: inviting }],
+      }),
+      '1',
+      true,
+    );
+  assert.equal(options(false).invite, 'Leader only');
+  assert.equal(options(true).invite, 'Company full');
+  assert.equal(options(false, true).invite, '');
+  const blocked = socialView({ ...home, friends: [{ ...online, blocked: true }] });
+  assert.equal(socialOptions(blocked, '1', true).join, 'Blocked');
+});
+
+test('Service data is only displayed for the matching account currently in this Court', () => {
+  const service = { name: 'Rey', faction: 'Jovian Syndicate', missions: 3, wins: 2, kills: 8, rescues: 1 };
+  const member = { ...online, id: '@Rey', service };
+  const city = { ...home, place: 'space', account: 'named', game: [member] } as const;
+  for (const entry of [
+    { ...city, place: 'orbit' as const },
+    { ...city, game: [], friends: [member] },
+    { ...city, account: 'guest' as const },
+    { ...city, game: [{ ...member, service: { ...service, name: 'Other' } }] },
+  ])
+    assert.doesNotMatch(playerDetails(socialView(entry), member.id, true, null, ''), /3 missions/);
+});
+
+test('Notice controls wrap at the current unlock, send once, and recover from a lost connection', async () => {
+  const draft = newNotice();
+  const sent: string[] = [];
+  const press = (control: string, id = '') =>
+    handleNotice(
+      draft,
+      control,
+      id,
+      (action, name) => {
+        sent.push(action + ' ' + name);
+        return action === 'invite' ? Promise.reject(new Error('offline')) : Promise.resolve(null);
+      },
+      () => undefined,
+      1,
+    );
+  await press('mode');
+  await press('difficulty');
+  assert.deepEqual([draft.mode, draft.difficulty], [1, 0]);
+  await Promise.all([press('post'), press('post')]);
+  await press('interest', '#guest');
+  await press('interest', '@Ada');
+  await press('retract', '@Ada');
+  await press('invite', '@Ben');
+  assert.equal(draft.pending, false);
+  assert.match(draft.status, /Connection lost/);
+  await press('close');
+  assert.deepEqual(sent, ['post @1/0', 'interest @Ada', 'retract @Ada', 'invite @Ben', 'post @close']);
 });

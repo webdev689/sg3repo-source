@@ -1,3 +1,4 @@
+import type { CourtReply, CourtRequest } from './courtPulse.ts';
 import type { FieldCargo } from '../../../shared/fieldCargo.ts';
 import type { AccountAsk, AccountSaid, Commanders, DiscordCame } from './accountMessages.ts';
 import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
@@ -10,7 +11,7 @@ import type { CrewAsk, CrewSaid, Enlist } from './crewSaid.ts';
 import type { DesktopAsk } from './desktop.ts';
 import type { FoundryMenu, FoundryFilm } from './foundry.ts';
 import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
-import type { EnvoyMenu } from './envoys.ts';
+import type { EnvoyMenu, MarketSignal } from './envoys.ts';
 import type { ServiceReadings } from './fieldSoldier.ts';
 import type { InputEvent, Pad } from './input.ts';
 import type { CommandBank, LootBalance, LootHaul } from './loot.ts';
@@ -384,9 +385,11 @@ export type Loading =
 
 /** What the player chose in a menu, sent as the menu's control is used. */
 export type Choice =
+  | CourtReply
   | { readonly kind: 'welcome'; readonly guide: boolean }
   | ChatAsk
   | { readonly kind: 'envoy'; readonly action: 'leave' | 'next' }
+  | MarketSignal
   | { readonly kind: 'briefing'; readonly asked: BriefingChoice }
   | { readonly kind: 'armory'; readonly selection: ArmoryChoice }
   /** A menu's button was pressed: its click is heard, before what it chose. */
@@ -491,6 +494,7 @@ export type ToGame =
 
 /** What the game tells the page's menus and the stage around them. */
 export type MenuSaid =
+  | CourtRequest
   | ChatState
   | ChatAnswer
   | Enlist

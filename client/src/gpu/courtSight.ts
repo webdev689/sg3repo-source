@@ -1,3 +1,4 @@
+import { courtHeight } from './courtAnnex.ts';
 import { LOOKOUT_REACH } from './courtLookout.ts';
 import { shipName, shuttleName, type City } from './raumData.ts';
 
@@ -60,24 +61,26 @@ export function courtSight(city: City, chunks: readonly Float32Array[]): Segment
         part.first + part.count <= base
       )
         continue;
+      const annex = part.id === 'Watch Mess and east gallery';
       if (part.min[1] > height || part.max[1] < height) continue;
+      const yAt = (k: number) => chunk[k + 1]! - (annex ? courtHeight(chunk[k]!, chunk[k + 2]!) : 0);
       const stop = (Math.min(end, part.first + part.count) - base) * 12;
       for (let i = Math.max(0, part.first - base) * 12; i < stop; i += 36) {
         // Material slots 12 and up contain masked signs, cutouts or other nonstructural art.
         if (chunk[i + 11]! >= 12) continue;
-        const first = chunk[i + 1]! < height,
-          second = chunk[i + 13]! < height,
-          third = chunk[i + 25]! < height;
+        const first = yAt(i) < height,
+          second = yAt(i + 12) < height,
+          third = yAt(i + 24) < height;
         if (first === second && first === third) continue;
         // The isolated vertex owns both edges crossing the slice.
         const a = first === second ? i + 24 : first === third ? i + 12 : i;
         const b = a === i ? i + 12 : i;
         const other = a === i + 24 ? i + 12 : i + 24;
         const x = chunk[a]!,
-          y = chunk[a + 1]!,
+          y = yAt(a),
           z = chunk[a + 2]!;
-        const along = (height - y) / (chunk[b + 1]! - y);
-        const across = (height - y) / (chunk[other + 1]! - y);
+        const along = (height - y) / (yAt(b) - y);
+        const across = (height - y) / (yAt(other) - y);
         add(
           x + (chunk[b]! - x) * along,
           z + (chunk[b + 2]! - z) * along,

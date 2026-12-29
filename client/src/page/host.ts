@@ -165,6 +165,7 @@ export class PageHost {
         return;
       case 'menu':
       case 'readWatch':
+      case 'courtRecords':
       case 'enlist':
       case 'envoy':
       case 'briefing':

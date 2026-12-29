@@ -239,3 +239,43 @@ test('Pawn sells multiple full cells in one sale and leaves the locked remainder
   assert.equal(countCargo(saved(), 'wire'), 4);
   assert.equal(saved().goods![0]!.locked, true);
 });
+
+test('the additional military shipment rotates, charges the advertised price and cannot be repeated', () => {
+  const { shop, saved, buy } = setup();
+  const issued = new Set<string>();
+  for (let day = 0; day < 7; day++) {
+    const time = day * marketDay;
+    const before = shop('black', time);
+    const lot = before.items.find(({ item }) => item.kind === 'part' && item.surplus)!;
+    assert.ok(lot.item.kind === 'part');
+    const key = marketKey(lot.item);
+    assert.equal(lot.remaining, 1);
+    assert.equal(lot.price, [48, 80, 136][lot.item.tier]);
+    const after = buy('black', key, time);
+    assert.equal(after.credits, before.credits - lot.price);
+    assert.equal(after.items.find((offer) => marketKey(offer.item) === key)!.remaining, 0);
+    assert.equal(countCargo(saved(), lot.item.id, lot.item.tier), 1);
+    assert.throws(() => buy('black', key, time + 1), /Sold out/);
+    assert.equal(shop('black', time + 2).credits, after.credits);
+    issued.add(lot.item.id);
+  }
+  assert.equal(issued.size, 7);
+});
+
+test('surplus finishes and parts have independent limits and only the cosmetic spends Shards', () => {
+  const { shop, saved, buy } = setup();
+  const day = 3 * marketDay;
+  const board = shop('black', day);
+  const finish = board.items.find(({ item }) => item.kind === 'skin')!;
+  const spare = board.items.find(({ item }) => item.kind === 'part' && item.surplus)!;
+  assert.equal(finish.price, 32);
+  assert.equal(finish.remaining, 1);
+  buy('black', marketKey(finish.item), day);
+  assert.equal(saved().shards, board.shards - 32);
+  assert.equal(saved().credits, board.credits);
+  assert.throws(() => buy('black', marketKey(finish.item), day));
+  buy('black', marketKey(spare.item), day);
+  assert.equal(saved().credits, board.credits - spare.price);
+  assert.equal(saved().shards, board.shards - 32);
+  assert.equal(shop('black', day * 2).items.find(({ item }) => item.kind === 'skin')!.price, 40);
+});

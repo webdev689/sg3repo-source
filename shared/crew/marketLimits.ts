@@ -10,6 +10,8 @@ const limits = {
   anomalous: 1,
   refine: 4,
   distill: 1,
+  surplus: 1,
+  finish: 1,
   firstGun: 1,
   secondGun: 1,
 };
@@ -34,6 +36,8 @@ export function validTrade(trade: PersonalMarket['trade'], lastPurchase: number)
 }
 
 function limited(item: MarketItem) {
+  if (item.kind === 'part' && item.surplus) return 'surplus';
+  if (item.kind === 'skin' && item.surplus) return 'finish';
   if (item.kind === 'material') return item.id;
   if (item.kind === 'exchange') return item.id === 'highGrade' ? 'refine' : 'distill';
   if (item.kind === 'weapon') return item.roll?.lot;

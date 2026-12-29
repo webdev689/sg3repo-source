@@ -40,7 +40,10 @@ test('the Black Market rotates weapons, parts and occasional skins with fresh st
         weapons.map((item) => item.roll?.lot),
         ['firstGun', 'secondGun'],
       );
-      assert.equal(stock.items.filter((item) => item.kind === 'part').length, 4);
+      const hardware = stock.items.filter((item) => item.kind === 'part');
+      assert.equal(hardware.filter((item) => !item.surplus).length, 4);
+      assert.equal(hardware.filter((item) => item.surplus).length, 1);
+      assert.equal(new Set(hardware.map((item) => item.id)).size, 5);
       for (const item of stock.items) {
         if (item.kind === 'weapon') {
           assert.equal(item.id, pledge);

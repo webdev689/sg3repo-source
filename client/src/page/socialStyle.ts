@@ -51,7 +51,17 @@ export const socialStyle = `
 #pause .soDeferred>div:before,#pause .soDeferred>div:after{position:absolute;content:'';inset:0;border:1px solid #54708888;transform:rotate(45deg)}
 #pause .soDeferred>div:after{inset:.37em;border-color:#59789150}
 #pause .soDeferred h3{font:1.56em var(--title);color:#bccbd6;letter-spacing:.08em}
-#pause #soCard{width:min(94vw,31em)}
+#pause #soCard{width:min(94vw,31em);max-height:92dvh;overflow-y:auto}
+#pause .soBoard,#pause .soComposer,#pause .soNotice,#pause .soRecord{display:grid;grid-template-columns:minmax(0,1fr);gap:.38em}
+#pause .soBoard{gap:.72em}
+#pause .soBoard button{display:block;min-width:0;min-height:max(44px,3em);background:var(--plate);box-shadow:var(--raised);border:1px solid #607b8c;font:1.05em Space;text-transform:none;overflow-wrap:anywhere}
+#pause .soBoard button[data-notice=post],#pause .soNotice button[data-notice]{color:var(--ice);border-color:#417f82}
+#pause .soBoard button[data-player]{color:var(--gold)}
+#pause .soBoard button:is(:hover,:focus-visible){border-color:var(--gold)}
+#pause .soBoard p{font:1em/1.36 Space;color:var(--muted);margin:.15em .4em}
+#pause .soNotice,#pause .soRecord{padding:.68em;box-shadow:var(--socket);border:1px solid var(--edge);background:#091420}
+#pause .soNotice small,#pause .soRecord span{font:.96em/1.35 var(--reading);color:var(--text)}
+#pause .soRecord b,#pause .soBoard strong{font:1.05em/1.25 Space;color:var(--gold)}
 #pause #soTitle .pSymbol{height:.88em;color:var(--gold)}
 #pause #soBody{padding:.8em;display:flex;flex-direction:column;gap:.68em;background:var(--grain),linear-gradient(115deg,#1d2f40,#0b1726)}
 #pause .soBanner.soHero{min-height:6.75em;height:auto;padding:.42em .85em .42em 6.4em;border-color:#8295a5}

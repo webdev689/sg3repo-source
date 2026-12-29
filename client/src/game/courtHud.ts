@@ -93,6 +93,8 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
   const {
     box: { x, y, w: b, h: height },
     unit,
+    compact,
+    footer,
     list,
     close,
     width,
@@ -104,7 +106,7 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
   cutOn(ctx, x, y + 3 * unit, b, height, 7 * unit, '#020912cf');
   cutOn(ctx, x, y, b, height, 7 * unit, wash(ctx, x, y, b, '#102335fb', '#07131ffa'), '#6d8897');
   rule(ctx, x + 14 * unit, y, b * 0.21, 1.5 * unit, amber);
-  rule(ctx, x + 14 * unit, y + 45 * unit, b - 28 * unit, 1, '#426073');
+  if (!compact) rule(ctx, x + 14 * unit, y + 45 * unit, b - 28 * unit, 1, '#426073');
   sign(ctx, art, -1, x + 28 * unit, y + 23 * unit, 29 * unit);
   label(ctx, 'CITY DIRECTORY', x + 50 * unit, y + 24 * unit, 22 * unit, paper, 174 * unit, 'Barlow');
   label(
@@ -118,7 +120,7 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
     'Space',
     'right',
   );
-  label(ctx, '×', close.x + close.w / 2, y + 23 * unit, 25 * unit, paper, 24 * unit, 'Space', 'center');
+  label(ctx, '×', close.x + close.w / 2, y + close.h / 2, 25 * unit, paper, 24 * unit, 'Space', 'center');
   list.forEach(({ target, heading, x: rowX, y: rowY, w: rowWidth, h: rowHeight }, i) => {
     if (heading) {
       label(ctx, heading, rowX + 4 * unit, y + 59 * unit, 10 * unit, amber, rowWidth - 8 * unit);
@@ -144,8 +146,26 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
     sign(ctx, art, target, rowX + 7 * unit + side / 2, mid, side, true);
     const info = rowX + side + 15 * unit;
     const length = rowWidth - side - 43 * unit;
-    label(ctx, place.title.toUpperCase(), info, mid - 6 * unit, 15.5 * unit, paper, length, 'Barlow');
-    label(ctx, place.role, info, mid + 9 * unit, 10.4 * unit, focused ? '#d8e8ef' : muted, length, 'Space');
+    label(
+      ctx,
+      place.title.toUpperCase(),
+      info,
+      mid - Math.max(6, 6 * unit),
+      Math.max(13, 15.5 * unit),
+      paper,
+      length,
+      'Barlow',
+    );
+    label(
+      ctx,
+      place.role,
+      info,
+      mid + Math.max(8, 9 * unit),
+      Math.max(10, 10.4 * unit),
+      focused ? '#d8e8ef' : muted,
+      length,
+      'Space',
+    );
     if (active) {
       ctx.save();
       ctx.translate(rowX + rowWidth - 14 * unit, mid);
@@ -155,6 +175,10 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
     } else if (focused)
       label(ctx, '›', rowX + rowWidth - 14 * unit, mid, 22 * unit, paper, 13 * unit, 'Space', 'center');
   });
+  if (footer < 22) {
+    ctx.restore();
+    return;
+  }
   const cancel = list[city.cursor]?.target === city.target;
   const hint = mode.touch
     ? city.target >= 0
@@ -163,7 +187,7 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
     : (mode.padMode ? 'D-pad   Select      A   ' : 'Arrows   Select      Enter   ') +
       (cancel ? 'Clear route' : 'Track') +
       (mode.padMode ? '      B   Close' : '      Esc   Close');
-  ctx.translate(x + b / 2, y + height - 16 * unit);
+  ctx.translate(x + b / 2, y + height - footer / 2);
   ctx.scale(unit, unit);
   const reach = b / unit / 2 - 10;
   drawPrompt(ctx, hint, { center: 0, left: -reach, right: reach, top: -13, touch: mode.touch });
@@ -177,13 +201,13 @@ function area(guide: CourtGuide, player: CourtPoint, district: number) {
     if (depth >= shopDoor && depth <= 0) {
       // The workshop north of Pawn has no speaker or trade prompt.
       if (player.x > 0 && Math.abs(player.z + shopLane) < shopWidth) return { title: 'Sorting Floor', target: -1 };
-      for (let i = 6; i < destinations.length; i++) {
+      for (let i = 6; i < 6 + counters.length; i++) {
         const goal = guide.goal(i);
         if (goal && goal.x * player.x > 0 && Math.abs(player.z - counterLane(i - 6)) < shopWidth)
           return destinations[i]!;
       }
     }
-    for (let i = 6; i < destinations.length; i++) {
+    for (let i = 6; i < 6 + counters.length; i++) {
       const goal = guide.goal(i);
       if (goal && Math.hypot(goal.x - player.x, goal.z - player.z) < 5)
         return { title: goal.x < 0 ? 'West Market' : 'East Market', target: -1 };
@@ -257,7 +281,10 @@ export function street(
     ctx.scale(zoom, zoom);
     ctx.translate(-384, 0);
   };
-  const faceSpeaker = route?.arrived && (city.target < 4 || city.target >= 6) && Math.abs(route.angle) > 0.66;
+  const faceSpeaker =
+    route?.arrived &&
+    (city.target < 4 || (city.target >= 6 && city.target !== 9 && city.target !== 10)) &&
+    Math.abs(route.angle) > 0.66;
   const pin =
     route && (!route.arrived || faceSpeaker)
       ? [{ bearing: player.yaw + route.angle, distance: route.distance, id: 0, focus: true }]
@@ -321,5 +348,39 @@ export function conversationPrompt(
   streetBadge(ctx, signal, art, index, panel, near.name, (market ? place?.title : place?.role) ?? near.role);
   ctx.translate(panel + 3, mode.touch ? 4 : 6);
   drawFieldStrip(fieldPen(ctx, signal), { cells, width: action, height: mode.touch ? 29 : 24 });
+  ctx.restore();
+}
+
+// Keep campaign reports readable above touch controls and inside display cutouts.
+export function dispatchCaption(ctx: Ink, hud: CityHud, w: number, h: number, text: string, large: boolean) {
+  const strip = courtStrip(hud.view);
+  const scale = w / strip.width;
+  const center = (strip.left + strip.w / 2) * scale;
+  const limit = Math.min(610, strip.w - 42) * scale;
+  const size = (large ? 16 : 13) * scale;
+  const leading = size * 1.35;
+  ctx.save();
+  ctx.font = size + 'px Space, sans-serif';
+  const lines: string[] = [];
+  let tail = '';
+  for (const word of text.split(' ')) {
+    const next = tail ? tail + ' ' + word : word;
+    if (tail && ctx.measureText(next).width > limit) {
+      lines.push(tail);
+      tail = word;
+    } else tail = next;
+  }
+  lines.push(tail);
+  const span = Math.min(limit, Math.max(92 * scale, ...lines.map((line) => ctx.measureText(line).width))) + 24 * scale;
+  const height = lines.length * leading + 12 * scale;
+  const y = Math.max(strip.top * scale, Math.min(h * 0.64, promptBounds(hud, w).y - 11 * scale - height));
+  ctx.fillStyle = '#0a1525ed';
+  ctx.fillRect(center - span / 2, y, span, height);
+  ctx.fillStyle = amber;
+  ctx.fillRect(center - span / 2, y, 2 * scale, height);
+  ctx.fillStyle = paper;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  lines.forEach((line, i) => ctx.fillText(line, center, y + 6 * scale + (i + 0.5) * leading, limit));
   ctx.restore();
 }

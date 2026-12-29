@@ -36,11 +36,9 @@ import { repacked } from './pauseInventory.ts';
 import { turnMenu, depart, steadyPage, watchMotion } from './pageMotion.ts';
 import { PLAYING, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 
-/** What the page hears itself is not the menus'. */
-type Heard = Exclude<
-  MenuSaid,
-  { kind: 'envoy' | 'briefing' | 'readWatch' | 'enlist' | 'news' | 'evidence' | 'chatAnswer' | 'chatState' }
->;
+// The page handles crew storage, conversations and dedicated screens before forwarding menu events.
+type PageEvent = 'readWatch' | 'courtRecords' | 'enlist' | 'chatAnswer' | 'chatState';
+type Heard = Exclude<MenuSaid, { kind: PageEvent | 'envoy' | 'briefing' | 'news' | 'evidence' }>;
 
 export class Menus implements Panel {
   route = '';
@@ -247,7 +245,12 @@ export class Menus implements Panel {
 
   /** The browser's storage, as the commander played has it. */
   commanderKept(): ReturnType<ReturnType<typeof commanderStorage>> {
-    return commanderStorage(this.storage, this.slot)();
+    return this.commanderShelf()();
+  }
+
+  /** Keep late crew refreshes on the same slot as the original visit. */
+  commanderShelf() {
+    return commanderStorage(this.storage, this.slot);
   }
 
   /** The crew of the commander played, wherever it is kept. */

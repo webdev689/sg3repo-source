@@ -1,4 +1,5 @@
 // Commander ID and every account banner share the original Pause v2 art.
+import { departureBoard, newNotice, publicCard } from './departureBoard.ts';
 import { commanderTitles, noTitle, type TitleList } from '../../../shared/crew/commanderCareer.ts';
 import { ribbon } from './commanderProgress.ts';
 import { fabric, bannerId, bannerChoice, type BannerBook } from './commanderBanner.ts';
@@ -48,6 +49,10 @@ const labels = { game: 'Game', friends: 'Friends', union: 'Union' };
 const locations = { mission: 'Co-op squad', space: 'Social space', orbit: 'Orbit' };
 /** Each action as its button names it, and what is said once it is done. */
 const actions: Readonly<Record<SocialAction, readonly [label: string, done: string]>> = {
+  post: ['Post', 'Updated.'],
+  interest: ['Interested', 'Interest sent.'],
+  retract: ['Withdraw interest', 'Interest withdrawn.'],
+  inspect: ['View service', ''],
   request: ['Add friend', 'Friend request sent.'],
   invite: ['Invite to Company', 'Company invitation sent.'],
   join: ['Join game', ''],
@@ -86,6 +91,8 @@ export function socialDialog() {
 }
 
 export function groupHeading(data: SocialView, key: SocialGroup) {
+  if (key === 'union' && data.place === 'space' && !data.union)
+    return line('<span id="so-union">Departures</span>', '<span>Sol Court</span>');
   const players = data[key];
   const counted = players?.filter((member) => member.friend !== false);
   const total = counted?.length ?? 0;
@@ -128,7 +135,8 @@ function banner(person: SocialPlayer, data: SocialView, showTitle: boolean) {
 /** Offline, as the accounts say only of friends and the Company: whether anyone else plays is not told. */
 const knownAway = (person: SocialPlayer) => !person.online && (person.friend !== false || !!person.company);
 
-export function groupList(data: SocialView, key: SocialGroup) {
+export function groupList(data: SocialView, key: SocialGroup, draft = newNotice()) {
+  if (key === 'union' && data.place === 'space' && !data.union) return departureBoard(data, draft);
   const players = data[key];
   if (players === undefined)
     return `<div class="soDeferred"><div>${crest}</div><h3>Coming soon</h3><p>Your Union members will appear here.</p></div>`;
@@ -189,6 +197,7 @@ export function playerDetails(
     .join('');
   return `<div class="soBanner soHero${knownAway(person) ? ' soOffline' : ''}">${banner(person, data, true)}</div>
  <div class="soWhere">${symbol(12)}<b>${sub}</b>${lvl}</div>
+ ${data.place === 'space' && data.account === 'named' && data.game.includes(person) && person.service && '@' + person.service.name === id && !person.blocked ? publicCard(person.service) : ''}
  <div class="soButtons">${buttons}</div>
  ${more ? `<div class="soMore">${more}</div>` : ''}
  ${message ? `<p class="soStatus" role="status">${text(message)}</p>` : ''}`;

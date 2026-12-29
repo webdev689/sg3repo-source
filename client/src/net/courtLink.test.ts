@@ -4,7 +4,7 @@ import { ByteBuffer } from 'flatbuffers';
 import { ToRoom, Walk } from '../../../generated/messages/ts/to_room.ts';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { CLOSES } from '../../../shared/rooms/closes.ts';
-import { settled } from '../../../shared/rooms/hostForTests.ts';
+import { setImmediate as settled } from 'node:timers/promises';
 import type { Dial, Heard } from './channels.ts';
 import { CourtLink } from './courtLink.ts';
 import { people, welcome } from './roomForTests.ts';
@@ -173,4 +173,26 @@ test("a friend's city is asked for as the commander lands, or at once from anoth
   assert.equal(dials.length, 2, 'aboard the vessel, nothing is joined yet');
   drawn(FRAME_MS);
   assert.deepEqual([dials.length, court.beside], [3, 'Sol']);
+});
+
+test('Gesture age travels both ways and one-shots yield to menus while a seated visitor stays seated', async () => {
+  const { clock, court, dials } = await visit();
+  const link = dials[0]!;
+  link.heard.message(welcome(3));
+  court.stands({ ...HERE, walking: false, gesture: 'salute', gestureAge: 0.53 });
+  clock.advance(120);
+  court.frame(false);
+  assert.equal(link.walks.at(-1)?.gesture(), 1);
+  assert.equal(link.walks.at(-1)?.gestureAge(), 53);
+  clock.advance(120);
+  court.frame(true);
+  assert.equal(link.walks.at(-1)?.gesture(), 0);
+  court.stands({ ...HERE, walking: false, gesture: 'sit' });
+  clock.advance(120);
+  court.frame(true);
+  assert.equal(link.walks.at(-1)?.gesture(), 3);
+  link.heard.message(people(0, [{ player: 8, name: 'Rey', x: 3, gesture: 2, gestureAge: 45 }]));
+  assert.equal(court.roster()[0]?.gesture, 'wave');
+  clock.advance(3000);
+  assert.ok(court.roster()[0]!.gestureAge! > 2.1);
 });

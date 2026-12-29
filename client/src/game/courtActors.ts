@@ -1,3 +1,6 @@
+import type { CourtGesture } from '../../../shared/rooms/courtGestures.ts';
+import { courtHeight, courtSeats, seatedAt } from '../gpu/courtAnnex.ts';
+import { benchPose } from '../mission/crew/benchPose.ts';
 import { COURT_LIMIT, courtFrustum, type CourtFigure } from '../gpu/courtFigures.ts';
 import type { City } from '../gpu/raumData.ts';
 import type { V, View } from '../gpu/raumPath.ts';
@@ -9,9 +12,40 @@ import { canvas } from '../mission/crew/pen.ts';
 import { blocked, commanderName, type CommanderPresence } from './commanderPlates.ts';
 
 /** `account` is their account's username, null for a guest, absent for the city's own people. */
-type Presence = CommanderPresence & { look?: Config; yaw?: number; walking?: boolean; account?: string | null };
+type Presence = CommanderPresence & {
+  gesture?: CourtGesture;
+  gestureAge?: number;
+  sprint?: boolean;
+  ground?: number;
+  look?: Config;
+  yaw?: number;
+  walking?: boolean;
+  account?: string | null;
+};
 /** How far apart in their stride two commanders are, seconds: three frames of the walk and a 24th of one. */
 const AHEAD = 0.2433;
+export function gestureDuration(gesture: 'salute' | 'wave') {
+  const timing = rig?.timing[gesture];
+  return timing ? (timing.frames * timing.ms) / 1000 : 0;
+}
+export function peerMotion(person: Presence, time: number, eye: V) {
+  const { gesture, walking, gestureAge = 0, x, z } = person;
+  if (walking) {
+    const clip = person.sprint ? 'sprint' : 'walk';
+    return { clip, frame: frameOf(rig, clip, time) } as const;
+  }
+  if (gesture === 'sit') return { clip: 'sit', frame: 0 } as const;
+  if (
+    (gesture === 'wave' || gesture === 'salute') &&
+    gestureAge >= 0 &&
+    gestureAge < gestureDuration(gesture) &&
+    (eye[0] - x) ** 2 + (eye[2] - z) ** 2 <= 18 ** 2
+  ) {
+    return { clip: gesture, frame: frameOf(rig, gesture, gestureAge) } as const;
+  }
+  return { clip: 'idle', frame: 0 } as const;
+}
+
 type VisibleFigure = CourtFigure & { readonly person: Presence };
 
 /** How near a commander is drawn, metres: nearer, they would fill the view. */
@@ -50,7 +84,7 @@ export function visibleCommanders(
       continue;
     const distance = (person.x - eye[0]) ** 2 + (person.z - eye[2]) ** 2;
     if (!(distance > NEAREST ** 2 && distance < 60 ** 2)) continue;
-    if (inFrame && !inFrame(person.x, 1, person.z, 0.735, 0.98, true)) continue;
+    if (inFrame && !inFrame(person.x, 1 + (person.ground ?? 0), person.z, 0.735, 0.98, true)) continue;
     if (
       commanderName(person.id) !== person.id ||
       /[\p{Cf}\p{Default_Ignorable_Code_Point}]/u.test(person.id) ||
@@ -77,10 +111,24 @@ export function visibleCommanders(
 function member(ahead: number) {
   const card = actorCard();
   return (person: Presence, time: number, eye: V): VisibleFigure => {
-    const { id, x, z, yaw, walking, look } = person;
+    const { id, x, z, yaw, look } = person;
     const facing = courtFacing(yaw, x, z, eye);
-    const clip = walking ? 'walk' : 'idle';
-    return { id, x, z, person, ...card(look, facing, clip, frameOf(rig, clip, time + ahead)) };
+    const { clip, frame } = peerMotion(person, time + ahead, eye);
+    const ground = person.ground ?? 0;
+    const head = (clip === 'sit' ? 1.51 : 1.85) + ground;
+    // Use the same cached native pose sampler as the crew behind the vessel doors.
+    const figure =
+      clip === 'sit'
+        ? card(look, facing, 'walk', 0, { key: 'sit', pose: () => benchPose(rig, facing) })
+        : card(look, facing, clip, frame);
+    return {
+      id,
+      x,
+      z,
+      ...figure,
+      ...(ground && { y: ground }),
+      person: ground || clip === 'sit' ? { ...person, y: head } : person,
+    };
   };
 }
 
@@ -119,6 +167,10 @@ export function actorCard() {
 }
 
 export class CourtActors {
+  private readonly inCourt: boolean;
+  constructor(inCourt = true) {
+    this.inCourt = inCourt;
+  }
   private readonly cache = new Map<string, ReturnType<typeof member>>();
   figures(
     people: readonly Presence[],
@@ -133,7 +185,19 @@ export class CourtActors {
       this.cache.clear();
       return [];
     }
-    const nearby = visibleCommanders(people, selfId, eye, view, aspect, blocks);
+    const raised = this.inCourt
+      ? people.map((person) => {
+          const ground = courtHeight(person.x, person.z);
+          if (!person.walking && person.gesture === 'sit') {
+            // Only latch to the occupied seat. Looking around from it must
+            // never rotate the hips or drag the legs through the backrest.
+            const seat = courtSeats.find(({ x, z }) => Math.hypot(x - person.x, z - person.z) < 0.34);
+            if (seat) return { ...person, ...seatedAt(seat), yaw: seat.yaw, ground };
+          }
+          return ground ? { ...person, ground } : person;
+        })
+      : people;
+    const nearby = visibleCommanders(raised, selfId, eye, view, aspect, blocks);
     const active = new Set(nearby.map((person) => person.id));
     // Reuse both canvases when crossing a crowd. Empty slots are released when the roster clears.
     const displaced: string[] = [];

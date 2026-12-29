@@ -221,3 +221,10 @@ export function vesselBook(run: Paused, kept: Store) {
       }),
   );
 }
+
+/** Read only the recovered rolls and voices. A court visit can never move the
+ * vessel's pins, add a page, or open a different commander's archive. */
+export function courtFinds(kept: Store, alias: string, online: boolean) {
+  const shelf = alias ? read(kept, evidenceKey(alias, online)) : null;
+  return shelf?.pages.filter(({ kind }) => kind === 'roll' || kind === 'recording') ?? null;
+}

@@ -7,6 +7,10 @@ code:
   - server/accounts/companies.ts
   - server/accounts/places.ts#copyFor
   - server/accounts/migrations/0006_friends.sql
+  - server/accounts/migrations/0021_departures.sql
+  - server/accounts/departures.ts#departures
+  - client/src/page/departureBoard.ts#departureBoard
+  - client/src/page/menuForms.ts#wireSocial
   - server/rooms/attendance.ts
   - client/src/net/socialLink.ts#SocialLink
   - client/src/game/friendsDesk.ts#FriendsDesk
@@ -52,6 +56,29 @@ Court ([[The Shared City]]). Ported from No Shores ([[Friends, Blocks and Compan
   their friends.
 - **On the page** the game's thread holds the link and the menu asks it ([[The Game Thread]]). In the city a player is
   known by their account's username, which the room says of all but guests ([[Messages]]).
+
+## Court departures and service records
+
+Open Departures at the square or in Social in [[The Shared City]]. Named players in the same Court copy
+can post for Operation, Defense, Expedition or Conquest. A solo commander or Company leader chooses a
+difficulty unlocked by their visiting commander. The accounts use the same settled earnings and unlock
+levels as the briefing. Open seats come from Company membership. Marking interest lets the leader invite
+that player. They still have to accept. The leader picks the actual mission on the vessel.
+
+A notice lasts ten minutes at most. Closing it, boarding, changing commander or copy, handing over command
+or filling the Company clears it. The room roster filters out departed players between account reads.
+Only the leader sees the list of interested commanders. Blocks work both ways. Writes share the existing
+60 social actions per account per hour. A visible city menu or a leader recruiting in the Court refreshes
+the board every eight seconds.
+
+Select a commander in the Court or their Social card to read their settled mission, win, kill and rescue
+totals. Where available, the card shows the equipped weapon and rarity, utility and throwable of the first
+member of their selected squad. The accounts read the visiting slot and return only these public readings
+and faction. The roster, inventory, serials, funds, incidents and medical information stay private.
+No record appears for guests, blocked accounts, absent commanders or unreadable crews.
+
+Apply migration 0021 before serving the new accounts code. Regenerate the protocol from both schemas and
+deploy matching room, WebAssembly and client builds.
 
 ## Text chat
 

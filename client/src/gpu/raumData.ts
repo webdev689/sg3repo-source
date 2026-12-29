@@ -1,3 +1,4 @@
+import type { CourtPulse } from '../platform/courtPulse.ts';
 import { districtAssets } from './districts.ts';
 import type { ArtName } from '../platform/art.ts';
 import { fetchArt } from '../platform/fetchArt.ts';
@@ -24,6 +25,7 @@ export interface Person {
 }
 export type Lamp = [V, number, V, number, string | null];
 export interface City {
+  pulse?: CourtPulse;
   parts: Part[];
   tex: Record<string, Rect>;
   lights: Lamp[];
@@ -88,6 +90,16 @@ export function resident(person: Person, t: number) {
   };
 }
 export interface ResidentFrame {
+  /** Arrival/departure amount shown, from soles to head. */
+  transfer?: number;
+  /** A signed receipt is the only cause of a packing stroke. */
+  packing?: { counter: number; age: number; reclaim: boolean };
+  /** Ambient, authored speech bound to this particular turn. */
+  remark?: string;
+  response?: string;
+  /** Local animation time for shifts and visits that start away from the city clock. */
+  trackTime?: number;
+  wounded?: boolean;
   person: Person;
   pose: ReturnType<typeof resident>;
 }

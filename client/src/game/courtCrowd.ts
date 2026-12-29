@@ -1,3 +1,9 @@
+import { HOME_TIMING } from './homeInput.ts';
+import type { CourtPulse } from '../platform/courtPulse.ts';
+import type { MarketSignal } from '../platform/envoys.ts';
+import { counters, marketFor } from '../platform/market.ts';
+import { CourtWatches } from './courtWatches.ts';
+import { conversations, flights, reaction } from './courtTalk.ts';
 import { resident, shortest, type City, type Person, type ResidentFrame } from '../gpu/raumData.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 
@@ -71,23 +77,66 @@ class Walker {
 export class CourtCrowd {
   private readonly cast;
   private readonly salute;
+  private readonly shifts;
+  private readonly flyby;
+  private readonly conversation;
+  private waiting: MarketSignal | undefined;
+  private sale: MarketSignal | undefined;
+  private prepared = -Infinity;
   constructor(city: City) {
+    this.shifts = new CourtWatches(city);
+    this.flyby = flights(city);
+    this.conversation = conversations(city);
     this.salute = city.cutData.periods.salute ?? 0;
     this.cast = city.people.map((person) => {
       const gate = person.id.startsWith('detail-') && person.id.endsWith('-gate');
+      const solo = !person.track.some((row) => row[3] === 'talk');
       const independent =
         !gate &&
         !person.id.startsWith('squad/') &&
-        !person.track.some((row) => row[3] === 'talk') &&
+        solo &&
         person.track.some((row) => row[3] === 'walk' || row[3] === 'carry');
-      return { person, watch: gate ? new Watch() : null, walker: independent ? new Walker() : null };
+      return { person, solo, watch: gate ? new Watch() : null, walker: independent ? new Walker() : null };
     });
   }
-  sample(t: number, sight: Street, player?: Feet): ResidentFrame[] {
-    return this.cast.map(({ person, watch, walker }) => {
+  sample(
+    t: number,
+    sight: Street,
+    player?: Feet,
+    pulse?: CourtPulse,
+    stock?: MarketSignal,
+    visiting = false,
+  ): ResidentFrame[] {
+    // The desk covers the counter. Hand the finished order over as its
+    // panel closes, even when several items went into the same case.
+    if (stock?.prepared && stock !== this.sale) this.waiting = stock;
+    if (this.waiting && !visiting) {
+      this.sale = this.waiting;
+      this.waiting = undefined;
+      this.prepared = t;
+    }
+    const packingAge = t - this.prepared;
+    const flyby = pulse ? this.flyby(t) : false;
+    const frames = this.cast.map(({ person, solo, watch, walker }) => {
       const pose = walker ? walker.sample(person, t, player) : resident(person, t);
       if (watch && player) watch.react(pose, player, t, this.salute, sight);
-      return { person, pose };
+      const frame: ResidentFrame = { person, pose };
+      if (this.sale && packingAge >= 0 && packingAge < 3.2 && marketFor(person.id) === this.sale.id) {
+        frame.packing = {
+          counter: counters.indexOf(this.sale.id),
+          age: packingAge,
+          reclaim: this.sale.prepared === 'exchange' || this.sale.prepared === 'sale',
+        };
+        pose.action = packingAge < 2 ? 'work' : 'read';
+        pose.age = packingAge < 2 ? packingAge : packingAge - 2;
+      }
+      if (pulse) {
+        const remark = reaction(frame, this.conversation(frame, t, pulse), flyby, solo);
+        if (remark) frame.remark = remark;
+      }
+      return frame;
     });
+    if (pulse && t >= HOME_TIMING.control) this.shifts.follow(frames, t, pulse);
+    return frames;
   }
 }

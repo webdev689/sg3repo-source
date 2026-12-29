@@ -1,6 +1,7 @@
 // The desks of Sol Court and the vessel for their tests, which Node runs without a browser: a page that reads their own
 // markup and answers their selectors, focus, dialogs and events as a browser does, and a crew behind them whose answers
 // come when a test lets them.
+import type { Choice } from '../platform/messages.ts';
 import { crewOf, now } from '../../../shared/crew/crewForTests.ts';
 import { type CrewOrder, runOrder } from '../../../shared/crew/crewOrder.ts';
 import type { Roster } from '../../../shared/crew/recruitRoster.ts';
@@ -389,6 +390,7 @@ export async function openDesk(menu: Partial<EnvoyMenu>, change: (crew: Roster) 
   const crew = crewOf(2);
   crew.have(change);
   const orders: CrewOrder[] = [];
+  const choices: Choice[] = [];
   let [answer, hear] = [Promise.resolve(), (): void => undefined];
   const book: CrewBook = {
     ...{ open: crew.open, now: () => now },
@@ -404,7 +406,7 @@ export async function openDesk(menu: Partial<EnvoyMenu>, change: (crew: Roster) 
     },
   };
   const screen = envoyScreen(
-    () => undefined,
+    (choice) => choices.push(choice),
     () => undefined,
     () => book,
   );
@@ -413,7 +415,7 @@ export async function openDesk(menu: Partial<EnvoyMenu>, change: (crew: Roster) 
   screen.show({ ...asked, ...(survivor && { survivor }), ...menu });
   await settled();
   return {
-    ...{ page, crew, orders },
+    ...{ page, crew, orders, choices },
     /** Has the answers wait until this one is given, with why not where it is refused. */
     late: () => {
       let give: (why?: string) => void;

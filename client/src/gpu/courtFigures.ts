@@ -40,6 +40,7 @@ export function courtFrustum(view: View, aspect: number) {
 // Layer zero belongs to the arrival cinematic. Every other layer holds one native rig cell.
 export const COURT_LIMIT = 24;
 export interface CourtFigure {
+  readonly y?: number;
   readonly id: string;
   readonly x: number;
   readonly z: number;
@@ -49,6 +50,7 @@ export interface CourtFigure {
 }
 
 export interface PlacedFigure {
+  readonly y?: number;
   readonly x: number;
   readonly z: number;
   readonly layer: number;
@@ -73,7 +75,7 @@ export function courtLayers(queue: GPUQueue, texture: GPUTexture) {
       slots.delete(id);
     }
     const placed: PlacedFigure[] = [];
-    for (const [id, { x, z, portrait, revision }] of next) {
+    for (const [id, { x, y, z, portrait, revision }] of next) {
       const previous = slots.get(id);
       const layer = previous?.layer ?? free[free.length - 1]!;
       if (previous?.source !== portrait || previous.revision !== revision) {
@@ -85,7 +87,7 @@ export function courtLayers(queue: GPUQueue, texture: GPUTexture) {
         if (!previous) free.pop();
         slots.set(id, { layer, source: portrait, revision });
       }
-      placed.push({ x, z, layer });
+      placed.push({ x, z, layer, ...(y !== undefined && Number.isFinite(y) && { y }) });
     }
     next.clear();
     return placed;

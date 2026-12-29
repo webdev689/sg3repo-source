@@ -9,6 +9,7 @@ import { FromRoomBody, People, Person, Vessel as Ship } from '../../generated/me
 import { ToRoom, ToRoomBody, Walk } from '../../generated/messages/ts/to_room.ts';
 import { FACTION_NAMES } from '../../shared/armory.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
+import { gestures } from '../../shared/rooms/courtGestures.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { careerOf, titleWorn } from '../../shared/crew/commanderCareer.ts';
 import { presetId } from '../../shared/crew/marketBanners.ts';
@@ -34,6 +35,9 @@ interface Here {
   readonly z: number;
   readonly yaw: number;
   readonly walking: boolean;
+  readonly gesture: number;
+  readonly gestureAge: number;
+  readonly sprint: boolean;
   readonly busy: boolean;
   readonly glyph: number;
   readonly look: Uint8Array;
@@ -93,7 +97,12 @@ function hereOf(bytes: Uint8Array): Here | null {
     const [x, z, yaw, look] = [walk.x(), walk.z(), walk.yaw(), walk.lookArray()];
     if (!(Math.abs(x) <= EDGE && Math.abs(z) <= EDGE) || !Number.isFinite(yaw)) return null;
     if (look?.length !== LOOK_PARTS || look.some((part) => part >= CHOICES)) return null;
+    if (walk.gesture() >= gestures.length || walk.gestureAge() > 300) return null;
+    const gesture = walk.walking() ? 0 : walk.gesture();
     return {
+      gesture,
+      gestureAge: gesture ? walk.gestureAge() : 0,
+      sprint: walk.walking() && walk.sprint(),
       when: walk.when(),
       x,
       z,
@@ -184,6 +193,9 @@ export function openCourtDoor(
             title,
             here.busy,
             granted.has(here.glyph) ? here.glyph : 0,
+            here.gesture,
+            here.gestureAge,
+            here.sprint,
           ),
         ];
       });

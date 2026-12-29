@@ -1,4 +1,5 @@
-import type { EnvoyMenu } from '../platform/envoys.ts';
+import type { CourtArchive, CourtPulse } from '../platform/courtPulse.ts';
+import type { EnvoyMenu, MarketSignal } from '../platform/envoys.ts';
 // A frame of input for the first arrival and every later visit. Presentation only.
 // The room keeps ticking the authoritative mission while the player explores.
 import type { InputEvent, Pad } from '../platform/input.ts';
@@ -8,7 +9,7 @@ import type { MissionFile } from '../rules/mission.ts';
 import type { Registry } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
-import { hubActions, hubParts, courtCommands } from './courtControls.ts';
+import { label, hubActions, hubParts, courtCommands } from './courtControls.ts';
 import { TravelHold } from './travelHold.ts';
 import { CourtDirectory, courtStrip, inside, type CityHud } from './courtDirectory.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
@@ -18,6 +19,14 @@ import { WalkingKeys, walks } from './walkingKeys.ts';
 export const HOME_TIMING = { skip: 51, control: 56.5, score: 57 } as const;
 
 export interface HomeFrame {
+  readonly pulse?: CourtPulse;
+  readonly archive?: CourtArchive;
+  readonly visitPlace?: (place: 'board' | 'memorial' | 'inspect', id?: string) => void;
+  readonly reading?: boolean;
+  readonly honoring?: boolean;
+  readonly gesture?: 'salute' | 'wave';
+  readonly stock?: MarketSignal;
+  readonly marketPledge?: MissionFile['pledge'];
   readonly guideActive?: boolean;
   readonly welcome?: boolean;
   readonly largeCaptions?: boolean;
@@ -89,6 +98,16 @@ interface Press {
   tapped: boolean;
   /** Seconds held. */
   age: number;
+}
+
+export function gestureBoxes(view: View) {
+  const { left, top, scale } = courtStrip(view);
+  return [0, 1].map((i) => ({
+    x: left + 13 * scale + i * 64 * scale,
+    y: top + 61 * scale,
+    w: 60 * scale,
+    h: Math.max(44, 38 * scale),
+  }));
 }
 
 /** A resting finger or a mouse held for looking is not an interaction. */
@@ -254,6 +273,7 @@ export class HomeInput {
     }
     this.walking.frame(events, !moving ? 'none' : visit.desk ? 'screen' : 'walk');
     for (const press of this.presses.values()) press.age += dt;
+    let gesture: HomeFrame['gesture'];
     let use = false,
       back = false,
       turn = 0,
@@ -294,6 +314,7 @@ export class HomeInput {
           if (event.repeat && !(this.resumed && walks(key))) break;
           this.touch = this.padMode = false;
           if (moving) this.keys.add(key);
+          if (key === 'g' || key === 'h') gesture = key === 'g' ? 'salute' : 'wave';
           if (key === 'u' || key === 'm') mute();
           if (key === 'p') menu = true;
           if (key === 'escape') {
@@ -322,6 +343,13 @@ export class HomeInput {
             if (commands && free && inside(commands.pause, x, y)) {
               menu = true;
               break;
+            }
+            if (this.touch && commands && free) {
+              const button = gestureBoxes(view).findIndex((b) => inside(b, x, y));
+              if (button >= 0) {
+                gesture = button === 0 ? 'salute' : 'wave';
+                break;
+              }
             }
             const stick = this.touch && x - left < (right - left) * 0.43;
             // Acquiring pointer lock must not also interact.
@@ -401,6 +429,7 @@ export class HomeInput {
       this.touch = false;
       this.padMode = true;
     }
+    if (tap(14) || tap(15)) gesture = tap(14) ? 'salute' : 'wave';
     cut ||= tap(0);
     menu ||= tap(9);
     use ||= tap(0);
@@ -437,6 +466,7 @@ export class HomeInput {
       touch: this.touch,
       padMode: this.padMode,
       ...(moving && visit.pause && { city: this.directory.snapshot(view) }),
+      ...(moving && gesture && !use && !menu && !back && { gesture }),
       sprint: moving && sprint,
       use: moving && use,
       lock,
@@ -483,6 +513,27 @@ export class HomeInput {
     const touchLayout = this.touchLayout;
     const { vessel, y: top, h, scale: size } = travelButtons(view, touchLayout, this.hasPause);
     if (this.hasPause) {
+      if (touchLayout && canBoard) {
+        part('gestures', 3, () => {
+          gestureBoxes(view).forEach((b, i) => {
+            ctx.fillStyle = '#0c1c2dd9';
+            ctx.fillRect(b.x, b.y + 4, b.w, b.h - 8);
+            ctx.fillStyle = '#769da4';
+            ctx.fillRect(b.x, b.y + 4, 2, b.h - 8);
+            label(
+              ctx,
+              i ? 'WAVE' : 'SALUTE',
+              b.x + b.w / 2,
+              b.y + b.h / 2,
+              11 * size,
+              '#e3f4f3',
+              b.w - 5,
+              'Space',
+              'center',
+            );
+          });
+        });
+      } else part('gestures', 3, () => {});
       hubActions(
         ctx,
         signal,

@@ -273,7 +273,19 @@ export function saturnian(mesh: DistrictMesh) {
       const bed = x - side * 0.44;
       crops(mesh, bed, y, z, 7.84, i + j * 7);
       mesh.box(bed, y + 2.61, z, 1.65, 0.15, 8.51, garden);
-      mesh.box(bed - side * 0.47, y + 2.51, z, 0.21, 0.08, 7.91, mint, 11);
+      mesh.box(bed - side * 0.47, y + 2.51, z, 0.21, 0.08, 7.91, mint, 43);
+    }
+    // Double-walled seed vault in the upper bay. Each capsule has a
+    // restrained seedling and an independent inspection light.
+    const inner = x - side * 0.53;
+    for (let n = -2; n <= 2; n++) {
+      const row = z + n * 1.41;
+      const y = beds * rowHeight + 0.12;
+      mesh.tube([inner, y, row], [inner, y + 0.93, row], 0.31, pine, 6);
+      for (const end of [y, y + 0.88]) mesh.tube([inner, end, row], [inner, end + 0.076, row], 0.39, brass, 6);
+      mesh.box(inner - side * 0.31, y + 0.52, row, 0.074, 0.64, 0.33, mint, 43);
+      mesh.beam([inner - side * 0.36, y + 0.19, row], [inner - side * 0.36, y + 0.65, row + 0.059], 0.069, garden);
+      mesh.beam([inner - side * 0.36, y + 0.53, row], [inner - side * 0.36, y + 0.71, row - 0.125], 0.077, pine);
     }
     mesh.tube([x - side * 0.46, 0, z - 3.93], [x - side * 0.46, h + 0.68, z - 3.93], 0.17, brass, 6, 6);
   }

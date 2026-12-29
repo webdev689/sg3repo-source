@@ -179,7 +179,8 @@ export function pausedOf(
     context,
     ...(field && focus === 'utility' && { focus }),
     ...(field && focus === 'buffs' && { inspectBuffs: true }),
-    ...(context === 'city' && court && { social: court }),
+    ...(context === 'city' &&
+      court && { social: court, ...((court.openBoard || court.inspectId) && { openSocial: true }) }),
     ...(context === 'vessel' && { social: soloRoster(profile.alias, 'orbit', vessel) }),
     ...(played.localCrew === false && { online: true }),
     ...played.insignia,

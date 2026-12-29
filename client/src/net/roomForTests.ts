@@ -25,34 +25,55 @@ export const people = (
     title?: number;
     busy?: boolean;
     glyph?: number;
+    gesture?: number;
+    gestureAge?: number;
+    sprint?: boolean;
   }[],
   vessel?: { name: string; livery: number; pledge?: string } & Partial<
     Record<'modules' | 'hangar' | 'interior', number> & { planet: string }
   >,
 ) =>
   sent(FromRoomBody.People, (builder) => {
-    const each = there.map(({ player, name, account, pledge, x, level = 1, title = 0, busy = false, glyph = 0 }) => {
-      const username = account ? builder.createString(account) : 0;
-      const [called, pledged] = [builder.createString(name), pledge ? builder.createString(pledge) : 0];
-      const look = Person.createLookVector(builder, [1, 0, 2, 0, 3, 1, 4]);
-      return Person.createPerson(
-        builder,
+    const each = there.map(
+      ({
         player,
-        called,
-        pledged,
-        when,
+        name,
+        account,
+        pledge,
         x,
-        5,
-        0,
-        true,
-        look,
-        username,
-        level,
-        title,
-        busy,
-        glyph,
-      );
-    });
+        level = 1,
+        title = 0,
+        busy = false,
+        glyph = 0,
+        gesture = 0,
+        gestureAge = 0,
+        sprint = false,
+      }) => {
+        const username = account ? builder.createString(account) : 0;
+        const [called, pledged] = [builder.createString(name), pledge ? builder.createString(pledge) : 0];
+        const look = Person.createLookVector(builder, [1, 0, 2, 0, 3, 1, 4]);
+        return Person.createPerson(
+          builder,
+          player,
+          called,
+          pledged,
+          when,
+          x,
+          5,
+          0,
+          true,
+          look,
+          username,
+          level,
+          title,
+          busy,
+          glyph,
+          gesture,
+          gestureAge,
+          sprint,
+        );
+      },
+    );
     const all = People.createPeopleVector(builder, each);
     const mark = vessel?.pledge ? builder.createString(vessel.pledge) : 0;
     const [ship, planet] = [vessel?.name ?? '', vessel?.planet ?? 'Raum'].map((text) => builder.createString(text));

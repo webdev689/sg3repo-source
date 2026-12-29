@@ -42,27 +42,30 @@ test('Tab focuses the current destination, arrows wrap within columns and select
   const { frame, actions } = visit();
   assert.equal(frame([key('Tab')]).city?.cursor, 0);
   assert.equal(frame([key('Tab', true)]).city?.cursor, 0);
-  assert.equal(frame([key('ArrowUp')]).city?.cursor, 3);
-  assert.equal(frame([key('ArrowRight')]).city?.cursor, 8);
+  assert.equal(frame([key('ArrowUp')]).city?.cursor, 5);
+  assert.equal(frame([key('ArrowRight')]).city?.cursor, 12);
   const picked = frame([key('Enter')]);
   contained(picked);
-  assert.deepEqual(picked.city, { view: desktop, cursor: -1, target: 5 }); // North lookout.
-  assert.equal(frame([key('Tab')]).city?.cursor, 8);
+  assert.deepEqual(picked.city, { view: desktop, cursor: -1, target: 10 }); // East gallery.
+  assert.equal(frame([key('Tab')]).city?.cursor, 12);
   assert.equal(frame([key('e')]).city?.target, -1);
   assert.deepEqual(actions, []);
 });
 
 test('the three sellers share one directory column with the square, and every row can cross to the other side', () => {
   const { list } = courtLayout(desktop);
-  assert.equal(destinations.length, 9);
+  assert.equal(destinations.length, 13);
   assert.deepEqual(routeOrder.map((target) => destinations[target]!.title).slice(0, 4), [
     'Black Market',
     'Market',
     'Pawn',
     'Central square',
   ]);
-  assert.deepEqual(list.map(({ target }) => target).sort(), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
-  assert.ok(Math.abs(list[3]!.y + list[3]!.h - (list[8]!.y + list[8]!.h)) < 1e-6);
+  assert.deepEqual(
+    list.map(({ target }) => target).sort((a, b) => a - b),
+    Array.from({ length: 13 }, (_unused, i) => i),
+  );
+  assert.ok(Math.abs(list[5]!.y + list[5]!.h - (list[12]!.y + list[12]!.h)) < 1e-6);
   for (const [i, entry] of list.entries()) {
     const { frame } = visit();
     frame([key('Tab')]);
@@ -132,7 +135,7 @@ test('the location plate captures the click before look, boarding or an interact
 
 test('the plate, Close and every destination use safe CSS bounds on a phone, tablet and ultrawide display', () => {
   for (const view of [
-    { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] },
+    { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] as const },
     { width: 2048, height: 1536, ratio: 2, safe: [25, 8, 18, 12] },
     { width: 3440, height: 1440, ratio: 1, safe: [0, 0, 0, 0] },
   ] as const) {
@@ -163,7 +166,7 @@ test('the plate, Close and every destination use safe CSS bounds on a phone, tab
 
 test('city command cells take a press without sending it to the vendor, camera or vessel', () => {
   for (const view of [
-    { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] },
+    { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] as const },
     { width: 2048, height: 1536, ratio: 2, safe: [25, 8, 18, 12] },
     { width: 3440, height: 1440, ratio: 1, safe: [0, 0, 0, 0] },
   ] as const) {
@@ -204,14 +207,38 @@ test('View and D-pad use press edges, A selects without interacting and a held Y
   assert.equal(pad(8, 3)?.cursor, 0);
   assert.equal(pad(13, 3)?.cursor, 1);
   assert.equal(pad(13, 3)?.cursor, 1);
-  assert.equal(pad(15, 3)?.cursor, 5);
+  assert.equal(pad(15, 3)?.cursor, 7);
   assert.equal(pad(0, 3)?.target, 1);
-  assert.equal(pad(8, 3)?.cursor, 5);
+  assert.equal(pad(8, 3)?.cursor, 7);
   assert.equal(pad(1, 3)?.cursor, -1);
   const held = { standard: true, pressed: [false, false, false, true], buttons: [0, 0, 0, 1], axes: [] };
   frame([], held, BOARD_SECONDS);
   frame([], held, BOARD_SECONDS);
-  assert.equal(pad(8, 3)?.cursor, 5);
+  assert.equal(pad(8, 3)?.cursor, 7);
   assert.equal(pad(9, 3)?.cursor, -1);
   assert.deepEqual(actions, ['pause']);
+});
+
+test('Small landscape displays keep full-size targets and move focus between the visible columns', () => {
+  const view = { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] as const };
+  const layout = courtLayout(view);
+  for (const box of [...layout.list, layout.close]) {
+    assert.ok(box.h >= 44 && box.w >= 44);
+    for (const other of layout.list) {
+      if (other === box) continue;
+      assert.ok(
+        other.x + other.w <= box.x + 0.01 ||
+          other.y + other.h <= box.y + 0.01 ||
+          box.x + box.w <= other.x + 0.01 ||
+          box.y + box.h <= other.y + 0.01,
+      );
+    }
+  }
+  const { frame } = visit(view);
+  const first = frame([key('Tab')]).city!.cursor;
+  const second = frame([key('ArrowRight')]).city!.cursor;
+  const third = frame([key('ArrowRight')]).city!.cursor;
+  assert.ok(layout.list[first]!.x < layout.list[second]!.x && layout.list[second]!.x < layout.list[third]!.x);
+  assert.equal(frame([key('ArrowLeft')]).city!.cursor, second);
+  assert.equal(frame([key('Enter')]).city!.target, routeOrder[second]);
 });

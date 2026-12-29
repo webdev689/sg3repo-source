@@ -1,7 +1,8 @@
+import type { Board, PublicService } from '../../../shared/rooms/departures.ts';
 // A social roster contains account holders. A field soldier, NPC, spectator
 // camera or the save's currently selected recruit is never a player identity.
 export type SocialAction =
-  | ('request' | 'invite' | 'join')
+  | ('request' | 'invite' | 'join' | 'post' | 'interest' | 'retract' | 'inspect')
   /** Takes or turns down the player's invitation to their Company. */
   | ('accept' | 'decline')
   /** Ends a friendship, or a request either way. */
@@ -12,6 +13,7 @@ export type SocialAction =
 export type SocialPlace = 'mission' | 'space' | 'orbit';
 export type SocialGroup = 'game' | 'friends' | 'union';
 export interface SocialPlayer {
+  readonly service?: PublicService;
   readonly id: string;
   readonly name: string;
   readonly glyph?: number;
@@ -40,7 +42,13 @@ export interface SocialPlayer {
   readonly canInvite?: boolean;
   readonly canRequest?: boolean;
 }
-export interface SocialSnapshot {
+export interface CourtSocial {
+  readonly openBoard?: boolean;
+  readonly inspectId?: string;
+  readonly departures?: Board | null;
+  readonly postedBy?: string;
+}
+export interface SocialSnapshot extends CourtSocial {
   readonly selfId: string;
   readonly place: SocialPlace;
   readonly location: string;
@@ -63,7 +71,7 @@ export interface SocialHost {
   subscribe?(update: () => void): () => void;
 }
 
-export interface SocialView {
+export interface SocialView extends CourtSocial {
   selfId: string;
   place: SocialPlace;
   location: string;
@@ -126,6 +134,8 @@ export function socialView(source: SocialSnapshot): SocialView {
     selfId,
     place,
     location: label(source.location),
+    ...(source.place === 'space' && source.departures !== undefined && { departures: source.departures }),
+    ...(source.postedBy && { postedBy: source.postedBy }),
     ...(source.account && { account: source.account }),
     leads: source.leads === true,
     game: members(source.game, 'game', selfId),
@@ -189,12 +199,21 @@ export function socialOptions(data: SocialView, id: string, connected: boolean) 
         (shared.some((member) => member.canRequest === false) ? 'Requests closed' : '');
   const invite = shared.some((member) => member.company === true)
     ? 'In your Company'
-    : shared.some((member) => member.invited === true)
-      ? 'Invite sent'
-      : closed ||
-        (waits('inviting') ? '' : unavailable) ||
-        (shared.some((member) => member.canInvite === false) ? 'Unavailable' : '');
+    : closed ||
+      (waits('inviting')
+        ? ''
+        : shared.some((member) => member.invited === true)
+          ? 'Invite sent'
+          : unavailable ||
+            (data.friends.some((member) => member.company) && !data.leads
+              ? 'Leader only'
+              : data.departures && !data.departures.canPost
+                ? 'Company full'
+                : shared.some((member) => member.canInvite === false)
+                  ? 'Unavailable'
+                  : ''));
   const join =
+    closed ||
     unavailable ||
     (same
       ? 'In your game'

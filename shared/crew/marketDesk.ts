@@ -1,7 +1,7 @@
 // A crew owns a single balance of Credits and of Shards. The shop and Commander screens read that same record.
 import { addCurrency } from '../loot.ts';
 import type { Foundry } from '../armory.ts';
-import { addCargo, countCargo, itemName, sellable, spareCargo, takeCargo } from './cargo.ts';
+import { addCargo, countCargo, itemName, sellable, spareCargo, STACK_MOST, takeCargo } from './cargo.ts';
 import { marketDay, remaining, reserve } from './marketLimits.ts';
 import { awardGun } from './workshop.ts';
 import { currencyOf, marketKey, priceOf, weaponLot, type MarketId, type MarketItem } from './market.ts';
@@ -23,6 +23,8 @@ export interface MarketOffer {
   held?: number;
   /** For exchanges, how many more of those inputs are locked in storage. */
   locked?: number;
+  /** The output has no room aboard, including any locked stack. */
+  storageFull?: true;
   remaining?: number;
 }
 export interface MarketBoard {
@@ -49,7 +51,7 @@ export function localMarketGlyphs(crew: unknown, commander: string): readonly nu
 const stockSeed = (crew: Roster, variant: number, now: number) =>
   [crew.seed, Math.floor(now / marketDay), variant].join('/');
 
-type Holding = Pick<MarketOffer, 'owned' | 'weapon' | 'held' | 'locked'>;
+type Holding = Pick<MarketOffer, 'owned' | 'weapon' | 'held' | 'locked' | 'storageFull'>;
 function holding(crew: Roster, item: MarketItem, now: number): Holding {
   const supplies = suppliesOf(crew.market);
   const { pouch, patch } = supplies;
@@ -94,12 +96,19 @@ function holding(crew: Roster, item: MarketItem, now: number): Holding {
     case 'exchange': {
       const held = spareCargo(crew, item.cost);
       const locked = countCargo(crew, item.cost) - held;
-      return { owned: 0, held, ...(locked && { locked }) };
+      return {
+        owned: 0,
+        held,
+        ...(locked && { locked }),
+        ...(countCargo(crew, item.id) >= STACK_MOST && { storageFull: true }),
+      };
     }
     case 'part':
     case 'skin':
-    case 'material':
-      return { owned: 0, held: countCargo(crew, item.id, item.kind === 'part' ? item.tier : 0) };
+    case 'material': {
+      const held = countCargo(crew, item.id, item.kind === 'part' ? item.tier : 0);
+      return { owned: 0, held, ...(held >= STACK_MOST && { storageFull: true }) };
+    }
   }
 }
 

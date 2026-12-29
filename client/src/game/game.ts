@@ -163,7 +163,7 @@ export async function runGame(
   const watch = new FirstWatch(platform, slot);
   const reports = new CourtReports(war, () => [slot(), accounts?.revision, mission.profile()?.intro?.seed]);
   const city = () => createHomecoming(device, Crew.body, court, stamps);
-  const home = new HomeRoute(platform, city, warp, watch, reports);
+  const home = new HomeRoute(platform, city, warp, watch, war, reports);
   const shell: Shell = new Shell(
     {
       land: () => home.enter(shell),
