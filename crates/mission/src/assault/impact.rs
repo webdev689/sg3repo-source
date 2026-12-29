@@ -187,11 +187,15 @@ impl Run {
     fn coordinate(&mut self, foe: &Enemy, cast: &Cast) {
         let aim = cast.target;
         let mut count = 0;
+        if foe.independent() {
+            return;
+        }
         let allies = foe.kind == Kind::Soldier;
         let limit = if cast.action == Guard { 4 } else { 2 };
         for i in 0..self.host.len() {
             let peer = &self.host[i];
             if peer.id == foe.id
+                || peer.independent()
                 || (peer.kind == Kind::Soldier) != allies
                 || peer.hp <= 0.
                 || peer.t < 0.
@@ -226,6 +230,19 @@ impl Run {
 
     fn field_strike(&mut self, foe: &Enemy, cast: &Cast, amount: f64) -> bool {
         let touches = |point| cast.touches(point, cast.beat) && !cast.blocked(self, point);
+        if foe.scavenger == Some(cast.victim) {
+            let Some(target) =
+                self.host.iter().find(|other| other.id == cast.victim && other.independent() && other.hp > 0.)
+            else {
+                return false;
+            };
+            let at = feet(target);
+            if !touches(at) {
+                return false;
+            }
+            self.struck_by_army(cast.victim, amount, &["chest", "back"], [at[0], at[1] + 0.9, at[2]]);
+            return true;
+        }
         if let Some(Operation::Conquest(job)) = self.operation.as_deref() {
             let Some((side, id, Some(([x, z], y)))) = job.quarry_at(self, foe.id) else { return false };
             if id != cast.victim || !touches([x, y, z]) {

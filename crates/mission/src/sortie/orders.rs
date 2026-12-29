@@ -161,7 +161,7 @@ impl Sortie {
             (Order::Garrison, 1) if self.jobs[0].state != State::Done => self.raids.push(self.t + 3.),
             (Order::Hunt, 0 | 1) => self.raids.push(self.t + 3.),
             (Order::Roots, 2) => {
-                self.patrol = 1.;
+                self.travel.pause(self.t + 45.);
                 self.wait = max(self.wait, 45.);
             }
             (Order::Evac, 1) => self.raids.push(self.t + 1.),

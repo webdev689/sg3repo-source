@@ -147,3 +147,14 @@ impl Stock {
         Some(grid)
     }
 }
+
+impl super::Finds {
+    /// Only connected, loose ground loot. A soldier cannot appear inside a fitted container.
+    pub(crate) fn outlying(&self, run: &crate::run::Run) -> Vec<[f64; 2]> {
+        self.all
+            .iter()
+            .filter(|site| site.container.is_none() && site.kind != Kind::Shards && run.near(site.x, site.z) > 35.)
+            .map(|site| [site.x, site.z])
+            .collect()
+    }
+}

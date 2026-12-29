@@ -219,7 +219,7 @@ impl Conquest {
                     [soldier.x, soldier.z],
                     run.soles(soldier) + 0.65,
                     soldier.status == Status::Attack,
-                    soldier.flicker.is_some(),
+                    soldier.flicker.is_some() || soldier.independent(),
                 )
             })
             .collect();
@@ -267,7 +267,11 @@ impl Conquest {
                 let Some((unit_id, from)) = shot else { continue };
                 let Some(damage) = self.snap_shot(run, side, unit_id, from, to) else { continue };
                 if let Some(index) = run.host.iter().position(|soldier| soldier.id == id) {
-                    run.faction_hit(index, damage);
+                    if run.host[index].independent() {
+                        run.struck_by_army(id, damage, &["chest", "back"], to);
+                    } else {
+                        run.faction_hit(index, damage);
+                    }
                 }
                 if !run.host.iter().any(|soldier| soldier.id == id && soldier.hp > 0.) {
                     break;

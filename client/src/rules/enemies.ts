@@ -69,6 +69,8 @@ export interface SoldierState {
     drill?: { variant: number; interval: number; spread: number; burst: number; reload: number };
     /** Whose armour, helmets and gun he wears. */
     faction: Army;
+    /** A stolen weapon has a foundry even when its owner has no allegiance. */
+    straggler?: boolean;
     /** The Honorblade is out, from the first frame of its warning. */
     blade: boolean;
     /** How far the warning before a shot has run, 0 to 1. */

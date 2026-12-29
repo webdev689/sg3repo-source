@@ -244,6 +244,7 @@ pub struct Enemy {
     pub age: f64,
     pub hurt: f64,
     pub(crate) field_hit: Option<f64>,
+    pub(crate) scavenger: Option<u32>,
     /// The occupied hull this strike was committed to, independent of its riders.
     pub(crate) claw_hull: Option<u32>,
     /// A hull already bearing down on this creature, until it clears the contact.

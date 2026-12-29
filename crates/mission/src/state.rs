@@ -195,6 +195,9 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64, now: f64) {
     }
     out.close("]");
     maybe(out, "downYaw", foe.down_yaw);
+    if let Some(id) = foe.scavenger {
+        out.unseen(|out| out.whole("scavenger", id));
+    }
     if let Some(rifle) = &foe.rifle {
         out.open("rifle", "{");
         rifle.write(foe, now, out);

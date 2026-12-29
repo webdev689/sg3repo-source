@@ -297,3 +297,23 @@ fn a_section_wiped_out_leaves_the_places_of_the_rest_as_they_were() {
         assert_eq!(told(fight), sections);
     });
 }
+
+#[test]
+fn an_unaffiliated_scavenger_cannot_claim_or_freeze_a_flag_or_charge_either_army() {
+    let mut run = starting(0);
+    change(&mut run, |fight, run| {
+        run.host.clear();
+        let [x, z] = fight.posts[2].at;
+        let without = fight.line_at(run, 2, 0., 0.);
+        let before = fight.armies.each_ref().map(|army| army.strength);
+        let index = run.enlist(crate::rank::Class::Light, Rank::Minor, x, z, 0.);
+        run.host[index].rifle.as_mut().expect("rifle").shelter = Some([x, 0., z]);
+        assert_eq!(fight.line_at(run, 2, 0., 0.), without);
+        assert_eq!(fight.soldiers(run, Side::Theirs).count(), 0);
+        let kills = run.kills;
+        fight.strike_lattice(run, false, &|_, _| 99.);
+        assert_eq!(run.host[index].hp, 0.);
+        assert_eq!(run.kills, kills);
+        assert_eq!(fight.armies.each_ref().map(|army| army.strength), before);
+    });
+}

@@ -14,6 +14,7 @@ mod deployment;
 mod field;
 mod movement;
 mod strafe;
+mod straggler;
 mod swing;
 
 pub(crate) use movement::{RADIUS, SPACING, STRAFE_PACE, WALK_PACE};
@@ -40,6 +41,8 @@ pub struct Rifle {
     pub class: Class,
     /// Whose colours, armour and helmets he wears.
     pub faction: Gun,
+    /// A scavenger has a home instead of an army. The gun still knows its manufacturer.
+    pub(crate) shelter: Option<[f64; 3]>,
     /// The Honorblade is out, from the first frame of its wind-up.
     pub blade: bool,
     pub aim: [f64; 3],
@@ -69,6 +72,7 @@ impl Rifle {
         Self {
             class,
             faction: Gun::Dorset,
+            shelter: None,
             blade: false,
             aim: [0.; 3],
             tracer: [0.; 3],
@@ -106,6 +110,10 @@ impl Rifle {
         }
         out.text("class", self.class.name());
         out.text("faction", self.faction.name());
+        if let Some(post) = self.shelter {
+            out.flag("straggler", true);
+            out.unseen(|out| point(out, "shelter", &post));
+        }
         if let Some(frame) = self.frame {
             let issue = self.issue();
             out.open("drill", "{");
@@ -383,7 +391,7 @@ impl Run {
 
     fn drill(&mut self, foe: &mut Enemy, gun: &mut Rifle, dt: f64) {
         let issue = gun.issue();
-        if foe.t < dt && foe.appearance < 1. && foe.march.is_none() {
+        if self.land.is_none() && foe.t < dt && foe.appearance < 1. && foe.march.is_none() {
             self.gate(foe);
             gun.think = 0.;
         }
@@ -397,6 +405,13 @@ impl Run {
             return self.scatter_from_strafe(foe, gun, dt);
         }
         let loading = self.reloads(foe, gun, dt);
+        if gun.shelter.is_some() && self.player.hp <= 0. {
+            gun.lower(foe, max(foe.cool, 0.48));
+            return;
+        }
+        if gun.shelter.is_some() && self.defend_cache(foe, gun) {
+            return;
+        }
         // A Conquest soldier can move while changing magazines. Breaking aim to escape an incoming round
         // cancels that burst completely, so acquiring the squad again always gives the whole warning.
         if foe.march.is_some() && (loading || self.in_danger(foe)) {
@@ -465,14 +480,15 @@ impl Run {
         let distance = self.near(foe.x, foe.z);
         let upstairs =
             self.land.as_deref().is_some_and(|land| land.upstairs(to) || land.upstairs([foe.x, foe.lift, foe.z]));
-        let pursue = upstairs
+        let pursue = gun.shelter.is_none()
+            && upstairs
             && (distance < 16. || foe.march.is_none())
             && foe.march.is_none_or(|march| march.prefers(distance));
         let sees = pursue && (RAISE_RANGE..issue.range).contains(&distance) && self.rifle_sight(muzzle, chest);
         if pursue && !sees && self.stair_step(foe, gun, to, foe.prey, WALK_PACE * issue.pace * dt) {
             return;
         }
-        if !sees && self.goes_up(foe, gun, dt) {
+        if gun.shelter.is_none() && !sees && self.goes_up(foe, gun, dt) {
             return;
         }
         if gun.think <= 0. {

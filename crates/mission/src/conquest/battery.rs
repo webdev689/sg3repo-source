@@ -289,7 +289,14 @@ impl Conquest {
                 continue;
             }
             let hurt = harm(run, foe);
-            if commander {
+            if foe.independent() && hurt > 0. {
+                let at = [foe.x, run.soles(foe) + 0.9, foe.z];
+                if commander {
+                    run.soldier_damage(index, hurt, 2, &["chest", "back"], at, true);
+                } else {
+                    run.struck_by_army(foe.id, hurt, &["chest", "back"], at);
+                }
+            } else if commander {
                 run.pound(index, hurt);
             } else {
                 run.faction_hit(index, hurt);

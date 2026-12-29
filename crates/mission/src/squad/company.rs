@@ -384,17 +384,6 @@ impl Run {
         }
     }
 
-    /// In how many places its commanders are, those within `far` metres of one another as one.
-    pub(crate) fn parties(&self, far: f64) -> u32 {
-        let mut places: Vec<[f64; 2]> = Vec::new();
-        for at in self.standing().into_iter().map(|(_, body)| [body.x, body.z]) {
-            if places.iter().all(|&place| apart(place, at) > far) {
-                places.push(at);
-            }
-        }
-        places.len().max(1) as u32
-    }
-
     /// One tick of a Company: what each commander does, by seat, and nothing from one whose page is gone. The run is
     /// left played from the place of the first who is there.
     pub fn tick_company(&mut self, inputs: [Option<&Input>; SEATS]) {

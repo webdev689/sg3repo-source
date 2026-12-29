@@ -119,11 +119,6 @@ impl Camp {
         self.cleared.is_none() && self.size != Size::Post
     }
 
-    /// Whether a soldier near it hurries the next patrol.
-    pub(super) fn stirs(&self) -> bool {
-        self.lives() && self.size != Size::Light
-    }
-
     /// Puts a post's guards over the place of a job, as many as it takes.
     pub(super) const fn garrison(&mut self, job: usize, guards: u32) {
         (self.holds, self.guards) = (Some(job), guards);
