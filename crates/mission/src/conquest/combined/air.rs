@@ -9,7 +9,7 @@ const HEIGHT: f64 = 39.;
 const RADIUS: f64 = 4.;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Sortie {
+pub(crate) struct Sortie {
     pub(super) id: u32,
     pub(super) hp: f64,
     at: Position,
@@ -19,11 +19,16 @@ pub(super) struct Sortie {
 }
 
 impl Sortie {
+    /// The garrison's failing reconnaissance flight crosses its last mark on this same approach.
+    pub(crate) fn damaged(id: u32, at: Position, yaw: f64, over: f64) -> Self {
+        Self { id, hp: 0.2, at, yaw, starts: over - 1.5, rounds: 0 }
+    }
+
     fn line(&self, distance: f64) -> Point {
         [self.at[0] + distance * libm::sin(self.yaw), self.at[2] - distance * libm::cos(self.yaw)]
     }
 
-    pub(super) fn position(&self, now: f64) -> Position {
+    pub(crate) fn position(&self, now: f64) -> Position {
         let [x, z] = self.line((now - self.starts - 1.5) * 23.);
         [x, self.at[1] + HEIGHT, z]
     }

@@ -5,6 +5,7 @@ import type { ArmoryChoice, Foundry } from '../armory.ts';
 import { rankForService, rankNames } from '../crew/serviceRank.ts';
 import type { FieldRecord } from '../crew/fieldSources.ts';
 import { crewLabel, crewRow, fieldWords, type Starfarer } from '../crew/starfarer.ts';
+import type { Change } from '../war/aftermath.ts';
 import type { FleetCredit } from '../war/fleet.ts';
 import type { Delivery } from '../war/supply.ts';
 import type { Barred, Cause } from '../war/cause.ts';
@@ -53,19 +54,25 @@ function sameMission(one: Omit<Planned, 'drop'> | undefined, other: Omit<Planned
     left?.ours === right?.ours &&
     left?.theirs === right?.theirs &&
     left?.attacks === right?.attacks &&
-    left?.garrison === right?.garrison
+    left?.garrison === right?.garrison &&
+    left?.after === right?.after &&
+    one.cause?.interior === other.cause?.interior
   );
 }
 
 /** A supply cut may change the landing. Only a different mission or front needs the squad to stand down. */
 export function sameAssignment(one: Omit<Planned, 'drop'> | undefined, other: Omit<Planned, 'drop'>) {
-  return sameMission(one, other) && one?.cause?.front === other.cause?.front;
+  return (
+    sameMission(one, other) &&
+    one?.cause?.front === other.cause?.front &&
+    one?.cause?.field?.after === other.cause?.field?.after
+  );
 }
 
 /** The war sets who holds a local mission's ground, and so the works they put up on it. */
 export function sameGarrison(one: Omit<Planned, 'drop'> | undefined, other: Omit<Planned, 'drop'>) {
   const [left, right] = [one?.cause?.field, other.cause?.field];
-  return left?.region === right?.region && left?.ours === right?.ours;
+  return left?.region === right?.region && left?.ours === right?.ours && left?.after === right?.after;
 }
 
 /** The same terrain and landing choices can be reused on a new front. */
@@ -90,6 +97,7 @@ export interface Told {
   readonly moved: number | null;
   readonly delivery?: Delivery;
   readonly fleet?: FleetCredit;
+  readonly change?: Change;
   readonly bar: number;
   /** Whoever has the region, where this settled it. */
   readonly settled: Holder | undefined;
@@ -170,6 +178,8 @@ export interface Mustered {
   readonly leads: boolean;
   readonly at: Where;
   readonly ready: boolean;
+  /** Ready for the previous order. The page must stand down before it can accept this one. */
+  readonly review?: true;
   /** Not back from a mission yet. */
   readonly down: boolean;
   readonly mark: Spot | null;

@@ -23,7 +23,20 @@ test('planning opens at once, its map follows, and locking in keeps the ground, 
   const { map: shown, drop } = await map();
   assert.equal(shown.jobs.length, 3);
   assert.ok(shown.camps.length > 6, 'every camp and post is on it');
-  assert.equal(shown.camps.filter(({ size }) => size === 'job').length, 3, 'and who holds the jobs');
+  // A nest keeps its own camp size. Only defended equipment and radio positions use a post marker.
+  const stations = shown.jobs.flatMap((job, id) =>
+    job.task === 'carry'
+      ? [job, job.to]
+      : job.task === 'nest' || ((shown.operation === 1 || shown.operation === 5) && id < 2)
+        ? []
+        : [job],
+  );
+  const position = ({ x, z }: { x: number; z: number }) => [x, z];
+  assert.deepEqual(
+    shown.camps.filter(({ size }) => size === 'job').map(position),
+    shown.camps.filter((camp) => stations.some(({ x, z }) => camp.x === x && camp.z === z)).map(position),
+  );
+  assert.ok(shown.camps.some(({ size }) => size === 'job'));
   assert.ok(Math.hypot(drop.x - shown.middle.x, drop.z - shown.middle.z) < shown.reach);
 
   const asked = { x: shown.middle.x + 60, z: shown.middle.z - 90 };

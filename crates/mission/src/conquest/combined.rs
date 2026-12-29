@@ -5,6 +5,7 @@ mod engineers;
 mod guns;
 mod motor;
 
+pub(crate) use self::air::Sortie as SupportFlight;
 use self::air::Sortie;
 use self::engineers::{Barrier, Job, Obstruction, Smoke};
 use self::guns::Detail;

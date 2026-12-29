@@ -1,5 +1,6 @@
 // What a mission is flown for: the front at its landing site, who may fight there and on which side, and what kind of
 // mission that front has. The room that runs a mission says so, the page shows it, and both make its ground by it.
+import { After, surveyOf } from './aftermath.ts';
 import type { Foundry } from '../armory.ts';
 import type { MissionKind } from '../rooms/rally.ts';
 import { conditions, type RepairSurvey, scarsOf } from './battlefield.ts';
@@ -10,6 +11,7 @@ import { control, type Front, isContest, relief, type War } from './war.ts';
 
 /** Two factions at one front, as a squad of one of them has it. */
 export interface Sides {
+  readonly after?: number;
   readonly ours: Foundry;
   readonly theirs: Foundry;
   /** The squad's faction is the one that came for the region. */
@@ -27,6 +29,7 @@ export interface Sides {
 }
 /** What remains of the local line when a squad arrives to fight the Lattice. */
 export interface FieldOrder {
+  readonly after?: number;
   readonly region: 'held' | 'contested' | 'lost' | 'overrun' | 'axis';
   readonly ours: Foundry;
 }
@@ -36,6 +39,8 @@ export interface FieldAction {
   readonly state: 'open' | 'moving' | 'held' | 'lost';
 }
 export interface Cause {
+  readonly revision?: number;
+  readonly interior?: number;
   /** The hour the front opened, which with its region says which it is. */
   readonly front: number;
   /** Nobody's but the Lattice's where null. */
@@ -82,8 +87,22 @@ export function causeOf(
 ): Cause | Barred {
   const front = frontAt(war, region);
   if (!front || !kindsOf(front).includes(kind)) return 'quiet';
-  if (kind === 'expedition') return { front: front.opened, sides: null };
-  if (!isContest(front)) return { front: front.opened, sides: null, field: fieldOrder(war, front) };
+  const { flags, outbreak, target } = surveyOf(war, region);
+  if (kind === 'expedition') {
+    const interior = flags & (After.infested | After.engineers);
+    return { front: front.opened, sides: null, ...(interior && { interior }) };
+  }
+  if (!isContest(front)) {
+    const relevant = kind === 'hold' ? After.infested : After.intel;
+    const revision = kind === 'hold' ? outbreak : target;
+    const after = kind === 'hold' ? flags & ~After.crossing : flags;
+    return {
+      front: front.opened,
+      sides: null,
+      ...(after & relevant && revision && { revision }),
+      field: { ...fieldOrder(war, front), ...(after && { after }) },
+    };
+  }
   const [ours] = pledges,
     { attacker, defender } = front as Front & { attacker: Foundry; defender: Foundry };
   if (!ours || (ours !== attacker && ours !== defender) || pledges.some((pledge) => pledge !== ours)) return 'sides';
@@ -104,6 +123,7 @@ export function causeOf(
       theirs,
       attacks,
       garrison,
+      ...(flags & After.infested && { after: After.infested }),
       ...(scars && { scars }),
       ...(survey && { survey }),
       ...(supply && { supply }),

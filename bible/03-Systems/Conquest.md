@@ -46,6 +46,13 @@ field but the squad's own is the game's.
 `npm run dev`, then the game's address with `?operation=conquest&at=calyx/battle-reef&level=2`, as [[Operations]] has
 it for the other missions.
 
+## Shared regional conditions
+
+On Normal and above, an active outbreak left by Defense selects Three-Way War for the next faction
+battle in the region. Easy keeps the introductory five posts. The campaign remembers a newly broken
+crossing for repair work on later open ground. The barricades leave a lane and use the same damage
+rules as other fieldworks. See [[The War]] and [[Operations]].
+
 ## Field orders
 
 One to four commanders fight alongside the army. The mission seed decides the order before anyone selects a landing.

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { After } from '../../../shared/war/aftermath.ts';
 import type { BriefDrop, BriefFront, BriefMap } from '../platform/briefing.ts';
 import { surfaceInk } from './starfarerSurface.ts';
 import { briefingStyle } from './briefingStyle.ts';
@@ -170,6 +171,22 @@ test('the transmat wait accounts for the planet bonus once, without altering the
     const display = ordersPanel('open', 1, original, 1, { front: null, perks: ['ocean', 'desert'] });
     assert.ok(display.includes(`Transmat wait</dt><dd>${arrival * share} s`));
     assert.equal(original.arrival, arrival);
+  }
+});
+
+test('rescued engineers and desert support share one readable Expedition arrival time', () => {
+  for (const [arrival, wait] of [
+    [24, 19.2],
+    [39, 31.2],
+    [54, 43.2],
+    [84, 67.2],
+    [114, 91.2],
+  ] as const) {
+    const planned = { ...map, kind: 'expedition' as const, after: After.engineers, arrival };
+    const display = ordersPanel('expedition', 1, planned, 1, { front: null, perks: ['desert'] });
+    assert.ok(display.includes('Engineers cut the base wait by 6s'));
+    assert.ok(display.includes(`Transmat wait</dt><dd>${wait} s`));
+    assert.equal(planned.arrival, arrival);
   }
 });
 

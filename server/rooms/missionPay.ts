@@ -2,6 +2,7 @@
 // up, the contents of each recovered pack, and what became of everyone, for the accounts to
 // keep (`server/accounts/earnings.ts`).
 
+import { After, type Evidence } from '../../shared/war/aftermath.ts';
 import type { Down } from '../../shared/crew/losses.ts';
 import type { ReturnedPack } from '../../shared/crew/recovery.ts';
 import { fieldValue } from '../../shared/fieldCargo.ts';
@@ -17,6 +18,12 @@ import { type Planned, RELAY_POST, siteAt, type Start, type Told } from '../../s
 /** How a mission came out, as the rules tell it (`Run::result_json`): everyone's fate by their pad. */
 export interface Result {
   readonly primary: boolean;
+  /** A completed hunt in the actual sortie. An older or fallback sweep supplies no confirmation. */
+  readonly targetKilled?: boolean;
+  readonly engineers?: boolean;
+  readonly machineLost?: boolean;
+  readonly powered?: boolean;
+  readonly recorder?: boolean;
   readonly won: boolean;
   /** Conquest only. The squad's flag mask from the room's own simulation when the battle was decided. */
   readonly heldPosts?: number;
@@ -116,15 +123,38 @@ export function payOf(
  *  over, as when the game is deployed. */
 const COUNTED_AGAIN = [1, 2, 4, 8, 15, 30];
 
+// Evidence comes from this room's final state. Never accept a survey, recorder or casualty from a page.
+export function evidenceOf({ cause, kind }: Planned, result: Result): Evidence | undefined {
+  const { primary, won } = result;
+  if (kind === 'hold' && !primary && !won && result.machineLost === true) return { kind, lost: true };
+  if (!primary) return undefined;
+  const flags = cause?.field?.after ?? 0;
+  if (kind === 'hold' && flags & After.infested && cause?.revision)
+    return { kind, lost: false, reclaimed: cause.revision };
+  if (kind === 'open') {
+    const target = result.targetKilled === true && flags & After.intel && cause?.revision;
+    const engineers = won && result.engineers === true;
+    if (engineers || target) return { kind, engineers, ...(target && { target }) };
+  }
+  if (kind === 'expedition') {
+    const power = result.powered === true;
+    const intel = won && result.recorder === true;
+    if (power || intel) return { kind, power, intel };
+  }
+  return undefined;
+}
+
 /** Count a single Company's mission with the same evidence and id on every retry. */
 export async function countFor(
   parts: { readonly count: (result: Fought) => Promise<Counted> },
   after: Clock['after'],
-  { number, planned: { at, level, cause } }: Start,
+  { number, planned }: Start,
   { id, pledges, voters }: Pick<Fought, 'id' | 'pledges'> & { readonly voters: readonly Voter[] },
   result: Result,
 ): Promise<Told | undefined> {
-  if (!cause) return;
+  const { at, level, cause } = planned;
+  const observation = evidenceOf(planned, result);
+  if (!cause || (!result.primary && !observation)) return;
   // Only the room's frozen order and the rules' final flags count, even after a reconnect or a later watch.
   const fleet = cause.sides?.fleet;
   // Five flags, A through E. A legacy result without the mask provides no evidence either way.
@@ -137,13 +167,30 @@ export async function countFor(
   const survey = cause.sides?.survey;
   const fought = {
     ...{ id, region: at, opened: cause.front, level, out: result.won, pledges, voters },
+    ...(observation && { observation }),
     ...(relay && { fleet: relay }),
     ...(battle && { battle: { ...battle, ...(survey && { survey }) } }),
   };
   for (const again of [...COUNTED_AGAIN, null])
     try {
-      const { moved, bar, settled, delivery, fleet: credit } = await accountReply(() => parts.count(fought), after);
-      return { number, at, moved, bar, settled, ...(delivery && { delivery }), ...(credit && { fleet: credit }) };
+      const {
+        moved,
+        bar,
+        settled,
+        delivery,
+        fleet: credit,
+        change,
+      } = await accountReply(() => parts.count(fought), after);
+      return {
+        number,
+        at,
+        moved,
+        bar,
+        settled,
+        ...(change && { change }),
+        ...(delivery && { delivery }),
+        ...(credit && { fleet: credit }),
+      };
     } catch (error) {
       console.error('A mission was not counted for the war:', error);
       if (again !== null) await new Promise<void>((goes) => void after(again * 1000, goes));

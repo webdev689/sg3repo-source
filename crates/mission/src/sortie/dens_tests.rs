@@ -249,3 +249,32 @@ fn last_seen_recall_uses_the_soldiers_landing_after_the_guard_descends() {
     assert_eq!(flat(target), flat(at));
     assert!((target[1] - at[1]).abs() < 0.01);
 }
+
+#[test]
+fn a_patrol_reveals_a_real_clutch_once_and_destroying_it_delays_the_next_breach() {
+    let (land, mut sortie) = house();
+    let mut run = Run::new(Profile::new_file(), None, Options::default(), 1);
+    run.stand_on(land);
+    sortie.trace_room(&mut run, false, false);
+    assert!(sortie.quarters.trace.is_none());
+    sortie.trace_room(&mut run, true, false);
+    assert_eq!(sortie.quarters.trace.expect("marked").id, 0);
+    (run.player.x, run.player.z) = (0., 10.);
+    sortie.tend_dens(&mut run, DT);
+    sortie.trace_room(&mut run, false, false);
+    assert_eq!(sortie.quarters.trace.expect("warning").due, Some(sortie.t + 5.));
+    sortie.t += 5.;
+    sortie.trace_room(&mut run, false, false);
+    assert!(sortie.quarters.trace.expect("hatch").hatched);
+    let waiting = sortie.quarters.dens[0].waiting.len();
+    assert!(waiting > 0);
+    sortie.trace_room(&mut run, true, false);
+    assert_eq!(sortie.quarters.dens[0].waiting.len(), waiting);
+    sortie.quarters.dens[0].health = 0.;
+    sortie.wait = 0.;
+    sortie.trace_room(&mut run, true, false);
+    assert_eq!(sortie.wait, 30.);
+    sortie.wait = 2.;
+    sortie.trace_room(&mut run, true, false);
+    assert_eq!(sortie.wait, 2.);
+}

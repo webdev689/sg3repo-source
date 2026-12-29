@@ -19,6 +19,7 @@ import { generateRegion } from '../mission/operations/regions.ts';
 import { type World, worldOf } from '../mission/operations/world.ts';
 import { sortieGround, type SortieGround } from '../mission/operations/sortieGround.ts';
 import { firstDrop, planSortie } from '../mission/operations/sortiePlan.ts';
+import { operations } from '../platform/operationOrders.ts';
 import { battles } from '../platform/battle.ts';
 import type { Goer, MissionKind } from '../platform/briefing.ts';
 import type { Foundry } from '../../../shared/armory.ts';
@@ -43,6 +44,7 @@ export interface Place extends Omit<Landing, 'shape'>, Partial<Pick<Landing, 'sh
   readonly kind: MissionKind;
   readonly crew?: number;
   readonly battle?: number;
+  readonly order?: number;
   readonly level: number;
   /** Where it is on the galaxy map, where it is one of its places. */
   readonly at?: string;
@@ -69,7 +71,8 @@ export function askedMission(search: string): Place | undefined {
   const place = asked.get('at') ?? '',
     named = landing(place);
   const index = battles.findIndex(({ key }) => key === asked.get('battle')),
-    override = kind === 'conquest' && index >= 0 ? { battle: index } : {};
+    order = operations.findIndex(({ key }) => key === asked.get('order')),
+    override = kind === 'conquest' && index >= 0 ? { battle: index } : kind === 'open' && order >= 0 ? { order } : {};
   if (named) return { ...named, kind, level, at: place, ...preview, ...override };
   const given = Number(asked.get('seed') ?? NaN),
     seed = Number.isInteger(given) && given >= 0 && given < 2 ** 31 ? given : Math.floor(Math.random() * 2 ** 31);
@@ -80,13 +83,16 @@ export function askedMission(search: string): Place | undefined {
 }
 
 /** The ground of a mission nobody chose a landing on, which takes a second to make. */
-export function groundOf({ province, seed, shape, kind, level, at, battle }: Place, file?: unknown): MissionGround {
+export function groundOf(
+  { province, seed, shape, kind, level, at, battle, order }: Place,
+  file?: unknown,
+): MissionGround {
   if (kind === 'expedition') return expeditionGround(province, seed, level, at);
   if (kind === 'hold') return holdGround(holdRegion(province, seed), level);
   const region = generateRegion(province, seed, shape);
   if (kind === 'conquest')
     return conquestGround(planConquest(region, seed, level, drill(file ?? {})), seed, null, battle);
-  const plan = planSortie(region, seed, level);
+  const plan = planSortie(region, seed, level, undefined, order ?? (at ? 0 : seed % 8));
   return sortieGround(plan, seed, firstDrop(plan));
 }
 
@@ -222,7 +228,10 @@ export class Deployment {
       pilot = members[state.squad?.me ?? 0],
       run: FieldRun = {
         ...state,
-        note: this.transcript.read(this.field.shift, state, behind) ?? state.note,
+        note:
+          (this.field.bunker
+            ? this.transcript.pump(this.field.bunker, this.ground.region.province.name, state, behind)
+            : this.transcript.read(this.field.shift, state, behind)) ?? state.note,
         ...(this.transcript.inspection && { paper: this.transcript.inspection }),
         ...{ context: 'deployment', members, sent, world: this.world, ...(company && { company }) },
         profile: { ...state.profile, ...(pilot && { pilot }) },

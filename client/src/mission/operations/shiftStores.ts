@@ -281,12 +281,20 @@ function stone({ p, g }: Kit, w: number, d: number, h: number, id: number, varia
   }
 }
 
-export function stores(g: G, object: Cover, r: Room, site: Site, id: number, variant = 0) {
+export function stores(
+  g: G,
+  object: Cover,
+  r: Pick<Room, 'x' | 'z' | 'role'>,
+  site: Site,
+  id: number,
+  variant = 0,
+  floor?: number,
+) {
   const { x, z, kind, h } = object,
     w = Math.max(object.w, object.d),
     d = Math.min(object.w, object.d);
   const facing = object.w >= object.d ? (z < r.z ? 'N' : 'S') : x < r.x ? 'W' : 'E';
-  const k = wallKit(g, x, z, facing);
+  const k = wallKit(g, x, z, facing, floor);
   const col =
     site === 'wreck' ? (id % 2 ? '#935134' : '#55433c') : site === 'cave' ? '#75604d' : id % 2 ? '#365e73' : steel;
   k.block(0, 0.008, 0, w + 0.19, 0.016, d + 0.19, '#10151c');
