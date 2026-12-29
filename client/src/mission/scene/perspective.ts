@@ -1,6 +1,7 @@
 // A carry is always seen from outside, on a mission whichever of the two the player is. The lens leaves the pilot's
 // eyes on the lift, follows behind the pair, and is back in them for the blast. It never feeds back into movement,
 // heading or room messages.
+import { stageOf } from '../../platform/introStage.ts';
 import { EYE_FOV, basis } from '../render/geometry.ts';
 import type { Camera } from '../render/g.ts';
 import type { Run } from '../run.ts';
@@ -175,5 +176,6 @@ export function missionView(eye: Camera, frame: Frame) {
   if (!camera) cameras.set(frame.g, (camera = new CarryCamera()));
   const view = camera.view(eye, frame);
   setOutsideView(camera.outside);
-  return frame.run.step === 'orbit' && !frame.field && frame.deckCamera ? frame.deckCamera : view;
+  if (frame.deckCamera && !frame.field && stageOf(frame.run.step).screen === 'hub') return frame.deckCamera;
+  return view;
 }
