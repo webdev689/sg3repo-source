@@ -1,9 +1,16 @@
 // Which of an open mission's jobs are left, and in what order the compass and the wrist show them. A job keeps its
 // number from the landing map to the end.
-import type { SortieJob, SortieState } from '../../rules/operation.ts';
+import { field } from './frame.ts';
+import { near } from './lineHud.ts';
+import { lift } from '../operations/shiftStrata.ts';
+import type { FieldFront, SortieJob, SortieState } from '../../rules/operation.ts';
 
 export type Place = { readonly x: number; readonly z: number };
-export type On = { readonly p: Place; readonly sortie: SortieState };
+export type On = {
+  readonly p: Place & { readonly motion?: { readonly height: number } };
+  readonly sortie: SortieState;
+  readonly front?: FieldFront<unknown> | undefined;
+};
 export interface Task {
   readonly job: SortieJob;
   readonly id: number;
@@ -34,6 +41,21 @@ const far = ({ p }: On, { x, z }: Place) => Math.hypot(x - p.x, z - p.z);
 
 /** Where a job wants the player now: the cell, where it goes, or the nearest nest that stands. */
 function placeOf(run: On, job: SortieJob): Place {
+  if (job.mark) {
+    if (run.sortie.order === 6 && job.task === 'station') {
+      const escort = run.front?.sites.find((site) => site.kind === 'escort' && site.state === 'moving');
+      // A teammate can lead the survivor. Only call the squad back when nobody is close enough.
+      if (escort && (escort.escorted ?? far(run, escort) < near.leads)) return run.sortie.exit;
+    }
+    if (job.task !== 'nest') return job.mark;
+    // The roof is directly above the nest. Follow the open approach until the soldier reaches the ramp.
+    const bunker = field?.bunker;
+    if (bunker && bunker.camp === job.camp && bunker.entry.x === job.mark.x && bunker.entry.z === job.mark.z) {
+      const { x, z, motion } = run.p;
+      const over = z <= bunker.rises[1]! && (motion?.height ?? bunker.floor) >= bunker.floor + lift;
+      if (over || Math.abs(x - bunker.x) >= 8 || z < bunker.z - 12 || z > bunker.entry.z + 2) return job.mark;
+    } else if (far(run, job.mark) > 9 && far(run, job) > 24) return job.mark;
+  }
   if (job.task === 'carry') return lifted(job) ? job.to : job.cell;
   if (job.task !== 'nest') return job;
   const left = run.sortie.camps[job.camp]!.nests.filter((nest) => nest.left > 0);
@@ -46,7 +68,7 @@ export function tasksLeft(run: On, tracked = -1): Task[] {
   const { jobs } = run.sortie,
     left = jobs
       .map((job, id) => ({ job, id: id + 1, at: placeOf(run, job) }))
-      .filter(({ job }) => job.state !== 'done');
+      .filter(({ job }) => job.state !== 'done' && !job.locked);
   if (tracks(run, tracked)) {
     const turn = ({ id }: Task) => (id - 1 - tracked + jobs.length) % jobs.length;
     return left.sort((a, b) => turn(a) - turn(b));
@@ -57,4 +79,4 @@ export function tasksLeft(run: On, tracked = -1): Task[] {
 
 /** Whether the job tracked is still to do. */
 export const tracks = ({ sortie }: Pick<On, 'sortie'>, tracked: number) =>
-  tracked >= 0 && !!sortie.jobs[tracked] && sortie.jobs[tracked].state !== 'done';
+  tracked >= 0 && !!sortie.jobs[tracked] && !sortie.jobs[tracked].locked && sortie.jobs[tracked].state !== 'done';

@@ -348,3 +348,16 @@ test('each contract reports its own success, unfinished work and missed extracti
     assert.match(outcomeCard(missed), /Join your squad/);
   }
 });
+
+test('a lost evacuation crew shows its actual fate and the completed fallback', () => {
+  const html = outcomeCard({
+    ...base('out'),
+    order: 6,
+    jobs: [{ task: 'order', title: 'Recover the names', done: true }],
+    field: { ours: 'Crimson', sites: [{ kind: 'rescue', state: 'lost' }] },
+  });
+  assert.match(html, /Last shuttle/);
+  assert.match(html, /Recover the names<\/b><small>Done/);
+  assert.match(html, /Rescues<\/b><small>1 lost/);
+  assert.doesNotMatch(html, /garrison · Optional/);
+});

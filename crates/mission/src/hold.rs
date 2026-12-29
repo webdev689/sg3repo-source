@@ -1,13 +1,14 @@
 //! A mission to hold a place: a minute to set up, a machine to keep standing until it has finished, then the way out.
 //! It runs on its own ground (`land.rs`) with every shared system as the intro has it, and its script is all here.
 
+mod engineering;
+mod state;
 use crate::destruction::field::Kind as Solid;
 use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
 use crate::foes::siege::Quarry;
-use crate::json::Writer;
 use crate::land::Land;
 use crate::maths::{Random, hypot, max, mix};
-use crate::operation::{Hands, Outcome, write_moment, write_outcome};
+use crate::operation::{Hands, Outcome};
 use crate::parts::Status;
 use crate::run::Run;
 use crate::sortie::level::LEVELS as HORDE;
@@ -16,6 +17,7 @@ use crate::squad::SEATS;
 use crate::whole::Reader;
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
+use engineering::{Fort, Work};
 
 /// The form `Hold::read` takes.
 pub const FORM: i32 = 1;
@@ -88,6 +90,7 @@ struct Gate {
     /// Its place among the land's solids.
     solid: usize,
     bars: Bars,
+    braced: bool,
     hp: f64,
     struck: Option<f64>,
     called: Option<f64>,
@@ -97,6 +100,12 @@ impl Gate {
     /// Metres beyond its bars, or on this side of them where it is less than none.
     fn beyond(&self, [x, z]: [f64; 2]) -> f64 {
         (x - self.x) * self.out[0] + (z - self.z) * self.out[1]
+    }
+
+    // A gate end is a service panel, even during an outage or with the last kit spent.
+    fn panel(&self, x: f64, z: f64) -> bool {
+        let along = ((x - self.x) * self.out[1] - (z - self.z) * self.out[0]).abs();
+        (4.0..=6.35).contains(&along)
     }
 
     /// Metres from a point to its bars.
@@ -122,6 +131,7 @@ pub(crate) enum Use {
     Open(usize),
     Shut(usize),
     Take(usize),
+    Work(Work),
     Call,
 }
 
@@ -132,6 +142,7 @@ impl Use {
             Self::Shut(_) => SHUTS,
             Self::Take(_) => TAKES,
             Self::Call => CALLS,
+            Self::Work(work) => work.seconds(),
         }
     }
     const fn name(self) -> &'static str {
@@ -140,6 +151,7 @@ impl Use {
             Self::Shut(_) => "shut",
             Self::Take(_) => "take",
             Self::Call => "call",
+            Self::Work(work) => work.name(),
         }
     }
 }
@@ -153,6 +165,8 @@ pub struct Hold {
     clock: f64,
     core: [f64; 2],
     machine: f64,
+    fort: Option<Fort>,
+    trip: Option<f64>,
     machine_struck: Option<f64>,
     gates: Vec<Gate>,
     pub(crate) finds: Finds,
@@ -198,7 +212,18 @@ impl Hold {
             let inner = from.count(0, 1)? == 1;
             let solid = stand([x, z], [OPENING * 2., BARS, THICK * 2.], -bearing, Solid::Gate)?;
             let out = [libm::sin(bearing), -libm::cos(bearing)];
-            gates.push(Gate { x, z, out, inner, solid, bars: Bars::Open, hp: GATE, struck: None, called: None });
+            gates.push(Gate {
+                x,
+                z,
+                out,
+                inner,
+                solid,
+                bars: Bars::Open,
+                braced: false,
+                hp: GATE,
+                struck: None,
+                called: None,
+            });
         }
         for gate in &gates {
             land.field.bar(gate.solid, false);
@@ -220,6 +245,8 @@ impl Hold {
             clock: READY,
             core,
             machine: MACHINE,
+            fort: Fort::from(survey.as_ref()),
+            trip: None,
             machine_struck: None,
             gates,
             finds,
@@ -232,6 +259,7 @@ impl Hold {
             hands: [Hands::empty(); SEATS],
             outcome: None,
         };
+        hold.install();
         hold.plan();
         Some(hold)
     }
@@ -313,6 +341,7 @@ impl Hold {
     pub(crate) fn struck(&mut self, run: &mut Run, after: Quarry, harm: f64) {
         match after {
             Quarry::Core if self.outcome.is_none() => {
+                let harm = if self.outage() > 0. { harm * 1.3 } else { harm };
                 self.machine = max(0., self.machine - harm);
                 self.machine_struck = Some(self.t);
                 run.sound_at("ricochet", self.core[0], self.core[1]);
@@ -326,6 +355,10 @@ impl Hold {
                 gate.struck = Some(self.t);
                 let (x, z, broke) = (gate.x, gate.z, gate.hp == 0.);
                 if broke {
+                    if self.fort.is_some() && self.phase == Phase::Held && self.trip.is_none() {
+                        self.trip = Some(self.t + 30.);
+                        run.sound_at("crack", self.core[0], self.core[1]);
+                    }
                     gate.bars = Bars::Broken;
                     let solid = gate.solid;
                     if let Some(land) = &mut run.land {
@@ -375,15 +408,31 @@ impl Hold {
         if let Some(id) = self.finds.near(run) {
             return Some(Use::Take(id));
         }
+        if let Some(work) = self.engineering(run) {
+            return Some(Use::Work(work));
+        }
         let id = self.gates.iter().position(|gate| gate.bars != Bars::Broken && gate.gap(me.x, me.z) < REACH)?;
         let gate = &self.gates[id];
+        // Losing access to engineering mid-press must never lower or raise the bars.
+        if self.fort.is_some() && gate.panel(me.x, me.z) {
+            return None;
+        }
         if gate.bars == Bars::Shut {
             return Some(Use::Open(id));
         }
         // Nobody may be standing where the bars come down.
         let living = run.host.iter().filter(|foe| foe.hp > 0. && foe.t > 0.).map(|foe| [foe.x, foe.z]);
         let clear = living.map(|[x, z]| gate.gap(x, z)).all(|gap| gap > 0.6) && run.vacant(0.6, |x, z| gate.gap(x, z));
-        clear.then_some(Use::Shut(id))
+        let unobstructed = self.fort.is_none()
+            || (run.front.iter().flat_map(|line| line.line()).all(|ally| gate.gap(ally.x, ally.z) > 0.6)
+                && !run.vehicles.iter().any(|car| {
+                    car.alive()
+                        && (-12..=12).any(|step| {
+                            let along = f64::from(step) * 0.5;
+                            car.covers(gate.x + along * gate.out[1], gate.z - along * gate.out[0], THICK + 0.25)
+                        })
+                }));
+        (clear && unobstructed).then_some(Use::Shut(id))
     }
 
     fn act(&mut self, run: &mut Run, what: Use) {
@@ -397,6 +446,7 @@ impl Hold {
                 }
                 run.sound_at("gate", gate.x, gate.z);
             }
+            Use::Work(work) => self.build(run, work),
             Use::Take(id) => self.finds.take(run, id),
             Use::Call => {
                 self.exit.call();
@@ -432,7 +482,13 @@ impl Hold {
 
     /// The waves due, called and sent.
     fn send(&mut self, run: &mut Run) {
-        for wave in self.waves.iter_mut().filter(|wave| !wave.called && wave.at - WARNING <= self.t) {
+        let early = self.survey.as_ref().is_some_and(|s| s.has(crate::aftermath::INTEL));
+        let warning = if early { WARNING + 4. } else { WARNING };
+        let extra = self.survey.as_ref().is_some_and(|s| s.has(crate::aftermath::INFESTED));
+        for wave in self.waves.iter_mut().filter(|wave| !wave.called && wave.at - warning <= self.t) {
+            if extra && self.phase == Phase::Held {
+                wave.count += 2;
+            }
             if let Some(front) = &run.front {
                 if matches!(self.exit.phase, Exit::Arriving | Exit::Closing) {
                     wave.count = wave.count.saturating_add_signed(front.arrival_force()).max(2);
@@ -524,57 +580,5 @@ impl Hold {
             let inside = run.board(self.exit.x, self.exit.z, CIRCLE);
             self.outcome = Some(if inside { Outcome::Out } else { Outcome::Left });
         }
-    }
-
-    pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
-        out.open("hold", "{");
-        out.text(
-            "phase",
-            match self.phase {
-                Phase::Ready => "ready",
-                Phase::Held => "held",
-                Phase::Done => "done",
-            },
-        );
-        out.number("t", self.t);
-        out.number("clock", self.clock);
-        out.number("span", if self.phase == Phase::Ready { READY } else { RUNS });
-        out.open("core", "{");
-        out.number("x", self.core[0]);
-        out.number("z", self.core[1]);
-        out.number("hp", self.machine);
-        out.number("full", MACHINE);
-        write_moment(out, "struck", self.machine_struck);
-        out.close("}");
-        out.open("gates", "[");
-        for gate in &self.gates {
-            out.open("", "{");
-            for (key, value) in [("x", gate.x), ("z", gate.z), ("outX", gate.out[0]), ("outZ", gate.out[1])] {
-                out.number(key, value);
-            }
-            out.flag("inner", gate.inner);
-            out.text(
-                "bars",
-                match gate.bars {
-                    Bars::Open => "open",
-                    Bars::Shut => "shut",
-                    Bars::Broken => "broken",
-                },
-            );
-            out.number("hp", gate.hp);
-            out.number("full", GATE);
-            write_moment(out, "struck", gate.struck);
-            write_moment(out, "called", gate.called);
-            out.close("}");
-        }
-        out.close("]");
-        let offer = self.offers(run);
-        let target = if let Some(Use::Take(id)) = offer { Some(id) } else { None };
-        self.finds.write(out, run, target);
-        self.exit.write(out);
-        out.whole("waves", self.waves.len() as u32);
-        self.hands[run.seat].write(out, offer.map(|what| (what, what.seconds())), Use::name);
-        write_outcome(out, run.dead, self.outcome);
-        out.close("}");
     }
 }

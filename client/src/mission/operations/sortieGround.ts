@@ -50,11 +50,14 @@ export function sortieGround(survey: SortiePlan, seed: number, drop: XZ): Sortie
     out.whole(sizes.indexOf(size)).metres(x, z).whole(nests.length);
     for (const nest of nests) out.point(nest);
   }
+  if (plan.order) out.whole(0x4f524452, plan.order);
   out.whole(jobs.length);
   for (const job of jobs)
     if (job.task === 'machine') out.whole(0).point(job);
     else if (job.task === 'nest') out.whole(1, job.camp);
+    else if (job.task === 'station') out.whole(3).point(job);
     else out.whole(2).point(job).point(job.to);
+  if (plan.order === 5) out.point(plan.bunker!.entry);
   out.whole(caches.length);
   for (const cache of caches) out.point(cache);
   out.finds([...finds, ...plan.containers]);
@@ -65,7 +68,13 @@ export function sortieGround(survey: SortiePlan, seed: number, drop: XZ): Sortie
     drop,
     facing,
     positions: posts,
-    works: { region, posts, outposts, parts, key: [seed, level, field.ours, field.region, drop.x, drop.z].join('-') },
+    works: {
+      region,
+      posts,
+      outposts,
+      parts,
+      key: [seed, level, field.ours, field.region, field.after ?? 0, plan.order ?? 0, drop.x, drop.z].join('-'),
+    },
     ...ground.survey(roundEdge(centre), parts, foundations(ground, outposts)),
     orders: fieldOrders(out, field, posts),
   };

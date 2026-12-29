@@ -2,7 +2,7 @@
 // where the player stands, and what is heard now and then far off. Every planet has its own mix of its ground's, and
 // its own voices for what lives there.
 import { boltAt, flash, galeRate, stormWave, weatherAt } from '../mission/operations/front.ts';
-import type { World } from '../mission/operations/world.ts';
+import { inShelter, type World } from '../mission/operations/world.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { Ground } from '../platform/planetMusic.ts';
 import type { HeldSound } from '../platform/strikeSounds.ts';
@@ -121,7 +121,30 @@ export function airOf(run: AirRun): HeldSound[] {
     rate: (0.94 + 0.12 * drawn(own, 36)) * (1 + 0.008 * swell),
     cut: openHz + (coveredHz - openHz) * front,
   });
-  return sounds;
+  // The entrance stays open. Crossfade the planet's own loops as the
+  // listener descends past the lintel, leaving the sound on the roof alone.
+  const b = world.pump;
+  if (!b || !inShelter(b, p.x, p.motion?.height ?? Infinity, p.z)) return sounds;
+  const depth = Math.min(1, (b.z + 12 - p.z) / 7);
+  const room = sounds.map((sound) => ({
+    ...sound,
+    gain: sound.gain * (1 - 0.86 * depth),
+    cut: Math.min(sound.cut ?? 15000, 15000 - 14400 * depth),
+  }));
+  if (b.powered) {
+    const offset = b.x - p.x,
+      ahead = p.z - b.z - 4;
+    room.push({
+      id: 'pump',
+      bus: 'ambience',
+      voice: 'machine.run',
+      gain: (0.29 * depth) / (1 + (offset * offset + ahead * ahead) / 84),
+      rate: 0.64,
+      cut: 1120,
+      pan: 0.5 * Math.sin(Math.atan2(offset, ahead) - p.yaw),
+    });
+  }
+  return room;
 }
 
 /** What is heard now and then. */
@@ -160,7 +183,7 @@ export class AirTrack {
     const front = frontOf(run),
       own = nameOf(world.id);
     this.storm(run, last, front, send);
-    if (t < this.quietUntil) return;
+    if (t < this.quietUntil || (world.pump && inShelter(world.pump, p.x, p.motion?.height ?? Infinity, p.z))) return;
     for (const [nth, { voice, gap, far, clear }] of calls.entries()) {
       if (t < this.due[nth]!) continue;
       this.due[nth] = t + between(gap, this.next(run));

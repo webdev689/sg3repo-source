@@ -147,7 +147,7 @@ export class Departure {
       ? cannotStart(refused, leads)
       : !own.squad.length
         ? 'Nobody in your squad can go now. Check your crew.'
-        : !planned || !locked
+        : !planned || !locked || own.review
           ? 'The mission is being changed. The pads are closed.'
           : sameAssignment(this.named, planned)
             ? ''

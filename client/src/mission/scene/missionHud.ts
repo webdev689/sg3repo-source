@@ -28,7 +28,9 @@ export function missionPins(run: On, tracked = -1) {
   if (run.expedition) return shiftPins(run, tracked);
   const pins = run.hold ? holdPins(run) : run.conquest ? conquestPins(run, tracked) : sortiePins(run, tracked);
   const call = live(run) && linePin(run, (run.hold ?? run.sortie)?.exit);
-  if (call) pins.push(call);
+  // Last shuttle already marks its survivor (or their pad) as a numbered job.
+  const primaryEscort = run.sortie?.order === 6 && run.sortie.jobs[0]?.mark && !run.sortie.jobs[0].fallback;
+  if (call && !(primaryEscort && call.letter === 'E')) pins.push(call);
   return pins;
 }
 export function missionStrips(run: On, tracked = -1) {
@@ -74,7 +76,7 @@ export function tracking(run: MissionKinds, tracked: number) {
 }
 /** The place among them of the first or the second the wrist lists. */
 export function listed(
-  run: { readonly p: Place } & MissionKinds,
+  run: { readonly p: Place; readonly front?: FieldFront<unknown> } & MissionKinds,
   tracked: number,
   second: boolean,
 ): number | undefined {
@@ -83,7 +85,7 @@ export function listed(
   const { p, sortie, conquest } = run,
     n = Number(second);
   if (sortie) {
-    const task = tasksLeft({ p, sortie }, tracked)[n];
+    const task = tasksLeft({ p, sortie, front: run.front }, tracked)[n];
     return task && task.id - 1;
   }
   return conquest && postsWanted({ p, conquest }, tracked)[n]?.index;

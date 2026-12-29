@@ -28,6 +28,27 @@ code:
 One war for the whole galaxy, shared by every player: four factions and the Lattice over the 164 regions that have
 ground ([[The War Has a Few Live Fronts, and Is Strictly PvE]]). It goes on whether or not anyone plays.
 
+## What survives a change of mission
+
+The room freezes conditions when it flies. A change to the assignment during readiness returns the
+squad to review. Only the final simulation can send evidence. The accounts apply it with the mission
+receipt and the debrief shows the accepted changes. Another squad in the field keeps its original
+orders. Reports from the wrong front and repeat submissions cannot change a later assignment.
+
+| Recorded event in this region | Effect on a later landing | Limit |
+| --- | --- | --- |
+| Conquest crossing destroyed | Road crews can obstruct one approach in an open Operation. The span follows its own repair clock. | 72 h |
+| Expedition primary complete with power on and return isolated | Live shelter lighting, shorter powered jobs and both Defense circuits | 72 h |
+| Expedition recorder extracted | Blood trail in the open and an earlier Defense warning | 48 h or that target's death |
+| Engineer escorted to the pad and squad extracted | Earlier vehicle support, braced gates and two extra kits in Defense, Expedition arrival six seconds sooner | 72 h |
+| Defense machine destroyed before completion | A clutch can stir in the open, more pressure inside and at the walls, Three-Way War from Normal up | 72 h or a successful Defense |
+
+The hours are campaign hours and run through the quiet period. Repeating an active effect cannot
+extend it. A hunt and an outbreak each have their own serial. A stale victory cannot clear a newer
+one. A lost machine grants no influence, delivery, fleet progress or vote. A squad wipe with the
+machine standing creates no outbreak. The usual partial credit still applies to a completed primary
+when extraction fails. Personnel and the recorder must come home.
+
 ## What the player sees
 
 - **The galaxy map** colours each planet by who controls it, and marks every front. A planet's page lists its regions,

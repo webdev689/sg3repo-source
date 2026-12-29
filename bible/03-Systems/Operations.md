@@ -20,6 +20,8 @@ code:
   - crates/mission/src/expedition.rs
   - crates/mission/src/expedition
   - crates/mission/src/hold.rs
+  - crates/mission/src/hold
+  - crates/mission/src/aftermath.rs
   - crates/mission/src/sortie.rs
   - crates/mission/src/sortie
   - crates/mission/src/extraction.rs
@@ -724,7 +726,7 @@ waves and the extraction call retain their own pressure. The music follows threa
 one part of a wave screens the garrison while the rest tries to get through to the machine. Gate warnings precede
 the attack, including a second approach chosen from the weaker entrances.
 
-## The two missions
+## Open Operations and Defense
 
 Both are one `Operation` (`crates/mission/src/operation.rs`) on the shared rules, at a step of its own that the opening
 never comes to. The ground and the orders reach the rules as whole numbers, which the page and a room each make for
@@ -735,8 +737,44 @@ pays, and what lies on its ground to take home, is in [[The Economy]]; what beco
 [[The Crew Between Missions]]; what it does for the war, in [[The War]]. [[Conquest]] is the third of them, with its own
 note; the squad, the way out and what both share below are its as well.
 
-**In the open** (`sortie.rs`, planned by `sortiePlan.ts`). Three jobs in any order, then the way out: start a machine
-and stay by it for a minute, break the nests of one camp, and carry a cell to its cradle.
+### Open orders
+
+The classic sweep has three jobs in any order. Start the machine and stay by it for a minute, break
+the nests of one camp and carry a cell to its cradle. A daily survey can instead offer one of seven
+assignments. Finish both leads before the last step. Extraction, crew risk and credit follow the usual
+rules. The chart, wrist and results take the order from the same plan as the room.
+
+| Drill | Assignment | How to finish |
+| --- | --- | --- |
+| brood | Breeding ground | Destroy two colonies and keep the burn pump clear. |
+| convoy | Broken column | Recover the Panther or salvage its dispatch, carry a cell and run the winch. |
+| battery | Sky battery | Power the battery, align radar and cover it as it charges for the observer. |
+| garrison | Missing garrison | Read the watch log, play the tape and transmit. Playing it first raises the alarm. |
+| roots | Deep roots | Clear both colonies, one below ground, then come back up to seal the feed. |
+| evac | Last shuttle | Escort the survivor or recover the roll. Open a corridor and hold the landing. |
+| hunt | Blood trail | Set two probes and a lure. Only the marked creature counts. |
+
+Try `?operation=open&seed=101&order=roots` in the local drill. Substitute a drill above or `classic`.
+The room chooses from the site, the day, the prior wins and the region's recorder. A missing second
+camp, safe radio position or clear path into a shelter leaves the classic sweep available.
+
+An underground pump room uses the Expedition fittings, lights and records. The ramp is part of the
+same land as the approach. A soldier can walk down and back up with the same squad, damage and clock.
+Restoring the grid changes the room and shortens powered jobs. A garrison report or rescue can reveal
+a clutch in a building. An infestation can wake one by proximity. Destroying it delays patrols.
+
+### Garrison calls and engineering
+
+The local troops can call for help at a contested post, a wounded patrol or a stranded vehicle. One
+timed appeal is active at once. A downed Fletcher can leave flight data at a contested position for
+90 seconds. Missing a call costs the bonus. The primary order stays available.
+
+Defense begins with three repair kits. A rescued engineering crew adds two and braces the inner gates.
+Share the backup supply between the core and the gates. A working regional grid feeds both. A breach
+can trip the power. Resetting the breaker costs no kit. Clearing an outbreak takes a successful defense.
+See [[The War]] for what the next squad inherits.
+
+### Open ground
 
 - **The circle** is one of the most open the region has, with the widest part a soldier can reach in it as the
   mission's. Machines, wrecks and huts there are solid where they are drawn (`structures.ts`). The ground is known

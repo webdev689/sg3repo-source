@@ -225,3 +225,40 @@ test('the room sees the database version for same-hour settlements without stori
   assert.deepEqual(await rows(), [{ version: after.version }]);
   assert.ok(!Object.hasOwn(await theWar(database, clock.now), 'version'));
 });
+
+test('an actual Defense loss leaves one outbreak across account retries and no influence or staged load', async () => {
+  const { look, mission, says } = galaxy();
+  const before = await look();
+  const front = lattices(before);
+  const lost = mission(front, { out: false, observation: { kind: 'hold', lost: true } });
+  const [first, repeated] = await Promise.all([says(lost), says(lost)]);
+  assert.deepEqual(first, repeated);
+  assert.equal(first.moved, 0);
+  assert.equal(first.delivery, undefined);
+  assert.equal(first.bar, front.bar);
+  assert.ok(first.change?.added);
+  const after = await look();
+  assert.equal(after.counted.filter((receipt) => receipt.id === lost.id).length, 1);
+  assert.equal(after.aftermath?.[front.region]?.infested, before.hour + 72);
+  assert.deepEqual(after.fronts, before.fronts);
+});
+
+test('replaying a Defense loss after the last 64 reports cannot revive a cleared outbreak', async () => {
+  const { look, mission, says, rows } = galaxy();
+  const front = lattices(await look());
+  const loss = () => mission(front, { out: false, observation: { kind: 'hold', lost: true } });
+  const first = loss();
+  const receipt = await says(first);
+  const outbreak = (await look()).aftermath?.[front.region]?.outbreak;
+  assert.ok(outbreak);
+  for (let i = 0; i < 64; i++) await says(loss());
+  const reclaimed = await says(mission(front, { observation: { kind: 'hold', lost: false, reclaimed: outbreak } }));
+  assert.ok(reclaimed.change?.cleared);
+  const clean = await look();
+  assert.equal(clean.aftermath?.[front.region], undefined);
+  assert.ok(clean.counted.every((entry) => entry.id !== first.id));
+  const written = await rows();
+  assert.deepEqual(await says(first), receipt);
+  assert.deepEqual(await rows(), written);
+  assert.deepEqual(await look(), clean);
+});

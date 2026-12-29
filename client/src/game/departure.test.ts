@@ -158,6 +158,10 @@ test('one who never opened the map goes under the scan at once: its ground is ma
 
 test('one who is ready is told why the pads close, or that the mission is another one now', () => {
   const cases = [
+    [
+      rallyOf(2, [mate(1), { ...ready(2), review: true }], { locked: true, planned }),
+      /being changed. The pads are closed/,
+    ],
     [rallyOf(2, [mate(1), ready(2)]), /being changed. The pads are closed/],
     [rallyOf(2, [mate(1), ready(2)], { locked: true, planned: { ...planned, level: 4 } }), /The mission changed/],
     [rallyOf(2, [mate(1), mate(2, { at: 'pads', ready: true, squad: [] })], { locked: true }), /Nobody in your squad/],

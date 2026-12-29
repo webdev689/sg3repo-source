@@ -62,7 +62,7 @@ function rubbing(site: Site) {
   });
 }
 
-function drawing({ block, bar, panel }: Kit, site: Site) {
+export function drawing({ block, bar, panel }: Kit, site: Site) {
   if (site === 'cave') {
     // Bolt heads sit proud of the scratched repair plate. The tool is still in its spring clips.
     block(0, 1.75, 0, 1.04, 3.5, 0.51, iron);
@@ -147,7 +147,7 @@ function sampleLab({ block, bar, panel }: Kit, variant: number) {
   panel(enamel(['09', '02:56', '02:53'][variant]!, amber), 0.72, 0.741, 0.369, 0.76, 0.25);
 }
 
-function lampRack({ block, bar, panel }: Kit, variant: number) {
+export function lampRack({ block, bar, panel }: Kit, variant: number) {
   block(0, 1.56, 0.05, 2.427, 2.04, 0.45, iron);
   panel(enamel('SAYE', bone), 0, 2.322, 0.292, 1.283, 0.276);
   for (const s of pair) {

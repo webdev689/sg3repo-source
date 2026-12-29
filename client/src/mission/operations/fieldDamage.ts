@@ -153,6 +153,8 @@ export function fieldRay(camera: Camera, width: number, height: number, u = 0.5,
 
 /** Whether a blast digs a crater at a point: open soil, clear of roads, sites and whatever is built. */
 export function digs(op: Region, x: number, z: number, height = op.height(x, z)) {
+  const b = op.shelter;
+  if (b && Math.abs(x - b.x) <= 16 && Math.abs(z - b.z - 6) <= 26) return false;
   if (Math.max(Math.abs(x), Math.abs(z)) > op.radius - 4 || height < 0.65 || op.roadDistance(x, z) < 10) return false;
   // Most are far off to one side, which costs less to see than how far.
   const by = (s: XZ, far: number) => Math.abs(s.x - x) < far && Math.abs(s.z - z) < far;

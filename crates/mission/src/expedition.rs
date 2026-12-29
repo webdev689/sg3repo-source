@@ -209,6 +209,13 @@ impl Expedition {
             rooms.push(Room::new(at, role, level, &mut survey));
         }
         let mut finds = Finds::read(&mut from)?;
+        let after = crate::aftermath::read(&mut from)?;
+        if after & crate::aftermath::INFESTED != 0 {
+            // One additional sentry detail in the first quiet side room. All normal warnings and limits still apply.
+            if let Some(room) = rooms.iter_mut().find(|r| services.contains(&r.at) && !r.stirs) {
+                room.stirs = true;
+            }
+        }
         if roles != 31 || !from.0.is_empty() || !finds.one_case() {
             return None;
         }
@@ -274,6 +281,11 @@ impl Expedition {
             quiet: 2.,
             next: 0.,
         })
+    }
+
+    pub(crate) fn write_evidence(&self, out: &mut Writer<'_>) {
+        out.flag("powered", self.powered && self.incident.isolated);
+        out.flag("recorder", !self.finds.case_locked);
     }
 
     pub(crate) fn offers(&self, run: &Run) -> Option<Use> {

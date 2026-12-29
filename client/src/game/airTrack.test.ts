@@ -230,3 +230,20 @@ test('local calls leave each other space, and wildlife falls silent in a passing
     }
   }
 });
+
+test('the open ramp muffles the weather below its lintel and carries machinery only with restored power', () => {
+  const run = there('briar', 30);
+  const air = (height: number, powered: boolean, z = 0) =>
+    airOf({
+      ...run,
+      world: { ...run.world!, pump: { x: 0, z: 0, floor: 2, powered } },
+      p: { ...run.p, z, motion: { ...run.p.motion!, height } },
+    });
+  const outside = airOf(run);
+  assert.deepEqual(air(7.25, true), outside);
+  assert.equal(air(2, false).length, outside.length);
+  const inside = air(2, true);
+  assert.equal(inside.at(-1)?.voice, 'machine.run');
+  assert.ok(inside[0]!.gain < outside[0]!.gain / 5);
+  assert.ok(air(2, true, 10)[0]!.gain > inside[0]!.gain);
+});

@@ -8,8 +8,17 @@ import { stripRow } from './strip.ts';
 import { clock, far, type Prompt, type Seen } from './wayHud.ts';
 
 const actions = { rescue: 'Stabilize soldier', intel: 'Recover intel', escort: 'Start escort' } as const;
-export const symbols = { rescue: '+', intel: 'I', escort: 'E', post: 'P', recover: 'R', nest: 'N' } as const;
+export const symbols = {
+  recorder: 'F',
+  rescue: '+',
+  intel: 'I',
+  escort: 'E',
+  post: 'P',
+  recover: 'R',
+  nest: 'N',
+} as const;
 export const jobs = {
+  recorder: 'FLIGHT DATA',
   rescue: 'WOUNDED',
   intel: 'INTEL',
   escort: 'ESCORT',
@@ -18,9 +27,14 @@ export const jobs = {
   nest: 'NEST',
 } as const;
 
-export function lineHint({ use }: FieldFront<unknown>, key: string): Prompt | undefined {
+export function lineHint({ use, after }: FieldFront<unknown>, key: string): Prompt | undefined {
   if (!use) return;
-  return [`${key}   Hold · ${actions[use.does]}`, { progress: use.held / use.seconds }];
+  const job = use.recorder
+    ? 'Recover Fletcher data'
+    : after !== undefined && use.does === 'rescue'
+      ? 'Stabilize engineer'
+      : actions[use.does];
+  return [`${key}   Hold · ${job}`, { progress: use.held / use.seconds }];
 }
 
 type On = Seen & { readonly front?: FieldFront<unknown>; readonly ride?: unknown };
@@ -29,6 +43,7 @@ type On = Seen & { readonly front?: FieldFront<unknown>; readonly ride?: unknown
 export function reported(site: FieldSite) {
   if (site.state === 'held') return site.kind === 'post' && site.alarm;
   if (site.state === 'lost') return false;
+  if (site.recorder) return site.left > 0;
   if (site.kind === 'recover') return site.hull !== null;
   if (site.kind === 'rescue' || site.kind === 'intel' || site.kind === 'escort') return site.actor !== null;
   return true;
@@ -60,12 +75,22 @@ function nearby(run: On) {
     if (!reported(site)) continue;
     const metres = far(run, site),
       rescue = site.kind === 'rescue',
+      call = front.distress?.site === site.id,
       moving = site.state === 'moving',
-      reach = front.phase === 'quiet' ? Math.max(12, coverRadius(site)) : rescue ? 90 : site.alarm ? 65 : 34;
+      reach =
+        call || site.recorder
+          ? 125
+          : front.phase === 'quiet'
+            ? Math.max(12, coverRadius(site))
+            : rescue
+              ? 90
+              : site.alarm
+                ? 65
+                : 34;
     if (moving ? site.escorted && !together(run, site) : metres > reach) continue;
     // A stranded crew can be standing on its own post. Show the smaller repair circle throughout
     // its reach, then return to the post. A hold in the player's hands always comes first.
-    let urgency = metres - (moving ? 150 : rescue ? 35 : site.alarm ? 18 : 0);
+    let urgency = metres - (moving ? 180 : call ? 145 : site.recorder ? 120 : rescue ? 35 : site.alarm ? 18 : 0);
     if (priority(run, site, metres)) {
       const bonus = site.kind === 'post' ? 200 : site.kind === 'recover' ? 220 : 240;
       urgency = metres - bonus;
@@ -77,7 +102,11 @@ function nearby(run: On) {
 
 export function linePin(run: On, pad?: WayOut): Waypoint | undefined {
   const site = nearby(run);
-  if (!site || (site.state !== 'moving' && run.front?.phase === 'quiet')) return;
+  if (
+    !site ||
+    (!site.recorder && site.state !== 'moving' && run.front?.phase === 'quiet' && run.front.distress?.site !== site.id)
+  )
+    return;
   const target = pad && together(run, site) ? pad : site;
   if ((target === pad && pad?.phase !== 'locked') || far(run, target) <= 6) return;
   // Dynamic contacts use their direct bearing. Recomputing a whole path to a moving soldier each tick would
@@ -86,7 +115,7 @@ export function linePin(run: On, pad?: WayOut): Waypoint | undefined {
     id: 0,
     focus: false,
     side: 'ours',
-    letter: symbols[site.kind],
+    letter: symbols[site.recorder ? 'recorder' : site.kind],
     bearing: Math.atan2(target.x - run.p.x, run.p.z - target.z),
     distance: Math.ceil(far(run, target)),
   };
@@ -119,13 +148,20 @@ export function lineStrip(run: On, pad?: WayOut) {
     metres = far(run, at),
     distance = Math.ceil(leading ? far(run, pad) : metres) + ' M',
     when = at.left > 0 ? ' · ' + clock(at.left) : '';
+  if (at.recorder) return message('Fletcher data', distance + when, at.left < 15 ? red : gold, at.left / 90);
   if (at.state === 'moving') return message(leading ? 'Escort to pad' : 'REGROUP', distance, leading ? ice : gold);
+  const left = front.distress?.site === at.id ? front.distress.left : 0;
+  if (left > 0 && !priority(run, at, metres)) {
+    const task = at.kind === 'rescue' ? 'Aid bonus' : at.kind === 'recover' ? 'Repair bonus' : 'Last stand';
+    return message(task, distance + ' · ' + clock(left), left < 10 ? red : gold, left / 45);
+  }
   const radius = coverRadius(at);
   if (radius > 0) {
     const repair = at.kind === 'recover',
       progress = Math.min(99, Math.floor(at.progress * 100)) + '%',
       inside = metres < radius,
-      detail = inside || at.progress > 0 ? distance + ' · ' + progress : distance;
+      detail =
+        left > 0 ? clock(left) + ' · ' + progress : inside || at.progress > 0 ? distance + ' · ' + progress : distance;
     if (at.state === 'held') return message('Reinforce post', distance, gold);
     if (at.contested) return message(repair ? 'Clear the vehicle' : 'Clear the post', detail, red, at.progress);
     if (inside && at.covered === false) {

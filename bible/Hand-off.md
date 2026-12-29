@@ -37,7 +37,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   how the crew looks and sounds in a Company of real players.
 - **A jump from a sprint keeps its speed and steers better in the air** ([[The Soldier's Body and Moves]]). Not yet
   known: how it feels in a person's hands, and in a live Company.
-- **Talk with the owner about Operations**, one question at a time: the jobs, the names, what a mission on a gas giant
+- [[Operations]] now rotates seven orders alongside the sweep. Check the shared garrison, pump room,
+  Defense circuits and regional handoffs in [[The War]] on a connected Company before sign-off.
+- **Talk with the owner about Operations**, one question at a time: the names, what a mission on a gas giant
   is ([[Operations' Names and Mission Types]]), and a voice for a squadmate's words. Claude's calls stand meanwhile.
 - **Loot, the grid inventory, the workshop, Sol Court's three shops, patrols, vehicle crews and rescues are in**, all on
   one store. The two pull requests they came in each had their own, so Claude joined them: the calls that took are a

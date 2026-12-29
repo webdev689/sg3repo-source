@@ -23,6 +23,7 @@ mod armour;
 mod army;
 mod battery;
 mod combined;
+pub(crate) use combined::SupportFlight;
 mod crew;
 mod lane;
 mod march;

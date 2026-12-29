@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FieldRecord } from '../crew/fieldSources.ts';
-import { type Soldier, sayOf, toldOf } from './rally.ts';
+import { type Soldier, sayOf, toldOf, sameAssignment, sameField } from './rally.ts';
 
 const field: FieldRecord = {
   ...{ handling: 'H2', skill: '', habit: 'T3', conditioning: 'C1' },
@@ -41,4 +41,20 @@ test('a soldier of the Company is told of with the words of what they have', () 
   );
   assert.deepEqual([told.rank, told.bionics], ['Sergeant', ['left arm']]);
   assert.deepEqual(toldOf({ ...soldier, field: null }).traits, []);
+});
+
+test('an incoming hunt requires fresh consent but another report of the same conditions keeps the landing', () => {
+  const named = (after: number, revision: number) =>
+    ({
+      at: 'nacre/east-pier',
+      kind: 'open',
+      day: 1,
+      won: 1,
+      level: 1,
+      cause: { front: 3, sides: null, field: { region: 'held', ours: 'Crimson', after }, revision },
+    }) as const;
+  assert.equal(sameAssignment(named(0, 0), named(8, 1)), false);
+  assert.equal(sameField(named(0, 0), named(8, 1)), false);
+  assert.equal(sameAssignment(named(8, 1), named(8, 2)), true);
+  assert.equal(sameField(named(8, 1), named(8, 2)), true);
 });

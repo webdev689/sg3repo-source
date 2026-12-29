@@ -351,3 +351,92 @@ test('a page that names no mission does not get its Company past a front that cl
   between.pass(4);
   assert.deepEqual([lead.rally!.refused, lead.rally!.start], ['sides', null]);
 });
+
+test('a recorder found during countdown cannot send an already ready squad on a different order', async () => {
+  const { arrives, pass, wages } = pads();
+  const ada = await arrives('ada', { flight: { ...HOLD, kind: 'open' }, ready: true });
+  pass(0.35);
+  assert.ok(ada.rally!.locked && ada.rally!.count !== null);
+  wages({ ...WAR, siteSerial: 1, aftermath: { [HOLD.at]: { intel: WAR.hour + 48, target: 1 } } });
+  pass(4);
+  assert.equal(ada.rally!.planned?.cause?.revision, 1);
+  assert.equal(ada.rally!.start, null);
+  assert.equal(ada.rally!.locked, false);
+  assert.equal(ada.rally!.count, null);
+  ada.says({ locked: false, ready: false });
+  pass(0.1);
+  ada.says({ locked: true, ready: true });
+  pass(0.3);
+  assert.ok(ada.rally!.locked && ada.rally!.count !== null);
+});
+
+test('four clients share a recorder hunt and reconnect to it after the target has expired at home', async () => {
+  const { arrives, pass, wages, gone, restarts } = pads(
+    {},
+    { cal: { ...FILES.ben, alias: 'River' }, dex: { ...FILES.ben, alias: 'Low' } },
+  );
+  wages({ ...WAR, siteSerial: 9, aftermath: { [HOLD.at]: { intel: WAR.hour + 1, target: 9 } } });
+  const ada = await arrives('ada', { flight: { ...HOLD, kind: 'open' } });
+  const ben = await arrives('ben');
+  const cal = await arrives('cal');
+  const dex = await arrives('dex');
+  const squad = [ada, ben, cal, dex];
+  for (const page of squad) page.says({ ready: true });
+  pass(3.25);
+  assert.equal(ada.rally!.start?.soldiers.length, 4);
+  for (const page of squad) page.lands();
+  pass(0.3);
+  const check = (page: CompanyPage) => {
+    assert.equal(page.rally!.start?.planned.cause?.revision, 9);
+    assert.equal(page.rally!.start?.ground, ada.rally!.start?.ground);
+    const sortie = page.state().sortie;
+    assert.equal(sortie?.order, 7);
+    assert.deepEqual(
+      sortie?.jobs.map((job) => !!job.locked),
+      [false, false, true],
+    );
+  };
+  squad.forEach(check);
+  gone(cal);
+  wages({ ...WAR, hour: WAR.hour + 1, siteSerial: 9, aftermath: {} });
+  pass(0.25);
+  const back = await arrives('cal');
+  assert.equal(back.rally!.seat, 2);
+  back.lands();
+  pass(0.5);
+  check(back);
+  check(ada);
+  assert.equal(restarts.count, 0);
+});
+
+test('every ready seat must stand down after a new recorder order, even if the leader immediately relocks it', async () => {
+  const { arrives, pass, wages } = pads();
+  const lead = await arrives('ada', { flight: { ...HOLD, kind: 'open' }, ready: true });
+  const wing = await arrives('ben', { ready: true, locked: false });
+  pass(0.2);
+  assert.equal(lead.rally!.count, 3);
+  wages({ ...WAR, siteSerial: 3, aftermath: { [HOLD.at]: { intel: WAR.hour + 48, target: 3 } } });
+  pass(0.1);
+  assert.ok(lead.rally!.commanders.every((seat) => seat.review));
+  lead.says({ locked: false });
+  lead.says({ locked: true });
+  pass(0.2);
+  assert.equal(lead.rally!.locked, false, 'relocking on a stale ready message does not count as reviewing it');
+  lead.says({ locked: false, ready: false });
+  lead.says({ locked: true, ready: true });
+  pass(4);
+  assert.equal(lead.rally!.locked, true);
+  assert.equal(wing.rally!.start, null);
+  assert.equal(wing.rally!.count, null);
+  assert.equal(lead.rally!.commanders[1]?.ready, false, 'the rest of the squad can see who is still reviewing');
+  assert.equal(wing.rally!.commanders[1]?.ready, true, 'the wing hears its ready message was for the old order');
+  assert.deepEqual(
+    wing.rally!.commanders.map((seat) => !!seat.review),
+    [false, true],
+  );
+  wing.says({ ready: false });
+  wing.says({ ready: true });
+  pass(0.2);
+  assert.equal(lead.rally!.count, 3);
+  assert.ok(lead.rally!.commanders.every((seat) => !seat.review));
+});

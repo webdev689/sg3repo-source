@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setFrame, type Frame } from './frame.ts';
+import { missionTasks, missionPins, listed } from './missionHud.ts';
+import type { SortieState, FieldFront } from '../../rules/operation.ts';
 import { REF_SCREEN } from './screen.ts';
 import { outside, pin, stop, wayHint } from './wayHud.ts';
 
@@ -52,4 +54,119 @@ test('the pad warning follows each soldier’s boarding clearance, including abo
   // Recordings from before the rules sent clearance still count the edge of the ring.
   assert.equal(outside({ p: { x: 8, z: 0 } }, exit), false);
   assert.equal(outside({ p: { x: 8.01, z: 0 } }, exit), true);
+});
+
+test('an unreachable destination shows its direct range without drawing a path through a wall', () => {
+  const run = { p: { x: 0, z: 0 } },
+    to = { x: 6, z: 8 };
+  setFrame({ run, field: { route: () => [] }, screen: REF_SCREEN } as unknown as Frame);
+  const goal = stop(run, to, 'Pump room', 'Enter');
+  assert.deepEqual(goal.path, []);
+  assert.equal(goal.distance, 10);
+  assert.equal(pin(run, to, true).distance, 10);
+  setFrame({ run, screen: REF_SCREEN } as unknown as Frame);
+});
+
+const base: SortieState = {
+  t: 0,
+  level: 0,
+  camps: [],
+  caches: [],
+  finds: [],
+  jobs: [],
+  hunted: false,
+  call: null,
+  breach: null,
+  use: null,
+  outcome: null,
+  exit: { x: 90, z: 0, radius: 8, clock: 0, span: 0, phase: 'locked' },
+};
+
+test('Last shuttle gives the wrist, selected task and compass one destination even when a teammate leads', () => {
+  const mark = { x: 30, z: 0 },
+    p = { x: 0, z: 0 };
+  const sortie: SortieState = {
+    ...base,
+    order: 6,
+    jobs: [
+      { task: 'station', state: 'open', ...mark, mark },
+      { task: 'station', state: 'open', x: 40, z: 0 },
+    ],
+  };
+  const run = (escorted: boolean) => {
+    const front: FieldFront<unknown> = {
+      region: 'held',
+      ours: 'Crimson',
+      t: 2,
+      phase: 'contact',
+      friends: [],
+      crews: [],
+      radio: null,
+      strike: null,
+      use: null,
+      saved: 0,
+      lost: 0,
+      sites: [
+        {
+          ...mark,
+          id: 1,
+          kind: 'escort',
+          state: 'moving',
+          actor: 2,
+          hull: null,
+          left: 0,
+          near: 0,
+          alarm: false,
+          progress: 0,
+          escorted,
+        },
+      ],
+    };
+    return { p, sortie, front };
+  };
+  setFrame({ run: run(false), screen: REF_SCREEN } as unknown as Frame);
+  for (const escorted of [true, false]) {
+    const r = run(escorted),
+      [, stops, hint] = missionTasks(r, 'E', 0),
+      pins = missionPins(r, 0);
+    assert.equal(stops[0]?.x, escorted ? 90 : 30);
+    assert.match(hint, escorted ? /19 m/ : /Go back/);
+    assert.equal(pins.length, 2);
+    assert.equal(pins[0]?.distance, stops[0]?.distance);
+    assert.equal(listed(r, -1, false), escorted ? 1 : 0);
+  }
+});
+
+test('the roof and outside bank lead to the ramp, then the descent and the pump room track the nest', () => {
+  const entry = { x: 0, z: 28 };
+  const bunker = { x: 0, z: 0, floor: 10, entry, rises: [28, 12], camp: 0 };
+  const sortie: SortieState = {
+    ...base,
+    order: 5,
+    camps: [
+      {
+        size: 'light',
+        x: 0,
+        z: 0,
+        radius: 12,
+        guards: 0,
+        awake: true,
+        cleared: null,
+        nests: [{ x: 4, z: -6, left: 1 }],
+      },
+    ],
+    jobs: [{ task: 'nest', state: 'open', x: 0, z: 0, camp: 0, mark: entry }],
+  };
+  for (const [x, z, height, goal] of [
+    [0, 0, 15.25, 28],
+    [10, 15, 15, 28],
+    [0, 27, 15, -6],
+    [0, 15, 11, -6],
+    [1, 2, 10, -6],
+  ] as const) {
+    const run = { p: { x, z, motion: { height } }, sortie };
+    setFrame({ run, field: { bunker }, screen: REF_SCREEN } as unknown as Frame);
+    assert.equal(missionTasks(run, 'E')[1][0]?.z, goal);
+  }
+  setFrame({ run: { p: entry, sortie }, screen: REF_SCREEN } as unknown as Frame);
 });

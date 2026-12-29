@@ -20,6 +20,7 @@ import {
   type Planned,
   type Rally,
   sameField,
+  sameAssignment,
   SAY_MOST,
   type Say,
   SILENT,
@@ -93,6 +94,8 @@ export interface MissionRoom {
 interface Commander extends AtPads {
   readonly player: number;
   readonly username: string | null;
+  /** A ready heartbeat from an earlier assignment cannot accept a new one. */
+  review?: true;
   /** Their inputs, and what their words count as. */
   heard: number;
   /** What they have yet to be told: how it stands, and the mission's ground. */
@@ -198,9 +201,10 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       away = [...there.values()].filter((each) => !all.includes(each));
     const chief = (each: Commander) => Number(each.account === leader());
     const everyone = [...all, ...away].sort((one, other) => chief(other) - chief(one));
-    const commanders = everyone.map(({ player, account, username, name, pledge, say, goers }): Mustered => ({
+    const commanders = everyone.map(({ player, account, username, name, pledge, say, goers, review }): Mustered => ({
       ...{ player, account: username, name, pledge, leads: account === leader() },
-      ...{ at: say.at, ready: say.ready, down: !!say.down, mark: say.mark },
+      ...{ at: say.at, ready: say.ready && (!review || player === commander.player), down: !!say.down, mark: say.mark },
+      ...(review && { review }),
       squad: goers.map(({ soldier }) => soldier),
     }));
     return {
@@ -222,7 +226,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     // that they lead, and goes on from the mission there is.
     const said = first && first.say !== SILENT ? first.say : undefined,
       none = said && !said.flight;
-    if (said && !said.locked) review = false;
+    if (said && !said.locked && !said.ready) review = false;
     if (planned && none && said.at !== 'pads' && said.at !== 'console') {
       [planned, locked] = [null, false];
       calm();
@@ -253,9 +257,11 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     const unchanged = JSON.stringify(next) === JSON.stringify(planned),
       still = (refused === 'ground' || (refused === 'war' && locked)) && unchanged ? refused : barred;
     if (unchanged && still === refused) return;
-    // The same site can host a different front. An old ready heartbeat must never consent to that fight.
-    if (locked && same && planned?.cause && barred !== 'sides' && next.cause?.front !== planned.cause.front) {
-      [locked, review] = [false, true];
+    // A new front or recorder can change this assignment. An old ready heartbeat cannot accept it.
+    if (!flown && planned?.cause && barred !== 'sides' && !sameAssignment(planned, next)) {
+      if (locked && same) [locked, review] = [false, true];
+      // Even a leader who immediately locks the revised orders cannot accept them for another ready seat.
+      for (const each of atPads()) if (each.say.ready && (same || each !== first)) each.review = true;
     }
     // A second Company's mark may arrive during countdown. Keep the pads ready and update the launch snapshot.
     const sameDrop =
@@ -359,7 +365,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       const owed = payOf({ planned: start.planned, team, result, ended }, { seat, there, went }, done);
       void settleOne(whose, owed, start.number);
     }
-    if (ended && result.primary) void counts(flight, done.id, result);
+    if (ended && (result.primary || (start.planned.kind === 'hold' && result.machineLost === true)))
+      void counts(flight, done.id, result);
   }
 
   /** Nobody is joined, so the room has no more ticks: a mission they were on waits as it is for one of them. */
@@ -408,7 +415,12 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     const all = atPads();
     // One that the rules refused is not tried again until another is chosen.
     const set = !!led && !!planned && locked && !refused && !flown;
-    if (!set || !all.every(({ account, say, goers }) => say.ready && goers.length > 0 && !settling.has(account))) {
+    if (
+      !set ||
+      !all.every(
+        ({ account, say, goers, review }) => say.ready && !review && goers.length > 0 && !settling.has(account),
+      )
+    ) {
       if (late) news();
       late = 0;
       return calm();
@@ -515,6 +527,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       )
         calm();
       const say = (commander.say = heard);
+      if (!say.ready) delete commander.review;
       const crew = commander.crew && mustersAt(commander.crew, now());
       if (crew !== commander.crew) {
         // Somebody is back on duty, though the page may say no more than it did.

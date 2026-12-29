@@ -22,7 +22,7 @@ export function conquestGround(
   plan: ConquestPlan,
   seed: number,
   asked: XZ | null,
-  variant = battleVariant(plan.seed, plan.level),
+  variant = battleVariant(plan.seed, plan.level, plan.sides.after),
 ): ConquestGround {
   const { region, parts, ground, centre, level, sides, posts, exit, lane, finds } = plan,
     drop = landsBy(plan, asked),

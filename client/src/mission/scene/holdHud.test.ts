@@ -82,3 +82,42 @@ test('mounted instructions never ask someone to work a gate or call the transmat
     assert.ok(holdOrders(ready, use)[2].startsWith(use));
   }
 });
+
+test('emergency power and kit work use the live offer, use binding and shared supply on the wrist', () => {
+  for (const key of ['Use', 'A', 'E']) {
+    for (const [does, shown] of [
+      ['shield', 'Power machine shield'],
+      ['grid', 'Power all gates'],
+      ['brace', 'Reinforce gate'],
+      ['repair', 'Repair gate'],
+      ['rebuild', 'Rebuild open gate'],
+      ['patch', 'Repair machine'],
+    ] as const) {
+      const offered = state({ use: { does, held: 1, seconds: 4 }, fort: { kits: 3, power: 'standby' } });
+      const prompt = holdHint(at(4, offered), key);
+      assert.ok(prompt?.[0].startsWith(key + '   Hold · ' + shown));
+      assert.deepEqual(prompt?.[1], { progress: 0.25 });
+      assert.match(holdOrders(at(4, offered), key)[3], /Shield at machine or power at gate ends/);
+    }
+    const linked = state({ phase: 'held', fort: { kits: 5, power: 'both' } });
+    assert.match(holdOrders(at(4, linked), key)[3], /both circuits on · 5 kits/);
+    const spent = state({ phase: 'held', fort: { kits: 0, power: 'gates' } });
+    assert.doesNotMatch(holdOrders(at(4, spent), key)[2], /Repair/);
+    assert.match(holdOrders(at(4, spent), key)[3], /Gate grid on · 0 kits/);
+  }
+});
+
+test('the breaker points back to the machine even with no kits and never blocks extraction', () => {
+  const outage = state({
+    phase: 'held',
+    fort: { power: 'gates', kits: 0, outage: 22 },
+    use: { does: 'reset', held: 2, seconds: 3 },
+  });
+  const orders = holdOrders(at(4, outage), 'Use');
+  assert.deepEqual(ways(25, outage), [[-1, 25, true, undefined]]);
+  assert.match(orders[0], /Power lost/);
+  assert.match(orders[2], /Reset the breaker/);
+  assert.match(holdHint(at(4, outage), 'A')![0], /no kit/);
+  const ready = { ...outage, exit: { ...exit, phase: 'ready' as const } };
+  assert.equal(holdOrders(at(4, ready), 'E')[1][0]!.hint, 'Ready to call');
+});

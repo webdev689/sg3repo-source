@@ -52,6 +52,12 @@ impl Front {
                 if run.near(site.at[0], site.at[1]) > STARTS {
                     return false;
                 }
+                if site.recorder {
+                    let [x, z] = site.at;
+                    let floor = run.soil(x, z);
+                    return (floor - run.player.motion.height).abs() < 1.25
+                        && run.rifle_sight([run.player.x, run.player.y, run.player.z], [x, floor + 0.32, z]);
+                }
                 let Some(actor) = self.friends.iter().find(|soldier| Some(soldier.id) == site.actor) else {
                     return false;
                 };
@@ -85,7 +91,14 @@ impl Front {
             }
             Task::Intel => {
                 site.state = State::Held;
-                self.announce("Intel recovered. Patrols delayed");
+                if site.recorder {
+                    site.progress = 1.;
+                    site.left = 0.;
+                    self.next_strike = self.t;
+                    self.announce("Fletcher data safe. Observer ready");
+                } else {
+                    self.announce("Intel recovered. Patrols delayed");
+                }
             }
             _ => {}
         }
@@ -274,7 +287,13 @@ impl Front {
                     }
                 }
                 Task::Intel => {
-                    if actor.is_none_or(|soldier| soldier.age > 41.) {
+                    if site.recorder {
+                        site.left = max(0., site.left - 0.25);
+                        if site.left == 0. {
+                            site.state = State::Lost;
+                            local = Some(("Fletcher signal lost", site.at));
+                        }
+                    } else if actor.is_none_or(|soldier| soldier.age > 41.) {
                         site.state = State::Lost;
                     } else if let Some(soldier) = actor {
                         site.left = max(0., 41. - soldier.age);
@@ -347,6 +366,8 @@ impl Front {
     pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
         out.open("front", "{");
         self.motors.write(out, run);
+        self.write_calls(out);
+        self.write_flight(out);
         out.number("t", self.t);
         out.text("ours", self.ours.name());
         out.text("region", REGIONS[self.region]);
@@ -362,6 +383,9 @@ impl Front {
         for (id, site) in self.sites.iter().enumerate() {
             out.open("", "{");
             out.whole("id", id as u32);
+            if site.recorder {
+                out.flag("recorder", true);
+            }
             out.number("x", site.at[0]);
             out.number("z", site.at[1]);
             out.text("kind", site.task.key());
@@ -398,6 +422,9 @@ impl Front {
             let task = self.sites[i].task;
             out.open("use", "{");
             out.text("does", task.key());
+            if self.sites[i].recorder {
+                out.flag("recorder", true);
+            }
             out.number("held", self.hands[run.seat].held((i, task)));
             out.number("seconds", task.seconds());
             out.close("}");

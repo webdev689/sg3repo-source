@@ -86,20 +86,22 @@ export function traceSites(plan: ExpeditionPlan) {
   return sites;
 }
 
-export function examining(
-  plan: ExpeditionPlan,
-  p: { x: number; z: number; yaw?: number; pitch?: number; motion?: { kind: string; height: number } },
-) {
-  if (p.yaw === undefined || Math.abs(p.pitch ?? 0) > 0.72 || p.motion?.kind !== 'ground') return;
-  const fx = Math.sin(p.yaw),
-    fz = -Math.cos(p.yaw);
-  for (const s of traceSites(plan)) {
-    if (Math.abs(s.floor - p.motion.height) > 0.08) continue;
-    const x = p.x - s.x,
-      z = p.z - s.z;
-    const normal = x * s.nx + z * s.nz;
-    if (normal < 0.35 || normal > 2.9 || Math.abs(x * s.nz - z * s.nx) > 1.42) continue;
-    if (-fx * x - fz * z > Math.hypot(x, z) * 0.83) return s;
-  }
-  return undefined;
+type Observer = { x: number; z: number; yaw?: number; pitch?: number; motion?: { kind: string; height: number } };
+export function viewing(s: Pick<Trace, 'floor' | 'x' | 'z' | 'nx' | 'nz'>, p: Observer) {
+  if (
+    p.yaw === undefined ||
+    Math.abs(p.pitch ?? 0) > 0.72 ||
+    p.motion?.kind !== 'ground' ||
+    Math.abs(s.floor - p.motion.height) > 0.08
+  )
+    return false;
+  const x = p.x - s.x,
+    z = p.z - s.z;
+  const normal = x * s.nx + z * s.nz;
+  if (normal < 0.35 || normal > 2.9 || Math.abs(x * s.nz - z * s.nx) > 1.42) return false;
+  return Math.cos(p.yaw) * z - Math.sin(p.yaw) * x > Math.hypot(x, z) * 0.83;
+}
+
+export function examining(plan: ExpeditionPlan, p: Observer) {
+  return traceSites(plan).find((s) => viewing(s, p));
 }

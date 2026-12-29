@@ -16,7 +16,7 @@ live map leaves out ([[The Stargrim Builds' Proposals]]). Missions against anoth
 [[Conquest]] ([[The War Has a Few Live Fronts, and Is Strictly PvE]]).
 
 An open area has set jobs, like Helldivers ([[Open Areas Have Set Jobs, Like Helldivers]]); which jobs is not decided.
-Three stand-ins are in the game ([[Operations]]). Where a squad lands and how enemies come follow
+A classic sweep and seven assignments are playable in [[Operations]]. Where a squad lands and how enemies come follow
 Helldivers 2 ([[Drop Points and Enemy Spawns Follow Helldivers 2]]); which enemies they are is not decided. The first
 smaller mission is to hold a place ([[The First Smaller Mission Is to Hold a Place]]); what is held there, and against
 whom, is not decided. What the map says of each planet is Claude's until the owner changes it, and tells of no past

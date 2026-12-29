@@ -1,4 +1,6 @@
 import type { FieldOrder } from '../../../../shared/war/cause.ts';
+import type { Bunker } from './bunker.ts';
+import { assign, guardedCamp, padRefusal } from './sortieOrders.ts';
 import { localLine } from './fieldOrders.ts';
 // A mission over open country: which 800 m of a region it is played on, and what is there. Its jobs stand at the
 // region's own places; the enemy's camps and posts are spaced as Helldivers 2 spaces its bases. Where the squad lands
@@ -22,8 +24,9 @@ export const edge = radius - 6;
 export interface Spot extends XZ {
   readonly name: string;
 }
-/** Three shapes a job can take, stand-ins until the owner says what the jobs are. */
+/** A station can be a relay, an abandoned log or a fallback if the field team is lost. */
 export type Job =
+  | (Spot & { readonly task: 'station' })
   | (Spot & { readonly task: 'machine' })
   | (XZ & { readonly task: 'nest'; readonly camp: number })
   | (Spot & { readonly task: 'carry'; readonly to: Spot });
@@ -38,6 +41,8 @@ export interface Camp extends XZ {
 export const campRadius: Record<CampSize, number> = { post: 8, light: 12, medium: 17, heavy: 22 };
 
 export interface SortiePlan {
+  readonly order?: number;
+  readonly bunker?: Bunker;
   readonly field: FieldOrder;
   readonly region: Region;
   readonly parts: readonly FieldPart[];
@@ -345,7 +350,13 @@ export function circles(region: Region, r: () => number): XZ[] {
 }
 
 /** The mission `seed` makes of a region at a difficulty, 0 to 4. The same three always make the same one. */
-export function planSortie(region: Region, seed: number, difficulty: number, field = localLine(seed)): SortiePlan {
+export function planSortie(
+  region: Region,
+  seed: number,
+  difficulty: number,
+  field = localLine(seed),
+  drill?: number,
+): SortiePlan {
   const r = random(seed ^ region.seed ^ (difficulty * 0x9e37) ^ 0x5a17),
     all = camped(difficulty);
   let fullest: SortiePlan | undefined;
@@ -356,7 +367,7 @@ export function planSortie(region: Region, seed: number, difficulty: number, fie
     if (camped(plan) === all) break;
   }
   if (!fullest) throw new Error(`No mission fits region ${region.seed}`);
-  return fullest;
+  return assign(fullest, seed, drill);
 }
 /** How many camps with nests a plan holds, or a difficulty asks for. */
 const camped = (of: Pick<SortiePlan, 'camps'> | number) =>
@@ -485,8 +496,7 @@ function fill(
     if (by) store(by);
   }
   const { x, z } = camps[0]!,
-    // The first of the strongest that no job sends the squad to.
-    best = camps.slice(1).reduce((one, other) => (campRadius[other.size] > campRadius[one.size] ? other : one)),
+    best = guardedCamp(camps),
     things = [...spots, ...camps.flatMap(({ nests }) => nests), ...stores];
   // Somebody holds each place of the other two jobs from the start.
   const garrisons = work.map(({ x, z }): Camp => ({ size: 'post', nests: [], x, z }));
@@ -550,16 +560,16 @@ const topOf = ({ ground, jobs, exit }: SortiePlan) =>
 export function dropAt(plan: SortiePlan, asked: XZ): Drop {
   const { ground, camps } = plan,
     top = topOf(plan),
-    why = ground.refuses(ground.near(asked), top);
+    why = padRefusal(plan, ground.near(asked), top);
   let [best, least] = [-1, Infinity];
   if (!why) best = ground.near(asked);
   else
     for (let id = 0; id < ground.room.length; id++) {
       if (ground.room[id] !== 2) continue;
       const far = distance(ground.place(id), asked);
-      if (far < least && !ground.refuses(id, top)) [best, least] = [id, far];
+      if (far < least && !padRefusal(plan, id, top)) [best, least] = [id, far];
     }
-  // The plan's own places can all be landed on, so there is always one.
+  // The extraction pad is reserved on open flat ground, so there is always a landing.
   const at = ground.place(best),
     gaps = camps.map((other) => distance(other, at)),
     near = Math.min(...gaps);
@@ -579,7 +589,7 @@ export function firstDrop(plan: SortiePlan): Drop {
       if (ground.room[id] !== 2) continue;
       const worth =
         Math.min(160, near(at, camps)) - Math.abs(near(at, jobs) - 60) * 0.3 + Math.min(200, distance(at, exit)) * 0.1;
-      if (worth > most && !ground.refuses(id, top)) [best, most] = [at, worth];
+      if (worth > most && !padRefusal(plan, id, top)) [best, most] = [at, worth];
     }
   return dropAt(plan, best);
 }

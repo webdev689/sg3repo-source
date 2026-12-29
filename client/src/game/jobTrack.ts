@@ -35,13 +35,16 @@ function worked(job: SortieJob, was: SortieJob, now: SortieState, last: SortieSt
       says('cell.lift', was.cell);
       says('job.step');
     } else if (!carried(job) && carried(was)) says('cell.put', job.cell);
+  } else if (job.task === 'station' && was.task === 'station') {
+    if (job.state === 'running' && was.state === 'open') says('job.start');
+    if (job.mark && !was.mark && job.state === 'running') says('wave');
   } else if (job.task === 'nest') {
     const left = (state: SortieState) => state.camps[job.camp]?.nests.filter((nest) => nest.left > 0).length ?? 0;
     if (left(now) < left(last) && left(now) > 0) says('job.step');
   }
 }
 /** What stands at a job as it is done. */
-const DONE = { machine: 'machine.stop', carry: 'cell.load', nest: null } as const;
+const DONE = { station: null, machine: 'machine.stop', carry: 'cell.load', nest: null } as const;
 
 function sortie(now: SortieState, last: SortieState, says: Says): void {
   let done = false;
