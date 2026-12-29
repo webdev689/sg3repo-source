@@ -136,8 +136,8 @@ test('an armed player can reach Use on return visits without losing the route or
       const run = {
         ...field(),
         step,
-        gun: step === 'vault' ? 'Gatling' : 'Jovian',
-        ammo: step === 'vault' ? { Gatling: 32 } : {},
+        gun: step === 'vault' ? 'Gatling' : left.foundry,
+        ammo: { [left.foundry]: 24, ...(step === 'vault' && { Gatling: 32 }) },
         host: [],
         walls: [],
         cover: [],
@@ -146,7 +146,7 @@ test('an armed player can reach Use on return visits without losing the route or
         frags: 1,
         rack: { ...open, near: -1, taken: 0 },
       } as unknown as Run;
-      setFrame({ run, screen, touchMode: true, profile: {} } as unknown as Frame);
+      setFrame({ run, screen, touchMode: true, profile: { starter: left.foundry } } as unknown as Frame);
       const route = orders();
       const uses = () => touchButtons().filter((button) => button[4] === 'e');
       assert.equal(uses().length, step === 'breach' ? 1 : 0);
@@ -160,7 +160,10 @@ test('an armed player can reach Use on return visits without losing the route or
         const [u, v] = spot(other);
         assert.ok(Math.hypot(x - u, y - v) > use[0]![3] + other[3] + 8, other[0]);
       }
-      if (step === 'vault') assert.ok(touchButtons().some((button) => button[4] === 'x'));
+      assert.equal(
+        touchButtons().some((button) => button[4] === 'x'),
+        step === 'vault',
+      );
       const onRack = orders();
       assert.deepEqual(onRack.slice(0, 2), route.slice(0, 2));
       assert.equal(onRack[2], 'Use   Swap for Rouge · SNIPER · Ruby 2.25×');
