@@ -1068,7 +1068,7 @@
         "loudest": -17.3,
         "hits": 0.04,
         "lasts": 0.48,
-        "heard": -21
+        "heard": -20.9
       },
       "trauma.3": {
         "peak": -7.4,
@@ -1359,7 +1359,7 @@
       },
       "fireRouge1": {
         "peak": -6.3,
-        "loudest": -14.5,
+        "loudest": -14.4,
         "hits": 0.02,
         "lasts": 0.47,
         "heard": -18.3
@@ -2660,7 +2660,7 @@
         "heard": -19.3
       },
       "fireBreacher1.3": {
-        "peak": -5.8,
+        "peak": -5.7,
         "loudest": -13.9,
         "hits": 0.02,
         "lasts": 0.35,
@@ -4116,7 +4116,7 @@
         "heard": -25.9
       },
       "lobber.thump.2": {
-        "peak": -10.1,
+        "peak": -10,
         "loudest": -20.9,
         "hits": 0.01,
         "lasts": 0.17,
@@ -4348,7 +4348,7 @@
       },
       "mastiff.empty": {
         "peak": -17.3,
-        "loudest": -27.8,
+        "loudest": -27.7,
         "hits": 0.02,
         "lasts": 0.34,
         "heard": -28.1
