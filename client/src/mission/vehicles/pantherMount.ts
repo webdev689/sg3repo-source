@@ -35,6 +35,8 @@ export interface PantherPose {
   readonly sag: number;
   /** Its axles are broken: a wheel droops only so far below the hull, then folds under it. */
   readonly loose: boolean;
+  /** Bit for each tyre in contact, in hub order. Scripted poses use their height over the ground. */
+  readonly down?: number | undefined;
   readonly tint: Point;
   /** Its four sides' damage and its dirt, where a player drives it. */
   readonly wear?: WornSides;
@@ -80,23 +82,26 @@ export function mountPanther(
   };
   // A chamfered contact shadow follows the running gear, including
   // the portions of the tyres outside the skid plate.
-  g.quad(ground(-1.03, -2.24), ground(1.03, -2.24), ground(1.04, 2.07), ground(-1.04, 2.07), '#251e20');
-  for (const side of [-1, 1]) {
-    g.quad(
-      ground(1.03 * side, -2.24),
-      ground(1.28 * side, -1.91),
-      ground(1.29 * side, 1.86),
-      ground(1.04 * side, 2.07),
-      '#251e20',
-    );
+  if (a.down !== 0) {
+    g.quad(ground(-1.03, -2.24), ground(1.03, -2.24), ground(1.04, 2.07), ground(-1.04, 2.07), '#251e20');
+    for (const side of [-1, 1]) {
+      g.quad(
+        ground(1.03 * side, -2.24),
+        ground(1.28 * side, -1.91),
+        ground(1.29 * side, 1.86),
+        ground(1.04 * side, 2.07),
+        '#251e20',
+      );
+    }
   }
   place(g, a.inside?.shell ?? rig.hull, body, base, tint, undefined, wornAs(wear, WORN.panther, WORN.hull));
   a.inside?.fill(body, base);
   for (const [i, [id, u, w]] of hubs.entries()) {
     const { steer, travel, x: cx, z: cz, lift } = wheel(i);
     const spin = tilt(travel / tyreRadius);
-    const rest = tyreRadius + floor(cx, cz);
     const sprung = lift !== undefined;
+    // A known suspension height and contact bit already settle both the hub and its shadow.
+    const rest = !sprung || a.loose || a.down === undefined ? tyreRadius + floor(cx, cz) : 0;
     const pos: V = sprung ? hull(u, tyreRadius + lift, w) : [cx, rest, cz];
     let axle = sprung ? compose(body, turn(steer)) : turn(yaw + steer);
     if (a.loose) {
@@ -111,7 +116,7 @@ export function mountPanther(
       axle = compose(turn(yaw + u * crush * 0.18), bank(u * crush * 0.33));
     }
     const [px, py, pz] = pos;
-    if (py - rest < 0.12) {
+    if (a.down === undefined ? py - rest < 0.12 : a.down & (1 << i)) {
       const corner = (dx: number, dz: number): V => {
         const at = px + dx * axle[0][0] + dz * axle[2][0],
           v = pz + dx * axle[0][2] + dz * axle[2][2];

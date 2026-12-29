@@ -2,6 +2,7 @@
 import type { VehicleState } from '../../rules/vehicles.ts';
 import { abs, cl, cos, hypot, max, min, sin, sm, tau } from '../field/kit.ts';
 import { gauge, SCALE } from '../field/meerkatGauge.ts';
+import { beltEnd, meerkatBelt } from '../field/meerkatMotion.ts';
 import { hubs } from '../field/pantherDrive.ts';
 import { wisp } from '../field/paint.ts';
 import { shining } from '../operations/siteKit.ts';
@@ -64,25 +65,33 @@ export function fragments(g: G, at: Point, age: number, seed: number, large: boo
 function gravel(g: G, car: VehicleState, t: number, floor: Floor) {
   const { roam, speed, slip, skid, yaw } = car;
   if (!roam || !roam.contact || roam.tipped || roam.tumbles) return;
-  const load = cl((abs(speed) - 3) / 12 + skid * 0.8 + abs(slip) * 0.1) * roam.contact;
-  if (load < 0.13) return;
   const belt = car.frame === 'meerkat';
-  const half = belt ? gauge.track * SCALE : hubs[3][1],
-    back = belt ? -gauge.idler[0] * SCALE : hubs[3][2];
+  const load = cl((abs(speed) - 3) / 12 + skid * 0.8 + abs(slip) * 0.1) * roam.contact;
+  if (load < 0.13 && (!belt || abs(car.yawRate) < 0.2)) return;
+  const left = belt ? meerkatBelt(car, -1) : undefined;
+  const right = belt ? meerkatBelt(car, 1) : undefined;
+  const half = belt ? gauge.track * SCALE : hubs[3][1];
   const c = cos(yaw),
-    s = sin(yaw),
-    sign = speed < 0 ? -1 : 1;
+    s = sin(yaw);
   for (let i = 0; i < 8; i++) {
     const side = i % 2 ? 1 : -1;
+    const tread = side < 0 ? left : right;
+    const pace = tread?.speed ?? speed;
+    const sign = pace < 0 ? -1 : 1;
+    const wheel = belt ? beltEnd(roam.down, side, sign < 0) : (sign < 0 ? 0 : 2) + (i % 2);
+    if (wheel < 0 || (roam.down !== undefined && !(roam.down & (1 << wheel)))) continue;
+    const bite = tread ? cl(max(load, tread.scrub) * (0.45 + tread.load)) : load;
+    if (bite < 0.13) continue;
     const u = (t * 1.85 + i * 0.125 + car.id * 0.317) % 1;
     const x = side * (half + u * (0.58 + 0.22 * sin(i * 4.2))) - slip * u * 0.39;
-    const z = sign * (back + u * (1.2 + 0.46 * abs(speed)));
+    const back = belt ? -gauge.stations[wheel >> 1]! * SCALE : sign * hubs[3][2];
+    const z = back + sign * u * (1.2 + 0.46 * abs(pace));
     const px = car.x + c * x - s * z,
       pz = car.z + s * x + c * z;
     if (hypot(px - g.cam.x, pz - g.cam.z) < 2.8) continue;
     const y = floor(px, pz),
-      w = load * (1 - u);
-    const h = y + 0.07 + u * (1 - u) * (0.9 + load);
+      w = bite * (1 - u);
+    const h = y + 0.07 + u * (1 - u) * (0.9 + bite);
     g.tri(
       [px - w * 0.1, h, pz],
       [px + w * 0.1, h + 0.08 * w, pz + 0.04],

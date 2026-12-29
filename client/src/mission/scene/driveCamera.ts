@@ -37,13 +37,24 @@ export class DriveCamera {
   private rise = 0;
 
   /** The camera for the player's look, `back` while they look behind. */
-  view(run: Run, car: VehicleState, { orbit }: Seat, field: Field | undefined, wide: boolean, back: boolean): Camera {
+  view(
+    run: Run,
+    car: VehicleState,
+    { orbit }: Seat,
+    field: Field | undefined,
+    wide: boolean,
+    back: boolean,
+    motion = 1,
+  ): Camera {
     const roam = car.roam!;
     const dt = run.t - this.at;
     const cut = dt < 0 || dt > 0.5 || this.id !== car.id || this.back !== back;
     [this.at, this.id, this.back] = [run.t, car.id, back];
     const ease = (from: number, to: number, hz: number) => (cut ? to : mix(from, to, 1 - Math.exp(-dt * hz)));
-    this.felt = cut ? 0 : dt > 0 ? ease(this.felt, (car.speed - this.pace) / dt, 9) : this.felt;
+    // The suspension already knows the acceleration before interpolation. Differencing the
+    // displayed speed turns a correction or a skipped frame into a false brake stomp.
+    const acceleration = roam.felt?.[0] ?? (dt > 0 ? (car.speed - this.pace) / dt : 0);
+    this.felt = cut ? 0 : dt > 0 ? ease(this.felt, clamp(acceleration, -20, 12), 9) : this.felt;
     this.pace = car.speed;
     if (cut) this.arm = 0;
 
@@ -58,7 +69,8 @@ export class DriveCamera {
     // The look the next tick takes is where the player already sees.
     const turned = back ? 0 : orbit + angle(run.p.yaw - car.yaw - orbit);
     const facing = this.heading + turned + (back ? 0 : drift);
-    this.bank = ease(this.bank, clamp(car.yawRate * car.speed * 0.0019, -0.023, 0.023), 5.5);
+    const across = roam.felt?.[1] ?? car.yawRate * car.speed;
+    this.bank = ease(this.bank, clamp(across * 0.0019, -0.023, 0.023), 5.5);
     this.slope = ease(this.slope, clamp(roam.grade[0] * 0.53, -0.175, 0.14), 6.5);
     const lift = back ? 0.235 : -run.p.pitch;
     const look = lift + (roam.tumbles ? 0.13 : 0) + (back ? this.slope : -this.slope) + speed * 0.043;
@@ -70,7 +82,8 @@ export class DriveCamera {
       y: this.y + 1.51 + 0.27 * speed,
       z: car.z + shift * sin(car.yaw) + sin(facing) * this.shoulder,
     };
-    const far = (wide ? ARM.wide : ARM.tall) + speed * ARM.speed + clamp(this.felt * 0.018, -0.28, 0.22);
+    // Scale the extra suspension motion independently of obstacle clearance, speed and the player's look.
+    const far = (wide ? ARM.wide : ARM.tall) + speed * ARM.speed + motion * clamp(this.felt * 0.018, -0.28, 0.22);
     const sweep = field && groundClearance(field, target, REACH);
     /** The way back from the target, tipped up by `up` more than the look. */
     const behind = (up: number, arm: number) => {
@@ -103,7 +116,7 @@ export class DriveCamera {
       ...behind(this.rise, this.arm),
       yaw: facing,
       pitch: -look - this.rise * 0.62,
-      roll: this.bank,
+      roll: motion * this.bank,
       fov: lens(this.focus - 0.25 * min(1, this.rise)),
     };
   }

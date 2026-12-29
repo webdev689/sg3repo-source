@@ -13,6 +13,12 @@ export const hubs = [
   ['rr', halfTrack, halfBase],
 ] as const;
 
+// The same turn radius as the driveline, resolved across the axle as the wheel probes do in springs.rs.
+export function frontLock(turn: number, across: number) {
+  const rack = Math.tan(turn);
+  return atan2(rack, 1 - (across * rack) / (2 * halfBase));
+}
+
 // Parameterize the centre of the rear axle by distance, not time. A cubic
 // heading brings the steering smoothly off centre and back onto the stop.
 // The integrated path ends on the room's exact, immovable strike point.

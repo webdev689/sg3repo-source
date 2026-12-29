@@ -82,6 +82,10 @@ export interface RoamState {
   readonly shows: number;
   /** The share of its wheels on the ground. */
   readonly contact: number;
+  /** Grounded wheels, one bit per spring. Older recordings have only the contact fraction. */
+  readonly down?: number;
+  /** Longitudinal and lateral acceleration loading the suspension, in m/s². */
+  readonly felt?: readonly [ahead: number, right: number];
   /** How far each wheel is up into the hull from where it rests, metres: front to rear, left before right. */
   readonly springs: readonly number[];
   /** How the ground under it climbs, ahead and to its right. */
