@@ -1,7 +1,19 @@
 // What a mission pays, by its difficulty from Easy to Grim. The ground's makers lay what there is to find,
 // the mission's room works out the Credits, and the page tells both.
 
+import { currencyStackLimit, type currencies } from './loot.ts';
+
 const credits = [80, 100, 140, 200, 320] as const;
+// A single room can return four packs of at most 8 × 8 cells, plus the Credit stipend.
+// Keep this guard independent of the commander's accumulated earnings.
+const fieldMost = 4 * 8 * 8 * currencyStackLimit;
+const paidMost = fieldMost + Math.max(...credits);
+export const validMissionPay = (kind: (typeof currencies)[number], value: unknown): value is number =>
+  typeof value === 'number' &&
+  Number.isSafeInteger(value) &&
+  value >= 0 &&
+  value <= (kind === 'credits' ? paidMost : fieldMost);
+
 const alloy = [8, 10, 16, 22, 24] as const;
 /** How much lies in one place, and how many places the ground has for Shards. The rules leave them at one of the two on
  *  one mission in four (`spoils.rs`). */

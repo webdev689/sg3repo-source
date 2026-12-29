@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { archetypesFor, isWeaponTuning, weaponStats } from '../armory.ts';
-import { addCargo, countCargo, hardware, parts, vessel } from './cargo.ts';
+import {
+  addCargo,
+  countCargo,
+  gridSize,
+  hardware,
+  materials,
+  parts,
+  salvage,
+  skins,
+  STACK_MOST,
+  vessel,
+  vesselEntries,
+} from './cargo.ts';
 import { orderOf, runOrder } from './crewOrder.ts';
 import { gearDesk } from './gearDesk.ts';
 import { gunRecord } from './marketWeapon.ts';
@@ -293,4 +305,40 @@ test('a maxed sniper carries all three mounted bonuses, its active traits and it
   assert.equal(deployed().gun.sight, 2);
   assert.equal(deployed().gun.tuning?.range, 18);
   assert.equal(countCargo(get(), 'scope', 4), 1);
+});
+
+test('the last locked stack is reachable even with every grade and lock state present', () => {
+  const { open, get, act, board, pack, order } = fixture();
+  const crew = get();
+  crew.goods = [];
+  for (const locked of [false, true]) {
+    for (const part of parts) for (let tier = 0; tier <= 4; tier++) addCargo(crew, part, tier, 1, locked);
+    for (const item of [...skins, ...materials, ...salvage]) addCargo(crew, item, 0, 1, locked);
+  }
+  recruitFile(open, alias).write(crew);
+  const all = board().cargo.filter((one) => one.hold === vessel);
+  assert.equal(all.length, vesselEntries);
+  assert.equal(gridSize(vessel, all.length), 104);
+  const last = all.at(-1)!;
+  assert.equal(last.cell, 97);
+  assert.equal(last.locked, true);
+  act({ kind: 'move', from: { hold: vessel, cell: last.cell }, to: pack });
+  const moved = board().cargo.find((one) => one.hold === pack)!;
+  assert.equal(moved.item, last.item);
+  assert.equal(moved.locked, true);
+  assert.ok(!order({ kind: 'move', from: { hold: vessel, cell: vesselEntries }, to: pack }));
+});
+
+test('returned fittings and dismantled weapons open a new stack past full vessel cells', () => {
+  const { open, get, act, spare } = fixture();
+  act({ kind: 'fit', gun: spare, item: 'dot', tier: 2 });
+  const crew = get();
+  addCargo(crew, 'dot', 2, STACK_MOST);
+  addCargo(crew, 'material', 0, STACK_MOST - 10);
+  recruitFile(open, alias).write(crew);
+  act({ kind: 'remove', gun: spare, slot: 'sight' });
+  assert.equal(countCargo(get(), 'dot', 2), STACK_MOST + 1);
+  act({ kind: 'dismantle', gun: spare });
+  assert.equal(countCargo(get(), 'material'), STACK_MOST + 10);
+  assert.ok(get().goods!.every((slot) => slot.count > 0 && slot.count <= STACK_MOST));
 });

@@ -398,6 +398,7 @@ impl<'sink> Writer<'sink> {
     }
 
     /// Some numbers in a row.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn list(&mut self, key: &str, values: &[f64]) {
         self.open(key, "[");
         for &value in values {

@@ -59,7 +59,10 @@ export class ReloadTrack {
       const takes = holds && lengths(holds);
       const ticks = (run.t - one.t) * TICK_HZ;
       if (action !== 'reload' || act === undefined || !takes) {
-        if (Math.abs(ticks) <= AGAIN) return true;
+        // A visible handoff to the wrist or beacon is conclusive on this tick,
+        // unlike a brief gap while the room corrects a predicted reload.
+        const handedOff = action === 'orbitals' || action === 'throw';
+        if (!handedOff && Math.abs(ticks) <= AGAIN) return true;
         if (one.told && one.left > 3 / TICK_HZ) cut();
         return false;
       }
@@ -76,7 +79,9 @@ export class ReloadTrack {
       if (event.kind !== 'fx' || !isReload(event.name)) continue;
       const { name: voice, pan, at } = event;
       const slot = at ? mateNear(run, at, ({ action }) => action === 'reload')?.slot : null;
-      const act = slot === undefined ? undefined : hands(run, slot)?.act;
+      const hand = slot === undefined ? undefined : hands(run, slot);
+      if (hand?.action === 'orbitals' || hand?.action === 'throw') continue;
+      const act = hand?.act;
       if (slot === undefined || act === undefined) continue;
       this.begun.push({ sound: { voice, pan, ...(at && { at }) }, slot, t: run.t, act, left: 0, told: false });
     }

@@ -93,6 +93,11 @@ export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolea
     const index = Math.max(0, stops.indexOf(focused as HTMLElement));
     if (tap(0)) stops[index]?.click();
     else if (tap(12) || tap(13) || tap(14) || tap(15)) {
+      if (card.id === 'cgCard') {
+        const key = tap(12) ? 'ArrowUp' : tap(13) ? 'ArrowDown' : tap(14) ? 'ArrowLeft' : 'ArrowRight';
+        (stops[index] ?? card).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        return;
+      }
       const step = tap(12) || tap(14) ? -1 : 1;
       stops[(index + step + stops.length) % stops.length]?.focus();
     }

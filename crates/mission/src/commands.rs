@@ -76,7 +76,7 @@ impl Run {
             return;
         }
         let Some(gun) = self.gun else { return };
-        if self.action == Action::Throw {
+        if matches!(self.action, Action::Throw | Action::Orbitals) {
             return;
         }
         if command == Command::Reload && self.armory_reload(gun) {

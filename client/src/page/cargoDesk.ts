@@ -3,8 +3,7 @@ import {
   type CargoOrder,
   type CargoSlot,
   firstFit,
-  transferFit,
-  materialLimit,
+  type CargoGrid,
   stackSpace,
   fitAt,
   footprint,
@@ -13,8 +12,17 @@ import {
 } from '../../../shared/cargo.ts';
 import { materials } from '../../../shared/crew/cargo.ts';
 import { goodsName } from '../platform/itemFacts.ts';
-import { type CargoPanel, type Locker, cargoName, cargoDialog, cells, inspectCargo } from './cargoPanel.ts';
-import { inspect } from './inspect.ts';
+import {
+  type CargoPanel,
+  type Locker,
+  cargoName,
+  cargoTransfer,
+  cargoDialog,
+  cells,
+  inspectCargo,
+} from './cargoPanel.ts';
+import { full, shortCount } from './quantity.ts';
+import { inspect, REACHED } from './inspect.ts';
 
 type Selection = { bay: Locker; slot: CargoSlot };
 type Drag = Selection & {
@@ -31,7 +39,38 @@ type Drag = Selection & {
   button: HTMLButtonElement;
   active: boolean;
 };
-const controls = 'button:enabled';
+// The next cell in line must be in front of this entire footprint. Skip empty cells and
+// prefer the largest overlap when two smaller items lie beside a tall or wide one.
+function adjacent(bay: Locker, slot: CargoSlot, key: string) {
+  const across = key === 'ArrowLeft' || key === 'ArrowRight';
+  const sign = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1;
+  const bounds = (item: CargoSlot) => {
+    const { width, height } = footprint(item, item.turned);
+    const [near, size, start, length]: [number, number, number, number] = across
+      ? [item.x, width, item.y, height]
+      : [item.y, height, item.x, width];
+    return { near: sign > 0 ? near : -near - size, size, start, end: start + length };
+  };
+  const here = bounds(slot);
+  let best: CargoSlot | undefined;
+  let gap = Infinity,
+    overlap = 0;
+  for (const other of bay.grid.items) {
+    const next = bounds(other);
+    const distance = next.near - here.near - here.size;
+    const shared = Math.min(here.end, next.end) - Math.max(here.start, next.start);
+    if (distance < 0) continue;
+    // In a sparse pack, an entire row can sit diagonally across a gap.
+    const score = shared > 0 ? distance : distance + Math.max(bay.grid.width, bay.grid.height) * (1 - shared);
+    if (score < gap || (score === gap && shared > overlap)) {
+      best = other;
+      gap = score;
+      overlap = shared;
+    }
+  }
+  return best;
+}
+
 /** How long a finger holds an item to lift it, milliseconds. */
 const LIFT = 250;
 
@@ -45,7 +84,7 @@ export function answered(data: CargoPanel, before?: Selection, target = before?.
   const merged = all.find(({ slot }) => slot.id === mergedInto);
   if (merged) {
     const { bay, slot } = merged;
-    return { choice: merged, line: `${cargoName(data, slot)} combined · ${slot.count} in ${bay.name}.` };
+    return { choice: merged, line: `${cargoName(data, slot)} combined · ${full(slot.count)} in ${bay.name}.` };
   }
   const { bay: hold, slot: gone } = before;
   const left =
@@ -63,12 +102,29 @@ export function answered(data: CargoPanel, before?: Selection, target = before?.
       : `${name} packed. Extract to keep ${them}.`;
   return { choice: left, line };
 }
+// A refresh can move the serial to a different hold or change what dismantling it will destroy.
+export function sameBreakdown(before?: Selection, after?: Selection) {
+  if (!before || !after || before.bay.key !== after.bay.key || after.bay.fixed) return false;
+  const old = before.slot;
+  const slot = after.slot;
+  return (
+    !slot.locked &&
+    old.id === slot.id &&
+    old.kind === slot.kind &&
+    old.tier === slot.tier &&
+    old.count === slot.count &&
+    old.variant === slot.variant &&
+    JSON.stringify(old.weapon) === JSON.stringify(slot.weapon)
+  );
+}
 function moved(data: CargoPanel, { bay: from, slot: old }: Selection, { bay, slot }: Selection) {
   if (!old.locked && slot.locked)
     return data.materials === undefined ? 'Locked. Extraction is still required.' : 'Locked.';
   if (old.locked && !slot.locked) return 'Unlocked.';
   if (from.key !== bay.key) return `${cargoName(data, slot)} moved to ${bay.name}.`;
-  return slot.count < old.count ? `Moved ${old.count - slot.count} · ${slot.count} remaining here.` : undefined;
+  return slot.count < old.count
+    ? `Moved ${full(old.count - slot.count)} · ${full(slot.count)} remaining here.`
+    : undefined;
 }
 
 /** What a press on an item is by now, `held` milliseconds on and `far` pixels off. A mouse drags as soon as it moves. A
@@ -92,6 +148,7 @@ export function cargoDesk(
   let confirming = false;
   let placing = false;
   let suppressClick = false;
+  let tapped: HTMLButtonElement | undefined;
   let returnFocus: string | undefined;
   let mergedInto: string | undefined;
   let origin: HTMLButtonElement;
@@ -103,9 +160,7 @@ export function cargoDesk(
   const total = dialog.querySelector<HTMLElement>('.cgBar b')!;
   const hint = () =>
     data.notice ??
-    (aboard
-      ? 'Hold and drag gear, or select it and tap a free cell. Packed gear is at risk.'
-      : 'Hold and drag or tap to pack loot. Extract to keep it.');
+    (aboard ? 'Select an item to move it. Packed gear is at risk.' : 'Select loot to pack it. Extract to keep it.');
   const say = (message = hint()) => {
     status.textContent = message;
   };
@@ -116,14 +171,46 @@ export function cargoDesk(
     const bay = data.lockers[index]!;
     return { bay, slot: bay.grid.items[Number(button.dataset['n'])]! };
   }
+  function filledBy(before: CargoGrid, after: CargoGrid) {
+    const counts = new Map(before.items.map((item) => [item.id, item.count]));
+    return after.items.filter((item) => item.count > (counts.get(item.id) ?? item.count));
+  }
   function select(choice?: Selection) {
     selected = choice;
     placing = false;
     confirming = false;
     say();
-    for (const button of buttons()) button.setAttribute('aria-pressed', String(itemOf(button).slot === choice?.slot));
+    mergedInto = undefined;
+    returnFocus = undefined;
+    const plan = choice && cargoTransfer(data, choice.bay, choice.slot);
+    const filled = plan && filledBy(plan.destination.grid, plan.result[plan.destination.key]!);
+    const recipients = new Map(filled?.map(({ id, count }) => [id, count]));
+    body.querySelector('.cgArrival')?.remove();
+    if (plan) {
+      const { destination, result } = plan;
+      // The shared move appends at most one new stack after topping up existing ones.
+      const added = result[destination.key]!.items[destination.grid.items.length];
+      if (added) {
+        const { width, height } = footprint(added, added.turned);
+        const mark = root.ownerDocument.createElement('i');
+        mark.className = 'cgArrival';
+        mark.textContent = '+' + shortCount(String(added.count), true);
+        mark.setAttribute('aria-hidden', 'true');
+        mark.setAttribute('style', `grid-area:${added.y + 1}/${added.x + 1}/span ${height}/span ${width}`);
+        body.querySelector('[data-grid="' + data.lockers.indexOf(destination) + '"]')!.append(mark);
+      }
+    }
+    body.querySelectorAll('.cgBay[data-active]').forEach((bay) => bay.removeAttribute('data-active'));
+    for (const button of buttons()) {
+      const { slot } = itemOf(button);
+      button.setAttribute('aria-pressed', String(slot === choice?.slot));
+      const after = recipients.get(slot.id);
+      if (after) button.setAttribute('data-receives', '+' + shortCount(String(after - slot.count), true));
+      else button.removeAttribute('data-receives');
+      if (slot === choice?.slot) button.closest('.cgBay')!.setAttribute('data-active', '');
+    }
     body.querySelector<HTMLElement>('.cgInfo')!.innerHTML = choice
-      ? inspectCargo(data, choice.bay, choice.slot)
+      ? inspectCargo(data, choice.bay, choice.slot, false, plan ?? null)
       : '<div class="cgVacant"><h3>No items</h3><p>Search nearby storage or collect loose items to fill your pack.</p></div>';
   }
   function cancelDrag() {
@@ -133,11 +220,19 @@ export function cargoDesk(
     drag?.button.removeAttribute('data-drag');
     drag = undefined;
   }
-  function draw(target = selected?.slot.id) {
+  function draw(target = selected?.slot.id, next = data) {
+    const active = dialog.ownerDocument.activeElement;
+    const cursor = buttons().find((button) => button === active);
+    const pointed = cursor && itemOf(cursor).slot.id;
+    const restore = returnFocus;
+    const scrollReading = body.querySelector('.cgReading')?.scrollTop ?? 0;
+    const details = Array.from(body.querySelectorAll<HTMLDetailsElement>('details'), (row) => row.open);
+    data = next;
+    tapped = undefined;
+    if (drag) suppressClick = true;
     cancelDrag();
     const scroll = Array.from(body.querySelectorAll('.cgScroll'), (pane) => pane.scrollTop);
-    const focused =
-      dialog.contains(document.activeElement) && document.activeElement !== dialog.querySelector('#cgClose');
+    const focused = body.contains(active);
     const fixed = data.lockers.findIndex((b) => b.fixed);
     const card = (i: number) => cells(data, data.lockers[i]!, i);
     const pack = data.lockers.findIndex((b) => b.key !== 'vessel' && b.key !== 'source' && !b.fixed);
@@ -147,24 +242,34 @@ export function cargoDesk(
     body.toggleAttribute('data-wide', wide);
     body.innerHTML = `${other >= 0 ? card(other) : ''}<div class="cgPack">${card(pack)}${fixed >= 0 ? card(fixed) : ''}</div><aside class="cgInfo" aria-label="Inspect item"></aside>`;
     const { materials: stock } = data;
-    total.textContent = stock === undefined ? 'Unbanked' : `${stock} ${goodsName('material', stock)}`;
+    total.textContent = stock === undefined ? 'Unbanked' : `${full(stock)} ${goodsName('material', stock)}`;
     body.querySelectorAll('.cgScroll').forEach((pane, i) => {
       pane.scrollTop = scroll[i] ?? 0;
     });
     const { choice, line } = answered(data, selected, target, mergedInto);
     mergedInto = undefined;
-    const same = choice?.slot.id === target;
-    const asking = confirming && !!selected && same;
+    const same = !!choice && choice.slot.id === target;
+    const reading = same && selected?.slot.id === target;
+    // A pickup or consumption can change a stack while the confirmation dialog is open.
+    const asking = confirming && same && sameBreakdown(selected, choice);
     select(choice);
     say(line);
-    const current = buttons().find((button) => itemOf(button).slot === choice?.slot);
-    if (focused) {
-      const again =
-        returnFocus && same ? body.querySelector<HTMLButtonElement>(`[data-do="${returnFocus}"]:enabled`) : null;
+    if (asking) body.querySelector<HTMLButtonElement>('[data-do=dismantle]')?.click();
+    if (reading) {
+      body.querySelectorAll<HTMLDetailsElement>('details').forEach((row, index) => {
+        row.open = details[index] ?? row.open;
+      });
+      body.querySelector<HTMLElement>('.cgReading')!.scrollTop = scrollReading;
+    }
+    // A player can be navigating to a second item when a late answer redraws the first.
+    const slots = buttons();
+    const current =
+      (pointed && slots.find((button) => itemOf(button).slot.id === pointed)) ||
+      slots.find((button) => itemOf(button).slot === choice?.slot);
+    if (focused && !asking) {
+      const again = restore && same ? body.querySelector<HTMLButtonElement>(`[data-do="${restore}"]:enabled`) : null;
       (again ?? current ?? dialog.querySelector<HTMLButtonElement>('#cgClose')!).focus({ preventScroll: true });
     }
-    returnFocus = undefined;
-    if (asking) body.querySelector<HTMLButtonElement>('[data-do=dismantle]')?.click();
     if (!current) return;
     const pane = current.closest('.cgScroll')!;
     const box = current.getBoundingClientRect();
@@ -172,28 +277,31 @@ export function cargoDesk(
     if (box.top < bounds.top || box.bottom > bounds.bottom)
       pane.scrollTop += box.top - bounds.top - Math.max(0, (bounds.height - box.height) / 2);
   }
-  function submit(move: CargoMove) {
+  function submit(move: CargoMove, result?: Record<string, CargoGrid>) {
     const old = selected?.slot;
     if (move.from === move.to && old && move.x === old.x && move.y === old.y && move.turned === !!old.turned)
       return say();
     if (move.to === 'source' && move.from === 'pack' && selected?.slot.locked)
       return say('Unlock this item before leaving it behind.');
     const shown = grids();
-    const next = moveCargo(shown, move);
+    const next = result ?? moveCargo(shown, move);
     if (!next) return say('That space is occupied or too small.');
-    const previousCounts = new Map(shown[move.to]!.items.map((item) => [item.id, item.count]));
-    mergedInto = next[move.to]!.items.find((item) => item.count > (previousCounts.get(item.id) ?? item.count))?.id;
+    const filled = filledBy(shown[move.to]!, next[move.to]!);
+    placing = false;
+    mergedInto = (filled.find(({ x, y }) => x === move.x && y === move.y) ?? filled[0])?.id;
     send({ ...move, action: 'move' });
   }
-  function transfer({ bay, slot }: Selection) {
-    const other = data.lockers.find((b) => b !== bay && !b.fixed);
-    if (!other || bay.fixed) return;
-    const position = transferFit(other.grid, slot, other.key);
-    if (!position) return say('No room there. Rearrange the destination first.');
-    submit({ from: bay.key, to: other.key, item: slot.id, x: position.x, y: position.y, turned: !!position.turned });
+  function transfer(choice: Selection) {
+    if (choice.bay.fixed || !data.lockers.some((bay) => bay !== choice.bay && !bay.fixed)) return;
+    const { bay, slot } = choice;
+    if (slot.locked && bay.key === 'pack') return say('Unlock this item before leaving it behind.');
+    const plan = cargoTransfer(data, bay, slot);
+    if (!plan) return say('No room there. Rearrange the destination first.');
+    submit(plan.move, plan.result);
   }
   function rotate({ bay, slot }: Selection) {
-    if (bay.fixed) return;
+    const size = footprint(slot);
+    if (bay.fixed || size.width === size.height) return;
     const move = { from: bay.key, to: bay.key, item: slot.id, x: slot.x, y: slot.y, turned: !slot.turned };
     if (moveCargo(grids(), move)) return submit(move);
     const space = { ...bay.grid, items: bay.grid.items.filter((i) => i !== slot) };
@@ -208,6 +316,8 @@ export function cargoDesk(
     }
     const target = event.target as Element;
     const button = target.closest('button');
+    const double = button && button === tapped && event.detail === 2;
+    tapped = undefined;
     if (!button) {
       const grid = target.closest<HTMLElement>('[data-grid]');
       if (!grid || !selected || selected.bay.fixed || confirming) return;
@@ -228,28 +338,30 @@ export function cargoDesk(
         placing &&
         selected &&
         !confirming &&
-        selected.bay !== current.bay &&
         !current.bay.fixed &&
         !event.shiftKey &&
-        event.detail === 1 &&
+        (event.detail ?? 0) <= 1 &&
         stackSpace(selected.slot, current.slot, current.bay.key)
       ) {
         const { x, y, turned } = current.slot;
         return submit({ from: selected.bay.key, to: current.bay.key, item: selected.slot.id, x, y, turned: !!turned });
       }
       select(current);
-      if (event.shiftKey || event.detail === 2) return transfer(current);
+      if (event.shiftKey || double) return transfer(current);
+      if (event.detail === 1) tapped = button;
       if (!current.bay.fixed) {
         placing = true;
         say(
-          materialLimit(current.slot)
-            ? 'Tap a matching stack in the other grid or a free cell.'
-            : 'Tap a free cell to place here or transfer. Hold and drag for exact placement.',
+          data.lockers.some(
+            (bay) => !bay.fixed && bay.grid.items.some((other) => stackSpace(current.slot, other, bay.key)),
+          )
+            ? 'Choose a matching stack to combine, or select a free cell.'
+            : 'Select a free cell or drag the item into place.',
         );
       }
       return;
     }
-    if (!selected) return;
+    if (!selected || event.detail > 1) return;
     const { slot, bay } = selected;
     const action = button.dataset['do'];
     if (action === 'transfer') return transfer(selected);
@@ -261,7 +373,9 @@ export function cargoDesk(
     if (action === 'dismantle' && !aboard && !roomToBreak(bay.grid, slot))
       return say('No room for its materials. Free one cell first.');
     if (action === 'dismantle' || action === 'cancel') {
+      placing = false;
       confirming = action === 'dismantle';
+      say(confirming ? 'Check the quantity before dismantling.' : hint());
       const detail = body.querySelector<HTMLElement>('.cgInfo')!;
       detail.innerHTML = inspectCargo(data, bay, slot, confirming);
       detail.querySelector<HTMLButtonElement>(confirming ? '[data-do=cancel]' : '[data-do=dismantle]')?.focus();
@@ -338,7 +452,10 @@ export function cargoDesk(
     if (!drag.active) {
       const far = Math.hypot(event.clientX - drag.x, event.clientY - drag.y);
       const now = gesture(drag.touch, event.timeStamp - drag.since, far);
-      if (now === 'scroll') return cancelDrag();
+      if (now === 'scroll') {
+        suppressClick = true;
+        return cancelDrag();
+      }
       if (now === 'rest') return;
       select(drag);
       drag.active = true;
@@ -371,10 +488,22 @@ export function cargoDesk(
   body.oncontextmenu = (event) => {
     if ((event.target as Element).closest('.cgSlot')) event.preventDefault();
   };
+  // Android Back raises a native cancel without a keyboard event. Keep the underlying inventory open.
+  dialog.addEventListener('cancel', (event) => {
+    const cancel = body.querySelector<HTMLButtonElement>('[data-do=cancel]');
+    if (cancel) {
+      event.preventDefault();
+      cancel.click();
+    }
+  });
   dialog.addEventListener(
     'keydown',
     (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        return;
+      }
       if (event.key === 'Escape' && (drag || confirming)) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -388,11 +517,22 @@ export function cargoDesk(
         }
         return;
       }
+      const cursor = buttons().find((button) => button === dialog.ownerDocument.activeElement);
+      if (event.key === 'Enter' && event.shiftKey && cursor && !confirming && !drag) {
+        event.preventDefault();
+        const choice = itemOf(cursor);
+        select(choice);
+        return transfer(choice);
+      }
       if (event.key.toLowerCase() === 'r' && !event.repeat && !confirming) {
         event.preventDefault();
         if (drag?.active) {
           drag.turned = !drag.turned;
           placement(drag.x, drag.y);
+        } else if (cursor) {
+          const choice = itemOf(cursor);
+          select(choice);
+          rotate(choice);
         } else if (selected) rotate(selected);
       }
       if (event.key === 'PageDown' || event.key === 'PageUp') {
@@ -404,8 +544,23 @@ export function cargoDesk(
       if (event.key !== 'Tab' && !event.key.startsWith('Arrow')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      const all = Array.from(dialog.querySelectorAll<HTMLElement>(controls + ', summary'));
-      const index = all.findIndex((b) => b === document.activeElement);
+      const all = Array.from(dialog.querySelectorAll<HTMLElement>(REACHED + ', summary'));
+      if (cursor && event.key !== 'Tab') {
+        const { bay, slot } = itemOf(cursor);
+        const nearby = adjacent(bay, slot, event.key);
+        if (nearby)
+          return buttons()
+            .find((button) => itemOf(button).slot === nearby)
+            ?.focus();
+        const forward = event.key === 'ArrowDown' || event.key === 'ArrowRight';
+        const grid = cursor.closest('[data-grid]')!;
+        const index = all.indexOf(cursor);
+        const next = forward
+          ? all.slice(index + 1).find((button) => !grid.contains(button))
+          : all.slice(0, index).findLast((button) => !grid.contains(button));
+        return (next ?? all[0])?.focus();
+      }
+      const index = all.findIndex((b) => b === dialog.ownerDocument.activeElement);
       const step =
         (event.key === 'Tab' && event.shiftKey) || event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
       all[(index + all.length + step) % all.length]?.focus();
@@ -426,8 +581,8 @@ export function cargoDesk(
       dialog.querySelector<HTMLButtonElement>('#cgClose')!.focus();
     },
     update(next: CargoPanel) {
-      data = next;
-      if (dialog.open) draw();
+      if (dialog.open) draw(selected?.slot.id, next);
+      else data = next;
     },
     notice(message: string) {
       say(message);

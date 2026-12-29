@@ -92,7 +92,10 @@ function grenade(kind: Grenade, tier?: number): ItemFacts {
 }
 
 const fieldStats = [stat('Pickup range', pickup.reach + ' m'), stat('On ground', pickup.lifetime / 60 + ' min')];
-const pickupNote = note('Field pickup', 'Move close once the drop lands. It goes straight into your field pack.');
+const pickupNote = note(
+  'Field pickup',
+  'Walk over dropped Credits to collect them. Move Credits from containers into your pack.',
+);
 const supplies = {
   medkit: lootName({ kind: 'medkit', tier: 0 }),
   credits: lootName({ kind: 'credits', tier: 0 }),
@@ -155,7 +158,7 @@ const resources: Record<
     category: 'Currency',
     purpose: 'Trade and recruitment',
     summary: 'Spend Credits at market counters, on recruits through a faction envoy, or on weapon mastery aboard.',
-    stats: [stat('Pickup', 'Automatic'), ...fieldStats],
+    stats: [stat('Pickup', 'Drops and containers'), ...fieldStats],
     notes: [pickupNote, note('Extraction', 'Extract to secure the Credits you collected on this mission.')],
   },
   alloy: {
@@ -163,11 +166,11 @@ const resources: Record<
     name: supplies.alloy,
     art: 'alloy',
     slot: 'Field pack',
-    category: 'Material',
+    category: 'Currency',
     purpose: 'Vessel upgrades',
     summary: 'Metal that pays for your vessel’s modules and its ordnance. Find it on missions.',
     stats: [stat('Pickup', 'By hand')],
-    notes: [note('Extraction', 'Extract to transfer the recovered Alloy into the Commander’s reserves.')],
+    notes: [note('Extraction', 'If anyone extracts, every commander receives the squad’s Alloy.')],
   },
   shards: {
     id: 'shards',
@@ -179,7 +182,7 @@ const resources: Record<
     summary: 'Hidden on missions. The Market takes them for outfits and glyphs. The Black Market sells weapon skins.',
     stats: [stat('Pickup', 'By hand')],
     notes: [
-      note('Keeping them', 'Extract with the Shards in your pack to keep them.'),
+      note('Keeping them', 'If anyone extracts, every commander receives the squad’s Shards.'),
       note('Storage', 'A stack of Shards occupies one cell.'),
     ],
   },

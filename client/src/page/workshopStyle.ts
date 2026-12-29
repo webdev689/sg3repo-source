@@ -1,7 +1,7 @@
 // Crew console inspection, using the same ink and type as the Starfarer card.
 export const workshopStyle = `
 #envoy #cnWorkshop{padding:.8em 1em;width:100%;margin-bottom:.6em}
-#envoy #wk{position:fixed;inset:0;max-width:none;max-height:none;margin:auto;width:min(98vw,110em);height:min(96dvh,68em);padding:0;border:1px solid #587185;color:var(--text);background:var(--hard);font:clamp(12px,min(1.14vw,1.62dvh),25px)/1.35 Space,sans-serif;overflow:hidden;letter-spacing:0}
+#envoy #wk{position:fixed;inset:0;max-width:none;max-height:none;margin:auto;width:min(98vw,110em);height:min(96dvh,68em);padding:0;border:1px solid #587185;color:var(--text);background:var(--hard);font:clamp(12px,min(1.14vw,1.62dvh),25px)/1.35 var(--label);overflow:hidden;letter-spacing:0}
 #wk::backdrop{background:#040a13de}
 #envoy #wk .wkShell{display:grid;grid-template-rows:auto 1fr auto;height:100%;background:linear-gradient(117deg,#122437,#080f19 74%)}
 #envoy #wk :is(header,footer,.wkPair,.wkBtns,.wkSupplies){display:flex;align-items:center;justify-content:space-between;gap:.7em}
@@ -10,18 +10,18 @@ export const workshopStyle = `
 #envoy #wk h2{font:3em/1 var(--title);text-transform:uppercase;letter-spacing:.035em}
 #envoy #wk h3{font:1.35em/1.12 var(--title);letter-spacing:.04em;text-transform:uppercase}
 #envoy #wk .wkSupplies{font-size:.9em;color:var(--muted);gap:1.5em}
-#envoy #wk .wkSupplies b{font:1.18em var(--small);margin-left:.35em;color:var(--text)}
-#envoy #wk button,#envoy #wk select{padding:.5em .8em;font:1em/1.2 Space,sans-serif;min-height:2.65em;background:#152638;border:1px solid #495f75;color:var(--text);cursor:pointer}
+#envoy #wk .wkSupplies b{font:1.18em var(--reading);white-space:nowrap;margin-left:.35em;color:var(--text)}
+#envoy #wk button,#envoy #wk select{padding:.5em .8em;font:1em/1.2 var(--label);min-height:2.65em;background:#152638;border:1px solid #495f75;color:var(--text);cursor:pointer}
 #envoy #wk button[aria-pressed=true],#envoy #wk button:enabled:hover{border-color:var(--gold);background:linear-gradient(155deg,#3b332a,#1d2530);box-shadow:inset 0 0 0 1px #ffd18a44;color:var(--gold)}
 #envoy #wk button:disabled{opacity:.48;cursor:default}
 #envoy #wk button.wkGo{color:#aaffea;border-color:#548e8a;background:linear-gradient(#1e464b,#132d35)}
 #envoy #wk button.wkRisk,.wkLoss{color:#ffa08b}
 #envoy #wk .wkGain{color:var(--ice)}
-#envoy #wk footer{background:#0c1927;border-top:1px solid var(--line);padding:.72em 1.5em;font: .94em var(--small);color:var(--ice)}
+#envoy #wk footer{background:#0c1927;border-top:1px solid var(--line);padding:.72em 1.5em;font: 1em var(--label);color:var(--ice)}
 #envoy #wk .wkMain{display:grid;grid-template-columns:14% 49% 37%;min-height:0}
 #envoy #wk .wkMain>*{overflow:auto;overscroll-behavior:contain;min-height:0;padding:1.2em}
 #envoy #wk .wkMain>main{padding:1.4em 1.7em;background:linear-gradient(#15283b55,#0c1727);border-inline:1px solid var(--line)}
-#envoy #wk :is(small,.wkGrade){font:.83em/1.3 var(--small);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:block}
+#envoy #wk :is(small,.wkGrade){font:.9em/1.3 var(--label);letter-spacing:.035em;color:var(--muted);display:block}
 #envoy #wk .wkSerial{text-align:right}
 #envoy #wk .wkGrade{color:var(--tier);font-size:.96em}
 #envoy #wk .wkRender{margin:.85em 0 .75em;display:grid;place-items:center;position:relative;height:clamp(11em,23.3dvh,18em);border:1px solid #3c5061;background:radial-gradient(ellipse at 50% 55%,color-mix(in srgb,var(--tier) 13%,transparent),transparent 70%),repeating-linear-gradient(90deg,#49617922 0 1px,transparent 1px 2em),repeating-linear-gradient(#49617922 0 1px,transparent 1px 2em),#0e1b2a}
@@ -35,14 +35,14 @@ export const workshopStyle = `
 #envoy #wk .wkRack .mkGun{height:3.65em;width:100%}
 #envoy #wk .wkRack b{font:1.28em/1.04 var(--title);text-transform:uppercase}
 #envoy #wk .wkSlots{display:grid;grid-template-columns:repeat(3,1fr);gap:.55em}
-#envoy #wk .wkSlots button{border-bottom:2px solid var(--tier);gap:.3em;padding:.52em .38em;justify-content:start;text-align:left}
-#envoy #wk .wkSlots small{font-size:.7em}
+#envoy #wk .wkSlots button{min-width:0;overflow-wrap:anywhere;border-bottom:2px solid var(--tier);gap:.3em;padding:.52em .38em;justify-content:start;text-align:left}
+#envoy #wk .wkSlots small{font-size:.82em}
 #envoy #wk .wkSlots b{display:block;font-size:.96em;margin-top:.15em}
-#envoy #wk .wkMount{width:35%;height:2.7em;display:grid;place-items:center;color:var(--muted);font:1.15em var(--small)}
+#envoy #wk .wkMount{width:35%;height:2.7em;display:grid;place-items:center;color:var(--muted);font:1.15em var(--label)}
 #envoy #wk .wkData{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em 1.6em;margin:1.15em 0}
 #envoy #wk .wkData div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;position:relative;border-bottom:1px solid #304358;padding-bottom:.42em;gap:.22em}
 #envoy #wk :is(.wkData span,p,.wkBreak span){color:var(--muted);line-height:1.42}
-#envoy #wk .wkData strong{font: .98em var(--small)}
+#envoy #wk .wkData strong{font: .98em var(--reading)}
 #envoy #wk .wkDevelopment h3{color:var(--gold)}
 #envoy #wk .wkDevelopment>.wkPair{margin:.65em 0 1em;flex-wrap:wrap}
 #envoy #wk .wkDevelopment p span{color:var(--ice)}
@@ -57,7 +57,12 @@ export const workshopStyle = `
 #envoy #wk .wkStock h3{color:var(--ice)}
 #envoy #wk .wkPick{margin:.7em 0;min-height:5.6em;padding:.75em;background:#142436;border:1px solid var(--line)}
 #envoy #wk .wkPick p{font-size:.93em}
-#envoy #wk .wkPick .wkPair{margin-bottom:.35em}
+#envoy #wk :is(.wkPick,.wkMobilePick) .wkPair{margin-bottom:.35em;flex-wrap:wrap;gap:.36em}
+#envoy #wk .wkCount{display:inline-block;white-space:nowrap;vertical-align:middle;font:.77em/1.25 var(--reading);letter-spacing:0;color:var(--ice)}
+#envoy #wk .wkLocked{display:inline-block;margin-right:.64em;color:var(--gold);border:1px solid currentColor;padding:0 .42em}
+#envoy #wk p.wkWarning{margin-top:.26em;color:var(--gold)}
+#envoy #wk :is(.wkPick,.wkMobilePick) .wkBtns{flex-wrap:wrap;margin-left:auto}
+#envoy #wk button:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
 #envoy #wk .wkPick h3{color:var(--text)}
 #envoy #wk .wkGrid{display:grid;gap:.29em;grid-template-columns:repeat(6,1fr)}
 #envoy #wk .wkGrid[data-hold=vessel]{grid-template-columns:repeat(8,1fr)}
@@ -65,7 +70,12 @@ export const workshopStyle = `
 #envoy #wk .wkGrid button[draggable=true]{cursor:grab;background:linear-gradient(135deg,color-mix(in srgb,var(--tier) 20%,#0c1d2d),#142436 78%);border-color:color-mix(in srgb,var(--tier) 36%,#253a4d);border-bottom:2px solid var(--tier)}
 #envoy #wk .wkGrid button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:-1px}
 #envoy #wk .wkGrid button>*{pointer-events:none}
-#envoy #wk .wkGrid b{position:absolute;bottom:0;right:0;padding:0 .23em;font:.85em var(--small);background:#091523ef}
+#envoy #wk .wkGrid button{container-type:inline-size}
+#envoy #wk .wkGrid b{position:absolute;bottom:0;right:0;padding:0 .12em;font:min(.92em,28cqw) var(--reading);background:#091523ef}
+@container(max-width:32px){
+ #envoy #wk .wkGrid b[data-compact]{font-size:0}
+ #envoy #wk .wkGrid b[data-compact]::after{content:attr(data-compact);font:min(10px,36cqw)/1.05 var(--reading)}
+}
 #envoy #wk .wkGrid .cgLock{position:absolute;z-index:3;right:3px;top:6px;width:.75em;height:.6em;background:#ffce79;box-shadow:0 0 0 1px #101923}
 #envoy #wk .wkGrid .cgLock:after{position:absolute;content:'';bottom:100%;left:12%;width:76%;height:80%;border:2px solid #ffce79;border-bottom:none;border-radius:1em 1em 0 0;box-sizing:border-box}
 #envoy #wk .wkPack{margin:1em 0 .55em}
@@ -105,7 +115,7 @@ export const workshopStyle = `
 #envoy #wk .wkRack h3 span{font:.6em var(--small)}
 #envoy #wk .wkFilter select{font-size:.95em;width:100%;padding:.3em;min-height:2.25em}
 #envoy #wk .wkRack .wkCadence{font-size:.72em;color:var(--tier);letter-spacing:0}
-#envoy #wk .wkMountGrade{color:var(--tier);font-size:.68em;margin-top:.22em}
+#envoy #wk .wkMountGrade{color:var(--tier);font-size:.82em;margin-top:.22em}
 #envoy #wk .wkSlots button:not([title*="·"]) .wkMountGrade{color:var(--muted)}
 #envoy #wk .wkSlots b{line-height:1.16}
 #envoy #wk .wkData i{display:block;position:absolute;bottom:-1px;left:0;right:0;height:3px;background:#34465a}
@@ -125,8 +135,8 @@ export const workshopStyle = `
 #envoy #wk .wkGrid .wkMatch{border-color:var(--ice);box-shadow:inset 0 0 0 1px var(--ice)}
 #envoy #wk .wkGrid .wkDim:not(:hover):not(:focus){opacity:.45}
 #envoy #wk .wkGrid button[aria-pressed=true]{background:#443b29;box-shadow:inset 0 0 0 1px var(--gold)}
-#envoy #wk .wkAmount{display:flex;align-items:center;gap:.45em;margin-top:.55em;font-size:.9em}
-#envoy #wk .wkAmount button{min-width:3em;min-height:2.3em;padding:.2em .65em}
+#envoy #wk .wkAmount{display:flex;flex-wrap:wrap;align-items:center;gap:.45em;margin-top:.55em;font-size:.9em}
+#envoy #wk .wkAmount button{font-family:var(--reading);min-width:3em;min-height:max(32px,2.5em);padding:.2em .42em;white-space:nowrap;flex:auto}
 #envoy #wk .wkVeil section{max-height:95dvh;overflow:auto}
 #envoy #wk .wkVeil small{margin-top:.5em}
 #envoy #wk .wkVeil h2{line-height:1.12}
@@ -145,11 +155,20 @@ export const workshopStyle = `
  #envoy #wk .wkSlots button{align-items:center;text-align:center;gap:0}
  #envoy #wk .wkSlots .wkMount{height:2em}
  #envoy #wk .wkPick .wkBtns button{padding:.4em .66em}
- #envoy #wk .wkSupplies{gap:.7em}
+ #envoy #wk .wkSupplies{gap:.9em;font-size:.9em}
+ #envoy #wk .wkShell{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+}
+@media(max-height:505px){
+ #envoy #wk .wkStock .wkPick{position:static;box-shadow:none;margin:.25em 0;padding:.55em}
+ #envoy #wk .wkStock{scroll-padding-block-start:0}
+ #envoy #wk .wkAmount{gap:.26em}
+}
+@media(min-width:761px) and (max-width:980px){
+ #envoy #wk .wkSupplies span{display:grid;text-align:center;gap:.15em}
 }
 @media(max-width:760px){
  #envoy #wk{font-size:clamp(13px,2.8vw,15px)}
- #envoy #wk .wkShell{grid-template-rows:auto auto 1fr auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+ #envoy #wk .wkShell{grid-template-rows:auto auto 1fr auto}
  #envoy #wk .wkNav{display:grid;grid-template-columns:1fr 1fr;gap:.35em;padding:.45em .65em}
  #envoy #wk .wkNav button{min-height:2.85em;font-weight:600}
  #envoy #wk .wkMain{display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;min-height:0}
@@ -198,13 +217,12 @@ export const workshopStyle = `
  #envoy #wk header button{min-height:2em;padding:.3em .7em}
  #envoy #wk header{padding:.14em .5em}
  #envoy #wk .wkNav button{min-height:2.25em}
- #envoy #wk .wkMain .wkStock{padding:.5em .8em;scroll-padding-block-start:0}
- #envoy #wk .wkStock .wkPick{position:static;box-shadow:none;margin:.25em 0;padding:.55em}
+ #envoy #wk .wkMain .wkStock{padding:.5em .8em}
 }
 @media(min-width:510px) and (max-height:505px) and (max-width:760px){
  #envoy #wk [data-pane=storage] .wkStock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:max-content max-content max-content max-content minmax(0,1fr);gap:.1em .8em;align-items:start}
  #envoy #wk .wkStock .wkGrid:not([data-hold=vessel]){grid-column:2;grid-row:4}
- #envoy #wk .wkStock .wkGrid b{font-size:.72em}
+ #envoy #wk .wkStock .wkGrid b:not([data-compact]){font-size:min(.72em,28cqw)}
  #envoy #wk .wkStock .wkGrid button{min-width:0;overflow:hidden}
  #envoy #wk .wkStock .wkPick{grid-column:2;grid-row:1/3;font-size:.9em;min-height:max-content}
  #envoy #wk .wkStock .wkGrid[data-hold=vessel]{grid-row:2/6;grid-column:1}

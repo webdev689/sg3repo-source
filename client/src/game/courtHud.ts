@@ -107,7 +107,17 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
   rule(ctx, x + 14 * unit, y + 45 * unit, b - 28 * unit, 1, '#426073');
   sign(ctx, art, -1, x + 28 * unit, y + 23 * unit, 29 * unit);
   label(ctx, 'CITY DIRECTORY', x + 50 * unit, y + 24 * unit, 22 * unit, paper, 174 * unit, 'Barlow');
-  label(ctx, 'RAUM  /  SOL COURT', close.x - 9 * unit, y + 24 * unit, 10 * unit, muted, b - 264 * unit, 'DM', 'right');
+  label(
+    ctx,
+    'RAUM  /  SOL COURT',
+    close.x - 9 * unit,
+    y + 24 * unit,
+    10 * unit,
+    muted,
+    b - 264 * unit,
+    'Space',
+    'right',
+  );
   label(ctx, '×', close.x + close.w / 2, y + 23 * unit, 25 * unit, paper, 24 * unit, 'Space', 'center');
   list.forEach(({ target, heading, x: rowX, y: rowY, w: rowWidth, h: rowHeight }, i) => {
     if (heading) {

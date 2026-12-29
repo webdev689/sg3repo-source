@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { controls, hear } from './controls.ts';
-import { key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts';
-import { touchButtons } from '../mission/scene/touch.ts';
+import { key, padOf, painted, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
+import { spot, touchButtons } from '../mission/scene/touch.ts';
+import { fieldStrip } from '../mission/scene/gear.ts';
+import { edges, screenOf } from '../mission/scene/screen.ts';
+import { unitOrigin } from '../mission/wrist.ts';
 import { withGear } from '../mission/mount.ts';
+import { looksBehind } from './seatControls.ts';
 import type { FieldRun } from './menuState.ts';
 import type { VehicleState } from '../rules/vehicles.ts';
 
@@ -13,7 +17,10 @@ function driver() {
     {
       conquest: {
         exit: { phase: 'locked' },
-        posts: [],
+        posts: [
+          { x: 1, z: 2 },
+          { x: 10, z: 20 },
+        ],
         friends: [],
         armies: [],
         armour: { crews: [], falls: [] },
@@ -90,4 +97,144 @@ test('the army walker keeps its pilot controls, independent from the motor pool 
   assert.deepEqual(pad.take().acts, ['jump']);
   assert.deepEqual([thrust.x, thrust.z, thrust.sprint, thrust.brake, thrust.fire], [-1, 1, true, false, true]);
   assert.ok(controls(pad, padOf([1])).brake);
+});
+
+test('View owns the sticks and triggers until the Codex closes, then needs a fresh trigger', () => {
+  const shell = driver();
+  const run = shell.run!;
+  const { wrist } = shell;
+  const neutral = { x: 0, z: 0, turn: 0, tilt: 0, sprint: false, aim: false, fire: false };
+  assert.deepEqual(controls(shell, padOf([8, 7, 3])), neutral);
+  wrist.advance(0.1, run, true, true);
+  assert.ok(wrist.raised && !shell.paused);
+  assert.deepEqual(controls(shell, padOf([13, 7], [1, 1, 1, 1])), neutral);
+  assert.equal(wrist.tracked(run), 1);
+  assert.deepEqual(controls(shell, padOf([0, 3, 6, 7, 11])), neutral);
+  assert.ok(wrist.zoom);
+  assert.deepEqual(controls(shell, padOf([1, 7])), neutral);
+  wrist.advance(0.1, run, true, true);
+  assert.ok(!wrist.active && !shell.paused);
+  assert.equal(wrist.tracked(run), 1);
+  assert.deepEqual(shell.take(), {});
+  assert.equal(controls(shell, padOf([7])).fire, false);
+  controls(shell, padOf());
+  assert.equal(controls(shell, padOf([7])).fire, true);
+});
+
+test('the mounted strip opens the live chart and its touch targets follow the safe area', () => {
+  const shell = driver();
+  const run = shell.run!;
+  shell.touchMode = true;
+  for (const [width, height] of [
+    [844, 390],
+    [1024, 768],
+    [1920, 1080],
+    [2560, 1080],
+  ] as const) {
+    const view = { width, height, ratio: 1, safe: [0, 24, 12, 16] as const };
+    const screen = screenOf(view);
+    const bounds = edges(screen);
+    painted(shell, screen);
+    const strip = fieldStrip(run, run.profile, bounds, 'touch');
+    assert.deepEqual(
+      strip.cells.map((cell) => cell.label),
+      ['CODEX'],
+    );
+    const tap = (x: number, y: number) => {
+      const point = [(x * width) / screen.width, (y * height) / screen.height] as const;
+      hear(shell, [pointer('down', 'touch', ...point), pointer('up', 'touch', ...point)], view);
+      shell.wrist.advance(0.1, run, true, true);
+    };
+    for (const button of touchButtons()) {
+      const [x, y] = spot(button);
+      assert.ok(y + button[3] + 4 <= strip.y - 4 || x + button[3] + 4 <= strip.x);
+    }
+    tap(strip.x + (strip.width * strip.scale) / 2, strip.y + strip.height / 2);
+    assert.ok(shell.wrist.active);
+    const [left, top] = unitOrigin(bounds);
+    tap(left + 401, top + 39);
+    assert.ok(shell.wrist.zoom);
+    tap(left + 698, top + 39);
+    assert.ok(!shell.wrist.active && !shell.touches.size);
+    assert.deepEqual(shell.take(), {});
+    shell.wrist.reset();
+  }
+});
+
+test('the scripted chase keeps its turret, and damage or a replacement seat releases the Codex', () => {
+  const { shell } = shellAt('chase', { pursuit: { ride: 1, raiders: [] } } as unknown as Partial<FieldRun>);
+  hear(shell, [key('m')], VIEW);
+  controls(shell, padOf([8]));
+  assert.equal(shell.wrist.active, false);
+  const mounted = driver(),
+    run = mounted.run!;
+  for (const changed of [
+    { ...run, hurt: 1 },
+    { ...run, ride: { ...run.ride!, id: 51 } },
+  ]) {
+    hear(mounted, [key('m')], VIEW);
+    assert.equal(mounted.wrist.raised, true);
+    mounted.wrist.advance(0.1, changed, true, false);
+    assert.equal(mounted.wrist.active, false);
+  }
+});
+
+test('a closed map releases pedals, repair and camera buttons individually, even after a keyboard close', () => {
+  const ride = { id: 51, chair: 'wheel', stuck: 0, tilt: [-1, 1], orbit: 0 } as const;
+  const { shell } = shellAt('operation', { ride });
+  const run = shell.run!;
+  controls(shell, padOf([8]));
+  shell.wrist.advance(0.1, run, true, true);
+  controls(shell, padOf([0, 2, 4, 5, 6]));
+  hear(shell, [key('m')], VIEW);
+  shell.wrist.advance(0.1, run, true, true);
+  const closed = controls(shell, padOf([0, 2, 4, 5, 6]));
+  assert.deepEqual(
+    [closed.z, closed.brake, closed.sprint, closed.mend, looksBehind(shell)],
+    [0, false, false, false, false],
+  );
+  controls(shell, padOf([0, 2, 4, 5]));
+  const reverse = controls(shell, padOf([0, 2, 4, 5, 6]));
+  assert.deepEqual(
+    [reverse.z, reverse.brake, reverse.sprint, reverse.mend, looksBehind(shell)],
+    [-1, false, false, false, false],
+  );
+  controls(shell, padOf());
+  const pressed = controls(shell, padOf([0, 2, 4, 5]));
+  assert.ok(pressed.brake && pressed.sprint && pressed.mend && looksBehind(shell));
+});
+
+test('the Codex consumes a held close button and keyboard repeat, and exits at the ejection tick', () => {
+  const ride = { id: 51, chair: 'wheel', stuck: 0, boom: [7, 0, 4, 0], tilt: [-1, 1] };
+  const { shell } = shellAt('operation', {
+    ride,
+    vehicles: [{ id: 51, frame: 'mastiff' }],
+  } as unknown as Partial<FieldRun>);
+  const run = shell.run!;
+  controls(shell, padOf([8]));
+  shell.wrist.advance(0.1, run, true, true);
+  controls(shell, padOf([1, 6, 7]));
+  shell.wrist.advance(0.1, run, true, true);
+  hear(shell, [key('q', true, true), key('x', true, true)], VIEW);
+  const closed = controls(shell, padOf([1, 6, 7]));
+  assert.deepEqual([closed.brake, closed.aim, closed.fire, closed.mend], [false, false, false, false]);
+  controls(shell, padOf());
+  assert.ok(controls(shell, padOf([1])).brake);
+  hear(shell, [key('m')], VIEW);
+  shell.wrist.advance(0.1, run, true, true);
+  assert.ok(shell.wrist.active);
+  shell.stepped(runAt('operation'), []);
+  assert.ok(!shell.wrist.active && !shell.wrist.zoom);
+  assert.deepEqual(shell.take(), {});
+});
+
+test('a frozen or hit vehicle snapshot cannot leave the map over the next frame', () => {
+  for (const change of [{ dead: true }, { paused: true }, { hurt: 1 }]) {
+    const shell = driver();
+    shell.wristKey('m');
+    shell.wrist.advance(0.1, shell.run!, true, true);
+    assert.equal(shell.wrist.progress, 1);
+    shell.stepped({ ...shell.run!, ...change }, []);
+    assert.equal(shell.wrist.active, false);
+  }
 });

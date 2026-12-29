@@ -237,7 +237,11 @@ fn clip(run: &Run, from: Point, direction: Point, limit: f64) -> f64 {
     // The opening's deck. A mission's own ground stops it like any wall.
     let level = run.land.is_none() && direction[1] < 0.;
     let cap = if level { min(limit, -from[1] / direction[1]) } else { limit };
-    let wall = run.wall_hit(from, direction, cap).unwrap_or(cap);
+    let mut wall = run.wall_hit(from, direction, cap).unwrap_or(cap);
+    if let Some(land) = &run.land {
+        // A sight test passes a segment. A live beam passes a unit direction.
+        wall = min(wall, run.land_reach(land, from, direction, wall * hypot(&direction)));
+    }
     run.damage.nearest(from, direction, wall).map_or(wall, |(_, distance)| distance)
 }
 
@@ -391,9 +395,18 @@ impl Flicker {
             Phase::Idle | Phase::Walk => self.stalk(run, foe, dt, false),
         }
         if matches!(self.phase, Phase::Charge | Phase::Fire) {
-            let length = clip(run, from, self.direction, RANGE);
+            let clear = clip(run, from, self.direction, RANGE);
+            // wall_hit excludes the ridden vehicle. Resolve that one explicitly
+            // against its actual hull after lock, never against a pilot-sized proxy.
+            let mounted = run.rides_in().and_then(|id| run.vehicle(id)).filter(|car| car.roam.is_some());
+            let hull = mounted.and_then(|car| car.intercept(from, self.direction, clear));
+            let length = hull.map_or(clear, |contact| contact.at);
             self.ray = core::array::from_fn(|i| from[i] + length * self.direction[i]);
-            if self.phase == Phase::Fire && !self.demo && !self.spent && touches(run, from, self.ray) {
+            if self.phase == Phase::Fire
+                && !self.demo
+                && !self.spent
+                && if mounted.is_some() { hull.is_some() } else { touches(run, from, self.ray) }
+            {
                 self.spent = true;
                 run.harm(Cause::Beam, foe.x, foe.z, 25. * foe.rank.might());
             }

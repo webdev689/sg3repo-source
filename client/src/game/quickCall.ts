@@ -17,9 +17,9 @@ export class QuickCall {
   private caller: Caller | null = null;
   private used = false;
   private armed = 0;
-  private pending: { slot: number; selection: 'armed' | 'send' | number; hold?: Hold } | null = null;
+  private pending: { slot: number; selection: 'armed' | 'send' | number; hold?: Hold; drawn?: boolean } | null = null;
   /** The beacon held up to aim is to be put away. */
-  private away = false;
+  private away = 0;
 
   get open() {
     return !!this.caller && !this.used;
@@ -27,7 +27,7 @@ export class QuickCall {
 
   /** Keep the chord reserved until its modifier is released, even after the tab folds away. */
   get active() {
-    return !!this.caller || !!this.pending || this.away;
+    return !!this.caller || !!this.pending || !!this.away;
   }
 
   /** Keep the current hand pose while the mission validates a shortcut between ticks. */
@@ -36,18 +36,28 @@ export class QuickCall {
   }
 
   reset() {
-    this.away ||= this.pending?.hold !== undefined;
+    // Releasing the shortcut does not release its beacon until the room takes the next tick.
+    // A lost focus between those ticks still has to put the selected piece away.
+    if (this.pending?.drawn) this.away = this.pending.slot;
     this.caller = this.pending = null;
     this.armed = 0;
     this.used = false;
   }
 
-  begin(run: MissionState, caller: Caller) {
-    if (this.active || !orbitalSlots(run).length) return false;
+  /** Clear trigger sources together before the first tick of a new list. */
+  begin(shell: Shell, caller: Caller): void {
+    if (!shell.run || shell.route || shell.wrist.active || !shell.playable()) return;
+    if (shell.orders.active) return shell.orders.cancelTap();
+    if (caller === 'tab' && shell.orbitalsOpen) return this.reset();
+    if (this.active || !orbitalSlots(shell.run).length) return;
     this.caller = caller;
     this.used = false;
-    this.armed = run.support?.selected ?? 0;
-    return true;
+    this.armed = shell.run.support?.selected ?? 0;
+    shell.bladeInput.clear();
+    shell.triggerTap = shell.held = false;
+    shell.pressed.delete('j');
+    for (const [id, touch] of shell.touches) if (touch.k === 'fire') shell.touches.delete(id);
+    shell.waitForTrigger = true;
   }
 
   release(caller: Caller, cancelled = false) {
@@ -85,21 +95,25 @@ export class QuickCall {
   /** Called once per simulation tick, including multiple ticks in a single rendered frame. */
   take(run: MissionState): MissionAct | null {
     if (this.away) {
-      this.away = false;
-      return run.support?.selected ? 'cancelOrbital' : null;
+      const slot = this.away;
+      this.away = 0;
+      return run.support?.selected === slot ? 'cancelOrbital' : null;
     }
     const call = this.pending;
     if (!call) return null;
     const { slot, selection } = call;
     const support = run.support;
     if (!support || !orbitalReady(run, slot) || support.flight || !orbitalSlots(run).includes(slot)) {
-      this.away = call.hold !== undefined;
+      if (call.drawn) this.away = slot;
       this.pending = null;
       return null;
     }
     if (selection === 'send') {
       call.selection = run.t;
-      if (run.brought) return { call: pieceOf(slot)!.id };
+      if (run.brought) {
+        call.drawn = true;
+        return { call: pieceOf(slot)!.id };
+      }
       return selections[slot - 1] ?? null;
     }
     if (call.hold !== undefined || (selection !== 'armed' && run.t <= selection)) return null;

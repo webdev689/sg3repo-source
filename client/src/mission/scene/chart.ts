@@ -15,6 +15,10 @@ import { projection, type Wrist } from '../wrist.ts';
 import { rect, text, white, ice, gold, red } from './draw.ts';
 import { ctx, field, near, outside, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { wristActor } from './wristArt.ts';
+import { frameName } from '../../rules/vehicles.ts';
+import { withGear } from '../mount.ts';
+import { worn } from '../vehicles/vehicle.ts';
+import { vehiclePlan } from './calledHud.ts';
 import { handsOf } from '../squad.ts';
 import { relay, strikeRadius, supportCue } from './supportCue.ts';
 import { wayOut } from './strikeCue.ts';
@@ -337,23 +341,28 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
     promptArrow(ctx, px + Math.sin(bearing) * 17, py - Math.cos(bearing) * 17, bearing, left <= 3 ? red : gold);
   }
   ctx.restore();
+  const car = run.ride && run.vehicles?.find(({ id }) => id === run.ride?.id);
+  const vehicle = car && withGear(car, run.conquest);
   if (w.zoom) {
-    // The position readout carries the native third-person pose. The arrow stays
-    // at the measured position and faces the same heading on either scale.
-    const cell = wristActor(w.progress, w.clock, w.tap, !w.raised);
+    // Keep the same heading on either scale. A seat uses the dashboard's own diagram.
     ctx.save();
     rect(60, 74, 82, 222, '#0b2132e0');
     rect(141, 74, 0.7, 222, '#7ef9f18e');
     ctx.globalAlpha *= 0.94;
-    ctx.drawImage(cell, 9, 8, 72, 69, 53, 111, 86, 82);
+    if (vehicle) {
+      if (vehicle.roam) vehiclePlan(101, 140, { ...vehicle, roam: vehicle.roam });
+    } else if (!run.ride) {
+      const cell = wristActor(w.progress, w.clock, w.tap, !w.raised);
+      ctx.drawImage(cell, 9, 8, 72, 69, 53, 111, 86, 82);
+    }
     ctx.restore();
     const storey = shift ? { floor: tier(shift, p.z), count: floors(shift), stairs: false } : landing;
     if (storey) {
       text(storey.stairs ? 'STAIRS' : 'FLOOR', 101, 245, 9, glow, 'center', 'Space');
       text(storey.floor + ' / ' + storey.count, 101, 259, 12, white, 'center');
     }
-    text('YOU', 101, 208, 11, glow, 'center', 'Space');
-    text(String(heading(p.yaw)).padStart(3, '0') + '°', 101, 228, 13, white, 'center', 'Space');
+    text(car ? frameName[car.frame].toUpperCase() : 'YOU', 101, 208, 11, glow, 'center', 'Space');
+    text(String(heading(p.yaw)).padStart(3, '0') + '°', 101, 228, 13, white, 'center');
   }
 
   const metres = phase ? 1 : grid;
@@ -379,6 +388,13 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
   ctx.fillStyle = glow;
   ctx.fill();
   ctx.restore();
+  // Keep the live hull visible even on the overview. The legend below stays free for strike warnings.
+  if (vehicle && !shift) {
+    const hull = Math.round(100 * (1 - worn(vehicle)));
+    const hit = (vehicle.roam?.shows ?? 0) > 0;
+    const label = (hit ? 'HIT   ' : '') + 'HULL ' + hull + '%';
+    text(label, 371, 43, 10.5, hit || hull < 50 ? red : paper, 'right');
+  }
   ctx.save();
   ctx.translate(0, 24);
   const legend = phase
@@ -419,7 +435,7 @@ function plot(w: Wrist, stops: Stop[], active: number, route: string, pair: bool
       ctx.fillStyle = paper;
       ctx.fill();
     } else rect(left - 3, 295, 6, 6, key === 'SEAL' || key === 'CONDUIT' ? red : ice);
-    text(key, left + 9, 301.5, 9.4, muted);
+    text(key, left + 9, 301.5, 9.4, muted, 'left', 'Space');
     left += key.length * 5.65 + (shift ? 41 : legend.length > 3 ? 45 : field?.chart ? 58 : 67);
   }
   ctx.restore();
@@ -466,7 +482,7 @@ export function chart(w: Wrist) {
     width = projection.right - 16 - x;
   const right = x + width;
   const completed = stops.filter((s) => s.done).length;
-  text(title, x + 3, 86, 16, paper, 'left', 'Space');
+  text(title, x + 3, 86, 16, paper, 'left', 'Barlow');
   if (pair && !ordered) text(completed + ' / 2', right - 3, 86, 11.5, muted, 'right');
   stops.forEach((s, i) => {
     const y = projection.tasks + i * projection.taskHeight;
@@ -489,9 +505,10 @@ export function chart(w: Wrist) {
           ? 'F' + tier(field.shift, s.z) + ' · ' + s.hint
           : s.hint;
     const dist = s.path.length ? (phase ? s.distance.toFixed(1) : Math.ceil(s.distance)) + ' m' : '—';
-    ctx.font = '11px DM,monospace';
+    ctx.font = '11.5px DM, monospace';
     const space = width - 58 - (s.done ? 0 : ctx.measureText(dist).width + 8);
-    text(detail, x + 45, y + 44, fitting(detail, 11, space), sel || s.done ? tone : muted);
+    ctx.font = '11px Space, sans-serif';
+    text(detail, x + 45, y + 44, fitting(detail, 11, space), sel || s.done ? tone : muted, 'left', 'Space');
     if (!s.done) text(dist, right - 11, y + 44, 11.5, sel ? tone : paper, 'right');
   });
 
@@ -541,6 +558,6 @@ export function chart(w: Wrist) {
       : touchMode
         ? 'Tap a diamond to track'
         : 'Select a task to track';
-    text(help, x + 3, dense ? 332 : 325, 10.5, muted);
+    text(help, x + 3, dense ? 332 : 325, 10.5, muted, 'left', 'Space');
   }
 }

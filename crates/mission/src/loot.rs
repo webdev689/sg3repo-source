@@ -6,7 +6,7 @@ mod roll;
 mod tests;
 
 use crate::Run;
-use crate::haul::{ENCOUNTERS, SLOTS};
+use crate::haul::{ENCOUNTERS, MAX_BALANCE, SLOTS};
 use crate::json::Writer;
 use crate::maths::{hypot, max};
 use crate::rank::Rank;
@@ -64,11 +64,11 @@ impl Kind {
 }
 
 impl Item {
-    fn write(self, out: &mut Writer<'_>) {
+    fn write(self, out: &mut Writer<'_>, count: u64) {
         out.whole("id", self.id);
         out.text("kind", self.kind.name());
         out.whole("tier", self.tier);
-        out.whole("count", self.count);
+        out.number("count", count as f64);
     }
 }
 
@@ -83,6 +83,8 @@ struct Pickup {
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Receipt {
     item: Item,
+    /// A pickup chain can span several full stacks. The individual drop keeps its own count.
+    total: u64,
     at: f64,
 }
 
@@ -116,14 +118,16 @@ impl Field {
         self.receipt(Item { id, kind, tier, count }, at);
     }
 
-    fn receipt(&mut self, mut item: Item, at: f64) {
+    fn receipt(&mut self, item: Item, at: f64) {
+        let mut total = u64::from(item.count);
         if matches!(item.kind, Kind::Credits | Kind::Alloy | Kind::Shards)
             && let Some(index) = self
                 .receipts
                 .iter()
-                .position(|old| old.item.kind == item.kind && old.item.tier == item.tier && at - old.at <= COMBINE)
+                .rposition(|old| old.item.kind == item.kind && old.item.tier == item.tier && at - old.at <= COMBINE)
+            && self.receipts[index].total <= MAX_BALANCE - total
         {
-            item.count += self.receipts.remove(index).item.count;
+            total += self.receipts.remove(index).total;
         }
         if self.receipts.len() >= MAX_RECEIPTS {
             // Keep the latest credit total through a burst of gear. Leave the
@@ -132,7 +136,7 @@ impl Field {
                 && self.receipts.iter().rposition(|row| row.item.kind == Kind::Credits) == Some(0);
             self.receipts.remove(usize::from(keep_first));
         }
-        self.receipts.push(Receipt { item, at });
+        self.receipts.push(Receipt { item, total, at });
     }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>) {
@@ -143,7 +147,7 @@ impl Field {
         out.open("drops", "[");
         for drop in &self.drops {
             out.open("", "{");
-            drop.item.write(out);
+            drop.item.write(out, u64::from(drop.item.count));
             let [x, y, z] = drop.at;
             out.number("x", x);
             out.number("y", y);
@@ -157,7 +161,7 @@ impl Field {
         out.open("receipts", "[");
         for receipt in &self.receipts {
             out.open("", "{");
-            receipt.item.write(out);
+            receipt.item.write(out, receipt.total);
             out.number("at", receipt.at);
             out.close("}");
         }

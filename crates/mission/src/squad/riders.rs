@@ -60,6 +60,15 @@ impl Run {
         }
     }
 
+    /// The hull around a specific soldier, even during another soldier's turn.
+    pub(crate) fn carrier_of(&self, pad: u32) -> Option<u32> {
+        if pad == self.squad.as_ref().map_or(0, |squad| squad.me) {
+            return self.gunner.map(|gunner| gunner.car);
+        }
+        let mate = self.squad.as_ref()?.mate(pad)?;
+        mate.seat.map(|seat| seat.car).or_else(|| mate.own.as_ref()?.gunner.map(|gunner| gunner.car))
+    }
+
     /// Every squadmate in a called vehicle: their pad, the vehicle and the seat.
     pub(crate) fn riders(&self) -> impl Iterator<Item = (u32, u32, Chair)> {
         let mates = self.squad.iter().flat_map(|squad| &squad.mates);
@@ -92,7 +101,7 @@ impl Run {
     pub(super) fn lift_for(&self, at: usize) -> Option<(Seat, [f64; 2])> {
         let car = self
             .vehicle(self.gunner?.car)
-            .filter(|car| (car.roam.is_some() || self.personnel_carrier(car)) && car.alive())?;
+            .filter(|car| (car.roam.is_some() || self.personnel_carrier(car)) && car.intact())?;
         let (squad, land) = (self.squad.as_deref()?, self.land.as_deref()?);
         let goes = |mate: &&Mate| {
             let idle = !squad.busy(mate.slot) && !squad.carries(mate.slot);
@@ -198,6 +207,9 @@ impl Run {
         let Some(seat) = mate.seat else { return };
         let free = mate.free_to_ride();
         let Some(car) = self.vehicle(seat.car).filter(|car| car.alive()).copied() else { return self.get_out(at) };
+        if !car.intact() {
+            return; // The wreck pass owns the ejection and its injury.
+        }
         let led = self.gunner.map_or(car.gap(self.player.x, self.player.z) < STAYS, |gunner| gunner.car == seat.car);
         let carrier = self.personnel_carrier(&car);
         let dismount = carrier && self.gunner.is_none();

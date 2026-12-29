@@ -142,19 +142,29 @@ all show the same things.
 Alloy and Shards also have a 24% chance of an attachment beside them. Each find has a 1.2% chance of a Dusk, Glacier
 or Solar skin. Applying a skin consumes it. Replacing a finish discards the previous one.
 
-Everything takes room in a pack and comes home only in an extracted one ([[The Crew Between Missions]]). Attachments,
-materials, trade goods and skins then go aboard on their own. Aboard, a stack holds up to 65,535 of one item and grade.
+The field pack and vessel storage use the same matching rules. A stack has one item, one grade and one lock
+state. Guns keep their own serial, perks and XP. A transfer fills the selected stack first, then other matching
+stacks. Excess goes into a free space or stays at the source. A full pack can still accept a top-up. Players can
+also select two matching stacks or drag one onto another. Deployed serials stay distinct during a mission so
+that a loss or a return can be settled against what went down.
 
-A pack holds 10 Common, 8 Uncommon, 5 Rare, 3 Legendary or 2 Isotope units of the same material per stack. Alloy
-and Materials are Common, High Grade Materials are Legendary and Anomalous Material is Isotope. These grades use
-the workshop colours. The original storage keys and prices stay the same. New finds fill matching stacks with
-the same lock state first. Excess goes into a free space or stays at the source. A pile of Alloy still pays the
-squad once, even if several commanders combine parts of it with other finds. A legacy stack above its pack limit
-returns to the vessel intact. If a vessel stack is full, extraction starts another stack. The workshop
-preserves lock state when splitting or combining materials. A supply that yields more than one field stack
-of the same material can only be dismantled aboard.
-The room records quantities at departure. If a second desk adds stock to a deployed stack, that extra stock
-stays aboard even when the soldier loses the stack. The extra stock earns no field credit.
+| Cargo | Field stack | On return |
+| --- | --- | --- |
+| Credits | 4,294,967,295 in one cell, including drops from enemies | The carrier must extract. Credits go to that commander's wallet. |
+| Alloy and Shards | 4,294,967,295 each. Alloy uses two cells and Shards one. | When anyone extracts, each commander gets the full shared haul. The same loose units count once. |
+| Medpatches | Three per grade | Stay in the returning soldier's pack. Older oversize stacks move aboard intact. |
+| Other supplies | 65,535 of the same kind and grade | Stay in the returning soldier's pack. |
+| Materials | 10 Common, 8 Uncommon, 5 Rare, 3 Legendary or 2 Isotope | Newly found units go straight to vessel storage. High Grade Materials are Legendary and Anomalous Material is Isotope. |
+| Attachments, trade goods and skins | 65,535 of the same kind and grade | Newly found units go straight to vessel storage. |
+
+Vessel storage holds 65,535 per stack and opens another stack for excess recovered goods. A supply that yields
+more than one field stack of the same material can only be dismantled aboard. Locking a stack protects it from
+use and dismantling. A lock does not protect a lost pack.
+
+The room records quantities at departure. It tracks new units on a deployed serial separately and spends new
+supplies first. Goods added aboard after launch are outside that mission's haul and losses. Currency is settled
+by the accounts alone. The save, ledger and wallet use exact whole units through 9,007,199,254,740,991.
+The slot badge abbreviates long counts. Inspection and the wallet give exact quantities.
 
 Open Weapon Workshop from the crew console. It shows the vessel's stacks and each Starfarer's pack, with the cells
 each has filled. Drag a stack to another hold, or select it and its destination. Equal items of the same grade merge.

@@ -31,7 +31,7 @@ impl Run {
         let me = &self.player;
         self.vehicles.iter().find(|car| {
             let level = (me.motion.height - car.y).abs() < 1.8;
-            car.racked() && car.alive() && car.rounds()[0] > 0 && car.stands_by() && level && car.behind(me.x, me.z)
+            car.racked() && car.intact() && car.rounds()[0] > 0 && car.stands_by() && level && car.behind(me.x, me.z)
         })
     }
 

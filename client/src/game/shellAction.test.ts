@@ -627,7 +627,7 @@ test('a ready support selection can still be cast on release outside the map', (
       controls(shell, padOf([12]));
       controls(shell, padOf([12]));
     } else hear(shell, [key('q'), key('q', true, true)], VIEW);
-    assert.deepEqual(shell.take(), {});
+    assert.deepEqual(shell.take(), { orbitals: true }, 'even a preset occupies the hand while browsing');
     if (usePad) controls(shell, padOf());
     else hear(shell, [key('q', false)], VIEW);
     assert.deepEqual(shell.take(), { acts: ['ordnance'] });

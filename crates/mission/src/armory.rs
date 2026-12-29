@@ -382,7 +382,7 @@ impl Run {
             && !self.blade.active()
             && !self.live_frag()
             && !self.handling()
-            && !matches!(self.action, Action::Reload | Action::Throw | Action::Fill)
+            && !matches!(self.action, Action::Reload | Action::Throw | Action::Fill | Action::Orbitals)
             && !self.armory_due()
     }
 

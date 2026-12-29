@@ -359,3 +359,38 @@ fn on_a_hill_everyone_gets_in_and_changes_seats_as_on_the_flat() {
     // With nobody at the wheel it stays there.
     assert!((car(&rig).x - there.x).abs() < 1.5, "it rolled away");
 }
+
+#[test]
+fn a_swarm_shares_one_hull_across_the_crew_and_eases_in_story_mode() {
+    // A supply carrier has no roof gun to interrupt the attackers. Give each face
+    // two ready Husks and observe just their first windup and contact.
+    for (piece, passengers, story, blows) in [
+        (PANTHER_SUPPLY, 0, false, 4.),
+        (PANTHER_SUPPLY, 3, false, 4.),
+        (PANTHER_SUPPLY, 3, true, 4.),
+        (MEERKAT_CANNON, 0, false, 8.),
+        (MEERKAT_CANNON, 0, true, 4.),
+    ] {
+        let mut rig = aboard(piece, passengers);
+        assert_eq!(crew(&rig).count_ones() as usize, 1 + passengers);
+        rig.run.options.story = story;
+        let hull = car(&rig);
+        let [half, _, long] = hull.frame.size();
+        let me = rig.run.player.hp;
+        for sign in [-1., 1.] {
+            for offset in [-0.9, 0.9] {
+                for [x, z] in [[sign * (half + 0.75), offset], [offset, sign * (long + 0.75)]] {
+                    creature(&mut rig, hull.x + x, hull.z + z);
+                    rig.run.host.last_mut().expect("a husk").cool = 0.;
+                }
+            }
+        }
+        hold(&mut rig, IDLE, 0.25);
+        assert_eq!(car(&rig).hp, hull.hp, "the warning comes first");
+        hold(&mut rig, IDLE, 0.35);
+        let loss = hull.hp - car(&rig).hp;
+        let expected = blows * 13. * if story { 0.45 } else { 1. };
+        assert!((loss - expected).abs() < 1e-8, "{piece} {passengers} passengers story={story}: lost {loss}");
+        assert_eq!(rig.run.player.hp, me);
+    }
+}

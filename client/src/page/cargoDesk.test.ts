@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { CargoSlot } from '../../../shared/cargo.ts';
-import { answered, gesture } from './cargoDesk.ts';
+import type { CargoOrder, CargoSlot } from '../../../shared/cargo.ts';
+import { answered, cargoDesk, gesture, sameBreakdown } from './cargoDesk.ts';
+import { openPage, type Piece } from './deskPageForTests.ts';
+import { cardPad } from './inspect.ts';
 import type { CargoPanel } from './cargoPanel.ts';
 
 const patch = { id: 'med', kind: 'medkit', tier: 0, count: 1, x: 0, y: 0 } as const;
@@ -93,4 +95,170 @@ test('a mouse drags at once, while a finger scrolls unless it first holds the it
       [4, 5, 60].map((far) => gesture(true, held, far)),
       ['rest', 'drag', 'drag'],
     );
+});
+
+test('a dismantle prompt survives an unchanged refresh but never follows a changed stack to another hold', () => {
+  const stock = { id: 'field-pay', kind: 'credits', count: 4_000_000_000, tier: 0, x: 2, y: 0 } as const;
+  const was = chosen(field('source', stock), stock.id);
+  assert.ok(sameBreakdown(was, structuredClone(was)));
+  assert.ok(!sameBreakdown(was, chosen(field('pack', stock), stock.id)));
+  for (const changed of [{ count: stock.count + 1 }, { kind: 'shards' as const }, { tier: 1 }, { locked: true }])
+    assert.ok(!sameBreakdown(was, chosen(field('source', { ...stock, ...changed }), stock.id)));
+  assert.ok(!sameBreakdown(was, undefined));
+});
+
+// The room stores item order independently of physical positions. A tall stack must remain
+// navigable even after the room appends a repositioned item at the end of its list.
+function desk() {
+  const page = openPage();
+  page.body.innerHTML = '<button id="opener"></button>';
+  const frag = { kind: 'frag', count: 1, tier: 0 } as const;
+  const items = [
+    { ...patch, id: 'field-a', turned: true },
+    { ...frag, id: 'field-b', x: 0, y: 3 },
+    { ...frag, id: 'field-c', x: 3, y: 1 },
+    { ...frag, id: 'field-d', x: 3, y: 3 },
+  ];
+  const pack = [
+    { ...patch, id: 'i1', x: 0, y: 0, count: 2 },
+    { ...patch, id: 'i2', x: 0, y: 1, count: 1 },
+    { ...patch, id: 'i3', x: 0, y: 2, locked: true },
+  ];
+  const panel = (stock: readonly CargoSlot[] = items): CargoPanel => ({
+    lockers: [
+      { key: 'source', name: 'Crate', grid: { width: 5, height: 4, items: stock } },
+      { key: 'pack', name: 'Pack', grid: { width: 5, height: 4, items: pack } },
+    ],
+  });
+  const orders: CargoOrder[] = [];
+  const modal = cargoDesk(page.body as unknown as HTMLElement, panel(), (order) => orders.push(order));
+  modal.open(page.find('#opener') as unknown as HTMLButtonElement);
+  return {
+    page,
+    orders,
+    items,
+    refresh: (stock: readonly CargoSlot[] = items) => modal.update(panel(stock)),
+    slot: (index: number, grid = 0) => page.find('[data-grid="' + grid + '"] [data-n="' + index + '"]'),
+    tap: (key: number) => cardPad(page.find('#cgCard') as unknown as HTMLDialogElement, (pressed) => key === pressed),
+  };
+}
+
+test('D-pad and arrow keys follow footprints and gaps, while Tab still reaches every slot', () => {
+  const { page, slot, tap, orders, refresh, items } = desk();
+  slot(0).focus();
+  tap(15);
+  assert.equal(page.activeElement, slot(2));
+  page.press('ArrowDown');
+  assert.equal(page.activeElement, slot(3));
+  tap(14);
+  assert.equal(page.activeElement, slot(1));
+  page.press('ArrowUp');
+  assert.equal(page.activeElement, slot(0));
+  page.press('Tab');
+  assert.equal(page.activeElement, slot(1));
+  assert.equal(orders.length, 0);
+  refresh(items.toReversed());
+  assert.equal(page.activeElement, slot(2), 'a late update preserves the focused serial');
+  assert.equal(slot(3).getAttribute('aria-pressed'), 'true', 'the player has yet to choose it');
+  tap(0);
+  assert.equal(slot(2).getAttribute('aria-pressed'), 'true');
+});
+
+test('the receiving stacks match a quick transfer without including locked or unused cells', () => {
+  const { page, slot, orders, items, refresh } = desk();
+  assert.ok(slot(0).closest('.cgBay')!.hasAttribute('data-active'));
+  assert.deepEqual(page.querySelectorAll('[data-receives]'), [slot(0, 1)]);
+  refresh([{ ...items[0]!, count: 3 }, ...items.slice(1)]);
+  assert.deepEqual(page.querySelectorAll('[data-receives]'), [slot(0, 1), slot(1, 1)]);
+  assert.equal(slot(0, 1).getAttribute('data-receives'), '+1');
+  assert.equal(slot(1, 1).getAttribute('data-receives'), '+2');
+  slot(2).focus();
+  const key = (repeat: boolean) =>
+    Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Enter', shiftKey: true, repeat });
+  assert.equal(page.activeElement.dispatchEvent(key(false)), false);
+  assert.equal(page.activeElement.dispatchEvent(key(true)), false);
+  assert.deepEqual(orders, [
+    { action: 'move', from: 'source', to: 'pack', item: 'field-c', x: 2, y: 0, turned: false },
+  ]);
+  assert.equal(page.querySelectorAll('[data-receives]').length, 0);
+  slot(0, 1).click();
+  assert.ok(slot(0, 1).closest('.cgBay')!.hasAttribute('data-active'));
+  assert.equal(page.querySelectorAll('.cgBay[data-active]').length, 1);
+});
+
+test('a second click cannot quick transfer a replacement or confirm a freshly opened dismantle prompt', () => {
+  const { page, slot, orders, refresh, items } = desk();
+  const click = (button: Piece, detail: number) =>
+    button.dispatchEvent(Object.assign(new Event('click', { bubbles: true }), { detail }));
+  click(slot(0), 1);
+  refresh(items.toReversed());
+  click(slot(0), 2);
+  assert.equal(orders.length, 0);
+  click(page.find('[data-do=dismantle]'), 1);
+  click(page.find('[data-do=confirm]'), 2);
+  assert.equal(orders.length, 0);
+  click(page.find('[data-do=cancel]'), 1);
+  click(slot(1), 1);
+  click(slot(1), 2);
+  assert.equal(orders.length, 1);
+  assert.equal(orders[0]?.item, 'field-c');
+});
+
+test('a refresh preserves reading position only while the inspected serial survives', () => {
+  const { page, refresh, items } = desk();
+  page.find('.cgReading').scrollTop = 48;
+  refresh();
+  assert.equal(page.find('.cgReading').scrollTop, 48);
+  page.find('[data-do=dismantle]').click();
+  assert.match(page.find('.cgBar span').textContent, /before dismantling/);
+  refresh([{ ...items[0]!, count: 2 }, ...items.slice(1)]);
+  assert.doesNotMatch(page.find('.cgBar span').textContent, /before dismantling/);
+  assert.ok(!page.querySelector('[data-do=confirm]'));
+  refresh(items.slice(1));
+  assert.equal(page.find('.cgReading').scrollTop, 0);
+});
+
+test('an empty pack redraw has no phantom selection, receiver or action', () => {
+  const page = openPage();
+  page.body.innerHTML = '<button id="opener"></button>';
+  const pack = { key: 'pack', name: 'Pack', grid: { width: 5, height: 4, items: [] } };
+  const panel = { lockers: [pack] };
+  const modal = cargoDesk(page.body as unknown as HTMLElement, panel, () => assert.fail('no order'));
+  modal.open(page.find('#opener') as unknown as HTMLButtonElement);
+  modal.update(panel);
+  assert.ok(page.find('#cgCard').open);
+  assert.equal(page.querySelectorAll('[data-active], [data-receives], [data-do]').length, 0);
+  assert.ok(page.activeElement.matches('#cgClose'));
+});
+
+test('rotate targets only the focused non-square slot and a locked pack stack cannot be dropped by shortcut', () => {
+  const { page, slot, orders } = desk();
+  slot(1).focus();
+  page.press('r');
+  assert.equal(orders.length, 0);
+  slot(0).focus();
+  page.press('r');
+  assert.deepEqual(orders, [
+    { action: 'move', from: 'source', to: 'source', item: 'field-a', x: 0, y: 0, turned: false },
+  ]);
+  slot(2, 1).focus();
+  const press = Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), {
+    key: 'Enter',
+    shiftKey: true,
+  });
+  page.activeElement.dispatchEvent(press);
+  assert.equal(orders.length, 1);
+  assert.match(page.find('[role=status]').textContent, /Unlock/);
+});
+
+test('a new stack shows its footprint without intercepting a click or leaving a stale marker', () => {
+  const { page, slot } = desk();
+  assert.equal(page.querySelectorAll('.cgArrival').length, 0);
+  slot(2).click();
+  const ghost = page.find('[data-grid="1"] .cgArrival');
+  assert.equal(ghost.getAttribute('aria-hidden'), 'true');
+  assert.equal(ghost.textContent, '+1');
+  assert.equal(ghost.getAttribute('style'), 'grid-area:1/3/span 1/span 1');
+  slot(0).click();
+  assert.equal(page.querySelectorAll('.cgArrival').length, 0);
 });

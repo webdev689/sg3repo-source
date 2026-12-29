@@ -13,11 +13,14 @@ pub(crate) const SLOTS: u32 = 512;
 pub(crate) const ENCOUNTERS: usize = 32;
 const WORDS: usize = ENCOUNTERS * SLOTS as usize / u32::BITS as usize;
 
+/// JavaScript reads the same JSON in both the room and the page. All integers below 2^53 are exact.
+pub(crate) const MAX_BALANCE: u64 = (1 << 53) - 1;
+
 /// Equipment stacks by kind and acquisition rarity, in Common through Isotope order.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Stock {
-    pub credits: u32,
-    pub alloy: u32,
+    pub credits: u64,
+    pub alloy: u64,
     /// Legacy v3 save data only. No active pickup can address this stack.
     pub plate: [u32; 5],
     pub medkit: [u32; 5],
@@ -28,12 +31,20 @@ pub struct Haul {
     pub bank: Stock,
     /// The Credits and Alloy missions ever paid into the bank. The accounts pay in what they have paid since
     /// (`server/accounts/earnings.ts`): a file saved over a newer one then loses none of it.
-    paid: [u32; 2],
+    paid: [u64; 2],
     pub field: Stock,
     /// One bit per collected drop. Retain earlier encounters too, as a pickup can outlast a checkpoint.
     claims: Vec<u32>,
     /// The mission the claims were made in.
     mission: u32,
+}
+
+fn balance(value: &Value) -> Option<u64> {
+    let number = value.number()?;
+    if !(0.0..=MAX_BALANCE as f64).contains(&number) || libm::trunc(number) != number {
+        return None;
+    }
+    Some(number as u64)
 }
 
 fn count(value: &Value) -> Option<u32> {
@@ -61,7 +72,7 @@ fn write_counts(out: &mut Writer<'_>, key: &str, counts: &[u32]) {
 impl Stock {
     fn read(value: Option<&Value>) -> Self {
         let Some(value) = value else { return Self::default() };
-        let scalar = |key| value.get(key).and_then(count).unwrap_or(0);
+        let scalar = |key| value.get(key).and_then(balance).unwrap_or(0);
         Self {
             credits: scalar("credits"),
             alloy: scalar("alloy"),
@@ -72,26 +83,16 @@ impl Stock {
 
     fn write(self, out: &mut Writer<'_>, key: &str) {
         out.open(key, "{");
-        out.whole("credits", self.credits);
-        out.whole("alloy", self.alloy);
+        out.number("credits", self.credits as f64);
+        out.number("alloy", self.alloy as f64);
         write_counts(out, "plate", &self.plate);
         write_counts(out, "medkit", &self.medkit);
         out.close("}");
     }
 
-    fn stack(&mut self, kind: Kind, tier: u32) -> Option<&mut u32> {
-        match kind {
-            Kind::Credits => Some(&mut self.credits),
-            Kind::Alloy => Some(&mut self.alloy),
-            Kind::Medkit => self.medkit.get_mut(tier as usize),
-            // Ammo goes into the gun and what the ground had to whoever gets out, never the pack.
-            Kind::Ammo | Kind::Shards | Kind::Weapon => None,
-        }
-    }
-
     fn add(&mut self, other: Self) {
-        self.credits = self.credits.saturating_add(other.credits);
-        self.alloy = self.alloy.saturating_add(other.alloy);
+        self.credits = (self.credits + other.credits).min(MAX_BALANCE);
+        self.alloy = (self.alloy + other.alloy).min(MAX_BALANCE);
         for (held, taken) in
             self.plate.iter_mut().chain(&mut self.medkit).zip(other.plate.into_iter().chain(other.medkit))
         {
@@ -164,9 +165,34 @@ impl Supplies {
 }
 
 impl Haul {
+    /// Reserve room in the bank before issuing the receipt. Only currency has the wider range.
+    fn gather(&mut self, kind: Kind, tier: u32, count: u32) -> Option<()> {
+        let (held, bank) = match kind {
+            Kind::Credits => (&mut self.field.credits, self.bank.credits),
+            Kind::Alloy => (&mut self.field.alloy, self.bank.alloy),
+            Kind::Medkit => {
+                let slot = self.field.medkit.get_mut(tier as usize)?;
+                let sum = slot.checked_add(count)?;
+                self.bank.medkit[tier as usize].checked_add(sum)?;
+                *slot = sum;
+                return Some(());
+            }
+            Kind::Ammo | Kind::Shards | Kind::Weapon => return None,
+        };
+        let sum = *held + u64::from(count);
+        if sum + bank > MAX_BALANCE {
+            return None;
+        }
+        *held = sum;
+        Some(())
+    }
+
     pub(crate) fn read(value: &Value, in_field: bool) -> Self {
-        let mut haul =
-            Self { bank: Stock::read(value.get("bank")), paid: counts(value.get("paid")), ..Self::default() };
+        let paid = match value.get("paid") {
+            Some(Value::Array(items)) => core::array::from_fn(|i| items.get(i).and_then(balance).unwrap_or(0)),
+            _ => [0; 2],
+        };
+        let mut haul = Self { bank: Stock::read(value.get("bank")), paid, ..Self::default() };
         // A cleared file has already paid out. A partial checkpoint must never restore balances without receipts.
         if in_field
             && let Some(Value::Array(words)) = value.get("claims")
@@ -188,7 +214,7 @@ impl Haul {
         out.open("haul", "{");
         self.bank.write(out, "bank");
         if self.paid != [0; 2] {
-            write_counts(out, "paid", &self.paid);
+            out.list("paid", &self.paid.map(|amount| amount as f64));
         }
         self.field.write(out, "field");
         if !self.claims.is_empty() {
@@ -228,12 +254,9 @@ impl Profile {
         {
             return false;
         }
-        let Some(held) = self.haul.field.stack(kind, tier) else { return false };
-        let Some(sum) = held.checked_add(count) else { return false };
-        if self.haul.bank.stack(kind, tier).is_none_or(|bank| bank.checked_add(sum).is_none()) {
+        if self.haul.gather(kind, tier, count).is_none() {
             return false;
         }
-        *held = sum;
         let claims = &mut self.haul.claims;
         if claims.len() <= index {
             claims.resize(index + 1, 0);

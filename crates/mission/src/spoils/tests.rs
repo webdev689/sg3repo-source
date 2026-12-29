@@ -355,3 +355,69 @@ fn leftover_finish_keeps_its_open_bag_and_serial_across_restore() {
     assert_eq!(restored.packs[0].items[1].kind, "solar");
     assert_eq!(restored.near(&run), None);
 }
+
+#[test]
+fn automatic_credits_and_container_credits_share_a_full_pack_or_leave_the_drop_intact() {
+    let (_, mut finds) = room();
+    let source = r#"{"packs":[{"width":1,"height":1,"items":[]}],"weapons":[],
+      "supplies":[{"id":"field","kind":"credits","count":1,"tier":0,"limit":4294967295,"width":1,"height":1,"yield":[1,0,0]}]}"#;
+    finds.load(&parse(source).expect("manifest"), &[0]).expect("stock");
+    let mut desk = Grid::empty(1, 1);
+    assert!(desk.stow(finds.stock.one("credits", "field-0-9-0".into(), 7, 0).expect("Credits")));
+    assert!(cargo::apply((1 << 15) | 256, &mut finds.packs[0], Some(&mut desk), |_| None));
+    assert!(finds.pocket(0, 0, 65535));
+    assert!(finds.pocket(0, 0, u32::MAX - 65535 - 10));
+    let pile = &finds.packs[0].items[0];
+    assert_eq!(pile.id, "field-0-9-0");
+    assert_eq!(pile.count, u32::MAX - 3);
+    assert_eq!(pile.gain, [1, 0, 0]);
+    let before = finds.clone();
+    assert!(!finds.pocket(0, 0, 5));
+    assert_eq!(finds, before);
+    assert!(finds.pocket(0, 0, 3));
+    assert_eq!(finds.packs[0].items[0].count, u32::MAX);
+    finds.packs[0].items[0].locked = true;
+    finds.packs[0].items[0].count = 1;
+    assert!(!finds.pocket(0, 0, 1));
+    finds.packs[0] = Grid::empty(2, 1);
+    assert!(finds.pocket(0, 0, u32::MAX - 1));
+    assert!(finds.pocket(0, 0, 5));
+    let stacks = &finds.packs[0].items;
+    assert_eq!((stacks[0].count, stacks[1].count), (u32::MAX, 4));
+    assert!(stacks[0].collected && stacks[1].collected && stacks[0].id != stacks[1].id);
+}
+
+#[test]
+fn large_resource_stacks_preserve_shared_unit_identity_and_exact_squad_totals() {
+    let (_, mut finds) = room();
+    let manifest = r#"{"packs":[{"width":2,"height":1,"items":[]},{"width":2,"height":1,"items":[]}],
+       "weapons":[],"supplies":[{"id":"field","kind":"alloy","count":1,"tier":0,
+       "limit":4294967295,"width":2,"height":1,"yield":[1,0,0]}]}"#;
+    finds.load(&parse(manifest).expect("manifest"), &[0, 1]).expect("stock");
+    let entry = Find { kind: Kind::Alloy, count: 2, container: None, fixed: None, ..finds.all[0] };
+    for seat in 0..2 {
+        let private = finds.stock.one("alloy", format!("field-{seat}-4-0"), u32::MAX - 2, 0).expect("Alloy");
+        assert!(finds.packs[seat].stow(private));
+        let mut pile = finds.stock.search(&entry, 3, seat, 0).expect("loose pile");
+        assert!(cargo::apply((1 << 15) | 256, &mut finds.packs[seat], Some(&mut pile), |_| None));
+        assert!(pile.items.is_empty());
+        assert_eq!(finds.packs[seat].items[0].count, u32::MAX);
+    }
+    let mut text = Text::default();
+    let mut out = Writer::new(&mut text);
+    out.open("", "{");
+    finds.result(&mut out, 2);
+    out.close("}");
+    let result = parse(&text.0).expect("result");
+    assert_eq!(result.get("alloy").and_then(Value::number), Some(8_589_934_588.));
+    assert!(!text.0.contains("shared"));
+    let fingerprint = |finds: &Finds| {
+        let mut print = crate::json::Fingerprint::default();
+        finds.write_all(&mut Writer::new(&mut print));
+        print.0
+    };
+    let before = fingerprint(&finds);
+    finds.packs[1].items[0].shared[0] += 9;
+    assert_ne!(fingerprint(&finds), before);
+    assert_eq!(finds.haul(Kind::Alloy), 8_589_934_589);
+}

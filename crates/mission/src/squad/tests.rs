@@ -542,3 +542,37 @@ fn a_squadmate_breaks_both_shoulders_before_hitting_the_core_and_never_skips_a_m
     }
     panic!("the rifle never finished the stationary guardian, parts {:?}", run.host[0].parts);
 }
+
+#[test]
+fn two_commanders_in_one_panther_share_the_callers_difficulty_and_one_beam_lane() {
+    use crate::flicker::Flicker;
+    use crate::tables::Kind;
+    use crate::vehicle::{arms::Arms, roam::Roam, seats::Chair};
+    let mut run = two_commanders();
+    run.host.clear();
+    let mut truck = Vehicle::new(73, Frame::Panther, None, [0., 12., 150.], 0.);
+    truck.roam = Some(Roam::new(Arms::Rack, 1));
+    run.vehicles.push(truck);
+    for (seat, chair) in [(0, Chair::Wheel), (1, Chair::Gun)] {
+        run.as_commander(seat, |run| {
+            run.options.story = seat == 1;
+            run.take_gun(truck.id);
+            run.gunner.as_mut().expect("a seat").chair = chair;
+        });
+    }
+    for (pad, side) in [(0, -1.), (1, 1.)] {
+        let index = run.spawn(Kind::Husk, 0., truck.z + side * 13., 0.);
+        let foe = &mut run.host[index];
+        foe.flicker = Some(Flicker::new(1847, false));
+        foe.prey = pad;
+    }
+    for _ in 0..120 {
+        run.t += crate::tick::DT;
+        run.pursue(crate::tick::DT);
+    }
+    assert_eq!([run.host[0].prey, run.host[1].prey], [0, 1]);
+    assert_eq!(truck.hp - run.vehicles[0].hp, 25. * 0.45, "one beam at the caller's reduced damage");
+    run.as_commander(0, |run| run.harm(Cause::Claws, 0., truck.z + 3., 13.));
+    run.as_commander(1, |run| run.harm(Cause::Claws, 0., truck.z - 3., 13.));
+    assert!((truck.hp - run.vehicles[0].hp - (25. + 26.) * 0.45).abs() < 1e-8);
+}

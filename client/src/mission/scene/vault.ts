@@ -499,7 +499,7 @@ function brood() {
     diamond(17, 0, 4, 6, '#d04339');
     diamond(17, 0, 2, 3, '#fca469');
     text(live === 1 ? 'SKITTERLING' : 'SKITTERLINGS', 30, 3.7, 10.5, white, 'left', 'Space');
-    text(String(live), 119, 4.1, 12, gold, 'right', 'Space');
+    text(String(live), 119, 4.1, 12, gold, 'right');
   }
   ctx.restore();
 }

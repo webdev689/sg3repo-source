@@ -1,4 +1,5 @@
 // A crew owns a single balance of Credits and of Shards. The shop and Commander screens read that same record.
+import { addCurrency } from '../loot.ts';
 import type { Foundry } from '../armory.ts';
 import { addCargo, countCargo, itemName, sellable, spareCargo, takeCargo } from './cargo.ts';
 import { marketDay, remaining, reserve } from './marketLimits.ts';
@@ -199,8 +200,7 @@ export function marketDesk(
       break;
     }
     case 'sale': {
-      const credits = crew.credits + item.credits * item.count;
-      if (!Number.isSafeInteger(credits)) throw Error('Wallet is full.');
+      const credits = addCurrency(crew.credits, item.credits * item.count);
       takeCargo(crew, item.id, item.tier, item.count);
       crew.credits = credits;
       break;

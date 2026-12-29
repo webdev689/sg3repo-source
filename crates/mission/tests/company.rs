@@ -669,3 +669,28 @@ fn what_falls_on_a_mission_leaves_ammo_for_every_commander_with_a_finished_file(
         assert!(drops.iter().filter(ammo).count() > 0, "seat {seat}: {drops:?}");
     }
 }
+
+#[test]
+fn the_wrist_replaces_only_its_own_commanders_reload() {
+    use mission::parts::Action;
+    let mut party = Party::new(2, &[]);
+    let fire = Held { fire: true, ..IDLE };
+    let list = Held { orbitals: true, ..IDLE };
+    let hands =
+        |party: &mut Party, seat| party.run.seen_by(seat, |run| (run.action, run.gun.and_then(|key| run.rounds(key))));
+    party.ticks(0.4, &[]);
+    let full = [hands(&mut party, 0).1, hands(&mut party, 1).1];
+    party.tick(&[(0, fire), (1, fire)]);
+    party.ticks(0.5, &[]);
+    let before = [hands(&mut party, 0).1, hands(&mut party, 1).1];
+    assert!(before[0] < full[0] && before[1] < full[1]);
+    let load = Act::Command(Command::Reload);
+    party.play(&[], &[(0, load.clone()), (1, load)]);
+    assert_eq!(hands(&mut party, 0).0, Action::Reload);
+    assert_eq!(hands(&mut party, 1).0, Action::Reload);
+    party.ticks(2.2, &[(1, list)]);
+    assert_eq!(hands(&mut party, 0), (Action::Idle, full[0]));
+    assert_eq!(hands(&mut party, 1), (Action::Orbitals, before[1]));
+    party.ticks(0.4, &[]);
+    assert_eq!(hands(&mut party, 1), (Action::Idle, before[1]));
+}

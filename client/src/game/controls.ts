@@ -196,7 +196,7 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
     return;
   }
   if (code && !repeat) shell.keyOf.set(code, k);
-  if (!shell.initialized || (k === ' ' && repeat)) return;
+  if (!shell.initialized || (repeat && (k === ' ' || (shell.run?.ride && !shell.pressed.has(k))))) return;
   shell.padMode = shell.touchMode = false;
   if (k === 'j' && (repeat || shell.quick.active)) return;
   if (k === 't' && repeat) shell.orders.cancelTap();
@@ -265,11 +265,13 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
     return;
   }
   const directly = shell.touchMode || (!shell.locked && event.button === 0);
-  if (directly && stage.screen !== 'hub' && !mountOf(run)) {
-    if (rescueStep(run)) {
+  const mounted = mountOf(run);
+  if (directly && stage.screen !== 'hub' && (!mounted || run.ride)) {
+    const rescue = rescueStep(run);
+    if (rescue) {
       const [openX, openY] = rescueOpener(edge);
       if (Math.abs(x - openX) < 52 && Math.abs(y - openY) < 21) return shell.wristKey('m');
-    } else {
+    } else if (!mounted) {
       const place = squadHit(run, edge, x, y, drawnTouch, shell.orders.open);
       if (place === 'tab') return openOrders(shell, 'tab');
       if (place !== null) return pick(shell, place);
@@ -282,11 +284,15 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
         else if (run.brought) shell.cursor = [event.x, event.y];
         return shell.quick.choose(run, orbital, hold);
       }
-      // Resolve the strip as painted, even on the press that changes input modes.
+    }
+    // Only the shared strip remains in a seat. Never hit the gear, squad or orbital controls underneath.
+    if (!rescue) {
       const mode = drawnTouch ? 'touch' : drawnPad ? 'pad' : 'keys';
       const strip = fieldStrip(run, run.profile, edge, mode, shell.orbitalsOpen);
       const target = stripTarget(strip, x, y);
       if (target) return shell.action(target);
+    }
+    if (!mounted && !rescue) {
       const field = inMission(run.step, run.profile.practice, run.profile.drill);
       const secondary = isHeavy(run.gun) ? !!run.profile.starter : !!carriedHeavy(run.ammo);
       // Hit the layout actually on screen, before the first touch changes input modes.
@@ -408,6 +414,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   if (!run) return input;
   const ride = run.conquest ? run.ride : seatIn(run);
   if (!pad?.pressed[ride ? SEAT_OUT : 0]) shell.interaction.release('pad');
+  for (const button of shell.mapButtons) if (!ride || !pad?.pressed[button]) shell.mapButtons.delete(button);
   if (ride) seatKeys(shell, ride, input);
   // The ship's deck has its own input handoff and no field support, and neither has a turret.
   const stage = stageOf(run.step);
@@ -428,19 +435,21 @@ export function controls(shell: Shell, pad: Pad | null): Held {
       if (stage.screen === 'title' && tap(3)) shell.action('v');
       else if (stage.screen === 'title' && tap(2)) shell.action('b');
       else if (tap(0) || tap(9)) shell.action('start');
+    } else if (free && shell.playable() && (shell.wrist.active || tap(8))) {
+      // A zooms and B closes. Letting either pass straight through would brake a Panther or brace a Mastiff.
+      if (ride) for (const i of [0, 1, 2, 4, 5, 6, 10]) if (b(i)) shell.mapButtons.add(i);
+      if (b(7)) shell.waitForTrigger = true;
+      if (tap(8)) shell.wristKey(shell.wrist.active ? 'escape' : 'm');
+      else if (tap(0)) shell.wristKey('enter');
+      else if (tap(9)) shell.togglePause();
+      else if (tap(1)) shell.wristKey('escape');
+      else if (tap(12)) shell.wristKey('up');
+      else if (tap(13)) shell.wristKey('down');
+      shell.bindings = [...pad.pressed];
+      return neutral();
     } else if (free && ride && shell.playable()) {
       if (seatPad(shell, ride, pad, input)) interaction(shell, 'pad');
     } else if (free && shell.playable()) {
-      if (shell.wrist.active || tap(8)) {
-        if (tap(8)) shell.wristKey(shell.wrist.active ? 'escape' : 'm');
-        else if (tap(0)) shell.wristKey('enter');
-        else if (tap(9)) shell.togglePause();
-        else if (tap(1)) shell.wristKey('escape');
-        else if (tap(12)) shell.wristKey('up');
-        else if (tap(13)) shell.wristKey('down');
-        shell.bindings = [...pad.pressed];
-        return neutral();
-      }
       if (quick && tap(12)) shell.beginOrbitals('pad');
       if (!b(12)) quick?.release('pad');
       if (tap(13) && !shell.orders.waitForRelease) openOrders(shell, 'pad');

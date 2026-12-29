@@ -493,7 +493,7 @@ impl Run {
                         .as_deref()
                         .is_some_and(|land| land.sees(&self.damage, from, [car.x, car.y + 1., car.z]))
                 {
-                    self.batter_hull(id, if bug { 7. } else { 13. } * foe.rank.might(), [from[0], from[2]], false);
+                    self.batter_hull(id, foe.claw_force(), [from[0], from[2]], false);
                 }
             }
             if foe.age >= 0.64 {

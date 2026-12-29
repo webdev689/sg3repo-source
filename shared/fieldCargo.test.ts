@@ -5,7 +5,7 @@ import {
   type CargoMove,
   type CargoOrder,
   cargoTier,
-  materialLimit,
+  stackLimit,
   moveCargo,
   occupied,
   salvage,
@@ -13,6 +13,8 @@ import {
   validGrid,
 } from './cargo.ts';
 import { findsAt } from './missionPay.ts';
+import { currencies, currencyStackLimit } from './loot.ts';
+import { STACK_MOST, parts, skins, salvage as trade } from './crew/cargo.ts';
 import { packSize } from './crew/storage.ts';
 import { flightCargo } from './crew/flightCargo.ts';
 import { findOdds } from './crew/weaponFind.ts';
@@ -122,12 +124,13 @@ test('malformed field actions never turn into a dismantle or change the placemen
   assert.notEqual(encode({ ...item, action: 'dismantle' }), null);
 });
 
-test('a full pack accepts matching materials in place and leaves every excess unit available', () => {
+test('a full pack accepts matching currency in place and leaves every excess unit available', () => {
   const item = source.items[0]!;
   const take = { action: 'move', item: item.id, from: 'source', to: 'pack', x: 0, y: 0, turned: false } as const;
-  for (const [tier, cap] of [10, 8, 5, 3, 2].entries()) {
+  for (const tier of [0, 1, 2, 3, 4]) {
+    const cap = currencyStackLimit;
     const incoming = { ...item, tier, x: 0, y: 0 };
-    assert.equal(materialLimit(incoming), cap);
+    assert.equal(stackLimit(incoming), cap);
     const inPack = { ...incoming, id: 'field-0-0', count: cap - 1, turned: true };
     const grids = {
       pack: { width: 1, height: 2, items: [inPack] },
@@ -178,7 +181,10 @@ test('the mission room receives the displayed material limits without regrading 
   const manifest = flightCargo([{ seat: 0, person, faction: 'Dorset' }], 42, 3);
   const stock = new Map(manifest.supplies.map((slot) => [slot.kind, slot]));
   for (const [kind, grade, limit] of [
-    ['alloy', 0, 10],
+    ['credits', 0, currencyStackLimit],
+    ['shards', 0, currencyStackLimit],
+    ['alloy', 0, currencyStackLimit],
+    ['medkit', 0, 3],
     ['material', 0, 10],
     ['highGrade', 3, 3],
     ['anomalous', 4, 2],
@@ -186,8 +192,8 @@ test('the mission room receives the displayed material limits without regrading 
     const item = stock.get(kind)!;
     assert.deepEqual([item.tier, cargoTier(item), item.limit], [0, grade, limit]);
   }
-  for (const kind of ['medkit', 'frag', 'repairTool', 'credits', 'shards'] as const)
-    assert.equal(stock.get(kind)!.limit, undefined);
+  for (const kind of ['frag', 'inferno', 'vortex', 'repairTool'] as const)
+    assert.equal(stock.get(kind)!.limit, STACK_MOST);
   const over = { ...pack, items: [{ id: 'i5', kind: 'anomalous', tier: 0, count: 3, x: 0, y: 0 } as const] };
   assert.throws(() => flightCargo([{ seat: 0, person, faction: 'Dorset', pack: over }], 42, 3), /Invalid field pack/);
 });
@@ -224,4 +230,61 @@ test('four seats have distinct loose cargo and the vault and hidden tray stock o
       assert.deepEqual(blanks[0]!.yield, [0, 0, 0]);
     }
   }
+});
+
+test('every fungible find fills matching stacks on pickup and manual transfer without changing its grade or lock', () => {
+  for (const kind of [
+    ...currencies,
+    ...trade,
+    ...parts,
+    ...skins,
+    'medkit',
+    'frag',
+    'inferno',
+    'vortex',
+    'repairTool',
+    'material',
+    'highGrade',
+    'anomalous',
+  ] as const) {
+    const tier = kind === 'medkit' || kind === 'grip' ? 2 : 0;
+    const incoming = { id: 'field-new', kind, tier, count: 1, x: 0, y: 0 } as const;
+    const initial = currencies.some((key) => kind === key) ? 4_000_000_000 : 1;
+    const held = { ...incoming, id: 'field-old', count: initial };
+    const full = { width: 2, height: 2, items: [held] };
+    const origin = { width: 2, height: 2, items: [incoming] };
+    const order = { action: 'move', from: 'source', to: 'pack', item: incoming.id, x: 0, y: 0, turned: false } as const;
+    const grids = { pack: full, source: origin };
+    assert.ok(cargoCommand({ ...grids, revision: 0, opened: 1, pad: 0 }, order), kind);
+    const added = moveCargo(grids, order)!;
+    assert.deepEqual(added['pack']!.items, [{ ...held, count: initial + 1 }], kind);
+    assert.equal(added['source']!.items.length, 0);
+    assert.ok(validGrid(added['pack']!));
+    for (const apart of [{ locked: true }, { tier: tier + 1 }])
+      assert.equal(moveCargo({ ...grids, source: { ...origin, items: [{ ...incoming, ...apart }] } }, order), null);
+    assert.equal(moveCargo({ pack: origin, source: full }, { ...order, from: 'pack', to: 'source' }), null);
+    const idle = { width: 4, height: 2, items: [held, { ...incoming, x: 2 }] };
+    assert.deepEqual(moveCargo({ pack: idle }, { ...order, from: 'pack' })!['pack']!.items, added['pack']!.items);
+    assert.equal(
+      moveCargo(
+        { pack: { ...idle, items: [held, { ...incoming, x: 2, id: 'i1' }] } },
+        { ...order, item: 'i1', from: 'pack' },
+      ),
+      null,
+    );
+  }
+});
+
+test('currency limits do not widen guns, stock, dimensions or the encoded move', () => {
+  for (const kind of currencies) {
+    const item = { ...source.items[0]!, kind, count: currencyStackLimit };
+    for (const count of [65536, 2 ** 31, currencyStackLimit])
+      assert.ok(validGrid({ ...source, items: [{ ...item, count }] }));
+    for (const count of [0, NaN, 1.2, currencyStackLimit + 1])
+      assert.ok(!validGrid({ ...source, items: [{ ...item, count }] }));
+    assert.ok(!validGrid({ ...source, items: [{ ...item, kind: 'wire', count: 65536 }] }));
+    assert.ok(!validGrid({ ...source, items: [{ ...item, kind: 'frag', count: 65536 }] }));
+  }
+  assert.ok(!validGrid({ ...pack, items: [{ ...pack.items[0]!, count: 2 }] }));
+  for (const [tier, cap] of [10, 8, 5, 3, 2].entries()) assert.equal(stackLimit({ kind: 'material', tier }), cap);
 });

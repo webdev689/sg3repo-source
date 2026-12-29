@@ -154,7 +154,7 @@ export class SoundHost {
           this.score.planet(command.planet);
           break;
         case 'fx':
-          this.score.fx(command.voice, command.pan, command.gain, command.at, undefined, command.rate);
+          this.score.fx(command.voice, command.pan, command.gain, command.at, undefined, command.rate, command.shot);
           break;
         case 'ear':
           if (this.audio) listen(this.audio, command.ear);

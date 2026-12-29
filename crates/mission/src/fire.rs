@@ -4,6 +4,7 @@
 use crate::bounds::half;
 use crate::events::Command;
 use crate::foes::{bulwark_point, bulwark_sites};
+use crate::land::FAR;
 use crate::maths::{angle, clamp, ease, hypot, max, min, mix, unit};
 use crate::parts::{Action, Echo, Enemy, HitKind, Player, Pod, Rage, Stain, Status, Trace, Wound};
 use crate::run::Run;
@@ -27,6 +28,13 @@ enum Struck2 {
     Pod(usize),
     Section(crate::conquest::Reservist),
     Falling(usize, &'static str, i8),
+}
+
+/// A physical obstruction stops the round even if it is a friendly hull or a wreck.
+#[derive(Clone, Copy, Debug)]
+struct Surface {
+    dist: f64,
+    hull: Option<u32>,
 }
 
 /// `vitalEcho(e, j, t)`: an organ's meter as it fades from its last hit to what is left.
@@ -223,15 +231,13 @@ impl Run {
         }
         let me = self.player;
         let (sin, cos, tan) = (libm::sin(me.yaw), libm::cos(me.yaw), libm::tan(me.pitch));
-        let ground = self.soil_range([me.x, me.y, me.z], [sin, tan, -cos]);
-        let mut dist = match best {
-            Some((_, struck)) if struck.dist != 0.0 && !struck.dist.is_nan() => struck.dist,
-            _ => min(60.0, ground),
-        };
         let ray = [sin, tan, -cos];
-        if let Some(hit) = self.surface_hit(ray, ground, dist) {
+        let target = best.map(|(_, struck)| struck.dist).filter(|depth| *depth > 0.);
+        let stop = self.surface_hit(ray, target);
+        let mut dist = target.unwrap_or(FAR);
+        if let Some(surface) = stop {
             best = None;
-            dist = hit;
+            dist = surface.dist;
         }
         let (mut x, mut y, mut z) = (me.x + dist * sin, me.y + dist * tan, me.z - dist * cos);
         let mut cell = None;
@@ -273,17 +279,21 @@ impl Run {
         if let Some((_, Struck { point: Some(point), .. })) = best {
             [x, y, z] = point;
         }
-        let impact = best.is_some() || dist < 59.99;
+        let impact = best.is_some() || stop.is_some();
         let organic = best.is_some_and(|(_, struck)| !struck.shield);
         self.trace = Some(Trace { x, y, z, born: self.t, beam, kind: gun, impact, organic });
         if self.guessed() {
             return;
         }
         let Some((struck, best)) = best else {
-            let light = if gun == Gun::Gatling { 1.5 } else { 2.0 };
-            let points = shot.map_or(light * HEALTH, |shot| shot.weight(dist));
-            if self.shoot_hull(ray, dist, points, [x, y, z]) {
-                return;
+            if let Some(id) = stop.and_then(|surface| surface.hull) {
+                let light = if gun == Gun::Gatling { 1.5 } else { 2.0 };
+                // The surface depth parameter is horizontal. Armour falloff uses
+                // the length of the ray to the actual hull contact in metres.
+                let points = shot.map_or(light * HEALTH, |shot| shot.weight(dist * hypot(&ray)));
+                if self.shoot_hull(id, points, [x, y, z]) {
+                    return;
+                }
             }
             if impact {
                 if dist < 24.0 {
@@ -343,7 +353,7 @@ impl Run {
                 return;
             };
             let next = if gun == Gun::Dorset && self.host[index].kind != Kind::Bulwark {
-                self.follow_through(index, best.dist, ray, ground)
+                self.follow_through(index, best.dist, ray)
             } else {
                 None
             };
@@ -367,17 +377,38 @@ impl Run {
         }
     }
 
-    fn surface_hit(&self, ray: [f64; 3], ground: f64, mut dist: f64) -> Option<f64> {
+    /// Find the nearest hull before choosing the length of an empty tracer. Check the entire
+    /// segment to that hull or body, including the extra terrain a long or pitched shot crosses.
+    fn surface_hit(&self, ray: [f64; 3], target: Option<f64>) -> Option<Surface> {
         let me = self.player;
+        let eye = [me.x, me.y, me.z];
         let [sin, tan, dz] = ray;
+        let hull = self.first_hull(self.rides_in(), eye, ray, target.unwrap_or(f64::INFINITY));
+        let mut dist = hull.map_or_else(|| target.unwrap_or(FAR), |(at, _)| at);
         let mut blocked = false;
-        if self.outside() && ground < dist {
-            blocked = true;
-            dist = ground;
-        }
-        if let Some(hit) = self.wall_hit([me.x, me.y, me.z], ray, dist) {
-            blocked = true;
-            dist = hit;
+        if let Some(land) = &self.land {
+            if let Some((_, at)) = land.field.nearest(eye, ray, dist) {
+                blocked = true;
+                dist = at;
+            }
+            // Eye rays use horizontal depth. The terrain walker takes metres along the ray.
+            let ground = self.land_reach(land, eye, ray, dist * hypot(&ray));
+            if ground < dist {
+                blocked = true;
+                dist = ground;
+            }
+        } else {
+            let ground = self.soil_range(eye, ray);
+            if (self.outside() || target.is_none()) && ground < dist {
+                blocked = true;
+                dist = ground;
+            }
+            if let Some(hit) = self.wall_hit(eye, ray, dist)
+                && (hit < dist || hull.is_none())
+            {
+                blocked = true;
+                dist = hit;
+            }
         }
         if !self.outside() {
             let mut i = 0.08;
@@ -396,12 +427,12 @@ impl Run {
                 i += 0.18;
             }
         }
-        blocked.then_some(dist)
+        if blocked { Some(Surface { dist, hull: None }) } else { hull.map(|(_, id)| Surface { dist, hull: Some(id) }) }
     }
 
     /// A Dorset round can carry through one unarmoured target. The body behind it must actually intersect
     /// the shot and be clear of the same terrain, cells, pods and destructible cover as the first contact.
-    fn follow_through(&self, first: usize, depth: f64, ray: [f64; 3], ground: f64) -> Option<(usize, Struck)> {
+    fn follow_through(&self, first: usize, depth: f64, ray: [f64; 3]) -> Option<(usize, Struck)> {
         let (index, next) = self
             .host
             .iter()
@@ -412,7 +443,7 @@ impl Run {
             .min_by(|(_, a), (_, b)| a.dist.total_cmp(&b.dist))?;
         let me = &self.player;
         let blocked = next.shield
-            || self.surface_hit(ray, ground, next.dist).is_some()
+            || self.surface_hit(ray, Some(next.dist)).is_some()
             || self.damage.nearest([me.x, me.y, me.z], ray, next.dist).is_some()
             || self.brood.iter().any(|pod| self.target_pod(pod).is_some_and(|hit| hit.dist < next.dist))
             || STORES.into_iter().any(|store| store.cell && self.stocked(&store) && cell_ray(store, me) < next.dist);

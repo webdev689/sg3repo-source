@@ -109,6 +109,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   itself for sign-in and roles since the owner put both return addresses in its app.
 - The war's, Conquest's and the pay's numbers with real players. With few of them most fleet battles end in a draw, as
   both sides must extract ([[Faction Fleets]]); in a simulated war of 12 missions a day, 764 of 810 did.
+  `tools/fleet-lab/` simulates what would change that: a longer watch, or asking a side to fly a mission. Nothing of it
+  is in the game, and whether any of it goes in is the owner's to say.
+- How hard a swarm now is on a called vehicle, and the map from its seats: the figures are in [[Called Vehicles]].
+- A squad with full packs that moves part of a stack and extracts, on two real machines ([[The Economy]]).
 
 ## Waits on the owner
 
@@ -131,6 +135,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   a battle that nobody leads ends some 10% sooner.
 - How it should play: whether a Starfarer gets stamina back while riding in a vehicle; whether friendly strikes hurt an
   empty called vehicle; and whether the aiming strip of a commander's own strike stays on screen while they ride.
-- The field HUD's numbers: DM Mono, as [[Stargrim UI Consistency Law]] has readings, or Space Grotesk, as now.
+- The field HUD's numbers: DM Mono, as [[Stargrim UI Consistency Law]] has readings and as the map, the pickups and
+  the inventory now show them, or Space Grotesk, as much of it still has.
 - The memorial, once a crew's file is full of the fallen at some 4,000 names: whether the oldest leave it, or all stay.
 - In the bot's panel: whether the auto-moderator lets through links to this server and Discord's own pictures.

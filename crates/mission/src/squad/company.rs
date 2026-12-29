@@ -474,7 +474,7 @@ impl Run {
         }
         self.work_operation(held.interact, DT);
         self.mend(held);
-        self.hold_beacon();
+        self.hold_beacon(held.orbitals);
         self.reloading(true);
         self.fight(DT, prev, held);
         self.carry_noise();

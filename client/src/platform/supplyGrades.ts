@@ -1,4 +1,5 @@
 // Utilities and throwables share the first three loot colours. Stack limits and effects belong to each item.
+import { medpatchLimit } from '../../../shared/cargo.ts';
 import type { SupplyTier } from '../../../shared/crew/supplies.ts';
 export type { SupplyTier };
 export const supplyTiers = [0, 1, 2] as const;
@@ -8,7 +9,7 @@ export function supplyTier(tier: number): SupplyTier {
   return supplyTiers[tier] ?? 0;
 }
 
-export const medpatchLimit = 3;
+export { medpatchLimit };
 const percentages = [25, 50, 75] as const;
 
 /** Percentage of maximum HP. Only the room can confirm or apply a heal. */

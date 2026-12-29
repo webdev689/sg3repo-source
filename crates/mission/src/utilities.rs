@@ -60,7 +60,7 @@ impl Run {
             && !self.rescuing()
             && !self.player.motion.climbing()
             && !self.blade.moving()
-            && !matches!(self.action, Action::Throw | Action::Frag)
+            && !matches!(self.action, Action::Throw | Action::Frag | Action::Orbitals)
     }
 
     /// Only the controlled soldier's own unlocked pack can extend the field supplies.

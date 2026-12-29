@@ -51,11 +51,8 @@ impl Stock {
     pub fn one(&self, kind: &str, id: String, count: u32, tier: u32) -> Option<Slot> {
         let mut slot = self.supplies.iter().find(|one| one.kind == kind)?.clone();
         slot.id = id;
-        slot.count = count;
+        slot.resize(count);
         slot.tier = tier;
-        if matches!(kind, "frag" | "medkit") {
-            slot.gain[0] *= count;
-        }
         Some(slot)
     }
 

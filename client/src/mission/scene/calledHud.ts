@@ -139,7 +139,7 @@ const readiness = ({ turret, roam }: Car) =>
   roam.arms === 'cannon' ? 1 - clamp(turret.wait / LOADS) : 1 - clamp(turret.heat);
 
 /** From above: its running gear going by, its four sides and the way its gun points. */
-function plan(x: number, y: number, car: Car) {
+export function vehiclePlan(x: number, y: number, car: Car) {
   const { roam, turret, frame } = car,
     pen = fieldPen(ctx, ARMORY),
     { box } = pen;
@@ -212,7 +212,7 @@ function dash(car: Car, ride: Seat | Mount) {
     { roam } = car;
   bevel(x, y, wide, 47, 6, C.ink, C.glass, true);
   box(x + 1, y + 8, 2, 31, roam.braced ? C.teal : car.braking > 0.45 ? C.warn : C.gold);
-  plan(x + 28, y + 23, car);
+  vehiclePlan(x + 28, y + 23, car);
   const pace = Math.round(hypot(car.speed, car.slip) * 3.6);
   write(String(pace), x + 58, y + 7, C.hot, 2);
   write('KM/H', x + 62 + String(pace).length * 12, y + 14, C.cloud);
