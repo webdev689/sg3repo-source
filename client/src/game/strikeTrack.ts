@@ -261,12 +261,12 @@ export class StrikeTrack {
     const { last, missed } = this;
     [this.last, this.missed] = [run, []];
     const cases = cased.splice(0);
-    if (!run.brought && !run.conquest?.theater) {
+    if (!run.brought && !run.conquest && !run.front) {
       this.settling.clear();
       this.worked.clear();
       return;
     }
-    if (!last?.brought && !last?.conquest?.theater) this.send({ kind: 'strike', sound: 'prepare' });
+    if (!last?.brought && !last?.conquest && !last?.front) this.send({ kind: 'strike', sound: 'prepare' });
     if (hearsMastiff(run) && !(last && hearsMastiff(last))) this.send({ kind: 'strike', sound: MASTIFF_SHEET });
     if (!last || brokenOff(last.t, run.t, TOLD)) {
       if (last && run.t > last.t) this.missed = locking(run, last);
@@ -276,6 +276,8 @@ export class StrikeTrack {
     if (run.paused) return;
     const say = (sound: StrikeSound) => this.send({ kind: 'strike', sound });
     battleStrikes(run, last, say);
+    const from = (x: number, z: number) => heardAt(run.p, x, z);
+    motorsHeard(run, last, events, from, this.worked, this.settling).forEach(say);
     if (!run.brought) return;
     const now = locking(run, last);
     for (const work of run.works ?? []) {
@@ -293,9 +295,7 @@ export class StrikeTrack {
       if (work.slot === PIECE.railcannon && was && work.target !== undefined && work.target !== was.target)
         say({ voice: 'strike.tick', far: 0, pan: 0, rate: 1.5, gap: 0.25 });
     }
-    const from = (x: number, z: number) => heardAt(run.p, x, z);
     this.hands.heard(run, last, events, from).forEach(say);
-    motorsHeard(run, last, events, from, this.worked, this.settling).forEach(say);
     for (const event of events) {
       if (event.kind === 'ordnance') happened(event, run).forEach(say);
       else if (event.kind === 'fx' && event.name === 'crack') this.fell(run, say);

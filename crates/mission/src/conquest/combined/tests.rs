@@ -86,8 +86,17 @@ fn riders_escape_a_damaged_panther_without_materialising_inside_its_hull() {
 
 #[test]
 fn a_convoy_must_arrive_and_unload_without_interruption_to_pay_tickets() {
+    for rack in [false, true] {
+        unload_supply(rack);
+    }
+}
+
+fn unload_supply(rack: bool) {
     let mut run = ready_field();
     let id = car(&mut run, Frame::Panther, Side::Ours, POSTS[0].0);
+    if rack {
+        run.car(id).unwrap().field_arms = Some(crate::vehicle::arms::Arms::Rack);
+    }
     change(&mut run, |fight, run| {
         fight.t = 31.;
         fight.armies[0].strength = 50.;
@@ -106,11 +115,13 @@ fn a_convoy_must_arrive_and_unload_without_interruption_to_pay_tickets() {
         fight.posts[post].near[1] = 0.;
         fight.freight(run);
         assert_eq!(fight.armies[0].strength, 50.);
+        assert_eq!(run.vehicle(id).unwrap().turret.spent, 0);
         fight.t += 3.;
         fight.freight(run);
         fight.freight(run);
         assert_eq!(fight.armies[0].strength, 55.);
         assert_eq!(fight.combined.deliveries, [1, 0]);
+        assert_eq!(run.vehicle(id).unwrap().turret.spent, u32::from(rack));
     });
 }
 
@@ -358,6 +369,9 @@ fn moving_crew_and_pilot_rounds_hit_the_wall_only_at_its_actual_height() {
 
     for (frame, arms, by, force) in [
         (Frame::Mastiff, Arms::Machine, Trigger::Crew(Side::Theirs), 2),
+        (Frame::Mastiff, Arms::Repeater, Trigger::Pilot(0), 2),
+        (Frame::Mastiff, Arms::Siege, Trigger::Pilot(0), 4),
+        (Frame::Mastiff, Arms::Salvo, Trigger::Pilot(0), 4),
         (Frame::Meerkat, Arms::Autocannon, Trigger::Pilot(0), 2),
         (Frame::Meerkat, Arms::Cannon, Trigger::Pilot(0), 4),
         (Frame::Meerkat, Arms::Launcher, Trigger::Pilot(0), 4),

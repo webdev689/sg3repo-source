@@ -31,7 +31,7 @@ pub struct Ordnance {
 }
 
 /// Every piece of ordnance the rules know, in the order of the wrist's slots and then of `ordnance.rs`'s numbers.
-pub const ORDNANCE: [Ordnance; 19] = [
+pub const ORDNANCE: [Ordnance; 22] = [
     Ordnance { id: "gatling", module: 0, issued: 1, top: 4, unlock: 0 },
     Ordnance { id: "supply", module: 1, issued: 1, top: 4, unlock: 0 },
     Ordnance { id: "strike", module: 2, issued: 0, top: 0, unlock: 0 },
@@ -51,6 +51,9 @@ pub const ORDNANCE: [Ordnance; 19] = [
     Ordnance { id: "meerkatLauncher", module: 0, issued: 0, top: 4, unlock: 25 },
     Ordnance { id: "pantherSupply", module: 0, issued: 0, top: 4, unlock: 15 },
     Ordnance { id: "mastiff", module: 0, issued: 0, top: 4, unlock: 25 },
+    Ordnance { id: "mastiffAuto", module: 0, issued: 0, top: 4, unlock: 25 },
+    Ordnance { id: "mastiffCannon", module: 0, issued: 0, top: 4, unlock: 25 },
+    Ordnance { id: "mastiffLauncher", module: 0, issued: 0, top: 4, unlock: 25 },
 ];
 /// The seconds between two calls of the supplies on a mission, by rank from the first. What the other pieces' ranks
 /// give is in `ordnance/ranks.rs`.
@@ -239,7 +242,7 @@ mod tests {
             assert_eq!(piece.unlock > 0, sold, "{}", piece.id);
             total += piece.unlock;
         }
-        assert_eq!(total, 315);
+        assert_eq!(total, 390);
     }
 
     #[test]

@@ -1,13 +1,15 @@
 ---
 type: decision
 date: 2026-12-23
-status: in force
+status: superseded
 ---
 # Vehicles Are Only Seen From Outside
 
 > "I also want to remove forst person view from both vehicles and future vehicles"
 
-## What it settles
+Replaced by [[First Person in Every Vehicle]] on 2026-12-28.
+
+## What it settled
 
 - No vehicle has a first-person view: not the Panther, not the Meerkat, nor any made later.
 - A player in a vehicle sees it from outside for as long as they are in it.

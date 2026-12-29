@@ -17,7 +17,7 @@ fn carrier(car: &Vehicle, side: Side) -> bool {
         && car.alive()
         && car.hp > 0.
         && car.frame == Frame::Panther
-        && car.rounds()[0] > 0
+        && (car.racked() || car.rounds()[0] > 0)
 }
 
 impl Conquest {
@@ -71,7 +71,7 @@ impl Conquest {
             }
             let Some(home) = (0..self.posts.len()).find(|&i| self.clear_post(side, i)) else { return 0 };
             let Some(post) = self.front_post(side, self.posts[home].at, false) else { return 0 };
-            if !self.freight_drop(run, side, home) {
+            if !self.freight_drop(run, side, home, false) {
                 return 0;
             }
             (0, post)
@@ -129,8 +129,9 @@ impl Conquest {
             let truck = run
                 .vehicles
                 .iter()
-                .find(|car| {
+                .filter(|car| {
                     carrier(car, side)
+                        && car.rounds()[0] > 0
                         && !self.deserted(car.id)
                         && !run.riders().any(|(_, id, _)| id == car.id)
                         && !run.gunners().into_iter().any(|(_, gunner)| gunner.car == car.id)
@@ -140,12 +141,13 @@ impl Conquest {
                             .enumerate()
                             .any(|(i, post)| self.clear_post(side, i) && apart(post.at, [car.x, car.z]) < 36.)
                 })
+                .min_by_key(|car| !car.racked())
                 .copied();
             let from = truck.map_or(point.at, |car| [car.x, car.z]);
             let Some(post) = self.front_post(side, from, true) else { continue };
             let id = match truck {
                 Some(car) => car.id,
-                None if self.freight_drop(run, side, home) => 0,
+                None if self.freight_drop(run, side, home, true) => 0,
                 _ => continue,
             };
             self.combined.cargo[index] = Some(Cargo { id, post, riders: None, until: self.t + 68., unload: None });
@@ -182,7 +184,7 @@ impl Conquest {
         let here = [car.x, car.z];
         let post = &self.posts[load.post];
         let far = apart(here, post.at);
-        let dry = car.rounds()[0] == 0;
+        let dry = car.rounds()[0] == 0 && (!car.racked() || load.riders.is_none());
         if let Some((section, count)) = load.riders {
             let danger = self.around(run, side.other(), here, 20.) > 0.;
             if far <= 20. || danger || dry || self.t >= load.until || car.hp < 0.55 * car.full {
@@ -212,6 +214,12 @@ impl Conquest {
         let finishes = *load.unload.get_or_insert(self.t + 2.5);
         if self.t < finishes {
             return true;
+        }
+        // A successful unload consumes one crate. A delay, interruption or passenger trip costs nothing.
+        if car.racked()
+            && let Some(truck) = run.car(car.id)
+        {
+            truck.turret.spent += 1;
         }
         self.supply(side, 5.);
         self.combined.deliveries[index] += 1;

@@ -8,7 +8,6 @@ use crate::operation::Operation;
 use crate::parts::{Enemy, Status};
 use crate::rank::Class;
 use crate::run::Run;
-use crate::vehicle::Frame;
 
 /// How far he goes from one place to the next in a fight, and the seconds he stays at each, metres and seconds.
 const BOUND: [f64; 2] = [3.5, 9.];
@@ -99,7 +98,7 @@ impl Conquest {
             // dislodge anyone on the far side. Shell impacts have their own clock.
             let [x, y, z] = car.turret.mark;
             if car.hostile == (march.side == Side::Ours)
-                && car.frame != Frame::Meerkat
+                && car.fitted().suppresses()
                 && car.turret.fired.is_some_and(|time| run.t - time < 0.45)
                 && (x - foe.x).abs() < 2.
                 && (z - foe.z).abs() < 2.
@@ -134,8 +133,8 @@ impl Conquest {
             }
         }
         self.incoming(march.side, at).or(burst).or_else(|| {
-            // A Mastiff burst can cross an open lane without striking anything near the soldier.
-            run.works.rounds.iter().filter_map(|round| round.machine()).find_map(|(point @ [x, y, z], side)| {
+            // A burst can cross an open lane without striking anything near the soldier.
+            run.works.rounds.iter().filter_map(|round| round.passing()).find_map(|(point @ [x, y, z], side)| {
                 if side == march.side || (x - foe.x).abs() > 2. || (z - foe.z).abs() > 2. {
                     return None;
                 }

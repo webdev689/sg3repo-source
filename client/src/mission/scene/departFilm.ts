@@ -134,6 +134,8 @@ export function departCamera(run: Run, steady: boolean): Camera {
   const ahead = mix(17, 0, k),
     z = last.z - ahead;
   return {
+    // The final approach enters the housing before the player gets the trigger.
+    ...(last.gunner !== undefined && ahead < 2.4 && { gunner: last.gunner }),
     x: last.x + roadX(road, z) - roadX(road, last.z) + mix(4.6, 0, k),
     y: last.y + mix(5.4, 0, k),
     z,

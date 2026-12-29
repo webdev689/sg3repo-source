@@ -366,8 +366,10 @@ fn a_gravity_well_draws_in_and_closes_though_its_owner_has_got_in() {
 
 #[test]
 fn a_called_vehicle_shoots_an_enemys_and_never_its_own() {
-    for arms in [Arms::Autocannon, Arms::Cannon, Arms::Launcher, Arms::Machine] {
-        let frame = if arms == Arms::Machine { Frame::Mastiff } else { Frame::Meerkat };
+    for arms in
+        [Arms::Autocannon, Arms::Cannon, Arms::Launcher, Arms::Machine, Arms::Repeater, Arms::Siege, Arms::Salvo]
+    {
+        let frame = arms.frame();
         let (mut run, id) = hunted(Frame::Panther);
         let mut mine = Vehicle::new(8, frame, None, [2., 0., 24.], 0.);
         mine.roam = Some(Roam::new(arms, 0));
@@ -560,25 +562,51 @@ fn mastiff_machine_gun_locks_and_cools_without_using_rounds() {
 }
 
 #[test]
-fn mastiff_bracing_cuts_kick_and_a_wall_intercepts_even_within_the_barrel() {
-    let shot = |brace| {
+fn mastiff_bracing_tightens_the_shot_and_cuts_kick_and_shake() {
+    use crate::json::{Text, Value, Writer, parse};
+    let shot = |arms, brace| {
         let mut run = flat(&[]);
         let mut walker = car(&run, Frame::Mastiff, [0., 0.]);
+        walker.roam.as_mut().expect("gear").arms = arms;
         drive(&mut run, &mut walker, 1., if brace { BRAKE } else { NONE }, false);
         assert_eq!(walker.braced(), brace);
         run.vehicles.push(walker);
         run.shell(&walker);
-        (run.shake, run.vehicles[0].motion.rates[0])
+        // The same random draws in both runs isolate the dispersion of the actual projectile.
+        let mut text = Text::default();
+        let mut out = Writer::new(&mut text);
+        out.open("", "{");
+        run.write_rounds(&mut out);
+        out.close("}");
+        let packet = parse(&text.0).expect("projectile packet");
+        let Some(Value::Array(rounds)) = packet.get("rounds") else { panic!("no round") };
+        let Some(Value::Array(speed)) = rounds[0].get("speed") else { panic!("no velocity") };
+        let stray = speed[0].number().expect("horizontal velocity").abs();
+        (run.shake, run.vehicles[0].motion.rates[0], stray)
     };
-    let (shake, kick) = shot(false);
-    let (braced, steady) = shot(true);
-    assert!(braced < shake * 0.5 && steady < kick * 0.5);
-    let mut run = flat(&[(0, [0., 0., -2.], [5., 5., 0.4], 0.)]);
-    let walker = car(&run, Frame::Mastiff, [0., 0.]);
-    let at = run.falls_on(&walker).expect("a wall in the line of fire");
-    assert!(at[2] > -2. && at[2] < -1.5);
-    run.shell(&walker);
-    assert!(run.works.rounds.is_empty());
+    for arms in [Arms::Machine, Arms::Repeater, Arms::Siege, Arms::Salvo] {
+        let (shake, kick, spread) = shot(arms, false);
+        let (braced, steady, tight) = shot(arms, true);
+        let most = if arms == Arms::Siege { 0.21 } else { 0.41 };
+        assert!(braced < shake * most && steady < kick * most && tight < spread * most, "{arms:?}");
+    }
+}
+
+#[test]
+fn each_mastiff_tests_for_cover_right_up_to_its_own_muzzle() {
+    for (arms, bore) in [(Arms::Machine, 2.36), (Arms::Repeater, 2.64), (Arms::Siege, 2.88), (Arms::Salvo, 2.12)] {
+        let tip = -1. - bore;
+        for (z, blocked) in [(tip + 0.1, true), (tip - 0.1, false)] {
+            let mut run = flat(&[(0, [0., 0., z], [5., 5., 0.1], 0.)]);
+            let mut walker = car(&run, Frame::Mastiff, [0., 0.]);
+            walker.roam.as_mut().expect("gear").arms = arms;
+            assert!((walker.muzzle()[2] - tip).abs() < 1e-9);
+            let at = run.falls_on(&walker).expect("a wall in the line of fire");
+            assert!((at[2] - z).abs() < 0.06);
+            run.shell(&walker);
+            assert_eq!(run.works.rounds.is_empty(), blocked, "{arms:?} at {z}");
+        }
+    }
 }
 
 #[path = "boost_tests.rs"]

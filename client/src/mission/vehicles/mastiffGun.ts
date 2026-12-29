@@ -114,13 +114,30 @@ export function receiver(m: Metal) {
     tube(iron, [-0.319, -0.135, -0.21], [-0.319, -0.135, -0.754], 0.046);
     tube(alloy, [-0.319, -0.135, -0.346], [-0.319, -0.135, -0.627], 0.053);
   }
-  // The grip is part of the receiver. The hand below shares its pose through the full recoil stroke.
-  for (const y of [-0.369, 0.184]) panel(iron, -0.328, y, -1.026, 0.432, 0.103, 0.165, 0.039);
-  tube(black, [-0.46, -0.368, -1.026], [-0.46, 0.19, -1.026], 0.073);
-  tube(amber, [-0.46, 0.146, -1.026], [-0.46, 0.225, -1.026], 0.085);
+  if (fine) {
+    // Recessed rear service plate and a latch on the rail. The pilot looks at these up close.
+    panel(black, 0, 0.047, 0.137, 0.384, 0.308, 0.028, 0.024);
+    panel(iron, 0, 0.047, 0.157, 0.332, 0.262, 0.028, 0.017);
+    for (const side of [-1, 1]) {
+      for (const y of [-0.047, 0.14]) {
+        const x = side * 0.127;
+        tube(alloy, [x, y, 0.17], [x, y, 0.181], 0.018, 6);
+        panel(black, x, y, 0.182, 0.021, 0.005, 0.004);
+      }
+      panel(chalk, side * 0.089, 0.431, -0.125, 0.025, 0.037, 0.009, 0, bank(-side * 0.36));
+    }
+    panel(black, 0, 0.063, 0.174, 0.181, 0.095, 0.016);
+    for (let i = -1; i <= 1; i++) panel(alloy, 0, 0.064 + i * 0.026, 0.185, 0.149, 0.011, 0.012);
+    panel(dark, 0, 0.426, -0.122, 0.094, 0.047, 0.016);
+    panel(signal, 0, 0.427, -0.111, 0.054, 0.018, 0.011);
+  }
 }
 
 export function fist({ panel, tube, fine }: Metal) {
+  // The support hand and its post move together. Neither protrudes into the pilot's sight.
+  for (const y of [-0.369, 0.184]) panel(iron, -0.328, y, -1.026, 0.432, 0.103, 0.165, 0.039);
+  tube(black, [-0.46, -0.368, -1.026], [-0.46, 0.19, -1.026], 0.073);
+  tube(amber, [-0.46, 0.146, -1.026], [-0.46, 0.225, -1.026], 0.085);
   // Palm and knuckles. The thumb comes over the rear of the post, opposite the four curled tips.
   const [x, y, z] = WRIST;
   tube(dark, [x - 0.083, y, z], [x + 0.16, y, z], 0.184, 10);

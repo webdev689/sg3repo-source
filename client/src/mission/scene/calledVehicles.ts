@@ -1,34 +1,31 @@
 // The vehicles commanders called down, on any mission's ground: on their way in their drop frame, standing, driven and
 // wrecked, their rounds in the air, and what is said of them to whoever is on foot.
-import { ordnance, pieceOf } from '../../platform/ordnance.ts';
-import type { ArmourState, Arms, DropState, RoundState, VehicleState } from '../../rules/vehicles.ts';
+import { handOf } from '../../platform/fieldIdentity.ts';
+import { ordnance } from '../../platform/ordnance.ts';
+import type { ArmourState, Arms, DropState, RoundState } from '../../rules/vehicles.ts';
 import { max, min, mix, type V } from '../field/kit.ts';
 import { wisp } from '../field/paint.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
-import { mastiffDue } from '../mount.ts';
-import type { Point } from '../render/g.ts';
+import { mastiffArmFor } from '../ordnance/clock.ts';
+import { stationGun } from '../mount.ts';
 import { LANDS } from '../vehicles/dropFrame.ts';
-import { cabinReady, insideOf, loadCabin } from '../vehicles/cabin.ts';
+import { cabinReady, loadCabin, loadWheel } from '../vehicles/cabin.ts';
 import { JetWash } from '../vehicles/mastiffJets.ts';
 import { Brass } from '../vehicles/mastiffBrass.ts';
 import { readyMastiff } from '../vehicles/mastiffRig.ts';
-import { distantMotors, loadMotors, motors } from '../vehicles/motorPool.ts';
-import { drawFall, landing, tracer } from '../vehicles/rounds.ts';
-import { drawVehicle } from '../vehicles/vehicle.ts';
-import { distantArmour } from '../vehicles/vehicleLod.ts';
-import { barrelWake, battleView, hullWake } from './conquestEffects.ts';
+import { loadMotors, motors } from '../vehicles/motorPool.ts';
+import { drawFall } from '../vehicles/rounds.ts';
+import { battleView } from './conquestEffects.ts';
+import { fieldVehicle, rangeOf } from './fieldVehicle.ts';
 import { gold, groundLabel, rect, red, text, white } from './draw.ts';
-import { ctx, edge, g, near, prefs, run } from './frame.ts';
+import { ctx, edge, g, near, prefs, profile, run } from './frame.ts';
 import { relief, soil } from './level.ts';
+import { opticsReady, warmOptics } from './vehicleOpticsCase.ts';
 
 /** Metres past which one is not drawn, and seconds from the call until its frame is out of sight. */
 const [SEEN, GONE] = [520, 8];
-/** Metres past which a Panther's windows are dark. */
-const CLEAR = 70;
 /** Metres round where one comes down that it lands on. */
 const RING = 3.2;
-/** How far a roof gun's tracer is drawn where nobody says what it hit. */
-const OUT = 95;
 const NAMES: Readonly<Record<Arms, string>> = {
   roof: 'panther',
   rack: 'pantherSupply',
@@ -36,10 +33,16 @@ const NAMES: Readonly<Record<Arms, string>> = {
   cannon: 'meerkatCannon',
   launcher: 'meerkatLauncher',
   machine: 'mastiff',
+  repeater: 'mastiffAuto',
+  siege: 'mastiffCannon',
+  salvo: 'mastiffLauncher',
 };
 /** How long each round's tracer is and half how wide, metres, and how fast it drops, as the rules have it. */
 export const ROUND = {
   machine: [2.4, 0.032, 6],
+  repeater: [3.6, 0.043, 4],
+  siege: [4.8, 0.11, 6],
+  salvo: [1.2, 0.073, 16],
   auto: [3.4, 0.055, 4],
   cannon: [4.6, 0.1, 6],
   launcher: [1.1, 0.055, 16],
@@ -51,13 +54,41 @@ let asked = -AGAIN;
 
 /** Has the models come as soon as anyone may need them, and not before. The Mastiff's are built here, not loaded. */
 function ready(): boolean {
-  if (mastiffDue(run)) readyMastiff();
+  // Build the gun in front of the player first, then drops in flight, then the calls still on the wrist.
+  const kits: Arms[] = [];
+  for (const car of run.vehicles ?? []) {
+    if (car.frame !== 'mastiff') continue;
+    const arms = stationGun(car);
+    if (car.id === run.ride?.id) kits.unshift(arms);
+    else kits.push(arms);
+  }
+  for (const fall of falls) if (fall.frame === 'mastiff') kits.push(fall.arms ?? 'machine');
+  for (const { slot } of run.brought ?? []) {
+    const arms = mastiffArmFor(slot);
+    if (arms) kits.push(arms);
+  }
+  if (kits.length) readyMastiff(kits);
+  // Start the driver's small atlas during delivery or while approaching a parked Panther.
+  // The cabin can stream independently. One active tone is shared across both variants.
+  if (
+    falls.some((fall) => fall.frame === 'panther' && (!('side' in fall) || fall.side === 'ours')) ||
+    run.vehicles?.some(
+      (car) =>
+        !car.hostile &&
+        car.frame === 'panther' &&
+        car.wrecked === null &&
+        (car.id === run.ride?.id || near(car.x, car.z) < 12),
+    )
+  ) {
+    void loadWheel(handOf(run, profile));
+  }
   if (motors && cabinReady()) return true;
-  const { t, brought, falls, vehicles } = run;
+  const { t, brought, vehicles } = run;
   const due =
-    brought?.some(({ slot }) => slot >= VEHICLES && pieceOf(slot)?.id !== 'mastiff') ||
-    falls?.some(({ frame }) => frame !== 'mastiff') ||
-    vehicles?.some(({ roam, frame }) => roam && frame !== 'mastiff');
+    brought?.some(({ slot }) => slot >= VEHICLES && !mastiffArmFor(slot)) ||
+    // The army already loads its hulls. Only its Panthers need the additional cabin and crew.
+    falls.some((fall) => fall.frame === 'panther' || (!('side' in fall) && fall.frame === 'meerkat')) ||
+    vehicles?.some(({ frame, roam }) => frame === 'panther' || (roam && frame === 'meerkat'));
   if (due && Math.abs(t - asked) >= AGAIN) {
     asked = t;
     loadMotors()
@@ -99,7 +130,7 @@ function round({ arms, at, speed, born }: RoundState) {
     at[2] - speed[2] * ago,
   ];
   const fast = max(1, Math.hypot(...speed));
-  const lobbed = arms === 'launcher';
+  const lobbed = arms === 'launcher' || arms === 'salvo';
   const [hue, core] = lobbed ? ['#ff6b1f', '#ffd29a'] : ['#ffa83d', '#fff3c4'];
   const tail = was(min(age, long / fast));
   g.rod(tail, at, wide, hue, 5);
@@ -115,25 +146,6 @@ function round({ arms, at, speed, born }: RoundState) {
   }
 }
 
-/** The Panther's tracers, from its barrels to what the shot of whoever is at them hit. */
-function roofShot(
-  car: VehicleState,
-  { muzzle, gun }: ReturnType<typeof drawVehicle>,
-  steady: boolean,
-  crew?: readonly [number, number, number],
-) {
-  const { fired } = car.turret;
-  if (fired === null) return;
-  const { t, ride, squad } = run;
-  const age = t - fired;
-  const theirs = squad?.mates.find(({ aboard, trace }) => aboard === car.id && trace && trace.born >= fired - 0.01);
-  const trace = (ride?.id === car.id && 'boom' in ride && run.trace) || theirs?.trace;
-  const far = muzzle.map((from, i) => from - gun[2][i]! * OUT) as unknown as Point;
-  tracer(g, muzzle, trace ? [trace.x, trace.y, trace.z] : (crew ?? far), age, '#ffd27a', '#ffffff', 0.05);
-  if (!trace) return;
-  landing(g, [trace.x, trace.y, trace.z], t - trace.born, trace.impact, trace.born * 7, steady);
-}
-
 /** The Mastiff is built in code and can land while other hulls are still loading. */
 export function drawCalled() {
   const { t, vehicles = [], rounds = [] } = run,
@@ -144,17 +156,35 @@ export function drawCalled() {
   }
   // Both kinds leave the rules on touchdown. Keep the frame until its slings withdraw and the jets carry it clear.
   const incoming: Delivery[] = [...(run.falls ?? []), ...(run.conquest?.armour.falls ?? [])];
-  const fresh = incoming.filter(({ at, x, z }) => !falls.some((e) => e.at === at && e.x === x && e.z === z));
-  falls = [...falls, ...fresh].filter((fall) => t >= fall.at && t - fall.at < GONE && ('arms' in fall || run.conquest));
+  const released = falls.filter(
+    ({ at, x, z, ...fall }) =>
+      t - at >= LANDS &&
+      t - at < GONE &&
+      (!('side' in fall) || run.conquest) &&
+      !incoming.some((e) => e.at === at && e.x === x && e.z === z),
+  );
+  falls = [...released, ...incoming.filter(({ at }) => t >= at && t - at < GONE)];
   const loaded = ready();
   const since = max(0, t - seen);
   seen = t;
-  const { ride } = run,
-    see = !steady && run.front && vehicles.length ? battleView(g) : undefined;
+  const see = !steady && (run.front || run.conquest) && vehicles.length ? battleView(g) : undefined;
+  let warmed = false;
   for (const car of vehicles) {
-    if (!car.roam || (!loaded && car.frame !== 'mastiff') || near(car.x, car.z) > SEEN) continue;
-    const sight = ride?.id === car.id && 'target' in ride ? ride.target : undefined;
-    const inside = car.frame === 'panther' && near(car.x, car.z) < CLEAR ? insideOf(g, car, steady ? 0 : t) : undefined;
+    // All three frames pass here, including Conquest's crewed armour, before their drawing paths split.
+    if (
+      !warmed &&
+      !car.hostile &&
+      car.wrecked === null &&
+      stationGun(car) !== 'rack' &&
+      !opticsReady(car.frame) &&
+      near(car.x, car.z) < 12
+    ) {
+      warmOptics(car.frame);
+      warmed = true;
+    }
+    if (!car.roam || (!loaded && car.frame !== 'mastiff')) continue;
+    const off = rangeOf(car);
+    if (off > SEEN) continue;
     const fall =
       car.frame === 'mastiff' &&
       falls.find(
@@ -163,23 +193,13 @@ export function drawCalled() {
     const landed = fall ? t - fall.at - LANDS : undefined;
     const crew = run.conquest?.armour.crews.find(({ id }) => id === car.id),
       section = run.front?.crews.find(({ id }) => id === car.id);
-    const mount = drawVehicle(g, car, t, steady, soil, crew ?? section, {
-      ...((crew || section) && distantArmour(g, car, ride?.id) && distantMotors),
-      foe: crew ? crew.side === 'theirs' : !!car.hostile,
+    const foe = crew ? crew.side === 'theirs' : !!car.hostile;
+    fieldVehicle(car, off, crew ?? section, foe, crew || section || car.side ? see : undefined, {
       lid: lidOf(car.id, since),
-      sight,
-      inside,
       landed,
       brass,
     });
-    if (see && car.side) {
-      hullWake(g, car, t, see, soil);
-      barrelWake(g, car, mount.muzzle, t, ride?.id === car.id, see);
-    }
-    if (car.frame === 'mastiff' && car.running && near(car.x, car.z) < 80) wash.note(car, t);
-    if (car.wrecked !== null || car.turret.fired === null) continue;
-    if (car.roam.arms === 'roof') roofShot(car, mount, steady, section?.pad === null ? section.tracer : undefined);
-    if (!steady && t - car.turret.fired < 0.05) g.light(...mount.muzzle, '#ffb863', 0.28, 5, 'muzzle');
+    if (car.frame === 'mastiff' && car.running && car.wrecked === null && off < 80) wash.note(car, t);
   }
   wash.draw(g, t, soil, steady);
   if (!steady) brass.draw(g, t, soil);
@@ -187,15 +207,11 @@ export function drawCalled() {
   for (const fall of falls) {
     const { frame, x, z, yaw, at } = fall;
     if (!loaded && frame !== 'mastiff') continue;
-    if ('arms' in fall) {
-      const { arms, supplies, y } = fall;
-      drawFall(g, { frame, side: null }, [x, y, z], yaw, t - at, t, steady, relief, { arms, supplies });
-    } else if (run.conquest) {
-      const side = run.conquest[fall.side];
-      drawFall(g, { frame, side }, [x, relief(x, z), z], yaw, t - at, t, steady, relief, {
-        foe: fall.side === 'theirs',
-      });
-    }
+    if ('side' in fall) {
+      if (!run.conquest) continue;
+      const which = { ...fall, side: run.conquest[fall.side] };
+      drawFall(g, which, [x, relief(x, z), z], yaw, t - at, t, steady, relief, { foe: fall.side === 'theirs' });
+    } else drawFall(g, { ...fall, side: null }, [x, fall.y, z], yaw, t - at, t, steady, relief);
   }
 }
 

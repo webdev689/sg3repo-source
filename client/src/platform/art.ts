@@ -148,6 +148,8 @@ export const ART = {
   'mission/field/panther-cabin': ['derived/panther/cabin.bin', '54b6190ac281f38fd7424113a130c18537c8e3950e3a5ef823c80fd2ae43997f', 354258],
   'mission/field/panther-crew': ['derived/panther/crew.bin', 'c849c544cc0cb779fd5872fa03563002f5411c6e9afe08d1e1a400c96f8001e8', 312352],
   'mission/field/panther-speed': ['derived/panther/speed.bin', '1d6dbd9f4c468146d0821cc74eba11d83937d19ceb8033ac435137d631ff4d9b', 12669],
+  'mission/field/wheel-skin': ['derived/wheel/skin.png', '7755bb5678388494f89425e5df3620639aeb61fb83b75aae3222ce94547d3d19', 38349],
+  'mission/field/wheel-steel': ['derived/wheel/steel.png', 'f28128395fb114d84de6df0d709fc853fdd941c7df8c64a11c1a697e03257d4a', 53065],
   'mission/field/convoy': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/field/convoy.png', 'bb46aa687fff70570dcc1709765aef4e6a17effc48684f5d294a17f280fc4029', 227210],
   'mission/crew/native': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/crew/native.png', '9996c4426a450715cfd0d1a83d24db0cecb5ad14a4b450a7cf17804f8499e2e9', 80926],
   'mission/crew/skin': ['mission/Stargrim-The-Hollow-Orbit-v3.3.1/crew/skin.json', '2ff36e28beeec71bfb42a091d5e9f1fdd29f311430dd7314947c5dbec5d570cb', 433],

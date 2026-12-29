@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { mastiffs } from '../../../shared/crew/hangar.ts';
 import { gunned, MASTIFF_STRIDE, mastiffStep, needs } from '../mission/mount.ts';
 import { hullGap } from '../mission/repairs.ts';
+import { mastiffArmFor, PIECE } from '../mission/ordnance/clock.ts';
 import { Brush, STYLE } from '../mission/ordnance/kit.ts';
 import { Ruts } from '../mission/ordnance/ruts.ts';
 import { Cards, type StrikeLayer } from '../mission/render/strikeLayer.ts';
@@ -28,7 +30,7 @@ import { key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts'
 
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
 const FOUR = ['panther', 'meerkatAuto', 'meerkatCannon', 'meerkatLauncher'] as const;
-type Armed = (typeof FOUR)[number] | 'mastiff';
+type Armed = (typeof FOUR)[number] | (typeof mastiffs)[number]['id'];
 
 /** The player beside a `which` that has come down, all that was heard on the way, and what plays it on. */
 function beside(which: Armed | 'pantherSupply') {
@@ -130,7 +132,7 @@ test('a Panther with a rack has four seats and no gun, and says what is left on 
 });
 
 test('the Codex stays local in each called vehicle, including every Panther seat', () => {
-  for (const which of [...FOUR, 'mastiff', 'pantherSupply'] as const) {
+  for (const which of [...FOUR, ...mastiffs.map(({ id }) => id), 'pantherSupply'] as const) {
     const { state, tick, car } = beside(which);
     const seats = which.startsWith('panther') ? (['seatGun', 'seatLeft', 'seatRight'] as const) : [];
     for (const command of [...seats, null]) {
@@ -213,6 +215,42 @@ test('belts are heard only as they run, and a cannon loads after it fires', () =
   assert.deepEqual(needs(state()), { mend: false, recover: false });
   const bent = { ...car()!, roam: { ...car()!.roam!, sides: [0.4, 0, 0, 0] as const }, speed: 0 };
   assert.equal(needs({ ...state(), vehicles: [bent] }).mend, true);
+});
+
+test('each new Mastiff drops with its chosen gun, stock and reload cycle', () => {
+  for (const [which, arms, name, rounds] of [
+    ['mastiffAuto', 'repeater', 'Mastiff Autocannon', 120],
+    ['mastiffCannon', 'siege', 'Mastiff Siege Gun', 20],
+    ['mastiffLauncher', 'salvo', 'Mastiff Grenadier', 36],
+  ] as const) {
+    const { state, tick, car, heard } = driving(which);
+    const slot = state().brought![0]!.slot;
+    assert.equal(slot, PIECE[which]);
+    assert.equal(mastiffArmFor(slot), arms);
+    assert.equal(car()!.frame, 'mastiff');
+    assert.equal(car()!.roam!.arms, arms);
+    assert.equal(nameOf(arms), name);
+    const ready = seatIn(state())!;
+    assert.ok(gunned(ready));
+    assert.deepEqual(ready.rounds, [rounds, rounds]);
+    tick({ brake: true }, 18);
+    assert.ok(car()!.roam!.braced);
+    heard.length = 0;
+    const shot = seatIn(tick({ brake: true, fire: true }, 5))!;
+    assert.ok(gunned(shot));
+    assert.deepEqual(shot.rounds, [rounds - 1, rounds]);
+    const reload = heard.filter(({ voice }) => voice === 'called.breech' || voice === 'called.shut');
+    if (arms === 'siege') {
+      assert.deepEqual(
+        reload.map(({ voice }) => voice),
+        ['called.breech', 'called.shut'],
+      );
+      assert.ok(reload[0]!.after! > 0.44 && reload[1]!.after! > 1.95 && reload[1]!.after! < 2.4);
+    } else {
+      assert.deepEqual(reload, []);
+      assert.ok(car()!.turret.heat > 0);
+    }
+  }
 });
 
 test('a Mastiff has one seat, an exterior sight and its own machine gun on all three controls', () => {

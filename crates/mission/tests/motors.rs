@@ -7,7 +7,8 @@ use common::{IDLE, Rig};
 use mission::json::Value;
 use mission::maths::max;
 use mission::ordnance::{
-    FLAMETHROWER, Landed, MASTIFF, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER, PANTHER_SUPPLY,
+    FLAMETHROWER, Landed, MASTIFF, MASTIFF_AUTOCANNON, MASTIFF_CANNON, MASTIFF_LAUNCHER, MEERKAT_AUTOCANNON,
+    MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER, PANTHER_SUPPLY,
 };
 use mission::parts::Ordnance;
 use mission::tables::{Gun, Kind};
@@ -81,21 +82,38 @@ fn it_comes_down_in_its_frame_on_level_ground() {
 }
 
 #[test]
-fn a_mastiff_called_after_a_tank_gives_both_drop_frames_room() {
-    let mut rig = deployed(&[], [MEERKAT_CANNON, MASTIFF, 2, 4]);
-    assert!(call(&mut rig, MEERKAT_CANNON));
-    wait(&mut rig, 1.5);
-    assert!(call(&mut rig, MASTIFF));
-    wait(&mut rig, 1.5);
-    let Some(Value::Array(falls)) = state(&rig).get("falls").cloned() else { panic!("no drops") };
-    assert_eq!(falls.len(), 2);
-    let mech = &falls[1];
-    assert_eq!(mech.get("frame").and_then(Value::text), Some("mastiff"));
-    assert_eq!(mech.get("arms").and_then(Value::text), Some("machine"));
-    let z = |drop: &Value| drop.get("z").and_then(Value::number).expect("a position");
-    assert!(z(mech) - z(&falls[0]) >= Frame::Meerkat.size()[2] + Frame::Mastiff.size()[2] + 1.);
-    wait(&mut rig, 4.);
-    assert_eq!(car(&rig).frame, Frame::Mastiff);
+fn a_mastiff_called_after_a_tank_gives_both_drop_frames_room_and_keeps_its_arm() {
+    for (piece, arm) in
+        [(MASTIFF, "machine"), (MASTIFF_AUTOCANNON, "repeater"), (MASTIFF_CANNON, "siege"), (MASTIFF_LAUNCHER, "salvo")]
+    {
+        let mut rig = deployed(&[], [MEERKAT_CANNON, piece, 2, 4]);
+        assert!(call(&mut rig, MEERKAT_CANNON));
+        wait(&mut rig, 1.5);
+        assert!(call(&mut rig, piece));
+        wait(&mut rig, 1.5);
+        let Some(Value::Array(falls)) = state(&rig).get("falls").cloned() else { panic!("no drops") };
+        assert_eq!(falls.len(), 2);
+        let mech = &falls[1];
+        assert_eq!(mech.get("frame").and_then(Value::text), Some("mastiff"));
+        assert_eq!(mech.get("arms").and_then(Value::text), Some(arm));
+        let z = |drop: &Value| drop.get("z").and_then(Value::number).expect("a position");
+        assert!(z(mech) - z(&falls[0]) >= Frame::Meerkat.size()[2] + Frame::Mastiff.size()[2] + 1.);
+        wait(&mut rig, 4.);
+        let walker = car(&rig);
+        assert_eq!(walker.frame, Frame::Mastiff);
+        (rig.run.player.x, rig.run.player.z) = (walker.x - walker.frame.size()[0] - 1., walker.z);
+        hold(&mut rig, USE, 0.6);
+        // Fire out of the landing lane so the first round is still in the air.
+        rig.run.player.yaw = core::f64::consts::FRAC_PI_2;
+        hold(&mut rig, IDLE, 1.);
+        rig.tick(FIRE);
+        let seen = state(&rig);
+        let Some(Value::Array(vehicles)) = seen.get("vehicles") else { panic!("no vehicles") };
+        let crew = vehicles.last().and_then(|car| car.get("roam")).expect("walker gear");
+        assert_eq!(crew.get("arms").and_then(Value::text), Some(arm));
+        let Some(Value::Array(rounds)) = seen.get("rounds") else { panic!("no round") };
+        assert_eq!(rounds[0].get("arms").and_then(Value::text), Some(arm));
+    }
 }
 
 #[test]
@@ -133,7 +151,17 @@ fn none_comes_down_in_a_cut_it_cannot_drive_out_of() {
 
 #[test]
 fn each_type_comes_only_three_times_even_after_its_cooldown() {
-    for piece in [PANTHER, PANTHER_SUPPLY, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, MASTIFF] {
+    for piece in [
+        PANTHER,
+        PANTHER_SUPPLY,
+        MEERKAT_AUTOCANNON,
+        MEERKAT_CANNON,
+        MEERKAT_LAUNCHER,
+        MASTIFF,
+        MASTIFF_AUTOCANNON,
+        MASTIFF_CANNON,
+        MASTIFF_LAUNCHER,
+    ] {
         let mut rig = deployed(&[], [piece, 2, 3, 4]);
         for left in [true, true, true, false] {
             assert_eq!(call(&mut rig, piece), left, "{piece}");
@@ -176,6 +204,9 @@ fn the_panther_is_driven_from_one_seat_and_fired_from_another() {
 fn a_solo_gunner_hits_what_they_look_at() {
     for (piece, sound) in [
         (MASTIFF, "mastiffShot"),
+        (MASTIFF_AUTOCANNON, "autocannon"),
+        (MASTIFF_CANNON, "cannon"),
+        (MASTIFF_LAUNCHER, "launcher"),
         (MEERKAT_CANNON, "cannon"),
         (MEERKAT_AUTOCANNON, "autocannon"),
         (MEERKAT_LAUNCHER, "launcher"),
@@ -187,20 +218,19 @@ fn a_solo_gunner_hits_what_they_look_at() {
         let hp = |rig: &Rig| rig.run.host.iter().find(|foe| foe.id == id).map_or(0., |foe| foe.hp);
         let whole = hp(&rig);
         for _ in 0..common::ticks(5.) {
-            // The look is kept on it from where the camera hangs.
+            // Use the view packet the player receives, including the periscope's actual height.
             let seen = state(&rig);
             let foe = rig.run.host.iter().find(|foe| foe.id == id).map(|foe| [foe.x, LEVEL + 1., foe.z]);
             let Some(foe) = foe else { break };
-            let me = &rig.run.player;
-            let boom = |at: usize| match seen.get("ride").and_then(|ride| ride.get("boom")) {
-                Some(Value::Array(boom)) => boom.get(at).and_then(Value::number).unwrap_or(0.),
-                _ => 0.,
+            let Some(Value::Array(boom)) = seen.get("ride").and_then(|ride| ride.get("boom")) else {
+                panic!("missing sight");
             };
-            let (sin, cos) = (libm::sin(me.yaw), libm::cos(me.yaw));
+            assert_eq!(boom.len(), 4);
+            for axis in [0, 1, 3] {
+                assert_eq!(boom[axis].number(), Some(0.), "gun sight should be centred");
+            }
             let car = rig.run.vehicles[0];
-            let tip = boom(3) - me.pitch;
-            let (up, back) = (libm::sin(tip) * boom(0), libm::cos(tip) * boom(0));
-            let eye = [car.x + cos * boom(1) - sin * back, car.y + boom(2) + up, car.z + sin * boom(1) + cos * back];
+            let eye = [car.x, car.y + boom[2].number().expect("eye height"), car.z];
             let way = [foe[0] - eye[0], foe[1] - eye[1], foe[2] - eye[2]];
             let look = [libm::atan2(way[0], -way[2]), libm::atan2(way[1], libm::hypot(way[0], way[2]))];
             [rig.run.player.yaw, rig.run.player.pitch] = look;
@@ -245,6 +275,9 @@ fn rounds(rig: &Rig) -> [f64; 2] {
 fn each_gun_comes_down_with_its_rounds_and_gets_no_more() {
     let guns = [
         (MASTIFF, 240., "mastiffShot"),
+        (MASTIFF_AUTOCANNON, 120., "autocannon"),
+        (MASTIFF_CANNON, 20., "cannon"),
+        (MASTIFF_LAUNCHER, 36., "launcher"),
         (MEERKAT_AUTOCANNON, 200., "autocannon"),
         (MEERKAT_CANNON, 31., "cannon"),
         (MEERKAT_LAUNCHER, 48., "launcher"),

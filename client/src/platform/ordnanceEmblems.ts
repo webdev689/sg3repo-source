@@ -1,4 +1,5 @@
 // Each item has one drawing. The page takes it whole and the watch takes a smaller cut from its centre.
+import { mastiffs } from '../../../shared/crew/hangar.ts';
 import {
   accent,
   black,
@@ -33,7 +34,7 @@ const designs: Readonly<Record<string, (pen: Plate) => void>> = {
   meerkatAuto: (pen) => meerkat(pen, 'auto'),
   meerkatCannon: (pen) => meerkat(pen, 'cannon'),
   meerkatLauncher: (pen) => meerkat(pen, 'launcher'),
-  mastiff,
+  ...Object.fromEntries(mastiffs.map(({ id, arms }) => [id, (pen: Plate) => mastiff(pen, arms)])),
   supply: crate,
   artillery,
   strafe,

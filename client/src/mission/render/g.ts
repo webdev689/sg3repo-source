@@ -47,6 +47,9 @@ export type Wear = readonly [
 /** The camera a frame is drawn from. `fov` is vertical, radians (`EYE_FOV` when absent). `vault` is the vault's tint,
  *  `[rise, emit, surge]`, absent outside the vault's reveal. */
 export interface Camera {
+  /** Only the matching vehicle is seen from this gun station or through this cabin's glass. */
+  gunner?: number;
+  cabin?: number;
   economy?: boolean;
   x: number;
   y: number;

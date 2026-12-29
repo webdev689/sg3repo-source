@@ -122,3 +122,17 @@ test('the Bring buttons put a piece the vessel has in the place pressed, and one
   ask({ kind: 'bring', place: 1, id: 'beam' });
   assert.deepEqual(places(), ['gatling', 'beam', 'supply', 'boost']);
 });
+
+test('a file keeps all four Mastiff guns in separate places with their own purchased ranks', () => {
+  const ask = orbit(370, withLevel(0, 0, 3));
+  const ids = ['mastiff', 'mastiffAuto', 'mastiffCannon', 'mastiffLauncher'];
+  for (const [place, id] of ids.entries()) {
+    for (let rank = 1; rank <= place + 1; rank++) ask({ kind: 'ordnance', id, rank });
+    ask({ kind: 'bring', place, id });
+  }
+  const loaded = missionFrom(MODULE);
+  loaded.make(ask.file(), PLAIN, 1847);
+  const { intro } = loaded.profile()!;
+  assert.deepEqual(intro?.ordnance, { mastiff: 1, mastiffAuto: 2, mastiffCannon: 3, mastiffLauncher: 4 });
+  assert.deepEqual(intro?.brought, ids);
+});

@@ -2,14 +2,22 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import type { VehicleState } from '../../rules/vehicles.ts';
-import type { G, Model, Point } from '../render/g.ts';
 import { hubs, tyreRadius } from '../field/pantherDrive.ts';
-import { move } from '../field/pantherRig.ts';
+import { type Axes, move } from '../field/pantherRig.ts';
+import type { G, Model, Point } from '../render/g.ts';
 import { fallHeight } from './dropFrame.ts';
+import { barrel, bolt, BORE, receiver } from './mastiffGun.ts';
+import { metal } from './mastiffMetal.ts';
 import { distantArmour } from './vehicleLod.ts';
 
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === './mastiffMetal.ts' && context.parentURL?.endsWith('/mastiffRig.ts')) {
+      // Only replace the canvas texture. The pilot and observer must use the same real mesh builders.
+      const source = JSON.stringify(next(specifier, context).url);
+      const code = `export * from ${source}; const texture = {}; export const mastiffSkin = () => texture;`;
+      return { url: 'data:text/javascript,' + encodeURIComponent(code), shortCircuit: true };
+    }
     if (specifier !== './motorPool.ts') return next(specifier, context);
     const parts = ['hull', 'turret', 'barrel', 'fl', 'fr', 'rl', 'rr'];
     const panther = JSON.stringify(Object.fromEntries(parts.map((part) => [part, { part }])));
@@ -18,7 +26,7 @@ registerHooks({
 });
 const { drawVehicle } = await import('./vehicle.ts');
 const { motors } = await import('./motorPool.ts');
-const { drawFall } = await import('./rounds.ts');
+const { drawFall, falling } = await import('./rounds.ts');
 
 const parked: VehicleState = {
   id: 1,
@@ -187,4 +195,174 @@ test('the roof flash and heat follow the baked barrel tip through recoil and wai
   assert.deepEqual(before, draw(1.2));
   assert.notDeepEqual(before, draw(1));
   assert.notDeepEqual(before, draw(1.05));
+});
+
+test('only the Panther gunner’s own shell is hidden, with the real muzzle preserved for tracers', () => {
+  const car = {
+    ...parked,
+    yaw: 1.3,
+    pitch: -0.1,
+    roll: 0.16,
+    turret: { ...parked.turret, yaw: 1.6, pitch: 0.19, fired: 0.98 },
+  };
+  const shown = (gunner?: number) => {
+    const calls: string[] = [];
+    const pen = {
+      cam: { gunner, x: car.x, y: car.y + 2.68, z: car.z, yaw: 1.6, pitch: 0.19 },
+      model: () => calls.push('mesh'),
+      quad: () => calls.push('shadow'),
+      glow: () => calls.push('flare'),
+    };
+    const mount = drawVehicle(pen as unknown as G, car, 1, true, () => 0);
+    return { calls, muzzle: mount.muzzle, gun: mount.gun };
+  };
+  const sight = shown(car.id);
+  assert.deepEqual(sight.calls, []);
+  const bystander = shown();
+  assert.ok(bystander.calls.includes('mesh') && bystander.calls.includes('flare'));
+  assert.deepEqual(shown(car.id + 1), bystander);
+  assert.deepEqual(sight.muzzle, bystander.muzzle);
+  assert.deepEqual(sight.gun, bystander.gun);
+  assert.ok(sight.muzzle.every(Number.isFinite));
+});
+
+/** Capture the actual mesh instances sent to the renderer, independently of where the pilot is looking. */
+function walker(car: VehicleState, gunner?: number, fov = 1.16) {
+  const parts = new Map<Model, { axes: Axes; origin: Point }>();
+  let flash = 0;
+  const pen = {
+    cam: { gunner, x: car.x, y: car.y + 4.04, z: car.z, yaw: 0.4, pitch: -0.06, fov },
+    model: (mesh: Model, right: Point, up: Point, back: Point, origin: Point) =>
+      parts.set(mesh, { axes: [right, up, back], origin }),
+    contact: () => {},
+    glow: (_x: number, _y: number, _z: number, size: number) => (flash = Math.max(flash, size)),
+  };
+  const { gun, muzzle } = drawVehicle(pen as unknown as G, car, 1, true, () => 0);
+  return { parts, gun, muzzle, flash };
+}
+
+test('the Mastiff pilot sees the real gun traverse and recoil at either zoom, without the surrounding hull', () => {
+  const frame = { ...falling({ frame: 'mastiff', side: null }, [4, 2, -7], 1.3, 0), id: 8, pitch: -0.1, roll: 0.16 };
+  const outside = walker(frame);
+  const meshes = [...outside.parts.keys()];
+  // Identify each moving part by geometry, so changing the draw order cannot swap a bolt for another part.
+  const meshOf = (build: typeof receiver) => {
+    const blank = metal(meshes[0]!.texture, true);
+    build(blank);
+    const { vertices } = blank.finish();
+    const actual = meshes.find(
+      (mesh) => mesh.vertices.length === vertices.length && mesh.vertices.every((v, i) => v === vertices[i]),
+    );
+    assert.ok(actual, build.name);
+    return actual;
+  };
+  const block = meshOf(receiver),
+    tube = meshOf(barrel),
+    slide = meshOf(bolt);
+  for (const [yaw, pitch, fired] of [
+    [0.2, -0.21, null],
+    [-1.7, 0.36, 0.984],
+  ] as const) {
+    const pose = { ...frame, turret: { ...frame.turret, yaw, pitch, fired } };
+    for (const car of [pose, { ...pose, roam: { ...parked.roam!, arms: 'machine' as const, contact: 1 } }]) {
+      const remote = walker(car, car.id + 1);
+      assert.ok(remote.parts.size > 3);
+      assert.notDeepEqual(remote.gun, outside.gun);
+      for (const fov of [1.16, 0.66]) {
+        const pilot = walker(car, car.id, fov);
+        assert.equal(pilot.parts.size, 3, 'the hull and limbs stay outside the visor');
+        if (fired !== null) assert.ok(pilot.flash > 0 && pilot.flash < remote.flash);
+        assert.deepEqual(pilot.gun, remote.gun);
+        assert.deepEqual(pilot.muzzle, remote.muzzle);
+        assert.ok(pilot.muzzle.every(Number.isFinite));
+        for (const mesh of [block, tube, slide]) {
+          assert.ok(pilot.parts.has(mesh));
+          assert.deepEqual(pilot.parts.get(mesh), remote.parts.get(mesh));
+        }
+        const chamber = pilot.parts.get(block)!;
+        const bore = pilot.parts.get(tube)!;
+        assert.deepEqual(chamber.axes, remote.gun);
+        assert.deepEqual(move(bore.axes, [0, 0, -BORE], bore.origin), pilot.muzzle);
+        const travel = fired === null ? 0 : 0.26;
+        assert.deepEqual(pilot.parts.get(slide)!.origin, move(chamber.axes, [0, 0, travel], chamber.origin));
+      }
+    }
+  }
+});
+
+test('depressing the Mastiff gun never puts a floating grip across the centre of the sight', () => {
+  const frame = falling({ frame: 'mastiff', side: null }, [0, 0, 0], 0, 0);
+  for (const pitch of [0, -0.435, -0.88]) {
+    const car = { ...frame, pitch: 0, roll: 0, turret: { ...frame.turret, yaw: 0, pitch } };
+    const pilot = walker(car, car.id);
+    // At zero azimuth the vertical centre of the sight is the X = 0 plane at every zoom.
+    for (const [{ vertices }, { axes, origin }] of pilot.parts) {
+      let insideEdge = Infinity;
+      for (let i = 0; i < vertices.length; i += 8) {
+        const [x] = move(axes, [vertices[i]!, vertices[i + 1]!, vertices[i + 2]!], origin);
+        insideEdge = Math.min(x, insideEdge);
+      }
+      assert.ok(insideEdge > 0.04, `gun crossed centre at ${pitch} radians`);
+    }
+  }
+});
+
+test('the falling and deployed Mastiff use the same selected hardware that the pilot sees', () => {
+  const which = { frame: 'mastiff', side: null } as const;
+  const frame = { ...falling(which, [0, 0, 0], 0, 0), id: 13 };
+  const silhouettes = new Set<Model>();
+  for (const [arms, age, wait, bore] of [
+    ['repeater', 0.024, 0.176, 2.64],
+    ['siege', 0.49, 1.91, 2.88],
+    ['salvo', 0.185, 0.265, 2.12],
+  ] as const) {
+    const fallingParts = new Set<Model>();
+    const g = {
+      cam: { x: 0, y: 1, z: 0 },
+      rod: () => {},
+      glow: () => {},
+      model: (mesh: Model) => fallingParts.add(mesh),
+    };
+    drawFall(g as unknown as G, which, [0, 0, 0], 0, 1.83, 1.83, true, () => 0, { arms });
+    const car = { ...frame, roam: { ...parked.roam!, arms, contact: 1 } };
+    const ready = walker(car, car.id);
+    const [receiver, barrel, action, meter] = [...ready.parts.keys()];
+    assert.ok(receiver && barrel && action && meter);
+    silhouettes.add(receiver);
+    for (const mesh of ready.parts.keys()) assert.ok(fallingParts.has(mesh), arms);
+    assert.equal(ready.parts.size, 4);
+    assert.deepEqual(ready.muzzle, move(ready.gun, [0, 0, -bore], ready.parts.get(barrel)!.origin));
+    for (const pitch of [0, -0.88, 0.32]) {
+      const turret = { ...car.turret, pitch, fired: 1 - age, wait, heat: arms === 'siege' ? 0 : 0.67 };
+      const witness = walker({ ...car, turret });
+      assert.ok(witness.parts.size > ready.parts.size);
+      for (const zoom of [1.16, 0.66]) {
+        const pilot = walker({ ...car, turret }, car.id, zoom);
+        assert.equal(pilot.parts.size, 4);
+        assert.deepEqual(pilot.muzzle, witness.muzzle);
+        assert.deepEqual(move(pilot.gun, [0, 0, -bore], pilot.parts.get(barrel)!.origin), pilot.muzzle);
+        for (const [mesh, transform] of pilot.parts) {
+          assert.ok(ready.parts.has(mesh));
+          assert.deepEqual(transform, witness.parts.get(mesh));
+          const { axes, origin } = transform;
+          for (let i = 0; i < mesh.vertices.length; i += 8) {
+            const x =
+              origin[0] +
+              axes[0][0] * mesh.vertices[i]! +
+              axes[1][0] * mesh.vertices[i + 1]! +
+              axes[2][0] * mesh.vertices[i + 2]!;
+            assert.ok(x > 0.04, 'the sight must stay clear');
+          }
+        }
+        const gauge = pilot.parts.get(meter)!;
+        assert.ok(gauge.origin[0] > ready.parts.get(meter)!.origin[0], 'the gauge reads the live heat or cycle');
+        const block = pilot.parts.get(action)!;
+        if (arms === 'salvo') assert.notDeepEqual(block.axes, ready.parts.get(action)!.axes);
+        if (arms === 'siege') assert.ok(block.origin[0] > ready.parts.get(action)!.origin[0] + 0.3);
+        if (arms === 'repeater' && pitch === 0)
+          assert.ok(block.origin[2] > pilot.parts.get(receiver)!.origin[2] + 0.18);
+      }
+    }
+  }
+  assert.equal(silhouettes.size, 3);
 });

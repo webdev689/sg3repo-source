@@ -3,6 +3,10 @@ type: system
 status: live
 code:
   - crates/mission/src/vehicle.rs
+  - crates/mission/src/conquest/armour/loadout.rs
+  - crates/mission/src/conquest/crew/gunnery.rs
+  - crates/mission/src/vehicle/arms/laying.rs
+  - client/src/mission/scene/fieldVehicle.ts
   - crates/mission/src/fire.rs
   - crates/mission/src/vehicle/balance_tests.rs
   - crates/mission/src/vehicle/drive.rs
@@ -29,9 +33,10 @@ code:
 ---
 # Vehicles
 
-The Panther and the Meerkat as the owner approved them, in the shared rules, so any mission can field one. Two do: the
-intro ([[The Intro's Finale]]) and every battle for command posts ([[Conquest]]). Those a commander calls down and
-drives are in [[Called Vehicles]].
+The Panther, Meerkat and Mastiff share one set of rules for army crews, squadmates and players.
+The chase in [[The Intro's Finale]] keeps its scripted vehicles. [[Conquest]] fields army columns.
+Surveyed Hold and Sortie missions have relief crews. A commander can also assign a recruit to a
+parked vehicle from [[Called Vehicles]].
 
 ## How it works
 
@@ -45,13 +50,15 @@ drives are in [[Called Vehicles]].
 - **A pursuit** (`pursuit.rs`) is a fight from the turret of a vehicle someone else drives. The mission's script says
   who joins (`join_chase`), who is called down (`call_down`) and when it ends. `raider.rs` drives and fights those who
   do.
-- **The camera is the rules'**, outside the hull ([[Vehicles Are Only Seen From Outside]]): the shot starts from the
-  same eye the player sees through, so the crosshair and the gun agree. Every shake of the view in a
+- **In the field the room places the gunner's eye** over the gun bearing ([[First Person in Every Vehicle]]). The same
+  sight line drives the camera and target selection. The barrel can still lag behind the crosshair. Shake in a
   vehicle is a quarter of its full strength ([[Swings and Rides Shake the View Much Less]]).
 - **Hulls are solid to each other**: `Vehicle::way_out` is the shortest way out of an overlap, and says when a ram
   lands. Raiders steer round wrecks and each other, and supplies called from orbit never land inside a hull.
-- **The page draws between ticks**, so it hangs the camera from the turret itself (`boom`, `tilt`), as the rules do. An
-  eye left where the last tick had it swings the hull to and fro on a fast screen.
+- **Between ticks**, the renderer takes the vehicle's position and the room's sight height together with the
+  latest look input. Zoom changes the lens. An older field room sending a nonzero camera arm keeps its
+  original view. The chase always puts the optic over the roof by travelling one arm forward along the same
+  ray used for range and damage.
 - **A call from orbit** follows the Meerkat's page to the second
   ([[Vehicles Come Down From Orbit as the Meerkat Does]]), and `dropFrame.ts` draws it for either frame. The vehicle is
   on the field, to be seen on the HUD and shot at, only from the moment it lands.
@@ -93,12 +100,32 @@ drives are in [[Called Vehicles]].
 | Another frame | A `Frame` with its hull, size and mount, its driveline in `drive.rs`, its picture in `motorPool.ts`, its motor in `heldTrack.ts` |
 | Another chase | A `Road` and a script of its own. Set the stage's `mounted` for its step |
 
+## Army vehicles
+
+The fitting belongs to the hull. The beacon, cockpit, gunner, visible ammunition and wreck all refer to
+that fitting. Losing or replacing a crew leaves ammunition, heat, damage and reload in place. Both armies
+use the same roster. The map seed varies the first tank and walker. Later orders rotate through the
+remaining fittings. A blocked pad spends neither a vehicle nor a turn in the rotation.
+
+| Vehicle | Fitting | Crew fire order |
+| --- | --- | --- |
+| Panther | Roof guns | Six rounds |
+| Panther Supply | Eight crates | Carry supplies or troops |
+| Meerkat | Cannon | One shell |
+| Meerkat | Autocannon | Six rounds |
+| Meerkat | Launcher | Two grenades |
+| Mastiff | Machine gun | Ten rounds |
+| Mastiff | Autocannon | Five rounds |
+| Mastiff | Siege gun | One shell |
+| Mastiff | Grenadier | Three grenades |
+
+These are burst limits. Loss of sight, unsafe blast clearance, heat or exhaustion can stop a burst.
+The field cannon keeps its committed shot. During a resupply run, unloading at a secure post consumes
+one crate. A disrupted unload, an embarked section or an empty rack cannot spend a crate.
+
 ## Limits
 
-- The Autocannon and the Launcher types of the Meerkat only come when they are called ([[Called Vehicles]]).
-- Recruits cannot fall, and nobody rides beside the gunner of one that was not called down.
-- Only an army's crew in [[Conquest]] and a relief crew in [[Operations]] find their own way over open ground, by roads
-  worked out for their hull's width ([[Adaptive Navigation]]). A Panther's crew slows for a bend and begins its turn
-  ahead of it, but the road itself does not know how wide a Panther turns: with no room to swing, it backs and goes
-  again.
-- How the Repair Tool goes on a mission's vehicle with a real pad or on a real phone, no one has said.
+- An army or relief crew finds a route over open ground with the clearance of its hull
+  ([[Adaptive Navigation]]). A Panther slows for a bend and begins its turn ahead of it. With too
+  little room to swing, the driver backs up and tries again.
+- Repair Tool controls on a physical phone and gamepad still need a playtest.

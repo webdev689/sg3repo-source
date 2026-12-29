@@ -2,7 +2,10 @@
 //! left of it once its hull is gone.
 
 use super::ranks::{HULL, at};
-use super::{MASTIFF, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PANTHER, PANTHER_SUPPLY};
+use super::{
+    MASTIFF, MASTIFF_AUTOCANNON, MASTIFF_CANNON, MASTIFF_LAUNCHER, MEERKAT_AUTOCANNON, MEERKAT_CANNON,
+    MEERKAT_LAUNCHER, PANTHER, PANTHER_SUPPLY,
+};
 use crate::json::Writer;
 use crate::maths::{max, min};
 use crate::operation::Operation;
@@ -48,7 +51,7 @@ pub(crate) struct Fall {
 impl Fall {
     /// The hull it comes down as.
     pub(crate) fn hull(&self) -> Vehicle {
-        Vehicle::new(0, frame(self.arms), None, self.at, self.yaw)
+        Vehicle::new(0, self.arms.frame(), None, self.at, self.yaw)
     }
 }
 
@@ -61,15 +64,10 @@ pub(crate) const fn motor(piece: u32) -> Option<Arms> {
         MEERKAT_LAUNCHER => Some(Arms::Launcher),
         PANTHER_SUPPLY => Some(Arms::Rack),
         MASTIFF => Some(Arms::Machine),
+        MASTIFF_AUTOCANNON => Some(Arms::Repeater),
+        MASTIFF_CANNON => Some(Arms::Siege),
+        MASTIFF_LAUNCHER => Some(Arms::Salvo),
         _ => None,
-    }
-}
-
-const fn frame(arms: Arms) -> Frame {
-    match arms {
-        Arms::Roof | Arms::Rack => Frame::Panther,
-        Arms::Autocannon | Arms::Cannon | Arms::Launcher => Frame::Meerkat,
-        Arms::Machine => Frame::Mastiff,
     }
 }
 
@@ -78,14 +76,14 @@ impl Run {
     /// back toward its caller.
     pub(crate) fn level_ground(&self, arms: Arms, far: f64) -> Option<[f64; 2]> {
         let (me, land) = (self.player, self.land.as_ref()?);
-        let [half, ..] = frame(arms).size();
+        let [half, ..] = arms.frame().size();
         // Those on their way down, the armies' too, and those another commander threw sooner: the first keeps its
         // place, and whoever comes after looks for room beside it.
         let mine = self.support.flight;
         let others = self.squad.iter().flat_map(|squad| squad.commanders()).filter_map(|own| own.support.flight);
         let sooner = others.filter(|other| mine.is_none_or(|mine| other.age > mine.age));
         let hull =
-            |other: &Flight| Some(Vehicle::new(0, frame(motor(other.slot)?), None, [other.x, 0., other.z], other.yaw));
+            |other: &Flight| Some(Vehicle::new(0, motor(other.slot)?.frame(), None, [other.x, 0., other.z], other.yaw));
         let thrown = sooner.filter_map(|other| hull(&other));
         let mut coming: Vec<Vehicle> = self.works.falls.iter().map(Fall::hull).chain(thrown).collect();
         if let Some(Operation::Conquest(fight)) = self.operation.as_deref() {
@@ -96,7 +94,7 @@ impl Run {
             let (x, z) = (me.x + distance * libm::sin(me.yaw), me.z - distance * libm::cos(me.yaw));
             let near = (land.height(x, z) - me.motion.height).abs() < LEVEL && land.free(x, z, half);
             if near && land.ceiling(x, z, half, land.height(x, z)) == f64::INFINITY {
-                let mut car = Vehicle::new(0, frame(arms), None, [x, land.height(x, z), z], me.yaw);
+                let mut car = Vehicle::new(0, arms.frame(), None, [x, land.height(x, z), z], me.yaw);
                 car.roam = Some(Roam::new(arms, self.seat));
                 let ground = Ground::about(self, &car);
                 // As it comes down, and once at rest: a hull settles up onto a low wall it came down across.
@@ -126,6 +124,9 @@ impl Run {
             Arms::Launcher => "Meerkat Launcher coming down",
             Arms::Rack => "Panther Supply coming down",
             Arms::Machine => "Mastiff coming down",
+            Arms::Repeater => "Mastiff Autocannon coming down",
+            Arms::Siege => "Mastiff Siege Gun coming down",
+            Arms::Salvo => "Mastiff Grenadier coming down",
         };
         self.advise(words);
     }
@@ -167,7 +168,14 @@ impl Run {
                 })
             };
             if !aboard(true) {
-                self.roams(car.id, PARKED, false, dt);
+                if self.drive_escort(&car, dt) {
+                    // A solo pilot has already cycled the gun. The Panther still has a separate seat.
+                    if car.frame != Frame::Panther {
+                        continue;
+                    }
+                } else {
+                    self.roams(car.id, PARKED, false, dt);
+                }
             }
             if !aboard(false)
                 && let Some(car) = self.car(car.id)
@@ -180,7 +188,7 @@ impl Run {
     fn lands(&mut self, fall: &Fall) {
         let [x, y, z] = fall.at;
         self.n += 1;
-        let mut car = Vehicle::new(self.n, frame(fall.arms), None, fall.at, fall.yaw);
+        let mut car = Vehicle::new(self.n, fall.arms.frame(), None, fall.at, fall.yaw);
         let mut roam = Roam::new(fall.arms, fall.by);
         roam.rank = fall.rank;
         roam.sits(SITS);
@@ -228,7 +236,7 @@ impl Run {
         out.open("falls", "[");
         for fall in &self.works.falls {
             out.open("", "{");
-            out.text("frame", frame(fall.arms).name());
+            out.text("frame", fall.arms.frame().name());
             out.text("arms", fall.arms.name());
             if fall.arms == Arms::Rack {
                 let all = f64::from(fall.arms.stock(fall.rank));

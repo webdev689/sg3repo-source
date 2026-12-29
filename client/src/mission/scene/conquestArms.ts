@@ -19,7 +19,7 @@ import { perimeter } from './conquestFire.ts';
 import { sparks } from './repairSparks.ts';
 import { ahead, normal, ribbon } from './ribbon.ts';
 
-type Bed = Pick<VehicleState, 'id' | 'x' | 'y' | 'z' | 'yaw' | 'pitch' | 'roll'>;
+type Bed = Pick<VehicleState, 'id' | 'x' | 'y' | 'z' | 'yaw' | 'pitch' | 'roll' | 'roam' | 'arms'>;
 
 const colour = (a: FieldAsset) => shining(parseInt(sideInk[a.side].slice(1), 16));
 
@@ -224,7 +224,11 @@ export function combinedArms(
       if (see(at, 4)) cover(g, a);
     } else if (kind === 'transport' || kind === 'convoy') {
       const bed = cars?.find(({ id }) => id === a.id);
-      if (bed && see(at, 6)) cargo(g, a, bed, t, steady);
+      if (!bed || g.cam.gunner === bed.id || !see(at, 6)) continue;
+      // Physical supply crates already count down as the freight is used.
+      if (kind === 'convoy' && (bed.roam?.arms ?? bed.arms) === 'rack') {
+        if (action === 4) g.glow(x, y + 2.1, z, 1.23, sideInk[a.side], steady ? 0.55 : 0.8 + 0.24 * sin(t * 5));
+      } else cargo(g, a, bed, t, steady);
     } else if (kind === 'smoke') {
       if (!see(at, 27, 380)) continue;
       column(g, at, t, max(4, 21 * cl(a.eta / 4)), steady);

@@ -1,6 +1,5 @@
-//! A running fight on a road, from the turret of a vehicle someone else drives. The player looks, and the gun follows
-//! the look; the camera hangs behind the turret, so nobody sees inside. The mission's script says which vehicles give
-//! chase and when it ends. `raider.rs` drives and fights those that do.
+//! A running fight on a road through the Panther's roof sight. Its calibrated ray determines aim, damage
+//! falloff and the pursuers’ reactions. The page moves the eye along that ray to the roof.
 
 pub(crate) mod raider;
 
@@ -101,7 +100,7 @@ impl Pursuit {
         self.road.write(out);
         out.whole("ride", self.ride);
         out.number("pace", self.pace);
-        self.sights.write(out);
+        self.sights.write_chase(out);
         out.open("raiders", "[");
         for raider in &self.raiders {
             raider.write(out);

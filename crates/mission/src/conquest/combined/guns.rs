@@ -2,6 +2,7 @@
 //! a direct shot are checked again at release. The indirect gun instead commits to the reported spot.
 use super::*;
 use crate::rank::Class;
+use crate::vehicle::arms::Arms;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Weapon {
@@ -114,7 +115,7 @@ impl Conquest {
                     .vehicles
                     .iter()
                     .filter(|car| {
-                        car.frame == Frame::Panther
+                        car.fitted() == Arms::Roof
                             && range(car) <= 135.
                             && self.available_gun(run, side, car)
                             && land.sees(&run.damage, car.muzzle(), to)
@@ -183,7 +184,7 @@ impl Conquest {
                 let car = run
                     .vehicles
                     .iter()
-                    .find(|car| car.frame == Frame::Meerkat && self.available_gun(run, side, car))?;
+                    .find(|car| car.fitted() == Arms::Cannon && self.available_gun(run, side, car))?;
                 if self.theater.event == 5 || self.incoming_hull(side, car).is_some() {
                     return None;
                 }

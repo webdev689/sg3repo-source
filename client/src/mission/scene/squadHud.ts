@@ -1,3 +1,4 @@
+import { aboveHull } from '../../rules/vehicles.ts';
 // What the player is told of their squad on a mission: who is with them and how each is, the four orders behind the
 // Squad tab, who needs them and where, what use does for whoever lies in reach, and what a fallen player waits for.
 // It keeps to the left edge under the player's own plate, as the vessel's calls keep to the right. The words are
@@ -213,11 +214,20 @@ export function drawSquad(signal: Signal, run: Run, mode: InputMode, open: boole
   ctx.restore();
 }
 
+type Seats = Pick<Run, 'squad' | 'ride' | 'conquest' | 'front'>;
+type Occupant = Pick<Mate, 'slot' | 'aboard'>;
+
+/** Army gunners can be assigned directly, without a called-vehicle seat. */
+function vehicleOf(run: Seats, { slot, aboard }: Occupant) {
+  return aboard ?? (run.conquest?.armour?.crews ?? run.front?.crews)?.find(({ pad }) => pad === slot)?.id;
+}
+
 /** How far above their head a soldier's name stands, for those who share a vehicle; none for those in the player's. */
-export function nameRow({ squad, ride }: Pick<Run, 'squad' | 'ride'>, { slot, aboard }: Pick<Mate, 'slot' | 'aboard'>) {
+export function nameRow(run: Seats, mate: Occupant) {
+  const aboard = vehicleOf(run, mate);
   if (aboard === undefined) return 0;
-  if (aboard === ride?.id) return null;
-  return 11 * squad!.mates.filter((mate) => mate.aboard === aboard && mate.slot < slot).length;
+  if (aboard === run.ride?.id) return null;
+  return 11 * run.squad!.mates.filter((other) => other.slot < mate.slot && vehicleOf(run, other) === aboard).length;
 }
 
 /** Each of them named over their head, and whoever is down marked wherever the player looks. */
@@ -232,13 +242,21 @@ export function drawMates(run: Run, mark: (x: number, y: number, z: number, colo
       land = relief(p.x, p.z, feet),
       ground = Math.max(land, feet ?? land);
     if (fall?.by === null) mark(p.x, ground + 0.9, p.z, C.warn);
-    const { x, y: head, depth } = g.project(p.x, ground + (fall ? 1.25 : 2.06), p.z);
+    const id = vehicleOf(run, mate);
+    const car = id === undefined ? undefined : run.vehicles?.find((car) => car.id === id);
+    const {
+      x,
+      y: head,
+      depth,
+    } = car ? g.project(car.x, aboveHull(car), car.z) : g.project(p.x, ground + (fall ? 1.25 : 2.06), p.z);
     if (depth <= 0.4 || x < edge.l || x > 768 + edge.r || head < edge.t - 90 || head > 432 + edge.b) continue;
     // Clear of the compass and the clock under it, however near they stand.
-    const y = Math.max(head - above, edge.t + (Math.abs(x - 384 - edge.x) < 130 ? 84 : 12));
+    const stack = car ? 11 * (squad.mates.filter((other) => vehicleOf(run, other) === id).length - 1) : 0;
+    const y = Math.max(head - (car ? 14 : 0), edge.t + (Math.abs(x - 384 - edge.x) < 130 ? 84 : 12) + stack) - above;
     ctx.save();
     const room = Math.min(x - edge.l, 768 + edge.r - x, head - edge.t + 90, 432 + edge.b - head);
-    ctx.globalAlpha *= fieldMotion.marker('mate-' + slot, true, room) * clamp(1.25 - near(p.x, p.z) / 90, 0.45, 1);
+    ctx.globalAlpha *=
+      fieldMotion.marker('mate-' + slot, true, room) * clamp(1.25 - near(car?.x ?? p.x, car?.z ?? p.z) / 90, 0.45, 1);
     ctx.font = '9px Space, sans-serif';
     [ctx.textAlign, ctx.textBaseline] = ['center', 'alphabetic'];
     [ctx.lineJoin, ctx.lineWidth, ctx.strokeStyle, ctx.fillStyle] = [

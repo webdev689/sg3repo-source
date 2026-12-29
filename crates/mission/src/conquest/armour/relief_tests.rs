@@ -342,3 +342,46 @@ fn a_section_at_the_foot_of_a_hill_steps_clear_of_what_comes_down_it() {
         }
     }
 }
+
+#[test]
+fn the_survey_issues_real_variant_guns_and_the_gunner_respects_their_blast() {
+    for (serial, arms) in
+        [(1, Arms::Autocannon), (2, Arms::Launcher), (1, Arms::Repeater), (2, Arms::Siege), (3, Arms::Salvo)]
+    {
+        let mut run = scene(&[]);
+        let mut pool = MotorPool::default().issued(serial);
+        let id = pool.deploy(&mut run, arms.frame(), Gun::Jovian, ORIGIN, GATE, false).expect("apron");
+        let target = run.spawn(Kind::Husk, 0., -27., 0.);
+        let own = car(&run, id);
+        assert_eq!(own.arms(), Some(arms));
+        assert_eq!(own.rounds(), [arms.stock(1); 2]);
+        if arms.splash() > 0. {
+            stand(&mut run, [3., -27.]);
+            assert_eq!(sightline(&run, &own, target, false), None);
+            stand(&mut run, [-60., 60.]);
+        }
+        for _ in 0..600 {
+            step(&mut run, &mut pool, ORIGIN, false);
+            if run.host[target].hp <= 0. {
+                break;
+            }
+        }
+        assert!(car(&run, id).rounds()[0] < arms.stock(1), "{arms:?} never fired");
+        assert!(run.host[target].hp <= 0., "{arms:?} missed");
+    }
+}
+
+#[test]
+fn a_recovered_supply_panther_cannot_fire_its_cargo() {
+    let mut run = scene(&[]);
+    let mut pool = MotorPool::default().issued(1);
+    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, ORIGIN, GATE, true).expect("apron");
+    assert!(pool.restart(&mut run, id));
+    assert_eq!(car(&run, id).arms(), Some(Arms::Rack));
+    run.spawn(Kind::Husk, 0., -27., 0.);
+    for _ in 0..300 {
+        step(&mut run, &mut pool, ORIGIN, false);
+        assert_ne!(pool.teams[0].crew.duty, Duty::Warn);
+    }
+    assert_eq!(car(&run, id).rounds(), [8, 8]);
+}

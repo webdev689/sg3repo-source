@@ -96,3 +96,24 @@ fn a_crew_thrown_out_with_every_door_shut_stays_under_the_bridge_it_was_under() 
     assert!(run.safe_exit(&it, Chair::Gun).is_none(), "every door is shut");
     assert_eq!(run.step_out(&it, Chair::Gun)[1], 0., "they are put up on the bridge");
 }
+
+#[test]
+fn a_gun_sight_stays_on_its_own_floor_and_zoom_only_changes_the_lens() {
+    use crate::vehicle::turret::Sights;
+    let deck = (8, [0., 2.6, 0.], [14., 0.7, 30.], 0.);
+    let mut run = flat(&[deck]);
+    for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
+        let mut sights = Sights::new(frame);
+        for level in [0., 3.3] {
+            let it = Vehicle::new(1, frame, None, [0., level, 0.], 0.);
+            for (yaw, pitch, close) in [(0., -0.05, 0.), (1.4, 0.42, 0.5), (-2.5, -0.3, 1.)] {
+                (run.player.yaw, run.player.pitch, run.aim) = (yaw, pitch, close);
+                let [eye, way] = sights.line(&run, &it);
+                assert_eq!([eye[0], eye[2]], [it.x, it.z]);
+                let high = if level == 0. { 2.6 - 0.22 } else { level + frame.optic() };
+                assert!((eye[1] - high).abs() < 1e-5, "{frame:?} on {level}: {eye:?}");
+                assert_eq!(way, crate::vehicle::turret::way(yaw, pitch));
+            }
+        }
+    }
+}

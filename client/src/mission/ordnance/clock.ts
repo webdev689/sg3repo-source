@@ -1,7 +1,9 @@
 // When each call does what it does, on the clock of its throw. The picture, the readout and the sound all read it here;
 // the rules say the same (`crates/mission/src/ordnance`).
+import { mastiffs } from '../../../../shared/crew/hangar.ts';
 import { GUN_RUN } from '../../platform/strikeSounds.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
+import type { MastiffArms } from '../../rules/vehicles.ts';
 import type { V } from './kit.ts';
 
 /** The hand lets go, the beacon locks, and what the intro calls down arrives. */
@@ -9,8 +11,10 @@ export const callClock = { release: 0.66, land: 1.39, impact: 2.39 } as const;
 /** The pieces' places in the rules' own list (`ordnance.rs`). */
 export const PIECE = {
   ...{ artillery: 5, strafe: 6, beam: 7, barrage: 8, walking: 9, railcannon: 10 },
-  ...{ flamethrower: 11, lobber: 12, pack: 13, mastiff: 19 },
+  ...{ flamethrower: 11, lobber: 12, pack: 13 },
+  ...{ mastiff: 19, mastiffAuto: 20, mastiffCannon: 21, mastiffLauncher: 22 },
 } as const;
+export const mastiffArmFor = (slot: number): MastiffArms | undefined => mastiffs[slot - PIECE.mastiff]?.arms;
 /** Whether the strikes' own picture shows this piece, in place of the intro's marks on the ground. */
 export const strikes = (slot: number): boolean => slot >= PIECE.artillery && slot <= PIECE.railcannon;
 
