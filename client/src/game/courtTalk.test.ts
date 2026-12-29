@@ -26,18 +26,18 @@ const actor = (id: string): Person => ({
   outfit: 0,
   track: [],
 });
-function city(): City {
-  const stage = process.env.STARGRIM_REFERENCE;
-  if (stage) {
-    const bytes = gunzipSync(readFileSync(join(stage, ART['raum/scene'][0])));
-    const length = bytes.readUInt32LE();
-    const scene = JSON.parse(bytes.toString('utf8', 4, 4 + length)) as City;
-    const start = 4 + 4 * Math.ceil(length / 4);
-    const mesh = new Float32Array(bytes.buffer, bytes.byteOffset + start, (bytes.byteLength - start) / 4);
-    expandCourt(scene, mesh, () => [0, 0, 1, 1]);
-    scene.people = scene.people.map(courtResident);
-    return scene;
-  }
+function stagedCity(stage: string): City {
+  const bytes = gunzipSync(readFileSync(join(stage, ART['raum/scene'][0])));
+  const length = bytes.readUInt32LE();
+  const scene = JSON.parse(bytes.toString('utf8', 4, 4 + length)) as City;
+  const start = 4 + 4 * Math.ceil(length / 4);
+  const mesh = new Float32Array(bytes.buffer, bytes.byteOffset + start, (bytes.byteLength - start) / 4);
+  expandCourt(scene, mesh, () => [0, 0, 1, 1]);
+  scene.people = scene.people.map(courtResident);
+  return scene;
+}
+
+function fixtureCity(): City {
   const street: City = {
     people: [13, 16, 18, 19].map((id) => actor('local-' + id)),
     parts: [{ id: 'North lookout', first: 0, count: 0, min: [0, 0, 0], max: [0, 0, 0], track: [] }],
@@ -70,11 +70,11 @@ function city(): City {
   street.people = street.people.map(courtResident);
   return street;
 }
-const street = city();
-function scene(lead: string, reply: string, reports?: CourtReports) {
-  const [a, b] = [lead, reply].map((id) => street.people.find((person) => person.id === id));
+const street = fixtureCity();
+function scene(lead: string, reply: string, reports?: CourtReports, district = street) {
+  const [a, b] = [lead, reply].map((id) => district.people.find((person) => person.id === id));
   assert.ok(a && b);
-  const crowd = new CourtCrowd({ ...street, people: [a, b] });
+  const crowd = new CourtCrowd({ ...district, people: [a, b] });
   const start = a.track.findIndex((row) => row[3] === 'talk' && row[4] === 0);
   const response = b.track.findIndex((row) => row[3] === 'talk' && row[4] === 0);
   assert.ok(start >= 0 && response >= 0);
@@ -103,7 +103,7 @@ function scene(lead: string, reply: string, reports?: CourtReports) {
   };
 }
 
-test('all nine authored meetings use the shared crowd clock, both voice seeds and a fresh topic each round', () => {
+function meetings(district: City) {
   for (const [lead, reply] of [
     ['local-13', 'local-16'],
     ['local-18', 'local-19'],
@@ -112,7 +112,7 @@ test('all nine authored meetings use the shared crowd clock, both voice seeds an
     ['square-observer', 'square-signal'],
     ...Array.from({ length: 4 }, (_entry, i) => ['detail-' + i + '-runner', 'detail-' + i + '-officer']),
   ]) {
-    const { start, response, period, sample, lines, a, b, speech } = scene(lead!, reply!);
+    const { start, response, period, sample, lines, a, b, speech } = scene(lead!, reply!, undefined, district);
     assert.ok(!canAddress(a) && !canAddress(b));
     for (let i = 0; i < 4; i++) {
       const opening = start + i * period;
@@ -137,7 +137,13 @@ test('all nine authored meetings use the shared crowd clock, both voice seeds an
     assert.equal(new Set(lines().map((line) => line.take)).size, 8);
     for (const line of lines()) assert.doesNotMatch(line.text, /errand|desk greeting/i);
   }
-});
+}
+
+test('all nine meetings use the shared clock, both voice seeds and a fresh topic each round', () => meetings(street));
+const stage = process.env.STARGRIM_REFERENCE;
+if (stage) {
+  test('all nine meetings follow the staged Sol Court tracks', () => meetings(stagedCity(stage)));
+} else test('all nine meetings follow the staged Sol Court tracks', { skip: 'needs STARGRIM_REFERENCE' });
 
 test('a missed, late, interrupted or distant opening never leaves a reply in the street', () => {
   for (const reason of ['missed', 'late', 'desk', 'left', 'menu']) {
