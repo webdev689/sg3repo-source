@@ -1,8 +1,8 @@
 // The shots of the Axis's film, on the ground axisStage.ts lays, and how its blows shake them.
 import type { Camera } from '../render/g.ts';
-import { MARK, STRIKE } from './axisClock.ts';
+import { HEARD, MARK, STRIKE } from './axisClock.ts';
 import type { Ground } from './axisStage.ts';
-import { sin } from './shared.ts';
+import { ease, sin } from './shared.ts';
 import { shoot, type Shot } from './shots.ts';
 
 /** Across the road, on past the ring, and up over the ground there. */
@@ -197,7 +197,11 @@ const shots: readonly Shot<Spot>[] = [
 export function shotAt(ground: Ground, u: number, steady: boolean): Camera {
   const c = shoot(shots, u, steady, (spot) => ground.at(...spot));
   const jolt = (at: number, long: number) => (u < at || steady ? 0 : Math.exp((at - u) / long));
-  const shake = 0.05 * jolt(MARK.strikes, 1.5) + (u < 36 ? 0.03 * jolt(33.2, 9) : 0) + 0.012 * jolt(MARK.shows, 5);
+  // The lens stays still through the gap after the flash. First the report, then the ground under us.
+  const shake =
+    0.035 * jolt(HEARD, 0.65) +
+    0.056 * jolt(MARK.struck, 0.32) +
+    0.012 * jolt(MARK.shows, 3) * (1 - ease(u - MARK.strikes + 1));
   return {
     ...c,
     y: c.y + 0.6 * shake * sin(u * 71),

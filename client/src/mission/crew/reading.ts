@@ -6,7 +6,8 @@ import { introDelivery, introInterference, stageOf } from '../../platform/introS
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import type { BlurbLine, VoiceMood } from '../../platform/messages.ts';
 
-type Scene = Pick<MissionState, 'step' | 'profile' | 'expedition' | 'rescue'>;
+type Scene = Pick<MissionState, 'step' | 'profile' | 'expedition' | 'rescue'> &
+  Partial<Pick<MissionState, 'age' | 't'>>;
 const team = ['Iles', 'Okafor', 'Reyes'];
 const recruits = ['Kovac', 'Adair', 'Moss'];
 
@@ -80,8 +81,9 @@ function perform(run: Scene, caption: Performed): BlurbLine | null {
   const { text, script, born, end, voice } = caption;
   const actor = speaker === 'You' || script ? fieldIdentity(run.profile) : null;
   const identity = voice?.identity ?? (speaker === 'You' && actor?.soldier ? 'soldier/' + actor.soldier.seed : speaker);
-  // The dying link on descent, and the expedition's failing bus. A bypass fades the latter out.
-  const interference = introInterference(run.step, speaker) ?? 0.55 * (run.expedition?.returnLine?.strength ?? 0);
+  const onset = (run.age ?? born) - ((run.t ?? born) - born);
+  const interference =
+    introInterference(run.step, speaker, onset) ?? 0.55 * (run.expedition?.returnLine?.strength ?? 0);
   return {
     ...part,
     identity,

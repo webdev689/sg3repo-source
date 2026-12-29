@@ -1,26 +1,15 @@
 // The clock of the Axis's film: its marks, how the Panther rolls to a stop, everyone's way to the ring, and what the
 // sky does. The picture (axisStage.ts), the sound (axisSound.ts) and the music all keep to it.
 import { clamp, ease, hypot, min, mix } from './shared.ts';
-
-/** The film's marks, in seconds: the Panther stops, the sky goes dark, the Axis shows and strikes, the ring takes the
- *  player the moment they are on it, and the wave closes over the others. */
-export const MARK = {
-  parks: 4.4,
-  dims: 16.6,
-  shows: 17.8,
-  strikes: 31,
-  takes: 34,
-  struck: 35.4,
-  ends: 56,
-} as const;
+import { AXIS as MARK } from '../../platform/introStage.ts';
+export { AXIS as MARK, HEARD, STRIKE } from '../../platform/introStage.ts';
 
 /** From when to when the change climbs each of the three, and when they first stir after it. */
 export const CHANGE = { Adair: [39.6, 42.5], Kovac: [43.2, 46.1], Moss: [44.1, 46.6] } as const;
 export const WAKES = 47.5;
 
-/** Metres from the parked Panther on to the ring, and from the ring on to where the Axis strikes. */
+/** Metres from the parked Panther to the ring. */
 export const SHORT = 30;
-export const STRIKE = 290;
 /** Metres a second the wave crosses the land, and how far round the ring it leaves alone. */
 export const PACE = 70;
 export const SPARED = 4.7;

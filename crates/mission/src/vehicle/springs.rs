@@ -8,6 +8,23 @@ use super::{Frame, MEERKAT_SCALE, Vehicle};
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, mix};
 
+/// The same tyre contacts work on the pursuit road and the free drive's stack of solids.
+pub(super) trait Surface {
+    fn floor(&self, x: f64, z: f64, top: f64) -> f64;
+}
+
+impl Surface for Ground<'_> {
+    fn floor(&self, x: f64, z: f64, top: f64) -> f64 {
+        self.floor(x, z, top)
+    }
+}
+
+impl Surface for super::road::Road {
+    fn floor(&self, x: f64, z: f64, _top: f64) -> f64 {
+        self.ground(x, z)
+    }
+}
+
 const WEIGHT: f64 = 16.;
 
 /// How a frame is sprung.
@@ -237,7 +254,7 @@ impl Lean {
 
 impl Vehicle {
     /// How high the ground stands under each wheel, felt all round its tread.
-    fn feel_out(&self, set: &Set, was: &Springs, ground: &Ground<'_>) -> [f64; 10] {
+    fn feel_out(&self, set: &Set, was: &Springs, ground: &impl Surface) -> [f64; 10] {
         let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
         let (dip, level) = (libm::sin(self.motion.pitch), libm::cos(self.motion.pitch));
         let (tip, flat) = (libm::sin(self.motion.roll), libm::cos(self.motion.roll));
@@ -272,7 +289,7 @@ impl Vehicle {
     }
 
     /// A step on its springs, with what it felt ahead and to its right: how high it stands, its tilt and its load.
-    pub(super) fn bear(&mut self, was: &Springs, ground: &Ground<'_>, felt: [f64; 2], dt: f64) -> Springs {
+    pub(super) fn bear(&mut self, was: &Springs, ground: &impl Surface, felt: [f64; 2], dt: f64) -> Springs {
         let set = set(self.frame);
         let wheels = 0..set.count();
         let every = set.count() as f64;

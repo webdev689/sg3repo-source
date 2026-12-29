@@ -88,6 +88,8 @@ export interface WheelPose {
   readonly z: number;
   readonly steer: number;
   readonly travel: number;
+  /** A shot through the steering knuckle leaves the axle bare. */
+  readonly lost?: boolean;
   /** How far up into the hull its spring has let it, metres. Without one it stands on the ground under it. */
   readonly lift?: number | undefined;
 }
@@ -125,7 +127,8 @@ export function mountPanther(
   place(g, a.inside?.shell ?? rig.hull, body, base, tint, undefined, wornAs(wear, WORN.panther, WORN.hull));
   a.inside?.fill(body, base);
   for (const [i, [id, u, w]] of hubs.entries()) {
-    const { steer, travel, x: cx, z: cz, lift } = wheel(i);
+    const { steer, travel, x: cx, z: cz, lift, lost } = wheel(i);
+    if (lost) continue;
     const spin = tilt(travel / tyreRadius);
     const sprung = lift !== undefined;
     // A known suspension height and contact bit already settle both the hub and its shadow.

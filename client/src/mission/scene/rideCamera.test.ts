@@ -6,7 +6,7 @@ import type { RideState, RoamState } from '../../rules/vehicles.ts';
 import { basis, project } from '../render/geometry.ts';
 import type { Run } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
-import { rideCamera } from './rideCamera.ts';
+import { rideCamera, roadDrop } from './rideCamera.ts';
 import { gunned, MASTIFF_STRIDE, mountOf } from '../mount.ts';
 import { roadY } from '../vehicles/road.ts';
 import { falling } from '../vehicles/rounds.ts';
@@ -147,4 +147,35 @@ test('what hits a ride shakes the view at a quarter of the full strength, in a c
     // The two waves of the shake reach 0.05 radians together at the full strength.
     assert.ok(most > 0.01 && most <= 0.0125, String(most));
   }
+});
+
+test('the chase camera clears the deck until the last panel comes to rest', () => {
+  const run = riding({});
+  const chase = run.pursuit!;
+  const deck = chase.hazards!.find((h) => h.kind === 'support')!;
+  const eye = { x: deck.x, z: deck.z - 8, y: deck.y + 3 };
+  const end = { x: deck.x, z: deck.z, y: deck.y + 5.9 };
+  const drop = roadDrop(run, eye, end);
+  assert.ok(Math.abs(drop - 1.56) < 1e-6);
+  const falling = { ...chase, hazards: [{ ...deck, broken: run.t }] };
+  const later = (s: number) => roadDrop({ pursuit: falling, t: run.t + s }, eye, end);
+  assert.equal(later(0.55), drop);
+  assert.ok(later(0.86) > 0 && later(0.86) < drop);
+  assert.equal(later(1.2), 0);
+  assert.equal(roadDrop(run, { ...eye, z: deck.z - 26 }, { ...end, z: deck.z - 18 }), 0);
+  assert.equal(roadDrop(run, { ...eye, x: deck.x - 65 }, { ...end, x: deck.x - 65 }), 0);
+});
+
+test('a roof hit moves the glass but leaves the aim ray on the local look', () => {
+  const run = riding({ turn: 0.21, tilt: 0.1 });
+  setFrame({ run, prefs: { shake: 1 }, screen: REF_SCREEN } as unknown as Frame);
+  const hit = rideCamera({ ...run, shake: 1 }, mountOf(run)!, false, () => 0);
+  assert.notEqual(hit.yaw, run.p.yaw);
+  assert.deepEqual(hit.look, [run.p.yaw, run.p.pitch]);
+  const { F } = basis({ ...hit, yaw: run.p.yaw, pitch: run.p.pitch });
+  for (const [i, key] of (['x', 'y', 'z'] as const).entries())
+    assert.ok(Math.abs(hit.focus![i]! - hit[key] - F[i]! * 30) < 1e-6);
+  const zoom = rideCamera({ ...run, shake: 1 }, { ...mountOf(run)!, close: 1 }, false, () => 0);
+  assert.equal(zoom.yaw, run.p.yaw);
+  assert.equal(zoom.pitch, run.p.pitch);
 });

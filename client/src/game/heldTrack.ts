@@ -11,6 +11,7 @@ import { battleBeds } from './battleBeds.ts';
 import { airOf, type AirRun } from './airTrack.ts';
 import { type JobRun, machines } from './jobTrack.ts';
 import { gearBeds, motorLoad } from './motorTrack.ts';
+import { pursuitSounds } from './pursuitTrack.ts';
 import { strikeBeds } from './strikeTrack.ts';
 
 type Run = Pick<MissionState, 't' | 'step' | 'age' | 'dead' | 'paused' | 'p' | 'vehicles' | 'pursuit' | 'tool'> &
@@ -41,7 +42,7 @@ export function motorOf(car: VehicleState, ear: Ear, own: boolean, was?: Vehicle
     pace = Math.min(1.2, Math.abs(car.speed) / 20);
   if (car.frame === 'mastiff') return gearBeds(car, was, dt, near, pan);
   const [idle, flat, ground] = MOTORS[car.frame];
-  // Only the free drive has a loaded suspension. Keep the film and the scripted chase on their own mix.
+  // The chase and free drive both report suspension load. Older recordings have just the motor.
   const { roam } = car;
   const pulling = motorLoad(car);
   const rolling = Math.min(1, pace * 1.2 + 0.5 * car.skid);
@@ -90,17 +91,23 @@ export class HeldTrack {
     const mount = mountOf(run);
     // A mission's air is there whatever becomes of the player.
     const air = airOf(run);
-    const played = stageOf(run.step).play ? (run.vehicles ?? []) : [];
+    const stage = stageOf(run.step);
+    const played = stage.play ? (run.vehicles ?? []) : [];
     const cars = film?.rolling?.(run) ?? played.map((car) => [car, run.p, car.id === mount?.id] as const);
+    const road = stage.mounted && !run.dead && run.pursuit ? pursuitSounds(run, last, this.send) : [];
+    // When the panels shake on the wash, steer the ride's existing rattle through the bend.
+    const panels = road.find((sound) => sound.voice === 'called.rattle');
     const sounds = run.dead
       ? air
       : [
           ...air,
           ...battleBeds(run),
           ...machines(run),
+          ...road,
           ...cars.flatMap(([car, ear, own]) => {
             const was = last?.vehicles?.find(({ id }) => id === car.id);
-            return motorOf(withGear(car, run.conquest), ear, own, was, run.t - (last?.t ?? run.t));
+            const beds = motorOf(withGear(car, run.conquest), ear, own, was, run.t - (last?.t ?? run.t));
+            return panels && own ? beds.filter(({ id }) => id !== panels.id) : beds;
           }),
           ...(film?.held?.(run.age) ?? []),
           ...(run.brought ? strikeBeds(run) : []),
