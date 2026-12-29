@@ -155,7 +155,20 @@ impl Route<'_> {
                         continue;
                     }
                     seen.insert(key, cost);
-                    let rank = cost + (self.remaining(step.pose.at) * 165.) as u32;
+                    // Near a gate, a short approach broadside can outrank a slightly
+                    // longer one lined up with the lane. Look two legs along the nose
+                    // to break that bias. This only orders the search: each actual
+                    // arc must still pass the swept clearance check above.
+                    let remaining = self.remaining(step.pose.at);
+                    let alignment = if gear > 0. && remaining > 0. {
+                        let nose = step.pose.along(2. * STEP, 0.);
+                        let change = clamp(self.remaining(nose.at) - remaining, -8., 8.);
+                        let obstruction = if lane.clear(nose, SPACE) { 0. } else { STEP };
+                        0.5 * change + obstruction
+                    } else {
+                        0.
+                    };
+                    let rank = cost + (max(0., remaining + alignment) * 165.) as u32;
                     open.push(Reverse((rank, nodes.len())));
                     nodes.push(step);
                 }
