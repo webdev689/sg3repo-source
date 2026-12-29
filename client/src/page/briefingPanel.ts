@@ -17,7 +17,7 @@ import type {
 } from '../platform/briefing.ts';
 import { nextFlight, relayRecord } from '../platform/relayWords.ts';
 import { operations } from '../platform/operationOrders.ts';
-import { battles } from '../platform/battle.ts';
+import { battles, fieldOrder } from '../platform/battle.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { frontPercent } from '../platform/outcome.ts';
 import type { Mark } from './briefingCompany.ts';
@@ -203,7 +203,10 @@ function fieldPanel(map: BriefMap) {
   if (craters) lines.push(many(craters, 'crater'));
   if (supply) lines.push('Reinforcements take longer for ' + side(supply));
   if (orbital) lines.push('Fire support takes longer for ' + side(orbital));
-  const directive = battle.key === 'classic' ? kinds.conquest[2] : battle.order + ' Then extract.';
+  // The surveyed starting flags are fixed even if the campaign moves on before launch.
+  const attacks = map.posts[1]?.holder !== 'ours';
+  const directive =
+    battle.key === 'classic' ? kinds.conquest[2] : fieldOrder(battle, map.level, attacks) + ' Then extract.';
   return (
     `<p><strong>${text(battle.name)}</strong> · ${text(directive)}</p>` +
     (lines.length ? `<p class="brNote">${lines.join(' · ')}</p>` : '')

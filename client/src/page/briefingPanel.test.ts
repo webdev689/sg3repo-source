@@ -394,3 +394,33 @@ test('mission planning takes over the console without a second floating frame', 
   assert.match(briefingStyle, /#briefing \.brFrame:before\{display:none/);
   assert.match(briefingStyle, /#briefing\[data-steady\]/);
 });
+
+test('Conquest briefs both stages, the right beachhead and the legacy practice order', () => {
+  const brief = (variant: number, attacks = true, level = 1) =>
+    ordersPanel(
+      'conquest',
+      level,
+      {
+        ...map,
+        kind: 'conquest',
+        level,
+        variant,
+        jobs: [],
+        camps: [],
+        posts: [...'ABCDE'].map((letter, n) => ({
+          name: 'Camp',
+          letter,
+          x: n * 100,
+          z: 0,
+          holder: n === 0 || (n === 1 && !attacks) ? 'ours' : null,
+        })),
+      },
+      30,
+    );
+  assert.match(brief(1), /8s.*Defend C and D for 20s/);
+  assert.match(brief(2), /B and D for 10s.*open E.*Defend D and E/);
+  assert.match(brief(3), /Take B within 90s.*12s from any of them.*from D or E/);
+  assert.match(brief(3, false), /Take C within 90s.*from D or E/);
+  assert.match(brief(4), /A, B and C for 15s.*from B or D/);
+  assert.match(brief(4, false, 0), /either B or D for 15s/);
+});

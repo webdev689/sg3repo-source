@@ -223,3 +223,130 @@ fn a_dead_witness_and_a_sighting_in_the_ring_cannot_launch_a_scout_order() {
         }
     });
 }
+
+// Keep the regular test roads, troop placement and starting flags. Enable the same roles
+// a current five-post order assigns, without waiting for a whole battle to reach each alarm.
+fn encirclement(fight: &mut Conquest) {
+    fight.theater.enabled = true;
+    fight.theater.variant = 4;
+    fight.theater.assign(None);
+    fight.t = 10.;
+    for post in &mut fight.posts {
+        post.near = [0.; 2];
+    }
+    for section in &mut fight.armies[1].sections {
+        section.patrol = None;
+        section.orders = 1.;
+        section.goal = 4;
+    }
+}
+
+#[test]
+fn a_neutral_objective_under_pressure_calls_both_sections_on_one_order() {
+    change(&mut begun(), |fight, run| {
+        encirclement(fight);
+        let enemy = Side::Theirs;
+        assert_eq!(fight.counterattack(run, enemy), None);
+        let [x, z] = fight.posts[2].at;
+        (run.player.x, run.player.z) = (x, z);
+        let (post, pair) = fight.counterattack(run, enemy).expect("C is being taken");
+        assert_eq!(post, 2);
+        let before = (fight.armies[1].sent, fight.armies[1].strength);
+        fight.armies[1].sections[pair[0]].orders = 0.;
+        fight.command(run, 0.01);
+        for id in pair {
+            let section = &fight.armies[1].sections[id];
+            assert_eq!(section.goal, post);
+            assert_eq!(section.push.map(|push| push.1), Some(fight.t + 8.));
+        }
+        assert_eq!(fight.armies[1].sections[pair[1]].orders, 0.99);
+        assert_eq!((fight.armies[1].sent, fight.armies[1].strength), before);
+        fight.theater.event = 2;
+        fight.theater.target = 2;
+        assert_eq!(fight.counterattack(run, enemy), None, "no orders into Fleetfall");
+    });
+}
+
+#[test]
+fn a_counteroffensive_turns_back_to_save_the_last_garrison() {
+    change(&mut begun(), |fight, run| {
+        encirclement(fight);
+        let enemy = Side::Theirs;
+        fight.theater.counter = true;
+        for post in &mut fight.posts[..4] {
+            *post = Post::new(post.at, Some(Side::Ours));
+        }
+        assert_eq!(fight.counterattack(run, enemy).unwrap().0, 3);
+        assert_eq!(fight.relief_goal(run, enemy, 0), 3);
+        fight.posts[3] = Post::new(fight.posts[3].at, Some(enemy));
+        assert_eq!(fight.priority_post(run, enemy), None, "the counterattack recovered D");
+        fight.posts[3] = Post::new(fight.posts[3].at, Some(Side::Ours));
+        for section in &mut fight.armies[1].sections {
+            section.goal = 3;
+        }
+        fight.posts[4].tend([2., 0.], fight.t, 1.);
+        assert_eq!(fight.counterattack(run, enemy).unwrap().0, 4);
+        assert_eq!(fight.relief_goal(run, enemy, 0), 4);
+        fight.posts[4] = Post::new(fight.posts[4].at, Some(Side::Ours));
+        assert_eq!(fight.counterattack(run, enemy).unwrap().0, 3);
+        fight.theater.counter = false;
+        assert!(fight.counterattack(run, enemy).is_some(), "a sweep can still be broken");
+        fight.won = Some(fight.t);
+        assert!(fight.counterattack(run, enemy).is_none());
+    });
+}
+
+#[test]
+fn earlier_pairs_and_wave_intervals_are_for_current_enemy_orders_only() {
+    change(&mut begun(), |fight, run| {
+        let enemy = Side::Theirs;
+        fight.t = 30.;
+        assert!(fight.counterattack(run, enemy).is_none());
+        assert_eq!(fight.wave_gap(enemy, true, true), 9.);
+        encirclement(fight);
+        for (level, start, normal, depleted, fallback) in [
+            (0, 55., 9., 9., 9. * 1.7),
+            (1, 26., 7.5, 5.5, 10.5),
+            (2, 20., 6.5, 4.5, 9.),
+            (3, 20., 6.5, 4.5, 9.),
+            (4, 20., 6.5, 4.5, 9.),
+        ] {
+            fight.level = level;
+            fight.t = start - 0.1;
+            assert!(fight.counterattack(run, enemy).is_none());
+            fight.t = start;
+            assert!(fight.counterattack(run, enemy).is_some());
+            assert_eq!(fight.wave_gap(enemy, true, false), normal);
+            assert_eq!(fight.wave_gap(enemy, true, true), depleted);
+            assert_eq!(fight.wave_gap(enemy, false, true), fallback);
+        }
+        fight.level = 1;
+        assert!(fight.counterattack(run, Side::Ours).is_none());
+        assert_eq!(fight.wave_gap(Side::Ours, true, true), 9.);
+        assert_eq!(fight.wave_gap(Side::Ours, false, true), 9. * 1.7);
+    });
+}
+
+#[test]
+fn normal_relief_needs_two_active_soldiers_near_the_target_and_a_safe_approach() {
+    change(&mut begun(), |fight, run| {
+        encirclement(fight);
+        let (enemy, home, point) = (Side::Theirs, fight.posts[4].at, fight.posts[2].at);
+        fight.t = 70.;
+        for soldier in &mut run.host[..2] {
+            (soldier.x, soldier.z) = (point[0] + 41., point[1]);
+        }
+        assert!(fight.approach(run, enemy, home, point, false).is_none());
+        run.host[0].x -= 3.;
+        assert!(fight.approach(run, enemy, home, point, false).is_none());
+        run.host[1].x -= 3.;
+        assert!(fight.approach(run, enemy, home, point, true).is_none());
+        let at = (0..10).find_map(|_| fight.approach(run, enemy, home, point, false)).expect("a supported approach");
+        assert!((56. ..=80.).contains(&apart(at, point)));
+        assert!(fight.posts.iter().all(|post| apart(at, post.at) > 38.));
+        (run.player.x, run.player.z) = (at[0] + 61., at[1]);
+        assert!(!fight.clear_relief(run, enemy, at));
+        fight.level = 0;
+        assert!(fight.approach(run, enemy, home, point, false).is_none());
+    });
+}
