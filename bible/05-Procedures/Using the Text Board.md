@@ -55,5 +55,6 @@ from a local merge with its branch, which stays unpushed, and take their edits i
 5. Once it is in, build the page again, republish it, and delete the edits it took in, each at the version listed, so
    one the owner has changed since stays.
 
-Where an edit breaks a law on text, the checks refuse it: ask the owner, and never reword it. Notes are the owner's
-words to Claude: they stay out of the repository, which is public.
+Where an edit breaks a law on text, the checks refuse it: ask the owner, and never reword it. A line the owner keeps
+all the same goes in `KEPT` in `tools/words/textLaws.ts`. Notes are the owner's words to Claude: they stay out of the
+repository, which is public.
