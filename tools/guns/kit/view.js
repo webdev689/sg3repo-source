@@ -40,8 +40,10 @@ function stand({ turn, shift = [0, 0, 0], about = [0, 0, 0] } = {}) {
     q = R.map((r) => r[0] * about[0] + r[1] * about[1] + r[2] * about[2]);
   return { R, T: T.map((v, i) => v + shift[i] + about[i] - q[i]) };
 }
-const seen = ({ R, T }, [x, y, z]) => {
+// Sampling more densely changes the projected pixel coordinates, never the lens angle or pose.
+const raster = (scale = 1) => ({ F: F * scale, CX: CX * scale, CY: CY * scale, scale });
+const seen = ({ R, T }, [x, y, z], scale = 1) => {
   const q = R.map((r, i) => r[0] * x + r[1] * y + r[2] * z + T[i]);
-  return [CX + (F * q[0]) / q[2], CY - (F * q[1]) / q[2], q[2]];
+  return [(CX + (F * q[0]) / q[2]) * scale, (CY - (F * q[1]) / q[2]) * scale, q[2]];
 };
-if (typeof module !== 'undefined') module.exports = { T, F, CX, CY, mul, turned, stand, seen };
+if (typeof module !== 'undefined') module.exports = { T, F, CX, CY, mul, turned, stand, seen, raster };

@@ -76,7 +76,6 @@ import { deckCards } from './vesselHud.ts';
 import { holderOf, WalkingKeys } from './walkingKeys.ts';
 import { warmUp } from './warmUp.ts';
 import { Warp } from './warp.ts';
-
 export { preload } from './bootParts.ts';
 
 /** The longest frame the reference steps whole, seconds: a longer one is let go. */
@@ -541,6 +540,7 @@ export async function runGame(
             touchMode: shell.touchMode,
             padMode: shell.padMode,
             rearView: looksBehind(shell),
+            vehicleThirdPerson: shell.vehicleThirdPerson,
             touches: shell.touches,
             saved,
             frozen: false,

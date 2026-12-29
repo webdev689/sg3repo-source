@@ -1,3 +1,5 @@
+import { letters } from './postMark.ts';
+
 // The index travels in Conquest orders. Keep in step with conquest/theater.rs.
 export const battles = [
   { key: 'classic', name: 'Conquest', order: 'Drain enemy reserves or hold all five posts for 20s.' },
@@ -12,6 +14,27 @@ export const battles = [
     order: 'Drive off the Lattice. They attack both armies and block captures.',
   },
 ] as const;
+
+/** The attacking side lands at A. The defenders already own B and must take C. */
+export const beachheadPost = (attacks: boolean) => (attacks ? 1 : 2);
+
+export function fieldOrder(battle: (typeof battles)[number], level: number, attacks: boolean): string {
+  if (!level) return battle.order;
+  switch (battle.key) {
+    case 'breakthrough':
+      return 'Secure B, C, then D in order. Keep a squad member at each for 8s. Defend C and D for 20s from either post.';
+    case 'siege':
+      return 'Hold B and D for 10s with a squad member at either post to open E. Defend D and E for 20s from E.';
+    case 'invasion':
+      return `Take ${letters[beachheadPost(attacks)]} within 90s to save the landing wave. Hold B, C and D for 12s from any of them. Defend C, D and E for 20s from D or E.`;
+    case 'encirclement':
+      return 'Hold A, B and C for 15s with a squad member at C. Add D and defend all four for 20s from B or D.';
+    case 'classic':
+    case 'total-war':
+    case 'three-way':
+      return battle.order;
+  }
+}
 
 /** A stable draw from the same mission seed used by the room, preview and solo page. */
 export function battleVariant(seed: number, level: number): number {

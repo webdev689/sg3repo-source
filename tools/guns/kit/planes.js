@@ -1,8 +1,10 @@
 // A gun of flat plates close before the eye: each plate takes one tone, that of its middle, and keeps only its real
 // shadows; where two meet runs one whole line, a worn one on an outer corner and a dark one in an inner corner. Round
 // things stay as kit/form.js lights them, less their glare.
-const F = 134,
-  far = (t, i) => [(((i % t.W) + 0.5 - 96) / F) * t.Z[i], ((53.5 - ((i / t.W) | 0)) / F) * t.Z[i], t.Z[i]],
+const far = (t, i) => {
+    const { CX, CY, F } = t.camera;
+    return [(((i % t.W) + 0.5 - CX) / F) * t.Z[i], ((CY - 0.5 - ((i / t.W) | 0)) / F) * t.Z[i], t.Z[i]];
+  },
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   L = [-0.507, 0.75, -0.426],
   SIDES = [

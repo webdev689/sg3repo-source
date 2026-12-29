@@ -2,7 +2,7 @@
 // at goes, and the way out once the field is won.
 import { fieldMotion } from '../hudMotion.ts';
 import { battles, phases } from '../../platform/battle.ts';
-import { duty, fleetImpact, locked, objective, postAdvice, signal, transmission } from './battleOrders.ts';
+import { duty, fleetImpact, locked, objective, postAdvice, rallyHint, signal, transmission } from './battleOrders.ts';
 import { RELAY_POST } from '../../../../shared/rooms/rally.ts';
 import { type FleetTask, MARKS } from '../../../../shared/war/fleet.ts';
 import { exposed } from '../ordnance/observer.ts';
@@ -117,12 +117,17 @@ export function postLine(
       name = theater ? `${letters[at]} · ${duty(run.conquest, at)}` : `post ${letters[at]}`,
       trend = trendOf(run, post),
       whole = Math.abs(post.hold) >= 1;
-    if (theater && theater.blocked & (1 << at))
+    if (theater && (theater.blocked & (1 << at) || (theater.required && locked(run.conquest, at))))
       return {
         label: `${letters[at]} blocked · ` + (locked(run.conquest, at) ? objective(run.conquest) : 'Clear the Lattice'),
         tone: gold,
       };
-    if (theater?.held && post.holder === 'ours') return { label: objective(run.conquest), tone: sideInk.ours };
+    if (theater?.required && post.holder === 'ours' && whole && !ours.sweep) {
+      if (post.near[1]) return { label: `Clear post ${letters[at]}`, tone: sideInk.theirs };
+      return { label: objective(run.conquest), tone: theater.held ? sideInk.ours : gold };
+    }
+    if (theater?.held && post.holder === 'ours' && !ours.sweep)
+      return { label: objective(run.conquest), tone: sideInk.ours };
     if (whole && post.holder === 'ours' && trend !== 'theirs')
       return ours.sweep > 0
         ? { label: 'Hold every post', sweep: ours.sweep, tone: sideInk.ours }
@@ -212,6 +217,17 @@ function situation({ label, tone, hold, sweep, progress }: Line) {
   }
 }
 
+// Settlement freezes these counters when the transmitter unlocks. Use the same priority
+// as the room if a wipe and a sweep happen on the same tick.
+function victory(fight: InFight['conquest']) {
+  if (fight.armies[1].strength <= 0) return ['ENEMY DEPLETED', 'Enemy reserves exhausted'] as const;
+  if (fight.armies[0].sweep >= 1) return ['CLEAN SWEEP', 'All posts secured'] as const;
+  const battle = fight.theater && battles[fight.theater.variant];
+  return battle
+    ? (['ORDER COMPLETE', battle.name + ' complete'] as const)
+    : (['CONQUEST WON', 'Conquest won'] as const);
+}
+
 /** Under the compass: what both armies have left with the posts between them, and the line for what matters now. */
 export function conquestStrips(run: Sent, tracked = -1) {
   if (!fighting(run) || run.conquest.outcome) return;
@@ -219,7 +235,7 @@ export function conquestStrips(run: Sent, tracked = -1) {
   const task = field?.fleetOrder;
   if (exit.phase !== 'locked') {
     const order = relay(run.conquest, task);
-    return wayStrip(run, exit, order ? (order.held ? 'RELAY HELD' : 'RELAY LOST') : 'CONQUEST WON');
+    return wayStrip(run, exit, order ? (order.held ? 'RELAY HELD' : 'RELAY LOST') : victory(run.conquest)[0]);
   }
   stripRow(half, 36, 21, () => {
     army('ours', armies[0]);
@@ -272,6 +288,10 @@ export function conquestOrders(run: Sent, use: string, tracked = -1, task = fiel
     const route = wayOrders(run, exit, use);
     if (order && exit.phase === 'ready')
       route[3] = order.held ? 'Relay held. Extract for a mark.' : 'Relay lost. Extract anyway.';
+    else if (exit.phase === 'ready' && run.conquest.won !== null) {
+      const elapsed = Math.floor(run.conquest.won);
+      route[3] = victory(run.conquest)[1] + ' · ' + Math.floor(elapsed / 60) + 'm ' + (elapsed % 60) + 's';
+    }
     return route;
   }
   const fieldState = run.conquest.theater;
@@ -298,6 +318,7 @@ export function conquestOrders(run: Sent, use: string, tracked = -1, task = fiel
     signal(run.conquest) ||
       (fieldState && relayLine) ||
       foundLine(run.conquest) ||
+      rallyHint(run.conquest) ||
       'Each soldier lost costs that side 1 reinforcement.',
   ];
 }

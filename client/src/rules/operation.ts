@@ -198,6 +198,13 @@ export interface Theater {
   readonly sector: number;
   readonly held: number;
   readonly beachhead: boolean;
+  /** Staged objectives only. All required flags must be clear, with a squad member at any rally flag. Bit zero is A. */
+  readonly required?: number;
+  readonly rally?: number;
+  readonly duration?: number;
+  readonly counter?: boolean;
+  readonly secured?: boolean;
+  readonly present?: boolean;
   readonly rescues?: readonly { helper: number; patient: number; side: 'ours' | 'theirs' }[];
   readonly groups: readonly {
     x: number;

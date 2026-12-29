@@ -95,3 +95,49 @@ test('large sight corrections stay on the actual impact until it leaves the glas
     assert.ok(!impactOnGlass(w + 10, h / 2, 18, w, h, 1));
   }
 });
+
+test('both exterior crosshairs follow the projected sight while the impact stays on the room prediction', async () => {
+  const { crosshair } = await import('./rideHud.ts');
+  const dots: number[][] = [];
+  const rings: number[][] = [];
+  const noop = () => undefined;
+  const ctx = {
+    save: noop,
+    restore: noop,
+    beginPath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    stroke: noop,
+    fillText: noop,
+    arc: (x: number, y: number) => rings.push([x, y]),
+    fillRect: (x: number, y: number, w: number) => {
+      if (w === 2) dots.push([x + 1, y + 1]);
+    },
+    translate: (x: number, y: number) => dots.push([x, y]),
+  };
+  const focus = [1, 2, 3];
+  const falls = [4, 5, 6];
+  const g = {
+    cam: { x: 0, y: 0, z: 0, focus },
+    project: (x: number) => ({
+      x: x === 1 ? 381 : x === 4 ? 340 : 384,
+      y: x === 1 ? 247 : x === 4 ? 281 : 216,
+      depth: 60,
+    }),
+  };
+  setFrame({
+    ctx,
+    g,
+    prefs: { steady: true },
+    run: { p: { yaw: 0, pitch: 0 } },
+    screen: REF_SCREEN,
+  } as unknown as Frame);
+  const car = { x: 0, z: 0, turret: { heat: 0 }, frame: 'mastiff' };
+  const seat = { target: focus, falls, close: 0 };
+  for (const sight of [crosshair, ballisticSight]) {
+    dots.length = rings.length = 0;
+    sight(...([car, seat] as unknown as Parameters<typeof ballisticSight>));
+    assert.deepEqual(dots[0], [381, 247]);
+    assert.deepEqual(rings[0], [340, 281]);
+  }
+});

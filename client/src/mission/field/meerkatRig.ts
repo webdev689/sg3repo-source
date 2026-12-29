@@ -3,10 +3,11 @@
 // tilts in it, the barrel recoils, the sight head turns to what its commander looks at and the hatch lifts.
 import type { VehicleState } from '../../rules/vehicles.ts';
 import { artBytes } from '../fetch.ts';
-import type { Camera, G, Model, Picture, Point } from '../render/g.ts';
+import type { G, Model, Picture, Point } from '../render/g.ts';
 import { WORN, type WornSides, wornAs } from '../render/wornShader.ts';
 import { armour } from './armour.ts';
-import { atan2, cos, hypot, sin, type V } from './kit.ts';
+import { barrelSight } from './barrelSight.ts';
+import { atan2, cos, hypot, type V } from './kit.ts';
 import { gauge, SCALE } from './meerkatGauge.ts';
 import { DROOP, shoeLoad, shoes } from './meerkatMotion.ts';
 import { bank, compose, decodeVehicle, type Drawer, move, place, tilt, turn, type Axes } from './pantherRig.ts';
@@ -220,24 +221,12 @@ export function mountMeerkat(
   const joint = onTop(trunnion);
   const gun: Axes = compose(traverse, tilt(wrecked ? -0.16 : a.gun));
   const { muzzle, recoil } = guns[arms];
-  place(g, rig[`${arms}Mount`], gun, joint, tint, trunnion, top);
   const end: V = move(gun, [0, muzzle[1] - trunnion[1], muzzle[2] - trunnion[2] + recoil * a.kick], joint);
-  // A bridge can force the optic beneath the top of the tube. In that case use the clear
-  // periscope feed. Never move the world model, muzzle or camera to fake clearance.
-  const visible = optic && belowOptic(optic.cam, joint, end, arms);
-  const barrel = visible ? optic : g;
   const slide = move(gun, [0, 0, recoil * a.kick], joint);
-  place(barrel, rig[`${arms}Gun`], gun, slide, tint, trunnion, top);
-  return { hull, gun, joint, muzzle: end, visible, slide, arms };
-}
-
-/** Both ends of the bore must lie below the line of sight by the tube's radius plus a small sight gap. */
-function belowOptic(cam: Camera, joint: Point, muzzle: Point, arms: MeerkatGun) {
-  const down = cam.pitch - 0.035;
-  const radius = SCALE * (arms === 'launcher' ? 0.155 : arms === 'auto' ? 0.075 : 0.106);
-  for (const [x, y, z] of [joint, muzzle]) {
-    const forward = (x - cam.x) * sin(cam.yaw) - (z - cam.z) * cos(cam.yaw);
-    if (forward * sin(down) + (cam.y - y) * cos(down) < radius) return false;
-  }
-  return true;
+  const sight = optic && barrelSight(optic.cam, arms, gun, trunnion[2] - muzzle[2], recoil * a.kick);
+  // The mantlet pivots with the tube, but only the tube runs back into the socket.
+  const pen = optic ?? g;
+  place(pen, rig[`${arms}Mount`], sight?.gun ?? gun, sight?.joint ?? joint, tint, trunnion, top);
+  place(pen, rig[`${arms}Gun`], sight?.gun ?? gun, sight?.slide ?? slide, tint, trunnion, top);
+  return { hull, gun, joint, muzzle: end, sight, slide, arms };
 }

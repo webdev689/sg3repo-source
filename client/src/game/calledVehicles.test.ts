@@ -309,7 +309,7 @@ test('a Mastiff has one seat, a cockpit sight and its own machine gun on all thr
     const buttons = touchButtons();
     assert.deepEqual(
       buttons.map(([name]) => name),
-      ['II', 'OUT', 'FIRE', 'AIM', 'BRACE', 'RUN', 'BOOST'],
+      ['II', 'VIEW', 'OUT', 'FIRE', 'AIM', 'BRACE', 'RUN', 'BOOST'],
     );
     for (const button of buttons) {
       const [x, y] = spot(button);

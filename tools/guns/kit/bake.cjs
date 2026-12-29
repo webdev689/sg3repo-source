@@ -1,12 +1,13 @@
 // Cache the ray march, never a processed layer. A change of pose, source, options or renderer invalidates that entry.
-const { chromium } = require('playwright'),
-  fs = require('node:fs'),
-  { F } = require('./view.js'),
+const fs = require('node:fs'),
+  { raster } = require('./view.js'),
   html = fs.readFileSync(__dirname + '/bake.html', 'utf8');
 const { createHash } = require('node:crypto'),
   { gzipSync, gunzipSync } = require('node:zlib');
 const cache = __dirname + '/../out/solids';
-module.exports = async (jobs, done) => {
+module.exports = async (jobs, done, viewport) => {
+  const { F, CX, CY } = raster(viewport?.scale);
+  const windowed = viewport ? { viewport, mid: [CX - viewport.left, CY - viewport.top] } : {};
   fs.mkdirSync(cache, { recursive: true });
   const left = [];
   for (const j of jobs) {
@@ -16,7 +17,7 @@ module.exports = async (jobs, done) => {
         .join('') + [__dirname + '/solid.glsl', ...j.src].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
     const poses = [];
     for (const o of j.poses) {
-      const opts = { f: F, line: 0.7, ...o },
+      const opts = { f: F, line: 0.7, ...windowed, ...o },
         key =
           cache +
           '/' +
@@ -42,6 +43,7 @@ module.exports = async (jobs, done) => {
     new Function('window', 'document', html.split('<script>')[1].split('</script>')[0])(kit, {
       getElementById: () => null,
     });
+    if (viewport) kit.sizeBake(viewport);
     const filter = kit.resolvePixels;
     for (const { j, poses, shader } of left) {
       let i = 0;
@@ -49,6 +51,7 @@ module.exports = async (jobs, done) => {
         html,
         shader,
         poses.map((p) => p.opts),
+        viewport,
       )) {
         const { o, opts, key, task } = poses[i++];
         const cel = filter(opts, a, b, e);
@@ -60,6 +63,7 @@ module.exports = async (jobs, done) => {
     }
     return;
   }
+  const { chromium } = require('playwright');
   const b = await chromium.launch({
     executablePath: process.env.CHROMIUM || undefined,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
@@ -69,6 +73,7 @@ module.exports = async (jobs, done) => {
       const { poses, shader } = left.shift(),
         p = await b.newPage();
       await p.setContent(html);
+      if (viewport) await p.evaluate((shape) => sizeBake(shape), viewport);
       await p.evaluate((m) => setup(m), shader);
       for (const { o, opts, key, task } of poses) {
         const source = await p.evaluate((o) => JSON.stringify(render(o)), opts);

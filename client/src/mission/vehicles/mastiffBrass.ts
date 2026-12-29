@@ -24,11 +24,12 @@ export class Brass {
     now: number,
     { cradle, gun }: Pick<ReturnType<typeof mountMastiff>, 'cradle' | 'gun'>,
     large = false,
+    size = 1,
   ) {
     if (fired > now || now - fired > 0.095 || this.cases.some((c) => c.id === id && c.born === fired)) return;
     const at = move(gun, [-0.36, 0.02, -0.423], cradle);
     const speed = move(gun, [-3.6 + sin(fired * 55) * 0.6, 1.42 + 0.62 * cos(fired * 47), 0.44]);
-    this.cases.push({ id, born: fired, at, speed, scale: large ? 1.51 : 1 });
+    this.cases.push({ id, born: fired, at, speed, scale: size * (large ? 1.51 : 1) });
   }
   draw(g: Pick<G, 'rod'>, now: number, ground: (x: number, z: number) => number) {
     if (now < this.last) this.cases = [];

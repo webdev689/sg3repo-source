@@ -58,6 +58,7 @@ function draw(
     dead?: boolean;
     supplies?: readonly [number, number];
     legacy?: boolean;
+    outside?: boolean;
   } = {},
 ) {
   const { off = 15, time = 10, drop, called, foe, chair, gun, shot, dead, supplies, legacy } = changes;
@@ -141,7 +142,8 @@ function draw(
     prefs: { steady: true },
     profile: { steel: true, drill: true },
     screen: REF_SCREEN,
-    field: { height: () => 0 },
+    vehicleThirdPerson: changes.outside,
+    field: { height: () => 0, solids: [] },
   } as unknown as Frame);
   if (run.ride) pen.cam = rideCamera(run, run.ride, true, () => 0);
   drawCalled();
@@ -188,10 +190,17 @@ test('a takeover hides the local seat and the gunner sees no duplicate Panther o
     assert.ok(models.includes('cabin/' + chair + '/15/' + (chair === 'wheel')), models.join());
     assert.ok(!models.includes('barrel'));
   }
-  const roof = draw('roof', { gun: true });
-  assert.equal(roof.cam.gunner, 7);
-  assert.equal(roof.models.length, 0);
-  assert.ok(draw('auto', { gun: true }).models.includes('autoGun'));
+  for (const called of [true, false]) {
+    const roof = draw('roof', { gun: true, called, shot: true });
+    assert.equal(roof.cam.gunner, 7);
+    assert.deepEqual(roof.models, ['barrel', 'mesh']);
+    assert.deepEqual(roof.traces, ['#ffd27a', '#ffffff']);
+    for (const arms of ['auto', 'cannon', 'launcher'] as const) {
+      const tank = draw(arms, { gun: true, called, shot: true });
+      // The matching mantlet, tube and its procedural sleeve. No hull or second world barrel.
+      assert.deepEqual(tank.models, [arms + 'Mount', arms + 'Gun', 'mesh']);
+    }
+  }
 });
 
 test('old defaults, field LOD, wrecks and the physical rack survive a handover', () => {
@@ -204,4 +213,21 @@ test('old defaults, field LOD, wrecks and the physical rack survive a handover',
   assert.deepEqual(draw('rack', { supplies: [6, 6], called: true }).racks, [full]);
   assert.deepEqual(draw('rack', { supplies: [6, 6], drop: true }).racks, [full]);
   assert.deepEqual(draw('rack', { supplies: [6, 6], dead: true }).racks, [full]);
+});
+
+test('leaving the cabin and gun stations for third person restores exactly one occupied hull', () => {
+  for (const chair of ['wheel', 'gun', 'left', 'right'] as const) {
+    const { models, cam } = draw('rack', { chair, outside: true });
+    assert.equal(cam.cabin, undefined);
+    assert.ok(models.includes('cabin/outside/15/false'), models.join());
+    assert.ok(!models.includes('barrel'));
+  }
+  const roof = draw('roof', { gun: true, outside: true });
+  assert.equal(roof.cam.gunner, undefined);
+  assert.equal(roof.models.filter((name) => name === 'barrel').length, 1);
+  for (const arms of ['auto', 'cannon', 'launcher', 'machine', 'repeater', 'siege', 'salvo'] as const) {
+    const third = draw(arms, { gun: true, outside: true });
+    assert.equal(third.cam.gunner, undefined);
+    assert.deepEqual(third.models, draw(arms).models, arms);
+  }
 });

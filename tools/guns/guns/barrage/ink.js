@@ -16,13 +16,14 @@ module.exports = (t, ink) => {
       rib = (-z - 0.044 + 0.1) % 0.017 < 0.004;
     return [POLY, (l > 0.93 ? 4 : l > 0.75 ? 3.5 : l > 0.45 ? 2.5 : l > 0.1 ? 2 : 1) - (rib ? 1.5 : 0)];
   });
+  const around = [1, -1, t.W - 1, 1 - t.W, t.W, -t.W, t.W + 1, -t.W - 1];
   t.K.forEach((k, i) => {
     const g = t.G[i];
     if (k === TRIM && g[1] < 0.03 && !t.rim(i)) t.S[i] = g[2] > 0.1 ? 4 : 4.5;
     if (
       (k === PLATE || k === STEEL) &&
       t.S[i] > 5 &&
-      [1, -1, 191, -191, 192, -192, 193, -193].filter((j) => t.S[i + j] > 4 && t.K[i + j] >= 0).length < 2
+      around.filter((j) => t.S[i + j] > 4 && t.K[i + j] >= 0).length < 2
     )
       t.S[i] = 3;
   });

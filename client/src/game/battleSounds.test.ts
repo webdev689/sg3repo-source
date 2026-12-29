@@ -188,3 +188,19 @@ test('a post under attack lifts the approved combat layer only in earshot', () =
   assert.equal(mood.read(field(3, {}, [], [], [post])), 'fight');
   assert.equal(mood.read(field(8, {}, [], [], [post])), 'calm');
 });
+
+test('counterattack orders use the existing radio once, even after escalation', () => {
+  const hear = ear();
+  const last = { phase: 2, counter: false };
+  const counter = { ...last, counter: true };
+  hear(field(180, last));
+  assert.deepEqual(
+    hear(field(180.05, counter)).map((call) => call.voice),
+    ['comm'],
+  );
+  assert.deepEqual(hear(field(180.1, counter)), []);
+  assert.deepEqual(ear()(field(180.15, counter)), []);
+  const muted = ear();
+  muted(field(181, { ...last, event: 5 }));
+  assert.deepEqual(muted(field(181.05, { ...counter, event: 5 })), []);
+});

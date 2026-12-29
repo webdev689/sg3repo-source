@@ -35,6 +35,11 @@ code:
   - client/src/mission/arms/sightMotion.test.ts
   - client/src/mission/arms/reflex.ts
   - client/src/mission/arms/reflex.test.ts
+  - client/src/mission/arms/ironArt.ts
+  - client/src/mission/arms/ironGates.ts
+  - client/src/mission/arms/ironRings.ts
+  - client/src/mission/arms/ordnanceLight.ts
+  - tools/guns/readyArt.cjs
   - client/src/mission/arms/readyPlate.ts
   - client/src/mission/arms/readyEdges.ts
   - client/src/mission/arms/readyEdges.test.ts
@@ -53,6 +58,7 @@ code:
   - client/src/mission/arms/blade.ts
   - client/src/mission/arms/blade.test.ts
   - client/src/mission/arms/bladeAtlas.ts
+  - client/src/mission/arms/bladeLight.ts
   - client/src/mission/arms/hands.ts
   - client/src/mission/arms/throws.ts
   - client/src/mission/crew/actorBank.ts
@@ -138,9 +144,15 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   handguns' marks, the red dot, the optic and the scopes, each on its gun's own mount and with its kick
   (`sightMotion.ts`). An iron sight's gun is drawn from the mount down. The shade and the lamp on the gun reach the
   sight's metal, and rain stands on its glass, under the mark. The marks and the lit parts keep their colours.
-- **A gun held ready has its stepped edges smoothed** (`readyPlate.ts`, `readyEdges.ts`): twice the pixels, with only
-  the corners of an edge filled in from the colour beside it. Where a hand meets the gun, and the lit strip, stay as
-  they were drawn. It is done once, when the gun is taken up.
+- **Fifteen guns carry physical iron sights.** Each has its own post, mount and gate in the material and shape of
+  its ready sprite. The worker caches the metal and luminous inserts for the equipped weapon and finish. The point,
+  field light and Warden's charge continue to change as the player aims. The four handguns project their marks.
+  Longwatch carries its long scope as standard.
+- **Ready weapons use stepped shading.** The kit bakes each receiver and ready firing exposure at twice the native
+  resolution. The worker coats them with the selected finish and copies them from the equipped sheet once
+  (`readyPlate.ts`). Fitted optics retain their own metal and corner treatment. Heavy ordnance shades the indexed
+  metal of its own cels at load time. The Honorblade guard uses short steel highlights in all four ready poses.
+  The hands, live gauges and reloads use their original layers.
 - **A kick never lifts a gun clear of the foot of the screen**: the last row of the aimed cel runs on down
   (`firearms.ts`).
 - **Each gun's shot has its own look** ([[Every Gun's Shot Has Its Own Look]]). `shotProjection.ts` gives it from the
@@ -221,8 +233,8 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
 - A skin colours the whole of a gun's picture in the inventory, its glass sight too. In the hand it leaves the sight
   as it is. A gun in the hands of a soldier who is seen from outside has one stronger colour of the skin (`enamel` in
   `crew/fieldAtlas.ts`).
-- The deploy needs `Stargrim-Armory-v13-Handguns-R5.html` and `Stargrim-Coded-Guns-R7.zip` on the `sg3-handoff-1`
-  release ([[Checking the Stargrim Builds]]).
+- The deploy reads `Stargrim-Armory-v13-Handguns-R5.html` from the `sg3-handoff-1` release and assembles
+  `Stargrim-Coded-Guns-R8.zip` from the pinned parts on `assets/coded-guns-r8` ([[Checking the Stargrim Builds]]).
 - The game's own code drew all twenty guns with each of their sights, ready, aimed, firing and at two moments of the
   reload, and moments of each blade move, throw and climb and of the wrist map's arm, on normal, wide and square screens
   and in steel. No one has said yet how any of it looks through a mission, on a phone or on a real graphics card.

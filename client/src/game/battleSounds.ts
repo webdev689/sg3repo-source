@@ -21,6 +21,7 @@ export function battleSounds(now: ConquestState, last: ConquestState, says: Says
   if (now.won !== null || now.outcome) return;
   if (field && was) {
     const { event, serial, phase } = field;
+    const counter = field.counter && !was.counter;
     if (event && serial !== was.serial) {
       // Tune the radio to the local army. The message itself lives on the HUD.
       says('comm', undefined, 0.78, tuning[now.ours]);
@@ -31,7 +32,7 @@ export function battleSounds(now: ConquestState, last: ConquestState, says: Says
       if (event === 7) says('dropCall', field, 0.7);
     } else if (was.event === 5 && !event) {
       says('machine.start', undefined, 0.53);
-    } else if (event !== 5 && (phase > was.phase || field.damaged !== was.damaged)) {
+    } else if (event !== 5 && (counter || phase > was.phase || field.damaged !== was.damaged)) {
       says('comm', undefined, 0.56, tuning[now.ours]);
     }
     // A distant exchange is audible once per side and tick, even where several

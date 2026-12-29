@@ -4,6 +4,7 @@ import { stationGun } from '../mount.ts';
 import type { Gun } from '../../rules/mission.ts';
 import { isMastiffArm, type Arms, type RaiderState, type Supplies, type VehicleState } from '../../rules/vehicles.ts';
 import { cl, cos, max, min, mix, PI, sin, sm, type V } from '../field/kit.ts';
+import { barrelSight, SIGHT_SCALE } from '../field/barrelSight.ts';
 import { gauge, SCALE } from '../field/meerkatGauge.ts';
 import { barrelStroke } from '../field/meerkatMotion.ts';
 import { meerkatSupport, mountMeerkat, type MeerkatRig } from '../field/meerkatRig.ts';
@@ -14,9 +15,10 @@ import type { G, Point } from '../render/g.ts';
 import type { Brass } from './mastiffBrass.ts';
 import { exhaust } from './mastiffJets.ts';
 import { mountMastiff } from './mastiffRig.ts';
+import { CANOPY_SCALE } from './mastiffSight.ts';
 import { sleeve } from './meerkatSleeve.ts';
 import { motors } from './motorPool.ts';
-import { type Inside, mountPanther } from './pantherMount.ts';
+import { type Inside, mountPanther, ROOF_BORE, ROOF_JOINT, roofJacket } from './pantherMount.ts';
 import { supplyRack } from './supplyRack.ts';
 import { shatter } from './wreckFire.ts';
 
@@ -217,12 +219,14 @@ export function drawVehicle(
       lid: lid ?? 0,
       landed: bare.landed,
       airborne: !!bare.suspended,
-      weaponPen: g,
+      pilot: atGun ? g : undefined,
       arms: isMastiffArm(arms) ? arms : 'machine',
       shot,
       fine,
     });
-    const { top, gun, muzzle, soles, lifts, cradle } = mount;
+    const { top, soles, lifts, visor } = mount;
+    const { gun, muzzle, cradle } = visor ?? mount;
+    const sizeOf = visor ? CANOPY_SCALE : 1;
     if (!atGun && !bare.suspended && fine) {
       const y = floor(car.x, car.z);
       const high = cl((car.y - y) / 6);
@@ -246,11 +250,11 @@ export function drawVehicle(
       shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire, bare.sceneSmoke);
       return mount;
     }
-    const way: Point = [-gun[2][0], -gun[2][1], -gun[2][2]];
+    const way: Point = [-gun[2][0] / sizeOf, -gun[2][1] / sizeOf, -gun[2][2] / sizeOf];
     if (fine && !steady && car.turret.fired !== null && (arms === 'machine' || arms === 'repeater'))
-      bare.brass?.eject(car.id, car.turret.fired, t, mount, arms === 'repeater');
+      bare.brass?.eject(car.id, car.turret.fired, t, visor ?? mount, arms === 'repeater', sizeOf);
     // This muzzle is only a few metres from the pilot. Keep the burst clear of the reticle.
-    flash(g, muzzle, way, shot, atGun ? min(0.53, blast * 0.29) : blast, steady, shows);
+    flash(g, muzzle, way, shot, atGun ? min(0.53, blast * 0.29) * sizeOf : blast, steady, shows);
     const heat = sm((car.turret.heat - 0.23) / 0.77);
     if (fine && arms !== 'machine') {
       // Hot vapour escapes outboard. Keep the sightline clear inside the canopy.
@@ -259,11 +263,12 @@ export function drawVehicle(
         for (let j = 0; j < 4; j++) {
           const p = (t * 1.87 + j / 4) % 1;
           const port = move(gun, [0.335 + p * 0.54, 0.226 + p * p * 0.68, -0.976 + p * 0.321], cradle);
-          const size = steam * (0.16 + p * 0.28) * sm((1 - p) * 3);
+          const size = sizeOf * steam * (0.16 + p * 0.28) * sm((1 - p) * 3);
           g.sprite(wisp(3), ...port, size, size * 0.78);
         }
       }
-      if (atGun && heat > 0) g.glow(...move(gun, [0.184, 0.173, -1.474], cradle), 0.29, '#ff6d23', heat * 0.45);
+      if (atGun && heat > 0)
+        g.glow(...move(gun, [0.184, 0.173, -1.474], cradle), 0.29 * sizeOf, '#ff6d23', heat * 0.45);
     }
     if (atGun) return mount;
     if (!bare.suspended) ailing(g, car, top(0, 1.8, 0.76), t, steady);
@@ -305,13 +310,12 @@ export function drawVehicle(
       },
       atGun ? g : undefined,
     );
-    if (atGun && !mount.visible) return mount;
-    // A near observer sees the same moving metal as the pilot. Distant armour keeps the baked tube.
-    if (atGun || (g.cam && Math.hypot(g.cam.x - car.x, g.cam.y - car.y, g.cam.z - car.z) < 28))
-      place(g, sleeve(mount.arms), mount.gun, mount.slide, tint, gauge.joint);
-    if (atGun) {
-      const way: Point = [-mount.gun[2][0], -mount.gun[2][1], -mount.gun[2][2]];
-      flash(g, mount.muzzle, way, shot, blast * 0.19, steady, shows);
+    // The sleeve shares every millimetre of the sliding tube in either view.
+    const tube = mount.sight ?? mount;
+    if (mount.sight || (g.cam && Math.hypot(g.cam.x - car.x, g.cam.y - car.y, g.cam.z - car.z) < 28))
+      place(g, sleeve(mount.arms), tube.gun, tube.slide, tint, gauge.joint);
+    if (mount.sight) {
+      flash(g, mount.sight.muzzle, mount.sight.way, shot, blast * 0.1 * SIGHT_SCALE, steady, shows);
       return mount;
     }
     if (dead) {
@@ -352,10 +356,12 @@ export function drawVehicle(
   const hop = dead ? 0.3 * sin(min(PI, age * 8)) * Math.exp(-age * 2) : 0;
   const turn = lock(car);
   const lifted = bare.suspended || roam?.tipped || roam?.tumbles || roam?.contact === 0;
-  const kick = roam && !dead && shot >= 0 ? THROWN * sm(1 - shot / runs) : 0;
+  const stroke = !dead && shot >= 0 ? THROWN * sm(1 - shot / runs) : 0;
+  const kick = roam ? stroke : 0;
+  const rig = bare.panther ?? motors.panther;
   const mount = mountPanther(
     pen,
-    bare.panther ?? motors.panther,
+    rig,
     {
       x: car.x,
       y: car.y + hop - 0.11 * settle,
@@ -372,7 +378,7 @@ export function drawVehicle(
       tint,
       ...(roam && { wear: roam }),
       inside: dead || atGun ? undefined : inside,
-      rack: supplies && supplyRack((bare.panther ?? motors.panther).hull.texture, ...supplies),
+      rack: supplies && supplyRack(rig.hull.texture, ...supplies),
     },
     (i) => {
       const [, u, w] = hubs[i]!;
@@ -386,12 +392,18 @@ export function drawVehicle(
     shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire, bare.sceneSmoke);
     return { ...mount, muzzle: mount.joint };
   }
-  // The baked barrel ends 1.4 m from its trunnion. The ballistic ray still starts 1.62 m out.
   const barrel = (ahead: number) => move(mount.gun, [0, 0, kick - ahead], mount.joint);
-  const muzzle = barrel(1.4);
-  if (atGun) return { ...mount, muzzle };
+  const muzzle = barrel(ROOF_BORE);
+  if (atGun) {
+    if (supplies) return { ...mount, muzzle };
+    // The chase has no suspension state. Its roof gun still cycles in the gunner's sight.
+    const view = barrelSight(g.cam, 'roof', mount.gun, ROOF_BORE, stroke);
+    place(g, rig.barrel, view.gun, view.slide, tint, ROOF_JOINT);
+    place(g, roofJacket(rig.barrel.texture), view.gun, view.slide, tint, ROOF_JOINT);
+    flash(g, view.muzzle, view.way, shot, 0.22 * SIGHT_SCALE, steady, shows);
+    return { ...mount, muzzle, traceFrom: view.muzzle };
+  }
   const way: Point = [-mount.gun[2][0], -mount.gun[2][1], -mount.gun[2][2]];
-  // The gunner looks along their own barrels, so their flash is kept off the target.
   if (!supplies) flash(g, muzzle, way, shot, foe ? 1 : 0.55, steady);
   if (!roam) dust(g, car, t, floor);
   ailing(g, car, mount.hull(0, 1.72, 1.9), t, steady);
@@ -416,7 +428,8 @@ export function drawVehicle(
   } else if (car.turret.heat > 0.3) {
     // The player's own barrels glow as they near their limit.
     const heat = cl((car.turret.heat - 0.3) / 0.7);
-    for (const d of [0.5, 0.95, 1.4]) g.glow(...barrel(d), 0.26 + 0.2 * heat, '#ff6a2c', heat * max(0.35, d / 1.4));
+    for (const d of [0.5, 0.95, ROOF_BORE])
+      g.glow(...barrel(d), 0.26 + 0.2 * heat, '#ff6a2c', heat * max(0.35, d / ROOF_BORE));
   }
   return { ...mount, muzzle };
 }

@@ -1,6 +1,7 @@
 // The Honorblade's two indexed drawings: the blade in the hand, which the gun kit drew, and the soldier who carries it,
 // from the Armory R5 export with its spark and its hit and miss timing. Both follow one clock and the same combo joins.
 import type { BladeState, Foundry } from '../../platform/armory.ts';
+import { guardLight } from './bladeLight.ts';
 
 /** The bionic hand's sixteen shades, after nothing. */
 export const steelRamp = [0, 16, 23, 30, 37, 47, 56, 66, 79, 93, 106, 124, 141, 159, 178, 198, 217].map((value) =>
@@ -185,10 +186,16 @@ export function held(state: BladeState, length: number | undefined): BladeState 
 export function bladeAtlas(buffer: ArrayBuffer) {
   const length = new DataView(buffer).getUint32(0, true);
   const table = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length))) as Directory;
-  const data = new DataView(buffer, 4 + length);
+  const data = new DataView(buffer, 4 + length, table.soldierStart);
   const side = new DataView(buffer, data.byteOffset + table.soldierStart);
   const { rows, icon } = soldierIndex(side, table.cells);
   const { first, third } = table;
+  // The camera and the soldier can load only the pose table and the soldier sheet.
+  // A guard key can still describe a lean when there are no first-person pixels.
+  const frontBytes = table.hitStart ?? table.soldierStart;
+  const guards = frontBytes
+    ? guardLight(new DataView(buffer, data.byteOffset, frontBytes), table.starts, first.guard ?? [], first.lean.length)
+    : undefined;
   const hilt = Object.fromEntries(Object.entries(third.hipPaint).map(([code, hex]) => [code, ink(hex)]));
 
   /** The drawing of the blade in the hand in a clip that is not at rest, or nothing as a lunge sets out. */
@@ -241,13 +248,15 @@ export function bladeAtlas(buffer: ArrayBuffer) {
   }
 
   function front(dst: Uint32Array, key: number, hand: number, ramp: Uint32Array) {
-    let offset = table.starts[key + (hand === 6 ? first.lean.length : 0)]!;
+    const index = key + (hand === 6 ? first.lean.length : 0);
+    const source = guards?.get(index) ?? data;
+    let offset = source === data ? table.starts[index]! : 0;
     dst.fill(0);
     for (let y = 0; y < 108; y++) {
-      const start = y * 192 + data.getUint16(offset, true);
-      const end = start + data.getUint16(offset + 2, true);
+      const start = y * 192 + source.getUint16(offset, true);
+      const end = start + source.getUint16(offset + 2, true);
       offset += 4;
-      for (let i = start; i < end; i++) dst[i] = ramp[data.getUint8(offset++)]!;
+      for (let i = start; i < end; i++) dst[i] = ramp[source.getUint8(offset++)]!;
     }
   }
 

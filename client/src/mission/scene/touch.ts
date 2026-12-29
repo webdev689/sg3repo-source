@@ -94,6 +94,7 @@ const buttons = (): Button[] => {
     return arr;
   }
   const mount = mountOf(run);
+  if (mount) arr.push(['VIEW', 663, 178, 22, 'vehicleView']);
   if (mount && (called(mount) || run.conquest)) return [...arr, ...seatButtons(mount)];
   if (mount) {
     arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']);

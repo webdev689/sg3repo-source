@@ -31,8 +31,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **ChatGPT's later terrain and roads, light and traces, Conquest's battles and the guns' sights are in**
   ([[Operations]], [[GPU Drawing]], [[Conquest]], [[The War]], [[The Armory and the Honorblade]]), and so is the weight
   of its Panther and Meerkat ([[Called Vehicles]]). A crew's Panther plans its turns, turns round and backs out
-  ([[Adaptive Navigation]]). Not yet known: how the battles go with commanders in them, how the two vehicles feel in a
-  person's hands, and how any of it runs on a phone.
+  ([[Adaptive Navigation]]). From Normal up a battle has more reserves, and four of its orders need one of the squad at
+  a marked post and end on a counterattack. Not yet known: how long such a battle lasts and how it goes with commanders
+  in it, how the two vehicles feel in a person's hands, and how any of it runs on a phone.
 - **The vessel has a crew on watch, sliding doors and a refitted bridge, and costs less Alloy**
   ([[The Vessel's Stations]], [[Ordnance]], [[The Economy]]). Not yet known: how the prices feel over weeks of play, and
   how the crew looks and sounds in a Company of real players.
@@ -50,8 +51,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   change while a seat is ready, and when a player comes back late. The pump room has no indoor air of its own, and the
   new stations play the usual sounds.
 - **Every vehicle is in first person, the Mastiff has four guns to choose from, and both armies field all nine
-  vehicles** ([[First Person in Every Vehicle]], [[Called Vehicles]], [[Vehicles]]). Not yet known: how the cockpits
-  feel on a phone and with a pad, and how nine kinds of vehicle balance in a battle.
+  vehicles** ([[First Person in Every Vehicle]], [[Called Vehicles]], [[Vehicles]]). V, D-pad right or VIEW changes to a
+  camera behind the vehicle and back. Not yet known: how the cockpits and that camera feel on a phone and with a pad,
+  and how nine kinds of vehicle balance in a battle.
 - **Enemies have attacks of their own in every mission, each with a warning** ([[The Enemies]]). Not yet known: how hard
   they are with a full squad, and how they run on a phone. A nest can lash out before its camp has noticed anyone, and a
   recruit who is held cannot jump free: a commander has to hit what holds them.
@@ -64,8 +66,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]).
 - **The coded guns are the game's guns** ([[The Coded Guns Are the Game's Guns]]). All twenty are drawn in
   `tools/guns/` ([[How a Gun Is Drawn in Code]]). A mission shows each in the hand with its sight, aimed and on the
-  soldier who carries it, and the inventory and the workshop show it with every part. A handgun has no posts: aimed, it
-  projects a mark of its own, which a fitted sight replaces. A change to one needs a new `coded-guns` pack
+  soldier who carries it, and the inventory and the workshop show it with every part. Held ready, it is shaded from its
+  own model, and fifteen have iron sights of their own. A handgun has no posts: aimed, it projects a mark of its own,
+  which a fitted sight replaces. A change to one needs a new `coded-guns` pack
   ([[Checking the Stargrim Builds]]). Dorset's and Crimson's looks are the owner's approved ones
   ([[Crimson's Guns Are Slim With an Open Sight, and Marshal Is a Revolver]]), and so are every gun's reload and
   shading ([[Every Coded Gun's Reload Is Worked by the Hand, in Flat Hard Tones]]); Jovian's and Saturnian's models
