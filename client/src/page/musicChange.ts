@@ -82,3 +82,17 @@ export function changeTo(to: string, now: Now): Change {
     rise: cue.whole ? 0.02 : turns ? BAR : fade,
   };
 }
+
+type Returns = NonNullable<(typeof MUSIC)[string]['returns']>;
+
+/** Seconds into the deck's music where it answers how the mission ended. */
+export function entrance(
+  returns: Returns,
+  beat: number,
+  { length, sampleRate }: Pick<AudioBuffer, 'length' | 'sampleRate'>,
+  result: 'mission.won' | 'mission.lost',
+): number {
+  const bar = 4 * beat * sampleRate;
+  // An earlier cut of this recording has different phrases. Start it at the top like a fresh boarding.
+  return Math.abs(length - Math.round(returns.bars * bar)) <= 1 ? Math.round(returns[result] * bar) / sampleRate : 0;
+}

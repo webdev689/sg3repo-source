@@ -21,7 +21,7 @@ import { grade } from './level.ts';
 import { abs, clamp, ease, max, min, mix, pi, sin } from './shared.ts';
 import { mountOf } from '../mount.ts';
 import { stance } from '../squad.ts';
-import { roadY } from '../vehicles/road.ts';
+import { roadGround } from '../vehicles/road.ts';
 import { Vault } from './vault.ts';
 
 /** A rail's stop: x, y, z, yaw and pitch. */
@@ -106,7 +106,7 @@ export function camera(): Camera {
   if (film) return vesselCamera(film.film, film.u, stable);
   if (s === 'depart') return departCamera(run, stable);
   const mount = mountOf(run);
-  if (mount) return rideCamera(run, mount, stable, road ? (_x, z) => roadY(road!, z) : grade);
+  if (mount) return rideCamera(run, mount, stable, road ? (x, z) => roadGround(road!, x, z) : grade);
   if (run.pursuit) return axisCamera(run, run.pursuit, stable);
   const rescue = rescueCamera(run, stable);
   if (rescue) return rescue;

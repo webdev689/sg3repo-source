@@ -48,6 +48,17 @@ test('the Panther stops short of the ring, clear of the way to it', () => {
   assert.equal(parked(chase, ride, ground, 0).z, ride.z);
 });
 
+test('a bend never puts the Axis farther away than the distance the sound and the wave travel', () => {
+  for (const distance of [320, 670, 930, 1260, 1840, 2310, 2950]) {
+    const site = groundOf(chase, { ...ride, z: -1400 - distance });
+    const [x, , z] = site.at(0, STRIKE);
+    assert.ok(Math.abs(Math.hypot(x - site.ring[0], z - site.ring[2]) - STRIKE) < 1e-6);
+    const front = waveAt(site, MARK.struck)!;
+    assert.deepEqual([front.x, front.z], [x, z]);
+    assert.ok(Math.abs(passed(front, site.ring[0], site.ring[2])) < 1 / 30);
+  }
+});
+
 test('the ring takes the player the moment they are on it, before the wave; the wave takes the others as they run', () => {
   const reach = (who: Who, u: number) => {
     const { across, ahead } = walkOf(who, u)!;
@@ -139,9 +150,11 @@ test('the blow is heard after its flash, the ring as it takes the player, and fe
   assert.equal(steps(MARK.takes, MARK.ends), 0, 'the player is gone');
 });
 
-test('the Axis is silent until it shows, its wave is loudest over the ring, and all of it is gone by the end', () => {
+test('the Panther shudders before the sky darkens, the deep voice follows, and the wave crests over the ring', () => {
   const level = (u: number, id: string) => axisSound.held!(u).find((sound) => sound.id === id)?.gain ?? 0;
   assert.equal(level(MARK.shows, 'deep'), 0);
+  assert.ok(level(MARK.dims - 0.4, 'ribs') > 0.25);
+  assert.equal(level(11, 'ribs'), 0, 'a breath when the engine cuts out');
   assert.ok(level(28, 'deep') > 0.9 && level(42, 'deep') < 0.3);
   assert.ok(level(MARK.takes, 'ring') > 0.9 && level(MARK.struck + 0.6, 'ring') < 0.05);
   const loudest = frames.reduce((best, u) => (level(u, 'wave') > level(best, 'wave') ? u : best), 0);

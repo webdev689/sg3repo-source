@@ -157,6 +157,7 @@ export interface RoadState {
 
 /** A vehicle giving chase, by its number, and what it is doing. */
 export interface RaiderState {
+  readonly wheel?: number;
   readonly id: number;
   readonly duty: 'close' | 'hold' | 'warn' | 'fire' | 'open' | 'ram' | 'down';
   readonly age: number;
@@ -237,6 +238,16 @@ export interface ShellState {
 
 /** A chase down a road, fought from the turret of the vehicle `ride`. */
 export interface PursuitState extends SightsState {
+  readonly omen?: number;
+  readonly landing?: number | null;
+  readonly repairing?: boolean;
+  readonly hazards?: readonly {
+    readonly kind: 'cargo' | 'support';
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly broken: number | null;
+  }[];
   readonly road: RoadState;
   readonly ride: number;
   readonly pace: number;

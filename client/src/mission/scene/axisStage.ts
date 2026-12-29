@@ -32,10 +32,15 @@ export function ringAhead(cars: readonly VehicleState[], chase: PursuitState, t:
 /** The film's ground, laid from where the ride's state stopped. */
 export function groundOf(chase: PursuitState, ride: VehicleState): Ground {
   const { road } = chase,
-    middle = ride.z - left(ride);
+    middle = ride.z - left(ride),
+    centre = roadX(road, middle);
   const at = (across: number, ahead: number, up = 0): Point => {
-    const z = middle - ahead,
-      x = roadX(road, z) + across;
+    // Past the ring, the road gives a bearing. The front and the report travel the straight-line distance
+    // to the ring even on a bend. Behind it the walk and the parked Panther still follow the road.
+    const offset = roadX(road, middle - ahead) - centre;
+    const scale = ahead > 0 ? ahead / hypot(offset, ahead) : 1;
+    const z = middle - ahead * scale,
+      x = centre + offset * scale + across;
     return [x, landHeight(road, x, z) + up, z];
   };
   return { at, ring: at(0, 0), yaw: roadYaw(road, middle) };

@@ -10,6 +10,25 @@ import { mouthOf } from './speech.ts';
 
 const cue: Performed = { who: 'Venn', text: 'Hold. Just hold the line.', born: 4, end: 7 };
 
+test('the radio fades on the approach to the ring, never the nearby crew or the next scene', () => {
+  const line = (step: 'axis' | 'tank' | 'boarding', born: number, offset = 0, who = 'Venn') =>
+    reading({ step, profile: {}, t: 200 + born + offset, age: born + offset } as MissionState, {
+      who,
+      born: 200 + born,
+      end: 203 + born,
+      text: 'Hold.',
+    })!;
+  const tank = line('tank', 6.4),
+    clear = line('axis', 6.4),
+    warning = line('axis', 17);
+  assert.ok(tank.interference! > 0 && tank.interference! < clear.interference!);
+  assert.ok(clear.interference! < warning.interference! && warning.interference! < line('axis', 38.4).interference!);
+  assert.equal(line('axis', 17, 1.6).interference, warning.interference);
+  assert.equal(line('axis', 21.4, 0, 'Moss').interference, undefined);
+  assert.equal(line('boarding', 0).interference, undefined);
+  assert.equal(reading({ step: 'axis' } as MissionState, { ...cue, who: 'Kovac', text: 'RUN!' })!.mood, 'panicked');
+});
+
 test('the actor and the portrait use the correct speaker even on identical captions', () => {
   const state = { step: 'boarding', profile: {} } as MissionState;
   const one = reading(state, cue)!;

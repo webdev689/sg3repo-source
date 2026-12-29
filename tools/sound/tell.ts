@@ -18,6 +18,8 @@ import { PantherTrack } from '../../client/src/game/pantherTrack.ts';
 import { StrikeTrack } from '../../client/src/game/strikeTrack.ts';
 import { SurveyTrack } from '../../client/src/game/surveyTrack.ts';
 import { DRIVE } from '../../client/src/mission/scene/departClock.ts';
+import { roughAt, wetAt } from '../../client/src/mission/vehicles/road.ts';
+import { reading } from '../../client/src/mission/crew/reading.ts';
 import { reels } from '../../client/src/platform/introStage.ts';
 import { listen } from '../../client/src/page/placedSound.ts';
 import type { Score } from '../../client/src/page/score.ts';
@@ -26,7 +28,7 @@ import type { PlanetMusic } from '../../client/src/platform/planetMusic.ts';
 import { pantherLine, siegeSpan } from '../../client/src/platform/panthers.ts';
 import type { MissionState } from '../../client/src/rules/mission.ts';
 import type { OrdnanceEvent, StrikeWork } from '../../client/src/rules/ordnance.ts';
-import type { VehicleState } from '../../client/src/rules/vehicles.ts';
+import type { RoamState, VehicleState } from '../../client/src/rules/vehicles.ts';
 import type { Moment, Told } from './moments.ts';
 import { wielded } from './wield.ts';
 
@@ -40,6 +42,12 @@ export function tell(score: Score, audio: BaseAudioContext, command: Said): void
   switch (command.kind) {
     case 'cue':
       return score.cue(command.name);
+    case 'crewLine': {
+      const { step, born } = command;
+      const actor = { step, t: born, age: step === 'tank' ? born - 14 : born, profile: {} } as MissionState;
+      if (command.who === 'Venn') score.fx('comm');
+      return score.blurb(reading(actor, command), 0);
+    }
     case 'rescue':
       // The cable to the right, the casualty ahead.
       return score.rescue({
@@ -114,16 +122,47 @@ function armour(from: number, to: number): [number, Said][] {
 const car = (id: number, frame: VehicleState['frame'], side: number, far: number, speed: number) =>
   ({
     ...{ id, frame, x: side, z: -far, speed, rpm: Math.min(0.98, 0.14 + speed / 22) },
-    ...{ throttle: 0.8, skid: 0, running: true, wrecked: null },
+    ...{ throttle: 0.8, skid: 0, slip: 0, yawRate: 0, braking: 0, running: true, wrecked: null },
   }) as VehicleState;
+
+/** The intro now uses the field suspension. Give the motor its load, the tyre sounds the fraction
+ *  of wheels on the ground and the two tank belts their actual metres of travel. */
+function sprung(vehicle: VehicleState, z: number, age: number): VehicleState {
+  const tank = vehicle.frame === 'meerkat';
+  const drop = vehicle.id === 1 && roughAt(z) > 0 && age >= 5.7 && age < 6.1;
+  const roll = roughAt(z) * 0.06 * Math.sin(age);
+  const travel = vehicle.speed * age;
+  const roam: RoamState = {
+    arms: tank ? 'cannon' : 'roof',
+    by: 0,
+    crew: 1,
+    sides: [0, 0, 0, 0],
+    dirt: 0,
+    service: 0,
+    side: 0,
+    shows: 0,
+    contact: drop ? 0 : 1,
+    springs: Array<number>(tank ? 10 : 4).fill(0),
+    grade: [0, 0],
+    rough: roughAt(z) * (0.62 + 0.36 * wetAt(z)),
+    traverse: 0,
+    hand: false,
+    tumbles: false,
+    tipped: false,
+  };
+  return { ...vehicle, z: z + vehicle.z, yaw: Math.PI, roll, roam, left: travel, right: travel };
+}
+
 /** What is on the road `second` seconds into `step`, the first the player's own: in the chase a Panther closing until
  *  it is destroyed, and the Meerkat from its landing until it is. */
 const roadOf = (step: MissionState['step'], second: number): VehicleState[] =>
   step === 'chase'
     ? [
-        car(1, 'panther', 0, 0, second < 14 ? 18.5 : 9.2),
+        car(1, 'panther', 0, 0, second < 14 ? 18.5 : Math.max(10, 15.2 - 0.3 * (second - 14))),
         ...(second < 7.5 ? [car(2, 'panther', 3, 60 - 4.5 * second, 21)] : []),
-        ...(second > 21 && second < 40 ? [car(3, 'meerkat', 0, 34 - 0.4 * (second - 21), 9)] : []),
+        ...(second >= 20.64 && second < 40
+          ? [car(3, 'meerkat', Math.max(0, 16 - 4 * (second - 20.64)), Math.min(25, 5 * (second - 20.64)), 9)]
+          : []),
       ]
     : step === 'depart' || step === 'axis'
       ? [car(1, 'panther', 0, 0, step === 'axis' ? 9.2 : 18.5)]
@@ -136,12 +175,33 @@ function onRoad(step: MissionState['step'], from: number, seconds: number): [num
   const track = new HeldTrack((command) => said.push([from + age, command as Said]));
   const player = { x: 0, z: 0, yaw: 0 } as MissionState['p'];
   const pursuit = { ride: 1, pace: 18.5 } as NonNullable<MissionState['pursuit']>;
-  for (let tick = 0; (age = tick / 15) < seconds; tick++)
+  for (let tick = 0; (age = tick / 15) < seconds; tick++) {
+    // Two excerpts: the first jump and wash from 785 m, then the tank from its ridge at 2300 m.
+    const ride = step === 'chase';
+    const tank = ride && age >= 14;
+    const z = tank ? -3700 - 13 * (age - 14) : ride ? -2185 - 18.5 * age : 0;
+    const vehicles = roadOf(step, age).map((car) => (ride || step === 'axis' ? sprung(car, z, age) : car));
+    const chase = ride
+      ? {
+          ...pursuit,
+          pace: vehicles[0]!.speed,
+          landing: age >= 6.1 ? 6.1 : null,
+          repairing: age >= 9.9 && age < 13.7,
+          omen: Math.max(0, Math.min(1, (age - 31) / 13.6)),
+        }
+      : pursuit;
     track.follow({
-      ...{ step, t: age, age, dead: false, paused: false, p: player, host: [], vehicles: roadOf(step, age) },
-      ...((step !== 'depart' || age > DRIVE.road) && { pursuit }),
+      step: tank ? 'tank' : step,
       t: age,
+      age: tank ? age - 14 : age,
+      dead: false,
+      paused: false,
+      p: { ...player, z },
+      host: [],
+      vehicles,
+      ...((step !== 'depart' || age > DRIVE.road) && { pursuit: chase }),
     });
+  }
   // The step after it has none of the film's own.
   age = seconds;
   track.follow({ step: 'orbit', t: age, age, dead: false, paused: false, p: player, host: [], vehicles: [] });

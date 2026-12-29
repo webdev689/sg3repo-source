@@ -30,7 +30,7 @@ fn the_cut_ring_leads_to_the_axis_by_way_of_the_tool_the_panther_and_the_tank() 
     fly(&mut pilot, Step::Chase, 90);
     assert_eq!(pilot.run.step, Step::Chase);
     let kills = pilot.run.kills;
-    fly(&mut pilot, Step::Tank, 120);
+    fly(&mut pilot, Step::Tank, 195);
     assert_eq!((pilot.run.step, pilot.run.dead), (Step::Tank, false));
     assert_eq!(pilot.run.kills - kills, PACKS.iter().sum::<u32>());
     let kills = pilot.run.kills;
@@ -269,6 +269,7 @@ fn the_road_is_quiet_for_a_moment_before_the_tank_however_long_the_last_pack_too
         run.step_by(crate::tick::DT, &Held::default());
         let _ = run.drain();
     };
+    run.take_the_road(FAST, RIDGE);
     (run.wave, run.age) = (PACKS.len() as u32, 200.);
     run.join_chase(Frame::Panther, Some(Gun::Dorset), 40., 0.);
     run.pursuit.as_mut().unwrap().due = 0.;

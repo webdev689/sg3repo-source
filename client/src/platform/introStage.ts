@@ -50,6 +50,20 @@ export const manual =
     ' ',
   );
 
+/** Film time in seconds. Both the mission and the page's wind envelope use this clock. */
+export const AXIS = {
+  parks: 4.4,
+  dims: 16.6,
+  shows: 17.8,
+  strikes: 31,
+  takes: 34,
+  struck: 35.4,
+  ends: 56,
+} as const;
+/** The Axis is 290 m from the ring. The report travels at 340 m/s. */
+export const STRIKE = 290;
+export const HEARD = AXIS.strikes + STRIKE / 340;
+
 /** The films' lengths, seconds. */
 export const reels: Readonly<Record<string, number>> = {
   awaken: 4.1,
@@ -60,7 +74,7 @@ export const reels: Readonly<Record<string, number>> = {
   radio: 13,
   emerge: 6,
   depart: 13,
-  axis: 56,
+  axis: AXIS.ends,
   boarding: 42,
   foundries: 30,
   meeting: 8.5,
@@ -170,6 +184,11 @@ export function introDelivery(step: string, speaker: string, emphatic: boolean, 
   if (step === 'survey') return speaker === 'Reyes' || emphatic ? 'nervous' : 'relaxed';
   if (step === 'descent') return speaker === 'Venn' ? 'nervous' : 'panicked';
   if (step === 'radio') return speaker === 'You' ? 'injured' : 'nervous';
+  if (step === 'axis') {
+    if (emphatic) return 'panicked';
+    if (speaker === 'Moss' || speaker === 'Venn') return 'nervous';
+    return speaker === 'Adair' ? 'relieved' : 'exhausted';
+  }
   if (step === 'search') {
     if (rescue === 'loss' && speaker === 'You') return 'exhausted';
     if (rescue === 'revive' || rescue === 'blast') return 'panicked';
@@ -183,16 +202,15 @@ export function introDelivery(step: string, speaker: string, emphatic: boolean, 
   }
   // The crew shout over the engine. The commander explains the opening over the radio.
   if (step === 'tank' && speaker === 'Venn' && !emphatic) return 'relaxed';
-  if (step === 'axis') {
-    if (emphatic) return 'panicked';
-    if (speaker === 'Moss') return 'nervous';
-    return speaker === 'Adair' ? 'relieved' : 'exhausted';
-  }
   if (step === 'boarding') return speaker === 'Venn' ? 'exhausted' : 'nervous';
   return Object.hasOwn(sceneStyles, step) ? sceneStyles[step]! : emphatic ? 'aggressive' : 'relaxed';
 }
 
-/** The link to Search Four breaks up during the descent. */
-export function introInterference(step: string, speaker: string): number | undefined {
-  return step === 'descent' ? (speaker === 'Venn' ? 0.34 : 0.84) : undefined;
+/** Use the line's onset so scrubbing or resuming a caption cannot change its reception. */
+export function introInterference(step: string, speaker: string, onset = 0): number | undefined {
+  if (step === 'descent') return speaker === 'Venn' ? 0.34 : 0.84;
+  if (speaker !== 'Venn') return undefined;
+  if (step === 'tank') return 0.11;
+  if (step === 'axis') return onset >= AXIS.struck ? 1 : onset >= AXIS.dims ? 0.57 : 0.22;
+  return undefined;
 }

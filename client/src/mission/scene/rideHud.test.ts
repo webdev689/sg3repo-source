@@ -16,7 +16,7 @@ registerHooks({
       : next(specifier, context),
 });
 const { ballisticSight } = await import('./gunSight.ts');
-const { beltOf } = await import('./rideHud.ts');
+const { beltOf, breechAt, rangeFrom } = await import('./rideHud.ts');
 
 test('the Mastiff warns at one fifth of the belt and keeps the last round visible', () => {
   for (const all of [240, 360]) {
@@ -140,4 +140,18 @@ test('both exterior crosshairs follow the projected sight while the impact stays
     assert.deepEqual(dots[0], [381, 247]);
     assert.deepEqual(rings[0], [340, 281]);
   }
+});
+
+test('the Meerkat diamond follows its rotating joint on a bank and range stays relative to the hull', () => {
+  const at = (yaw: number, pitch = 0, roll = 0) =>
+    breechAt({ x: 0, y: 0, z: 0, yaw: 0, pitch, roll, turret: { yaw } } as Parameters<typeof breechAt>[0]);
+  const [x, y, z] = at(0);
+  assert.ok(Math.hypot(x, y - 2.7, z + 0.648) < 1e-6);
+  const side = at(Math.PI / 2);
+  assert.ok(Math.hypot(side[0] - 1.044, side[1] - 2.7, side[2] - 0.396) < 1e-6);
+  const leaned = at(Math.PI / 2, 0.16, -0.19);
+  assert.ok(Math.abs(leaned[0] - side[0]) > 0.2);
+  assert.ok(Math.abs(leaned[2] - side[2]) > 0.2);
+  assert.ok(Math.abs(Math.hypot(...side) - Math.hypot(...leaned)) < 1e-6);
+  assert.equal(rangeFrom({ x: 5, z: -8 }, { x: 2, z: -4 }), 5);
 });

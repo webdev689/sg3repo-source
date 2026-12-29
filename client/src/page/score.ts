@@ -3,7 +3,7 @@ import type { FoundryReport } from './foundrySound.ts';
 // The mission and the game share the page's context, mixer, recordings and voice budget.
 import type { BlurbLine, MixLevels, Reflection, ScoreCommand, ShotTime, Spot } from '../platform/messages.ts';
 import type { FallSound, RescueSound } from '../platform/soundSaid.ts';
-import { SpeechFocus, EffectMixer, blend, release, fadeOut, wire } from './scoreMixer.ts';
+import { SpeechFocus, EffectMixer, axisWind, blend, release, fadeOut, wire } from './scoreMixer.ts';
 import { applyMix, fieldSound, shortly, type Buses, type EffectSample, type Loop } from './scoreMixer.ts';
 import { RescueMix, rescueClips } from './rescueMix.ts';
 import { playSurvey } from './surveySound.ts';
@@ -21,7 +21,7 @@ import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from 
 import { gainOf, gunReport, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
 import { acoustics, roomSend } from './shiftAcoustics.ts';
 import { UtilitySound } from './utilitySound.ts';
-import { changeTo, type Dying } from './musicChange.ts';
+import { changeTo, entrance, type Dying } from './musicChange.ts';
 import { quickened } from './quickened.ts';
 import { Contacts, floorPassed, interrupts, Reports, sameEncounter, Takes } from './scoreTables.ts';
 
@@ -134,7 +134,6 @@ export class Score {
       if (audio.currentTime >= this.retryCueAt) this.transition();
     }
   }
-  /** One line owns the foreground. Pausing suspends the context and freezes the same source. */
   blurb(line: BlurbLine | null, offset: number, gain = 1, pan = 0): void {
     if (!this.audio || !this.buses || !this.speaker) return;
     const when = this.audio.currentTime;
@@ -209,12 +208,17 @@ export class Score {
     });
     this.planets.open(planet);
   }
-  /** Changes to the cue `name`. */
   cue(name: string): void {
     if (!MUSIC[name]) return;
     if (name === this.target) {
       if (this.incomplete && Number.isFinite(this.retryCueAt)) this.transition();
       return;
+    }
+    if (this.target === 'axis' && this.audio) {
+      this.effects.cut(this.audio, (_name, voice) => !!voice.axis, 0.12);
+      this.effects.ducking.lift(this.buses, this.audio.currentTime);
+      this.blurb(null, 0);
+      if (this.bank && this.buses) this.lasting.follow(this.audio, this.bank, this.buses, []);
     }
     if (name !== 'triage' && name !== 'signal') this.rescue(null);
     else if (this.audio) this.clips ??= rescueClips(this.audio, this.load);
@@ -286,7 +290,6 @@ export class Score {
     const music = moving && this.track ? (this.channels.music ?? 1) : 0;
     this.lasting.follow(this.audio, this.bank, this.buses, underMusic(sounds, music));
   }
-  /** Readies the sounds `names` of the guns come into play, now or once the page may sound. */
   guns(names: readonly string[]): void {
     for (const name of names) this.armed.add(name);
     this.bank?.ready(names);
@@ -419,7 +422,8 @@ export class Score {
   private admit(name: string, side: number, sample: EffectSample, t: number, film?: FoundryReport): void {
     if (!this.audio || !this.buses) return;
     const track = this.track ?? this.planets?.lead ?? null;
-    this.effects.admit(this.audio, this.buses, this.current, track, name, side, sample, t, film);
+    // A skip owns every hit since the picture cut, even before the new lead has decoded.
+    this.effects.admit(this.audio, this.buses, this.current, track, name, side, sample, t, film, this.target);
   }
   /** Pauses the score, suspending its audio, or plays on. */
   pause(flag: boolean): void {
@@ -450,7 +454,6 @@ export class Score {
     this.level = Math.max(0, Math.min(1, level));
     if (this.audio && this.buses) this.buses.master.gain.setTargetAtTime(this.level, this.audio.currentTime, 0.023);
   }
-  /** What the score is doing now. */
   state(): ScoreState {
     return {
       target: this.target,
@@ -526,8 +529,7 @@ export class Score {
     let started = false;
     const atmosphere = bed.then(async (sample) => {
       if (!stillHere()) return;
-      // With a frozen clock both layers can be committed in order
-      // without consuming any playback time.
+      // A frozen clock can wait for the lead without consuming playback time.
       if (!started && offline) await lead;
       else if (!started) await shortly(lead);
       if (!stillHere()) return;
@@ -537,6 +539,7 @@ export class Score {
         const bus = name === 'survey' && !sample.partial ? buses.roomTone : buses.roomBus;
         const roomLevel = (ROOMS[room]?.level ?? 0) + (cue.roomTrim ?? 0);
         this.room = blend(audio, this.room, sample, bus, gainOf(roomLevel), when, 1.08, 0);
+        if (name === 'axis' && room === 'flats') axisWind(this.room, begin);
         this.place = room;
       } else if (this.room && this.place !== room) {
         fadeOut(this.room, when, 0.64);
@@ -567,11 +570,7 @@ export class Score {
         const how = { rise, rejoin, finish };
         let offset = 0;
         if (this.result && cue.returns && cue.beat) {
-          // An earlier cut of this recording has different phrases. Start it at the top like a fresh boarding.
-          const { length, sampleRate } = music.buffer;
-          const bar = 4 * cue.beat * sampleRate;
-          if (Math.abs(length - Math.round(cue.returns.bars * bar)) <= 1)
-            offset = Math.round(cue.returns[this.result] * bar) / sampleRate;
+          offset = entrance(cue.returns, cue.beat, music.buffer, this.result);
           this.result = null;
           this.epoch -= offset;
         }

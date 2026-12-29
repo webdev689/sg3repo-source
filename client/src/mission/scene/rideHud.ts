@@ -15,7 +15,8 @@ import { beltLow, bracketSize, loadSeconds, stationGun, type Mount } from '../mo
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
 import { C } from '../arms/painter.ts';
 import { ARMORY } from '../arms/sheets.ts';
-import { SCALE } from '../field/meerkatGauge.ts';
+import { gauge, SCALE } from '../field/meerkatGauge.ts';
+import { bank, compose, move, tilt, turn } from '../field/pantherRig.ts';
 import { fighting, type Foe } from './conquestArmour.ts';
 import { drawCompass, type Waypoint } from './compass.ts';
 import { gold, ice, ink, rect, red, text, white } from './draw.ts';
@@ -26,12 +27,27 @@ import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
 import { angle, atan2, clamp, cos, ease, hypot, min, mix, pi, sin } from './shared.ts';
 
+/** On the road the range belongs to the gunner's vehicle, independent of the camera arm. */
+export function rangeFrom(car: Pick<VehicleState, 'x' | 'z'>, eye: Pick<VehicleState, 'x' | 'z'>) {
+  return hypot(car.x - eye.x, car.z - eye.z);
+}
+
+/** The bright diamond travels with the breech around the ring, including hull pitch and roll. */
+export function breechAt(car: VehicleState): Point {
+  const body = compose(turn(car.yaw), compose(tilt(car.pitch), bank(car.roll)));
+  const [x, y, z] = gauge.ring;
+  const pivot = move(body, [x * SCALE, y * SCALE, z * SCALE], [car.x, car.y, car.z]);
+  const gun = compose(body, turn(car.turret.yaw - car.yaw));
+  return move(gun, [0, (gauge.joint[1] - y) * SCALE, (gauge.joint[2] - z) * SCALE], pivot);
+}
+
 /** Corner brackets round an enemy's vehicle: its hull, how far off it is, and how near it is to firing. A tank's hull
  *  is on its own meter where there is one. */
 export function bracket({ car, raider }: Foe, marked: boolean, metered: boolean) {
   const [tall, wide] = bracketSize(car);
   const mid = g.project(car.x, car.y + tall / 2, car.z);
-  const far = hypot(car.x - g.cam.x, car.z - g.cam.z);
+  const ride = run.pursuit && run.vehicles?.find((v) => v.id === run.pursuit?.ride);
+  const far = rangeFrom(car, ride ?? g.cam);
   if (mid.depth < 1 || mid.x < edge.l + 12 || mid.x > 756 + edge.r || mid.y < 30 || mid.y > edge.h - 20) {
     const turn = angle(atan2(car.x - g.cam.x, g.cam.z - car.z) - g.cam.yaw);
     const x = turn < 0 ? 34 + edge.l : 734 + edge.r,
@@ -84,7 +100,7 @@ export function bracket({ car, raider }: Foe, marked: boolean, metered: boolean)
   ctx.restore();
   if (raider.duty !== 'open' || car.frame !== 'meerkat') return;
   // The way in: its breech.
-  const breech = g.project(car.x, car.y + 1.62 * SCALE, car.z);
+  const breech = g.project(...breechAt(car));
   const beat = prefs.steady ? 0 : 2 * sin(run.t * 14);
   ctx.save();
   ctx.translate(breech.x, breech.y);

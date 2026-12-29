@@ -61,7 +61,7 @@ import { groundDig, bulwarkBase, boots, craterDepth, floorUnder, grade, relief, 
 import type { PursuitState } from '../../rules/vehicles.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
-import { drawPursuit, roadAir } from '../vehicles/pursuitWorld.ts';
+import { drawPursuit, chaseAir } from '../vehicles/pursuitWorld.ts';
 import { drawAxis } from './axisFilm.ts';
 import { DRIVE, GAP } from './departClock.ts';
 import { brokenFence, departing } from './departFilm.ts';
@@ -178,7 +178,7 @@ function road(c: Camera, chase: PursuitState) {
     // The departure film gives the roof gun time to prepare before control passes to the gunner.
     if (!mounted) warmOptics('panther');
     c.skyTime = run.t;
-    g.begin({ ...c, steadyLeaves: prefs.steady, atmosphere: roadAir() }, true);
+    g.begin({ ...c, steadyLeaves: prefs.steady, atmosphere: chaseAir(chase.omen ?? 0) }, true);
     const seen = s === 'depart' ? departing(run) : run;
     drawPursuit(g, seen, chase, g.cam, prefs.steady, ringAhead(run.vehicles ?? [], chase, run.t));
     for (const a of run.fx) fragment(a);

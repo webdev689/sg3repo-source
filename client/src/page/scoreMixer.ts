@@ -1,5 +1,7 @@
 // Mixer connections, limiting and phase-preserving transitions shared by music and effects.
 import type { MixLevels, Spot } from '../platform/messages.ts';
+import type { HeldSound } from '../platform/strikeSounds.ts';
+import { AXIS, HEARD } from '../platform/introStage.ts';
 import type { Sample } from './audioBank.ts';
 import { gunReport, MUSIC, soundOf } from '../platform/soundSheet.ts';
 import { ECHOES, interrupts, MOST_VOICES, reportRank, victim, Wobble } from './scoreTables.ts';
@@ -17,6 +19,7 @@ export interface Voice {
 
 export interface Effect extends Voice {
   readonly effect: string;
+  readonly axis?: boolean;
   readonly actor?: number;
   readonly start: number;
   /** None where it plays from a point in the world, `at`. */
@@ -27,6 +30,40 @@ export interface Effect extends Voice {
 export interface Loop extends Voice {
   readonly base: number;
   readonly settled: number;
+}
+
+/** Automate only the flats recording playing under this film. Blend and release cancel this loop's
+ *  remaining ramps on a cut. The ambience fader and every other sound in the room stay independent. */
+export function axisWind(loop: Loop, begin: number): void {
+  const points = [
+    [0, 1],
+    [AXIS.dims - 3.2, 1],
+    [AXIS.dims - 0.15, 0.07],
+    [AXIS.shows + 1.4, 0.07],
+    [AXIS.strikes - 0.2, 0.68],
+    [AXIS.strikes + 0.04, 0.01],
+    [HEARD, 0.01],
+    [AXIS.struck, 1.12],
+    [AXIS.struck + 1.7, 0.06],
+    [AXIS.ends - 4, 0.23],
+    [AXIS.ends, 0.08],
+  ] as const;
+  // A late decode can join half way through a ramp. Take over after the room's entrance fade.
+  const age = loop.settled - begin;
+  const level = loop.gain.gain;
+  let prev = 0,
+    share = 1;
+  for (const [time, gain] of points) {
+    if (time > age) {
+      if (prev <= age) {
+        const start = share + (gain - share) * ((age - prev) / (time - prev));
+        level.linearRampToValueAtTime(loop.base * start, loop.settled + Math.min(0.01, (time - age) / 2));
+      }
+      level.linearRampToValueAtTime(loop.base * gain, begin + time);
+    }
+    prev = time;
+    share = gain;
+  }
 }
 
 /** The score's buses: the master, under the mix's ceiling, the effects dry and into the room's echoes, the music, the
@@ -41,6 +78,7 @@ export interface Buses {
   readonly field: GainNode;
   readonly rifles: GainNode;
   readonly motors: BiquadFilterNode;
+  readonly axis: BiquadFilterNode;
   readonly speech: GainNode;
   readonly score: GainNode;
   readonly focus: GainNode;
@@ -61,8 +99,11 @@ export const fieldSound = (effect: string) =>
 /** A planet's own air: its weather and its wildlife, which the player turns up and down with the ambience. */
 const airy = (name: string) => name.startsWith('air.');
 /** The bus a sound that goes on plays on. */
-export const busOfHeld = <Node>(buses: Record<'motors' | 'roomBus', Node>, voice: string, bus?: 'ambience'): Node =>
-  bus === 'ambience' || airy(voice) ? buses.roomBus : buses.motors;
+export const busOfHeld = (
+  buses: Pick<Buses, 'motors' | 'roomBus' | 'axis'>,
+  voice: string,
+  bus?: HeldSound['bus'],
+): AudioNode => (bus === 'axis' ? buses.axis : bus === 'ambience' || airy(voice) ? buses.roomBus : buses.motors);
 /** The bus the effect `name` plays on. */
 export const busOf = (buses: Buses, name: string): AudioNode =>
   rifles.includes(name)
@@ -177,6 +218,13 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number,
   motors.frequency.value = 1450;
   motors.Q.value = 0.72;
   motors.gain.value = 0;
+  // Bring the metal in the Axis forward on small speakers, below the radio band. Keep the strike and the
+  // front on the original dry path so their pressure peaks stay intact. All three reach the effects limiter.
+  const axis = link(audio.createBiquadFilter(), dry);
+  axis.type = 'peaking';
+  axis.frequency.value = 640;
+  axis.Q.value = 0.88;
+  axis.gain.value = 3;
   // Give speech its own send, independent of combat polyphony and room echoes.
   const speech = gainOn(audio, voiceLevel, out);
   // Dialogue and the effects envelope never cancel each other's automation.
@@ -221,6 +269,7 @@ export function wire(audio: BaseAudioContext, level: number, voiceLevel: number,
     field,
     rifles,
     motors,
+    axis,
     speech,
     score,
     environment,
@@ -462,6 +511,7 @@ export class EffectMixer {
     sample: EffectSample,
     t: number,
     film?: FoundryReport,
+    scene = current,
   ): void {
     // Keep the Fletcher pass and staged Bulwark collapse intact when many
     // contacts land in a single video frame. Choose the oldest lowest rank.
@@ -487,7 +537,7 @@ export class EffectMixer {
     const { actor, at } = sample;
     const start = sample.start ?? t - (sample.offset ?? 0);
     const whose = { ...(actor !== undefined && { actor }), ...(at && { at }) };
-    this.active.set(src, { src, gain, effect: name, pan: panner.pan, start, ...whose });
+    this.active.set(src, { src, gain, effect: name, pan: panner.pan, start, ...whose, axis: scene === 'axis' });
     if ((name === 'panthers' || name === 'strafe') && sample.offset) fadeIn(gain, t);
     if (soundOf(name).lifts) surge(current, track, t);
     const ducked = (soundOf(name).ducks ?? 0) - (name === 'strafe' ? (sample.offset ?? 0) : 0);
