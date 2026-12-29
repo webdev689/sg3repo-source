@@ -150,7 +150,8 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   ([[The Player's Guns Show No Tracers]]).
 - **The Foundry's range shows a gun as the field does** (`foundryReel.ts`): it raises the sight, narrows the view by
   the same lens (`sightFov.ts`), counts rounds, heat and reserve, and reloads. With its sound on, each shot and the
-  reload are heard. It waits for its own Husk alone, not for the mission's other enemies.
+  reload are heard, and a reload's sound ends with its loop (`foundryPlayback.ts`). It waits for its own Husk alone,
+  not for the mission's other enemies.
 - **The player's outfit** comes from the same Commander rig before and after pickup. The R5, HipFire and Traversal
   exports record each pose's joints and mark the visible cloth. The game fits the saved outfit to those joints,
   preserving the hands, weapon, muzzle and effects. Background soldiers retain their foundry uniforms.

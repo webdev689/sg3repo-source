@@ -33,10 +33,10 @@ export class FoundryPlayback {
     this.endAction();
   }
 
-  private endAction(at = now()) {
+  private endAction(ended = now()) {
     this.action?.abort();
     this.action = undefined;
-    this.after = at;
+    this.after = ended;
   }
 
   shot(cue: Parameters<FoundrySound['shot']>[0]) {
