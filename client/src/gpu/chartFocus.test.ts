@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ChartFocus } from './chartFocus.ts';
+import { ChartFocus, chartCollapse, gatherChart } from './chartFocus.ts';
 import { TEXTURE_USAGE } from './usage.ts';
 
 test('a moving chart draws over the deck, reuses its native surface and retires it on resize or completion', async () => {
@@ -18,7 +18,11 @@ test('a moving chart draws over the deck, reuses its native surface and retires 
   };
   const device = {
     createShaderModule() {},
-    createRenderPipelineAsync: () => Promise.resolve({ getBindGroupLayout() {} }),
+    createRenderPipelineAsync({ fragment }: GPURenderPipelineDescriptor) {
+      const target = [...fragment!.targets][0]!;
+      assert.deepEqual(target.blend?.color, { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' });
+      return Promise.resolve({ getBindGroupLayout() {} });
+    },
     createBindGroup() {},
     createBuffer() {},
     createSampler() {},
@@ -76,4 +80,33 @@ test('a moving chart draws over the deck, reuses its native surface and retires 
   focus.release();
   assert.deepEqual(retired, [seen[0], seen[2]]);
   assert.deepEqual(order, ['map', 'pane', 'map', 'pane', 'map', 'pane']);
+});
+
+test('warp closure preserves oblique glass perspective as one filament gathers toward its centre', () => {
+  const base = Float32Array.of(-1.2, 0.6, 1, 1.3, 1.2, 0.6, 1, 1.3, -0.8, -0.6, 1, 0.7, 1.6, -0.6, 1, 0.7);
+  const center = (points: Float32Array, offset: number) =>
+    (points[offset]! + points[offset + 4]! + points[offset + 8]! + points[offset + 12]!) * 0.25;
+  const start = chartCollapse(1);
+  assert.deepEqual(start, { width: 1, height: 1, energy: 0, opacity: 1 });
+  let lastWidth = 1,
+    lastHeight = 1;
+  for (let i = 100; i >= 37; i--) {
+    const t = i / 100;
+    const points = base.slice();
+    gatherChart(points, t);
+    const { width, height, energy, opacity } = chartCollapse(t);
+    assert(width <= lastWidth && height <= lastHeight);
+    lastWidth = width;
+    lastHeight = height;
+    for (const channel of [0, 1, 3]) {
+      assert(Math.abs(center(points, channel) - center(base, channel)) < 1e-6);
+      if (i === 100) for (const k of [0, 4, 8, 12]) assert(Math.abs(points[k + channel]! - base[k + channel]!) < 1e-6);
+    }
+    assert(points[3]! >= points[11]! && points[11]! > 0);
+    assert.equal(points[6], -1);
+    assert.equal(points[10], Math.fround(energy));
+    assert.equal(points[14], Math.fround(opacity));
+  }
+  assert.equal(chartCollapse(0.37).opacity, 0);
+  assert.equal(chartCollapse(0.5).energy, 1);
 });

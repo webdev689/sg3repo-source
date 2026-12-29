@@ -1,10 +1,6 @@
-// The room where a Company musters at its transmat pads and goes down to one mission. Whoever leads chooses it and
-// locks it in, the rest hear of it wherever they are and are waited for a while, everyone at the pads is ready, and
-// the room makes its ground and runs it (`companyDoor.ts`): it takes a turn of each commander there a tick, tells
-// every page what it took, and brings one who dropped out back to where the mission is. Once it is over it pays
-// everyone who went (`missionPay.ts`) and has the war count it. A player in no Company has the same pads to
-// themselves.
-
+// A Company shares chart pings here. Its leader locks the mission and the room waits for the squad at the pads.
+// The room runs each turn, restores returning players, pays the squad and reports the result to the war.
+// Solo commanders have their own room.
 import type { Foundry } from '../../shared/armory.ts';
 import { careerOf, hardestAt } from '../../shared/crew/commanderCareer.ts';
 import { mustersAt } from '../../shared/crew/muster.ts';
@@ -36,7 +32,7 @@ import { welcomeBytes } from './fromRoom.ts';
 import { accountReply, type MissionOrders } from './missionOrders.ts';
 import { countFor, type Gone, type Paid, payOf, type Result } from './missionPay.ts';
 import type { AtPads, Seat, Whose } from './missionSeats.ts';
-import { equipmentOf, leave, NOBODY, ownsSeat, rosterOf, seatsOf, turns, votersOf } from './missionSeats.ts';
+import { beacons, equipmentOf, leave, NOBODY, ownsSeat, rosterOf, seatsOf, turns, votersOf } from './missionSeats.ts';
 import { arrivedOf, framesBytes, goersOf, goneOf, groundBytes, heardOf, rallyBytes } from './missionWords.ts';
 
 /** The rules' own rate, and every other tick the pages are told what was taken. */
@@ -53,13 +49,11 @@ const LEFT = 0.5;
 /** Seconds it stands still with nobody joined to the room at all: time for a page to be loaded anew. A timer keeps an
  *  empty room in memory, though not for much longer than a quarter of an hour. */
 const FORSAKEN = 300;
-/** Seconds that those who are ready wait at the pads for the rest: elsewhere aboard, in the city, or not back from the
- *  last. */
+/** Seconds ready players wait for others on the ship, in the city or finishing a mission. */
 const LATE = 30;
 /** The most times one page is sent a mission's ground, which is half a megabyte: it needs it once, if at all. */
 const GROUNDS = 3;
-/** How many of a page's inputs its word counts as: a page says something each second, and one that plays sends sixty
- *  inputs in it, which is what the host judges whether a player is away by. */
+/** A one-second status update counts as one second of inputs. Chart pings never extend the heartbeat. */
 const SAID_FOR = TICK_HZ;
 /** A page a little behind is told what was taken lately, this many times back. One further back, as it comes to the
  *  mission or comes back to it, is brought on by whole pieces of it (`Host::piece`), some of them a message. */
@@ -202,6 +196,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       ...{ player, account: username, name, pledge, leads: account === leader() },
       ...{ at: say.at, ready: say.ready, down: !!say.down, mark: say.mark },
       squad: goers.map(({ soldier }) => soldier),
+      ...beacons.report(there.get(player)),
     }));
     return {
       ...{ player: commander.player, seat: seat < 0 ? null : seat, commanders, planned, locked, refused, told },
@@ -498,6 +493,10 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       if (!commander) return ANSWER.noSuchPlayer;
       const heard = heardOf(message);
       if (!heard) return ANSWER.notAMessage;
+      if (!(heard instanceof Uint8Array) && heard.beacon) {
+        if (there.size > 1 && !bound(commander) && beacons.place(commander, heard.beacon, ticks, TICK_HZ)) news();
+        return ANSWER.taken;
+      }
       if (bound(commander)) flown!.heard[seatOf(commander)] = now();
       if (heard instanceof Uint8Array) {
         commander.heard += 1;
@@ -505,6 +504,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
         return landed(commander) ? turns(flown!, seatOf(commander), heard, TICK_HZ) : ANSWER.taken;
       }
       commander.heard += SAID_FOR;
+      if (heard.down) delete commander.beacon;
       const was = JSON.stringify(commander.say),
         before = bound(commander);
       if (
@@ -542,6 +542,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       if (flown) fly(flown);
       muster();
       if (++ticks % TOLD_EVERY) return false;
+      if (beacons.expire(there.values(), ticks, TICK_HZ)) news();
       if (flown?.begun) share(flown);
       return true;
     },

@@ -58,52 +58,11 @@ export function heading(paint: Paint, title: string, x: number, mid: number, siz
   }
 }
 
-/** Starfarer's inspection bay. Keep the grid and gauge marks behind the live world. */
-export function rack(paint: Paint, { x, y, w, h }: Bounds, center: number) {
-  paint.gradient(x, y, w, h, kit.rack[1], kit.rack[2]);
-  const pitch = Math.round(Math.min(22, Math.max(13, h / 8)));
-  paint.glow(center, y + h * 0.48, h * 0.86, kit.rack[0] + 'ea');
-  for (let pos = x + pitch; pos < x + w; pos += pitch) paint.rect(pos, y, 1, h, kit.grid);
-  for (let pos = y + pitch; pos < y + h; pos += pitch) paint.rect(x, pos, w, 1, kit.grid);
-  paint.gradient(x, y, w, h * 0.2, '#06111d88', '#06111d00');
-  paint.gradient(x, y + h * 0.68, w, h * 0.32, '#07121e00', '#07121ecc');
-  // The two inspection dials sit just outside the silhouette, beneath the planet's atmosphere.
-  if (h > 95) {
-    const size = Math.min(h * 0.44, w * 0.19);
-    const middle = y + Math.round(h / 2);
-    for (const radius of [size, size + 5]) {
-      let lastX = center + radius;
-      let lastY = middle;
-      for (let i = 1; i <= 64; i++) {
-        const angle = (i * Math.PI) / 32;
-        const nextX = center + Math.cos(angle) * radius;
-        const nextY = middle + Math.sin(angle) * radius;
-        paint.line(lastX, lastY, nextX, nextY, '#c5e7f52e', 1);
-        lastX = nextX;
-        lastY = nextY;
-      }
-    }
-  }
-  const step = Math.max(5, Math.round(h / 22));
-  for (let i = -6; i <= 6; i++) {
-    const length = i === 0 ? 9 : 4;
-    paint.rect(x + w - length - 6, Math.round(y + h / 2) + i * step, length, 1, '#b4d0de94');
-  }
-  border(paint, x, y, w, h, kit.edge);
-}
-
-export function rim(paint: Paint, width: number, height: number) {
-  const cut = width < 700 ? 7 : 12;
-  for (const x of [0, width])
-    for (const y of [0, height]) {
-      const endX = x ? x - cut : cut,
-        endY = y ? y - cut : cut;
-      paint.triangle([x, y], [endX, y], [x, endY], '#050a11');
-      paint.line(endX, y, x, endY, '#8da9bc', 3);
-    }
-  const length = width - 2 * cut;
-  paint.rect(cut, 0, length, 2, '#67859b');
-  paint.rect(cut, height - 2, length, 2, '#496477');
-  paint.rect(0, cut, 2, height - 2 * cut, '#7591a5');
-  paint.rect(width - 2, cut, 2, height - 2 * cut, '#496477');
+// Tint beyond the projection without framing every reading in metal.
+export function columnLight(paint: Paint, { x, y, w, h }: Bounds) {
+  paint.gradient(x, y, w, h, '#061725e3', '#04111df2');
+  if (x) {
+    paint.rect(x, y, 1, h, '#87d9e742');
+    paint.gradient(x, y, 2, h * 0.33, '#96e9f8ab', '#96e9f800');
+  } else paint.rect(x, y, w, 1, '#87d9e75e');
 }

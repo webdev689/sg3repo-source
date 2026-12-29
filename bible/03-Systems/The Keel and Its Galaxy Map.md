@@ -8,6 +8,10 @@ code:
   - client/src/game/galaxyRoute.ts
   - client/src/game/galaxyTable.ts
   - client/src/game/conquest.ts
+  - client/src/game/conquestActivity.ts
+  - client/src/game/conquestFlight.ts
+  - client/src/game/conquestSignal.ts
+  - client/src/game/conquestSurvey.ts
   - client/src/gpu/conquestPass.ts
   - tools/stargrim/derive_keel.py
   - tools/stargrim/derive_bridge.py
@@ -43,20 +47,53 @@ What a commander can use aboard is in [[The Vessel's Stations]].
   at most 2 m from that edge, facing within 45 degrees of its center. The prompt and all inputs
   use the commander's position and look. E, M, controller A, a tap on
   the glass or the Galaxy Map control moves the lens in over 0.82 seconds.
-  The same chart draws onto the four projected glass corners, then expands to the viewport.
-  Returning keeps the inspected view on the glass while the lens reverses over 0.70 seconds.
+  The lens looks across the real glass. As the chart lifts, the glass becomes an emitter. The chart keeps its
+  native pixel coordinates over the bridge, which refreshes at 15 Hz while the lens is settled. Only the approach
+  and return use an intermediate chart texture. Returning reverses from the current lens position over 0.70 seconds.
   Escape or B during approach reverses from the current position. Reduced motion switches directly.
-  The ship and chart share the world atlas. The chart draws at native resolution, including its
-  own touch and controller targets. The mission keeps the player’s step, position, camera and orbit.
+  The ship and chart share the world atlas. The mission keeps the player's step, position, camera and orbit.
   The Bridge control or B on the keyboard returns to the deck. Escape or controller B backs out a level.
-  The glass, chart and list of planets share the Starfarer inventory’s colours and typography through
-  `platform/kitSurface.ts`. The chart uses the same header art and inspection grid as the kit.
-  Amber marks a selection. The control strip stays neutral without a report of [[The War]].
-  Closing the list of planets or the map key restores the briefing at its previous scroll position.
-  A planet's landing sites are on its globe, each in its own region, and the panel names the one picked
+  The glass and chart use Starfarer's colours and typography through `platform/kitSurface.ts`.
+  Over a world with landing sites, the projection opens on the local globe. At Raum it opens on Andromeda.
+  Amber follows the inspected destination.
+  A blue ship marks the vessel's actual position. The command at the lower edge is the only travel order.
+  The campaign outlines supply the grid, highlights and selectable territories. Shared edges are drawn once.
+  The compass stays outside the territories. In a narrow sector, the selection ring fits the nearest boundary.
+  Sector travel turns and enlarges one set of boundaries around the tracked planet. The return starts from
+  the frame on screen. Matching orbit arcs and dot counts identify each system and its planets.
+  Hatching marks worlds under attack. A bright point on the line of attack shows its reported progress.
+  Fleets travel the current jump on the campaign clock. The next jump waits for a report. Changing hands
+  briefly lights the world in the new holder's colour. The first report after a gap shows no capture.
+  The globe reveals terrain and weather on approach. A landing site's callout names the mission and local
+  conditions. Lattice veins respond to occupation and the current fight. The site readout gives the reported
+  percentage while the shader groups the pressure into eight levels per region.
+  A sector name opens the sector. A world selects a destination, a second press opens its system.
+  Drag to turn the chart or globe. Pinch, mouse wheel and zoom keys move toward the selection.
+  Changes of scale follow the selected world along a continuous trajectory. A normal flight takes
+  0.44 seconds between maps or 0.54 seconds into or out of a globe. Direct jumps add 0.038 seconds
+  per skipped level. Turning back can shorten a flight and starts from the last position shown.
+  Terrain, borders and landing sites rotate together. Reduced motion settles directly at the destination.
+  Zooming out returns through the wider views. Back restores the last visited camera and selection.
+  Neither operation changes the berth, orders or authority. Only the live map receives target selections.
+  The compass or G returns to the galaxy in one action. The galaxy and sector headings switch between
+  fronts, control and Lattice activity. Planet intel (I), Find (M), the map key (?)
+  and war report (F) occupy space only when requested. Tools also gives access to the Fleet and Council views.
+  Losing the war report dismisses any instrument that requires it. The chart draws no assumed front in its absence.
+  H or Hide HUD under Tools clears the instruments. Drag and zoom still work. Tap or press H or Escape to
+  restore the controls. The selected planet plays one quiet, panned menu.move cue on a change of focus.
+  A commander in a Company can ping the current destination or site with P or Ping squad under Tools. The
+  mission room validates the destination. A ping lasts twelve seconds. J or the incoming call inspects it.
+  Pings never move the ship or commit a plan. Nearby ships follow the bridge's own orbit contacts.
+  The primary action from the galaxy or a sector goes to the local globe or explicitly warps to the selected
+  planet. System stays available for comparing nearby planets. Pressing the orbit marker or Space goes straight
+  to the vessel's globe. Back from that shortcut restores the previous chart camera and selection.
+  The globe shows each landing site in its region. The line above the mission action names the selected site
   ([[Landing Sites Are Picked on the Planet, Not From a List]]). Over a planet with ground the action opens
-  the planning screen for that site, over the chart. The site then says Chosen, and Locked in once it is, and the
-  transmat pads go down to it ([[The Vessel's Stations]]). A planet's globe opens only where the
-  vessel is: over another, the action warps there
+  the mission and squad plan for that site in the same viewport. The site reads Chosen, then Locked in once
+  confirmed. The transmat pads go down to it ([[The Vessel's Stations]]). A planet's globe opens only
+  where the vessel is. Over another, the action warps there
   ([[A Vessel Warps to a Planet Before It Can Be Used]]). Who holds what, the fronts and the Lattice come from the
   accounts ([[The War]]). The chart contains no local war simulation or fabricated results.
+  On an explicit warp the chart folds into the emitter over 0.78 seconds. The request goes out once the
+  bridge is visible and the commander still has control at the original berth. The room's orbit change
+  starts the flight. Reduced motion skips the lens movement.

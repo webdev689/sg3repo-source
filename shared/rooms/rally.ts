@@ -8,7 +8,7 @@ import { crewLabel, crewRow, fieldWords, type Starfarer } from '../crew/starfare
 import type { FleetCredit } from '../war/fleet.ts';
 import type { Delivery } from '../war/supply.ts';
 import type { Barred, Cause } from '../war/cause.ts';
-import { hasGround, type Holder } from '../war/galaxy.ts';
+import { hasGround, type Holder, PLANETS } from '../war/galaxy.ts';
 
 /** How many go down on one mission at most, each from a pad of their own. */
 export const PADS = 4;
@@ -16,6 +16,12 @@ export const PADS = 4;
 export const LANDS = 10;
 /** The most bytes a page's word may have. */
 export const SAY_MOST = 8192;
+
+/** A single chart ping, never an order to move, set a mission or mark its drop. */
+export const BEACON_SECONDS = 12;
+export const BEACON_GAP = 1.5;
+export const destinationOf = (target: unknown): target is string =>
+  typeof target === 'string' && (target === 'raum' || PLANETS.has(target) || hasGround(target));
 
 /** Open country 800 m across, a walled place to hold, or command posts to take from another faction. */
 export type MissionKind = 'open' | 'hold' | 'conquest' | 'expedition';
@@ -133,6 +139,8 @@ const elsewhere: readonly unknown[] = ['console', 'vessel', 'city'] satisfies Wh
 
 /** What a page says at the pads, elsewhere in a Company and on the mission, as it changes and once a second. */
 export interface Say {
+  /** One standalone chart ping. The room ignores the rest of this packet. */
+  readonly beacon?: string;
   readonly at: Where;
   /** Whoever leads has locked in what they chose at the console, which opens the pads for everyone. */
   readonly locked: boolean;
@@ -161,6 +169,8 @@ export const SILENT: Say = {
 
 /** A commander in the room, by the order of the pads. */
 export interface Mustered {
+  /** The last unexpired chart ping attributed to this player by the room. */
+  readonly beacon?: string;
   readonly player: number;
   /** The username of their account; null for a guest. */
   readonly account: string | null;
@@ -255,6 +265,7 @@ export function sayOf(json: string): Say | null {
     return null;
   }
   if (!crewRow(said)) return null;
+  if ('beacon' in said) return destinationOf(said.beacon) ? { ...SILENT, beacon: said.beacon } : null;
   const { squad, down, at } = said;
   if (!few(squad, PADS) || !squad.every(crewLabel)) return null;
   let landed: Say['down'] = null;

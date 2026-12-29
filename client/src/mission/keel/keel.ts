@@ -276,7 +276,16 @@ export const Keel = {
 
   /** Draws the deck from the game's camera `c` into `target`, with the pilot's current orbit, the vessels in it and who
    *  else is aboard. `wound` is how hard the Axis's strike burns on the planet, 0 to 1. */
-  show(c: Camera, t: number, target: GPUTexture, planet: string, profile?: Registry, aboard?: Aboard, wound = 0): void {
+  show(
+    c: Camera,
+    t: number,
+    target: GPUTexture,
+    planet: string,
+    profile?: Registry,
+    aboard?: Aboard,
+    wound = 0,
+    projection = 0,
+  ): void {
     const [deck, , paint] = drawn();
     picture(others);
     const hfov = widened(across(c.fov), target.width, target.height);
@@ -292,7 +301,7 @@ export const Keel = {
         pitch: c.pitch,
         hfov,
         ...(company && { gaps: company.gaps }),
-        orbit: { time: t, planet, streaks, wound, war, skyTime },
+        orbit: { time: t, planet, streaks, wound, war, skyTime, projection },
       },
       {
         ...tiersOf(inside.modules),

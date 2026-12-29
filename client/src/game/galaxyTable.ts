@@ -4,13 +4,11 @@ import type { Camera } from '../mission/keel/keel.ts';
 import { basis, project } from '../mission/render/geometry.ts';
 import type { Screen } from '../mission/scene/screen.ts';
 import { angle, ease, mix } from '../mission/scene/shared.ts';
-import { BRIDGE_Z } from '../platform/vessel.ts';
+import { BRIDGE_Z, CHART_GLASS } from '../platform/vessel.ts';
 import { citySymbol } from './courtIcons.ts';
 import { type Commander, type Facing, faces, type Plate, sightLine } from './deckStation.ts';
 
-const glassHeight = 1.03;
-const halfWidth = 1.3;
-const halfDepth = 0.8125;
+const { height: glassHeight, halfWidth, halfDepth } = CHART_GLASS;
 
 const reach = 2;
 
@@ -40,8 +38,8 @@ const quarterTurn = Math.PI / 2;
 const approach = (eye: Camera) => Math.atan2(-eye.x, eye.z - BRIDGE_Z);
 const side = (bearing: number) => Math.round(bearing / quarterTurn);
 
-/** First aim at the table, then rise over the nearest edge. Even from the far
- * side the camera never has to roll the room through half a turn to read the chart. */
+/** Settle at the nearest edge. Start by looking at the glass itself, then follow the
+ * chart up into the air, keeping the rim below it and the bridge windows in sight. */
 export function chartLens(eye: Camera, progress: number): Camera {
   if (progress <= 0) return eye;
   const bearing = approach(eye);
@@ -49,16 +47,16 @@ export function chartLens(eye: Camera, progress: number): Camera {
   const t = ease(progress / 0.94);
   const offset = edge * quarterTurn - bearing;
   const turn = offset * ease((progress - 0.17) / 0.53);
-  const radius = Math.hypot(eye.x, eye.z - BRIDGE_Z) * (1 - t);
+  // Looking across the short end needs an extra half metre to keep the near edge in frame.
+  const radius = mix(Math.hypot(eye.x, eye.z - BRIDGE_Z), edge % 2 ? 2.84 : 2.35, t);
   const x = -radius * Math.sin(bearing + turn);
   const z = BRIDGE_Z + radius * Math.cos(bearing + turn);
-  // Leave room for the long edge underneath a lateral or diagonal approach.
-  const height = glassHeight + (edge % 2 ? 2.4 : 1.72);
-  const lift = (edge % 2 ? 0.52 : 0.19) + 0.48 * Math.abs(offset);
-  const y = mix(eye.y, height, ease(progress / 0.79)) + lift * Math.sin(Math.PI * t);
+  const lift = 0.1 + 0.21 * Math.abs(offset);
+  const y = mix(eye.y, glassHeight + 1.025, ease(progress / 0.79)) + lift * Math.sin(Math.PI * t);
   const aim = ease(progress / 0.37);
   const yaw = eye.yaw + angle(bearing - eye.yaw) * aim;
-  const pitch = Math.atan2(glassHeight - y, radius);
+  const rise = 0.625 * ease((progress - 0.37) / 0.57);
+  const pitch = Math.atan2(glassHeight + rise - y, radius);
   return {
     x,
     y,

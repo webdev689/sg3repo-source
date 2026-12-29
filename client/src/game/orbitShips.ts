@@ -142,6 +142,11 @@ export class OrbitShips {
     }
   }
 
+  /** The chart follows the very same arrivals, departures and occupied places as the bridge windows. */
+  get chartShips(): ReadonlyMap<number, Pick<Flying, 'arrived' | 'leaving'>> {
+    return this.flying;
+  }
+
   /** The names over the vessels the last picture showed, from `eye`: near enough to it for a name to be read. */
   names([eyeX, eyeY, eyeZ]: Point): CommanderPresence[] {
     return this.hung.flatMap(({ id, at: [x, y, z] }) => {

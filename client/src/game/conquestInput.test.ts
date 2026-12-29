@@ -3,79 +3,108 @@ import { test } from 'node:test';
 import type { ConquestPass } from '../gpu/conquestPass.ts';
 import { Conquest } from './conquest.ts';
 import { ChartMotion } from './conquestMotion.ts';
-import { GalaxyPad } from './galaxyPad.ts';
-import { screenOf } from '../mission/scene/screen.ts';
-import { UiMotion } from '../platform/uiMotion.ts';
+import { ChartPaint } from './conquestPaint.ts';
 import type { InputEvent } from '../platform/input.ts';
-import { ChartPointer, type ChartEvent } from './conquestPointer.ts';
+import type { ChartEvent } from './conquestPointer.ts';
 import { initial, Navigation } from './conquestInput.ts';
-import type { World } from './conquestTypes.ts';
+import { chart } from './conquestJourneyForTests.ts';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 
-function planet(id: string, system: string): World {
-  return {
-    id,
-    system,
-    name: id,
-    kind: 'ocean',
-    seed: 1,
-    ring: false,
-    regions:
-      id === 'raum'
-        ? []
-        : ['cold-harbor', 'chain-ridge', 'south-cut'].map((name, index) => ({
-            id: id + '/' + name,
-            name,
-            lon: index * 2,
-            lat: 0,
-          })),
-  };
-}
-
-function chart() {
-  const worlds = [
-    planet('raum', 'keel'),
-    planet('nacre', 'vesper'),
-    planet('tern', 'vesper'),
-    planet('umbra', 'sable'),
-  ];
-  const systems = ['keel', 'vesper', 'sable'].map((id, index) => ({
-    id,
-    name: id,
-    palette: index,
-    sector: index === 2 ? 'pale-veil' : 'haven',
-  }));
-  const sectors = ['haven', 'pale-veil'].map((id) => ({ id, name: id }));
-  const factions = ['crimson', 'jovian'].map((id) => ({ id, name: id, short: id, color: '#ffffff' }));
-  const state = initial(
-    { worlds, systems, sectors, factions },
-    {
-      hub: 'raum',
-      sectors: sectors.map(({ id }, index) => ({
-        id,
-        centerDegrees: 180 * index,
-        territories: (index ? ['umbra'] : ['nacre', 'tern']).map((worldId, slot) => ({
-          worldId,
-          band: 0,
-          anchor: [slot * 30 - 15, 0.5],
-          boundary: [
-            [slot * 30 - 29, 0.3],
-            [slot * 30 - 29, 0.7],
-            [slot * 30 - 1, 0.7],
-            [slot * 30 - 1, 0.3],
-          ],
-        })),
-      })),
-    },
-  );
+test('a fresh chart starts at the berth regardless of catalog order, and changing vessel resets it', () => {
+  const {
+    state: { data, map },
+  } = chart();
+  const state = initial({ ...data, worlds: [...data.worlds].reverse() }, map);
   const navigation = new Navigation(state);
-  const activate = (...ids: string[]) => ids.forEach((id) => navigation.activate(id));
-  const input = (...events: ChartEvent[]) => navigation.input(events, () => 'cell-tern', 1280, 720);
-  const keys = (...values: string[]) =>
-    input(...values.map((key): ChartEvent => ({ kind: 'key', key, code: key, down: true, repeat: false })));
-  const path = () => [state.level, state.sector.id, state.system.id, state.world.id, state.at?.id, state.modal];
-  return { state, navigation, activate, input, keys, path };
-}
+  navigation.resume();
+  assert.deepEqual([state.world.id, state.level], ['raum', 0]);
+  navigation.activate('cell-tern');
+  navigation.resume();
+  assert.equal(state.world.id, 'tern');
+  state.at = state.world;
+  navigation.resume();
+  assert.equal(state.level, 3);
+  state.at = data.worlds[0]!;
+  navigation.resume();
+  assert.deepEqual([state.world.id, state.level], ['raum', 0]);
+});
+
+test('tools and details are optional, exclusive, scrollable and never trap the chart', () => {
+  const { state, navigation, activate, keys } = chart();
+  keys('i');
+  navigation.scrollMax = 420;
+  keys('PageDown');
+  assert.deepEqual([state.details, state.scroll], [true, 230]);
+  keys('Escape');
+  assert.deepEqual([state.details, state.scroll, navigation.closed], [false, 0, false]);
+  activate('details', 'tools');
+  assert.deepEqual([state.tools, state.details], [true, false]);
+  activate('');
+  assert.equal(state.tools, false);
+  activate('tools', 'index');
+  assert.deepEqual([state.tools, state.modal], [false, 'worlds']);
+  activate('dir-close', 'details', 'cell-tern');
+  assert.deepEqual([state.details, state.world.id], [false, 'tern']);
+  activate('details', 'open-system');
+  assert.deepEqual([state.details, state.level], [false, 2]);
+  activate('tools');
+  keys('Escape');
+  assert.deepEqual([state.tools, state.level], [false, 2]);
+  for (const layer of ['power', 'lattice', 'terrain']) {
+    activate('layer-cycle');
+    assert.equal(state.layer, layer);
+  }
+});
+
+test('zoom follows the selected world across scales without travelling, planning or leaving the console', () => {
+  const { state, navigation, activate, keys, input } = chart();
+  const closer = () => {
+    for (let i = 0; i < 7; i++) keys('+');
+  };
+  activate('cell-tern');
+  closer();
+  assert.deepEqual([state.level, state.world.id], [1, 'tern']);
+  closer();
+  assert.equal(state.level, 2);
+  closer();
+  activate('planet-tern');
+  assert.deepEqual([state.level, state.course, navigation.closed], [2, undefined, false]);
+  state.at = state.world;
+  keys('+');
+  assert.deepEqual([state.level, state.plan], [3, undefined]);
+  const wheel: ChartEvent = { kind: 'wheel', dx: 0, dy: 90 };
+  for (const level of [2, 1, 0, 0]) {
+    for (let i = 0; i < 2; i++) {
+      navigation.step(0.13);
+      input({ kind: 'move', x: 240, y: 230, dx: 0, dy: 0 }, wheel);
+    }
+    assert.equal(state.level, level);
+  }
+  assert.equal(navigation.closed, false);
+});
+
+test('a system focuses through the same geometry used for picking, without a sheet wipe, or instantly in steady mode', () => {
+  const { state, navigation, activate } = chart();
+  const motion = new ChartMotion();
+  const frame = () => motion.frame(motion.view(state, false), 1280, 720, false);
+  frame();
+  activate('cell-nacre');
+  assert.equal(frame(), undefined);
+  assert.equal(motion.view(state, false).zoom, 1, 'camera flight does not change the local zoom');
+  navigation.step(0.08);
+  assert.equal(motion.view(state, false).zoom, 1);
+  assert.equal(state.zoom, 1);
+  navigation.step(0.2);
+  assert.equal(motion.view(state, false).zoom, 1);
+  activate('zoom-in');
+  motion.view(state, false);
+  navigation.step(0.04);
+  const interrupted = motion.view(state, false).zoom;
+  activate('zoom-out');
+  assert.ok(Math.abs(motion.view(state, false).zoom - interrupted) < 0.0001);
+  activate('up');
+  assert.equal(motion.view(state, true).zoom, 1);
+});
 
 test('Sector focus, repeated selection, direct lookup and arrow keys keep the fleet in place', () => {
   const { state, activate, path, keys } = chart();
@@ -96,6 +125,92 @@ test('Sector focus, repeated selection, direct lookup and arrow keys keep the fl
   assert.deepEqual(path(), [0, 'haven', 'vesper', 'tern', 'raum', '']);
   activate('cell-tern');
   assert.deepEqual(path(), [2, 'haven', 'vesper', 'tern', 'raum', '']);
+});
+
+test('local inspection skips the system and returns to the same chart, with the live mission intact', () => {
+  for (const level of [0, 1]) {
+    const { state, navigation, activate, keys, path } = chart();
+    state.at = state.world;
+    if (level) activate('sector-haven');
+    else keys('e');
+    keys('t');
+    navigation.step(0, true);
+    activate('zoom-in');
+    Object.assign(state, { panX: 22, panY: -13, scroll: 37 });
+    const view = () => [
+      path(),
+      state.yaw,
+      state.zoom,
+      state.zoomTarget,
+      state.overhead,
+      state.panX,
+      state.panY,
+      state.scroll,
+    ];
+    const before = view();
+    activate('land');
+    assert.equal(state.plan, undefined, 'the chart never plans behind a globe');
+    activate('inspect');
+    assert.equal(state.level, 3);
+    activate('site-1', 'zoom-out');
+    state.landing = { at: 'nacre/chain-ridge', site: 'chain-ridge', world: 'nacre' };
+    if (level) activate('up');
+    else keys('Escape');
+    navigation.step(0, true);
+    assert.deepEqual(view(), before);
+    assert.equal(state.landing?.at, 'nacre/chain-ridge');
+    assert.equal(navigation.closed, false);
+    activate('open-system', 'inspect', 'up');
+    assert.equal(state.level, 2, 'the ordinary system path still goes back one level');
+  }
+});
+
+test('Space locates the vessel without travelling and the bridge opens with a fresh camera history', () => {
+  const { state, navigation, activate, keys, path } = chart();
+  state.at = state.data.worlds.find(({ id }) => id === 'tern')!;
+  state.chosen = { at: 'tern/south-cut', locked: false };
+  activate('sector-pale-veil');
+  const before = path();
+  keys(' ');
+  assert.deepEqual([state.level, state.world.id, state.site, state.course], [3, 'tern', 2, undefined]);
+  keys('Backspace');
+  assert.deepEqual(path(), before);
+  keys(' ', 'b');
+  navigation.resume();
+  keys('Escape');
+  assert.equal(state.level, 2, 'no shortcut from an earlier visit');
+});
+
+test('warp from galaxy or sector requires a separate, explicit command', () => {
+  for (const level of [0, 1]) {
+    const { state, navigation, activate, input, keys } = chart();
+    if (level) activate('sector-haven');
+    activate('cell-tern', 'inspect');
+    assert.equal(state.level, level);
+    state.guest = true;
+    activate('warp');
+    assert.equal(navigation.closed, false);
+    state.guest = false;
+    keys('Enter');
+    input({ kind: 'key', code: 'Enter', key: 'Enter', down: true, repeat: true });
+    assert.deepEqual([state.level, state.course, navigation.closed], [2, undefined, false]);
+    activate('level-' + level);
+    state.landing = { at: 'nacre/chain-ridge', site: 'chain-ridge', world: 'nacre' };
+    activate('warp');
+    assert.deepEqual([state.course, state.landing, navigation.closed, state.at?.id], ['tern', undefined, true, 'raum']);
+  }
+});
+
+test('only one handoff to planning or the bridge can be made in an input batch', () => {
+  const { state, navigation, keys, activate } = chart();
+  state.at = state.data.worlds.find(({ id }) => id === 'tern')!;
+  navigation.resume();
+  keys('Enter', 'b', 'Escape', 'ArrowRight', 'Enter');
+  activate('bridge');
+  assert.deepEqual(
+    [state.plan?.at, state.level, state.course, navigation.closed],
+    ['tern/cold-harbor', 3, undefined, false],
+  );
 });
 
 test('a planet opens only once the vessel is at it, and until then the chart warps there', () => {
@@ -140,16 +255,18 @@ test('Inspecting and rotating a planet never changes orbit or admits orders', ()
   navigation.step(10);
   assert.deepEqual(path(), [3, 'pale-veil', 'sable', 'umbra', 'umbra', '']);
   assert.equal(navigation.closed, false);
-  keys('Escape', 'Escape', 'Escape');
-  assert.equal(navigation.closed, false);
+  keys('Escape', 'Escape');
+  assert.deepEqual([state.level, state.world.id, navigation.closed], [0, 'nacre', false]);
   keys('Escape');
   assert.equal(navigation.closed, true);
 });
 test('Over Raum the chart opens on every front, and keeps the planet picked', () => {
   const { state, activate, navigation, keys } = chart();
-  activate('position', 'inspect');
-  assert.equal(state.world.id, 'raum');
-  keys('Enter', 'ArrowRight', 'Enter');
+  activate('position');
+  assert.deepEqual([state.world.id, state.level], ['raum', 3]);
+  keys('Enter');
+  assert.deepEqual([state.world.id, state.level], ['nacre', 0]);
+  keys('ArrowRight', 'ArrowLeft', 'Enter');
   assert.equal(state.world.id, 'nacre');
   assert.equal(state.level, 2);
   keys('b', 'ArrowRight');
@@ -212,25 +329,6 @@ test('a gas giant has no ground, so its sites are only looked at', () => {
   assert.equal(state.landing, undefined);
   assert.equal(state.level < 3, true);
 });
-test('Dragging or losing focus cancels a tap. Both zoom limits return to a centered 1x view', () => {
-  const { state, activate, input } = chart();
-  const move = (x: number): ChartEvent => ({ kind: 'move', x, y: 340, dx: 0, dy: 0 });
-  const press = (down: boolean): ChartEvent => ({ kind: 'press', touch: false, down });
-  input(move(200), press(true), move(266), press(false));
-  assert.ok(state.yaw > 0);
-  input(press(true), { kind: 'blur' }, press(false));
-  assert.equal(state.world.id, 'nacre');
-  for (let i = 0; i < 9; i++) activate('zoom-in');
-  input(press(true), move(290), press(false));
-  assert.ok(state.panX > 0);
-  for (let i = 0; i < 6; i++) activate('zoom-out');
-  assert.deepEqual([state.zoom, state.panX, state.panY, state.zoomTarget], [1, 0, 0, undefined]);
-  activate('zoom-out', 'zoom-out', 'zoom-in');
-  assert.equal(state.zoom, 1);
-  input(press(true), move(291), press(false));
-  assert.equal(state.world.id, 'tern');
-});
-
 test('Touch search and physical keys share one query, and paging preserves it', () => {
   const { state, activate, navigation, keys } = chart();
   activate('index', 'dir-find', 'dir-key-N', 'dir-key-A', 'dir-key-X', 'dir-key-Backspace');
@@ -252,75 +350,23 @@ test('Touch search and physical keys share one query, and paging preserves it', 
   assert.equal(state.searchKeys, false);
 });
 
-test('Two taps in one frame use the newly opened keyboard instead of the world behind it', () => {
-  const { state, navigation, activate } = chart();
-  activate('index');
-  function tap(y: number): ChartEvent[] {
-    return [
-      { kind: 'move', x: 190, y, dx: 0, dy: 0 },
-      { kind: 'press', touch: false, down: true },
-      { kind: 'press', touch: false, down: false },
-    ];
-  }
-  let below = 'dir-world-tern';
-  navigation.input(
-    [...tap(132), ...tap(720)],
-    (_horizontal, y) => (y < 150 ? 'dir-find' : below),
-    390,
-    844,
-    () => {
-      if (state.searchKeys) below = 'dir-key-N';
-    },
-  );
-  assert.equal(state.modal, 'worlds');
-  assert.equal(state.world.id, 'nacre');
-  assert.equal(state.query, 'N');
-});
-
-test('System directory consumes Escape before the bridge, and reduced motion skips the tilt', () => {
+test('The shared directory consumes Escape before the bridge, and reduced motion skips the tilt', () => {
   const { state, navigation, activate, keys } = chart();
-  activate('toggle-systems');
+  activate('index');
+  assert.equal(state.modal, 'worlds');
   keys('Escape');
-  assert.equal(state.systemsOpen, false);
+  assert.equal(state.modal, '');
   assert.equal(navigation.closed, false);
   keys('t');
   navigation.step(0, true);
   assert.equal(state.overhead, 1);
-  activate('toggle-systems', 'system-sable');
+  activate('index', 'system-sable');
   assert.equal(state.level, 2);
   assert.equal(state.system.id, 'sable');
-  assert.equal(state.systemsOpen, false);
+  assert.equal(state.modal, '');
   keys('b');
   assert.equal(navigation.closed, true);
 });
-test('the SG3 pointer stream drives just one cursor and releases fingers without leaving hover', () => {
-  const cursor = new ChartPointer();
-  const touch = (id: number, phase: Extract<InputEvent, { kind: 'pointer' }>['phase'], x: number): InputEvent => ({
-    kind: 'pointer',
-    id,
-    phase,
-    x,
-    y: 100,
-    type: 'touch',
-    button: 0,
-  });
-  const placed = (x: number) => ({ kind: 'move', x, y: 100, dx: 0, dy: 0 });
-  assert.deepEqual(cursor.read([touch(1, 'down', 30), touch(2, 'down', 350)]), [
-    placed(30),
-    { kind: 'press', down: true, touch: true },
-  ]);
-  assert.deepEqual(cursor.read([touch(2, 'move', 320), touch(1, 'move', 60), touch(2, 'up', 300)]), [placed(60)]);
-  assert.deepEqual(cursor.read([touch(1, 'up', 90), touch(1, 'lost', 90)]), [
-    placed(90),
-    { kind: 'press', down: false, touch: true },
-    { kind: 'move', x: -1, y: -1, dx: 0, dy: 0 },
-  ]);
-  for (const phase of ['lost', 'cancel'] as const) {
-    cursor.read([touch(1, 'down', 300)]);
-    assert.deepEqual(cursor.read([touch(1, phase, 300), touch(1, 'up', 300)]), [{ kind: 'blur' }]);
-  }
-});
-
 test('The chart shares its display with the glass and picks Bridge inside the safe area before the first frame', () => {
   const { state } = chart();
   const frames: number[][] = [];
@@ -351,11 +397,11 @@ test('The chart shares its display with the glass and picks Bridge inside the sa
       id: 1,
       button: 0,
       x,
-      y: 25,
+      y: size.height / size.ratio - size.safe[2] - 24,
     }));
   panel.open('Raum');
   assert.equal(panel.step(1010, size, tap(20), true), false);
-  assert.equal(panel.step(1020, size, tap(58), true), true);
+  assert.equal(panel.step(1020, size, tap(size.safe[3] + 26), true), true);
   panel.open('unknown');
   panel.draw(target, size, true);
   assert.deepEqual(frames.at(-1), [1688, 780, 38, 5]);
@@ -367,6 +413,7 @@ test('The chart shares its display with the glass and picks Bridge inside the sa
 
 test('Closing the map key and index restores the briefing scroll until a new world is opened', () => {
   const { state, navigation, activate, keys } = chart();
+  state.at = state.world;
   activate('open-system', 'inspect', 'site-2');
   state.scroll = 71;
   for (const id of ['legend', 'index']) {
@@ -389,6 +436,50 @@ const theater = (pledge: 'Crimson' | 'Jovian' | null, ...regions: string[]) => (
   war: warWith(...regions.map(front)),
   hour: HOUR_NOW,
   pledge,
+});
+
+test('one dock swaps tools, restores briefing scroll, and lets a chart action through on the first press', () => {
+  const { state, navigation, activate, keys } = chart();
+  state.theater = theater('Crimson', 'tern/chain-ridge');
+  state.scroll = 71;
+  activate('index', 'dir-find', 'dir-key-T');
+  state.scroll = 13;
+  activate('legend');
+  assert.deepEqual(
+    [state.modal, state.searchKeys, state.query, state.scroll, navigation.briefScroll],
+    ['guide', false, '', 0, 71],
+  );
+  keys('f');
+  assert.equal(state.modal, 'war');
+  activate('index', 'index');
+  assert.deepEqual([state.modal, state.scroll], ['', 71]);
+  activate('war', 'menu-panel', 'warp');
+  assert.deepEqual([state.modal, state.course], ['war', undefined]);
+  activate('cell-tern');
+  assert.deepEqual([state.modal, state.world.id, state.scroll], ['', 'tern', 0]);
+  keys('?', 'm', 'b', ' ');
+  assert.deepEqual([state.modal, state.query], ['worlds', 'b ']);
+  activate('bridge');
+  assert.equal(navigation.closed, true);
+});
+
+test('a missing war report retires only its dependent views without losing the chart or the search query', () => {
+  const { state, navigation, activate, keys } = chart();
+  const map = new Conquest(state.data, state.map, {}, {} as ConquestPass);
+  Object.assign(map, { navigation });
+  state.scroll = 57;
+  for (const view of ['war', 'fleets', 'council']) {
+    map.tell(theater('Crimson', 'tern/chain-ridge'));
+    activate(view);
+    assert.equal(state.modal, view);
+    map.tell(null);
+    assert.deepEqual([state.modal, state.scroll, state.world.id], ['', 57, 'nacre']);
+  }
+  keys('m', 't');
+  map.tell(null);
+  assert.deepEqual([state.modal, state.query], ['worlds', 't']);
+  activate('bridge');
+  assert.equal(navigation.closed, true);
 });
 
 test('with the war told, a mission is planned only where the player may fight, and given up once its front closes', () => {
@@ -471,14 +562,41 @@ test('the projected chart sweeps the index through safe-area scissors without ke
     type: 'touch' as const,
     id: 1,
     button: 0,
-    x: 58,
-    y: 25,
+    x: sight.safe[3] + 26,
+    y: sight.safe[0] + height - 24,
   }));
   assert.equal(map.step(315, sight, tap, false), true);
   map.open('Raum');
   tick(330);
   tick(335, 'm', true);
   assert.ok(!edges.includes(height / 4));
+});
+
+test('a moving report exposes only the visible portions of live actions and territories', () => {
+  const paint = new ChartPaint({}, chart().state.data);
+  const size = { width: 1688, height: 780, ratio: 2, safe: [5, 38, 10, 38] } as const;
+  paint.begin(size, { x: 0, y: 0, w: 768, h: 375 }, 0);
+  paint.band(305, 345, true, () => {
+    paint.polygon('cell-tern', [
+      [0, 240],
+      [160, 240],
+      [160, 375],
+      [0, 375],
+    ]);
+    paint.hit('land', 220, 250, 100, 50);
+    paint.hit('warp', 350, 300, 100, 60);
+  });
+  paint.band(0, 305, false, () => paint.hit('dir-close', 0, 0, 768, 375));
+  assert.equal(paint.pick(250, 280), '');
+  for (const [x, id] of [
+    [80, 'cell-tern'],
+    [400, 'warp'],
+  ] as const) {
+    assert.equal(paint.pick(x, 304), '');
+    assert.equal(paint.pick(x, 305), id);
+    assert.equal(paint.pick(x, 344), id);
+    assert.equal(paint.pick(x, 345), '');
+  }
 });
 
 test('chart reports reverse in place and forget the previous sweep after resize or steady mode', () => {
@@ -500,53 +618,119 @@ test('chart reports reverse in place and forget the previous sweep after resize 
   }
 });
 
-test('the controller cursor stays in the safe area and retires at its last position on disconnect', () => {
-  const pad = new GalaxyPad();
-  const motion = new UiMotion();
-  const view = { width: 1688, height: 780, ratio: 2, safe: [5, 38, 10, 38] } as const;
-  const screen = screenOf(view);
-  const [top, right, bottom, left] = screen.safe;
-  const samples: { x: number; y: number; alpha: number }[] = [];
-  const ink = {
-    globalAlpha: 1,
-    save() {},
-    restore() {
-      this.globalAlpha = 1;
-    },
-    translate(x: number, y: number) {
-      samples.push({ x, y, alpha: this.globalAlpha });
-    },
-    beginPath() {},
-    arc() {},
-    stroke() {},
-    fillRect() {},
+test('Back retraces only visited scales with their own bearing, tilt, offset and magnification', () => {
+  const { state, navigation, activate, keys, path } = chart();
+  state.at = state.world;
+  const camera = () => {
+    navigation.step(0, true);
+    return [path(), state.yaw, state.overhead, state.panX, state.panY, state.zoom, state.zoomTarget];
   };
-  const draw = (time: number) => {
-    samples.length = 0;
-    motion.begin(time, false);
-    pad.draw(ink as unknown as OffscreenCanvasRenderingContext2D, screen, motion);
-    motion.end();
-    return samples[0];
-  };
-  for (const direction of [1, -1]) {
-    const stick = { standard: true, axes: [direction, direction], buttons: [], pressed: [] };
-    const [event] = pad.read([], stick, [], 3, view);
-    assert.ok(event?.kind === 'move');
-    const { x, y } = draw(direction === 1 ? 0 : 0.2)!;
-    assert.ok(x >= left + 8.99 && x <= screen.width - right - 8.99);
-    assert.ok(y >= top + 8.99 && y <= screen.height - bottom - 8.99);
-    assert.ok(Math.abs((event.x * view.ratio * screen.width) / view.width - x) < 0.01);
-    assert.ok(Math.abs((event.y * view.ratio * screen.height) / view.height - y) < 0.01);
+  keys('t', 'e', '+');
+  Object.assign(state, { panX: 38, panY: -12 });
+  const galaxy = camera();
+  activate('sector-haven', 'camera', 'zoom-in', 'zoom-in');
+  Object.assign(state, { panX: 14, panY: 28 });
+  const sector = camera();
+  activate('open-system', 'zoom-in');
+  Object.assign(state, { panX: -75, panY: 12 });
+  const system = camera();
+  activate('inspect', 'site-1', 'up');
+  assert.deepEqual(camera(), system);
+  assert.equal(state.site, 1, 'the inspected site stays selected on its planet');
+  keys('Escape');
+  assert.deepEqual(camera(), sector);
+  keys('Backspace');
+  assert.deepEqual(camera(), galaxy);
+  activate('open-system', 'up');
+  assert.deepEqual(camera(), galaxy, 'a direct jump does not add a sector');
+});
+
+test('orbit shortcuts and lookups preserve the previous system, and G or the compass always reaches the galaxy', () => {
+  const { state, activate, keys, path } = chart();
+  const galaxy = path();
+  activate('open-system', 'zoom-in');
+  const system = path();
+  keys(' ');
+  assert.deepEqual([state.world.id, state.level], ['raum', 3]);
+  activate('return');
+  assert.deepEqual(path(), system);
+  assert.equal(state.zoom, 1.23);
+  activate('index', 'dir-world-umbra', 'up');
+  assert.deepEqual(path(), system);
+  activate('position', 'level-0');
+  assert.deepEqual(path(), galaxy);
+  activate('sector-haven', 'open-system', 'position');
+  keys('g');
+  assert.deepEqual(path(), galaxy);
+  activate('cell-raum', 'open-system', 'inspect', 'return', 'up');
+  assert.deepEqual([state.world.id, state.level], ['raum', 0]);
+});
+
+test('a zoomed keyboard selection follows the new planet and zoom cannot compound pan beyond the field', () => {
+  const { state, activate, input, keys } = chart();
+  const move = (x: number, y: number): ChartEvent => ({ kind: 'move', x, y, dx: 0, dy: 0 });
+  const press = (down: boolean): ChartEvent => ({ kind: 'press', touch: true, down });
+  for (const level of [0, 2]) {
+    if (level) activate('open-system');
+    activate('zoom-in');
+    input(move(240, 250), press(true), move(1600, -680), press(false));
+    keys('+');
+    assert.equal(state.panX, 1280 * 0.65);
+    assert.equal(state.panY, -720 * 0.65);
+    const prior = state.zoomTarget;
+    keys('ArrowRight');
+    assert.notEqual(state.world.id, prior);
+    assert.deepEqual([state.zoomTarget, state.panX, state.panY], [state.world.id, 0, 0]);
   }
-  const last = draw(0.21)!;
-  pad.read([], null, [], 0.01, view);
-  assert.equal(pad.visible, false);
-  const gone = draw(0.25)!;
-  assert.equal(gone.x, last.x);
-  assert.equal(gone.y, last.y);
-  assert.ok(gone.alpha > 0 && gone.alpha < last.alpha);
-  assert.equal(draw(0.34), undefined);
-  const pressed = { standard: true, axes: [], buttons: [1], pressed: [true] };
-  pad.read([], pressed, [], 0.01, view);
-  assert.deepEqual(pad.read([], null, [true], 0.01, view), [{ kind: 'blur' }]);
+});
+
+test('the order must have been visible before Enter or a tap and stay current through release', () => {
+  const { state, navigation, activate, keys } = chart();
+  keys('Enter', 'Enter');
+  assert.deepEqual([state.level, state.course, navigation.closed], [2, undefined, false]);
+  const press = (down: boolean): ChartEvent => ({ kind: 'press', touch: true, down });
+  const tap = (...events: ChartEvent[]) => navigation.input(events, () => 'warp', 1280, 720);
+  tap({ kind: 'move', x: 240, y: 250, dx: 0, dy: 0 }, press(true));
+  activate('planet-tern');
+  tap(press(false));
+  assert.equal(state.course, undefined);
+  tap(press(true), { kind: 'wheel', dx: 0, dy: 80 }, press(false));
+  assert.equal(state.course, undefined);
+  state.at = state.world;
+  keys('Enter', 'Enter');
+  assert.deepEqual([state.level, state.plan, navigation.closed], [3, undefined, false]);
+  keys('Enter');
+  assert.equal(state.plan?.at, 'tern/cold-harbor');
+});
+
+test('Backspace repeat edits search only and the first press dismisses an open instrument', () => {
+  const { state, input, activate, keys } = chart();
+  const repeat: ChartEvent = { kind: 'key', down: true, key: 'Backspace', code: 'Backspace', repeat: true };
+  activate('open-system', 'details');
+  keys('Backspace');
+  input(repeat);
+  assert.deepEqual([state.details, state.level], [false, 2]);
+  activate('tools');
+  keys('Backspace');
+  assert.deepEqual([state.tools, state.level], [false, 2]);
+  keys('m', 't', 'e', 'r', 'n');
+  input(repeat, repeat);
+  assert.equal(state.query, 'te');
+});
+
+test('guest inspection follows the current leader choice even if a previous landing is still recorded', () => {
+  const { state, navigation, activate } = chart();
+  state.at = state.data.worlds[2]!;
+  state.guest = true;
+  state.chosen = { at: 'tern/south-cut', locked: false };
+  state.landing = { at: 'tern/chain-ridge', site: 'chain-ridge', world: 'tern' };
+  navigation.resume();
+  assert.equal(state.site, 2);
+  activate('up', 'site-0');
+  assert.equal(state.site, 2, 'a stale globe control is inert on the system');
+  activate('planet-nacre', 'planet-tern', 'inspect');
+  assert.equal(state.site, 2);
+  activate('site-1', 'land');
+  assert.equal(state.plan, undefined);
+  assert.equal(state.landing?.at, 'tern/chain-ridge');
 });

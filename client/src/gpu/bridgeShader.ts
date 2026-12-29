@@ -1,5 +1,6 @@
 // WebGPU 2.1's bridge materials, drawn into the Keel's colour, emission and
 // depth attachments. The Keel stores its scene bottom row first until composite.
+import { CHART_GLASS } from '../platform/vessel.ts';
 import { BRIDGE_AXIS } from './bridgeAxis.ts';
 import { BRIDGE_SKY } from './bridgeSky.ts';
 import { LUNAR_SKY } from './celestial.ts';
@@ -20,6 +21,7 @@ struct Companion {
 }
 
 struct BridgeView {
+  // Spare component: chart lift, negative during a warp collapse.
   eye: vec4f,
   // Each direction before one ink of the lamps' light, as the deck's view has them.
   right: vec4f,
@@ -131,6 +133,51 @@ fn readSites(pixel: SkyVertex) {
   return vec4f(color,1.);
 }
 
+// Light rises from the six actual apertures on the glass. The shafts
+// widen on the way up. A warp folds them toward the lumen at the centre.
+struct Projector {
+  @builtin(position) pos: vec4f,
+  @location(0) local: vec2f,
+  @location(1) @interpolate(flat) power: vec2f,
+}
+
+const plateY = ${CHART_GLASS.height};
+const plateX = ${(CHART_GLASS.halfWidth * CHART_GLASS.port) / 384};
+const plateZ = ${(CHART_GLASS.halfDepth * CHART_GLASS.slit) / 240};
+
+@vertex fn projector(@builtin(vertex_index) i:u32, @builtin(instance_index) slot:u32) -> Projector {
+  let t = abs(camera.eye.w);
+  let phase = select(0.,1.-smoothstep(.41,.88,t),camera.eye.w < 0.);
+  let lift = smoothstep(.32,.86,t);
+  let side = select(-1.,1.,slot >= 3u);
+  let row = f32(slot % 3u)-1.;
+  let edge = f32(i & 1u)*2.-1.;
+  let up = f32(i >> 1u);
+  let foot = vec3f(side*plateX,plateY+.006,row*plateZ);
+  let spread = mix(.11,.3,abs(row)) * lift;
+  let tip = vec3f(foot.x*(1. + spread - phase),plateY+lift*(1.19+.17*abs(row)),foot.z*(1.+.39*lift-phase));
+  let breadth = mix(.029,.24+abs(row)*.095,up);
+  let point = mix(foot,tip,up) + camera.right.xyz*(edge*breadth);
+  let pt = point - camera.eye.xyz;
+  let w = dot(pt,camera.forward.xyz);
+  let xy = vec2f(dot(pt,camera.right.xyz),-dot(pt,camera.up.xyz)) * camera.focal.xy;
+  let pos = vec4f(xy,(w-.05)*120./119.95,w);
+  let pulse = .95+.05*cos(2.*camera.orbit.x+side+row);
+  return Projector(pos,vec2f(edge,up),vec2f(pulse*lift*(1.+phase),phase));
+}
+
+@fragment fn shafts(input:Projector) -> Output {
+  let x = abs(input.local.x);
+  let y = input.local.y;
+  let core = 1.-smoothstep(.0,.13,x);
+  let spill = (1.-smoothstep(0.,1.,x));
+  let air = (.028*spill*spill+.027*core)*(1.-smoothstep(.0,.92,y));
+  let lamp = (.18*core+.26*spill)*exp2(-56.*y);
+  let color = mix(vec3f(.095,.55,1.),vec3f(.46,.95,1.),input.power.y);
+  let glow = color * ((air+lamp)*input.power.x);
+  return Output(vec4f(glow,0.),vec4f(glow*.49,0.));
+}
+
 struct Placed {
   @builtin(position) pos: vec4f,
   @location(0) @interpolate(perspective, centroid) point: vec3f,
@@ -187,7 +234,29 @@ struct Placed {
   let panel=vec3f(.13,.68,1.)*max(0.,dot(normal,normalize(vec3f(.001,1.08,.001)-pos))) * (1.-smoothstep(1.,3.,radius));
   let tint=camera.paint.rgb;
   let bright=mix(albedo.rgb,tint*max(albedo.r,max(albedo.g,albedo.b)),material.z);
-  let litDeck=bright*(lamps+warm+panel+.19)*material.y+vec3f(.12,.21,.26)*rim*.4;
+  var litDeck=bright*(lamps+warm+panel+.19)*material.y+vec3f(.12,.21,.26)*rim*.4;
+  // Illuminate nearby metal in bridge space. Floor reflections stretch
+  // across the brushed surface, strongest along the two banks of ports.
+  if (camera.eye.w != 0. && radius < 4.2) {
+    let lift = smoothstep(.21,.84,abs(camera.eye.w));
+    let discharge = select(0.,1.-smoothstep(.43,.79,abs(camera.eye.w)),camera.eye.w < 0.);
+    let local = vec3f(abs(pos.x)-plateX,plateY+.22-pos.y,pos.z);
+    let lamp = normalize(vec3f(.0,plateY+.38,.0)-pos+vec3f(.0001));
+    let litSide = max(.0,dot(normal,lamp));
+    let u = local*vec3f(.9,.51,.42);
+    let sheen = exp2(-1.53*dot(u,u)) * (.22+.78*litSide);
+    let bounced = reflect(-view,normal);
+    let glint = pow(saturate(dot(lamp,bounced)),9.) * (1.-smoothstep(1.,3.8,radius));
+    let hue = mix(vec3f(.092,.52,.98),vec3f(.27,.84,1.),discharge);
+    litDeck += lift*hue*(bright*.89*sheen+.16*glint);
+  }
+  // The ship's confirmed jump throws light from the bow windows aft.
+  // No jump or steady motion means no sweep.
+  if (camera.paint.w > 0.) {
+    let band = .5+.5*cos(1.72*pos.z - 4.2*camera.orbit.x);
+    let exposure = (.18 + .48*max(-normal.z,0.) + .22*max(normal.y,0.))*(.76+.24*band);
+    litDeck += camera.paint.w * vec3f(.3,.58,.93) * exposure*(bright+vec3f(.04));
+  }
   let bounce = camera.strike.z * floorLight * (.12 + .88 * max(0.,dot(window,normal)));
   let c=mix(litDeck + bright*vec3f(.98,.27,.095)*bounce,bright*1.15,saturate(material.x));
   return Output(vec4f(c,1.),vec4f(c*material.x,1.));

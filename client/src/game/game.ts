@@ -399,6 +399,9 @@ export async function runGame(
         if (court) court.glyph = shell.commanders.glyph;
         if (company) company.glyph = shell.commanders.glyph;
         const visiting = home.active;
+        const docked = commandDeck(shell.run)?.profile;
+        const planet = docked ? (company?.fly(docked) ?? docked).planet : '';
+        if (docked) galaxy.station(planet, !!company?.guest, social?.ties);
         let navigating = false;
         const crossing = missions.route.state === 'crossing';
         if (visiting) home.step(shell, elapsed, events, choices);
@@ -407,6 +410,7 @@ export async function runGame(
           navigating = true;
           shell.hearLock(events, true);
         } else {
+          galaxy.underway = warp.active;
           const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
           if (!home.active) {
             navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);
@@ -420,14 +424,10 @@ export async function runGame(
           } else galaxy.stop();
         }
         const deck = home.active ? null : commandDeck(shell.run);
-        const { planet } = (deck && company?.fly(deck.profile)) ?? deck?.profile ?? { planet: '' };
         const hour = deck ? war?.hour : undefined;
         const votes = shell.commanders.username !== null || shell.commanders.discord;
         const theater = deck ? theaterOf(war, deck.profile.pledge, votes) : null;
-        if (deck) {
-          galaxy.berth = { planet, guest: !!company?.guest };
-          galaxy.tell(theater, missions.call);
-        }
+        if (deck) galaxy.tell(theater, missions.call);
         // shortcut: the transmat's own sound, until the owner picks one for the warp.
         const vesselId = deck ? (company?.aboardOf ?? '') : null;
         if (warp.frame(vesselId, planet, elapsed, shell.prefs.steady))
@@ -498,6 +498,7 @@ export async function runGame(
         const flown = own && (company?.fly(own) ?? own);
         const profile = flown ? { ...flown, ...(warp.active && { planet: warp.outside }) } : undefined;
         missions.vessels(orbit, company, flown, warp.active);
+        galaxy.contacts(realClock.now(), company?.gathered ? squad : null, orbit.chartShips, shell.prefs.steady);
         const busy = inMenu() || galaxy.active || missions.briefing.active || missions.route.state === 'crossing';
         const shownShip = home.active || !joined ? undefined : profile;
         const quiet = busy || warp.active || transfer >= 0 || shell.wrist.active || shell.orbitalsOpen;

@@ -85,6 +85,8 @@ interface Pane {
 export interface Orbit {
   time: number;
   planet: string;
+  /** Signed lift of the galaxy chart. Negative only while gathering a warp order. */
+  projection?: number;
   streaks?: number;
   wound?: number;
   war?: WindowWar | undefined;
@@ -140,7 +142,10 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     });
     return pipeline;
   };
-  const [room, sky, { buffer: geometry, corners }, steel, worlds, body, light] = await Promise.all([
+  // Six tapered light shafts share one depth-tested additive draw. They
+  // reuse the deck pass and its uniform without an offscreen light buffer.
+  const add: GPUBlendComponent = { srcFactor: 'one', dstFactor: 'one' };
+  const [room, sky, { buffer: geometry, corners }, steel, worlds, body, light, shafts] = await Promise.all([
     device.createRenderPipelineAsync({
       layout: 'auto',
       vertex: { module, entryPoint: 'place', buffers: [vertices] },
@@ -161,6 +166,18 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     worldAtlas(device),
     needle(false),
     needle(true),
+    device.createRenderPipelineAsync({
+      layout: 'auto',
+      vertex: { module, entryPoint: 'projector' },
+      primitive: { topology: 'triangle-strip' },
+      fragment: {
+        module,
+        entryPoint: 'shafts',
+        targets: targets.map((target) => ({ ...target, blend: { color: add, alpha: add } })),
+      },
+      depthStencil: { ...depth, depthWriteEnabled: false, depthCompare: 'less-equal' },
+      multisample: { count: SAMPLES },
+    }),
   ]);
   const offset = 28 + bodies * 8;
   const data = new Float32Array(offset + 24 + 4);
@@ -191,7 +208,8 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
       entries: [{ binding: 0, resource: { buffer: uniform } }],
     });
   const metal = binding(body),
-    shine = binding(light);
+    shine = binding(light),
+    emit = binding(shafts);
   let points: GPUBuffer | undefined;
   let uploaded: WindowStrike['mesh'] | undefined;
   function drawAxis(pass: GPURenderPassEncoder, mesh: NonNullable<WindowStrike['mesh']>) {
@@ -244,6 +262,8 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
       });
     }
     data.set(view);
+    // The bridge overlay owns eye.w. The passage retains its own view.
+    data[3] = outside || streaks ? 0 : (orbit.projection ?? 0);
     data[18] = wound;
     data[2] = view[2]! - BRIDGE_Z;
     if (observed !== planet) {
@@ -279,6 +299,11 @@ export async function prepareBridge(device: GPUDevice, format: GPUTextureFormat,
     pass.setBindGroup(0, windowGroup);
     pass.draw(3);
     if (strike?.mesh) drawAxis(pass, strike.mesh);
+    if (Math.abs(data[3]) > 0.32) {
+      pass.setPipeline(shafts);
+      pass.setBindGroup(0, emit);
+      pass.draw(4, 6);
+    }
   }
   return { draw, sheet: steel };
 }

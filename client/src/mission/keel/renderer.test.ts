@@ -24,6 +24,7 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
     else Reflect.deleteProperty(globalThis, 'createImageBitmap');
   });
   const draws: number[] = [];
+  const beams: number[] = [];
   const counted: number[] = [];
   const frames: Float32Array[] = [];
   let uploads = 0;
@@ -36,7 +37,8 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
       counted.push(index);
     },
     endOcclusionQuery() {},
-    draw(count: number) {
+    draw(count: number, instances = 1) {
+      if (count === 4) beams.push(instances);
       draws.push(count);
     },
   };
@@ -213,4 +215,18 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
   draws.length = 0;
   draw({ ...scene, ext: true }, { ...cam, orbit: active }, {}, target);
   assert.deepEqual(draws, [9, 3], 'the scripted exterior is separate from the deck');
+  for (const projection of [1, -0.54, 0]) {
+    draws.length = 0;
+    draw(scene, { ...cam, orbit: { planet: 'Raum', time: 2, projection } }, {}, target);
+    assert.deepEqual(draws, [9, bytes / 48, 3, ...(projection ? [4] : [])]);
+    assert.equal(frames.at(-1)![3], Math.fround(projection));
+  }
+  for (const [ext, streaks] of [
+    [true, 0],
+    [false, 0.5],
+  ] as const) {
+    draw({ ...scene, ext }, { ...cam, orbit: { planet: 'Raum', time: 2, projection: 1, streaks } }, {}, target);
+    assert.equal(frames.at(-1)![3], 0);
+  }
+  assert.deepEqual(beams, [6, 6], 'one instanced shaft per real port, only while the chart projects');
 });
