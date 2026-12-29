@@ -53,4 +53,5 @@ The owner may change any of them.
 | Past 300 guns the plainest unused spare becomes materials | A crew's file has a limit |
 
 Links: [[The Economy]], [[The Crew Between Missions]], [[Every Mission Hides a Weapon Case]],
-[[ChatGPT Designs the Lootables and a Grid Inventory]], [[A Gun Takes Its Parts in Slots]]
+[[ChatGPT Designs the Lootables and a Grid Inventory]], [[A Gun Takes Its Parts in Slots]],
+[[Any Container Can Hold Anything, and Difficulty Makes It Better]]
