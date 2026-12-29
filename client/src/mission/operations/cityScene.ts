@@ -57,7 +57,13 @@ export function levelFor(distance: number, shown?: Level): Level {
 export type Damage = Pick<FieldWear, 'hp' | 'stage' | 'down' | 'marks'>;
 const whole: Damage = { hp: () => 4, stage: () => 0, down: new Map(), marks: () => '' };
 
-export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down }: Damage = whole, cleared?: Cleared) {
+export function cityScene(
+  place: CityPlace,
+  terrain: Terrain,
+  { hp, stage, down }: Damage = whole,
+  cleared?: Cleared,
+  begins?: Parameters<typeof gateway>[2],
+) {
   const { plan, seed } = place;
   const batches: Batch[] = [];
   const rooms = nearRooms();
@@ -149,7 +155,7 @@ export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down 
       key: 'gates',
       area: { x0: -plan.half.x, x1: plan.half.x, z0: -plan.half.z, z1: plan.half.z },
       top: 6,
-      paint: (kit) => gateway(colony(kit, terrain), plan),
+      paint: (kit) => gateway(colony(kit, terrain), plan, begins),
     },
     ...plan.gates.map(({ x, z }, i) => ({
       key: 'posts' + i,

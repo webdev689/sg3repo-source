@@ -2,11 +2,13 @@
 // fills the opening, including the shoulders between adjacent roads, at the real grade.
 import { mix, sm, tau } from '../field/kit.ts';
 import type { FieldG, Picture, Point, Soil } from '../render/g.ts';
+import type { CityPlace } from './cityPlace.ts';
 import { roadWidth } from './highways.ts';
+import { distance } from './land.ts';
 import type { Operation, Road, Station } from './layout.ts';
+import { crossSection, proud, roadBed, surface, type Surface } from './roadBed.ts';
 
 type Height = Operation['height'];
-type Surface = (across: number, lift?: number) => Point;
 type Arm = {
   road: Road;
   first: boolean;
@@ -27,14 +29,10 @@ type Ends = {
   joins: Junction[];
 };
 
-export function crossSection(at: Station, dx: number, dz: number): Surface {
-  const d = Math.hypot(dx, dz) || 1;
-  return (u, lift = 0) => [at.x + (dz * u) / d, at.y + 0.06 + lift, at.z - (dx * u) / d];
-}
-
+/** The foot of a road's shoulder, on the ground itself, or just under it where the bare earth past it runs out. */
 export function vergeAt([x, y, z]: Point, outer: boolean, height?: Height): Point {
-  const ground = height?.(x, z) ?? y - 0.28;
-  return [x, outer ? Math.min(ground - 0.095, y - 0.18) : Math.min(y - 0.055, Math.max(y - 0.18, ground + 0.075)), z];
+  const ground = height?.(x, z) ?? y - proud;
+  return [x, outer ? ground - 0.015 : Math.max(y - 0.18, ground + 0.012), z];
 }
 
 const gap = (a: Arm, b: Arm) => ((b.angle - a.angle + tau) % tau) - a.spread - b.spread;
@@ -56,7 +54,7 @@ function junctions(op: Operation) {
     const roads = links.filter((r) => !r.street);
     if (!roads.length || links.length < 2) continue;
     const owner = roads[0]!;
-    const origin = owner.line.at(owner.from === id ? 0 : -1)!;
+    const origin = roadBed(op, owner).at(owner.from === id ? 0 : -1)!;
     if (roads.length === 1) {
       // Align the mouth with the city gate itself, even when its last few metres curve.
       const street = links.find((r) => r.street)!;
@@ -74,7 +72,7 @@ function junctions(op: Operation) {
         const first = road.from === id;
         const steps = Math.min(trim, Math.floor((extent(road).last - 1) * 0.5));
         const at = first ? steps : road.line.length - 1 - steps;
-        const v = road.line[at]!,
+        const v = roadBed(op, road)[at]!,
           dx = v.x - origin.x,
           dz = v.z - origin.z;
         const width = roadWidth(op, road);
@@ -101,7 +99,7 @@ function junctions(op: Operation) {
         end.tail = arm;
       }
     }
-    ends.get(owner)!.joins.push({ centre: [origin.x, origin.y + 0.06, origin.z], arms });
+    ends.get(owner)!.joins.push({ centre: [origin.x, origin.y + surface, origin.z], arms });
   }
   return ends;
 }
@@ -115,6 +113,17 @@ export function roadEnds(op: Operation | undefined, road: Road): Ends {
   }
   return result.get(road) ?? extent(road);
 }
+
+/** How high the road beyond each of a city's gates begins, above the city's streets. */
+export const gateRoads = (op: Operation, city: CityPlace) => (gate: number) => {
+  const meets = (p: Station) => distance(p, city.corners[gate]!) < 0.1;
+  for (const road of op.roads.filter((r) => !r.street)) {
+    const { gateStart, gateEnd } = roadEnds(op, road);
+    const begins = meets(road.line[0]!) ? gateStart : meets(road.line.at(-1)!) ? gateEnd : undefined;
+    if (begins) return begins(0)[1] - city.y;
+  }
+  return proud;
+};
 
 type Edge = { top: Point; bank: Point; foot: Point };
 function lip(point: Surface, width: number, height: Height, side = 1): Edge {

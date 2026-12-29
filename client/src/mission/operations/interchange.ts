@@ -7,6 +7,7 @@ import { nearPass } from './pass.ts';
 import { distance, type XZ } from './land.ts';
 import type { Road, Station } from './layout.ts';
 import type { Region } from './regions.ts';
+import { proud } from './roadBed.ts';
 import type { Stand } from './structures.ts';
 
 export type RampPoint = XZ & { y: number; nx: number; nz: number };
@@ -23,7 +24,9 @@ const half = 2.4,
   offset = 3.5,
   length = 27,
   /** Metres under the slab that let the tallest hull and its gun through, and with it everyone on foot. */
-  headroom = 3.2;
+  headroom = 3.2,
+  /** Metres from the line down to the deck the rules keep, on which the ramp is drawn. */
+  sunk = 0.28;
 const transverse = (p: RampPoint, side: number, rise = 0): Point => [p.x + side * p.nx, p.y + rise, p.z + side * p.nz];
 function crossing(
   region: Region,
@@ -90,7 +93,7 @@ function crossing(
     const lap = 0.03 + half * Math.hypot(a.nx - b.nx, a.nz - b.nz);
     for (let j = 0; j < n; j++) {
       const t = (j + 0.5) / n,
-        [x, y, z] = [mix(a.x, b.x, t), mix(a.y, b.y, t) - 0.28 - 0.21, mix(a.z, b.z, t)];
+        [x, y, z] = [mix(a.x, b.x, t), mix(a.y, b.y, t) - sunk - 0.21, mix(a.z, b.z, t)];
       deck.push({
         ...{ x, y, z },
         ...(y - 0.21 - region.height(x, z) > headroom ? { overhead: true } : {}),
@@ -164,7 +167,8 @@ export function drawInterchange(g: Pick<G, 'box' | 'quad' | 'rod' | 'tri'>, regi
     box(p, 0x585955);
     g.box(p.x, p.y + p.h / 2 - 0.29, p.z, 2.1, 0.64, 4.7, 0x3d4441, p.yaw);
   }
-  for (const p of plan.curbs) box(p, 0x747772);
+  // A kerb's foot goes down to the deck.
+  for (const p of plan.curbs) box({ ...p, y: p.y - sunk / 2, h: p.h + sunk }, 0x747772);
   // Keep the wheel marks in the wearing course itself. Their shared seam
   // moves with the lane instead of a decal cutting through a changing grade.
   const tread = (i: number) => 0.083 * Math.sin((i + (region.seed % 31)) * 0.29);
@@ -172,8 +176,8 @@ export function drawInterchange(g: Pick<G, 'box' | 'quad' | 'rod' | 'tri'>, regi
   for (let i = 1; i < plan.line.length; i++) {
     const a = plan.line[i - 1]!,
       b = plan.line[i]!;
-    const p = (u: number, h = 0) => transverse(a, u, h),
-      q = (u: number, h = 0) => transverse(b, u, h);
+    const p = (u: number, h = 0) => transverse(a, u, h - sunk + proud),
+      q = (u: number, h = 0) => transverse(b, u, h - sunk + proud);
     const from = tread(i - 1),
       to = tread(i);
     for (let j = 1; j < surface.length; j++) {
@@ -195,7 +199,7 @@ export function drawInterchange(g: Pick<G, 'box' | 'quad' | 'rod' | 'tri'>, regi
       g.quad(p(side), p(side, -0.42), q(side, -0.42), q(side), 0x525b5e);
       if (i > 4 && i < plan.line.length - 4) {
         g.rod(p(side * 0.68, -0.47), q(side * 0.68, -0.47), 0.21, 0x383e41, 4);
-        if (i % 4 === 1) g.rod(p(side * 0.92, 0.67), p(side * 0.92, 0.79), 0.16, 0xb5b9b0, 4);
+        if (i % 4 === 1) g.rod(p(side * 0.92, 0.67 + sunk), p(side * 0.92, 0.79 + sunk), 0.16, 0xb5b9b0, 4);
       }
     }
     if (i === 2 || i === plan.line.length - 2) {
