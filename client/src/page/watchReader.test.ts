@@ -43,7 +43,7 @@ test('account replies reach the active watch only, a console refresh sees new re
   const update = () => books.heard({ kind: 'crew', slot: 1, crew: JSON.stringify(crew), now: 150, refused: null });
   update();
   assert.deepEqual(
-    messages.map((m) => m.members.length),
+    messages.map((message) => message.members.length),
     [0, 1],
   );
   crew.credits = 100000;

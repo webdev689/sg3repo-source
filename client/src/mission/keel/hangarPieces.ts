@@ -2,6 +2,7 @@
 // starboard lift, and a rack of stores on each side wall. The lifts stand at y −4.1 and z 27.8, and the gate at z 31.4.
 import type { Piece } from './hullPieces.ts';
 import type { Kit, Point } from './kit.ts';
+import { pressureDoors } from './pressureDoors.ts';
 import { watchPieces } from './watchPieces.ts';
 
 /** A jointed arm that hangs from the crane over the lift, folded clear of the tallest vehicle, its grab open. */
@@ -318,8 +319,10 @@ function liftSigns(kit: Kit) {
   }
 }
 
+/** Every addition to the deck, in draw order. The crawl scene gathers its tiles from this same list. */
 export const deckPieces: readonly Piece[] = [
   { name: 'Lift signs', zone: 'operations', slot: 'fixed', tier: 0, draw: liftSigns },
   ...hangarPieces,
   ...watchPieces,
+  ...pressureDoors,
 ];
