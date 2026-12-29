@@ -31,7 +31,10 @@ const height = { bays: 32.5, bridge: 34, drives: 34 };
 function recruit(member: WatchMember) {
   const { seed, faction, call, id } = member;
   const look = fieldLook(seed, faction);
-  const person: Person = { id, name: call, outfit: look.outfit, lines: [], role: '', track: [] };
+  const person: Person & { seed: number } = {
+    ...{ id: 'watch/' + id, seed, name: call, outfit: look.outfit },
+    ...{ lines: [], role: '', track: [] },
+  };
   let card: ReturnType<typeof actorCard> | undefined;
   return {
     member,
@@ -49,7 +52,7 @@ function recruit(member: WatchMember) {
         key: station + sample,
         pose: () => consolePose(rig.bones.idle[frame]![facing]!, facing, sample / 10, height[station]),
       };
-      return { id: 'watch/' + id, x, z, ...card(look, facing, clip, frame, working) };
+      return { id: person.id, x, z, ...card(look, facing, clip, frame, working) };
     },
   };
 }
@@ -162,7 +165,9 @@ export class DeckLife {
         inSight({ ...player, y: 1.6 }, { ...post, y: 1.6 });
       if (near) this.speaker = post;
       person.lines[0] = post.line ?? '';
-      return { person, pose: post, muffled: !near };
+      // A door that opens during a turn still lets the voice in, so its age stays here.
+      const { x, z, action } = post;
+      return { person, pose: { x, z, action }, muffled: !near };
     });
     this.speech.follow(listeners, player, t);
   }

@@ -35,6 +35,7 @@ function fakeScore() {
     home: (action) => asked.push(['home', action]),
     cue: (name) => asked.push(['cue', name]),
     planet: (planet) => asked.push(['planet', planet]),
+    reflect: (mode) => asked.push(['reflect', mode]),
     fx: (name, pan) => asked.push(['fx', name, pan]),
     survey: (cues) => asked.push(['survey', cues]),
     held: (sounds) => asked.push(['held', sounds]),
@@ -204,4 +205,38 @@ test("the crossing sounds on the opening's audio before another press and closes
   host.close();
   host.close();
   assert.deepEqual(calls, ['close']);
+});
+
+test('a closed sound host cancels the active caption once and ignores late game packets', () => {
+  const { audio } = fakeAudio();
+  const { score, asked } = fakeScore();
+  const host = new SoundHost(() => audio, score);
+  host.adopt(audio);
+  const line = { speaker: 'Iles', channel: 'radio', duration: 1, text: 'Four.' } as const;
+  host.run([{ kind: 'blurb', line, offset: 0 }]);
+  host.close();
+  host.close();
+  host.run([
+    { kind: 'blurb', line, offset: 0.4 },
+    { kind: 'blurbMove', gain: 1, pan: 0.4 },
+  ]);
+  host.hidden(true);
+  assert.deepEqual(asked, [
+    ['unlock', audio],
+    ['blurb', line, 0, 1, 0],
+    ['blurb', null, 0, 1, 0],
+  ]);
+});
+
+test('a change of compartment and a return outdoors reach the score before sound unlocks', () => {
+  const { score, asked } = fakeScore();
+  const host = new SoundHost(() => assert.fail('unexpected audio unlock'), score);
+  host.run([
+    { kind: 'reflections', mode: 'steel' },
+    { kind: 'reflections', mode: null },
+  ]);
+  assert.deepEqual(asked, [
+    ['reflect', 'steel'],
+    ['reflect', null],
+  ]);
 });

@@ -26,7 +26,14 @@ code:
   - client/src/game/earTrack.ts
   - client/src/game/surveyTrack.ts
   - client/src/game/speechTrack.ts
+  - client/src/game/homeSpeech.ts
+  - client/src/mission/fieldSpeech.ts
+  - client/src/mission/fieldSpeechWords.ts
   - client/src/page/blurb.ts
+  - client/src/page/shiftAcoustics.ts
+  - client/src/page/voiceAcoustics.ts
+  - client/src/platform/callPlan.ts
+  - client/src/platform/deliveryStyle.ts
   - client/src/page/dialogueEffects.ts
   - client/src/platform/directions.ts
   - client/src/speech/delivery.ts
@@ -123,6 +130,11 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   one recording, as long as the reload it was made for, and stops where the player breaks it off, as by a climb or a
   throw (`game/reloadTrack.ts`). A quicker reload cuts it where it is quietest and has each piece sooner, at its own
   pitch (`page/quickened.ts`).
+- **An Expedition's rooms each have echoes of their own**: duct, steel room, hold, tunnel, stone room and chamber
+  (`page/shiftAcoustics.ts`). The rules say which the player stands in (`acoustics` in
+  `crates/mission/src/expedition.rs`) and `game/expeditionTrack.ts` tells the page as it changes. Only the tone and the
+  strength of the mixer's four echoes move, never their delays, which would bend a sound's pitch. Leaving puts them
+  back.
 - **The Gatling's barrels** are heard spinning down once no round follows the last, and not into a reload.
 
 ## The voices
@@ -139,6 +151,16 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   fails.
 - **The commander says the recruit’s callsign** by radio and aboard ship, made with the line from English spelling
   (`speech/nameVoice.ts`); one with no Latin letter or digit is said as Four.
+- **The squad speaks on a mission** (`mission/fieldSpeech.ts`, its words in `mission/fieldSpeechWords.ts`): of somebody
+  down, carried or back up, a friendly blast, a Bulwark, low ammunition, and the quiet after a hard fight. One soldier
+  who is there says it, by their character, and is louder beside gunfire. The player's own is heard near and the rest by
+  radio. Dispatch, a recording and Conquest's command come first, and a line missed is not said later. A shout for
+  somebody down ends as soon as somebody helps them.
+- **A soldier's voice is their own** wherever they are heard, on a mission, in Sol Court and on watch aboard: it goes by
+  the seed of their record (`soldier/<seed>`, `soldierVoice` in `game/courtResidents.ts`).
+- **Talk near the player** in Sol Court and aboard (`game/homeSpeech.ts`) fades with distance and is dulled by a wall,
+  and a shut door aboard mutes it. A line in Sol Court shows as **Nearby**, without a name, where the screen has room
+  between the stick and the buttons (`game/courtCaption.ts`): on a phone held upright it is heard and not shown.
 
 ## Limits
 
@@ -148,4 +170,6 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
 - Measured and tested offline, with no word yet of how they are in play: the later recordings, the vessel's theme, the
   flight over Raum, the enemies' steps, the heartbeat, the close rounds, the Bulwark's roar from where it stands, and
   Sol Court's and the menus' sounds. Hale's breathing was heard as a clip.
+- The squad's lines and the Expedition's echoes shipped on the owner's word that they were good to go. They were played
+  on the real rules in each kind of mission with a squad of four, but not yet by a Company of real players.
 - The takes a Freesound pick replaces stay in the art's table on purpose, so that a dropped pick falls back.

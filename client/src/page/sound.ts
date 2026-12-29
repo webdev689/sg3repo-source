@@ -50,6 +50,7 @@ export type Scored = Pick<
   | 'unlock'
   | 'cue'
   | 'planet'
+  | 'reflect'
   | 'fx'
   | 'survey'
   | 'held'
@@ -123,6 +124,7 @@ export class SoundHost {
 
   /** The page was hidden or shown: hidden, the score pauses, as The Hollow Orbit's does. */
   hidden(hidden: boolean): void {
+    if (this.closed) return;
     if (hidden !== this.pageHidden) this.reports.stop();
     this.pageHidden = hidden;
     this.score.pause(this.pageHidden || this.gamePaused);
@@ -136,13 +138,14 @@ export class SoundHost {
 
   /** Carries out the game's sound commands. */
   run(commands: readonly ScoreCommand[]): void {
+    if (this.closed) return;
     for (const command of commands) {
       switch (command.kind) {
         case 'blurb':
           this.score.blurb(command.line, command.offset, command.gain, command.pan);
           break;
         case 'blurbMove':
-          this.score.blurbMove(command.gain, command.pan);
+          this.score.blurbMove(command.gain, command.pan, command.obstruction);
           break;
         case 'home':
           this.score.home(command.action);
@@ -155,6 +158,9 @@ export class SoundHost {
           break;
         case 'fx':
           this.score.fx(command.voice, command.pan, command.gain, command.at, undefined, command.rate, command.shot);
+          break;
+        case 'reflections':
+          this.score.reflect(command.mode);
           break;
         case 'ear':
           if (this.audio) listen(this.audio, command.ear);
@@ -212,7 +218,9 @@ export class SoundHost {
 
   /** Shuts the sound for good, cutting off whatever plays: the game has stopped. */
   close(): void {
+    if (this.closed) return;
     this.closed = true;
+    if (this.audio) this.score.blurb(null, 0);
     this.reports.select(null);
     this.panels.close();
     void this.audio?.close().catch(() => undefined);
