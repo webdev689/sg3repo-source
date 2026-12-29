@@ -23,7 +23,7 @@ import { dressDeployment, isDeployment } from './deployments.ts';
 import type { FieldWear } from './fieldDamage.ts';
 import { cityScene } from './cityScene.ts';
 import { drawLandmark, drawYardAt } from './settlements.ts';
-import { gridLink, plotDetail, snowShed } from './districts.ts';
+import { gridLink, snowShed } from './districts.ts';
 import { gateRoads } from './junctions.ts';
 import { gridOf, step, type XZ } from './land.ts';
 import { roundEdge, type SortieGround } from './sortieGround.ts';
@@ -37,6 +37,7 @@ import { paving, trailMarkers, verges } from './lanes.ts';
 import type { Region } from './regions.ts';
 import { drawSite } from './sites.ts';
 import { townScene } from './townScene.ts';
+import { wayIn } from './wayIn.ts';
 
 export function operationScene(
   op: Region,
@@ -275,7 +276,7 @@ export function operationScene(
         key,
         () => {
           drawLandmark(g, h, op.province.terrain, far, towns.down(h.kind), 'none');
-          plotDetail(g, op, h);
+          wayIn(g, op, h);
         },
         revision + (far ? '-far' : '') + (damage?.marks(h.kind + '-lot-') ?? ''),
         usage,

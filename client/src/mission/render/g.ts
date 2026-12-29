@@ -258,6 +258,8 @@ export interface FieldG extends G {
   /** What a strike's picture is made of, in a mission. */
   readonly strikes?: StrikeLayer;
   ground(p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void;
+  /** A triangle of a picture, each corner with its own place on it, 0 to 1 across and down. */
+  patch(canvas: Picture, corners: readonly Point[], places: readonly (readonly [number, number])[]): void;
   /** Lets go of all it keeps to draw the mission just left, which the next frame makes again as it needs it. Between
    *  frames only. */
   release(): void;
