@@ -16,6 +16,10 @@ status: in force
 - No gun is fired from behind, so [[The Testground Brings the Forge Over for One Human in Outfits, in Grim Sci-Fi]]'s
   aim over the shoulder no longer applies.
 
+On foot in a mission this still holds. Since then a vehicle's view changes with a key
+([[First Person in Every Vehicle]]), and the vessel and Sol Court show the commander from behind, with a key to change
+([[The Soldier's Body and Moves]]).
+
 ## Claude's calls
 
 | Call | Value |

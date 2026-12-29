@@ -72,17 +72,15 @@ slides along a turned wall or around a counter corner. Camera bob and footsteps 
 walked, so pushing straight into a wall is silent. If the half-metre route grid misses a narrow aisle, the
 guide searches in quarter-metre steps nearby to join it. The same shoulder must fit at every step.
 
-The walking HUD in `game/courtHud.ts` shares the combat nameplate, Signal letters, slim compass,
-orbital tab and action strip. The location takes the place of the soldier. The upper right tab returns
-to the vessel. The lower right strip opens the directory and pause menu. Reuse the shop signs and ID
-card insignia. The directory lists three sellers, four faction halls, the square, the north lookout,
-the Watch Mess, East Gallery, departures board and memorial. `game/courtGuide.ts` reads the sellers after their
-shops are in place. On a short landscape screen, the directory groups destinations into three columns.
-The arrow keys and D-pad move between the visible columns. A single pin points to the next clear turn.
-The guide reuses each unobstructed straight stretch and checks the route again at a corner or after a detour.
-The distance follows the walk around obstructions. At a desk the pin
-helps the player face the speaker, then gives way to the regular interaction prompt. Range, aim and
-line of sight still determine who can answer.
+The walking HUD in `game/courtHud.ts` shares the combat nameplate, Signal letters, slim compass, orbital tab and action
+strip. The location takes the place of the soldier. The upper right tab returns to the vessel. The lower right strip
+changes the view and opens the directory and pause menu. Reuse the shop signs and ID card insignia. The directory lists
+three sellers, four faction halls, the square, the north lookout, the Watch Mess, East Gallery, departures board and
+memorial. `game/courtGuide.ts` reads the sellers after their shops are in place. On a short landscape screen, the
+directory groups destinations into three columns. The arrow keys and D-pad move between the visible columns. A single
+pin points to the next clear turn. The guide reuses each unobstructed straight stretch and checks the route again at a
+corner or after a detour. The distance follows the walk around obstructions. At a desk the pin helps the player face the
+speaker, then gives way to the regular interaction prompt. Range, aim and line of sight still determine who can answer.
 
 Online, up to 16 players share the city and see each other walk it ([[The Shared City]]).
 The other commanders in the city stand and walk in it on the crew rig, each under a plate with their name, level and
@@ -111,7 +109,7 @@ the position of the moon, and [[Checking the Stargrim Builds]].
 The deck reuses the Court nameplate, compass, transfer tab and control strip. The plate
 shows the vessel name and highlights the current section. Follow the compass to the galaxy
 table. The distance gives way to Open when the table is within reach and in view.
-The lower strip opens Pause. Hold N, Y or Sol Court to return to Raum.
+The lower strip changes the view and opens Pause. Hold N, Y or Sol Court to return to Raum.
 A Company walks its leader's deck together, under that vessel's name and colours ([[The Shared Vessel]]).
 The other players around the planet show in the bridge's windows, each in their own vessel ([[The Shared Orbit]]).
 

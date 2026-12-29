@@ -7,6 +7,7 @@ import { counters } from '../../../shared/crew/market.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform, Store } from '../platform/platform.ts';
+import type { UiMotion } from '../platform/uiMotion.ts';
 import { courtCommands } from './courtControls.ts';
 import { destinations, courtStrip, courtLayout, type Box } from './courtDirectory.ts';
 import { chart } from './conquestJourneyForTests.ts';
@@ -14,7 +15,7 @@ import { FirstWatch } from './firstWatch.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { HOME_TIMING } from './homeInput.ts';
 import { fileOf, key, PREFS, shellAt, VIEW } from './shellForTests.ts';
-import { belowTracker, trackerBounds } from './watchTracker.ts';
+import { belowTracker, trackerBounds, trackWatch } from './watchTracker.ts';
 
 const profile = fileOf({
   cleared: true,
@@ -279,6 +280,23 @@ test('the watch stays under the compass and city name and inside the safe area',
     assert.ok(belowTracker(view) > box.y + box.h, 'the chat button starts under it');
     assert.ok(box.x >= 14 && box.x + box.w < width - 23 && box.y + box.h < height - 80);
   }
+});
+
+test('the guide gives its place to the prompt to speak on a phone held upright, and keeps it on a wider screen', () => {
+  const said: unknown[] = [];
+  const watch = { objective: () => ({ step: 2 }), announce: (one: unknown) => said.push(one) } as unknown as FirstWatch;
+  const drawn = (width: number, height: number, speaker?: number) => {
+    const view = { width, height, ratio: 1 };
+    const keys: string[] = [];
+    const motion = { draw: (_ctx: unknown, key: string) => keys.push(key) } as unknown as UiMotion;
+    const place = { view, target: 0, cursor: -1, ...(speaker !== undefined && { speaker }) };
+    trackWatch(watch, motion, {} as OffscreenCanvasRenderingContext2D, view, width, true, false, place);
+    return keys.length > 0;
+  };
+  assert.ok(drawn(390, 219));
+  assert.ok(!drawn(390, 219, 0));
+  assert.ok(drawn(844, 390, 0) && drawn(1024, 768, 0));
+  assert.equal(said.length, 4, 'a screen reader hears it all the same');
 });
 
 test('a detour to another planet never offers an unavailable landing control', async () => {

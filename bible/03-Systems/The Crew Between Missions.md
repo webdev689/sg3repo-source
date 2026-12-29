@@ -108,9 +108,10 @@ it by one step. Packs Light lowers it by one. They cancel each other, and the si
 
 ## A weapon found
 
-Each loose gun can be inspected where it lies. The room rolls guns for each commander from their own foundry, handguns
-too, and no gun twice with the same cadence. Mission difficulty sets the odds independently for each gun. Extraction
-preserves the inspected roll. The last mission names the recovered weapons. Old reports can still name a single find.
+Each gun left on the ground lies in a case, which can be searched where it is. The room rolls guns for each commander
+from their own foundry, handguns too, and no gun twice with the same cadence. Mission difficulty sets the odds
+independently for each gun. Extraction preserves the inspected roll. The last mission names the recovered weapons. Old
+reports can still name a single find.
 
 | Difficulty | Guns | Common | Uncommon | Rare | Legendary | Isotope |
 |---|---|---|---|---|---|---|
@@ -121,7 +122,7 @@ preserves the inspected roll. The last mission names the recovered weapons. Old 
 | Grim | 4 | 4% | 17% | 34% | 32% | 13% |
 
 A Common gun has no perk, an Uncommon one, a Rare two, a Legendary three and an Isotope four. Each recovered gun
-starts at level 1, with an attachment lying beside it. The Weapon Workshop upgrades that specific gun when its
+starts at level 1, with an attachment in the same case. The Weapon Workshop upgrades that specific gun when its
 experience bar is full and the materials are there. Only the perks already unlocked at deployment apply during the
 mission.
 
@@ -150,5 +151,5 @@ The crew's file keeps the last 12 missions in full, and only the totals of those
   loses anyone.
 - A Starfarer off duty stays in the squad behind those who are fit, and cannot be put on a pad (`muster.ts`). Once
   they are back they can be, with the briefing still open: its page and the room each judge it as time goes by.
-- A loose gun carried out in a pack: the rules, the room, the accounts and the console are each tested offline with the
+- A gun carried out in a pack: the rules, the room, the accounts and the console are each tested offline with the
   next one's own words. No one has said yet that they brought one home in play.

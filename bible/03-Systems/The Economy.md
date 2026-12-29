@@ -276,11 +276,11 @@ along as they were.
 - The primary objective pays the full stipend on a win and a quarter when nobody gets out. An unfinished objective
   pays nothing. Leaving before the end forfeits the pay.
 - **Everything found takes space in the field.** The Alloy and Shards in the squad's packs are everyone's once anyone
-  gets out, whoever carried them and whoever was left behind. A loose pile that two commanders both took counts once.
-  If nobody gets out, they are lost.
+  gets out, whoever carried them and whoever was left behind. What two commanders both took from one deposit or satchel
+  counts once. If nobody gets out, they are lost.
 - **Credits, guns, supplies and goods are each commander's own.** They come home only in that commander's own
   extracted packs, on a win, with the commander still there ([[The Crew Between Missions]]).
-- The ground has two possible sites for Shards. The mission places a single pile at one of them one time in four.
+- The ground has two possible sites for Shards. The mission places one satchel at one of them one time in four.
   One kill in 100 leaves 5 Credits, or 10 from a Major or stronger. These also need room in a pack.
 - Each commander has their own roll at every search site. The commander's soldiers share the contents at that site.
   Leaving and coming back preserves what was left. A site rolls at most the number of piles below, keeping what fits.

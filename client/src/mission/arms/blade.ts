@@ -142,7 +142,7 @@ function firstPerson() {
         Math.round(cutBox.w * sx),
         Math.round(cutBox.h * sy),
       );
-    } else if (carry || view.y > 0) {
+    } else {
       // Four texels of wrist beyond the edges cover the full stride. Only a new pose needs painting.
       if (padded !== key) {
         const source = blade.pen.canvas;
@@ -165,7 +165,7 @@ function firstPerson() {
       const x = view.x + Math.round(dx * sx);
       const y = view.y + Math.round(dy * sy) - Math.round(POINT * sy);
       ctx.drawImage(ready.canvas, x, y, Math.round(ready.canvas.width * sx), Math.round(ready.canvas.height * sy));
-    } else ctx.drawImage(blade.pen.canvas, view.x, view.y, view.width, view.height);
+    }
     const age = atlas.impactAge(move);
     if (!steady && age !== undefined && age >= 0 && age < 120) {
       const frame = Math.floor(age / 24);

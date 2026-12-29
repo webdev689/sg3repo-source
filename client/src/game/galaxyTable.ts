@@ -1,5 +1,5 @@
 // The connected Iron Vow uses the same glass plane and camera basis as Conquest WebGPU 2.1.
-// All distances stay in ship coordinates, including the ray from the pilot's eyes.
+// All distances stay in ship coordinates, including the ray from the lens.
 import type { Camera } from '../mission/keel/keel.ts';
 import { basis, project } from '../mission/render/geometry.ts';
 import type { Screen } from '../mission/scene/screen.ts';

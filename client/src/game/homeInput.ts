@@ -116,10 +116,9 @@ export function gestureBoxes(view: View, guided: boolean) {
   const under = chat + 48 + tall <= top + h;
   const x = left + 13 * scale + (under ? 0 : 78);
   const { camera } = courtCommands(view, true, false);
-  // Short screens need the middle row for the interaction prompt.
+  // Short screens need the middle row for the move stick, whose top is 122 up, and the interaction prompt.
   const preferred = under ? chat + 48 : chat;
-  const promptLeft = left + (w - 248 * scale) / 2;
-  const low = x + 128 * scale > promptLeft && preferred + tall > top + h - 105 * scale;
+  const low = preferred + tall > top + h - 122 * scale;
   const y = Math.min(top + h - tall, low ? camera.y : preferred);
   const step = Math.max(46, Math.min(64 * scale, (camera.x - x) / 2));
   return [0, 1].map((i) => {

@@ -2,6 +2,7 @@ import type { UiMotion } from '../platform/uiMotion.ts';
 import type { View } from '../platform/messages.ts';
 import { amber, cutOn, glow, muted, paper } from '../mission/scene/watchInk.ts';
 import { courtStrip, type CityHud } from './courtDirectory.ts';
+import { promptBounds } from './courtHud.ts';
 import { label } from './courtControls.ts';
 import type { FirstWatch, Objective } from './firstWatch.ts';
 
@@ -70,5 +71,7 @@ export function trackWatch(
   if (!objective) return;
   watch.announce(objective);
   const box = trackerBounds(view, width);
+  // On a phone held upright the two share one place. The prompt to speak is what the guide asks for, so it goes first.
+  if (city?.speaker !== undefined && promptBounds(city, width).y < box.y + box.h) return;
   motion.draw(ctx, 'first-watch', () => drawObjective(ctx, objective, box), 0, -6);
 }

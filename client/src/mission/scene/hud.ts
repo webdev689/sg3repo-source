@@ -228,16 +228,18 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const swapGun = swapAction(run.rack, touchMode, padMode);
   const returnHint = dropReturn(s, p.z, !!profile.drill);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
-  const waiting = handsFull(run) ? undefined : landedPrompt(use, run, profile);
-  const door = handsFull(run) ? undefined : hatchHint();
-  const tool = handsFull(run) ? undefined : toolPrompt(run, touchMode, padMode);
+  // The rules take no other command while a Medpatch is in hand.
+  const full = handsFull(run) || (!!run.utility?.held && run.utility.item.kind === 'medkit');
+  const waiting = full ? undefined : landedPrompt(use, run, profile);
+  const door = full ? undefined : hatchHint();
+  const tool = full ? undefined : toolPrompt(run, touchMode, padMode);
   if (waiting) {
     hint(waiting);
-  } else if (collecting && !handsFull(run)) {
+  } else if (collecting && !full) {
     hint(use + '   Resupply · Health + grenades');
   } else if (tool?.progress !== undefined) {
     hint(tool.prompt, tool);
-  } else if (run.tail && !handsFull(run)) {
+  } else if (run.tail && !full) {
     hint(`${use}   Resupply · ${run.tail.left} left on the rack`);
   } else if (door) {
     hint(...door);

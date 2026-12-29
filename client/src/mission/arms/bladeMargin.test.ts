@@ -19,6 +19,8 @@ if (stage) {
   const dst = new Uint32Array(w * h);
   const at = (x: number, y: number) => dst[(y + top) * w + x + left]!;
   const attacks = Array.from({ length: 93 }, (_, n) => n).filter(striking);
+  const skin = (ink: number) => ink >= 1 && ink <= 16;
+  const bare = (i: number) => skin(raw[i]!) && skin(raw[i - 1]!);
 
   test('a strike keeps the two original hand drawings, including the reduced motion inks', () => {
     for (const hand of [2, 6])
@@ -34,14 +36,28 @@ if (stage) {
             const start = (y + top) * w + left;
             preserved.set(dst.subarray(start, start + 192), y * 192);
           }
-          // A row at a time, with no new ink inside the original picture.
+          // A row at a time, with no new ink inside the original picture but the rim a bare arm runs on past.
           assert.ok(
-            preserved.every((colour, i) => colour === source[i]),
+            preserved.every((colour, i) => colour === source[hand === 2 && i % 192 === 191 && bare(i) ? i - 1 : i]),
             'changed drawing ' + key,
           );
           if (steady) assert.ok(!dst.some((colour) => colour !== 0 && colour >>> 24 !== 255), 'trail on ' + key);
         }
       }
+  });
+
+  test('a bare forearm runs on past the picture without a line across it', () => {
+    for (const key of [25, 26, 27, 56, 66, 67, 68, 69, 70, 77, 78, 79]) {
+      atlas.front(raw, key, 2, indices);
+      paintCut(dst, raw, key, indices, false);
+      // How many inks the skin changes by from each column to the next, on the whole of the arm.
+      const step = (x: number) => {
+        const pairs = Array.from({ length: 140 }, (_, y) => [at(x, y), at(x + 1, y)] as const);
+        const both = pairs.filter(([a, b]) => skin(a) && skin(b));
+        return both.reduce((sum, [a, b]) => sum + Math.abs(a - b), 0) / both.length;
+      };
+      assert.ok(Math.max(step(190), step(191)) < 1, 'a line across ' + key + ': ' + step(190) + ', ' + step(191));
+    }
   });
 
   const screens = [

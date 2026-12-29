@@ -51,12 +51,12 @@ How a soldier moves, is seen and gets health back, and how one soldier lifts, ca
   the hit, and look, movement and guidance use the same heading in both views. A single shot kicks the view a little;
   automatic fire lifts it steadily instead, the Gatling least
   ([[Firing Shakes the View a Little Less, the Gatling Least]], `arms/kick.ts`).
-- **On the vessel and in Sol Court** the camera starts behind the commander. V, R3 or VIEW changes it to their own
-  eyes and back, and both places keep the same choice until the commander changes. The body is the one others see: it
-  keeps its heading while the player looks round on the spot, and turns to where it walks. Reach and facing go by the
-  commander, never by the camera. The camera draws in at once before a wall, a door, a counter or a slope, and comes
-  back slowly. With no room behind the commander it is their eyes until there is (`game/commanderView.ts`,
-  `game/commanderLens.ts`).
+- **On the vessel and in Sol Court** the camera starts behind the commander. V, R3 or VIEW changes it to their own eyes
+  and back, and both places keep the same choice until the commander changes. The body is the one others see: it keeps
+  its heading while the player looks round on the spot, and turns to where it walks. What is in reach goes by the
+  commander, and what they face by where the player looks. The camera draws in at once before a wall, a door, a counter
+  or a slope, and comes back slowly. With no room behind the commander it is their eyes until there is
+  (`game/commanderView.ts`, `game/commanderLens.ts`).
 - **Taking damage.** Each direction has an outlined arc. Its size and hold reflect the loss
   from that direction during the room's 650 ms injury window. Total HP lost appears left
   of the sight, clear of the squad rows. Below 35% health the cross and LOW HP stay visible

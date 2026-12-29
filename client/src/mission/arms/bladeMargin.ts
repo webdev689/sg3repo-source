@@ -68,12 +68,14 @@ function point(dst: Uint32Array, src: Uint32Array, ramp: Uint32Array, [side, sta
   }
 }
 
+const bare = (ink: number) => ink >= 1 && ink <= 16;
+// The last column of a bare arm is a dark rim. One that runs on takes the column before it.
+const edgeOf = (src: Uint32Array, row: number, metal: boolean) =>
+  row * 192 + (!metal && bare(src[row * 192 + 190]!) && bare(src[row * 192 + 191]!) ? 190 : 191);
+
 // Trace the two hand drawings independently. A bionic wrist is narrower than a bare one.
 function spanAt(src: Uint32Array, right: boolean, seed: number, inset = 0) {
-  const skin = (i: number) => {
-    const colour = src[right ? i * 192 + 191 - inset : (107 - inset) * 192 + i]!;
-    return colour >= 1 && colour <= 16;
-  };
+  const skin = (i: number) => bare(src[right ? i * 192 + 191 - inset : (107 - inset) * 192 + i]!);
   let lo = seed,
     hi = seed;
   while (lo > 0 && skin(lo - 1)) --lo;
@@ -124,7 +126,7 @@ function arm(
       if (x < -left || x >= w - left || y >= h - top) continue;
       const t = j / (width - 1);
       const q = lo + Math.round(t * (span - 1));
-      const old = src[right ? q * 192 + 191 : 107 * 192 + q]!;
+      const old = src[right ? edgeOf(src, q, metal) : 107 * 192 + q]!;
       const bands = 12 - Math.floor(Math.abs(t - 0.28) ** 1.4 * 15) - (t < 0.07 ? 2 : 0);
       const noise = ((x * 17 + y * 7 + x * y) & 15) === 2 ? 1 : 0;
       const fade = Math.min(1, d / 24);
@@ -150,7 +152,7 @@ function corner(dst: Uint32Array, src: Uint32Array, ramp: Uint32Array, metal: bo
       const offset =
         cross < 0
           ? 107 * 192 + Math.max(x, 191 + Math.round(cross))
-          : Math.max(y, 107 - Math.round(cross * slope)) * 192 + 191;
+          : edgeOf(src, Math.max(y, 107 - Math.round(cross * slope)), metal);
       const source = src[offset]!;
       const t = (cross + foot) / (foot + depth / slope);
       const band = 12 - Math.floor(15 * Math.abs(t - 0.68) ** 1.3) - (t > 0.94 ? 2 : 0);
@@ -234,6 +236,7 @@ export function paintCut(dst: Uint32Array, src: Uint32Array, key: number, ramp: 
   for (let y = 0; y < 108; y++) {
     const start = at(0, y);
     for (let x = 0; x < 192; x++) dst[start + x] = ramp[src[y * 192 + x]!]!;
+    dst[start + 191] = ramp[src[edgeOf(src, y, metal)]!]!;
   }
   trail(dst, src, ramp, key);
   const section = points[key];

@@ -98,9 +98,10 @@ world sprites, surface detail and overlays.
 - **Vehicles far off** use a rig with fewer triangles (`vehicles/vehicleLod.ts`). The size on the screen decides, so a
   sight brings the whole rig back. The vehicle the player is in always has it.
 - **Plants** (`render/foliage.ts`) are sprites with no strike and no deck, so the fields for those carry what a plant
-  needs: its tint, its cell of the sheet of low plants, and the slope it stands on. All the low plants of a square of
-  ground are then one draw. They shrink into the ground between 38 and 62 m, and loose stones sink into it between 54
-  and 76, before the square is let go. Low plants cast a contact shadow alone, as the sun's map outlasts them.
+  needs: its tint, its cell of the sheet of low plants or of trees, and the slope it stands on. All the low plants of a
+  square of ground are then one draw. They shrink into the ground between 38 and 62 m, and loose stones sink into it
+  between 54 and 76, before the square is let go. Low plants cast a contact shadow alone, as the sun's map outlasts
+  them.
 - **Out of focus.** Down a sniper's scope the world is drawn into a picture of its own, with smaller ones made of it,
   and one pass (`render/focus.ts`) copies it to the screen: pixel for pixel through the glass, and outside it each pixel
   the average of a disc around it, where bright lights weigh more, as through a lens. Any other frame skips it.

@@ -542,6 +542,9 @@ test('a hold is heard from its press, and cut when it is let go early but not wh
 test('SALUTE and WAVE stand clear of the chat button and the compass, and answer only while they are drawn', () => {
   for (const [width, height] of [
     [844, 390],
+    [844, 340],
+    [812, 325],
+    [667, 331],
     [390, 219],
     [1024, 768],
   ] as const) {
@@ -558,6 +561,8 @@ test('SALUTE and WAVE stand clear of the chat button and the compass, and answer
         assert.ok(box.w >= 44 && box.h >= 44);
         assert.ok(box.y > chat + 42 || box.x > left + 13 * scale + 75, 'clear of the chat button');
         assert.ok(box.y > tapeY + 55 * zoom, 'under the compass');
+        const [over, under] = [122, 54].map((up) => height - up * scale);
+        assert.ok(box.y + box.h <= over! || box.y >= under!, 'clear of the move stick');
         assert.ok(box.y < height - 40 && box.x + box.w < width * 0.6, 'on the glass');
       }
       const { x, y, w, h } = boxes[1]!;

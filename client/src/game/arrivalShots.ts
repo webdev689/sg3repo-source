@@ -79,17 +79,10 @@ export function arrivalView(
   if (entry) view.blink = fade(blinkAt - 0.14, blinkAt, age);
   return view;
 }
-export function arrivalShot(
-  t: number,
-  steady: boolean,
-  body: Body,
-  look: HomeFrame['look'],
-  player = arrival(),
-  heading = 0,
-) {
+export function arrivalShot(t: number, steady: boolean, body: Body, look: HomeFrame['look'], player = arrival()) {
   if (t < cover) return approach(t, steady);
   const age = t - cover;
-  if (age < blinkAt) return arrivalView(player, age, false, steady, body, look, heading);
+  if (age < blinkAt) return arrivalView(player, age, false, steady, body, look, 0);
   const open = fade(blinkAt, 4, age);
   const cam = lens(
     [player.x, 1.65 - (steady ? 0 : 0.1 * (1 - open)), player.z],
