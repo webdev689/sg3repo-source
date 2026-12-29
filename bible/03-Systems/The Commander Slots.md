@@ -43,8 +43,9 @@ The title opens a screen of four commanders, and the player chooses who to play
   the browser's store keeps them.
 - **Each slot has its own banner glyph and crew** in the browser, though an account's commanders share a callsign:
   `commanderStorage` gives each slot past the first keys of its own. A deleted commander's go with them, and a new one
-  starts with none. The title they wear is in their file, and their level is read from it
-  ([[Commander Mastery and Levels Grow With Each Mission]]).
+  starts with none. A commander who plays alone and one online keep theirs apart, even in one slot under one callsign,
+  so making or deleting either leaves the other's whole. The title they wear is in their file, and their level is read
+  from it ([[Commander Mastery and Levels Grow With Each Mission]]).
 - **Each account has its own four.** Signing in to another account joins the room again and opens the screen on that
   account's commanders; the guest's stay the guest's. Signing out, or deleting the account, opens it on a new guest's
   ([[Accounts]]).

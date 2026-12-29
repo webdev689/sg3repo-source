@@ -134,8 +134,9 @@ can trigger Command Collapse, which disrupts hostile fire support and replacemen
 Blackout cuts post power and unconfirmed observer calls for eighteen seconds. Shots in flight still land.
 Fleetfall marks a post for ten seconds before impact. Clear a 30 m radius. It hits both armies, digs the field
 and disables the post until engineers restore it. A breach can bring Skitterlings, Husks and, from Hard up,
-ranged Flickers. Both armies can fight the Lattice, and shells, strikes and moving hulls hurt it. A creature inside a
-flag circle interrupts timed holds.
+ranged Flickers. Both armies can fight the Lattice, and shells, strikes and moving hulls hurt it. An army's Panther or
+Meerkat pays for what it runs down as a called one does, and takes claws and beams on its hull with a commander aboard
+([[Called Vehicles]]). A creature inside a flag circle interrupts timed holds.
 Clear the circle to restart the clock.
 
 ## How a battle goes

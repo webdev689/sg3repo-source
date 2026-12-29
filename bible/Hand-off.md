@@ -82,7 +82,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Vehicles]]).
 - Two of the picks in `tools/freesound/cues.json` have lost their pages on Freesound, so that job fails on `main`. The
   game plays its own copies.
-- The owner saw the opening's film not play on the live site, and why is not known ([[The Opening]]).
+- The owner saw the opening's film not play on the live site, and why is not known. The film now goes on when the
+  sound device is lost, which was one way to stop it; whether it was that one is not known ([[The Opening]]).
 - On a link under about 6 Mbit/s the opening leaves no room for the game's art: the wait after the title is long.
 - Vehicles thrown at one place within a second, up to four, can rarely overlap.
 - A bin at the back of a city's building stops nobody and no shot: `cityBacks.ts` draws it and `cityCover.ts` has none.
@@ -111,7 +112,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   both sides must extract ([[Faction Fleets]]); in a simulated war of 12 missions a day, 764 of 810 did.
   `tools/fleet-lab/` simulates what would change that: a longer watch, or asking a side to fly a mission. Nothing of it
   is in the game, and whether any of it goes in is the owner's to say.
-- How hard a swarm now is on a called vehicle, and the map from its seats: the figures are in [[Called Vehicles]].
+- An Expedition's last wait now that places are kept for the enemy at the pad, above all with four people on Grim,
+  first survey 111 ([[Operations]]).
+- How hard a swarm now is on a called vehicle and on an army's own with a commander in it, and the map from its seats:
+  the figures are in [[Called Vehicles]].
 - A squad with full packs that moves part of a stack and extracts, on two real machines ([[The Economy]]).
 
 ## Waits on the owner
