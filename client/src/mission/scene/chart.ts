@@ -534,7 +534,8 @@ export function chart(w: Wrist) {
     text(cue.remaining.toFixed(1) + ' s', end - 10, 325, 11, paper, 'right');
     return;
   }
-  if (run.works?.some((work) => wayOut(work, run.p)) || fleetImpact(run.conquest, exposed(run))?.danger) {
+  const player = exposed(run);
+  if (run.works?.some((work) => wayOut(work, player)) || fleetImpact(run.conquest, player)?.danger) {
     cut(47, 308, projection.mapWidth - 2, 26, 3, '#892825fc');
     text('GET CLEAR', 56, 325, 12, paper, 'left', 'Space');
     return;

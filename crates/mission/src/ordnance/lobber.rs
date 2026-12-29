@@ -167,10 +167,7 @@ impl Run {
             return;
         }
         match self.rounds(Gun::Lobber) {
-            Some(0) if !self.heavy.held => {
-                self.heavy.held = true;
-                self.change_magazine(Gun::Lobber);
-            }
+            Some(0) => self.empty_trigger(Gun::Lobber),
             Some(left) if left > 0 => {
                 self.load(Gun::Lobber, left - 1);
                 self.sprint = false;

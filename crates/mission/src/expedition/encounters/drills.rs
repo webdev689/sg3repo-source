@@ -538,12 +538,13 @@ fn floor_effects_are_local_and_air_stops_pulling_once_pressure_equalises() {
     let wet = [job.roll[0] + 4., job.roll[1]];
     for site in 0..3 {
         job.site = site;
-        assert_eq!(job.footing(job.relay, 4.), (4., 0.));
-        let (pace, drift) = job.footing(wet, 4.);
+        assert_eq!(job.footing(job.relay, 4.), (4., [0.; 2]));
+        let (pace, [drift, lateral]) = job.footing(wet, 4.);
+        assert_eq!(lateral, 0.);
         if site == 2 {
             assert!(drift > 0. && drift < 1.35);
             job.t += 10.;
-            assert_eq!(job.footing(wet, 4.), (4., 0.));
+            assert_eq!(job.footing(wet, 4.), (4., [0.; 2]));
         } else {
             assert!(pace < 4. && pace > 2.7);
             assert_eq!(drift, 0.);
@@ -551,5 +552,5 @@ fn floor_effects_are_local_and_air_stops_pulling_once_pressure_equalises() {
     }
     job.incident.isolated = true;
     job.site = 0;
-    assert_eq!(job.footing(wet, 4.), (4., 0.));
+    assert_eq!(job.footing(wet, 4.), (4., [0.; 2]));
 }

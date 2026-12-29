@@ -125,7 +125,7 @@ impl Run {
         out.open("mates", "[");
         for mate in &squad.mates {
             let away = mate.own.is_some() && !squad.played(mate);
-            mate.write(out, self.t, squad.held_for(self.seat, mate.slot, self.t), away);
+            mate.write(out, self, squad.held_for(self.seat, mate.slot, self.t), away);
         }
         out.close("]");
         out.close("}");
@@ -156,7 +156,8 @@ fn write_fall(out: &mut Writer<'_>, fall: Option<&Recovery<u32>>) {
 
 impl Mate {
     /// They as the page draws and lists them, their body and gun by the names the player's own go by.
-    fn write(&self, out: &mut Writer<'_>, t: f64, held: Option<f64>, away: bool) {
+    fn write(&self, out: &mut Writer<'_>, run: &Run, held: Option<f64>, away: bool) {
+        let t = run.t;
         out.open("", "{");
         out.whole("slot", self.slot);
         let me = &self.body;
@@ -177,6 +178,7 @@ impl Mate {
             out.number(key, value);
         }
         me.motion.write(1, out);
+        run.write_ring(out, me);
         out.close("}");
         write_fall(out, self.fall.as_ref());
         let brought = self.own.as_ref().filter(|_| !away).and_then(|own| own.ordnance_weapon());

@@ -205,17 +205,17 @@ impl Expedition {
     }
 
     /// Register and return spills lie on the room deck, below walkways and loose cover.
-    pub(crate) fn deck_footing(&self, run: &Run, pace: f64) -> (f64, f64) {
+    pub(crate) fn deck_footing(&self, run: &Run, pace: f64) -> (f64, Point) {
         let at = [run.player.x, run.player.z];
         if (run.feet() - run.soil(at[0], at[1])).abs() > 0.32 {
-            return (pace, 0.);
+            return (pace, [0.; 2]);
         }
         self.footing(at, pace)
     }
 
     /// Water, fallen shoring and the rush of escaping air affect the register
     /// only. The pull dies with pressure and never overpowers a walking soldier.
-    pub(crate) fn footing(&self, at: Point, pace: f64) -> (f64, f64) {
+    pub(crate) fn footing(&self, at: Point, pace: f64) -> (f64, Point) {
         let (pace, drift) = self.contract_footing(at, pace * (1. - self.residue(at)));
         let Some(start) = self.incident.trip else { return (pace, drift) };
         if self.incident.isolated {
@@ -226,9 +226,9 @@ impl Expedition {
         let edge = (12. - max((at[0] - x).abs(), (at[1] - z).abs())).clamp(0., 1.);
         let force = edge * min(1., age / 5.);
         match self.site {
-            0 if max((at[0] - x).abs(), (at[1] - z).abs()) >= 3. => (pace * (1. - 0.28 * force), 0.),
-            1 if age >= 12. && (at[1] - z).abs() < 2. => (pace * (1. - 0.23 * force), 0.),
-            2 => (pace, drift + 1.35 * force * max(1. - age / 22., 0.)),
+            0 if max((at[0] - x).abs(), (at[1] - z).abs()) >= 3. => (pace * (1. - 0.28 * force), [0.; 2]),
+            1 if age >= 12. && (at[1] - z).abs() < 2. => (pace * (1. - 0.23 * force), [0.; 2]),
+            2 => (pace, [drift[0] + 1.35 * force * max(1. - age / 22., 0.), drift[1]]),
             _ => (pace, drift),
         }
     }

@@ -204,7 +204,7 @@ export class CommanderPanel {
       ? [...(this.menu.purchases?.[slot] ?? [])]
       : [...localMarketGlyphs(localCrew(kept, alias), alias)];
     if (this.menu.online && this.menu.founder) earned.push(founderGlyph);
-    return bannerChoice(personalBanner(alias, earned, kept));
+    return bannerChoice(personalBanner(alias, earned, kept, undefined, this.menu.online));
   }
 
   private paint(focus: string | null): void {

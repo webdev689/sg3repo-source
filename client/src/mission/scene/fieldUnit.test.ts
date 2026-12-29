@@ -5,6 +5,7 @@ import { setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN } from './screen.ts';
 import { deck, planExpedition } from '../operations/expeditionPlan.ts';
 import { elevation, tier } from '../operations/shiftStrata.ts';
+import { PIECE } from '../ordnance/clock.ts';
 import { projection, selectControl, Wrist } from '../wrist.ts';
 import type { FoundThing } from '../../rules/operation.ts';
 import { ice } from './draw.ts';
@@ -210,7 +211,7 @@ test('every ramp points uphill and a loose find without height points to the cor
 });
 
 /** The words the open wrist writes in a fight for posts, each with its place, its size and how wide it comes out. */
-function fightMap(theater: object, p: object = {}, touchMode = false) {
+function fightMap(theater: object, p: object = {}, touchMode = false, encounter: object = {}) {
   const words: { word: string; x: number; y: number; size: number; end: number }[] = [];
   const set: Record<string | symbol, unknown> = {
     font: '',
@@ -249,6 +250,7 @@ function fightMap(theater: object, p: object = {}, touchMode = false) {
   const run = {
     ...{ t: 62, step: 'operation', craters: [], cover: [], host: [], worlds: [], works: [], vehicles: [] },
     ...{ p: { x: 0, y: 1.7, z: 0, yaw: 0, bob: 0, hp: 80, ...p }, squad: { mates: [], fall: null }, conquest },
+    ...encounter,
   };
   const state = run as unknown as Parameters<Wrist['input']>[1];
   const wrist = new Wrist();
@@ -267,6 +269,25 @@ test('the raised wrist says to get clear of a Fleetfall on the player, and only 
   assert.equal(says(falling), true);
   assert.equal(says(falling, { x: 90 }), false);
   assert.equal(says({ ...falling, event: 0 }), false);
+});
+
+test('the mounted map warns when enemy artillery catches the end of a turning Panther', () => {
+  const shot = { slot: PIECE.artillery, army: 'theirs', age: 1, x: 0, y: 1, z: 0, yaw: 0, seed: 3 };
+  const car = { id: 4, frame: 'panther', x: 14, y: 0, z: 0, hp: 80, full: 100, wrecked: null };
+  const warn = (yaw: number, aboard = true, army = shot.army) => {
+    const vehicles = [{ ...car, yaw }];
+    const ride = aboard ? { id: car.id } : undefined;
+    const words = fightMap({}, { x: car.x }, false, { vehicles, ride, works: [{ ...shot, army }] });
+    assert.equal(
+      words.some(({ word }) => word === 'HULL 80%'),
+      aboard,
+    );
+    return words.some(({ word }) => word === 'GET CLEAR');
+  };
+  assert.ok(warn(Math.PI / 2));
+  assert.ok(!warn(0));
+  assert.ok(!warn(Math.PI / 2, false));
+  assert.ok(!warn(Math.PI / 2, true, 'ours'));
 });
 
 test('the longest name of a post keeps clear of the key beside it on the wrist', () => {

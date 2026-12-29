@@ -13,7 +13,7 @@ import type { Orders, Stop } from './watchOrders.ts';
 
 export type { Place };
 
-export type Seen = { readonly p: Place };
+export type Seen = { readonly p: Place & { readonly inRing?: boolean } };
 /** What to press, as `hint` takes it. */
 export type Prompt = [string, Pick<PromptLook, 'progress' | 'reading'>?];
 
@@ -50,9 +50,11 @@ export const clock = (seconds: number) => {
   return whole < 100 ? `${whole} S` : `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 };
 
-// At the edge of the ring the rules still count the soldier as inside (Run::board).
-export const outside = (run: Seen, exit: WayOut) =>
-  field?.shift ? !insideLanding(field.shift, run.p, exit) : far(run, exit) > exit.radius;
+// Only older recordings need a local estimate. The live room tests height as well as distance.
+export const outside = (run: Seen, exit: WayOut) => {
+  if (run.p.inRing !== undefined) return !run.p.inRing;
+  return field?.shift ? !insideLanding(field.shift, run.p, exit) : far(run, exit) > exit.radius;
+};
 
 /** The way out under the compass. The ring says where the player stands, never who will get out. */
 export function wayStrip(run: Seen, exit: WayOut, done: string) {

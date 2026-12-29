@@ -166,6 +166,16 @@ impl Run {
 
     /// Whoever is under a hull goes to the side of it, and at speed a creature goes under it.
     pub(crate) fn runs_down(&mut self, car: Vehicle) {
+        self.run_contacts(car, false);
+    }
+
+    /// Conquest handles friendly and hostile soldiers and squad clearance itself.
+    /// Resolve only the third force here, using the same physics and costs.
+    pub(crate) fn runs_down_lattice(&mut self, car: Vehicle) {
+        self.run_contacts(car, true);
+    }
+
+    fn run_contacts(&mut self, car: Vehicle, lattice_only: bool) {
         if !car.intact() {
             return;
         }
@@ -180,6 +190,9 @@ impl Run {
         let mut contact = [0.; 2];
         let mut struck = alloc::vec::Vec::new();
         for (index, foe) in self.host.iter_mut().enumerate() {
+            if lattice_only && (foe.march.is_some() || !matches!(foe.kind, Kind::Husk | Kind::Skitter)) {
+                continue;
+            }
             let there = foe.hp > 0. && foe.t >= 0. && foe.ordeal.gone.is_none() && !foe.phased();
             let overlaps = || {
                 let feet = foe.lift + foe.ordeal.up();
@@ -212,9 +225,13 @@ impl Run {
                 (foe.x, foe.z, foe.lift) = (x, z, land.floor_by(x, z, foe.lift));
             }
         }
-        self.push_squad(&car, |x, z| car.aside(&land, x, z));
+        if !lattice_only {
+            self.push_squad(&car, |x, z| car.aside(&land, x, z));
+        }
         self.land = Some(land);
-        self.with_operation(|operation, run| operation.gives_way(run, &car));
+        if !lattice_only {
+            self.with_operation(|operation, run| operation.gives_way(run, &car));
+        }
         if struck.is_empty() {
             return;
         }
@@ -227,7 +244,12 @@ impl Run {
         if let Some(car) = self.car(car.id) {
             (car.motion.speed, car.motion.slip) = (ahead * kept, side * kept);
         }
-        let driver = self.gunners().into_iter().find(|(_, gunner)| gunner.car == car.id && gunner.chair.drives());
+        // For Conquest armour the gunner also steers. A called Panther still
+        // attributes a ram to the wheel, never to its separate roof gunner.
+        let driver = self
+            .gunners()
+            .into_iter()
+            .find(|(_, gunner)| gunner.car == car.id && (lattice_only || gunner.chair.drives()));
         if driver.is_none() && car.fielded {
             for index in struck {
                 self.crushed(index, way, pace, true);

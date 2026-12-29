@@ -17,7 +17,6 @@ use super::{Conquest, Side, apart};
 use crate::json::Writer;
 use crate::land::Land;
 use crate::maths::{angle, hypot, max, min};
-use crate::ordnance::blast::girth;
 use crate::parts::Enemy;
 use crate::run::Run;
 use crate::squad::Cause;
@@ -317,6 +316,9 @@ impl Conquest {
         }
         if manned.is_none() || crew.gear.is_some() {
             self.clear_way(run, &car, crew.side);
+            if !run.vehicle(car.id).is_some_and(Vehicle::intact) {
+                return;
+            }
         }
         let fights = manned.is_none() && crew.abandoned.is_none() && !dry && car.running && self.outcome.is_none();
         if fights && self.crew_busy(car.id) {
@@ -400,16 +402,9 @@ impl Conquest {
             foes.map(|foe| (foe.id, [foe.x, foe.lift + 1., foe.z])).collect()
         };
         let driver = run.gunners().into_iter().find(|(_, gunner)| gunner.car == car.id);
-        if fast {
-            let under = |_: &Run, foe: &Enemy| {
-                let there =
-                    foe.hurt <= 0. && (foe.lift - car.y).abs() < 1.6 && car.covers(foe.x, foe.z, girth(foe.kind));
-                if there { CRUSHES } else { 0. }
-            };
-            match driver {
-                Some((seat, _)) => run.as_commander(seat, |run| self.strike_lattice(run, true, &under)),
-                None => self.strike_lattice(run, false, &under),
-            }
+        if self.theater.enabled {
+            // Even a slow tick must clear contacts when a hull moves away.
+            run.runs_down_lattice(*car);
         }
         for (id, at) in under {
             match driver.filter(|_| side == Side::Ours) {
@@ -422,7 +417,8 @@ impl Conquest {
             }
         }
         let Some(land) = run.land.take() else { return };
-        shove(car, &land, self.friends.iter_mut().chain(&mut run.host));
+        let host = run.host.iter_mut().filter(|foe| !self.theater.enabled || foe.march.is_some());
+        shove(car, &land, self.friends.iter_mut().chain(host));
         let pushed = run.push_squad(car, |x, z| car.aside(&land, x, z));
         run.land = Some(land);
         if fast && side == Side::Theirs {

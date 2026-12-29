@@ -45,9 +45,8 @@ impl Run {
         let mut fuel = self.rounds(Gun::Flamethrower).unwrap_or(0);
         let ready = trigger && self.heavy_ready() && self.player.hp > 0.;
         let firing = ready && fuel > 0;
-        if ready && fuel == 0 && !self.heavy.held {
-            self.heavy.held = true;
-            self.change_magazine(Gun::Flamethrower);
+        if ready && fuel == 0 {
+            self.empty_trigger(Gun::Flamethrower);
         }
         let share = f64::from(fuel) / f64::from(TANK);
         let most = if share < 0.07 {

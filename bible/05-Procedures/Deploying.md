@@ -45,7 +45,7 @@ and `server/rooms/build.ts` names by a hash of its code, its config and `PAGES` 
    then: a deploy that adds no art fetches none of them. It then asks again for each file it put, and stops the
    deploy if the art still lacks one. A download is tried four times, over two minutes.
    The packs come from the release `sg3-handoff-1` and from four branches that are never merged:
-   `assets/hold-the-signal-r2`, which every deploy reads for the website, `assets/score-r5`, `assets/ordnance-r2` and
+   `assets/hold-the-signal-r2`, which every deploy reads for the website, `assets/score-r5`, `assets/ordnance-r3` and
    `assets/mastiff-r4`. All five must stay: `RELEASE`, `SPLIT` and `ELSEWHERE` in `intake.py` name them.
 3. **The domain.** `stargrim.com` must be active in the Cloudflare account and the key able to read it, or the deploy
    stops ([[Stargrim's Website Is at stargrim.com, and the Game Is Played There]]). The version of `stargrim-site` up

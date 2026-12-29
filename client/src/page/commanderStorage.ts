@@ -2,7 +2,7 @@
 // crew) is keyed by callsign, and an account's four commanders share one, so past the first slot each key is the
 // slot's own. The first slot's keys are the ones every commander had before the slots.
 import { crewKeys } from '../../../shared/crew/starfarer.ts';
-import { bannerKey } from './commanderBanner.ts';
+import { bannerKey, oldBannerKey } from './commanderBanner.ts';
 
 /** The slot prefix belongs to commanderStorage. The same alias can play alone or online. */
 export const evidenceKey = (alias: string, online: boolean) =>
@@ -26,11 +26,22 @@ export function commanderStorage(storage: () => Kept, slot: number): () => Kept 
 
 /** Drops what `storage` keeps for the commander `alias`, so one who takes their slot starts with none of it. */
 export function forgetCommander(storage: () => Kept, alias: string, online = false): void {
-  const { primary, legacy } = crewKeys(alias);
   try {
     const kept = storage();
-    for (const key of [bannerKey(alias), primary, primary + '.backup', legacy, evidenceKey(alias, online)])
-      kept.removeItem(key);
+    kept.removeItem(evidenceKey(alias, online));
+    // Online crews live on the server. These three keys belong to the local commander.
+    if (!online) {
+      const { primary, legacy } = crewKeys(alias);
+      for (const key of [primary, primary + '.backup', legacy]) kept.removeItem(key);
+    }
+    kept.removeItem(bannerKey(alias, online));
+    // Retire the former shared key without resetting the other profile's preference.
+    const old = kept.getItem(oldBannerKey(alias));
+    if (old !== null) {
+      kept.removeItem(oldBannerKey(alias));
+      const other = bannerKey(alias, !online);
+      if (kept.getItem(other) === null) kept.setItem(other, old);
+    }
   } catch {
     // Storage that is refused kept nothing.
   }
