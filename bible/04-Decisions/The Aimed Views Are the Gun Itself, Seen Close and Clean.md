@@ -44,7 +44,7 @@ Each is the owner's to change.
 | --- | --- |
 | The red dot and the optic are one model each, in the hand and aimed | The sight the player looks through is the one on the gun |
 | The M16's iron sight is wider aimed than in the hand, its ears lean out, and it loses its side knob | The eye sees through it, and the owner wants nothing at the sides |
-| The gun's colour covers the gun under a glass sight, and not the sight | [[Glass Sights Keep Their Own Finish, and a Skin Can Move]] |
+| The gun's colour covers the gun under a glass sight, and not the sight | [[Glass Sights Keep Their Own Finish, and a Skin Can Move]], until [[A Scope's Frame Takes the Gun's Color]] |
 
 Links: [[How a Gun Is Drawn in Code]], [[The Aimed View Is Cut as Hard as the Ready View]],
 [[One Kit Makes Every Gun Drawn in Code]], [[How Dorset's Guns Are Shaded]],

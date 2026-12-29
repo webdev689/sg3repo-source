@@ -72,7 +72,8 @@ drawn so ([[The Coded Guns Are the Game's Guns]]), and so are the three ordnance
 11. **A colour changes the hue and nothing else.** The steps of light and dark, the dark line round each part and
     the maker's trim stay. A design is laid on the gun's surface, so it lies in the same perspective, and one that
     moves does so there. The finish also covers the scope housing, mount and shroud. The lens, its reflections,
-    luminous inserts and aiming mark retain their own colours through every pose.
+    luminous inserts and aiming mark retain their own colours through every pose
+    ([[A Scope's Frame Takes the Gun's Color]]).
 12. **A part at the gun's side lies flush along the edge it is clamped to.** Its long lines then run beside the gun's
     own to the crosshair. Hung far out it stands askew, though its perspective is right; raised, it floats. The owner,
     of a laser set too high: "Its not attached correctly on the left side. Sits too high". The laser is the measure: it

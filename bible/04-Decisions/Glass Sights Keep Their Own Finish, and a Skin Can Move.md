@@ -22,7 +22,8 @@ Of the trial M16, once its reload and its slap were right:
 
 - The reload and the slap are approved.
 - The red dot, the optic and every sight with glass made after them keep the finish they came with, under any colour
-  and any design. The rail they stand on is the gun's and takes its colour.
+  and any design. The rail they stand on is the gun's and takes its colour. Replaced on 2026-12-29:
+  [[A Scope's Frame Takes the Gun's Color]].
 - A gun's design can move.
 - The laser sight has a beam that shows, and its own detail.
 - In the inventory a muzzle brake and a silencer are as big as they are on the gun. The hand's view may draw them

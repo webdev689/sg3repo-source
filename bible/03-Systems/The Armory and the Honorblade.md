@@ -175,9 +175,10 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
 - **Heavy ordnance reloads in held poses.** The Gatling, Flamethrower and Lobber use separate sprites for
   the braced body and the hand carrying the load. The drum counter moves with the drum. The room's
   release and seating times still determine when the hand lets go and the fresh load takes effect.
-- **The gun and its scope share one skin.** `opticInk.ts` separates the housing from the glass and
-  markings before painting the frame. For an opaque lens seen from the side, the R8 sheet uses the
-  same steel swatches for reflected light and some hardware. Those accents keep their original colour.
+- **The gun and its scope share one skin** ([[A Scope's Frame Takes the Gun's Color]]). `opticInk.ts` separates the
+  housing from the glass and markings before painting the frame. For an opaque lens seen from the side,
+  the R8 sheet uses the same steel swatches for reflected light and some hardware. Those accents keep
+  their original colour.
   Heavy ordnance lights its indexed metal at load time. The Honorblade guard uses short steel highlights.
 - **Side views share the foundry colours.** `weaponEnamel.ts` supplies the material ramps for the
   first-person worker, inventory profiles and soldier build. `fieldAtlas.ts` recognises both the native
