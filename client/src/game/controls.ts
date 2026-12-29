@@ -454,9 +454,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     shell.menuHeld = !!shell.route;
     if (!free || !shell.playable() || shell.wrist.active || b(12)) shell.bladeInput.clear();
     if (free && (stage.screen === 'title' || stage.film)) {
-      if (stage.screen === 'title' && tap(3)) shell.action('v');
-      else if (stage.screen === 'title' && tap(2)) shell.action('b');
-      else if (tap(0) || tap(9)) shell.action('start');
+      if (tap(0) || tap(9)) shell.action('start');
     } else if (free && shell.playable() && (shell.wrist.active || tap(8))) {
       // A zooms and B closes. Letting either pass straight through would brake a Panther or brace a Mastiff.
       if (ride) for (const i of [0, 1, 2, 4, 5, 6, 10]) if (b(i)) shell.mapButtons.add(i);
@@ -531,7 +529,6 @@ export function controls(shell: Shell, pad: Pad | null): Held {
     shell.orders.release('pad');
     shell.bindings = [];
   }
-  if (stage.screen === 'title') shell.practiceKeys(!shell.route);
   if (shell.wrist.active) return neutral();
   if (shell.touchMode) touchInput(shell, input, onFoot);
   if (ride && shell.touchMode) seatTouch(shell, input);

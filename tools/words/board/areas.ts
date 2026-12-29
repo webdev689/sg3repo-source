@@ -89,7 +89,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
       'Arriving home': 'game/travelHold game/homecoming game/homeRoute game/homeInput game/courtView',
       'First Watch': 'game/firstWatch game/watchTracker',
       'City directory and display': 'game/court* crew/districts',
-      'Aboard your vessel': 'game/vesselHud game/deck* game/crewConsole game/operations keel/sections game/drillLine',
+      'Aboard your vessel': 'game/vesselHud game/deck* game/crewConsole game/operations keel/sections',
       'Crew console': 'page/console*',
       'Operations console': 'page/operations*',
       'Ordnance': 'platform/ordnance page/ordnanceFilm rules/ordnance rules/vehicles',

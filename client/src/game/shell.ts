@@ -7,7 +7,6 @@ import { CargoDesk, cargoView } from './cargoView.ts';
 import { CLOSE_CARGO } from '../../../shared/fieldCargo.ts';
 import { ActQueue } from './actQueue.ts';
 import { BladeInput, Interaction, WheelGesture } from './controls.ts';
-import { drillLine } from './drillLine.ts';
 import { CommanderSelect } from './commanderSelect.ts';
 import { OrbitDialogue, originalCall } from '../mission/dialogue.ts';
 import { pickupCue } from '../mission/loot.ts';
@@ -95,7 +94,6 @@ export class Shell {
   /** What the open form changed and the run has not yet taken. */
   edits: Partial<Pick<MissionFile, 'look' | 'origin' | 'path' | 'intro'>> = {};
   private skipLabel: SkipLabel = 'scene';
-  private practiceShown: { shown: boolean; pad: boolean } | null = null;
   private wantLock = false;
   /** The player left the campaign to choose another commander: the title opens the commander screen as it shows. */
   switching = false;
@@ -259,7 +257,6 @@ export class Shell {
   begin(): void {
     if (this.stage?.screen !== 'title') return;
     this.sound();
-    this.practiceKeys(false);
     this.commanders.open();
   }
 
@@ -281,20 +278,6 @@ export class Shell {
   /** Back from the commander screen to the title. */
   toTitle(): void {
     this.closeMenu();
-    this.practiceKeys(true);
-  }
-
-  /** `practiceVault()` and `practiceBeacon()`: the vault encounter, or the throw drill, from the title. */
-  practice(drill: boolean): void {
-    if (!this.initialized || this.stage?.screen !== 'title') return;
-    this.sound();
-    this.out.film(false);
-    this.resetInput();
-    this.act(drill ? 'throwDrill' : 'practiceVault');
-    if (!drill) return;
-    // The drill's file wears a new file's look, as the title's does.
-    this.out.arms(this.profile ? handOf(this.run ?? {}, this.profile) : 2);
-    this.announce(drillLine(this.padMode ? 'pad' : this.touchMode ? 'touch' : 'keys'));
   }
 
   togglePause(focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
@@ -436,8 +419,6 @@ export class Shell {
         return this.act({ title: false });
       case 'skip':
         return this.act('skip');
-      case 'practice':
-        return this.practice(choice.drill);
       case 'pointer':
         return void ([this.padMode, this.touchMode] = [false, choice.touch]);
       case 'courtRecords':
@@ -456,13 +437,6 @@ export class Shell {
 
   private skip(label: SkipLabel | null): void {
     this.out.menus({ kind: 'skip', label });
-  }
-
-  practiceKeys(shown: boolean): void {
-    const now = { shown, pad: this.padMode };
-    if (this.practiceShown?.shown === now.shown && this.practiceShown.pad === now.pad) return;
-    this.practiceShown = now;
-    this.out.menus({ kind: 'practice', ...now });
   }
 
   openMenu(kind: Opened, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
@@ -555,7 +529,6 @@ export class Shell {
     const stage = stageOf(step);
     this.skipLabel = stage.cutIn ? (this.padMode ? 'pad' : this.touchMode ? 'touch' : 'keys') : 'scene';
     this.skip(stage.skippable ? this.skipLabel : null);
-    this.practiceKeys(stage.screen === 'title' && !this.commanders.stays);
     if (stage.cutIn) {
       this.resetInput();
       this.waitForTrigger = true;

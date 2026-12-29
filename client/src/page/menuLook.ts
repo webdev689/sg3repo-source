@@ -24,10 +24,6 @@ import { artAt } from '../platform/art.ts';
 export const MARKUP = `<canvas id="overlay" aria-hidden="true"></canvas>
 <canvas id="foreground" width="1" height="1" aria-hidden="true"></canvas>
 <div id="panel" hidden></div>
-<nav id="practice" aria-label="Practice">
-<button id="drillJump" aria-keyshortcuts="B" hidden>Throw drill <span id="drillKey" aria-hidden="true">B</span></button>
-<button id="vaultJump" aria-keyshortcuts="V" hidden>Vault encounter <span id="vaultKey" aria-hidden="true">V</span></button>
-</nav>
 <aside id="skip"  hidden><button id="cut" aria-keyshortcuts="Enter Space">Skip scene <span aria-hidden="true">››</span></button></aside>
 <div id="announce" class="sr" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="loading" role="status">ACQUIRING SIGNAL</div>`;
@@ -171,13 +167,6 @@ input::placeholder{color:#909fae;opacity:1;font:1.37cqw var(--label);letter-spac
 .end .card h1{font-size:4.14cqw;margin-bottom:.55cqw}
 .end .card p{font-size:1.33cqw;margin:.38cqw 0 1.01cqw}
 .end button.primary{width:24cqw}
-#practice{position:absolute;right:2.5cqw;bottom:4.48cqw;display:grid;gap:.58cqw}
-#practice button{display:flex;align-items:center;justify-content:space-between;gap:1.34cqw;padding:.63cqw 1.05cqw;font:1.39cqw var(--label);color:#fbd29a;background:#090f17e6;border:1px solid #8e6841;border-left:.26cqw solid #e09a57;cursor:pointer}
-#practice span{text-align:center;font:1.23cqw/1.85cqw DM;width:1.85cqw;border:1px solid currentColor;opacity:.84}
-#practice button:hover,#practice button:focus-visible{border-color:#ffcf7e;background:#221b19;color:#fff5e0}
-#practice #drillJump{color:var(--ice);border-color:#457781;border-left-color:#89d9df}
-#practice #drillJump:hover,#practice #drillJump:focus-visible{border-color:#8ae4ee;background:#0b2933;color:#c1fcff}
-@media (pointer:coarse){#practice span{display:none}#practice button{min-height:5.6cqw}}
 #skip{position:absolute;right:1.65cqw;bottom:1.15cqw}
 #skip button{background:#060c14df;color:var(--fg);border:0;border-left:.23cqw solid var(--sand);font-size:1.24cqw;min-height:3.1cqw;padding:.45cqw .94cqw}
 #skip button[aria-keyshortcuts="Escape"]{min-height:44px;font-size:max(13px,1.24cqw);padding:0 16px}
@@ -376,7 +365,6 @@ const FILLED = `
 #panel{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #brief{bottom:calc(3.05*var(--u) + env(safe-area-inset-bottom));left:calc(3.3*var(--u) + env(safe-area-inset-left))}
 .view-account #brief,.view-create #brief,.view-history #brief{top:calc(2.7*var(--u) + env(safe-area-inset-top))}
-#practice{right:calc(2.5*var(--u) + env(safe-area-inset-right));bottom:calc(4.48*var(--u) + env(safe-area-inset-bottom))}
 #skip{right:calc(1.65*var(--u) + env(safe-area-inset-right));bottom:calc(1.15*var(--u) + env(safe-area-inset-bottom))}
 }`;
 
@@ -401,7 +389,7 @@ export function visible(part: HTMLElement, shown: boolean) {
   part.inert = part.hidden = !shown;
 }
 
-export function stageControl(menu: Menus, said: Extract<MenuSaid, { kind: 'skip' | 'practice' | 'loading' }>) {
+export function stageControl(menu: Menus, said: Extract<MenuSaid, { kind: 'skip' | 'loading' }>) {
   switch (said.kind) {
     case 'skip':
       if (said.label) {
@@ -410,12 +398,6 @@ export function stageControl(menu: Menus, said: Extract<MenuSaid, { kind: 'skip'
         button.setAttribute('aria-keyshortcuts', said.label === 'cancel' ? 'Escape' : 'Enter Space');
       }
       visible(menu.part('skip'), !!said.label);
-      return;
-    case 'practice':
-      visible(menu.part('drillJump'), said.shown);
-      visible(menu.part('vaultJump'), said.shown);
-      menu.part('drillKey').textContent = said.pad ? 'X' : 'B';
-      menu.part('vaultKey').textContent = said.pad ? 'Y' : 'V';
       return;
     case 'loading': {
       const cover = menu.part('loading');
