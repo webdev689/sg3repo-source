@@ -140,6 +140,12 @@ impl Expedition {
     /// This never grants extra places or evicts a creature already on the map.
     fn allowance(&self, run: &Run, beat: Beat) -> u32 {
         let space = self.space(run);
+        if beat == Beat::Extraction {
+            return space;
+        }
+        // A pack left behind can fill the ceiling for the entire wait. Reserve the
+        // difficulty's closing group for the pad. Never suppress a lone guardian.
+        let space = space.saturating_sub(LEVELS[self.level].clutch).max(u32::from(beat.boss() && space > 0));
         if !matches!(beat, Beat::Probe | Beat::Intercept) {
             return space;
         }

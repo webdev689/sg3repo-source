@@ -3,6 +3,10 @@
 //! circle fifteen seconds after it has arrived gets out.
 
 use crate::json::Writer;
+use crate::land::Land;
+use crate::maths::hypot;
+use crate::parts::Player;
+use crate::run::Run;
 
 /// Seconds to regroup once it has arrived, on every difficulty.
 const EVACUATION: f64 = 15.;
@@ -27,6 +31,25 @@ pub(crate) struct Transmitter {
     clock: f64,
     /// The arrival's length, which the mission's difficulty gives.
     arrival: f64,
+}
+
+impl Player {
+    /// A soldier on the floor above the pad or boosting over it does not board.
+    pub(crate) fn in_ring(&self, land: Option<&Land>, [x, z]: [f64; 2], radius: f64) -> bool {
+        hypot(&[self.x - x, self.z - z]) <= radius
+            && land.is_none_or(|land| self.motion.height - land.height(self.x, self.z) < 2.)
+    }
+}
+
+impl Run {
+    /// Tell the HUD which bodies are in the ring, including casualties. Boarding still needs someone standing.
+    pub(crate) fn write_ring(&self, out: &mut Writer<'_>, body: &Player) {
+        let Some(operation) = &self.operation else { return };
+        let exit = operation.exit();
+        if matches!(exit.phase, Phase::Ready | Phase::Arriving | Phase::Closing) {
+            out.flag("inRing", body.in_ring(self.land.as_deref(), [exit.x, exit.z], CIRCLE));
+        }
+    }
 }
 
 impl Transmitter {

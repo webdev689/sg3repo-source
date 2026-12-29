@@ -181,3 +181,66 @@ fn restored_work_stays_in_step_for_every_party_and_threat() {
         }
     }
 }
+
+#[test]
+fn broken_panes_pull_toward_the_breach_on_both_axes_until_the_valves_close() {
+    use crate::destruction::field::Kind;
+    for [dx, dz] in [[0., -6.], [0., 6.], [-6., 0.], [6., 0.], [3.6, 4.8]] {
+        let (mut job, mut run) = court(1, &[]);
+        job.incident = Incident::plan(111, Some([0., -24.]));
+        job.site = 2;
+        let field = &mut run.land.as_mut().expect("court").field;
+        let pane = field.count();
+        assert!(field.register([dx, DECK + 3.345, dz], [4., 4.59, 0.12], 0., Kind::Bay));
+        field.raze(pane);
+        job.contract_tick(&mut run, 1. / 60.);
+        run.operation = Some(Box::new(Operation::Expedition(Box::new(job.clone()))));
+        let idle = crate::Input::default();
+        for _ in 0..20 {
+            run.tick(&idle);
+        }
+        let (x, z) = (run.player.x, run.player.z);
+        assert!(x * dx + z * dz > 1., "pane [{dx}, {dz}] moved soldier to [{x}, {z}]");
+        assert!((x * dz - z * dx).abs() < 1e-6);
+        assert!(hypot(&[x, z]) < 0.3);
+        let mut expired = job.clone();
+        expired.contract_tick(&mut run, 20.);
+        assert_eq!(expired.footing(CENTRE, 4.), (4., [0.; 2]));
+        [run.player.x, run.player.z] = job.relay;
+        assert_eq!(job.offers(&run), Some(Use::Site(12)));
+        job.contract_act(&mut run, 12);
+        assert_eq!(job.offers(&run), Some(Use::Site(31)));
+        job.contract_act(&mut run, 31);
+        assert_eq!(job.footing(CENTRE, 4.), (4., [0.; 2]));
+    }
+}
+
+#[test]
+fn securing_dead_freight_alerts_the_switch_and_keeps_room_for_extraction() {
+    for crew in 1..=SEATS {
+        let (mut job, mut run) = court(crew, &[(0, [-22., DECK, 0.], [0.5, 3.5, 5.], 0.)]);
+        job.incident = Incident::plan(109, Some([0., -24.]));
+        job.incident.contract.phase = 3;
+        [run.player.x, run.player.z] = job.release;
+        job.contract_act(&mut run, 4);
+        assert_eq!(job.warning.expect("freight alarm").from, job.release);
+        job.warning = None;
+        [run.player.x, run.player.z] = CENTRE;
+        for (level, tier) in LEVELS.iter().enumerate() {
+            job.level = level;
+            job.exit = Transmitter::new(0., 0., 30.);
+            let ceiling = job.space(&run);
+            for n in 0..job.allowance(&run, Beat::Roll) {
+                run.hatch(Kind::Husk, Rank::Minor, f64::from(n) - 16., -30., 0.);
+            }
+            assert_eq!(job.space(&run), tier.clutch);
+            job.exit.call();
+            job.next = job.t;
+            job.encounters(&mut run);
+            let wave = resolve(&mut job, &mut run);
+            assert_eq!(wave.beat, Beat::Extraction);
+            assert_eq!(run.host.len() as u32, ceiling);
+            run.host.clear();
+        }
+    }
+}

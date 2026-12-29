@@ -21,7 +21,7 @@ import {
   scoreAt,
   V_LOOP,
 } from './openingClock.ts';
-import { correct, cue, type Deck } from './openingFilm.ts';
+import { correct, cue, type Deck, newDeck } from './openingFilm.ts';
 import { FADE, faces, MARKUP, STYLE, openingMotion } from './openingLook.ts';
 import { openPicture, type Picture } from './openingPicture.ts';
 import { openAudio, type SoundHost } from './sound.ts';
@@ -105,17 +105,9 @@ export class Opening {
     [this.page, this.shell, this.picture] = [page, shell, picture];
     this.glow = this.part<HTMLCanvasElement>('glow').getContext('2d');
     [this.ended, this.sound, this.load] = [ended, sound, load];
-    const deck = (name: string): Deck => ({
-      video: this.part<HTMLVideoElement>(name),
-      token: 0,
-      ready: false,
-      corrected: -1,
-    });
-    this.front = deck('front');
-    this.back = deck('back');
+    this.front = newDeck(this.part<HTMLVideoElement>('front'));
+    this.back = newDeck(this.part<HTMLVideoElement>('back'));
     for (const { video } of [this.front, this.back]) {
-      // The film is the art's, served from another origin: asked for openly, so its frames may be drawn.
-      video.crossOrigin = 'anonymous';
       video.addEventListener('seeked', () => {
         if (this.paused && this.active() && this.front.video === video) this.paint(video);
       });
@@ -366,6 +358,9 @@ export class Opening {
   private advance(): void {
     if (!this.active() || this.hiddenAt !== null) return;
     const time = this.elapsed();
+    // An interrupted audio device stops its clock even while the page stays visible. Keep the same film time
+    // on the page clock, and cue the score to that time again when the device comes back.
+    if (this.audio && this.music && (this.audio.state === 'running') !== !!this.voice) this.playAudio(time);
     const { loops, pos } = this.patrol(time);
     if (loops !== this.cycle) {
       this.cycle = loops;
@@ -477,7 +472,7 @@ export class Opening {
   private start(): void {
     if (this.phase !== 'title' || this.paused) return;
     this.phase = 'leaving';
-    if (this.audio) this.sound.adopt(this.audio);
+    if (this.audio && this.audio.state !== 'closed') this.sound.adopt(this.audio);
     this.part('start').hidden = this.part('hud').hidden = true;
     this.shell.classList.remove('inactive');
     clearTimeout(this.timer);
@@ -527,7 +522,8 @@ export class Opening {
     const gone = () => this.paused || this.page.hidden || !this.active() || this.hiddenAt !== t;
     try {
       // Audio that never woke has no score to play, and is not waited for; nor for long is audio that stops answering.
-      const woken = this.music ? this.audio?.resume() : undefined;
+      // A lost audio device can reject resume. Only a refusal from the video needs a new gesture.
+      const woken = this.music ? this.audio?.resume().catch(() => undefined) : undefined;
       await Promise.race([woken, new Promise((late) => setTimeout(late, SCORE_WAIT_MS))]);
       if (gone()) return;
       // A phone's decoder may say it ended after a tab is suspended near its last frame; played as it is, it would
@@ -539,12 +535,13 @@ export class Opening {
       if (gone()) return;
       await video.play();
       if (gone()) return;
+      this.part('entry').hidden = true;
       this.playAudio(t);
       this.hiddenAt = null;
       this.join(woken);
       this.advance();
     } catch {
-      if (!this.active()) return;
+      if (gone()) return;
       this.part('entry').hidden = false;
       this.part<HTMLButtonElement>('enter').disabled = false;
       this.part('label').textContent = 'Resume';

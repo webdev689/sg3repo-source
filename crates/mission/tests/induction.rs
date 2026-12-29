@@ -609,6 +609,20 @@ fn a_single_confirmation_binds_each_foundry_without_replacing_the_wall_weapon() 
 }
 
 #[test]
+fn signing_after_a_reconnect_keeps_the_history_confirmed_before_commissioning() {
+    let mut rig = before_pledge();
+    resume(&mut rig, Step::Foundries);
+    rig.command(Command::Skip);
+    // A stale copy of the form can still echo earlier values. Only the Foundry belongs to this step.
+    rig.act(&Act::Pledge { origin: 0, path: 0, foundry: 2 });
+    let signed = rig.log.last_save();
+    assert_eq!(signed.pledge, Some(mission::tables::Gun::Saturnian));
+    assert_eq!((signed.origin, signed.path), (8, 5));
+    resume(&mut rig, Step::Orbit);
+    assert_eq!((rig.run.profile.origin, rig.run.profile.path), (8, 5));
+}
+
+#[test]
 fn invalid_forms_and_early_submissions_never_commit_a_commander() {
     for fields in [
         r#""origin":0,"path":0"#,

@@ -76,17 +76,50 @@ impl Run {
 pub(crate) fn meets(from: [f64; 3], way: [f64; 3], foot: [f64; 3], wide: f64, high: f64, step: f64) -> Option<f64> {
     let (dx, dz) = (from[0] - foot[0], from[2] - foot[2]);
     let flat = way[0] * way[0] + way[2] * way[2];
-    let on = dx * way[0] + dz * way[2];
-    let inside = on * on - flat * (dx * dx + dz * dz - wide * wide);
-    if inside < 0. || flat < 1e-9 {
+    // Intersect the step with both the footprint and the height of the body. A round
+    // parallel to either boundary has to start inside that boundary.
+    let (mut near, mut far) = (0., step);
+    let outside = dx * dx + dz * dz - wide * wide;
+    if flat > 0. {
+        let on = dx * way[0] + dz * way[2];
+        let inside = on * on - flat * outside;
+        if inside < 0. {
+            return None;
+        }
+        let half = roots::sqrt(inside);
+        near = max(near, (-on - half) / flat);
+        far = min(far, (-on + half) / flat);
+    } else if outside > 0. || way[1] == 0. {
         return None;
     }
-    let half = roots::sqrt(inside);
-    let (mut near, mut far) = (max(0., (-on - half) / flat), min(step, (-on + half) / flat));
-    if way[1].abs() > 1e-6 {
+    if way[1] != 0. {
         let (low, top) = ((foot[1] - from[1]) / way[1], (foot[1] + high - from[1]) / way[1]);
         near = max(near, min(low, top));
         far = min(far, max(low, top));
+    } else if !(foot[1]..=foot[1] + high).contains(&from[1]) {
+        return None;
     }
     (near <= far).then_some(near)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::meets;
+
+    #[test]
+    fn a_level_round_must_pass_between_the_targets_feet_and_head() {
+        let shot = |y| meets([0., y, 0.], [1., 0., 0.], [5., 3., 0.], 0.5, 2., 10.);
+        assert_eq!(shot(2.99), None);
+        assert_eq!(shot(4.), Some(4.5));
+        assert_eq!(shot(5.01), None);
+    }
+
+    #[test]
+    fn a_vertical_round_must_cross_a_cap_within_its_step() {
+        let drop = |x, step| meets([x, 7., 0.], [0., -1., 0.], [0., 3., 0.], 0.5, 2., step);
+        assert_eq!(drop(0., 3.), Some(2.));
+        assert_eq!(drop(0., 1.), None);
+        assert_eq!(drop(0.51, 3.), None);
+        assert_eq!(meets([0.; 3], [0., 1., 0.], [0., 3., 0.], 0.5, 2., 4.), Some(3.));
+    }
 }

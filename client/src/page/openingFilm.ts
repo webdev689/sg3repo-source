@@ -15,6 +15,12 @@ export interface Deck {
   corrected: number;
 }
 
+/** Both decoders must request the film with CORS before setting src so the canvas can draw its frames. */
+export function newDeck(video: HTMLVideoElement): Deck {
+  video.crossOrigin = 'anonymous';
+  return { video, token: 0, ready: false, corrected: -1 };
+}
+
 /** Seeks `deck` to `t` once its metadata is in, then waits for a frame decoded there: whether it is still wanted. A
  *  download that failed is asked for once more. */
 export function cue(deck: Deck, t: number): Promise<boolean> {

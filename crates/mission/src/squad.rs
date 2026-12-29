@@ -362,10 +362,7 @@ impl Run {
     /// Who is in the circle as the way out goes, on their feet or not: whether any of them stands, without whom nobody
     /// gets out.
     pub(crate) fn board(&mut self, x: f64, z: f64, circle: f64) -> bool {
-        let inside = |body: &Player| {
-            apart([body.x, body.z], [x, z]) <= circle
-                && self.land.as_deref().is_none_or(|land| body.motion.height - land.height(body.x, body.z) < 2.)
-        };
+        let inside = |body: &Player| body.in_ring(self.land.as_deref(), [x, z], circle);
         let me = inside(&self.player);
         let Some(squad) = &mut self.squad else { return me };
         let any = me && squad.down.is_none() || squad.mates.iter().any(|mate| mate.up() && inside(&mate.body));

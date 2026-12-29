@@ -72,6 +72,19 @@ fn the_gatling_spins_down_once_when_it_is_let_go_and_not_into_a_reload() {
 }
 
 #[test]
+fn a_spent_gatling_clicks_once_per_pull() {
+    let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, GATLING]);
+    take(&mut rig, GATLING);
+    hold(&mut rig, FIRE, 36.);
+    assert_eq!(rig.log.count("gatling"), 3 * 72);
+    assert_eq!(rig.log.count("reloadGatling"), 2);
+    assert_eq!(rig.log.count("dryClick"), 1);
+    rig.tick(IDLE);
+    hold(&mut rig, FIRE, 1.);
+    assert_eq!(rig.log.count("dryClick"), 2);
+}
+
+#[test]
 fn a_short_jet_pays_for_every_drop_even_after_release() {
     let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, GATLING]);
     take(&mut rig, FLAMETHROWER);

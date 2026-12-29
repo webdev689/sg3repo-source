@@ -76,6 +76,28 @@ fn two_commanders() -> Run {
 }
 
 #[test]
+fn the_hud_and_the_last_tick_board_the_same_bodies_above_the_pad() {
+    use crate::extraction::CIRCLE;
+    use crate::json::{Value, parse};
+    let mut run = two_commanders();
+    let [x, z] = field::EXIT;
+    let exit = run.operation.as_mut().expect("mission").exit_mut();
+    exit.unlock();
+    exit.call();
+    assert!(!exit.tick(45.));
+    [run.player.x, run.player.z, run.player.motion.height] = [x, z, 14.];
+    let other = &mut run.squad.as_mut().expect("squad").mates[0].body;
+    [other.x, other.z, other.motion.height] = [x + CIRCLE, z, 13.99];
+    let state = parse(&run.state_json()).expect("snapshot");
+    assert_eq!(state.get("p").and_then(|body| body.get("inRing")), Some(&Value::Bool(false)));
+    let Some(Value::Array(mates)) = state.get("squad").and_then(|s| s.get("mates")) else { panic!("no mates") };
+    assert_eq!(mates[0].get("p").and_then(|body| body.get("inRing")), Some(&Value::Bool(true)));
+    assert!(run.board(x, z, CIRCLE));
+    let squad = run.squad.as_ref().expect("squad");
+    assert!(!squad.out && squad.mates[0].out);
+}
+
+#[test]
 fn what_another_commander_has_left_and_would_roll_next_is_in_the_fingerprint() {
     let run = two_commanders();
     let changes: [fn(&mut Own); 5] = [

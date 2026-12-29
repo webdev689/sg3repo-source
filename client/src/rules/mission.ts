@@ -288,6 +288,8 @@ export interface MissionState extends MotorState, OrdnanceState {
     readonly vz: number;
     readonly bob: number;
     readonly tired: boolean;
+    /** Whether this soldier is in boarding range, including the room's height check. */
+    readonly inRing?: boolean;
     readonly motion?: {
       readonly kind: 'ground' | 'jump' | 'fall' | 'slide' | 'mantle' | 'climb' | 'boost';
       /** While grounded after a jump, the clock counts from actual contact. */
