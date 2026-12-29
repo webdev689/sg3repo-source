@@ -212,6 +212,8 @@ async function court(sent: Float32Array[] = []) {
   wall.set([3, 0, -9], 12);
   wall.set([0, 4, -9], 24);
   const names = ['glyph', 'fern.', 'mallow.', 'trailing.'].flatMap((kind) => [0, 1, 2, 3].map((i) => `${kind}${i}`));
+  const slots = Object.fromEntries(names.map((name) => [name, [2, 2, 128, 128]]));
+  for (let i = 0; i < 4; i++) slots['copper.' + i] = [813 + i * 216, 1314, 212, 192];
   const text = Buffer.from(
     JSON.stringify({
       parts: [
@@ -219,7 +221,7 @@ async function court(sent: Float32Array[] = []) {
         { id: 'Lantern', first: 3, count: 0, track: [], min: [5.8, 2, -3.2], max: [6.2, 2.4, -2.8] },
       ],
       lights: [[[6, 2, -3], 4, [1, 1, 1], 1, 'Lantern']],
-      tex: Object.fromEntries(names.map((name) => [name, [2, 2, 128, 128]])),
+      tex: slots,
       ...{ glows: [[[0, 3, -8], 1, [1, 1, 1], 1, null]], flora: [], movers: [], blocks: [], people: [] },
       cutData: { clips: [], periods: {}, aliases: {}, once: [], samples: '', poses: '' },
     }),
@@ -231,8 +233,9 @@ async function court(sent: Float32Array[] = []) {
   const sheet = (width: number, height: number) => ({ width, height, close: () => undefined });
   const pen = new Proxy({}, { get: (_pen, name) => () => (name === 'measureText' ? { width: 90 } : { data: [] }) });
   Object.assign(globalThis, {
-    fetch: (url: string) => Promise.resolve(new Response(url === artAt('raum/scene') ? scene : 'picture')),
-    createImageBitmap: () => Promise.resolve(sheet(2048, 2048)),
+    fetch: (url: string) => Promise.resolve(new Response(url === artAt('raum/scene') ? scene : url)),
+    createImageBitmap: (blob: Blob) =>
+      blob.text().then((url) => (url === artAt('raum/copper') ? sheet(424, 384) : sheet(2048, 2048))),
     OffscreenCanvas: class {
       getContext = () => pen;
       transferToImageBitmap = () => sheet(2048, 2048);
