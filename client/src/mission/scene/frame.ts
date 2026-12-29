@@ -94,6 +94,8 @@ export interface Frame {
   padMode: boolean;
   /** Whoever drives looks behind the vehicle. */
   rearView?: boolean;
+  /** Local camera choice while mounted. An omitted choice always starts in the cockpit. */
+  vehicleThirdPerson?: boolean;
   /** The fingers down, by pointer id. */
   touches: Map<number, Finger>;
   /** The saved file the title offers to resume, if any. */
@@ -127,6 +129,7 @@ export let g: FieldG;
 export let touchMode = false;
 export let padMode = false;
 export let rearView = false;
+export let vehicleThirdPerson = false;
 /** How far the left wrist has put the weapon out of view, with its map or the Orbital list: at 1 it is gone. */
 export let stowed = 0;
 export let touches = new Map<number, Finger>();
@@ -145,6 +148,7 @@ export function setFrame(frame: Frame): void {
     frame);
   road = run.pursuit?.road;
   rearView = !!frame.rearView;
+  vehicleThirdPerson = !!frame.vehicleThirdPerson;
   stowed = Math.max(mapStow(frame.wrist?.progress ?? 0), orbitalPose(frame.orbitalWrist ?? 0, false).stow);
   outsideView = false;
   edge = edges(frame.screen);

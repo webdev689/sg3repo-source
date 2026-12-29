@@ -457,6 +457,8 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   const page = (change: Partial<Paused>) => pausedCard(deployedAt('breach', change), freshPrefs(false));
   const keys = page({});
   for (const text of [keys, page({ touch: true })]) assert.doesNotMatch(text, /Switch view|third person/i);
+  assert.match(keys, /Vehicle camera<\/th><td>V<\/td><td>D-pad right</);
+  assert.match(page({ touch: true }), /Vehicle camera<\/th><td>View</);
   assert.match(keys, /Codex<\/th><td>M<.*Starfarer<\/th><td>I<.*Start/);
   assert.match(keys, /Mute \/ Unmute<\/th><td>U</);
   assert.match(keys, /Call orbital<\/th><td>Hold Q \+ number<.*Hold ↑ \+ face button/);

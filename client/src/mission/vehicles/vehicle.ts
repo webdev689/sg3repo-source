@@ -14,6 +14,7 @@ import type { G, Point } from '../render/g.ts';
 import type { Brass } from './mastiffBrass.ts';
 import { exhaust } from './mastiffJets.ts';
 import { mountMastiff } from './mastiffRig.ts';
+import { CANOPY_SCALE } from './mastiffSight.ts';
 import { sleeve } from './meerkatSleeve.ts';
 import { motors } from './motorPool.ts';
 import { type Inside, mountPanther } from './pantherMount.ts';
@@ -217,12 +218,14 @@ export function drawVehicle(
       lid: lid ?? 0,
       landed: bare.landed,
       airborne: !!bare.suspended,
-      weaponPen: g,
+      pilot: atGun ? g : undefined,
       arms: isMastiffArm(arms) ? arms : 'machine',
       shot,
       fine,
     });
-    const { top, gun, muzzle, soles, lifts, cradle } = mount;
+    const { top, soles, lifts, visor } = mount;
+    const { gun, muzzle, cradle } = visor ?? mount;
+    const sizeOf = visor ? CANOPY_SCALE : 1;
     if (!atGun && !bare.suspended && fine) {
       const y = floor(car.x, car.z);
       const high = cl((car.y - y) / 6);
@@ -246,11 +249,11 @@ export function drawVehicle(
       shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire, bare.sceneSmoke);
       return mount;
     }
-    const way: Point = [-gun[2][0], -gun[2][1], -gun[2][2]];
+    const way: Point = [-gun[2][0] / sizeOf, -gun[2][1] / sizeOf, -gun[2][2] / sizeOf];
     if (fine && !steady && car.turret.fired !== null && (arms === 'machine' || arms === 'repeater'))
-      bare.brass?.eject(car.id, car.turret.fired, t, mount, arms === 'repeater');
+      bare.brass?.eject(car.id, car.turret.fired, t, visor ?? mount, arms === 'repeater', sizeOf);
     // This muzzle is only a few metres from the pilot. Keep the burst clear of the reticle.
-    flash(g, muzzle, way, shot, atGun ? min(0.53, blast * 0.29) : blast, steady, shows);
+    flash(g, muzzle, way, shot, atGun ? min(0.53, blast * 0.29) * sizeOf : blast, steady, shows);
     const heat = sm((car.turret.heat - 0.23) / 0.77);
     if (fine && arms !== 'machine') {
       // Hot vapour escapes outboard. Keep the sightline clear inside the canopy.
@@ -259,11 +262,12 @@ export function drawVehicle(
         for (let j = 0; j < 4; j++) {
           const p = (t * 1.87 + j / 4) % 1;
           const port = move(gun, [0.335 + p * 0.54, 0.226 + p * p * 0.68, -0.976 + p * 0.321], cradle);
-          const size = steam * (0.16 + p * 0.28) * sm((1 - p) * 3);
+          const size = sizeOf * steam * (0.16 + p * 0.28) * sm((1 - p) * 3);
           g.sprite(wisp(3), ...port, size, size * 0.78);
         }
       }
-      if (atGun && heat > 0) g.glow(...move(gun, [0.184, 0.173, -1.474], cradle), 0.29, '#ff6d23', heat * 0.45);
+      if (atGun && heat > 0)
+        g.glow(...move(gun, [0.184, 0.173, -1.474], cradle), 0.29 * sizeOf, '#ff6d23', heat * 0.45);
     }
     if (atGun) return mount;
     if (!bare.suspended) ailing(g, car, top(0, 1.8, 0.76), t, steady);

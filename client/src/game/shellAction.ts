@@ -99,7 +99,10 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
   if (seat) return shell.act(seat);
   if (key === 'r' && seatIn(run)) return shell.act('reload');
   if (key === ' ' && pilotsMastiff(run, seatIn(run))) return shell.act('jump');
-  if (mounted) return;
+  if (mounted) {
+    if (key === 'v' || key === 'vehicleView') shell.vehicleThirdPerson = !shell.vehicleThirdPerson;
+    return;
+  }
   const profile = shell.profile;
   if (profile?.drill && key === 'h' && !stage.heavyInbound && run.action !== 'frag') {
     const steel = !profile.steel;

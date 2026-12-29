@@ -68,6 +68,7 @@ export function seatPad(shell: Shell, seat: Seat | Mount, pad: Pad, input: Held)
       if (tap(11)) shell.act('reload');
     }
   }
+  if (tap(15)) shell.action('vehicleView');
   if (tap(9)) shell.togglePause();
   return tap(SEAT_OUT);
 }

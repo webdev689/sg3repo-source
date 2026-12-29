@@ -170,7 +170,9 @@ does. Once the tool is out, the same button takes the left seat.
 
 The driver sees the Panther's dashboard, turning wheel and their own hands. Passengers can look out from
 each occupied seat. The Panther gunner sees through the roof sight. The Meerkat has a periscope and the
-Mastiff has a framed canopy. Both leave the controls below the picture ([[First Person in Every Vehicle]]).
+Mastiff has a framed canopy. Both leave the controls below the picture. From any seat, press V on a keyboard,
+press D-pad right on a controller or tap VIEW to switch to third person. Use the same control to return.
+The camera choice lasts until the game restarts ([[First Person in Every Vehicle]]).
 
 Each gun has two aiming marks. The crosshair is where its gunner looks, and the ring is where a round fired now
 would land, however the hull stands. The tank and walker show the horizontal range to the actual impact.

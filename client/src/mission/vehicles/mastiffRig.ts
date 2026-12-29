@@ -12,12 +12,13 @@ import {
 import { abs, cl, cos, hypot, max, min, mix, PI, sin, sm } from '../field/kit.ts';
 import { type Axes, bank, compose, type Drawer, move, place, tilt, turn } from '../field/pantherRig.ts';
 import { MASTIFF_STRIDE, mastiffBlow, mastiffLegs, mastiffStep } from '../mount.ts';
-import { along, cross, dot, norm, sub } from '../ordnance/kit.ts';
-import type { Model, Picture, Point } from '../render/g.ts';
+import { along, cross, dot, mul, norm, sub } from '../ordnance/kit.ts';
+import type { G, Model, Picture, Point } from '../render/g.ts';
 import { DRUM, fit, weapons } from './mastiffArsenal.ts';
 import { brace, ELBOW, fist, upper, WRIST } from './mastiffGun.ts';
 import { cell, foot, hatch, hips, shin, thigh } from './mastiffHull.ts';
 import { mastiffSkin, metal } from './mastiffMetal.ts';
+import { CANOPY_SCALE, canopyGun, stroke } from './mastiffSight.ts';
 
 const parts = { cell, hatch, hips, thigh, shin, foot, upper, brace, fist };
 type Rig = Record<keyof typeof parts, Model>;
@@ -83,10 +84,10 @@ function hinge(a: Point, b: Point, pole: Point, length: number) {
 }
 
 /** A part runs down its local Y axis. Use its own outboard hint to keep the shield facing out. */
-function link(a: Point, b: Point, across: Point): Axes {
+function link(a: Point, b: Point, across: Point, width = 1): Axes {
   const up = sub(a, b);
   const back = norm(cross(across, up));
-  return [norm(cross(up, back)), up, back];
+  return [mul(norm(cross(up, back)), width), up, mul(back, width)];
 }
 
 /** A footfall is a half stride. The walk has no suspension phase. At a run both soles clear
@@ -170,8 +171,8 @@ export interface Pose {
   lid: number;
   landed?: number | undefined;
   texture?: Picture;
-  /** The pilot sees the stabilised gun outside the canopy, with the hull and limbs hidden. */
-  weaponPen?: Drawer;
+  /** The pilot sees the fitted gun and its right mounting link through the canopy. */
+  pilot?: G | undefined;
   /** In transit or parked, before the room gives the walker a driver. */
   arms?: MastiffArms;
   shot?: number;
@@ -184,19 +185,7 @@ export function mountMastiff(
   pen: Drawer,
   car: VehicleState,
   floor: (x: number, z: number) => number,
-  {
-    tint,
-    age,
-    kick,
-    lid,
-    landed,
-    texture = mastiffSkin(),
-    fine,
-    airborne,
-    weaponPen = pen,
-    arms = 'machine',
-    shot = 9,
-  }: Pose,
+  { tint, age, kick, lid, landed, texture = mastiffSkin(), fine, airborne, pilot, arms = 'machine', shot = 9 }: Pose,
 ) {
   const { chassis: mesh, equip } = rig(texture, fine);
   if (car.roam && isMastiffArm(car.roam.arms)) arms = car.roam.arms;
@@ -237,9 +226,11 @@ export function mountMastiff(
   const top = (x: number, y: number, z: number) => move(head, [x, y, z], seat);
   const joint = move(stabilised, [0.42, 0.9, -1], waist);
   const gun = compose(stabilised, tilt(car.turret.pitch * (1 - dead) - 0.24 * dead));
-  const cradle = move(gun, [0, 0, load.kick * throwBack], joint);
-  const barrelAt = move(gun, [0, 0, load.slide * kick], cradle);
-  const muzzle = move(gun, [0, 0, -load.bore], barrelAt);
+  const recoil = load.kick * throwBack;
+  const slide = load.slide * kick;
+  const world = stroke(gun, joint, recoil, slide, load.bore);
+  const { cradle, muzzle } = world;
+  const visor = pilot && canopyGun(pilot.cam, gun, recoil, slide, load.bore);
   const damage = car.roam?.sides;
   const stain = (tone: number): Point => [tint[0] * tone, tint[1] * tone, tint[2] * tone];
   const dirt = 1 - 0.36 * (car.roam?.dirt ?? 0);
@@ -275,26 +266,34 @@ export function mountMastiff(
   place(pen, mesh.upper, link(right, elbow, head[0]), right, weapon);
   place(pen, mesh.upper, link(shoulder, bent, head[0]), shoulder, support);
   place(pen, mesh.brace, link(bent, wrist, head[1]), bent, support);
-  place(weaponPen, kit.receiver, gun, cradle, weapon);
+  const weaponPen = pilot ?? pen;
+  const { gun: barrelAxes, cradle: receiverAt, barrelAt } = visor ?? world;
+  place(weaponPen, kit.receiver, barrelAxes, receiverAt, weapon);
   place(pen, mesh.fist, gun, cradle, support);
-  place(weaponPen, kit.barrel, gun, barrelAt, weapon);
+  place(weaponPen, kit.barrel, barrelAxes, barrelAt, weapon);
   if (kit.gear) place(pen, kit.gear, head, seat, weapon);
   if (kit.action) {
     if (arms === 'salvo') {
       const index = sm((shot - 0.045) / 0.29);
-      place(weaponPen, kit.action, compose(gun, bank((index * PI) / 3)), move(gun, DRUM, cradle), weapon);
+      place(
+        weaponPen,
+        kit.action,
+        compose(barrelAxes, bank((index * PI) / 3)),
+        move(barrelAxes, DRUM, receiverAt),
+        weapon,
+      );
     } else if (arms === 'siege') {
       const open = sm((shot - 0.11) / 0.27) * sm(car.turret.wait / 0.61);
       place(
         weaponPen,
         kit.action,
-        gun,
-        move(gun, [0.351 * sm((open - 0.2) / 0.8), 0.125 * sm(open * 5), 0], cradle),
+        barrelAxes,
+        move(barrelAxes, [0.351 * sm((open - 0.2) / 0.8), 0.125 * sm(open * 5), 0], receiverAt),
         weapon,
       );
     } else {
       const travel = arms === 'machine' ? 0.26 : 0.217;
-      place(weaponPen, kit.action, gun, move(gun, [0, 0, travel * kick], cradle), weapon);
+      place(weaponPen, kit.action, barrelAxes, move(barrelAxes, [0, 0, travel * kick], receiverAt), weapon);
     }
   }
   if (kit.gauge) {
@@ -306,10 +305,14 @@ export function mountMastiff(
     place(
       weaponPen,
       kit.gauge.needle,
-      gun,
-      move(gun, [x + 0.228 * (value - 0.5), y, z], cradle),
+      barrelAxes,
+      move(barrelAxes, [x + 0.228 * (value - 0.5), y, z], receiverAt),
       age < 0 ? color : weapon,
     );
   }
-  return { hull, gun, joint, muzzle, cradle, elbow, wrist, bent, top, soles, lifts, head, seat };
+  if (visor) {
+    const pin = move(barrelAxes, ELBOW, receiverAt);
+    place(weaponPen, mesh.upper, link(visor.shoulder, pin, barrelAxes[0], CANOPY_SCALE), visor.shoulder, weapon);
+  }
+  return { hull, gun, joint, muzzle, cradle, elbow, wrist, bent, top, soles, lifts, head, seat, visor };
 }

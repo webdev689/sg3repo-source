@@ -1,5 +1,4 @@
-// Maps controls, menus and sound hooks to the mission clock. Input is read in controls.ts,
-// and the room applies each change to the run on the next tick.
+// Maps controls, menus and sound hooks to the mission clock. controls.ts reads input, and the room applies changes.
 import { rescueCanMove, rescueStep } from '../mission/scene/rescueGuide.ts';
 import { bodySound } from './bodySound.ts';
 import { Refit } from './refit.ts';
@@ -60,6 +59,7 @@ export class Shell {
   /** What the card of a mission's end says while it is open, but for its clock. */
   private ended = '';
   padMode = false;
+  vehicleThirdPerson = false;
   readonly wrist = new Wrist();
   readonly quick = new QuickCall();
   readonly orders = new SquadCall();
