@@ -340,3 +340,106 @@ test('field reports identify fitted weapons and never offer the gun on an army s
   const vehicles = [{ id: 4, frame: 'panther', arms: 'rack' }] as VehicleState[];
   assert.equal(conquestHint({ ...here, vehicles }, 'E')?.[0], 'E   Hold · Drive Panther Supply · 2/3 seats free');
 });
+
+const advance = { ...theater, required: 2, rally: 2, duration: 8, counter: false, secured: false, present: false };
+
+test('the wrist and compass rally at an allied flag when the army controls the whole objective', () => {
+  const posts = state().posts.map((p, i) => (i < 3 ? post(p.x, 'ours') : p));
+  const route = { ...advance, variant: 4, required: 7, rally: 4, duration: 15, secured: true };
+  const run = at(-100, state({ theater: route, posts }));
+  const [, stops, action, hint] = conquestOrders(run, 'E');
+  assert.equal(action, 'Move squad to C · 15s');
+  assert.equal(postLine(run)?.label, action);
+  assert.equal(hint, 'Keep one squad member at C.');
+  assert.equal(stops[0]!.hint, 'Rally here');
+  assert.equal(conquestPins(run)[0]!.letter, 'C');
+  assert.equal(conquestPins(run, 4)[0]!.letter, 'E', 'explicit tracking wins');
+  assert.equal(says(0, { theater: { ...route, present: true, held: 8.4 }, posts }), 'Hold A, B, C · 7s');
+  assert.equal(says(0, { theater: { ...route, present: true, held: 8.4, duration: 19 }, posts }), 'Hold A, B, C · 11s');
+});
+
+test('a counterattack changes both the line to defend and where the squad must stand', () => {
+  const field = { ...advance, variant: 4, counter: true, required: 15, rally: 10, duration: 20 };
+  const posts = state().posts.map((p, i) => (i < 4 ? post(p.x, 'ours') : p));
+  const threatened = posts.map((p, i) => (i === 3 ? post(p.x, 'ours', { near: [2, 0.5] }) : p));
+  const run = at(-75, state({ theater: field, posts: threatened }));
+  assert.equal(conquestPins(run)[0]!.letter, 'D');
+  const [, stops, action, hint] = conquestOrders(run, 'E');
+  assert.equal(stops[0]!.hint, 'Clear enemies');
+  assert.equal(action, 'Counterattack · Secure A, B, C, D');
+  assert.equal(hint, 'Keep one squad member at B or D.');
+  assert.equal(says(100, run.conquest), 'Clear post D');
+  const safe = { ...field, secured: true };
+  assert.equal(says(0, { theater: safe, posts }), 'Move squad to B or D · 20s');
+  const hold = { ...safe, present: true, held: 12.25 };
+  assert.equal(says(-100, { theater: hold, posts }), 'Counterattack · Defend A, B, C, D · 8s');
+  assert.equal(says(-100, { theater: hold, posts, armies: [army, { ...army, sweep: 0.5 }] }), 'They hold every post');
+  assert.match(says(0, { theater: { ...hold, event: 2 }, posts })!, /Fleetfall/);
+  assert.doesNotMatch(
+    JSON.stringify(
+      conquestOrders(
+        at(
+          0,
+          state({
+            theater: hold,
+            posts,
+            won: 60,
+            exit: { ...exit, phase: 'ready' },
+          }),
+        ),
+        'A',
+      ),
+    ),
+    /Counterattack|Keep one squad member/,
+  );
+});
+
+test('a locked post cannot report capture progress or a Lattice breach on the unlock tick', () => {
+  const here = at(0, state({ theater: advance }));
+  assert.equal(trendOf(here, here.conquest.posts[2]!), 'even');
+  assert.equal(postLine(here)?.label, 'C blocked · Secure B');
+  const next = at(0, state({ theater: { ...advance, sector: 2, required: 4, rally: 4 } }));
+  assert.equal(trendOf(next, next.conquest.posts[2]!), 'ours');
+  assert.match(postLine(next)!.label, /^Taking C/);
+});
+
+test('a breached siege and a completed breakthrough open E even after a relay falls', () => {
+  const siege = { ...advance, variant: 2, required: 10, rally: 10, duration: 10, secured: true };
+  const posts = state().posts.map((p, i) => (i === 1 || i === 3 ? post(p.x, 'ours') : p));
+  assert.equal(locked(state({ theater: siege, posts }), 4), true, 'squad still needs to hold a relay');
+  assert.equal(locked(state({ theater: { ...advance, sector: 3 } }), 4), true);
+  const counter = { ...advance, counter: true, sector: 3, required: 12, rally: 12, duration: 20 };
+  assert.equal(locked(state({ theater: counter }), 4), false);
+  const breached = state({ theater: { ...counter, variant: 2, required: 24, rally: 16 } });
+  assert.equal(locked(breached, 4), false);
+  assert.equal(objective(breached), 'Counterattack · Secure D, E');
+  assert.equal(conquestOrders(at(50, breached), 'E')[3], 'Keep one squad member at E.');
+});
+
+test('the invasion warning and route point to the same beachhead on either side of the battle', () => {
+  const invasion = { ...advance, variant: 3, required: 14, rally: 14, duration: 12 };
+  for (const attacks of [false, true]) {
+    const battle = state({ attacks, theater: invasion });
+    const mark = attacks ? 'B' : 'C';
+    assert.equal(objective(battle), `Take ${mark} · Wave lost in 30s`);
+    assert.equal(conquestPins(at(-180, battle))[0]!.letter, mark);
+    assert.equal(objective({ ...battle, t: 90 }), 'Secure B, C, D');
+    assert.equal(objective({ ...battle, theater: { ...invasion, beachhead: true } }), 'Secure B, C, D');
+    assert.equal(priority({ ...battle, theater: { ...invasion, event: 2, target: 2 } }, 2), -3);
+  }
+});
+
+test('the wrist identifies a ticket win, sweep or order and freezes battle time before extraction', () => {
+  const result = (armies: ConquestState<unknown>['armies'], phase: 'ready' | 'arriving' = 'ready') =>
+    conquestOrders(
+      at(
+        0,
+        state({ armies, exit: { ...exit, phase, clock: 35 }, won: 651.3, t: 710, theater: { ...theater, variant: 4 } }),
+      ),
+      'E',
+    )[3];
+  assert.equal(result([army, { ...army, strength: 0 }]), 'Enemy reserves exhausted · 10m 51s');
+  assert.equal(result([{ ...army, sweep: 1 }, army]), 'All posts secured · 10m 51s');
+  assert.equal(result([army, army]), 'Encirclement complete · 10m 51s');
+  assert.equal(result([army, army], 'arriving'), 'Arrives in 35 S');
+});

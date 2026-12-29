@@ -1,6 +1,6 @@
 // Which of a fight's command posts want the squad, and in what order the compass and the wrist show them. A post keeps
 // its letter from the briefing's map to the end.
-import { priority } from './battleOrders.ts';
+import { locked, priority } from './battleOrders.ts';
 import { letters } from '../../platform/postMark.ts';
 import type { ConquestPost, ConquestState } from '../../rules/operation.ts';
 import type { SquadState } from '../../rules/squad.ts';
@@ -30,7 +30,11 @@ export function trendOf({ p, squad, conquest }: InFight, post: ConquestPost): 'o
     ours = post.near[0] + weight * up.filter((at) => far(at, post) < post.radius).length,
     [, theirs] = post.near;
   if (conquest.won !== null || (!ours && !theirs)) return null;
-  if (conquest.theater && conquest.theater.blocked & (1 << conquest.posts.indexOf(post))) return 'even';
+  if (conquest.theater) {
+    const id = conquest.posts.indexOf(post);
+    if (conquest.theater.blocked & (1 << id)) return 'even';
+    if (conquest.theater.required && ours > theirs && locked(conquest, id)) return 'even';
+  }
   return ours > theirs ? 'ours' : ours < theirs ? 'theirs' : 'even';
 }
 

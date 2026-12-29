@@ -11,6 +11,7 @@ code:
   - crates/mission/src/conquest/battery.rs
   - crates/mission/src/conquest/combined.rs
   - crates/mission/src/conquest/theater.rs
+  - crates/mission/src/conquest/theater/orders.rs
   - client/src/platform/battle.ts
   - client/src/mission/scene/battleOrders.ts
   - client/src/mission/scene/conquestArms.ts
@@ -62,12 +63,19 @@ append `&battle=total-war` or another key below to choose an order. The override
 | Practice key | What to do |
 | --- | --- |
 | `classic` | Exhaust enemy reserves or hold all five flags for twenty seconds. |
-| `breakthrough` | Secure B, C, then D. Each must stand clear for eight continuous seconds. A completed sector opens the next and releases up to five reserve tickets. |
-| `siege` | Secure B and D together to breach the fortified end post E. Once inside, hold E for ten seconds. |
-| `invasion` | Secure B in the first ninety seconds or lose fifteen reserve tickets. Hold B, C and D together for twelve seconds to win. |
-| `encirclement` | Protect A, open C and keep a route through B or D for fifteen seconds. |
+| `breakthrough` | Rally at B, C and D in order, 8 seconds each. The first two sectors each restore up to five tickets. Then hold C and D from either post for 20 seconds. |
+| `siege` | Hold B and D together for 10 seconds with a squad member at either. E stays open once breached. Hold D and E from E for 20 seconds. |
+| `invasion` | Secure B on attack or C on defense in the first 90 seconds to save 15 tickets. Hold B, C and D from any of them for 12 seconds. Then hold C, D and E from D or E for 20 seconds. |
+| `encirclement` | Hold A, B and C from C for 15 seconds. Close the far flank by holding A through D from B or D for 20 seconds. |
 | `total-war` | Break the opposing army. Each side has 16 to 20 reserve sections and four extra front-line soldiers. |
 | `three-way` | Survive recurring Lattice breaches. A creature in the circle arrests both armies' progress. It costs neither army a ticket when killed. |
+
+On Normal and above, the four orders with timed objectives need one standing squad member in a marked
+circle. An AI squadmate can cover that position. The rest of the army can take and defend other posts.
+Losing control, an enemy in a required circle or leaving every marked position resets the current hold.
+A completed step stays complete. The final order calls for an enemy counterattack using available forces.
+The room supplies each seat with the required posts, rally choices, time and progress. An explicit Easy
+practice override retains its introductory rules.
 
 The ordinary reserve and sweep endings still stand. Every win opens the same extraction. Holding an objective means
 the flag is fully raised with no opposing soldiers in the circle. Completing the primary records damage and repairs
@@ -107,10 +115,12 @@ A loan ends at extraction and grants no permanent unlock.
 ## The changing front
 
 Landing brings in both garrisons by transmat. Engagement begins on contact at a held flag or after 23 seconds.
-Escalation begins at 72 percent reserves or 112 seconds. Desperation begins at 34 percent or seven minutes and slows
-replacement waves. Collapse begins at 12 percent, six seconds into a sweep, or on victory. A successful convoy can buy
+Escalation starts at 72 percent reserves, at 112 seconds or when the final counterattack begins.
+Desperation begins at 34 percent or seven minutes and slows replacement waves.
+Collapse begins at 12 percent, six seconds into a sweep, or on victory. A successful convoy can buy
 time but never turns the clock back. The briefing names the order. The wrist shows current priorities. Extraction
-replaces those tasks as soon as the field is won.
+replaces those tasks as soon as the field is won. Until the transmitter call, the wrist shows how the squad won
+and the battle duration. A fleet relay order takes priority.
 
 Five sites draw distinct functions from eight possibilities. Control requires a fully raised, working post.
 Damage suspends its benefit. Fortifications slow capture until the site is damaged.
@@ -153,7 +163,7 @@ Clear the circle to restart the clock.
 2. **The posts.** Whoever has more soldiers in a post's circle brings its flag down, then raises their own. One of the
    squad counts for two, and more soldiers are quicker. A post just taken sends every commander on their feet supplies.
 3. **The numbers.** Each side has only so many reinforcements. A soldier lost takes one, a Panther five, a Mastiff eight
-   and a Meerkat twelve, and holding fewer posts than the other side drains them by the second.
+   and a Meerkat twelve. Each post the other army holds in excess costs 0.06 tickets per second.
 4. **The end of it.** A side with none left breaks. Every post held for 20 seconds wins at once.
 5. **The way out.** The enemy pulls out, and the transmitter is called and defended against a rearguard. Work done with
    nobody out counts for half in the war.
@@ -162,13 +172,13 @@ It pays as every mission does, Credits for the work and what the squad picks up 
 
 | | Easy | Normal | Hard | Brutal | Grim |
 | --- | --- | --- | --- | --- | --- |
-| Allied tickets | 130 | 136 | 137 | 136 | 140 |
-| Hostile tickets | 110 | 156 | 182 | 220 | 230 |
+| Allied tickets | 130 | 232 | 241 | 248 | 260 |
+| Hostile tickets | 110 | 276 | 322 | 388 | 422 |
 | Allied front line | 14 | 16 | 22 | 28 | 34 |
 | Hostile front line | 16 | 20 | 28 | 34 | 40 |
 | Reserve soldiers per army | 12 | 20 | 28 | 36 | 44 |
-| Total War allied tickets | 260 | 260 | 255 | 248 | 246 |
-| Total War hostile tickets | 240 | 280 | 300 | 332 | 336 |
+| Total War allied tickets | 260 | 356 | 359 | 360 | 366 |
+| Total War hostile tickets | 240 | 400 | 440 | 500 | 528 |
 | Total War reserve soldiers per army | 64 | 68 | 72 | 76 | 80 |
 | Who aim at the squad together | 2 | 3 | 3 | 4 | 4 |
 | The rearguard | 8 | 12 | 16 | 20 | 24 |
@@ -231,11 +241,18 @@ No crossing earns tickets, captures ground or lets a soldier spawn on it.
 A section with a fighter in a contested ring finishes the capture even if replacements pull its centre
 away. Patrols do not count as relief already on its way. On leaving a crossing, a section has 15 to
 48 seconds to reach its next post before taking another detour. A quiet detour may add at most 120 m.
-From 55 seconds, an army without a majority can send its nearest available pair of sections after one
-post. It favours a capture in progress and leaves existing patrols free. With a covering rifle in position,
-the lead soldiers alternate three-second advances. Close contact, a medic assignment, reloading,
-incoming fire or a threatened last garrison interrupts the advance. From Hard up, two soldiers pinned
-on a distant approach can also bring relief in behind them from 55 seconds.
+An army without a majority can coordinate a pair of sections. This begins at 55 seconds for allies
+and on Easy. Enemy pairs can move at 26 seconds on Normal and 20 seconds above it. A threatened
+objective or final garrison can call them in earlier. Losing the last post leaves them free to try
+to break a sweep. With a covering rifle in position the sections alternate three-second advances.
+Close contact, a medic assignment, reloading and incoming fire can interrupt them.
+
+The enemy's base interval between successful waves on Normal is 7.5 seconds, or 5.5 below half
+front-line strength. Without a safe foothold the base interval is 10.5 seconds, or 9 on Hard and
+above. The existing supply, post and phase modifiers still apply. A forward drop on Normal requires
+two enemy soldiers within 40 m of the objective, a secure post at least 145 m away and a safe approach
+56–80 m from the fight. On Hard and above, two soldiers pinned on a distant approach can also
+bring relief in behind them from 55 seconds.
 Reinforcements check the actual landing positions against both armies and incoming fire.
 A failed search leaves the soldiers in reserve.
 

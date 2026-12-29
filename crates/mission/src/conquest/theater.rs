@@ -9,6 +9,7 @@ use crate::whole::Reader;
 use alloc::vec::Vec;
 
 mod incidents;
+mod orders;
 mod rescue;
 mod reserves;
 
@@ -35,6 +36,9 @@ pub(super) struct Theater {
     last: u8,
     random: Random,
     sector: usize,
+    /// The same standing squad members who contribute to this tick's capture pressure.
+    pub(super) squad: u32,
+    pub(super) counter: bool,
     held: f64,
     beachhead: bool,
     pub(super) groups: Vec<reserves::Group>,
@@ -99,6 +103,8 @@ impl Theater {
             last: 0,
             random: Random { state: seed ^ 0xa373_ee11 },
             sector: 1,
+            squad: 0,
+            counter: false,
             held: 0.,
             beachhead: false,
             groups: Vec::new(),
@@ -226,8 +232,12 @@ impl Conquest {
 
     // A locked sector can always be defended, and recovered by its original defenders.
     fn locked(&self, i: usize) -> bool {
+        if self.theater.counter {
+            return false;
+        }
         match self.theater.variant {
             1 => i > self.theater.sector,
+            2 if self.level > 0 => i == 4,
             2 => i == 4 && self.posts[i].holder != Some(Side::Ours) && !self.relay_open(),
             _ => false,
         }
@@ -241,25 +251,7 @@ impl Conquest {
         if side == Side::Ours && self.locked(goal) {
             return -5.;
         }
-        let needed = match field.variant {
-            1 => goal == field.sector,
-            2 => {
-                if self.relay_open() {
-                    goal == 4
-                } else {
-                    goal == 1 || goal == 3
-                }
-            }
-            3 => {
-                if !field.beachhead && self.t <= BEACHHEAD_DEADLINE {
-                    goal == 1
-                } else {
-                    (1..=3).contains(&goal)
-                }
-            }
-            4 => goal == 2 || goal == 0 && self.posts[goal].slips(),
-            _ => false,
-        };
+        let needed = self.objective_target(goal);
         let mut weight = if needed { 0.52 } else { 0. };
         if field.event != 0 && goal == field.target && field.event != 5 {
             weight += if field.fleetfall().is_some() { -1.8 } else { 0.48 };
@@ -303,7 +295,11 @@ impl Conquest {
             || (self.locked(i)
                 && ours + f64::from(run.standing_within(post.at[0], post.at[1], post::CIRCLE)) * post::SQUAD > theirs)
         {
-            self.theater.blocked |= 1 << i;
+            // The board reports locks from the current stage. Only a Lattice presence
+            // survives an unlock on this tick.
+            if swarm || self.level == 0 {
+                self.theater.blocked |= 1 << i;
+            }
             return (ours, theirs, 0.);
         }
         let fort = post.holder.is_some_and(|side| field.scars & (1 << (i + 5 * side as usize)) != 0)
@@ -322,30 +318,6 @@ impl Conquest {
             || self.posts.iter().enumerate().all(|(i, post)| {
                 self.uncontested(side, i) && (side == Side::Ours || !run.guarded(post.at[0], post.at[1], post::CIRCLE))
             })
-    }
-
-    pub(super) fn objective_won(&mut self, dt: f64) -> bool {
-        let ours = |i| self.uncontested(Side::Ours, i);
-        let field = &self.theater;
-        let (holds, duration) = match field.variant {
-            1 => (ours(field.sector), 8.),
-            2 => (ours(4), 10.),
-            3 => (ours(1) && ours(2) && ours(3), 12.),
-            4 => (ours(0) && ours(2) && (ours(1) || ours(3)), 15.),
-            _ => return false,
-        };
-        let field = &mut self.theater;
-        field.held = if holds { field.held + dt } else { 0. };
-        if field.held < duration {
-            return false;
-        }
-        if field.variant == 1 && field.sector < 3 {
-            field.sector += 1;
-            field.held = 0.;
-            self.supply(Side::Ours, 5.);
-            return false;
-        }
-        true
     }
 
     pub(super) fn progress_theater(&mut self, run: &mut Run, dt: f64) {
@@ -377,7 +349,7 @@ impl Conquest {
         // Post pressure is resolved later in the tick. Check the last completed tick's
         // flags before charging for missing the deadline, including a capture at exactly 90s.
         if self.theater.variant == 3 && !self.theater.beachhead && self.t - dt <= BEACHHEAD_DEADLINE {
-            if self.uncontested(Side::Ours, 1) {
+            if self.uncontested(Side::Ours, self.beachhead_post()) {
                 self.theater.beachhead = true;
             } else if self.t > BEACHHEAD_DEADLINE {
                 self.armies[0].strength = max(0., self.armies[0].strength - 15.);
@@ -459,6 +431,7 @@ impl Conquest {
         out.whole("sector", field.sector as u32);
         out.number("held", field.held);
         out.flag("beachhead", field.beachhead);
+        self.write_order(out);
         out.open("rescues", "[");
         if self.won.is_none() {
             for soldier in field.rescues.iter().flatten() {
@@ -495,5 +468,7 @@ impl Conquest {
 
 #[cfg(test)]
 mod fire_tests;
+#[cfg(test)]
+mod order_tests;
 #[cfg(test)]
 mod tests;

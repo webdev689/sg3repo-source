@@ -56,7 +56,7 @@ impl Conquest {
 
     /// Patrols are away from the line. A straggler alone cannot lead a column.
     #[cfg_attr(target_arch = "wasm32", inline(never))]
-    fn column(&self, side: Side, id: usize, goal: usize) -> usize {
+    pub(super) fn column(&self, side: Side, id: usize, goal: usize) -> usize {
         self.army(side)
             .sections
             .iter()

@@ -1,5 +1,5 @@
 // Signals use the host's incident clock. Do not restart a warning when switching seats or reconnecting.
-import { battles, calls, fleetfall, incidents, phases, roles } from '../../platform/battle.ts';
+import { battles, beachheadPost, calls, fleetfall, incidents, phases, roles } from '../../platform/battle.ts';
 import { letters } from '../../platform/postMark.ts';
 import type { ConquestState } from '../../rules/operation.ts';
 import type { Position } from '../ordnance/observer.ts';
@@ -22,9 +22,24 @@ export function duty(fight: Fight, n: number) {
 /** Mirrors Conquest::locked. An incident changes urgency, never who can take a flag. */
 export function locked(fight: Fight, n: number) {
   const f = fight.theater;
-  if (f?.variant === 1) return n > f.sector;
-  if (f?.variant !== 2 || n !== 4 || fight.posts[n]?.holder === 'ours') return false;
+  if (f?.variant === 1) return !f.counter && n > f.sector;
+  if (f?.variant !== 2 || n !== 4) return false;
+  if (f.counter !== undefined) return !f.counter;
+  if (fight.posts[n]?.holder === 'ours') return false;
   return ![1, 3].every((i) => fight.posts[i]?.holder === 'ours' && fight.posts[i]?.hold === 1);
+}
+
+const includes = (mask: number | undefined, n: number) => !!((mask ?? 0) & (1 << n));
+const posts = (mask: number, any = false) => {
+  const list = [...letters].filter((_, i) => includes(mask, i));
+  if (!any || list.length < 2) return list.join(', ');
+  return list.slice(0, -1).join(', ') + ' or ' + list.at(-1);
+};
+
+function beachhead(fight: Fight) {
+  const f = fight.theater;
+  if (f?.variant !== 3 || f.beachhead || f.counter || fight.t >= 90) return;
+  return f.required ? beachheadPost(fight.attacks) : 1;
 }
 
 export function postAdvice(fight: Fight, n: number) {
@@ -32,6 +47,11 @@ export function postAdvice(fight: Fight, n: number) {
   if (fight.theater && fight.theater.blocked & (1 << n)) return 'Clear the Lattice';
   const post = fight.posts[n]!;
   if (post.holder === 'theirs') return 'Enemy post';
+  const f = fight.theater;
+  if (post.holder === 'ours' && includes(f?.required, n)) {
+    if (post.near[1]) return 'Clear enemies';
+    if (post.hold === 1 && includes(f?.rally, n) && !f?.present) return 'Rally here';
+  }
   return !post.holder ? 'Open post' : post.hold < 1 ? 'Defend it' : 'Yours';
 }
 
@@ -40,6 +60,16 @@ export function priority(fight: Fight, n: number) {
   if (!f) return 0;
   if (locked(fight, n)) return -3;
   if (f.event === 2 && n === f.target && fight.t < f.started + fleetfall.delay) return -3;
+  if (f.required) {
+    if (n === beachhead(fight)) return 5;
+    if (includes(f.required, n)) {
+      const post = fight.posts[n]!;
+      if (post.holder !== 'ours' || post.hold < 1 || post.near[1] || includes(f.blocked, n)) return 4;
+      if (!f.present && includes(f.rally, n)) return 3;
+      return 1;
+    }
+    return f.event && f.event !== 5 && n === f.target ? 1 : 0;
+  }
   if (f.event && f.event !== 5 && n === f.target) return 1;
   switch (f.variant) {
     case 1:
@@ -95,20 +125,31 @@ export function objective(fight: Fight): string {
   const f = fight.theater;
   if (!f) return '';
   const left = (seconds: number) => Math.max(0, Math.ceil(seconds - f.held)) + 's';
+  const landing = beachhead(fight);
+  if (landing !== undefined) return `Take ${letters[landing]} · Wave lost in ${Math.ceil(90 - fight.t)}s`;
+  if (f.required && f.rally && f.duration) {
+    const targets = posts(f.required);
+    if (!f.secured) return (f.counter ? 'Counterattack · Secure ' : 'Secure ') + targets;
+    if (!f.present) return `Move squad to ${posts(f.rally, true)} · ${left(f.duration)}`;
+    return `${f.counter ? 'Counterattack · Defend' : 'Hold'} ${targets} · ${left(f.duration)}`;
+  }
   switch (f.variant) {
     case 1:
       return `Secure ${letters[f.sector]} · Hold ${left(8)}`;
     case 2:
       return locked(fight, 4) ? 'Take B and D to unlock E' : 'Secure E · Hold ' + left(10);
     case 3:
-      return !f.beachhead && fight.t < 90
-        ? `Take B · Wave lost in ${Math.ceil(90 - fight.t)}s`
-        : 'Hold B, C and D · ' + left(12);
+      return 'Hold B, C and D · ' + left(12);
     case 4:
       return 'Hold A, C and either B or D · ' + left(15);
     default:
       return `${battles[f.variant]!.name} · ${phases[f.phase]}`;
   }
+}
+
+export function rallyHint(fight: Fight): string {
+  const rally = fight.theater?.rally;
+  return rally ? `Keep one squad member at ${posts(rally, true)}.` : '';
 }
 
 export function transmission(fight: Fight): string {
