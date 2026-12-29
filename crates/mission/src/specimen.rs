@@ -36,6 +36,17 @@ impl Run {
     pub(crate) fn lattice_hit(&mut self, index: usize, damage: f64, at: [f64; 3]) {
         let before = self.host[index].hp;
         self.host[index].field_hit = None;
+        let foe = &mut self.host[index];
+        if foe.kind == Kind::Husk && foe.flicker.is_none() && damage >= 0.8 {
+            let tall = (at[1] - foe.lift) / foe.kind.size();
+            let across = (at[0] - foe.x) * libm::cos(self.player.yaw) + (at[2] - foe.z) * libm::sin(self.player.yaw);
+            if (0.38..0.81).contains(&tall) && across.abs() > 0.24 {
+                foe.intent.disabled |= 1;
+            }
+            if (0.0..0.36).contains(&tall) {
+                foe.intent.disabled |= 2;
+            }
+        }
         self.wound_lattice(index, damage);
         self.report_damage(index, before, at, None);
     }
@@ -64,6 +75,7 @@ impl Run {
 
     fn wound_lattice(&mut self, index: usize, damage: f64) {
         let foe = &mut self.host[index];
+        let damage = if foe.intent.protected > self.t { damage * 0.55 } else { damage };
         foe.hurt = 0.16;
         if let Some(flicker) = &mut foe.flicker {
             foe.hp -= damage * flicker.multiplier() + if flicker.rupture(foe.rank) { 0.4 } else { 0. };

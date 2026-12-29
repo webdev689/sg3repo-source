@@ -401,7 +401,7 @@ impl Run {
         self.land.as_ref().map_or(f64::INFINITY, |land| land.walk_to(self.prey_pad(), [x, z]))
     }
 
-    fn prey_pad(&self) -> u32 {
+    pub(crate) fn prey_pad(&self) -> u32 {
         self.squad.as_deref().map_or(0, |squad| self.double().map_or(squad.me, |at| squad.mates[at].slot))
     }
 

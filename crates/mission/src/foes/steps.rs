@@ -10,17 +10,17 @@ pub(super) const SKITTER_SURGE: f64 = 1.76;
 pub(super) const HUSK_PACE: f64 = 1.39;
 pub(super) const HUSK_SWAY: f64 = 0.19;
 /// Seconds into a strike that it lands, and that it is over.
-pub(super) const CONTACT_CLOSE: f64 = 0.45;
-pub(super) const RECOVER_CLOSE: f64 = 0.87;
+pub(crate) const CONTACT_CLOSE: f64 = 0.45;
+pub(crate) const RECOVER_CLOSE: f64 = 0.87;
 
 /// How far a strike reaches, what it does, and the seconds before the next: a skitterling's, or a husk's.
-pub(super) const fn reach(bug: bool) -> f64 {
+pub(crate) const fn reach(bug: bool) -> f64 {
     if bug { 1.7 } else { 2.18 }
 }
-pub(super) const fn harm(bug: bool) -> f64 {
+pub(crate) const fn harm(bug: bool) -> f64 {
     if bug { 7. } else { 13. }
 }
-pub(super) const fn rest(bug: bool) -> f64 {
+pub(crate) const fn rest(bug: bool) -> f64 {
     if bug { 0.76 } else { 1.1 }
 }
 
@@ -34,7 +34,7 @@ impl Run {
         } else {
             HUSK_PACE + HUSK_SWAY * libm::sin(foe.t * 6.55)
         };
-        let pace = pace * foe.ordeal.pace();
+        let pace = pace * foe.ordeal.pace() * if foe.intent.rallied > self.t { 1.22 } else { 1. };
         if self.stage.brisk { pace * 2. } else { pace }
     }
 

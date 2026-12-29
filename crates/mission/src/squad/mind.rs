@@ -238,7 +238,11 @@ impl Squad {
             }
             goal
         };
-        if !self.stair_walk(run, at, goal, target, laden, dt) {
+        if run.held_slot(self.mates[at].slot) {
+            let mate = &mut self.mates[at];
+            (mate.body.vx, mate.body.vz, mate.sprint) = (0., 0., false);
+            mate.mind.moving = false;
+        } else if !self.stair_walk(run, at, goal, target, laden, dt) {
             self.walk(run, at, goal, target, look, laden, dt);
         }
         let mate = &mut self.mates[at];

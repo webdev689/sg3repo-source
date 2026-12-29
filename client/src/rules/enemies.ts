@@ -1,8 +1,30 @@
 // The enemies of a mission's state, as the rules write each one (`rules/mission.ts` holds the rest of the state).
 
+import type { AttackName } from '../../../shared/attackNames.ts';
 import type { OrdealState } from './ordnance.ts';
+export type { AttackName } from '../../../shared/attackNames.ts';
 
 export type BladeCut = 'left' | 'right' | 'rise' | 'plunge';
+
+export interface Assault {
+  move: AttackName;
+  victim: number;
+  triggeredAt?: number;
+  born: number; // run.t timestamp
+  age: number; // seconds since start
+  wind: number; // windup seconds until active
+  active: number; // active duration in seconds
+  end: number; // total duration seconds including recovery
+  beat: number; // resolved strikes so far 0..n
+  hits: number; // number of scheduled strikes
+  hit: boolean; // last strike connected
+  held: boolean; // victim restrained
+  origin: [number, number, number]; // xyz at start on ground
+  target: [number, number, number]; // xyz locked target on ground
+  path: [number, number, number]; // xyz planned attacker travel destination on ground
+  radius: number; // ground area or line halfwidth
+  lanes: [number, number, number][]; // xyz secondary endpoints, e.g. scatter, sweep
+}
 
 /** A point on the floor. */
 export interface Spot {
@@ -135,6 +157,10 @@ export type BossForm = 'bulwark' | 'ravager' | 'amalgamation' | 'tyrant';
 
 /** An enemy, as logic.js keeps it. `t` runs from minus its spawn delay: it is hidden while below zero. */
 export interface MissionEnemy extends SoldierState {
+  readonly assault?: Assault;
+  readonly limbs?: number;
+  readonly guardedUntil?: number;
+  readonly ralliedUntil?: number;
   /** Missing on the original Bulwark and older captures. */
   readonly form?: BossForm;
   readonly strain?: GuardianStrain;

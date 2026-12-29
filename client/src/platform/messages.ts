@@ -1,3 +1,4 @@
+import type { AttackCue } from './attackCue.ts';
 import type { FieldCargo } from '../../../shared/fieldCargo.ts';
 import type { AccountAsk, AccountSaid, Commanders, DiscordCame } from './accountMessages.ts';
 import type { ArmoryChoice, ArmoryState, Foundry } from './armory.ts';
@@ -115,6 +116,7 @@ export type ScoreCommand =
       readonly gain?: number;
       readonly at?: Spot;
       readonly shot?: ShotTime;
+      readonly attack?: AttackCue;
       /** How many times its own speed. A gun's reload comes sooner or later by it, and is not pitched. */
       readonly rate?: number;
     }

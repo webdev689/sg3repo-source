@@ -1,10 +1,11 @@
 // Incoming hits live outside the sights. Outgoing confirmations expand from the reticle.
 import type { Host } from '../run.ts';
 import { wallInView } from '../wreck/bulkhead.ts';
+import { restrainedBy } from './assaultState.ts';
 import { damageLabels } from './damageNumbers.ts';
 import { deckAt } from './deckContact.ts';
 import { gold, ice, ink, rect, text, white } from './draw.ts';
-import { ctx, edge, field, g, playable, prefs, profile, run, touchMode } from './frame.ts';
+import { ctx, edge, field, g, padMode, playable, prefs, profile, run, touchMode } from './frame.ts';
 import { standing } from './level.ts';
 import { abs, clamp, cos, ease, min, pi, sin } from './shared.ts';
 import { confirmed, injuries, rifleLanes, swipes } from './signals.ts';
@@ -206,7 +207,7 @@ export function feedback() {
     const feet = motion?.height ?? 0;
     // As the rules land a jump: on a storey, a bridge, the ground before any crater, or the wreck's own deck.
     const floor = deckAt(field, x, z, feet) ?? field?.height(x, z, feet) ?? standing(run.ramps, x, z);
-    for (const { yaw, progress } of swipes(run.p, run.host, blocked, floor)) {
+    for (const { yaw, progress } of swipes(run.p, run.host, blocked, floor, run.squad?.me ?? 0)) {
       ctx.save();
       ctx.rotate(yaw);
       const radius = 58;
@@ -221,7 +222,17 @@ export function feedback() {
       ctx.restore();
     }
   }
-  if (inFight()) incoming();
+  if (inFight()) {
+    incoming();
+    const local = run.squad?.me ?? 0;
+    const caught = restrainedBy(run.host, local);
+    if (caught) {
+      const action = touchMode ? 'JUMP' : padMode ? 'LB' : 'SPACE';
+      cut(-79, 75, 158, 20, 3, ink, hot);
+      text(action + '   BREAK FREE', 0, 89, 11, white, 'center', 'Space');
+      rect(-76, 93, 152 * clamp(1 - (caught.age - caught.wind) / Math.max(0.001, caught.active)), 2, gold);
+    }
+  }
   if (run.hit > 0 && prefs.hitMarkers !== false) confirmation();
   ctx.restore();
 }

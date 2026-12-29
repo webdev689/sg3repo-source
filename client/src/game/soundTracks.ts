@@ -6,6 +6,7 @@ import type { Prefs, ScoreCommand, Spot } from '../platform/messages.ts';
 import type { MissionEvent } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
 import { AirTrack } from './airTrack.ts';
+import { AttackTrack } from './attackTrack.ts';
 import { EarTrack } from './earTrack.ts';
 import { ExpeditionTrack } from './expeditionTrack.ts';
 import { FallTrack } from './fallTrack.ts';
@@ -25,6 +26,7 @@ export class SoundTracks {
   private readonly falls = new FallTrack((run) => this.ear.open(run));
   private readonly moments = new MomentTrack();
   private readonly air = new AirTrack();
+  private readonly attacks = new AttackTrack();
   private readonly jobs = new JobTrack();
   private readonly expedition = new ExpeditionTrack();
   private readonly held = new HeldTrack((command) => this.send(command));
@@ -63,6 +65,7 @@ export class SoundTracks {
 
   follow(run: FieldRun, steady: boolean, events: readonly MissionEvent[]): void {
     this.guns.follow(run, this.send);
+    this.attacks.follow(run, this.send, () => this.ear.open(run));
     this.falls.follow(run, (cue) => this.send({ kind: 'aftermath', cue }));
     this.moments.follow(run, (voice, pan, gain) => this.send({ kind: 'fx', voice, pan, gain }));
     this.strikes.heard(run, events);

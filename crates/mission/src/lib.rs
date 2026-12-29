@@ -14,6 +14,7 @@ extern crate self as mission;
 pub mod agreement;
 pub mod allies;
 pub mod armory;
+mod assault;
 mod blade;
 mod bounds;
 mod brood;

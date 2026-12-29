@@ -5,6 +5,7 @@ import type { Line } from '../platform/words.ts';
 import { loadEarly } from './audioBank.ts';
 import { type PanelCue, PanelSound } from './panelSound.ts';
 import { listen } from './placedSound.ts';
+import { AttackMix } from './attackMix.ts';
 import { Score, type ScoreAudio } from './score.ts';
 import { FoundryPlayback } from './foundryPlayback.ts';
 
@@ -62,7 +63,8 @@ export type Scored = Pick<
   | 'blurbMove'
   | 'pause'
   | 'volume'
->;
+> &
+  Partial<Pick<Score, 'state'>>;
 
 export class SoundHost {
   private audio: Audio | null = null;
@@ -78,6 +80,7 @@ export class SoundHost {
   /** The menus' own sounds, and how loud the player has effects. */
   private readonly panels: Pick<PanelSound, 'play' | 'close'>;
   private effects = 1;
+  private attacks: AttackMix | undefined;
   readonly reports: FoundryPlayback;
   private alert: Line | null = null;
 
@@ -145,15 +148,40 @@ export class SoundHost {
           this.score.blurbMove(command.gain, command.pan);
           break;
         case 'home':
+          if (typeof command.action === 'number') this.attacks?.clear();
           this.score.home(command.action);
           break;
         case 'cue':
+          if (['title', 'identity', 'signal'].includes(command.name)) this.attacks?.clear();
           this.score.cue(command.name);
           break;
         case 'planet':
           this.score.planet(command.planet);
           break;
         case 'fx':
+          if (command.attack) {
+            if (command.attack.phase === 'stop') {
+              this.attacks?.play(command.voice, command.attack, 0);
+            } else if (
+              this.audio &&
+              !this.closed &&
+              !this.pageHidden &&
+              !this.gamePaused &&
+              this.effects > 0 &&
+              this.audio.state === 'running'
+            ) {
+              this.attacks ??= new AttackMix(this.audio, this.effects);
+              this.attacks.play(
+                command.voice,
+                command.attack,
+                this.score.state?.().effects ?? 0,
+                command.at,
+                command.gain,
+              );
+            }
+            break;
+          }
+          if (command.voice === 'planet.cut') this.attacks?.clear();
           this.score.fx(command.voice, command.pan, command.gain, command.at, undefined, command.rate, command.shot);
           break;
         case 'ear':
@@ -201,6 +229,7 @@ export class SoundHost {
           const effects = command.level * (command.effects ?? 1);
           if (effects > 0 !== this.effects > 0) this.reports.stop();
           this.effects = effects;
+          this.attacks?.volume(effects);
           this.score.volume(command.level, command.speech ?? 1, command);
           break;
         }
@@ -208,11 +237,14 @@ export class SoundHost {
           unhandled(command);
       }
     }
+    this.attacks?.trim(this.score.state?.().effects ?? 0);
   }
 
   /** Shuts the sound for good, cutting off whatever plays: the game has stopped. */
   close(): void {
     this.closed = true;
+    this.attacks?.clear();
+    this.attacks = undefined;
     this.reports.select(null);
     this.panels.close();
     void this.audio?.close().catch(() => undefined);

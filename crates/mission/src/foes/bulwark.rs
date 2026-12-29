@@ -54,6 +54,9 @@ pub fn bulwark_pose(foe: &Enemy, t: f64) -> (&'static str, f64) {
     if foe.hp <= 0.0 {
         return (if foe.first_break == Some(1) { "deathR" } else { "death" }, foe.age);
     }
+    if let Some(cast) = &foe.intent.cast {
+        return cast.boss_pose(t);
+    }
     if foe.status == Status::Attack {
         let phase = foe.volley.as_ref().map_or(0, |cast| cast.phase);
         return ("attack", attack_clock(phase, foe.age));
@@ -157,6 +160,9 @@ impl Run {
     pub(super) fn bulwark(&mut self, foe: &mut Enemy, dist: f64, vx: f64, vz: f64, dt: f64) {
         let me = self.player;
         if foe.cool <= LOCK && !foe.wind {
+            if self.special(foe) {
+                return;
+            }
             self.lock_bulwark(foe, dist, [vx, vz], [me.x, me.z], false);
         }
         if foe.cool <= 0.0 {

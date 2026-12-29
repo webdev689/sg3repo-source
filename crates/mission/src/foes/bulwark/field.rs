@@ -207,6 +207,9 @@ impl Run {
                     // Finish turning before drawing the lines. Never shorten a warning to catch up.
                     foe.cool = LOCK;
                 } else if foe.cool <= LOCK {
+                    if self.boss_special(foe, goal) {
+                        return;
+                    }
                     self.lock_guardian(foe, dist, [vx, vz], goal);
                     self.strain_lanes(foe, [vx, vz], goal);
                     if foe.form == forms::TYRANT && foe.spoor.is_some() {
