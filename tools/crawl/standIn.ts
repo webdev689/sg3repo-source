@@ -2,8 +2,9 @@
 // picture is read, not which picture it is, and these have harder edges than any of it. The sizes are the art's own,
 // where a shader counts on them.
 import { deckFittings } from '../../client/src/mission/keel/fittings.ts';
-import { hangarPieces } from '../../client/src/mission/keel/hangarPieces.ts';
+import { deckPieces } from '../../client/src/mission/keel/hangarPieces.ts';
 import { hullPieces } from '../../client/src/mission/keel/hullPieces.ts';
+import { jambs, pressureDoors } from '../../client/src/mission/keel/pressureDoors.ts';
 import { Kit, SPACE } from '../../client/src/mission/keel/kit.ts';
 import { makeMaterials } from '../../client/src/mission/keel/pixels.ts';
 import { ART, artAt, type ArtName } from '../../client/src/platform/art.ts';
@@ -111,6 +112,8 @@ function passage() {
       mesh.box([x * 0.94, 0, z], [0.05, 2.6, 0.05], slots.trim, plain);
     }
   }
+  // The threshold walls an open door's leaves slide into, where the deck has them.
+  for (const z of jambs) for (const x of [-6, 1.48]) mesh.box([x, 0, z - 0.36], [4.52, 2.6, 0.72], slots.wall, plain);
   const bytes = new DataView(new ArrayBuffer(mesh.corners.length * 20));
   mesh.corners.forEach(({ at, uv, more }, i) => {
     at.forEach((n, axis) => bytes.setFloat32(i * 20 + axis * 4, n, true));
@@ -125,10 +128,12 @@ function passage() {
 function pieceTiles(ext: boolean): [string, Slot][] {
   const asked = new Set<string>();
   const tiles = new Proxy({}, { get: (_none, name: string) => (asked.add(name), { x: 0, y: 0, w: 64, h: 64 }) });
-  for (const { draw } of ext ? hullPieces : hangarPieces) draw(new Kit({ size: [1024, 512], tiles }, SPACE));
+  for (const { draw } of ext ? hullPieces : [...deckPieces, ...pressureDoors])
+    draw(new Kit({ size: [1024, 512], tiles }, SPACE));
   const painted = makeMaterials(9627, 'crimson', 'IRON VOW', ext).tiles;
   return [...asked].flatMap((name) => {
-    const { w, h } = painted[name]!;
+    // A lift's number sign is lettered as its sheet is painted, at this size.
+    const { w, h } = painted[name] ?? { w: 11, h: 7 };
     return name in slots ? [] : [[name, [760, 2, w, h]]];
   });
 }

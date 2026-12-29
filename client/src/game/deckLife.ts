@@ -147,8 +147,8 @@ export class DeckLife {
     this.posts = deckWatch(this.crew.length, fitted, t);
     const people = [player, ...this.posts, ...(this.company?.onWatch() ?? [])];
     this.gaps = this.motors(dt, people, (z, opening) => {
-      const d = Math.hypot(player.x, player.z - z);
-      if (quiet || d >= 9) return;
+      const distance = Math.hypot(player.x, player.z - z);
+      if (quiet || distance >= 9) return;
       this.sound.score({ kind: 'fx', voice: 'gate', pan: 0, at: [0, z], gain: 0.34, rate: opening ? 1.12 : 0.92 });
     });
     this.speaker = undefined;

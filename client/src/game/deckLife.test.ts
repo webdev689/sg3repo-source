@@ -18,7 +18,7 @@ const listener = { x: 0, z: 11, yaw: 0 };
 
 test('a delayed crew reply cannot switch a slot, a commander or a crew book', () => {
   const requests: ToPage[] = [];
-  const page = new PageLink((s) => requests.push(s), undefined);
+  const page = new PageLink((said) => requests.push(said), undefined);
   page.deckRoster('Iron', 1, true);
   page.deckRoster('Iron', 1, true);
   page.heard({ kind: 'crewWatch', request: 1, members });
@@ -62,7 +62,7 @@ test('a door or a menu can cut a voice short without restarting the same sentenc
 test('the sensors read off-camera crew, recovery time, a Company visitor and the commander', () => {
   const people: { x: number; z: number }[] = [];
   const life = new DeckLife({ score() {} }, { onWatch: () => people, aboard: () => [] });
-  const roster = members.slice(0, 3).map((m, i) => (i === 2 ? { ...m, wait: 1000 } : m));
+  const roster = members.slice(0, 3).map((member, i) => (i === 2 ? { ...member, wait: 1000 } : member));
   const stand = { ...listener, z: 0 };
   life.step(roster, 63, 1.5, stand, false, 0);
   assert.equal(life.gaps[0], 0);
@@ -88,8 +88,8 @@ test('an unrelated roster change never interrupts or replays the recruit speakin
 
 test('a Company visit reads the player’s own crew and yields cleanly to the next scene', () => {
   const profile = fileOf({ cleared: true, alias: 'Iron', pledge: 'Crimson' });
-  const p = { ...runAt('orbit').p, ...listener };
-  const { shell, score } = shellAt('orbit', { age: 13, p, profile });
+  const player = { ...runAt('orbit').p, ...listener };
+  const { shell, score } = shellAt('orbit', { age: 13, p: player, profile });
   const life = new DeckLife({ score: (cmd) => score.push(cmd) });
   const requests: (string | null)[] = [];
   const page = {
