@@ -176,4 +176,4 @@ if (stage) {
     }
     assert.deepEqual(Buffer.from(bytes.buffer), raw, 'source sheet stays intact');
   });
-}
+} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
