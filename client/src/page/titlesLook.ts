@@ -13,7 +13,7 @@ export const titlesLook = `
 #pause .tiBody{min-height:36.6em;display:grid;grid-template-columns:minmax(0,18.5em) minmax(0,1fr);gap:.66em;padding:.66em;background:linear-gradient(115deg,#273747,#0a121b 40%)}
 #pause .tiSeals{display:grid;grid-auto-rows:1fr;gap:.4em}
 #pause .tiSeals button{display:flex;justify-content:flex-start;gap:.85em;min-height:4.9em;padding:.45em .9em .45em .8em;text-align:left;background:var(--grain),#101d2b;border-color:#33475a}
-#pause .tiSeals canvas{flex:none;width:3.25em;aspect-ratio:5/6;filter:drop-shadow(0 .14em .14em #0008)}
+#pause .tiSeals canvas{image-rendering:auto;flex:none;width:3.25em;aspect-ratio:5/6;filter:drop-shadow(0 .14em .14em #0008)}
 #pause .tiSeals button>span{flex:1;min-width:0;display:grid;gap:.16em}
 #pause .tiSeals b{font:1.36em/1.06 var(--title);letter-spacing:.014em;color:#b9c6d0;overflow-wrap:anywhere}
 #pause .tiSeals [data-earned] b{color:#fff6e4}
@@ -29,7 +29,7 @@ export const titlesLook = `
 #pause .tiPage{display:grid;grid-template-rows:auto 1fr;gap:.66em;min-width:0}
 #pause .tiHero{display:flex;align-items:center;gap:1.5em;padding:1.15em 1.5em;border:1px solid var(--line);box-shadow:var(--raised);background:linear-gradient(98deg,color-mix(in srgb,var(--cloth) 82%,#0a1520),#101c2a 72%)}
 #pause .tiSeal{position:relative;flex:none;width:7.3em;filter:drop-shadow(0 .3em .3em #0009)}
-#pause .tiSeal canvas{display:block;width:100%;aspect-ratio:5/6}
+#pause .tiSeal canvas{image-rendering:auto;display:block;width:100%;aspect-ratio:5/6}
 #pause .tiSeal canvas+canvas{position:absolute;inset:0;animation:tiGild .62s .16s cubic-bezier(.16,1,.3,1) backwards}
 @keyframes tiGild{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 /* A glint crosses an earned one, a pixel of the drawing at a time, and rests off it. */

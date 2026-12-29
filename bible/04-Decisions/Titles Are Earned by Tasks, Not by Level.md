@@ -34,7 +34,8 @@ The owner may change any of them. Every number is in `shared/crew/titles.ts`.
 
 A mission is counted at four an hour, as in [[Everything a Commander Earns Is a Long Grind]]. By that, one of the first
 five titles is some 100 missions, or 25 hours, and Warden of Raum 200 on Grim, or 50 hours. They share missions, so
-all six are some 100 to 125 hours. The hours are Claude's estimate and nobody has played them.
+all six are some 100 to 125 hours. The hours are Claude's estimate and nobody has played them. The tasks of different
+regions also wait on the war, which opens 25 to an Operation in about three weeks.
 
 ### Pathfinder, through Operations
 
@@ -42,7 +43,7 @@ all six are some 100 to 125 hours. The hours are Claude's estimate and nobody ha
 | --- | --- |
 | Open Country | Win 100 Operations |
 | New Ground | Win Operations in 25 different regions |
-| Marked | Kill the hunted target on 10 Operations |
+| Marked | Kill the marked creature on 10 Operations |
 | Safe Passage | Bring the engineers out on 5 Operations |
 | Deep Country | Win 25 Operations on Brutal or Grim |
 
@@ -50,7 +51,7 @@ all six are some 100 to 125 hours. The hours are Claude's estimate and nobody ha
 
 | Task | What it asks |
 | --- | --- |
-| Still Transmitting | Keep the machine standing on 100 Defenses |
+| Still Transmitting | Win 100 Defenses |
 | Every Station | Win Defenses in 15 different regions |
 | Clear Channel | Take back 5 infested regions |
 | Dead Air | Kill 2,500 enemies on Defenses |
@@ -63,7 +64,7 @@ all six are some 100 to 125 hours. The hours are Claude's estimate and nobody ha
 | The Long Shift | Win 100 Expeditions |
 | Far Doors | Win Expeditions in 15 different regions |
 | Their Last Words | Play the recording and extract on 25 Expeditions |
-| Lights On | Restore the power and extract on 40 Expeditions |
+| Lights On | Power the pad or isolate the line, and extract, on 40 Expeditions |
 | Below the Dust | Win 25 Expeditions on Brutal or Grim |
 
 ### Iron Commodore, through Conquest

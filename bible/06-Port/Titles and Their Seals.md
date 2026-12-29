@@ -26,6 +26,7 @@ No Shores' titles, asked for by the owner ([[Titles Are Earned by Tasks, Not by 
   and never past its target.
 - What a commander had already is kept as the record begins.
 - The shield of each title, with a sign of its own, gold once earned and gray before, and the glint that crosses it.
+  Here it is pixel art, in the gold and steel of the banners' glyphs.
 - The seals listed beside the page of the one picked, with each task's bar, and the mark on what is new.
 - A line as each task is done and each title is earned.
 - The band in the title's own letter case, the same wherever a name shows.
