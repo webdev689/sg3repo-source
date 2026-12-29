@@ -232,7 +232,8 @@ fn turning_sweeps_the_front_corner_and_reverse_retraces_the_arc() {
 
 #[test]
 fn a_relief_drop_prefers_the_connected_side_of_a_wall() {
-    let mut run = field(&[wall([-175., 0.], [175., 0.])]);
+    // The field format caps each solid at 256 m. Seal the entire field with two spans.
+    let mut run = field(&[wall([-180., 0.], [0., 0.]), wall([0., 0.], [180., 0.])]);
     let goal = [0., -90.];
     let mut pool = MotorPool::with_roads(run.land.as_deref().unwrap(), core::iter::once(goal));
     let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, [0., 9.], goal, false).unwrap();

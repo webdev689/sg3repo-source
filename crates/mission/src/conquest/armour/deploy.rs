@@ -374,7 +374,9 @@ impl Conquest {
             // Another driver may have crossed the beacon during its descent, or a commander called one down onto it.
             // Give the army its call back.
             if !fall.clear(run)
-                || !fall.departure(run)
+                // Traffic may have entered the forward lane during descent. A Panther can
+                // still back out if its pad, rear sweep and turning space are all clear.
+                || !(fall.departure(run) || frame == Frame::Panther && frame.gets_away(run, fall.spot, fall.yaw))
                 || self.incoming_hull(side, &fall.car(run)).is_some()
                 || run.works.falls.iter().any(|other| other.hull().crowds(&fall.car(run)))
                 || !run.vacant(4.5, |px, pz| apart([px, pz], [x, z]))

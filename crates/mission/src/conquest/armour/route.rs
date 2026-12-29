@@ -164,13 +164,15 @@ impl Route<'_> {
             }
         }
         if best.0 == START {
-            return here;
+            // A remembered obstruction can make every step in a corridor look worse than
+            // standing still. Retry once without that cost. Keep all live clearance checks.
+            return if self.blocked.is_some() { Self { blocked: None, ..*self }.detour(here) } else { here };
         }
         let mut way: Vec<usize> =
             successors(Some(best.0), |&at| Some(through[at])).take_while(|&at| at != START).collect();
         way.reverse();
         // Aim as far along it as there is a straight run over ground no worse than the way itself has.
-        let (mut aim, mut worst) = (here, 1);
+        let (mut aim, mut worst) = (here, self.clear(here).unwrap_or(1));
         for at in way {
             let (to, far) = (point(at), apart(here, point(at)));
             worst = worst.max(clear[at].flatten().unwrap_or(1));
@@ -178,7 +180,9 @@ impl Route<'_> {
                 break;
             }
             let straight = || {
-                self.blocked.is_none_or(|spot| apart(to, spot) > 8.)
+                // The search already penalises a remembered blockage. Never let that
+                // memory veto the first safe steps on the only route out.
+                (far < 5. || self.blocked.is_none_or(|spot| apart(to, spot) > 8.))
                     && self.land.straight(here, to, self.car.frame.size()[0] + SQUEEZE * 0.5)
                     && (1..=4).all(|n| {
                         let on = core::array::from_fn(|i| here[i] + (to[i] - here[i]) * f64::from(n) / 4.);
