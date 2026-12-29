@@ -444,6 +444,7 @@ impl Run {
         let me = &self.player;
         let blocked = next.shield
             || self.surface_hit(ray, Some(next.dist)).is_some()
+            || self.barrier_hit([me.x, me.y, me.z], ray, next.dist).is_some()
             || self.damage.nearest([me.x, me.y, me.z], ray, next.dist).is_some()
             || self.brood.iter().any(|pod| self.target_pod(pod).is_some_and(|hit| hit.dist < next.dist))
             || STORES.into_iter().any(|store| store.cell && self.stocked(&store) && cell_ray(store, me) < next.dist);

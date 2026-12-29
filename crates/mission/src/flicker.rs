@@ -239,6 +239,9 @@ fn clip(run: &Run, from: Point, direction: Point, limit: f64) -> f64 {
     let cap = if level { min(limit, -from[1] / direction[1]) } else { limit };
     let mut wall = run.wall_hit(from, direction, cap).unwrap_or(cap);
     if let Some(land) = &run.land {
+        if let Some((_, distance)) = run.barrier_hit(from, direction, wall) {
+            wall = distance;
+        }
         // A sight test passes a segment. A live beam passes a unit direction.
         wall = min(wall, run.land_reach(land, from, direction, wall * hypot(&direction)));
     }
@@ -398,7 +401,7 @@ impl Flicker {
             let clear = clip(run, from, self.direction, RANGE);
             // wall_hit excludes the ridden vehicle. Resolve that one explicitly
             // against its actual hull after lock, never against a pilot-sized proxy.
-            let mounted = run.rides_in().and_then(|id| run.vehicle(id)).filter(|car| car.roam.is_some());
+            let mounted = run.occupied_hull();
             let hull = mounted.and_then(|car| car.intercept(from, self.direction, clear));
             let length = hull.map_or(clear, |contact| contact.at);
             self.ray = core::array::from_fn(|i| from[i] + length * self.direction[i]);
