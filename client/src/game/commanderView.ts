@@ -89,12 +89,11 @@ export class CommanderView {
     if (!camera) return;
     this.card ??= commanderCard();
     const walking = time - this.moved < 0.075;
-    const figure = this.card(
-      'local/commander',
-      { ...pose, yaw: heading, walking, distance: this.stride },
-      time,
-      [camera.x, camera.y, camera.z],
-    );
+    const figure = this.card('local/commander', { ...pose, yaw: heading, walking, distance: this.stride }, time, [
+      camera.x,
+      camera.y,
+      camera.z,
+    ]);
     return { camera, figure, yaw: heading };
   }
 

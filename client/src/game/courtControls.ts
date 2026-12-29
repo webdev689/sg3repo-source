@@ -124,16 +124,6 @@ export function gestureLabels(ctx: Ink, boxes: readonly Box[], size: number) {
     ctx.fillRect(b.x, b.y + 4, b.w, b.h - 8);
     ctx.fillStyle = '#769da4';
     ctx.fillRect(b.x, b.y + 4, 2, b.h - 8);
-    label(
-      ctx,
-      i ? 'WAVE' : 'SALUTE',
-      b.x + b.w / 2,
-      b.y + b.h / 2,
-      11 * size,
-      '#e3f4f3',
-      b.w - 5,
-      'Space',
-      'center',
-    );
+    label(ctx, i ? 'WAVE' : 'SALUTE', b.x + b.w / 2, b.y + b.h / 2, 11 * size, '#e3f4f3', b.w - 5, 'Space', 'center');
   });
 }

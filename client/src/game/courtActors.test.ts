@@ -176,7 +176,10 @@ if (stage)
       assert.equal(new Set(crowd.map((peer) => peer.portrait)).size, COURT_LIMIT);
       const withSelf = cache.figures(roster, 'me', group, view.eye, view, 16 / 9, [], true);
       assert.equal(withSelf.length, COURT_LIMIT - 1);
-      assert.deepEqual(withSelf.map((peer) => peer.id), crowd.slice(0, -1).map((peer) => peer.id));
+      assert.deepEqual(
+        withSelf.map((peer) => peer.id),
+        crowd.slice(0, -1).map((peer) => peer.id),
+      );
     }
     assert.equal(canvases - start, 2 * COURT_LIMIT);
     // A crowd that walks changes its pictures a few at a time, not all of them in one frame.

@@ -1,4 +1,3 @@
-import { dispatchCaption } from './courtHud.ts';
 import { loadPanther } from '../mission/field/pantherRig.ts';
 import { UiMotion } from '../platform/uiMotion.ts';
 import { Keel } from '../mission/keel/keel.ts';
@@ -12,7 +11,7 @@ import { courtObstructed } from '../gpu/courtSight.ts';
 import { insignia } from '../mission/insignia.ts';
 import { drawCaption } from '../mission/scene/dialogueHud.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
-import { street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
+import { dispatchCaption, street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
 import { clear, cityGuide, courtStep, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
 import { courtUse } from './courtUse.ts';
@@ -195,9 +194,10 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
   const motion = new UiMotion();
   let width = 0,
     height = 0;
+  // The city can open without the vehicle on its hoist.
+  const panther = loadPanther().catch(() => undefined);
   const [scene, samples, art] = await Promise.all([
-    // The city opens without the vehicle on its hoist where that does not load.
-    raumDraw(device, stamps, loadPanther().catch(() => undefined)),
+    raumDraw(device, stamps, panther),
     courtSamples(Date.now()),
     insignia(),
   ]);
