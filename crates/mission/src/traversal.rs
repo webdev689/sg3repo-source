@@ -64,6 +64,7 @@ pub struct Motion {
     /// Keep contact separate from the airborne state so landing never locks out the next input.
     pub landing: Option<Travel>,
     clipped: bool,
+    blocked: [bool; 2],
     /// Foot elevation above deck zero, including the rise of the floor under the pilot.
     pub height: f64,
     pub low: bool,
@@ -95,6 +96,7 @@ impl Motion {
         tick: 0,
         landing: None,
         clipped: false,
+        blocked: [false; 2],
         height: 0.0,
         low: false,
         crouch: 0.0,
@@ -332,21 +334,28 @@ impl Run {
             let speed = max(6.85, hypot(&[me.vx, me.vz]));
             me.vx = libm::sin(me.yaw) * speed;
             me.vz = -libm::cos(me.yaw) * speed;
+        } else {
+            // Ground velocity drives the stride and slide recovery. Only carry unobstructed axes into a jump.
+            if movement.blocked[0] {
+                me.vx = 0.;
+            }
+            if movement.blocked[1] {
+                me.vz = 0.;
+            }
         }
         self.player.stam -= if boost { spends } else { 10.0 };
         self.sound(if boost { "dash" } else { "step" });
     }
 
+    fn can_boost(&self) -> bool {
+        self.profile.boost_pack
+            && self.player.motion.charge_wait == 0
+            && !self.player.tired
+            && self.player.stam >= max(10., at(BOOST_STAMINA, self.support.calls.rank(BOOST)))
+    }
+
     fn leap(&mut self, pressing: Option<[f64; 2]>) {
-        let movement = self.player.motion;
-        if movement.kind == Travel::Boost || self.player.tired || self.player.stam < 5. {
-            return;
-        }
-        if matches!(movement.kind, Travel::Jump | Travel::Fall) {
-            let needs = at(BOOST_STAMINA, self.support.calls.rank(BOOST));
-            if self.profile.boost_pack && movement.charge_wait == 0 && self.player.stam >= max(10., needs) {
-                self.takeoff(true);
-            }
+        if self.player.tired || self.player.stam < 5. {
             return;
         }
         if self.action != Action::Equip
@@ -423,20 +432,25 @@ impl Run {
             movement.target = [libm::sin(heading), 0.0, -libm::cos(heading)];
         }
         if !self.rescuing() && !matches!(self.action, Action::Throw | Action::Frag) {
-            if jump {
-                self.leap(pressing);
-            } else if duck {
-                self.duck(running);
+            let kind = self.player.motion.kind;
+            if matches!(kind, Travel::Ground | Travel::Slide) {
+                if jump {
+                    self.leap(pressing);
+                } else if duck {
+                    self.duck(running);
+                }
+            } else if jump && matches!(kind, Travel::Jump | Travel::Fall) && self.can_boost() {
+                self.takeoff(true);
             } else if let Some(direction) = pressing
                 && strength > 0.3
-                && matches!(self.player.motion.kind, Travel::Jump | Travel::Fall | Travel::Boost)
+                && matches!(kind, Travel::Jump | Travel::Fall | Travel::Boost)
                 && self.player.stam >= 5.
                 && !self.player.tired
                 && self.action != Action::Equip
                 && let Some(destination) = self.air_grip(direction)
                 && let Some(price) = self.available_grab(destination)
             {
-                // A second tap gets the pack first. In flight only pressing into the face opts into a catch.
+                // Ignore crouch and unusable boost taps in flight so neither consumes the catch tick.
                 self.lift(destination, price);
             }
         }
@@ -483,6 +497,7 @@ impl Run {
         };
         // Resolve axes independently so glancing contact slides along the wall.
         // The mission step budget also covers the edge of a landing as the stance first touches it.
+        let requested = [x, z];
         let walking = matches!(movement.kind, Travel::Ground | Travel::Slide);
         let step = if self.land.is_some() && walking { STEP } else { 0.08 };
         let x = if self.support(x, pilot.z) <= movement.height + step
@@ -501,6 +516,17 @@ impl Run {
         };
         self.bound(x, z);
         let (x, z) = (self.player.x, self.player.z);
+        // A step too small to change a coordinate is not a collision. Only reject an attempted move.
+        let blocked = [x == pilot.x && requested[0] != x, z == pilot.z && requested[1] != z];
+        self.player.motion.blocked = if movement.kind == Travel::Ground { blocked } else { [false; 2] };
+        if movement.kind == Travel::Jump {
+            if blocked[0] {
+                self.player.vx = 0.;
+            }
+            if blocked[1] {
+                self.player.vz = 0.;
+            }
+        }
         let mut floor =
             if self.profile.drill { 0. } else { max(self.support(x, z), self.floor_from(x, z, movement.height)) };
         let mut cap = self.flight_cap(z);

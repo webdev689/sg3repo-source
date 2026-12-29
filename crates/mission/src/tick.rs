@@ -13,8 +13,9 @@ use core::f64::consts::PI;
 pub const DT: f64 = rules::TICK_SECONDS;
 /// Seconds a change of weapon takes.
 pub(crate) const EQUIP: f64 = 0.20;
-/// How fast a soldier walks, and walks with another on their back, metres a second.
+/// Walking, sprinting and carrying a casualty, in metres per second.
 pub(crate) const WALK: f64 = 3.95;
+const SPRINT: f64 = 6.25;
 pub(crate) const CARRY: f64 = 1.65;
 
 impl Run {
@@ -267,7 +268,7 @@ impl Run {
         } else if me.motion.low {
             1.84
         } else if run {
-            6.25
+            SPRINT
         } else if aiming {
             2.32
         } else if burdened {
@@ -276,13 +277,22 @@ impl Run {
             WALK
         };
         let pace = top / max(1.0, mag);
-        let (pace, [drift_x, drift_z]) = match self.operation.as_deref() {
+        let (mut pace, [drift_x, drift_z]) = match self.operation.as_deref() {
             Some(crate::operation::Operation::Expedition(job)) if ground => job.deck_footing(self, pace * roots),
             _ => (pace, [0.; 2]),
         };
         let grip = match me.motion.kind {
             Travel::Ground => 15.0,
             Travel::Boost => 0.68,
+            Travel::Jump if mag > 0. && !aiming && !burdened && !carrying && !hauling && !self.laden() => {
+                // Keep the speed already earned, up to a run at this stick deflection. A standing jump
+                // can accelerate only to a walk. Turning blends the two vectors, never adds their speeds.
+                let strength = min(1., mag);
+                let speed = hypot(&[me.vx, me.vz]);
+                pace = clamp(speed, WALK * strength, SPRINT * strength) / mag;
+                // A full correction halves the error in five ticks. Ease into it on a light stick.
+                mix(4.1, 8.4, strength)
+            }
             Travel::Jump | Travel::Fall => 4.1,
             _ => 0.0,
         };

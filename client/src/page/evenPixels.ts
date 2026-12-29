@@ -25,7 +25,8 @@ export function showEven(canvas: HTMLCanvasElement, picture: ImageBitmap): void 
 
 function draw(canvas: HTMLCanvasElement, cssHeight: number): void {
   const picture = shown.get(canvas);
-  if (!canvas.isConnected || !picture) {
+  // A menu's picture is released as the menu begins to fade out. It has no size then, and drawing it throws.
+  if (!canvas.isConnected || !picture?.width) {
     watch?.unobserve(canvas);
     return;
   }
