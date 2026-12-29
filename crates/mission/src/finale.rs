@@ -287,16 +287,16 @@ impl Run {
         let Some(chase) = &mut self.pursuit else {
             return;
         };
-        let d = distance(self.vehicles[0].z);
+        let metres = distance(self.vehicles[0].z);
         if sent == PACKS.len() {
             if !clear {
                 chase.due = now + LULL;
             }
-            if clear && now >= chase.due && d >= RIDGE {
+            if clear && now >= chase.due && metres >= RIDGE {
                 self.enter(Step::Tank);
                 return;
             }
-        } else if t > QUIET_ROAD && d >= CONTACTS[sent].0 {
+        } else if t > QUIET_ROAD && metres >= CONTACTS[sent].0 {
             // One more wave can catch a struggling gunner. Do not build an unbounded convoy.
             let cars = self.vehicles.iter().filter(|car| car.id != chase.ride && car.alive()).count();
             if cars <= 1 || (cars < 3 && now >= chase.due) {
@@ -334,7 +334,7 @@ impl Run {
         }
         if let Some(chase) = self.pursuit.as_mut()
             && let Some(&(at_d, who, line)) = ROAD_CALLS.get(chase.next_call)
-            && d >= at_d
+            && metres >= at_d
         {
             chase.next_call += 1;
             if at_d == 676. {

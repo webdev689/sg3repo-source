@@ -29,8 +29,8 @@ impl Crossing {
             (1820., -8., true),
             (2174., 8., false),
         ]
-        .map(|(d, side, pier)| {
-            let z = SETS_OFF - d;
+        .map(|(metres, side, pier)| {
+            let z = SETS_OFF - metres;
             let x = road.x(z) + side;
             Self { at: [x, road.ground(x, z), z], pier, broken: None, fell: false }
         })
@@ -53,8 +53,8 @@ impl Crossing {
 
     fn bounds(self) -> [[f64; 3]; 2] {
         let [x, y, z] = self.at;
-        let [w, h, l] = if self.pier { [1.1, 5., 1.1] } else { [1.65, 2.7, 1.5] };
-        [[x - w, y, z - l], [x + w, y + h, z + l]]
+        let [w, h, depth] = if self.pier { [1.1, 5., 1.1] } else { [1.65, 2.7, 1.5] };
+        [[x - w, y, z - depth], [x + w, y + h, z + depth]]
     }
 
     // The same five sections and parapets as overpass() in roadBreaks.ts.
@@ -88,7 +88,7 @@ impl Crossing {
                 let roll =
                     side * (libm::sin(k * core::f64::consts::PI) * 0.34 + libm::sin(f64::from(i) * 4.2) * k * 0.15);
                 let by = axes(-offset * 0.25, offset * 0.53, roll);
-                (by.map(|v| dot(v, rel)), by.map(|v| dot(v, ray)))
+                (by.map(|axis| dot(axis, rel)), by.map(|axis| dot(axis, ray)))
             };
             for (bottom, top, back, depth) in
                 [(-0.405, 0.405, 0., 2.3), (0.37, 0.71, -2.12, 0.155), (0.37, 0.71, 2.12, 0.155)]
@@ -126,7 +126,7 @@ fn slab(from: [f64; 3], ray: [f64; 3], reach: f64, low: [f64; 3], high: [f64; 3]
 
 impl Pursuit {
     pub(super) fn obstacle(&self, from: [f64; 3], ray: [f64; 3], reach: f64) -> Option<f64> {
-        self.sites.iter().filter_map(|s| s.meets(&self.road, self.now, from, ray, reach)).min_by(f64::total_cmp)
+        self.sites.iter().filter_map(|site| site.meets(&self.road, self.now, from, ray, reach)).min_by(f64::total_cmp)
     }
 }
 
@@ -147,26 +147,26 @@ impl Run {
     pub(super) fn crossings(&mut self, chase: &mut Pursuit) {
         chase.now = self.t;
         for i in 0..COUNT {
-            let s = chase.sites[i];
-            let Some(t) = s.broken else {
+            let site = chase.sites[i];
+            let Some(t) = site.broken else {
                 continue;
             };
-            let [x, y, z] = s.at;
+            let [x, y, z] = site.at;
             let age = self.t - t;
-            if s.pier && age < IMPACT {
+            if site.pier && age < IMPACT {
                 continue;
             }
-            if !s.pier && s.fell {
+            if !site.pier && site.fell {
                 continue;
             }
-            if !s.fell {
-                if s.pier {
+            if !site.fell {
+                if site.pier {
                     self.enemy_sound("shellBurst", x, z);
                 }
-                self.burst([x, y + 1., z], if s.pier { "#bdad93" } else { "#fc8435" }, 27, 9.);
+                self.burst([x, y + 1., z], if site.pier { "#bdad93" } else { "#fc8435" }, 27, 9.);
                 chase.sites[i].fell = true;
             }
-            if s.pier && self.vehicle(chase.ride).is_some_and(|v| z - v.z > 200.) {
+            if site.pier && self.vehicle(chase.ride).is_some_and(|ride| z - ride.z > 200.) {
                 continue;
             }
             // A falling deck cuts the lane on its side. A Panther beyond the far edge can pass.
@@ -177,7 +177,7 @@ impl Run {
                     continue;
                 }
                 let lane = (car.x - centre) * (x - centre).signum();
-                let crushed = if s.pier {
+                let crushed = if site.pier {
                     (car.z - z).abs() < 3.9 && (-5.2..10.).contains(&lane)
                 } else {
                     (car.x - x) * (car.x - x) + (car.z - z) * (car.z - z) < 14. * 14.
@@ -203,7 +203,7 @@ mod tests {
         for i in [1, 3, 5] {
             let [_, y, z] = chase.sites[i].at;
             let centre = chase.road.x(z);
-            let shot = |c: &Pursuit, high| c.obstacle([centre, high, z - 6.], [0., 0., 1.], 12.).is_some();
+            let shot = |state: &Pursuit, high| state.obstacle([centre, high, z - 6.], [0., 0., 1.], 12.).is_some();
             assert!(shot(&chase, y + 5.34));
             assert!(!shot(&chase, y + 1.8));
             chase.sites[i].broken = Some(10.);

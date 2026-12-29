@@ -54,11 +54,11 @@ pub(crate) fn distance(z: f64) -> f64 {
 }
 
 fn smooth(x: f64) -> f64 {
-    let u = clamp(x, 0., 1.);
-    u * u * (3. - 2. * u)
+    let fraction = clamp(x, 0., 1.);
+    fraction * fraction * (3. - 2. * fraction)
 }
-fn band(d: f64, start: f64, end: f64, fade: f64) -> f64 {
-    smooth((d - start) / fade) * smooth((end - d) / fade)
+fn band(metres: f64, start: f64, end: f64, fade: f64) -> f64 {
+    smooth((metres - start) / fade) * smooth((end - metres) / fade)
 }
 
 /// Road distance and bank of each side road. Keep the junctions and screens in sync with wash.ts.
@@ -86,20 +86,20 @@ pub(crate) fn rough(z: f64) -> f64 {
     band(distance(z), 708., 2110., 45.)
 }
 pub(crate) fn water(z: f64) -> f64 {
-    let d = distance(z);
-    band(d, 940., 1050., 12.) + band(d, 1480., 1580., 12.) + band(d, 1900., 1980., 12.)
+    let metres = distance(z);
+    band(metres, 940., 1050., 12.) + band(metres, 1480., 1580., 12.) + band(metres, 1900., 1980., 12.)
 }
-fn bend(d: f64, axis: usize) -> f64 {
-    let n = LINE.partition_point(|row| row[0] < d);
+fn bend(metres: f64, axis: usize) -> f64 {
+    let n = LINE.partition_point(|row| row[0] < metres);
     if n == 0 || n == LINE.len() {
         return 0.;
     }
     let (a, b) = (LINE[n - 1], LINE[n]);
-    a[axis] + (b[axis] - a[axis]) * smooth((d - a[0]) / (b[0] - a[0]))
+    a[axis] + (b[axis] - a[axis]) * smooth((metres - a[0]) / (b[0] - a[0]))
 }
-fn ledge(d: f64) -> f64 {
+fn ledge(metres: f64) -> f64 {
     // Long upslope, abrupt lee. The tyres come off the ground on the fast line.
-    smooth((d + 14.) / 19.) * smooth((4. - d) / 4.)
+    smooth((metres + 14.) / 19.) * smooth((4. - metres) / 4.)
 }
 
 impl Road {
@@ -112,8 +112,8 @@ impl Road {
     /// How high it lies there. The ground is level across it, shoulders and all.
     #[must_use]
     pub fn y(&self, z: f64) -> f64 {
-        let d = distance(z);
-        self.base + sum(&self.hills, z) + bend(d, 2) + 2.45 * (ledge(d - 890.) + ledge(d - 1630.))
+        let metres = distance(z);
+        self.base + sum(&self.hills, z) + bend(metres, 2) + 2.45 * (ledge(metres - 890.) + ledge(metres - 1630.))
     }
 
     /// The heading of whoever follows it.
@@ -124,28 +124,28 @@ impl Road {
 
     /// Signed offset of the shelf the Meerkat cuts across.
     pub(crate) fn ridge(&self, z: f64) -> f64 {
-        let d = distance(z);
-        band(d, 2160., 2700., 100.) * (17. - 0.12 * bend(d, 1))
+        let metres = distance(z);
+        band(metres, 2160., 2700., 100.) * (17. - 0.12 * bend(metres, 1))
     }
 
     pub(crate) fn ground(&self, x: f64, z: f64) -> f64 {
-        let d = distance(z);
+        let metres = distance(z);
         let mut level = self.y(z);
         // A bank hides the first stretch of each feeder, but leaves both tracks clear.
-        if let Some(&(center, side)) = FEEDERS.iter().find(|(center, _)| (d - center + 37.).abs() < 11.) {
-            let along = smooth(1. - (d - center + 37.).abs() / 11.);
+        if let Some(&(center, side)) = FEEDERS.iter().find(|(center, _)| (metres - center + 37.).abs() < 11.) {
+            let along = smooth(1. - (metres - center + 37.).abs() / 11.);
             let across = smooth(1. - (side * (x - self.x(z)) - 14.).abs() / 5.);
             level += 5. * along * across;
         }
-        if !(708. ..2700.).contains(&d) {
+        if !(708. ..2700.).contains(&metres) {
             return level;
         }
         let across = clamp(x - self.x(z), -26., 26.);
-        if d >= 2160. {
-            return level + 3.65 * band(d, 2160., 2700., 115.) * smooth((across - 5.) / 8.);
+        if metres >= 2160. {
+            return level + 3.65 * band(metres, 2160., 2700., 115.) * smooth((across - 5.) / 8.);
         }
-        let bank = across * 0.055 * libm::sin(d / 26.);
-        let ruts = 0.072 * libm::sin(0.54 * d + across) * libm::sin(across * 1.7);
+        let bank = across * 0.055 * libm::sin(metres / 26.);
+        let ruts = 0.072 * libm::sin(0.54 * metres + across) * libm::sin(across * 1.7);
         let wall = 4.5 * smooth((across.abs() - 10.) / 16.);
         level + rough(z) * ((bank + ruts) * (1. - 0.8 * water(z)) + wall)
     }
