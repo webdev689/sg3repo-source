@@ -172,8 +172,9 @@ function stack(
           }
           if (edge) s = outline === 'soft' ? 4 : Math.max(6, Math.min(10, tone));
         }
-        c = (gun.own[i] ? coat.optics || FACTORY : coat).shade(k, s, g, x, y, step);
-        if (log && !gun.own[i] && coat.paint(k, s)) log.push(i, k, s, ...g);
+        const fixed = gun.own[i] === 1;
+        c = (fixed ? coat.optics || FACTORY : coat).shade(k, s, g, x, y, step);
+        if (log && !fixed && coat.paint(k, s)) log.push(i, k, s, ...g);
       } else if (shut[i]) c = coat.finish[1][0];
       else continue;
       out.set([c[0], c[1], c[2], gun.z[i] && gun.k[i] === 5 && !held(i) ? CLEAR[gun.s[i]] : 255], i * 4);

@@ -139,7 +139,7 @@ function skinned(colour, design, foundry = 'Dorset') {
     },
   };
 }
-// What keeps the finish it came with, whatever the gun's colour: every sight with glass in it.
+// The factory finish for glass and aiming marks on sights without a dedicated coating.
 const FACTORY = skinned(0, 0);
 if (typeof module !== 'undefined') module.exports = { COLOURS, DESIGNS, skinned, FACTORY };
 
@@ -177,8 +177,7 @@ const CLARET_METAL = STEEL.map(
     })[i] || r,
 );
 
-// Fixed graphite, silver and ruby optics. This palette is independent of the
-// moving paint on the receiver and is shared by ready, sighted and vent views.
+// Ruby lenses retain their coating when the housing and receiver change finish.
 const CLARET_GLASS = (() => {
   const tones = CLARET_METAL.map(halves);
   tones[5] = halves(row('120d16 23101e 5e2133 842943 ae4954 db756b ffa47d fff6ed'));

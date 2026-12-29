@@ -13,6 +13,44 @@ export { firearmIcon } from './firearmAtlas.ts';
 
 type Context = OffscreenCanvasRenderingContext2D;
 
+// The hand sweeps across the gun and sight on a reload. Light each upper
+// layer in isolation so its clear pixels cannot tint anything below it.
+let lighting: Context | undefined;
+function lightLayer(
+  g: Context,
+  image: OffscreenCanvas | ImageBitmap,
+  box: readonly [number, number, number, number],
+  x: number,
+  y: number,
+  shade: number,
+  light: WeaponState['spill'],
+  handPitch?: 1 | 2,
+) {
+  const [, , w, h] = box;
+  if (!lighting || lighting.canvas.width < w || lighting.canvas.height < h) {
+    const width = Math.max(lighting?.canvas.width ?? 128, w);
+    const height = Math.max(lighting?.canvas.height ?? 96, h);
+    lighting = new OffscreenCanvas(width, height).getContext('2d')!;
+  }
+  const plate = lighting;
+  const pitch = handPitch ?? 2;
+  plate.globalCompositeOperation = 'copy';
+  plate.drawImage(image, ...box, 0, 0, w, h);
+  plate.globalCompositeOperation = 'source-atop';
+  if (shade) {
+    plate.fillStyle = SHADE;
+    plate.globalAlpha = shade;
+    plate.fillRect(0, 0, w, h);
+    plate.globalAlpha = 1;
+  }
+  if (light) {
+    const depth = handPitch ? Math.floor((h / pitch) * 0.32) * pitch : h;
+    if (depth) glint(plate, light, 0, h - depth, w, depth);
+  }
+  plate.globalCompositeOperation = 'source-over';
+  g.drawImage(plate.canvas, 0, 0, w, h, x, y, w / pitch, h / pitch);
+}
+
 /** Red and blue changed over, which turns a colour of the table into a pixel and back. */
 const swapped = (colour: number) => ((colour & 255) << 16) | (colour & 0xff00) | ((colour >> 16) & 255);
 
@@ -42,14 +80,23 @@ function local(
   const shade = shadeOn(coat, light, f.moving);
   function part(tile: Tile | null | undefined, x = 0, y = 0, metal = false, handTile = false) {
     if (!tile) return;
-    const [u, t, w, h] = active!.at[tile[0]]!;
-    const fine = !f.aim && f.reloadCel < 0 ? active!.ready : undefined;
+    const native = active!.at[tile[0]]!;
+    const [u, t, w, h] = native;
+    const fine = (handTile ? hand === 6 : !f.aim || metal) ? active!.ready : undefined;
     const box = fine?.boxes.get(tile[0]);
     // An integral rear sight shares a tile with the receiver. Keep only the portion from
     // its mounting plane down, without erasing any muzzle flash already behind the gun.
     const cut = tile === body && ads?.kind === 'iron' ? Math.max(0, ads.mount - tile[2]) : 0;
     const left = tile[1] + x,
       top = tile[2] + y;
+    if (handTile) {
+      const lamp = light && coat && !coat.slight && Math.max(...light) > 0.28 ? light : undefined;
+      if (shade || lamp) {
+        if (fine && box) lightLayer(g, fine.image, box, left, top, shade, lamp, 2);
+        else lightLayer(g, active!.sheet, native, left, top, shade, lamp, 1);
+        return;
+      }
+    }
     // The parts of the tile that show, each from its corner in the tile.
     const shown: [number, number, number, number][] = h > cut ? [[0, cut, w, h - cut]] : [];
     if (cut && ads?.weapon === 'Barrage') {
@@ -57,23 +104,21 @@ function local(
       const right = 107 - tile[1];
       shown.push([0, 0, 85 - tile[1], cut], [right, 0, w - right, cut]);
     }
-    if (fine && box) g.drawImage(fine.image, ...box, left, top, w, h);
-    else for (const [a, b, c, d] of shown) g.drawImage(active!.sheet, u + a, t + b, c, d, left + a, top + b, c, d);
-    // Use the same clipped plate for the lit gun and the arm. Leave sight glass and the muzzle
-    // burst alone. Recoil can reveal the edge of a lower tile beneath the hand.
-    if (shade && (metal || handTile)) {
+    if (fine && box) {
+      for (const [a, b, c, d] of shown)
+        g.drawImage(fine.image, box[0] + a * 2, box[1] + b * 2, c * 2, d * 2, left + a, top + b, c, d);
+    } else for (const [a, b, c, d] of shown) g.drawImage(active!.sheet, u + a, t + b, c, d, left + a, top + b, c, d);
+    if (fine && !metal && !handTile && (shade || (light && Math.max(...light) >= 0.018))) {
+      const housing = fine.housings.get(tile[0]);
+      if (housing) lightLayer(g, fine.image, housing, left, top, shade, light);
+    }
+    if (shade && metal) {
       g.globalCompositeOperation = 'source-atop';
       g.fillStyle = SHADE;
       g.globalAlpha = shade;
       for (const [a, b, c, d] of shown) g.fillRect(left + a, top + b, c, d);
       g.globalCompositeOperation = 'source-over';
       g.globalAlpha = 1;
-    }
-    // The glove and forearm receive the nearby lamp as well. Keep colour off
-    // glass and iron posts by confining it to the bottom third of the hand cel.
-    if (handTile && light && coat && !coat.slight && Math.max(...light) > 0.28) {
-      const depth = Math.floor(h * 0.32);
-      glint(g, light, left, top + h - depth, w, depth);
     }
     if (metal && coat && h > cut) fouling(g, coat, left, top + cut, w, h - cut);
     if (metal && light) for (const [a, b, c, d] of shown) glint(g, light, left + a, top + b, c, d);
@@ -124,18 +169,17 @@ function paintFirearm(
   options?: SightOptions,
 ) {
   const ads = f.aim ? sightFor(active!.weapon, v, v === lookup(active!.weapon, 0)) : undefined;
-  const g =
-    !f.aim && f.reloadCel < 0 && active!.ready
-      ? (finePlate ??= readyPlate())
-      : (plate ??= new OffscreenCanvas(192, 108).getContext('2d')!);
+  const g = active!.ready ? (finePlate ??= readyPlate()) : (plate ??= new OffscreenCanvas(192, 108).getContext('2d')!);
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, 192, 108);
   local(g, v, hand, f, light, coat, ads);
   // The aimed cel ends at the foot of the screen. Run its last row on down in perspective under a gun the kick lifts.
   const open = f.aim ? -f.shift[1] : 0;
-  for (let i = 1; i <= open; i++) g.drawImage(g.canvas, 0, 107 - open, 192, 1, -i, 107 - open + i, 192 + 2 * i, 1);
+  const pitch = active!.ready ? 2 : 1;
+  for (let i = 1; i <= open; i++)
+    g.drawImage(g.canvas, 0, (107 - open) * pitch, 192 * pitch, pitch, -i, 107 - open + i, 192 + 2 * i, 1);
   ctx.drawImage(g.canvas, 0, 0, 192, 108);
-  if (ads) drawSight(ctx, ads, v, f, options, light, coat);
+  if (ads) drawSight(ctx, ads, v, f, options, light, coat, active!.optics.get(v));
 }
 
 export function drawFirearm(

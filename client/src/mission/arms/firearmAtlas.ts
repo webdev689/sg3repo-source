@@ -1,8 +1,12 @@
 // The guns in the hand, drawn in code by tools/guns and baked by its mission.cjs: one sheet of tiles for each gun, and
 // a view of it for each sight. Only the chosen gun's sheet is decoded, in the finish it wears.
 import type { WeaponSkin } from '../../../../shared/armory.ts';
+import { enamelPicture, finishMetal } from '../../platform/weaponEnamel.ts';
 import { skinned } from '../../platform/armory.ts';
+import { prepareOptic, type OpticPlate } from './opticPlate.ts';
+import { sightFor } from './sights.ts';
 import { prepareReady, type ReadyPlate } from './readyPlate.ts';
+import { openRelief, type ReloadRelief } from './reloadPlate.ts';
 import { artTable, retryMs } from '../fetch.ts';
 
 /** A tile of the gun's sheet, and where it stands on the 192 × 108 cel. */
@@ -35,7 +39,7 @@ export interface Firearm extends Layer, Clip {
   reload: Pair<Clip & { cells: readonly number[] }>;
   /** The arm in seven skins, the last of them metal, over the gun. */
   hands: readonly Layer[];
-  /** The pixels of a glass sight, which keeps the finish it came with under any skin. */
+  /** Original fitting. Equip separates its paintable housing from the glass and markings. */
   optic?: Layer;
   /** A Jovian gun's charge strip, `[texel, level, colour]` in turn: a level under a texel's own puts it out. The
    *  resting picture first, then a turned gun's exposures, whose blended edges can hold a texel with no colour. */
@@ -44,6 +48,8 @@ export interface Firearm extends Layer, Clip {
   glass?: readonly [number, number, number];
 }
 interface Gun {
+  /** Half-pixel receiver exposures, shared across sights and both clocks. */
+  relief?: ReloadRelief;
   sheet: string;
   at: readonly (readonly [number, number, number, number])[];
   views: readonly Firearm[];
@@ -64,7 +70,14 @@ const coated = new WeakMap<ImageBitmap, Partial<Record<WeaponSkin, ImageBitmap>>
 let atlas: GunAtlas | undefined;
 type Chosen = { weapon: string; finish: WeaponSkin | undefined };
 /** The chosen gun's sheet in the finish it wears, once it is decoded. */
-export let active: (Chosen & { sheet: ImageBitmap; at: Gun['at']; ready: ReadyPlate | undefined }) | undefined;
+export let active:
+  | (Chosen & {
+      sheet: ImageBitmap;
+      at: Gun['at'];
+      optics: ReadonlyMap<Firearm, OpticPlate>;
+      ready: ReadyPlate | undefined;
+    })
+  | undefined;
 
 export function lookup(weapon: string, sight: number): Firearm | undefined {
   const views = atlas?.[weapon]?.views;
@@ -77,7 +90,8 @@ export function firearmIcon(weapon: string, sight: number, small: boolean, finis
   if (!finish || !icon) return icon;
   const worn = coated.get(icon) ?? {};
   coated.set(icon, worn);
-  return (worn[finish] ??= coat(icon, [[0, 0, icon.width, icon.height]], finish));
+  // These are flattened side views, so limit the dye to known enamel colours.
+  return (worn[finish] ??= coat(icon, [[0, 0, icon.width, icon.height]], finish, finishMetal));
 }
 
 export async function loadFirearms() {
@@ -87,14 +101,14 @@ export async function loadFirearms() {
       .flatMap((gun) => gun.views)
       .map(async (view) => {
         const [full, small] = await Promise.all([image(view.icon), image(view.icon64)]);
-        icons.set(view, { full, small });
+        icons.set(view, { full: enamelPicture(full), small: enamelPicture(small) });
       }),
   );
   atlas = data;
 }
 
 /** A picture with `finish` on the boxes of it named, laid on the pixels as Safari has no filter for a canvas. */
-function coat(plain: ImageBitmap, boxes: Gun['at'], finish: WeaponSkin) {
+function coat(plain: ImageBitmap, boxes: Gun['at'], finish: WeaponSkin, colour = skinned) {
   const canvas = new OffscreenCanvas(plain.width, plain.height);
   const g = canvas.getContext('2d', { willReadFrequently: true })!;
   g.drawImage(plain, 0, 0);
@@ -108,7 +122,7 @@ function coat(plain: ImageBitmap, boxes: Gun['at'], finish: WeaponSkin) {
     for (let i = 0; i < pixels.length; i++) {
       if (pixels[i] !== from) {
         from = pixels[i]!;
-        to = worn.get(from) ?? skinned(from, finish);
+        to = worn.get(from) ?? colour(from, finish);
         worn.set(from, to);
       }
       pixels[i] = to;
@@ -134,19 +148,31 @@ function ownBoxes({ at, views, ready }: Gun) {
 let requested: Chosen = { weapon: '', finish: undefined },
   decoding = false,
   retryAt = 0;
-const ready = () => active?.weapon === requested.weapon && active.finish === requested.finish;
+// The prepared fittings belong to these exact view objects. Reloading an atlas under
+// the same weapon name invalidates their keys along with the tile coordinates.
+const ready = () =>
+  active?.weapon === requested.weapon &&
+  active.finish === requested.finish &&
+  active.at === atlas?.[requested.weapon]?.at;
 async function decode(art: GunAtlas) {
   decoding = true;
   try {
-    while (!ready()) {
+    while (art === atlas && !ready()) {
       const { weapon, finish } = requested,
         gun = art[weapon]!;
       active?.sheet.close();
       active = undefined;
-      const plain = await image(gun.sheet);
+      const [plain, film] = await Promise.all([image(gun.sheet), openRelief(gun.relief)]);
       const sheet = finish ? coat(plain, ownBoxes(gun), finish) : plain;
+      const fine = prepareReady(sheet, gun, finish, plain, weapon, film);
       if (finish) plain.close();
-      active = { weapon, finish, sheet, at: gun.at, ready: prepareReady(sheet, gun) };
+      const optics = new Map<Firearm, OpticPlate>();
+      for (const [i, view] of gun.views.entries()) {
+        const plan = sightFor(weapon, view, i === 0);
+        const plate = plan && prepareOptic(sheet, gun, view, plan, finish);
+        if (plate) optics.set(view, plate);
+      }
+      active = { weapon, finish, sheet, at: gun.at, optics, ready: fine };
     }
   } finally {
     decoding = false;

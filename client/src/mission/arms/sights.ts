@@ -2,13 +2,15 @@
 // selects its optical power, and the projected mark is independently interchangeable.
 import { FOUNDRY_MODELS, type Foundry } from '../../../../shared/armory.ts';
 import { bead, drawIron } from './ironArt.ts';
-import { hex, mix } from '../keel/ink.ts';
+import { emitter } from './emitter.ts';
+import { drawOptic, type OpticPlate } from './opticPlate.ts';
+import { hex } from '../keel/ink.ts';
 import type { Point } from '../render/g.ts';
 import { type FieldFinish, lensWater, SHADE, shadeOn } from './fieldFinish.ts';
 import type { Firearm } from './firearmAtlas.ts';
 import type { Firing } from './firearmMotion.ts';
 import { sightMotion } from './sightMotion.ts';
-import { arc, dark, face, line, mark, projection, type Mark, type Pen, type SightOptions } from './reflex.ts';
+import { dark, line, mark, projection, type Mark, type Pen, type SightOptions } from './reflex.ts';
 export type { SightOptions };
 type Weapon = (typeof FOUNDRY_MODELS)[Foundry][number];
 type Kind = 'iron' | 'projection' | 'reflex' | 'optic' | 'scope';
@@ -21,54 +23,7 @@ export interface Sight {
   mark: Mark;
   radius: number;
 }
-const metal = {
-  Crimson: {
-    shade: '#202832',
-    mid: '#46535f',
-    light: '#94a6ae',
-    trim: '#c83641',
-    lamp: '#ff7256',
-    glass: '#ce665a16',
-    foot: [45, 46],
-  },
-  Jovian: {
-    shade: '#21233a',
-    mid: '#515674',
-    light: '#a0afd0',
-    trim: '#365dea',
-    lamp: '#82d7ff',
-    glass: '#4494cb1c',
-    foot: [45, 40],
-  },
-  Saturnian: {
-    shade: '#162425',
-    mid: '#46595a',
-    light: '#a2b4af',
-    trim: '#128e75',
-    lamp: '#61ffbf',
-    glass: '#47bc9b14',
-    foot: [39, 33],
-  },
-  Dorset: {
-    shade: '#20293f',
-    mid: '#455672',
-    light: '#90a1b8',
-    trim: '#826ca0',
-    lamp: '#d3bbee',
-    glass: '#a383cf17',
-    foot: [35, 45],
-  },
-} as const;
-type Finish = Record<'shade' | 'mid' | 'light' | 'trim' | 'lamp' | 'glass', string> & {
-  foot: readonly [number, number];
-};
-/** The metal of a sight in the light its gun stands in: shaded, then coloured by the lamp, as the gun's own plate is.
- *  The glass, the lamp and the mark keep their own. */
-function inLight(m: Finish, shade: number, lamp: string, cast: number): Finish {
-  if (!shade && !cast) return m;
-  const on = (part: string) => mix(mix(part, SHADE, shade), lamp, cast);
-  return { ...m, shade: on(m.shade), mid: on(m.mid), light: on(m.light), trim: on(m.trim) };
-}
+const lamps = { Crimson: '#ff7256', Jovian: '#82d7ff', Saturnian: '#61ffbf', Dorset: '#d3bbee' } as const;
 
 // Receiver datums on the authored ADS camera, never a crop from a held or inventory view.
 // The width is the outside of the iron gate or the clear radius of a peep sight.
@@ -115,128 +70,7 @@ export function sightFor(
         : view.turns
           ? 'projection'
           : 'iron';
-  const pattern: Record<Foundry, Mark> = { Crimson: 'chevron', Jovian: 'point', Saturnian: 'fork', Dorset: 'cross' };
-  const style = kind === 'reflex' ? 'fork' : kind === 'optic' || kind === 'scope' ? pattern[maker] : 'point';
-  return { weapon, maker, kind, mount, width, mark: style, radius: view.glass?.[0] ?? 0 };
-}
-
-function mountBlock(g: Pen, m: Finish, y: number, w: number) {
-  face(g, dark, -w + 3, y - 7, w - 3, y - 7, w, y - 4, w, y + 1, -w, y + 1, -w, y - 4);
-  face(g, m.mid, -w + 1, y - 4, -w + 3, y - 6, w - 3, y - 6, w - 1, y - 4, w - 1, y, -w + 1, y);
-  face(g, m.shade, -w + 1, y, -w + 1, y - 1.7, w - 4, y - 1.7, w - 1, y - 4, w - 1, y);
-  line(g, m.light, 0.78, -w + 1, y - 3.9, -w + 3, y - 5.7, w - 3, y - 5.7);
-  line(g, dark, 2, -w * 0.52, y - 3.1, w * 0.52, y - 3.1);
-  line(g, m.trim, 0.8, -w * 0.44, y - 3.1, w * 0.44, y - 3.1);
-}
-
-function windowFrame(g: Pen, s: Sight, m: Finish) {
-  const prism = s.kind === 'optic',
-    h = m.foot[prism ? 1 : 0];
-  const w = prism ? 26 : s.maker === 'Jovian' ? 23 : 19;
-  const low = prism ? 21 : 15;
-  const cut = s.maker === 'Jovian' ? 2 : s.maker === 'Dorset' ? 5 : 8;
-  const foot = prism ? 23 : 21;
-  // The lower shoe overlaps the receiver, even on the handgun's most tilted frame.
-  face(
-    g,
-    dark,
-    -w,
-    low - 1,
-    w,
-    low - 1,
-    w + 4,
-    low + 5,
-    w + 4,
-    h - 6,
-    foot,
-    h + 1,
-    -foot,
-    h + 1,
-    -w - 4,
-    h - 6,
-    -w - 4,
-    low + 5,
-  );
-  face(g, m.shade, -w - 2, low + 4, w + 2, low + 4, w + 2, h - 6, foot - 1, h, -foot + 1, h, -w - 2, h - 6);
-  face(g, m.mid, -w - 2, low + 5, w - 7, low + 5, w - 13, h - 3, -foot + 1, h - 3, -w - 2, h - 6);
-  line(g, m.light, 1.1, -w - 2, h - 7, -w - 2, low + 4, -w + 2, low, 0, low);
-  mountBlock(g, m, h - 1, foot + 2);
-  if (!prism) {
-    const rail = low + (h - low) * 0.53;
-    face(g, m.shade, -w, rail - 3, w, rail - 3, w - 3, rail + 2, -w + 3, rail + 2);
-    line(g, m.light, 0.68, -w, rail - 3, w, rail - 3);
-    line(g, dark, 1.5, -w * 0.56, rail, w * 0.56, rail);
-  }
-  const top = prism ? -24 : -18;
-  g.beginPath();
-  g.moveTo(-w, low);
-  g.lineTo(-w, top + cut);
-  g.lineTo(-w + cut, top);
-  g.lineTo(w - cut, top);
-  g.lineTo(w, top + cut);
-  g.lineTo(w, low);
-  g.closePath();
-  g.fillStyle = m.glass;
-  g.fill();
-  g.lineJoin = 'bevel';
-  g.strokeStyle = dark;
-  g.lineWidth = prism ? 8 : 4.9;
-  g.stroke();
-  g.strokeStyle = m.mid;
-  g.lineWidth = prism ? 5.8 : 2.7;
-  g.stroke();
-  line(g, m.light, 1.1, -w - 0.6, low - 1, -w - 0.6, top + cut, -w + cut, top - 0.6, w - cut, top - 0.6);
-  for (const k of [-1, 1]) {
-    line(g, m.trim, 1.1, k * (w - 0.4), top + cut + 4, k * (w - 0.4), top + cut, k * (w - cut), top);
-    line(g, dark, 3.3, k * (w + 1), low + 5, k * (w + 1), low + 9);
-    line(g, m.light, 0.75, k * (w + 1), low + 5.5, k * (w + 1), low + 7.7);
-  }
-}
-
-function tube(g: Pen, s: Sight, m: Finish) {
-  const long = s.kind === 'scope',
-    r = long ? s.radius : 20,
-    depth = long ? 11 : 7;
-  if (long && s.maker !== 'Dorset') mountBlock(g, m, 49, 18);
-  if (!long) {
-    const h = m.foot[1];
-    face(g, dark, -15, 20, 15, 20, 24, h - 6, 20, h + 1, -20, h + 1, -24, h - 6);
-    face(g, m.shade, -14, 21, 14, 21, 22, h - 6, -22, h - 6);
-    face(g, m.mid, -14, 21, -6, 21, -12, h - 6, -22, h - 6);
-    line(g, m.light, 0.8, -14, 21, -22, h - 6);
-    mountBlock(g, m, h, 22);
-  }
-  g.beginPath();
-  g.arc(0, 0, r, 0, Math.PI * 2);
-  g.fillStyle = m.glass;
-  g.fill();
-  arc(g, dark, r + depth / 2, depth + 1.5);
-  arc(g, m.shade, r + depth * 0.6, depth * 0.68);
-  arc(g, m.mid, r + depth * 0.65, depth * 0.57, 2.45, 5.55);
-  arc(g, m.light, r + depth * 0.87, 0.9, 2.95, 5.2);
-  arc(g, dark, r + depth * 0.4, 0.85);
-  arc(g, m.trim, r + 1.2, 1);
-  arc(g, m.lamp, r + 1.2, 0.85, 3.85, 4.6);
-  if (long)
-    for (let i = 0; i < 16; i++) {
-      const a = (i * Math.PI) / 8;
-      arc(g, dark, r + depth * 0.88, 2.1, a - 0.023, a + 0.023);
-    }
-}
-
-function stadia(g: Pen, s: Sight) {
-  const scope = s.kind === 'scope';
-  const r = scope ? s.radius : s.maker === 'Jovian' ? 22 : 18;
-  for (const dir of [-1, 1]) {
-    line(g, dark, 0.44, dir * 6.5, 0, dir * r, 0);
-    line(g, dark, 1.42, dir * r * 0.74, 0, dir * r, 0);
-    if (scope) for (const x of [12, 18, 24]) line(g, dark, 0.5, dir * x, -1.4, dir * x, 1.4);
-  }
-  for (let i = 0; i < 3; i++) {
-    const y = 7 + i * (scope ? 5 : 3.25),
-      a = 1.2 + i * 0.9;
-    line(g, dark, 0.52, -a, y, a, y);
-  }
+  return { weapon, maker, kind, mount, width, mark: 'point', radius: view.glass?.[0] ?? 0 };
 }
 
 export function drawSight(
@@ -247,12 +81,13 @@ export function drawSight(
   options?: SightOptions,
   light?: Point,
   coat?: FieldFinish,
+  plate?: OpticPlate,
 ) {
   const shade = shadeOn(coat, light, f.moving);
   const peak = light ? Math.max(...light) : 0;
   const cast = shade || peak >= 0.018 ? 0.16 * peak : 0;
   const lamp = light && cast ? hex(light.map((v) => (255 * v) / peak)) : SHADE;
-  const m = s.kind === 'iron' ? metal[s.maker] : inLight(metal[s.maker], shade, lamp, cast);
+  const accent = lamps[s.maker];
   const { a, b, x, y } = sightMotion(view, f);
   g.save();
   g.transform(a, b, -b, a, x, y);
@@ -266,23 +101,23 @@ export function drawSight(
       const y = s.mount - 54 - 3.1;
       const lit = 26 * Math.min(1, Math.max(0, f.fill));
       line(g, dark, 2.3, -14, y, 14, y);
-      if (lit > 0) line(g, m.lamp, 1.3, -13, y, -13 + lit, y);
+      if (lit > 0) line(g, accent, 1.3, -13, y, -13 + lit, y);
     }
-  } else if (s.kind === 'projection') projection(g, s.maker, m.lamp);
-  else {
-    const round = s.kind === 'scope' || (s.kind === 'optic' && s.maker !== 'Jovian');
-    if (round) tube(g, s, m);
-    else windowFrame(g, s, m);
-    // Rain stands on the glass inside its frame, below the mark.
-    if (coat) {
-      const [across, down] = round ? [s.radius || 20, s.radius || 20] : s.kind === 'optic' ? [23, 20] : [17, 14];
-      lensWater(g, coat, 0, 0, across - 2, down - 2);
+    mark(g, s.mark, bead[s.maker], options);
+  } else {
+    if (s.kind === 'projection') projection(g, s.maker, accent);
+    else if (plate) {
+      drawOptic(g, plate, shade, lamp, cast);
+      if (coat) lensWater(g, coat, 0, 0, plate.across - 2, plate.down - 2);
     }
-    if (s.kind !== 'reflex') stadia(g, s);
+    const tint =
+      s.kind === 'reflex' || s.maker === 'Crimson' || s.maker === 'Dorset'
+        ? '#ff654b'
+        : s.maker === 'Jovian'
+          ? '#ffdc71'
+          : accent;
+    emitter(g, s, tint, options);
   }
-  const illuminated = s.kind === 'reflex' || s.maker === 'Crimson' || s.maker === 'Dorset';
-  const tint = s.kind === 'iron' ? bead[s.maker] : illuminated ? '#ff654b' : s.maker === 'Jovian' ? '#ffdc71' : m.lamp;
-  mark(g, s.mark, tint, options);
   g.beginPath();
   g.restore();
 }

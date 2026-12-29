@@ -55,8 +55,7 @@ function armoryRig(state) {
   const rest = () => stand(gun().ready || READY),
     SQUARE = stand().R,
     chosen = () => [...KIT.sight[fit.sight].parts, ...KIT.barrel[fit.barrel].parts, ...KIT.grip[fit.grip].parts];
-  // Aimed: the sight and the gun under it, two pictures that make one, for only the gun takes the player's colour;
-  // and where the gun stands before the eye behind that sight.
+  // Aimed: bring the receiver and fitting together with the lens and range marks preserved.
   const sighted = () => {
     const id = KIT.sight[fit.sight].aim;
     const extra = [...KIT.barrel[fit.barrel].parts, ...KIT.grip[fit.grip].parts, KIT.mag[fit.mag].part].map(

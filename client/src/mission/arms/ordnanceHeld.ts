@@ -7,8 +7,11 @@ import { drawTorch, tremble } from './flamethrower.ts';
 import { drawGatling } from './gatling.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { flashGrade } from './ignition.ts';
-import { drawDrum, drawLadder } from './lobber.ts';
+import { finishCarrySight } from './lobberSight.ts';
+import { drawDrum, drawLadder, finishDrumCounter } from './lobber.ts';
 import { Board, DARK, type OrdnanceArt, ordnanceArt, type Place, type Port } from './ordnanceArt.ts';
+import { changeLoad, type Loose } from './ordnanceReload.ts';
+import { trimOrdnance } from './ordnanceFinish.ts';
 import { refineReady } from './readyEdges.ts';
 import { grip, lowered } from './traversal.ts';
 
@@ -86,6 +89,7 @@ export interface Stand {
   /** Seconds into a change of magazine, if it is in one, and whether the picture has the new one in it. */
   readonly reload: number | undefined;
   readonly fresh: boolean;
+  readonly loose?: Loose | undefined;
 }
 
 /** How far a shot throws each weapon, in steps of so many seconds. */
@@ -140,6 +144,9 @@ export function stand({ guns: drawn }: OrdnanceArt, s: WeaponState, act: string,
   const time = s.steady ? floor((s.time ?? 0) * 4) / 4 : (s.time ?? 0);
   const cels = weapon.cels[tone === 6 ? 'steel' : 'skin'];
   if (act === 'Reload') {
+    const spec = guns[gun]!;
+    const layers = changeLoad(gun, weapon, cels, t, OFF, spec.commit, spec.reload);
+    if (layers) return { cels, ...layers, aimed: false, since, time, reload: t };
     const n = frame({ ms: weapon.ms, total: REEL }, (t / guns[gun]!.reload) * REEL);
     const view = 'load' + n;
     const [port, fresh] = [weapon.ports[view]!, n >= weapon.full];
@@ -171,6 +178,20 @@ function plate(w: number, h: number) {
 }
 let ready: ReturnType<typeof plate> | undefined;
 let wide: ReturnType<typeof plate> | undefined;
+let refined: ReturnType<typeof plate> | undefined;
+const wideMask = new Uint8Array(VIEW_STRIDE * board.high).fill(1);
+
+// Extend the original cropped edges first. Keep the padded strips and any hand
+// or gauge meeting them intact when resolving the moving metal at twice the pitch.
+function fineWide(native: Uint8ClampedArray) {
+  const fine = (refined ??= plate(VIEW_STRIDE * 2, board.high * 2));
+  for (let y = 0; y < board.high; y++) {
+    const start = y * board.wide;
+    wideMask.set(board.protectedMask.subarray(start, start + board.wide), y * VIEW_STRIDE + LEFT_PAD);
+  }
+  refineReady(native, VIEW_STRIDE, board.high, fine.image.data, wideMask);
+  return fine;
+}
 
 /** The ready pictures sit entirely inside the cel. The reload can sweep off either side of it. */
 export function drawOrdnance(
@@ -186,8 +207,10 @@ export function drawOrdnance(
   const at = stand(art, s, act, t, tone);
   board.out.fill(0);
   board.protectedMask.fill(0);
+  board.material.fill(255);
   board.tone = tone;
   board.spill = s.spill ?? DARK;
+  board.reloading = at.reload !== undefined;
   const flash = s.gun === 'Gatling' && !s.steady && at.reload === undefined ? flashGrade(at.since) * 0.4 : 0;
   board.glow = (s.heavy?.lit ?? 0) + flash;
   draws[s.gun](board, art, at, s, gauges);
@@ -195,11 +218,22 @@ export function drawOrdnance(
   if (at.view === 'ready') {
     const { pen, image } = (ready ??= plate(384, 216));
     refineReady(board.out, board.wide, board.high, image.data, board.protectedMask);
+    trimOrdnance(board, image.data, 384, 0);
+    if (s.gun === 'Lobber') {
+      finishCarrySight(image.data, 384, 0, at, art);
+      finishDrumCounter(image.data, 384, 0, at, board, s.ammo ?? 0);
+    }
     pen.putImageData(image, 0, 0);
     ctx.drawImage(pen.canvas, mx * 4, my * 4, 768, 432);
   } else {
-    const { pen, image } = (wide ??= plate(VIEW_STRIDE, 108));
-    prepareWeaponCel(board.out, image.data);
+    const native = (wide ??= plate(VIEW_STRIDE, 108));
+    prepareWeaponCel(board.out, native.image.data);
+    const { pen, image } = fineWide(native.image.data);
+    trimOrdnance(board, image.data, VIEW_STRIDE * 2, LEFT_PAD);
+    if (s.gun === 'Lobber' && !at.aimed) {
+      finishCarrySight(image.data, VIEW_STRIDE * 2, LEFT_PAD, at, art);
+      finishDrumCounter(image.data, VIEW_STRIDE * 2, LEFT_PAD, at, board, s.ammo ?? 0);
+    }
     pen.putImageData(image, 0, 0);
     ctx.drawImage(pen.canvas, (mx - LEFT_PAD) * 4, my * 4, VIEW_STRIDE * 4, 432);
     if (s.gun === 'Lobber' && at.aimed) drawLadder(ctx, at, s);

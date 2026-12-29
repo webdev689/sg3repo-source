@@ -1,6 +1,6 @@
 // The model bake packs one material/lighting byte and one depth byte per
 // occupied pixel. Reconstruct paint coordinates in gun space, so the finish
-// and moving designs use the FPS shader, including fixed glass and metal.
+// and moving designs use the FPS shader, with the lens left clear.
 function modelIcon(bank) {
   const { R, rows, burnt } = bank;
   function read(entry, w, h) {
@@ -21,7 +21,7 @@ function modelIcon(bank) {
           Z = z0 + zStep * depth;
         const point = R[0].map((a, n) => X * a + Y * R[1][n] + Z * R[2][n]);
         const k = ink >> 4;
-        // 10–12 are the corresponding 0, 1, 4 metals on a factory optic.
+        // 10–12 are the corresponding 0, 1, 4 metals on the housing.
         points.push({
           at: 4 * (y * w + x),
           x,
@@ -29,7 +29,7 @@ function modelIcon(bank) {
           point,
           k: k >= 10 ? [0, 1, 4][k - 10] : k,
           t: ink & 15,
-          glass: k >= 10 || k === 5 || (k === 6 && !burnt),
+          glass: k === 5 || (k === 6 && !burnt),
         });
       }
     }

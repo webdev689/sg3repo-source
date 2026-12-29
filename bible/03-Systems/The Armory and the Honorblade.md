@@ -31,6 +31,10 @@ code:
   - client/src/mission/arms/firearmMotion.test.ts
   - client/src/mission/arms/firearms.test.ts
   - client/src/mission/arms/sights.ts
+  - client/src/mission/arms/opticPlate.ts
+  - client/src/mission/arms/emitter.ts
+  - client/src/mission/arms/offAxisGlass.ts
+  - client/src/mission/arms/reloadLight.ts
   - client/src/mission/arms/sightMotion.ts
   - client/src/mission/arms/sightMotion.test.ts
   - client/src/mission/arms/reflex.ts
@@ -143,19 +147,44 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
 - **Down the sights a gun shows its own sights and no crosshair**, the shotguns too. The Gatling and the Flamethrower,
   which stay at the shoulder, each show a ring of their own (`ordnanceHud.ts`), and the Lobber a scale of ranges
   (`lobber.ts`).
-- **The aimed sights are drawn in the game**, over the gun and not from its sheet (`sights.ts`): the iron sights, the
-  handguns' marks, the red dot, the optic and the scopes, each on its gun's own mount and with its kick
-  (`sightMotion.ts`). An iron sight's gun is drawn from the mount down. The shade and the lamp on the gun reach the
-  sight's metal, and rain stands on its glass, under the mark. The marks and the lit parts keep their colours.
+- **Aimed optics use the fitted model.** At equip time, `opticPlate.ts` separates the housing, glass and range
+  marks from the exact aimed attachment in the weapon sheet. It clears the printed centre so `emitter.ts` can
+  draw one live mark over the glass and weather. Room lighting reaches the metal. The reticle has a dark edge,
+  three steps of glow and a bright pixel core. `sightMotion.ts` keeps the housing and mark on the same axis
+  during recoil. The handguns keep their projected sights when the rail is bare.
+- **A lowered magnified optic reflects its coating.** The five Saturnian prisms in R8 use the combiner material.
+  `offAxisGlass.ts` reads the highlight on each Meridian to orient a stepped jade reflection as the gun rolls.
+  The corrected kit seals the prism. Open reflex panes still transmit the scene through a visible coating.
+- **The mount shares the gun's silhouette.** During equip, `mountLight.ts` resolves the housing against the rail
+  at the same resolution as the receiver. The outer contour narrows to a half pixel and the foot casts a material
+  shadow. The hand guards the join during a reload. Room light reaches the housing through a separate metal mask.
 - **Fifteen guns carry physical iron sights.** Each has its own post, mount and gate in the material and shape of
   its ready sprite. The worker caches the metal and luminous inserts for the equipped weapon and finish. The point,
   field light and Warden's charge continue to change as the player aims. The four handguns project their marks.
   Longwatch carries its long scope as standard.
-- **Ready weapons use stepped shading.** The kit bakes each receiver and ready firing exposure at twice the native
-  resolution. The worker coats them with the selected finish and copies them from the equipped sheet once
-  (`readyPlate.ts`). Fitted optics retain their own metal and corner treatment. Heavy ordnance shades the indexed
-  metal of its own cels at load time. The Honorblade guard uses short steel highlights in all four ready poses.
-  The hands, live gauges and reloads use their original layers.
+- **The light travels with the metal.** At equip, `readyPlate.ts` prepares the carry, aim, shot and reload
+  tiles at twice the native resolution. A shared pose reuses the same tile. `weaponPixels.ts` maps the
+  baked and moving receivers to the same steel, painted metal and grip tones before applying a skin.
+  `weaponBevels.ts` groups shallow shade changes on the original grid and lights connected edges.
+  `receiverLight.ts` follows two points on each receiver through the kit's poses, including the wrist arc
+  of a firing pistol. Grooves interrupt the highlight. The kit's four bands of muzzle light remain separate.
+  Hands, gauges and both reload clocks keep their original layers and timing.
+  `receiverRidges.ts` stores the two ends and depths of each drawn edge. During the reload, `reloadCamera.ts`
+  projects them into the moving pose. The finer lighting in `reloadPlate.ts` can only change matching metal.
+  Only occupied hand pixels receive the hand's shadow.
+- **Heavy ordnance reloads in held poses.** The Gatling, Flamethrower and Lobber use separate sprites for
+  the braced body and the hand carrying the load. The drum counter moves with the drum. The room's
+  release and seating times still determine when the hand lets go and the fresh load takes effect.
+- **The gun and its scope share one skin.** `opticInk.ts` separates the housing from the glass and
+  markings before painting the frame. For an opaque lens seen from the side, the R8 sheet uses the
+  same steel swatches for reflected light and some hardware. Those accents keep their original colour.
+  Heavy ordnance lights its indexed metal at load time. The Honorblade guard uses short steel highlights.
+- **Side views share the foundry colours.** `weaponEnamel.ts` supplies the material ramps for the
+  first-person worker, inventory profiles and soldier build. `fieldAtlas.ts` recognises both the native
+  metals in the R8 bank and the finished colours in new bakes. Each model uses its foundry's three ramps.
+- **Small details stay on the pixel grid.** `weaponFacets.ts` groups isolated shade changes on broad
+  plates and lights the lips of fixed luminous strips. The charge map controls moving bars. The steel
+  wrist has its own eight shades and stays separate from the weapon finish.
 - **A kick never lifts a gun clear of the foot of the screen**: the last row of the aimed cel runs on down
   (`firearms.ts`).
 - **Each gun's shot has its own look** ([[Every Gun's Shot Has Its Own Look]]). `shotProjection.ts` gives it from the
@@ -224,8 +253,8 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   `derive_armory.py` lays them out with the Armory's blade and sounds in `derived/armory/`, which the art Worker
   serves. In first person only the held gun's sheet is decoded. A skin is laid on its pixels then, and on the HUD's
   picture, in the colours the inventory shows (`skinned` in `platform/armory.ts`), as Safari has no filter for a
-  canvas. A glass sight is a layer of its own there, as it keeps the finish it came with under any skin
-  ([[Glass Sights Keep Their Own Finish, and a Skin Can Move]]). `gunPack.test.ts` holds the pinned pack: its table,
+  canvas. The separate optic layer lets the frame take the finish while the glass keeps its coating.
+  `gunPack.test.ts` holds the pinned pack: its table,
   its tiles, and a picture of the gun at every exposure, round count and moment of a reload.
   The third-person actors are how a mission draws the rest of the squad (`squadWorld.ts`,
   [[The Armed Soldier Stays, for Other Players to See]]). The commander's hands and the utility slot's pictures
@@ -236,11 +265,10 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
 - The gun in the hand on a mission shows its sight but no fitted barrel, grip or other magazine. The soldiers' bank
   tells guns apart by gun and sight, or cylinder size on Marshal. A soldier's handgun uses its bare frame.
   The projected mark appears only in first-person ADS.
-- A skin colours the whole of a gun's picture in the inventory, its glass sight too. In the hand it leaves the sight
-  as it is. A gun in the hands of a soldier who is seen from outside has one stronger colour of the skin (`enamel` in
-  `crew/fieldAtlas.ts`).
+- The inventory, HUD and actor bank use the metal colours in the flattened profile to select the paint.
+  A newly authored material outside those ramps needs its own entry in `weaponEnamel.ts`.
 - The deploy reads `Stargrim-Armory-v13-Handguns-R5.html` from the `sg3-handoff-1` release and assembles
-  `Stargrim-Coded-Guns-R8.zip` from the pinned parts on `assets/coded-guns-r8` ([[Checking the Stargrim Builds]]).
+  `Stargrim-Coded-Guns-R9.zip` from the pinned parts on `assets/coded-guns-r9` ([[Checking the Stargrim Builds]]).
 - The game's own code drew all twenty guns with each of their sights, ready, aimed, firing and at two moments of the
   reload, and moments of each blade move, throw and climb and of the wrist map's arm, on normal, wide and square screens
   and in steel. No one has said yet how any of it looks through a mission, on a phone or on a real graphics card.

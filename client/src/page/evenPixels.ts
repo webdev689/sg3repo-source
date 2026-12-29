@@ -8,6 +8,18 @@
 const shown = new WeakMap<HTMLCanvasElement, ImageBitmap | OffscreenCanvas>();
 let watch: ResizeObserver | undefined;
 
+/** Share a finished, native-size gun profile across menu rows, including any
+ * already on screen. Their own attachment layers stay intact. */
+export function showGunProfile(key: string, picture: ImageBitmap) {
+  const canvas = document.createElement('canvas');
+  canvas.width = picture.width;
+  canvas.height = picture.height;
+  const brush = canvas.getContext('2d');
+  if (!brush) return;
+  brush.drawImage(picture, 0, 0);
+  document.documentElement.style.setProperty(key, `url(${canvas.toDataURL()})`);
+}
+
 /** How many times over a picture `height` pixels tall is drawn, to be shown `shownHeight` device pixels tall. */
 export function timesOver(shownHeight: number, height: number): number {
   return Math.max(1, Math.ceil(shownHeight / height));

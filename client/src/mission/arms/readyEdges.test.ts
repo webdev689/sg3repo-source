@@ -36,7 +36,7 @@ test('ready corners use original colours and stop at hand, fitting and gauge con
   assert.throws(() => refineReady(new Uint8ClampedArray(4), 1, 1, new Uint8ClampedArray(4)), RangeError);
 });
 
-test('only ready gun and optic tiles are refined, once per shared tile, before drawing', (t) => {
+test('ready guns, fitted housings and aimed receivers are refined once per shared tile', (t) => {
   const put: number[][] = [];
   const read: number[][] = [];
   const contexts: [string, boolean][] = [];
@@ -71,8 +71,8 @@ test('only ready gun and optic tiles are refined, once per shared tile, before d
   const tile = (i: number) => [i, 4, 4];
   const layer = (i: number) => ({
     held: tile(i),
-    aim: tile(4),
-    shot: [[tile(i + 1), tile(i), null], [tile(4)]],
+    aim: tile(i === 0 ? 4 : 6),
+    shot: [[tile(i + 1), tile(i), null], [tile(i === 0 ? 4 : 6)]],
     poses: [tile(4)],
   });
   const v = { ...layer(0), optic: layer(2), hands: [layer(5)] };
@@ -81,12 +81,14 @@ test('only ready gun and optic tiles are refined, once per shared tile, before d
     at: Array.from({ length: 7 }, (_, i) => [4 * i, 0, 4, 4]),
   } as unknown as GunAtlas[string];
   const plate = prepareReady({} as ImageBitmap, gun)!;
-  assert.deepEqual([...plate.boxes.keys()].sort(), [0, 1, 2, 3]);
+  assert.deepEqual([...plate.boxes.keys()].sort(), [0, 1, 2, 3, 4]);
   assert.deepEqual(contexts, [
     ['2d', false],
     ['2d', true],
   ]);
-  assert.equal(put.length, 4);
-  assert.ok(read.every(([, , w, h]) => w === 4 && h === 4));
+  assert.deepEqual([...plate.housings.keys()].sort(), [2, 3]);
+  assert.equal(put.length, 7, 'five tiles plus the two metal-only light masks');
+  assert.equal(read.filter(([, , w, h]) => w === 4 && h === 4).length, 8);
+  assert.equal(read.filter(([, , w, h]) => w === 6 && h === 6).length, 2, 'only fittings need a border');
   assert.deepEqual(plate.boxes.get(0), [0, 0, 8, 8]);
 });

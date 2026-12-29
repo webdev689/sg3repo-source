@@ -91,7 +91,6 @@ export const cargoStyle = `
 :is(#cgCard,#pause .cgMini) .cgArt{position:absolute;inset:2%;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;pointer-events:none}
 :is(#cgCard,#pause .cgMini) :is(.cgSlot,.cgDrop){container-type:size}
 :is(#cgCard,#pause .cgMini) .cgArt>svg,#cgCard .cgPhoto>svg{display:block;filter:drop-shadow(0 2px 1px #01081299)}
-:is(#cgCard,#pause .cgMini) .cgSlot[data-kind=weapon] .cgArt,#cgCard .cgPhoto:has(.mkGun){filter:brightness(1.13)}
 :is(#cgCard,#pause .cgMini) .cgSlot[data-kind=weapon] .cgArt{inset:4%}
 #cgCard .cgSlot:has(span) .cgArt{bottom:max(6%,.83em)}
 #cgCard .cgSlot:has(b) .cgArt:not([data-turn]){bottom:10%}

@@ -365,7 +365,14 @@ function drawIcon(coat, fit, gun = GUNS.m16, step = 0, small) {
         m = far ? 104 : 150;
       px.set(
         [
-          ...(g.own[i] ? FACTORY : coat).shade(k, s, [0.02, (24 - y * n) / m, (x * n) / m - 0.286], x * n, y * n, step),
+          ...(g.own[i] === 1 ? FACTORY : coat).shade(
+            k,
+            s,
+            [0.02, (24 - y * n) / m, (x * n) / m - 0.286],
+            x * n,
+            y * n,
+            step,
+          ),
           k === 5 ? CLEAR[s] : 255,
         ],
         (y * w + x) * 4,

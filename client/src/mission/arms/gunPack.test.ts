@@ -8,6 +8,7 @@ import { FOUNDRY_MODELS, weaponStats, type ArmoryState, type Foundry } from '../
 import { ART } from '../../platform/art.ts';
 import { artSight } from '../../platform/armory.ts';
 import { active, loadFirearms, selectView, type Firearm, type GunAtlas, type Tile } from './firearmAtlas.ts';
+import { firing } from './firearmMotion.ts';
 import { drawFirearm } from './firearms.ts';
 import { sightFor } from './sights.ts';
 
@@ -95,6 +96,7 @@ function sound(where: string, view: Firearm, alpha: Awaited<ReturnType<typeof in
 const laid: number[][] = [];
 const sheet = { close() {} };
 const refined = new Map<string, readonly number[]>();
+let firstPlate: readonly number[] | undefined;
 const transforms: number[][] = [];
 let strokes = 0;
 const pixels = (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4), width, height });
@@ -105,7 +107,8 @@ const pen = {
     if (active?.ready && from === active.ready.image) {
       const source = refined.get(box.slice(0, 4).join());
       assert.ok(source, 'unknown refined tile');
-      assert.deepEqual(box.slice(6), source.slice(2), 'ready tile keeps its logical dimensions');
+      assert.deepEqual(box.slice(6), source.slice(2), 'fine tile keeps its logical dimensions');
+      firstPlate ??= source;
       laid.push([...source, ...box.slice(4)]);
     }
   },
@@ -161,7 +164,15 @@ function drawn(
     arm = 0,
   ) => {
     laid.length = transforms.length = strokes = 0;
-    drawFirearm(pen, { gun: armory.foundry, armory, aim: 0, time: 0, ...state }, arm % 7, 'Idle', 0);
+    firstPlate = undefined;
+    const weapon = { gun: armory.foundry, armory, aim: 0, time: 0, ...state };
+    drawFirearm(pen, weapon, arm % 7, 'Idle', 0);
+    if (state.action === 'reload') {
+      const { frame, reloadCel } = firing(weapon, view);
+      const pose = view.poses[view.reload[frame].cells[reloadCel]!]!;
+      assert.equal(firstPlate, gun.at[pose[0]], where + ' reload must draw the exact pose from the fine sheet');
+      assert.deepEqual(laid[0]?.slice(4, 6), pose.slice(1), where + ' reload anchor');
+    }
     const aim = !!state.aim;
     assert.equal(transforms.length, Number(aim), where + ' sight count');
     assert.equal(strokes > 0, aim, where + ' draws sight geometry only during ADS');
@@ -314,8 +325,11 @@ if (stage) {
     for (const { foundry, weapon, frames } of models) {
       const gun = atlas[weapon]!;
       const { alpha } = await inked(gun);
-      selectView(weapon, 0);
-      await new Promise((done) => setImmediate(done));
+      // The staged pack may decode a compressed lighting film in parallel with
+      // the bitmap. A single event-loop turn only waits for the mock bitmap.
+      const end = performance.now() + 15000;
+      while (!selectView(weapon, 0) && performance.now() < end) await new Promise((done) => setTimeout(done, 5));
+      assert.equal(active?.weapon, weapon);
       assert.ok(active?.ready, weapon + ' has a prepared ready sheet');
       refined.clear();
       for (const [tile, box] of active.ready.boxes) refined.set(box.join(), gun.at[tile]!);
@@ -328,6 +342,19 @@ if (stage) {
             const [u, t, w, h] = gun.at[cel[0]]!;
             const cut = Math.max(0, sight.mount - cel[2]);
             tiles.set([u, t + cut, w, h - cut].join(), cel[0]);
+            if (w < 3 || h < 3) continue;
+            const owned = active.ready.boxes.get(cel[0]);
+            assert.ok(owned, weapon + ' aimed body is on the fine sheet');
+            const [bx, by] = owned;
+            const part = (dx: number, dy: number, cw: number, ch: number) => {
+              assert.ok(dx >= 0 && dy >= 0 && dx + cw <= w && dy + ch <= h);
+              refined.set([bx + dx * 2, by + dy * 2, cw * 2, ch * 2].join(), [u + dx, t + dy, cw, ch]);
+            };
+            if (h > cut) part(0, cut, w, h - cut);
+            if (cut && weapon === 'Barrage') {
+              part(0, 0, 85 - cel[1], cut);
+              part(107 - cel[1], 0, w - 107 + cel[1], cut);
+            }
           }
       }
       const known = new Map<string, boolean>();
