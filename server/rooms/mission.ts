@@ -33,10 +33,10 @@ import type { War } from '../../shared/war/war.ts';
 import type { Fought } from '../accounts/ballots.ts';
 import type { Counted } from '../accounts/war.ts';
 import { welcomeBytes } from './fromRoom.ts';
-import { accountReply, type MissionOrders } from './missionOrders.ts';
+import { accountReply, type MissionOrders, revised } from './missionOrders.ts';
 import { countFor, type Gone, type Paid, payOf, type Result } from './missionPay.ts';
 import type { AtPads, Seat, Whose } from './missionSeats.ts';
-import { equipmentOf, leave, revised, NOBODY, ownsSeat, rosterOf, seatsOf, turns, votersOf } from './missionSeats.ts';
+import { equipmentOf, leave, NOBODY, ownsSeat, rosterOf, seatsOf, turns, votersOf } from './missionSeats.ts';
 import { arrivedOf, framesBytes, goersOf, goneOf, groundBytes, heardOf, rallyBytes } from './missionWords.ts';
 
 /** The rules' own rate, and every other tick the pages are told what was taken. */
@@ -263,7 +263,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     const unchanged = JSON.stringify(next) === JSON.stringify(planned),
       still = (refused === 'ground' || (refused === 'war' && locked)) && unchanged ? refused : barred;
     if (unchanged && still === refused) return;
-    if (!flown && planned?.cause && revised(planned, next, first, returned)) {
+    const ownReturn = !!(returned && first && ownsSeat(returned, first));
+    if (!flown && planned?.cause && revised(planned, next, ownReturn)) {
       // A refusal loses the old front. It could change again before the Company is eligible to launch.
       if (locked && (same || barred)) [locked, review] = [false, true];
       reviewSeats(same || barred ? undefined : first);

@@ -5,7 +5,7 @@ import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { ANSWER } from '../../shared/rooms/roomDoor.ts';
 import type { Voter } from '../accounts/ballots.ts';
 import type { Result, Went } from './missionPay.ts';
-import { padsOf, type Planned, sameAssignment, type Say } from '../../shared/rooms/rally.ts';
+import { padsOf, type Say } from '../../shared/rooms/rally.ts';
 import type { Muster } from '../../shared/crew/muster.ts';
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import { perksOf } from '../../shared/war/perks.ts';
@@ -58,13 +58,6 @@ export function ownsSeat(seat: Seat, each: Pick<Player, 'account' | 'slot'> & { 
     seat.went.alias === (typeof alias === 'string' ? alias : null) &&
     seedOf(each.file) === seat.went.seed
   );
-}
-
-/** A quick return can queue a flight before the leader's last win reaches the room.
- *  Only that seat's own win may advance the survey without review. Changes to orders or fronts still count. */
-export function revised(prior: Planned, next: Planned, leader?: AtPads, returned?: Seat) {
-  const settled = returned && leader && next.won === prior.won + 1 && ownsSeat(returned, leader);
-  return !sameAssignment(settled ? { ...prior, won: next.won } : prior, next);
 }
 
 const kit = (goers: readonly Goer[], crew: Muster | null) => JSON.stringify([goers, crew?.supplies]);
