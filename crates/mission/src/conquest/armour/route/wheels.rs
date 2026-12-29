@@ -118,6 +118,10 @@ impl Route<'_> {
         // Leave a little lock free to correct for steering lag. Price a gear
         // change in metres so a slightly better heading cannot cause shunting.
         let curve = 0.92 / turn_radius(BEND);
+        // A whole leg can stay in the same distance block on coarse roads. Only
+        // there do we need a second sample to resolve progress. On finer roads
+        // it double-counts progress and pulls a crew away from its local line.
+        let coarse = self.land.drive_spacing() > STEP && self.by_road(here.at).is_some();
         for _ in 0..NODES {
             let Some(Reverse((_, id))) = open.pop() else { break };
             let node = nodes[id];
@@ -160,7 +164,7 @@ impl Route<'_> {
                     // to break that bias. This only orders the search: each actual
                     // arc must still pass the swept clearance check above.
                     let remaining = self.remaining(step.pose.at);
-                    let alignment = if gear > 0. && remaining > 0. {
+                    let alignment = if coarse && gear > 0. && remaining > 0. {
                         let nose = step.pose.along(2. * STEP, 0.);
                         let change = clamp(self.remaining(nose.at) - remaining, -8., 8.);
                         let obstruction = if lane.clear(nose, SPACE) { 0. } else { STEP };

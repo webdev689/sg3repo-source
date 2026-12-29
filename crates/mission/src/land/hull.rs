@@ -85,6 +85,11 @@ impl Land {
         at / self.across / BLOCK * self.across.div_ceil(BLOCK) + at % self.across / BLOCK
     }
 
+    /// Metres represented by one shared distance value on a hull road.
+    pub(crate) fn drive_spacing(&self) -> f64 {
+        self.step * BLOCK as f64
+    }
+
     /// How far a drive is from here, metres, as `by_road`.
     pub(crate) fn by_drive(&self, drive: &Drive, [x, z]: [f64; 2]) -> f64 {
         drive.0[self.block(self.nearest(x, z))].metres(self.step)
