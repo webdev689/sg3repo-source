@@ -1,5 +1,6 @@
 // RAUM • Peat basin, lee of the breached frigate. SI units. All ship assets authored in world space except Fletcher,
 // whose local nose faces +Z. The cached basin surrounds a separate deformable relay apron.
+import { artBatch } from '../../gpu/artBatch.ts';
 import type { G, Picture } from '../render/g.ts';
 import { combat, loadCombat } from '../crew/combat.ts';
 import type { ArtName } from '../../platform/art.ts';
@@ -17,8 +18,9 @@ import { yardRevision, type Footprints } from './fringes.ts';
 import { infection } from './infection.ts';
 import { beached } from './beached.ts';
 import { wreckage } from './wreckage.ts';
-import { floor, flora, panthers, reseed, rgba, species } from './kit.ts';
+import { floor, panthers, reseed } from './kit.ts';
 import { plantSheet } from '../render/foliage.ts';
+import { cutAtlas, readPlants } from './arches.ts';
 import { understory } from './understory.ts';
 import { scars } from './scars.ts';
 import { fletcher, impactTrack, type Track } from './strike.ts';
@@ -34,26 +36,16 @@ async function atlas(
   cells: readonly (readonly [number, number, number, number])[],
   out: Picture[],
 ): Promise<void> {
-  const img = await artPicture(png);
-  for (const [x, y, w, h] of cells) {
-    const c = rgba(w, h);
-    c.getContext('2d')!.drawImage(img, x, y, w, h, 0, 0, w, h);
-    out.push(c);
-  }
-  img.close();
+  cutAtlas(await artPicture(png), cells, out);
 }
 const infantry: Picture[] = [];
 const load = () =>
-  Promise.all([
+  artBatch([
     loadCombat(),
     loadMotors(),
     atlas('mission/field/understory', [plantSheet], understory),
     atlas('mission/field/fireteams', [[0, 0, 23 * 96, 32 * 80]], infantry),
-    atlas(
-      'mission/field/herbarium',
-      species.map((a) => a.rect),
-      flora,
-    ),
+    readPlants(artPicture('mission/field/herbarium'), artPicture('mission/field/trees')),
     atlas(
       'mission/field/convoy',
       Array.from({ length: 24 }, (_, i) => [(i % 8) * 144, floor(i / 8) * 96, 144, 96] as const),

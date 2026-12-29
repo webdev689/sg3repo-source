@@ -3,10 +3,18 @@ export const columns = 4,
   rows = 8,
   pitch = 64,
   inset = 2;
-// Zero-based slots after the ground-cover bank select one of the four green arch crops.
+// Zero-based slots after the ground-cover bank select four living, four ash and four Axis trees.
 export const crownPitch = 192,
   crownSize = [158, 182] as const,
   crownStart = columns * rows;
+export const crownBreadth = [1, 0.75, 1.04, 0.9] as const;
+export const crownSheet = [0, 0, crownPitch * columns, crownPitch * 3] as const;
+export const crownCell = (index: number) =>
+  [
+    (index % columns) * crownPitch + (crownPitch - crownSize[0]) / 2,
+    Math.floor(index / columns) * crownPitch + (crownPitch - crownSize[1]) / 2,
+    ...crownSize,
+  ] as const;
 export const plantSheet = [0, 0, pitch * columns, pitch * rows] as const;
 export const leafCell = (index: number) =>
   [
@@ -36,11 +44,11 @@ fn seat(bits:f32, lateral:vec2f, h:f32, v:f32)->f32 {
 const GROUND_CELLS=${crownStart}.;
 fn crownOrigin(slot:f32)->vec2f {
   let n=slot-GROUND_CELLS-1.;
-  return vec2f(n%2.,floor(n/2.))*${crownPitch}.;
+  return vec2f(n%${columns}.,floor(n/${columns}.))*${crownPitch}.;
 }
 fn crownAt(slot:f32,local:vec2f)->vec2f{
   let size=vec2f(${crownSize[0]}.,${crownSize[1]}.);
-  return (crownOrigin(slot)+.5*(${crownPitch}.-size)+local*size)/${2 * crownPitch}.;
+  return (crownOrigin(slot)+.5*(${crownPitch}.-size)+local*size)/vec2f(${crownSheet[2]}.,${crownSheet[3]}.);
 }
 fn plot(slot:f32)->vec2f {
   let n=slot-1.;

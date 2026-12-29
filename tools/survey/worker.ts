@@ -13,7 +13,8 @@ import { readRegion } from '../../client/src/mission/operations/regionCopy.ts';
 // the mission's WebAssembly.
 import { FrameGuard } from '../../client/src/gpu/frameGuard.ts';
 import { configureCanvas, requestDevice, watchDevice } from '../../client/src/gpu/start.ts';
-import { flora, panthers, rgba, species } from '../../client/src/mission/field/kit.ts';
+import { cutAtlas, readPlants } from '../../client/src/mission/field/arches.ts';
+import { panthers } from '../../client/src/mission/field/kit.ts';
 import { understory } from '../../client/src/mission/field/understory.ts';
 import { deploy, type Deployment } from '../../client/src/mission/operations/deployments.ts';
 import { paintField } from '../../client/src/mission/operations/ecology.ts';
@@ -83,14 +84,10 @@ const bytes = (data: string) => {
   return out;
 };
 
+const png = (data: string) => createImageBitmap(new Blob([bytes(data)], { type: 'image/png' }));
+
 async function atlas(data: string, cells: readonly (readonly [number, number, number, number])[], out: Picture[]) {
-  const sheet = await createImageBitmap(new Blob([bytes(data)], { type: 'image/png' }));
-  for (const [x, y, w, h] of cells) {
-    const cell = rgba(w, h);
-    cell.getContext('2d')!.drawImage(sheet, x, y, w, h, 0, 0, w, h);
-    out.push(cell);
-  }
-  sheet.close();
+  cutAtlas(await png(data), cells, out);
 }
 
 async function start(ask: Extract<Ask, { type: 'start' }>) {
@@ -110,11 +107,7 @@ async function start(ask: Extract<Ask, { type: 'start' }>) {
   const [vehicle, rifle] = await Promise.all([
     panther(ask, bytes),
     fieldRifle(ask.arms, ask.firearms),
-    atlas(
-      ask.herbarium,
-      species.map(({ rect }) => rect),
-      flora,
-    ),
+    readPlants(png(ask.herbarium), png(ask.trees)),
     atlas(ask.understory, [plantSheet], understory),
     atlas(ask.convoy, headings, panthers),
     ...(ask.actors && !ask.crossing ? [atlas(ask.actors, poses, actors)] : []),

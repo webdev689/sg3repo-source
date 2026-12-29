@@ -289,6 +289,7 @@ test('the page owns its pictures and input canvas across refused workers, device
       speed: '',
       firearms: '',
       herbarium: '',
+      trees: '',
       understory: '',
       study: false,
       convoy: '',

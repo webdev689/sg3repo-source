@@ -1,8 +1,8 @@
 // Inspect the exact game crops, even when a device only supports the chart. The viewer fits each silhouette
-// independently. Only the original twelve have a fixed reference height, the low layer varies with the soil.
+// independently. Only the tall species have a fixed reference height, the low layer varies with the soil.
 import { species } from '../../client/src/mission/field/kit.ts';
 import { aspects } from '../../client/src/mission/field/understory.ts';
-import { columns, leafCell } from '../../client/src/mission/render/foliage.ts';
+import { columns, crownBreadth, crownCell, leafCell } from '../../client/src/mission/render/foliage.ts';
 import type { Assets } from './messages.ts';
 
 type Crop = {
@@ -30,7 +30,11 @@ export async function herbarium(panel: HTMLDetailsElement, assets: Assets) {
     await image.decode();
     return image;
   };
-  const [tall, low] = await Promise.all([sheet(assets.herbarium), sheet(assets.understory)]);
+  const [tall, low, trees] = await Promise.all([
+    sheet(assets.herbarium),
+    sheet(assets.understory),
+    sheet(assets.trees),
+  ]);
   const modal = document.querySelector<HTMLDialogElement>('#specimen')!;
   const crops: Crop[] = [];
   let active = 0;
@@ -75,6 +79,17 @@ export async function herbarium(panel: HTMLDetailsElement, assets: Assets) {
       const original = species[row * columns + col];
       if (!original) continue;
       const { rect, meters } = original;
+      if (col === 0) {
+        for (let slot = 0; slot < columns; slot++)
+          add({
+            source: trees,
+            rect: crownCell(row * columns + slot),
+            ratio: (rect[2] / rect[3]) * (row === 0 ? crownBreadth[slot]! : 1),
+            title: label + ' arch tree ' + (slot + 1),
+            note: meters + ' m reference height',
+          });
+        continue;
+      }
       const title = ['arch tree', 'lantern reed', 'bracken', 'sedge'][col];
       add({
         source: tall,
