@@ -22,15 +22,10 @@ const CLEAR = 70;
 export const rangeOf = (car: VehicleState) => Math.hypot(car.x - g.cam.x, car.z - g.cam.z);
 
 /** Use only a shot from the gunner on the current firing tick. The army reports an endpoint for its own fire. */
-function roofShot(
-  car: VehicleState,
-  { muzzle, gun }: Mount,
-  fired: number,
-  crew: Crew | undefined,
-  foe: boolean,
-  off: number,
-) {
+function roofShot(car: VehicleState, mount: Mount, fired: number, crew: Crew | undefined, foe: boolean, off: number) {
   const { t, ride, squad } = run;
+  const { muzzle, gun } = mount;
+  const tip = 'traceFrom' in mount ? mount.traceFrom : undefined;
   const mine = ride?.id === car.id && 'boom' in ride;
   const other = squad?.mates.find(
     ({ slot, aboard, trace }) =>
@@ -42,8 +37,8 @@ function roofShot(
   const trace = candidate && Math.abs(candidate.born - fired) < 0.01 ? candidate : undefined;
   const to: Point = trace ? [trace.x, trace.y, trace.z] : (crew?.tracer ?? move(gun, [0, 0, -95], muzzle));
   const width = !prefs.steady && !mine ? Math.min(0.14, off * 0.0017) : 0;
-  if (foe) tracer(g, muzzle, to, t - fired, '#ff8238', '#fff0c0', Math.max(0.055, width));
-  else tracer(g, muzzle, to, t - fired, '#ffd27a', '#ffffff', Math.max(0.05, width));
+  if (foe) tracer(g, muzzle, to, t - fired, '#ff8238', '#fff0c0', Math.max(0.055, width), tip);
+  else tracer(g, muzzle, to, t - fired, '#ffd27a', '#ffffff', Math.max(0.05, width), tip);
   if (trace) landing(g, to, t - trace.born, trace.impact, trace.born * 7, prefs.steady);
 }
 
@@ -81,12 +76,12 @@ export function fieldVehicle(
   const arms = stationGun(car);
   const { muzzle } = mount;
   if (car.wrecked !== null || fired === null || fired > t || arms === 'rack') return muzzle;
-  if (g.cam.gunner === car.id && 'visible' in mount && !mount.visible) return muzzle;
   // All ballistic rounds are drawn once from the room's round or shell list. Flak draws its own paired tracers.
   if (arms === 'roof' && !assets?.some((a) => a.id === car.id && a.kind === 'flak'))
     roofShot(car, mount, fired, crew, foe, off);
   if (!steady) {
-    if (see) barrelWake(g, car, muzzle, t, mine, see);
+    // A fitted sight draws its own discharge. A second plume at the world muzzle can cover the reticle.
+    if (see && (g.cam.gunner !== car.id || car.frame === 'mastiff')) barrelWake(g, car, muzzle, t, mine, see);
     if (t - fired < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5, 'muzzle');
   }
   return muzzle;

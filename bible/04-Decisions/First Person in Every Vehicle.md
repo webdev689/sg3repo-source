@@ -19,10 +19,13 @@ reach near cover. If there is too little room behind the hull, it returns to the
 - A driver looks from the Panther's left front seat, including in the Supply variant. The gun kit draws
   the hands around the turning rim. The active soldier supplies the skin tone or bionic finish.
 - The other occupants look from their own seats. The Panther's front seat operates the roof sight when
-  fitted. The Supply passenger has a clear view from the right side of the cabin.
-- Each Meerkat gun uses the periscope, 0.86 m above the bearing. Show the actual recoiling barrel
-  in the lower glass while the full tube stays below the sight line. Use the clear feed when a low deck
-  depresses the optic or a steep shot would mask the target.
+  fitted. The roof sight shows the Panther’s own barrel and vented jacket in the lower right. The
+  tracer leaves the visible muzzle and joins the field trajectory, including in the playable chase.
+  The Supply passenger has a clear view from the right side of the cabin.
+- The Meerkat’s periscope shows the fitted cannon, autocannon or grenade launcher. The mantlet stays
+  on its pivot and the sleeve recoils with the tube. The periscope and Panther roof sight fit the gun
+  below the reticle at both magnifications. Lowering the optic under a bridge keeps the barrel visible.
+  The outside gun, light source, flight time and hit point stay in world space.
 - The Mastiff uses a canopy with instruments for its legs and booster. The pilot sees the equipped gun
   beyond the glass. Its feed, action and recoiling barrel use the world model. The canopy hides the
   walker's hull and legs. The right arm joins the elbow pin to the lower sill. The gun and its support follow

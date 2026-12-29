@@ -70,6 +70,10 @@ parked vehicle from [[Called Vehicles]].
   the same ray used for range and damage. The player can toggle an exterior view in any modern seat.
   The gunner's exterior camera follows the local look and projects the same aim point and impact from behind
   the hull. A low ceiling or a wall can force the camera back inside until the path clears.
+- **The Panther roof sight and Meerkat periscope** show the same barrel as the outside rig.
+  `barrelSight.ts` places its pivot below the reticle and follows a limited amount of the actual traverse.
+  Recoil, the muzzle flash and the Panther tracer follow the visible barrel. The field keeps the original
+  firing position for the room’s hit tests, other players and lighting ([[First Person in Every Vehicle]]).
 - **A call from orbit** follows the Meerkat's page to the second
   ([[Vehicles Come Down From Orbit as the Meerkat Does]]), and `dropFrame.ts` draws it for either frame. The vehicle is
   on the field, to be seen on the HUD and shot at, only from the moment it lands.
