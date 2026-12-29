@@ -6,7 +6,7 @@ import type { View } from '../platform/messages.ts';
 import { BoardHold, BOARD_SECONDS } from './boardHold.ts';
 import { gestureBoxes, HomeInput, type HomeVisit } from './homeInput.ts';
 import { courtStrip } from './courtDirectory.ts';
-import { belowTracker } from './watchTracker.ts';
+import { belowTracker, trackerBounds } from './watchTracker.ts';
 
 const view = { width: 1536, height: 864, ratio: 2 };
 function key(key: string, down = true): InputEvent {
@@ -148,7 +148,7 @@ test('Pause consumes a single press and cancels boarding on keyboard, pad and to
   const { pause, directory, cells } = courtCommands(glass, true, false);
   assert.deepEqual(
     cells.map((cell) => cell.label),
-    ['DIRECTORY', 'PAUSE'],
+    ['VIEW', 'DIRECTORY', 'PAUSE'],
   );
   assert.ok(directory.x >= glass.safe![3] && directory.h >= 44 && pause.h >= 44);
   assert.equal(directory.x + directory.w, pause.x);
@@ -551,7 +551,11 @@ test('SALUTE and WAVE stand clear of the chat button and the compass, and answer
       const { left, top, scale, tapeY, zoom } = courtStrip(glass);
       const chat = Math.max(top + 64 * scale, guided ? belowTracker(glass) : 0);
       const boxes = gestureBoxes(glass, guided);
+      input.reset(true);
+      const { camera } = courtCommands(glass, true, false);
       for (const box of boxes) {
+        assert.ok(box.x + box.w <= camera.x || box.y + box.h <= camera.y, 'clear of View');
+        assert.ok(box.w >= 44 && box.h >= 44);
         assert.ok(box.y > chat + 42 || box.x > left + 13 * scale + 75, 'clear of the chat button');
         assert.ok(box.y > tapeY + 55 * zoom, 'under the compass');
         assert.ok(box.y < height - 40 && box.x + box.w < width * 0.6, 'on the glass');
@@ -564,5 +568,27 @@ test('SALUTE and WAVE stand clear of the chat button and the compass, and answer
       assert.equal(tap(shut), undefined);
       assert.ok(!paint(input, glass, false).labels.includes('WAVE'));
     }
+  }
+});
+
+test('the guided phone layout keeps Wave, View, the tracker and the safe edge separate', () => {
+  for (const safe of [
+    [0, 18, 0, 32],
+    [8, 38, 15, 16],
+  ] as const) {
+    const glass = { width: 780, height: 438, ratio: 2, safe };
+    const tracker = trackerBounds(glass, 390);
+    const { camera } = courtCommands(glass, true, false);
+    const { input, actions, visit } = player();
+    const active = { ...visit, guided: true, pause() {}, toggleView: () => actions.push('view') };
+    input.reset(true);
+    const wave = gestureBoxes(glass, true)[1]!;
+    assert.ok(wave.x + wave.w <= camera.x && wave.y + wave.h <= 219 - safe[2]);
+    assert.ok(tracker.y + tracker.h <= camera.y);
+    const tap = (x: number, y: number) => input.pull([finger(3, 'down', x, y)], null, glass, active);
+    assert.equal(tap(wave.x + wave.w / 2, wave.y + wave.h / 2).gesture, 'wave');
+    assert.deepEqual(actions, []);
+    assert.equal(tap(camera.x + 22, camera.y + 22).gesture, undefined);
+    assert.deepEqual(actions, ['view']);
   }
 });

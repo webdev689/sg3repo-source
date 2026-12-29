@@ -134,6 +134,7 @@ function pauseControls(run: Paused): string {
   } else if (context === 'city') {
     group('Sol Court', [
       ...move,
+      ['Commander camera', 'V', 'R3', 'View'],
       ['Interact', 'E / Enter', 'A', 'Tap'],
       ['Back', 'Q / Backspace', 'B', 'Back'],
       ['City directory', 'Tab', 'View', 'Tap location'],
@@ -143,6 +144,7 @@ function pauseControls(run: Paused): string {
     group('Vessel', [
       ...move,
       ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
+      ['Commander camera', 'V', 'R3', 'View'],
       ['Sol Court, at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],
     ]);
     group('Mission planning', [

@@ -177,3 +177,20 @@ test('field pickup and set-down follow their own ground height', () => {
   }
   assert.equal(carryPivot(p, { phase: 'carry', age: 1 }, target, 4), p);
 });
+
+test('only the playable bridge receives the commander lens, with the carry and field cameras kept separate', () => {
+  const frame = sample();
+  frame.run.rescue = null;
+  const eye = frame.run.p;
+  const deckCamera = { x: 0.54, y: 2.05, z: -3.07, yaw: 0, pitch: -0.22, fov: 1.095 };
+  frame.deckCamera = deckCamera;
+  assert.equal(missionView(eye, frame), eye);
+  frame.run.step = 'orbit';
+  assert.equal(missionView(eye, frame), deckCamera);
+  assert.equal(outsideView, false);
+  frame.field = {} as NonNullable<Frame['field']>;
+  assert.equal(missionView(eye, frame), eye);
+  delete frame.field;
+  delete frame.deckCamera;
+  assert.equal(missionView(eye, frame), eye);
+});

@@ -175,5 +175,5 @@ export function missionView(eye: Camera, frame: Frame) {
   if (!camera) cameras.set(frame.g, (camera = new CarryCamera()));
   const view = camera.view(eye, frame);
   setOutsideView(camera.outside);
-  return view;
+  return frame.run.step === 'orbit' && !frame.field && frame.deckCamera ? frame.deckCamera : view;
 }

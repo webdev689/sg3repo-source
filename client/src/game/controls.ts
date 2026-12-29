@@ -23,6 +23,7 @@ import type { FieldRun } from './menuState.ts';
 import type { Shell } from './shell.ts';
 import { holdSeconds, openOrders, pick, refill } from './squadCall.ts';
 import { SEAT_OUT, seatIn, seatKeys, seatOf, seatPad, seatTouch } from './seatControls.ts';
+import { commandDeck } from './vesselAccess.ts';
 
 /** What the player holds through the next ticks, as `controls()` gives it. */
 export interface Held {
@@ -516,7 +517,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         if (tap(15) && !right) shell.action(shell.profile?.drill ? 'h' : 'v');
       }
       if (tap(4)) shell.action(' ');
-      if (tap(11)) shell.action('c');
+      if (tap(11) && !commandDeck(run)) shell.action('c');
       if (tap(9)) shell.togglePause();
     }
     shell.bindings = [...pad.pressed];

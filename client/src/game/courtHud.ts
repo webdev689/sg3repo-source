@@ -310,11 +310,12 @@ export function street(
 }
 function speakerPlate(city: CityHud) {
   const { left, top, w: span, h, scale: unit, width } = courtStrip(city.view);
-  const b = Math.min(span - 16, 248 * unit),
+  // The shortest phone layout puts a gesture at the far edge above Pause.
+  const b = Math.min(span - (span >= 280 ? 96 : 16), 248 * unit),
     height = 40 * unit,
     x = left + (span - b) / 2,
-    // Clear the lower-right controls on narrow views and on touch.
-    y = top + h - height - (span < 676 * unit ? 65 : 19) * unit;
+    // Leave six pixels on either side of the 248-wide prompt beside the widest (controller) strip.
+    y = top + h - height - (span < 790 * unit ? 65 : 19) * unit;
   return { x, y, b, height, width, unit };
 }
 

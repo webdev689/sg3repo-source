@@ -16,12 +16,13 @@ import { street, directory, conversationPrompt, promptBounds } from './courtHud.
 import { clear, cityGuide, courtStep, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
 import { courtUse } from './courtUse.ts';
-import { courtHeight, seatedAt, standFrom, type Seat } from '../gpu/courtAnnex.ts';
+import { courtHeight, standFrom, type Seat } from '../gpu/courtAnnex.ts';
 import { CourtActors, LANDINGS, landing, gestureDuration } from './courtActors.ts';
 import { trackerBounds } from './watchTracker.ts';
 import { CommanderPlates } from './commanderPlates.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
+import { CommanderView } from './commanderView.ts';
 import { CourtCrowd } from './courtCrowd.ts';
 import { overheardCaption } from './courtCaption.ts';
 import type { City, Person } from '../gpu/raumData.ts';
@@ -108,7 +109,7 @@ function reverseAngle(player: Feet, blocks: City['blocks']) {
   return player.yaw;
 }
 
-/** Keep the body fixed in the world as the shot settles, then cut to the player's eyes on a blink. */
+/** Keep the body fixed in the world as the shot settles, then change view on a blink. */
 export function arrivalView(
   player: Feet,
   age: number,
@@ -189,17 +190,14 @@ export interface CourtPresence {
 }
 export async function createHomecoming(device: GPUDevice, body: Body, presence?: CourtPresence, stamps?: Stamps) {
   const actors = new CourtActors();
+  const camera = new CommanderView();
   const plates = new CommanderPlates();
   const motion = new UiMotion();
   let width = 0,
     height = 0;
   const [scene, samples, art] = await Promise.all([
     // The city opens without the vehicle on its hoist where that does not load.
-    raumDraw(
-      device,
-      stamps,
-      loadPanther().catch(() => undefined),
-    ),
+    raumDraw(device, stamps, loadPanther().catch(() => undefined)),
     courtSamples(Date.now()),
     insignia(),
   ]);
@@ -250,6 +248,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     last = -1;
   }
   function draw(target: GPUTexture, ctx: Ink, frame: HomeFrame, signal: Signal) {
+    const view = frame.commander ?? camera;
     const { time: t, dt, steady } = frame,
       w = target.width,
       h = target.height;
@@ -275,13 +274,14 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       names = frame.archive;
       scene.engrave(names?.fallen.map((record) => record.title) ?? []);
     }
-    const others = awake && presence ? presence.roster() : [];
-    const selfId = presence?.selfId ?? '';
-    const before = { x: player.x, z: player.z };
+    const others = awake && presence ? presence.roster() : [],
+      selfId = presence?.selfId ?? '';
+    const wasSeated = !!sitting;
     if (sitting && (!awake || frame.x || frame.z || frame.back)) {
       Object.assign(player, standFrom(sitting));
       sitting = undefined;
     }
+    const before = { x: player.x, z: player.z };
     if (gesture && (t - began >= gestureDuration(gesture) || frame.x || frame.z)) gesture = undefined;
     if (awake && !sitting && !talking && (frame.gesture || frame.honoring)) {
       if (!frame.honoring || !gesture) {
@@ -291,9 +291,10 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     }
     if (awake) {
       player.yaw += frame.turn;
-      if (sitting) {
-        // A seated body faces away from the backrest, even while looking around.
-        player.yaw = sitting.yaw + Math.max(-1.46, Math.min(1.46, player.yaw - sitting.yaw));
+      if (sitting && !view.third) {
+        // Only the seated first-person eye is limited. Wrap any completed orbits first.
+        const turn = player.yaw - sitting.yaw;
+        player.yaw = sitting.yaw + Math.max(-1.46, Math.min(1.46, Math.atan2(Math.sin(turn), Math.cos(turn))));
       }
       player.pitch = Math.min(1.37, Math.max(-1.32, player.pitch + frame.tilt));
       const distance = Math.min(0.1, dt) * (frame.sprint ? 6.45 : 3.34),
@@ -376,13 +377,17 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
       } else if (action.kind === 'inspect') frame.visitPlace?.('inspect', action.id);
       else if (action.kind === 'board' || action.kind === 'memorial') frame.visitPlace?.(action.kind);
     }
+    const walking =
+      !desk && frame.departure === undefined && t >= cover + blinkAt
+        ? view.court(player, frame, sitting, gesture, began, city, scene.sight, w / h)
+        : undefined;
     if (t >= HOME_TIMING.skip && frame.departure === undefined && frame.look) {
       const { x, z, yaw } = player;
       presence?.stands({
         x,
         z,
-        yaw: sitting?.yaw ?? yaw,
-        walking: !sitting && (x !== before.x || z !== before.z),
+        yaw: walking?.yaw ?? sitting?.yaw ?? yaw,
+        walking: !sitting && !wasSeated && (x !== before.x || z !== before.z),
         gesture: sitting ? 'sit' : (gesture ?? 'idle'),
         gestureAge: gesture ? Math.max(0, t - began) : 0,
         sprint: frame.sprint,
@@ -390,24 +395,22 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
         title: frame.title ?? noTitle,
       });
     }
-    const origin = sitting ? seatedAt(sitting) : player;
-    const eye = courtHeight(origin.x, origin.z) + (sitting ? 1.16 : 1.65) + (steady ? 0 : Math.sin(player.bob) * 0.027);
-    // Avoid the ultrawide horizontal framing of the arrival film in a portrait viewport.
-    // Use the same lens in the GPU projection and nameplates.
-    const walkFov = 2 * Math.atan(Math.tan(1.095 / 2) * Math.min(1, Math.max(0.62, w / h)));
     let cam: View;
     if (frame.departure !== undefined) {
       cam = arrivalView(player, frame.departure, true, steady, body, frame.look, reverseAngle(player, city.blocks));
     } else if (desk) cam = envoyView(desk, w / h);
-    else if (start) cam = arrivalShot(t, steady, body, frame.look, player);
-    else cam = lens([origin.x, eye, origin.z], player.yaw, player.pitch, 0, walkFov);
+    else if (walking && (!start || walking.figure)) {
+      cam = walking.cam;
+      if (start) cam.blink = 1 - fade(blinkAt, blinkAt + 0.24, t - cover);
+    } else cam = arrivalShot(t, steady, body, frame.look, player);
     const night = frame.pulse
       ? frame.pulse.night * fade(50, 56.5, t)
       : fade(75, 162, t) * (1 - fade(214, 280, t)) + (t >= 280 ? 0.5 - 0.5 * Math.cos(((t - 280) * Math.PI) / 108) : 0);
-    const visitors = !desk ? others : [];
-    const figures = actors.figures(visitors, selfId, t, cam.eye, cam, w / h, scene.sight);
+    const local = walking?.figure;
+    const figures = actors.figures(desk ? [] : others, selfId, t, cam.eye, cam, w / h, scene.sight, !!local);
     if (cam.hull && frame.registry) scene.fitCarrier(Keel.hullAtlas(frame.registry));
-    scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night, figures, conversationStart, people);
+    const cast = local ? [local, ...figures] : figures;
+    scene.draw(target, t, cam, transfer, steady, talking?.id ?? '', night, cast, conversationStart, people);
     if (w !== width || h !== height) {
       motion.clear();
       [width, height] = [w, h];

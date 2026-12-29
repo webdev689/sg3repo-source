@@ -254,10 +254,12 @@ test('a shared orbit checkpoint names the right hub and shows the current contro
     const html = page(false);
     assert.match(pauseView(html, 1), city ? /<h2>Sol Court<\/h2>/ : /<h2>Iron Vow<\/h2>/);
     const bindings = pauseView(html, 3);
+    assert.match(bindings, /Commander camera<\/th><td>V<\/td><td>R3/);
     assert.match(bindings, /Pause \/ Resume<\/th><td>P \/ Esc<\/td><td>Start<\/td>/);
     assert.match(bindings, city ? /Board vessel<\/th><td>Hold N/ : /Sol Court, at Raum<\/th><td>Hold N/);
     assert.doesNotMatch(bindings, /Social<\/th>|Starfarer|Inspect Utility/);
     const touch = pauseView(page(true), 3);
+    assert.match(touch, /Commander camera<\/th><td>View<\/td><td>R3/);
     assert.match(touch, /Pause \/ Resume<\/th><td>Pause \/ Resume<\/td><td>Start/);
     if (city) {
       assert.match(bindings, /City directory<\/th><td>Tab<\/td><td>View/);
