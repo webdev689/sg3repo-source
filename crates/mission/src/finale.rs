@@ -49,11 +49,11 @@ const PACKS: [u32; 8] = [1, 2, 1, 2, 2, 1, 2, 2];
 const CONTACTS: [(f64, f64, &str); 8] = [
     (168., 0., "Panther on our tail! Dorset!"),
     (340., 22., "Right side! Hit the wheels!"),
-    (580., -22., "Another one coming down the left!"),
-    (896., 0., "Still with us. Two sets of lights!"),
-    (1150., 22., "They're crossing the wash on our right!"),
+    (580., -22., "Another Panther on the left!"),
+    (896., 0., "Two sets of lights!"),
+    (1150., 22., "Crossing the wash! Right side!"),
     (1535., 0., "Single Panther, through the spray!"),
-    (1742., -22., "Left bank! He's going to ram us!"),
+    (1742., -22., "Ramming us from the left!"),
     (2100., 22., "Two more at the junction!"),
 ];
 /// Callouts keyed to a place survive both a slow fight and a clean run.
@@ -61,9 +61,9 @@ const ROAD_CALLS: &[(f64, &str, &str)] = &[
     (111., "Moss", "Orange X on those tanks. Wait till he's close."),
     (438., "Kovac", "Put a burst into that cracked support once we're under."),
     (553., "Adair", "Hold her steady. I've got a leak back here."),
-    (676., "Kovac", "Road's gone! I'm taking us down!"),
+    (676., "Kovac", "Road's gone! Going down!"),
     (815., "Kovac", "Brace! There's a drop!"),
-    (983., "Adair", "Water's up to my boots. Keep moving!"),
+    (983., "Adair", "We're taking on water!"),
     (1290., "Adair", "Give me a few seconds clear. I'll patch the hull."),
     (1430., "Kovac", "Mind the wall. I'm cutting inside."),
     (1600., "Moss", "Hold on!"),
@@ -166,7 +166,7 @@ impl Run {
                     car.hp = car.full;
                 }
                 self.sound("engineFails");
-                self.com("Patch is slipping. I can't hold full power!".into(), 3.2, "Adair");
+                self.com("Patch is slipping! Losing power!".into(), 3.2, "Adair");
             }
             Step::Axis => {
                 if self.pursuit.is_none() {
@@ -309,7 +309,7 @@ impl Run {
                 } else if PACKS[sent] == 1 {
                     "Another Panther behind us!"
                 } else {
-                    "Two more coming up behind us!"
+                    "Two more behind us!"
                 };
                 let mut back = if sent == 0 { FIRST_PAIR } else { 65. };
                 for i in 0..PACKS[sent] {
@@ -361,7 +361,7 @@ impl Run {
                 .as_ref()
                 .and_then(|chase| chase.fall.map(|fall| (fall.x - chase.road.x(fall.z)).abs() > chase.road.half))
                 .unwrap_or(false);
-            let line = if shelf { "Meerkat on the high road! Right side!" } else { "Meerkat dropping behind us!" };
+            let line = if shelf { "Meerkat! High on the right!" } else { "Meerkat dropping behind us!" };
             self.com(line.into(), 2.8, "Moss");
         }
         // It lays its first shot as this is said, and the lookout calls the moment its breech first opens.
