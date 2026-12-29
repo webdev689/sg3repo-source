@@ -34,6 +34,15 @@ fn aimed_at(run: &Run, foe: &Enemy) -> bool {
 }
 
 impl Flicker {
+    /// Preserve the introductory beam and the same firing exclusions as the native shot.
+    pub(crate) fn may_follow(&self, run: &Run, foe: &Enemy) -> bool {
+        foe.round > 0
+            && !self.demo
+            && self.ready == 0
+            && (!self.gallery || (EXIT..=ENTRY).contains(&run.player.z))
+            && !aimed_at(run, foe)
+    }
+
     fn open(&self, run: &Run, foe: &Enemy, to: Point, shift: bool) -> bool {
         let [x, y, z] = to;
         // Only the introductory specimen holds this deck. It cannot join the archive encounter.

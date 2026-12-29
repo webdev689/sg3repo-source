@@ -20,7 +20,7 @@ mod roam;
 pub(crate) mod routing;
 pub(crate) mod siege;
 pub(crate) mod spoor;
-mod steps;
+pub(crate) mod steps;
 pub(crate) mod throng;
 pub(crate) mod well;
 use bite::{blocked, melee_panel};
@@ -48,10 +48,15 @@ impl Enemy {
 impl Run {
     /// Advance the shared surface once. Build at most one fallback field if a direction is still pending.
     pub(crate) fn pursue(&mut self, dt: f64) {
+        self.grip_grace.retain(|&(_, until)| until > self.t);
         self.prepare_routes();
         let mut field = None;
         for index in 0..self.host.len() {
+            // The reservation and its endpoints are owned by one actor. Move them through this
+            // tick instead of allocating a new cooldown list and volley for every copy of a horde.
+            let intent = core::mem::take(&mut self.host[index].intent);
             let mut enemy = self.host[index].clone();
+            enemy.intent = intent;
             // A field shockwave can hit several members of the squad. Resolve it in the owner's
             // turn so the individual victims can stand in once each, regardless of who was marked.
             if enemy.kind == Kind::Bulwark && self.outside() {
@@ -60,6 +65,7 @@ impl Run {
                 self.choose_prey(&mut enemy);
                 self.go_for(index, &mut enemy, dt, &mut field);
             }
+            self.resolve_assault(&mut enemy);
             self.host[index] = enemy;
         }
         if self.outside() {
@@ -96,13 +102,27 @@ impl Run {
         {
             return;
         }
-        if self.scale(foe, dt) || self.undergo(foe, dt) {
+        if !foe.committed() && self.scale(foe, dt) {
+            return;
+        }
+        if self.undergo(foe, dt) {
+            if foe.committed() {
+                foe.intent.cast = None;
+                if foe.hp > 0. {
+                    foe.status = Status::Idle;
+                    foe.cool = 0.55;
+                    foe.age = 0.;
+                }
+            }
             return;
         }
         if foe.hp <= 0.0 || foe.t < 0.0 {
             if foe.t < 0.0 {
                 foe.appearance = 0.0;
             }
+            return;
+        }
+        if foe.committed() {
             return;
         }
         if matches!(foe.kind, Kind::Skitter | Kind::Husk) && self.battle_contact(foe, dt) {
@@ -114,11 +134,18 @@ impl Run {
         if foe.spoor.is_some() && self.investigate(index, foe, dt) {
             return;
         }
-        if foe.kind == Kind::Nest || !self.roused(index, foe, dt) {
+        if foe.kind == Kind::Nest {
+            self.special(foe);
             return;
         }
-        if foe.flicker.is_some() {
-            return self.advance_flicker(foe, dt);
+        if !self.roused(index, foe, dt) {
+            return;
+        }
+        if let Some(hunt) = &foe.flicker {
+            if !hunt.may_follow(self, foe) || !self.special(foe) {
+                self.advance_flicker(foe, dt);
+            }
+            return;
         }
         if foe.stagger.is_some_and(|at| self.t - at < 0.48) {
             return;
@@ -142,6 +169,13 @@ impl Run {
         let (vx, vz) = ((me.x - foe.x) / dist, (me.z - foe.z) / dist);
         // A hatchling is seen, and can be shot, before it starts its chase.
         if foe.brood_id.is_some() && foe.t < 0.32 {
+            return;
+        }
+        if !boss
+            && foe.cool <= 0.
+            && (foe.round > 0 || !self.stage.teach_attacks && foe.brood_id.is_none())
+            && self.special(foe)
+        {
             return;
         }
         let within_reach = (me.motion.height - foe.lift).abs() < if bug { 0.7 } else { 1.52 };
@@ -209,6 +243,7 @@ impl Run {
                         // The horde's reduced blows and the burn on contact apply to exposed infantry.
                         let mounted = self.rides_in().is_some();
                         let blow = if mounted { foe.claw_force() } else { self.force(foe, bug) };
+                        foe.close_contact(true);
                         self.harm(Cause::Claws, foe.x, foe.z, blow);
                         if !mounted && foe.ordeal.burn > 0. {
                             self.brunt.catch_fire();
@@ -349,6 +384,7 @@ impl Run {
             self.last_kill = t;
         }
         let foe = &mut self.host[index];
+        foe.intent.cast = None;
         foe.status = Status::Death;
         foe.age = 0.0;
         foe.hp = 0.0;

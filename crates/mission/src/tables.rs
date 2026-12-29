@@ -282,6 +282,7 @@ impl Step {
             lent: matches!(self, Self::Operation),
             stand_down: false,
             mounted: matches!(self, Self::Chase | Self::Tank),
+            teach_attacks: matches!(self, Self::Breach | Self::Survivors),
             brood: matches!(self, Self::Boss),
             in_person: matches!(self, Self::Boarding | Self::Foundries | Self::Meeting),
             mission: if matches!(self, Self::Operation) { 1 } else { 0 },

@@ -45,6 +45,8 @@ pub struct Stage {
     pub stand_down: bool,
     /// The player is in a vehicle's turret: nothing on foot runs, and the camera is the vehicle's.
     pub mounted: bool,
+    /// Let each close fighter show its basic tell before attempting a combination.
+    pub teach_attacks: bool,
     /// The boss calls its brood.
     pub brood: bool,
     /// The speakers are in the room, not on the radio.

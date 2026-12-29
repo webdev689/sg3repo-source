@@ -69,6 +69,7 @@ impl Run {
         foe.status = Status::Attack;
         foe.dealt = false;
         foe.age = 0.0;
+        foe.close_tell(self.t, self.player);
         self.enemy_sound(if bug { "skitter" } else { "husk" }, foe.x, foe.z);
     }
 }

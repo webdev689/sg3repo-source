@@ -31,6 +31,8 @@ pub struct Run {
     pub turbine_at: Option<f64>,
     pub fall_at: Option<f64>,
     pub(crate) yard_route_until: f64,
+    /// Grace follows the squad slot, even after the attacker dies or changes targets.
+    pub(crate) grip_grace: Vec<(u32, f64)>,
     pub(crate) routing: Option<alloc::boxed::Box<crate::foes::routing::Routes>>,
     pub damage: crate::destruction::Damage,
     /// The ground of a mission that has its own. The opening has none and stands on its wreck, its yard and its deck.
@@ -221,6 +223,7 @@ impl Run {
             turbine_at: None,
             fall_at: None,
             yard_route_until: 0.,
+            grip_grace: Vec::new(),
             routing: None,
             damage: crate::destruction::Damage::default(),
             land: None,
@@ -303,6 +306,7 @@ impl Run {
         self.shake = 0.0;
         self.hurt = 0.0;
         self.incoming.clear();
+        self.grip_grace.clear();
         self.hit = 0.0;
         self.aim = 0.0;
         self.walk = 0.0;
@@ -412,6 +416,7 @@ impl Run {
     pub fn spawn(&mut self, kind: Kind, x: f64, z: f64, delay: f64) -> usize {
         self.n += 1;
         self.host.push(Enemy {
+            intent: Default::default(),
             spoor: None,
             rifle: (kind == Kind::Soldier).then(|| crate::faction::Rifle::new(self.n, Class::Light)),
             flicker: None,

@@ -33,10 +33,14 @@ const street = 20;
 const open: Partial<Field> = { height: () => street, solids: [] };
 
 /** Paints what `run` holds as seen from `cam`: the corners of each picture laid flat. */
-function paint(run: object, { cam = {}, on = open } = {}) {
+function paint(run: object, { cam = {}, on = open, traces = [] as Point[][] } = {}) {
   const laid: Point[][] = [];
   const eye = { x: 3, y: street + 1.6, z: 9, yaw: 0.7, pitch: 0, fov: 1.8, ...cam };
-  const known = { cam: eye, tile: (_picture: unknown, ...corners: Point[]) => void laid.push(corners.slice(0, 4)) };
+  const known = {
+    cam: eye,
+    quad: (a: Point, b: Point, c: Point, d: Point) => void traces.push([a, b, c, d]),
+    tile: (_picture: unknown, ...corners: Point[]) => void laid.push(corners.slice(0, 4)),
+  };
   const g = new Proxy(known, {
     get: (own, name) => own[name as keyof typeof own] ?? (name === 'viewport' ? undefined : () => undefined),
   }) as unknown as FieldG;
@@ -94,4 +98,47 @@ test('a Frag casts its shade on the floor under it: upstairs, under a bridge and
     assert.ok(Math.abs(at - floor - 0.024) < 1e-9, `${name}: at ${at.toFixed(2)}, not ${(floor + 0.024).toFixed(2)}`);
     assert.ok(Math.abs(wide - ground.wide) < 1e-9, `${name}: ${wide.toFixed(2)} m wide, not ${ground.wide.toFixed(2)}`);
   }
+});
+
+test('a live charged slam uses its own cel clock and a fixed ring even when the actor leaves view', () => {
+  const traces: Point[][] = [];
+  const assault = {
+    move: 'slam',
+    victim: 0,
+    age: 0.61,
+    wind: 1.08,
+    active: 0.2,
+    end: 2.33,
+    origin: [0, street, 1],
+    target: [0, street, 0],
+    path: [0, street, 1],
+    lanes: [],
+    radius: 1.65,
+    hits: 1,
+    beat: 0,
+  };
+  const e = {
+    x: 0,
+    z: 1,
+    lift: street,
+    id: 2,
+    t: 3,
+    appearance: 1,
+    hp: 3,
+    kind: 'husk',
+    status: 'attack',
+    age: 0.61,
+    hurt: 0,
+    assault,
+  };
+  paint({ host: [e] }, { traces });
+  assert.ok(sides.some(([name]) => name === 'husk attack'));
+  const ring = traces.filter((points) =>
+    points.every(([x, y, z]) => Math.abs(y - street - 0.06) < 0.001 && Math.hypot(x, z) <= 1.651),
+  );
+  assert.ok(ring.length >= 12);
+  const far: Point[][] = [];
+  paint({ host: [{ ...e, x: 124, z: 204 }] }, { traces: far });
+  assert.equal(sides.length, 0);
+  assert.deepEqual(far, traces);
 });

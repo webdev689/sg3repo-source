@@ -229,7 +229,8 @@ impl Sortie {
         if !hunting || standing == 0 || run.nearest(camp.x, camp.z) > HATCHES {
             return;
         }
-        camp.hatch += dt * standing as f64;
+        let urgent = run.host.iter().filter(ours).any(|foe| foe.hasten_hatch());
+        camp.hatch = if urgent { rules.hatch } else { camp.hatch + dt * standing as f64 };
         let full = rules.guards[camp.size as usize] * 3 / 2;
         if camp.hatch < rules.hatch || camp.guards >= full || room == 0 {
             return;

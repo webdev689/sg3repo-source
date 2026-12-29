@@ -117,7 +117,7 @@ impl Rifle {
             out.close("}");
         }
         out.flag("blade", self.blade);
-        let aiming = foe.status == Status::Attack && !self.blade;
+        let aiming = foe.status == Status::Attack && !self.blade && !foe.committed();
         out.number("charge", if aiming { unit(foe.age / self.class.issue().ready) } else { 0. });
         out.flag("locked", aiming && self.locked(foe.age));
         point(out, "aim", &self.aim);
@@ -237,7 +237,7 @@ impl Run {
         t > 0. && t < end && gap < 0.38 * 0.38 && (0.0..1.85).contains(&(from[1] + t * ray[1] - self.soles(peer)))
     }
 
-    fn ally_in_lane(&self, id: u32, from: [f64; 3], ray: [f64; 3], end: f64) -> bool {
+    pub(crate) fn ally_in_lane(&self, id: u32, from: [f64; 3], ray: [f64; 3], end: f64) -> bool {
         self.host.iter().any(|peer| {
             if peer.id == id || peer.hp <= 0. || peer.t < 0. {
                 return false;
@@ -259,7 +259,7 @@ impl Run {
 
     /// Wingmen can move together, but should not all draw a bead on the player in one tick. A crowd presses with
     /// its numbers: two rifles for a section, three for the largest, and one Scout beside them.
-    fn opening(&self, class: Class) -> bool {
+    pub(crate) fn opening(&self, class: Class) -> bool {
         let soldiers = || self.host.iter().filter(|peer| peer.kind == Kind::Soldier && peer.hp > 0. && peer.t >= 0.);
         let most = match self.operation.as_deref() {
             _ if class == Class::Scout => 1,
@@ -448,6 +448,16 @@ impl Run {
         if gun.fired.is_some_and(|fired| self.t - fired < recoil) {
             return;
         }
+        // Sheathing the Honorblade reserves a short opening to back out and raise the
+        // rifle. Spending that opening on a roll can chain the guard back into melee.
+        if foe.cool <= 0. && gun.guard <= self.t && gun.suppressed <= 0. && foe.march.is_none_or(|march| !march.tends())
+        {
+            foe.rifle = Some(*gun);
+            if self.special(foe) {
+                *gun = foe.rifle.unwrap_or(*gun);
+                return;
+            }
+        }
         if self.draw_blade(foe, gun, chest) {
             return;
         }
@@ -511,3 +521,19 @@ impl Run {
 
 #[cfg(test)]
 mod rally_tests;
+
+impl Rifle {
+    pub(crate) fn special_rounds(self) -> u32 {
+        self.rounds
+    }
+    pub(crate) fn spend_special(&mut self) {
+        self.rounds = self.rounds.saturating_sub(1);
+    }
+    pub(crate) fn end_special(&mut self, cool: &mut f64) {
+        self.burst = 0;
+        if self.rounds == 0 {
+            self.reloading = true;
+            *cool = self.issue().reload + 0.14;
+        }
+    }
+}

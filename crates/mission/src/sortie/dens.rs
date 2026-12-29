@@ -329,7 +329,8 @@ impl Sortie {
                 den.hatch = 0.;
             }
             if hunting && self.bands[id].count as usize + den.waiting.len() < full {
-                den.hatch += dt;
+                let urgent = run.host.iter().any(|foe| nest(foe) && foe.hasten_hatch());
+                den.hatch = if urgent { hatch_time } else { den.hatch + dt };
             }
             // A blocked egg waits until an active hunt has room for it. Returning guards take priority.
             let due = hunting && den.hatch >= hatch_time && den.waiting.is_empty();

@@ -222,8 +222,12 @@ fn creatures_find_the_way_round_a_wall_and_through_the_hole_shot_in_it() {
             rig.tick(IDLE);
             let foe = &rig.run.host[0];
             west = min(west, foe.x);
-            assert!((foe.lift - height(foe.x, foe.z)).abs() < 1e-9);
+            let floor = foe.leap_floor().unwrap_or(foe.lift);
+            assert!((floor - height(foe.x, foe.z)).abs() < 1e-9);
+            let rise = if kind == Kind::Skitter { 1.42 } else { 0. };
+            assert!((0.0..=rise + 1e-9).contains(&(foe.lift - floor)));
             if rig.run.player.hp < 100. {
+                assert!((foe.lift - height(foe.x, foe.z)).abs() < 1e-9, "impact before landing");
                 break;
             }
         }

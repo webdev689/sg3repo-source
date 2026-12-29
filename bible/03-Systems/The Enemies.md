@@ -2,6 +2,14 @@
 type: system
 status: live
 code:
+  - crates/mission/src/assault.rs
+  - crates/mission/src/assault/library.rs
+  - crates/mission/src/assault/trials.rs
+  - client/src/mission/scene/assaultFx.ts
+  - client/src/mission/hostiles/assaultPose.ts
+  - client/src/game/attackTrack.ts
+  - client/src/page/attackSound.ts
+  - shared/attackNames.ts
   - crates/mission/src/rank.rs
   - crates/mission/src/loot/roll.rs
   - crates/mission/src/faction.rs
@@ -133,7 +141,31 @@ and `MISSION_CREDITS` in `loot/roll.rs`.
 - The Miniboss Flicker stands a quarter taller. Under 35% of its health it aims in three quarters of the time and shifts
   more often.
 
+### Attack choices
+
+The intro, Expeditions, Conquest, Sorties and Hold use the same enemy decisions. The mission supplies its ranks,
+difficulty and roster. A quiet stage, a sealed encounter, an occupied climber or a present attack keeps its turn.
+The room commits to a target, a warning time and a path. It checks cover again on each strike. A Scout can lead
+a moving target, but a change of direction after the warning can still make the shot miss.
+
+- A Skitterling can bite, jump, rake a lane, latch on or drop from a vent. A Husk can swipe, flurry, slam,
+  grab, charge or make a final rush. Injured limbs limit its choices. A Flicker keeps its beam and adds a sweep,
+  pulses, ground eruptions, a close discharge and a shot after moving to the side.
+- The Bulwark can throw a soldier, stomp or cast debris. The Ravager can turn through a second rush, rebound
+  off a wall or leap. The Amalgamation can seize a soldier, detonate intact remains and corrupt the ground.
+  The Tyrant can order a rush, call a barrage or guard its group. Nests can lash out, hatch early or rupture.
+- A Light can throw a grenade, advance, flank or roll. A Heavy can suppress, brace, bash or breach cover.
+  A Scout can relocate, mark, predict a shot or place a trap. The issued rifle determines which of the four
+  Foundry attacks is available.
+
+Jump breaks a hold even with no stamina. Damage to the attacker can also break it. The victim has time to move
+before another grip can land. The room sends the attack clock, the victim slot, the path and each resolved beat.
+The client samples the existing art and rigs on that clock and places the warning, impact and sound in the world.
+The native claws keep their original contact timing. The ordinary rifle, beam and anti-vehicle attacks remain in use.
+
 ## Limits
+
+- The new attack balance still needs a live squad and a phone performance check.
 
 - No enemy comes as an Elite.
 - A shot's warning is seen and not heard, but for the sounds each gun already made.

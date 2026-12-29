@@ -10,7 +10,9 @@ import { wisp } from '../field/paint.ts';
 import { drawSoldier, patrolApproach, soldierDirection, surveySoldier } from '../hostiles/soldier.ts';
 import { drawAftermath, drawBleeding, followBlood } from '../hostiles/aftermath.ts';
 import { surfaceFor } from './trauma.ts';
-import type { Camera } from '../render/g.ts';
+import { showCondition } from './assaultState.ts';
+import { drawAssault } from './assaultFx.ts';
+import type { Camera, Point } from '../render/g.ts';
 import { inView } from '../render/geometry.ts';
 import { compartments } from '../wreck/compartments.ts';
 import { echoes } from './echoes.ts';
@@ -185,12 +187,17 @@ function road(c: Camera, chase: PursuitState) {
 }
 /** How far from a soldier his shadow can lie in the view, at Raum's low sun. */
 const SHADE = 10;
+/** Sample the deck at the height of the room's mark, not the floor of the player. */
+function attackFloor(x: number, z: number, feet: number) {
+  return field ? floorUnder(x, feet, z) : Math.max(feet, standing(run.ramps, x, z)) - groundDig(x, z, feet);
+}
+
 /** A faction's soldier, or his body, where `view` holds him. */
 function trooper(
   e: Run['host'][number],
   view: ReturnType<typeof viewSides>,
   patrol?: ReturnType<typeof patrolApproach>,
-) {
+): Point | undefined {
   // No Lattice emergence. Men enter at full height on the actual ground,
   // with the same foot anchor through a shot, fall and subsequent hits.
   const blood = prefs.blood !== false;
@@ -207,7 +214,7 @@ function trooper(
       e.status === 'walk' &&
       run.conquest?.theater?.rescues?.some((link) => link.patient === e.id || link.helper === e.id);
     // Use the short, weight-bearing stride for both members of an evacuation.
-    drawSoldier(
+    return drawSoldier(
       g,
       assisted && !e.limp ? { ...e, limp: true } : e,
       e.rifle,
@@ -218,6 +225,7 @@ function trooper(
       patrol,
     );
   }
+  return undefined;
 }
 /** How far from where a Husk or a Skitterling stands anything of it is drawn, its blood on the ground included. */
 const REACHES = 4;
@@ -245,6 +253,8 @@ function presence(c: Camera, exterior: boolean) {
       const x = e.x + (e.id % 2 ? 1 : -1) * q * 0.39;
       g.sprite(wisp(2), x, 0.026 + 0.13 * q + boots(e), e.z, puff * 1.84, puff * 0.55);
     }
+    if (e.limbs || e.guardedUntil || e.ralliedUntil) showCondition(g, e, t, prefs.steady);
+    if (e.assault && !e.flicker && e.kind !== 'soldier') drawAssault(g, e, prefs.steady, attackFloor);
     if (e.kind === 'nest') {
       if (field && (!planes || inView(planes, e.x, (e.lift ?? 0) + 0.75, e.z, 2))) drawInteriorNest(e, t);
       continue;
@@ -259,11 +269,13 @@ function presence(c: Camera, exterior: boolean) {
     )
       drawShiftHunt(g, e, prefs.steady, grade);
     if (e.flicker) {
-      drawFlicker(g, e, prefs.steady, stagger);
+      const bore = drawFlicker(g, e, prefs.steady, stagger);
+      if (e.assault) drawAssault(g, e, prefs.steady, attackFloor, bore);
       continue;
     }
     if (e.kind === 'soldier') {
-      trooper(e, view, s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined);
+      const barrel = trooper(e, view, s === 'emerge' && e.hp > 0 ? patrolApproach(e, u) : undefined);
+      if (e.assault) drawAssault(g, e, prefs.steady, attackFloor, barrel);
       continue;
     }
     const k = e.kind,
@@ -303,7 +315,10 @@ function presence(c: Camera, exterior: boolean) {
           prefs.blood !== false,
         );
       }
-    } else trooper(e, view);
+    } else {
+      const barrel = trooper(e, view);
+      if (e.assault) drawAssault(g, e, prefs.steady, attackFloor, barrel);
+    }
   }
   for (const a of run.fx) fragment(a);
   damageAndLight();

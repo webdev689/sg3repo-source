@@ -379,6 +379,7 @@ impl Flicker {
             }
             Phase::Fire if self.tick == FIRE => {
                 if !self.demo {
+                    foe.round = 1;
                     self.enter(Phase::Recover);
                     return;
                 }

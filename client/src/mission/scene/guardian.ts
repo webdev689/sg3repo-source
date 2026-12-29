@@ -1,4 +1,5 @@
 // A guardian has a single pose in the room. The player's eye never enters its transform.
+import { gestureAssault } from '../hostiles/guardianAssault.ts';
 import { GuardianBalance } from '../hostiles/guardianBalance.ts';
 import { anticipate, playback, guardianFlash } from '../hostiles/guardianPlayback.ts';
 import { articulatedFrame } from '../hostiles/hostiles.ts';
@@ -41,10 +42,14 @@ class Shell implements Model {
     const form = e.form ?? 'bulwark',
       track = articulatedFrame(action, age, e.mask);
     const phase = e.volley?.phase ?? 0;
-    const movement = playback(e, track);
+    const attack = e.hp > 0 ? e.assault : undefined;
+    const movement = playback(attack ? { ...e, age, dealt: attack.beat > 0 } : e, track);
     const key = [
       form,
       e.strain,
+      attack?.move,
+      attack?.age,
+      attack?.beat,
       track.action,
       track.frame,
       e.mask,
@@ -69,7 +74,8 @@ class Shell implements Model {
           ...track,
           ...movement,
           adjust: (m) => {
-            anticipate(e, m);
+            if (attack) gestureAssault(attack, m);
+            else anticipate(e, m);
             this.balance.apply(e, m);
           },
         },

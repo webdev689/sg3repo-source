@@ -50,6 +50,7 @@ fn volley(out: &mut Writer<'_>, volley: &Volley) {
 pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64, now: f64) {
     out.open("", "{");
     out.text("kind", foe.kind.name());
+    foe.write_intent(out, now);
     // Omission preserves old recordings and the original vault fingerprint.
     if let Some(spoor) = foe.spoor {
         spoor.write(out, foe);
@@ -312,6 +313,12 @@ impl Run {
         out.open("", "{");
         out.text("step", self.step.name());
         self.write_rack(out);
+        out.unseen(|out| {
+            for &(slot, until) in &self.grip_grace {
+                out.whole("graceSlot", slot);
+                out.number("graceUntil", until);
+            }
+        });
         if let Some(land) = &self.land {
             land.write(out);
         }

@@ -33,7 +33,7 @@ impl Run {
             && land.sees(&self.damage, [from[0], y(from) + 0.45, from[1]], [at[0], y(at) + 0.45, at[1]])
     }
 
-    fn remains(&self, body: &Enemy) -> bool {
+    pub(crate) fn remains(&self, body: &Enemy) -> bool {
         body.status == Status::Death
             && body.hp <= 0.
             && matches!(body.kind, Kind::Husk | Kind::Skitter)

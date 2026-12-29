@@ -2,6 +2,7 @@
 // Everything outside the cell is geometry in the wreck's depth buffer.
 import { facing, sideFrom } from '../field/fronts.ts';
 import { lerpPoint } from '../field/kit.ts';
+import { flickerPose } from '../hostiles/assaultPose.ts';
 import { flickerFrame } from '../hostiles/flickerArt.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
 import type { G, Picture, Point } from '../render/g.ts';
@@ -310,14 +311,15 @@ export function drawFlicker(
   steady: boolean,
   stagger?: Stagger,
   readFrame: typeof flickerFrame = flickerFrame,
-) {
+): Point | undefined {
   const f = e.flicker;
   if (!f || e.t < 0) return;
   const size = stature(e),
     tall = enemySize.husk * size;
   unit = native * size;
-  const [clip, u] = pose(e, f);
-  const dir = facing(sin(f.yaw), cos(f.yaw), sideFrom(g.cam, e.x, e.z));
+  const attack = e.hp > 0 && e.assault;
+  const [clip, u, yaw = f.yaw] = attack ? flickerPose(attack) : pose(e, f);
+  const dir = facing(sin(yaw), cos(yaw), sideFrom(g.cam, e.x, e.z));
   const cel = readFrame(e.id, clip, u, dir, g);
   const base = (e.lift ?? 0) - (e.sunk ?? 0) * tall * 0.45;
   const { x, y, z, picture } = stagger?.(e, base, cel.picture) ?? { x: e.x, y: base, z: e.z, picture: cel.picture };
@@ -337,6 +339,31 @@ export function drawFlicker(
   const glow = dead || steady ? 0 : 0.12 * pulse + heat * (0.51 + 0.12 * sin(f.tick * 0.32));
   g.sprite(picture, x, y - 24 * unit, z, 160 * unit, 112 * unit, under(e, x, z, y), false, undefined, glow);
 
+  // The beam on a special follows the room's attack endpoints, never the
+  // dormant focus ray left by an earlier shot. Use the current hand sockets.
+  if (attack) {
+    const tint =
+      attack.move === 'eruption'
+        ? '#ffc966'
+        : attack.move === 'discharge'
+          ? '#ef52ac'
+          : attack.move === 'sweep'
+            ? '#fa733b'
+            : attack.move === 'pulse'
+              ? '#ffb36c'
+              : '#f53838';
+    for (const hand of cel.hands) {
+      const joint = socket(hand);
+      g.glow(...joint, unit * (7 + 12 * heat), tint, (steady ? 0.32 : 0.6) * (0.4 + heat));
+      if (!steady && clip === 'charge') gather(g, joint, u, attack.age, true, steady);
+    }
+    if (clip === 'shift') {
+      g.glow(...socket(cel.head), 0.44, '#ff5142', 0.35);
+    } else if (heat > 0) {
+      g.glow(...socket(cel.bore), unit * (10 + 8 * heat), tint, (steady ? 0.42 : 1) * heat);
+    }
+    return socket(cel.bore);
+  }
   if (clip === 'shift') {
     shift(g, f, [e.x, base, e.z], u, steady);
     return;
@@ -367,4 +394,5 @@ export function drawFlicker(
     }
     g.glow(...bore, 18 * unit, '#ff4b12', 0.56 * (1 - u) ** 1.4);
   }
+  return undefined;
 }

@@ -22,7 +22,7 @@ registerHooks({
 const { hud } = await import('./hud.ts');
 const { drawFieldArms } = await import('./fieldArms.ts');
 const { weaponState } = await import('./weapon.ts');
-const { touchHud } = await import('./touch.ts');
+const { touchHud, touchButtons } = await import('./touch.ts');
 
 const support = {
   ...{ selected: 0, available: [true, true, true, true], cooldown: [0, 0, 0, 0], strikes: 1, flight: null },
@@ -154,4 +154,34 @@ test('the boost gauge can take the expired buff row without a stale timer on top
   drawFieldArms(weaponState());
   fieldMotion.end();
   assert.equal(paints, 1);
+});
+
+test('a grip keeps one Jump disc available through a rescue or carry and releases it for the right soldier', () => {
+  const grip = { victim: 2, held: true };
+  const body = at(0, 0);
+  const run = {
+    step: 'operation',
+    p: { ...body, motion: { ...body.motion, ledge: 1 } },
+    host: [{ hp: 3, t: 1, assault: grip }],
+    squad: { me: 2, mates: [{ fall: { by: 2 } }] },
+    ammo: {},
+    support,
+    sites: [],
+    gun: 'Crimson',
+  };
+  const jumps = (fields: object) => {
+    setFrame({ run: { ...run, ...fields }, profile: {}, screen: REF_SCREEN } as unknown as Frame);
+    return touchButtons().filter((button) => button[4] === ' ');
+  };
+  const jump = [['JUMP', 609, 302, 25, ' ']];
+  assert.deepEqual(jumps({}), jump);
+  assert.deepEqual(jumps({ step: 'search', rescue: { phase: 'lift' } }), jump);
+  assert.deepEqual(jumps({ squad: { me: 2, mates: [] } }), jump);
+  assert.deepEqual(jumps({ paused: true }), []);
+  grip.victim = 1;
+  assert.deepEqual(jumps({}), []);
+  grip.victim = 2;
+  grip.held = false;
+  assert.deepEqual(jumps({}), []);
+  assert.deepEqual(jumps({ squad: { me: 2, mates: [] } }), [['CLIMB', 609, 302, 25, ' ']]);
 });

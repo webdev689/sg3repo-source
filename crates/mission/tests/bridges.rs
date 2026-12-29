@@ -81,8 +81,11 @@ fn a_creature_comes_over_it() {
     for _ in 0..ticks(30.) {
         rig.tick(IDLE);
         let foe = rig.run.host.iter().find(|foe| foe.id == id).expect("the creature");
-        assert!((foe.lift - TOP).abs() < 0.05, "it is {:.2} high at {:.1}", foe.lift, foe.z);
-        if foe.z < -9. {
+        let floor = foe.leap_floor().unwrap_or(foe.lift);
+        assert!((floor - TOP).abs() < 0.05, "the deck is {floor:.2} high at {:.1}", foe.z);
+        assert!((0.0..=1.42 + 1e-9).contains(&(foe.lift - floor)));
+        if foe.z < -9. && foe.leap_floor().is_none() {
+            assert!((foe.lift - TOP).abs() < 0.05, "the creature never landed on the deck");
             return;
         }
     }

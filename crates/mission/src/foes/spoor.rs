@@ -267,6 +267,10 @@ impl Run {
             foe.cool = 0.76;
             trail.entry = Entry::Falling(height);
             foe.spoor = Some(trail);
+            if foe.kind == Kind::Skitter && self.vent_ambush(foe) {
+                trail.entry = Entry::Hunt;
+                foe.spoor = Some(trail);
+            }
             self.burst([foe.x, high, foe.z], "#937471", 9, 2.2);
             self.sound_at("crack", foe.x, foe.z);
             return true;

@@ -140,6 +140,20 @@ fn engage(
     }
     let to = [pos[0], feet + 1., pos[1]];
     foe.cool -= dt;
+    if let Target::Infantry(id) = enemy
+        && foe.cool <= 0.
+    {
+        let mut body = run.player;
+        body.hp = 100.;
+        [body.x, body.motion.height, body.z] = [pos[0], feet, pos[1]];
+        body.y = feet + 1.60;
+        body.vx = 0.;
+        body.vz = 0.;
+        body.motion.kind = crate::traversal::Travel::Ground;
+        if run.consider(foe, body, id, true) {
+            return true;
+        }
+    }
     let side = if foe.id.is_multiple_of(2) { 1. } else { -1. };
     let mut aim = pos;
     let far = max(0.01, gap(source, pos));
