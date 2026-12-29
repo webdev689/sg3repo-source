@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { reading } from './crew/reading.ts';
 import { OrbitDialogue } from './dialogue.ts';
 import type { MissionState, RescueState } from '../rules/mission.ts';
 import { rescueCamera } from './scene/rescueCamera.ts';
@@ -35,6 +36,23 @@ test('releasing the control returns to a silent prompt without playing the loss 
       null,
     ],
   );
+});
+
+test('Venn answers the exhausted soldier in his usual radio voice after losing Hale', () => {
+  const dialogue = new OrbitDialogue();
+  const voices = [1.4, 3, 5].map((age) => {
+    const run = scene('loss', age);
+    const { note } = dialogue.read(run, false);
+    assert.ok(note);
+    const voice = reading(run, note);
+    assert.ok(voice);
+    return [voice.speaker, voice.channel, voice.mood];
+  });
+  assert.deepEqual(voices, [
+    ['You', 'near', 'exhausted'],
+    ['You', 'near', 'exhausted'],
+    ['Venn', 'radio', 'relaxed'],
+  ]);
 });
 
 test('the set-down leads into the blast’s first frame and steady mode removes its kick', () => {

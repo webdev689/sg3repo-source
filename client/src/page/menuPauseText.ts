@@ -41,11 +41,19 @@ function pauseControls(run: Paused): string {
   ];
   const codex: Binding = ['Codex', 'M', 'View', 'Codex'];
   const carry: Binding = ['Carry / Set down', 'E', 'A', 'Use'];
+  const camera: Binding = ['Vehicle camera', 'V', 'D-pad right', 'View'];
   const system: Binding[] = [];
   let hint = '';
   if (run.rescue) {
     group('Rescue', [...move, carry, ['Revive', 'Hold E', 'Hold A', 'Hold USE'], codex]);
     hint = 'Hold interact near your squadmate until the bar fills. Letting go or moving away resets progress.';
+  } else if (context === 'intro' && stageOf(run.step).mounted) {
+    group('Panther turret', [
+      ['Turn turret', 'Mouse / arrows', 'Right stick', 'Drag'],
+      ['Fire', 'Hold left click or J', 'Hold RT', 'Hold Fire'],
+      ['Steady gun', 'Hold right click or K', 'Hold LT', 'Hold Aim'],
+      camera,
+    ]);
   } else if (context === 'city') {
     group('Sol Court', [
       ...move,
@@ -72,7 +80,7 @@ function pauseControls(run: Paused): string {
   } else {
     move.push(['Jump / Climb', 'Space', 'LB', 'Jump / Climb'], ['Crouch / Slide', 'C', 'R3', 'Low / Slide']);
     if (boost) move.push(['Boost pack', 'Space in air', 'LB in air', 'Boost in air']);
-    move.push(['Interact', 'E', 'A', 'Use'], ['Vehicle camera', 'V', 'D-pad right', 'View']);
+    move.push(['Interact', 'E', 'A', 'Use'], camera);
     group('Movement', move);
     group('Navigation', [
       codex,

@@ -68,8 +68,8 @@ const MESSAGE = /refus|error|problem|toast|notice/i;
 
 /** A condition on the mission's step. */
 const STEP = /\bstep === '(\w+)'/;
-/** Where the game fills a value in: its own, or the player's callsign (client/src/platform/directions.ts). */
-const FILLED = /\{(?:call|player)?\}/g;
+/** Values supplied by the code and the two names in the intro. */
+const FILLED = /\{(?:call|player|commander)?\}/g;
 
 /** Whether a string reads as words: never an id, a path, a style, a shader, a palette or code. */
 export function looksLikeWords(text: string): boolean {
@@ -78,7 +78,8 @@ export function looksLikeWords(text: string): boolean {
     .replace(FILLED, ' ')
     .replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g, '$1.$2')
     .trim();
-  if (!/\p{L}{2}/u.test(plain)) return false;
+  // “I’m {commander}.” has just a contraction left after masking the name.
+  if (!/\p{L}['’]?\p{L}/u.test(plain)) return false;
   if (/[=<>{}\\`_[\]]|;(?! \p{L})|\|(?! )|--|\w\(|:\w|^[#.@/]|\w\/\w+\/|^\W*[a-z]+:\/\//u.test(plain)) return false;
   if (/\d(px|rem|em|vh|vw|deg)\b|^\W*px |\.(ts|js|json|png|webp|wav|bin|wasm)\b/.test(plain)) return false;
   const words = plain.split(/\s+/);
@@ -295,17 +296,20 @@ export function wordsOfRust(file: string, code: string): Word[] {
   const found: Word[] = [];
   for (const match of runs.matchAll(/(\/\/.*)|"((?:[^"\\]|\\[^])*)"/g)) {
     const text = clean((match[2] ?? '').replace(/\\\n\s*/g, '').replace(/\{[^}]*\}/g, '{}'));
-    if (!/^(\p{Lu}|\{\})/u.test(text) || !isSaid(text) || !looksLikeWords(text)) continue;
+    if (!/^(\p{Lu}|\{\}|\*)/u.test(text) || !isSaid(text) || !looksLikeWords(text)) continue;
     const line = runs.slice(0, match.index).split('\n').length;
     const before = runs.slice(0, match.index);
-    const holds = before.slice(Math.max(0, before.lastIndexOf('\npub const '), before.lastIndexOf('fn ')));
+    const holds = before.slice(
+      Math.max(0, before.lastIndexOf('\npub const '), before.lastIndexOf('\nconst '), before.lastIndexOf('fn ')),
+    );
     const step = [...holds.matchAll(/(?:step|next) == Step::(\w+)/g)].at(-1)?.[1];
-    const from = [/^(?:fn|\npub const) (\w+)/.exec(holds)?.[1], step].filter(Boolean).join('.');
+    const from = [/^(?:fn|\n?(?:pub )?const) (\w+)/.exec(holds)?.[1], step].filter(Boolean).join('.');
     const after = runs.slice(match.index + match[0].length);
     const cue = cueInRust(before, after);
     // A receipt of the visor's is said by its function's one call, not always beside its words.
     if (!cue.who && /\.advise\(|"Visor"/.test(holds + after.split(/\n\s*(?:pub(?:\(\w+\))? )?fn /)[0]!))
       cue.who = 'Visor';
+    if (text.startsWith('*') && !cue.who) continue;
     found.push({ file, line, text, kind: text.endsWith('!') ? 'bark' : 'line', from, ...cue });
   }
   return found;

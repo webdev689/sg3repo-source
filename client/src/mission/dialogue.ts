@@ -14,6 +14,7 @@ type Line = NonNullable<MissionState['note']>;
 // the voice scheduler need the directions for the individual segments.
 export type Performed = Line & {
   readonly script?: string;
+  readonly alias?: string;
   readonly channel?: 'radio' | 'recording';
   readonly voice?: FieldVoice;
   readonly command?: { readonly serial: number; readonly distress: boolean };
@@ -139,14 +140,7 @@ const commander = ({ profile }: MissionState) => (profile?.intro ? cleanAlias(pr
 function cinematic(run: MissionState): Line | null {
   for (const [start, stop, who, message] of scenes[run.step] ?? []) {
     if (run.age < start) return null;
-    if (run.age < stop)
-      return at(
-        run,
-        start,
-        stop,
-        who,
-        message.replace('{commander}', () => commander(run)),
-      );
+    if (run.age < stop) return at(run, start, stop, who, message);
   }
   return null;
 }
@@ -332,10 +326,11 @@ export class OrbitDialogue {
     } else {
       line = this.mask && pair ? null : cinematic(run);
     }
-    if (line && isDirected(line.text)) {
-      const script = line.text;
-      const alias = fieldIdentity(run.profile).call || 'Four';
-      line = { ...line, script, text: caption(script, alias) };
+    if (line && (isDirected(line.text) || line.text.includes('{commander}'))) {
+      // The name track normally addresses the recruit. The officer introduces themself on deck.
+      const script = line.text.replaceAll('{commander}', '{call}');
+      const alias = script !== line.text ? commander(run) : fieldIdentity(run.profile).call || 'Four';
+      line = { ...line, script, alias, text: caption(script, alias) };
     }
     // The wrist cuts speech. A continuing radio line rejoins at its sample offset,
     // without repeating the screen reader announcement or playing an isolated last syllable.

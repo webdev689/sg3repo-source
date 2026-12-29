@@ -33,9 +33,13 @@ function delivery(
   channel: BlurbLine['channel'],
 ): VoiceMood {
   if (caption.voice) return caption.voice.mood;
-  if (channel === 'recording') return speaker === 'Reyes' ? 'panicked' : 'whispering';
+  if (channel === 'recording') {
+    if (speaker === 'Reyes') return 'panicked';
+    return !expedition && speaker === 'Okafor' ? 'nervous' : 'whispering';
+  }
   if (expedition) return expedition.exit.phase === 'arriving' ? 'aggressive' : 'relaxed';
-  return introDelivery(step, speaker, caption.text.includes('!'), rescue?.phase);
+  // A shout, or a single word that breaks off.
+  return introDelivery(step, speaker, /!|^\S+\.\.$/.test(caption.text), rescue?.phase);
 }
 
 function space(run: Scene, speaker: string, channel: BlurbLine['channel']): NonNullable<BlurbLine['room']> {
@@ -91,6 +95,6 @@ function perform(run: Scene, caption: Performed): BlurbLine | null {
     mood: delivery(run, caption, speaker, channel),
     take: voice?.take ?? (channel === 'recording' ? 0 : Math.round(born * 1000)),
     ...(channel === 'radio' && interference > 0 && { interference }),
-    ...(script && { script, alias: actor?.call || 'Four' }),
+    ...(script && { script, alias: caption.alias || actor?.call || 'Four' }),
   };
 }

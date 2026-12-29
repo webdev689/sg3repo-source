@@ -590,3 +590,19 @@ test('a mission’s soldier shows their own faction, never the opening’s searc
     assert.match(pauseView(card, 0), /data-field-actor/, 'the live soldier still fills the panel');
   }
 });
+
+test('the chase and Meerkat fight show only the gunner’s controls', () => {
+  for (const step of ['chase', 'tank']) {
+    for (const touch of [false, true]) {
+      const card = pausedCard(pausedAt(step, { touch }), freshPrefs(false));
+      const keys = card.match(/<table id="controls".*?<\/table>/s)?.[0];
+      assert.ok(keys);
+      assert.match(keys, /Panther turret.*Right stick.*Hold RT.*Hold LT.*D-pad right.*Pause \/ Resume/);
+      assert.match(keys, touch ? /Drag.*Hold Fire.*Hold Aim.*View/ : /Mouse.*left click or J.*right click or K/);
+      assert.doesNotMatch(keys, /Codex|Jump \/ Climb|Throw grenade|Call orbital|Boost pack|Medpatch/);
+    }
+  }
+  const onFoot = pausedCard(pausedAt('repair'), freshPrefs(false));
+  assert.match(onFoot, /Jump \/ Climb.*Codex.*Throw grenade/);
+  assert.doesNotMatch(onFoot, /Panther turret/);
+});

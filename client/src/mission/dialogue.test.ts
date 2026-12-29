@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { given } from '../../../shared/rustForTests.ts';
 import type { MissionState, Step } from '../rules/mission.ts';
 import { reels } from '../platform/introStage.ts';
+import { captionAt, timeline } from '../platform/directions.ts';
+import { reading } from './crew/reading.ts';
 import { breakerTalk, OrbitDialogue, originalCall } from './dialogue.ts';
 
 const sample = (step: Step, age: number, sites = 0, extra: object = {}): MissionState =>
@@ -18,6 +21,95 @@ const sample = (step: Step, age: number, sites = 0, extra: object = {}): Mission
     ...extra,
   }) as unknown as MissionState;
 const call = { who: 'Venn', text: 'Old radio', born: 100, end: 106.5 };
+
+test('the pilot and the commander each get their own name on the same deck voice and caption clock', () => {
+  const profile = { intro: { seed: 83544, vessel: 'Silent Horizon', livery: 1, commander: true }, alias: 'Kestrel_04' };
+  const dialogue = new OrbitDialogue();
+  for (const [age, name] of [
+    [24, 'Patch'],
+    [40, profile.alias],
+  ] as const) {
+    const run = sample('boarding', age, 0, { profile });
+    const { note, say } = dialogue.read(run, false);
+    assert.ok(note);
+    const line = reading(run, note);
+    assert.ok(line?.script && line.alias);
+    assert.equal(line.speaker, 'Venn');
+    assert.equal(line.channel, 'near');
+    assert.equal(line.alias, name);
+    assert.equal(say, 'Commander · ' + line.text);
+    assert.equal(captionAt(line.script, line.alias, line.duration, run.t - note.born), note.text);
+    const names = timeline(line.script, line.alias, line.duration).filter((part) => part.kind === 'name');
+    assert.deepEqual(
+      names.map((part) => part.text),
+      [name],
+    );
+  }
+});
+
+test('the vault and the archive use audible voices while the two recordings keep their own delivery', () => {
+  const dialogue = new OrbitDialogue();
+  const at = (run: MissionState) => {
+    const { note } = dialogue.read(run, false);
+    assert.ok(note);
+    const line = reading(run, note);
+    assert.ok(line);
+    return [line.speaker, line.channel, line.mood];
+  };
+  dialogue.read(sample('survivors', 1), false);
+  assert.deepEqual(at(sample('survivors', 2, 1, { p: { x: -26, z: 70 } })), ['Okafor', 'recording', 'nervous']);
+  assert.deepEqual(at(sample('survivors', 9, 3, { p: { x: 26, z: 70 } })), ['Reyes', 'recording', 'panicked']);
+  assert.deepEqual(at(sample('vault', 1.4, 0, { note: call })), ['Venn', 'radio', 'nervous']);
+});
+
+test('the first sighting, fence warning and Meerkat instructions follow the speaker’s situation', () => {
+  const dialogue = new OrbitDialogue();
+  const mood = (run: MissionState) => {
+    const { note } = dialogue.read(run, false);
+    assert.ok(note);
+    return reading(run, note)?.mood;
+  };
+  assert.equal(mood(sample('survey', 2)), 'relaxed');
+  assert.equal(mood(sample('survey', 11)), 'nervous');
+  const warning = { ...call, who: 'Moss', text: 'Dorset on the north fence! Get this thing running.' };
+  assert.equal(mood(sample('repair', 2, 0, { note: warning })), 'aggressive');
+  assert.equal(mood(sample('tank', 2, 0, { note: { ...call, text: 'Wait for it to fire.' } })), 'relaxed');
+  const opening = { ...warning, text: 'Breech open! Hit it now!' };
+  assert.equal(mood(sample('tank', 3, 0, { note: opening })), 'aggressive');
+});
+
+test('the Axis cast speaks through the evacuation and the two broken transmissions contain only static', () => {
+  const dialogue = new OrbitDialogue();
+  const calls = given('finale.rs', 'AXIS').matchAll(/\(([\d.]+), ([\d.]+), "([^"]+)", "([^"]+)"\)/g);
+  const heard = [];
+  for (const [, start, length, who, text] of calls) {
+    const born = 100 + Number(start);
+    const run = sample('axis', Number(start) + 0.01, 0, { note: { who, text, born, end: born + Number(length) } });
+    const { note, say } = dialogue.read(run, false);
+    assert.ok(note);
+    const line = reading(run, note);
+    assert.ok(line);
+    assert.equal(say, line.speaker + ' · ' + line.text);
+    if (line.script) {
+      assert.equal(line.text, '[Radio static]');
+      assert.deepEqual(
+        timeline(line.script, 'Four', line.duration).map((part) => part.kind),
+        ['fx'],
+      );
+    }
+    heard.push([line.speaker, line.channel, line.script ? 'static' : line.mood]);
+  }
+  assert.deepEqual(heard, [
+    ['Kovac', 'near', 'exhausted'],
+    ['Venn', 'radio', 'exhausted'],
+    ['Adair', 'near', 'relieved'],
+    ['Venn', 'radio', 'exhausted'],
+    ['Moss', 'near', 'nervous'],
+    ['Kovac', 'near', 'panicked'],
+    ['Venn', 'radio', 'static'],
+    ['Venn', 'radio', 'static'],
+  ]);
+});
 
 test('flyover, descent and radio each advance once on the mission clock, with the callsign intact', () => {
   const radio = new OrbitDialogue();
@@ -377,7 +469,7 @@ test('Venn identifies the patrol before control, then keeps the last rush separa
   assert.match(read('siege', 10.3).say, /support incoming/);
   assert.match(read('siege', 15.3).say, /Dorset Panthers/);
   assert.equal(read('siege', 19.5).note, null);
-  assert.match(read('siege', 21.3).say, /too many of them/);
+  assert.match(read('siege', 21.3).say, /too many of them/i);
   assert.equal(read('siege', 22.9).note, null);
   assert.match(read('strafe', 0.3).say, /Fletcher/);
   // From the cut ring on, the rules speak every line, as its beat comes round.

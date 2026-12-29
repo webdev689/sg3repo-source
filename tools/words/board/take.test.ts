@@ -33,6 +33,12 @@ test('an edit changes its own line and nothing else in the code', () => {
 });
 
 test('an edit keeps each value the game fills in, in its order', () => {
+  const intro = 'client/src/mission/dialogue.ts';
+  const name = "const line = [39.4, 41.5, 'Venn', 'I’m {commander}.'];";
+  assert.equal(
+    written(intro, name, 'I’m {commander}.', 'My name is {commander}.'),
+    "const line = [39.4, 41.5, 'Venn', 'My name is {commander}.'];",
+  );
   assert.equal(
     written(
       script,
@@ -92,6 +98,8 @@ test('a line of the rules is read with who says it and for how long, however its
     ['Venn', 2],
   ]);
   assert.deepEqual(cues('let (who, line) = ("Adair", "Three this time.");'), [['Adair', undefined]]);
+  assert.deepEqual(cues('[(38.4, 3.6, "Venn", "*radio static*")]'), [['Venn', 3.6]]);
+  assert.deepEqual(cues('let pattern = "*not a cue*";'), []);
   assert.deepEqual(cues('self.note("The room is full.", kind);'), [[undefined, undefined]]);
   assert.deepEqual(cues('fn load(&mut self) {\n self.advise(if dry { "Tank empty." } else { "Tank low." });\n}'), [
     ['Visor', undefined],
@@ -184,7 +192,17 @@ test('the mission’s dialogue runs in the order it plays, each line in its mome
     'Take it down! Target its weak points.',
     'I have reinforcements prepping for transmat.',
     'That’ll keep them down.',
+    'I got the driver’s seat. Rookie, take the turret.',
+    'Everyone in? Hold on to something.',
+    'Not using the gate.',
+    'Transmat is ten klicks out. Stay frosty.',
+    'We’re losing power!',
+    'It’s down! Transmat in sight!',
+    'Alright, everyone out.',
+    'RUN!',
+    '*radio static*',
     'Iles. Okafor. Reyes. Hale. Kovac. Adair. Moss.',
+    'I’m {commander}.',
     'What about the Collective?',
     'We move forward. Let’s make way for Sol Court.',
   ].map((text) => said.indexOf(text));
@@ -194,6 +212,15 @@ test('the mission’s dialogue runs in the order it plays, each line in its mome
     [...played].sort((one, two) => one - two),
   );
   assert.equal(lines.find(({ text }) => text === 'One down. One to go.')?.when, 'First relay');
+  const name = lines.find(({ text }) => text === 'I’m {commander}.');
+  assert.deepEqual([name?.who, name?.seconds], ['Venn', 2.1]);
+  assert.deepEqual(
+    lines.filter(({ text }) => text === '*radio static*').map(({ who, seconds }) => [who, seconds]),
+    [
+      ['Venn', 3.6],
+      ['Venn', 3.4],
+    ],
+  );
 });
 
 test('an edit goes to every place that says its words, and one whose words are gone is reported', () => {
@@ -228,6 +255,7 @@ test('an edit is told what it breaks, loses or cannot be said in time', () => {
   const told = (to: string, seconds = 2) => remarksOn({ ...line, seconds }, to, [], 10);
   assert.deepEqual(told('Get to {} now.'), []);
   assert.match(told('Get out now.').join(), /Keep each \{\}/);
+  assert.match(remarksOn({ ...line, text: 'I’m {commander}.' }, 'I’m {call}.', [], 10).join(), /Keep each/);
   assert.match(told('Get yourself over to {} now.').join(), /more time/);
   assert.match(told('Go to {} — now.').join(), /A dash/);
   assert.match(told('').join(), /take this line out/);
