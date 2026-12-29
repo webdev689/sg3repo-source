@@ -18,7 +18,7 @@ function blade() {
   const each = <T>(value: T) => Object.fromEntries(clips.map((clip) => [clip, value]));
   const clock = { length: 400, hit: [0], miss: [0], impact: 0, contact: Array(8).fill([48, 40]) };
   const table = {
-    first: { clips: each([0]), guard: [0, 0, 0, 0], settle: {}, lean: [[0, 0, 0, 0]], inks: {}, tones: [] },
+    first: { clips: each([0]), guard: [], settle: {}, lean: [[0, 0, 0, 0]], inks: {}, tones: [] },
     third: {
       rows: each([0, 1]),
       joins: {},

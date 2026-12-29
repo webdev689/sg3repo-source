@@ -357,7 +357,7 @@ test('a held trigger lifts the view once, without lateral jitter, zoom pumping o
 test('the view follows the blade smoothly, clockwise, right, down and nearer, a quarter as far as its pictures say, unless the motion is reduced', async (context) => {
   // A blade of one drawing, which leans the view, and a soldier of no poses.
   const table = {
-    first: { clips: { heavy: [0] }, guard: [0, 0, 0, 0], settle: {}, lean: [[2, 9, 18, 0.1]], inks: {}, tones: [] },
+    first: { clips: { heavy: [0] }, guard: [], settle: {}, lean: [[2, 9, 18, 0.1]], inks: {}, tones: [] },
     third: { rows: { heavy: [0, 1] }, joins: {}, hipPaint: {} },
     timing: { heavy: { length: 950, hit: [0], miss: [0], impact: 0 } },
     soldierStart: 0,
