@@ -249,6 +249,7 @@ export class StrikeTrack {
   private readonly hands = new HeavyTrack();
   /** The called vehicles whose motors are worked hard enough to be heard let go, by their ids. */
   private readonly worked = new Set<number>();
+  private readonly settling = new Map<number, number>();
   private readonly send: (command: ScoreCommand) => void;
 
   constructor(send: (command: ScoreCommand) => void) {
@@ -260,11 +261,16 @@ export class StrikeTrack {
     const { last, missed } = this;
     [this.last, this.missed] = [run, []];
     const cases = cased.splice(0);
-    if (!run.brought && !run.conquest?.theater) return;
+    if (!run.brought && !run.conquest?.theater) {
+      this.settling.clear();
+      this.worked.clear();
+      return;
+    }
     if (!last?.brought && !last?.conquest?.theater) this.send({ kind: 'strike', sound: 'prepare' });
     if (hearsMastiff(run) && !(last && hearsMastiff(last))) this.send({ kind: 'strike', sound: MASTIFF_SHEET });
     if (!last || brokenOff(last.t, run.t, TOLD)) {
       if (last && run.t > last.t) this.missed = locking(run, last);
+      this.settling.clear();
       return this.worked.clear();
     }
     if (run.paused) return;
@@ -289,7 +295,7 @@ export class StrikeTrack {
     }
     const from = (x: number, z: number) => heardAt(run.p, x, z);
     this.hands.heard(run, last, events, from).forEach(say);
-    motorsHeard(run, last, events, from, this.worked).forEach(say);
+    motorsHeard(run, last, events, from, this.worked, this.settling).forEach(say);
     for (const event of events) {
       if (event.kind === 'ordnance') happened(event, run).forEach(say);
       else if (event.kind === 'fx' && event.name === 'crack') this.fell(run, say);

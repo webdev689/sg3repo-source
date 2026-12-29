@@ -4,6 +4,7 @@ import { MASTIFF_PLANTED, type VehicleState } from '../../rules/vehicles.ts';
 import { mastiffPace, mastiffStep } from '../mount.ts';
 import { mastiffFoot } from '../vehicles/mastiffRig.ts';
 import { gauge, SCALE } from '../field/meerkatGauge.ts';
+import { beltEnd, meerkatBelt } from '../field/meerkatMotion.ts';
 import { bank, compose, move, tilt, turn } from '../field/pantherRig.ts';
 import type { Floor } from './debris.ts';
 import {
@@ -66,7 +67,7 @@ interface Grain {
   yaw: number;
   tint: V;
 }
-type Print = readonly [x: number, y: number, z: number, run: number];
+type Print = readonly [x: number, y: number, z: number, run: number, wheel: number];
 interface Trail {
   prints: (Print | null)[];
   last: number;
@@ -125,6 +126,50 @@ export class Ruts {
     this.arcs.push({ at, way: [0, 0, 0], born, seed: floor(this.rand() * 46982), weld: true });
   }
 
+  /** Start the landing plume at the first planted wheels, even on a diagonal landing.
+   * One puff per axle end, at most four per hull. A track can touch on a middle station first. */
+  land(car: VehicleState, at: V, born: number, speed: number, soil: boolean): void {
+    if (car.frame === 'mastiff') return;
+    const { out, ends, belt } = GAUGE[car.frame];
+    const { down } = car.roam ?? {};
+    const [c, s] = [cos(car.yaw), sin(car.yaw)];
+    const force = clamp(speed / 10, 0.2, 1);
+    for (const side of [-1, 1]) {
+      let previous = -1;
+      for (const front of [true, false]) {
+        const wheel = belt ? beltEnd(down, side, front) : (front ? 0 : 2) + (side > 0 ? 1 : 0);
+        if (wheel < 0 || wheel === previous || (down !== undefined && !(down & (1 << wheel)))) continue;
+        previous = wheel;
+        const along = belt ? gauge.stations[wheel >> 1]! * SCALE : front ? ends : -ends;
+        const x = at[0] + c * out * side + s * along;
+        const z = at[2] + s * out * side - c * along;
+        const y = this.floor(x, z);
+        if (abs(y - at[1]) > 2.2) continue;
+        const outward = side * (0.9 + 2.7 * force);
+        this.plumes.push({
+          at: [x, y + 0.08, z],
+          way: [c * outward + s * along * 0.45, 0.28 + force * 0.47, s * outward - c * along * 0.45],
+          born,
+          life: 0.44 + force * (soil ? 0.88 : 0.32),
+          tint: soil ? sand : ash,
+          radius: (belt ? 0.67 : 0.54) * (0.52 + force),
+          alpha: (soil ? 0.61 : 0.28) * force,
+          seed: this.rand() * 39,
+          roost: true,
+        });
+        if (soil)
+          this.grains.push({
+            at: [x, y + 0.1, z],
+            way: [c * outward, 0.75 + force * 2.3, s * outward],
+            born,
+            size: 0.032 + this.rand() * 0.024,
+            yaw: this.rand() * PI,
+            tint: rock,
+          });
+      }
+    }
+  }
+
   /** Lays what each vehicle left in the `dt` seconds up to `now`. */
   drive(cars: readonly VehicleState[], now: number, dt: number): void {
     for (const car of cars) {
@@ -154,6 +199,8 @@ export class Ruts {
       if (roam.tumbles || roam.tipped || !roam.contact || still) trail.prints = [];
       else this.roll(car, GAUGE[car.frame], trail, now, dt);
     }
+    // A despawned hull must not keep an ever-growing history or link its prints to a reused id.
+    if (dt > 0) for (const [id, trail] of this.trails) if (trail.last !== now) this.trails.delete(id);
     if (this.marks.length > MOST) this.marks.splice(0, this.marks.length - MOST);
     if (this.plumes.length > 128) this.plumes.splice(0, this.plumes.length - 128);
     if (this.fumes.length > 48) this.fumes.splice(0, this.fumes.length - 48);
@@ -218,32 +265,42 @@ export class Ruts {
 
   private roll(
     car: VehicleState,
-    gauge: (typeof GAUGE)[keyof typeof GAUGE],
+    dimensions: (typeof GAUGE)[keyof typeof GAUGE],
     { prints }: Trail,
     now: number,
     dt: number,
   ): void {
     const { speed, slip, yaw, roam } = car;
-    const { out, ends, wide, belt } = gauge;
+    const { out, ends, wide, belt } = dimensions;
     const { rand } = this;
     const pace = hypot(speed, slip);
-    const load = clamp((pace - 0.45) / 15);
-    const skid = clamp(max(car.skid, (abs(slip) - 1.12) * 0.29, car.braking * 0.76) * clamp(pace * 0.32));
-    const turning = belt ? clamp(abs(car.yawRate) * 0.5) : 0;
+    const skidAtSpeed = clamp(max(car.skid, (abs(slip) - 1.12) * 0.29, car.braking * 0.76) * clamp(pace * 0.32));
+    const left = belt ? meerkatBelt(car, -1) : undefined;
+    const right = belt ? meerkatBelt(car, 1) : undefined;
+    const drive = clamp(abs(roam!.felt?.[0] ?? 0) / 8);
     const body = compose(turn(yaw), compose(tilt(car.pitch), bank(car.roll)));
-    const [sy, cy, dir] = [sin(yaw), cos(yaw), speed < 0 ? -1 : 1];
+    const [sy, cy] = [sin(yaw), cos(yaw)];
     const loose = roam!.rough > LOOSE;
     for (let i = 0; i < 4; i++) {
       // The wheel that leaves the ground last prints it, and the one before it only scuffs it.
       const [side, front] = [i % 2 ? 1 : -1, i < 2];
+      const track = side < 0 ? left : right;
+      const down = roam!.down;
+      const wheel = belt ? beltEnd(down, side, front) : i;
+      const travel = track?.speed ?? speed;
+      const dir = travel < 0 ? -1 : 1;
+      const skid = max(skidAtSpeed, track?.scrub ?? 0);
       const trailing = front !== dir > 0;
-      if (!trailing && skid < 0.22 && turning < 0.2) {
+      const duplicate = !trailing && belt && wheel === beltEnd(down, side, !front);
+      if (wheel < 0 || duplicate || (!trailing && skid < 0.22) || (down !== undefined && !(down & (1 << wheel)))) {
         prints[i] = null;
         continue;
       }
-      const spring = roam!.springs[front || !belt ? i : i + 6] ?? 0;
-      const [x, base, z] = move(body, [side * out, spring, front ? -ends : ends], [car.x, car.y, car.z]);
-      const prev = prints[i];
+      const spring = roam!.springs[wheel] ?? 0;
+      const ahead = belt ? gauge.stations[wheel >> 1]! * SCALE : front ? ends : -ends;
+      const [x, base, z] = move(body, [side * out, spring, -ahead], [car.x, car.y, car.z]);
+      // Switching support from one road wheel to another is not a metre of tread travel.
+      const prev = prints[i]?.[4] === wheel ? prints[i] : null;
       const [dx, dz] = prev ? [x - prev[0], z - prev[2]] : [0, 0];
       const dist = hypot(dx, dz);
       if (prev && dist < STEP) continue;
@@ -253,10 +310,14 @@ export class Ruts {
         continue;
       }
       const run = (prev?.[3] ?? 0) + dist;
-      prints[i] = [x, y, z, run];
-      if (!prev || dist > min(2.7, pace * dt * 1.48 + 0.62) || abs(y - prev[1]) > 0.12 + dist * 0.57) continue;
-      const alpha =
-        (loose ? (belt ? 0.46 : 0.3) + 0.19 * skid : (belt ? 0.1 : 0) + 0.44 * skid) * (trailing ? 1 : 0.56);
+      prints[i] = [x, y, z, run, wheel];
+      const sweep = hypot(travel, slip + ahead * car.yawRate);
+      if (!prev || dist > min(2.7, sweep * dt * 1.48 + 0.62) || abs(y - prev[1]) > 0.12 + dist * 0.57) continue;
+      // Sink into soil under load. A pivot scrapes in opposite directions even with no forward speed.
+      const pressure = track ? 0.45 + track.load : clamp(1 + spring * 2.8, 0.35, 1.35);
+      const load = clamp((sweep - 0.45) / (belt ? 10 : 15) + 0.23 * drive * clamp(sweep / 3));
+      const ink = loose ? (belt ? 0.46 : 0.3) + 0.19 * skid : (belt ? 0.1 : 0) + 0.44 * skid;
+      const alpha = clamp(ink * (trailing ? 1 : 0.56) * pressure);
       if (alpha > 0.048) {
         const [ax, az] = [(-dz * wide) / dist, (dx * wide) / dist];
         const rise = this.floor(x + ax, z + az) - y;
@@ -272,7 +333,7 @@ export class Ruts {
             belt,
           });
       }
-      const force = clamp(0.045 * load + load * (loose ? max(0.6, roam!.rough) : 0) * 0.98 + skid * 0.64);
+      const force = clamp((0.045 * load + load * (loose ? max(0.6, roam!.rough) : 0) * 0.98 + skid * 0.64) * pressure);
       if (force < 0.031) continue;
       const smokes = !loose && skid > 0.18;
       const puffs = floor(rand() + dist * (0.49 + force * 1.44) * (trailing ? 1 : 0.49));
@@ -280,7 +341,7 @@ export class Ruts {
         const back = rand();
         const roost = loose && rand() < 0.48;
         const aside = side * (0.55 + rand() * 1.27) - 0.19 * slip;
-        const drag = roost ? -speed * (0.071 + 0.104 * rand()) : dir * (0.26 + rand() * 0.94) * load;
+        const drag = roost ? -travel * (0.071 + 0.104 * rand()) : dir * (0.26 + rand() * 0.94) * load;
         const lift = (roost ? 0.25 : 0.47) + 0.65 * rand() + 0.33 * skid;
         const tint = smokes
           ? rand() < 0.78
@@ -307,7 +368,7 @@ export class Ruts {
       }
       const count = loose ? floor(rand() + force * dist * 1.45) : 0;
       for (let j = 0; j < count; j++) {
-        const [aside, back] = [side * (0.42 + rand() * 1.87) - slip * 0.21, speed * (0.071 + 0.16 * rand())];
+        const [aside, back] = [side * (0.42 + rand() * 1.87) - slip * 0.21, travel * (0.071 + 0.16 * rand())];
         this.grains.push({
           at: [x + side * cy * 0.12, y + 0.095, z + side * sy * 0.12],
           way: [cy * aside - sy * back, 0.71 + force * (0.79 + rand() * 1.62), sy * aside + cy * back],

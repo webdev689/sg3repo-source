@@ -589,3 +589,9 @@ mod balance;
 
 #[path = "bridge_tests.rs"]
 mod bridge;
+
+#[path = "mass_tests.rs"]
+mod mass;
+
+#[path = "impact_tests.rs"]
+mod impacts;

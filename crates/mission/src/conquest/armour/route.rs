@@ -5,7 +5,7 @@ use super::pilot::standoff;
 use super::{Frame, Run, Vehicle, apart};
 use crate::land::Land;
 use crate::land::hull::{Drive, SQUEEZE, TRACKS};
-use crate::maths::{max, min};
+use crate::maths::{angle, max, min};
 use alloc::collections::BinaryHeap;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -36,13 +36,33 @@ pub(crate) struct Drives {
 
 impl Drives {
     pub(crate) fn all(land: &Land, places: impl Iterator<Item = [f64; 2]>) -> Vec<Self> {
-        let hulls = [Frame::Panther, Frame::Meerkat].map(|frame| (land.tracks(frame.size()[0]), standoff(frame) - 2.));
+        let hulls = [Frame::Panther, Frame::Meerkat].map(|frame| (land.tracks(frame.size()[0]), Self::ends(frame)));
         let roads = |at| hulls.each_ref().map(|(tracks, near)| land.drive(tracks, at, *near));
         places.map(|at| Self { at, roads: roads(at) }).collect()
     }
 
+    /// How far short of a place its road for this hull ends.
+    const fn ends(frame: Frame) -> f64 {
+        standoff(if matches!(frame, Frame::Meerkat) { frame } else { Frame::Panther }) - 2.
+    }
+
     pub(super) fn of(&self, frame: Frame) -> &Drive {
         &self.roads[usize::from(frame == Frame::Meerkat)]
+    }
+}
+
+/// Where a crew steers, and for a car, which cannot turn where it stands, how far its way bends there, radians, and
+/// where it goes on to.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct Aim {
+    pub at: [f64; 2],
+    pub bend: f64,
+    pub beyond: [f64; 2],
+}
+
+impl Aim {
+    const fn straight(at: [f64; 2]) -> Self {
+        Self { at, bend: 0., beyond: at }
     }
 }
 
@@ -76,10 +96,11 @@ impl Route<'_> {
     }
 
     /// A world-space look-ahead. Prefer a straight run if the first stretch is clear and the road goes no other way.
-    pub fn ahead(&self) -> [f64; 2] {
+    pub fn ahead(&self) -> Aim {
         let here = [self.car.x, self.car.z];
         let far = max(0.1, apart(here, self.end));
-        if self.by_road(here).is_some_and(|road| road > far * WINDS) {
+        // The road is as long as the way to where such a crew stops, short of the place itself.
+        if self.by_road(here).is_some_and(|road| road > (far - Drives::ends(self.car.frame)) * WINDS) {
             return self.detour(here);
         }
         let forward = |n| {
@@ -90,7 +111,7 @@ impl Route<'_> {
             let at = forward(n);
             self.blocked.is_none_or(|spot| apart(at, spot) > 13.) && self.clear(at) == Some(1)
         }) {
-            return self.end;
+            return Aim::straight(self.end);
         }
         self.detour(here)
     }
@@ -98,7 +119,7 @@ impl Route<'_> {
     /// Bounded A* to an approach, re-evaluated as obstacles move. Integer costs and cell indices break ties
     /// identically in the room and on the client. Unreachable goals use the best approach considered so far.
     /// It goes over the samples the road does, or a gap the road leads through could fall between two of its own.
-    fn detour(&self, here: [f64; 2]) -> [f64; 2] {
+    fn detour(&self, here: [f64; 2]) -> Aim {
         let ([x, z], apiece) = self.land.sampled(here);
         let point = |at: usize| {
             [(at % ROW, x), (at / ROW, z)].map(|(n, middle)| middle + (n as f64 - (ROW / 2) as f64) * apiece)
@@ -163,15 +184,15 @@ impl Route<'_> {
             }
         }
         if best.0 == START {
-            return self.end;
+            return Aim::straight(self.end);
         }
         let mut way: Vec<usize> =
             successors(Some(best.0), |&at| Some(through[at])).take_while(|&at| at != START).collect();
         way.reverse();
         // Aim as far along it as there is a straight run over ground no worse than the way itself has. Wheels cannot
         // turn onto anything nearer than their own lock allows: aimed there they go to and fro beside it.
-        let (mut aim, mut worst) = (point(way[0]), 1);
-        for at in way {
+        let (mut aim, mut last, mut worst) = (point(way[0]), 0, 1);
+        for (n, &at) in way.iter().enumerate() {
             let (to, far) = (point(at), apart(here, point(at)));
             worst = worst.max(clear[at].flatten().unwrap_or(1));
             if far >= FAR {
@@ -186,10 +207,13 @@ impl Route<'_> {
                     })
             };
             if far < NEAR || straight() {
-                aim = to;
+                (aim, last) = (to, n);
             }
         }
-        aim
+        let beyond = way[last..].iter().map(|&at| point(at)).find(|&at| apart(at, aim) >= NEAR);
+        let Some(beyond) = beyond.filter(|_| self.car.frame == Frame::Panther) else { return Aim::straight(aim) };
+        let toward = |from: [f64; 2], to: [f64; 2]| libm::atan2(to[0] - from[0], from[1] - to[1]);
+        Aim { at: aim, bend: angle(toward(aim, beyond) - toward(here, aim)).abs(), beyond }
     }
 }
 

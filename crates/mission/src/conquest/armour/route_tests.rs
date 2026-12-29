@@ -80,21 +80,22 @@ fn a_crew_goes_round_to_where_its_hull_fits_not_where_feet_do() {
 #[test]
 fn a_crew_keeps_out_of_a_dead_end_on_the_straight_line() {
     let solids = [wall([-14., 0.], [14., 0.]), wall([-14., 0.], [-14., 40.]), wall([14., 0.], [14., 40.])];
-    for frame in HULLS {
-        let trip = drive(frame, &solids, [0., 70.], [0., -60.]);
+    for (frame, x) in HULLS.into_iter().flat_map(|frame| [-6., -3., 0., 3., 6.].map(|x| (frame, x))) {
+        let trip = drive(frame, &solids, [x, 70.], [0., -60.]);
         let within = trip.trail.iter().filter(|[x, z]| x.abs() < 14. && *z > 0.);
         let deepest = within.map(|at| at[1]).fold(70., min);
-        assert!(trip.took.is_some_and(|took| took < 45.), "{} took {:?}", frame.name(), trip.took);
-        assert!(deepest > 25., "{} went in as far as {deepest}", frame.name());
+        assert!(trip.took.is_some_and(|took| took < 40.), "{} from {x} took {:?}", frame.name(), trip.took);
+        assert!(deepest > 34., "{} from {x} went in as far as {deepest}", frame.name());
     }
 }
 
-/// A lane only a little wider than the hull, come at from the side: aimed at its mouth too close to turn, a crew jams.
+/// A lane only a little wider than the hull, come at from the side: aimed at its mouth too close to turn, or too fast
+/// to have turned by then, a crew jams.
 #[test]
 fn a_crew_turns_into_a_narrow_lane_from_beside_it() {
     for frame in HULLS {
         let half = frame.size()[0] + TRACKS + 0.75;
-        for off in [0., 0.5, 1., 1.5] {
+        for off in [0., 0.5, 1., 1.5, 2., 2.5, 3.25, 3.625] {
             let solids = [
                 wall([-150., 0.], [-half - 0.5, 0.]),
                 wall([half + 0.5, 0.], [150., 0.]),
@@ -103,6 +104,7 @@ fn a_crew_turns_into_a_narrow_lane_from_beside_it() {
             ];
             let trip = drive(frame, &solids, [24. + off, 40. + off], [0., -70.]);
             assert!(trip.took.is_some(), "{} from {off} got no further than {:?}", frame.name(), trip.trail.last());
+            assert!(trip.turns == 0, "{} from {off} went to and fro {} times", frame.name(), trip.turns);
         }
     }
 }

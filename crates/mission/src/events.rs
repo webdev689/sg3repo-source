@@ -35,7 +35,16 @@ pub enum Event {
     Damage { id: u32, born: f64, x: f64, y: f64, z: f64, amount: f64, result: &'static str },
     /// Something a piece of ordnance did that the page draws and sounds: `what`, where, which way it went or the
     /// surface faces, on what, and how big.
-    Ordnance { what: &'static str, at: [f64; 3], way: [f64; 3], on: &'static str, size: f64, born: f64 },
+    Ordnance {
+        what: &'static str,
+        at: [f64; 3],
+        way: [f64; 3],
+        on: &'static str,
+        size: f64,
+        born: f64,
+        /// Driving impacts name the source so a second hull nearby cannot inherit the sound or dust.
+        vehicle: Option<u32>,
+    },
     /// The reference emptied `r.fx`: every spark is gone.
     Clear,
 }
@@ -95,8 +104,11 @@ impl Event {
                 }
                 out.text("result", result);
             }
-            Self::Ordnance { what, at, way, on, size, born } => {
+            Self::Ordnance { what, at, way, on, size, born, vehicle } => {
                 out.text("kind", "ordnance");
+                if let Some(id) = vehicle {
+                    out.whole("vehicle", *id);
+                }
                 out.text("what", what);
                 for (key, value) in ["x", "y", "z", "dx", "dy", "dz"].into_iter().zip(at.iter().chain(way)) {
                     out.number(key, *value);

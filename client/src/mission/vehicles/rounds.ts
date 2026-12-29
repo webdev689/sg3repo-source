@@ -138,5 +138,5 @@ export function drawFall(
     }
   }
   if (high !== undefined && age < LANDS)
-    drawVehicle(g, falling(which, spot, yaw, high), t, steady, floor, undefined, look);
+    drawVehicle(g, falling(which, spot, yaw, high), t, steady, floor, undefined, { ...look, suspended: true });
 }

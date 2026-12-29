@@ -157,6 +157,8 @@ impl Roam {
             out.number("vy", self.springs.vy);
             out.list("legs", &self.legs);
             self.boost.write(out);
+        } else {
+            out.list("felt", &self.felt);
         }
         for (key, value) in [("rough", self.rough), ("traverse", self.traverse)] {
             out.number(key, value);
@@ -263,23 +265,39 @@ impl Vehicle {
             (vx, vz) = (vx + loss * nx, vz + loss * nz);
             let arm = (bump.at[0] - was.x) * nz - (bump.at[2] - was.z) * nx;
             self.motion.yaw_rate += clamp(arm * loss * turns, -most, most);
-            self.motion.rates[0] -= sign(now) * loss * dips;
+            if self.frame == Frame::Mastiff {
+                self.motion.rates[0] -= sign(now) * loss * dips;
+            } else {
+                self.take_load(place.push, min(rears, loss * dips));
+            }
             if ground.bump(self, Some(id)).is_some() {
                 (self.x, self.z, self.yaw) = (was.x, was.z, was.yaw);
             }
             roam.condition.strikes(self.frame, incoming, Some(bump.cost), place);
             knock = Some(Knock::Broke { id, at: bump.at, way: [-nx, -nz], speed: max(incoming, 1.) });
         } else {
-            let loss = incoming * if incoming > 4. { 1.105 } else { 1. };
+            // Absorb the normal velocity. Only a hard strike rebounds, with less give from the
+            // tank's tracks. A glancing scrape retains the velocity along the obstacle.
+            let rebound = match self.frame {
+                Frame::Mastiff if incoming > 4. => incoming * 0.105,
+                Frame::Mastiff => 0.,
+                Frame::Panther => min(0.95, max(0., incoming - 3.) * 0.067),
+                Frame::Meerkat => min(0.34, max(0., incoming - 3.) * 0.044),
+            };
+            let loss = incoming + rebound;
             (vx, vz) = ((vx + loss * nx) * 0.986, (vz + loss * nz) * 0.986);
             if !self.slides(was, &bump, ground) && (incoming < 0.18 || hypot(&[vx, vz]) < 0.7) {
                 (vx, vz) = (0., 0.);
             }
             self.motion.yaw_rate *= 0.35;
             if incoming > 1.5 && clock > roam.quiet {
-                self.motion.rates[0] -= sign(now) * min(rears, incoming * rocks);
-                let across = nx * libm::cos(was.yaw) + nz * libm::sin(was.yaw);
-                self.motion.rates[1] += clamp(across * incoming * 0.05, -0.57, 0.57);
+                if self.frame == Frame::Mastiff {
+                    self.motion.rates[0] -= sign(now) * min(rears, incoming * rocks);
+                    let across = nx * libm::cos(was.yaw) + nz * libm::sin(was.yaw);
+                    self.motion.rates[1] += clamp(across * incoming * 0.05, -0.57, 0.57);
+                } else {
+                    self.take_load(place.push, min(rears * 1.35, incoming * rocks * 1.5));
+                }
                 roam.condition.strikes(self.frame, incoming, None, place);
                 roam.quiet = clock + QUIET;
                 knock = Some(Knock::Struck { at: bump.at, way: bump.way, speed: incoming });
@@ -288,6 +306,14 @@ impl Vehicle {
         let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
         (self.motion.speed, self.motion.slip) = (vx * sin - vz * cos, vx * cos + vz * sin);
         knock
+    }
+
+    /// A low contact loads the suspension along its normal. A side swipe must not pitch the nose
+    /// down just because the driver was moving forward. Cap the accumulated rate through debris.
+    fn take_load(&mut self, [across, ahead]: [f64; 2], impulse: f64) {
+        let [pitch, roll] = &mut self.motion.rates;
+        *pitch = clamp(*pitch + ahead * impulse, -1.6, 1.6);
+        *roll = clamp(*roll + across * impulse, -1.6, 1.6);
     }
 
     /// Moves it as far as what it is against lets it. False where it cannot move at all.
