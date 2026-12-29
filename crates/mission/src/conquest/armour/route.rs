@@ -22,6 +22,8 @@ const BUDGET: usize = 200;
 const SPACING: f64 = 2.5;
 /// The most of its way ahead that a crew steers for, metres.
 const FAR: f64 = 12.;
+/// Aimed at anything nearer than this, a crew turns to and fro beside it, metres.
+const NEAR: f64 = 5.;
 /// How much longer than the straight line a road is that goes some other way.
 const WINDS: f64 = 1.1;
 /// What it is worth to a crew to get back to where a road leads on from, metres.
@@ -172,13 +174,22 @@ impl Route<'_> {
         if best.0 == START {
             // A remembered obstruction can make every step in a corridor look worse than
             // standing still. Retry once without that cost. Keep all live clearance checks.
-            return if self.blocked.is_some() { Self { blocked: None, ..*self }.detour(here) } else { here };
+            if self.blocked.is_some() {
+                return Self { blocked: None, ..*self }.detour(here);
+            }
+            // It slid onto ground that no hull fits on. Go back to the nearest that one does.
+            let half = self.car.frame.size()[0];
+            return (0..ROW * ROW)
+                .map(|at| (apart(point(at), here), point(at)))
+                .filter(|&(_, at)| self.clear(at).is_some() && self.land.straight(here, at, half))
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map_or(here, |(_, at)| at);
         }
         let mut way: Vec<usize> =
             successors(Some(best.0), |&at| Some(through[at])).take_while(|&at| at != START).collect();
         way.reverse();
         // Aim as far along it as there is a straight run over ground no worse than the way itself has.
-        let (mut aim, mut worst) = (here, self.clear(here).unwrap_or(1));
+        let (mut aim, mut worst) = (point(way[0]), self.clear(here).unwrap_or(1));
         for at in way {
             let (to, far) = (point(at), apart(here, point(at)));
             worst = worst.max(clear[at].flatten().unwrap_or(1));
@@ -186,16 +197,14 @@ impl Route<'_> {
                 break;
             }
             let straight = || {
-                // The search already penalises a remembered blockage. Never let that
-                // memory veto the first safe steps on the only route out.
-                (far < 5. || self.blocked.is_none_or(|spot| apart(to, spot) > 8.))
+                self.blocked.is_none_or(|spot| apart(to, spot) > 8.)
                     && self.land.straight(here, to, self.car.frame.size()[0] + SQUEEZE * 0.5)
                     && (1..=4).all(|n| {
                         let on = core::array::from_fn(|i| here[i] + (to[i] - here[i]) * f64::from(n) / 4.);
                         self.clear(on).is_some_and(|price| price <= worst)
                     })
             };
-            if straight() {
+            if far < NEAR || straight() {
                 aim = to;
             }
         }

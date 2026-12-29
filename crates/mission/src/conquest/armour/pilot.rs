@@ -445,7 +445,7 @@ impl Crew {
                 driver.closed[index] = run.t + 65.;
             } else {
                 driver.pressing = 0.;
-                driver.path.invalidate();
+                driver.path = Path::default();
                 driver.backing = 1.35;
                 driver.turn = if driver.turn > 0. { -1. } else { 1. };
             }

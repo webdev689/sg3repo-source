@@ -4,6 +4,7 @@ use super::*;
 use crate::conquest::armour::relief::MotorPool;
 use crate::events::Event;
 use crate::land::ground::{self, Ground, Solid};
+use crate::maths::clamp;
 use crate::tables::Gun;
 use crate::tick::DT;
 use crate::{Options, Profile};
@@ -18,11 +19,16 @@ fn wall([x, z]: [f64; 2], [tx, tz]: [f64; 2]) -> Solid {
 
 /// A level field 360 m across, with a sample every two metres as a mission has.
 fn field(solids: &[Solid]) -> Run {
+    field_over(&|_, _| 0., solids)
+}
+
+/// The same over ground this high.
+fn field_over(height: &dyn Fn(f64, f64) -> f64, solids: &[Solid]) -> Run {
     let bytes = ground::bytes(&Ground {
         west: -180,
         north: -180,
         side: 181,
-        height: &|_, _| 0.,
+        height: &|x, z| height(x * 2. + 180., z * 2. + 180.),
         flags: &|_, _| 2,
         sides: &[(0., 175.), (90., 175.), (180., 175.), (270., 175.)],
         solids,
@@ -50,7 +56,10 @@ fn drive(frame: Frame, solids: &[Solid], from: [f64; 2], to: [f64; 2]) -> Trip {
 }
 
 fn trip_from(frame: Frame, solids: &[Solid], from: [f64; 2], to: [f64; 2], heading: Option<f64>) -> Trip {
-    let mut run = field(solids);
+    trip_over(field(solids), frame, from, to, heading)
+}
+
+fn trip_over(mut run: Run, frame: Frame, from: [f64; 2], to: [f64; 2], heading: Option<f64>) -> Trip {
     let mut pool = MotorPool::with_roads(run.land.as_deref().expect("a land"), core::iter::once(to));
     let id = pool.deploy(&mut run, frame, Gun::Jovian, from, to, false).expect("room to set out from");
     if let Some(yaw) = heading {
@@ -244,4 +253,43 @@ fn a_relief_drop_prefers_the_connected_side_of_a_wall() {
     let mut pool = MotorPool::with_roads(land, core::iter::once(goal));
     let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, origin, goal, false).unwrap();
     assert!(run.vehicle(id).unwrap().z < 0.);
+}
+
+/// A hull stopped against a wall has less room than its crew plans for. It has to leave all the same.
+#[test]
+fn a_crew_sets_off_from_hard_beside_a_wall() {
+    for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
+        for gap in [0.05, 0.2] {
+            let side = frame.size()[0] + 0.5 + gap;
+            let trip = trip_from(frame, &[wall([side, -20.], [side, 60.])], [0., 20.], [0., -90.], Some(0.));
+            assert!(trip.took.is_some_and(|took| took < 40.), "{} {gap} m off: {:?}", frame.name(), trip.trail.last());
+        }
+    }
+}
+
+/// Set down with the road behind it, a Panther turns round. It does not back all the way there.
+#[test]
+fn a_panther_turns_round_for_a_long_way() {
+    let trip = trip_from(Frame::Panther, &[], [0., 60.], [0., -110.], Some(core::f64::consts::PI));
+    assert!(trip.took.is_some_and(|took| took < 26.), "took {:?} and {} shifts", trip.took, trip.turns);
+}
+
+/// A bay with hardly more room than the hull is long: every way out begins with a shunt shorter than a leg of a plan.
+#[test]
+fn a_panther_shunts_out_of_a_short_bay() {
+    let solids = [wall([-2.4, -3.5], [0., -3.5]), wall([-2.4, 5.1], [0., 5.1]), wall([-2.4, -3.5], [-2.4, 5.1])];
+    let trip = trip_from(Frame::Panther, &solids, [0., 0.], [90., 0.], Some(0.));
+    assert!(trip.took.is_some_and(|took| took < 60.), "{} shifts, at {:?}", trip.turns, trip.trail.last());
+}
+
+/// Slid off the edge of a bank that no hull fits on, a crew goes back up to where one does.
+#[test]
+fn a_crew_gets_off_a_bank_that_no_hull_fits_on() {
+    let bank = |x: f64, _: f64| -clamp(x - 20., 0., 14.) * 0.95;
+    for frame in HULLS {
+        let run = field_over(&bank, &[]);
+        assert!(run.land.as_deref().unwrap().fits([23., 0.], frame.size()[0], |x, z| run.soil(x, z)).is_none());
+        let trip = trip_over(run, frame, [23., 0.], [-90., 0.], Some(0.));
+        assert!(trip.took.is_some_and(|took| took < 50.), "{} is at {:?}", frame.name(), trip.trail.last());
+    }
 }

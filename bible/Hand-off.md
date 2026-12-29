@@ -30,8 +30,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   phone.
 - **ChatGPT's later terrain and roads, light and traces, Conquest's battles and the guns' sights are in**
   ([[Operations]], [[GPU Drawing]], [[Conquest]], [[The War]], [[The Armory and the Honorblade]]), and so is the weight
-  of its Panther and Meerkat ([[Called Vehicles]]). Not yet known: how the battles go with commanders in them, how the
-  two vehicles feel in a person's hands, and how any of it runs on a phone.
+  of its Panther and Meerkat ([[Called Vehicles]]). A crew's Panther plans its turns, turns round and backs out
+  ([[Adaptive Navigation]]). Not yet known: how the battles go with commanders in them, how the two vehicles feel in a
+  person's hands, and how any of it runs on a phone.
 - **The vessel has a crew on watch, sliding doors and a refitted bridge, and costs less Alloy**
   ([[The Vessel's Stations]], [[Ordnance]], [[The Economy]]). Not yet known: how the prices feel over weeks of play, and
   how the crew looks and sounds in a Company of real players.

@@ -88,9 +88,17 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
   length. The Meerkat and Mastiff search nearby samples and take a clear straight approach where the road adds
   at most a tenth. The Panther searches up to nine 3 m legs, with 160 queue removals per search. A state records
   position, heading and direction of travel. Its arcs use the wheelbase and steering lock at 5 m/s with some lock
-  in reserve. Each leg checks the oriented hull every 0.75 m against terrain, solids and other hulls. The driver
-  follows the rear axle along the chosen legs, looking ahead only to the next change of gear. It normally reviews
-  the route twice a second and checks the braking distance every tenth of a second.
+  in reserve. Each leg checks the oriented hull every 0.75 m against terrain, solids and other hulls, once the search
+  comes to it. The driver follows the rear axle along the chosen legs, looking ahead only to the next change of gear.
+  It normally reviews the route twice a second and checks the braking distance every tenth of a second. It takes
+  full lock at 5 m/s, and half lock at 8.5 m/s within 2.5 m of a wall. A leg at full lock costs what its slower pace
+  does, or a crew weaves. A crew whose road leads off behind it turns round where there is room, and backs only a short
+  way. None is left standing:
+  - Hard beside a wall it sets off with the room that it has. On a bank that no hull fits on, any vehicle goes back to
+    the nearest ground that one does.
+  - A gear that it could not leave in is not the first of its next plan.
+  - Where no whole leg fits, it plans legs of 1.5 m, then of 0.75 m, 8 cm from a wall. Held up for 4 seconds, it takes
+    the best of those moves, though none brings it nearer.
   A road keeps one distance for each four samples: measured offline in the room's own WebAssembly, that takes a mission
   2 to 6 MB more of the 128 MB a server shares between its rooms, where one for each sample took up to 20.
 - **Round a vehicle** (`vehicle/round.rs`): the ways above know none. Whoever of the squad or of the Lattice has one

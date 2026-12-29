@@ -53,8 +53,9 @@ parked vehicle from [[Called Vehicles]].
   one. A driver keeps to it with `Road::follow`.
 - **On open ground**, an army crew in [[Conquest]] and a relief crew in [[Operations]] prefer a landing
   with a road their hull fits. The Panther plans forward and reverse arcs from its current heading
-  ([[Adaptive Navigation]]). Its driver brakes for a corner or a change of direction. A fresh obstruction
-  inside stopping distance interrupts the plan. The Meerkat can pivot and the Mastiff can step sideways.
+  ([[Adaptive Navigation]]). Its driver brakes for a change of direction and for a corner, the more the sharper it is,
+  and turns round where the road leads off behind it. A fresh obstruction inside stopping distance interrupts the plan.
+  The Meerkat can pivot and the Mastiff can step sideways.
 - **A pursuit** (`pursuit.rs`) is a fight from the turret of a vehicle someone else drives. The mission's script says
   who joins (`join_chase`), who is called down (`call_down`) and when it ends. `raider.rs` drives and fights those who
   do.
