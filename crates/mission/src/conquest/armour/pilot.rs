@@ -1,7 +1,7 @@
 //! A crew chooses its own post and a firing position, then steers the real vehicle there. `route` knows the way:
 //! here is only how the vehicle is driven along it.
 
-use super::route::{Drives, Route};
+use super::route::{Aim, Drives, Route};
 use super::{Conquest, Crew, Duty, Frame, Mark, Run, Side, Vehicle, apart};
 use crate::land::Land;
 use crate::land::hull::TRACKS;
@@ -13,11 +13,14 @@ use core::f64::consts::PI;
 pub(super) const PARK: Controls = Controls { throttle: 0., steer: 0., brake: true };
 /// A steering decision twice a second at most.
 const EVERY: f64 = 0.5;
+/// The tightest a car turns, metres, and the sharpest bend it is planned for, radians.
+const CIRCLE: f64 = 7.;
+const SHARPEST: f64 = 2.;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Driver {
     pub(super) post: Option<usize>,
-    aim: [f64; 2],
+    aim: Aim,
     support: Option<[f64; 2]>,
     check: f64,
     escape: Controls,
@@ -412,8 +415,8 @@ impl Crew {
         // Remember where forward travel failed, even on a walker that can strafe but cannot steer
         // out with a reversed wheel lock. Let the route search leave the pocket in any direction.
         if driver.pressing >= 4. && driver.pressing - dt < 4. {
-            let step = 4. / max(4., apart(here, driver.aim));
-            let obstruction = core::array::from_fn(|i| here[i] + (driver.aim[i] - here[i]) * step);
+            let step = 4. / max(4., apart(here, driver.aim.at));
+            let obstruction = core::array::from_fn(|i| here[i] + (driver.aim.at[i] - here[i]) * step);
             driver.blocked = Some((obstruction, run.t + 24.));
             driver.check = 0.;
         }
@@ -428,7 +431,11 @@ impl Crew {
             driver.check = 0.;
             return PARK;
         }
-        let [across, ahead] = car.local(driver.aim[0], driver.aim[1]);
+        // A car begins its curve before the bend it is for, or it comes to the mouth of a lane across it.
+        let Aim { at, bend, beyond } = driver.aim;
+        let begins = apart(here, at) - CIRCLE * libm::tan(min(bend, SHARPEST) * 0.5);
+        let [x, z] = if begins < 0. { beyond } else { at };
+        let [across, ahead] = car.local(x, z);
         // A Mastiff's hips follow its independently stabilised gun. A and D are sideways steps,
         // not steering lock. Keep advancing during reload. Blend in a sidestep only
         // on the final approach, where the gun is about to brace again.
@@ -454,7 +461,9 @@ impl Crew {
         let pivot = tank && turn.abs() > 0.85;
         let slow = if tank { 6.6 } else { 11.8 };
         let cruise = slow / (1. + 1.25 * error.abs());
-        let speed = min(cruise, roots::sqrt(7. * left));
+        let round = slow / (1. + 1.25 * bend);
+        let curve = roots::sqrt(round * round + 7. * max(0., begins));
+        let speed = min(min(cruise, curve), roots::sqrt(7. * left));
         let pace = car.motion.speed.abs();
         let turning = pivot && car.motion.yaw_rate.abs() > 0.08;
         driver.stalled = if !turning && pace < 0.45 { driver.stalled + dt } else { 0. };

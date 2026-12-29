@@ -134,15 +134,19 @@ impl Run {
     }
 
     fn knocked(&mut self, car: &Vehicle, knock: Knock) {
+        let vehicle = Some(car.id);
+        let born = self.t;
+        let report =
+            |what, at, way, on, size| crate::events::Event::Ordnance { what, at, way, on, size, born, vehicle };
         let hard = match knock {
             Knock::Broke { id, at, way: [x, z], speed } => {
                 let stuff = self.land.as_ref().map_or("wall", |land| land.field.stuff(id));
                 self.ram_land(id, at, [x, z]);
-                self.happened("ram", at, [x, 0., z], stuff, speed);
+                self.events.push(report("ram", at, [x, 0., z], stuff, speed));
                 speed
             }
             Knock::Struck { at, way: [x, z], speed } => {
-                self.happened("bump", at, [x, 0., z], "steel", speed);
+                self.events.push(report("bump", at, [x, 0., z], "steel", speed));
                 if speed > WRECKS {
                     self.pummel(at, RAM);
                 }
@@ -153,7 +157,7 @@ impl Run {
             Knock::Landed { speed } => {
                 let soft = self.land.as_ref().is_some_and(|land| land.digs(car.x, car.z));
                 let on = if soft { "soil" } else { "paving" };
-                self.happened("landed", [car.x, car.y, car.z], [0., 1., 0.], on, speed);
+                self.events.push(report("landed", [car.x, car.y, car.z], [0., 1., 0.], on, speed));
                 speed * 0.6
             }
         };

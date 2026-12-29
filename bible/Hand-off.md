@@ -29,8 +29,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   the controls are in [[Operations]]. Not yet known: how one plays with four people, its balance, and how it runs on a
   phone.
 - **ChatGPT's later terrain and roads, light and traces, Conquest's battles and the guns' sights are in**
-  ([[Operations]], [[GPU Drawing]], [[Conquest]], [[The War]], [[The Armory and the Honorblade]]). Not yet known: how
-  the battles go with commanders in them, and how any of it runs on a phone.
+  ([[Operations]], [[GPU Drawing]], [[Conquest]], [[The War]], [[The Armory and the Honorblade]]), and so is the weight
+  of its Panther and Meerkat ([[Called Vehicles]]). Not yet known: how the battles go with commanders in them, how the
+  two vehicles feel in a person's hands, and how any of it runs on a phone.
 - **Talk with the owner about Operations**, one question at a time: the jobs, the names, what a mission on a gas giant
   is ([[Operations' Names and Mission Types]]), and a voice for a squadmate's words. Claude's calls stand meanwhile.
 - **Loot, the grid inventory, the workshop, Sol Court's three shops, patrols, vehicle crews and rescues are in**, all on
@@ -78,14 +79,16 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - A ruined cabin's roof and walls still show some half a square metre of faces level with each other, which can flicker.
   Other ruined buildings and walled cities were not looked over ([[GPU Drawing]]).
 - About one in twenty of the trips a vehicle's crew can be sent on still ends short: most of those have no road its hull
-  fits, from where it lands or to where it is sent. A Panther still goes to and fro in the tightest lanes
-  ([[Vehicles]]).
+  fits, from where it lands or to where it is sent. That was counted before a Panther's crew slowed for a bend; it
+  still backs and goes again where it has no room to swing ([[Vehicles]]).
 - Two of the picks in `tools/freesound/cues.json` have lost their pages on Freesound, so that job fails on `main`. The
   game plays its own copies.
 - The owner saw the opening's film not play on the live site, and why is not known. The film now goes on when the
   sound device is lost, which was one way to stop it; whether it was that one is not known ([[The Opening]]).
 - On a link under about 6 Mbit/s the opening leaves no room for the game's art: the wait after the title is long.
 - Vehicles thrown at one place within a second, up to four, can rarely overlap.
+- A city block's pavement is drawn some 16 cm above the ground the rules keep (`pavement` in `cityStreets.ts`), so
+  boots and wheels sink into it, and the dark under a called vehicle does not show there.
 - A bin at the back of a city's building stops nobody and no shot: `cityBacks.ts` draws it and `cityCover.ts` has none.
 - A city block takes about twice as long to build as one comes near than before its rooms were cut open
   (`carving.ts`), up to 50 ms on a busy machine. Whether a phone stutters there is not known.
@@ -134,9 +137,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The signing secrets: until then the installers are unsigned, and Windows and the Mac warn ([[The Desktop App]]).
 - Building the server's layout again from the bot's panel, which makes the faction roles, turns on them and the patch
   notes, and puts the new words into the posts already there.
-- Whether [[Conquest]]'s front should be as steady as it is. The two sides' soldiers now trade fire within 52 m and
-  shells reach the second line, as its note says they do, so posts change hands about half as often as before that and
-  a battle that nobody leads ends some 10% sooner.
+- Whether [[Conquest]]'s front should be as steady as it is. The two sides' soldiers now trade fire within 52 m, as its
+  note says they do, so posts change hands about half as often as before that and a battle that nobody leads ends some
+  10% sooner. Shells reach the second line now too, which hardly changes either.
 - How it should play: whether a Starfarer gets stamina back while riding in a vehicle; whether friendly strikes hurt an
   empty called vehicle; and whether the aiming strip of a commander's own strike stays on screen while they ride.
 - The field HUD's numbers: DM Mono, as [[Stargrim UI Consistency Law]] has readings and as the map, the pickups and

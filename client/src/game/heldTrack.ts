@@ -10,7 +10,7 @@ import type { VehicleState } from '../rules/vehicles.ts';
 import { battleBeds } from './battleBeds.ts';
 import { airOf, type AirRun } from './airTrack.ts';
 import { type JobRun, machines } from './jobTrack.ts';
-import { gearBeds } from './motorTrack.ts';
+import { gearBeds, motorLoad } from './motorTrack.ts';
 import { strikeBeds } from './strikeTrack.ts';
 
 type Run = Pick<MissionState, 't' | 'step' | 'age' | 'dead' | 'paused' | 'p' | 'vehicles' | 'pursuit' | 'tool'> &
@@ -41,18 +41,26 @@ export function motorOf(car: VehicleState, ear: Ear, own: boolean, was?: Vehicle
     pace = Math.min(1.2, Math.abs(car.speed) / 20);
   if (car.frame === 'mastiff') return gearBeds(car, was, dt, near, pan);
   const [idle, flat, ground] = MOTORS[car.frame];
+  // Only the free drive has a loaded suspension. Keep the film and the scripted chase on their own mix.
+  const { roam } = car;
+  const pulling = motorLoad(car);
+  const rolling = Math.min(1, pace * 1.2 + 0.5 * car.skid);
+  const contact = roam?.contact ?? 1;
+  const road = roam ? (0.78 + 0.29 * Math.min(1, roam.rough) + 0.12 * car.braking) * contact : 1;
   return [
     {
       id: 'motor' + car.id,
       voice: 'drive.motor',
-      gain: near * (0.6 + 0.4 * Math.abs(car.throttle)),
+      gain: near * (roam ? 0.54 + 0.64 * pulling : 0.6 + 0.4 * pulling),
+      // Open the intake as drive is taken up, without waiting for the wheels to pick up speed.
+      ...(roam && { cut: (710 + 2700 * pulling + 880 * car.rpm) * (0.46 + 0.54 * near) }),
       pan,
-      rate: idle + (flat - idle) * car.rpm,
+      rate: (idle + (flat - idle) * car.rpm) * (roam ? 0.92 + 0.05 * (1 - pulling) : 1),
     },
     {
       id: 'ground' + car.id,
       voice: 'drive.ground',
-      gain: near * Math.min(1, pace * 1.2 + 0.5 * car.skid),
+      gain: near * rolling * road,
       pan,
       rate: ground * (0.55 + 0.45 * pace),
     },

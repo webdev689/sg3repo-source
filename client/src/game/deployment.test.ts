@@ -192,7 +192,8 @@ test('the soldier of the file lands as deployed, and a player with none lands ar
 });
 
 test('a soldier who falls can go again on whole ground, and leaving ends it', () => {
-  const { mission, first } = landed();
+  const mission = flight('?operation=hold&seed=12'),
+    first = mission.land(OPTIONS);
   const full = first.run.hold!.core.full;
   assert.equal(first.run.hold!.core.hp, full);
   const { run, events } = until(mission, {}, (step) => !!step.run.hold!.outcome);
