@@ -7,6 +7,8 @@ import type { ScoreCommand } from '../platform/messages.ts';
 type Command = Extract<ScoreCommand, { kind: 'blurb' | 'blurbMove' }>;
 interface Resident {
   readonly person: Person;
+  /** Keep the turn alive across a pause or closed door, even if its voice has to stop. */
+  readonly muffled?: boolean;
   readonly pose: { x: number; z: number; action: string };
 }
 interface Voice {
@@ -18,7 +20,8 @@ interface Voice {
 
 export class CourtSpeech {
   private readonly send: (command: Command) => void;
-  private readonly heard = new Set<Person>();
+  // A departing recruit can disappear between two frames of another person's turn.
+  private heard = new WeakSet<Person>();
   private current: Voice | null = null;
   private direct = false;
   private end = 0;
@@ -31,6 +34,11 @@ export class CourtSpeech {
 
   private silence(): void {
     if (this.current) this.send({ kind: 'blurb', line: null, offset: 0 });
+    this.displaced();
+  }
+
+  /** A new foreground voice already replaced this one. Don't send a stop to its channel. */
+  displaced(): void {
     this.current = null;
     this.direct = false;
   }
@@ -38,7 +46,7 @@ export class CourtSpeech {
   /** A transfer, disconnect or fresh visit ends both the line and the local turn history. */
   stop(): void {
     this.silence();
-    this.heard.clear();
+    this.heard = new WeakSet();
     this.quietUntil = 0;
   }
 
@@ -78,7 +86,7 @@ export class CourtSpeech {
     let best: Voice | undefined;
     let nearest = 10;
     let following = false;
-    for (const { person, pose } of people) {
+    for (const { person, pose, muffled } of people) {
       // The court records talk poses without the original pair cues. Use this resident's
       // authored greeting for the rhythm of each nearby turn.
       const line = person.lines[0];
@@ -86,6 +94,7 @@ export class CourtSpeech {
         this.heard.delete(person);
         continue;
       }
+      if (muffled) continue;
       const x = pose.x - player.x,
         z = pose.z - player.z;
       const distance = Math.hypot(x, z);

@@ -10,9 +10,10 @@ use crate::support::STRIKE;
 /// The modules, in the order of their digits in a file: the bays, the drives and the bridge.
 pub const MODULES: usize = 3;
 /// The Alloy each level of a module costs, bought in order.
-pub const LEVEL_ALLOY: [u64; 3] = [60, 150, 300];
-/// The Alloy a piece of ordnance costs to unlock, then each rank above its first.
-pub const RANK_ALLOY: [u64; 4] = [40, 30, 50, 80];
+pub const LEVEL_ALLOY: [u64; 3] = [20, 60, 150];
+/// Alloy for ranks 2, 3 and 4. The rank 1 unlock belongs to the piece itself.
+pub const RANK_ALLOY: [u64; 3] = [30, 50, 80];
+pub const MAX_RANK: u32 = RANK_ALLOY.len() as u32 + 1;
 
 /// A piece of ordnance the vessel can send down.
 #[derive(Debug)]
@@ -25,29 +26,31 @@ pub struct Ordnance {
     pub issued: u32,
     /// The highest rank on sale. The intro's own strike, which no vessel has, has none.
     pub top: u32,
+    /// Alloy to unlock rank 1. Zero for issued gear and the intro's strike, which cannot be bought.
+    pub unlock: u64,
 }
 
 /// Every piece of ordnance the rules know, in the order of the wrist's slots and then of `ordnance.rs`'s numbers.
 pub const ORDNANCE: [Ordnance; 19] = [
-    Ordnance { id: "gatling", module: 0, issued: 1, top: 4 },
-    Ordnance { id: "supply", module: 1, issued: 1, top: 4 },
-    Ordnance { id: "strike", module: 2, issued: 0, top: 0 },
-    Ordnance { id: "boost", module: 0, issued: 1, top: 4 },
-    Ordnance { id: "artillery", module: 2, issued: 1, top: 4 },
-    Ordnance { id: "strafe", module: 2, issued: 0, top: 4 },
-    Ordnance { id: "beam", module: 2, issued: 0, top: 4 },
-    Ordnance { id: "barrage", module: 2, issued: 0, top: 4 },
-    Ordnance { id: "walking", module: 2, issued: 0, top: 4 },
-    Ordnance { id: "railcannon", module: 2, issued: 0, top: 4 },
-    Ordnance { id: "flamethrower", module: 0, issued: 0, top: 4 },
-    Ordnance { id: "lobber", module: 0, issued: 0, top: 4 },
-    Ordnance { id: "pack", module: 0, issued: 0, top: 4 },
-    Ordnance { id: "panther", module: 0, issued: 0, top: 4 },
-    Ordnance { id: "meerkatAuto", module: 0, issued: 0, top: 4 },
-    Ordnance { id: "meerkatCannon", module: 0, issued: 0, top: 4 },
-    Ordnance { id: "meerkatLauncher", module: 0, issued: 0, top: 4 },
-    Ordnance { id: "pantherSupply", module: 0, issued: 0, top: 4 },
-    Ordnance { id: "mastiff", module: 0, issued: 0, top: 4 },
+    Ordnance { id: "gatling", module: 0, issued: 1, top: 4, unlock: 0 },
+    Ordnance { id: "supply", module: 1, issued: 1, top: 4, unlock: 0 },
+    Ordnance { id: "strike", module: 2, issued: 0, top: 0, unlock: 0 },
+    Ordnance { id: "boost", module: 0, issued: 1, top: 4, unlock: 0 },
+    Ordnance { id: "artillery", module: 2, issued: 1, top: 4, unlock: 0 },
+    Ordnance { id: "strafe", module: 2, issued: 0, top: 4, unlock: 20 },
+    Ordnance { id: "beam", module: 2, issued: 0, top: 4, unlock: 30 },
+    Ordnance { id: "barrage", module: 2, issued: 0, top: 4, unlock: 25 },
+    Ordnance { id: "walking", module: 2, issued: 0, top: 4, unlock: 30 },
+    Ordnance { id: "railcannon", module: 2, issued: 0, top: 4, unlock: 30 },
+    Ordnance { id: "flamethrower", module: 0, issued: 0, top: 4, unlock: 15 },
+    Ordnance { id: "lobber", module: 0, issued: 0, top: 4, unlock: 20 },
+    Ordnance { id: "pack", module: 0, issued: 0, top: 4, unlock: 10 },
+    Ordnance { id: "panther", module: 0, issued: 0, top: 4, unlock: 20 },
+    Ordnance { id: "meerkatAuto", module: 0, issued: 0, top: 4, unlock: 25 },
+    Ordnance { id: "meerkatCannon", module: 0, issued: 0, top: 4, unlock: 25 },
+    Ordnance { id: "meerkatLauncher", module: 0, issued: 0, top: 4, unlock: 25 },
+    Ordnance { id: "pantherSupply", module: 0, issued: 0, top: 4, unlock: 15 },
+    Ordnance { id: "mastiff", module: 0, issued: 0, top: 4, unlock: 25 },
 ];
 /// The seconds between two calls of the supplies on a mission, by rank from the first. What the other pieces' ranks
 /// give is in `ordnance/ranks.rs`.
@@ -57,7 +60,13 @@ impl Ordnance {
     /// The Alloy its rank after `rank` costs with its module at `level`, if it is on sale there.
     #[must_use]
     pub fn price(&self, rank: u32, level: u32) -> Option<u64> {
-        (rank < self.top && rank <= level).then(|| RANK_ALLOY[rank as usize])
+        if rank < self.issued || rank >= self.top || rank > level {
+            return None;
+        }
+        if rank == 0 {
+            return Some(self.unlock);
+        }
+        RANK_ALLOY.get(rank as usize - 1).copied()
     }
 }
 
@@ -141,9 +150,7 @@ impl Refit {
 
 /// The rank of a piece that a file says was bought.
 pub(crate) fn bought(file: &Value, id: &str) -> Option<u32> {
-    file.get("ordnance")
-        .and_then(|ranks| ranks.get(id))
-        .and_then(|kept| crate::events::whole(Some(kept), RANK_ALLOY.len() as u32))
+    file.get("ordnance").and_then(|ranks| ranks.get(id)).and_then(|kept| crate::events::whole(Some(kept), MAX_RANK))
 }
 
 impl Run {
@@ -216,10 +223,23 @@ mod tests {
 
     #[test]
     fn ordnance_to_be_unlocked_needs_no_module_and_each_rank_after_needs_the_next_level() {
-        let locked = Ordnance { id: "panther", module: 0, issued: 0, top: 4 };
-        assert_eq!([0, 1, 2, 3].map(|rank| locked.price(rank, 0)), [Some(40), None, None, None]);
-        assert_eq!([0, 1, 2, 3].map(|rank| locked.price(rank, 2)), [Some(40), Some(30), Some(50), None]);
+        let locked = &ORDNANCE[13];
+        assert_eq!(locked.id, "panther");
+        assert_eq!([0, 1, 2, 3].map(|rank| locked.price(rank, 0)), [Some(20), None, None, None]);
+        assert_eq!([0, 1, 2, 3].map(|rank| locked.price(rank, 2)), [Some(20), Some(30), Some(50), None]);
         assert_eq!([3, 4].map(|rank| locked.price(rank, 3)), [Some(80), None]);
+    }
+
+    #[test]
+    fn only_unissued_pieces_for_sale_charge_for_the_first_rank() {
+        let mut total = 0;
+        for piece in ORDNANCE {
+            let sold = piece.issued == 0 && piece.top > 0;
+            assert_eq!(piece.price(0, 0), sold.then_some(piece.unlock), "{}", piece.id);
+            assert_eq!(piece.unlock > 0, sold, "{}", piece.id);
+            total += piece.unlock;
+        }
+        assert_eq!(total, 315);
     }
 
     #[test]

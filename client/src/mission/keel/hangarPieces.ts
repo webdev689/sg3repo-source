@@ -2,6 +2,7 @@
 // starboard lift, and a rack of stores on each side wall. The lifts stand at y −4.1 and z 27.8, and the gate at z 31.4.
 import type { Piece } from './hullPieces.ts';
 import type { Kit, Point } from './kit.ts';
+import { watchPieces } from './watchPieces.ts';
 
 /** A jointed arm that hangs from the crane over the lift, folded clear of the tallest vehicle, its grab open. */
 function loadingArm(kit: Kit): void {
@@ -296,4 +297,29 @@ function chest(kit: Kit, [x, y, z]: Point, long: number, skin: string): void {
 export const hangarPieces: readonly Piece[] = [
   { name: 'Loading arm', slot: 'bays', tier: 2, draw: loadingArm },
   { name: 'Stores racks', slot: 'bays', tier: 3, draw: stores },
+];
+
+/** Each lift's number follows its deck stencil, visible from the passage
+ *  even with both berths empty. Hang the lamps high, above the crane. */
+function liftSigns(kit: Kit) {
+  for (const [x, number] of [
+    [2.97, '01'],
+    [-2.97, '02'],
+  ] as const) {
+    for (const end of [-1, 1]) {
+      kit.beam([x + end * 0.52, 4.23, 20.57], [x + end * 0.69, 5.19, 20.65], 0.082, 'rib');
+      kit.beam([x + end * 0.76, 3.84, 20.58], [x + end * 0.76, 4.41, 20.58], 0.125, 'amber');
+    }
+    kit.block([x, 4.12, 20.6], [1.51, 0.71, 0.22], 'plate', 0.065);
+    kit.block([x, 4.14, 20.478], [1.25, 0.52, 0.06], 'black', 0);
+    kit.inlay([x, 4.14, 20.438], [-0.625, 0, 0], [0, -0.396, 0], 'label_' + number + '_ivory');
+    for (const end of [-1, 1]) kit.inlay([x + end * 0.51, 4.14, 20.438], [-0.055, 0, 0], [0, -0.279, 0], 'litAmber');
+    kit.lamp([x, 3.764, 20.57], [1.26, 0.033, 0.163], 'litWhite');
+  }
+}
+
+export const deckPieces: readonly Piece[] = [
+  { name: 'Lift signs', zone: 'operations', slot: 'fixed', tier: 0, draw: liftSigns },
+  ...hangarPieces,
+  ...watchPieces,
 ];

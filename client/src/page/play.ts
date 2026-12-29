@@ -14,6 +14,7 @@ import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
 import { briefingScreen } from './briefingScreen.ts';
 import { envoyScreen } from './envoyScreen.ts';
 import { ChatPanel } from './chatPanel.ts';
+import { WatchReader } from './watchReader.ts';
 import { Menus } from './menu.ts';
 import { outcomeFront } from './menuOutcome.ts';
 import type { Notice } from './notice.ts';
@@ -50,6 +51,7 @@ export function play(
     (cue) => sound.panel(cue),
     ({ commander: alias, localCrew }) => menus.crewBook({ alias, localCrew }),
   );
+  const watch = new WatchReader((answer) => host.post(answer));
   const host: PageHost = new PageHost({
     game,
     canvas: canvas.transferControlToOffscreen(),
@@ -69,14 +71,20 @@ export function play(
     lock,
     commanderKept: (slot) => commanderStorage(() => localStorage, slot)(),
     stopChat: () => chat.stop(),
+    stopWatch: () => watch.close(),
     menus: {
       heard: (said) => {
         if (said.kind === 'chatState' || said.kind === 'chatAnswer') return chat.heard(said);
+        if (said.kind === 'readWatch') {
+          const { commander, localCrew, slot } = said;
+          return watch.read(said, commander ? menus.crewBook({ alias: commander, localCrew }, slot) : null);
+        }
         if (said.kind === 'enlist') {
           const result = syncCrew(
             commanderStorage(() => localStorage, said.slot),
             said.owner,
           );
+          watch.refresh();
           if (result.error) menus.heard({ kind: 'announce', text: result.error });
           return;
         }
@@ -87,7 +95,10 @@ export function play(
           evidenceLost = lost;
           return;
         }
-        if (said.kind === 'envoy') return envoy.show(said.data);
+        if (said.kind === 'envoy') {
+          if (!said.data) watch.refresh();
+          return envoy.show(said.data);
+        }
         if (said.kind === 'briefing') return briefing.show(said.said);
         if (said.kind === 'news') return void (outcomeFront(menus.panel, said) || notice.news(said.text));
         const was = menus.route;
@@ -151,7 +162,10 @@ export function play(
   game.addEventListener('messageerror', () => host.faulted('a message from the game could not be read'));
   hearPageFaults(window, host);
   hearInput(canvas, host.input, lock, (event) => sound.heard(event));
-  const shown = () => host.shown(document.hidden);
+  const shown = () => {
+    if (!document.hidden) watch.refresh();
+    host.shown(document.hidden);
+  };
   document.addEventListener('visibilitychange', shown);
   // A browser may hide the page on leaving it without a visibility change; one shown from its cache comes back.
   addEventListener('pagehide', () => {

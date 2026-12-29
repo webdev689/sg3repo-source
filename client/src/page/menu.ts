@@ -39,7 +39,7 @@ import { PLAYING, completeCard, defeatCard, freshPrefs } from './menuText.ts';
 /** What the page hears itself is not the menus'. */
 type Heard = Exclude<
   MenuSaid,
-  { kind: 'envoy' | 'briefing' | 'enlist' | 'news' | 'evidence' | 'chatAnswer' | 'chatState' }
+  { kind: 'envoy' | 'briefing' | 'readWatch' | 'enlist' | 'news' | 'evidence' | 'chatAnswer' | 'chatState' }
 >;
 
 export class Menus implements Panel {
@@ -251,8 +251,8 @@ export class Menus implements Panel {
   }
 
   /** The crew of the commander played, wherever it is kept. */
-  crewBook(who: CrewReader): CrewBook {
-    return this.crews.book(who, this.slot, () => this.commanderKept());
+  crewBook(who: CrewReader, slot = this.slot): CrewBook {
+    return this.crews.book(who, slot, commanderStorage(this.storage, slot));
   }
 
   pauseSelect(index: number, focus = true): void {

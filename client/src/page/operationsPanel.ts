@@ -56,7 +56,7 @@ const moduleOf = (piece: Ordnance): number => ordnanceKinds.find(({ id }) => id 
 export function ordnanceOffer({ modules: fitted, ordnance: bought, bank }: OperationsMenu, piece: Ordnance): Offer {
   const rank = rankOf(piece, bought);
   if (rank === piece.ranks.length) return { price: null, ready: false, word: 'Highest rank', said: '' };
-  const price = RANK_ALLOY[rank]!;
+  const price = rank ? RANK_ALLOY[rank - 1]! : piece.unlock;
   const module = moduleOf(piece);
   if (levelsOf(fitted)[module]! >= rank) return priced(price, bank.alloy, rank ? 'Hold to upgrade' : 'Hold to unlock');
   const needs = levelName(module, rank);
@@ -104,7 +104,7 @@ export function ordnanceList(menu: OperationsMenu, picked: Picked): string {
         const mark = rank ? 'done' : 'open';
         const place = menu.brought.indexOf(piece.id) + 1;
         const has = place ? `Brought, ${place}` : `Rank ${rank}`;
-        const note = rank ? has : `${RANK_ALLOY[0]} Alloy`;
+        const note = rank ? has : `${piece.unlock} Alloy`;
         const data = `id="op-${piece.id}" data-ordnance="${piece.id}"`;
         return row(data, piece.name, note, mark, picked.ordnance === piece.id, ordnanceBadge(piece.id));
       });

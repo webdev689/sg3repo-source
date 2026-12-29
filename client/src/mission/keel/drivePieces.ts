@@ -205,3 +205,29 @@ export function coilRing(kit: Kit): void {
 }
 
 const plusX = ([x, y, z]: Point, more: number): Point => [x + more, y, z];
+
+/** A stepped heat sink over each of the ship's two engines. The exposed
+ *  copper manifold joins the two feet of the radiator under the slats. */
+export function radiator(kit: Kit): void {
+  kit.both((side) => {
+    kit.loft(
+      [
+        ring('x', 5.04, [1.46, 1.07], [0.26, 0.56], 0.085),
+        ring('x', 5.59, [1.83, 1.07], [0.51, 0.74], 0.11),
+        ring('x', 7.19, [1.83, 1.07], [0.46, 0.69], 0.11),
+        ring('x', 7.55, [1.6, 1.07], [0.26, 0.5], 0.09),
+      ],
+      (n, k) => (k === 7 ? 'vent' : n === 0 ? 'paint' : k % 2 ? 'engine' : 'plateEdge'),
+    );
+    kit.beam([5.45, 1.86, 1.43], [7.24, 1.86, 1.4], 0.085, 'copper');
+    for (const [n, h] of [0.18, 0.33, 0.4, 0.41, 0.36, 0.27].entries()) {
+      const x = 5.62 + n * 0.27;
+      kit.loft(
+        [ring('y', 2.04, [x, 1.07], [0.125, 0.53], 0.036), ring('y', 2.04 + h, [x + 0.13, 1.11], [0.058, 0.41], 0.024)],
+        n === 0 || n === 5 ? 'paint' : 'vent',
+        { ends: 'brass' },
+      );
+    }
+    kit.lamp([7.29, 1.879, 1.408], [0.14, 0.075, 0.096], side > 0 ? 'litBeacon' : 'litPilot');
+  });
+}

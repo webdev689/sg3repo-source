@@ -10,7 +10,7 @@ const poses: Readonly<Record<ShipPart, Pose>> = {
   ship: [-16, 6.8, 21, -0.1, 0.4, 0, 40, 25],
   bays: [-10, -3.4, 15.5, -1.4, -0.9, 0, 46, 24],
   drives: [18, 5.2, 12.5, 4.8, 0.5, 0, 38, 24],
-  bridge: [-12, 8.4, 10.5, 0.6, 2.7, 0, 34, 26],
+  bridge: [-6.42, 5.12, 8.83, 0.16, 2.46, 0, 39.5, 23.5],
 };
 /** How fast it moves to the next part, and how far and how slowly it drifts round what it looks at. */
 const EASE = 4.5;
