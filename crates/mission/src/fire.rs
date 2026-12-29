@@ -178,7 +178,11 @@ impl Run {
             }
             let rounds = self.rounds(gun).unwrap_or(0);
             if rounds == 0 {
-                self.command(Command::Reload);
+                if gun == Gun::Gatling && self.brings() {
+                    self.empty_trigger(gun);
+                } else {
+                    self.command(Command::Reload);
+                }
                 return;
             }
             self.load(gun, rounds - 1);

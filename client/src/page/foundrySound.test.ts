@@ -23,7 +23,8 @@ const film = {
 const shot = () =>
   ({ kind: 'foundryShot', id: 7, at: performance.timeOrigin + performance.now() + 1, voice: 'fireClaret0' }) as const;
 
-test('only a selected, unpaused, audible weapon clip can request a fresh report', async () => {
+test('only a selected, unpaused, audible weapon clip can request a fresh report', async (context) => {
+  context.mock.method(performance, 'now', () => 0);
   const { host, voices } = range();
   host.run([shot()]);
   for (const blocked of [
@@ -52,7 +53,8 @@ test('only a selected, unpaused, audible weapon clip can request a fresh report'
   assert.ok(voices.every((voice) => voice.stopTime === 0));
 });
 
-test('a cold report resolving during a burst never stacks delayed attacks', async () => {
+test('a cold report resolving during a burst never stacks delayed attacks', async (context) => {
+  context.mock.method(performance, 'now', () => 0);
   let finish!: () => void;
   const promise = new Promise<void>((resolve) => (finish = resolve));
   const { host, voices } = range(promise);
@@ -64,7 +66,25 @@ test('a cold report resolving during a burst never stacks delayed attacks', asyn
   assert.equal(voices.length, 1);
 });
 
-test('closing a film cancels its pending decode and leaves the field gun alone', async () => {
+test('a report decoded over 120 ms late stays silent and the next shot still plays', async (context) => {
+  let now = 0;
+  context.mock.method(performance, 'now', () => now);
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => (finish = resolve));
+  const { host, voices } = range(pending);
+  host.reports.select(film);
+  host.run([shot()]);
+  now = 122;
+  finish();
+  await settle();
+  assert.equal(voices.length, 0);
+  host.run([shot()]);
+  await settle();
+  assert.equal(voices.length, 1);
+});
+
+test('closing a film cancels its pending decode and leaves the field gun alone', async (context) => {
+  context.mock.method(performance, 'now', () => 0);
   let finish!: () => void;
   const promise = new Promise<void>((resolve) => (finish = resolve));
   const { host, score, voices } = range(promise);
@@ -85,7 +105,8 @@ test('closing a film cancels its pending decode and leaves the field gun alone',
   );
 });
 
-test('muting, hiding, pausing, an alert or shutdown immediately stops the shot', async () => {
+test('muting, hiding, pausing, an alert or shutdown immediately stops the shot', async (context) => {
+  context.mock.method(performance, 'now', () => 0);
   for (const stop of [
     (host: SoundHost) => host.run([{ kind: 'volume', level: 0 }]),
     (host: SoundHost) => host.run([{ kind: 'volume', level: 1, effects: 0 }]),

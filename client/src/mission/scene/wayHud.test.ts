@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN } from './screen.ts';
-import { pin, stop } from './wayHud.ts';
+import { outside, pin, stop, wayHint } from './wayHud.ts';
 
 test('a mission marker leads around the bank, turns on the bridge and counts the whole walk', () => {
   const run = { p: { x: 0, z: 0 } },
@@ -39,4 +39,17 @@ test('a mission marker leads around the bank, turns on the bridge and counts the
   const direct = pin(run, exit, true);
   assert.equal(direct.bearing, Math.atan2(-6, 10));
   assert.equal(direct.distance, 12);
+});
+
+test('the pad warning follows each soldier’s boarding clearance, including above the ring', () => {
+  const exit = { x: 0, z: 0, radius: 8, clock: 4, span: 15, phase: 'closing' } as const;
+  const ground = { p: { x: 8, z: 0, inRing: true } };
+  const overhead = { p: { x: 0, z: 0, inRing: false } };
+  assert.equal(outside(ground, exit), false);
+  assert.equal(outside(overhead, exit), true);
+  assert.deepEqual(wayHint(overhead, exit), ['Get inside the ring']);
+  assert.equal(wayHint(ground, exit), undefined);
+  // Recordings from before the rules sent clearance still count the edge of the ring.
+  assert.equal(outside({ p: { x: 8, z: 0 } }, exit), false);
+  assert.equal(outside({ p: { x: 8.01, z: 0 } }, exit), true);
 });

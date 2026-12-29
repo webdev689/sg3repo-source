@@ -279,7 +279,7 @@ pub enum Act {
         origin: u32,
         path: u32,
     },
-    /// Confirm the commander's history and foundry together, or bind an older unpledged file in orbit.
+    /// Bind a Foundry once. The echoed origin and path never replace the commander's confirmed history.
     Pledge {
         origin: u32,
         path: u32,

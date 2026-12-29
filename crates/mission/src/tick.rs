@@ -153,7 +153,7 @@ impl Run {
         self.advance_blade(held);
         self.advance_patch();
         // A press while the gun still comes up out of a sprint waits for it.
-        let fire = held.fire || core::mem::take(&mut self.service.owed);
+        let fire = core::mem::take(&mut self.service.owed) || held.fire;
         if !self.blade.active() && !self.handling() && (fire || self.armory_due()) && !self.player.motion.climbing() {
             if self.t + 1e-6 < self.service.up {
                 self.service.owed = fire;
@@ -276,9 +276,9 @@ impl Run {
             WALK
         };
         let pace = top / max(1.0, mag);
-        let (pace, drift) = match self.operation.as_deref() {
+        let (pace, [drift_x, drift_z]) = match self.operation.as_deref() {
             Some(crate::operation::Operation::Expedition(job)) if ground => job.deck_footing(self, pace * roots),
-            _ => (pace, 0.),
+            _ => (pace, [0.; 2]),
         };
         let grip = match me.motion.kind {
             Travel::Ground => 15.0,
@@ -288,8 +288,8 @@ impl Run {
         };
         let accel = 1.0 - libm::exp(-dt * grip);
         let me = &mut self.player;
-        me.vx = mix(me.vx, east * pace + drift, accel);
-        me.vz = mix(me.vz, south * pace, accel);
+        me.vx = mix(me.vx, east * pace + drift_x, accel);
+        me.vz = mix(me.vz, south * pace + drift_z, accel);
         (me.vx, me.vz) = me.motion.boost_velocity(me.vx, me.vz, accel);
         let x = me.x + me.vx * dt;
         let z = me.z + me.vz * dt;

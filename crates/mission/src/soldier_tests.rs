@@ -250,6 +250,19 @@ fn a_gun_carried_through_a_sprint_comes_up_before_it_fires() {
 }
 
 #[test]
+fn a_held_trigger_uses_up_the_shot_waiting_for_the_end_of_a_sprint() {
+    let mut run = field(Soldier::default());
+    ticks(&mut run, &SPRINT, 30);
+    assert!(run.sprint);
+    // The carbine fires on tick 13 and would fire again on tick 18 if still held.
+    ticks(&mut run, &Held { fire: true, ..SPRINT }, 17);
+    assert_eq!(run.rounds(Gun::Dorset), Some(35));
+    ticks(&mut run, &SPRINT, 1);
+    assert_eq!(run.rounds(Gun::Dorset), Some(35), "a release fired a second shot");
+    assert!(run.sprint);
+}
+
+#[test]
 fn a_reload_and_a_change_of_weapon_take_as_long_as_the_hands_do() {
     let spent = |soldier: Soldier, act: fn(&mut Run)| {
         let mut run = field(soldier);

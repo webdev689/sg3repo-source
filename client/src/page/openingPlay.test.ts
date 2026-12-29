@@ -92,6 +92,7 @@ function opened(test: TestContext, load: () => Promise<ArrayBuffer>, arrives = (
     painted.push(video.currentTime);
   };
   const picture = { paint, close() {} };
+  const adopted: unknown[] = [];
   const player = new Opening(
     page as unknown as Document,
     shell as unknown as HTMLElement,
@@ -100,7 +101,7 @@ function opened(test: TestContext, load: () => Promise<ArrayBuffer>, arrives = (
       ended.push(begun);
       muted.push(quiet);
     },
-    { adopt: () => undefined } as unknown as SoundHost,
+    { adopt: (audio: unknown) => adopted.push(audio) } as unknown as SoundHost,
     load,
   );
   const begin = async () => {
@@ -112,7 +113,7 @@ function opened(test: TestContext, load: () => Promise<ArrayBuffer>, arrives = (
     await settle();
   };
   const plays = () => painted.length > 0 && part('entry')['hidden'] === true && !part('front')['paused'];
-  return { player, page, part, begin, wait, plays, ended, muted };
+  return { player, page, part, begin, wait, plays, ended, muted, adopted };
 }
 
 const kept = { AudioContext: globalThis.AudioContext, requestAnimationFrame: globalThis.requestAnimationFrame };
@@ -195,6 +196,71 @@ test('a film refused because the player looked at another tab as it loaded plays
   assert.deepEqual(ended, [], 'the game does not start without its film');
   page.hidden = false;
   await (player as unknown as { show(): Promise<void> }).show();
+  assert.ok(plays());
+});
+
+test('losing the audio clock with the film visible cannot strand the player before the title', async (context) => {
+  let now = 40_000;
+  context.mock.method(performance, 'now', () => now);
+  const { player, begin, part, ended, wait } = opened(context, score);
+  const film = player as unknown as { advance(): void; audio: Audio };
+  await begin();
+  film.audio.currentTime += 8;
+  film.audio.state = 'interrupted';
+  film.advance();
+  now += 30_000;
+  film.advance();
+  assert.equal(part('front')['currentTime'], 38);
+  film.audio.state = 'running';
+  film.advance();
+  assert.deepEqual(Audio.voices, [{ offset: 0 }, { offset: 38 }]);
+  film.audio.currentTime += 32;
+  film.audio.state = 'suspended';
+  film.advance();
+  assert.equal(part('skip')['hidden'], true);
+  now += 5000;
+  film.advance();
+  assert.equal(part('start')['hidden'], false);
+  (part('start')['onclick'] as () => void)();
+  await wait(1000);
+  assert.deepEqual(ended, [true]);
+});
+
+test('a rejected audio resume cannot keep the film behind the Resume prompt', async (context) => {
+  const { player, page, begin, plays, part, adopted } = opened(context, score);
+  const film = player as unknown as { hide(): void; show(): Promise<void>; audio: Audio };
+  await begin();
+  page.hidden = true;
+  film.hide();
+  film.audio.state = 'closed';
+  film.audio.resume = () => Promise.reject(new Error('The audio device was lost'));
+  page.hidden = false;
+  await film.show();
+  assert.ok(plays());
+  assert.equal(Audio.voices.length, 1);
+  Object.assign(player, { phase: 'title' });
+  (part('start')['onclick'] as () => void)();
+  assert.deepEqual(adopted, [], 'let the game open a working context on its next gesture');
+});
+
+test('a successful foreground retry dismisses the old video Resume prompt', async (context) => {
+  const { player, page, part, begin, plays } = opened(context, score);
+  const film = player as unknown as { hide(): void; show(): Promise<void> };
+  await begin();
+  const video = part('front') as { play: () => Promise<void> };
+  const { play } = video;
+  page.hidden = true;
+  film.hide();
+  page.hidden = false;
+  video.play = () => Promise.reject(new Error('another gesture required'));
+  await film.show();
+  assert.equal(part('entry')['hidden'], false);
+  assert.equal(part('label')['textContent'], 'Resume');
+  page.hidden = true;
+  film.hide();
+  page.hidden = false;
+  video.play = play;
+  await film.show();
   assert.ok(plays());
 });
 

@@ -76,8 +76,9 @@ export function storeFind(
 }
 
 /** Lets the plainest spares go while there are too many, free issue before a find that is no better. One that somebody
- *  carries, packs or locks, that is on loan, or that was bought, as its receipt says, is no spare. */
-export function makeRoom(crew: Roster, pending: readonly Sortie[]) {
+ *  carries, took down in a pack, locks, borrows or bought is no spare. Today's finds still ride in their
+ *  carriers' packs, but must compete for the remaining slots just like a find placed in storage. */
+export function makeRoom(crew: Roster, pending: readonly Sortie[], finds: ReadonlySet<string> = new Set()) {
   const over = armorySize(crew) - GUNS_MOST;
   if (over <= 0) return [];
   const kept = new Set([
@@ -96,7 +97,7 @@ export function makeRoom(crew: Roster, pending: readonly Sortie[]) {
         !kept.has(gun.id) &&
         !gun['purchased'] &&
         !gun.locked &&
-        (gun.stowed?.where ?? vessel) === vessel &&
+        ((gun.stowed?.where ?? vessel) === vessel || finds.has(gun.id)) &&
         gun['level'] === 1 &&
         !gun['xp'] &&
         !Object.values(gun['upgrades'] ?? {}).some(Boolean) &&
