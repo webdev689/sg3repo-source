@@ -36,6 +36,16 @@ session's start reads them from GitHub, and each one's detail stays in it.
   in it, how the two vehicles feel in a person's hands, and how any of it runs on a phone.
 - **Dirt roads have ruts, stones and standing water that the sun lights**, by each planet's climate ([[Operations]]).
   Not yet known: how they run on a phone, where each reads its paint twice.
+- **The commander is seen from behind on the vessel and in Sol Court**, with V, R3 or VIEW to change
+  ([[The Soldier's Body and Moves]]), **and First Watch leads on from Sol Court to the first look at a planet**
+  ([[Sol Court Market Walk]]). Not yet known: how both feel on a phone and in a Company.
+- **The Boost pack is called from Orbitals and picked up, one pack on a back at a time** ([[Ordnance]]), **and Alloy is
+  mined from deposits, with guns in cases and loose finds in satchels** ([[The Economy]]). Not yet known: how the two go
+  with a full squad.
+- **The intro's voices go by who speaks, the Honorblade's cuts reach further from the eye, and missions and Sol Court
+  have new trees** ([[The Score and the Sounds]], [[The Armory and the Honorblade]], [[The Art]]). Thirteen lines of the
+  intro have other words in ChatGPT's #406. The owner's stand unless they say otherwise
+  ([[Claude Settles Where ChatGPT's Work Disagrees With Itself]]).
 - **The vessel has a crew on watch, sliding doors and a refitted bridge, and costs less Alloy**
   ([[The Vessel's Stations]], [[Ordnance]], [[The Economy]]). Not yet known: how the prices feel over weeks of play, and
   how the crew looks and sounds in a Company of real players.
