@@ -337,16 +337,15 @@ impl Run {
         self.sound(if boost { "dash" } else { "step" });
     }
 
+    fn can_boost(&self) -> bool {
+        self.profile.boost_pack
+            && self.player.motion.charge_wait == 0
+            && !self.player.tired
+            && self.player.stam >= max(10., at(BOOST_STAMINA, self.support.calls.rank(BOOST)))
+    }
+
     fn leap(&mut self, pressing: Option<[f64; 2]>) {
-        let movement = self.player.motion;
-        if movement.kind == Travel::Boost || self.player.tired || self.player.stam < 5. {
-            return;
-        }
-        if matches!(movement.kind, Travel::Jump | Travel::Fall) {
-            let needs = at(BOOST_STAMINA, self.support.calls.rank(BOOST));
-            if self.profile.boost_pack && movement.charge_wait == 0 && self.player.stam >= max(10., needs) {
-                self.takeoff(true);
-            }
+        if self.player.tired || self.player.stam < 5. {
             return;
         }
         if self.action != Action::Equip
@@ -423,20 +422,25 @@ impl Run {
             movement.target = [libm::sin(heading), 0.0, -libm::cos(heading)];
         }
         if !self.rescuing() && !matches!(self.action, Action::Throw | Action::Frag) {
-            if jump {
-                self.leap(pressing);
-            } else if duck {
-                self.duck(running);
+            let kind = self.player.motion.kind;
+            if matches!(kind, Travel::Ground | Travel::Slide) {
+                if jump {
+                    self.leap(pressing);
+                } else if duck {
+                    self.duck(running);
+                }
+            } else if jump && matches!(kind, Travel::Jump | Travel::Fall) && self.can_boost() {
+                self.takeoff(true);
             } else if let Some(direction) = pressing
                 && strength > 0.3
-                && matches!(self.player.motion.kind, Travel::Jump | Travel::Fall | Travel::Boost)
+                && matches!(kind, Travel::Jump | Travel::Fall | Travel::Boost)
                 && self.player.stam >= 5.
                 && !self.player.tired
                 && self.action != Action::Equip
                 && let Some(destination) = self.air_grip(direction)
                 && let Some(price) = self.available_grab(destination)
             {
-                // A second tap gets the pack first. In flight only pressing into the face opts into a catch.
+                // Ignore crouch and unusable boost taps in flight so neither consumes the catch tick.
                 self.lift(destination, price);
             }
         }
@@ -501,6 +505,16 @@ impl Run {
         };
         self.bound(x, z);
         let (x, z) = (self.player.x, self.player.z);
+        // Keep only real approach speed. Pressing against a wall must not bank a sprint
+        // for takeoff or kill the component moving along the face.
+        if matches!(movement.kind, Travel::Ground | Travel::Jump) {
+            if x == pilot.x {
+                self.player.vx = 0.;
+            }
+            if z == pilot.z {
+                self.player.vz = 0.;
+            }
+        }
         let mut floor =
             if self.profile.drill { 0. } else { max(self.support(x, z), self.floor_from(x, z, movement.height)) };
         let mut cap = self.flight_cap(z);
