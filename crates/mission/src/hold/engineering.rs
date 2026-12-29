@@ -98,20 +98,20 @@ impl Hold {
         }
     }
     pub(super) fn core_full(&self) -> f64 {
-        if self.fort.is_some_and(|f| matches!(f.power, Power::Machine | Power::Both)) {
+        if self.fort.is_some_and(|fort| matches!(fort.power, Power::Machine | Power::Both)) {
             MACHINE + SHIELD
         } else {
             MACHINE
         }
     }
     pub(super) fn gate_full(&self, gate: &Gate) -> f64 {
-        let grid = self.fort.is_some_and(|f| matches!(f.power, Power::Gates | Power::Both));
+        let grid = self.fort.is_some_and(|fort| matches!(fort.power, Power::Gates | Power::Both));
         GATE + if grid { GRID } else { 0. } + if gate.braced { BRACE } else { 0. }
     }
     pub(super) fn install(&mut self) {
         if let Some(fort) = self.fort {
             self.machine = self.core_full();
-            let engineers = self.survey.as_ref().is_some_and(|s| s.has(ENGINEERS));
+            let engineers = self.survey.as_ref().is_some_and(|survey| survey.has(ENGINEERS));
             for gate in &mut self.gates {
                 gate.braced = engineers && gate.inner;
                 gate.hp += if gate.braced { BRACE } else { 0. };
@@ -140,7 +140,8 @@ impl Hold {
             }
             return (fort.kits > 0 && self.machine < self.core_full()).then_some(Work::Patch);
         }
-        let (id, gate) = self.gates.iter().enumerate().find(|(_, g)| g.gap(me.x, me.z) < REACH && level(g.x, g.z))?;
+        let (id, gate) =
+            self.gates.iter().enumerate().find(|(_, gate)| gate.gap(me.x, me.z) < REACH && level(gate.x, gate.z))?;
         // The two ends of a gate are maintenance controls. The centre is always reserved for opening it.
         if !gate.panel(me.x, me.z) {
             return None;
@@ -288,11 +289,11 @@ mod tests {
         // The same press cannot go on to spend another kit or throw the switch back.
         hold.work(run, true, 6.);
     }
-    fn change(flags: Option<u8>, f: impl FnOnce(&mut Hold, &mut Run)) {
+    fn change(flags: Option<u8>, check: impl FnOnce(&mut Hold, &mut Run)) {
         let mut run = play(flags);
         run.with_operation(|operation, run| {
             let Operation::Hold(hold) = operation else { panic!("defense") };
-            f(hold, run);
+            check(hold, run);
         });
     }
 
@@ -388,7 +389,7 @@ mod tests {
             let count = hold.waves[0].count;
             hold.send(run);
             let first = hold.waves[0].count;
-            assert_eq!(first, count + 2 + (count + 2) / 3);
+            assert_eq!(first, count + 2 + count.div_ceil(3));
             hold.send(run);
             assert_eq!(hold.waves[0].count, first);
         });

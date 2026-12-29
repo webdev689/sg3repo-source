@@ -42,11 +42,11 @@ impl Front {
     }
 
     pub(crate) fn stranded(&self) -> Option<(Point, Option<bool>)> {
-        self.sites.iter().find(|s| s.task == Task::Recover).map(Site::result)
+        self.sites.iter().find(|site| site.task == Task::Recover).map(Site::result)
     }
 
     pub(crate) fn refugee(&self) -> Option<(Point, Option<bool>)> {
-        self.sites.iter().find(|s| matches!(s.task, Task::Rescue | Task::Escort)).map(Site::result)
+        self.sites.iter().find(|site| matches!(site.task, Task::Rescue | Task::Escort)).map(Site::result)
     }
 
     pub(crate) fn escort_remaining(&self, run: &Run, at: Point) -> f64 {

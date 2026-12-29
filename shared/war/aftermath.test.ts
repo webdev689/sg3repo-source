@@ -125,7 +125,7 @@ test('a save already advanced to the deadline retires old serials without losing
   assert.equal(surveyOf(snapshot, 'vitria/pale-shards').outbreak, undefined);
   const current = step(snapshot, hour);
   assert.deepEqual(current.aftermath, { [region]: { power: hour + 24 } });
-  assert.equal(validAftermath(current.aftermath!, hour), true);
+  assert.equal(validAftermath(current.aftermath, hour), true);
   assert.equal(ageSites(current), current);
   assert.equal(current.siteSerial, 4);
   assert.equal(snapshot.aftermath[region].target, 3);

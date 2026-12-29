@@ -2,6 +2,7 @@
 //! The chart supplies locations. Only the room can resolve an escort, confirm a kill or change a task.
 use super::{Job, Reader, Sortie, State, Task, Writer, apart};
 use crate::aftermath::POWER;
+use crate::maths::max;
 use crate::rank::Rank;
 use crate::run::Run;
 use crate::tables::Kind;
@@ -128,12 +129,12 @@ impl Sortie {
                 return;
             }
             // The watch log carries the alarm code. Play the tape first and a pack hears it.
-            (Order::Garrison, 0) => self.wait = self.wait.max(35.),
+            (Order::Garrison, 0) => self.wait = max(self.wait, 35.),
             (Order::Garrison, 1) if self.jobs[0].state != State::Done => self.raids.push(self.t + 3.),
             (Order::Hunt, 0 | 1) => self.raids.push(self.t + 3.),
             (Order::Roots, 2) => {
                 self.patrol = 1.;
-                self.wait = self.wait.max(45.);
+                self.wait = max(self.wait, 45.);
             }
             (Order::Evac, 1) => self.raids.push(self.t + 1.),
             _ => {}
@@ -170,7 +171,7 @@ impl Sortie {
         let mut small = None;
         for _ in 0..16 {
             let Some([x, z]) = land.beside(&mut self.random, at, 13., 29.) else { continue };
-            if !run.vacant(9., |u, v| apart([x, z], [u, v]))
+            if !run.vacant(9., |other_x, other_z| apart([x, z], [other_x, other_z]))
                 || run.vehicles.iter().any(|car| car.alive() && car.gap(x, z) < 3.)
                 || run.host.iter().any(|foe| foe.hp > 0. && apart([x, z], [foe.x, foe.z]) < 3.)
             {

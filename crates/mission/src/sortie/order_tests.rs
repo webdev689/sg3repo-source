@@ -52,10 +52,10 @@ fn visit(run: &mut Run, job: Job) {
     run.reset_player(job.z, job.x + 2.5);
 }
 
-fn work(s: &mut Sortie, run: &mut Run, index: usize) {
-    visit(run, s.jobs[index]);
-    s.work(run, false, 0.02);
-    s.work(run, true, 3.);
+fn work(sortie: &mut Sortie, run: &mut Run, index: usize) {
+    visit(run, sortie.jobs[index]);
+    sortie.work(run, false, 0.02);
+    sortie.work(run, true, 3.);
 }
 
 #[test]
@@ -70,49 +70,49 @@ fn staged_orders_reject_an_unknown_kind_or_the_wrong_tools() {
 
 #[test]
 fn one_relay_cannot_unlock_the_transmitter_and_a_held_key_cannot_work_two() {
-    field(Order::Garrison, 1, 0, |s, run| {
-        work(s, run, 2);
-        assert_eq!(s.jobs[2].state, State::Open);
-        work(s, run, 1);
-        assert_eq!(s.jobs[1].state, State::Done);
-        assert_eq!(s.raids.len(), 1, "playing the tape first raises the alarm");
-        visit(run, s.jobs[0]);
-        s.work(run, true, 3.);
-        assert_eq!(s.jobs[0].state, State::Open);
-        work(s, run, 0);
-        assert_eq!(s.exit.phase, Exit::Locked);
-        work(s, run, 2);
-        assert_eq!(s.exit.phase, Exit::Ready);
+    field(Order::Garrison, 1, 0, |sortie, run| {
+        work(sortie, run, 2);
+        assert_eq!(sortie.jobs[2].state, State::Open);
+        work(sortie, run, 1);
+        assert_eq!(sortie.jobs[1].state, State::Done);
+        assert_eq!(sortie.raids.len(), 1, "playing the tape first raises the alarm");
+        visit(run, sortie.jobs[0]);
+        sortie.work(run, true, 3.);
+        assert_eq!(sortie.jobs[0].state, State::Open);
+        work(sortie, run, 0);
+        assert_eq!(sortie.exit.phase, Exit::Locked);
+        work(sortie, run, 2);
+        assert_eq!(sortie.exit.phase, Exit::Ready);
     });
 }
 
 #[test]
 fn the_watch_log_silences_the_tape_alarm() {
-    field(Order::Garrison, 1, 0, |s, run| {
-        work(s, run, 0);
-        work(s, run, 1);
-        assert!(s.raids.is_empty());
-        work(s, run, 2);
-        assert_eq!(s.exit.phase, Exit::Ready);
-        assert!(!s.target_killed());
-        assert!(!s.staged(2));
+    field(Order::Garrison, 1, 0, |sortie, run| {
+        work(sortie, run, 0);
+        work(sortie, run, 1);
+        assert!(sortie.raids.is_empty());
+        work(sortie, run, 2);
+        assert_eq!(sortie.exit.phase, Exit::Ready);
+        assert!(!sortie.target_killed());
+        assert!(!sortie.staged(2));
     });
 }
 
 #[test]
 fn a_missing_field_team_has_a_reachable_backup_without_credit_for_rescue() {
     for order in [Order::Convoy, Order::Evac] {
-        field(order, 1, 0, |s, run| {
-            visit(run, s.jobs[0]);
-            assert_eq!(s.offers(run), None);
-            s.t = 1.1;
-            s.assignment(run);
-            assert_eq!(s.offers(run), Some(Use::Station(0)));
-            work(s, run, 0);
-            assert_eq!(s.jobs[0].state, State::Done);
-            assert!(s.detail.fallback);
+        field(order, 1, 0, |sortie, run| {
+            visit(run, sortie.jobs[0]);
+            assert_eq!(sortie.offers(run), None);
+            sortie.t = 1.1;
+            sortie.assignment(run);
+            assert_eq!(sortie.offers(run), Some(Use::Station(0)));
+            work(sortie, run, 0);
+            assert_eq!(sortie.jobs[0].state, State::Done);
+            assert!(sortie.detail.fallback);
             assert!(!run.front.as_ref().expect("survey").engineers_rescued());
-            assert_eq!(s.exit.phase, Exit::Locked);
+            assert_eq!(sortie.exit.phase, Exit::Locked);
         });
     }
 }
@@ -120,36 +120,36 @@ fn a_missing_field_team_has_a_reachable_backup_without_credit_for_rescue() {
 #[test]
 fn a_hunt_requires_the_marked_kill_and_can_recover_a_disappearing_target() {
     for level in 0..=4 {
-        field(Order::Hunt, level, 0, |s, run| {
+        field(Order::Hunt, level, 0, |sortie, run| {
             for id in 0..3 {
-                work(s, run, id);
+                work(sortie, run, id);
             }
-            assert_eq!(s.jobs[2].state, State::Running);
-            assert!(!s.target_killed());
-            assert_eq!(s.exit.phase, Exit::Locked);
-            s.t = 3.;
-            s.assignment(run);
-            let target = s.detail.target.expect("lured");
-            let foe = run.host.iter().find(|f| f.id == target).expect("marked");
+            assert_eq!(sortie.jobs[2].state, State::Running);
+            assert!(!sortie.target_killed());
+            assert_eq!(sortie.exit.phase, Exit::Locked);
+            sortie.t = 3.;
+            sortie.assignment(run);
+            let target = sortie.detail.target.expect("lured");
+            let foe = run.host.iter().find(|enemy| enemy.id == target).expect("marked");
             assert_eq!(foe.kind, if level < 2 { Kind::Husk } else { Kind::Bulwark });
             let other = run.spawn(foe.kind, -30., 22., 0.);
             run.host[other].hp = 0.;
-            s.assignment(run);
-            assert_eq!(s.exit.phase, Exit::Locked);
-            assert!(!s.target_killed());
-            run.host.retain(|f| f.id != target);
-            s.assignment(run);
-            assert_eq!(s.jobs[2].state, State::Open);
-            assert_eq!(s.exit.phase, Exit::Locked);
-            work(s, run, 2);
-            s.t += 3.;
-            s.assignment(run);
-            let next = s.detail.target.expect("lured again");
+            sortie.assignment(run);
+            assert_eq!(sortie.exit.phase, Exit::Locked);
+            assert!(!sortie.target_killed());
+            run.host.retain(|enemy| enemy.id != target);
+            sortie.assignment(run);
+            assert_eq!(sortie.jobs[2].state, State::Open);
+            assert_eq!(sortie.exit.phase, Exit::Locked);
+            work(sortie, run, 2);
+            sortie.t += 3.;
+            sortie.assignment(run);
+            let next = sortie.detail.target.expect("lured again");
             assert_ne!(next, target);
-            run.host.iter_mut().find(|f| f.id == next).expect("new target").hp = 0.;
-            s.assignment(run);
-            assert_eq!(s.exit.phase, Exit::Ready);
-            assert!(s.target_killed());
+            run.host.iter_mut().find(|enemy| enemy.id == next).expect("new target").hp = 0.;
+            sortie.assignment(run);
+            assert_eq!(sortie.exit.phase, Exit::Ready);
+            assert!(sortie.target_killed());
         });
     }
 }
@@ -157,37 +157,37 @@ fn a_hunt_requires_the_marked_kill_and_can_recover_a_disappearing_target() {
 #[test]
 fn two_colonies_then_a_contested_purge_and_power_from_an_expedition() {
     for (flags, seconds) in [(0, 32.), (1, 24.)] {
-        field(Order::Brood, 2, flags, |s, run| {
-            assert_eq!(s.jobs[2].left, seconds);
-            s.camps[0].cleared = Some(0.);
-            s.camps[1].cleared = Some(0.);
-            s.tick(run, 0.01);
-            work(s, run, 2);
-            assert_eq!(s.jobs[2].state, State::Running);
+        field(Order::Brood, 2, flags, |sortie, run| {
+            assert_eq!(sortie.jobs[2].left, seconds);
+            sortie.camps[0].cleared = Some(0.);
+            sortie.camps[1].cleared = Some(0.);
+            sortie.tick(run, 0.01);
+            work(sortie, run, 2);
+            assert_eq!(sortie.jobs[2].state, State::Running);
             let attack = run.spawn(Kind::Husk, 4., 0., 0.);
-            s.tick(run, 1.);
-            assert_eq!(s.jobs[2].left, seconds);
+            sortie.tick(run, 1.);
+            assert_eq!(sortie.jobs[2].left, seconds);
             run.host[attack].hp = 0.;
-            s.tick(run, 1.);
-            assert_eq!(s.jobs[2].left, seconds - 1.);
+            sortie.tick(run, 1.);
+            assert_eq!(sortie.jobs[2].left, seconds - 1.);
         });
     }
 }
 
 #[test]
 fn the_buried_camp_and_the_surface_camp_are_separate_orders() {
-    field(Order::Roots, 1, 0, |s, run| {
-        assert_eq!(s.detail.entry, Some([34., 14.]));
-        assert_eq!(s.jobs[1].task, Task::Nest);
-        s.camps[1].cleared = Some(0.);
-        s.tick(run, 0.01);
-        assert_eq!(s.jobs[1].state, State::Done);
-        work(s, run, 2);
-        assert_eq!(s.exit.phase, Exit::Locked);
-        s.camps[0].cleared = Some(0.);
-        s.tick(run, 0.01);
-        work(s, run, 2);
-        assert_eq!(s.exit.phase, Exit::Ready);
+    field(Order::Roots, 1, 0, |sortie, run| {
+        assert_eq!(sortie.detail.entry, Some([34., 14.]));
+        assert_eq!(sortie.jobs[1].task, Task::Nest);
+        sortie.camps[1].cleared = Some(0.);
+        sortie.tick(run, 0.01);
+        assert_eq!(sortie.jobs[1].state, State::Done);
+        work(sortie, run, 2);
+        assert_eq!(sortie.exit.phase, Exit::Locked);
+        sortie.camps[0].cleared = Some(0.);
+        sortie.tick(run, 0.01);
+        work(sortie, run, 2);
+        assert_eq!(sortie.exit.phase, Exit::Ready);
     });
 }
 
@@ -214,28 +214,28 @@ fn waiting_elsewhere_cannot_skip_an_escort_but_a_stranded_team_has_a_way_out() {
     shuttle().with_operation(|op, run| {
         run.front_tick(op, 0.5);
         let ([x, z], _) = run.front.as_ref().expect("field team").refugee().expect("wounded");
-        let Operation::Sortie(s) = op else { panic!("not open") };
-        s.t = 180.;
-        s.assignment(run);
-        assert!(!s.detail.fallback);
+        let Operation::Sortie(sortie) = op else { panic!("not open") };
+        sortie.t = 180.;
+        sortie.assignment(run);
+        assert!(!sortie.detail.fallback);
         run.reset_player(z, x);
         run.player.motion.height = 6.;
-        s.assignment(run);
-        s.t += 65.;
-        s.assignment(run);
-        assert!(!s.detail.fallback);
+        sortie.assignment(run);
+        sortie.t += 65.;
+        sortie.assignment(run);
+        assert!(!sortie.detail.fallback);
         run.player.motion.height = 0.;
-        s.assignment(run);
-        s.t += 59.;
-        s.assignment(run);
-        assert!(!s.detail.fallback);
-        s.t += 1.;
-        s.assignment(run);
-        assert!(s.detail.fallback);
-        assert_eq!(s.jobs[0].state, State::Open);
-        assert_eq!(s.exit.phase, Exit::Locked);
-        work(s, run, 0);
-        assert_eq!(s.jobs[0].state, State::Done);
+        sortie.assignment(run);
+        sortie.t += 59.;
+        sortie.assignment(run);
+        assert!(!sortie.detail.fallback);
+        sortie.t += 1.;
+        sortie.assignment(run);
+        assert!(sortie.detail.fallback);
+        assert_eq!(sortie.jobs[0].state, State::Open);
+        assert_eq!(sortie.exit.phase, Exit::Locked);
+        work(sortie, run, 0);
+        assert_eq!(sortie.jobs[0].state, State::Done);
         assert!(!run.front.as_ref().expect("team").engineers_rescued());
     });
 }
@@ -255,40 +255,40 @@ fn a_solo_soldier_can_finish_last_shuttle_after_the_wounded_engineer_dies() {
         line.strike_line(run, actor, 1000.);
         run.front = Some(line);
         run.front_tick(op, 2.);
-        let Operation::Sortie(s) = op else { panic!("not open") };
-        s.assignment(run);
-        assert!(s.detail.fallback);
-        assert_eq!(s.jobs[0].state, State::Open);
+        let Operation::Sortie(sortie) = op else { panic!("not open") };
+        sortie.assignment(run);
+        assert!(sortie.detail.fallback);
+        assert_eq!(sortie.jobs[0].state, State::Open);
         for id in 0..3 {
-            work(s, run, id);
+            work(sortie, run, id);
         }
-        assert_eq!(s.jobs[2].state, State::Running);
-        s.jobs[2].left = 0.01;
-        s.tick(run, 0.02);
-        assert_eq!(s.exit.phase, Exit::Ready);
+        assert_eq!(sortie.jobs[2].state, State::Running);
+        sortie.jobs[2].left = 0.01;
+        sortie.tick(run, 0.02);
+        assert_eq!(sortie.exit.phase, Exit::Ready);
         assert!(!run.front.as_ref().expect("team").engineers_rescued());
     });
 }
 
 #[test]
 fn the_cell_must_reach_its_socket_before_an_aligned_battery_can_charge() {
-    field(Order::Battery, 1, 0, |s, run| {
-        work(s, run, 1);
-        work(s, run, 2);
-        assert_eq!(s.jobs[2].state, State::Open);
-        work(s, run, 0);
-        assert!(s.laden(run.seat));
-        let [x, z] = s.jobs[0].to;
+    field(Order::Battery, 1, 0, |sortie, run| {
+        work(sortie, run, 1);
+        work(sortie, run, 2);
+        assert_eq!(sortie.jobs[2].state, State::Open);
+        work(sortie, run, 0);
+        assert!(sortie.laden(run.seat));
+        let [x, z] = sortie.jobs[0].to;
         run.reset_player(z, x);
-        s.work(run, false, 0.02);
-        s.work(run, true, 3.);
-        assert_eq!(s.jobs[0].state, State::Done);
-        assert!(!s.laden(run.seat));
-        work(s, run, 2);
-        s.tick(run, 0.25);
-        assert_eq!(s.jobs[2].left, 44.75);
-        s.jobs[2].left = 0.01;
-        s.tick(run, 0.02);
-        assert_eq!(s.exit.phase, Exit::Ready);
+        sortie.work(run, false, 0.02);
+        sortie.work(run, true, 3.);
+        assert_eq!(sortie.jobs[0].state, State::Done);
+        assert!(!sortie.laden(run.seat));
+        work(sortie, run, 2);
+        sortie.tick(run, 0.25);
+        assert_eq!(sortie.jobs[2].left, 44.75);
+        sortie.jobs[2].left = 0.01;
+        sortie.tick(run, 0.02);
+        assert_eq!(sortie.exit.phase, Exit::Ready);
     });
 }

@@ -482,9 +482,9 @@ impl Hold {
 
     /// The waves due, called and sent.
     fn send(&mut self, run: &mut Run) {
-        let early = self.survey.as_ref().is_some_and(|s| s.has(crate::aftermath::INTEL));
+        let early = self.survey.as_ref().is_some_and(|survey| survey.has(crate::aftermath::INTEL));
         let warning = if early { WARNING + 4. } else { WARNING };
-        let extra = self.survey.as_ref().is_some_and(|s| s.has(crate::aftermath::INFESTED));
+        let extra = self.survey.as_ref().is_some_and(|survey| survey.has(crate::aftermath::INFESTED));
         for wave in self.waves.iter_mut().filter(|wave| !wave.called && wave.at - warning <= self.t) {
             if extra && self.phase == Phase::Held {
                 wave.count += 2;

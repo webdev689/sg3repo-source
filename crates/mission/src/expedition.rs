@@ -212,7 +212,7 @@ impl Expedition {
         let after = crate::aftermath::read(&mut from)?;
         if after & crate::aftermath::INFESTED != 0 {
             // One additional sentry detail in the first quiet side room. All normal warnings and limits still apply.
-            if let Some(room) = rooms.iter_mut().find(|r| services.contains(&r.at) && !r.stirs) {
+            if let Some(room) = rooms.iter_mut().find(|room| services.contains(&room.at) && !room.stirs) {
                 room.stirs = true;
             }
         }

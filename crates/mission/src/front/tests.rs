@@ -484,7 +484,7 @@ fn the_distress_bonus_uses_real_actors_and_a_stabilized_engineer_is_not_yet_home
         let mut line = run.front.take().expect("garrison");
         let id = line.sites[1].actor.expect("engineer");
         let exit = line.exit;
-        let soldier = line.friends.iter_mut().find(|s| s.id == id).expect("alive");
+        let soldier = line.friends.iter_mut().find(|soldier| soldier.id == id).expect("alive");
         [soldier.x, soldier.z] = exit;
         stand(&mut run, exit);
         run.with_operation(|operation, run| line.update_sites(run, operation));
@@ -534,7 +534,7 @@ fn the_fletcher_falls_once_and_only_the_recorder_can_pay_for_the_recovery() {
         line.falling(&mut run);
         line.recon(&mut run);
         line.falling(&mut run);
-        assert_eq!(line.sites.iter().filter(|s| s.recorder).count(), 1);
+        assert_eq!(line.sites.iter().filter(|site| site.recorder).count(), 1);
         stand(&mut run, [x, z]);
         let id = line.offered(&run).expect("flight recorder");
         assert!(line.sites[id].recorder);

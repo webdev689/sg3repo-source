@@ -41,7 +41,7 @@ function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped,
         const step = stepOf(plan.order, index);
         if (job.task === 'station' || (step && job.task !== 'carry')) {
           const below = job.task === 'nest' && job.camp === plan.bunker?.camp;
-          const { x, z } = below ? plan.bunker!.entry : job;
+          const { x, z } = below ? plan.bunker.entry : job;
           const name =
             job.task === 'nest'
               ? below

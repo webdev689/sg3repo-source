@@ -4,7 +4,7 @@ use super::{Band, Lead, Roam, Sortie, apart};
 use crate::destruction::field::Kind as Solid;
 use crate::foes::navigation::RADIUS;
 use crate::land::{Land, STEP};
-use crate::maths::Random;
+use crate::maths::{Random, max};
 use crate::parts::{Enemy, Status};
 use crate::rank::Rank;
 use crate::run::Run;
@@ -184,7 +184,7 @@ impl Sortie {
                 .quarters
                 .dens
                 .iter()
-                .position(|d| d.health > 0. && (reported || run.nearest(d.at[0], d.at[2]) < 35.))
+                .position(|den| den.health > 0. && (reported || run.nearest(den.at[0], den.at[2]) < 35.))
             else {
                 return;
             };
@@ -201,8 +201,8 @@ impl Sortie {
         let [x, _, z] = den.at;
         if den.health <= 0. {
             trace.cleared = true;
-            self.wait = self.wait.max(30.);
-            self.patrol = self.patrol.max(1.);
+            self.wait = max(self.wait, 30.);
+            self.patrol = max(self.patrol, 1.);
             if let Some(front) = &mut run.front {
                 front.nest_call("Clutch destroyed. Patrols delayed", [x, z]);
             }
@@ -237,7 +237,7 @@ impl Sortie {
             && !trace.hatched
             && !trace.cleared
         {
-            out.number("left", (due - self.t).max(0.));
+            out.number("left", max(0., due - self.t));
         }
         out.close("}");
     }
@@ -254,7 +254,7 @@ impl Sortie {
             self.quarters.check = self.t + CHECK;
         }
         self.quarters.broken = broken;
-        if review && let Some(bits) = self.survey.as_ref().and_then(|s| s.after) {
+        if review && let Some(bits) = self.survey.as_ref().and_then(|survey| survey.after) {
             let reported = run.front.as_deref().is_some_and(crate::front::Front::sent_report);
             self.trace_room(run, reported, bits & crate::aftermath::INFESTED != 0);
         }
