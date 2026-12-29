@@ -36,7 +36,7 @@ code:
 ---
 # Ordnance
 
-Commanders bring four pieces picked at [[The Vessel's Stations]]. The field has 18 choices across four ranks.
+Commanders bring four pieces picked at [[The Vessel's Stations]]. The field has 21 choices across four ranks.
 The original limits are recorded in [[Ordnance Takes Its Numbers From Helldivers 2]] and
 [[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]. The current field values below
 supersede those timings. The intro keeps its own two Kinetic strikes, 20 seconds apart, and its 18 s supply timer.
@@ -45,6 +45,10 @@ supersede those timings. The intro keeps its own two Kinetic strikes, 20 seconds
 
 Operations shows the selected piece in action, even before it is unlocked. The list, loadout and squad briefing
 use the same artwork. The watch and Boost gauge use its smaller cut. Kinetic strike is specific to the intro.
+
+Each Mastiff has its own five-second film. The machine gun keeps its original demonstration. The autocannon
+fires on a jump and again after landing. The siege gun fires twice from a brace. The grenadier fires two
+three-round volleys. Each clip uses 75 frames from the fixed-step training range.
 
 Only the current selection loads a film. Enlarge the preview to inspect a frame. Drag the slider, or press Up
 from either button and step with Left and Right. Seeking pauses the film. Play resumes it from that frame.

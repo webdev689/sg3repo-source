@@ -236,20 +236,29 @@ class RelayPackTests(unittest.TestCase):
     def test_ordnance_previews_stage_only_the_requested_films_from_their_pack(self):
         rows = [row for row in art.table(art.TABLE.read_text(encoding="utf-8"))
                 if row[0].startswith("ordnance/film/")]
-        self.assertEqual(len(rows), 18)
-        films = [(key, path, sha(key.encode()), len(key)) for key, path, *_ in rows]
+        standard = [row for row in rows if row[1].startswith("ordnance-film/")]
+        new = [row for row in rows if row[1].startswith("mastiff-film/")]
+        self.assertEqual((len(standard), len(new), len(rows)), (18, 3, 21))
+        self.assertEqual({Path(row[1]).stem for row in new}, {"mastiffAuto", "mastiffCannon", "mastiffLauncher"})
         with tempfile.TemporaryDirectory() as folder:
             cache = Path(folder)
-            archive = cache / "clips.zip"
-            with ZipFile(archive, "w") as bundle:
-                for key, path, *_ in films:
-                    bundle.writestr(Path(path).name, key.encode())
-            with patch.object(art.intake, "locate", return_value={"ordnance-film": archive}) as locate, \
+            archives = {}
+            for name, group in [("ordnance-film", standard), ("mastiff-film", new)]:
+                archives[name] = cache / (name + ".zip")
+                with ZipFile(archives[name], "w") as bundle:
+                    for key, path, *_ in group:
+                        bundle.writestr(Path(path).name, key.encode())
+
+            def available(_, __, selected, *args):
+                return {key: archives[key] for key in selected}
+
+            with patch.object(art.intake, "locate", side_effect=available) as locate, \
                     patch.object(studio_kit, "cached", side_effect=AssertionError("Unexpected studio request")):
-                for i, subset in enumerate([films, films[-1:]]):
+                for i, selection in enumerate([rows, standard[-1:], new, new[:1]]):
+                    subset = [(key, path, sha(key.encode()), len(key)) for key, path, *_ in selection]
                     target = cache / str(i)
                     art.stage_files(subset, cache, target)
-                    self.assertEqual(set(locate.call_args.args[2]), {"ordnance-film"})
+                    self.assertEqual(set(locate.call_args.args[2]), {Path(row[1]).parent.name for row in subset})
                     self.assertEqual(art.check(subset, target), [])
                     self.assertEqual({p.relative_to(target).as_posix() for p in target.rglob("*.webm")},
                                      {row[1] for row in subset})
@@ -291,6 +300,17 @@ class RelayPackTests(unittest.TestCase):
         builders = art.derive.modules()
         self.assertEqual(builders["flicker"].PACKS, ("husk",))
         self.assertFalse(builders["flicker_voice"].PACKS)
+
+    def test_both_panther_driver_hands_stage_from_the_gun_kit_without_downloads(self):
+        rows = [row for row in art.table(art.TABLE.read_text(encoding="utf-8"))
+                if row[0].startswith("mission/field/wheel-")]
+        self.assertEqual({row[1] for row in rows}, {"derived/wheel/skin.png", "derived/wheel/steel.png"})
+        self.assertFalse(studio_kit.held(rows))
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.object(art.intake, "fetch", side_effect=AssertionError("Unexpected pack download")):
+            target = Path(folder) / "published"
+            art.stage_files(rows, Path(folder), target)
+            self.assertEqual(art.check(rows, target), [])
 
     def test_the_panther_model_and_shared_paint_use_only_the_vehicle_pack(self):
         rows = [row for row in art.table(art.TABLE.read_text()) if row[0] in {

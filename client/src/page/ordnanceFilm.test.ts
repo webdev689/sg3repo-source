@@ -5,23 +5,21 @@ import { ordnance } from '../platform/ordnance.ts';
 import { ordnancePicture } from './operationsPanel.ts';
 import { filmKey, OrdnanceFilm } from './ordnanceFilm.ts';
 
-const staticPreviews = ['mastiffAuto', 'mastiffCannon', 'mastiffLauncher'];
-
-test('each recorded preview uses its own named and versioned film', () => {
-  const filmed = ordnance.filter(({ id }) => !staticPreviews.includes(id));
+test('every Operations selection has its own named and versioned film', () => {
   const keys = Object.keys(ART).filter((key) => key.startsWith('ordnance/film/'));
-  assert.deepEqual(keys.sort(), filmed.map((piece) => 'ordnance/film/' + piece.id).sort());
+  assert.deepEqual(keys.sort(), ordnance.map((piece) => 'ordnance/film/' + piece.id).sort());
   const unique = new Set<string>();
-  for (const { id } of filmed) {
+  for (const { id } of ordnance) {
     const key = filmKey(id);
     assert.ok(key, id);
     const [path, hash, bytes] = ART[key];
-    assert.equal(path, 'ordnance-film/' + id + '.webm');
+    const folder = ['mastiffAuto', 'mastiffCannon', 'mastiffLauncher'].includes(id) ? 'mastiff-film' : 'ordnance-film';
+    assert.equal(path, folder + '/' + id + '.webm');
     assert.ok(bytes > 0);
     assert.ok(artAt(key).endsWith('/' + hash + '.webm'));
     unique.add(hash);
   }
-  assert.equal(unique.size, filmed.length);
+  assert.equal(unique.size, ordnance.length);
   for (const id of ['', 'strike', '__proto__', 'unlisted']) assert.equal(filmKey(id), undefined);
 });
 
@@ -106,29 +104,27 @@ function display() {
   return { film, show, hide, video, toggle, host, seek, zoom, label, status };
 }
 
-test('switching to an unfilmed Mastiff clears playback and shows its own enlarged emblem', (t) => {
+test('each Mastiff changes the film with the weapon and keeps its own emblem on standby', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { film, show, video, host } = display();
-  show(
-    ordnance.findIndex(({ id }) => id === 'mastiff'),
-    false,
-  );
-  t.mock.timers.tick(150);
-  assert.ok(video.src && !video.paused);
-  for (const id of staticPreviews) {
-    assert.equal(filmKey(id), undefined);
-    show(
-      ordnance.findIndex((piece) => piece.id === id),
-      false,
-    );
-    t.mock.timers.tick(500);
+  for (const id of ['mastiff', 'mastiffAuto', 'mastiffCannon', 'mastiffLauncher', 'mastiff']) {
+    const index = ordnance.findIndex((piece) => piece.id === id);
+    const key = filmKey(id);
+    assert.ok(key, id);
+    show(index, false);
     assert.equal(video.src, '');
     assert.ok(video.paused);
-    assert.match(host.innerHTML, /class="opSpecimen"/);
     assert.ok(host.innerHTML.includes(`data-icon="${id}"`));
-    assert.doesNotMatch(host.innerHTML, /video|opPlayback/);
+    assert.match(host.innerHTML, /muted playsinline loop/);
+    t.mock.timers.tick(150);
+    assert.equal(video.src, artAt(key));
+    assert.ok(!video.paused);
+    const loads = video.loads;
+    show(index);
+    assert.equal(video.loads, loads);
   }
   film.clear();
+  assert.equal(video.src, '');
   assert.equal(host.innerHTML, '');
 });
 
