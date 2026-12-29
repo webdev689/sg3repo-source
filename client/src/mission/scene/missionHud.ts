@@ -3,14 +3,15 @@ import { choiceBase, shiftListed, shiftHint, shiftOrders, shiftPins, shiftStrip 
 import { fieldLock } from './lockHud.ts';
 import type { FieldFront } from '../../rules/operation.ts';
 import { lineHint, linePin, lineStrip } from './lineHud.ts';
-import type { MissionKinds } from '../activeMission.ts';
+import { missionOf, type MissionKinds } from '../activeMission.ts';
+import { wayHint } from './wayHud.ts';
 import { conquestHint, conquestOrders, conquestPins, conquestStrips } from './conquestHud.ts';
 import { postsWanted, type InFight } from './conquestTasks.ts';
 import { holdHint, holdOrders, holdPins, holdStrips } from './holdHud.ts';
 import { sortieHint, sortieOrders, sortiePins, sortieStrips } from './sortieHud.ts';
 import { tasksLeft, tracks, type Place } from './sortieTasks.ts';
 
-export { missionOf } from '../activeMission.ts';
+export { missionOf };
 
 type On = Parameters<typeof sortiePins>[0] &
   MissionKinds &
@@ -27,10 +28,21 @@ function live(run: On) {
 export function missionPins(run: On, tracked = -1) {
   if (run.expedition) return shiftPins(run, tracked);
   const pins = run.hold ? holdPins(run) : run.conquest ? conquestPins(run, tracked) : sortiePins(run, tracked);
-  const call = live(run) && linePin(run, (run.hold ?? run.sortie)?.exit);
-  // Last shuttle already marks its survivor (or their pad) as a numbered job.
-  const primaryEscort = run.sortie?.order === 6 && run.sortie.jobs[0]?.mark && !run.sortie.jobs[0].fallback;
-  if (call && !(primaryEscort && call.letter === 'E')) pins.push(call);
+  const front = live(run);
+  if (!front) return pins;
+  // The first matching unit is the one in the room's order. Its numbered pin leaves space
+  // for another crew. Once salvage takes over, the crew can ask for help again.
+  const lead = run.sortie?.jobs[0];
+  const numbered =
+    lead?.mark && !lead.fallback && lead.state !== 'done'
+      ? run.sortie?.order === 2
+        ? front.sites.find((site) => site.kind === 'recover')
+        : run.sortie?.order === 6
+          ? front.sites.find((site) => site.kind === 'rescue' || site.kind === 'escort')
+          : undefined
+      : undefined;
+  const call = linePin(run, (run.hold ?? run.sortie)?.exit, numbered);
+  if (call) pins.push(call);
   return pins;
 }
 export function missionStrips(run: On, tracked = -1) {
@@ -46,6 +58,13 @@ export function missionStrips(run: On, tracked = -1) {
 }
 export function missionHint(run: On, use: string) {
   if (run.expedition) return shiftHint(run, use);
+  // As in an Expedition, boarding takes priority over loot. Keep the gate and dismount
+  // controls that can get a soldier to the pad.
+  const mission = missionOf(run);
+  if (mission && !mission.outcome && (mission.use?.does === 'take' || run.sortie?.use?.does === 'open')) {
+    const boarding = wayHint(run, mission.exit);
+    if (boarding) return boarding;
+  }
   const core = run.hold ? holdHint(run, use) : run.conquest ? conquestHint(run, use) : sortieHint(run, use);
   const front = live(run);
   return core ?? (front ? lineHint(front, use) : undefined);

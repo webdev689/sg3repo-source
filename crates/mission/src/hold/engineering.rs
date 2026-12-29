@@ -396,6 +396,26 @@ mod tests {
     }
 
     #[test]
+    fn splitting_an_odd_wave_and_retrying_a_full_field_preserves_the_force() {
+        change(Some(INFESTED), |hold, run| {
+            hold.phase = Phase::Held;
+            hold.t = 100.;
+            hold.waves.clear();
+            hold.waves.push(super::super::Wave { at: hold.t, gates: [Some(0), Some(1)], count: 5, called: true });
+            // Fill the field so every attacker is deferred to a retry at the same gate.
+            for _ in 0..super::super::LEVELS[hold.level].1 {
+                run.spawn(crate::tables::Kind::Husk, 80., 80., 0.);
+            }
+            for _ in 0..2 {
+                hold.send(run);
+                assert_eq!(hold.waves.len(), 2);
+                assert_eq!((hold.waves[0].count, hold.waves[1].count), (3, 2));
+                hold.t += super::super::AGAIN;
+            }
+        });
+    }
+
+    #[test]
     fn the_first_breach_trips_repairs_and_the_breaker_is_free() {
         change(Some(POWER), |hold, run| {
             hold.phase = Phase::Held;

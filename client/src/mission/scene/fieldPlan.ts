@@ -141,7 +141,7 @@ function labels({ across, down, scale, gutter }: Project, pad: WayOut) {
   if (impact) leave(impact, impact.radius * scale);
 
   if (run.sortie) {
-    for (const { at, job } of tasksLeft({ p: run.p, sortie: run.sortie })) {
+    for (const { at, job } of tasksLeft({ p: run.p, sortie: run.sortie, front: run.front })) {
       leave(at, 13);
       if (job.task === 'carry') leave(job.to, 5);
     }

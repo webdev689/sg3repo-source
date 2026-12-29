@@ -164,6 +164,28 @@ test('an enemy call and then a breach leave the transmat clock visible at the ri
   assert.deepEqual(missionHint(outside, 'Use'), ['Get inside the ring']);
 });
 
+test('last call takes priority over field loot in every outdoor mission without hiding the way out', () => {
+  const leaving = { ...exit, phase: 'closing' as const, clock: 3, span: 15 };
+  const use = { does: 'take' as const, held: 0.2, seconds: 0.8 };
+  const finds = [{ ...p, kind: 'alloy', count: 1, taken: null }] as const;
+  const outside = { ...p, inRing: false };
+  const aboard = { ...p, inRing: true };
+  for (const job of [
+    { sortie: { ...sortie, exit: leaving, finds, use } },
+    { hold: { ...hold, exit: leaving, finds, use } },
+    { conquest: { ...conquest, exit: leaving, finds, use } },
+  ]) {
+    assert.deepEqual(missionHint({ p: outside, ...job }, 'Use'), ['Get inside the ring']);
+    assert.match(missionHint({ p: aboard, ...job }, 'Use')![0], /Inspect/);
+  }
+  const supply = { ...sortie, exit: leaving, use: { ...use, does: 'open' as const } };
+  assert.deepEqual(missionHint({ p: outside, sortie: supply }, 'Use'), ['Get inside the ring']);
+  const gate = { ...hold, exit: leaving, use: { ...use, does: 'open' as const } };
+  assert.match(missionHint({ p: outside, hold: gate }, 'Use')![0], /Open gate/);
+  const dismount = { ...conquest, exit: leaving, use: { ...use, does: 'leave' as const } };
+  assert.match(missionHint({ p: outside, conquest: dismount }, 'Use')![0], /Get out/);
+});
+
 test('the same Defense hit and health reach the clock and codex, then give way to extraction', () => {
   assert.ok(draw({ p, hold }).includes('MACHINE HIT'));
   assert.ok(draw({ p, hold }).includes('24%'));

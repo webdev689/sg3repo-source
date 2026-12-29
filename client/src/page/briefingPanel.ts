@@ -115,7 +115,8 @@ export function jobWords(job: BriefJob): [asks: string, where: string] {
 /** How many of each place the enemy holds, and the wait for the transmat: what a harder mission has more of. */
 function facts({ camps, gates, posts, arrival, kind, interior }: BriefMap, war?: BriefWar): string {
   // The Transmitter applies the Desert bonus to every kind (worlds.rs).
-  const wait = war?.perks.includes('desert') ? arrival * 0.8 : arrival;
+  // Work in tenths so the engineers' shorter wait stays readable with the 80% multiplier.
+  const wait = war?.perks.includes('desert') ? (arrival * 8) / 10 : arrival;
   const guards = camps.filter(({ size }) => size === 'post').length,
     nested = camps.filter(({ size }) => size !== 'post' && size !== 'job').length;
   const has = (whose: 'ours' | 'theirs' | null) => posts.filter(({ holder }) => holder === whose).length;

@@ -13,7 +13,7 @@ export function inherited({ kind, field, after }: Pick<BriefMap, 'kind' | 'field
         ? 'Engineers braced the inner gates'
         : kind === 'open'
           ? 'Engineers expedited vehicle support'
-          : 'Engineers cut arrival by 6s',
+          : 'Engineers cut the base wait by 6s',
     );
   if (mask & After.infested)
     lines.push(

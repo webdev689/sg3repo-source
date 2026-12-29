@@ -137,6 +137,55 @@ test('Last shuttle gives the wrist, selected task and compass one destination ev
   }
 });
 
+test('a rescue or stranded convoy has one primary pin and leaves the radio free for another crew', () => {
+  const p = { x: 0, z: 0 };
+  const mark = { x: 25, z: 0 };
+  const job = { task: 'station', state: 'open', ...mark, mark } as const;
+  const vehicle = {
+    ...mark,
+    id: 1,
+    kind: 'recover',
+    actor: null,
+    state: 'open',
+    hull: 9,
+    left: 0,
+    near: 0,
+    alarm: true,
+    progress: 0,
+  } as const;
+  for (const order of [2, 6]) {
+    const unit = order === 2 ? vehicle : { ...vehicle, kind: 'rescue' as const, hull: null, actor: 8 };
+    const sortie = { ...base, order, jobs: [job] };
+    const front: FieldFront<unknown> = {
+      region: 'held',
+      ours: 'Crimson',
+      t: 3,
+      phase: 'contact',
+      friends: [],
+      crews: [],
+      radio: null,
+      strike: null,
+      use: null,
+      saved: 0,
+      lost: 0,
+      sites: [unit],
+    };
+    const run = { p, sortie, front };
+    setFrame({ run, screen: REF_SCREEN } as unknown as Frame);
+    assert.deepEqual(
+      missionPins(run).map(({ id }) => id),
+      [1],
+    );
+    const another = { ...vehicle, id: 2, x: 51, hull: 15 };
+    const pair = missionPins({ ...run, front: { ...front, sites: [unit, another] } });
+    assert.equal(pair.length, 2);
+    assert.equal(pair[1]?.letter, 'R');
+    assert.equal(pair[1]?.distance, 51);
+    const fallback = { ...sortie, jobs: [{ ...job, fallback: true, x: -40 }] };
+    assert.equal(missionPins({ ...run, sortie: fallback })[1]?.letter, order === 2 ? 'R' : '+');
+  }
+});
+
 test('the roof and outside bank lead to the ramp, then the descent and the pump room track the nest', () => {
   const entry = { x: 0, z: 28 };
   const bunker = { x: 0, z: 0, floor: 10, entry, rises: [28, 12], camp: 0 };

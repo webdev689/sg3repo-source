@@ -295,7 +295,8 @@ export class ShiftLog {
       run.hurt > 0 ||
       run.aim > 0.5 ||
       run.sortie.use ||
-      run.sortie.cargo
+      // Every deployed soldier has a pack. Only an open search occupies their hands.
+      run.sortie.cargo?.source
     ) {
       this.observation = null;
       return null;

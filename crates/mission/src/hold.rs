@@ -521,8 +521,10 @@ impl Hold {
         while let Some(due) = self.waves.iter().position(|wave| wave.at <= self.t) {
             let wave = self.waves.remove(due);
             let gates = wave.gates.into_iter().flatten().count() as u32;
-            for id in wave.gates.into_iter().flatten() {
-                let whole = wave.count.div_ceil(gates);
+            for (wing, id) in wave.gates.into_iter().flatten().enumerate() {
+                // Give the first gate the odd attacker once. Earlier surveys rounded up both wings.
+                let whole =
+                    if wing == 0 || self.fort.is_none() { wave.count.div_ceil(gates) } else { wave.count / gates };
                 let rest = whole - self.come(run, id, whole);
                 if rest > 0 {
                     let gates = [Some(id), None];

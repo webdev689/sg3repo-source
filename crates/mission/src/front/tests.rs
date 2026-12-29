@@ -547,6 +547,27 @@ fn the_fletcher_falls_once_and_only_the_recorder_can_pay_for_the_recovery() {
 }
 
 #[test]
+fn a_late_appeal_never_promises_more_time_than_the_casualty_has() {
+    let mut packet = orders(false, 1, Some(1));
+    packet.extend(words(&[0x4146_5452, 0]));
+    let mut run = deployed(&mut map(), &packet);
+    ticks(&mut run, 1.);
+    let mut line = run.front.take().expect("garrison");
+    stand(&mut run, line.refugee().expect("engineer").0);
+    line.t = 100.;
+    line.radio = None;
+    run.with_operation(|operation, run| {
+        line.sites[1].left = 1.;
+        line.distress(run, operation);
+        assert!(!line.calling(), "no time to stabilize");
+        line.sites[1].left = 7.;
+        line.distress(run, operation);
+    });
+    run.front = Some(line);
+    assert!(run.state_json().contains(r#""distress":{"site":1,"left":7}"#));
+}
+
+#[test]
 fn a_medic_can_answer_on_the_final_frame_between_garrison_updates() {
     for (late, rewarded) in [(0., true), (DT, false)] {
         let mut packet = orders(false, 1, Some(1));

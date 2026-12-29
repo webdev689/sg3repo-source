@@ -440,3 +440,45 @@ test('every ready seat must stand down after a new recorder order, even if the l
   assert.equal(lead.rally!.count, 3);
   assert.ok(lead.rally!.commanders.every((seat) => !seat.review));
 });
+
+test('when the brief is withdrawn, the old ready signal cannot carry over to an Expedition', async () => {
+  const { arrives, pass } = pads();
+  const lead = await arrives('ada', { flight: HOLD, ready: true });
+  const wing = await arrives('ben', { ready: true, locked: false });
+  pass(0.2);
+  assert.equal(wing.rally!.count, 3);
+  lead.says({ at: 'vessel', flight: null, ready: false, locked: false });
+  lead.says({ at: 'pads', flight: { ...HOLD, kind: 'expedition' }, ready: true, locked: true });
+  pass(0.2);
+  assert.equal(wing.rally!.planned?.kind, 'expedition');
+  assert.equal(wing.rally!.count, null);
+  assert.ok(wing.rally!.commanders[1]?.review);
+  wing.says({ ready: false });
+  wing.says({ ready: true });
+  pass(0.2);
+  assert.equal(wing.rally!.count, 3);
+});
+
+test('a Conquest blocked by a missing pledge cannot reopen on a different front with the old lock', async () => {
+  const { arrives, pass, wages, gone } = pads();
+  const front = { region: HOLD.at, attacker: 'Jovian', defender: 'Dorset' } as const;
+  wages(warWith(front));
+  const lead = await arrives('ada', { flight: { ...HOLD, kind: 'conquest' }, ready: true });
+  pass(0.2);
+  assert.equal(lead.rally!.count, 3);
+  const wing = await arrives('ben');
+  pass(0.2);
+  assert.equal(lead.rally!.refused, 'sides');
+  wages(warWith({ ...front, opened: WAR.hour + 1 }));
+  pass(0.2);
+  gone(wing);
+  pass(0.2);
+  assert.equal(lead.rally!.refused, null);
+  assert.equal(lead.rally!.planned?.cause?.front, WAR.hour + 1);
+  assert.equal(lead.rally!.locked, false);
+  assert.equal(lead.rally!.count, null);
+  lead.says({ locked: false, ready: false });
+  lead.says({ locked: true, ready: true });
+  pass(0.2);
+  assert.equal(lead.rally!.count, 3);
+});

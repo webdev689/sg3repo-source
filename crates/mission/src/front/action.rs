@@ -21,7 +21,7 @@ impl Task {
             Self::Nest => "nest",
         }
     }
-    const fn seconds(self) -> f64 {
+    pub(super) const fn seconds(self) -> f64 {
         match self {
             Self::Rescue => 2.,
             Self::Escort => 1.2,

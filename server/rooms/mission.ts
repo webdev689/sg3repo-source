@@ -215,6 +215,11 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     };
   }
 
+  /** Keep every old ready signal on hold until that commander stands down. Only the leader can name a new flight. */
+  function reviewSeats(chosenBy?: Commander) {
+    for (const each of atPads()) if (each.say.ready && each !== chosenBy) each.review = true;
+  }
+
   /** The mission whoever leads has chosen, by what they said last, from the pads or before they come to them. */
   function plan(returned?: Seat) {
     const fought = orders.war,
@@ -228,6 +233,8 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       none = said && !said.flight;
     if (said && !said.locked && !said.ready) review = false;
     if (planned && none && said.at !== 'pads' && said.at !== 'console') {
+      // The leader can post new orders before a wing receives the empty briefing.
+      if (!flown) reviewSeats();
       [planned, locked] = [null, false];
       calm();
       return news();
@@ -263,10 +270,10 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       returned && first && planned && next.won === planned.won + 1 && ownsSeat(returned, first)
         ? { ...planned, won: next.won }
         : planned;
-    if (!flown && prior?.cause && barred !== 'sides' && !sameAssignment(prior, next)) {
-      if (locked && same) [locked, review] = [false, true];
-      // Even a leader who immediately locks the revised orders cannot accept them for another ready seat.
-      for (const each of atPads()) if (each.say.ready && (same || each !== first)) each.review = true;
+    if (!flown && prior?.cause && !sameAssignment(prior, next)) {
+      // A refusal loses the old front. It could change again before the Company is eligible to launch.
+      if (locked && (same || barred)) [locked, review] = [false, true];
+      reviewSeats(same || barred ? undefined : first);
     }
     // A second Company's mark may arrive during countdown. Keep the pads ready and update the launch snapshot.
     const sameDrop =

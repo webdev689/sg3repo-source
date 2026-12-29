@@ -70,13 +70,13 @@ const priority = (run: On, site: FieldSite, metres: number) =>
   (run.front?.use?.does === site.kind && metres <= near.starts) || metres < coverRadius(site);
 
 /** The pad has its own mark. A quiet patrol has no tape of side tasks to follow. */
-function nearby(run: On) {
+function nearby(run: On, numbered?: FieldSite) {
   const { front } = run;
   if (!front || front.phase === 'evac') return;
   let best: FieldSite | undefined,
     rank = Infinity;
   for (const site of front.sites) {
-    if (!reported(site)) continue;
+    if (site === numbered || !reported(site)) continue;
     const metres = far(run, site),
       rescue = site.kind === 'rescue',
       call = distressAt(front.distress, site),
@@ -104,8 +104,8 @@ function nearby(run: On) {
   return best;
 }
 
-export function linePin(run: On, pad?: WayOut): Waypoint | undefined {
-  const site = nearby(run);
+export function linePin(run: On, pad?: WayOut, numbered?: FieldSite): Waypoint | undefined {
+  const site = nearby(run, numbered);
   if (
     !site ||
     (!site.recorder && site.state !== 'moving' && run.front?.phase === 'quiet' && !distressAt(run.front.distress, site))

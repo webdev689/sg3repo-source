@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { After } from '../../../shared/war/aftermath.ts';
+import { sameAssignment, sameTerrain } from '../../../shared/rooms/rally.ts';
+import { After, ageSites, recordSite, surveyOf } from '../../../shared/war/aftermath.ts';
 import { causeOf } from '../../../shared/war/cause.ts';
 import { report } from '../../../shared/war/war.ts';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
@@ -61,4 +62,45 @@ test('the same rescued crew reaches the Expedition timer and the Defense briefin
   for (const level of [0, 1, 2, 3, 4]) assert.equal(shiftArrival(level) - shiftArrival(level, shift.interior), 6);
   assert.match(inherited({ kind: 'expedition', after: shift.interior }), /6s/);
   assert.match(inherited({ kind: 'hold', field: defense.field }), /gates/);
+});
+
+test('the room and the war feed agree on which of the 32 regional combinations change a landing', () => {
+  const contest = warWith({ region, attacker: 'Jovian', defender: 'Crimson' });
+  const flight = { at: region, won: 0, day: 100, level: 2 };
+  const { power, engineers, infested, intel, crossing } = After;
+  for (const [kind, relevant] of [
+    ['open', power | engineers | infested | intel | crossing],
+    ['hold', power | engineers | infested | intel],
+    ['expedition', engineers | infested],
+    ['conquest', infested],
+  ] as const) {
+    const original = kind === 'conquest' ? contest : start;
+    const before = causeOf(original, region, kind, mission.pledges);
+    assert.ok(typeof before !== 'string');
+    const initial = { ...flight, kind, cause: before };
+    for (let mask = 0; mask < 32; mask++) {
+      let war = recordSite(
+        original,
+        region,
+        { kind: 'expedition', power: !!(mask & power), intel: !!(mask & intel) },
+        !!(mask & crossing),
+      ).war;
+      if (mask & engineers) war = recordSite(war, region, { kind: 'open', engineers: true }).war;
+      if (mask & infested) war = recordSite(war, region, { kind: 'hold', lost: true }).war;
+      const page = warOf({ ...war, counted: undefined });
+      assert.ok(page);
+      const cause = causeOf(war, region, kind, mission.pledges);
+      assert.ok(typeof cause !== 'string');
+      const context = kind + ' / ' + mask;
+      assert.deepEqual(causeOf({ ...page, counted: [] }, region, kind, mission.pledges), cause, context);
+      const expected = relevant & mask;
+      assert.equal(cause.field?.after ?? cause.sides?.after ?? cause.interior ?? 0, expected, context);
+      const current = { ...flight, kind, cause };
+      assert.equal(sameAssignment(initial, current), !expected, context);
+      assert.equal(sameTerrain(initial, current), !expected, context);
+      const expired = ageSites({ ...war, hour: war.hour + 72 });
+      assert.deepEqual(expired.aftermath ?? {}, {}, context);
+      assert.equal(surveyOf(war, region).flags, mask, 'aging the campaign must leave the launch snapshot intact');
+    }
+  }
 });

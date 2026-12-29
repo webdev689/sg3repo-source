@@ -16,7 +16,6 @@ import { sortieGround } from './sortieGround.ts';
 import { assign } from './sortieOrders.ts';
 import { planSortie } from './sortiePlan.ts';
 import { Ways } from './ways.ts';
-import { worldOf } from './world.ts';
 
 const seed = 101;
 const surface = generateRegion(provinces[seed % provinces.length]!, seed);
@@ -30,8 +29,9 @@ test('one survey opens a ramp, a covered route around the shield and a connected
   assert.equal(plan.order, 5);
   assert.ok(b && b.powered);
   assert.deepEqual(surface.heights, old);
-  assert.ok(!worldOf(surface).pump);
-  assert.deepEqual(worldOf(plan.region).pump, { x: b.x, z: b.z, floor: b.floor, powered: true });
+  assert.equal(surface.shelter, undefined);
+  assert.equal(plan.region.shelter, b);
+  assert.equal(sortieGround(plan, seed, b.entry).region.shelter, b);
   assert.equal(plan.jobs[1]?.task, 'nest');
   assert.equal(plan.jobs[1]?.x, b.x);
   assert.equal(plan.jobs[1]?.z, b.z);
@@ -72,9 +72,10 @@ test('a previous power restoration changes the lights and searchable stores on t
 
 test('the drawing in the pump room enters the same archive only after a live, face-on inspection', () => {
   const log = new ShiftLog();
-  const inspect = (height: number, yaw: number, t = 4, behind = false) => {
+  const pack = { width: 6, height: 6, items: [] };
+  const inspect = (height: number, yaw: number, t = 4, behind = false, searching = false) => {
     const run = {
-      sortie: {},
+      sortie: { cargo: { pad: 0, revision: 2, opened: 1, pack, ...(searching && { index: 0, source: pack }) } },
       hurt: 0,
       aim: 0,
       t,
@@ -85,6 +86,7 @@ test('the drawing in the pump room enters the same archive only after a live, fa
   assert.equal(inspect(b.floor + lift, 0), null);
   assert.equal(inspect(b.floor, Math.PI), null);
   assert.equal(inspect(b.floor, 0, 4, true), null);
+  assert.equal(inspect(b.floor, 0, 4, false, true), null);
   assert.equal(log.drain(), null);
   const line = inspect(b.floor, 0);
   assert.ok(line);

@@ -112,7 +112,7 @@ impl Front {
                 && self.calls.issued & (1 << id) == 0
                 && match site.task {
                     Task::Post => site.alarm && site.near > 0,
-                    Task::Rescue => site.actor.is_some() && site.left > 0.,
+                    Task::Rescue => site.actor.is_some() && site.left >= site.task.seconds(),
                     Task::Recover => site.hull.is_some(),
                     _ => false,
                 }
@@ -129,7 +129,9 @@ impl Front {
             _ => "Last stand. Secure the post",
         };
         self.calls.issued |= 1 << id;
-        self.calls.active = Some(Call { site: id, task: site.task, ends: self.t + 45. });
+        // The net may have been busy during most of a casualty's bleed-out.
+        let window = if site.task == Task::Rescue { min(45., site.left) } else { 45. };
+        self.calls.active = Some(Call { site: id, task: site.task, ends: self.t + window });
         self.announce(text);
     }
 
