@@ -233,7 +233,7 @@ test('the scripted chase keeps its turret, and damage or a replacement seat rele
   }
 });
 
-test('a closed map releases pedals, repair and camera buttons individually, even after a keyboard close', () => {
+test('a closed map releases pedals and camera buttons individually, even after a keyboard close', () => {
   const ride = { id: 51, chair: 'wheel', stuck: 0, tilt: [-1, 1], orbit: 0 } as const;
   const { shell } = shellAt('operation', { ride });
   const run = shell.run!;
@@ -243,19 +243,13 @@ test('a closed map releases pedals, repair and camera buttons individually, even
   hear(shell, [key('m')], VIEW);
   shell.wrist.advance(0.1, run, true, true);
   const closed = controls(shell, padOf([0, 2, 4, 5, 6]));
-  assert.deepEqual(
-    [closed.z, closed.brake, closed.sprint, closed.mend, looksBehind(shell)],
-    [0, false, false, false, false],
-  );
+  assert.deepEqual([closed.z, closed.brake, closed.sprint, looksBehind(shell)], [0, false, false, false]);
   controls(shell, padOf([0, 2, 4, 5]));
   const reverse = controls(shell, padOf([0, 2, 4, 5, 6]));
-  assert.deepEqual(
-    [reverse.z, reverse.brake, reverse.sprint, reverse.mend, looksBehind(shell)],
-    [-1, false, false, false, false],
-  );
+  assert.deepEqual([reverse.z, reverse.brake, reverse.sprint, looksBehind(shell)], [-1, false, false, false]);
   controls(shell, padOf());
   const pressed = controls(shell, padOf([0, 2, 4, 5]));
-  assert.ok(pressed.brake && pressed.sprint && pressed.mend && looksBehind(shell));
+  assert.ok(pressed.brake && pressed.sprint && !('mend' in pressed) && looksBehind(shell));
 });
 
 test('the Codex consumes a held close button and keyboard repeat, and exits at the ejection tick', () => {
@@ -271,7 +265,7 @@ test('the Codex consumes a held close button and keyboard repeat, and exits at t
   shell.wrist.advance(0.1, run, true, true);
   hear(shell, [key('q', true, true), key('x', true, true)], VIEW);
   const closed = controls(shell, padOf([1, 6, 7]));
-  assert.deepEqual([closed.brake, closed.aim, closed.fire, closed.mend], [false, false, false, false]);
+  assert.deepEqual([closed.brake, closed.aim, closed.fire, 'mend' in closed], [false, false, false, false]);
   controls(shell, padOf());
   assert.ok(controls(shell, padOf([1])).brake);
   hear(shell, [key('m')], VIEW);

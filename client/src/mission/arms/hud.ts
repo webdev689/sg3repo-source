@@ -91,6 +91,8 @@ export interface Slot {
   type: string;
   ammo: string;
   icon: number;
+  /** A second press of 2 draws support when the soldier carries both personal guns. */
+  hotkey?: 2;
   rounds: number;
   max: number;
   reserve: number;
@@ -312,7 +314,7 @@ export function hub(p: Painter, l: Layout, s: HudState) {
     bevel(x, top, w, 29, 5, C.ink, '#101b29ef', true);
     box(x + 22, top + 4, 62, 21, '#283548');
     icon(other.icon, x + 21, top, false);
-    if (!s.stowed) keycap(p, String(2 - s.slot), x + 5, top + 9, C.cloud);
+    if (!s.stowed) keycap(p, String(other.hotkey ?? 2 - s.slot), x + 5, top + 9, C.cloud);
     text(other.name, x + 89, top + 5, C.cloud);
     text(String(countOf(other)).padStart(2, '0') + (other.ammo === 'fuel' ? '%' : ''), x + 89, top + 16, C.ice);
     const sx = x + w - 19;

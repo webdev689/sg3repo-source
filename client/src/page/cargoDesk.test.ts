@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { CargoOrder, CargoSlot } from '../../../shared/cargo.ts';
-import { answered, cargoDesk, gesture, sameBreakdown } from './cargoDesk.ts';
+import { cargoDesk } from './cargoDesk.ts';
+import { answered, gesture, sameBreakdown } from './cargoSelection.ts';
 import { openPage, type Piece } from './deskPageForTests.ts';
 import { cardPad } from './inspect.ts';
 import type { CargoPanel } from './cargoPanel.ts';
@@ -261,4 +262,14 @@ test('a new stack shows its footprint without intercepting a click or leaving a 
   assert.equal(ghost.getAttribute('style'), 'grid-area:1/3/span 1/span 1');
   slot(0).click();
   assert.equal(page.querySelectorAll('.cgArrival').length, 0);
+});
+
+test('wide cargo panes retain both scroll positions when another item changes', () => {
+  const { page, refresh } = desk();
+  const read = () => page.querySelectorAll('.cgScroll');
+  read()[0]!.scrollLeft = 47;
+  read()[1]!.scrollTop = 24;
+  refresh();
+  assert.equal(read()[0]!.scrollLeft, 47);
+  assert.equal(read()[1]!.scrollTop, 24);
 });

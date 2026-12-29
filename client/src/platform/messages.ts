@@ -282,6 +282,7 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly rescue?: { readonly order: string; readonly action: string; readonly hint: string };
   /** The starting gun and the ordnance weapon, each null while not carried. */
   readonly primary: GunCarried | null;
+  readonly secondary?: GunCarried;
   readonly support: GunCarried | null;
   /** The beacon's state: `ready`, `inbound`, `spent` or another. */
   readonly ordnance: string;
@@ -417,7 +418,7 @@ export type Choice =
   /** An order on the pack, as the one word that the mission's rules read (`cargoCommand`). */
   | { readonly kind: 'cargo'; readonly command: number }
   /** Resume the mission with a request for the carried weapon. */
-  | { readonly kind: 'packAction'; readonly action: 'primary' | 'reload' }
+  | { readonly kind: 'packAction'; readonly action: 'primary' | 'secondary' | 'reload' }
   /** The pause menu's Back to title. */
   | { readonly kind: 'saveTitle' }
   /** Save, and back to the title's commander screen for another commander. */

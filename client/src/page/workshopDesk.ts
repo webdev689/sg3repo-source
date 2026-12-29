@@ -92,7 +92,12 @@ export function openWorkshop(
   function paint(focus = '') {
     const scroll = (selector: string) => dialog.querySelector(selector)?.scrollTop ?? 0;
     const areas = ['main', '.wkStock', '.wkList', '.wkShell'];
-    const horizontal = dialog.querySelector('.wkList')?.scrollLeft ?? 0;
+    const horizontal = new Map(
+      Array.from(
+        dialog.querySelectorAll<HTMLElement>('.wkList,.wkGrid'),
+        (pane) => [pane.dataset['hold'] ?? '', pane.scrollLeft] as const,
+      ),
+    );
     const past = areas.map(scroll);
     const same = dialog.querySelector('[data-serial][aria-pressed=true]')?.getAttribute('data-serial') === state.gun;
     const expanded = new Set(
@@ -103,7 +108,8 @@ export function openWorkshop(
       for (const trait of dialog.querySelectorAll<HTMLDetailsElement>('details[data-trait]'))
         trait.open = expanded.has(trait.dataset['trait']);
     for (const [i, selector] of areas.entries()) dialog.querySelector(selector)!.scrollTop = past[i]!;
-    dialog.querySelector('.wkList')!.scrollLeft = horizontal;
+    for (const pane of dialog.querySelectorAll<HTMLElement>('.wkList,.wkGrid'))
+      pane.scrollLeft = horizontal.get(pane.dataset['hold'] ?? '') ?? 0;
     const reached = (selector: string) =>
       Array.from(dialog.querySelectorAll<HTMLElement>(selector)).find(
         (node) => node.offsetWidth && !node.matches(':disabled'),

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { AllyState, VehicleState } from '../rules/vehicles.ts';
+import type { AllyState, RoamState, RideState, VehicleState } from '../rules/vehicles.ts';
 import { repairIdle } from './arms/repairToolForTests.ts';
 import { hullGap, landing, mendable, toolPrompt, toolUp, yardGuide } from './repairs.ts';
 
@@ -74,4 +74,32 @@ test('the yard leads from the ring to the tool, the Panther and its turret, with
   assert.equal(order({ ...crew(true), action: 'throw' }).prompt, 'Wait for your orbital');
   assert.equal(order({ ...crew(true), support: { flight: { slot: 1 } } }).prompt, 'Wait for your orbital');
   assert.equal(order(crew(true), true).prompt, 'Use   Take the gun');
+});
+
+test('the room chooses a reachable hull and panel damage counts even when HP is full', () => {
+  const p = { x: 22, z: -96 };
+  const bent = panther({ id: 2, hp: 200, roam: { sides: [0.8, 0, 0, 0] } as unknown as RoamState });
+  const seen = (near: number | null) => {
+    const { tool, utility } = slot(true);
+    return { p, vehicles: [panther(), bent], tool, utility: { ...utility, item: { ...utility.item, near } } };
+  };
+  assert.equal(mendable(seen(null)), undefined, 'a blocked hull is not offered');
+  assert.equal(mendable(seen(2))?.id, 2);
+  assert.equal(toolPrompt(seen(2), false, false)?.reading, '80%');
+  assert.equal(mendable({ ...seen(2), ride: { id: 2, chair: 'wheel' } as RideState }), undefined);
+  assert.equal(mendable({ ...slot(true), p, vehicles: [panther({ hp: 0 })] }), undefined);
+  assert.equal(mendable({ ...slot(true), p, vehicles: [panther({ x: 19 }), bent] })?.id, 2);
+});
+
+test('the yard only offers the drill once the utility key will actually draw it', () => {
+  const utility = { held: false, stock: 1, item: { kind: 'medkit', grade: 1, phase: 'idle', ms: 0 } };
+  const recruit = { ...slot(false), p: { x: 22, z: -96 }, utility, soldier: { low: true, bionicArm: false } };
+  const hurt = yardGuide(yard(recruit), false, true);
+  assert.equal(hurt.prompt, 'D-pad ←   Use Medpatch');
+  assert.match(hurt.action, /Medpatch/);
+  const far = yardGuide(yard({ tool: true, utility }), false, false);
+  assert.equal(far.prompt, undefined);
+  assert.equal(far.action, 'Stand beside the Panther.');
+  const healed = yardGuide(yard({ ...recruit, ...slot(false) }), false, true);
+  assert.equal(healed.prompt, 'D-pad ←   Repair Tool');
 });

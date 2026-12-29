@@ -126,7 +126,8 @@ function change(crew: Roster, order: WorkshopAction) {
   let note = '';
   switch (order.kind) {
     case 'dismantle': {
-      if (crew.soldiers.some((person) => person.weapon === gun.id)) throw Error('Equip another weapon first.');
+      if (crew.soldiers.some((person) => person.weapon === gun.id || person.secondary === gun.id))
+        throw Error('Equip another weapon first.');
       if (gun.locked) throw Error('Unlock this weapon in storage first.');
       return breakGun(crew, gun.id);
     }

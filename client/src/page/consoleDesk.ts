@@ -1,6 +1,7 @@
 import { activeControl } from './pageMotion.ts';
 // The crew console as the player works it: a Starfarer and a weapon chosen, and the weapon handed to them.
 import { openWorkshop } from './workshopDesk.ts';
+import type { EquipRequest } from './cargoLoadout.ts';
 import { cargoDesk } from './cargoDesk.ts';
 import { stores } from './cargoScreens.ts';
 import { type GearBoard, gearDesk } from '../../../shared/crew/gearDesk.ts';
@@ -51,6 +52,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
   let drawn = false;
   let [who, gun] = ['', ''];
   let storage: ReturnType<typeof cargoDesk> | undefined;
+  let storageOwner = '';
   let workshop: ReturnType<typeof openWorkshop> | undefined;
   /** Reads the crew as it is now, and chooses anew where who or what was chosen is gone. */
   const read = () => {
@@ -62,11 +64,16 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
   };
   const resters = () => (life?.bunks ?? []).flatMap((bunk) => (resting(bunk, crew.now()) ? [bunk.id] : [])).join();
   const leave = () => root.querySelector<HTMLElement>('#evExit')!.focus({ preventScroll: true });
-  const carried = (id: string) => board?.guns.find(({ carrier }) => carrier === id)?.id;
+  const carried = (id: string) => board?.guns.find(({ carrier, slot }) => carrier === id && slot !== 'secondary')?.id;
 
   /** Shows the crew as it was last read: in the storage or the workshop where either is open, else on the board. */
   function show(...focus: string[]) {
-    if (storage?.openNow) storage.update(stores(board!, who, book!));
+    if (storage?.openNow && storageOwner !== who) {
+      // Another session retired the owner. Do not retarget taps or a pending confirmation to another pack.
+      listing.querySelector<HTMLDialogElement>('#cgCard')!.close();
+      present(chosen('who'));
+      if (!who) leave();
+    } else if (storage?.openNow) storage.update(stores(board!, who, book!));
     else if (workshop?.openNow) workshop.update(board!);
     else redraw(() => present(...focus));
   }
@@ -103,6 +110,19 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
     storage = workshop = undefined;
     const pack = listing.querySelector<HTMLButtonElement>('#cgOpen');
     if (pack) {
+      const change = (request: EquipRequest) => {
+        if (!board) return;
+        desk.notice('Updating loadout…');
+        void carry({ desk: 'gear', order: { ...request, id: who, revision: board.revision } }, () => {
+          if ('gun' in request && request.gun) gun = request.gun;
+          read();
+          show('#cgOpen');
+          desk.notice('Loadout updated.');
+          sound('menu.wear');
+        }).then((refused) => {
+          if (refused) desk.notice(refused);
+        });
+      };
       const desk = cargoDesk(
         listing,
         stores(board, who, book),
@@ -118,12 +138,16 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
         () => {
           if (activeControl(pack)) present('#cgOpen');
         },
+        change,
       );
       storage = desk;
+      storageOwner = who;
       pack.onclick = () => desk.open(pack, gun);
     }
     const equip = listing.querySelector<HTMLButtonElement>('#cnEquip');
-    if (equip) equip.onclick = hand;
+    if (equip) equip.onclick = () => hand();
+    const alternate = listing.querySelector<HTMLButtonElement>('#cnSecondary');
+    if (alternate) alternate.onclick = () => hand('secondary');
     const bench = listing.querySelector<HTMLButtonElement>('#cnWorkshop');
     if (bench)
       bench.onclick = () => {
@@ -202,7 +226,7 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
     gun = carried(id) ?? gun;
     present(chosen('who'));
   }
-  function hand() {
+  function hand(slot: 'primary' | 'secondary' = 'primary') {
     if (!board || !book) return;
     const person = board.crew.find(({ id }) => id === who)!;
     const weapon = gunName(
@@ -210,12 +234,15 @@ export function consoleDesk({ root, listing, data, crew, sound, notify, redraw, 
       book,
       board.guns.find(({ id }) => id === gun)!,
     );
-    void carry({ desk: 'gear', order: { revision: board.revision, id: who, gun } }, () => {
-      read();
-      show(chosen('gun'));
-      sound('menu.wear');
-      notify(`${person.call} carries the ${weapon}.`);
-    });
+    void carry(
+      { desk: 'gear', order: { revision: board.revision, id: who, gun, ...(slot === 'secondary' && { slot }) } },
+      () => {
+        read();
+        show(chosen('gun'));
+        sound('menu.wear');
+        notify(`${person.call} carries the ${weapon}.`);
+      },
+    );
   }
   function issue(slot: { utility: Utility } | { throwable: Throwable }) {
     if (!board) return;

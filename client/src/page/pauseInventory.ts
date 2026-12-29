@@ -51,8 +51,9 @@ export function firearmArt(gun: Pick<GunCarried, 'icon' | 'foundry' | 'name'>): 
   return heavyArt(gun.name) ?? `<i class="pGun" style="--row:${(gun.icon * 100) / 16}%"></i>`;
 }
 
-function firearm(gun: GunCarried | null, canOperate: boolean): Item {
-  const place = { id: 'Primary', label: 'Primary' };
+function firearm(gun: GunCarried | null, canOperate: boolean, secondary = false): Item {
+  const id = secondary ? 'Secondary' : 'Primary';
+  const place = { id, label: id };
   if (!gun)
     return {
       ...place,
@@ -64,10 +65,12 @@ function firearm(gun: GunCarried | null, canOperate: boolean): Item {
   const action = !canOperate
     ? undefined
     : gun.active
-      ? gun.ammo < gun.mag && gun.action !== 'reload'
+      ? gun.ammo < (gun.armory?.loadedRounds ?? gun.mag) && gun.action !== 'reload'
         ? 'reload'
         : undefined
-      : 'primary';
+      : secondary
+        ? 'secondary'
+        : 'primary';
   return {
     ...place,
     name: gun.name,
@@ -92,6 +95,7 @@ export function packItems(run: Paused): Item[] {
   const thrown = itemFacts(kind, grade)!;
   const items: Item[] = [
     firearm(run.primary, run.canOperate),
+    ...(run.secondary ? [firearm(run.secondary, run.canOperate, true)] : []),
     {
       id: fieldFrag.id,
       name: (grade === undefined ? '' : lootTier(grade) + ' ') + thrown.name,
@@ -172,7 +176,8 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
       ...{ name: tool.name, art: slotArt(tool.art), count: '1', available: !run.rescue, detail: tool.summary },
     }),
   };
-  const equipment = strips.get(run) ?? [primary, utility, frag];
+  const secondary = items.find((item) => item.id === 'Secondary');
+  const equipment = strips.get(run) ?? [primary, ...(secondary ? [secondary] : []), utility, frag];
   strips.set(run, equipment);
   // Beside a pack with cells of its own nothing of the haul is drawn: the strip's slot stands for every Medpatch.
   const bag = run.cargo ? equipment.filter((item) => item.id === 'Utility' && item.available) : fieldPack(items);
@@ -181,7 +186,7 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
 
 /** What a slot of the strip shows, and what a screen reader says of it. */
 export function worded({ id, name, gun, label, art, count, available, inspection }: Item) {
-  const weapon = id === 'Primary';
+  const weapon = id === 'Primary' || id === 'Secondary';
   const state = gun?.active ? (gun.action === 'reload' ? 'Reloading' : 'In hand') : '';
   const ammo = gun ? `<b class="pRounds">${gun.ammo}<small> / ${gun.mag}</small></b>` : '';
   const grade = available && inspection?.tier !== undefined ? ' · ' + lootTier(inspection.tier) : '';
@@ -197,12 +202,12 @@ export function worded({ id, name, gun, label, art, count, available, inspection
 
 function positioned(item: Item): string {
   const { id, gun, available } = item;
-  const weapon = id === 'Primary';
+  const weapon = id === 'Primary' || id === 'Secondary';
   const { text, said } = worded(item);
   const slot = `<button id="equip${id}" data-item="${id}" ${item.inspection ? 'aria-haspopup="dialog" aria-controls="sfItemCard" ' : ''}class="pEquip ${weapon ? 'pWeapon' : 'pTool'}${available ? '' : ' pEmpty'}" aria-label="${said}">${text}</button>`;
   if (!weapon) return slot;
   const inspect = gun
-    ? '<button id="sfGunOpen" class="sfGunOpen" type="button" aria-haspopup="dialog" aria-controls="sfGunCard">Inspect</button>'
+    ? `<button id="${id === 'Secondary' ? 'sfSecondaryOpen' : 'sfGunOpen'}" class="sfGunOpen" type="button" aria-label="Inspect ${id} · ${plainText(gun.name)}" aria-haspopup="dialog" aria-controls="sfGunCard">Inspect</button>`
     : '';
   return `<div class="pPrimary">${slot}${inspect}</div>`;
 }
@@ -215,8 +220,8 @@ export function inspectItem(item: Item): string {
     return (
       `<div class="pSelected"><span>${item.label}</span><b>${item.name}</b></div>` +
       stat('Feed', gun.feed.charAt(0).toUpperCase() + gun.feed.slice(1)) +
-      stat('Fire rate', Math.round(60 / gun.interval) + ' RPM', true) +
-      stat('Reload', gun.reload.toFixed(2) + ' s', true)
+      stat('Fire rate', Math.round(gun.armory?.rpm ?? 60 / gun.interval) + ' RPM', true) +
+      stat(gun.armory?.foundry === 'Crimson' ? 'Vent' : 'Reload', gun.reload.toFixed(2) + ' s', true)
     );
   }
   const amount =
@@ -239,7 +244,7 @@ export function commanderPreview(hidden: boolean, anonymous = false): string {
 export function inventory(run: Paused, starfarer: Starfarer | null): string {
   if (pauseContext(run) !== 'deployment') return '';
   const { equipment, bag } = fieldInventory(run);
-  const active = run.support?.active ? run.support : run.primary;
+  const active = run.support?.active ? run.support : run.secondary?.active ? run.secondary : run.primary;
   const effects = !run.rescue && active?.active ? active.effects : undefined;
   const inspect = effects
     ? '<button id="inspectBuffs" aria-controls="packBuffs" aria-expanded="false" class="pSmall" type="button">Buffs</button>'
@@ -252,7 +257,7 @@ export function inventory(run: Paused, starfarer: Starfarer | null): string {
   return `${starfarerPanel(starfarer, run)}
  <article class="pPane pPack">
  ${line('Equipment', inspect)}
- <div class="pGear">${equipment.map(positioned).join('')}</div>
+ <div class="pGear"${run.secondary ? ' data-paired' : ''}>${equipment.map(positioned).join('')}</div>
  ${line('Field pack', tools)}
  <div class="${run.cargo ? 'cgMini' : 'pGrid'}" id="packGrid"></div>
  ${effects ? '<div class="pScroll" id="packBuffs" tabindex="0" hidden>' + effectDetails(effects) + '</div>' : ''}

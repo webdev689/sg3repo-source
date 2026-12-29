@@ -45,9 +45,12 @@ export function fatesOf(packs: readonly ReturnedPack[], left: ReadonlySet<string
     packs.flatMap(({ items }) => items.map(({ id, count, found = 0 }) => [id, count - found] as const)),
   );
   const fates = new Map<string, Fate>();
-  for (const { id: who, equipped, down = [] } of packs)
+  for (const { id: who, equipped, secondary, down = [] } of packs)
     for (const one of down) {
-      const back = one.id === equipped ? Number(!left.has(who)) : Math.min(one.count, home.get(one.id) ?? 0);
+      const back =
+        one.id === equipped || one.id === secondary
+          ? Number(!left.has(who))
+          : Math.min(one.count, home.get(one.id) ?? 0);
       const scraps = materials.map((_none, n) => home.get(`field-scrap${n}-${one.id}`) ?? 0);
       fates.set(one.id, { ...one, back, scraps });
     }

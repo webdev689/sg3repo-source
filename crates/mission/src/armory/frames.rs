@@ -171,7 +171,13 @@ impl super::Loadout {
     pub(super) fn stats(self) -> Variant {
         let (legacy, base) = VARIANTS[self.variant as usize];
         let stats = if self.archetype == legacy { base } else { EXTRA[(self.variant / 2) as usize].2 };
-        self.tuning.map_or(stats, |tuning| stats.tuned(tuning))
+        let mut stats = self.tuning.map_or(stats, |tuning| stats.tuned(tuning));
+        if self.paired {
+            // The magazine stays full. A Crimson vent is heat, so all its charge is reserve.
+            let loaded = if self.foundry == crate::tables::Gun::Crimson { 0 } else { stats.mag };
+            stats.capacity = loaded + (stats.capacity - loaded) * 3 / 4;
+        }
+        stats
     }
 
     pub(crate) fn is_burst(self) -> bool {

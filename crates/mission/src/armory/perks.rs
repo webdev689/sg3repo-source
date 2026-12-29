@@ -248,7 +248,9 @@ impl Run {
 
     /// What a dropped share of ammunition is worth to the fitted primary, in hand or not.
     pub(crate) fn scavenged(&self, share: u32) -> u32 {
-        let more = self.profile.armory.is_some_and(|kit| kit.perks.has(Perk::Scavenger));
+        let stowed = self.other.filter(|_| self.firearm.supply == super::SUPPLY);
+        let receiving = stowed.map(|other| other.kit).or(self.profile.armory);
+        let more = receiving.is_some_and(|kit| kit.perks.has(Perk::Scavenger));
         if more { share * 5 / 4 } else { share }
     }
 

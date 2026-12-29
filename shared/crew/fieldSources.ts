@@ -1,3 +1,4 @@
+import type { ArmoryChoice } from '../armory.ts';
 import type { Grenade, SupplyTier } from './supplies.ts';
 import { drills } from './training.ts';
 
@@ -10,6 +11,8 @@ export interface FieldEffect {
 }
 export interface FieldRecord {
   handling: string;
+  /** A second fitted gun goes down only with a Cross-Trained soldier. No serial is shared. */
+  secondary?: ArmoryChoice;
   skill: string;
   habit: string;
   conditioning: string;
@@ -48,6 +51,7 @@ const descriptions: Record<string, [string, string]> = {
   H4: ['Close Quarters', 'Hip-fire spread narrows by 15%. Aimed spread widens by 10%.'],
   H5: ['Firm Grip', 'Each shot adds 15% less recoil. Raising the sights takes 10% longer.'],
   H6: ['Quick Draw', 'Fire 15% sooner after a sprint or weapon switch. Each shot adds 10% more recoil.'],
+  H7: ['Cross-Trained', 'Equip a second weapon. With both equipped, each carries 25% less reserve ammo.'],
   F1: ['First Responder', 'Revive a downed squadmate in 10% less time.'],
   F2: ['Bearer', 'Carrying a squadmate slows you down 25% less.'],
   F3: ['Climber', 'Climb ledges in 12% less time.'],

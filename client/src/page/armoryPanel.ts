@@ -9,7 +9,7 @@ import { fetchCatalog, fitting, nextOption, picture } from './fieldArmory.ts';
 export function wireArmory(
   root: HTMLElement,
   dialog: HTMLDialogElement,
-  { primary: gun, shared, canOperate }: Paused,
+  { primary: gun, secondary, shared, canOperate }: Paused,
   equip: (selection: ArmoryChoice) => void,
 ) {
   const foundry = gun?.foundry;
@@ -24,6 +24,14 @@ export function wireArmory(
         '--field-icon',
         gun.armory ? mountedPicture(book, gun.name, gun.armory) : picture(book, gun.name, 0),
       );
+      if (secondary) {
+        const art = secondary.armory
+          ? mountedPicture(book, secondary.name, secondary.armory)
+          : picture(book, secondary.name, 0);
+        for (const element of root.querySelectorAll<HTMLElement>('#equipSecondary,.sfIssued[data-secondary]'))
+          element.style.setProperty('--field-icon', art);
+        return;
+      }
       if (gun.armory?.tuning) return;
       if (refused) {
         box.querySelector('p')!.textContent = refused;

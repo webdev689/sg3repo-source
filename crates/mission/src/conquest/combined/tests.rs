@@ -335,6 +335,26 @@ fn a_deployed_wall_blocks_low_rounds_until_broken_and_can_be_flanked() {
 }
 
 #[test]
+fn a_drill_cannot_work_through_a_deployed_wall_until_it_breaks() {
+    let mut run = field_with_barrier();
+    let floor = run.soil(0., 330.);
+    let low = [0., floor + 0.6, 328.];
+    let ray = [0., 0., 1.];
+    let (_, far) = run.barrier_hit(low, ray, 4.).unwrap();
+    let wall = low[2] + far;
+    let id = car(&mut run, Frame::Mastiff, Side::Ours, [0., wall + 2.3]);
+    run.car(id).unwrap().hp *= 0.5;
+    run.tool = Some(crate::repairs::Carried::new(0));
+    (run.player.x, run.player.y, run.player.z) = (0., floor + 0.85, wall - 0.8);
+    run.player.motion.height = floor;
+    assert_eq!(run.mendable(), None);
+    for _ in 0..9 {
+        run.shoot_cover(low, ray, 4., 1).unwrap();
+    }
+    assert_eq!(run.mendable(), Some(id));
+}
+
+#[test]
 fn field_cover_stops_low_player_and_crew_rounds_but_not_high_or_short_shots() {
     let mut run = field_with_barrier();
     let low = [0., run.soil(0., 330.) + 0.6, 328.];

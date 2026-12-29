@@ -140,6 +140,7 @@ export interface HeavyHands extends HeavyState {
 /** The game's snapshot of the player's hands, as `Arms.draw` and `Arms.muzzle` read it. */
 export interface WeaponState {
   armory?: ArmoryState;
+  secondaryArmory?: ArmoryState;
   blade?: BladeState;
   motion?: Player['motion'];
   bloom?: number;

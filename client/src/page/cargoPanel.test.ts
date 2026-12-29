@@ -19,6 +19,7 @@ import { newRoster, pledge, standardRoll } from '../../../shared/crew/recruitRos
 import { storageLimit } from '../../../shared/crew/storage.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { currencies, lootColor } from '../platform/loot.ts';
+import { capacityOf } from './cargoLoadout.ts';
 import { cargoDialog, cargoTransfer, cells, inspectCargo } from './cargoPanel.ts';
 import { fieldPanel, stores } from './cargoScreens.ts';
 import { cargoStyle } from './cargoStyle.ts';
@@ -178,9 +179,13 @@ test('a narrow storage badge keeps the precise quantity in the label and inspect
   assert.match(inspectCargo(data, shelf, coil), /Copper winding<b> × 65,535/);
 });
 
-test("the pause's pack shows every row: its cells are sized by the room it has, not by the screen", () => {
-  assert.match(cargoStyle, /#pause \.cgMini\{container-type:size;/);
-  assert.match(cargoStyle, /\.cgMini \.cgGrid\{--cell:min\(100cqh\/var\(--rows\),100cqw\/var\(--cols\)\)/);
+test('storage, loot and pause use the same square cell size independent of capacity', () => {
+  assert.equal(cargoStyle.match(/--cell:/g)?.length, 1);
+  assert.match(cargoStyle, /:is\(#cgCard,#pause \.cgMini,#pause \.pGrid\),#envoy #wk \.wkGrid\{--cell:/);
+  assert.doesNotMatch(cargoStyle, /:has\(b\) \.cgArt/);
+  assert.ok(cargoStyle.includes('repeat(var(--cols),var(--cell))'));
+  assert.ok(cargoStyle.includes('repeat(var(--rows),var(--cell))'));
+  assert.doesNotMatch(cargoStyle, /width:min\(100%,calc\(var\(--cols\)/);
 });
 
 test('a gun has its cadence, rank, fittings and finish, and the picture the rack and the market draw of it', () => {
@@ -327,7 +332,7 @@ test('one of a thing is singular, a button is three words at most, and no text n
 });
 
 test("a finger that lands on an item scrolls the storage, and the pause's small pack is touched like any button", () => {
-  assert.match(cargoStyle, /#cgCard \.cgSlot\{touch-action:pan-y\}/);
+  assert.match(cargoStyle, /#cgCard \.cgSlot\{touch-action:pan-x pan-y\}/);
   assert.doesNotMatch(cargoStyle, /touch-action:none/);
 });
 
@@ -403,4 +408,11 @@ test('field totals are separate, exact and absent from pause miniatures and vess
   assert.doesNotMatch(player, /12,345/);
   assert.doesNotMatch(cells(field, held, 1, true), /cgMoney/);
   assert.doesNotMatch(cells(data, locker, 0), /cgMoney/);
+});
+
+test('capacity deducts from the upgraded reserve of each issued gun and from the whole Crimson charge', () => {
+  const tuned = { capacity: 155, mag: 38 };
+  assert.equal(capacityOf(tuned, false, true), 125);
+  assert.equal(capacityOf(tuned, true, true), 116);
+  for (const heat of [true, false]) assert.equal(capacityOf(tuned, heat, false), 155);
 });

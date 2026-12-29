@@ -130,14 +130,15 @@ const repairTool: ItemFacts = {
   slot: 'Utility',
   category: 'Field tool',
   purpose: 'Vehicle repair',
-  summary: 'Repairs the hull of your squad’s vehicles. Take it out, stand beside the hull and hold fire.',
+  summary:
+    'On foot, stand beside a damaged friendly vehicle. Draw the Repair Tool and hold fire to mend the hull and running gear.',
   stats: [
     stat('Full repair', Math.round(1 / mending.rate) + ' s'),
     stat('Reach', mending.reach + ' m'),
     stat('Uses', 'No limit'),
   ],
   notes: [
-    note('One utility', 'A Starfarer goes down with this or Medpatches, not both. Choose at the crew console.'),
+    note('One utility', 'Equip the Repair Tool in the utility slot in place of Medpatches.'),
     note('In the hand', 'It takes the place of your weapon until you put it away. Progress stays when you let go.'),
   ],
 };

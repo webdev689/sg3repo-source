@@ -128,6 +128,8 @@ export interface ArmoryChoice {
 }
 
 export interface ArmoryState extends ArmoryChoice {
+  /** True when the selected conventional firearm occupies the secondary slot. */
+  readonly secondaryActive?: boolean;
   readonly weapon: string;
   readonly mag: number;
   readonly interval: number;

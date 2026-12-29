@@ -85,20 +85,33 @@ function unarmed({ weapon: _weapon, team, ...sortie }: Sortie, credits: number):
       .filter(({ id }) => !id.startsWith('field-') || id.startsWith('field-scrap'))
       .map(({ found, ...item }) => (found ? { ...item, count: item.count - found } : item)),
   }));
-  return { ...sortie, credits, ...(cargo && { cargo }), team: team.map((one) => ({ ...one, shots: 0 })) };
+  return {
+    ...sortie,
+    credits,
+    ...(cargo && { cargo }),
+    team: team.map((one) => ({ ...one, shots: 0, ...(one.secondary && { secondaryShots: 0 }) })),
+  };
 }
 
 /** Failed objectives can pay zero Credits and still teach a gun. For overlapping rooms count only the
  *  larger firing bonus per serial. Keep the actual shots so a later paid run still earns its Credit XP. */
 function training(sortie: Sortie, previous: readonly Fire[]) {
   const fire: Fire[] = [];
-  const team = sortie.team.map((one) => {
-    const { gun, shots } = one;
-    if (!gun || !shots) return one;
+  const credit = (gun?: string, shots?: number) => {
+    if (!gun || !shots) return;
     const bonus = firingBonus(shots);
     const prior = Math.max(0, ...previous.filter((entry) => entry.gun === gun).map((entry) => entry.bonus));
     if (bonus > prior) fire.push({ gun, bonus });
-    return prior ? { ...one, creditedShots: Math.max(0, bonus - prior) } : one;
+    return prior ? Math.max(0, bonus - prior) : undefined;
+  };
+  const team = sortie.team.map((one) => {
+    const creditedShots = credit(one.gun, one.shots);
+    const creditedSecondaryShots = credit(one.secondary, one.secondaryShots);
+    return {
+      ...one,
+      ...(creditedShots !== undefined && { creditedShots }),
+      ...(creditedSecondaryShots !== undefined && { creditedSecondaryShots }),
+    };
   });
   return { kept: { ...sortie, team }, fire };
 }

@@ -193,13 +193,16 @@ export interface UtilityState {
     | {
         readonly kind: 'repairTool';
         readonly grade: number;
+        readonly near?: number | null;
         readonly target: {
           readonly mechanical: true;
           readonly category: 'vehicle';
+          readonly bent?: true;
           readonly hp: number;
           readonly max: number;
         } | null;
         readonly approved: boolean;
+        readonly contact?: number | null;
         readonly up: number;
         readonly advance: number;
         readonly rest: number;
@@ -255,6 +258,8 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly rack?: RackState;
   readonly blade?: BladeState;
   readonly armory?: ArmoryState;
+  /** The holstered conventional gun. While a support weapon is in hand, armory retains the last selected gun. */
+  readonly otherArmory?: ArmoryState;
   readonly soldier?: FieldSoldier;
   readonly well?: Well;
   readonly rescue?: RescueState | null;

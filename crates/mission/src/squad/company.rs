@@ -65,6 +65,7 @@ own! {
     heavy: crate::ordnance::heavy::Heavy,
     gun: Option<crate::tables::Gun>,
     firearm: crate::armory::Firearm,
+    other: Option<crate::armory::Other>,
     blade: crate::blade::Blade,
     wells: crate::foes::well::Wells,
     note: Option<crate::parts::Note>,
@@ -259,23 +260,13 @@ impl Run {
             theirs.start_operation();
             theirs.support.calls.attach(run.operation.as_deref()?);
             theirs.equip();
-            if let Some(&soldier) = manifest.soldiers.get(seat) {
-                theirs.embody(soldier);
-            }
-            if let Some(kit) = commander.kit {
-                theirs.outfit(kit);
-            }
+            theirs.embody(manifest.soldiers.get(seat), commander.kit);
             theirs.seat = seat;
             kits.push(theirs.kit()?);
             owns.push(Own::of(theirs));
         }
-        if let Some(kit) = first.kit {
-            run.outfit(kit);
-        }
         kits.extend(manifest.mates.iter().map(|&(_, kit)| kit));
-        if let Some(&soldier) = manifest.soldiers.first() {
-            run.embody(soldier);
-        }
+        run.embody(manifest.soldiers.first(), first.kit);
         run.line_up(&kits, manifest.soldiers.get(1..).unwrap_or_default());
         let squad = run.squad.as_mut()?;
         for (at, own) in owns.into_iter().enumerate() {
@@ -562,6 +553,8 @@ impl Run {
         }
         self.blade = crate::blade::Blade::default();
         self.cancel_burst();
+        // Autonomous fire uses the primary, including if another player takes over in Last Stand.
+        self.select_primary();
         self.patch = None;
         self.put_by();
         self.service.owed = false;

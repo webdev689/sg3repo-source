@@ -6,6 +6,7 @@ import {
   type CargoItem,
   type CargoOrder,
   firstFit,
+  fitAt,
   footprint,
   isStock,
   isSupplyKind,
@@ -28,7 +29,7 @@ import {
 import { gunRecord } from './marketWeapon.ts';
 import { roll } from './recruitIdentity.ts';
 import { aboard, issue, type Roster } from './recruitRoster.ts';
-import { type Starfarer, starfarerRecord } from './starfarer.ts';
+import { crossTrained, type Starfarer, starfarerRecord } from './starfarer.ts';
 
 export { isStock };
 const sizes = ['Small', 'Medium', 'Large'] as const;
@@ -59,6 +60,9 @@ export interface Supply extends Partial<Position> {
   joined?: { from: string; count: number }[];
 }
 export type Storage = Record<string, CargoGrid>;
+export type WeaponSlot = 'primary' | 'secondary';
+export const equippedKey = (id: string, slot: WeaponSlot = 'primary') =>
+  (slot === 'secondary' ? 'equipped-secondary-' : 'equipped-') + id;
 type Gun = Roster['guns'][number];
 
 export function gunItem(gun: Gun): CargoItem {
@@ -101,9 +105,14 @@ export function storageOf(crew: Roster): Storage {
     const { width, height } = packSize(record);
     grids[person.id] = { width, height, items: [] };
     if (!person.loan) {
-      const key = 'equipped-' + person.id;
-      grids[key] = { width: 5, height: 2, items: [] };
-      equipped.set(person.weapon, key);
+      // Single-item holds keep serial lookup and recovery common to both dedicated slots.
+      const slot = (which: WeaponSlot, serial?: string) => {
+        const key = equippedKey(person.id, which);
+        grids[key] = { width: 5, height: 2, items: [] };
+        if (serial) equipped.set(serial, key);
+      };
+      slot('primary', person.weapon);
+      if (crossTrained(record)) slot('secondary', person.secondary);
     }
   }
   const pending: CargoItem[] = [];
@@ -221,6 +230,7 @@ export function forfeitGun(crew: Roster, id: string) {
   if (!id) return;
   removeGun(crew, id);
   for (const person of aboard(crew)) {
+    if (person.secondary === id) delete person.secondary;
     if (person.weapon !== id) continue;
     person.weapon = '';
     issue(crew, person);
@@ -260,7 +270,7 @@ function traceSupply(crew: Roster, before: readonly Supply[], id: string) {
 export function handleCargo(crew: Roster, shown: Storage, id: string, order: CargoOrder) {
   const { action, from } = order;
   const permitted = (key: string) => key === id || key === vessel;
-  const equipped = from === 'equipped-' + id;
+  const equipped = from === equippedKey(id) || from === equippedKey(id, 'secondary');
   if (!permitted(from) && !equipped) throw Error('Select the Starfarer who holds this item.');
   const grid = shown[from];
   if (!grid) throw Error('This item is on loan.');
@@ -393,14 +403,16 @@ export function transfer(crew: Roster, from: Address, to: string, units?: number
 export function exchange(crew: Roster, shown: Storage, gun: Gun, former?: Gun) {
   const entries = Object.entries(shown);
   const source = entries.find(([, grid]) => grid.items.some((item) => item.id === gun.id));
+  // A spare from an older save or a purchase may only have a displayed position so far.
+  // Pin its neighbors there before freeing its space, including when the receiving slot was empty.
+  if (source && !source[0].startsWith('equipped-')) saveGrids(crew, shown);
   delete gun.stowed;
   if (!former || !source || source[0].startsWith('equipped-')) return;
   const [where, grid] = source;
-  const replacement = gunItem(former);
-  const items = grid.items.filter((item) => item.id !== gun.id);
-  const slot = firstFit({ ...grid, items }, replacement);
+  const freed = grid.items.find((item) => item.id === gun.id)!;
+  const replacement = { ...gunItem(former), x: freed.x, y: freed.y, turned: !!freed.turned };
+  const available = { ...grid, items: grid.items.filter((item) => item !== freed) };
+  const slot = fitAt(available, replacement, freed.x, freed.y, false) ?? firstFit(available, replacement);
   if (slot) former.stowed = { where, x: slot.x, y: slot.y, ...(slot.turned && { turned: true }) };
   else delete former.stowed;
-  // Unpositioned guns are stowed after all fixed positions, including the replacement.
-  saveGrids(crew, storageOf(crew));
 }

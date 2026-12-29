@@ -85,7 +85,7 @@ parked vehicle from [[Called Vehicles]].
   ([[Vehicles Come Down From Orbit as the Meerkat Does]]), and `dropFrame.ts` draws it for either frame. The vehicle is
   on the field, to be seen on the HUD and shot at, only from the moment it lands.
 - **The Repair Tool** (`repairs.rs`) is taken in the hand by the utility slot's key, in the gun's place, and mends the
-  hull of any friendly vehicle within 2.1 m while the trigger is held
+  hull and running gear of a friendly vehicle within 2.1 m while the soldier stands outside and holds the trigger
   ([[The Repair Tool Is a Utility a Starfarer Equips]]). On a mission it goes down with the soldiers whose slot holds
   it, who have no Medpatches (`Run::fill_slot`), and in the intro the ring brings it. The page's half is
   `client/src/mission/repairs.ts`: its prompts. `repairTool.ts` draws it in the hand

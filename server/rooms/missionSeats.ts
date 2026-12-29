@@ -88,7 +88,15 @@ export function ownsSeat(seat: Seat, each: Pick<Player, 'account' | 'slot'> & { 
   );
 }
 
-const kit = (goers: readonly Goer[], crew: Muster | null) => JSON.stringify([goers, crew?.supplies]);
+function kit(goers: readonly Goer[], crew: Muster | null) {
+  // A secondary can have exactly the same visible fit as the one it replaced. Compare the
+  // selected pads' private serials and packs here, without exposing them in the public briefing.
+  const issued = goers.map(({ id }) => {
+    const member = crew?.crew.find(({ person }) => person.id === id);
+    return [member?.secondaryHeld, member?.pack];
+  });
+  return JSON.stringify([goers, issued, crew?.supplies]);
+}
 
 /** Another session may have changed the selected squad, its fittings or its private serials.
  *  Only a still-current countdown applies these reads. Return whether the plan needs review. */

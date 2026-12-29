@@ -52,6 +52,7 @@ pub(super) struct Tally {
     damage: f64,
     downs: u32,
     shots: u32,
+    secondary_shots: u32,
     /// What last hit them.
     cause: Option<Cause>,
     /// Whom they brought back to their feet, a bit for each pad.
@@ -91,11 +92,16 @@ impl Squad {
 }
 
 impl Run {
-    /// Only a primary round committed by the simulation earns handling experience.
+    /// Only committed firearm rounds earn experience, on the copy that fired them.
     pub(crate) fn count_round(&mut self, mate: Option<usize>) {
         let Some(squad) = &mut self.squad else { return };
         let slot = mate.map_or(squad.me, |at| squad.mates[at].slot);
-        squad.tally(slot).shots += 1;
+        let tally = squad.tally(slot);
+        if mate.is_none() && self.other.is_some_and(|other| other.secondary_active) {
+            tally.secondary_shots += 1;
+        } else {
+            tally.shots += 1;
+        }
     }
 
     /// Health one of the squad lost, by their place in `mates`, or the player.
@@ -192,6 +198,9 @@ impl Squad {
         out.whole("downs", tally.downs);
         out.whole("kills", kills);
         out.whole("shots", tally.shots);
+        if tally.secondary_shots > 0 {
+            out.whole("secondaryShots", tally.secondary_shots);
+        }
         out.flag("lastStand", tally.alone);
         out.text("cause", tally.cause.map_or("", Cause::name));
         out.open("rescued", "[");

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CargoSlot } from '../../shared/cargo.ts';
 import { minute, now, sent, sortie } from '../../shared/crew/crewForTests.ts';
-import type { Roster } from '../../shared/crew/recruitRoster.ts';
+import { boardOf } from '../../shared/crew/gearDesk.ts';
+import { storeGun, type Roster } from '../../shared/crew/recruitRoster.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { countCargo } from '../../shared/crew/cargo.ts';
 import { rollFind } from '../../shared/crew/weaponFind.ts';
@@ -692,4 +693,53 @@ test('the titles a commander’s level gave them stay theirs, and no level gives
   assert.deepEqual(((await read()) as { titles?: number[] }).titles, held);
   await replace({ ...banked(0), titles: [24] });
   assert.deepEqual([await earned(), 'titles' in (await read())], [[], false], 'another commander in the slot has none');
+});
+
+test('the accounts enforce the slot, then credit each serial once across overlapping flights and slot swaps', async () => {
+  const { crew, database, id, pays } = await world();
+  const before = await crew();
+  const lead = before.soldiers[0]!;
+  const gun = lead.weapon;
+  const secondary = storeGun(before, 8, 'Recovered');
+  const seed = () =>
+    database.prepare('UPDATE crews SET body = ?2 WHERE account_id = ?1').bind(id, JSON.stringify(before)).run();
+  const equip = () =>
+    crewOf(database, id, 0, now, {
+      desk: 'gear',
+      order: { revision: boardOf(before).revision, id: lead.id, gun: secondary, slot: 'secondary' },
+    });
+  await seed();
+  assert.match((await equip()).refused!, /Cross-Trained/);
+  lead.handling = 'H7';
+  await seed();
+  assert.equal((await equip()).refused, null);
+  assert.equal((await crew()).soldiers[0]!.secondary, secondary);
+  const receipt = (name: string, shots: number, secondaryShots: number, credits: number, swapped = false) => {
+    const [primary, spare] = swapped ? ([secondary, gun] as const) : ([gun, secondary] as const);
+    const times = flownFor(0, 4);
+    const team = [sent(lead, { gun: primary, secondary: spare, shots, secondaryShots, creditedSecondaryShots: 1000 })];
+    const cargo = [{ id: lead.id, equipped: primary, secondary: spare, items: [], deployed: [] }];
+    return mission(name, {
+      ...times,
+      credits,
+      alloy: 0,
+      shards: 0,
+      sortie: sortie(name, team, { credits, cargo, at: times.until }),
+    });
+  };
+  const points = async () => (await crew()).guns.map((copy) => copy.xp);
+  assert.ok(await pays(receipt('first', 0, 35, 0)));
+  assert.deepEqual(await points(), [0, 35]);
+  assert.ok(await pays(receipt('concurrent', 20, 45, 0, true)));
+  assert.deepEqual(await points(), [45, 35]);
+  const paid = receipt('paid', 50, 62, 100);
+  assert.ok(await pays(paid));
+  assert.ok(await pays(paid));
+  assert.deepEqual(await points(), [150, 162]);
+  assert.ok(await pays(receipt('overlap', 80, 90, 100)));
+  assert.deepEqual(await points(), [150, 162]);
+  const after = await crew();
+  assert.equal(after.credits, before.credits + 100);
+  assert.equal(after.soldiers[0]!.secondary, secondary);
+  assert.deepEqual(after.mastery, { 'Jovian/0': 100, 'Jovian/8': 100 });
 });

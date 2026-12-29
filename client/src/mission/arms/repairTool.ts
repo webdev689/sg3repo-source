@@ -8,6 +8,7 @@ import type { WeaponState } from './guns.ts';
 
 export interface RepairTarget {
   readonly mechanical: boolean;
+  readonly bent?: boolean;
   readonly category: string;
   readonly hp: number;
   readonly max: number;
@@ -15,8 +16,12 @@ export interface RepairTarget {
 
 export interface RepairView {
   readonly grade: number;
+  /** Nearest eligible hull. A null from the simulation rules out even a seemingly close target. */
+  readonly near?: number | null;
   readonly target: RepairTarget | null;
   readonly approved: boolean;
+  /** Seconds cutting the current hull, or null while spinning up. Older recordings only have motor time. */
+  readonly contact?: number | null;
   readonly advance: number;
   readonly rest: number;
   readonly spin: number;
@@ -49,12 +54,13 @@ export function repairable(target: RepairTarget | null): boolean {
     Number.isFinite(target.hp) &&
     Number.isFinite(target.max) &&
     target.hp > 0 &&
-    target.hp < target.max
+    (target.hp < target.max || (target.hp === target.max && target.category === 'vehicle' && target.bent === true))
   );
 }
 
 export function repairContact(view: RepairView): boolean {
-  return view.approved && repairable(view.target) && view.advance >= ramp - 1e-8;
+  const cutting = view.contact === undefined ? view.advance >= ramp - 1e-8 : view.contact !== null && view.contact > 0;
+  return view.approved && repairable(view.target) && cutting;
 }
 
 function glow(ctx: OffscreenCanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
@@ -149,7 +155,7 @@ export function drawRepairTool(
     glow(ctx, tip.x, tip.y, 5.5, 'rgba(242,188,95,.76)');
     ctx.restore();
     ctx.translate(tip.x, tip.y);
-    if (!s.steady) sparks(ctx, t, view.advance - ramp);
+    if (!s.steady) sparks(ctx, t, view.contact ?? view.advance - ramp);
   }
   ctx.restore();
 }

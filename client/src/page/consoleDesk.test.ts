@@ -378,3 +378,125 @@ test('on a pad the one pack there is turns to nobody, and the bumpers leave what
   await press('#wk [data-wk=close]');
   assert.equal(chosen(), loan.id);
 });
+
+test('Storage equips both serials outside the pack and swaps or stows without a spare cell', async () => {
+  const { board, page, spare, chosen, press } = await station((crew) => {
+    crew.soldiers[0]!.handling = 'H7';
+  });
+  const id = chosen()!;
+  const original = board().guns.find((copy) => copy.carrier === id)!.id;
+  const weapon = (slot: string) => board().guns.find((copy) => copy.carrier === id && copy.slot === slot)?.id;
+  const before = board().storage[id]!;
+  await press(`[data-gun=${spare}]`);
+  await press('#cgOpen');
+  assert.equal(page.querySelectorAll('#cgCard .cgGrid').length, 2);
+  assert.ok(page.find('[data-mount=secondary]').hasAttribute('data-vacant'));
+  await press('[data-fit=secondary]');
+  assert.deepEqual([weapon('primary'), weapon('secondary')], [original, spare]);
+  assert.match(page.find('.cgTrade').textContent, /−25%/);
+  await press('[data-fit=primary]');
+  assert.deepEqual([weapon('primary'), weapon('secondary')], [spare, original]);
+  await press('[data-mount=secondary]');
+  await press('[data-fit=stow]');
+  assert.equal(weapon('secondary'), undefined);
+  assert.ok(board().storage['vessel']!.items.some((item) => item.id === original));
+  assert.deepEqual(board().storage[id], before);
+  assert.ok(!page.find('.cgTrade').hasAttribute('data-paired'));
+});
+
+test('changing Utility and Throw inside Storage issues the chosen gear and preserves reserves', async () => {
+  const { page, board, press } = await station((crew) => {
+    Object.assign(crew.soldiers[0]!, {
+      handling: 'H1',
+      utility: 'Medical cartridge',
+      throwable: 'Frag',
+      brought: { kind: 'vortex', tier: 2 },
+    });
+    crew.goods!.push({ id: 'i' + (++crew.itemSerial!).toString(36), kind: 'repairTool', tier: 0, count: 1 });
+  });
+  const reserves = board().storage['vessel'];
+  await press('#cgOpen');
+  assert.equal(page.querySelector('[data-mount=secondary]'), null);
+  await press('#cgCard [data-kind=repairTool]');
+  await press('[data-fit=utility]');
+  assert.equal(board().crew[0]!.utility, 'Repair Tool');
+  await press('[data-mount=utility]');
+  await press('[data-issue=medkit]');
+  assert.equal(board().crew[0]!.utility, 'Medical cartridge');
+  assert.equal(page.find('[data-issue=medkit]').getAttribute('aria-pressed'), 'true');
+  await press('[data-mount=throwable]');
+  assert.equal(page.querySelector('[data-issue=inferno]'), null);
+  await press('[data-issue=vortex]');
+  assert.equal(board().crew[0]!.throwable, 'Vortex');
+  assert.deepEqual(board().storage['vessel'], reserves);
+});
+
+test('a returning soldier without a weapon needs a primary before Storage offers a secondary', async () => {
+  const { board, page, press, spare, storage, said, chosen } = await station((crew) => {
+    Object.assign(crew.soldiers[0]!, { handling: 'H7', weapon: '' });
+  });
+  await press(`[data-gun=${spare}]`);
+  assert.equal(page.querySelector('#cnSecondary'), null);
+  await press('#cgOpen');
+  assert.equal(page.querySelector('[data-fit=secondary]'), null);
+  await press('[data-mount=secondary]');
+  assert.match(said(storage), /Equip primary/);
+  await press('[data-fit=primary]');
+  assert.equal(board().guns.find(({ id }) => id === spare)?.carrier, chosen());
+  await press('[data-grid="0"] [data-kind=weapon]');
+  assert.ok(page.find('[data-fit=secondary]'));
+});
+
+test('a reserve of the utility already issued opens the alternatives without a redundant order', async () => {
+  const { page, orders, press } = await station((crew) => {
+    crew.soldiers[0]!.utility = 'Repair Tool';
+    crew.goods!.push({ id: 'i' + (++crew.itemSerial!).toString(36), kind: 'repairTool', tier: 0, count: 1 });
+  });
+  await press('#cgOpen');
+  await press('.cgGrid [data-kind=repairTool]');
+  await press('[data-mount=utility]');
+  assert.ok(page.find('[data-issue=medkit]'));
+  assert.equal(orders.length, 0);
+  assert.equal(page.find('[data-issue=repairTool]').getAttribute('aria-pressed'), 'true');
+});
+
+test('a departed soldier cannot leave their storage confirmation attached to the next pack', async () => {
+  const { page, press, chosen, spare, elsewhere, orders } = await station();
+  const owner = chosen()!;
+  await press(`[data-gun=${spare}]`);
+  await press('#cgOpen');
+  await press('[data-do=dismantle]');
+  assert.ok(page.find('[data-do=confirm]'));
+  await elsewhere((crew) => {
+    Object.assign(
+      crew.soldiers.find(({ id }) => id === owner)!,
+      { status: 'retired', weapon: '' },
+    );
+    crew.squad = crew.squad.filter((id) => id !== owner);
+  });
+  assert.notEqual(chosen(), owner);
+  assert.ok(!page.find('#cgCard').open);
+  assert.equal(page.querySelector('[data-do=confirm]'), null);
+  assert.equal(orders.length, 0);
+});
+
+test('Storage, crew inspection and the workshop agree on the paired capacity of each serial', async () => {
+  const { page, press, spare } = await station((crew) => {
+    crew.soldiers[0]!.handling = 'H7';
+  });
+  await press(`[data-gun=${spare}]`);
+  await press('#cgOpen');
+  await press('[data-fit=secondary]');
+  for (const mount of ['primary', 'secondary']) {
+    await press(`[data-mount=${mount}]`);
+    const capacity = page.querySelectorAll('#cgCard .cgAmmo b')[1]!.textContent;
+    await press('#cgClose');
+    if (mount === 'primary') await press('[data-who][aria-pressed=true]');
+    else await press(`[data-gun=${spare}]`);
+    assert.equal(page.querySelectorAll('#sfGunCard .sfAmmo b')[1]!.textContent, capacity);
+    await press('#cnWorkshop');
+    assert.equal(page.querySelectorAll('#wk .wkData strong')[5]!.textContent, capacity);
+    await press('#wk [data-wk=close]');
+    await press('#cgOpen');
+  }
+});

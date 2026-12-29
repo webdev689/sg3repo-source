@@ -172,7 +172,14 @@ function intrinsic(maker: Intrinsic, details: string, gun: WeaponProgress | null
 
 // The tutorial sends an issued model with no armory copy ID. A different
 // gun in a local save cannot supply its XP, rarity or perks.
-export function campaignWeapon(gun: GunCarried) {
+export function campaignWeapon(gun: GunCarried, secondary?: GunCarried) {
+  return wrap(
+    issuedDetails(gun, false) + (secondary ? issuedDetails(secondary, true) : ''),
+    gun.armory?.tuning || !gun.foundry || secondary ? 'Weapon details' : 'Armory',
+  );
+}
+function issuedDetails(gun: GunCarried, secondary: boolean) {
+  const attrs = secondary ? ' data-secondary hidden' : '';
   const arm = gun.armory;
   if (arm?.tuning) {
     const heat = arm.foundry === 'Crimson';
@@ -199,14 +206,11 @@ export function campaignWeapon(gun: GunCarried) {
       .filter(Boolean)
       .join(' · ');
     const perks = arm.perks?.length ? '<p>' + text(arm.perks.join(' · ')) + '</p>' : '';
-    return wrap(
-      `<div class="sfIssued"><div class="sfWeapon">
+    return `<div class="sfIssued"${attrs}><div class="sfWeapon">
         <div class="sfGunTitle"><h2>${text(gun.name)}</h2></div>
         <div class="sfRack">${firearmArt(gun)}</div>
         <div class="sfNumbers sfBasic">${ammo}${stats}</div></div>
-        <p>${text(details)}</p>${perks}</div>`,
-      'Weapon details',
-    );
+        <p>${text(details)}</p>${perks}</div>`;
   }
   const ammo = stat('Magazine', gun.ammo + ' / ' + gun.mag) + stat('Feed', text(gun.feed));
   const timing =
@@ -214,12 +218,9 @@ export function campaignWeapon(gun: GunCarried) {
       ? stat('Fire rate', Math.round(arm?.rpm ?? 60 / gun.interval) + ' RPM') +
         stat('Reload', gun.reload.toFixed(2) + ' s')
       : '';
-  return wrap(
-    `<div class="sfIssued"><div class="sfWeapon">
+  return `<div class="sfIssued"${attrs}><div class="sfWeapon">
   <div class="sfGunTitle"><h2>${text(gun.name)}</h2></div>
   <div class="sfRack">${firearmArt(gun)}</div>
   <div class="sfNumbers sfBasic">${ammo}${timing}</div></div>
-  <p>Issued weapon · No XP or perks recorded</p></div>`,
-    gun.foundry ? 'Armory' : 'Weapon details',
-  );
+  <p>Issued weapon · No XP or perks recorded</p></div>`;
 }

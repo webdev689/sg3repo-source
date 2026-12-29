@@ -263,3 +263,26 @@ fn a_field_tank_has_one_real_suspension_and_an_open_plate_after_each_shot() {
         assert_eq!(run.vehicle(id).unwrap().plate, SHUT);
     }
 }
+
+#[test]
+fn a_drill_reaches_the_field_crews_detached_running_gear() {
+    let (mut run, crew) = range(Arms::Roof, Side::Ours);
+    let id = crew.id;
+    let hull = *run.vehicle(id).unwrap();
+    assert!(hull.roam.is_none());
+    let [x, _, z] = hull.point([hull.frame.size()[0] + 0.8, 0., 0.]);
+    stand(&mut run, [x, z]);
+    change(&mut run, |fight, _| {
+        fight.crew_gear_mut(id).expect("army chassis").condition.sides[1] = 0.8;
+    });
+    run.tool = Some(crate::repairs::Carried::new(0));
+    assert_eq!(run.mendable(), Some(id));
+    run.command(crate::Command::Utility);
+    for _ in 0..150 {
+        run.t += DT;
+        run.mend(&Held { fire: true, ..Held::default() });
+    }
+    assert!(!conquest(&run).crew_gear(id).unwrap().condition.needs_mending());
+    assert_eq!(run.vehicle(id).unwrap().hp, hull.hp);
+    assert!(run.vehicle(id).unwrap().roam.is_none());
+}

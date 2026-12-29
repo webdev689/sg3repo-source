@@ -55,7 +55,7 @@ test('each permanent trait has a unique name and a measurable benefit in its own
   const empty = { ...enrolled, handling: '', skill: '', habit: '', conditioning: '', drills: [], effects: [] };
   const names = new Set<string>();
   for (const [slot, letter] of Object.entries({ handling: 'H', skill: 'F', habit: 'T', conditioning: 'C' })) {
-    for (let n = 1; n <= 6; n++) {
+    for (let n = 1; n <= (letter === 'H' ? 7 : 6); n++) {
       const id = letter + n;
       const [trait] = fieldSources({ ...empty, [slot]: id });
       assert.equal(trait?.id, id);
@@ -63,7 +63,7 @@ test('each permanent trait has a unique name and a measurable benefit in its own
       names.add(trait.name);
     }
   }
-  assert.equal(names.size, 24);
+  assert.equal(names.size, 25);
   assert.match(fieldSources({ ...empty, handling: 'H1' })[0]!.text, /5% less recoil/);
 });
 

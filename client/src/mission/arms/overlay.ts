@@ -5,15 +5,16 @@ import { fieldMotion } from '../hudMotion.ts';
 import { fieldArt, heldUtility, type FieldUtility } from './fieldUtility.ts';
 import { bladeTravel, drawBlade } from './blade.ts';
 import { drawFirearm, firearmIcon } from './firearms.ts';
-import { canSight, equip } from './firearmMotion.ts';
+import { canSight } from './firearmMotion.ts';
 import { bladeStow, orbitalPose } from './orbitalWrist.ts';
 import { wristView } from './wrist.ts';
 import { ironView, shotClock } from './kick.ts';
 import { eject, flashGrade, rotaryFlash } from './ignition.ts';
 import { brace } from './brace.ts';
 import { drawThrow } from './throws.ts';
-import { artSight, weaponClass } from '../../platform/armory.ts';
-import { guns, type Gun, type WeaponState } from './guns.ts';
+import { artSight } from '../../platform/armory.ts';
+import { guns, type WeaponState } from './guns.ts';
+import { panelGun } from './weaponSlots.ts';
 import { drawAlight } from './alight.ts';
 import { ordnanceArt, ordnanceIcon } from './ordnanceArt.ts';
 import type { Spares } from './ordnanceHud.ts';
@@ -114,21 +115,6 @@ function held(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState) {
 
 /** The reference's own screen: nothing moves. */
 const still = edges(REF_SCREEN);
-function panelGun(key: WeaponState['gun'] | undefined, armory: WeaponState['armory']) {
-  const base = key && guns[key];
-  if (!base) return;
-  const arm = equip(key, armory);
-  if (!arm) return base;
-  return {
-    ...base,
-    name: arm.weapon,
-    type: weaponClass(arm.variant),
-    mag: arm.mag,
-    interval: arm.interval,
-    reload: arm.reload,
-    commit: arm.commit,
-  };
-}
 function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges, pilot: Identity, buffs?: FieldBuffs) {
   const p = painter(
     {
@@ -137,21 +123,21 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
         ctx.fillRect(x, y, w, h);
       },
       icon(i, x, y) {
-        const held = gun?.icon === i ? gun : alt;
-        const arm = s.armory && held?.name === s.armory.weapon ? s.armory : undefined;
+        const held = i === 0 ? gun : alt;
+        const arm = held?.fitted;
         const name = held?.name;
         const icon = isHeavy(name)
           ? ordnanceIcon(name, true)
           : held && firearmIcon(held.name, artSight(arm), true, arm?.skin);
         if (icon) ctx.drawImage(icon, x, y, 64, 28);
-        else drawCompactGun(ctx, iconAtlas.small, i, x, y);
+        else if (held) drawCompactGun(ctx, iconAtlas.small, held.icon, x, y);
       },
     },
     ARMORY,
   );
   const { box } = p;
   const gun = panelGun(s.gun, s.armory),
-    alt = panelGun(s.secondary, s.armory),
+    alt = panelGun(s.secondary, s.secondaryArmory),
     age = s.age || 0,
     { maxHp = 100, maxStamina = 100 } = s,
     hp = clamp(s.hp ?? maxHp, 0, maxHp);
@@ -167,16 +153,17 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
         : s.action === 'frag'
           ? clamp(age / 1.12)
           : null;
-  const heavy = isHeavy(s.gun);
+  const secondary = isHeavy(s.gun) || !!s.armory?.secondaryActive;
   const spareKind: Record<HeavyGun, Spares['kind']> = { Gatling: 'box', Flamethrower: 'tank', Lobber: 'drum' };
-  const slot = (g: Gun | undefined, n: number | undefined): Slot | null => {
-    const arm = s.armory && g?.name === s.armory.weapon ? s.armory : undefined;
+  const slot = (g: ReturnType<typeof panelGun>, n: number | undefined): Slot | null => {
+    const arm = g?.fitted;
     return g
       ? {
           name: g.name.toUpperCase(),
           type: g.type,
           ammo: g.feed,
-          icon: g.icon,
+          icon: g === gun ? 0 : 1,
+          ...(isHeavy(g.name) && { hotkey: 2 as const }),
           rounds: arm?.rounds ?? clamp(round(n ?? g.mag), 0, g.mag),
           max: g.mag,
           reserve: arm?.reserve ?? g.mag,
@@ -205,8 +192,8 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
     maxStamina,
     counted: !!s.counted,
     exhausted: s.tired ?? s.stamina === 0,
-    slots: heavy ? [other, active] : [active, other],
-    slot: +heavy,
+    slots: secondary ? [other, active] : [active, other],
+    slot: +secondary,
     aim,
     sprint: !!s.sprint && !shooting && !aim,
     speed: 5 * (s.walk || 0),

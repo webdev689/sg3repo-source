@@ -121,8 +121,15 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
 #pause .pPack{display:flex;flex-direction:column;gap:var(--gap);border:none;background:none;padding:0}
 #pause .pGear{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) max(30px,29%);gap:.61em;flex:1.85;min-height:11em}
 #pause .pPrimary{position:relative;grid-column:1/-1;min-height:0}
-#pause .pPrimary #sfGunOpen{position:absolute;top:.52em;right:.62em;max-width:25%;z-index:3}
+#pause .pPrimary .sfGunOpen{position:absolute;top:.52em;right:.62em;max-width:25%;z-index:3}
 #pause .pEquip{border:1px solid #445a6e;background:linear-gradient(120deg,#1b2d41,#142334);text-align:left}
+#pause .pGear[data-paired] .pPrimary{grid-column:auto}
+#pause .pGear[data-paired] .pWeapon{padding:.45em .55em}
+#pause .pGear[data-paired] .pGunName strong{font-size:1.35em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pause .pGear[data-paired] .pGunName b{font-size:1.05em;white-space:nowrap}
+#pause .pGear[data-paired] .pPrimary :is(#sfGunOpen,#sfSecondaryOpen){font-size:max(10px,.85em);max-width:none;min-height:2.2em;padding:0 .45em}
+#pause .pGear[data-paired] .pWeapon .pGun{width:min(76cqw,134cqh);top:51%}
+#pause .sfIssued[hidden]{display:none}
 #pause .pWeapon{container-type:size;width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-content:stretch;justify-items:center;padding:.58em .95em .67em;overflow:hidden;background:repeating-linear-gradient(-55deg,#a0caed04 0 1px,transparent 1px 7px),linear-gradient(118deg,#24394f,#162436)}
 #pause .pGunLabel,#pause .pGunName{width:100%;display:flex;align-items:center;justify-content:space-between;gap:.32em}
 #pause .pGunLabel{font:.88em var(--label);letter-spacing:.08em;color:var(--muted);align-items:flex-start;flex-direction:column}
@@ -149,23 +156,21 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
 #pause #sortPack{gap:.45em;min-width:6em}
 #pause #sortPack[aria-pressed=true]{color:var(--ice);border-color:var(--ice)}
 #pause #sortPack:before{content:'';width:1em;height:.8em;background:linear-gradient(currentColor,currentColor) 0 0 / 100% 15%,linear-gradient(currentColor,currentColor) 0 50% / 70% 15%,linear-gradient(currentColor,currentColor) 0 100% / 40% 15%;background-repeat:no-repeat}
-#pause .pGrid{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(var(--rows,1),minmax(0,1fr));gap:.5em;min-height:5.7em}
-#pause .pSlot{position:relative;flex-direction:column;gap:.25em;background:linear-gradient(#172c3f,#122032);border:1px solid #394f63}
-#pause .pSlot span{font:.92em/1.15 var(--label);text-transform:none;color:#dce6ed;letter-spacing:0}
+#pause .pGrid{flex:1;display:grid;grid-template-columns:repeat(6,var(--cell));grid-template-rows:repeat(var(--rows,1),var(--cell));place-content:start safe center;min-height:5.7em;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#pause .pGrid .pSlot{position:relative;min-width:0;min-height:0;overflow:hidden;margin:2px;padding:0;background:linear-gradient(#172c3f,#122032);border:1px solid #394f63}
+#pause .pSlot span{display:none;font:1em var(--label)}
+#pause .pSlot:is(:hover,:focus-visible) span{display:block;position:absolute;inset:0 0 auto;background:#08131fe8;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:clamp(9px,calc(.23 * var(--cell)),16px)}
 #pause span.pSlot{display:grid;place-items:center;background:#08131fd1;border:1px solid #253648}
 #pause span.pSlot:before{content:'';width:.72em;height:.72em;background:linear-gradient(#334859,#334859) center / 100% 2px,linear-gradient(#334859,#334859) center / 2px 100%;background-repeat:no-repeat}
 #pause .pLoot{display:flex;align-items:center;justify-content:center;flex:none;gap:.13em}
-#pause .pSlot .pLoot{width:100%;height:54%;justify-content:flex-start;align-items:flex-start;padding-left:.44em}
+#pause .pSlot .pLoot{position:absolute;inset:2% 2% 10%}
 #pause .pLoot svg{width:100%;height:100%;display:block}
-#pause .pSlot .pLoot svg{width:62%;height:52%;position:absolute;top:15%;left:19%}
+#pause .pSlot .pLoot svg{width:100%;height:100%;margin:0}
 #pause .pSlot .pLoot i{width:.2em;height:.43em;transform:skewX(-14deg);background:currentColor;box-shadow:0 1px #000}
 #pause #itemInfo .pLoot{height:2.75em;aspect-ratio:1}
 #pause #itemInfo .pLoot i{display:none}
-#pause .pSlot b{font:.96em/1 var(--reading);position:absolute;top:.3em;right:.3em;background:#08131fe8;padding:.06em .22em;color:var(--text)}
+#pause .pSlot b{font:clamp(9px,calc(.28 * var(--cell)),18px)/1 var(--reading);position:absolute;bottom:0;right:0;background:#08131fe8;padding:.04em .12em;color:var(--text)}
 #pause .pGrid:has(>:nth-child(7)){flex:1.5;min-height:8em}
-#pause .pGrid:has(>:nth-child(7)) .pSlot span{display:none}
-#pause .pGrid:has(>:nth-child(13)){grid-template-rows:repeat(var(--rows),minmax(3.8em,1fr));overflow-y:auto;overscroll-behavior:contain}
-#pause .pGrid:has(>:nth-child(7)) .pLoot svg{height:80%;top:10%}
 #pause .pInspect,#pause #itemInfo{display:flex;align-items:center;gap:1em}
 #pause .pInspect{background:linear-gradient(90deg,#1e3042,#122335);min-height:4.86em;padding:.65em 1em;border-left:3px solid var(--gold)}
 #pause #itemInfo{flex:1;justify-content:flex-start}
@@ -233,7 +238,7 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
  #pause .pTab{height:2.1em;font-size:1.43em}
  #pause header{height:3.44em}
  #pause .pHead{padding:.46em .68em;gap:.62em}
- #pause .pGear,#pause .pGrid{gap:.39em}
+ #pause .pGear{gap:.39em}
  #pause .pGear{min-height:9.96em}
  #pause .pWeapon{padding:.43em .63em .5em}
  #pause .pInspect{min-height:4.22em;padding:.56em .8em}
@@ -306,7 +311,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
  #pause .pPack:has(.pDescription){min-height:30em}
  #pause .pGrid:has(>:nth-child(7)){min-height:9em}
  #pause .pPack:has(.pGrid>:nth-child(7)){min-height:32em}
- #pause .pSlot span{font-size:.78em}
  #pause .pTool .pLoot{height:2.28em}
  #pause .pInspect{min-height:4.4em}
  #pause .pGunName strong{font-size:1.47em}
