@@ -5,7 +5,7 @@ import { realClock } from '../../shared/rooms/clock.ts';
 import type { Fought } from '../accounts/ballots.ts';
 import { sortieOf } from '../../shared/crew/sortie.ts';
 import type { Planned } from '../../shared/rooms/rally.ts';
-import { countFor, payOf, type Result } from './missionPay.ts';
+import { countFor, evidenceOf, payOf, type Result } from './missionPay.ts';
 
 const planned: Planned = {
   at: 'kestrel/high-kite',
@@ -253,17 +253,49 @@ test('the room forwards only fresh simulation evidence, independently of launch 
   await tell({ heldPosts: 32, fieldReport: 1 });
   await tell({ heldPosts: 4, fieldReport: 9999 });
   await tell({ heldPosts: 3, fieldReport: 64 }, false);
+  const before = reports.length;
   await tell({ heldPosts: 3, fieldReport: 64, primary: false });
+  assert.equal(reports.length, before, 'a failed assault cannot claim even partial influence');
   assert.deepEqual(
     reports.map(({ battle }) => battle),
-    [
-      { held: 3, report: 64, survey },
-      { held: 0, report: 0, survey },
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-    ],
+    [{ held: 3, report: 64, survey }, { held: 0, report: 0, survey }, undefined, undefined, undefined, undefined],
   );
+});
+
+test('the mission room separates physical changes from records and survivors that must get out', () => {
+  const facts = { ...result, powered: true, engineers: true, recorder: true };
+  const expedition = { ...planned, kind: 'expedition' as const };
+  assert.deepEqual(evidenceOf(expedition, facts), { kind: 'expedition', power: true, intel: true });
+  assert.deepEqual(evidenceOf(expedition, { ...facts, won: false }), { kind: 'expedition', power: true, intel: false });
+  assert.deepEqual(evidenceOf(planned, facts), { kind: 'open', engineers: true });
+  assert.equal(evidenceOf(planned, { ...facts, won: false }), undefined);
+  assert.equal(evidenceOf({ ...planned, kind: 'conquest' }, facts), undefined);
+  const wiped = { ...facts, primary: false, won: false };
+  const hold = { ...planned, kind: 'hold' as const };
+  assert.equal(evidenceOf(hold, wiped), undefined);
+  assert.deepEqual(evidenceOf(hold, { ...wiped, machineLost: true }), { kind: 'hold', lost: true });
+});
+
+test('only a confirmed marked kill can consume the recorder from this landing', () => {
+  const open = {
+    ...planned,
+    cause: { front: 1, sides: null, revision: 17, field: { ours: 'Jovian', region: 'held', after: 8 } },
+  } as const;
+  assert.equal(evidenceOf(open, result), undefined, 'earlier room results contain no evidence of a kill');
+  assert.equal(evidenceOf(open, { ...result, targetKilled: false }), undefined, 'a fallback sweep leaves the target');
+  assert.equal(evidenceOf(open, { ...result, targetKilled: true, primary: false }), undefined);
+  assert.equal(
+    evidenceOf(planned, { ...result, targetKilled: true }),
+    undefined,
+    'daily hunts carry no regional target',
+  );
+  assert.deepEqual(evidenceOf(open, { ...result, targetKilled: true, won: false }), {
+    kind: 'open',
+    target: 17,
+    engineers: false,
+  });
+  assert.deepEqual(evidenceOf(open, { ...result, targetKilled: false, engineers: true }), {
+    kind: 'open',
+    engineers: true,
+  });
 });

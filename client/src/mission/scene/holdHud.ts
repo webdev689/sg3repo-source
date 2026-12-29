@@ -45,7 +45,7 @@ export function holdPins(run: Holding): Waypoint[] {
   if (hold.exit.phase !== 'locked') pins.push(pin(run, hold.exit, true));
   else {
     if (open[0] && !pins.length) pins.push(pin(run, open[0], false));
-    if (far(run, hold.core) > beside) pins.push(pin(run, hold.core, struck(hold.core, hold.t)));
+    if (far(run, hold.core) > beside) pins.push(pin(run, hold.core, !!hold.fort?.outage || struck(hold.core, hold.t)));
   }
   return pins;
 }
@@ -57,7 +57,24 @@ export function holdStrips(run: Holding) {
   if (!holding(run) || run.hold.outcome) return;
   const { phase, clock: left, span, exit, core, gates: all, t } = run.hold;
   if (phase === 'done') return wayStrip(run, exit, 'DEFENSE DONE');
-  strip(phase === 'ready' ? 'SET UP / FIRST WAVE' : 'HOLD FOR', clock(left), 1 - left / span);
+  const fort = run.hold.fort;
+  const label = fort?.outage
+    ? 'POWER LOST'
+    : phase === 'ready'
+      ? fort?.power === 'standby'
+        ? 'ROUTE POWER'
+        : 'SET UP / FIRST WAVE'
+      : 'HOLD FOR';
+  strip(
+    label,
+    clock(left),
+    1 - left / span,
+    fort?.outage
+      ? { position: 'RESET ' + clock(fort.outage), tone: red }
+      : fort
+        ? { position: fort.kits + (fort.kits === 1 ? ' KIT' : ' KITS') }
+        : {},
+  );
   const inner = all.filter((gate) => gate.inner),
     shut = inner.filter(({ bars }) => bars === 'shut').length,
     hit = struck(core, t),
@@ -78,7 +95,31 @@ export function holdStrips(run: Holding) {
   });
 }
 
-const does = { open: 'Open gate', shut: 'Shut gate', call: 'Call transmat' } as const;
+const does = {
+  open: 'Open gate',
+  shut: 'Shut gate',
+  call: 'Call transmat',
+  shield: 'Power machine shield · gates off',
+  grid: 'Power all gates · shield off',
+  brace: 'Reinforce gate · 1 kit',
+  repair: 'Repair gate · 1 kit',
+  rebuild: 'Rebuild open gate · 1 kit',
+  patch: 'Repair machine · 1 kit',
+  reset: 'Reset breaker · no kit needed',
+} as const;
+
+function powerLine({ fort }: HoldState) {
+  if (!fort) return '';
+  if (fort.outage) return 'Repairs offline · machine takes 30% more damage';
+  const power = {
+    standby: 'Shield at machine or power at gate ends.',
+    machine: 'Machine shield on',
+    gates: 'Gate grid on',
+    both: 'Expedition power · both circuits on',
+  };
+  if (fort.power === 'standby') return power.standby;
+  return power[fort.power] + ' · ' + fort.kits + (fort.kits === 1 ? ' kit' : ' kits');
+}
 
 /** What to press here, as `hint` takes it. */
 export function holdHint(run: Holding, use: string): Prompt | undefined {
@@ -99,12 +140,23 @@ export function holdOrders(run: Holding, use: string): Orders {
     found = foundLine(hold);
   if (hold.exit.phase !== 'locked') return wayOrders(run, hold.exit, use);
   const machine = stop(run, hold.core, 'Machine', healthOf(hold.core) + '% left');
+  if (hold.fort?.outage)
+    return [
+      'Power lost · ' + clock(hold.fort.outage),
+      [machine],
+      run.ride ? 'Get out to reset the breaker.' : `${use}   Reset the breaker at the machine`,
+      powerLine(hold),
+    ];
   if (hold.phase === 'ready')
     return [
       'Set up',
       [...open.slice(0, 1).map((gate) => stop(run, gate, gate.inner ? 'Inner gate' : 'Outer gate', 'Open')), machine],
-      run.ride ? 'Get out to shut a gate.' : `${use}   Hold at a gate to shut it`,
-      found || 'Gates stop enemies, not shots.',
+      run.ride
+        ? 'Get out to shut a gate.'
+        : hold.fort
+          ? `${use}   Center to shut · ends to reinforce`
+          : `${use}   Hold at a gate to shut it`,
+      found || powerLine(hold) || 'Gates stop enemies, not shots.',
     ];
   return [
     'Protect the machine',
@@ -112,7 +164,9 @@ export function holdOrders(run: Holding, use: string): Orders {
       ...attacked.slice(0, 1).map((gate) => stop(run, gate, gate.inner ? 'Inner gate' : 'Outer gate', 'Under attack')),
       machine,
     ],
-    'Fall back to the inner gates if the wall is lost.',
-    found,
+    hold.fort?.kits && !run.ride
+      ? `${use}   Repair at gate ends or the machine`
+      : 'Fall back to the inner gates if the wall is lost.',
+    found || powerLine(hold),
   ];
 }

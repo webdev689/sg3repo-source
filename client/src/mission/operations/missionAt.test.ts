@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Planned } from '../../../../shared/rooms/rally.ts';
+import { AFTER_TAG, After } from '../../../../shared/war/aftermath.ts';
+import { shiftArrival } from './expeditionGround.ts';
+import { fieldOrders } from './fieldOrders.ts';
+import { Bytes } from './missionGround.ts';
 import { holdGround, holdRegion } from './holdGround.ts';
 import { landing } from './landings.ts';
 import { groundFor, makeGround, survey } from './missionAt.ts';
@@ -55,11 +59,33 @@ test('the launch garrison is part of the survey key, and both kinds send the sam
     assert.deepEqual(ground.field, ask('held').cause!.field);
     assert.notEqual(survey(ask('axis')), first);
     const data = new DataView(ground.orders.buffer);
-    const start = data.byteLength - 16 - 8 * 4;
+    const start = data.byteLength - 16 - 8 * 4 - 8;
+    assert.equal(data.getInt32(data.byteLength - 8, true), AFTER_TAG);
+    assert.equal(data.getInt32(data.byteLength - 4, true), 0);
     assert.deepEqual(
       [0, 4, 8, 12].map((i) => data.getInt32(start + i, true)),
       [0x46524e54, 0, 1, 4],
     );
     assert.deepEqual(makeGround(ask('held')), { orders: ground.orders, land: ground.land });
   }
+});
+
+test('field orders preserve exact regional conditions and reject narrowing an invalid mask', () => {
+  const orders = (after: number) => fieldOrders(new Bytes(), { ours: 'Jovian', region: 'held', after }, []);
+  for (const flags of [0, After.power | After.engineers, After.infested | After.crossing | After.intel]) {
+    const packet = orders(flags);
+    const data = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+    assert.equal(data.byteLength, 24);
+    assert.equal(data.getInt32(16, true), AFTER_TAG);
+    assert.equal(data.getInt32(20, true), flags);
+  }
+  for (const invalid of [32, -1, 1.5, 2 ** 32, NaN]) assert.throws(() => orders(invalid), RangeError);
+});
+
+test('Expedition rejects malformed conditions before the packet can round them to crew reinforcements', () => {
+  const arrival = shiftArrival(1);
+  assert.equal(shiftArrival(1, After.engineers | After.infested), arrival - 6);
+  assert.equal(shiftArrival(1, After.infested), arrival);
+  for (const invalid of [After.crossing, After.power, After.intel, -1, 2.5, 2 ** 32 + After.engineers, NaN])
+    assert.throws(() => shiftArrival(1, invalid), RangeError);
 });

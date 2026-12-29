@@ -450,3 +450,147 @@ fn a_vehicle_by_the_wounded_leaves_e_to_whoever_helps_them() {
     press(&mut run, 0.6);
     assert!(run.riding());
 }
+
+#[test]
+fn the_distress_bonus_uses_real_actors_and_a_stabilized_engineer_is_not_yet_home() {
+    for defense in [false, true] {
+        let mut packet = orders(defense, 1, Some(1));
+        packet.extend(words(&[0x4146_5452, 0]));
+        let mut run = deployed(&mut map(), &packet);
+        ticks(&mut run, 1.);
+        let survivor = front(&run).refugee().expect("engineer").0;
+        stand(&mut run, survivor);
+        let issue = |run: &mut Run| {
+            let mut line = run.front.take().expect("garrison");
+            line.t = 10.;
+            line.radio = None;
+            run.with_operation(|operation, run| {
+                line.update_sites(run, operation);
+                line.radio = None;
+                line.distress(run, operation);
+            });
+            run.front = Some(line);
+        };
+        issue(&mut run);
+        assert_eq!(front(&run).radio.unwrap().0, "Engineer down. Stabilize for relief");
+        assert!(!front(&run).engineers_rescued());
+        assert!(run.work_front(true, 2.1));
+        issue(&mut run);
+        assert_eq!(front(&run).next_strike, 10.);
+        assert_eq!(front(&run).sites[1].task, Task::Escort);
+        assert!(!front(&run).engineers_rescued());
+        run.work_front(false, DT);
+        assert!(run.work_front(true, 1.3));
+        let mut line = run.front.take().expect("garrison");
+        let id = line.sites[1].actor.expect("engineer");
+        let exit = line.exit;
+        let soldier = line.friends.iter_mut().find(|soldier| soldier.id == id).expect("alive");
+        [soldier.x, soldier.z] = exit;
+        stand(&mut run, exit);
+        run.with_operation(|operation, run| line.update_sites(run, operation));
+        assert!(line.engineers_rescued());
+        line.strike_line(&mut run, id, 1000.);
+        assert!(!line.engineers_rescued());
+    }
+}
+
+#[test]
+fn field_effects_are_verified_and_apply_to_both_missions() {
+    for tail in [&[0x4146_5452][..], &[0x4146_5452, 32], &[0x4146_5452, 0, 0], &[0x4146_5453, 1]] {
+        let mut packet = words(&[0x4652_4e54, 1, 1, 0]);
+        packet.extend(words(tail));
+        assert!(Survey::read(&mut Reader(&packet), 17).is_none());
+    }
+    for defense in [false, true] {
+        let mut packet = orders(defense, 1, Some(1));
+        packet.extend(words(&[0x4146_5452, i32::from(INTEL | ENGINEERS)]));
+        let mut run = deployed(&mut map(), &packet);
+        ticks(&mut run, 1.);
+        assert_eq!(front(&run).arrival_force(), -1);
+        assert!(front(&run).next_car < if defense { 18. } else { 28. });
+        assert_eq!(front(&run).next_strike, 4.);
+    }
+}
+
+#[test]
+fn the_fletcher_falls_once_and_only_the_recorder_can_pay_for_the_recovery() {
+    for defense in [false, true] {
+        let mut packet = orders(defense, 1, Some(1));
+        packet.extend(words(&[0x4146_5452, 0]));
+        let mut run = deployed(&mut map(), &packet);
+        ticks(&mut run, 1.);
+        let mut line = run.front.take().expect("garrison");
+        let [x, z] = line.sites[3].at;
+        stand(&mut run, [x - 24., z]);
+        line.t = 80.;
+        line.sites[3].alarm = true;
+        line.radio = None;
+        line.recon(&mut run);
+        assert!(line.wreck.is_some());
+        line.t += 4.1;
+        line.falling(&mut run);
+        assert!(!line.sites.iter().any(|site| site.recorder));
+        line.t += 6.;
+        line.falling(&mut run);
+        line.recon(&mut run);
+        line.falling(&mut run);
+        assert_eq!(line.sites.iter().filter(|site| site.recorder).count(), 1);
+        stand(&mut run, [x, z]);
+        let id = line.offered(&run).expect("flight recorder");
+        assert!(line.sites[id].recorder);
+        run.front = Some(line);
+        assert!(run.work_front(true, 1.1));
+        assert_eq!(front(&run).sites[id].state, State::Held);
+        assert!(!front(&run).engineers_rescued());
+        assert_eq!(front(&run).offered(&run), None);
+    }
+}
+
+#[test]
+fn a_late_appeal_never_promises_more_time_than_the_casualty_has() {
+    let mut packet = orders(false, 1, Some(1));
+    packet.extend(words(&[0x4146_5452, 0]));
+    let mut run = deployed(&mut map(), &packet);
+    ticks(&mut run, 1.);
+    let mut line = run.front.take().expect("garrison");
+    stand(&mut run, line.refugee().expect("engineer").0);
+    line.t = 100.;
+    line.radio = None;
+    run.with_operation(|operation, run| {
+        line.sites[1].left = 1.;
+        line.distress(run, operation);
+        assert!(!line.calling(), "no time to stabilize");
+        line.sites[1].left = 7.;
+        line.distress(run, operation);
+    });
+    run.front = Some(line);
+    assert!(run.state_json().contains(r#""distress":{"site":1,"left":7}"#));
+}
+
+#[test]
+fn a_medic_can_answer_on_the_final_frame_between_garrison_updates() {
+    for (late, rewarded) in [(0., true), (DT, false)] {
+        let mut packet = orders(false, 1, Some(1));
+        packet.extend(words(&[0x4146_5452, 0]));
+        let mut run = deployed(&mut map(), &packet);
+        ticks(&mut run, 1.);
+        let survivor = front(&run).refugee().expect("engineer").0;
+        stand(&mut run, survivor);
+        let mut line = run.front.take().expect("garrison");
+        line.t = 10.;
+        run.with_operation(|operation, run| {
+            line.update_sites(run, operation);
+            line.radio = None;
+            line.distress(run, operation);
+        });
+        assert!(line.calling());
+        line.t = 55. - DT + late;
+        line.next_update = 55.15;
+        line.next_strike = 100.;
+        run.front = Some(line);
+        assert!(run.work_front(true, 2.1));
+        run.with_operation(|op, run| run.front_tick(op, DT));
+        assert!(!front(&run).calling());
+        assert_eq!(front(&run).next_strike < 100., rewarded);
+    }
+}

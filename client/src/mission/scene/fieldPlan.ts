@@ -7,7 +7,7 @@ import { wall } from '../operations/expeditionPlan.ts';
 import { tier } from '../operations/shiftStrata.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { fieldLabels } from './fieldLabels.ts';
-import { coverRadius, jobs, reported, symbols } from './lineHud.ts';
+import { coverRadius, distressAt, jobs, reported, symbols } from './lineHud.ts';
 import type { FieldFront, SortieState, WayOut } from '../../rules/operation.ts';
 import { campMark } from '../../platform/campMark.ts';
 import { fleetImpact } from './battleOrders.ts';
@@ -141,7 +141,7 @@ function labels({ across, down, scale, gutter }: Project, pad: WayOut) {
   if (impact) leave(impact, impact.radius * scale);
 
   if (run.sortie) {
-    for (const { at, job } of tasksLeft({ p: run.p, sortie: run.sortie })) {
+    for (const { at, job } of tasksLeft({ p: run.p, sortie: run.sortie, front: run.front })) {
       leave(at, 13);
       if (job.task === 'carry') leave(job.to, 5);
     }
@@ -158,7 +158,7 @@ function labels({ across, down, scale, gutter }: Project, pad: WayOut) {
   return place;
 }
 
-function linePlan({ friends, sites, strike, ours }: FieldFront, project: Project) {
+function linePlan({ friends, sites, strike, ours, distress }: FieldFront, project: Project) {
   const { across, down, scale } = project;
   armyDots(friends, project);
   motorists(
@@ -191,7 +191,8 @@ function linePlan({ friends, sites, strike, ours }: FieldFront, project: Project
     if (!reported(at)) continue;
     const x = across(at.x),
       y = down(at.z),
-      tint = at.alarm || at.kind === 'rescue' ? gold : squadTint;
+      kind = at.recorder ? 'recorder' : at.kind,
+      tint = at.alarm || at.recorder || at.kind === 'rescue' || distressAt(distress, at) ? gold : squadTint;
     if (at.state === 'moving') {
       ctx.save();
       ctx.beginPath();
@@ -215,7 +216,7 @@ function linePlan({ friends, sites, strike, ours }: FieldFront, project: Project
     ctx.lineWidth = 1;
     ctx.strokeStyle = tint;
     ctx.stroke();
-    label(u, v, symbols[at.kind], tint);
+    label(u, v, symbols[kind], tint);
     if (at.state === 'open' && at.progress > 0) rect(u - 6, v + 5, 12 * at.progress, 1, ice);
     if (middle !== undefined) {
       rect(middle - 30, v + 8, 60, 13, '#06121ed9');
@@ -226,13 +227,13 @@ function linePlan({ friends, sites, strike, ours }: FieldFront, project: Project
             ? 'Reinforce'
             : at.left > 0
               ? Math.ceil(at.left) + ' S'
-              : jobs[at.kind];
+              : jobs[kind];
       text(caption, middle, v + 18, 9, tint, 'center', 'Space');
-    } else if (scale <= 1 && !key.has(at.kind)) {
-      key.add(at.kind);
+    } else if (scale <= 1 && !key.has(kind)) {
+      key.add(kind);
       const row = 98 + key.size * 17;
-      label(75, row, symbols[at.kind], tint);
-      text(jobs[at.kind], 86, row + 3, 9, tint, 'left', 'Space');
+      label(75, row, symbols[kind], tint);
+      text(jobs[kind], 86, row + 3, 9, tint, 'left', 'Space');
     }
   }
 }
@@ -329,7 +330,7 @@ function conquestPlan({ posts, friends, exit, armour, maneuvers }: NonNullable<t
   }
 }
 
-function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
+function sortiePlan({ camps, breach, exit, t, trace }: SortieState, project: Project) {
   const { across, down, scale } = project,
     whole = scale < 1;
   for (const camp of camps) {
@@ -340,6 +341,17 @@ function sortiePlan({ camps, breach, exit, t }: SortieState, project: Project) {
     }
     // Close to, each nest is marked where it stands.
     for (const nest of camp.nests) campMark(ctx, across(nest.x), down(nest.z), { size: 'light' }, 1, nest.left <= 0);
+  }
+  if (trace) {
+    const x = across(trace.x),
+      y = down(trace.z);
+    const label = trace.cleared
+      ? 'CLEAR'
+      : trace.left !== undefined
+        ? 'HATCH ' + Math.ceil(trace.left) + 's'
+        : 'NEST F' + trace.floor;
+    campMark(ctx, x, y, { size: 'light' }, 1, trace.cleared);
+    text(label, x, y + 18, 9, trace.cleared ? squadTint : gold, 'center', 'Space');
   }
   if (breach) {
     const reach = Math.max(5, 5.6 * scale);

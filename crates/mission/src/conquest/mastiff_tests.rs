@@ -30,7 +30,7 @@ fn a_walker_warns_for_a_burst_and_can_jump_clear_of_a_ground_blast() {
     let mut gunner = crew(&run, id);
     gunner.duty = Duty::Warn;
     gunner.age = 0.92;
-    assert!(gunner.charge(Frame::Mastiff) > 0.95);
+    assert!(gunner.charge(Arms::Machine) > 0.95);
     let hull = run.car(id).unwrap();
     hull.hostile = true;
     hull.y = 4.;

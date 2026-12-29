@@ -4,6 +4,7 @@ import { fieldValue, recoveredStock } from '../../../shared/fieldCargo.ts';
 import { creditsFor } from '../../../shared/missionPay.ts';
 import { siteAt } from '../../../shared/rooms/rally.ts';
 import { missionOf } from '../mission/activeMission.ts';
+import { stepOf } from '../platform/operationOrders.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import type { Asked, Outcome, Returned } from '../platform/outcome.ts';
 import type { SortieState } from '../rules/operation.ts';
@@ -57,9 +58,14 @@ function teamOf({ squad, members = [], company, p, kills, profile }: Over, how: 
     });
 }
 
-const jobsOf = ({ jobs, camps }: SortieState) =>
-  jobs.map((job): Asked => {
+const jobsOf = ({ jobs, camps, order }: SortieState) =>
+  jobs.map((job, index): Asked => {
     const done = job.state === 'done';
+    const step = stepOf(order, index, job.fallback);
+    if (step || job.task === 'station') {
+      const title = order === 7 && index === 2 ? 'Kill the marked creature' : (step?.[1] ?? 'Check the signal');
+      return { task: 'order', title, done };
+    }
     if (job.task === 'machine') return { task: job.task, done, started: job.state !== 'open' };
     if (job.task === 'carry') return { task: job.task, done };
     const { nests } = camps[job.camp]!;
@@ -105,7 +111,7 @@ export function resultOf(run: Over): Outcome | null {
     };
   }
   if (hold) return { ...all, machine: Math.ceil((hold.core.hp / hold.core.full) * 100) };
-  if (sortie) return { ...all, jobs: jobsOf(sortie) };
+  if (sortie) return { ...all, jobs: jobsOf(sortie), ...(sortie.order && { order: sortie.order }) };
   const { posts, armies } = conquest!,
     army = ({ strength, full }: (typeof armies)[number]) => ({ left: Math.ceil(strength), full: Math.ceil(full) });
   return { ...all, posts: posts.map(({ holder }) => holder), armies: [army(armies[0]), army(armies[1])] };

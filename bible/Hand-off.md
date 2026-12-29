@@ -44,6 +44,13 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Loot, the grid inventory, the workshop, Sol Court's three shops, patrols, vehicle crews and rescues are in**, all on
   one store. The two pull requests they came in each had their own, so Claude joined them: the calls that took are a
   table for the owner to change ([[Everything Found on a Mission Goes Into One Store]]).
+- **What a mission ends with changes the next one in its region, and open Operations rotate seven orders beside the
+  sweep** ([[Operations]], [[The War]]). Not yet known: how it goes in a connected Company, above all when the orders
+  change while a seat is ready, and when a player comes back late. The pump room has no indoor air of its own, and the
+  new stations play the usual sounds.
+- **Every vehicle is in first person, the Mastiff has four guns to choose from, and both armies field all nine
+  vehicles** ([[First Person in Every Vehicle]], [[Called Vehicles]], [[Vehicles]]). Not yet known: how the cockpits
+  feel on a phone and with a pad, and how nine kinds of vehicle balance in a battle.
 - **The ordnance, as the owner has it changed after playing**: what each piece left open is a table of Claude's calls
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks

@@ -42,16 +42,22 @@ test('a vessel in service is tried, saved and left from its large screen, which 
   assert.deepEqual([shell.route, asked.at(-1)], ['', 'lock true'], 'the pointer is the deck’s again');
 });
 
+/** A new run holds the file at the title. Only the crossing restores it as the active profile. */
+function resumeOrbit(saved: unknown) {
+  const mission = missionFrom(MODULE);
+  mission.make(saved, PLAIN, 1847);
+  mission.tick({ acts: ['begin'] });
+  for (let tick = 0; tick < 160 && mission.state()?.step === 'crossing'; tick++) mission.tick();
+  assert.equal(mission.state()?.step, 'orbit');
+  return mission;
+}
+
 /** A commander aboard their vessel with `alloy`, in the rules themselves, and what they ask for there. */
 function orbit(alloy: number, fitted = 0) {
   const file = { version: 3, save: 'orbit', cleared: true, alias: 'Kestrel', starter: 'Dorset', pledge: 'Dorset' };
   const armory = { foundry: 'Dorset', variant: 8, sight: 0 };
-  const mission = missionFrom(MODULE);
   const aboard = { seed: 1, vessel: 'Rook', livery: 0, commander: true, rack: 8, ...(fitted && { modules: fitted }) };
-  mission.make({ ...file, armory, intro: aboard, haul: { bank: { alloy } } }, PLAIN, 1847);
-  mission.tick({ acts: ['begin'] });
-  for (let tick = 0; tick < 160 && mission.state()?.step === 'crossing'; tick++) mission.tick();
-  assert.equal(mission.state()?.step, 'orbit');
+  const mission = resumeOrbit({ ...file, armory, intro: aboard, haul: { bank: { alloy } } });
   const { shell } = shellAt('orbit', { profile: mission.profile()! });
   shell.refit.enter();
   const ask = (choice: Parameters<typeof shell.choose>[0]) => {
@@ -60,7 +66,7 @@ function orbit(alloy: number, fitted = 0) {
     const { intro: now, haul } = mission.profile()!;
     return { levels: levelsOf(now?.modules), ranks: now?.ordnance ?? {}, alloy: haul?.bank.alloy ?? 0 };
   };
-  return Object.assign(ask, { file: () => mission.profile()! });
+  return Object.assign(ask, { file: () => mission.profile()!, events: () => mission.events() });
 }
 
 test('the rules sell every level at the screen’s price, in order, and refuse one Alloy less', () => {
@@ -121,4 +127,25 @@ test('the Bring buttons put a piece the vessel has in the place pressed, and one
   assert.ok(!places()?.includes('barrage'), 'it was never bought');
   ask({ kind: 'bring', place: 1, id: 'beam' });
   assert.deepEqual(places(), ['gatling', 'beam', 'supply', 'boost']);
+});
+
+test('a file keeps all four Mastiff guns in separate places with their own purchased ranks', () => {
+  const ask = orbit(370, withLevel(0, 0, 3));
+  const ids = ['mastiff', 'mastiffAuto', 'mastiffCannon', 'mastiffLauncher'];
+  const ranks = { mastiff: 1, mastiffAuto: 2, mastiffCannon: 3, mastiffLauncher: 4 };
+  for (const [place, id] of ids.entries()) {
+    for (let rank = 1; rank <= place + 1; rank++) ask({ kind: 'ordnance', id, rank });
+    ask({ kind: 'bring', place, id });
+  }
+  const current = ask.file();
+  assert.equal(current.haul?.bank.alloy ?? 0, 0);
+  assert.deepEqual(current.intro?.ordnance, ranks);
+  assert.deepEqual(current.intro?.brought, ids);
+  const event = ask.events().findLast((each) => each.kind === 'save');
+  assert.ok(event?.kind === 'save');
+  const saved: unknown = JSON.parse(event.profile);
+  assert.deepEqual(saved, current);
+  const { intro } = resumeOrbit(saved).profile()!;
+  assert.deepEqual(intro?.ordnance, ranks);
+  assert.deepEqual(intro?.brought, ids);
 });

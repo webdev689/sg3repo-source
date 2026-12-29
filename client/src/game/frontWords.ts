@@ -1,5 +1,6 @@
 // The war in the game's words, the same on the galaxy map, in a briefing and at a mission's end: who came for a region,
 // how far they have got, how long is left, and what has happened since.
+import { changedSite } from '../platform/afterWords.ts';
 import type { Foundry } from '../../../shared/armory.ts';
 import type { Told } from '../../../shared/rooms/rally.ts';
 import type { Cause } from '../../../shared/war/cause.ts';
@@ -68,14 +69,14 @@ export function newsWords({ what, by: winner, from }: News, place: string): stri
 
 /** What a mission did, for the end of it: how much further the front is the squad's way. */
 export function toldNews(
-  { moved, bar, settled, delivery, fleet }: Told,
+  { moved, bar, settled, delivery, fleet, change }: Told,
   cause: Cause | null,
   site: string,
 ): { readonly text: string; readonly front: FrontNews } {
   const plain = (text: string) => ({ text, front: { site, share: null } });
   const stores = delivery ? ` ${delivery.staged ? 'Staged' : 'Forward post'} ${delivery.loads}/${POST_LOADS}.` : '';
   const order = fleet?.job === 'guard' ? 'Relay guard' : 'Relay raid';
-  const report = !fleet
+  const fleetReport = !fleet
     ? ''
     : {
         scored: ` ${order} +1 · ${fleet.marks}/${MARKS}.`,
@@ -83,9 +84,12 @@ export function toldNews(
         missed: fleet.countedRun ? ' Lost relay. Extraction counts toward relay rate.' : ' No fleet mark earned.',
         expired: ' The orbital contest ended.',
       }[fleet.status];
+  const effects = change && changedSite(change);
+  const report = fleetReport + (effects ? ' ' + effects : '');
   if (settled !== undefined)
     return plain(`${site} is now held by ${settled ?? 'nobody'}.${delivery ? ' Load delivered.' : ''}${report}`);
   if (moved === null) return plain('The war could not be reached, so your mission did not count.');
+  if (!moved && change) return plain('Defense lost. No influence awarded.' + report);
   if (!moved) return plain('The front closed before your mission ended.' + report);
   // The Lattice's attack is met by pushing it back, as a defense is.
   const attacks = cause?.sides ? cause.sides.attacks : moved > 0,

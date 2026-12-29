@@ -6,7 +6,6 @@
 //! An enemy knows one soldier: `run.player`. While one is after a squadmate that squadmate stands in the player's place
 //! (`stand_in`), so whatever finds, chases and strikes the player does the same to them, by the same rules.
 
-use crate::Command;
 use crate::armory::{Edge, Loadout};
 use crate::maths::{Random, hypot, max, min, mix};
 use crate::parts::{Action, Player, Trace};
@@ -22,6 +21,7 @@ mod company;
 mod fall;
 mod mind;
 mod mounts;
+mod orders;
 mod prey;
 mod riders;
 mod state;
@@ -93,6 +93,8 @@ pub(crate) struct Mate {
     errand: Option<u32>,
     /// Their seat in a called vehicle.
     seat: Option<Seat>,
+    /// A deliberate order to drive a called vehicle. The recruit walks to its door before taking the wheel.
+    escort: Option<Box<crate::conquest::Escort>>,
     rounds: u32,
     patches: u32,
     kills: u32,
@@ -123,6 +125,7 @@ impl Mate {
             order: Order::Follow,
             errand: None,
             seat: None,
+            escort: None,
             rounds: kit.arms().mag,
             patches,
             kills: 0,
@@ -147,6 +150,7 @@ impl Mate {
 
     /// Whoever had the soldier lets them go, or has them back: nothing they were about goes on.
     fn change_hands(&mut self) {
+        self.escort = None;
         (self.order, self.errand, self.trace) = (Order::Follow, None, None);
         (self.action, self.act, self.aim, self.sprint) = (Action::Idle, 0., 0., false);
         self.rounds = self.rounds.min(self.kit.arms().mag);
@@ -487,63 +491,6 @@ impl Run {
         }
     }
 
-    /// The one squadmate the player looks straight at, whom an order is then for alone.
-    fn pointed(&self) -> Option<u32> {
-        let me = &self.player;
-        let off = |mate: &Mate| {
-            let bearing = libm::atan2(mate.body.x - me.x, me.z - mate.body.z);
-            crate::maths::angle(bearing - me.yaw).abs()
-        };
-        let squad = self.squad.as_ref()?;
-        let near = |mate: &&Mate| {
-            let there = mate.up() && mate.seat.is_none() && squad.obeys(self.seat, mate);
-            there && apart(mate.at(), [me.x, me.z]) < HEARS && off(mate) < POINTED
-        };
-        squad.mates.iter().filter(near).min_by(|a, b| off(a).total_cmp(&off(b))).map(|mate| mate.slot)
-    }
-
-    /// One of the four orders, to whoever the player looks at or else to all of them. True where it was one.
-    pub(crate) fn squad_command(&mut self, command: Command) -> bool {
-        let orders = [Command::Follow, Command::HoldPosition, Command::Regroup, Command::Revive];
-        if !orders.contains(&command) {
-            return false;
-        }
-        let pointed = self.pointed();
-        self.with_squad(|squad, run| {
-            if squad.down.is_some() {
-                return;
-            }
-            if command == Command::Revive {
-                return squad.send_help(run, pointed);
-            }
-            let t = run.t;
-            let mut first = None;
-            for at in 0..squad.mates.len() {
-                if !squad.mates[at].up() || !squad.obeys(run.seat, &squad.mates[at]) {
-                    continue;
-                }
-                let mate = &mut squad.mates[at];
-                if pointed.is_some_and(|slot| slot != mate.slot) {
-                    continue;
-                }
-                mate.order = match command {
-                    Command::HoldPosition => Order::Hold([mate.body.x, mate.body.motion.height, mate.body.z]),
-                    Command::Regroup => Order::Regroup,
-                    _ => Order::Follow,
-                };
-                // Another order calls them off whoever they were going to.
-                mate.errand = None;
-                mate.mind.forget();
-                first.get_or_insert((mate.slot, mate.order.name()));
-            }
-            if let Some((slot, what)) = first {
-                squad.say(t, slot, what);
-                run.sound("comm");
-            }
-        });
-        true
-    }
-
     /// A tick of the squad: everyone thinks, moves and fires, then those on the ground are seen to.
     pub(crate) fn tick_squad(&mut self, held: bool, dt: f64) {
         self.lead_squad(held, dt);
@@ -571,6 +518,7 @@ impl Run {
             if !self.squad.as_ref().is_some_and(|squad| squad.leads(self.seat, &squad.mates[at])) {
                 continue;
             }
+            self.check_driver(at);
             let lift = self.lift_for(at);
             let shot = self.with_squad(|squad, run| {
                 let mate = &mut squad.mates[at];
@@ -593,5 +541,7 @@ impl Run {
     }
 }
 
+#[cfg(test)]
+mod escort_tests;
 #[cfg(test)]
 mod tests;

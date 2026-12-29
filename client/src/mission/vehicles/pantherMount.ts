@@ -130,7 +130,7 @@ export function mountPanther(
   const traverse = compose(body, turn(a.gunYaw));
   const pivot = move(body, socket, base);
   pivot[1] -= a.sag;
-  if (a.rack) place(g, a.rack, body, base, tint);
+  if (a.rack) place(g, a.rack, body, base, tint, undefined, wornAs(wear, WORN.panther, WORN.hull));
   else place(g, rig.turret, traverse, pivot, tint, socket);
   const joint = move(traverse, [0, trunnion[1] - socket[1], trunnion[2] - socket[2]], pivot);
   const gun = compose(traverse, tilt(a.gunPitch));

@@ -254,3 +254,46 @@ test('removing an engine clears its pending lift', () => {
   motorsHeard({ t: dt, vehicles: [] }, { t: 0, vehicles }, [], from, worked);
   assert.equal(worked.size, 0);
 });
+
+test('an unarmed Panther has no traverse motor and a wreck has no drives', () => {
+  const roof = car('panther', { traverse: 0.91 });
+  const rack = car('panther', { arms: 'rack', traverse: 0.91 });
+  const heard = (hull: VehicleState) => gearBeds(hull, roof, dt, 1, 0).map(({ voice }) => voice);
+  assert.ok(heard(roof).includes('called.servo'));
+  assert.ok(!heard(rack).includes('called.servo'));
+  assert.ok(!heard({ ...roof, running: false }).includes('called.servo'));
+  assert.deepEqual(heard({ ...roof, wrecked: 0 }), []);
+});
+
+test('an army crew cycles only the fitted breech, even without a commander loadout', () => {
+  const cycle = (arms: RoamState['arms']) => {
+    const heard: StrikeSound[] = [];
+    const track = new StrikeTrack((command) => {
+      if (command.kind === 'strike' && typeof command.sound === 'object' && command.sound) heard.push(command.sound);
+    });
+    const { roam, ...hull } = car('meerkat', { arms });
+    const tick = (t: number, fired: number | null) => {
+      const conquest = { t, armour: { crews: [{ id: hull.id, gear: roam }], falls: [], shells: [] } };
+      const vehicles = [{ ...hull, turret: { ...hull.turret, fired } }];
+      track.heard({ t, conquest, vehicles, p: ear } as unknown as Parameters<typeof track.heard>[0], []);
+    };
+    tick(0, null);
+    tick(dt, dt);
+    tick(dt * 2, dt);
+    return heard.map(({ voice }) => voice);
+  };
+  assert.deepEqual(cycle('cannon'), ['called.breech', 'called.shut']);
+  assert.deepEqual(cycle('launcher'), []);
+  assert.deepEqual(cycle('auto'), []);
+});
+
+test('late siege updates skip spent strokes and each new brace sounds once', () => {
+  const walker = car('panther', { arms: 'siege', crew: 0 }, { frame: 'mastiff' });
+  const firing = { ...walker, roam: { ...walker.roam!, braced: true }, turret: { ...walker.turret, fired: 0 } };
+  const heard = motorsHeard({ t: 0.6, vehicles: [firing] }, { t: 0.59, vehicles: [walker] }, [], from, new Set());
+  assert.deepEqual(
+    heard.map(({ voice }) => voice),
+    ['mastiff.lock', 'called.shut'],
+  );
+  assert.ok(Math.abs(heard[1]!.after! - 1.42) < 1e-5);
+});

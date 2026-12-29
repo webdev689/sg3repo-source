@@ -3,6 +3,7 @@
 use super::{AGAIN, CLEAR, Crew, Driver, Duty, END, FIRST, Fall, Frame, HALF, LANDS, Roam, Side, Vehicle, apart};
 use crate::conquest::Conquest;
 use crate::run::Run;
+#[cfg(test)]
 use crate::vehicle::arms::Arms;
 use crate::vehicle::crash::Ground;
 use core::f64::consts::TAU;
@@ -10,25 +11,22 @@ use core::f64::consts::TAU;
 impl Fall {
     pub(super) fn car(self, run: &Run) -> Vehicle {
         let [x, z] = self.spot;
-        let arms = match self.frame {
-            Frame::Panther => Arms::Roof,
-            Frame::Meerkat => Arms::Cannon,
-            Frame::Mastiff => Arms::Machine,
-        };
-        let mut car = Vehicle::new(0, self.frame, None, [x, run.floor(x, z), z], self.yaw);
+        let arms = self.arms;
+        let mut car = Vehicle::new(0, arms.frame(), None, [x, run.floor(x, z), z], self.yaw);
+        car.field_arms = Some(arms);
         car.roam = Some(Roam::new(arms, 0));
         car
     }
 
     /// Whether it can drive off the way it faces.
     pub(super) fn departure(self, run: &Run) -> bool {
-        self.frame.leaves(run, self.spot, self.yaw)
+        self.arms.frame().leaves(run, self.spot, self.yaw)
     }
 
     pub(super) fn clear(self, run: &Run) -> bool {
         let Some(land) = run.land.as_deref() else { return false };
         let [x, z] = self.spot;
-        let half = self.frame.size()[0];
+        let half = self.arms.frame().size()[0];
         if !land.free(x, z, half) || !land.reaches(x, z) || land.ceiling(x, z, half, land.height(x, z)).is_finite() {
             return false;
         }
@@ -100,7 +98,7 @@ impl Conquest {
             let side = Side::Theirs;
             let present = |frame| {
                 run.vehicles.iter().any(|car| car.fielded && car.hostile && car.alive() && car.frame == frame)
-                    || self.armour.falls.iter().any(|drop| drop.side == side && drop.frame == frame)
+                    || self.armour.falls.iter().any(|drop| drop.side == side && drop.arms.frame() == frame)
             };
             let frame = if self.level > 0 && !present(Frame::Meerkat) {
                 Some(Frame::Meerkat)
@@ -141,7 +139,7 @@ impl Conquest {
     pub(in crate::conquest) fn has_panther(&self, run: &Run, side: Side) -> bool {
         self.armour.crews.iter().any(|crew| {
             crew.side == side && run.vehicle(crew.id).is_some_and(|car| car.alive() && car.frame == Frame::Panther)
-        }) || self.armour.falls.iter().any(|fall| fall.side == side && fall.frame == Frame::Panther)
+        }) || self.armour.falls.iter().any(|fall| fall.side == side && fall.arms.frame() == Frame::Panther)
     }
 
     /// Prefer an established garrison with a drive to the front. Tanks need a broad
@@ -293,7 +291,7 @@ impl Conquest {
                 {
                     continue;
                 }
-                let fall = Fall { frame, side, spot, yaw: angle, at: run.t };
+                let fall = Fall { arms: frame.standard(), side, spot, yaw: angle, at: run.t };
                 if fall.clear(run) && fall.departure(run) && self.available(run, fall) {
                     return Some(fall);
                 }
@@ -303,7 +301,7 @@ impl Conquest {
     }
 
     fn available(&self, run: &Run, fall: Fall) -> bool {
-        let near = CLEAR[usize::from(fall.frame == Frame::Meerkat)];
+        let near = CLEAR[usize::from(fall.arms.frame() == Frame::Meerkat)];
         run.vacant(if fall.side == Side::Theirs { 27. } else { 5. }, |x, z| apart([x, z], fall.spot))
             && self.incoming_hull(fall.side, &fall.car(run)).is_none()
             && run.vehicles.iter().all(|car| apart([car.x, car.z], fall.spot) > near)
@@ -325,7 +323,7 @@ impl Conquest {
         }
         let fits = |fall: &Fall| self.available(run, *fall) && fall.clear(run) && fall.departure(run);
         let preferred = self.armour.lane.as_ref().zip(along).map(|(lane, along)| Fall {
-            frame,
+            arms: frame.standard(),
             side,
             spot: lane.at(along),
             yaw: lane.heading(along, side.way()),
@@ -346,15 +344,16 @@ impl Conquest {
             let turn = yaw + wing + f64::from(n % 16) * TAU / 16.;
             let far = 11. + f64::from(n / 16) * 7.;
             let spot = [x + far * libm::sin(turn), z - far * libm::cos(turn)];
-            Fall { frame, side, spot, yaw, at: run.t }
+            Fall { arms: frame.standard(), side, spot, yaw, at: run.t }
         });
         // Let reserves leave on a clear surveyed lane behind the infantry before
         // considering an exposed drop on the far slope.
         let apron = preferred.filter(|fall| reserve && fits(fall));
         let forward = apron.or_else(|| if reserve { self.forward_pad(run, frame, side, [x, z], end) } else { None });
-        let Some(fall) = forward.or_else(|| preferred.into_iter().chain(around).find(fits)) else {
+        let Some(mut fall) = forward.or_else(|| preferred.into_iter().chain(around).find(fits)) else {
             return false;
         };
+        fall.arms = self.next_arms(run, side, frame);
         run.sound_at("dropCall", fall.spot[0], fall.spot[1]);
         self.armour.falls.push(fall);
         true
@@ -364,7 +363,8 @@ impl Conquest {
         let now = run.t;
         while let Some(at) = self.armour.falls.iter().position(|fall| now - fall.at >= LANDS) {
             let fall = self.armour.falls.remove(at);
-            let Fall { frame, side, spot: [x, z], .. } = fall;
+            let Fall { arms, side, spot: [x, z], .. } = fall;
+            let frame = arms.frame();
             // Another driver may have crossed the beacon during its descent, or a commander called one down onto it.
             // Give the army its call back.
             if !fall.clear(run)
@@ -400,6 +400,7 @@ impl Conquest {
             car.fielded = true;
             car.side = Some(self.colours[side as usize]);
             (car.running, car.hostile) = (false, side == Side::Theirs);
+            self.count_landing(side, frame);
             self.resolve_column(fall, Some(car.id), now);
             run.vehicles.push(car);
             run.sound_at("dropLand", x, z);
@@ -444,7 +445,7 @@ mod tests {
             |run: &Run, [x, z]: [f64; 2], yaw| Vehicle::new(0, Frame::Panther, None, [x, run.floor(x, z), z], yaw);
         let spot = run.level_ground(Arms::Roof, 24.).expect("room for one");
         let yaw = run.player.yaw + 1.;
-        let fall = Fall { frame: Frame::Panther, side: Side::Ours, spot, yaw, at: run.t };
+        let fall = Fall { arms: Frame::Panther.standard(), side: Side::Ours, spot, yaw, at: run.t };
         change(&mut run, |fight, _| fight.armour.falls.push(fall));
         let beside = run.level_ground(Arms::Roof, 24.).expect("room beside it");
         assert!(!hull(&run, beside, run.player.yaw).crowds(&hull(&run, spot, yaw)), "{beside:?} by {spot:?}");
@@ -454,7 +455,7 @@ mod tests {
     fn an_army_gives_back_a_call_that_would_come_down_into_a_commanders() {
         let mut run = begun();
         let ([x, z], yaw) = (run.level_ground(Arms::Roof, 24.).expect("room for one"), run.player.yaw);
-        let fall = Fall { frame: Frame::Panther, side: Side::Ours, spot: [x, z], yaw, at: run.t };
+        let fall = Fall { arms: Frame::Panther.standard(), side: Side::Ours, spot: [x, z], yaw, at: run.t };
         assert!(fall.clear(&run) && fall.departure(&run));
         // A tick after the army's, so that it is still in the air as that one lands.
         change(&mut run, |fight, _| fight.armour.falls.push(fall));

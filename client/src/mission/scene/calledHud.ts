@@ -1,33 +1,33 @@
 // What the player reads in a vehicle that was called down: where the look and the gun point, how fast it goes and in
 // which gear, each of its four sides, its gun's heat or load, and what can be done about any of it.
 import { fieldMotion } from '../hudMotion.ts';
-import { beltLow, called, gunned, mountOf, type Mount, type Seat } from '../mount.ts';
+import { called, gunned, mountOf, withGear, stationGun, type Mount, type Seat } from '../mount.ts';
 import { MASTIFF_RECHARGE, type RoamState, type VehicleState } from '../../rules/vehicles.ts';
 import { C } from '../arms/painter.ts';
 import { fieldLayout } from '../arms/hud.ts';
 import { ARMORY } from '../arms/sheets.ts';
 import { mastiffStride } from '../vehicles/mastiffRig.ts';
 import { worn } from '../vehicles/vehicle.ts';
+import { ballisticSight } from './gunSight.ts';
 import { drawCompass } from './compass.ts';
 import { calledNames } from './calledVehicles.ts';
 import { foesOf } from './conquestArmour.ts';
 import { drawPosts } from './conquestHud.ts';
-import { gold, ink, rect, red, text, white } from './draw.ts';
+import { gold, rect, red, text } from './draw.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
-import { ctx, edge, g, padMode, run, touchMode } from './frame.ts';
+import { ctx, edge, padMode, run, touchMode } from './frame.ts';
 import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
 import { toolPrompt, toolUp } from '../repairs.ts';
 import { missionPins, missionStrips } from './missionHud.ts';
 import { drawMates, squadPins } from './squadHud.ts';
-import { bracket, crosshair, foePin, gunPanel, hull, LOADS, rackPanel } from './rideHud.ts';
-import { clamp, cos, hypot, max, pi, sin } from './shared.ts';
+import { bracket, crosshair, foePin, gunPanel, hull, rackPanel } from './rideHud.ts';
+import { clamp, hypot, max } from './shared.ts';
 import { strikeWarnings } from './strikeHud.ts';
 import { strikeFlash } from './strikeScene.ts';
 
 type Car = VehicleState & { readonly roam: RoamState };
 
-const mint = '#9bf5c4';
 /** How long a first word about the controls stays, and a landing's time in the air. */
 const [WORDS, FLOWN] = [6, 1.6];
 const SIDES = ['Front', 'Right', 'Rear', 'Left'] as const;
@@ -46,97 +46,6 @@ function note(ride: Seat, car: Car) {
   if (flying || since.up < 0) return;
   [since.flew, since.down, since.up] = [t - since.up, t, -1];
 }
-
-/** Where a place in the world is on the screen, if it is in front of the camera. */
-function seen([x, y, z]: readonly [number, number, number]) {
-  const at = g.project(x, y, z);
-  return at.depth > 0 ? at : undefined;
-}
-function circle(x: number, y: number, r: number, hue: string, wide: number, from = 0, to = 2 * pi) {
-  ctx.strokeStyle = hue;
-  ctx.lineWidth = wide;
-  ctx.beginPath();
-  ctx.arc(x, y, r, from, to);
-  ctx.stroke();
-}
-
-/** A ballistic sight. The small cross is where the player looks, and the ring where the gun would hit now. */
-export function ballisticSight(car: Car, mount: Mount & Seat) {
-  const { cam } = g,
-    { yaw, pitch } = run.p,
-    { turret } = car;
-  const far = 60;
-  // The camera tips down as it climbs over a hull, so the look is over the middle of the screen then.
-  const look = seen([
-    cam.x + sin(yaw) * cos(pitch) * far,
-    cam.y + sin(pitch) * far,
-    cam.z - cos(yaw) * cos(pitch) * far,
-  ]);
-  const [x, y] = look ? [look.x, look.y] : [384 + edge.x, 216 + edge.y];
-  const spent = mount.rounds?.[0] === 0,
-    jammed = turret.locked || spent;
-  // The supports close only once the room awards the accuracy bonus, not while the legs are still stopping.
-  const settled = car.roam.braced && !jammed;
-  const gap = settled ? 3 : 5;
-  ctx.save();
-  for (const [wide, hue] of [
-    [3.6, ink],
-    [1.6, jammed ? red : white],
-  ] as const) {
-    ctx.strokeStyle = hue;
-    ctx.lineWidth = wide;
-    ctx.beginPath();
-    for (const [a, b] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ] as const) {
-      ctx.moveTo(x + a * gap, y + b * gap);
-      ctx.lineTo(x + a * 12, y + b * 12);
-    }
-    if (settled) {
-      for (const side of [-1, 1]) {
-        ctx.moveTo(x + 15 * side, y + 5);
-        ctx.lineTo(x + 15 * side, y + 10);
-        ctx.lineTo(x + 10 * side, y + 10);
-      }
-    }
-    ctx.stroke();
-  }
-  rect(x - 1, y - 1, 2, 2, jammed ? red : settled ? mint : white);
-  const falls = 'falls' in mount ? mount.falls : undefined;
-  const hit = falls && seen(falls);
-  if (hit) {
-    const off = hypot(hit.x - x, hit.y - y),
-      hue = jammed ? red : off < 14 ? mint : gold;
-    circle(hit.x, hit.y, 9, ink, 4);
-    circle(hit.x, hit.y, 9, hue, 1.8);
-    if (off > 18) {
-      const near = 1 - 9 / off;
-      ctx.strokeStyle = hue;
-      ctx.globalAlpha = 0.55;
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(x + (hit.x - x) * 0.22, y + (hit.y - y) * 0.22);
-      ctx.lineTo(x + (hit.x - x) * near, y + (hit.y - y) * near);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-  }
-  const ready = readiness(car);
-  circle(x, y, 27, '#0d1416aa', 4.5, pi * 0.65, pi * 1.35);
-  circle(x, y, 27, jammed ? red : ready < 0.35 ? gold : mint, 2.6, pi * 0.65, pi * (0.65 + 0.7 * ready));
-  text(falls ? Math.round(hypot(falls[0] - car.x, falls[2] - car.z)) + ' M' : '--', x + 32, y + 3.5, 9, white);
-  if (jammed) text(spent ? 'NO AMMO' : 'OVERHEATED', x, y + 42, 9, '#ffb09a', 'center', 'Space');
-  else if (car.frame === 'mastiff' && mount.rounds && beltLow(mount.rounds))
-    text('LOW AMMO', x, y + 42, 9, gold, 'center', 'Space');
-  ctx.restore();
-}
-
-/** How ready the gun is, 0 to 1: how cool, or how far its next shell is in. */
-const readiness = ({ turret, roam }: Car) =>
-  roam.arms === 'cannon' ? 1 - clamp(turret.wait / LOADS) : 1 - clamp(turret.heat);
 
 /** From above: its running gear going by, its four sides and the way its gun points. */
 export function vehiclePlan(x: number, y: number, car: Car) {
@@ -181,8 +90,9 @@ export function vehiclePlan(x: number, y: number, car: Car) {
   box(x - 22, y - 12, 2, 25, sideOf(3));
   ctx.save();
   ctx.translate(x, y);
-  if (!roam.supplies) ctx.rotate(turret.yaw - car.yaw);
-  if (roam.supplies) rect(-5, 7, 10, 6, roam.supplies[0] ? C.teal : C.night);
+  const supplies = roam.supplies ?? car.supplies;
+  if (stationGun(car) !== 'rack') ctx.rotate(turret.yaw - car.yaw);
+  if (stationGun(car) === 'rack') rect(-5, 7, 10, 6, supplies?.[0] ? C.teal : C.night);
   else {
     rect(-4.5, -4.5, 9, 9, C.night);
     rect(-1, -18, 2, 14, C.night);
@@ -234,8 +144,10 @@ function dash(car: Car, ride: Seat | Mount) {
   const whole = Math.round(100 * (1 - worn(car)));
   write(`HULL ${whole}%`, x + 58, y + 35, whole < 50 ? C.warn : whole < 96 ? C.gold : C.teal);
   if (roam.dirt > 0.6) write('MUD', x + wide - 8, y + 35, '#a5815b', 1, 1);
-  if (gunned(ride)) gunPanel(car, ride, y - 2);
-  else if (roam.supplies) rackPanel(roam.supplies, y - 2);
+  if (stationGun(car) === 'rack') {
+    const left = roam.supplies ?? car.supplies;
+    if (left) rackPanel(left, y - 2);
+  } else if (gunned(ride)) gunPanel(car, ride, y - 2);
 }
 
 /** What Use and the other seats' keys do beside one, for whoever is on foot. */
@@ -244,10 +156,11 @@ export function hatchHint(): Parameters<typeof hint> | undefined {
   if (!hatch || hatch.does === 'out') return;
   const car = run.vehicles?.find(({ id }) => id === hatch.id);
   if (!car?.roam) return;
+  const rack = stationGun(car) === 'rack';
   const use = touchMode ? 'USE' : padMode ? 'A' : 'E';
   const does = {
     wheel: car.frame === 'mastiff' ? 'Pilot the Mastiff' : car.frame === 'meerkat' ? 'Climb in' : 'Drive the Panther',
-    gun: car.roam.supplies ? 'Ride along' : 'Take the gun',
+    gun: rack ? 'Ride along' : 'Take the gun',
     left: 'Ride along',
     right: 'Ride along',
   }[hatch.does];
@@ -263,9 +176,9 @@ export function hatchHint(): Parameters<typeof hint> | undefined {
       ? ['RB', tool ? 'D-pad →' : 'D-pad ← →']
       : ['G', 'J K'];
   // With no turret the gunner's seat is one more to ride in.
-  const rides = [gun && car.roam.supplies ? front : '', rear ? behind : ''].filter(Boolean).join(' ');
+  const rides = [gun && rack ? front : '', rear ? behind : ''].filter(Boolean).join(' ');
   const others = [
-    ...(gun && !car.roam.supplies ? [`${touchMode ? 'GUN' : front}   Gun`] : []),
+    ...(gun && !rack ? [`${touchMode ? 'GUN' : front}   Gun`] : []),
     ...(rides ? [`${rides}   Ride`] : []),
     ...(tool ? [tool.prompt] : []),
   ];
@@ -344,8 +257,10 @@ function knocks({ roam }: Car) {
 /** The display of whoever is in a called vehicle, whatever the mission. */
 export function calledRide(target: number) {
   const ride = mountOf(run);
-  const car = run.vehicles?.find(({ id }) => id === ride?.id);
-  if (!ride || !called(ride) || !car?.roam) return;
+  const frame = run.vehicles?.find(({ id }) => id === ride?.id);
+  if (!ride || !called(ride) || !frame) return;
+  const car = withGear(frame, run.conquest);
+  if (!car.roam) return;
   const own = car as Car;
   note(ride, own);
   damageFilm();
@@ -354,7 +269,7 @@ export function calledRide(target: number) {
   damageNumbers(false);
   const foes = run.conquest ? foesOf(run.conquest, 160) : [];
   for (const foe of foes) bracket(foe, gunned(ride) && ride.marked === foe.car.id, false);
-  if (!run.dead && gunned(ride) && !own.roam.tumbles) {
+  if (!run.dead && gunned(ride) && stationGun(own) !== 'rack' && !own.roam.tumbles) {
     if (own.frame !== 'panther') ballisticSight(own, ride);
     else crosshair(own, ride);
   }

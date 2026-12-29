@@ -1,5 +1,6 @@
 // What a mission over open country adds to its ground: the enemy's camps, the machine to start, the cell and where it
 // goes, supplies, whoever calls for more and where they break out, and the way out.
+import { fieldStation } from '../operations/shiftContractArt.ts';
 import type { SortieJob, SortieState } from '../../rules/operation.ts';
 import { coal, frame, shining, trim, yellow } from '../operations/siteKit.ts';
 import type { Point } from '../render/g.ts';
@@ -124,20 +125,40 @@ function cradle(job: Extract<SortieJob, { task: 'carry' }>) {
   if (done) alive(x, y + 0.9, z);
 }
 
-function jobs({ jobs: all, t }: SortieState) {
-  for (const job of all) {
+function jobs({ jobs: all, t, order }: SortieState) {
+  for (const [id, job] of all.entries()) {
     const done = job.state === 'done';
-    if (job.task === 'machine') {
+    if (job.task === 'station') {
+      if (id === 0 && (order === 2 || order === 6) && !job.fallback) continue;
+      const { x, z } = job;
+      if (job.mark && !done && order === 7 && near(job.mark.x, job.mark.z) < 100) {
+        const h = relief(job.mark.x, job.mark.z) + 3.4;
+        g.glow(job.mark.x, h, job.mark.z, 1.1, red, 0.8);
+      }
+      if (near(x, z) > 130) continue;
+      const gear = job.fallback || (order === 4 && id < 2) ? 'kit' : order === 5 ? 'wheel' : 'aerial';
+      const ground = seat(x, z, 0.58);
+      footing(x, z, 0.58, ground, coal);
+      fieldStation(g, x, ground.high, z, prefs.steady ? 0 : t, done, gear);
+      if (!job.locked) {
+        const lamp = done ? ice : job.state === 'running' ? red : gold;
+        g.glow(x, ground.high + (gear === 'kit' ? 0.72 : 1.48), z, 0.74, lamp, 0.57);
+        if (!done) stillRing(x, z, 3.6, lamp, true);
+      }
+    } else if (job.task === 'machine') {
       const runs = job.state === 'running',
-        beside = tended(run, job);
-      machine(job, done || (runs && beside) ? ice : runs ? red : gold, {
+        beside = !job.contested && tended(run, job);
+      machine(job, job.locked ? undefined : done || (runs && beside) ? ice : runs ? red : gold, {
         mode: done ? 'done' : !runs ? 'idle' : beside ? 'running' : 'paused',
         beats: runs ? (beside ? 4 : 9) : 0,
         full: done ? 1 : (job.span - job.left) / job.span,
         t,
       });
       // It runs only while someone is inside this.
-      if (runs) stillRing(job.x, job.z, job.beside, beside ? ice : red, !beside);
+      if (runs) {
+        stillRing(job.x, job.z, job.beside, beside ? ice : red, !beside);
+        if (order === 1 || order === 6) stillRing(job.x, job.z, 9, job.contested ? red : gold, true);
+      }
     } else if (job.task === 'carry') {
       cradle(job);
       if (done) continue;

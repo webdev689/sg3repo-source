@@ -2,17 +2,17 @@
 //! damage and position whether the commander is in the driver's seat, watching from a roof or far away.
 //! These vehicles are already on the ground when the squad deploys. They never occupy an ordnance slot.
 
+use super::loadout::variant;
 use super::pilot::PARK;
 use super::route::Drives;
 use super::{BURNS, Crew, Driver, Duty, Fall, Frame, Mark, Run, Side, Vehicle, apart};
-use crate::conquest::crew::{BEAT, BURST, KEEPS, LAY, LOOKS, RELOAD, REST, WARN, sight};
+use crate::conquest::crew::{BEAT, KEEPS, LOOKS, RELOAD, REST, sight};
 use crate::json::Writer;
 use crate::land::Land;
-use crate::maths::{hypot, max};
-use crate::ordnance::sight::dot;
+use crate::maths::max;
 use crate::parts::{Enemy, Status};
 use crate::tables::{Gun, Kind};
-use crate::vehicle::arms::Trigger;
+use crate::vehicle::arms::{Arms, Trigger};
 use crate::vehicle::crash::Ground;
 use crate::vehicle::driver::ELBOW;
 use alloc::vec::Vec;
@@ -24,6 +24,7 @@ const RESTART: f64 = 0.5;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct MotorPool {
     teams: Vec<Team>,
+    serial: u32,
     roads: Vec<([f64; 2], Drives)>,
 }
 
@@ -44,7 +45,13 @@ struct Team {
 impl MotorPool {
     /// The roads to a mission's places lead round cliffs and compounds.
     pub(crate) fn with_roads(land: &Land, places: impl Iterator<Item = [f64; 2]> + Clone) -> Self {
-        Self { teams: Vec::new(), roads: places.clone().zip(Drives::all(land, places)).collect() }
+        Self { serial: 0, teams: Vec::new(), roads: places.clone().zip(Drives::all(land, places)).collect() }
+    }
+
+    /// The same survey issues the same guns, regardless of the order of other random draws.
+    pub(crate) fn issued(mut self, serial: u32) -> Self {
+        self.serial = serial;
+        self
     }
 
     pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
@@ -56,7 +63,7 @@ impl MotorPool {
             out.whole("id", crew.id);
             out.text("duty", crew.duty.name());
             out.number("age", crew.age);
-            out.number("charge", crew.charge(car.frame));
+            out.number("charge", crew.charge(car.fitted()));
             out.list("tracer", &car.turret.mark);
             match run.gunners_pad(crew.id) {
                 Some(pad) => out.whole("pad", pad),
@@ -165,6 +172,12 @@ impl MotorPool {
         goal: [f64; 2],
         stranded: bool,
     ) -> Option<u32> {
+        // Always arm the first active escort. A recovered truck or one behind a walker may carry supplies.
+        let arms = if frame == Frame::Panther && !stranded && self.teams.is_empty() {
+            frame.standard()
+        } else {
+            variant(frame, self.serial)
+        };
         let mut pad = None;
         // A site's apron may have a pile of supply crates or a newly fallen wall on it.
         'search: for radius in [0., 6., 12., 18., 24.] {
@@ -179,7 +192,7 @@ impl MotorPool {
                 }
                 let heading = libm::atan2(goal[0] - spot[0], spot[1] - goal[1]);
                 for turn in [0., 0.125, -0.125, 0.25, -0.25, 0.5] {
-                    let fall = Fall { frame, side: Side::Ours, spot, yaw: heading + turn * TAU, at: run.t };
+                    let fall = Fall { arms, side: Side::Ours, spot, yaw: heading + turn * TAU, at: run.t };
                     if fall.clear(run) && fall.departure(run) {
                         pad = Some(fall);
                         break 'search;
@@ -199,34 +212,7 @@ impl MotorPool {
         }
         run.n += 1;
         car.id = run.n;
-        let crew = Crew {
-            id: car.id,
-            side: Side::Ours,
-            gear: None,
-            hull: car.hp,
-            bearing: 0.,
-            driver: Driver::default(),
-            duty: Duty::Hold,
-            age: 0.,
-            cool: 1.5,
-            looks: 0.,
-            rounds: 0,
-            mark: None,
-            aim: car.point([0., 2.4, -40.]),
-            since: run.t,
-            empty: None,
-            out: false,
-            abandoned: None,
-            handoff: 0.,
-        };
-        self.teams.push(Team {
-            crew,
-            disabled: stranded,
-            salvage: stranded,
-            distress: false,
-            contact: None,
-            occupied: false,
-        });
+        self.teams.push(Team::new(&car, run.t, stranded));
         run.vehicles.push(car);
         Some(car.id)
     }
@@ -267,6 +253,30 @@ impl MotorPool {
 }
 
 impl Team {
+    fn new(car: &Vehicle, now: f64, stranded: bool) -> Self {
+        let crew = Crew {
+            id: car.id,
+            side: Side::Ours,
+            gear: None,
+            hull: car.hp,
+            bearing: 0.,
+            driver: Driver::default(),
+            duty: Duty::Hold,
+            age: 0.,
+            cool: 1.5,
+            looks: 0.,
+            rounds: 0,
+            mark: None,
+            aim: car.point([0., 2.4, -40.]),
+            since: now,
+            empty: None,
+            out: false,
+            abandoned: None,
+            handoff: 0.,
+        };
+        Self { crew, disabled: stranded, salvage: stranded, distress: false, contact: None, occupied: false }
+    }
+
     fn wake(&mut self, run: &mut Run, id: u32) {
         let Some(car) = run.car(id) else { return };
         car.running = true;
@@ -353,7 +363,8 @@ impl Team {
     fn engage(&mut self, run: &mut Run, car: &Vehicle, dt: f64, quiet: bool) {
         let Some(held) = run.car(car.id) else { return };
         held.cycle(dt);
-        if held.rounds()[0] == 0 || held.turret.locked {
+        let arms = held.fitted();
+        if arms == Arms::Rack || held.rounds()[0] == 0 || held.turret.locked {
             self.cease();
             return;
         }
@@ -376,22 +387,20 @@ impl Team {
         crew.aim = target;
         let now = run.t;
         let Some(held) = run.car(car.id) else { return };
-        let cannon = car.frame == Frame::Meerkat;
-        let roof = car.frame == Frame::Panther;
+        let cannon = matches!(arms, Arms::Cannon | Arms::Siege);
+        let roof = arms == Arms::Roof;
         let aligned = if roof {
             held.swings(target, dt) < 0.04
         } else {
             held.lay(target, dt);
-            let (mount, way) = held.gun();
-            let delta = core::array::from_fn(|i| target[i] - mount[i]);
-            dot(way, delta) / max(0.1, hypot(&delta)) > 0.998
+            held.aligned(target)
         };
         match crew.duty {
             Duty::Hold if crew.cool <= 0. && aligned => {
                 crew.turn(Duty::Warn);
                 run.sound_at(if cannon { "tankLay" } else { "raiderLay" }, car.x, car.z);
             }
-            Duty::Warn if crew.age >= if cannon { LAY } else { WARN } => {
+            Duty::Warn if crew.age >= arms.warning() => {
                 crew.turn(Duty::Fire);
                 crew.rounds = 0;
             }
@@ -405,17 +414,14 @@ impl Team {
                 } else {
                     run.launch_round(&fired, Trigger::Relief, None);
                 }
-                let limit = match fired.frame {
-                    Frame::Panther => BURST,
-                    Frame::Meerkat => 1,
-                    Frame::Mastiff => 10,
-                };
-                if crew.rounds >= limit {
+                if crew.rounds >= arms.burst() {
                     crew.turn(Duty::Hold);
-                    crew.cool = match fired.frame {
-                        Frame::Panther => REST,
-                        Frame::Meerkat => RELOAD,
-                        Frame::Mastiff => 1.4,
+                    crew.cool = if roof {
+                        REST
+                    } else if cannon {
+                        RELOAD
+                    } else {
+                        1.4
                     };
                 }
             }
@@ -460,12 +466,19 @@ fn sightline(run: &Run, car: &Vehicle, index: usize, quiet: bool) -> Option<[f64
     }
     let at = [foe.x, foe.z];
     let range = apart([car.x, car.z], at);
+    let splash = car.fitted().splash();
     if range > if quiet { 12. } else { sight(car.frame) }
-        || car.frame == Frame::Meerkat && (range < 12. || !run.vacant(8., |x, z| apart(at, [x, z])))
+        || splash > 0. && (range < 12. || !run.vacant(splash + 2.5, |x, z| apart(at, [x, z])))
     {
         return None;
     }
     let to = [foe.x, run.footing_of(index) + foe.ordeal.up() + foe.size() * 0.55, foe.z];
+    if !car.ranges(to)
+        || splash > 0.
+            && run.vehicles.iter().any(|ally| !ally.hostile && ally.intact() && ally.blast_gap(to) < splash + 1.)
+    {
+        return None;
+    }
     let eye = car.gun().0;
     let line = core::array::from_fn(|i| to[i] - eye[i]);
     let blocked = run.vehicles.iter().any(|other| other.id != car.id && other.intercept(eye, line, 1.).is_some());
@@ -511,6 +524,10 @@ impl Run {
         true
     }
 }
+
+#[path = "relief_escort.rs"]
+mod escort;
+pub(crate) use escort::Escort;
 
 #[cfg(test)]
 #[path = "relief_tests.rs"]

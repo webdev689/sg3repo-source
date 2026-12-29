@@ -142,10 +142,18 @@ impl Run {
         out.open("", "{");
         out.flag("primary", operation.exit().phase != Exit::Locked);
         out.flag("won", ended == Some(true));
-        if let Operation::Conquest(fight) = operation {
-            out.whole("heldPosts", fight.held_posts());
-            if let Some(report) = fight.field_report() {
-                out.whole("fieldReport", report);
+        match operation {
+            Operation::Hold(hold) => out.flag("machineLost", hold.machine_lost()),
+            Operation::Sortie(sortie) => {
+                out.flag("targetKilled", sortie.target_killed());
+                out.flag("engineers", self.front.as_deref().is_some_and(crate::front::Front::engineers_rescued));
+            }
+            Operation::Expedition(inside) => inside.write_evidence(out),
+            Operation::Conquest(fight) => {
+                out.whole("heldPosts", fight.held_posts());
+                if let Some(report) = fight.field_report() {
+                    out.whole("fieldReport", report);
+                }
             }
         }
         finds.result(out, squad.mates.len() + 1);

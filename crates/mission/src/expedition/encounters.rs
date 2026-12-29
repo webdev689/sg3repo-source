@@ -30,7 +30,7 @@ pub(super) const fn guardian(seed: u32) -> u8 {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Room {
     pub(super) at: Point,
-    stirs: bool,
+    pub(super) stirs: bool,
     cleared: Option<f64>,
 }
 

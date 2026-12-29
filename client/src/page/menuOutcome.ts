@@ -11,6 +11,7 @@ import { cargoIcon } from './cargoIcon.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import { type Asked, frontPercent, homecomings, type Outcome, type Returned } from '../platform/outcome.ts';
 import { letters } from '../platform/postMark.ts';
+import { operations } from '../platform/operationOrders.ts';
 import { missionNames } from '../platform/warWords.ts';
 import { heading } from './briefingPanel.ts';
 import type { Menus } from './menu.ts';
@@ -118,6 +119,7 @@ const facts = (rows: readonly (readonly [string, string])[]) =>
 const goal = (done: boolean, asks: string, said = done ? 'Done' : 'Not done') =>
   `<li${done ? ' data-done' : ''}><i aria-hidden="true"></i><b>${asks}</b><small>${said}</small></li>`;
 function job(asked: Asked) {
+  if (asked.task === 'order') return goal(asked.done, text(asked.title));
   if (asked.task === 'carry') return goal(asked.done, 'Load the power cell');
   if (asked.task === 'machine')
     return goal(asked.done, 'Run the machine', asked.done ? 'Done' : asked.started ? 'Not finished' : 'Not started');
@@ -213,7 +215,7 @@ const actions: Record<FieldAction['kind'], readonly [name: string, done: string]
 };
 
 /** Side actions can turn out differently from the mission itself. Group repeated tasks by their actual fate. */
-function fieldReport(field: Outcome['field']): string {
+function fieldReport(field: Outcome['field'], required: boolean): string {
   if (!field?.sites.length) return '';
   const tasks = new Set(field.sites.map(({ kind }) => kind));
   const rows = [...tasks].map((kind) => {
@@ -231,7 +233,7 @@ function fieldReport(field: Outcome['field']): string {
       .join(' · ');
     return goal(count('held') === sites.length, name, report);
   });
-  return `<section class="ouGoals">${heading(`${text(field.ours)} garrison · Optional`)}<ol>${rows.join('')}</ol></section>`;
+  return `<section class="ouGoals">${heading(`${text(field.ours)} garrison${required ? '' : ' · Optional'}`)}<ol>${rows.join('')}</ol></section>`;
 }
 
 function pay(paid: NonNullable<Outcome['paid']>, recovery: Outcome['recovery']): string {
@@ -288,14 +290,15 @@ export function outcomeCard(outcome: Outcome, steady = false): string {
     [title, line] = (team.length > 1 && together[how]) || own[how] || held[how],
     total = team.reduce((sum, each) => sum + each.kills, 0),
     // A short squad leaves room beside the primary objectives for the local force's report.
-    field = fieldReport(outcome.field),
+    order = 'jobs' in outcome ? outcome.order : undefined,
+    field = fieldReport(outcome.field, order === 2 || order === 6),
     beside = team.length <= 2;
   return `<section id="outcome" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="ouLine" tabindex="-1" data-how="${how}"${kind === 'expedition' ? ' data-expedition' : ''}${steady ? ' data-reduced-motion' : ''}>
  <div class="brFrame"><header><img src="${artAt('pause/logo')}" alt="Stargrim"><h1>${text(world || 'Results')}</h1><span class="brWhere">${text(site)}</span></header>
  <div class="ouBody pScroll" tabindex="0" role="group" aria-label="Results">
  <section class="ouEnd"><i aria-hidden="true"></i><div><h2 id="dialogTitle">${title}</h2><p id="ouLine">${summaryLine(outcome, line)}</p></div>${facts(
    [
-     ['Mission', missionNames[kind]],
+     ['Mission', (order && operations[order]?.title) || missionNames[kind]],
      ['Difficulty', difficulties[level]!],
      ['Time', clock(seconds)],
      ['Kills', total.toLocaleString('en-US')],

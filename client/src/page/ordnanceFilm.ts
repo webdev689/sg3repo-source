@@ -53,16 +53,18 @@ export class OrdnanceFilm {
   show(host: HTMLElement, piece: Ordnance, art: string, steady: boolean): void {
     if (this.id === piece.id) return;
     this.clear();
-    const key = filmKey(piece.id);
-    if (!key) {
-      host.innerHTML = art;
-      return;
-    }
     this.id = piece.id;
+    const key = filmKey(piece.id);
     const name = piece.name;
     const index = String(ordnance.findIndex((entry) => entry.id === piece.id) + 1).padStart(2, '0');
+    const specimen = `<div class="opSpecimen"><small>ORD&nbsp; / &nbsp;${index}</small>${art}</div>`;
+    if (!key) {
+      host.innerHTML = specimen;
+      this.stop = () => host.replaceChildren();
+      return;
+    }
     host.innerHTML = `<dialog class="opFilm" open aria-label="${name} in action">
-      <div class="opSpecimen"><small>ORD&nbsp; / &nbsp;${index}</small>${art}</div>
+      ${specimen}
       <video muted playsinline loop preload="none" crossorigin="anonymous" aria-label="${name}. ${piece.about}"></video>
       <span class="opSlate">${name}</span>
       <span class="opFail" role="status"></span>

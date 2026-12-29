@@ -1,10 +1,11 @@
 //! Which soldier whoever looks for one finds, and how the squad gets to whoever is down.
 use super::*;
-use crate::Options;
 use crate::foes::navigation::RADIUS;
-use crate::land::{field, ground};
+pub(super) use crate::land::field;
+use crate::land::ground;
 use crate::operation::Operation;
 use crate::vehicle::{Frame, Vehicle};
+use crate::{Command, Options};
 
 #[test]
 fn the_nearest_on_their_feet_is_found_the_first_of_two_as_near_and_the_player_where_nobody_stands() {

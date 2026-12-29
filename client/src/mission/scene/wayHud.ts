@@ -42,7 +42,16 @@ export function pin(run: Seen, to: Place, focus: boolean, more?: Partial<Waypoin
 
 export function stop(run: Seen, to: Place, title: string, hint: string, more?: Partial<Stop>): Stop {
   const path = way(run, to);
-  return { x: to.x, z: to.z, title, hint, done: false, path, distance: length(run.p, path), ...more };
+  return {
+    x: to.x,
+    z: to.z,
+    title,
+    hint,
+    done: false,
+    path,
+    distance: path.length ? length(run.p, path) : far(run, to),
+    ...more,
+  };
 }
 
 export const clock = (seconds: number) => {

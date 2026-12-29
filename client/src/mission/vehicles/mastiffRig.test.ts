@@ -234,3 +234,43 @@ test('a blow that stops the hull leaves the legs at the pace they had', () => {
     assert.equal(mastiffPace(boosted({ legs: [3, 4] })), 0.5);
   }
 });
+
+test('all four arm kits share the same shoulders and support, with their own recoiling muzzles', () => {
+  const common = draw();
+  const receivers = new Set<Model>();
+  for (const [arms, bore, kick, slide] of [
+    ['machine', 2.36, 0.068, 0.057],
+    ['repeater', 2.64, 0.078, 0.11],
+    ['siege', 2.88, 0.127, 0.249],
+    ['salvo', 2.12, 0.062, 0.093],
+  ] as const) {
+    const car = { ...frame, roll: 0.14, pitch: -0.24, yaw: 1.3, turret: { ...frame.turret, yaw: -1.6, pitch: 0.572 } };
+    const ready = draw(car, { arms });
+    receivers.add(ready.parts[12]!.mesh);
+    for (const index of [0, 1, 9, 10, 11, 13]) assert.equal(ready.parts[index]!.mesh, common.parts[index]!.mesh);
+    for (const fine of [true, false]) {
+      const idle = draw(car, { arms, fine });
+      meets(idle.muzzle, move(idle.gun, [0, 0, -bore], idle.joint), 'firing origin');
+      if (!fine) assert.ok(idle.vertices < ready.vertices);
+      for (const braced of [true, false]) {
+        const roam = { arms, braced, sides: [0, 0, 0, 0], dirt: 0, contact: 1 } as unknown as RoamState;
+        const pose = draw({ ...car, roam }, { kick: 1, fine, shot: 0.052 });
+        const [right, left, brace, receiver, fist, barrel] = pose.parts.slice(9);
+        assert.ok(right && left && brace && receiver && fist && barrel);
+        assert.equal(receiver.mesh, idle.parts[12]!.mesh);
+        assert.equal(barrel.mesh, idle.parts[14]!.mesh);
+        meets(end(right), move(receiver.axes, ELBOW, receiver.origin), 'elbow on receiver');
+        meets(end(left), brace.origin, 'left elbow');
+        meets(end(brace), move(fist.axes, WRIST, fist.origin), 'left wrist');
+        meets(fist.origin, receiver.origin, 'support follows kick');
+        const load = braced && arms !== 'machine' ? (arms === 'siege' ? 0.2 : 0.4) : 1;
+        meets(receiver.origin, move(pose.gun, [0, 0, kick * load], pose.joint), 'braced throw');
+        meets(pose.muzzle, move(pose.gun, [0, 0, kick * load + slide - bore], pose.joint), 'telescopic barrel');
+        const z = barrel.mesh.vertices.filter((_, i) => i % 8 === 2);
+        assert.equal(Math.min(...z), Math.fround(-bore));
+        meets(pose.muzzle, move(barrel.axes, [0, 0, -bore], barrel.origin), 'physical muzzle');
+      }
+    }
+  }
+  assert.equal(receivers.size, 4);
+});

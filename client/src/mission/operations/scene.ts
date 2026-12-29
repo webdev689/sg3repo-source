@@ -1,3 +1,4 @@
+import { drawBunker } from './bunkerArt.ts';
 import { aftermath } from './aftermath.ts';
 import { ridgeScreen } from './ridgeline.ts';
 import { drawWashout } from './tide.ts';
@@ -69,7 +70,9 @@ export function operationScene(
   const { cleared: glade, key, keyAt } = clearances(op.trails, landings, orders);
   // The keep and the open city can share a formation, seed and radius but have different grades and streets.
   const held = op.landmarks.some((h) => h.city?.plan.keep);
-  const revision = [op.province.id, op.seed, op.shape, op.radius, held ? 'hold' : 'open'].join('-');
+  const cut = op.shelter;
+  const district = [op.province.id, op.seed, op.shape, op.radius, held ? 'hold' : 'open'].join('-');
+  const revision = cut ? district + '/shelter/' + [cut.x, cut.z, cut.floor].join('/') : district;
   const works = conquest
     ? [conquest.seed, conquest.level, conquest.sides.ours, conquest.sides.theirs, conquest.sides.scars ?? 0].join('-')
     : (orders?.works?.key ?? '');
@@ -327,6 +330,7 @@ export function operationScene(
     damage?.draw(g, mission, fieldTime, steady, visible);
     if (sites && damage)
       drawOutposts(g, sites, damage, mission, visible, remote, steady ? undefined : fieldTime, conquest?.sides.scars);
+    if (cut) drawBunker(g, cut, fieldTime, steady);
     markers(g, floor);
     also?.(g);
     remains(g, t, revision, steady, damage?.grade ?? op.height);

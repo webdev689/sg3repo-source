@@ -1,8 +1,8 @@
 //! Rank bonuses and field call limits. The vessel screen mirrors these values in `ordnance.ts`.
 
 use super::{
-    ARTILLERY, BARRAGE, BEAM, Limit, MASTIFF, MEERKAT_AUTOCANNON, MEERKAT_LAUNCHER, PACK, PANTHER, PANTHER_SUPPLY,
-    RAILCANNON, STRAFE, WALKING, limit,
+    ARTILLERY, BARRAGE, BEAM, Limit, MASTIFF, MASTIFF_LAUNCHER, MEERKAT_AUTOCANNON, MEERKAT_LAUNCHER, PACK, PANTHER,
+    PANTHER_SUPPLY, RAILCANNON, STRAFE, WALKING, limit,
 };
 
 /// Seconds between two calls of a weapon or the pack, the spare magazines a weapon brings and the refills a pack does.
@@ -58,7 +58,7 @@ pub(super) const fn limits(piece: u32, rank: u32) -> Limit {
         PANTHER => Limit::Uses(VEHICLES, at(PANTHER_WAIT, rank)),
         PANTHER_SUPPLY => Limit::Uses(VEHICLES, at(RACK_WAIT, rank)),
         MEERKAT_AUTOCANNON..=MEERKAT_LAUNCHER => Limit::Uses(VEHICLES, at(MEERKAT_WAIT, rank)),
-        MASTIFF => Limit::Uses(VEHICLES, at(MASTIFF_WAIT, rank)),
+        MASTIFF..=MASTIFF_LAUNCHER => Limit::Uses(VEHICLES, at(MASTIFF_WAIT, rank)),
         PACK => Limit::Wait(at(PACK_WAIT, rank)),
         super::SUPPLY => Limit::Wait(at(crate::refit::SUPPLY_WAIT, rank)),
         _ => Limit::Wait(at(WEAPON_WAIT, rank)),

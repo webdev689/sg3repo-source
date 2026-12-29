@@ -11,6 +11,7 @@ extern crate alloc;
 #[cfg(test)]
 extern crate self as mission;
 
+mod aftermath;
 pub mod agreement;
 pub mod allies;
 pub mod armory;

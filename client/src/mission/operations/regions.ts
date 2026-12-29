@@ -1,3 +1,4 @@
+import type { Bunker } from './bunker.ts';
 import { weatherRock, underfoot, type Detail } from './rockRelief.ts';
 import type { SharedLand } from './watershed.ts';
 import { terrainHeight } from './outerLand.ts';
@@ -35,6 +36,8 @@ export const gapTo = (h: XZ & { radius: number; city?: CityPlace }, x: number, z
   h.city ? h.city.gap(x, z) : Math.hypot(x - h.x, z - h.z) - h.radius;
 export type Outskirt = XZ & { y: number; radius: number; angle: number; seed: number; kind: YardKind };
 export type Region = Operation & {
+  /** Only the active survey has a service cut, never the region shared across modes. */
+  shelter?: Bunker;
   shape: Shape;
   landmarks: Landmark[];
   reserved: Uint8Array;

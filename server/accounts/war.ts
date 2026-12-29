@@ -4,6 +4,7 @@ import type { Foundry } from '../../shared/armory.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
 import { available } from '../../shared/war/council.ts';
 import { begin, FACTIONS, type Front, report, step, validResult, type War } from '../../shared/war/war.ts';
+import type { Change as SiteChange } from '../../shared/war/aftermath.ts';
 import type { FleetCredit } from '../../shared/war/fleet.ts';
 import type { Delivery } from '../../shared/war/supply.ts';
 import { REGIONS } from '../../shared/war/galaxy.ts';
@@ -97,6 +98,7 @@ export interface Counted {
   readonly moved: number;
   readonly delivery?: Delivery;
   readonly fleet?: FleetCredit;
+  readonly change?: SiteChange;
   readonly bar: number;
   readonly settled?: War['news'][number]['by'];
 }
@@ -122,6 +124,7 @@ export function count(database: Db, result: Fought, clock: Clock): Promise<Count
               bar: receipt.bar,
               ...(receipt.settled !== undefined && { settled: receipt.settled }),
               ...(receipt.delivery && { delivery: receipt.delivery }),
+              ...(receipt.change && { change: receipt.change }),
               ...(receipt.fleet && { fleet: receipt.fleet }),
             }
           : { moved: same ? moved : 0, bar: war.fronts.find(ours)?.bar ?? 0 };

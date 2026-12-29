@@ -5,12 +5,7 @@ use crate::squad::Cause;
 use crate::tables::Kind;
 
 fn armed(run: &Run, arms: Arms, at: [f64; 2]) -> Vehicle {
-    let frame = match arms {
-        Arms::Roof | Arms::Rack => Frame::Panther,
-        Arms::Machine => Frame::Mastiff,
-        Arms::Autocannon | Arms::Cannon | Arms::Launcher => Frame::Meerkat,
-    };
-    let mut mine = car(run, frame, at);
+    let mut mine = car(run, arms.frame(), at);
     mine.roam = Some(Roam::new(arms, 0));
     mine
 }
@@ -23,6 +18,9 @@ fn a_hot_gun_locks_then_allows_another_burst() {
         (Arms::Cannon, 0, 15),
         (Arms::Launcher, 33, 44),
         (Arms::Machine, 47, 171),
+        (Arms::Repeater, 18, 83),
+        (Arms::Siege, 0, 13),
+        (Arms::Salvo, 13, 36),
     ] {
         let mut run = flat(&[]);
         let mine = armed(&run, arms, [0., 0.]);
@@ -61,10 +59,16 @@ fn hit(run: &mut Run, arms: Arms, near: f64) {
 }
 
 #[test]
-fn only_the_two_explosives_ignore_a_closed_tanks_plate() {
-    for (arms, body, hull) in
-        [(Arms::Machine, 1.5, 0.8), (Arms::Autocannon, 2.2, 2.), (Arms::Cannon, 14., 90.), (Arms::Launcher, 7., 28.)]
-    {
+fn only_explosives_ignore_a_closed_tanks_plate() {
+    for (arms, body, hull) in [
+        (Arms::Machine, 1.5, 0.8),
+        (Arms::Autocannon, 2.2, 2.),
+        (Arms::Cannon, 14., 90.),
+        (Arms::Launcher, 7., 28.),
+        (Arms::Repeater, 3.2, 3.),
+        (Arms::Siege, 17., 120.),
+        (Arms::Salvo, 7., 28.),
+    ] {
         let mut run = flat(&[]);
         let foe = run.spawn(Kind::Husk, 2., 0., 0.);
         (run.host[foe].hp, run.host[foe].full, run.host[foe].t) = (100., 100., 1.);

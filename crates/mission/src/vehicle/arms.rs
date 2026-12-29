@@ -1,23 +1,24 @@
-//! The guns of the vehicles a commander calls down, as their trials had them: each stands on its hull however the hull
-//! tilts, and the Meerkat's and Mastiff's rounds fly, with weight, until they meet something.
+//! Vehicle guns use the same mount, stock and firing cycle in crew and commander hands.
 
 mod flight;
+mod laying;
 
-use super::turret::way;
 use super::{Frame, MEERKAT_SCALE, Turret, Vehicle};
 use crate::conquest::{Conquest, Reservist, Side};
 use crate::json::Writer;
-use crate::maths::{angle, clamp, hypot, max, min, mix};
+use crate::maths::{angle, clamp, hypot, max, min};
 use crate::ordnance::ranks::{STOCK, at};
-use crate::ordnance::sight::{Met, along, dot, unit_of};
+use crate::ordnance::sight::{Met, dot, unit_of};
 use crate::run::Run;
-use core::f64::consts::{FRAC_PI_4, PI};
+use core::f64::consts::PI;
 
 /// How long a round flies before it is lost, and how far ahead of itself it feels.
 const FLIES: f64 = 4.;
 const FEELS: f64 = 0.13;
-/// What a round of the autocannon takes of a creature, and of a hull, and the scoop it leaves in soil.
+/// What a round of the autocannon takes of a creature and of a hull.
 const SLUG: [f64; 2] = [2.2, 8.];
+/// A narrower, faster shot for picking off targets from the Mastiff's shoulder.
+const REPEATER: [f64; 2] = [3.2, 12.];
 /// The Mastiff trades the autocannon's bite against armour for twice its rate of fire.
 const BULLET: [f64; 2] = [1.5, 3.2];
 /// How far off a vehicle's gun is heard.
@@ -27,7 +28,7 @@ const CLICKS: f64 = 0.6;
 /// How fast a squadmate turns the Panther's gun, radians a second.
 const SWINGS: f64 = 2.6;
 
-/// Which gun a called vehicle carries.
+/// Which gun or supply rack a vehicle carries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Arms {
     /// The Panther's, on its roof.
@@ -39,6 +40,9 @@ pub(crate) enum Arms {
     Rack,
     /// The Mastiff's right arm, held steady with the left.
     Machine,
+    Repeater,
+    Siege,
+    Salvo,
 }
 /// The covered ring on the roof of a Panther without a turret, as `Mount::house` has a turret.
 pub(crate) const RACK: [f64; 3] = [0.7, -0.18, 0.7];
@@ -65,10 +69,25 @@ pub(crate) struct Gun {
 }
 
 impl Arms {
+    pub(crate) const fn suppresses(self) -> bool {
+        matches!(self, Self::Roof | Self::Machine | Self::Repeater | Self::Autocannon)
+    }
+
+    pub(crate) const fn frame(self) -> Frame {
+        match self {
+            Self::Roof | Self::Rack => Frame::Panther,
+            Self::Autocannon | Self::Cannon | Self::Launcher => Frame::Meerkat,
+            Self::Machine | Self::Repeater | Self::Siege | Self::Salvo => Frame::Mastiff,
+        }
+    }
+
     pub(crate) const fn name(self) -> &'static str {
         match self {
             Self::Roof => "roof",
             Self::Machine => "machine",
+            Self::Repeater => "repeater",
+            Self::Siege => "siege",
+            Self::Salvo => "salvo",
             Self::Autocannon => "auto",
             Self::Cannon => "cannon",
             Self::Launcher => "launcher",
@@ -77,11 +96,14 @@ impl Arms {
     }
 
     /// Each vehicle brings its entire supply. The Panther, autocannon and cannon use Helldivers 2's figures.
-    /// The launcher holds eight of the Lobber's drums. The Mastiff carries twenty seconds of fire plus cooling time.
+    /// The launcher holds eight of the Lobber's drums. The Mastiff's machine gun carries twenty seconds of fire.
     const fn rounds(self) -> u32 {
         match self {
             Self::Roof => 600,
             Self::Machine => 240,
+            Self::Repeater => 120,
+            Self::Siege => 20,
+            Self::Salvo => 36,
             Self::Autocannon => 200,
             Self::Cannon => 31,
             Self::Launcher => 48,
@@ -124,6 +146,36 @@ impl Arms {
                 shake: 0.035,
                 barrel: 2.36,
                 fx: "mastiffShot",
+            },
+            // As on the machine gun, keep each cycle on the intended tick (12, 144 and 27 ticks).
+            Self::Repeater => Gun {
+                speed: 195.,
+                gap: 0.2 - 1e-9,
+                heat: 0.124,
+                cool: 0.36,
+                kick: 0.25,
+                stray: 0.0018,
+                shake: 0.075,
+                barrel: 2.64,
+                ..Self::Autocannon.gun()
+            },
+            Self::Siege => Gun {
+                speed: 125.,
+                gap: 2.4 - 1e-9,
+                kick: 2.2,
+                stray: 0.015,
+                shake: 0.4,
+                barrel: 2.88,
+                ..Self::Cannon.gun()
+            },
+            Self::Salvo => Gun {
+                speed: 34.,
+                gap: 0.45 - 1e-9,
+                kick: 0.43,
+                stray: 0.007,
+                shake: 0.13,
+                barrel: 2.12,
+                ..Self::Launcher.gun()
             },
             Self::Autocannon => Gun {
                 speed: 150.,
@@ -194,12 +246,12 @@ pub(crate) struct Round {
 
 impl Round {
     /// A near miss is judged at the projectile, never from a gunner's private target.
-    pub(crate) fn machine(&self) -> Option<([f64; 3], Side)> {
+    pub(crate) fn passing(&self) -> Option<([f64; 3], Side)> {
         let side = match self.by {
             Trigger::Crew(side) => side,
             Trigger::Pilot(_) | Trigger::Relief => Side::Ours,
         };
-        (self.arms == Arms::Machine).then_some((self.at, side))
+        self.arms.suppresses().then_some((self.at, side))
     }
 }
 
@@ -234,14 +286,6 @@ fn on(under: [[f64; 3]; 3], over: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
     over.map(|axis| moved(under, axis))
 }
 
-/// The tilt that throws a round onto a point, by the low way, or as far as it goes.
-fn arc(from: [f64; 3], to: [f64; 3], Gun { speed, drop, .. }: Gun) -> f64 {
-    let (far, high) = (max(0.5, hypot(&[to[0] - from[0], to[2] - from[2]])), to[1] - from[1]);
-    let square = speed * speed;
-    let under = square * square - drop * (drop * far * far + 2. * high * square);
-    if under < 0. { FRAC_PI_4 } else { libm::atan((square - roots::sqrt(under)) / (drop * far)) }
-}
-
 impl Turret {
     /// A moment of a called vehicle's gun cooling and loading, by its own numbers.
     pub(super) fn cools(&mut self, gun: Gun, dt: f64) {
@@ -265,19 +309,18 @@ impl Turret {
 }
 
 impl Vehicle {
-    /// The gun it carries where a commander called it down.
+    /// A field crew may carry its running gear separately. The armament stays with the hull.
     pub(crate) fn arms(&self) -> Option<Arms> {
-        self.roam.map(|roam| roam.arms)
+        self.field_arms.or_else(|| self.roam.map(|roam| roam.arms))
+    }
+
+    pub(crate) fn fitted(&self) -> Arms {
+        self.arms().unwrap_or_else(|| self.frame.standard())
     }
 
     /// The rounds it has left, of how many it came with.
     pub(crate) fn rounds(&self) -> [u32; 2] {
-        let own = match self.frame {
-            Frame::Panther => Arms::Roof,
-            Frame::Meerkat => Arms::Cannon,
-            Frame::Mastiff => Arms::Machine,
-        };
-        let all = self.arms().unwrap_or(own).stock(self.roam.map_or(1, |roam| roam.rank));
+        let all = self.fitted().stock(self.roam.map_or(1, |roam| roam.rank));
         [all.saturating_sub(self.turret.spent), all]
     }
 
@@ -346,30 +389,6 @@ impl Vehicle {
         libm::acos(clamp(dot(unit_of(core::array::from_fn(|i| at[i] - muzzle[i])), way), -1., 1.))
     }
 
-    /// Turns the Meerkat's turret and tilts its gun for a moment, so that a round would come down on a point.
-    pub(crate) fn lay(&mut self, at: [f64; 3], dt: f64) {
-        let Some(gun) = self.arms().map(Arms::gun) else { return };
-        let (mount, joint) = (self.frame.mount(), self.trunnion().0);
-        // The stabiliser leads out the part of the walk the bullet carries. Keep aiming from the real shoulder,
-        // including the right arm's offset, as the upper body traverses.
-        let muzzle = self.muzzle();
-        let at = if self.frame == Frame::Mastiff {
-            let flight = hypot(&core::array::from_fn::<_, 3, _>(|i| at[i] - muzzle[i])) / gun.speed;
-            along(at, self.carries(), -0.5 * flight)
-        } else {
-            at
-        };
-        let look = way(libm::atan2(at[0] - joint[0], joint[2] - at[2]), arc(muzzle, at, gun));
-        let [yaw, pitch] = self.on_hull(look);
-        let aside = angle(self.turret.yaw - self.yaw);
-        let rate = clamp(angle(yaw - aside) * 13., -mount.traverse, mount.traverse);
-        let Some(roam) = &mut self.roam else { return };
-        roam.traverse = mix(roam.traverse, rate, 1. - libm::exp(-dt * 18.));
-        self.turret.yaw = angle(self.turret.yaw + roam.traverse * dt);
-        let rise = pitch - self.turret.pitch;
-        self.turret.pitch += clamp(rise * 14., -mount.tilt, mount.tilt) * dt;
-    }
-
     /// How its hull moves, for what leaves it.
     fn carries(&self) -> [f64; 3] {
         let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
@@ -409,17 +428,21 @@ impl Run {
     }
 
     pub(crate) fn launch_round(&mut self, car: &Vehicle, by: Trigger, field: Option<&mut Conquest>) {
-        let Some(arms) = car.arms() else { return };
+        let Some(arms) = car.arms().filter(|arms| arms.gun().speed > 0.) else { return };
         let mut gun = arms.gun();
-        if arms == Arms::Machine {
+        if arms.frame() == Frame::Mastiff {
             let pace = hypot(&[car.motion.speed, car.motion.slip]);
-            let braced = car.braced();
-            let spread = if braced { 0.32 } else { 1. + 0.12 * pace };
+            // Setting both legs takes most of the siege gun's recoil and steadies its long barrel.
+            let (spread, recoil) = if !car.braced() {
+                (1. + 0.12 * pace, 1.)
+            } else if arms == Arms::Siege {
+                (0.1, 0.2)
+            } else {
+                (0.32, 0.4)
+            };
             gun.stray *= spread * (1. + 0.5 * car.turret.heat);
-            if braced {
-                gun.shake *= 0.4;
-                gun.kick *= 0.4;
-            }
+            gun.shake *= recoil;
+            gun.kick *= recoil;
         }
         let (from, [right, up, back]) = (car.muzzle(), car.trunnion().1);
         let [a, b] = [0; 2].map(|_| (self.draw_fire() - 0.5) * 2. * gun.stray);
@@ -443,9 +466,15 @@ impl Run {
         self.sound_at(gun.fx, from[0], from[2]);
         self.works.noises.push((from, HEARD));
         if matches!(by, Trigger::Pilot(_)) {
-            self.recoil = if arms == Arms::Cannon { 1. } else { min(1., self.recoil + 0.4) };
+            self.recoil = match arms {
+                Arms::Cannon | Arms::Siege => 1.,
+                Arms::Repeater => min(1., self.recoil + 0.5),
+                Arms::Salvo => min(1., self.recoil + 0.65),
+                _ => min(1., self.recoil + 0.4),
+            };
             self.shake = max(self.shake, gun.shake);
         }
+        // A field tank keeps its suspension with the driver. Its crew applies this kick in drives_on.
         if let Some(car) = self.car(car.id) {
             car.kick(gun.kick);
         }

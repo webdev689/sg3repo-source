@@ -35,6 +35,7 @@ import { drawHold } from './holdWorld.ts';
 import { drawInteriorNest } from './nests.ts';
 import { drawSortie } from './sortieWorld.ts';
 import { drawCalled } from './calledVehicles.ts';
+import { warmOptics } from './vehicleOpticsCase.ts';
 import { drawLine, waiting } from './lineWorld.ts';
 import { pressureOf } from '../operations/battleAir.ts';
 import { drawConquest } from './conquestWorld.ts';
@@ -172,7 +173,10 @@ export function paintWorld(c: Camera) {
 /** The road beyond the yard: the chase down it, then the second ring and what comes over it. */
 function road(c: Camera, chase: PursuitState) {
   const { step: s } = run;
-  if (stageOf(s).mounted || s === 'depart') {
+  const mounted = stageOf(s).mounted;
+  if (mounted || s === 'depart') {
+    // The departure film gives the roof gun time to prepare before control passes to the gunner.
+    if (!mounted) warmOptics('panther');
     c.skyTime = run.t;
     g.begin({ ...c, steadyLeaves: prefs.steady, atmosphere: roadAir() }, true);
     const seen = s === 'depart' ? departing(run) : run;

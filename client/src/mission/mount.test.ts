@@ -18,6 +18,12 @@ test('a Mastiff is made ready for as soon as one is brought, called down or on i
   const sent = (frame: string) => ({ conquest: { armour: { falls: drop(frame) } } });
   for (const run of [{}, { brought: [{ slot: PIECE.artillery }] }, { falls: drop('panther') }, sent('panther')])
     assert.equal(due(run), false, JSON.stringify(run));
-  for (const run of [{ brought: [{ slot: PIECE.mastiff }] }, { falls: drop('mastiff') }, sent('mastiff')])
+  for (const run of [
+    ...[PIECE.mastiff, PIECE.mastiffAuto, PIECE.mastiffCannon, PIECE.mastiffLauncher].map((slot) => ({
+      brought: [{ slot }],
+    })),
+    { falls: drop('mastiff') },
+    sent('mastiff'),
+  ])
     assert.equal(due(run), true, JSON.stringify(run));
 });

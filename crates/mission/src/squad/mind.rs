@@ -58,6 +58,8 @@ pub(super) struct Mind {
     /// The enemy they shoot at, by its number, how long the gun has been on it, the rounds left of this pull, and
     /// when the next one may begin.
     pub(super) target: Option<u32>,
+    /// Last clear mark from a Panther's roof, including a soldier in reserve or a hostile vehicle.
+    pub(super) roof: Option<[f64; 3]>,
     pub(super) aimed: f64,
     pub(super) pull: u32,
     pub(super) rests: f64,
@@ -90,6 +92,7 @@ impl Mind {
             // They do not all look at once.
             looks: LOOKS * slot as f64 / 4.,
             target: None,
+            roof: None,
             aimed: 0.,
             pull: 0,
             rests: 0.,
@@ -144,6 +147,9 @@ impl Mind {
             match self.target {
                 Some(id) => out.whole("target", id),
                 None => out.null("target"),
+            }
+            if let Some(at) = self.roof {
+                out.list("roof", &at);
             }
             out.number("steerX", self.steer[0]);
             out.number("steerZ", self.steer[1]);

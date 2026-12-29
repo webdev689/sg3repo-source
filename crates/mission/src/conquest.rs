@@ -23,6 +23,7 @@ mod armour;
 mod army;
 mod battery;
 mod combined;
+pub(crate) use combined::SupportFlight;
 mod crew;
 mod lane;
 mod march;
@@ -31,7 +32,7 @@ pub(crate) use march::round;
 mod post;
 
 use armour::Armour;
-pub(crate) use armour::relief::MotorPool;
+pub(crate) use armour::relief::{Escort, MotorPool};
 use armour::route::Drives;
 use army::Army;
 pub(crate) use march::March;
@@ -212,7 +213,8 @@ impl Conquest {
         let at: Vec<_> = posts.iter().map(|post| post.at).collect();
         let crossings = army::front::crossings(&posts, land);
         places.extend(crossings.iter().map(|crossing| crossing.at));
-        let armour = Armour::new(&lane, &at, level > 0);
+        let mut armour = Armour::new(&lane, &at, level > 0);
+        armour.set_roster(seed);
         theater.assign(armour.motor_pool());
         let rules = &LEVELS[level];
         let armies = Side::BOTH.map(|side| {

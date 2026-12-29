@@ -172,3 +172,27 @@ test('the hatch lifts at its hinge, and the sight head turns to the place looked
   assert.ok(front[0] - eyes[0] > 0.95 * SCALE && front[1] > eyes[1] && Math.abs(front[2] - eyes[2]) < 1e-9);
   assert.deepEqual(models.get(rig.cannonGun), shut.get(rig.cannonGun));
 });
+
+test('the periscope sees only the moving barrel, and a low bridge never buries the reticle', () => {
+  for (const arms of ['auto', 'cannon', 'launcher'] as const) {
+    const pose = { ...still, arms, gun: arms === 'launcher' ? 0.2 : 0.02, kick: 0.45 };
+    const outside = drawn(pose);
+    const shown: Model[] = [];
+    const eye = {
+      cam: { ...still, y: still.y + 3.56 },
+      model: (mesh: Model) => shown.push(mesh),
+      quad() {},
+    };
+    const silent = { model() {}, quad() {} };
+    const pilot = mountMeerkat(silent, rig, pose, eye);
+    assert.deepEqual(shown, [rig[`${arms}Gun`]]);
+    close(pilot.muzzle, outside.tank.muzzle);
+    shown.length = 0;
+    eye.cam.y = still.y + 2.38;
+    close(mountMeerkat(silent, rig, pose, eye).muzzle, pilot.muzzle);
+    assert.equal(shown.length, 0);
+    eye.cam.y = still.y + 3.56;
+    mountMeerkat(silent, rig, { ...pose, gun: 0.55 }, eye);
+    assert.equal(shown.length, 0, 'steep elevation across the look must not mask the target');
+  }
+});

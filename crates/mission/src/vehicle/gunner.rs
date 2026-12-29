@@ -1,6 +1,7 @@
 //! A commander at the gun of a vehicle on open ground, and what the squad's own fire does to an enemy's hull. The
 //! chase has a gunner of its own (`pursuit.rs`), who only ever shoots at vehicles on a road.
 
+use super::arms::Arms;
 use super::drive::Controls;
 use super::seats::{Chair, View};
 use super::turret::{REACH, Sights};
@@ -260,8 +261,8 @@ impl Run {
             return;
         };
         self.sit(&car);
-        let look = [self.player.yaw, self.player.pitch];
-        let [start, way] = gunner.sights.hang(&car, look, self.aim, |x, z| self.floor_from(x, z, car.y));
+        let [start, way] = gunner.sights.line(self, &car);
+        gunner.sights.marked = None;
         let (far, met) = self.meets(&car, start, way, REACH);
         let mut aim: [f64; 3] = core::array::from_fn(|i| start[i] + way[i] * far);
         match met {
@@ -277,14 +278,19 @@ impl Run {
             _ => {}
         }
         gunner.sights.target = aim;
+        let ballistic = matches!(car.arms(), Some(Arms::Autocannon | Arms::Launcher));
         let mut hot = false;
         if let Some(car) = self.car(gunner.car) {
             car.cycle(dt);
-            car.aim(aim, dt);
+            if ballistic {
+                car.lay(aim, dt);
+            } else if !car.racked() {
+                car.aim(aim, dt);
+            }
             hot = car.turret.locked;
         }
         let rolling = matches!(self.operation.as_deref(), Some(Operation::Conquest(fight)) if fight.rolling(car.id));
-        let shot = if held.fire && !rolling { self.pull(gunner.car) } else { None };
+        let shot = if held.fire && !rolling && gunner.guns(&car) { self.pull(gunner.car) } else { None };
         let fired = shot.map(|car| (car, car.turret.locked && !hot));
         self.gunner = Some(gunner);
         match fired {
@@ -294,12 +300,12 @@ impl Run {
                     self.sound("turretHot");
                 }
             }
+            Some((car, _)) if ballistic => self.shell(&car),
             Some((car, _)) => {
                 self.recoil = 1.;
                 self.shake = max(self.shake, 0.3);
-                let (from, way) = (car.muzzle(), car.gun().1);
-                let far = self.meets(&car, from, way, REACH).0;
-                let (to, seat) = (core::array::from_fn(|i| from[i] + way[i] * far), self.seat);
+                let (from, to) = self.field_round(&car);
+                let seat = self.seat;
                 self.with_operation(|operation, run| {
                     if let Operation::Conquest(conquest) = operation {
                         conquest.lob(run, car.id, from, to, Some(seat));
@@ -308,6 +314,14 @@ impl Run {
             }
             None => {}
         }
+    }
+
+    /// The field crew's shot runs from the muzzle to the first obstruction. Use that same segment
+    /// for the commander's sight, including while the gun is still traversing.
+    fn field_round(&self, car: &Vehicle) -> ([f64; 3], [f64; 3]) {
+        let (from, way) = (car.muzzle(), car.gun().1);
+        let far = self.meets(car, from, way, REACH).0;
+        (from, core::array::from_fn(|i| from[i] + way[i] * far))
     }
 
     /// The first thing a round from a vehicle meets, and how far off.
@@ -427,11 +441,20 @@ impl Run {
             Met::Solid => {
                 self.shoot_cover(from, way, far + 0.05, 2);
             }
+            Met::Hull(id) if relief => {
+                if self.vehicle(id).is_some_and(|hit| hit.intact() && hit.hostile) {
+                    self.batter_hull(id, ROUND[1], [x, z], true);
+                }
+            }
             Met::Hull(id) => {
                 self.hit_hull(id, ROUND[1], at, true);
             }
             Met::Soldier(index) if relief => {
-                self.faction_hit(index, ROUND[0]);
+                if self.host[index].kind == crate::tables::Kind::Soldier {
+                    self.struck_by_army(self.host[index].id, ROUND[0], &["cross", "back"], at);
+                } else {
+                    self.faction_hit(index, ROUND[0]);
+                }
                 self.happened("roundFlesh", at, way, "flesh", 0.);
             }
             Met::Soldier(index) if self.host[index].kind == crate::tables::Kind::Bulwark => {
@@ -522,6 +545,15 @@ impl Run {
                 None => gunner.sights.write(out),
             }
             if let Some(car) = self.vehicle(gunner.car).filter(|car| gunner.guns(car)) {
+                if car.roam.is_none() && car.frame != Frame::Panther {
+                    if matches!(car.arms(), Some(Arms::Autocannon | Arms::Launcher)) {
+                        if let Some(hit) = self.falls_on(car) {
+                            out.list("falls", &hit);
+                        }
+                    } else {
+                        out.list("falls", &self.field_round(car).1);
+                    }
+                }
                 out.list("rounds", &car.rounds().map(f64::from));
             }
             out.close("}");

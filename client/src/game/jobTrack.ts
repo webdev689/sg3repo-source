@@ -40,8 +40,9 @@ function worked(job: SortieJob, was: SortieJob, now: SortieState, last: SortieSt
     if (left(now) < left(last) && left(now) > 0) says('job.step');
   }
 }
+type JobSounds = Readonly<Partial<Record<SortieJob['task'], string | null>>>;
 /** What stands at a job as it is done. */
-const DONE = { machine: 'machine.stop', carry: 'cell.load', nest: null } as const;
+const DONE: JobSounds = { machine: 'machine.stop', carry: 'cell.load', nest: null } as const;
 
 function sortie(now: SortieState, last: SortieState, says: Says): void {
   let done = false;

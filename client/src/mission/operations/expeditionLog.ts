@@ -8,7 +8,8 @@ import type { Evidence, Source } from '../../platform/fieldEvidence.ts';
 import { gallery, galleryEvidence, shaftTop } from './shiftGalleries.ts';
 import { examinedPaper } from './shiftManifest.ts';
 import { papers } from './shiftPapers.ts';
-import { examining } from './traceSites.ts';
+import type { Bunker } from './bunker.ts';
+import { examining, viewing } from './traceSites.ts';
 import { locality, elevation } from './shiftStrata.ts';
 import { deck, siteNames, bypasses, outerWorks, workplaces } from './expeditionPlan.ts';
 
@@ -271,6 +272,57 @@ export class ShiftLog {
     this.observation = null;
     this.relief = null;
     this.inspection = undefined;
+  }
+  // Personnel assigned to the freight entrance left a copy of the same marks.
+  // Only a visible inspection on the correct floor enters this commander's book.
+  pump(
+    b: Bunker,
+    world: string,
+    run: Pick<MissionState, 'sortie' | 'p' | 't' | 'squad' | 'note' | 'dead' | 'hurt' | 'aim' | 'paused'>,
+    behind: boolean,
+  ) {
+    this.discovery = null;
+    if (
+      behind ||
+      !run.sortie ||
+      run.sortie.outcome ||
+      run.dead ||
+      run.paused ||
+      run.note ||
+      run.squad?.out ||
+      run.squad?.fall ||
+      run.squad?.aid ||
+      run.hurt > 0 ||
+      run.aim > 0.5 ||
+      run.sortie.use ||
+      // Every deployed soldier has a pack. Only an open search occupies their hands.
+      run.sortie.cargo?.source
+    ) {
+      this.observation = null;
+      return null;
+    }
+    if (this.observation && this.observation.end > run.t && this.observation.born <= run.t) return this.observation;
+    const clue = 'detail/pump-' + b.variant;
+    if (this.visited.has(clue) || !viewing({ ...b.sign, nx: 0, nz: 1, floor: b.floor }, run.p)) return null;
+    this.visited.add(clue);
+    const text = [
+      'A chipped cup hangs from copper rails beside a child’s drawing of the school gate.',
+      'The spare battery and Saye’s empty lamp hook are both marked 07.',
+      'Saye’s hook reads 02:56. A copper handset hangs beside the gate cut into the steel.',
+    ][b.variant]!;
+    const who = 'Pump 07';
+    this.observation = caption([who, text], run.t);
+    this.discovery = {
+      id: clue,
+      kind: 'detail',
+      world,
+      site: 'Pump shelter',
+      district: b.district,
+      room: 'Freight intake',
+      who,
+      text,
+    };
+    return this.observation;
   }
   read(
     plan: ExpeditionPlan | undefined,

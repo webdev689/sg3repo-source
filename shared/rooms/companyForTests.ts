@@ -34,6 +34,10 @@ interface SeenFletcher {
 
 /** What a test reads of a page's state. */
 export interface SeenState {
+  readonly sortie?: {
+    readonly order?: number;
+    readonly jobs: readonly { readonly task: string; readonly locked?: boolean }[];
+  };
   readonly front?: FieldOrder & {
     readonly phase: string;
     readonly friends: readonly { readonly id: number; readonly x: number; readonly z: number }[];
