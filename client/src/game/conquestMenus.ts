@@ -4,8 +4,9 @@ import { CONTROL, MARKS, RUN_LIMIT, WATCH } from '../../../shared/war/fleet.ts';
 import { COUNCIL_REFUGE } from '../../../shared/war/council.ts';
 import { type Paint, type ChartState, allegiance } from './conquestTypes.ts';
 
-import { border, kit, metal, heading as section } from './conquestSurface.ts';
+import { columnLight, kit, metal, heading as section } from './conquestSurface.ts';
 import { axisOver, clashColor, clashMark, emblem } from './conquestFronts.ts';
+import { layout } from './conquestBars.ts';
 import { drawReport } from './conquestLog.ts';
 import { type Clash, standing } from './conquestWar.ts';
 import { holderColor } from './frontWords.ts';
@@ -14,26 +15,26 @@ const { gold, muted, text: pale, line: edge } = kit;
 export function drawMenus(ui: Paint, state: ChartState, width: number, height: number): number {
   const { modal, world, data, hover } = state;
   if (!modal || modal === 'fleets' || modal === 'council' || (modal === 'war' && !state.theater)) return 0;
-  const short = height < 470,
-    narrow = width < 600;
-  const maxima = { worlds: [790, 740], guide: [620, 630], war: [680, 640] } as const;
-  const [maxWidth, maxHeight] = maxima[modal];
-  const w = Math.min(maxWidth, width - (narrow ? 12 : 36)),
-    h = Math.min(maxHeight, height - (short ? 10 : 32));
-  const x = Math.round((width - w) / 2),
-    y = Math.round((height - h) / 2),
-    pad = narrow ? 12 : 22;
+  const { brief } = layout(width, height);
+  const typing = modal === 'worlds' && state.searchKeys;
+  const { h, y } = brief;
+  // Spread a touch keyboard into the chart only if its keys would be too
+  // small. Keep the top bar live and give the extra width its own targets.
+  const w = typing ? Math.min(width, Math.max(brief.w, 480)) : brief.w;
+  const x = width - w;
+  const short = h < 470,
+    narrow = w < 525;
+  const pad = w < 300 ? 9 : narrow ? 14 : 22;
   const left = x + pad,
     right = x + w - pad,
     span = right - left;
   const head = short ? 46 : narrow ? 54 : 62;
-  const typing = modal === 'worlds' && state.searchKeys;
-  const keys = typing ? Math.min(184, Math.floor(h * 0.4)) : 0;
+  const keys = typing ? Math.min(184, Math.floor(h * 0.42), h - head - 49) : 0;
   const bottom = y + h - keys;
   const { factions, worlds } = data;
   const titles = { worlds: 'Planets', guide: 'Map key', war: 'War report' };
   const close = 'dir-close';
-  const size = narrow || short ? 12 : 14;
+  const size = short || w < 305 ? 12 : 14;
   function band(id: string, x: number, y: number, wide: number, high: number, chosen = false) {
     const hot = hover === id;
     const finish = chosen ? (id.startsWith('dir-world-') ? 'slot' : 'tab') : 'plate';
@@ -62,11 +63,9 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
     ui.text(row, x, y + size / 2, size, color, 'signal', 'left', wide);
     return y + size + 7;
   }
-  ui.rect(0, 0, width, height, '#01060cd6');
-  ui.hit(close, 0, 0, width, height);
   ui.hit('menu-panel', x, y, w, h);
-  ui.rect(x, y, w, h, kit.hard);
-  ui.gradient(x, y, w, head, kit.header[0], kit.header[1]);
+  columnLight(ui, { x, y, w, h });
+  ui.gradient(x, y, w, head, '#123244bd', '#10273a70');
   ui.rect(x, y + head - 1, w, 1, edge);
   const mid = y + head / 2;
   const title = titles[modal].toUpperCase();
@@ -150,7 +149,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
     top += 48;
   }
   ui.clip({ x, y: top, w, h: bottom - top });
-  const gap = short ? 8 : pad;
+  const gap = short ? 5 : pad;
   const first = top - Math.max(0, state.scroll) + gap;
   let cursor = first;
   if (modal === 'worlds') {
@@ -186,17 +185,26 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       const centre = cursor + 21;
       const here = item.id === state.at?.id;
       ui.planet(item, left + 25, centre, item.ring ? 10 : 14, item.seed % 7, 0.22, state.time);
-      ui.text(item.name, left + 50, centre, size, tint, 'signal', 'left', span * 0.25);
+      const nameWidth = narrow ? span * 0.5 - 48 : span * 0.25;
+      ui.text(item.name, left + 42, centre, size, tint, 'signal', 'left', nameWidth);
       if (here)
-        ui.image('icon-ship', left + 63 + Math.min(ui.width(item.name, size), span * 0.25), centre, 11, 11, kit.ice);
+        ui.image('icon-ship', left + 51 + Math.min(ui.width(item.name, size), nameWidth), centre, 11, 11, kit.ice);
       if (!narrow) ui.text(system?.name ?? '', left + span * 0.45, centre, size, muted, 'signal', 'left', span * 0.23);
       const known = standing(state.theater, item.id);
       const tone = known?.holder ? holderColor(known.holder) : muted;
-      ui.text(allegiance(state, item), right - 14, centre, size, tone, 'mono', 'right', span * 0.3);
+      ui.text(allegiance(state, item), right - 6, centre, size, tone, 'mono', 'right', span * (narrow ? 0.32 : 0.3));
       known?.fights
         .slice(0, span < 480 ? 1 : 3)
         .forEach((fight, slot) =>
-          clashMark(ui, fight.clash, clashColor(fight), left + span * 0.38 - slot * 19, centre, 7, null),
+          clashMark(
+            ui,
+            fight.clash,
+            clashColor(fight),
+            left + span * (narrow ? 0.58 : 0.38) - slot * 19,
+            centre,
+            7,
+            null,
+          ),
         );
       cursor += 49;
     }
@@ -222,7 +230,10 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
           'Nobody holds the region, or the Lattice does. The faction that fights most there gets it.',
         ],
       ];
-      cursor = say('Only regions on a front have missions. A moving line shows where an attack comes from.') + 6;
+      cursor =
+        say(
+          'Hatching marks active fronts. The bright point on each attack line shows its progress. Ships travel along broken lines in their faction colors.',
+        ) + 6;
       for (const [clash, color, words] of marks) {
         clashMark(ui, clash, color, left + 17, cursor + 17, 10, null);
         cursor = Math.max(cursor + 40, paragraph(words, left + 44, cursor + 10, span - 44) + 6);
@@ -231,13 +242,17 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       const words = 'The Axis attacks several regions of one planet at once. Any faction can fight it.';
       cursor = Math.max(cursor + 58, paragraph(words, left + 44, cursor + 22, span - 44)) + 14;
     }
+    cursor =
+      say(
+        'Gold follows your destination. In a sector, matching arcs link planets to their system star. Pink corners mark a squad call, lilac corners your own.',
+      ) + 12;
     cursor = heading('Control', left, cursor, span);
     cursor =
       say('A faction controls a planet with more than half of its regions, and dominates it with all of them.') + 2;
     cursor =
       say(
         told
-          ? 'The Control tab fills a planet with the color of the faction that controls it. Their squads get what the planet gives.'
+          ? 'Touch the map heading to cycle through fronts, control and Lattice activity. Control shows each faction’s color. Their squads get what the planet gives.'
           : 'Striped planets and dashes mean there is no war report yet.',
       ) + 6;
     factions.forEach((team, index) => {
@@ -294,7 +309,14 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       ['Q  E', 'Turn the map'],
       ['T', 'Change the view'],
       ['M', 'Planets'],
+      ['I', 'Planet intel'],
+      ['G', 'Whole galaxy'],
       ...(told ? [['F', 'War report'] as const, ['C', 'War Council'] as const, ['L', 'Faction fleets'] as const] : []),
+      ['?', 'Map key'],
+      ['Space', 'View current orbit'],
+      ['H', 'Hide controls. Tap to restore.'],
+      ['P', 'Ping squad at destination'],
+      ['J', 'Inspect squad ping'],
       ['Enter', 'Open'],
       ['Esc', 'Back'],
       ['B', 'Bridge'],
@@ -305,7 +327,7 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
     }
   }
   ui.clip(null);
-  border(ui, x, y, w, h, kit.edge);
+
   const full = cursor - first + gap * 2,
     visible = bottom - top,
     maximum = Math.max(0, full - visible);

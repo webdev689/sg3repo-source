@@ -2,6 +2,43 @@
 // regions and procedural planets all keep their own pixel coordinates during the move.
 import { BUFFER_USAGE, TEXTURE_USAGE } from './usage.ts';
 
+export const WARP_RETURN_SECONDS = 0.78;
+
+function smooth(a: number, b: number, x: number) {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
+/** The lens returns from progress 1 to 0. Gather the projection into a
+ *  line of light on the glass before drawing that line into its emitter. */
+export function chartCollapse(progress: number) {
+  return {
+    width: 0.045 + 0.955 * smooth(0.37, 0.59, progress),
+    height: 0.026 + 0.974 * smooth(0.49, 0.85, progress),
+    energy: smooth(0.37, 0.5, progress) * (1 - smooth(0.5, 0.87, progress)),
+    opacity: smooth(0.37, 0.47, progress),
+  };
+}
+
+/** Contract along the *table's* two axes in homogeneous coordinates.
+ *  Preserve the same vanishing points on an oblique approach. The four
+ *  spare Zs carry the lens position, order, energy and alpha to the shader. */
+export function gatherChart(corners: Float32Array, progress: number) {
+  const { width, height, energy, opacity } = chartCollapse(progress);
+  for (const k of [0, 1, 3]) {
+    const center = (corners[k]! + corners[k + 4]! + corners[k + 8]! + corners[k + 12]!) * 0.25;
+    const right = ((corners[k + 4]! - corners[k]!) * width) / 2;
+    const down = ((corners[k + 8]! - corners[k]!) * height) / 2;
+    corners[k] = center - right - down;
+    corners[k + 4] = center + right - down;
+    corners[k + 8] = center - right + down;
+    corners[k + 12] = center + right + down;
+  }
+  corners[6] = -1;
+  corners[10] = energy;
+  corners[14] = opacity;
+}
+
 export const CHART_FOCUS = /* wgsl */ `
 struct Pane {
   @builtin(position) at: vec4f,
@@ -20,18 +57,36 @@ struct Pane {
 
 @fragment fn focus(input: Pane) -> @location(0) vec4f {
   let uv = input.uv;
-  let ink = textureSample(chart, sampled, uv).rgb;
-  // A single soft sweep swaps the idle projection for the console on the glass.
-  // Its leading edge and the fine illuminated rim die out before direct presentation.
+  // The chart already blended each source into transparent black. Keep its
+  // premultiplied edges through the sweep so they match the direct pass at t=1.
+  let ink = textureSample(chart, sampled, uv);
+  // Light travels from the central aperture out to the corners of the
+  // glass. Two narrow wavefronts clear the field before it reaches full size.
   let t = corners[0].z;
-  let delta = smoothstep(.37, .67, t) * 1.16 - .08 - uv.y;
-  let reveal = smoothstep(-.063, .063, delta);
-  let sweep = 1. - smoothstep(0., .078, abs(delta));
-  let glint = 1. - smoothstep(0., .006, abs(delta - .012));
-  let edge = min(uv, 1. - uv);
-  let rim = 1. - smoothstep(0., .004, min(edge.x, edge.y));
-  let light = vec3f(.14,.74,1.) * (.49*sweep + .81*glint + rim*.76*(1. - smoothstep(.71, .98, t)));
-  return vec4f(ink + light, reveal);
+  if (corners[1].z < 0.) {
+    // As the last pixels of ink fall below readable size, replace them
+    // with a smooth, tapered filament. Do not resample a flickering grid.
+    let charge = corners[2].z;
+    let edge = 1. - smoothstep(.37,.50,abs(uv.x-.5));
+    let y = abs(uv.y-.5);
+    let filament = vec3f(.13,.55,1.) * exp2(-12.*y*y) +
+                   vec3f(.53,.83,1.) * (1.-smoothstep(.0,.055,y));
+    let luminous = edge * filament * charge;
+    let body = ink * smoothstep(.49,.69,t);
+    return (body + vec4f(luminous,0.)) * corners[3].z;
+  }
+  let dist = length((uv-.5) * vec2f(1.696,1.06));
+  let pulse = smoothstep(.37,.67,t);
+  let delta = pulse * 1.3 - .15 - dist;
+  let reveal = smoothstep(-.09,.09,delta);
+  let crest = 1. - smoothstep(0.,.019,abs(delta));
+  let echo = 1. - smoothstep(0.,.007,abs(delta - .056));
+  let wave = 1. - smoothstep(0.,.138,abs(delta));
+  let light = vec3f(.19,.68,1.) * (.22*wave + .53*crest + .22*echo);
+  // Occlude the idle map until the wave reaches the far corners, then expose
+  // the emitter through the chart, reversing exactly on the way out.
+  let backing = (1. - ink.a) * (1. - smoothstep(.67,.91,t));
+  return vec4f(ink.rgb + light + backing * vec3f(.008,.022,.039), ink.a + backing) * reveal;
 }
 `;
 
@@ -55,7 +110,7 @@ export class ChartFocus {
           {
             format,
             blend: {
-              color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
+              color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
               alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
             },
           },

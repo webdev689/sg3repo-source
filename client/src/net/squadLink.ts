@@ -6,6 +6,7 @@
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import {
+  destinationOf,
   type FlownGround,
   markOf,
   type Rally,
@@ -107,6 +108,23 @@ export class SquadLink {
     const turns = rules.tick(input);
     // Before the room has said how far it has them, a turn sent would leave out those it missed.
     if (turns.length && this.followed) this.connection?.send(turnsBytes(turns));
+  }
+
+  /** Send once to the current Company. Never keep this in the heartbeat or retry it in another room.
+   * Keep the current say as the envelope so older rooms that ignore the extension see no change. */
+  beacon(destination: string): boolean {
+    if (
+      !this.connection?.canSend ||
+      this.state !== 'joined' ||
+      !this.rally ||
+      this.rally.commanders.length < 2 ||
+      this.flown ||
+      this.say.at !== 'vessel' ||
+      !destinationOf(destination)
+    )
+      return false;
+    this.connection.send(sayBytes({ ...this.say, beacon: destination }));
+    return true;
   }
 
   /** Each frame, at the pads and on the mission. */

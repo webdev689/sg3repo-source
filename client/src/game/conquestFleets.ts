@@ -8,7 +8,7 @@ import { chartAction, clamp, mast } from './conquestBars.ts';
 import { emblem } from './conquestFronts.ts';
 import { named } from './conquestLog.ts';
 import { targetPortrait } from './conquestOrbit.ts';
-import { heading, kit, metal, rim } from './conquestSurface.ts';
+import { heading, kit, metal, columnLight } from './conquestSurface.ts';
 import type { Bounds, ChartState, Paint } from './conquestTypes.ts';
 import { groundBits } from './conquestWar.ts';
 import { holderColor, timeLeft } from './frontWords.ts';
@@ -252,7 +252,7 @@ function roster(ui: Paint, state: ChartState, { x, y, w, h }: Bounds) {
 export function drawFleets(ui: Paint, state: ChartState, width: number, height: number, stage: Bounds, brief: Bounds) {
   mast(ui, state, width, stage.y);
   const fleet = selected(state);
-  ui.gradient(brief.x, brief.y, brief.w, brief.h, '#192c3f', '#0a1422');
+  columnLight(ui, brief);
   if (fleet) {
     activity(ui, state, fleet, stage);
     roster(ui, state, brief);
@@ -261,5 +261,4 @@ export function drawFleets(ui: Paint, state: ChartState, width: number, height: 
     ui.rect(0, mid - 34, width, 68, kit.hard);
     ui.text('Waiting for fleet reports.', width / 2, mid, 18, text, 'signal', 'center', width - 30);
   }
-  rim(ui, width, height);
 }

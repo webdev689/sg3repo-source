@@ -3,7 +3,7 @@
 import { type Fleets, onStation } from '../../../shared/war/fleet.ts';
 import type { Holder } from '../../../shared/war/galaxy.ts';
 import { FACTIONS } from '../../../shared/war/war.ts';
-import type { ChartState, Paint, World, XY } from './conquestTypes.ts';
+import type { Bounds, ChartState, Paint, World, XY } from './conquestTypes.ts';
 import type { Clash, Fight, Standing } from './conquestWar.ts';
 import { holderColor } from './frontWords.ts';
 
@@ -154,7 +154,16 @@ export function axisOver(paint: Paint, x: number, y: number, size: number, time:
 }
 
 /** An attack on its way from one planet to another: chevrons for a faction's, a crawl of spores for the Lattice's. */
-export function assault(paint: Paint, from: XY, to: XY, attacker: Holder, time: number, gap: number) {
+export function assault(
+  paint: Paint,
+  from: XY,
+  to: XY,
+  attacker: Holder,
+  time: number,
+  gap: number,
+  obstacles?: Bounds[],
+  pressure = 0,
+) {
   const across = to[0] - from[0],
     down = to[1] - from[1],
     length = hypot(across, down);
@@ -170,8 +179,21 @@ export function assault(paint: Paint, from: XY, to: XY, attacker: Holder, time: 
   const steps = clamp(round(length / 9), 6, 48);
   for (let i = 0; i < steps; i++) {
     const [a, b] = [0, 1].map((next) => point(starts + ((ends - starts) * (i + next)) / steps)) as [XY, XY];
+    // Reserve the entire path. Animated chevrons must not move labels as they pass.
+    obstacles?.push({
+      x: min(a[0], b[0]) - 3,
+      y: min(a[1], b[1]) - 3,
+      w: Math.abs(a[0] - b[0]) + 6,
+      h: Math.abs(a[1] - b[1]) + 6,
+    });
     paint.line(...a, ...b, alpha(DEEP, 0.75), 5);
-    paint.line(...a, ...b, alpha(color, 0.42), 2);
+    const strength = clamp(pressure * steps - i, 0, 1);
+    paint.line(...a, ...b, alpha(color, 0.26 + strength * 0.51), 1.5 + strength * 0.8);
+  }
+  if (pressure > 0) {
+    const [tipX, tipY] = point(starts + (ends - starts) * clamp(pressure, 0, 1));
+    paint.glow(tipX, tipY, 7 + sin(time * 2) * 1.5, alpha(color, 0.83));
+    paint.circle(tipX, tipY, 1.65, '#efffff');
   }
   const marks = max(2, round(length / 19));
   for (let i = 0; i < marks; i++) {
@@ -302,13 +324,24 @@ export function assaults(
   time: number,
   spots: readonly Spot[],
   edge?: (spot: Spot, source: string) => XY | undefined,
+  obstacles?: Bounds[],
 ) {
   for (const spot of spots)
     for (const { front, source } of spot.known?.fights ?? []) {
       if (!source) continue;
       const other = spots.find(({ world }) => world.id === source),
         from: XY | undefined = other ? [other.x, other.y] : edge?.(spot, source);
-      if (from) assault(paint, from, [spot.x, spot.y], front.attacker, time, spot.mini ? 13 : spot.globe * 1.5 + 5);
+      if (from)
+        assault(
+          paint,
+          from,
+          [spot.x, spot.y],
+          front.attacker,
+          time,
+          spot.mini ? 13 : spot.globe * 1.5 + 5,
+          obstacles,
+          front.bar,
+        );
     }
 }
 const stationed = (fleets: Fleets, world: string) => FACTIONS.filter((faction) => onStation(fleets[faction], world));
@@ -321,18 +354,62 @@ export function localFleet({ theater, world }: ChartState) {
   return faction ? { id: 'fleet-here-' + world.id + '-' + faction, faction, forces } : undefined;
 }
 
-function squadron(paint: Paint, fleets: Fleets, { x, y, globe, mini, world }: Spot) {
+type Plot = { box: Bounds; obstacles: Bounds[] };
+
+// A fleet sits near the world it belongs to. Try the full set of crests
+// first, then a ship alone if the overview is too crowded for the names.
+// The Fleets instrument always lists every force and its location.
+function squadron(paint: Paint, fleets: Fleets, { x, y, globe, mini, world }: Spot, plot?: Plot) {
   const forces = stationed(fleets, world.id);
   if (!forces.length) return;
   const size = mini ? 11 : 15;
   const span = (mini ? 0 : globe) + size;
-  const left = x - span,
-    top = y - span;
-  paint.line(x - span * 0.52, y - span * 0.52, left, top, '#c9dbea99', 1.5);
-  paint.rect(left - size * 0.7, top - size * 0.68, size * (forces.length + 1.4), size * 1.36, DEEP + 'e0');
-  paint.image('icon-ship', left, top, size, size, '#e4e7e8');
-  forces.forEach((who, i) => emblem(paint, who, left + (i + 1) * size, top, size));
+  for (const count of [forces.length, 0]) {
+    const w = (count + 1.4) * size,
+      h = size * 1.36;
+    for (const [across, down] of fleetOffsets) {
+      const left = x + across * span - (across < 0 ? count * size : 0);
+      const top = y + down * span;
+      const a = left - size * 0.7,
+        b = top - h / 2;
+      if (plot) {
+        const { box, obstacles } = plot;
+        if (a < box.x || a + w > box.x + box.w || b < box.y + 40 || b + h > box.y + box.h - 40) continue;
+        if (
+          obstacles.some(
+            (item) => a < item.x + item.w + 2 && a + w + 2 > item.x && b < item.y + item.h + 2 && b + h + 2 > item.y,
+          )
+        )
+          continue;
+        obstacles.push({ x: a, y: b, w, h });
+      }
+      paint.line(
+        x + across * span * 0.48,
+        y + down * span * 0.48,
+        left + (across < 0 ? count * size : 0),
+        top,
+        '#c9dbea99',
+        1.5,
+      );
+      paint.rect(a, b, w, h, DEEP + 'e0');
+      paint.image('icon-ship', left, top, size, size, '#e4e7e8');
+      if (count) forces.forEach((who, i) => emblem(paint, who, left + (i + 1) * size, top, size));
+      return;
+    }
+  }
 }
+const fleetOffsets: readonly XY[] = [
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+  [-2, 0],
+  [2, 0],
+  [-1, -2],
+  [1, -2],
+  [-1, 2],
+  [1, 2],
+];
 
 /** Whose each planet is, the fronts it has, and the Axis over its own. */
 export function warOver(
@@ -340,11 +417,9 @@ export function warOver(
   { layer, time, theater }: Pick<ChartState, 'layer' | 'time' | 'theater'>,
   spots: readonly Spot[],
   reach: number,
+  plot?: Plot,
 ) {
-  for (const spot of spots) {
-    crestOn(paint, layer, spot, reach);
-    if (theater?.war.fleets) squadron(paint, theater.war.fleets, spot);
-  }
+  for (const spot of spots) crestOn(paint, layer, spot, reach);
   for (const spot of spots) {
     const { x, y, globe, mini, known } = spot,
       marks = (known?.fights ?? []).filter(({ clash }) => clash !== 'axis'),
@@ -353,9 +428,11 @@ export function warOver(
     marks.forEach((fight, i) => {
       const left = beside ? x + (mini ? size * 1.5 : globe + size * 0.75) + i * size * 2.2 : x + i * size * 2.2;
       const top = beside ? y - (mini ? size * 1.25 : globe * 0.85) : y;
+      plot?.obstacles.push({ x: left - size, y: top - size, w: 2 * size, h: 2 * size });
       clashMark(paint, fight.clash, clashColor(fight), left, top, size, time);
     });
   }
+  if (theater?.war.fleets) for (const spot of spots) squadron(paint, theater.war.fleets, spot, plot);
   for (const { known, x, y, globe, mini } of spots)
     if (known?.axis) axisOver(paint, x, y, mini ? clamp(reach * 0.043, 6, 15) : min(globe * 0.95, reach * 0.07), time);
 }

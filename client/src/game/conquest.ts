@@ -3,19 +3,23 @@ import type { InputEvent } from '../platform/input.ts';
 import type { ConquestPass } from '../gpu/conquestPass.ts';
 import type { Campaign, ChartState, Landing, Topology } from './conquestTypes.ts';
 import { ChartPaint, type Atlas } from './conquestPaint.ts';
+import { ChartFlight, screenBounds } from './conquestFlight.ts';
 import { ChartMotion, overlay } from './conquestMotion.ts';
 import { ChartPointer } from './conquestPointer.ts';
 import { Navigation, initial } from './conquestInput.ts';
-import { drawHud, layout } from './conquestHud.ts';
+import { drawHud, layout, plot } from './conquestHud.ts';
+import { projection, dismiss, type Annotation } from './conquestDisplay.ts';
 import { drawTable } from './conquestTable.ts';
 import { drawOrbit } from './conquestOrbit.ts';
-import { heading, kit, metal } from './conquestSurface.ts';
+import { heading, kit } from './conquestSurface.ts';
+import { emitter } from './conquestLight.ts';
 import { councilNews } from './conquestBallot.ts';
 import { drawFleets } from './conquestFleets.ts';
 import { drawCouncil } from './conquestCouncil.ts';
 import { drawMenus } from './conquestMenus.ts';
 import { named } from './conquestLog.ts';
 import { barred, type Theater, tidings } from './conquestWar.ts';
+import { transfers, depthLights } from './conquestActivity.ts';
 import { newsWords } from './frontWords.ts';
 
 function viewport(size: View) {
@@ -23,17 +27,21 @@ function viewport(size: View) {
   return { width: size.width / size.ratio - left - right, height: size.height / size.ratio - top - bottom, top, left };
 }
 
-// The original WebGPU 2.1 chart draws both the in-world glass and the full-screen
-// panel. The mission owns movement, profile and orbit throughout inspection.
+// The same chart lights the glass and projects above it.
+// The mission owns movement, profile and orbit throughout inspection.
 export class Conquest {
+  private departure: Annotation | undefined;
+  private annotation: Annotation | undefined;
   private cursor = new ChartPointer();
   private motion = new ChartMotion();
+  private flight = new ChartFlight();
   private readonly navigation: Navigation;
   private readonly paint: ChartPaint;
   private readonly pass: ConquestPass;
   private last: number | null = null;
   private glassTime = -Infinity;
   private glassPlanet = '';
+  private projecting = false;
   private steady = false;
   private previous: View | null = null;
 
@@ -41,6 +49,10 @@ export class Conquest {
     this.navigation = new Navigation(initial(data, topology));
     this.paint = new ChartPaint(atlas, data);
     this.pass = pass;
+  }
+
+  get signalState() {
+    return this.navigation.state;
   }
 
   /** The landing site of the mission locked in. */
@@ -76,7 +88,14 @@ export class Conquest {
       previous = state.theater,
       was = previous?.war;
     [state.theater, state.chosen] = [theater, chosen];
-    if (!theater) return [];
+    if (was !== theater?.war) {
+      state.changes = transfers(previous, theater, state.time, state.changes);
+      this.glassTime = -Infinity;
+    }
+    if (!theater) {
+      this.navigation.reportLost();
+      return [];
+    }
     const { landing } = state,
       lost =
         landing && barred(theater, landing.at)
@@ -102,9 +121,11 @@ export class Conquest {
     this.navigation.state.guest = guest;
     this.cursor = new ChartPointer();
     this.motion = new ChartMotion();
+    this.flight = new ChartFlight();
     this.navigation.resume();
     this.last = null;
     this.previous = null;
+    this.departure = this.annotation = undefined;
     this.glassTime = -Infinity;
   }
 
@@ -140,12 +161,44 @@ export class Conquest {
   private compose(size: View, reduced: boolean, present = false) {
     this.previous = size;
     const { navigation, paint } = this;
-    const state = reduced ? { ...navigation.state, time: 2.25 } : navigation.state;
     const { width, height } = viewport(size);
+    navigation.state.steady = reduced;
+    const state = this.motion.view(navigation.state, reduced, width, height, present);
     // Rebuilding hit targets between input events must never start an animation.
     const sweep = present && this.motion.frame(state, width, height, reduced);
-    const { stage } = layout(width, height, state.modal === 'fleets' || state.modal === 'council');
-    paint.begin(size, stage, state.yaw);
+    const flight = this.flight.frame(state, width, height, reduced, present);
+    paint.begin(size, { x: 0, y: 0, w: width, h: height }, state.yaw, true, state.level, flight?.sky);
+    depthLights(paint, state, width, height, flight?.sky);
+    const sound = (focus: ReturnType<typeof drawTable>) => {
+      if (present && focus && !state.cinematic && !state.course)
+        state.signals?.focus(state.world.id, ((focus.x + focus.w * 0.5) * 2) / width - 1);
+    };
+    const fieldOf = (view: ChartState) => {
+      const field = plot(view, width, height);
+      return view.level < 2 ? drawTable(paint, view, field) : drawOrbit(paint, view, field);
+    };
+    if (flight) {
+      const live = flight.layers[flight.layers.length - 1]!;
+      let focus: ReturnType<typeof drawTable>;
+      for (const { view, lens } of flight.layers) {
+        if (lens.opacity < 0.002 && (lens.globe?.opacity ?? 0) < 0.002) continue;
+        paint.clip(plot(view, width, height));
+        const bounds = paint.plane(lens, () => fieldOf(view));
+        if (lens === live.lens) focus = screenBounds(bounds, lens);
+      }
+      paint.clip(null);
+      const departure = flight.progress === 0 ? this.annotation : this.departure;
+      sound(focus);
+      const exposure = live.view.framing ? Math.min(1, flight.progress * 1.25) : live.lens.opacity;
+      const visible = projection(paint, state, width, height, focus, exposure, flight.progress, departure);
+      if (present) {
+        this.departure = departure;
+        this.annotation = visible;
+      }
+      navigation.briefPage = height;
+      navigation.scrollMax = 0;
+      return;
+    }
     const chart = (view: ChartState) => {
       const report = view.modal === 'fleets' ? drawFleets : view.modal === 'council' ? drawCouncil : null;
       const { stage, brief } = layout(width, height, !!report);
@@ -153,48 +206,53 @@ export class Conquest {
         report(paint, view, width, height, stage, brief);
         return { limit: 0, page: navigation.briefPage };
       }
-      paint.clip(stage);
-      if (view.level < 2) drawTable(paint, view, stage);
-      else drawOrbit(paint, view, stage);
+      paint.clip(plot(view, width, height));
+      const focus = fieldOf(view);
       paint.clip(null);
-      return drawHud(paint, view.modal ? { ...view, scroll: navigation.briefScroll } : view, width, height);
+      if (overlay(view) || view.details) {
+        dismiss(paint, view, width, stage.y);
+        if (!view.modal) return drawHud(paint, view, width, height);
+        return { limit: drawMenus(paint, view, width, height), page: Math.max(1, brief.h - 165) };
+      }
+      if (view === state) sound(focus);
+      const annotation = projection(paint, view, width, height, focus);
+      if (present && view === state) this.annotation = annotation;
+      return { limit: 0, page: height };
     };
-    // The directory, map key and war log are overlays. Their base is drawn
-    // only once, including when the keyboard opens or the directory closes.
-    const layers = sweep && (overlay(state) || overlay(sweep.old));
-    const brief = sweep && !layers ? paint.band(...sweep.current, true, () => chart(state)) : chart(state);
+    const brief = sweep ? paint.band(...sweep.current, true, () => chart(state)) : chart(state);
     navigation.briefPage = brief.page;
-    const menu = () => drawMenus(paint, state, width, height);
-    navigation.scrollMax = overlay(state) ? (sweep ? paint.band(...sweep.current, true, menu) : menu()) : brief.limit;
+    navigation.scrollMax = brief.limit;
     navigation.state.scroll = Math.min(navigation.state.scroll, navigation.scrollMax);
     if (sweep) {
       const { old, previous } = sweep;
-      if (overlay(old)) paint.band(...previous, false, () => drawMenus(paint, old, width, height));
-      else if (!layers) paint.band(...previous, false, () => chart(old));
-      // The lit leading edge separates two chart levels during the scan.
+      paint.band(...previous, false, () => chart(old));
+      // Only the optional report uses the lit scan edge.
       const { edge } = sweep;
       if (edge > 1 && edge < height - 1) {
-        paint.gradient(0, edge - 7, width, 7, kit.ice + '00', kit.ice + '3d');
-        paint.rect(0, edge, width, 1, kit.ice + 'bc');
-        paint.gradient(0, edge + 1, width, 5, kit.hard + '88', kit.hard + '00');
+        const left = (overlay(state) || overlay(old)) && old.level === state.level ? layout(width, height).brief.x : 0;
+        paint.gradient(left, edge - 7, width - left, 7, kit.ice + '00', kit.ice + '3d');
+        paint.rect(left, edge, width - left, 1, kit.ice + 'bc');
+        paint.gradient(left, edge + 1, width - left, 5, kit.hard + '88', kit.hard + '00');
       }
     }
   }
 
-  draw(target: GPUTexture, size: View, reduced: boolean, writes?: GPURenderPassTimestampWrites) {
+  draw(target: GPUTexture, size: View, reduced: boolean, writes?: GPURenderPassTimestampWrites, aboveBridge = false) {
     this.compose(size, reduced, true);
-    this.paint.submit(this.pass, target, writes);
+    this.paint.submit(this.pass, target, writes, aboveBridge);
   }
 
-  glass(target: GPUTexture, planet: string, now: number, reduced: boolean) {
+  glass(target: GPUTexture, planet: string, now: number, reduced: boolean, projecting = false) {
     if (
+      projecting === this.projecting &&
       planet === this.glassPlanet &&
       reduced === this.steady &&
       this.glassTime !== -Infinity &&
-      (reduced || (now >= this.glassTime && now - this.glassTime < 160))
+      (projecting || reduced || (now >= this.glassTime && now - this.glassTime < 160))
     )
       return;
     this.previous = null;
+    this.projecting = projecting;
     this.glassTime = now;
     this.glassPlanet = planet;
     this.steady = reduced;
@@ -202,11 +260,20 @@ export class Conquest {
     const state = { ...this.navigation.state, time: reduced ? 2.25 : now * 0.001 };
     const paint = this.paint;
     const box = { x: 0, y: 0, w: 768, h: 480 };
-    paint.begin({ width: 768, height: 480, ratio: 1 }, box, state.time * 1.5);
+    paint.begin({ width: 768, height: 480, ratio: 1 }, box, state.time * 1.5, !projecting);
+    if (projecting) {
+      emitter(paint);
+      paint.submit(this.pass, target);
+      return;
+    }
     drawTable(
       paint,
       {
         ...state,
+        world: state.at ?? state.world,
+        steady: reduced,
+        cinematic: false,
+        changes: [],
         zoom: 1,
         level: 0,
         layer: 'terrain',
@@ -215,13 +282,13 @@ export class Conquest {
         panY: 0,
         overhead: 0.86,
         yaw: state.time * 1.5,
-        systemsOpen: false,
         hover: '',
       },
       box,
+      true,
     );
-    metal(paint, 0, 0, 768, 55);
-    metal(paint, 0, 425, 768, 55, 'socket');
+    paint.gradient(0, 0, 768, 60, '#04111eff', '#04111e00');
+    paint.gradient(0, 420, 768, 60, '#04111e00', '#04111eff');
     heading(paint, 'GALAXY MAP', 22, 28, 33, 412);
     paint.text(state.at?.name.toUpperCase() ?? 'ORBIT UNKNOWN', 740, 28, 26, kit.ice, 'display', 'right', 300);
     paint.text('ANDROMEDA', 384, 453, 24, kit.muted, 'mono', 'center');

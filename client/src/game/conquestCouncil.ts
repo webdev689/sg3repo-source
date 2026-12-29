@@ -5,7 +5,7 @@ import { chartAction, clamp, mast } from './conquestBars.ts';
 import { emblem, holdingsBar } from './conquestFronts.ts';
 import { named } from './conquestLog.ts';
 import { targetPortrait } from './conquestOrbit.ts';
-import { heading, kit, metal, rim } from './conquestSurface.ts';
+import { heading, kit, metal, columnLight } from './conquestSurface.ts';
 import { allegiance, type Bounds, type ChartState, type Paint } from './conquestTypes.ts';
 import { standing } from './conquestWar.ts';
 import { holderColor, timeLeft } from './frontWords.ts';
@@ -291,7 +291,7 @@ function panel(ui: Paint, state: ChartState, vote: Ballot, { x, y, w, h }: Bound
 export function drawCouncil(ui: Paint, state: ChartState, width: number, height: number, stage: Bounds, brief: Bounds) {
   const vote = ballot(state);
   mast(ui, state, width, stage.y);
-  ui.gradient(brief.x, brief.y, brief.w, brief.h, '#192c3f', '#0a1422');
+  columnLight(ui, brief);
   if (vote) {
     report(ui, state, vote, stage);
     panel(ui, state, vote, brief);
@@ -304,5 +304,4 @@ export function drawCouncil(ui: Paint, state: ChartState, width: number, height:
     ui.rect(0, mid - 34, width, 68, kit.hard);
     ui.text(message, width / 2, mid, 18, text, 'signal', 'center', width - 30);
   }
-  rim(ui, width, height);
 }

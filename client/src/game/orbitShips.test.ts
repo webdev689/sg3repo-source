@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
-import { settled } from '../../../shared/rooms/hostForTests.ts';
+import { setImmediate as settled } from 'node:timers/promises';
 import { ORBIT_PLACES } from '../../../shared/rooms/roomNames.ts';
 import { type Neighbour, REACH } from '../mission/keel/hullPictures.ts';
 import type { Field } from '../mission/scene/frame.ts';
@@ -70,13 +70,14 @@ test('of two players each sees the other as far off and on the other side, turne
 
 test('those there as the player comes on deck are in place, one who comes flies in, and one gone flies off', async () => {
   const told = { place: 0, ships: [ship(1, 'Ben')] };
-  const { after } = deck(told);
+  const { after, orbit } = deck(told);
   assert.deepEqual(await after(17), []);
   const [near] = await after(17);
   assert.ok(near! >= 55 && near! <= 57, `${near}`);
   told.ships.push(ship(2, 'Cal'));
   await after(READ_MS);
   const [, coming] = await after(17);
+  assert.ok(orbit.chartShips.get(2)!.arrived < 1);
   assert.ok(coming! > 400, `${coming}`);
   const [, nearer] = await after(2000);
   assert.ok(nearer! < coming!);
@@ -85,7 +86,9 @@ test('those there as the player comes on deck are in place, one who comes flies 
   told.ships.shift();
   await after(READ_MS);
   assert.equal((await after(17)).length, 2, 'on its way');
+  assert.equal(orbit.chartShips.get(1)!.leaving, true);
   assert.equal((await after(5000)).length, 1, 'and gone');
+  assert.deepEqual([...orbit.chartShips.keys()], [2]);
   assert.equal((await after(17, false, null)).length, 1, 'kept off the deck, for the way back from the city');
 });
 

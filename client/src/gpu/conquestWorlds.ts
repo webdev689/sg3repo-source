@@ -79,6 +79,30 @@ fn holderColor(slot: u32) -> vec3f {
   }
 }
 
+// A warped network in planet coordinates. The attack fixes the extent,
+// while a signal travels down the branches. It cannot spread to another
+// site or slide over the ground at the back meridian when turning.
+fn latticeTrace(color: vec3f, point: vec3f, distance2: f32, pressure: f32, axis: bool, time: f32, pixel: f32) -> vec3f {
+  if (pressure <= 0.) { return color; }
+  let bend = sin(point.yzx * 11. + point.zxy * 7.);
+  let cut = abs(fract(point*2.9 + point.zxy*1.2 + .5)-.5);
+  let bend2 = abs(fract(point.zxy*8.7 + point.yzx*3.8 + .5)-.5);
+  let prism = point*6.2 + point.yzx*2.6 + cut*1.44 + bend2*.32 + bend*.105;
+  let facets = abs(fract(prism + .5) - .5);
+  let crack = min(facets.x,min(facets.y,facets.z));
+  let narrow = 1. - smoothstep(.003, .038 + min(.047,pixel*3.8),crack);
+  let crystal = 1. - smoothstep(.023,.115,crack);
+  let web = narrow*.79 + crystal*.21;
+  let reach = pressure * 1.1 - distance2 + dot(bend,vec3f(.057,.04,.028)) + .082*web;
+  let cover = smoothstep(-.06,.13,reach);
+  let front = 1. - smoothstep(.01,.077,abs(reach));
+  let pulse = .64 + .36 * sin(time*1.96 - distance2*18. + bend.x);
+  let tint = select(vec3f(217,39,97),vec3f(207,43,173),axis);
+  let hot = select(vec3f(112,59,65),vec3f(138,95,169),axis);
+  let wash = cover*(.11+.18*cut.z+.27*web) + .23*front;
+  return mix(color,tint,wash) + hot * pulse * (.79*cover*web + .43*front);
+}
+
 fn planetBorders(world: i32, info: vec4f, extra: vec4f, normal: vec3f, pixel: f32, color: vec3f) -> vec3f {
   let count = i32(round(planetMeta(world, 3).r * 255.0));
   let yaw = vec2f(sin(info.z), cos(info.z));
@@ -93,16 +117,39 @@ fn planetBorders(world: i32, info: vec4f, extra: vec4f, normal: vec3f, pixel: f3
     nearest = select(nearest, vec3u(u32(index)), distances > best);
     best = max(best, distances);
   }
-  let selected = u32(extra.z) - 1u;
+  let projected = extra.z < 0.;
+  let packed = u32(select(extra.z,-1. - extra.z,projected));
+  let choice = packed & 7u;
+  let selected = choice - 1u;
   let edgeX = left.z > 0.0 && nearest.x != nearest.y;
   let edgeY = above.z > 0.0 && nearest.x != nearest.z;
   let focus = nearest.x == selected;
-  if (edgeX || edgeY) {
+  if (choice != 0u && (edgeX || edgeY)) {
     let bright = focus || (edgeX && nearest.y == selected) || (edgeY && nearest.z == selected);
+    if (projected) {
+      let border = select(vec3f(111,204,248),vec3f(255,217,143),bright);
+      return mix(color,border,select(.49,.86,bright));
+    }
     return mix(color, select(vec3f(193, 220, 243), vec3f(255, 240, 197), bright), select(0.69, 0.96, bright));
   }
   let slot = (u32(extra.w) >> (3u * nearest.x)) & 7u;
   let foe = (u32(extra.y) >> (1u + 3u * nearest.x)) & 7u;
+  if (projected) {
+    let face = normal.z * pitch.y - normal.y * pitch.x;
+    let point = vec3f(normal.x*yaw.y + face*yaw.x, dot(normal.yz,pitch.yx), face*yaw.y - normal.x*yaw.x);
+    var body = color;
+    if (choice != 0u) {
+      if (slot > 0u) { body = mix(color,holderColor(slot),.098); }
+      if (focus) { body += vec3f(26,18,5); }
+      if (foe > 0u && foe != 5u) {
+        let lane = abs(fract(dot(point, vec3f(3.,3.,1.6)) - extra.x*.21) - .5);
+        let glimmer = 1. - smoothstep(.005,.044,lane);
+        body = mix(body,holderColor(foe),.068 + .13*glimmer);
+      }
+    }
+    let pressure = f32((packed >> (3u + 3u * nearest.x)) & 7u) / 7.;
+    return latticeTrace(body,point,2.*max(0.,1.-best.x),pressure,fract(info.x)>=.5,extra.x,pixel);
+  }
   // Whoever attacks a region comes over it in moving bands.
   if (foe > 0u && fract((normal.x + normal.y) * 5.0 - extra.x * 0.45) < 0.5) {
     return color + select(0.33, 0.46, focus) * (holderColor(foe) - color * 0.79);
@@ -150,16 +197,64 @@ fn planetRing(point: vec2f, ring: vec4f, radius: f32, light: vec3f, sky: vec3f, 
   return vec4f(mix(under.rgb, dust, coverage / alpha), alpha);
 }
 
-// info = atlas index, CSS radius, longitude, latitude. extra = seconds, rings with three
-// bits above them of whoever attacks each site, selected site + 1 (zero disables
-// boundaries), and three bits of holder per site.
-// Material and lamp math follow the art's 0..255 ramps until the final quantisation.
+// A 15-degree survey net drawn in the same wrapped coordinates as the
+// terrain. Fade converging meridians around the poles and the far limb.
+fn globeGrid(geo: vec2f, normal: vec3f, radius: f32) -> f32 {
+  let step = 0.261799388 * radius;
+  let gap = abs(fract(geo * vec2f(24.,12.) + .5) - .5) * step;
+  let span = cos((geo.y - .5) * 3.14159265359);
+  let longitude = (1. - smoothstep(.02,.95,gap.x * span)) * smoothstep(2.5,10.,step * span);
+  let latitude = 1. - smoothstep(.02,.95,gap.y);
+  let parallel = 1. - smoothstep(.14,1.3,abs(geo.y-.5)*radius*3.14159265359);
+  return (.21*max(longitude,latitude) + .16*longitude*latitude + .17*parallel) * smoothstep(.06,.38,normal.z);
+}
+
+// Trace the surveyed albedo, including the water boundary on ocean planets.
+// Sampling neighbours within the same atlas tile keeps seams closed through
+// a full turn, even where a polar footprint spans many texels.
+fn globeTrace(world: i32, geo: vec2f, base: vec3f, ocean: bool) -> f32 {
+  let here = vec2i(floor(geo*vec2f(512.,256.)));
+  let east = planetTexel(world,here + vec2i(1,0)).rgb;
+  let south = planetTexel(world,here + vec2i(0,1)).rgb;
+  let relief = smoothstep(.28,.81,max(distance(base,east),distance(base,south)));
+  if (!ocean) { return .59*relief; }
+  let water = smoothstep(vec3f(.11),vec3f(.22),vec3f(base.b-base.r,east.b-east.r,south.b-south.r));
+  let coast = max(abs(water.x - water.y),abs(water.x - water.z));
+  return max(.62*relief,.94*coast);
+}
+
+fn globeLight(world: i32, geo: vec2f, normal: vec3f, radius: f32, base: vec3f, lit: vec3f, ocean: bool, cloud: f32, resolve: f32) -> vec3f {
+  let surface = base / 255.;
+  let level = dot(surface, vec3f(.26,.62,.12));
+  let relief = smoothstep(.095,.89,level);
+  let land = globeTrace(world,geo,surface,ocean) * smoothstep(.06,.66,resolve);
+  let day = saturate(dot(lit,vec3f(.26,.62,.12)) / 235.);
+  let paper = vec3f(3,18,49) + vec3f(28,94,139) * (.51*relief + .49*day);
+  let ink = paper + min(lit,vec3f(265.)) * .18 + (base - level*255.)*.11;
+  let scan = .963 + .037*cos(normal.y*radius*2.0943951);
+  let coast = vec3f(128,177,185) * land * (.59 + .41*normal.z);
+  let grid = vec3f(108,192,229) * globeGrid(geo,normal,radius) * smoothstep(.41,.93,resolve);
+  let rim = 1. - normal.z;
+  let edge = vec3f(21,121,219)*rim*rim + vec3f(141,226,245)*exp(-normal.z*11.);
+  let mist = vec3f(37,51,53) * cloud * smoothstep(.08,.8,resolve) * (.42+.58*day);
+  let chart = (ink + coast)*scan + grid + edge + mist;
+  return mix(lit,chart,.82*smoothstep(0.,.7,resolve));
+}
+
+// info = atlas index and lens flags, radius, longitude, latitude. extra
+// carries time, ring/attacker bits, selection/pressure and owner bits.
+// A projected globe packs 3 bits for selection plus 3 bits per site into
+// -1 - payload. Seven sites fill 24 bits exactly in a 32-bit float.
 fn drawWorld(uv: vec2f, info: vec4f, extra: vec4f) -> vec4f {
   let world = i32(info.x);
-  let radius = clamp(round(info.y), 1.0, 144.0);
-  let point = round(uv * radius) / radius;
+  let projected = extra.z < 0.;
+  let lens = fract(info.x);
+  let surveyed = projected && fract(lens * 2.) < .5;
+  let resolve = fract(lens * 4.) * 2.;
+  let radius = select(clamp(round(info.y), 1.0, 144.0),max(1.,round(info.y)),projected);
+  let point = select(round(uv * radius) / radius,uv,projected);
   let distance2 = dot(point, point);
-  let limit = 1.0 + min(0.185, 0.075 + 1.0 / radius);
+  let limit = select(1.0 + min(0.185, 0.075 + 1.0 / radius),1.145,projected);
   let rings = (u32(extra.y) & 1u) == 1u;
   if (distance2 > select(limit * limit, 3.31, rings)) { return vec4f(0.0); }
 
@@ -213,22 +308,38 @@ fn drawWorld(uv: vec2f, info: vec4f, extra: vec4f) -> vec4f {
     let glow = surface.a * select(emission, 0.96 - 0.45 * lit, district);
     let heat = select(planetMeta(world, 1) * 255.0, vec3f(226, 161, 73), district);
     var rgb = vec3f(4, 6, 14) + clouded * vec3f(diffuse, diffuse, diffuse + 0.034) + specular + glow * heat;
-    if (extra.z > 0.0 && properties.r > 0.0) {
-      rgb = planetBorders(world, info, extra, normal, 1.0 / radius, rgb);
+    if (surveyed) {
+      rgb = globeLight(world,vec2f(longitude,latitude),normal,radius,base,rgb,properties.g > .5,cloud,resolve);
     }
-    let fourth = distance2 * distance2 * distance2 * distance2;
-    let rim = fourth * fourth * fourth * fourth;
-    let edge = rim * rim;
-    let scatter = (0.103 + 0.21 * sun) * fourth + 0.42 * edge + 0.38 * edge * edge;
-    let arc = 121.0 * pow(sun, 6.0) * distance2 * distance2;
-    pixel = vec4f(rgb + sky * scatter + arc * vec3f(1.0, 0.9, 0.72), 1.0);
+    if ((extra.z > 0.0 || extra.z < -1.) && properties.r > 0.0) {
+      let marked = planetBorders(world, info, extra, normal, 1.0 / radius, rgb);
+      rgb = mix(rgb,marked,select(1.,smoothstep(.42,.94,resolve),projected));
+    }
+    if (surveyed) {
+      pixel = vec4f(rgb,1. - .07*resolve);
+    } else {
+      let fourth = distance2 * distance2 * distance2 * distance2;
+      let rim = fourth * fourth * fourth * fourth;
+      let edge = rim * rim;
+      let scatter = (0.103 + 0.21 * sun) * fourth + 0.42 * edge + 0.38 * edge * edge;
+      let arc = 121.0 * pow(sun, 6.0) * distance2 * distance2;
+      pixel = vec4f(rgb + sky * scatter + arc * vec3f(1.0, 0.9, 0.72), 1.0);
+    }
   } else if (distance2 < limit * limit) {
-    let haze = (0.27 + 0.49 * sun) * exp(-(sqrt(distance2) - 1.0) * min(39.0, radius * 0.92));
-    pixel = vec4f(sky, haze);
+    let gap = sqrt(distance2) - 1.;
+    if (surveyed) {
+      let bloom = .33 * exp(-gap*23.) + .55 * exp(-gap*radius*.71);
+      let rays = (.17+.2*sun)*exp(-gap*14.)*smoothstep(.03,.57,resolve);
+      pixel = vec4f(mix(sky,vec3f(91,193,255),resolve),(bloom+rays) * (1. - smoothstep(.064,.144,gap)));
+    } else {
+      let haze = (0.27 + 0.49 * sun) * exp(-gap * min(39.0, radius * 0.92));
+      pixel = vec4f(sky, haze);
+    }
   }
   if (rings) {
-    pixel = planetRing(point, ring, radius, light, sky, pixel);
+    pixel = planetRing(point, ring, radius, light, mix(sky,vec3f(23,146,255),select(0.,resolve,surveyed)), pixel);
   }
+  if (projected) { return vec4f(saturate(pixel.rgb / 255.), pixel.a); }
   return vec4f(saturate(round(pixel.rgb / 6.0) * (6.0 / 255.0)), pixel.a);
 }
 `;

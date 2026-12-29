@@ -82,6 +82,13 @@ export function askedMission(search: string): Place | undefined {
   return { province: host ?? provinces[seed % provinces.length]!, seed, kind, level, ...preview, ...override };
 }
 
+/** Whether the address opens an Expedition by touch (`&touch=1`). It skips the menu that tells the shell which controls
+ *  opened it. */
+export function touchDrill(search: string): boolean {
+  const asked = new URLSearchParams(search);
+  return asked.get('operation') === 'expedition' && asked.get('touch') === '1';
+}
+
 /** The ground of a mission nobody chose a landing on, which takes a second to make. */
 export function groundOf(
   { province, seed, shape, kind, level, at, battle, order }: Place,

@@ -5,7 +5,7 @@ import type { CompanyDoor } from '../../shared/rooms/companyDoor.ts';
 import { ANSWER } from '../../shared/rooms/roomDoor.ts';
 import type { Voter } from '../accounts/ballots.ts';
 import type { Result, Went } from './missionPay.ts';
-import { padsOf, type Say } from '../../shared/rooms/rally.ts';
+import { BEACON_GAP, BEACON_SECONDS, padsOf, type Say } from '../../shared/rooms/rally.ts';
 import type { Muster } from '../../shared/crew/muster.ts';
 import { suppliesOf } from '../../shared/crew/supplies.ts';
 import { perksOf } from '../../shared/war/perks.ts';
@@ -29,8 +29,36 @@ export interface AtPads extends Player {
   wins: number;
   readonly options: number;
   say: Say;
+  beacon?: { readonly destination: string; readonly since: number };
   goers: readonly Goer[];
 }
+
+/** Pings borrow the Company's authenticated transport, never the authority of its mission.
+ * The sender, audience, cooldown and expiry all belong to the room. Nothing is saved. */
+function placeBeacon(who: AtPads, destination: string, ticks: number, rate: number): boolean {
+  if (who.say.at !== 'vessel' || who.say.down || (who.beacon && ticks - who.beacon.since < rate * BEACON_GAP))
+    return false;
+  who.beacon = { destination, since: ticks };
+  return true;
+}
+
+// Only a connected commander's current destination goes on the wire. Keep the room clock private.
+function beaconOf(who: AtPads | undefined) {
+  return who?.beacon && { beacon: who.beacon.destination };
+}
+
+/** One roster update clears all pings that expired on the same room tick. */
+function expireBeacons(crew: Iterable<AtPads>, ticks: number, rate: number): boolean {
+  let changed = false;
+  for (const who of crew) {
+    if (!who.beacon || ticks - who.beacon.since < rate * BEACON_SECONDS) continue;
+    delete who.beacon;
+    changed = true;
+  }
+  return changed;
+}
+
+export const beacons = { place: placeBeacon, report: beaconOf, expire: expireBeacons };
 
 /** A failed read can never grant a free starter to an issued squad. */
 export const NOBODY: Muster = { crew: [], squad: [], supplies: suppliesOf() };

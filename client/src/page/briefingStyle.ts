@@ -1,4 +1,5 @@
 import { artAt } from '../platform/art.ts';
+import { UI_ENTER } from '../platform/uiMotion.ts';
 import { kit } from '../platform/kitSurface.ts';
 import { sideInk } from '../platform/postMark.ts';
 import { plates } from './missionPlates.ts';
@@ -12,13 +13,23 @@ ${rarityStyle}
  ${panelInk}
  position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;isolation:isolate;overflow:hidden;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
- background:radial-gradient(ellipse at 50% 45%,#040a1599,#040a15ea 78%);color:var(--text);text-align:left;
+ background:radial-gradient(ellipse at 27% 35%,#0c3444ec,#04101cf9 79%);color:var(--text);text-align:left;
  font:clamp(11px,min(1.14vw,1.92dvh),26px)/1.25 Space,sans-serif;letter-spacing:0;
- touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:default;pointer-events:auto;animation:brRise .3s ease-out
+ touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:default;pointer-events:auto;animation:brRise ${UI_ENTER}s ease-out
 }
 @keyframes brRise{from{opacity:0}}
 #briefing [hidden]{display:none!important}
-#briefing .brFrame{width:min(96%,89em);height:min(96%,52em);--p:.85em;--g:1em}
+/* Keep the console at the viewport edges when the tactical map takes over.
+   The mission sheet keeps its own modal focus and input capture. */
+#briefing .brFrame{width:100%;height:100%;--p:.85em;--g:1em;clip-path:none;padding:0;background:none}
+#briefing .brFrame:before{display:none}
+#briefing header{background:linear-gradient(#04111ef7,#071622d9);box-shadow:inset 0 -1px #77e0ee49}
+#briefing h1{padding:0;border:none;color:var(--text)}
+#briefing header button{color:var(--ice);background:none;box-shadow:none;border:0}
+#briefing .brWhere{font:1em var(--reading)}
+@media(min-aspect-ratio:2/1) and (min-height:561px){
+ #briefing .brStep{padding-inline:max(var(--g),calc((100% - 106em)/2))}
+}
 #briefing h1{line-height:1.15}
 #briefing[data-pad] kbd span:first-child,#briefing:not([data-pad]) kbd span+span{display:none}
 #briefing[data-pad] .brPick:focus,#briefing[data-pad] nav button:focus{outline-offset:-3px}
@@ -28,13 +39,13 @@ ${rarityStyle}
 #briefing .brLine small{font-size:.82em;letter-spacing:.03em;text-transform:uppercase}
 #briefing .brStep{background:repeating-linear-gradient(127deg,transparent 0 4px,#abc9e405 4px 5px)}
 #briefing[data-touch] kbd{display:none}
-#briefing nav{position:relative;flex:none;display:flex;align-items:center;background:linear-gradient(${kit.nav[0]},${kit.nav[1]});border-block:1px solid #030811;box-shadow:0 1px #415466}
+#briefing nav{position:relative;flex:none;display:flex;align-items:center;background:linear-gradient(${kit.nav[0]},${kit.nav[1]});border-block:1px solid #173245;box-shadow:none}
 #briefing nav kbd{position:absolute;left:1.2em;z-index:1;pointer-events:none}
 #briefing nav kbd:last-child{left:auto;right:1.2em}
 #briefing nav button{flex:1;height:2em;min-height:0;border:0;background:none;box-shadow:none;color:#a8bed0;font:1.5em/1 var(--title);text-transform:uppercase;letter-spacing:.025em}
 #briefing nav button i{display:grid;place-items:center;width:1.35em;height:1.35em;font:normal .62em/1 var(--small);color:#a8bed0;border:1px solid #60798c}
 #briefing nav button[aria-selected=true] i{color:#131d2a;border-color:var(--gold);background:var(--gold)}
-#briefing nav button[aria-selected=true]{color:var(--gold);background:linear-gradient(109deg,#ffc98217,transparent 74%),linear-gradient(${kit.tab[0]},${kit.tab[1]});text-shadow:0 2px 1px #100a04;box-shadow:inset 0 1px #bd915764,inset 0 -3px ${kit.underline}}
+#briefing nav button[aria-selected=true]{color:var(--gold);background:linear-gradient(#ffca7500,#ffca751b);text-shadow:0 2px 1px #100a04;box-shadow:inset 0 -2px ${kit.underline}}
 #briefing nav button:focus-visible{outline-offset:-3px}
 #briefing footer{position:relative;flex:none;display:flex;align-items:center;gap:var(--gap);min-height:3.9em;padding:.6em var(--g);border-top:1px solid #4a6176;background:var(--grain),linear-gradient(#112334,#0a1522);box-shadow:0 -.2em .75em #01061155}
 #briefing #brSaid{flex:1;overflow-wrap:anywhere}
@@ -56,9 +67,9 @@ ${rarityStyle}
 #briefing .brBrief{grid-template-columns:minmax(0,1.11fr) minmax(0,1fr)}
 #briefing .brGround{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 11.9em;gap:.65em;min-height:0}
 #briefing #brRead{grid-column:1/-1}
-#briefing #brKeys{grid-area:1/2;display:flex;flex-direction:column;gap:.7em;overflow:auto;overscroll-behavior:contain;padding:var(--p);border:1px solid;border-color:var(--edge);background:linear-gradient(125deg,#132536,#0d1927);box-shadow:var(--raised)}
-#briefing .brMap{position:relative;min-height:0;container-type:size;display:grid;place-items:center;border:1px solid #40596c;box-shadow:var(--socket);
- background:linear-gradient(90deg,#a7ffd709 1px,transparent 1px) center/2em 2em,linear-gradient(#a7ffd709 1px,transparent 1px) center/2em 2em,radial-gradient(circle,#21475b,#06101b 72%)}
+#briefing #brKeys{grid-area:1/2;display:flex;flex-direction:column;gap:.7em;overflow:auto;overscroll-behavior:contain;padding:var(--p);border:0;border-left:1px solid #83e8fa59;background:linear-gradient(#061725e3,#04111df2);box-shadow:none}
+#briefing .brMap{position:relative;min-height:0;container-type:size;display:grid;place-items:center;border:1px solid #41718658;box-shadow:none;
+ background:linear-gradient(90deg,#a7ffd709 1px,transparent 1px) center/2em 2em,linear-gradient(#a7ffd709 1px,transparent 1px) center/2em 2em,radial-gradient(circle,#175069,#061726c9 72%)}
 #briefing .brMap:before{content:'';position:absolute;inset:.3em;pointer-events:none;border:2px solid #92cbbb;
  clip-path:polygon(0 0,1em 0,1em 1em,calc(100% - 1em) 1em,calc(100% - 1em) 0,100% 0,100% 1em,calc(100% - 1em) 1em,calc(100% - 1em) calc(100% - 1em),100% calc(100% - 1em),100% 100%,calc(100% - 1em) 100%,calc(100% - 1em) calc(100% - 1em),1em calc(100% - 1em),1em 100%,0 100%,0 calc(100% - 1em),1em calc(100% - 1em),1em 1em,0 1em)}
 #briefing #brMap{display:block;width:calc(min(100cqw,100cqh) - .9em);height:calc(min(100cqw,100cqh) - .9em);cursor:crosshair;touch-action:none;transition:opacity .2s}
@@ -83,7 +94,7 @@ ${rarityStyle}
  #briefing #brRead{position:relative}
  #briefing .brMoved{position:absolute;bottom:calc(100% + .9em);left:.45em;padding:.4em .65em;background:#081524f2;border-left:2px solid var(--gold);pointer-events:none}
 }
-#briefing #brOrders{display:flex;flex-direction:column;gap:.54em;overflow:auto;scroll-padding-block:.6em;overscroll-behavior:contain;padding:var(--p);border:1px solid;border-color:var(--edge);background:linear-gradient(125deg,#132536,#0d1927);box-shadow:var(--raised)}
+#briefing #brOrders{display:flex;flex-direction:column;gap:.54em;overflow:auto;scroll-padding-block:.6em;overscroll-behavior:contain;padding:var(--p);border:0;border-left:1px solid #83e8fa59;background:linear-gradient(#061725e3,#04111df2);box-shadow:none}
 #briefing #brOrders>*{flex:none}
 #briefing .brFront{display:grid;gap:.36em;padding:.62em .85em;border:1px solid;border-color:var(--edge);box-shadow:var(--raised);background:var(--grain),var(--plate)}
 #briefing .brBattle{display:flex;justify-content:space-between;align-items:center;gap:.5em}
@@ -239,7 +250,6 @@ ${rarityStyle}
  #briefing .brFrame{width:100%;height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/auto auto minmax(0,1fr) auto;clip-path:none}
  #briefing .brFrame:before{clip-path:none}
  #briefing header{display:contents}
- #briefing header img{display:none}
  #briefing h1{border:0;padding:0 0 0 var(--g)}
  #briefing :is(h1,.brWhere,header button){grid-row:1;align-self:center}
  #briefing .brWhere{padding:0 1.2em 0 .8em}
@@ -354,7 +364,6 @@ ${rarityStyle}
  #briefing .brKinds button{flex-direction:column;align-items:flex-start;justify-content:center;gap:.15em}
  #briefing #brMates small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  #briefing header{gap:.8em;padding:0 .9em}
- #briefing header img{display:none}
  #briefing h1{border:0;padding:0}
  #briefing .brStep{padding:.6em .9em}
  #briefing .brLevels b{font-size:.94em}

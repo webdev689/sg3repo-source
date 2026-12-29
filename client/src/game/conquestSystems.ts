@@ -1,283 +1,232 @@
-import { kit, metal } from './conquestSurface.ts';
-// Membership comes from the campaign. Neighbouring plates, and even entire
-// bands, can belong to different systems. Raum is in Keel but has no plate.
-import type { Bounds, ChartState, Paint, System, World, XY } from './conquestTypes.ts';
-import { clashColor, clashMark } from './conquestFronts.ts';
-import { type Standing, standing } from './conquestWar.ts';
+// Sky labels share a collision list with the front marks and the fleets.
+// In the galaxy only the sector names follow the curve of the chart.
+import { halo } from './conquestLight.ts';
+import type { Bounds, ChartState, Paint, XY } from './conquestTypes.ts';
+import type { Camera, Fan } from './conquestProjection.ts';
+import { holdingsBar, type Spot } from './conquestFronts.ts';
 
-const { min, max, round, cos, sin, PI } = Math;
-const clamp = (value: number, low: number, high: number) => min(high, max(low, value));
-const GOLD = kit.gold;
-const tints = ['#80e0ea', '#bbb2ff', '#8ae1b8'];
-export interface Group {
-  star: System;
-  bodies: World[];
-  shape: number;
-  ink: string;
-  active: boolean;
-  hot: boolean;
+const { abs, atan2, cos, hypot, max, min, round, sin } = Math;
+const DEG = Math.PI / 180;
+const clamp = (value: number, low: number, high: number) => max(low, min(high, value));
+
+interface Plot {
+  box: Bounds;
+  obstacles: Bounds[];
+}
+export function clear({ box, obstacles }: Plot, { x, y, w, h }: Bounds) {
+  if (x < box.x || x + w > box.x + box.w || y < box.y || y + h > box.y + box.h) return false;
+  return !obstacles.some((mark) => x < mark.x + mark.w && x + w > mark.x && y < mark.y + mark.h && y + h > mark.y);
 }
 
-export function systems(state: ChartState) {
-  const groups = new Map<string, Group>();
-  const hover = state.data.worlds.find((item) => 'cell-' + item.id === state.hover)?.system;
-  for (const sector of state.data.sectors) {
-    if (state.level === 1 && sector.id !== state.sector.id) continue;
-    const stars = state.data.systems.filter((item) => item.sector === sector.id);
-    for (const [shape, star] of stars.entries()) {
-      groups.set(star.id, {
-        star,
-        shape,
-        ink: tints[shape % tints.length]!,
-        bodies: state.data.worlds.filter((item) => item.system === star.id),
-        active: star.id === state.world.system,
-        hot: !state.modal && (state.hover === 'system-' + star.id || hover === star.id),
+function sectorName(paint: Paint, state: ChartState, view: Camera, plot: Plot, fan: Fan) {
+  const name = state.data.sectors.find((item) => item.id === fan.id)?.name.toUpperCase();
+  if (!name) return;
+  const id = 'sector-' + fan.id;
+  const tint = state.hover === id ? '#ffe0a2' : state.sector.id === fan.id ? '#f4fbff' : '#d8f1ff';
+  const size = clamp(view.radius * 0.053, view.radius < 150 ? 11 : 13, 29);
+  const track = size * clamp((view.radius - 90) / 500, 0.07, 0.24);
+  const letters = [...name].map((char) => ({ char, width: paint.width(char, size, 'display') + track }));
+  const span = letters.reduce((sum, glyph) => sum + glyph.width, 0);
+  const bearing = view.axis(fan);
+  // Nudge names on the sides toward the nearest pole for easier reading.
+  const shift = sin(bearing * DEG) * cos(bearing * DEG) > 0 ? 1 : -1;
+  const lean = shift * max(0, 0.9 - abs(sin(bearing * DEG))) * 25;
+  for (const delta of [
+    lean,
+    0,
+    16 * shift,
+    -16 * shift,
+    28 * shift,
+    -28 * shift,
+    37 * shift,
+    -37 * shift,
+    44 * shift,
+    -44 * shift,
+  ]) {
+    const angle = (bearing + delta) * DEG;
+    const direction = sin(angle) > 0 ? -1 : 1;
+    for (const reach of [1.113, 1.057, 0.959, 0.805]) {
+      // Scale the advance by the tangent length of the projected ellipse.
+      const rate = direction / (view.radius * reach * hypot(sin(angle), view.flat * cos(angle)));
+      if (abs(rate) * span > 1.87) continue;
+      let offset = -span / 2;
+      const glyphs = letters.map(({ char, width }) => {
+        const theta = angle + (offset + width / 2) * rate;
+        const [x, y] = view.project(theta / DEG, reach);
+        const rotation = atan2(direction * view.flat * cos(theta), -direction * sin(theta));
+        offset += width;
+        const bounds = { x: x - size * 0.5, y: y - size * 0.5, w: size, h: size };
+        return { char, x, y, rotation, bounds };
       });
+      if (!glyphs.every(({ bounds }) => clear(plot, bounds))) continue;
+      for (const { char, x, y, rotation, bounds } of glyphs) {
+        paint.text(char, x + 1, y + 1, size, '#020812d0', 'display', 'center', undefined, rotation);
+        paint.text(char, x, y, size, tint, 'display', 'center', undefined, rotation);
+        const extent = max(size * 0.76, 14);
+        paint.hit(id, x - extent, y - extent, extent * 2, extent * 2);
+        plot.obstacles.push(bounds);
+      }
+      return;
     }
   }
-  return groups;
 }
 
-type Mode = 'none' | 'rail' | 'strip' | 'side' | 'catalog';
-interface Arrangement {
-  map: Bounds;
-  key: Bounds;
-  mode: Mode;
+// Each system keeps one signature on the sector chart. These short orbit
+// arcs never describe political boundaries or a destination for a jump.
+function family(state: ChartState, id: string) {
+  const slot = state.data.systems.filter((star) => star.sector === state.sector.id).findIndex((star) => star.id === id);
+  return { ink: ['#72e5d7', '#c2abff', '#8ecaff'][slot % 3] ?? '#b7d1ee', marks: (slot % 3) + 1 };
 }
-
-export function systemLayout(state: ChartState, box: Bounds): Arrangement {
-  const { x, y, w, h } = box;
-  const margin = w < 585 || h < 400 ? 44 : 63;
-  const inner = { x, y: y + margin, w, h: h - 2 * margin };
-  if (!state.data.systems.length || inner.h < 95) return { map: box, key: inner, mode: 'none' };
-  if (state.level === 0 && w >= 670 && inner.h >= 520) {
-    const side = round(clamp(w * 0.2, 163, 222));
-    const height = min(inner.h, 824);
-    return {
-      mode: 'rail',
-      map: { x: x + side, y, w: w - side, h },
-      key: { x: x + 10, y: round(y + (h - height) / 2), w: side - 12, h: height },
-    };
-  }
-  if (state.level === 0 && state.systemsOpen) return { mode: 'catalog', map: box, key: inner };
-  if (inner.h < 145) {
-    const side = round(clamp(w * 0.33, 110, 175));
-    return {
-      mode: 'side',
-      map: { x: x + side, y, w: w - side, h },
-      key: { ...inner, w: side - 2 },
-    };
-  }
-  const height = round(clamp(inner.h * 0.2, 42, w < 570 ? 63 : 82));
-  return {
-    mode: 'strip',
-    map: { x, y, w, h: h - height },
-    key: { x, y: y + h - height - margin, w, h: height },
-  };
-}
-
-// Three silhouettes repeat in each sector. They stay recognizable over the
-// Control and Lattice colours and do not use the one-region-to-go diamond.
-function badge(paint: Paint, group: Group, x: number, y: number, radius: number, ink: string) {
-  const count = [14, 3, 4][group.shape % 3]!;
-  const size = count === 14 ? radius : radius * 1.22;
-  const start = count === 4 ? -PI / 4 : -PI / 2;
-  let lastX = x + size * cos(start),
-    lastY = y + size * sin(start);
-  for (let i = 1; i <= count; i++) {
-    const bearing = start + (i * PI * 2) / count;
-    const endX = x + size * cos(bearing),
-      endY = y + size * sin(bearing);
-    paint.line(lastX, lastY, endX, endY, ink, group.hot ? 1.7 : 1.2);
-    lastX = endX;
-    lastY = endY;
-  }
-}
-
-interface Marker {
-  x: number;
-  y: number;
-  globe: number;
-  mini: boolean;
-}
-export function beacon(paint: Paint, group: Group | undefined, mark: Marker, radius: number) {
-  if (!group) return;
-  const { x, y, globe, mini } = mark;
-  const { ink, hot, active } = group;
-  if (hot) paint.glow(x, y, max(22, globe * 2.5), ink + 'c5');
-  if (!mini || (radius < 115 && !hot)) return;
-  const size = clamp(radius * 0.021, 4.2, 8);
-  badge(paint, group, x, y, size * (hot ? 1.34 : 1), ink + (hot || active ? 'ff' : 'b8'));
-}
-export function nameBadge(paint: Paint, group: Group, x: number, y: number, size: number) {
-  badge(paint, group, x, y, min(6, size * 0.37), group.ink);
-}
-
-// Only label members of the system currently being inspected. Smaller maps
-// can use the directory alone if no placement leaves every beacon visible.
-export function callout(
-  paint: Paint,
-  mark: Marker & { world: World; hovered: boolean; known: Standing | undefined },
-  group: Group | undefined,
-  area: Bounds,
-  clear: (x: number, y: number, w: number, h: number) => boolean,
-  obstacles: Bounds[],
-) {
-  // Where there is fighting the name always shows, and louder where it is the Axis.
-  const { fights = [], axis = false } = mark.known ?? {};
-  if (!mark.mini || (!mark.hovered && !group?.hot && (!fights.length || (area.w < 480 && !axis)))) return;
-  const size = area.w >= 610 ? 13 : 11;
-  const title = axis ? 'The Axis' + (area.w < 610 ? '' : ' over ' + mark.world.name) : mark.world.name;
-  const half = paint.width(title, size) / 2 + 6;
-  const height = size * 0.74;
-  const above = height + (fights.length ? 15 : 11),
-    beside = half + (fights.length ? 16 : 12);
-  const rise = area.w * 0.09 + above;
-  const choices: XY[] = [
-    ...(axis ? ([-rise, -rise * 1.35, above * 1.5].map((down) => [0, down]) as XY[]) : []),
-    [0, above],
-    [0, -above],
-    [beside, 0],
-    [-beside, 0],
-    [beside, -above],
-    [-beside, -above],
-    [beside, above],
-    [-beside, above],
-  ];
-  for (const [across, down] of choices) {
-    const x = mark.x + across,
-      y = mark.y + down;
-    if (!clear(x, y, half, height)) continue;
-    const tint = mark.hovered ? GOLD : fights.length ? clashColor(fights[0]!) : (group?.ink ?? '#d5ebfc');
-    if (across && down) paint.line(mark.x, mark.y, x, y, tint + '86');
-    metal(paint, x - half, y - height, half * 2, height * 2, 'socket');
-    paint.rect(x - half, y - height, 2, height * 2, tint);
-    paint.text(title, x, y, size, mark.hovered ? GOLD : axis ? '#ffc3d6' : '#edfaff', 'signal', 'center');
-    obstacles.push({ x: x - half, y: y - height, w: half * 2, h: height * 2 });
-    break;
-  }
-}
-
-function heading(paint: Paint, state: ChartState, area: Bounds, index: number) {
-  const sector = state.data.sectors[index]!;
-  const { x, y, w, h } = area;
-  const id = 'sector-' + sector.id;
-  const tint = state.sector.id === sector.id || state.hover === id ? GOLD : '#cae3ed';
-  const icon = min(h * 0.65, 20);
-  const size = min(h * 0.57, w / 8, 18);
-  const mid = round(y + h / 2);
-  paint.image('crest' + index, x + icon / 2 + 4, mid, icon, icon, tint);
-  paint.text(sector.name.toUpperCase(), x + icon + 9, mid, size, tint, 'display', 'left', w - icon - 12);
-  paint.hit(id, x, y, w, h);
-}
-
-function entry(paint: Paint, state: ChartState, group: Group, area: Bounds) {
-  const { x, y, w, h } = area;
-  const { star, ink, active, hot, bodies } = group;
-  const size = min(clamp(w / 13.3, 11.5, 14), h * 0.268);
-  const nameSize = min(size + 4.5, h * 0.33, 20);
-  // Round the pitch once so fractional slots cannot lose a pixel between adjacent labels.
-  const row = min(26, Math.ceil(h * 0.3));
-  const start = y + (h - row * 3) / 2;
-  const top = round(start + row * 0.5);
-  const pad = w >= 149 ? 10 : 5;
-  metal(paint, x, y + 1, w, h - 3, active ? 'slot' : 'plate', hot);
-  badge(paint, group, x + pad + 6, top, min(5.7, nameSize * 0.37), ink);
-  paint.text(
-    star.name.toUpperCase(),
-    x + pad + 18,
-    top,
-    nameSize,
-    active ? GOLD : ink,
-    'display',
-    'left',
-    w - pad - 35,
-  );
-  paint.image('icon-forward', x + w - pad - 4, top, 11, 11, active ? GOLD : '#a2bdcc');
-  const width = (w - pad) / 2;
-  for (const [slot, body] of bodies.entries()) {
-    const left = round(x + pad + (slot % 2) * width);
-    const mid = top + row * (1 + Math.floor(slot / 2));
-    const visible = width >= 65 && h >= 40;
-    if (visible) paint.planet(body, left + 5, mid, min(6, size * 0.43), body.seed, 0.26, state.time);
-    const selected = state.world.id === body.id;
-    const tint = state.hover === 'cell-' + body.id ? '#ffffff' : selected ? GOLD : '#d7e2ef';
-    const lead = visible ? 16 : 0;
-    const fight = standing(state.theater, body.id)?.fights[0],
-      mark = fight && visible ? 5 : 0;
-    paint.text(body.name, left + lead, mid, size, tint, 'signal', 'left', width - lead - 6 - mark * 3.6);
-    if (fight && mark) {
-      const end = left + lead + min(paint.width(body.name, size), width - lead - 6 - mark * 3.6);
-      clashMark(paint, fight.clash, clashColor(fight), end + mark + 4, mid, mark, null);
+export function systemOrbits(paint: Paint, state: ChartState, spots: readonly Spot[]) {
+  for (const { x, y, world, globe } of spots) {
+    const { ink, marks } = family(state, world.system);
+    const hot = state.hover === 'system-' + world.system;
+    const active = hot || world.system === state.world.system;
+    const reach = globe * (world.ring ? 1.91 : 1.55) + 5;
+    const turn = -Math.PI * 0.5 + (marks - 2) * 0.35;
+    halo(
+      paint,
+      x,
+      y,
+      reach,
+      reach * 0.84,
+      ink + (hot ? 'f8' : active ? '8a' : '59'),
+      turn - 1.32,
+      turn + 1.32,
+      hot ? 1.8 : 1,
+    );
+    for (let i = 0; i < marks; i++) {
+      const t = turn + ((i - (marks - 1) * 0.5) * 4) / reach;
+      paint.circle(x + reach * cos(t), y + reach * 0.84 * sin(t), hot ? 2 : 1.45, ink + (active ? 'ff' : 'ce'));
     }
   }
-  paint.hit('system-' + star.id, x, y, w, h);
 }
 
-function toggle(paint: Paint, state: ChartState, area: Bounds, opened: boolean) {
-  const { x, y, w, h } = area;
-  const hot = state.hover === 'toggle-systems';
-  metal(paint, x + 2, y + 1, w - 4, h - 3, 'plate', hot);
-  const mid = y + h / 2;
-  const icon = opened ? 'icon-back' : 'icon-field';
-  const title = opened ? (w < 100 ? 'Back' : 'Back to map') : 'Systems';
-  const size = clamp(w * 0.16, 11, 14);
-  if (w > 106) {
-    const base = x + w / 2 - paint.width(title, size) / 2;
-    paint.image(icon, base - 8, mid, 13, 13, GOLD);
-    paint.text(title, base + 10, mid, size, GOLD);
+// The systems in a sector cross radial bands. Anchor each star among its
+// own members, moving it just far enough to clear planets and reports.
+function systemNames(paint: Paint, state: ChartState, view: Camera, plot: Plot, spots: readonly Spot[]) {
+  const size = round(clamp(view.radius * 0.021, plot.box.h < 270 ? 12 : 14, 22));
+  for (const star of state.data.systems) {
+    if (star.sector !== state.sector.id) continue;
+    const members = spots.filter(({ world }) => world.system === star.id);
+    if (!members.length) continue;
+    const centerX = members.reduce((sum, item) => sum + item.x, 0) / members.length;
+    const centerY = members.reduce((sum, item) => sum + item.y, 0) / members.length;
+    const id = 'system-' + star.id;
+    const title = star.name.toUpperCase();
+    const width = paint.width(title, size, 'display') + 2.25 * size;
+    const height = max(26, size * 1.8);
+    const hot = id === state.hover;
+    const { ink, marks } = family(state, star.id);
+    const tint = hot ? '#ffffff' : ink;
+    seek: for (let shell = 0; shell < 14; shell++) {
+      const count = shell === 0 ? 1 : 16;
+      for (let i = 0; i < count; i++) {
+        const theta = ((360 * i) / count - 90) * DEG;
+        const x = centerX + size * shell * cos(theta);
+        const y = centerY + size * shell * sin(theta);
+        const mark = { x: x - width * 0.5, y: y - height * 0.5, w: width, h: height };
+        if (!clear(plot, mark)) continue;
+        const starX = mark.x + size;
+        paint.glow(x + size * 0.65, y, width * 0.54, '#010912c7');
+        paint.glow(starX, y, size * 1.7, ink + (hot ? 'dc' : '8a'));
+        for (let j = 0; j < marks; j++) paint.circle(starX + (j - (marks - 1) * 0.5) * 4, y - size * 0.61, 1.3, ink);
+        paint.line(starX - size * 0.63, y, starX + size * 0.63, y, tint);
+        paint.line(starX, y - size * 0.48, starX, y + size * 0.48, tint);
+        paint.circle(starX, y, size * 0.15, '#ffffff');
+        paint.text(title, x + size * 0.65 + 1, y + 1, size, '#010712', 'display', 'center');
+        paint.text(title, x + size * 0.65, y, size, tint, 'display', 'center');
+        paint.hit(id, mark.x, mark.y, mark.w, mark.h);
+        plot.obstacles.push(mark);
+        break seek;
+      }
+    }
+  }
+}
+
+function worldName(paint: Paint, state: ChartState, view: Camera, plot: Plot, spot: Spot) {
+  const { world, x, y, globe, known } = spot;
+  const id = 'cell-' + world.id;
+  const selected = world.id === state.world.id;
+  const hot = state.hover === id || state.hover === 'system-' + world.system;
+  const home = world.id === state.map.hub;
+  if (!view.focused && !selected && !hot && !home && !known?.fights.length && !known?.axis && state.zoom < 1.6) return;
+  const small = plot.box.h < 270;
+  const size = round(clamp(view.radius * (view.focused ? 0.018 : 0.031), small ? 11 : 12, 16)) + (selected ? 2 : 0);
+  const title = known?.axis ? 'The Axis · ' + world.name : home ? world.name.toUpperCase() : world.name;
+  const tint = selected ? '#ffe4a5' : hot ? '#edffff' : known?.axis ? '#ffb6cb' : '#e2eff7';
+  const important = selected || hot || known?.fights.length;
+  const canBar =
+    view.focused && known && known.regions.length > 0 && (!small || selected || hot || known.fights.length);
+  // A name takes priority over a duplicate control meter.
+  for (const bar of canBar && important ? [true, false] : [canBar]) {
+    const width = max(bar ? size * 3.25 : 0, paint.width(title, size)) + 8;
+    const height = size * 1.35 + (bar ? 7 : 0);
+    const ring = selected ? globe * (world.ring ? 1.63 : 1.25) + 4 : globe * 1.08;
+    // Leave a line of air past the bright outer arc of the selected territory.
+    const gap = selected && view.focused && !small ? size : 3;
+    const rise = max(ring, spot.mini ? 12 : 0) + height / 2 + gap;
+    const side = globe * (world.ring ? 1.8 : 1.4) + width / 2 + 5;
+    const choices: XY[] = [
+      [0, rise],
+      [0, -rise],
+      [side, 0],
+      [-side, 0],
+    ];
+    if (important) {
+      for (const sign of [1, -1])
+        for (const direction of [-1, 1]) {
+          choices.push([side * 0.7 * direction, rise * sign], [side * direction, sign * rise * 0.52]);
+          if (selected) choices.push([side * 0.32 * direction, sign * (rise + size * 0.65)]);
+        }
+    }
+    for (const [across, down] of choices) {
+      const left = x + across - width / 2;
+      const top = y + down - height / 2;
+      const mark = { x: left, y: top, w: width, h: height };
+      if (!clear(plot, mark)) continue;
+      if (important && Math.abs(across) > 0 && Math.abs(down) > 0) {
+        const length = hypot(across, down);
+        const start = min(0.85, (ring + 1) / length);
+        const end = 1 - min((width * 0.47) / Math.abs(across), (height * 0.55) / Math.abs(down));
+        if (end > start)
+          paint.line(x + across * start, y + down * start, x + across * end, y + down * end, tint + '90');
+      }
+      const line = top + size * 0.68;
+      // A soft ink shadow isolates the letters from luminous dust lanes and
+      // from the territory outlines while preserving the unboxed sky.
+      paint.glow(x + across, line, width * 0.58, '#010713ca');
+      paint.text(title, x + across + 1, line + 1, size, '#010712', 'signal', 'center');
+      paint.text(title, x + across, line, size, tint, 'signal', 'center');
+      if (bar && known) holdingsBar(paint, known, { x: left + 4, y: top + height - 5, w: width - 8, h: 3 });
+      paint.hit(id, left, top, width, height);
+      plot.obstacles.push(mark);
+      return;
+    }
+  }
+}
+
+export function captions(paint: Paint, state: ChartState, view: Camera, plot: Plot, spots: readonly Spot[]) {
+  const primary = spots.find((spot) => spot.world.id === state.world.id);
+  if (view.focused) {
+    if (primary) worldName(paint, state, view, plot, primary);
+    systemNames(paint, state, view, plot, spots);
   } else {
-    paint.image(icon, x + w / 2, mid - 8, 13, 13, GOLD);
-    paint.text(title, x + w / 2, mid + 9, size, GOLD, 'signal', 'center', w - 4);
-  }
-  paint.hit('toggle-systems', x, y, w, h);
-}
-
-export function directory(paint: Paint, state: ChartState, groups: Map<string, Group>, layout: Arrangement) {
-  const { mode, key } = layout;
-  const { x, y, w, h } = key;
-  const entries = Array.from(groups.values());
-  if (mode === 'none') return;
-  paint.rect(x, y, w, h, kit.hard);
-  if (mode === 'side') {
-    const span = state.level === 0 ? 36 : 0;
-    const list = span ? entries.filter((entry) => entry.active) : entries;
-    const row = (h - span) / list.length;
-    for (const [index, group] of list.entries()) entry(paint, state, group, { x, y: y + index * row, w, h: row });
-    if (span) toggle(paint, state, { x, y: y + h - span, w, h: span }, false);
-    return;
-  }
-  if (mode === 'strip') {
-    const all = state.level === 0;
-    const span = all ? round(clamp(w * 0.17, 56, 114)) : 0;
-    const stars = entries.filter((item) => item.star.sector === state.sector.id);
-    const current = all && (w - span) / stars.length < 96;
-    const visible = current ? stars.filter((star) => star.active) : stars;
-    const width = (w - span) / visible.length;
-    for (const [index, group] of visible.entries()) {
-      entry(paint, state, group, { x: x + span + width * index + 1, y, w: width - 2, h });
+    // No header runs across the field. Keep the arc clear of the isolated
+    // heading and tools in its two corners while rotating the galaxy.
+    const { w, h, y } = plot.box;
+    if (y < 40 && h > 300) {
+      const left = clamp(w * 0.24, 180, 316);
+      const right = w < 595 ? 148 : w < 930 ? 205 : 290;
+      plot.obstacles.push(
+        { x: 0, y: 0, w: left, h: clamp(w * 0.072, 58, 110) },
+        { x: w - right, y: 0, w: right, h: 58 },
+      );
     }
-    if (all) toggle(paint, state, { x, y, w: span, h: h - 1 }, false);
-    return;
+    for (const fan of state.map.sectors) sectorName(paint, state, view, plot, fan);
   }
-  const across = mode === 'catalog';
-  const count = state.data.sectors.length;
-  const side = across && h < 145 ? 37 : 0;
-  const span = across && !side ? clamp(h * 0.15, 24, 42) : 0;
-  const width = across ? (w - side) / count : w;
-  const height = across ? h - span : h / count;
-  const head = min(34, height * 0.14);
-  for (const [index, sector] of state.data.sectors.entries()) {
-    const left = across ? x + width * index + 1 : x;
-    const top = across ? y : y + height * index;
-    const space = width - (across ? 2 : 0);
-    heading(paint, state, { x: left, y: top, w: space, h: head }, index);
-    const list = entries.filter((entry) => entry.star.sector === sector.id);
-    const row = (height - head) / list.length;
-    for (const [index, group] of list.entries()) {
-      entry(paint, state, group, { x: left, y: top + head + index * row, w: space, h: row });
-    }
-  }
-  if (side) toggle(paint, state, { x: x + w - side, y, w: side, h }, true);
-  else if (across) toggle(paint, state, { x, y: y + h - span, w, h: span }, true);
+  const priority = (spot: Spot) =>
+    spot.world.id === state.world.id ? 3 : state.hover === 'cell-' + spot.world.id ? 2 : spot.known?.axis ? 1 : 0;
+  for (const spot of [...spots].sort((a, b) => priority(b) - priority(a)))
+    if (!view.focused || spot !== primary) worldName(paint, state, view, plot, spot);
 }

@@ -1,3 +1,4 @@
+import { projection } from './conquestDisplay.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -7,7 +8,7 @@ import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import type { ConquestPass } from '../gpu/conquestPass.ts';
 import type { InputEvent } from '../platform/input.ts';
 import { Conquest } from './conquest.ts';
-import { layout, mast, toolbar } from './conquestBars.ts';
+import { layout } from './conquestBars.ts';
 import { supplyCard } from './conquestSupply.ts';
 import { drawFleets, fleetTarget } from './conquestFleets.ts';
 import { localFleet, warOver } from './conquestFronts.ts';
@@ -98,7 +99,7 @@ function chart() {
   return { state, navigation, keys, input, theater, war, battle, fleets };
 }
 
-function screen(state: ChartState, width = 1280, height = 720) {
+function screen(state: ChartState, width = 1280, height = 720, tools = false) {
   const { stage, brief } = layout(width, height, state.modal === 'fleets');
   const paint = new ChartPaint(atlas, data);
   paint.begin({ width, height, ratio: 1 }, stage, 0);
@@ -118,8 +119,7 @@ function screen(state: ChartState, width = 1280, height = 720) {
   };
   if (state.modal === 'fleets') drawFleets(paint, state, width, height, stage, brief);
   else {
-    mast(paint, state, width, stage.y);
-    toolbar(paint, state, stage);
+    projection(paint, { ...state, tools }, width, height);
   }
   return { paint, stage, brief, labels, planets, hits, words: labels.map(([text]) => text) };
 }
@@ -139,8 +139,8 @@ test('all four fleet rows, close, locate and the existing chart tools fit from p
     [1440, 900],
     [1920, 810],
   ] as const) {
-    const tools = screen(state, width, height);
-    for (const id of ['bridge', 'index', 'legend', 'war', 'fleets', 'council']) {
+    const tools = screen(state, width, height, true);
+    for (const id of [state.level ? 'up' : 'bridge', 'index', 'legend', 'war', 'fleets', 'council']) {
       const { x, y, w, h } = tools.hits.get(id)!;
       assert.equal(tools.paint.pick(x + w / 2, y + h / 2), id);
     }
@@ -311,6 +311,24 @@ test('the world shortcut and chart marker show only forces in orbit and prefer t
   assert.equal(icons.filter((name) => name === 'icon-ship').length, 2);
 });
 
+test('a crowded projection shifts the fleet clear of a neighbouring planet label', () => {
+  const { state } = chart();
+  const { paint } = screen(state, 640, 360);
+  const label = { x: 105, y: 97, w: 83, h: 42 };
+  const obstacles = [label];
+  const pins: number[] = [];
+  paint.image = (name, x) => {
+    if (name === 'icon-ship') pins.push(x);
+  };
+  warOver(paint, state, [{ world: state.world, known: undefined, x: 200, y: 150, globe: 16, mini: false }], 500, {
+    box: { x: 0, y: 0, w: 640, h: 360 },
+    obstacles,
+  });
+  assert.equal(pins.length, 1);
+  const second = obstacles[1]!;
+  assert.ok(second.x > label.x + label.w || second.y > label.y + label.h);
+});
+
 test('touch uses safe area coordinates, ignores a dragged order and preserves the original mission', () => {
   const { state, theater, keys } = chart();
   const map = new Conquest(data, topology, atlas, { draw() {} } as unknown as ConquestPass);
@@ -335,7 +353,8 @@ test('touch uses safe area coordinates, ignores a dragged order and preserves th
     );
     map.draw({} as GPUTexture, size, true);
   };
-  tap(screen(state, 640, 360).hits.get('fleets')!);
+  tap(screen(state, 640, 360).hits.get('tools')!);
+  tap(screen(state, 640, 360, true).hits.get('fleets')!);
   keys('l');
   const { hits } = screen(state, 640, 360);
   tap(hits.get('dir-fleet-Saturnian')!);
