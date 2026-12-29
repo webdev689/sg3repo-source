@@ -101,7 +101,7 @@ test('deck location, controls and moving glass use the live file, section, held 
     assert.ok(drawn.includes(profile.intro!.vessel.toUpperCase()));
     assert.ok(drawn.includes('SOL COURTHOLDN'));
     assert.ok(drawn.includes('GALAXY MAP'));
-    assert.ok(drawn.includes('PPAUSE') && !drawn.includes('VIEW'));
+    assert.ok(drawn.includes('VVIEWPPAUSE'));
     assert.ok(words.includes(DECK_SECTIONS[i]!.toUpperCase()));
     assert.ok(words.includes(profile.alias));
     assert.ok(words.includes('KEEL / RAUM ORBIT'));
@@ -121,6 +121,7 @@ test('deck location, controls and moving glass use the live file, section, held 
   assert.ok(paint().includes('GALAXY MAP') && !paint().includes('SOL COURT'), 'the table is marked over any planet');
   vessel.berth = 'Raum';
   shell.made(runAt('orbit', { profile: { ...profile, practice: true } }), []);
+  assert.ok(!paint().includes('VIEW'));
   assert.ok(!paint().includes('SOL COURT'));
   assert.ok(!paint().includes('GALAXY MAP'));
   shell.made(runAt('meeting', { profile }), []);
@@ -134,19 +135,20 @@ test('pause, glass and transfer use separate safe targets in the same layout as 
       const { shell, home } = walk(view);
       const screen = screenOf(view);
       const { strip, hit, ratio } = deckControls(screen, mode, view);
-      const { pause } = strip;
+      const { pause, camera } = strip;
       const court = courtCommands(view, mode.touch, mode.padMode);
       assert.ok(Math.abs(pause.x + pause.w - court.pause.x - court.pause.w) < 1);
       assert.ok(pause.w >= court.pause.w && pause.w < court.pause.w + 4 * strip.scale);
       const table = stationButton(screen, view);
       const map = { x: table.x / ratio, y: table.y / ratio, w: table.w / ratio, h: table.h / ratio };
       const [top, right, bottom, left] = view.safe;
-      for (const box of [pause, hit, map]) {
+      for (const box of [camera, pause, hit, map]) {
         assert.ok(box.x >= left && box.x + box.w <= view.width / view.ratio - right + 1);
         assert.ok(box.y >= top && box.y + box.h <= view.height / view.ratio - bottom + 1);
         assert.ok(box.h >= 44 && box.w >= 44);
       }
-      assert.ok(map.x + map.w <= pause.x || map.y + map.h <= pause.y);
+      assert.ok(map.x + map.w <= camera.x || map.y + map.h <= camera.y);
+      assert.ok(Math.abs(camera.x + camera.w - pause.x) < 0.01);
       const type = mode.touch ? 'touch' : 'mouse';
       const press = (box: Box, phase: 'down' | 'up' = 'down') =>
         pointer(phase, type, box.x + box.w / 2, box.y + box.h / 2);

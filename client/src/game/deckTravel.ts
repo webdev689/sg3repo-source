@@ -16,6 +16,8 @@ import { deckControls, vesselHud } from './vesselHud.ts';
 
 export class DeckTravel {
   private readonly platform: Platform;
+  private rightStick = false;
+  private readonly toggleView: () => void;
   private readonly deckHold: TravelHold;
   private readonly available: () => boolean;
   private readonly watch: FirstWatch | undefined;
@@ -27,6 +29,7 @@ export class DeckTravel {
   constructor(
     platform: Platform,
     hold: TravelHold,
+    toggleView: () => void,
     available: () => boolean,
     berth: () => string,
     enter: (shell: Shell) => void,
@@ -35,6 +38,7 @@ export class DeckTravel {
     this.watch = watch;
     this.platform = platform;
     this.deckHold = hold;
+    this.toggleView = toggleView;
     this.available = available;
     this.berth = berth;
     this.enter = enter;
@@ -56,11 +60,12 @@ export class DeckTravel {
 
   /** Other bridge controls must consume a pending hold, including a still-held pad button. */
   leaveDeckInput(): void {
+    this.rightStick = !!this.platform.pad?.pressed[11];
     this.deckHold.reset(this.platform.pad);
   }
 
   private deckMode(shell: Shell) {
-    return { touch: this.deckHold.layout(shell.touchMode), padMode: shell.padMode };
+    return { touch: this.deckHold.layout(shell.touchMode), padMode: shell.padMode, canView: !!commandDeck(shell.run) };
   }
 
   /** Reserve the drawn cells before the glass can mistake a direct press for a table tap. */
@@ -70,17 +75,23 @@ export class DeckTravel {
     elapsed: number,
     events: readonly InputEvent[],
     choices: readonly Choice[] = [],
+    covered = false,
   ): readonly InputEvent[] {
     const { pad, view } = this.platform;
-    if (!this.onDeck(shell) || choices.length || !(view.width > 0 && view.height > 0 && view.ratio > 0)) {
-      this.deckHold.reset(pad);
+    if (covered || !this.onDeck(shell) || choices.length || !(view.width > 0 && view.height > 0 && view.ratio > 0)) {
+      this.leaveDeckInput();
       return events;
     }
     const mode = this.deckMode(shell);
     const { strip, hit } = deckControls(screen, mode, view);
     const land = courtAccess(shell.run!, this.berth());
+    // The chart may own a whole press and release without running the ordinary controls.
+    const held = !!pad?.pressed[11];
+    let camera = !!pad?.standard && held && !this.rightStick && !shell.menuHeld;
+    this.rightStick = held;
     this.deckHold.frame(elapsed, land, (x, y) => inside(hit, x, y));
     let interrupted = !!(pad?.pressed[9] || pad?.pressed[8] || pad?.pressed[0]);
+    let touched = false;
     const rest = events.filter((event) => {
       if (land && this.deckHold.read(event, shell.locked, mode.touch)) {
         if (
@@ -91,16 +102,30 @@ export class DeckTravel {
         }
         return false;
       }
-      if (
-        event.kind === 'key' &&
-        event.down &&
-        !event.repeat &&
-        ['p', 'escape', 'e', 'm'].includes(event.key.toLowerCase())
-      )
-        interrupted = true;
+      if (event.kind === 'key') {
+        const key = event.key.toLowerCase();
+        if (mode.canView && key === 'v') {
+          if (event.down && !event.repeat) {
+            shell.touchMode = shell.padMode = false;
+            camera = true;
+          }
+          return false;
+        }
+        if (event.down && !event.repeat && ['p', 'escape', 'e', 'm'].includes(key)) interrupted = true;
+      }
+      if (event.kind === 'blur') interrupted = true;
       if (event.kind === 'pointer' && event.phase === 'down' && (!shell.locked || event.type !== 'mouse')) {
-        interrupted = true;
+        if (mode.canView && event.button === 0 && inside(strip.camera, event.x, event.y)) {
+          shell.touchMode = event.type === 'touch';
+          shell.padMode = false;
+          camera = true;
+          return false;
+        }
+        // Another thumb may start walking in this same frame. It still cancels a travel hold.
+        if (event.type === 'touch') touched = true;
+        else interrupted = true;
         if (event.button === 0 && inside(strip.pause, event.x, event.y)) {
+          interrupted = true;
           shell.touchMode = event.type === 'touch';
           shell.padMode = false;
           shell.togglePause();
@@ -109,7 +134,8 @@ export class DeckTravel {
       }
       return true;
     });
-    if (this.deckHold.finish(pad, interrupted) || this.called) this.enter(shell);
+    if (this.deckHold.finish(pad, interrupted || touched) || this.called) this.enter(shell);
+    else if (mode.canView && camera && !interrupted) this.toggleView();
     return rest;
   }
 

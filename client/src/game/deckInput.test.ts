@@ -280,6 +280,73 @@ test('deck look settings affect only the camera stick, including before boarding
   assert.equal(changed.z, baseline.z);
 });
 
+test('V, R3 and View toggle locally away from Raum without sending a crouch, fuse or glass tap', () => {
+  const { home, shell, step, buttons, transfers } = trip(VIEW, { berth: 'Nacre' });
+  function pad(...pressed: number[]) {
+    buttons(pressed);
+    step(0);
+    controls(shell, padOf(pressed));
+  }
+  assert.equal(home.commander.third, true);
+  step(0, key('V'));
+  step(0, key('v', true, true), key('v', false));
+  assert.equal(home.commander.third, false);
+  pad(11);
+  pad(11);
+  pad();
+  assert.equal(home.commander.third, true);
+  const { camera } = deckControls(REF_SCREEN, { touch: true, padMode: false }, VIEW).strip;
+  shell.touchMode = true;
+  const touch = (phase: 'down' | 'up') => pointer(phase, 'touch', camera.x + 24, camera.y + 20);
+  assert.deepEqual(home.deckInput(shell, REF_SCREEN, 0, [touch('down')]), []);
+  step(0, touch('up'));
+  assert.equal(home.commander.third, false);
+  assert.deepEqual(shell.take(), {});
+  assert.equal(transfers(), 0);
+  pad(11, 9);
+  assert.equal(shell.route, 'paused');
+  step(0, key('v'));
+  pad();
+  pad(11);
+  assert.equal(home.commander.third, false);
+});
+
+test('R3 is a deck edge even without gameplay ticks and stays consumed through a chart or transfer', () => {
+  const { home, shell, buttons, step } = trip();
+  buttons([11]);
+  step(0);
+  step(0);
+  assert.equal(home.commander.third, false);
+  buttons([]);
+  step(0);
+  buttons([11]);
+  home.deckInput(shell, REF_SCREEN, 0, [], [], true);
+  step(0);
+  assert.equal(home.commander.third, false);
+  buttons([]);
+  home.leaveDeckInput();
+  buttons([11]);
+  step(0);
+  assert.equal(home.commander.third, true);
+  buttons([]);
+  step(0, key('v'), { kind: 'blur' });
+  assert.equal(home.commander.third, true);
+});
+
+test('a second thumb can change view on the frame walking begins, while Pause still takes priority', () => {
+  const { home, shell } = trip();
+  shell.touchMode = true;
+  const { camera, pause } = deckControls(REF_SCREEN, { touch: true, padMode: false }, VIEW).strip;
+  const stick = pointer('down', 'touch', 55, 312);
+  const change = pointer('down', 'touch', camera.x + 22, camera.y + 22, 0, 2);
+  assert.deepEqual(home.deckInput(shell, REF_SCREEN, 0, [stick, change]), [stick]);
+  assert.equal(home.commander.third, false);
+  const menu = pointer('down', 'touch', pause.x + 22, pause.y + 22, 0, 3);
+  assert.deepEqual(home.deckInput(shell, REF_SCREEN, 0, [change, menu]), []);
+  assert.equal(shell.route, 'paused');
+  assert.equal(home.commander.third, false);
+});
+
 test('the mobile deck transfer stays inside the safe area with at least 44 CSS pixels of height', () => {
   const screen = { width: 768, height: 432, safe: [12, 24, 0, 0] as const };
   const tap = (x: number, y: number) => {

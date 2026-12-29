@@ -21,6 +21,7 @@ type Ink = OffscreenCanvasRenderingContext2D;
 interface Mode {
   touch: boolean;
   padMode: boolean;
+  canView?: boolean;
 }
 interface Deck {
   p: Commander;
@@ -45,7 +46,7 @@ export function deckView(screen: Screen, display?: View): View {
 export function deckControls(screen: Screen, mode: Mode, display?: View) {
   const { touch, padMode } = mode;
   const view = deckView(screen, display);
-  const strip = hubCommands(view, touch, padMode);
+  const strip = hubCommands(view, touch, padMode, undefined, mode.canView);
   const layout = courtStrip(view);
   const { left, top, w, scale } = layout;
   const tab = orbitalTabSize(touch);

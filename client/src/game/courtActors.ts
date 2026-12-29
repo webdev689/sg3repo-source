@@ -7,12 +7,15 @@ import type { V, View } from '../gpu/raumPath.ts';
 import { rig } from '../mission/crew/atlas.ts';
 import { actor } from '../mission/crew/body.ts';
 import { style, type Config } from '../mission/crew/look.ts';
-import { frameOf, pivot, wardrobe, type Uniform, type Clip, type Pose } from '../mission/crew/native.ts';
+import { frameOf, pivot, scale, wardrobe, type Uniform, type Clip, type Pose } from '../mission/crew/native.ts';
 import { canvas } from '../mission/crew/pen.ts';
 import { blocked, commanderName, type CommanderPresence } from './commanderPlates.ts';
 
 /** `account` is their account's username, null for a guest, absent for the city's own people. */
-type Presence = CommanderPresence & {
+type Presence = CommanderPresence & CommanderPose & { account?: string | null };
+export interface CommanderPose {
+  x: number;
+  z: number;
   gesture?: CourtGesture;
   gestureAge?: number;
   sprint?: boolean;
@@ -20,18 +23,22 @@ type Presence = CommanderPresence & {
   look?: Config;
   yaw?: number;
   walking?: boolean;
-  account?: string | null;
-};
+  /** Distance actually walked by the local commander, including sliding along walls. */
+  distance?: number;
+}
 /** How far apart in their stride two commanders are, seconds: three frames of the walk and a 24th of one. */
 const AHEAD = 0.2433;
 export function gestureDuration(gesture: 'salute' | 'wave') {
   const timing = rig?.timing[gesture];
   return timing ? (timing.frames * timing.ms) / 1000 : 0;
 }
-export function peerMotion(person: Presence, time: number, eye: V) {
+export function peerMotion(person: CommanderPose, time: number, eye: V) {
   const { gesture, walking, gestureAge = 0, x, z } = person;
   if (walking) {
     const clip = person.sprint ? 'sprint' : 'walk';
+    const clock = rig.timing[clip];
+    if (person.distance !== undefined && clock.travelPx)
+      time = (person.distance * clock.frames * clock.ms) / (1000 * scale * clock.travelPx);
     return { clip, frame: frameOf(rig, clip, time) } as const;
   }
   if (gesture === 'sit') return { clip: 'sit', frame: 0 } as const;
@@ -109,13 +116,24 @@ export function visibleCommanders(
 /** Draws one commander, `ahead` of the city's clock by a time of their own, seconds, so a crowd walks out of step and
  *  no one frame paints all of them. */
 function member(ahead: number) {
-  const card = actorCard();
+  const show = commanderCard();
   return (person: Presence, time: number, eye: V): VisibleFigure => {
-    const { id, x, z, yaw, look } = person;
-    const facing = courtFacing(yaw, x, z, eye);
-    const { clip, frame } = peerMotion(person, time + ahead, eye);
+    const figure = show(person.id, person, time + ahead, eye);
     const ground = person.ground ?? 0;
-    const head = (clip === 'sit' ? 1.51 : 1.85) + ground;
+    const seated = person.gesture === 'sit' && !person.walking;
+    const y = (seated ? 1.51 : 1.85) + ground;
+    return { ...figure, person: ground || seated ? { ...person, y } : person };
+  };
+}
+
+/** Local and visiting commanders share the directional rig and all its poses. */
+export function commanderCard() {
+  const card = actorCard();
+  return (id: string, person: CommanderPose, time: number, eye: V): CourtFigure => {
+    const { x, z, yaw, look } = person;
+    const facing = courtFacing(yaw, x, z, eye);
+    const { clip, frame } = peerMotion(person, time, eye);
+    const ground = person.ground ?? 0;
     // Use the same cached native pose sampler as the crew behind the vessel doors.
     const figure =
       clip === 'sit'
@@ -127,7 +145,6 @@ function member(ahead: number) {
       z,
       ...figure,
       ...(ground && { y: ground }),
-      person: ground || clip === 'sit' ? { ...person, y: head } : person,
     };
   };
 }
@@ -180,6 +197,7 @@ export class CourtActors {
     view?: View,
     aspect = 16 / 9,
     blocks: City['blocks'] = [],
+    reserveLocal = false,
   ): VisibleFigure[] {
     if (!rig || !Number.isFinite(time) || !people.length) {
       this.cache.clear();
@@ -198,6 +216,8 @@ export class CourtActors {
         })
       : people;
     const nearby = visibleCommanders(raised, selfId, eye, view, aspect, blocks);
+    // Never paint a plate for a visitor whose layer is occupied by the local body.
+    if (reserveLocal && nearby.length === COURT_LIMIT) nearby.pop();
     const active = new Set(nearby.map((person) => person.id));
     // Reuse both canvases when crossing a crowd. Empty slots are released when the roster clears.
     const displaced: string[] = [];

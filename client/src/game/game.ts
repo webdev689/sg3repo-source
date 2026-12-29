@@ -320,6 +320,7 @@ export async function runGame(
       courtArrival = false;
       missions.stop();
       leaveChart(galaxy, missions.briefing, shell.commanders);
+      if (shell.commanders.next) home.commander.reset();
       home.stop();
       deckMotion.clear();
       crewConsole.leave();
@@ -409,11 +410,10 @@ export async function runGame(
           shell.hearLock(events, true);
         } else {
           galaxy.underway = warp.active;
-          const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
+          const filtered = home.deckInput(shell, screen, elapsed, events, choices, galaxy.active || transfer >= 0);
           if (!home.active) {
             navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);
-            if (navigating) home.leaveDeckInput();
-            else {
+            if (!navigating) {
               const left = operations.step(shell, screen, galaxy.deckEvents, choices.length > 0);
               const past = crewConsole.step(shell, screen, left, choices.length > 0);
               hear(shell, missions.pads.step(shell, screen, past, choices.length > 0), platform.view, now / 1000);
@@ -421,6 +421,7 @@ export async function runGame(
             }
           } else galaxy.stop();
         }
+        if (crossing || navigating) home.leaveDeckInput();
         const deck = home.active ? null : commandDeck(shell.run);
         const hour = deck ? war?.hour : undefined;
         const votes = shell.commanders.username !== null || shell.commanders.discord;
@@ -437,7 +438,7 @@ export async function runGame(
           const free = !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
           const { p, profile } = shell.run;
-          const onDeck = deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null;
+          const onDeck = deck ? home.commander.onDeck(p, shell.facing()?.yaw) : null;
           company?.frame(onDeck, profile, !!shell.route, inMenu());
           const court = home.court(shell.profile?.alias ?? '');
           friends.frame(menu, court ?? company?.roster(shell.profile, orbit.crews()) ?? null);
@@ -503,13 +504,14 @@ export async function runGame(
         const shownShip = home.active || !joined ? undefined : profile;
         const quiet = busy || warp.active || transfer >= 0 || shell.wrist.active || shell.orbitalsOpen;
         const aboard = life.follow(shell, platform, commanders.slot, shownShip, quiet, last ?? 0);
+        const shot = home.commander.bridge(shell, life.gaps, aboard);
         const window = shell.refit.open ? platform.shipWindow : null;
         vessel.draw(window, shell.refit.shown, own ?? {}, last ?? 0, shell.prefs.steady);
         if (resized || home.showsHome || !run || stageOf(run.step).screen !== 'hub') deckMotion.clear();
         deckMotion.begin((last ?? 0) / 1000, shell.prefs.steady);
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
-          const chart = galaxy.draw(layers, stamps, shell, screen, deckForeground, profile, aboard, deckMotion);
+          const chart = galaxy.draw(layers, stamps, shell, screen, deckForeground, profile, shot.aboard, deckMotion);
           if (chart) {
             deckMotion.end();
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
@@ -546,7 +548,7 @@ export async function runGame(
             poster,
             video: filmOf(platform.film, poster),
             bridge: layers.bridge,
-            aboard,
+            ...shot,
             screen,
           });
           if (shown.deckCamera)

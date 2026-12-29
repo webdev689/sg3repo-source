@@ -1,3 +1,4 @@
+import { CommanderView } from './commanderView.ts';
 import { CourtView, stockSignal, type Arrival } from './courtView.ts';
 import type { WarLink } from '../net/warLink.ts';
 import type { FirstWatch } from './firstWatch.ts';
@@ -23,6 +24,7 @@ import type { CourtReports } from './courtReports.ts';
 import { CourtSpeech } from './homeSpeech.ts';
 
 export class HomeRoute {
+  readonly commander = new CommanderView();
   private readonly watch: FirstWatch | undefined;
   private readonly platform: Platform;
   private readonly vessel: { readonly berth: string };
@@ -107,6 +109,7 @@ export class HomeRoute {
     this.bridge = new DeckTravel(
       platform,
       new TravelHold(this.hear),
+      () => this.commander.toggle(),
       () => !this.active && !this.hidden,
       () => this.vessel.berth,
       (shell) => this.enter(shell),
@@ -441,6 +444,7 @@ export class HomeRoute {
         invertY: !!shell.prefs.invertY,
         alias: profile?.alias ?? '',
         ...(this.free && {
+          toggleView: () => this.commander.toggle(),
           pause: () => {
             openPause = true;
           },
@@ -495,6 +499,7 @@ export class HomeRoute {
     const largeCaptions = !!shell.prefs.largeCaptions;
     this.frame = {
       ...frame,
+      commander: this.commander,
       ...this.view.state(reading),
       ...(!reading &&
         !atDesk &&
