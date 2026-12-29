@@ -43,7 +43,7 @@ test('the wrist and pause snapshots distinguish charging and waiting inside on e
   assert.deepEqual(guide('strafe', 2.37, 4.1), {
     order: 'Hold at the ring',
     action: 'Fletcher overhead.',
-    hint: 'Ring live in 2.2 s.',
+    hint: 'Pass ends in 2.2 s.',
   });
   assert.equal(guide('pad', 0, 0, 'touch').action, 'Tap Use to start charging.');
   assert.equal(guide('pad', 0, 0, 'pad').action, 'Press A to start charging.');
@@ -260,6 +260,16 @@ test('one needle inside the wave rail, with no world projection, even facing awa
   assert.ok(labels.some((s) => s.includes('WAVE 03')));
   assert.ok(labels.includes('2 S'));
   assert.ok(!labels.some((s) => s.includes('PANTHERS')));
+
+  // The ring takes deliveries after the pass. It cannot extract the squad.
+  labels.length = 0;
+  run.step = 'strafe';
+  run.age = 4.1;
+  hud();
+  assert.ok(labels.includes('FLETCHER / PASS ENDS IN'));
+  assert.ok(labels.includes('2.2 S'));
+  assert.ok(labels.includes('Hold until Fletcher clears the yard'));
+  assert.equal(orders()[3], 'Pass ends in 2.2 s.');
 });
 
 test('the return arrow follows the camera on foot and the soldier on the wrist, clear of the sights', () => {

@@ -168,7 +168,7 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
 export function annunciate(open = false) {
   if (!run.note) return;
   const { who, text: display, born, end, script } = run.note;
-  const alias = fieldIdentity(profile).call || 'Four';
+  const alias = run.note.alias || fieldIdentity(profile).call || 'Four';
   const duration = end - born,
     elapsed = run.t - born;
   if (elapsed < 0 || elapsed >= duration) return;

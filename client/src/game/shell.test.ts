@@ -703,7 +703,7 @@ test('only the resolved caption speaks, once through pause and once again on a n
   const calls = () => score.filter((cmd) => cmd.kind === 'blurb');
   const first = calls()[0]!;
   assert.equal(first.line?.speaker, 'Venn');
-  assert.equal(first.line?.text, 'Kestrel, do you read? Search Four contact is lost.');
+  assert.equal(first.line?.text, 'Kestrel, do you read? I’ve lost Search Four.');
   assert.equal(first.line.text, shell.run?.note?.text);
   assert.ok(Math.abs(first.offset - 0.35) < 1e-6);
   shell.stepped(runAt('radio', { age: 1, t: 4, paused: true }), []);

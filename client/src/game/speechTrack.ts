@@ -13,6 +13,7 @@ function sameCue(one: Performed, other: Performed): boolean {
     one.who === other.who &&
     one.text === other.text &&
     one.script === other.script &&
+    one.alias === other.alias &&
     one.channel === other.channel &&
     one.command?.serial === other.command?.serial &&
     Math.abs(one.born - other.born) < 1e-6 &&

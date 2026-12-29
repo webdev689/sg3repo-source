@@ -208,7 +208,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
       road !== null
         ? 'PANTHERS / FLETCHER IN'
         : s === 'strafe'
-          ? 'FLETCHER / RING IN'
+          ? 'FLETCHER / PASS ENDS IN'
           : 'WAVE 0' + run.wave + ' / FLETCHER IN';
     strip(label, seconds + ' S', progress, {
       ticks: s === 'siege' ? [10, 21].map((at) => fieldClock('siege', at).progress) : [],
@@ -311,7 +311,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
           ? 'LB   Jump / climb     L3   Sprint     R3   Crouch / slide'
           : 'Space   Jump / climb     Shift   Sprint     C   Crouch / slide',
     );
-  else if (s === 'strafe' && near(0, ringZ) < ringRadius(s)) hint('Wait for the ring to light');
+  else if (s === 'strafe' && near(0, ringZ) < ringRadius(s)) hint('Hold until Fletcher clears the yard');
   else if (defended && t >= 7 && t < 12 && !run.note && run.aim < 0.5) hint('Amber brackets · Sidestep the burst');
   else if (run.brought && !run.note) {
     const tip = heavyHint(run, mode);

@@ -93,10 +93,8 @@ export function pauseObjective(run: Paused): readonly [string, string] {
       use + ' inside each amber ring to link the relay. Clear the Dorset riflemen from the yard.',
     ],
     siege: ['Defend the transmat', 'Dorset wave 0' + run.wave + '. Hold until Fletcher arrives. Watch the flanks.'],
-    strafe: [
-      'Return to the ring',
-      'Fletcher has the riflemen. Move back to the platform and wait for the ring to light.',
-    ],
+    strafe: ['Return to the ring', 'Hold at the ring until Fletcher clears the yard.'],
+    repair: ['Leave the yard', 'Repair the Panther and board with the crew.'],
     depart: ['Hold on', 'Kovac has the wheel. The turret is yours.'],
     chase: [
       'Hold off the Panthers',

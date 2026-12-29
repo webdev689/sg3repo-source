@@ -217,7 +217,10 @@ export function pausedOf(
     ...(stageOf(run.step).transmat === 'cut' && { transmat: yardGuide(run, played.touch, played.pad) }),
     mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
     wave: run.wave,
-    note: run.note && { who: run.note.who, text: run.note.text },
+    note: run.note && {
+      who: profile.intro && run.step !== 'operation' && run.note.who === 'Venn' ? 'Commander' : run.note.who,
+      text: run.note.text,
+    },
     primary: field ? carried(kit, run, profile.starter) : null,
     support: field ? carried(kit, run, carriedHeavy(run.ammo) ?? '') : null,
     ...(run.support && {

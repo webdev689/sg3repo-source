@@ -62,7 +62,7 @@ export function breaches(
   if (kind === 'message' && parts.length > 1) found.push(`${parts.length} sentences: a message is one`);
   if (kind === 'message' && NEVER_IN_A_MESSAGE.test(plain)) found.push('a message never says sorry, please or "!"');
   if (DASH.test(text.replace(RANGE, '$1$2'))) found.push('a dash: a pause is a full stop');
-  if (spoken && /…|\.\.\./.test(text)) found.push('an ellipsis: a pause is a full stop');
+  if (spoken && /…|\.\./.test(text)) found.push('an ellipsis: a pause is a full stop');
   const shouts = (label: string) => wordList(label).filter((word) => /\p{L}{2}/u.test(word)).length > 2;
   if (plain.split(PARTED).some((label) => shouts(label) && !/\p{Ll}/u.test(label)))
     found.push('all capitals: only a label of one or two words may be');

@@ -49,6 +49,9 @@ test('a message is one sentence that never pleads, and no line shouts, pads or t
   assert.match(refused('The gate — it moved.', 'line'), /a dash/);
   assert.equal(refused('3–18 letters or digits'), '', 'a range is no dash');
   assert.match(refused('I heard... something.', 'line'), /an ellipsis/);
+  assert.match(refused('I heard.. something.', 'line'), /a full stop/);
+  assert.match(refused('Wait.. Stop!', 'bark'), /a full stop/);
+  assert.equal(refused('I heard something. Stop.', 'line'), '');
   assert.equal(refused('*static and a very long scream over the whole radio call* Seek us.', 'line'), '');
 });
 
@@ -77,6 +80,8 @@ test('the reader finds words in sums, templates and markup, and leaves code alon
   for (const code of ['M12 4 L8 9', '#pause .row', 'mission/utility/icon', 'color:var(--ice)', '0a1b2c 112233'])
     assert.equal(looksLikeWords(code), false, code);
   assert.deepEqual(read("const a = 'Easy, {call}. You are aboard.';"), [['Easy, {call}. You are aboard.', '']]);
+  assert.deepEqual(read("const a = 'I’m {commander}.';"), [['I’m {commander}.', '']]);
+  assert.deepEqual(read("const a = 'I’m {unknown}.';"), []);
   assert.deepEqual(wordsIn('Plain words'), [{ text: 'Plain words', kind: null }]);
   assert.deepEqual(
     wordsOfRust(

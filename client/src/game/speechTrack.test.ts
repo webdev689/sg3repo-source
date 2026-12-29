@@ -82,10 +82,10 @@ test('timed effect captions never start a second utterance', () => {
   for (let frame = 0; frame < 380; frame++) read('descent', 3.35 + frame / 60);
   assert.equal(sent.length, 1);
   const hum = sent[0]!.line!;
-  assert.equal(hum.script, '*hum* You hear that? Commander, we have.. *screeching and hum*');
-  assert.equal(hum.text, '[Hum] You hear that? Commander, we have.. [Screech · Hum]');
+  assert.equal(hum.script, '*hum* You hear that? Commander, we have *screeching and hum*');
+  assert.equal(hum.text, '[Hum] You hear that? Commander, we have [Screech · Hum]');
   assert.equal(captionAt(hum.script, 'Four', hum.duration, 0.2), '[Hum]');
-  assert.equal(captionAt(hum.script, 'Four', hum.duration, 2.3), 'You hear that? Commander, we have..');
+  assert.equal(captionAt(hum.script, 'Four', hum.duration, 2.3), 'You hear that? Commander, we have');
   assert.equal(captionAt(hum.script, 'Four', hum.duration, 5), '[Screech · Hum]');
 });
 
@@ -117,7 +117,7 @@ test('the two of them speak in person aboard, each line once, with mouths that o
 test('the radio sends the pilot name with the unexpanded line for the page voice', () => {
   const { sent, read } = listen();
   read('radio', 1, { profile: { alias: 'Kestrel' } });
-  assert.equal(sent[0]?.line?.script, '{call}, do you read? Search Four contact is lost.');
+  assert.equal(sent[0]?.line?.script, '{call}, do you read? I’ve lost Search Four.');
   assert.equal(sent[0]?.line?.alias, 'Kestrel');
 });
 

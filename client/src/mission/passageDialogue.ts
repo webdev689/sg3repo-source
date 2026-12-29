@@ -9,7 +9,7 @@ type Cue = readonly [at: number, until: number, duration: number, who: string, t
 
 const passages: Partial<Record<Step, readonly Cue[]>> = {
   search: [
-    [402, 389, 3.3, 'You', 'Iles? Do you copy? Leading the recruit your way.'],
+    [402, 389, 3.3, 'You', 'Iles? Do you copy? I’m heading your way.'],
     [359, 347, 2.4, 'Venn', 'Still nothing. Stay focused.'],
     [342, 334, 1.9, 'You', 'What happened here?'],
     [331, 322, 2, 'Venn', 'Your guess is as good as mine.'],

@@ -14,6 +14,7 @@ type Line = NonNullable<MissionState['note']>;
 // the voice scheduler need the directions for the individual segments.
 export type Performed = Line & {
   readonly script?: string;
+  readonly alias?: string;
   readonly channel?: 'radio' | 'recording';
   readonly voice?: FieldVoice;
   readonly command?: { readonly serial: number; readonly distress: boolean };
@@ -56,16 +57,16 @@ const scenes: Partial<Record<Step, readonly Cue[]>> = {
   survey: [
     [1.85, 5.55, 'Iles', 'Commander, Search Four. We found a way in.'],
     [5.95, 9.65, 'Reyes', 'Iles, you seeing this?'],
-    [10, 12.7, 'Iles', 'Holy..'],
+    [10, 12.7, 'Iles', 'Holy shit!'],
     [13.05, 16.95, 'Reyes', 'What are we getting ourselves into?'],
   ],
   descent: [
     [0.55, 3.05, 'Iles', 'Back up. Back up! It’s turning on its own.'],
-    [3.3, 9.8, 'Okafor', '*hum* You hear that? Commander, we have.. *screeching and hum*'],
+    [3.3, 9.8, 'Okafor', '*hum* You hear that? Commander, we have *screeching and hum*'],
     [10.05, 12.3, 'Venn', 'Search Four, do you copy?'],
   ],
   radio: [
-    [0.65, 4.4, 'Venn', '{call}, do you read? Search Four contact is lost.'],
+    [0.65, 4.4, 'Venn', '{call}, do you read? I’ve lost Search Four.'],
     [4.75, 7.15, 'You', 'I’m breathing. God, my head.'],
     [7.48, 10.38, 'Venn', 'Are you alright? Take it easy.'],
     [10.68, 12.95, 'You', 'Yeah, I’m okay. Just reorienting.'],
@@ -88,8 +89,8 @@ const scenes: Partial<Record<Step, readonly Cue[]>> = {
   siege: [
     [0, 3.8, 'Venn', 'Transmat’s charging. Hold your ground.'],
     [10.2, 13.5, 'Venn', 'Got support incoming. Keep holding!'],
-    [15.1, 18.65, 'Venn', 'Shit.. Dorset Panthers. Hold it, kid.'],
-    [21, 22.8, 'Venn', 'There’s too many of them!'],
+    [15.1, 18.65, 'Venn', 'Shit. Dorset Panthers. Hold it, kid.'],
+    [21, 22.8, 'Venn', 'Too many of them!'],
   ],
   // The last round lands at 4.4 s.
   strafe: [
@@ -101,21 +102,21 @@ const scenes: Partial<Record<Step, readonly Cue[]>> = {
     [3.8, 8.9, 'Venn', 'Iles. Okafor. Reyes. Hale. Kovac. Adair. Moss.'],
     [10.2, 13.4, 'Venn', 'A lot of damn good Starfarers lost today.'],
     [20.4, 22, 'You', 'Reporting, Commander.'],
-    [23.6, 28.4, 'Venn', 'At ease, {call}. I’m.. I’m sorry. Welcome aboard, regardless.'],
+    [23.6, 28.4, 'Venn', 'At ease, {call}. I’m sorry. Welcome aboard.'],
     [28.8, 32.6, 'Venn', 'You are all that’s left, and the universe remains in chaos.'],
-    [33, 35.6, 'You', 'It’s what we sign up for. I am loyal to you.'],
-    [35.8, 39.1, 'Venn', 'That you’re right, kid. It’s about time I introduce myself.'],
+    [33, 35.6, 'You', 'I signed up for this. I’m with you.'],
+    [35.8, 39.1, 'Venn', 'You’re right, kid. Time I introduced myself.'],
     [39.4, 41.5, 'Venn', 'I’m {commander}.'],
   ],
   foundries: [
-    [0.8, 4, 'You', 'So that’s it. Why have you not joined the Foundries?'],
-    [5, 9, 'Venn', 'I’ve always been solo driven myself, but it’s time we make a decision.'],
+    [0.8, 4, 'You', 'Why haven’t you joined a Foundry?'],
+    [5, 9, 'Venn', 'I’ve always worked alone. It’s time we picked a side.'],
     [9.3, 12.5, 'You', 'Dorset’s a Foundry. They spent all day shooting at me.'],
     [12.9, 17, 'Venn', 'They trust no one. Crimson wants order, and the Syndicate wants credits.'],
     [17.4, 19.1, 'You', 'What about the Collective?'],
     [19.4, 23.2, 'Venn', 'They share, and you give back. There are no exceptions to the rule.'],
     [23.6, 25.4, 'You', 'Then who do we stand with?'],
-    [25.8, 29.2, 'Venn', 'Let me give this some thought..'],
+    [25.8, 29.2, 'Venn', 'Let me give this some thought.'],
   ],
   meeting: [
     [0.7, 2.3, 'You', 'Orders, Commander?'],
@@ -139,14 +140,7 @@ const commander = ({ profile }: MissionState) => (profile?.intro ? cleanAlias(pr
 function cinematic(run: MissionState): Line | null {
   for (const [start, stop, who, message] of scenes[run.step] ?? []) {
     if (run.age < start) return null;
-    if (run.age < stop)
-      return at(
-        run,
-        start,
-        stop,
-        who,
-        message.replace('{commander}', () => commander(run)),
-      );
+    if (run.age < stop) return at(run, start, stop, who, message);
   }
   return null;
 }
@@ -330,16 +324,17 @@ export class OrbitDialogue {
       // land before the radio cuts in, and stay silent on a quick pickup.
       line = at(run, 2.2, 3.8, 'Venn', 'Grab it.');
     } else if (step === 'vault' && note?.who === 'Venn') {
-      line = at(run, 1.2, 2.7, 'Venn', 'What the..');
+      line = at(run, 1.2, 2.7, 'Venn', 'What the hell?');
     } else if (approach) {
       line = approach;
     } else {
       line = this.mask && pair ? null : cinematic(run);
     }
-    if (line && isDirected(line.text)) {
-      const script = line.text;
-      const alias = fieldIdentity(run.profile).call || 'Four';
-      line = { ...line, script, text: caption(script, alias) };
+    if (line && (isDirected(line.text) || line.text.includes('{commander}'))) {
+      // The name track normally addresses the recruit. The officer introduces themself on deck.
+      const script = line.text.replaceAll('{commander}', '{call}');
+      const alias = script !== line.text ? commander(run) : fieldIdentity(run.profile).call || 'Four';
+      line = { ...line, script, alias, text: caption(script, alias) };
     }
     // The wrist cuts speech. A continuing radio line rejoins at its sample offset,
     // without repeating the screen reader announcement or playing an isolated last syllable.
