@@ -93,7 +93,8 @@ once. `QuickCall` keeps what holds it, and the rules keep the hand (`hold_beacon
 Opening the list takes the gun out of use and cuts a reload and its sound. A magazine already seated stays seated.
 Before that point the rounds stay where they were. The list, the raised beacon and the throwing hand all keep
 the gun from reloading. An empty gun can start one fresh reload when the hand is free, even with the beacon
-still in flight. The room tracks this for each soldier separately.
+still in flight. The room tracks this for each soldier separately. An ordnance weapon with nothing left clicks once
+for each press of the trigger, however long it is held (`empty_trigger`).
 
 Opening the list also interrupts an unfinished refill from the pack without taking a charge. The single-press
 shortcut in the opening takes the gun hand even if the list never appears on screen. If a vehicle has no level

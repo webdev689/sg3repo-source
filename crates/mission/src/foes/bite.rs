@@ -10,7 +10,9 @@ use crate::vehicle::condition::Condition;
 pub(super) fn blocked(run: &Run, foe: &Enemy) -> bool {
     let me = run.player;
     let height = foe.lift + 0.28;
-    run.wall_hit([foe.x, height, foe.z], [me.x - foe.x, me.motion.height - foe.lift, me.z - foe.z], 1.).is_some()
+    let from = [foe.x, height, foe.z];
+    let way = [me.x - foe.x, me.motion.height - foe.lift, me.z - foe.z];
+    run.wall_hit(from, way, 1.).is_some() || run.barrier_hit(from, way, 1.).is_some()
 }
 
 /// The panel between them, or the one the player stands on, for one that is not up on it too.
@@ -28,7 +30,7 @@ impl Run {
     /// at each soldier, or two in the story and out of a mission's horde.
     pub(super) fn bite(&mut self, foe: &mut Enemy, bug: bool) {
         let (prey, after) = (foe.prey, foe.after);
-        let car = self.rides_in().and_then(|id| self.vehicle(id)).filter(|car| car.roam.is_some() && car.intact());
+        let car = self.occupied_hull().filter(|car| car.intact());
         let face = |other: &Enemy| car.map(|car| Condition::face(car.local(other.x, other.z), car.frame));
         let side = face(foe);
         let limit = match car {

@@ -379,6 +379,7 @@ impl Run {
         }
         out.flag("tired", me.tired);
         me.motion.write(self.support.calls.rank(BOOST), out);
+        self.write_ring(out, me);
         out.close("}");
         self.write_soldier(out);
         self.wells.write(out);

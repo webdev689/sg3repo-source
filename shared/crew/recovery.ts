@@ -315,7 +315,7 @@ export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[]
   }
   const stacks = stacked(loot.map(([parcel]) => parcel));
   for (const [parcel, locked] of loot) stow(crew, parcel, locked);
-  const gone = makeRoom(crew, pending);
+  const gone = makeRoom(crew, pending, new Set(found.map(({ id }) => id)));
   const weapons = found.map(({ id, variant, tier, weapon }) => ({
     ...{ variant: variant!, tier },
     ...(weapon?.archetype && { archetype: weapon.archetype }),

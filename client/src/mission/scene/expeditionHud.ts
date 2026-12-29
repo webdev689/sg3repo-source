@@ -312,7 +312,8 @@ export function shiftHint(run: On, use: string): Prompt | undefined {
       return ['Hold the relay or move to block the breach'];
     return [cue.hint];
   }
-  if (s.contract && (s.contract.action === 3 || s.contract.loss > 0)) return [contractHint(s.contract)];
+  const working = s.exit.phase === 'locked' || s.exit.phase === 'ready';
+  if (working && s.contract && (s.contract.action === 3 || s.contract.loss > 0)) return [contractHint(s.contract)];
   if (s.charge !== null && far(run, plan.relay) < 15) {
     const guard = relayGuard(run, plan.relay, s);
     return [

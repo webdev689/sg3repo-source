@@ -116,5 +116,5 @@ fn return_growth_and_the_register_spill_stay_below_the_walkway() {
     run.player.motion.height = DECK;
     assert!(job.deck_footing(&run, 4.).0 < 3.);
     run.player.motion.height += 2.;
-    assert_eq!(job.deck_footing(&run, 4.), (4., 0.));
+    assert_eq!(job.deck_footing(&run, 4.), (4., [0.; 2]));
 }

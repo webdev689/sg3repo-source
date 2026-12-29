@@ -305,6 +305,22 @@ fn spend(rig: &mut Rig) {
 }
 
 #[test]
+fn the_crews_chosen_primary_replaces_the_ammunition_of_the_starter() {
+    let mut profile = common::file("Kestrel", Some(Gun::Dorset));
+    profile.armory = Loadout::new(Gun::Dorset, 4, 0);
+    let mut rig = Rig::new(profile, PLAIN);
+    let mut field = land(&[]);
+    let sortie = Operation::read(&orders(1), &mut field).expect("a sortie");
+    rig.run.deploy(field, sortie);
+    rig.run.muster(&Kits { me: Loadout::new(Gun::Jovian, 0, 0), ..Default::default() });
+    rig.tick(IDLE);
+    let mut crates = 1;
+    assert!(!rig.run.use_ammo_crate(&mut crates), "the starter left aboard took a crate");
+    assert_eq!(crates, 1);
+    assert_eq!(rig.run.ammo, [(Gun::Jovian, 36)]);
+}
+
+#[test]
 fn in_last_stand_the_player_goes_on_as_one_still_standing() {
     let mut rig = deployed(2);
     quiet(&mut rig, 2., IDLE);
@@ -322,6 +338,7 @@ fn in_last_stand_the_player_goes_on_as_one_still_standing() {
     assert_eq!(number(&after, "me"), 1.);
     assert!(!down(&after) && gap(me(&rig), there) < 0.5);
     assert_eq!(rig.run.gun, Some(Gun::Dorset));
+    assert_eq!(rig.run.rounds(own.expect("the previous soldier's gun")), None);
     // The one left behind is still there, with their own gun.
     let left = mates(&rig).into_iter().find(|mate| number(mate, "slot") == 0.).expect("the first soldier");
     assert!(down(&left));

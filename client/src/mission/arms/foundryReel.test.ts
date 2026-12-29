@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
+import { gunSounds } from '../../../../shared/armory.ts';
+import { SOUNDS } from '../../platform/soundSheet.ts';
 import { ART } from '../../platform/art.ts';
 import { missionFrom } from '../../rules/mission.ts';
 import { factionKeys } from '../scene/shared.ts';
 import type { Firearm, GunAtlas } from './firearmAtlas.ts';
 import { firearmPort, firing } from './firearmMotion.ts';
 import { rangeFrame, rangeReport, rangeTake } from './foundryReel.ts';
+import { rangeScale } from './foundryReelRange.ts';
 import { recoilPixels } from './kick.ts';
 
 const book = {
@@ -42,6 +45,35 @@ test('the range keeps a private magazine and seeks without advancing any simulat
   assert.deepEqual(take, before);
 });
 
+test('the lens magnifies the lane while the hand changes exposure at half aim', () => {
+  const take = rangeTake(book, 'Dorset', 0)!;
+  const aim = (at: number) => rangeFrame(take, at, false).state.aim;
+  assert.equal(aim(1), 0);
+  assert.ok(aim(1.15) > 0 && aim(1.15) < 0.5);
+  assert.ok(aim(1.2) > 0.5 && aim(1.2) < 1);
+  assert.equal(aim(1.56), 1);
+  assert.ok(aim(2.31) > 0 && aim(2.31) < 0.5);
+  assert.equal(aim(2.6), 0);
+  assert.equal(rangeScale(0, 2.25), 1);
+  assert.ok(Math.abs(rangeScale(1, 1) - Math.tan(1.23 / 2) / Math.tan(0.88 / 2)) < 1e-10);
+  assert.ok(Math.abs(rangeScale(1, 2.25) - (2.25 * Math.tan(1.23 / 2)) / Math.tan(0.73 / 2)) < 1e-10);
+});
+
+test('venting cools the core without restoring spent charge and refilling draws from the reserve', () => {
+  const claret = rangeTake(book, 'Crimson', 0)!;
+  const horizon = rangeTake(book, 'Jovian', 0)!;
+  const at = (take: typeof claret, seconds: number) => rangeFrame(take, seconds, false).state.armory!;
+  const spent = claret.shots.length;
+  assert.equal(at(claret, 2.6).heat, 1 - (36 - spent) / 36);
+  assert.equal(at(claret, 4.1).heat, 0);
+  assert.equal(at(claret, 4.1).reserve, 600 - spent);
+  assert.equal(at(horizon, 2.6).reserve, 600 - 36);
+  assert.equal(at(horizon, 4.1).reserve, 600 - 36 - spent);
+  assert.equal(at(horizon, 0.42).pressure, 0);
+  assert.ok(at(horizon, 1.1).pressure > 0 && at(horizon, 1.1).pressure < 1);
+  assert.equal(at(horizon, 4.1).pressure, 1);
+});
+
 test('three-round presses preserve the fitted burst timing and respect steady camera', () => {
   const take = rangeTake(book, 'Jovian', 1)!;
   assert.equal(take.shots.length, 6);
@@ -52,12 +84,25 @@ test('three-round presses preserve the fitted burst timing and respect steady ca
   assert.deepEqual(recoilPixels(at(true), take.shots, 0.46), { x: 0, y: 0 });
 });
 
-test('reports follow visible shots once per loop, without catch-up after stalls', () => {
+test('reports follow each visible shot and reload once per loop, without catch-up after stalls', () => {
   const take = rangeTake(book, 'Saturnian', 1)!;
   assert.equal(rangeReport(take, 0.2, 0.4), undefined);
   assert.deepEqual(rangeReport(take, 0.4, 0.42), { voice: 'fireFurrow1', at: 0.42 });
   assert.equal(rangeReport(take, 0.42, 0.44), undefined);
   assert.equal(rangeReport(take, 0.44, 1.2), undefined);
+  assert.deepEqual(rangeReport(take, 2.59, 2.6), { voice: 'reloadFurrow1', at: 2.6 });
+  assert.equal(rangeReport(take, 2.6, 2.61), undefined);
+  assert.equal(rangeReport(take, 2.59, 3), undefined);
+  for (const offset of [0, 5.5, 55, 550]) {
+    for (const pulse of take.shots) {
+      const at = offset + pulse.born;
+      assert.equal(rangeReport(take, at - 0.01, at)?.at, at);
+      assert.equal(rangeFrame(take, at, false).state.action, 'fire');
+    }
+    const reload = rangeFrame(take, offset + 2.6, false).state;
+    assert.equal(reload.action, 'reload');
+    assert.equal(reload.age, 0);
+  }
   for (const rate of [24, 30, 60, 120]) {
     const events = [];
     for (let frame = 1; frame <= 11 * rate; frame++) {
@@ -66,7 +111,7 @@ test('reports follow visible shots once per loop, without catch-up after stalls'
     }
     assert.deepEqual(
       events,
-      [0, 5.5].flatMap((cycle) => take.shots.map((shot) => cycle + shot.born)),
+      [0, 5.5].flatMap((cycle) => [...take.shots.map((shot) => cycle + shot.born), cycle + 2.6]),
     );
   }
 });
@@ -102,8 +147,12 @@ function compareShots(
         },
         view,
       );
-      const range = firing(rangeFrame(take, seconds, false).state, view);
+      const sample = rangeFrame(take, seconds, false).state;
+      const range = firing(sample, view);
       const label = [armory.weapon, armory.variant, aim, tick].join(' ');
+      assert.equal(sample.armory!.reserve, armory.reserve, label);
+      assert.ok(Math.abs(sample.armory!.heat - armory.heat) < 1e-6, label);
+      assert.ok(Math.abs(sample.armory!.pressure - armory.pressure) < 1e-6, label);
       assert.equal(field.aim, aim, label);
       assert.equal(field.rounds, range.rounds, label);
       assert.equal(field.moving, range.moving, label);
@@ -148,6 +197,13 @@ test('every staged take matches the room loadout and has time to fire, recover a
       const view = atlas[armory.weapon]!.views[armory.sight]!;
       assert.ok(view);
       compareShots(room, take, view);
+      const { fire, reload } = gunSounds(armory);
+      for (const voice of [fire, reload]) assert.ok(SOUNDS[voice]?.recording, voice);
+      assert.equal(rangeReport(take, 0.41, 0.43)?.voice, fire);
+      assert.equal(rangeReport(take, 2.59, 2.61)?.voice, reload);
+      assert.equal(rangeFrame(take, 2.6, false).state.action, 'reload');
+      assert.equal(rangeFrame(take, 2.6 + armory.commit, false).state.ammo, armory.mag);
+      if (view.zoom > 1) assert.ok(shots[0]!.distance > 4);
       assert.ok(armory.mag >= shots.length);
       assert.ok(shots.at(-1)!.born + armory.interval <= 2.6);
       const ready = rangeFrame(take, 5.4, false).state;

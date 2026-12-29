@@ -299,6 +299,9 @@ impl Run {
     }
 
     pub(crate) fn issue_primary(&mut self, starter: Gun) {
+        // A deployed kit or a Last Stand handover replaces the previous primary. Its
+        // rounds must no longer count toward what a carried ammo crate can refill.
+        self.ammo.retain(|(gun, _)| *gun == starter || gun.ordnance());
         self.firearm = Firearm::default();
         self.load(starter, self.arms(starter).mag);
     }

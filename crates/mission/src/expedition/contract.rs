@@ -165,7 +165,8 @@ impl Expedition {
         if !self.incident.copied {
             self.incident.copied = true;
             self.doors[1].open(run);
-            self.warn(run, self.roll, Beat::Roll);
+            // A contract can open the case from freight or a remote station, far from the register.
+            self.warn(run, [run.player.x, run.player.z], Beat::Roll);
         }
     }
     fn energise(&mut self, run: &mut Run, action: u8) {
@@ -349,24 +350,28 @@ impl Expedition {
         }
         self.incident.contract = contract;
     }
-    pub(super) fn contract_footing(&self, at: Point, pace: f64) -> (f64, f64) {
+    pub(super) fn contract_footing(&self, at: Point, pace: f64) -> (f64, Point) {
         let contract = self.incident.contract;
         if contract.kind == 2 {
             let pool = if contract.mask == 1 { self.roll } else { self.release };
             if distance(at, pool) < 10. {
-                return (pace * (1. - 0.39 * contract.flood), 0.);
+                return (pace * (1. - 0.39 * contract.flood), [0.; 2]);
             }
             if distance(at, self.relay) < 9. {
-                return (pace * (0.65 + 0.35 * contract.flood), 0.);
+                return (pace * (0.65 + 0.35 * contract.flood), [0.; 2]);
             }
         }
         if contract.loss > 0.
             && let Some(point) = contract.leak
         {
-            let wind = max(1. - distance(point, at) / 15., 0.) * (contract.loss / 20.);
-            return (pace * (1. - 0.22 * wind), 1.6 * wind * (point[0] - at[0]).clamp(-1., 1.));
+            // A broken pane can face any wall. Keep the same peak pull at every angle
+            // and let it fall to zero inside the last metre, including at the pane.
+            let gap = distance(point, at);
+            let wind = max(1. - gap / 15., 0.) * (contract.loss / 20.);
+            let scale = 1.6 * wind / max(1., gap);
+            return (pace * (1. - 0.22 * wind), [(point[0] - at[0]) * scale, (point[1] - at[1]) * scale]);
         }
-        (pace, 0.)
+        (pace, [0.; 2])
     }
     pub(super) fn write_contract(&self, out: &mut Writer<'_>, offer: Option<Use>, _run: &Run) {
         let contract = self.incident.contract;

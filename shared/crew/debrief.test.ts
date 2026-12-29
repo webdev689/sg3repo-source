@@ -8,7 +8,7 @@ import { marketKey } from './market.ts';
 import { marketDesk } from './marketDesk.ts';
 import { type Checkup, diagnose } from './medical.ts';
 import { type Applicant, GUNS_MOST, storeGun } from './recruitRoster.ts';
-import { countCargo } from './cargo.ts';
+import { countCargo, yieldFor } from './cargo.ts';
 import { type Sent, sortieOf } from './sortie.ts';
 import { rollFind } from './weaponFind.ts';
 import { starfarerRecord } from './starfarer.ts';
@@ -454,4 +454,32 @@ test('a full armory cannot recycle the deployed serial of a later queued flight 
   assert.equal(after.guns.find(({ id }) => id === lead.weapon)?.xp, 108);
   assert.equal(after.guns.length, GUNS_MOST);
   assert.ok(countCargo(after, 'material') >= 2);
+});
+
+test('a gun extracted in a pack still counts against the armory cap and yields materials if converted', () => {
+  const { crew, have, fly } = crewOf(1);
+  have((roster) => {
+    while (roster.guns.length < GUNS_MOST) {
+      storeGun(roster, 0, 'Trained.');
+      roster.guns.at(-1)!.xp = 1;
+    }
+  });
+  const before = crew();
+  const lead = before.soldiers[0]!;
+  const id = 'field-w0';
+  const { variant, tier, weapon } = rollFind(before, id, 4);
+  const items = [{ id, kind: 'weapon', variant, tier, weapon, count: 1, x: 0, y: 0 }] as const;
+  const cargo = [{ id: lead.id, equipped: lead.weapon, deployed: [], items }];
+  const flight = sortie('full', [sent(lead, { gun: lead.weapon })], { cargo });
+  assert.ok(sortieOf(flight));
+  assert.deepEqual(fly([flight]), { faction: 'Jovian' });
+  const after = crew();
+  assert.equal(after.guns.length, GUNS_MOST);
+  assert.deepEqual(
+    after.guns.map((gun) => gun.id),
+    before.guns.map((gun) => gun.id),
+  );
+  assert.equal(after.reports[0]!.found?.converted, true);
+  assert.deepEqual(after.reports[0]!.found?.recycled, [tier]);
+  for (const [item, count] of yieldFor(tier)) assert.equal(countCargo(after, item), count);
 });

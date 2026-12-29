@@ -48,12 +48,87 @@ fn a_field_shell_hurts_the_lattice_whoever_fired_it_and_pays_only_a_commander() 
 
 #[test]
 fn a_field_vehicle_at_speed_runs_down_the_lattice_and_one_at_a_crawl_does_not() {
-    for (side, speed) in [(Side::Ours, 9.), (Side::Theirs, 9.), (Side::Ours, 1.)] {
+    for (side, speed, cost) in [(Side::Ours, 11., 8.), (Side::Theirs, 5., 6.), (Side::Ours, 1., 0.)] {
         let mut run = breached();
         let mut car = hull(&mut run, Frame::Panther, side, AT);
         car.motion.speed = speed;
-        change(&mut run, |fight, run| fight.clear_way(run, &car, side));
-        assert_eq!(run.host[0].hp <= 0., speed > 5., "{side:?} at {speed}");
+        *run.car(car.id).unwrap() = car;
+        run.host[0].hurt = 0.16;
+        let kills = run.kills;
+        change(&mut run, |fight, run| {
+            fight.join_line(run, side, 0, AT, 0.);
+            let ally = fight.soldiers(run, side).next().unwrap().hp;
+            fight.clear_way(run, &car, side);
+            assert_eq!(fight.soldiers(run, side).next().unwrap().hp, ally);
+        });
+        assert_eq!(run.host[0].hp <= 0., cost > 0., "{side:?} at {speed}");
+        assert_eq!(car.hp - run.vehicle(car.id).unwrap().hp, cost);
+        assert_eq!(run.kills, kills, "the army owns its kills");
+    }
+}
+
+#[test]
+fn a_commandeered_tank_pays_for_each_ram_once_and_credits_its_driver() {
+    let mut run = breached();
+    let mut tank = hull(&mut run, Frame::Meerkat, Side::Ours, AT);
+    tank.motion.speed = 11.;
+    tank.plate = 0.25;
+    *run.car(tank.id).unwrap() = tank;
+    run.take_gun(tank.id);
+    let kills = run.kills;
+    let second = run.hatch(Kind::Husk, Rank::Minor, AT[0] + 0.8, AT[1], 0.);
+    let foe = &mut run.host[second];
+    (foe.hp, foe.full, foe.lift) = (100., 100., tank.y);
+    change(&mut run, |fight, run| {
+        fight.clear_way(run, &tank, Side::Ours);
+        let after = *run.vehicle(tank.id).unwrap();
+        assert_eq!(tank.hp - after.hp, 16.);
+        assert!(after.motion.speed < tank.motion.speed);
+        assert_eq!(run.kills, kills + 1);
+        let foe = &mut run.host[second];
+        (foe.x, foe.z, foe.lift, foe.hurt) = (tank.x, tank.z, tank.y, 0.);
+        let remaining = foe.hp;
+        assert!(remaining > 0. && remaining < 100.);
+        fight.clear_way(run, &after, Side::Ours);
+        assert_eq!(run.vehicle(tank.id).unwrap().hp, after.hp);
+        assert_eq!(run.host[second].hp, remaining);
+    });
+}
+
+#[test]
+fn field_armour_takes_claws_and_locked_beams_without_a_second_projectile_hit() {
+    use crate::conquest::tests::LANDING;
+    use crate::squad::Cause;
+    use crate::tick::DT;
+    for (frame, blows) in [(Frame::Panther, 1.), (Frame::Meerkat, 2.)] {
+        let mut run = breached();
+        run.host.clear();
+        let car = hull(&mut run, frame, Side::Ours, LANDING);
+        assert!(car.roam.is_none());
+        run.take_gun(car.id);
+        let pilot = run.player.hp;
+        // The field crew has already resolved conventional fire on the hull.
+        for cause in [Cause::Gunfire, Cause::Blast] {
+            run.harm(cause, car.x, car.z - 6., 50.);
+        }
+        assert_eq!(run.vehicle(car.id).unwrap().hp, car.hp);
+        for offset in [-0.9, 0., 0.9] {
+            let index = run.hatch(Kind::Husk, Rank::Minor, car.x + offset, car.z - frame.size()[2] - 0.75, 0.);
+            run.host[index].cool = 0.;
+        }
+        for _ in 0..32 {
+            run.t += DT;
+            run.pursue(DT);
+        }
+        assert_eq!(car.hp - run.vehicle(car.id).unwrap().hp, blows * 13., "{frame:?}");
+        run.host.clear();
+        run.hatch_flicker(Rank::Minor, car.x, car.z - 7.5, 0.);
+        for _ in 0..120 {
+            run.t += DT;
+            run.pursue(DT);
+        }
+        assert_eq!(car.hp - run.vehicle(car.id).unwrap().hp, blows * 13. + 25., "{frame:?}");
+        assert_eq!(run.player.hp, pilot);
     }
 }
 
