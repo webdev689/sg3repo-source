@@ -28,7 +28,7 @@ registerHooks({
 });
 const { drawVehicle } = await import('./vehicle.ts');
 const { motors } = await import('./motorPool.ts');
-const { drawFall, falling } = await import('./rounds.ts');
+const { drawFall, falling, tracer } = await import('./rounds.ts');
 
 const parked: VehicleState = {
   id: 1,
@@ -211,7 +211,7 @@ test('only the Panther gunner’s own shell is hidden, with the real muzzle pres
     const calls: string[] = [];
     const pen = {
       cam: { ...(gunner !== undefined ? { gunner } : {}), x: car.x, y: car.y + 2.68, z: car.z, yaw: 1.6, pitch: 0.19 },
-      model: () => calls.push('mesh'),
+      model: (mesh: Model) => calls.push(mesh === motors.panther.barrel ? 'barrel' : 'mesh'),
       quad: () => calls.push('shadow'),
       glow: () => calls.push('flare'),
     };
@@ -219,13 +219,48 @@ test('only the Panther gunner’s own shell is hidden, with the real muzzle pres
     return { calls, muzzle: mount.muzzle, gun: mount.gun };
   };
   const sight = shown(car.id);
-  assert.deepEqual(sight.calls, []);
+  assert.deepEqual(sight.calls, ['barrel', 'mesh', 'flare', 'flare']);
   const bystander = shown();
   assert.ok(bystander.calls.includes('mesh') && bystander.calls.includes('flare'));
   assert.deepEqual(shown(car.id + 1), bystander);
   assert.deepEqual(sight.muzzle, bystander.muzzle);
   assert.deepEqual(sight.gun, bystander.gun);
   assert.ok(sight.muzzle.every(Number.isFinite));
+});
+
+test('the chase roof gun cycles without driving gear and its local streak starts on the visible tip', () => {
+  const chase = { ...parked };
+  delete chase.roam;
+  const car = { ...chase, turret: { ...chase.turret, fired: 2 } };
+  const cam = { gunner: car.id, x: 4, y: 2.67, z: -7, yaw: 0.38, pitch: -0.29, roll: -0.15, fov: 0.64 };
+  const tips: Point[] = [];
+  const streak: [Point, Point, number][] = [];
+  const pen = {
+    cam,
+    model(mesh: Model, x: Point, y: Point, z: Point, at: Point) {
+      if (mesh === motors.panther.barrel) tips.push(move([x, y, z], [0, 2.519, -1.693], at));
+    },
+    rod: (a: Point, b: Point, r: number) => streak.push([a, b, r]),
+    glow() {},
+  } as unknown as G;
+  const show = (time: number) => {
+    const mount = drawVehicle(pen, car, time, true, () => 0);
+    assert.ok('traceFrom' in mount && mount.traceFrom);
+    assert.ok(Math.hypot(...sub(tips.at(-1)!, mount.traceFrom)) < 1e-8);
+    return { muzzle: mount.muzzle, tip: mount.traceFrom };
+  };
+  const before = show(1.98),
+    kick = show(2),
+    recovered = show(2.2);
+  assert.deepEqual(before, recovered);
+  assert.deepEqual(before.muzzle, kick.muzzle);
+  assert.notDeepEqual(before.tip, kick.tip);
+  const hit: Point = [19, 0, -120];
+  for (const age of [0, 0.02, 0.085]) tracer(pen, kick.muzzle, hit, age, 'gold', 'white', 0.05, kick.tip);
+  assert.deepEqual(streak[0]![0], kick.tip);
+  assert.deepEqual(streak[2]![0], kick.tip);
+  assert.ok(streak[2]![2] < streak[4]![2]);
+  assert.ok(Math.hypot(...sub(streak[4]![1], hit)) < 1e-8);
 });
 
 /** Capture the actual mesh instances sent to the renderer, independently of where the pilot is looking. */

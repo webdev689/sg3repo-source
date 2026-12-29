@@ -190,10 +190,17 @@ test('a takeover hides the local seat and the gunner sees no duplicate Panther o
     assert.ok(models.includes('cabin/' + chair + '/15/' + (chair === 'wheel')), models.join());
     assert.ok(!models.includes('barrel'));
   }
-  const roof = draw('roof', { gun: true });
-  assert.equal(roof.cam.gunner, 7);
-  assert.equal(roof.models.length, 0);
-  assert.ok(draw('auto', { gun: true }).models.includes('autoGun'));
+  for (const called of [true, false]) {
+    const roof = draw('roof', { gun: true, called, shot: true });
+    assert.equal(roof.cam.gunner, 7);
+    assert.deepEqual(roof.models, ['barrel', 'mesh']);
+    assert.deepEqual(roof.traces, ['#ffd27a', '#ffffff']);
+    for (const arms of ['auto', 'cannon', 'launcher'] as const) {
+      const tank = draw(arms, { gun: true, called, shot: true });
+      // The matching mantlet, tube and its procedural sleeve. No hull or second world barrel.
+      assert.deepEqual(tank.models, [arms + 'Mount', arms + 'Gun', 'mesh']);
+    }
+  }
 });
 
 test('old defaults, field LOD, wrecks and the physical rack survive a handover', () => {
