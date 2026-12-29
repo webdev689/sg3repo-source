@@ -135,12 +135,24 @@ function press(mesh: DistrictMesh, side: number, z: number) {
     const line = z + 0.39 * i;
     mesh.beam([4.18 * side, 4.31, line - 0.15], [4.18 * side, 5.1, line + 0.15], 0.16, coal, metal);
   }
-  mesh.box(5.48 * side, 2.29, z, 1.99, 0.61, 3.48, iron);
-  mesh.box(5.48 * side, 1.95, z, 1.62, 0.14, 3.15, steel, metal);
+  mesh.box(5.48 * side, 2.29, z, 1.99, 0.61, 3.48, iron, 50);
+  mesh.box(5.48 * side, 1.95, z, 1.62, 0.14, 3.15, steel, 50);
   for (let i = -3; i <= 3; i++) {
     const rail = z + i * 0.49;
     mesh.tube([4.24 * side, 1.09, rail], [6.48 * side, 1.09, rail], 0.16, iron, metal, 6);
-    if (i % 2 === 0) mesh.box(5.13 * side, 1.39, rail, 2.36, 0.28, 0.34, i ? hot : amber, glow);
+    if (i % 2 === 0) mesh.box(5.13 * side, 1.39, rail, 2.36, 0.28, 0.34, i ? hot : amber, 49);
+  }
+  // Refractory channel below the press. A rack on the aisle edge
+  // locates one photonic carbine housing under each pair of electrodes.
+  mesh.box(4.25 * side, 1.03, z, 0.38, 0.111, 4.24, hot, 49);
+  for (let i = -1; i <= 1; i++) {
+    const line = z + 1.37 * i;
+    mesh.box(side * 4.39, 1.58, line, 1.41, 0.14, 0.29, coal, 6);
+    mesh.box(side * 4.17, 1.68, line, 0.61, 0.11, 0.22, oxide, 6);
+    mesh.box(side * 4, 1.78, line, 0.26, 0.15, 0.21, steel, 6);
+    mesh.box(side * 3.84, 1.59, line, 0.39, 0.16, 0.19, steel, 6);
+    mesh.box(side * 3.625, 1.59, line, 0.07, 0.14, 0.14, hot, 41);
+    for (const dir of sides) mesh.box(4.19 * side, 1.65, line + dir * 0.16, 0.27, 0.11, 0.038, amber, 41);
   }
   mesh.lamp(3.97 * side, 1.7, z, 5, hot, 1.6);
 }
@@ -373,6 +385,13 @@ export function crimson(mesh: DistrictMesh) {
     stock(mesh, side * 6.62, 11.6);
     mesh.lamp(side * 5.6, 3.1, 11.2, 6, amber, 0.92);
     hearth(mesh, side);
+  }
+  for (const side of sides) {
+    const z = side < 0 ? 18.63 : 30.8;
+    const x = side * 8.79;
+    mesh.tube([x, 9, z], [x, 15.6, z], 0.94, iron, metal);
+    for (const y of [10, 12.8, 15.3]) mesh.tube([x, y, z], [x, y + 0.23, z], 1.06, oxide, metal);
+    mesh.tube([x, 15.5, z], [x, 15.68, z], 0.83, amber, 41);
   }
   drive(mesh);
   press(mesh, -1, 18.63);

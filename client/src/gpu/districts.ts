@@ -1,3 +1,5 @@
+import { colours, northFracture } from './courtIndustry.ts';
+import { courtAnnex, onWing, tribute } from './courtAnnex.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import { counters, marketNames } from '../../../shared/crew/market.ts';
 import { furnishCounter } from './marketStalls.ts';
@@ -26,6 +28,7 @@ export function courtBoundary(x: number, z: number) {
   const depth = Math.abs(z),
     offset = Math.abs(Math.abs(x) - 15.5);
   return (
+    onWing(x, z) ||
     onLookout(x, z) ||
     (Math.abs(x) <= 25.11 && depth <= 25.11) ||
     (depth >= 24 && depth <= 71.5 && offset <= (depth < 32 ? 2.66 : 10.5))
@@ -64,7 +67,7 @@ function street(mesh: DistrictMesh, index: number) {
     mesh.glyph(side * 3.44, 2.08, 0.274, 0.98);
     for (const z of [1.6, 5.6]) mesh.box(side * 2.92, 2, z + 0.5, 0.09, 0.118, 1.67, ivory, 11);
     for (const z of [10, 22, 34, 46]) {
-      mesh.box(side * 2.78, 0.014, z, 0.38, 0.008, 1.5, iron, 6);
+      mesh.box(side * 2.78, 0.014, z, 0.38, 0.008, 1.5, iron, 40);
       for (let i = -3; i <= 3; i++) mesh.box(side * 2.78, 0.02, z + i * 0.19, 0.32, 0.01, 0.064, metal, 6);
     }
   }
@@ -104,6 +107,7 @@ function street(mesh: DistrictMesh, index: number) {
     for (const side of [-1, 1])
       mesh.beam([4.32 * inward + side * 0.32, 0.045, z], [4.32 * inward, 0.045, z + 0.22], 0.048, light, 11);
   }
+  colours(mesh, index, trim, light);
   build(mesh);
 }
 function transit(city: City) {
@@ -160,8 +164,14 @@ function buildDistricts(city: City, vertices: Float32Array, lettering: (text: st
   }
   if (lookout) {
     const bridge = new DistrictMesh(city, 'north', lettering);
+    const distant = new DistrictMesh(city, 'north', lettering);
+    northFracture(distant);
+    install(distant, 'North / Lattice breakwater');
     northDeck(bridge);
     install(bridge, 'North lookout');
+    const wing = new DistrictMesh(city, 'north', lettering);
+    courtAnnex(wing);
+    install(wing, 'Watch Mess and east gallery');
   }
   if (city.parts.some((part) => part.id === 'High market')) {
     for (const [i, shop] of counters.entries()) {
@@ -217,8 +227,9 @@ export function districtAssets(scene: { city: City; vertices: Float32Array }, at
     if (slot >= 32) throw new Error('Sol Court lettering exceeds the atlas');
     const x = (slot % 4) * 512 + 4,
       y = 1600 + Math.floor(slot / 4) * 56 + 2;
-    const w = Math.min(504, Math.ceil(ctx.measureText(text).width) + 2);
-    ctx.fillText(text, x + w / 2, y + 26, 502);
+    const memorial = text.startsWith('REMEMBRANCE ');
+    const w = memorial ? 504 : Math.min(504, Math.ceil(ctx.measureText(text).width) + 2);
+    ctx.fillText(memorial ? (tribute[Number(text.at(-1))] ?? '') : text, x + w / 2, y + 26, 502);
     const region: Rect = [x / 2048, y / 2048, w / 2048, 52 / 2048];
     signs.set(text, region);
     scene.city.tex['lettering.' + text] = [x, y, w, 52];

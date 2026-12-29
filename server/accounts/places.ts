@@ -35,6 +35,11 @@ export async function stay(
   // Those here already are written by how long their word lasts alone, which no index holds: all else of a row that a
   // copy says each minute is as it was.
   await database.batch([
+    // Never renew a lapsed visit in place. The Court may have missed the
+    // departure, and its old notice and volunteer replies belong to that visit.
+    // A deleted commander leaves a -1 tombstone. Only a new landing can
+    // replace it, even when a delayed roster arrives after the lease expired.
+    database.prepare('DELETE FROM places WHERE copy = ?1 AND until <= ?2 AND slot IS NOT -1').bind(copy, now),
     database
       .prepare(
         `UPDATE places SET until = ?3 WHERE copy = ?2 AND until < ?4

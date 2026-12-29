@@ -24,7 +24,7 @@ export function lootColor(item: LootLabel): string {
 
 /** What has a picture: what lies on the ground, what is thrown and the Repair Tool. */
 export type ItemArt = LootLabel['kind'] | Throwable | 'repair';
-/** How many pixels wide and high a cell of the items' sheet is. */
+/** Logical cell size in the HUD. The deployed sheet can be higher resolution. */
 export const itemSide = 48;
 // First cell in derive_items.py. Each graded supply uses three consecutive frames, one a grade.
 const cells: Record<ItemArt | ItemKey, number> = {
@@ -60,7 +60,8 @@ const cells: Record<ItemArt | ItemKey, number> = {
   extended: 39,
   light: 40,
 };
-const sheetWidth = 41 * itemSide;
+export const itemColumns = 41;
+const sheetWidth = itemColumns * itemSide;
 
 /** Where an item's picture starts on the sheet, in pixels from its left. */
 export function itemCell(kind: ItemArt | ItemKey, tier: number): number {

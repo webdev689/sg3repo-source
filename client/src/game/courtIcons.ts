@@ -158,7 +158,15 @@ export function citySymbol(pen: Painter, target: number) {
   const shop = counters[target - 6];
   if (shop === 'tailor') balance(pen);
   else if (shop === 'black') locker(pen);
-  else if (target === 4) memorial(pen);
-  else if (target === 5) binoculars(pen);
-  else chart(pen);
+  else if (target === 4 || target === 12) memorial(pen);
+  else if (target === 5 || target === 10) binoculars(pen);
+  else if (target === 9) {
+    pen.bevel(2, 9, 16, 12, 3, C.ink, C.steel);
+    pen.box(4, 10, 12, 2, C.ice);
+    pen.box(4, 13, 10, 5, C.lip);
+    pen.box(17, 10, 5, 2, C.amber);
+    pen.box(20, 11, 2, 5, C.amber);
+    pen.box(17, 15, 4, 2, C.amber);
+    for (const x of [5, 9, 13]) pen.line(x, 6, x + 2, 2, C.gold);
+  } else chart(pen);
 }

@@ -187,7 +187,12 @@ export class AccountLink {
    *  they no longer know is left for the room's next join to let go of, as the game still plays as it. Throws
    *  `SignInDown` when the accounts give neither, and `NotReached` when they are not reached. */
   async social(ask?: { readonly ask: string; readonly name: string }): Promise<Answered['body'] | string> {
-    const answer = await this.send('POST', ask ? '/v1/social/ask' : '/v1/social', ask, await this.token());
+    const answer = await this.send(
+      'POST',
+      ask && ask.ask !== 'court' ? '/v1/social/ask' : '/v1/social',
+      ask,
+      await this.token(),
+    );
     if (answer.status === 200) return answer.body;
     const why = answer.body['error'];
     if (typeof why === 'string') return why;

@@ -27,14 +27,24 @@ export const destinations = [
     light: finish[id][3],
     target: shopTarget(id),
   })),
+  { title: 'Watch Mess', role: 'West gallery', light: '#fec483', target: 9 },
+  { title: 'East gallery', role: 'Harbour balcony', light: '#8ce1e3', target: 10 },
+  { title: 'Departures', role: 'Find a Company', light: '#8ce1e3', target: 11 },
+  { title: 'Memorial', role: 'Fallen and crew rolls', light: '#ffcf84', target: 12 },
 ];
 
 const columns = [
-  { title: 'MARKETS  /  SQUARE', targets: [...counters.map(shopTarget), 4] },
-  { title: 'FACTIONS  /  LOOKOUT', targets: [...districts.map((_ward, index) => index), 5] },
+  { title: 'MARKETS  /  SQUARE', targets: [...counters.map(shopTarget), 4, 11, 12] },
+  { title: 'FACTIONS  /  LOOKOUT', targets: [...districts.map((_ward, index) => index), 5, 9, 10] },
 ] as const;
 export const routeOrder = columns.flatMap(({ targets }) => targets);
-const rows = Math.max(...columns.map(({ targets }) => targets.length));
+// On short landscape screens, pair the sellers with Departures and
+// group all five public landmarks together. Preserve each target id.
+const compactColumns = [
+  { title: 'TRADE', targets: [...counters.map(shopTarget), 11] },
+  { title: 'DISTRICTS', targets: [...districts.map((_ward, index) => index)] },
+  { title: 'LANDMARKS', targets: [4, 12, 5, 9, 10] },
+];
 export interface Box {
   x: number;
   y: number;
@@ -66,27 +76,33 @@ export function courtStrip(view: View) {
 
 export function courtLayout(view: View) {
   const { w, h, top, left, scale, width, plate } = courtStrip(view);
-  const unit = Math.min(w / 636, h / 382, 2.75);
-  // Give both columns the same height. The shorter one gets larger hit targets.
-  const boxWidth = Math.min(w - 12, Math.max(536 * unit, Math.min(w - 12, 474)));
-  const row = Math.max(1, Math.min((h - 12 - 104 * unit) / rows, Math.max(44, 49 * unit)));
-  const boxHeight = 104 * unit + rows * row;
+  const compact = h < 406 && w >= 440;
+  const groups = compact ? compactColumns : columns;
+  const rows = Math.max(...groups.map(({ targets }) => targets.length));
+  const unit = compact ? Math.min(w / 550, h / 340, 1.15) : Math.min(w / (h > w ? 435 : 545), h / 440, 2.75);
+  const header = Math.max(44, (compact ? 49 : 70) * unit);
+  const footer = compact ? Math.min(26, Math.max(0, h - 12 - header - rows * 44)) : 34 * unit;
+  const boxWidth = Math.min(w - 12, Math.max((compact ? 624 : 536) * unit, 474));
+  const row = Math.max(1, Math.min((h - 12 - header - footer) / rows, Math.max(44, 49 * unit)));
+  const boxHeight = header + footer + rows * row;
   const x = left + (w - boxWidth) / 2,
     y = top + (h - boxHeight) / 2,
-    gap = 12 * unit,
-    columnWidth = (boxWidth - 3 * gap) / 2;
-  const list = columns.flatMap(({ title, targets }, col) => {
-    const height = (rows * row) / targets.length;
-    return targets.map((target, index) => ({
-      target,
-      heading: index === 0 ? title : '',
-      x: x + gap + col * (columnWidth + gap),
-      y: y + 70 * unit + index * height,
-      w: columnWidth,
-      h: height,
-    }));
-  });
-  const side = Math.min(56 * unit, 44 * scale);
+    gap = (compact ? 7 : 12) * unit,
+    columnWidth = (boxWidth - (groups.length + 1) * gap) / groups.length;
+  const list = groups
+    .flatMap(({ title, targets }, col) => {
+      const height = (rows * row) / targets.length;
+      return targets.map((target, index) => ({
+        target,
+        heading: !compact && index === 0 ? title : '',
+        x: x + gap + col * (columnWidth + gap),
+        y: y + header + index * height,
+        w: columnWidth,
+        h: height,
+      }));
+    })
+    .sort((a, b) => routeOrder.indexOf(a.target) - routeOrder.indexOf(b.target));
+  const side = Math.min(header, Math.max(44, 44 * scale));
   return {
     w,
     h,
@@ -98,6 +114,9 @@ export function courtLayout(view: View) {
     unit,
     box: { x, y, w: boxWidth, h: boxHeight },
     list,
+    groups,
+    compact,
+    footer,
     close: { x: x + boxWidth - side, y, w: side, h: side },
     row,
   };
@@ -135,16 +154,18 @@ export class CourtDirectory {
     if (choice !== undefined) this.target = choice === this.target ? -1 : choice;
     this.close();
   }
-  private move(direction: -1 | 1 | 'across') {
-    const split = columns[0].targets.length;
-    const start = this.cursor < split ? 0 : split;
-    const size = start === 0 ? split : routeOrder.length - split;
-    const row = this.cursor - start;
-    if (direction === 'across') {
-      // Land opposite the centre of the current row, including the last item on either side.
-      const fraction = (row + 0.5) / size;
-      this.cursor = (start === 0 ? split : 0) + Math.floor(fraction * (routeOrder.length - size));
-    } else this.cursor = start + ((row + direction + size) % size);
+  private move(groups: ReturnType<typeof courtLayout>['groups'], direction: 'up' | 'down' | 'left' | 'right') {
+    const target = routeOrder[this.cursor]!;
+    const col = groups.findIndex((group) => group.targets.some((t) => t === target));
+    const here = groups[col]!.targets;
+    const row = here.findIndex((t) => t === target);
+    const offset = direction === 'up' || direction === 'left' ? -1 : 1;
+    const across = direction === 'left' || direction === 'right';
+    const dest = across ? groups[(col + offset + groups.length) % groups.length]!.targets : here;
+    const index = across
+      ? Math.floor(((row + 0.5) * dest.length) / here.length)
+      : (row + offset + here.length) % here.length;
+    this.cursor = routeOrder.indexOf(dest[index]!);
   }
 
   /** The opening and closing frame belong to this control, never to a resident behind it. */
@@ -199,9 +220,10 @@ export class CourtDirectory {
           this.close();
         } else if (['tab', 'escape', 'q', 'backspace'].includes(key)) this.close();
         else if (['enter', ' ', 'e'].includes(key)) this.select();
-        else if (['arrowup', 'w'].includes(key)) this.move(-1);
-        else if (['arrowdown', 's'].includes(key)) this.move(1);
-        else if (['arrowleft', 'arrowright', 'a', 'd'].includes(key)) this.move('across');
+        else if (['arrowup', 'w'].includes(key)) this.move(layout.groups, 'up');
+        else if (['arrowdown', 's'].includes(key)) this.move(layout.groups, 'down');
+        else if (['arrowleft', 'arrowright', 'a', 'd'].includes(key))
+          this.move(layout.groups, key === 'arrowleft' || key === 'a' ? 'left' : 'right');
       } else if (event.kind === 'move' && !locked && !this.pressed) {
         const index = rowAt(event.x, event.y);
         if (index >= 0) this.cursor = index;
@@ -232,9 +254,9 @@ export class CourtDirectory {
         this.close();
       } else if (down(8) || down(1)) this.close();
       else if (down(0)) this.select();
-      else if (down(12)) this.move(-1);
-      else if (down(13)) this.move(1);
-      else if (down(14) || down(15)) this.move('across');
+      else if (down(12)) this.move(layout.groups, 'up');
+      else if (down(13)) this.move(layout.groups, 'down');
+      else if (down(14) || down(15)) this.move(layout.groups, down(14) ? 'left' : 'right');
     }
     return result;
   }

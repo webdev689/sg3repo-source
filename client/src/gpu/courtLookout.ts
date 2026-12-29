@@ -137,7 +137,8 @@ export function northDeck(mesh: DistrictMesh) {
     rail(mesh, side * edge, start, side * (sideEdge - edge), 0, 4);
     rail(mesh, side * edge, start, 0, run, 24);
     rail(mesh, side * edge, back, side * (sideEdge - edge), 0, 4);
-    rail(mesh, side * sideEdge, back, 0, depth, 5);
+    rail(mesh, side * sideEdge, back, 0, 75 - back, 1);
+    rail(mesh, side * sideEdge, 78.5, 0, railDepth - 78.5, 3);
     mesh.box(side * 5.08, 0.681, start - 0.096, 3.02, 0.716, 0.162, coal, metal);
     mesh.box(side * 5.08, 1.056, start - 0.096, 3.03, 0.051, 0.18, brass, metal);
     mesh.sign(side * 5.08, 0.69, start - 0.18, 2.63, 0.324, 'NORTH LOOKOUT', warm);

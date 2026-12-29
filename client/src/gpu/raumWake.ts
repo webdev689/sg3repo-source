@@ -27,7 +27,7 @@ function stream(cam: View, points: V[], start: number, end: number, colour: V, m
     top = high;
   }
 }
-export function wake(cam: View, craft: Pose, t: number, draw: Quad, glow: Glow) {
+export function wake(cam: View, craft: Pose, t: number, draw: Quad, glow: Glow, damage = 0) {
   const mount = (x: number, y: number, z: number) => position(craft, [x, y, z]);
   const heating = t < 21 ? 0 : fade(21, 22.65, t) * (1 - fade(25.25, 28.65, t));
   const thrust = fade(13.55, 14.25, t);
@@ -47,7 +47,11 @@ export function wake(cam: View, craft: Pose, t: number, draw: Quad, glow: Glow) 
   }
   for (const side of [-1, 1]) {
     const jet = mount(side * 6, 0, 13.81);
-    const pulse = thrust * (0.94 + 0.04 * Math.sin(23 * t + side) + 0.02 * Math.cos(37.1 * t)) * (1 - 0.41 * heating);
+    const pulse =
+      thrust *
+      (side < 0 ? 1 - damage : 1) *
+      (0.94 + 0.04 * Math.sin(23 * t + side) + 0.02 * Math.cos(37.1 * t)) *
+      (1 - 0.41 * heating);
     const radius = 2.87 + 0.72 * direct + 0.74 * ignition;
     const output = pulse * (0.52 + 0.67 * direct);
     glow(jet, radius * 2.52 + distance * 0.003, scaled([0.077, 0.31, 0.63], output));

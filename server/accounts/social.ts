@@ -6,6 +6,7 @@
 
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { INVITE_MS, decline, invite, join, lead, leave, presentCompany, remove } from './companies.ts';
+import { departures, interest, post, retract, service } from './departures.ts';
 import type { Db } from './database.ts';
 import { FRIENDS_MOST, NO_ONE, type Refusal, accountNamed, befriend, block, unblock, unfriend } from './friends.ts';
 import { bodyOf, json, refused } from './http.ts';
@@ -100,6 +101,8 @@ async function socialOf(database: Db, own: string, username: string, now: number
 
 /** What a player may ask of another, by its name in the body's `ask`. */
 const ASKS: Readonly<Record<string, (database: Db, own: string, them: string, now: number) => Promise<Refusal>>> = {
+  interest,
+  retract,
   request: befriend,
   unfriend,
   block,
@@ -113,9 +116,18 @@ const ASKS: Readonly<Record<string, (database: Db, own: string, them: string, no
 
 const NAME_FIRST = 'Name your account in Settings to add friends.';
 
-export async function social({ deps, now }: Asked, { account, username }: Session): Promise<Response> {
+export async function social({ deps, now, request }: Asked, { account, username }: Session): Promise<Response> {
   if (username === null) return json({ username: null });
-  return json(await socialOf(deps.database, account, username, now));
+  const ties = await socialOf(deps.database, account, username, now);
+  const body = !request.bodyUsed && request.body && (await bodyOf(request));
+  if (!body || body['ask'] !== 'court') return json(ties);
+  const name = body['name'];
+  const board = await departures(deps.database, account, now);
+  const inspected =
+    board && typeof name === 'string' && name.length > 0 && name.length <= 20
+      ? await service(deps.database, account, name, now)
+      : null;
+  return json({ ...ties, board, inspected });
 }
 
 /** Does what the player asks of the one named, or leaves their Company, and answers all of it as it is then. */
@@ -125,7 +137,10 @@ export async function socialAsk(asked: Asked, session: Session): Promise<Respons
   if (session.username === null) return refused(409, NAME_FIRST);
   const body = await bodyOf(asked.request);
   const ask = body?.['ask'];
-  if (ask === 'leave') await leave(database, own);
+  if (ask === 'post') {
+    const why = await post(database, own, body?.['name'], asked.now);
+    if (why) return refused(409, why);
+  } else if (ask === 'leave') await leave(database, own);
   else {
     const act = typeof ask === 'string' && Object.hasOwn(ASKS, ask) ? ASKS[ask] : undefined;
     if (!act) return refused(400, 'Say what to ask.');

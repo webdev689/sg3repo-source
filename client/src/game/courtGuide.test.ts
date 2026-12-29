@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { cityGuide, clear, CourtGuide, courtStep, wardAt, goals } from './courtGuide.ts';
+import { courtSeats, standFrom } from '../gpu/courtAnnex.ts';
+import { courtUse } from './courtUse.ts';
 import { courtBoundary, expandCourt } from '../gpu/districts.ts';
 import { courtObstructed, courtSight } from '../gpu/courtSight.ts';
 import type { City, Person } from '../gpu/raumData.ts';
@@ -92,7 +94,7 @@ test('a moved counter follows its seller, with stable slots for absent, malforme
       seller('vendor-1', []),
     ],
   });
-  for (const destination of [6, 7, 9, 10]) {
+  for (const destination of [6, 7, 13, 14]) {
     assert.equal(guide.goal(destination), undefined);
     assert.equal(guide.follow({ x: 0, z: 20, yaw: 0 }, destination), null);
   }
@@ -110,7 +112,7 @@ test('a wall inside arrival range still needs a walk around it', () => {
 
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage)
-  test('walking Sol Court from Arrivals leads to all nine stops and faces the seven live speakers', () => {
+  test('walking Sol Court from Arrivals leads to all thirteen stops and faces the seven live speakers', () => {
     const file = gunzipSync(readFileSync(join(stage, 'homecoming', 'scene.bin')));
     const length = file.readUInt32LE();
     const city = JSON.parse(file.toString('utf8', 4, length + 4)) as City;
@@ -161,7 +163,9 @@ if (stage)
         assert.equal(player.x, nextX);
         assert.equal(player.z, nextZ);
       }
-      if (index === 4 || index === 5) return;
+      if (index === 11 || index === 12)
+        assert.equal(courtUse(player, undefined, [], '', sight)?.kind, index === 11 ? 'board' : 'memorial');
+      if (index === 4 || index === 5 || index >= 9) return;
       const speaker = city.people.find(({ id }) =>
         index < 4 ? envoyIndex(id) === index : marketFor(id) === counters[index - goals.length],
       )!;
@@ -172,7 +176,7 @@ if (stage)
       assert.ok(Math.abs(Math.sin(player.yaw) - (x - player.x) / range) < 1e-6, speaker.id);
       assert.ok(Math.abs(Math.cos(player.yaw) - (player.z - z) / range) < 1e-6, speaker.id);
     }
-    for (let index = 0; index < goals.length + counters.length; index++) walk(index);
+    for (let index = 0; index < goals.length + counters.length + 4; index++) walk(index);
     // The narrow south workshop aisle, lookout rail and north gate all
     // constrain diagonal turns that look clear from grid endpoints alone.
     walk(6, { x: -9.25, z: 54.5 }, 0.084);
@@ -183,7 +187,14 @@ if (stage)
     // rows. The angle out of the south workshop also needs a local turn.
     walk(4, { x: -8.43, z: -40.28 }, 0.084);
     walk(4, { x: -10.88, z: 53.74 }, 0.084);
-    assert.equal(guide.goal(9), undefined);
+    assert.equal(guide.goal(13), undefined);
+    for (const seat of courtSeats) {
+      const { x, z } = standFrom(seat);
+      assert.ok(clear(city.blocks, seat.x, seat.z), 'seated at ' + [seat.x, seat.z]);
+      assert.ok(clear(city.blocks, x, z), 'standing at ' + [x, z]);
+      const use = courtUse({ x, z, yaw: seat.yaw + Math.PI }, undefined, [], '', sight);
+      assert.ok(use?.kind === 'seat' && use.seat === seat);
+    }
     // Approach from the delivery lane, cross between neighbouring shops,
     // then change rows through the square. No path may cut a cabinet or counter.
     for (const index of [6, 7, 8]) {
@@ -216,4 +227,25 @@ test('a forward stride glides along either diagonal facade without slipping over
     courtStep([], pier, sign * 0.05, -0.04);
     assert.deepEqual(pier, { x: sign * 2.5, z: -40.04 });
   }
+});
+
+test('Following a swept straight run reuses it, while leaving the run triggers a new clearance check', () => {
+  let checked = 0;
+  const guide = new CourtGuide((x, z) => {
+    checked++;
+    return Math.abs(x) < 6 && Math.abs(z) < 40;
+  });
+  const commander = { x: 0, z: 24, yaw: 0 };
+  const first = guide.follow(commander, 4)!;
+  const initial = checked;
+  for (let i = 0; i < 100; i++) {
+    commander.z -= 0.08;
+    const update = guide.follow(commander, 4)!;
+    assert.ok(update.distance < first.distance);
+    assert.equal(update.angle, 0);
+  }
+  assert.equal(checked, initial);
+  commander.x = 2;
+  assert.ok(guide.follow(commander, 4));
+  assert.ok(checked > initial);
 });

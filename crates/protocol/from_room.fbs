@@ -39,6 +39,10 @@ table Person {
   title: ubyte;
   busy: bool;
   glyph: ubyte;
+  // Cosmetic only. Idle, salute, wave or seated, age in hundredths of a second.
+  gesture: ubyte;
+  gesture_age: ushort;
+  sprint: bool;
 }
 
 // The vessel a Company is aboard, its leader's, as their file has it: its name (empty where others should not read

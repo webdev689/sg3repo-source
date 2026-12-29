@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { settled } from '../../../shared/rooms/hostForTests.ts';
+import { setImmediate as settled } from 'node:timers/promises';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
 import { SocialLink, tiesOf } from '../net/socialLink.ts';
 import type { MenuSaid, Paused } from '../platform/messages.ts';
@@ -168,4 +168,27 @@ test('an invitation is news once, held until the player can open the menu, and n
   await heard({ username: 'Kes' });
   friends.frame('can', null);
   assert.equal(news().length, 2, 'seen in the menu, or withdrawn before it could be shown');
+});
+
+test('Court departure notices and private replies follow the current room roster', async () => {
+  const row = { name: 'Rey', mode: 1, difficulty: 1, seats: 2, interested: false };
+  const board = { canPost: true, hardest: 1, notices: [row, { ...row, name: 'Gone' }], volunteers: [] };
+  const inspected = { name: 'Rey', faction: 'Jovian Syndicate', missions: 7, wins: 4, kills: 25, rescues: 3 };
+  const ties = tiesOf({ username: 'Kes', board, inspected });
+  const here = withTies(CITY, ties, true);
+  assert.deepEqual(here.departures?.notices, [row]);
+  assert.deepEqual(here.game[1]?.service, inspected);
+  assert.equal(withTies(CITY, { ...ties, blocked: ['Rey'] }, true).game[1]?.service, undefined);
+  assert.equal(withTies(DECK, ties, true).departures, undefined);
+  const { friends, asked, told } = desk({ username: 'Kes', board, inspected });
+  friends.opens(paused('city', CITY));
+  await settled();
+  friends.frame('open', CITY);
+  friends.take([{ kind: 'social', action: 'inspect', ask: 1, id: '@Rey' }]);
+  await settled();
+  assert.deepEqual(asked, [
+    { ask: 'court', name: '' },
+    { ask: 'court', name: 'Rey' },
+  ]);
+  assert.ok(told.some((said) => said.kind === 'roster' && said.social.game[1]?.service?.missions === 7));
 });

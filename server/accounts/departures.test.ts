@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { crewOf } from '../../shared/crew/crewForTests.ts';
+import { savedGame } from '../../shared/rooms/roomNames.ts';
+import type { Board, PublicService } from '../../shared/rooms/departures.ts';
+import { accounts } from './accountsForTests.ts';
+import { stay } from './places.ts';
+import { deleteSave } from './saves.ts';
+
+async function square() {
+  const api = accounts();
+  const database = api.deps.database;
+  const visitor = async (name: string) => {
+    const token = await api.named(name);
+    const account = (await database
+      .prepare('SELECT id FROM accounts WHERE username=?1')
+      .bind(name)
+      .first<{ id: string }>())!.id;
+    const ask = (ask: string, name = '') => api.ask('POST', '/v1/social/ask', { token, body: { ask, name } });
+    const look = async (name = '') => {
+      const result = await api.ask('POST', '/v1/social', { token, body: { ask: 'court', name } });
+      assert.equal(result.status, 200, JSON.stringify(result.body));
+      return result.body as unknown as { board: Board | null; inspected: PublicService | null; invites: string[] };
+    };
+    return { token, account, ask, look, place: { account, network: name, slot: 1 } };
+  };
+  const ada = await visitor('Ada'),
+    ben = await visitor('Ben'),
+    cat = await visitor('Cat');
+  const people = [ada.place, ben.place, cat.place];
+  const arrive = (copy = 1, group = people) =>
+    stay(
+      database,
+      copy,
+      group,
+      group.map((person) => person.account),
+      api.clock.now,
+    );
+  return { ...api, database, ada, ben, cat, people, arrive };
+}
+
+test('Only leaders in this Court can recruit. Interest leaves membership unchanged until an actual invite is accepted.', async () => {
+  const { database, ada, ben, cat, people, arrive } = await square();
+  assert.equal((await ada.ask('post', '0/1')).status, 409);
+  await arrive();
+  for (const invalid of ['0/5', '4/1', 'private', '1/2/3']) assert.equal((await ada.ask('post', invalid)).status, 409);
+  assert.equal((await ada.ask('post', '2/2')).status, 409);
+  await database
+    .prepare('INSERT INTO saves VALUES (?1,?2,?3,0)')
+    .bind(ada.account, savedGame(1), JSON.stringify({ alias: 'Mercer', haul: { bank: { credits: 1400 } } }))
+    .run();
+  assert.equal((await ada.look()).board?.hardest, 2);
+  assert.equal((await ada.ask('post', '2/2')).status, 200);
+  assert.deepEqual((await ben.look()).board?.notices, [
+    { name: 'Ada', mode: 2, difficulty: 2, seats: 3, interested: false },
+  ]);
+  assert.equal((await ben.ask('interest', 'Ada')).status, 200);
+  assert.equal((await ben.look()).board?.notices[0]?.interested, true);
+  assert.deepEqual((await ada.look()).board?.volunteers, ['Ben']);
+  assert.deepEqual((await cat.look()).board?.volunteers, []);
+  assert.deepEqual((await ben.look()).invites, []);
+  assert.equal((await ben.ask('accept', 'Ada')).status, 409);
+  await ben.ask('retract', 'Ada');
+  assert.deepEqual((await ada.look()).board?.volunteers, []);
+  await ben.ask('interest', 'Ada');
+  await ada.ask('invite', 'Ben');
+  assert.deepEqual((await ben.look()).invites, ['Ada']);
+  assert.equal((await ben.ask('accept', 'Ada')).status, 200);
+  assert.equal((await cat.look()).board?.notices[0]?.seats, 2);
+  assert.equal((await ben.ask('post', '0/0')).status, 409);
+  await ada.ask('lead', 'Ben');
+  assert.deepEqual((await cat.look()).board?.notices, []);
+  assert.equal((await ben.ask('post', '3/1')).status, 200);
+  await arrive(2, [cat.place]);
+  assert.equal((await cat.ask('interest', 'Ben')).status, 409);
+  assert.deepEqual((await cat.look()).board?.notices, []);
+  await arrive(1, people);
+  await cat.ask('interest', 'Ben');
+  await ben.ask('block', 'Cat');
+  assert.deepEqual((await ben.look()).board?.volunteers, []);
+  assert.deepEqual((await cat.look()).board?.notices, []);
+  await ben.ask('post', 'close');
+  assert.deepEqual((await ben.look()).board?.notices, []);
+});
+
+test('Changing commander, boarding, expiry and a stale seat cannot revive a notice or transfer volunteers', async () => {
+  const { ada, ben, people, arrive, clock } = await square();
+  await arrive();
+  await ada.ask('post', '1/1');
+  await ben.ask('interest', 'Ada');
+  ada.place.slot = 2;
+  await arrive();
+  assert.deepEqual((await ben.look()).board?.notices, []);
+  await ada.ask('post', '1/1');
+  await arrive(1, people.slice(1));
+  await arrive();
+  assert.deepEqual((await ben.look()).board?.notices, []);
+  await ada.ask('post', '1/1');
+  clock.now += 151_000;
+  await arrive();
+  assert.deepEqual((await ben.look()).board?.notices, []);
+  await ada.ask('post', '1/1');
+  for (let minute = 0; minute < 10; minute++) {
+    clock.now += 60_000;
+    await arrive();
+  }
+  assert.deepEqual((await ben.look()).board?.notices, []);
+  clock.now += 601_000;
+  assert.equal((await ben.look()).board, null);
+  await arrive();
+  assert.deepEqual((await ben.look()).board?.notices, []);
+});
+
+test('Inspection exposes settled command totals and the current lead kit in the exact visiting slot only', async () => {
+  const { database, ada, ben, arrive, clock } = await square();
+  const { crew } = crewOf(1, 'Mercer');
+  const save = async (slot: number) => {
+    const game = savedGame(slot);
+    await database
+      .prepare('INSERT INTO saves VALUES (?1,?2,?3,?4)')
+      .bind(ada.account, game, JSON.stringify({ alias: 'Mercer' }), clock.now)
+      .run();
+    await database
+      .prepare('INSERT INTO crews VALUES (?1,?2,?3)')
+      .bind(ada.account, game, JSON.stringify({ ...crew(), tally: { missions: 4, wins: 3, kills: 20, rescues: 1 } }))
+      .run();
+  };
+  await arrive();
+  await save(0);
+  assert.equal((await ben.look('Ada')).inspected, null);
+  await save(1);
+  const card = (await ben.look('Ada')).inspected!;
+  assert.deepEqual(Object.keys(card).sort(), ['faction', 'kills', 'kit', 'missions', 'name', 'rescues', 'wins']);
+  assert.deepEqual(
+    [card.faction, card.missions, card.wins, card.kills, card.rescues],
+    ['Jovian Syndicate', 4, 3, 20, 1],
+  );
+  assert.equal(card.kit?.weapon, 'Horizon');
+  assert.deepEqual(Object.keys(card.kit).sort(), ['rarity', 'throwable', 'utility', 'weapon']);
+  await database
+    .prepare('UPDATE crews SET body=?1 WHERE account_id=?2')
+    .bind(JSON.stringify({ ...crew(), squad: [] }), ada.account)
+    .run();
+  assert.equal((await ben.look('Ada')).inspected?.kit, undefined);
+  await ada.ask('block', 'Ben');
+  assert.equal((await ben.look('Ada')).inspected, null);
+});
+
+test('A stale roster cannot authorize a replacement commander after deletion and lease expiry', async () => {
+  const { ada, database, people, arrive, clock } = await square();
+  await arrive();
+  await ada.ask('post', '1/1');
+  await deleteSave(database, ada.account, savedGame(ada.place.slot));
+  clock.now += 151_000;
+  await stay(database, 1, people, [], clock.now);
+  assert.equal((await ada.look()).board, null);
+  assert.equal((await ada.ask('post', '1/1')).status, 409);
+  await arrive();
+  assert.deepEqual((await ada.look()).board?.notices, []);
+});
+
+test('Leaving as leader retires invitations and the notice even when the Company dissolves', async () => {
+  const { ada, ben, cat, arrive } = await square();
+  await arrive();
+  await ada.ask('post', '0/0');
+  await ada.ask('invite', 'Ben');
+  await ben.ask('accept', 'Ada');
+  await ada.ask('invite', 'Cat');
+  assert.equal((await cat.ask('interest', 'Ada')).status, 409);
+  await ada.ask('leave');
+  const state = await cat.look();
+  assert.deepEqual(state.board?.notices, []);
+  assert.deepEqual(state.invites, []);
+  assert.equal((await cat.ask('accept', 'Ada')).status, 409);
+});
+
+test('Renewing an expired invitation consumes interest and declining does not revive it', async () => {
+  const { ada, ben, arrive, clock } = await square();
+  await arrive();
+  await ada.ask('invite', 'Ben');
+  clock.now += 601_000;
+  await arrive();
+  await ada.ask('post', '0/0');
+  await ben.ask('interest', 'Ada');
+  assert.deepEqual((await ada.look()).board?.volunteers, ['Ben']);
+  await ada.ask('invite', 'Ben');
+  await ben.ask('decline', 'Ada');
+  assert.deepEqual((await ada.look()).board?.volunteers, []);
+  assert.equal((await ben.look()).board?.notices[0]?.interested, false);
+});

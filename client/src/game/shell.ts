@@ -440,6 +440,7 @@ export class Shell {
         return this.practice(choice.drill);
       case 'pointer':
         return void ([this.padMode, this.touchMode] = [false, choice.touch]);
+      case 'courtRecords':
       case 'envoy': // Each of these is heard by its own desk alone.
       case 'welcome':
       case 'chat':

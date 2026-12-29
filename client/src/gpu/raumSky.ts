@@ -361,7 +361,20 @@ fn skDusk(ray: vec3f, t: f32) -> vec3f {
   let nightSky = dark + blue * stars.rgb * .72;
   let air = mix(sunset,dark,night);
   let disc = lunarSky(ray,mix(sunset,nightSky,night),air,open * (.68 + .24 * night));
-  let skyColor = disc + aura * night;
+  var skyColor = disc + aura * night;
+  if (t>=52.5) {
+    let flow=t*(1.-u.fx.x)*(.0009+.0032*u.weather.z);
+    let curl=ray.xz/(.48+abs(ray.y));
+    let coarse=skNoise(curl*.136-flow*vec2f(.8,.6));
+    let wisps=skNoise(curl*.275-vec2f(1.4,1.05)*flow+coarse.rg*.12);
+    let cloud=smoothstep(.22,.91,.67*coarse.b+.33*wisps.r);
+    let low=1.-smoothstep(.03,.32,ray.y);
+    let ceiling=.20*u.weather.y+.68*u.weather.x;
+    let bank=mix(vec3f(.48,.56,.65),vec3f(.08,.12,.21),night);
+    skyColor=mix(skyColor,bank*(.74+.54*cloud),saturate(ceiling*(.6+.5*cloud)+low*u.weather.y*.41));
+    let fracture=pow(max(0.,dot(ray,normalize(vec3f(-.18,.16,-1.)))),12.);
+    skyColor+=u.weather.w*fracture*(.41+cloud)*vec3f(.28,.041,.081);
+  }
   if (ray.y >= .215) { return skyColor; }
   let ridge = skRidges(ray,x,skyColor,night);
   let waterDepth = (-19.5 - u.eye.y) / min(-.0001,ray.y);

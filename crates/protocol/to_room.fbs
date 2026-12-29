@@ -78,6 +78,10 @@ table Walk {
   title: ubyte;
   busy: bool;
   glyph: ubyte;
+  // Cosmetic only. Idle, salute, wave or seated, age in hundredths of a second.
+  gesture: ubyte;
+  gesture_age: ushort;
+  sprint: bool;
 }
 
 // What a commander at their Company's transmat pads would have, a few times a second and as it changes: JSON, `Say` in

@@ -9,7 +9,8 @@ code:
   - client/src/page/welcome.ts
   - client/src/game/vesselHud.ts
   - client/src/gpu/marketStalls.ts
-  - client/src/gpu/raumDraw.ts#courtLights
+  - client/src/gpu/raumDraw.ts
+  - client/src/gpu/courtLamps.ts#courtLights
   - shared/crew/marketDesk.ts
   - shared/crew/marketStock.ts
   - client/src/gpu/marketFixtures.ts
@@ -63,9 +64,12 @@ guide searches in quarter-metre steps nearby to join it. The same shoulder must 
 The walking HUD in `game/courtHud.ts` shares the combat nameplate, Signal letters, slim compass,
 orbital tab and action strip. The location takes the place of the soldier. The upper right tab returns
 to the vessel. The lower right strip opens the directory and pause menu. Reuse the shop signs and ID
-card insignia. The directory lists three sellers, four faction halls, the central square and
-the north lookout. `game/courtGuide.ts` reads the sellers after their shops are in place. A single pin
-points to the next clear turn. The distance follows the walk around obstructions. At a desk the pin
+card insignia. The directory lists three sellers, four faction halls, the square, the north lookout,
+the Watch Mess, East Gallery, departures board and memorial. `game/courtGuide.ts` reads the sellers after their
+shops are in place. On a short landscape screen, the directory groups destinations into three columns.
+The arrow keys and D-pad move between the visible columns. A single pin points to the next clear turn.
+The guide reuses each unobstructed straight stretch and checks the route again at a corner or after a detour.
+The distance follows the walk around obstructions. At a desk the pin
 helps the player face the speaker, then gives way to the regular interaction prompt. Range, aim and
 line of sight still determine who can answer.
 
@@ -112,6 +116,41 @@ Keep the memorial in sight from Arrivals. High Market's two rows face each other
 | West, north shop | Ada Pell, Black Market | Daily weapons and attachments, occasional weapon skins |
 | West, south shop | Jun Heron, Market | Utilities, throwables, a daily outfit and a banner glyph |
 | East, south shop | Noa Rae, Pawn | Upgrade materials, trades and salvage sales |
+
+## A visit during the war
+
+The Court remains optional. The Company can assemble here but still chooses its deployment from the vessel.
+Select Departures in the directory and face the board in the south garden, or open Social. A solo player or
+a leader with open seats can publish a mode and unlocked difficulty for ten minutes. Volunteering asks for an
+invitation. The Company still chooses whom to invite. Aim at a nearby commander to inspect the public service
+record and selected field kit. See [[Friends and Companies]] and [[The Shared City]].
+
+Walk to the central plinth. The three bronze strips show names from this commander's memorial when available.
+Interact to read the full memorial and recovered crew rolls and replay recovered recordings. Only exact matches
+to an authored recording can play. The gallery is read only, scoped to the active commander and storage service.
+Closing the reader, leaving the page or losing the selected recording stops playback. Records stay private.
+Tab changes collection, arrows turn pages, E pays respects or controls playback and Escape
+leaves. The controls also accept a gamepad and touch. When the crew has at least five wins or three rescues,
+guards can recognize the commander during their salute.
+
+On the street G salutes and H waves. Use the D-pad or the two touch controls on other devices. Walk up to an
+empty bench and face it to sit. Move or interact to stand. Four places are on the promenades and eight on the
+two elevated wings off the north lookout. The west ramp leads to the sheltered Watch Mess, the east ramp to
+the open gallery. Ground, camera, seating, peer presentation, walking directions and sight checks use the same
+2.45 m rise. Keep the crossing between the lookout and the wings clear.
+
+A daylight cycle lasts 24 minutes. The shared clock interpolates weather every four minutes. During rain,
+watch the lamp highlights, runoff and surface ripples in the open and compare the pavement under a roof.
+Reflections approximate sky and lamp light. The scenery uses a static overhead depth map for shelter.
+Reduced motion suppresses the moving rain and extra flights.
+
+The public address and district signals use the existing war service. A missing or stale report leaves the
+Court in ordinary operation. The latest report for each location takes precedence. A live alert postpones
+celebrations. News from the last twelve hours and open front pressure influence local banners,
+lights and workers. A Lattice takeover brings evacuees. Fleet damage, contested fronts and displaced people
+can bring casualties. An active Axis event lights the shoreline and calls up the watch. A recent rescue or
+repulse can prompt a flypast. These are local interpretations of campaign data. They award no influence or
+casualties and do not create participants in the room.
 
 ## From the square to each faction
 
@@ -194,7 +233,9 @@ existing district arrival title, walk controls and hold to board. There is no se
 | Benches | Three garden visitors, two workers on the promenades and one in the Terraces | Sit down, check a wrist display, watch the crowd, stand and stretch or walk |
 
 The six on the benches rest on the original garden benches, promenade seats and orchard rim.
-The 65 actors exclude players and their party. The original 24 civilians keep their identities and work
+The 65 permanent actors exclude players and their party. Additional workers, shift relief, meal breaks,
+evacuees and casualty teams are scheduled in `game/courtWatches.ts`. Ordinary passersby remain anonymous. The
+original 24 civilians keep their identities and work
 clothes. `gpu/courtSquare.ts` reuses the civilian wardrobe for additional jobs. `gpu/courtDetail.ts` selects
 the original envoy's faction index within each uniform set in the city actor atlas. Keep one sentry at each
 gate and a second permanent post by the envoy. Each faction controls its own rounds and shift dialogue.
@@ -245,6 +286,11 @@ the grade breakdown when a slot combines several stacks. Keep unknown slots free
 
 ## Stock and authority
 
+Counter displays crop the daily gear, materials, banner and uniform from the existing game art. After a
+confirmed order, watch the clerk prepare the goods when the panel closes. Cancelled and denied orders
+do not trigger a handoff. The press uses the same receipt when processing salvage.
+
+
 Approach a seller and interact to enter the same conversation view, with the same inspection controls, used at the
 faction desks. The camera stays at the counter. Tap a product to select it. Select it again or use Inspect to inspect
 it. Buying opens a separate confirmation showing what it brings, its cost and what is left. Leaving the desk returns
@@ -260,7 +306,8 @@ a crew. Purchased guns retain their serials and progress.
 
 The Black Market offers two weapons from the pledged foundry, one copy of each per crew. Inspect shows
 the same archetype, rarity and traits the buyer receives. Four graded attachments rotate daily, even
-without a pledge. Every third day one single-use weapon skin joins the rack.
+without a pledge. A fifth spare is sold at 20% off, one per crew per UTC day. Every third day one single-use
+weapon skin joins the rack. Every other skin shipment is 20% off with its own one-per-crew limit.
 
 The Market sells permanent crew supplies. Utilities include two Medpatch grades and the Medpatch case.
 Throwables include the Frag pouch and sling, and the Inferno and the Vortex in three grades. The Cosmetics tab
@@ -298,6 +345,10 @@ crew, from this browser for a commander who plays alone and from the accounts on
 their time with it, by which the page tells the day of the stock and the applicants, and who is back on duty, however
 far off the device's own clock is. A desk does one order at a time. What came of it, or why it was refused, is read in
 whatever the player has open by then. That stays open, and the desk behind it is drawn anew once it closes.
+
+If an order is still processing, press Back once to leave after the reply. A second press leaves immediately.
+Leaving does not cancel a submitted order. The next stock refresh uses the account clock even when the
+crew itself has not changed.
 
 ## Recruit at a faction counter
 

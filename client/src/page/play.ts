@@ -1,3 +1,4 @@
+import { courtArchive } from './courtArchive.ts';
 // The page's side of a game's thread, as its page starts it: the canvas handed over, keys, mouse, pad, sound, the
 // pointer's lock and the title film sent to it, and what it says done on the page.
 import type { DesktopBridge } from '../platform/desktop.ts';
@@ -39,6 +40,7 @@ export function play(
 ): PageHost {
   const lock = new PointerLock(canvas, document, window);
   let evidenceLost = false;
+  let unwatchCourt: (() => void) | undefined;
   const film = new Film(document, (said, transfer) => host.post({ kind: 'film', film: said }, transfer));
   const pads = new PadReader();
   const envoy = envoyScreen(
@@ -71,13 +73,37 @@ export function play(
     lock,
     commanderKept: (slot) => commanderStorage(() => localStorage, slot)(),
     stopChat: () => chat.stop(),
-    stopWatch: () => watch.close(),
+    stopWatch: () => {
+      watch.close();
+      unwatchCourt?.();
+      unwatchCourt = undefined;
+    },
     menus: {
       heard: (said) => {
         if (said.kind === 'chatState' || said.kind === 'chatAnswer') return chat.heard(said);
         if (said.kind === 'readWatch') {
           const { commander, localCrew, slot } = said;
           return watch.read(said, commander ? menus.crewBook({ alias: commander, localCrew }, slot) : null);
+        }
+        if (said.kind === 'courtRecords') {
+          unwatchCourt?.();
+          unwatchCourt = undefined;
+          if (!said.alias) return;
+          const book = menus.crewBook(said);
+          const storage = menus.commanderShelf();
+          const refresh = () =>
+            host.post({
+              kind: 'choice',
+              choice: {
+                kind: 'courtRecords',
+                visit: said.visit,
+                alias: said.alias,
+                archive: courtArchive(said, book, storage),
+              },
+            });
+          unwatchCourt = book.watch(refresh);
+          refresh();
+          return;
         }
         if (said.kind === 'enlist') {
           const result = syncCrew(

@@ -1,5 +1,5 @@
 import { archetypeName, weaponStats } from '../../../shared/armory.ts';
-import { addCargo, itemInfo } from '../../../shared/crew/cargo.ts';
+import { addCargo, itemInfo, STACK_MOST } from '../../../shared/crew/cargo.ts';
 import { newRoster } from '../../../shared/crew/recruitRoster.ts';
 import { gunRecord } from '../../../shared/crew/marketWeapon.ts';
 import { lootIcon, lootTier } from '../platform/loot.ts';
@@ -264,6 +264,26 @@ test('the Black Market previews the exact archetype, traits, available sights an
   assert.match(finish, /One-use finish.*0 → 1 in vessel storage.*50 Shards left/);
 });
 
+test('Pawn blocks both purchase and trade when the output is full, even in locked storage', () => {
+  const crew = newRoster('Rook');
+  addCargo(crew, 'material', 0, 5);
+  addCargo(crew, 'highGrade', 0, STACK_MOST, true);
+  const board = marketDesk(
+    () => ({ getItem: () => JSON.stringify(crew), setItem: () => assert.fail('read only') }),
+    'Rook',
+    'tailor',
+    0,
+  );
+  for (const [i, offer] of board.items.entries()) {
+    const panel = shelves(visit('tailor'), board, i);
+    if (offer.item.id === 'highGrade') {
+      assert.match(panel, /Storage limit reached/);
+      assert.doesNotMatch(panel, /id="mkBuy"/);
+      assert.equal(orderSummary('tailor', offer, board), '');
+    } else assert.doesNotMatch(panel, /Storage limit reached/);
+  }
+});
+
 test('Pawn shows precise costs, daily limits, empty salvage and the complete sale', () => {
   const data = visit('tailor');
   const board = browse('tailor', 0);
@@ -364,4 +384,22 @@ test('Pawn groups large quantities and identifies the unlocked stock that will b
   assert.match(shelf, /aria-describedby="mkOffer"/);
   assert.match(shelf, /every unlocked unit/);
   assert.match(bought(sale.item), /Sold 65,535 × Wiring spool for 327,675 Credits/);
+});
+
+test('the fitting mirror compares the same commander in the worn and offered uniform', () => {
+  const menu = visit('convenience');
+  const stock = browse('convenience', 0);
+  const index = stock.items.findIndex(({ item }) => item.kind === 'outfit');
+  const offer = stock.items[index]!;
+  assert.ok(offer.item.kind === 'outfit');
+  const wearing = { ...menu, market: { id: 'convenience' as const, worn: 4 } };
+  const mirror = shelves(wearing, stock, index).split('class="mkCompare"')[1]!;
+  assert.ok(mirror);
+  assert.deepEqual(
+    [...mirror.matchAll(/data-fitting="(\d+)"/g)].map((match) => Number(match[1])),
+    [4, offer.item.id],
+  );
+  assert.match(mirror, /Wearing/);
+  assert.match(mirror, /Try on/);
+  assert.doesNotMatch(inspector(offer, undefined, null, offer.item.id), /mkCompare/);
 });

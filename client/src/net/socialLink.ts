@@ -2,12 +2,14 @@
 // they block. Read again each half minute the page is shown, which also tells friends the player is playing, and after
 // everything the player asks of another.
 
+import { modes, type Board, type PublicService } from '../../../shared/rooms/departures.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { AccountLink } from './accounts.ts';
 
 /** How often the game asks after the player's friends, milliseconds: the accounts take one unheard for three of these
  *  as not playing (`PLAYING_MS`, `server/accounts/social.ts`). */
 export const READ_MS = 30_000;
+const BOARD_MS = 8000;
 
 /** A friend, or one of the player's Company: whether they play now, and whether their city has a place left. */
 export interface Friend {
@@ -18,6 +20,8 @@ export interface Friend {
 
 /** All of it, every player by the username of their account. */
 export interface Ties {
+  readonly board?: Board | null;
+  readonly inspected?: PublicService | null;
   /** The player's own, null for a guest, who has none of the rest. */
   readonly username: string | null;
   readonly friends: readonly Friend[];
@@ -41,11 +45,60 @@ const friendOf = (raw: unknown): Friend | null => {
   return { name, online: online === true, city: city === 'open' || city === 'full' ? city : null };
 };
 
+function readBoard(value: unknown): Board | null {
+  if (!value || typeof value !== 'object') return null;
+  const { canPost, notices, volunteers, hardest } = value as Board;
+  if (!Array.isArray(notices) || !Array.isArray(volunteers) || typeof canPost !== 'boolean') return null;
+  return {
+    canPost,
+    hardest: Number.isInteger(hardest) && hardest >= 1 && hardest <= 4 ? hardest : 1,
+    notices: notices
+      .slice(0, 16)
+      .filter(
+        (row: Board['notices'][number]) =>
+          row &&
+          named(row.name) &&
+          Number.isInteger(row.mode) &&
+          modes[row.mode] &&
+          Number.isInteger(row.difficulty) &&
+          row.difficulty >= 0 &&
+          row.difficulty < 5 &&
+          Number.isInteger(row.seats) &&
+          row.seats >= 1 &&
+          row.seats <= 3 &&
+          typeof row.interested === 'boolean',
+      ),
+    volunteers: listOf(volunteers, named).slice(0, 15),
+  };
+}
+function readService(value: unknown): PublicService | null {
+  if (!value || typeof value !== 'object') return null;
+  const { name, faction, missions, wins, kills, rescues, kit } = value as PublicService;
+  if (
+    !named(name) ||
+    !named(faction) ||
+    ![missions, wins, kills, rescues].every((n) => Number.isSafeInteger(n) && n >= 0)
+  )
+    return null;
+  if (kit && (!named(kit.weapon) || typeof kit.rarity !== 'string' || !named(kit.utility) || !named(kit.throwable)))
+    return null;
+  return {
+    name,
+    faction,
+    missions,
+    wins,
+    kills,
+    rescues,
+    ...(kit && { kit: { weapon: kit.weapon, rarity: kit.rarity, utility: kit.utility, throwable: kit.throwable } }),
+  };
+}
+
 /** The accounts' answer, with nothing of another shape in it. */
 export function tiesOf(body: Readonly<Record<string, unknown>>): Ties {
   const company = body['company'] as { leader?: unknown; members?: unknown } | null | undefined;
   return {
     username: named(body['username']),
+    ...('board' in body && { board: readBoard(body['board']), inspected: readService(body['inspected']) }),
     friends: listOf(body['friends'], friendOf),
     asking: listOf(body['asking'], named),
     asked: listOf(body['asked'], named),
@@ -63,6 +116,54 @@ export class SocialLink {
   private readonly clock: Clock;
   private hidden = false;
   private reading = false;
+  private watching = false;
+  private selected = '';
+  private refreshAt = 0;
+  private boardSeen = -Infinity;
+  private visit = 0;
+  private watchingAs: number | undefined;
+  private selectedAt = 0;
+  private updating = 0;
+
+  // A mutation returns the ordinary social roster before the Court refresh.
+  // Keep listening across that gap if the player resumes immediately.
+  get recruiting() {
+    const ties = this.ties;
+    return (
+      !!ties?.board?.notices.some((row) => row.name === ties.username) ||
+      (this.updating > 0 && this.watching && this.watchingAs === this.accounts.revision)
+    );
+  }
+
+  private clearSelection() {
+    this.selected = '';
+    this.selectedAt++;
+    if (this.last?.inspected) this.last = { ...this.last, inspected: null };
+  }
+
+  /** Only while browsing a city menu or recruiting in this Court. */
+  watchCourt(open: boolean, browsing = true) {
+    const now = this.clock.now();
+    if (this.watchingAs !== this.accounts.revision) {
+      this.watchingAs = this.accounts.revision;
+      this.visit++;
+      this.watching = false;
+      this.clearSelection();
+    }
+    if (this.last?.board && (!open || now - this.boardSeen >= 2 * BOARD_MS))
+      this.last = { ...this.last, board: null, inspected: null };
+    if ((!browsing || !open) && this.selected) this.clearSelection();
+    if (!open) {
+      if (this.watching) this.visit++;
+      this.watching = false;
+      return;
+    }
+    if (this.watching && now < this.refreshAt) return;
+    this.watching = true;
+    this.refreshAt = now + BOARD_MS;
+    if (!this.hidden && this.ties?.username !== null) this.read();
+  }
+
   /** The newest ask made, and the newest answered: an older answer that comes after is no news. */
   private made = 0;
   private heard = 0;
@@ -96,12 +197,52 @@ export class SocialLink {
   /** Does `ask` of the player named `name`: null once done, else the accounts' refusal, in words. Throws as
    *  `AccountLink.social` does. */
   async ask(ask?: string, name = ''): Promise<string | null> {
+    const keep = this.watching && ask !== undefined && ask !== 'inspect' && (ask === 'post' || this.recruiting);
+    if (keep) this.updating++;
+    try {
+      return await this.send(ask, name);
+    } finally {
+      if (keep) this.updating--;
+    }
+  }
+
+  private async send(ask: string | undefined, name: string): Promise<string | null> {
+    if (ask === 'inspect') {
+      this.clearSelection();
+      if (!name) return null;
+      if (!this.watching) return 'Open Social in Sol Court first.';
+      this.selected = name;
+      ask = undefined;
+    }
     const mine = ++this.made;
     const { revision } = this.accounts;
-    const answer = await this.accounts.social(ask === undefined ? undefined : { ask, name });
+    const visit = this.visit;
+    const selectedAt = this.selectedAt;
+    const request =
+      ask !== undefined
+        ? { ask, name }
+        : this.watching && this.watchingAs === revision
+          ? { ask: 'court', name: this.selected }
+          : undefined;
+    const answer = await this.accounts.social(request);
     if (revision !== this.accounts.revision) return 'Account changed. Try again.';
     if (typeof answer === 'string') return answer;
-    if (mine > this.heard) [this.heard, this.last, this.revision] = [mine, tiesOf(answer), revision];
+    if (mine > this.heard) {
+      [this.heard, this.last, this.revision] = [mine, tiesOf(answer), revision];
+      if (this.last.board) {
+        if (visit === this.visit && this.watching && this.last.username) this.boardSeen = this.clock.now();
+        else this.last = { ...this.last, board: null, inspected: null };
+      }
+      if (
+        this.last.inspected &&
+        (!this.last.board ||
+          selectedAt !== this.selectedAt ||
+          this.selected !== this.last.inspected.name ||
+          this.last.blocked.includes(this.selected))
+      )
+        this.last = { ...this.last, inspected: null };
+      if (ask !== undefined && this.watching) await this.ask().catch(() => undefined);
+    }
     // A read made after this ask was answered before it, and may not have what it did.
     else if (ask !== undefined) await this.ask().catch(() => undefined);
     return null;

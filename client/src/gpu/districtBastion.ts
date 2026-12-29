@@ -115,7 +115,7 @@ function targetGallery(mesh: DistrictMesh) {
     disc(0.11, 0.69, night, 0);
     disc(0.165, 0.54, violet, 0);
     disc(0.22, 0.39, night, 0);
-    disc(0.275, 0.21, '#ff875a', 11);
+    disc(0.275, 0.21, '#ff875a', i === 0 ? 54 : 11);
     for (let k = 0; k < 4; k++) {
       const angle = (k * Math.PI) / 2;
       mesh.box(
@@ -128,6 +128,13 @@ function targetGallery(mesh: DistrictMesh) {
         pulse,
         11,
       );
+    }
+    // The first target has an enclosed laser demonstrator on the
+    // overhead carriage. The beam never crosses a walking lane at eye level.
+    if (i === 0) {
+      mesh.box(-5.94, 4.15, z, 0.48, 0.61, 0.46, dusk, 6);
+      mesh.tube([-5.94, 4.16, z], [-6.35, 3.7, z], 0.14, frost, 6);
+      mesh.tube([-6.31, 3.75, z], [-6.42, 3.61, z], 0.101, warm, 44);
     }
     // Recessed stance box with just the four corners marked.
     for (const a of sides)
@@ -152,17 +159,30 @@ function trainingYard(mesh: DistrictMesh) {
   mesh.tube([x, 0.036, z], [x, 0.045, z], 2.23, iron, 0, 20);
   mesh.tube([x, 0.045, z], [x, 0.052, z], 0.62, violet, 0, 12);
   mesh.block(8.75, z, 0.9, 5.44);
-  mesh.box(8.88, 1.63, z, 0.47, 3.26, 5.4, night);
-  for (const y of [0.24, 2.42, 3.14]) mesh.box(8.61, y, z, 0.55, 0.13, 5.36, steel, 6);
-  for (let i = -2; i <= 2; i++) {
-    const slot = z + i * 1.03;
-    mesh.box(8.54, 1.41, slot, 0.25, 1.68, 0.81, violet);
-    mesh.box(8.36, 1.81, slot, 0.12, 0.31, 0.72, iron);
-    mesh.box(8.29, 1.81, slot, 0.04, 0.07, 0.56, pulse, 11);
-    mesh.box(8.38, 1.17, slot, 0.15, 0.63, 0.19, frost, 6);
-    mesh.box(8.48, 2.72, slot, 0.39, 0.47, 0.57, frost, 6);
-    mesh.box(8.25, 2.73, slot, 0.08, 0.16, 0.55, dusk);
+  // Hydraulic hoist over the fitter's bench. Mark the corners and keep the
+  // underbody above the player's head. Detached turret sits on the bench.
+  mesh.box(8.79, 0.51, z, 0.92, 1.02, 5.39, night);
+  mesh.box(8.76, 1.055, z, 1.06, 0.05, 5.4, steel, 6);
+  for (const side of sides) {
+    const station = z + 1.7 * side;
+    mesh.box(8.34, 0.55, station, 0.15, 0.78, 1.66, violet);
+    mesh.box(8.25, 0.78, station, 0.06, 0.09, 1.24, pulse, 11);
+    mesh.tube([9.08, 0, station], [9.08, 1.9, station], 0.2, steel);
+    mesh.tube([9.08, 1.22, station], [9.08, 2.38, station], 0.12, frost);
+    mesh.beam([9.05, 1.39, station], [7.51, 2.11, station], 0.18, violet);
+    mesh.box(7.4, 2.14, station, 3.65, 0.16, 0.67, steel, 6);
+    for (const a of sides) {
+      const lift = 7.42 + a * 1.12;
+      mesh.box(lift, 2.23, station, 0.69, 0.06, 0.91, night);
+      for (const end of sides) mesh.box(lift, 2.33, station + end * 0.44, 0.68, 0.16, 0.12, warm);
+    }
+    for (let i = 0; i < 9; i++) {
+      mesh.box(5.81 + i * 0.34, 2.14, station - 0.34, 0.15, 0.145, 0.018, i % 2 ? warm : night);
+    }
   }
+  mesh.box(8.8, 1.36, z + 2.26, 0.8, 0.41, 0.68, violet);
+  mesh.box(8.38, 1.36, z + 2.26, 0.03, 0.17, 0.45, pulse, 44);
+  mesh.lamp(7.55, 1.97, z, 3.7, pulse, 0.94);
   // Padded torsos on spring-loaded struts. The open underside and banded
   // strike zones distinguish these from living commanders at a glance.
   for (const side of sides) {

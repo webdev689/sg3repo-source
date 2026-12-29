@@ -9,6 +9,7 @@ interface Resident {
   readonly person: Person;
   /** Keep the turn alive across a pause or closed door, even if its voice has to stop. */
   readonly muffled?: boolean;
+  readonly remark?: string;
   readonly pose: { x: number; z: number; action: string };
 }
 interface Voice {
@@ -59,7 +60,7 @@ export class CourtSpeech {
     this.moved = t;
     this.send({
       kind: 'blurb',
-      line: { speaker: voiceSeed(person), text, duration, channel: 'near' },
+      line: { speaker: voiceSeed(person), text, duration, channel: person.id === 'court-dispatch' ? 'radio' : 'near' },
       offset: 0,
       gain,
       pan,
@@ -86,11 +87,9 @@ export class CourtSpeech {
     let best: Voice | undefined;
     let nearest = 10;
     let following = false;
-    for (const { person, pose, muffled } of people) {
-      // The court records talk poses without the original pair cues. Use this resident's
-      // authored greeting for the rhythm of each nearby turn.
-      const line = person.lines[0];
-      if (pose.action !== 'talk' || !line) {
+    for (const { person, pose, remark, muffled } of people) {
+      const line = remark ?? person.lines[0];
+      if ((!remark && pose.action !== 'talk') || !line) {
         this.heard.delete(person);
         continue;
       }

@@ -52,6 +52,10 @@ background:var(--grain),radial-gradient(ellipse at center,#41597094,transparent 
 #envoy .mkProduct .mkBay{cursor:zoom-in}
 #envoy .mkBay:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#a8c6ea0a 1px,transparent 1px),linear-gradient(90deg,#a8c6ea0a 1px,transparent 1px);background-size:1.76em 1.76em}
 #envoy .mkBay:after{content:'';position:absolute;left:1em;right:1em;bottom:.65em;height:.36em;background:repeating-linear-gradient(90deg,#afcbd46e 0 1px,transparent 1px .87em);z-index:-1}
+#envoy .mkCompare{display:flex;gap:.5em;background:var(--grain),var(--plate);box-shadow:var(--socket)}
+#envoy .mkCompare figure{display:grid;grid-template-rows:1fr auto;justify-items:center;margin:0;width:50%;padding:.6em;gap:.3em;color:var(--muted);font:1em var(--label)}
+#envoy .mkCompare figure+figure{border-left:1px solid var(--line);color:var(--gold)}
+#envoy .mkCompare canvas{height:clamp(65px,22cqh,13em);width:100%;min-width:0;object-fit:contain;image-rendering:pixelated}
 #envoy .mkBay .mkGun{height:113%;max-width:90%;filter:drop-shadow(0 .64em .22em #0308149e)}
 #envoy .mkEmblem{position:absolute;right:-4%;top:50%;width:39%;transform:translateY(-50%);filter:grayscale(1);opacity:.115;z-index:-1}
 #envoy .mkBay .mkFabric{height:auto;aspect-ratio:4/1;max-height:93%;box-shadow:0 0 0 1px #627488,0 .34em 1em #0009;width:91%}
