@@ -4,13 +4,12 @@ import type { FoundryReport } from './foundrySound.ts';
 import type { BlurbLine, MixLevels, ScoreCommand, ShotTime, Spot } from '../platform/messages.ts';
 import type { FallSound, RescueSound } from '../platform/soundSaid.ts';
 import { SpeechFocus, EffectMixer, blend, release, fadeOut, wire } from './scoreMixer.ts';
-import { applyMix, fieldSound, shortly } from './scoreMixer.ts';
-import type { Buses, EffectSample, Loop } from './scoreMixer.ts';
+import { applyMix, fieldSound, shortly, type Buses, type EffectSample, type Loop } from './scoreMixer.ts';
 import { RescueMix, rescueClips } from './rescueMix.ts';
 import { playSurvey } from './surveySound.ts';
 import { AssaultSound } from './assaultSound.ts';
 import { DialogueEffects } from './dialogueEffects.ts';
-import { BlurbPlayer } from './blurb.ts';
+import { BlurbPlayer, voiceGain } from './blurb.ts';
 import { HeldSounds } from './heldSound.ts';
 import { StrikeSounds } from './strikeSound.ts';
 import type { HeldSound, StrikeSound } from '../platform/strikeSounds.ts';
@@ -103,11 +102,11 @@ export class Score {
   constructor(load: LoadAudio = fetchAudio, music?: AskMusic, voice?: AskVoice) {
     [this.load, this.music, this.voice] = [load, music, voice];
   }
-  /** Plays on `audio`, the page's one context, from the player's first key or press: the buses made and the banks
-   *  fetched the first time, and the audio woken unless the score is paused. */
+  /** Build the mixer once. A title handoff can arrive while the page is already hidden. */
   unlock(audio: ScoreAudio): void {
     if (!this.audio) {
       this.audio = audio;
+      if (this.paused) this.suspend(audio);
       try {
         this.buses = wire(audio, this.level, this.voiceLevel, this.channels);
         this.speaker = new BlurbPlayer(audio, this.buses.speech, this.voice);
@@ -124,25 +123,26 @@ export class Score {
     }
     if (!this.paused) {
       this.resume();
-      // A lost connection may have affected a single score layer. A subsequent
-      // gesture rechecks it without requiring a scene change or a page reload.
+      // A subsequent gesture can repair a lost score layer without changing scenes.
       if (audio.currentTime >= this.retryCueAt) this.transition();
     }
   }
   /** One line owns the foreground. Pausing suspends the context and freezes the same source. */
   blurb(line: BlurbLine | null, offset: number, gain = 1, pan = 0): void {
-    const when = this.audio?.currentTime ?? 0;
+    if (!this.audio || !this.buses || !this.speaker) return;
+    const when = this.audio.currentTime;
+    if (!Number.isFinite(offset) || offset < 0) line = null;
     this.dialogue?.follow(line, offset, gain, pan, when);
-    if (!line) this.speaker?.stop(when);
-    else this.speaker?.play(line, offset, gain, pan, when);
-    const end = line && this.speaker?.active ? when + line.duration - offset : 0;
-    if (this.buses && this.audio) this.focus.line(this.buses, this.audio.currentTime, this.voiceLevel, gain, end);
+    this.speaker.play(line, offset, gain, pan, when);
+    const end = line && this.speaker.active ? when + Math.min(12, line.duration) - offset : 0;
+    this.focus.line(this.buses, this.audio.currentTime, this.voiceLevel, voiceGain(gain) * this.speaker.through, end);
   }
   /** Follow the current speaker in Sol Court without restarting the line. */
-  blurbMove(gain: number, pan: number): void {
-    this.speaker?.move(gain, pan);
+  blurbMove(gain: number, pan: number, obstruction?: number): void {
+    if (!this.audio || !this.buses || !this.speaker) return;
+    this.speaker.move(gain, pan, this.audio.currentTime, obstruction);
     this.dialogue?.move(gain, pan);
-    if (this.buses && this.audio) this.focus.adjust(this.buses, this.audio.currentTime, this.voiceLevel, gain);
+    this.focus.adjust(this.buses, this.audio.currentTime, this.voiceLevel, voiceGain(gain) * this.speaker.through);
   }
   /** The post-mission score is already mixed. Keep the player's master gain and audio context. */
   home(action: Extract<ScoreCommand, { kind: 'home' }>['action']): void {
@@ -431,20 +431,13 @@ export class Score {
       this.seq++;
       this.generation++;
       this.effects.cancelReports(this.audio);
-      // A quick pause and unpause can occur before suspend resolves.
-      void this.audio
-        .suspend()
-        .then(() => {
-          if (!this.paused) this.resume();
-        })
-        .catch(() => undefined);
+      this.suspend(this.audio);
     } else {
       this.resume();
       this.transition();
     }
   }
-  /** These user gains survive a suspended context or a later first gesture.
-   * A complete preference message resets absent buses to their original levels. */
+  /** Keep gains through suspend and unlock. Missing buses return to their original levels. */
   volume(level: number, speech = this.voiceLevel, mix: MixLevels = this.channels): void {
     this.channels = applyMix(this.buses, this.audio?.currentTime ?? 0, mix);
     if (Number.isFinite(speech)) {
@@ -476,6 +469,13 @@ export class Score {
   /** The last change of cue, settled once its loops play or it is given up. */
   ready(): Promise<void> {
     return Promise.all([this.pending, this.warming, this.planets?.settled()]).then(() => undefined);
+  }
+  // A quick pause and unpause can occur before suspend resolves.
+  private suspend(audio: ScoreAudio) {
+    const settled = () => {
+      if (!this.paused) this.resume();
+    };
+    void audio.suspend().then(settled, () => undefined);
   }
   private resume(): void {
     if (this.audio && this.audio.state !== 'running') void this.audio.resume().catch(() => undefined);

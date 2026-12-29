@@ -11,7 +11,8 @@ import { captionAt } from '../../platform/directions.ts';
 import { recorderRange } from '../records.ts';
 import { drawCaption, type CaptionSpace } from './dialogueHud.ts';
 import { even } from '../crew/even.ts';
-import { radioMouth } from '../crew/speech.ts';
+import { mouthOf } from '../crew/speech.ts';
+import { reading } from '../crew/reading.ts';
 import { rescueStep, rescueFree } from './rescueGuide.ts';
 import { rescuePaint } from './rescuePaint.ts';
 import { missionView } from './perspective.ts';
@@ -176,17 +177,20 @@ export function annunciate(open = false) {
   const stage = stageOf(run.step);
   const rescue = !!rescueStep(run) || (stage.rescue && run.rescue?.phase === 'loss');
   const flight = stage.squadRadio || (stage.outside && !stage.play);
-  const officer = who === 'Venn';
+  const fieldCall = !!run.note.voice;
+  const officer = !fieldCall && who === 'Venn';
   const radio = officer && !stage.inPerson;
   const link = radio && !flight && !rescue;
   const playback = run.note.channel === 'recording';
-  const recorder = who.endsWith('recorder');
+  const recorder = !fieldCall && who.endsWith('recorder');
   const [person = who, site = ''] = recorder ? who.split('/').map((v) => v.trim()) : [who];
-  const member = lostTeam.find((m) => m.name.endsWith(' ' + person.toUpperCase()));
+  const member = fieldCall ? undefined : lostTeam.find((m) => m.name.endsWith(' ' + person.toUpperCase()));
   const name = officer ? (profile.intro ? 'Commander' : 'Cmdr Venn') : (member?.name ?? who);
-  const level = (offset: number) => radioMouth(script ?? line, duration, elapsed - offset, alias);
+  const spoken = radio ? reading(run, run.note) : null;
+  const level = (offset: number) => (spoken ? mouthOf(spoken, elapsed - offset) : 0);
   let detail = '';
-  if (playback) detail = 'Recorder';
+  if (fieldCall) detail = 'Squad';
+  else if (playback) detail = 'Recorder';
   else if (recorder) detail = 'Playback  /  ' + site;
   else if (radio) detail = 'Orbital link  /  07';
   else if (member) detail = 'Search 04  /  ' + member.role;
@@ -238,8 +242,10 @@ function aboardFilm(c: Camera, { film, u }: { film: string; u: number }) {
 function vesselPeople(c: Camera, { film, u }: { film: string; u: number }) {
   const pilot = fieldIdentity(profile),
     { note, t } = run;
-  const open = () => radioMouth(note!.script ?? note!.text, note!.end - note!.born, t - note!.born, pilot.call) > 0;
-  const said = note ? { who: note.who, t: t - note.born, open: open() } : undefined;
+  const spoken = note && reading(run, note);
+  const said = note
+    ? { who: note.who, t: t - note.born, open: !!spoken && mouthOf(spoken, t - note.born) > 0 }
+    : undefined;
   if (film === 'foundries') marks(c, marksLit(u), t);
   const officer = profile.intro ? profile.look : Crew.commander;
   Crew.meet(ctx, c, edge.w, edge.h, [officer, pilot.look], vesselCast(film, u, said, !stageOf(run.step).film));

@@ -19,6 +19,7 @@ import { CommanderPlates } from './commanderPlates.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
 import { CourtCrowd } from './courtCrowd.ts';
+import { overheardCaption } from './courtCaption.ts';
 import type { City, Person } from '../gpu/raumData.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import { raumDraw } from '../gpu/raumDraw.ts';
@@ -356,9 +357,16 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
         frame.speech?.stop();
         return;
       }
+      const words = talking ? (conversation[line] ?? '') : '';
+      // An arrival title, ward banner or interaction prompt owns the same caption area.
+      const captions = !near && !talking && t >= 59.95 && t - entered >= 3.1 && wardAt(player.x, player.z) === district;
+      const heard =
+        awake && !cam.figure && frame.speech?.follow(people, player, t, talking, words, scene.sight, captions);
+      const nearby = heard ? overheardCaption(ctx, w, h, heard, frame) : undefined;
       if (presence && awake && !cam.figure && !talking) {
         const avoid = near && hud ? [promptBounds(hud, w)] : [];
         if (hud && frame.guideActive) avoid.push(trackerBounds(hud.view, w));
+        if (nearby) avoid.push(nearby);
         plates.draw(
           ctx,
           w,
@@ -396,8 +404,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           frame.touch,
         );
       }
-      const words = talking ? (conversation[line] ?? '') : '';
-      frame.speech?.follow(people, player, t, talking, words);
+      nearby?.paint();
       if (desk) return;
       if (hud && !talking) street(ctx, w, hud, mode, art, player, district, guide, signal, motion);
       if (talking) {

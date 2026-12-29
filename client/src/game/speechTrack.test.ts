@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
+import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
+import { reading } from '../mission/crew/reading.ts';
 import { radioMouth } from '../mission/crew/speech.ts';
 import { OrbitDialogue } from '../mission/dialogue.ts';
 import { captionAt } from '../platform/directions.ts';
@@ -211,4 +214,195 @@ test('a room visor receipt reaches neither the HUD nor the speaker, pause transc
     shell.togglePause();
     assert.doesNotMatch(JSON.stringify(said), /Visor|Armor deflected/);
   }
+});
+
+test('a new pilot at the same cue replaces the old voice even when the caption is identical', () => {
+  const sent: Extract<ScoreCommand, { kind: 'blurb' }>[] = [];
+  const track = new SpeechTrack((message) => sent.push(message));
+  const note = { who: 'You', text: 'Copy.', born: 5, end: 8 };
+  for (const seed of [711, 711, 712]) {
+    const profile = fileOf({ intro: { seed, vessel: '', livery: 1, commander: false }, alias: 'Rain' });
+    track.follow(runAt('radio', { t: 5.2, note, profile }), false);
+  }
+  assert.equal(sent.length, 2);
+  assert.notEqual(sent[0]!.line!.identity, sent[1]!.line!.identity);
+});
+
+test('resuming an expedition call keeps the performance and receiver from its first audible tick', () => {
+  const sent: Extract<ScoreCommand, { kind: 'blurb' }>[] = [];
+  const track = new SpeechTrack((message) => sent.push(message));
+  const cue = { who: 'Dispatch', channel: 'radio' as const, text: 'Stay together.', born: 5, end: 8 };
+  const tick = (t: number, arriving: boolean) =>
+    ({
+      ...runAt('operation'),
+      t,
+      note: { ...cue },
+      expedition: {
+        exit: { phase: arriving ? 'arriving' : 'ready' },
+        acoustics: arriving ? 'tunnel' : 'steel',
+        returnLine: { strength: arriving ? 0 : 1 },
+      },
+    }) as unknown as MissionState;
+  track.follow(tick(5, false), false);
+  track.follow(tick(5.1, false), true);
+  track.follow(tick(5.7, true), false);
+  assert.equal(sent.length, 3);
+  assert.equal(sent[1]!.line, null);
+  assert.ok(Math.abs(sent[2]!.offset - 0.7) < 1e-6);
+  assert.deepEqual(sent[2]!.line, sent[0]!.line);
+  const moved = tick(5.8, true);
+  const shown = track.caption(moved, moved.note)!;
+  assert.equal(reading(moved, shown), sent[0]!.line);
+  assert.notEqual(shown, moved.note);
+  track.stop();
+  track.follow(tick(5, true), false);
+  assert.equal(sent.at(-1)!.line!.mood, 'aggressive');
+});
+
+test('an immediate wrist toggle never doubles the radio click, and invalid timestamps cut cleanly', () => {
+  const sent: Extract<ScoreCommand, { kind: 'blurb' }>[] = [];
+  let clicks = 0;
+  const track = new SpeechTrack(
+    (message) => sent.push(message),
+    () => clicks++,
+  );
+  const note = { who: 'Venn', text: 'Copy.', born: 5, end: 7 };
+  const run = runAt('radio', { t: 5, note });
+  track.follow(run, false);
+  track.follow({ ...run, note: null }, true);
+  track.follow({ ...run, t: 5.03 }, false);
+  assert.equal(clicks, 1);
+  track.follow({ ...run, t: NaN }, false);
+  track.follow({ ...run, note: { ...note, end: Infinity } }, false);
+  assert.deepEqual(
+    sent.map(({ line }) => line?.speaker),
+    ['Venn', undefined, 'Venn', undefined],
+  );
+});
+
+// Run time and Conquest time have different origins. The countdown belongs to Conquest.
+function battle(t: number, event = 2, serial = 12, target = 2) {
+  return runAt('operation', {
+    t: 100 + t,
+    age: t,
+    conquest: {
+      t,
+      ours: 'Jovian',
+      theirs: 'Crimson',
+      won: null,
+      outcome: null,
+      armour: { falls: [], shells: [] },
+      posts: [],
+      friends: [],
+      exit: { phase: 'locked' },
+      theater: {
+        x: 60,
+        z: 0,
+        event,
+        serial,
+        target,
+        phase: 2,
+        started: 8,
+        ends: 33,
+        groups: [],
+        roles: [],
+        damaged: 0,
+      },
+    } as unknown as NonNullable<MissionState['conquest']>,
+  });
+}
+
+test('Conquest keeps its countdown HUD, yields to a live dispatch and resumes on the incident clock', () => {
+  const { shell, score, clear } = shellAt('operation', battle(7.9, 0, 11));
+  clear();
+  shell.stepped(battle(8), [], true);
+  assert.ok(!score.some((entry) => entry.kind === 'blurb'));
+  shell.stepped(battle(8.25), []);
+  shell.stepped(battle(8.5), []);
+  const first = shell.run?.note;
+  assert.equal(first, null);
+  const note = { who: 'Venn', text: 'Hold.', born: 109, end: 109.5 };
+  shell.stepped({ ...battle(9), note }, []);
+  assert.equal(shell.run?.note?.text, 'Hold.');
+  shell.stepped({ ...battle(9.5), note }, []);
+  shell.stepped(battle(10.78), []);
+  const sent = score.filter((entry) => entry.kind === 'blurb');
+  assert.deepEqual(
+    sent.map(({ line, offset }) => [line?.speaker, offset]),
+    [
+      ['Jovian command', 0.25],
+      ['Venn', 0],
+      ['Jovian command', 1.5],
+      [undefined, 0],
+    ],
+  );
+  assert.equal(sent[0]?.line?.take, 12);
+  assert.equal(sent[0]?.line?.identity, 'Jovian command');
+  assert.deepEqual(sent[0]?.line, sent[2]?.line);
+});
+
+test('new orders replace the previous take while the same order survives a pause, seat change and wrist interruption', () => {
+  const sent: Extract<ScoreCommand, { kind: 'blurb' }>[] = [];
+  const track = new SpeechTrack((message) => sent.push(message));
+  const company = { seat: 0, names: ['Rain', 'Ash'], owners: [0, 1], level: 2 };
+  const order = { ...battle(8, 1), company };
+  track.follow(order, false);
+  track.follow({ ...order, paused: true }, false);
+  const moved = { ...battle(8.25, 1), company: { ...company, seat: 1 }, profile: fileOf({ alias: 'Ash' }) };
+  track.follow(moved, false);
+  track.follow(battle(8.4, 1), true);
+  track.follow(battle(8.5, 1), false);
+  track.follow(battle(8.6, 1, 13), false);
+  const won = battle(8.7, 1, 13);
+  track.follow({ ...won, conquest: { ...won.conquest!, won: 8.7 } }, false);
+  assert.deepEqual(
+    sent.map(({ line }) => line?.take),
+    [12, undefined, 12, 13, undefined],
+  );
+  assert.equal(sent[0]?.line?.speaker, 'Jovian patrol');
+  assert.equal(sent[0]?.line?.mood, 'panicked');
+  assert.equal(sent[2]?.line, sent[0]?.line);
+  assert.equal(sent[2]?.offset, 0.5);
+});
+
+test('Blackout uses its short transmission, and malformed or expired theater events never speak', () => {
+  const sent: Extract<ScoreCommand, { kind: 'blurb' }>[] = [];
+  const track = new SpeechTrack((message) => sent.push(message));
+  for (const run of [battle(7.99), battle(8, 99), battle(8, 2, 12, 99), battle(8, 5), battle(9.15, 5), battle(10.78)])
+    track.follow(run, false);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0]?.line?.text, 'Blackout. Power down. Fire missions suspended');
+  assert.equal(sent[1]?.line, null);
+});
+
+test('command clears active squad chatter and consumes suppressed reactions without reserving the whole countdown', () => {
+  const pilot = starfarerRecord(openingRecruit('Vale', { seed: 41, points: 0 }), 'Vale')!;
+  const sample = (t: number, reserve: number) => ({
+    ...battle(t),
+    profile: fileOf({ pilot }),
+    squad: {
+      me: 0,
+      mates: [],
+      charges: 2,
+      given: 2,
+      out: false,
+      fall: null,
+      hot: false,
+      pointed: null,
+      said: null,
+      aid: null,
+    },
+    armory: { reserve, rounds: 20, foundry: 'Crimson', weapon: 'test', capacity: 400 } as NonNullable<
+      MissionState['armory']
+    >,
+  });
+  const dialogue = new OrbitDialogue();
+  dialogue.read(sample(7.8, 41), false);
+  assert.ok(dialogue.read(sample(7.9, 40), false).note?.voice);
+  assert.equal(dialogue.read(sample(8, 39), false).note, null);
+  const blocked = new OrbitDialogue();
+  blocked.read(sample(7.9, 41), false);
+  assert.deepEqual(blocked.read(sample(8, 40), false), { note: null, say: '' });
+  for (let n = 1; n <= 6; n++) assert.equal(blocked.read(sample(8 + n / 2, 40), false).note, null);
+  assert.equal(blocked.read(sample(11.1, 0), false).note?.text, 'I’m dry!');
 });

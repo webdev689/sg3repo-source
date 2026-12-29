@@ -10,7 +10,7 @@ export function dialogueVoice(line: BlurbLine): Float32Array {
   const seconds = Number.isFinite(line.duration) ? Math.min(12, Math.max(0, line.duration)) : 0;
   const size = Math.round(seconds * speechRate);
   const data = new Float32Array(size);
-  const { speaker, channel } = line;
+  const { speaker, channel, mood, identity, take } = line;
   for (const part of timeline(line.script, line.alias || 'Four', size / speechRate)) {
     if (part.kind === 'fx') continue;
     const start = Math.round(part.start * speechRate);
@@ -18,10 +18,21 @@ export function dialogueVoice(line: BlurbLine): Float32Array {
     if (stop - start < 4) continue;
     const duration = (stop - start) / speechRate;
     if (part.kind === 'name') {
-      const name = nameVoice(part.text, speaker, speechRate, duration);
+      const name = nameVoice(part.text, identity ?? speaker, speechRate, duration, mood);
       for (let i = 0; i < name.length; i++) data[start + i] = name[i]! * 0.86;
     } else {
-      data.set(blurbSamples({ speaker, channel, text: part.text, duration }), start);
+      data.set(
+        blurbSamples({
+          speaker,
+          channel,
+          text: part.text,
+          duration,
+          ...(mood && { mood }),
+          ...(identity && { identity }),
+          ...(take && { take }),
+        }),
+        start,
+      );
     }
   }
   return data;

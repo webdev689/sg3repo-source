@@ -162,7 +162,9 @@ export class DeckLife {
         inSight({ ...player, y: 1.6 }, { ...post, y: 1.6 });
       if (near) this.speaker = post;
       person.lines[0] = post.line ?? '';
-      return { person, pose: post, muffled: !near };
+      // A door that opens during a turn still lets the voice in, so its age stays here.
+      const { x, z, action } = post;
+      return { person, pose: { x, z, action }, muffled: !near };
     });
     this.speech.follow(listeners, player, t);
   }
