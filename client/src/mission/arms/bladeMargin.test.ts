@@ -160,7 +160,7 @@ if (stage) {
           const continues = (i: number, j: number, dx: number, dy: number) => {
             if (!at(i, j)) return;
             for (let n = -2; n <= 2; n++) if (at(i + dx + n * dy, j + dy + n * dx)) return;
-            assert.fail('cut off at ' + [i, j] + ' on pose ' + key + ' hand ' + hand);
+            assert.fail('cut off at ' + i + ',' + j + ' on pose ' + key + ' hand ' + hand);
           };
           for (let i = 0; i < 192; i++) {
             if (y > 0) continues(i, 0, 0, -1);
