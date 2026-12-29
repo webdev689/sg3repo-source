@@ -6,7 +6,7 @@ import { loadEarly } from './audioBank.ts';
 import { type PanelCue, PanelSound } from './panelSound.ts';
 import { listen } from './placedSound.ts';
 import { Score, type ScoreAudio } from './score.ts';
-import { FoundrySound } from './foundrySound.ts';
+import { FoundryPlayback } from './foundryPlayback.ts';
 
 /** How much sound the page's audio makes ahead of what it plays, seconds. A browser's own choice (10 ms or less)
  *  leaves no room for a busy machine, and the sound stops or crackles: measured under a heavy load in headless
@@ -78,7 +78,7 @@ export class SoundHost {
   /** The menus' own sounds, and how loud the player has effects. */
   private readonly panels: Pick<PanelSound, 'play' | 'close'>;
   private effects = 1;
-  readonly reports: FoundrySound;
+  readonly reports: FoundryPlayback;
   private alert: Line | null = null;
 
   /** A host whose audio is made by `make`, playing the mission's `score`, and the menus' sounds on `panels`. */
@@ -90,7 +90,7 @@ export class SoundHost {
     ),
   ) {
     [this.make, this.score, this.panels] = [make, score, panels];
-    this.reports = new FoundrySound(score);
+    this.reports = new FoundryPlayback(score);
   }
 
   /** Plays a menu's own sound, which the game's pause does not silence. */
