@@ -243,7 +243,9 @@ python3 -B ../stargrim/pack_guns.py out/coded-guns "$PACK"
   Node 22.24.0, Pillow 13.0.0 and Playwright 1.63.0.
 - `pack_guns.py` makes the same zip of the same files and prints its rows for `tools/stargrim/packs.tsv` and
   `tools/stargrim/delivery.tsv`. Use the next number after the pinned pack (currently R8). The release keeps every pack.
-- Upload the zip with `gh release upload sg3-handoff-1 "$PACK"`.
+- The R8 ZIP is in 18 parts on `assets/coded-guns-r8`. Keep this branch separate from main. The `SPLIT` table in
+  `tools/stargrim/intake.py` pins its commit. Intake verifies the assembled archive against the delivery table.
+  For a future single-file revision, upload the new ZIP with `gh release upload sg3-handoff-1 "$PACK"`.
 - Then set the bytes and hashes of the files `derive_armory.py` makes of it in `client/src/platform/art.ts`
   (`bible/05-Procedures/Checking the Stargrim Builds.md`).
 
