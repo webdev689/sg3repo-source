@@ -6,7 +6,7 @@ import { inflateSync } from 'node:zlib';
 import { ART } from '../../platform/art.ts';
 import { Board, MADE, tableOf, type OrdnanceArt, type Place } from './ordnanceArt.ts';
 import { trimOrdnance } from './ordnanceFinish.ts';
-import { changeLoad } from './ordnanceReload.ts';
+import { changeLoad, layWeapon } from './ordnanceReload.ts';
 import { OFF } from './ordnanceHeld.ts';
 import { guns } from './guns.ts';
 
@@ -43,10 +43,20 @@ test('a moving hand and its loose part share one registered crop, without the re
 
 const reference = process.env.STARGRIM_REFERENCE;
 if (reference)
-  test('all heavy changes hold the receiver, keep hand and spare together, and seat on the correct tick', () => {
+  test('heavy reloads keep free parts intact and use a single drawing through contact and lock', () => {
     const raw = inflateSync(readFileSync(resolve(reference, ART['mission/ordnance/arms'][0])));
     const { table, from } = tableOf(Uint8Array.from(raw).buffer);
     const [w, h] = table.page;
+    // Exercise the real blitter with the stock planes. Material identity is
+    // independent of palette and scene lighting.
+    const ramp = table.ramp.map(() => Array.from({ length: 16 }, () => [0, 0, 0] as const));
+    const art: OrdnanceArt = {
+      ...table,
+      pixels: raw.subarray(from, from + 3 * w * h),
+      ramp,
+      hands: [ramp[0]!],
+      icons: {},
+    };
     for (const gun of ['Gatling', 'Flamethrower', 'Lobber'] as const) {
       const weapon = table.guns[gun],
         { commit, reload } = guns[gun]!;
@@ -59,7 +69,7 @@ if (reference)
         assert.equal(sample(commit).fresh, true);
         assert.equal(sample(reload - 0.001).view, 'load39');
         const poses = new Set<string>();
-        const first = sample(OFF);
+        const first = sample(OFF + (commit - OFF) * 0.4);
         const { place, right } = first.loose!;
         const [a, b, width, height, left] = place;
         const occupied = new Set<number>();
@@ -75,21 +85,49 @@ if (reference)
           }
         assert.ok(hands > 100 && object > 500, gun + ' missing support contact');
         const top = Math.floor(Math.min(...occupied) / 192);
-        assert.ok(top + sample(OFF + (commit - OFF) * 0.4).loose!.dy >= 108, gun + ' old load still visible');
+        assert.ok(top + first.loose!.dy >= 108, gun + ' old load still visible');
         const connected = [occupied.values().next().value!];
         occupied.delete(connected[0]!);
         for (const pixel of connected)
           for (const stride of [1, -1, 191, -191, 192, -192, 193, -193])
             if (occupied.delete(pixel + stride)) connected.push(pixel + stride);
         assert.equal(occupied.size, 0, gun + ' stray pixels on hand or spare');
+        let moving = false,
+          seated = false;
+        const approach = new Set<string>();
+        const release = new Set<string>();
         for (let tick = 0; tick < 600; tick++) {
           const t = OFF + ((commit - OFF) * tick) / 600;
           const state = sample(t);
+          if (!state.loose) {
+            assert.notEqual(gun, 'Gatling');
+            assert.notEqual(state.view, first.view);
+            assert.ok(cels[state.view]);
+            if (moving) seated = true;
+            assert.equal(state.fresh, seated);
+            (seated ? approach : release).add(state.view);
+            continue;
+          }
+          assert.equal(seated, false, gun + ' split into two layers after contact');
+          moving = true;
+          assert.equal(state.loose.front, gun !== 'Gatling');
           assert.equal(state.view, first.view);
-          assert.equal(state.loose!.place, place);
-          const { dx, dy } = state.loose!;
+          assert.equal(state.loose.place, place);
+          const { dx, dy } = state.loose;
           assert.ok(Number.isInteger(dx) && Number.isInteger(dy) && dy >= -8);
-          poses.add([dx, dy].join(','));
+          const pose = [dx, dy].join(',');
+          if (gun !== 'Gatling' && !poses.has(pose)) {
+            const board = new Board();
+            layWeapon(board, art, { ...state, cels, aimed: false, reload: t, since: 0, time: t }, () => {});
+            for (const px of connected) {
+              const u = px % 192,
+                v = Math.floor(px / 192);
+              if (u + dx < 0 || u + dx >= 192 || v + dy < 0 || v + dy >= 108) continue;
+              const src = from + (b + v - place[5]) * w + a + u - left;
+              assert.equal(board.material[px + dx + dy * 192], raw[src], gun + ' obscured its moving part at ' + pose);
+            }
+          }
+          poses.add(pose);
           if (gun === 'Lobber') {
             const hub = weapon.ports.load21!.hub!;
             assert.deepEqual(
@@ -98,7 +136,30 @@ if (reference)
             );
           }
         }
-        assert.equal(poses.size, gun === 'Lobber' ? 17 : 16, gun + ' incomplete travel');
+        if (gun === 'Gatling') {
+          assert.equal(poses.size, 16);
+          continue;
+        }
+        assert.ok(poses.size >= 10, gun + ' incomplete travel');
+        const drum = gun === 'Lobber';
+        assert.deepEqual(
+          [...release],
+          (drum ? [27, 25, 24, 22] : [25, 24, 10]).map((n) => 'load' + n),
+        );
+        assert.deepEqual(
+          [...approach],
+          (drum ? [22, 23, 24, 25, 27, 29] : [10, 24, 25, 29]).map((n) => 'load' + n),
+        );
+        const last = sample(commit - 0.0001),
+          lock = sample(commit);
+        for (const key of ['mouth', drum ? 'hub' : 'seat'] as const) {
+          const [x, y] = last.port[key]!,
+            [u, v] = lock.port[key]!;
+          assert.ok(
+            Math.hypot(x + last.dx - u - lock.dx, y + last.dy - v - lock.dy) < 3.5,
+            gun + ' jumps at the latch',
+          );
+        }
       }
     }
   });

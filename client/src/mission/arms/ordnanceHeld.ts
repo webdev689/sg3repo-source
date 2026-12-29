@@ -7,7 +7,8 @@ import { drawTorch, tremble } from './flamethrower.ts';
 import { drawGatling } from './gatling.ts';
 import { guns, type WeaponState } from './guns.ts';
 import { flashGrade } from './ignition.ts';
-import { drawDrum, drawLadder } from './lobber.ts';
+import { finishCarrySight } from './lobberSight.ts';
+import { drawDrum, drawLadder, finishDrumCounter } from './lobber.ts';
 import { Board, DARK, type OrdnanceArt, ordnanceArt, type Place, type Port } from './ordnanceArt.ts';
 import { changeLoad, type Loose } from './ordnanceReload.ts';
 import { trimOrdnance } from './ordnanceFinish.ts';
@@ -218,6 +219,10 @@ export function drawOrdnance(
     const { pen, image } = (ready ??= plate(384, 216));
     refineReady(board.out, board.wide, board.high, image.data, board.protectedMask);
     trimOrdnance(board, image.data, 384, 0);
+    if (s.gun === 'Lobber') {
+      finishCarrySight(image.data, 384, 0, at, art);
+      finishDrumCounter(image.data, 384, 0, at, board, s.ammo ?? 0);
+    }
     pen.putImageData(image, 0, 0);
     ctx.drawImage(pen.canvas, mx * 4, my * 4, 768, 432);
   } else {
@@ -225,6 +230,10 @@ export function drawOrdnance(
     prepareWeaponCel(board.out, native.image.data);
     const { pen, image } = fineWide(native.image.data);
     trimOrdnance(board, image.data, VIEW_STRIDE * 2, LEFT_PAD);
+    if (s.gun === 'Lobber' && !at.aimed) {
+      finishCarrySight(image.data, VIEW_STRIDE * 2, LEFT_PAD, at, art);
+      finishDrumCounter(image.data, VIEW_STRIDE * 2, LEFT_PAD, at, board, s.ammo ?? 0);
+    }
     pen.putImageData(image, 0, 0);
     ctx.drawImage(pen.canvas, (mx - LEFT_PAD) * 4, my * 4, VIEW_STRIDE * 4, 432);
     if (s.gun === 'Lobber' && at.aimed) drawLadder(ctx, at, s);
