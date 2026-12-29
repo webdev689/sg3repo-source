@@ -450,10 +450,11 @@ export function checkpoint({ gates }: Pick<City, 'gates'>) {
   );
 }
 
-/** The road under each gate and the apron before it: worn lanes, a turning place, and the last checkpoint's marks. */
-export function gateway(c: Colony, city: City): void {
+/** The road under each gate and the apron before it: worn lanes, a turning place, and the last checkpoint's marks. The
+ *  apron ends as high as the road beyond that gate begins. */
+export function gateway(c: Colony, city: City, begins: (gate: number) => number = () => 0.009): void {
   const base = surface[c.terrain] ?? 0x434546;
-  for (const g of city.gates) {
+  for (const [gate, g] of city.gates.entries()) {
     const u = cos(g.yaw),
       v = sin(g.yaw);
     const at = (a: number, b: number, y: number): [number, number, number] => [
@@ -469,31 +470,31 @@ export function gateway(c: Colony, city: City): void {
         at(a - w / 2, b + l / 2, y),
         col,
       );
-    strip(0, -0.35, 12, 8.7, 0.032, tone(base, 0x2a2d2f, 0.3));
+    strip(0, -0.35, 12, 8.7, 0.009, tone(base, 0x2a2d2f, 0.3));
     // It opens out from the arch and narrows again to the road beyond.
     for (let i = 0; i < 9; i++) {
-      // The last two vertices are the road's gate station, including its deck height.
+      // The last two vertices are the road's gate station, including its height.
       const w = (k: number) => (k === 9 ? 5 : 6 + 9 * Math.sin((Math.PI * k) / 9) ** 0.8),
         along = (k: number) => 4 + ((apron - 4) * k) / 9,
         b0 = along(i),
         b1 = along(i + 1),
-        y = i === 8 ? 0.06 : 0.032;
+        y = i === 8 ? begins(gate) : 0.009;
       c.quad(
-        at(-w(i), b0, 0.032),
-        at(w(i), b0, 0.032),
+        at(-w(i), b0, 0.009),
+        at(w(i), b0, 0.009),
         at(w(i + 1), b1, y),
         at(-w(i + 1), b1, y),
         tone(base, i % 3 ? 0x5b5a56 : 0x2f3234, 0.14),
       );
     }
     for (const s of [-1, 1]) {
-      strip(s * 5.7, 16, 0.18, 24, 0.047, tone(0xc4c3ae, base, 0.2));
-      for (let i = 0; i < 5; i++) strip(s * 2.9, 7 + i * 6, 0.16, 3, 0.047, tone(0xcdd0ce, base, 0.42));
+      strip(s * 5.7, 16, 0.18, 24, 0.013, tone(0xc4c3ae, base, 0.2));
+      for (let i = 0; i < 5; i++) strip(s * 2.9, 7 + i * 6, 0.16, 3, 0.013, tone(0xcdd0ce, base, 0.42));
       // Both barriers stand open, one of them bent.
       c.bar(at(s * 7.4, 15, 0), at(s * 7.4, 15, 1.2), 0.22, steel, 6);
       c.bar(at(s * 7.4, 15, 1), at(s * 6.6, s > 0 ? 15 : 17.4, s > 0 ? 6.6 : 4.4), 0.1, s > 0 ? orange : bone, 4);
     }
-    strip(0, 21, 11, 0.5, 0.048, tone(0xc4c3ae, base, 0.2));
+    strip(0, 21, 11, 0.5, 0.014, tone(0xc4c3ae, base, 0.2));
   }
   checkpoint(city).forEach((piece, i) => gatehouse(c, piece, city.seed, i));
 }

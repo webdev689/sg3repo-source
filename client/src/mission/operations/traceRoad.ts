@@ -1,5 +1,6 @@
-// A road lies about a boot's length above the physics ground. Read the two triangles of each painted panel,
-// including its shoulders and junctions. Interpolating a centreline puts the tread through the bank on bends.
+// A road lies on the ground the rules keep, a little over its hollows (`roadBed.ts`). Read the two triangles of each
+// painted panel, including its shoulders and junctions. Interpolating a centreline puts the tread through the bank on
+// bends.
 import type { Point } from '../render/g.ts';
 
 interface Face {

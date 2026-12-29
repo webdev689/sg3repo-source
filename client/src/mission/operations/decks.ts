@@ -7,8 +7,8 @@ import type { Stand } from './structures.ts';
 /** How far a bridge's road reaches from its middle, how far under its line its deck is, and how thick it is drawn,
  *  metres. Only a major road has bridges (`alignments.ts`, `roadside.ts`). The rules have the ground of every road 0.22
  *  under its line: a deck is a little lower, so that nobody trips on the end of one. */
+export const sunk = 0.27;
 const edge = 5,
-  sunk = 0.27,
   thick = 0.43;
 /** Metres from the surveyed centre line to the underside of the slab. */
 export const deckDepth = sunk + thick;

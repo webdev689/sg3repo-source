@@ -4,14 +4,22 @@ import type { FieldG, Picture, Point } from '../render/g.ts';
 import { settle } from './cityPlace.ts';
 import { gateway } from './cityStreets.ts';
 import { colony } from './colony.ts';
+import { gateRoads } from './junctions.ts';
 import { paving } from './lanes.ts';
 import type { Operation, Road } from './layout.ts';
 import { provinces } from './provinces.ts';
+import { proud } from './roadBed.ts';
 import { siteKit } from './siteKit.ts';
 
-function render(roads: Road[], handlers: Partial<FieldG>) {
+/** The ground that the rules keep under a road of the survey, and how high the road is drawn on it. */
+const ground = -0.22,
+  paved = ground + proud;
+const level = (y: number, at: number) => Math.abs(y - at) < 1e-9;
+const field = (roads: Road[]) =>
+  ({ seed: 3141, roads, province: provinces[0], height: (_x: number, _z: number) => ground }) as Operation;
+
+function render(roads: Road[], handlers: Partial<FieldG>, op = field(roads)) {
   const g = new Proxy(handlers, { get: (target, key: keyof FieldG) => target[key] ?? (() => undefined) });
-  const op = { seed: 3141, roads, province: provinces[0], height: (_x: number, _z: number) => -0.22 } as Operation;
   roads.forEach((road, i) => {
     if (!road.street) paving(g as FieldG, road, op.seed, i, op, () => ({}) as Picture);
   });
@@ -45,16 +53,20 @@ test('mixed forks, turns and driveways form one mesh all the way to the foot of 
     [-169, -122, 34, 94, 145],
   ]) {
     const edges = new Map<string, number>();
+    let flat = 0;
     const edge = (a: Point, b: Point) => {
       // The buried foot and the far boundary of the test roads are the only open edges.
-      if ((a[1] < -0.22 && b[1] < -0.22) || Math.hypot(a[0], a[2]) > 50 || Math.hypot(b[0], b[2]) > 50) return;
+      if ((a[1] < ground && b[1] < ground) || Math.hypot(a[0], a[2]) > 50 || Math.hypot(b[0], b[2]) > 50) return;
       const key = [a.join(), b.join()].sort().join('|');
       edges.set(key, (edges.get(key) ?? 0) + 1);
     };
     function face(a: Point, b: Point, c: Point) {
       const winding = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]);
       assert.ok(Math.abs(winding) > 1e-7);
-      if (a[1] === 0.06 && b[1] === a[1] && c[1] === a[1]) assert.ok(winding > 0, 'no folded pavement');
+      if ([a, b, c].every((p) => level(p[1], paved))) {
+        flat++;
+        assert.ok(winding > 0, 'no folded pavement');
+      }
       edge(a, b);
       edge(b, c);
       edge(c, a);
@@ -66,7 +78,7 @@ test('mixed forks, turns and driveways form one mesh all the way to the foot of 
       },
       ground: face,
     });
-    assert.ok(edges.size > degrees.length * 50);
+    assert.ok(edges.size > degrees.length * 50 && flat > degrees.length * 50);
     for (const [edge, count] of edges) assert.equal(count, 2, 'unpaired or overlapping edge ' + edge);
   }
 });
@@ -108,15 +120,20 @@ test('the road ends exactly on the two outer corners of each city gate apron', (
   }
   const apron: Point[] = [],
     road: Point[] = [];
-  const g = render(roads, {
-    tile(_, _a, _b, c, d, uv) {
-      if (uv?.[0] === 0 && uv[2] === 1 && uv[3] === 1) road.push(c, d);
+  const op = field(roads);
+  const g = render(
+    roads,
+    {
+      tile(_, _a, _b, c, d, uv) {
+        if (uv?.[0] === 0 && uv[2] === 1 && uv[3] === 1) road.push(c, d);
+      },
+      quad(a, b, c, d) {
+        if (a[1] === b[1] && a[1] > 0 && level(c[1], paved) && level(d[1], paved)) apron.push(c, d);
+      },
     },
-    quad(a, b, c, d) {
-      if (a[1] === 0.032 && b[1] === 0.032 && c[1] === 0.06 && d[1] === 0.06) apron.push(c, d);
-    },
-  });
-  gateway(colony(siteKit(g, site.x, site.y, site.z, site.angle, site.seed), 'crystal'), site.plan);
+    op,
+  );
+  gateway(colony(siteKit(g, site.x, site.y, site.z, site.angle, site.seed), 'crystal'), site.plan, gateRoads(op, site));
   assert.equal(road.length, 8);
   assert.equal(apron.length, 8);
   for (const [x, y, z] of road) assert.ok(apron.some(([u, v, w]) => Math.hypot(u - x, v - y, w - z) < 1e-7));

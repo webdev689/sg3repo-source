@@ -24,6 +24,7 @@ import type { FieldWear } from './fieldDamage.ts';
 import { cityScene } from './cityScene.ts';
 import { drawLandmark, drawYardAt } from './settlements.ts';
 import { gridLink, plotDetail, snowShed } from './districts.ts';
+import { gateRoads } from './junctions.ts';
 import { gridOf, step, type XZ } from './land.ts';
 import { roundEdge, type SortieGround } from './sortieGround.ts';
 import type { HoldGround } from './holdGround.ts';
@@ -101,7 +102,7 @@ export function operationScene(
   const escorts: number[] = [];
   let heading: number | undefined;
   const town = op.landmarks.find((h) => h.city)?.city,
-    city = town && cityScene(town, op.province.terrain, damage, cleared);
+    city = town && cityScene(town, op.province.terrain, damage, cleared, gateRoads(op, town));
   const sunlightKey = isDeployment(op) ? [mission, op.brief.mode, op.missionSeed].join('/') : mission;
   /** The ground's squares: the corner each starts from, its middle, and what it was last made with. The heights take in
    *  what lies beside a square, as the longest rock fans reach past their own. */
