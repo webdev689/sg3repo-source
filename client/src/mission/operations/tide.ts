@@ -89,8 +89,7 @@ export function washout(op: Region, seed: number, time: number, setting: number,
   return pool?.closed ? pool.road : closed;
 }
 
-/** Return the water above the road crown. On the shoulders it runs off into the ditch.
- * Station height is asphalt height less the six-centimetre wearing surface. */
+/** Return the water above the ground, on which the road is drawn. On the shoulders it runs off into the ditch. */
 export function inundation(pool: Flood, x: number, z: number, ground: number): number {
   const dx = x - pool.x,
     dz = z - pool.z;

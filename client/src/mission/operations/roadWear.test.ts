@@ -10,6 +10,7 @@ import { paving, roadStyle, trailMarkers } from './lanes.ts';
 import type { Operation } from './layout.ts';
 import { firsts, provinces, type Province } from './provinces.ts';
 import { generateRegion } from './regions.ts';
+import { proud, roadBed, surface } from './roadBed.ts';
 import { paintAhead, paintStrip, roadPainting, stripWidth, stripHeight, type RoadStyle } from './roadWear.ts';
 
 const op = generateRegion(provinces[0], 7314, 'Archipelago');
@@ -186,7 +187,7 @@ function clearsLand(region: Operation, a: Point, b: Point, c: Point) {
     }
 }
 
-// Collect the live mesh without a GPU. The two texture regions are identified by
+// Collect the live mesh without a GPU. The texture regions are identified by
 // their UV crop. Each left/right pair at a seam must be shared with the next panel.
 function mesh(region: Operation) {
   let triangles = 0;
@@ -195,8 +196,9 @@ function mesh(region: Operation) {
     tile(img, a, b, c, d, uv) {
       triangles += 2;
       const panel = uv && uv[0] === 0 && uv[2] === 1;
-      // A junction is level. Only the berm tiles intentionally sink under terrain.
-      if (panel || (a[1] === b[1] && b[1] === c[1] && c[1] === d[1])) {
+      const join = uv && (uv[0] === 0.02 || uv[0] === 0.39);
+      // Only the berm tiles intentionally sink under terrain.
+      if (panel || join) {
         clearsLand(region, a, b, c);
         clearsLand(region, a, c, d);
       }
@@ -238,7 +240,7 @@ function mesh(region: Operation) {
       assert.equal(kind, highway && !span ? 'Highway' : local);
       const w = Math.hypot(a[0] - b[0], a[2] - b[2]);
       assert.ok(w >= 4 && w <= edge * 2 + 0.0001);
-      assert.ok(Math.abs(a[1] - s.y - 0.06) < 1e-8);
+      assert.ok(Math.abs(a[1] - roadBed(region, road)[start + i]!.y - surface) < 1e-8);
       if (span) assert.ok(Math.abs(w - 10) < 0.001);
       else if (i === 0) assert.ok(Math.abs(w - edge * 2) < 0.001);
       if (!widths.has(kind)) widths.set(kind, []);
@@ -294,7 +296,8 @@ test('a footpath is worn into the ground and marked by posts, with nothing laid 
 test('a bridge panel has a single continuous wall on either side and piers meet the actual bed', () => {
   const line = Array.from({ length: 61 }, (_, i) => ({ x: 0, y: 65, z: 4 * i, bridge: i > 10 && i < 50 }));
   const road = { from: 0, to: 1, length: 240, minor: false, line };
-  const island = { ...op, roads: [road], height: () => -11 };
+  // The land either side is 0.22 m under the road's line, as the survey grades it, and the channel's bed far below.
+  const island = { ...op, roads: [road], height: (_x: number, z: number) => (z > 40 && z < 200 ? -11 : 64.78) };
   let walls = 0,
     shafts = 0;
   const g: Pick<FieldG, 'ground' | 'tri' | 'quad' | 'tile' | 'box' | 'sprite' | 'rod'> = {
@@ -303,17 +306,19 @@ test('a bridge panel has a single continuous wall on either side and piers meet 
     tri() {},
     ground() {},
     rod() {},
-    box(_x, y, _z, w, h, d) {
-      if (w !== 1.28 || d !== 1.42) return;
+    box(_x, y, z, w, h, d) {
+      if (w !== 1.28 || d !== 1.42 || z <= 40 || z >= 200) return;
       shafts++;
       assert.ok(y - h * 0.5 < -11);
     },
     quad(a, b, c, d) {
       const points = [a, b, c, d];
       if (!points.every((p) => Math.abs(p[0]) >= 5 && Math.abs(p[0]) <= 5.36 && p[2] >= 40 && p[2] <= 200)) return;
-      if (!points.some((p) => p[1] < 64.4) || !points.some((p) => p[1] >= 65)) return;
+      if (!points.some((p) => p[1] < 64.1) || !points.some((p) => p[1] >= 64.7)) return;
       walls++;
-      assert.ok(Math.abs(Math.max(...points.map((p) => p[1])) - 65.06) < 1e-10);
+      // The rules' deck is 0.27 m under the line.
+      const top = Math.max(...points.map((p) => p[1])) - proud;
+      assert.ok(top > 64.73 - 1e-9 && top < 64.78 + 1e-9);
     },
   };
   paving(g as FieldG, road, 7314, 0, island, () => ({}) as Picture);

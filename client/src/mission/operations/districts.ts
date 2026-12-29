@@ -6,6 +6,7 @@ import { gapTo, type Region, type Landmark } from './regions.ts';
 import type { G, Point } from '../render/g.ts';
 import { mix } from '../field/kit.ts';
 import { groundMark } from './groundMark.ts';
+import { roadWidth } from './highways.ts';
 import { siteKit } from './siteKit.ts';
 
 export const belts = [
@@ -191,6 +192,11 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
   const pt = (u: number, w: number): Point => [h.x + c * u - s * w, 0, h.z + s * u + c * w];
   const r = random(h.seed ^ 0x25910);
   const start = h.radius - 8;
+  // The way in ends at the paving's edge: both lie on the same ground.
+  const road = op.roads.find(({ line }) => line.includes(h.access)),
+    paved = road ? roadWidth(op, road) : 0;
+  const mark = (corners: Point[], colour: number, lift?: number) =>
+    groundMark(g, op.height, corners, colour, lift, (p) => op.roadDistance(p.x, p.z) - paved);
   if (h.kind === 'mine' || h.kind === 'power') {
     const crushed = h.kind === 'mine',
       stone = crushed ? 0x756356 : 0x646566;
@@ -200,19 +206,17 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
     const width = (w: number) => 4.1 + flare(w) * 2.1;
     for (let t = start; t < span; t += 6) {
       const v = Math.min(t + 6, span);
-      groundMark(
-        g,
-        op.height,
+      mark(
         [pt(-width(t), t), pt(width(t), t), pt(width(v), v), pt(-width(v), v)],
         stone - (r() < 0.27 ? 0x040404 : 0),
-        0.031,
+        0.004,
       );
       for (const lane of [-1, 1]) {
         const track = (w: number, d: number) => pt(lane * (2.05 + 0.85 * flare(w)) + d, w);
         for (const wheel of [-1, 1]) {
           const a = wheel * 0.99 - 0.29,
             b = wheel * 0.99 + 0.29;
-          groundMark(g, op.height, [track(t, a), track(t, b), track(v, b), track(v, a)], crushed ? 0x594f44 : 0x555659);
+          mark([track(t, a), track(t, b), track(v, b), track(v, a)], crushed ? 0x594f44 : 0x555659);
         }
       }
     }
@@ -220,7 +224,7 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
     const lip = h.radius + 1;
     for (const delta of [-0.21, 0, 0.21]) {
       const w = lip + delta;
-      groundMark(g, op.height, [pt(-4, w), pt(4, w), pt(4, w + 0.12), pt(-4, w + 0.12)], 0x323434, 0.068);
+      mark([pt(-4, w), pt(4, w), pt(4, w + 0.12), pt(-4, w + 0.12)], 0x323434, 0.012);
     }
     return;
   }
@@ -233,7 +237,7 @@ export function plotDetail(g: G, op: Region, h: Landmark) {
         const wear = h.kind === 'village' ? 0.38 * Math.max(0, 1 - Math.min(w - start, end - w) / 12) : 0;
         return pt(centre(w) + d * (0.39 + 0.06 * Math.sin(w * 0.217) + wear), w);
       };
-      groundMark(g, op.height, [edge(t, -1), edge(t, 1), edge(v, 1), edge(v, -1)], r() < 0.17 ? 0x544b3f : 0x624e3a);
+      mark([edge(t, -1), edge(t, 1), edge(v, 1), edge(v, -1)], r() < 0.17 ? 0x544b3f : 0x624e3a);
     }
   }
 }
