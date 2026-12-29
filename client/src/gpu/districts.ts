@@ -207,7 +207,7 @@ export function copperTrees(ctx: OffscreenCanvasRenderingContext2D, regions: Cit
   const w = 212,
     h = 192;
   if (copper.width !== 2 * w || copper.height !== 2 * h) throw new Error('Unexpected copper tree sheet');
-  const targets = Array.from({ length: 4 }, (_, i) => {
+  const targets = [0, 1, 2, 3].map((i) => {
     const rect = regions['copper.' + i];
     if (!rect) throw new Error('Missing copper tree crop');
     const [x, y, width, height] = rect;

@@ -177,7 +177,7 @@ async function roads(device: GPUDevice, target: GPUTexture): Promise<Record<stri
 async function country(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
   const [, , width, height] = plantSheet;
   understory.push(await cutOut(width, height));
-  const trees = await cutOut(crownSheet[2], crownSheet[3]);
+  const trees = cutOut(crownSheet[2], crownSheet[3]);
   flora.push(...(await Promise.all(species.map(({ rect }, i) => (i % 4 === 0 ? trees : cutOut(rect[2], rect[3]))))));
   const world = await renderer(device, () => target, undefined, true);
   /** Towards a planet's works, `away` metres off and `turn` round from their front, the eye `high` over the ground. */

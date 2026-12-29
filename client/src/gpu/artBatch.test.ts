@@ -14,7 +14,7 @@ test('a partial city download closes both early and late pictures and preserves 
   const scene = Promise.resolve({ city: {}, vertices: new Float32Array(1) });
   await assert.rejects(
     artBatch([scene, Promise.resolve(image('atlas')), sky, Promise.reject(error)]),
-    (e) => e === error,
+    (reason) => reason === error,
   );
   assert.deepEqual(closed, ['atlas', 'sky']);
   const result = await artBatch([scene, Promise.resolve(image('replacement'))]);
