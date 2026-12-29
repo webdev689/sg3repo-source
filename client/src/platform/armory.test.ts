@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { skinFilter, skinned } from './armory.ts';
+import { skinned } from './armory.ts';
 
 /** What Chrome's own filter makes of some colours, read back from its canvas. */
 const from = [0xee0055, 0x223344, 0xccddee, 0x785a3c, 0xffffff, 0x0ac81e];
@@ -12,8 +12,6 @@ const drawn = {
 const channels = (colour: number) => [16, 8, 0].map((shift) => (colour >> shift) & 255) as [number, number, number];
 
 test('a skin on a pixel is the colour the filter of the page gives it, and as clear as it was', () => {
-  assert.equal(skinFilter(), 'none');
-  assert.equal(skinFilter('dusk'), 'sepia(0.75) saturate(2.2) hue-rotate(233deg) brightness(0.89)');
   for (const skin of ['dusk', 'glacier', 'solar'] as const)
     for (const [i, colour] of from.entries())
       for (const alpha of [255, 90, 0]) {

@@ -201,7 +201,7 @@ export function changeLoad(
   if (loose && gun === 'Lobber') {
     const source = weapon.ports[sideLoads.Lobber.spare]!;
     const hub = source.hub!;
-    port = { ...port, hub: [hub[0] + loose.dx - dx, hub[1] + loose.dy - dy], roll: source.roll };
+    port = { ...port, hub: [hub[0] + loose.dx - dx, hub[1] + loose.dy - dy], turned: source.roll };
   }
   return { view, port, dx, dy, fresh, loose };
 }

@@ -67,7 +67,8 @@ function beside(car: Pick<VehicleState, 'x' | 'z' | 'yaw'>, across: number, back
 export const lock = (car: Pick<VehicleState, 'steer' | 'speed'>) =>
   (car.steer * 0.48) / (1 + 0.00272 * car.speed * car.speed);
 
-function dust(g: G, car: VehicleState, t: number, floor: Floor) {
+/** The dust a vehicle raises where nothing keeps its tracks (`ruts.ts`). */
+export function dust(g: G, car: VehicleState, t: number, floor: Floor) {
   const pace = Math.abs(car.speed);
   const tracks = car.frame === 'meerkat';
   const force = cl((pace - 1.5) / 11) * (tracks ? 1.35 : 1) + 0.9 * car.skid;

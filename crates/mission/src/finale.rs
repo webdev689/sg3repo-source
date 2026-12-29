@@ -58,16 +58,16 @@ const CONTACTS: [(f64, f64, &str); 8] = [
 ];
 /// Callouts keyed to a place survive both a slow fight and a clean run.
 const ROAD_CALLS: &[(f64, &str, &str)] = &[
-    (111., "Moss", "Orange X on those tanks. Wait till he's close."),
-    (438., "Kovac", "Put a burst into that cracked support once we're under."),
-    (553., "Adair", "Hold her steady. I've got a leak back here."),
-    (676., "Kovac", "Road's gone! Going down!"),
-    (815., "Kovac", "Brace! There's a drop!"),
-    (983., "Adair", "We're taking on water!"),
-    (1290., "Adair", "Give me a few seconds clear. I'll patch the hull."),
-    (1430., "Kovac", "Mind the wall. I'm cutting inside."),
+    (111., "Moss", "Orange X on those tanks. Wait till he’s close."),
+    (438., "Kovac", "Put a burst into that cracked support once we’re under."),
+    (553., "Adair", "Hold her steady. I’ve got a leak back here."),
+    (676., "Kovac", "Road’s gone! Going down!"),
+    (815., "Kovac", "Brace! There’s a drop!"),
+    (983., "Adair", "We’re taking on water!"),
+    (1290., "Adair", "Give me a few seconds clear. I’ll patch the hull."),
+    (1430., "Kovac", "Mind the wall. I’m cutting inside."),
     (1600., "Moss", "Hold on!"),
-    (1940., "Adair", "That's the last clamp. Don't ask me for another."),
+    (1940., "Adair", "That’s the last clamp. Don’t ask me for another."),
     (2035., "Kovac", "I see the road. Going back up."),
 ];
 const RIDGE: f64 = 2300.;
@@ -154,7 +154,7 @@ impl Run {
             Step::Chase => {
                 self.take_the_road(FAST, 0.);
                 self.player.hp = self.soldier.max_hp();
-                self.com("Next ring's across the flats. Watch our six.".into(), 4.4, "Kovac");
+                self.com("Next ring’s across the flats. Watch our six.".into(), 4.4, "Kovac");
             }
             Step::Tank => {
                 if self.pursuit.is_none() {
@@ -387,7 +387,7 @@ impl Run {
         }
         if self.wave == 1 && share <= 0.33 && tank.alive() {
             self.wave = 2;
-            self.com("He's closing! Finish it!".into(), 2.6, "Kovac");
+            self.com("He’s closing! Finish it!".into(), 2.6, "Kovac");
         }
         if !tank.alive() && self.wave < 3 {
             self.wave = 3;

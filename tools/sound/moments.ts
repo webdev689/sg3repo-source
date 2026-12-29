@@ -164,7 +164,7 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
     seconds: 46,
     at: [
       [0, cue('chase')],
-      crewLine(1.62, 2.8, 'Kovac', "Brace! There's a drop!", 'chase'),
+      crewLine(1.62, 2.8, 'Kovac', 'Brace! There’s a drop!', 'chase'),
       [3, foe('raiderRev', 6, -40)],
       ...every('turretShot', 4, 7.4, 0.13),
       ...every('hullHit', 4.1, 7.4, 0.26).map(([time]): [number, Told] => [time, foe('hullHit', 3, -30)]),
@@ -172,7 +172,7 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       ...every('raiderShot', 5.95, 6.68, 0.14).map(([time]): [number, Told] => [time, foe('raiderShot', 3, -28)]),
       [7.5, foe('wreck', 3, -26)],
       [10, effect('turretHot')],
-      crewLine(10.7, 2.8, 'Adair', "We're taking on water!", 'chase'),
+      crewLine(10.7, 2.8, 'Adair', 'We’re taking on water!', 'chase'),
       [14, cue('tank')],
       [14, effect('engineFails')],
       crewLine(14, 3.2, 'Adair', 'Patch is slipping! Losing power!', 'tank'),

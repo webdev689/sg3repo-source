@@ -67,7 +67,8 @@ test(
             assert.ok(alpha >= 32 && alpha < 60, where + ' clear under live mark');
             assert.equal(frame[4 * ((cy + dy) * 4 * w + 2 * (cx + dx)) + 3], 0, where + ' bore obstructed');
           }
-        if (s.kind === 'scope') assert.ok(Math.abs(across - s.radius) <= 4 && Math.abs(down - s.radius) <= 4, where);
+        if (s.kind === 'scope')
+          assert.ok(Math.abs(across - v.glass![0]) <= 4 && Math.abs(down - v.glass![0]) <= 4, where);
         // Rouge and Solstice share the same width and eye position. Compare their
         // actual contours, including the opening and the foot of the mount.
         const shapes = families.get(s.kind) ?? new Map<string, string>();

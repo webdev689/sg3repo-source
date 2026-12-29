@@ -27,6 +27,26 @@ test('only the film wind drops at the flash, returns with the front and can join
   assert.ok(late.every(([, time], i) => time > (late[i - 1]?.[1] ?? AXIS.strikes)));
 });
 
+test('a film whose music was missing starts it again without drawing its wind a second time', async () => {
+  const { audio, context, load, voices } = studio();
+  let online = false;
+  const score = new Score((id) => (id === 'music/axis' && !online ? Promise.reject(Error('lost')) : load(id)));
+  score.unlock(audio);
+  score.cue('axis');
+  await score.ready();
+  assert.match(score.state().error, /lost/);
+  const wind = voices.find((voice) => voice.gain.ramps.length || voice.next?.gain.ramps.length)!;
+  const ramps = () => (wind.gain.ramps.length ? wind : wind.next!).gain.ramps.length;
+  const drawn = ramps();
+  assert.ok(drawn > 1);
+  context.currentTime += 2;
+  online = true;
+  score.unlock(audio);
+  await score.ready();
+  assert.equal(score.state().error, '');
+  assert.equal(ramps(), drawn);
+});
+
 test('the Axis keeps its midrange under speech and shares the effects limiter with the dry strike', () => {
   const { audio } = studio();
   const buses = wire(audio, 1, 1);

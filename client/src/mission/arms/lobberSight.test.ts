@@ -50,7 +50,7 @@ test('the rotating drum counter keeps its strokes, tracks the spare and stays on
   const board = new Board(20, 20);
   board.material.fill(MADE.gauge << 4);
   for (const roll of [0, -0.589, -0.59, -0.571, -0.537, -0.518, -0.467, -0.499, -0.463]) {
-    const at = { ...frame, port: { ...ready, hub: [9, 10] as const, roll }, dx: 1, dy: 1 };
+    const at = { ...frame, port: { ...ready, hub: [9, 10] as const, turned: roll }, dx: 1, dy: 1 };
     for (const fresh of [false, true]) {
       const ink = fresh ? MINT : RED;
       const draw = () => {

@@ -9,7 +9,7 @@ import { reflection, type Catch } from './receiverLight.ts';
 import { metalTones } from './reloadLight.ts';
 
 const half = (a: number, b: number) => ((a & b) + (((a ^ b) & 0xfefefefe) >>> 1)) >>> 0;
-type Exposure = 'ready' | 'reload' | 'aim';
+type Exposure = 'ready' | 'aim';
 type Face = ReturnType<typeof enamel>;
 const ready = new Map<number, Face>();
 const reload = new Map<number, Face>();
@@ -17,21 +17,6 @@ for (const [key, tone] of metalTones()) {
   const face = enamel(tone.row, tone.level);
   ready.set(tone.flat, face);
   reload.set(key, face);
-}
-// The heavy sheet stores sixteen shades per material, with a half step
-// between the same original eight. Keep the control and lamp ramps intact.
-type Rgb = readonly [number, number, number];
-export function bodyRamp(row: Rgb[]): Rgb[] {
-  const values = row
-    .filter((_, i) => !(i & 1))
-    .map(([r, g, b]) => reload.get((0xff000000 | r | (g << 8) | (b << 16)) >>> 0));
-  if (values.length !== 8 || !values.every((tone, i) => tone?.level === i)) return row;
-  return row.map((_, i): Rgb => {
-    const a = values[i >> 1]!.colour;
-    const b = values[(i + 1) >> 1]?.colour ?? a;
-    const channel = (k: number) => Math.round((((a >>> k) & 255) + ((b >>> k) & 255)) / 2);
-    return [channel(0), channel(8), channel(16)];
-  });
 }
 
 // The gun kit stores four bands of reflected muzzle light. Match their exact

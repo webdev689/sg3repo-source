@@ -538,8 +538,9 @@ export class Score {
         if (sample.partial) errors.push('Using fallback ambience for ' + room);
         const bus = name === 'survey' && !sample.partial ? buses.roomTone : buses.roomBus;
         const roomLevel = (ROOMS[room]?.level ?? 0) + (cue.roomTrim ?? 0);
-        this.room = blend(audio, this.room, sample, bus, gainOf(roomLevel), when, 1.08, 0);
-        if (name === 'axis' && room === 'flats') axisWind(this.room, begin);
+        const was = this.room;
+        this.room = blend(audio, was, sample, bus, gainOf(roomLevel), when, 1.08, 0);
+        if (name === 'axis' && room === 'flats' && !(repairing && this.room === was)) axisWind(this.room, begin);
         this.place = room;
       } else if (this.room && this.place !== room) {
         fadeOut(this.room, when, 0.64);

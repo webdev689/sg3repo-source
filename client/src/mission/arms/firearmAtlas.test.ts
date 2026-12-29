@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict';
-import { globSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { test } from 'node:test';
 import type { WeaponSkin } from '../../../../shared/armory.ts';
 import { type ArmoryChoice, type ArmoryState, artSight, type Foundry, skinned } from '../../platform/armory.ts';
@@ -123,14 +121,6 @@ test('a gun waiting on its carrier wears the skin that the hand then shows', asy
     shown.map(({ pixels }) => pixels[0]),
     [skinned(steel, 'solar') >>> 0, skinned(steel, 'dusk') >>> 0, steel],
   );
-});
-
-test("no code of the worker lays a skin with the page's filter, which a canvas does not have in Safari", () => {
-  const client = join(import.meta.dirname, '../..');
-  const worker = globSync('{mission,game}/**/*.ts', { cwd: client }).filter((file) => !file.endsWith('.test.ts'));
-  assert.ok(worker.length > 100);
-  const filtered = worker.filter((file) => /\bskinFilter\b/.test(readFileSync(join(client, file), 'utf8')));
-  assert.deepEqual(filtered, []);
 });
 
 test("each sight fitted shows the gun's own drawing for it, in whatever order the pack keeps them", async () => {

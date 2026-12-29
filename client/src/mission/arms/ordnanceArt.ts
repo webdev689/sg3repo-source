@@ -25,6 +25,8 @@ export interface Port {
   readonly pilot?: Spot;
   readonly seat?: Spot;
   readonly hub?: Spot;
+  /** How far a loose drum has turned, where the gun it left has not. */
+  readonly turned?: number;
   readonly glass?: Spot;
   readonly ladder?: Spot;
 }

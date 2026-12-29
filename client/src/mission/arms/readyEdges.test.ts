@@ -36,7 +36,7 @@ test('ready corners use original colours and stop at hand, fitting and gauge con
   assert.throws(() => refineReady(new Uint8ClampedArray(4), 1, 1, new Uint8ClampedArray(4)), RangeError);
 });
 
-test('ready guns, fitted housings and aimed receivers are refined once per shared tile', (t) => {
+test('ready guns, fitted housings and aimed receivers are refined once per shared tile', async (t) => {
   const put: number[][] = [];
   const read: number[][] = [];
   const contexts: [string, boolean][] = [];
@@ -80,7 +80,7 @@ test('ready guns, fitted housings and aimed receivers are refined once per share
     views: [v, v],
     at: Array.from({ length: 7 }, (_, i) => [4 * i, 0, 4, 4]),
   } as unknown as GunAtlas[string];
-  const plate = prepareReady({} as ImageBitmap, gun)!;
+  const plate = (await prepareReady({} as ImageBitmap, gun))!;
   assert.deepEqual([...plate.boxes.keys()].sort(), [0, 1, 2, 3, 4]);
   assert.deepEqual(contexts, [
     ['2d', false],

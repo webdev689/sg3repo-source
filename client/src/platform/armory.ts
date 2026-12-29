@@ -36,13 +36,6 @@ const palettes = {
   glacier: [0.72, 1.95, 146, 1.24],
   solar: [0.93, 2.7, 340, 1.06],
 } as const;
-/** The finish on a picture of the page. The worker's canvas has no filter in Safari, and takes it by the pixel. */
-export function skinFilter(skin?: WeaponSkin): string {
-  if (!skin) return 'none';
-  const [sepia, strong, turn, bright] = palettes[skin];
-  return `sepia(${sepia}) saturate(${strong}) hue-rotate(${turn}deg) brightness(${bright})`;
-}
-
 const light = [0.213, 0.715, 0.072];
 const brown = [0.393, 0.769, 0.189, 0.349, 0.686, 0.168, 0.272, 0.534, 0.131];
 const round = [-0.213, -0.715, 0.928, 0.143, 0.14, -0.283, -0.787, 0.715, 0.072];

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import type { GunAtlas } from './firearmAtlas.ts';
 import { prepareReady } from './readyPlate.ts';
 
-test('a dropped weapon copies the double-resolution bodies once and skips unused poses', (t) => {
+test('a dropped weapon copies the double-resolution bodies once and skips unused poses', async (t) => {
   const copies: number[][] = [];
   const placed: number[][] = [];
   const sheet = {} as ImageBitmap;
@@ -47,7 +47,7 @@ test('a dropped weapon copies the double-resolution bodies once and skips unused
     ready: { 0: [32, 95], 1: [72, 95] },
     views: [view, view],
   } as unknown as GunAtlas[string];
-  const plate = prepareReady(sheet, gun);
+  const plate = await prepareReady(sheet, gun);
   assert.deepEqual(copies, [
     [32, 95, 40, 28, 0, 0, 40, 28],
     [72, 95, 38, 30, 0, 0, 38, 30],
@@ -57,4 +57,12 @@ test('a dropped weapon copies the double-resolution bodies once and skips unused
     [0, 0, 38, 30],
   ]);
   assert.deepEqual([...plate!.boxes.keys()].sort(), [0, 1]);
+  // On a slow phone each tile outlasts a turn, and the game must still have one between them.
+  let clock = 0,
+    turns = 0;
+  t.mock.method(performance, 'now', () => (clock += 9));
+  const beat = setInterval(() => turns++, 0);
+  t.after(() => clearInterval(beat));
+  await prepareReady(sheet, gun);
+  assert.ok(turns > 0);
 });

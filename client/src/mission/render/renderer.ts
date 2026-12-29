@@ -113,9 +113,12 @@ export async function renderer(
   ]);
   const receivers = sunlight?.layout ?? shadowLayout(device);
   // Group 3, in a mission alone, is what the strikes do to the ground.
-  const strikes = outdoorStudy ? await strikeLayer(device, format, DEPTH, frameLayout, stamps) : undefined;
+  const layer = () => strikeLayer(device, format, DEPTH, frameLayout, stamps);
+  const scarred = outdoorStudy ? await layer() : undefined;
+  let strikes = scarred,
+    asked = outdoorStudy;
   const layout = device.createPipelineLayout({
-    bindGroupLayouts: [frameLayout, pictureLayout, receivers, ...(strikes ? [strikes.layout] : [])],
+    bindGroupLayouts: [frameLayout, pictureLayout, receivers, ...(scarred ? [scarred.layout] : [])],
   });
   const vertex = (mode: 4 | 6 | Mode): GPUVertexState => {
     if (mode === 4) return { module, entryPoint: 'sky_corner' };
@@ -279,9 +282,9 @@ export async function renderer(
 
   const planes = () => modelPlanes(g.cam, m, uniforms[AT.zoomX]!, uniforms[AT.zoomY]!);
   const fleet = modelFleet(device, POSE_FLOATS);
-  const worn = strikes
+  const worn = scarred
     ? wornModels(device, {
-        ...{ format, depth: DEPTH, vertex: VERTEX, frame: frameLayout, shadows: receivers, strikes: strikes.layout },
+        ...{ format, depth: DEPTH, vertex: VERTEX, frame: frameLayout, shadows: receivers, strikes: scarred.layout },
       })
     : undefined;
 
@@ -290,7 +293,17 @@ export async function renderer(
   const g: FieldG = {
     spill: flash.spill,
     cam: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 },
-    ...(strikes && { strikes }),
+    ...(scarred && { strikes: scarred }),
+    cards() {
+      if (!asked) {
+        asked = true;
+        layer().then(
+          (made) => (strikes = made),
+          (cause: unknown) => console.warn('Could not make the cards of the ground:', cause),
+        );
+      }
+      return strikes;
+    },
     begin(c: Camera, out: boolean) {
       g.cam = c;
       screen = target();
@@ -504,7 +517,7 @@ export async function renderer(
       pass.setBindGroup(0, frameGroup);
       pass.setBindGroup(1, blank);
       pass.setBindGroup(2, shadeGroup);
-      if (strikes) pass.setBindGroup(3, strikes.group);
+      if (scarred) pass.setBindGroup(3, scarred.group);
       // All but the farthest plane: a field is seen past it.
       const sides = planes().slice(0, 5);
       // Every piece that may show, in the order the frame named the batches.

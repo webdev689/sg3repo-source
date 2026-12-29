@@ -123,7 +123,7 @@ export function roadTracks(
   t: number,
   steady: boolean,
 ) {
-  const layer = g.strikes;
+  const layer = g.strikes ?? g.cards();
   if (!layer) return;
   let past = tracks.get(layer);
   if (!past || t < past.time || t - past.time > 1 || Math.abs(ride.z - past.z) > 35) {

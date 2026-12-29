@@ -100,15 +100,15 @@ export function finishDrumCounter(
   board: Board,
   ammo: number,
 ) {
-  const { hub, roll } = at.port;
+  const { hub, roll, turned = roll } = at.port;
   if (!hub || at.aimed) return;
   const left = at.fresh ? DRUM : ammo;
   const text = String(left);
   const colour = left ? MINT : RED;
   const cx = round((hub[0] + at.dx) * 2) - 1,
     cy = round((hub[1] + at.dy) * 2);
-  const c = cos(roll),
-    s = sin(roll);
+  const c = cos(turned),
+    s = sin(turned);
   for (let y = -6; y < 6; y++) {
     const v = cy + y;
     if (v < 0 || v >= 2 * board.high) continue;

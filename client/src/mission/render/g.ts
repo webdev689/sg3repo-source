@@ -257,6 +257,9 @@ export interface FieldG extends G {
   overhead(ships: readonly Overhead[]): void;
   /** What a strike's picture is made of, in a mission. */
   readonly strikes?: StrikeLayer;
+  /** The same layer for dust, marks and sparks alone, where no strike touches the ground. It is made the first time it
+   *  is asked for, and undefined until then. */
+  cards(): StrikeLayer | undefined;
   ground(p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void;
   /** A triangle of a picture, each corner with its own place on it, 0 to 1 across and down. */
   patch(canvas: Picture, corners: readonly Point[], places: readonly (readonly [number, number])[]): void;

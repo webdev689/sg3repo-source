@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { skinned } from '../../platform/armory.ts';
 import { metalTones } from './reloadLight.ts';
-import { bodyRamp, weaponPixels } from './weaponPixels.ts';
+import { weaponPixels } from './weaponPixels.ts';
 
 const bytes = (pixels: Uint32Array) => new Uint8ClampedArray(pixels.buffer);
 const surface = metalTones();
@@ -38,7 +38,7 @@ test('the ready and moving material keys resolve to the same colour on each fini
     for (const [key, tone] of surface) {
       const pose = Uint32Array.of(key, key);
       const ready = Uint32Array.of(tone.flat, tone.flat);
-      weaponPixels(bytes(pose), 2, 'reload', skin);
+      weaponPixels(bytes(pose), 2, 'aim', skin);
       weaponPixels(bytes(ready), 2, 'ready', skin);
       assert.deepEqual(ready, pose);
       assert.equal(pose[0], skin ? skinned(plain(tone.flat), skin) >>> 0 : plain(tone.flat));
@@ -81,28 +81,14 @@ test('the four kinds of reflected muzzle light stay on the new base during a sho
   }
 });
 
-test('heavy steel uses the same eight shades with half steps between them', () => {
-  const rgb = (c: number) => [c & 255, (c >>> 8) & 255, (c >>> 16) & 255] as const;
-  const steel = [...surface.entries()].slice(0, 8);
-  const row = steel.flatMap(([key]) => [rgb(key), rgb(key)]);
-  const ramp = bodyRamp(row);
-  for (const [i, [key]] of steel.entries()) {
-    const p = Uint32Array.of(key, key);
-    weaponPixels(bytes(p), 2, 'reload');
-    assert.deepEqual(ramp[2 * i], rgb(p[0]!));
-  }
-  const gauge = row.map(() => rgb(0xff72c409));
-  assert.deepEqual(bodyRamp(gauge), gauge);
-});
-
-test('a long steel ledge gets a stepped glint that follows the piece in ready and reload', () => {
+test('a long steel ledge gets a stepped glint that follows the piece at the ready and in the aim', () => {
   const w = 28;
   const edge = (offset: number, pose: boolean) => {
     const pixels = new Uint32Array(w * 10);
     const original = (c: number) => (pose ? c : surface.get(c)!.flat);
     for (let y = 1; y <= 8; y++)
       pixels.fill(original(y < 4 ? 0xff1d130e : 0xff645043), y * w + offset, y * w + offset + 17);
-    weaponPixels(bytes(pixels), w, pose ? 'reload' : 'ready');
+    weaponPixels(bytes(pixels), w, pose ? 'aim' : 'ready');
     return Array.from({ length: 5 }, (_, dy) => pixels.slice((4 + dy) * w + offset, (4 + dy) * w + offset + 17));
   };
   const resting = edge(3, false);

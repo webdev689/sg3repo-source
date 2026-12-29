@@ -17,14 +17,17 @@ export type ReadyPlate = {
   housings: ReadonlyMap<number, Box>;
 };
 
-export function prepareReady(
+/** Milliseconds of work before the game's own thread has a turn: a gun has up to 207 tiles. */
+const TURN = 8;
+
+export async function prepareReady(
   sheet: ImageBitmap,
   gun: GunAtlas[string],
   finish?: WeaponSkin,
   plain = sheet,
   name = '',
   film?: Uint8Array,
-): ReadyPlate | undefined {
+): Promise<ReadyPlate | undefined> {
   type Job = {
     part: Tile;
     hand: Tile | null | undefined;
@@ -106,7 +109,12 @@ export function prepareReady(
   const image = new OffscreenCanvas(width * 2, (top + row) * 2);
   const out = image.getContext('2d')!;
   const stage = new OffscreenCanvas(384, 272).getContext('2d', { willReadFrequently: true })!;
+  let since = performance.now();
   for (const [id, { part, hand, covers, strip, glass, bionic, load, shotAge, tick, aim }] of jobs) {
+    if (performance.now() - since > TURN) {
+      await new Promise<void>((resume) => setTimeout(resume, 0));
+      since = performance.now();
+    }
     const [u, v, w, h] = gun.at[id]!;
     const [x, y] = boxes.get(id)!;
     if (bionic) {

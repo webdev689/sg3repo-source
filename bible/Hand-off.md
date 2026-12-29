@@ -46,6 +46,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
   have new trees** ([[The Score and the Sounds]], [[The Armory and the Honorblade]], [[The Art]]). Thirteen lines of the
   intro have other words in ChatGPT's #406. The owner's stand unless they say otherwise
   ([[Claude Settles Where ChatGPT's Work Disagrees With Itself]]).
+- **The intro's chase leaves the road, with cars from the side and spans to shoot down, and the Axis is heard before it
+  is seen** ([[The Intro's Finale]]). A vehicle's shots leave the barrel in its sight ([[Vehicles]]), and the guns have
+  new sights and reloads ([[The Armory and the Honorblade]]). Not yet known: how hard the longer chase is for a person,
+  and how it runs on a phone.
 - **The vessel has a crew on watch, sliding doors and a refitted bridge, and costs less Alloy**
   ([[The Vessel's Stations]], [[Ordnance]], [[The Economy]]). Not yet known: how the prices feel over weeks of play, and
   how the crew looks and sounds in a Company of real players.

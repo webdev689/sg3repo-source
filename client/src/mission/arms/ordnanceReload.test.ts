@@ -134,6 +134,7 @@ if (reference)
               state.port.hub!.map((v, j) => Math.round((v + (j ? state.dy : state.dx)) * 10)),
               hub.map((v, j) => Math.round((v + (j ? dy : dx)) * 10)),
             );
+            assert.equal(state.port.roll, weapon.ports[state.view]!.roll, 'the folded sight stays with its gun');
           }
         }
         if (gun === 'Gatling') {

@@ -41,7 +41,7 @@ test('open reflexes transmit through their own coating and sealed sights stay in
   assert.deepEqual(scope, rgba(sealed));
 });
 
-test('the mission seals the prism in carry, fire and reload, leaving aimed glass to the live sight', (t) => {
+test('the mission seals the prism in carry, fire and reload, leaving aimed glass to the live sight', async (t) => {
   const writes: Uint8ClampedArray[] = [];
   class Canvas {
     getContext = (kind: string) => {
@@ -71,11 +71,11 @@ test('the mission seals the prism in carry, fire and reload, leaving aimed glass
     at: row.slice(0, 4).map((_, i) => [i * row.length, 0, row.length, 3]),
     views: [{ zoom: 2, shot: [[null], []], poses: [null], reload: [], optic: sight }],
   } as unknown as GunAtlas[string];
-  const plate = prepareReady({} as ImageBitmap, gun);
+  const plate = await prepareReady({} as ImageBitmap, gun);
   assert.deepEqual([...plate!.boxes.keys()], [0, 1, 2]);
   assert.equal(writes.length, 6);
   const lit = [...sealed.slice(0, -1), 0x394962ff];
-  prepareReady({} as ImageBitmap, gun, 'solar');
+  await prepareReady({} as ImageBitmap, gun, 'solar');
   assert.equal(writes.length, 12);
   for (let i = 0; i < 6; i += 2) {
     // The lamp mask contains only the housing. The shaded image has glass and metal together.

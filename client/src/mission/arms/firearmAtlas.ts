@@ -164,7 +164,7 @@ async function decode(art: GunAtlas) {
       active = undefined;
       const [plain, film] = await Promise.all([image(gun.sheet), openRelief(gun.relief)]);
       const sheet = finish ? coat(plain, ownBoxes(gun), finish) : plain;
-      const fine = prepareReady(sheet, gun, finish, plain, weapon, film);
+      const fine = await prepareReady(sheet, gun, finish, plain, weapon, film);
       if (finish) plain.close();
       const optics = new Map<Firearm, OpticPlate>();
       for (const [i, view] of gun.views.entries()) {

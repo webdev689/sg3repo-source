@@ -21,7 +21,6 @@ export interface Sight {
   mount: number;
   width: number;
   mark: Mark;
-  radius: number;
 }
 const lamps = { Crimson: '#ff7256', Jovian: '#82d7ff', Saturnian: '#61ffbf', Dorset: '#d3bbee' } as const;
 
@@ -70,7 +69,7 @@ export function sightFor(
         : view.turns
           ? 'projection'
           : 'iron';
-  return { weapon, maker, kind, mount, width, mark: 'point', radius: view.glass?.[0] ?? 0 };
+  return { weapon, maker, kind, mount, width, mark: 'point' };
 }
 
 export function drawSight(

@@ -38,13 +38,11 @@ test('reflections follow the body through a turn and stop at the boundaries of t
   }
 });
 
-test('aim, reload and the unskinned side profile share the same material palette', () => {
+test('the aim and the unskinned side profile share the same material palette', () => {
   for (const [key] of metalTones()) {
-    for (const exposure of ['aim', 'reload'] as const) {
-      const src = new Uint32Array(4).fill(key);
-      weaponPixels(new Uint8ClampedArray(src.buffer), 2, exposure);
-      assert.equal(src[0], metalColour(key));
-    }
+    const src = new Uint32Array(4).fill(key);
+    weaponPixels(new Uint8ClampedArray(src.buffer), 2, 'aim');
+    assert.equal(src[0], metalColour(key));
   }
   for (const untouched of [0, 0xff72c409, 0x7f645043, 0xff554433]) assert.equal(metalColour(untouched), untouched);
 });
