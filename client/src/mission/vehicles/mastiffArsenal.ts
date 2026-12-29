@@ -233,7 +233,7 @@ function siegeTube(m: Metal) {
 // The grenade launcher has a graduated quadrant on the left and six exposed chamber caps
 // turning behind a fixed index mark. Their repeated geometry meets at each detent.
 function salvo(m: Metal) {
-  const { panel, tube, fine } = m;
+  const { panel, fine } = m;
   saddle(m, 'salvo');
   panel(iron, 0.086, -0.036, -0.509, 0.74, 0.518, 0.947, 0.093);
   panel(paint, -0.169, 0.088, -0.574, 0.298, 0.478, 1.128, 0.083);
