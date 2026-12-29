@@ -28,7 +28,8 @@ export function groundMark(
   height: (x: number, z: number) => number,
   corners: Point[],
   colour: Colour,
-  lift = 0.052,
+  lift = 0.008,
+  within?: Clip,
 ) {
   const polygon = corners.map(([x, , z]) => ({ x, z }));
   const xs = polygon.map((p) => p.x),
@@ -49,11 +50,8 @@ export function groundMark(
       );
       if (cell.length < 3) continue;
       for (const side of [-1, 1]) {
-        const pts = cut(cell, (p) => side * (x + z + step - p.x - p.z)).map(({ x, z }): Point => [
-          x,
-          height(x, z) + lift,
-          z,
-        ]);
+        const half = cut(cell, (p) => side * (x + z + step - p.x - p.z));
+        const pts = (within ? cut(half, within) : half).map(({ x, z }): Point => [x, height(x, z) + lift, z]);
         for (let j = 2; j < pts.length; j++) {
           const a = pts[0]!,
             b = pts[j - 1]!,
