@@ -5,6 +5,7 @@ import type { Loop } from './scoreMixer.ts';
 
 /** A fight's piece as it dies away: the clock it keeps, and when it has gone. */
 export interface Dying {
+  readonly cue: string;
   readonly loop: Loop;
   readonly epoch: number;
   readonly gone: number;
@@ -32,10 +33,11 @@ export interface Change {
   readonly epoch: number;
   readonly t: number;
   readonly phase: number;
-  /** Seconds the old piece takes to go and the new one to come up, and the share of its level the new one opens at. */
+  /** Seconds the old piece takes to go and the new one to come up. */
   readonly fade: number;
   readonly rise: number;
-  readonly opens: number;
+  /** The same recording is already fading out in phase with this one. */
+  readonly rejoin?: boolean;
 }
 
 /** A fight's piece has two halves, eight bars each, that open on the album's home chord, as the quiet pieces do. */
@@ -49,8 +51,11 @@ export function changeTo(to: string, now: Now): Change {
   const turns = !repairing && !now.planet && sameEncounter(now.from, to) && !!was?.fight !== !!cue.fight,
     joins = turns && !!cue.fight;
   // A fight that starts again before its music has gone goes on with it, in step.
-  if (joins && dying && dying.gone > earliest)
-    return { epoch: dying.epoch, t: earliest, phase: earliest - dying.epoch, fade: 0.55, rise: 0.3, opens: 0 };
+  if (joins && dying?.cue === to && dying.gone > earliest) {
+    // Retrace as much of the bar as has faded. A late return needs nearly a full bar too.
+    const fade = Math.max(0.55, BAR - (dying.gone - earliest));
+    return { epoch: dying.epoch, t: earliest, phase: earliest - dying.epoch, fade, rise: fade, rejoin: true };
+  }
   // A fight comes in on the next beat; what follows one waits until it has played its bar out.
   const starts = repairing ? undefined : turns ? (joins ? 'beat' : 'bar') : cue.starts,
     beat = was?.beat ?? BEAT,
@@ -69,11 +74,10 @@ export function changeTo(to: string, now: Now): Change {
     dies = !!was?.fight && !cue.fight && !repairing && starts !== 'film';
   if (joins) {
     const half = now.epoch === null ? 0 : (Math.floor((t - now.epoch) / HALF) % 2) * HALF;
-    // Over a bare room it starts from next to nothing.
-    return { epoch: t - half, t, phase: half, fade: BAR, rise: BAR, opens: sounding ? 0.45 : 0.05 };
+    return { epoch: t - half, t, phase: half, fade: BAR, rise: BAR };
   }
   return {
-    ...{ epoch, t, phase, opens: 0 },
+    ...{ epoch, t, phase },
     fade: dies ? Math.max(BAR, fade) : fade,
     rise: cue.whole ? 0.02 : turns ? BAR : fade,
   };

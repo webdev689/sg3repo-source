@@ -206,6 +206,8 @@ export type HatchState = Readonly<{ id: number; held: number; seconds: number }>
 
 /** A round from a Meerkat or Mastiff in the air. */
 export interface RoundState {
+  /** Firing hull. Older snapshots and scripted chase shells may omit it. */
+  readonly car?: number;
   readonly id: number;
   readonly arms: Arms;
   readonly at: Place;
@@ -222,6 +224,8 @@ export interface DropState extends Pick<VehicleState, 'frame' | 'x' | 'y' | 'z' 
 
 /** A tank's shell in the air. */
 export interface ShellState {
+  /** Firing hull. Older snapshots and scripted chase shells may omit it. */
+  readonly car?: number;
   /** Indirect fire rises this far above the straight path, at mid-flight. */
   readonly rise?: number;
   readonly side?: Side;

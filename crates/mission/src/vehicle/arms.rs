@@ -488,6 +488,7 @@ impl Run {
         for round in &self.works.rounds {
             out.open("", "{");
             out.whole("id", round.id);
+            out.whole("car", round.car);
             out.text("arms", round.arms.name());
             out.list("at", &round.at);
             out.list("speed", &round.speed);

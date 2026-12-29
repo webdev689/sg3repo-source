@@ -82,7 +82,10 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   bends break the sightline. See `game/threatMusic.ts`.
 - **At the relays** a fight brings in Siege's loop, and 6.4 s of quiet the sky's theme again, from its first bar
   ([[The Sky's Music Starts Over After Each Skirmish, as Before]]). The wreck holds its fight as long.
-- **A fight and the quiet** turn into each other over a bar, on the beat (`page/musicChange.ts`;
+- **A fight and the quiet** crossfade over one bar (2.4 s). The fight rises from silence on the next beat, or
+  straight away over a bare room. The quiet returns on the next bar line. If the fight returns during that change,
+  its drums keep their place and the two copies trade level in phase. Gunfire and hits can lift the fight's music
+  once the fade has finished (`page/musicChange.ts`, `page/scoreMixer.ts`,
   [[The Intro's Music and Its Fights Turn Into Each Other]]).
 - **The opening's film** plays The fifth light, from the opening's own pack. The opening and descent keep their
   picture clocks.
@@ -136,7 +139,9 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   `crates/mission/src/expedition.rs`) and `game/expeditionTrack.ts` tells the page as it changes. Only the tone and the
   strength of the mixer's four echoes move, never their delays, which would bend a sound's pitch. Leaving puts them
   back.
-- **The Gatling's barrels** are heard spinning down once no round follows the last, and not into a reload.
+- **The handheld Gatling** fires 3 dB lower across its eight takes (−22.4 LUFS on the sound bench). Its reload,
+  barrel spin-down and the Panther's separate roof gun keep their levels. The barrels spin down after the last
+  shot unless the soldier starts a reload.
 
 ## The voices
 

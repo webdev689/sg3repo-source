@@ -253,6 +253,7 @@ test('each new Mastiff drops with its chosen gun, stock and reload cycle', () =>
     const shot = seatIn(tick({ brake: true, fire: true }, 5))!;
     assert.ok(gunned(shot));
     assert.deepEqual(shot.rounds, [rounds - 1, rounds]);
+    assert.ok(state().rounds?.some((round) => round.arms === arms && round.car === shot.id));
     const reload = heard.filter(({ voice }) => voice === 'called.breech' || voice === 'called.shut');
     if (arms === 'siege') {
       assert.deepEqual(

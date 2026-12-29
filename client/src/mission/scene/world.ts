@@ -81,9 +81,9 @@ export function paintWorld(c: Camera) {
       }
       drawHold();
       drawSortie();
-      drawConquest();
+      const armyTip = drawConquest();
       if (run.front) drawLine(run.front);
-      if (run.brought || run.conquest || run.front) drawCalled();
+      if (run.brought || run.conquest || run.front) drawCalled(armyTip);
       drawRepairs();
       fieldDrop();
       if (run.brought) drawLanded();

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ArtNotLoaded } from '../platform/fetchArt.ts';
-import { gainOf, MUSIC, soundOf } from '../platform/soundSheet.ts';
+import { gainOf, MUSIC, soundOf, takesOf } from '../platform/soundSheet.ts';
 import { AudioBank, loadEarly, retryAudio } from './audioBank.ts';
 import { Score } from './score.ts';
 import { wire } from './scoreMixer.ts';
@@ -216,6 +216,27 @@ test("each sound plays at the sheet's level for it, whatever its take is set to 
   for (const name of ['reloadCrimson', 'cloth', 'auto', 'roar']) {
     score.fx(name);
     near(voices.at(-1)!.next!.next!.gain.value, levelOf(name));
+  }
+});
+
+test('a sustained Gatling burst plays one take per round with the firing trim applied once', async () => {
+  const { audio, load, context, voices } = studio();
+  const score = new Score(load);
+  score.unlock(audio);
+  score.guns(['gatling']);
+  await score.ready();
+  await settle();
+  const line = soundOf('gatling');
+  const files = takesOf(line);
+  for (let round = 0; round < files.length; round++) {
+    score.fx('gatling');
+    context.currentTime += 0.12;
+  }
+  assert.equal(voices.length, 8);
+  assert.deepEqual(new Set(voices.map((shot) => shot.buffer!.file)), new Set(files));
+  for (const shot of voices) {
+    const take = files.indexOf(shot.buffer!.file);
+    near(shot.next!.next!.gain.value, gainOf(line.level + line.takes![take]!));
   }
 });
 

@@ -21,12 +21,12 @@ test('a fight comes in on the next beat, on its home chord, and swells while the
     whole(change.phase / (8 * BAR));
     assert.ok(Math.abs(change.t - change.epoch - change.phase) < 1e-9);
     assert.deepEqual([change.fade, change.rise], [BAR, BAR]);
-    assert.ok(change.opens > 0 && change.opens < 1);
+    assert.ok(!change.rejoin);
   }
   // Out of a silent room there is no beat to wait for.
   const bare = changeTo('hunt', now({ from: 'ossuary', sounding: false }));
   assert.equal(bare.t, 17.43);
-  assert.ok(bare.opens < 0.1, 'and it swells from next to nothing');
+  assert.equal(bare.rise, BAR, 'and it still takes a bar to reach full level');
 });
 
 test('fights take turns between the two halves of their piece', () => {
@@ -63,10 +63,15 @@ test('a fight plays its bar out, and dies away over the next under whatever quie
 });
 
 test('a fight that starts again before its music has gone goes on in step with it', () => {
-  const dying = { epoch: 3, gone: 20 } as Dying;
+  const dying = { cue: 'hunt', epoch: 3, gone: 20 } as Dying;
   const change = changeTo('hunt', now({ dying }));
   assert.deepEqual([change.t, change.epoch], [17.43, 3]);
   assert.ok(Math.abs(change.phase - 14.43) < 1e-9);
+  assert.equal(change.rejoin, true);
+  assert.equal(change.rise, change.fade);
+  const late = changeTo('hunt', now({ dying, earliest: 19.9 }));
+  assert.ok(Math.abs(late.rise - (BAR - 0.1)) < 1e-9, 'the quiet has almost taken over');
+  assert.ok(!changeTo('siege', now({ from: 'sky', dying })).rejoin, 'another fight has its own clock');
   assert.notEqual(changeTo('hunt', now({ dying: { ...dying, gone: 15 } })).epoch, 3);
 });
 
