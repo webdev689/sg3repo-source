@@ -2,18 +2,21 @@
 // its own level, perks and upgrades, for nothing. Model mastery costs Credits.
 import type { CargoOrder } from '../cargo.ts';
 import type { Cargo } from './cargo.ts';
-import { exchange, handleCargo, stacksOf, type Storage, storageOf } from './storage.ts';
+import { exchange, handleCargo, saveGrids, stacksOf, type Storage, storageOf, type WeaponSlot } from './storage.ts';
 import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
 import { type Mastery, masteryOf, raiseMastery } from './mastery.ts';
 import { roll } from './recruitIdentity.ts';
 import { aboard, armory, type RecruitFaction, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
-import { starfarerRecord, type Starfarer } from './starfarer.ts';
+import { crossTrained, starfarerRecord, type Starfarer } from './starfarer.ts';
 import { gradeOf, suppliesOf, type Supplies, throwables, type Throwable, utilities, type Utility } from './supplies.ts';
+
+export { crossTrained, type WeaponSlot };
 
 /** The Starfarer to equip, and the gun they are to carry or what one of their slots is to hold. */
 export type GearOrder = { readonly revision: string; readonly id: string } & (
-  | { readonly gun: string }
+  | { readonly gun: string; readonly slot?: WeaponSlot }
+  | { readonly gun: null; readonly slot: 'secondary' }
   | { readonly utility: Utility }
   | { readonly throwable: Throwable }
   | { readonly cargo: CargoOrder }
@@ -23,6 +26,8 @@ export interface CrewGun {
   readonly variant: number;
   /** The Starfarer who carries it, or none. */
   readonly carrier: string | null;
+  /** Absent on a spare. Older boards represented only primary assignments. */
+  readonly slot?: WeaponSlot;
   readonly weapon?: MarketWeapon;
   /** How well the commander knows its model. */
   readonly mastery: Mastery;
@@ -70,9 +75,17 @@ export function boardOf(crew: Roster): GearBoard {
     guns: armory(crew)
       .map((gun) => {
         const weapon = gunRecord(gun);
-        const carrier = people.find((person) => person.weapon === gun.id)?.id ?? null;
+        const owner = people.find((person) => person.weapon === gun.id || person.secondary === gun.id);
+        const slot: WeaponSlot = owner?.secondary === gun.id ? 'secondary' : 'primary';
         const variant = gun['type'] as number;
-        return { id: gun.id, variant, carrier, mastery: masteryOf(crew, variant), ...(weapon && { weapon }) };
+        return {
+          id: gun.id,
+          variant,
+          carrier: owner?.id ?? null,
+          ...(owner && { slot }),
+          mastery: masteryOf(crew, variant),
+          ...(weapon && { weapon }),
+        };
       })
       .sort((one, other) => rankOf(other) - rankOf(one)),
     storage,
@@ -126,21 +139,36 @@ export function gearDesk(open: () => RecruitStore, commander: string, order?: Ge
     file.write(crew);
     return boardOf(crew);
   }
+  const target = order.slot === 'secondary' ? 'secondary' : 'weapon';
+  if (target === 'secondary') {
+    if (person.handling !== 'H7') throw Error('A second weapon requires Cross-Trained.');
+    if (!person.weapon) throw Error('Equip a primary weapon first.');
+    if (order.gun === null) {
+      if (!person.secondary) return shown;
+      // Fix the displayed positions first so stowing one rifle cannot displace an unpositioned spare.
+      saveGrids(crew, shown.storage);
+      delete person.secondary;
+      file.write(crew);
+      return boardOf(crew);
+    }
+  }
   const gun = armory(crew).find(({ id }) => id === order.gun);
   if (!gun) throw Error('That weapon is not in your armory.');
-  if (person.weapon === gun.id) return shown;
-  const other = crew.soldiers.find(({ weapon }) => weapon === gun.id);
-  const former = crew.guns.find(({ id }) => id === person.weapon);
-  const issue = (copy: typeof gun, to: typeof person) => {
-    to.weapon = copy.id;
+  if (person[target] === gun.id) return shown;
+  const other = crew.soldiers.find(({ weapon, secondary }) => weapon === gun.id || secondary === gun.id);
+  const former = crew.guns.find(({ id }) => id === person[target]);
+  const issue = (copy: typeof gun, to: typeof person, where: 'weapon' | 'secondary') => {
+    to[where] = copy.id;
     copy.history.unshift('Assigned to ' + to.name + ' “' + to.call + '”.');
     copy.history.splice(HISTORY_MOST);
   };
   if (other) {
-    other.weapon = '';
-    if (former) issue(former, other);
+    const source = other.weapon === gun.id ? 'weapon' : 'secondary';
+    if (former) issue(former, other, source);
+    else if (source === 'secondary') delete other.secondary;
+    else throw Error('Choose a spare or replace the primary weapon first.');
   }
-  issue(gun, person);
+  issue(gun, person, target);
   exchange(crew, shown.storage, gun, former);
   file.write(crew);
   return boardOf(crew);

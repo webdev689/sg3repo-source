@@ -63,8 +63,15 @@ export function orderOf(raw: unknown): CrewOrder | null {
   }
   if (desk === 'gear') {
     if (!row(order)) return null;
-    const { revision, id, gun, utility, throwable } = order;
+    const { revision, id, gun, slot, utility, throwable } = order;
     if (typeof revision !== 'string' || typeof id !== 'string') return null;
+    if (['gun', 'utility', 'throwable', 'cargo'].filter((key) => key in order).length !== 1) return null;
+    if (slot !== undefined) {
+      if (slot === 'secondary' && gun === null) return { desk, order: { revision, id, gun, slot } };
+      return (slot === 'primary' || slot === 'secondary') && typeof gun === 'string'
+        ? { desk, order: { revision, id, gun, slot } }
+        : null;
+    }
     if ('cargo' in order) {
       const cargo = cargoOrder(order['cargo']);
       return cargo && { desk, order: { revision, id, cargo } };

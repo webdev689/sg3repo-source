@@ -328,7 +328,7 @@ pub enum Act {
 }
 
 /// What the player holds through a tick: move sideways and forward, turn and tilt, each -1 to 1 from the keys and
-/// more with a stick; sprint, aim, fire and interact; and at the wheel of a vehicle, its brake and its repair.
+/// more with a stick; sprint, aim, fire and interact; and at the wheel of a vehicle, its brake.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Held {
     pub x: f64,
@@ -340,6 +340,7 @@ pub struct Held {
     pub fire: bool,
     pub interact: bool,
     pub brake: bool,
+    /// Reserved for previous recordings and the existing wire format. No action uses this bit.
     pub mend: bool,
     /// The orbital list is open before any piece has been chosen.
     pub orbitals: bool,

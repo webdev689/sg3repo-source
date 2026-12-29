@@ -200,3 +200,62 @@ test('full currency balances and grouped Medpatch units agree with the item insp
   assert.equal(patches.count, String(patches.inspection?.count));
   assert.match(inspectItem(patches), /12,884,901,885 · 4,294,967,295 stacks of 3/);
 });
+
+test('a second issued weapon gets a separate field slot and inspector while the carried supplies stay put', () => {
+  const primary = { name: 'Horizon', icon: 0, mag: 30, feed: 'Rounds', ammo: 20, active: true, action: 'idle' };
+  const secondary = { ...primary, name: 'Warden', ammo: 9, active: false };
+  const run = packed(NONE, [], { primary, secondary, canOperate: true });
+  const markup = inventory(run, null);
+  assert.equal(slotOf(run, 'Primary').action, 'reload');
+  assert.equal(slotOf(run, 'Secondary').action, 'secondary');
+  assert.equal(slotOf(run, 'Secondary').count, '9');
+  assert.match(markup, /data-paired/);
+  for (const id of ['equipPrimary', 'equipSecondary', 'equipUtility', 'sfGunOpen', 'sfSecondaryOpen'])
+    assert.equal(markup.split('id="' + id + '"').length, 2, id);
+  assert.doesNotMatch(inventory(packed(NONE, [], { primary }), null), /equipSecondary|sfSecondaryOpen|data-paired/);
+});
+
+test('a partially filled gun with no reserve cannot reload, and burst RPM matches its inspector', () => {
+  const armory = {
+    foundry: 'Dorset' as const,
+    weapon: 'Sentry',
+    variant: 1,
+    sight: 0,
+    mag: 30,
+    interval: 60 / 540 / 2.25,
+    reload: 1.75,
+    commit: 1.75,
+    rounds: 12,
+    loadedRounds: 12,
+    reserve: 0,
+    capacity: 144,
+    heat: 0,
+    pressure: 0,
+    damage: 30,
+    rpm: 540,
+    range: 60,
+    shot: -1,
+  };
+  const gun = {
+    armory,
+    interval: armory.interval,
+    reload: armory.reload,
+    name: armory.weapon,
+    icon: 0,
+    mag: 30,
+    feed: 'Rounds',
+    ammo: 12,
+    active: true,
+    action: 'idle',
+  };
+  const secondary = slotOf(
+    packed(NONE, [], { primary: { ...gun, active: false }, secondary: gun, canOperate: true }),
+    'Secondary',
+  );
+  assert.equal(secondary.action, undefined);
+  assert.match(inspectItem(secondary), /540 RPM/);
+  const vent = { ...gun, armory: { ...armory, foundry: 'Crimson' as const, loadedRounds: 30 } };
+  const primary = slotOf(packed(NONE, [], { primary: vent, canOperate: true }), 'Primary');
+  assert.equal(primary.action, 'reload');
+  assert.match(inspectItem(primary), />Vent</);
+});

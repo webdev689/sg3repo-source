@@ -98,6 +98,9 @@ impl Run {
             self.sound(if gun.split_reload_sound() { "magout" } else { gun.arms().reload_fx });
         }
         let switching = matches!(command, Command::Switch | Command::Primary | Command::Secondary);
+        if switching && self.other.is_some() {
+            return self.select_paired(command, gun);
+        }
         if let Some(heavy) = self.carried().filter(|_| switching) {
             let primary = command == Command::Primary || command == Command::Switch && gun == heavy;
             self.cancel_burst();

@@ -353,3 +353,12 @@ test('pads count the cells of their own pack and explain a hold that needs unloa
     'Dismantle spares at the crew console to reach 300 items or fewer.',
   ]);
 });
+
+test('the briefing shows both issued weapons and the reserve reduction only on the paired pad', () => {
+  const crew = crewOf(['a', 'd']);
+  assert.doesNotMatch(squadPanel(menu, crew, padsOf(crew)), /−25% reserves/);
+  crew.crew[0]!.person.secondary = { foundry: 'Dorset', variant: 8, sight: 0 };
+  const panel = squadPanel(menu, crew, padsOf(crew));
+  assert.match(panel, /<b>Sentry \+ Marshal<\/b><small>−25% reserves<\/small>/);
+  assert.equal(panel.match(/<small>−25% reserves<\/small>/g)?.length, 1);
+});

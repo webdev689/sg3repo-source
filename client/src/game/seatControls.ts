@@ -40,7 +40,6 @@ export function seatKeys(shell: Shell, seat: Seat | Mount, input: Held): void {
   if (gunned(seat)) input.aim ||= down(!called(seat) || seat.chair === 'wheel' ? 'q' : 'z');
   if (called(seat) && !drives(seat)) return;
   input.brake = down(called(seat) && pilotsMastiff(shell.run, seat) ? 'c' : ' ');
-  if (called(seat)) input.mend = down('x');
 }
 
 /** The pad. Whether it asks to get out. */
@@ -63,10 +62,7 @@ export function seatPad(shell: Shell, seat: Seat | Mount, pad: Pad, input: Held)
     if (walks && tap(0)) shell.act('jump');
     input.brake ||= held(walks ? 1 : 0);
     input.sprint ||= held(2) || (walks && held(10));
-    if (called(seat)) {
-      input.mend ||= held(gunned(seat) ? 4 : 5);
-      if (tap(11)) shell.act('reload');
-    }
+    if (called(seat) && tap(11)) shell.act('reload');
   }
   if (tap(15)) shell.action('vehicleView');
   if (tap(9)) shell.togglePause();

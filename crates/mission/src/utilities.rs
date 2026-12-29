@@ -6,6 +6,7 @@ use crate::json::Writer;
 use crate::maths::min;
 use crate::parts::{Action, Grenade, GrenadeKind};
 use crate::tick::DT;
+use crate::vehicle::condition::Condition;
 
 /// Both consumables clear the view half a second into use.
 pub const USE_TICKS: u32 = rules::TICK_HZ / 2;
@@ -297,13 +298,25 @@ impl<Id: Copy + Eq> RepairTool<Id> {
     /// tool. Return true only for ticks that actually restored condition.
     #[must_use]
     pub fn tick(&mut self, actor: &Run, contact: Option<Contact<'_, Id>>, brace_ticks: u32, per_second: f64) -> bool {
+        self.work(contact.filter(|_| actor.utility_ready()), None, brace_ticks, per_second, DT)
+    }
+
+    /// Hull and drivetrain share one engagement. The room supplies both from the same eligible vehicle.
+    pub(crate) fn work(
+        &mut self,
+        contact: Option<Contact<'_, Id>>,
+        mut wear: Option<&mut Condition>,
+        brace_ticks: u32,
+        per_second: f64,
+        dt: f64,
+    ) -> bool {
+        let bent = wear.as_deref().is_some_and(Condition::needs_mending);
         let Some(Contact { target, hp, max_hp }) = contact.filter(|contact| {
-            actor.utility_ready()
-                && per_second.is_finite()
+            per_second.is_finite()
                 && per_second > 0.
                 && contact.max_hp.is_finite()
                 && *contact.hp > 0.
-                && *contact.hp < contact.max_hp
+                && (*contact.hp < contact.max_hp || (bent && *contact.hp == contact.max_hp))
         }) else {
             *self = Self::default();
             return false;
@@ -317,11 +330,14 @@ impl<Id: Copy + Eq> RepairTool<Id> {
             return false;
         }
         let before = *hp;
-        *hp = min(max_hp, before + per_second * DT);
-        if *hp == max_hp {
+        *hp = min(max_hp, before + per_second * dt);
+        if let Some(gear) = wear.as_deref_mut() {
+            gear.mend(dt);
+        }
+        if *hp == max_hp && !wear.is_some_and(|gear| gear.needs_mending()) {
             *self = Self::default();
         }
-        *hp > before
+        *hp > before || bent
     }
 }
 

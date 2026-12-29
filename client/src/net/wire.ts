@@ -139,7 +139,6 @@ export function inputsBytes(inputs: readonly Sent[]): Uint8Array<ArrayBuffer> {
       [input.fire, Flags.Fire],
       [input.interact, Flags.Interact],
       [input.brake, Flags.Brake],
-      [input.mend, Flags.Mend],
       [input.orbitals, Flags.Orbitals],
       [input.look !== undefined, Flags.Look],
     ];

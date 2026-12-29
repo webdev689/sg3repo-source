@@ -2,7 +2,7 @@
 // the effects that stay with them, and the fallen's place in the memorial. Sol Court Recruits v2's debrief, for the
 // people of one commander's crew: whoever else went is worked out the same way for what they did to each other.
 import type { Archetype } from '../armory.ts';
-import { type Recovered, recover } from './recovery.ts';
+import { type Recovered, recover, settleArmory } from './recovery.ts';
 import { removeGun } from './storage.ts';
 import { say } from './crewLines.ts';
 import {
@@ -23,7 +23,7 @@ import type { Sent, Sortie } from './sortie.ts';
 import { CARE, unlink } from './training.ts';
 import { storeFind } from './weaponFind.ts';
 
-export interface Settled extends Omit<Sent, 'name' | 'lastStand' | 'limb' | 'gun'>, Checkup {
+export interface Settled extends Omit<Sent, 'name' | 'lastStand' | 'limb' | 'gun' | 'secondary'>, Checkup {
   readonly points: number;
   readonly rank: string;
   readonly effect?: Effect;
@@ -130,13 +130,18 @@ function loseGuns(crew: Roster, sortie: Sortie, own: readonly (Member & { person
   const left = own.filter(({ sent }) => sent.status === 'left');
   // Old rooms did not name serials. A tracked pad with no serial went with an unowned starter,
   // so a weapon issued meanwhile cannot be the one left behind.
-  const held = ({ sent, person }: (typeof left)[number]) =>
-    sent.gun ??
-    sortie.cargo?.find((pack) => pack.id === sent.id)?.equipped ??
-    (sent.shots === undefined ? person.weapon : '');
-  const lost = new Set(left.map(held));
+  const lost = new Set(
+    left.flatMap(({ sent, person }) => {
+      const pack = sortie.cargo?.find((entry) => entry.id === sent.id);
+      const primary = sent.gun ?? pack?.equipped ?? (sent.shots === undefined ? person.weapon : '');
+      const secondary = sent.secondary ?? pack?.secondary;
+      return secondary ? [primary, secondary] : [primary];
+    }),
+  );
   for (const id of lost) if (id) removeGun(crew, id);
   const everyone = new Set([...own.map(({ person }) => person), ...crew.soldiers]);
+  // A serial may have changed hands or slots while the room was running.
+  for (const person of everyone) if (person.secondary && lost.has(person.secondary)) delete person.secondary;
   const unarmed = [...everyone].filter((person) =>
     person.weapon ? lost.has(person.weapon) : left.some((member) => member.person === person),
   );
@@ -185,6 +190,7 @@ function settle(
   return {
     ...{ id, call, status, maxHp, damage, downs, kills, rescued, cause, site, ...found, points, rank: person.rank },
     ...(sent.shots !== undefined && { shots: sent.shots }),
+    ...(sent.secondaryShots !== undefined && { secondaryShots: sent.secondaryShots }),
     ...(effect && { effect }),
   };
 }
@@ -275,7 +281,7 @@ export function debrief(crew: Roster, sortie: Sortie, now: number, pending: read
   });
   const own = team.filter((member): member is Member & { person: Applicant } => !!member.person);
   if (!own.length) return false;
-  const brought = sortie.cargo && recover(crew, sortie, pending);
+  const cargo = sortie.cargo && recover(crew, sortie);
   const saved = hasten(crew, new Set(own.map(({ sent }) => sent.id)), ended);
   const results = own.map((member) => settle(member, team, sortie, ended));
   remember(team, sortie);
@@ -284,10 +290,13 @@ export function debrief(crew: Roster, sortie: Sortie, now: number, pending: read
   for (const member of own) if (member.found.outcome === 'dead') memorialize(crew, member, own, sortie, ended);
   // Standard issue is free to those who live.
   for (const person of unarmed) if (person.status === 'active' && crew.soldiers.includes(person)) issue(crew, person);
+  // Even if a desk stowed one meanwhile, the serials that flew are never surplus.
+  const flights = [sortie, ...pending];
+  const brought = cargo && settleArmory(crew, flights, cargo);
   const { id, place, objective, primary, credits, weapon } = sortie;
   const home = own.some(({ sent }) => sent.status !== 'left');
   const [first] = brought?.weapons ?? [];
-  const find = brought ? first : home && weapon !== undefined ? storeFind(crew, sortie, weapon, pending) : undefined;
+  const find = brought ? first : home && weapon !== undefined ? storeFind(crew, sortie, weapon, flights) : undefined;
   const found = {
     ...(find && { found: { ...find, ...(brought?.recycled.length && { recycled: brought.recycled }) } }),
     ...(first && { recovered: brought!.weapons }),

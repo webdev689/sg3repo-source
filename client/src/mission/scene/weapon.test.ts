@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Profile, Run } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN } from './screen.ts';
+import { panelGun } from '../arms/weaponSlots.ts';
 import { weaponState } from './weapon.ts';
 
 const newFile = (): Profile => ({
@@ -208,5 +209,41 @@ test('the ordnance painter receives the world lamp unless steady mode is on', ()
     };
     setFrame({ run, prefs: { steady }, profile: newFile(), g: { spill }, screen: REF_SCREEN } as unknown as Frame);
     assert.equal(weaponState().spill, steady ? undefined : spill);
+  }
+});
+
+test('identical models keep the rounds, sights and finish of the copy in each slot', () => {
+  const first = { foundry: 'Dorset', variant: 0, weapon: 'Sentry', mag: 36, rounds: 7, reserve: 60, sight: 1 };
+  const second = { ...first, rounds: 30, reserve: 81, sight: 2, skin: 'dusk' };
+  for (const [armory, otherArmory] of [
+    [first, second],
+    [{ ...second, secondaryActive: true }, first],
+  ] as const) {
+    const run = { p: {}, ammo: { Dorset: armory.rounds }, gun: 'Dorset', armory, otherArmory };
+    setFrame({ run, profile: newFile(), prefs: { steady: true }, screen: REF_SCREEN } as unknown as Frame);
+    const state = weaponState();
+    assert.equal(state.ammo, armory.rounds);
+    assert.equal(state.secondaryAmmo, otherArmory.rounds);
+    assert.equal(panelGun(state.gun, state.armory)?.fitted, armory);
+    assert.equal(panelGun(state.secondary, state.secondaryArmory)?.fitted, otherArmory);
+  }
+});
+
+test('the stowed row follows the switch order when a support weapon joins a pair', () => {
+  const first = { foundry: 'Dorset', rounds: 18 };
+  const second = { foundry: 'Jovian', rounds: 4 };
+  const selected = { ...second, secondaryActive: true };
+  for (const [gun, armory, otherArmory, next, rounds] of [
+    ['Dorset', first, second, 'Jovian', 4],
+    ['Jovian', selected, first, 'Gatling', 90],
+    ['Gatling', selected, first, 'Dorset', 18],
+    ['Gatling', first, second, 'Dorset', 18],
+  ] as const) {
+    const run = { p: {}, gun, armory, otherArmory, ammo: { [armory.foundry]: armory.rounds, Gatling: 90 } };
+    setFrame({ run, profile: newFile(), prefs: { steady: true }, screen: REF_SCREEN } as unknown as Frame);
+    const state = weaponState();
+    assert.equal(state.secondary, next);
+    assert.equal(state.secondaryAmmo, rounds);
+    assert.equal(state.secondaryArmory?.foundry, next === 'Gatling' ? undefined : next);
   }
 });

@@ -54,9 +54,6 @@ const FIRES: Readonly<Record<Exclude<Arms, 'rack'>, readonly [runs: number, flas
 };
 /** How far the Panther's barrels are thrown back, metres. */
 const THROWN = 0.069;
-/** How far gone a hull is, 0 to 1: what the enemy has shot off it, or how its driver has bent it, the worse. */
-export const worn = ({ hp, full, roam }: Pick<VehicleState, 'hp' | 'full' | 'roam'>) =>
-  cl(max(1 - hp / full, roam ? roam.sides.reduce((sum, side) => sum + side, 0) / 4 : 0));
 
 /** A place across, up and back from a vehicle's middle, turned with it. */
 function beside(car: Pick<VehicleState, 'x' | 'z' | 'yaw'>, across: number, back: number): [number, number] {

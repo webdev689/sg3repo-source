@@ -1,11 +1,11 @@
 //! What driving does to a called vehicle's hull: each of its four sides bends on its own, as its trial had it, and
-//! bent far enough it costs power, brakes or steering. Whoever stops for a moment can beat it out again.
+//! bent far enough it costs power, brakes or steering. The Repair Tool restores it alongside hull HP.
 
 use super::{Frame, MEERKAT_SCALE};
 use crate::json::Writer;
 use crate::maths::{clamp, max, min, unit};
 
-/// Seconds a repair takes, and how long a side struck shows it.
+/// Seconds to straighten a fully crushed side, and how long a side struck shows it.
 const MENDS: f64 = 1.45;
 const SHOWS: f64 = 0.76;
 
@@ -14,8 +14,6 @@ pub(crate) struct Condition {
     /// The front, the right, the rear and the left, each from 0 whole to 1.
     pub sides: [f64; 4],
     pub dirt: f64,
-    /// How far a repair has got, to 1.
-    pub service: f64,
     /// The side last struck, and the seconds it still shows.
     side: usize,
     pub shows: f64,
@@ -59,7 +57,7 @@ impl Condition {
 
     fn mark(&mut self, side: usize, cost: f64) {
         self.sides = self.sides.map(unit);
-        (self.side, self.shows, self.service) = (side, SHOWS, 0.);
+        (self.side, self.shows) = (side, SHOWS);
         self.dirt = min(1., self.dirt + cost * 0.43);
     }
 
@@ -120,26 +118,18 @@ impl Condition {
     }
 
     pub(crate) fn needs_mending(&self) -> bool {
-        self.dirt > 0.012 || self.sides.iter().any(|&harm| harm > 0.)
+        self.sides.iter().any(|&harm| harm > 0.)
     }
 
-    /// A moment's work on it by whoever is aboard, while it stands. True once it is whole again.
-    pub(super) fn mend(&mut self, works: bool, dt: f64) -> bool {
-        if !works || self.shows > 0.5 || !self.needs_mending() {
-            self.service = 0.;
-            return false;
-        }
-        self.service += dt / MENDS;
-        if self.service < 1. - 1e-6 {
-            return false;
-        }
-        *self = Self::default();
-        true
+    /// Only the working drill gets here. Straightened panels stay straight when the trigger is released.
+    pub(crate) fn mend(&mut self, dt: f64) {
+        self.sides = self.sides.map(|harm| max(0., harm - dt / MENDS));
+        self.dirt = max(0., self.dirt - dt / MENDS);
     }
 
     pub(super) fn write(&self, out: &mut Writer<'_>) {
         out.list("sides", &self.sides);
-        for (key, value) in [("dirt", self.dirt), ("service", self.service), ("shows", self.shows)] {
+        for (key, value) in [("dirt", self.dirt), ("shows", self.shows)] {
             out.number(key, value);
         }
         out.whole("side", self.side as u32);

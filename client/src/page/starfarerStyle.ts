@@ -11,7 +11,7 @@ export const starfarerStyle = `
 #pause :is(.sfOrigin,#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard) small{display:block;text-transform:uppercase;letter-spacing:.085em;font:.85em/1.3 var(--label);color:var(--muted)}
 #pause .sfOrigin b{display:block;font:1.1em/1.22 Space;margin-top:.24em;overflow-wrap:anywhere}
 #pause .sfIdIcon{width:1.28em;display:block;flex:none}
-#pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction){gap:.56em;font:1.1em Space;color:var(--ice);background:#163538;border-color:#4b938f;min-height:2.6em;padding:0 .9em;white-space:nowrap;flex:none;text-transform:uppercase}
+#pause :is(#sfOpen,.sfGunOpen,#ccOpen,#ccLogOpen,.foAction){gap:.56em;font:1.1em Space;color:var(--ice);background:#163538;border-color:#4b938f;min-height:2.6em;padding:0 .9em;white-space:nowrap;flex:none;text-transform:uppercase}
 #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard){position:fixed;inset:0;margin:auto;width:min(94vw,66em);height:fit-content;max-width:96vw;max-height:94dvh;color:var(--text);font:clamp(11px,min(1.24vw,2.03dvh),28px)/1.2 Space,sans-serif;text-align:left;letter-spacing:normal;text-transform:none;background:#0a1520;border:1px solid #8095a4;padding:0;overflow:auto;overscroll-behavior:contain;box-shadow:0 0 0 3px #030911,0 .32em #284055,0 .45em #01060c,0 1.45em 4.8em #000e}
 #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard)::backdrop{background:#030810bc;backdrop-filter:blur(4px)}
 #pause .sfTop{display:flex;align-items:center;justify-content:space-between;background:var(--plate);border-bottom:1px solid #64798a;box-shadow:var(--raised);padding:0 1.32em;position:sticky;top:0;z-index:2;min-height:4em}
@@ -59,7 +59,7 @@ export const starfarerStyle = `
 @media(max-height:570px),(max-width:930px){
  #pause .sfMini{width:3.25em}
  #pause .sfOrigin{padding:.58em .82em}
- #pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction){padding:0 .62em;min-height:2.72em}
+ #pause :is(#sfOpen,.sfGunOpen,#ccOpen,#ccLogOpen,.foAction){padding:0 .62em;min-height:2.72em}
  #pause .sfTraits li{padding:.66em 0}
 }
 @media(max-height:422px) and (min-width:561px){
@@ -88,7 +88,7 @@ export const starfarerStyle = `
 }
 @media(min-width:561px) and (max-aspect-ratio:1/1) and (min-height:560px){
  #pause .sfOrigin{padding:.66em .78em}
- #pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction){font-size:.96em}
+ #pause :is(#sfOpen,.sfGunOpen,#ccOpen,#ccLogOpen,.foAction){font-size:.96em}
  #pause .sfMini{width:3em}
  #pause .sfPaper{gap:.8em}
 }

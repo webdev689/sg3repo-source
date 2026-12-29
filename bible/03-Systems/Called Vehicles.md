@@ -146,7 +146,7 @@ To try the walker locally, use
 | Get in, or out | Hold E | Hold A, or Y inside | Hold Use, or Out |
 | Open the Codex from any seat | M | View | Codex |
 | Take the Panther's gun, or ride | G, or J and K | RB, or D-pad left and right | Gun, or Ride |
-| Mend its hull, on foot, with a Repair Tool | F, then hold click | D-pad left, then hold RT | The utility slot, then hold Repair |
+| Mend the hull and running gear on foot with a Repair Tool | F, then hold click | D-pad left, then hold RT | The utility slot, then hold Repair |
 | Ride in front of a Panther Supply | G | RB | Front |
 | Take from its rack, short of something | E | A | Use |
 | Drive the Panther | W A S D | Left stick and triggers | Left thumb |
@@ -158,13 +158,13 @@ To try the walker locally, use
 | Brake, slide | Space, Shift | A, X | Brake, Slide |
 | Look behind, in a Panther | Q | LB | Back |
 | Aim, aim closer, fire | Mouse, right button, left button | Right stick, LT, RT | Right thumb, Aim, Fire |
-| Repair, while it stands | Hold X | Hold RB in a Panther, LB in the others | Fix |
 | Put it back on its wheels | R | R3 | Stuck |
 
 The Codex shows the same map and tasks in a deployed vehicle, including a motor pool vehicle. Zoom in to see the
 vehicle's diagram and hull. The mission carries on while the map is open. The vehicle coasts without driving input,
 and its gun stays quiet. Close with M or Escape, View or B, or the corner cross. The opening chase has no field map.
 
+To repair a vehicle, get out and use the equipped Repair Tool. Recovering a stuck vehicle leaves its damage in place.
 Beside a damaged Panther with a Repair Tool, the prompt has the pad's D-pad left take the tool out, and that is what it
 does. Once the tool is out, the same button takes the left seat.
 

@@ -123,6 +123,43 @@ fn an_enemy_hull_is_left_as_it_is() {
 }
 
 #[test]
+fn a_wreck_between_the_hand_and_a_damaged_hull_blocks_the_drill() {
+    let mut run = beside(true);
+    let car = run.vehicles[0];
+    let [x, _, z] = car.point([-2.1, 0., -4.]);
+    (run.player.x, run.player.y, run.player.z) = (x, 1.6, z);
+    assert_eq!(run.mendable(), Some(car.id));
+    let wreck = run.field(Frame::Panther, None, car.point([-2.65, 0., -1.1]), car.yaw);
+    run.car(wreck).unwrap().wrecked = Some(run.t);
+    assert_eq!(run.mendable(), None);
+    assert_eq!(hold(&mut run, &working(), 60), 0.);
+}
+
+#[test]
+fn a_running_drill_needs_fresh_contact_on_the_next_hull() {
+    let mut run = beside(true);
+    let car = run.vehicles[0];
+    let second = run.field(Frame::Panther, None, car.point([-5., 0., 0.]), car.yaw);
+    run.car(second).unwrap().hp = car.hp;
+    let contact = |run: &Run| run.tool.unwrap().contact(run.soldier);
+    assert!(hold(&mut run, &working(), 22) > 0.);
+    assert_eq!(contact(&run), Some(DT));
+    let [x, _, z] = car.point([-2.8, 0., 0.]);
+    (run.player.x, run.player.z) = (x, z);
+    assert_eq!(run.mendable(), Some(second));
+    hold(&mut run, &working(), 21);
+    assert_eq!(contact(&run), None);
+    assert_eq!(run.vehicle(second).unwrap().hp, car.hp);
+    assert!(run.state_json().contains(r#""contact":null"#));
+    run.mend(&working());
+    assert_eq!(contact(&run), Some(DT));
+    assert!(run.vehicle(second).unwrap().hp > car.hp);
+    run.put_by();
+    assert_eq!(contact(&run), None);
+    assert_eq!(run.tool.unwrap().tool.ticks(), 0);
+}
+
+#[test]
 fn it_never_mends_past_a_whole_hull_or_a_wreck_or_out_of_reach() {
     let mut run = beside(true);
     hold(&mut run, &working(), 60 * 30);
@@ -187,5 +224,40 @@ fn nothing_called_down_lands_inside_a_vehicle() {
             let feet = (x - run.player.x).abs() + (z - run.player.z).abs() < 1e-9;
             assert!(feet || !car.covers(x, z, 0.6), "{x:.1}, {z:.1} looking {turn}");
         }
+    }
+}
+
+#[test]
+fn a_full_hp_vehicle_with_collision_damage_uses_the_same_drill_and_engagement() {
+    use crate::vehicle::roam::Roam;
+    for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
+        let mut run = beside(true);
+        let mut gear = Roam::new(frame.standard(), 0);
+        gear.condition.sides = [1., 0.6, 0., 0.];
+        let car = &mut run.vehicles[0];
+        car.roam = Some(gear);
+        car.frame = frame;
+        car.full = frame.hull();
+        car.hp = car.full;
+        car.turret.spent = 3;
+        let id = car.id;
+        let panel = |run: &Run| run.vehicles[0].roam.unwrap().condition.sides[0];
+        assert_eq!(run.mendable(), Some(id));
+        hold(&mut run, &Held { interact: true, mend: true, ..Held::default() }, 120);
+        assert_eq!(panel(&run), 1.);
+        hold(&mut run, &working(), 21);
+        assert_eq!(panel(&run), 1., "the brace is still required for panels");
+        hold(&mut run, &working(), 22);
+        let progress = panel(&run);
+        assert!((0.5..0.9).contains(&progress));
+        assert!(run.state_json().contains(r#""bent":true"#));
+        hold(&mut run, &Held::default(), 30);
+        hold(&mut run, &working(), 21);
+        assert_eq!(panel(&run), progress, "release and brace preserve completed work");
+        hold(&mut run, &working(), 100);
+        assert_eq!(run.mendable(), None);
+        assert_eq!(panel(&run), 0.);
+        assert_eq!(run.vehicles[0].turret.spent, 3);
+        assert_eq!(run.vehicles[0].hp, frame.hull());
     }
 }

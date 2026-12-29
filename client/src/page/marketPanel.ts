@@ -3,6 +3,7 @@ import { itemInfo, itemName } from '../../../shared/crew/cargo.ts';
 import { fittedArt, partIcon } from './fittedArt.ts';
 import { glassNames } from '../platform/armory.ts';
 import { compatible } from '../../../shared/crew/weaponKit.ts';
+import { capacityOf } from './cargoLoadout.ts';
 import { cargoIcon } from './cargoIcon.ts';
 import {
   category,
@@ -93,7 +94,7 @@ export function art(item: MarketItem, book?: Catalog, weapon?: MarketWeapon, ple
       return `<div class="mkSupply">${itemArt(itemFacts(item.id)!, item.tier)}</div>`;
   }
 }
-function values(offer: MarketOffer, book?: Catalog) {
+function values(offer: MarketOffer, book?: Catalog, paired = false) {
   const { item, owned, weapon } = offer;
   const facts = tradeFacts(offer);
   if (facts) return `<div class="mkFacts">${facts.join('')}</div>`;
@@ -101,7 +102,7 @@ function values(offer: MarketOffer, book?: Catalog) {
     const base = marketStats(book.types[item.variant]!, weapon);
     const heat = item.id === 'Crimson';
     return `<div class="sfNumbers">${weaponMeters(base, baseReference, heat ? 'Vent' : 'Reload')}<div class="sfAmmo">
-  ${reading(heat ? 'Heat limit' : 'Magazine', base.mag)}${reading(heat ? 'Charge' : 'Capacity', base.capacity)}</div></div>`;
+  ${reading(heat ? 'Heat limit' : 'Magazine', base.mag)}${reading(heat ? 'Charge' : 'Capacity', capacityOf(base, heat, paired))}</div></div>`;
   }
   const { frags, patches } = issueOf({ pouch: true, patch: 0 });
   const stat = [
@@ -158,8 +159,13 @@ function artBox(offer: MarketOffer, book?: Catalog, pledge?: Foundry | null) {
 export function inspectorPrefix(item: MarketItem) {
   return item.kind === 'weapon' ? 'sfGun' : ['utility', 'throwable', 'grenade'].includes(item.kind) ? 'sfItem' : 'sf';
 }
-export function inspector(offer: MarketOffer, book?: Catalog, pledge?: Foundry | null, worn?: number) {
-  const { item, price, weapon } = offer;
+export function inspector(
+  offer: MarketOffer & { paired?: boolean },
+  book?: Catalog,
+  pledge?: Foundry | null,
+  worn?: number,
+) {
+  const { item, price, weapon, paired = false } = offer;
   if (item.kind === 'weapon' && book) {
     const frame = book.types[item.variant]!,
       maker = book.founders[item.id];
@@ -181,11 +187,11 @@ export function inspector(offer: MarketOffer, book?: Catalog, pledge?: Foundry |
       intrinsic: maker.intrinsic,
       rule: maker.rule,
       artwork: art(item, book, weapon),
-      numbers: values(offer, book),
+      numbers: values(offer, book, paired),
       progress: weapon ?? null,
       frame: {
         name: archetypeName(weapon?.archetype ?? item.roll?.archetype ?? archetypeOf(item.variant)),
-        note,
+        note: paired ? note + ' Cross-Trained reduces reserves by 25% per weapon.' : note,
         fitted,
         sights: compatible(item.variant, 'scope') ? glassNames(item.variant) : glassNames(item.variant).slice(0, 3),
         status: item.roll ? lootTier(item.roll.tier) : weapon?.source === 'owned' ? 'Owned · ' + weapon.id : 'Owned',

@@ -84,8 +84,8 @@ export interface RoamState {
   /** How beaten its front, right, rear and left are, 0 to 1, and how dirty all of it is. */
   readonly sides: readonly [front: number, right: number, rear: number, left: number];
   readonly dirt: number;
-  /** How far through a repair it is, 0 to 1. */
-  readonly service: number;
+  /** Only present on recordings made before seated repairs were retired. */
+  readonly service?: number;
   /** The side last struck, and the seconds it still shows. */
   readonly side: number;
   readonly shows: number;

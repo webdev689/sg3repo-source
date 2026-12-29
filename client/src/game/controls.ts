@@ -17,7 +17,7 @@ import { toolOffered } from '../mission/repairs.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import { inMission } from '../platform/missionAccess.ts';
-import { carriedHeavy, isHeavy } from '../rules/ordnance.ts';
+import { nextWeapon } from '../mission/arms/weaponSlots.ts';
 import type { View } from '../platform/messages.ts';
 import type { FieldRun } from './menuState.ts';
 import type { Shell } from './shell.ts';
@@ -35,9 +35,7 @@ export interface Held {
   aim: boolean;
   fire: boolean;
   interact?: boolean;
-  /** The brake of a vehicle, and the tools that mend it. */
   brake?: boolean;
-  mend?: boolean;
 }
 
 type Source = 'keyboard' | 'pad' | number;
@@ -295,7 +293,7 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
     }
     if (!mounted && !rescue) {
       const field = inMission(run.step, run.profile.practice, run.profile.drill);
-      const secondary = isHeavy(run.gun) ? !!run.profile.starter : !!carriedHeavy(run.ammo);
+      const secondary = !!nextWeapon(run, run.profile.starter).secondary;
       // Hit the layout actually on screen, before the first touch changes input modes.
       if (field && run.weaponEffects) {
         const buffs = fieldBuffs(run, drawnTouch);
@@ -394,7 +392,7 @@ function touchInput(shell: Shell, i: Held, onFoot: boolean): void {
       i.x = (a.u - a.x) / 34;
       i.z = (a.y - a.v) / 34;
       i.sprint = a.y - a.v > 51;
-    } else if (a.k === 'fire' || a.k === 'aim' || a.k === 'brake' || a.k === 'mend') i[a.k] = true;
+    } else if (a.k === 'fire' || a.k === 'aim' || a.k === 'brake') i[a.k] = true;
   }
   if (!moving) return;
   // Read all fingers before choosing the curve. A long sprint drag still points where the finger went.

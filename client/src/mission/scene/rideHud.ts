@@ -11,7 +11,7 @@ import {
   type VehicleState,
 } from '../../rules/vehicles.ts';
 import type { Point } from '../render/g.ts';
-import { beltLow, bracketSize, loadSeconds, stationGun, type Mount } from '../mount.ts';
+import { beltLow, bracketSize, loadSeconds, stationGun, worn, type Mount } from '../mount.ts';
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
 import { C } from '../arms/painter.ts';
 import { ARMORY } from '../arms/sheets.ts';
@@ -276,7 +276,8 @@ export function rackPanel([left, all]: Supplies, foot: number) {
 }
 
 /** The hull in place of the player's health while they are in it, and the gun's cool its second rail. */
-export function hull({ turret, frame }: VehicleState, hp: number, maxHp: number, lagHp = hp) {
+export function hull(car: VehicleState, hp = car.full * (1 - worn(car)), maxHp = car.full, lagHp = hp) {
+  const { turret, frame } = car;
   const id = { ...pilot(), callsign: frameName[frame] };
   const { hurt } = run;
   fieldMotion.draw(

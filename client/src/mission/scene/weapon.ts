@@ -6,7 +6,7 @@ import { reflected } from '../arms/bounce.ts';
 import { kickOf, shotsFor } from '../arms/kick.ts';
 import type { HeavyHands } from '../arms/guns.ts';
 import type { Point, Projected } from '../render/g.ts';
-import { carriedHeavy, isHeavy } from '../../rules/ordnance.ts';
+import { nextWeapon } from '../arms/weaponSlots.ts';
 import type { Gun, Run } from '../run.ts';
 import { handsFull } from '../squad.ts';
 import { edge, g, prefs, profile, run } from './frame.ts';
@@ -16,6 +16,7 @@ import { pi } from './shared.ts';
 /** The arms' state: the gun in hand and its rounds, the hands' action, and the HUD panel's readings. */
 export interface WeaponState {
   armory?: NonNullable<Run['armory']>;
+  secondaryArmory?: NonNullable<Run['armory']>;
   blade?: NonNullable<Run['blade']>;
   bloom?: number;
   motion?: Run['p']['motion'];
@@ -57,7 +58,6 @@ export function weaponState(): WeaponState {
     gun = full ? null : run.gun;
   const movement = p.motion;
   const reach = movement?.kind === 'mantle' || movement?.kind === 'climb';
-  const other = isHeavy(gun) ? (run.armory?.foundry ?? profile.starter) : (carriedHeavy(ammo) ?? null);
   const heavy = heavyHands(run, edge);
   const sky = g?.cam?.solar?.gains[1] ?? g?.cam?.atmosphere?.daylight?.[1];
   const finish = gun && fieldFinish(g?.cam, run.t, prefs.steady);
@@ -91,8 +91,7 @@ export function weaponState(): WeaponState {
     lagHp: p.lag,
     ...(run.soldier && { maxHp: run.soldier.maxHp, maxStamina: run.soldier.maxStamina }),
     ...(run.soldier?.supply !== undefined && { counted: true }),
-    secondary: other,
-    secondaryAmmo: ammo[other as Gun] || 0,
+    ...nextWeapon(run, profile.starter),
     hurt: run.hurt,
   };
 }

@@ -186,3 +186,32 @@ test('a grip keeps one Jump disc available through a rescue or carry and release
   assert.deepEqual(jumps({}), []);
   assert.deepEqual(jumps({ squad: { me: 2, mates: [] } }), [['CLIMB', 609, 302, 25, ' ']]);
 });
+
+test('a damaged cockpit offers no touch repair, while a tipped vehicle still offers recovery', () => {
+  for (const tipped of [false, true]) {
+    const ride = { id: 1, chair: 'wheel', stuck: 0 };
+    const vehicles = [{ ...parked, roam: { tipped, sides: [0.8, 0, 0, 0] } }];
+    setFrame({
+      run: { step: 'operation', ride, vehicles, p: at(0, 0), host: [], tool: true },
+      touchMode: true,
+      playable: () => true,
+      screen: REF_SCREEN,
+      profile: {},
+    } as unknown as Frame);
+    const buttons = touchButtons().map(([label]) => label);
+    assert.ok(buttons.includes('OUT'));
+    assert.equal(buttons.includes('STUCK'), tipped);
+    assert.ok(!buttons.includes('FIX') && !buttons.includes('REPAIR'));
+  }
+});
+
+test('a second personal weapon offers SWAP without a support drop', () => {
+  const swap = () => touchButtons().find(([label]) => label === 'SWAP')?.[4];
+  read('operation', {});
+  assert.equal(swap(), undefined);
+  const pair = { armory: { foundry: 'Crimson' }, otherArmory: { foundry: 'Dorset' } };
+  read('operation', pair);
+  assert.equal(swap(), 'x');
+  read('operation', { ...pair, blade: { drawn: true, action: 'idle' } });
+  assert.equal(swap(), undefined);
+});

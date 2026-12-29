@@ -12,7 +12,7 @@ import { navigation } from './compass.ts';
 import { missionOf } from './missionHud.ts';
 import { canCall, landedNear } from './supportCue.ts';
 import { replaySite } from '../records.ts';
-import { called, gunned, mountOf, needs } from '../mount.ts';
+import { called, gunned, mountOf, needsRecovery } from '../mount.ts';
 import { handsFull } from '../squad.ts';
 import { text, white } from './draw.ts';
 import { ctx, edge, playable, profile, run, touches } from './frame.ts';
@@ -23,7 +23,8 @@ import { strikeLabel, throwEnabled } from './gear.ts';
 import { orbitalsCover } from './quickOrbitals.ts';
 import { clamp, pi } from './shared.ts';
 import { stageOf } from '../../platform/introStage.ts';
-import { carriedHeavy, isHeavy } from '../../rules/ordnance.ts';
+import { isHeavy } from '../../rules/ordnance.ts';
+import { nextWeapon } from '../arms/weaponSlots.ts';
 import { MASTIFF_RECHARGE } from '../../rules/vehicles.ts';
 import type { Run } from '../run.ts';
 
@@ -43,13 +44,11 @@ function seatButtons(mount: NonNullable<Run['ride']>): Button[] {
   const arr: Button[] = [['OUT', 624, 240, 24, 'e']];
   if (gunned(mount)) arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']);
   if (called(mount) && mount.chair !== 'wheel') return arr;
-  const { mend, recover } = needs(run);
   const walks = run.vehicles?.find(({ id }) => id === mount.id)?.frame === 'mastiff';
   arr.push([walks ? 'BRACE' : 'BRAKE', 609, 302, 25, 'brake'], [walks ? 'RUN' : 'SLIDE', 639, 357, 22, 'slide']);
   if (walks) arr.push(['BOOST', 552, 344, 27, ' ']);
   if (!gunned(mount)) arr.push(['BACK', 689, 302, 25, 'back']);
-  if (recover) arr.push(['STUCK', 564, 240, 24, 'r']);
-  else if (mend) arr.push(['FIX', 564, 240, 24, 'mend']);
+  if (needsRecovery(run)) arr.push(['STUCK', 564, 240, 24, 'r']);
   return arr;
 }
 
@@ -116,7 +115,7 @@ const buttons = (): Button[] => {
   if (run.blade?.drawn) arr.push([strikeLabel(run), 689, 302, 31, 'fire']);
   else if (run.gun && !up)
     arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim'], ['R', 639, 353, 20, 'r']);
-  if (!run.blade?.drawn && !up && carriedHeavy(run.ammo)) arr.push(['SWAP', 589, 351, 20, 'x']);
+  if (!run.blade?.drawn && !up && nextWeapon(run, profile.starter).secondary) arr.push(['SWAP', 589, 351, 20, 'x']);
   if (!up && canRefill(run)) arr.push(['FILL', 556, 289, 22, 't']);
   if (run.brought && run.gun === 'Lobber' && !run.blade?.drawn && !up) arr.push(['FUSE', 564, 235, 22, 'v']);
   const cast =

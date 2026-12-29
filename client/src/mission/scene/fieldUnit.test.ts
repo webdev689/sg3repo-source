@@ -290,6 +290,21 @@ test('the mounted map warns when enemy artillery catches the end of a turning Pa
   assert.ok(!warn(Math.PI / 2, true, 'ours'));
 });
 
+test('the map reserves 100% for a fully repaired vehicle', () => {
+  const ride = { id: 4 };
+  const car = { ...ride, frame: 'panther', x: 0, y: 0, z: 0, yaw: 0, full: 100, wrecked: null };
+  for (const [hp, side, expected] of [
+    [100, 0, 100],
+    [99.99, 0, 99],
+    [100, 0.01, 99],
+    [98, 0.8, 80],
+  ] as const) {
+    const vehicles = [{ ...car, hp, roam: { sides: [side, 0, 0, 0] } }];
+    const words = fightMap({}, {}, false, { vehicles, ride });
+    assert.ok(words.some(({ word }) => word === `HULL ${expected}%`));
+  }
+});
+
 test('the longest name of a post keeps clear of the key beside it on the wrist', () => {
   for (const [damaged, state] of [
     [0, 'Motor pool fortified'],

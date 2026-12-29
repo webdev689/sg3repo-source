@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { flownFile } from './missionWords.ts';
+import { crewOf, now } from '../../shared/crew/crewForTests.ts';
+import { gearDesk } from '../../shared/crew/gearDesk.ts';
+import { storeGun } from '../../shared/crew/recruitRoster.ts';
+import { SILENT } from '../../shared/rooms/rally.ts';
+import { equipmentOf } from './missionSeats.ts';
+import { arrivedOf, flownFile, goneOf, goersOf, manifestOf } from './missionWords.ts';
 
 test('a Company brings the purchased Boost pack call and leaves a legacy relay pack behind', () => {
   const brought = ['gatling', 'supply', 'artillery', 'boost'];
@@ -16,4 +21,85 @@ test('a Company brings the purchased Boost pack call and leaves a legacy relay p
     ordnance,
     brought,
   });
+});
+
+test('the room musters both fitted guns for the selected soldier and keeps their serials private', () => {
+  const { open, owner, crew, have } = crewOf(2);
+  const { alias } = owner;
+  const member = crew().soldiers[1]!;
+  have((aboard) => {
+    aboard.soldiers[1]!.handling = 'H7';
+    storeGun(aboard, 5, 'Recovered', { found: { rarity: 1, perks: ['Deadeye'] } });
+    Object.assign(aboard.guns.at(-1)!, { level: 5, attachments: { sight: { item: 'scope', tier: 2 } } });
+  });
+  const secondary = crew().guns.at(-1)!.id;
+  const { revision } = gearDesk(open, alias)!;
+  gearDesk(open, alias, { revision, id: member.id, gun: secondary, slot: 'secondary' });
+  const saved = { slot: 0, file: JSON.stringify({ alias, starter: 'Jovian' }), crew: JSON.stringify(crew()) };
+  const arrived = { ...arrivedOf(JSON.stringify(saved), now), options: 0 };
+  const goers = goersOf(arrived, [member.id, crew().squad[0]!]).map((person) => ({ ...person, seat: 0 }));
+  assert.equal(goers.length, 2);
+  assert.equal(goers[0]!.soldier.field!.handling, 'H7');
+  const second = goers[0]!.soldier.field!.secondary;
+  assert.ok(second);
+  assert.equal(second.sight, 3);
+  assert.deepEqual(second.perks, ['Deadeye']);
+  assert.equal(goers[1]!.soldier.field!.secondary, undefined);
+  const shared = manifestOf([arrived], goers, 7, 1, []);
+  const manifest = JSON.parse(shared) as { soldiers: { secondary?: unknown }[] };
+  assert.deepEqual(
+    manifest.soldiers.map((one) => one.secondary),
+    [second, undefined],
+  );
+  assert.ok(!shared.includes(JSON.stringify(secondary)));
+  const [departed, other] = goneOf([arrived], goers);
+  assert.deepEqual(
+    [departed!.held, departed!.secondaryHeld, other!.secondaryHeld],
+    [member.weapon, secondary, undefined],
+  );
+  assert.deepEqual(
+    departed!.down!.map((item) => item.id),
+    [member.weapon, secondary],
+  );
+  assert.deepEqual(departed!.down![1]!.parts, [{ item: 'scope', tier: 2 }]);
+});
+
+test('the last equipment check catches an identical secondary swap or a newly packed item on a selected pad', async () => {
+  const { crew, owner, have } = crewOf(2);
+  const { alias } = owner;
+  have((roster) => {
+    const lead = roster.soldiers[0]!;
+    lead.handling = 'H7';
+    lead.secondary = storeGun(roster, 8, 'First');
+  });
+  const read = () => JSON.stringify({ slot: 0, file: JSON.stringify({ alias }), crew: JSON.stringify(crew()) });
+  const arrived = arrivedOf(read(), now);
+  const say = { ...SILENT, squad: [crew().soldiers[0]!.id] };
+  const seat = { ...arrived, account: 'ada', options: 0, say, goers: goersOf(arrived, say.squad) };
+  const changed = async () =>
+    (
+      await equipmentOf(
+        [seat],
+        () => Promise.resolve(read()),
+        () => now,
+      )
+    )();
+  const first = seat.goers[0]!.soldier;
+  have((roster) => {
+    roster.soldiers[1]!.utility = 'Repair Tool';
+    storeGun(roster, 8, 'Spare');
+  });
+  assert.equal(await changed(), false, 'the reserve and the hold are not on the pads');
+  const spare = crew().guns.at(-1)!.id;
+  have((roster) => (roster.soldiers[0]!.secondary = spare));
+  assert.equal(await changed(), true);
+  assert.deepEqual(seat.goers[0]!.soldier, first);
+  assert.equal(goneOf([seat], [{ ...seat.goers[0]!, seat: 0 }])[0]!.secondaryHeld, spare);
+  assert.equal(await changed(), false);
+  have((roster) => {
+    roster.itemSerial = 1;
+    roster.goods = [{ id: 'i1', kind: 'frag', count: 1, tier: 0, where: roster.soldiers[0]!.id, x: 0, y: 0 }];
+  });
+  assert.equal(await changed(), true);
+  assert.equal(await changed(), false);
 });

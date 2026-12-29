@@ -48,6 +48,10 @@ function validPerson(person: unknown, crew: Roster, waiting: boolean) {
       person.id.endsWith('-' + person.serial.toString(36)),
   );
   check(person.brought === undefined || isBrought(person.brought));
+  check(
+    person.secondary === undefined ||
+      (person.status === 'active' && person.handling === 'H7' && !!person.weapon && label(person.secondary)),
+  );
   check(label(person.name) && label(person.call) && label(person.job) && label(person.quote));
   check(
     typeof person.weapon === 'string' &&
@@ -182,11 +186,13 @@ function validate(crew: Roster, commander: string) {
   validateMarket(crew, guns);
   const assigned = new Set<string>();
   for (const member of active) {
-    if (!member.weapon) continue;
-    const gun = guns.get(member.weapon);
-    check(gun && !gun.lost && !assigned.has(gun.id));
-    check(member.status === 'loan' ? gun.loanTo === member.id : !gun.loan);
-    assigned.add(gun.id);
+    for (const serial of [member.weapon, member.secondary]) {
+      if (!serial) continue;
+      const gun = guns.get(serial);
+      check(gun && !gun.lost && !assigned.has(gun.id));
+      check(member.status === 'loan' ? gun.loanTo === member.id : !gun.loan);
+      assigned.add(gun.id);
+    }
   }
   return storageOf(crew);
 }

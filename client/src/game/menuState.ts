@@ -61,18 +61,21 @@ export type FieldRun = MissionState &
   };
 
 /** `pauseGun(k)`'s reading of the gun `k`: null where it is not carried. */
-function carried(kit: Kit, run: FieldRun, k: Gun | ''): GunCarried | null {
-  if (!k || run.ammo[k] === undefined) return null;
-  const active = run.gun === k;
+function carried(kit: Kit, run: FieldRun, k: Gun | '', holstered = false): GunCarried | null {
+  const record = holstered ? run.otherArmory : run.armory;
+  if (!k) return null;
+  const armory = record?.foundry === k ? record : undefined;
+  const ammo = holstered ? armory?.rounds : run.ammo[k];
+  if (ammo === undefined) return null;
+  const active = !holstered && run.gun === k;
   const effects = active ? currentEffects(run.weaponEffects, k) : undefined;
-  const armory = run.armory?.foundry === k ? run.armory : undefined;
   const { interval, reload } = armory ?? kit.guns[k];
   return {
     ...named(kit, k),
     ...(!isHeavy(k) && { foundry: k }),
     ...(armory && { armory, name: armory.weapon, mag: armory.mag }),
     ...(interval && reload ? { interval, reload } : {}),
-    ammo: run.ammo[k],
+    ammo,
     active,
     ...(effects && { effects }),
     action: run.action,
@@ -101,10 +104,15 @@ export function packAction(kit: Kit, run: FieldRun, choice: Extract<Choice, { ki
   // The rules of a shared mission take no other gun in the field.
   if (choice.kind === 'armory') return run.company ? undefined : { armory: choice.selection };
   const { action } = choice;
+  if (action === 'secondary' && !run.otherArmory) return;
+  if (run.otherArmory && action !== 'reload') {
+    const selected = run.armory?.secondaryActive ? 'secondary' : 'primary';
+    return !isHeavy(run.gun) && selected === action ? undefined : action;
+  }
   const gun = action === 'primary' ? profile.starter : run.gun;
   if (!gun || run.ammo[gun] === undefined) return;
   if (action === 'reload') {
-    const mag = run.armory?.foundry === gun ? run.armory.mag : kit.guns[gun].mag;
+    const mag = run.armory?.foundry === gun ? run.armory.loadedRounds : kit.guns[gun].mag;
     if (run.ammo[gun] >= mag) return;
   } else if (gun === run.gun) return;
   return action;
@@ -167,6 +175,11 @@ export function pausedOf(
   const haul = field ? profile.haul : undefined;
   const bank = profile.haul?.bank;
   const rescue = rescueStep(run);
+  // Two serials can have the same model and foundry, so keep their slot identity separate.
+  const alternate = field && run.otherArmory ? carried(kit, run, run.otherArmory.foundry, true) : null;
+  const selected = field ? carried(kit, run, run.armory?.foundry ?? profile.starter) : null;
+  const flipped = alternate && run.armory?.secondaryActive;
+  const secondary = flipped ? selected : alternate;
   return {
     kind: 'paused',
     context,
@@ -201,7 +214,8 @@ export function pausedOf(
     ...(run.returnToArea && { returnIn: returnIn(run) }),
     ...(run.company?.names.length === 1 && { alone: true as const }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
-    primary: field ? carried(kit, run, profile.starter) : null,
+    primary: flipped ? alternate : selected,
+    ...(secondary && { secondary }),
     support: field ? carried(kit, run, carriedHeavy(run.ammo) ?? '') : null,
     ...(run.brought && { brought: run.brought.map(({ slot }) => slot) }),
     ...(run.tool && { tool: true as const }),

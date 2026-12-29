@@ -1,6 +1,7 @@
 // What the Repair Tool reaches, as the rules measure it (`repairs.rs`), and the road out of the relay's yard: the
 // tool, the disabled Panther and the crew who climb aboard it.
 import type { FieldUtility } from './arms/fieldUtility.ts';
+import { hullPercent, withGear, worn } from './mount.ts';
 import { SCALE } from './field/meerkatGauge.ts';
 import { frameName, type MotorState, type VehicleState } from '../rules/vehicles.ts';
 
@@ -16,9 +17,14 @@ export const landing = { x: 0, z: -102.7 } as const;
 export const delivered = 5.4;
 
 type Place = { readonly x: number; readonly z: number };
-export type Bench = MotorState & { readonly p: Place; readonly utility?: FieldUtility };
+export type Bench = MotorState & {
+  readonly p: Place;
+  readonly utility?: FieldUtility;
+  readonly conquest?: Parameters<typeof withGear>[1];
+};
 type Yard = Bench & {
   readonly wave: number;
+  readonly soldier?: { readonly low: boolean; readonly bionicArm: boolean };
   readonly action?: string;
   readonly thrown?: unknown;
   readonly support?: { readonly flight?: unknown } | null;
@@ -32,11 +38,27 @@ export function hullGap(car: VehicleState, { x, z }: Place) {
   return Math.hypot(Math.max(0, Math.abs(dx * c + dz * s) - wide), Math.max(0, Math.abs(dz * c - dx * s) - long));
 }
 
-const damaged = (car: VehicleState) => car.wrecked === null && !car.hostile && car.hp < car.full;
-
-/** The damaged machine that the tool mends from where the player stands. */
-export function mendable({ tool, vehicles, p }: Bench): VehicleState | undefined {
-  return tool && vehicles?.find((car) => damaged(car) && hullGap(car, p) < REACH);
+/** The room checks sight lines and height. Older recordings only have the hull positions. */
+export function mendable({ tool, vehicles, p, ride, utility, conquest }: Bench): VehicleState | undefined {
+  if (!tool || ride) return;
+  const near = utility?.item.kind === 'repairTool' ? utility.item.near : undefined;
+  if (near === null) return;
+  let closest: VehicleState | undefined;
+  let reach = REACH;
+  for (const hull of vehicles ?? []) {
+    if (hull.wrecked !== null || hull.hostile || hull.hp <= 0) continue;
+    if (near !== undefined) {
+      if (hull.id === near) return withGear(hull, conquest);
+      continue;
+    }
+    const gap = hullGap(hull, p);
+    if (gap >= reach) continue;
+    const car = withGear(hull, conquest);
+    if (worn(car) <= 0) continue;
+    closest = car;
+    reach = gap;
+  }
+  return closest;
 }
 
 /** Whether the Repair Tool is in the player's hand. */
@@ -61,10 +83,11 @@ export function toolPrompt(run: Bench, touch: boolean, pad: boolean): ToolPrompt
   if (!toolUp(run)) return toolOffered(run) ? { prompt: draw + '   Repair Tool' } : undefined;
   const car = mendable(run);
   if (!car) return { prompt: 'Stand beside a damaged vehicle' };
+  const progress = 1 - worn(car);
   return {
     prompt: `Hold ${works}   Repair the ${frameName[car.frame]}`,
-    reading: Math.floor((100 * car.hp) / car.full) + '%',
-    progress: car.hp / car.full,
+    reading: hullPercent(car) + '%',
+    progress,
   };
 }
 
@@ -99,14 +122,19 @@ export function yardGuide(run: Yard, touch: boolean, pad: boolean): Partial<Tool
       hint: 'The Panther by the east fence needs it.',
       ...(Math.hypot(run.p.x - landing.x, run.p.z - landing.z) < 3.45 && { prompt: key + '   Take the Repair Tool' }),
     };
-  if (car.hp < car.full)
+  if (car.hp < car.full) {
+    // The recruit can still have Medpatches. The same key hands one over first when badly hurt.
+    const patch = run.utility?.item.kind === 'medkit';
+    const heal = patch && run.soldier?.low && !run.soldier.bionicArm;
+    const drawTool = toolUp(run) ? `Hold ${works} beside the hull.` : `Take out the Repair Tool with ${draw}.`;
     return {
       order: 'Repair the Panther',
       stop: { ...panther, title: 'Panther', hint: `Hull ${done}%` },
-      action: toolUp(run) ? `Hold ${works} beside the hull.` : `Take out the Repair Tool with ${draw}.`,
+      action: heal ? `Use a Medpatch with ${draw} first.` : patch ? 'Stand beside the Panther.' : drawTool,
       hint: run.wave > 3 ? 'The recruits cover you.' : 'Stay within reach of it.',
-      ...(near && toolPrompt(run, touch, pad)),
+      ...(near && (heal && !run.utility?.held ? { prompt: draw + '   Use Medpatch' } : toolPrompt(run, touch, pad))),
     };
+  }
   if (run.wave === 5)
     return {
       order: 'Clear the north fence',

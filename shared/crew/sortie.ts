@@ -24,6 +24,10 @@ export interface Sent {
   readonly shots?: number;
   /** Set only by account settlement when a concurrent room already trained this serial. */
   readonly creditedShots?: number;
+  /** The second serial and its own shot count travel together, never on other commanders' pads. */
+  readonly secondary?: string;
+  readonly secondaryShots?: number;
+  readonly creditedSecondaryShots?: number;
   /** The squadmates they raised or carried out. */
   readonly rescued: readonly string[];
   /** Whether they were the last one on their feet for a time. */
@@ -63,6 +67,7 @@ const whole = (value: unknown): value is number =>
 const amount = (value: unknown): value is number =>
   typeof value === 'number' && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
 const word = (value: unknown) => (label(value) ? value.trim() : '');
+const gunSerial = (value: unknown): value is string => label(value) && /^g[a-z0-9]+$/.test(value);
 
 function sentOf(raw: unknown): Sent | null {
   if (!row(raw)) return null;
@@ -71,14 +76,21 @@ function sentOf(raw: unknown): Sent | null {
   if (!how || !label(id) || !label(call) || !label(name) || !amount(maxHp) || !maxHp) return null;
   if (!amount(damage) || !whole(downs) || !whole(kills) || !Array.isArray(rescued)) return null;
   const limb = limbs.find((each) => each === raw['limb']);
-  const gun = raw['gun'];
-  const shots = raw['shots'];
-  if (shots !== undefined && (!whole(shots) || (shots > 0 && !label(gun)))) return null;
+  const { gun, shots, secondary, secondaryShots } = raw;
+  // A foreign pad's serial can match a local one. It must never enter the account's firing history.
+  if (shots !== undefined) {
+    if (!whole(shots) || (shots > 0 && gun === undefined)) return null;
+    if (gun !== undefined && (!gunSerial(gun) || id.startsWith('other-'))) return null;
+  }
+  if (secondary !== undefined || secondaryShots !== undefined) {
+    if (!gunSerial(secondary) || !whole(secondaryShots) || shots === undefined || gun === undefined) return null;
+  }
   return {
     ...{ id, call, name, status: how, maxHp, damage, downs, kills, lastStand: lastStand === true },
     ...{ rescued: [...new Set(rescued.filter(label))], cause: word(cause), site: word(site), ...(limb && { limb }) },
     ...(shots !== undefined && { shots }),
     ...(label(gun) && { gun }),
+    ...(label(secondary) && whole(secondaryShots) && { secondary, secondaryShots }),
   };
 }
 
@@ -102,7 +114,7 @@ export function sortieOf(raw: unknown): Sortie | null {
   if (cargo === null || (cargo && weapon !== undefined)) return null;
   const known = (one: unknown): one is number => whole(one) && one < difficultyLevels.length;
   const flown = { ...(known(weapon) && { weapon }), ...(known(level) && { level }) };
-  const serials = team.flatMap((one) => (one?.gun ? [one.gun] : []));
+  const serials = team.flatMap((one) => [one?.gun, one?.secondary].filter(label));
   if (new Set(serials).size !== serials.length) return null;
   const sent = team.flatMap((each) =>
     each ? [{ ...each, rescued: each.rescued.filter((other) => other !== each.id && ids.has(other)) }] : [],

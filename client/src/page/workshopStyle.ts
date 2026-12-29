@@ -35,7 +35,7 @@ export const workshopStyle = `
 #envoy #wk .wkRack .mkGun{height:3.65em;width:100%}
 #envoy #wk .wkRack b{font:1.28em/1.04 var(--title);text-transform:uppercase}
 #envoy #wk .wkSlots{display:grid;grid-template-columns:repeat(3,1fr);gap:.55em}
-#envoy #wk .wkSlots button{min-width:0;overflow-wrap:anywhere;border-bottom:2px solid var(--tier);gap:.3em;padding:.52em .38em;justify-content:start;text-align:left}
+#envoy #wk .wkSlots button{min-width:0;overflow-wrap:anywhere;border-bottom:1px solid var(--tier);gap:.3em;padding:.52em .38em;justify-content:start;text-align:left}
 #envoy #wk .wkSlots small{font-size:.82em}
 #envoy #wk .wkSlots b{display:block;font-size:.96em;margin-top:.15em}
 #envoy #wk .wkMount{width:35%;height:2.7em;display:grid;place-items:center;color:var(--muted);font:1.15em var(--label)}
@@ -64,12 +64,14 @@ export const workshopStyle = `
 #envoy #wk :is(.wkPick,.wkMobilePick) .wkBtns{flex-wrap:wrap;margin-left:auto}
 #envoy #wk button:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
 #envoy #wk .wkPick h3{color:var(--text)}
-#envoy #wk .wkGrid{display:grid;gap:.29em;grid-template-columns:repeat(6,1fr)}
-#envoy #wk .wkGrid[data-hold=vessel]{grid-template-columns:repeat(8,1fr)}
-#envoy #wk .wkGrid button{padding:.12em;position:relative;height:auto;min-height:0;aspect-ratio:1.1;width:100%;background:linear-gradient(150deg,#152637,#0d1926);border:1px solid #2b4256;}
-#envoy #wk .wkGrid button[draggable=true]{cursor:grab;background:linear-gradient(135deg,color-mix(in srgb,var(--tier) 20%,#0c1d2d),#142436 78%);border-color:color-mix(in srgb,var(--tier) 36%,#253a4d);border-bottom:2px solid var(--tier)}
+#envoy #wk .wkGrid{display:grid;grid-template-columns:repeat(6,var(--cell));grid-auto-rows:var(--cell);overflow-x:auto;min-width:0;scrollbar-width:thin;justify-content:safe center}
+#envoy #wk .wkGrid[data-hold=vessel]{grid-template-columns:repeat(8,var(--cell))}
+#envoy #wk .wkGrid button{padding:0;margin:2px;position:relative;height:auto;min-height:0;min-width:0;overflow:hidden;width:auto;background:linear-gradient(150deg,#152637,#0d1926);border:1px solid #2b4256;}
+#envoy #wk .wkGrid button[draggable=true]{cursor:grab;background:linear-gradient(135deg,color-mix(in srgb,var(--tier) 20%,#0c1d2d),#142436 78%);border-color:color-mix(in srgb,var(--tier) 36%,#253a4d);border-bottom:1px solid var(--tier)}
 #envoy #wk .wkGrid button[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:-1px}
 #envoy #wk .wkGrid button>*{pointer-events:none}
+#envoy #wk .wkGrid .wkArt{display:grid;position:absolute;inset:2% 2% 10%;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center}
+#envoy #wk .wkGrid .wkArt svg{height:100%;width:100%;max-width:100%;max-height:100%;margin:0;display:block}
 #envoy #wk .wkGrid button{container-type:inline-size}
 #envoy #wk .wkGrid b{position:absolute;bottom:0;right:0;padding:0 .12em;font:min(.92em,28cqw) var(--reading);background:#091523ef}
 @container(max-width:32px){
@@ -197,7 +199,6 @@ export const workshopStyle = `
  #envoy #wk .wkMobilePick{display:block;background:#142436;padding:.7em;border:1px solid #405570;margin-bottom:.7em}
  #envoy #wk .wkMobilePick .wkAmount{margin-top:.35em}
  #envoy #wk .wkStock .wkPick{min-height:5.5em}
- #envoy #wk .wkGrid button{aspect-ratio:1}
  #envoy #wk .wkData div{font-size:.93em}
  #envoy #wk .wkData{row-gap:.65em}
  #envoy #wk .wkVeil section{width:94vw;padding:1.2em}

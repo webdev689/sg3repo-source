@@ -143,8 +143,16 @@ const aboard = (all: readonly { crew: Muster | null }[], { seat, id }: Seated) =
 export const goneOf = (all: readonly { crew: Muster | null }[], team: readonly Seated[]): Gone[] =>
   team.map((goer) => {
     const { seat, id, held, soldier } = goer;
-    const down = aboard(all, goer)?.down;
-    return { seat, id, held, name: soldier.name, call: soldier.call, ...(down && { down }) };
+    const { down, secondaryHeld } = aboard(all, goer) ?? {};
+    return {
+      seat,
+      id,
+      held,
+      ...(secondaryHeld && { secondaryHeld }),
+      name: soldier.name,
+      call: soldier.call,
+      ...(down && { down }),
+    };
   });
 
 /** The same manifest goes to every page and the room. The gun in hand is identified by its serial only at

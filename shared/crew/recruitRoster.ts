@@ -36,6 +36,8 @@ export interface Applicant extends Record<string, unknown> {
   price: number;
   record: string[];
   weapon: string;
+  /** Equipped serial, separate from cargo. Omitted on older saves and when the slot is empty. */
+  secondary?: string;
   utility: string;
   throwable: string;
   brought?: Brought;
@@ -167,7 +169,7 @@ export function newRoster(commander: string): Roster {
 
 const searchTeam = new Set(['Hale', 'Iles', 'Okafor', 'Reyes', 'Venn']);
 
-function draw(crew: Roster, stream?: string): Applicant {
+function draw(crew: Roster, { stream, loan }: { stream?: string; loan?: boolean } = {}): Applicant {
   if (!crew.faction) throw Error('Choose a faction before recruiting.');
   const serial = ++crew.serial;
   const key = stream ?? JSON.stringify([crew.seed, crew.commander, crew.faction, serial]);
@@ -193,7 +195,9 @@ function draw(crew: Roster, stream?: string): Applicant {
     .sort((first, second) => roll(key, 'trait', first) - roll(key, 'trait', second))
     .slice(0, held);
   const trait = (prefix: string) => (kinds.includes(prefix) ? pick(prefix) : '');
-  const handling = trait('H'),
+  // Keep every prior trait stream and the opening recruit's rules in sync. Only fresh applicants
+  // with a handling roll get the new one-in-seven chance of a second weapon.
+  const handling = !stream && !loan && kinds.includes('H') && roll(key, 'Cross-Trained') < 1 / 7 ? 'H7' : trait('H'),
     skill = trait('F'),
     habit = trait('T'),
     conditioning = trait('C');
@@ -267,7 +271,7 @@ export function openingRecruit(commander: string, { seed, points, kills = 0 }: O
   const stream = JSON.stringify(['The Hollow Orbit', seed]);
   const crew = newRoster(commander);
   crew.faction = factions[Math.floor(roll(stream, 'uniform') * factions.length)]!;
-  const person = draw(crew, stream);
+  const person = draw(crew, { stream });
   // The search team wears unmarked fatigues. Reserve the shared helmet
   // slot and exclude the officer's service cap in both portrait atlases.
   person.seed = portraitSeed(person.seed, [0], (candidate) => starfarerLook(candidate, person.faction)?.headset !== 1);
@@ -478,7 +482,7 @@ export function keepManned(crew: Roster, now: number): boolean {
     armorySize(crew) < GUNS_MOST &&
     crew.candidates.some(({ price }) => crew.credits >= price);
   if (hires || !(own.length || crew.memorial.length)) return false;
-  const person = draw(crew);
+  const person = draw(crew, { loan: true });
   Object.assign(person, { status: 'loan', loan: true, price: 0, enlistedAt: now });
   person.record = ['Temporary duty with this squad.'];
   crew.soldiers.push(person);

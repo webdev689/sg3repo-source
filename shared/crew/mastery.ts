@@ -46,13 +46,25 @@ export function raiseMastery(crew: Roster, variant: number): void {
 export function trainSquad(
   crew: Roster,
   earned: number,
-  went: readonly Pick<Sent, 'id' | 'gun' | 'shots' | 'creditedShots'>[] = crew.squad.map((id) => ({ id })),
+  went: readonly Pick<
+    Sent,
+    'id' | 'gun' | 'shots' | 'creditedShots' | 'secondary' | 'secondaryShots' | 'creditedSecondaryShots'
+  >[] = crew.squad.map((id) => ({ id })),
   cargo?: readonly ReturnedPack[],
 ): void {
   const tracked = went.some(({ shots }) => shots !== undefined);
   const used = new Set<string>();
   const models = new Set<number>();
-  for (const { id, gun: sent, shots, creditedShots } of went) {
+  // Use the serial at launch even if a gun moved aboard. One copy earns its own XP and one model
+  // earns mastery once, regardless of which slots or pads fired it.
+  const weapons = went.flatMap((one) => {
+    if (!one.secondary || !one.secondaryShots) return [one];
+    return [
+      one,
+      { id: one.id, gun: one.secondary, shots: one.secondaryShots, creditedShots: one.creditedSecondaryShots },
+    ];
+  });
+  for (const { id, gun: sent, shots, creditedShots } of weapons) {
     const named = sent ?? cargo?.find((pack) => pack.id === id)?.equipped;
     if (tracked && (!named || !shots || shots < 0 || !Number.isSafeInteger(shots))) continue;
     const soldier = crew.soldiers.find((person) => person.id === id);

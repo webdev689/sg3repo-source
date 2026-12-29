@@ -346,3 +346,32 @@ test('a mission’s special jobs are only those the room’s own rules saw done'
   for (const wrong of [{}, { heldPosts: 0b111111 }, { heldPosts: -1 }, { heldPosts: 0b11111, won: false }])
     assert.deepEqual(jobs('conquest', wrong), []);
 });
+
+test('the same secondary serial on two crews has separate shot counts and appears only on its own receipt', () => {
+  const paired = team.map((one, pad) => (pad < 2 ? { ...one, secondaryHeld: 'g9' } : one));
+  const fired = {
+    ...result,
+    team: result.team.map((one, pad) => ({ ...one, shots: pad + 2, secondaryShots: pad + 10 })),
+  };
+  const change = { team: paired, result: fired };
+  for (const seat of [0, 1]) {
+    const issued = pay(change, true, seat).sortie;
+    assert.deepEqual(
+      issued.team.map((one) => one.secondary),
+      team.map((_one, pad) => (pad === seat ? 'g9' : undefined)),
+    );
+    assert.deepEqual(
+      issued.team.map((one) => one.secondaryShots),
+      team.map((_one, pad) => (pad === seat ? seat + 10 : undefined)),
+    );
+    assert.equal(issued.team[seat]!.shots, seat + 2);
+    assert.deepEqual(
+      issued.cargo!.map((one) => one.secondary),
+      ['g9', undefined],
+    );
+    for (const missed of [pay(change, false, seat), pay({ ...change, ended: false }, true, seat)]) {
+      const member = missed.sortie.team[seat]!;
+      assert.deepEqual([member.secondary, member.shots, member.secondaryShots], ['g9', 0, 0]);
+    }
+  }
+});
