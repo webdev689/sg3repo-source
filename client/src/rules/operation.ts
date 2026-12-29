@@ -362,6 +362,8 @@ export interface PatrolDuty {
     | 'withdraw';
   readonly bearing: number;
   readonly to: readonly [number, number];
+  /** A stationary lookout can be displaced from its assigned position by a hull. */
+  readonly moving?: boolean;
   readonly contact?: true;
 }
 

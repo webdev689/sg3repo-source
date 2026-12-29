@@ -814,7 +814,9 @@ See [[The War]] for what the next squad inherits.
 - **Camps and posts** are placed as Helldivers 2 places its own
   ([[Drop Points and Enemy Spawns Follow Helldivers 2]]), and who guards them is there once a soldier comes near
   (`sortie/camps.rs`). A nest is destroyed by a frag, a strike or rounds, hatches more only while its camp hunts, and a
-  camp with none left leaves supplies.
+  camp with none left leaves supplies. A full field delays the post until space opens. When a camp goes
+  dormant, its surviving guards keep their kind, rank, weapon and remaining health. Returning cannot
+  reroll the guards or replace a fallen leader. Guards that could not enter keep their place in the roster.
 - **Buildings can be occupied.** Passing patrols can break off to search a furnished room. They follow its
   door and standing flights. In the open mission some rooms also hold a nest and a guard. The guard walks the
   stairwell, investigates the last sound and returns when the hunt dies down. Shots carry their elevation.
@@ -841,7 +843,10 @@ See [[The War]] for what the next squad inherits.
   needs cover from every soldier and at least 45 m of separation for every member. Walk round it or let it pass.
   A destroyed nest cuts off its nearby source. Waiting, retracing the route or sending a teammate down it cannot
   refill it. Two groups can be crossing the map at once, one per party. A call, breach, carry, running machine or
-  extraction stops new crossings. Leave twenty seconds after a hard fight.
+  extraction stops new crossings. Leave twenty seconds after a hard fight. Indoor travel, an active pause
+  and ground already driven over cannot build up a new encounter for the first step outside. Each crossing
+  reserves space until the group reaches the far side, engages or loses its order. A split raid keeps room
+  for its second group.
   Run `node tools/company/crossingSurvey.ts` to write 30 maps for the ignored Rust test
   `survey_crossings`. The command at the top of the script counts possible concealed approaches on the first
   200 m of long paths to jobs. A dispatch alone cannot tell us whether a human actually saw a threat.

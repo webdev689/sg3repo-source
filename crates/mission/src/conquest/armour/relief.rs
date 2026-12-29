@@ -65,7 +65,7 @@ impl MotorPool {
             let Some(car) = run.vehicle(crew.id) else { continue };
             out.open("", "{");
             out.whole("id", crew.id);
-            if !team.disabled && !team.occupied && car.intact() {
+            if !team.disabled && !orders::occupied(run, car.id) && car.intact() {
                 team.watch.write(out, car);
             }
             out.text("duty", crew.duty.name());

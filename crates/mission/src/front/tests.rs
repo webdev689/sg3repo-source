@@ -369,7 +369,7 @@ fn an_alarm_gets_one_pair_and_leaves_a_home_guard() {
         run.with_operation(|op, run| line.command(run, op));
         let mut incoming = line.details.iter().filter(|detail| detail.home != 2 && detail.route == 2);
         let home = incoming.next().expect("relief on the road").home;
-        assert_eq!(incoming.next().map(|d| d.home), Some(home));
+        assert_eq!(incoming.next().map(|detail| detail.home), Some(home));
         assert!(incoming.next().is_none(), "other garrisons must not converge");
         assert!(line.details.iter().any(|detail| detail.home == home && detail.route == home));
     }

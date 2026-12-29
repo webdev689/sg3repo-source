@@ -93,3 +93,41 @@ fn a_helped_section_has_work_while_waiting_walking_and_after_cover_expires() {
         });
     }
 }
+
+#[test]
+fn no_responder_searches_the_abandoned_crossing_after_a_rescue_moves() {
+    let mut run = play(false, 1, 0);
+    let mut line = run.front.take().expect("deployed");
+    for site in &mut line.sites {
+        site.alarm = false;
+    }
+    line.sites[1].alarm = true;
+    run.with_operation(|op, run| {
+        line.command(run, op);
+        assert!(line.details.iter().any(|detail| detail.home != 1 && detail.route == 1));
+        line.act(1);
+        line.act(1);
+        line.command(run, op);
+        assert!(line.details.iter().filter(|detail| detail.home != 1).all(|detail| detail.route == detail.home));
+        assert!(line.details.iter().filter(|detail| detail.home == 1).all(|detail| detail.route == line.base_count()));
+    });
+}
+
+#[test]
+fn the_remaining_guard_reports_after_reaching_the_pad_of_a_lost_section() {
+    let mut run = play(false, 1, 0);
+    let mut line = run.front.take().expect("deployed");
+    let wounded = line.sites[1].actor.expect("wounded");
+    let guard = line.details.iter().position(|detail| detail.home == 1 && detail.id != wounded).expect("wing");
+    line.strike_line(&mut run, wounded, 1000.);
+    line.t = 3.;
+    run.with_operation(|op, run| {
+        line.update_sites(run, op);
+        line.command(run, op);
+        assert_eq!(line.details[guard].watch.duty, Duty::Withdraw);
+        assert_eq!(line.details[guard].route, line.base_count());
+        [line.friends[guard].x, line.friends[guard].z] = line.exit;
+        line.command(run, op);
+        assert_eq!(line.details[guard].watch.duty, Duty::Spot);
+    });
+}

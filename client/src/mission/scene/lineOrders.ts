@@ -56,7 +56,7 @@ export function nearbyDuty(front: FieldFront<unknown>, at: Position) {
     if (distance >= best) continue;
     const duty = front.duties.find((item) => item.id === actor.id);
     if (!duty) continue;
-    const moving = Math.hypot(actor.x - duty.to[0], actor.z - duty.to[1]) > 2;
+    const moving = duty.moving ?? Math.hypot(actor.x - duty.to[0], actor.z - duty.to[1]) > 2;
     const action = duty.contact ? 'CONTACT' : moving ? 'MOVING' : 'WATCH';
     best = distance;
     closest = {
@@ -75,7 +75,7 @@ export function patrolOrders(
 ) {
   if (project.scale <= 1 || !front.duties?.length) return;
   const { across, down } = project;
-  for (const { id, order, bearing, to, contact } of front.duties) {
+  for (const { id, order, bearing, to, moving, contact } of front.duties) {
     const man = front.friends.find((actor) => actor.id === id);
     if (!man || man.hp <= 0 || man.t < 0) continue;
     const x = across(man.x),
@@ -84,7 +84,7 @@ export function patrolOrders(
     ctx.save();
     ctx.strokeStyle = ink;
     ctx.lineWidth = 1;
-    if (Math.hypot(man.x - to[0], man.z - to[1]) > 2) {
+    if (moving !== false && Math.hypot(man.x - to[0], man.z - to[1]) > 2) {
       ctx.beginPath();
       ctx.setLineDash([2, 4]);
       ctx.moveTo(x, y);

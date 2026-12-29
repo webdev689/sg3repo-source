@@ -73,6 +73,8 @@ test('recovered intel marks the next approach until expiry, below an active resc
   const report = { ...front, sites: [], approach };
   assert.deepEqual(linePin({ p, front: report }), { id: 0, focus: false, bearing: 0, distance: 35, threat: 'contact' });
   assert.equal(linePin({ p, front: { ...front, approach } })?.letter, '+');
+  const local = { ...rescue, x: 8, id: 9, alarm: false };
+  assert.equal(linePin({ p, front: { ...report, sites: [local] } })?.threat, 'contact');
   assert.equal(linePin({ p, front: { ...report, approach: { ...approach, left: 0 } } }), undefined);
   assert.equal(linePin({ p, front: { ...report, phase: 'evac' } }), undefined);
 });
@@ -87,6 +89,9 @@ test('a sentry reports its current sector and a dead or missing soldier cannot k
     activity: 'CONTACT · W',
     contact: true,
   });
+  const displaced = { ...duty, to: [40, -10] as const, moving: false };
+  assert.equal(nearbyDuty({ ...watch, duties: [displaced] }, p)?.activity, 'WATCH · W');
+  assert.equal(nearbyDuty({ ...watch, duties: [{ ...duty, moving: true }] }, p)?.activity, 'MOVING · W');
   assert.equal(nearbyDuty({ ...watch, friends: [{ ...man, hp: 0 }] }, p), undefined);
   assert.equal(nearbyDuty({ ...watch, friends: [] }, p), undefined);
   assert.equal(nearbyDuty({ ...watch, duties: [{ ...duty, id: 33 }] }, p), undefined);

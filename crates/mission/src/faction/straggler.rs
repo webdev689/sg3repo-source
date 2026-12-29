@@ -2,7 +2,7 @@
 //! determines the report and ballistics only. The bearer has no section, calls or army tickets.
 use super::{MUZZLE, Rifle, WALK_PACE};
 use crate::conquest::Conquest;
-use crate::maths::{Random, hypot};
+use crate::maths::{Random, hypot, max, min};
 use crate::operation::Operation;
 use crate::parts::{Enemy, Status};
 use crate::rank::{Class, Rank};
@@ -65,7 +65,7 @@ impl Run {
         let gap = hypot(&[home[0] - foe.x, home[2] - foe.z]);
         let goal = if gun.trail.is_some_and(|trail| trail[2] > self.t) && gap < 10. {
             let [dx, dz] = gun.course;
-            let scale = 3. / hypot(&[dx, dz]).max(1.);
+            let scale = 3. / max(hypot(&[dx, dz]), 1.);
             let (x, z) = (foe.x + dx * scale, foe.z + dz * scale);
             if hypot(&[x - home[0], z - home[2]]) < 12. && land.free(x, z, 0.4) {
                 [x, self.floor(x, z), z]
@@ -111,7 +111,7 @@ impl Run {
             return false;
         }
         let from = [foe.x, self.soles(foe) + MUZZLE, foe.z];
-        let mut best = self.near(foe.x, foe.z).min(16.);
+        let mut best = min(self.near(foe.x, foe.z), 16.);
         let mut target = None;
         for (index, hostile) in self.host.iter().enumerate() {
             if hostile.id == foe.id

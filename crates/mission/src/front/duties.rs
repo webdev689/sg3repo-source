@@ -1,6 +1,6 @@
 //! Every living member has a place in the section. A guard observes an approach and can call
 //! contacts. A returned survivor can keep watch without granting a second combat intervention.
-use super::{Front, Point, Run, State, Task, Writer, here, live};
+use super::{Front, Point, Run, State, Task, Writer, gap, here, live};
 use crate::conquest::Conquest;
 use core::f64::consts::PI;
 
@@ -109,6 +109,8 @@ impl Front {
             let route = detail.route;
             let principal = site.actor == Some(man.id);
             let pad = route == self.base_count();
+            let centre = self.routes[route].at;
+            let withdrawal = if gap(here(man), centre) <= 7. { Duty::Spot } else { Duty::Withdraw };
             let duty = match (site.task, site.state) {
                 (Task::Rescue, State::Open) if principal => Duty::Wounded,
                 (Task::Escort, State::Open) if principal => Duty::Rally,
@@ -117,10 +119,10 @@ impl Front {
                 (Task::Escort, State::Moving) => Duty::Escort,
                 (Task::Escort, State::Held) if self.covering(home) => Duty::Cover,
                 (Task::Escort, State::Held) => Duty::Spot,
-                (_, State::Lost) => Duty::Withdraw,
+                (_, State::Lost) => withdrawal,
                 (Task::Rescue | Task::Escort, State::Open) => Duty::Sentry,
                 _ if guards[home] == Some(man.id) => Duty::Sentry,
-                _ if man.hp < man.full * 0.3 => Duty::Withdraw,
+                _ if man.hp < man.full * 0.3 => withdrawal,
                 _ if route != home && !pad && self.sites[route].alarm => Duty::Respond,
                 _ if route != home => Duty::Search,
                 _ if detail.wing => Duty::Flank,
@@ -140,17 +142,20 @@ impl Front {
                 }
             }
             let arc = PI / f64::from(count.max(1));
-            let centre = self.routes[route].at;
             let from = if pad { self.routes[home].at } else { self.exit };
             let bearing = libm::atan2(centre[0] - from[0], from[1] - centre[1]);
             let sector = bearing + if pad { PI } else { 0. } + 2. * arc * f64::from(rank);
             let old = detail.watch;
             let secured = site.task == Task::Post && site.state == State::Held;
-            if old.duty == duty
+            let same = old.duty == duty
                 && old.sector == sector
                 && old.arc == arc
                 && detail.assigned == route
-                && old.secured == secured
+                && old.secured == secured;
+            if same
+                && (matches!(duty, Duty::Guide | Duty::Escort | Duty::Regroup | Duty::Wounded)
+                    || (duty == Duty::Rally && gap(old.station, here(man)) < 1.)
+                    || (duty != Duty::Rally && Conquest::off_hulls(run, old.station)))
             {
                 continue;
             }
@@ -162,6 +167,9 @@ impl Front {
                 Duty::Spot | Duty::Cover | Duty::Withdraw => station(run, centre, sector, 5.),
                 _ => station(run, centre, sector, 7.),
             };
+            if same && old.station == at {
+                continue;
+            }
             let detail = &mut self.details[i];
             detail.watch = Watch { duty, station: at, sector, arc, secured };
             detail.assigned = route;
@@ -180,6 +188,7 @@ impl Front {
             out.whole("id", man.id);
             out.text("order", detail.watch.duty.name());
             out.number("bearing", man.rifle.map_or(detail.watch.sector, |gun| gun.facing));
+            out.flag("moving", man.status == crate::parts::Status::Walk);
             let regroup = detail.watch.duty == Duty::Regroup;
             let target = if regroup { self.sites[detail.home].at } else { detail.watch.station };
             out.list("to", &target);

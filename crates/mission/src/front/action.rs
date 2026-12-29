@@ -285,7 +285,7 @@ impl Front {
                             if self.motors.recovered(run, id) || (site.progress >= 1. && self.motors.restart(run, id)) {
                                 site.state = State::Held;
                                 let target = match op {
-                                    Operation::Sortie(s) => s.escort_to(pos),
+                                    Operation::Sortie(mission) => mission.escort_to(pos),
                                     Operation::Hold(h) => h.core(),
                                     _ => exit,
                                 };

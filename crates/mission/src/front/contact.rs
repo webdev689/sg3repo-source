@@ -83,7 +83,7 @@ impl Front {
                 );
             }
             if foe.flicker.is_none() {
-                for car in run.vehicles.iter().filter(|contact| contact.fielded && contact.alive()) {
+                for car in run.vehicles.iter().filter(|contact| contact.fielded && contact.intact()) {
                     consider(Target::Armour(car.id), [car.x, car.y + 1., car.z], 29., Some(car.id));
                 }
             }
@@ -107,7 +107,7 @@ impl Front {
                 .map(|soldier| (here(soldier), soldier.lift, gap(source, here(soldier)))),
             Target::Armour(id) => run
                 .vehicle(id)
-                .filter(|vehicle| vehicle.fielded && vehicle.alive())
+                .filter(|vehicle| vehicle.fielded && vehicle.intact())
                 .map(|vehicle| ([vehicle.x, vehicle.z], vehicle.y, vehicle.gap(foe.x, foe.z))),
         };
         engage(run, foe, enemy, dt, location, &mut |run, id, harm| self.strike_line(run, id, harm))

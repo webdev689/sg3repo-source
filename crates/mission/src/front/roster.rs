@@ -1,11 +1,12 @@
 //! The order, rather than a joining seat or a frame's random draws, decides which posts are staffed.
 //! Surveyed positions without a garrison remain available as vehicle pads. They are not casualties.
-use super::{Frame, Operation, Random, Survey, Task};
+use super::{Frame, Operation, Random, Survey, Task, min};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Roster {
     pub(super) posts: usize,
-    pub(super) rescue: bool,
+    rescue: bool,
+    required_survivor: bool,
     pub(super) mobile: Option<Frame>,
     pub(super) disabled: bool,
 }
@@ -13,7 +14,7 @@ pub(super) struct Roster {
 impl Roster {
     pub(super) fn plan(survey: &Survey, level: usize, operation: &Operation) -> Self {
         let (column, survivor, battery) = match operation {
-            Operation::Sortie(s) => (s.convoy(), s.shuttle(), s.battery()),
+            Operation::Sortie(mission) => (mission.convoy(), mission.shuttle(), mission.battery()),
             _ => (false, false, false),
         };
         Self::roll(survey.seed, survey.region, level, column, survivor, battery)
@@ -24,11 +25,11 @@ impl Roster {
         random.draw(); // Adjacent seeds have nearly identical first draws.
         let chance = random.draw();
         let adjust: f64 = [0.1, 0., -0.04, -0.08, -0.12][level];
-        let present = chance < ([0.9, 0.7, 0.42, 0.16, 0.36][region] + adjust).min(0.96);
+        let present = chance < min([0.9, 0.7, 0.42, 0.16, 0.36][region] + adjust, 0.96);
         let posts = usize::from(present || battery) + usize::from(region == 0 && present && chance < 0.62);
         let rescue = survivor || (!battery && present && random.draw() < 0.55);
         // The same draw makes the operational crew a subset of the garrison. No armour behind enemy lines.
-        let active = !column && present && chance < [0.7, 0.5, 0., 0., 0.2][region] + adjust.min(0.);
+        let active = !column && present && chance < [0.7, 0.5, 0., 0., 0.2][region] + min(adjust, 0.);
         let mobile = active.then(|| {
             if region == 4 {
                 Frame::Mastiff
@@ -37,12 +38,17 @@ impl Roster {
             }
         });
         let disabled = column || (present && (matches!(region, 2 | 3) || random.draw() > 0.55));
-        Self { posts, rescue, mobile, disabled }
+        Self { posts, rescue, required_survivor: survivor, mobile, disabled }
     }
 
     /// Give the only available site to a required survivor, even where the local force is absent.
     pub(super) fn task(self, index: usize, pads: usize) -> Option<Task> {
-        let rescue = self.rescue && self.posts.min(pads - 1).min(1) == index;
+        if index >= pads {
+            return None;
+        }
+        // An optional casualty needs a second site. Only Last shuttle may displace
+        // the sole post when the terrain filters out the rest of the survey.
+        let rescue = self.rescue && (self.required_survivor || pads > 1) && self.posts.min(pads - 1).min(1) == index;
         if rescue {
             Some(Task::Rescue)
         } else if index < self.posts + usize::from(self.rescue) {
@@ -74,6 +80,8 @@ mod tests {
                 for seed in 0..1024 {
                     let ordinary = Roster::roll(seed, region, level, false, false, false);
                     assert_eq!(ordinary, Roster::roll(seed, region, level, false, false, false));
+                    assert_eq!(ordinary.task(0, 0), None);
+                    assert_eq!(ordinary.task(0, 1), (ordinary.posts != 0).then_some(Task::Post));
                     if ordinary.posts == 0 {
                         quiet += 1;
                         assert_eq!(ordinary.task(0, 4), None);

@@ -248,7 +248,11 @@ impl Front {
             motors,
             roster,
             pads,
-            aid: if matches!(operation, Operation::Sortie(s) if s.battery()) { Aid::Battery } else { Aid::Open },
+            aid: if matches!(operation, Operation::Sortie(mission) if mission.battery()) {
+                Aid::Battery
+            } else {
+                Aid::Open
+            },
             intel: survey.has(INTEL),
             approach: None,
             hands: [Hands::empty(); SEATS],
@@ -302,7 +306,7 @@ impl Front {
             .details
             .iter()
             .zip(&self.friends)
-            .filter(|(d, actor)| self.sites[d.home].task == Task::Post && live(actor))
+            .filter(|(detail, actor)| self.sites[detail.home].task == Task::Post && live(actor))
             .count() as u32;
         (size / 3).min(guards)
     }

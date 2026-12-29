@@ -2,6 +2,7 @@
 //! own chain of command. One crew can claim a contact, and every order has an end even on a blocked road.
 use super::super::pilot::standoff;
 use super::{Arms, Driver, Drives, Frame, MotorPool, Run, Team, Vehicle, Writer, apart};
+use crate::maths::{max, min};
 
 type Point = [f64; 2];
 
@@ -12,7 +13,7 @@ pub(super) enum Order {
     Lane { source: Point, until: f64, shifted: bool },
     Intercept { source: Point, until: f64 },
     Return,
-    Blocked { until: f64 },
+    Blocked { until: f64, returning: bool },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -53,7 +54,10 @@ impl Watch {
             out.flag("served", self.served);
             match self.order {
                 Order::Park | Order::Return => {}
-                Order::Blocked { until } => out.number("blocked", until),
+                Order::Blocked { until, returning } => {
+                    out.number("blocked", until);
+                    out.flag("returning", returning);
+                }
                 Order::Escort { convoy, deadline, wait } => {
                     out.flag("column", convoy);
                     out.number("deadline", deadline);
@@ -69,13 +73,27 @@ impl Watch {
             }
         });
         if let Some(at) = self.destination() {
-            out.list("support", &at);
+            // A gun lane extends its steering goal by the driver's standoff. The map shows
+            // where the tracks will stop, never the fictitious point beyond the firing line.
+            let stop = if matches!(self.order, Order::Lane { .. }) {
+                let here = [car.x, car.z];
+                let share = min(standoff(car.frame) / max(apart(here, at), 0.1), 1.);
+                core::array::from_fn(|i| at[i] + share * (here[i] - at[i]))
+            } else {
+                at
+            };
+            out.list("support", &stop);
+            out.unseen(|out| out.list("goal", &at));
         }
     }
 }
 
+pub(super) fn occupied(run: &Run, id: u32) -> bool {
+    run.gunners_pad(id).is_some() || run.riders().any(|(_, car, _)| car == id)
+}
+
 fn available(car: &Vehicle) -> bool {
-    car.intact() && car.running && (car.fitted() == Arms::Rack || car.rounds()[0] > 0)
+    car.intact() && car.running && car.rounds()[0] > 0
 }
 
 impl MotorPool {
@@ -88,6 +106,9 @@ impl MotorPool {
     /// The ground change is rare. Bake the road to this particular job only when it is actually earned.
     pub(crate) fn escort(&mut self, run: &Run, id: u32, at: Point) -> bool {
         let Some(car) = run.vehicle(id).filter(|car| available(car)) else { return false };
+        if occupied(run, id) {
+            return false;
+        }
         let Some(team) = self.teams.iter_mut().find(|team| team.crew.id == id && !team.disabled) else { return false };
         let Some(land) = run.land.as_deref() else { return false };
         if !self.roads.iter().any(|(end, _)| apart(*end, at) < 1.) {
@@ -100,7 +121,10 @@ impl MotorPool {
             .roads
             .iter()
             .filter(|(end, road)| {
-                apart(from, *end) > standoff(car.frame) + 3. && land.by_drive(road.of(car.frame), from).is_finite()
+                // A fallback road must actually approach the requested objective.
+                apart(*end, at) <= 30.
+                    && apart(from, *end) > standoff(car.frame) + 3.
+                    && land.by_drive(road.of(car.frame), from).is_finite()
             })
             .min_by(|(a, _), (b, _)| apart(*a, at).total_cmp(&apart(*b, at)))
             .map(|(end, _)| *end);
@@ -122,14 +146,19 @@ impl MotorPool {
         evac: bool,
     ) -> Option<&'static str> {
         let mut report = None;
-        let mut claimed = self.teams.iter().any(|team| {
-            matches!(team.watch.order, Order::Lane { .. } | Order::Intercept { .. })
-                && run.vehicle(team.crew.id).is_some_and(available)
-        });
-        let mut escort = self.teams.iter().any(|team| matches!(team.watch.order, Order::Escort { .. }));
+        // Read the actual seats here as well as in step. A boarding action can occur
+        // on this very tick, before the physics loop observes the handover.
+        let active = |team: &Team| {
+            !team.disabled && !occupied(run, team.crew.id) && run.vehicle(team.crew.id).is_some_and(available)
+        };
+        let mut claimed = self
+            .teams
+            .iter()
+            .any(|team| matches!(team.watch.order, Order::Lane { .. } | Order::Intercept { .. }) && active(team));
+        let mut escort = self.teams.iter().any(|team| matches!(team.watch.order, Order::Escort { .. }) && active(team));
         for team in &mut self.teams {
             let Some(car) = run.vehicle(team.crew.id).filter(|car| car.intact()) else { continue };
-            if team.disabled || team.occupied {
+            if team.disabled || occupied(run, team.crew.id) {
                 continue;
             }
             let here = [car.x, car.z];
@@ -167,6 +196,7 @@ impl MotorPool {
                     } else if !claimed
                         && let Some((post, at)) = alert
                         && apart(at, home) <= 50.
+                        && apart(here, home) <= 50.
                     {
                         if car.frame == Frame::Mastiff {
                             team.issue(Order::Intercept { source: post, until: run.t + 5. }, at);
@@ -226,7 +256,15 @@ impl MotorPool {
                     }
                 }
                 Order::Return if reached => team.issue(Order::Park, home),
-                Order::Blocked { until } if run.t >= until => team.recall(),
+                Order::Blocked { until, returning } if run.t >= until => {
+                    if returning {
+                        // The return road has already failed twice. Stay on watch instead
+                        // of retrying the same impossible journey every single minute.
+                        team.issue(Order::Park, here);
+                    } else {
+                        team.recall();
+                    }
+                }
                 _ => {}
             }
         }
@@ -238,6 +276,8 @@ impl Team {
     pub(super) fn issue(&mut self, order: Order, goal: Point) {
         self.watch.order = order;
         self.watch.goal = goal;
+        self.watch.notice = None;
+        self.contact = None;
         self.crew.driver = Driver::default();
     }
 
@@ -246,7 +286,8 @@ impl Team {
     }
 
     pub(super) fn failed(&mut self, now: f64, here: Point) {
-        self.issue(Order::Blocked { until: now + 60. }, here);
+        let returning = self.watch.order == Order::Return;
+        self.issue(Order::Blocked { until: now + 60., returning }, here);
         self.watch.notice = Some("Route blocked. Crew holding position");
     }
 

@@ -210,10 +210,16 @@ impl Sortie {
         let (mut all, mut after) = (0, 0);
         for foe in run.host.iter().filter(|foe| foe.hp > 0. && foe.kind != Kind::Nest) {
             all += 1;
-            after += usize::from(foe.roam.is_some_and(|roam| self.bands[roam.band].wary(self.t)));
+            after += usize::from(foe.roam.is_some_and(|roam| {
+                let band = &self.bands[roam.band];
+                band.crossing.is_some() || band.wary(self.t)
+            }));
         }
         let most = self.rules().most;
-        most.saturating_sub(after).min((most + CALM).saturating_sub(all)) as u32
+        // Count an approaching crossing once, even before it notices the squad, and keep the
+        // second part of an issued raid available until its own approach is resolved.
+        let room = most.saturating_sub(after).min((most + CALM).saturating_sub(all)) as u32;
+        room.saturating_sub(self.flanks.iter().map(|group| group.count).sum())
     }
 
     /// The `n`th of a band, there after `delay` seconds: skitterlings ahead of a husk, some of the husks Flickers.
@@ -494,7 +500,11 @@ impl Sortie {
             }
             // A missed crossing continues to its far side. No unseen player becomes its next waypoint.
             if id >= camps && apart(at, band.bound) < 9. {
-                band.crossing = None;
+                // Reaching the near edge of the road only starts the crossing. Keep the order
+                // through the far side, so scouts cannot leave it for an indoor visit halfway.
+                if band.next.is_empty() {
+                    band.crossing = None;
+                }
                 if let Some(next) = band.next.pop().or_else(|| self.haunt()) {
                     self.bands[id].bound = next;
                 }

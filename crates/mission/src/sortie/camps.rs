@@ -3,9 +3,10 @@
 //! for as long as its creatures are after a soldier, and pays whoever destroys them all with supplies. No one is
 //! there in the run until a soldier comes near: the camp remembers how many are left of whom.
 
-use super::{Sortie, apart};
+use super::{Sortie, apart, level::HUSK};
 use crate::json::Writer;
 use crate::operation::write_moment;
+use crate::parts::Status;
 use crate::rank::Rank;
 use crate::run::Run;
 use crate::tables::Kind;
@@ -73,6 +74,15 @@ impl Nest {
     }
 }
 
+// A sleeping camp keeps only the survivors' combat stats. Routes and attacks expire off screen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Guard {
+    kind: Kind,
+    rank: Rank,
+    beam: bool,
+    hp: f64,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Camp {
     size: Size,
@@ -83,6 +93,9 @@ pub(super) struct Camp {
     guards: u32,
     /// Local squad size on first approach. Returning can never replenish a detail.
     strength: Option<usize>,
+    /// How many of the original roster have been admitted, including casualties.
+    admitted: u32,
+    returning: Vec<Guard>,
     kept: u32,
     pub(super) awake: bool,
     /// Seconds until a nest hatches.
@@ -102,6 +115,8 @@ impl Camp {
             nests: Vec::new(),
             guards,
             strength: None,
+            admitted: 0,
+            returning: Vec::new(),
             kept: 0,
             awake: false,
             hatch: 0.,
@@ -132,7 +147,20 @@ impl Camp {
         out.number("radius", self.radius());
         out.whole("guards", self.guards);
         if let Some(strength) = self.strength {
-            out.unseen(|out| out.whole("party", strength as u32));
+            out.unseen(|out| {
+                out.whole("party", strength as u32);
+                out.whole("admitted", self.admitted);
+                out.open("returning", "[");
+                for guard in &self.returning {
+                    out.open("", "{");
+                    out.text("kind", guard.kind.name());
+                    out.text("rank", guard.rank.name());
+                    out.flag("beam", guard.beam);
+                    out.number("hp", guard.hp);
+                    out.close("}");
+                }
+                out.close("]");
+            });
         }
         out.flag("awake", self.awake);
         write_moment(out, "cleared", self.cleared);
@@ -155,7 +183,9 @@ impl Sortie {
             let camp = &self.camps[id];
             let (far, held) = (run.nearest(camp.x, camp.z), camp.guards > 0 || camp.lives());
             if !camp.awake {
-                if far < WAKES && held {
+                // Defer the entire post while the map is full. A zero-guard wake would
+                // either exceed the cap or make the post look defeated on its next tick.
+                if far < WAKES && held && self.room(run) > 0 {
                     self.wake(run, id);
                 }
                 continue;
@@ -166,6 +196,16 @@ impl Sortie {
             let after = |foe: &crate::parts::Enemy| foe.hp > 0. && run.nearest(foe.x, foe.z) < WAKES;
             if far > SLEEPS && !run.host.iter().filter(ours).any(after) {
                 self.camps[id].awake = false;
+                // Keep pending guards as well. A partial wake must neither duplicate a leader nor
+                // replace an injured survivor with a fresh roll on the next approach.
+                for foe in run.host.iter().rev().filter(ours).filter(|foe| foe.hp > 0. && foe.kind != Kind::Nest) {
+                    self.camps[id].returning.push(Guard {
+                        kind: foe.kind,
+                        rank: foe.rank,
+                        beam: foe.flicker.is_some(),
+                        hp: foe.hp,
+                    });
+                }
                 run.host.retain(|foe| foe.roam.is_none_or(|roam| roam.band != id));
             }
         }
@@ -191,41 +231,50 @@ impl Sortie {
             foe.hp = foe.full * nest.left;
             foe.roam = Some(super::Roam::new(id));
         }
-        // One leads whoever holds a heavy camp or the place of a job, until any of them has fallen.
-        let leader = if heavy && self.level >= 3 && first {
+        // Reserve the first Husk slot for the leader, even on a partial initial wake.
+        let leader = if heavy && self.level >= 3 {
             Some(Rank::Miniboss)
         } else {
-            (held && self.level >= 2 && first).then_some(Rank::Major)
+            (held && self.level >= 2).then_some(Rank::Major)
         };
         self.camps[id].kept = guards;
-        let mut led = false;
-        for _ in 0..guards.min(self.room(run).max(1)) {
+        for _ in 0..guards.min(self.room(run)) {
             let Some(land) = run.land.as_ref() else { return };
             // Nobody comes to be on top of a squad that landed in their midst.
             let spot = (0..6)
                 .find_map(|_| land.beside(&mut self.random, at, 1.5, radius).filter(|&[x, z]| run.nearest(x, z) > 10.));
             let Some(spot) = spot else { continue };
-            let n = guards - self.camps[id].kept;
-            self.recruit(run, id, spot, n, 0.);
             self.camps[id].kept -= 1;
-            if first && held && self.level == 1 {
-                let index = run.host.len() - 1;
-                match n {
-                    1 if strength >= 2 => run.promote(index, Rank::Minor),
-                    // Keep one ordinary caller and put a beam behind it for a fire team.
-                    3 => run.host[index].flicker = None,
-                    7 if strength >= 3 => {
-                        self.champion(run);
-                        run.promote(index, Rank::Minor);
-                    }
-                    _ => {}
+            if let Some(guard) = self.camps[id].returning.pop() {
+                let index = run.hatch(guard.kind, guard.rank, spot[0], spot[1], 0.);
+                if guard.beam {
+                    self.champion(run);
+                    run.promote(index, guard.rank);
+                }
+                let foe = &mut run.host[index];
+                foe.hp = guard.hp;
+                foe.roam = Some(super::Roam::new(id));
+                foe.status = Status::Idle;
+                continue;
+            }
+            let n = self.camps[id].admitted;
+            self.camps[id].admitted += 1;
+            self.recruit(run, id, spot, n, 0.);
+            let index = run.host.len() - 1;
+            if held && self.level == 1 {
+                // Recompute base health when converting a beam carrier to a regular caller.
+                if (n == 1 && strength >= 2) || (n == HUSK - 1 && run.host[index].flicker.take().is_some()) {
+                    run.promote(index, Rank::Minor);
+                } else if n == 2 * HUSK - 1 && strength >= 3 {
+                    self.champion(run);
+                    run.promote(index, Rank::Minor);
                 }
             }
-            let Some(rank) = leader.filter(|_| !led) else { continue };
-            if (rank == Rank::Major && run.host.last().is_some_and(|foe| foe.kind == Kind::Husk)) || self.champion(run)
-            {
-                led = true;
-                run.promote(run.host.len() - 1, rank);
+            if let Some(rank) = leader.filter(|_| n == HUSK - 1) {
+                if rank == Rank::Miniboss {
+                    self.champion(run);
+                }
+                run.promote(index, rank);
             }
         }
     }
@@ -254,6 +303,7 @@ impl Sortie {
         if camp.cleared.is_none() && standing == 0 && (fell || there == 0) {
             camp.cleared = Some(self.t);
             (camp.guards, camp.kept) = (there, 0);
+            camp.returning.clear();
             // What the nests sat on, unless a crate is waiting already.
             if fell && run.leave_crate([camp.x, camp.z]) {
                 run.sound_at("beaconDrop", camp.x, camp.z);
@@ -280,4 +330,63 @@ impl Sortie {
             }
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+fn a_squad_cannot_reroll_a_wounded_leader_or_replace_a_casualty_by_leaving() {
+    use crate::land::field;
+    use crate::operation::Operation;
+    use crate::sortie::Band;
+    let mut land = field::land(&[]);
+    let orders = Operation::read(&field::orders(1), &mut land).expect("field");
+    let mut run = Run::at_title(None, crate::Options::default(), 7);
+    run.deploy(land, orders);
+    run.with_operation(|operation, run| {
+        let Operation::Sortie(sortie) = operation else { panic!("open field") };
+        run.host.clear();
+        sortie.level = 2;
+        let mut post = Camp::new(Size::Post, 0., 0., 0);
+        post.garrison(0, 10);
+        sortie.camps = alloc::vec![post];
+        sortie.bands = alloc::vec![Band::new([0., 0.])];
+        let approach = |sortie: &mut Sortie, run: &mut Run, at: f64| {
+            [run.player.x, run.player.z] = [0., at];
+            sortie.tend_camps(run, 0.);
+        };
+        for _ in 0..200 {
+            run.hatch(Kind::Skitter, Rank::Lesser, 50., 50., 0.);
+        }
+        for _ in 0..2 {
+            approach(sortie, run, 50.);
+            assert!(!sortie.camps[0].awake && sortie.camps[0].cleared.is_none());
+            assert_eq!(run.host.len(), 200);
+        }
+        run.host.clear();
+        approach(sortie, run, 50.);
+        assert_eq!(run.host.len(), 10);
+        let hp = 0.75;
+        run.host[3].hp = hp;
+        run.host[0].hp = 0.;
+        let roster = |run: &Run| {
+            run.host
+                .iter()
+                .filter(|foe| foe.hp > 0.)
+                .map(|foe| (foe.kind, foe.rank, foe.flicker.is_some(), foe.hp, foe.full))
+                .collect::<Vec<_>>()
+        };
+        let before = roster(run);
+        assert_eq!(before[2].1, Rank::Major);
+        for _ in 0..2 {
+            approach(sortie, run, 225.);
+            assert!(run.host.is_empty());
+            approach(sortie, run, 50.);
+            assert_eq!(roster(run), before);
+        }
+        run.host[2].hp = 0.;
+        let without = roster(run);
+        approach(sortie, run, 225.);
+        approach(sortie, run, 50.);
+        assert_eq!(roster(run), without);
+    });
 }

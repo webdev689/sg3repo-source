@@ -483,3 +483,44 @@ fn empty_ammunition_ends_an_active_intercept() {
     pool.orders(&run, None, alert, false);
     assert_eq!(pool.teams[0].watch.destination(), Some(ORIGIN));
 }
+
+#[test]
+fn boarding_on_the_order_tick_cannot_claim_an_incident_or_steal_an_escort() {
+    let (mut run, mut pool, id) = deploy(Frame::Mastiff, false);
+    run.take_gun(id);
+    // The current driver has already boarded, but Team::step has not run yet.
+    assert!(!pool.teams[0].occupied);
+    let alert = Some((ORIGIN, [0., -44.]));
+    assert_eq!(pool.orders(&run, None, alert, false), None);
+    assert!(!pool.escort(&run, id, GATE));
+    assert_eq!(pool.teams[0].watch.destination(), None);
+    run.leave_gun();
+    assert!(pool.orders(&run, None, alert, false).is_some());
+}
+
+#[test]
+fn failure_of_the_return_road_does_not_restart_the_same_trip_every_minute() {
+    let (mut run, mut pool, id) = deploy(Frame::Mastiff, false);
+    let away = [0., -64.];
+    run.car(id).expect("blocked").z = away[1];
+    pool.teams[0].recall();
+    pool.teams[0].failed(run.t, away);
+    for _ in 0..5 {
+        run.t += 61.;
+        pool.orders(&run, None, Some((ORIGIN, [0., -40.])), false);
+        assert_eq!(pool.teams[0].watch.destination(), None);
+    }
+}
+
+#[test]
+fn an_unreachable_repair_job_cannot_send_the_crew_the_other_way() {
+    let (mut run, mut pool, id) = deploy(Frame::Panther, true);
+    assert!(pool.restart(&mut run, id));
+    // A clear approach to a different station is already surveyed.
+    let roads = MotorPool::with_roads(run.land.as_deref().expect("land"), core::iter::once(GATE));
+    pool.roads = roads.roads;
+    assert!(!pool.escort(&run, id, [0., 180.]));
+    assert_eq!(pool.teams[0].watch.destination(), None);
+    assert!(pool.escort(&run, id, GATE));
+    assert_eq!(pool.teams[0].watch.destination(), Some(GATE));
+}

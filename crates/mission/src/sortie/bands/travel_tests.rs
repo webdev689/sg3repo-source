@@ -12,6 +12,13 @@ use crate::{Held, Input, Options, Profile};
 const COVER: [Solid; 2] = [(0, [12., 12., 95.], [8., 7., 106.], 0.), (0, [-12., 12., 95.], [8., 7., 106.], 0.)];
 const NORTH: Leg = Leg { at: [0., 76.], ahead: [0., -1.] };
 
+#[test]
+fn the_outdoor_rear_pair_never_consumes_an_expedition_relay_reserve() {
+    let levels = crate::sortie::level::LEVELS;
+    assert_eq!(levels.map(|level| level.patrol()), [4, 6, 7, 8, 8]);
+    assert_eq!(levels.map(|level| level.crossing()), [4, 8, 9, 10, 10]);
+}
+
 fn field_run(cover: &[Solid], people: usize) -> Run {
     let mut land = field::land(cover);
     let operation = Operation::read(&field::orders(1), &mut land).expect("field orders");
@@ -220,6 +227,7 @@ fn a_normal_raid_splits_once_for_three_soldiers_and_keeps_the_original_total() {
         sortie.send(run);
         assert_eq!(run.host.len(), 6);
         assert_eq!(sortie.flanks.len(), 1);
+        assert_eq!(sortie.room(run), sortie.rules().most as u32 - 9);
         sortie.t = 3.99;
         sortie.send(run);
         assert_eq!(run.host.len(), 6);
@@ -272,6 +280,144 @@ fn a_fast_vehicle_leads_the_scouts_farther_up_the_same_road_without_changing_an_
     let fast = NORTH.crossing(ground, 22., &travel).expect("driving route");
     assert_eq!(slow.at, [0., 27.]);
     assert_eq!(fast.at, [0., -40.]);
+}
+
+#[test]
+fn the_squad_cannot_bank_a_crossing_under_a_roof_on_a_carry_or_in_the_recovery_window() {
+    let roof = [(0, [0., 16., 100.], [8., 1., 88.], 0.)];
+    let mut run = field_run(&roof, 1);
+    with(&mut run, |sortie, run| {
+        let initial = sortie.travel.walkers[0].metres;
+        for step in 0..=7 {
+            sortie.t = f64::from(step) * 3.;
+            run.player.z = 144. - f64::from(step) * MARK;
+            sortie.travel_tick(run);
+        }
+        assert_eq!(sortie.travel.walkers[0].metres, initial);
+        sortie.carrying[0] = Some(0);
+        for _ in 0..=6 {
+            sortie.t += 3.;
+            run.player.z -= MARK;
+            sortie.travel_tick(run);
+        }
+        sortie.carrying[0] = None;
+        for _ in 0..6 {
+            sortie.t += 3.;
+            run.player.z -= MARK;
+            sortie.travel_tick(run);
+        }
+        assert_eq!(sortie.travel.walkers[0].metres, initial);
+        for _ in 0..2 {
+            sortie.t += 3.;
+            run.player.z -= MARK;
+            sortie.travel_tick(run);
+        }
+        assert_eq!(sortie.travel.walkers[0].metres, initial - MARK);
+    });
+}
+
+#[test]
+fn driving_fast_then_walking_back_cannot_collect_the_gaps_between_samples() {
+    let mut travel = Travel::new(7);
+    for step in 0..=4 {
+        travel.step(0, [0., f64::from(step) * 36.], f64::from(step) * 1.5);
+    }
+    let first = travel.walkers[1].metres;
+    for step in 0..=12 {
+        travel.step(1, [0., f64::from(12 - step) * MARK], 7. + f64::from(step) * 3.);
+    }
+    assert_eq!(travel.walkers[1].metres, first);
+}
+
+#[test]
+fn crossing_places_exclude_wrecks_and_a_bollard_cannot_hide_a_creatures_shoulders() {
+    use crate::vehicle::{Frame, Vehicle};
+    let spot = [27., 27.];
+    let mut run = field_run(&COVER, 1);
+    at(&mut run, 0, NORTH.at);
+    let safe = |run: &Run| hidden(run, run.land.as_ref().expect("ground"), spot, Kind::Husk);
+    assert!(safe(&run));
+    let mut car = Vehicle::new(3, Frame::Panther, None, [27., 12., 27.], 0.);
+    car.wrecked = Some(0.);
+    run.vehicles.push(car);
+    assert!(!safe(&run));
+
+    let post = [(0, [13.5, 12., 51.5], [0.1, 6., 0.1], 0.)];
+    let mut run = field_run(&post, 1);
+    at(&mut run, 0, NORTH.at);
+    let ground = run.land.as_ref().expect("field");
+    assert!(!ground.sees(&run.damage, [0., run.player.y, 76.], [27., 13., 27.]));
+    assert!(!safe(&run));
+}
+
+#[test]
+fn the_far_side_of_a_wall_is_not_an_exit_just_because_the_map_connects_farther_away() {
+    let fence = [(0, [-12., 12., 27.], [4., 6., 62.], 0.)];
+    let run = field_run(&fence, 1);
+    let land = run.land.as_ref().expect("ground");
+    let road = Leg { at: [0., 27.], ..NORTH };
+    assert!(land.reaches(-42., 27.));
+    assert!(onward(land, road, 1.).is_none());
+    assert!(onward(land, road, -1.).is_some());
+}
+
+#[test]
+fn a_stray_scout_cannot_commit_a_distant_leader_and_an_idle_group_cannot_consume_the_raid_reserve() {
+    let mut run = field_run(&[], 1);
+    at(&mut run, 0, NORTH.at);
+    with(&mut run, |sortie, run| {
+        let id = sortie.form(Band::new([120., 27.]));
+        sortie.recruit(run, id, [100., 27.], 0, 0.);
+        sortie.recruit(run, id, [25., 27.], 1, 0.);
+        sortie.tend_bands(run);
+        assert!(!sortie.cross(run, 0, NORTH, 3.95));
+        run.host[0].x = 27.;
+        let count = sortie.rules().most as u32 - sortie.rules().pack - 1;
+        sortie.muster(run, [0., -80.], count, Band::called([0., -80.], 0.));
+        assert!(!sortie.cross(run, 0, NORTH, 3.95));
+        assert!(sortie.bands[id].crossing.is_none());
+    });
+}
+
+#[test]
+fn scouts_keep_their_order_and_pressure_budget_through_the_far_side() {
+    let mut run = field_run(&COVER, 1);
+    at(&mut run, 0, NORTH.at);
+    with(&mut run, |sortie, run| {
+        assert!(sortie.cross(run, 0, NORTH, 3.95));
+        let id = run.host[0].roam.expect("scouts").band;
+        let count = run.host.len() as u32;
+        let past = sortie.bands[id].next[0];
+        for foe in &mut run.host {
+            [foe.x, foe.z] = sortie.bands[id].bound;
+        }
+        sortie.tend_bands(run);
+        assert_eq!(sortie.bands[id].bound, past);
+        assert!(sortie.bands[id].crossing.is_some());
+        assert_eq!(sortie.room(run), sortie.rules().most as u32 - count);
+        for foe in &mut run.host {
+            [foe.x, foe.z] = past;
+        }
+        sortie.tend_bands(run);
+        assert!(sortie.bands[id].crossing.is_none());
+        assert_eq!(sortie.room(run), sortie.rules().most as u32);
+    });
+}
+
+#[test]
+fn rejoining_the_mounted_party_does_not_order_another_crossing_for_its_leader() {
+    let mut run = field_run(&COVER, 2);
+    at(&mut run, 0, NORTH.at);
+    at(&mut run, 1, [0., 77.]);
+    with(&mut run, |sortie, run| {
+        let pending = Crossing { seat: 1, until: 24. };
+        sortie.form(Band { count: 4, crossing: Some(pending), ..Band::new([0., -40.]) });
+        sortie.travel.walkers[0] = Walker { last: Some(([0., 92.], 0.)), metres: 8., retries: 1 };
+        sortie.t = 4.;
+        sortie.travel_tick(run);
+        assert!(run.host.is_empty());
+        assert_eq!(sortie.travel.walkers[0].metres, MARK);
+    });
 }
 
 /// Optional terrain probe. Feed the mission planner's binary ground and orders to the real reader,

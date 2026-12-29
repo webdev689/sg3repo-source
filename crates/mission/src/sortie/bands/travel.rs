@@ -22,7 +22,7 @@ pub(in crate::sortie) struct Flank {
     due: f64,
     eye: [f64; 3],
     toward: Point,
-    count: u32,
+    pub(super) count: u32,
     offset: u32,
 }
 
@@ -96,6 +96,11 @@ impl Travel {
         self.walkers[seat].last = Some((at, now));
         if !self.mark(at) || distance > 36. || now <= then {
             return None;
+        }
+        // A fast vehicle can cover more than two mark radii between samples. Close that gap so
+        // returning on foot does not earn the same ground again.
+        if distance >= 2. * MARK {
+            self.mark([(at[0] + prev[0]) * 0.5, (at[1] + prev[1]) * 0.5]);
         }
         let walker = &mut self.walkers[seat];
         walker.metres -= distance;
@@ -183,16 +188,24 @@ fn hidden(run: &Run, land: &Land, at: Point, kind: Kind) -> bool {
         || !land.reaches(x, z)
         || !outside(land, at)
         || !run.vacant(SAFE, |px, pz| apart(at, [px, pz]))
-        || run.vehicles.iter().any(|car| car.alive() && car.gap(x, z) < 3.)
+        || run.vehicles.iter().any(|car| car.gap(x, z) < 3.)
         || run.host.iter().any(|foe| foe.hp > 0. && apart(at, [foe.x, foe.z]) < 1.2)
+        || run.front.as_ref().is_some_and(|front| front.line().any(|ally| apart(at, [ally.x, ally.z]) < 1.2))
     {
         return false;
     }
-    let floor = land.height(x, z);
+    let base = land.height(x, z);
+    let floor = base - run.ground_dig(x, z, base);
     let blind = |body: &crate::parts::Player| {
-        [kind.size(), kind.size() * 0.5, 0.2]
+        let eye = [body.x, body.y, body.z];
+        let high = kind.size();
+        let middle = floor + high * 0.5;
+        let scale = RADIUS / apart(at, [body.x, body.z]);
+        let (dx, dz) = ((z - body.z) * scale, (body.x - x) * scale);
+        // Check both edges too. A narrow bollard can hide the centre line of a visible creature.
+        [[x, floor + high, z], [x, middle, z], [x, floor + 0.2, z], [x + dx, middle, z + dz], [x - dx, middle, z - dz]]
             .into_iter()
-            .all(|height| !land.sees(&run.damage, [body.x, body.y, body.z], [x, floor + height, z]))
+            .all(|target| !land.sees(&run.damage, eye, target))
     };
     blind(&run.player) && (0..SEATS).filter_map(|slot| run.body(slot as u32)).all(blind)
 }
@@ -230,7 +243,7 @@ impl Sortie {
             || run
                 .host
                 .iter()
-                .filter(|foe| foe.hp > 0. && self.hunting(foe) && run.nearest(foe.x, foe.z) < 42.)
+                .filter(|foe| foe.hp > 0. && self.hunting(foe) && run.guarded(foe.x, foe.z, 42.))
                 .take(3)
                 .count()
                 == 3
@@ -249,6 +262,10 @@ impl Sortie {
         players.sort_unstable_by_key(|(seat, _)| *seat);
         let mut groups = Vec::with_capacity(SEATS);
         let mut present = [false; SEATS];
+        let mut positions = [None; SEATS];
+        for (seat, body) in &players {
+            positions[*seat] = Some([body.x, body.z]);
+        }
         for (seat, body) in players {
             let at = [body.x, body.z];
             if groups.iter().any(|&other| apart(at, other) <= PARTED) {
@@ -256,15 +273,23 @@ impl Sortie {
             }
             groups.push(at);
             present[seat] = true;
-            let Some((ahead, speed)) = self.travel.step(seat, at, self.t) else { continue };
             if self.t < self.travel.rest || !run.land.as_deref().is_some_and(|land| outside(land, at)) {
-                self.travel.walkers[seat].metres = MARK;
+                // Survey this ground without charging the next crossing for time spent under a roof,
+                // on a forced carry, in a fight or resting. Resume from the next exposed sample.
+                self.travel.mark(at);
+                self.travel.walkers[seat].last = None;
                 continue;
             }
+            let Some((ahead, speed)) = self.travel.step(seat, at, self.t) else { continue };
             let mut active = self.bands.iter().filter(|band| band.count > 0 && band.crossing.is_some());
             if active.clone().count() >= 2
-                || active
-                    .any(|band| band.crossing.is_some_and(|order| order.seat == seat) || apart(band.bound, at) < PARTED)
+                || active.any(|band| {
+                    // A reunited group still owns its other commander's order, even when mounted
+                    // and the chosen crossing is well ahead of the squad.
+                    band.crossing
+                        .is_some_and(|order| positions[order.seat].is_some_and(|owner| apart(owner, at) <= PARTED))
+                        || apart(band.bound, at) < PARTED
+                })
             {
                 self.travel.walkers[seat].metres = MARK;
                 continue;
@@ -289,32 +314,39 @@ impl Sortie {
 
     /// Do not turn a defended job, a breach or a relief action into a travelling band.
     fn redirect(&mut self, run: &Run, land: &Land, lane: Leg, order: Crossing) -> bool {
-        let free = self.reserved();
-        let Some((id, side)) = run.host.iter().find_map(|foe| {
-            let roam = foe.roam?;
-            let band = &self.bands[roam.band];
-            if roam.band < free
-                || foe.hp <= 0.
-                || roam.visit.is_some()
-                || band.crossing.is_some()
+        let spare = self.room(run).saturating_sub(self.rules().pack);
+        let Some((id, onward)) = self.bands.iter().enumerate().skip(self.reserved()).find_map(|(id, band)| {
+            if band.crossing.is_some()
                 || !band.next.is_empty()
                 || band.wary(self.t)
-                || band.count < 2
+                || !(2..=spare).contains(&band.count)
                 || band.tries == u8::MAX
             {
                 return None;
             }
-            let at = [foe.x, foe.z];
+            // The first walking member supplies the band's trail in tend_bands. A detached follower
+            // cannot promise a timely arrival on behalf of a distant leader or borrow a busy group.
+            let mut live = run.host.iter().filter(|foe| foe.hp > 0. && foe.roam.is_some_and(|roam| roam.band == id));
+            if live.clone().any(|foe| {
+                foe.roam.is_some_and(|roam| roam.visit.is_some())
+                    || run.front.as_ref().is_some_and(|front| front.engaging(foe.id))
+            }) {
+                return None;
+            }
+            let leader = live.next()?;
+            let at = [leader.x, leader.z];
             let far = apart(at, lane.at);
             if !(18.0..=34.).contains(&far) || !lane.reaches(land, at) {
                 return None;
             }
-            let side = lane.ahead[0] * (foe.z - lane.at[1]) - lane.ahead[1] * (foe.x - lane.at[0]);
-            (side.abs() > 12.).then_some((roam.band, side.signum()))
+            let side = lane.ahead[0] * (leader.z - lane.at[1]) - lane.ahead[1] * (leader.x - lane.at[0]);
+            if side.abs() <= 12. {
+                return None;
+            }
+            Some((id, onward(land, lane, side.signum())?))
         }) else {
             return false;
         };
-        let Some(onward) = onward(land, lane, side) else { return false };
         let band = &mut self.bands[id];
         band.crossing = Some(order);
         band.bound = lane.at;
@@ -338,7 +370,7 @@ impl Sortie {
         }
         let order = Crossing { seat, until: self.t + 24. };
         if !self.redirect(run, land, lane, order) {
-            let size = self.rules().patrol();
+            let size = self.rules().crossing();
             // A lone soldier meets one fewer enemy from Normal up.
             let solo = self.level > 0 && run.local_strength(leg.at[0], leg.at[1]) == 1;
             let count = (size - u32::from(solo)).min(self.room(run).saturating_sub(self.rules().pack));
@@ -404,8 +436,11 @@ impl Sortie {
 fn onward(land: &Land, lane: Leg, side: f64) -> Option<Point> {
     [42., 30., 20.]
         .into_iter()
-        .map(|distance| lane.point(0., -side * distance))
-        .find(|&[x, z]| land.free(x, z, RADIUS) && land.reaches(x, z))
+        .flat_map(|distance| [0., -5., 5.].into_iter().map(move |along| lane.point(along, -side * distance)))
+        .find(|&at| {
+            let [x, z] = at;
+            land.free(x, z, RADIUS) && land.reaches(x, z) && outside(land, at) && lane.reaches(land, at)
+        })
 }
 
 /// Start the scouts 8–15 seconds from the road at their normal marching pace. Check every member

@@ -1,6 +1,6 @@
 //! One call on the garrison net, drawn from real casualties, contested posts and disabled crews.
 //! A missed window loses only the bonus. The actors and their regular objectives remain on the field.
-use super::{Aid, Front, Operation, Point, Run, Site, State, Task, Writer, min};
+use super::{Aid, Front, Operation, Point, Run, Site, State, Task, Writer, max, min};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Call {
@@ -166,7 +166,7 @@ impl Front {
         if let Aid::Survivor { until, .. } = self.aid
             && self.evac
         {
-            out.number("coverLeft", (until - self.t).max(0.));
+            out.number("coverLeft", max(until - self.t, 0.));
         }
         let Some(flags) = self.after else { return };
         out.whole("after", u32::from(flags));

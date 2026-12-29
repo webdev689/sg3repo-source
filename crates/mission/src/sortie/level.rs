@@ -112,10 +112,15 @@ pub(crate) struct Level {
 }
 
 impl Level {
-    /// A crossing is smaller than a raid. On Normal and above another pair closes the rear.
-    /// This is also the base size of the indoor response.
+    /// Expedition reserves this many places for the base of a relay wave.
+    /// Its room and extraction limits depend on keeping that reservation stable.
     pub(crate) const fn patrol(&self) -> u32 {
-        self.pack * 2 / 3 + if self.pack >= 9 { 2 } else { 0 }
+        self.pack * 2 / 3
+    }
+
+    /// Only outdoor crossings gain the extra rear pair on Normal and above.
+    pub(crate) const fn crossing(&self) -> u32 {
+        self.patrol() + if self.pack >= 9 { 2 } else { 0 }
     }
 
     /// The `n`th of any who come together, as `draw` has it, from 0 to 1.

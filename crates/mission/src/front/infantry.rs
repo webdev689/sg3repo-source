@@ -56,14 +56,17 @@ impl Front {
                 [4, 3, 2, 1, 2][self.region]
             };
             for slot in 0..count {
-                let Some([x, z]) = (0..8).find_map(|_| {
-                    let at = land.beside(&mut self.random, post, 1., 6.)?;
-                    (land.reaches(at[0], at[1])
+                let clear = |at: Point| {
+                    land.reaches(at[0], at[1])
                         && land.free(at[0], at[1], 0.46)
                         && run.vacant(2., |x, z| gap(at, [x, z]))
-                        && self.friends.iter().all(|soldier| gap(at, here(soldier)) > 1.1))
-                    .then_some(at)
-                }) else {
+                        && self.friends.iter().all(|soldier| gap(at, here(soldier)) > 1.1)
+                };
+                let Some([x, z]) = (0..8)
+                    .filter_map(|_| land.beside(&mut self.random, post, 1., 6.))
+                    .chain([post])
+                    .find(|&at| clear(at))
+                else {
                     continue;
                 };
                 let class = match slot {
@@ -155,8 +158,11 @@ impl Front {
             }
         }
         let trace = detail.report.filter(|(_, at)| self.t - at < 2.).or_else(|| {
-            self.details.iter().find_map(|mate| {
-                (mate.home == detail.home).then_some(mate.report).flatten().filter(|(_, at)| self.t - at < 2.5)
+            self.details.iter().zip(&self.friends).find_map(|(mate, member)| {
+                (mate.home == detail.home && live(member))
+                    .then_some(mate.report)
+                    .flatten()
+                    .filter(|(_, at)| self.t - at < 2.5)
             })
         });
         let site = &self.sites[detail.home];
@@ -182,9 +188,9 @@ impl Front {
             detail.goal = [soldier.x + 9. * (soldier.x - at[0]) / span, soldier.z + 9. * (soldier.z - at[1]) / span];
         } else if wait || watch.duty == Duty::Rally {
             detail.goal = here(soldier);
-        } else if let Some((enemy, _)) =
-            trace.filter(|_| watch.duty.armed() && (site.task != Task::Post || gap(here(soldier), road.at) < 20.))
-        {
+        } else if let Some((enemy, _)) = trace.filter(|_| {
+            watch.duty.armed() && (site.state == State::Moving || gap(here(soldier), road.at) <= watch.duty.radius())
+        }) {
             let range = max(0.01, gap(here(soldier), enemy));
             let (dx, dz) = ((enemy[0] - soldier.x) / range, (enemy[1] - soldier.z) / range);
             let advances = libm::floor(self.t / 3.) as u32 % 2 == detail.id % 2;
@@ -371,7 +377,9 @@ impl Front {
                     }
                     let site = &self.sites[detail.home];
                     if detail.watch.duty.armed()
-                        && (site.task != Task::Escort || site.state != State::Held || self.covering(detail.home))
+                        && (site.task != Task::Escort
+                            || (!self.evac && site.state != State::Held)
+                            || self.covering(detail.home))
                     {
                         self.shoot(run, &mut soldier, &mut gun, detail);
                     } else if let Some((at, _)) = detail.report.filter(|(_, seen)| self.t - seen < 1.) {

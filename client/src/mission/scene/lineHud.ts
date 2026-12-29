@@ -108,7 +108,13 @@ function nearby(run: On, numbered?: FieldSite) {
 export function linePin(run: On, pad?: WayOut, numbered?: FieldSite): Waypoint | undefined {
   const site = nearby(run, numbered);
   const approach = run.front?.approach;
-  if (!site && approach && approach.left > 0 && run.front?.phase !== 'evac') {
+  const quiet =
+    site &&
+    !site.recorder &&
+    site.state !== 'moving' &&
+    run.front?.phase === 'quiet' &&
+    !distressAt(run.front.distress, site);
+  if ((!site || quiet) && approach && approach.left > 0 && run.front?.phase !== 'evac') {
     return {
       id: 0,
       focus: false,
@@ -117,11 +123,7 @@ export function linePin(run: On, pad?: WayOut, numbered?: FieldSite): Waypoint |
       distance: Math.ceil(far(run, approach)),
     };
   }
-  if (
-    !site ||
-    (!site.recorder && site.state !== 'moving' && run.front?.phase === 'quiet' && !distressAt(run.front.distress, site))
-  )
-    return;
+  if (!site || quiet) return;
   const target = pad && together(run, site) ? pad : site;
   if ((target === pad && pad?.phase !== 'locked') || far(run, target) <= 6) return;
   // Dynamic contacts use their direct bearing. Recomputing a whole path to a moving soldier each tick would

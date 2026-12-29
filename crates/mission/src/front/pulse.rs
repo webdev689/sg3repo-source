@@ -136,10 +136,17 @@ impl Front {
                 })
                 .map(|(detail, _)| detail.id);
         }
+        // The repair, rescue or waiting escort stays by the surveyed crossing. Once
+        // the section leaves, its old road can no longer receive reinforcements.
+        let static_site = |i: usize| {
+            i < count
+                && matches!(self.sites[i].state, State::Open | State::Held)
+                && (self.sites[i].task == Task::Post || self.sites[i].state == State::Open)
+        };
         let mut responders = [None; 4];
         let mut sent = [false; 4];
         for (target, station) in self.sites[..count].iter().enumerate() {
-            if self.evac || !station.alarm || station.state == State::Lost || quiet_route(station.at) {
+            if self.evac || !station.alarm || !static_site(target) || quiet_route(station.at) {
                 continue;
             }
             let closest = self
@@ -201,7 +208,10 @@ impl Front {
                 }
                 detail.route = next;
                 detail.until = t + 10.;
-            } else if t >= detail.until || detail.route >= count || self.sites[detail.route].state == State::Lost {
+            } else if t >= detail.until
+                || !static_site(detail.route)
+                || (self.sites[detail.route].alarm && responders[detail.route] != Some(detail.home))
+            {
                 detail.route = detail.home;
             }
         }
@@ -219,7 +229,15 @@ impl Front {
         }
         for slot in 0..2 {
             let Some((frame, stranded)) = self.roster.hull(slot) else { break };
-            let index = if stranded && count >= 3 { 2 } else { 0 };
+            let index = if stranded {
+                if count >= 3 { 2 } else { 0 }
+            } else {
+                // A terrain-blocked section leaves no fielded crew behind. A disabled
+                // Broken column hull is independent and remains eligible on the next slot.
+                let Some(site) = self.sites.iter().find(|site| site.task == Task::Post) else { continue };
+                let Some(index) = self.pads.iter().position(|&pad| pad == site.at) else { continue };
+                index
+            };
             let goal = if count == 1 { self.exit } else { self.pads[(index + 1) % count] };
             let car = (0..count).find_map(|offset| {
                 let pad = self.pads[(index + offset) % count];
@@ -254,10 +272,12 @@ impl Front {
         let alert = self
             .details
             .iter()
-            .filter_map(|detail| {
+            .zip(&self.friends)
+            .filter_map(|(detail, actor)| {
                 let (at, time) = detail.report?;
                 let post = &self.sites[detail.home];
-                (post.task == Task::Post
+                (super::live(actor)
+                    && post.task == Task::Post
                     && post.state != State::Lost
                     && post.near > 0
                     && self.t - time < 1.
@@ -271,6 +291,7 @@ impl Front {
             .zip(&self.friends)
             .find(|(detail, soldier)| {
                 detail.wing
+                    && detail.watch.duty == super::duties::Duty::Respond
                     && detail.route != detail.home
                     && self.sites[detail.home].task == Task::Post
                     && detail.route < count
