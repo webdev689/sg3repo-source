@@ -69,6 +69,8 @@ export class Shell {
   }
   touchMode = false;
   waitForTrigger = false;
+  /** Buttons the mounted Codex took. A continuous seat action needs a fresh press after it closes. */
+  readonly mapButtons = new Set<number>();
   held = false;
   // A short press can end before the next simulation tick, including on a high-refresh display.
   triggerTap = false;
@@ -142,13 +144,14 @@ export class Shell {
     if (this.profile && this.run) this.out.portrait(this.profile, this.run.t);
   }
   /** What the next tick applies besides the controls: the look and the acts. Taken once. */
-  take(): Pick<MissionInput, 'look' | 'acts' | 'fire' | 'aim' | 'interact'> {
+  take(): Pick<MissionInput, 'look' | 'acts' | 'fire' | 'aim' | 'interact' | 'orbitals'> {
     if (this.quick.active && this.run && this.playable()) {
       const command = this.quick.take(this.run);
       if (command) this.acts.first(command);
     }
     const acts = this.acts.take();
     const taken = {
+      ...(this.orbitalsOpen && this.playable() && { orbitals: true }),
       ...(this.triggerTap && this.playable() && { fire: true }),
       ...(this.playable() && this.interaction.takeRelease() && { interact: false }),
       ...(this.look && { look: this.look }),
@@ -164,6 +167,7 @@ export class Shell {
     this.dialogue = new OrbitDialogue();
     this.music = new ThreatMusic();
     this.wrist.reset();
+    this.mapButtons.clear();
     this.acts.clear();
     [this.look, this.edits] = [null, {}];
     if (!this.commanders.stays) this.closeMenu();
@@ -174,6 +178,11 @@ export class Shell {
   stepped(run: FieldRun, events: readonly MissionEvent[]): void {
     if (this.run?.step !== run.step || run.dead || run.paused)
       for (const chord of [this.quick, this.orders]) chord.reset();
+    // Simulation follows the input frame. Never paint a seat's open map on the soldier who just got out.
+    if (this.wrist.active && !this.wrist.current(run)) {
+      this.wrist.reset();
+      this.handBack(stageOf(run.step).play && !run.dead && !run.paused);
+    }
     // Finish can arrive on an early skip. Never announce a deck line over the next scene.
     const { note, say } = events.some((event) => event.kind === 'finish')
       ? { note: null, say: '' }
@@ -236,15 +245,7 @@ export class Shell {
   }
 
   beginOrbitals(caller: Caller): void {
-    if (!this.run || this.route || this.wrist.active || !this.playable()) return;
-    if (this.orders.active) return this.orders.cancelTap();
-    if (caller === 'tab' && this.orbitalsOpen) return this.quick.reset();
-    if (!this.quick.begin(this.run, caller)) return;
-    this.bladeInput.clear();
-    this.triggerTap = this.held = false;
-    this.pressed.delete('j');
-    for (const [id, touch] of this.touches) if (touch.k === 'fire') this.touches.delete(id);
-    this.waitForTrigger = true;
+    this.quick.begin(this, caller);
   }
 
   action(key: string): void {

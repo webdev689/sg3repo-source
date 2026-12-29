@@ -88,7 +88,10 @@ export interface Stack extends Address {
 export type Cargo = Stack[];
 export const vessel = 'vessel';
 /** The cells the workshop shows of a hold: room for one of everything aboard, and for a Large pack. */
-export const gridSize = (hold: string) => (hold === vessel ? 64 : 42);
+export const gridSize = (hold: string, occupied = 0) =>
+  hold === vessel ? Math.max(64, Math.ceil(occupied / 8) * 8) : 42;
+/** One display entry for each kind and grade, plus a separate one for locked goods. */
+export const vesselEntries = 2 * (parts.length * 5 + skins.length + materials.length + salvage.length);
 /** The most of anything one place holds. */
 export const STACK_MOST = 65535;
 

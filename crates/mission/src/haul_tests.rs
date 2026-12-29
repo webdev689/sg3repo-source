@@ -94,21 +94,41 @@ fn a_drill_or_practice_never_enriches_the_campaign() {
 #[test]
 fn invalid_counts_overflows_and_unreceipted_cargo_cannot_pay() {
     let raw = r#"{"version":3,"alias":"Kestrel","starter":"Dorset","save":"vault",
-        "haul":{"bank":{"credits":4294967295,"alloy":1.4,"plate":[-1,2,4294967296,"6",true,14]},
+        "haul":{"bank":{"credits":9007199254740991,"alloy":1.4,"plate":[-1,2,4294967296,"6",true,14]},
         "field":{"credits":500},"claims":[-1]}}"#;
     let mut file = normalize(&parse(raw).unwrap()).unwrap();
-    assert_eq!(file.haul.bank, Stock { credits: u32::MAX, plate: [0, 2, 0, 0, 0], ..Stock::default() });
+    assert_eq!(file.haul.bank, Stock { credits: MAX_BALANCE, plate: [0, 2, 0, 0, 0], ..Stock::default() });
     assert_eq!(file.haul.field, Stock::default());
     assert!(!file.collect(1, Kind::Credits, 0, 1));
     assert!(!file.collect(1, Kind::Medkit, 5, 1));
     assert!(!file.collect(1, Kind::Medkit, 0, 0));
     assert!(!file.collect(u32::MAX, Kind::Medkit, 2, 1));
     assert!(!file.claimed(1));
+    file.haul.bank.alloy = MAX_BALANCE - u64::from(u32::MAX);
     assert!(file.collect(1, Kind::Alloy, 0, u32::MAX));
     assert!(!file.collect(2, Kind::Alloy, 0, 1));
     assert!(!file.claimed(2));
     let orbit = file.json().replace(r#""cleared":false"#, r#""cleared":true"#);
     assert_eq!(normalize(&parse(&orbit).unwrap()).unwrap().haul.field, Stock::default());
+}
+
+#[test]
+fn large_balances_cross_the_old_limit_and_retain_every_unit_through_extraction() {
+    let mut file = pilot();
+    file.haul.bank.credits = u64::from(u32::MAX);
+    file.haul.bank.alloy = MAX_BALANCE - 3;
+    file.haul.paid = [1 << 32, MAX_BALANCE - 1];
+    assert!(file.collect(1, Kind::Credits, 0, 5));
+    assert!(file.collect(2, Kind::Alloy, 0, 3));
+    let mut file = file.normalized().unwrap();
+    assert!(!file.collect(1, Kind::Credits, 0, 5));
+    assert!(!file.collect(3, Kind::Alloy, 0, 1));
+    assert!(!file.claimed(3));
+    file.secure_haul();
+    assert_eq!(file.haul.bank.credits, (1 << 32) + 4);
+    assert_eq!(file.haul.bank.alloy, MAX_BALANCE);
+    assert_eq!(file.haul.paid, [1 << 32, MAX_BALANCE - 1]);
+    assert_eq!(file.normalized(), Some(file));
 }
 
 #[test]
@@ -119,7 +139,7 @@ fn what_missions_paid_stays_with_the_bank_it_was_paid_into() {
     file.secure_haul();
     assert_eq!((file.haul.bank.alloy, file.haul.paid), (10, [80, 16]), "a pack's own Alloy is no mission's pay");
     assert_eq!(file.normalized(), Some(file));
-    for invalid in ["-1", "0.5", "4294967296", "null"] {
+    for invalid in ["-1", "0.5", "9007199254740992", "null"] {
         let save = raw.replace("16", invalid);
         assert_eq!(normalize(&parse(&save).unwrap()).unwrap().haul.paid, [80, 0]);
     }
@@ -131,8 +151,9 @@ fn what_missions_paid_stays_with_the_bank_it_was_paid_into() {
 #[test]
 fn even_a_full_claim_map_round_trips_under_the_account_save_limit() {
     let mut file = pilot();
-    let full = Stock { credits: u32::MAX, alloy: u32::MAX, plate: [u32::MAX; 5], medkit: [u32::MAX; 5] };
-    file.haul = Haul { bank: full, paid: [u32::MAX; 2], field: full, claims: vec![u32::MAX; WORDS], mission: u32::MAX };
+    let full = Stock { credits: MAX_BALANCE, alloy: MAX_BALANCE, plate: [u32::MAX; 5], medkit: [u32::MAX; 5] };
+    file.haul =
+        Haul { bank: full, paid: [MAX_BALANCE; 2], field: full, claims: vec![u32::MAX; WORDS], mission: u32::MAX };
     assert!(file.json().len() < 12_288, "{} bytes", file.json().len());
     assert_eq!(file.normalized(), Some(file));
 }

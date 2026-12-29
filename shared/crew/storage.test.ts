@@ -640,3 +640,112 @@ test('a dropped material serial loses its launch quantity once and older records
     }
   }
 });
+
+test('one extracted stack settles its old and new units exactly once, even across different grades and locks', () => {
+  for (const kind of ['grip', 'coil', 'glacier', 'medkit', 'inferno', 'vortex', 'frag', 'repairTool'] as const) {
+    const { crew, have, board, id, fly } = desk();
+    const tier = kind === 'medkit' || kind === 'grip' ? 2 : 0;
+    const original = { id: 'i1', kind, tier, where: id, x: 0, y: 0, count: 1 };
+    have((roster) => {
+      roster.itemSerial = 1;
+      roster.goods = [original];
+    });
+    const lead = crew().soldiers[0]!;
+    const item = { ...original, count: 3, found: 2, locked: true };
+    const report = sortie('topped', [sent(lead)], {
+      credits: 0,
+      cargo: [{ id, down: [original], deployed: ['i1'], items: [item] }],
+    });
+    const paid = sortieOf(report);
+    assert.ok(paid, kind);
+    assert.equal(sortieOf({ ...report, cargo: [{ ...report.cargo![0]!, down: [{ ...original, tier: 1 }] }] }), null);
+    assert.equal(fly([paid]).error, undefined);
+    const after = board().storage;
+    const supply = ['frag', 'medkit', 'inferno', 'vortex', 'repairTool'].includes(kind);
+    assert.deepEqual(
+      after[id]!.items.map((i) => [i.id, i.count, i.locked]),
+      [['i1', supply ? 3 : 1, true]],
+      kind,
+    );
+    assert.deepEqual(
+      after[vessel]!.items.map((i) => [i.kind, i.count, i.tier, i.locked]),
+      supply ? [] : [[kind, 2, tier, true]],
+    );
+    assert.equal(fly([paid]).error, undefined);
+    assert.deepEqual(board().storage, after);
+    assert.ok(!board().storage[id]!.items.some((i) => i.found));
+  }
+});
+
+test('old unmerged finds, a new field pickup and a vessel transfer all respect the three patch cap', () => {
+  const { crew, board, id, fly, move } = desk();
+  const patch = { kind: 'medkit', tier: 1, x: 0, y: 0, count: 2 } as const;
+  const items = [
+    { ...patch, id: 'field-p1' },
+    { ...patch, id: 'field-p2', y: 1 },
+    { ...patch, id: 'field-p3', y: 2, locked: true },
+  ];
+  const report = sortieOf(sortie('legacy', [sent(crew().soldiers[0]!)], { cargo: [{ id, deployed: [], items }] }))!;
+  assert.equal(fly([report]).error, undefined);
+  const packed = board().storage[id]!.items;
+  assert.deepEqual(
+    packed.map((i) => [i.count, !!i.locked]),
+    [
+      [3, false],
+      [1, false],
+      [2, true],
+    ],
+  );
+  for (const entry of packed.slice(0, 2)) move(entry.id, id, vessel);
+  const stored = board().storage[vessel]!.items;
+  assert.deepEqual(
+    stored.map((i) => i.count),
+    [4],
+  );
+  move(stored[0]!.id, vessel, id);
+  assert.deepEqual(
+    board().storage[vessel]!.items.map((i) => i.count),
+    [1],
+  );
+  assert.deepEqual(
+    board().storage[id]!.items.map((i) => i.count),
+    [2, 3],
+  );
+});
+
+test('currency reports accept four billion of each currency without stowing or duplicating the wallet', () => {
+  const { crew, board, id, fly } = desk();
+  const items = (['credits', 'alloy', 'shards'] as const).map((kind, y) => ({
+    id: 'field-' + kind,
+    kind,
+    tier: 0,
+    x: 0,
+    y,
+    count: 4_000_000_000,
+  }));
+  const report = sortie('rich', [sent(crew().soldiers[0]!)], { credits: 0, cargo: [{ id, deployed: [], items }] });
+  const paid = sortieOf(report);
+  assert.ok(paid);
+  assert.equal(sortieOf({ ...report, cargo: [{ id, deployed: [], items: [{ ...items[0]!, count: 2 ** 32 }] }] }), null);
+  assert.equal(fly([paid]).error, undefined);
+  assert.equal(board().storage[id]!.items.length + board().storage[vessel]!.items.length, 0);
+});
+
+test('all nine Medpatches from a legacy pack survive import and can deploy in legal stacks', () => {
+  const { crew, kept, id, move, board } = desk();
+  const legacy = crew();
+  legacy.itemSerial = 1;
+  legacy.goods = [{ id: 'i1', kind: 'medkit', count: 9, tier: 0, where: id, x: 0, y: 0, locked: true }];
+  kept.set(crewKeys('Mariner').primary, JSON.stringify(legacy));
+  const stock = board().storage['vessel']!.items.find((i) => i.id === 'i1');
+  assert.equal(stock?.count, 9);
+  assert.equal(stock?.locked, true);
+  assert.equal(board().storage[id]!.items.length, 0);
+  for (const y of [0, 1, 2]) move('i1', 'vessel', id, 0, y);
+  const home = board().storage;
+  assert.ok(!home['vessel']!.items.some((i) => i.id === 'i1'));
+  const pack = home[id]!;
+  assert.equal(pack.items.length, 3);
+  assert.ok(pack.items.every((i) => i.kind === 'medkit' && i.count === 3 && i.locked));
+  assert.ok(validGrid(pack));
+});

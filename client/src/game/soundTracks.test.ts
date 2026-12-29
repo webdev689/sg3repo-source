@@ -30,15 +30,16 @@ test('a spatial troop shot uses the equipped frame at soldier level while the pl
   const run = runAt('search');
   shell.stepped(run, []);
   clear();
-  shell.stepped({ ...run, t: run.t + 0.1 }, [
+  const time = run.t + 0.1;
+  shell.stepped({ ...run, t: time }, [
     { kind: 'fx', name: 'jovianShot', voice: 'fireHorizonHigh', at: [4, 8], pan: 0.2 },
     { kind: 'fx', name: 'fireHorizonHigh', voice: 'fireHorizonHigh', pan: 0 },
   ]);
   assert.deepEqual(
     score.filter((entry) => entry.kind === 'fx'),
     [
-      { kind: 'fx', voice: 'fireHorizonHigh', at: [4, 8], pan: 0.2, gain: 0.2 },
-      { kind: 'fx', voice: 'fireHorizonHigh', pan: 0 },
+      { kind: 'fx', voice: 'fireHorizonHigh', at: [4, 8], pan: 0.2, gain: 0.2, shot: { time, slot: null } },
+      { kind: 'fx', voice: 'fireHorizonHigh', pan: 0, shot: time },
     ],
   );
 });

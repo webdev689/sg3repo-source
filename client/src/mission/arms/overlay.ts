@@ -5,7 +5,7 @@ import { fieldMotion } from '../hudMotion.ts';
 import { fieldArt, heldUtility, type FieldUtility } from './fieldUtility.ts';
 import { bladeTravel, drawBlade } from './blade.ts';
 import { drawFirearm, firearmIcon } from './firearms.ts';
-import { equip } from './firearmMotion.ts';
+import { canSight, equip } from './firearmMotion.ts';
 import { bladeStow, orbitalPose } from './orbitalWrist.ts';
 import { wristView } from './wrist.ts';
 import { ironView, shotClock } from './kick.ts';
@@ -156,7 +156,7 @@ function panel(ctx: OffscreenCanvasRenderingContext2D, s: WeaponState, e: Edges,
     { maxHp = 100, maxStamina = 100 } = s,
     hp = clamp(s.hp ?? maxHp, 0, maxHp);
   const shooting = s.action === 'fire' && age < (gun?.interval || 0.32);
-  const aim = !s.blade && s.aim > 0.5 && s.action !== 'reload' && s.action !== 'throw' && s.action !== 'frag';
+  const aim = s.aim > 0.5 && canSight(s.action, !!s.blade);
   const l = fieldLayout(e, pilot.mode);
   const reload = gun && s.action === 'reload' && age < gun.reload ? clamp(age / gun.reload) : null;
   const swap =
@@ -278,12 +278,7 @@ export function draw(
     const travel = s.blade ? bladeTravel(s.blade) : 0;
     if (stow < 1 && travel < 1) {
       ctx.save();
-      const view = ironView(
-        !s.blade && s.aim > 0.5 && (s.action === 'fire' || s.action === 'idle'),
-        e.h,
-        s.gun,
-        s.armory,
-      );
+      const view = ironView(s.aim > 0.5 && canSight(s.action, !!s.blade), e.h, s.gun, s.armory);
       ctx.translate(
         384 + e.x - 384 * view.scale,
         view.y + round(stow * e.h * 0.72) + round(256 * travel * travel * (3 - 2 * travel)),

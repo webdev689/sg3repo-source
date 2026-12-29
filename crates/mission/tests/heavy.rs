@@ -412,3 +412,24 @@ fn one_charge_never_multiplies_with_the_size_of_the_belt() {
         assert_eq!((heavy(&rig, "spares"), heavy(&rig, "pack")), (Some(2.), Some(charges - 1.)));
     }
 }
+
+#[test]
+fn the_orbital_list_cannot_spend_a_pack_charge_or_make_a_spare() {
+    let mut rig = deployed(&[], [FLAMETHROWER, LOBBER, PACK, 2]);
+    take(&mut rig, LOBBER);
+    take(&mut rig, PACK);
+    hold(&mut rig, FIRE, 0.1);
+    hold(&mut rig, IDLE, 0.6);
+    rig.command(Command::Reload);
+    hold(&mut rig, IDLE, 2.8);
+    let before = (heavy(&rig, "pack"), heavy(&rig, "spares"));
+    assert_eq!(before, (Some(4.), Some(1.)));
+    rig.command(Command::Refill);
+    hold(&mut rig, IDLE, 1.2);
+    assert_eq!(rig.run.action, Action::Fill);
+    hold(&mut rig, Held { orbitals: true, ..IDLE }, 2.);
+    assert_eq!(rig.run.action, Action::Orbitals);
+    hold(&mut rig, IDLE, 0.4);
+    assert_eq!(rig.run.action, Action::Idle);
+    assert_eq!((heavy(&rig, "pack"), heavy(&rig, "spares")), before);
+}

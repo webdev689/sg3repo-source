@@ -344,3 +344,18 @@ fn surface_support_fits_a_missed_pack_without_spending_ammunition_or_a_strike() 
     rig.start(Step::Pad);
     assert!(!rig.run.available_support()[3]);
 }
+
+#[test]
+fn even_a_single_tick_supply_shortcut_takes_the_reload_before_it_can_finish() {
+    let mut rig = yard();
+    rig.run.action = Action::Reload;
+    rig.run.act = 8.;
+    rig.command(Command::SelectSupply);
+    assert_eq!(rig.run.support.selected, SUPPLY);
+    assert_eq!(rig.run.action, Action::Orbitals);
+    rig.tick(IDLE);
+    rig.command(Command::Ordnance);
+    assert_eq!(rig.run.action, Action::Throw);
+    assert_eq!(rig.run.support.flight.unwrap().slot, SUPPLY);
+    assert_eq!(rig.run.cooldowns(), [0., 18., 0., 0.]);
+}

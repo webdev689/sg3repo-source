@@ -36,7 +36,8 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
   if (key === 'i' && !shell.route && shell.playable()) return shell.togglePause();
   const stage = stageOf(run.step),
     mounted = !!mountOf(run);
-  if (key !== 'u' && !shell.route && shell.playable() && stage.screen !== 'hub' && !mounted) {
+  const field = key !== 'u' && !shell.route && shell.playable() && stage.screen !== 'hub';
+  if (field) {
     if (key === 'p') return shell.togglePause();
     if (key === 'm') return shell.wristKey(key);
     if (shell.wrist.active) {
@@ -52,6 +53,8 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
       if (unitKey) shell.wristKey(unitKey);
       return;
     }
+  }
+  if (field && !mounted) {
     if (key === 'q') return shell.beginOrbitals('key');
     if (shell.quick.active) {
       if (key === 'escape') return shell.quick.reset();

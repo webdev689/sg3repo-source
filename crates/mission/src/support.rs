@@ -141,6 +141,7 @@ impl Run {
     fn free_hand(&self) -> bool {
         self.support.flight.is_none()
             && self.gunner.is_none()
+            && self.patch.is_none()
             && !self.blade.active()
             && !self.live_frag()
             && !self.player.motion.climbing()
@@ -181,21 +182,42 @@ impl Run {
         if self.support.selected != 0 {
             self.support.selected = 0;
             self.ordnance = if self.stage.keep_ordnance { Ordnance::Locked } else { Ordnance::Spent };
-            if self.brings() && self.action == Action::Throw {
+            if matches!(self.action, Action::Throw | Action::Orbitals) {
                 self.pose(Action::Equip);
             }
         }
     }
 
-    /// On a mission the hand holds the beacon up from the choice until it is thrown or put away.
-    pub(crate) fn hold_beacon(&mut self) {
-        if self.brings() && self.support.selected != 0 && self.action == Action::Throw {
+    /// Resolve hand ownership before a magazine can commit, both alone and in a Company.
+    /// The list takes the hands even on an empty gun. Choosing a piece hands them straight
+    /// to its beacon. A released or lost input cannot leave the uncommitted list latched.
+    pub(crate) fn hold_beacon(&mut self, browsing: bool) {
+        // In the opening a selected slot is only a preset. It does not hold a physical beacon.
+        if self.support.selected == 0 || !self.brings() {
+            if browsing
+                && self.gunner.is_none()
+                && !self.player.motion.climbing()
+                && !self.blade.active()
+                && self.patch.is_none()
+                && matches!(self.action, Action::Idle | Action::Fire | Action::Reload | Action::Equip | Action::Fill)
+            {
+                self.raise_list();
+            } else if !browsing && self.action == Action::Orbitals {
+                self.pose(Action::Equip);
+            }
+        } else if self.action == Action::Throw {
             if self.free_hand() {
                 self.act = min(self.act, HELD_UP);
             } else {
                 self.disarm();
             }
         }
+    }
+
+    fn raise_list(&mut self) {
+        self.cancel_burst();
+        self.service.owed = false;
+        self.pose(Action::Orbitals);
     }
 
     pub(crate) fn orbital_command(&mut self, command: Command) -> bool {
@@ -225,8 +247,13 @@ impl Run {
             self.ordnance = Ordnance::Ready;
             if self.brings() {
                 self.cancel_burst();
+                self.service.owed = false;
                 self.pose(Action::Throw);
                 self.panned("beaconDraw", -0.18);
+            } else if self.action == Action::Reload {
+                // A one-tick shortcut can skip the visible list. Take the gun hand
+                // before the previous reload gets its final tick.
+                self.raise_list();
             }
         }
     }
@@ -239,6 +266,9 @@ impl Run {
         if let Some(arms) = motor(slot)
             && self.level_ground(arms, self.throws(slot)).is_none()
         {
+            // The player has released the call. A refused landing never spends
+            // the charge and must not leave the hand holding an unowned beacon.
+            self.disarm();
             return self.advise("No level ground here");
         }
         let wait = self.wait_after(slot);

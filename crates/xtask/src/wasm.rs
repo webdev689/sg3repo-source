@@ -27,8 +27,11 @@ pub fn run(root: &Path) -> Result<Vec<(&'static str, u64)>, String> {
     // The checkout's own build folder, whatever CARGO_TARGET_DIR says, so the modules are found where they are built.
     build.arg("--target-dir").arg(root.join("target"));
     let remapped = machine_folders(root)?;
-    let flags: Vec<String> =
+    let mut flags: Vec<String> =
         remapped.iter().map(|(folder, name)| format!("--remap-path-prefix={}={name}", folder.display())).collect();
+    // The linker reserves five bytes per relocation. These release modules are stripped,
+    // so it can write the final indices at their actual width without invalidating debug offsets.
+    flags.push("-Clink-arg=--compress-relocations".to_owned());
     build.env("CARGO_ENCODED_RUSTFLAGS", flags.join("\u{1f}"));
     for (package, ..) in MODULES {
         build.args(["-p", package]);

@@ -3,6 +3,8 @@ type: system
 status: live
 code:
   - crates/mission/src/vehicle.rs
+  - crates/mission/src/fire.rs
+  - crates/mission/src/vehicle/balance_tests.rs
   - crates/mission/src/vehicle/drive.rs
   - crates/mission/src/vehicle/road.rs
   - crates/mission/src/vehicle/turret.rs
@@ -75,6 +77,11 @@ drives are in [[Called Vehicles]].
   a soldier, the beam follows one and is through a Meerkat in seven seconds, and the jet's rounds do little. A grenade
   of the Lobber takes up to 40, a Meerkat grenade up to 28, a shell from its cannon up to 90, and a whole tank
   of the Flamethrower's fuel some 170, about one Panther. No side's fire harms its own.
+- **Aimed shots** check the nearest hull and body, then all the cover and terrain up to that contact. The 60 m
+  length applies to an empty tracer. Longwatch, Rouge, Oracle and Solstice retain their own falloff and the
+  target's armour. Hull damage uses the distance the shot travels to the point of impact, including elevation.
+  The same contact drives the tracer, impact, damage event and hit marker. Wrecks and friendly hulls block
+  a shot without taking damage.
 - **Its sound**: `heldTrack.ts` tells the page each tick which motors run and how hard; `heldSound.ts` plays each for as
   long as it is named, on a loop with no seam. A sound left out fades, so none is ever left running.
 
@@ -91,6 +98,7 @@ drives are in [[Called Vehicles]].
 - The Autocannon and the Launcher types of the Meerkat only come when they are called ([[Called Vehicles]]).
 - Recruits cannot fall, and nobody rides beside the gunner of one that was not called down.
 - Only an army's crew in [[Conquest]] and a relief crew in [[Operations]] find their own way over open ground, by roads
-  worked out for their hull's width ([[Adaptive Navigation]]). Neither plans for how wide the Panther turns: in the
-  tightest lanes it still goes to and fro.
+  worked out for their hull's width ([[Adaptive Navigation]]). A Panther's crew slows for a bend and begins its turn
+  ahead of it, but the road itself does not know how wide a Panther turns: with no room to swing, it backs and goes
+  again.
 - How the Repair Tool goes on a mission's vehicle with a real pad or on a real phone, no one has said.

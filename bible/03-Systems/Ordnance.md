@@ -90,6 +90,15 @@ A lone rank 4 jet carrying bombs can drop at 0 s, 15 s, 135 s and 150 s. The bea
 
 The hand holds the beacon up while it aims, and the ground is marked where the harm will end. A quick press throws at
 once. `QuickCall` keeps what holds it, and the rules keep the hand (`hold_beacon`), so squadmates see it raised.
+Opening the list takes the gun out of use and cuts a reload and its sound. A magazine already seated stays seated.
+Before that point the rounds stay where they were. The list, the raised beacon and the throwing hand all keep
+the gun from reloading. An empty gun can start one fresh reload when the hand is free, even with the beacon
+still in flight. The room tracks this for each soldier separately.
+
+Opening the list also interrupts an unfinished refill from the pack without taking a charge. The single-press
+shortcut in the opening takes the gun hand even if the list never appears on screen. If a vehicle has no level
+ground to land on, the beacon goes away and the call stays available.
+
 Before the first mission, the intro's own calls keep their one press, and its Kinetic strike stays there
 ([[The Intro's Own Orbitals Stay in the Intro]]).
 

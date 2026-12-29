@@ -266,3 +266,23 @@ test('modular glass and Marshal quickdraw follow the model even when tuned magaz
   assert.equal(actorKey('Dorset', scoped), 'Longwatch/0');
   assert.equal(artSight(scoped), 0);
 });
+
+test('crossing into the sights under recoil keeps the current exposure, rounds and muzzle in sync', () => {
+  const view = gunView();
+  for (const steady of [false, true]) {
+    for (const shot of [0.033, 0.067, 0.15]) {
+      const armory = { ...arm, weapon: 'Longwatch', variant: 4, shot };
+      const at = (aim: number) => firing({ ...state, steady, aim, armory }, view);
+      const hip = at(0.49);
+      const sight = at(0.51);
+      assert.equal(hip.aim, false);
+      assert.equal(sight.aim, true);
+      assert.equal(sight.tick, hip.tick);
+      assert.equal(sight.rounds, hip.rounds);
+      assert.equal(sight.moving, true);
+      assert.ok(sight.tick > 0);
+      assert.equal(firearmPort(sight, view)[0], 96);
+      assert.deepEqual(at(0.49), hip);
+    }
+  }
+});

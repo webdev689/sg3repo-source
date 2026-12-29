@@ -96,7 +96,7 @@ export function bindCargo(menu: Menus, run: Paused) {
     if (counted) return;
     const data = fieldPanel(view, run, book);
     label.textContent = packCount(view.pack);
-    mini.innerHTML = cells(data, data.lockers.at(-1)!, 0);
+    mini.innerHTML = cells(data, data.lockers.at(-1)!, 0, true);
     mini.querySelectorAll<HTMLButtonElement>('.cgSlot').forEach((slot, i) => {
       slot.onclick = () => {
         opener = view.pack.items[i]!.id;

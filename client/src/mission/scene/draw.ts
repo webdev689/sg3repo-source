@@ -1,6 +1,7 @@
 // The 2D layer's few primitives and colours (`paint.js`), which the HUD, the vault's meter, the director and the
 // touch controls all draw with. The fade and the vignette cover the whole screen, as they covered the reference's view,
 // and the title's picture covers it, a soft copy filling what it leaves.
+import { fontFamily, type Face } from '../../platform/fonts.ts';
 import { fieldMotion } from '../hudMotion.ts';
 import { ctx, edge } from './frame.ts';
 import { clamp } from './shared.ts';
@@ -25,12 +26,12 @@ export function text(
   size = 10,
   col = white,
   align: CanvasTextAlign = 'left',
-  font = 'DM',
+  font: Face = 'DM',
 ) {
   ctx.textAlign = align;
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = col;
-  ctx.font = size + 'px ' + font + ', sans-serif';
+  ctx.font = size + 'px ' + fontFamily[font];
   ctx.fillText(s, x, y);
 }
 

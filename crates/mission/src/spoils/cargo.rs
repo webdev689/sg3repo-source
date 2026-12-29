@@ -12,6 +12,11 @@ mod tests;
 /// What breaking something down leaves, in the order of the manifest's yields.
 pub(super) const MATERIALS: [&str; 3] = ["material", "highGrade", "anomalous"];
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn supply(kind: &str) -> bool {
+    matches!(kind, "medkit" | "frag" | "inferno" | "vortex" | "repairTool")
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Slot {
     pub id: String,
@@ -36,12 +41,15 @@ pub(super) struct Slot {
     weapon: Option<Arc<Value>>,
 }
 
+// Share the bounded integer checks across all manifest fields in both WebAssembly modules.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn count(value: &Value, max: u32) -> Option<u32> {
     let n = value.number()?;
     let int = n as u32;
     (int <= max && f64::from(int) == n).then_some(int)
 }
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 fn number(value: &Value, key: &str, max: u32) -> Option<u32> {
     count(value.get(key)?, max)
 }
@@ -55,7 +63,9 @@ impl Slot {
     pub fn read(value: &Value) -> Option<Self> {
         let width = number(value, "width", 8)?;
         let height = number(value, "height", 8)?;
-        let units = number(value, "count", 65535)?;
+        let kind = value.get("kind")?.text()?;
+        let currency = matches!(kind, "credits" | "alloy" | "shards");
+        let units = number(value, "count", if currency { u32::MAX } else { 65535 })?;
         if width == 0 || height == 0 || units == 0 {
             return None;
         }
@@ -64,12 +74,20 @@ impl Slot {
             Some(Value::Bool(on)) => Some(*on),
             _ => None,
         };
-        let position = |key| value.get(key).map_or(Some(0), |_| number(value, key, 7));
+        let position = |key| value.get(key).map_or(Some(0), |position| count(position, 7));
         let id = value.get("id")?.text()?;
-        let kind = value.get("kind")?.text()?;
-        let limit = if value.get("limit").is_some() {
-            let cap = number(value, "limit", 10)?;
-            if units > cap || !(kind == "alloy" || MATERIALS.contains(&kind)) {
+        let limit = if let Some(limit) = value.get("limit") {
+            // The manifest owns the actual limits. Keep the wire bounds separate so that a
+            // material cannot use currency's range or a weapon be merged into another roll.
+            let max = match kind {
+                "weapon" => return None,
+                "medkit" => 3,
+                _ if MATERIALS.contains(&kind) => 10,
+                _ if currency => u32::MAX,
+                _ => 65535,
+            };
+            let cap = count(limit, max)?;
+            if units > cap {
                 return None;
             }
             cap
@@ -85,7 +103,7 @@ impl Slot {
         match kind {
             "weapon" if variant.is_some() && units == 1 => {}
             "weapon" => return None,
-            "credits" | "alloy" | "shards" | "medkit" | "frag" | "inferno" | "vortex" | "repairTool" => {}
+            _ if currency || supply(kind) => {}
             // The workshop's own goods, which only the page names. None of them breaks down.
             _ if gain == [0; 3] => {}
             _ => return None,
@@ -119,6 +137,21 @@ impl Slot {
         self.limit > 0 && self.count > self.limit
     }
 
+    /// A spare yields one Material per unit. A currency pile always yields just one in total.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
+    pub(super) fn resize(&mut self, count: u32) {
+        self.count = count;
+        if supply(&self.kind) && self.gain[0] > 0 {
+            self.gain[0] = count;
+        }
+    }
+
+    fn consume(&mut self) {
+        // Spend new finds first so that a surviving deployed serial still accounts for its own stock.
+        self.found = self.found.saturating_sub(1);
+        self.resize(self.count - 1);
+    }
+
     #[inline(never)]
     fn accepts(&self, other: &Self) -> bool {
         self.count < self.limit
@@ -138,11 +171,17 @@ impl Slot {
         if self.reserved() {
             self.found += take;
         }
-        self.count += take;
-        other.count -= take;
+        self.resize(self.count + take);
+        other.resize(other.count - take);
         let first = other.shared.len().saturating_sub(take as usize);
         self.shared.extend_from_slice(&other.shared[first..]);
         other.shared.truncate(first);
+    }
+
+    /// Keep the original placement and pickup state of the portion that did not fit.
+    fn retain_remainder(&mut self, moved: Self) {
+        self.resize(moved.count);
+        self.shared = moved.shared;
     }
 
     fn size(&self) -> (u32, u32) {
@@ -163,6 +202,16 @@ impl Slot {
         out.whole("count", self.count);
         if self.found > 0 {
             out.whole("found", self.found);
+        }
+        // The same size pile can be worth a different amount to the squad after a merge.
+        if !self.shared.is_empty() {
+            out.unseen(|out| {
+                out.open("shared", "[");
+                for &unit in &self.shared {
+                    out.whole("", unit);
+                }
+                out.close("]");
+            });
         }
         out.whole("x", self.x);
         out.whole("y", self.y);
@@ -235,6 +284,57 @@ impl Grid {
         true
     }
 
+    /// A drop on the ground pays once or remains whole. Check room for any overflow before
+    /// touching the pack. A full pack can still receive the entire drop in existing stacks.
+    pub fn pickup(&mut self, mut item: Slot) -> bool {
+        if item.count == 0 || self.items.iter().any(|slot| slot.id == item.id) {
+            return false;
+        }
+        let mut left = item.count;
+        for slot in &self.items {
+            if slot.accepts(&item) {
+                left = left.saturating_sub(slot.limit - slot.count);
+            }
+        }
+        if left > 0 && !self.place(&mut item) {
+            return false;
+        }
+        item.collected = true;
+        self.fill_stacks(&mut item);
+        if item.count > 0 {
+            self.items.push(item);
+        }
+        true
+    }
+
+    fn fill_stacks(&mut self, moved: &mut Slot) {
+        if moved.limit != 0 {
+            for slot in &mut self.items {
+                if moved.count == 0 {
+                    break;
+                }
+                slot.fill(moved);
+            }
+        }
+    }
+
+    /// Spend new units across the whole pack before any deployed serial. A full deployed
+    /// stack may precede one topped up in the field, and rearranging slots changes their order.
+    pub fn consume_spare(&mut self, kind: &str, grade: Option<u32>) -> Option<u32> {
+        let (index, item) = self
+            .items
+            .iter_mut()
+            .enumerate()
+            .filter(|(_, item)| !item.locked && item.kind == kind && grade.is_none_or(|tier| tier == item.tier.min(2)))
+            .min_by_key(|(_, item)| item.reserved() && item.found == 0)?;
+        let tier = item.tier;
+        item.consume();
+        if item.count == 0 {
+            self.items.remove(index);
+        }
+        Some(tier)
+    }
+
     fn place(&self, item: &mut Slot) -> bool {
         if item.over_limit() {
             return false;
@@ -261,28 +361,19 @@ impl Grid {
     /// any remainder, into a free slot if possible or back to the source if the pack is full.
     fn collect(&mut self, source: &mut Self, index: usize, mut moved: Slot) -> bool {
         let target = self.target(&moved);
-        if target.is_none() && !self.fits(&moved, None) {
+        if self.items.iter().any(|slot| slot.id == moved.id) || (target.is_none() && !self.fits(&moved, None)) {
             return false;
         }
         if let Some(at) = target {
             self.items[at].fill(&mut moved);
         }
-        if moved.limit != 0 {
-            for slot in &mut self.items {
-                if moved.count == 0 {
-                    break;
-                }
-                slot.fill(&mut moved);
-            }
-        }
+        self.fill_stacks(&mut moved);
         moved.collected = true;
         if moved.count > 0 {
             if target.is_none() || self.place(&mut moved) {
                 self.items.push(moved);
             } else {
-                let original = &mut source.items[index];
-                original.count = moved.count;
-                original.shared = moved.shared;
+                source.items[index].retain_remainder(moved);
                 return true;
             }
         }
@@ -295,9 +386,7 @@ impl Grid {
         if moved.count == 0 {
             self.items.remove(index);
         } else {
-            let original = &mut self.items[index];
-            original.count = moved.count;
-            original.shared = moved.shared;
+            self.items[index].retain_remainder(moved);
         }
     }
 
@@ -352,6 +441,11 @@ pub(super) fn apply(
                 }
                 if !item.id.starts_with("field-") {
                     slot.id = alloc::format!("field-scrap{n}-{}", item.id);
+                    // A mixed supply pile returns its newly found units separately from
+                    // whatever remains of the original serial at the vessel.
+                    if n == 0 && supply(&item.kind) {
+                        slot.found = item.found;
+                    }
                 }
                 if at < wide * tall {
                     rest.items.insert(index + cell, slot);

@@ -29,31 +29,22 @@ export async function keepBeside(
   body: string,
   before: string | null,
   file: string,
-  counter?: { slot: number; now: number },
-  earned?: string | null,
+  counter: { slot: number; now: number } | undefined,
+  companion: string | null,
 ): Promise<boolean> {
-  // A workshop order must settle any intervening loss before it can change the same serial.
-  const current =
-    earned === undefined ? '' : 'AND (SELECT body FROM earnings WHERE account_id = ?1 AND game = ?2) IS ?8';
+  // The other record was read together with this one. A sale must see a concurrent award, and an
+  // award must recheck spendable balances if the market changed them before it could commit.
+  const other = table === 'crews' ? 'earnings' : 'crews';
   const kept = await database
     .prepare(
       `INSERT INTO ${table} (account_id, game, body) SELECT account_id, game, ?3 FROM saves
        WHERE account_id = ?1 AND game = ?2 AND body = ?5
          AND (SELECT body FROM ${table} WHERE account_id = ?1 AND game = ?2) IS ?4
-         ${current}
+         AND (SELECT body FROM ${other} WHERE account_id = ?1 AND game = ?2) IS ?8
          AND (?6 IS NULL OR EXISTS (SELECT 1 FROM places WHERE account_id = ?1 AND slot = ?6 AND until > ?7))
        ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body`,
     )
-    .bind(
-      account,
-      game,
-      body,
-      before,
-      file,
-      counter?.slot ?? null,
-      counter?.now ?? null,
-      ...(earned === undefined ? [] : [earned]),
-    )
+    .bind(account, game, body, before, file, counter?.slot ?? null, counter?.now ?? null, companion)
     .run();
   return kept.meta.changes > 0;
 }

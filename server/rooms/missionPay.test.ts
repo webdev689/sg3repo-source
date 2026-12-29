@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { currencyStackLimit } from '../../shared/loot.ts';
 import { realClock } from '../../shared/rooms/clock.ts';
 import type { Fought } from '../accounts/ballots.ts';
 import { sortieOf } from '../../shared/crew/sortie.ts';
@@ -70,6 +71,24 @@ test('the Credits an enemy left are theirs who picked them up, once the squad is
   assert.deepEqual(second({ result: { ...result, won: false } }).paid, [35, 0, 0]);
   assert.deepEqual(second({}, false).paid, [0, 0, 0], 'one who had left it long before');
   assert.deepEqual(second({ ended: false }).paid, [0, 0, 0], 'everyone left it');
+});
+
+test('a full currency stack on every pad preserves exact personal and squad totals in the receipt', () => {
+  const cargo = team.map((_one, pad) => ({
+    deployed: [],
+    items: [
+      { id: 'field-c' + pad, kind: 'credits', count: currencyStackLimit, tier: 0, x: 0, y: 0 },
+      { id: 'field-s' + pad, kind: 'shards', count: currencyStackLimit, tier: 0, x: 1, y: 0 },
+      { id: 'field-a' + pad, kind: 'alloy', count: currencyStackLimit, tier: 0, x: 2, y: 0 },
+    ],
+  }));
+  const all = 4 * currencyStackLimit;
+  const large = { result: { ...result, alloy: all, shards: all, cargo } };
+  const { paid, sortie } = pay(large);
+  assert.deepEqual(paid, [2 * currencyStackLimit + 140, all, all]);
+  assert.equal(sortie.credits, paid[0]);
+  assert.equal(sortieOf({ ...sortie, credits: Number.MAX_SAFE_INTEGER }), null);
+  assert.deepEqual(pay(large, false).paid, [0, 0, 0]);
 });
 
 test('a carried soldier brings their own pack, never the one left behind, and the squad’s Alloy is everyone’s', () => {

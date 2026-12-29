@@ -103,7 +103,23 @@ test('locked items can be recovered and stowed, but cannot be left in a field so
   assert.equal(moveCargo({ pack: loaded, source: empty }, order), null);
   assert.ok(moveCargo({ pack: loaded, vessel: empty }, { ...order, to: 'vessel' }));
   assert.ok(moveCargo({ pack: empty, source: loaded }, { ...order, from: 'source', to: 'pack' }));
-  for (const changes of [{ locked: 1 }, { kind: 'unknown' }, { count: 65536 }]) {
+  for (const changes of [{ locked: 1 }, { kind: 'unknown' }, { kind: 'frag', count: 65536 }, { count: 2 ** 32 }]) {
     assert.ok(!validGrid({ ...loaded, items: [{ ...coins, ...changes } as CargoSlot] }));
+  }
+});
+
+test('locked Credits keep their full count on recovery past the supply limit', () => {
+  const pack = { ...grids.pack, items: [] };
+  assert.ok(validGrid({ ...pack, items: [{ ...coins, kind: 'frag', count: 65535 }] }));
+  for (const count of [65536, 2 ** 32 - 1]) {
+    const stack = { ...coins, count, locked: true };
+    const source = { ...pack, items: [stack] };
+    assert.ok(validGrid(source));
+    const order = { from: 'source', to: 'pack', item: stack.id, x: 0, y: 0, turned: false };
+    const result = moveCargo({ pack, source }, order)!;
+    assert.deepEqual(result['source']!.items, []);
+    assert.ok(validGrid(result['pack']!));
+    assert.deepEqual(result['pack']!.items, [{ ...stack, x: 0, y: 0, turned: false }]);
+    assert.equal(moveCargo(result, { ...order, from: 'pack', to: 'source' }), null);
   }
 });

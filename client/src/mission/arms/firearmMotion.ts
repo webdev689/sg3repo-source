@@ -84,13 +84,16 @@ export function equip(gun: string | null, s?: ArmoryState) {
   return s && gun === s.foundry ? s : undefined;
 }
 
+/** The hand and the lens must agree on the tick a throw, call or reload owns the view. */
+export const canSight = (action: string, blade: boolean) => !blade && (action === 'fire' || action === 'idle');
+
 export function firing(s: WeaponState, v: Firearm) {
   const gun = guns[s.gun!]!;
   const arm = equip(s.gun, s.armory);
   const age = s.age ?? 0,
     reload = arm?.reload ?? gun.reload;
   const loading = s.action === 'reload' && age < reload;
-  const aim = s.aim > 0.5 && !s.blade && (s.action === 'fire' || s.action === 'idle');
+  const aim = s.aim > 0.5 && canSight(s.action, !!s.blade);
   const shot = arm?.shot ?? (s.action === 'fire' ? age : -1);
   const { active, phase } = clock(v, shot * 1000, (arm?.interval ?? gun.interval) * 1000);
   const moving = active && !loading;

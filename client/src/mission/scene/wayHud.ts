@@ -8,6 +8,7 @@ import { field } from './frame.ts';
 import type { PromptLook } from './prompt.ts';
 import { strip } from './strip.ts';
 import type { Place } from './sortieTasks.ts';
+import type { MotorState } from '../../rules/vehicles.ts';
 import type { Orders, Stop } from './watchOrders.ts';
 
 export type { Place };
@@ -69,13 +70,17 @@ export function wayStrip(run: Seen, exit: WayOut, done: string) {
 export const wayHint = (run: Seen, exit: WayOut): Prompt | undefined =>
   exit.phase === 'closing' && outside(run, exit) ? ['Get inside the ring'] : undefined;
 
-export function wayOrders(run: Seen, exit: WayOut, use: string): Orders {
+export function wayOrders(run: Seen & Pick<MotorState, 'ride'>, exit: WayOut, use: string): Orders {
   if (exit.phase === 'gone') return ['Extraction', [], 'The transmat has left.', ''];
   const called = exit.phase !== 'ready';
   return [
     'Extract',
     [stop(run, exit, 'Transmat', called ? 'Called' : 'Ready to call')],
-    called ? 'Be inside the ring when it leaves.' : `${use}   Hold to call the transmat at the pad`,
+    called
+      ? 'Be inside the ring when it leaves.'
+      : run.ride
+        ? 'Get out at the pad to call the transmat.'
+        : `${use}   Hold to call the transmat at the pad`,
     called ? `${exit.phase === 'closing' ? 'Leaves' : 'Arrives'} in ${clock(exit.clock)}` : '',
   ];
 }

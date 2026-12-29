@@ -1,7 +1,7 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
 import type { FoundryReport } from './foundrySound.ts';
 // The mission and the game share the page's context, mixer, recordings and voice budget.
-import type { BlurbLine, MixLevels, ScoreCommand, Spot } from '../platform/messages.ts';
+import type { BlurbLine, MixLevels, ScoreCommand, ShotTime, Spot } from '../platform/messages.ts';
 import type { FallSound, RescueSound } from '../platform/soundSaid.ts';
 import { SpeechFocus, EffectMixer, blend, release, fadeOut, wire } from './scoreMixer.ts';
 import { applyMix, fieldSound, shortly } from './scoreMixer.ts';
@@ -19,11 +19,11 @@ import { isSting, PlanetScore } from './planetScore.ts';
 import type { AskMusic, AskVoice } from './soundThread.ts';
 import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
-import { gainOf, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
+import { gainOf, gunReport, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
 import { UtilitySound } from './utilitySound.ts';
 import { changeTo, type Dying } from './musicChange.ts';
 import { quickened } from './quickened.ts';
-import { Contacts, floorPassed, interrupts, sameEncounter, Takes } from './scoreTables.ts';
+import { Contacts, floorPassed, interrupts, Reports, sameEncounter, Takes } from './scoreTables.ts';
 
 /** The audio the score plays on: the page's one context. */
 export type ScoreAudio = BaseAudioContext & Pick<AudioContext, 'resume' | 'suspend'>;
@@ -49,6 +49,7 @@ export class Score {
   private fielded = false;
   private readonly effects = new EffectMixer();
   private readonly last = new Map<string, number>();
+  private readonly reports = new Reports();
   private readonly contacts = new Contacts();
   private track: Loop | null = null;
   private played = false;
@@ -181,7 +182,8 @@ export class Score {
   }
   /** Ends what still sounds of a mission, and lets its music up again. */
   private leave(fade: number): void {
-    this.effects.cut(this.audio, (effect) => !!soundOf(effect).on, fade);
+    this.reports.clear(this.last);
+    this.effects.cut(this.audio, (effect) => !!soundOf(effect).on || gunReport(effect), fade);
     if (this.audio) this.effects.ducking.lift(this.buses, this.audio.currentTime);
   }
   /** A mission is on `planet`, whose music is made from now on; or none is. */
@@ -307,16 +309,12 @@ export class Score {
       this.admit(name, side, sample, when),
     );
   }
-  /** Plays the effect `name` at `pan`, from -1, left, to 1, at `gain` times its level where it sounds from far off,
-   *  or from `at` in the world; `awakeCut` cuts the awakening and the roar short, `holdCut` a hold let go,
-   *  `reloadCut` the player's own reload broken off and `planet.cut` all of a mission; `deck.next` readies the deck's
-   *  music, unheard, before the player is there. */
+  /** A local effect at `pan` or one from `spot` in the world. Fitted guns carry the mission clock. */
   // eslint-disable-next-line id-length -- The Hollow Orbit's own name for it, `Score.fx`.
-  fx(name: string, pan = 0, gain = 1, spot?: Spot, film?: FoundryReport, rate = 1): void {
-    const audio = this.audio;
-    const buses = this.buses;
+  fx(name: string, pan = 0, gain = 1, spot?: Spot, film?: FoundryReport, rate = 1, shot?: ShotTime): void {
+    const { audio, buses } = this;
     if (!audio || !buses || !this.bank) return;
-    const t = audio.currentTime + 0.004;
+    let t = audio.currentTime + 0.004;
     if (name === 'awakeCut') {
       this.generation++;
       this.effects.cut(this.audio, (effect) => effect === 'awakening' || effect === 'roar', 0.092);
@@ -326,8 +324,7 @@ export class Score {
       return;
     }
     if (name === 'holdCut') return this.effects.cut(this.audio, (effect) => effect === 'court.hold', 0.05);
-    if (name === 'reloadCut')
-      return this.effects.cut(this.audio, (effect, { at }) => !at && interrupts('equip', effect), 0.05);
+    if (name === 'reloadCut') return this.effects.cutReload(audio, this.last);
     if (name === 'deck.next') return void this.bank.buffer(MUSIC.vessel!.piece!).catch(() => undefined);
     if (name === 'planet.cut') {
       // On a retry the player is still on the ground. On boarding, JobTrack sends this cut after the deck cue.
@@ -338,8 +335,12 @@ export class Score {
       this.result = name;
     // Another commander's gun, heard from where they stand, is apart from the player's own of the same name.
     const gun = armoryEvent(name);
-    const clock = gun && spot ? name + '@' : name;
-    if (this.paused || (!film && !floorPassed(this.last, clock, t))) return;
+    const clock = gun && spot ? name + '@' + (typeof shot === 'object' ? shot.slot : '') : name;
+    if (this.paused) return;
+    if (shot !== undefined && !film && gunReport(name)) {
+      t = this.reports.start(name, t, shot, this.generation);
+      this.last.set(clock, t);
+    } else if (!film && !floorPassed(this.last, clock, t)) return;
     if (name === 'utility.start' || name === 'utility.stop') {
       this.tools ??= new UtilitySound(audio, buses, this.load);
       return void this.tools.trigger(name === 'utility.start' ? 'start' : 'stop').catch(this.failed);
@@ -375,7 +376,6 @@ export class Score {
     const side = Math.max(-1, Math.min(1, (Number.isFinite(pan) ? pan : 0) + offset));
     this.schedule(clock, sound, side, t, gain, { ...(spot && { at: spot }), pace: rate }, film);
   }
-  /** Plays the sheet's `sound` for the event `name`, whose clock it keeps; a gun's keeps its pitch at any `pace`. */
   private schedule(
     name: string,
     sound: string,
@@ -385,11 +385,10 @@ export class Score {
     { pace = 1, ...more }: { at?: Spot; actor?: number; pace?: number } = {},
     film?: FoundryReport,
   ): void {
-    const audio = this.audio;
-    const bank = this.bank;
+    const { audio, bank } = this;
     const { rate = 1, rank = 0, takes } = soundOf(sound);
     const ids = takesOf(soundOf(sound));
-    const id = this.takes.next(sound, ids);
+    const id = bank?.take(sound, this.takes.next(sound, ids), ids);
     if (!audio || !bank || !id) return;
     const from = (sample: Sample) => ({
       ...sample,
@@ -431,6 +430,7 @@ export class Score {
     if (flag) {
       this.seq++;
       this.generation++;
+      this.effects.cancelReports(this.audio);
       // A quick pause and unpause can occur before suspend resolves.
       void this.audio
         .suspend()

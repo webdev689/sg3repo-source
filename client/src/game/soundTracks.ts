@@ -1,5 +1,7 @@
 // The sounds that follow the run's own state, where the rules name no effect for them: each track reads every tick and
 // says what it hears.
+import { mateNear } from '../mission/squad.ts';
+import { gunReport } from '../platform/soundSheet.ts';
 import type { Prefs, ScoreCommand, Spot } from '../platform/messages.ts';
 import type { MissionEvent } from '../rules/mission.ts';
 import type { FieldRun } from './menuState.ts';
@@ -47,13 +49,16 @@ export class SoundTracks {
   effect(run: FieldRun | null, name: string, pan = 0, voice: string | null = name, spot?: Spot): void {
     if (spot && run) this.ear.open(run);
     if (!voice || voice === 'strafe') return;
+    const report = gunReport(voice) ? run : null;
+    const slot = report && spot ? mateNear(report, spot, () => true)?.slot : undefined;
+    const shot = report ? { shot: spot ? { time: report.t, slot: slot ?? null } : report.t } : undefined;
     // In the sound sheet, issue rifles sit near -33 dB and armory reports near -19 dB.
     // Only soldiers carry a faction event with a separate spatial armory voice.
     const field =
       spot &&
       voice.startsWith('fire') &&
       (name === 'crimsonShot' || name === 'jovianShot' || name === 'saturnianShot' || name === 'dorsetShot');
-    this.send({ kind: 'fx', voice, pan, ...(spot && { at: spot }), ...(field && { gain: 0.2 }) });
+    this.send({ kind: 'fx', voice, pan, ...(spot && { at: spot }), ...(field && { gain: 0.2 }), ...shot });
   }
 
   follow(run: FieldRun, steady: boolean, events: readonly MissionEvent[]): void {

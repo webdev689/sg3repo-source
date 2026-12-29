@@ -17,6 +17,7 @@ fn turn(seed: u32) -> Turn {
             interact: one() < 0.2,
             brake: one() < 0.2,
             mend: one() < 0.2,
+            orbitals: one() < 0.2,
         },
         look: (one() < 0.5).then(|| (one() * 6. - 3., one() - 0.5)),
         acts: (0..(one() * 3.) as usize).map(|_| Act::Command(Command::ALL[(one() * 21.) as usize])).collect(),
@@ -75,6 +76,23 @@ fn nothing_done_in_two_turns_taken_as_one_is_lost() {
     assert_eq!(both.axes, next.axes);
     assert_eq!(both.keys & FIRE, (first.keys | next.keys) & FIRE);
     assert_eq!(both.keys & AIM, next.keys & AIM);
+}
+
+#[test]
+fn combining_turns_never_truncates_commands_or_throws_a_beacon_on_its_selection_tick() {
+    let one = |act| Turn { acts: std::vec![act], ..Turn::default() };
+    let throw = one(Act::Command(Command::Ordnance));
+    let choices = [Command::SelectGatling, Command::SelectSupply, Command::SelectStrike, Command::SelectBoost];
+    for select in choices.map(Act::Command).into_iter().chain([Act::Call { piece: 1 }]) {
+        let raised = one(select);
+        assert!(!raised.can_combine(&throw));
+        assert!(!raised.with(Turn::default()).can_combine(&throw));
+    }
+    let earlier = Turn { acts: std::vec![Act::Command(Command::Follow); ACTS_MOST - 1], ..Turn::default() };
+    assert!(earlier.can_combine(&throw));
+    let full = earlier.with(throw);
+    assert_eq!(full.acts.last(), Some(&Act::Command(Command::Ordnance)));
+    assert!(!full.can_combine(&one(Act::Command(Command::Reload))));
 }
 
 #[test]

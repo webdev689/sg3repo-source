@@ -56,6 +56,20 @@ Follow [[Stargrim Keeps Its Interface Consistent]] and [[Stargrim Reuse Law]] to
 Paths start at `client/src/`. Unqualified menu files are in `page/`. Keep Starfarer mission-only.
 Equipment shows Utility and Throw. Back and ordnance stay off that panel. Follow [[Terms]] for all labels and prompts.
 
+## Primary fonts
+
+Use the three existing files registered in `platform/fonts.ts`. The page gets the same families through
+`page/panelInk.ts`. The `--small` name remains an alias for the numeric face on older screens.
+
+| Role | Face | Page token | Canvas name |
+| --- | --- | --- | --- |
+| Screen titles, panel headings and item names | Barlow Condensed Bold Italic | `--title` | `Barlow` |
+| Labels, buttons, prompts, descriptions and help | Space Grotesk Bold | `--label` | `Space` |
+| Quantities, balances, ammunition, times and numeric readings | DM Mono Regular | `--reading` | `DM` |
+
+Keep quantity badges compact. Use the same count for inspection and the accessible name, with all digits.
+The Commander tab shows spendable balances. Field inventory shows what is carried and still at risk.
+
 ## Entering and leaving a screen
 
 Use the shared 180 ms entrance and 120 ms exit in `platform/uiMotion.ts` for a group that appears or

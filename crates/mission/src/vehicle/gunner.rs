@@ -491,10 +491,8 @@ impl Run {
         true
     }
 
-    /// A round from the player's own gun meets a vehicle `far` along `ray`, with this many of the armory's points.
-    pub(crate) fn shoot_hull(&mut self, ray: [f64; 3], far: f64, points: f64, at: [f64; 3]) -> bool {
-        let me = self.player;
-        let Some(id) = self.hull_on([me.x, me.y, me.z], ray, far + 0.02) else { return false };
+    /// Use the exact hull the shot met, including when the hit lay beyond an empty tracer's reach.
+    pub(crate) fn shoot_hull(&mut self, id: u32, points: f64, at: [f64; 3]) -> bool {
         self.hit_hull(id, points / POINTS, at, true)
     }
 

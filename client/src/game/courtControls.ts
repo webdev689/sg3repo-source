@@ -1,6 +1,7 @@
 import { C, type Signal } from '../mission/arms/painter.ts';
 import { drawFieldStrip, fieldCell, fieldPen, stripWidth } from '../mission/scene/gear.ts';
 import { orbitalTab } from '../mission/scene/quickOrbitals.ts';
+import { fontFamily, type Face } from '../platform/fonts.ts';
 import type { UiMotion } from '../platform/uiMotion.ts';
 import type { View } from '../platform/messages.ts';
 import { courtStrip, type Box } from './courtDirectory.ts';
@@ -13,12 +14,12 @@ export function label(
   size: number,
   color: string,
   limit: number,
-  face = 'DM',
+  face: Face = 'Space',
   align: CanvasTextAlign = 'left',
 ) {
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
-  ctx.font = `${size}px ${face}, sans-serif`;
+  ctx.font = `${size}px ${fontFamily[face]}`;
   ctx.fillStyle = color;
   ctx.fillText(text, x, y, limit);
 }

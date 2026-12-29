@@ -1,6 +1,7 @@
 // Cargo is addressed by serial, never by a display index or a client-supplied item record.
 // An order changes the origin and destination together, or neither.
 import { type ItemKey, materials, STACK_MOST, validStack, vessel, yieldFor } from './crew/cargo.ts';
+import { currencyStackLimit, isCurrency } from './loot.ts';
 import type { MarketWeapon } from './crew/marketWeapon.ts';
 
 /** What a soldier uses up or carries for its use, which is neither a gun nor the workshop's. */
@@ -16,7 +17,7 @@ export interface CargoItem {
   readonly variant?: number;
   readonly locked?: boolean;
   readonly weapon?: MarketWeapon;
-  /** New material in a stack whose original serial must still settle independently. */
+  /** New units in a stack whose original serial must still settle independently. */
   readonly found?: number;
 }
 export interface CargoSlot extends CargoItem {
@@ -49,7 +50,17 @@ export function cargoTier({ kind, tier }: Graded) {
 
 const limits = [10, 8, 5, 3, 2] as const;
 export function materialLimit(item: Graded) {
-  return item.kind === 'alloy' || materials.some((kind) => kind === item.kind) ? limits[cargoTier(item)] : undefined;
+  return materials.some((kind) => kind === item.kind) ? limits[cargoTier(item)] : undefined;
+}
+
+export const medpatchLimit = 3;
+
+/** A single limit for placement, the launch manifest and both stores. Guns keep their own serials. */
+export function stackLimit(item: Graded, hold = 'pack'): number {
+  if (item.kind === 'weapon') return 1;
+  if (isCurrency(item.kind)) return currencyStackLimit;
+  if (hold === vessel) return STACK_MOST;
+  return item.kind === 'medkit' ? medpatchLimit : (materialLimit(item) ?? STACK_MOST);
 }
 
 const frames = [
@@ -134,7 +145,7 @@ export function validGrid(grid: CargoGrid): boolean {
       !(kinds.has(slot.kind) || validStack(slot.kind, slot.tier, slot.count)) ||
       !serial(slot.id) ||
       (slot.locked !== undefined && typeof slot.locked !== 'boolean') ||
-      slot.count > 65535 ||
+      slot.count > stackLimit(slot, vessel) ||
       ids.has(slot.id) ||
       !Number.isSafeInteger(slot.count) ||
       slot.count < 1 ||
@@ -187,8 +198,7 @@ export function stackSpace(item: CargoSlot, target: CargoSlot, to: string) {
   )
     return 0;
   if (to === 'source' || (to === 'pack' && reserved(item.id))) return 0;
-  const limit = materialLimit(item);
-  return limit ? Math.max(0, (to === vessel ? STACK_MOST : limit) - target.count) : 0;
+  return Math.max(0, stackLimit(item, to) - target.count);
 }
 
 /** Quick transfer still works in a full pack when an existing pile has room. */
@@ -233,7 +243,7 @@ export function moveCargo(
   for (const other of dest.items) if (other !== target && left) fill(other);
   const spot = left && (target ? firstFit(dest, slot) : slot);
   if (spot) {
-    const count = Math.min(left, to === vessel ? STACK_MOST : (materialLimit(old) ?? left));
+    const count = Math.min(left, stackLimit(old, to));
     left -= count;
     // Splitting a bulk vessel stack gets its new serial from the desk, never the order.
     if (left && from !== vessel) return null;

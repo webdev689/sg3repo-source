@@ -22,9 +22,14 @@ const EXIT: f64 = 127.;
 /// fire on one soldier in turn, and the next only once the last is done.
 fn aimed_at(run: &Run, foe: &Enemy) -> bool {
     let fires = |hunt: &Flicker| matches!(hunt.phase, Phase::Charge | Phase::Fire | Phase::Recover);
+    let hull = run.carrier_of(foe.prey);
     run.land.is_some()
         && run.host.iter().any(|peer| {
-            peer.hp > 0. && peer.id != foe.id && peer.prey == foe.prey && peer.flicker.as_ref().is_some_and(fires)
+            peer.hp > 0.
+                && peer.id != foe.id
+                && peer.flicker.as_ref().is_some_and(fires)
+                && !run.front.as_ref().is_some_and(|front| front.engaging(peer.id))
+                && (peer.prey == foe.prey || hull.is_some() && run.carrier_of(peer.prey) == hull)
         })
 }
 

@@ -54,7 +54,7 @@ fn a_real_kill_flies_lands_and_only_pays_once_even_across_a_retry() {
     assert_eq!(run.profile.haul.field.credits, 0);
     run.paused = false;
     run.tick(&Input::default());
-    assert_eq!(run.profile.haul.field.credits, drop.item.count);
+    assert_eq!(run.profile.haul.field.credits, u64::from(drop.item.count));
     assert_eq!(run.profile.haul.bank.credits, 0);
     assert!(fields(&run, "drops").is_empty());
     assert_eq!(fields(&run, "receipts")[0].get("id").unwrap().number(), Some(f64::from(drop.item.id)));
@@ -67,7 +67,7 @@ fn a_real_kill_flies_lands_and_only_pays_once_even_across_a_retry() {
     run.mount(save, Step::Breach);
     run.kill(0);
     assert!(run.loot.drops.is_empty() && run.loot.receipts.is_empty());
-    assert_eq!(run.profile.haul.field.credits, drop.item.count);
+    assert_eq!(run.profile.haul.field.credits, u64::from(drop.item.count));
 }
 
 #[test]
@@ -151,11 +151,11 @@ fn gear_bursts_preserve_the_latest_credit_receipt_and_its_merge_window() {
         field.receipt(Item { id, kind: Kind::Medkit, tier: 1, count: 1 }, 1. + f64::from(id) / 60.);
     }
     assert_eq!(field.receipts.len(), MAX_RECEIPTS);
-    assert_eq!(field.receipts[0], Receipt { item: coin(1), at: 1. });
+    assert_eq!(field.receipts[0], Receipt { item: coin(1), total: 4, at: 1. });
     assert_eq!(field.receipts[1].item.id, 28);
     field.receipt(coin(51), 3.);
     assert_eq!(field.receipts.len(), MAX_RECEIPTS);
-    assert_eq!(field.receipts.last().unwrap().item, Item { count: 8, ..coin(51) });
+    assert_eq!(*field.receipts.last().unwrap(), Receipt { item: coin(51), total: 8, at: 3. });
     assert!(field.receipts.windows(2).all(|pair| pair[0].at <= pair[1].at));
 }
 
@@ -169,9 +169,32 @@ fn a_credit_chain_refreshes_the_latest_receipt_without_recounting_earlier_pickup
     field.receipt(coin(4), 8.);
     assert_eq!(field.receipts.len(), 2);
     assert_eq!(field.receipts[0].item.kind, Kind::Alloy);
-    assert_eq!(field.receipts[1], Receipt { at: 8., item: Item { count: 12, ..coin(4) } });
+    assert_eq!(field.receipts[1], Receipt { at: 8., item: coin(4), total: 12 });
     field.receipt(coin(5), 13.);
-    assert_eq!(field.receipts[2].item.count, 4);
+    assert_eq!(field.receipts[2].total, 4);
+}
+
+#[test]
+fn currency_receipts_merge_past_a_full_stack_and_write_exact_totals() {
+    for kind in [Kind::Credits, Kind::Alloy, Kind::Shards] {
+        let mut field = Field::default();
+        field.found(1, kind, 0, u32::MAX, 1.);
+        field.found(2, kind, 0, 8, 2.);
+        field.found(3, kind, 0, u32::MAX, 3.);
+        assert_eq!(field.receipts.len(), 1);
+        assert_eq!(field.receipts[0].item.count, u32::MAX);
+        assert_eq!(field.receipts[0].total, 8_589_934_598);
+        let mut text = crate::json::Text::default();
+        let mut out = Writer::new(&mut text);
+        out.open("", "{");
+        field.write(&mut out);
+        out.close("}");
+        let data = parse(&text.0).unwrap();
+        let Value::Array(rows) = data.get("loot").unwrap().get("receipts").unwrap() else { panic!("no receipt") };
+        assert_eq!(rows[0].get("count").and_then(Value::number), Some(8_589_934_598.));
+        field.found(4, kind, 0, 2, 8.);
+        assert_eq!(field.receipts[1].total, 2);
+    }
 }
 
 #[test]
@@ -398,7 +421,7 @@ fn enemy_credits_take_space_and_stay_on_the_ground_when_full() {
     }
     run.sweep_loot();
     assert!(run.loot.drops.is_empty());
-    assert_eq!(run.loot.receipts[0].item.count, 10, "the player is told of them");
+    assert_eq!(run.loot.receipts[0].total, 10, "the player is told of them");
     assert_eq!(run.profile.haul.field, pack);
     let state = parse(&run.state_json()).unwrap();
     let told = state.get("conquest").unwrap().get("cargo").unwrap().get("pack").unwrap();
@@ -409,7 +432,7 @@ fn enemy_credits_take_space_and_stay_on_the_ground_when_full() {
     run.loot.drops.push(Pickup { item, from: [x, z], at: [x, 0., z], born: run.t - LAND });
     run.sweep_loot();
     assert_eq!(run.loot.drops.len(), 1);
-    assert_eq!(run.loot.receipts[0].item.count, 10);
+    assert_eq!(run.loot.receipts[0].total, 10);
 }
 
 #[test]

@@ -10,13 +10,12 @@ import {
   isStock,
   isSupplyKind,
   moveCargo,
-  materialLimit,
+  stackLimit,
   salvage,
   type SupplyKind,
   validGrid,
 } from '../cargo.ts';
 import {
-  addCargo,
   type Address,
   type Cargo,
   type ItemKey,
@@ -56,6 +55,8 @@ export interface Supply extends Partial<Position> {
   tier: number;
   count: number;
   locked?: boolean;
+  /** Supply serials absorbed at another desk. Kept in the save, never in field commands or loot. */
+  joined?: { from: string; count: number }[];
 }
 export type Storage = Record<string, CargoGrid>;
 type Gun = Roster['guns'][number];
@@ -134,6 +135,24 @@ export function storageOf(crew: Roster): Storage {
         (isSupplyKind(kind) || validStack(kind, tier, count)),
     );
     intact(locked === undefined || typeof locked === 'boolean');
+    if (entry.joined !== undefined) {
+      intact(isSupplyKind(kind) && Array.isArray(entry.joined));
+      const sources = new Set<string>();
+      for (const link of entry.joined) {
+        intact(
+          link &&
+            typeof link.from === 'string' &&
+            /^i[a-z0-9]+$/.test(link.from) &&
+            parseInt(link.from.slice(1), 36) <= itemSerial &&
+            link.from !== id &&
+            !sources.has(link.from) &&
+            whole(link.count) &&
+            link.count > 0 &&
+            link.count <= count,
+        );
+        sources.add(link.from);
+      }
+    }
     ids.add(id);
     place({ id, kind, count, tier, ...(locked && { locked }) }, entry);
   }
@@ -158,6 +177,9 @@ export function storageOf(crew: Roster): Storage {
 export function saveGrids(crew: Roster, grids: Storage) {
   const guns = new Map(crew.guns.map((gun) => [gun.id, gun]));
   const goods: Supply[] = [];
+  const previous = new Map(
+    (crew.goods ?? []).flatMap((slot) => (slot.joined ? [[slot.id, slot.joined] as const] : [])),
+  );
   for (const [where, grid] of Object.entries(grids))
     for (const item of grid.items) {
       const { id, kind, x, y, tier, count, turned, locked } = item;
@@ -169,7 +191,16 @@ export function saveGrids(crew: Roster, grids: Storage) {
         if (locked) gun.locked = true;
         else delete gun.locked;
       } else if (kind !== 'credits' && kind !== 'alloy' && kind !== 'shards') {
-        goods.push({ ...position, id, kind, count, tier, ...(locked && { locked }) });
+        const joined = previous.get(id)?.map((link) => ({ from: link.from, count: Math.min(count, link.count) }));
+        goods.push({
+          ...position,
+          id,
+          kind,
+          count,
+          tier,
+          ...(locked && { locked }),
+          ...(joined?.length && { joined }),
+        });
       }
     }
   crew.goods = goods;
@@ -196,6 +227,35 @@ export function forfeitGun(crew: Roster, id: string) {
   }
 }
 
+/** Only a physical transfer can move an old serial's liability to another stack. A link may
+ * span several merges. On a split, send the joined units first and keep only the actual remainder. */
+function traceSupply(crew: Roster, before: readonly Supply[], id: string) {
+  const old = new Map(before.map((slot) => [slot.id, slot]));
+  const source = old.get(id);
+  if (!source || !isSupplyKind(source.kind)) return;
+  const inherited = (source.joined ?? []).map((link) => ({ ...link }));
+  const goods = crew.goods ?? [];
+  const remainder = goods.find((slot) => slot.id === id);
+  for (const slot of goods) {
+    if (slot.id === id || slot.kind !== source.kind || slot.tier !== source.tier) continue;
+    const added = slot.count - (old.get(slot.id)?.count ?? 0);
+    if (added <= 0) continue;
+    const links = new Map((slot.joined ?? []).map((link) => [link.from, link.count]));
+    for (const link of inherited) {
+      const moved = Math.min(link.count, added);
+      link.count -= moved;
+      if (moved && link.from !== slot.id) links.set(link.from, (links.get(link.from) ?? 0) + moved);
+    }
+    links.set(id, (links.get(id) ?? 0) + added);
+    slot.joined = [...links].map(([from, count]) => ({ from, count }));
+  }
+  if (remainder && source.joined) {
+    const kept = inherited.filter((link) => link.count);
+    if (kept.length) remainder.joined = kept;
+    else delete remainder.joined;
+  }
+}
+
 /** All values and prices come from the desk. A request may only name serials at this Starfarer's station. */
 export function handleCargo(crew: Roster, shown: Storage, id: string, order: CargoOrder) {
   const { action, from } = order;
@@ -215,7 +275,9 @@ export function handleCargo(crew: Roster, shown: Storage, id: string, order: Car
         return 'i' + crew.itemSerial.toString(36);
       });
     if (!moved) throw Error('Make room there first.');
+    const before = crew.goods ?? [];
     saveGrids(crew, moved);
+    if (isSupplyKind(item.kind)) traceSupply(crew, before, item.id);
     return;
   }
   if (action === 'lock') {
@@ -229,13 +291,22 @@ export function handleCargo(crew: Roster, shown: Storage, id: string, order: Car
   else reclaim(crew, item);
 }
 
+/** Puts something aboard, onto the stacks there and what they cannot hold into new ones. */
+export function stow(crew: Roster, parcel: Pick<Stack, 'item' | 'tier' | 'count'>, locked = false) {
+  const grids = storageOf(crew);
+  const serial = stowStock(grids, vessel, parcel, locked, crew.itemSerial ?? 0);
+  if (serial !== (crew.itemSerial ?? 0)) crew.itemSerial = serial;
+  saveGrids(crew, grids);
+}
+
 function reclaim(crew: Roster, item: CargoItem) {
-  for (const [n, count] of salvage(item).entries()) if (count) addCargo(crew, materials[n]!, 0, count);
+  for (const [n, count] of salvage(item).entries()) if (count) stow(crew, { item: materials[n]!, tier: 0, count });
 }
 /** The fittings of a gun broken down go back into storage whole. */
 export function breakGun(crew: Roster, id: string) {
   const item = gunItem(crew.guns.find((gun) => gun.id === id)!);
-  for (const { item: part, tier } of Object.values(item.weapon?.attachments ?? {})) addCargo(crew, part, tier, 1);
+  for (const { item: part, tier } of Object.values(item.weapon?.attachments ?? {}))
+    stow(crew, { item: part, tier, count: 1 });
   reclaim(crew, item);
   removeGun(crew, id);
 }
@@ -270,7 +341,7 @@ export function stowStock(
   serial: number,
 ) {
   const dest = grids[to]!;
-  const limit = to === vessel ? STACK_MOST : (materialLimit({ kind, tier }) ?? STACK_MOST);
+  const limit = stackLimit({ kind, tier }, to);
   let more = count;
   const slots = dest.items.map((item) => {
     if (!more || item.count >= limit || item.kind !== kind || item.tier !== tier || !!item.locked !== locked)

@@ -72,3 +72,13 @@ test('the prompt names what use does here, and how far it has been held', () => 
   assert.deepEqual(holdHint(at(0, take), 'E'), ['E   Hold · Inspect 2 Alloy', { progress: 0.25 }]);
   assert.equal(holdOrders(at(0, take), 'E')[3], 'Found: 2 Alloy', 'and the wrist counts what this soldier packed');
 });
+
+test('mounted instructions never ask someone to work a gate or call the transmat from a seat', () => {
+  const ride = { id: 7, chair: 'wheel', orbit: 0, tilt: [-1, 1], stuck: 0 } as const;
+  const ready = at(0, state({ phase: 'done', exit: { ...exit, phase: 'ready' } }));
+  for (const use of ['Use', 'A', 'E']) {
+    assert.match(holdOrders({ ...at(0, state()), ride }, use)[2], /Get out.*gate/);
+    assert.match(holdOrders({ ...ready, ride }, use)[2], /Get out.*transmat/);
+    assert.ok(holdOrders(ready, use)[2].startsWith(use));
+  }
+});

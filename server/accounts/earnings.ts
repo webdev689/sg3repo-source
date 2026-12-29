@@ -4,7 +4,11 @@
  * the rest as they are next read: neither can lose any of it, or have any of it twice, whichever is written last.
  */
 
-import type { MissionEarnings } from '../../shared/crew/crewOwner.ts';
+import { addCurrency } from '../../shared/loot.ts';
+import { validMissionPay } from '../../shared/missionPay.ts';
+import { projectedWallet } from '../../shared/crew/commanderCrew.ts';
+import { type CommanderFile, crewOwner, type MissionEarnings } from '../../shared/crew/crewOwner.ts';
+import type { Roster } from '../../shared/crew/recruitRoster.ts';
 import { firingBonus, type Sortie, sortieOf } from '../../shared/crew/sortie.ts';
 import { type Db, keepBeside } from './database.ts';
 
@@ -41,11 +45,8 @@ const RECEIPTS_MOST = 128;
  *  rooms' clocks are quite the same, and a page's last word may be late. */
 const AT_ONCE_MOST = 60_000;
 const TRIES = 3;
-/** The most a file's bank holds of anything, as the rules count it. */
-const MOST = 0xffffffff;
 
-const whole = (value: unknown): number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? Math.min(value, MOST) : 0;
+const award = (kind: keyof Gains, value: unknown): number => (validMissionPay(kind, value) ? value : 0);
 
 /** What `body` says, the row as it is kept, or nothing yet. */
 export const earningsOf = (body: string | null | undefined): Earnings =>
@@ -63,7 +64,7 @@ function gained({ flown = [] }: Earnings, said: Readonly<Record<string, unknown>
     ({ began, until }) => times && Math.min(until, times.until) - Math.max(began, times.began) > AT_ONCE_MOST,
   );
   const more = (kind: keyof Gains) =>
-    Math.max(0, whole(said[kind]) - beside.reduce((sum, { [kind]: gave }) => sum + gave, 0));
+    Math.max(0, award(kind, said[kind]) - beside.reduce((sum, { [kind]: gave }) => sum + gave, 0));
   return {
     gains: { credits: more('credits'), alloy: more('alloy'), shards: more('shards') },
     previous: beside.flatMap(({ fire }) => fire ?? []),
@@ -107,13 +108,13 @@ export async function pay(database: Db, account: string, game: string, paid: str
     const row = await database
       .prepare(
         `SELECT saves.body AS file, json_extract(saves.body, '$.alias') AS alias, json_extract(saves.body, '$.intro.seed') AS seed,
-         earnings.body AS body, json_extract(crews.body, '$.settledFlight') AS settled FROM saves
+         earnings.body AS body, crews.body AS crew FROM saves
          LEFT JOIN crews ON crews.account_id = saves.account_id AND crews.game = saves.game
          LEFT JOIN earnings ON earnings.account_id = saves.account_id AND earnings.game = saves.game
          WHERE saves.account_id = ?1 AND saves.game = ?2`,
       )
       .bind(account, game)
-      .first<{ file: string; alias: string | null; seed: unknown; body: string | null; settled: string | null }>();
+      .first<{ file: string; alias: string | null; seed: unknown; body: string | null; crew: string | null }>();
     if (!row || row.alias !== said['alias']) return false;
     // A room from before says no seed, and what is no number is none to a room.
     const seed = typeof row.seed === 'number' ? row.seed : null;
@@ -121,7 +122,8 @@ export async function pay(database: Db, account: string, game: string, paid: str
     const had = earningsOf(row.body);
     const receipts = [...(had.receipts ?? had.sorties.map(({ id, at }) => ({ id, at })))];
     if (sortie.at <= (had.closedThrough ?? -1) || receipts.some(({ id }) => id === sortie.id)) return true;
-    const pending = had.sorties.slice(had.sorties.findIndex(({ id }) => id === row.settled) + 1);
+    const crew = row.crew ? (JSON.parse(row.crew) as Roster) : null;
+    const pending = had.sorties.slice(had.sorties.findIndex(({ id }) => id === crew?.settledFlight) + 1);
     if (pending.length >= PENDING_MOST) throw Error('Crew settlement has not caught up with mission pay.');
     // Different rooms may finish out of order. The receipt clock bounds retries, never the order of debriefs.
     receipts.push({ id: sortie.id, at: sortie.at });
@@ -129,11 +131,13 @@ export async function pay(database: Db, account: string, game: string, paid: str
     const closedThrough = receipts.splice(RECEIPTS_MOST)[0]?.at ?? had.closedThrough;
     const { gains, previous } = gained(had, said, times);
     const { kept, fire } = training(
-      gains.credits < whole(said['credits']) ? unarmed(sortie, gains.credits) : { ...sortie, credits: gains.credits },
+      gains.credits < award('credits', said['credits'])
+        ? unarmed(sortie, gains.credits)
+        : { ...sortie, credits: gains.credits },
       previous,
     );
     const gave = times && (gains.credits || gains.alloy || gains.shards || fire.length);
-    const sum = (kind: keyof Gains) => Math.min(MOST, had[kind] + gains[kind]);
+    const sum = (kind: keyof Gains) => addCurrency(had[kind], gains[kind]);
     const next: Earnings = {
       ...{ credits: sum('credits'), alloy: sum('alloy'), shards: sum('shards') },
       sorties: [...pending, kept],
@@ -143,7 +147,24 @@ export async function pay(database: Db, account: string, game: string, paid: str
         -RECEIPTS_MOST,
       ),
     };
-    if (await keepBeside(database, 'earnings', account, game, JSON.stringify(next), row.body, row.file)) return true;
+    // Both the campaign and the spendable wallet must be able to settle a receipt, including earlier unpaid gains.
+    const profile = JSON.parse(row.file) as Profile;
+    const owner = crewOwner(deposit(profile, next) ?? profile, next);
+    if (owner) projectedWallet(crew, owner);
+    if (
+      await keepBeside(
+        database,
+        'earnings',
+        account,
+        game,
+        JSON.stringify(next),
+        row.body,
+        row.file,
+        undefined,
+        row.crew,
+      )
+    )
+      return true;
   }
   // The room asks again: it is as an outage to it.
   throw new Error('what a mission paid could not be added');
@@ -151,16 +172,36 @@ export async function pay(database: Db, account: string, game: string, paid: str
 
 /** A commander's `file`, its JSON, with what missions have paid since it was written in its bank. */
 export function paidUp(file: string, body: string | null | undefined): string {
-  const { credits, alloy } = earningsOf(body);
-  if (!credits && !alloy) return file;
-  const said = JSON.parse(file) as { haul?: { bank?: Record<'credits' | 'alloy', number>; paid?: number[] } },
-    { haul } = said,
-    [had = 0, held = 0] = haul?.paid ?? [];
-  if (had === credits && held === alloy) return file;
+  const gains = earningsOf(body);
+  if (!gains.credits && !gains.alloy) return file;
+  const next = deposit(JSON.parse(file) as Profile, gains);
+  return next ? JSON.stringify(next) : file;
+}
+
+type Profile = CommanderFile & {
+  readonly cleared?: boolean;
+  readonly haul?: {
+    readonly bank: { readonly alloy?: number };
+    readonly paid?: readonly number[];
+    readonly field?: { readonly credits?: number; readonly alloy?: number };
+    readonly claims?: readonly number[];
+  };
+};
+
+function deposit(said: Profile, { credits, alloy }: Gains) {
+  const { haul } = said;
+  const [had = 0, held = 0] = haul?.paid ?? [];
+  if (had === credits && held === alloy) return;
   const bank = {
     ...haul?.bank,
-    credits: Math.min(MOST, (haul?.bank?.credits ?? 0) + Math.max(0, credits - had)),
-    alloy: Math.min(MOST, (haul?.bank?.alloy ?? 0) + Math.max(0, alloy - held)),
+    credits: addCurrency(haul?.bank?.credits ?? 0, Math.max(0, credits - had)),
+    alloy: addCurrency(haul?.bank?.alloy ?? 0, Math.max(0, alloy - held)),
   };
-  return JSON.stringify({ ...said, haul: { ...haul, bank, paid: [credits, alloy] } });
+  // A saved checkpoint can still have physical drops waiting for extraction. Reserve room without
+  // crediting those drops here. A cleared file or one with no pickup receipts has no pending haul.
+  if (!said.cleared && haul?.claims?.length && haul.claims.at(-1)) {
+    addCurrency(bank.credits, haul.field?.credits ?? 0);
+    addCurrency(bank.alloy, haul.field?.alloy ?? 0);
+  }
+  return { ...said, haul: { ...haul, bank, paid: [credits, alloy] } };
 }

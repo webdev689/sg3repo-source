@@ -35,7 +35,7 @@ test('inputs cross as the run read them: each number to the bit, a zero without 
     {
       sequence: 8,
       fingerprint: 3n,
-      input: { tilt: 5e-324, aim: true, interact: true, look: [-0, -Math.PI], acts: [] },
+      input: { tilt: 5e-324, orbitals: true, aim: true, interact: true, look: [-0, -Math.PI], acts: [] },
     },
     { sequence: 9, fingerprint: 0n, input: { acts: ['begin', { account: 'Kestrel' }] } },
   ];
@@ -55,7 +55,7 @@ test('inputs cross as the run read them: each number to the bit, a zero without 
   assert.ok(Object.is(numbers[0]?.[0], 0) && Object.is(numbers[1]?.[4], 0), 'a zero below zero crosses as zero');
   assert.deepEqual(
     held.map((each) => each?.flags()),
-    [Flags.Sprint | Flags.Fire, Flags.Aim | Flags.Look | Flags.Interact, 0],
+    [Flags.Sprint | Flags.Fire, Flags.Aim | Flags.Look | Flags.Interact | Flags.Orbitals, 0],
   );
   assert.equal(read.actsLength(), 1, 'none for an input without acts');
   assert.deepEqual([read.acts(0)?.sequence(), read.acts(0)?.json()], [9, '["begin",{"account":"Kestrel"}]']);

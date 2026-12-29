@@ -4,6 +4,7 @@ status: live
 code:
   - crates/mission/src/armory.rs
   - crates/mission/src/armory/handling.rs
+  - crates/mission/src/tick.rs
   - crates/mission/src/armory/tests.rs
   - crates/mission/src/outgoing.rs
   - crates/mission/src/blade.rs
@@ -105,6 +106,9 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   rules. The table also gives each gun's screen position, kick, muzzle and magnification. The workbench and the
   table use the same handgun sprite motion from `page/src/live.js` for ready fire. The muzzle follows each exposure.
   A long gun is shifted.
+- **Raising or lowering the sights** takes the same time while firing as it does at rest. Each tick advances
+  the soldier's aim before resolving the next shot. A round keeps the spread it had at ignition. Crossing the
+  sight threshold during recoil uses the same exposure in the other view, without restarting the flash.
 - **First-person reloads** step at the Honorblade's 15 pictures a second ([[Melee Attacks Look Choppier]]), over the
   time the fitted weapon takes in the rules. Each gun's reload is drawn to the sounds it had in the Armory's own kit.
   Its recording now ([[Every Gun and Ordnance Weapon Has Recorded Sounds of Its Own]]) keeps the reload's own length at

@@ -129,6 +129,46 @@ test('a Panther with a rack has four seats and no gun, and says what is left on 
   assert.equal(seatOf(shell, 'g'), 'seatGun', 'the same key gets out');
 });
 
+test('the Codex stays local in each called vehicle, including every Panther seat', () => {
+  for (const which of [...FOUR, 'mastiff', 'pantherSupply'] as const) {
+    const { state, tick, car } = beside(which);
+    const seats = which.startsWith('panther') ? (['seatGun', 'seatLeft', 'seatRight'] as const) : [];
+    for (const command of [...seats, null]) {
+      if (command) tick({}, 2, { acts: [command] });
+      else for (let i = 0; i < 60 && !state().ride; i++) tick({ interact: true });
+      const run = tick();
+      assert.ok(run.ride, which);
+      const { shell } = shellAt('operation', run, false);
+      const { wrist } = shell;
+      hear(shell, [key('w'), key('m')], VIEW);
+      wrist.advance(0.1, run, true, false);
+      assert.ok(wrist.progress > 0 && wrist.progress < 1);
+      wrist.advance(0.1, run, true, false);
+      assert.equal(wrist.progress, 1);
+      hear(shell, [key('e'), key('j'), key('g'), key('q'), key('r'), key('t')], VIEW);
+      assert.ok(wrist.zoom && !shell.quick.active && !shell.orders.active);
+      const input = { ...controls(shell, null), ...shell.take() };
+      assert.deepEqual(input, { x: 0, z: 0, turn: 0, tilt: 0, sprint: false, aim: false, fire: false });
+      const current = tick(input, 5);
+      assert.ok(current.t > run.t && current.ride?.id === run.ride.id);
+      assert.equal(car()?.turret.fired, null);
+      if (command) {
+        const out = tick({}, 2, { acts: [command] });
+        assert.equal(out.ride, undefined);
+        wrist.advance(0.01, out, true, false);
+        assert.ok(!wrist.active && !wrist.zoom);
+      } else {
+        hear(shell, [key('escape')], VIEW);
+        wrist.advance(0.1, current, true, false);
+        wrist.advance(0.1, current, true, false);
+        assert.ok(!wrist.active && !shell.paused);
+        hear(shell, [key('w')], VIEW);
+        assert.equal(controls(shell, null).z, 1);
+      }
+    }
+  }
+});
+
 test('a car has its pedals on the triggers and a tank its gun', () => {
   const [car, tank] = (['panther', 'meerkatAuto'] as const).map((which) => {
     const { shell } = driving(which);
