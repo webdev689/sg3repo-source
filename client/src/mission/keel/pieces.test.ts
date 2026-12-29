@@ -9,6 +9,7 @@ import { deckPieces, hangarPieces } from './hangarPieces.ts';
 import { hullPieces } from './hullPieces.ts';
 import { type Bake, HANGAR, Kit, SPACE } from './kit.ts';
 import { Inspection } from './inspection.ts';
+import { pressureDoors } from './pressureDoors.ts';
 import { watchPieces } from './watchPieces.ts';
 
 const SIZE = [1000, 500] as const;
@@ -38,7 +39,8 @@ test('each level of each module has a piece of its own, unlike any other', () =>
     modules.flatMap(({ id }) => LEVELS.map((_, index) => id + ' ' + (index + 1))),
   );
   assert.deepEqual(watchPieces.map(({ slot, tier }) => slot + ' ' + tier).sort(), [...kinds].sort());
-  for (const part of watchPieces) assert.ok(deckPieces.includes(part));
+  for (const part of [...watchPieces, ...pressureDoors, ...hangarPieces])
+    assert.equal(deckPieces.filter((p) => p === part).length, 1, part.name);
   assert.deepEqual(
     hangarPieces.map(({ slot, tier }) => `${slot} ${tier}`),
     ['bays 2', 'bays 3'],

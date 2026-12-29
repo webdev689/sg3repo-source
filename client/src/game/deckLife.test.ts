@@ -18,7 +18,7 @@ const listener = { x: 0, z: 11, yaw: 0 };
 
 test('a delayed crew reply cannot switch a slot, a commander or a crew book', () => {
   const requests: ToPage[] = [];
-  const page = new PageLink((said) => requests.push(said), undefined);
+  const page = new PageLink((message) => requests.push(message), undefined);
   page.deckRoster('Iron', 1, true);
   page.deckRoster('Iron', 1, true);
   page.heard({ kind: 'crewWatch', request: 1, members });

@@ -21,7 +21,7 @@ import { crossing } from './crossing.ts';
 import { BRIDGE_GUTTER, bridgeSteel, coated, cut, DECK_GUTTER, guttered, steels } from './interior.ts';
 import { deckLight, polishedDeck } from './deckLight.ts';
 import { built, deckFittings, emptied, fitOut } from './fittings.ts';
-import { pressureDoors, type Gaps } from './pressureDoors.ts';
+import type { Gaps } from './pressureDoors.ts';
 import { deckPieces } from './hangarPieces.ts';
 import { hullPieces } from './hullPieces.ts';
 import { HANGAR, SPACE } from './kit.ts';
@@ -237,9 +237,7 @@ export const Keel = {
     const map = deck.atlas.tiles['screenMap'];
     if (!map) throw new Error('The vessel has no galaxy table pane');
     ({ draw, neighbours: sky } = await gpuRenderer(device, format, map, stamps));
-    inside = paintScene(
-      emptied(built(fitOut(joinedDeck(deck), deckFittings), [...deckPieces, ...pressureDoors], HANGAR)),
-    );
+    inside = paintScene(emptied(built(fitOut(joinedDeck(deck), deckFittings), deckPieces, HANGAR)));
     exterior = paintScene(built(hull, hullPieces, SPACE));
   },
 
