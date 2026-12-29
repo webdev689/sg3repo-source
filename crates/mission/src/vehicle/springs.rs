@@ -1,9 +1,9 @@
 //! What a vehicle driven freely stands on: a sprung wheel at each of its stations, four under the Panther and ten under
 //! the Meerkat's belts, each feeling the ground beneath its own tread. Their push holds the hull up, tilts it and tells
-//! the drive how much weight each carries. Springs, dampers and stops are the trials' own.
+//! the drive how much weight each carries. Each frame has its own spring and damper rates and keeps its trial's stops.
 
 use super::crash::Ground;
-use super::drive::Grade;
+use super::drive::{Grade, TRACK};
 use super::{Frame, MEERKAT_SCALE, Vehicle};
 use crate::json::Writer;
 use crate::maths::{clamp, hypot, max, min, mix};
@@ -21,6 +21,9 @@ struct Set {
     /// How much of a wheel's travel takes up its load, and how much one wheel helps to brace the hull.
     engages: f64,
     braces: f64,
+    /// Spring rate and damping on compression and rebound. A loaded axle settles once before levelling.
+    spring: f64,
+    damping: [f64; 2],
     /// How a push on a wheel turns the hull: nose up by how far ahead it stands, and over by how far across.
     arms: fn([f64; 2]) -> [f64; 2],
     /// How hard speeding up and turning rock it: for each, the share it feels, its bounds and its arm.
@@ -47,19 +50,21 @@ const LARGE: f64 = MEERKAT_SCALE;
 const fn set(frame: Frame) -> Set {
     match frame {
         Frame::Panther => Set {
-            across: 1.12,
+            across: TRACK,
             rows: &[1.7, -1.7],
             droop: 0.25,
             stops: [0.108, 0.14],
             engages: 0.15,
             braces: 0.5,
+            spring: 116.,
+            damping: [9.6, 15.4],
             arms: |[across, ahead]| {
                 [
                     if ahead > 0. { 0.95 / 1.7 } else { -0.95 / 1.7 },
-                    if across > 0. { 1.15 / 1.12 } else { -1.15 / 1.12 },
+                    if across > 0. { 1.15 / TRACK } else { -1.15 / TRACK },
                 ]
             },
-            rocks: [[0.96, -13.4, 11.6, 0.95 / 1.7], [0.75, -11., 11., 1.15 / 1.12]],
+            rocks: [[1.16, -14.5, 11.6, 0.95 / 1.7], [0.91, -12., 12., 1.15 / TRACK]],
             rates: [1.85, 2.2],
             tilts: [0.72, 0.49],
             passes: 6,
@@ -79,6 +84,8 @@ const fn set(frame: Frame) -> Set {
             stops: [0.56; 2],
             engages: 0.35,
             braces: 0.5,
+            spring: 132.,
+            damping: [11.8, 15.2],
             arms: |[across, ahead]| [ahead * 1.85, across * 1.22],
             rocks: [[0.55, -7., 7., -0.66], [0.48, -6., 6., -0.7]],
             rates: [1.25; 2],
@@ -99,8 +106,11 @@ const fn set(frame: Frame) -> Set {
             stops: [0.13; 2],
             engages: 0.1,
             braces: 0.2,
+            spring: 122.,
+            damping: [11.4, 18.8],
             arms: |[across, ahead]| [ahead / (1.05 * LARGE * LARGE), across / (0.78 * LARGE * LARGE)],
-            rocks: [[1., -14., 12., 0.62 / 1.05], [1., -14., 14., 0.62 / 0.78]],
+            // Low mass centre and long belts resist a braking nose stand. Impacts still act on the hull directly.
+            rocks: [[0.85, -6., 6., 0.62 / 1.05], [0.84, -9., 9., 0.62 / 0.78]],
             rates: [2.6; 2],
             tilts: [0.72, 0.52],
             passes: 14,
@@ -197,7 +207,11 @@ impl Springs {
 
     pub(super) fn write(&self, frame: Frame, out: &mut Writer<'_>) {
         out.number("contact", self.contact);
-        out.list("springs", &self.travel[..set(frame).count()]);
+        let count = set(frame).count();
+        if frame != Frame::Mastiff {
+            out.whole("down", self.down & ((1 << count) - 1));
+        }
+        out.list("springs", &self.travel[..count]);
         out.list("grade", &[self.grade.along, self.grade.across]);
     }
 }
@@ -238,13 +252,7 @@ impl Vehicle {
             let over = if was.felt.is_some() { hangs * flat * level + set.climbs[1] } else { set.climbs[0] };
             let top = self.y + ahead * dip + across * tip * level + over;
             // The front wheels turn, the inner one more.
-            let turned = if self.frame == Frame::Panther && wheel < 2 {
-                let most = libm::tan(0.32) / (1. + set.across * libm::tan(0.32) / 3.4);
-                let lock = clamp(libm::tan(self.lock()), -most, most);
-                libm::atan2(lock, 1. - across * lock / 3.4)
-            } else {
-                0.
-            };
+            let turned = if self.frame == Frame::Panther && wheel < 2 { self.front_lock(across) } else { 0. };
             let (turn, straight) = (libm::sin(turned), libm::cos(turned));
             let probe = |[length, width, sag]: [f64; 3]| {
                 let (aside, before) = (length * turn + width * straight, length * straight - width * turn);
@@ -292,11 +300,11 @@ impl Vehicle {
                 _ => 0.,
             };
             let closing = rose - vy - at[1] * dips - at[0] * tips;
-            let damps = clamp(closing * if closing > 0. { 11.8 } else { 15.2 }, -35., 57.);
+            let damps = clamp(closing * set.damping[usize::from(closing <= 0.)], -35., 57.);
             let travel = clamp(pressed, -0.1, set.stop(wheel));
             let bump = 210. * max(0., travel - 0.074);
             let takes = clamp((pressed + set.droop) / set.engages, 0., 1.);
-            let force = max(0., WEIGHT + 132. * travel + damps + bump) * takes;
+            let force = max(0., WEIGHT + set.spring * travel + damps + bump) * takes;
             let [nose, side] = (set.arms)(at);
             heave += force;
             turns[0] += nose * force;

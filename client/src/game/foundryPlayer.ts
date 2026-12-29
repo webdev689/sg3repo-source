@@ -56,14 +56,14 @@ export class FoundryPlayer {
       film.sound && !film.paused && this.ready
         ? {
             after: this.elapsed,
-            emit: (voice: string, ignition: number) => {
+            emit: (voice: string, cue: number) => {
               // The regular beforeDraw flush already ran. Send the report with
               // this rendered frame, timestamped on the shared time origin.
               this.sound.score({
                 kind: 'foundryShot',
                 id: film.id,
                 voice,
-                at: performance.timeOrigin + this.start + ignition * 1000,
+                at: performance.timeOrigin + this.start + cue * 1000,
               });
               this.sound.flush();
             },

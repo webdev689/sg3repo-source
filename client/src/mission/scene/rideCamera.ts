@@ -1,7 +1,7 @@
 // The view from a vehicle: the camera the rules place behind its turret, how the ground and what hits the hull shake
 // it, and, in one that was called down, its driver's (`driveCamera.ts`).
 import { MASTIFF_RECHARGE, type RideState, type VehicleState } from '../../rules/vehicles.ts';
-import { called, gunned, mastiffBlow, mastiffPace, mastiffStep, type Mount } from '../mount.ts';
+import { called, gunned, mastiffBlow, mastiffPace, mastiffStep, type Mount, withGear } from '../mount.ts';
 import type { Camera } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import type { Floor } from '../vehicles/vehicle.ts';
@@ -66,18 +66,46 @@ function mastiffRide(
   if (y >= floor(x, z) + 0.55) Object.assign(view, { x, y, z });
 }
 
+/** Feel the sprung mass rather than the slope. Roll around the sight ray and change the lens
+ * slightly under compression. Do not move the muzzle, turn the eye or change the player's aim. */
+function chassis(car: VehicleState, strength: number) {
+  const { roam } = car;
+  if (!roam || !strength || roam.tipped || roam.tumbles || !roam.contact || car.wrecked !== null)
+    return { roll: 0, focus: 0 };
+  const tank = car.frame === 'meerkat';
+  const roll = car.roll - roam.grade[1];
+  const pitch = car.pitch - roam.grade[0];
+  const travel = roam.springs.reduce((sum, v) => sum + v, 0) / max(1, roam.springs.length);
+  const gain = strength * roam.contact;
+  return {
+    roll: gain * clamp(roll * (tank ? 0.59 : 0.37), -0.036, 0.036),
+    focus: gain * clamp(pitch * (tank ? 0.64 : 0.43) - 0.14 * travel, -0.042, 0.042),
+  };
+}
+
 /** The camera: the eye and the look are the rules', so the crosshair and the gun agree. */
 export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: Floor): Camera {
   const { p, t, shake, recoil } = run;
-  const strength = steady ? 0 : SOFT * (prefs.shake ?? 1);
-  const car = run.vehicles!.find((each) => each.id === mount.id)!;
+  const motion = steady ? 0 : (prefs.shake ?? 1);
+  const strength = SOFT * motion;
+  const car = withGear(
+    run.vehicles!.find((each) => each.id === mount.id)!,
+    run.conquest,
+  );
   const jolt = strength * shake * (sin(t * 83) * 0.03 + sin(t * 121) * 0.02);
   if (called(mount)) {
     const rolling = car.roam?.tumbles;
     if (!gunned(mount) || rolling) {
       const orbit = 'orbit' in mount ? mount.orbit : 0;
-      const view = driving.view(run, car, { orbit }, field, edge.w / edge.h > 1.25, rearView && !rolling);
-      return { ...view, roll: steady ? 0 : view.roll!, yaw: view.yaw + jolt, pitch: view.pitch + jolt * 0.7 };
+      const view = driving.view(run, car, { orbit }, field, edge.w / edge.h > 1.25, rearView && !rolling, motion);
+      const body = chassis(car, strength);
+      return {
+        ...view,
+        roll: steady ? 0 : (view.roll ?? 0) + body.roll,
+        fov: view.fov! + body.focus,
+        yaw: view.yaw + jolt,
+        pitch: view.pitch + jolt * 0.7,
+      };
     }
     const [, , , tip, down = 0] = mount.boom,
       [hip, over, sights] = LENS[car.frame];
@@ -89,18 +117,25 @@ export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: F
       fov: lens(mix(mix(hip, over, min(1, tip - UNDER)), sights, mount.close)),
     };
     if (car.frame === 'mastiff') mastiffRide(view, car, mount, p, strength, floor);
+    else {
+      const body = chassis(car, strength * (1 - mount.close) ** 2);
+      view.roll = body.roll;
+      view.fov += body.focus;
+    }
     return view;
   }
   if (!gunned(mount)) throw new Error('A seat without a gun is only in a called vehicle');
   const eye = hung(car, mount, p.yaw, p.pitch, floor);
   const pace = clamp(abs(car.speed) / 20);
   // The ground under the wheels, and what hits the hull.
-  const rumble = strength * pace * (1 - 0.6 * mount.close) * 0.0017;
+  const body = chassis(car, strength * (1 - mount.close) ** 2);
+  const rumble = car.roam ? 0 : strength * pace * (1 - 0.6 * mount.close) * 0.0017;
   return {
     ...eye,
+    roll: body.roll,
     y: eye.y + rumble * 6 * sin(t * 37),
     yaw: p.yaw + jolt + rumble * sin(t * 53),
     pitch: p.pitch + jolt * 0.7 + rumble * sin(t * 71) + strength * recoil * 0.0035,
-    fov: mix(1.14 + (steady ? 0 : 0.03 * pace), 0.72, ease(mount.close)),
+    fov: mix(1.14 + (steady ? 0 : 0.03 * pace), 0.72, ease(mount.close)) + body.focus,
   };
 }

@@ -4,6 +4,7 @@ import type { HeldSound, StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
 import { MASTIFF_PLANTED, type VehicleState } from '../rules/vehicles.ts';
 import { beltLow, gunned, mastiffPace, mastiffStep, withGear } from '../mission/mount.ts';
+import { meerkatBelt, SHOE_PITCH } from '../mission/field/meerkatMotion.ts';
 import { LANDS, LEAVES } from '../mission/vehicles/dropFrame.ts';
 
 export type MotorRun = Pick<MissionState, 't' | 'vehicles' | 'falls' | 'ride' | 'conquest'>;
@@ -11,11 +12,38 @@ type Place = (x: number, z: number) => Pick<StrikeSound, 'far' | 'pan'>;
 
 /** Seconds after the cannon fires that its breech runs back, and that it closes on the next shell. */
 const [BACK, CLOSES] = [0.42, 1.72];
-/** A belt's pace when its loop runs at 1.85 times its own speed, metres a second; and a turret's fastest, radians. */
+/** The tank's top speed, metres a second, and the turret's fastest swing, radians a second. */
 const [BELT, SWING] = [11.2, 2.3];
 /** A motor worked this hard, and then let go to this, sighs. */
 const [WORKED, EASED] = [0.69, 0.22];
+/** Seconds a wheel strike rings. The springs can reach the stops several ticks after touchdown. */
+const SHOCK = 0.16;
 const unit = (value: number) => Math.max(0, Math.min(1, value));
+
+/** Load can peak before the motor revs. The tank still works in a neutral turn, with no forward throttle. */
+export function motorLoad(car: VehicleState): number {
+  const gas = Math.abs(car.throttle);
+  const { roam } = car;
+  if (!roam) return gas;
+  const pull = unit((((roam.felt?.[0] ?? 0) + 9.81 * roam.grade[0]) * Math.sign(car.throttle)) / 8);
+  const turn = car.frame === 'meerkat' ? unit(Math.abs(car.yawRate) / 1.28) : 0;
+  return unit((0.33 + 0.67 * roam.contact) * (gas * (0.77 + 0.23 * pull) + 0.82 * turn));
+}
+
+/** Fast compression through the bump rubber (springs.rs). All wheels that bottom together make a single knock.
+ * A landing has its own event and cannot also be an ordinary road shock. */
+function compression(car: VehicleState, was: VehicleState, dt: number): number {
+  const { roam } = car;
+  const last = was.roam;
+  if (!roam?.contact || !last?.contact || dt <= 0 || dt > 0.15 || roam.tumbles || roam.tipped) return 0;
+  let speed = 0;
+  for (const [wheel, lift] of roam.springs.entries()) {
+    if (roam.down !== undefined && !(roam.down & (1 << wheel))) continue;
+    const before = last.springs[wheel] ?? lift;
+    if (before < 0.074 && lift >= 0.074) speed = Math.max(speed, (lift - before) / dt);
+  }
+  return unit((speed - 0.55) / 2.6);
+}
 
 /** The suspension draws in, the boosters fire, then the knees lock and vent after the ground takes the weight. */
 function mastiffHeard(car: VehicleState, was: VehicleState, place: ReturnType<Place>): StrikeSound[] {
@@ -53,7 +81,15 @@ function mastiffHeard(car: VehicleState, was: VehicleState, place: ReturnType<Pl
 }
 
 /** The gears, breech and motor of one that has moved on from `was`, and whether it is among those `worked` hard. */
-function works(car: VehicleState, was: VehicleState, place: ReturnType<Place>, worked: Set<number>): StrikeSound[] {
+function works(
+  car: VehicleState,
+  was: VehicleState,
+  place: ReturnType<Place>,
+  worked: Set<number>,
+  dt: number,
+  settling: Map<number, number>,
+  now: number,
+): StrikeSound[] {
   if (car.frame === 'mastiff') return mastiffHeard(car, was, place);
   const said: StrikeSound[] = [];
   const { fired } = car.turret;
@@ -62,12 +98,34 @@ function works(car: VehicleState, was: VehicleState, place: ReturnType<Place>, w
       { voice: 'called.breech', ...place, after: BACK, gap: 0 },
       { voice: 'called.shut', ...place, after: CLOSES, gap: 0 },
     );
-  const load = Math.abs(car.throttle);
+  if (!car.running) {
+    worked.delete(car.id);
+    return said;
+  }
+  const load = motorLoad(car);
+  const tank = car.frame === 'meerkat';
+  if (place.far < 32 && was.running && was.frame === car.frame) {
+    const hard = settling.has(car.id) ? 0 : compression(car, was, dt);
+    if (hard > 0) {
+      // A spring hitting its stop is a small ground impact, even when cannon recoil drove it there.
+      // Only this hull takes time to settle. The next one can hit its stops on the same tick.
+      settling.set(car.id, now + SHOCK);
+      said.push({ voice: 'called.land', ...place, rate: tank ? 0.58 : 0.77, gain: 0.15 + 0.3 * hard, gap: 0 });
+    }
+    if (!tank && car.roam?.contact && car.braking > 0.55 && was.braking <= 0.55 && Math.abs(car.speed) > 6)
+      said.push({ voice: 'drive.brake', ...place, rate: 0.9, gain: 0.51 * unit(Math.abs(car.speed) / 18), gap: 0.82 });
+  }
   if (car.gear > 0 && was.gear > 0 && car.gear !== was.gear && Math.abs(car.speed) > 1.5)
     said.push({ voice: 'called.shift', ...place, gain: 0.5 + 0.5 * load, gap: 0.18 });
-  if (load > WORKED && car.rpm > 0.55) worked.add(car.id);
-  else if (load < EASED && worked.delete(car.id) && car.rpm > 0.43 && Math.abs(car.speed) > 4)
-    said.push({ voice: 'called.lift', ...place, gain: car.rpm, gap: 0.71 });
+  if (load > WORKED && (car.rpm > 0.55 || tank)) worked.add(car.id);
+  else if (load < EASED && worked.delete(car.id) && (tank || (car.rpm > 0.43 && Math.abs(car.speed) > 4)))
+    said.push({
+      voice: 'called.lift',
+      ...place,
+      gain: tank ? 0.57 + 0.39 * car.rpm : car.rpm,
+      rate: tank ? 0.78 : 1,
+      gap: 0.71,
+    });
   return said;
 }
 
@@ -78,12 +136,23 @@ export function motorsHeard(
   events: readonly MissionEvent[],
   from: Place,
   worked: Set<number>,
+  settling = new Map<number, number>(),
 ): StrikeSound[] {
   const said: StrikeSound[] = [];
+  for (const id of worked) if (!run.vehicles?.some((car) => car.id === id)) worked.delete(id);
+  for (const [id, until] of settling)
+    if (run.t >= until || !run.vehicles?.some((car) => car.id === id)) settling.delete(id);
+  // Resolve landings before road shocks and collision tails, independent of the order of a tick's events.
+  for (const event of events)
+    if (event.kind === 'ordnance' && event.what === 'landed' && event.vehicle !== undefined)
+      settling.set(event.vehicle, run.t + SHOCK);
   for (const hull of run.vehicles ?? []) {
     const car = withGear(hull, run.conquest);
     const was = car.roam && last.vehicles?.find(({ id }) => id === car.id);
-    if (was && car.wrecked === null) said.push(...works(car, was, from(car.x, car.z), worked));
+    if (was && car.wrecked === null) {
+      const previous = car.frame === 'mastiff' ? was : withGear(was, last.conquest);
+      said.push(...works(car, previous, from(car.x, car.z), worked, run.t - last.t, settling, run.t));
+    } else worked.delete(car.id);
   }
   // The belt indicator is local to the pilot. Mounting another chassis must not replay a warning.
   const { ride } = run;
@@ -116,20 +185,37 @@ export function motorsHeard(
     if (event.kind !== 'ordnance') continue;
     const { what, x, z, size } = event;
     const [place, hard] = [from(x, z), unit(size / 14) ** 0.76];
-    if (what === 'ram') said.push({ voice: 'called.ram', ...place, gain: 0.3 + 0.7 * hard, gap: 0.083 });
-    else if (what === 'bump') said.push({ voice: 'called.knock', ...place, gain: 0.25 + 0.75 * hard, gap: 0.145 });
-    else if (what === 'landed') {
+    if (what === 'ram' || what === 'bump') {
+      // The initial metal strike stays immediate. The chassis takes the load a few milliseconds later.
+      const broke = what === 'ram';
+      const heavy =
+        hard > 0.34 &&
+        place.far < 36 &&
+        event.vehicle !== undefined &&
+        run.vehicles?.find((car) => car.id === event.vehicle && car.frame !== 'mastiff');
+      said.push({
+        voice: broke ? 'called.ram' : 'called.knock',
+        ...place,
+        gain: broke ? 0.3 + 0.7 * hard : 0.25 + 0.75 * hard,
+        gap: broke ? 0.083 : 0.145,
+        ...(heavy && { rate: 1 - 0.24 * hard }),
+      });
+      if (heavy && !settling.has(heavy.id))
+        said.push({ voice: 'called.land', ...place, gain: 0.61 * hard, rate: 0.78, after: 0.029, gap: 0.14 });
+    } else if (what === 'landed') {
       // One contact, one thump. A drop frame and ordinary vehicles still use the generic impact.
       const boosted = run.vehicles?.some(
         (car) =>
+          car.id === event.vehicle &&
           car.frame === 'mastiff' &&
           car.roam?.jet &&
           car.roam.impact &&
           car.running &&
-          car.wrecked === null &&
-          Math.hypot(car.x - x, car.z - z) < 1.6,
+          car.wrecked === null,
       );
-      if (!boosted) said.push({ voice: 'called.land', ...place, gain: 0.3 + 0.7 * hard, gap: 0.115 });
+      // A collision tail borrows this recording. Its mixer cooldown belongs to every hull sharing the
+      // sound, so only the rules' own landing event decides when a real touchdown is heard.
+      if (!boosted) said.push({ voice: 'called.land', ...place, gain: 0.3 + 0.7 * hard, gap: 0 });
     } else if (what === 'crush') said.push({ voice: 'strike.thud', ...place, rate: 0.72, gap: 0.09 });
   }
   return said;
@@ -150,17 +236,37 @@ export function gearBeds(car: VehicleState, was: VehicleState | undefined, dt: n
       pan,
     });
   }
-  const share = 0.35 + 0.65 * roam.contact;
-  if (car.frame === 'meerkat' && was && dt > 0)
+  if (car.frame === 'meerkat' && was && dt > 0 && dt <= 0.5 && roam.contact && !roam.tumbles && !roam.tipped) {
+    // Tie each run independently to the shoes seen touching down, including reverse and counter-rotation.
+    // The sheet carries twelve beats a second. At speed, hear groups of two shoes rather than a high buzz.
     for (const side of ['left', 'right'] as const) {
-      const pace = unit(Math.abs(car[side] - was[side]) / dt / BELT);
-      if (pace < 0.005) continue;
+      const speed = Math.abs(car[side] - was[side]) / dt;
+      if (speed < 0.05) continue;
+      const sign = side === 'left' ? -1 : 1;
+      const { load, scrub } = meerkatBelt(car, sign);
+      if (!load) continue;
+      const pace = unit(speed / BELT);
       beds.push({
-        ...{ id: `belt${side}${car.id}`, voice: 'called.belt', rate: 0.1 + 1.75 * pace },
-        gain: near * (0.35 + 0.65 * pace) * (0.72 + 0.28 * Math.min(1, roam.rough)) * share,
-        pan: unit(Math.abs(pan) + 0.2) * (side === 'left' ? -0.3 : 0.3) + pan * 0.7,
+        id: `belt${side}${car.id}`,
+        voice: 'called.belt',
+        rate: Math.max(0.19, Math.min(1.91, speed / (24 * SHOE_PITCH))),
+        gain: near * (0.37 + 0.58 * pace + 0.28 * scrub) * (0.55 + 0.61 * load) * (0.87 + 0.13 * unit(roam.rough)),
+        cut: 1080 + 1700 * scrub + 760 * pace,
+        pan: 0.78 * pan + sign * near * 0.22,
       });
     }
+    // Hydraulic pressure in the differential drive builds through a pivot and falls with the actual hull rate.
+    const turn = unit(Math.abs(car.yawRate) / 1.4);
+    if (turn > 0.04 && near > 0.2)
+      beds.push({
+        id: 'pump' + car.id,
+        voice: 'called.servo',
+        gain: near * (0.23 + 0.7 * turn) * roam.contact,
+        rate: 0.21 + 0.16 * turn,
+        cut: 880,
+        pan,
+      });
+  }
   if (
     car.frame === 'mastiff' &&
     was &&
@@ -188,10 +294,16 @@ export function gearBeds(car: VehicleState, was: VehicleState | undefined, dt: n
       ...{ gain: near * (0.34 + 0.66 * swing), pan },
     });
   const bent = Math.max(...roam.sides) * Math.sqrt(unit(Math.hypot(car.speed, car.slip) / 24)) * roam.contact;
-  if (bent > 0.03)
+  const moving = unit((Math.abs(car.speed) + Math.abs(car.yawRate) * 2) / (car.frame === 'meerkat' ? BELT : 24));
+  const strain =
+    car.frame === 'mastiff' || near < 0.2
+      ? 0
+      : Math.sqrt(moving) * roam.contact * (0.14 + 0.33 * unit(roam.rough) + 0.19 * car.skid);
+  const rattle = Math.max(strain, bent * (0.55 + Math.min(1, roam.rough)));
+  if (bent > 0.03 || strain > 0.03)
     beds.push({
       ...{ id: 'rattle' + car.id, voice: 'called.rattle', rate: 0.78 + 0.31 * unit(Math.abs(car.speed) / 24) },
-      ...{ gain: near * bent * (0.55 + Math.min(1, roam.rough)), pan },
+      ...{ gain: near * rattle, pan },
     });
   return beds;
 }

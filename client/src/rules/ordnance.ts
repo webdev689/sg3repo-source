@@ -109,6 +109,8 @@ export interface OrdealState {
 
 /** Something a strike did, at a place, facing a way, on something, how much of it, and when. */
 export interface OrdnanceEvent {
+  /** Vehicle that ran into a solid or touched down after a jump. */
+  readonly vehicle?: number;
   readonly kind: 'ordnance';
   readonly what: string;
   readonly x: number;

@@ -113,7 +113,7 @@ The wrist can track a second point when the crew splits up. One soldier can fini
 | --- | --- | --- |
 | 109 | Dead Freight | Start the winch, release the load and stay close as it crosses the rails. Secure it at freight. |
 | 110 | The Hollow | Sound the cavern, cut through the roots and bring back a core. Watch the intake as the ceiling gives way. |
-| 111 | Silent Orbit | Send power to the armory or the pad. Close the hull and restore air. A broken pressure pane draws air for 20 seconds. Close the valves to stop it sooner. |
+| 111 | Silent Orbit | Send power to the armory or the pad. Close the hull and restore air. A broken pressure pane draws air, and you, toward it for 20 seconds. Close the valves to stop it sooner. |
 | 112 | Blackwater | Drain through one of two outlets. Reach the other side, reverse the pumps and close the sump. |
 | 115 | Buried Signal | Tune three aerials in any order. The last bearing leads to the source. |
 | 117 | Last Contact | Read the patrol log, recover a tag and match the names. A soldier at the register can still get out. |
@@ -278,8 +278,10 @@ An open recorder room with no other fight uses these escort counts in addition t
 | Grim | 5 | 6 | 7 | 8 |
 
 Wrecks favour Husks, mine relays draw Skitterlings and the derelict can cover the roll with a Flicker.
-Delayed enemies reserve their places. The full squad shares an indoor ceiling, including when two pairs
-split up. The extraction pulses come closer together as the transmat prepares to leave.
+Delayed enemies reserve their places. The full squad shares an indoor ceiling, including when two pairs split up.
+Until the transmat is called, every pack but a lone guardian leaves the places of the difficulty's closing group
+free, so a pack left behind never keeps the enemy from the pad. The extraction pulses come closer together as the
+transmat prepares to leave.
 
 ### What the squad reads and hears
 
@@ -368,7 +370,8 @@ Only the soldier who made the climb sees the paper. It adds no item to the haul.
 - Check the local clues in six detours. Visit the Sterilizer on seed 4, Blasting shelter on 5, Fan house on
   8, Air plant on 9, Customs on 15 and Scrub room on 46. Pause near the evidence once the radio goes quiet.
   Start aiming or trigger a breach. The observation should clear without delaying the next order.
-- The prompt before the call counts bodies in the eight-metre ring. During the call, a marked breach takes
+- The prompt before the call counts bodies in the eight-metre ring. A soldier two metres or more above the pad is
+  outside it, on the screen as at the boarding (`Player::in_ring`). During the call, a marked breach takes
   priority over that count. A soldier at the latch can still open it. Watch the countdown while the team moves.
 - Call the transmat at entry. There is no orbital fire through the roof. The usual extraction, casualties,
   shared revives, salvage and war rules apply.

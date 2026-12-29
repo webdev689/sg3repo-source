@@ -85,7 +85,7 @@ impl Run {
             if intro.commander || intro.vessel.is_empty() {
                 return;
             }
-            (self.profile.origin, self.profile.path) = (origin, path);
+            // The pledge echoes the history for compatibility. Keep the values already confirmed at History.
             self.profile.pledge = Some(key);
             intro.commander = true;
             self.enter(Step::Meeting);

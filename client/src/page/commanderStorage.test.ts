@@ -42,15 +42,17 @@ test('the first slot keeps what a commander from before the slots had here', () 
 });
 
 test("a deleted commander's banner and crew go, and no one else's", () => {
-  const { kept, storage } = browser();
+  const { storage } = browser();
   const second = commanderStorage(storage, 1);
   const { primary, legacy } = crewKeys('Mariner');
   for (const store of [storage, second])
     for (const key of ['stargrim.banner.v2.Mariner', primary, primary + '.backup', legacy]) store().setItem(key, '1');
   second().setItem('stargrim.banner.v2.Warden', '1');
-  const before = kept.size;
   forgetCommander(second, 'Mariner');
-  assert.equal(kept.size, before - 4);
+  for (const key of ['stargrim.banner.v2.Mariner', primary, primary + '.backup', legacy])
+    assert.equal(second().getItem(key), null);
+  assert.equal(personalBanner('Mariner', [1], second).selected, 0);
+  assert.equal(personalBanner('Mariner', [1], second, undefined, true).selected, 1);
   assert.equal(second().getItem('stargrim.banner.v2.Warden'), '1');
   assert.equal(storage().getItem(primary), '1');
   assert.doesNotThrow(() =>
@@ -101,4 +103,40 @@ test('the four slots share a callsign but enlist their actual survivor and issue
     slots.map((slot) => checkCrew(slot, name).faction),
     ['Crimson', null, 'Saturnian', 'Dorset'],
   );
+});
+
+test('starting or removing an online commander leaves the same local callsign and slot intact', () => {
+  const { storage } = browser();
+  for (const slot of [0, 1, 2, 3]) {
+    const own = commanderStorage(storage, slot);
+    const alias = 'Mariner';
+    const owner = { alias, faction: 'Crimson', earned: 340, survivor: { seed: 3, points: 10, kills: 4 } } as const;
+    assert.deepEqual(syncCrew(own, owner), { faction: owner.faction });
+    const before = recruitFile(own, alias).crew!;
+    const { primary, legacy } = crewKeys(alias);
+    own().setItem(primary + '.backup', 'backup');
+    own().setItem(legacy, 'legacy');
+    forgetCommander(own, alias, true);
+    assert.equal(own().getItem(primary + '.backup'), 'backup');
+    assert.equal(own().getItem(legacy), 'legacy');
+    assert.deepEqual(recruitFile(own, alias).crew, before);
+  }
+});
+
+test('online and solo banner selections are independent, even with the same grants', () => {
+  const { storage, kept } = browser();
+  const banner = (online: boolean) => personalBanner('Kestrel', [1, 2, 3], storage, undefined, online);
+  kept.set('stargrim.banner.v2.Kestrel', '3');
+  assert.equal(banner(true).selected, 3);
+  banner(false).equip?.(1);
+  banner(true).equip?.(2);
+  assert.equal(banner(true).selected, 2);
+  assert.equal(banner(false).selected, 1);
+  forgetCommander(storage, 'Kestrel', true);
+  assert.equal(banner(true).selected, 0);
+  assert.equal(banner(false).selected, 1);
+  banner(true).equip?.(2);
+  forgetCommander(storage, 'Kestrel', false);
+  assert.equal(banner(true).selected, 2);
+  assert.equal(banner(false).selected, 0);
 });

@@ -49,7 +49,7 @@ pub struct Heavy {
     /// A refill found the weapon empty, so a change of magazine follows it.
     owed: bool,
     /// The trigger has been held since it last did something.
-    pub(crate) held: bool,
+    held: bool,
     pub(crate) jet: Jet,
     pub(crate) drum: Drum,
 }
@@ -138,6 +138,15 @@ impl Run {
     pub(crate) fn heavy_ready(&self) -> bool {
         let firing = self.action == Action::Fire && self.gun == Some(Gun::Flamethrower);
         (self.action == Action::Idle || firing) && !self.handling()
+    }
+
+    /// An empty weapon tries to reload once per pull. The next magazine or a release
+    /// resets the latch so a held trigger cannot repeat the dry click every tick.
+    pub(crate) fn empty_trigger(&mut self, gun: Gun) {
+        if !self.heavy.held {
+            self.heavy.held = true;
+            self.change_magazine(gun);
+        }
     }
 
     /// Starts a change of magazine. Whether the weapon had a spare for it.

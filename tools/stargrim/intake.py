@@ -22,8 +22,8 @@ ELSEWHERE = {
     "Stargrim-Long-Gun-Hands-R1.zip": "https://github.com/user-attachments/files/36773700/",
     "Stargrim-Mastiff-R4.bin": "https://raw.githubusercontent.com/webdev689/sg3repo-source/"
                              "d764e6758cbe11cc607405c1ed34a0560c36892c/mastiff/",
-    "Stargrim-Ordnance-Films-R2.zip": "https://raw.githubusercontent.com/webdev689/sg3repo-source/"
-                                      "ddf5d5c77cda92f232d9604b96ad6b28a9de3a86/ordnance/",
+    "Stargrim-Ordnance-Films-R3.zip": "https://raw.githubusercontent.com/webdev689/sg3repo-source/"
+                                      "d970e238e2c1501c99649ad5b1778f12232702f4/ordnance/",
 }
 # Some packs are split for transport, each pinned to the commit that was read, never the head of its branch: where its
 # parts are and how many. The complete ZIP is verified before it enters the cache.

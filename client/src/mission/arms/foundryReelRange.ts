@@ -2,10 +2,13 @@
 // using the Keel Yard's steel deck, bulkheads, grating and caution rails.
 import { wrapMap, newCanvas, paper } from '../keel/ink.ts';
 import { createYard } from '../keel/yard.ts';
+import type { LatticeBank } from '../hostiles/lattice.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
 import { enemySize } from '../scene/shared.ts';
+import { scopeZoom } from './firearms.ts';
 import { ironView, recoilPixels, type Pulse } from './kick.ts';
-import { arrivalOf, impactSparks, lookOf, type Look } from './shotProjection.ts';
+import { sightFov } from './sightFov.ts';
+import { arrivalOf, impactLight, impactSparks, lookOf, type Look } from './shotProjection.ts';
 import { ignition, muzzle } from './pose.ts';
 import type { WeaponState } from './guns.ts';
 
@@ -119,37 +122,78 @@ function lane() {
   return ctx.canvas;
 }
 
-function target(ctx: Context, shots: readonly Pulse[], look: Look, t: number, phase: number, steady: boolean) {
+// The lane was painted at 380 pixels per metre one metre from the eye.
+// Only the world and its contacts change scale. Recoil stays in screen pixels.
+const lens = 380;
+const open = Math.tan(sightFov(0, 1) / 2);
+export function rangeScale(aim: number, zoom: number) {
+  return open / Math.tan(sightFov(aim, zoom) / 2);
+}
+
+function target(
+  bank: LatticeBank,
+  ctx: Context,
+  shots: readonly Pulse[],
+  look: Look,
+  t: number,
+  phase: number,
+  steady: boolean,
+) {
   const shot = shots.findLast((a) => t >= a.born + arrivalOf(a));
   const hit = shot ? t - shot.born - arrivalOf(shot) : 99;
   const moving = hit < 0.16 && !steady;
   // Three complete 1.6s idle cycles keep the original Husk's stance
   // continuous when the clip rolls back to the first frame.
-  const picture = Hostiles.frame('husk', moving ? 'hit' : 'idle', moving ? hit : steady ? 0 : phase * 4.8, 0);
-  const h = Math.round(enemySize.husk * 95),
+  const picture = bank.frame(moving ? 'hit' : 'idle', moving ? hit : steady ? 0 : phase * 4.8, 0, 0);
+  const mark = shots[0]!;
+  const unit = lens / mark.distance;
+  const h = Math.round(enemySize.husk * unit),
     w = Math.round(h * Hostiles.aspect['husk']!);
-  const base = 320;
+  const base = Math.round(216 + mark.y * unit);
   const col = look.color;
+  ctx.save();
+  ctx.translate(384, base);
+  ctx.scale(unit / 95, unit / 95);
   const pad = (offset: number, radius: number, fill: string) => {
     ctx.fillStyle = fill;
     ctx.beginPath();
-    ctx.ellipse(384, base + offset, radius, radius * 0.16, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, offset, radius, radius * 0.16, 0, 0, Math.PI * 2);
     ctx.fill();
   };
+  // The distant plate stands on a plinth set against the back wall.
+  if (base < 288) {
+    pad(60, 104, '#070e12');
+    ctx.fillStyle = '#101a22';
+    ctx.fillRect(-90, 0, 180, 60);
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#34434a';
+      ctx.fillRect(72 * side - 5, 0, 10, 58);
+      ctx.fillStyle = col;
+      ctx.fillRect(72 * side - 2, 25, 4, 26);
+    }
+  }
   pad(8, 97, '#080e15');
   pad(2, 96, '#394853');
   pad(1, 91, '#141e26');
   pad(0, 82, col);
   pad(0, 72, '#171c23');
   pad(-1, 45, '#070e12');
-  light(ctx, 384, 258, 153, '#61acbe', 0.27);
-  light(ctx, 384, base, 86, col, moving ? 0.38 : 0.16);
+  light(ctx, 0, -62, 153, '#61acbe', 0.27);
+  light(ctx, 0, 0, 86, col, moving ? 0.38 : 0.16);
+  ctx.restore();
   ctx.drawImage(picture, 384 - Math.round(w / 2), base - Math.round(h * (1 - Hostiles.foot['husk']!)), w, h);
 }
 
-// The lane is painted on a flat canvas, `lens` pixels to a metre a metre away.
-const lens = 380;
-function projectile(ctx: Context, state: WeaponState, shot: Pulse, look: Look, age: number, x: number, y: number) {
+function projectile(
+  ctx: Context,
+  state: WeaponState,
+  shot: Pulse,
+  look: Look,
+  age: number,
+  x: number,
+  y: number,
+  focus: number,
+) {
   const col = look.color,
     aimed = state.aim > 0.5;
   const burn = 0.083 * Math.sqrt(look.punch);
@@ -163,13 +207,21 @@ function projectile(ctx: Context, state: WeaponState, shot: Pulse, look: Look, a
     }
   }
   const impact = age - arrivalOf(shot);
-  if (impact < 0 || impact >= 0.3) return;
-  if (impact < 0.12)
-    light(ctx, x, y, 78 * Math.sqrt(look.punch), col, (state.steady ? 0.2 : 0.82) * (1 - impact / 0.12));
-  if (state.steady) return;
+  if (!shot.impact || impact < 0 || impact >= 0.3) return;
+  const flash = impactLight(shot, look, impact, !!state.steady);
+  if (flash) {
+    const { color, strength, radius, pellets, pelletRadius } = flash;
+    const unit = focus / shot.distance;
+    light(ctx, x, y, radius * unit, color, strength);
+    if (pellets) {
+      for (const [right, up] of pellets)
+        light(ctx, x + right * unit, y - up * unit, pelletRadius * unit, color, strength);
+    }
+  }
+  if (state.steady || shot.organic) return;
   impactSparks(shot, look, impact, (from, to, radius, colour) => {
-    const a = lens / Math.max(1, -from[2]),
-      b = lens / Math.max(1, -to[2]);
+    const a = focus / Math.max(1, -from[2]),
+      b = focus / Math.max(1, -to[2]);
     beam(
       ctx,
       x + from[0] * a,
@@ -188,17 +240,21 @@ export function drawRange(
   shots: readonly Pulse[],
   t: number,
   phase: number,
+  bank: LatticeBank,
   shake = 1,
 ) {
   const { x, y } = recoilPixels(state, shots, t, shake);
   const look = lookOf(shots[0]!.kind, state.armory);
+  const scale = rangeScale(state.aim, scopeZoom(state.gun, state.armory));
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(384 + x, 216 + y);
+  ctx.scale(scale, scale);
+  ctx.translate(-384, -216);
   ctx.drawImage((backdrop ??= lane()), -48, -40, 864, 512);
-  target(ctx, shots, look, t, phase, !!state.steady);
+  target(bank, ctx, shots, look, t, phase, !!state.steady);
   ctx.restore();
   for (const shot of shots) {
     const age = t - shot.born;
-    if (age >= 0 && age < 0.4) projectile(ctx, state, shot, look, age, x + 384, y + 216);
+    if (age >= 0 && age < 0.4) projectile(ctx, state, shot, look, age, x + 384, y + 216, lens * scale);
   }
 }

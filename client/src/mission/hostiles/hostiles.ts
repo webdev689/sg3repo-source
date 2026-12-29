@@ -97,6 +97,18 @@ const cels = new Map<string, Picture>(),
 
 let residents: Record<Resident, LatticeBank>;
 
+// The pledge range shows a single Husk. A slow or unavailable boss, soldier or
+// Flicker sheet must not hold up that film. Field loading reuses this bank.
+let range: Promise<{ table: Data; husk: LatticeBank }> | undefined;
+function rangeTarget() {
+  return (range ??= Promise.all([artTable<Data>('mission/hostiles/data'), resident('husk')])
+    .then(([table, raw]) => ({ table, husk: new LatticeBank('husk', table.pages.husk!, table.variants.husk!, raw) }))
+    .catch((error: unknown) => {
+      range = undefined;
+      throw error;
+    }));
+}
+
 const resident = (kind: Resident) => inflated(`mission/hostiles/${kind}`);
 
 function beginRun(seed: number) {
@@ -111,10 +123,9 @@ async function load(): Promise<void> {
     Object.entries(pages).map(async ([key, name]) => {
       into[key] = await artPicture(name);
     });
-  const [table, own, husk, skitter] = await Promise.all([
-    artTable<Data>('mission/hostiles/data'),
+  const [{ table, husk }, own, skitter] = await Promise.all([
+    rangeTarget(),
     artTable<Fight>('mission/bulwark/data'),
-    resident('husk'),
     resident('skitter'),
     loadFlickerArt(),
     loadBlood(),
@@ -132,7 +143,7 @@ async function load(): Promise<void> {
     ]),
   );
   residents = {
-    husk: new LatticeBank('husk', table.pages.husk!, table.variants.husk!, husk),
+    husk,
     skitter: new LatticeBank('skitter', table.pages.skitter!, table.variants.skitter!, skitter),
   };
   data = table;
@@ -362,6 +373,7 @@ export const Hostiles = Object.freeze({
   get ready(): Promise<void> {
     return (loading ??= load());
   },
+  rangeTarget: async () => (await rangeTarget()).husk,
   beginRun,
   frame,
   sever: (k: Resident, age: number, id: number, g: G) => residents[k].sever(age, id, g),

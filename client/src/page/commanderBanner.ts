@@ -15,8 +15,10 @@ export function bannerChoice(book?: BannerBook) {
   return bannerIds(book?.earned).has(id) ? id : 0;
 }
 
-/** Where a commander's banner glyph is kept. */
-export const bannerKey = (owner: string): string => 'stargrim.banner.v2.' + encodeURIComponent(owner);
+/** Older profiles shared one preference. Only the selected glyph was stored, never its grants. */
+export const oldBannerKey = (owner: string): string => 'stargrim.banner.v2.' + encodeURIComponent(owner);
+export const bannerKey = (owner: string, online: boolean): string =>
+  'stargrim.banner.v3.' + (online ? 'room.' : 'solo.') + encodeURIComponent(owner);
 
 // Read a preference only. Unlocks must always come from the owning profile.
 export function personalBanner(
@@ -24,12 +26,15 @@ export function personalBanner(
   earned?: readonly number[],
   storage: () => Pick<Storage, 'getItem' | 'setItem'> = () => localStorage,
   changed?: (glyph: number) => void,
+  online = false,
 ): BannerBook {
-  const key = bannerKey(owner);
+  const key = bannerKey(owner, online);
   const book: BannerBook = { earned: earned ?? [], selected: 0 };
   if (!owner || bannerIds(earned).size === 1) return book;
   try {
-    book.selected = bannerChoice({ ...book, selected: Number(storage().getItem(key)) });
+    const kept = storage();
+    const selected = kept.getItem(key) ?? kept.getItem(oldBannerKey(owner));
+    book.selected = bannerChoice({ ...book, selected: Number(selected) });
   } catch {
     /* Storage can be disabled. */
   }
@@ -48,13 +53,13 @@ export function personalBanner(
 
 /** The running commander's choice survives a panel redraw even when the browser denies storage. */
 export function pausedBanner(
-  run: Pick<Paused, 'alias' | 'earnedGlyphs' | 'glyph'>,
+  run: Pick<Paused, 'alias' | 'earnedGlyphs' | 'glyph' | 'online'>,
   crew: unknown,
   storage: () => Pick<Storage, 'getItem' | 'setItem'>,
   changed: (glyph: number) => void,
 ) {
   const grants = [...(run.earnedGlyphs ?? []), ...localMarketGlyphs(crew, run.alias)];
-  const book = personalBanner(run.alias, grants, storage, changed);
+  const book = personalBanner(run.alias, grants, storage, changed, run.online);
   if (run.glyph !== undefined) book.selected = bannerChoice({ ...book, selected: run.glyph });
   return book;
 }

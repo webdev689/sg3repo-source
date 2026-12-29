@@ -37,9 +37,14 @@ pub(crate) struct Drives {
 
 impl Drives {
     pub(crate) fn all(land: &Land, places: impl Iterator<Item = [f64; 2]>) -> Vec<Self> {
-        let hulls = [Frame::Panther, Frame::Meerkat].map(|frame| (land.tracks(frame.size()[0]), standoff(frame) - 2.));
+        let hulls = [Frame::Panther, Frame::Meerkat].map(|frame| (land.tracks(frame.size()[0]), Self::ends(frame)));
         let roads = |at| hulls.each_ref().map(|(tracks, near)| land.drive(tracks, at, *near));
         places.map(|at| Self { at, roads: roads(at) }).collect()
+    }
+
+    /// How far short of a place its road for this hull ends.
+    const fn ends(frame: Frame) -> f64 {
+        standoff(if matches!(frame, Frame::Meerkat) { frame } else { Frame::Panther }) - 2.
     }
 
     pub(super) fn of(&self, frame: Frame) -> &Drive {
@@ -80,7 +85,8 @@ impl Route<'_> {
     pub fn ahead(&self) -> [f64; 2] {
         let here = [self.car.x, self.car.z];
         let far = max(0.1, apart(here, self.end));
-        if self.by_road(here).is_some_and(|road| road > far * WINDS) {
+        // The road is as long as the way to where such a crew stops, short of the place itself.
+        if self.by_road(here).is_some_and(|road| road > (far - Drives::ends(self.car.frame)) * WINDS) {
             return self.detour(here);
         }
         let forward = |n| {

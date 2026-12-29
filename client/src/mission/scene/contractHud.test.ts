@@ -72,6 +72,23 @@ test('a contract runner can finish opening freight after another soldier calls t
   }
 });
 
+test('an air leak only directs the crew to valves while they can still be closed', () => {
+  for (const phase of ['ready', 'arriving', 'closing'] as const) {
+    const run = field(
+      {
+        ...done,
+        shortcut: true,
+        contract: { ...job, kind: 4, loss: 14 },
+        exit: { ...done.exit, phase, clock: 8, span: 12 },
+      },
+      shift.exit,
+    );
+    const hint = missionHint(run, 'E');
+    if (phase === 'ready') assert.match(hint![0], /air valves/);
+    else assert.equal(hint, undefined);
+  }
+});
+
 test('the watch names a breach, a closing intake and a pinned case during contract recovery', () => {
   const warning = { ...shift.box, clock: 2, guardian: 'tyrant' as const, guard: 'mate' as const };
   const danger = field({ ...done, warning }, shift.box);

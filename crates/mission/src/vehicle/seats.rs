@@ -462,12 +462,15 @@ impl Run {
         if matches!(cause, Cause::Blast) && self.crew().any(|own| own.seat < self.seat) {
             return;
         }
-        let Some(car) = self.rides_in().and_then(|id| self.vehicle(id)).copied() else { return };
-        if car.roam.is_some() && car.intact() {
+        let Some(car) = self.occupied_hull().copied() else { return };
+        // The field crews already resolve projectile and blast damage to their
+        // vehicles. Only direct Lattice attacks reach them through a rider.
+        let direct = matches!(cause, Cause::Claws | Cause::Beam);
+        if car.intact() && (direct || car.roam.is_some()) {
             let eased = if self.hull_story(&car) { 0.45 } else { 1. };
             // Lattice attacks hit the hull directly, just as they do against a field crew.
             // The cabin's protection still applies to fire aimed at its riders.
-            let share = if matches!(cause, Cause::Claws | Cause::Beam) { 1. } else { super::driver::plate(&car) };
+            let share = if direct { 1. } else { super::driver::plate(&car) };
             self.batter_hull(car.id, amount * share * eased, [x, z], false);
         }
     }
@@ -475,6 +478,18 @@ impl Run {
     /// One difficulty per hull. A different passenger standing in for the player
     /// must not change either the swarm cap or the damage of the same impact.
     pub(crate) fn hull_story(&self, car: &Vehicle) -> bool {
+        if car.fielded {
+            // A commandeered hull has a pilot but no calling commander. Neither
+            // army's unattended vehicles inherit a player's difficulty setting.
+            if self.gunner.is_some_and(|gunner| gunner.car == car.id) {
+                return self.options.story;
+            }
+            return self
+                .squad
+                .iter()
+                .flat_map(|squad| squad.commanders())
+                .any(|own| own.gunner.is_some_and(|gunner| gunner.car == car.id) && own.options.story);
+        }
         let caller = car.roam.map_or(0, |roam| roam.by);
         self.squad
             .iter()
@@ -483,9 +498,15 @@ impl Run {
             .map_or(self.options.story, |own| own.options.story)
     }
 
-    /// Where a creature finds whoever is in a called vehicle: at the side of the hull nearest it, on its own level.
+    /// Conquest keeps a Panther's or Meerkat's suspension with the field crew.
+    /// Its occupants still present one physical target, just like a called hull.
+    pub(crate) fn occupied_hull(&self) -> Option<&Vehicle> {
+        self.vehicle(self.rides_in()?).filter(|car| car.roam.is_some() || car.fielded)
+    }
+
+    /// Where a creature finds a rider, at the nearest side of the hull on its own level.
     pub(crate) fn at_hull(&self, x: f64, z: f64) -> Option<[f64; 3]> {
-        let car = self.rides_in().and_then(|id| self.vehicle(id)).filter(|car| car.roam.is_some())?;
+        let car = self.occupied_hull()?;
         let ([half, _, long], [across, ahead]) = (car.frame.size().map(|size| size + SKIN), car.local(x, z));
         Some(car.point([clamp(across, -half, half), 0., -clamp(ahead, -long, long)]))
     }
