@@ -211,21 +211,21 @@ test('a callsign others should not read, or none, is shown as Commander', async 
   );
 });
 
-test('a commander wears the title their page says, if the missions they are paid for have earned it', async () => {
-  const paid = (credits: unknown) => ({ alias: 'Kestrel', haul: { bank: { credits } } });
-  const files = { one: paid(10290), two: paid(10290), three: paid(10289), four: paid('all of it') };
+test('a commander wears the title their page says, if the accounts say it is theirs, whatever their level', async () => {
+  const paid = (credits: unknown, titles?: unknown) => ({ alias: 'Kestrel', haul: { bank: { credits } }, titles });
+  const files = { one: paid(10290, [15, 9]), two: paid(10290, [9]), three: paid(10290), four: paid('all of it', 9) };
   const { host, clock } = court(files);
   const pages = [];
   for (const account of Object.keys(files)) pages.push(await joined(host, account, account));
-  // The first milestone, the one after it, a commander one XP short, and a retired title.
-  for (const [index, title] of [9, 12, 9, 7].entries()) host.message(pages[index]!, walkBytes({ title }));
+  // One that is theirs, one that is not, one of a commander who has none, and a file that is none of the accounts'.
+  for (const [index, title] of [9, 12, 9, 9].entries()) host.message(pages[index]!, walkBytes({ title }));
   clock.advance(TICK_MS);
   assert.deepEqual(
     pages[0]?.people().map(({ level, title }) => [level, title]),
     [
       [15, 9],
       [15, 0],
-      [14, 0],
+      [15, 0],
       [1, 0],
     ],
   );

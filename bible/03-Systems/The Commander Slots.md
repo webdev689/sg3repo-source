@@ -66,10 +66,8 @@ the debrief. See [[Foundry Pledges Belong to Commander Creation]] and [[The Holl
 
 ## Titles and glyphs
 
-The Commander ID offers a title every 15 commander levels. Signal Keeper opens at 15, Pathfinder at 30,
-Dust Walker at 45, Iron Commodore at 60, Last One Out at 75 and Warden of Raum at 90. An older commander
-already has every title their level earns. Surviving titles keep their save IDs. A retired choice displays
-no title until the player picks one. The level and experience are unchanged.
+The commander wears one of the titles they have earned ([[Titles]]). A retired one displays no title until the player
+picks another.
 
 Founder is an account grant shared by all four slots. Migration `0018_founders.sql` includes existing accounts,
 including guests, and grants it to each new account. To close the window, add a later accounts migration

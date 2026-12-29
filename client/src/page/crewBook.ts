@@ -4,6 +4,7 @@ import { type CrewOrder, runOrder } from '../../../shared/crew/crewOrder.ts';
 import type { CrewOwner } from '../../../shared/crew/crewOwner.ts';
 import type { RecruitStore } from '../../../shared/crew/recruitSave.ts';
 import { crewKeys } from '../../../shared/crew/starfarer.ts';
+import type { TitleRecord } from '../../../shared/crew/titleTasks.ts';
 import type { CrewSaid } from '../platform/crewSaid.ts';
 import type { Choice } from '../platform/messages.ts';
 import { commanderKey } from './commanderStorage.ts';
@@ -17,6 +18,8 @@ export interface CrewBook {
   readonly watch: (update: () => void, followClock?: boolean) => () => void;
   /** The time by the clock of whoever keeps the crew, which the desks' day and an injury's end are by. */
   readonly now: () => number;
+  /** How far their titles are, or null while the accounts have not said: only they count tasks. */
+  readonly titles: () => TitleRecord | null;
 }
 
 /** Whether a crew has been read, there or not. */
@@ -46,12 +49,14 @@ const deviceCrew = (open: () => RecruitStore, owner: CrewReader, slot: number): 
     return () => window.removeEventListener('storage', changed);
   },
   now: () => Date.now(),
+  titles: () => null,
 });
 
 export class CrewBooks {
   private readonly choose: (choice: Choice) => void;
   /** The crews as the accounts said them, by their commander's slot. */
   private readonly crews = new Map<number, string | null>();
+  private readonly records = new Map<number, TitleRecord>();
   private readonly waiting = new Map<number, (refused: string | null) => void>();
   private readonly updates = new Set<(slot: number, changed: boolean) => void>();
   private asks = 0;
@@ -62,12 +67,14 @@ export class CrewBooks {
     this.choose = choose;
   }
 
-  heard({ slot, crew, now, ask, refused }: CrewSaid): void {
+  heard({ slot, crew, titles, now, ask, refused }: CrewSaid): void {
     const ahead = now === undefined ? this.ahead : now - Date.now();
     const corrected = this.ahead !== ahead;
     this.ahead = ahead;
-    const changed = crew !== undefined && crew !== this.crews.get(slot);
-    if (changed) this.crews.set(slot, crew);
+    const counted = !!titles && JSON.stringify(titles) !== JSON.stringify(this.records.get(slot));
+    if (counted) this.records.set(slot, titles);
+    const changed = (crew !== undefined && crew !== this.crews.get(slot)) || counted;
+    if (crew !== undefined) this.crews.set(slot, crew);
     // A watcher can stop and watch again while it is called.
     if (changed || corrected) for (const update of [...this.updates]) update(slot, changed);
     if (ask === undefined) return;
@@ -104,6 +111,7 @@ export class CrewBooks {
         return () => this.updates.delete(notify);
       },
       now: () => Date.now() + this.ahead,
+      titles: () => this.records.get(slot) ?? null,
     };
   }
 }

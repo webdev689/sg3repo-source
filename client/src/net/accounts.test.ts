@@ -395,11 +395,18 @@ test("a commander's crew is asked for by slot with the session, and a refusal wi
   const link = new AccountLink(ORIGIN, memoryStore(new Map([[`session@${ORIGIN}`, token('b')]])), ask);
   const order = { desk: 'market', id: 'black', order: { revision: '1', key: 'throwable/Frag' } } as const;
   assert.deepEqual(await link.crew(2, order), { crew: 'the crew', refused: null, now: 5 });
+  const titles = { earned: [9], tasks: { stands: 3 } };
+  answer = Response.json({ crew: null, refused: null, titles });
+  assert.deepEqual(await link.crew(2), { crew: null, refused: null, titles });
+  for (const wrong of [null, {}, { earned: [9] }, { earned: 9, tasks: {} }]) {
+    answer = Response.json({ crew: null, refused: null, titles: wrong });
+    assert.deepEqual(await link.crew(2), { crew: null, refused: null });
+  }
   answer = Response.json({ crew: null, refused: 'Sign with a foundry first.' });
   assert.deepEqual(await link.crew(2), { crew: null, refused: 'Sign with a foundry first.' });
   answer = Response.json({ error: 'Not in Sol Court.' }, { status: 409 });
   assert.deepEqual(await link.crew(2), { refused: 'Not in Sol Court.' });
-  assert.deepEqual(bodies, [{ slot: 2, order }, { slot: 2 }, { slot: 2 }]);
+  assert.deepEqual(bodies, [{ slot: 2, order }, ...Array.from({ length: 7 }, () => ({ slot: 2 }))]);
   answer = new Response('', { status: 502 });
   await assert.rejects(link.crew(2), SignInDown);
 });

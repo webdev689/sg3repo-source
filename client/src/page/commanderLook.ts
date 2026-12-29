@@ -162,7 +162,7 @@ ${missionResultStyle}#pause #ccLogOpen{flex:none}
 export const evidenceLook = `
 #pause #evOpen{min-height:2.19em;font-size:1em}
 #pause #evOpen svg,#pause #evTitle svg{width:1.12em;flex:none}
-#pause #evOpen b{font:1em var(--small);color:var(--text)}
+#pause :is(#evOpen,#tiOpen) b{font:1em var(--small);color:var(--text)}
 #pause #evTitle svg{color:var(--gold)}
 #pause #evCard .sfWing{position:static;transform:none;flex:1;max-width:25%;margin-inline:1em}
 #pause #evCard{width:min(94vw,57em)}

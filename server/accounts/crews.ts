@@ -6,12 +6,13 @@
 
 import { syncCrew } from '../../shared/crew/commanderCrew.ts';
 import { type CrewOrder, orderOf, runOrder } from '../../shared/crew/crewOrder.ts';
-import { type CommanderFile, crewOwner } from '../../shared/crew/crewOwner.ts';
+import { crewOwner } from '../../shared/crew/crewOwner.ts';
 import { stale } from '../../shared/crew/recruitSave.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
+import { recordAt, type TitleRecord } from '../../shared/crew/titleTasks.ts';
 import { savedGame, slotOf } from '../../shared/rooms/roomNames.ts';
 import { type Db, keepBeside } from './database.ts';
-import { earningsOf, paidUp } from './earnings.ts';
+import { earningsOf, paidUp, type Profile, titlesOf } from './earnings.ts';
 import { bodyOf, json, refused } from './http.ts';
 import { inCity } from './places.ts';
 import type { Asked } from './routes.ts';
@@ -25,10 +26,12 @@ export const CREW_MOST = 1_500_000;
 const TRIES = 3;
 const atCounter = (order: CrewOrder | null) => order?.desk === 'market' || order?.desk === 'recruit';
 
-/** A crew as it is now, its JSON, or null for a commander who has none; and why what was asked was not done. */
+/** A crew as it is now, its JSON, or null for a commander who has none; why what was asked was not done; and how far
+ *  their commander's titles are. */
 interface CrewSaid {
   readonly crew: string | null;
   readonly refused: string | null;
+  readonly titles: TitleRecord;
 }
 
 /** The crew of the commander `account` has in `slot`, enlisted as their file first names a foundry and paid what their
@@ -41,6 +44,7 @@ export async function crewOf(
   order: CrewOrder | null = null,
 ): Promise<CrewSaid> {
   const game = savedGame(slot);
+  let titles = recordAt(0);
   for (let tries = 0; tries < TRIES; tries++) {
     const row = await database
       .prepare(
@@ -51,9 +55,13 @@ export async function crewOf(
       )
       .bind(account, game)
       .first<{ file: string; crew: string | null; earned: string | null }>();
-    if (order && tries > 0 && !row?.crew) return { crew: null, refused: stale };
-    const owner = row && crewOwner(JSON.parse(paidUp(row.file, row.earned)) as CommanderFile, earningsOf(row.earned));
-    if (!owner) return { crew: null, refused: order && 'This commander has no crew yet: sign with a foundry first.' };
+    if (order && tries > 0 && !row?.crew) return { crew: null, refused: stale, titles };
+    const file = row && (JSON.parse(paidUp(row.file, row.earned)) as Profile);
+    const earned = earningsOf(row?.earned);
+    if (file) titles = titlesOf(file, earned);
+    const owner = file && crewOwner(file, earned);
+    if (!owner)
+      return { crew: null, refused: order && 'This commander has no crew yet: sign with a foundry first.', titles };
     const { primary } = crewKeys(owner.alias);
     const kept = new Map(row.crew === null ? [] : [[primary, row.crew]]);
     const open = () => ({
@@ -69,13 +77,13 @@ export async function crewOf(
       }
     }
     const crew = kept.get(primary) ?? null;
-    if (crew === null || crew === row.crew) return { crew, refused: why };
-    if (crew.length > CREW_MOST) return { crew: row.crew, refused: 'Crew file too large.' };
+    if (crew === null || crew === row.crew) return { crew, refused: why, titles };
+    if (crew.length > CREW_MOST) return { crew: row.crew, refused: 'Crew file too large.', titles };
     const counter = atCounter(order) ? { slot, now } : undefined;
     if (await keepBeside(database, 'crews', account, game, crew, row.crew, row.file, counter, row.earned))
-      return { crew, refused: why };
+      return { crew, refused: why, titles };
   }
-  return { crew: null, refused: stale };
+  return { crew: null, refused: stale, titles };
 }
 
 /** A commander's file, its JSON, with the `outfits` their crew bought open: a list of numbers as JSON, or null. */

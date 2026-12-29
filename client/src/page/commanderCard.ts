@@ -1,8 +1,10 @@
 // Personal history comes from the campaign. The roster supplies only settled command records.
 import type { EvidenceBook } from './evidenceBook.ts';
 import { evidenceButton, evidenceDialog } from './evidenceCard.ts';
-import type { CommanderProgress, TitleList } from '../../../shared/crew/commanderCareer.ts';
-import { commanderExperience, titleCaption } from './commanderProgress.ts';
+import type { CommanderProgress } from '../../../shared/crew/commanderCareer.ts';
+import { commanderExperience } from './commanderProgress.ts';
+import { titleCaption, type TitleList } from './titleBand.ts';
+import { titlesButton, titlesDialog } from './titlesCard.ts';
 import { collection, type BannerBook } from './commanderBanner.ts';
 import { dressingRoom } from './commanderWardrobe.ts';
 import { commandFunds, type CommandRecord, type CommandReport } from '../../../shared/crew/commandRecord.ts';
@@ -64,11 +66,11 @@ function heading(view: CommandView, anonymous = false) {
   const profile = view.profile;
   return `<article class="pPane pCard ccProfile">
    <div class="sfHero"><div class="pHead"><span class="ccMini">${face(view)}</span>
-   <div><h4>${titleCaption(view.titles)}</h4><h2 data-alias></h2></div>${symbol(2)}</div>
+   <div><h4>${titleCaption(view.titles?.current)}</h4><h2 data-alias></h2></div>${symbol(2)}</div>
    ${profile ? commanderExperience(view.progress) : ''}</div>
    ${commanderPreview(!profile, anonymous)}
    <div class="sfOrigin"><div><small>Family origin</small><b>${profile ? (originList[profile.origin] ?? 'Unknown') : 'Unknown'}</b></div>
-   ${profile ? `<button id="ccOpen" aria-haspopup="dialog" aria-controls="ccCard" type="button">${idIcon} View ID</button>` : ''}</div>
+   ${profile ? `<div class="ccActions">${titlesButton(view.titles)}<button id="ccOpen" aria-haspopup="dialog" aria-controls="ccCard" type="button">${idIcon} View ID</button></div>` : ''}</div>
    </article>`;
 }
 
@@ -160,7 +162,7 @@ export function commanderDialogs(view: CommandView) {
     <div class="sfSeal">${faction ? factionGlyph(faction) : symbol(2)}
      <div><small>Allegiance</small><strong>${allegiance(faction)}</strong></div></div>
     <div class="sfIdentity"><div class="ccPhoto">${face(view)}</div>
-    <div class="sfName"><small>${titleCaption(view.titles)}</small><h2 data-alias></h2></div></div>
+    <div class="sfName"><small>${titleCaption(view.titles?.current)}</small><h2 data-alias></h2></div></div>
     ${commanderExperience(view.progress, true)}
     <div class="sfInfo"><div><small>Family origin</small><b>${originList[profile.origin] ?? 'Unknown'}</b></div>
     <div><small>Shelter or faith</small><b>${historyList[profile.path] ?? 'Unknown'}</b></div></div>
@@ -172,5 +174,6 @@ export function commanderDialogs(view: CommandView) {
    ${inspectionTitle('ccLog', 'Mission reports', mark('chart'))}
    <div class="ccArchive">${list.map((entry, i) => reportCard(entry, flown - i)).join('')}</div></dialog>`
     : '';
-  return identity + log + evidenceDialog(view.archive);
+  // The ID opens the titles over itself. Before it here, they are the open card that a pad's buttons find first.
+  return (profile ? titlesDialog(view.titles) : '') + identity + log + evidenceDialog(view.archive);
 }

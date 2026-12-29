@@ -76,6 +76,10 @@ export class Piece extends EventTarget {
     this.empty();
     this.insertAdjacentHTML('beforeend', html);
   }
+  set outerHTML(html: string) {
+    const [made] = parse(html, this.page);
+    if (made && typeof made !== 'string') this.replaceWith(made);
+  }
   insertAdjacentHTML(where: 'beforeend', html: string) {
     if (where !== 'beforeend') throw Error(where);
     this.append(...parse(html, this.page));
@@ -393,7 +397,7 @@ export async function openDesk(menu: Partial<EnvoyMenu>, change: (crew: Roster) 
   const choices: Choice[] = [];
   let [answer, hear] = [Promise.resolve(), (): void => undefined];
   const book: CrewBook = {
-    ...{ open: crew.open, now: () => now },
+    ...{ open: crew.open, now: () => now, titles: () => null },
     watch(update) {
       hear = update;
       return () => undefined;

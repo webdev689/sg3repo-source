@@ -1,5 +1,6 @@
 import { UiMotion } from '../platform/uiMotion.ts';
-import { commanderLevel, distinctions } from '../../../shared/crew/commanderCareer.ts';
+import { commanderLevel } from '../../../shared/crew/commanderCareer.ts';
+import { titles } from '../../../shared/crew/titles.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 // Sol Court's live commanders. Residents, recruits and their levels never enter this list.
 import type { City } from '../gpu/raumData.ts';
@@ -182,7 +183,7 @@ function paint(ctx: Ink, spot: Spot) {
     ctx.lineTo(edge, tab + 5);
     ctx.lineTo(edge, top);
     ctx.closePath();
-    const ribbon = distinctions.find((entry) => entry.name === person.title);
+    const ribbon = titles.find((entry) => entry.name === person.title);
     ctx.fillStyle = ribbon ? ribbon.field + 'df' : '#0d1a24e6';
     ctx.fill();
     ctx.fillStyle = ribbon?.ink ?? accent;

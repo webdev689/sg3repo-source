@@ -6,7 +6,7 @@ import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { CourtFigure } from '../gpu/courtFigures.ts';
 import type { View } from '../gpu/raumPath.ts';
 import { type Camera, deckBlocks } from '../mission/keel/keel.ts';
-import { noTitle } from '../../../shared/crew/commanderCareer.ts';
+import { noTitle } from '../../../shared/crew/titles.ts';
 import type { Profile } from '../mission/run.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import { deckClearance } from '../mission/scene/cameraClearance.ts';

@@ -216,7 +216,7 @@ export async function runGame(
       leave: (to) => platform.leave(to),
       left: (words) => shell.commanders.again(words),
     });
-  const crew = accounts && new CrewDesk(accounts, (said) => platform.menus(said));
+  const crew = accounts && new CrewDesk(accounts, (said) => platform.menus(said), shell.commanders);
   const friends =
     social &&
     new FriendsDesk(social, {

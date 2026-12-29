@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { socialMore, socialOptions, socialView, soloRoster, type SocialPlayer } from '../platform/social.ts';
-import { noTitle } from '../../../shared/crew/commanderCareer.ts';
+import { noTitle } from '../../../shared/crew/titles.ts';
 import { founderGlyph } from '../../../shared/crew/marketBanners.ts';
-import { titleList } from './commanderProgress.ts';
+import { titleList } from './titleBand.ts';
 import { handleNotice, newNotice } from './departureBoard.ts';
 import { equippedRoster, groupList, groupHeading, playerDetails, socialPanel } from './socialPanel.ts';
 
@@ -41,7 +41,7 @@ test('a vessel name cannot claim the tint of an earned title or be hidden as the
 test('Game and Union follow the equipped Commander, even when clearing a stale host title', () => {
   const self = { id: home.selfId, name: 'Mercer', online: true, title: 'Night Watch', glyph: 0 };
   const entry = { ...home, game: [self, online], union: [self, online] };
-  const titles = titleList(15);
+  const titles = titleList({ online: true, record: { earned: [9], tasks: {} } });
   const banner = { earned: [7], selected: 7 };
   titles.select(9);
   const dressed = equippedRoster(entry, banner, titles);

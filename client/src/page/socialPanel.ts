@@ -1,7 +1,7 @@
 // Commander ID and every account banner share the original Pause v2 art.
 import { departureBoard, newNotice, publicCard } from './departureBoard.ts';
-import { commanderTitles, noTitle, type TitleList } from '../../../shared/crew/commanderCareer.ts';
-import { ribbon } from './commanderProgress.ts';
+import { titleOf } from '../../../shared/crew/titles.ts';
+import { ribbon, type TitleList } from './titleBand.ts';
 import { fabric, bannerId, bannerChoice, type BannerBook } from './commanderBanner.ts';
 import { crest } from './menuText.ts';
 import { line, symbol } from './pauseInventory.ts';
@@ -29,7 +29,7 @@ export function equippedRoster(entry: SocialSnapshot, banner?: BannerBook, title
     return {
       ...player,
       ...(banner && { glyph: bannerChoice(banner) }),
-      ...(titles && { title: titles.current === noTitle ? '' : (commanderTitles[titles.current] ?? '') }),
+      ...(titles && { title: titleOf(titles.current)?.name ?? '' }),
     };
   };
   view.game = view.game.map(own);

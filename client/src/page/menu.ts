@@ -16,7 +16,7 @@ import { wireArmory } from './armoryPanel.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import { commandRecord } from '../../../shared/crew/commandRecord.ts';
 import { localCrew, selectedStarfarer } from '../../../shared/crew/starfarer.ts';
-import { titleList } from './commanderProgress.ts';
+import { titleList } from './titleBand.ts';
 import { soloRoster } from '../platform/social.ts';
 import { SocialDesk } from './socialDesk.ts';
 import { type CrewBook, CrewBooks, type CrewReader, crewSaid } from './crewBook.ts';
@@ -129,6 +129,8 @@ export class Menus implements Panel {
       this.gesture(event);
       recordKeys(this, event);
     });
+    // What came of the crew while a card was open is drawn as the card closes, once its button has the focus again.
+    this.panel.addEventListener('close', () => setTimeout(() => this.behind && this.redraw()), true);
     this.panel.addEventListener('click', (event) => {
       if (this.route === 'welcome' && !(event.target as Element).closest('button'))
         this.part('beginWatch').focus({ preventScroll: true });
@@ -497,8 +499,10 @@ export class Menus implements Panel {
     };
     const sendGlyph = (glyph: number) => wear({ kind: 'wearGlyph', glyph }, { glyph });
     const banner = pausedBanner(run, crew, () => this.commanderKept(), sendGlyph);
-    const titles = titleList(run.commanderProgress?.level, run.title, (title) =>
-      wear({ kind: 'wearTitle', title }, { title }),
+    const titles = titleList(
+      { alias: run.alias, record: book.titles(), worn: run.title, online: !!run.online },
+      (title) => wear({ kind: 'wearTitle', title }, { title }),
+      () => this.commanderKept(),
     );
     const archive = vesselBook(run, () => this.commanderKept());
     this.panel.innerHTML = pausedCard(run, this.prefs, this.touchScreen, lead, command, banner, titles, said, archive);

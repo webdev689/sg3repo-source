@@ -115,6 +115,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
     'Commander and crew',
     {
       'Commander': 'page/commander* crew/commander* crew/serviceRank accounts/commanders',
+      'Titles': 'crew/title* page/title*',
       'Starfarer cards': 'page/starfarer* crew/starfarer platform/fieldSoldier platform/fieldIdentity game/shellAction',
       'Recruits': 'crew/recruit*',
       'Crew and quarters': 'page/quartersPanel page/crewBook game/crewDesk crew/quarters crew/muster accounts/crews',
