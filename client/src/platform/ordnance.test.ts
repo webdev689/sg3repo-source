@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { hangarOf } from '../../../shared/crew/hangar.ts';
-import { issuedPieces, ordnance, ordnanceIcon, ordnanceKinds, pieceOf, RANK_ALLOY, rankOf } from './ordnance.ts';
+import { issuedPieces, ordnance, ordnanceIcon, ordnanceKinds, pieceOf, rankOf } from './ordnance.ts';
+import { RANK_ALLOY, unlockAlloy } from './ordnancePrices.ts';
 import { painter } from './portrait/painter.ts';
 import { LEVEL_ALLOY, levelsOf, modules, tiersOf, withLevel } from './vesselModules.ts';
 
@@ -29,7 +30,9 @@ test('module prices and power-based unlocks keep the first purchases accessible 
   assert.deepEqual(LEVEL_ALLOY, [20, 60, 150]);
   assert.deepEqual(RANK_ALLOY, [30, 50, 80]);
   const prices = new Map<number, string[]>();
-  for (const { id, unlock, issued } of ordnance) {
+  for (const piece of ordnance) {
+    const { id, issued } = piece;
+    const unlock = unlockAlloy(piece);
     assert.equal(unlock === 0, issued === 1, id);
     prices.set(unlock, [...(prices.get(unlock) ?? []), id]);
   }
@@ -41,7 +44,7 @@ test('module prices and power-based unlocks keep the first purchases accessible 
   const modulesTotal = modules.length * LEVEL_ALLOY.reduce((sum, price) => sum + price, 0);
   const ranksTotal = RANK_ALLOY.reduce((sum, price) => sum + price, 0);
   assert.equal(
-    ordnance.reduce((sum, piece) => sum + piece.unlock + ranksTotal, modulesTotal),
+    ordnance.reduce((sum, piece) => sum + unlockAlloy(piece) + ranksTotal, modulesTotal),
     3885,
   );
 });
@@ -118,7 +121,7 @@ test('the screen lists what the rules sell and nothing else, each under its own 
     const piece = ordnance.find((each) => each.id === id)!;
     const kind = ordnanceKinds.find((each) => each.id === piece.kind)!;
     assert.deepEqual(
-      [kind.module, piece.issued, piece.ranks.length, piece.unlock],
+      [kind.module, piece.issued, piece.ranks.length, unlockAlloy(piece)],
       [module, issued, top, unlock].map(Number),
       id,
     );

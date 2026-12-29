@@ -4,8 +4,8 @@ import { broughtIcon } from './ordnanceIcons.ts';
 import { mint } from './ordnancePlate.ts';
 import { C, type Painter } from './portrait/painter.ts';
 
-/** Alloy for ranks 2, 3 and 4. The first unlock belongs to each piece. */
-export const RANK_ALLOY = [30, 50, 80] as const;
+/** Legacy schedule. Operations uses ordnancePrices.ts for each unlock and only the last three entries for upgrades. */
+export const RANK_ALLOY = [40, 30, 50, 80] as const;
 
 /** The kinds, each with the module whose levels open its higher ranks, by its place in `modules`. */
 export const ordnanceKinds = [
@@ -37,8 +37,6 @@ export interface Ordnance {
   readonly ranks: readonly Rank[];
   /** The rank a commander has it at from the start: 0 has to be unlocked. */
   readonly issued: 0 | 1;
-  /** Rank 1 price in Alloy. Zero for issued pieces and the intro's strike. */
-  readonly unlock: number;
 }
 
 export const boostTint = '#82ccfa';
@@ -68,11 +66,11 @@ const shells = (first: number, wait: number): readonly Rank[] => [
 
 export const ordnance: readonly Ordnance[] = [
   {
-    ...{ id: 'gatling', unlock: 0, name: 'Gatling', kind: 'equipment', tint: C.gold, ranks: weapon, issued: 1 },
+    ...{ id: 'gatling', name: 'Gatling', kind: 'equipment', tint: C.gold, ranks: weapon, issued: 1 },
     about: 'A heavy gun, sent down loaded. Anyone in the squad can pick it up.',
   },
   {
-    ...{ id: 'boost', unlock: 0, name: 'Boost pack', kind: 'equipment', tint: boostTint, issued: 1 },
+    ...{ id: 'boost', name: 'Boost pack', kind: 'equipment', tint: boostTint, issued: 1 },
     about: 'A jet pack you keep for the mission. Jump again in midair to boost.',
     ranks: [
       { more: 'charges in 3 s, 14 stamina a boost' },
@@ -82,23 +80,15 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{
-      id: 'flamethrower',
-      unlock: 15,
-      name: 'Flamethrower',
-      kind: 'equipment',
-      tint: '#ff9a3c',
-      ranks: weapon,
-      issued: 0,
-    },
+    ...{ id: 'flamethrower', name: 'Flamethrower', kind: 'equipment', tint: '#ff9a3c', ranks: weapon, issued: 0 },
     about: 'Burns a crowd up close, and the ground they have to cross.',
   },
   {
-    ...{ id: 'lobber', unlock: 20, name: 'Lobber', kind: 'equipment', tint: '#f3d288', ranks: weapon, issued: 0 },
+    ...{ id: 'lobber', name: 'Lobber', kind: 'equipment', tint: '#f3d288', ranks: weapon, issued: 0 },
     about: 'A six-shot grenade launcher. It breaks up a group behind cover.',
   },
   {
-    ...{ id: 'pack', unlock: 10, name: 'Ordnance Pack', kind: 'equipment', tint: C.teal, issued: 0 },
+    ...{ id: 'pack', name: 'Ordnance Pack', kind: 'equipment', tint: C.teal, issued: 0 },
     about: 'Each charge adds up to two spare magazines to your heavy weapon. Field supplies cannot refill it.',
     ranks: [
       { wait: 420, more: '4 refills' },
@@ -108,11 +98,11 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{ ...motor, id: 'panther', unlock: 20, name: 'Panther', ranks: armed(300, 240) },
+    ...{ ...motor, id: 'panther', name: 'Panther', ranks: armed(300, 240) },
     about: 'A fast armored car for four. A second soldier fires the roof gun in bursts.',
   },
   {
-    ...{ ...motor, id: 'pantherSupply', unlock: 15, name: 'Panther Supply' },
+    ...{ ...motor, id: 'pantherSupply', name: 'Panther Supply' },
     about: 'A Panther with no turret. Anyone can resupply from the rack at its back.',
     ranks: [
       { wait: 360, calls: 3, more: '8 supplies' },
@@ -122,19 +112,19 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{ ...motor, id: 'meerkatAuto', unlock: 25, name: 'Meerkat Autocannon', ranks: armed(420, 330) },
+    ...{ ...motor, id: 'meerkatAuto', name: 'Meerkat Autocannon', ranks: armed(420, 330) },
     about: 'A tank for one. Use short autocannon bursts against infantry and light vehicles.',
   },
   {
-    ...{ ...motor, id: 'meerkatCannon', unlock: 25, name: 'Meerkat Cannon', ranks: armed(420, 330) },
+    ...{ ...motor, id: 'meerkatCannon', name: 'Meerkat Cannon', ranks: armed(420, 330) },
     about: 'A tank for one. Its armor-piercing shells hit hardest against heavy hulls.',
   },
   {
-    ...{ ...motor, id: 'meerkatLauncher', unlock: 25, name: 'Meerkat Launcher', ranks: armed(420, 330) },
+    ...{ ...motor, id: 'meerkatLauncher', name: 'Meerkat Launcher', ranks: armed(420, 330) },
     about: 'A tank for one. Lob grenades over cover to break up groups. Watch the heat gauge.',
   },
   {
-    ...{ ...motor, id: 'mastiff', unlock: 25, name: 'Mastiff' },
+    ...{ ...motor, id: 'mastiff', name: 'Mastiff' },
     about: 'A solo mech. Its left hand braces the machine gun in its right arm. Fire in bursts. One belt per drop.',
     ranks: [
       { wait: 360, calls: 3, more: '240 rounds' },
@@ -144,12 +134,12 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{ id: 'supply', unlock: 0, name: 'Field supplies', kind: 'supply', tint: mint, issued: 1 },
+    ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: mint, issued: 1 },
     about: 'Refills primary reserves and grenades. Restores 40 health before crew bonuses.',
     ranks: [{ wait: 150 }, { wait: 135 }, { wait: 120 }, { wait: 105 }],
   },
   {
-    ...{ id: 'artillery', unlock: 0, name: 'Artillery Strike', kind: 'airstrikes', tint: hot, issued: 1 },
+    ...{ id: 'artillery', name: 'Artillery Strike', kind: 'airstrikes', tint: hot, issued: 1 },
     about: 'The Fletcher drops a heavy bomb. Both payloads share the jet. Rearm takes the longer time if both fired.',
     ranks: [
       { passes: 1, rearm: 150 },
@@ -159,7 +149,7 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{ id: 'strafe', unlock: 20, name: 'Strafing Run', kind: 'airstrikes', tint: hot, issued: 0 },
+    ...{ id: 'strafe', name: 'Strafing Run', kind: 'airstrikes', tint: hot, issued: 0 },
     about: 'The Fletcher rakes a lane. Both payloads share the jet. Rearm takes the longer time if both fired.',
     ranks: [
       { passes: 3, wait: 15, rearm: 150 },
@@ -169,7 +159,7 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{ id: 'beam', unlock: 30, name: 'Tactical Beam', kind: 'orbital', tint: '#86e6f5', issued: 0 },
+    ...{ id: 'beam', name: 'Tactical Beam', kind: 'orbital', tint: '#86e6f5', issued: 0 },
     about: 'Your own vessel burns the ground from orbit and hunts the enemies near it.',
     ranks: [
       { wait: 270, calls: 3 },
@@ -179,17 +169,17 @@ export const ordnance: readonly Ordnance[] = [
     ],
   },
   {
-    ...{ id: 'barrage', unlock: 25, name: 'Orbital Barrage', kind: 'orbital', tint: hot, issued: 0 },
+    ...{ id: 'barrage', name: 'Orbital Barrage', kind: 'orbital', tint: hot, issued: 0 },
     about: 'Shells from your vessel, scattered over a wide ring.',
     ranks: shells(240, 216),
   },
   {
-    ...{ id: 'walking', unlock: 30, name: 'Walking Barrage', kind: 'orbital', tint: hot, issued: 0 },
+    ...{ id: 'walking', name: 'Walking Barrage', kind: 'orbital', tint: hot, issued: 0 },
     about: 'Shells from your vessel. Each salvo lands farther from you.',
     ranks: shells(210, 189),
   },
   {
-    ...{ id: 'railcannon', unlock: 30, name: 'Railcannon', kind: 'orbital', tint: hot, issued: 0 },
+    ...{ id: 'railcannon', name: 'Railcannon', kind: 'orbital', tint: hot, issued: 0 },
     about: 'One shot from your vessel at the biggest enemy near the beacon.',
     ranks: [
       { wait: 150, more: 'finds a target 30 m out' },
@@ -202,7 +192,7 @@ export const ordnance: readonly Ordnance[] = [
 
 /** The intro's own strike, which no vessel has. */
 const kinetic: Ordnance = {
-  ...{ id: 'strike', unlock: 0, name: 'Kinetic strike', kind: 'airstrikes', tint: hot, issued: 0, ranks: [] },
+  ...{ id: 'strike', name: 'Kinetic strike', kind: 'airstrikes', tint: hot, issued: 0, ranks: [] },
   about: 'Rods from orbit hit where the beacon lands. Stay out of the ring.',
 };
 

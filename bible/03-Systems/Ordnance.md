@@ -8,6 +8,7 @@ code:
   - crates/mission/src/land/flight.rs
   - client/src/mission/operations/flightGround.ts
   - client/src/platform/ordnance.ts#ordnance
+  - client/src/platform/ordnancePrices.ts
   - client/src/platform/strikeSounds.ts#STRIKE_SOUNDS
   - client/src/game/quickCall.ts#QuickCall
   - client/src/game/strikeTrack.ts#StrikeTrack
@@ -239,7 +240,7 @@ Both Panthers, the three Meerkat variants and the Mastiff arrive in drop frames.
 ## Adding a piece
 
 1. Give it the next number in `ordnance.rs`, its limit there, its ranks in `ordnance/ranks.rs`, its row in `ORDNANCE`
-   (`refit.rs`) and in `platform/ordnance.ts`, whose lists a test holds to the rules'.
+   (`refit.rs`) and in `platform/ordnancePrices.ts`. A test compares every price with the rules.
 2. Give it its work in a file of its own in `crates/mission/src/ordnance`, its clock in `clock.ts`, its picture in
    `mission/ordnance` and its readout in `strikeCue.ts`.
 3. Play it with `?operation=hold&seed=3&bring=` and four pieces' ids in the address.

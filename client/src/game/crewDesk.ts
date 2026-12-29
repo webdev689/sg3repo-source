@@ -6,7 +6,7 @@ import type { Choice, MenuSaid } from '../platform/messages.ts';
 import { accountsFailed } from './accountDesk.ts';
 
 type Accounts = Pick<AccountLink, 'crew' | 'revision'>;
-const changed = { refused: 'Your commander changed, so open Crew again.' };
+const changed = { refused: 'Open Crew again for your new commander.' };
 
 export class CrewDesk {
   private readonly accounts: Accounts;
