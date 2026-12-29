@@ -1,9 +1,10 @@
 // Attack foley is a short-lived submix on the game's context. The existing score owns music,
 // dialogue and recordings. Both use the same moving listener, level rule, effects and mix ceilings.
 import type { AttackCue } from '../platform/attackCue.ts';
-import type { Spot } from '../platform/messages.ts';
+import type { Reflection, Spot } from '../platform/messages.ts';
 import { attackSample } from './attackSound.ts';
 import { EffectMixer, wire, type Buses } from './scoreMixer.ts';
+import { acoustics } from './shiftAcoustics.ts';
 import { MOST_VOICES } from './scoreTables.ts';
 
 const share = (playing: number) => Math.min(8, Math.max(0, MOST_VOICES - playing));
@@ -17,6 +18,10 @@ export class AttackMix {
   constructor(audio: BaseAudioContext, volume: number) {
     this.audio = audio;
     this.buses = wire(audio, volume, 0);
+  }
+
+  reflect(mode: Reflection | null): void {
+    acoustics(this.buses.wet, mode, this.audio.currentTime);
   }
 
   volume(level: number): void {

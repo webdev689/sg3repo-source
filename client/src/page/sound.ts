@@ -1,6 +1,6 @@
 // The page's side of the game's sound: its one audio context, made and woken by the player's first key or press, as a
 // browser lets sound start only then. The game sends what to play; the page plays it, the mission's score among it.
-import { type ScoreCommand, unhandled } from '../platform/messages.ts';
+import { type Reflection, type ScoreCommand, unhandled } from '../platform/messages.ts';
 import type { Line } from '../platform/words.ts';
 import { loadEarly } from './audioBank.ts';
 import { type PanelCue, PanelSound } from './panelSound.ts';
@@ -51,6 +51,7 @@ export type Scored = Pick<
   | 'unlock'
   | 'cue'
   | 'planet'
+  | 'reflect'
   | 'fx'
   | 'survey'
   | 'held'
@@ -81,6 +82,7 @@ export class SoundHost {
   private readonly panels: Pick<PanelSound, 'play' | 'close'>;
   private effects = 1;
   private attacks: AttackMix | undefined;
+  private space: Reflection | null = null;
   readonly reports: FoundryPlayback;
   private alert: Line | null = null;
 
@@ -126,6 +128,7 @@ export class SoundHost {
 
   /** The page was hidden or shown: hidden, the score pauses, as The Hollow Orbit's does. */
   hidden(hidden: boolean): void {
+    if (this.closed) return;
     if (hidden !== this.pageHidden) this.reports.stop();
     this.pageHidden = hidden;
     this.score.pause(this.pageHidden || this.gamePaused);
@@ -139,13 +142,14 @@ export class SoundHost {
 
   /** Carries out the game's sound commands. */
   run(commands: readonly ScoreCommand[]): void {
+    if (this.closed) return;
     for (const command of commands) {
       switch (command.kind) {
         case 'blurb':
           this.score.blurb(command.line, command.offset, command.gain, command.pan);
           break;
         case 'blurbMove':
-          this.score.blurbMove(command.gain, command.pan);
+          this.score.blurbMove(command.gain, command.pan, command.obstruction);
           break;
         case 'home':
           if (typeof command.action === 'number') this.attacks?.clear();
@@ -170,7 +174,10 @@ export class SoundHost {
               this.effects > 0 &&
               this.audio.state === 'running'
             ) {
-              this.attacks ??= new AttackMix(this.audio, this.effects);
+              if (!this.attacks) {
+                this.attacks = new AttackMix(this.audio, this.effects);
+                this.attacks.reflect(this.space);
+              }
               this.attacks.play(
                 command.voice,
                 command.attack,
@@ -183,6 +190,11 @@ export class SoundHost {
           }
           if (command.voice === 'planet.cut') this.attacks?.clear();
           this.score.fx(command.voice, command.pan, command.gain, command.at, undefined, command.rate, command.shot);
+          break;
+        case 'reflections':
+          this.space = command.mode;
+          this.score.reflect(this.space);
+          this.attacks?.reflect(this.space);
           break;
         case 'ear':
           if (this.audio) listen(this.audio, command.ear);
@@ -242,9 +254,11 @@ export class SoundHost {
 
   /** Shuts the sound for good, cutting off whatever plays: the game has stopped. */
   close(): void {
+    if (this.closed) return;
     this.closed = true;
     this.attacks?.clear();
     this.attacks = undefined;
+    if (this.audio) this.score.blurb(null, 0);
     this.reports.select(null);
     this.panels.close();
     void this.audio?.close().catch(() => undefined);

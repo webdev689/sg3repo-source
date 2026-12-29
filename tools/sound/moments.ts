@@ -4,6 +4,9 @@
 import type { Ground, PlanetMusic } from '../../client/src/platform/planetMusic.ts';
 import { SOUNDS, takesOf, type Sound } from '../../client/src/platform/soundSheet.ts';
 
+type Room = 'duct' | 'steel' | 'hold' | 'tunnel' | 'stone' | 'chamber';
+type Mood = 'aggressive' | 'panicked' | 'nervous' | 'exhausted' | 'injured' | 'relieved';
+
 /** What a moment tells the game's score, by its commands (`ScoreCommand`, client/src/platform/messages.ts): of the
  *  rescue, the phase its pose has come to, which the bench places. */
 export type Told =
@@ -18,14 +21,18 @@ export type Told =
     }
   | { readonly kind: 'ear'; readonly ear: { readonly x: number; readonly z: number; readonly yaw: number } }
   | { readonly kind: 'home'; readonly action: 'transmit' | 'stop' | number }
+  | { readonly kind: 'reflections'; readonly mode: Room }
   | {
       readonly kind: 'blurb';
       readonly line: {
         speaker: string;
+        identity?: string;
         text: string;
         script?: string;
         duration: number;
         channel: 'near' | 'radio' | 'recording';
+        mood?: Mood;
+        room?: 'cabin' | 'cavern' | 'helmet';
       };
     }
   | {
@@ -65,6 +72,21 @@ const say = (speaker: string, channel: 'near' | 'radio' | 'recording', text: str
   kind: 'blurb',
   line: { speaker, channel, text, duration },
 });
+/** A burst in an Expedition's room and a squad call after it, the player's own or by radio (fieldSpeech.ts). */
+const room = (mode: Room, from: number, text: string, mood: Mood, radio?: 'cabin' | 'cavern'): [number, Told][] => [
+  [from, { kind: 'reflections', mode }],
+  ...every('plasma', from + 0.5, from + 1.4, 0.32),
+  [
+    from + 1.8,
+    {
+      kind: 'blurb',
+      line: {
+        ...{ speaker: 'Rook', identity: 'soldier/31', text, mood, duration: 1.9 },
+        ...{ channel: radio ? 'radio' : 'near', room: radio ?? 'helmet' },
+      },
+    },
+  ],
+];
 const fall = (actor: number, take: string, x: number, z: number): Told => ({
   kind: 'aftermath',
   cue: { actor, take, direction: 0, at: [x, z], gain: take === 'wound' ? 0.29 : 0.56 },
@@ -337,6 +359,19 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
       [14, say('Okafor', 'recording', 'We sealed it behind us. Nobody is getting that door open again.', 4.6)],
       [21, cue('vessel')],
       [25, say('Venn', 'near', 'You came back. Take a breath, then tell me what you saw.', 4.4)],
+    ],
+  },
+  // An Expedition's six rooms, each with its own echoes (client/src/page/shiftAcoustics.ts), and a call in each.
+  expedition: {
+    seconds: 26,
+    at: [
+      [0, cue('wreck')],
+      ...room('duct', 1, 'Too close! Shift fire!', 'aggressive'),
+      ...room('steel', 5, 'One of ours is down!', 'panicked', 'cabin'),
+      ...room('hold', 9, 'I’m running low.', 'nervous'),
+      ...room('tunnel', 13, 'I’ve got you. Hold on.', 'exhausted', 'cavern'),
+      ...room('stone', 17, 'I’m up. Thank you.', 'injured'),
+      ...room('chamber', 21, 'God, my hands are shaking.', 'relieved', 'cavern'),
     ],
   },
   // The way home: the flight, aboard, down to Sol Court on foot and back up to the deck.

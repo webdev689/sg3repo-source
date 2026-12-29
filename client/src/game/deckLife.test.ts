@@ -39,6 +39,9 @@ test('the recruits on both sides of the exchange each use their own voice once, 
   for (const t of [13, 13.1, 16.1, 17, 17.3]) life.step(members, 63, t, listener, false, t * 1000);
   const speakers = () => said.flatMap((cmd) => (cmd.kind === 'blurb' && cmd.line ? [cmd.line.speaker] : []));
   assert.deepEqual(speakers(), [members[2]!.call, members[3]!.call]);
+  // The voice each has in the field, from the same service record.
+  const voices = said.flatMap((cmd) => (cmd.kind === 'blurb' && cmd.line ? [cmd.line.identity] : []));
+  assert.deepEqual(voices, ['soldier/' + members[2]!.seed, 'soldier/' + members[3]!.seed]);
   life.leave();
   assert.deepEqual(said.at(-1), { kind: 'blurb', line: null, offset: 0 });
   life.step(members, 63, 13, { ...listener, z: 1.8 }, false, 20000);

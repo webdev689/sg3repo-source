@@ -77,14 +77,15 @@ test('the live page host issues an attack from its world position and respects m
   const attack = { actor: 6, move: 'sweep', phase: 'wind', variation: 1, priority: 12 } as const;
   const cue = { kind: 'fx', voice: 'attack.sweep.wind', pan: 0, at: [5, -11], attack } as const;
   host.adopt(audio as Audio);
-  host.run([cue]);
+  host.run([{ kind: 'reflections', mode: 'duct' }, cue]);
   assert.equal(voices.length, 1);
   assert.equal(voices[0]!.next!.positionZ.value, -11);
   host.run([{ kind: 'volume', level: 1, effects: 0 }, cue]);
   assert.ok(voices[0]!.stopTime);
   host.run([{ kind: 'volume', level: 1, effects: 1 }, { kind: 'pause', paused: true }, cue]);
   assert.equal(voices.length, 1);
-  host.run([{ kind: 'pause', paused: false }, cue]);
+  host.run([{ kind: 'pause', paused: false }, { kind: 'reflections', mode: 'chamber' }, cue]);
+  host.run([{ kind: 'reflections', mode: null }]);
   assert.equal(voices.length, 2);
   host.run([{ kind: 'fx', voice: 'planet.cut', pan: 0 }]);
   assert.ok(voices[1]!.stopTime);

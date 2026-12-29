@@ -1,17 +1,16 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
 import type { FoundryReport } from './foundrySound.ts';
 // The mission and the game share the page's context, mixer, recordings and voice budget.
-import type { BlurbLine, MixLevels, ScoreCommand, ShotTime, Spot } from '../platform/messages.ts';
+import type { BlurbLine, MixLevels, Reflection, ScoreCommand, ShotTime, Spot } from '../platform/messages.ts';
 import type { FallSound, RescueSound } from '../platform/soundSaid.ts';
 import { SpeechFocus, EffectMixer, blend, release, fadeOut, wire } from './scoreMixer.ts';
-import { applyMix, fieldSound, shortly } from './scoreMixer.ts';
-import type { Buses, EffectSample, Loop } from './scoreMixer.ts';
+import { applyMix, fieldSound, shortly, type Buses, type EffectSample, type Loop } from './scoreMixer.ts';
 import { RescueMix, rescueClips } from './rescueMix.ts';
 import { playSurvey } from './surveySound.ts';
 import { AssaultSound } from './assaultSound.ts';
 import { DialogueEffects } from './dialogueEffects.ts';
-import { BlurbPlayer } from './blurb.ts';
-import { HeldSounds } from './heldSound.ts';
+import { BlurbPlayer, voiceGain } from './blurb.ts';
+import { HeldSounds, underMusic } from './heldSound.ts';
 import { StrikeSounds } from './strikeSound.ts';
 import type { HeldSound, StrikeSound } from '../platform/strikeSounds.ts';
 import { HomeScore } from './homeScore.ts';
@@ -20,6 +19,7 @@ import type { AskMusic, AskVoice } from './soundThread.ts';
 import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
 import { gainOf, gunReport, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
+import { acoustics, roomSend } from './shiftAcoustics.ts';
 import { UtilitySound } from './utilitySound.ts';
 import { changeTo, type Dying } from './musicChange.ts';
 import { quickened } from './quickened.ts';
@@ -44,6 +44,11 @@ export interface ScoreState {
 export class Score {
   private audio: ScoreAudio | null = null;
   private buses: Buses | null = null;
+  private space: Reflection | null = null;
+  reflect(mode: Reflection | null) {
+    this.space = mode;
+    if (this.buses && this.audio) acoustics(this.buses.wet, mode, this.audio.currentTime);
+  }
   private bank: AudioBank | null = null;
   /** Whether a fire team is near, so its sounds are readied as soon as the audio is. */
   private fielded = false;
@@ -103,13 +108,14 @@ export class Score {
   constructor(load: LoadAudio = fetchAudio, music?: AskMusic, voice?: AskVoice) {
     [this.load, this.music, this.voice] = [load, music, voice];
   }
-  /** Plays on `audio`, the page's one context, from the player's first key or press: the buses made and the banks
-   *  fetched the first time, and the audio woken unless the score is paused. */
+  /** Build the mixer once. A title handoff can arrive while the page is already hidden. */
   unlock(audio: ScoreAudio): void {
     if (!this.audio) {
       this.audio = audio;
+      if (this.paused) this.suspend(audio);
       try {
         this.buses = wire(audio, this.level, this.voiceLevel, this.channels);
+        this.reflect(this.space);
         this.speaker = new BlurbPlayer(audio, this.buses.speech, this.voice);
         this.bank = new AudioBank(audio, this.load, true);
         if (this.fielded) this.aftermath('prepare');
@@ -124,25 +130,26 @@ export class Score {
     }
     if (!this.paused) {
       this.resume();
-      // A lost connection may have affected a single score layer. A subsequent
-      // gesture rechecks it without requiring a scene change or a page reload.
+      // A subsequent gesture can repair a lost score layer without changing scenes.
       if (audio.currentTime >= this.retryCueAt) this.transition();
     }
   }
   /** One line owns the foreground. Pausing suspends the context and freezes the same source. */
   blurb(line: BlurbLine | null, offset: number, gain = 1, pan = 0): void {
-    const when = this.audio?.currentTime ?? 0;
+    if (!this.audio || !this.buses || !this.speaker) return;
+    const when = this.audio.currentTime;
+    if (!Number.isFinite(offset) || offset < 0) line = null;
     this.dialogue?.follow(line, offset, gain, pan, when);
-    if (!line) this.speaker?.stop(when);
-    else this.speaker?.play(line, offset, gain, pan, when);
-    const end = line && this.speaker?.active ? when + line.duration - offset : 0;
-    if (this.buses && this.audio) this.focus.line(this.buses, this.audio.currentTime, this.voiceLevel, gain, end);
+    this.speaker.play(line, offset, gain, pan, when);
+    const end = line && this.speaker.active ? when + Math.min(12, line.duration) - offset : 0;
+    this.focus.line(this.buses, this.audio.currentTime, this.voiceLevel, voiceGain(gain) * this.speaker.through, end);
   }
   /** Follow the current speaker in Sol Court without restarting the line. */
-  blurbMove(gain: number, pan: number): void {
-    this.speaker?.move(gain, pan);
+  blurbMove(gain: number, pan: number, obstruction?: number): void {
+    if (!this.audio || !this.buses || !this.speaker) return;
+    this.speaker.move(gain, pan, this.audio.currentTime, obstruction);
     this.dialogue?.move(gain, pan);
-    if (this.buses && this.audio) this.focus.adjust(this.buses, this.audio.currentTime, this.voiceLevel, gain);
+    this.focus.adjust(this.buses, this.audio.currentTime, this.voiceLevel, voiceGain(gain) * this.speaker.through);
   }
   /** The post-mission score is already mixed. Keep the player's master gain and audio context. */
   home(action: Extract<ScoreCommand, { kind: 'home' }>['action']): void {
@@ -275,17 +282,9 @@ export class Score {
   /** What goes on now: engines, the road, the Axis. */
   held(sounds: readonly HeldSound[]): void {
     if (!this.audio || !this.buses || !this.bank || this.paused) return;
-    // The close loop runs through every shot of the pursuit. Leave the turret, warning and cannon alone.
-    // With the music down, or when the Panther is driven elsewhere, the full motor is heard.
     const moving = this.target === 'depart' || this.target === 'chase' || this.target === 'tank';
     const music = moving && this.track ? (this.channels.music ?? 1) : 0;
-    const road = music
-      ? sounds.map((sound) => {
-          const part = sound.voice === 'drive.motor' ? 0.58 : sound.voice === 'drive.ground' ? 0.4 : 0;
-          return part ? { ...sound, gain: sound.gain * (1 - part * music) } : sound;
-        })
-      : sounds;
-    this.lasting.follow(this.audio, this.bank, this.buses, road);
+    this.lasting.follow(this.audio, this.bank, this.buses, underMusic(sounds, music));
   }
   /** Readies the sounds `names` of the guns come into play, now or once the page may sound. */
   guns(names: readonly string[]): void {
@@ -431,20 +430,13 @@ export class Score {
       this.seq++;
       this.generation++;
       this.effects.cancelReports(this.audio);
-      // A quick pause and unpause can occur before suspend resolves.
-      void this.audio
-        .suspend()
-        .then(() => {
-          if (!this.paused) this.resume();
-        })
-        .catch(() => undefined);
+      this.suspend(this.audio);
     } else {
       this.resume();
       this.transition();
     }
   }
-  /** These user gains survive a suspended context or a later first gesture.
-   * A complete preference message resets absent buses to their original levels. */
+  /** Keep gains through suspend and unlock. Missing buses return to their original levels. */
   volume(level: number, speech = this.voiceLevel, mix: MixLevels = this.channels): void {
     this.channels = applyMix(this.buses, this.audio?.currentTime ?? 0, mix);
     if (Number.isFinite(speech)) {
@@ -476,6 +468,13 @@ export class Score {
   /** The last change of cue, settled once its loops play or it is given up. */
   ready(): Promise<void> {
     return Promise.all([this.pending, this.warming, this.planets?.settled()]).then(() => undefined);
+  }
+  // A quick pause and unpause can occur before suspend resolves.
+  private suspend(audio: ScoreAudio) {
+    const settled = () => {
+      if (!this.paused) this.resume();
+    };
+    void audio.suspend().then(settled, () => undefined);
   }
   private resume(): void {
     if (this.audio && this.audio.state !== 'running') void this.audio.resume().catch(() => undefined);
@@ -544,7 +543,7 @@ export class Score {
         this.room = null;
         this.place = '';
       }
-      buses.wet.gain.setTargetAtTime(ROOMS[room]?.echo ?? 0, when, 0.12);
+      roomSend(buses.wet, ROOMS[room]?.echo ?? 0, when);
     });
     this.pending = (async () => {
       const music = await lead;

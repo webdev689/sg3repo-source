@@ -66,8 +66,19 @@ export type Started = { readonly kind: 'started' } | { readonly kind: 'refused';
 /** What the page asks the game's thread, and what each is answered. */
 export type GameCalls = { readonly start: { readonly ask: Start; readonly answer: Started } };
 
+export type VoiceMood =
+  'relaxed' | 'nervous' | 'aggressive' | 'panicked' | 'injured' | 'exhausted' | 'whispering' | 'relieved';
+
 /** A spoken line. Face track times are relative to its caption and use the crew’s mouth shapes. */
 export interface BlurbLine {
+  /** Stable cast or roster key. Caption labels can change without recasting the voice. */
+  readonly identity?: string;
+  readonly mood?: VoiceMood;
+  /** Fixed for the lifetime of this utterance, including seeks and interruptions. */
+  readonly take?: number;
+  readonly room?: 'open' | 'cabin' | 'cavern' | 'helmet';
+  readonly obstruction?: number;
+  readonly interference?: number;
   /** Unexpanded script for a performed line. The visible caption can change mid-playback. */
   readonly script?: string;
   readonly alias?: string;
@@ -83,6 +94,9 @@ export type Spot = readonly [x: number, z: number];
 
 /** A shot on the mission clock. A spatial report carries its squad slot when available. */
 export type ShotTime = number | { readonly time: number; readonly slot: number | null };
+
+/** The room round the player on an Expedition, as the rules name it. */
+export type Reflection = 'duct' | 'steel' | 'hold' | 'tunnel' | 'stone' | 'chamber';
 
 /** Where the player hears from: their feet, and the way they look. */
 export interface Ear {
@@ -102,7 +116,7 @@ export type ScoreCommand =
       readonly gain?: number;
       readonly pan?: number;
     }
-  | { readonly kind: 'blurbMove'; readonly gain: number; readonly pan: number }
+  | { readonly kind: 'blurbMove'; readonly gain: number; readonly pan: number; readonly obstruction?: number }
   /** `prepare` readies the flight down to the city and the city, `court` the city alone. A number is a position in the
    *  flight's score, in seconds. */
   | { readonly kind: 'home'; readonly action: 'prepare' | 'court' | 'transmit' | 'stop' | number }
@@ -120,6 +134,7 @@ export type ScoreCommand =
       /** How many times its own speed. A gun's reload comes sooner or later by it, and is not pitched. */
       readonly rate?: number;
     }
+  | { readonly kind: 'reflections'; readonly mode: Reflection | null }
   | { readonly kind: 'ear'; readonly ear: Ear }
   /** The guns in play have these sounds: they are readied before the first is heard. */
   | { readonly kind: 'guns'; readonly names: readonly string[] }
