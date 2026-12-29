@@ -297,7 +297,13 @@ test('salvaging a loose gun leaves a disturbed bag that follows only its own ins
 
 const ore: FoundThing = { x: 0, z: -1, kind: 'alloy', count: 2, ore: 'intact', target: true, taken: null };
 
-function recoveryMesh(find: FoundThing, mode = 'sortie', held = 0, steady = false) {
+function recoveryMesh(
+  find: FoundThing,
+  mode = 'sortie',
+  held = 0,
+  steady = false,
+  height: (x: number, z: number) => number = () => 0,
+) {
   const boxes: number[][] = [],
     vertices: number[][] = [],
     lights: string[] = [];
@@ -312,7 +318,7 @@ function recoveryMesh(find: FoundThing, mode = 'sortie', held = 0, steady = fals
       assert.fail('A find must have physical geometry');
     },
   };
-  const field = { solids: [], height: () => 0 };
+  const field = { solids: [], height };
   const run = { p: g.cam, craters: [], t: 0, [mode]: { use: { does: 'take', held, seconds: 0.4 } } };
   setFrame({ g, field, run, prefs: { steady }, screen: REF_SCREEN } as unknown as Frame);
   drawFinds([find]);
@@ -373,4 +379,42 @@ test('a deposit beyond the camera is culled and its distant bed keeps a physical
   const far = recoveryMesh({ ...ore, z: -60 });
   assert.ok(far.vertices.length && far.vertices.length < recoveryMesh(ore).vertices.length);
   assert.equal(recoveryMesh({ ...ore, z: -180 }).vertices.length, 0);
+});
+
+test('an opened case or Shard bag stays visibly searched without changing the colour of its contents', () => {
+  const bag = { x: 0, z: -1, kind: 'shards', count: 10, taken: null } as const;
+  for (const subject of [gun, bag]) {
+    const closed = recoveryMesh(subject);
+    const checked = recoveryMesh({ ...subject, searched: true });
+    assert.deepEqual(checked.lights, closed.lights);
+    assert.notDeepEqual(checked.boxes, closed.boxes);
+    assert.ok(checked.boxes.some((box) => box[8]! < -0.5));
+    const far = recoveryMesh({ ...subject, searched: true, z: -42 });
+    assert.ok(far.boxes.length > 0 && far.boxes.length < checked.boxes.length);
+    assert.deepEqual(far.lights, checked.lights);
+  }
+});
+
+test('a leftover ground parcel stays at the same bearing and range when its main item moves', () => {
+  const position = { x: 0.84, z: -2.4 };
+  for (const kind of ['shards', 'weapon'] as const) {
+    const source = { ...position, kind, count: kind === 'shards' ? 10 : 1, taken: null };
+    const rest = { ...source, container: 'satchel' as const, searched: true };
+    const bearing = recoveryMesh(source).boxes[0]![7]!;
+    assert.notEqual(bearing, 0);
+    assert.equal(recoveryMesh(rest).boxes[0]![7], bearing);
+    assert.ok(recoveryMesh({ ...rest, z: -72 }).boxes.length > 0);
+    assert.equal(recoveryMesh({ ...rest, yaw: 1.45 }).boxes[0]![7], 1.45);
+    assert.equal(recoveryMesh({ ...rest, yaw: 1.45, z: -72 }).boxes.length, 0);
+  }
+});
+
+test('a cliff beside an ore bed cannot drag its mesh or chips down to the next floor', () => {
+  for (const state of ['intact', 'broken'] as const) {
+    const cliff = (x: number) => (x > 0.28 ? -16 : 4);
+    const rock = recoveryMesh({ ...ore, ore: state, taken: state === 'broken' ? 0 : null }, 'hold', 0, false, cliff);
+    assert.ok(rock.vertices.length > 0);
+    assert.ok(rock.vertices.every(([, y]) => y! >= 3.54 && y! < 5.5));
+    if (state === 'broken') assert.deepEqual(rock.lights, []);
+  }
 });

@@ -183,6 +183,12 @@ fn two_commanders_combining_the_same_ground_pile_and_private_alloy_pay_each_unit
     let left = finds.seats[0].get(0).unwrap();
     assert_eq!(left.grid.items[0].count, 1);
     assert_eq!(left.taken, None);
+    let visible = view(&run, &finds);
+    let sites = rows(&visible, "finds").expect("ore sites");
+    assert_eq!(sites[0].get("ore").and_then(Value::text), Some("broken"));
+    assert_eq!(sites[0].get("item").and_then(|item| item.get("count")).and_then(Value::number), Some(1.));
+    assert_eq!(sites[0].get("searched"), Some(&Value::Bool(true)));
+    assert_eq!(sites[1].get("ore").and_then(Value::text), Some("intact"));
     let mut text = Text::default();
     let mut out = Writer::new(&mut text);
     out.open("", "{");
@@ -309,6 +315,44 @@ fn invalid_profiles_cannot_hide_a_safe_or_leave_it_permanently_sealed() {
 }
 
 #[test]
+fn a_closed_case_or_satchel_remembers_the_search_even_when_its_contents_are_unchanged() {
+    let (mut run, _) = room();
+    let mut bytes = Bytes::default();
+    for word in [2, 1, 10, 0, 0, 2, 1, 1000, 0] {
+        bytes.whole(word);
+    }
+    let mut finds = Finds::read(&mut Reader(&bytes.0)).expect("Shards and a weapon");
+    finds.hide(4);
+    let raw = r#"{
+        "packs":[{"width":5,"height":4,"items":[]}],
+        "weapons":[{"id":"field-w0","kind":"weapon","tier":2,"variant":0,"count":1,
+                    "width":4,"height":2,"yield":[4,0,0]}],
+        "supplies":[{"id":"field","kind":"shards","tier":0,"count":1,"width":1,"height":1,"yield":[1,0,0]}]
+    }"#;
+    finds.load(&parse(raw).expect("manifest"), &[0]).expect("stock");
+    for (id, kind) in ["shards", "weapon"].into_iter().enumerate() {
+        run.seat = 0;
+        let before = view(&run, &finds);
+        assert!(rows(&before, "finds").expect("sites")[id].get("searched").is_none());
+        finds.take(&run, id);
+        finds.close(0);
+        let closed = view(&run, &finds);
+        let site = &rows(&closed, "finds").expect("sites")[id];
+        assert_eq!(site.get("searched"), Some(&Value::Bool(true)));
+        assert!(site.get("ore").is_none() && site.get("container").is_none());
+        let item = site.get("item").expect("original item");
+        assert_eq!(item.get("kind").and_then(Value::text), Some(kind));
+        finds.take(&run, id);
+        let reopened = view(&run, &finds);
+        assert_eq!(rows(&reopened, "finds").expect("sites")[id].get("item"), Some(item));
+        finds.close(0);
+        run.seat = 1;
+        let other = view(&run, &finds);
+        assert!(rows(&other, "finds").expect("sites")[id].get("searched").is_none());
+    }
+}
+
+#[test]
 fn broken_ore_keeps_its_leftover_bag_and_serial_across_restore() {
     let (mut run, _) = room();
     let mut bytes = Bytes::default();
@@ -331,6 +375,7 @@ fn broken_ore_keeps_its_leftover_bag_and_serial_across_restore() {
     let opened = view(&run, &finds);
     let ore = &rows(&opened, "finds").expect("opened")[0];
     assert_eq!(ore.get("ore").and_then(Value::text), Some("broken"));
+    assert_eq!(ore.get("searched"), Some(&Value::Bool(true)));
     assert_eq!(finds.haul(Kind::Alloy), 0);
     let first = take(finds.seats[0].revision, 0);
     finds.order(&mut run, 0, first);
@@ -365,7 +410,7 @@ fn broken_ore_keeps_its_leftover_bag_and_serial_across_restore() {
     let rubble = &rows(&emptied, "finds").expect("empty site")[0];
     assert_eq!(rubble.get("ore").and_then(Value::text), Some("broken"));
     assert_eq!(rubble.get("taken").and_then(Value::number), Some(run.t));
-    assert!(rubble.get("container").is_none());
+    assert!(rubble.get("container").is_none() && rubble.get("searched").is_none());
 }
 
 #[test]

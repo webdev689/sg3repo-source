@@ -159,10 +159,14 @@ export function drawFinds(finds: Finds['finds']) {
     const { x, z, taken, container } = one;
     const distance = near(x, z);
     const ore = oreState(one);
-    if (distance >= (container && !ore ? 64 : seen)) continue;
+    // An opened ground grid turns into a satchel when only its extras remain.
+    // Unlike an authored container it has no furniture bearing. Preserve its
+    // original orientation and visibility through every subsequent transfer.
+    const loose = !!ore || !container || (container === 'satchel' && one.searched && one.yaw === undefined);
+    if (distance >= (loose ? seen : 64)) continue;
     const held = one.target ? progress : 0;
     const inspecting = state?.cargo?.index === id;
-    if (ore || !container) {
+    if (loose) {
       if (!ore && taken !== null) continue;
       // The same site can have a different view index after walking past a building.
       const yaw = Math.sin(x * 13.73 + z * 7.91) * Math.PI;

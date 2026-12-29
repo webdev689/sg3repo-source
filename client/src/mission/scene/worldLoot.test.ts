@@ -35,8 +35,8 @@ test('the scatter reaches the floor and completes both rebounds before collectio
 
 // Feed the same vertices to the geometry routines the game submits to WebGPU.
 // Avoid loading the campaign, textures, sound or art for this check.
-function mesh(drop: FieldDrop, t = 2, steady = false) {
-  const cam = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: -0.15 };
+function mesh(drop: FieldDrop, t = 2, steady = false, eyeZ = 0, floor?: (x: number, z: number) => number) {
+  const cam = { x: 0, y: 1.6, z: eyeZ, yaw: 0, pitch: -0.15 };
   const m = basis(cam);
   const solid: number[] = [],
     lights: number[] = [];
@@ -52,7 +52,7 @@ function mesh(drop: FieldDrop, t = 2, steady = false) {
     rod: (...a) => rod(solid, ...a),
     glow: (...a) => glow(lights, m, ...a),
   };
-  drawFieldLoot(g as G, [drop], t, steady);
+  drawFieldLoot(g as G, [drop], t, steady, floor);
   return { solid, lights };
 }
 test('bags, dressings and cases stay on the ground at all detail levels', () => {
@@ -87,4 +87,52 @@ test('a landed bag stops moving and the patch keeps the grade of a dressing', ()
   for (const tier of [3, 4]) assert.deepEqual(mesh({ ...sample, tier }), mesh({ ...sample, tier: 2 }));
   assert.deepEqual(mesh({ ...sample, born: 3 }), { solid: [], lights: [] });
   assert.deepEqual(mesh({ ...sample, z: 6 }), { solid: [], lights: [] });
+});
+
+test('a dressing turns face up in flight and settles flat before it can be taken', () => {
+  const item = { ...sample, x: 0.0031, fromX: 1.19 };
+  const halfway = lootPose(item, 0.19);
+  assert.ok(halfway.pitch < 0 && halfway.pitch > -Math.PI / 2);
+  const settled = lootPose(item, 0.55);
+  assert.equal(settled.pitch, -Math.PI / 2);
+  assert.equal(settled.x, item.x);
+  for (const t of [0, 0.14, 0.34, 0.39, 0.44, 0.51, 0.55]) {
+    const { solid } = mesh(item, t);
+    const heights = solid.filter((_, i) => i % 8 === 1);
+    assert.ok(Math.min(...heights) >= item.y);
+    if (t === 0.55) assert.ok(Math.max(...heights) < 0.09);
+  }
+  assert.deepEqual(mesh(item, 0, true), mesh(item, 2));
+  assert.equal(lootPose({ ...item, kind: 'ammo' }, 0.19).pitch, 0);
+});
+
+test('lower detail never moves the lamp or changes the outline height of a drop', () => {
+  for (const kind of ['credits', 'ammo', 'medkit'] as const) {
+    const drop = { ...sample, kind };
+    const near = mesh(drop);
+    const top = (vertices: number[]) => Math.max(...vertices.filter((_, i) => i % 8 === 1));
+    for (const eyeZ of [9, 25]) {
+      const { solid, lights } = mesh(drop, 2, false, eyeZ);
+      assert.deepEqual(lights, near.lights, kind);
+      assert.ok(Math.abs(top(solid) - top(near.solid)) < 0.005, kind);
+    }
+  }
+});
+
+test('a contact shadow stays on its deck and never bridges a drop at a ledge', () => {
+  const deck = { ...sample, kind: 'ammo' as const, y: 2 };
+  const flat = mesh(deck, 2, false, 0, () => 2);
+  assert.deepEqual(
+    mesh(deck, 2, false, 0, () => 0),
+    flat,
+  );
+  const ledge = mesh(deck, 2, false, 0, (x) => (x < 0 ? 0 : 2));
+  assert.equal(flat.solid.length - ledge.solid.length, 6 * 8);
+  assert.deepEqual(flat.lights, ledge.lights);
+  assert.deepEqual(ledge.solid, flat.solid.slice(6 * 8));
+});
+
+test('off-axis packages are culled even if the camera shares their depth', () => {
+  const beside = { ...sample, x: 8, y: 1.5, z: 0 };
+  assert.deepEqual(mesh(beside), { solid: [], lights: [] });
 });
