@@ -84,4 +84,4 @@ if (stage) {
       assert.ok(changed > 0 && changed < 100);
     }
   });
-} else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
+} else test('the staged guard bevels', { skip: 'needs STARGRIM_REFERENCE' });
