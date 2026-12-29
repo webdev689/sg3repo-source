@@ -27,7 +27,7 @@ test('every move has a distinct levelled warning and release, cached per audio c
       assert.equal(Math.abs(pcm[0]!), 0);
       assert.equal(Math.abs(pcm.at(-1)!), 0);
       const key = Array.from(pcm.subarray(1, 220))
-        .filter((_, i) => i % 17 === 0)
+        .filter((_sample, i) => i % 17 === 0)
         .join('/');
       if (phase === 'wind' || phase === 'strike') {
         assert.ok(!signatures.has(key), move + ' ' + phase);

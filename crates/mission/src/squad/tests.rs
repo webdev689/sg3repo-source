@@ -2,13 +2,9 @@
 use super::*;
 use crate::Options;
 use crate::foes::navigation::RADIUS;
-use crate::land::ground;
+use crate::land::{field, ground};
 use crate::operation::Operation;
 use crate::vehicle::{Frame, Vehicle};
-
-#[allow(dead_code, reason = "the squad's other tests use the rest of it")]
-#[path = "../../tests/common/field.rs"]
-mod field;
 
 #[test]
 fn the_nearest_on_their_feet_is_found_the_first_of_two_as_near_and_the_player_where_nobody_stands() {

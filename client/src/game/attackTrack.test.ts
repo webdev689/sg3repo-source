@@ -106,7 +106,7 @@ test('holding is heard at the body, pauses cleanly, and stops as soon as the pla
 });
 test('crowds keep the nearest tell on each side while bounding the burst', () => {
   const { step } = tracked();
-  const crowd = Array.from({ length: 24 }, (_, i) => unit(i * 2 - 22));
+  const crowd = Array.from({ length: 24 }, (_slot, i) => unit(i * 2 - 22));
   const events = step(10, crowd);
   assert.equal(events.length, 6);
   assert.ok(events.some((cue) => cue.at![0] === -2));

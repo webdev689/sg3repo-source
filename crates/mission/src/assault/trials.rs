@@ -2,8 +2,8 @@
 use super::*;
 use crate::assault::library::Move::*;
 use crate::events::Command;
-use crate::land::Land;
 use crate::land::ground::{self, Ground};
+use crate::land::{Land, field};
 use crate::tick::DT;
 use crate::traversal::Motion;
 use crate::{Options, Profile};
@@ -222,10 +222,6 @@ fn a_held_rescuer_can_break_free_without_canceling_the_rescue() {
     assert!(!run.restrained());
     assert!(run.rescuing());
 }
-
-#[allow(dead_code, reason = "other field tests use the rest of this fixture")]
-#[path = "../../tests/common/field.rs"]
-mod field;
 
 #[test]
 fn a_claw_cannot_switch_to_the_leader_after_its_target_falls() {
