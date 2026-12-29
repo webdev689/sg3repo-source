@@ -27,9 +27,10 @@ class Surface {
   fillStyle = '';
   layers: Surface[] = [];
   fills: [string, string, number][] = [];
-  getContext() {
+  getContext = (kind: string) => {
+    assert.equal(kind, '2d');
     return this;
-  }
+  };
   createImageData(w: number, h: number) {
     return { data: new Uint8ClampedArray(w * h * 4) };
   }

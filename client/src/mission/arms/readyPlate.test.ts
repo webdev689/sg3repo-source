@@ -5,19 +5,25 @@ import { test } from 'node:test';
 import type { GunAtlas } from './firearmAtlas.ts';
 import { prepareReady } from './readyPlate.ts';
 
-test('prepared ready sheet copies double-resolution bodies once and leaves reload poses alone', () => {
+test('prepared ready sheet copies double-resolution bodies once and leaves reload poses alone', (t) => {
   const copies: number[][] = [];
   const sheet = {} as ImageBitmap;
   class Canvas {
-    getContext() {
+    getContext = (kind: string) => {
+      assert.equal(kind, '2d');
       return this;
-    }
+    };
     drawImage(image: ImageBitmap, ...box: number[]) {
       assert.equal(image, sheet);
       copies.push(box);
     }
   }
-  Object.assign(globalThis, { OffscreenCanvas: Canvas });
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'OffscreenCanvas');
+  Object.defineProperty(globalThis, 'OffscreenCanvas', { value: Canvas, configurable: true });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'OffscreenCanvas', original);
+    else Reflect.deleteProperty(globalThis, 'OffscreenCanvas');
+  });
   const view = {
     held: [0, 101, 60],
     shot: [[[1, 103, 57], null], []],
