@@ -11,6 +11,8 @@ import { expandCourt } from '../gpu/districts.ts';
 import { clear } from './courtGuide.ts';
 import { courtSight } from '../gpu/courtSight.ts';
 import { resident, type City, type Person } from '../gpu/raumData.ts';
+import { CourtSpeech } from './homeSpeech.ts';
+import type { ScoreCommand } from '../platform/messages.ts';
 import { CourtCrowd } from './courtCrowd.ts';
 import { pairedTracks } from '../gpu/courtShift.ts';
 import { canAddress, courtResident } from './courtResidents.ts';
@@ -181,6 +183,24 @@ test('verified losses call local parties to their pads, and changing the report 
   assert.ok(byId(97, { ...quiet, mourning: true }).has('watch-honour'));
 });
 
+test('a visiting casualty and orderly follow their own arrival time, without orphan replies', () => {
+  const crowd = watches();
+  const listener = { x: -8, z: 1, yaw: 0 };
+  const speech = new CourtSpeech(() => {});
+  const late = new CourtSpeech(() => {});
+  const lines = new Set<string>();
+  for (let tick = 0; tick < 90; tick++) {
+    const t = 97.3 + tick / 10;
+    const people = crowd
+      .sample(t, [], listener, { ...quiet, wounded: true })
+      .filter(({ person }) => person.id === 'watch-casualty' || person.id === 'watch-orderly');
+    const heard = speech.follow(people, listener, t);
+    if (heard) lines.add(heard.text);
+    if (tick >= 53) assert.equal(late.follow(people, listener, t), undefined);
+  }
+  assert.deepEqual([...lines], ['Easy. It’s my left leg.', 'Lean on me. Short steps.']);
+});
+
 test('a decorated commander receives a local greeting in step with the gate salute', () => {
   const crowd = new CourtCrowd(street(post));
   const player = { x: 0, z: 2 };
@@ -188,6 +208,16 @@ test('a decorated commander receives a local greeting in step with the gate salu
   const greeting = crowd.sample(58.7, [], player, { ...quiet, decorated: true })[0]!;
   assert.equal(greeting.pose.action, 'salute');
   assert.ok(greeting.remark);
+  const calls: ScoreCommand[] = [];
+  const speech = new CourtSpeech((command) => calls.push(command));
+  const listener = { ...player, yaw: 0 };
+  assert.equal(speech.follow([greeting], listener, 58.7)?.text, greeting.remark);
+  speech.follow([greeting], listener, 58.74);
+  assert.equal(calls.length, 1);
+  const dispatch = { ...post, id: 'court-dispatch' };
+  assert.equal(speech.follow([greeting], listener, 59, dispatch, 'Watch the east gate.'), undefined);
+  const bulletin = calls.at(-1);
+  assert.ok(bulletin?.kind === 'blurb' && bulletin.line?.channel === 'radio');
   assert.equal(crowd.sample(60.8, [], player, quiet)[0]!.remark, undefined);
 });
 
@@ -209,6 +239,12 @@ test('a campaign update between two lines leaves the reply on topic until the ne
   const relief = { ...quiet, victory: true };
   assert.match(crowd.sample(0.1, [], undefined, { ...quiet, refugees: true })[0]!.remark!, /coming in/);
   assert.match(crowd.sample(5, [], undefined, relief)[1]!.remark!, /shuttles/);
+  const speech = new CourtSpeech(() => {});
+  const listener = { x: 1, z: 0, yaw: 0 };
+  const sample = (t: number, pulse: CourtPulse) => speech.follow(crowd.sample(t, [], undefined, pulse), listener, t);
+  assert.match(sample(0.1, { ...quiet, refugees: true })!.text, /coming in/);
+  const answer = second.findIndex((row) => row[3] === 'talk') / 6 + 0.02;
+  assert.match(sample(answer, relief)!.text, /shuttles/);
   const next = first.length / 6;
   assert.match(crowd.sample(next + 0.1, [], undefined, relief)[0]!.remark!, /loaf/);
   assert.match(crowd.sample(next + 5, [], undefined, quiet)[1]!.remark!, /gate/);

@@ -39,6 +39,16 @@ export function seamless(audio: Pick<BaseAudioContext, 'createBuffer'>, pcm: Aud
   return loop;
 }
 
+/** The close loop runs through every shot of the pursuit. Leave the turret, warning and cannon alone.
+ *  With the music down, or when the Panther is driven elsewhere, the full motor is heard. */
+export function underMusic(sounds: readonly HeldSound[], music: number): readonly HeldSound[] {
+  if (!music) return sounds;
+  return sounds.map((sound) => {
+    const part = sound.voice === 'drive.motor' ? 0.58 : sound.voice === 'drive.ground' ? 0.4 : 0;
+    return part ? { ...sound, gain: sound.gain * (1 - part * music) } : sound;
+  });
+}
+
 export class HeldSounds {
   private readonly playing = new Map<string, Held>();
 

@@ -233,7 +233,7 @@ export class CourtWatches {
     const time = t - this.epoch;
     for (const person of this.commuters) {
       const pose = resident(person, time + this.shift);
-      frames.push({ person, pose });
+      frames.push({ person, pose, trackTime: time + this.shift });
     }
     const beam = 1.55;
     for (const visit of this.visits) {
@@ -270,6 +270,7 @@ export class CourtWatches {
         frames.push({
           person,
           pose,
+          trackTime: elapsed,
           ...(report && {
             remark: pulse.wounded ? 'Keep a lane open for the medics.' : 'Double the watch on this gate.',
           }),

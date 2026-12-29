@@ -56,6 +56,7 @@ import { GalaxyRoute } from './galaxyRoute.ts';
 import { belowTracker, trackWatch, trackerBounds } from './watchTracker.ts';
 import { FirstWatch } from './firstWatch.ts';
 import { HomeRoute } from './homeRoute.ts';
+import { CourtReports } from './courtReports.ts';
 import { menuPictures } from './menuPictures.ts';
 import { Operations } from './operations.ts';
 import { OrbitShips } from './orbitShips.ts';
@@ -160,7 +161,9 @@ export async function runGame(
   const operations = new Operations(platform, ARMORY);
   const crewConsole = new CrewConsole(platform, ARMORY);
   const watch = new FirstWatch(platform, slot);
-  const home = new HomeRoute(platform, () => createHomecoming(device, Crew.body, court, stamps), warp, watch, war);
+  const reports = new CourtReports(war, () => [slot(), accounts?.revision, mission.profile()?.intro?.seed]);
+  const city = () => createHomecoming(device, Crew.body, court, stamps);
+  const home = new HomeRoute(platform, city, warp, watch, war, reports);
   const shell: Shell = new Shell(
     {
       land: () => home.enter(shell),
@@ -169,6 +172,7 @@ export async function runGame(
         // are a guest's or empty then, and under the account form, as the accounts' refusals are.
         const lost = platform.store.unread ? SAVES_UNREAD : (accounts?.said ?? null);
         const menu = said.kind === 'menu' ? said.menu : null;
+        if (!bound && menu?.kind === 'outcome') reports.remember(shell.run?.sent?.at, menu);
         if (said.kind === 'menu' && menu?.kind === 'commanders')
           return platform.menus({ ...said, menu: { ...menu, refused: menu.refused ?? lost } });
         platform.menus(
@@ -283,7 +287,7 @@ export async function runGame(
       if (next?.odds !== undefined) landed(next, next.odds);
       else if (next) {
         sparks = sparked(sparks, before, next.run, next.events, shell.prefs.damageNumbers !== false);
-        shell.stepped(next.run, next.events);
+        shell.stepped(next.run, next.events, next.behind);
       }
       return !!next?.behind;
     }
@@ -452,6 +456,7 @@ export async function runGame(
           chat.frame(here, here === 'orbit' ? planet : '', guided ? belowTracker(platform.view) : 0);
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
+        if (home.showsHome) war?.frame(true);
         missions.frame(!!deck, seconds, choices, navigating);
         missions.route.step(seconds);
         const run = shell.run;

@@ -248,6 +248,11 @@ visitor once until they leave and reapproach. Independent walkers pause for the 
 and resume their stride when the lane clears. A conversation partner stays on the shared clock. These
 reactions are local presentation and have no effect on room state, spending or assignment of soldiers.
 
+Two residents near the player can talk about the war (`game/courtTalk.ts`, `game/courtReports.ts`): the squad's last
+mission first, then a front open now that their faction is in. They name only the planet and the place. Each is told
+once, and only once the answer is heard: walking off, a menu or a wall in between leaves it for later. How the voices
+sound and show is in [[The Score and the Sounds]].
+
 ## Seating and civilian faces
 
 `gpu/courtBenches.ts` keeps the six break schedules independent of the trading counters. Approach the two

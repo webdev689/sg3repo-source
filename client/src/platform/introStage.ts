@@ -1,6 +1,7 @@
 // The intro's own table of its steps on the page, as `tables.rs` is in the rules: the music cue of each, the steps
 // the player moves in, the films' lengths, the fights and the frags, and what each step asks of the page's shared
 // systems (missionStage.ts), read through stageOf.
+import type { VoiceMood } from './messages.ts';
 import type { Form, MissionStage } from './missionStage.ts';
 
 /** The music cue of each step. */
@@ -152,3 +153,37 @@ const stages: Readonly<Record<string, MissionStage>> = Object.fromEntries(
 
 /** What `step` asks of the shared systems. */
 export const stageOf = (step: string): MissionStage => (Object.hasOwn(stages, step) ? stages[step]! : stageAt(step));
+
+const sceneStyles: Readonly<Record<string, VoiceMood>> = {
+  vault: 'whispering',
+  boss: 'aggressive',
+  siege: 'aggressive',
+  tank: 'aggressive',
+  chase: 'aggressive',
+  exit: 'relieved',
+  strafe: 'relieved',
+  axis: 'whispering',
+  meeting: 'relieved',
+};
+
+/** The director owns the beats. The voice and the portrait get only the resulting delivery. */
+export function introDelivery(step: string, speaker: string, emphatic: boolean, rescue?: string): VoiceMood {
+  if (step === 'survey') return speaker === 'Reyes' ? 'nervous' : 'relaxed';
+  if (step === 'descent') return speaker === 'Venn' ? 'nervous' : 'panicked';
+  if (step === 'radio') return speaker === 'You' ? 'injured' : 'nervous';
+  if (step === 'search') {
+    if (rescue === 'loss') return speaker === 'You' ? 'exhausted' : 'whispering';
+    if (rescue === 'revive' || rescue === 'blast') return 'panicked';
+    return speaker === 'You' ? 'nervous' : 'relaxed';
+  }
+  if (step === 'breach' || step === 'survivors') return emphatic ? 'aggressive' : 'nervous';
+  if (step === 'emerge') return speaker === 'You' ? 'nervous' : 'aggressive';
+  if (step === 'repair') return speaker === 'You' ? 'exhausted' : 'nervous';
+  if (step === 'boarding') return speaker === 'Venn' ? 'exhausted' : 'nervous';
+  return Object.hasOwn(sceneStyles, step) ? sceneStyles[step]! : emphatic ? 'aggressive' : 'relaxed';
+}
+
+/** The link to Search Four breaks up during the descent. */
+export function introInterference(step: string, speaker: string): number | undefined {
+  return step === 'descent' ? (speaker === 'Venn' ? 0.34 : 0.84) : undefined;
+}

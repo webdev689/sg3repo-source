@@ -96,6 +96,9 @@ export interface ResidentFrame {
   packing?: { counter: number; age: number; reclaim: boolean };
   /** Ambient, authored speech bound to this particular turn. */
   remark?: string;
+  response?: string;
+  /** Local animation time for shifts and visits that start away from the city clock. */
+  trackTime?: number;
   wounded?: boolean;
   person: Person;
   pose: ReturnType<typeof resident>;

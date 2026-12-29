@@ -19,6 +19,7 @@ import { badgeBusy, courtRoster } from './courtRoster.ts';
 import { TravelHold } from './travelHold.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { debriefed } from '../platform/missionAccess.ts';
+import type { CourtReports } from './courtReports.ts';
 import { CourtSpeech } from './homeSpeech.ts';
 
 export class HomeRoute {
@@ -96,11 +97,12 @@ export class HomeRoute {
     vessel = { berth: 'Raum' },
     watch?: FirstWatch,
     war: WarLink | null = null,
+    reports?: CourtReports,
   ) {
     this.view = new CourtView(platform, war);
     this.watch = watch;
     [this.platform, this.vessel] = [platform, vessel];
-    this.speech = new CourtSpeech((command) => platform.sound.score(command));
+    this.speech = new CourtSpeech((command) => platform.sound.score(command), reports);
     this.load = load;
     this.bridge = new DeckTravel(
       platform,

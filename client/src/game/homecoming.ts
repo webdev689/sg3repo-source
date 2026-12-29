@@ -23,6 +23,7 @@ import { CommanderPlates } from './commanderPlates.ts';
 import { canAddress, courtResident, counterLines } from './courtResidents.ts';
 import { RAUM_LOCATION, RAUM_SYSTEM } from '../platform/skyCatalog.ts';
 import { CourtCrowd } from './courtCrowd.ts';
+import { overheardCaption } from './courtCaption.ts';
 import type { City, Person } from '../gpu/raumData.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import { raumDraw } from '../gpu/raumDraw.ts';
@@ -422,9 +423,45 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
         frame.speech?.stop();
         return;
       }
+      const words = talking ? (conversation[line] ?? '') : '';
+      const story = frame.pulse?.bulletin;
+      const freeCaption =
+        awake &&
+        !cam.figure &&
+        !near &&
+        !talking &&
+        !action &&
+        !gesture &&
+        !desk &&
+        !frame.guideActive &&
+        t >= 59.95 &&
+        t - entered >= 3.1 &&
+        wardAt(player.x, player.z) === district;
+      if (!freeCaption || !story) cableUntil = 0;
+      else if (t > 63 && t >= nextCable && story !== lastBulletin) {
+        lastBulletin = story;
+        cableUntil = t + Math.max(4.5, story.length * 0.077);
+        nextCable = t + 39;
+      }
+      // One voice owns the caption area. A radio bulletin takes priority over the street.
+      const air = t < cableUntil && !!story;
+      const heard =
+        awake &&
+        !cam.figure &&
+        frame.speech?.follow(
+          people,
+          player,
+          t,
+          air ? dispatch : talking,
+          air ? lastBulletin : words,
+          scene.sight,
+          freeCaption && !air,
+        );
+      const nearby = heard ? overheardCaption(ctx, w, h, heard, frame) : undefined;
       if (presence && awake && !cam.figure && !talking) {
         const avoid = (near || action) && hud ? [promptBounds(hud, w)] : [];
         if (hud && frame.guideActive) avoid.push(trackerBounds(hud.view, w));
+        if (nearby) avoid.push(nearby);
         plates.draw(
           ctx,
           w,
@@ -469,16 +506,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           frame.touch,
         );
       }
-      const words = talking ? (conversation[line] ?? '') : '';
-      const story = frame.pulse?.bulletin;
-      if (talking || desk || !story || frame.guideActive || near || action || gesture) cableUntil = 0;
-      else if (t > 63 && t >= nextCable && story !== lastBulletin && !near && !action) {
-        lastBulletin = story;
-        cableUntil = t + Math.max(4.5, story.length * 0.077);
-        nextCable = t + 39;
-      }
-      const air = t < cableUntil && !!story;
-      frame.speech?.follow(people, player, t, air ? dispatch : talking, air ? lastBulletin : words);
+      nearby?.paint();
       if (desk) return;
       if (hud && !talking) street(ctx, w, hud, mode, art, player, district, guide, signal, motion);
       if (hud && (air || gesture)) {

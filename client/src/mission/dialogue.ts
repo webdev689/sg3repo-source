@@ -1,16 +1,55 @@
 // Client-side radio edit for The Hollow Orbit. Use the mission clock everywhere,
 // including pauses. Never feed presentation state back to the simulation or save.
+import { calls, incidents } from '../platform/battle.ts';
+import { letters } from '../platform/postMark.ts';
 import { fieldIdentity } from '../platform/fieldIdentity.ts';
 import { caption, cleanAlias, isDirected } from '../platform/directions.ts';
 import type { MissionEvent, MissionState, Step } from '../rules/mission.ts';
+import { FieldSpeech, type FieldVoice, type SpeechRun } from './fieldSpeech.ts';
 import { rescueLine } from './rescueDialogue.ts';
 import { PassageDialogue } from './passageDialogue.ts';
 import { besideFallen, recorderRange, replaySite } from './records.ts';
 type Line = NonNullable<MissionState['note']>;
 // The subtitle and screen reader keep one stable transcript. Only the renderer and
 // the voice scheduler need the directions for the individual segments.
-export type Performed = Line & { readonly script?: string; readonly channel?: 'radio' | 'recording' };
+export type Performed = Line & {
+  readonly script?: string;
+  readonly channel?: 'radio' | 'recording';
+  readonly voice?: FieldVoice;
+  readonly command?: { readonly serial: number; readonly distress: boolean };
+};
 type Cue = readonly [number, number, string, string];
+
+export function liveCaption(note: Performed | null, t: number): Performed | null {
+  return note && note.end > note.born && Number.isFinite(note.end - note.born) && t >= note.born - 1e-6 && t < note.end
+    ? note
+    : null;
+}
+
+// The HUD counts down Fleetfall every second. A transmission has one unchanging
+// text and start time, so the radio never restarts on a new number or a seat change.
+export function commandRadio({ conquest, t }: MissionState): Performed | null {
+  const field = conquest?.theater;
+  if (!field?.event || !conquest || conquest.won !== null || conquest.outcome) return null;
+  const elapsed = conquest.t - field.started;
+  const duration = field.event === 5 ? 1.15 : 2.78;
+  if (!(conquest.t >= field.started && conquest.t < field.started + duration) || conquest.t >= field.ends) return null;
+  const incident = incidents[field.event];
+  const call = calls[field.event];
+  const namesPost = ![5, 7, 8].includes(field.event);
+  if (!incident || !call || (namesPost && !letters[field.target])) return null;
+  const born = t - elapsed;
+  const post = namesPost ? ' ' + letters[field.target] : '';
+  const distress = field.event === 1 || field.event === 3;
+  return {
+    who: conquest.ours + (distress ? ' patrol' : ' command'),
+    text: incident + post + '. ' + call,
+    channel: 'radio',
+    command: { serial: field.serial, distress },
+    born,
+    end: born + duration,
+  };
+}
 
 // Start and end in seconds from the existing shot. Locations stay on screen.
 const scenes: Partial<Record<Step, readonly Cue[]>> = {
@@ -135,7 +174,9 @@ function yardCall(both: boolean, blocked: boolean) {
 export class OrbitDialogue {
   private step: Step | undefined;
   private elapsed = -1;
+  private clock = -1;
   private passage = new PassageDialogue();
+  private field: FieldSpeech | undefined;
   private copy: { x: number; z: number } | null = null;
   private mask = 0;
   private active: Line | null = null;
@@ -160,12 +201,18 @@ export class OrbitDialogue {
     return true;
   }
 
-  read(run: MissionState, wrist: boolean): { note: Performed | null; say: string } {
+  read(
+    run: SpeechRun,
+    wrist: boolean,
+    events: readonly MissionEvent[] = [],
+    behind = false,
+  ): { note: Performed | null; say: string } {
     const { age, step, t } = run;
     // The room sends equipment receipts in its speech slot.
     // They must not reserve the channel, interrupt a briefing or enter pause history.
     const note = run.note?.who === 'Visor' ? null : run.note;
-    const repeat = step === this.step && age >= this.elapsed;
+    const repeat = step === this.step && age >= this.elapsed && (!this.field || t >= this.clock);
+    this.clock = t;
     if (!repeat) {
       this.step = step;
       this.last = '';
@@ -173,17 +220,28 @@ export class OrbitDialogue {
       this.guarded = false;
       this.mask = 0;
       this.passage = new PassageDialogue();
+      this.field = step === 'operation' ? new FieldSpeech() : undefined;
       this.copy = null;
       this.pending = null;
       this.active = null;
       this.talk = [];
     }
     this.elapsed = age;
-    if (run.expedition) {
-      const key = note ? note.who + '/' + note.born : '';
-      const say = note && key !== this.last ? note.who + ' · ' + note.text : '';
+    if (this.field) {
+      // Observe every tick, including a busy channel. A lost opportunity stays lost.
+      const current = liveCaption(note, t);
+      // Command uses the theater HUD. Reserve the speaker for its transmission,
+      // then release it while the longer on-screen countdown continues.
+      const occupied = behind || wrist || !!current || !!commandRadio(run);
+      const reaction = this.field.read(run, occupied, events);
+      // Keep the last announcement through a wrist interruption or a network stall.
+      // Announce a live dispatch on return only if the listener missed its start.
+      if (behind || wrist || run.dead) return { note: null, say: '' };
+      const spoken = current ?? reaction;
+      const key = spoken ? spoken.who + '/' + spoken.born + '/' + spoken.text : '';
+      const say = spoken && key !== this.last ? spoken.who + ' · ' + spoken.text : '';
       this.last = key;
-      return { note, say };
+      return { note: spoken, say };
     }
     // Outside the campaign the room's own lines are heard, and it has none for the debrief.
     if (run.profile?.drill || (run.profile?.practice && step !== 'meeting')) return { note, say: '' };
