@@ -11,8 +11,10 @@ use std::process::Command;
 /// mission rules. Building for speed adds about 280 KB. Vehicles take 110 KB, a crew's turns on wheels 21, Company
 /// play 80, orbital support 65, posts 95, Expeditions 125 and Conquest battles 130. Packs, terrain, nests and garrisons
 /// share space with navigation, fitted weapons and squad fire. The 47 enemy moves add about 55 KB for
-/// decisions, collision, recovery, squad effects and snapshots. Poses, effects and audio stay on the client.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_943_000), ("mission-wasm", "mission", 1_969_000)];
+/// decisions, collision, recovery, squad effects and snapshots. The intro's forked road, suspension,
+/// interceptors, wheel damage and falling spans run in both builds. The measured releases leave
+/// about 10 KB each for compiler variation. Poses, effects and audio stay on the client.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_980_000), ("mission-wasm", "mission", 2_006_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

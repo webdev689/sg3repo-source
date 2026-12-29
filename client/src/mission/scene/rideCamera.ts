@@ -15,6 +15,7 @@ import type { Camera } from '../render/g.ts';
 import { basis } from '../render/geometry.ts';
 import type { Run } from '../run.ts';
 import { cabinReady } from '../vehicles/cabin.ts';
+import { spanAt } from '../vehicles/roadBreaks.ts';
 import { pantherSeat } from '../vehicles/pantherSeat.ts';
 import type { Floor } from '../vehicles/vehicle.ts';
 import { groundClearance } from './cameraClearance.ts';
@@ -103,26 +104,60 @@ const OPTICS = { panther: [1.09, 0.64], meerkat: [1.04, 0.54], mastiff: [1.16, 0
 /** Distance behind and above each station in metres. Leave room for the whole hull at the wide stop. */
 const TRAIL = { panther: [9, 2.35], meerkat: [11.5, 2.95], mastiff: [11.4, 3.1] } as const;
 
+/** Ease the outside camera under a bridge before the arm reaches the parapet. */
+export function roadDrop(
+  run: Pick<Run, 'pursuit' | 't'>,
+  eye: Pick<Camera, 'x' | 'y' | 'z'>,
+  end: Pick<Camera, 'x' | 'y' | 'z'>,
+) {
+  const chase = run.pursuit;
+  if (!chase?.hazards) return 0;
+  let drop = 0;
+  for (const hazard of chase.hazards) {
+    if (hazard.kind !== 'support') continue;
+    const { x, z, y, broken } = hazard;
+    const gap = max(0, max(min(eye.z, end.z) - z, z - max(eye.z, end.z)));
+    if (gap > 16) continue;
+    const { left, right } = spanAt(chase.road, x, z);
+    if (min(eye.x, end.x) > right + 1 || max(eye.x, end.x) < left - 1) continue;
+    const near = 1 - ease(clamp((gap - 3.25) / 12));
+    const settled = broken === null ? 0 : ease(clamp((run.t - broken - 0.68) / 0.45));
+    drop = max(drop, near * (1 - settled) * max(0, end.y - (y + 4.34)));
+  }
+  return drop;
+}
+
 /** Keep the boom on the local look, independent of hull yaw, turret lag and aim assist. A change of
  * target range moves the projected sight on the glass without whipping the camera up or down. */
 function behindGun(run: Run, car: VehicleState, mount: Mount, eye: Camera, floor: Floor): Camera {
   const { yaw, pitch } = run.p;
   const { F, U } = basis({ yaw, pitch, x: 0, y: 0, z: 0 });
   const [arm, lift] = TRAIL[car.frame];
+  let lower = 0;
   const back = (portion: number) => ({
     x: eye.x + (U[0] * lift - F[0] * arm) * portion,
-    y: eye.y + (U[1] * lift - F[1] * arm) * portion,
+    y: eye.y + (U[1] * lift - F[1] * arm - lower) * portion,
     z: eye.z + (U[2] * lift - F[2] * arm) * portion,
   });
+  lower = roadDrop(run, eye, back(1));
   const reach = hypot(arm, lift);
   let free = 1;
-  if (field) free = groundClearance(field, eye, reach)(run, eye, back(1));
+  if (field && !run.pursuit) free = groundClearance(field, eye, reach)(run, eye, back(1));
   else {
     // On the scripted road the surface comes from the chase instead of a mission field.
-    const steps = Math.ceil(reach);
+    const steps = Math.ceil(reach * 2);
     for (let step = 1; step <= steps; step++) {
       const { x, y, z } = back(step / steps);
-      if (y < floor(x, z) + 0.35) {
+      const blocked = run.pursuit?.hazards?.some((item) => {
+        if (item.broken !== null) return false;
+        const pier = item.kind === 'support';
+        return (
+          abs(z - item.z) < (pier ? 1.42 : 1.82) &&
+          abs(x - item.x) < (pier ? 1.42 : 1.97) &&
+          y < item.y + (pier ? 5.3 : 3)
+        );
+      });
+      if (blocked || y < floor(x, z) + 0.35) {
         free = (step - 1) / steps;
         break;
       }
@@ -135,7 +170,7 @@ function behindGun(run: Run, car: VehicleState, mount: Mount, eye: Camera, floor
   return {
     ...back(free),
     yaw: eye.yaw,
-    pitch: eye.pitch - Math.atan2(lift * free, arm * free + 30),
+    pitch: eye.pitch - Math.atan2((lift - lower) * free, arm * free + 30),
     fov: eye.fov!,
     roll: eye.roll!,
     look: [yaw, pitch],
@@ -153,7 +188,8 @@ export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: F
     run.vehicles!.find((each) => each.id === mount.id)!,
     run.conquest,
   );
-  const jolt = strength * shake * (sin(t * 83) * 0.03 + sin(t * 121) * 0.02);
+  const kick = run.pursuit && gunned(mount) ? strength * (1 - mount.close) ** 2 : strength;
+  const jolt = kick * shake * (sin(t * 83) * 0.03 + sin(t * 121) * 0.02);
   if (gunned(mount) && (firstPersonGun(mount) || run.pursuit?.ride === car.id)) {
     if (run.dead || car.hp <= 0 || car.wrecked !== null || car.roam?.tumbles || car.roam?.tipped) {
       const view = driving.view(run, car, { orbit: 0 }, field, edge.w / edge.h > 1.25, false, motion);
@@ -168,7 +204,7 @@ export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: F
     const arm = mount.boom[0];
     const eye = arm ? hung(car, mount, p.yaw, p.pitch, floor) : { x: car.x, y: car.y + mount.boom[2], z: car.z };
     // Suspension and recoil change the lens, leaving the aim line fixed between ticks.
-    const view = {
+    const view: Camera & { fov: number } = {
       gunner: car.id,
       x: eye.x + arm * sin(p.yaw) * cos(p.pitch),
       y: eye.y + arm * sin(p.pitch),
@@ -178,6 +214,12 @@ export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: F
       roll: body.roll + rumble * (0.034 * clamp(car.roll, -0.5, 0.5) + 0.003 * sin(t * 37)),
       fov: mix(wide, narrow, ease(mount.close)) + body.focus + 0.03 * rumble + 0.018 * gain * recoil,
     };
+    if (run.pursuit && jolt) {
+      // The glass can kick without dragging the gunner's mark off the unsent look.
+      const { F } = basis({ ...view, yaw: p.yaw, pitch: p.pitch });
+      view.look = [p.yaw, p.pitch];
+      view.focus = [view.x + F[0] * 30, view.y + F[1] * 30, view.z + F[2] * 30];
+    }
     if (car.frame === 'mastiff') mastiffRide(view, car, mount, p, strength, floor);
     if (vehicleThirdPerson && (!run.pursuit || stageOf(run.step).mounted))
       return behindGun(run, car, mount, view, floor);

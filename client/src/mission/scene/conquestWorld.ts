@@ -235,11 +235,12 @@ export function drawConquest() {
   fleet(g, conquest, prefs.steady, see, relief);
   evacuation(g, run, see, prefs.steady);
   reserves(g, conquest, prefs.steady, see, relief, marked);
-  const mounts = drawArmour(marked, see);
+  const armour = drawArmour(marked, see);
   if (conquest.combined)
-    combinedArms(g, conquest.combined.assets, mounts, run.vehicles, conquest.t, prefs.steady, see, relief);
+    combinedArms(g, conquest.combined.assets, armour?.mounts, run.vehicles, conquest.t, prefs.steady, see, relief);
   drawCrossfire(g, run, prefs.steady);
   armyFire(g, run.works, exposed(run), prefs.steady, see, relief);
   drawFinds(conquest.finds);
   if (conquest.exit.phase !== 'locked') wayOut(conquest.exit, t);
+  return armour?.tip;
 }

@@ -261,6 +261,18 @@ test('the chase roof gun cycles without driving gear and its local streak starts
   assert.deepEqual(streak[2]![0], kick.tip);
   assert.ok(streak[2]![2] < streak[4]![2]);
   assert.ok(Math.hypot(...sub(streak[4]![1], hit)) < 1e-8);
+  // A roof shot must not swing back through the hidden turret on its second frame.
+  const span = sub(hit, kick.tip);
+  for (const age of [0.006, 0.017, 0.03, 0.042, 0.06, 0.084]) {
+    tracer(pen, kick.muzzle, hit, age, 'gold', 'white', 0.05, kick.tip);
+    const [tail, head, radius] = streak.at(-2)!;
+    for (const point of [tail, head]) {
+      const d = sub(point, kick.tip);
+      const fraction = dot(d, span) / dot(span, span);
+      assert.ok(d.every((v, i) => Math.abs(v - span[i]! * fraction) < 1e-8));
+    }
+    assert.ok(project(cam, basis(cam), ...tail).k * radius < 2.1);
+  }
 });
 
 /** Capture the actual mesh instances sent to the renderer, independently of where the pilot is looking. */

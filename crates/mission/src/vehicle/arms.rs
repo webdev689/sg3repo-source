@@ -267,7 +267,7 @@ enum Struck {
 }
 
 /// Three axes, right, up and back, turned to a heading, a tilt of the nose and a roll.
-fn axes(yaw: f64, pitch: f64, roll: f64) -> [[f64; 3]; 3] {
+pub(crate) fn axes(yaw: f64, pitch: f64, roll: f64) -> [[f64; 3]; 3] {
     let ([sa, ca], [sp, cp], [sr, cr]) = (turn(yaw), turn(pitch), turn(roll));
     let heading = [[ca, 0., sa], [0., 1., 0.], [-sa, 0., ca]];
     let nose = [[1., 0., 0.], [0., cp, sp], [0., -sp, cp]];
@@ -311,7 +311,7 @@ impl Turret {
 impl Vehicle {
     /// A field crew may carry its running gear separately. The armament stays with the hull.
     pub(crate) fn arms(&self) -> Option<Arms> {
-        self.field_arms.or_else(|| self.roam.map(|roam| roam.arms))
+        self.field_arms.or_else(|| self.roam.filter(|gear| !gear.pursuit).map(|roam| roam.arms))
     }
 
     pub(crate) fn fitted(&self) -> Arms {
@@ -390,7 +390,7 @@ impl Vehicle {
     }
 
     /// How its hull moves, for what leaves it.
-    fn carries(&self) -> [f64; 3] {
+    pub(crate) fn carries(&self) -> [f64; 3] {
         let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
         let (ahead, side) = (self.motion.speed, self.motion.slip);
         let up = self.roam.map_or(0., |roam| roam.springs.vy);
@@ -488,6 +488,7 @@ impl Run {
         for round in &self.works.rounds {
             out.open("", "{");
             out.whole("id", round.id);
+            out.whole("car", round.car);
             out.text("arms", round.arms.name());
             out.list("at", &round.at);
             out.list("speed", &round.speed);

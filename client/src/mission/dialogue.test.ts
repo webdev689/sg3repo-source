@@ -101,9 +101,9 @@ test('the Axis cast speaks through the evacuation and the two broken transmissio
   }
   assert.deepEqual(heard, [
     ['Kovac', 'near', 'exhausted'],
-    ['Venn', 'radio', 'exhausted'],
+    ['Venn', 'radio', 'nervous'],
     ['Adair', 'near', 'relieved'],
-    ['Venn', 'radio', 'exhausted'],
+    ['Venn', 'radio', 'nervous'],
     ['Moss', 'near', 'nervous'],
     ['Kovac', 'near', 'panicked'],
     ['Venn', 'radio', 'static'],

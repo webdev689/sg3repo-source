@@ -4,12 +4,40 @@ import type { ShellState, VehicleState } from '../../rules/vehicles.ts';
 import { cl, cos, lerpPoint, max, min, sin, sm, type V } from '../field/kit.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
 import { wisp } from '../field/paint.ts';
-import type { G, Point } from '../render/g.ts';
+import type { Camera, G, Point } from '../render/g.ts';
+import { basis } from '../render/geometry.ts';
 import { drawDrop, fallHeight, LANDS, LEAVES } from './dropFrame.ts';
 import { drawVehicle, type Floor, type Look } from './vehicle.ts';
 
 /** How long a tracer takes to reach what it was fired at. */
 const FLIGHT = 0.085;
+
+/** Time for the bright tail to clear the gunner's sight. The head and the smoke stay in the field. */
+export const CLEAR_BORE = 0.06;
+// Compare near and far points in the rolled sight, with the same vertical FOV as the gun model.
+function depth(cam: Camera, { F }: ReturnType<typeof basis>, at: Point) {
+  return (at[0] - cam.x) * F[0] + (at[1] - cam.y) * F[1] + (at[2] - cam.z) * F[2];
+}
+
+export function launchTail(cam: Camera, tip: Point | undefined, world: Point, age: number): Point {
+  if (!tip || age >= CLEAR_BORE) return world;
+  // Hold for the first visible frame. Correct for perspective or the far endpoint takes over
+  // almost immediately, especially in the launcher's short, high-magnification sight.
+  const view = basis(cam);
+  const far = depth(cam, view, world);
+  if (far <= 0.04) return world;
+  const near = depth(cam, view, tip);
+  const leave = 0.018;
+  if (age <= leave) return tip;
+  const u = sm((age - leave) / (CLEAR_BORE - leave));
+  return lerpPoint(tip, world, (near * u) / (far * (1 - u) + near * u));
+}
+
+/** Bound the apparent width close to the lens, including at full zoom. Far away the normal calibre wins. */
+export function sightWidth(cam: Camera, at: Point, radius: number) {
+  const view = basis(cam);
+  return min(radius, (0.009 * max(0.04, depth(cam, view, at))) / view.scale);
+}
 
 export function tracer(
   g: G,
@@ -23,16 +51,16 @@ export function tracer(
 ) {
   const u = age / FLIGHT;
   if (u < 0 || u > 1.25) return;
-  // Only the local roof sight needs a near end in the glass. Once the tail leaves the tube,
-  // let it join the world path. Keep the same flight time, impact and light at the far end.
+  // A hitscan has one known endpoint. In the sight, follow a single ray to it. Blending the
+  // two origins partway along that ray made the streak swing across the glass on the chase.
+  const start = tip ?? from;
   const back = max(0, u - 0.42);
-  const at = (p: number) => lerpPoint(tip && p < 0.125 ? lerpPoint(tip, from, sm(p * 8)) : from, to, p);
-  const radius = (p: number) => (tip && p < 0.125 ? wide * (0.065 + 0.935 * sm(p * 8)) : wide);
-  const head = at(min(1, u));
-  const tail = at(back);
-  g.rod(tail, head, radius(back), hue, 4);
-  g.rod(lerpPoint(tail, head, 0.4), head, radius(back) * 0.5, core, 3);
-  g.glow(...head, radius(u) * 16, hue, 0.9);
+  const head = lerpPoint(start, to, min(1, u));
+  const tail = lerpPoint(start, to, back);
+  const radius = tip ? sightWidth(g.cam, tail, wide) : wide;
+  g.rod(tail, head, radius, hue, 4);
+  g.rod(lerpPoint(tail, head, 0.4), head, radius * 0.5, core, 3);
+  g.glow(...head, (tip ? sightWidth(g.cam, head, wide) : wide) * 16, hue, 0.9);
 }
 
 /** Where a round of the player's lands: sparks off a hull, or the dust of a miss. */
@@ -64,16 +92,26 @@ export function shellAt({ from, to, rise = 0 }: ShellState, u: number) {
   return at;
 }
 
-export function shell(g: G, round: ShellState, t: number) {
-  const u = cl((t - round.born) / max(0.01, round.lands - round.born)),
-    head = shellAt(round, u),
-    tail = shellAt(round, max(0, u - 0.16));
-  g.rod(tail, head, 0.13, '#ff9a3c', 5);
-  g.rod(lerpPoint(tail, head, 0.55), head, 0.09, '#fff3c4', 4);
-  g.glow(...head, 2.6, '#ffb14e', 1.5);
+export function shell(g: G, round: ShellState, t: number, tip?: Point) {
+  const age = t - round.born;
+  const flight = max(0.01, round.lands - round.born);
+  const u = cl(age / flight);
+  // Unlike a free round, a committed shell is still at the world muzzle on tick zero.
+  // The visible barrel already draws the flash there. Draw a streak as soon as the head moves.
+  if (tip && u === 0) return;
+  const head = shellAt(round, u);
+  // A fixed fraction of a long flight can leave the tail stuck on the hidden gun for several frames.
+  const back = tip ? min(0.16, 0.035 / flight) : 0.16;
+  const tail = launchTail(g.cam, tip, shellAt(round, max(0, u - back)), age);
+  const radius = tip ? sightWidth(g.cam, tail, 0.13) : 0.13;
+  g.rod(tail, head, radius, '#ff9a3c', 5);
+  g.rod(lerpPoint(tail, head, 0.55), head, min(radius * 0.7, 0.09), '#fff3c4', 4);
+  g.glow(...head, tip ? sightWidth(g.cam, head, 0.13) * 16 : 2.6, '#ffb14e', 1.5);
   for (let i = 1; i < 7; i++) {
-    const p = shellAt(round, u - i * 0.045);
-    if (u - i * 0.045 > 0) g.sprite(wisp(3), p[0], p[1] - 0.3, p[2], 0.5 + i * 0.16, 0.45 + i * 0.12);
+    const past = u - i * 0.045;
+    if (past <= 0 || (tip && past * flight < CLEAR_BORE)) break;
+    const p = shellAt(round, past);
+    g.sprite(wisp(3), p[0], p[1] - 0.3, p[2], 0.5 + i * 0.16, 0.45 + i * 0.12);
   }
 }
 

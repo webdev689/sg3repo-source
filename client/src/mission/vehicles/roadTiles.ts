@@ -7,31 +7,26 @@ import { fringe, rooted } from '../field/fringes.ts';
 import { crystal, rock } from '../field/terrain.ts';
 import { FINISH } from '../render/geometry.ts';
 import type { Camera, FieldG, G, Point } from '../render/g.ts';
-import { roadX, roadY, roadYaw } from './road.ts';
-import { chance, landAt, landHeight } from './roadLand.ts';
+import { clearance, crossings } from './wash.ts';
+import { roadX, roadY, roadYaw, roughAt, wetAt } from './road.ts';
+import { across, chance, landAt, landHeight, ROOT_COLUMNS, rowStep, TILE } from './roadLand.ts';
 
-export const TILE = 40;
-const ROW = 5;
-/** Across the road: close together by the shoulders, then ever wider out to the ridges. */
-const right = [0, 9.5, 14, 20, 28, 38, 52, 71, 97, 132, 180, 245, 335, 460, 640];
-const across = [
-  ...right
-    .slice(1)
-    .map((u) => -u)
-    .reverse(),
-  ...right,
-];
+export { TILE };
 /** The tiles in sight either way. */
 const REACH = 17;
 
 const glowing = (rgb: number) => (FINISH.light << 24) | rgb;
 
-function surface(g: G, road: RoadState, z0: number, seed: number) {
-  const at = (u: number, z: number, h: number): V => [roadX(road, z) + u, roadY(road, z) + h, z];
+function surface(g: G, road: RoadState, z0: number, seed: number, grid: Corners) {
+  const at = (u: number, z: number, h: number): V => {
+    const x = roadX(road, z) + u;
+    return [x, soilAt(grid, x, z)! + h, z];
+  };
   const strip = (l: number, r: number, a: number, b: number, h: number, colour: string) =>
     g.quad(at(l, a, h), at(r, a, h), at(r, b, h), at(l, b, h), colour);
-  for (let z = z0; z > z0 - TILE; z -= ROW) {
-    const end = z - ROW;
+  const step = rowStep(seed);
+  for (let z = z0; z > z0 - TILE; z -= step) {
+    const end = z - step;
     for (const [i, [l, r]] of (
       [
         [-7, -3.5],
@@ -121,6 +116,7 @@ function mast(g: G, road: RoadState, z: number) {
     for (const s of [-1, 1]) g.rod([x + s * span, y + up, zz], [x + s * span, y + up - 1.3, zz], 0.09, '#7a6d5c', 5);
   }
   g.box(x, y + h + 0.3, zz, 0.3, 0.3, 0.3, glowing(0xff5136));
+  if (clearance(z - TILE * MAST, 1) >= 12) return;
   const next = foot(z - TILE * MAST);
   for (const [up, span] of [
     [h - 2.3, 4.4],
@@ -168,7 +164,7 @@ function gantry(g: G, road: RoadState, z: number) {
 }
 
 /** Whether a tile has a hauler beside its road, and on which side. */
-const hulked = (index: number) => chance(index, 81) < 0.24;
+const hulked = (index: number) => chance(index, 81) < 0.24 && clearance(-index * TILE - 22, hulkSide(index)) < 12;
 const hulkSide = (index: number) => (chance(index, 82) < 0.5 ? -1 : 1);
 
 /** What still burns along the road in sight: most of the haulers, and a town or a battery beyond every fifth tile.
@@ -215,6 +211,7 @@ function ruinAt(road: RoadState, index: number) {
   if (chance(index, 91) >= 0.2) return undefined;
   const z = -index * TILE - 20;
   const x = roadX(road, z) + (chance(index, 92) < 0.5 ? -1 : 1) * (33 + 15 * chance(index, 6));
+  if (clearance(z, x - roadX(road, z)) > 24) return undefined;
   return { x, z, w: 8 + 5 * chance(index, 7), d: 7 + 6 * chance(index, 8) };
 }
 
@@ -284,17 +281,38 @@ function scenery(g: G, road: RoadState, z0: number, index: number, grid: Corners
     const x = roadX(road, z) + u;
     return [x, soilAt(grid, x, z)!, z];
   };
+  // Alternating shelves of broken rock give the gunners a close reference for speed.
+  // Leave the feeder and viaduct clear. Down in the fords only the low shingle remains.
+  if (roughAt(z0 - 20) > 0.5)
+    withFieldSeed(index * 769 + 91, () => {
+      const side = rand() < 0.5 ? -1 : 1;
+      const z = z0 - R(9, 31);
+      if (clearance(z, side) > 20) return;
+      const water = wetAt(z);
+      const offset = R(16, 21) - 3 * water;
+      for (let i = 0; i < 8; i++) {
+        const row = z + R(-8, 8);
+        if (clearance(row, side) > 20) continue;
+        const [x, y] = clear(side * (offset + R(-1, 2)), row);
+        const size = R(0.42, 1.84) * (1 - i * 0.084) * (1 - 0.42 * water);
+        rock(g, x, y - 0.25 * size, row, size, size * R(0.94, 1.83), size * 1.25, true);
+      }
+    });
   for (let i = 0; i < 9; i++) {
     const s = rand() < 0.5 ? -1 : 1,
       [x, y, z] = clear(s * (15 + 80 * rand() ** 1.7), z0 - TILE * rand()),
       r = R(0.5, 2.6);
+    if (Math.abs(x - roadX(road, z)) < clearance(z, s) + r + 1) continue;
     rock(g, x, y - 0.3, z, r, r * R(0.7, 1.7), r * R(0.7, 1.2), true);
   }
   // Tall stacks close enough to sweep by.
   if (chance(index, 61) < 0.46) {
     const s = chance(index, 62) < 0.5 ? -1 : 1;
     for (let i = 0; i < 3; i++) {
-      const [x, y, z] = clear(s * (24 + 13 * i + 30 * chance(index, i + 63)), z0 - TILE * chance(index, i + 66));
+      const [x, y, z] = clear(
+        s * (max(24, clearance(z0 - 20, s) + 12) + 13 * i + 30 * chance(index, i + 63)),
+        z0 - TILE * chance(index, i + 66),
+      );
       const h = R(11, 31) * (i ? 0.7 : 1);
       rock(g, x, y - 2.5, z, h * R(0.2, 0.34), h, h * R(0.2, 0.32));
     }
@@ -308,6 +326,7 @@ function scenery(g: G, road: RoadState, z0: number, index: number, grid: Corners
   // The growth that already has a hold on this moon.
   if (chance(index, 71) < 0.2) {
     const [x, , z] = clear((chance(index, 72) < 0.5 ? -1 : 1) * R(19, 40), z0 - 20);
+    if (Math.abs(x - roadX(road, z)) < clearance(z, x - roadX(road, z)) + 4) return;
     for (let i = 0; i < 6; i++) {
       const px = x + R(-3, 3),
         pz = z + R(-3, 3);
@@ -320,8 +339,9 @@ type Corner = ReturnType<typeof landAt>;
 type Corners = readonly (readonly Corner[])[];
 /** A tile's ground, corner by corner: as the war left it, or `turned`. */
 function corners(road: RoadState, index: number, turned = 0): Corners {
-  return Array.from({ length: TILE / ROW + 1 }, (_, j) => {
-    const z = -index * TILE - j * ROW,
+  const step = rowStep(index);
+  return Array.from({ length: TILE / step + 1 }, (_, j) => {
+    const z = -index * TILE - j * step,
       middle = roadX(road, z);
     return across.map((u) => landAt(road, middle + u, z, turned));
   });
@@ -342,7 +362,7 @@ function lay(g: FieldG, from: (column: number) => Corners | undefined) {
 /** The noise surface can miss a rock by centimetres and a tuft by its whole height. Undo the road's bend
  *  between rows, then interpolate the particular triangle that lay() submitted, on either side of b–d. */
 function soilAt(grid: Corners, x: number, z: number) {
-  const row = (grid[0]![0]!.p[2] - z) / ROW;
+  const row = ((grid[0]![0]!.p[2] - z) * (grid.length - 1)) / TILE;
   if (row < 0 || row > grid.length - 1) return undefined;
   const j = min(floor(row), grid.length - 2),
     v = row - j,
@@ -367,7 +387,7 @@ function verge(road: RoadState, index: number, grid: Corners, turned: boolean, s
   const wall = turned ? undefined : ruinAt(road, index);
   return (x: number, z: number, room = 0) => {
     const out = x - roadX(road, z);
-    if (Math.abs(out) < road.half + 3.9 + room) return undefined;
+    if (Math.abs(out) < max(road.half + 3.9, clearance(z, out)) + room) return undefined;
     if (spared && Math.hypot(x - spared[0], z - spared[1]) < spared[2] + room) return undefined;
     if (wreck && Math.abs(z - z0 + 22) < 6 + room && Math.abs(out - hulkX) < 4 + room) return undefined;
     if (wall && Math.abs(x - wall.x) < wall.w * 0.5 + room && Math.abs(z - wall.z) < wall.d * 0.5 + room)
@@ -422,14 +442,16 @@ function bank(
   });
 }
 
-function build(g: G, road: RoadState, index: number, grid: Corners, stand: Stand) {
+function build(g: FieldG, road: RoadState, index: number, grid: Corners, stand: Stand) {
   const z0 = -index * TILE;
-  surface(g, road, z0, index);
-  furniture(g, road, z0, index);
+  const open = [z0, z0 - 20, z0 - TILE].every((z) => max(clearance(z, 1), clearance(z, -1)) < 12);
+  if (!roughAt(z0 - 20)) surface(g, road, z0, index, grid);
+  if (open) furniture(g, road, z0, index);
+  crossings(g, road, z0, TILE, rowStep(index), (x, z) => soilAt(grid, x, z)!);
   scenery(g, road, z0, index, grid);
   populate(stand, road, index, false);
-  if (index % MAST === 0) mast(g, road, z0);
-  if (index % 6 === 2) gantry(g, road, z0 - 12);
+  if (index % MAST === 0 && clearance(z0, 1) < 12) mast(g, road, z0);
+  if (index % 6 === 2 && open) gantry(g, road, z0 - 12);
   if (hulked(index)) hulk(g, road, z0 - 22, hulkSide(index), index);
   ruin(g, road, grid, index);
   if (index % 5 === 1) skyline(g, road, z0, index % 2 ? 1 : -1, index);
@@ -452,22 +474,41 @@ const [BEFORE, AFTER] = [10, 26];
 /** A tile whose every column the front has yet to reach. */
 const UNTOUCHED = '0'.repeat(across.length - 1);
 
-/** What the front has done to each of a tile's columns: 0 it is yet to come, 1 it is crossing, 2 it has gone by. */
-export function phases(road: RoadState, index: number, { x, z, front }: Wave): string {
-  let phase = '',
-    [lastNear, lastFar] = [0, 0];
+// The Axis front expands from a fixed point. Find the entry and exit radius
+// of each column once, including the extra rows around the ridgeline.
+const radii = new Map<string, Float64Array>();
+function columnRadii(road: RoadState, index: number, x: number, z: number) {
+  const key = [index, x, z, road.bends].join();
+  const saved = radii.get(key);
+  if (saved) return saved;
+  const bounds = new Float64Array(2 * (across.length - 1));
+  let [lastNear, lastFar] = [0, 0];
+  const step = rowStep(index);
   for (let i = 0; i < across.length; i++) {
     let [near, far] = [Infinity, 0];
-    for (let j = 0; j <= TILE / ROW; j++) {
-      const row = -index * TILE - j * ROW,
+    for (let j = 0; j <= TILE / step; j++) {
+      const row = -index * TILE - j * step,
         aside = roadX(road, row) + across[i]! - x;
       const away = Math.sqrt(aside * aside + (row - z) * (row - z));
       near = min(near, away);
       far = max(far, away);
     }
-    if (i) phase += front <= min(near, lastNear) - BEFORE ? 0 : front >= max(far, lastFar) + AFTER ? 2 : 1;
+    if (i) {
+      bounds[2 * i - 2] = min(near, lastNear) - BEFORE;
+      bounds[2 * i - 1] = max(far, lastFar) + AFTER;
+    }
     [lastNear, lastFar] = [near, far];
   }
+  if (radii.size > 90) radii.clear();
+  radii.set(key, bounds);
+  return bounds;
+}
+
+/** What the front has done to each of a tile's columns: 0 it is yet to come, 1 it is crossing, 2 it has gone by. */
+export function phases(road: RoadState, index: number, { x, z, front }: Wave): string {
+  const bounds = columnRadii(road, index, x, z);
+  let phase = '';
+  for (let i = 0; i < bounds.length; i += 2) phase += front <= bounds[i]! ? 0 : front >= bounds[i + 1]! ? 2 : 1;
   return phase;
 }
 
@@ -536,11 +577,11 @@ export function drawRoad(g: FieldG, road: RoadState, cam: Camera, wave?: Wave) {
     const revision = [index, turned, line, turned && wave.spared].join();
     g.cache('roadside-' + slot, () => withFieldSeed(index * 7919 + 13, side), revision, use);
     // The tallest plants end before the 97 m columns. Only the nearby tiles need the short grass and chips.
-    const middle = right.length - 1;
+    const middle = (across.length - 1) / 2;
     const close = Math.abs(cam.z - z0 + TILE * 0.5) < 120;
     const moving = wave && !behind && phase.includes('1') ? crossed(land(0), land(1), phase, wave) : undefined;
     if (moving) lay(g, (i) => (phase[i] === '1' ? moving : undefined));
-    if (wave && phase.slice(middle - 8, middle + 8).includes('1')) {
+    if (wave && phase.slice(middle - ROOT_COLUMNS, middle + ROOT_COLUMNS).includes('1')) {
       // A tile being prepared behind the camera must not save a half-converted bank as its settled state.
       if (moving) bank(g, road, index, moving, origins[slot]!, turned, close, wave);
     } else {

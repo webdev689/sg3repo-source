@@ -67,7 +67,8 @@ function beside(car: Pick<VehicleState, 'x' | 'z' | 'yaw'>, across: number, back
 export const lock = (car: Pick<VehicleState, 'steer' | 'speed'>) =>
   (car.steer * 0.48) / (1 + 0.00272 * car.speed * car.speed);
 
-function dust(g: G, car: VehicleState, t: number, floor: Floor) {
+/** The dust a vehicle raises where nothing keeps its tracks (`ruts.ts`). */
+export function dust(g: G, car: VehicleState, t: number, floor: Floor) {
   const pace = Math.abs(car.speed);
   const tracks = car.frame === 'meerkat';
   const force = cl((pace - 1.5) / 11) * (tracks ? 1.35 : 1) + 0.9 * car.skid;
@@ -185,7 +186,7 @@ export function drawVehicle(
   t: number,
   steady: boolean,
   floor: Floor,
-  raider?: Pick<RaiderState, 'duty' | 'charge'>,
+  raider?: Pick<RaiderState, 'duty' | 'charge' | 'wheel'>,
   { coat, foe = car.side !== null, lid, sight, inside, ...bare }: Look = {},
 ) {
   const dead = car.wrecked !== null;
@@ -384,7 +385,8 @@ export function drawVehicle(
       const [, u, w] = hubs[i]!;
       const [x, z] = beside(car, u, w);
       const lift = bare.suspended ? 0 : dead ? undefined : roam?.springs[i];
-      return { x, z, steer: w < 0 ? frontLock(turn, u) : 0, travel: -(u < 0 ? car.left : car.right), lift };
+      const lost = w < 0 && Math.sign(u) === raider?.wheel;
+      return { x, z, lost, steer: w < 0 ? frontLock(turn, u) : 0, travel: -(u < 0 ? car.left : car.right), lift };
     },
     floor,
   );
@@ -396,7 +398,7 @@ export function drawVehicle(
   const muzzle = barrel(ROOF_BORE);
   if (atGun) {
     if (supplies) return { ...mount, muzzle };
-    // The chase has no suspension state. Its roof gun still cycles in the gunner's sight.
+    // The roof gun cycles in the gunner’s sight independently of the exterior hull.
     const view = barrelSight(g.cam, 'roof', mount.gun, ROOF_BORE, stroke);
     place(g, rig.barrel, view.gun, view.slide, tint, ROOF_JOINT);
     place(g, roofJacket(rig.barrel.texture), view.gun, view.slide, tint, ROOF_JOINT);

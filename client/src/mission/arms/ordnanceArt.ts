@@ -4,6 +4,7 @@
 import type { HeavyGun } from '../../rules/ordnance.ts';
 import { inflated, retryMs } from '../fetch.ts';
 import { MADE, prepareOrdnanceLight } from './ordnanceLight.ts';
+import { finishOrdnance, wrist } from './ordnanceFinish.ts';
 
 export type Rgb = readonly [number, number, number];
 type Spot = readonly [number, number];
@@ -24,6 +25,8 @@ export interface Port {
   readonly pilot?: Spot;
   readonly seat?: Spot;
   readonly hub?: Spot;
+  /** How far a loose drum has turned, where the gun it left has not. */
+  readonly turned?: number;
   readonly glass?: Spot;
   readonly ladder?: Spot;
 }
@@ -95,13 +98,20 @@ export function openOrdnance(data: ArrayBuffer): OrdnanceArt {
   const pixels = new Uint8Array(data, from, w * h * 3);
   let at = from + pixels.length;
   const icons: Record<string, OffscreenCanvas> = {};
+  const finish = finishOrdnance(table.ramp, shades);
   for (const [name, wide, high] of table.icons) {
     const size = wide * high * 4;
-    icons[name] = picture(new Uint8ClampedArray(data.slice(at, at + size)), wide, high);
+    const rgba = new Uint8ClampedArray(data.slice(at, at + size));
+    if (!name.startsWith('Pack')) {
+      const texels = new Uint32Array(rgba.buffer);
+      for (let i = 0; i < texels.length; i++) texels[i] = finish.icons.get(texels[i]!) ?? texels[i]!;
+    }
+    icons[name] = picture(rgba, wide, high);
     at += size;
   }
   const held = prepareOrdnanceLight({ ...table, pixels });
-  return { ...table, held, ramp: table.ramp.map(shades), hands: table.hands.map(shades), pixels, icons };
+  const hands = table.hands.map((row, i) => shades(i === 6 ? wrist : row));
+  return { ...table, held, ramp: finish.ramp, hands, pixels, icons };
 }
 
 /** A weapon's side view, once the sheet is here: `small` for the narrow strip. */
@@ -160,6 +170,9 @@ export class Board {
   readonly out: Uint8ClampedArray<ArrayBuffer>;
   /** Keep the authored hands, gauges and live marks untouched when refining the weapon's contours. */
   readonly protectedMask: Uint8Array;
+  readonly material: Uint8Array;
+  /** A reload carries live controls through the contour pass, including the drum's brass rounds. */
+  reloading = false;
   /** How brightly fire lights what is laid, 0 to 1 and a little more. */
   glow = 0;
   spill: Rgb = DARK;
@@ -172,9 +185,17 @@ export class Board {
     [this.wide, this.high] = [wide, high];
     this.out = new Uint8ClampedArray(wide * high * 4);
     this.protectedMask = new Uint8Array(wide * high);
+    this.material = new Uint8Array(wide * high).fill(255);
   }
   /** Lays the picture at `place`, moved by `dx`, `dy`. */
-  lay({ pixels, ramp, hands, page, held }: OrdnanceArt, place: Place, dx: number, dy: number, look: Look): void {
+  lay(
+    { pixels, ramp, hands, page, held }: OrdnanceArt,
+    place: Place,
+    dx: number,
+    dy: number,
+    look: Look,
+    right = Infinity,
+  ): void {
     const { ink, wide, high, glow, out, spill } = this;
     if (glow !== this.lastGlow) {
       this.lastGlow = glow;
@@ -186,7 +207,7 @@ export class Board {
     const hand = hands[this.tone]!;
     const tile = held?.get(place) ?? pixels;
     const [left, top] = [ox + dx, oy + dy];
-    const [from, to] = [Math.max(0, -left), Math.min(w, wide - left)];
+    const [from, to] = [Math.max(0, -left), Math.min(w, wide - left, right - ox)];
     for (let j = Math.max(0, -top); j < Math.min(h, high - top); j++) {
       const y = j + top;
       let at = (ay + j) * page[0] + ax + from,
@@ -198,7 +219,12 @@ export class Board {
         if (light === 255) continue;
         const made = is >> 4,
           shade = is & 15;
-        this.protectedMask[o >> 2] = +(made === MADE.skin || made === MADE.gauge || made === MADE.dial);
+        this.protectedMask[o >> 2] = +(
+          made === MADE.skin ||
+          made === MADE.gauge ||
+          made === MADE.dial ||
+          (this.reloading && pixels[at + plane] !== 0)
+        );
         ink.add = DARK;
         if (made === MADE.skin) ink.col = hand[shade]!;
         else {
@@ -207,6 +233,7 @@ export class Board {
           look(made, shade, pixels[at + plane]! / 255, i + left, y, ink);
           if (ink.hide) continue;
         }
+        this.material[o >> 2] = is;
         const lit = this.lit[light]!;
         const bounce = reflected ? reflection[(is << 4) | light]! : 0;
         const { col, add } = ink;
@@ -222,6 +249,7 @@ export class Board {
     if (i < 0 || j < 0 || i >= this.wide || j >= this.high) return;
     const o = (j * this.wide + i) * 4;
     this.protectedMask[o >> 2] = 1;
+    this.material[o >> 2] = 255;
     this.out[o] = col[0];
     this.out[o + 1] = col[1];
     this.out[o + 2] = col[2];

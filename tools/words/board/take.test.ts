@@ -195,9 +195,9 @@ test('the mission’s dialogue runs in the order it plays, each line in its mome
     'I got the driver’s seat. Rookie, take the turret.',
     'Everyone in? Hold on to something.',
     'Not using the gate.',
-    'Transmat is ten klicks out. Stay frosty.',
-    'We’re losing power!',
-    'It’s down! Transmat in sight!',
+    'Next ring’s across the flats. Watch our six.',
+    'Patch is slipping! Losing power!',
+    'Dorset went quiet. Look at the sky.',
     'Alright, everyone out.',
     'RUN!',
     '*radio static*',
@@ -207,6 +207,11 @@ test('the mission’s dialogue runs in the order it plays, each line in its mome
     'We move forward. Let’s make way for Sol Court.',
   ].map((text) => said.indexOf(text));
   assert.ok(!played.includes(-1));
+  assert.deepEqual(
+    lines.filter(({ area }) => area === UNSORTED).map(({ text }) => text),
+    [],
+    'these have no place on the board yet: name one in story.ts or areas.ts',
+  );
   assert.deepEqual(
     played,
     [...played].sort((one, two) => one - two),

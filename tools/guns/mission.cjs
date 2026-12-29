@@ -66,7 +66,7 @@ async function draw([id, sight, strip]) {
     return [seen.get(key), l - x0, t];
   };
   // Seven pictures that differ only by the arm: what all of them share, what each has of its own, and what of the
-  // shared one `lens` marks: a glass sight, which a skin leaves in the finish it came with.
+  // shared one `lens` marks: a separate sight with its housing, pane and markings.
   const split = (all, lens) => {
     const n = all[0].data.length / 4,
       words = all.map((p) => new Uint32Array(p.data.buffer, p.data.byteOffset, n)),

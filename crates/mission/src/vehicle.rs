@@ -23,6 +23,7 @@ pub(crate) mod turret;
 use crate::json::Writer;
 use crate::maths::{angle, clamp, hypot, max, min};
 use crate::navigation::Bounds;
+use crate::ordnance::sight::dot;
 use crate::run::Run;
 use crate::tables::Gun;
 
@@ -294,7 +295,7 @@ impl Vehicle {
     /// Turns the turret and tilts the gun toward a point of the world for a moment. Returns how far off it still is.
     pub(crate) fn aim(&mut self, at: [f64; 3], dt: f64) -> f64 {
         let mount = self.frame.mount();
-        let (yaw, pitch) = if self.fielded {
+        let (yaw, pitch) = if self.fielded || self.roam.is_some_and(|gear| gear.pursuit) {
             // Both sides use the same tilted joint and gun as a called vehicle. Preserve the field traverse rates.
             let mut sight = *self;
             sight.point_at(at);
@@ -348,12 +349,39 @@ impl Vehicle {
 
     /// Where a ray first meets the hull or the turret on it, within `end` of its own lengths.
     pub(crate) fn intercept(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<Contact> {
-        let [half, high, long] = self.frame.size();
         let (sin, cos) = (libm::sin(self.yaw), libm::cos(self.yaw));
         let origin = self.local(from[0], from[2]);
         let way = [ray[0] * cos + ray[2] * sin, ray[0] * sin - ray[2] * cos];
         let start = [origin[0], from[1] - self.y, origin[1]];
         let step = [way[0], ray[1], way[1]];
+        self.contact_in_hull(start, step, end)
+    }
+
+    /// The chase uses the sprung hull's axes for the two boxes, just as for the muzzle.
+    /// A turn of the basis preserves the ray's lengths and the distance to the first hit.
+    pub(crate) fn pursuit_contact(&self, from: [f64; 3], ray: [f64; 3], end: f64) -> Option<Contact> {
+        let [right, up, back] = self.body();
+        let local = |vector| [dot(right, vector), dot(up, vector), -dot(back, vector)];
+        let start = local([from[0] - self.x, from[1] - self.y, from[2] - self.z]);
+        self.contact_in_hull(start, local(ray), end)
+    }
+
+    /// Metres across and ahead of the sprung hull's origin.
+    pub(crate) fn pursuit_mark(&self, [x, y, z]: [f64; 3]) -> [f64; 2] {
+        let [right, _, back] = self.body();
+        let offset = [x - self.x, y - self.y, z - self.z];
+        [dot(right, offset), -dot(back, offset)]
+    }
+
+    /// The Panther's front hubs stand 1.7 m ahead, with 0.635 m tyres. A frontal
+    /// shot meets the bounding box at the bumper just ahead of the tread.
+    pub(crate) fn front_tyre(&self) -> bool {
+        let [across, ahead] = self.hit_from;
+        (across.abs() - drive::TRACK).abs() <= 0.28 && (1.7 - 0.635..=self.frame.size()[2] + 1e-6).contains(&ahead)
+    }
+
+    fn contact_in_hull(&self, start: [f64; 3], step: [f64; 3], end: f64) -> Option<Contact> {
+        let [half, high, long] = self.frame.size();
         let mount = self.frame.mount();
         let house = if self.racked() { arms::RACK } else { mount.house };
         let hull = [[-half, half], [0.12, high], [-long, long]];

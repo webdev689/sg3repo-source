@@ -113,9 +113,16 @@ const NEXT: Readonly<Record<string, readonly [rooms: readonly string[], cues: re
   // A checkpoint can start immediately outside Quarantine.
   pumps: [[], ['quarantine']],
   mend: [[], ['depart', 'chase']],
-  depart: [[], ['chase', 'tank']],
-  chase: [[], ['tank', 'axis']],
-  tank: [[], ['axis']],
+  // The wash uses the planet's recordings of water. Each road checkpoint can be entered directly.
+  depart: [
+    ['air.rain', 'air.surf'],
+    ['chase', 'tank'],
+  ],
+  chase: [
+    ['air.rain', 'air.surf'],
+    ['tank', 'axis'],
+  ],
+  tank: [['air.rain', 'air.surf'], ['axis']],
   axis: [['orbit.room.bridge'], ['elegy', 'vessel']],
   elegy: [[], ['vessel', 'terms']],
   terms: [[], ['vessel']],

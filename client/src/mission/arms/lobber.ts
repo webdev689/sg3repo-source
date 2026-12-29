@@ -1,5 +1,7 @@
 // The Lobber in the hands: a drum whose chambers show which rounds are left and whose hub counts them, a glass that
 // says how far off a shot would land, and the ladder that shows where.
+import { carrySight, coversRung } from './lobberSight.ts';
+import { layWeapon } from './ordnanceReload.ts';
 import type { WeaponState } from './guns.ts';
 import {
   type Board,
@@ -37,7 +39,7 @@ const DIAL: Rgb = [13, 27, 31];
 const HINGE = 79;
 
 export function drawDrum(board: Board, art: OrdnanceArt, at: Stand, s: WeaponState, { heat }: Gauges): void {
-  const { cels, view, port, aimed, dx, dy, since, reload, fresh } = at;
+  const { cels, port, aimed, dx, dy, since, reload, fresh } = at;
   const left = fresh ? DRUM : (s.ammo ?? 0);
   const spent = DRUM - left;
   // The drum turns a sixth after a shot: `i` sixths of that so far. Then every chamber is one further on.
@@ -46,18 +48,21 @@ export function drawDrum(board: Board, art: OrdnanceArt, at: Stand, s: WeaponSta
   const on = spent - (spent && u < 1 ? 1 : 0);
   const brass = art.ramp[MADE.brass]!;
   const { hub, glass } = port;
+  const folded = aimed ? undefined : carrySight(port);
 
   // The back of each round is bright while it is live and burnt once it has gone.
   const look: Look = (made, step, gauge, x, y, ink) => {
     // Above the hinge, only the steel uprights and their short hooks reach outside the aperture.
     // Suppress these while drawing the body so a flash behind the posts can still show through.
-    if (aimed && port.ladder && made === MADE.steel && y - dy < HINGE) {
+    if (folded && (made === MADE.steel || made === MADE.plate) && coversRung(folded, x - dx, y - dy)) ink.hide = true;
+    else if (aimed && port.ladder && made === MADE.steel && y - dy < HINGE) {
       const [left, right] = port.ladder;
       ink.hide = y - dy < 37 || x - dx < left || x - dx > right;
     } else if (made === MADE.brass && gauge) {
       if ((floor(gauge * DRUM) + on) % DRUM < spent) ink.col = brass[step >> 2]!;
     } else if (made === MADE.gauge) {
-      if (gauge && hub && shown(String(left), x - dx - hub[0], y - dy - hub[1], port.roll)) ink.col = left ? MINT : RED;
+      if (aimed && gauge && hub && shown(String(left), x - dx - hub[0], y - dy - hub[1], port.roll))
+        ink.col = left ? MINT : RED;
     } else if (made === MADE.hot) {
       const hot = step > 1 ? floor(clamp(heat * 1.3 * gauge - 0.2) * 5 + 0.5) / 5 : 0;
       ink.add = hot ? [hot * 150, hot * 52, hot * 12] : DARK;
@@ -67,14 +72,14 @@ export function drawDrum(board: Board, art: OrdnanceArt, at: Stand, s: WeaponSta
   // The flash and its smoke leave the far side of the muzzle, so they are drawn first and the metal covers their root.
   const [mx, my] = [port.mouth[0] + dx, port.mouth[1] + dy];
   if (reload === undefined) report(board, [mx, my], atan2(54 - my, 96 - mx), port.rim, since, spent, !!s.steady);
-  board.lay(art, cels[view]!, dx, dy, look);
+  layWeapon(board, art, at, look);
   if (reload !== undefined) return;
   if (i && i < 6 && !aimed && !s.steady) board.lay(art, cels['turn' + i]!, dx, dy, look);
 
   // The glass on the sight says how far off a shot fired now would land, red where it would not have armed. Down the
   // ladder it is let into the block.
   const sight = left ? s.heavy?.sight : undefined;
-  const [gx, gy] = aimed ? [96 + dx, 90 + dy] : [round(glass![0]) + dx, round(glass![1]) - 2 + dy];
+  const [gx, gy] = aimed ? [96 + dx, 90 + dy] : [round(glass![0]) + dx, round(glass![1]) + dy];
   for (let j = -4; j <= 4; j++)
     for (let k = -6; k <= 6; k++) {
       const [side, end] = [abs(k) === 6, abs(j) === 4];
@@ -82,6 +87,42 @@ export function drawDrum(board: Board, art: OrdnanceArt, at: Stand, s: WeaponSta
     }
   const range = sight && sight.far < 99.5 ? String(round(sight.far)) : '--';
   board.figures(range, gx + 1 - range.length * 2, gy - 2, range === '--' ? [74, 112, 112] : sight!.armed ? MINT : RED);
+}
+
+// At native resolution the rolling 3 by 5 figure can lose a whole stroke.
+// Sample the font on the same grid as the fine steel, after laying the hand
+// and drum. Only the visible glass receives ink, never the overlapping lip.
+export function finishDrumCounter(
+  data: Uint8ClampedArray,
+  stride: number,
+  pad: number,
+  at: Stand,
+  board: Board,
+  ammo: number,
+) {
+  const { hub, roll, turned = roll } = at.port;
+  if (!hub || at.aimed) return;
+  const left = at.fresh ? DRUM : ammo;
+  const text = String(left);
+  const colour = left ? MINT : RED;
+  const cx = round((hub[0] + at.dx) * 2) - 1,
+    cy = round((hub[1] + at.dy) * 2);
+  const c = cos(turned),
+    s = sin(turned);
+  for (let y = -6; y < 6; y++) {
+    const v = cy + y;
+    if (v < 0 || v >= 2 * board.high) continue;
+    for (let x = -6; x < 6; x++) {
+      const u = cx + x;
+      if (u < 0 || u >= 2 * board.wide || board.material[(v >> 1) * board.wide + (u >> 1)]! >> 4 !== MADE.gauge)
+        continue;
+      const a = (x + 0.5) * c - (y + 0.5) * s,
+        b = (x + 0.5) * s + (y + 0.5) * c;
+      if (!inked(text, floor((a + 3) / 2), floor((b + 5) / 2))) continue;
+      const index = (v * stride + u + 2 * pad) * 4;
+      data.set(colour, index);
+    }
+  }
 }
 
 /** Logical display pixels. Only the hinge follows the gun's kick. The bead follows the room's predicted impact. */

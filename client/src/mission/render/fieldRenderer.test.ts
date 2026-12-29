@@ -39,6 +39,23 @@ test('the first frame on another world releases old pictures and retains shared 
   g.release();
 });
 
+test('the intro has the cards of the ground once it asks for them, and a mission has those of its strikes', async () => {
+  const gpu = recordingDevice();
+  const g = await renderer(gpu.device, () => screen);
+  const before = gpu.pipelines.length;
+  assert.equal(g.cards(), undefined);
+  assert.equal(g.cards(), undefined);
+  await new Promise((made) => setImmediate(made));
+  const layer = g.cards()!;
+  assert.ok(gpu.pipelines.length > before);
+  assert.equal(g.strikes, undefined);
+  g.begin(CAM, true);
+  g.end();
+  assert.equal(g.cards(), layer);
+  const mission = await renderer(recordingDevice().device, () => screen, undefined, true);
+  assert.equal(mission.cards(), mission.strikes);
+});
+
 test('low power never allocates the full sun map until a camera asks for it', async () => {
   const gpu = recordingDevice();
   const g = await renderer(gpu.device, () => screen, undefined, true);

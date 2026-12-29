@@ -12,11 +12,11 @@ import { wisp } from '../field/paint.ts';
 import { tone } from '../operations/ecology.ts';
 import type { Camera, Point } from '../render/g.ts';
 import type { Run } from '../run.ts';
-import { horizon, roadAir } from '../vehicles/pursuitWorld.ts';
+import { horizon, roadAir, roadLight } from '../vehicles/pursuitWorld.ts';
 import { chance, landHeight } from '../vehicles/roadLand.ts';
 import { drawRoad, fires } from '../vehicles/roadTiles.ts';
 import { outburst } from '../vehicles/turnedLand.ts';
-import { drawVehicle } from '../vehicles/vehicle.ts';
+import { drawVehicle, dust } from '../vehicles/vehicle.ts';
 import { drawChange } from './axisChange.ts';
 import { drawFront, drawShelter } from './axisWave.ts';
 import { shotAt } from './axisShots.ts';
@@ -69,14 +69,15 @@ export function drawAxis(c: Camera, chase: PursuitState) {
   const sky = skyAt(u),
     wave = waveAt(ground, u);
   const lightning = steady || u < MARK.shows ? 0 : Math.max(0, sin(t * 2.3) * sin(t * 7.1) - 0.72) * 3.2;
-  const haze = tone(tone(0xcfae88, 0x6d5f5c, sky.dark), wave ? 0x8a2f2a : 0x6b2c2c, sky.red),
-    zenith = tone(tone(0x46555f, 0x20242c, sky.dark), 0x1a0c14, sky.red);
-  const air = roadAir(mix(0.1, 0.92, sky.dark), haze, zenith, mix(700, 1500, sky.red));
+  const before = roadLight(chase.omen ?? 0);
+  const haze = tone(tone(before.haze, 0x6d5f5c, sky.dark), wave ? 0x8a2f2a : 0x6b2c2c, sky.red),
+    zenith = tone(tone(before.zenith, 0x20242c, sky.dark), 0x1a0c14, sky.red);
+  const air = roadAir(mix(before.front, 0.92, sky.dark), haze, zenith, mix(700, 1500, sky.red));
   air.weather = { wave: [0.83, 0.56, 0.4], climate: 0, fixed: true, lightning };
   g.begin({ ...c, skyTime: run.t, steadyLeaves: steady, atmosphere: air }, true);
   drawRoad(g, chase.road, g.cam, wave);
-  // The war goes quiet at the cut, once the Axis is in sight. Its wave puts the road's fires out.
-  if (u < 21.2) horizon(g, g.cam, t, steady);
+  // The silence after the intercept holds through the arrival. The wave puts the fires out.
+  if (u < 21.2) horizon(g, g.cam, t, steady, chase.omen);
   for (const [fx, fy, fz, high] of fires(chase.road, g.cam))
     if (passed(wave, fx, fz) < 0) plume(g, fx, fy, fz, high, t);
 
@@ -93,6 +94,7 @@ export function drawAxis(c: Camera, chase: PursuitState) {
     }
     const coat = [mix(0.98, 1.15, k), mix(1.02, 0.5, k), mix(0.98, 0.52, k)] as const;
     const mount = drawVehicle(g, at, t, steady, floor, undefined, { coat });
+    if (at.roam) dust(g, at, t, floor);
     crust((across, back, up) => mount.hull(across, up, back), k);
   }
 

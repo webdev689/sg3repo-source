@@ -63,7 +63,7 @@ export const starfarerSurface = `
  background:var(--rings),radial-gradient(ellipse at 50% 42%,#53708380,transparent 74%),var(--grain),var(--plate)
 }
 
-#pause #pauseView0 .pWeapon .pGun{filter:brightness(1.12) drop-shadow(0 1px #a5c5cf55) drop-shadow(.13em .24em .16em #020612bd)}
+#pause #pauseView0 .pWeapon .pGun{filter:drop-shadow(0 1px #a5c5cf55) drop-shadow(.13em .24em .16em #020612bd)}
 #pause #pauseView0 :is(.pTool,.pSlot) .pLoot svg{filter:drop-shadow(0 .16em .1em #0009)}
 #pause #pauseView0 :is(.pEquip,.pSlot)[aria-pressed=true]{
  border-color:var(--gold);box-shadow:inset 0 0 0 1px #ffc266,var(--raised),0 0 .58em #f8bc551f;

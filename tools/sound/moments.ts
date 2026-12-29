@@ -11,6 +11,14 @@ type Mood = 'aggressive' | 'panicked' | 'nervous' | 'exhausted' | 'injured' | 'r
  *  rescue, the phase its pose has come to, which the bench places. */
 export type Told =
   | { readonly kind: 'cue'; readonly name: string }
+  | {
+      readonly kind: 'crewLine';
+      readonly step: 'axis' | 'chase' | 'tank';
+      readonly who: string;
+      readonly text: string;
+      readonly born: number;
+      readonly end: number;
+    }
   | { readonly kind: 'rescue'; readonly phase: 'find' | 'lift' | 'carry' | 'lower' | 'blast' | 'aid' | 'revive' }
   | {
       readonly kind: 'fx';
@@ -65,6 +73,14 @@ export interface Moment {
 }
 
 const cue = (name: string): Told => ({ kind: 'cue', name });
+/** The captions in finale.rs. The game still decides how each line is delivered. */
+const crewLine = (
+  born: number,
+  span: number,
+  who: string,
+  text: string,
+  step: 'axis' | 'chase' | 'tank' = 'axis',
+): [number, Told] => [born, { kind: 'crewLine', step, who, text, born, end: born + span }];
 const effect = (voice: string, pan = 0): Told => ({ kind: 'fx', voice, pan });
 /** An enemy's sound, `x` metres east and `z` south of where the player stood. */
 const foe = (voice: string, x: number, z: number): Told => ({ kind: 'fx', voice, pan: 0, at: [x, z] });
@@ -148,34 +164,58 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
     seconds: 46,
     at: [
       [0, cue('chase')],
+      crewLine(1.62, 2.8, 'Kovac', 'Brace! There’s a drop!', 'chase'),
       [3, foe('raiderRev', 6, -40)],
       ...every('turretShot', 4, 7.4, 0.13),
       ...every('hullHit', 4.1, 7.4, 0.26).map(([time]): [number, Told] => [time, foe('hullHit', 3, -30)]),
       [5, foe('raiderLay', 3, -30)],
-      ...every('raiderShot', 5.9, 6.6, 0.11).map(([time]): [number, Told] => [time, foe('raiderShot', 3, -28)]),
+      ...every('raiderShot', 5.95, 6.68, 0.14).map(([time]): [number, Told] => [time, foe('raiderShot', 3, -28)]),
       [7.5, foe('wreck', 3, -26)],
       [10, effect('turretHot')],
+      crewLine(10.7, 2.8, 'Adair', 'We’re taking on water!', 'chase'),
       [14, cue('tank')],
       [14, effect('engineFails')],
-      [17, foe('dropCall', 0, -34)],
-      [18.6, foe('dropLand', 0, -34)],
-      [20, foe('tankWake', 0, -34)],
-      [24, foe('tankLay', 0, -30)],
-      [25.4, foe('cannon', 0, -30)],
-      [26.2, foe('shellBurst', 4, -4)],
+      crewLine(14, 3.2, 'Adair', 'Patch is slipping! Losing power!', 'tank'),
+      [17.4, foe('dropCall', 16, 49)],
+      crewLine(17.4, 2.8, 'Moss', 'Meerkat! High on the right!', 'tank'),
+      [19.79, foe('dropLand', 16, 17)],
+      crewLine(20.4, 5.4, 'Venn', 'Wait for it to fire. Its breech opens to load. Hit it then.', 'tank'),
+      [20.64, foe('tankWake', 16, 6)],
+      [23.7, foe('tankLay', 1, -15)],
+      [25.4, foe('cannon', 0, -24)],
+      crewLine(25.42, 2.6, 'Moss', 'Breech open! Hit it now!', 'tank'),
+      [25.6, foe('shellBurst', 4, -4)],
       ...every('turretShot', 26.4, 29, 0.13),
-      ...every('hullHit', 26.5, 29, 0.26).map(([time]): [number, Told] => [time, foe('hullHit', 0, -28)]),
-      [29.2, foe('breechShut', 0, -28)],
-      ...every('hullGuard', 29.5, 31, 0.13).map(([time]): [number, Told] => [time, foe('hullGuard', 0, -28)]),
+      ...every('hullHit', 26.5, 28, 0.26).map(([time]): [number, Told] => [time, foe('hullHit', 0, -28)]),
+      [28.02, foe('breechShut', 0, -28)],
+      ...every('hullGuard', 28.1, 29, 0.13).map(([time]): [number, Told] => [time, foe('hullGuard', 0, -28)]),
       [34, foe('ram', -3, -4)],
       [37, foe('spoiled', 0, -26)],
       [40, foe('wreck', 0, -26)],
+      crewLine(40, 3.4, 'Moss', 'Dorset went quiet. Look at the sky.', 'tank'),
     ],
     road: true,
   },
   // The drive out of the yard; the whole film of the Axis; and the vessel, from the dead to the last order.
   depart: { seconds: 14, at: [[0, cue('depart')]], films: [[0, 'depart']] },
   axis: { seconds: 57, at: [[0, cue('axis')]], films: [[0, 'axis']] },
+  // Measure the six spoken lines against the same scene without speech. The two later radio dropouts
+  // have no spoken words. Keep the carrier clicks so the transmat and the hits share the channel.
+  axisCrew: {
+    seconds: 57,
+    at: [
+      [0, cue('axis')],
+      crewLine(1.2, 3.2, 'Kovac', 'Alright, everyone out.'),
+      crewLine(6.4, 3.8, 'Venn', 'You’re all clear. Let’s get you boys home.'),
+      crewLine(11.8, 3.4, 'Adair', 'I can feel my hands again. We made it.'),
+      crewLine(17, 3, 'Venn', 'Abnormal readings. Stand by.'),
+      crewLine(21.4, 2.6, 'Moss', 'Kovac. Look up.'),
+      crewLine(28.6, 2.2, 'Kovac', 'RUN!'),
+      [38.4, effect('comm')],
+      [50.2, effect('comm')],
+    ],
+    films: [[0, 'axis']],
+  },
   boarding: {
     seconds: 50,
     at: [

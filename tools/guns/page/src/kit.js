@@ -32,9 +32,31 @@ const blank = (cells = CELLS) => ({
   z: new Float32Array(cells),
   l: new Uint8Array(cells),
 });
-// Every sight but the gun's own iron one keeps the finish it came with, on the gun and aimed.
+// Keep both the glass (1) and housing (2) in the fitting layer on export.
+// Only the housing takes the gun's paint. A clear pane can contain opaque
+// steel range marks, while a closed prism uses steel for its reflection.
 const bought = (id) => id !== 'iron' && KIT.sight.some((s) => s.aim === id);
-// A packed picture, opened: stuff, tone, depth and light for each pixel, and whether it keeps its `own` finish.
+function housing(g) {
+  const { k, z, own } = g;
+  const pane = k.some((v, i) => v === LENS && own[i] && z[i]);
+  for (let row = 0; row < CELLS; row += 192) {
+    let left = row + 192,
+      right = row - 1;
+    if (pane) {
+      for (let i = row; i < row + 192; i++) {
+        if (k[i] !== LENS || !z[i] || !own[i]) continue;
+        left = Math.min(left, i);
+        right = i;
+      }
+    }
+    for (let i = row; i < row + 192; i++) {
+      if (!z[i] || !own[i] || (i >= left && i <= right)) continue;
+      if (k[i] === 1 || k[i] === 4 || (pane && k[i] === 0)) own[i] = 2;
+    }
+  }
+  return g;
+}
+// A packed picture, opened: stuff, tone, depth, light and fitting ownership.
 function open({ box: [X, Y, w, h], px }, own = 0) {
   const b = atob(px),
     c = (i) => b.charCodeAt(i),
@@ -47,7 +69,7 @@ function open({ box: [X, Y, w, h], px }, own = 0) {
     g.l[j] = c(i * 4 + 3);
     g.own[j] = own;
   }
-  return g;
+  return own ? housing(g) : g;
 }
 // Parts laid together: the nearest wins, and clear glass never hides what stands behind it.
 function join(parts, width = 192) {
@@ -79,10 +101,9 @@ function join(parts, width = 192) {
   }
   return g;
 }
-// The scope a gun was built with is glass as well. What it puts before the gun with a bare rail keeps its finish too;
-// before the eye, where it is a picture of its own, all of it does.
+// A built-in scope covers only the surfaces in front of the bare rail.
 function builtIn(g, bare) {
   for (let i = 0; i < CELLS; i++) if (g.z[i] && !(bare?.z[i] && bare.z[i] < g.z[i] + 0.002)) g.own[i] = 1;
-  return g;
+  return housing(g);
 }
 if (typeof module !== 'undefined') module.exports = { KIT, open, join, bought, builtIn };

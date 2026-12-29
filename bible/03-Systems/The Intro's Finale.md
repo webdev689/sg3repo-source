@@ -4,6 +4,8 @@ status: live
 code:
   - crates/mission/src/finale.rs
   - crates/mission/src/finale_tests.rs
+  - crates/mission/src/pursuit/crossings.rs
+  - crates/mission/src/pursuit/kovac.rs
   - client/src/mission/scene/yard.ts
   - client/src/mission/scene/departClock.ts
   - client/src/mission/scene/departFilm.ts
@@ -24,6 +26,10 @@ code:
   - client/src/mission/vehicles/roadLand.ts
   - client/src/mission/vehicles/roadTiles.ts
   - client/src/mission/vehicles/turnedLand.ts
+  - client/src/mission/vehicles/roadBreaks.ts
+  - client/src/mission/vehicles/roadTracks.ts
+  - client/src/mission/vehicles/wash.ts
+  - client/src/game/pursuitTrack.ts
 ---
 # The Intro's Finale
 
@@ -38,8 +44,8 @@ script, its road and its films belong to the intro.
 | --- | --- | --- |
 | Repair | The Repair Tool comes through the cut ring. The player takes it out and mends the Panther, three recruits come down, and Dorset's rifles try the fence. With the engine running and the fence clear, the recruits board | The player takes the gun |
 | Depart | The film of the drive out, 13 s: up into the turret, out through the yard's fence, and on to the road | It ends, or is skipped |
-| Chase | The Panther runs for the second ring at 18.5 m/s. Dorset's Panthers come one, two, then three | The last is a wreck |
-| Tank | The engine's patch blows and the ride drops to 9.2 m/s. A Meerkat lands behind it, and calls two Panthers in at 66% | The Meerkat is a wreck |
+| Chase | Kovac takes the Panther off the broken road, over two crests and through three fords, at up to 22.8 m/s. Dorset's Panthers come in eight packs of one or two | All eight packs are wrecks and the ride is 2.3 km along |
+| Tank | The engine's patch slips and the ride slows. A Meerkat comes down on the ridge to the right, and two Panthers join it at 66% | The Meerkat is a wreck |
 | Axis | The film, 56 s. The ring takes the player at 34 s | It ends, or is skipped |
 | Boarding | The vessel over Raum, 42 s: the commander names the dead, the recruit reports, and the commander comes into the light | It ends, or is skipped |
 | Create, History, Commission | The commander's look, their background, and the vessel's name and paint | Each form is confirmed |
@@ -61,6 +67,21 @@ script, its road and its films belong to the intro.
 - **The Axis's wave** crosses the land at 70 m/s from 290 m out. `axisStage.ts` says when it passes a place, and the
   land, the growth, the crew and the sound all ask it. The land behind it is `turnedLand.ts`. Only the strips of
   ground the front is crossing are laid afresh on each frame (`roadTiles.ts`), as a phone cannot lay all of it.
+- **The chase goes by the road, not by a clock** (`finale.rs`). `CONTACTS` says how far along each pack joins and from
+  which side, and `ROAD_CALLS` says where each of the crew speaks. A pack waits while more than one car is still
+  chasing, up to 48 s. Cars from the side come up a feeder road of the ground's own (`road.rs`).
+- **Kovac drives by what is ahead** (`kovac.rs`): he picks his line before a corner, brakes with the weight on the
+  outside tyres, and swings away from a car that warns or rams. Those who chase drive on their own wheels. A hit on a
+  front wheel spoils its steering.
+- **Seven places on the road can be shot** (`crossings.rs`): fuel tanks with an orange X, which burn at once, and
+  cracked bridge supports, whose span has to fall before it stops a car. Until it is down, its panels stop rounds.
+- **The Axis is heard before it is seen.** The rules send `omen`, from 0 to 1, as the Meerkat is worn down. The air of
+  the road and a low resonance in the hull both follow it into the film. There the wind goes at the flash, the strike
+  comes after it, and the wave last (`AXIS`, `STRIKE` and `HEARD` in `introStage.ts`). When the player skips the film,
+  its sounds stop.
+- **Dust, tyre marks and sparks are the missions' own** (`roadTracks.ts`, `ruts.ts`). The intro's renderer makes the
+  layer of cards that draws them the first time the chase asks for it (`g.cards()` in `renderer.ts`), without the ground
+  that a strike burns. The film has no marks: its Panther raises the plain dust of `vehicle.ts`.
 - **The road burns.** `roadTiles.ts` gives the wrecked haulers and far plumes along it, the same ones each time, and
   the chase and the film both draw them until the wave puts them out.
 - **What becomes of the three** is `axisChange.ts`: the wave holds each where they stood, the change climbs them in
@@ -90,7 +111,7 @@ script, its road and its films belong to the intro.
   divided along the edge as it climbs.
 - The hull reads Iron Vow, the name the registry offers, until the player names the vessel.
 - The scripted pilot plays it to the flight home, and the game's own code drew its every beat on a software GPU. Nobody
-  is known to have played it since its films were made anew, so how hard the chase is for a person is not known.
+  is known to have played the longer chase, so how hard it is for a person is not known.
 - The owner has heard its music on a listening page, and had the Axis's and the dead's made again. No one has said how
   it and the films' sounds are in play. The commander's shadow on a tall screen, as the two talk the Foundries over,
   was seen in a browser alone.

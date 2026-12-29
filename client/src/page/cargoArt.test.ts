@@ -82,7 +82,7 @@ test(
           const shown = fittedArt(book, foundry, variant, weapon);
           assert.notEqual(shown, fittedArt(book, foundry, variant, { ...weapon, attachments: {} }));
           assert.match(shown, /base64,/);
-          assert.match(shown, /hue-rotate/);
+          assert.doesNotMatch(shown, /;filter:/, 'a whole-picture filter would tint the optics');
           const grid = cells(panel, locker, 0);
           assert.ok(grid.includes(shown) && grid.includes('data-turn'), name);
           assert.ok(inspectCargo(panel, locker, slot).includes(shown), name);

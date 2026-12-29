@@ -157,6 +157,7 @@ export interface RoadState {
 
 /** A vehicle giving chase, by its number, and what it is doing. */
 export interface RaiderState {
+  readonly wheel?: number;
   readonly id: number;
   readonly duty: 'close' | 'hold' | 'warn' | 'fire' | 'open' | 'ram' | 'down';
   readonly age: number;
@@ -206,6 +207,8 @@ export type HatchState = Readonly<{ id: number; held: number; seconds: number }>
 
 /** A round from a Meerkat or Mastiff in the air. */
 export interface RoundState {
+  /** Firing hull. Older snapshots and scripted chase shells may omit it. */
+  readonly car?: number;
   readonly id: number;
   readonly arms: Arms;
   readonly at: Place;
@@ -222,6 +225,8 @@ export interface DropState extends Pick<VehicleState, 'frame' | 'x' | 'y' | 'z' 
 
 /** A tank's shell in the air. */
 export interface ShellState {
+  /** Firing hull. Older snapshots and scripted chase shells may omit it. */
+  readonly car?: number;
   /** Indirect fire rises this far above the straight path, at mid-flight. */
   readonly rise?: number;
   readonly side?: Side;
@@ -233,6 +238,16 @@ export interface ShellState {
 
 /** A chase down a road, fought from the turret of the vehicle `ride`. */
 export interface PursuitState extends SightsState {
+  readonly omen?: number;
+  readonly landing?: number | null;
+  readonly repairing?: boolean;
+  readonly hazards?: readonly {
+    readonly kind: 'cargo' | 'support';
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly broken: number | null;
+  }[];
   readonly road: RoadState;
   readonly ride: number;
   readonly pace: number;

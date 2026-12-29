@@ -31,6 +31,8 @@ const RATES: [f64; 2] = [0.1, 25.];
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Roam {
     /// The gun it came down with, and the seat of the commander who called it.
+    /// A gunner on the relay road keeps the chase gun and its thermal cycle.
+    pub(crate) pursuit: bool,
     pub arms: Arms,
     pub by: usize,
     /// The rank they have it at.
@@ -87,6 +89,7 @@ impl Roam {
     pub(crate) fn new(arms: Arms, by: usize) -> Self {
         Self {
             arms,
+            pursuit: false,
             by,
             rank: 1,
             condition: Condition::default(),
@@ -398,6 +401,38 @@ impl Vehicle {
 /// `Math.sign`: nought for nought.
 pub(super) fn sign(x: f64) -> f64 {
     if x == 0. { 0. } else { x.signum() }
+}
+
+impl Vehicle {
+    /// Keep the field driveline, axle loads and suspension travel. On the relay road the pursuit
+    /// resolves vehicle collisions, and no commander can recall this crew's vehicle.
+    pub(crate) fn pursue(&mut self, mut controls: Controls, road: super::road::Road, dt: f64) -> f64 {
+        let mut gear = self.roam.unwrap_or_else(|| Roam::new(self.frame.standard(), 0));
+        gear.pursuit = true;
+        self.roam = Some(gear);
+        if !self.running {
+            controls.throttle = 0.;
+        }
+        let mut landing: f64 = 0.;
+        for _ in 0..2 {
+            let t = dt * 0.5;
+            gear.clock += t;
+            gear.rough = super::road::rough(self.z) * (0.62 + 0.36 * super::road::water(self.z));
+            let Springs { grade, contact, loads, .. } = gear.springs;
+            let hand = controls.brake && controls.steer.abs() > 0.55 && gear.rough > 0.4 && self.running;
+            gear.hand = hand;
+            let step =
+                self.advance(controls, &Feel { grade, rough: gear.rough, contact, loads, hand, left: [1.; 3] }, t);
+            self.x += step.by[0];
+            self.z += step.by[1];
+            self.yaw = angle(self.yaw + step.turn);
+            gear.felt = [0, 1].map(|i| follow(gear.felt[i], step.felt[i], 15., t));
+            gear.springs = self.bear(&gear.springs, &road, gear.felt, t);
+            landing = max(landing, gear.springs.land);
+        }
+        self.roam = Some(gear);
+        landing
+    }
 }
 
 #[cfg(test)]

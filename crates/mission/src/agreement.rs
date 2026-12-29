@@ -25,8 +25,8 @@ pub const PATH: u32 = 3;
 pub const SEED: u32 = 1847;
 /// The settings play.cjs flies path 3 with.
 pub const OPTIONS: Options = Options { assist: true, story: false, steady: false };
-/// Test budget for the four passage walks, six stations and the rest of the campaign.
-pub const TURNS: u32 = 60 * 800;
+/// The longer chase puts the pilot aboard at 853 seconds. Leave time for the walk to the passage.
+pub const TURNS: u32 = 60 * 900;
 /// The most iterations the vault's practice gets after the campaign, ninety seconds.
 pub const PRACTICE: u32 = 60 * 90;
 
@@ -146,7 +146,10 @@ impl Pilot {
     /// The pilot is done once practice reaches the surface or runs out of time.
     pub fn fly(&mut self) -> bool {
         let in_passage = self.run.step == Step::Orbit && self.run.player.z >= -4.5;
-        if self.practice.is_none() && (in_passage || self.turns >= TURNS) {
+        if self.practice.is_none() && !in_passage && self.turns >= TURNS {
+            return false;
+        }
+        if self.practice.is_none() && in_passage {
             self.practice = Some(self.turns);
             self.run.act(&Act::Title { save: false });
             self.run.act(&Act::PracticeVault);
@@ -557,6 +560,13 @@ mod tests {
     use super::{Pilot, Step};
     use crate::foes::navigation::Field;
     use crate::passages::{RUNS, section};
+
+    #[test]
+    fn a_timeout_preserves_the_stalled_campaign_for_diagnosis() {
+        let mut pilot = Pilot::new();
+        pilot.turns = super::TURNS;
+        assert!(!pilot.fly() && pilot.practice.is_none());
+    }
 
     /// A human can walk a narrower gap than the metre-grid pursuers can route through.
     /// Check both directions independently, including the last bend before each entrance.

@@ -7,6 +7,9 @@ code:
   - crates/mission/src/conquest/crew/gunnery.rs
   - crates/mission/src/vehicle/arms/laying.rs
   - client/src/mission/scene/fieldVehicle.ts
+  - client/src/mission/scene/calledVehicles.ts
+  - client/src/mission/scene/conquestArmour.ts
+  - client/src/mission/vehicles/rounds.ts
   - crates/mission/src/fire.rs
   - crates/mission/src/vehicle/balance_tests.rs
   - crates/mission/src/vehicle/drive.rs
@@ -72,8 +75,12 @@ parked vehicle from [[Called Vehicles]].
   the hull. A low ceiling or a wall can force the camera back inside until the path clears.
 - **The Panther roof sight and Meerkat periscope** show the same barrel as the outside rig.
   `barrelSight.ts` places its pivot below the reticle and follows a limited amount of the actual traverse.
-  Recoil, the muzzle flash and the Panther tracer follow the visible barrel. The field keeps the original
-  firing position for the room’s hit tests, other players and lighting ([[First Person in Every Vehicle]]).
+  The Panther tracer runs straight from the visible muzzle to the recorded hit, including in the chase.
+  The Meerkat and Mastiff flash and start a streak at the barrel in the sight. The tail joins the field
+  path over 60 ms. The round itself, the impact and the light stay in world space. The firing hull’s
+  number connects a round or a direct cannon shell to that sight. Another gun firing at the same
+  instant, a round without a hull number and the exterior view all keep the full-size gun’s path
+  ([[First Person in Every Vehicle]]).
 - **A call from orbit** follows the Meerkat's page to the second
   ([[Vehicles Come Down From Orbit as the Meerkat Does]]), and `dropFrame.ts` draws it for either frame. The vehicle is
   on the field, to be seen on the HUD and shot at, only from the moment it lands.

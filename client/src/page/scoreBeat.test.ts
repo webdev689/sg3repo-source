@@ -4,7 +4,7 @@ import { MUSIC } from '../platform/soundSheet.ts';
 import { AudioBank } from './audioBank.ts';
 import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
-import { BEAT } from './scoreTables.ts';
+import { BAR, BEAT } from './scoreTables.ts';
 
 test("the vessel's own theme plays aboard, and each music that is no film's starts on a beat of the one before it", async () => {
   const { audio, context, load, voices, files } = studio();
@@ -185,4 +185,112 @@ test('the four Foundry instruments keep to their marks even when the deck is par
   score.cue('terms');
   await score.ready();
   assert.equal(voices.filter(({ buffer }) => buffer?.file === 'music/terms').length, 1);
+});
+
+test('the first burst leaves a full bar of crossfade in the wreck and on the flats', async () => {
+  for (const [quiet, fight] of [
+    ['signal', 'hunt'],
+    ['sky', 'siege'],
+  ] as const) {
+    const { audio, context, load, voices } = studio();
+    const score = new Score(load);
+    score.guns(['gatling']);
+    score.cue(quiet);
+    score.unlock(audio);
+    await score.ready();
+    const loop = (name: string) => voices.findLast((voice) => voice.buffer?.file === 'album/' + name)!;
+    const first = loop(quiet);
+    context.currentTime += 8.41;
+    score.cue(fight);
+    await score.ready();
+    const battle = loop(fight);
+    const start = battle.startTime!;
+    const gain = battle.next!.gain;
+    const incoming = gain.ramps;
+    const outgoing = first.next!.gain.ramps;
+    const full = incoming.at(-1)![0];
+    assert.ok(start > context.currentTime + 0.1, 'the next beat is still ahead');
+    for (const t of [context.currentTime, start + 0.1, start + BAR - 0.1]) {
+      context.currentTime = t;
+      score.fx('gatling');
+      assert.match(voices.at(-1)!.buffer!.file, /^guns\/gatling\.fire/);
+      assert.deepEqual(gain.targets, [], 'a shot cannot overwrite a pending beat or an active fade');
+    }
+    assert.ok(incoming[0]![0] <= 0.1 * full, 'the drums enter softly');
+    assert.equal(incoming.at(-1)![1], start + BAR);
+    assert.equal(outgoing.at(-1)![1], start + BAR);
+    const quietLevel = outgoing.at(-17)![0];
+    for (const [index, [level, time]] of incoming.entries()) {
+      const [before, when] = outgoing.at(index - incoming.length)!;
+      assert.equal(when, time);
+      assert.ok(Math.abs((before / quietLevel) ** 2 + (level / full) ** 2 - 1) < 1e-9);
+    }
+    context.currentTime = start + BAR + 0.2;
+    score.fx('gatling');
+    assert.equal(gain.targets.length, 2, 'the usual lift returns after the fade');
+
+    context.currentTime += 6.4;
+    score.fx('gatling');
+    context.currentTime += 0.15;
+    // Simulate the gain during a lift. Chromium can start a replacement ramp at the last
+    // event instead of the next downbeat if the gain isn't explicitly held until then.
+    const lifted = full * 1.12;
+    const anchors: [number, number][] = [];
+    Object.assign(battle.next!, { context });
+    Object.assign(gain, {
+      value: lifted,
+      setValueAtTime: (value: number, when: number) => anchors.push([value, when]),
+    });
+    score.cue(quiet);
+    await score.ready();
+    const rest = loop(quiet);
+    assert.deepEqual(anchors, [
+      [lifted, context.currentTime],
+      [lifted, rest.startTime!],
+    ]);
+    assert.equal(rest.offset, 0);
+    assert.equal(rest.next!.gain.ramps.at(-1)![1], rest.startTime! + BAR);
+    assert.equal(gain.ramps.at(-1)![1], rest.startTime! + BAR);
+    // The fake mixer records the final zero straight away, so provide the in-flight value.
+    const elapsed = fight === 'hunt' ? 1.7 : -0.1;
+    context.currentTime = rest.startTime! + elapsed;
+    gain.value = lifted * Math.cos((Math.PI * Math.max(0, elapsed)) / (2 * BAR));
+    score.cue(fight);
+    await score.ready();
+    const again = loop(fight);
+    assert.ok(Math.abs(again.startTime! - again.offset! - start) < 1e-9, 'same bar and beat');
+    const end = gain.ramps.at(-1)![1];
+    assert.deepEqual(again.next!.gain.ramps, [[full, end]], 'two in-phase copies trade gain linearly');
+    assert.equal(anchors.at(-1)![1], again.startTime!, 'the old copy holds its actual level until the handoff');
+    if (elapsed > 0) assert.ok(end - again.startTime! > 1.6, 'allow the quiet to subside');
+    assert.equal(rest.next!.gain.ramps.at(-1)![1], end);
+    assert.equal(score.state().error, '');
+  }
+});
+
+test('a skirmish called off during decode leaves the original fade and loop alone', async () => {
+  const { audio, context, load, voices } = studio();
+  let arrive!: () => void;
+  const delay = new Promise<void>((done) => (arrive = done));
+  const score = new Score((name) => (name === 'album/hunt' ? delay.then(() => load(name)) : load(name)));
+  score.cue('signal');
+  score.unlock(audio);
+  await score.ready();
+  const music = voices.find((voice) => voice.buffer?.file === 'album/signal')!;
+  const fade = [...music.next!.gain.ramps];
+  context.currentTime += 0.14;
+  score.cue('hunt');
+  const pending = score.ready();
+  context.currentTime += 0.25;
+  score.cue('signal');
+  await score.ready();
+  arrive();
+  await pending;
+  assert.equal(score.state().current, 'signal');
+  assert.equal(music.stopTime, undefined);
+  assert.deepEqual(music.next!.gain.ramps, fade);
+  assert.deepEqual(
+    voices.filter((voice) => voice.buffer?.file.startsWith('album/')),
+    [music],
+  );
 });

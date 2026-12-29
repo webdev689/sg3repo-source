@@ -55,7 +55,7 @@ export class HeldSounds {
   follow(
     audio: BaseAudioContext,
     bank: Pick<AudioBank, 'peek'>,
-    buses: Pick<Buses, 'motors' | 'roomBus'>,
+    buses: Pick<Buses, 'motors' | 'roomBus' | 'axis'>,
     sounds: readonly HeldSound[],
   ): void {
     const t = audio.currentTime + 0.004;

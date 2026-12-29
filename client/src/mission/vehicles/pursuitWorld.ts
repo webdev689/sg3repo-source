@@ -2,13 +2,17 @@
 // vehicle on its way down from orbit, and the war along the horizon.
 import type { PursuitState } from '../../rules/vehicles.ts';
 import { RAUM_MOON } from '../../platform/skyCatalog.ts';
-import { burst, escort } from '../field/conflict.ts';
+import { burst, escortHull } from '../field/conflict.ts';
 import { plume } from '../field/drift.ts';
-import { cos, hypot, PI, sin } from '../field/kit.ts';
+import { cos, hypot, PI, sin, sm } from '../field/kit.ts';
 import type { Camera, Colour, FieldG, G, Point } from '../render/g.ts';
 import type { Run } from '../run.ts';
+import { tone } from '../operations/ecology.ts';
+import { roadsideHit, severedRoad } from './roadBreaks.ts';
+import { feederDust, roadTracks, scrape, spray } from './roadTracks.ts';
 import { roadX, roadY, roadYaw } from './road.ts';
-import { chance } from './roadLand.ts';
+import { waterAt } from './wash.ts';
+import { chance, landHeight } from './roadLand.ts';
 import { drawRoad, fires } from './roadTiles.ts';
 import { drawFall, landing, shell, tracer } from './rounds.ts';
 import { drawVehicle } from './vehicle.ts';
@@ -29,9 +33,21 @@ export const roadAir = (
   moons: [RAUM_MOON],
 });
 
+/** The last clouds of the chase stay overhead while the Panther parks. */
+export function roadLight(omen: number) {
+  const k = sm(omen);
+  return { front: 0.1 + 0.19 * k, haze: tone(0xcfae88, 0xb99581, k), zenith: tone(0x46555f, 0x413f50, k) };
+}
+export function chaseAir(omen: number) {
+  const { front, haze, zenith } = roadLight(omen);
+  return roadAir(front, haze, zenith);
+}
+
 /** Guns, flares and hulls far beyond the road, so the war is all round it and not only behind. */
-export function horizon(g: G, cam: Camera, t: number, steady: boolean) {
+export function horizon(g: G, cam: Camera, t: number, steady: boolean, omen = 0) {
+  const quiet = sm(omen);
   for (let i = 0; i < 9; i++) {
+    if ((i + 1) / 9 <= quiet) continue;
     const beat = 3.1 + i * 0.73,
       round = Math.floor((t + i * 1.9) / beat),
       age = (t + i * 1.9) % beat;
@@ -51,8 +67,33 @@ export function horizon(g: G, cam: Camera, t: number, steady: boolean) {
   }
   for (let i = 0; i < 4; i++) {
     const run = ((t * (17 + 5 * i) + i * 390) % 1500) - 750;
-    const [x, y, z] = [cam.x + run * (i % 2 ? 1 : -1), 215 + i * 17, cam.z + 250 - i * 170];
-    if (hypot(x - cam.x, z - cam.z) < 620) escort(g, t, x, y, z, 1.5 + (i % 3) * 0.5, i);
+    // Opposing patrols break away in sequence. Bank the actual escort mesh and lift its nose.
+    const direction = i % 2 ? 1 : -1;
+    const scatter = sm((omen - i * 0.082) / 0.7);
+    const x = cam.x + direction * (run + scatter * 240);
+    const y = 215 + i * 17 + scatter * (182 + i * 49);
+    const z = cam.z + 250 - i * 170 + direction * scatter * 156;
+    if (hypot(x - cam.x, z - cam.z) > 620) continue;
+    const k = 1.5 + (i % 3) * 0.5;
+    const pitch = 0.51 * scatter;
+    const roll = (steady ? 0.17 : 0.17 + 0.09 * sin(t * 0.27 + i)) + 0.63 * direction * scatter;
+    escortHull(
+      g,
+      t,
+      (u, v, w) => {
+        const h = v * cos(roll) + w * sin(roll);
+        return [
+          x + direction * k * (u * cos(pitch) - h * sin(pitch)),
+          y + k * (h * cos(pitch) + u * sin(pitch)),
+          z + direction * k * (w * cos(roll) - v * sin(roll)),
+        ];
+      },
+      k,
+      i,
+      '#d99768',
+      true,
+      steady,
+    );
   }
 }
 
@@ -69,13 +110,22 @@ function beacon(g: G, road: PursuitState['road'], z: number, t: number, steady: 
 export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camera, steady: boolean, ahead?: number) {
   const { t } = run,
     { road } = chase;
-  const floor = (_x: number, z: number) => roadY(road, z) + 0.03;
+  const floor = (x: number, z: number) => landHeight(road, x, z) + 0.03;
+  const cars = run.vehicles ?? [];
+  const ride = cars.find((car) => car.id === chase.ride);
   drawRoad(g, road, cam);
-  horizon(g, cam, t, steady);
+  horizon(g, cam, t, steady, chase.omen);
+  if (ride) {
+    severedRoad(g, road, ride.z, t, steady);
+    roadTracks(g, chase, cars, ride, t, steady);
+  }
+  for (const object of chase.hazards ?? []) {
+    if (Math.abs(object.z - cam.z) < 350) roadsideHit(g, road, object, t, steady);
+  }
   for (const [x, y, z, high] of fires(road, cam)) plume(g, x, y, z, high, t);
   let muzzle: Point | undefined;
   let tip: Point | undefined;
-  for (const car of run.vehicles ?? []) {
+  for (const car of cars) {
     const far = hypot(car.x - cam.x, car.z - cam.z);
     if (far > 560) continue;
     const mine = car.id === chase.ride;
@@ -83,6 +133,11 @@ export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camer
     // A defeat stops the clock: the vehicle ridden is seen as it goes up.
     const lost = mine && run.dead ? { ...car, hp: 0, wrecked: t - 0.42 } : car;
     const mount = drawVehicle(g, lost, t, steady, floor, raider);
+    if (raider && !steady && !run.dead && far < 140) feederDust(g, road, car, t);
+    if (far < 75 && !run.dead) {
+      spray(g, car, t, waterAt(road, car.x, car.z), steady);
+      if (raider?.wheel) scrape(g, car, raider.wheel, t, steady);
+    }
     if (mine) {
       muzzle = mount.muzzle;
       if ('traceFrom' in mount) tip = mount.traceFrom;
@@ -101,6 +156,6 @@ export function drawPursuit(g: FieldG, run: Run, chase: PursuitState, cam: Camer
   for (const one of chase.shells) shell(g, one, t);
   if (chase.fall) {
     const { x, z, at, frame, side } = chase.fall;
-    drawFall(g, { frame, side }, [x, roadY(road, z), z], roadYaw(road, z), t - at, t, steady, floor);
+    drawFall(g, { frame, side }, [x, landHeight(road, x, z), z], roadYaw(road, z), t - at, t, steady, floor);
   }
 }

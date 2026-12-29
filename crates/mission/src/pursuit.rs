@@ -1,6 +1,8 @@
 //! A running fight on a road through the Panther's roof sight. Its calibrated ray determines aim, damage
 //! falloff and the pursuers’ reactions. The page moves the eye along that ray to the roof.
 
+mod crossings;
+mod kovac;
 pub(crate) mod raider;
 
 use crate::events::{Event, Held};
@@ -40,14 +42,17 @@ const BEHIND: f64 = 260.;
 const LANDS: f64 = 2.39;
 const LEAVES: f64 = 0.85;
 
-/// A shell in flight, on a straight line between two places on the ground's own frame.
+/// A shell in flight along the fixed bearing of the cannon at the moment of firing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Shell {
     from: [f64; 3],
     to: [f64; 3],
     born: f64,
     lands: f64,
-    /// It will land on the vehicle ridden, wherever that has gone.
+    by: u32,
+    /// Metres of flight already checked for impacts.
+    passed: f64,
+    /// Only a live, unspoiled shot can damage the ride.
     home: bool,
 }
 
@@ -69,6 +74,15 @@ pub struct Pursuit {
     pub ride: u32,
     pub(crate) pace: f64,
     lane: f64,
+    /// Derived each tick for the progress of falling concrete.
+    now: f64,
+    /// First obstruction or target plane on the moving barrel's own line.
+    lay: Option<[f64; 3]>,
+    sites: [crossings::Crossing; crossings::COUNT],
+    landing: Option<f64>,
+    repairing: bool,
+    pub(crate) omen: f64,
+    pub(crate) next_call: usize,
     pub(crate) sights: Sights,
     pub(crate) raiders: Vec<Raider>,
     shells: Vec<Shell>,
@@ -86,6 +100,13 @@ impl Pursuit {
             ride,
             pace,
             lane: 0.,
+            now: 0.,
+            lay: None,
+            sites: crossings::Crossing::sites(road),
+            landing: None,
+            repairing: false,
+            omen: 0.,
+            next_call: 0,
             sights: Sights::new(Frame::Panther),
             raiders: Vec::new(),
             shells: Vec::new(),
@@ -100,7 +121,24 @@ impl Pursuit {
         self.road.write(out);
         out.whole("ride", self.ride);
         out.number("pace", self.pace);
+        out.unseen(|out| {
+            out.number("lane", self.lane);
+            out.whole("nextCall", self.next_call as u32);
+        });
+        if let Some(land) = self.landing {
+            out.number("landing", land);
+        }
+        out.number("omen", self.omen);
+        out.flag("repairing", self.repairing);
+        out.open("hazards", "[");
+        for site in self.sites {
+            site.write(out);
+        }
+        out.close("]");
         self.sights.write_chase(out);
+        if let Some(point) = self.lay {
+            out.list("falls", &point);
+        }
         out.open("raiders", "[");
         for raider in &self.raiders {
             raider.write(out);
@@ -113,6 +151,11 @@ impl Pursuit {
             out.list("to", &shell.to);
             out.number("born", shell.born);
             out.number("lands", shell.lands);
+            out.unseen(|out| {
+                out.whole("by", shell.by);
+                out.number("passed", shell.passed);
+                out.flag("home", shell.home);
+            });
             out.close("}");
         }
         out.close("]");
@@ -154,11 +197,14 @@ impl Run {
     pub(crate) fn ride(&mut self, held: &Held, dt: f64) {
         let Some(mut chase) = self.pursuit.take() else { return };
         self.look_about(held, dt);
+        chase.now = self.t;
         self.drive_on(&mut chase, dt);
         self.press(&mut chase, dt);
         self.shells_land(&mut chase);
         self.frame_down(&mut chase);
         self.gunner(&mut chase, held, dt);
+        self.crossings(&mut chase);
+        chase.repairing = !self.dead && self.t - chase.hurt_at >= QUIET && self.player.hp < PATCHED;
         self.patch_hull(&chase, dt);
         self.leave_wrecks(&mut chase);
         self.pursuit = Some(chase);
@@ -166,44 +212,27 @@ impl Run {
         me.lag = mix(me.lag, me.hp, min(1., dt * 3.));
     }
 
-    /// The driver holds the middle of the road and weaves a little when shot at.
-    fn drive_on(&mut self, chase: &mut Pursuit, dt: f64) {
-        let shot_at = self.t - chase.hurt_at < 2.5;
-        let weave = if shot_at { 1.7 } else { 0.7 };
-        let wish = weave * libm::sin(self.t * if shot_at { 1.1 } else { 0.6 });
-        chase.lane = mix(chase.lane, wish, 1. - libm::exp(-dt * 1.6));
-        let (road, lane, pace) = (chase.road, chase.lane, chase.pace);
-        if let Some(car) = self.car(chase.ride) {
-            let controls = road.follow(car, lane, pace, 24.15);
-            car.drive(controls, &|_, z| road.y(z), dt);
-        }
-    }
-
     /// The camera and the gun. The crosshair is the camera's middle, so the gun is laid on the first thing there,
     /// and a round goes where the barrel truly points.
     fn gunner(&mut self, chase: &mut Pursuit, held: &Held, dt: f64) {
         let Some(ride) = self.vehicle(chase.ride).copied() else { return };
         let road = chase.road;
-        let [start, look] = chase.sights.hang(&ride, [self.player.yaw, self.player.pitch], self.aim, |_, z| road.y(z));
+        let [start, look] =
+            chase.sights.hang(&ride, [self.player.yaw, self.player.pitch], self.aim, |x, z| road.ground(x, z));
         let eye = chase.sights.eye;
         (self.player.x, self.player.y, self.player.z) = (eye[0], eye[1], eye[2]);
-        let mut at = self.first_hit(chase, start, look).map_or(REACH, |(id, contact)| {
+        let at = self.first_hit(chase, start, look).map_or(REACH, |(id, contact)| {
             chase.sights.marked = Some(id);
             contact.at
         });
         let mut aim: [f64; 3] = core::array::from_fn(|i| start[i] + look[i] * at);
         if chase.sights.marked.is_none() {
-            // The ground, near enough: the road's own height where the look comes down to it.
-            for step in 1..=65 {
-                let far = f64::from(step) * 2.;
-                let (y, z) = (start[1] + look[1] * far, start[2] + look[2] * far);
-                if y <= chase.road.y(z) {
-                    at = far;
-                    aim = core::array::from_fn(|i| start[i] + look[i] * at);
-                    break;
-                }
+            let cover = chase.cover(start, look, REACH);
+            if let Some(hit) = cover {
+                aim = core::array::from_fn(|i| start[i] + look[i] * hit);
             }
-            if self.options.assist
+            if cover.is_none_or(|hit| Some(hit) != chase.obstacle(start, look, REACH))
+                && self.options.assist
                 && let Some((id, middle)) = self.near_look(chase, eye, look)
             {
                 chase.sights.marked = Some(id);
@@ -220,6 +249,14 @@ impl Run {
                 fired = Some((car.muzzle(), car.gun().1, car.turret.locked && !hot));
             }
         }
+        if let Some(car) = self.vehicle(chase.ride) {
+            let from = car.muzzle();
+            let ray = car.gun().1;
+            let plane = min(REACH, away(from, aim));
+            let far = self.pursuit_hull(chase.ride, from, ray, plane).map_or(plane, |(_, hit)| hit.at);
+            let stop = chase.cover(from, ray, far).unwrap_or(far);
+            chase.lay = Some(core::array::from_fn(|i| from[i] + ray[i] * stop));
+        }
         if let Some((from, ray, hot)) = fired {
             self.turret_round(chase, from, ray);
             if hot {
@@ -230,11 +267,8 @@ impl Run {
 
     /// The nearest chaser a ray meets, standing or wrecked.
     fn first_hit(&self, chase: &Pursuit, from: [f64; 3], ray: [f64; 3]) -> Option<(u32, Contact)> {
-        self.vehicles
-            .iter()
-            .filter(|car| car.id != chase.ride)
-            .filter_map(|car| car.intercept(from, ray, REACH).map(|contact| (car.id, contact)))
-            .min_by(|(_, a), (_, b)| a.at.total_cmp(&b.at))
+        self.pursuit_hull(chase.ride, from, ray, REACH)
+            .filter(|(_, contact)| chase.cover(from, ray, contact.at).is_none())
     }
 
     /// The live chaser nearest the middle of the view, if aim assistance would take it.
@@ -246,7 +280,10 @@ impl Run {
             let along = (0..3).map(|i| (middle[i] - eye[i]) * look[i]).sum::<f64>() / far;
             let off = libm::acos(clamp(along, -1., 1.));
             if far < REACH && off < best.0 {
-                best = (off, Some((car.id, middle)));
+                let ray = core::array::from_fn(|i| (middle[i] - eye[i]) / far);
+                if self.first_hit(chase, eye, ray).is_some_and(|(id, _)| id == car.id) {
+                    best = (off, Some((car.id, middle)));
+                }
             }
         }
         best.1
@@ -255,8 +292,14 @@ impl Run {
     fn turret_round(&mut self, chase: &mut Pursuit, from: [f64; 3], ray: [f64; 3]) {
         self.sound("turretShot");
         self.recoil = min(1., self.recoil + 0.34);
-        let met = self.first_hit(chase, from, ray);
-        let far = met.map_or(REACH, |(_, contact)| contact.at);
+        let mut met = self.pursuit_hull(chase.ride, from, ray, REACH);
+        let reach = met.map_or(REACH, |(_, contact)| contact.at);
+        let cover = chase.cover(from, ray, reach);
+        let hazard = cover.is_some() && cover == chase.obstacle(from, ray, reach);
+        if cover.is_some() {
+            met = None;
+        }
+        let far = cover.unwrap_or(reach);
         let mark: [f64; 3] = core::array::from_fn(|i| from[i] + ray[i] * far);
         self.trace = Some(crate::parts::Trace {
             x: mark[0],
@@ -265,9 +308,12 @@ impl Run {
             born: self.t,
             beam: false,
             kind: crate::tables::Gun::Gatling,
-            impact: met.is_some(),
+            impact: met.is_some() || hazard,
             organic: false,
         });
+        if hazard {
+            self.hit_hazard(chase, mark);
+        }
         let Some((id, contact)) = met else { return };
         if self.vehicle(id).is_some_and(Vehicle::alive) {
             self.hit_chaser(chase, id, contact, mark);
@@ -281,9 +327,15 @@ impl Run {
         let (share, spoiled) = raider.struck(car, contact);
         let before = car.hp;
         let spent = clamp((away(chase.sights.eye, at) - NEAR) / (REACH - NEAR), 0., 1.);
-        car.hp = max(0., car.hp - ROUND * share * mix(1., SPENT, spent));
+        // Story expects about half as many hits. Keep the same time on the road without
+        // making a closed breech, a blocked shot or a miss count as a clean hit.
+        let round = if self.options.story && share >= 1. { 2. * ROUND } else { ROUND };
+        car.hp = max(0., car.hp - round * share * mix(1., SPENT, spent));
         car.struck = Some(self.t);
-        let (car, loss, dead) = (*car, before - car.hp, car.hp <= 0.);
+        car.hit_from = car.pursuit_mark(at);
+        let loss = before - car.hp;
+        let tyre = car.hp > 0. && raider.tyre_hit(car, contact, loss);
+        let (car, dead) = (*car, car.hp <= 0.);
         let guard = share < 0.5;
         self.hit = 1.;
         self.hit_kind = if dead {
@@ -304,12 +356,16 @@ impl Run {
         };
         let [x, y, z] = at;
         self.events.push(Event::Damage { id, born: self.t, x, y, z, amount: loss * POINTS, result });
+        if tyre {
+            self.burst(at, "#e3b282", 15, 5.2);
+            self.enemy_sound("ram", x, z);
+        }
         if spoiled {
             let (tank, muzzle) = (car.frame == Frame::Meerkat, car.muzzle());
             self.enemy_sound("spoiled", at[0], at[2]);
             if tank && !dead {
                 let eye = chase.sights.eye;
-                self.wild_shot(chase, muzzle, eye);
+                self.wild_shot(chase, id, muzzle, eye);
             }
         }
         if dead {
@@ -320,10 +376,13 @@ impl Run {
     /// A chaser's hull is gone: it burns where it stops.
     pub(crate) fn wreck(&mut self, chase: &mut Pursuit, id: u32) {
         let now = self.t;
-        let Some(car) = self.car(id) else { return };
+        let Some(car) = self.car(id).filter(|car| car.alive()) else { return };
         car.hp = 0.;
         car.wrecked = Some(now);
         car.running = false;
+        let side = if car.hit_from[0] > 0. { 1. } else { -1. };
+        let shove = min(1., car.motion.speed.abs() / 12.);
+        car.shove(-0.8 * shove, 2.8 * side * shove);
         let at = [car.x, car.y + 1.1, car.z];
         if let Some(raider) = chase.raiders.iter_mut().find(|raider| raider.id == id) {
             raider.turn(Duty::Down);
@@ -369,24 +428,22 @@ impl Run {
 
     fn shells_land(&mut self, chase: &mut Pursuit) {
         for index in (0..chase.shells.len()).rev() {
-            let shell = chase.shells[index];
-            if self.t < shell.lands {
+            let mut shell = chase.shells[index];
+            let Some((at, direct)) = self.shell_impact(chase, &mut shell) else {
+                if self.t >= shell.lands {
+                    chase.shells.remove(index);
+                } else {
+                    chase.shells[index] = shell;
+                }
                 continue;
-            }
+            };
             chase.shells.remove(index);
-            let [x, y, z] = shell.to;
+            let [x, y, z] = at;
             self.enemy_sound("shellBurst", x, z);
             self.burst([x, y + 0.4, z], "#ffb054", 18, 6.);
-            self.shake = max(self.shake, 0.26);
-            if shell.home {
+            self.shake = max(self.shake, 0.26 * (1. - min(1., self.near(x, z) / 45.)));
+            if direct {
                 self.batter(chase, [shell.from[0], shell.from[2]], raider::SHELL);
-            }
-        }
-        // A shell on its way home follows the vehicle: its place was worked out as it was fired.
-        if let Some(ride) = self.vehicle(chase.ride) {
-            let at = [ride.x, ride.y + 1.2, ride.z];
-            for shell in chase.shells.iter_mut().filter(|shell| shell.home) {
-                shell.to = at;
             }
         }
     }
@@ -401,8 +458,14 @@ impl Run {
     /// Calls a vehicle down from orbit on the road behind.
     pub(crate) fn call_down(&mut self, chase: &mut Pursuit, frame: Frame, side: Option<crate::tables::Gun>, back: f64) {
         let Some(ride) = self.vehicle(chase.ride) else { return };
-        let z = ride.z + back;
-        let x = chase.road.x(z);
+        let mut z = ride.z + back;
+        let mut lane = if frame == Frame::Meerkat { chase.road.ridge(z) } else { 0. };
+        // A long fight can leave the shelf behind. Do not drop the frame into the crew's lane ahead.
+        if frame == Frame::Meerkat && back < 0. && lane.abs() < chase.road.half {
+            z = ride.z + 3.;
+            lane = 0.;
+        }
+        let x = chase.road.x(z) + lane;
         chase.fall = Some(Fall { id: None, frame, side, at: self.t, x, z });
         self.enemy_sound("dropCall", x, z);
     }
@@ -411,12 +474,13 @@ impl Run {
         let Some(mut fall) = chase.fall else { return };
         let age = self.t - fall.at;
         if fall.id.is_none() && age >= LANDS {
-            let y = chase.road.y(fall.z);
+            let y = chase.road.ground(fall.x, fall.z);
             let id = self.field(fall.frame, fall.side, [fall.x, y, fall.z], chase.road.yaw(fall.z));
             if let Some(car) = self.car(id) {
                 car.running = false;
             }
-            chase.raiders.push(Raider::new(id, fall.frame, 0.));
+            let lane = fall.x - chase.road.x(fall.z);
+            chase.raiders.push(Raider::new(id, fall.frame, lane));
             fall.id = Some(id);
             self.enemy_sound("dropLand", fall.x, fall.z);
             self.shake = max(self.shake, 0.42);
@@ -445,14 +509,28 @@ impl Run {
     pub(crate) fn join_chase(&mut self, frame: Frame, side: Option<crate::tables::Gun>, back: f64, lane: f64) {
         let Some(mut chase) = self.pursuit.take() else { return };
         if let Some(ride) = self.vehicle(chase.ride) {
-            let z = ride.z + back;
-            let speed = ride.motion.speed;
-            let at = [chase.road.x(z) + lane, chase.road.y(z), z];
-            let id = self.field(frame, side, at, chase.road.yaw(z));
-            if let Some(car) = self.car(id) {
-                car.motion.speed = speed;
+            let road = chase.road;
+            let mut z = ride.z + back;
+            let mut lane = lane;
+            let mut spur = None;
+            if frame == Frame::Panther && lane.abs() > road.half {
+                spur = crate::vehicle::road::feeder(z, lane);
+                let bank = if lane > 0. { 1. } else { -1. };
+                if let Some(center) = spur {
+                    // Keep a delayed interceptor upstream of the screen until the entrance closes.
+                    z = max(z, crate::finale::SETS_OFF - center + 48.);
+                    lane = bank * crate::vehicle::road::shoulder(z, center);
+                } else {
+                    z = ride.z + max(back, 72.);
+                    lane = bank * 3.7;
+                }
             }
-            chase.raiders.push(Raider::new(id, frame, lane));
+            let x = road.x(z) + lane;
+            let at = [x, road.ground(x, z), z];
+            let id = self.field(frame, side, at, road.yaw(z));
+            if let Some(car) = self.car(id) {
+                chase.raiders.push(Raider::joining(car, lane, spur));
+            }
         }
         self.pursuit = Some(chase);
     }
@@ -467,8 +545,8 @@ impl Run {
 
     /// A wreck rolls to a stop with its wheels locked.
     pub(crate) fn roll_out(car: &mut Vehicle, road: Road, dt: f64) {
-        let steer = if car.id.is_multiple_of(2) { 0.7 } else { -0.7 };
-        car.drive(Controls { throttle: 0., steer, brake: car.motion.speed.abs() < 9. }, &|_, z| road.y(z), dt);
+        let steer = if car.hit_from[0] > 0. { 0.85 } else { -0.85 };
+        car.pursue(Controls { throttle: 0., steer, brake: true }, road, dt);
     }
 }
 

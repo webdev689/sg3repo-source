@@ -40,7 +40,8 @@ world sprites, surface detail and overlays.
   the page's in device pixels, shrunk in proportion where it is larger than the device's largest texture.
 - **The layers.** The mission's three canvases are stacked as its page stacked them (`game/layers.ts`): in the game's
   canvas the stage's colour, then the world (its pixels kept square) and the Keel's picture (the same size); over it the
-  2D layer, twice the size, a canvas of its own the browser draws and smooths, as it did ChatGPT's ([[Performance]]).
+  2D layer, twice the size, a canvas of its own that the browser draws ([[Performance]]). In play its pixels stay
+  square, so that the edges of the weapon stay clear; behind a menu the browser smooths it.
   Each takes the shape of a screen wider than tall and holds the reference's whole 768×432: 432 pixels high on a screen
   wider than 16∶9, 768 wide on a narrower one, so 768×432 and 1536×864 at 16∶9. It is sized again as the screen changes
   ([[The Mission Fills Every Screen]]); a screen taller than wide has the 16∶9 picture. The world and the Keel draw into

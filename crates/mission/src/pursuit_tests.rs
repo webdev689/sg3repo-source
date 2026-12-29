@@ -40,6 +40,18 @@ fn a_low_round_bites_deeper_and_a_far_one_less() {
 }
 
 #[test]
+fn story_gives_clean_hits_more_bite_but_keeps_the_tanks_armour() {
+    let story = Options { story: true, ..Options::default() };
+    let (mut scout, id) = chased(Frame::Panther, story);
+    assert!((hit(&mut scout, id, 1.2) - 2. * ROUND).abs() < 1e-6);
+    let (mut tank, id) = chased(Frame::Meerkat, story);
+    let (mut normal, other) = chased(Frame::Meerkat, Options::default());
+    assert_eq!(hit(&mut tank, id, 0.8), hit(&mut normal, other, 0.8));
+    duty(&mut tank, Duty::Open);
+    assert!((hit(&mut tank, id, 0.8) - 2. * ROUND).abs() < 1e-6);
+}
+
+#[test]
 fn a_tank_shrugs_rounds_off_until_its_breech_opens() {
     let (mut run, id) = chased(Frame::Meerkat, Options::default());
     duty(&mut run, Duty::Hold);
@@ -48,6 +60,7 @@ fn a_tank_shrugs_rounds_off_until_its_breech_opens() {
     duty(&mut run, Duty::Open);
     assert!((hit(&mut run, id, 0.8) - ROUND).abs() < 1e-6);
     assert_eq!(run.hit_kind, HitKind::Hit);
+    assert!(hit(&mut run, id, 2.8) > ROUND);
 }
 
 #[test]
@@ -219,15 +232,19 @@ fn chasers_go_round_a_wreck_and_each_other() {
 }
 
 #[test]
-fn a_chaser_comes_from_out_of_sight_and_is_soon_in_its_place() {
+fn the_first_interceptor_closes_at_its_own_road_speed() {
     let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
     run.start(Step::Chase);
-    run.join_chase(Frame::Panther, Some(Gun::Dorset), 185., 3.4);
+    run.join_chase(Frame::Panther, Some(Gun::Dorset), 58., 3.4);
     let mut took = 0.;
     while run.pursuit.as_ref().unwrap().raiders[0].duty == Duty::Close {
         run.t += DT;
         took += DT;
+        let before = run.vehicles[1];
         run.ride(&Held::default(), DT);
+        let after = run.vehicles[1];
+        let speed = hypot(&[after.x - before.x, after.z - before.z]) / DT;
+        assert!(speed < 26., "interceptor skipped ahead at {speed} m/s");
         assert!(took < 11., "still on its way after {took} s");
     }
 }
@@ -245,4 +262,19 @@ fn the_ride_is_heard_to_go_up_once_when_its_hull_gives_out() {
     run.batter(&mut chase, [0., 0.], 3.);
     assert!(run.dead);
     assert_eq!(heard(&run), 1);
+}
+
+#[test]
+fn the_dot_on_the_glass_follows_the_barrel_on_a_bank() {
+    let (mut run, _) = chased(Frame::Panther, Options::default());
+    let id = run.pursuit.as_ref().unwrap().ride;
+    run.car(id).unwrap().motion.roll = 0.29;
+    run.car(id).unwrap().motion.pitch = 0.16;
+    let mut chase = run.pursuit.take().unwrap();
+    run.gunner(&mut chase, &Held::default(), DT);
+    let car = run.vehicle(id).unwrap();
+    let [x, y, z] = car.muzzle();
+    let mark = chase.lay.unwrap();
+    let ray = crate::ordnance::sight::unit_of([mark[0] - x, mark[1] - y, mark[2] - z]);
+    assert!(crate::ordnance::sight::dot(ray, car.gun().1) > 0.999999);
 }

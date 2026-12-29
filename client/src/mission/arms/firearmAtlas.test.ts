@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import { globSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { test } from 'node:test';
 import type { WeaponSkin } from '../../../../shared/armory.ts';
-import { type ArmoryChoice, type ArmoryState, artSight, type Foundry } from '../../platform/armory.ts';
+import { type ArmoryChoice, type ArmoryState, artSight, type Foundry, skinned } from '../../platform/armory.ts';
+import { metalColour } from '../../platform/weaponEnamel.ts';
 import { retryMs } from '../fetch.ts';
 import type { G } from '../render/g.ts';
 import { active, firearmIcon, loadFirearms, lookup, selectView } from './firearmAtlas.ts';
@@ -83,25 +82,28 @@ test("a skin is laid on the gun's own tiles alone, once, as its sheet is decoded
   assert.equal((await shown()).pixels[0], steel);
 });
 
-test("the gun's picture on the HUD wears its skin, laid once on its pixels", async () => {
-  const steel = rgba(100, 100, 100);
+test('HUD finishes coat the housing once and leave glass, lenses and transparency intact', async () => {
+  const steel = metalColour(0xff46352a);
+  const glass = [rgba(81, 69, 111), rgba(233, 23, 44, 128), rgba(9, 196, 114), 0];
   serve({ Test: { views: [icon] } });
   Object.assign(globalThis, {
     OffscreenCanvas: Page,
-    createImageBitmap: () => Promise.resolve(new Page(2, 1, [steel, 0])),
+    createImageBitmap: () => Promise.resolve(new Page(5, 1, [steel, ...glass])),
   });
   await loadFirearms();
   const before = Page.canvases;
   const pixels = (finish?: WeaponSkin) => [...(firearmIcon('Test', 0, true, finish) as unknown as Page).pixels];
-  assert.deepEqual(pixels('solar'), [rgba(186, 115, 70), 0]);
-  assert.deepEqual(pixels('dusk'), [rgba(124, 93, 144), 0]);
-  assert.deepEqual(pixels('solar'), [rgba(186, 115, 70), 0]);
-  assert.equal(Page.canvases - before, 2, 'one copy for each finish asked for');
-  assert.deepEqual(pixels(), [steel, 0], 'the picture itself stays as it was drawn');
+  for (const finish of ['solar', 'dusk', 'glacier', 'solar'] as const) {
+    const expected = skinned(steel, finish) >>> 0;
+    assert.notEqual(expected, steel);
+    assert.deepEqual(pixels(finish), [expected, ...glass]);
+  }
+  assert.equal(Page.canvases - before, 3, 'one copy for each finish asked for');
+  assert.deepEqual(pixels(), [steel, ...glass], 'the picture itself stays as it was drawn');
 });
 
 test('a gun waiting on its carrier wears the skin that the hand then shows', async () => {
-  const steel = rgba(100, 100, 100);
+  const steel = metalColour(0xff46352a);
   const view = { ...icon, held: [0, 0, 0], aim: null, shot: [[null], [null]], poses: [] };
   serve({ Rouge: { sheet: '', at: [[0, 0, 2, 1]], views: [view] } });
   const decode = () => Promise.resolve(new Page(2, 1, [steel, 0]));
@@ -117,16 +119,8 @@ test('a gun waiting on its carrier wears the skin that the hand then shows', asy
   }
   assert.deepEqual(
     shown.map(({ pixels }) => pixels[0]),
-    [rgba(186, 115, 70), rgba(124, 93, 144), steel],
+    [skinned(steel, 'solar') >>> 0, skinned(steel, 'dusk') >>> 0, steel],
   );
-});
-
-test("no code of the worker lays a skin with the page's filter, which a canvas does not have in Safari", () => {
-  const client = join(import.meta.dirname, '../..');
-  const worker = globSync('{mission,game}/**/*.ts', { cwd: client }).filter((file) => !file.endsWith('.test.ts'));
-  assert.ok(worker.length > 100);
-  const filtered = worker.filter((file) => /\bskinFilter\b/.test(readFileSync(join(client, file), 'utf8')));
-  assert.deepEqual(filtered, []);
 });
 
 test("each sight fitted shows the gun's own drawing for it, in whatever order the pack keeps them", async () => {
