@@ -140,9 +140,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - The signing secrets: until then the installers are unsigned, and Windows and the Mac warn ([[The Desktop App]]).
 - Building the server's layout again from the bot's panel, which makes the faction roles, turns on them and the patch
   notes, and puts the new words into the posts already there.
-- Whether [[Conquest]]'s front should be as steady as it is. The two sides' soldiers now trade fire within 52 m, as its
-  note says they do, so posts change hands about half as often as before that and a battle that nobody leads ends some
-  10% sooner. Shells reach the second line now too, which hardly changes either.
 - How it should play: whether a Starfarer gets stamina back while riding in a vehicle; whether friendly strikes hurt an
   empty called vehicle; and whether the aiming strip of a commander's own strike stays on screen while they ride.
 - The field HUD's numbers: DM Mono, as [[Stargrim UI Consistency Law]] has readings and as the map, the pickups and

@@ -69,12 +69,12 @@ operation and which side inherits it.
 
 All seven orders have a second line. Each section of four marches at two decisions per second and has half
 weight per soldier at a post. It trades fire with the nearest opposing section or soldier in clear sight
-within 52 m, so neither can hold a post against the other for good. Losses cost tickets. The army commits
-individuals inside 92 m of a player while there is room for them. Up to four more soldiers per side can
-arrive this way, eight in Total War. A shot through a clear sight line brings the soldier it hits into the
-full simulation immediately, even if the nearest section is already full, and so does a commander's blast.
-An army's own shells and strikes remove the individuals they catch. A transferred soldier leaves his position in
-the formation exactly once.
+within 52 m, so neither can hold a post against the other for good ([[Conquest's Front Stays Steady]]). Losses
+cost tickets. The army commits individuals inside 92 m of a player while there is room for them. Up to four
+more soldiers per side can arrive this way, eight in Total War. A shot through a clear sight line brings the
+soldier it hits into the full simulation immediately, even if the nearest section is already full, and so does
+a commander's blast. An army's own shells and strikes remove the individuals they catch. A transferred soldier
+leaves his position in the formation exactly once.
 
 ## Field support
 
