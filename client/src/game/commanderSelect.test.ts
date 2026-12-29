@@ -45,8 +45,10 @@ test("a file says its commander's name, look and checkpoint; one the rules would
     title: 0,
   });
   const paid = { ...fileOf(), haul: { bank: { credits: 10290 } }, title: 9 };
-  const { level, title } = commanderOf(JSON.stringify(paid))!;
+  const { level, title } = commanderOf(JSON.stringify({ ...paid, titles: [9] }))!;
   assert.deepEqual([level, title], [15, 9]);
+  assert.equal(commanderOf(JSON.stringify(paid))?.title, 0, 'only one the accounts say is theirs');
+  assert.equal(commanderOf(JSON.stringify(paid), [12, 9])?.title, 9, 'as they last said it');
   assert.equal(commanderOf(JSON.stringify({ ...fileOf(), haul: {} }))?.level, 1);
   const intro = { seed: 9, vessel: '', livery: 0, commander: false };
   assert.deepEqual(commanderOf(JSON.stringify(fileOf({ alias: 'Kestrel', save: 'breach', intro })))?.intro, intro);
@@ -404,17 +406,24 @@ test('a recovered account must choose from its own slots before resuming and can
   }
 });
 
-test('only the earned title or no title can enter the run through pause', () => {
+test('only a title the accounts say is theirs, or no title, can enter the run through pause', () => {
   const { shell } = shellAt('orbit');
   const field = { credits: 0, alloy: 0, medkit: [], plate: [] };
-  for (const [credits, ok] of [
-    [10289, false],
-    [10290, true],
+  // Every level there is, which gives none.
+  const profile = fileOf({ cleared: true, haul: { field, bank: { ...field, credits: 451_440 } } });
+  assert.equal(shell.commanders.canWearTitle(profile, 9), false, 'the accounts have not said');
+  shell.commanders.titled(1, [9]);
+  assert.equal(shell.commanders.canWearTitle(profile, 9), false, 'another slot’s commander');
+  for (const [earned, ok] of [
+    [[], false],
+    [[21, 9], true],
   ] as const) {
-    const profile = fileOf({ cleared: true, haul: { field, bank: { ...field, credits } } });
+    shell.commanders.titled(0, earned);
     assert.equal(shell.commanders.canWearTitle(profile, 9), ok);
     assert.equal(shell.commanders.canWearTitle(profile, 0), true);
     for (const retired of [7, 8, 10, 26, 255, 12]) assert.equal(shell.commanders.canWearTitle(profile, retired), false);
     assert.equal(shell.commanders.canWearTitle({ ...profile, practice: true }, 9), false);
   }
+  shell.commanders.session(1, true);
+  assert.equal(shell.commanders.canWearTitle(profile, 9), false, 'another account’s');
 });

@@ -27,7 +27,8 @@ import { factionKeys } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { missionNames } from '../platform/warWords.ts';
 import { resultOf } from './missionResult.ts';
-import { careerOf, noTitle } from '../../../shared/crew/commanderCareer.ts';
+import { careerOf } from '../../../shared/crew/commanderCareer.ts';
+import { noTitle } from '../../../shared/crew/titles.ts';
 import { wardrobeOf } from '../platform/wardrobe.ts';
 
 /** Where the player plays, as the canvas's name says it. */

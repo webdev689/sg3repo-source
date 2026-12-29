@@ -3,6 +3,7 @@ import { kit } from '../platform/kitSurface.ts';
 import { panelInk } from './panelInk.ts';
 import { surfaceInk } from './starfarerSurface.ts';
 import { commanderLook, evidenceLook } from './commanderLook.ts';
+import { titlesLook } from './titlesLook.ts';
 import { weaponLook } from './weaponLook.ts';
 import { settingsStyle } from './settingsStyle.ts';
 import { socialStyle } from './socialStyle.ts';
@@ -376,7 +377,7 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
 }
 ${starfarerStyle}
 ${weaponLook}
-${commanderLook}${evidenceLook}
+${commanderLook}${evidenceLook}${titlesLook}
 ${bannerStyle}
 ${wardrobeStyle}
 ${socialStyle}

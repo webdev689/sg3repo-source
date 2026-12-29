@@ -35,9 +35,15 @@ test('online the crew is only what the accounts said for that commander, and an 
   assert.equal(book.open().getItem(primary), 'as it is');
   assert.throws(() => book.open().setItem(primary, 'mine'), /Only the accounts/);
   assert.throws(() => books.book({ alias, localCrew: false }, 0, device).open(), /have not said/);
+  assert.equal(book.titles(), null, 'nor have the accounts said their titles');
+  const titles = { earned: [9], tasks: { defenses: 100 } };
+  const said = { kind: 'crew', slot: 1, crew: 'as it is', titles, refused: null } as const;
+  books.heard(said);
+  books.heard(said);
+  assert.deepEqual([book.titles(), updates], [titles, 2], 'a task that counts is a change, once');
   unwatch();
   books.heard({ kind: 'crew', slot: 1, crew: null, refused: null });
-  assert.equal(updates, 1);
+  assert.equal(updates, 2);
   assert.equal(book.open().getItem(primary), null);
 });
 

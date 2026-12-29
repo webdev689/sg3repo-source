@@ -1,12 +1,13 @@
 // What a mission leaves each commander who went on it with, once it is over: the Credits it pays and those they picked
-// up, the contents of each recovered pack, and what became of everyone, for the accounts to
-// keep (`server/accounts/earnings.ts`).
+// up, the contents of each recovered pack, what became of everyone, and what they did toward their titles, for the
+// accounts to keep (`server/accounts/earnings.ts`).
 
 import { After, type Evidence } from '../../shared/war/aftermath.ts';
 import type { Down } from '../../shared/crew/losses.ts';
 import type { ReturnedPack } from '../../shared/crew/recovery.ts';
 import { fieldValue } from '../../shared/fieldCargo.ts';
 import type { Extraction, Sortie } from '../../shared/crew/sortie.ts';
+import type { Deeds, Job } from '../../shared/crew/titleTasks.ts';
 import { evidence } from '../../shared/war/battlefield.ts';
 import { creditsFor } from '../../shared/missionPay.ts';
 import type { Clock } from '../../shared/rooms/clock.ts';
@@ -73,6 +74,8 @@ export interface Paid extends Went {
   readonly alloy: number;
   readonly shards: number;
   readonly sortie: Sortie;
+  /** What they did there, where they were there for its end. */
+  readonly deeds?: Deeds;
 }
 
 const objectives = { open: 'Operation', hold: 'Defense', conquest: 'Conquest', expedition: 'Expedition' } as const;
@@ -116,6 +119,39 @@ export function payOf(
         };
       }),
     },
+    ...(there && ended && { deeds: deedsAt(planned, team, result, seat) }),
+  };
+}
+
+/** Every post of a Conquest, A through E, in its mask. */
+const POSTS = 0b11111;
+/** The posts held as a Conquest was decided. A legacy result without the mask provides no evidence either way. */
+const heldIn = ({ heldPosts: held }: Result) =>
+  held !== undefined && Number.isSafeInteger(held) && held >= 0 && held <= POSTS ? held : undefined;
+
+/** What the commander at `seat` did on a mission that ended with them there, for their titles. */
+function deedsAt(planned: Planned, team: readonly Gone[], result: Result, seat: number): Deeds {
+  const { at: region, kind, level, cause } = planned;
+  const { won } = result;
+  const seen = evidenceOf(planned, result);
+  const held = (won && heldIn(result)) || 0;
+  const done: Record<Job, boolean> = {
+    target: seen?.kind === 'open' && !!seen.target,
+    engineers: seen?.kind === 'open' && !!seen.engineers,
+    recorder: seen?.kind === 'expedition' && !!seen.intel,
+    power: won && seen?.kind === 'expedition' && !!seen.power,
+    reclaimed: won && seen?.kind === 'hold' && !seen.lost,
+    relay: !!cause?.sides?.fleet && !!(held & (1 << RELAY_POST)),
+    posts: held === POSTS,
+  };
+  const own = result.team.filter((_one, pad) => team[pad]!.seat === seat);
+  const all = (count: (one: (typeof own)[number]) => number) => own.reduce((sum, one) => sum + count(one), 0);
+  return {
+    ...{ kind, level, region, won, home: result.team.every(({ status }) => status !== 'left') },
+    jobs: (Object.keys(done) as Job[]).filter((job) => done[job]),
+    kills: all(({ kills }) => kills),
+    rescues: all(({ rescued }) => rescued.length),
+    stands: all(({ lastStand, status }) => Number(lastStand && status !== 'left')),
   };
 }
 
@@ -157,13 +193,10 @@ export async function countFor(
   if (!cause || (!result.primary && !observation)) return;
   // Only the room's frozen order and the rules' final flags count, even after a reconnect or a later watch.
   const fleet = cause.sides?.fleet;
-  // Five flags, A through E. A legacy result without the mask provides no evidence either way.
-  const flags = result.heldPosts;
-  const relay =
-    fleet && flags !== undefined && Number.isSafeInteger(flags) && flags >= 0 && flags <= 0b11111
-      ? { hour: fleet.hour, secured: !!(flags & (1 << RELAY_POST)) }
-      : undefined;
-  const battle = cause.sides && result.primary && evidence(flags, result.fieldReport, cause.sides.scars ?? 0);
+  const held = heldIn(result);
+  const relay = fleet && held !== undefined ? { hour: fleet.hour, secured: !!(held & (1 << RELAY_POST)) } : undefined;
+  const battle =
+    cause.sides && result.primary && evidence(result.heldPosts, result.fieldReport, cause.sides.scars ?? 0);
   const survey = cause.sides?.survey;
   const fought = {
     ...{ id, region: at, opened: cause.front, level, out: result.won, pledges, voters },

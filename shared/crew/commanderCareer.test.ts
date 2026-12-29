@@ -1,15 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  careerOf,
-  hardestAt,
-  commanderTitles,
-  levelReading,
-  noTitle,
-  titleLevel,
-  titlesAt,
-  titleWorn,
-} from './commanderCareer.ts';
+import { careerOf, hardestAt, levelReading } from './commanderCareer.ts';
 
 test('a commander rises by what their missions paid, each level asking ninety more than the last', () => {
   assert.deepEqual(careerOf(0), { level: 1, current: 0, required: 150 });
@@ -43,22 +34,4 @@ test('Easy and Normal are open to everyone, and each harder difficulty from the 
       [total - 1, total].map((earned) => hardestAt(careerOf(earned).level)),
       [hardest - 1, hardest],
     );
-});
-
-test('only the original fifteen-level milestones survive and all earned titles are selectable', () => {
-  const ids = [9, 12, 15, 18, 21, 24];
-  assert.deepEqual(
-    titlesAt(100).map((id) => commanderTitles[id]),
-    ['No title', 'Signal Keeper', 'Pathfinder', 'Dust Walker', 'Iron Commodore', 'Last One Out', 'Warden of Raum'],
-  );
-  for (let level = 1; level <= 100; level++) {
-    const earned = [noTitle, ...ids.slice(0, Math.floor(level / 15))];
-    assert.deepEqual(titlesAt(level), earned);
-    for (let id = 0; id <= 27; id++) {
-      assert.equal(titleWorn(id, level), earned.includes(id) ? id : 0);
-      assert.equal(titleLevel(id), ids.includes(id) ? (ids.indexOf(id) + 1) * 15 : null);
-    }
-  }
-  assert.equal(titleWorn(undefined, 100), noTitle);
-  for (const level of [NaN, Infinity, -1]) assert.deepEqual(titlesAt(level), [noTitle]);
 });

@@ -1,7 +1,8 @@
 // The title's commander screen, on the game's side: which commander the player starts with. It asks what the slots
 // keep, shows them, and joins the room again as the commander chosen, whose own file the room then plays on from.
 // Each slot's file is its own, and so is each account's four: nothing here reads one for another.
-import { careerOf, noTitle, titleWorn } from '../../../shared/crew/commanderCareer.ts';
+import { careerOf } from '../../../shared/crew/commanderCareer.ts';
+import { noTitle } from '../../../shared/crew/titles.ts';
 import { founderGlyph, bannerId } from '../../../shared/crew/marketBanners.ts';
 import { SLOTS } from '../../../shared/rooms/roomNames.ts';
 import type { KeptCommanders } from '../net/commanders.ts';
@@ -23,16 +24,23 @@ const MET = { seed: 0, vessel: '', livery: 0, commander: true } as const;
  *  reads them. */
 export const KEPT_AT: Partial<Record<string, Step>> = { extract: 'repair', commission: 'boarding' };
 
-/** What a slot's file says of its commander, or null for none: a file the rules would not resume is none. */
-export function commanderOf(file: string | null): CommanderSaid | null {
-  let read: Partial<MissionFile> | null;
+/** A slot's file as it is kept, or null for none. Only the accounts say in it which titles are its commander's. */
+function readFile(file: string | null): (Partial<MissionFile> & { readonly titles?: readonly number[] }) | null {
   try {
-    read = JSON.parse(file ?? 'null') as Partial<MissionFile> | null;
+    const read: unknown = JSON.parse(file ?? 'null');
+    return typeof read === 'object' ? read : null;
   } catch {
     return null;
   }
-  if (typeof read !== 'object' || read === null) return null;
-  const { alias, look, cleared, intro, wardrobe, haul, title = noTitle } = read;
+}
+
+/** What a slot's file says of its commander, whose titles are `earned`, or null for none: a file the rules would not
+ *  resume is none. */
+export function commanderOf(file: string | null, earned?: readonly number[]): CommanderSaid | null {
+  const read = readFile(file);
+  if (!read) return null;
+  const { alias, look, cleared, intro, wardrobe, haul, title: chosen = noTitle } = read;
+  const title = (earned ?? read.titles ?? []).includes(chosen) ? chosen : noTitle;
   const save = (read.save && KEPT_AT[read.save]) ?? read.save;
   if (typeof alias !== 'string' || !CALLSIGN.test(alias) || !save || !Object.hasOwn(phases, save) || !look) return null;
   const worn = lookOf({ save, look, ...(intro && { intro }), ...(wardrobe && { wardrobe }) });
@@ -52,6 +60,7 @@ export class CommanderSelect {
     const requested = this.joining === 'choose';
     this.asked++;
     this.kept = null;
+    this.earned.clear();
     this.username = null;
     this.discord = false;
     this.glyph = 0;
@@ -73,9 +82,14 @@ export class CommanderSelect {
     return { glyph: this.glyph, ...(earnedGlyphs.length && { earnedGlyphs }) };
   }
 
+  /** The accounts said which titles are the commander's in `slot`. */
+  titled(slot: number, earned: readonly number[]): void {
+    this.earned.set(slot, earned);
+  }
+
   canWearTitle(profile: MissionFile, id: number) {
     if (!profile.cleared || profile.practice) return false;
-    return titleWorn(id, careerOf(profile.haul?.bank.credits ?? 0).level) === id;
+    return id === noTitle || !!this.earned.get(this.out.commanders.slot)?.includes(id);
   }
 
   wear(glyph: number) {
@@ -90,6 +104,8 @@ export class CommanderSelect {
   /** What was just done to the account, in words the screen says until it closes. */
   note: string | null = null;
   private kept: KeptCommanders | null = null;
+  /** The titles that are each slot's commander's, as the accounts last said them, with their files or their crew. */
+  private readonly earned = new Map<number, readonly number[]>();
   private chosen = 0;
   private busy: Commanders['busy'] = null;
   private refused: string | null = null;
@@ -184,6 +200,7 @@ export class CommanderSelect {
   /** This browser is a new guest's, as `note` says why: the room is joined again as it, and the screen opens. */
   again(note: string): void {
     [this.username, this.discord, this.kept, this.glyph] = [null, false, null, 0];
+    this.earned.clear();
     [this.joining, this.note] = ['choose', note];
     this.out.rejoin();
   }
@@ -257,6 +274,7 @@ export class CommanderSelect {
       (kept) =>
         answered(() => {
           [this.kept, this.username, this.discord] = [kept, kept.username, kept.discord];
+          for (const [slot, file] of kept.files.entries()) this.titled(slot, readFile(file)?.titles ?? []);
           then(kept);
         }),
       () =>
@@ -270,7 +288,7 @@ export class CommanderSelect {
   /** The commander in `slot`: the run's own, as it last saved, which the files may not hold yet. */
   private said(slot: number): CommanderSaid | null {
     const saved = slot === this.runs ? this.shell.run?.saved : null;
-    return commanderOf(saved ? JSON.stringify(saved) : (this.kept?.files[slot] ?? null));
+    return commanderOf(saved ? JSON.stringify(saved) : (this.kept?.files[slot] ?? null), this.earned.get(slot));
   }
 
   private show(): void {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
+import type { TitleRecord } from '../../../shared/crew/titleTasks.ts';
 import { settled } from '../../../shared/rooms/hostForTests.ts';
 import { SignInDown } from '../net/accounts.ts';
 import type { Choice, MenuSaid } from '../platform/messages.ts';
@@ -77,4 +78,32 @@ test('an account switch discards the old reply and never sends queued orders as 
   assert.equal(done.length, 1);
   assert.equal(replies.length, 3);
   for (const reply of replies) assert.ok(reply.kind === 'crew' && reply.refused && !('crew' in reply));
+});
+
+test('each task done and title earned is told once, and nothing of what a commander had when first read', async () => {
+  const said: MenuSaid[] = [];
+  const titled: unknown[] = [];
+  const accounts = { revision: 1, crew: () => Promise.resolve({ crew: null, refused: null, titles }) };
+  let titles: TitleRecord = { earned: [12], tasks: { stands: 25 } };
+  const desk = new CrewDesk(accounts, (message) => said.push(message), {
+    titled: (slot, earned) => titled.push([slot, earned]),
+  });
+  const read = async (next: TitleRecord, slot = 0) => {
+    titles = next;
+    said.length = 0;
+    desk.ask(slot);
+    await settled();
+    return said.flatMap((message) => (message.kind === 'news' ? [message.text] : []));
+  };
+  assert.deepEqual(await read(titles), []);
+  assert.deepEqual(titled, [[0, [12]]]);
+  const done = { earned: [12, 21], tasks: { stands: 25, everyone: 100, rescues: 3 } };
+  assert.deepEqual(await read(done), [
+    'Task done: Everyone Home. Win 100 missions with nobody left behind.',
+    'Title earned: Last One Out. Equip it from Titles in the pause menu.',
+  ]);
+  assert.deepEqual(await read(done), []);
+  assert.deepEqual(await read({ ...done, earned: [9, 12, 21] }, 1), [], 'another commander’s, read first');
+  accounts.revision = 2;
+  assert.deepEqual(await read({ ...done, earned: [9, 12, 21] }), [], 'and another account’s');
 });

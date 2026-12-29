@@ -18,8 +18,8 @@ import {
 import { handleNotice, newNotice } from './departureBoard.ts';
 import { actionWords, equippedRoster, groupHeading, groupList, playerDetails } from './socialPanel.ts';
 
-import { commanderTitles, noTitle, type TitleList } from '../../../shared/crew/commanderCareer.ts';
-import { ribbon, titleCaption } from './commanderProgress.ts';
+import type { TitleList } from './titleBand.ts';
+import { wireTitles } from './titlesCard.ts';
 import { bannerIds, bannerChoice, design, fabric, liveLabel, type BannerBook } from './commanderBanner.ts';
 import { options, style } from '../../../shared/crew/look.ts';
 import { pieceNote } from './commanderWardrobe.ts';
@@ -71,8 +71,8 @@ function wireBanners(root: HTMLElement, book?: BannerBook) {
 /** Clothes the player picks on the ID: to wear, or only to see on the figure (`trying`). */
 type Dress = (outfit: number, headset: number, trying: boolean) => void;
 
-/** The ID's three slots, each opening its own rack, and the titles. */
-function wireSlots(root: HTMLElement, changed: () => void, titles?: TitleList) {
+/** The ID's outfit and headwear, each opening its own rack. */
+function wireSlots(root: HTMLElement, changed: () => void) {
   const slots = root.querySelectorAll<HTMLButtonElement>('[data-slot]');
   for (const slot of slots)
     slot.onclick = () => {
@@ -80,17 +80,6 @@ function wireSlots(root: HTMLElement, changed: () => void, titles?: TitleList) {
       for (const rack of root.querySelectorAll<HTMLElement>('[data-rack]'))
         rack.inert = rack.dataset['rack'] !== slot.dataset['slot'];
       changed();
-    };
-  const names = root.querySelectorAll<HTMLButtonElement>('[data-title]');
-  for (const button of names)
-    button.onclick = () => {
-      if (button.getAttribute('aria-disabled') === 'true') return;
-      titles?.select(Number(button.dataset['title']));
-      const current = titles?.current ?? noTitle;
-      const label = commanderTitles[current]!;
-      for (const other of names) other.setAttribute('aria-pressed', String(Number(other.dataset['title']) === current));
-      root.querySelector('[data-value="title"]')!.outerHTML = `<b data-value="title"${ribbon(label)}>${label}</b>`;
-      for (const target of root.querySelectorAll('[data-commander-title]')) target.outerHTML = titleCaption(titles);
     };
 }
 
@@ -152,7 +141,8 @@ export function wireCommander(
   archive?: EvidenceBook,
 ) {
   wireBanners(root, book);
-  wireSlots(root, look ? wireWardrobe(root, look, dress) : blank, titles);
+  wireSlots(root, look ? wireWardrobe(root, look, dress) : blank);
+  if (titles && root.querySelector('#tiCard')) wireTitles(root, titles);
   if (root.querySelector('#ccOpen')) inspect(root, '#cc', '.ccProfile .pHead');
   if (root.querySelector('#ccLogOpen')) inspect(root, '#ccLog', '.ccLatest');
   if (archive && root.querySelector('#evOpen')) wireEvidence(root, archive);

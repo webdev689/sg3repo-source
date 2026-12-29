@@ -21,7 +21,7 @@ import { localCrew } from '../../../shared/crew/starfarer.ts';
 import { artAt } from '../platform/art.ts';
 import { vesselName } from '../platform/vesselName.ts';
 import { bannerChoice, fabric, personalBanner } from './commanderBanner.ts';
-import { titleCaption, titleList } from './commanderProgress.ts';
+import { titleCaption } from './titleBand.ts';
 import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import { Hold, letSlide } from './hold.ts';
 import { recordActions } from './menuText.ts';
@@ -71,7 +71,7 @@ export function commanderScreen(menu: Commanders, glyphs: Glyphs, steady: boolea
   // The head and foot of the pause menu's own commander profile.
   const [caption, name, facts] = commander
     ? [
-        titleCaption(titleList(commander.level, commander.title)),
+        titleCaption(commander.title),
         plainText(nameOf(commander)),
         `<div><small>Checkpoint</small><h3>${recordActions[commander.save] ?? plainText(placeOf(commander))}</h3></div>${commander.intro?.commander === false ? '' : `<div><small>Level</small><h3>${commander.level}</h3></div>`}`,
       ]

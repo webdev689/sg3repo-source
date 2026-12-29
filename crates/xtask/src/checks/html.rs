@@ -41,6 +41,8 @@ const BRIDGE: &[&str] = &[
     // while the city continues drawing. Both need native focus, keyboard navigation and screen reader output.
     "client/src/page/inspect.ts",
     "client/src/page/envoyScreen.ts",
+    // The Titles card is one of those dialogs: its seals and pages turn under the same keys, pad and screen reader.
+    "client/src/page/titlesCard.ts",
     // The vessel's crew console, open on that same menu: its rows of Starfarers and weapons, and the press that equips.
     "client/src/page/consoleDesk.ts",
     // Native dialog, focus and drag events for the console’s modular weapon inspection and storage grids.

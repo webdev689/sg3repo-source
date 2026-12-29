@@ -27,8 +27,8 @@ room of their own ([[The Server]]): the city is a second room, joined on landing
   the level their missions have earned ([[Commander Mastery and Levels Grow With Each Mission]]). A
   callsign strangers should not read, by the checks usernames pass ([[Accounts]]), is shown as Commander.
 - **Where they walk and what they wear** are their page's word (`Walk`), held to what an honest page sends: a place
-  near the city, a look of seven parts and a title. A title they have not earned is not shown. A page that lies about
-  the rest changes only how it is drawn, as nothing in the city is won or lost by standing somewhere.
+  near the city, a look of seven parts and a title. A title that is not theirs is not shown ([[Titles]]). A page that
+  lies about the rest changes only how it is drawn, as nothing in the city is won or lost by standing somewhere.
 - **Copies.** The Worker sends a join of the city to its first copy with a place, `court-1` then `court-2`, so players
   meet rather than spread out. A copy with 16 sockets, or with 4 from the player's own network, answers that it is
   full before the join is taken, and one that is down is passed over. There are at most 32 copies; past them a page is

@@ -8,6 +8,9 @@ import { bannerKey, oldBannerKey } from './commanderBanner.ts';
 export const evidenceKey = (alias: string, online: boolean) =>
   'stargrim.evidence.v1.' + (online ? 'room.' : 'solo.') + encodeURIComponent(alias);
 
+/** Which of a commander's titles the player has opened, so the rest are marked new. */
+export const titlesKey = (alias: string) => 'stargrim.titles.v1.' + encodeURIComponent(alias);
+
 type Kept = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** The key as the browser sees it, including on storage events from another window. */
@@ -32,6 +35,8 @@ export function forgetCommander(storage: () => Kept, alias: string, online = fal
   try {
     const kept = storage();
     kept.removeItem(evidenceKey(alias, online));
+    // Only the accounts give titles.
+    if (online) kept.removeItem(titlesKey(alias));
     // Online crews live on the server. These three keys belong to the local commander.
     if (!online) {
       const { primary, legacy } = crewKeys(alias);

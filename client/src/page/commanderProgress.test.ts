@@ -1,15 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  titleIds,
-  firstCommanderLevel,
-  noTitle,
-  levelReading,
-  type TitleList,
-} from '../../../shared/crew/commanderCareer.ts';
-import { commanderExperience, titleList, titleCaption } from './commanderProgress.ts';
-import { commanderLook } from './commanderLook.ts';
-import { dressingRoom } from './commanderWardrobe.ts';
+import { levelReading } from '../../../shared/crew/commanderCareer.ts';
+import { commanderExperience } from './commanderProgress.ts';
 import { personalBanner, pausedBanner, bannerChoice, bannerIds, collection, pauseHeader } from './commanderBanner.ts';
 test('Oathwing is the starter. Only the owner’s granted preset IDs can replace it.', () => {
   const values = new Map<string, string>();
@@ -65,38 +57,6 @@ test('Commander XP has its own level range and never interpolates missing XP thr
     assert.doesNotMatch(cap, /101|NaN|undefined/);
   }
   assert.equal(levelReading({ level: 14, current: 399, required: 400 })?.level, 14);
-});
-
-test('the title rack shows every title, those of the commander’s level to wear and the rest locked', () => {
-  const rack = (list: TitleList) =>
-    dressingRoom({}, true, { outfit: [4], headset: [0] }, list).split('data-rack="title"')[1]!;
-  const fresh = rack(titleList(firstCommanderLevel));
-  assert.equal(fresh.match(/data-title=/g)?.length, titleIds.length);
-  assert.match(fresh, /data-title="0" aria-pressed="true" aria-label="No title">/);
-  assert.equal(fresh.match(/ aria-disabled="true"/g)?.length, titleIds.length - 1);
-  assert.match(
-    fresh,
-    /aria-label="Signal Keeper · Level 15" aria-disabled="true">.*Signal Keeper<\/span><small>LV 15</,
-  );
-  assert.doesNotMatch(fresh, /Newly Sworn|First Light|Stargrim/);
-  const worn: number[] = [];
-  const list = titleList(30, undefined, (title) => worn.push(title));
-  assert.deepEqual(list.ids, [noTitle, 9, 12]);
-  for (const id of [8, 1, 15, noTitle, 12, 12]) list.select(id);
-  assert.deepEqual([list.current, worn], [12, [12]]);
-  assert.match(titleCaption(list), /ccRibbon.*Pathfinder/);
-  assert.match(rack(list), /data-title="12" aria-pressed="true" aria-label="Pathfinder">/);
-  assert.equal(titleList(30, 12).current, 12);
-  assert.equal(titleList(29, 12).current, noTitle);
-  assert.doesNotMatch(titleCaption(titleList(100, 8)), /ccRibbon/);
-});
-
-test('equipped and available titles keep their own case and the shared heading face', () => {
-  const list = titleList(90, 24);
-  assert.match(titleCaption(list), /ccRibbon[^>]*>Warden of Raum</);
-  const wardrobe = dressingRoom({}, true, { outfit: [4], headset: [0] }, list);
-  assert.match(wardrobe, /data-value="title" class="ccRibbon"[^>]*>Warden of Raum</);
-  assert.match(commanderLook, /#pause \.ccRibbon,[^{]+\{[^}]*var\(--title\)[^}]*text-transform:none/);
 });
 
 test('Founder is an extra account grant, never a sixteenth market cell or a saved entitlement', () => {

@@ -1,9 +1,12 @@
 /**
- * What missions have paid each commander, all told. The room that ran a mission adds to it here (`server/rooms/`), so
- * no page and no file has a say in it. A commander's file and crew each hold how much of it they have had, and take
- * the rest as they are next read: neither can lose any of it, or have any of it twice, whichever is written last.
+ * What missions have paid each commander, all told, and how far each of their titles' tasks is. The room that ran a
+ * mission adds to it here (`server/rooms/`), so no page and no file has a say in it. A commander's file and crew each
+ * hold how much of it they have had, and take the rest as they are next read: neither can lose any of it, or have any
+ * of it twice, whichever is written last.
  */
 
+import { careerOf } from '../../shared/crew/commanderCareer.ts';
+import { countDeeds, deedsOf, recordAt, type TitleRecord } from '../../shared/crew/titleTasks.ts';
 import { addCurrency } from '../../shared/loot.ts';
 import { validMissionPay } from '../../shared/missionPay.ts';
 import { projectedWallet } from '../../shared/crew/commanderCrew.ts';
@@ -33,6 +36,8 @@ export interface Earnings extends Gains, MissionEarnings {
   readonly receipts?: readonly Pick<Sortie, 'id' | 'at'>[];
   /** End time of the newest discarded receipt. An older retry cannot become a new award. */
   readonly closedThrough?: number;
+  /** Their titles and tasks. A row from before the tasks has none (`titlesOf`). */
+  readonly titles?: TitleRecord;
 }
 
 /** Only pending manifests need full crew and loot details. A room reads its crew before each launch and again
@@ -66,6 +71,7 @@ function gained({ flown = [] }: Earnings, said: Readonly<Record<string, unknown>
   const more = (kind: keyof Gains) =>
     Math.max(0, award(kind, said[kind]) - beside.reduce((sum, { [kind]: gave }) => sum + gave, 0));
   return {
+    alone: !beside.length,
     gains: { credits: more('credits'), alloy: more('alloy'), shards: more('shards') },
     previous: beside.flatMap(({ fire }) => fire ?? []),
   };
@@ -129,26 +135,30 @@ export async function pay(database: Db, account: string, game: string, paid: str
     receipts.push({ id: sortie.id, at: sortie.at });
     receipts.sort((a, b) => b.at - a.at);
     const closedThrough = receipts.splice(RECEIPTS_MOST)[0]?.at ?? had.closedThrough;
-    const { gains, previous } = gained(had, said, times);
+    const { alone, gains, previous } = gained(had, said, times);
     const { kept, fire } = training(
       gains.credits < award('credits', said['credits'])
         ? unarmed(sortie, gains.credits)
         : { ...sortie, credits: gains.credits },
       previous,
     );
-    const gave = times && (gains.credits || gains.alloy || gains.shards || fire.length);
+    const profile = JSON.parse(row.file) as Profile;
+    // Two pages that play one commander at once do no task twice.
+    const deeds = alone ? deedsOf(said['deeds']) : null;
+    const titles = titlesOf(profile, had);
+    const gave = times && (gains.credits || gains.alloy || gains.shards || fire.length || deeds);
     const sum = (kind: keyof Gains) => addCurrency(had[kind], gains[kind]);
     const next: Earnings = {
       ...{ credits: sum('credits'), alloy: sum('alloy'), shards: sum('shards') },
       sorties: [...pending, kept],
       receipts,
       ...(closedThrough !== undefined && { closedThrough }),
+      titles: deeds ? countDeeds(titles, deeds) : titles,
       flown: [...(had.flown ?? []), ...(gave ? [{ ...times, ...gains, ...(fire.length && { fire }) }] : [])].slice(
         -RECEIPTS_MOST,
       ),
     };
     // Both the campaign and the spendable wallet must be able to settle a receipt, including earlier unpaid gains.
-    const profile = JSON.parse(row.file) as Profile;
     const owner = crewOwner(deposit(profile, next) ?? profile, next);
     if (owner) projectedWallet(crew, owner);
     if (
@@ -170,18 +180,31 @@ export async function pay(database: Db, account: string, game: string, paid: str
   throw new Error('what a mission paid could not be added');
 }
 
-/** A commander's `file`, its JSON, with what missions have paid since it was written in its bank. */
+/** A commander's `file`, its JSON, with what missions have paid since it was written in its bank, and the titles that
+ *  are theirs, where they have any. */
 export function paidUp(file: string, body: string | null | undefined): string {
-  const gains = earningsOf(body);
-  if (!gains.credits && !gains.alloy) return file;
-  const next = deposit(JSON.parse(file) as Profile, gains);
-  return next ? JSON.stringify(next) : file;
+  const had = earningsOf(body);
+  const { titles: said, ...profile } = JSON.parse(file) as Profile;
+  const paid = had.credits || had.alloy ? deposit(profile, had) : undefined;
+  const { earned } = titlesOf(profile, had);
+  if (!paid && !earned.length && said === undefined) return file;
+  return JSON.stringify({ ...(paid ?? profile), ...(earned.length && { titles: earned }) });
 }
 
-type Profile = CommanderFile & {
+/** The titles and tasks of the commander with `profile`: until a mission first counts for them, what their level had
+ *  given them, before that mission's pay. */
+export function titlesOf(profile: Profile, had: Earnings): TitleRecord {
+  if (had.titles) return had.titles;
+  const { haul } = deposit(profile, had) ?? profile;
+  return recordAt(careerOf(haul?.bank?.credits ?? 0).level);
+}
+
+export type Profile = CommanderFile & {
   readonly cleared?: boolean;
+  /** Only `paidUp` says them: no file does. */
+  readonly titles?: readonly number[];
   readonly haul?: {
-    readonly bank: { readonly alloy?: number };
+    readonly bank: { readonly credits?: number; readonly alloy?: number };
     readonly paid?: readonly number[];
     readonly field?: { readonly credits?: number; readonly alloy?: number };
     readonly claims?: readonly number[];

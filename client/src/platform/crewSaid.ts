@@ -2,6 +2,7 @@
 // game's thread asks them.
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import type { CrewOwner } from '../../../shared/crew/crewOwner.ts';
+import type { TitleRecord } from '../../../shared/crew/titleTasks.ts';
 
 /** The commander in `slot`, alone on this device, serves a foundry: their crew is kept here. */
 export interface Enlist {
@@ -23,6 +24,8 @@ export interface CrewSaid {
   readonly kind: 'crew';
   readonly slot: number;
   readonly crew?: string | null;
+  /** How far their titles are, where the accounts said. */
+  readonly titles?: TitleRecord;
   /** When they said it, by their own clock, milliseconds since 1970. */
   readonly now?: number;
   readonly ask?: number;

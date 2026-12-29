@@ -43,7 +43,7 @@ test("the chosen commander reads as the pause menu's profile does: title over na
     /<h4>.*Signal Keeper.*<\/h4>[\s\S]*Level<\/small><h3>15</,
     'with the title they wear and their level',
   );
-  assert.match(screen({ slots: [{ ...known, level: 4 }, null, null, null] }), /<h4>.*Commander.*<\/h4>/);
+  assert.match(screen({ slots: [{ ...known, title: 0 }, null, null, null] }), /<h4>.*Commander.*<\/h4>/);
   assert.match(home, /Slot 3 <b>\/<\/b> Iron Vow/, 'the slot says the ship');
 });
 

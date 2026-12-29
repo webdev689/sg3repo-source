@@ -1,0 +1,55 @@
+---
+type: system
+status: live
+code:
+  - shared/crew/titles.ts
+  - shared/crew/titleTasks.ts
+  - server/rooms/missionPay.ts#deedsAt
+  - server/accounts/earnings.ts#titlesOf
+  - client/src/game/crewDesk.ts
+  - client/src/page/titleBand.ts
+  - client/src/page/titlesCard.ts
+  - client/src/page/titlesLook.ts
+  - client/src/page/sealShield.ts
+---
+# Titles
+
+A title is a seal of tasks. All of them done, it is the commander's for good, and they wear one at a time over their
+callsign ([[Titles Are Earned by Tasks, Not by Level]]). Ported from No Shores ([[Titles and Their Seals]]).
+
+## How it works
+
+- **The table** (`titles.ts`) is the whole tuning: each title's number, name and colors, and its tasks with their
+  words and targets. A task counts one kind of moment: a mission won, a special job done, an enemy killed, a squadmate
+  rescued or a last stand. It may ask for a kind of mission, a difficulty or a job, and may count each different region
+  once. A title's number and a task's `id` never change, as saves and records keep them.
+- **The room says what was done** (`deedsAt`). As a mission ends it adds to each commander's pay what they and their own
+  Starfarers did there, from the rules' final state. A win and a special job are the whole squad's. Kills, rescues and
+  last stands are the commander's own soldiers'.
+- **The accounts count it once** (`earnings.ts`), in the row that keeps the mission's pay and in the same write, so a
+  retry adds nothing ([[The Economy]]). Two missions flown at once by one commander count as one.
+- **The titles that levels gave stay.** A record from before the tasks takes those the commander's level had reached,
+  as the first mission is counted for it (`recordAt`).
+- **Which titles are theirs** goes out with the commander's file and with every answer about their crew. The room that
+  loads a file shows only those in Sol Court ([[The Shared City]]), and the pause menu lets only those be worn. A file
+  never decides it: the accounts write that part over as they hand one out (`paidUp`).
+- **The player is told** of each task done and title earned as their record is next read (`CrewDesk`). What was done
+  before the session says nothing.
+
+## What the player sees
+
+- **Titles**, beside View ID on the pause menu's Commander tab, opens the card. It says how many of the six are theirs.
+  The Title slot of the Commander ID opens the same card.
+- **The seals** are down its side: gold on the title's cloth once earned, gunmetal before, each with a sign of its own
+  and a bar of its tasks done. The page beside them has the picked title's band, its tasks, and Equip or Unequip.
+- **New** is a gold mark on the button and the seal, from when a title is earned until its page is opened. The browser
+  keeps which were opened, for each slot's commander.
+- **Alone**, the card shows the tasks and says that they count on missions flown online.
+
+## Limits
+
+- Missions flown before the tasks count toward none.
+- The colors of a seal are the title's, and there is no art file: each sign is drawn in code.
+- Another machine marks nothing as new the first time it shows a commander.
+- Tested offline: the counting against a local database, and the card in headless Chromium at the sizes of a phone, a
+  tablet and a desktop. Not yet tried live, with a real pad or on a real phone. How long a title takes is an estimate.

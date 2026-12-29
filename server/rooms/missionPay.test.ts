@@ -4,6 +4,8 @@ import { currencyStackLimit } from '../../shared/loot.ts';
 import { realClock } from '../../shared/rooms/clock.ts';
 import type { Fought } from '../accounts/ballots.ts';
 import { sortieOf } from '../../shared/crew/sortie.ts';
+import { deedsOf } from '../../shared/crew/titleTasks.ts';
+import { After } from '../../shared/war/aftermath.ts';
 import type { Planned } from '../../shared/rooms/rally.ts';
 import { countFor, evidenceOf, payOf, type Result } from './missionPay.ts';
 
@@ -298,4 +300,46 @@ test('only a confirmed marked kill can consume the recorder from this landing', 
     kind: 'open',
     engineers: true,
   });
+});
+
+test('the room says what each commander’s own did toward their titles, and nothing of one who was not there at the end', () => {
+  const deeds = (change: object = {}, seat = 0, there = true) =>
+    payOf({ ...flown, ...change }, { seat, there, went }, done).deeds;
+  const base = { kind: 'open', level: 2, region: 'kestrel/high-kite', won: true, home: true, jobs: [] };
+  assert.deepEqual(deeds(), { ...base, kills: 12, rescues: 2, stands: 0 });
+  assert.deepEqual(deeds({}, 1), { ...base, kills: 12, rescues: 0, stands: 0 }, 'the other crew’s are theirs');
+  assert.deepEqual(deedsOf(JSON.parse(JSON.stringify(deeds()))), deeds(), 'the accounts take it as it is said');
+  assert.equal(deeds({}, 0, false), undefined);
+  assert.equal(deeds({ ended: false }), undefined);
+  // A last stand counts for one who got out, on a mission lost as well.
+  const last = result.team.map((one, pad) => ({
+    ...one,
+    lastStand: pad % 2 === 0,
+    status: pad === 2 ? ('left' as const) : one.status,
+  }));
+  const lost = deeds({ result: { ...result, team: last, won: false } });
+  assert.deepEqual([lost?.stands, lost?.home, lost?.won, lost?.kills], [1, false, false, 12]);
+});
+
+test('a mission’s special jobs are only those the room’s own rules saw done', () => {
+  const field = { after: After.intel | After.infested };
+  const cause = { front: 1, revision: 5, field, sides: { fleet: { hour: 3 } } };
+  const jobs = (kind: Planned['kind'], more: Partial<Result>, planned_: object = { cause }) =>
+    payOf(
+      { ...flown, planned: { ...planned, ...planned_, kind }, result: { ...result, ...more } },
+      { seat: 0, there: true, went },
+      done,
+    ).deeds!.jobs;
+  assert.deepEqual(jobs('open', { targetKilled: true, engineers: true }), ['target', 'engineers']);
+  assert.deepEqual(jobs('open', { targetKilled: true }, { cause: null }), [], 'no recorder named that one');
+  assert.deepEqual(jobs('expedition', { powered: true, recorder: true }), ['recorder', 'power']);
+  assert.deepEqual(jobs('expedition', { powered: true, recorder: true, won: false }), []);
+  assert.deepEqual(jobs('hold', {}), ['reclaimed']);
+  assert.deepEqual(jobs('hold', {}, { cause: { ...cause, field: { after: 0 } } }), []);
+  assert.deepEqual(jobs('conquest', { heldPosts: 0b11111 }), ['relay', 'posts']);
+  assert.deepEqual(jobs('conquest', { heldPosts: 0b00100 }), ['relay']);
+  assert.deepEqual(jobs('conquest', { heldPosts: 0b11011 }), []);
+  assert.deepEqual(jobs('conquest', { heldPosts: 0b11111 }, { cause: { ...cause, sides: {} } }), ['posts']);
+  for (const wrong of [{}, { heldPosts: 0b111111 }, { heldPosts: -1 }, { heldPosts: 0b11111, won: false }])
+    assert.deepEqual(jobs('conquest', wrong), []);
 });
