@@ -242,24 +242,26 @@ export function bladeSoldier() {
     skin: number,
     steel: boolean,
     steady: boolean,
-    pack: boolean,
+    boostPack: boolean,
     dress: ReturnType<typeof bladeOutfit>,
     world?: G,
   ) => {
     const foundry = faction(run);
     const weapon = run.armory;
     const icon = weapon && firearmIcon(weapon.weapon, artSight(weapon), false, weapon.skin);
-    const id = foundry + skin + steel + steady + pack;
+    const refills = run.heavy?.pack;
+    const occupied = refills !== undefined || boostPack;
+    const id = foundry + skin + steel + steady + occupied;
     if (ink !== id || icon !== oldIcon) {
       oldIcon = icon;
       ink = id;
       sample = '';
-      ramp = atlas.bodyRamp(steel ? 6 : skin, skin, foundry, steady, pack ? null : icon ? rifle(icon) : undefined);
+      ramp = atlas.bodyRamp(steel ? 6 : skin, skin, foundry, steady, occupied ? null : icon ? rifle(icon) : undefined);
     }
     const { row, index, clip } = atlas.sample(atlas.stepped(move), run.walk > 0.05, steady ? 0 : run.t);
     const age = move.impactMs;
     const spark = !steady && age !== undefined && age >= 0 && age < 120 ? Math.floor(age / 30) : -1;
-    const stamp = [row, dir, spark, !!world].join('/');
+    const stamp = [row, dir, spark, !!world, refills].join('/');
     if (stamp !== sample || previous !== dress) {
       previous = dress;
       const point = spark >= 0 && atlas.contact(clip, dir);
@@ -268,8 +270,9 @@ export function bladeSoldier() {
         (pixels) => {
           atlas.soldier(pixels, row, dir, ramp, tags);
           const step = clip === 'walk' ? atlas.mount.walkIndex[index]! : -1;
-          const visibleHead = dress(pixels, tags, dir, atlas.mount.offsets[row * 8 + dir]!, step);
-          if (pack) rack(pixels, dir, run.gun, clip === 'walk' ? 'walk' : 'idle', Math.max(0, step), visibleHead);
+          const visibleHead = dress(pixels, tags, dir, atlas.mount.offsets[row * 8 + dir]!, step, refills);
+          if (boostPack && refills === undefined)
+            rack(pixels, dir, run.gun, clip === 'walk' ? 'walk' : 'idle', Math.max(0, step), visibleHead);
         },
         point ? (pen) => contact(pen, point, spark, accents[foundry]) : undefined,
       );

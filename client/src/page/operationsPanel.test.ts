@@ -138,7 +138,7 @@ test('the frame and its head carry the vessel’s name and planet as text, and t
   assert.match(frame, /data-reduced-motion/);
 });
 
-test('a piece that is owned can be put in any of the four places, and one that is not says to unlock it', () => {
+test('an owned strike can be put in any of the four places, and one that is not says to unlock it', () => {
   const own = { ...MENU, ordnance: { beam: 1 }, brought: ['gatling', 'beam', 'artillery', 'boost'] };
   const beam = ordnanceDetail(own, piece('beam'));
   assert.equal(beam.match(/class="opBring"/g)?.length, 4);
@@ -148,6 +148,23 @@ test('a piece that is owned can be put in any of the four places, and one that i
   const locked = ordnanceDetail(own, piece('railcannon'));
   assert.equal(locked.match(/class="opBring"[^>]*aria-disabled="true"/g)?.length, 4);
   assert.match(locked, /Unlock it to bring it/);
+});
+
+test('the other pack can only replace the current pack in Operations, and the current one can move', () => {
+  const menu = { ...MENU, ordnance: { pack: 1 } };
+  for (const [current, other] of [
+    ['boost', 'pack'],
+    ['pack', 'boost'],
+  ] as const) {
+    const rack = { ...menu, brought: ['supply', current, 'artillery', 'gatling'] };
+    const replace = ordnanceDetail(rack, piece(other));
+    assert.equal(replace.match(/class="opBring"[^>]*aria-disabled="true"/g)?.length, 3);
+    assert.match(replace, /Swap packs in slot 2/);
+    assert.match(replace, /data-place="1" aria-pressed="false" aria-label="Place 2, [^"]+\. Put [^"]+ here"/);
+    for (const id of [current, 'gatling']) {
+      assert.doesNotMatch(ordnanceDetail(rack, piece(id)), /class="opBring"[^>]*aria-disabled/);
+    }
+  }
 });
 
 test('each Mastiff can be unlocked and assigned independently in Operations', () => {

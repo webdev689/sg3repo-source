@@ -13,12 +13,12 @@ import { pieceOf } from '../platform/ordnance.ts';
 import { orbitalLayout, orbitalSlots, orbitalStatus } from '../mission/scene/quickOrbitals.ts';
 import { biggest, settled, strikeCue, strikeResult, wayOut } from '../mission/scene/strikeCue.ts';
 import { touchButtons } from '../mission/scene/touch.ts';
+import { landedPrompt } from '../mission/scene/supportCue.ts';
 import { key, padOf, painted, pointer, shellAt, VIEW } from './shellForTests.ts';
 
 const MODULE = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
 const FOUR = ['beam', 'barrage', 'railcannon', 'strafe'];
-const status = (run: MissionState, id: keyof typeof PIECE) =>
-  orbitalStatus({ ...run, profile: { boostPack: false } }, PIECE[id]);
+const status = (run: MissionState, id: keyof typeof PIECE) => orbitalStatus(run, PIECE[id]);
 
 test('each piece brought is thrown by its own key and waits as long as the vessel shows', () => {
   for (const [row, id] of (['beam', 'barrage', 'railcannon', 'strafe'] as const).entries()) {
@@ -55,7 +55,8 @@ test('a mission is played at the ranks the vessel has, and what is said of a bar
   const { rules } = landed(MODULE, file, FOUR);
   const state = () => rules.state()!;
   const passes = (run: MissionState) => run.brought!.map(({ left }) => left);
-  assert.deepEqual([passes(state()), state().p.motion?.takes], [[3, undefined, undefined, 4], 12]);
+  assert.deepEqual(passes(state()), [3, undefined, undefined, 4]);
+  assert.equal(state().p.motion?.takes, undefined, 'the rank of a pack left aboard gives no movement bonus');
   rules.tick({ acts: [{ call: 'barrage' }] });
   rules.tick({ acts: ['ordnance'] });
   assert.ok(Math.abs(state().support!.flight!.reach! - 30.6) < 1e-9, 'the ring is drawn as wide as the shells fall');
@@ -68,6 +69,47 @@ test('a mission is played at the ranks the vessel has, and what is said of a bar
   // Its harm ends as much nearer the beacon.
   const beside = (far: number) => wayOut(work!, { x: work!.x + far, z: work!.z });
   assert.deepEqual([beside(37.7) !== null, beside(37.9)], [true, null]);
+});
+
+test('a Boost pack stays at the beacon until taken, with a separate delivery timer and jump recharge', () => {
+  const intro = { seed: 7, vessel: 'Rook', livery: 0, commander: true, rack: 8, modules: 63, ordnance: { boost: 3 } };
+  const armory = { foundry: 'Dorset', variant: 8, sight: 0 };
+  const file = {
+    version: 3,
+    alias: 'Mercer',
+    save: 'orbit',
+    cleared: true,
+    starter: 'Dorset',
+    armory,
+    intro,
+    boostPack: true,
+  };
+  const { rules } = landed(MODULE, file, ['boost', 'gatling', 'supply', 'artillery']);
+  const state = () => rules.state()!;
+  assert.ok(!state().profile.boostPack, 'no pack from the old intro save');
+  assert.equal(state().p.motion?.takes, undefined);
+  const { yaw } = state().p;
+  rules.tick({ acts: [{ call: 'boost' }], look: [yaw, -0.9] });
+  rules.tick({ acts: ['ordnance'] });
+  assert.equal(status(state(), 'boost'), 'INBOUND');
+  for (let i = 0; i < 230; i++) rules.tick();
+  assert.equal(state().landed?.[0]?.slot, PIECE.boost);
+  assert.equal(status(state(), 'boost'), '6:12');
+  for (let i = 0; i < 220 && !state().landed?.[0]?.near; i++) rules.tick({ look: [yaw, -0.9], z: 1 });
+  const arrived = state();
+  assert.ok(!arrived.profile.boostPack);
+  assert.equal(landedPrompt('E', arrived, arrived.profile), 'E   Take the Boost pack');
+  rules.tick({ acts: ['use'] });
+  assert.equal(state().profile.boostPack, true);
+  assert.equal(state().p.motion?.takes, 12);
+  assert.ok(!state().landed?.length);
+  for (let i = 0; i < 60; i++) rules.tick();
+  rules.tick({ acts: ['jump'] });
+  for (let i = 0; i < 5; i++) rules.tick();
+  rules.tick({ acts: ['jump'] });
+  assert.equal(state().p.motion?.kind, 'boost');
+  assert.equal(state().p.motion?.recharge, 150);
+  assert.ok(!state().brought![0]!.ready, 'boosting does not restore another delivery');
 });
 
 /** A mission played through the shell, with what the hand is doing after each tick. */

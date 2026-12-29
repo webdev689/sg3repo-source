@@ -108,7 +108,8 @@ RB for field support. On touch open Orbitals and hold the payload. Release it to
 | Total War | Mastiff | Lobber | Strafing Run | Walking Barrage |
 | Three-way | Meerkat launcher | Flamethrower | Artillery | Beam |
 
-The column substitutes for any duplicate, including a call on a personal hardpoint. All eight draw on
+The column substitutes for any duplicate, including a call on a personal hardpoint. If a commander brings the
+Boost pack, the column lends a different piece in place of the Ordnance Pack. All eight draw on
 the same hand, flight and cooldown rules. Both passes of the Fletcher share its airframe and rearm.
 A loan ends at extraction and grants no permanent unlock.
 

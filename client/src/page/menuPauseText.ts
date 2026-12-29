@@ -121,7 +121,9 @@ function pauseControls(run: Paused): string {
     if (field) system.push(['Starfarer', 'I', 'Start', 'Pause (II)']);
     hint = 'Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to climb.';
     if (boost && run.boost === null) {
-      hint += field ? ' Call the boost pack from Orbitals.' : ' Call the boost pack at the west relay or outside.';
+      hint += field
+        ? ' Call the boost pack from Orbitals and pick it up at the beacon.'
+        : ' Call the boost pack at the west relay or outside.';
       hint += ' Jump again in midair to boost.';
     }
   }

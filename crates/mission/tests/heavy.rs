@@ -7,8 +7,9 @@ use common::{IDLE, Rig, ticks};
 use mission::json::Value;
 use mission::ordnance::{FLAMETHROWER, LOBBER, PACK};
 use mission::parts::Action;
-use mission::support::GATLING;
+use mission::support::{BOOST, GATLING};
 use mission::tables::{Gun, Kind};
+use mission::traversal::Travel;
 use mission::{Act, Command, Held};
 
 const FIRE: Held = Held { fire: true, ..IDLE };
@@ -41,6 +42,52 @@ fn take(rig: &mut Rig, piece: u32) {
 }
 fn health(rig: &Rig, id: u32) -> f64 {
     rig.run.host.iter().find(|foe| foe.id == id).map_or(0., |foe| foe.hp)
+}
+
+#[test]
+fn the_jump_pack_requires_a_pickup_every_deployment_and_cannot_stack_with_refills() {
+    let mut rig = deployed(&[], [BOOST, GATLING, 2, 5]);
+    let double_jump = |rig: &mut Rig| {
+        rig.command(Command::Jump);
+        rig.ticks(8, IDLE);
+        rig.command(Command::Jump);
+        rig.tick(IDLE);
+        let kind = rig.run.player.motion.kind;
+        hold(rig, IDLE, 1.5);
+        kind
+    };
+    assert_eq!(double_jump(&mut rig), Travel::Jump);
+    rig.act(&Act::Call { piece: PACK });
+    assert_eq!(rig.run.support.selected, 0);
+    assert!(rig.run.available_support()[3]);
+    take(&mut rig, BOOST);
+    assert!(!rig.run.available_support()[3]);
+    assert!(rig.run.cooldowns()[3] > 410.);
+    assert_eq!(rig.log.count("packOn"), 1);
+    assert!(rig.log.saves.is_empty());
+    assert_eq!(double_jump(&mut rig), Travel::Boost);
+    // The other commander has brought a refill pack. Taking it gives up the booster immediately.
+    let at = [rig.run.player.x, rig.run.player.z];
+    rig.run.works.landed.push(mission::ordnance::Landed { piece: PACK, rank: 1, at, born: 0. });
+    rig.command(Command::Use);
+    assert_eq!(heavy(&rig, "pack"), Some(4.));
+    assert!(state(&rig).get("profile").unwrap().get("boostPack").is_none());
+    hold(&mut rig, IDLE, 3.);
+    assert_eq!(double_jump(&mut rig), Travel::Jump);
+    rig.command(Command::SelectBoost);
+    assert_eq!(rig.run.support.selected, 0);
+    rig.run.t += 420.;
+    assert!(rig.run.available_support()[3]);
+    take(&mut rig, BOOST);
+    assert_eq!(heavy(&rig, "pack"), None);
+    assert_eq!(double_jump(&mut rig), Travel::Boost);
+    let mut land = common::field::land(&[]);
+    let op = mission::operation::Operation::read(&common::field::orders(1), &mut land).expect("a sortie");
+    rig.run.deploy(land, op);
+    assert!(state(&rig).get("profile").unwrap().get("boostPack").is_none());
+    assert_eq!(rig.run.cooldowns()[3], 0.);
+    assert!(rig.run.available_support()[3]);
+    assert_eq!(double_jump(&mut rig), Travel::Jump);
 }
 
 #[test]

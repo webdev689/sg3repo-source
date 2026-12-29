@@ -197,7 +197,7 @@ test('what a link brought is offered by name only in reach, and a finger is give
   assert.equal(landedNear(run), undefined);
   assert.equal(offered(), false);
   Object.assign(run, { landed: at(true) });
-  assert.equal(landedNear(run), 'Lobber');
+  assert.equal(landedNear(run)?.name, 'Lobber');
   assert.equal(offered(), true);
 });
 

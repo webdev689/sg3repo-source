@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { PIECE } from '../ordnance/clock.ts';
+import { landedPrompt } from './supportCue.ts';
 import type { Ctx } from './frame.ts';
 import { drawPrompt, promptParts, type PromptLook } from './prompt.ts';
 
@@ -70,4 +72,28 @@ test('the reading follows the words, and the rail fills by the progress', () => 
   assert.deepEqual(words, ['Follow carrier', 'Copying', '45%']);
   const [track, bar] = fills.slice(-2);
   assert.equal(bar![2], track![2]! * 0.45);
+});
+
+test('a linked pack names the swap on the field plate, even when the old pack is empty', () => {
+  const drop = (slot: number, near = true) => ({ x: 2, z: 3, born: 0, slot, near });
+  for (const key of ['E', 'A', 'Use']) {
+    const touch = key === 'Use';
+    const left = 233;
+    const right = touch ? 511 : 584;
+    const line = (slot: number, worn?: number) => {
+      const heavy = worn === PIECE.pack ? { pack: 0 } : {};
+      const run = { landed: [drop(PIECE.lobber, false), drop(slot)], heavy };
+      const hint = landedPrompt(key, run, { boostPack: worn === PIECE.boost })!;
+      const plate = drawn(hint, { left, right, touch });
+      assert.ok(plate.left >= left && plate.right <= right + 1);
+      assert.equal(plate.words[0], key.toUpperCase());
+      return plate.words[1];
+    };
+    assert.equal(line(PIECE.boost), 'Take the Boost pack');
+    assert.equal(line(PIECE.boost, PIECE.pack), 'Swap Ordnance Pack for Boost pack');
+    assert.equal(line(PIECE.pack, PIECE.boost), 'Swap Boost pack for Ordnance Pack');
+    assert.equal(line(PIECE.pack, PIECE.pack), 'Take the Ordnance Pack');
+    assert.equal(line(PIECE.lobber, PIECE.boost), 'Take the Lobber');
+  }
+  assert.equal(landedPrompt('E', { landed: [drop(PIECE.boost, false)] }, {}), undefined);
 });

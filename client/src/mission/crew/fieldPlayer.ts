@@ -134,7 +134,7 @@ export function fieldActor(onCell?: (cell: FieldCell | undefined) => void) {
         onCell?.(sprite);
         fill(deck, (native) => {
           native.set(sprite.pixels);
-          // The Ordnance Pack goes over the Boost Pack, which works under it.
+          // Both packs occupy the same slot. An empty Ordnance Pack is still worn.
           if (pack !== undefined) ordnancePack(native, visibleHead, joints!, state.dir, pack);
           else if (boostPack) {
             if ('step' in state) {

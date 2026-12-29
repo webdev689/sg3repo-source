@@ -77,6 +77,24 @@ fn survey(site: i32, level: i32, seed: i32, relay: [f64; 2]) -> Vec<u8> {
     out.0
 }
 
+#[test]
+fn the_intro_pack_cannot_follow_a_commander_underground() {
+    let mut land = field();
+    let op = Operation::read(&orders(1, 1), &mut land).expect("an expedition");
+    let mut saved = file("Kestrel", Some(Gun::Crimson));
+    saved.boost_pack = true;
+    saved.cleared = true;
+    saved.save = mission::Step::Orbit;
+    assert!(!saved.normalized().unwrap().boost_pack);
+    let mut run = Run::new(saved, None, PLAIN, SEED);
+    run.deploy(land, op);
+    assert!(!run.profile.boost_pack);
+    assert_eq!(run.available_support(), [false; 4]);
+    run.command(Command::SelectBoost);
+    assert_eq!(run.support.selected, 0);
+    assert!(!run.state_json().contains("boostPack"));
+}
+
 fn expedition(seats: usize, site: i32, level: i32) -> Party {
     deploy(seats, &orders(site, level))
 }

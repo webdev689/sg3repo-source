@@ -27,7 +27,7 @@ import { supportHud } from './supportHud.ts';
 import { calledNames } from './calledVehicles.ts';
 import { calledRide, hatchHint } from './calledHud.ts';
 import { landedNames } from './landed.ts';
-import { landedNear } from './supportCue.ts';
+import { landedPrompt } from './supportCue.ts';
 import { heavyHint } from './heavyHint.ts';
 import { Vault } from './vault.ts';
 import { grenadeLesson, intakeHint, swapAction } from './intake.ts';
@@ -228,11 +228,11 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const swapGun = swapAction(run.rack, touchMode, padMode);
   const returnHint = dropReturn(s, p.z, !!profile.drill);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
-  const waiting = handsFull(run) ? undefined : landedNear(run);
+  const waiting = handsFull(run) ? undefined : landedPrompt(use, run, profile);
   const door = handsFull(run) ? undefined : hatchHint();
   const tool = handsFull(run) ? undefined : toolPrompt(run, touchMode, padMode);
   if (waiting) {
-    hint(use + '   Take the ' + waiting);
+    hint(waiting);
   } else if (collecting && !handsFull(run)) {
     hint(use + '   Resupply · Health + grenades');
   } else if (tool?.progress !== undefined) {

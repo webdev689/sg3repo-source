@@ -96,7 +96,8 @@ test('field controls follow the issued pack, blade and active utility', () => {
   assert.match(card({ place: '<b>Defense</b>' }), /pLocation">&lt;b&gt;Defense&lt;\/b&gt;/);
   assert.doesNotMatch(bindings({}), /west relay|Boost pack|Boost in air/);
   assert.match(bindings({}), /scope="rowgroup".*Movement.*Navigation.*Combat.*Ordnance.*Menu/);
-  assert.match(bindings({ brought: [4] }), /Call the boost pack from Orbitals/);
+  assert.match(bindings({ brought: [4] }), /Call the boost pack from Orbitals and pick it up at the beacon/);
+  assert.doesNotMatch(bindings({ brought: [4], boost: 0 }), /Call the boost pack/);
   assert.match(bindings({ boost: 0, touch: true }), /Boost in air.*Draw \/ Sheathe blade.*Hold B.*Strike \/ Chain/);
   assert.match(bindings({ tool: true }), /Repair Tool in hand \/ Put away/);
   assert.doesNotMatch(bindings({ tool: true }), /Use Medpatch/);

@@ -7,7 +7,7 @@ use common::ground::{Ground, bytes};
 use common::{IDLE, PLAIN, Rig, ticks};
 use mission::land::Land;
 use mission::maths::{hypot, max};
-use mission::ordnance::{MASTIFF, MEERKAT_CANNON, PANTHER};
+use mission::ordnance::{Landed, MASTIFF, MEERKAT_CANNON, PANTHER};
 use mission::stage::Stage;
 use mission::tables::Kind;
 use mission::{Act, Command, Held};
@@ -175,13 +175,23 @@ fn walk_or_jump_off_the_deck_onto_a_connected_bank_and_pay_once_for_the_net_drop
     }
 }
 
+fn take_boost(rig: &mut Rig) {
+    let at = [rig.run.player.x, rig.run.player.z];
+    rig.run.works.landed.push(Landed { piece: mission::support::BOOST, rank: 1, at, born: -2. });
+    rig.command(Command::Use);
+    assert!(rig.run.works.landed.is_empty());
+    wait(rig, 0.5);
+}
+
 #[test]
 fn clipping_a_ceiling_or_firing_the_pack_on_the_way_up_never_charges_the_jumps_rise() {
     let ceiling = (0, [2., TOP + 2.5, 0.], [10., 0.25, 4.], 0.);
     for (drop, hp) in [(2.8, 100.), (3., 100.), (4., 88.)] {
         for boost in [false, true] {
             let mut rig = if boost { crossing(drop, false) } else { crossing_with(drop, false, &[ceiling]) };
-            rig.run.profile.boost_pack = boost;
+            if boost {
+                take_boost(&mut rig);
+            }
             rig.command(Command::Jump);
             rig.tick(AHEAD);
             if boost {
@@ -204,7 +214,7 @@ fn clipping_a_ceiling_or_firing_the_pack_on_the_way_up_never_charges_the_jumps_r
 fn the_pack_can_arrest_a_fall_but_never_carries_a_pilot_out_over_deep_water() {
     use mission::traversal::Travel;
     let mut rig = crossing(10., false);
-    rig.run.profile.boost_pack = true;
+    take_boost(&mut rig);
     rig.until(2., AHEAD, |run| run.player.motion.height < TOP - 7.5);
     rig.command(Command::Jump);
     rig.tick(IDLE);
@@ -212,7 +222,7 @@ fn the_pack_can_arrest_a_fall_but_never_carries_a_pilot_out_over_deep_water() {
     rig.until(2., IDLE, |run| run.player.motion.kind == Travel::Ground);
     assert_eq!(rig.run.player.hp, 100.);
     let mut rig = crossing(14., true);
-    rig.run.profile.boost_pack = true;
+    take_boost(&mut rig);
     rig.command(Command::Jump);
     rig.ticks(10, AHEAD);
     rig.command(Command::Jump);

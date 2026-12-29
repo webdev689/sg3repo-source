@@ -10,6 +10,7 @@ import type { V } from './kit.ts';
 export const callClock = { release: 0.66, land: 1.39, impact: 2.39 } as const;
 /** The pieces' places in the rules' own list (`ordnance.rs`). */
 export const PIECE = {
+  boost: 4,
   ...{ artillery: 5, strafe: 6, beam: 7, barrage: 8, walking: 9, railcannon: 10 },
   ...{ flamethrower: 11, lobber: 12, pack: 13 },
   ...{ mastiff: 19, mastiffAuto: 20, mastiffCannon: 21, mastiffLauncher: 22 },
