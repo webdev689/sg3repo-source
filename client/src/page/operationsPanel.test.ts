@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { OperationsMenu } from '../platform/operations.ts';
 import { ordnance } from '../platform/ordnance.ts';
+import { unlockAlloy } from '../platform/ordnancePrices.ts';
 import { withLevel } from '../platform/vesselModules.ts';
 import {
   heading,
@@ -61,7 +62,8 @@ test('a rank is offered once its own module opens it, and nothing is sold that i
 test('every unissued piece quotes its own price in the list, purchase button and shortfall', () => {
   const list = ordnanceList(MENU, PICKED);
   for (const item of ordnance.filter(({ issued }) => !issued)) {
-    const { id, unlock } = item;
+    const { id } = item;
+    const unlock = unlockAlloy(item);
     const row = new RegExp(`<button[^>]*id="op-${id}".*?</button>`).exec(list)![0];
     assert.ok(row.includes(`<small>${unlock} Alloy</small>`), id);
     const exact = { ...MENU, bank: { ...MENU.bank, alloy: unlock } };

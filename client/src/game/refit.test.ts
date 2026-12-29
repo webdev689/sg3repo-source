@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ordnance, ordnanceKinds, RANK_ALLOY } from '../platform/ordnance.ts';
+import { ordnance, ordnanceKinds } from '../platform/ordnance.ts';
+import { RANK_ALLOY, unlockAlloy } from '../platform/ordnancePrices.ts';
 import { LEVEL_ALLOY, levelsOf, modules, withLevel } from '../platform/vesselModules.ts';
 import { missionFrom } from '../rules/mission.ts';
 import { fileOf, runAt, shellAt } from './shellForTests.ts';
@@ -81,7 +82,9 @@ test('the rules sell every level at the screen’s price, in order, and refuse o
 });
 
 test('the rules sell every rank the screen offers, once its own module opens it, and none it does not', () => {
-  for (const { id, kind, ranks, issued, unlock } of ordnance.filter((piece) => piece.ranks.length)) {
+  for (const piece of ordnance.filter((row) => row.ranks.length)) {
+    const { id, kind, ranks, issued } = piece;
+    const unlock = unlockAlloy(piece);
     const { module } = ordnanceKinds.find((each) => each.id === kind)!;
     for (let rank = issued + 1; rank <= ranks.length; rank++) {
       const price = rank === 1 ? unlock : RANK_ALLOY[rank - 2]!;

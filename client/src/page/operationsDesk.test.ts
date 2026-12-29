@@ -5,13 +5,14 @@ import { marketKey } from '../../../shared/crew/market.ts';
 import { marketDesk } from '../../../shared/crew/marketDesk.ts';
 import type { Choice } from '../platform/messages.ts';
 import type { OperationsMenu } from '../platform/operations.ts';
+import { LEVEL_ALLOY } from '../platform/vesselModules.ts';
 import type { Menus } from './menu.ts';
 import { BUY_MS, OperationsDesk } from './operationsDesk.ts';
 
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 5, interior: 9, modules: 0, ordnance: {} },
   brought: ['gatling', 'supply', 'artillery', 'boost'],
-  ...{ bank: { credits: 0, alloy: 70 }, touch: false, pad: false },
+  ...{ bank: { credits: 0, alloy: LEVEL_ALLOY[0] + 10 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
 };
 
@@ -109,7 +110,7 @@ test('a piece just unlocked is said with the place it goes down in, or is still 
     [['flamethrower', 'supply', 'artillery', 'boost'], 'Flamethrower is yours. You bring it in place 1.'],
     [MENU.brought, 'Flamethrower is yours. Pick a place to bring it in.'],
   ] as const) {
-    const { desk, asked, said, hold } = open({ ...MENU, modules: 0, ordnance: {}, bank: { ...MENU.bank, alloy: 40 } });
+    const { desk, asked, said, hold } = open({ ...MENU, modules: 0, ordnance: {}, bank: { ...MENU.bank, alloy: 15 } });
     desk.turn(1);
     hold(0, BUY_MS);
     assert.deepEqual(asked(), [{ kind: 'ordnance', id: 'flamethrower', rank: 1 }]);
@@ -145,10 +146,14 @@ test('a purchase the game never answers is said, and what cannot be bought is ne
   lost.desk.update({ ...MENU, modules: 1, bank: { ...MENU.bank, alloy: 10 } });
   assert.match(String(lost.part('opDetail')['innerHTML']), /Fitted/, 'and an answer that comes late is still shown');
   assert.equal(lost.said(), 'Bays I is fitted.', 'and said');
-  const poor = open({ ...MENU, bank: { ...MENU.bank, alloy: 59 } });
+  const poor = open({ ...MENU, bank: { ...MENU.bank, alloy: LEVEL_ALLOY[0] - 1 } });
   poor.desk.turn(-1);
   poor.hold(0, BUY_MS * 2);
   assert.deepEqual(poor.asked(), []);
+  const exact = open({ ...MENU, bank: { ...MENU.bank, alloy: LEVEL_ALLOY[0] } });
+  exact.desk.turn(-1);
+  exact.hold(0, BUY_MS);
+  assert.deepEqual(exact.asked(), [{ kind: 'module', module: 0, level: 1 }]);
   const away = open();
   away.desk.turn(-1);
   away.desk.frame(0, false, true);
