@@ -65,7 +65,8 @@ impl Front {
             return 0.;
         }
         let controls = self.held() as f64;
-        let strain = self.lost() as f64 * 0.13 + min(1., self.t / 600.) * 0.15;
+        let extra = if self.has(super::INFESTED) { 0.18 } else { 0. };
+        let strain = extra + self.lost() as f64 * 0.13 + min(1., self.t / 600.) * 0.15;
         clamp(0.69 + self.region as f64 * 0.085 + self.pulse.pressure * 0.65 + strain - controls * 0.105, 0.46, 1.8)
     }
     pub(crate) fn quiet(&self) -> bool {
@@ -74,7 +75,7 @@ impl Front {
     pub(crate) fn arrival_force(&self) -> i32 {
         let losses = self.lost() as i32;
         let help = self.held() as i32;
-        (losses - help).clamp(-3, 3)
+        (losses - help - i32::from(self.has(super::INTEL))).clamp(-3, 3)
     }
 
     pub(super) fn command(&mut self, run: &mut Run, operation: &Operation) {
@@ -228,7 +229,8 @@ impl Front {
         }
         if !self.evac && self.t >= self.next_car && self.deployment < 3 {
             let slot = self.deployment;
-            let frames = if self.region == 4 {
+            let convoy = matches!(op, Operation::Sortie(sortie) if sortie.convoy());
+            let frames = if self.region == 4 && !convoy {
                 [super::Frame::Mastiff, super::Frame::Panther, super::Frame::Meerkat]
             } else {
                 [super::Frame::Panther, super::Frame::Meerkat, super::Frame::Mastiff]
@@ -239,7 +241,8 @@ impl Front {
                 (2, 4..) => 3,
                 _ => slot % count,
             };
-            let stranded = (slot == 1 && count >= 3)
+            let stranded = (convoy && slot == 0)
+                || (slot == 1 && count >= 3)
                 || (slot == 0 && self.region >= 2 && self.region != 4 && !self.defense)
                 || (self.defense && slot == 1);
             let goal = self.routes[(index + 1) % count].at;
@@ -251,7 +254,8 @@ impl Front {
                 self.recovery(run, id);
             }
             self.deployment += 1;
-            self.next_car = self.t + if self.defense { 18. } else { 28. + self.random.draw() * 15. };
+            let delay = if self.defense { 18. } else { 28. + self.random.draw() * 15. };
+            self.next_car = self.t + if self.has(super::ENGINEERS) { delay * 0.65 } else { delay };
         }
         if let Some(id) = self.motors.disabled(run) {
             if let Some(station) = self.sites.iter_mut().find(|station| station.hull == Some(id)) {

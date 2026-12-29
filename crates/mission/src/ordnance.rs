@@ -45,6 +45,9 @@ pub const MEERKAT_CANNON: u32 = 16;
 pub const MEERKAT_LAUNCHER: u32 = 17;
 pub const PANTHER_SUPPLY: u32 = 18;
 pub const MASTIFF: u32 = 19;
+pub const MASTIFF_AUTOCANNON: u32 = 20;
+pub const MASTIFF_CANNON: u32 = 21;
+pub const MASTIFF_LAUNCHER: u32 = 22;
 pub const PIECES: usize = ORDNANCE.len();
 /// What a commander brings before they choose: what the vessel is issued. The strike is the Fletcher's, as the
 /// Kinetic strike is the intro's alone.

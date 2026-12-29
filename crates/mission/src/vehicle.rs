@@ -63,6 +63,15 @@ pub(crate) struct Mount {
 pub(crate) const MEERKAT_SCALE: f64 = 1.8;
 
 impl Frame {
+    /// Standard fitting for the chase and fixed rosters.
+    pub(crate) const fn standard(self) -> arms::Arms {
+        match self {
+            Self::Panther => arms::Arms::Roof,
+            Self::Meerkat => arms::Arms::Cannon,
+            Self::Mastiff => arms::Arms::Machine,
+        }
+    }
+
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -188,6 +197,8 @@ pub struct Vehicle {
     pub(crate) hit_from: [f64; 2],
     /// An army vehicle on open ground has a sprung hull and a field crew instead of a caller.
     pub(crate) fielded: bool,
+    /// Army fittings stay on the hull when running gear transfers between crews.
+    pub(crate) field_arms: Option<arms::Arms>,
     pub wrecked: Option<f64>,
 }
 
@@ -222,6 +233,7 @@ impl Vehicle {
             struck: None,
             hit_from: [0.; 2],
             fielded: false,
+            field_arms: None,
             wrecked: None,
         }
     }
@@ -265,13 +277,17 @@ impl Vehicle {
         (joint, [sin * out, up, -cos * out])
     }
 
+    /// Actual distance from the trunnion to the muzzle, also used to test for cover inside the barrel.
+    fn barrel(&self) -> f64 {
+        self.arms().map_or_else(
+            || if self.fielded { self.frame.standard().gun().barrel } else { self.frame.mount().barrel },
+            |arms| arms.gun().barrel,
+        )
+    }
+
     pub(crate) fn muzzle(&self) -> [f64; 3] {
         let (joint, way) = self.gun();
-        let barrel = if self.fielded && self.frame == Frame::Meerkat {
-            arms::Arms::Cannon.gun().barrel
-        } else {
-            self.arms().map_or(self.frame.mount().barrel, |arms| arms.gun().barrel)
-        };
+        let barrel = self.barrel();
         core::array::from_fn(|i| joint[i] + way[i] * barrel)
     }
 
@@ -312,7 +328,7 @@ impl Vehicle {
 
     /// Fires a round if the gun is ready: true when one left the barrel.
     pub(crate) fn fire(&mut self, now: f64) -> bool {
-        if !self.intact() {
+        if self.racked() || !self.intact() {
             return false;
         }
         if let Some(arms) = self.arms() {
@@ -415,6 +431,12 @@ impl Vehicle {
         out.open("", "{");
         out.whole("id", self.id);
         out.text("frame", self.frame.name());
+        if let Some(arms) = self.field_arms {
+            out.text("arms", arms.name());
+            if self.racked() {
+                out.list("supplies", &self.rounds().map(f64::from));
+            }
+        }
         match self.side {
             Some(side) => out.text("side", side.name()),
             None => out.null("side"),

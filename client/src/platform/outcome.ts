@@ -38,6 +38,7 @@ export const homecomings: Readonly<Record<Extraction, string>> = {
 
 /** Something an open mission asked: how many of a camp's nests are left, or whether its machine was started. */
 export type Asked = { readonly done: boolean } & (
+  | { readonly task: 'order'; readonly title: string }
   | { readonly task: 'machine'; readonly started: boolean }
   | { readonly task: 'carry' }
   | { readonly task: 'nest'; readonly left: number; readonly nests: number }
@@ -85,7 +86,7 @@ export type Outcome = {
       };
     }
   | { readonly machine: number }
-  | { readonly jobs: readonly Asked[] }
+  | { readonly jobs: readonly Asked[]; readonly order?: number }
   | { readonly posts: readonly PostHolder[]; readonly armies: readonly [ours: Army, theirs: Army] }
 );
 interface Army {

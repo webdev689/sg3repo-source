@@ -10,6 +10,12 @@ import { move, type Axes } from './pantherRig.ts';
 // Draw through the mission entry with empty meshes in place of the art download. Each part keeps its identity.
 registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === './mastiffMetal.ts' && context.parentURL?.endsWith('/meerkatSleeve.ts')) {
+      // Supply only the texture in Node. The sleeve keeps its real geometry and recoil transform.
+      const source = JSON.stringify(next(specifier, context).url);
+      const code = `export * from ${source}; const texture = {}; export const mastiffSkin = () => texture;`;
+      return { url: 'data:text/javascript,' + encodeURIComponent(code), shortCircuit: true };
+    }
     if (specifier !== './motorPool.ts' && specifier !== '../vehicles/motorPool.ts') return next(specifier, context);
     const stub = 'export const motors={meerkat:new Proxy({}, {get:(rig,key)=>rig[key]??={}})}';
     return { url: 'data:text/javascript,' + encodeURIComponent(stub), shortCircuit: true };
@@ -173,6 +179,17 @@ test('wheel centres stay on the arm pins under compression, reverse travel and h
   const chase = draw({ ...tank, left: 0.52, right: -0.31 }, 0, (x) => (x < 0 ? 0.06 : -0.5));
   for (const [i, wheel] of chase.wheels.entries())
     for (const [axis, value] of wheel.entries()) near(value, chase.pins[i]![axis]!);
+});
+
+test('a Meerkat falls back to its cannon for both the barrel and recoil if the mount belongs to another hull', () => {
+  for (const t of [0.95, 1.05, 1.32]) {
+    const cannon = draw({ ...tank, arms: 'cannon' }, t);
+    assert.deepEqual(draw({ ...tank, arms: 'machine' }, t).muzzle, cannon.muzzle);
+    assert.deepEqual(
+      draw({ ...tank, arms: 'machine', roam: { ...gear, arms: 'auto' } }, t).muzzle,
+      draw({ ...tank, arms: 'auto', roam: { ...gear, arms: 'auto' } }, t).muzzle,
+    );
+  }
 });
 
 test('a shot takes up the buffer, then the barrel and flash point return together on the original aim axis', () => {

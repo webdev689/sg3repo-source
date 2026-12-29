@@ -288,6 +288,16 @@ export function drawCamp({ x, z, size, radius, nests, cleared }: SortieCamp, id:
       }
     }
   };
+  // Inside the service cut, fold roots against the chamber floor. Surface spires
+  // would pierce the ceiling and reveal a target through five metres of concrete.
+  if (field?.bunker?.camp === id) {
+    const { floor } = field.bunker;
+    for (const [n, at] of nests.entries()) {
+      const own = run.host.find((foe) => atGroundNest(foe, at));
+      nest(at.x, at.z, at.left, seed + n, own ? Math.min(1, own.hurt / flinches) : 0, t, floor);
+    }
+    return;
+  }
   g.cache('camp' + id, grown, state, 'visible');
   if (near(x, z) < split) g.cache('camp-ground' + id, broken, state, 'visible');
   for (const [n, at] of nests.entries()) {

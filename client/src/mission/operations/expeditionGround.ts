@@ -1,5 +1,6 @@
 // Four commanders, one set of walls. Outside a compartment the samples themselves are closed, so
 // reinforcements and adaptive navigation cannot take a shortcut through the void between rooms.
+import { After, AFTER_TAG } from '../../../../shared/war/aftermath.ts';
 import type { Find } from '../../../../shared/missionPay.ts';
 import { cacheCover, fitStores } from './shiftStorage.ts';
 import { elevation, lift, floors, tier } from './shiftStrata.ts';
@@ -14,6 +15,7 @@ import type { Province } from './provinces.ts';
 import type { Region } from './regions.ts';
 
 export interface ExpeditionGround extends MissionGround {
+  readonly after?: number;
   readonly shift: ExpeditionPlan;
   readonly samples: Samples;
   readonly containers: readonly Find[];
@@ -22,11 +24,16 @@ export interface ExpeditionGround extends MissionGround {
 }
 
 const roles: Role[] = ['arrival', 'relay', 'roll', 'box', 'release'];
-function orders(p: ExpeditionPlan, containers: readonly Find[]) {
+export function shiftArrival(level: number, after = 0) {
+  if ((after & (After.engineers | After.infested)) !== after) throw new RangeError('Invalid Expedition conditions');
+  return arrivals[level]! - (after & After.engineers ? 6 : 0);
+}
+
+function orders(p: ExpeditionPlan, containers: readonly Find[], after: number) {
   const bytes = new Bytes();
   const venue = { wreck: 0, cave: 1, derelict: 2 };
   bytes
-    .whole(4, p.seed, arrivals[p.level]!, p.level, venue[p.site])
+    .whole(4, p.seed, shiftArrival(p.level, after), p.level, venue[p.site])
     .point(p.landing)
     .turn(0)
     .point(p.exit)
@@ -37,7 +44,9 @@ function orders(p: ExpeditionPlan, containers: readonly Find[]) {
   for (const door of p.doors) bytes.point(door).whole(Number(door.acrossX));
   bytes.whole(p.rooms.length);
   for (const room of p.rooms) bytes.point(room).whole(roles.includes(room.role) ? roles.indexOf(room.role) : 5);
-  return bytes.finds([...p.finds, ...containers]).done();
+  bytes.finds([...p.finds, ...containers]);
+  if (after) bytes.whole(AFTER_TAG, after);
+  return bytes.done();
 }
 
 /** Stable through a correction or a second walk of the room for the warning painter. */
@@ -173,7 +182,13 @@ function falseBottom(shift: ExpeditionPlan, parts: FieldPart[]): Find | undefine
   };
 }
 
-export function expeditionGround(province: Province, seed: number, level: number, at?: string): ExpeditionGround {
+export function expeditionGround(
+  province: Province,
+  seed: number,
+  level: number,
+  at?: string,
+  after = 0,
+): ExpeditionGround {
   const shift = planExpedition(seed, level, province, at),
     parts = [...structure(shift), ...galleryParts(shift), ...glassParts(shift)],
     containers = fitStores(shift, parts),
@@ -201,6 +216,7 @@ export function expeditionGround(province: Province, seed: number, level: number
     ...(secret ? { secret } : {}),
     land,
     facing: 0,
-    orders: orders(shift, secret ? [...containers, secret] : containers),
+    ...(after && { after }),
+    orders: orders(shift, secret ? [...containers, secret] : containers, after),
   };
 }

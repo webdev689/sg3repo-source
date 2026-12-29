@@ -325,3 +325,18 @@ test('Fleetfall warns the end of a hull even when the driver is clear and expire
   assert.equal(fleetImpact({ ...fight, won: 60 }, pilot), undefined);
   assert.equal(fleetImpact({ ...fight, t: 51 }, pilot), undefined);
 });
+
+test('field reports identify fitted weapons and never offer the gun on an army supply rack', () => {
+  const fall = { frame: 'mastiff', arms: 'salvo', side: 'theirs', x: 0, z: -45, yaw: 1.2, at: 58 } as const;
+  const here = at(
+    -50,
+    state({
+      armour: { ...state().armour, falls: [fall] },
+      combined: { assets: [], board: { id: 4, model: 'panther', seats: 3, aboard: 1, capture: false } },
+      use: { does: 'man', held: 0.1, seconds: 0.4 },
+    }),
+  );
+  assert.equal(postLine(here)?.label, 'Enemy Mastiff Grenadier lands');
+  const vehicles = [{ id: 4, frame: 'panther', arms: 'rack' }] as VehicleState[];
+  assert.equal(conquestHint({ ...here, vehicles }, 'E')?.[0], 'E   Hold · Drive Panther Supply · 2/3 seats free');
+});

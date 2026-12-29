@@ -26,7 +26,7 @@ impl Run {
             (Side::Ours, Frame::Meerkat, 1.6, 14., 19.),
         ] {
             let yaw = if side == Side::Ours { 0. } else { PI };
-            roster.falls.push(Fall { frame, side, spot: [x, z], yaw, at });
+            roster.falls.push(Fall { arms: frame.standard(), side, spot: [x, z], yaw, at });
         }
         self.gun = Some(Gun::Dorset);
         self.issue_primary(Gun::Dorset);

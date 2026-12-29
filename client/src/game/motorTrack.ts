@@ -3,14 +3,14 @@
 import type { HeldSound, StrikeSound } from '../platform/strikeSounds.ts';
 import type { MissionEvent, MissionState } from '../rules/mission.ts';
 import { MASTIFF_PLANTED, type VehicleState } from '../rules/vehicles.ts';
-import { beltLow, gunned, mastiffPace, mastiffStep, withGear } from '../mission/mount.ts';
+import { beltLow, gunned, mastiffPace, mastiffStep, withGear, stationGun, loadSeconds } from '../mission/mount.ts';
 import { meerkatBelt, SHOE_PITCH } from '../mission/field/meerkatMotion.ts';
 import { LANDS, LEAVES } from '../mission/vehicles/dropFrame.ts';
 
-export type MotorRun = Pick<MissionState, 't' | 'vehicles' | 'falls' | 'ride' | 'conquest'>;
+export type MotorRun = Pick<MissionState, 't' | 'vehicles' | 'falls' | 'ride' | 'conquest' | 'front'>;
 type Place = (x: number, z: number) => Pick<StrikeSound, 'far' | 'pan'>;
 
-/** Seconds after the cannon fires that its breech runs back, and that it closes on the next shell. */
+/** Seconds after the Meerkat fires that its breech runs back, and that it closes on the next shell. */
 const [BACK, CLOSES] = [0.42, 1.72];
 /** The tank's top speed, metres a second, and the turret's fastest swing, radians a second. */
 const [BELT, SWING] = [11.2, 2.3];
@@ -76,7 +76,7 @@ function mastiffHeard(car: VehicleState, was: VehicleState, place: ReturnType<Pl
         gap: 0.055,
       });
   }
-  if (roam.braced && !was.roam?.braced && roam.crew) said.push({ voice: 'mastiff.lock', ...place, gap: 0.21 });
+  if (roam.braced && !was.roam?.braced) said.push({ voice: 'mastiff.lock', ...place, gap: 0.21 });
   return said;
 }
 
@@ -90,14 +90,20 @@ function works(
   settling: Map<number, number>,
   now: number,
 ): StrikeSound[] {
-  if (car.frame === 'mastiff') return mastiffHeard(car, was, place);
-  const said: StrikeSound[] = [];
+  const walker = car.frame === 'mastiff';
+  const said: StrikeSound[] = walker ? mastiffHeard(car, was, place) : [];
   const { fired } = car.turret;
-  if (car.roam?.arms === 'cannon' && fired !== null && fired !== was.turret.fired)
-    said.push(
-      { voice: 'called.breech', ...place, after: BACK, gap: 0 },
-      { voice: 'called.shut', ...place, after: CLOSES, gap: 0 },
-    );
+  const arm = stationGun(car);
+  const cycle = loadSeconds(arm);
+  if (cycle && fired !== null && fired !== was.turret.fired) {
+    // A field crew can be between shots when its update arrives. Do not replay a missed stroke.
+    const age = Math.max(0, now - fired);
+    const back = (arm === 'siege' ? cycle * 0.2 : BACK) - age;
+    const shut = (arm === 'siege' ? cycle - 0.38 : CLOSES) - age;
+    if (back >= 0) said.push({ voice: 'called.breech', ...place, after: back, gap: 0 });
+    if (shut >= 0) said.push({ voice: 'called.shut', ...place, after: shut, gap: 0 });
+  }
+  if (walker) return said;
   if (!car.running) {
     worked.delete(car.id);
     return said;
@@ -148,9 +154,9 @@ export function motorsHeard(
       settling.set(event.vehicle, run.t + SHOCK);
   for (const hull of run.vehicles ?? []) {
     const car = withGear(hull, run.conquest);
-    const was = car.roam && last.vehicles?.find(({ id }) => id === car.id);
+    const was = (car.roam || car.arms) && last.vehicles?.find(({ id }) => id === car.id);
     if (was && car.wrecked === null) {
-      const previous = car.frame === 'mastiff' ? was : withGear(was, last.conquest);
+      const previous = withGear(was, last.conquest);
       said.push(...works(car, previous, from(car.x, car.z), worked, run.t - last.t, settling, run.t));
     } else worked.delete(car.id);
   }
@@ -224,7 +230,7 @@ export function motorsHeard(
 /** What goes on in one now, `near` the share of it that reaches the player and `pan` its side. */
 export function gearBeds(car: VehicleState, was: VehicleState | undefined, dt: number, near: number, pan: number) {
   const { roam } = car;
-  if (!roam) return [];
+  if (!roam || car.wrecked !== null) return [];
   const beds: HeldSound[] = [];
   if (car.frame === 'mastiff' && car.running && car.wrecked === null) {
     const pace = mastiffPace(car);
@@ -288,7 +294,7 @@ export function gearBeds(car: VehicleState, was: VehicleState | undefined, dt: n
       });
   }
   const swing = unit(Math.abs(roam.traverse) / SWING);
-  if (swing > 0.02)
+  if (car.running && stationGun(car) !== 'rack' && swing > 0.02)
     beds.push({
       ...{ id: 'servo' + car.id, voice: 'called.servo', rate: 0.34 + 0.66 * swing },
       ...{ gain: near * (0.34 + 0.66 * swing), pan },

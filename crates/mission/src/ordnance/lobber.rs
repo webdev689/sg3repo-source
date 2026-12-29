@@ -4,6 +4,7 @@
 use super::blast::{girth, height, mass};
 use super::sight::{Met, along, dot, unit_of};
 use crate::casualty::Blast as Source;
+use crate::conquest::{Conquest, Side};
 use crate::destruction::Pit;
 use crate::destruction::collapse::CANNON;
 use crate::destruction::field::building::Blow;
@@ -14,6 +15,7 @@ use crate::run::Run;
 use crate::sortie::bands::FRAG;
 use crate::squad::Cause;
 use crate::tables::{FRAG_FUSE, Gun, Kind};
+use crate::vehicle::arms::Trigger;
 use alloc::vec::Vec;
 
 const SPEED: f64 = 29.;
@@ -38,9 +40,9 @@ const TURNS: f64 = 0.1;
 pub(crate) struct Shot {
     /// What the page is told went off.
     what: &'static str,
-    harm: f64,
+    pub(crate) harm: f64,
     near: f64,
-    reach: f64,
+    pub(crate) reach: f64,
     /// The most it takes of a player's hundred, how far off, and of an enemy's hull.
     hurt: f64,
     danger: f64,
@@ -71,7 +73,7 @@ const LOB: Shot = Shot {
     hole: [1.12, 0.62, 0.06],
     shake: [0.52, 24.],
 };
-/// The Meerkat's launcher shares the blast shape and danger to the squad, and sounds as a vehicle's gun.
+/// Vehicle launchers share the blast shape and danger to the squad, and sound as a vehicle's gun.
 pub(crate) const GRENADE: Shot = Shot { what: "grenade", harm: 7., hull: 28., ..LOB };
 /// The Meerkat's cannon.
 pub(crate) const SHELL: Shot = Shot {
@@ -88,6 +90,8 @@ pub(crate) const SHELL: Shot = Shot {
     hole: [1.9, 0.9, 0.12],
     shake: [0.5, 32.],
 };
+/// The walker's heavier round hits harder inside the same shell radius.
+pub(crate) const SIEGE: Shot = Shot { harm: 17., hull: 120., ..SHELL };
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Drum {
@@ -342,16 +346,18 @@ impl Run {
 
     /// Everything near it at once, unless something solid stands between.
     pub(crate) fn lob_bursts(&mut self, burst: Burst, shot: &Shot) {
-        self.burst_lands(burst, shot, false);
+        self.burst_lands(burst, shot, Trigger::Pilot(self.seat), None);
     }
 
     /// A relief crew has the same shell and cover tests. Its fire cannot clear the squad's objective
     /// or wound the squad. The ground bears the same damage and nearby patrols hear it.
     pub(crate) fn relief_burst(&mut self, burst: Burst) {
-        self.burst_lands(burst, &SHELL, true);
+        self.burst_lands(burst, &SHELL, Trigger::Relief, None);
     }
 
-    fn burst_lands(&mut self, burst: Burst, shot: &Shot, relief: bool) {
+    /// Use the shooter recorded at launch. A commander taking the seat while a grenade is airborne
+    /// inherits its empty chamber, never its kills. Conquest has already presented the opposing soldiers.
+    pub(crate) fn burst_lands(&mut self, burst: Burst, shot: &Shot, by: Trigger, field: Option<&mut Conquest>) {
         let at = along(burst.at, burst.way, 0.12);
         let [x, y, z] = at;
         let from = [x, y + 0.12, z];
@@ -359,7 +365,11 @@ impl Run {
         self.happened(shot.what, at, burst.way, stuff, 1.);
         self.works.noises.push((at, FRAG));
         let before = self.kills;
-        if !relief {
+        let sees = |run: &Self, end: [f64; 3]| {
+            let ray = core::array::from_fn(|i| end[i] - from[i]);
+            run.lob_reaches(from, end) && field.as_ref().is_none_or(|fight| fight.barrier_hit(from, ray, 1.).is_none())
+        };
+        if matches!(by, Trigger::Pilot(_)) {
             self.commit_caught(at, shot.reach);
         }
         for index in 0..self.host.len() {
@@ -370,12 +380,16 @@ impl Run {
             let far = self.lob_gap(index, at);
             let harm = libm::ceil(shot.harm * unit((shot.reach - far) / (shot.reach - shot.near)));
             let foot = self.footing_of(index) + foe.ordeal.up();
-            let seen = |part: f64| self.lob_reaches(from, [foe.x, foot + height(foe.kind) * part, foe.z]);
+            let seen = |part: f64| sees(self, [foe.x, foot + height(foe.kind) * part, foe.z]);
             if harm == 0. || !seen(0.75) && !seen(0.3) {
                 continue;
             }
-            if relief {
-                self.faction_hit(index, harm);
+            if !matches!(by, Trigger::Pilot(_)) {
+                if foe.kind == Kind::Soldier && matches!(by, Trigger::Crew(_)) {
+                    self.struck_by_army(foe.id, harm, &["blast", "cross", "back"], at);
+                } else {
+                    self.faction_hit(index, harm);
+                }
                 continue;
             }
             if foe.kind == Kind::Nest {
@@ -384,13 +398,47 @@ impl Run {
             }
             self.lob_throws(index, harm, at, [far, shot.reach]);
         }
-        if !relief {
+        if matches!(by, Trigger::Pilot(_)) {
             self.blast_hulls(at, shot.reach, shot.hull);
             if self.kills > before {
                 self.hit_kind = HitKind::Kill;
             }
             self.lob_hurts(from, at, shot);
             self.others_too(|run| run.lob_hurts(from, at, shot));
+        } else if let Trigger::Crew(side) = by {
+            for index in 0..self.vehicles.len() {
+                let car = &self.vehicles[index];
+                if !car.intact() || car.hostile != (side == Side::Ours) {
+                    continue;
+                }
+                let gap = car.blast_gap(at);
+                if gap < shot.reach && sees(self, [car.x, car.y + 1.3, car.z]) {
+                    self.batter_hull(car.id, shot.hull * (1. - 0.7 * gap / shot.reach), [x, z], false);
+                }
+            }
+            if side == Side::Theirs && !self.stage.spares_player {
+                // Riders have already paid through their hull. Include recruits on foot as well as commanders.
+                for (slot, [sx, eye, sz]) in self.afoot() {
+                    let dy = y - clamp(y, eye - 1.5, eye + 0.1);
+                    let far = max(0., hypot(&[sx - x, dy, sz - z]) - 0.3);
+                    let hurt = libm::ceil(shot.hurt * unit(1. - far / shot.danger));
+                    if hurt > 0. && (sees(self, [sx, eye - 0.2, sz]) || sees(self, [sx, eye - 1.1, sz])) {
+                        self.stand_in(slot);
+                        self.harm(Cause::Blast, x, z, hurt);
+                        self.stand_back();
+                    }
+                }
+            }
+            if let Some(fight) = field {
+                fight.shell_sections(self, side, at, shot.reach, &|end| {
+                    let gap = max(0., hypot(&[x - end[0], y - end[1], z - end[2]]) - 0.4);
+                    if self.lob_reaches(from, end) {
+                        libm::ceil(shot.harm * unit((shot.reach - gap) / (shot.reach - shot.near)))
+                    } else {
+                        0.
+                    }
+                });
+            }
         }
         // The world is cut last, so that what it breaks has sheltered what stood behind it.
         if burst.met.is_some_and(|met| met.solid.is_some()) {

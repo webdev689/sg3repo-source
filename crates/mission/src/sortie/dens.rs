@@ -4,7 +4,7 @@ use super::{Band, Lead, Roam, Sortie, apart};
 use crate::destruction::field::Kind as Solid;
 use crate::foes::navigation::RADIUS;
 use crate::land::{Land, STEP};
-use crate::maths::Random;
+use crate::maths::{Random, max};
 use crate::parts::{Enemy, Status};
 use crate::rank::Rank;
 use crate::run::Run;
@@ -44,10 +44,19 @@ struct Den {
     hatch: f64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Trace {
+    id: usize,
+    due: Option<f64>,
+    hatched: bool,
+    cleared: bool,
+}
+
 #[derive(Debug, Default, Clone, PartialEq)]
 pub(super) struct Quarters {
     rooms: Arc<[Room]>,
     dens: Vec<Den>,
+    trace: Option<Trace>,
     check: f64,
     broken: usize,
 }
@@ -143,7 +152,7 @@ impl Quarters {
         if !dens.is_empty() {
             land.lead_round(before, landing, land.step * 1.5);
         }
-        Self { rooms: rooms.into(), dens, check: 0., broken: land.field.broken() }
+        Self { rooms: rooms.into(), dens, trace: None, check: 0., broken: land.field.broken() }
     }
 
     pub(super) fn reserve(&self, bands: &mut Vec<Band>) {
@@ -164,6 +173,75 @@ impl Sortie {
         self.camps.len() + self.quarters.dens.len()
     }
 
+    // One optional room per sortie. A rescue or report reveals its real location and storey.
+    // At a lost settlement the clutch can stir by proximity without waiting for a report.
+    pub(super) fn trace_room(&mut self, run: &mut Run, reported: bool, outbreak: bool) {
+        if self.quarters.trace.is_none() {
+            if !reported && !outbreak {
+                return;
+            }
+            let Some(id) = self
+                .quarters
+                .dens
+                .iter()
+                .position(|den| den.health > 0. && (reported || run.nearest(den.at[0], den.at[2]) < 35.))
+            else {
+                return;
+            };
+            self.quarters.trace = Some(Trace { id, due: None, hatched: false, cleared: false });
+            if let Some(front) = &mut run.front {
+                front.nest_call("Patrol found a clutch. Check your wrist", flat(self.quarters.dens[id].at));
+            }
+        }
+        let Some(trace) = self.quarters.trace.as_mut() else { return };
+        if trace.cleared {
+            return;
+        }
+        let den = &mut self.quarters.dens[trace.id];
+        let [x, _, z] = den.at;
+        if den.health <= 0. {
+            trace.cleared = true;
+            self.wait = max(self.wait, 30.);
+            self.patrol = max(self.patrol, 1.);
+            if let Some(front) = &mut run.front {
+                front.nest_call("Clutch destroyed. Patrols delayed", [x, z]);
+            }
+        } else if !trace.hatched && den.awake && run.nearest(x, z) <= 28. {
+            let Some(due) = trace.due else {
+                trace.due = Some(self.t + 5.);
+                run.enemy_sound("bwHatch", x, z);
+                return;
+            };
+            if self.t >= due {
+                // The usual room occupancy, population and floor checks still decide when they can emerge.
+                let id = self.camps.len() + trace.id;
+                let taken = self.bands[id].count as usize + den.waiting.len();
+                let room = (2 + self.level).saturating_sub(taken);
+                for kind in [Kind::Husk, Kind::Skitter].into_iter().take(room) {
+                    den.waiting.push(Guard { kind, hp: None });
+                }
+                trace.hatched = true;
+            }
+        }
+    }
+
+    pub(super) fn write_trace(&self, out: &mut crate::json::Writer<'_>) {
+        let Some(trace) = self.quarters.trace else { return };
+        let den = &self.quarters.dens[trace.id];
+        out.open("trace", "{");
+        out.number("x", den.at[0]);
+        out.number("z", den.at[2]);
+        out.whole("floor", u32::from(den.room.floor) + 1);
+        out.flag("cleared", trace.cleared);
+        if let Some(due) = trace.due
+            && !trace.hatched
+            && !trace.cleared
+        {
+            out.number("left", max(0., due - self.t));
+        }
+        out.close("}");
+    }
+
     pub(super) fn tend_dens(&mut self, run: &mut Run, dt: f64) {
         if self.quarters.dens.is_empty() {
             return;
@@ -176,6 +254,10 @@ impl Sortie {
             self.quarters.check = self.t + CHECK;
         }
         self.quarters.broken = broken;
+        if review && let Some(bits) = self.survey.as_ref().and_then(|survey| survey.after) {
+            let reported = run.front.as_deref().is_some_and(crate::front::Front::sent_report);
+            self.trace_room(run, reported, bits & crate::aftermath::INFESTED != 0);
+        }
         let hatch_time = self.rules().hatch;
         for i in 0..self.quarters.dens.len() {
             let id = self.camps.len() + i;

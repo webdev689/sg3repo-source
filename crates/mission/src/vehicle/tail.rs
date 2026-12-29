@@ -4,6 +4,7 @@
 use super::Vehicle;
 use super::arms::Arms;
 use crate::json::Writer;
+use crate::operation::Operation;
 use crate::run::Run;
 
 /// How far behind the hull, and past either side of it, the rack can be reached from.
@@ -31,7 +32,8 @@ impl Run {
         let me = &self.player;
         self.vehicles.iter().find(|car| {
             let level = (me.motion.height - car.y).abs() < 1.8;
-            car.racked() && car.intact() && car.rounds()[0] > 0 && car.stands_by() && level && car.behind(me.x, me.z)
+            !car.hostile && car.racked() && car.intact() && car.rounds()[0] > 0 && level && car.behind(me.x, me.z)
+                && (car.stands_by() || matches!(self.operation.as_deref(), Some(Operation::Conquest(fight)) if car.fielded && fight.supply_stop(car)))
         })
     }
 

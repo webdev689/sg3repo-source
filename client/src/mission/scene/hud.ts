@@ -1,7 +1,8 @@
 import { recorder } from './recorder.ts';
 import { toolPrompt, toolUp, yardGuide } from '../repairs.ts';
 import { foePin, rideHud } from './rideHud.ts';
-import { called, gunned, mountOf, type Mount } from '../mount.ts';
+import { vehicleOptics } from './vehicleOptics.ts';
+import { called, gunned, mountOf, withGear, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
 import { dropReturn, fieldClock, roadBearing, relayGuard, ringRadius, ringZ, routeMarker } from './guidance.ts';
@@ -155,6 +156,10 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const phase = rescueStep(run);
   if (phase) return rescueHud(phase);
   const mount = mountOf(run);
+  if (mount && gunned(mount) && g.cam.gunner === mount.id) {
+    const car = run.vehicles?.find(({ id }) => id === mount.id);
+    if (car) vehicleOptics(ctx, edge, withGear(car, run.conquest), mount, run.t, prefs.steady);
+  }
   if (run.pursuit) return mount && gunned(mount) && rideHud(run.pursuit, mount);
   const mode = touchMode ? 'touch' : padMode ? 'pad' : 'keys';
   if (mount) {

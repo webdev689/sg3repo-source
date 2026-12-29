@@ -109,7 +109,7 @@ export function supplyRack(texture: Picture, left: number, all: number): Model {
   if (before?.texture === texture) return before;
   const out: Triangles = [];
   hatch(out);
-  frame(out, Math.ceil(all / ACROSS));
+  frame(out, Math.max(1, Math.ceil(all / ACROSS)));
   for (let i = 0; i < left; i++) crate(out, i % ACROSS, Math.floor(i / ACROSS));
   const model = { texture, vertices: new Float32Array(out) };
   made.set(name, model);

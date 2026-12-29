@@ -1,8 +1,8 @@
 //! Squadmates in a called vehicle. They get in with the commander they follow, the roof gun first and then the seats
 //! behind, fire that gun in short pulls, and get out when that commander leaves it behind or when they are wanted on
-//! foot. None of them drives, and a commander who wants a seat one of them has is given it.
+//! foot. Only a direct escort order gives a recruit the wheel. A commander always has first claim.
 
-use super::{FRESH, Mate, Order, RISES, Squad, apart};
+use super::{FRESH, HEARS, Mate, Order, RISES, Squad, apart};
 use crate::extraction::{CIRCLE, Phase as Exit};
 use crate::foes::navigation::RADIUS;
 use crate::maths::{clamp, max, min};
@@ -12,6 +12,7 @@ use crate::parts::Action;
 use crate::run::Run;
 use crate::traversal::Motion;
 use crate::vehicle::Vehicle;
+use crate::vehicle::arms::Arms;
 use crate::vehicle::gunner::BOARDS;
 use crate::vehicle::seats::{CARRIES, Chair};
 
@@ -44,7 +45,7 @@ pub(super) struct Seat {
 impl Mate {
     /// Whether they could take a seat, for all they are told and have to do. A commander's own soldier waits on foot
     /// for whoever plays them.
-    fn free_to_ride(&self) -> bool {
+    pub(super) fn free_to_ride(&self) -> bool {
         let told = matches!(self.order, Order::Hold(_)) || self.errand.is_some();
         self.up() && self.own.is_none() && !told
     }
@@ -81,7 +82,7 @@ impl Run {
     }
 
     /// Whether the way out goes without whoever sits in a vehicle where it is.
-    fn left_behind(&self, car: &Vehicle) -> bool {
+    pub(super) fn left_behind(&self, car: &Vehicle) -> bool {
         let exit = self.operation.as_deref().map(Operation::exit);
         exit.is_some_and(|exit| exit.phase == Exit::Closing && apart([car.x, car.z], [exit.x, exit.z]) > CIRCLE * 0.8)
     }
@@ -97,26 +98,131 @@ impl Run {
             || matches!(self.operation.as_deref(),Some(Operation::Conquest(fight)) if fight.passenger_stop(car))
     }
 
-    /// The seat one on foot may have by the commander they follow, who is the player, and where they get in.
-    pub(super) fn lift_for(&self, at: usize) -> Option<(Seat, [f64; 2])> {
-        let car = self
-            .vehicle(self.gunner?.car)
-            .filter(|car| (car.roam.is_some() || self.personnel_carrier(car)) && car.intact())?;
-        let (squad, land) = (self.squad.as_deref()?, self.land.as_deref()?);
-        let goes = |mate: &&Mate| {
-            let idle = !squad.busy(mate.slot) && !squad.carries(mate.slot);
-            mate.free_to_ride() && mate.seat.is_none() && idle && squad.leads(self.seat, mate)
-        };
-        let mate = Some(&squad.mates[at]).filter(goes)?;
-        if self.left_behind(car) {
+    /// A named driver keeps the same commander even while another commander is taking their turn.
+    fn escort_goal(&self, mate: &Mate, car: &Vehicle) -> Option<[f64; 2]> {
+        let squad = self.squad.as_ref()?;
+        let owner = squad.owners[mate.slot as usize];
+        if mate.escort.as_ref()?.id() != car.id
+            || !mate.free_to_ride()
+            || squad.is_away(owner)
+            || squad.busy(mate.slot)
+            || squad.carries(mate.slot)
+            || self.left_behind(car)
+            || !car.intact()
+            || !car.running
+            || car.fielded
+            || car.hostile
+            || car.roam?.by != owner
+        {
             return None;
         }
-        let before = squad.mates[..at].iter().filter(goes).count();
-        let field = self.personnel_carrier(car);
-        let chair = CHAIRS
-            .into_iter()
-            .filter(|&chair| (!field || chair != Chair::Gun) && self.open_chair(car, chair))
-            .nth(before)?;
+        if self.seat == owner {
+            return (!self.fallen() && !self.dead).then_some([self.player.x, self.player.z]);
+        }
+        squad
+            .mates
+            .iter()
+            .find(|other| other.up() && other.own.as_ref().is_some_and(|own| own.seat == owner))
+            .map(Mate::at)
+    }
+
+    /// Do not strand a recruit by a wreck, a commandeered vehicle or an unreachable door.
+    pub(super) fn check_driver(&mut self, at: usize) {
+        let Some(mate) = self.squad.as_ref().map(|squad| &squad.mates[at]) else { return };
+        let Some(order) = &mate.escort else { return };
+        let valid = self.vehicle(order.id()).is_some_and(|car| {
+            self.escort_goal(mate, car).is_some()
+                && (mate.seat.is_some() || order.waiting(self.t) && self.open_chair(car, Chair::Wheel))
+        });
+        if !valid && let Some(squad) = &mut self.squad {
+            squad.mates[at].escort = None;
+        }
+    }
+
+    /// The vehicle pass calls the driver once. Leave the squad in the run for navigation, collision
+    /// and friendly-fire checks, even when the wheel belongs to another commander's recruit.
+    pub(crate) fn drive_escort(&mut self, car: &Vehicle, dt: f64) -> bool {
+        let seat = Seat { car: car.id, chair: Chair::Wheel };
+        let Some(squad) = &self.squad else { return false };
+        let Some(at) = squad.mates.iter().position(|mate| mate.seat == Some(seat)) else { return false };
+        let Some(goal) = self.escort_goal(&squad.mates[at], car) else { return false };
+        let Some(mut order) = self.squad.as_mut().and_then(|squad| squad.mates[at].escort.take()) else { return false };
+        order.drive(self, car, dt, goal);
+        if let Some(mate) = self.squad.as_mut().and_then(|squad| squad.mates.get_mut(at))
+            && mate.seat == Some(seat)
+        {
+            mate.escort = Some(order);
+        }
+        true
+    }
+
+    /// Pair one free recruit with an escort driver. Only an armed Panther has a second job to fill.
+    fn escort_roof(&self, at: usize) -> Option<&Vehicle> {
+        let squad = self.squad.as_ref()?;
+        let willing = |mate: &Mate| {
+            mate.free_to_ride()
+                && mate.seat.is_none()
+                && mate.escort.is_none()
+                && squad.obeys(self.seat, mate)
+                && !squad.busy(mate.slot)
+                && !squad.carries(mate.slot)
+        };
+        if !willing(&squad.mates[at]) {
+            return None;
+        }
+        let cars = squad
+            .mates
+            .iter()
+            .filter(|driver| squad.obeys(self.seat, driver))
+            .filter_map(|driver| self.vehicle(driver.escort.as_ref()?.id()));
+        cars.filter(|car| {
+            car.fitted() == Arms::Roof && car.intact() && car.rounds()[0] > 0 && self.open_chair(car, Chair::Gun)
+        })
+        .find(|car| {
+            let near = |mate: &Mate| car.gap(mate.body.x, mate.body.z);
+            squad
+                .mates
+                .iter()
+                .filter(|mate| willing(mate) && near(mate) < HEARS)
+                .min_by(|a, b| near(a).total_cmp(&near(b)))
+                .is_some_and(|mate| mate.slot == squad.mates[at].slot)
+        })
+    }
+
+    /// The seat one on foot may have by the commander they follow, or the wheel they were sent to.
+    pub(super) fn lift_for(&self, at: usize) -> Option<(Seat, [f64; 2])> {
+        let (squad, land) = (self.squad.as_deref()?, self.land.as_deref()?);
+        let mate = &squad.mates[at];
+        if mate.seat.is_some() {
+            return None;
+        }
+        let (car, chair) = if let Some(order) = &mate.escort {
+            (self.vehicle(order.id())?, Chair::Wheel)
+        } else if self.gunner.is_none() {
+            (self.escort_roof(at)?, Chair::Gun)
+        } else {
+            let car = self
+                .vehicle(self.gunner?.car)
+                .filter(|car| (car.roam.is_some() || self.personnel_carrier(car)) && car.intact())?;
+            let goes = |mate: &&Mate| {
+                let idle = !squad.busy(mate.slot) && !squad.carries(mate.slot);
+                mate.free_to_ride()
+                    && mate.seat.is_none()
+                    && mate.escort.is_none()
+                    && idle
+                    && squad.leads(self.seat, mate)
+            };
+            if !goes(&mate) || self.left_behind(car) {
+                return None;
+            }
+            let before = squad.mates[..at].iter().filter(goes).count();
+            let field = self.personnel_carrier(car);
+            let chair = CHAIRS
+                .into_iter()
+                .filter(|&chair| (!field || chair != Chair::Gun) && self.open_chair(car, chair))
+                .nth(before)?;
+            (car, chair)
+        };
         let ([half, _, long], [across, ahead]) = (car.frame.size(), car.local(mate.body.x, mate.body.z));
         let near = if across < 0. { -half - DOOR } else { half + DOOR };
         let sides = [near, -near].map(|aside| car.point([aside, 0., -clamp(ahead, -long * 0.6, long * 0.6)]));
@@ -130,7 +236,7 @@ impl Run {
         if !self.passenger_stop(&car) {
             return;
         }
-        if self.personnel_carrier(&car) {
+        if car.fielded || seat.chair.drives() {
             let Some(mate) = self.squad.as_ref().and_then(|squad| squad.mates.get(at)) else { return };
             if !self.open_chair(&car, seat.chair)
                 || !car.boarding_path(self, &mate.body)
@@ -156,6 +262,9 @@ impl Run {
     /// Gets one of them out and onto their feet beside the hull, where one told to hold a place holds that one.
     pub(super) fn get_out(&mut self, at: usize) {
         let Some(seat) = self.squad.as_mut().and_then(|squad| squad.mates[at].seat.take()) else { return };
+        if let Some(squad) = &mut self.squad {
+            squad.mates[at].escort = None;
+        }
         let Some(car) = self.vehicle(seat.car).copied() else { return };
         let [x, height, z] = self.step_out(&car, seat.chair);
         let Some(squad) = &mut self.squad else { return };
@@ -183,6 +292,7 @@ impl Run {
 
     fn take_chair(&mut self, at: usize, seat: Seat) {
         if let Some(squad) = &mut self.squad {
+            squad.mates[at].escort = None;
             squad.mates[at].seat = Some(seat);
         }
     }
@@ -210,19 +320,28 @@ impl Run {
         if !car.intact() {
             return; // The wreck pass owns the ejection and its injury.
         }
-        let led = self.gunner.map_or(car.gap(self.player.x, self.player.z) < STAYS, |gunner| gunner.car == seat.car);
+        let paired = seat.chair == Chair::Gun
+            && self.squad.as_ref().is_some_and(|squad| {
+                squad.mates.iter().any(|driver| {
+                    squad.obeys(self.seat, driver)
+                        && driver.escort.as_ref().is_some_and(|assignment| assignment.id() == seat.car)
+                })
+            });
+        let led = paired
+            || self.gunner.map_or(car.gap(self.player.x, self.player.z) < STAYS, |gunner| gunner.car == seat.car);
         let carrier = self.personnel_carrier(&car);
-        let dismount = carrier && self.gunner.is_none();
+        let driver = seat.chair.drives();
+        let dismount = if driver { mate.escort.is_none() } else { !led || carrier && self.gunner.is_none() };
         if self.passenger_stop(&car)
-            && (!free || !led || dismount || self.left_behind(&car))
-            && (!carrier || self.safe_exit(&car, seat.chair).is_some())
+            && (!free || dismount || self.left_behind(&car))
+            && (!car.fielded || self.safe_exit(&car, seat.chair).is_some())
         {
             return self.get_out(at);
         }
-        if !carrier && seat.chair != Chair::Gun && !car.racked() && self.open_chair(&car, Chair::Gun) {
+        if !driver && !carrier && seat.chair != Chair::Gun && !car.racked() && self.open_chair(&car, Chair::Gun) {
             self.take_chair(at, Seat { chair: Chair::Gun, ..seat });
         }
-        let guns = seat.chair.guns(&car);
+        let guns = !driver && seat.chair.guns(&car);
         let mark = self.with_squad(|squad, run| {
             let mate = &mut squad.mates[at];
             let ([x, y, z], me) = (car.point(car.frame.mount().ring), &mut mate.body);
@@ -277,11 +396,26 @@ impl Squad {
     /// Whom one of them at the roof gun shoots at, and where that one is hit.
     fn watch(&mut self, run: &Run, at: usize, car: &Vehicle, dt: f64) -> Option<[f64; 3]> {
         let mind = &mut self.mates[at].mind;
+        if car.roam.is_some_and(|roam| roam.tumbles()) {
+            mind.roof = None;
+            mind.target = None;
+            return None;
+        }
         mind.looks -= dt;
+        if let Some(Operation::Conquest(fight)) = run.operation.as_deref() {
+            if mind.looks <= 0. {
+                mind.looks = max(0., min(LOOKS, mind.looks + LOOKS));
+                let next = fight.roof_target(run, car);
+                if mind.roof.zip(next).is_none_or(|(a, b)| apart([a[0], a[2]], [b[0], b[2]]) > 6.) {
+                    (mind.aimed, mind.pull) = (0., 0);
+                }
+                mind.roof = next;
+            }
+            return mind.roof;
+        }
         if mind.looks <= 0. {
             mind.looks = max(0., min(LOOKS, mind.looks + LOOKS));
-            let rolls = car.roam.is_some_and(|roam| roam.tumbles());
-            let id = self.pick(run, at).filter(|_| !rolls).map(|index| run.host[index].id);
+            let id = self.pick(run, at).map(|index| run.host[index].id);
             let mind = &mut self.mates[at].mind;
             if id != mind.target {
                 (mind.target, mind.aimed, mind.pull) = (id, 0., 0);

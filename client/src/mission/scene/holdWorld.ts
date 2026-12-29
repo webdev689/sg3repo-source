@@ -1,13 +1,14 @@
 // The machine inside the walls, the bars in each gate and the transmat pad out.
-import type { HoldGate } from '../../rules/operation.ts';
+import type { HoldGate, HoldState } from '../../rules/operation.ts';
 import { shining } from '../operations/siteKit.ts';
 import type { Colour, Point } from '../render/g.ts';
 import { gold, ice, red } from './draw.ts';
 import { drawFinds } from './finds.ts';
-import { g, prefs, run } from './frame.ts';
+import { g, near, prefs, run } from './frame.ts';
 import { pressed, struck } from './holdHud.ts';
 import { grade } from './level.ts';
-import { machine, wayOut } from './missionParts.ts';
+import { core as half, machine, wayOut } from './missionParts.ts';
+import { seat } from './settled.ts';
 import { sin } from './shared.ts';
 
 /** Half a gate's way through, and how high the bars stand in it, as `hold.rs` bars it. */
@@ -19,12 +20,13 @@ const bars = 17,
 
 // The bridge starts above the bars. Tie the grille to it with a drive housing and leave sightlines through the bars.
 // Soldiers can fire through a shut gate. Its inner and outer warning lights follow the same call as the compass.
-function grille(gate: HoldGate, t: number, id: number, alarm: boolean) {
+function grille(gate: HoldGate, t: number, id: number, alarm: boolean, fort: HoldState['fort']) {
   const ground = grade(gate.x, gate.z),
     left = gate.hp / gate.full,
     since = gate.struck === null ? Infinity : t - gate.struck,
     wear = left > 0.66 ? 0 : left > 0.33 ? 1 : 2,
     ink = ['#8896a0', '#a88468', '#b5553f'][wear]!,
+    grid = !fort?.outage && (fort?.power === 'gates' || fort?.power === 'both'),
     shut = gate.bars === 'shut',
     broken = gate.bars === 'broken',
     flash = alarm || broken ? red : shut ? gold : ice,
@@ -42,6 +44,12 @@ function grille(gate: HoldGate, t: number, id: number, alarm: boolean) {
   const drive = () => {
     block(0, 8.06, 0, 12, 0.64, 0.6, '#26323c');
     block(0, 7.83, 0, 11.96, 0.16, 0.66, '#646f75');
+    if (grid) {
+      for (const side of [-1, 1]) {
+        block(0, 8.23, side * 0.319, 3.1, 0.075, 0.035, shining(0x8ededa));
+        block(0, 8, side * 0.314, 2.3, 0.062, 0.035, shining(0x8ededa));
+      }
+    }
     for (const s of [-1, 1]) {
       block(4.97 * s, 8.04, 0, 1.56, 0.64, 0.97, '#43515a');
       block(5.68 * s, 8.04, 0, 0.13, 0.65, 1.04, '#d48840');
@@ -92,6 +100,16 @@ function grille(gate: HoldGate, t: number, id: number, alarm: boolean) {
           '#de9d45',
         );
       }
+    // Two diagonal braces lock into the existing hinges. Keep the centre clear for firing.
+    if (gate.braced)
+      for (const side of [-1, 1]) {
+        const top = shut ? 2.66 : 0.78;
+        g.rod(at(side * 5.4, base + 0.3, 0), at(side * 3.65, base + top, 0), 0.15, '#80674e', 6);
+        for (const face of [-1, 1]) {
+          block(side * 4.52, base + (top + 0.3) / 2, face * 0.14, 0.42, 0.27, 0.06, '#d1a16c');
+          block(side * 4.52, base + (top + 0.3) / 2, face * 0.18, 0.12, 0.12, 0.03, '#292d30');
+        }
+      }
     if (!shut) return;
     for (const h of [0.5, 2.6, 5.2]) g.rod(at(-wide, h, shake), at(wide, h, shake), 0.1, ink, 4);
     for (const s of [-1, 1]) {
@@ -103,7 +121,28 @@ function grille(gate: HoldGate, t: number, id: number, alarm: boolean) {
       g.rod(at(s * 2.9, tall, shake), at(s * wide, 5.2, shake), 0.078, ink, 4);
     }
   };
-  const key = [gate.x, ground, gate.z, yaw, gate.bars].join();
+  const key = [gate.x, ground, gate.z, yaw, gate.bars, gate.braced, grid].join();
+  if (fort && near(gate.x, gate.z) < 48) {
+    // Maintenance switches sit on both existing jambs. The four segments show live integrity.
+    const lit = fort.outage ? '#502d27' : fort.power === 'standby' ? shining(0xf3b856) : shining(0x8ededa);
+    const parts = Math.ceil(left * 4);
+    g.cache(
+      'hold-switch' + id,
+      () => {
+        for (const side of [-1, 1])
+          for (const face of [-1, 1]) {
+            block(side * 5.83, 1.47, face * 0.97, 0.55, 0.88, 0.14, '#303d43');
+            block(side * 5.83, 1.47, face * 1.05, 0.43, 0.72, 0.06, '#0f181e');
+            for (let n = 0; n < 4; n++) {
+              block(side * 5.83, 1.36 + n * 0.112, face * 1.095, 0.29, 0.066, 0.033, n < parts ? lit : '#5e3b30');
+            }
+            block(side * 5.83, 1.19, face * 1.118, 0.21, 0.09, 0.07, broken ? red : gold);
+          }
+      },
+      key + '/' + parts + '/' + fort.power + '/' + !!fort.outage,
+      'visible',
+    );
+  }
   g.cache('hold-drive' + id, drive, key + '/' + flash, 'visible');
   if (shake) draw();
   else g.cache('hold-gate' + id, draw, key + '/' + wear, 'visible');
@@ -120,14 +159,28 @@ export function drawHold() {
   if (!hold) return;
   const { core, phase, exit } = hold,
     left = core.hp / core.full;
-  machine(core, core.hp > 0 ? (left < 0.3 ? red : left < 0.65 ? gold : ice) : undefined, {
+  machine(core, hold.fort?.outage ? red : core.hp > 0 ? (left < 0.3 ? red : left < 0.65 ? gold : ice) : undefined, {
     mode: core.hp > 0 ? 'defense' : 'lost',
     // The hold says when each was struck by its own clock.
     beats: phase === 'held' ? (struck(core, hold.t) ? 14 : 4) : 0,
     full: left,
     t: hold.t,
   });
-  hold.gates.forEach((gate, id) => grille(gate, hold.t, id, !hold.outcome && pressed(hold, gate)));
+  if (core.hp > 0 && !hold.fort?.outage && (hold.fort?.power === 'machine' || hold.fort?.power === 'both')) {
+    const y = seat(core.x, core.z, half).high + 3.35;
+    const emitters = () => {
+      for (const side of [-1, 1]) {
+        for (const axis of [false, true]) {
+          const x = core.x + (axis ? 0 : side * 1.15),
+            z = core.z + (axis ? side * 1.15 : 0);
+          g.box(x, y, z, axis ? 1.45 : 0.22, 0.18, axis ? 0.22 : 1.45, '#28343a');
+          g.box(x, y + 0.1, z, axis ? 1.28 : 0.12, 0.06, axis ? 0.12 : 1.28, shining(0x8ededa));
+        }
+      }
+    };
+    g.cache('hold-shield', emitters, [core.x, y, core.z].join(), 'visible');
+  }
+  hold.gates.forEach((gate, id) => grille(gate, hold.t, id, !hold.outcome && pressed(hold, gate), hold.fort));
   drawFinds(hold.finds);
   // The exit is on the outer road. Its projected circle crosses the raised pavement beside it.
   wayOut(exit, t, 0.17);

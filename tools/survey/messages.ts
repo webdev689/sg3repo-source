@@ -18,6 +18,7 @@ export interface Assets {
   actors?: string;
   meerkat?: string;
   grip?: string;
+  wheel?: readonly [skin: string, table: string];
   pictures?: Record<string, string>;
   panther: string;
   armour: string;

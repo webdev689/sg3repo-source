@@ -63,7 +63,7 @@ export function shell(g: G, round: ShellState, t: number) {
   }
 }
 
-type Which = Pick<VehicleState, 'frame' | 'side'>;
+type Which = Pick<VehicleState, 'frame' | 'side' | 'arms' | 'supplies'>;
 
 /** A vehicle in its drop frame, before the rules have it on the ground. */
 export const falling = (which: Which, [x, y, z]: Point, yaw: number, high: number): VehicleState => ({

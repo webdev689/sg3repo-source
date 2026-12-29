@@ -25,7 +25,7 @@ const { ROUND } = await import('./scene/calledVehicles.ts');
 const { opening, tall } = await import('./scene/holdWorld.ts');
 const { called, near } = await import('./scene/lineHud.ts');
 const { core } = await import('./scene/missionParts.ts');
-const { LOADS } = await import('./scene/rideHud.ts');
+const { loadSeconds } = await import('./mount.ts');
 const { LIES } = await import('./scene/strikeScene.ts');
 
 /** The seconds the script gives a step before it enters `next`. */
@@ -84,7 +84,11 @@ test("a vehicle's wheels turn, its rounds drop and its cannon loads as the room'
     ['Machine', 'Autocannon', 'Cannon', 'Launcher'].map((arms) => field(gun(arms), 'drop')),
   );
   const turret = body('vehicle.rs', 'mount').split('Self::Meerkat => Mount {')[1]!;
-  assert.deepEqual([LOADS, LOADS], [field(gun('Cannon'), 'gap'), field(turret, 'gap')]);
+  assert.equal(loadSeconds('siege'), field(gun('Siege'), 'gap'));
+  assert.equal(ROUND.repeater[2], field(gun('Autocannon'), 'drop'));
+  assert.equal(ROUND.siege[2], field(gun('Cannon'), 'drop'));
+  assert.equal(ROUND.salvo[2], field(gun('Launcher'), 'drop'));
+  assert.deepEqual([loadSeconds('cannon'), loadSeconds('cannon')], [field(gun('Cannon'), 'gap'), field(turret, 'gap')]);
 });
 
 test("a post, a gate, a machine and a burnt body are the room's", () => {

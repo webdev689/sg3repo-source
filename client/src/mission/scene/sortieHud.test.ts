@@ -124,3 +124,51 @@ test('a cell somebody else carries is waited for at its cradle, and a machine ru
   assert.equal(tended({ p: { x: 60, z: 3 }, squad: { fall: { state: 'down' }, mates: [] } }, machine), false);
   assert.equal(tended({ p: { x: 60, z: 3 } }, machine), true);
 });
+
+test('track the active task, release the final stage and follow a moving mark', () => {
+  const station = { task: 'station', x: -25, z: 0, state: 'open' } as const;
+  const plan = state({
+    order: 7,
+    jobs: [station, { ...station, x: 38 }, { ...station, x: 4, locked: true }],
+    offered: 0,
+    use: { does: 'station', held: 1, seconds: 2 },
+  });
+  const first = at(0, 0, plan);
+  assert.deepEqual(ids(first, 2), [
+    [1, true],
+    [2, false],
+  ]);
+  assert.equal(sortieOrders(first, 'E')[0], 'Blood trail 0 / 3');
+  assert.deepEqual(sortieHint(first, 'E'), ['E   Hold · Tune probe A', { progress: 0.5 }]);
+  const done = { ...station, state: 'done' } as const;
+  const mark = { x: 71, z: 12 };
+  const live = at(0, 0, state({ order: 7, jobs: [done, done, { ...station, state: 'running', mark }] }));
+  assert.strictEqual(tasksLeft(live)[0]!.at, mark);
+  assert.equal(sortieOrders(live, 'E')[1][0]!.hint, 'Kill the marked creature');
+});
+
+test('a lost crew changes the hold prompt and the wrist. The buried nest leads through its ramp', () => {
+  const lost = at(
+    0,
+    0,
+    state({
+      order: 6,
+      jobs: [{ task: 'station', x: 0, z: 1, state: 'open', fallback: true }],
+      use: { does: 'station', held: 0, seconds: 2 },
+      offered: 0,
+    }),
+  );
+  assert.equal(sortieOrders(lost, 'F')[1][0]!.title, 'Roll');
+  assert.equal(sortieHint(lost, 'F')![0], 'F   Hold · Recover the names');
+  const ramp = { x: -100, z: 30 };
+  const root = state({
+    order: 5,
+    jobs: [
+      { ...nest, state: 'done' },
+      { ...nest, mark: ramp },
+      { ...machine, locked: true },
+    ],
+  });
+  assert.strictEqual(tasksLeft(at(0, 0, root))[0]!.at, ramp);
+  assert.strictEqual(tasksLeft(at(-99, 30, root))[0]!.at, camp.nests[1]);
+});

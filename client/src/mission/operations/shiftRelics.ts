@@ -136,7 +136,7 @@ function watch({ block, bar }: Kit) {
   bar([-0.058, 1.579, 0.338], [-0.12, 1.791, 0.338], 0.005, steel);
 }
 
-export function remnant(kit: Kit, plan: ExpeditionPlan) {
+export function remnant(kit: Kit, plan: Pick<ExpeditionPlan, 'variant' | 'site'>) {
   const { site, variant } = plan;
   const { block } = kit;
   block(0, 1.58, 0.062, 0.696, 1.8, 0.122, dark);

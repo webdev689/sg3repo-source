@@ -39,6 +39,17 @@ function said(...states: object[]): string[] {
 }
 const jobs = (...changed: object[]) => ({ jobs: base.jobs.map((job, nth) => ({ ...job, ...changed[nth] })) });
 
+test('a station reports completion with the regular job cues and no machine or breach sounds', () => {
+  const station = (state: 'open' | 'running' | 'done') => ({ task: 'station', state, x: 10, z: 0 });
+  const start = station('open');
+  const running = { ...station('running'), mark: { x: 5, z: 10 } };
+  const done = station('done');
+  assert.deepEqual(
+    said({ jobs: [start, start] }, { jobs: [running, start] }, { jobs: [done, start] }, { jobs: [done, done] }),
+    ['job.done', 'job.all'],
+  );
+});
+
 test('a machine is heard as it starts, at each part of its run, and as it is done', () => {
   const runs = (left: number) => jobs({ state: 'running', left });
   assert.deepEqual(said({}, runs(60), runs(45), runs(39), runs(20.1), runs(19), jobs({ state: 'done', left: 0 })), [

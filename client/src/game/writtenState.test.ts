@@ -166,6 +166,9 @@ test('every state of the runs played, in the opening and on each kind of mission
     ['primary', 'utility', 'utility'],
   );
   for (const [place, ticks, goers, brought] of [
+    // The sweep's camp fight exercises the Flicker shift, flame damage and the three-kill gravity well.
+    // Pin the assignment as well as the terrain. Seed 52 now rotates to Missing garrison.
+    ['open&seed=52&level=5&order=classic', 6000, chained, ['strafe', 'lobber', 'beam', 'flamethrower']],
     ['open&seed=52&level=5', 6000, chained, ['strafe', 'lobber', 'beam', 'flamethrower']],
     ['hold&seed=7031&level=4', 1800, menders, ['panther', 'barrage', 'railcannon', 'meerkatLauncher']],
     ['conquest&at=calyx/battle-reef&level=2', 2400, menders, ['walking', 'meerkatAuto', 'pantherSupply', 'gatling']],

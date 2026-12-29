@@ -24,6 +24,8 @@ ELSEWHERE = {
                              "d764e6758cbe11cc607405c1ed34a0560c36892c/mastiff/",
     "Stargrim-Ordnance-Films-R3.zip": "https://raw.githubusercontent.com/webdev689/sg3repo-source/"
                                       "d970e238e2c1501c99649ad5b1778f12232702f4/ordnance/",
+    "Stargrim-Mastiff-Films-R1.zip": "https://raw.githubusercontent.com/webdev689/sg3repo-source/"
+                                    "cd255c0cfd01d4521380474aecc0ea425ff7438c/ordnance/",
 }
 # Some packs are split for transport, each pinned to the commit that was read, never the head of its branch: where its
 # parts are and how many. The complete ZIP is verified before it enters the cache.

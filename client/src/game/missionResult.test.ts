@@ -194,3 +194,20 @@ test('the contract debrief keeps the unfinished order when the recorder is alrea
   assert.equal(told.primary, false);
   assert.deepEqual('expedition' in told && told.expedition.contract, contract);
 });
+
+test('the report records the marked kill and the actual recovery task after losing a crew', () => {
+  for (const [order, title, index] of [
+    [2, 'Salvage dispatch', 0],
+    [6, 'Recover the names', 0],
+    [7, 'Kill the marked creature', 2],
+  ] as const) {
+    const sortie = over('down').sortie!;
+    const jobs = sortie.jobs.map((job, i) =>
+      i === index ? { task: 'station', state: 'done', fallback: order !== 7 } : job,
+    );
+    const report = resultOf(over('down', { sortie: { ...sortie, order, jobs } }))!;
+    assert.equal('jobs' in report && report.order, order);
+    assert.deepEqual('jobs' in report && report.jobs[index], { task: 'order', title, done: true });
+    assert.equal(report.primary, false);
+  }
+});

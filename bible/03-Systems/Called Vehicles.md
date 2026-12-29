@@ -4,6 +4,8 @@ status: live
 code:
   - crates/mission/src/ordnance/motors.rs
   - crates/mission/src/squad/riders.rs
+  - crates/mission/src/squad/orders.rs
+  - crates/mission/src/conquest/armour/relief_escort.rs
   - crates/mission/src/vehicle/arms.rs
   - crates/mission/src/vehicle/arms/flight.rs
   - crates/mission/src/vehicle/boom.rs
@@ -21,9 +23,14 @@ code:
   - client/src/game/motorTrack.ts
   - client/src/mission/mount.ts
   - client/src/mission/vehicles/cabin.ts
+  - client/src/mission/vehicles/pantherSeat.ts
+  - client/src/mission/scene/gunSight.ts
+  - client/src/mission/scene/vehicleOptics.ts
+  - client/src/mission/scene/vehicleOpticsCase.ts
   - client/src/mission/scene/rideCamera.ts
   - client/src/mission/vehicles/mastiffRig.ts
   - client/src/mission/vehicles/mastiffJets.ts
+  - client/src/mission/vehicles/mastiffArsenal.ts
   - client/src/mission/vehicles/mastiffGun.ts
   - client/src/mission/vehicles/mastiffHull.ts
   - client/src/mission/vehicles/mastiffMetal.ts
@@ -55,6 +62,9 @@ on the hulls, models and drivelines of [[Vehicles]].
 | Meerkat Cannon | One | A shell every 2.1 s, with a burst of its own | 31 |
 | Meerkat Launcher | One | Lobbed grenades with a lighter anti-armor charge, one every 0.62 s | 48 |
 | Mastiff | One pilot | Right forearm machine gun, 12 rounds a second at 235 m/s | 240 |
+| Mastiff Autocannon | One pilot | Direct fire at 195 m/s, five rounds a second | 120 |
+| Mastiff Siege Gun | One pilot | Explosive shell at 125 m/s, 2.4 s cycle | 20 |
+| Mastiff Grenadier | One pilot | Grenades at 34 m/s, one every 0.45 s | 36 |
 
 Nothing in the field gives one more rounds ([[Vehicles Have Limited Ammo in the Field]]).
 
@@ -71,11 +81,22 @@ the roof gun, autocannon, launcher and walker. The cannon cycles without heat.
 
 ## Mastiff
 
+Choose the gun when equipping ordnance. Each variant has its own purchase, ranks and call timer. The gun
+stays on the frame through delivery, pilot changes and repairs. The original machine gun keeps slot 19 and
+its saved ranks. Slots 20, 21 and 22 call the Autocannon, Siege Gun and Grenadier.
+
+- The machine gun covers a lane. Use short bursts to keep the belt moving.
+- The Autocannon trades volume for direct hits against armor. Its bolt, belt and heat indicator move together.
+- The Siege Gun takes a heavy shell. Plant both feet and brace to reduce spread by 90% and recoil by 80%.
+  The breech slides open between shots. The counter uses the remaining load time.
+- The Grenadier fires over cover. Each shot indexes the drum. Watch the ring for a short impact
+  and give the gun time to cool between volleys.
+
 The pilot moves relative to the sights. The hips turn to follow the gun, so the pilot can strafe past a doorway while
 covering it. Walking speed on level ground is 6.5 m/s. A sprint reaches 10 m/s. The sight ring predicts the point of
 impact. A wall between the shoulder and muzzle stops the round even if the barrel pokes through.
 
-Hold Sprint while moving. The walker leans into the run and lifts both feet between strides. The chase camera
+Hold Sprint while moving. The walker leans into the run and lifts both feet between strides. The cockpit
 rolls a little with each footfall ([[Swings and Rides Shake the View Much Less]]). Aiming dampens the movement, and
 the steady camera setting removes the extra motion.
 
@@ -87,20 +108,20 @@ A walker destroyed in the air comes straight down where it was lost.
 Wait for ground contact to dismount. The pilot gets out beside the walker, on top of whatever it stands on.
 
 Hold Brace until the brackets close around the crosshair. The feet must be down and the walker nearly still. Bracing
-reduces spread by 68% and recoil by 60% compared with standing free at the same heat. Fire in bursts. Holding fire
-from cold locks the gun after 47 shots. Watch the cooling fins and heat gauge until the lock clears.
+reduces spread by 68% and recoil by 60% on the three heat-limited guns. Holding fire
+from cold locks the machine gun after 47 shots. Watch the cooling fins and heat gauge until the lock clears.
 
 The right elbow carries the breech. The left fingers close around a fixed post behind the barrel jacket. The wrist
 follows the recoiling receiver, while the barrel and bolt travel separately. The feet follow the terrain and take
 the landing load. The drop, hangar and field all draw the same rig.
 
-At rank 1 the Mastiff has 460 hull and a single belt of 240 rounds. Rank 2 raises the hull to 575. Rank 3
-increases the belt to 360 rounds. Rank 4 cuts the wait between calls from six minutes to four and a half.
+At rank 1 each Mastiff has 460 hull. Rank 2 raises the hull to 575. Rank 3 raises the four stocks to
+360, 180, 30 and 54 respectively. Rank 4 cuts the wait between calls from six minutes to four and a half.
 
-The pilot sees the belt beneath the heat gauge. The low-ammo warning appears at 20% remaining, or 48 rounds
+The machine gun pilot sees the belt beneath the heat gauge. The low-ammo warning appears at 20% remaining, or 48 rounds
 on the base belt and 72 on the larger one. An empty gun shows a red sight and **NO AMMO**. The walker can
 still move, brace and boost. Changing pilots, repairing the hull and taking supplies leave the count unchanged.
-Each fresh drop comes with a full belt.
+Each fresh drop comes with a full ammunition supply.
 
 The drive changes pitch with speed and gun heat. The legs are silent in flight. The pilot hears a short
 double clack as the count enters the last fifth of the belt, then the latch dropping open when the last round
@@ -147,9 +168,16 @@ and its gun stays quiet. Close with M or Escape, View or B, or the corner cross.
 Beside a damaged Panther with a Repair Tool, the prompt has the pad's D-pad left take the tool out, and that is what it
 does. Once the tool is out, the same button takes the left seat.
 
-The view is always from outside ([[Vehicles Are Only Seen From Outside]]). Each gun's sight has two marks: the
-crosshair is where its gunner looks, and the ring is where a round fired now would land, however the hull stands. A
-Meerkat's ring turns green when they meet, and the Panther's goes.
+The driver sees the Panther's dashboard, turning wheel and their own hands. Passengers can look out from
+each occupied seat. The Panther gunner sees through the roof sight. The Meerkat has a periscope and the
+Mastiff has a framed canopy. Both leave the controls below the picture ([[First Person in Every Vehicle]]).
+
+Each gun has two aiming marks. The crosshair is where its gunner looks, and the ring is where a round fired now
+would land, however the hull stands. The tank and walker show the horizontal range to the actual impact.
+A short round turns the ring amber even if the marks coincide. The sight shows an arrow when the impact is
+far from the center. The scale at the sides marks pitch every five degrees through both magnifications.
+A straight bar on the tank and an arc on the walker show cooling reserve or breech progress. The Panther's
+ring disappears when the gun aligns.
 
 ## How it works
 
@@ -203,8 +231,12 @@ Meerkat's ring turns green when they meet, and the Panther's goes.
   A Bulwark's warning then goes by the hull: **MOVE** until it is out of the lanes, or will be in the air on its jets
   as the blow lands, and then **CLEAR**.
 - **The squad shares it.** Anyone can take a free seat, and everyone sees and hears it drive, fire and burn.
-- **The AI squad rides too** (`riders.rs`): they get in with the commander they follow and fire the roof gun, and never
-  drive ([[The Squad Rides in a Called Vehicle, and It Climbs What a Soldier Can]]).
+- **Squad riders** board with the commander and can take the Panther's roof gun. They leave the wheel
+  free unless ordered to drive ([[The Squad Rides in a Called Vehicle, and It Climbs What a Soldier Can]]).
+- **Assign a driver** while on foot. Aim down sights at your own empty, parked call from within 8 m
+  and issue Regroup. A free recruit boards and escorts you. In an armed Panther a second available
+  recruit can take the roof gun. In a Meerkat or Mastiff the driver also operates the gun. The supply
+  carrier stays unarmed. Follow, Hold or taking back the wheel ends the assignment.
 - **Its sounds** (`motorTrack.ts`, `vehicleLoops.ts`): engine, belts, turret motor and rattle follow the load, the
   ground and the damage. The rest are on the sheet ([[Changing a Sound]]).
 

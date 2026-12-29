@@ -1,5 +1,6 @@
 // What the planning of a mission says: which it is, its jobs and how hard it is, and how near the enemy the squad
 // lands. The map beside it is `briefingMap.ts`'s, and the pads are `briefingSquad.ts`'s.
+import { inherited } from '../platform/afterWords.ts';
 import { RELAY_POST } from '../../../shared/rooms/rally.ts';
 import { conditions } from '../../../shared/war/battlefield.ts';
 import { CONTROL, MARKS, RUN_LIMIT } from '../../../shared/war/fleet.ts';
@@ -15,6 +16,7 @@ import type {
   MissionKind,
 } from '../platform/briefing.ts';
 import { nextFlight, relayRecord } from '../platform/relayWords.ts';
+import { operations } from '../platform/operationOrders.ts';
 import { battles } from '../platform/battle.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { frontPercent } from '../platform/outcome.ts';
@@ -113,7 +115,8 @@ export function jobWords(job: BriefJob): [asks: string, where: string] {
 /** How many of each place the enemy holds, and the wait for the transmat: what a harder mission has more of. */
 function facts({ camps, gates, posts, arrival, kind, interior }: BriefMap, war?: BriefWar): string {
   // The Transmitter applies the Desert bonus to every kind (worlds.rs).
-  const wait = war?.perks.includes('desert') ? arrival * 0.8 : arrival;
+  // Work in tenths so the engineers' shorter wait stays readable with the 80% multiplier.
+  const wait = war?.perks.includes('desert') ? (arrival * 8) / 10 : arrival;
   const guards = camps.filter(({ size }) => size === 'post').length,
     nested = camps.filter(({ size }) => size !== 'post' && size !== 'job').length;
   const has = (whose: 'ours' | 'theirs' | null) => posts.filter(({ holder }) => holder === whose).length;
@@ -175,7 +178,7 @@ const marks: Readonly<Record<MissionKind, readonly (readonly [mark: string, what
 const notes: Readonly<Record<MissionKind, string>> = {
   expedition: 'Stay in the entry pad ring until the transmat leaves.',
   open: 'Enemies guard every job. The map marks camps and guard posts, but not patrols.',
-  hold: 'Enemies attack the outer gates from every side.',
+  hold: 'Route backup power to the machine or gates. Work at a gate end to repair it.',
   conquest: 'Each side has limited reinforcements. Losing soldiers or holding fewer posts uses them up.',
 };
 
@@ -297,17 +300,20 @@ export function ordersPanel(
   const choice = (made: boolean) => `aria-pressed="${made}"${leads ? '' : ' disabled'}`;
   const sequence = kind === 'expedition' ? map?.interior?.sequence : undefined;
   const contract = kind === 'expedition' ? map?.interior?.contract : undefined;
-  const words = contract
-    ? text(contract.summary)
-    : kind === 'expedition' && !map
-      ? 'Surveying the route from the entry pad.'
-      : sequence === 1
-        ? 'Power the freight door at the circuit box. Copy the crew roll, then start the relay on the way back.'
-        : sequence === 2
-          ? 'Close the breaker and start the relay in either order. Copy the crew roll and return to the entry pad.'
-          : sequence === 3
-            ? 'Start the relay and copy the crew roll. Send the names from freight or the relay before calling the transmat.'
-            : kinds[kind][2];
+  const assignment = kind === 'open' && map?.operation ? operations[map.operation] : undefined;
+  const words = assignment
+    ? text(assignment.brief)
+    : contract
+      ? text(contract.summary)
+      : kind === 'expedition' && !map
+        ? 'Surveying the route from the entry pad.'
+        : sequence === 1
+          ? 'Power the freight door at the circuit box. Copy the crew roll, then start the relay on the way back.'
+          : sequence === 2
+            ? 'Close the breaker and start the relay in either order. Copy the crew roll and return to the entry pad.'
+            : sequence === 3
+              ? 'Start the relay and copy the crew roll. Send the names from freight or the relay before calling the transmat.'
+              : kinds[kind][2];
   const freight = contract
     ? text(contract.note)
     : sequence === 1
@@ -363,7 +369,9 @@ export function ordersPanel(
           : map
             ? 'The Last Shift'
             : 'Site orders'
-        : 'Jobs';
+        : assignment
+          ? text(assignment.title)
+          : 'Jobs';
   const jobs = map?.jobs.map((job, i) => {
     const [asks, where] = jobWords(job),
       open = map.kind === 'open' && leads;
@@ -372,6 +380,7 @@ export function ordersPanel(
   });
   return `${war?.front ? frontPanel(war.front) : ''}<div class="brKinds" role="group" aria-label="Mission">${missions.join('')}</div>
  ${kind === 'conquest' && map?.kind === 'conquest' ? fieldPanel(map) : `<p>${words}</p>`}
+ ${map && inherited(map) ? `<p class="brNote"><strong>Regional conditions</strong> · ${text(inherited(map))}</p>` : ''}
  ${map?.field ? `<p class="brNote"><strong>${text(map.field.ours)} garrison</strong> · ${dispatch[map.field.region]}</p>` : ''}
  ${heading('Difficulty')}<div class="brLevels" role="group" aria-label="Difficulty">${levels.join('')}</div>
  ${next ? `<p class="brNote">${next} opens at commander level ${difficultyLevels[hardest + 1]!}. You are level ${own!}.</p>` : ''}

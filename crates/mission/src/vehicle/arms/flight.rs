@@ -1,31 +1,56 @@
 //! Vehicle projectile flight, obstruction, collision and impact prediction for commander and army guns.
 
-use super::{Arms, BULLET, FEELS, FLIES, Round, SLUG, Struck, Trigger};
+use super::{Arms, BULLET, FEELS, FLIES, REPEATER, Round, SLUG, Struck, Trigger};
 use crate::casualty::Blast as Source;
 use crate::conquest::{Conquest, Side};
 use crate::destruction::collapse::ROUND;
 use crate::maths::hypot;
 use crate::operation::Operation;
 use crate::ordnance::blast::{girth, height};
-use crate::ordnance::lobber::{Burst, GRENADE, SHELL};
+use crate::ordnance::lobber::{Burst, GRENADE, SHELL, SIEGE, Shot};
 use crate::ordnance::sight::{along, meets, unit_of};
 use crate::run::Run;
 use crate::squad::Cause;
-use crate::vehicle::{Frame, Vehicle};
+use crate::vehicle::Vehicle;
+
+/// A direct round has separate damage against infantry and armour. An explosive carries its blast profile,
+/// so a guard, a barricade and an open field all see the same warhead.
+enum Impact {
+    Direct([f64; 2]),
+    Explosive(&'static Shot),
+}
+
+impl Arms {
+    fn impact(self) -> Option<Impact> {
+        Some(match self {
+            Self::Roof | Self::Rack => return None,
+            Self::Machine => Impact::Direct(BULLET),
+            Self::Autocannon => Impact::Direct(SLUG),
+            Self::Repeater => Impact::Direct(REPEATER),
+            Self::Cannon => Impact::Explosive(&SHELL),
+            Self::Siege => Impact::Explosive(&SIEGE),
+            Self::Launcher | Self::Salvo => Impact::Explosive(&GRENADE),
+        })
+    }
+
+    pub(crate) fn splash(self) -> f64 {
+        match self.impact() {
+            Some(Impact::Explosive(shot)) => shot.reach,
+            _ => 0.,
+        }
+    }
+}
 
 impl Run {
-    /// The arm can reach over low cover, but it may never fire through a wall between the shoulder and the muzzle.
+    /// A barrel can reach over low cover, but it cannot fire through a wall between joint and muzzle.
     pub(super) fn obstructed(
         &self,
         car: &Vehicle,
         hostile: bool,
         field: Option<&Conquest>,
     ) -> Option<([f64; 3], Struck)> {
-        if car.frame != Frame::Mastiff {
-            return None;
-        }
         let (joint, way) = car.gun();
-        let (far, struck) = self.round_meets(car.id, joint, way, car.frame.mount().barrel, hostile, field)?;
+        let (far, struck) = self.round_meets(car.id, joint, way, car.barrel(), hostile, field)?;
         Some((along(joint, way, far), struck))
     }
 
@@ -136,20 +161,19 @@ impl Run {
         at: [f64; 3],
         line: [f64; 3],
         struck: Struck,
-        field: Option<&mut Conquest>,
+        mut field: Option<&mut Conquest>,
     ) {
-        if round.arms == Arms::Machine
-            && let Some(car) = self.car(round.car)
-        {
+        if let Some(car) = self.car(round.car) {
             car.turret.mark = at;
         }
         let struck = if let Struck::Section(man) = struck { Struck::Body(self.commit_reservist(man)) } else { struck };
         let back = line.map(|part| -part);
         let met = if let Struck::Land(met) = struck { Some(met) } else { None };
         let face = met.map_or(back, |met| self.facing_of(&met));
+        let Some(impact) = round.arms.impact() else { return };
         if let Struck::Barrier(index) = struck {
-            let force = if matches!(round.arms, Arms::Cannon | Arms::Launcher) { 4 } else { 2 };
-            match field {
+            let force = if matches!(impact, Impact::Explosive(_)) { 4 } else { 2 };
+            match field.as_deref_mut() {
                 Some(fight) => fight.strike_barrier(self, index, force),
                 None => self.hit_barrier(index, force),
             }
@@ -158,65 +182,52 @@ impl Run {
             && let Struck::Body(index) = struck
             && self.host[index].kind == crate::tables::Kind::Bulwark
         {
-            let harm = match round.arms {
-                Arms::Machine => BULLET[0],
-                Arms::Autocannon => SLUG[0],
-                Arms::Cannon => 14.,
-                Arms::Launcher => 7.,
-                _ => 0.,
-            };
-            self.guard_round(index, at, line, harm);
-            if matches!(round.arms, Arms::Machine | Arms::Autocannon) {
-                return;
+            match impact {
+                Impact::Direct([harm, _]) => return self.guard_round(index, at, line, harm),
+                Impact::Explosive(shot) => self.guard_round(index, at, line, shot.harm),
             }
         }
-        match round.arms {
-            Arms::Roof | Arms::Rack => {}
-            Arms::Cannon if round.by == Trigger::Relief => self.relief_burst(Burst { at, way: face, met, line }),
-            Arms::Cannon => self.lob_bursts(Burst { at, way: face, met, line }, &SHELL),
-            Arms::Launcher => self.lob_bursts(Burst { at, way: face, met, line }, &GRENADE),
-            Arms::Machine | Arms::Autocannon => {
-                let [body, hull] = if round.arms == Arms::Machine { BULLET } else { SLUG };
-                match struck {
-                    Struck::Body(index) => {
-                        let crew = matches!(round.by, Trigger::Crew(_));
-                        if round.by == Trigger::Relief || crew && self.host[index].march.is_none() {
-                            self.faction_hit(index, body);
-                        } else if crew {
-                            self.struck_by_army(self.host[index].id, body, &["cross", "back"], at);
-                        } else {
-                            self.round_in(index, body, line, Source::Local);
-                        }
-                        self.happened("roundFlesh", at, line, "flesh", 0.);
+        match impact {
+            Impact::Explosive(shot) => self.burst_lands(Burst { at, way: face, met, line }, shot, round.by, field),
+            Impact::Direct([body, hull]) => match struck {
+                Struck::Body(index) => {
+                    let crew = matches!(round.by, Trigger::Crew(_));
+                    if round.by == Trigger::Relief || crew && self.host[index].kind != crate::tables::Kind::Soldier {
+                        self.faction_hit(index, body);
+                    } else if crew {
+                        self.struck_by_army(self.host[index].id, body, &["cross", "back"], at);
+                    } else {
+                        self.round_in(index, body, line, Source::Local);
                     }
-                    Struck::Squad(slot) => {
-                        self.stand_in(slot);
-                        self.harm(Cause::Gunfire, at[0] - line[0], at[2] - line[2], 5.);
-                        self.stand_back();
-                    }
-                    Struck::Hull(id) => {
-                        if let Trigger::Crew(side) = round.by {
-                            if self.vehicle(id).is_some_and(|car| car.alive() && car.hostile == (side == Side::Ours)) {
-                                self.batter_hull(id, hull, [at[0], at[2]], true);
-                            }
-                        } else {
-                            self.hit_hull(id, hull, at, true);
-                        }
-                        self.happened("roundHit", at, back, "steel", 0.);
-                    }
-                    Struck::Barrier(_) | Struck::Section(_) => self.happened("roundHit", at, back, "steel", 0.),
-                    Struck::Land(met) => {
-                        let on = self.stuff_of(&met);
-                        if met.solid.is_some() {
-                            self.shoot_land(along(at, line, -0.5), line, 1.5, 2);
-                            if round.arms == Arms::Autocannon {
-                                self.pummel(at, ROUND);
-                            }
-                        }
-                        self.happened("roundHit", at, face, on, 0.);
-                    }
+                    self.happened("roundFlesh", at, line, "flesh", 0.);
                 }
-            }
+                Struck::Squad(slot) => {
+                    self.stand_in(slot);
+                    self.harm(Cause::Gunfire, at[0] - line[0], at[2] - line[2], libm::ceil(3. * body));
+                    self.stand_back();
+                }
+                Struck::Hull(id) => {
+                    if let Trigger::Crew(side) = round.by {
+                        if self.vehicle(id).is_some_and(|car| car.alive() && car.hostile == (side == Side::Ours)) {
+                            self.batter_hull(id, hull, [at[0], at[2]], true);
+                        }
+                    } else {
+                        self.hit_hull(id, hull, at, true);
+                    }
+                    self.happened("roundHit", at, back, "steel", 0.);
+                }
+                Struck::Barrier(_) | Struck::Section(_) => self.happened("roundHit", at, back, "steel", 0.),
+                Struck::Land(met) => {
+                    let on = self.stuff_of(&met);
+                    if met.solid.is_some() {
+                        self.shoot_land(along(at, line, -0.5), line, 1.5, 2);
+                        if matches!(round.arms, Arms::Autocannon | Arms::Repeater) {
+                            self.pummel(at, ROUND);
+                        }
+                    }
+                    self.happened("roundHit", at, face, on, 0.);
+                }
+            },
         }
     }
 
@@ -227,11 +238,11 @@ impl Run {
             return Some(at);
         }
         let mut at = car.muzzle();
-        let mut speed = car.gun().1.map(|part| part * gun.speed);
-        if car.frame == Frame::Mastiff {
-            speed = along(speed, car.carries(), 0.5);
-        }
+        let mut speed = along(car.gun().1.map(|part| part * gun.speed), car.carries(), 0.5);
         let step = if gun.speed > 60. { 0.045 } else { 0.07 };
+        // Each preview segment spans several live half-ticks. Use their average vertical velocity
+        // so long grenade arcs do not show a landing beyond the physical round.
+        speed[1] -= gun.drop * (step - crate::tick::DT * 0.5) * 0.5;
         for _ in 0..44 {
             let (line, far) = (unit_of(speed), hypot(&speed) * step);
             if let Some((far, _)) = self.round_meets(car.id, at, line, far, false, None) {

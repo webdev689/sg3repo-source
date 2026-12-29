@@ -4,7 +4,17 @@ import { stripTypeScriptTypes } from 'node:module';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 export function source() {
   let js = 'function engine(watch) {\nconst modules = {};\n';
-  for (const name of ['galaxy', 'territory', 'council', 'fleet', 'supply', 'battlefield', 'fleetOrders', 'war']) {
+  for (const name of [
+    'galaxy',
+    'territory',
+    'council',
+    'fleet',
+    'supply',
+    'battlefield',
+    'fleetOrders',
+    'aftermath',
+    'war',
+  ]) {
     const exports = new Set();
     let code = stripTypeScriptTypes(read('../../shared/war/' + name + '.ts'), { mode: 'transform' });
     if (name === 'fleet') {

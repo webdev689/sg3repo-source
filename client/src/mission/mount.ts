@@ -4,6 +4,7 @@ import { stageOf } from '../platform/introStage.ts';
 import type { ConquestState } from '../rules/operation.ts';
 import type { MissionState } from '../rules/mission.ts';
 import type {
+  Arms,
   GunSeatState,
   RideSeatState,
   RideState,
@@ -11,11 +12,11 @@ import type {
   SightsState,
   VehicleState,
 } from '../rules/vehicles.ts';
-import { PIECE } from './ordnance/clock.ts';
+import { mastiffArmFor } from './ordnance/clock.ts';
 
 /** Whether a Mastiff may be seen and heard: one was brought, called down by another player or sent to an army. */
 export function mastiffDue(run: Pick<MissionState, 'brought' | 'falls' | 'vehicles' | 'conquest'>): boolean {
-  if (run.brought?.some(({ slot }) => slot === PIECE.mastiff)) return true;
+  if (run.brought?.some(({ slot }) => mastiffArmFor(slot))) return true;
   const hulls = [run.falls, run.conquest?.armour.falls, run.vehicles];
   return hulls.some((some) => some?.some(({ frame }) => frame === 'mastiff'));
 }
@@ -39,6 +40,14 @@ export const mastiffPace = (car: Pick<VehicleState, 'speed' | 'slip' | 'roam'>) 
 export const mastiffBlow = ({ impact = 0, settle = 0 }: Partial<Pick<RoamState, 'impact' | 'settle'>> = {}) =>
   settle && impact / settle;
 
+/** The sight, the ammunition panel and the two manual breeches use the same cycle as the room. */
+export function loadSeconds(arms: Arms) {
+  return arms === 'siege' ? 2.4 : arms === 'cannon' ? 2.1 : 0;
+}
+export function stationGun({ frame, roam, arms }: VehicleState): Arms {
+  return roam?.arms ?? arms ?? (frame === 'mastiff' ? 'machine' : frame === 'meerkat' ? 'cannon' : 'roof');
+}
+
 /** The last fifth of a belt shows on the gauge and trips the pilot's reserve warning once. */
 export const beltLow = ([left, all]: readonly [number, number]) => left > 0 && left * 5 <= all;
 
@@ -53,6 +62,9 @@ export function mountOf({ step, pursuit, ride }: Pick<MissionState, 'step' | 'pu
 }
 /** Whether the player has its gun. */
 export const gunned = (ride: RideState): ride is Mount => 'boom' in ride;
+/** A centred, zero-length mounting puts the eye on the gun station. Older rooms send an external boom. */
+export const firstPersonGun = (ride: RideState): ride is Mount & { readonly boom: readonly [0, 0, number, 0] } =>
+  gunned(ride) && ride.boom[0] === 0 && ride.boom[1] === 0 && ride.boom[3] === 0;
 /** Whether it came from a commander’s vehicle call. */
 export const called = (ride: RideState): ride is Seat => 'chair' in ride;
 /** Whether a side is bent enough to mend, or the vehicle caught fast, for the buttons a driver has. */

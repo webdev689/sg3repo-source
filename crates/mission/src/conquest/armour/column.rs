@@ -7,6 +7,8 @@ use crate::vehicle::seats::Chair;
 pub(super) struct Column {
     /// Extra light vehicles landed, by army then frame. The first escort and the pool have their own clocks.
     pub(super) issued: [[u8; 2]; 2],
+    pub(super) seed: u32,
+    pub(super) landed: [[u32; 3]; 2],
     next: [f64; 2],
     reserves: [Option<Fall>; 2],
     /// One pending freight drop per army, identified by its actual surveyed beacon.
@@ -26,7 +28,7 @@ impl Conquest {
         let field = run.vehicles.iter().filter(|car| {
             car.frame == frame && car.fielded && car.hostile == (side == Side::Theirs) && car.alive() && car.hp > 0.
         });
-        field.count() + self.armour.falls.iter().filter(|fall| fall.side == side && fall.frame == frame).count()
+        field.count() + self.armour.falls.iter().filter(|fall| fall.side == side && fall.arms.frame() == frame).count()
     }
 
     /// Do not compete for the same landing slot with the opening escort, a reserve or a delivery.
@@ -55,11 +57,13 @@ impl Conquest {
         self.armour.column.next[index] = run.t + if sent { if self.controls(side, 2) { 14. } else { 21. } } else { 2. };
     }
 
-    pub(in crate::conquest) fn freight_drop(&mut self, run: &mut Run, side: Side, home: usize) -> bool {
+    pub(in crate::conquest) fn freight_drop(&mut self, run: &mut Run, side: Side, home: usize, supplies: bool) -> bool {
         if !self.panther_room(run, side) || !self.deploy_near(run, Frame::Panther, side, home, None, false) {
             return false;
         }
-        self.armour.column.beacons[side as usize] = self.armour.falls.last().map(|fall| fall.spot);
+        let Some(fall) = self.armour.falls.last_mut() else { return false };
+        fall.arms = if supplies { crate::vehicle::arms::Arms::Rack } else { Frame::Panther.standard() };
+        self.armour.column.beacons[side as usize] = Some(fall.spot);
         true
     }
 
@@ -71,14 +75,14 @@ impl Conquest {
         if wave.reserves[index] == Some(fall) {
             wave.reserves[index] = None;
             if id.is_some() {
-                wave.issued[index][usize::from(fall.frame == Frame::Mastiff)] += 1;
+                wave.issued[index][usize::from(fall.arms.frame() == Frame::Mastiff)] += 1;
             } else {
                 wave.next[index] = now + 2.;
             }
             return true;
         }
         let pending = &mut wave.beacons[index];
-        if fall.frame == Frame::Panther && *pending == Some(fall.spot) {
+        if fall.arms.frame() == Frame::Panther && *pending == Some(fall.spot) {
             *pending = None;
             self.assign_freight(fall.side, id);
             return true;
@@ -98,9 +102,10 @@ impl Conquest {
             && !crew.out
             && car.hp < 0.22 * car.full
             && crew.hull >= 0.22 * car.full
-            && car.rounds()[0] > 0
+            && (car.racked() || car.rounds()[0] > 0)
             && self.delivery_to(car.id).is_none()
             && !run.riders().any(|(_, id, _)| id == car.id)
+            && !run.gunners().iter().any(|(_, seat)| seat.car == car.id)
         {
             crew.abandoned = Some(run.t);
             crew.mark = None;
@@ -138,14 +143,15 @@ impl Conquest {
         run.could_man(&candidate)
             && self.can_board(car)
             && car.hp > 0.
-            && car.rounds()[0] > 0
-            && run.exit_from(car, Chair::Gun, Some(self)).is_some()
+            && (car.racked() || car.rounds()[0] > 0)
+            && (!car.racked() || self.delivery_to(car.id).is_none())
+            && run.exit_from(car, if car.racked() { Chair::Wheel } else { Chair::Gun }, Some(self)).is_some()
             && self.field_clear(run, [car.x, car.z], [run.player.x, run.player.z], run.player.motion.height)
             && self.armour.crews.iter().any(|crew| crew.id == car.id && (crew.abandoned.is_none() || crew.out))
     }
 
     pub(in crate::conquest) fn commandeer(&mut self, run: &mut Run, id: u32) {
-        if !self.theater.enabled {
+        if !self.theater.enabled && !run.vehicle(id).is_some_and(Vehicle::racked) {
             return run.take_gun(id);
         }
         let Some(car) = run.vehicle(id).copied().filter(|car| self.available_to_command(run, car)) else { return };
@@ -164,7 +170,15 @@ impl Conquest {
         crew.handoff = run.t + 4.;
         crew.mark = None;
         crew.driver = Driver::default();
-        run.take_gun(id);
+        if car.racked() {
+            // The carrier has a wheel and passenger seats, with no gun station.
+            if let Some(hull) = run.car(id) {
+                hull.roam = crew.gear.take();
+            }
+            run.climb_in(id, Chair::Wheel);
+        } else {
+            run.take_gun(id);
+        }
     }
 
     pub(crate) fn safe_hatch(&self, run: &Run, car: &Vehicle, [x, y, z]: [f64; 3]) -> bool {

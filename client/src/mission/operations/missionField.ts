@@ -32,6 +32,7 @@ export class MissionField implements Field {
   private readonly wear: FieldWear;
   private readonly scene?: ReturnType<typeof operationScene>;
   readonly shift: ExpeditionPlan | undefined;
+  readonly bunker: SortiePlan['bunker'];
   private state: MissionState['expedition'];
   private seen: LandState['parts'] = [];
   private struck: NonNullable<LandState['buildings']> = [];
@@ -63,6 +64,7 @@ export class MissionField implements Field {
     const decks = parts.filter(({ kind }) => kind === 'deck');
     this.deck = deckOver(decks);
     this.crossed = deckOver(decks.filter(({ overhead }) => !overhead));
+    this.bunker = region.shelter;
     this.shift = ground.shift;
     if (this.shift) {
       const route = directions(this.shift);

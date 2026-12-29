@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ART, artAt } from '../platform/art.ts';
 import { ordnance } from '../platform/ordnance.ts';
+import { ordnancePicture } from './operationsPanel.ts';
 import { filmKey, OrdnanceFilm } from './ordnanceFilm.ts';
 
-test('every ordnance in Operations has its own named and versioned film', () => {
+test('every Operations selection has its own named and versioned film', () => {
   const keys = Object.keys(ART).filter((key) => key.startsWith('ordnance/film/'));
   assert.deepEqual(keys.sort(), ordnance.map((piece) => 'ordnance/film/' + piece.id).sort());
   const unique = new Set<string>();
@@ -12,7 +13,8 @@ test('every ordnance in Operations has its own named and versioned film', () => 
     const key = filmKey(id);
     assert.ok(key, id);
     const [path, hash, bytes] = ART[key];
-    assert.equal(path, 'ordnance-film/' + id + '.webm');
+    const folder = ['mastiffAuto', 'mastiffCannon', 'mastiffLauncher'].includes(id) ? 'mastiff-film' : 'ordnance-film';
+    assert.equal(path, folder + '/' + id + '.webm');
     assert.ok(bytes > 0);
     assert.ok(artAt(key).endsWith('/' + hash + '.webm'));
     unique.add(hash);
@@ -81,16 +83,50 @@ function display() {
     matches: () => full,
     querySelector: (selector: string) => fields[selector],
   };
-  const host = { ownerDocument: page, dataset: {}, innerHTML: '', querySelector: () => dialog, replaceChildren() {} };
+  const host = {
+    ownerDocument: page,
+    dataset: {},
+    innerHTML: '',
+    querySelector: () => dialog,
+    replaceChildren() {
+      this.innerHTML = '';
+    },
+  };
   const film = new OrdnanceFilm();
-  const show = (index: number, steady = true) =>
-    film.show(host as unknown as HTMLElement, ordnance[index]!, '', steady);
+  const show = (index: number, steady = true) => {
+    const piece = ordnance[index]!;
+    film.show(host as unknown as HTMLElement, piece, ordnancePicture(piece), steady);
+  };
   const hide = (value: boolean) => {
     page.hidden = value;
     page.dispatchEvent(new Event('visibilitychange'));
   };
   return { film, show, hide, video, toggle, host, seek, zoom, label, status };
 }
+
+test('each Mastiff changes the film with the weapon and keeps its own emblem on standby', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { film, show, video, host } = display();
+  for (const id of ['mastiff', 'mastiffAuto', 'mastiffCannon', 'mastiffLauncher', 'mastiff']) {
+    const index = ordnance.findIndex((piece) => piece.id === id);
+    const key = filmKey(id);
+    assert.ok(key, id);
+    show(index, false);
+    assert.equal(video.src, '');
+    assert.ok(video.paused);
+    assert.ok(host.innerHTML.includes(`data-icon="${id}"`));
+    assert.match(host.innerHTML, /muted playsinline loop/);
+    t.mock.timers.tick(150);
+    assert.equal(video.src, artAt(key));
+    assert.ok(!video.paused);
+    const loads = video.loads;
+    show(index);
+    assert.equal(video.loads, loads);
+  }
+  film.clear();
+  assert.equal(video.src, '');
+  assert.equal(host.innerHTML, '');
+});
 
 test('steady mode waits for a press, keeps one decoder across refits and tears it down on exit', () => {
   const { film, show, hide, video, toggle, host } = display();
