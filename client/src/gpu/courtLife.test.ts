@@ -259,7 +259,7 @@ if (stage)
     }
     for (const seat of courtSeats) {
       const { x, z } = seatedAt(seat);
-      onSlat(x, courtHeight(x, z) + 0.468, z, 'Commander at ' + [x, z]);
+      onSlat(x, courtHeight(x, z) + 0.468, z, 'Commander at ' + [x, z].join(', '));
     }
     for (const person of breaks) {
       const { track, id } = person;

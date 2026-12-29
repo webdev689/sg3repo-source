@@ -477,7 +477,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped, pa
     }
     for (let i = 0; i < sorties.length; i += 2) {
       const part = city.parts[sorties[i]!]!;
-      pass.draw(part.count, 1, part.first, sorties[i + 1]!);
+      pass.draw(part.count, 1, part.first, sorties[i + 1]);
     }
     pass.setVertexBuffer(0, flat);
     if (batch.solid) pass.draw(batch.solid);

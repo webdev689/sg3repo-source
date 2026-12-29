@@ -10,8 +10,8 @@ const responses = [
 
 const greetings = [
   'They still talk about your crew here.',
-  'Good to see your colours again.',
-  'The sentries know your colours.',
+  'Good to see your colors again.',
+  'The sentries know your colors.',
   'I know that service ribbon, Commander.',
 ];
 

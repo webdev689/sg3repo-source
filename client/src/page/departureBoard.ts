@@ -106,7 +106,7 @@ export async function handleNotice(
     draft.pending = true;
     draft.status = 'Working…';
     refresh();
-    const reason = await ask(action, target).catch(() => 'Connection lost. Please try again.');
+    const reason = await ask(action, target).catch(() => 'Connection lost.');
     draft.pending = false;
     draft.status =
       reason ??

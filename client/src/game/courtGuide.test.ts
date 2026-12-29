@@ -190,8 +190,8 @@ if (stage)
     assert.equal(guide.goal(13), undefined);
     for (const seat of courtSeats) {
       const { x, z } = standFrom(seat);
-      assert.ok(clear(city.blocks, seat.x, seat.z), 'seated at ' + [seat.x, seat.z]);
-      assert.ok(clear(city.blocks, x, z), 'standing at ' + [x, z]);
+      assert.ok(clear(city.blocks, seat.x, seat.z), 'seated at ' + [seat.x, seat.z].join(', '));
+      assert.ok(clear(city.blocks, x, z), 'standing at ' + [x, z].join(', '));
       const use = courtUse({ x, z, yaw: seat.yaw + Math.PI }, undefined, [], '', sight);
       assert.ok(use?.kind === 'seat' && use.seat === seat);
     }

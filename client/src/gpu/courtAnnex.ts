@@ -3,7 +3,7 @@
 import type { DistrictMesh } from './districtMesh.ts';
 import { coal, iron, steel, glow, metal, amber, frost, brass, sides, slate } from './industrialFrame.ts';
 
-export const tribute = ['SOL COURT', 'IN REMEMBRANCE', 'OF THE FALLEN'];
+export const tribute = ['SOL COURT', 'WE REMEMBER', 'THE FALLEN'];
 const rise = 2.45;
 const landing = 9.5;
 const slopeLength = 8.5;

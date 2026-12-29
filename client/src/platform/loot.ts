@@ -60,8 +60,8 @@ const cells: Record<ItemArt | ItemKey, number> = {
   extended: 39,
   light: 40,
 };
-export const itemColumns = 41;
-const sheetWidth = itemColumns * itemSide;
+const sheetWidth = 41 * itemSide;
+export const itemColumns = sheetWidth / itemSide;
 
 /** Where an item's picture starts on the sheet, in pixels from its left. */
 export function itemCell(kind: ItemArt | ItemKey, tier: number): number {
