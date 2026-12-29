@@ -4,7 +4,9 @@ status: open
 ---
 # What the Ordnance Weapons Still Need Settled
 
-**What may fire and grenades not kill, and are the two packs worn together?**
+**What may fire and grenades not kill?**
+
+The Boost pack and Ordnance Pack now share one back slot. See [[Ordnance]] for pickup and replacement.
 
 The Gatling, the Flamethrower, the Lobber and the Ordnance Pack come down on a mission as their pages have them
 ([[Ordnance]], [[All the Ordnance Goes Into the Game as Its Pages Have It]]). A page left a few things open that the
@@ -18,7 +20,6 @@ game had to answer. Each answer below is Claude's, and the owner's to change:
 | Fire on the player | It sets them alight whichever ordnance lit it. The Tactical Beam's own touch burns and does not |
 | Lattice growth | Fire does not burn it away. No mission's ground has any |
 | Squadmates | A grenade or a fire hurts every commander on the mission, the one who fired too. Squadmates nobody plays are spared |
-| The Ordnance Pack and the Boost Pack | Worn together, and both work. The soldier's back shows the Ordnance Pack |
 | What a refill gives the Gatling | It comes with two spare magazines on a mission, and a refill fills both |
 | The new keys | T refills and V changes the fuse. On a pad they are D-pad down and right, and on a phone Fill and Fuse |
 

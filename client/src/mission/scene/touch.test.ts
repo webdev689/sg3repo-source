@@ -91,6 +91,7 @@ const lit = '#124347de',
   unlit = 'rgba(7,17,26,.6)';
 
 for (const [where, step, fields] of [
+  ['by a squadmate’s Boost pack', 'operation', { landed: [{ slot: 4, x: 0, z: 0, born: 1, near: true }] }],
   ['beside a supply crate', 'operation', { support: { ...support, crate: { x: 0, z: 0, near: true } } }],
   ['at a recorder that has been copied', 'survivors', { sites: [{ ...site, linked: true, progress: 1 }] }],
   ['behind a vehicle with supplies', 'operation', { tail: { left: 3 } }],

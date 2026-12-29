@@ -123,7 +123,7 @@ function standing(mate: Squadmate, look: Look, aid: Treatment | undefined) {
   const base = afoot ? max(relief(x, z, feet), above) : above;
   const floor = afoot ? base : floorUnder(x, base, z);
   const angle = sideFrom(g.cam, x, z);
-  const picture = figure.stands(state, look, steady, false, angle, g, aid);
+  const picture = figure.stands(state, look, steady, !!mate.boostPack, angle, g, aid);
   place(picture, x, base + 0.018, z, afoot, floor + 0.018);
   const { cell } = figure;
   if (!cell) return;

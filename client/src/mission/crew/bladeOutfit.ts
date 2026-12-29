@@ -1,4 +1,5 @@
 import type { Rig, Uniform, Vec } from './native.ts';
+import { ordnancePack } from './ordnancePack.ts';
 import { fabrics, type character } from './uniform.ts';
 
 type Anchors = readonly [head: number, shoulder: number, hip: number];
@@ -21,7 +22,15 @@ export function bladeOutfit(rig: Rig, kit: Uniform, draw: ReturnType<typeof char
   const cloth = fabrics(rig, kit.outfit);
   const visibleHead = new Uint8Array(96 * 80);
   const source = new Uint32Array(96 * 80);
-  return (pixels: Uint32Array, tags: Uint8Array, dir: number, [head, shoulder, belt]: Anchors, step: number) => {
+  const spine = new Int16Array(6);
+  return (
+    pixels: Uint32Array,
+    tags: Uint8Array,
+    dir: number,
+    [head, shoulder, belt]: Anchors,
+    step: number,
+    refills?: number,
+  ) => {
     const base = rig.bones.idle[0]![dir]!;
     const shift = (n: number) => Math.round(n / 96);
     const side = (n: number) => n - 96 * shift(n);
@@ -62,6 +71,14 @@ export function bladeOutfit(rig: Rig, kit: Uniform, draw: ReturnType<typeof char
         const light = ((ink & 255) * 2 + ((ink >> 8) & 255) * 4 + ((ink >> 16) & 255)) / 7;
         pixels[i] = ramp[Math.min(ramp.length - 1, Math.floor(light / 16))]!;
       }
+    }
+    if (refills !== undefined) {
+      // Use the blade exposure's own hip and shoulder in the pack painter's 1/64-pixel coordinates.
+      for (let i = 0; i < 3; i++) {
+        spine[i] = Math.round(64 * hip[i]!);
+        spine[i + 3] = Math.round(64 * pose.sh[i]!);
+      }
+      ordnancePack(pixels, visibleHead, spine, dir, refills);
     }
     return visibleHead;
   };

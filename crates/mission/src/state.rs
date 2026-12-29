@@ -5,7 +5,6 @@
 use crate::json::{Fingerprint, Text, Writer};
 use crate::parts::{Enemy, Frag, GrenadeKind, Mark, Pod, Thrown, Volley};
 use crate::run::Run;
-use crate::support::BOOST;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -385,7 +384,7 @@ impl Run {
             out.number(key, value);
         }
         out.flag("tired", me.tired);
-        me.motion.write(self.support.calls.rank(BOOST), out);
+        me.motion.write(self.boost_rank().unwrap_or(1), out);
         self.write_ring(out, me);
         out.close("}");
         self.write_soldier(out);
@@ -551,7 +550,7 @@ impl Run {
             }
             None => out.null("entry"),
         }
-        self.profile.write(out, "profile");
+        self.profile.write_worn(out, "profile", self.boost_rank().is_some());
         out.open("options", "{");
         out.flag("assist", self.options.assist);
         out.flag("story", self.options.story);

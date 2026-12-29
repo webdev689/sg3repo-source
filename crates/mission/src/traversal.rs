@@ -8,7 +8,6 @@ use crate::maths::{angle, clamp, ease, hypot, max, min, mix};
 use crate::ordnance::ranks::{BOOST_STAMINA, BOOST_TICKS, at};
 use crate::parts::Action;
 use crate::run::Run;
-use crate::support::BOOST;
 use crate::tick::DT;
 
 mod brace;
@@ -134,6 +133,10 @@ impl Motion {
     /// The tick of its clip that `tick` ticks into a climb or a landing are; any other movement keeps the game's.
     fn frame(&self, tick: u32) -> u32 {
         if self.climbing() || self.landing.is_some() { (f64::from(tick) * self.pace + 1e-9) as u32 } else { tick }
+    }
+
+    pub(crate) fn fit_pack(&mut self, rank: u32) {
+        (self.charge_wait, self.charge_all) = (0, at(BOOST_TICKS, rank));
     }
 
     /// `boost` is the rank the pack is called at.
@@ -311,7 +314,7 @@ impl Run {
     }
 
     fn takeoff(&mut self, boost: bool) {
-        let rank = self.support.calls.rank(BOOST);
+        let rank = self.boost_rank().unwrap_or(1);
         let (charge, spends) = (at(BOOST_TICKS, rank), at(BOOST_STAMINA, rank));
         let me = &mut self.player;
         let movement = &mut me.motion;
@@ -348,10 +351,9 @@ impl Run {
     }
 
     fn can_boost(&self) -> bool {
-        self.profile.boost_pack
-            && self.player.motion.charge_wait == 0
+        self.player.motion.charge_wait == 0
             && !self.player.tired
-            && self.player.stam >= max(10., at(BOOST_STAMINA, self.support.calls.rank(BOOST)))
+            && self.boost_rank().is_some_and(|rank| self.player.stam >= max(10., at(BOOST_STAMINA, rank)))
     }
 
     fn leap(&mut self, pressing: Option<[f64; 2]>) {

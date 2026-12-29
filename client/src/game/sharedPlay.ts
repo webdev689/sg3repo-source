@@ -13,9 +13,18 @@ type Link = Pick<SquadLink, 'lands' | 'tick'>;
  *  name, vessel, colors or bank, which the pause menu and the sky show. */
 function filed(file: MissionFile | null, down: MissionFile): MissionFile {
   if (!file) return down;
+  // An intro save can still wear the relay pack. Only the current soldier's pickup fits a field pack.
+  const { boostPack, ...owner } = file;
+  void boostPack;
   const { starter, armory, haul } = down,
     bank = file.haul?.bank;
-  return { ...file, starter, ...(armory && { armory }), ...(haul && { haul: { ...haul, ...(bank && { bank }) } }) };
+  return {
+    ...owner,
+    starter,
+    ...(down.boostPack && { boostPack: true }),
+    ...(armory && { armory }),
+    ...(haul && { haul: { ...haul, ...(bank && { bank }) } }),
+  };
 }
 
 /** The mission the room began, played on `rules` for the commander at `seat`, whose own `file` is. */

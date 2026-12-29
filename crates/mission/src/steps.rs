@@ -110,6 +110,7 @@ impl Run {
         {
             self.profile = saved;
         }
+        self.profile.boost_pack = false;
         self.start(Step::Operation);
     }
 
@@ -437,6 +438,7 @@ impl Run {
         }
         self.enter_finale(next);
         if matches!(next, Step::Boarding | Step::Foundries) {
+            self.profile.boost_pack = false;
             self.note = None;
             self.gun = None;
         }

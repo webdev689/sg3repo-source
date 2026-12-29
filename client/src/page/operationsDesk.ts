@@ -21,6 +21,7 @@ import {
   ordnanceList,
   ordnanceOffer,
   ordnancePicture,
+  packSwap,
   type Offer,
   type Picked,
   tabs,
@@ -211,6 +212,11 @@ export class OperationsDesk {
   private bring({ dataset }: HTMLElement): void {
     const [place, { id, name }] = [Number(dataset['place']), this.piece()];
     if (this.waits || this.menu.brought[place] === id || rankOf(this.piece(), this.menu.ordnance) < 1) return;
+    const swap = packSwap(this.menu, id);
+    if (swap && swap.place !== place) {
+      this.say(`${swap.hint}.`);
+      return;
+    }
     const has = (menu: OperationsMenu) => menu.brought[place] === id;
     this.asked = { said: () => `${name} is brought in place ${place + 1}.`, at: performance.now(), done: has };
     this.menus.choose({ kind: 'bring', place, id });

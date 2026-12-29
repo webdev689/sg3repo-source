@@ -173,7 +173,7 @@ pub struct Profile {
     pub steel: Option<bool>,
     /// The frags carried into the vault, set on entering it.
     pub vault_frags: Option<u32>,
-    /// The boost pack fitted by an orbital call, including legacy fitted packs.
+    /// The intro relay's pack, kept only across checkpoints in the wreck and yard.
     pub boost_pack: bool,
     /// What the commander bought to wear besides what they start with: headwear, then outfits, as the look's last two
     /// parts index them, a bit each.
@@ -258,6 +258,11 @@ impl Profile {
 
     /// Writes the file as an object under `key`.
     pub fn write(&self, out: &mut Writer<'_>, key: &str) {
+        self.write_worn(out, key, self.boost_pack);
+    }
+
+    /// A live snapshot shows the soldier's current pack. Only the intro carries one in the save.
+    pub(crate) fn write_worn(&self, out: &mut Writer<'_>, key: &str, boost: bool) {
         out.open(key, "{");
         out.whole("version", 3);
         out.flag("seenVault", self.seen_vault);
@@ -298,7 +303,7 @@ impl Profile {
         if self.rescue_done {
             out.flag("rescueDone", true);
         }
-        if self.boost_pack {
+        if boost {
             out.flag("boostPack", true);
         }
         if self.bought != [0; 2] {
@@ -357,7 +362,6 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
     file.starter = raw.get("starter").and_then(Value::text).and_then(Gun::starter);
     file.armory = raw.get("armory").and_then(|raw| crate::armory::Loadout::read(raw, file.starter));
     file.rescue_done = raw.get("rescueDone") == Some(&Value::Bool(true));
-    file.boost_pack = raw.get("boostPack") == Some(&Value::Bool(true));
     file.vault_frags = raw
         .get("vaultFrags")
         .and_then(Value::number)
@@ -369,6 +373,8 @@ pub fn normalize(raw: &Value) -> Option<Profile> {
         file.intro = Some(Intro::read(value, file.armory)?);
     }
     file.save = crate::steps::resume_file(save, &file)?;
+    // Older profiles carried the relay pack all the way into orbit.
+    file.boost_pack = crate::steps::in_field(file.save) && raw.get("boostPack") == Some(&Value::Bool(true));
     for ((name, count), pieces) in LOOK_OPTIONS[5..].iter().zip(&mut file.bought) {
         let kept = raw.get("wardrobe").and_then(|wardrobe| wardrobe.get(name)).and_then(unsigned);
         *pieces = kept.unwrap_or(0) & ((1 << count) - 1);

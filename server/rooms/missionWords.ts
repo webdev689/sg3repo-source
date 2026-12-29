@@ -38,7 +38,7 @@ export interface Goer {
 }
 
 /** What the rest of the Company may be told of a commander's file, which is all a mission is made from. */
-const TOLD = ['look', 'origin', 'path', 'soldierServicePoints', 'boostPack', 'haul'];
+const TOLD = ['look', 'origin', 'path', 'soldierServicePoints', 'haul'];
 const row = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 

@@ -71,6 +71,10 @@ const shells = (first: number, wait: number): readonly Rank[] => [
   { wait, more: '18 shells, 15% closer together' },
 ];
 
+// The vessel sends either backpack on the same schedule. Jet recharge is independent of delivery.
+const backpack = (...details: [string, string, string, string]): readonly Rank[] =>
+  details.map((more, i) => ({ wait: i === 0 ? 420 : 375, more }));
+
 export const ordnance: readonly Ordnance[] = [
   {
     ...{ id: 'gatling', name: 'Gatling', kind: 'equipment', tint: C.gold, ranks: weapon, issued: 1 },
@@ -78,13 +82,13 @@ export const ordnance: readonly Ordnance[] = [
   },
   {
     ...{ id: 'boost', name: 'Boost pack', kind: 'equipment', tint: boostTint, issued: 1 },
-    about: 'A jet pack you keep for the mission. Jump again in midair to boost.',
-    ranks: [
-      { more: 'charges in 3 s, 14 stamina a boost' },
-      { more: 'charges in 2.5 s, 14 stamina a boost' },
-      { more: 'charges in 2.5 s, 12 stamina a boost' },
-      { more: 'charges in 2.25 s, 12 stamina a boost' },
-    ],
+    about: 'Call it down and pick it up. Replaces the Ordnance Pack. Jump again in midair to boost.',
+    ranks: backpack(
+      'charges in 3 s, 14 stamina a boost',
+      'charges in 2.5 s, 14 stamina a boost',
+      'charges in 2.5 s, 12 stamina a boost',
+      'charges in 2.25 s, 12 stamina a boost',
+    ),
   },
   {
     ...{ id: 'flamethrower', name: 'Flamethrower', kind: 'equipment', tint: '#ff9a3c', ranks: weapon, issued: 0 },
@@ -96,13 +100,8 @@ export const ordnance: readonly Ordnance[] = [
   },
   {
     ...{ id: 'pack', name: 'Ordnance Pack', kind: 'equipment', tint: C.teal, issued: 0 },
-    about: 'Each charge adds up to two spare magazines to your heavy weapon. Field supplies cannot refill it.',
-    ranks: [
-      { wait: 420, more: '4 refills' },
-      { wait: 375, more: '4 refills' },
-      { wait: 375, more: '5 refills' },
-      { wait: 375, more: '6 refills' },
-    ],
+    about: 'Replaces the Boost pack. Adds up to two heavy weapon spares per charge. Field supplies cannot refill it.',
+    ranks: backpack('4 refills', '4 refills', '5 refills', '6 refills'),
   },
   {
     ...{ ...motor, id: 'panther', name: 'Panther', ranks: armed(300, 240) },

@@ -198,6 +198,9 @@ the commander's currencies stay along the top.
 - **Four pieces go on a mission.** The four places under a piece's facts say which; pressing one puts the piece there.
   The orbitals keep their order ([[Ordnance]]). A piece just unlocked takes the place of what was issued from the same
   module, and the screen says which; with none of those left, it asks for a place.
+- **Choose one backpack call.** Unlocking the Ordnance Pack replaces the Boost pack call if it is on the list.
+  To switch packs, pick the other pack and press the slot that holds the current one. It can then move to any slot.
+  An older list with both keeps the first pack and fills the second pack's slot with an unused issued call.
 
 - **Every piece has four ranks**, each giving one thing more: a shorter wait, another pass, more spares
   ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]). The list says what each adds, and

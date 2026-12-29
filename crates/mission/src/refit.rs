@@ -2,10 +2,10 @@
 //! ordnance or its next rank. A module's levels open the ranks of its own kind of ordnance.
 
 use crate::json::{Value, Writer};
-use crate::ordnance::{ARTILLERY, ISSUED};
+use crate::ordnance::{ARTILLERY, ISSUED, PACK};
 use crate::profile::Intro;
 use crate::run::Run;
-use crate::support::STRIKE;
+use crate::support::{BOOST, STRIKE};
 
 /// The modules, in the order of their digits in a file: the bays, the drives and the bridge.
 pub const MODULES: usize = 3;
@@ -58,6 +58,16 @@ pub const ORDNANCE: [Ordnance; 22] = [
 /// The seconds between two calls of the supplies on a mission, by rank from the first. What the other pieces' ranks
 /// give is in `ordnance/ranks.rs`.
 pub const SUPPLY_WAIT: [f64; 4] = [150., 135., 120., 105.];
+
+/// Both packs use one back. Choosing the other one replaces the call in its current place.
+pub(crate) fn other_pack(brought: &[u32], piece: u32) -> Option<usize> {
+    let other = match piece {
+        BOOST => PACK,
+        PACK => BOOST,
+        _ => return None,
+    };
+    brought.iter().position(|&one| one == other)
+}
 
 impl Ordnance {
     /// The Alloy its rank after `rank` costs with its module at `level`, if it is on sale there.
@@ -131,6 +141,11 @@ impl Refit {
             }
             brought[place] = piece;
         }
+        // Older vessels could bring both packs. Keep the first and preserve the other two calls in place.
+        if let Some(place) = (1..brought.len()).find(|&i| other_pack(&brought[..i], brought[i]).is_some()) {
+            let Some(spare) = ISSUED.into_iter().find(|piece| !brought.contains(piece)) else { return ISSUED };
+            brought[place] = spare;
+        }
         brought
     }
 
@@ -177,9 +192,12 @@ impl Run {
             let price = row.price(*have, refit.levels[row.module])?;
             *have = rank;
             let of = |piece: &u32| &ORDNANCE[*piece as usize - 1];
-            let place = intro.brought.iter().position(|piece| of(piece).issued > 0 && of(piece).module == row.module);
+            let piece = ordnance as u32 + 1;
+            let place = other_pack(&intro.brought, piece).or_else(|| {
+                intro.brought.iter().position(|piece| of(piece).issued > 0 && of(piece).module == row.module)
+            });
             if let Some(place) = place.filter(|_| rank == 1) {
-                intro.brought[place] = ordnance as u32 + 1;
+                intro.brought[place] = piece;
             }
             Some(price)
         });
@@ -193,7 +211,11 @@ impl Run {
         }
         let Some(intro) = &mut self.profile.intro else { return };
         let piece = ordnance as u32 + 1;
-        if place >= intro.brought.len() || intro.refit.ranks[ordnance] == 0 || intro.brought[place] == piece {
+        if place >= intro.brought.len()
+            || intro.refit.ranks[ordnance] == 0
+            || intro.brought[place] == piece
+            || other_pack(&intro.brought, piece).is_some_and(|other| other != place)
+        {
             return;
         }
         if let Some(other) = intro.brought.iter().position(|brought| *brought == piece) {
