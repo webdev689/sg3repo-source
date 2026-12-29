@@ -284,7 +284,7 @@ fn whoever_has_an_enemy_near_as_the_last_of_them_goes_does_not_walk_away_from_it
 #[test]
 fn nobody_out_leaves_everyone_behind_and_the_last_to_fall_stood_alone() {
     let mut run = squad();
-    put(&mut run, 0, [LANDING[0] - 60., LANDING[1]]);
+    let mut away = -60.;
     put(&mut run, 1, [LANDING[0] + 60., LANDING[1]]);
     for _ in 0..12 {
         if run.dead {
@@ -293,6 +293,9 @@ fn nobody_out_leaves_everyone_behind_and_the_last_to_fall_stood_alone() {
         let state = parse(&run.state_json()).expect("JSON");
         let up = run.seen_by(0, |run| run.player.hp) > 0.;
         if up {
+            // Across the field from the squadmate, who would otherwise fall to the same claws first.
+            put(&mut run, 0, [LANDING[0] + away, LANDING[1]]);
+            away = -away;
             fell(&mut run, 0);
         } else if run.seen_by(1, |run| run.player.hp) > 0. {
             fell(&mut run, 1);
@@ -308,7 +311,13 @@ fn nobody_out_leaves_everyone_behind_and_the_last_to_fall_stood_alone() {
                 let foe = &mut run.host[at];
                 (foe.id, foe.hp, foe.full, foe.t, foe.appearance) = (9500 + n as u32, 1e6, 1e6, 1., 1.);
             }
-            play(&mut run, 20., [IDLE; 2]);
+            // They can get a commander up again before they fall, who is then felled again.
+            for _ in 0..ticks(20.) {
+                play(&mut run, 0.02, [IDLE; 2]);
+                if run.dead || (0..2).any(|seat| run.seen_by(seat, |run| run.player.hp) > 0.) {
+                    break;
+                }
+            }
         }
     }
     assert!(run.dead, "someone still stands");

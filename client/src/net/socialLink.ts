@@ -124,15 +124,13 @@ export class SocialLink {
   private watchingAs: number | undefined;
   private selectedAt = 0;
   private updating = 0;
+  /** The player's own notice was on the board when it was last read here. A board too old to show is still theirs. */
+  private hosting = false;
 
   // A mutation returns the ordinary social roster before the Court refresh.
   // Keep listening across that gap if the player resumes immediately.
   get recruiting() {
-    const ties = this.ties;
-    return (
-      !!ties?.board?.notices.some((row) => row.name === ties.username) ||
-      (this.updating > 0 && this.watching && this.watchingAs === this.accounts.revision)
-    );
+    return (this.hosting || this.updating > 0) && this.watching && this.watchingAs === this.accounts.revision;
   }
 
   private clearSelection() {
@@ -147,7 +145,7 @@ export class SocialLink {
     if (this.watchingAs !== this.accounts.revision) {
       this.watchingAs = this.accounts.revision;
       this.visit++;
-      this.watching = false;
+      this.watching = this.hosting = false;
       this.clearSelection();
     }
     if (this.last?.board && (!open || now - this.boardSeen >= 2 * BOARD_MS))
@@ -155,7 +153,7 @@ export class SocialLink {
     if ((!browsing || !open) && this.selected) this.clearSelection();
     if (!open) {
       if (this.watching) this.visit++;
-      this.watching = false;
+      this.watching = this.hosting = false;
       return;
     }
     if (this.watching && now < this.refreshAt) return;
@@ -230,8 +228,11 @@ export class SocialLink {
     if (mine > this.heard) {
       [this.heard, this.last, this.revision] = [mine, tiesOf(answer), revision];
       if (this.last.board) {
-        if (visit === this.visit && this.watching && this.last.username) this.boardSeen = this.clock.now();
-        else this.last = { ...this.last, board: null, inspected: null };
+        if (visit === this.visit && this.watching && this.last.username) {
+          const { board, username } = this.last;
+          this.boardSeen = this.clock.now();
+          this.hosting = board.notices.some((row) => row.name === username);
+        } else this.last = { ...this.last, board: null, inspected: null };
       }
       if (
         this.last.inspected &&

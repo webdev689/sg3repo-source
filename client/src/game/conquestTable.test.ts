@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { ConquestPass } from '../gpu/conquestPass.ts';
+import { Conquest } from './conquest.ts';
 import { ChartPaint } from './conquestPaint.ts';
 import { camera, geometry, type Fan, type Tile } from './conquestProjection.ts';
 import { drawTable, tableAnchor } from './conquestTable.ts';
@@ -500,4 +502,32 @@ test('a narrow portrait territory contains its planet and both reticle arcs afte
         assert.equal(mask.pick(center[0] + radius * Math.cos(angle), center[1] + radius * Math.sin(angle)), 'inside');
       }
     }
+});
+
+test('the planet list and its keyboard sweep over the whole chart on the tallest screens, every globe drawn twice', () => {
+  const data = campaign();
+  const glyph = [0, 0, 6, 10, 10, 0, 0, 6];
+  const frames = new Proxy({}, { get: () => glyph, has: () => true });
+  for (const [width, height] of [
+    [1440, 2560],
+    [2160, 3840],
+    [3840, 2160],
+  ] as const) {
+    const chart = new Conquest(data, atlas(data), frames, { draw() {} } as unknown as ConquestPass);
+    const size = { width, height, ratio: 1 };
+    let now = 0;
+    const play = (...input: Parameters<Conquest['step']>[2][number][]) => {
+      for (let i = 0; i < 40; i++) {
+        chart.step((now += 16), size, i ? [] : input, false);
+        chart.draw({} as GPUTexture, size, false);
+      }
+    };
+    chart.open('Home');
+    play();
+    play({ kind: 'key', code: 'KeyM', key: 'm', down: true, repeat: false });
+    assert.equal(chart.signalState.modal, 'worlds');
+    // A tap on the search field opens the keyboard.
+    chart.signalState.searchKeys = true;
+    play();
+  }
 });

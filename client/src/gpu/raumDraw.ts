@@ -76,7 +76,11 @@ function* plated(chunks: readonly Float32Array[], sheet: GPUTexture): Generator<
       if (corners[i + 11] === 21 || corners[i + 11] === 22) yield boxOf(corners, i, 12, 9, sheet.width, sheet.height);
 }
 
-export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped, panther?: Promise<MotorPool>) {
+export async function raumDraw(
+  device: GPUDevice,
+  stamps: Stamps = unstamped,
+  panther?: Promise<MotorPool | undefined>,
+) {
   const lens = device.createShaderModule({ code: RAUM_LENS });
   const scene = device.createShaderModule({ code: RAUM_SCENE });
   const paint = device.createShaderModule({ code: CROWD });

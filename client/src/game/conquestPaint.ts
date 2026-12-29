@@ -1,6 +1,6 @@
 import type { Atmosphere, Lens } from './conquestFlight.ts';
 import { kit } from '../platform/kitSurface.ts';
-import type { ConquestPass, Span } from '../gpu/conquestPass.ts';
+import { BODIES, type ConquestPass, type Span } from '../gpu/conquestPass.ts';
 import type { View } from '../platform/messages.ts';
 import type { Bounds, Campaign, Face, Paint, World, XY } from './conquestTypes.ts';
 
@@ -47,7 +47,7 @@ export class ChartPaint implements Paint {
   private values = new Float32Array(49152 * 6);
   private bits = new Uint32Array(this.values.buffer);
   private count = 0;
-  private readonly objects = new Float32Array(128 * 8);
+  private readonly objects = new Float32Array(BODIES * 8);
   private next = 1;
   private readonly frames: Atlas;
   private readonly worldIndex: Map<string, number>;
@@ -335,7 +335,7 @@ export class ChartPaint implements Paint {
     this.radialQuad(x, y, radius, 6, packed(color));
   }
   private sphere(x: number, y: number, radius: number, range: number, params: number[]) {
-    if (this.next >= 128) throw new RangeError('Too many visible chart bodies');
+    if (this.next >= BODIES) throw new RangeError('Too many visible chart bodies');
     this.objects.set(params, this.next * 8);
     // The art's own pixels, which are whole ones of its radius, keep their places on the screen's.
     const size = Math.max(1, this.lens ? radius : Math.round(radius));
@@ -430,7 +430,7 @@ export class ChartPaint implements Paint {
     const [texX, texY, width, height] = frame;
     const color = packed(tint);
     if (key === 'panorama') {
-      if (this.next >= 128) throw new RangeError('No space for the inventory strip');
+      if (this.next >= BODIES) throw new RangeError('No space for the inventory strip');
       this.objects[3] = this.next;
       this.objects.set(frame.slice(0, 4), this.next++ * 8);
     }

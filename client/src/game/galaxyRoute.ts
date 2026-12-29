@@ -235,6 +235,7 @@ export class GalaxyRoute {
 
   /** A fresh room or an interrupted transfer must never inherit the previous visit's inputs. */
   stop() {
+    if (this.outgoing) this.missed();
     this.channel = null;
     this.signals.reset();
     this.chart?.focus.release();
@@ -287,6 +288,12 @@ export class GalaxyRoute {
           ? `Warp to ${course}.`
           : (words ?? vesselName((this.registry ?? shell.run!.profile).intro) + '. Command deck.'),
     });
+  }
+
+  /** The player was told of a warp that is not going to be asked for. */
+  private missed() {
+    this.outgoing = undefined;
+    this.platform.menus({ kind: 'announce', text: 'Warp cancelled.' });
   }
 
   private locate() {
@@ -394,7 +401,11 @@ export class GalaxyRoute {
     if (!this.active && this.outgoing) {
       const { destination: warp, valid } = this.outgoing;
       this.outgoing = undefined;
-      if (valid && !this.underway && !guest && planet === this.charted.planet && planet !== warp) shell.act({ warp });
+      if (valid && !this.underway && !guest && planet === this.charted.planet && planet !== warp) {
+        // The mission locked in here goes with the order, never with one that was cancelled on the way out.
+        this.settle();
+        shell.act({ warp });
+      } else this.missed();
     }
     if (!this.active || (this.full && !wasFull)) this.chart!.focus.release();
     // Even on the last frame, the closing press belongs to the chart.

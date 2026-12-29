@@ -250,7 +250,6 @@ export class Navigation {
     if (id === 'warp') {
       if (state.level === 3 || passage(state) !== 'warp') return;
       state.course = state.world.name;
-      delete state.landing;
       this.closed = true;
       return;
     }

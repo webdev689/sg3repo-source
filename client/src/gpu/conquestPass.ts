@@ -6,6 +6,9 @@ import { SURFACE } from './surface.ts';
 import { BUFFER_USAGE, TEXTURE_USAGE } from './usage.ts';
 import type { View } from '../platform/messages.ts';
 
+/** The most globes, stars and strips of the art one frame has: two whole views of a tall 4K screen, as one sweeps over
+ *  the other. */
+export const BODIES = 256;
 export const CONQUEST = /* wgsl */ `
 ${WORLDS}
 ${SUN}
@@ -14,7 +17,7 @@ struct ObjectData {
   info: vec4f,
   extra: vec4f,
 }
-@group(0) @binding(0) var<uniform> objects: array<ObjectData, 128>;
+@group(0) @binding(0) var<uniform> objects: array<ObjectData, ${BODIES}>;
 @group(0) @binding(1) var atlas: texture_2d<f32>;
 @group(0) @binding(3) var smoothGlyph: sampler;
 
@@ -246,7 +249,10 @@ export class ConquestPass {
     this.device = device;
     this.copies = copies;
     this.pipeline = pipeline;
-    this.objects = device.createBuffer({ size: 4096, usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination });
+    this.objects = device.createBuffer({
+      size: BODIES * 32,
+      usage: BUFFER_USAGE.uniform | BUFFER_USAGE.copyDestination,
+    });
     this.sprites = sprites;
     this.screen = device.createTexture({
       size: [768, 480],

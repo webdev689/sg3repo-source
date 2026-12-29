@@ -315,8 +315,9 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       ['?', 'Map key'],
       ['Space', 'View current orbit'],
       ['H', 'Hide controls. Tap to restore.'],
-      ['P', 'Ping squad at destination'],
-      ['J', 'Inspect squad ping'],
+      ...(state.signals?.canMark
+        ? [['P', 'Ping squad at destination'] as const, ['J', 'Inspect squad ping'] as const]
+        : []),
       ['Enter', 'Open'],
       ['Esc', 'Back'],
       ['B', 'Bridge'],

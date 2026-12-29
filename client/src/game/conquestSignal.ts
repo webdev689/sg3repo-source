@@ -10,6 +10,8 @@ type Report = Pick<Rally, 'player'> & { readonly commanders: readonly Pick<Muste
 type Contacts = ReadonlyMap<number, { readonly arrived: number; readonly leaving: boolean }>;
 type Cue = Extract<ScoreCommand, { kind: 'fx' }>;
 const empty: Contacts = new Map();
+/** Milliseconds between two pings: a little over the room's own gap, which it counts in ticks. */
+const PING_GAP = BEACON_GAP * 1000 + 100;
 const { sin, cos, min, max, PI } = Math;
 const ink = (tone: string, strength: number) =>
   tone +
@@ -68,7 +70,7 @@ export class ChartSignals {
   }
 
   mark(world: string, site?: string) {
-    if (!this.report || this.now - this.lastPing < BEACON_GAP * 1000) return false;
+    if (!this.report || this.now - this.lastPing < PING_GAP) return false;
     const target = site && site.startsWith(world + '/') && destinationOf(site) ? site : world;
     if (!destinationOf(target) || !this.send(target)) return false;
     this.lastPing = this.now;
@@ -82,7 +84,7 @@ export class ChartSignals {
     return !!(
       row &&
       this.lastRequest &&
-      this.now - this.lastPing < 1500 &&
+      this.now - this.lastPing < PING_GAP &&
       row.commanders.some((who) => who.player === row.player && who.beacon === this.lastRequest)
     );
   }

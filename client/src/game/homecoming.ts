@@ -194,7 +194,12 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
   let width = 0,
     height = 0;
   const [scene, samples, art] = await Promise.all([
-    raumDraw(device, stamps, loadPanther()),
+    // The city opens without the vehicle on its hoist where that does not load.
+    raumDraw(
+      device,
+      stamps,
+      loadPanther().catch(() => undefined),
+    ),
     courtSamples(Date.now()),
     insignia(),
   ]);

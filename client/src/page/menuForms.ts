@@ -415,6 +415,13 @@ export function wireSocial(
       (same ?? close).focus({ preventScroll: true });
     }
   };
+  /** The same control of the notices once the list is drawn again, or the tab where it is gone. */
+  const focusNotice = ({ notice, target }: DOMStringMap) => {
+    const next = Array.from(page.querySelectorAll<HTMLButtonElement>('button[data-notice]:enabled')).find(
+      ({ dataset }) => dataset['notice'] === notice && dataset['target'] === target,
+    );
+    (next ?? tab).focus({ preventScroll: true });
+  };
   const refresh = () => {
     if (disposed) return;
     const active = read();
@@ -443,13 +450,8 @@ export function wireSocial(
     }
     if (dialog.open && !selected) dialog.close();
     else if (dialog.open) updateCard();
-    else if (prior?.dataset['notice']) {
-      const next = Array.from(page.querySelectorAll<HTMLButtonElement>('button[data-notice]')).find(
-        (button) =>
-          button.dataset['notice'] === prior.dataset['notice'] && button.dataset['target'] === prior.dataset['target'],
-      );
-      (next ?? tab).focus({ preventScroll: true });
-    } else if (focusId && column) (find(focusId, column) ?? tab).focus({ preventScroll: true });
+    else if (prior?.dataset['notice'] && !draft.pending) focusNotice(prior.dataset);
+    else if (focusId && column) (find(focusId, column) ?? tab).focus({ preventScroll: true });
   };
   page.addEventListener('click', (event) => {
     const control = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-notice]');
@@ -466,7 +468,10 @@ export function wireSocial(
       }
       const notice = control.dataset['notice']!;
       const id = control.dataset['target'] ?? '';
-      void handleNotice(draft, notice, id, ask, refresh, fresh.departures.hardest);
+      // Its buttons are off while it is asked, which drops the focus: it goes back unless the player has moved it.
+      void handleNotice(draft, notice, id, ask, refresh, fresh.departures.hardest).then(() => {
+        if (!disposed && !page.hidden && !panelFocus()) focusNotice(control.dataset);
+      });
       return;
     }
     const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-player]');

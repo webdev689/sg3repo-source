@@ -169,6 +169,32 @@ test('Closed and superseded Court inspections cannot expose stale records, even 
   assert.equal(link.ties?.inspected, null);
 });
 
+test('A leader still hears volunteers after the board went unread for longer than it can be shown', async () => {
+  const { link, clock, asks, accounts } = asking();
+  const notice = { name: 'Rey', mode: 1, difficulty: 0, seats: 3, interested: false };
+  const board = { canPost: true, hardest: 1, notices: [notice], volunteers: [] };
+  link.watchCourt(true);
+  asks[0]!.answer({ username: 'Rey', board });
+  await settled();
+  link.shown(true);
+  clock.advance(60000);
+  link.watchCourt(link.recruiting, false);
+  assert.equal(link.ties?.board, null, 'an old board is not shown');
+  assert.equal(link.recruiting, true, 'but the notice is still up as far as anyone knows');
+  link.shown(false);
+  asks[1]!.answer({ username: 'Rey', board: { ...board, volunteers: ['Jax'] } });
+  await settled();
+  const { board: read } = link.ties!;
+  assert.deepEqual(read?.volunteers, ['Jax']);
+  clock.advance(9000);
+  link.watchCourt(link.recruiting, false);
+  asks[2]!.answer({ username: 'Rey', board: { ...board, notices: [] } });
+  await settled();
+  assert.equal(link.recruiting, false, 'the notice is down');
+  accounts.revision++;
+  assert.equal(link.recruiting, false);
+});
+
 test('Resuming before a post is confirmed keeps volunteer polling alive through the board refresh', async () => {
   const { link, asks } = asking();
   const board = { canPost: true, hardest: 1, notices: [], volunteers: [] };

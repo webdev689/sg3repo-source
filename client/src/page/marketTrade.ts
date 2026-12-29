@@ -135,9 +135,9 @@ export function tradeSummary(item: TradeItem) {
     case 'reserve':
       return 'Bought once, for every mission';
     case 'part':
-      return item.surplus ? 'Military surplus · 20% off · One per crew' : itemInfo(item.id, item.tier);
+      return item.surplus ? 'Military surplus · 20% off · One per shipment' : itemInfo(item.id, item.tier);
     case 'skin':
-      return item.surplus ? 'Military surplus · 20% off · One per crew' : itemInfo(item.id);
+      return item.surplus ? 'Military surplus · 20% off · One per shipment' : itemInfo(item.id);
     case 'material':
       return itemInfo(item.id);
     case 'exchange':

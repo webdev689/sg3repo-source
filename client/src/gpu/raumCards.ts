@@ -174,6 +174,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
     normal = sky,
     upper = colour,
   ) {
+    if (k === buffer.length) return;
     const [left, top, w, h] = region;
     // Residents use one grey multiplier. Carry their strip's first and last columns, then
     // rows, in the free channels: its neighbours on the sheet touch it.

@@ -195,9 +195,10 @@ test('warp from galaxy or sector requires a separate, explicit command', () => {
     input({ kind: 'key', code: 'Enter', key: 'Enter', down: true, repeat: true });
     assert.deepEqual([state.level, state.course, navigation.closed], [2, undefined, false]);
     activate('level-' + level);
-    state.landing = { at: 'nacre/chain-ridge', site: 'chain-ridge', world: 'nacre' };
+    const landing = { at: 'nacre/chain-ridge', site: 'chain-ridge', world: 'nacre' };
+    state.landing = landing;
     activate('warp');
-    assert.deepEqual([state.course, state.landing, navigation.closed, state.at?.id], ['tern', undefined, true, 'raum']);
+    assert.deepEqual([state.course, state.landing, navigation.closed, state.at?.id], ['tern', landing, true, 'raum']);
   }
 });
 
@@ -220,9 +221,7 @@ test('a planet opens only once the vessel is at it, and until then the chart war
   activate('system-sable', 'planet-umbra', 'inspect');
   assert.deepEqual(path(), [2, 'pale-veil', 'sable', 'umbra', 'raum', ''], 'a second press leaves it closed');
   assert.equal(state.course, undefined);
-  state.landing = { at: 'tern/chain-ridge', world: 'tern', site: 'chain-ridge' };
   activate('warp');
-  assert.equal(state.landing, undefined, 'a site set where it was is left behind');
   assert.deepEqual([state.course, navigation.closed], [state.world.name, true]);
   // The rules move the vessel. The chart opens again on the planet it came to.
   state.at = state.world;

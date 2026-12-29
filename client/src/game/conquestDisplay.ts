@@ -59,7 +59,7 @@ function bearing(ui: Paint, state: ChartState, width: number, height: number, pa
     system.name.toUpperCase() + ' SYSTEM',
     world.name.toUpperCase(),
   ][level]!;
-  const sub = ['GALACTIC MAP', 'SECTOR', sector.name.toUpperCase(), system.name.toUpperCase() + ' SYSTEM'][level]!;
+  const sub = ['GALAXY MAP', 'SECTOR', sector.name.toUpperCase(), system.name.toUpperCase() + ' SYSTEM'][level]!;
   const font = small ? 20 : round(clamp(width * 0.024, 24, 44));
   const right = width - pad - (width >= 930 ? 292 : width > 590 ? 190 : 132);
   const x = pad + font * 0.68,
@@ -110,8 +110,8 @@ function instruments(ui: Paint, state: ChartState, width: number, height: number
     ) {
       const span = min(162, width * 0.47);
       const left = width - pad - span;
-      ui.gradient(left, y + 44, span, 38, '#170c24e6', '#160d2000');
-      key(ui, state, 'rendezvous', left, y + 44, span, incoming.label, 'pin', '#ffb7f2', 38);
+      ui.gradient(left, y + 44, span, 44, '#170c24e6', '#160d2000');
+      key(ui, state, 'rendezvous', left, y + 44, span, incoming.label, 'pin', '#ffb7f2', 44);
     } else if (fleet && (width >= 660 || height > width || state.level === 3))
       key(ui, state, fleet.id, width - pad - 100, y + 45, 100, 'FLEETS ' + fleet.forces.length, 'ship', ice);
     return;
@@ -325,13 +325,13 @@ function siteLine(ui: Paint, state: ChartState, x: number, y: number, w: number)
   const fight = fightAt(state.theater, place.id);
   const label = place.name + mission(state, place.id);
   const ink = fight ? gold : text;
-  ui.gradient(x, y, w, 40, '#05152214', '#03121eed');
+  ui.gradient(x, y, w, 44, '#05152214', '#03121eed');
   for (const dir of [-1, 1]) {
     const id = 'site-' + ((site + dir + count) % count);
-    key(ui, state, id, dir < 0 ? x : x + w - 40, y, 40, '', dir < 0 ? 'back' : 'forward', ink, 40);
+    key(ui, state, id, dir < 0 ? x : x + w - 44, y, 44, '', dir < 0 ? 'back' : 'forward', ink, 44);
   }
-  ui.text(label, x + w / 2 + 1, y + 21, 15, shadow, 'signal', 'center', w - 80);
-  ui.text(label, x + w / 2, y + 20, 15, ink, 'signal', 'center', w - 80);
+  ui.text(label, x + w / 2 + 1, y + 23, 15, shadow, 'signal', 'center', w - 88);
+  ui.text(label, x + w / 2, y + 22, 15, ink, 'signal', 'center', w - 88);
 }
 
 function foot(ui: Paint, state: ChartState, width: number, height: number, pad: number) {
@@ -351,7 +351,7 @@ function foot(ui: Paint, state: ChartState, width: number, height: number, pad: 
   key(ui, state, 'zoom-in', right - side, y, side, '', 'plus', text, h);
   key(ui, state, 'zoom-out', right - side * 2, y, side, '', 'minus', text, h);
   if (corner >= 130) key(ui, state, 'center', right - side * 3, y, side, '', 'target', muted, h);
-  if (state.level === 3) siteLine(ui, state, x, y - 41, w);
+  if (state.level === 3) siteLine(ui, state, x, y - 45, w);
   const { id, title, blocked, back: goBack } = nextOrder(state);
   const hot = button(ui, state, id, x, y, w, h);
   const tint = blocked ? muted : id === 'warp' ? gold : ice;

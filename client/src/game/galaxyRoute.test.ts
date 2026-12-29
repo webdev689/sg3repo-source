@@ -18,6 +18,7 @@ import type { Layers } from './layers.ts';
 const lens = { x: 0, y: 1.61, z: BRIDGE_Z + 2.68, yaw: 0, pitch: -0.29, fov: 1.04 };
 const ship = () => fileOf({ cleared: true, save: 'orbit', planet: 'Raum' });
 const player = { ...runAt('orbit').p, ...lens };
+const site = { at: 'raum/yard', site: 'Yard', world: 'Raum' };
 
 function table(steady = false) {
   const { shell, asked, score } = shellAt('orbit', { profile: ship(), p: player });
@@ -25,12 +26,14 @@ function table(steady = false) {
   const logs: string[] = [];
   const received: InputEvent[] = [];
   const news: string[] = [];
+  const announced: string[] = [];
   /** The site a mission is asked for at, in the next frame of the open chart. */
   const asks: NonNullable<ConsoleView['landing']>[] = [];
   const platform = {
     ...{ view: VIEW, pad: null as Pad | null, sound: { score() {} } },
     menus: (said: MenuSaid) => {
       if (said.kind === 'news') news.push(said.text);
+      if (said.kind === 'announce') announced.push(said.text);
     },
   };
   const home = new HomeRoute(platform as unknown as Platform, () =>
@@ -100,6 +103,7 @@ function table(steady = false) {
     view,
     projections,
     news,
+    announced,
     asks,
     frame,
     home,
@@ -525,11 +529,12 @@ test('a warp closes into the physical glass first and dispatches one order after
   await route.prepare();
   frame(key('e'));
   wait();
-  Object.assign(view, { course: 'Nacre' });
+  Object.assign(view, { course: 'Nacre', landing: site });
   frame(key('b'));
   for (let i = 0; i < 7; i++) {
     frame(key('e'), key('Enter'));
     assert(route.active);
+    assert.equal(route.landing, site, 'the mission stands until the order is given');
     assert.deepEqual(shell.take(), {});
     route.glass(shell, 1200 + i * 100);
     route.draw(layers, () => undefined, shell, REF_SCREEN);
@@ -542,6 +547,7 @@ test('a warp closes into the physical glass first and dispatches one order after
   frame();
   assert(!route.active);
   assert.deepEqual(shell.take(), { acts: [{ warp: 'Nacre' }] });
+  assert.equal(route.landing, undefined, 'a site set where it was is left behind');
   assert.equal(shell.run?.profile.planet, 'Raum', 'only the room can move the ship');
   route.underway = true;
   assert(!frame(key('e')));
@@ -550,13 +556,13 @@ test('a warp closes into the physical glass first and dispatches one order after
   assert.deepEqual(shell.take(), {});
 });
 
-test('an interrupted transfer, a change of command, or another jump discards a gathering order', async () => {
+test('an interrupted transfer, a change of command, or another jump discards a gathering order, and says so', async () => {
   for (const cause of ['guest', 'moved', 'underway', 'hidden', 'stop']) {
-    const { route, view, frame, wait, shell } = table();
+    const { route, view, frame, wait, shell, announced } = table();
     await route.prepare();
     frame(key('e'));
     wait();
-    Object.assign(view, { course: 'Nacre' });
+    Object.assign(view, { course: 'Nacre', landing: site });
     frame(key('b'));
     wait(2);
     if (cause === 'guest') route.berth = { planet: 'Raum', guest: true };
@@ -571,6 +577,8 @@ test('an interrupted transfer, a change of command, or another jump discards a g
     wait();
     assert(!route.active, cause);
     assert.deepEqual(shell.take(), {}, cause);
+    assert.equal(route.landing, site, 'the mission locked in here still stands: ' + cause);
+    assert.deepEqual(announced.slice(-2), ['Warp to Nacre.', 'Warp cancelled.'], cause);
   }
 });
 
