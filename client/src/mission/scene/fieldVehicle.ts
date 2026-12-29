@@ -75,14 +75,16 @@ export function fieldVehicle(
   const fired = car.turret.fired;
   const arms = stationGun(car);
   const { muzzle } = mount;
-  if (car.wrecked !== null || fired === null || fired > t || arms === 'rack') return muzzle;
+  if (car.wrecked !== null || fired === null || fired > t || arms === 'rack') return { muzzle };
+  // Only the active gun station has a near-field barrel. Keep the other mount for lighting and army effects.
+  const tip = 'sight' in mount ? mount.sight?.muzzle : 'visor' in mount ? mount.visor?.muzzle : undefined;
   // All ballistic rounds are drawn once from the room's round or shell list. Flak draws its own paired tracers.
   if (arms === 'roof' && !assets?.some((a) => a.id === car.id && a.kind === 'flak'))
     roofShot(car, mount, fired, crew, foe, off);
   if (!steady) {
     // A fitted sight draws its own discharge. A second plume at the world muzzle can cover the reticle.
-    if (see && (g.cam.gunner !== car.id || car.frame === 'mastiff')) barrelWake(g, car, muzzle, t, mine, see);
+    if (see && g.cam.gunner !== car.id) barrelWake(g, car, muzzle, t, mine, see);
     if (t - fired < 0.05) g.light(...muzzle, '#ffb863', 0.28, 5, 'muzzle');
   }
-  return muzzle;
+  return { muzzle, tip };
 }

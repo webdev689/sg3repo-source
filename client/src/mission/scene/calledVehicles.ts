@@ -3,7 +3,7 @@
 import { handOf } from '../../platform/fieldIdentity.ts';
 import { ordnance } from '../../platform/ordnance.ts';
 import type { ArmourState, Arms, DropState, RoundState } from '../../rules/vehicles.ts';
-import { max, min, mix, type V } from '../field/kit.ts';
+import { lerpPoint, max, min, mix, type V } from '../field/kit.ts';
 import { wisp } from '../field/paint.ts';
 import { SCALE } from '../field/meerkatGauge.ts';
 import { mastiffArmFor } from '../ordnance/clock.ts';
@@ -14,7 +14,8 @@ import { JetWash } from '../vehicles/mastiffJets.ts';
 import { Brass } from '../vehicles/mastiffBrass.ts';
 import { readyMastiff } from '../vehicles/mastiffRig.ts';
 import { loadMotors, motors } from '../vehicles/motorPool.ts';
-import { drawFall } from '../vehicles/rounds.ts';
+import type { Point } from '../render/g.ts';
+import { CLEAR_BORE, drawFall, launchTail, sightWidth } from '../vehicles/rounds.ts';
 import { battleView } from './conquestEffects.ts';
 import { fieldVehicle, rangeOf } from './fieldVehicle.ts';
 import { gold, groundLabel, rect, red, text, white } from './draw.ts';
@@ -119,10 +120,11 @@ let falls: Delivery[] = [];
 /** The vehicle by the name its row on the vessel has. */
 export const nameOf = (arms: Arms) => ordnance.find(({ id }) => id === NAMES[arms])!.name;
 
-function round({ arms, at, speed, born }: RoundState) {
+function round({ arms, at, speed, born }: RoundState, tip?: Point) {
   if (arms === 'roof' || arms === 'rack') return;
   const [long, wide, drop] = ROUND[arms];
   const age = run.t - born;
+  if (age < 0) return;
   /** Where it was `ago` seconds since. */
   const was = (ago: number): V => [
     at[0] - speed[0] * ago,
@@ -132,14 +134,19 @@ function round({ arms, at, speed, born }: RoundState) {
   const fast = max(1, Math.hypot(...speed));
   const lobbed = arms === 'launcher' || arms === 'salvo';
   const [hue, core] = lobbed ? ['#ff6b1f', '#ffd29a'] : ['#ffa83d', '#fff3c4'];
-  const tail = was(min(age, long / fast));
-  g.rod(tail, at, wide, hue, 5);
-  g.rod(was(min(age, long / fast) * 0.45), at, wide * 0.6, core, 4);
-  g.glow(...at, wide * 22, hue, 1.3);
+  // The room advances the head on the firing tick. Only the streak behind it needs to meet the sight.
+  const back = min(age, long / fast);
+  const tail = launchTail(g.cam, tip, was(back), age);
+  const radius = tip ? sightWidth(g.cam, tail, wide) : wide;
+  const inner = tip && age < CLEAR_BORE ? lerpPoint(tail, at, 0.55) : was(back * 0.45);
+  g.rod(tail, at, radius, hue, 5);
+  g.rod(inner, at, radius * 0.6, core, 4);
+  g.glow(...at, tip ? sightWidth(g.cam, at, wide) * 14 : wide * 22, hue, 1.3);
   const trail = lobbed ? 30 : arms === 'machine' ? 0 : 5;
   for (let i = 1; i <= trail; i++) {
     const ago = lobbed ? i * 0.03 : (i * 0.6 * long) / fast;
-    if (ago > age) break;
+    // Smoke belongs to the field. Leave a gap at the hidden exterior muzzle instead of dragging it with the camera.
+    if (ago > age || (tip && age - ago < CLEAR_BORE)) break;
     const [x, y, z] = was(ago);
     const wide = lobbed ? 0.16 + i * 0.026 : 0.2 + i * 0.05;
     g.sprite(wisp(lobbed ? 1 : 3), x, y - wide / 2 + (lobbed ? ago * 0.3 : 0), z, wide * 1.1, wide);
@@ -147,7 +154,8 @@ function round({ arms, at, speed, born }: RoundState) {
 }
 
 /** The Mastiff is built in code and can land while other hulls are still loading. */
-export function drawCalled() {
+export function drawCalled(armyTip?: Point) {
+  let tip = armyTip;
   const { t, vehicles = [], rounds = [] } = run,
     { steady } = prefs;
   if (t < seen) {
@@ -194,16 +202,17 @@ export function drawCalled() {
     const crew = run.conquest?.armour.crews.find(({ id }) => id === car.id),
       section = run.front?.crews.find(({ id }) => id === car.id);
     const foe = crew ? crew.side === 'theirs' : !!car.hostile;
-    fieldVehicle(car, off, crew ?? section, foe, crew || section || car.side ? see : undefined, {
+    const mount = fieldVehicle(car, off, crew ?? section, foe, crew || section || car.side ? see : undefined, {
       lid: lidOf(car.id, since),
       landed,
       brass,
     });
+    if (car.id === run.ride?.id) tip = mount.tip;
     if (car.frame === 'mastiff' && car.running && car.wrecked === null && off < 80) wash.note(car, t);
   }
   wash.draw(g, t, soil, steady);
   if (!steady) brass.draw(g, t, soil);
-  for (const one of rounds) round(one);
+  for (const one of rounds) round(one, one.car === g.cam.gunner ? tip : undefined);
   for (const fall of falls) {
     const { frame, x, z, yaw, at } = fall;
     if (!loaded && frame !== 'mastiff') continue;

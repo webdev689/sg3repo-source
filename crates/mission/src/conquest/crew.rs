@@ -82,6 +82,7 @@ pub(super) enum Mark {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Shell {
+    car: u32,
     from: [f64; 3],
     to: [f64; 3],
     born: f64,
@@ -95,6 +96,7 @@ pub(super) struct Shell {
 impl Shell {
     pub(super) fn write(&self, out: &mut Writer<'_>) {
         out.open("", "{");
+        out.whole("car", self.car);
         out.list("from", &self.from);
         out.list("to", &self.to);
         out.number("born", self.born);
@@ -318,7 +320,7 @@ impl Conquest {
         let (stop, _) = self.field_round(run, Some(id), from, line, 0);
         let to = core::array::from_fn(|i| from[i] + line[i] * stop);
         let lands = run.t + max(0.1, hypot(&line) * stop / FLIGHT);
-        self.armour.shells.push(Shell { from, to, born: run.t, lands, rise: 0., side, seat });
+        self.armour.shells.push(Shell { car: id, from, to, born: run.t, lands, rise: 0., side, seat });
     }
 
     /// A reported target can be behind a ridge. Sample the rising and descending legs of the
@@ -344,6 +346,7 @@ impl Conquest {
         }
         let lands = run.t + max(0.1, 2.45 * fraction);
         self.armour.shells.push(Shell {
+            car: id,
             from,
             to,
             born: run.t,

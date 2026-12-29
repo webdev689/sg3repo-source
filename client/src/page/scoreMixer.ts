@@ -257,17 +257,23 @@ export function release(voice: Voice, t: number, fade: number): void {
 
 // End an interrupted transition at its actual level. Piecewise ramps are interruptible
 // even on browsers which reject cancellation in the middle of setValueCurveAtTime.
-export function fadeOut(old: Loop, t: number, duration: number): void {
+export function fadeOut(old: Loop, t: number, duration: number, linear = false): void {
   const param = old.gain.gain;
-  if (old.settled > t || Math.abs(param.value - old.base) > 0.0003) {
+  const now = old.gain.context?.currentTime ?? t;
+  if (old.settled > now || (!old.src.loop && Math.abs(param.value - old.base) > 0.0003)) {
     release(old, t, duration);
     return;
   }
+  // A cancelled future fade can leave the last ramp far behind us. Anchor a steady loop here
+  // or Web Audio can start the new ramp back at that old point, dropping the level at once.
   const value = param.value;
-  param.cancelScheduledValues(t);
+  param.cancelScheduledValues(now);
+  param.setValueAtTime(value, now);
   param.setValueAtTime(value, t);
-  for (let i = 1; i <= 16; i++)
-    param.linearRampToValueAtTime(value * Math.cos((Math.PI * i) / 32), t + (duration * i) / 16);
+  if (linear) param.linearRampToValueAtTime(0, t + duration);
+  else
+    for (let i = 1; i <= 16; i++)
+      param.linearRampToValueAtTime(value * Math.cos((Math.PI * i) / 32), t + (duration * i) / 16);
   old.src.stop(t + duration + 0.015);
 }
 
@@ -279,7 +285,7 @@ export function lastBar(loop: Loop, end: number): void {
 }
 
 /** Retain phase when two narrative cues share a recording and speed. The old fades over `fade` seconds, and the new
- *  comes up over as long, or over `rise`, from the share `opens` of its level. */
+ *  comes up over as long, or over `rise`. */
 export function blend(
   audio: BaseAudioContext,
   old: Loop | null,
@@ -291,9 +297,13 @@ export function blend(
   phase: number,
   {
     rise = fade,
-    opens = 0,
+    rejoin = false,
     finish,
-  }: { rise?: number; opens?: number; finish?: ((source: AudioBufferSourceNode) => void) | undefined } = {},
+  }: {
+    rise?: number;
+    rejoin?: boolean | undefined;
+    finish?: ((source: AudioBufferSourceNode) => void) | undefined;
+  } = {},
 ): Loop {
   const base = level * sample.gain;
   if (
@@ -303,7 +313,7 @@ export function blend(
     Math.abs(old.src.playbackRate.value - sample.rate) < 0.0001
   ) {
     // A room repair must leave an unfolding phrase and its scheduled ending alone.
-    if (finish) return old;
+    if (finish || old.base === base) return old;
     ease(old.gain.gain, t, base, fade);
     return { ...old, base, settled: t + fade };
   }
@@ -314,12 +324,12 @@ export function blend(
   src.loop = !finish;
   src.playbackRate.value = sample.rate;
   gain.gain.setValueAtTime(0, t);
-  if (opens) gain.gain.linearRampToValueAtTime(base * opens, t + 0.01);
-  for (let i = 1; i <= 16; i++) {
-    // One that opens under what is heard swells as evenly to the ear; else the two are as loud together all through.
-    const share = opens ? opens ** (1 - i / 16) : Math.sin((Math.PI * i) / 32);
-    gain.gain.linearRampToValueAtTime(base * share, t + (rise * i) / 16);
-  }
+  // A rejoining copy adds in phase to the same piece as it fades linearly.
+  // Different pieces share power instead, from silence to full level over the entire crossfade.
+  if (rejoin) gain.gain.linearRampToValueAtTime(base, t + rise);
+  else
+    for (let i = 1; i <= 16; i++)
+      gain.gain.linearRampToValueAtTime(base * Math.sin((Math.PI * i) / 32), t + (rise * i) / 16);
   const voice = { src, gain, base, settled: t + rise };
   if (finish) lastBar(voice, t + sample.buffer.duration / sample.rate);
   src.onended = () => {
@@ -405,10 +415,8 @@ export class Ducking {
 /** Lift a fight's music at a combat transient. */
 export function surge(current: string, track: Pick<Loop, 'gain' | 'base' | 'settled'> | null, t: number): void {
   const cue = MUSIC[current];
-  if (!cue?.fight || !track) return;
-  // A shot before a scheduled downbeat would erase the incoming ramp. Let the road and a planet finish their
-  // entrance before action lifts them. The album keeps its own response.
-  if (t < track.settled && (cue.mood || cue.piece?.startsWith('music/'))) return;
+  // A shot before the downbeat or during the crossfade would cancel the scheduled rise.
+  if (!cue?.fight || !track || t <= track.settled) return;
   const { gain, base } = track;
   gain.gain.cancelScheduledValues(t);
   gain.gain.setTargetAtTime(base * 1.18, t, 0.115);

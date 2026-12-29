@@ -165,12 +165,12 @@
       "gatling": {
         "use": "The Gatling firing",
         "recording": "guns/gatling.fire.A",
-        "level": 11.543,
+        "level": 8.543,
         "takes": [0.288, -1.012, 0.587, -0.812, 0.587, 0.188, 0.688, -0.512],
         "stray": 0.009,
         "rank": 2,
         "lifts": true,
-        "heard": -19.4
+        "heard": -22.4
       },
       "gatlingCoast": {
         "use": "Its barrels spin down once it is let go",

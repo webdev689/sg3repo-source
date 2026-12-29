@@ -44,6 +44,7 @@ export function drawArmour(mark: (x: number, y: number, z: number, size: number)
   const mounts = conquest.combined?.assets.some((a) => a.kind === 'howitzer' || a.kind === 'flak')
     ? new Map<number, Point>()
     : undefined;
+  let tip: Point | undefined;
   const { armour } = conquest,
     { steady } = prefs;
   for (const car of vehicles) {
@@ -55,18 +56,19 @@ export function drawArmour(mark: (x: number, y: number, z: number, size: number)
     if (!foe && !mine && car.wrecked === null) mark(car.x, aboveHull(car), car.z, 1.6);
     // A chassis with a seat of its own is drawn by drawCalled, including its jets and casings.
     if (car.roam) continue;
-    const muzzle = fieldVehicle(withGear(car, conquest), off, crew, foe, see);
-    mounts?.set(car.id, muzzle);
+    const mount = fieldVehicle(withGear(car, conquest), off, crew, foe, see);
+    if (mine) tip = mount.tip;
+    mounts?.set(car.id, mount.muzzle);
   }
   for (const one of armour.shells) {
-    shell(g, one, t);
+    shell(g, one, t, one.car === g.cam.gunner && !one.rise ? tip : undefined);
     if (one.rise && one.side && see(one.to, 10, 330)) {
       const [x, , z] = one.to;
       const progress = 1 - Math.min(1, Math.max(0, one.lands - t) / 5.45);
       perimeter(g, { x, z, side: one.side, radius: 5.5, progress }, relief, steady);
     }
   }
-  return mounts;
+  return { mounts, tip };
 }
 
 /** Every vehicle the player knows of from above, for the wrist's map. */

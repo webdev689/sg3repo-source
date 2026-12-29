@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
-import type { Arms, Chair, VehicleState } from '../../rules/vehicles.ts';
+import type { Arms, Chair, RoundState, ShellState, VehicleState } from '../../rules/vehicles.ts';
 import type { Camera, Model, Point } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import type { Frame } from './frame.ts';
@@ -59,6 +59,10 @@ function draw(
     supplies?: readonly [number, number];
     legacy?: boolean;
     outside?: boolean;
+    rounds?: RoundState[];
+    shells?: ShellState[];
+    close?: number;
+    age?: number;
   } = {},
 ) {
   const { off = 15, time = 10, drop, called, foe, chair, gun, shot, dead, supplies, legacy } = changes;
@@ -89,7 +93,7 @@ function draw(
     id: 7,
     running: !dead,
     wrecked: dead ? time - 2 : null,
-    turret: { ...raw.turret, fired: shot ? time - 0.04 : null },
+    turret: { ...raw.turret, fired: shot ? time - (changes.age ?? 0.04) : null },
     ...(carried && { roam: gear }),
   } as VehicleState;
   const crew = {
@@ -102,9 +106,13 @@ function draw(
     ...(!carried && !legacy && { gear }),
   };
   const falls = drop ? [{ frame, side, x: 0, z: -off, yaw: 0, at: time - 1.8, ...kit }] : [];
-  const conquest = { ours: 'Jovian', theirs: 'Crimson', armour: { crews: [crew], shells: [], falls } };
+  const conquest = {
+    ours: 'Jovian',
+    theirs: 'Crimson',
+    armour: { crews: [crew], shells: changes.shells ?? [], falls },
+  };
   const ride = gun
-    ? { id: 7, boom: [0, 0, frame === 'panther' ? 2.67 : 3.56, 0], close: 0, target: [0, 2, -80] }
+    ? { id: 7, boom: [0, 0, frame === 'panther' ? 2.67 : 3.56, 0], close: changes.close ?? 0, target: [0, 2, -80] }
     : chair
       ? { id: 7, chair, orbit: 0 }
       : undefined;
@@ -112,6 +120,7 @@ function draw(
     craters: [],
     t: time,
     vehicles: drop ? [] : [hull],
+    rounds: changes.rounds,
     p: { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0 },
     soldier: { bionicArm: true },
     conquest,
@@ -119,6 +128,8 @@ function draw(
     shake: 0,
     recoil: 0,
   } as unknown as Run;
+  const streaks: { tail: Point; head: Point; radius: number }[] = [];
+  const flash: Point[] = [];
   const models: string[] = [],
     traces: string[] = [],
     racks: number[] = [];
@@ -129,7 +140,14 @@ function draw(
     project: () => ({ k: 550 / off }),
     contact: () => shadows++,
     quad: () => shadows++,
-    rod: (_a: Point, _b: Point, _r: number, c: string) => c !== '#221d1b' && traces.push(c),
+    rod: (tail: Point, head: Point, radius: number, c: string) => {
+      if (c === '#221d1b') return;
+      traces.push(c);
+      streaks.push({ tail, head, radius });
+    },
+    glow: (x: number, y: number, z: number, _radius: number, c: string) => {
+      if (c === '#ffb863' || c === '#fff1c9') flash.push([x, y, z]);
+    },
     model: (mesh: Model & { part?: string }) => {
       models.push(mesh.part ?? 'mesh');
       if (!mesh.part && arms === 'rack') racks.push(mesh.vertices.length);
@@ -146,12 +164,12 @@ function draw(
     field: { height: () => 0, solids: [] },
   } as unknown as Frame);
   if (run.ride) pen.cam = rideCamera(run, run.ride, true, () => 0);
-  drawCalled();
-  drawArmour(
+  const army = drawArmour(
     () => marks++,
     () => true,
   );
-  return { models, marks, shadows, traces, racks, cam: pen.cam };
+  drawCalled(army?.tip);
+  return { models, marks, shadows, traces, racks, cam: pen.cam, streaks, flash };
 }
 
 test('army drops and ground crews use the same nine fittings, with one hull per vehicle', () => {
@@ -230,4 +248,49 @@ test('leaving the cabin and gun stations for third person restores exactly one o
     assert.equal(third.cam.gunner, undefined);
     assert.deepEqual(third.models, draw(arms).models, arms);
   }
+});
+
+// The two flash centres are 0.2 and 0.1 gun lengths ahead. Measure the visible muzzle
+// from the discharge, without using the renderer’s own tracer attachment as the reference.
+function checkLaunch({ streaks, flash }: ReturnType<typeof draw>) {
+  assert.equal(flash.length, 2);
+  const lip = flash[1]!.map((v, i) => 2 * v - flash[0]![i]!);
+  const { tail, head, radius } = streaks[0]!;
+  assert.ok(tail.every((v, i) => Math.abs(v - lip[i]!) < 1e-8));
+  assert.notDeepEqual(head, tail);
+  assert.ok(radius > 0 && radius < 0.01);
+}
+
+test('only the firing hull connects its live round to the barrel, at both magnifications', () => {
+  for (const arms of ['auto', 'cannon', 'launcher', 'machine', 'repeater', 'siege', 'salvo'] as const) {
+    const round: RoundState = { id: 33, car: 7, arms, born: 10, at: [0, 3, -21], speed: [0, 1, -110] };
+    // A different projectile can have the same serial as the local hull. Old snapshots have no firing hull at all.
+    const other = { ...round, id: 7, car: 8, born: 9.99 };
+    const legacy = { id: 8, arms, born: other.born, at: other.at, speed: other.speed };
+    for (const called of [true, false])
+      for (const close of [0, 1]) {
+        const firing = { called, close, shot: true, gun: true, age: 0, rounds: [round, other, legacy] };
+        const seen = draw(arms, firing);
+        assert.equal(seen.streaks.length, 6);
+        checkLaunch(seen);
+        assert.deepEqual(seen.streaks[0]!.head, round.at);
+        const outside = draw(arms, { ...firing, outside: true });
+        assert.deepEqual(seen.streaks.slice(2), outside.streaks.slice(2));
+        // At range the streak has cleared the optic. Its position and size are the same from either seat.
+        const far = { ...round, at: [0, 3, -90] as const };
+        const later = { ...firing, time: 10.65, age: 0.65, rounds: [far] };
+        assert.deepEqual(draw(arms, later).streaks, draw(arms, { ...later, outside: true }).streaks);
+      }
+  }
+});
+
+test('a commandeered field cannon keeps the committed shell head and ignores a simultaneous enemy shell', () => {
+  const shell: ShellState = { car: 7, from: [0, 2.7, -19], to: [0, 0, -91], born: 10, lands: 10.8 };
+  const shot = { gun: true, shot: true, age: 1 / 60, time: 10 + 1 / 60, shells: [shell, { ...shell, car: 8 }] };
+  const sight = draw('cannon', shot);
+  const outside = draw('cannon', { ...shot, outside: true });
+  assert.equal(sight.streaks.length, 4);
+  checkLaunch(sight);
+  assert.deepEqual(sight.streaks[0]!.head, outside.streaks[0]!.head);
+  assert.deepEqual(sight.streaks.slice(2), outside.streaks.slice(2));
 });

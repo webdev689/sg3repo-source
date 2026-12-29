@@ -554,16 +554,17 @@ export class Score {
       const change = changeTo(name, {
         ...{ from, epoch, earliest, begin, repairing, dying, sounding: !!track, silent: silence, planet: !!planet },
       });
-      const { t, fade, phase, rise, opens } = change;
+      const { t, fade, phase, rise, rejoin } = change;
       this.epoch = change.epoch;
       // One fight's music at a time: what is left of the last goes as this one comes.
-      if (cue.fight && dying && dying.gone > t) release(dying.loop, t, rise);
+      if (cue.fight && dying && dying.gone > t) fadeOut(dying.loop, t, rise, true);
       if (cue.fight) this.dying = null;
-      else if (track && epoch !== null && MUSIC[from]?.fight) this.dying = { loop: track, epoch, gone: t + fade };
+      else if (track && epoch !== null && MUSIC[from]?.fight)
+        this.dying = { cue: from, loop: track, epoch, gone: t + fade };
       if (music && !this.played) {
         // The two passages play their phrase once. Every other cue repeats.
         const finish = cue.once ? this.finish : undefined;
-        const how = { rise, opens, finish };
+        const how = { rise, rejoin, finish };
         let offset = 0;
         if (this.result && cue.returns && cue.beat) {
           // An earlier cut of this recording has different phrases. Start it at the top like a fresh boarding.
