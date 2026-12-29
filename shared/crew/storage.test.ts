@@ -98,7 +98,7 @@ test('field rolls, positions and locks survive extraction exactly once. Funds ne
     { id: 'field-c', kind: 'credits', count: 15, tier: 0, x: 0, y: 2 },
     { id: 'field-a', kind: 'alloy', count: 2, tier: 0, x: 3, y: 2 },
     { id: 'field-s', kind: 'shards', count: 10, tier: 0, x: 0, y: 3 },
-    { id: 'field-0-16-0', kind: 'relic', count: 1, tier: 0, x: 2, y: 3 },
+    { id: 'field-0-16-0', kind: 'relic', count: 1, tier: 0, x: 5, y: 2 },
     { id: 'field-0-16-1', kind: 'highGrade', count: 1, tier: 0, x: 3, y: 3 },
     { id: 'field-l0-alloy0-1', kind: 'solar', count: 1, tier: 0, x: 4, y: 3 },
   ];
@@ -657,6 +657,14 @@ test('one extracted stack settles its old and new units exactly once, even acros
       cargo: [{ id, down: [original], deployed: ['i1'], items: [item] }],
     });
     const paid = sortieOf(report);
+    if (kind === 'grip' || kind === 'glacier' || kind === 'repairTool') {
+      assert.equal(paid, null, 'A single item cannot be topped up in a field pack.');
+      assert.equal(
+        sortieOf({ ...report, cargo: [{ ...report.cargo![0]!, items: [original] }] })?.cargo?.[0]!.items.length,
+        1,
+      );
+      continue;
+    }
     assert.ok(paid, kind);
     assert.equal(sortieOf({ ...report, cargo: [{ ...report.cargo![0]!, down: [{ ...original, tier: 1 }] }] }), null);
     assert.equal(fly([paid]).error, undefined);

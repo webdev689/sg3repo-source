@@ -440,6 +440,7 @@ impl Run {
             age: 0.0,
             hurt: 0.0,
             field_hit: None,
+            scavenger: None,
             claw_hull: None,
             crushed_by: None,
             cool: if kind == Kind::Bulwark { 1.72 } else { 0.6 },

@@ -1,8 +1,12 @@
 // The items' pictures on a canvas, from the sheet the pages show theirs from (`platform/loot.ts`).
-import { itemCell, itemSide, type ItemArt } from '../platform/loot.ts';
+import { gradeInk, itemCell, itemSide, type ItemArt } from '../platform/loot.ts';
+import { supplyTier } from '../platform/supplyGrades.ts';
 import { artPicture, retryMs } from './fetch.ts';
 
-type Pen = Pick<OffscreenCanvasRenderingContext2D, 'drawImage' | 'imageSmoothingEnabled' | 'imageSmoothingQuality'>;
+type Pen = Pick<
+  OffscreenCanvasRenderingContext2D,
+  'drawImage' | 'imageSmoothingEnabled' | 'imageSmoothingQuality' | 'fillRect' | 'fillStyle'
+>;
 let sheet: ImageBitmap | undefined;
 let askAt = -Infinity;
 
@@ -32,5 +36,20 @@ export function drawItem(ctx: Pen, kind: ItemArt, tier: number, x: number, y: nu
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(sheet, itemCell(kind, tier) * times, 0, sheet.height, sheet.height, x, y, size, size);
   ctx.imageSmoothingEnabled = smooth;
+  if (kind === 'frag') {
+    // The same grade marks as the inventory on top of the original shell cell.
+    const old = ctx.fillStyle;
+    const grade = supplyTier(tier);
+    const pixel = size / itemSide;
+    ctx.fillStyle = gradeInk[grade];
+    for (let i = 0; i <= grade; i++)
+      ctx.fillRect(
+        x + Math.round((2 + 5 * i) * pixel),
+        y + Math.round(pixel),
+        Math.round(3.5 * pixel),
+        Math.round(3 * pixel),
+      );
+    ctx.fillStyle = old;
+  }
   return true;
 }

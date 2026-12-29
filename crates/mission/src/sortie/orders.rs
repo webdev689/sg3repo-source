@@ -78,6 +78,34 @@ impl Sortie {
         matches!(self.order, Order::Convoy)
     }
 
+    pub(crate) const fn shuttle(&self) -> bool {
+        matches!(self.order, Order::Evac)
+    }
+
+    pub(crate) const fn battery(&self) -> bool {
+        matches!(self.order, Order::Battery)
+    }
+
+    /// The crew covers one approach. It cannot redirect to every objective the squad passes.
+    pub(crate) fn escort_to(&self, from: Point) -> Point {
+        self.jobs
+            .iter()
+            .enumerate()
+            .filter(|(i, job)| job.state != State::Done && !self.staged(*i) && !self.follows(*i))
+            .map(|(i, job)| {
+                if self.carrying.contains(&Some(i)) {
+                    job.to
+                } else if job.task == Task::Carry {
+                    job.cell
+                } else {
+                    [job.x, job.z]
+                }
+            })
+            .filter(|&at| apart(at, from) >= 28.)
+            .min_by(|&a, &b| apart(a, from).total_cmp(&apart(b, from)))
+            .unwrap_or([self.exit.x, self.exit.z])
+    }
+
     pub(super) fn span(&self) -> f64 {
         let ordinary = match self.order {
             Order::Brood => 32.,
@@ -133,7 +161,7 @@ impl Sortie {
             (Order::Garrison, 1) if self.jobs[0].state != State::Done => self.raids.push(self.t + 3.),
             (Order::Hunt, 0 | 1) => self.raids.push(self.t + 3.),
             (Order::Roots, 2) => {
-                self.patrol = 1.;
+                self.travel.pause(self.t + 45.);
                 self.wait = max(self.wait, 45.);
             }
             (Order::Evac, 1) => self.raids.push(self.t + 1.),

@@ -1,6 +1,8 @@
 // The frag's world effects (`frag-fx.js`): its sparks on each impact, its smoke, and its burst.
 // All phases sample age in seconds. No persistent emitter, shared PRNG or
 // simulation mutation: pausing, replay seeking and slow motion agree.
+import { grenadeReach } from '../../platform/itemFacts.ts';
+import type { SupplyTier } from '../../platform/supplyGrades.ts';
 import { deckLevel, type Ramps } from '../wreck/incline.ts';
 import { cutsInto } from './fragments.ts';
 import { floorUnder, groundDig } from './level.ts';
@@ -24,13 +26,16 @@ export function fragBurstFX(
   steady: boolean,
   seed = 0,
   ramps: Ramps = [],
+  grade: SupplyTier = 0,
 ) {
   if (age < 0 || age >= 2.2) return;
   // The first captured exposure includes 24 ms of expansion. Ease back
   // onto the simulation clock after the flash, before any steel lands.
   const t = age + 0.024 * (1 - clamp(age / 0.16)) ** 2;
-  // Nothing it throws gets as far as nine metres.
-  const pits = run.craters.filter((pit) => cutsInto(pit, x - 9, z - 9, x + 9, z + 9));
+  // The same shell throws its steel farther. The flame and the charge against the ground stay the same.
+  const spread = grenadeReach[grade] / grenadeReach[0];
+  const far = 9 * spread;
+  const pits = run.craters.filter((pit) => cutsInto(pit, x - far, z - far, x + far, z + far));
   const under = (u: number, v: number) => floorUnder(u, y, v, pits) + deckLevel(ramps, u, v);
   const deck = under(x, z),
     // One that lay on the soil has dug its pit by now.
@@ -72,7 +77,7 @@ export function fragBurstFX(
       const a = base + j * 2.4,
         dt = t - 0.032 * rand(100 + j);
       if (dt < 0) continue;
-      const r = (2.34 + 1.47 * rand(141 + j)) * (1 - Math.exp(-10 * dt));
+      const r = spread * (2.34 + 1.47 * rand(141 + j)) * (1 - Math.exp(-10 * dt));
       const f = dt / (0.43 + 0.33 * rand(61 + j));
       if (f >= 1) continue;
       const w = (0.9 + 0.69 * rand(263 + j)) * (0.44 + ease(dt / 0.27));
@@ -148,7 +153,7 @@ export function fragBurstFX(
       if (dt < 0 || dt > life) continue;
       const a = base + j * 2.4,
         up = rand(i + 2),
-        speed = 19 + 21 * rand(i + 3),
+        speed = spread * (19 + 21 * rand(i + 3)),
         h = 1 - dt / life;
       const pos = (s: number) => {
         const r = (speed * s) / (1 + 3.4 * s);
@@ -188,7 +193,7 @@ export function fragBurstFX(
     if (u > end) continue;
     const reach = (s: number) => {
       const d = min(s, hit) + clamp(s - hit, 0, again - hit) * 0.62 + clamp(s - again, 0, settle - again) * 0.35;
-      return (metal ? 0.08 : 0.1) + (speed * d) / (1 + d * (metal ? 0.73 : 1.57));
+      return spread * ((metal ? 0.08 : 0.1) + (speed * d) / (1 + d * (metal ? 0.73 : 1.57)));
     };
     // It rebounds at each `landing` where the floor is there to meet it.
     const meets = (s: number, landing: number) =>

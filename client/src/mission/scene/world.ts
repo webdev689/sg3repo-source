@@ -349,5 +349,5 @@ function thrownFrag(f: NonNullable<Run['frag']>) {
     for (const [j, q] of f.hits.entries()) fragImpactFX(q.x, q.y, q.z, run.t - q.born, prefs.steady, f.seed + 11 * j);
   } else if (f.kind === 'inferno') infernoBurst(f, f.age - fragClock.fuse);
   else if (f.kind === 'vortex') vortex(f, f.age - fragClock.fuse);
-  else fragBurstFX(f.x, f.y, f.z, f.age - fragClock.fuse, prefs.steady, f.seed, ramps);
+  else fragBurstFX(f.x, f.y, f.z, f.age - fragClock.fuse, prefs.steady, f.seed, ramps, f.grade);
 }

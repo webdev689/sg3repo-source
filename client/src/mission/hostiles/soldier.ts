@@ -1,5 +1,6 @@
 // Every faction's soldiers on their feet: six looks over three rifles, and the Honorblade. Animation clocks follow the
 // rifle and distance travelled in the room, so a dropped render frame cannot restart a shot.
+import { scavenged } from './scavenger.ts';
 import type { Army } from '../../rules/enemies.ts';
 import { accents } from '../arms/bladeAtlas.ts';
 import { frameAt } from '../crew/combat.ts';
@@ -141,20 +142,25 @@ function body(
   sites?: Cut[],
   t = 0,
   drill?: Drill,
+  faded = false,
 ) {
   const [x, y, z] = pos;
   const painted = (cell: number) => {
     const sheet = sheets[army]!.cells!;
-    if (!drill) return cels.get(g, `${army}${cell}`, (pixels) => void sheet.copy(cell, pixels)).ink;
+    const key = `${faded ? 'stray' : ''}${army}${cell}`;
+    if (!drill)
+      return cels.get(g, key, (pixels) => {
+        sheet.copy(cell, pixels);
+        if (faded) scavenged(pixels);
+      }).ink;
     const dir = cell % 8;
     const legs = drill.legs ? cellOf(look, drill.legs, dir) : cell;
     const duck = Math.round(drill.duck * 60),
       tuck = Math.round(drill.tuck * 20);
-    return cels.get(
-      g,
-      `${army}${cell}/${legs}/${duck}/${tuck}`,
-      (pixels) => void drillPixels(pixels, sheet, cell, legs, dir, duck / 60, tuck / 20),
-    ).ink;
+    return cels.get(g, `${key}/${legs}/${duck}/${tuck}`, (pixels) => {
+      drillPixels(pixels, sheet, cell, legs, dir, duck / 60, tuck / 20);
+      if (faded) scavenged(pixels);
+    }).ink;
   };
   if (g.casts) {
     // Blood decals never become a second caster. The light sees the same exposure of the clean uniform from its own
@@ -269,7 +275,7 @@ export function drawSoldier(
       ? drillHeading(attack, e.x, e.z) + drill.turn
       : (e.climb?.yaw ?? (moving ? (gun.heading ?? gun.facing) : gun.facing));
   const [ground, rise] = beneath(e.x, y, e.z, foot);
-  const cell = body(g, pos, [army, look], pose, heading, ground, rise, sites, t, drill);
+  const cell = body(g, pos, [army, look], pose, heading, ground, rise, sites, t, drill, gun.straggler);
   const tip = barrelPoint(pos, g.cam.yaw, unit, socket(cell, army));
   if (drill) return [tip[0], tip[1] - unit * Math.round(drill.duck * 60), tip[2]];
   if (gun.blade) {

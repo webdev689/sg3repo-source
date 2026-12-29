@@ -133,7 +133,7 @@ test('an emergency loan and a lost serial never cost a permanent slot or yield s
   assert.equal(armory(crew).length, GUNS_MOST);
   const next = storeFind(crew, { id: 'second', place: 'Relay' }, 4);
   assert.deepEqual(next.recycled, [0]);
-  assert.equal(countCargo(crew, 'material'), 2);
+  assert.equal(countCargo(crew, 'material'), 1);
   assert.ok(crew.guns.includes(lost) && crew.guns.includes(loan));
   assert.equal(armory(crew).length, GUNS_MOST);
 });

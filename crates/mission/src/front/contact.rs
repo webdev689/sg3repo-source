@@ -83,7 +83,7 @@ impl Front {
                 );
             }
             if foe.flicker.is_none() {
-                for car in run.vehicles.iter().filter(|contact| contact.fielded && contact.alive()) {
+                for car in run.vehicles.iter().filter(|contact| contact.fielded && contact.intact()) {
                     consider(Target::Armour(car.id), [car.x, car.y + 1., car.z], 29., Some(car.id));
                 }
             }
@@ -107,7 +107,7 @@ impl Front {
                 .map(|soldier| (here(soldier), soldier.lift, gap(source, here(soldier)))),
             Target::Armour(id) => run
                 .vehicle(id)
-                .filter(|vehicle| vehicle.fielded && vehicle.alive())
+                .filter(|vehicle| vehicle.fielded && vehicle.intact())
                 .map(|vehicle| ([vehicle.x, vehicle.z], vehicle.y, vehicle.gap(foe.x, foe.z))),
         };
         engage(run, foe, enemy, dt, location, &mut |run, id, harm| self.strike_line(run, id, harm))
@@ -264,5 +264,61 @@ impl Run {
         }
         self.front = Some(front);
         acted
+    }
+}
+
+// A nearby creature can turn on a scavenger. Claim only idle targets, and keep the
+// existing lock through a swing. One active hunter is enough to prevent a free escort.
+impl Run {
+    pub(crate) fn mark_scavenger(&mut self) {
+        let Some(target) = self.host.iter().find(|foe| foe.independent() && live(foe)) else { return };
+        let at = here(target);
+        if self.nearest(at[0], at[1]) > 55. || self.host.iter().any(|foe| foe.scavenger.is_some() && live(foe)) {
+            return;
+        }
+        let id = target.id;
+        let to = [at[0], target.lift + 1., at[1]];
+        let pick = self.host.iter().position(|foe| {
+            live(foe)
+                && matches!(foe.kind, Kind::Skitter | Kind::Husk)
+                && foe.flicker.is_none()
+                && !foe.committed()
+                && !foe.wind
+                && foe.status != Status::Attack
+                && foe.climb.is_none()
+                && !self.front.as_ref().is_some_and(|front| front.engaging(foe.id))
+                && gap(here(foe), at) < min(9., self.nearest(foe.x, foe.z))
+                && self.rifle_sight([foe.x, foe.lift + 0.75, foe.z], to)
+        });
+        if let Some(index) = pick {
+            self.host[index].scavenger = Some(id);
+        }
+    }
+
+    pub(crate) fn scavenger_contact(&mut self, foe: &mut Enemy, dt: f64) -> bool {
+        let Some(id) = foe.scavenger else { return false };
+        let location = self
+            .host
+            .iter()
+            .find(|other| other.id == id && live(other) && other.independent())
+            .map(|other| (here(other), other.lift, gap(here(foe), here(other))));
+        if foe.status != Status::Attack
+            && location.is_none_or(|(at, feet, dist)| {
+                dist > min(12., self.nearest(foe.x, foe.z))
+                    || !self.rifle_sight([foe.x, foe.lift + 0.75, foe.z], [at[0], feet + 1., at[1]])
+            })
+        {
+            foe.scavenger = None;
+            return false;
+        }
+        let result = engage(self, foe, Target::Infantry(id), dt, location, &mut |run, actor, harm| {
+            if let Some(([x, z], y, _)) = location {
+                run.struck_by_army(actor, harm, &["chest", "back"], [x, y + 0.9, z]);
+            }
+        });
+        if !result {
+            foe.scavenger = None;
+        }
+        result
     }
 }

@@ -169,6 +169,7 @@ export interface BriefingMenu {
   /** What the player brings to call down, by name, in the order it is called. */
   readonly support: readonly string[];
   readonly steady: boolean;
+  readonly reduced?: boolean;
   readonly touch: boolean;
 }
 /** The screen opened, how the Company stands, null while its room is not heard, the map made, where the squad would

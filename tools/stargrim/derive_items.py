@@ -1,4 +1,4 @@
-"""Draw the shared sheet from the models in `items.cjs.in` and `cargo_items.cjs.in`.
+"""Draw the shared sheets from the supply, cargo and field goods models.
 
 The models are marched by the ordnance weapons' workshop, `ordnance_solids.cjs.in`, so every item shares its light and
 its pixels. `client/src/platform/loot.ts` finds an item's cell by the same order.
@@ -27,21 +27,33 @@ GOODS = ("material", "highGrade", "anomalous", "wire", "coil", "lens", "regulato
 CELLS.extend((name, 0) for name in GOODS)
 
 
-def sheet():
+# Keep each sheet below 8192 pixels wide. The HUD and the stands need only the first.
+SPLIT = len(CELLS)
+FINDS = ("rationTin", "enamelMug", "playingCards", "workLamp", "harmonica", "fieldCompass", "pocketRadio", "wristwatch",
+         "surveyCamera", "brassTelescope", "bentPlate", "cableBundle", "crackedVisor", "deadBattery", "burntBoard",
+         "seizedMotor", "brokenPump")
+CELLS.extend((name, 0) for name in FINDS)
+
+
+def sheet(cells=CELLS):
     """The cells side by side, as rows of red, green, blue and alpha."""
-    files = ("ordnance_solids.cjs.in", "items.cjs.in", "cargo_items.cjs.in")
+    files = ("ordnance_solids.cjs.in", "items.cjs.in", "cargo_items.cjs.in", "field_goods.cjs.in")
     parts = [(HERE / name).read_text(encoding="utf-8") for name in files]
-    parts.append(f"main({json.dumps(CELLS)});")
+    parts.append(f"main({json.dumps(cells)});")
     return subprocess.run(["node", "--permission", "--input-type=commonjs", "-"], input="\n".join(parts).encode(),
                           stdout=subprocess.PIPE, check=True).stdout
 
 
-def derive(_stage):
-    pixels, wide = sheet(), len(CELLS) * SIDE
+def png(cells):
+    pixels, wide = sheet(cells), len(cells) * SIDE
     # A row that repeats the one above it is stored as no change from it.
     repeats = (b"\2" + bytes(wide * TIMES * 4)) * (TIMES - 1)
     rows = b"".join(
         b"\0" + b"".join(pixels[at + x:at + x + 4] * TIMES for x in range(0, wide * 4, 4)) + repeats
         for at in range(0, len(pixels), wide * 4))
     header = struct.pack(">II5B", wide * TIMES, SIDE * TIMES, 8, 6, 0, 0, 0)
-    return {"icons.png": PNG + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")}
+    return PNG + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b"")
+
+
+def derive(_stage):
+    return {"icons.png": png(CELLS[:SPLIT]), "finds.png": png(CELLS[SPLIT:])}

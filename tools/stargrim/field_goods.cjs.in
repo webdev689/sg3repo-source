@@ -1,0 +1,246 @@
+// Trade goods and broken equipment use the same solids, light and stepped paints as cargo_items.cjs.in.
+// The front is -z. Dimensions below are logical pixels in a 48-pixel square.
+ITEMS.rationTin = model([0.28, 0.38, 0.08], (x, y, z) => {
+  const Y = abs(y);
+  disc(x, z, y, 14, -14.5, 14.5, OLIVE);
+  disc(x, z, Y, 14.7, 13, 15, ENAMEL);
+  hoop(x, z, Y, 13.8, 0.85, 15, 15.7, CHALK);
+  hoop(x + 3, z, y, 4, 1.2, 14, 16.4, STEEL);
+  disc(x - 1.5, z, y, 2, 15, 16.3, BRASS);
+  disc(x, z, Y, 14.25, 9, 10.5, SHELL);
+  // The paper sleeve carries a grain stalk and a red batch stripe.
+  const mark = abs(x) + abs(y + abs(x) * 0.56) < 6.5 && fract((y + abs(x) * 0.55) / 3) < 0.55;
+  disc(x, z, y, 14.1, -7, 7, x > 8 ? RED : mark || abs(x) < 0.72 ? OLIVE : CHALK);
+});
+
+ITEMS.enamelMug = model([-0.1, 0.39, -0.06], (x, y, z) => {
+  const u = x + 5;
+  hoop(x - 8, y + 1, z, 9.6, 2.1, -2.8, 2.8, ENAMEL);
+  hoop(u, z, y, 12.5, 1.2, -14, 13, z < -6 && y < -10 ? ICE : CHALK);
+  disc(u, z, y, 13, -15.3, -13.5, CHALK);
+  disc(u, z, y, 11.8, 0.5, 1, BRASS + DARK);
+  hoop(u, z, y, 12.5, 1.6, 12, 14.6, ICE + DARK);
+  const rising = abs(y + 1 - 0.56 * abs(u));
+  disc(u, z, y, 13.85, -6, 7, z < 0 && rising < 1.6 && abs(u) < 7 ? ICE : CHALK);
+  // Open the cup through the badge layer.
+  cut(rodz(u, z, y, 11.25, 1, 19) * unit);
+});
+
+ITEMS.playingCards = model([0.12, 0.12, 0.16], (x, y, z) => {
+  // A worn fan of three cards. Only the faces and the folded corners catch the light.
+  for (let i = 0; i < 3; i++) {
+    const angle = (i - 1) * 0.32, X = x - (i - 1) * 5;
+    const u = cos(angle) * X - sin(angle) * y, v = sin(angle) * X + cos(angle) * y;
+    const d = z + (i - 1) * 2.5;
+    block(u, v, d, 10.6, 15, 1.05, 1, i === 1 ? SHELL : CHALK);
+    const diamond = (abs(u) + 0.74 * abs(v) - 5.8) * 0.79;
+    cast(max(diamond, abs(d + 1.12) - 0.55), i ? RED : RUBBER);
+    for (const end of [-1, 1])
+      cast(max(abs(u - end * 7) + abs(v + end * 11) - 2.5, abs(d + 1.15) - 0.45), i === 1 ? RUBBER : RED);
+  }
+});
+
+ITEMS.workLamp = model([0.32, 0.18, -0.05], (x, y, z) => {
+  const X = abs(x);
+  cast(max(box(x, y - 13, z, 9, 6, 2.3, 1.8), -box(x, y - 13, z, 6, 3.4, 4, 1)), RUBBER + LIGHT);
+  block(x, y + 17, z, 18, 2.3, 8, 1, YELLOW);
+  block(X - 17, y + 7, z, 1.6, 10, 2.2, 1, YELLOW);
+  block(x, y, z, 15, 12, 6, 2, PLATE);
+  block(x, y, z + 5, 15.6, 12.4, 2, 1, YELLOW);
+  block(x, y, z + 7, 12.5, 9.5, 0.8, 0.5, RUBBER);
+  const rib = fract((x + 0.75) / 5.5) < 0.19 || abs(y) < 0.7;
+  block(x, y, z + 8, 10.6, 7.6, 0.65, 0.35, rib ? AMBER : CHALK + LIGHT);
+  disc(y, z, X, 3, 15.5, 19.7, ENAMEL);
+});
+
+ITEMS.harmonica = model([-0.18, 0.55, 0.45], (x, y, z) => {
+  const Y = abs(y);
+  block(x, y, z, 19, 5.3, 8.8, 1.8, BRASS);
+  block(x, Y - 4.7, z, 19.7, 1.3, 9.4, 0.8, ENAMEL + LIGHT);
+  for (let n = -4; n <= 4; n++) block(x - n * 3.9, y, z + 8.8, 1.36, 2.55, 0.6, 0.3, RUBBER);
+  block(x, Y - 6.2, z, 10, 0.45, 3.5, 0.2, BRASS + LIGHT);
+  for (const n of [-1, 0, 1]) block(x - n * 4, Y - 6.6, z + 0.4 * x - n * 1.6, 1, 0.3, 2.4, 0.2, PLATE);
+  disc(abs(x) - 15.5, z, Y, 1.85, 5, 6.4, STEEL);
+});
+
+ITEMS.fieldCompass = model([0.26, 0.23, -0.32], (x, y, z) => {
+  const v = y + 3.7;
+  hoop(x, y - 15, z, 4.7, 1.4, -1.2, 1.2, BRASS + LIGHT);
+  disc(x, z, y, 3, 11, 14, ENAMEL);
+  disc(x, v, z, 16.7, -3, 4, SHELL);
+  hoop(x, v, z, 15, 1.7, -5.4, -1.8, BRASS + LIGHT);
+  const d = len2(x, v), mark = cos(atan2(x, v) * 16);
+  disc(x, v, z, 13.5, -4, -2, d > 10 && mark > 0.34 ? CHALK : GLASS);
+  const p = (abs(x) + 0.27 * abs(v) - 3.5);
+  cast(max(p, abs(z + 4.8) - 0.6), v > 0 ? RED : CHALK);
+  disc(x, v, z, 2, -6.3, -4, GOLD);
+});
+
+ITEMS.pocketRadio = model([0.35, 0.12, -0.14], (x, y, z) => {
+  const v = y + 5;
+  disc(x + 12, z, y, 1.75, 3, 18.8, CHALK);
+  disc(x + 12, z, y, 2.1, 18, 20, STEEL);
+  for (const n of [5, 12]) disc(x - n, z, y, 2.55, 6.8, 10.8, PLATE);
+  block(x, v, z, 17.6, 13.2, 5.5, 2.1, OLIVE);
+  block(x, v, z + 5.6, 15.6, 11.3, 0.9, 0.75, RUBBER);
+  block(x, v - 6.8, z + 6.5, 14, 2.9, 0.65, 0.55, abs(x + 4) < 1 || (fract(x / 3) < 0.45 && v > 7) ? CHALK : AMBER);
+  for (let i = -2; i <= 2; i++) block(x + 5.6, v + 3.8 - 2.7 * i, z + 6.6, 8, 0.68, 0.55, 0.4, ENAMEL);
+  disc(x - 8.5, v + 3.6, z, 5.3, -7.6, -6, ENAMEL);
+  disc(x - 8.5, v + 3.6, z, 3.6, -9, -7, STEEL);
+  block(x - 8.5 - 0.35 * (v + 3.6), v + 2, z + 9, 0.65, 1.4, 0.25, 0.1, CHALK);
+});
+
+ITEMS.wristwatch = model([-0.14, 0.13, -0.15], (x, y, z) => {
+  block(x, y, z, 8.5, 20.4, 2.6, 1, y > 0 ? OXIDE : OXIDE + DARK);
+  block(abs(x) - 6.4, y, z + 2.6, 0.55, 19.4, 0.42, 0.1, fract(y / 3.1) < 0.58 ? BRASS : OXIDE);
+  disc(x, abs(y) - 17, z, 1.3, -3.1, -2.3, RUBBER);
+  block(abs(x) - 9, abs(y) - 10, z, 1.9, 3.9, 3.3, 0.7, ENAMEL);
+  disc(y, z, x, 2.7, 11, 16.5, BRASS + LIGHT);
+  disc(x, y, z, 13.5, -4.7, 4, PLATE + LIGHT);
+  hoop(x, y, z, 11.9, 1, -6.2, -4.6, ENAMEL);
+  const marks = len2(x, y) > 8 && cos(atan2(x, y) * 12) > 0.54;
+  disc(x, y, z, 11, -5.2, -4, marks ? STEEL : CHALK);
+  wire(x, y, z, 0, 0, -5.6, 5, 7.2, -5.6, 1.1, RUBBER);
+  wire(x, y, z, 0, 0, -5.6, -5.4, 3, -5.6, 1.2, RUBBER);
+  disc(x, y, z, 1.8, -7, -5, RED);
+});
+
+ITEMS.surveyCamera = model([0.32, 0.17, -0.05], (x, y, z) => {
+  block(x, y, z, 17.7, 11.6, 6.5, 2, RUBBER + LIGHT * 0.5);
+  block(x, y - 9, z, 17.9, 2.6, 6.8, 0.8, ENAMEL);
+  block(x + 12.8, y + 1, z + 5.5, 4.2, 9, 3, 1.2, OXIDE);
+  disc(x + 12, z, y, 3, 11, 13.8, PLATE);
+  block(x - 2, y - 12, z, 6.3, 4.4, 4, 1.4, STEEL);
+  block(x - 2, y - 13.2, z + 4, 4.3, 1.8, 0.6, 0.4, CHALK);
+  const u = x - 3, v = y + 1;
+  disc(u, v, z, 10.3, -13, -6, PLATE);
+  hoop(u, v, z, 9.1, 1.4, -14.7, -12, BRASS + LIGHT);
+  disc(u, v, z, 7.8, -13.5, -12.8, GLASS);
+  disc(u, v, z, 5, -14, -13, ICE);
+  disc(u, v, z, 3.6, -14.4, -13.4, RUBBER);
+  disc(u + 1.8, v - 2.3, z, 1.65, -14.9, -14, CYAN + LIGHT);
+});
+
+ITEMS.brassTelescope = model([-0.37, 0.15, 0.42], (x, y, z) => {
+  const end = x + 16;
+  disc(y, z, x, 5, 12, 21, OXIDE);
+  disc(y, z, x, 6, 18, 21.5, BRASS + LIGHT);
+  disc(y, z, x, 6, 1, 14, BRASS + LIGHT);
+  disc(y, z, x, 7.4, -11, 4, OXIDE + DARK);
+  disc(y, z, x, 8.5, -17, -9, BRASS + LIGHT);
+  for (const [at, radius] of [[12, 6.6], [4, 7.9], [0, 7.6], [-10, 9.3]])
+    disc(y, z, x, radius, at - 1.25, at + 1.25, GOLD + LIGHT);
+  disc(y, z, end, 10.6, -4, 1, GOLD);
+  disc(y, z, end, 8.4, -4.5, -3, RUBBER);
+  disc(y, z, end, 6.8, -4.8, -4, y + z < -2 ? ICE + LIGHT : ICE);
+});
+
+// Reclaimed stock. Broken edges and missing parts distinguish these from working hardware.
+ITEMS.bentPlate = model([0.36, 0.24, -0.19], (x, y, z) => {
+  const u = abs(x), v = abs(y);
+  const crease = z + max(0, x + 4) * 0.46 - 3;
+  const rust = sin(y * 1.8 + x * 0.4) + cos(x * 1.6 - y * 0.5);
+  const edge = x + y + 21, tear = -x + y + 21 + 0.9 * cos(y * 2.6);
+  const shape = max(box(x, y, crease, 17, 14, 2.3, 0.6), -edge * 0.7, -tear * 0.7,
+    2.1 - len2(u - 12, y - 9), 2.6 - len2(x + 3, y + 11));
+  const paint = u > 15 || v > 12 || rust > 1.62 ? OXIDE : x < -4 ? ENAMEL + LIGHT : ENAMEL;
+  cast(shape * 0.72, paint);
+  for (const i of [-1, 1])
+    block(x, y - i * 4, crease + 2.3, 13, 1.2, 0.7, 0.45, x < -4 ? STEEL : PLATE);
+  block(x + 4, y, z - 0.5, 0.57, 13.6, 0.43, 0.1, PLATE + LIGHT);
+});
+
+ITEMS.cableBundle = model([-0.05, 0.32, -0.4], (x, y, z) => {
+  for (const side of [-1, 1]) {
+    const v = y - side * 3.4;
+    const edge = len2(max(0, abs(x) - 6), v) - 8.1;
+    cast(len2(edge, z - side * 1.6) - 2.65, side === 1 ? RED : ENAMEL);
+  }
+  const hoop = len2(max(0, abs(x) - 6), y) - 7.6;
+  cast(len2(hoop, z + 3) - 2.65, PLATE);
+  for (const end of [-1, 1]) {
+    const u = x * end, v = y * end;
+    wire(u, v, z, 0, 5, -4, 13, 9, -5, 2.2, end > 0 ? RED : CYAN + DARK);
+    wire(u, v, z, 13, 9, -5, 18, 9, -5, 1.55, COPPER + LIGHT);
+    wire(u, v, z, 15, 9, -5, 19, 11, -5, 0.85, BRASS);
+  }
+  block(x, y, z, 3, 14.7, 8.1, 1, SHELL);
+  block(x, y, z + 8, 2.7, 3, 0.85, 0.5, STEEL);
+});
+
+ITEMS.crackedVisor = model([0.03, 0.23, 0.09], (x, y, z) => {
+  const X = abs(x), Z = z + 7 - 0.043 * x * x;
+  const rim = max(X - 18.6, y - 12, -y - 12, -y - 4 - X, 0.45 * X - y - 16);
+  cast(max(rim, abs(Z) - 3.4) * 0.5, ENAMEL);
+  const reflection = abs(y + 1.6 * x + 13) < 2 || abs(y + 1.6 * x + 6) < 0.9;
+  const crack = abs(x - 5 + 0.23 * y + 2 * sin(y * 0.58));
+  const fork = min(max(abs(0.5 * x + y - 3), 5 - x), max(abs(y - 0.72 * x + 6), x - 5));
+  const glass = min(crack, fork) < 0.85 ? CHALK : reflection ? ICE + LIGHT : y > 0 ? ICE : GLASS;
+  cast(max(rim + 2, abs(Z + 3.6) - 0.9) * 0.48, glass);
+  block(X - 18.8, y - 3, z - 6, 2.6, 5.4, 4.4, 0.8, RUBBER + LIGHT);
+  block(X - 19.6, y - 3, z - 1.5, 1, 3, 0.6, 0.4, AMBER);
+});
+
+ITEMS.deadBattery = model([-0.34, 0.26, -0.04], (x, y, z) => {
+  block(x, y + 2, z, 13, 14, 7.6, 1.4, PLATE);
+  block(x, y + 15, z, 13.4, 2.8, 7.9, 0.6, RUBBER);
+  block(x, y - 11, z, 13.4, 3, 8, 1, ENAMEL);
+  disc(abs(x) - 7.7, z, y, 3.8, 13, 16.3, x > 0 ? RUBBER : RED);
+  disc(abs(x) - 7.7, z, y, 2.6, 16, x > 0 ? 17 : 19.5, STEEL + LIGHT);
+  block(x, y + 2.3, z + 7.5, 10.8, 9.7, 0.6, 0.5, YELLOW);
+  const flat = abs(y + 2) < 1.3 || (x < 0 && abs(x + 5.1) < 1.4 && abs(y + 2) < 4);
+  block(x, y + 2.3, z + 8.2, 8.4, 6.1, 0.35, 0.2, flat && abs(abs(x) - 5.1) < 3.4 ? CHALK : STEEL);
+  for (const at of [-10, -7]) block(x - at, y - 9, z + 8, 1, at === -7 ? 3 : 5, 0.7, 0.3, OXIDE);
+});
+
+ITEMS.burntBoard = model([0.19, 0.18, -0.26], (x, y, z) => {
+  const breakLine = (x + y - 18 + 1.5 * sin(1.8 * x)) * 0.42;
+  const holes = len2(abs(x) - 11.7, y - 13) - 1.9;
+  const shell = max(box(x, y, z, 15, 16.9, 1.6, 0.6), breakLine, -holes);
+  const char = 0.85 * x + y + 1.5 * cos(1.5 * x + 2 * y);
+  cast(shell, char > 12 ? RUBBER : char > 9 ? OXIDE : WRAP);
+  for (let n = 0; n < 5; n++) {
+    const v = y - (n * 3 - 6);
+    block(x + 8, v, z + 1.6, 5, 0.54, 0.45, 0.15, BRASS + LIGHT);
+    block(x + 9, v - 1, z + 1.6, 0.5, 1.3, 0.5, 0.15, COPPER);
+    block(x - (n * 3.8 - 8.4), y + 14.5, z + 1.7, 1.35, 2.6, 0.5, 0.15, GOLD + LIGHT);
+  }
+  block(x + 2.4, y + 1.1, z + 1.95, 6.7, 6.3, 1, 0.7, fract(y / 2.2) < 0.58 ? ENAMEL : WRAP);
+  block(x + 2.4, y + 1.1, z + 3.2, 5, 6.8, 1.2, 0.6, RUBBER);
+  block(x + 2.4, y + 1.1, z + 4.2, 3.4, 4.2, 0.5, 0.2, PLATE);
+  for (const v of [-7, 0]) disc(x - 9, y - v, z, 2.6, -5, -1, v ? ENAMEL : OXIDE);
+  disc(x + 7.5, y - 10, z, 1.9, -2.6, -1, AMBER);
+});
+
+ITEMS.seizedMotor = model([-0.5, 0.25, -0.06], (x, y, z) => {
+  const u = x - 3.5, rib = cos(atan2(y, z) * 14);
+  disc(y, z, u, 11.5, -10, 12, STEEL + LIGHT * 0.5);
+  disc(y, z, u, 12.8, -12.7, -9, ENAMEL);
+  disc(y, z, u, 12.5, 11, 14.8, PLATE);
+  for (let i = -7; i < 11; i += 3) disc(y, z, u, 12.6, i, i + 1.5, ENAMEL);
+  disc(y, z, u, 10.6, -13.5, -12, RUBBER);
+  hoop(y, z, u, 8, 2, -14.7, -13, rib < -0.25 ? OXIDE : COPPER + LIGHT);
+  disc(y, z, u, 5, -16, -12, STEEL);
+  disc(y, z, x, 2.9, -20.6, -11.5, ENAMEL + LIGHT);
+  block(x - 6, y - 12, z, 6, 3.3, 6, 0.8, OXIDE);
+  for (const i of [-1, 1]) wire(x, y, z, 6 + 2 * i, 14, 0, 9 + 4 * i, 18, -1, 1.1, i < 0 ? RED : RUBBER);
+  block(x - 4, y + 13, z, 12, 1.7, 8, 0.45, PLATE);
+});
+
+ITEMS.brokenPump = model([0.3, 0.23, -0.14], (x, y, z) => {
+  const u = x + 3, v = y + 4;
+  block(x, y + 17, z, 16.2, 1.8, 8.5, 0.7, STEEL);
+  block(u, y + 12, z, 11, 4.8, 5, 0.7, OXIDE);
+  disc(x, z, v, 6, 9, 19, OXIDE);
+  hoop(x, z, y, 6.45, 2.7, 13, 16, ENAMEL);
+  disc(x, z, y, 4.4, 15, 16, RUBBER);
+  disc(v, z, x, 5, 8, 17, BRASS);
+  cast(max(ringz(v, z, x, 5.5, 2, 15, 19), -z + 2.5 + v * 0.8), ENAMEL);
+  disc(u, v, z, 13.6, -8.1, 8, OXIDE);
+  hoop(u, v, z, 11.8, 1.65, -10.2, -7.8, ENAMEL);
+  disc(u, v, z, 10.2, -8.5, -7, RUBBER);
+  const blades = cos(atan2(v, u) * 5 + len2(u, v) * 0.35);
+  disc(u, v, z, 9, -9.4, -8, blades > 0.3 && v < 6 ? BRASS + LIGHT : STEEL);
+  cast(hexz(u, v, z, 3.1, -11, -8), ENAMEL + LIGHT);
+  for (const dx of [-7, 7]) disc(u - dx, v - 9, z, 1.55, -11.3, -9, STEEL);
+});

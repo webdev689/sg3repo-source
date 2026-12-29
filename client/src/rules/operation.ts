@@ -42,6 +42,8 @@ export type FoundThing = Find & {
   readonly item?: CargoSlot;
   readonly target?: boolean;
   readonly searched?: boolean;
+  /** No stock before the first search. A paper or crew vault seal can still be present. */
+  readonly stripped?: boolean;
   /** Shared authorisations. Bit 0 is the desk and bit 1 the locker. */
   readonly seals?: number;
 };
@@ -342,9 +344,37 @@ export interface FieldSite extends Point, FieldAction {
   readonly progress: number;
 }
 
+/** One living patrol member's current assignment, station and actual facing in radians. */
+export interface PatrolDuty {
+  readonly id: number;
+  readonly order:
+    | 'sentry'
+    | 'flank'
+    | 'rear'
+    | 'respond'
+    | 'search'
+    | 'rally'
+    | 'guide'
+    | 'escort'
+    | 'regroup'
+    | 'spot'
+    | 'cover'
+    | 'withdraw';
+  readonly bearing: number;
+  readonly to: readonly [number, number];
+  /** A stationary lookout can be displaced from its assigned position by a hull. */
+  readonly moving?: boolean;
+  readonly contact?: true;
+}
+
 /** A local garrison and the action around it, on the same clock as the operation or defence. */
 export interface FieldFront<Soldier = MissionEnemy> extends FieldOrder {
-  readonly crews: readonly Omit<CrewState, 'side'>[];
+  readonly crews: readonly (Omit<CrewState, 'side'> & {
+    readonly order?: 'park' | 'watch' | 'supply' | 'escort' | 'intercept' | 'cover' | 'return' | 'blocked';
+  })[];
+  readonly duties?: readonly PatrolDuty[];
+  readonly approach?: Point & { readonly left: number };
+  readonly coverLeft?: number;
   readonly t: number;
   readonly phase: 'quiet' | 'contact' | 'surge' | 'evac';
   readonly friends: readonly Soldier[];

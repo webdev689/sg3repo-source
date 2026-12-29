@@ -5,7 +5,7 @@ import type { MarketId, MarketItem } from '../../../shared/crew/market.ts';
 import type { MarketBoard, MarketOffer } from '../../../shared/crew/marketDesk.ts';
 import { goodsName } from '../platform/itemFacts.ts';
 import { lootIcon, lootTier } from '../platform/loot.ts';
-import { full as count } from './quantity.ts';
+import { creditValue, full as count } from './quantity.ts';
 import { plainText as text } from './starfarerCard.ts';
 
 const sections = {
@@ -87,7 +87,7 @@ export function payment(item: Sale) {
   return `${credit} ${count(item.credits * item.count)}`;
 }
 export function proceeds(item: Sale) {
-  return `${count(item.credits * item.count)} Credits`;
+  return creditValue(item.credits * item.count);
 }
 
 type TradeItem = Extract<MarketItem, { kind: 'part' | 'skin' | 'material' | 'exchange' | 'sale' | 'reserve' }>;
@@ -143,7 +143,7 @@ export function tradeSummary(item: TradeItem) {
     case 'exchange':
       return 'Receive 1 unit per trade';
     case 'sale':
-      return 'Sell all ' + count(item.count) + ' for ' + proceeds(item);
+      return (item.count === 1 ? 'Sell' : 'Sell all ' + count(item.count)) + ' for ' + proceeds(item);
   }
 }
 
@@ -183,10 +183,10 @@ export function tradeDialog(offer: MarketOffer, board: MarketBoard) {
         action: 'Sell all',
         blocked: true,
       };
-    const credits = count(balance);
+    const credits = creditValue(balance);
     return {
       title: `Sell ${count(item.count)} × ${text(item.name)}?`,
-      body: `You’ll receive ${proceeds(item)}. Locked and packed items stay with you. Your balance will be ${credits} Credits.`,
+      body: `You’ll receive ${proceeds(item)}. Locked and packed items stay with you. Your balance will be ${credits}.`,
       action: 'Sell ' + payment(item),
     };
   }

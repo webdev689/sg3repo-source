@@ -30,6 +30,11 @@ pub(super) struct Driver {
     /// A pickup is temporary. A lost approach stays out of the orders until there has been time to move away.
     origin: [f64; 2],
     pressing: f64,
+    /// Only locally dispatched garrison crews have finite assignments. Recruits follow a moving squad.
+    pub(super) finite: bool,
+    pub(super) failed: bool,
+    best: Option<f64>,
+    attempts: u8,
     /// A blocked approach stays costly even if another post lies beyond the same obstruction.
     blocked: Option<([f64; 2], f64)>,
     closed: [f64; crate::conquest::MAX_POSTS as usize],
@@ -335,7 +340,7 @@ impl Conquest {
             }
         }
         let Some(index) = crew.driver.post else { return PARK };
-        crew.advance(run, car, dt, crew.driver.support.unwrap_or(self.posts[index].at))
+        crew.advance(run, car, dt, crew.driver.support.unwrap_or(self.posts[index].at), None)
     }
 }
 
@@ -387,7 +392,11 @@ impl Crew {
         if self.driver.until > run.t {
             return self.driver.escape;
         }
-        if let Some(orders) = self.driver.displace(run, land, car) {
+        // A garrison Meerkat gets one new lane from its post. Independent hit reactions
+        // would keep displacing it even after that reassignment was used.
+        if !self.driver.finite
+            && let Some(orders) = self.driver.displace(run, land, car)
+        {
             return orders;
         }
         if car.frame != Frame::Panther && matches!(self.duty, Duty::Warn | Duty::Fire) {
@@ -406,10 +415,13 @@ impl Crew {
             let blocked = driver.blocked.filter(|&(_, until)| until > run.t).map(|(at, _)| at);
             driver.plan(Route { run, land, road, car, end: goal, blocked, bypass: run.t < driver.bypass });
         }
-        self.advance(run, car, dt, goal)
+        let remaining = driver
+            .finite
+            .then(|| Route { run, land, road, car, end: goal, blocked: None, bypass: false }.remaining([car.x, car.z]));
+        self.advance(run, car, dt, goal, remaining)
     }
 
-    fn advance(&mut self, run: &Run, car: &Vehicle, dt: f64, to: [f64; 2]) -> Controls {
+    fn advance(&mut self, run: &Run, car: &Vehicle, dt: f64, to: [f64; 2], remaining: Option<f64>) -> Controls {
         let Some(land) = run.land.as_deref() else { return PARK };
         let here = [car.x, car.z];
         let walker = car.frame == Frame::Mastiff;
@@ -426,7 +438,13 @@ impl Crew {
         }
         // A driver can clock up distance in a tight loop on broken ground while going nowhere. Count only
         // time spent trying to advance. A gun duel or a pickup must never make the crew abandon its objective.
-        if apart(here, driver.origin) > 10. {
+        if let Some(distance) = remaining {
+            if driver.best.is_none_or(|best| distance + 1.5 < best) {
+                driver.best = Some(distance);
+                driver.pressing = 0.;
+                driver.attempts = 0;
+            }
+        } else if apart(here, driver.origin) > 10. {
             driver.origin = here;
             driver.pressing = 0.;
         }
@@ -439,6 +457,17 @@ impl Crew {
             let obstruction = core::array::from_fn(|i| here[i] + (target[i] - here[i]) * step);
             driver.blocked = Some((obstruction, run.t + 24.));
             driver.check = 0.;
+            if driver.finite {
+                driver.attempts += 1;
+                driver.pressing = 0.;
+                if driver.attempts > 2 {
+                    driver.failed = true;
+                    return PARK;
+                }
+                driver.path = Path::default();
+                driver.backing = 1.35;
+                driver.turn = if driver.turn > 0. { -1. } else { 1. };
+            }
         }
         if driver.pressing > 11. {
             if let Some(index) = driver.post.take() {

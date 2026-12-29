@@ -423,7 +423,14 @@ test('the accounts settle extracted cargo and enforce desk ownership, materials,
   const before = page((await crew()).body['crew']);
   const [lead] = before.crew,
     { id } = lead!;
-  const pack = { id, deployed: [], items: [{ id: 'field-f', kind: 'frag', x: 2, y: 1, tier: 0, count: 8 } as const] };
+  const pack = {
+    id,
+    deployed: [],
+    items: [
+      { id: 'field-f', kind: 'frag', x: 2, y: 1, tier: 0, count: 3 },
+      { id: 'field-m', kind: 'material', x: 3, y: 1, tier: 0, count: 5 },
+    ] as const,
+  };
   const went = sent(lead!, { gun: before.guns[0]!.id, shots: 1 });
   const flight = sortie('m1', [went], { credits: 1200, cargo: [pack] });
   const receipt = JSON.stringify({ alias: file.alias, credits: 1200, alloy: 8, shards: 0, sortie: flight });
@@ -434,6 +441,7 @@ test('the accounts settle extracted cargo and enforce desk ownership, materials,
   const serial = aboard.guns[0]!.id;
   const order = (revision: string, cargo: unknown) => ({ desk: 'gear', order: { id, revision, cargo } });
   const upgrade = (revision: string) => ({ desk: 'workshop', order: { revision, kind: 'upgrade', gun: serial } });
+  assert.equal(aboard.cargo.find((stack) => stack.item === 'material')?.count, 5);
   assert.match(String((await crew(upgrade(aboard.revision))).body['refused']), /Not enough in vessel storage/);
   const scrap = order(aboard.revision, { action: 'dismantle', from: id, item: item.id, count: 9999, tier: 4 });
   const paid = page((await crew(scrap)).body['crew']);
@@ -444,4 +452,50 @@ test('the accounts settle extracted cargo and enforce desk ownership, materials,
   assert.deepEqual([held(after), after.guns[0]!.weapon!.level, after.guns[0]!.weapon!.xp], [undefined, 2, 201]);
   assert.match(String((await crew(upgrade(after.revision))).body['refused']), /not ready/);
   assert.deepEqual(page((await crew()).body['crew']), after);
+});
+
+test('a stored crew and a paid but unsettled pack from the old grid load together once', async () => {
+  const {
+    crew,
+    id,
+    deps: { database },
+  } = await world();
+  const saved = JSON.parse((await crew()).body['crew'] as string) as Roster;
+  const lead = saved.soldiers[0]!;
+  saved.itemSerial = 3;
+  saved.goods = [
+    { id: 'i1', kind: 'relic', where: lead.id, x: 0, y: 0, count: 1, tier: 0, locked: true },
+    { id: 'i2', kind: 'coil', where: lead.id, x: 1, y: 0, count: 1, tier: 0 },
+    { id: 'i3', kind: 'grip', where: lead.id, x: 2, y: 0, count: 6, tier: 3 },
+  ];
+  await database.prepare('UPDATE crews SET body = ?2 WHERE account_id = ?1').bind(id, JSON.stringify(saved)).run();
+  const paid = sortie('old-haul', [sent(lead)], {
+    credits: 0,
+    cargo: [
+      {
+        id: lead.id,
+        deployed: [],
+        items: [
+          { id: 'field-g', kind: 'core', x: 0, y: 0, tier: 0, count: 2 },
+          { id: 'field-f', kind: 'frag', x: 1, y: 0, tier: 1, count: 8, locked: true },
+        ],
+      },
+    ],
+  });
+  await database
+    .prepare('INSERT INTO earnings (account_id, game, body) VALUES (?1, ?2, ?3)')
+    .bind(id, savedGame(0), JSON.stringify({ credits: 0, alloy: 0, shards: 0, sorties: [paid] }))
+    .run();
+  const { body } = await crew();
+  assert.equal(body['refused'], null);
+  const result = JSON.parse(body['crew'] as string) as Roster;
+  const grids = boardOf(result).storage;
+  assert.equal(result.settledFlight, 'old-haul');
+  assert.equal(grids[lead.id]!.items.find((item) => item.id === 'i1')!.locked, true);
+  assert.equal(grids[lead.id]!.items.find((item) => item.id === 'i2')!.x, 1);
+  assert.equal(countCargo(result, 'grip', 3), 6);
+  assert.equal(countCargo(result, 'core'), 2);
+  const returned = grids['vessel']!.items.find((item) => item.kind === 'frag')!;
+  assert.deepEqual([returned.count, returned.tier, returned.locked], [8, 1, true]);
+  assert.equal((await crew()).body['crew'], body['crew']);
 });

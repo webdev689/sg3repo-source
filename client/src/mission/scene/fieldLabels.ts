@@ -25,7 +25,7 @@ export function fieldLabels(gutter: number, zoom: boolean) {
       used.every(([x, y, a, b]) => Math.abs(x - u) >= w + a + 1 || Math.abs(y - v) >= h + b + 1)
     );
   }
-  function place(x: number, y: number, direction: number) {
+  function place(x: number, y: number, direction: number, captionOnly = false) {
     if (x < left || x > 466 || y < 74 || y > 296) return;
     for (const gap of zoom ? [24, 36, 48] : [16, 24, 32]) {
       for (const [dx, dy] of offsets) {
@@ -33,7 +33,7 @@ export function fieldLabels(gutter: number, zoom: boolean) {
           v = y + dy * gap,
           label: Box = [u, v, 6, 6];
         if (!free(label)) continue;
-        used.push(label);
+        if (!captionOnly) used.push(label);
         if (zoom) {
           for (const side of [Math.sign(u - x) || direction, -(Math.sign(u - x) || direction)]) {
             const middle = u + side * 25,
@@ -43,7 +43,8 @@ export function fieldLabels(gutter: number, zoom: boolean) {
             return { u, v, middle };
           }
         }
-        return { u, v };
+        // Duty captions have no fallback glyph. Keep searching if the first slot only fits a symbol.
+        if (!captionOnly) return { u, v };
       }
     }
     return undefined;

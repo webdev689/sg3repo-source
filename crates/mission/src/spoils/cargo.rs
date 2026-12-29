@@ -1,5 +1,6 @@
 //! A commander sends an action, never an item or a yield. The deployment manifest supplies
 //! sizes and dismantling yields directly from shared/cargo.ts. Each pack belongs to a pad.
+use super::containers::{PARTS, SCRAP};
 use crate::json::{Value, Writer};
 use alloc::string::String;
 use alloc::sync::Arc;
@@ -104,7 +105,8 @@ impl Slot {
             "weapon" if variant.is_some() && units == 1 => {}
             "weapon" => return None,
             _ if currency || supply(kind) => {}
-            // The workshop's own goods, which only the page names. None of them breaks down.
+            _ if PARTS.contains(&kind) && units == 1 && gain[1..] == [0, 0] => {}
+            _ if SCRAP.contains(&kind) && gain[1..] == [0, 0] && units <= 5 => {}
             _ if gain == [0; 3] => {}
             _ => return None,
         }
@@ -140,10 +142,10 @@ impl Slot {
     /// A spare yields one Material per unit. A currency pile always yields just one in total.
     #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(super) fn resize(&mut self, count: u32) {
-        self.count = count;
-        if supply(&self.kind) && self.gain[0] > 0 {
-            self.gain[0] = count;
+        if (supply(&self.kind) || SCRAP.contains(&self.kind.as_str())) && self.count > 0 {
+            self.gain[0] = self.gain[0] / self.count * count;
         }
+        self.count = count;
     }
 
     fn consume(&mut self) {
@@ -263,6 +265,46 @@ impl Grid {
             pack.items.push(slot);
         }
         Some(pack)
+    }
+
+    pub(super) fn expand(&mut self) {
+        self.height = 4;
+    }
+
+    /// At most three personal picks and one shared pile. Put the biggest shapes down first,
+    /// then restore roll order so the hidden crate's first prize stays first.
+    pub(super) fn container(items: Vec<Slot>) -> Option<Self> {
+        let mut order: Vec<_> = items.into_iter().enumerate().collect();
+        order.sort_unstable_by_key(|(n, slot)| (core::cmp::Reverse(slot.width * slot.height), *n));
+        let mut grid = Self::empty(5, 4);
+        let mut indices = [0; 4];
+        for (i, (n, item)) in order.into_iter().enumerate() {
+            indices[i] = n;
+            if !grid.stow(item) {
+                return None;
+            }
+        }
+        for i in 0..grid.items.len() {
+            while indices[i] != i {
+                let j = indices[i];
+                grid.items.swap(i, j);
+                indices.swap(i, j);
+            }
+        }
+        Some(grid)
+    }
+
+    pub(super) fn remove_shared(&mut self, units: &[u32]) -> bool {
+        let mut changed = false;
+        self.items.retain_mut(|item| {
+            let count = item.shared.len();
+            item.shared.retain(|id| !units.contains(id));
+            let n = (count - item.shared.len()) as u32;
+            changed |= n > 0;
+            item.count -= n;
+            item.count > 0
+        });
+        changed
     }
 
     fn fits(&self, item: &Slot, except: Option<usize>) -> bool {
@@ -443,8 +485,10 @@ pub(super) fn apply(
                     slot.id = alloc::format!("field-scrap{n}-{}", item.id);
                     // A mixed supply pile returns its newly found units separately from
                     // whatever remains of the original serial at the vessel.
-                    if n == 0 && supply(&item.kind) {
-                        slot.found = item.found;
+                    if n == 0 && (supply(&item.kind) || SCRAP.contains(&item.kind.as_str())) {
+                        // A seized motor is worth two. The settlement field measures
+                        // new Materials, not the number of new objects dismantled.
+                        slot.found = item.found * (item.gain[0] / item.count);
                     }
                 }
                 if at < wide * tall {

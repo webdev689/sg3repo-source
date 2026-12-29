@@ -389,7 +389,8 @@ mod tests {
             let count = hold.waves[0].count;
             hold.send(run);
             let first = hold.waves[0].count;
-            assert_eq!(first, count + 2 + count.div_ceil(3));
+            // This survey has no sites or defenders. Only the infestation augments the wave.
+            assert_eq!(first, count + 2);
             hold.send(run);
             assert_eq!(hold.waves[0].count, first);
         });

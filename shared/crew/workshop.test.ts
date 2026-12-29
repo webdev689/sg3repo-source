@@ -9,6 +9,8 @@ import {
   materials,
   parts,
   salvage,
+  trinkets,
+  scrap,
   skins,
   STACK_MOST,
   vessel,
@@ -150,7 +152,8 @@ test('skins are consumed once, assigned weapons stay intact and dismantling retu
   act({ kind: 'dismantle', gun: spare });
   assert.equal(countCargo(get(), 'extended', 4), 1);
   assert.equal(countCargo(get(), 'anomalous'), 111);
-  assert.equal(countCargo(get(), 'highGrade'), 7);
+  assert.equal(countCargo(get(), 'highGrade'), 6);
+  assert.equal(countCargo(get(), 'material'), 15);
   assert.equal(get().guns.length, 1);
   assert.throws(() => act({ kind: 'dismantle', gun: spare }));
   assert.ok(yieldFor(0).length < yieldFor(4).length);
@@ -313,14 +316,14 @@ test('the last locked stack is reachable even with every grade and lock state pr
   crew.goods = [];
   for (const locked of [false, true]) {
     for (const part of parts) for (let tier = 0; tier <= 4; tier++) addCargo(crew, part, tier, 1, locked);
-    for (const item of [...skins, ...materials, ...salvage]) addCargo(crew, item, 0, 1, locked);
+    for (const item of [...skins, ...materials, ...salvage, ...trinkets, ...scrap]) addCargo(crew, item, 0, 1, locked);
   }
   recruitFile(open, alias).write(crew);
   const all = board().cargo.filter((one) => one.hold === vessel);
   assert.equal(all.length, vesselEntries);
-  assert.equal(gridSize(vessel, all.length), 104);
+  assert.equal(gridSize(vessel, all.length), 136);
   const last = all.at(-1)!;
-  assert.equal(last.cell, 97);
+  assert.equal(last.cell, 131);
   assert.equal(last.locked, true);
   act({ kind: 'move', from: { hold: vessel, cell: last.cell }, to: pack });
   const moved = board().cargo.find((one) => one.hold === pack)!;
@@ -339,6 +342,6 @@ test('returned fittings and dismantled weapons open a new stack past full vessel
   act({ kind: 'remove', gun: spare, slot: 'sight' });
   assert.equal(countCargo(get(), 'dot', 2), STACK_MOST + 1);
   act({ kind: 'dismantle', gun: spare });
-  assert.equal(countCargo(get(), 'material'), STACK_MOST + 10);
+  assert.equal(countCargo(get(), 'material'), STACK_MOST + 5);
   assert.ok(get().goods!.every((slot) => slot.count > 0 && slot.count <= STACK_MOST));
 });

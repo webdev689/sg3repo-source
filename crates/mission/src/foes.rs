@@ -50,6 +50,7 @@ impl Run {
     pub(crate) fn pursue(&mut self, dt: f64) {
         self.grip_grace.retain(|&(_, until)| until > self.t);
         self.prepare_routes();
+        self.mark_scavenger();
         let mut field = None;
         for index in 0..self.host.len() {
             // The reservation and its endpoints are owned by one actor. Move them through this
@@ -123,6 +124,9 @@ impl Run {
             return;
         }
         if foe.committed() {
+            return;
+        }
+        if foe.scavenger.is_some() && self.scavenger_contact(foe, dt) {
             return;
         }
         if matches!(foe.kind, Kind::Skitter | Kind::Husk) && self.battle_contact(foe, dt) {

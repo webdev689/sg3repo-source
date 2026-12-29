@@ -1,16 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type CargoItem, type CargoSlot, firstFit, salvage } from '../cargo.ts';
-import { addCargo, countCargo, materials, parts, skins, STACK_MOST, takeCargo, vessel } from './cargo.ts';
-import { crewOf, now, sent, sortie } from './crewForTests.ts';
-import { boardOf, type GearBoard, gearDesk, type GearOrder } from './gearDesk.ts';
+import { addCargo, countCargo, isPart, materials, parts, skins, STACK_MOST, takeCargo, vessel } from './cargo.ts';
+import { sent } from './crewForTests.ts';
+import { type GearBoard } from './gearDesk.ts';
 import { type Down, downOf, hasPart } from './losses.ts';
 import { diagnose } from './medical.ts';
-import { muster } from './muster.ts';
+import { aboard } from './flightForTests.ts';
 import { roll } from './recruitIdentity.ts';
 import { type Roster, storeGun } from './recruitRoster.ts';
 import { sortieOf } from './sortie.ts';
-import { type WorkshopAction, workshopDesk } from './workshop.ts';
 
 const grip = { under: { item: 'grip', tier: 4 } } as const;
 const findGun = (crew: Roster, tier: number, attachments: object = {}, where?: string, y = 0) => {
@@ -19,39 +18,6 @@ const findGun = (crew: Roster, tier: number, attachments: object = {}, where?: s
   Object.assign(crew.guns.at(-1)!, { attachments, ...(where && { stowed: { where, x: 0, y } }) });
   return id;
 };
-
-/** What the console is asked, of the board it shows. */
-type Gear = GearOrder extends infer Order ? (Order extends unknown ? Omit<Order, 'revision'> : never) : never;
-/** A crew at its console, as `fill` leaves it, and the missions it goes on with what the vessel has at the time. */
-function aboard(size: number, fill: (crew: Roster) => void) {
-  const made = crewOf(size);
-  made.have(fill);
-  const { open, crew, fly } = made;
-  const board = () => boardOf(crew());
-  const works = (order: WorkshopAction, { revision } = board()) =>
-    workshopDesk(open, 'Mariner', { revision, ...order });
-  const gear = (order: Gear, { revision } = board()) => gearDesk(open, 'Mariner', { revision, ...order });
-  /** Everyone goes down now. The room says later what each came back with, or that they were left there. */
-  const launch = (id = 'm1') => {
-    const gone = muster(open, 'Mariner', now)!.crew;
-    const lands = (back: readonly (readonly CargoSlot[] | 'left')[], told = true) => {
-      const team = gone.map(({ person, held }, pad) =>
-        sent(person, { status: back[pad] === 'left' ? 'left' : 'standing', gun: held! }),
-      );
-      const cargo = gone.map(({ person, held, pack, down }, pad) => ({
-        ...{ id: person.id, equipped: held!, deployed: pack!.items.map((item) => item.id) },
-        items: back[pad] === 'left' ? [] : (back[pad] as CargoSlot[]),
-        ...(told && down && { down }),
-      }));
-      const report = sortieOf(JSON.parse(JSON.stringify(sortie(id, team, { cargo, credits: 0 }))));
-      assert.ok(report, 'the accounts take it as it is said');
-      return report;
-    };
-    return { gone, packs: gone.map(({ pack }) => pack!.items), lands };
-  };
-  const settles = (...reports: Parameters<typeof fly>[0]) => assert.equal(fly(reports).error, undefined);
-  return { ...made, board, works, gear, launch, settles };
-}
 
 /** The lead has a fitted gun in hand, and an Isotope one, five Materials and three Frags in the pack. The hold has a
  *  Grip, and forty Materials the commander has locked. */
@@ -124,12 +90,12 @@ test('a gun broken down in the field leaves what came home of it once, with the 
   const { lands, packs } = launch();
   strip();
   settles(lands([[...pieces(gun, 2), packs[0]![0]!]]));
-  assert.deepEqual(goods(), [55, 3, 0, 2, 1, 1], 'broken down aboard too, less the Frags and the piece left there');
+  assert.deepEqual(goods(), [50, 2, 0, 2, 1, 1], 'broken down aboard too, less the Frags and the piece left there');
   const other = kitted();
   const flight = other.launch();
   other.works({ kind: 'fit', gun: other.gun, item: 'grip', tier: 4 });
   other.settles(flight.lands([pieces(other.gun, 3)]));
-  assert.deepEqual(other.goods(), [50, 3, 1, 1, 0, 1], 'with the part it was fitted with aboard since');
+  assert.deepEqual(other.goods(), [45, 2, 1, 1, 0, 1], 'with the part it was fitted with aboard since');
   assert.deepEqual(
     other.crew().reports[0]!.loot!.map(({ item }) => item),
     [...materials.slice(0, 1), 'light', ...materials.slice(1)],
@@ -299,8 +265,8 @@ test('what a stack lost on earlier missions pays for nothing of what it went dow
   const survived = (id: string) => diagnose(sent(lead, { status: 'left' }), [], id, 0).outcome !== 'dead';
   const missions = Array.from({ length: 50 }, (_none, index) => 'm' + index).filter(survived);
   for (const kind of ['frag', 'medkit', 'repairTool'] as const) {
-    const count = kind === 'medkit' ? 3 : 9;
-    const remaining = kind === 'medkit' ? 1 : 4;
+    const count = kind === 'repairTool' ? 1 : 3;
+    const remaining = 1;
     const { crew, launch, gear, settles } = aboard(1, (roster) => {
       roster.itemSerial = 1;
       roster.goods = [{ id: 'i1', kind, tier: 0, count, where: roster.soldiers[0]!.id, x: 0, y: 0 }];
@@ -321,7 +287,7 @@ test('a report that does not say what went down settles by the serials alone', (
   const { lands } = launch();
   strip();
   settles(lands(['left'], false));
-  assert.deepEqual(goods(), [58, 3, 1, 2, 1, 1]);
+  assert.deepEqual(goods(), [53, 2, 1, 2, 1, 1]);
 });
 
 test('what a report says went down is the pack’s own serials, each once and each a real thing', () => {
@@ -356,8 +322,11 @@ function worth(things: readonly Down[], loose = false) {
   for (const { kind, tier, count, parts = [] } of things) {
     const broken = salvage({ kind, tier, count });
     if (!broken.some(Boolean)) add(`${kind}/${tier}`, count);
-    else if (!loose) for (const [n, units] of broken.entries()) add(`${materials[n]}/0`, units);
-    for (const part of parts) add(`${part.item}/${part.tier}`, 1);
+    else if (!loose)
+      for (const [n, units] of broken.entries()) add(`${materials[n]}/0`, units * (isPart(kind) ? count : 1));
+    // Attached and loose parts have the same value. A vessel stack is dismantled one part at a time.
+    if (!loose)
+      for (const part of parts) add('material/0', salvage({ kind: part.item, tier: part.tier, count: 1 })[0]!);
   }
   return (key: string) => sum.get(key) ?? 0;
 }
@@ -495,7 +464,7 @@ test('merged spares neither escape losses nor spend unrelated materials on a sec
         roster.itemSerial = 2;
         roster.goods = [
           { id: 'i1', kind: 'frag', tier: 1, count: 2, where: roster.soldiers[0]!.id, x: 0, y: 0 },
-          { id: 'i2', kind: 'frag', tier: 1, count: 5, where: vessel, x: 0, y: 0 },
+          { id: 'i2', kind: 'frag', tier: 1, count: 1, where: vessel, x: 0, y: 0 },
         ];
         addCargo(roster, 'material', 0, 5);
       });
@@ -515,7 +484,7 @@ test('merged spares neither escape losses nor spend unrelated materials on a sec
           turned: false,
         },
       });
-      assert.equal(board().storage[toPack ? id : vessel]!.items.find((i) => i.kind === 'frag')!.count, 7);
+      assert.equal(board().storage[toPack ? id : vessel]!.items.find((i) => i.kind === 'frag')!.count, 3);
       const scrap = { id: 'field-scrap0-i1', kind: 'material', tier: 0, count: 2, x: 0, y: 0 } as const;
       const result = lands([
         action === 'lose' ? 'left' : action === 'break' ? [scrap] : [{ ...original, count: action === 'use' ? 1 : 2 }],
@@ -524,7 +493,7 @@ test('merged spares neither escape losses nor spend unrelated materials on a sec
       const goods = crew().goods!;
       assert.equal(
         goods.filter((slot) => slot.kind === 'frag').reduce((n, slot) => n + slot.count, 0),
-        action === 'keep' ? 7 : action === 'use' ? 6 : 5,
+        action === 'keep' ? 3 : action === 'use' ? 2 : 1,
         where + action,
       );
       assert.equal(countCargo(crew(), 'material'), action === 'break' ? 7 : 5, where + action);
@@ -538,7 +507,7 @@ test('losing both ends of a merge settles the same in either deployment order', 
       roster.itemSerial = 2;
       roster.goods = [
         { id: 'i1', kind: 'frag', tier: 1, count: 2, where, x: 0, y: 0 },
-        { id: 'i2', kind: 'frag', tier: 1, count: 5, where, x: 1, y: 0 },
+        { id: 'i2', kind: 'frag', tier: 1, count: 1, where, x: 1, y: 0 },
       ];
       addCargo(roster, 'material', 0, 5);
     });
@@ -548,7 +517,7 @@ test('losing both ends of a merge settles the same in either deployment order', 
       id,
       cargo: { action: 'move', item: reverse ? 'i2' : 'i1', from: id, to: id, x: reverse ? 0 : 1, y: 0, turned: false },
     });
-    assert.equal(board().storage[id]!.items.find((i) => i.kind === 'frag')!.count, 7);
+    assert.equal(board().storage[id]!.items.find((i) => i.kind === 'frag')!.count, 3);
     settles(lands(['left']));
     assert.ok(!crew().goods!.some((slot) => slot.kind === 'frag'));
     assert.equal(countCargo(crew(), 'material'), 5);
@@ -597,4 +566,32 @@ test('a merged spare is collected from the receiving serial, through another mer
       ['i4', 4],
     ],
   );
+});
+
+test('deployed scrap topped up in the field returns the entire material yield once, in either pack', () => {
+  for (const [kind, per, added] of [
+    ['bentPlate', 1, 3],
+    ['seizedMotor', 2, 2],
+  ] as const) {
+    const { launch, settles, crew } = aboard(2, (roster) => {
+      roster.itemSerial = 1;
+      roster.goods = [{ id: 'i1', kind, tier: 0, count: 1, where: roster.soldiers[0]!.id, x: 0, y: 0 }];
+    });
+    const { lands } = launch();
+    const broken = {
+      id: 'field-scrap0-i1',
+      kind: 'material',
+      count: (1 + added) * per,
+      found: added * per,
+      tier: 0,
+      x: 0,
+      y: 0,
+    } as const;
+    const report = lands([[], [broken]]);
+    settles(report);
+    assert.equal(countCargo(crew(), 'material'), (1 + added) * per);
+    assert.ok(!crew().goods?.some((i) => i.kind === kind));
+    settles(report);
+    assert.equal(countCargo(crew(), 'material'), (1 + added) * per);
+  }
 });

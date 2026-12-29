@@ -202,7 +202,7 @@ impl Sortie {
         if den.health <= 0. {
             trace.cleared = true;
             self.wait = max(self.wait, 30.);
-            self.patrol = max(self.patrol, 1.);
+            self.travel.pause(self.t + 30.);
             if let Some(front) = &mut run.front {
                 front.nest_call("Clutch destroyed. Patrols delayed", [x, z]);
             }

@@ -344,6 +344,13 @@ impl Run {
         self.soldiers().iter().any(|&(at, up)| up && apart(at, [x, z]) < far)
     }
 
+    /// Count the actual party approaching a site, even while the site is still far off.
+    /// A human or deployed squadmate can contribute. Remote seats and local garrisons cannot.
+    pub(crate) fn local_strength(&self, x: f64, z: f64) -> usize {
+        let [east, south] = self.nearest_soldier([x, z]);
+        usize::from(self.standing_within(east, south, 42.))
+    }
+
     /// How many of the squad on their feet are.
     pub(crate) fn standing_within(&self, x: f64, z: f64, far: f64) -> u8 {
         self.soldiers().iter().map(|&(at, up)| u8::from(up && apart(at, [x, z]) < far)).sum()

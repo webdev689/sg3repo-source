@@ -17,12 +17,21 @@ import {
 } from '../../../shared/cargo.ts';
 import { fieldValue } from '../../../shared/fieldCargo.ts';
 import { isCurrency } from '../../../shared/loot.ts';
-import { full, stackBadge } from './quantity.ts';
+import { full, pawnQuote, stackBadge } from './quantity.ts';
 import { artwork, cargoName, facts } from './cargoArt.ts';
 import { capacityOf, fitButtons, paired, type Loadout } from './cargoLoadout.ts';
 import type { WeaponSlot } from '../../../shared/crew/gearDesk.ts';
 export { cargoName };
-import { isGoods, isPart, isSkin, itemInfo, itemName, materials as kinds } from '../../../shared/crew/cargo.ts';
+import {
+  isGoods,
+  isPart,
+  isScrap,
+  isSkin,
+  itemInfo,
+  itemName,
+  materials as kinds,
+  resale,
+} from '../../../shared/crew/cargo.ts';
 import { type MarketWeapon, marketStats } from '../../../shared/crew/marketWeapon.ts';
 import { goodsName } from '../platform/itemFacts.ts';
 import { currencies, lootColor, lootIcon, lootName, lootTier } from '../platform/loot.ts';
@@ -185,6 +194,17 @@ function previewTotal(slot: CargoSlot, plan: NonNullable<ReturnType<typeof cargo
   return `<div class="cgPlan">${partial}<div class="cgRail" id="cgAfter"><small>${label}</small><b>${full(total)}</b></div></div>`;
 }
 
+function categoryOf(slot: CargoSlot, supply?: string) {
+  const { kind } = slot;
+  if (isCurrency(kind)) return 'Currency';
+  if (kind === 'weapon') return '';
+  if (isSupplyKind(kind)) return supply;
+  if (isPart(kind)) return 'Attachment';
+  if (isSkin(kind)) return 'Finish';
+  if (isScrap(kind)) return 'Scrap';
+  return materialLimit(slot) ? 'Material' : 'Trade goods';
+}
+
 export function inspectCargo(
   data: CargoPanel,
   from: Locker,
@@ -195,8 +215,14 @@ export function inspectCargo(
   const { width, height } = footprint(slot, slot.turned);
   const { kind, locked } = slot;
   const destination = !from.fixed && data.lockers.find((bay) => bay !== from && !bay.fixed);
-  const limit = kind === 'medkit' ? stackLimit(slot) : materialLimit(slot);
-  const stack = limit ? (from.key === 'vessel' ? 'Pack limit ' + limit : 'Stack ' + slot.count + ' / ' + limit) : '';
+  const limit = kind === 'weapon' || isCurrency(kind) ? undefined : stackLimit(slot);
+  const stack = !limit
+    ? ''
+    : from.key === 'vessel'
+      ? 'Pack limit ' + limit
+      : limit === 1
+        ? 'No stacking'
+        : 'Stack ' + slot.count + ' / ' + limit;
   const name = cargoName(data, slot);
   const gains = salvage(slot);
   const materials = gains
@@ -232,14 +258,17 @@ export function inspectCargo(
       .slice(0, kind === 'medkit' ? 1 : 3)
       .map((row) => `<div class="cgRail"><small>${text(row.label)}</small><b>${text(row.value)}</b></div>`)
       .join('') ?? '';
+  const quote = isGoods(kind) && resale(kind);
   const destinationText = isCurrency(kind)
     ? kind === 'credits'
       ? 'Extract to add Credits to your wallet.'
       : 'If anyone extracts, the squad shares the full amount.'
     : inField
       ? 'Extract with this stack to store it aboard.'
-      : from.key !== 'vessel'
-        ? 'Stow aboard to use this item at a shop or workshop.'
+      : from.key !== 'vessel' && !isScrap(kind)
+        ? quote
+          ? 'Stow aboard to sell at Pawn.'
+          : 'Stow aboard to use this item at a shop or workshop.'
         : '';
   const info =
     kind === 'weapon'
@@ -248,16 +277,19 @@ export function inspectCargo(
         ? `<p>${text(details?.summary ?? '')}</p>${stats}<p>${kind === 'repairTool' ? (data.kit ? 'Issuing a tool leaves this spare in storage.' : 'Equip a Repair Tool at the crew console.') : 'Used after issued supplies run out.'}</p>`
         : isCurrency(kind) && details
           ? `<p>${destinationText}</p><details class="cgUses"><summary>${text(details.purpose)}</summary><p>${text(details.summary)}</p></details>`
-          : `<p>${isGoods(kind) ? itemInfo(kind, slot.tier) : text(details?.summary ?? '')}</p>${destinationText ? '<p>' + destinationText + '</p>' : ''}`;
-  const cost =
-    isCurrency(kind) && slot.count > 1
+          : `<p>${isGoods(kind) ? itemInfo(kind, slot.tier) : text(details?.summary ?? '')}</p>${quote ? '<p>' + pawnQuote(quote, slot.count) + '</p>' : ''}${destinationText ? '<p>' + destinationText + '</p>' : ''}`;
+  const spare = isPart(kind) && slot.count > 1;
+  const dismantle = spare ? 'Dismantle one' : 'Dismantle';
+  const cost = spare
+    ? `one ${text(name)}`
+    : isCurrency(kind) && slot.count > 1
       ? `all ${full(slot.count)} ${text(name)}`
       : text(name) + (slot.count > 1 ? ' × ' + full(slot.count) : '');
   const action = (key: string, label: string, disabled = false) =>
     `<button type="button" data-do="${key}"${key === 'transfer' && split ? ' aria-describedby="cgSplit"' : ''}${disabled ? ' disabled' : ''}>${label}</button>`;
   const buttons = confirm
     ? `<p>Dismantle ${cost} for ${materials}? ${terms}</p>
-   ${action('cancel', 'Keep item')}${action('confirm', 'Dismantle')}`
+   ${action('cancel', 'Keep item')}${action('confirm', dismantle)}`
     : fitButtons(data, from, slot) +
       (destination
         ? action(
@@ -277,7 +309,7 @@ export function inspectCargo(
       (!from.fixed && width !== height ? action('rotate', 'Rotate') : '') +
       // Dismantle stands where Keep item will, so a second tap on it breaks nothing down.
       (breaks
-        ? `<p>Breaks down to ${materials}</p>${action('dismantle', bulk ? 'Dismantle aboard' : 'Dismantle', bulk || !!locked)}`
+        ? `<p>Breaks down to ${materials}</p>${action('dismantle', bulk ? 'Dismantle aboard' : dismantle, bulk || !!locked)}`
         : '') +
       action('lock', locked ? 'Unlock' : 'Lock');
   const guidance =
@@ -295,21 +327,7 @@ export function inspectCargo(
             ? 'Stored aboard'
             : 'Packed · Lost if you do not extract';
   const ink = cargoInk(kind, slot.tier);
-  const category = isCurrency(kind)
-    ? 'Currency'
-    : kind === 'weapon'
-      ? ''
-      : isSupplyKind(kind)
-        ? details?.category
-        : isPart(kind)
-          ? 'Attachment'
-          : isSkin(kind)
-            ? 'Finish'
-            : isGoods(kind)
-              ? materialLimit(slot)
-                ? 'Material'
-                : 'Trade goods'
-              : '';
+  const category = categoryOf(slot, details?.category);
   return `<div class="cgReading"><div class="cgLocation">${guidance}</div><div class="cgPhoto" data-kind="${kind}" style="--grade:${ink}">${artwork(data, slot)}${category ? `<span aria-hidden="true">${text(category)}</span>` : ''}</div>
     <small style="color:${ink}">${gradeName(slot, ' · ')}${from.fixed ? 'Equipped' : width + ' × ' + height}${stack ? ` <span style="white-space:nowrap">· ${stack}</span>` : ''}${locked ? ' · Locked' : ''}</small>
     <h3>${text(name)}${slot.count > 1 ? '<b> × ' + full(slot.count) + '</b>' : ''}</h3>

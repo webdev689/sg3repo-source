@@ -14,10 +14,10 @@ import {
 } from './cargo.ts';
 import { findsAt } from './missionPay.ts';
 import { currencies, currencyStackLimit } from './loot.ts';
-import { STACK_MOST, parts, skins, salvage as trade } from './crew/cargo.ts';
+import { trinkets, scrap, parts, skins, salvage as trade } from './crew/cargo.ts';
 import { packSize } from './crew/storage.ts';
 import { flightCargo } from './crew/flightCargo.ts';
-import { findOdds } from './crew/weaponFind.ts';
+import { findOdds, rollFind } from './crew/weaponFind.ts';
 import { cargoCommand, fieldValue, recoveredStock } from './fieldCargo.ts';
 
 const person = { seed: 74, traits: [] };
@@ -49,7 +49,7 @@ test('the room deploys each pack intact, distinct firearms per commander and the
   const crew = [one, { ...one, seat: 1 }, one];
   const cargo = flightCargo(crew, 101, 4);
   assert.equal(cargo.packs.length, 3);
-  assert.deepEqual(cargo.packs[0]!.items[0], { ...pack.items[0], width: 3, height: 2, yield: [6, 1, 0] });
+  assert.deepEqual(cargo.packs[0]!.items[0], { ...pack.items[0], width: 3, height: 2, yield: [3, 1, 0] });
   assert.equal(cargo.weapons.length, 8);
   assert.equal(new Set(cargo.weapons.map((one) => one.id)).size, 8);
   assert.equal(new Set(cargo.weapons.slice(0, 4).map((one) => one.variant)).size, 4);
@@ -193,7 +193,7 @@ test('the mission room receives the displayed material limits without regrading 
     assert.deepEqual([item.tier, cargoTier(item), item.limit], [0, grade, limit]);
   }
   for (const kind of ['frag', 'inferno', 'vortex', 'repairTool'] as const)
-    assert.equal(stock.get(kind)!.limit, STACK_MOST);
+    assert.equal(stock.get(kind)!.limit, kind === 'repairTool' ? 1 : 3);
   const over = { ...pack, items: [{ id: 'i5', kind: 'anomalous', tier: 0, count: 3, x: 0, y: 0 } as const] };
   assert.throws(() => flightCargo([{ seat: 0, person, faction: 'Dorset', pack: over }], 42, 3), /Invalid field pack/);
 });
@@ -236,6 +236,8 @@ test('every fungible find fills matching stacks on pickup and manual transfer wi
   for (const kind of [
     ...currencies,
     ...trade,
+    ...trinkets,
+    ...scrap,
     ...parts,
     ...skins,
     'medkit',
@@ -251,10 +253,15 @@ test('every fungible find fills matching stacks on pickup and manual transfer wi
     const incoming = { id: 'field-new', kind, tier, count: 1, x: 0, y: 0 } as const;
     const initial = currencies.some((key) => kind === key) ? 4_000_000_000 : 1;
     const held = { ...incoming, id: 'field-old', count: initial };
-    const full = { width: 2, height: 2, items: [held] };
-    const origin = { width: 2, height: 2, items: [incoming] };
+    const full = { width: 3, height: 2, items: [held] };
+    const origin = { width: 3, height: 2, items: [incoming] };
     const order = { action: 'move', from: 'source', to: 'pack', item: incoming.id, x: 0, y: 0, turned: false } as const;
     const grids = { pack: full, source: origin };
+    if (stackLimit(incoming) === 1) {
+      assert.equal(cargoCommand({ ...grids, revision: 0, opened: 1, pad: 0 }, order), null, kind);
+      assert.equal(moveCargo(grids, order), null, kind);
+      continue;
+    }
     assert.ok(cargoCommand({ ...grids, revision: 0, opened: 1, pad: 0 }, order), kind);
     const added = moveCargo(grids, order)!;
     assert.deepEqual(added['pack']!.items, [{ ...held, count: initial + 1 }], kind);
@@ -287,4 +294,40 @@ test('currency limits do not widen guns, stock, dimensions or the encoded move',
   }
   assert.ok(!validGrid({ ...pack, items: [{ ...pack.items[0]!, count: 2 }] }));
   for (const [tier, cap] of [10, 8, 5, 3, 2].entries()) assert.equal(stackLimit({ kind: 'material', tier }), cap);
+});
+
+test('each commander gets four independent container weapon records at ordinary case odds and no AI deck', () => {
+  const lead = { seat: 0, person, faction: 'Dorset' as const };
+  const team = [lead, { ...lead, seat: 1 }, lead, lead];
+  for (const level of findOdds.keys()) {
+    const full = flightCargo(team, 424, level);
+    const solo = flightCargo([lead], 424, level);
+    assert.equal(full.containerGuns.length, 8);
+    assert.deepEqual(full.containerGuns.slice(0, 4), solo.containerGuns);
+    const serials = new Set(full.weapons.map(({ id }) => id));
+    for (const gun of full.containerGuns) {
+      const crew = { seed: 424, commander: String(person.seed), faction: lead.faction };
+      const expected = rollFind(crew, gun.id, level);
+      assert.deepEqual(gun.weapon, expected.weapon);
+      assert.equal(gun.tier, expected.tier);
+      assert.equal(gun.variant, expected.variant);
+      assert.ok(!serials.has(gun.id));
+      serials.add(gun.id);
+      assert.equal(gun.weapon.id, gun.id);
+      assert.deepEqual(gun.yield, salvage(gun));
+      assert.equal(gun.weapon.perks.length, gun.tier);
+    }
+    for (const kind of parts) {
+      const blanks = full.supplies.filter((x) => x.kind === kind);
+      assert.deepEqual(
+        blanks.map((x) => x.tier),
+        [0, 1, 2, 3, 4],
+      );
+      assert.deepEqual(
+        blanks.map((x) => x.yield[0]),
+        [1, 1, 2, 2, 3],
+      );
+    }
+    for (const kind of [...scrap, ...trinkets, ...skins]) assert.ok(full.supplies.some((slot) => slot.kind === kind));
+  }
 });

@@ -7,6 +7,7 @@ import { wall } from '../operations/expeditionPlan.ts';
 import { tier } from '../operations/shiftStrata.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { fieldLabels } from './fieldLabels.ts';
+import { patrolOrders } from './lineOrders.ts';
 import { coverRadius, distressAt, jobs, reported, symbols } from './lineHud.ts';
 import type { FieldFront, SortieState, WayOut } from '../../rules/operation.ts';
 import { campMark } from '../../platform/campMark.ts';
@@ -131,11 +132,11 @@ function label(x: number, y: number, glyph: string, tint: string) {
 }
 
 /** The marker for an incident sits beside the unit it names. Keep the player, orders and loot visible. */
-function labels({ across, down, scale, gutter }: Project, pad: WayOut) {
+function labels({ across, down, scale, gutter }: Project, pad?: WayOut) {
   const { reserve, place } = fieldLabels(gutter, scale > 1);
   const leave = ({ x, z }: { x: number; z: number }, gap: number) => reserve(across(x), down(z), gap);
   leave(run.p, 11);
-  leave(pad, 9);
+  if (pad) leave(pad, 9);
   for (const mate of run.squad?.mates ?? []) if (!mate.out) leave(mate.p, 8);
   const impact = run.front?.strike;
   if (impact) leave(impact, impact.radius * scale);
@@ -158,8 +159,43 @@ function labels({ across, down, scale, gutter }: Project, pad: WayOut) {
   return place;
 }
 
-function linePlan({ friends, sites, strike, ours, distress }: FieldFront, project: Project) {
+/** Share the friendly crew's dashed intention with the command-post map. Actual steering stays on the ground. */
+function intent(car: { x: number; z: number }, end: { x: number; z: number }, { across, down }: Project) {
+  ctx.beginPath();
+  ctx.setLineDash([3, 4]);
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = '#79ead686';
+  ctx.moveTo(across(car.x), down(car.z));
+  ctx.lineTo(across(end.x), down(end.z));
+  ctx.stroke();
+}
+
+function linePlan(front: FieldFront, project: Project) {
+  const { friends, sites, strike, ours, distress, crews = [], approach, coverLeft } = front;
   const { across, down, scale } = project;
+  ctx.save();
+  for (const crew of crews) {
+    if (!crew.order || crew.order === 'park' || crew.pad !== null) continue;
+    const car = run.vehicles?.find(({ id }) => id === crew.id);
+    if (!car || car.wrecked !== null) continue;
+    if (crew.support) intent(car, { x: crew.support[0], z: crew.support[1] }, project);
+    if (scale > 1 && near(car.x, car.z) > 6) {
+      rect(across(car.x) - 29, down(car.z) + 9, 58, 13, '#06121ed9');
+      text(crew.order.toUpperCase(), across(car.x), down(car.z) + 19, 9, squadTint, 'center', 'Space');
+    }
+  }
+  ctx.restore();
+  if (approach && approach.left > 0) {
+    const x = across(approach.x),
+      y = down(approach.z);
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(7, 6 * scale), 0, Math.PI * 2);
+    ctx.strokeStyle = red;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    label(x, y, '!', red);
+  }
+  if (coverLeft && scale <= 1) text('COVER  ' + Math.ceil(coverLeft) + ' S', 75, 117, 9, squadTint, 'left', 'Space');
   armyDots(friends, project);
   motorists(
     (run.vehicles ?? [])
@@ -177,7 +213,7 @@ function linePlan({ friends, sites, strike, ours, distress }: FieldFront, projec
   // Both unzoomed maps have clear space to the left of the combat area. Keep the key off the
   // terrain and retain the existing cache, camp and route legend below.
   const key = new Set<keyof typeof symbols>();
-  if (scale <= 1) {
+  if (scale <= 1 && (friends.length || crews.length)) {
     ctx.fillStyle = squadTint;
     ctx.beginPath();
     ctx.arc(75, 98, 2.5, 0, Math.PI * 2);
@@ -185,8 +221,8 @@ function linePlan({ friends, sites, strike, ours, distress }: FieldFront, projec
     text('ALLY', 86, 101, 9, squadTint, 'left', 'Space');
   }
   const pad = (run.sortie ?? run.hold)?.exit;
-  if (!pad || (pad.phase !== 'locked' && pad.phase !== 'ready')) return;
   const place = labels(project, pad);
+  if (!pad || (pad.phase !== 'locked' && pad.phase !== 'ready')) return patrolOrders(front, project, place);
   for (const at of sites) {
     if (!reported(at)) continue;
     const x = across(at.x),
@@ -236,6 +272,7 @@ function linePlan({ friends, sites, strike, ours, distress }: FieldFront, projec
       text(jobs[kind], 86, row + 3, 9, tint, 'left', 'Space');
     }
   }
+  patrolOrders(front, project, place);
 }
 
 /** The posts with the circles they are taken in, and every soldier who fights beside the squad. */
@@ -288,13 +325,7 @@ function conquestPlan({ posts, friends, exit, armour, maneuvers }: NonNullable<t
     const post = crew.support ? { x: crew.support[0], z: crew.support[1] } : posts[crew.post ?? -1];
     const car = run.vehicles?.find(({ id }) => id === crew.id);
     if (!post || !car || car.wrecked !== null) continue;
-    ctx.beginPath();
-    ctx.setLineDash([3, 4]);
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = '#79ead686';
-    ctx.moveTo(across(car.x), down(car.z));
-    ctx.lineTo(across(post.x), down(post.z));
-    ctx.stroke();
+    intent(car, post, project);
   }
   const player = exposed(run);
   const calls = (run.works ?? []).map((work) => fireMission(work, player));

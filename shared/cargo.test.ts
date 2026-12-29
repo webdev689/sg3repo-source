@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { parts, resale, salvage as deposits, scrap, skins, STACK_MOST, trinkets, vessel } from './crew/cargo.ts';
 import {
   cargoOrder,
   fitAt,
@@ -8,6 +9,7 @@ import {
   moveCargo,
   occupied,
   salvage,
+  stackLimit,
   validGrid,
   type CargoSlot,
 } from './cargo.ts';
@@ -42,7 +44,7 @@ test('a drag preserves the roll, rejects overlaps, stale serials and invalid tar
   assert.equal(moveCargo(result, move), null);
   assert.deepEqual(grids, before);
   assert.equal(target.pack.items.length, 1);
-  assert.deepEqual(salvage(gun), [10, 3, 1]);
+  assert.deepEqual(salvage(gun), [5, 2, 1]);
   assert.deepEqual(salvage(coins), [1, 0, 0]);
 });
 
@@ -122,4 +124,63 @@ test('locked Credits keep their full count on recovery past the supply limit', (
     assert.deepEqual(result['pack']!.items, [{ ...stack, x: 0, y: 0, turned: false }]);
     assert.equal(moveCargo(result, { ...order, from: 'pack', to: 'source' }), null);
   }
+});
+
+test('the complete Pawn and scrap inventory keeps field limits, rotated sizes, prices and salvage separate', () => {
+  const goods = [
+    // Key, pack limit, width, height, resale price and Materials.
+    ['rationTin', 5, 1, 1, 1, 0],
+    ['enamelMug', 5, 1, 1, 1, 0],
+    ['playingCards', 5, 1, 1, 1, 0],
+    ['workLamp', 5, 1, 1, 2, 0],
+    ['harmonica', 5, 1, 1, 2, 0],
+    ['fieldCompass', 5, 1, 1, 2, 0],
+    ['pocketRadio', 5, 2, 1, 3, 0],
+    ['wristwatch', 5, 1, 1, 3, 0],
+    ['wire', 3, 1, 1, 5, 0],
+    ['coil', 3, 1, 1, 10, 0],
+    ['surveyCamera', 3, 2, 1, 12, 0],
+    ['lens', 3, 1, 1, 15, 0],
+    ['regulator', 3, 1, 1, 20, 0],
+    ['archive', 1, 1, 1, 30, 0],
+    ['brassTelescope', 1, 3, 1, 35, 0],
+    ['prism', 1, 1, 1, 45, 0],
+    ['relic', 1, 2, 2, 70, 0],
+    ['core', 1, 2, 2, 100, 0],
+    ['bentPlate', 5, 1, 1, undefined, 1],
+    ['cableBundle', 5, 1, 1, undefined, 1],
+    ['crackedVisor', 5, 1, 1, undefined, 1],
+    ['deadBattery', 5, 1, 1, undefined, 1],
+    ['burntBoard', 5, 1, 1, undefined, 1],
+    ['seizedMotor', 3, 2, 1, undefined, 2],
+    ['brokenPump', 1, 2, 2, undefined, 3],
+  ] as const;
+  assert.deepEqual(deposits, ['wire', 'coil', 'lens', 'regulator', 'archive', 'prism', 'relic', 'core']);
+  assert.deepEqual(new Set(goods.map(([kind]) => kind)), new Set([...deposits, ...trinkets, ...scrap]));
+  for (const [kind, count, width, height, price, materials] of goods) {
+    const stack = { id: kind, kind, tier: 0, count };
+    assert.equal(stackLimit(stack), count);
+    assert.equal(stackLimit(stack, vessel), STACK_MOST);
+    assert.deepEqual(footprint(stack), { width, height });
+    assert.deepEqual(footprint(stack, true), { height: width, width: height });
+    assert.equal(resale(kind), price);
+    assert.deepEqual(salvage(stack), [materials * count, 0, 0]);
+  }
+});
+
+test('weapon salvage scales by grade and only a single fitting is broken down at a time', () => {
+  for (const [tier, count] of [1, 2, 3, 4, 5].entries()) {
+    assert.deepEqual(salvage({ ...gun, tier }), [count, [0, 0, 1, 1, 2][tier], Number(tier === 4)]);
+    for (const kind of parts) {
+      assert.equal(stackLimit({ kind, tier }), 1);
+      assert.deepEqual(salvage({ kind, tier, count: 6 }), [[1, 1, 2, 2, 3][tier], 0, 0]);
+    }
+  }
+  for (const kind of [...skins, 'repairTool', 'weapon'] as const) assert.equal(stackLimit({ kind, tier: 0 }), 1);
+  for (const kind of ['medkit', 'frag', 'inferno', 'vortex'] as const) {
+    assert.equal(stackLimit({ kind, tier: 0 }), 3);
+    assert.deepEqual(salvage({ kind, tier: 0, count: 3 }), [3, 0, 0]);
+  }
+  for (const kind of ['alloy', 'shards', 'credits'] as const)
+    assert.deepEqual(salvage({ kind, tier: 0, count: 500 }), [1, 0, 0]);
 });

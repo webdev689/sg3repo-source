@@ -130,7 +130,7 @@ fn pose(car: &Vehicle) -> Pose {
 }
 
 impl Route<'_> {
-    fn remaining(&self, at: [f64; 2]) -> f64 {
+    pub(in crate::conquest::armour) fn remaining(&self, at: [f64; 2]) -> f64 {
         let direct = max(0., apart(at, self.end) - standoff(self.car.frame));
         if direct < 0.5 {
             return 0.;

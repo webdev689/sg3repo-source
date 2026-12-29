@@ -113,6 +113,8 @@ test('a commander with no crew goes down as the soldier of their file, and one w
 test('the plan says how many revives a squad shares, and that a soldier alone has none', () => {
   assert.match(planPanel('open', 2, undefined, 3), /Hard.*Revives.*4 shared/s);
   assert.match(planPanel('hold', 4, undefined, 1), /None solo/);
+  assert.match(planPanel('open', 1, undefined, 2, [], 0, true), /Normal · Reduced damage/);
+  assert.doesNotMatch(planPanel('open', 1, undefined, 2), /Reduced damage/);
   assert.match(planPanel('open', 2, undefined, 3, ['spore']), /5 shared/);
 });
 

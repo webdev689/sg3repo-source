@@ -20,10 +20,9 @@ const EXIT: [f64; 2] = [0., 180.];
 /// A post that holds no job, and the camp patrols come from.
 const POST: [f64; 2] = [-150., -150.];
 const CAMP: [f64; 2] = [150., -150.];
-/// How many a post has, a job's own place, a patrol and a pack, on Easy and on Grim.
+/// How many a post has, a job's own place and a pack, on Easy and on Grim.
 const POSTED: [usize; 2] = [3, 7];
 const HOLD: [usize; 2] = [5, 14];
-const WALK: [usize; 2] = [4, 8];
 const PACK: [usize; 2] = [7, 13];
 const USE: Held = Held { interact: true, ..IDLE };
 
@@ -118,17 +117,16 @@ fn a_pack_comes_for_whoever_carries_a_cell_and_none_while_it_lies() {
         assert_eq!(come(&mut rig, 0.7, USE), [0; 2]);
         assert_eq!(come(&mut rig, 6., IDLE), [PACK[n], 1], "level {level}");
         assert_eq!(come(&mut rig, 8., IDLE), [0; 2], "the next comes later");
-        // Put down, it brings no more. All of this is before the first patrol.
+        // Put down, it brings no more.
         come(&mut rig, 0.4, USE);
         assert_eq!(come(&mut rig, 12.5, IDLE), [0; 2], "level {level}");
     }
 }
 
 #[test]
-fn a_patrol_is_thinner_than_a_pack_and_the_way_out_hurries_it_the_nearer_a_soldier_is() {
-    for (n, level) in [(0, 0), (1, 4)] {
+fn reaching_the_way_out_does_not_farm_patrols_while_the_squad_waits_to_call() {
+    for level in [0, 1, 4] {
         let mut rig = deployed(level, false);
-        // The cell to its dock, and the job with it.
         stand(&mut rig, [CELL[0], CELL[1] + 2.]);
         come(&mut rig, 0.7, USE);
         stand(&mut rig, [DOCK[0], DOCK[1] + 2.]);
@@ -136,13 +134,8 @@ fn a_patrol_is_thinner_than_a_pack_and_the_way_out_hurries_it_the_nearer_a_soldi
         let state = parse(&rig.run.state_json()).expect("JSON");
         let exit = state.get("sortie").and_then(|sortie| sortie.get("exit"));
         assert_eq!(exit.and_then(|exit| exit.get("phase")).and_then(Value::text), Some("ready"));
-        let mut walks = |far: f64| {
-            stand(&mut rig, [EXIT[0], EXIT[1] - far]);
-            let [count, bands] = come(&mut rig, 240., IDLE);
-            assert_eq!(count, bands * WALK[n], "level {level}");
-            bands
-        };
-        let [far, near] = [walks(230.), walks(60.)];
-        assert!(near >= far * 2 && far > 0, "level {level}: {far} far off and {near} at it");
+        stand(&mut rig, EXIT);
+        assert_eq!(come(&mut rig, 240., IDLE), [0, 0]);
+        assert_eq!(come(&mut rig, 5., USE)[1], 1, "the actual evacuation still sends a pack");
     }
 }

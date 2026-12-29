@@ -460,20 +460,12 @@ fn a_crate_left_behind_keeps_no_one_from_calling_another() {
 }
 
 #[test]
-fn a_patrol_comes_from_out_of_reach_through_where_the_squad_is() {
+fn waiting_at_the_landing_no_longer_draws_a_patrol_through_the_squad() {
     let mut rig = deployed(10, 1);
-    let mut near = f64::INFINITY;
-    let mut first = None;
     for _ in 0..ticks(260.) {
-        rig.run.player.hp = 100.;
         rig.tick(IDLE);
-        if !rig.run.host.is_empty() {
-            first.get_or_insert_with(|| nearest(&rig));
-            near = min(near, nearest(&rig));
-        }
+        assert!(rig.run.host.is_empty(), "standing still generated a patrol");
     }
-    assert!(first.expect("no patrol came") > 85., "it came up beside the squad");
-    assert!(near < 12., "it never came by: {near}");
 }
 
 #[test]

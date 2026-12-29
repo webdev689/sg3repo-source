@@ -369,6 +369,25 @@ test('an owned serial shows its actual cadence, finish and fittings and starts o
   assert.doesNotMatch(detail, /Obsolete capacity|undefined|NaN/);
 });
 
+test('Pawn shows the same single Credit on the shelf, confirmation and receipt', () => {
+  const crew = newRoster('Rook');
+  addCargo(crew, 'rationTin', 0, 1);
+  addCargo(crew, 'bentPlate', 0, 1);
+  const board = marketDesk(
+    () => ({ getItem: () => JSON.stringify(crew), setItem: () => assert.fail('read only') }),
+    'Rook',
+    'tailor',
+    0,
+  );
+  const offer = board.items.at(-1)!;
+  const shelf = shelves(visit('tailor'), board, board.items.length - 1);
+  assert.match(shelf, /Sell for 1 Credit</);
+  assert.match(shelf, /The pull tab is still sealed/);
+  assert.doesNotMatch(shelf, /Bent plate/);
+  assert.match(orderSummary('tailor', offer, board), /receive 1 Credit\./);
+  assert.equal(bought(offer.item), 'Sold 1 × Ration tin for 1 Credit.');
+});
+
 test('Pawn groups large quantities and identifies the unlocked stock that will be sold', () => {
   const crew = newRoster('Rook');
   addCargo(crew, 'wire', 0, 65535);

@@ -35,7 +35,7 @@ const bridged = (wide: number): Partial<Field> => ({
 });
 
 /** What a burst at a height of `y` shows `age` seconds after the fuse: its puffs, its steel and all its heights. */
-function burst(on: Partial<Field>, y: number, age: number, craters: object[] = [], wave?: Point) {
+function burst(on: Partial<Field>, y: number, age: number, craters: object[] = [], wave?: Point, grade: 0 | 1 | 2 = 0) {
   const [puffs, steel, heights] = [[] as Point[], [] as Point[], [] as number[]];
   const g = {
     cam: { x: 0, y: y + 1.6, z: 9, yaw: 0, pitch: 0, atmosphere: wave && { weather: { wave } } },
@@ -48,7 +48,7 @@ function burst(on: Partial<Field>, y: number, age: number, craters: object[] = [
   } as unknown as FieldG;
   const field = { stands: () => true, ...on };
   setFrame({ g, field, run: { craters } as unknown as Run, prefs: {}, screen: REF_SCREEN } as unknown as Frame);
-  fragBurstFX(0, y, 0, age, false, 3);
+  fragBurstFX(0, y, 0, age, false, 3, [], grade);
   return { puffs, steel, heights };
 }
 
@@ -140,5 +140,22 @@ test('turning the wind carries the same smoke across the field without changing 
     const [a, b, c] = south[i]!;
     assert.equal(y, b);
     assert.ok(x > a && Math.abs(x - a - (c - z)) < 1e-7);
+  }
+});
+
+test('the same fragments travel farther at higher grades while keeping their height and timing', () => {
+  const common = burst(open, street + rest, 0.22).steel;
+  assert.ok(common.length > 10);
+  for (const [grade, reach] of [
+    [1, 5.6],
+    [2, 6.4],
+  ] as const) {
+    const graded = burst(open, street + rest, 0.22, [], undefined, grade).steel;
+    assert.equal(graded.length, common.length);
+    for (const [i, [x, y, z]] of graded.entries()) {
+      const [a, b, c] = common[i]!;
+      assert.equal(y, b);
+      assert.ok(Math.abs(Math.hypot(x, z) - (Math.hypot(a, c) * reach) / 4.8) < 1e-8);
+    }
   }
 });
