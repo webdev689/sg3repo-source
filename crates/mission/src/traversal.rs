@@ -64,6 +64,7 @@ pub struct Motion {
     /// Keep contact separate from the airborne state so landing never locks out the next input.
     pub landing: Option<Travel>,
     clipped: bool,
+    blocked: [bool; 2],
     /// Foot elevation above deck zero, including the rise of the floor under the pilot.
     pub height: f64,
     pub low: bool,
@@ -95,6 +96,7 @@ impl Motion {
         tick: 0,
         landing: None,
         clipped: false,
+        blocked: [false; 2],
         height: 0.0,
         low: false,
         crouch: 0.0,
@@ -332,6 +334,14 @@ impl Run {
             let speed = max(6.85, hypot(&[me.vx, me.vz]));
             me.vx = libm::sin(me.yaw) * speed;
             me.vz = -libm::cos(me.yaw) * speed;
+        } else {
+            // Ground velocity drives the stride and slide recovery. Only carry unobstructed axes into a jump.
+            if movement.blocked[0] {
+                me.vx = 0.;
+            }
+            if movement.blocked[1] {
+                me.vz = 0.;
+            }
         }
         self.player.stam -= if boost { spends } else { 10.0 };
         self.sound(if boost { "dash" } else { "step" });
@@ -505,9 +515,11 @@ impl Run {
         };
         self.bound(x, z);
         let (x, z) = (self.player.x, self.player.z);
-        // Keep only real approach speed. Pressing against a wall must not bank a sprint
-        // for takeoff or kill the component moving along the face.
-        if matches!(movement.kind, Travel::Ground | Travel::Jump) {
+        // Remember contact for the next takeoff. In flight, cancel a blocked component immediately.
+        let grounded = movement.kind == Travel::Ground;
+        self.player.motion.blocked =
+            [grounded && x == pilot.x && pilot.vx != 0., grounded && z == pilot.z && pilot.vz != 0.];
+        if movement.kind == Travel::Jump {
             if x == pilot.x {
                 self.player.vx = 0.;
             }

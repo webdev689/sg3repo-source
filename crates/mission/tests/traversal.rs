@@ -690,11 +690,15 @@ fn a_wall_cannot_bank_a_run_for_takeoff_or_stop_a_parallel_jump() {
     let mut rig = yard(44., -95., core::f64::consts::FRAC_PI_2);
     rig.ticks(30, RUN);
     assert_eq!(rig.run.player.x, 44.);
-    assert_eq!(rig.run.player.vx, 0.);
-    rig.command(Command::Jump);
-    rig.tick(LEFT);
-    assert_eq!(rig.run.player.motion.kind, Travel::Jump);
-    assert!(rig.run.player.vz < 0. && rig.run.player.vx.abs() < 1e-10);
+    let mut standing = yard(44., -95., core::f64::consts::FRAC_PI_2);
+    for pilot in [&mut rig, &mut standing] {
+        pilot.command(Command::Jump);
+        pilot.tick(LEFT);
+        assert_eq!(pilot.run.player.motion.kind, Travel::Jump);
+        assert!(pilot.run.player.vz < 0. && pilot.run.player.vx.abs() < 1e-10);
+    }
+    // Turning off the wall has exactly the same launch speed as a jump from rest.
+    assert_eq!(rig.run.player.vz, standing.run.player.vz);
 
     let mut along = yard(44., -95., 0.);
     let diagonal = Held { x: 1., ..RUN };
