@@ -14,7 +14,7 @@ pub(crate) const TRACKS: f64 = 0.85;
 pub(crate) const SQUEEZE: f64 = 0.2;
 /// How far the ground may rise from under the middle of a hull to its side, over the way there.
 pub(crate) const LEVEL: f64 = 0.57;
-const STEEP: f64 = 0.9;
+pub(crate) const STEEP: f64 = 0.9;
 /// How many times further round a driver goes than through a squeeze.
 pub(crate) const TIGHT: u32 = 4;
 /// How many samples each way share one distance of a drive. No two that a hull fits on are this near each other across
@@ -83,6 +83,11 @@ impl Land {
 
     const fn block(&self, at: usize) -> usize {
         at / self.across / BLOCK * self.across.div_ceil(BLOCK) + at % self.across / BLOCK
+    }
+
+    /// Metres represented by one shared distance value on a hull road.
+    pub(crate) fn drive_spacing(&self) -> f64 {
+        self.step * BLOCK as f64
     }
 
     /// How far a drive is from here, metres, as `by_road`.

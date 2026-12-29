@@ -12,6 +12,18 @@ const STEPS: u32 = 2;
 const WHEELBASE: f64 = 3.4;
 /// Half the distance between the Panther's tyre centres.
 pub(super) const TRACK: f64 = 1.12;
+
+/// Steering angle in radians, shared by the driveline and the route planner.
+fn lock(steer: f64, pace: f64) -> f64 {
+    steer * (0.48 / (1. + 0.00272 * pace * pace))
+}
+
+/// Radius of the Panther's rear axle at full lock, before tyre slip. The crew also
+/// limits corner speed for grip and leaves steering in reserve for corrections.
+pub(crate) fn turn_radius(pace: f64) -> f64 {
+    WHEELBASE / libm::tan(lock(1., pace))
+}
+
 /// How much quicker the Panther is without a turret's weight.
 const LIGHTER: f64 = 1.06;
 /// How hard the Panther's handbrake holds.
@@ -511,8 +523,7 @@ impl Vehicle {
 
     /// Steering angle at the centre of the axle, in radians. The client checks its copy against this angle.
     fn lock(&self) -> f64 {
-        let pace = self.motion.speed;
-        self.motion.steer * (0.48 / (1. + 0.00272 * pace * pace))
+        lock(self.motion.steer, self.motion.speed)
     }
 
     /// The drive and both tread probes use the same turning circle, including at parking speeds.
