@@ -151,8 +151,12 @@ test('the painted overpass closes every joint across and along the raised lane',
     land,
   );
   assert.equal(faces.length, 5 * (interchange(land)!.line.length - 1));
+  const deck = deckOver(decks(land));
   for (const [i, [a, b, c, d]] of faces.entries()) {
     for (const vertex of [a, b, c, d]) assert.ok(vertex.every(Number.isFinite));
+    // The rules' deck rises in steps of under 9 cm. What is painted runs through the middle of each.
+    const over = (a[1] + c[1]) / 2 - deck((a[0] + c[0]) / 2, (a[2] + c[2]) / 2)!;
+    assert.ok(Math.abs(over) < 0.05, `the ramp is drawn ${over} m over its deck`);
     if (i % 5 !== 0) {
       const prior = faces[i - 1]!;
       assert.deepEqual([prior[3], prior[2]], [a, b]);

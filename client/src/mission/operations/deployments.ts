@@ -2,6 +2,7 @@ import { random, distance, type XZ } from './land.ts';
 import { type Site, type Station } from './layout.ts';
 import type { CityPlace } from './cityPlace.ts';
 import { gapTo, type Region } from './regions.ts';
+import { roadBed } from './roadBed.ts';
 import { siteKit } from './siteKit.ts';
 import type { G } from '../render/g.ts';
 import { withFieldSeed } from '../field/kit.ts';
@@ -166,7 +167,7 @@ function barricade(g: G, p: Station, q: Station, seed: number) {
 export function dressDeployment(g: G, op: Deployment, closed: number) {
   const { mode, centre: s, missionSeed } = op.brief;
   if (closed >= 0) {
-    const line = op.roads[closed]!.line;
+    const line = roadBed(op, op.roads[closed]!);
     const first = line.findIndex((p) => p.bridge),
       last = line.findLastIndex((p) => p.bridge);
     for (const i of [

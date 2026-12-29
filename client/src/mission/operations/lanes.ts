@@ -1,6 +1,7 @@
 import { surfacePass } from '../render/roadFilm.ts';
 import { isHighway, roadWidth } from './highways.ts';
-import { crossSection, paveJoin, roadEnds, vergeAt } from './junctions.ts';
+import { paveJoin, roadEnds, vergeAt } from './junctions.ts';
+import { crossSection, roadBed } from './roadBed.ts';
 import { roadside } from './roadside.ts';
 import { gridOf, random, noise, step } from './land.ts';
 import { mix, sm, species } from '../field/kit.ts';
@@ -54,7 +55,8 @@ function textureAt(i: number, limit: number) {
 
 // The roots on a shoulder follow the same torn edge as the paving.
 export function pavingProfile(road: Road, seed: number, index: number, op?: Operation) {
-  const { line, minor } = road;
+  const { minor } = road,
+    line = op ? roadBed(op, road) : road.line;
   const world = op?.province ?? provinces[0];
   const highway = op && isHighway(op, road);
   const pavingStyle: RoadStyle = highway
@@ -364,7 +366,7 @@ export function paving(
   line.forEach((p, i) => {
     if (p.roof !== undefined || clear.has(p)) excluded.fill(1, Math.max(0, i - 3), i + 4);
   });
-  roadside(g, line, seed + 72 * index, minor, pavingStyle, op?.height, edge, excluded);
+  roadside(g, op ? roadBed(op, road) : line, seed + 72 * index, minor, pavingStyle, op?.height, edge, excluded);
 }
 
 /** The posts along the footpaths. Feet have worn the ground itself (`ecology.ts`), so nothing is laid over it. */

@@ -282,7 +282,7 @@ export function roadsideWorks(g: Mason, op: Region, paint = true) {
         const t = 0.36 + damage() * 0.27,
           centre = 1.6 + damage() * 0.35;
         const crack = (a: number, x: number, b: number, y: number) =>
-          groundMark(g, op.height, [along(a, x), along(a + 0.03, x), along(b + 0.03, y), along(b, y)], 0x353033, 0.072);
+          groundMark(g, op.height, [along(a, x), along(a + 0.03, x), along(b + 0.03, y), along(b, y)], 0x353033, 0.014);
         crack(t - 0.27, Math.abs(inner), t, centre);
         crack(t, centre, t - 0.09, wide);
         if (broken) crack(t, centre, t + 0.27, wide);
@@ -292,7 +292,7 @@ export function roadsideWorks(g: Mason, op: Region, paint = true) {
           op.height,
           [along(0.07, 1.12), along(0.16, 2.47), along(0.8, 2.34), along(0.91, 1.26)],
           tone(0x74716a, op.province.land[0], 0.32),
-          0.069,
+          0.013,
         );
       }
     }
