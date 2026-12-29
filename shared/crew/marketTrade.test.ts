@@ -120,7 +120,7 @@ test('Pawn sells limited lots, tracks each exchange separately and resets with t
     initial.items.slice(0, 3).map((row) => row.item.name),
     materials.map(itemName),
   );
-  assert.throws(() => buy('tailor', 'exchange/highGrade'), /Insufficient/);
+  assert.throws(() => buy('tailor', 'exchange/highGrade'), /Not enough/);
   assert.deepEqual(saved().market, undefined);
   arrange((crew) => addCargo(crew, 'material', 0, 40));
   for (const key of [

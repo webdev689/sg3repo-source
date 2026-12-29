@@ -50,7 +50,7 @@ export function category(id: MarketId, board: MarketBoard, current: MarketItem) 
       label === 'Sell loot'
         ? 'No unlocked salvage in vessel storage'
         : label === 'Weapons'
-          ? 'Requires a foundry'
+          ? 'You need a Foundry to buy weapons'
           : 'No skins today';
     const state = empty ? `disabled title="${why}"` : `data-section="${index}"`;
     return `<button type="button" aria-pressed="${label === active}" ${state}>${label}${empty ? ' · 0' : ''}</button>`;
@@ -152,7 +152,7 @@ export function tradeDetails(item: TradeItem) {
     case 'reserve':
       return item.id === 'case'
         ? 'One extra Medpatch at the best grade you own. Soldiers carrying a Repair Tool still bring the tool instead.'
-        : 'One extra grenade of any kind on every deployment. The sling and Frag pouch work together.';
+        : 'One extra grenade of any kind on every mission. The sling and Frag pouch work together.';
     case 'part':
       return (
         (item.surplus ? itemInfo(item.id, item.tier) + '. ' : '') +

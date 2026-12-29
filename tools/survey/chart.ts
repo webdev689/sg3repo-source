@@ -5,7 +5,7 @@ import type { CityPlace } from '../../client/src/mission/operations/cityPlace.ts
 import type { Deployment } from '../../client/src/mission/operations/deployments.ts';
 import { paintField, tone } from '../../client/src/mission/operations/ecology.ts';
 import { distance, gridOf, step, type XZ } from '../../client/src/mission/operations/land.ts';
-import { orders, type SiteKind } from '../../client/src/mission/operations/provinces.ts';
+import { facilities, type SiteKind } from '../../client/src/mission/operations/provinces.ts';
 import { rings } from '../../client/src/mission/operations/ramparts.ts';
 import type { Landmark, Outskirt, Region } from '../../client/src/mission/operations/regions.ts';
 import { isHighway } from '../../client/src/mission/operations/highways.ts';
@@ -343,7 +343,7 @@ export function drawMap(
       g.stroke();
     }
     badge(g, at, leg < 0 ? '+' : ['D', '1', '2', 'X'][leg]!, ink, ink, true, 23);
-    name(g, orders[s.kind][0].toUpperCase(), at, taken);
+    name(g, facilities[s.kind].toUpperCase(), at, taken);
   }
 }
 

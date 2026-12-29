@@ -52,8 +52,8 @@ function expeditionEnds(outcome: Outcome): Partial<Ends> {
 }
 /** An open mission's, where they are not the same. */
 const open: Partial<Ends> = {
-  out: ['Mission complete', 'Every job is done and you extracted.'],
-  left: ['Left behind', 'Every job is done, but the transmat left without you.'],
+  out: ['Mission complete', 'Every objective is done and you extracted.'],
+  left: ['Left behind', 'Every objective is done, but the transmat left without you.'],
 };
 /** A fight's for posts. */
 const fought: Partial<Ends> = {

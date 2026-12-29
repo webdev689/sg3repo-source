@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { rand, withFieldSeed } from '../field/kit.ts';
 import type { G } from '../render/g.ts';
 import { box, face, FLOATS, rod } from '../render/geometry.ts';
-import { orders } from './provinces.ts';
+import { facilities } from './provinces.ts';
 import { drawSite } from './sites.ts';
 
 // Capture exactly the triangles the world renderer would upload. There is no camera in this cache.
@@ -34,7 +34,7 @@ test('site construction does not consume the random stream of a neighbouring fie
 });
 
 test('all six facility meshes stay on the pad with an eight metre approach and four metres of headroom', () => {
-  for (const kind of Object.keys(orders)) {
+  for (const kind of Object.keys(facilities)) {
     for (const seed of [0, 1, 4, 83, 175841, 0xffffffff]) {
       const angle = (seed % 11) * 0.45;
       const mesh = build(kind, seed, angle);

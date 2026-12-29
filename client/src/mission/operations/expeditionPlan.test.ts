@@ -128,7 +128,7 @@ test('a crosscut fits a shallow mine without moving the work stations or the way
 
 test('the outer mine route reaches the tally even if the change room is blocked', () => {
   const plan = planExpedition(17, 1);
-  const change = plan.rooms.find((room) => room.name === 'Dry change')!;
+  const change = plan.rooms.find((room) => room.name === 'Changing room')!;
   const fan = plan.rooms.find((room) => room.name === 'Fan house')!;
   const halls = plan.halls.filter((h) => h.a !== change.id && h.b !== change.id);
   const path = directions({ ...plan, halls });

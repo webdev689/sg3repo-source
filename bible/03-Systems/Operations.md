@@ -753,7 +753,7 @@ rules. The chart, wrist and results take the order from the same plan as the roo
 | Drill | Assignment | How to finish |
 | --- | --- | --- |
 | brood | Breeding ground | Destroy two colonies and keep the burn pump clear. |
-| convoy | Broken column | Recover the Panther or salvage its dispatch, carry a cell and run the winch. |
+| convoy | Broken column | Recover the Panther or recover its log, carry a cell and run the winch. |
 | battery | Sky battery | Power the battery, align radar and cover it as it charges for the observer. |
 | garrison | Missing garrison | Read the watch log, play the tape and transmit. Playing it first raises the alarm. |
 | roots | Deep roots | Clear both colonies, one below ground, then come back up to seal the feed. |

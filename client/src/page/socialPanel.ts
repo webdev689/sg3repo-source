@@ -141,7 +141,7 @@ export function groupList(data: SocialView, key: SocialGroup, draft = newNotice(
   if (players === undefined)
     return `<div class="soDeferred"><div>${crest}</div><h3>Coming soon</h3><p>Your Union members will appear here.</p></div>`;
   if (!players.length)
-    return `<div class="soEmpty">${symbol(key === 'game' ? 12 : 1)}<p>${key === 'game' ? 'No players in this instance.' : key === 'friends' ? noFriends(data) : 'No Union members.'}</p></div>`;
+    return `<div class="soEmpty">${symbol(key === 'game' ? 12 : 1)}<p>${key === 'game' ? 'No other players here.' : key === 'friends' ? noFriends(data) : 'No Union members.'}</p></div>`;
   return players
     .map((person) => {
       const own = person.id === data.selfId;

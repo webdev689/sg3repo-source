@@ -81,7 +81,7 @@ export function toldNews(
     : {
         scored: ` ${order} +1 · ${fleet.marks}/${MARKS}.`,
         full: ' Fleet marks already full.',
-        missed: fleet.countedRun ? ' Lost relay. Extraction counts toward relay rate.' : ' No fleet mark earned.',
+        missed: fleet.countedRun ? ' Relay lost. This run counts, with no mark.' : ' No fleet mark earned.',
         expired: ' The orbital contest ended.',
       }[fleet.status];
   const effects = change && changedSite(change);
@@ -89,7 +89,7 @@ export function toldNews(
   if (settled !== undefined)
     return plain(`${site} is now held by ${holderName(settled)}.${delivery ? ' Load delivered.' : ''}${report}`);
   if (moved === null) return plain('The war could not be reached, so your mission did not count.');
-  if (!moved && change) return plain('Defense lost. No influence awarded.' + report);
+  if (!moved && change) return plain('Defense lost. The front did not move.' + report);
   if (!moved) return plain('The front closed before your mission ended.' + report);
   // The Lattice's attack is met by pushing it back, as a defense is.
   const attacks = cause?.sides ? cause.sides.attacks : moved > 0,

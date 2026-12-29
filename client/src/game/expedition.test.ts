@@ -402,7 +402,7 @@ test('a passenger hears only their own pending order, once per live mission', ()
   assert.deepEqual(hear(3, 'Dorset'), [
     {
       kind: 'news',
-      text: `War Council / ${siteAt(region).site}. Complete the primary and extract to count your vote.`,
+      text: `War Council / ${siteAt(region).site}. Finish the main objective and extract to count your vote.`,
     },
   ]);
   assert.deepEqual(hear(3, 'Dorset'), []);

@@ -7,7 +7,7 @@ export const battles = [
   { key: 'siege', name: 'Siege' },
   { key: 'invasion', name: 'Invasion' },
   { key: 'encirclement', name: 'Encirclement' },
-  { key: 'total-war', name: 'Total War', order: 'Break the enemy line. Reserves fight across all five posts.' },
+  { key: 'total-war', name: 'Total War', order: 'Break the enemy line. Extra troops fight across all five posts.' },
   {
     key: 'three-way',
     name: 'Three-Way War',
@@ -63,7 +63,7 @@ export const calls = [
   'Clear 30 m before impact',
   'Reach the cut-off patrol',
   'Stop enemy armor',
-  'Power down. Fire missions suspended',
+  'Power down. Artillery is out',
   'Clear the Lattice',
   'Protect the supply column',
   'Enemy command is down. Push',

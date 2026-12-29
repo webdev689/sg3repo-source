@@ -38,7 +38,7 @@ export const missionNames: Readonly<Record<MissionKind, string>> = {
 export const doctrine = {
   Crimson: {
     move: 'Two sections may assault one post.',
-    ally: 'Cut off enemy relief.',
+    ally: 'Cut off enemy reinforcements.',
     enemy: 'Strike a weaker post.',
     order: 'joins the push on',
   },

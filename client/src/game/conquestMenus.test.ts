@@ -166,8 +166,8 @@ test('the map key gives a fleet battle to the better rate of marks, as the rules
   const said = visible(state)
     .labels.map(([text]) => text)
     .join(' ');
-  assert.match(said, /The side with more marks per successful extraction wins\./);
-  assert.match(said, /Equal rates draw\. A side that never extracts also draws\./);
+  assert.match(said, /The side with more marks for each extraction wins\./);
+  assert.match(said, /It is a draw if the sides are equal or one never extracts/);
 });
 
 test('the war report shows every front, which way it leads and how long is left, and what has happened', () => {

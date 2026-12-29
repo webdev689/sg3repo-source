@@ -163,7 +163,7 @@ function detail(person: RecruitCandidate) {
 }
 
 function actions(board: RecruitBoard, person: RecruitCandidate) {
-  if (board.pledge === null) return '<p class="evWarning">This crew has no foundry on file.</p>';
+  if (board.pledge === null) return '<p class="evWarning">A commander needs a Foundry to recruit here.</p>';
   if (board.pledge !== board.faction)
     return `<p class="evWarning">Visit ${districts[factions.indexOf(board.pledge)]!.name} to recruit ${board.pledge} Starfarers.</p>`;
   const full = board.active >= board.berths;

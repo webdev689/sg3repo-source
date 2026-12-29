@@ -69,7 +69,7 @@ export function sortieStrips(run: Sent, tracked = -1) {
   if (!sent(run) || run.sortie.outcome) return;
   const { jobs, exit, camps, hunted } = run.sortie,
     leaving = exit.phase !== 'locked';
-  if (leaving) wayStrip(run, exit, 'JOBS DONE');
+  if (leaving) wayStrip(run, exit, 'OBJECTIVES DONE');
   const warned = warning(run, leaving);
   if (warned && leaving) return;
   if (!leaving && !warned) {
@@ -86,7 +86,7 @@ export function sortieStrips(run: Sent, tracked = -1) {
       );
     } else {
       const done = jobs.filter(({ state }) => state === 'done').length;
-      strip('JOBS DONE', `${done}/${jobs.length}`, done / jobs.length, {
+      strip('OBJECTIVES DONE', `${done}/${jobs.length}`, done / jobs.length, {
         ticks: jobs.slice(1).map((_, i) => (i + 1) / jobs.length),
       });
     }
@@ -105,7 +105,7 @@ export function sortieStrips(run: Sent, tracked = -1) {
       if (jobs.some((job) => job.task === 'carry' && job.held))
         text('CARRYING CELL', 91, 11.5, 9.5, gold, 'right', 'Space');
       else if (next?.job.task === 'machine' && next.job.state === 'running' && !warned) {
-        text('JOBS DONE', 59, 11.5, 9, C.cloud, 'right', 'Space');
+        text('OBJECTIVES DONE', 59, 11.5, 9, C.cloud, 'right', 'Space');
         text(`${jobs.filter((job) => job.state === 'done').length}/${jobs.length}`, 91, 11.5, 10, white, 'right');
       } else if (next) {
         const [title] = told(run, next.job, next.at);
@@ -187,10 +187,10 @@ export function sortieOrders(run: Sent, use: string, tracked = -1): Orders {
   const order = run.sortie.order;
   const escort = order === 6 && run.front?.sites.find((site) => site.kind === 'escort');
   const escortHint = !escort
-    ? 'Stabilize, release, then give the escort order.'
+    ? 'Treat the survivor and let go. Then hold again to escort.'
     : escort.state === 'moving'
       ? first?.at === exit
-        ? 'Stay within 19 m and walk to the pad.'
+        ? 'Walk to the pad. Stay within 19 m of the survivor.'
         : 'Go back to the survivor to resume the escort.'
       : 'Hold again to start the escort.';
   const detail =
@@ -207,7 +207,7 @@ export function sortieOrders(run: Sent, use: string, tracked = -1): Orders {
               : first
                 ? lines[first.job.task]
                 : '';
-  const name = order ? (operations[order]?.title ?? 'Jobs') : 'Jobs';
+  const name = order ? (operations[order]?.title ?? 'Objectives') : 'Objectives';
   const note =
     order === 4 && jobs[0]?.state === 'done' && jobs[1]?.state === 'done'
       ? 'Last call · “They came up through the drains.”'

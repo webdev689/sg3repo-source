@@ -163,20 +163,20 @@ test('the guide follows the two surveyed armies through a change of sides and cl
   });
   const { screen } = open(undefined, crew, { kind: 'conquest', leads: false });
   const orders = () => root().querySelector('#brOrders').innerHTML;
-  assert.doesNotMatch(orders(), /Field doctrine/);
+  assert.doesNotMatch(orders(), /How each army fights/);
   screen.show(field({ ours: 'Crimson', theirs: 'Jovian' }));
-  assert.match(orders(), /Allies · Crimson.*Cut off enemy relief.*Enemy · Jovian.*Watch your flanks/s);
+  assert.match(orders(), /Allies · Crimson.*Cut off enemy reinforcements.*Enemy · Jovian.*Watch your flanks/s);
   screen.show(field({ ours: 'Jovian', theirs: 'Crimson' }));
   assert.match(orders(), /Allies · Jovian.*pressure on the front.*Enemy · Crimson.*Strike a weaker post/s);
   screen.show(field({ ours: 'Saturnian', theirs: 'Dorset' }));
   assert.match(orders(), /Allies · Saturnian.*threatened post.*Enemy · Dorset.*once seen/s);
   assert.doesNotMatch(orders(), /Crimson|Jovian/);
   screen.show(field());
-  assert.doesNotMatch(orders(), /Field doctrine/);
+  assert.doesNotMatch(orders(), /How each army fights/);
   screen.show(field({ ours: 'Dorset', theirs: 'Saturnian' }));
   assert.match(orders(), /Allies · Dorset.*Cover the scouts.*Enemy · Saturnian.*second post/s);
   screen.show({ failed: 'Map unavailable' });
-  assert.doesNotMatch(orders(), /Field doctrine/);
+  assert.doesNotMatch(orders(), /How each army fights/);
 });
 
 test('Enter goes on to the squad and locks the mission in, and not before there is a map', () => {
@@ -459,7 +459,7 @@ test('a preview leaves objective ranges and announcements tied to the chosen lan
   assert.match(orders.innerHTML, /brRange">50 m/);
   screen.show({ drop: near });
   assert.match(orders.innerHTML, /brRange">40 m/);
-  assert.match(heard.textContent, /Job 1 40 m/);
+  assert.match(heard.textContent, /Objective 1 40 m/);
   screen.show({ aim: drop });
   assert.match(read.innerHTML, />Landing</);
 });

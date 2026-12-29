@@ -19,7 +19,7 @@ test('every number of a buff is the one its perk is sold with', () => {
   };
   says('Deadeye', share(rules.deadeyeSpread), 'four stacks');
   assert.equal(rules.deadeyeMax, 4);
-  says('Desperation', share(rules.desperationSpeed), `below ${rules.desperationHp} health`);
+  says('Desperation', share(rules.desperationSpeed), `below ${rules.desperationHp} HP`);
   says('Scavenger', share(rules.scavengerAmmo));
   says('Entrenched', share(rules.entrenchedRecoil));
   says('Executioner', share(rules.executionerDamage), `below ${share(rules.executionerHp)}`);

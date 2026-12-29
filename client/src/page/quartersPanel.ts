@@ -5,7 +5,7 @@ import { HEALS, risks, SOONER } from '../../../shared/crew/medical.ts';
 import type { Bunk, Quarters } from '../../../shared/crew/quarters.ts';
 import { rankNames, serviceThresholds } from '../../../shared/crew/serviceRank.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import { drills } from '../../../shared/crew/training.ts';
+import { CARE, drills } from '../../../shared/crew/training.ts';
 import { homecomings } from '../platform/outcome.ts';
 import { missionResultStyle } from './commanderLook.ts';
 import { deskTime, rail, tick } from './envoyPanel.ts';
@@ -68,7 +68,7 @@ export function schooling(person: Starfarer, { slots, drills: held, mentor, ment
     : `<div class="cnMentor"><small>Mentor</small>${
         mentors.length
           ? `<div role="group" aria-label="Mentor">${choice('', 'None')}${mentors.map(({ id, call }) => choice(id, call)).join('')}</div>
- <p>Complete an objective and get out with them for 1 extra SP, once.</p>`
+ <p>Complete an objective and get out with them for ${CARE} extra SP, once.</p>`
           : `<p>A ${veteran} aboard with no one to train can be their mentor.</p>`
       }</div>`;
   return `${rail('Training', `Drills <b>${held.length} / ${slots}</b>`)}
@@ -89,7 +89,7 @@ function fate(one: Settled): string {
  <strong class="${one.outcome === 'fit' ? '' : 'hurt'}">${text(state)}</strong><span>+${one.points} SP</span></div>
  <p>${plural(one.kills, 'kill')} · ${plural(one.rescued.length, 'rescue')} · Down ${one.downs}× · ${Math.round(one.damage)} HP lost</p>
  ${odds.length ? `<p>Risk of ${odds.join(', of ')}${one.injury ? `. ${minutes(HEALS)} minutes to recover.` : ''}</p>` : ''}
- ${effect && one.outcome !== 'dead' ? `<p><b>${text(effect.name)}</b> ${text(effect.text)} ${plural(one.effect.duration ?? 1, 'deployment')}.</p>` : ''}</article>`;
+ ${effect && one.outcome !== 'dead' ? `<p><b>${text(effect.name)}</b> ${text(effect.text)} ${plural(one.effect.duration ?? 1, 'mission')}.</p>` : ''}</article>`;
 }
 
 /** How the last mission left everyone who flew it. */

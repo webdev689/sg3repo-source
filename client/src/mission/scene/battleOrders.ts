@@ -115,7 +115,7 @@ export function signal(fight: Fight): string {
     const seconds = Math.ceil(f.started + fleetfall.delay - fight.t);
     return seconds > 0
       ? `Fleetfall ${letter} · Clear ${fleetfall.radius} m · ${seconds}s`
-      : `Impact at ${letter} · Send engineers`;
+      : `Impact at ${letter} · Engineers will repair it`;
   }
   if (f.event === 5 || f.event === 7 || f.event === 8) return calls[f.event]!;
   return `${calls[f.event]} at ${letter}`;

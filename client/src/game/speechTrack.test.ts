@@ -371,7 +371,7 @@ test('Blackout uses its short transmission, and malformed or expired theater eve
   for (const run of [battle(7.99), battle(8, 99), battle(8, 2, 12, 99), battle(8, 5), battle(9.15, 5), battle(10.78)])
     track.follow(run, false);
   assert.equal(sent.length, 2);
-  assert.equal(sent[0]?.line?.text, 'Blackout. Power down. Fire missions suspended');
+  assert.equal(sent[0]?.line?.text, 'Blackout. Power down. Artillery is out');
   assert.equal(sent[1]?.line, null);
 });
 

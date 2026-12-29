@@ -60,7 +60,7 @@ test('a numbered job follows the codex and compass when tracking switches and wh
     assert.ok(draw(run, tracked).includes(String(id)));
   }
   const jobs = [{ ...sortie.jobs[0]!, state: 'done' as const }, sortie.jobs[1]!];
-  assert.deepEqual(draw({ p, sortie: { ...sortie, jobs } }, 0), ['JOBS DONE', '1/2', 'UNSEEN', 'Cell', '2']);
+  assert.deepEqual(draw({ p, sortie: { ...sortie, jobs } }, 0), ['OBJECTIVES DONE', '1/2', 'UNSEEN', 'Cell', '2']);
 });
 
 test('wrist inputs only target the choices currently offered', () => {
@@ -256,7 +256,7 @@ test('live repairs explain blockers, progress and the on-foot requirement over r
   const blocked = { ...run, front: { ...front, sites: [wounded, { ...repair, covered: false, progress: 0 }] } };
   assert.ok(draw(blocked).includes('Get in sight'));
   const riding = { ...blocked, ride: { id: 51 } };
-  assert.ok(draw(riding).includes('Dismount to help'));
+  assert.ok(draw(riding).includes('Get out to help'));
 });
 
 test('a secured post stays off the radio unless under attack, and a lost casualty cannot request help', () => {
@@ -569,7 +569,7 @@ test('dispatch answers a recorder recovered before, with or after the transmat c
 test('an unvisited service room never tells its story over the squad radio', () => {
   for (const seed of [4, 5, 6]) {
     const shift = planExpedition(seed, 1);
-    const room = shift.rooms.find((r) => ['Litter intake', 'Crosscut', 'Night dispatch'].includes(r.name))!;
+    const room = shift.rooms.find((r) => ['Stretcher intake', 'Cross tunnel', 'Night dispatch'].includes(r.name))!;
     const log = new ShiftLog();
     const read = (t: number, p: { x: number; z: number }) =>
       log.read(shift, { p, t, dead: false, expedition: { ...relay, t, charge: null } });

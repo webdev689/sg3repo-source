@@ -1,7 +1,7 @@
 import type { Deployment } from '../../client/src/mission/operations/deployments.ts';
 import { highway } from '../../client/src/mission/operations/highways.ts';
 import type { Site } from '../../client/src/mission/operations/layout.ts';
-import { orders } from '../../client/src/mission/operations/provinces.ts';
+import { facilities } from '../../client/src/mission/operations/provinces.ts';
 import { landmarkNames } from '../../client/src/mission/operations/regions.ts';
 import { roadStyle } from '../../client/src/mission/operations/roadWear.ts';
 import { roadInk, wardInk } from './chart.ts';
@@ -22,7 +22,7 @@ export function fieldMenu(site: Deployment, ready: boolean, select: (s: Site) =>
   );
   find('sites').replaceChildren(
     ...[...site.itinerary, ...site.sites.filter(({ priority }) => priority === 'Optional')].map((stop, i) =>
-      choice('site-' + stop.kind, ['D', '1', '2', 'X'][i] ?? '+', orders[stop.kind][0], () => select(stop)),
+      choice('site-' + stop.kind, ['D', '1', '2', 'X'][i] ?? '+', facilities[stop.kind], () => select(stop)),
     ),
   );
   find('places').replaceChildren(

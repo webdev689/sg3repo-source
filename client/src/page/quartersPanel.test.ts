@@ -63,11 +63,7 @@ test('the last mission says how each came out of it and at what odds, and who is
   const limb = { ...settled, outcome: 'bionic', limb: 'left leg', injury: 'Bionic fitting, left leg' } as const;
   const effect = { id: 'B2', remaining: 3, duration: 3, mission: 'm1', limb: 'left leg' };
   const fitted = lastMission(life({ report: { ...report, results: [{ ...limb, effect }], saved: [] } }));
-  assert.match(
-    fitted,
-    /<b>Adapted<\/b> Spend 6% less stamina on sprints\. 3 deployments\./,
-    'of the limb it came with',
-  );
+  assert.match(fitted, /<b>Adapted<\/b> Spend 6% less stamina on sprints\. 3 missions\./, 'of the limb it came with');
   const walked = { ...settled, status: 'standing', outcome: 'fit', injury: '', downs: 1, damage: 100 } as const;
   const lost = lastMission(life({ report: { ...report, primary: false, success: false, results: [walked] } }));
   assert.match(lost, /Failed[\s\S]*Fit for duty[\s\S]*<p>Risk of injury 35%<\/p>/);

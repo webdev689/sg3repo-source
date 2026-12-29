@@ -305,7 +305,7 @@ export function inspectCargo(
           ? 'Equipped · Primary'
           : from.key === 'vessel'
             ? 'Stored aboard'
-            : 'Packed · At risk on deployment';
+            : 'Packed · Lost if you do not extract';
   const ink = cargoInk(kind, slot.tier);
   const category = isCurrency(kind)
     ? 'Currency'

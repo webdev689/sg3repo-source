@@ -6,6 +6,8 @@ import { serviceThresholds, trainingSlots } from './serviceRank.ts';
 export const drills = ['Rescue', 'Equipment', 'Movement'] as const;
 export type Drill = (typeof drills)[number];
 
+/** The service points more a Veteran's care is worth. */
+export const CARE = 5;
 const VETERAN = serviceThresholds[4];
 const CORPORAL = serviceThresholds[2];
 

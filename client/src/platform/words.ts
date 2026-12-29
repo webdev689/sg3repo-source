@@ -21,7 +21,7 @@ export const WORDS = {
   updated: 'The game was updated: reload the page.',
   unknownRoom: 'There is no such room: reload the page.',
   unreadable: 'The room could not read the game: reload the page.',
-  outOfOrder: "The game's moves came out of order: reload the page.",
+  outOfOrder: 'The game’s moves came out of order: reload the page.',
   flood: 'The game sent too much too fast: reload the page.',
   tooBig: 'The game sent too much at once: reload the page.',
   away: 'You were away too long: play to join again.',

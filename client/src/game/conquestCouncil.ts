@@ -102,7 +102,7 @@ function report(ui: Paint, state: ChartState, vote: Ballot, { x, y, w, h }: Boun
       ui.text(words, left + 14, base - 30, size, gold, 'signal', 'left', wide - 28);
     }
   } else {
-    const line = vote.choices.length ? 'Choose a proposal to inspect it' : 'No targets this round';
+    const line = vote.choices.length ? 'Choose a target to see it' : 'No targets this round';
     ui.text(line, x + w / 2, y + h / 2, small ? 15 : 23, muted, 'signal', 'center', span);
   }
   for (const [index, order] of [previous, reserve].entries()) {
@@ -117,7 +117,7 @@ function report(ui: Paint, state: ChartState, vote: Ballot, { x, y, w, h }: Boun
         : status === 'queued'
           ? small
             ? 'Queued'
-            : 'Queued for next eligible attack'
+            : 'Queued for the next attack'
           : 'Last order / ' + verdict;
     const top = base + foot + result * index;
     const button = active ? min(span * 0.37, small ? 96 : 160) : 0;
@@ -208,25 +208,25 @@ function orders(ui: Paint, state: ChartState, vote: Ballot, { x, y, w, h }: Boun
   const size = h < 60 ? 10 : tiny ? 11 : small ? 12 : 15;
   const error = state.theater?.council?.error;
   const label = mine
-    ? (mine.counted ? 'Counted' : 'Backed') + ' / ' + mine.faction + ' / ' + named(state, mine.region)
+    ? (mine.counted ? 'Counted' : 'Voted') + ' / ' + mine.faction + ' / ' + named(state, mine.region)
     : 'One vote per account each day';
   const warning = error || (vote.invalid ? 'Your target is unavailable. Choose again.' : '');
-  const tie = 'Ties favor the first listed target.';
+  const tie = 'Ties go to the first listed target.';
   const faction = mine && !vote.invalid ? mine.faction : pledge;
   const first =
     mine && !vote.invalid
-      ? 'Fly any active front for ' + faction + '.'
-      : 'Pick a target, then fly any front for ' + faction + '.';
+      ? 'Fight on any active front for ' + faction + '.'
+      : 'Pick a target, then fight on any front for ' + faction + '.';
   const lines = mine?.counted
-    ? ['One vote per account each day.', 'The top eligible target gets the next attack.', tie]
+    ? ['One vote per account each day.', 'The top target gets the next attack.', tie]
     : [
         first,
         'Play at least half the mission.',
-        small ? 'Finish the primary and extract.' : 'Finish the primary. Extract or be carried out.',
+        small ? 'Finish the main objective and extract.' : 'Finish the main objective. Extract or be carried out.',
       ];
   if (!small) {
     heading(ui, 'FIELD ORDER', x, y + 15, 19, w);
-    if (!mine?.counted) lines.push('Top eligible target wins. Ties favor the first listed.');
+    if (!mine?.counted) lines.push('The top target wins. Ties go to the first listed.');
   }
   const step = (h - (small ? 0 : 32)) / (lines.length + 1);
   const top = y + (small ? 0 : 32) + step * 0.5;
@@ -235,7 +235,7 @@ function orders(ui: Paint, state: ChartState, vote: Ballot, { x, y, w, h }: Boun
     ui.text(line, x, top + step * (i + 1), i === 3 ? size - 1 : size, i === 3 ? muted : text, 'signal', 'left', w),
   );
   const title =
-    blocked || (mine && mine.faction !== pledge ? 'Switch to ' + pledge + ' / ' : 'Support ') + preview?.name;
+    blocked || (mine && mine.faction !== pledge ? 'Switch to ' + pledge + ' / ' : 'Vote for ') + preview?.name;
   return { title, action };
 }
 
@@ -257,7 +257,7 @@ function panel(ui: Paint, state: ChartState, vote: Ballot, { x, y, w, h }: Bound
   const size = tight ? 11 : small ? 12 : 15;
   const wide = min(span * 0.43, ui.width(clock, size, 'mono'));
   const mid = y + (tight ? 14 : small ? 17 : 30);
-  heading(ui, 'NEXT OFFENSIVE', left, mid, tight ? 14 : small ? 18 : 24, span - wide - 9);
+  heading(ui, 'NEXT ATTACK', left, mid, tight ? 14 : small ? 18 : 24, span - wide - 9);
   ui.text(clock, left + span, mid, size, gold, 'mono', 'right', wide);
   if (!tight)
     ui.text(

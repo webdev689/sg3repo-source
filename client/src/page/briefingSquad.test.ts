@@ -112,7 +112,7 @@ test('a commander with no crew goes down as the soldier of their file, and one w
 
 test('the plan says how many revives a squad shares, and that a soldier alone has none', () => {
   assert.match(planPanel('open', 2, undefined, 3), /Hard.*Revives.*4 shared/s);
-  assert.match(planPanel('hold', 4, undefined, 1), /None alone/);
+  assert.match(planPanel('hold', 4, undefined, 1), /None solo/);
   assert.match(planPanel('open', 2, undefined, 3, ['spore']), /5 shared/);
 });
 
@@ -346,7 +346,7 @@ test('pads count the cells of their own pack and explain a hold that needs unloa
   );
   assert.match(shown, /Pack 4\/20/);
   assert.match(shown, /Pack 4\/42/);
-  assert.match(shown, /Failed extraction.*gear you bring.*Locks prevent spending, dropping and dismantling/);
+  assert.match(shown, /lose everything in your pack, even gear you brought.*A lock does not save it/);
   const full: Muster = { ...crew, crew: crew.crew.map((one) => ({ ...one, unfit: 'Clear storage' })) };
   assert.deepEqual(squadWords(full, padsOf(full)), [
     false,

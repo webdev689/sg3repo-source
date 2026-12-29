@@ -288,7 +288,7 @@ export class Expedition {
         if (round && war.hour < round.ends && option && available(report, mine.faction, option))
           platform.menus({
             kind: 'news',
-            text: `War Council / ${siteAt(mine.region).site}. Complete the primary and extract to count your vote.`,
+            text: `War Council / ${siteAt(mine.region).site}. Finish the main objective and extract to count your vote.`,
           });
       }
     }

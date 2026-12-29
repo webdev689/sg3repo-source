@@ -48,16 +48,16 @@ export function supplyCard(state: ChartState, tight: boolean, small: boolean) {
     const end = Math.min(watching.until, fight?.front.ends ?? Infinity);
     const time = hour < end ? timeLeft(end - hour) : 'Updating';
     lines.push(winner + ' controls orbit · ' + time);
-    if (denied) lines.push('Flank blocked. Regular pads open.');
-    else if (escorted && cut) lines.push('Escort bypasses the cut.');
+    if (denied) lines.push('Flank blocked. Other pads are open.');
+    else if (escorted && cut) lines.push('The fleet keeps it supplied.');
   }
   if (pledge && fight && involved) {
     if (owner !== pledge) lines.push(`Your loads on capture  ${staged}/${POST_LOADS}`);
     if (support) lines.push(support === region ? 'Check for a flank landing.' : 'Flank via ' + named(state, support));
     else if ((owner === pledge ? loads : staged) < POST_LOADS) {
       lines.push('Win and extract for one load.');
-      if (fight.clash !== 'contest') lines.push('Pledges must match for loads.');
-    } else if (status === 'staged' || owner !== pledge) lines.push('Take the region to build.');
+      if (fight.clash !== 'contest') lines.push('Your whole squad must share a faction.');
+    } else if (status === 'staged' || owner !== pledge) lines.push('Take the region to build the post.');
   }
   const field = war.battlefields?.[region];
   if (field && (!fight || fight.clash === 'contest')) {

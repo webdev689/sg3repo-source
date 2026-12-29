@@ -4,7 +4,7 @@ import { galleryCamera } from '../../client/src/mission/operations/gallery.ts';
 import { defaults } from '../../client/src/mission/operations/geography.ts';
 import { distance, type XZ } from '../../client/src/mission/operations/land.ts';
 import type { Station } from '../../client/src/mission/operations/layout.ts';
-import { orders, type SiteKind } from '../../client/src/mission/operations/provinces.ts';
+import { facilities, type SiteKind } from '../../client/src/mission/operations/provinces.ts';
 import { landmarkNames, type Landmark } from '../../client/src/mission/operations/regions.ts';
 import { roadStyle, type RoadStyle } from '../../client/src/mission/operations/roadWear.ts';
 import type { planRoute } from '../../client/src/mission/operations/route.ts';
@@ -55,7 +55,7 @@ export const roadViews: Record<RoadStyle, string> = {
 };
 
 export const subject = (key: string) => key.split('-')[0]!;
-export const title = (key: string) => labels[subject(key)] ?? orders[subject(key) as SiteKind][0];
+export const title = (key: string) => labels[subject(key)] ?? facilities[subject(key) as SiteKind];
 
 // Fixed camera marks on one reproducible survey of each terrain. These only choose the lens. The region,
 // rooted plants and rubble are exactly those of the mission, including the effects of a blast.

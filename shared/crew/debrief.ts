@@ -20,7 +20,7 @@ import { roll } from './recruitIdentity.ts';
 import { type Applicant, deployed, issue, keepManned, returnLoan, type Roster } from './recruitRoster.ts';
 import { rankForService, rankNames, serviceThresholds } from './serviceRank.ts';
 import type { Sent, Sortie } from './sortie.ts';
-import { unlink } from './training.ts';
+import { CARE, unlink } from './training.ts';
 import { storeFind } from './weaponFind.ts';
 
 export interface Settled extends Omit<Sent, 'name' | 'lastStand' | 'limb' | 'gun'>, Checkup {
@@ -97,9 +97,6 @@ function hasten(crew: Roster, away: ReadonlySet<string>, ended: number): Report[
     return [{ call: person.call, sooner }];
   });
 }
-
-/** The service points a Veteran's care is worth. */
-const CARE = 5;
 
 /** Their service: a point for the primary objective, and for getting out another, one more from Hard and two on Grim. A
  *  Veteran's care adds to that once. */

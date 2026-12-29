@@ -3,15 +3,15 @@
 // its own, after the globe the map paints. The four gas giants have no ground, and Raum has the campaign's.
 import { SKY_WORLDS } from '../../platform/skyCatalog.ts';
 
-/** What each kind of ground has for weather, and what the survey calls a front of it. */
+/** What each kind of ground has for weather. */
 const terrains = {
-  spore: { storm: 'Spore rain', climate: 'rain' },
-  frost: { storm: 'Whiteout', climate: 'snow' },
-  cinder: { storm: 'Cinder fall', climate: 'ash' },
-  ocean: { storm: 'Sea squall', climate: 'rain' },
-  desert: { storm: 'Dust front', climate: 'dust' },
-  crystal: { storm: 'Shard drift', climate: 'shards' },
-  storm: { storm: 'Thunderstorm', climate: 'gale' },
+  spore: { climate: 'rain' },
+  frost: { climate: 'snow' },
+  cinder: { climate: 'ash' },
+  ocean: { climate: 'rain' },
+  desert: { climate: 'dust' },
+  crystal: { climate: 'shards' },
+  storm: { climate: 'gale' },
 } as const;
 export type Terrain = keyof typeof terrains;
 
@@ -79,17 +79,12 @@ export function cast(p: Province, colour: number, by: 'land' | 'haze' = 'land'):
   }, 0);
 }
 export type SiteKind = 'drop' | 'relay' | 'works' | 'siphon' | 'dock' | 'cache';
-export const orders = {
-  drop: ['Service yard', 'Deploy into the service yard. The dispatch tower marks the road out.'],
-  relay: [
-    'Relay mast',
-    'Recover the burst log from the antenna base. Approach under the dish or take the flanking equipment bays.',
-  ],
-  works: ['Pumping station', 'Isolate the pumping station. The pipe racks screen the approach to the valve court.'],
-  siphon: ['Drill site', 'Sever the feed at the drill. Use the service lane to break sightlines across the pit.'],
-  cache: ['Wrecked tanker', 'Search the derailed supply run for field stores. Watch the high side of the road.'],
-  dock: [
-    'Transmat pad',
-    'After both primary tasks, activate the transmitter. Hold for arrival, then reach the circle before it closes.',
-  ],
-} as const;
+/** What the map calls each site. */
+export const facilities = {
+  drop: 'Service yard',
+  relay: 'Relay mast',
+  works: 'Pumping station',
+  siphon: 'Drill site',
+  cache: 'Wrecked tanker',
+  dock: 'Transmat pad',
+} as const satisfies Record<SiteKind, string>;

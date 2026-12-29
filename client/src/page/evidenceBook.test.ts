@@ -77,7 +77,7 @@ test('the comparison keeps its first record on another visit and merges a new di
     world: 'Tern',
     district: 'Blue ice',
     site: 'Nine Bell Mine',
-    room: 'Tool crib',
+    room: 'Tool store',
     who: 'Lamp receipt',
     text: 'One lamp.',
   };

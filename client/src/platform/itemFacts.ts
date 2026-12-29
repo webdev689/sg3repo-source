@@ -69,7 +69,7 @@ const grenades = {
     summary: 'Throw to pull enemies together. It wears them down and holds their attacks back.',
     reach: vortexReach,
     lasts: stat('Pulls for', '2 s'),
-    about: note('Pull', 'It draws in every enemy in reach. A Bulwark stands its ground and only takes the harm.'),
+    about: note('Pull', 'It draws in every enemy in reach. A Bulwark stands its ground but still takes damage.'),
   },
 };
 function grenade(kind: Grenade, tier?: number): ItemFacts {
@@ -108,7 +108,7 @@ function medpatch(tier?: number): ItemFacts {
     category: 'Field dressing',
     purpose: 'Health recovery',
     slot: 'Utility',
-    summary: 'A sealed dressing that restores a share of maximum HP. Bionic arms prevent use.',
+    summary: 'A sealed dressing that restores part of your maximum HP. A Starfarer with a bionic arm cannot use it.',
     stats: [
       stat('Healing', tier === undefined ? 'By grade' : medpatchPercent(tier) + '%'),
       stat('Stack limit', String(medpatchLimit)),

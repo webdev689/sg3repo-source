@@ -21,7 +21,7 @@ decision, or the owner's own edit to the game's words. A new row is the owner's 
 | Where a mission's transmat takes the squad home, and going there | Extraction, extract | | [[The Galaxy's Text Says What Is There, With One Name for Each Thing]] |
 | The three missions | Operation, Defense, Conquest | walled place | [[The Galaxy's Text Says What Is There, With One Name for Each Thing]] |
 | What a side in Conquest sends in for its fallen | Reinforcements | | [[The Galaxy's Text Says What Is There, With One Name for Each Thing]] |
-| American spelling | Color, gray, armor, center, canceled | colour, colours, grey, armour, centre, cancelled | [[Every Line in the Game Keeps the Laws on Text]] |
+| American spelling | Color, gray, armor, center, harbor, meter, canceled | colour, colours, grey, armour, centre, harbour, metre, metres, cancelled | [[Every Line in the Game Keeps the Laws on Text]] |
 
 ## Why
 

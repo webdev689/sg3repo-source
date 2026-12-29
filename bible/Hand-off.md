@@ -164,7 +164,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
 ## Waits on the owner
 
 - Hearing a sound for a soldier taking aim. Until then the line warns without one.
-- The galaxy's new words, on the text board: Claude's until the owner changes them.
+- The new words of the galaxy and of everything else outside the intro, on the text board: Claude's until the owner
+  changes them ([[The Rest of the Game's Text Was Read Line by Line]]).
 - The war's own numbers and what each land gives ([[The War]]), which are Claude's calls until the owner changes them.
 - The questions in [[Open Questions]], and [[The Stargrim Builds' Proposals]]. Sol Court's prices are provisional.
 - The [[Game Design]] still says three traits, and ChatGPT's own recruit generator may still roll four, where the game

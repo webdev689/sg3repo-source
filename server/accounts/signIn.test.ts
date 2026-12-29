@@ -58,7 +58,7 @@ test("a name that only looks like another's is refused in words apart from a tak
     body: { username: 'Mar1ner', password: PASSWORD },
     token: await guest(),
   });
-  assert.deepEqual([like.status, like.body['error']], [409, "That name is too like another player's: choose another."]);
+  assert.deepEqual([like.status, like.body['error']], [409, 'That name is too like another player’s: choose another.']);
 });
 
 test('a username of the wrong shape, with a blocked word, or speaking for the game is refused before it is kept', async () => {

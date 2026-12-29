@@ -168,7 +168,7 @@ function change(crew: Roster, order: WorkshopAction) {
         const { plus = 0, failures = 0 } = weapon;
         const success = roll(crew.seed, gun.id, 'push', plus, failures) * 100 < plan.chance;
         Object.assign(gun, success ? { plus: plus + 1, failures: 0 } : { failures: failures + 1 });
-        note = success ? 'Reached ' + plan.target + '.' : 'Attempt at ' + plan.target + ' failed. Rank preserved.';
+        note = success ? 'Reached ' + plan.target + '.' : 'Attempt at ' + plan.target + ' failed. No rank lost.';
       }
     }
   }

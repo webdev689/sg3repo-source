@@ -31,7 +31,7 @@ export const kinds: Readonly<Record<MissionKind, readonly [name: string, size: s
     'Interior',
     'Start the relay. Keep one soldier in its ring until power returns. Copy the crew roll, then call the transmat at the entry pad.',
   ],
-  open: [missionNames.open, '800 m', 'Do the jobs in any order. Then call the transmat and extract.'],
+  open: [missionNames.open, '800 m', 'Finish the objectives in any order. Then call the transmat and extract.'],
   hold: [missionNames.hold, '200 m', 'Protect the machine until it finishes. Then extract.'],
   conquest: [
     missionNames.conquest,
@@ -47,7 +47,7 @@ const dispatch: Readonly<Record<NonNullable<BriefMap['field']>['region'], string
   axis: 'The Axis is overhead. Expect heavy resistance and check for a stranded Mastiff.',
 };
 const held: Readonly<Record<CampSize, string>> = {
-  job: 'Job guards',
+  job: 'Objective guards',
   post: 'Guard post',
   light: 'Small camp',
   medium: 'Camp',
@@ -176,7 +176,7 @@ const marks: Readonly<Record<MissionKind, readonly (readonly [mark: string, what
 };
 const notes: Readonly<Record<MissionKind, string>> = {
   expedition: 'Stay in the entry pad ring until the transmat leaves.',
-  open: 'Enemies guard every job. The map marks camps and guard posts, but not patrols.',
+  open: 'Enemies guard every objective. The map marks camps and guard posts, but not patrols.',
   hold: 'Route backup power to the machine or gates. Work at a gate end to repair it.',
   conquest: 'Each side has limited reinforcements. Losing soldiers or holding fewer posts uses them up.',
 };
@@ -235,10 +235,10 @@ function fleetPanel({ fleet, posts, sides, blockade }: BriefMap): string {
     ? 'Your fleet has all its marks. The ground battle still counts.'
     : 'Hold post ' + letter + ' when you win, then extract for one mark.';
   return `<section class="brFront brFleet">
-  <div class="brBattle"><b>${full ? 'Fleet order filled' : task + ' at ' + letter}</b><small>Ends ${closes} UTC</small></div>
+  <div class="brBattle"><b>${full ? 'Fleet order complete' : task + ' at ' + letter}</b><small>Ends ${closes} UTC</small></div>
   <div class="brSides">${score(sides.ours, local)}${score(sides.theirs, rival)}</div>
   <p>${how}</p>${full ? '' : '<p class="brForecast">' + nextFlight(local, rival, letter) + '</p>'}
-  <small>Both sides must extract. The higher relay rate wins a ${CONTROL}h blockade. Stop at ${MARKS} marks. Up to ${RUN_LIMIT} runs count.</small>
+  <small>Both sides must extract. The side with more marks for each run wins, and blocks the other’s flank landing for ${CONTROL}h. Only the first ${RUN_LIMIT} runs count.</small>
   </section>`;
 }
 
@@ -247,7 +247,7 @@ function doctrinePanel({ ours, theirs }: NonNullable<BriefMap['sides']>): string
   const ally = doctrine[ours],
     enemy = doctrine[theirs];
   if (!ally || !enemy || ours === theirs) return '';
-  return `${heading('Field doctrine')}<div class="brDoctrine">
+  return `${heading('How each army fights')}<div class="brDoctrine">
  <div><b>Allies · ${text(ours)}</b><p>${ally.move} ${ally.ally}</p></div>
  <div><b>Enemy · ${text(theirs)}</b><p>${enemy.move} ${enemy.enemy}</p></div></div>`;
 }
@@ -370,12 +370,12 @@ export function ordersPanel(
             : 'Site orders'
         : assignment
           ? text(assignment.title)
-          : 'Jobs';
+          : 'Objectives';
   const jobs = map?.jobs.map((job, i) => {
     const [asks, where] = jobWords(job),
       open = map.kind === 'open' && leads;
     const said = `<i class="brNumber" aria-hidden="true"><b>${i + 1}</b></i><span><b>${text(asks)}</b><small>${text(where)}</small></span>${range(job)}`;
-    return `<li>${open ? button(`job:${i}`, said, `title="Land near this job"`) : `<div>${said}</div>`}</li>`;
+    return `<li>${open ? button(`job:${i}`, said, `title="Land near this objective"`) : `<div>${said}</div>`}</li>`;
   });
   return `${war?.front ? frontPanel(war.front) : ''}<div class="brKinds" role="group" aria-label="Mission">${missions.join('')}</div>
  ${kind === 'conquest' && map?.kind === 'conquest' ? fieldPanel(map) : `<p>${words}</p>`}
@@ -452,7 +452,7 @@ export function landingRead(map: BriefMap, drop: BriefDrop): Reading {
     moved: shifted(drop) ? `${drop.why}. Moved ${metres(drop.moved)}.` : '',
     rows: [
       ...(camp ? [[held[camp.size], metres(drop.near!)] as const] : []),
-      [`Job ${first + 1}`, metres(far[first]!)],
+      [`Objective ${first + 1}`, metres(far[first]!)],
       exit,
     ],
   };

@@ -189,7 +189,7 @@ export async function council(
     typeof region !== 'string' ||
     !region
   )
-    return refused(400, 'Choose a commander and a current proposal.');
+    return refused(400, 'Choose a commander and a target.');
   const { database } = deps,
     game = savedGame(slot);
   for (let tries = 0; tries < TRIES; tries++) {
@@ -202,7 +202,7 @@ export async function council(
     const { war, ballot, version, requested } = await view(database, deps.now, account);
     const round = war.councils?.[faction];
     if (!round || round.opened !== opened || war.hour < opened || war.hour >= round.ends)
-      return refused(409, 'That council has closed. Check the new proposals.');
+      return refused(409, 'That council has closed. Check the new targets.');
     const now = Math.max(deps.now(), war.hour * HOUR);
     if (Math.floor(now / HOUR) !== war.hour) continue;
     const same = ballot?.faction === faction && ballot.region === region;

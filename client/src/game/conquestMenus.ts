@@ -265,40 +265,37 @@ export function drawMenus(ui: Paint, state: ChartState, width: number, height: n
       cursor = heading('War Council', left, cursor, span);
       cursor =
         say(
-          'Support a target for your faction. Start a new mission on any active front for that faction. Play at least half the mission, complete the primary objective and extract, standing or carried.',
+          'Vote for your faction’s next target. Then start a new mission on any active front for that faction. Play at least half of it, finish the main objective and extract, on foot or carried.',
         ) + 7;
       cursor =
         say(
-          'You can change your target until your vote counts. Each account gets one vote per UTC day across all commanders. The most popular eligible target takes the next attack. Ties favor the first listed.',
+          'You can change your target until your vote counts. Each account has one vote per UTC day for all its commanders. The target with the most votes is attacked next. Ties go to the first listed.',
         ) + 14;
       cursor =
         say(
-          'Skip defenders at their front limit. If all are busy, only the scheduled defender qualifies. The next eligible target with votes can take the order. If none qualify, it lapses.',
+          'If a defender already fights on too many fronts, the next target with votes is attacked instead. If no target can be attacked, the order lapses.',
         ) + 7;
+      cursor = say('An order lasts 48 hours. A newer one goes first, and one older order can wait in reserve.') + 14;
       cursor =
         say(
-          'Orders expire after 48 hours. A newer vote takes priority. One older order can wait in reserve for another regular attack.',
-        ) + 14;
-      cursor =
-        say(
-          `A defender needs more than ${COUNCIL_REFUGE} regions outside active attacks. Open a launched front with F, or R for the reserve.`,
+          `A faction with ${COUNCIL_REFUGE} regions or fewer outside active attacks cannot be a target. Press F to open a launched front, or R for the reserve.`,
         ) + 7;
       cursor = heading('Faction fleets', left, cursor + 14, span);
       cursor =
         say(
-          'Ship symbols mark fleets in orbit. Open Fleets, pick a faction and select Locate to inspect its target. Fleets travel one jump per hour. War Council attacks take priority.',
+          'Ship symbols mark fleets in orbit. Open Fleets, pick a faction and select Locate to see its target. Fleets move one jump an hour. War Council attacks come first.',
         ) + 7;
       cursor =
         say(
-          `Once both fleets arrive, each side has ${WATCH} hours to earn up to ${MARKS} marks. Hold post C, win and extract to earn one mark for your faction. The side with more marks per successful extraction wins.`,
+          `Once both fleets arrive, each side has ${WATCH} hours to earn up to ${MARKS} marks. Hold post C, win and extract to earn one. The side with more marks for each extraction wins.`,
         ) + 7;
       cursor =
         say(
-          `Equal rates draw. A side that never extracts also draws. Only the first ${RUN_LIMIT} extractions count. A draw blocks neither flank.`,
+          `Only the first ${RUN_LIMIT} extractions count. It is a draw if the sides are equal or one never extracts, and a draw blocks no flank.`,
         ) + 7;
       cursor =
         say(
-          `Victory blocks the rival flank on that front for ${CONTROL} hours. A defending win also protects a fully supplied local post during a cut. Damaged ships may need to return for repairs.`,
+          `The winner blocks the other side’s flank landing on that front for ${CONTROL} hours. A winning defender also keeps a full post there supplied while its route is cut. Damaged ships may leave for repairs.`,
         ) + 7;
       cursor = heading('Lattice', left, cursor + 14, span);
       emblem(ui, 'Lattice', left + 17, cursor + 15, 26);

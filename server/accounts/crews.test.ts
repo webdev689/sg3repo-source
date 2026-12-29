@@ -434,7 +434,7 @@ test('the accounts settle extracted cargo and enforce desk ownership, materials,
   const serial = aboard.guns[0]!.id;
   const order = (revision: string, cargo: unknown) => ({ desk: 'gear', order: { id, revision, cargo } });
   const upgrade = (revision: string) => ({ desk: 'workshop', order: { revision, kind: 'upgrade', gun: serial } });
-  assert.match(String((await crew(upgrade(aboard.revision))).body['refused']), /Insufficient stock/);
+  assert.match(String((await crew(upgrade(aboard.revision))).body['refused']), /Not enough in vessel storage/);
   const scrap = order(aboard.revision, { action: 'dismantle', from: id, item: item.id, count: 9999, tier: 4 });
   const paid = page((await crew(scrap)).body['crew']);
   const held = (board: typeof paid) => board.cargo.find((stack) => stack.item === 'material')?.count;

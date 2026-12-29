@@ -56,7 +56,7 @@ test('campaign Medpatches use three healing grades, same-grade stacks and the re
     const patch = itemFacts('medkit', tier)!;
     assert.equal(patch.stats[0]!.value, value);
     assert.equal(patch.stats[1]!.value, '3');
-    assert.match(patch.summary, /maximum HP.*Bionic arms/);
+    assert.match(patch.summary, /maximum HP.*bionic arm/);
     assert.deepEqual(itemFacts('Medpatch', tier), patch);
   }
   const overview = itemFacts('medkit')!;

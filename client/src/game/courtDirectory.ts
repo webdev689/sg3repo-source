@@ -28,7 +28,7 @@ export const destinations = [
     target: shopTarget(id),
   })),
   { title: 'Watch Mess', role: 'West gallery', light: '#fec483', target: 9 },
-  { title: 'East gallery', role: 'Harbour balcony', light: '#8ce1e3', target: 10 },
+  { title: 'East gallery', role: 'Harbor balcony', light: '#8ce1e3', target: 10 },
   { title: 'Departures', role: 'Find a Company', light: '#8ce1e3', target: 11 },
   { title: 'Memorial', role: 'Fallen and crew rolls', light: '#ffcf84', target: 12 },
 ];

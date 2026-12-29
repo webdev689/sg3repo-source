@@ -108,7 +108,7 @@ test('deployment pause starts with Starfarer and a practice run goes back to the
   assert.match(shown, /aria-controls="pauseView0">.* Starfarer<\/button>/);
   assert.doesNotMatch(shown, /Inventory/);
   for (let i = 0; i < 4; i++) assert.match(shown, new RegExp(`id="pauseTab${i}"`));
-  assert.match(shown, />Save & title</);
+  assert.match(shown, />Back to title</);
   assert.match(pausedCard(pausedAt('boss', { practice: true }), freshPrefs(false)), /Back to title/);
   assert.deepEqual(
     (['survey', 'wake', 'boss'] as const).map((step) => stageOf(step).faceless),

@@ -103,7 +103,7 @@ test('a list full of friends and own asks takes no more, and strangers asking do
   assert.equal(await Cal.ask('request', 'Ben'), null, 'an ask waits outside a list until it is accepted');
   clock.now += HOUR;
   assert.equal(await Ben.ask('request', 'Ada'), null, 'the last place');
-  assert.equal(await Ben.ask('request', 'Cal'), `At most ${FRIENDS_MOST} friends and requests.`);
+  assert.equal(await Ben.ask('request', 'Cal'), `Remove a friend or a request first: ${FRIENDS_MOST} is the most.`);
   await Ben.ask('unfriend', 'Cal');
   assert.equal(await Cal.ask('request', 'Ben'), 'Their list is full.');
 });
@@ -161,8 +161,8 @@ test('a Company holds four, joined by its leader’s invite, and its lead passes
   assert.equal(await Eve.ask('accept', 'Ada'), `A Company holds ${COMPANY_MOST}.`);
   const { company } = await Ben.read();
   assert.deepEqual([company?.leader, names(company?.members ?? []).sort()], ['Ada', ['Ada', 'Cal', 'Dee']]);
-  assert.equal(await Ben.ask('invite', 'Eve'), "Only your Company's leader can invite.");
-  assert.equal(await Ben.ask('remove', 'Cal'), "Only your Company's leader can do that.");
+  assert.equal(await Ben.ask('invite', 'Eve'), 'Only your Company’s leader can invite.');
+  assert.equal(await Ben.ask('remove', 'Cal'), 'Only your Company’s leader can do that.');
   assert.equal(await Ada.ask('remove', 'Cal'), null);
   assert.equal((await Cal.read()).company, null);
   assert.equal(await Ada.ask('remove', 'Cal'), 'Not in your Company.');

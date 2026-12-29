@@ -46,7 +46,7 @@ test('a landing that was moved says why and how far, and one put a step aside do
   assert.equal(landingRead(map, { ...moved, moved: 4 }).moved, '');
   assert.equal(
     readAloud(landingRead(map, moved)),
-    'Mountainside. Moved 32 m. No guards near. Large camp 100 m, Job 2 100 m, Extraction 200 m.',
+    'Mountainside. Moved 32 m. No guards near. Large camp 100 m, Objective 2 100 m, Extraction 200 m.',
   );
   // The danger is written, and not told by its color alone.
   assert.match(readPanel(landingRead(map, dropAt(80))), /data-tone="seen".*Guards see you land/s);
@@ -61,8 +61,8 @@ test('the orders number the jobs as the map does, count every place held, and ta
   assert.match(orders, /Old &lt;mill&gt;/);
   assert.match(orders, /Camps<\/dt><dd>1<.*Guard posts<\/dt><dd>1<.*Transmat wait<\/dt><dd>60 s</s);
   assert.match(orders, /data-do="level:2" aria-pressed="true"/);
-  assert.match(keysPanel('open'), /Enemies guard every job.*but not patrols/, 'with what the map’s marks are');
-  assert.deepEqual(landingRead(map, dropAt(0, -290)).rows[0], ['Job guards', '10 m']);
+  assert.match(keysPanel('open'), /Enemies guard every objective.*but not patrols/, 'with what the map’s marks are');
+  assert.deepEqual(landingRead(map, dropAt(0, -290)).rows[0], ['Objective guards', '10 m']);
   assert.deepEqual(
     map.jobs.map((job) => jobWords(job)[0]),
     ['Start the machine and stay by it', 'Break 3 nests', 'Carry the power cell to its cradle'],
@@ -184,7 +184,7 @@ test('rescued engineers and desert support share one readable Expedition arrival
   ] as const) {
     const planned = { ...map, kind: 'expedition' as const, after: After.engineers, arrival };
     const display = ordersPanel('expedition', 1, planned, 1, { front: null, perks: ['desert'] });
-    assert.ok(display.includes('Engineers cut the base wait by 6s'));
+    assert.ok(display.includes('Engineers bring the transmat 6s sooner'));
     assert.ok(display.includes(`Transmat wait</dt><dd>${wait} s`));
     assert.equal(planned.arrival, arrival);
   }
@@ -271,14 +271,14 @@ test('the briefing identifies a fleet relay, a full watch or a blockade without 
   assert.match(first, /Hold post C when you win, then extract/);
   assert.match(first, /Fleet relay/);
   assert.match(first, /Both sides must extract/);
-  assert.match(first, /Unopposed marks damage escorts only/);
+  assert.match(first, /No enemy runs yet. A mark only damages their escorts/);
   const swing = panel({ fleet: { ...task, theirs: 2, theirRuns: 3 } });
   assert.match(swing, /67%/);
   assert.match(swing, /Next run with C · lead +Without C · trail/);
   assert.match(panel({ fleet: { ...task, ourRuns: 6 } }), /in 6[+] runs/);
   assert.doesNotMatch(first, /post:2/);
   assert.match(panel({ fleet: { ...task, job: 'raid' } }), /Raid the relay at C/);
-  assert.match(panel({ fleet: { ...task, ours: 2 } }), /Fleet order filled/);
+  assert.match(panel({ fleet: { ...task, ours: 2 } }), /Fleet order complete/);
   assert.doesNotMatch(panel({ fleet: { ...task, ours: 2 } }), /Hold post C|Fleet relay/);
   assert.match(panel({ blockade: 'Jovian' }), /Jovian orbital blockade/);
   assert.doesNotMatch(panel({}), /brFleet|relay/);

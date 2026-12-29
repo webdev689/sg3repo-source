@@ -11,14 +11,14 @@ import { REGIONS } from '../../shared/war/galaxy.ts';
 import { input, preparingMap, button, options, lit, say, pen, show, label, km, list } from './controls.ts';
 import { baseMap, side, drawProfile, type Route } from './chart.ts';
 import { roadStyle } from '../../client/src/mission/operations/roadWear.ts';
-import { provinces, orders } from '../../client/src/mission/operations/provinces.ts';
+import { provinces, facilities } from '../../client/src/mission/operations/provinces.ts';
 import type { Camera } from '../../client/src/mission/render/g.ts';
 import { loadRegion } from './regionLoader.ts';
 import { surveyCover } from './naturalViews.ts';
 import type { Region } from '../../client/src/mission/operations/regions.ts';
 import type { Extent } from './messages.ts';
 import { highwayRide } from './fieldStops.ts';
-import { notes } from './notes.ts';
+import { fronts, notes, siteNotes } from './notes.ts';
 import { subject, plotRail, shot, title, roadCamera, roadViews, routeCamera } from './views.ts';
 
 type Picked =
@@ -125,7 +125,7 @@ export function routeRail(site: Deployment, route: Route, travel: 'drive' | 'foo
   const says = (t: number) => {
     let run = 0;
     const leg = legs.find((next) => (run += next.distance) >= t * total) ?? legs.at(-1)!;
-    return `${travel === 'foot' ? 'On foot' : 'Panther'}, ${km(t * total)}, to ${orders[leg.to.kind][0]}`;
+    return `${travel === 'foot' ? 'On foot' : 'Panther'}, ${km(t * total)}, to ${facilities[leg.to.kind]}`;
   };
   return { seconds: total / 42, at, says };
 }
@@ -180,7 +180,7 @@ export function surveyLoader(walled: string) {
         const nextCover = surveyCover(next);
         const nextMap = baseMap(next, Object.assign(document.createElement('canvas'), { width: side, height: side }));
 
-        list('weather').options[3]!.text = next.province.storm;
+        list('weather').options[3]!.text = fronts[next.province.terrain];
         preparingMap(false);
         accept(next, nextCover, nextMap);
       })
@@ -197,7 +197,7 @@ export function surveyLoader(walled: string) {
           list('size').value = String(previous.radius);
           input('seed').value = String(previous.seed);
           list('formation').value = heldPlace(previous) ? walled : previous.shape;
-          list('weather').options[3]!.text = previous.province.storm;
+          list('weather').options[3]!.text = fronts[previous.province.terrain];
         }
         refused(world);
         show('surveyError', true);
@@ -232,7 +232,7 @@ export function caption(site: Deployment, view: string, rail: Rail | undefined, 
     stop = site.sites.find(({ kind }) => kind === key);
   say('heading', title(view));
   say('sub', rail?.says(along) ?? (stop ? `${stop.priority} / ${Math.round(stop.y)} m` : site.province.region));
-  say('note', stop ? orders[stop.kind][1] : (notes[key] ?? setting[site.shape]));
+  say('note', stop ? siteNotes[stop.kind] : (notes[key] ?? setting[site.shape]));
   show('slide', !!rail);
   input('slide').value = String(Math.round(along * 1000));
 }

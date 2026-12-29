@@ -418,7 +418,7 @@ export type Choice =
   | { readonly kind: 'cargo'; readonly command: number }
   /** Resume the mission with a request for the carried weapon. */
   | { readonly kind: 'packAction'; readonly action: 'primary' | 'reload' }
-  /** The pause menu's Save & title (Back to title in practice). */
+  /** The pause menu's Back to title. */
   | { readonly kind: 'saveTitle' }
   /** Save, and back to the title's commander screen for another commander. */
   | { readonly kind: 'switchCommander' }

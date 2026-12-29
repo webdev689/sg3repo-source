@@ -97,13 +97,13 @@ test('emergency power and kit work use the live offer, use binding and shared su
       const prompt = holdHint(at(4, offered), key);
       assert.ok(prompt?.[0].startsWith(key + '   Hold · ' + shown));
       assert.deepEqual(prompt?.[1], { progress: 0.25 });
-      assert.match(holdOrders(at(4, offered), key)[3], /Shield at machine or power at gate ends/);
+      assert.match(holdOrders(at(4, offered), key)[3], /Power the shield at the machine, or the gates at a gate end/);
     }
     const linked = state({ phase: 'held', fort: { kits: 5, power: 'both' } });
-    assert.match(holdOrders(at(4, linked), key)[3], /both circuits on · 5 kits/);
+    assert.match(holdOrders(at(4, linked), key)[3], /shield and gates both on · 5 kits/);
     const spent = state({ phase: 'held', fort: { kits: 0, power: 'gates' } });
     assert.doesNotMatch(holdOrders(at(4, spent), key)[2], /Repair/);
-    assert.match(holdOrders(at(4, spent), key)[3], /Gate grid on · 0 kits/);
+    assert.match(holdOrders(at(4, spent), key)[3], /Gates powered · 0 kits/);
   }
 });
 

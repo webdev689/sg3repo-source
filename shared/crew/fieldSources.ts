@@ -78,11 +78,11 @@ const descriptions: Record<string, [string, string]> = {
   C4: ['Efficient Stride', 'Sprinting costs 10% less stamina. Recover stamina 5% more slowly.'],
   C5: [
     'Fast Healer',
-    'Medical cartridges restore up to 50 HP instead of 40. You have 5 less stamina at full strength.',
+    'Trauma kits and field supplies restore up to 50 HP instead of 40. You have 5 less stamina at full strength.',
   ],
   C6: [
     'Second Wind',
-    'Below 50 HP, avoid damage, attacks and sprints for 8 seconds. Recover 2 HP per second up to 50 HP, with a 20 HP limit per deployment.',
+    'Below 50 HP, avoid damage, attacks and sprints for 8 seconds. Recover 2 HP per second up to 50 HP, with a 20 HP limit per mission.',
   ],
   Rescue: ['Rescue', 'Pick up a squadmate 10% sooner.'],
   Equipment: ['Equipment', 'Ready a utility 10% sooner.'],
@@ -96,7 +96,7 @@ const descriptions: Record<string, [string, string]> = {
   E4: ['Empty Seat', 'A squadmate can reply to your message at the memorial.'],
   E5: [
     'Under Fire',
-    'Ready a firearm 12% sooner after the first completed revive or safe drop of a squadmate each deployment.',
+    'Ready a firearm 12% sooner after the first completed revive or safe drop of a squadmate each mission.',
   ],
   E6: ['Last One Standing', 'Recover stamina 10% faster while no other squadmate is standing.'],
   E7: ['A Quiet Run', 'Talk about the last mission aboard the vessel.'],

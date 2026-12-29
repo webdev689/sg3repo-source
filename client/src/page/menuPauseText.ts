@@ -290,9 +290,9 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
     (run.practice
       ? ''
       : '<button type="button" id="clear">Reset settings</button><button type="button" id="switch">Switch commander</button>') +
-    `<button type="button" id="return"${run.place && !run.practice ? ' data-leave' : ''}>${run.practice ? 'Back to title' : run.place ? 'Leave mission' : 'Save & title'}</button>`;
+    `<button type="button" id="return"${run.place && !run.practice ? ' data-leave' : ''}>${run.practice ? 'Back to title' : run.place ? 'Leave mission' : 'Back to title'}</button>`;
   const note = run.practice
-    ? 'Practice keeps your campaign save intact.'
+    ? 'Practice does not change your campaign save.'
     : run.shared && !run.alone
       ? 'Your squad fights on while this menu is open.'
       : 'Changes take effect immediately.';

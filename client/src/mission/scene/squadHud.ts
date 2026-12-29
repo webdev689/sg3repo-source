@@ -118,7 +118,7 @@ function state(run: Run, mate: Mate) {
   if (out) return 'SAFE';
   if (fall) return fall.state === 'down' || fall.state === 'revive' ? 'DOWN' : 'CARRIED';
   if (mending !== null || patch !== null) return 'HEALING';
-  if (repairing) return 'MENDING';
+  if (repairing) return 'REPAIRING';
   if (away) return 'AWAY';
   if (errand !== null) return 'TO AID';
   if (aboard !== undefined && obeys(run.company, mate)) return 'ABOARD';

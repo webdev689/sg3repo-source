@@ -383,7 +383,7 @@ export class ChatPanel {
         ? 'Company members only'
         : channel === 'orbit'
           ? (state?.location ?? '') + ' orbit'
-          : 'This Sol Court instance';
+          : 'Players here in Sol Court';
     this.dialog.querySelector('#chatStatus')!.textContent =
       room.readError || room.message || (room.busy ? 'Sending…' : hint + ' · Select a name for actions');
     const manage = this.dialog.querySelector<HTMLButtonElement>('#chatMuted')!;

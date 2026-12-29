@@ -65,7 +65,7 @@ test('every mount swaps without destroying its existing grade, applies to the is
   assert.deepEqual(deployed.gun.tuning, { range: 18 });
   const before = get();
   assert.throws(() => act({ kind: 'fit', gun, item: 'scope', tier: 3 }), /snipers/);
-  assert.throws(() => act({ kind: 'fit', gun: spare, item: 'optic', tier: 4 }), /Insufficient/);
+  assert.throws(() => act({ kind: 'fit', gun: spare, item: 'optic', tier: 4 }), /Not enough/);
   assert.deepEqual(get(), before);
   act({ kind: 'remove', gun, slot: 'sight' });
   assert.equal(countCargo(get(), 'optic', 4), 1);

@@ -100,7 +100,7 @@ export const ordnance: readonly Ordnance[] = [
   },
   {
     ...{ id: 'pack', name: 'Ordnance Pack', kind: 'equipment', tint: C.teal, issued: 0 },
-    about: 'Replaces the Boost pack. Adds up to two heavy weapon spares per charge. Field supplies cannot refill it.',
+    about: 'Replaces the Boost pack. Each refill adds up to two heavy weapon spares. Field supplies cannot refill it.',
     ranks: backpack('4 refills', '4 refills', '5 refills', '6 refills'),
   },
   {
@@ -147,12 +147,13 @@ export const ordnance: readonly Ordnance[] = [
   },
   {
     ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: mint, issued: 1 },
-    about: 'Refills primary reserves and grenades. Restores 40 health before crew bonuses.',
+    about: 'Refills primary ammo and grenades. Restores 40 HP before crew bonuses.',
     ranks: [{ wait: 150 }, { wait: 135 }, { wait: 120 }, { wait: 105 }],
   },
   {
     ...{ id: 'artillery', name: 'Artillery Strike', kind: 'airstrikes', tint: hot, issued: 1 },
-    about: 'The Fletcher drops a heavy bomb. Both payloads share the jet. Rearm takes the longer time if both fired.',
+    about:
+      'The Fletcher drops a heavy bomb. It shares one jet with the Strafing Run. If you use both, the longer rearm time applies.',
     ranks: [
       { passes: 1, rearm: 150 },
       { passes: 1, rearm: 135 },
@@ -162,7 +163,8 @@ export const ordnance: readonly Ordnance[] = [
   },
   {
     ...{ id: 'strafe', name: 'Strafing Run', kind: 'airstrikes', tint: hot, issued: 0 },
-    about: 'The Fletcher rakes a lane. Both payloads share the jet. Rearm takes the longer time if both fired.',
+    about:
+      'The Fletcher rakes a lane. It shares one jet with the Artillery Strike. If you use both, the longer rearm time applies.',
     ranks: [
       { passes: 3, wait: 15, rearm: 150 },
       { passes: 3, wait: 15, rearm: 135 },

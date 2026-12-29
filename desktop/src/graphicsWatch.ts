@@ -77,7 +77,7 @@ export function seenBox(backend: Backend, next: Backend | null): Box {
 const ADVICE: Readonly<Partial<Record<NodeJS.Platform, string>>> = {
   win32: 'Update your graphics driver from your card maker (NVIDIA, AMD or Intel), then open Stargrim again.',
   linux:
-    "Stargrim draws with Vulkan. Install your card's Vulkan driver (Mesa's for AMD and Intel, or NVIDIA's own), then open Stargrim again.",
+    'Stargrim draws with Vulkan. Install your card’s Vulkan driver (Mesa’s for AMD and Intel, or NVIDIA’s own), then open Stargrim again.',
   darwin: 'Update macOS, then open Stargrim again.',
 };
 
