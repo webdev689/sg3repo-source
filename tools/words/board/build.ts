@@ -6,7 +6,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build } from 'vite';
 import { termsOf } from '../breaches.ts';
-import { areas, boardLines } from './lines.ts';
+import { areas, UNSORTED } from './areas.ts';
+import { boardLines } from './lines.ts';
 
 const [out = ''] = process.argv.slice(2);
 if (!out) throw Error('usage: node tools/words/board/build.ts <page folder>');
@@ -32,3 +33,5 @@ const terms = termsOf(readFileSync(join(root, 'bible/01-Rules/Terms.md'), 'utf8'
 writeFileSync(join(out, 'lines.json'), `[\n${lines.map((line) => JSON.stringify(line)).join(',\n')}\n]\n`);
 writeFileSync(join(out, 'about.json'), JSON.stringify({ made: new Date().toISOString(), areas, terms }) + '\n');
 console.log(`built ${out}: ${lines.length} lines`);
+for (const file of new Set(lines.flatMap(({ area, file }) => (area === UNSORTED ? file : []))))
+  console.log(`NOT SORTED YET, name its section in areas.ts: ${file}`);

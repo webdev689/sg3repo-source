@@ -114,8 +114,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   sound device is lost, which was one way to stop it; whether it was that one is not known ([[The Opening]]).
 - On a link under about 6 Mbit/s the opening leaves no room for the game's art: the wait after the title is long.
 - Vehicles thrown at one place within a second, up to four, can rarely overlap.
-- A city block's pavement is drawn some 16 cm above the ground the rules keep (`pavement` in `cityStreets.ts`), so
-  boots and wheels sink into it, and the dark under a called vehicle does not show there.
+- An open road is drawn some 28 cm above the ground the rules keep, so boots and wheels sink into it and the dark under
+  them does not show: `layout.ts` grades the land 22 cm below the road's line and `junctions.ts` draws it 6 cm over.
 - A bin at the back of a city's building stops nobody and no shot: `cityBacks.ts` draws it and `cityCover.ts` has none.
 - A city block takes about twice as long to build as one comes near than before its rooms were cut open
   (`carving.ts`), up to 50 ms on a busy machine. Whether a phone stutters there is not known.
