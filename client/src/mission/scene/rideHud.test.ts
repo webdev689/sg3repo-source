@@ -15,7 +15,7 @@ registerHooks({
         }
       : next(specifier, context),
 });
-const { ballisticSight } = await import('./calledHud.ts');
+const { ballisticSight } = await import('./gunSight.ts');
 const { beltOf } = await import('./rideHud.ts');
 
 test('the Mastiff warns at one fifth of the belt and keeps the last round visible', () => {
@@ -60,4 +60,38 @@ test('the sight gives a heat lock priority over low ammo and always reports an e
   assert.deepEqual(read(1, true), ['OVERHEATED']);
   assert.deepEqual(read(0, true), ['NO AMMO']);
   assert.deepEqual(read(48, false, 'meerkat'), []);
+});
+
+test('each gun has the matching aiming mark and the range uses the actual impact', async () => {
+  const { reticleFor, sightRange } = await import('./gunSight.ts');
+  assert.equal(reticleFor('machine'), 'cross');
+  for (const [walk, tank, kind] of [
+    ['repeater', 'auto', 'fork'],
+    ['siege', 'cannon', 'shell'],
+    ['salvo', 'launcher', 'arc'],
+  ] as const) {
+    assert.equal(reticleFor(walk), kind);
+    assert.equal(reticleFor(tank), kind);
+  }
+  const car = { x: 3, z: 4 };
+  const target = [33, 8, 44] as const;
+  assert.equal(sightRange(car, { target }), undefined);
+  assert.deepEqual(sightRange(car, { target, falls: [33, -4, 44] }), { metres: 50, short: false });
+  assert.deepEqual(sightRange(car, { target, falls: [6, 5, 8] }), { metres: 5, short: true });
+});
+
+test('large sight corrections stay on the actual impact until it leaves the glass', async () => {
+  const { impactOnGlass } = await import('./gunSight.ts');
+  for (const [w, h] of [
+    [768, 432],
+    [932, 432],
+    [768, 576],
+    [1280, 432],
+  ] as const) {
+    assert.ok(impactOnGlass(w / 2 + 190, h / 2 + 90, 18, w, h, 0));
+    assert.ok(!impactOnGlass(w / 2, h / 2, -4, w, h, 0));
+    assert.ok(!impactOnGlass(w / 2, h - 55, 22, w, h, 0));
+    assert.ok(impactOnGlass(w / 2, h - 55, 22, w, h, 1));
+    assert.ok(!impactOnGlass(w + 10, h / 2, 18, w, h, 1));
+  }
 });

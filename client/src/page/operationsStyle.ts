@@ -22,7 +22,7 @@ export const operationsStyle = `
 
 #pause .opArt{position:relative;flex:1;min-height:0;border:1px solid var(--line);overflow:hidden;background:radial-gradient(ellipse at 50% 58%,#334a5fb0,transparent 72%),repeating-linear-gradient(90deg,#8fb4cc0d 0 1px,transparent 1px 3em),repeating-linear-gradient(0deg,#8fb4cc0d 0 1px,transparent 1px 3em),#0a1522}
 #pause #opShip{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
-#pause #opGear{position:absolute;inset:0}
+#pause #opGear{position:absolute;inset:0;container-type:size}
 #pause :is(#opShip,#opGear)[hidden]{display:none}
 #pause #opGear .opIcon{aspect-ratio:9/8;border:0;background:none}
 

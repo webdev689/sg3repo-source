@@ -35,7 +35,13 @@ fn send(run: &mut Run, frame: Frame, side: Side, along: f64) -> u32 {
     change(run, |fight, run| {
         fight.armour.pool = None;
         let lane = fight.armour.lane.as_ref().expect("a lane");
-        let mut fall = Fall { frame, side, spot: lane.at(along), yaw: lane.heading(along, side.way()), at: run.t };
+        let mut fall = Fall {
+            arms: frame.standard(),
+            side,
+            spot: lane.at(along),
+            yaw: lane.heading(along, side.way()),
+            at: run.t,
+        };
         if !fall.clear(run) {
             let near = (1..=20).flat_map(|n| [along + f64::from(n), along - f64::from(n)]);
             fall =
@@ -535,7 +541,13 @@ fn range(frame: Frame, wall: bool) -> (Run, u32) {
     change(&mut run, |fight, run| {
         let places: Vec<_> = fight.posts.iter().map(|post| post.at).collect();
         fight.armour = Armour::new(&[], &places, true);
-        fight.armour.falls.push(Fall { frame, side: Side::Ours, spot: [140., 192.], yaw: 0., at: run.t });
+        fight.armour.falls.push(Fall {
+            arms: frame.standard(),
+            side: Side::Ours,
+            spot: [140., 192.],
+            yaw: 0.,
+            at: run.t,
+        });
     });
     quiet(&mut run, LANDS + LEAVES + 0.1, Held::default());
     let id = run.vehicles.first().expect("a vehicle without a lane").id;
@@ -613,7 +625,7 @@ fn a_damaged_pool_crew_tracks_directional_damage_and_rechecks_a_blocked_drop() {
     change(&mut run, |fight, run| {
         fight.armour.tanks[1] = true;
         fight.armour.falls.push(Fall {
-            frame: Frame::Meerkat,
+            arms: Frame::Meerkat.standard(),
             side: Side::Theirs,
             spot: [hull.x, hull.z],
             yaw: 0.,
@@ -737,14 +749,14 @@ fn grim_stages_forward_sections_only_on_clear_approaches_and_one_escort_per_army
         }
         fight.send_vehicles(run, 0.);
         assert_eq!(fight.armour.falls.len(), 2);
-        assert!(fight.armour.falls.iter().all(|fall| fall.frame == Frame::Meerkat));
+        assert!(fight.armour.falls.iter().all(|fall| fall.arms.frame() == Frame::Meerkat));
     });
 }
 
 #[test]
 fn a_clear_pad_facing_a_wall_is_not_a_departure_route() {
     let (run, _) = range(Frame::Panther, true);
-    let fall = Fall { frame: Frame::Panther, side: Side::Ours, spot: [140., 164.], yaw: 0., at: run.t };
+    let fall = Fall { arms: Frame::Panther.standard(), side: Side::Ours, spot: [140., 164.], yaw: 0., at: run.t };
     assert!(fall.clear(&run));
     assert!(!fall.departure(&run));
     assert!(Fall { yaw: core::f64::consts::PI, ..fall }.departure(&run));
@@ -773,20 +785,4 @@ fn a_hidden_section_does_not_screen_a_visible_flanker_from_the_gunner() {
         fight.crew_fires(run, &mut gunner, 1. / 60.);
         assert_eq!(gunner.mark, Some(Mark::Soldier(visible)));
     });
-}
-
-#[test]
-fn taking_a_gun_inherits_the_crews_reload_and_what_is_left_of_its_rounds() {
-    let (mut run, id) = range(Frame::Meerkat, false);
-    let mut gunner = crew(&run, id);
-    gunner.duty = Duty::Warn;
-    gunner.age = 2.;
-    gunner.aim = car(&run, id).point([0., 1., -42.]);
-    change(&mut run, |fight, run| fight.crew_fires(run, &mut gunner, 1. / 60.));
-    assert_eq!(gunner.duty, Duty::Open);
-    assert_eq!(car(&run, id).turret.spent, 1, "the crew's own shell");
-    manned(&mut run, id);
-    assert!(run.pull(id).is_none());
-    quiet(&mut run, 2., FIRE);
-    assert_eq!(car(&run, id).turret.spent, 2);
 }

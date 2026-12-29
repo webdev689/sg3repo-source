@@ -61,25 +61,29 @@ test('the Mastiff stands on either free lift and keeps its arm below the hoist',
   const blank = { vertices: new Float32Array(), texture: {} as Picture };
   const panther = { hull: blank, turret: blank, barrel: blank, fl: blank, fr: blank, rl: blank, rr: blank };
   const rigs = { panther, meerkat: {} as MeerkatRig };
-  for (const side of [1, -1]) {
-    const { buffer, groups } = park(hangarOf({ mastiff: 1, panther: side < 0 ? 1 : 0 }), rigs);
-    const positions = new Float32Array(buffer);
-    let floor = Infinity,
-      hoist = -Infinity;
-    assert.equal(groups[0]!.count, buffer.byteLength / VERTEX_BYTES);
-    for (let index = 0; index < positions.length; index += VERTEX_BYTES / 4) {
-      const x = positions[index]!,
-        y = positions[index + 1]!,
-        z = positions[index + 2]!;
-      if (side < 0 && x > 0) continue;
-      assert.ok(x * side > 0.7 && x * side < 5.3, 'inside the lift');
-      assert.ok(z > 24 && z < 31.6, 'clear of the gate');
-      floor = Math.min(floor, y);
-      if (z > 28.7 && z < 29.9) hoist = Math.max(hoist, y);
+  const shapes = new Set<number>();
+  for (const arm of ['mastiff', 'mastiffAuto', 'mastiffCannon', 'mastiffLauncher'])
+    for (const side of [1, -1]) {
+      const { buffer, groups } = park(hangarOf({ [arm]: 1, panther: side < 0 ? 1 : 0 }), rigs);
+      if (side === 1) shapes.add(buffer.byteLength);
+      const positions = new Float32Array(buffer);
+      let floor = Infinity,
+        hoist = -Infinity;
+      assert.equal(groups[0]!.count, buffer.byteLength / VERTEX_BYTES);
+      for (let index = 0; index < positions.length; index += VERTEX_BYTES / 4) {
+        const x = positions[index]!,
+          y = positions[index + 1]!,
+          z = positions[index + 2]!;
+        if (side < 0 && x > 0) continue;
+        assert.ok(x * side > 0.7 && x * side < 5.3, 'inside the lift');
+        assert.ok(z > 24 && z < 31.6, 'clear of the gate');
+        floor = Math.min(floor, y);
+        if (z > 28.7 && z < 29.9) hoist = Math.max(hoist, y);
+      }
+      assert.ok(Math.abs(floor + 4.077) < 0.001, 'soles on the deck');
+      assert.ok(Number.isFinite(hoist) && hoist < -0.26, 'the lowered barrel passes under the hoist');
     }
-    assert.ok(Math.abs(floor + 4.077) < 0.001, 'soles on the deck');
-    assert.ok(Number.isFinite(hoist) && hoist < -0.26, 'the lowered barrel passes under the hoist');
-  }
+  assert.equal(shapes.size, 4, 'each lift carries the gun the commander chose');
 });
 
 const stage = process.env.STARGRIM_REFERENCE;

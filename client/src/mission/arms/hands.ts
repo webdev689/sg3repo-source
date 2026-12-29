@@ -1,6 +1,7 @@
 // The hands the gun kit drew with no gun in them: the throws, the climb and the wrist map. One sheet of skin and one of
 // steel hold every picture, and a table says when each shows and where its pieces go.
 
+import { clamp } from './painter.ts';
 import type { Throwable } from '../../../../shared/crew/supplies.ts';
 
 /** From where in its act a picture shows; then each of its pieces, in texels: its box from the crosshair (`x`, `y`,
@@ -32,6 +33,10 @@ export interface Hands {
 const drawnIn = 2;
 /** The bionic hand's place among the tones. */
 const bionic = 6;
+
+/** The tone `n` names: 'Bionic' steel, a skin tone 0 to 6, else 2. */
+export const getTone = (n: unknown) =>
+  n === 'Bionic' ? bionic : Number.isInteger(n) ? clamp(n as number, 0, bionic) : drawnIn;
 
 /** Which of the two sheets tone `n` is on. */
 export const handSheet = (tone: number) => (tone === bionic ? 'steel' : 'skin');

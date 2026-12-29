@@ -339,11 +339,13 @@ and gun flashes. Reduced motion keeps the outlines and removes the moving debris
   new order leads back to the same bottleneck. If every approach failed, it retries the least costly one.
   Crews approaching the same flag spread to clear flanks. Gunners prioritise loaded transports, avoid
   duplicating infantry targets and break off if cover or smoke cuts their sight. A Panther warns before
-  a burst. A Meerkat locks its final aim before firing and opens its breech to load. A hit during that
+  a burst. The Meerkat cannon locks its aim before firing and opens its breech to load. A hit during that
   interval bypasses the armour.
 - **Out of ammo**, a crew brakes, gets out after 1.5 s to fight on foot, and the vehicle blows up at 5 s. It costs the
   army what one shot down does ([[A Vehicle Out of Ammo Is Left by Its Crew and Destroyed]]). A crew's rounds are the
-  vehicle's own, so a commander who takes its gun has what is left.
+  vehicle's own, so a commander who takes its gun has what is left. A Panther Supply carries crates
+  instead of rounds. When it runs out the driver can still transport troops. See [[Vehicles]] for
+  both armies' equipment and burst limits.
 - **Hold Use** to take the wheel and gun together. Steer independently of the sight. Hold the exit control to
   brake. The vehicle must slow below 3 m/s and have a clear place to stand. A wreck throws the occupant clear,
   hurt but alive. A commander can still call personal vehicles with their own seats and supplies.

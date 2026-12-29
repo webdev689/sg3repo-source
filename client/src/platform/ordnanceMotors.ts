@@ -1,3 +1,4 @@
+import type { Hangar } from '../../../shared/crew/hangar.ts';
 import {
   accent,
   black,
@@ -248,8 +249,9 @@ export function meerkat(pen: Plate, gun: 'auto' | 'cannon' | 'launcher') {
   }
 }
 
-export function mastiff({ plate, panel, box, circle, line, small }: Plate) {
-  // The pilot's cell slung between two shoulder shields. Both arms brace one belt-fed gun.
+export function mastiff(pen: Plate, gun: NonNullable<Hangar['mastiff']>) {
+  const { plate, panel, box, circle, line, small } = pen;
+  // The pilot's cell slung between two shoulder shields. Both arms brace a single gun.
   plate(13, 6, 22, 20, iron, rim, dark);
   plate(15, 25, 18, 8, steel, rim, dark);
   box(20, 29, 7, 2, dark);
@@ -297,6 +299,29 @@ export function mastiff({ plate, panel, box, circle, line, small }: Plate) {
   circle(9, 24, 2, steel);
   box(8, 23, 3, 2, accent);
   box(12, 23, 2, 4, dark);
+  small.box(5, 2, 4, 2, iron);
+  small.box(5, 2, 4, 1, lens);
+  for (const x of [1, 10]) {
+    small.box(x, 3, 3, 1, iron);
+    small.dot(x + 1, 3, steel);
+  }
+  small.dot(4, 1, blaze);
+  for (const x of [4, 9]) {
+    small.box(x - 1, 9, 3, 1, accent);
+    small.box(x - 1, 10, 3, 1, iron);
+    small.dot(x, 10, steel);
+    const toe = x < 5 ? x - 2 : x - 1;
+    small.box(toe, 12, 5, 1, steel);
+    small.box(toe, 13, 5, 1, iron);
+    small.box(toe + 2, 12, 2, 1, accent);
+  }
+  if (gun === 'salvo') grenadier(pen);
+  else if (gun === 'siege') siege(pen);
+  else if (gun === 'repeater') repeater(pen);
+  else machine(pen);
+}
+
+function machine({ plate, box, small }: Plate) {
   plate(14, 18, 20, 11, iron, rim, dark);
   for (const x of [28, 31]) {
     box(x, 19, 2, 9, dark);
@@ -314,23 +339,97 @@ export function mastiff({ plate, panel, box, circle, line, small }: Plate) {
   box(49, 21, 1, 3, light);
   plate(33, 24, 11, 6, iron, rim, dark);
   for (const x of [35, 38, 41]) box(x, 26, 1, 2, brass);
-  small.box(5, 2, 4, 2, iron);
-  small.box(5, 2, 4, 1, lens);
-  for (const x of [1, 10]) {
-    small.box(x, 3, 3, 1, iron);
-    small.dot(x + 1, 3, steel);
-  }
-  small.dot(4, 1, blaze);
   small.box(4, 6, 12, 1, iron);
   small.box(10, 5, 5, 1, rim);
   small.dot(15, 6, accent);
-  for (const x of [4, 9]) {
-    small.box(x - 1, 9, 3, 1, accent);
-    small.box(x - 1, 10, 3, 1, iron);
-    small.dot(x, 10, steel);
-    const toe = x < 5 ? x - 2 : x - 1;
-    small.box(toe, 12, 5, 1, steel);
-    small.box(toe, 13, 5, 1, iron);
-    small.box(toe + 2, 12, 2, 1, accent);
+}
+
+// Long jacket with cooling slots, a rangefinder on the receiver and a narrow stepped muzzle.
+function repeater({ plate, box, line, small }: Plate) {
+  plate(14, 18, 18, 10, steel, rim, iron);
+  plate(16, 16, 13, 5, iron, light, dark, 1);
+  box(25, 17, 3, 2, lens);
+  box(16, 22, 9, 2, dark);
+  for (const x of [19, 22, 25]) line(x, 24, x + 1, 21, accent);
+  box(30, 20, 19, 4, iron);
+  box(30, 20, 19, 1, light);
+  plate(28, 18, 14, 8, iron, rim, dark);
+  for (const x of [30, 33, 36, 39]) box(x, 21, 2, 2, black);
+  box(42, 19, 2, 6, brass);
+  plate(46, 19, 5, 6, iron, rim, dark, 1);
+  box(49, 20, 1, 4, accent);
+  plate(31, 24, 9, 6, steel, rim, dark);
+  for (const x of [33, 35, 37]) box(x, 25, 1, 3, iron);
+  small.box(5, 4, 4, 1, iron);
+  small.dot(8, 4, lens);
+  small.box(5, 6, 3, 1, accent);
+  small.box(9, 5, 7, 3, '');
+  small.box(9, 5, 4, 1, steel);
+  small.box(9, 6, 7, 1, light);
+  small.box(9, 7, 3, 1, iron);
+  small.dot(12, 6, accent);
+}
+
+// Heavy recoil cradle and deep muzzle brake with two broad ports.
+function siege({ plate, box, line, circle, small }: Plate) {
+  plate(14, 17, 17, 13, ochre, accent, dark);
+  plate(18, 19, 24, 9, steel, rim, iron);
+  box(24, 21, 16, 2, light);
+  box(25, 24, 15, 1, dark);
+  for (const x of [26, 32, 38]) plate(x, 17, 4, 13, iron, rim, black, 1);
+  circle(20, 23, 5, black);
+  circle(20, 23, 4, steel);
+  circle(20, 23, 3, dark);
+  box(19, 21, 2, 4, brass);
+  plate(40, 15, 11, 16, iron, light, dark);
+  for (const x of [42, 45]) {
+    box(x, 19, 2, 8, black);
+    line(x, 26, x + 1, 26, rim);
   }
+  box(48, 17, 2, 12, accent);
+  line(48, 18, 48, 26, light);
+  small.box(5, 5, 4, 3, iron);
+  small.box(5, 6, 2, 1, accent);
+  small.box(9, 5, 4, 1, rim);
+  small.box(9, 6, 4, 2, steel);
+  small.box(13, 4, 3, 5, iron);
+  small.box(13, 4, 2, 1, light);
+  small.box(13, 5, 2, 3, black);
+  small.box(15, 4, 1, 5, accent);
+}
+
+// Short, elevated grenade tube over a rotary feed. Show its angle even at watch size.
+function grenadier({ plate, panel, circle, box, dot, line, small }: Plate) {
+  plate(14, 20, 17, 9, iron, rim, dark);
+  panel(black, 23, 21, 45, 9, 50, 18, 28, 30);
+  panel(steel, 24, 21, 44, 10, 48, 17, 28, 28);
+  panel(iron, 28, 23, 46, 13, 48, 17, 30, 27);
+  line(27, 20, 44, 10, light);
+  for (const x of [32, 37, 42]) {
+    const y = x === 32 ? 15 : x === 37 ? 12 : 9;
+    line(x - 1, y, x + 5, y + 11, black);
+    line(x, y, x + 6, y + 11, x === 42 ? accent : rim);
+  }
+  line(45, 9, 50, 18, black);
+  line(45, 11, 48, 16, dark);
+  circle(24, 24, 8, black);
+  circle(24, 24, 7, brass);
+  circle(24, 24, 6, iron);
+  for (const x of [-1, 1]) {
+    circle(24, 24 + 4 * x, 1, accent);
+    for (const y of [-1, 1]) circle(24 + 4 * x, 24 + 2 * y, 1, accent);
+  }
+  circle(24, 24, 2, dark);
+  dot(24, 23, white);
+  box(33, 22, 7, 3, iron);
+  for (const x of [34, 36, 38]) box(x, 22, 1, 2, rim);
+  small.circle(7, 6, 2, brass);
+  small.circle(7, 6, 1, iron);
+  small.dot(7, 6, accent);
+  small.box(10, 4, 6, 5, '');
+  small.box(10, 7, 2, 1, iron);
+  small.line(9, 5, 14, 2, light);
+  small.line(9, 6, 14, 3, steel);
+  small.line(10, 6, 15, 3, iron);
+  small.line(14, 2, 15, 4, accent);
 }

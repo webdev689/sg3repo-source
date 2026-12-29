@@ -14,6 +14,7 @@ export function shatter(
   steady: boolean,
   floor: (x: number, z: number) => number,
   sceneFire = false,
+  sceneSmoke = false,
 ) {
   if (age < 0) return;
   if (!sceneFire && age < 1.1) burst(g, x, base + 1.25, z, 2.64, age / 1.1, time, steady ? 0.07 : 0.55);
@@ -52,7 +53,7 @@ export function shatter(
   }
   // Trail smoke downwind, clear of the yard and the ring. Cohorts are
   // emitted after impact only, even when a frame skips the initial flash.
-  for (let j = 0; !sceneFire && j < 13; j++) {
+  for (let j = 0; !sceneFire && !sceneSmoke && j < 13; j++) {
     const p = ((time + seed * 0.51) * 0.32 + j / 13) % 1;
     if (p > age * 0.32) continue;
     const a = seed + 2.41 * j;

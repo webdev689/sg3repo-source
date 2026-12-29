@@ -5,8 +5,9 @@ use common::deployed::{at, creature, deployed, ranked, state, wait};
 use common::{IDLE, Rig, ticks};
 use mission::json::Value;
 use mission::ordnance::{
-    ARTILLERY, BARRAGE, BEAM, FLAMETHROWER, LOBBER, MASTIFF, MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER,
-    PACK, PANTHER, PANTHER_SUPPLY, RAILCANNON, STRAFE, WALKING, limit, ranks,
+    ARTILLERY, BARRAGE, BEAM, FLAMETHROWER, LOBBER, MASTIFF, MASTIFF_AUTOCANNON, MASTIFF_CANNON, MASTIFF_LAUNCHER,
+    MEERKAT_AUTOCANNON, MEERKAT_CANNON, MEERKAT_LAUNCHER, PACK, PANTHER, PANTHER_SUPPLY, RAILCANNON, STRAFE, WALKING,
+    limit, ranks,
 };
 use mission::parts::{Action, Ordnance};
 use mission::tables::Kind;
@@ -56,6 +57,9 @@ fn every_piece_waits_as_long_as_its_rank_says() {
         (PANTHER, ranks::PANTHER_WAIT),
         (PANTHER_SUPPLY, ranks::RACK_WAIT),
         (MASTIFF, ranks::MASTIFF_WAIT),
+        (MASTIFF_AUTOCANNON, ranks::MASTIFF_WAIT),
+        (MASTIFF_CANNON, ranks::MASTIFF_WAIT),
+        (MASTIFF_LAUNCHER, ranks::MASTIFF_WAIT),
         (MEERKAT_AUTOCANNON, ranks::MEERKAT_WAIT),
         (MEERKAT_CANNON, ranks::MEERKAT_WAIT),
         (MEERKAT_LAUNCHER, ranks::MEERKAT_WAIT),
@@ -153,9 +157,13 @@ fn a_weapon_and_the_pack_come_with_what_their_callers_rank_gives() {
 
 #[test]
 fn a_vehicle_comes_with_a_stronger_hull_and_then_more_to_fire() {
-    for (piece, frame, stock) in
-        [(MEERKAT_CANNON, Frame::Meerkat, [31., 31., 46., 46.]), (MASTIFF, Frame::Mastiff, [240., 240., 360., 360.])]
-    {
+    for (piece, frame, stock) in [
+        (MEERKAT_CANNON, Frame::Meerkat, [31., 31., 46., 46.]),
+        (MASTIFF, Frame::Mastiff, [240., 240., 360., 360.]),
+        (MASTIFF_AUTOCANNON, Frame::Mastiff, [120., 120., 180., 180.]),
+        (MASTIFF_CANNON, Frame::Mastiff, [20., 20., 30., 30.]),
+        (MASTIFF_LAUNCHER, Frame::Mastiff, [36., 36., 54., 54.]),
+    ] {
         for ((rank, hull), rounds) in (1..).zip([1., 1.25, 1.25, 1.25]).zip(stock) {
             let mut rig = ranked(rank, [piece, 1, 2, 3]);
             assert!(call(&mut rig, piece));

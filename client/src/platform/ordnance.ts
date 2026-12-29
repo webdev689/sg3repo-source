@@ -1,5 +1,6 @@
 // The ordnance a vessel sends down, by kind: what each is, and what each of its ranks gives. The rules hold the same
 // numbers and sell the same ranks (`crates/mission/src/refit.rs`).
+import { mastiffs } from '../../../shared/crew/hangar.ts';
 import { broughtIcon } from './ordnanceIcons.ts';
 import { mint } from './ordnancePlate.ts';
 import { C, type Painter } from './portrait/painter.ts';
@@ -55,6 +56,12 @@ const armed = (wait: number, last: number): readonly Rank[] => [
   { wait, calls: 3, more: '25% more hull' },
   { wait, calls: 3, more: '25% more hull, 50% more ammo' },
   { wait: last, calls: 3, more: '25% more hull, 50% more ammo' },
+];
+const walker = (rounds: number): readonly Rank[] => [
+  { wait: 360, calls: 3, more: `${rounds} rounds` },
+  { wait: 360, calls: 3, more: `25% more hull, ${rounds} rounds` },
+  { wait: 360, calls: 3, more: `25% more hull, ${rounds * 1.5} rounds` },
+  { wait: 270, calls: 3, more: `25% more hull, ${rounds * 1.5} rounds` },
 ];
 /** The vessel's two barrages open their ranks alike. */
 const shells = (first: number, wait: number): readonly Rank[] => [
@@ -124,14 +131,20 @@ export const ordnance: readonly Ordnance[] = [
     about: 'A tank for one. Lob grenades over cover to break up groups. Watch the heat gauge.',
   },
   {
-    ...{ ...motor, id: 'mastiff', name: 'Mastiff' },
+    ...{ ...motor, id: 'mastiff', name: 'Mastiff', ranks: walker(240) },
     about: 'A solo mech. Its left hand braces the machine gun in its right arm. Fire in bursts. One belt per drop.',
-    ranks: [
-      { wait: 360, calls: 3, more: '240 rounds' },
-      { wait: 360, calls: 3, more: '25% more hull, 240 rounds' },
-      { wait: 360, calls: 3, more: '25% more hull, 360 rounds' },
-      { wait: 270, calls: 3, more: '25% more hull, 360 rounds' },
-    ],
+  },
+  {
+    ...{ ...motor, id: 'mastiffAuto', name: 'Mastiff Autocannon', ranks: walker(120) },
+    about: 'A solo mech with a precision autocannon. Brace for tight bursts against light armor. Watch the heat gauge.',
+  },
+  {
+    ...{ ...motor, id: 'mastiffCannon', name: 'Mastiff Siege Gun', ranks: walker(20) },
+    about: 'A solo mech with a heavy siege gun. Brace to hit distant hulls. Allow 2.4 seconds between shots.',
+  },
+  {
+    ...{ ...motor, id: 'mastiffLauncher', name: 'Mastiff Grenadier', ranks: walker(36) },
+    about: 'A solo mech with a grenade launcher. Arc grenades over cover and pause between volleys to cool the gun.',
   },
   {
     ...{ id: 'supply', name: 'Field supplies', kind: 'supply', tint: mint, issued: 1 },
@@ -202,7 +215,7 @@ export const issuedPieces = ['gatling', 'supply', 'artillery', 'boost'] as const
 const numbered = [
   ...['gatling', 'supply', 'strike', 'boost', 'artillery', 'strafe', 'beam', 'barrage', 'walking', 'railcannon'],
   ...['flamethrower', 'lobber', 'pack', 'panther', 'meerkatAuto', 'meerkatCannon', 'meerkatLauncher', 'pantherSupply'],
-  'mastiff',
+  ...mastiffs.map(({ id }) => id),
 ];
 /** The piece the rules call by this number. */
 export const pieceOf = (slot: number): Ordnance | undefined =>

@@ -11,7 +11,7 @@ import {
   type VehicleState,
 } from '../../rules/vehicles.ts';
 import type { Point } from '../render/g.ts';
-import { beltLow, bracketSize, type Mount } from '../mount.ts';
+import { beltLow, bracketSize, loadSeconds, stationGun, type Mount } from '../mount.ts';
 import { fieldLayout, fieldNameplate, fieldRail, fieldVitals } from '../arms/hud.ts';
 import { C } from '../arms/painter.ts';
 import { ARMORY } from '../arms/sheets.ts';
@@ -198,10 +198,10 @@ const GUNS: Readonly<Record<Exclude<Arms, 'rack'>, string>> = {
   cannon: 'Cannon',
   launcher: 'Launcher',
   machine: 'Machine gun',
+  repeater: 'Autocannon',
+  siege: 'Siege gun',
+  salvo: 'Grenadier',
 };
-/** Seconds between two rounds of the gun that is loaded by hand, as the rules have it. */
-export const LOADS = 2.1;
-
 /** The belt belongs to the frame. Its caller's rank sets the capacity, even when a different pilot takes over. */
 export function beltOf(rounds: NonNullable<Mount['rounds']>) {
   const [left, capacity] = rounds;
@@ -215,13 +215,14 @@ export function beltOf(rounds: NonNullable<Mount['rounds']>) {
 }
 
 /** A vehicle's gun, with its foot at `foot`: how hot it is, or how far its next shell is in, and its rounds left. */
-export function gunPanel({ turret, roam, frame }: VehicleState, { rounds }: Mount, foot: number) {
-  const arms = roam?.arms ?? (frame === 'mastiff' ? 'machine' : frame === 'meerkat' ? 'cannon' : 'roof');
+export function gunPanel(car: VehicleState, { rounds }: Mount, foot: number) {
+  const { turret } = car;
+  const arms = stationGun(car);
   if (!rounds || arms === 'rack') return;
   const { bevel, box, text: write } = fieldPen(ctx, ARMORY);
   const { x, hub: wide } = fieldLayout(edge);
-  const loads = arms === 'cannon',
-    share = loads ? 1 - clamp(turret.wait / LOADS) : clamp(turret.heat),
+  const loads = loadSeconds(arms),
+    share = loads ? 1 - clamp(turret.wait / loads) : clamp(turret.heat),
     top = foot - 42;
   const [left, all] = rounds;
   const belt = arms === 'machine' ? beltOf(rounds) : undefined;

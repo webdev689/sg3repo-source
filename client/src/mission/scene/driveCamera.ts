@@ -1,4 +1,4 @@
-// The view of whoever drives a vehicle that was called down, or rides in one: always outside, behind it and over it. It
+// Exterior view during a rollover, on defeat or while the cabin loads. It stands behind and over the vehicle. It
 // keeps the horizon still over broken ground, leans into a turn and falls back with speed. It closes in at once when
 // something is in the way and eases out again after; with no room behind, it climbs over the roof.
 import type { VehicleState } from '../../rules/vehicles.ts';
@@ -46,14 +46,17 @@ export class DriveCamera {
     back: boolean,
     motion = 1,
   ): Camera {
-    const roam = car.roam!;
+    // The chase and army seats can also need the recovery camera after the vehicle is lost.
+    const roam = car.roam;
+    const rolling = roam?.tumbles || roam?.tipped;
+    const lost = run.dead || car.wrecked !== null || car.hp <= 0;
     const dt = run.t - this.at;
     const cut = dt < 0 || dt > 0.5 || this.id !== car.id || this.back !== back;
     [this.at, this.id, this.back] = [run.t, car.id, back];
     const ease = (from: number, to: number, hz: number) => (cut ? to : mix(from, to, 1 - Math.exp(-dt * hz)));
     // The suspension already knows the acceleration before interpolation. Differencing the
     // displayed speed turns a correction or a skipped frame into a false brake stomp.
-    const acceleration = roam.felt?.[0] ?? (dt > 0 ? (car.speed - this.pace) / dt : 0);
+    const acceleration = roam?.felt?.[0] ?? (dt > 0 ? (car.speed - this.pace) / dt : 0);
     this.felt = cut ? 0 : dt > 0 ? ease(this.felt, clamp(acceleration, -20, 12), 9) : this.felt;
     this.pace = car.speed;
     if (cut) this.arm = 0;
@@ -63,20 +66,20 @@ export class DriveCamera {
     const off = angle(yaw - this.heading);
     // Turned about, it is behind at once.
     this.heading = !cut && abs(off) < 1.55 ? this.heading + off * (1 - Math.exp(-dt * (11.5 - 3 * speed))) : yaw;
-    const level = roam.tumbles || roam.tipped ? car.y - 1.18 * (1 - cos(car.roll)) : car.y;
+    const level = rolling ? car.y - 1.18 * (1 - cos(car.roll)) : car.y;
     this.y = clamp(ease(this.y, level, 12), level - 0.49, level + 0.55);
     const drift = clamp(car.slip * 0.018, -0.108, 0.108);
     // The look the next tick takes is where the player already sees.
     const turned = back ? 0 : orbit + angle(run.p.yaw - car.yaw - orbit);
     const facing = this.heading + turned + (back ? 0 : drift);
-    const across = roam.felt?.[1] ?? car.yawRate * car.speed;
+    const across = roam?.felt?.[1] ?? car.yawRate * car.speed;
     this.bank = ease(this.bank, clamp(across * 0.0019, -0.023, 0.023), 5.5);
-    this.slope = ease(this.slope, clamp(roam.grade[0] * 0.53, -0.175, 0.14), 6.5);
-    const lift = back ? 0.235 : -run.p.pitch;
-    const look = lift + (roam.tumbles ? 0.13 : 0) + (back ? this.slope : -this.slope) + speed * 0.043;
+    this.slope = ease(this.slope, clamp((roam?.grade[0] ?? 0) * 0.53, -0.175, 0.14), 6.5);
+    const lift = lost ? 0.36 : back ? 0.235 : -run.p.pitch;
+    const look = lift + (roam?.tumbles ? 0.13 : 0) + (back ? this.slope : -this.slope) + speed * 0.043;
     this.shoulder = ease(this.shoulder, clamp(car.yawRate * speed * 0.6, -0.5, 0.5), 6.5);
 
-    const shift = roam.tumbles || roam.tipped ? -sin(car.roll) * 1.18 : 0;
+    const shift = rolling ? -sin(car.roll) * 1.18 : 0;
     const target = {
       x: car.x + shift * cos(car.yaw) + cos(facing) * this.shoulder,
       y: this.y + 1.51 + 0.27 * speed,
@@ -109,7 +112,7 @@ export class DriveCamera {
     this.rise = ease(this.rise, want, want > this.rise ? 12 : 3);
     this.arm = max(0.4, min(room(this.rise), this.arm ? ease(this.arm, far, 4.75) : far));
     // Rolling over in a tight place, it is seen from straight above.
-    if (roam.tumbles && this.arm < 3.9)
+    if (roam?.tumbles && this.arm < 3.9)
       return { x: target.x, y: target.y + 4.4, z: target.z + 0.2, yaw: 0, pitch: -1.52, fov: lens(1.29) };
     this.focus = ease(this.focus, 1.79 - 0.195 * speed * speed, 6);
     return {

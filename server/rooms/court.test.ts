@@ -281,6 +281,7 @@ test('a deck holds as many as its door says, and names its vessel once that is k
   for (const [pledge, hangar] of [
     ['Jovian', 3],
     [null, lifts],
+    [null, hangarOf({ pantherSupply: 3, mastiff: 1, mastiffLauncher: 2 })],
   ] as const) {
     vessel = { name: 'Night Heron', livery: 3, pledge, modules: 5, planet: 'Kestrel', hangar, interior: 26 };
     clock.advance(TICK_MS);

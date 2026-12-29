@@ -168,7 +168,7 @@ export function drawSquad() {
     const { slot, p, fall } = mate,
       look = lookOf(slot);
     const up = figureOf(slot).up(!!fall, t, prefs.steady);
-    if (!look || busy.has(slot) || behind(p)) continue;
+    if (!look || mate.aboard !== undefined || busy.has(slot) || behind(p)) continue;
     if (up < flat) {
       const feet = feetOf(p);
       drawPair(g, slot, pronePose(p, t + slot), look, feet, 0, look, beneath(p.x, feet, p.z, 1)[1]);

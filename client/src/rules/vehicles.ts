@@ -47,18 +47,27 @@ export interface VehicleState {
   readonly struck: number | null;
   readonly wrecked: number | null;
   /** What more there is of one that a commander called down, which is driven where its driver likes. */
+  /** The fitted kit stays with an army chassis even when the crew leave it. */
+  readonly arms?: Arms;
+  readonly supplies?: Supplies;
   readonly roam?: RoamState;
 }
 
 /** What a pilot sees on the hull display and beside a damaged frame. */
 export const frameName = { panther: 'Panther', meerkat: 'Meerkat', mastiff: 'Mastiff' } as const;
+/** Common height of the army marker and callsign stack above each frame. */
+export const aboveHull = (car: VehicleState) =>
+  car.y + (car.frame === 'mastiff' ? 5.8 : car.frame === 'meerkat' ? 5.2 : 3.4);
 /** Seconds to recharge from ignition, as in the Mastiff's drive. */
 export const MASTIFF_RECHARGE = 5;
 /** The share of a touchdown's half second still left above which both boots are planted together. */
 export const MASTIFF_PLANTED = 0.64;
 
-/** The Panther's roof gun or supply rack, the Meerkat's gun, or the Mastiff's machine gun arm. */
-export type Arms = 'roof' | 'rack' | 'auto' | 'cannon' | 'launcher' | 'machine';
+/** The walker keeps its own arm types. They have different muzzles, ballistics and stocks from the Meerkat. */
+export type MastiffArms = 'machine' | 'repeater' | 'siege' | 'salvo';
+export type Arms = 'roof' | 'rack' | 'auto' | 'cannon' | 'launcher' | MastiffArms;
+export const isMastiffArm = (arms: Arms): arms is MastiffArms =>
+  arms === 'machine' || arms === 'repeater' || arms === 'siege' || arms === 'salvo';
 /** The supplies on a rack, and how many it came with. */
 export type Supplies = readonly [left: number, all: number];
 /** A seat of one. In a Meerkat or Mastiff the driver has the gun too. */
@@ -161,8 +170,8 @@ export interface RaiderState {
 
 /** What whoever mans a turret sees by (`vehicle/turret.rs`). */
 export interface SightsState {
-  /** The boom the camera hangs on: its length, how far beside and over the hull it starts, how far under the look it
-   *  runs, and how far down it looks to keep the hull in the picture as it climbs over it. */
+  /** [0, 0, eye height above hull origin, 0] for a field optic. The chase and older rooms send the boom
+   *  length, lateral offset, height, angle below the look and optional downward angle. */
   readonly boom: readonly [arm: number, side: number, high: number, tip: number, down?: number];
   /** How far down and up the gun looks. */
   readonly tilt: readonly [down: number, up: number];
@@ -173,6 +182,8 @@ export interface SightsState {
   readonly marked: number | null;
   /** The rounds its gun has left, of how many it came with. The chase's own never runs out. */
   readonly rounds?: readonly [left: number, all: number];
+  /** Called gun prediction or the crewed gun's first obstruction. */
+  readonly falls?: Place;
 }
 
 /** The player's seat in a vehicle that was called down. */
@@ -182,7 +193,7 @@ interface SeatState {
   readonly stuck: number;
 }
 /** The seat of whoever has its gun, and where a round fired now would come down. */
-export type GunSeatState = SeatState & SightsState & { readonly falls?: Place };
+export type GunSeatState = SeatState & SightsState;
 /** The seat of whoever only drives or rides, and how far round the vehicle their view is turned. */
 export type RideSeatState = SeatState & Pick<SightsState, 'tilt'> & { readonly orbit: number };
 
@@ -255,7 +266,7 @@ export interface ArmourState {
   /** The post whose holder has Panthers sent down, and the seconds until the next. */
   readonly pool: { readonly post: number; readonly wait: number } | null;
   readonly crews: readonly CrewState[];
-  readonly falls: readonly (Pick<VehicleState, 'frame' | 'x' | 'z' | 'yaw'> & {
+  readonly falls: readonly (Pick<VehicleState, 'frame' | 'x' | 'z' | 'yaw' | 'arms' | 'supplies'> & {
     readonly side: Side;
     readonly at: number;
   })[];

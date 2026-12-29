@@ -227,7 +227,7 @@ impl Conquest {
         let assault = self.theater.enabled && self.theater.event == 4 && crew.side == Side::Theirs;
         let delivery = self.delivery_to(car.id).or_else(|| assault.then_some(self.theater.target));
         if duels && delivery.is_none()
-            || (tank && matches!(crew.duty, Duty::Warn | Duty::Open))
+            || (tank && matches!(crew.duty, Duty::Warn | Duty::Fire | Duty::Open))
             || (walker && matches!(crew.duty, Duty::Warn | Duty::Fire))
         {
             crew.driver.check = 0.;

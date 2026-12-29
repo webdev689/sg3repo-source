@@ -7,8 +7,8 @@ import { ordnanceArt } from './ordnanceArt.ts';
 import { loadBlade } from './blade.ts';
 import { loadFirearms } from './firearmAtlas.ts';
 import { guns, type Clip } from './guns.ts';
-import { handSheet, handsOf, type Hands, type HandTable } from './hands.ts';
-import { clamp, type Signal } from './painter.ts';
+import { getTone, handSheet, handsOf, type Hands, type HandTable } from './hands.ts';
+import type { Signal } from './painter.ts';
 
 /** The tables of `arms.js`'s ARMORY the drawing reads (`tools/stargrim/derive_arms.py`). */
 export interface Armory extends Signal {
@@ -56,8 +56,7 @@ function armory(): Promise<Armory> {
   return table;
 }
 
-/** The tone `n` names: 'Bionic' steel, a skin tone 0 to 6, else 2. */
-export const getTone = (n: unknown) => (n === 'Bionic' ? 6 : Number.isInteger(n) ? clamp(n as number, 0, 6) : 2);
+export { getTone };
 
 /** Loads tone `n`'s pictures, which replace the live tone's once all are ready, unless another is asked for first.
  *  A draw asks each frame, so pictures on their way are waited for, and ones that failed are left for `retryMs`. */

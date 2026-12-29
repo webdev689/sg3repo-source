@@ -87,6 +87,7 @@ export function park(hangar: number, rigs = motors): Parts {
       const frame = falling({ frame: 'mastiff', side: null }, base, rest.yaw, 0);
       const car = { ...frame, turret: { ...frame.turret, pitch: -0.33 } };
       mountMastiff(pen, car, () => LIFT.y, {
+        arms: mastiff,
         age: -1,
         kick: 0,
         tint: [1, 1, 1],

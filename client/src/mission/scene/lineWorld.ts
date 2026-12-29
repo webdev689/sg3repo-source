@@ -1,3 +1,4 @@
+import { aboveHull } from '../../rules/vehicles.ts';
 // What a garrison shares with the conquest painter. Marks are sprites tested against scene depth, so a wall
 // obscures a casualty as it does the soldier. Only the radio and the wrist know about distant sections.
 import { sideInk } from '../../platform/postMark.ts';
@@ -74,8 +75,7 @@ export function drawLine(front: FieldFront) {
   for (const car of run.vehicles ?? []) {
     if (car.side !== front.ours || car.wrecked !== null || run.ride?.id === car.id || !see([car.x, car.y, car.z], 7))
       continue;
-    const high = car.frame === 'mastiff' ? 5.8 : car.frame === 'meerkat' ? 5.2 : 3.4;
-    marked(car.x, car.y + high, car.z, 1.6);
+    marked(car.x, aboveHull(car), car.z, 1.6);
   }
   if (front.phase === 'evac') return;
   for (const site of sites) {

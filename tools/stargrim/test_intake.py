@@ -122,6 +122,26 @@ class IntakeTests(unittest.TestCase):
         self.assertTrue(url.endswith("/ordnance/" + name))
         self.assertRegex(url, r"^https://raw\.githubusercontent\.com/webdev689/sg3repo-source/[a-f0-9]{40}/")
 
+    def test_the_three_mastiff_previews_share_an_independent_verified_volume(self):
+        packs = intake.read_rows("packs.tsv", "key")
+        pack = packs["mastiff-film"]
+        self.assertNotEqual(pack["volume"], packs["ordnance-film"]["volume"])
+        volume = intake.read_rows("delivery.tsv", "volume")[pack["volume"]]
+        for field in ("file", "bytes", "sha256"):
+            self.assertEqual(pack[field], volume[field])
+        names = ["mastiffAuto.webm", "mastiffCannon.webm", "mastiffLauncher.webm"]
+        self.assertIn(pack["entry"], names)
+        data = archive(*[(name, name.encode()) for name in names])
+        item = dict(pack, **record(pack["file"], data))
+        self.request.side_effect = [io.BytesIO(data)]
+        for fetch in (True, False):
+            paths = intake.locate(self.cache, self.scratch, {"mastiff-film": item}, {pack["volume"]: item}, fetch)
+            self.assertEqual(paths["mastiff-film"].read_bytes(), data)
+        self.request.assert_called_once()
+        url = self.request.call_args.args[0]
+        self.assertTrue(url.endswith("/ordnance/" + pack["file"]))
+        self.assertRegex(url, r"^https://raw\.githubusercontent\.com/webdev689/sg3repo-source/[a-f0-9]{40}/")
+
     def test_weapon_audio_stages_from_a_pinned_volume_and_reuses_the_cache(self):
         key = "weapon-audio-r1"
         pack = intake.read_rows("packs.tsv", "key")[key]

@@ -46,7 +46,7 @@ fn a_crew_with_no_rounds_left_gets_out_and_its_vehicle_is_destroyed() {
 fn every_round_a_crew_fires_comes_out_of_the_vehicles_own() {
     for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
         let (mut run, id) = range(frame, false);
-        let foe = Fall { frame: Frame::Panther, side: Side::Theirs, spot: [140., 160.], yaw: 0., at: run.t };
+        let foe = Fall { arms: Frame::Panther.standard(), side: Side::Theirs, spot: [140., 160.], yaw: 0., at: run.t };
         change(&mut run, |fight, _| fight.armour.falls.push(foe));
         quiet(&mut run, LANDS + LEAVES + 0.1, Held::default());
         let foe = run.vehicles.last().expect("a target").id;
