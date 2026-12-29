@@ -2,11 +2,11 @@
 //! The same stage supplies the goal weights, the clock and the instructions sent to every seat.
 use super::{BEACHHEAD_DEADLINE, Conquest, Side, Theater, Writer};
 
-const A: u32 = 1;
-const B: u32 = 2;
-const C: u32 = 4;
-const D: u32 = 8;
-const E: u32 = 16;
+const POST_A: u32 = 1;
+const POST_B: u32 = 2;
+const POST_C: u32 = 4;
+const POST_D: u32 = 8;
+const POST_E: u32 = 16;
 
 #[derive(Clone, Copy)]
 struct Stage {
@@ -34,13 +34,13 @@ impl Theater {
     fn stage(&self) -> Option<Stage> {
         let (required, rally, duration) = match (self.variant, self.counter) {
             (1, false) => (1 << self.sector, 1 << self.sector, 8.),
-            (1, true) => (C | D, C | D, 20.),
-            (2, false) => (B | D, B | D, 10.),
-            (2, true) => (D | E, E, 20.),
-            (3, false) => (B | C | D, B | C | D, 12.),
-            (3, true) => (C | D | E, D | E, 20.),
-            (4, false) => (A | B | C, C, 15.),
-            (4, true) => (A | B | C | D, B | D, 20.),
+            (1, true) => (POST_C | POST_D, POST_C | POST_D, 20.),
+            (2, false) => (POST_B | POST_D, POST_B | POST_D, 10.),
+            (2, true) => (POST_D | POST_E, POST_E, 20.),
+            (3, false) => (POST_B | POST_C | POST_D, POST_B | POST_C | POST_D, 12.),
+            (3, true) => (POST_C | POST_D | POST_E, POST_D | POST_E, 20.),
+            (4, false) => (POST_A | POST_B | POST_C, POST_C, 15.),
+            (4, true) => (POST_A | POST_B | POST_C | POST_D, POST_B | POST_D, 20.),
             _ => return None,
         };
         Some(Stage { required, rally, duration })
