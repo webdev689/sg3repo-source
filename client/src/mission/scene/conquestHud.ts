@@ -221,7 +221,7 @@ function situation({ label, tone, hold, sweep, progress }: Line) {
 // as the room if a wipe and a sweep happen on the same tick.
 function victory(fight: InFight['conquest']) {
   if (fight.armies[1].strength <= 0) return ['ENEMY DEPLETED', 'Enemy reserves exhausted'] as const;
-  if (fight.armies[0].sweep >= 1) return ['ALL POSTS HELD', 'All posts secured'] as const;
+  if (fight.armies[0].sweep >= 1) return ['POSTS HELD', 'All posts secured'] as const;
   const battle = fight.theater && battles[fight.theater.variant];
   return battle
     ? (['ORDER COMPLETE', battle.name + ' complete'] as const)
