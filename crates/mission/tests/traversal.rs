@@ -710,3 +710,21 @@ fn a_wall_cannot_bank_a_run_for_takeoff_or_stop_a_parallel_jump() {
     assert_eq!(along.run.player.vx, 0.);
     assert!(-along.run.player.vz > 4.);
 }
+
+#[test]
+fn a_stationary_jump_keeps_the_normal_decay_of_tiny_residual_velocity() {
+    // In the campaign the pilot pauses before jumping over the low wave. Residual
+    // velocity can outlast the last representable change in position on an open deck.
+    let mut rig = yard(32., -95., 0.);
+    rig.run.player.vx = 1e-21;
+    rig.run.player.vz = -1e-22;
+    rig.tick(IDLE);
+    let before = rig.run.player;
+    rig.command(Command::Jump);
+    rig.tick(IDLE);
+    let me = rig.run.player;
+    assert_eq!(me.motion.kind, Travel::Jump);
+    assert_eq!((me.x, me.z), (before.x, before.z));
+    assert!(me.vx > 0. && me.vx < before.vx);
+    assert!(me.vz < 0. && me.vz > before.vz);
+}

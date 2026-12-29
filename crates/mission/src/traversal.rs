@@ -497,6 +497,7 @@ impl Run {
         };
         // Resolve axes independently so glancing contact slides along the wall.
         // The mission step budget also covers the edge of a landing as the stance first touches it.
+        let requested = [x, z];
         let walking = matches!(movement.kind, Travel::Ground | Travel::Slide);
         let step = if self.land.is_some() && walking { STEP } else { 0.08 };
         let x = if self.support(x, pilot.z) <= movement.height + step
@@ -515,15 +516,14 @@ impl Run {
         };
         self.bound(x, z);
         let (x, z) = (self.player.x, self.player.z);
-        // Remember contact for the next takeoff. In flight, cancel a blocked component immediately.
-        let grounded = movement.kind == Travel::Ground;
-        self.player.motion.blocked =
-            [grounded && x == pilot.x && pilot.vx != 0., grounded && z == pilot.z && pilot.vz != 0.];
+        // A step too small to change a coordinate is not a collision. Only reject an attempted move.
+        let blocked = [x == pilot.x && requested[0] != x, z == pilot.z && requested[1] != z];
+        self.player.motion.blocked = if movement.kind == Travel::Ground { blocked } else { [false; 2] };
         if movement.kind == Travel::Jump {
-            if x == pilot.x {
+            if blocked[0] {
                 self.player.vx = 0.;
             }
-            if z == pilot.z {
+            if blocked[1] {
                 self.player.vz = 0.;
             }
         }
