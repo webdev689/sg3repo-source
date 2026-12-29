@@ -67,9 +67,11 @@ test('the pad: its sticks and triggers held, each button pressed once, and its k
   controls(shell, padOf([9]));
   assert.equal(shell.route, 'paused', 'Start pauses');
   const title = shellAt('title');
+  controls(title.shell, padOf([2]));
   controls(title.shell, padOf([3]));
-  assert.deepEqual(title.shell.take(), { acts: ['practiceVault'] });
-  assert.deepEqual(title.said.at(-1), { kind: 'practice', shown: true, pad: true }, 'its keys are named for the pad');
+  assert.deepEqual([title.shell.take(), title.shell.route], [{}, ''], 'X and Y do nothing there');
+  controls(title.shell, padOf([0]));
+  assert.equal(title.shell.route, 'commanders');
 });
 
 test('the movement stick preserves diagonal run speed and small heading corrections on foot', () => {

@@ -454,9 +454,7 @@ export type Choice =
   /** The end's Back to title. */
   | { readonly kind: 'finish' }
   | { readonly kind: 'skip' }
-  /** A practice from the title: the throw drill, or the vault encounter. */
-  | { readonly kind: 'practice'; readonly drill: boolean }
-  /** A pointer went down on a practice button: a finger, or not. */
+  /** A pointer went down on a menu or the skip button: a finger, or not. */
   | { readonly kind: 'pointer'; readonly touch: boolean };
 
 /** The title film as the page plays it (The Hollow Orbit's `video#film`): how far it has loaded (the media element's
@@ -529,8 +527,6 @@ export type MenuSaid =
   | { readonly kind: 'announce'; readonly text: string }
   /** The skip button, or null where none is shown. */
   | { readonly kind: 'skip'; readonly label: SkipLabel | null }
-  /** The title's practice buttons, shown or not, their keys a pad's where the player last played by pad. */
-  | { readonly kind: 'practice'; readonly shown: boolean; readonly pad: boolean }
   /** What covers the stage, or null once the game is played. */
   | { readonly kind: 'loading'; readonly loading: Loading | null }
   /** The title, or the player takes the controls, in the throw drill, aboard the vessel or on Raum: the canvas is

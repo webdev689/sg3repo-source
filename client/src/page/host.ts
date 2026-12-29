@@ -184,7 +184,6 @@ export class PageHost {
       case 'accountRefused':
       case 'announce':
       case 'skip':
-      case 'practice':
       case 'loading':
       case 'playing':
       case 'cursor':

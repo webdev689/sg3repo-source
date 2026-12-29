@@ -84,8 +84,6 @@ export function shellAction(shell: Shell, out: ShellOut, dialogue: OrbitDialogue
     if ((key === 'escape' || key === 'p' || key === 'i') && shell.route === 'paused') shell.togglePause();
     return;
   }
-  if (stage.screen === 'title' && key === 'v') return shell.practice(false);
-  if (stage.screen === 'title' && key === 'b') return shell.practice(true);
   if (stage.screen === 'title' && (key === 'enter' || key === ' ' || key === 'start')) return shell.begin();
   if (key === 'escape' || key === 'p') return shell.togglePause();
   if (stage.film && ['enter', ' ', 'start'].includes(key)) {
