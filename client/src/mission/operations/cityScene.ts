@@ -88,7 +88,8 @@ export function cityScene(place: CityPlace, terrain: Terrain, { hp, stage, down 
       top: Math.max(30, ...b.buildings.map((h) => h.floors * storey + 40)),
       marks: () => stages(b),
       paint: (kit, level) => {
-        pavement(colony(insetKit(kit, 0, 0, 0, seed + b.id * 31), terrain, cleared), plan, b, level);
+        // The painter's flags are 16 cm up. The rules have no kerb, so they lie as low as the street does.
+        pavement(colony(insetKit(kit, 0, 0, 0, seed + b.id * 31, -0.132), terrain, cleared), plan, b, level);
         for (const h of b.buildings) drawLot(lot(kit, h), h, level, stage('lot-' + h.id), level ? 'outlines' : 'none');
       },
       block: b,

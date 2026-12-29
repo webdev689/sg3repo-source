@@ -74,7 +74,7 @@ export function back(c: Colony, b: Building, f: Walls, look: Look): void {
         f.slab(s, u + 0.44, 1.12, 0.24, 0.08, 0.3, 0.08, trim);
         f.slab(s, u, 2.66, 0.42, 1.9, 0.1, 0.86, look.metal);
         f.slab(s, u, 2.88, 0.2, 0.5, 0.2, 0.24, look.damage || roll(k, 1) < 0.3 ? rust : lamp);
-        f.slab(s, u, 0.24, 0.5, 1.7, 0.16, 0.9, steel);
+        f.slab(s, u, 0.16, 0.5, 1.7, 0.32, 0.9, steel);
       } else if (kind === 1) {
         for (let i = 0; i < 4; i++) {
           f.slab(s, u - 1.05 + i * 0.7, 1.66, 0.16, 0.5, 0.74, 0.24, i === 2 ? look.accent : steel);

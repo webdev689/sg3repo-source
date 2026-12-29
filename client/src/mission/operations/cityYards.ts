@@ -61,21 +61,21 @@ export function yard(c: Colony, b: Building, level: Level) {
   const { box, bar, stripe, light } = c;
   const hw = b.w / 2,
     hd = b.d / 2;
-  box(0, 0.1, 0, b.w, 0.22, b.d, 0x4c4d4b);
+  box(0, -0.074, 0, b.w, 0.22, b.d, 0x4c4d4b);
   for (const s of stacks(b))
     for (let k = 0; k < s.n; k++)
-      container(c, s.x, 0.2 + k * 2.6, s.z + (hash(s.seed, 9, k) - 0.5) * 0.3, true, s.seed + k, level);
+      container(c, s.x, 0.02 + k * 2.6, s.z + (hash(s.seed, 9, k) - 0.5) * 0.3, true, s.seed + k, level);
   const crane = gantry(b);
   if (crane) {
     // A travelling gantry straddles the stacks.
     const { x, rails, feet } = crane,
       [z0, z1] = rails,
       h = 17;
-    for (const s of [-1, 1]) for (const z of rails) bar([x + s * 4.4, 0.2, z], [x + s * 1.7, h, z], 0.42, 0xb98634, 4);
+    for (const s of [-1, 1]) for (const z of rails) bar([x + s * 4.4, 0, z], [x + s * 1.7, h, z], 0.42, 0xb98634, 4);
     for (const [u, z, w, d, , top] of feet) box(u, top / 2, z, w, top, d, frame);
     for (const z of rails) {
       box(x, h * 0.45, z, 6.2, 0.6, 0.6, 0xb98634);
-      box(0, 0.24, z, b.w - 3, 0.16, 0.24, steel);
+      box(0, 0.066, z, b.w - 3, 0.16, 0.24, steel);
     }
     for (const s of [-1, 1]) box(x + s * 1.7, h + 0.7, (z0 + z1) / 2, 0.9, 1.7, z1 - z0 + 9, 0xb98634);
     const t = (hash(b.seed, 11) - 0.3) * (z1 - z0) * 0.7;
@@ -94,7 +94,7 @@ export function yard(c: Colony, b: Building, level: Level) {
     box(at, 4.22, room.z, 9.6, 0.4, 6, frame);
   }
   if (level < 2) for (const s of [-1, 1]) light(s * (hw - 1.2), hd - 1.4, 11, s < 0);
-  if (level === 0) for (let i = 0; i < 6; i++) box(-hw + 2 + (i * (b.w - 4)) / 6, 0.225, hd - 5, 0.18, 0.02, 7, yellow);
+  if (level === 0) for (let i = 0; i < 6; i++) box(-hw + 2 + (i * (b.w - 4)) / 6, 0.036, hd - 5, 0.18, 0.02, 7, yellow);
 }
 
 export function works(c: Colony, b: Building, level: Level) {
@@ -104,7 +104,7 @@ export function works(c: Colony, b: Building, level: Level) {
   const { r, d, z, towers, flues, tank, rack } = plant(b);
   if (level < 2)
     for (let i = 0; i < 4; i++)
-      stain((hash(b.seed, 1, i) - 0.5) * b.w * 0.7, (hash(b.seed, 2, i) - 0.5) * b.d * 0.7, 7, 5, 0x3a3a38, 0.17);
+      stain((hash(b.seed, 1, i) - 0.5) * b.w * 0.7, (hash(b.seed, 2, i) - 0.5) * b.d * 0.7, 7, 5, 0x3a3a38, 0.038);
   // Two cooling towers. Their waisted shells stand on legs over a basin.
   for (const { x, z, tall } of towers) {
     drum(x, z, 0.1, 0.9, basinRim(r), concrete, n);
@@ -267,7 +267,7 @@ export function site(c: Colony, b: Building, level: Level, look: Look) {
   if (level === 2) return;
   for (const at of hoarding(b)) {
     const i = Math.round((at + b.w / 2 - 1.5) / 3);
-    box(at, 1.2, b.d / 2 - 0.2, 2.9, 2.2, 0.12, i % 4 === 1 ? c.accent : 0x7e837a);
+    box(at, 1.15, b.d / 2 - 0.2, 2.9, 2.3, 0.12, i % 4 === 1 ? c.accent : 0x7e837a);
   }
   left(c, b, level);
 }
@@ -290,7 +290,7 @@ export function deck(c: Colony, b: Building, level: Level) {
   box(hw - 2.7, n * h + 0.3, hd - 0.05, 1, 0.9, 0.12, bone);
   for (const { x, z } of deckColumns(b)) box(x, (n * h - 0.1) / 2, z, 0.55, n * h - 0.1, 0.55, concrete);
   for (const { x, z, floor, col } of parked(b)) {
-    const y = floor ? floor * h : 0.16;
+    const y = floor ? floor * h : 0.12;
     // From afar its body hides its wheels.
     const foot = level ? 0 : 0.26;
     box(x, y + (foot + 0.98) / 2, z, 1.8, 0.98 - foot, 4.3, col);

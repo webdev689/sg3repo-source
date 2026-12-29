@@ -46,7 +46,7 @@ export function border(c: Colony, x: number, y: number, z: number, w: number, d:
 }
 /** A tree in a square of earth, or a low bed where nothing tall would live. */
 export function planter(c: Colony, x: number, z: number, w: number, d: number, seed: number, level: Level): void {
-  c.box(x, 0.42, z, w, 0.62, d, concrete);
+  c.box(x, 0.365, z, w, 0.73, d, concrete);
   c.box(x, 0.7, z, w - 0.36, 0.12, d - 0.36, 0x3d3329);
   if (level === 2) return;
   if (Math.min(w, d) < 1.5) {
@@ -76,10 +76,10 @@ function spire(c: Colony, b: Building, level: Level, look: Look) {
       const u = cos(a),
         v = sin(a);
       quad(
-        [0, 0.17, 0],
-        [u * 9 - v * 3, 0.17, v * 9 + u * 3],
-        [u * r, 0.17, v * r],
-        [u * 9 + v * 3, 0.17, v * 9 - u * 3],
+        [0, 0.036, 0],
+        [u * 9 - v * 3, 0.036, v * 9 + u * 3],
+        [u * r, 0.036, v * r],
+        [u * 9 + v * 3, 0.036, v * 9 - u * 3],
         i % 2 ? 0x55605e : tone(accent, 0x55524c, 0.42),
       );
     }
@@ -99,12 +99,12 @@ function spire(c: Colony, b: Building, level: Level, look: Look) {
       for (let i = 0; i < 6; i++)
         for (const s of [-1, 1]) {
           const x = -10 + i * 4;
-          box(x, 0.62, s * 26.4, 2.6, 0.12, 0.62, 0x7c5b3d);
-          for (const e of [-1, 1]) box(x + e, 0.36, s * 26.4, 0.14, 0.5, 0.5, frame);
+          box(x, 0.5, s * 26.4, 2.6, 0.12, 0.62, 0x7c5b3d);
+          for (const e of [-1, 1]) box(x + e, 0.24, s * 26.4, 0.14, 0.5, 0.5, frame);
         }
   }
-  box(0, 0.1, 0, b.w + 11, 0.18, b.d + 11, concrete);
-  box(0, 0.12, 0, b.w + 8, 0.18, b.d + 8, trim);
+  box(0, -0.052, 0, b.w + 11, 0.18, b.d + 11, concrete);
+  box(0, -0.045, 0, b.w + 8, 0.18, b.d + 8, trim);
   // The hall at the foot stands open on tall piers.
   box(0, 5, 0, b.w - 7, 9.6, b.d - 7, 0x2f4f55);
   for (const { x, z } of piers(b)) box(x, 5, z, 1.3, 10, 1.3, look.wall);
@@ -151,8 +151,8 @@ function hall(c: Colony, b: Building, level: Level) {
     rise = Math.min(13, hd * 0.62);
   const ribs = level === 2 ? 4 : all,
     arc = level === 2 ? 6 : 10;
-  box(0, 0.045, 0, b.w, 0.09, b.d, paving);
-  box(0, 0.06, 0, 2 * hw + 2.4, 0.1, 2 * hd + 2.4, concrete);
+  box(0, -0.009, 0, b.w, 0.09, b.d, paving);
+  box(0, -0.007, 0, 2 * hw + 2.4, 0.1, 2 * hd + 2.4, concrete);
   const at = (i: number): [number, number] => {
     const a = (i * Math.PI) / arc;
     return [spring + rise * sin(a), hd * cos(a)];
@@ -217,7 +217,7 @@ function hall(c: Colony, b: Building, level: Level) {
   for (const { x, z, k, roll } of stalls(b)) {
     box(x, 0.8, z, 4.4, 1.3, 2, roll < 0.5 ? frame : 0x6b4b34);
     if (level) continue;
-    for (const q of [-1, 1]) box(x + q * 2.1, 1.35, z, 0.12, 2.5, 0.12, frame);
+    for (const q of [-1, 1]) box(x + q * 2.1, 1.3, z, 0.12, 2.6, 0.12, frame);
     const cloth = [accent, paint, bone, 0x9c4a38][Math.floor(roll * 40) % 4]!;
     if (roll < 0.7) box(x, 2.66, z, 4.7, 0.12, 3, cloth, 0, (roll - 0.35) * 0.4);
     for (let i = 0; i < 4; i++)
@@ -246,21 +246,21 @@ function park(c: Colony, b: Building, level: Level) {
             : c.terrain === 'storm'
               ? 0x474d58
               : 0x566339;
-  box(0, 0.12, 0, b.w, 0.26, b.d, lawn);
+  box(0, -0.096, 0, b.w, 0.26, b.d, lawn);
   // Two paths cross at a round pool. The shorter way over is always the diagonal.
   const px = 2.1,
     pz = (px * hw) / hd;
   for (const s of [-1, 1]) {
     quad(
-      [-hw, 0.27, s * hd - s * px],
-      [-hw + pz, 0.27, s * hd],
-      [hw, 0.27, -s * hd + s * px],
-      [hw - pz, 0.27, -s * hd],
+      [-hw, 0.039, s * hd - s * px],
+      [-hw + pz, 0.039, s * hd],
+      [hw, 0.039, -s * hd + s * px],
+      [hw - pz, 0.039, -s * hd],
       0x837a68,
     );
   }
-  drum(0, 0, 0.1, 0.36, 8.6, 0x837a68, 20);
-  drum(0, 0, 0.2, pool.top, pool.r, concrete, 20);
+  drum(0, 0, -0.1, 0.044, 8.6, 0x837a68, 20);
+  drum(0, 0, 0, pool.top, pool.r, concrete, 20);
   drum(0, 0, 0.3, 0.86, 4.9, dry ? 0x3f3a35 : 0x2b5a5d, 20);
   for (const { x, high, lean } of stones) box(x, high / 2, 0, 1.1, high, 1.7, lean ? concrete : accent, 0, 0, lean);
   for (let i = 0; i < Math.round((b.w * b.d) / 95); i++) {
@@ -270,25 +270,25 @@ function park(c: Colony, b: Building, level: Level) {
     const diagonal = Math.abs(Math.abs(x) * hd - Math.abs(z) * hw);
     if (Math.hypot(x, z) < 10.5 || diagonal < px * hw + 1.65 * Math.hypot(hw, hd)) continue;
     if ((Math.abs(x + hw * 0.62) < 7.2 && Math.abs(z) < 10.9) || Math.hypot(x - hw * 0.62, z) < 6.2) continue;
-    plant(c, x, 0.25, z, i % 5 < 3 ? 0 : 1 + (i % 3), 0.85 + 0.6 * hash(b.seed, 14, i));
-    if (!level) border(c, x, 0.25, z, 2.6, 2.5, b.seed + i);
+    plant(c, x, 0.034, z, i % 5 < 3 ? 0 : 1 + (i % 3), 0.85 + 0.6 * hash(b.seed, 14, i));
+    if (!level) border(c, x, 0.034, z, 2.6, 2.5, b.seed + i);
   }
   if (level === 2) return;
   for (const s of [-1, 1]) {
     // A ball court on one side, a bandstand on the other.
     if (s < 0) {
       const x = -hw * 0.62;
-      box(x, 0.27, 0, 11, 0.06, 18, tone(paint, 0x3b3c3c, 0.5));
+      box(x, 0.01, 0, 11, 0.06, 18, tone(paint, 0x3b3c3c, 0.5));
       for (const e of [-1, 1]) {
-        box(x, 0.31, e * 8.6, 10.4, 0.02, 0.14, bone);
-        box(x + e * 5.2, 0.31, 0, 0.14, 0.02, 17.2, bone);
-        bar([x, 0.3, e * 9.2], [x, 3.7, e * 8.4], 0.12, frame, 4);
+        box(x, 0.036, e * 8.6, 10.4, 0.02, 0.14, bone);
+        box(x + e * 5.2, 0.036, 0, 0.14, 0.02, 17.2, bone);
+        bar([x, 0, e * 9.2], [x, 3.7, e * 8.4], 0.12, frame, 4);
         box(x, 3.6, e * 8.2, 1.8, 1.1, 0.1, bone);
       }
-      box(x, 0.31, 0, 10.4, 0.02, 0.14, bone);
+      box(x, 0.036, 0, 10.4, 0.02, 0.14, bone);
     } else {
       const { x, r, top } = bandstand(b);
-      drum(x, 0, 0.2, top, r, concrete, 8);
+      drum(x, 0, 0, top, r, concrete, 8);
       for (let i = 0; i < 8; i++)
         bar(
           [x + 3.9 * sin((i * tau) / 8), 0.8, 3.9 * cos((i * tau) / 8)],
@@ -300,15 +300,16 @@ function park(c: Colony, b: Building, level: Level) {
       c.skin(x, 0, 4.4, 6.3, 4.9, 0.3, accent, bone, 8);
     }
   }
-  for (const { x0, x1, z } of railings(b)) for (let x = x0 + 1.95; x < x1; x += 4) box(x, 0.7, z, 3.9, 0.9, 0.2, frame);
+  for (const { x0, x1, z } of railings(b))
+    for (let x = x0 + 1.95; x < x1; x += 4) box(x, 0.59, z, 3.9, 1.12, 0.2, frame);
   if (level) return;
   for (let i = 0; i < 10; i++) {
     const a = ((i + 0.5) * tau) / 10,
       x = 7.4 * cos(a),
       z = 7.4 * sin(a);
     if (i % 2) {
-      box(x, 0.66, z, 2, 0.12, 0.6, 0x7c5b3d, a + Math.PI / 2);
-      box(x, 0.42, z, 1.5, 0.4, 0.12, frame, a + Math.PI / 2);
+      box(x, 0.46, z, 2, 0.12, 0.6, 0x7c5b3d, a + Math.PI / 2);
+      box(x, 0.22, z, 1.5, 0.4, 0.12, frame, a + Math.PI / 2);
     } else c.light(x, z, 4.4, hash(b.seed, 15, i) < 0.4);
   }
 }
@@ -317,9 +318,9 @@ function park(c: Colony, b: Building, level: Level) {
 function scar(c: Colony, b: Building, level: Level) {
   const { box, breach, rubble, stain, bar } = c;
   const r = Math.min(b.w, b.d) / 2;
-  box(0, 0.05, 0, b.w, 0.12, b.d, 0x3f3b3b);
-  stain(0, 0, r * 0.98, r * 0.98, 0x2c1a20, 0.13);
-  stain(0, 0, r * 0.62, r * 0.62, 0x4b1b27, 0.15);
+  box(0, -0.026, 0, b.w, 0.12, b.d, 0x3f3b3b);
+  stain(0, 0, r * 0.98, r * 0.98, 0x2c1a20, 0.039);
+  stain(0, 0, r * 0.62, r * 0.62, 0x4b1b27, 0.044);
   breach(0, 0, 52, level === 2 ? 9 : 26);
   breach(-r * 0.36, r * 0.24, 30, level === 2 ? 6 : 15);
   breach(r * 0.42, -r * 0.3, 24, level === 2 ? 5 : 13);

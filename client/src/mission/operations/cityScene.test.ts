@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { G } from '../render/g.ts';
 import { FLOATS } from '../render/geometry.ts';
+import { solids } from './breakable.ts';
 import { cityScene, levelFor } from './cityScene.ts';
+import { sight } from './drawnForTests.ts';
 import { provinces } from './provinces.ts';
 import { generateRegion } from './regions.ts';
 import { capture } from './meshForTests.ts';
@@ -24,6 +26,41 @@ function look(draw: ReturnType<typeof cityScene>, x: number, z: number, count = 
   draw(g, { x: ex, y: place.y + height, z: ez, yaw: 0, pitch: 0 }, 'r', () => 'both');
   return { levels, triangles };
 }
+
+test('a block is drawn underfoot where the rules stand a soldier: at the street, or on the floor of a room', () => {
+  const seen = new Set<string>();
+  for (const block of place.plan.blocks) {
+    const lots = block.buildings.filter(({ form }) => !seen.has(form));
+    if (!lots.length) continue;
+    let mesh: number[] = [];
+    const [ex, , ez] = place.p(lots[0]!.x, 0, lots[0]!.z);
+    const g = {
+      cache: (key: string, paint: () => void) => {
+        if (key === 'ops-city-block' + block.id) mesh = capture((pen) => (Object.assign(g, pen), paint()));
+      },
+    } as unknown as G;
+    cityScene(place, 'storm')(g, { x: ex, y: place.y + 3, z: ez, yaw: 0, pitch: 0 }, 'r', () => 'both');
+    for (const b of lots) {
+      seen.add(b.form);
+      const [c, s] = [Math.cos((b.spin * Math.PI) / 2), Math.sin((b.spin * Math.PI) / 2)],
+        over: number[] = [];
+      // A little past the lot too, over the pavement round it.
+      for (let i = 0; i < 81; i++) {
+        const [u, v] = [((i % 9) / 8 - 0.5) * (b.w + 5), (Math.floor(i / 9) / 8 - 0.5) * (b.d + 5)],
+          on = solids(b).filter(([x, z, w, d]) => Math.abs(u - x) < w / 2 + 0.2 && Math.abs(v - z) < d / 2 + 0.2);
+        if (on.some(({ 4: low, 5: high }) => low < 1.8 && high > 0.3)) continue;
+        const [x, , z] = place.p(b.x + u * c - v * s, 0, b.z + u * s + v * c),
+          floor = Math.max(0, ...on.map(({ 5: high }) => high).filter((high) => high < 0.3));
+        const drawn = 0.3 - sight(mesh, [x, place.y + 0.3, z], [x, place.y - 1, z]).far;
+        // The rooms are drawn apart from the block, which may only keep under their floors.
+        if (!floor || drawn > floor) over.push(drawn - floor);
+      }
+      const worst = over.sort((a, b) => Math.abs(a) - Math.abs(b))[Math.floor(over.length * 0.9)] ?? 0;
+      assert.ok(Math.abs(worst) < 0.05, `${b.form} ${b.id}: ${worst.toFixed(3)} m`);
+    }
+  }
+  assert.ok(seen.size > 9, [...seen].join());
+});
 
 test('detail falls with distance and does not flicker on the line between two levels', () => {
   assert.deepEqual(
