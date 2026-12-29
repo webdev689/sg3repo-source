@@ -24,6 +24,9 @@ status: in force
 
 Each is the owner's to change.
 
+The owner's later build in ChatGPT gives the first level its own pieces too, and the bridge sensor banks and a command
+gallery in place of the dish and the flag deck ([[The Vessel's Stations]]).
+
 | Call | Why |
 | --- | --- |
 | Only the drawing changes. Where enemies come up, when, and what stops a round are as they were | [[How the World Is Drawn]]: a change in drawing detail cannot change the rules of play. |

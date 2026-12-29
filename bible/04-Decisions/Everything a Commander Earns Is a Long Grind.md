@@ -53,7 +53,8 @@ Nobody there gives the hours the whole ship takes. At half an hour a mission, 96
 ## Claude's calls
 
 The owner may change any of them. Hours are counted at four missions an hour, as a mission here is 10 to 15 minutes long
-and Helldivers 2's is longer. So each is matched by hours, not by missions.
+and Helldivers 2's is longer. So each is matched by hours, not by missions. The vessel costs less since: its levels 20,
+60 and 150 Alloy and a piece 10 to 30, as [[The Economy]] counts it, some 58 hours on Grim for all of it.
 
 | Call | Wins on Normal | Wins on Grim | Why |
 | --- | --- | --- | --- |

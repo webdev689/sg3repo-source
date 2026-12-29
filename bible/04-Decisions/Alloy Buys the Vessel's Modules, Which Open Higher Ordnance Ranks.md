@@ -36,8 +36,8 @@ Asked how many upgrades each part of the ship has:
 
 ## Claude's calls
 
-The owner may change any of them. The prices have changed since: 60, 150 and 300 Alloy for the levels, 40 to unlock a
-piece and 30, 50 and 80 for its ranks ([[Everything a Commander Earns Is a Long Grind]]).
+The owner may change any of them. The prices have changed since: 20, 60 and 150 Alloy for the levels, 10 to 30 to
+unlock a piece and 30, 50 and 80 for its ranks ([[The Economy]], [[Ordnance]]).
 
 | Call | Why |
 |---|---|
