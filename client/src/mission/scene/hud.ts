@@ -208,7 +208,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
       road !== null
         ? 'PANTHERS / FLETCHER IN'
         : s === 'strafe'
-          ? 'FLETCHER / PASS ENDS IN'
+          ? 'FLETCHER / TIME LEFT'
           : 'WAVE 0' + run.wave + ' / FLETCHER IN';
     strip(label, seconds + ' S', progress, {
       ticks: s === 'siege' ? [10, 21].map((at) => fieldClock('siege', at).progress) : [],

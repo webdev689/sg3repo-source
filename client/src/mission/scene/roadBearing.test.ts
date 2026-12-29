@@ -266,7 +266,7 @@ test('one needle inside the wave rail, with no world projection, even facing awa
   run.step = 'strafe';
   run.age = 4.1;
   hud();
-  assert.ok(labels.includes('FLETCHER / PASS ENDS IN'));
+  assert.ok(labels.includes('FLETCHER / TIME LEFT'));
   assert.ok(labels.includes('2.2 S'));
   assert.ok(labels.includes('Hold until Fletcher clears the yard'));
   assert.equal(orders()[3], 'Pass ends in 2.2 s.');
