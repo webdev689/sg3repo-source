@@ -3,8 +3,8 @@
 import type { Board, Rgb } from './ordnanceArt.ts';
 import { MADE } from './ordnanceLight.ts';
 
-// Split the broad, previously almost white plate bands into a mid-value
-// enamel and a narrow cool reflection. Orange belongs to the fuel, rounds
+// Split broad plate bands into mid-value enamel and a narrow cool
+// reflection. Orange belongs to the fuel, rounds
 // and warning bars. The three largest surfaces stay cold even on the rim.
 const finishes: Readonly<Record<number, string>> = {
   [MADE.steel]:

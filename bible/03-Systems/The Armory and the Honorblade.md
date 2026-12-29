@@ -268,7 +268,7 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
 - The inventory, HUD and actor bank use the metal colours in the flattened profile to select the paint.
   A newly authored material outside those ramps needs its own entry in `weaponEnamel.ts`.
 - The deploy reads `Stargrim-Armory-v13-Handguns-R5.html` from the `sg3-handoff-1` release and assembles
-  `Stargrim-Coded-Guns-R8.zip` from the pinned parts on `assets/coded-guns-r8` ([[Checking the Stargrim Builds]]).
+  `Stargrim-Coded-Guns-R9.zip` from the pinned parts on `assets/coded-guns-r9` ([[Checking the Stargrim Builds]]).
 - The game's own code drew all twenty guns with each of their sights, ready, aimed, firing and at two moments of the
   reload, and moments of each blade move, throw and climb and of the wrist map's arm, on normal, wide and square screens
   and in steel. No one has said yet how any of it looks through a mission, on a phone or on a real graphics card.
