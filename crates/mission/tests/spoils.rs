@@ -284,6 +284,15 @@ fn whoever_has_an_enemy_near_as_the_last_of_them_goes_does_not_walk_away_from_it
 #[test]
 fn nobody_out_leaves_everyone_behind_and_the_last_to_fall_stood_alone() {
     let mut run = squad();
+    // Spend the revives first. A surviving squadmate can otherwise bring the first
+    // soldier back under fire, giving both a legitimate turn as the last one up.
+    let charges = |run: &Run| number(parse(&run.state_json()).expect("state").get("squad").expect("squad"), "charges");
+    for _ in 0..charges(&run) as usize {
+        fell(&mut run, 0);
+        play(&mut run, 8., [IDLE; 2]);
+        assert!(run.player.hp > 0.);
+    }
+    assert_eq!(charges(&run), 0.);
     put(&mut run, 0, [LANDING[0] - 60., LANDING[1]]);
     put(&mut run, 1, [LANDING[0] + 60., LANDING[1]]);
     for _ in 0..12 {
