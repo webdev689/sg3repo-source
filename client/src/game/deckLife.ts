@@ -31,7 +31,10 @@ const height = { bays: 32.5, bridge: 34, drives: 34 };
 function recruit(member: WatchMember) {
   const { seed, faction, call, id } = member;
   const look = fieldLook(seed, faction);
-  const person: Person = { id, name: call, outfit: look.outfit, lines: [], role: '', track: [] };
+  const person: Person & { seed: number } = {
+    ...{ id: 'watch/' + id, seed, name: call, outfit: look.outfit },
+    ...{ lines: [], role: '', track: [] },
+  };
   let card: ReturnType<typeof actorCard> | undefined;
   return {
     member,
@@ -49,7 +52,7 @@ function recruit(member: WatchMember) {
         key: station + sample,
         pose: () => consolePose(rig.bones.idle[frame]![facing]!, facing, sample / 10, height[station]),
       };
-      return { id: 'watch/' + id, x, z, ...card(look, facing, clip, frame, working) };
+      return { id: person.id, x, z, ...card(look, facing, clip, frame, working) };
     },
   };
 }

@@ -105,11 +105,11 @@ export function voiceSeed(person: Person) {
   return voices.get(person) ?? person.name;
 }
 
-/** A portable recruit can share a voice with their field record only when both owner and seed are present. */
+/** A recruit on watch keeps the voice of their field record. A portable one does only when both owner and seed are
+ *  present. */
 export function soldierVoice(person: Person) {
   if (
-    canAddress(person) &&
-    person.id.startsWith('squad/') &&
+    (person.id.startsWith('watch/') || (canAddress(person) && person.id.startsWith('squad/'))) &&
     'seed' in person &&
     typeof person.seed === 'number' &&
     Number.isSafeInteger(person.seed) &&

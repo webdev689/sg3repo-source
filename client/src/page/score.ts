@@ -1,7 +1,7 @@
 import { armoryEvent, ArmorySound } from './armorySound.ts';
 import type { FoundryReport } from './foundrySound.ts';
 // The mission and the game share the page's context, mixer, recordings and voice budget.
-import type { BlurbLine, MixLevels, ScoreCommand, ShotTime, Spot } from '../platform/messages.ts';
+import type { BlurbLine, MixLevels, Reflection, ScoreCommand, ShotTime, Spot } from '../platform/messages.ts';
 import type { FallSound, RescueSound } from '../platform/soundSaid.ts';
 import { SpeechFocus, EffectMixer, blend, release, fadeOut, wire } from './scoreMixer.ts';
 import { applyMix, fieldSound, shortly, type Buses, type EffectSample, type Loop } from './scoreMixer.ts';
@@ -10,7 +10,7 @@ import { playSurvey } from './surveySound.ts';
 import { AssaultSound } from './assaultSound.ts';
 import { DialogueEffects } from './dialogueEffects.ts';
 import { BlurbPlayer, voiceGain } from './blurb.ts';
-import { HeldSounds } from './heldSound.ts';
+import { HeldSounds, underMusic } from './heldSound.ts';
 import { StrikeSounds } from './strikeSound.ts';
 import type { HeldSound, StrikeSound } from '../platform/strikeSounds.ts';
 import { HomeScore } from './homeScore.ts';
@@ -19,6 +19,7 @@ import type { AskMusic, AskVoice } from './soundThread.ts';
 import type { PlanetMusic } from '../platform/planetMusic.ts';
 import { AudioBank, fetchAudio, SURVEY_ROOM, type LoadAudio, type Sample } from './audioBank.ts';
 import { gainOf, gunReport, MUSIC, ROOMS, soundOf, soundsOn, takesOf } from '../platform/soundSheet.ts';
+import { acoustics, roomSend } from './shiftAcoustics.ts';
 import { UtilitySound } from './utilitySound.ts';
 import { changeTo, type Dying } from './musicChange.ts';
 import { quickened } from './quickened.ts';
@@ -43,6 +44,11 @@ export interface ScoreState {
 export class Score {
   private audio: ScoreAudio | null = null;
   private buses: Buses | null = null;
+  private space: Reflection | null = null;
+  reflect(mode: Reflection | null) {
+    this.space = mode;
+    if (this.buses && this.audio) acoustics(this.buses.wet, mode, this.audio.currentTime);
+  }
   private bank: AudioBank | null = null;
   /** Whether a fire team is near, so its sounds are readied as soon as the audio is. */
   private fielded = false;
@@ -109,6 +115,7 @@ export class Score {
       if (this.paused) this.suspend(audio);
       try {
         this.buses = wire(audio, this.level, this.voiceLevel, this.channels);
+        this.reflect(this.space);
         this.speaker = new BlurbPlayer(audio, this.buses.speech, this.voice);
         this.bank = new AudioBank(audio, this.load, true);
         if (this.fielded) this.aftermath('prepare');
@@ -275,17 +282,9 @@ export class Score {
   /** What goes on now: engines, the road, the Axis. */
   held(sounds: readonly HeldSound[]): void {
     if (!this.audio || !this.buses || !this.bank || this.paused) return;
-    // The close loop runs through every shot of the pursuit. Leave the turret, warning and cannon alone.
-    // With the music down, or when the Panther is driven elsewhere, the full motor is heard.
     const moving = this.target === 'depart' || this.target === 'chase' || this.target === 'tank';
     const music = moving && this.track ? (this.channels.music ?? 1) : 0;
-    const road = music
-      ? sounds.map((sound) => {
-          const part = sound.voice === 'drive.motor' ? 0.58 : sound.voice === 'drive.ground' ? 0.4 : 0;
-          return part ? { ...sound, gain: sound.gain * (1 - part * music) } : sound;
-        })
-      : sounds;
-    this.lasting.follow(this.audio, this.bank, this.buses, road);
+    this.lasting.follow(this.audio, this.bank, this.buses, underMusic(sounds, music));
   }
   /** Readies the sounds `names` of the guns come into play, now or once the page may sound. */
   guns(names: readonly string[]): void {
@@ -544,7 +543,7 @@ export class Score {
         this.room = null;
         this.place = '';
       }
-      buses.wet.gain.setTargetAtTime(ROOMS[room]?.echo ?? 0, when, 0.12);
+      roomSend(buses.wet, ROOMS[room]?.echo ?? 0, when);
     });
     this.pending = (async () => {
       const music = await lead;

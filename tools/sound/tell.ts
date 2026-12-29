@@ -50,6 +50,8 @@ export function tell(score: Score, audio: BaseAudioContext, command: Said): void
       });
     case 'ear':
       return listen(audio, command.ear);
+    case 'reflections':
+      return score.reflect(command.mode);
     case 'planet':
       return score.planet(command.planet);
     case 'fx': {
