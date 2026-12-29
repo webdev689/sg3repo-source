@@ -390,3 +390,15 @@ test('chat drops queued gameplay, releases holds, observes locks and stops with 
   host.heard({ kind: 'say', line: 'updated', ends: true });
   assert.equal(stopped, true);
 });
+
+test('a terminated game detaches its crew reader and cannot reattach it from a queued request', async () => {
+  let stopped = 0;
+  const { host, done } = hostWith({ stopWatch: () => void stopped++ });
+  await started(host);
+  const watch = { kind: 'readWatch', commander: 'Iron', slot: 1, localCrew: true, request: 1 } as const;
+  host.heard(watch);
+  host.heard({ kind: 'say', line: 'updated', ends: true });
+  host.heard(watch);
+  assert.equal(stopped, 1);
+  assert.equal(done.filter((line) => line === 'menus readWatch').length, 1);
+});

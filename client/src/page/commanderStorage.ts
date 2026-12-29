@@ -10,10 +10,13 @@ export const evidenceKey = (alias: string, online: boolean) =>
 
 type Kept = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
+/** The key as the browser sees it, including on storage events from another window. */
+export const commanderKey = (slot: number, key: string) => (slot === 0 ? key : `slot-${slot + 1}.${key}`);
+
 /** `storage` as the commander in `slot` has it. */
 export function commanderStorage(storage: () => Kept, slot: number): () => Kept {
   if (slot === 0) return storage;
-  const own = (key: string): string => `slot-${slot + 1}.${key}`;
+  const own = (key: string) => commanderKey(slot, key);
   return () => {
     const kept = storage();
     return {

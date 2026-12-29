@@ -8,6 +8,7 @@ code:
   - crates/mission/src/land/flight.rs
   - client/src/mission/operations/flightGround.ts
   - client/src/platform/ordnance.ts#ordnance
+  - client/src/platform/ordnancePrices.ts
   - client/src/platform/strikeSounds.ts#STRIKE_SOUNDS
   - client/src/game/quickCall.ts#QuickCall
   - client/src/game/strikeTrack.ts#StrikeTrack
@@ -51,12 +52,28 @@ Back closes the viewer and keeps the selected row. A failed preview can be retri
 Steady mode and reduced motion wait for Play. The five-second loops are silent demonstrations on a training range.
 Some sequences compress time or slow a landing to show the effect. Use the rank panel for mission timings.
 
+## Unlocks
+
+Every commander starts with the Gatling, Boost pack, Field supplies and Artillery Strike. Other pieces cost
+Alloy at Operations. The price reflects what the piece can deliver at rank 1.
+
+| Alloy | Piece | Role |
+|---:|---|---|
+| 10 | Ordnance Pack | Refills a heavy weapon the squad already brought |
+| 15 | Flamethrower, Panther Supply | Close defense or an unarmed supply run |
+| 20 | Lobber, Panther, Strafing Run | Grenades over cover, an armed squad car or repeated passes along a lane |
+| 25 | All three Meerkats, Mastiff, Orbital Barrage | Armored firepower or sustained area fire |
+| 30 | Tactical Beam, Walking Barrage, Railcannon | Tracking fire, advancing salvos or a targeted anti-armor shot |
+
+Ranks 2, 3 and 4 cost another 30, 50 and 80 Alloy after fitting the matching module at levels I, II and III.
+Every purchase already made stays on the commander’s file. Rank 1 requires no module or commander level.
+Revisit commander levels for the strongest pieces after testing their field performance.
+
 ## Field limits
 
 Intervals below are seconds from the call. A Frost holding shortens call intervals and rearm by 10%.
 A Storm holding adds one to each limited pool, including passes per rearm. The pack's refill count, vehicle stock
-and Boost pack charge have their own rules. All commanders start with Gatling, Boost pack, Field supplies and
-Artillery Strike. Other unlocks cost 40 Alloy. Ranks 2, 3 and 4 cost 30, 50 and 80 Alloy plus the module requirement.
+and Boost pack charge have their own rules.
 
 | Piece | Rank 1 | Rank 2 | Rank 3 | Rank 4 | Capacity or effect |
 |---|---:|---:|---:|---:|---|
@@ -223,7 +240,7 @@ Both Panthers, the three Meerkat variants and the Mastiff arrive in drop frames.
 ## Adding a piece
 
 1. Give it the next number in `ordnance.rs`, its limit there, its ranks in `ordnance/ranks.rs`, its row in `ORDNANCE`
-   (`refit.rs`) and in `platform/ordnance.ts`, whose lists a test holds to the rules'.
+   (`refit.rs`) and in `platform/ordnancePrices.ts`. A test compares every price with the rules.
 2. Give it its work in a file of its own in `crates/mission/src/ordnance`, its clock in `clock.ts`, its picture in
    `mission/ordnance` and its readout in `strikeCue.ts`.
 3. Play it with `?operation=hold&seed=3&bring=` and four pieces' ids in the address.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { OperationsMenu } from '../platform/operations.ts';
 import { ordnance } from '../platform/ordnance.ts';
+import { unlockAlloy } from '../platform/ordnancePrices.ts';
 import { withLevel } from '../platform/vesselModules.ts';
 import {
   heading,
@@ -21,21 +22,21 @@ import {
 const MENU: OperationsMenu = {
   ...{ kind: 'operations', planet: 'Raum', name: 'Night Watch', livery: 13, interior: 9, modules: 0, ordnance: {} },
   brought: ['gatling', 'supply', 'artillery', 'boost'],
-  ...{ bank: { credits: 1240, alloy: 60 }, touch: false, pad: false },
+  ...{ bank: { credits: 1240, alloy: 30 }, touch: false, pad: false },
   ...{ commander: 'Rook', online: false, settled: true },
 };
 const piece = (id: string) => ordnance.find((each) => each.id === id)!;
 const PICKED = { module: 1, level: 1, ordnance: 'supply' };
 
 test('a level is offered in its order, and says what it still needs', () => {
-  assert.deepEqual(moduleOffer(MENU, 1, 1), { price: 60, ready: true, word: 'Hold to upgrade', said: '' });
+  assert.deepEqual(moduleOffer(MENU, 1, 1), { price: 20, ready: true, word: 'Hold to upgrade', said: '' });
   assert.deepEqual(moduleOffer(MENU, 1, 2), {
-    ...{ price: 150, ready: false, word: 'Needs Drives I', said: 'Fit Drives I first.' },
+    ...{ price: 60, ready: false, word: 'Needs Drives I', said: 'Fit Drives I first.' },
   });
   const fitted = { ...MENU, modules: withLevel(0, 1, 1) };
   assert.equal(moduleOffer(fitted, 1, 1).word, 'Fitted');
   assert.deepEqual(moduleOffer(fitted, 1, 2), {
-    ...{ price: 150, ready: false, word: 'Not enough Alloy', said: 'You need 90 more Alloy from missions.' },
+    ...{ price: 60, ready: false, word: 'Not enough Alloy', said: 'You need 30 more Alloy from missions.' },
   });
 });
 
@@ -55,20 +56,39 @@ test('a rank is offered once its own module opens it, and nothing is sold that i
     word: 'Highest rank',
     said: '',
   });
-  const unissued = { ...piece('supply'), issued: 0 as const };
-  assert.deepEqual(ordnanceOffer(MENU, unissued), { price: 40, ready: true, word: 'Hold to unlock', said: '' });
+  assert.deepEqual(ordnanceOffer(MENU, piece('pack')), { price: 10, ready: true, word: 'Hold to unlock', said: '' });
+});
+
+test('every unissued piece quotes its own price in the list, purchase button and shortfall', () => {
+  const list = ordnanceList(MENU, PICKED);
+  for (const item of ordnance.filter(({ issued }) => !issued)) {
+    const { id } = item;
+    const unlock = unlockAlloy(item);
+    const row = new RegExp(`<button[^>]*id="op-${id}".*?</button>`).exec(list)![0];
+    assert.ok(row.includes(`<small>${unlock} Alloy</small>`), id);
+    const exact = { ...MENU, bank: { ...MENU.bank, alloy: unlock } };
+    const short = { ...MENU, bank: { ...MENU.bank, alloy: unlock - 1 } };
+    assert.deepEqual(ordnanceOffer(exact, item), { price: unlock, ready: true, word: 'Hold to unlock', said: '' });
+    assert.ok(ordnanceDetail(exact, item).includes(`${unlock} Alloy</b>`), id);
+    assert.deepEqual(ordnanceOffer(short, item), {
+      price: unlock,
+      ready: false,
+      word: 'Not enough Alloy',
+      said: 'You need 1 more Alloy from missions.',
+    });
+  }
 });
 
 test('each list marks what is had, what is next and what is shut, by more than its colour', () => {
   const list = moduleList({ ...MENU, modules: withLevel(0, 1, 1) }, PICKED);
   const row = (id: string) => new RegExp(`<button[^>]*id="op-${id}".*?</button>`).exec(list)![0];
   assert.match(row('drives-1'), /data-mark="done" aria-pressed="true".*Fitted/);
-  assert.match(row('drives-2'), /data-mark="open" aria-pressed="false".*150 Alloy/);
-  assert.match(row('drives-3'), /data-mark="locked".*300 Alloy.*Locked/);
+  assert.match(row('drives-2'), /data-mark="open" aria-pressed="false".*60 Alloy/);
+  assert.match(row('drives-3'), /data-mark="locked".*150 Alloy.*Locked/);
   assert.match(list, /1 \/ 3/);
   const pieces = ordnanceList({ ...MENU, ordnance: { artillery: 3 } }, PICKED);
   assert.match(pieces, /id="op-artillery"[^>]*data-mark="done".*?Brought, 3/);
-  assert.match(pieces, /id="op-panther"[^>]*data-mark="open".*?40 Alloy/);
+  assert.match(pieces, /id="op-panther"[^>]*data-mark="open".*?20 Alloy/);
   assert.equal(pieces.match(/class="opRow"/g)?.length, ordnance.length);
 });
 
@@ -77,7 +97,7 @@ test('what a module opens and what a rank gives are said beside the price and th
   assert.match(drives, /Rank 2 of your supply drops\. Buy each rank in Ordnance\./);
   assert.match(
     drives,
-    /60 Alloy.*<button type="button" id="opBuy"[^>]*><i><\/i><kbd><span>Enter<\/span><span>A<\/span><\/kbd><span>Hold to upgrade/,
+    /20 Alloy.*<button type="button" id="opBuy"[^>]*><i><\/i><kbd><span>Enter<\/span><span>A<\/span><\/kbd><span>Hold to upgrade/,
   );
   assert.match(moduleDetail(MENU, { ...PICKED, module: 0 }), /Rank 2 of your [^.]+\. Buy each rank in Ordnance\./);
   assert.match(moduleDetail(MENU, { ...PICKED, level: 2 }), /id="opBuy"[^>]*aria-disabled="true"/);

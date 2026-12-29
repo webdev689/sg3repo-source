@@ -5,6 +5,7 @@ import type { BriefingChoice, BriefingSaid } from './briefing.ts';
 import type { CommanderProgress } from '../../../shared/crew/commanderCareer.ts';
 import type { Answered, Asked } from './call.ts';
 import type { EvidenceSaid } from './fieldEvidence.ts';
+import type { WatchRequest, WatchReply } from './deckRoster.ts';
 import type { CrewAsk, CrewSaid, Enlist } from './crewSaid.ts';
 import type { DesktopAsk } from './desktop.ts';
 import type { FoundryMenu, FoundryFilm } from './foundry.ts';
@@ -448,6 +449,7 @@ export interface FilmSaid {
 
 /** Every message the page sends the game's thread. */
 export type ToGame =
+  | WatchReply
   | { readonly kind: 'foundryFilm'; readonly film: FoundryFilm | null }
   /** The large screen's window on the ship: its canvas as it opens, its size as that changes, null as it closes. */
   | { readonly kind: 'shipWindow'; readonly window: ShipWindow | Omit<ShipWindow, 'canvas'> | null }
@@ -477,6 +479,7 @@ export type MenuSaid =
   | ChatState
   | ChatAnswer
   | Enlist
+  | WatchRequest
   | CrewSaid
   | EvidenceSaid
   | { readonly kind: 'envoy'; readonly data: EnvoyMenu | null }

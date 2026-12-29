@@ -45,6 +45,7 @@ import { bootParts, fileIn, filmOf, FIRST_PREFS, optionsOf } from './bootParts.t
 import { campaignTick, leaveChart, leftMission, settingsIn, startsAs } from './campaign.ts';
 import { theaterOf } from './conquestWar.ts';
 import { controls, hear } from './controls.ts';
+import { DeckLife } from './deckLife.ts';
 import { DeckCompany } from './deckCompany.ts';
 import { askedMission, type Step, supplied } from './deployment.ts';
 import { Expedition } from './expedition.ts';
@@ -147,6 +148,7 @@ export async function runGame(
     place.kind === 'online' && accounts && social
       ? new DeckCompany(dialOnline(place.rooms, VESSEL, accounts, slot), realClock, social)
       : null;
+  const life = new DeckLife(platform.sound, company);
   const inMenu = () => badgeBusy(shell, crewConsole.active);
   const orbit = new OrbitShips(company && accounts, slot, realClock, inMenu);
   const war = place.kind === 'online' && accounts ? new WarLink(accounts, realClock, Date.now, slot) : null;
@@ -154,10 +156,6 @@ export async function runGame(
     company && place.kind === 'online' && accounts
       ? new SquadLink(dialOnline(place.rooms, MISSION, accounts, slot), realClock, () => handed)
       : null;
-  addEventListener('online', () => {
-    war?.stale();
-    [link, court, company, squad].forEach((room) => room?.networkBack());
-  });
   const warp = new Warp();
   const operations = new Operations(platform, ARMORY);
   const crewConsole = new CrewConsole(platform, ARMORY);
@@ -353,6 +351,12 @@ export async function runGame(
     if (crew) crew.ask(slot);
     else platform.menus({ kind: 'enlist', slot, owner });
   });
+  addEventListener('online', () => {
+    war?.stale();
+    // A failed first read left the crew unknown. Let the next frame ask again for the current slot.
+    if (crew) enlist(undefined, slot());
+    [link, court, company, squad].forEach((room) => room?.networkBack());
+  });
   const previews = new FoundryPlayer(device, layers.bridge.format, platform.sound);
   const vessel = new ShipPainter(device, layers.bridge.format);
   let steps = new FixedStep();
@@ -391,7 +395,7 @@ export async function runGame(
         const requests = platform.takeChoices();
         const said = chat?.take(requests) ?? requests;
         const asked = friends?.take(said) ?? said;
-        const choices = crew?.take(asked, commanders.slot) ?? asked;
+        const choices = crew?.take(asked, commanders.slot, shell.commanders.crewSlot !== null) ?? asked;
         if (court) court.glyph = shell.commanders.glyph;
         if (company) company.glyph = shell.commanders.glyph;
         const visiting = home.active;
@@ -482,7 +486,8 @@ export async function runGame(
       beforeDraw: () => platform.sound.flush(),
       draw: () => {
         const run = shell.run;
-        enlist(run?.profile, commanders.slot);
+        const joined = shell.commanders.crewSlot !== null;
+        enlist(joined ? run?.profile : undefined, commanders.slot);
         previews.draw(
           shell.route === 'foundry' ? platform.foundryFilm : null,
           last ?? 0,
@@ -493,22 +498,17 @@ export async function runGame(
         const flown = own && (company?.fly(own) ?? own);
         const profile = flown ? { ...flown, ...(warp.active && { planet: warp.outside }) } : undefined;
         missions.vessels(orbit, company, flown, warp.active);
+        const busy = inMenu() || galaxy.active || missions.briefing.active || missions.route.state === 'crossing';
+        const shownShip = home.active || !joined ? undefined : profile;
+        const quiet = busy || warp.active || transfer >= 0 || shell.wrist.active || shell.orbitalsOpen;
+        const aboard = life.follow(shell, platform, commanders.slot, shownShip, quiet, last ?? 0);
         const window = shell.refit.open ? platform.shipWindow : null;
         vessel.draw(window, shell.refit.shown, own ?? {}, last ?? 0, shell.prefs.steady);
         if (resized || home.showsHome || !run || stageOf(run.step).screen !== 'hub') deckMotion.clear();
         deckMotion.begin((last ?? 0) / 1000, shell.prefs.steady);
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
-          const chart = galaxy.draw(
-            layers,
-            stamps,
-            shell,
-            screen,
-            deckForeground,
-            profile,
-            company?.aboard,
-            deckMotion,
-          );
+          const chart = galaxy.draw(layers, stamps, shell, screen, deckForeground, profile, aboard, deckMotion);
           if (chart) {
             deckMotion.end();
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
@@ -544,7 +544,7 @@ export async function runGame(
             poster,
             video: filmOf(platform.film, poster),
             bridge: layers.bridge,
-            aboard: company?.aboard,
+            aboard,
             screen,
           });
           if (shown.deckCamera)
@@ -553,8 +553,12 @@ export async function runGame(
             const { touchMode: touch, padMode } = shell;
             const cards = deckCards(screen, { touch, padMode }, platform.view);
             if (watch.active && shown.deckCamera) cards.push(trackerBounds(platform.view, screen.width));
-            if (shown.deckCamera)
-              company?.names(layers.ctx, screen, touch, cards, (eye) => orbit.names(eye), shell.prefs.steady);
+            if (shown.deckCamera) {
+              const { steady } = shell.prefs;
+              const { ctx } = layers;
+              company?.names(ctx, screen, touch, cards, (eye) => orbit.names(eye), steady, life.gaps);
+              life.caption(ctx, screen, shown.deckCamera, shell.prefs.largeCaptions);
+            }
             orbit.nameOver(layers.ctx, screen, touch, shown.fieldCamera, missions.mission?.field, shell.prefs.steady);
           }
           const panel = crewConsole.active || missions.briefing.active;

@@ -5,6 +5,11 @@ code:
   - client/src/game/deckStation.ts#GlassTap
   - client/src/game/wallStation.ts#WallStation
   - client/src/game/operations.ts#Operations
+  - client/src/game/deckLife.ts#DeckLife
+  - client/src/mission/keel/watch.ts#deckWatch
+  - client/src/mission/keel/pressureDoors.ts#pressureMotors
+  - client/src/mission/keel/watchPieces.ts
+  - client/src/mission/keel/bridgePieces.ts
   - client/src/game/crewConsole.ts#CrewConsole
   - client/src/page/consoleDesk.ts#consoleDesk
   - shared/crew/gearDesk.ts#gearDesk
@@ -52,6 +57,22 @@ What the commander can walk up to and use on their vessel's deck
   the leader's ([[The Shared Vessel]]).
 - `wallStation.ts` is a station whose glass hangs on a wall: Operations and the crew console differ only in where the
   glass is, who may use it and what it opens.
+
+## Crew on watch
+
+Up to eight recruits walk between the chart, the passage, Operations and the hangar rail. The watch draws
+from the commander's crew, including reserves and anyone on loan. A recovering recruit joins when fit.
+The two lanes leave the transmat pads and consoles clear. A recruit keeps walking out of sight. When
+two meet by Operations they can stop to talk, with a pause for the reply.
+
+The first two levels of each module give the watch a station apiece. Recruits check the chart and its
+sensors, tend the couplings and rotor bench, or work the two lifts. With no equipment fitted they pause
+at the rail or look over the room instead. Their shifts spend no supplies and confer no bonuses.
+
+Each passage door slides open for a commander, a visitor or a recruit approaching from either side.
+The doors hold for followers and hide names and speech when shut. They add no obstacle to the walkable
+deck. In a Company, each player sees their own recruits working the host's equipment. Visitors are still
+the other players in the room. The watch changes neither the roster nor the shared room state.
 
 ## The crew console
 
@@ -144,24 +165,34 @@ the commander's currencies stay along the top.
 
 ### Modules
 
-- The bays, the drives and the bridge have three levels each, bought in order for 60, 150 and 300 Alloy. The first level
+- The bays, the drives and the bridge have three levels each, bought in order for 20, 60 and 150 Alloy. The first level
   opens rank 2 of its own kind of ordnance, the next rank 3, the last rank 4
   ([[Alloy Buys the Vessel's Modules, Which Open Higher Ordnance Ranks]]).
 - The file keeps them as `intro.modules`, two bits each, and leaves it out while all are basic.
-- Everyone who sees the vessel sees its levels ([[The Shared Orbit]]), and they are aboard too: a second drive coupling
-  in Operations, a hoist, a loading arm and stores racks in the hangar, and marks on the large screen's schematic. What
-  the player walks into is the same.
-- The first level is the ship's own art. The second and third are pieces built as the ship is prepared:
-  `hullPieces.ts` and `hangarPieces.ts` say what each is made of, and `Kit` lays the ship's own tiles on its shapes and
-  lights each face as the art's bake would. So a piece wears every livery and downloads nothing.
+- Everyone who sees the vessel sees its levels ([[The Shared Orbit]]). The first level keeps the ship's own art
+  and adds cargo skids, engine radiators or lookout galleries. Each level keeps the fittings of those before it.
+  `hullPieces.ts`, `hangarPieces.ts` and `watchPieces.ts` build the fittings in the ship's own tiles and light.
+  They take every livery and interior coat without another download.
+- On the bridge, the second level fits low sensor banks into the foredeck. The third wraps a glazed
+  command gallery around the tower, with two blade aerials aft. The chart stays clear at every level.
+- The lift signs use the numbers painted on the lifts. Each work surface faces the same mark the crew uses
+  (`platform/watchStations.ts`). The new fittings leave the walk, chart glass and Operations screen clear.
+
+| Module | Level I | Level II | Level III |
+|---|---|---|---|
+| Bays | Port hoist and levers on the rail | Starboard loading arm and grip | Stores racks and transfer lights |
+| Drives | Second coupling and twin gauges | Rotor bench by Operations | Cooling lines above the couplings |
+| Bridge | Plotting keys beside the chart | Angled spectrum console opposite | Two readouts facing the passage |
+
 - A new piece stays within 9.8 m of the ship's middle, which its small pictures reach, and one in the hangar stays
   clear of the vehicles on the lifts. `pieces.test.ts` holds both.
 
 ### Ordnance
 
 - Every piece is listed by kind.
-- Rank 1 of the Gatling, the Boost pack, Field supplies and the Artillery Strike is issued to every commander. A piece
-  that is not costs 40 Alloy to unlock; ranks 2, 3 and 4 cost 30, 50 and 80. The Kinetic strike is the intro's alone
+- Rank 1 of the Gatling, the Boost pack, Field supplies and the Artillery Strike is issued to every commander.
+  Other unlocks cost 10 to 30 Alloy by piece ([[Ordnance]]). Ranks 2, 3 and 4 cost 30, 50 and 80.
+  The Kinetic strike is the intro's alone
   ([[The Intro's Own Orbitals Stay in the Intro]]).
 - `intro.ordnance` in the file keeps only the ranks bought. A mission reads them as it starts.
 - **Four pieces go on a mission.** The four places under a piece's facts say which; pressing one puts the piece there.
@@ -171,8 +202,9 @@ the commander's currencies stay along the top.
 - **Every piece has four ranks**, each giving one thing more: a shorter wait, another pass, more spares
   ([[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]). The list says what each adds, and
   the next one's box all that it gives. A phone held sideways shows them two by two.
-- **To add a piece of ordnance**: give it a row in `ORDNANCE` (`refit.rs`) with its module, whether it is issued and
-  its highest rank, what its ranks give in `ordnance/ranks.rs`, and the same ranks in `platform/ordnance.ts`. The list,
+- **To add a piece of ordnance**: give it a row in `ORDNANCE` (`refit.rs`) with its module, issue status,
+  unlock price and highest rank, its benefits in `ordnance/ranks.rs` and the same data in `platform/ordnance.ts`.
+  The list,
   the prices, the purchase and the file take it from there. Tests hold the two together. A vehicle unlocked this way
   then stands in the hangar once `shared/crew/hangar.ts` knows it.
 
@@ -198,7 +230,7 @@ the commander's currencies stay along the top.
 - A commander from before the registry has no name or paint of their own on file: their vessel stays the Iron Vow and
   Operations does not open.
 - The arrival over Sol Court draws the upgraded hull for everyone, as its shape is part of the city's art. The
-  schematic's outline is the upgraded one too, and the bridge's own room looks the same either way.
+  schematic's outline is the upgraded one too.
 - The crew console was opened with the key, a weapon equipped and one traded in a local browser on a software GPU, with
   local rooms and accounts, at a desktop's and a phone's sizes. A mastery was claimed and a title worn there too, with
   pay a mission would bring written into the file by hand.

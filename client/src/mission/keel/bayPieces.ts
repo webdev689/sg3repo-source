@@ -226,3 +226,42 @@ function tank(kit: Kit, [x, y, z]: Point): void {
     kit.beam([x - 0.51, y + rise, z + 0.32], [x + 0.51, y + rise, z + 0.32], 0.045, 'gun');
   for (const end of [-0.5, 0.5]) kit.beam([x + end, y - 0.22, z + 0.32], [x + end, y + 0.22, z + 0.32], 0.045, 'gun');
 }
+
+/** Landing skids that fold around the cargo bay, carrying the outer door's
+ *  hydraulic rams and leaving a clear line down the middle for the lift. */
+export function cargoSill(kit: Kit): void {
+  kit.both(() => {
+    const ends = [-2.15, 0.4];
+    for (const [n, x] of ends.entries()) {
+      const foot = x + (n ? -0.18 : 0.18);
+      kit.beam([x, -1.53, 1.49], [foot, -2.55, 1.79], 0.18, 'paint', 0.22);
+      kit.beam([x, -1.99, 1.48], [foot, -2.53, 1.74], 0.065, 'copper');
+      kit.beam([foot, -2.54, 1.74], [foot, -2.21, 0.89], 0.115, 'plateEdge');
+      kit.turned(
+        [foot, -2.48, 1.59],
+        [0, 0, 1],
+        [
+          [0, 0.15],
+          [0.31, 0.15],
+          [0.34, 0.09],
+        ],
+        'gun',
+        { sides: 8 },
+      );
+      kit.lamp([foot, -2.48, 1.93], [0.085, 0.085, 0.035], 'litAmber');
+    }
+    kit.loft(
+      [
+        ring('x', -2.43, [-2.45, 1.8], [0.11, 0.2], 0.04),
+        ring('x', -2.08, [-2.63, 1.8], [0.23, 0.29], 0.055),
+        ring('x', 0.31, [-2.63, 1.8], [0.23, 0.29], 0.055),
+        ring('x', 0.6, [-2.53, 1.8], [0.11, 0.22], 0.04),
+      ],
+      (part, side) => (part !== 1 ? 'stripe' : side === 1 ? 'paintDark' : side === 3 ? 'coal' : 'plateEdge'),
+    );
+    kit.block([-0.88, -2.27, 1.65], [1.59, 0.22, 0.22], 'vent', 0.045);
+    for (const x of [-1.56, -1.22, -0.88, -0.54, -0.2])
+      kit.beam([x, -2.18, 1.74], [x + 0.09, -2.39, 1.78], 0.051, 'brass');
+    kit.lamp([-0.88, -2.62, 1.947], [1.31, 0.036, 0.02], 'litCold');
+  });
+}

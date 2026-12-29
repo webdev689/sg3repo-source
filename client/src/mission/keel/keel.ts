@@ -21,7 +21,8 @@ import { crossing } from './crossing.ts';
 import { BRIDGE_GUTTER, bridgeSteel, coated, cut, DECK_GUTTER, guttered, steels } from './interior.ts';
 import { deckLight, polishedDeck } from './deckLight.ts';
 import { built, deckFittings, emptied, fitOut } from './fittings.ts';
-import { hangarPieces } from './hangarPieces.ts';
+import type { Gaps } from './pressureDoors.ts';
+import { deckPieces } from './hangarPieces.ts';
 import { hullPieces } from './hullPieces.ts';
 import { HANGAR, SPACE } from './kit.ts';
 import { adaptMaterials } from './adapter.ts';
@@ -72,7 +73,7 @@ export interface Camera {
 }
 
 /** Who else is on the deck, as the camera sees them on a picture of that shape. */
-export type Aboard = (c: Camera, aspect: number) => readonly CourtFigure[];
+export type Aboard = (c: Camera, aspect: number) => { figures: readonly CourtFigure[]; gaps: Gaps };
 
 const makeKeel = adaptMaterials(makeMaterials, { floor: 'deck', wall: 'wall', grate: 'grate', hazard: 'lip' });
 
@@ -236,7 +237,7 @@ export const Keel = {
     const map = deck.atlas.tiles['screenMap'];
     if (!map) throw new Error('The vessel has no galaxy table pane');
     ({ draw, neighbours: sky } = await gpuRenderer(device, format, map, stamps));
-    inside = paintScene(emptied(built(fitOut(joinedDeck(deck), deckFittings), hangarPieces, HANGAR)));
+    inside = paintScene(emptied(built(fitOut(joinedDeck(deck), deckFittings), deckPieces, HANGAR)));
     exterior = paintScene(built(hull, hullPieces, SPACE));
   },
 
@@ -280,6 +281,7 @@ export const Keel = {
     picture(others);
     const hfov = widened(across(c.fov), target.width, target.height);
     inside = fitted(deck, profile);
+    const company = aboard?.(c, target.width / target.height);
     const hangar = profile?.intro?.hangar ?? hangarOf(profile?.intro?.ordnance);
     const { panther, meerkat, mastiff } = parkedIn(hangar);
     paint(
@@ -289,6 +291,7 @@ export const Keel = {
         yaw: c.yaw,
         pitch: c.pitch,
         hfov,
+        ...(company && { gaps: company.gaps }),
         orbit: { time: t, planet, streaks, wound, war, skyTime },
       },
       {
@@ -297,7 +300,7 @@ export const Keel = {
         port: meerkat || (panther && mastiff) ? 1 : 0,
       },
       target,
-      aboard?.(c, target.width / target.height),
+      company?.figures,
       others,
       parked.of(hangar, liveryOf(profile?.intro?.livery)),
     );

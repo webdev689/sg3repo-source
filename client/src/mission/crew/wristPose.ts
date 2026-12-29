@@ -88,3 +88,30 @@ export function projector(pose: Pose, heading: number) {
     s = Math.sin(angle);
   return [Math.round(48 + x * c + z * s), Math.round(y + 0.175 * (z * c - x * s))] as const;
 }
+
+/** Use the wrist rig's two-link solve at a console. One arm steadies the control while the other
+ *  reaches, depresses a key and returns. The feet and the idle breathing track are left planted. */
+export function consolePose(rest: Pose, heading: number, time: number, height: number): Pose {
+  const reach = ramp(time, 0, 0.42);
+  if (!reach) return rest;
+  const phase = time % 2.4;
+  const tap = (start: number) => ramp(phase, start, start + 0.16) * (1 - ramp(phase, start + 0.18, start + 0.36));
+  const press = tap(0.5) + tap(0.98) + tap(1.83);
+  const arm = (limb: Limb, active: boolean) => {
+    const offset = limb.side * (active ? 6.25 + 1.35 * Math.cos((phase * 2 * Math.PI) / 2.4) : 6);
+    const y = height + (active ? 1.7 * press - 1.8 : 0);
+    const z = active ? 13.6 + press * 1.5 : 14.2;
+    // The solver keeps a rigid forearm. Move its target from the actual resting wrist
+    // so the first frame reaches partway instead of jumping straight to the keys.
+    const wrist = lerp(limb.P, [offset, y, z], reach);
+    const hand = lerp(limb.hand, [offset, y + 1, z + 4], reach);
+    const elbow = lerp(limb.E, [limb.side * 9, y + 5, 5], reach);
+    return bend(limb, wrist, hand, elbow, reach);
+  };
+  const angle = (heading * Math.PI) / 4;
+  return {
+    ...rest,
+    hp: [rest.hp[0] + Math.round(Math.sin(angle) * 2 * reach), rest.hp[1] + Math.round(2 * reach)],
+    limbs: [arm(rest.limbs[0], true), arm(rest.limbs[1], false)],
+  };
+}

@@ -256,20 +256,26 @@ export function drawLettering(
   }
 }
 
-/** The atlas `index` places, painted from `assets`; a label the materials lack is lettered first. */
+/** Labels are made on demand, including when measuring a sheet before painting it. */
+export function materialTile(assets: Materials, key: string): Tile {
+  if (!assets.tiles[key] && key.startsWith('label_')) {
+    const split = key.lastIndexOf('_');
+    assets.letter(key.slice(6, split), key.slice(split + 1));
+  }
+  const tile = assets.tiles[key];
+  if (!tile) throw Error('Missing vessel material ' + key);
+  return tile;
+}
+
+/** The atlas `index` places, painted from `assets`. */
 export function drawSheet(assets: Materials, index: Index): OffscreenCanvas {
   const a = newCanvas(...index.size),
     c = paper(a);
   c.imageSmoothingEnabled = false;
   for (const [k, t] of Object.entries(index.tiles)) {
-    let tile = assets.tiles[k];
-    if (!tile && k.startsWith('label_')) {
-      const i = k.lastIndexOf('_');
-      assets.letter(k.slice(6, i), k.slice(i + 1));
-      tile = assets.tiles[k];
-    }
+    const tile = materialTile(assets, k);
     const { w, h } = t;
-    if (!tile || tile.w !== w || tile.h !== h) throw Error('Texture dimensions changed for ' + k);
+    if (tile.w !== w || tile.h !== h) throw Error('Texture dimensions changed for ' + k);
     blitTile(c, tile.canvas, t);
   }
   return a;

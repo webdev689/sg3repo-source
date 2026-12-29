@@ -30,6 +30,7 @@ struct View {
   forwardDir: vec3f,
   lampBlue: f32,
   focal: vec2f,
+  gaps: vec2f,
 }
 @group(0) @binding(0) var<uniform> view: View;
 
@@ -61,7 +62,12 @@ struct Placed {
   @location(4) @interpolate(flat) polish: f32,
 }
 
-@vertex fn place(@location(0) position: vec3f, @location(1) texUV: vec2f, @location(2) lighting: vec4f) -> Placed {
+@vertex fn place(@builtin(instance_index) leaf: u32, @location(0) local: vec3f, @location(1) texUV: vec2f, @location(2) lighting: vec4f) -> Placed {
+  var position = local;
+  if (leaf != 0u) {
+    let gap = select(view.gaps.x, view.gaps.y, leaf > 2u);
+    position.x += select(gap, -gap, (leaf & 1u) == 1u);
+  }
   let polish=select(0.,round(lighting.a*255.),view.atmospheric>0. && lighting.a<.01);
   let glow=select(lighting.a,0.,polish>0.);
   return Placed(clipOf(position), texUV, vec4f(lighting.rgb,glow), texUV, position,polish);

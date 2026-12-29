@@ -12,6 +12,7 @@ import { even } from '../../client/src/mission/crew/even.ts';
 import { flora, species } from '../../client/src/mission/field/kit.ts';
 import { understory } from '../../client/src/mission/field/understory.ts';
 import { Keel } from '../../client/src/mission/keel/keel.ts';
+import { pressureMotors } from '../../client/src/mission/keel/pressureDoors.ts';
 import { interiorCode } from '../../client/src/platform/interiors.ts';
 import { provinces, type Province } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion } from '../../client/src/mission/operations/regions.ts';
@@ -101,8 +102,13 @@ async function vessel(device: GPUDevice, target: GPUTexture): Promise<Record<str
   const from = (z: number, yaw: number, interior = 0): Draw => {
     const registry = { intro: { vessel: 'Iron Vow', livery: 0, interior }, pledge: null };
     const eye = { x: 0, y: 1.61, z, pitch: -0.06, fov: EYE_FOV };
+    // Open the near door as it would be for a commander standing here. Keep it still for the whole sweep.
+    const gaps = pressureMotors()(0, [eye]);
     return (step) => {
-      Keel.show({ ...eye, yaw: yaw + step * eighth(EYE_FOV) }, 7, target, 'Raum', registry);
+      Keel.show({ ...eye, yaw: yaw + step * eighth(EYE_FOV) }, 7, target, 'Raum', registry, () => ({
+        figures: [],
+        gaps,
+      }));
     };
   };
   const [passage, bridge] = [from(-6.4, Math.PI), from(-7.4, 0)];

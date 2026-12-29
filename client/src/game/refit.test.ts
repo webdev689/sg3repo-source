@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ordnance, ordnanceKinds, RANK_ALLOY } from '../platform/ordnance.ts';
+import { ordnance, ordnanceKinds } from '../platform/ordnance.ts';
+import { RANK_ALLOY, unlockAlloy } from '../platform/ordnancePrices.ts';
 import { LEVEL_ALLOY, levelsOf, modules, withLevel } from '../platform/vesselModules.ts';
 import { missionFrom } from '../rules/mission.ts';
 import { fileOf, runAt, shellAt } from './shellForTests.ts';
@@ -81,27 +82,29 @@ test('the rules sell every level at the screen’s price, in order, and refuse o
 });
 
 test('the rules sell every rank the screen offers, once its own module opens it, and none it does not', () => {
-  for (const { id, kind, ranks, issued } of ordnance.filter((piece) => piece.ranks.length)) {
+  for (const piece of ordnance.filter((row) => row.ranks.length)) {
+    const { id, kind, ranks, issued } = piece;
+    const unlock = unlockAlloy(piece);
     const { module } = ordnanceKinds.find((each) => each.id === kind)!;
     for (let rank = issued + 1; rank <= ranks.length; rank++) {
-      const price = RANK_ALLOY[rank - 1]!;
+      const price = rank === 1 ? unlock : RANK_ALLOY[rank - 2]!;
+      const paid = rank === 1 ? 0 : unlock + RANK_ALLOY.slice(0, rank - 2).reduce((sum, each) => sum + each, 0);
       const opened = withLevel(0, module, rank - 1);
       const others = modules.reduce((sum, _module, index) => (index === module ? sum : withLevel(sum, index, 3)), 0);
       const before = rank === issued + 1 ? {} : { [id]: rank - 1 };
       const buy = (alloy: number, fitted: number) => {
-        const ask = orbit(alloy + 200, fitted);
+        const ask = orbit(alloy + paid, fitted);
         for (let below = issued + 1; below < rank; below++) ask({ kind: 'ordnance', id, rank: below });
         return ask({ kind: 'ordnance', id, rank });
       };
-      assert.deepEqual(buy(price, opened).ranks, { [id]: rank });
+      const exact = buy(price, opened);
+      assert.deepEqual([exact.ranks, exact.alloy], [{ [id]: rank }, 0], id);
+      const short = buy(price - 1, opened);
+      assert.deepEqual([short.ranks, short.alloy], [before, price - 1], id);
       // A first rank needs only the vessel.
       if (rank > 1) {
         const shut = withLevel(others, module, rank - 2);
         assert.deepEqual(buy(price, shut).ranks, before, `${id} ${rank} needs its own module`);
-      }
-      if (rank === issued + 1) {
-        assert.equal(orbit(price, opened)({ kind: 'ordnance', id, rank }).alloy, 0);
-        assert.deepEqual(orbit(price - 1, opened)({ kind: 'ordnance', id, rank }).ranks, {});
       }
     }
     const past = orbit(100, 63)({ kind: 'ordnance', id, rank: Math.min(4, ranks.length + 1) });

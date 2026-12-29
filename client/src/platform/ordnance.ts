@@ -4,7 +4,7 @@ import { broughtIcon } from './ordnanceIcons.ts';
 import { mint } from './ordnancePlate.ts';
 import { C, type Painter } from './portrait/painter.ts';
 
-/** What unlocking a piece of ordnance costs, Alloy, then each rank after its first. */
+/** Legacy schedule. Operations uses ordnancePrices.ts for each unlock and only the last three entries for upgrades. */
 export const RANK_ALLOY = [40, 30, 50, 80] as const;
 
 /** The kinds, each with the module whose levels open its higher ranks, by its place in `modules`. */
