@@ -2,9 +2,7 @@
 // patch of ground. Revisiting a tile or cutting a crater cannot turn every blade or change the next random roll.
 import { flora, species } from './kit.ts';
 import type { G, Picture, Point } from '../render/g.ts';
-import { arches } from './arches.ts';
-import { crownStart } from '../render/foliage.ts';
-import { surfacePass } from '../render/roadFilm.ts';
+import { crownBreadth, crownStart } from '../render/foliage.ts';
 import { FINISH } from '../render/geometry.ts';
 
 /** One page of ground cover. Each set of four rows is living, dry, Axis and frost, as seen from the side. */
@@ -68,22 +66,17 @@ export function plant(
     key = variation(x, z, kind);
   const w = ((h * rect[2]) / rect[3]) * (0.93 + (key & 31) * 0.0045);
   const inset = kind % 4 === 3 ? 0.095 : kind % 4 === 0 ? 0.03 : 0.052;
-  if (surfacePass && kind === 0 && h >= 3.4) {
-    const canopy = arches(image);
-    if (canopy) {
-      const slot = (key >>> 8) & 3;
-      const breadth = slot === 1 ? 0.75 : slot === 2 ? 1.04 : slot === 3 ? 0.9 : 1;
-      g.sprite(canopy, x, y - h * inset, z, w * breadth, h, undefined, {
-        tint,
-        mirror: !!(key & 32),
-        dx,
-        dz,
-        cell: crownStart + slot,
-      });
-      return;
-    }
-  }
-  g.sprite(image, x, y - h * inset, z, w, h, undefined, { tint, mirror: !!(key & 32), dx, dz });
+  // Choose from four authored silhouettes at every height. This consumes no new layout or weather rolls.
+  const tree = kind % 4 === 0;
+  const slot = (key >>> 8) & 3;
+  const breadth = kind === 0 && h >= 3.4 ? crownBreadth[slot]! : 1;
+  g.sprite(image, x, y - h * inset, z, w * breadth, h, undefined, {
+    tint,
+    mirror: !!(key & 32),
+    dx,
+    dz,
+    ...(tree ? { cell: crownStart + kind + slot } : {}),
+  });
 }
 
 /** A second, finer stand of blades, seed wands and twigs breaks up the low broad leaves. */

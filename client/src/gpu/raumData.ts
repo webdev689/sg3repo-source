@@ -1,4 +1,5 @@
 import type { CourtPulse } from '../platform/courtPulse.ts';
+import { artBatch } from './artBatch.ts';
 import { districtAssets } from './districts.ts';
 import type { ArtName } from '../platform/art.ts';
 import { fetchArt } from '../platform/fetchArt.ts';
@@ -60,14 +61,25 @@ async function read() {
 export async function cityAssets() {
   const image = async (name: ArtName) =>
     createImageBitmap(await (await fetchArt(name)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  const [scene, atlas, actors, materials, sky] = await Promise.all([
+  const [scene, atlas, actors, materials, sky, copper] = await artBatch([
     read(),
     image('raum/atlas'),
     image('raum/actors'),
     image('raum/materials'),
     image('raum/sky'),
+    image('raum/copper'),
   ]);
-  return { city: scene.city, ...districtAssets(scene, atlas), actors, materials, sky };
+  try {
+    return { city: scene.city, ...districtAssets(scene, atlas, copper), actors, materials, sky };
+  } catch (error) {
+    actors.close();
+    materials.close();
+    sky.close();
+    throw error;
+  } finally {
+    atlas.close();
+    copper.close();
+  }
 }
 export const shuttleName = 'Flight / Kestrel 07';
 export const shipName = 'Iron Vow';

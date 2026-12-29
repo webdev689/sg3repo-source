@@ -36,7 +36,7 @@ import {
   v,
   zoom,
 } from './geometry.ts';
-import { columns, gradeKey, rows } from './foliage.ts';
+import { gradeKey, pitch } from './foliage.ts';
 import { SkyFrame } from './skyFrame.ts';
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
@@ -203,7 +203,7 @@ export async function renderer(
   // Draws with no picture still need one bound: they never read it.
   const blank = shown(1, 1).group;
 
-  // The last level of the plant sheet is one texel per cell. Never average separate species together.
+  // Stop on the last integer cell boundary. Ground plants have one texel left and each 192 px tree has three.
   const beds = new WeakSet<Picture>();
   const textures = new Map<Picture, Shown & { drawn: number }>(),
     marked = new WeakSet<Picture>(),
@@ -229,7 +229,7 @@ export async function renderer(
       if (!tx || tx.texture.width !== width || tx.texture.height !== height) {
         tx?.texture.destroy();
         tx = {
-          ...shown(width, height, beds.has(c) ? levels(width / columns, height / rows) : steps(c, width, height)),
+          ...shown(width, height, beds.has(c) ? levels(pitch, pitch) : steps(c, width, height)),
           drawn: frames,
         };
         textures.set(c, tx);

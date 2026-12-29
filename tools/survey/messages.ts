@@ -28,6 +28,7 @@ export interface Assets {
   firearms: string;
   mission: string;
   herbarium: string;
+  trees: string;
   understory: string;
   study: boolean;
   convoy: string;

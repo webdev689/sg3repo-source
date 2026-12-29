@@ -17,7 +17,7 @@ import { interiorCode } from '../../client/src/platform/interiors.ts';
 import { provinces, type Province } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion } from '../../client/src/mission/operations/regions.ts';
 import { operationScene } from '../../client/src/mission/operations/scene.ts';
-import { plantSheet } from '../../client/src/mission/render/foliage.ts';
+import { crownSheet, plantSheet } from '../../client/src/mission/render/foliage.ts';
 import { EYE_FOV } from '../../client/src/mission/render/geometry.ts';
 import { renderer } from '../../client/src/mission/render/renderer.ts';
 import { roadAir } from '../../client/src/mission/vehicles/pursuitWorld.ts';
@@ -177,7 +177,8 @@ async function roads(device: GPUDevice, target: GPUTexture): Promise<Record<stri
 async function country(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
   const [, , width, height] = plantSheet;
   understory.push(await cutOut(width, height));
-  flora.push(...(await Promise.all(species.map(({ rect: [, , wide, high] }) => cutOut(wide, high)))));
+  const trees = await cutOut(crownSheet[2], crownSheet[3]);
+  flora.push(...(await Promise.all(species.map(({ rect }, i) => (i % 4 === 0 ? trees : cutOut(rect[2], rect[3]))))));
   const world = await renderer(device, () => target, undefined, true);
   /** Towards a planet's works, `away` metres off and `turn` round from their front, the eye `high` over the ground. */
   const from = (planet: Province, away: number, turn: number, high: number, pitch: number): Draw => {

@@ -59,7 +59,7 @@ export const species: readonly { id: string; rect: readonly [number, number, num
   { id: 'axis-bracken', rect: [333, 485, 134, 91], meters: 1.65 },
   { id: 'axis-sedge', rect: [489, 528, 142, 48], meters: 0.58 },
 ];
-/** The plants cut from the herbarium, by species, and the convoy's 24 headings: filled once `Raum.ready` settles. */
+/** The three arch species share a sheet. Raum loads the plants and the 24 convoy headings together. */
 export const flora: Picture[] = [],
   panthers: Picture[] = [];
 

@@ -220,6 +220,7 @@ function court() {
   const nothing = { clips: [], periods: {}, aliases: {}, once: [], samples: '', poses: '' };
   const names = ['glyph', 'fern.', 'mallow.', 'trailing.'].flatMap((kind) => [0, 1, 2, 3].map((i) => kind + String(i)));
   const tex = Object.fromEntries(names.map((name, i) => [name, [2 + (i % 8) * 132, 2 + (i >> 3) * 132, 128, 128]]));
+  for (let i = 0; i < 4; i++) tex['copper.' + i] = [813 + i * 216, 1314, 212, 192];
   const city = { parts: [part], tex, lights: [], glows: [], flora: [], movers: [], blocks: [], people: [] };
   const text = new TextEncoder().encode(JSON.stringify({ ...city, cutData: nothing }));
   const start = 4 + Math.ceil(text.length / 4) * 4;
@@ -240,6 +241,7 @@ const files: Partial<Record<ArtName, () => BodyInit | Promise<BodyInit>>> = {
   'mission/keel/worlds': () => plates(3072, 2176),
   'raum/scene': () => packed(court()),
   'raum/atlas': () => plates(2048, 2048, 0.25),
+  'raum/copper': () => plates(424, 384, 0.25),
   'raum/actors': () => plates(1024, 1024),
   'raum/materials': () => plates(1024, 1280),
   'raum/sky': () => plates(2048, 2048),

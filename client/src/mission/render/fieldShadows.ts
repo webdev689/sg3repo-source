@@ -4,7 +4,7 @@
 import { SHADER_STAGE, TEXTURE_USAGE } from '../../gpu/usage.ts';
 import { type Stamps, timing } from '../../gpu/gpuTimer.ts';
 import { FRAME } from './frameUniform.ts';
-import { LEAF } from './foliage.ts';
+import { crownPitch, LEAF } from './foliage.ts';
 import type { Camera, Picture } from './g.ts';
 import { type Piece, within } from './pieces.ts';
 import { RAUM_MOON } from '../../platform/skyCatalog.ts';
@@ -84,7 +84,7 @@ ${transform}${LEAF}
 ${FRAME}
 @group(1) @binding(0) var picture:texture_2d<f32>;
 @group(1) @binding(1) var filtered:sampler;
-struct Caster { @builtin(position) p:vec4f, @location(0) st:vec2f }
+struct Caster { @builtin(position) p:vec4f, @location(0) st:vec2f, @location(1) @interpolate(flat) tree:f32 }
 fn projected(p:vec3f)->vec4f{
    let pos=(sunUV(p)-vec2f(frame.sunX,frame.sunZ))*vec2f(1.,-1.)/${radius}.;
    return vec4f(pos,castDepth(p),1.);
@@ -96,7 +96,7 @@ fn projected(p:vec3f)->vec4f{
   let tangent=normalize(vec2f(-castSlope().y,castSlope().x));
   let slot=floor(uv.x*.5);
   // Fine plants use short contact shadows. A frozen sun map outlives their draw distance.
-  if(scale.y<0. && slot>0. && slot<=GROUND_CELLS){return Caster(vec4f(0.,0.,2.,1.),vec2f(0.));}
+  if(scale.y<0. && slot>0. && slot<=GROUND_CELLS){return Caster(vec4f(0.,0.,2.,1.),vec2f(0.),0.);}
   let slope=select(0.,floor(uv.y*.5),scale.y<0.);
   let local=uv-2.*vec2f(slot,slope);
   let lateral=tangent*(local.x-.5)*scale.x;
@@ -104,11 +104,22 @@ fn projected(p:vec3f)->vec4f{
   let y=(1.-local.y)*h+seat(slope,lateral,h,local.y);
   let p=pos+vec3f(lateral.x,y,lateral.y);
   var st=local;
-  if(scale.y<0. && slot>GROUND_CELLS){st=crownAt(slot,local);}
-  return Caster(projected(p),st);
+  let tree=scale.y<0. && slot>GROUND_CELLS;
+  if(tree){st=crownAt(slot,local);}
+  return Caster(projected(p),st,select(0.,slot,tree));
 }
 @fragment fn leaf(at:Caster){
-  if(textureSample(picture,filtered,at.st).a<.47){discard;}
+  // Use the original gradients for the footprint. Pin both levels of the read inside this one tree.
+  let dx=dpdx(at.st); let dy=dpdy(at.st);
+  if(at.tree>0.){
+    let size=vec2f(textureDimensions(picture));
+    let span=max(length(dx*size),length(dy*size));
+    let level=clamp(log2(max(1.,span)),0.,f32(textureNumLevels(picture)-1u));
+    let inset=.5*exp2(ceil(level));
+    let origin=crownOrigin(at.tree);
+    let sampleAt=clamp(at.st*size,origin+inset,origin+${crownPitch}.-inset)/size;
+    if(textureSampleLevel(picture,filtered,sampleAt,level).a<.47){discard;}
+  }else if(textureSampleGrad(picture,filtered,at.st,dx,dy).a<.47){discard;}
 }
 `;
 

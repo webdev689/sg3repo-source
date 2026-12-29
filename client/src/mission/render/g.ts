@@ -193,7 +193,7 @@ export interface G {
     w: number,
     h: number,
     deck?: number | Bed,
-    /** Foliage can carry an RGB multiplier and a zero-based cell of the common ground-cover sheet. */
+    /** Foliage can carry an RGB multiplier and a zero-based cell of the ground-cover or tree sheet. */
     sway?:
       | boolean
       | {
