@@ -112,10 +112,10 @@ function powerLine({ fort }: HoldState) {
   if (!fort) return '';
   if (fort.outage) return 'Repairs offline · machine takes 30% more damage';
   const power = {
-    standby: 'Shield at machine or power at gate ends.',
+    standby: 'Power the shield at the machine, or the gates at a gate end.',
     machine: 'Machine shield on',
-    gates: 'Gate grid on',
-    both: 'Expedition power · both circuits on',
+    gates: 'Gates powered',
+    both: 'Machine shield and gates both on',
   };
   if (fort.power === 'standby') return power.standby;
   return power[fort.power] + ' · ' + fort.kits + (fort.kits === 1 ? ' kit' : ' kits');
@@ -151,7 +151,7 @@ export function holdOrders(run: Holding, use: string): Orders {
     return [
       'Set up',
       [...open.slice(0, 1).map((gate) => stop(run, gate, gate.inner ? 'Inner gate' : 'Outer gate', 'Open')), machine],
-      run.ride ? 'Get out to shut a gate.' : `${use}   Center to shut · ends to reinforce`,
+      run.ride ? 'Get out to shut a gate.' : `${use}   Shut a gate at its center. Reinforce it at its ends.`,
       found || powerLine(hold),
     ];
   return [

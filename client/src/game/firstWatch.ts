@@ -287,7 +287,9 @@ export class FirstWatch {
           : point(
               'Open the galaxy map',
               hint,
-              this.guest ? 'Your leader chooses where to travel.' : 'Plan missions from orbit at your target.',
+              this.guest
+                ? 'Your leader chooses where to travel.'
+                : 'Travel to a planet, then plan a mission from orbit.',
             );
       }
       if (this.berth !== 'Raum')

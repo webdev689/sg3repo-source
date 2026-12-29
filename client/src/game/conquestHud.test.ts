@@ -311,7 +311,7 @@ test('the forward post follows deliveries and a cut route without moving the mis
     };
     assert.ok(!see(null).includes('FORWARD POST'));
     assert.ok(see(one).includes('1/2 loads'));
-    assert.ok(see(defense).includes('Pledges must match for loads.'));
+    assert.ok(see(defense).includes('Your whole squad must share a faction.'));
     const ready = see(built);
     for (const line of [
       'FORWARD POST',
@@ -340,10 +340,10 @@ test('the forward post follows deliveries and a cut route without moving the mis
       guardRuns: 2,
     } as const;
     const blockaded = see({ ...built, orbits: [{ ...orbit, winner: 'Dorset' }] });
-    assert.ok(blockaded.includes('Blockaded') && blockaded.includes('Flank blocked. Regular pads open.'));
+    assert.ok(blockaded.includes('Blockaded') && blockaded.includes('Flank blocked. Other pads are open.'));
     assert.ok(!blockaded.includes('Supplied') && !blockaded.includes('Check for a flank landing.'));
     const protectedPost = see({ ...cut, orbits: [{ ...orbit, winner: 'Crimson', guard: 2, raidRuns: 3 }] });
-    assert.ok(protectedPost.includes('Escorted') && protectedPost.includes('Escort bypasses the cut.'));
+    assert.ok(protectedPost.includes('Escorted') && protectedPost.includes('The fleet keeps it supplied.'));
     assert.ok(protectedPost.includes('Check for a flank landing.'));
     const unrelated = see({ ...built, orbits: [{ ...orbit, front: HOUR_NOW - 1, winner: 'Dorset' }] });
     assert.deepEqual(unrelated, ready);

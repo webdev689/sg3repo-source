@@ -61,7 +61,7 @@ export async function crewOf(
     if (file) titles = titlesOf(file, earned);
     const owner = file && crewOwner(file, earned);
     if (!owner)
-      return { crew: null, refused: order && 'This commander has no crew yet: sign with a foundry first.', titles };
+      return { crew: null, refused: order && 'This commander has no crew yet: pledge to a Foundry first.', titles };
     const { primary } = crewKeys(owner.alias);
     const kept = new Map(row.crew === null ? [] : [[primary, row.crew]]);
     const open = () => ({

@@ -1,4 +1,6 @@
 // What the survey says under each view that is not an order's site.
+import type { SiteKind, Terrain } from '../../client/src/mission/operations/provinces.ts';
+
 export const notes: Record<string, string> = {
   drain: 'Follow the catchment downhill. A storm widens streams in wet regions.',
   bearing: 'Look toward the dominant landform on this horizon.',
@@ -58,4 +60,25 @@ export const notes: Record<string, string> = {
   over: 'The whole region, from the air.',
   ridge: 'Across the region from its rim.',
   hollow: 'A sheltered hollow away from every road.',
+};
+
+/** What there is at each site. */
+export const siteNotes: Readonly<Record<SiteKind, string>> = {
+  drop: 'The dispatch tower marks the road out.',
+  relay: 'Approach under the dish or take the flanking equipment bays.',
+  works: 'The pipe racks screen the approach to the valve court.',
+  siphon: 'Use the service lane to break sightlines across the pit.',
+  cache: 'A derailed supply run. Watch the high side of the road.',
+  dock: 'Reach the circle before it closes.',
+};
+
+/** What the survey calls the weather at its worst over each kind of ground. */
+export const fronts: Readonly<Record<Terrain, string>> = {
+  spore: 'Heavy rain',
+  frost: 'Whiteout',
+  cinder: 'Ashfall',
+  ocean: 'Sea squall',
+  desert: 'Dust front',
+  crystal: 'Shard drift',
+  storm: 'Thunderstorm',
 };

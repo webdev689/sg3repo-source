@@ -280,8 +280,8 @@ test('the Materials ready for an upgrade are those not locked, and one spare too
   };
   assert.deepEqual([0, 1, 2].map(told), [
     undefined,
-    'Dismantle 1 spare item before deploying.',
-    'Dismantle 2 spare items before deploying.',
+    'Dismantle 1 spare item before your next mission.',
+    'Dismantle 2 spare items before your next mission.',
   ]);
 });
 

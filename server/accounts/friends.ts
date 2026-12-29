@@ -21,7 +21,7 @@ export interface Named {
 
 export const NO_ONE = 'No player by that name.';
 const NOT_ASKED = 'They have not asked you.';
-const FULL = `At most ${FRIENDS_MOST} friends and requests.`;
+const FULL = `Remove a friend or a request first: ${FRIENDS_MOST} is the most.`;
 
 /** The account holding a username, however it is typed; null for a name no account holds or none at all. */
 export async function accountNamed(database: Db, name: unknown): Promise<Named | null> {

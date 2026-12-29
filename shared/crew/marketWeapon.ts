@@ -30,13 +30,13 @@ export interface MarketWeapon extends Modifications {
 // contain names only. Never let arbitrary save text stand in for a perk effect.
 const universal = {
   Deadeye: 'Each aimed weak-point hit tightens spread by 8%. Up to four stacks. Any other shot resets them.',
-  Desperation: 'Reload or vent 25% faster when below 35 health. Stacks with Field Medic.',
-  Scavenger: 'Recover 25% more ammunition from enemy drops, even while this weapon is stowed.',
+  Desperation: 'Reload or vent 25% faster when below 35 HP. Stacks with Field Medic.',
+  Scavenger: 'Recover 25% more ammo from enemy drops, even while this weapon is stowed.',
   Entrenched: 'While crouched, each shot adds 35% less recoil. Standing restores normal buildup.',
   Executioner: 'Deal 15% more damage to enemies below 30% health before the hit.',
   Momentum:
     'A direct kill tightens spread by 20% and reduces recoil buildup by 25% for 3 seconds. Each kill refreshes it.',
-  'Last Reserve': 'Deal 10% more damage when below 20% of total ammunition, counting loaded rounds.',
+  'Last Reserve': 'Deal 10% more damage when below 20% of total ammo, counting loaded rounds.',
   'Field Medic': 'Reviving a squadmate raises reload and vent speed by 25% for 6 seconds. Stacks with Desperation.',
 };
 const special = {

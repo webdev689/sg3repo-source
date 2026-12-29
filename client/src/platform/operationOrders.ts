@@ -15,7 +15,7 @@ export const operations = [
   {
     key: 'convoy',
     title: 'Broken column',
-    brief: 'Get the Panther moving and bring a cell to the convoy. If the hull is lost, salvage its dispatch.',
+    brief: 'Get the Panther moving and bring a cell to the convoy. If the Panther is destroyed, recover its log.',
     steps: [
       ['Convoy', 'Recover the Panther'],
       ['Power cell', 'Power the winch'],
@@ -65,7 +65,7 @@ export const operations = [
   {
     key: 'hunt',
     title: 'Blood trail',
-    brief: 'Triangulate the signal with two probes. Set the lure and kill the marked creature.',
+    brief: 'Tune two probes to find the creature. Set the lure, then kill the marked one.',
     steps: [
       ['Probe A', 'Tune probe A'],
       ['Probe B', 'Tune probe B'],
@@ -76,6 +76,6 @@ export const operations = [
 
 export function stepOf(order: number | undefined, index: number, fallback?: boolean) {
   if (fallback)
-    return order === 2 ? (['Dispatch', 'Salvage dispatch'] as const) : (['Roll', 'Recover the names'] as const);
+    return order === 2 ? (['Panther log', 'Recover the log'] as const) : (['Crew roll', 'Recover the names'] as const);
   return operations[order ?? 0]?.steps[index];
 }

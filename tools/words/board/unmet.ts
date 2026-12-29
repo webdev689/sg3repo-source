@@ -20,8 +20,10 @@ export const UNMET: Readonly<Record<string, readonly string[]>>[] = [
     'shared/crew/weaponFind.ts': ['Choose a faction before arming a crew.', 'Weapon roll did not resolve.'],
     'shared/crew/weaponKit.ts': ['Invalid weapon grade.'],
     'shared/crew/cargo.ts': ['Invalid cargo.'],
+    'shared/crew/flightCargo.ts': ['Invalid field pack.'],
     'shared/crew/storage.ts': [
       'Could not stow this item.',
+      'Invalid cargo manifest.',
       'Select the Starfarer who holds this item.',
       'This item is on loan.',
     ],
@@ -126,7 +128,7 @@ export const UNMET: Readonly<Record<string, readonly string[]>>[] = [
       'Hold more posts than they do.',
     ],
   },
-  // Names of parts, voices and colours, and what goes only to the console.
+  // Names of parts, voices and colours, styles, headers, and what goes only to the console.
   {
     'client/src/gpu/districts.ts': [
       'North / Lattice breakwater',
@@ -138,6 +140,13 @@ export const UNMET: Readonly<Record<string, readonly string[]>>[] = [
     'client/src/gpu/courtAnnex.ts': ['REMEMBRANCE 0{}'],
     'client/src/page/openingFilm.ts': ['The film cannot play: {}', 'Video timeout'],
     'client/src/page/play.ts': ['a message from the game could not be read'],
+    'client/src/page/commanderBanner.ts': ['data-return data-live'],
+    'client/src/page/notice.ts': ['0 auto'],
+    'client/src/page/cargoDesk.ts': ['grid-area:{}/{}/span {}/span {}'],
+    'client/src/gpu/courtDetail.ts': ['detail-{}-{}'],
+    'client/src/mission/operations/regions.ts': ['Insertion', 'Extraction', 'Primary', 'Optional'],
+    'shared/crew/supplies.ts': ['Medical cartridge'],
+    'server/accounts/api.ts': ['Vary', 'Origin', 'Access-Control-Allow-Origin'],
     'client/src/platform/fieldIdentity.ts': ['Invalid opening Starfarer.'],
     'client/src/net/accounts.ts': [
       'the accounts did not answer',

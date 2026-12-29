@@ -269,7 +269,7 @@ test('the floor names the side approached, then extinguishes at the centre and w
 test('service rooms draw from both approaches and reuse their static geometry', () => {
   for (const seed of [4, 5, 6]) {
     const plan = planExpedition(seed, 1);
-    const room = plan.rooms.find((r) => ['Litter intake', 'Crosscut', 'Night dispatch'].includes(r.name))!;
+    const room = plan.rooms.find((r) => ['Stretcher intake', 'Cross tunnel', 'Night dispatch'].includes(r.name))!;
     const view = render();
     view.g.cam = eye(room);
     drawShift(view.g, view.g.cam, plan, clear, true);

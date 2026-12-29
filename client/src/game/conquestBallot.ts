@@ -66,19 +66,19 @@ export function ballot(state: ChartState) {
   const blocked = expired
     ? 'Council closed'
     : !council
-      ? 'Sign in to back a proposal'
+      ? 'Sign in to vote'
       : council.busy
-        ? 'Sending your choice...'
+        ? 'Sending your vote'
         : mine?.counted
-          ? 'Account vote counted'
+          ? 'Vote counted'
           : !choices.length
-            ? 'No proposals'
+            ? 'No targets'
             : !preview
-              ? 'Choose a proposal'
+              ? 'Choose a target'
               : !preview.legal
                 ? 'Target unavailable'
                 : mine?.faction === pledge && mine.region === preview.order.region
-                  ? 'Backed / Awaiting victory'
+                  ? 'Voted / Win to count it'
                   : '';
   const action = !blocked && preview ? 'dir-back-' + preview.id : '';
   return { round, mine, choices, total, preview, expired, blocked, action, pledge, invalid };
@@ -133,7 +133,7 @@ export function councilNews(state: ChartState, before: Theater | null | undefine
   if (!theater?.council || !round || theater.hour >= round.ends) return [];
   const news = [launched(theater), launched(theater, true)]
     .filter((region): region is string => !!region && region !== launched(before) && region !== launched(before, true))
-    .map((region) => 'War Council offensive at ' + named(state, region) + '. View the front at the council.');
+    .map((region) => 'War Council attack at ' + named(state, region) + '. View the front at the council.');
   const mine = theater.war.ballot,
     prior = before?.war.ballot;
   if (mine?.opened === round.opened) {
@@ -144,6 +144,6 @@ export function councilNews(state: ChartState, before: Theater | null | undefine
   if (news.length) return news;
   if (before?.council && before.pledge === theater.pledge && slate(before)?.opened === round.opened) return [];
   return candidates(state, theater).some(({ legal }) => legal)
-    ? ['War Council open. Back an offensive on the Galaxy Map.']
+    ? ['War Council open. Vote for the next attack on the galaxy map.']
     : [];
 }

@@ -220,7 +220,7 @@ function situation({ label, tone, hold, sweep, progress }: Line) {
 // Settlement freezes these counters when the transmitter unlocks. Use the same priority
 // as the room if a wipe and a sweep happen on the same tick.
 function victory(fight: InFight['conquest']) {
-  if (fight.armies[1].strength <= 0) return ['ENEMY DEPLETED', 'Enemy reserves exhausted'] as const;
+  if (fight.armies[1].strength <= 0) return ['ENEMY DEFEATED', 'Enemy out of reinforcements'] as const;
   if (fight.armies[0].sweep >= 1) return ['CLEAN SWEEP', 'All posts secured'] as const;
   const battle = fight.theater && battles[fight.theater.variant];
   return battle
@@ -268,7 +268,13 @@ export function conquestHint(run: Sent, use: string): Prompt | undefined {
           ? frameName[board.model]
           : board.model;
       const action =
-        offer.does === 'leave' ? 'Dismount' : board.capture ? 'Capture' : arms === 'rack' ? 'Drive' : 'Drive and fire';
+        offer.does === 'leave'
+          ? 'Get out of'
+          : board.capture
+            ? 'Capture'
+            : arms === 'rack'
+              ? 'Drive'
+              : 'Drive and fire';
       const room = board.seats ? ` · ${board.seats - board.aboard}/${board.seats} seats free` : '';
       what = `${action} ${model}${room}`;
     }

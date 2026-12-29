@@ -54,8 +54,7 @@ function dispatch(state: ChartState, fleet: Fleet, battle?: Orbit) {
     const escorted = !!active && supportFor(war, active, battle.defender) === region;
     return ['', ...watchLines(battle, faction, hour, escorted)];
   }
-  if (order === 'recovery')
-    return [orderLine(fleet), 'Repairing damaged hulls.', 'Restores 25 points per hull each hour.'];
+  if (order === 'recovery') return [orderLine(fleet), 'Repairing damaged hulls.', 'Each ship repairs 25% an hour.'];
   if (front === null) return [orderLine(fleet), 'Awaiting a new assignment.', 'No active fleet objective.'];
   const rival = Object.values(war.fleets!).find(
     (one) => one !== fleet && one.region === fleet.region && one.front === front && one.route.length,
@@ -227,7 +226,7 @@ function roster(ui: Paint, state: ChartState, { x, y, w, h }: Bounds) {
   const left = x + pad;
   const jump = fleetTarget(state);
   const row = action - pitch * 4;
-  if (lead) heading(ui, 'DEPLOYMENTS', left, row - lead / 2, small ? 16 : 26, width);
+  if (lead) heading(ui, 'FLEET ORDERS', left, row - lead / 2, small ? 16 : 26, width);
   const fleets = state.theater!.war.fleets!;
   FACTIONS.forEach((faction, i) =>
     card(ui, state, fleets[faction], { x: left, y: row + pitch * i, w: width, h: pitch - gap }),

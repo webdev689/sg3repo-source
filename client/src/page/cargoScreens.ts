@@ -23,7 +23,7 @@ export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel 
   if (fixed) lockers.push({ key: 'equipped-' + id, name: 'Equipped', grid: fixed, fixed: true });
   const excess = count - storageLimit;
   const notice =
-    excess > 0 ? `Dismantle ${excess} spare ${excess === 1 ? 'item' : 'items'} before deploying.` : undefined;
+    excess > 0 ? `Dismantle ${excess} spare ${excess === 1 ? 'item' : 'items'} before your next mission.` : undefined;
   return {
     lockers,
     materials: ready?.count ?? 0,

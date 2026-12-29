@@ -77,7 +77,7 @@ export async function startDiscord({ request, deps, now }: Asked, session: Sessi
   if (!deps.discord) return refused(503, 'Discord sign-in is not set up yet: use a username for now.');
   const body = await bodyOf(request);
   const back = backTo(body?.['back'], request.headers.get('Origin'));
-  if (back === null) return refused(400, "Not a page of the game: start from the game's own page.");
+  if (back === null) return refused(400, 'Not a page of the game: start from the game’s own page.');
   const link = body?.['link'] === true;
   if (!(await proven(deps.database, session, body?.['password'])))
     return refused(403, 'That is not your password: try again.');

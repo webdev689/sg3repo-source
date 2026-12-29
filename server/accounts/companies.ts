@@ -17,7 +17,7 @@ export const AWAY_MS = 10 * 60_000;
 const COMPANY_FULL = `A Company holds ${COMPANY_MOST}.`;
 const RUN_OUT = 'That invitation has run out.';
 const NOT_IN = 'Not in your Company.';
-const NOT_LEADER = "Only your Company's leader can do that.";
+const NOT_LEADER = 'Only your Company’s leader can do that.';
 
 /** A player's Company: its id, leader and members, longest there first; null for a player alone. */
 export interface Company {
@@ -134,7 +134,7 @@ export async function presentCompany(
 export async function invite(database: Db, own: string, them: string, now: number): Promise<Refusal> {
   if (await blocks(database, own, them)) return 'Unblock them first.';
   const mine = await companyOf(database, own);
-  if (mine && mine.leader !== own) return "Only your Company's leader can invite.";
+  if (mine && mine.leader !== own) return 'Only your Company’s leader can invite.';
   if (mine?.members.includes(them)) return 'Already in your Company.';
   if ((mine?.members.length ?? 1) >= COMPANY_MOST) return COMPANY_FULL;
   await database

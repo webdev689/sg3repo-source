@@ -133,7 +133,7 @@ fn the_hard_hitting_perks_add_what_they_say() {
     assert!((damage(&mut run, 5.) / plain - 1.1).abs() < 1e-9);
     assert!(text("Last Reserve").contains("10% more damage when below 20%"));
     assert_eq!(range(Gun::Dorset, 0, r#""Scavenger""#).scavenged(100), 125);
-    assert!(text("Scavenger").contains("25% more ammunition"));
+    assert!(text("Scavenger").contains("25% more ammo"));
     let mut run = range(Gun::Crimson, 0, r#""Cold Blooded""#);
     let kit = run.profile.armory.unwrap();
     for stacks in [1, 2, 3, 4, 5, 5] {
@@ -174,7 +174,7 @@ fn the_hurrying_perks_shorten_a_reload_while_they_last() {
     assert_eq!(run.quickness(), 1.);
     run.player.hp = 34.;
     assert_eq!(run.quickness(), 1.25);
-    assert!(text("Desperation").contains("25% faster when below 35 health"));
+    assert!(text("Desperation").contains("25% faster when below 35 HP"));
     run.aided(true);
     assert_eq!(run.quickness(), 1.5);
     run.player.hp = 35.;

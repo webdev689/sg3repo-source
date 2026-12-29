@@ -257,7 +257,7 @@ export function squadPanel(
   const assigned = stood.filter(Boolean).length;
   return `<div class="brPads">${cards.join('')}</div>
  <aside><section class="brAboard"><div class="brLine"><h3>Crew</h3><i></i><small>${assigned} / ${spots.length} pads${muster ? ` · Pad ${numbers[pads.chosen]!} selected` : ''}</small></div>${crew}
- <p class="brRisk">Failed extraction costs everything in the pack, including gear you bring. Locks prevent spending, dropping and dismantling.</p></section>
+ <p class="brRisk">If you do not extract, you lose everything in your pack, even gear you brought. A lock does not save it.</p></section>
  <section id="brPlan"></section>
  <section class="brSupport">${heading('Orbital support')}${support.length ? `<ul>${support.join('')}</ul>` : '<p>None selected</p>'}</section>
  ${perks.length ? `<section class="brAid">${heading('From your planets')}<ul class="brPerks">${perks.map((perk) => `<li><b>${sent[perk][0]}</b><small>${sent[perk][1]}</small></li>`).join('')}</ul></section>` : ''}</aside>`;
@@ -273,7 +273,7 @@ export function planPanel(
   aiCrew = 0,
 ): string {
   const charges = revives[kind][level]! + Number(perks.includes('spore'));
-  const lives = many > 1 ? charges + ' shared' : kind === 'conquest' ? charges + ' · army aid' : 'None alone';
+  const lives = many > 1 ? charges + ' shared' : kind === 'conquest' ? charges + ' · army aid' : 'None solo';
   const rows = [
     ['Mission', kinds[kind][0]],
     ['Difficulty', difficulties[level]!],

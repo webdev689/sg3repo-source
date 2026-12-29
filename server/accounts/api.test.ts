@@ -139,7 +139,7 @@ test("a page elsewhere is refused before anything is counted, so it cannot spend
       const refused = await ask('POST', path, { body, headers: { ...plain, Origin } });
       assert.deepEqual(
         [refused.status, refused.body['error']],
-        [403, "Not a page of the game: play on the game's own page."],
+        [403, 'Not a page of the game: play on the game’s own page.'],
         `${Origin} ${path}`,
       );
       assert.equal(refused.response.headers.get('Access-Control-Allow-Origin'), null, 'nor may it read the refusal');

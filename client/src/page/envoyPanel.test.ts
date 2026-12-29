@@ -50,7 +50,7 @@ test('each envoy presents the correct ward, six portraits and the selected Starf
     const pack = packSize(person);
     assert.ok(sheet.includes(`${pack.name} ${pack.width}×${pack.height}`));
     for (const trait of person.traits) assert.ok(sheet.includes(trait.name));
-    assert.match(sheet, /no foundry on file/);
+    assert.match(sheet, /A commander needs a Foundry to recruit here/);
     assert.doesNotMatch(sheet, /evJoin|evPin|evHire|evManifest|data-pay|pledge|aria-label="Health"/i);
     assert.equal(confirmation(board, person), '');
     assert.match(recruitmentLabel(board), /Inspection only/);

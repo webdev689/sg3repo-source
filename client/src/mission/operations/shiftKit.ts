@@ -137,7 +137,7 @@ export function dispatch(portSide: boolean) {
     b.fillRect(0, 0, 240, 108);
     b.fillStyle = portSide ? '#16414d' : '#5d3126';
     b.fillRect(5, 5, 230, 27);
-    drawLettering(b, portSide ? 'DECK TRAFFIC' : 'LITTER CREW', '#fff2c9', 15, 11, 157, 15, false);
+    drawLettering(b, portSide ? 'DECK TRAFFIC' : 'STRETCHERS', '#fff2c9', 15, 11, 157, 15, false);
     const rows = portSide
       ? [
           ['02.40', 'DECON', 'CLR'],

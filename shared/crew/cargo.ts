@@ -120,7 +120,7 @@ export function addCargo(crew: Roster, item: ItemKey, tier: number, count: numbe
 }
 export function takeCargo(crew: Roster, item: ItemKey, tier: number, count: number) {
   if (!validStack(item, tier, count) || countCargo(crew, item, tier) < count)
-    throw Error('Insufficient stock in vessel storage.');
+    throw Error('Not enough in vessel storage.');
   if (spareCargo(crew, item, tier) < count) throw Error(`Unlock your ${itemName(item)} in storage first.`);
   let left = count;
   for (const stack of loose(crew, item, tier)) {

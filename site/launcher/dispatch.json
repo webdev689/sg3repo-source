@@ -54,7 +54,7 @@
     {
       "id": "deploy",
       "tag": "Field guide",
-      "title": "Your first deployment",
+      "title": "Your first mission",
       "image": "orbit.png",
       "lead": "Start The Hollow Orbit solo as a guest. You play a soldier on Raum before you meet your commander aboard the ship.",
       "sections": [
@@ -72,7 +72,7 @@
         ],
         [
           "Bring the packs home",
-          "Finish the objective and call for extraction. Keep the transmitter safe until the ring opens. Carry a wounded soldier into the ring to recover their pack too."
+          "Finish the objective and call for extraction. Keep the transmat safe until the ring opens. Carry a wounded soldier into the ring to recover their pack too."
         ]
       ],
       "related": "pack",
@@ -99,7 +99,7 @@
         ],
         [
           "Take the turret",
-          "Link the relays and defend the ring until Fletcher arrives. Take out the Repair Tool and mend the Panther. Three recruits will join you for the run to the next ring."
+          "Link the relays and defend the ring until Fletcher arrives. Take out the Repair Tool and repair the Panther. Three recruits will join you for the run to the next ring."
         ]
       ],
       "related": "wreck",
@@ -230,7 +230,7 @@
           "Before you drop",
           [
             "Check which grenades each recruit carries. Bring frags to break seals, an Inferno to block a doorway or a Vortex to pull enemies together.",
-            "A Repair Tool takes the place of Medpatches. If you plan to drive, check who can mend the vehicle."
+            "A Repair Tool takes the place of Medpatches. If you plan to drive, check who can repair the vehicle."
           ]
         ],
         [
@@ -300,13 +300,13 @@
           "Support from orbit",
           [
             "Choose four pieces of ordnance for each mission. Call a strike, a weapon or a vehicle from your Codex.",
-            "A Panther seats four. Vehicles can run out of ammo. Use the Repair Tool to mend a damaged vehicle."
+            "A Panther seats four. Vehicles can run out of ammo. Use the Repair Tool to repair a damaged vehicle."
           ]
         ],
         [
           "Extraction",
           [
-            "Defend the transmitter until the ring opens. Bring your squad home with the Alloy and Shards you find.",
+            "Defend the transmat until the ring opens. Bring your squad home with the Alloy and Shards you find.",
             "The results show how much the front moved. If no one extracts after a win, your progress on the front counts for half."
           ]
         ]
@@ -319,7 +319,7 @@
       "category": "Release",
       "title": "Your Company and crew",
       "image": "raum.png",
-      "lead": "Invite up to three friends to a Company. Board the vessel of your leader and deploy together.",
+      "lead": "Invite up to three friends to a Company. Board your leader’s vessel and fight together.",
       "sections": [
         [
           "Sol Court",

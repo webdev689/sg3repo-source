@@ -6,14 +6,14 @@ export function inherited({ kind, field, after }: Pick<BriefMap, 'kind' | 'field
   const mask = field?.after ?? after ?? 0;
   const lines = [];
   if (mask & After.power)
-    lines.push(kind === 'hold' ? 'Grid restored. Both circuits available' : 'Grid power restored');
+    lines.push(kind === 'hold' ? 'Power restored. The shield and gates can both run' : 'Power restored');
   if (mask & After.engineers)
     lines.push(
       kind === 'hold'
         ? 'Engineers braced the inner gates'
         : kind === 'open'
-          ? 'Engineers expedited vehicle support'
-          : 'Engineers cut the base wait by 6s',
+          ? 'Engineers bring vehicle support sooner'
+          : 'Engineers bring the transmat 6s sooner',
     );
   if (mask & After.infested)
     lines.push(

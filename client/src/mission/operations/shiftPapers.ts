@@ -91,7 +91,7 @@ const freightHold: Papers = {
     locker: ['Ren’s letter', 'Dad, why do they weigh us with the freight?'],
   },
   c: {
-    desk: ['Hold inspection', 'The scale still reads the weight of a seven year old.'],
+    desk: ['Hold inspection', 'The scale still reads the weight of a seven-year-old.'],
     locker: ['Scale ticket', 'My brother put his foot on the scale to come along.'],
   },
 };
@@ -111,7 +111,7 @@ const buried: Papers = {
 };
 const wire: Papers = {
   a: {
-    desk: ['Jovian mine survey', 'The copper wire ends six metres below the pump.'],
+    desk: ['Jovian mine survey', 'The copper wire ends six meters below the pump.'],
     locker: ['Saye’s glove', 'Someone stitched the empty finger shut with copper wire.'],
   },
   b: {

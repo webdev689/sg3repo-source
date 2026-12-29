@@ -266,7 +266,7 @@ test('a live watch turns into control, a draw or a repair berth on new reports',
   assert.ok(update({ ...battle, guard: 2 }, battle.hour + 1).includes('Guard complete / Awaiting result'));
   const tied = update({ ...battle, guard: 2, raid: 2, guardRuns: 4 }, battle.hour + 2);
   assert.ok(tied.includes('2/2 · 2 runs') && tied.includes('2/2 · 4 runs'));
-  assert.ok(tied.includes('Jovian leads on fewer extractions.'));
+  assert.ok(tied.includes('Jovian leads. It took fewer runs.'));
   assert.ok(update(battle, battle.ends).includes('Awaiting report'));
   assert.ok(update({ ...battle, winner: null }, battle.ends + 1).includes('Unopposed'));
   const win = update({ ...battle, raidRuns: 1, winner: 'Crimson' }, battle.ends + 1);
@@ -277,7 +277,7 @@ test('a live watch turns into control, a draw or a repair berth on new reports',
   assert.ok(leading.includes('100%') && leading.includes('67%') && leading.includes('LEADS'));
   assert.ok(leading.includes('Next run with C · lead     Without C · trail'));
   const full = update({ ...battle, raid: 2, guard: 2 }, battle.hour + 1);
-  assert.ok(full.includes('Equal rates. Neither side leads.') && !full.includes('LEADS'));
+  assert.ok(full.includes('Same number of runs. Neither side leads.') && !full.includes('LEADS'));
   navigation.activate('dir-fleet-Saturnian');
   const docked = { ...fleets.Saturnian, at: 'juniper', route: [], until: battle.hour + 5 };
   state.theater = { ...theater, war: { ...war, fleets: { ...fleets, Saturnian: docked } }, hour: battle.hour + 2 };

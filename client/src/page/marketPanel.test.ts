@@ -50,7 +50,7 @@ test('the three staffed vendors keep stable identities and signs after retiring 
   assert.equal(marketFor('vendor-3'), 'tailor');
   const board = browse('black', 0);
   const noPledge = shelves(visit('black'), board, 0);
-  assert.match(noPledge, /Requires a foundry/);
+  assert.match(noPledge, /You need a Foundry to buy weapons/);
   assert.doesNotMatch(noPledge, /data-frame|mkGun/);
 });
 

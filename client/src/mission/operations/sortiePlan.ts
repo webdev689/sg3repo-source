@@ -12,7 +12,7 @@ import { standsWhole, type FieldPart } from './fieldDamage.ts';
 import { footing } from './footing.ts';
 import { distance, random, shuffled, type XZ } from './land.ts';
 import { partsWithin, pitch, Samples } from './missionGround.ts';
-import { orders } from './provinces.ts';
+import { facilities } from './provinces.ts';
 import { landmarkNames, type Region } from './regions.ts';
 import { yardNames } from './townPlan.ts';
 
@@ -296,7 +296,7 @@ function placesOf({ sites, landmarks, outskirts }: Region, centre: XZ, far: numb
   const add = (name: string, { x, z }: XZ, from: number, to: number) => {
     if (distance({ x, z }, centre) < far) found.push({ name, at: { x, z }, from, to });
   };
-  for (const site of sites) add(orders[site.kind][0], site, 21, 44);
+  for (const site of sites) add(facilities[site.kind], site, 21, 44);
   for (const mark of landmarks) {
     if (mark.kind === 'platform') continue;
     if (!mark.city) {

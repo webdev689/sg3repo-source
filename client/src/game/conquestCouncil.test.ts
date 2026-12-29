@@ -256,24 +256,24 @@ test('busy, offline, stale, expired, invalidated and locked proposals cannot be 
   const mine = { opened: HOUR_NOW, region: choices[0]!.region, counted: false, faction: 'Dorset' } as const;
   const next = { ...report.councils!.Dorset, opened: HOUR_NOW + 24, ends: HOUR_NOW + 48 };
   const changed: [Theater, string][] = [
-    [{ ...theater, council: { ...actions, busy: true } }, 'Sending your choice...'],
-    [{ ...theater, war: { ...report, ballot: mine } }, 'Backed / Awaiting victory'],
-    [{ ...theater, war: { ...report, ballot: { ...mine, counted: true } } }, 'Account vote counted'],
-    [{ ...theater, war: { ...report, ballot: { ...mine, faction: 'Jovian', counted: true } } }, 'Account vote counted'],
+    [{ ...theater, council: { ...actions, busy: true } }, 'Sending your vote'],
+    [{ ...theater, war: { ...report, ballot: mine } }, 'Voted / Win to count it'],
+    [{ ...theater, war: { ...report, ballot: { ...mine, counted: true } } }, 'Vote counted'],
+    [{ ...theater, war: { ...report, ballot: { ...mine, faction: 'Jovian', counted: true } } }, 'Vote counted'],
     [{ ...theater, war: { ...report, rests: { [mine.region]: HOUR_NOW + 1 }, ballot: mine } }, 'Target unavailable'],
     [{ ...theater, hour: HOUR_NOW + 24 }, 'Council closed'],
     [
       { ...theater, hour: HOUR_NOW + 24, war: { ...report, councils: { ...report.councils!, Dorset: next } } },
-      'Choose a proposal',
+      'Choose a target',
     ],
-    [{ war: report, hour: HOUR_NOW, pledge: 'Dorset' }, 'Sign in to back a proposal'],
+    [{ war: report, hour: HOUR_NOW, pledge: 'Dorset' }, 'Sign in to vote'],
     [{ ...theater, pledge: null }, 'Join a faction to attend its War Council.'],
     [
       {
         ...theater,
         war: { ...report, councils: { ...report.councils!, Dorset: { ...next, opened: HOUR_NOW, choices: [] } } },
       },
-      'No proposals',
+      'No targets',
     ],
   ];
   for (const [snapshot, label] of changed) {

@@ -37,7 +37,7 @@ export async function register({ request, deps }: Asked, session: Session): Prom
       .first<{ same: number }>();
     // No account holds the name or one like it, so the write found this account named already, by an ask beside it.
     if (like === null) return refused(409, NAMED);
-    const why = like.same === 0 ? "That name is too like another player's" : 'That username is taken';
+    const why = like.same === 0 ? 'That name is too like another player’s' : 'That username is taken';
     return refused(409, `${why}: choose another.`);
   }
   return json({ account: shown({ ...session, username }) });

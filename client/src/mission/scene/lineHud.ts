@@ -169,7 +169,7 @@ export function lineStrip(run: On, pad?: WayOut) {
     if (at.state === 'held') return message('Reinforce post', distance, gold);
     if (at.contested) return message(repair ? 'Clear the vehicle' : 'Clear the post', detail, red, at.progress);
     if (inside && at.covered === false) {
-      const move = repair ? (run.ride ? 'Dismount to help' : 'Get in sight') : 'Reach ground level';
+      const move = repair ? (run.ride ? 'Get out to help' : 'Get in sight') : 'Reach ground level';
       return message(move, detail, gold, at.progress);
     }
     if (inside || at.progress > 0) return message(repair ? 'Cover repairs' : 'Secure post', detail, ice, at.progress);

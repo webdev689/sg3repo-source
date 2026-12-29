@@ -12,8 +12,8 @@ type Record = ReturnType<typeof relayRecord>;
 
 /** A forecast is conditional on the current standings and an extraction. It never awards a mark. */
 export function nextFlight(ours: Record, theirs: Record, post: string) {
-  if (ours.marks >= MARKS) return 'Score locked. Ground results still count.';
-  if (!theirs.runs) return 'Unopposed marks damage escorts only.';
+  if (ours.marks >= MARKS) return 'Your fleet has all its marks. The battle still counts.';
+  if (!theirs.runs) return 'No enemy runs yet. A mark only damages their escorts.';
   function result(secured: boolean) {
     const next = afterExtraction(ours.marks, ours.runs, secured);
     const lead = relayLead(next.marks, next.runs, theirs.marks, theirs.runs);

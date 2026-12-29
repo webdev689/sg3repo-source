@@ -97,7 +97,7 @@ export const siteNames = { wreck: 'Mercy of Kestrel', cave: 'Nine Bell Mine', de
 export const siteTypes = { wreck: 'Downed vessel', cave: 'Caverns', derelict: 'Space derelict' };
 
 // A second way in, a link between work faces, or a way around a stalled freight line.
-export const workplaces = { wreck: 'Litter intake', cave: 'Crosscut', derelict: 'Night dispatch' };
+export const workplaces = { wreck: 'Stretcher intake', cave: 'Cross tunnel', derelict: 'Night dispatch' };
 export const bypasses = { wreck: 'Scrub room', cave: 'Blasting shelter', derelict: 'Customs' };
 export const outerWorks = { wreck: 'Sterilizer', cave: 'Fan house', derelict: 'Air plant' };
 
@@ -105,21 +105,21 @@ export const outerWorks = { wreck: 'Sterilizer', cave: 'Fan house', derelict: 'A
 // heavy equipment by the breaker and quiet places beyond the isolation doors.
 const names: Record<Role, [string, string, string]> = {
   arrival: ['Boat bay', 'Casualty lock', 'Cage landing'],
-  relay: ['Shore power', 'Auxiliary bus', 'Drive substation'],
+  relay: ['Shore power', 'Backup power', 'Drive power'],
   roll: ['Purser’s office', 'Triage register', 'Lamp tally'],
   box: ['Cold archive', 'Flight recorder', 'Blast recorder'],
-  release: ['Cargo interlock', 'Litter return', 'Ore bypass'],
+  release: ['Cargo interlock', 'Stretcher return', 'Ore bypass'],
   ward: ['Isolation', 'Burn ward', 'Aid post'],
-  freight: ['Cold stores', 'Litter bay', 'Ore bins'],
-  turbine: ['Compressor', 'Port turbine', 'Ventilator'],
+  freight: ['Cold stores', 'Stretcher bay', 'Ore bins'],
+  turbine: ['Compressor', 'Port turbine', 'Ventilation'],
   mess: ['Night galley', 'Galley', 'Canteen'],
-  pump: ['Cryo feed', 'Bilge pumps', 'Dewatering'],
+  pump: ['Cryo feed', 'Bilge pumps', 'Drain pumps'],
   drill: ['Mooring winch', 'Winch room', 'Drill head'],
   berths: ['Standby bunks', 'Crew bunks', 'Sleep shack'],
-  store: ['Spare seals', 'Stores', 'Tool crib'],
-  sump: ['Condensate', 'Flood tank', 'Sump'],
+  store: ['Spare seals', 'Stores', 'Tool store'],
+  sump: ['Water tank', 'Flood tank', 'Sump'],
   lock: ['Vacuum lock', 'Decon', 'Dust gate'],
-  gallery: ['Spine', 'Companionway', 'Haul road'],
+  gallery: ['Spine', 'Main passage', 'Haul road'],
   chapel: ['Memorial', 'Chapel', 'Candle shelf'],
 };
 const contents: Record<Role, Cover['kind'][]> = {
@@ -226,7 +226,7 @@ function layout(site: Site, r: () => number, extended: boolean, pattern: number,
   const dirty = pass(seal, add(0, -top - 1, site === 'derelict' ? 'lock' : 'pump'), 'relay');
   const clean = pass(dirty, add(1, -top - 1, site === 'wreck' ? 'ward' : 'store'));
   dirty.stationName = { wreck: 'Wash down', cave: 'Boot wash', derelict: 'Air shower' }[site];
-  clean.stationName = { wreck: 'Pre-op', cave: 'Dry change', derelict: 'Suit check' }[site];
+  clean.stationName = { wreck: 'Pre-op', cave: 'Changing room', derelict: 'Suit check' }[site];
   let inside = pass(clean, add(1, -top, starboard === 1 ? 'roll' : pick('ward', 'berths')));
   if (starboard === 2) inside = pass(inside, add(2, -top, 'roll'));
   const roll = inside;

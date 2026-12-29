@@ -118,7 +118,7 @@ test('field mounts distinguish a capture and show the Panther passenger seats', 
     )?.[0];
   assert.equal(hint('man', true, 0), 'E   Hold · Capture Panther · 2/2 seats free');
   assert.equal(hint('man', false, 0), 'E   Hold · Drive and fire Panther · 2/2 seats free');
-  assert.equal(hint('leave', false, 1), 'E   Hold · Dismount Panther · 1/2 seats free');
+  assert.equal(hint('leave', false, 1), 'E   Hold · Get out of Panther · 1/2 seats free');
 });
 
 test('what lies on the field is named as it is taken, and counted on the wrist once it is', () => {
@@ -438,7 +438,7 @@ test('the wrist identifies a ticket win, sweep or order and freezes battle time 
       ),
       'E',
     )[3];
-  assert.equal(result([army, { ...army, strength: 0 }]), 'Enemy reserves exhausted · 10m 51s');
+  assert.equal(result([army, { ...army, strength: 0 }]), 'Enemy out of reinforcements · 10m 51s');
   assert.equal(result([{ ...army, sweep: 1 }, army]), 'All posts secured · 10m 51s');
   assert.equal(result([army, army]), 'Encirclement complete · 10m 51s');
   assert.equal(result([army, army], 'arriving'), 'Arrives in 35 S');

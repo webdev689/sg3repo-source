@@ -384,7 +384,7 @@ export const defeatCard = (respawn: string, story: boolean): string =>
       title('Recruit down') +
       '<p>Return to <strong>' +
       recordActions[respawn]! +
-      '</strong> with full health and ammunition.</p>' +
+      '</strong> with full health and ammo.</p>' +
       button('retry', 'Retry checkpoint', true) +
       button('easy', story ? 'Retry: normal damage' : 'Retry: reduced damage'),
   );

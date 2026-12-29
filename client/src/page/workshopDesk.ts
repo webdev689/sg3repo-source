@@ -181,7 +181,7 @@ export function openWorkshop(
       if (small() && change.kind !== 'move') state.pane = 'weapon';
       state.message =
         change.kind === 'push' && (last?.plus ?? 0) === (current()?.plus ?? 0)
-          ? 'Attempt failed. Rank protected. Next chance ' + upgradePlan(current()!)!.chance + '%.'
+          ? 'Attempt failed. No rank lost. Next chance ' + upgradePlan(current()!)!.chance + '%.'
           : change.kind === 'push'
             ? 'Overcharge successful · +' + current()?.plus
             : msg[change.kind];

@@ -74,7 +74,7 @@ test('a fleet receipt adds only the accepted orbital result alongside the load a
   );
   assert.match(
     toldNews({ ...home, fleet: { ...fleet, status: 'missed', countedRun: true } }, null, 'East Pier').text,
-    /Extraction counts toward relay rate/,
+    /This run counts, with no mark/,
   );
   for (const status of ['missed', 'expired', 'full'] as const) {
     const words = toldNews({ ...home, fleet: { ...fleet, status } }, null, 'East Pier').text;

@@ -120,7 +120,7 @@ own, and speaks the same bytes. Ported from No Shores ([[The Rooms Server]]).
 |---|---|---|
 | 1000 | They left | You left the room. |
 | 1008 | A message that is not one | The room could not read the game: reload the page. |
-| 1008 | Inputs out of order, or a message while signing in | The game's moves came out of order: reload the page. |
+| 1008 | Inputs out of order, or a message while signing in | The game’s moves came out of order: reload the page. |
 | 1008 | Over its token bucket | The game sent too much too fast: reload the page. |
 | 1009 | A message over the most bytes | The game sent too much at once: reload the page. |
 | 1011 | The room failed | The room stopped working: join again. |

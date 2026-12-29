@@ -73,7 +73,7 @@ test('an open mission lists each thing it asked, and which were done', () => {
     '- Extract: Not done',
   ]);
   assert.match(outcomeCard(open('down', 1)), /Objectives 1 \/ 4/);
-  assert.match(outcomeCard(open('left', 3)), /Every job is done, but the transmat left without you/);
+  assert.match(outcomeCard(open('left', 3)), /Every objective is done, but the transmat left without you/);
 });
 
 test('a fight for posts says who has each, and what each army had left', () => {

@@ -197,7 +197,7 @@ test('the contract debrief keeps the unfinished order when the recorder is alrea
 
 test('the report records the marked kill and the actual recovery task after losing a crew', () => {
   for (const [order, title, index] of [
-    [2, 'Salvage dispatch', 0],
+    [2, 'Recover the log', 0],
     [6, 'Recover the names', 0],
     [7, 'Kill the marked creature', 2],
   ] as const) {

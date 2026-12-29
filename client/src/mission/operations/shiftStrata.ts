@@ -12,7 +12,7 @@ export const districts = {
 // The original nine district keys also identify recordings in the archive.
 // Keep their order stable when naming the landing site for the briefing and wall plates.
 const landings = {
-  spore: ['Spore flats', 'Reed beds', 'Salt marsh'],
+  spore: ['Forest flats', 'Reed beds', 'Salt marsh'],
   frost: ['Ice field', 'White shelf', 'Glacial cut'],
   cinder: ['Cinder coast', 'Slag ridge', 'Ash basin'],
   ocean: ['Outer shoal', 'Sea cliffs', 'Tidal flats'],

@@ -301,7 +301,7 @@ function showSlide(idx, focus = false) {
     trailer: ['circleplay', 'Watch trailer'],
     music: ['music', 'Play theme'],
     controls: ['controls', 'Controls'],
-    film: ['book', 'First deployment'],
+    film: ['book', 'First mission'],
   }[media];
   spotlight.innerHTML =
     '<div class="feature"><div class="kicker">' +

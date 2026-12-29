@@ -14,7 +14,7 @@ export const CLOSES = {
   /** A message the room cannot read, or one in another protocol's shape. */
   notAMessage: { code: 1008, reason: 'The room could not read the game: reload the page.' },
   /** An input that skipped one, or a message before the room answered the hello. */
-  outOfOrder: { code: 1008, reason: "The game's moves came out of order: reload the page." },
+  outOfOrder: { code: 1008, reason: 'The game’s moves came out of order: reload the page.' },
   /** More messages than an honest page sends. */
   flood: { code: 1008, reason: 'The game sent too much too fast: reload the page.' },
   /** A message over the most bytes one may have, refused unread. */

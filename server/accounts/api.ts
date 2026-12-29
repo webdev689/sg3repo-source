@@ -11,7 +11,7 @@ import { LAPSED, bearerOf, sessionOf } from './sessions.ts';
 import { NAMED } from './signIn.ts';
 
 const NOT_SIGNED_IN = 'You are not signed in: sign in first.';
-const ELSEWHERE = "Not a page of the game: play on the game's own page.";
+const ELSEWHERE = 'Not a page of the game: play on the game’s own page.';
 /** What a refusal by each of Cloudflare's counts says. */
 const FROM_HERE = {
   signIns: 'Too many sign-ins from here',

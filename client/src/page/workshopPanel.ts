@@ -192,7 +192,7 @@ function progression(board: GearBoard, gun: CrewGun, w: MarketWeapon, book: Cata
   const cost = plan ? `${plan.cost} × ${itemName(plan.item)}${short ? ' · ' + wanted : ''}` : 'All upgrades complete';
   const next =
     plan && !leveling
-      ? `<small class="wkMiss">Attempt ${(w.failures ?? 0) + 1} / 5 · ${plan.chance === 100 ? 'Guaranteed' : 'Rank protected'}</small>`
+      ? `<small class="wkMiss">Attempt ${(w.failures ?? 0) + 1} / 5 · ${plan.chance === 100 ? 'Guaranteed' : 'No rank lost if it fails'}</small>`
       : '';
   const perkLine = (entry: MarketWeapon['perks'][number]) =>
     entry.active ? 'Active' : entry === following && !entry.remaining ? 'Upgrade to unlock' : 'Level ' + entry.level;

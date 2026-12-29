@@ -17,7 +17,7 @@ import type { Site } from '../../client/src/mission/operations/layout.ts';
 import { heldPlace } from '../../client/src/mission/operations/holdPlan.ts';
 import * as charts from './surveyMap.ts';
 import { landing } from '../../client/src/mission/operations/landings.ts';
-import { orders, provinces } from '../../client/src/mission/operations/provinces.ts';
+import { provinces } from '../../client/src/mission/operations/provinces.ts';
 import type { Region } from '../../client/src/mission/operations/regions.ts';
 import type { Camera } from '../../client/src/mission/render/g.ts';
 import { drawMap, drawMini, type Route } from './chart.ts';
@@ -25,6 +25,7 @@ import { fieldMenu } from './fieldMenu.ts';
 import { walkingViews, pointOnFoot } from './fieldStops.ts';
 import { Hands } from './hands.ts';
 import type { Assets, Draw, Extent, Frame, Hit } from './messages.ts';
+import { siteNotes } from './notes.ts';
 import { hasPlot, studySeed, shot, viewKeys } from './views.ts';
 
 declare const ASSETS: Assets;
@@ -75,7 +76,7 @@ function drawCharts() {
 function select(next: Site) {
   selected = next;
   for (const { kind } of site.sites) lit('site-' + kind, kind === next.kind);
-  say('objective', orders[next.kind][1]);
+  say('objective', siteNotes[next.kind]);
   drawCharts();
 }
 function plan() {

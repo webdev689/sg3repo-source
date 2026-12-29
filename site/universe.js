@@ -335,9 +335,9 @@ const teams = [
 const rifles = ['crimsonRifle', 'jovianRifle', 'saturnRifle', 'dorsetRifle'];
 const rangeTimes = [123.067, 131.267, 139.5, 147.667];
 const tactics = [
-  'Crimson sends two sections after one flag. Watch for the second group.',
+  'Crimson sends two sections to one post. Watch for the second group.',
   'Jovian troops go around the front. Keep an eye on your flanks.',
-  'Saturnian troops reinforce a flag that comes under attack.',
+  'Saturnian troops reinforce a post that comes under attack.',
   'Dorset sends troops to investigate when a patrol reports a crossing.',
 ];
 options(

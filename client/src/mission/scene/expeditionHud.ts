@@ -190,7 +190,7 @@ export function shiftStrip(run: On, tracked: number) {
       tone: guard ? gold : red,
     });
   } else if (s.exit.phase === 'arriving' || s.exit.phase === 'closing')
-    wayStrip(run, s.exit, s.contract ? 'JOB COMPLETE' : 'ROLL COPIED');
+    wayStrip(run, s.exit, s.contract ? 'OBJECTIVES DONE' : 'ROLL COPIED');
   else {
     const goal = goals[0]!;
     const metres = Math.ceil(walkDistance(run.p, goal.at, field?.route?.(run.p, goal.at))) + ' M';

@@ -16,13 +16,15 @@ export function watchLines(battle: Orbit, faction: Foundry, hour: number, escort
   const a = relayRecord(raid, battle.raidRuns);
   const b = relayRecord(guard, battle.guardRuns);
   if (winner === null) {
-    if (!!a.runs !== !!b.runs) return ['Unopposed', 'Hull damage only. No flank blocked.'];
+    if (!!a.runs !== !!b.runs) return ['Unopposed', 'Only the ships took damage. No flank is blocked.'];
     return [a.runs ? 'Orbit tied' : 'No extractions', 'Neither side secured a blockade.'];
   }
   if (winner)
     return [
       winner + ' controls orbit',
-      winner === defender && escorted ? 'Rival flank denied. Full post guarded.' : 'Rival flank denied on this front.',
+      winner === defender && escorted
+        ? 'The other side’s flank is blocked. The post is safe.'
+        : 'The other side’s flank is blocked.',
     ];
   const ours = faction === attacker;
   const [local, rival] = ours ? [a, b] : [b, a];
@@ -30,8 +32,8 @@ export function watchLines(battle: Orbit, faction: Foundry, hour: number, escort
   const lead = victor(battle);
   if (raid === MARKS && guard === MARKS)
     return [
-      'Both fleets at full marks',
-      lead ? lead + ' leads on fewer extractions.' : 'Equal rates. Neither side leads.',
+      'Both fleets have all their marks',
+      lead ? lead + ' leads. It took fewer runs.' : 'Same number of runs. Neither side leads.',
     ];
   return [
     local.marks === MARKS ? job + ' complete / Awaiting result' : job + ' / Hold post ' + post + ', win and extract.',

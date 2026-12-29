@@ -144,7 +144,7 @@ export function vendorGreeting(id: MarketId, items: readonly MarketItem[]): stri
       const weapon = items.find((item) => item.kind === 'weapon');
       if (!weapon) {
         const offer = skin ? `${skin.name} finish` : part!.name;
-        return `Take a look at the ${offer}. Choose a foundry for weapons.`;
+        return `Take a look at the ${offer}. Choose a Foundry for weapons.`;
       }
       return skin
         ? `I have the ${skin.name} finish today. Take a look at the ${weapon.name}.`

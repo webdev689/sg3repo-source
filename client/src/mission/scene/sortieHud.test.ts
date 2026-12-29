@@ -92,7 +92,7 @@ test('the wrist lists two jobs at a time with what is left of each, and says how
     at(0, 0, state({ jobs: [machine, nest, { ...carry, state: 'done' }] })),
     'E',
   );
-  assert.equal(title, 'Jobs 1 / 3');
+  assert.equal(title, 'Objectives 1 / 3');
   assert.deepEqual(
     stops.map(({ title: name, hint, mark, distance }) => [name, hint, mark, distance]),
     [
@@ -158,7 +158,7 @@ test('a lost crew changes the hold prompt and the wrist. The buried nest leads t
       offered: 0,
     }),
   );
-  assert.equal(sortieOrders(lost, 'F')[1][0]!.title, 'Roll');
+  assert.equal(sortieOrders(lost, 'F')[1][0]!.title, 'Crew roll');
   assert.equal(sortieHint(lost, 'F')![0], 'F   Hold · Recover the names');
   const ramp = { x: -100, z: 30 };
   const root = state({

@@ -34,7 +34,7 @@ test('the same outbreak reaches the room, war feed, briefing, debrief and subseq
     field,
     'East Pier',
   );
-  assert.match(result.text, /No influence awarded.*infested/);
+  assert.match(result.text, /The front did not move.*infested/);
   assert.equal(result.front.share, null);
   const next = warWith({ region, attacker: 'Jovian', defender: 'Crimson' });
   const plan = causeOf({ ...next, aftermath: heard.aftermath! }, region, 'conquest', ['Crimson']);
