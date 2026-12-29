@@ -437,7 +437,7 @@ impl Run {
     }
 
     /// The squadmate who stands in the player's place, unless it is a commander, who is the player meanwhile.
-    fn double(&self) -> Option<usize> {
+    pub(crate) fn double(&self) -> Option<usize> {
         let squad = self.squad.as_ref()?;
         squad.stand_in.filter(|&at| squad.mates[at].own.is_none())
     }

@@ -77,7 +77,7 @@ fn a_horde_can_commit_short_and_long_attacks_without_changing_the_target() {
     flicker.flicker = Some(Flicker::new(11, false));
     reaches(&run, &flicker, &[Discharge]);
     let nest = actor(&mut run, Kind::Nest);
-    reaches(&run, &nest, &[Hatch, Whip, Rupture]);
+    reaches(&run, &nest, &[Whip, Rupture]);
     run.player.z = 5.;
     reaches(&run, &husk, &[Charge]);
     run.player.yaw = core::f64::consts::PI;

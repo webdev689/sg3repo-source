@@ -14,6 +14,7 @@ import { TravelHold } from './travelHold.ts';
 import { CourtDirectory, courtStrip, inside, type CityHud } from './courtDirectory.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
 import { WalkingKeys, walks } from './walkingKeys.ts';
+import { belowTracker } from './watchTracker.ts';
 
 /** Film seconds. The embedded transfer starts at skip and the court loop takes over at score. */
 export const HOME_TIMING = { skip: 51, control: 56.5, score: 57 } as const;
@@ -81,6 +82,8 @@ export interface HomeVisit {
   /** A desk has the input. */
   readonly desk?: boolean;
   readonly suggestion?: number;
+  /** First Watch shows its tracker under the plate. */
+  readonly guided?: boolean;
   /** Native Court visits can open the pause menu. */
   readonly pause?: () => void;
   readonly mute: () => void;
@@ -100,13 +103,18 @@ interface Press {
   age: number;
 }
 
-export function gestureBoxes(view: View) {
-  const { left, top, scale } = courtStrip(view);
+/** Under the page's chat button, which starts 64 down or below First Watch's tracker and is 75 by 42 for a finger.
+ *  Beside it where the glass ends too soon, as on a phone held upright. */
+export function gestureBoxes(view: View, guided: boolean) {
+  const { left, top, scale, h } = courtStrip(view);
+  const chat = Math.max(top + 64 * scale, guided ? belowTracker(view) : 0);
+  const tall = Math.max(44, 38 * scale);
+  const under = chat + 48 + tall < top + h;
   return [0, 1].map((i) => ({
-    x: left + 13 * scale + i * 64 * scale,
-    y: top + 61 * scale,
+    x: left + 13 * scale + i * 64 * scale + (under ? 0 : 81),
+    y: under ? chat + 48 : chat,
     w: 60 * scale,
-    h: Math.max(44, 38 * scale),
+    h: tall,
   }));
 }
 
@@ -167,6 +175,7 @@ export class HomeInput {
   private touch = false;
   private padMode = false;
   private hasPause = false;
+  private guided = false;
   private readonly directory = new CourtDirectory();
 
   guide(target: number) {
@@ -214,6 +223,7 @@ export class HomeInput {
     // Hit the controls as drawn.
     const touchLayout = this.touchLayout;
     this.hasPause = !!visit.pause;
+    this.guided = !!visit.guided;
     const buttons = travelButtons(view, touchLayout, this.hasPause);
     const commands = this.hasPause ? courtCommands(view, touchLayout, this.padMode) : null;
     const { time, steady, alias, sens, mute, skip } = visit;
@@ -344,8 +354,8 @@ export class HomeInput {
               menu = true;
               break;
             }
-            if (this.touch && commands && free) {
-              const button = gestureBoxes(view).findIndex((b) => inside(b, x, y));
+            if (this.touch && commands && visit.board && free) {
+              const button = gestureBoxes(view, this.guided).findIndex((b) => inside(b, x, y));
               if (button >= 0) {
                 gesture = button === 0 ? 'salute' : 'wave';
                 break;
@@ -515,7 +525,7 @@ export class HomeInput {
     if (this.hasPause) {
       if (touchLayout && canBoard) {
         part('gestures', 3, () => {
-          gestureBoxes(view).forEach((b, i) => {
+          gestureBoxes(view, this.guided).forEach((b, i) => {
             ctx.fillStyle = '#0c1c2dd9';
             ctx.fillRect(b.x, b.y + 4, b.w, b.h - 8);
             ctx.fillStyle = '#769da4';

@@ -29,6 +29,7 @@ fn view<'a>(foe: &'a Enemy, target: &'a Player) -> Context<'a> {
         wall: false,
         hidden: false,
         restrained: false,
+        roused: true,
     }
 }
 
@@ -215,6 +216,7 @@ fn no_orders_for_an_empty_pack_and_no_predictions_without_observed_motion() {
     assert_eq!(decisions(view(&scout, &me)).next(), None);
     let (nest, _) = pair(Kind::Nest);
     assert!(!sees(Context { allies: 5, ..view(&nest, &me) }, Hatch));
+    assert!(!sees(Context { roused: false, ..view(&nest, &me) }, Hatch), "nobody to hatch for");
 }
 
 #[test]

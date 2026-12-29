@@ -36,7 +36,7 @@ pub(crate) struct Intent {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Cast {
-    action: Move,
+    pub(crate) action: Move,
     born: f64,
     victim: u32,
     field: bool,
@@ -66,7 +66,7 @@ fn sole(body: &Player) -> Point {
 }
 
 impl Cast {
-    fn base(foe: &Enemy, action: Move, born: f64, victim: u32, target: Point) -> Self {
+    pub(crate) fn base(foe: &Enemy, action: Move, born: f64, victim: u32, target: Point) -> Self {
         Self {
             action,
             born,
@@ -168,6 +168,10 @@ impl Enemy {
     }
     pub(crate) fn committed(&self) -> bool {
         self.intent.cast.as_ref().is_some_and(|cast| !cast.natural())
+    }
+    /// The soldier its special attack is on.
+    pub(crate) fn special_prey(&self) -> Option<u32> {
+        self.intent.cast.as_ref().filter(|cast| !cast.natural() && !cast.field).map(|cast| cast.victim)
     }
     pub(crate) fn hasten_hatch(&self) -> bool {
         self.intent.cast.as_ref().is_some_and(|cast| {
@@ -298,6 +302,7 @@ impl Run {
             wall,
             hidden,
             restrained: field || restrained,
+            roused: matches!(self.operation.as_deref(), Some(Operation::Sortie(job)) if job.hunting(foe)),
         };
         let choice = if vent {
             let spec = Move::Ambush.spec();

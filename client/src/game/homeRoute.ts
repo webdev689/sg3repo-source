@@ -430,6 +430,7 @@ export class HomeRoute {
       {
         time: this.time,
         suggestion: this.watch?.suggestion ?? -1,
+        guided: !!this.watch?.active,
         dt: elapsed,
         desk: atDesk || reading,
         steady: shell.prefs.steady,

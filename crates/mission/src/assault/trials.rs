@@ -1,11 +1,11 @@
 //! These tests advance the same host loop as a mission, including recovery, perception and the JSON projection.
 use super::*;
 use crate::assault::library::Move::*;
-use crate::events::Command;
+use crate::events::{Command, Held};
 use crate::land::ground::{self, Ground};
 use crate::land::{Land, field};
 use crate::tick::DT;
-use crate::traversal::Motion;
+use crate::traversal::{Motion, Travel};
 use crate::{Options, Profile};
 
 fn scene(kind: Kind, gap: f64) -> Run {
@@ -114,6 +114,9 @@ fn a_hit_during_a_grip_frees_the_victim_and_the_throw_cannot_follow() {
     assert_eq!(rescued.player.z, 3.);
     advance(&mut run, 62);
     assert!(!run.restrained());
+    for _ in 0..30 {
+        run.motion(DT, &Held::default());
+    }
     assert!(run.player.z > 5.);
 }
 
@@ -281,4 +284,38 @@ fn a_crowded_landing_keeps_the_back_rank_out_of_the_front_rank() {
     assert!(!run.chart_assault(foe, &mut cast, run.player));
     run.host[front].hp = 0.;
     assert!(run.chart_assault(&run.host[0], &mut cast, run.player));
+}
+
+#[test]
+fn a_shove_carries_the_soldier_over_a_quarter_of_a_second() {
+    let mut run = scene(Kind::Husk, 1.6);
+    lock(&mut run, Slam);
+    let hp = run.player.hp;
+    while run.player.hp == hp {
+        advance(&mut run, 1);
+    }
+    assert_eq!([run.player.x, run.player.z], [0., 1.6], "nobody is put somewhere else in one tick");
+    let still = Held::default();
+    let mut longest: f64 = 0.;
+    for _ in 0..30 {
+        let from = sole(&run.player);
+        run.motion(DT, &still);
+        longest = crate::maths::max(longest, distance(from, sole(&run.player)));
+    }
+    assert!(run.player.z > 2.3, "{}", run.player.z);
+    assert!((0.05..0.25).contains(&longest), "{longest}");
+    let rest = run.player.z;
+    run.motion(DT, &still);
+    assert!((run.player.z - rest).abs() < 0.01);
+}
+
+#[test]
+fn a_soldier_who_jumps_is_free_of_what_is_left_of_a_shove() {
+    let mut run = scene(Kind::Husk, 1.6);
+    run.player.motion.shove([0., 3.]);
+    run.player.motion.kind = Travel::Jump;
+    run.ground_move(0., 1.6);
+    run.player.motion.kind = Travel::Ground;
+    run.ground_move(0., 1.6);
+    assert_eq!(run.player.z, 1.6);
 }

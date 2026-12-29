@@ -126,7 +126,7 @@ impl Run {
 
     fn shove(&mut self, source: Point, strength: f64) {
         let pos = sole(&self.player);
-        if !matches!(self.player.motion.kind, Travel::Ground | Travel::Slide) {
+        if !self.player.motion.shovable() {
             return;
         }
         let gap = max(0.08, distance(pos, source));
@@ -147,10 +147,15 @@ impl Run {
             }
             at = point;
         }
-        self.player.x = at[0];
-        self.player.z = at[2];
-        self.player.y += at[1] - pos[1];
-        self.player.motion.height = at[1];
+        if self.double().is_some() {
+            self.player.x = at[0];
+            self.player.z = at[2];
+            self.player.y += at[1] - pos[1];
+            self.player.motion.height = at[1];
+        } else {
+            // Somebody looks through these eyes. They are moved there, not put there.
+            self.player.motion.shove([at[0] - pos[0], at[2] - pos[2]]);
+        }
         self.player.vx = dx * 2.;
         self.player.vz = dz * 2.;
     }

@@ -132,7 +132,7 @@ and `MISSION_CREDITS` in `loot/roll.rs`.
   ([[Every Enemy Climbs as the Player Does]], [[Adaptive Navigation]]).
 - **On a mission they are a horde** ([[Missions Are a Horde, Met as Helldivers 2 Meets Its Enemies]]). They run in from
   afar, spread to close from every side, look round whatever stands between, and hit at six tenths of their strength
-  (`foes/throng.rs`). One Flicker fires at a soldier at a time.
+  (`foes/throng.rs`). One Flicker fires at a soldier at a time, its special attacks among them.
 - **On a mission in open country** they hold camps, walk in patrols and can call for more ([[Operations]]). A nest there
   is a foe that never moves: it stops bodies, takes rounds, frags and strikes, and hatches more while its camp hunts.
 - **A Bulwark on a mission** guards an extra nest, on Hard or above ([[Operations]]). It notices a soldier or a crewed
@@ -157,6 +157,9 @@ a moving target, but a change of direction after the warning can still make the 
 - A Light can throw a grenade, advance, flank or roll. A Heavy can suppress, brace, bash or breach cover.
   A Scout can relocate, mark, predict a shot or place a trap. The issued rifle determines which of the four
   Foundry attacks is available.
+
+A nest hatches early only for a camp that is after somebody. A blow that pushes a soldier moves them in their own
+steps over a quarter of a second, so a wall still stops them and the eye does not jolt; a jump ends the push.
 
 Jump breaks a hold even with no stamina. Damage to the attacker can also break it. The victim has time to move
 before another grip can land. The room sends the attack clock, the victim slot, the path and each resolved beat.

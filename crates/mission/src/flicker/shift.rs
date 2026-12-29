@@ -18,18 +18,21 @@ const LONGEST: f64 = 7.75;
 const ENTRY: f64 = 161.;
 const EXIT: f64 = 127.;
 
-/// Whether another has the soldier this one is after in its sights. Over a mission's own ground a crowd's Flickers
-/// fire on one soldier in turn, and the next only once the last is done.
+/// Whether another has the soldier this one is after in its sights, for its beam or a special attack. Over a
+/// mission's own ground a crowd's Flickers fire on one soldier in turn, and the next only once the last is done.
 fn aimed_at(run: &Run, foe: &Enemy) -> bool {
-    let fires = |hunt: &Flicker| matches!(hunt.phase, Phase::Charge | Phase::Fire | Phase::Recover);
+    let sights = |peer: &Enemy| {
+        let hunt = peer.flicker.as_ref()?;
+        let fires = matches!(hunt.phase, Phase::Charge | Phase::Fire | Phase::Recover);
+        if fires { Some(peer.prey) } else { peer.special_prey() }
+    };
     let hull = run.carrier_of(foe.prey);
     run.land.is_some()
         && run.host.iter().any(|peer| {
             peer.hp > 0.
                 && peer.id != foe.id
-                && peer.flicker.as_ref().is_some_and(fires)
                 && !run.front.as_ref().is_some_and(|front| front.engaging(peer.id))
-                && (peer.prey == foe.prey || hull.is_some() && run.carrier_of(peer.prey) == hull)
+                && sights(peer).is_some_and(|prey| prey == foe.prey || hull.is_some() && run.carrier_of(prey) == hull)
         })
 }
 

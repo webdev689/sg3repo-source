@@ -61,6 +61,9 @@ Commander rig's original frames and timings. A delayed packet resumes partway th
 a connection stalls or a menu interrupts, the one-shot returns to idle. A seated commander stays seated
 through menus. The seated pose uses the same skeleton, garment painter and planted boot shapes.
 
+On a touch screen SALUTE and WAVE stand under the chat button, or beside it on glass too short for both
+(`gestureBoxes` in `client/src/game/homeInput.ts`).
+
 A seated commander keeps a clear presence point in front of the bench. The camera and the remote figure
 use the same point over the seat slats. The ship and city share the cached native pose renderer.
 On the raised decks, `courtHeight` places the feet and nameplate together. The vessel uses its own deck

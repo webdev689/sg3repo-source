@@ -26,6 +26,8 @@ pub(crate) struct Context<'a> {
     pub(crate) hidden: bool,
     /// Already held or protected from a second hold.
     pub(crate) restrained: bool,
+    /// The attacker's band is after somebody. A nest hatches for no other.
+    pub(crate) roused: bool,
 }
 
 // At most one move survives the weighted draw. Offer only this actor's moves, so the
@@ -170,7 +172,7 @@ pub(crate) fn select(ctx: &Context<'_>) -> Option<Move> {
         }
         Kind::Nest => {
             roll.offer(Whip, 5);
-            if ctx.allies < 5 {
+            if ctx.roused && ctx.allies < 5 {
                 roll.offer(Hatch, if ctx.allies == 0 { 8 } else { 3 });
             }
             roll.offer(Rupture, if wounded || ctx.clustered { 9 } else { 2 });

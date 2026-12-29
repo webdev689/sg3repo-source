@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
 import { BoardHold, BOARD_SECONDS } from './boardHold.ts';
-import { HomeInput, type HomeVisit } from './homeInput.ts';
+import { gestureBoxes, HomeInput, type HomeVisit } from './homeInput.ts';
+import { courtStrip } from './courtDirectory.ts';
+import { belowTracker } from './watchTracker.ts';
 
 const view = { width: 1536, height: 864, ratio: 2 };
 function key(key: string, down = true): InputEvent {
@@ -535,4 +537,32 @@ test('a hold is heard from its press, and cut when it is let go early but not wh
   frame([], BOARD_SECONDS);
   frame([key('n', false)], 0.04);
   assert.deepEqual(heard, ['court.hold', 'holdCut', 'court.hold']);
+});
+
+test('SALUTE and WAVE stand clear of the chat button and the compass, and answer only while they are drawn', () => {
+  for (const [width, height] of [
+    [844, 390],
+    [390, 219],
+    [1024, 768],
+  ] as const) {
+    for (const guided of [false, true]) {
+      const glass = { width, height, ratio: 1 };
+      const { input, visit } = player();
+      const { left, top, scale, tapeY, zoom } = courtStrip(glass);
+      const chat = Math.max(top + 64 * scale, guided ? belowTracker(glass) : 0);
+      const boxes = gestureBoxes(glass, guided);
+      for (const box of boxes) {
+        assert.ok(box.y > chat + 42 || box.x > left + 13 * scale + 75, 'clear of the chat button');
+        assert.ok(box.y > tapeY + 55 * zoom, 'under the compass');
+        assert.ok(box.y < height - 40 && box.x + box.w < width * 0.6, 'on the glass');
+      }
+      const { x, y, w, h } = boxes[1]!;
+      const { board, ...shut } = { ...visit, guided, pause() {} };
+      const tap = (over: HomeVisit) => input.pull([finger(4, 'down', x + w / 2, y + h / 2)], null, glass, over).gesture;
+      assert.equal(tap({ ...shut, board: board! }), 'wave');
+      assert.ok(paint(input, glass).labels.includes('WAVE'));
+      assert.equal(tap(shut), undefined);
+      assert.ok(!paint(input, glass, false).labels.includes('WAVE'));
+    }
+  }
 });
