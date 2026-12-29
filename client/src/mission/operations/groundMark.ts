@@ -31,6 +31,17 @@ export function groundMark(
   lift = 0.008,
   within?: Clip,
 ) {
+  onGround(height, corners, lift, within, (a, b, c) => g.tri(a, b, c, colour));
+}
+
+/** Gives each triangle of a flat shape as it lies on the ground, `lift` above it, where `within` is not negative. */
+export function onGround(
+  height: (x: number, z: number) => number,
+  corners: readonly Point[],
+  lift: number,
+  within: Clip | undefined,
+  lay: (a: Point, b: Point, c: Point) => void,
+) {
   const polygon = corners.map(([x, , z]) => ({ x, z }));
   const xs = polygon.map((p) => p.x),
     zs = polygon.map((p) => p.z);
@@ -56,7 +67,7 @@ export function groundMark(
           const a = pts[0]!,
             b = pts[j - 1]!,
             c = pts[j]!;
-          if (Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) > 1e-8) g.tri(a, b, c, colour);
+          if (Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) > 1e-8) lay(a, b, c);
         }
       }
     }

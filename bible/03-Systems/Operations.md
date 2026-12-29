@@ -484,6 +484,12 @@ turns score well. Orders and direction of travel do not change it. Open highway 
 narrows at bridges and gates, and road markings end before a junction. The arms share a paved centre. The
 survey, landing map and wrist show the same through route. See `highways.ts`, `lanes.ts` and `junctions.ts`.
 
+Dirt roads, and the tracks from a road into a mine, a power station or a village, are painted once for each planet:
+ruts with what the wheels threw up beside them, stones and tyre tread, and by the climate standing water, mud that
+dried in plates, or packed snow (`dirtPaint.ts`). The sheet carries the relief of all that beside its colour, so the
+sun lights each rut from where it stands in the sky and water shows the sky (`render/dirtLight.ts`). Their edges break
+up over the land. It is only paint: boots and wheels stand on the ground the rules keep, as on any road.
+
 ### From the roadside in R4
 
 Every planet has three local habitat profiles. Drainage, exposure, slope and the sediment left underfoot

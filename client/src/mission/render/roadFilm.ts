@@ -74,6 +74,8 @@ fn roadFilm(col:vec3f,world:vec3f,normal:vec3f,u:f32,profile:vec3f,film:f32,
 export const crewSheets = new WeakSet<Picture>();
 const crewProfile = [1, -21, 8] as const;
 export function tileProfile(sheet: Picture) {
-  if (!surfacePass) return;
-  return crewSheets.has(sheet) ? crewProfile : rutProfiles.get(sheet);
+  const ruts = rutProfiles.get(sheet);
+  // Dirt cannot be read without its profile.
+  if (!surfacePass && !(ruts && ruts[0] > 2.5)) return;
+  return crewSheets.has(sheet) ? crewProfile : ruts;
 }

@@ -1,3 +1,4 @@
+import { DIRT_LIGHT } from './dirtLight.ts';
 import { ROAD_FILM } from './roadFilm.ts';
 // The world's shader, based on the GLSL of ChatGPT's `src/render.js`, with the wreck's and Raum's
 // light spliced in where it splices theirs. `mode` is a pipeline's constant, one pipeline a mode. Two conversions keep
@@ -15,6 +16,7 @@ import { FRAME } from './frameUniform.ts';
 import { WORKED } from './geometry.ts';
 import { LOCAL_LIGHT } from './flash.ts';
 import { MATERIALS } from './materials.ts';
+import { OVERHEAD } from './overhead.ts';
 import { LUNAR_SKY } from '../../gpu/celestial.ts';
 import { FIELD_AIR } from './skyFrame.ts';
 import { solarLight } from './fieldSun.ts';
@@ -170,31 +172,13 @@ fn project_world(world: vec3f, color: vec3f, st: vec2f) -> Varyings {
 
 fn hash(p: vec2f) -> f32 { var p3=fract(p.xyx*vec3f(.1031,.103,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 fn cloud(p: vec2f) -> f32 { let a=floor(p); var f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(a),hash(a+vec2f(1.,0.)),f.x),mix(hash(a+vec2f(0.,1.)),hash(a+1.),f.x),f.y); }
-${MATERIALS}${ROAD_FILM}
+${MATERIALS}${ROAD_FILM}${DIRT_LIGHT}
 ${shadows ? STRIKE_GROUND : ''}${worn ? WORN_WGSL : ''}
 fn floor_mod(x: f32, y: f32) -> f32 { return x-y*floor(x/y); }
 
 ${FIELD_AIR}
 
-// A vessel in orbit: a picture square to the eye, behind everything.
-struct Hung { @builtin(position) position: vec4f, @location(0) uv: vec2f, @location(1) way: vec3f }
-@vertex fn overhead_vertex(@builtin(vertex_index) id: u32, @location(0) at: vec3f, @location(1) half: f32) -> Hung {
-  let corner=array(vec2f(-1.),vec2f(1.,-1.),vec2f(1.),vec2f(-1.),vec2f(1.),vec2f(-1.,1.))[id];
-  let ahead=normalize(at); let across=normalize(cross(ahead,vec3f(0.,1.,0.)));
-  let way=at+half*(across*corner.x+cross(across,ahead)*corner.y*.5);
-  let far=dot(way,frame.F);
-  return Hung(vec4f(dot(way,frame.R)*frame.scale*.5625*frame.zoomX,dot(way,frame.U)*frame.scale*frame.zoomY,0.,far),
-    vec2f(corner.x,-corner.y)*.5+.5,way);
-}
-// The sky behind shows through it as the air between has its color, and it is never lost in a cloud or a storm.
-@fragment fn overhead_fragment(hung: Hung) -> @location(0) vec4f {
-  let ink=textureSample(tex,blended,hung.uv);
-  let ray=normalize(hung.way);
-  let clouds=cloudsAt(ray,grainAt(ray));
-  // The ground below lights the side it shows.
-  let lit=ink.rgb*1.35+frame.haze*ink.a*.12;
-  return vec4f(lit,ink.a)*max(.62,(1.-.4*clouds.cover)*(1.-.3*clouds.front));
-}
+${OVERHEAD}
 
 struct Lit { @location(0) color: vec4f, @builtin(sample_mask) covered: u32 }
 const WHOLE: u32 = 15u;
@@ -205,7 +189,7 @@ fn pixelAt(at: Varyings) -> Lit {
  let skyTime=frame.skyTime; let farZ=frame.farZ; let scale=frame.scale; let day=frame.day; let vault=frame.vault;
  let pigment=at.pigment; let uv=at.uv; let world=at.world;
  // The metres one screen pixel spans here: a pattern finer than that fades to its mean, or it crawls as the eye moves.
- let face=cross(dpdx(world),dpdy(world)); let onGround=abs(face.y)>.15*length(face);
+ let toRight=dpdx(world); let toBelow=dpdy(world); let face=cross(toRight,toBelow); let onGround=abs(face.y)>.15*length(face);
  // The way the surface faces, on the eye's side of it. A pattern that changes at a plane a wall stands on is read a
  // little out from the wall, along this: read on the plane itself, rounding sends each pixel to either side of it.
  let toEye=face*sign(dot(face,eye-world))/max(.0000000001,length(face));
@@ -274,6 +258,7 @@ fn pixelAt(at: Varyings) -> Lit {
  if(mode==5){let l=length(uv-.5)*2.;let e=pow(max(0.,1.-l),3.);return Lit(vec4f(pigment*e*(1.-fog),1.),WHOLE);}
  let crew=mode==1 && pigment.y<0. && pigment.x>0.;
  let vista=mode==1 && pigment.x<0.;
+ let dirt=mode==1 && pigment.x>2.5; var bumps=vec4f(0.,1.,0.,0.);
  var col=pigment;var covered=WHOLE;var opacity=1.; var embers=vec3f(0.);
  if(mode>0){
   var coords=uv;
@@ -290,11 +275,16 @@ fn pixelAt(at: Varyings) -> Lit {
     box=vec4f(base,base+${pitch}.);
   }
   if(vista){coords=outsideAt(uv,world-eye,pigment);}
+  if(dirt){coords=dirtAt(uv);box.z*=.5;}
   var dx=dpdx(coords);var dy=dpdy(coords);${worn ? WORN_STEP : ''}
   let orbit=vista && pigment.x < -90.;
   if(orbit){dx.x-=round(dx.x);dy.x-=round(dy.x);}
   let ink=surfaceAt(tex,blended,coords,dx,dy,box);
   covered=cutout(ink.a);
+  if(dirt){
+    let relief=surfaceAt(tex,blended,coords+vec2f(.5,0.),dx,dy,box+vec4f(box.z,0.,box.z,0.)).rgb;
+    bumps=bumpsAt(relief,dx,dy,toRight,toBelow,toEye);
+  }
   ${
     shadows
       ? `if(mode==2 && frame.front>=0.){
@@ -503,10 +493,11 @@ fn pixelAt(at: Varyings) -> Lit {
        col=mix(col,vec3f(.31,.304,.291),soot*front*.58);
      }
    }
+   var sun=1.;
    ${
      shadows
        ? `if((mode==0&&!shining)||mode==1){
-       var sun=contactLight(world,eye,select(faceUp,1.,mode==1),span);
+       sun=contactLight(world,eye,select(faceUp,1.,mode==1),span);
        // A face turned from the sun is in shade at any distance, past the last cast shadow too.
        if(ground){
          let direct=select(saturate((uv.x-2.6)/.8),sunward(normal*sign(normal.y)),frame.slope>0.);
@@ -521,6 +512,7 @@ fn pixelAt(at: Varyings) -> Lit {
    }`
        : ''
    }
+   if(dirt){col=dirtLight(col,bumps,toEye,(world-eye)/max(.001,dist),sun,front);}
    if(mode==1&&frame.climate==1. && pigment.x>1.5){
      col=roadFilm(col,world,toEye,uv.x,pigment,wetFront,front,span,dist);
    }else if(mode==1&&frame.climate==1. && !crew){

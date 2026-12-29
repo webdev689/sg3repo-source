@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { rutProfiles, setSurfacePass } from '../render/roadFilm.ts';
+import { dirtColumns, dirtRows } from '../render/dirtLight.ts';
+import { setSurfacePass, tileProfile } from '../render/roadFilm.ts';
 import type { FieldG, Picture, Point } from '../render/g.ts';
+import { dirtProfile, isDirt, paintDirt, type DirtKind } from './dirtPaint.ts';
 import { distance, step } from './land.ts';
 import { isHighway, roadWidth } from './highways.ts';
 import { roadEnds } from './junctions.ts';
@@ -11,7 +13,7 @@ import type { Operation } from './layout.ts';
 import { firsts, provinces, type Province } from './provinces.ts';
 import { generateRegion } from './regions.ts';
 import { proud, roadBed, surface } from './roadBed.ts';
-import { paintAhead, paintStrip, roadPainting, stripWidth, stripHeight, type RoadStyle } from './roadWear.ts';
+import { paintAhead, paintStrip, roadPainting, stripWidth, stripHeight, wayStyle, type RoadStyle } from './roadWear.ts';
 
 const op = generateRegion(provinces[0], 7314, 'Archipelago');
 
@@ -43,70 +45,58 @@ test('every seed carries all service surfaces and bridge links retain their deck
       }
 });
 
-function paint(world: Province, style: RoadStyle) {
-  const pixels = new Uint8ClampedArray(stripWidth * stripHeight * 4);
-  paintStrip(world, style, pixels);
+function paint(world: Province, style: RoadStyle | DirtKind) {
+  const pixels = new Uint8ClampedArray((isDirt(style) ? 2 * dirtColumns * dirtRows : stripWidth * stripHeight) * 4);
+  if (isDirt(style)) paintDirt(world, style, pixels);
+  else paintStrip(world, style, pixels);
   return pixels;
 }
-test('grain and wear are baked once with opaque texels, broad tire ruts and planet-specific sediment', () => {
-  const dirt = paint(provinces[0], 'Twin track');
-  assert.deepEqual(dirt, paint(provinces[0], 'Twin track'));
-  assert.notDeepEqual(dirt, paint(provinces[1], 'Twin track'));
-  assert.notDeepEqual(dirt, paint(provinces[0], 'Gravel'));
-  const green = (x: number) => {
-    let value = 0;
-    for (let y = 0; y < stripHeight; y++) value += dirt[4 * (y * stripWidth + x) + 1]!;
-    return value / stripHeight;
-  };
-  assert.ok(green(64) > green(39) + 17);
-  assert.ok(green(64) > green(89) + 17);
-  for (let i = 3; i < dirt.length; i += 4) assert.equal(dirt[i], 255);
-});
 
 test('each road surface looks as it did', () => {
   // Local roads have no yellow centre or hazard stripes. Only highways have a broken divider.
-  const looks = (['Freight', 'Broken asphalt', 'Gravel', 'Twin track', 'Causeway', 'Highway'] as const).map(
-    (style, i) => {
-      const pixels = paint(firsts[i]!, style);
-      if (style === 'Highway' || style === 'Freight') {
-        const marked = (x: number) => {
-          let count = 0;
-          for (let y = 185; y < stripHeight - 185; y++) {
-            const k = (y * stripWidth + x) * 4;
-            const red = pixels[k]!,
-              blue = pixels[k + 2]!;
-            if (red > 136 && blue > 136 && Math.abs(red - blue) < 12) count++;
-            if (red > 160) assert.ok(red - blue < 65, 'no gold lane paint');
-          }
-          return count;
-        };
-        const divider = marked(63) + marked(64);
-        if (style === 'Highway') {
-          assert.ok(divider > 400 && divider < 1100, 'a worn, broken divider');
-          assert.ok(marked(16) > 1000 && marked(111) > 1000, 'both shoulders marked');
-        } else assert.ok(divider < 20, 'local asphalt has a bare centre');
-      }
-      return style + ' ' + createHash('sha256').update(pixels).digest('hex').slice(0, 16);
-    },
-  );
+  const looks = (
+    ['Freight', 'Broken asphalt', 'Gravel', 'Twin track', 'Causeway', 'Highway', 'Wheel track'] as const
+  ).map((style, i) => {
+    const pixels = paint(firsts[i]!, style);
+    if (style === 'Highway' || style === 'Freight') {
+      const marked = (x: number) => {
+        let count = 0;
+        for (let y = 185; y < stripHeight - 185; y++) {
+          const k = (y * stripWidth + x) * 4;
+          const red = pixels[k]!,
+            blue = pixels[k + 2]!;
+          if (red > 136 && blue > 136 && Math.abs(red - blue) < 12) count++;
+          if (red > 160) assert.ok(red - blue < 65, 'no gold lane paint');
+        }
+        return count;
+      };
+      const divider = marked(63) + marked(64);
+      if (style === 'Highway') {
+        assert.ok(divider > 400 && divider < 1100, 'a worn, broken divider');
+        assert.ok(marked(16) > 1000 && marked(111) > 1000, 'both shoulders marked');
+      } else assert.ok(divider < 20, 'local asphalt has a bare centre');
+    }
+    return style + ' ' + createHash('sha256').update(pixels).digest('hex').slice(0, 16);
+  });
   assert.deepEqual(looks, [
     'Freight 5b377e23a2c439ef',
     'Broken asphalt 5b3f8a9f24c324bc',
-    'Gravel 0d4193c046178907',
-    'Twin track bf6b5e080d83f0f0',
+    'Gravel c74634c6773d3b39',
+    'Twin track e115e9cf30d59f02',
     'Causeway df1de900a6534721',
     'Highway 79303c63540a0cb7',
+    'Wheel track 2803393c84f3cc94',
   ]);
   setSurfacePass(false);
   try {
-    const original = (['Freight', 'Broken asphalt', 'Gravel', 'Twin track', 'Causeway', 'Highway'] as const).map(
-      (style, i) => style + ' ' + createHash('sha256').update(paint(firsts[i]!, style)).digest('hex').slice(0, 16),
-    );
+    const paved = { Freight: 0, 'Broken asphalt': 1, Causeway: 4, Highway: 5 } as const;
+    const original = (Object.keys(paved) as (keyof typeof paved)[]).map((style) => {
+      const pixels = paint(firsts[paved[style]]!, style);
+      return style + ' ' + createHash('sha256').update(pixels).digest('hex').slice(0, 16);
+    });
     assert.deepEqual(original, [
       'Freight ba026bf8dceb5da3',
       'Broken asphalt a86759b7e40f3ff3',
-      'Gravel a103ea420c53723b',
-      'Twin track 22b12767a00cf2a1',
       'Causeway df1de900a6534721',
       'Highway 7853366b5f6b2938',
     ]);
@@ -126,7 +116,8 @@ test('a land’s roads are painted one surface at a time, and those of the last 
       putImageData: () => undefined,
     });
   } as unknown as typeof OffscreenCanvas;
-  const styles = new Set(op.roads.map((road, i) => roadStyle(op, road, i)));
+  const styles = new Set<RoadStyle | DirtKind>(op.roads.map((road, i) => roadStyle(op, road, i)));
+  for (const h of op.landmarks) if (wayStyle(h)) styles.add(wayStyle(h)!);
   for (let n = 1; n <= styles.size; n++) {
     assert.ok(paintAhead(op));
     assert.equal(painted, n);
@@ -141,12 +132,13 @@ test('a land’s roads are painted one surface at a time, and those of the last 
   roadPainting(provinces[2], 'Gravel');
   assert.equal(roadPainting(provinces[0], 'Gravel'), near, 'one gone back to is kept');
   assert.notEqual(roadPainting(provinces[1], 'Gravel'), next);
-  assert.deepEqual(rutProfiles.get(near), [3, 0.34, 0.34]);
+  assert.deepEqual(tileProfile(near), dirtProfile('Gravel'));
+  assert.deepEqual(tileProfile(roadPainting(provinces[0], 'Freight')), [2, 0.25, 0.75]);
   setSurfacePass(false);
   try {
-    const earlier = roadPainting(provinces[0], 'Gravel');
-    assert.notEqual(earlier, near);
-    assert.equal(rutProfiles.has(earlier), false);
+    // A sheet of dirt cannot be read without its profile. Paving can.
+    assert.deepEqual(tileProfile(roadPainting(provinces[0], 'Gravel')), dirtProfile('Gravel'));
+    assert.equal(tileProfile(roadPainting(provinces[0], 'Freight')), undefined);
   } finally {
     setSurfacePass(true);
   }

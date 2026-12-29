@@ -5,8 +5,6 @@ import type { Operation, Station } from './layout.ts';
 import { gapTo, type Region, type Landmark } from './regions.ts';
 import type { G, Point } from '../render/g.ts';
 import { mix } from '../field/kit.ts';
-import { groundMark } from './groundMark.ts';
-import { roadWidth } from './highways.ts';
 import { siteKit } from './siteKit.ts';
 
 export const belts = [
@@ -181,66 +179,6 @@ function conductors(g: G, op: Region, a: Head, b: Head) {
   }
 }
 
-export function plotDetail(g: G, op: Region, h: Landmark) {
-  if (h.kind === 'platform' || h.city) return;
-  gateposts(g, op, h);
-  const span = distance(h, h.access),
-    c = Math.cos(h.angle),
-    s = Math.sin(h.angle);
-  // The clipper resolves height at the actual mesh edges, including the
-  // change of slope between the loading yard and the main road.
-  const pt = (u: number, w: number): Point => [h.x + c * u - s * w, 0, h.z + s * u + c * w];
-  const r = random(h.seed ^ 0x25910);
-  const start = h.radius - 8;
-  // The way in ends at the paving's edge: both lie on the same ground.
-  const road = op.roads.find(({ line }) => line.includes(h.access)),
-    paved = road ? roadWidth(op, road) : 0;
-  const mark = (corners: Point[], colour: number, lift?: number) =>
-    groundMark(g, op.height, corners, colour, lift, (p) => op.roadDistance(p.x, p.z) - paved);
-  if (h.kind === 'mine' || h.kind === 'power') {
-    const crushed = h.kind === 'mine',
-      stone = crushed ? 0x756356 : 0x646566;
-    // Haul trucks swing wide at the gate and again as they turn onto
-    // the through road. Two pairs of tyre paths meet the existing paving.
-    const flare = (w: number) => Math.max(0, 1 - Math.min(w - start, span - w) / 18) ** 2;
-    const width = (w: number) => 4.1 + flare(w) * 2.1;
-    for (let t = start; t < span; t += 6) {
-      const v = Math.min(t + 6, span);
-      mark(
-        [pt(-width(t), t), pt(width(t), t), pt(width(v), v), pt(-width(v), v)],
-        stone - (r() < 0.27 ? 0x040404 : 0),
-        0.004,
-      );
-      for (const lane of [-1, 1]) {
-        const track = (w: number, d: number) => pt(lane * (2.05 + 0.85 * flare(w)) + d, w);
-        for (const wheel of [-1, 1]) {
-          const a = wheel * 0.99 - 0.29,
-            b = wheel * 0.99 + 0.29;
-          mark([track(t, a), track(t, b), track(v, b), track(v, a)], crushed ? 0x594f44 : 0x555659);
-        }
-      }
-    }
-    // Catch runoff at the yard lip. Keep the grate flush with the grade.
-    const lip = h.radius + 1;
-    for (const delta of [-0.21, 0, 0.21]) {
-      const w = lip + delta;
-      mark([pt(-4, w), pt(4, w), pt(4, w + 0.12), pt(-4, w + 0.12)], 0x323434, 0.012);
-    }
-    return;
-  }
-  const end = h.kind === 'village' ? span - 3 : span - 8;
-  for (let t = start; t < end; t += 2) {
-    const v = Math.min(end, t + 2);
-    for (const side of [-1, 1]) {
-      const centre = (w: number) => side * (1 + 0.13 * Math.cos(w * 0.063));
-      const edge = (w: number, d: number) => {
-        const wear = h.kind === 'village' ? 0.38 * Math.max(0, 1 - Math.min(w - start, end - w) / 12) : 0;
-        return pt(centre(w) + d * (0.39 + 0.06 * Math.sin(w * 0.217) + wear), w);
-      };
-      mark([edge(t, -1), edge(t, 1), edge(v, 1), edge(v, -1)], r() < 0.17 ? 0x544b3f : 0x624e3a);
-    }
-  }
-}
 /** What stands at either side of the way in to a place, which is another thing on each kind of planet. */
 export function gateposts(g: G, op: Region, h: Landmark) {
   const r = random(h.seed ^ 0x25911),

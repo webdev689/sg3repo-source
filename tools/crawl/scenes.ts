@@ -16,6 +16,7 @@ import { pressureMotors } from '../../client/src/mission/keel/pressureDoors.ts';
 import { interiorCode } from '../../client/src/platform/interiors.ts';
 import { provinces, type Province } from '../../client/src/mission/operations/provinces.ts';
 import { generateRegion } from '../../client/src/mission/operations/regions.ts';
+import { roadStyle, type RoadStyle } from '../../client/src/mission/operations/roadWear.ts';
 import { operationScene } from '../../client/src/mission/operations/scene.ts';
 import { plantSheet } from '../../client/src/mission/render/foliage.ts';
 import { EYE_FOV } from '../../client/src/mission/render/geometry.ts';
@@ -173,7 +174,8 @@ async function roads(device: GPUDevice, target: GPUTexture): Promise<Record<stri
 }
 
 /** Two planets: a yard, among what stands in it, walls, sheds, drums and rock, each with the finish of its kind; and
- *  open ground some way off another, its trees, its brush and the low plants among them close to the eye. */
+ *  open ground some way off another, its trees, its brush and the low plants among them close to the eye. Then down a
+ *  road of gravel and a wet pair of ruts, where the sun lights every stone. */
 async function country(device: GPUDevice, target: GPUTexture): Promise<Record<string, Draw>> {
   const [, , width, height] = plantSheet;
   understory.push(await cutOut(width, height));
@@ -190,7 +192,21 @@ async function country(device: GPUDevice, target: GPUTexture): Promise<Record<st
       draw(world, { ...cam, yaw: -angle - turn + step * eighth(EYE_FOV) }, 0, 0, undefined, true, 0, true);
     };
   };
+  /** Down a road of one kind, from a soldier's eye. */
+  const down = (planet: Province, style: RoadStyle): Draw => {
+    const region = generateRegion(planet, 7),
+      draw = operationScene(region),
+      { line } = region.roads.find((road, i) => road.line.length > 36 && roadStyle(region, road, i) === style)!;
+    const [{ x, z }, ahead] = [line[16]!, line[20]!];
+    return (step) => {
+      const cam = { x, z, y: region.height(x, z) + 1.7, pitch: -0.3, fov: EYE_FOV };
+      const yaw = Math.atan2(ahead.x - x, z - ahead.z) + step * eighth(EYE_FOV);
+      draw(world, { ...cam, yaw }, 0, 0, undefined, true, 0, true);
+    };
+  };
   return {
+    'a gravel road': down(provinces[10], 'Gravel'),
+    'a wet twin track': down(provinces[0], 'Twin track'),
     "a planet's yard": from(provinces[1], 34, 0, 4, -0.1),
     "a planet's plants": from(provinces[0], 62, Math.PI / 4, 1.7, -0.4),
   };

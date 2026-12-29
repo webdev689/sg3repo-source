@@ -1,3 +1,4 @@
+import { dirtLane, dirtVerge } from '../render/dirtLight.ts';
 import { surfacePass } from '../render/roadFilm.ts';
 import { isHighway, roadWidth } from './highways.ts';
 import { paveJoin, roadEnds, vergeAt } from './junctions.ts';
@@ -263,25 +264,10 @@ export function paving(
 ) {
   const { line, minor } = road;
   if (line.length < 2) return;
-  const {
-    samples,
-    start,
-    end,
-    world,
-    pavingStyle,
-    paint,
-    joins,
-    loose,
-    mud,
-    broken,
-    gravel,
-    shoulder,
-    aggregate,
-    r,
-    edge,
-  } = pavingProfile(road, seed, index, op);
+  const { samples, start, end, world, pavingStyle, paint, joins, loose, broken, gravel, shoulder, aggregate, r, edge } =
+    pavingProfile(road, seed, index, op);
   const sheet = painting(world, pavingStyle);
-  const verge = mud ? sheet : painting(world, 'Gravel');
+  const verge = loose ? sheet : painting(world, 'Gravel');
   const tile: G['tile'] = (image, a, b, c, d, uv) => {
     remember?.(a, b, c, d);
     g.tile(image, a, b, c, d, uv);
@@ -320,10 +306,12 @@ export function paving(
         const x = side * a.flanks[left ? 0 : 1]!,
           y = side * b.flanks[left ? 0 : 1]!;
         const c = tone(shoulder, aggregate, r() * 0.59, 0.91 + r() * 0.14);
-        const offset = left ? 0.038 : 0.96;
         const outerA = a.vergePoint(x, false),
           outerB = b.vergePoint(y, false);
-        tile(verge, a.p(u), outerA, outerB, b.p(v), [offset, top, offset - side * (loose ? 0.22 : 0.11), bottom]);
+        // Dirt breaks up over the land past the edge of the carriageway. Paving has a strip of the gravel itself.
+        const from = loose ? Number(!left) : left ? 0.038 : 0.96,
+          to = loose ? from + (side * dirtVerge) / dirtLane : from - side * 0.11;
+        tile(verge, a.p(u), outerA, outerB, b.p(v), [from, top, to, bottom]);
         // Past the berm it is open ground, trodden at first. The wear is spent where it goes under the land, a little
         // before its foot, so there the two are one colour.
         const trodden = ([x, , z]: Point, wear: number): Soil => {

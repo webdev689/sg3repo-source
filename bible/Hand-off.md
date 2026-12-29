@@ -34,6 +34,8 @@ session's start reads them from GitHub, and each one's detail stays in it.
   ([[Adaptive Navigation]]). From Normal up a battle has more reserves, and four of its orders need one of the squad at
   a marked post and end on a counterattack. Not yet known: how long such a battle lasts and how it goes with commanders
   in it, how the two vehicles feel in a person's hands, and how any of it runs on a phone.
+- **Dirt roads have ruts, stones and standing water that the sun lights**, by each planet's climate ([[Operations]]).
+  Not yet known: how they run on a phone, where each reads its paint twice.
 - **The vessel has a crew on watch, sliding doors and a refitted bridge, and costs less Alloy**
   ([[The Vessel's Stations]], [[Ordnance]], [[The Economy]]). Not yet known: how the prices feel over weeks of play, and
   how the crew looks and sounds in a Company of real players.

@@ -371,6 +371,11 @@ export async function renderer(
       }
       sheet(group(b.tile, c), p, q, r, s, tint, uv);
     },
+    patch(c, corners, places) {
+      const batch = group(b.tile, c),
+        tint = tileProfile(c) ?? WHITE;
+      corners.forEach((p, i) => v(batch, p, tint, ...places[i]!));
+    },
     sprite(c, x, y, z, w, h, deck, sway, went, heat = 0) {
       // Foliage has neither an eye-ray adjustment nor a strike body. Use those two fields for tint and
       // a one-based cell number instead. Zero is a whole picture from the original herbarium.
