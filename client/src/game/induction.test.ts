@@ -35,7 +35,7 @@ test('the blocked route discloses no armory, including if the player idles or mi
   const approaching = { ...run.p, z: 311 };
   const channel = new OrbitDialogue();
   const line = channel.read({ ...run, p: approaching }, false);
-  assert.match(line.say, /weld/);
+  assert.match(line.say, /Use a grenade/);
   assert.doesNotMatch(line.say, /rifle|armory|Venn/i);
   for (const [touch, pad, key] of [
     [true, false, 'Throw'],

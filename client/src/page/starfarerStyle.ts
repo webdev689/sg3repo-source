@@ -8,8 +8,8 @@ export const starfarerStyle = `
 #pause [data-star=portrait]{width:100%;height:100%}
 #pause .sfCross{display:block;width:1.14em;aspect-ratio:1;background:currentColor;clip-path:polygon(34% 0,66% 0,66% 34%,100% 34%,100% 66%,66% 66%,66% 100%,34% 100%,34% 66%,0 66%,0 34%,34% 34%)}
 #pause .sfOrigin{display:flex;align-items:center;justify-content:space-between;gap:.4em;padding:.78em var(--p)}
-#pause :is(.sfOrigin,.sfKit,#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard) small{display:block;text-transform:uppercase;letter-spacing:.085em;font:.85em/1.3 var(--label);color:var(--muted)}
-#pause :is(.sfOrigin,.sfItem) b{display:block;font:1.1em/1.22 Space;margin-top:.24em;overflow-wrap:anywhere}
+#pause :is(.sfOrigin,#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard) small{display:block;text-transform:uppercase;letter-spacing:.085em;font:.85em/1.3 var(--label);color:var(--muted)}
+#pause .sfOrigin b{display:block;font:1.1em/1.22 Space;margin-top:.24em;overflow-wrap:anywhere}
 #pause .sfIdIcon{width:1.28em;display:block;flex:none}
 #pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction){gap:.56em;font:1.1em Space;color:var(--ice);background:#163538;border-color:#4b938f;min-height:2.6em;padding:0 .9em;white-space:nowrap;flex:none;text-transform:uppercase}
 #pause :is(#sfCard,#sfGunCard,#sfItemCard,#ccCard,#ccLogCard,#evCard,#tiCard,#soCard){position:fixed;inset:0;margin:auto;width:min(94vw,66em);height:fit-content;max-width:96vw;max-height:94dvh;color:var(--text);font:clamp(11px,min(1.24vw,2.03dvh),28px)/1.2 Space,sans-serif;text-align:left;letter-spacing:normal;text-transform:none;background:#0a1520;border:1px solid #8095a4;padding:0;overflow:auto;overscroll-behavior:contain;box-shadow:0 0 0 3px #030911,0 .32em #284055,0 .45em #01060c,0 1.45em 4.8em #000e}
@@ -56,17 +56,10 @@ export const starfarerStyle = `
 #pause .sfWeapon img{width:100%;height:100%;object-fit:contain;padding:.1em 4% .48em;position:relative;filter:drop-shadow(0 1px #7282958a) drop-shadow(.15em .32em 0 #071323bf) drop-shadow(.14em .58em .35em #01050ac2)}
 #pause .sfWeapon h2{font-size:2.13em;color:var(--gold)}
 #pause .sfNumbers{border-top:1px solid #627585;background:var(--plate)}
-#pause .sfEquipment{display:flex;gap:.56em}
-#pause .sfItem{flex:1;display:flex;align-items:center;gap:.68em;padding:.72em;min-height:5em}
-#pause .sfItem .sfCross{width:1.46em;flex:none;color:#ff9386}
-#pause .sfItem .pLoot{width:2.18em;height:2.18em}
-#pause .sfItem b{font-size:1em}
-#pause .sfItem strong{margin-left:auto;color:var(--gold);font:1.16em var(--reading);flex:none}
 @media(max-height:570px),(max-width:930px){
  #pause .sfMini{width:3.25em}
  #pause .sfOrigin{padding:.58em .82em}
  #pause :is(#sfOpen,#sfGunOpen,#ccOpen,#ccLogOpen,.foAction){padding:0 .62em;min-height:2.72em}
- #pause .sfItem{gap:.42em;padding:.46em}
  #pause .sfTraits li{padding:.66em 0}
 }
 @media(max-height:422px) and (min-width:561px){
@@ -91,12 +84,7 @@ export const starfarerStyle = `
  #pause .sfTraits li{padding:.76em 0;gap:.78em}
  #pause .sfTrait b{font-size:1.13em}
  #pause .sfTraits p{font-size:1.04em}
- #pause .sfItem{flex-direction:column;justify-content:center;gap:.49em;text-align:center;position:relative;padding:.8em .3em}
- #pause .sfItem strong{position:absolute;top:.3em;right:.5em}
- #pause .sfSocket{margin-top:.26em}
- #pause .sfItem b{font-size:.91em}
  #pause .sfWeapon{min-height:14em}
- #pause .sfKit{min-height:26em}
 }
 @media(min-width:561px) and (max-aspect-ratio:1/1) and (min-height:560px){
  #pause .sfOrigin{padding:.66em .78em}

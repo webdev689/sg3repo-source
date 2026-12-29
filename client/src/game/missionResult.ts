@@ -63,7 +63,7 @@ const jobsOf = ({ jobs, camps, order }: SortieState) =>
     const done = job.state === 'done';
     const step = stepOf(order, index, job.fallback);
     if (step || job.task === 'station') {
-      const title = order === 7 && index === 2 ? 'Kill the marked creature' : (step?.[1] ?? 'Check the signal');
+      const title = order === 7 && index === 2 ? 'Kill the marked creature' : step![1];
       return { task: 'order', title, done };
     }
     if (job.task === 'machine') return { task: job.task, done, started: job.state !== 'open' };

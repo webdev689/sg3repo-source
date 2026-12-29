@@ -98,8 +98,6 @@ const buttons = (): Button[] => {
   if (mount && (called(mount) || run.conquest)) return [...arr, ...seatButtons(mount)];
   if (mount) {
     arr.push(['FIRE', 689, 302, 31, 'fire'], ['AIM', 713, 231, 22, 'aim']);
-    // Nobody gets out in the middle of a chase.
-    if (!run.pursuit) arr.push(['OUT', 624, 248, 26, 'e']);
     return arr;
   }
   // With somebody in their arms or under their hands a soldier has one thing to do; on the ground, none.

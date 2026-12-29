@@ -82,7 +82,7 @@ function gatlingGuide(): [string, string] {
 
 function missionOrders(tracked: number): Orders {
   const phase = rescueStep(run);
-  if (phase) {
+  if (phase && phase !== 'loss') {
     const { order, action, hint } = rescueGuide(phase, touchMode, padMode);
     const target = rescueStop(phase, run.p);
     const stops: Stop[] = target ? [{ ...target, path: [[target.x, target.z]], done: false }] : [];

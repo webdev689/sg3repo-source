@@ -200,27 +200,8 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
 }
 #pause .pScroll{overflow:auto;overscroll-behavior:contain}
 #pause .pScroll .pLine{margin-bottom:1.1em}
-#pause .objective small,#pause .liveNote span,#pause .ord span{color:var(--gold);font:.9em var(--label);text-transform:uppercase;letter-spacing:.045em}
-#pause .objective h2{margin:.25em 0 .43em;white-space:normal}
-#pause .liveNote{margin-top:.9em;color:#d1dae0;padding:.55em 0 .55em 1em;border-left:3px solid #688c97}
-#pause .routeLine{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1em .44em;padding:1.8em 0 0;margin:1.6em 0 0;list-style:none;border-top:1px solid var(--line);counter-reset:route}
-#pause .routeLine li:before{content:counter(route,decimal-leading-zero);counter-increment:route;display:block;font:.88em var(--small);margin-bottom:.3em}
-#pause .routeLine li{font:1em var(--label);padding-left:.64em;border-left:.19em solid var(--line);color:var(--muted)}
-#pause .routeLine .done{color:var(--ice);border-color:#408d87}
-#pause .routeLine [aria-current]{color:var(--gold);border-color:var(--gold)}
-#pause .ord,#pause .gauge{display:flex;align-items:center;gap:.82em}
-#pause .rounds,#pause .ord strong,#pause .gauge output{margin-left:auto}
-#pause .gunrow{display:flex;gap:1.4em;align-items:center;padding:1em;min-height:8.4em;margin-bottom:.8em;border-left:3px solid #49606e;background:linear-gradient(90deg,#1c3247,#122132)}
-#pause .gunrow.active{border-color:var(--gold);background:linear-gradient(108deg,#40372d,#182331)}
-#pause .gunrow strong{font:1.9em var(--title);text-transform:uppercase}
-#pause .gunrow small{display:block;margin-top:.22em;color:var(--muted);font:.9em var(--label);text-transform:uppercase}
-#pause .gunrow.active small{color:var(--gold)}
-#pause .gunrow.empty{justify-content:space-between;font:1em var(--label);text-transform:uppercase;color:var(--muted)}
-#pause .gunrow .weaponArt{width:13em;height:5.6875em;--cel:5.6875em}
-#pause .rounds{text-align:right;font:1.14em var(--reading);color:var(--text)}
-#pause .rounds span,#pause .supplyBrief{color:var(--muted)}
-#pause .ord{padding-block:1em}
-#pause .supplyBrief{line-height:1.4}
+#pause .gauge{display:flex;align-items:center;gap:.82em}
+#pause .gauge output{margin-left:auto}
 #pause .preferences{display:grid;gap:.45em;margin-bottom:.76em}
 #pause .preferences input[type=range]{width:100%;margin:0;height:2.19em;accent-color:var(--ice)}
 #pause .gauge{font:1.04em var(--label);letter-spacing:0;text-transform:none;color:var(--text);margin:.31em 0 0}
@@ -280,8 +261,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
  #pause .pTool .pLoot{height:min(2.5em,85%)}
  #pause .pSlot .pLoot i{width:.18em;height:.34em}
  #pause .pDock button{width:3em}
- #pause .gunrow .weaponArt{width:9.2em;height:4.025em;--cel:4.025em}
- #pause .gunrow{gap:.8em;min-height:6.7em}
 }
 @media(max-height:355px){
  #pause{--gap:.36em}
@@ -340,8 +319,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
  #pause .pTab,#pause .pSmall{touch-action:manipulation}
  #pause .controls{font-size:.92em}
  #pause .controls thead{position:static}
- #pause .gunrow .weaponArt{width:8em;height:3.5em;--cel:3.5em}
- #pause .gunrow{min-height:6em;font-size:.9em}
  #pause .pScroll .pLine{margin-bottom:.85em}
  #pause .preferences input[type=range],#pause .check,#pause #return,#pause #clear{min-height:3.32em}
 }
@@ -361,7 +338,6 @@ ${panelInk} font:clamp(10px,min(1.2vw,2.04dvh),26px)/1.2 var(--label);color:var(
  #pause .pPack:has(.pGrid>:nth-child(7)){min-height:32em}
  #pause .pGear{min-height:12em}
  #pause .pDock{flex:none;height:18em}
- #pause .routeLine{grid-template-columns:repeat(6,1fr)}
  #pause .pScroll .pLine{margin-bottom:.8em}
  #pause .pGrid{min-height:5.75em}
  #pause .controls thead{position:static}

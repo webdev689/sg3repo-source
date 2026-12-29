@@ -44,7 +44,7 @@ export type Glyphs = (slot: number, commander: CommanderSaid) => number;
 
 /** Where a commander's file resumes, in the pause menu's words. */
 export const placeOf = ({ save, cleared, intro }: CommanderSaid): string =>
-  cleared || stageOf(save).screen === 'hub' ? vesselName(intro) : (recordActions[save] ?? 'The Hollow Orbit');
+  cleared || stageOf(save).screen === 'hub' ? vesselName(intro) : recordActions[save]!;
 
 /** The name a slot shows: a commander the story has not met yet has none, as in the pause menu. */
 const nameOf = ({ alias, intro }: CommanderSaid): string => (intro?.commander === false ? 'Commander' : alias);

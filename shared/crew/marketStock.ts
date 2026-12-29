@@ -143,15 +143,15 @@ export function vendorGreeting(id: MarketId, items: readonly MarketItem[]): stri
       const part = items.find((item) => item.kind === 'part');
       const weapon = items.find((item) => item.kind === 'weapon');
       if (!weapon) {
-        const offer = skin ? `${skin.name} finish` : (part?.name ?? 'new stock');
+        const offer = skin ? `${skin.name} finish` : part!.name;
         return `Take a look at the ${offer}. Choose a foundry for weapons.`;
       }
       return skin
         ? `I have the ${skin.name} finish today. Take a look at the ${weapon.name}.`
-        : `The ${weapon.name} just came in. Today’s parts include the ${part?.name ?? 'new sight'}.`;
+        : `The ${weapon.name} just came in. Today’s parts include the ${part!.name}.`;
     }
     case 'convenience':
-      return `Supplies for the crew, and today’s outfit is ${items.find((item) => item.kind === 'outfit')?.name ?? 'on display'}.`;
+      return `Supplies for the crew, and today’s outfit is ${items.find((item) => item.kind === 'outfit')!.name}.`;
     case 'tailor':
       return 'I pay Credits for salvage. The rarer the find, the more it pays.';
   }

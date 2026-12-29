@@ -9,7 +9,7 @@ type Fight = ConquestState<unknown>;
 
 export function duty(fight: Fight, n: number) {
   const f = fight.theater;
-  if (!f) return n === fight.armour.pool?.post ? 'Motor pool' : '';
+  if (!f) return '';
   const name = roles[f.roles[n]!]!;
   if (f.damaged & (1 << n)) return name + ' offline';
   if (f.event === 5) return name + ' dark';

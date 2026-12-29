@@ -19,20 +19,17 @@ const passages: Partial<Record<Step, readonly Cue[]>> = {
     [258, 254, 1.7, 'Venn', 'Then stay on it.'],
     [briefingZ.breach, 189, 4.55, 'Venn', 'Two breakers are blocking our path. Check your codex.'],
   ],
-  survivors: [
-    [176, 172, 3.1, 'You', 'Seems like they were capturing them? Studying them?'],
-    [briefingZ.survivors, 62, 3.4, 'Venn', 'Our men. Collect their black boxes.'],
-  ],
+  survivors: [[176, 172, 3.1, 'You', 'Seems like they were capturing them? Studying them?']],
 };
 
 const approachSeal: readonly Cue[] = [
   ...passages.search!,
-  [briefingZ.intake, 307, 2.85, 'Venn', 'Hatch is buckled. See that cracked weld?'],
+  [briefingZ.intake, 307, 2.85, 'Venn', 'Use a grenade to clear the way.'],
 ];
 
 const afterArchive: readonly Cue[] = [
   [57, 50, 1.9, 'You', 'What are the Lattice?'],
-  [47, 40, 2.5, 'Venn', 'Transformed amalgamations. Abominations.'],
+  [47, 40, 5.5, 'Venn', 'Transformed abominations. The Axis turns every living thing into it’s own creation.'],
   [-16, -33, 3.2, 'Venn', 'Something is up ahead. Take it slow.'],
 ];
 

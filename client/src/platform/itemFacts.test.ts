@@ -87,28 +87,6 @@ test('the Repair Tool’s card has the rules’ reach and pace', () => {
   );
 });
 
-test('portable items use the deployed Starfarer’s traits, drill and pack without changing them', () => {
-  const trait = (id: string) => ({ id, name: id, text: '' });
-  const member = { traits: [trait('F4'), trait('C5')], drills: [trait('Equipment')], pack: 'Ordnance Pack' };
-  const before = structuredClone(member);
-  const normal = itemFacts('Medical cartridge', undefined, 'portable')!;
-  const trained = itemFacts('Medical cartridge', undefined, 'portable', member)!;
-  assert.deepEqual(
-    normal.stats.map((row) => row.value),
-    ['40 HP', '1.10 s', '1'],
-  );
-  assert.deepEqual(
-    trained.stats.map((row) => row.value),
-    ['50 HP', '0.99 s', '1'],
-  );
-  const grenade = itemFacts('Frag', undefined, 'portable', member)!;
-  assert.deepEqual(
-    grenade.stats.map((row) => row.value),
-    ['138', '5 m', '24 m', '0.95 s'],
-  );
-  assert.match(grenade.notes[0]!.text, /572 ms/);
-  assert.match(grenade.notes[1]!.text, /four grenades/);
-  assert.match(itemFacts('Frag', undefined, 'portable')!.notes[0]!.text, /650 ms/);
-  assert.deepEqual(member, before);
+test('unknown equipment stays unclassified', () => {
   for (const unknown of ['', 'Utility', '__proto__', 'toString', 'Other']) assert.equal(itemFacts(unknown), undefined);
 });

@@ -155,7 +155,7 @@ function told(run: On, job: SortieJob, at: Place): [title: string, hint: string]
       const moving = run.front?.sites.some((site) => site.kind === 'escort' && site.state === 'moving');
       return ['Survivor', moving ? 'Regroup with the survivor' : 'Escort to extraction'];
     }
-    return step ? [step[0], step[1]] : ['Signal', 'Check the beacon'];
+    return [step![0], step![1]];
   }
   if (job.task === 'machine' && step)
     return [
@@ -179,8 +179,7 @@ export function sortieOrders(run: Sent, use: string, tracked = -1): Orders {
   if (exit.phase !== 'locked') return wayOrders(run, exit, use);
   const left = tasksLeft(run, tracked),
     [first] = left;
-  const lines: Record<SortieJob['task'], string> = {
-    station: 'Hold Use at the beacon.',
+  const lines: Record<Exclude<SortieJob['task'], 'station'>, string> = {
     machine: 'Stay by the machine while it runs.',
     nest: 'A frag at its foot breaks a nest.',
     carry: 'You cannot sprint with the cell.',

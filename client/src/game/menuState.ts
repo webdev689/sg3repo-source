@@ -20,9 +20,6 @@ import { cargoView } from './cargoView.ts';
 import { missionOf } from '../mission/activeMission.ts';
 import { commands } from '../mission/scene/squadHud.ts';
 import { rescueGuide, rescueStep } from '../mission/scene/rescueGuide.ts';
-import { intakeGuide } from '../mission/scene/intake.ts';
-import { yardGuide } from '../mission/repairs.ts';
-import { transmatGuide } from '../mission/scene/guidance.ts';
 import { factionKeys } from '../mission/scene/shared.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { missionNames } from '../platform/warWords.ts';
@@ -169,12 +166,7 @@ export function pausedOf(
   const cargo = field && cargoView(run);
   const haul = field ? profile.haul : undefined;
   const bank = profile.haul?.bank;
-  const live = run.host.filter((enemy) => enemy.hp > 0);
-  const linked = run.sites.filter((site) => site.linked).length;
   const rescue = rescueStep(run);
-  const intake = intakeGuide(run, played.touch, played.pad);
-  const ring =
-    (stageOf(run.step).transmat === 'power' && linked === 2 && !live.length) || stageOf(run.step).transmat === 'open';
   return {
     kind: 'paused',
     context,
@@ -185,7 +177,6 @@ export function pausedOf(
     ...(context === 'vessel' && { social: soloRoster(profile.alias, 'orbit', vessel) }),
     ...(played.localCrew === false && { online: true }),
     ...played.insignia,
-    ...(run.furthestZ !== undefined && { furthestZ: run.furthestZ }),
     step: run.step,
     alias: profile.alias,
     ...(profile.intro && { vesselName: vessel }),
@@ -201,12 +192,8 @@ export function pausedOf(
     drill: !!profile.drill,
     touch: played.touch,
     pad: played.pad,
-    starter: profile.starter,
     origin: profile.origin,
     path: profile.path,
-    live: live.length,
-    linked,
-    ...(intake && { intake }),
     ...(missionOf(run) && {
       place: missionNames[run.expedition ? 'expedition' : run.hold ? 'hold' : run.conquest ? 'conquest' : 'open'],
     }),
@@ -214,24 +201,14 @@ export function pausedOf(
     ...(run.returnToArea && { returnIn: returnIn(run) }),
     ...(run.company?.names.length === 1 && { alone: true as const }),
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
-    ...(ring && { transmat: transmatGuide(run, played.touch, played.pad) }),
-    ...(stageOf(run.step).transmat === 'cut' && { transmat: yardGuide(run, played.touch, played.pad) }),
-    mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
-    wave: run.wave,
-    note: run.note && { who: run.note.who, text: run.note.text },
     primary: field ? carried(kit, run, profile.starter) : null,
     support: field ? carried(kit, run, carriedHeavy(run.ammo) ?? '') : null,
-    ...(run.support && {
-      orbital: run.support.flight?.slot ?? run.support.selected,
-      ...(run.support.flight && { flightAge: run.support.flight.age }),
-    }),
     ...(run.brought && { brought: run.brought.map(({ slot }) => slot) }),
     ...(run.tool && { tool: true as const }),
     ordnance: run.ordnance,
     ...(run.squad?.mates.length && { squad: true, canOrder: commands(run) }),
     frags: run.frags,
     ...(run.grenade && { grenade: run.grenade }),
-    age: run.age,
     time: run.t,
     canOperate: field && canOperate(run),
     ...(cargo && { cargo }),

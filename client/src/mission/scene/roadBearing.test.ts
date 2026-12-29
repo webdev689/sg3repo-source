@@ -29,11 +29,11 @@ test('the pilot west of the ring sees the lead cross left to right, not a pointe
   }
 });
 
-test('the wrist and pause snapshots distinguish charging and waiting inside on every control scheme', () => {
+test('the wrist distinguishes charging and waiting inside on every control scheme', () => {
   const guide = (step: 'pad' | 'siege' | 'strafe', x: number, age = 0, key = '') =>
     transmatGuide({ step, age, p: { x, z: -101, yaw: Math.PI } }, key === 'touch', key === 'pad');
   assert.equal(guide('pad', 3).action, 'Press E to start charging.');
-  assert.equal(guide('pad', 3.45).action, 'Move into the blue ring.');
+  assert.equal(guide('pad', 3.45).action, 'Step into the transmat.');
   assert.deepEqual(guide('siege', 0, 20), {
     order: 'Defend the transmat',
     action: 'Panthers behind you.',
@@ -106,7 +106,7 @@ test('the two intro seals teach the throw and yield the prompt to real mounts', 
   const wall = { kind: 'frag', x: -21, z: 196, w: 1.45, d: 5.2, high: 4.83, broken: -1 } as const;
   for (const mode of ['keyboard', 'pad', 'touch']) {
     const { ctx, hints, labels, brackets } = fieldCanvas();
-    const p = { x: 0, z: 306, yaw: 0, hp: 100, stam: 100 };
+    const p = { x: 0, z: 306, yaw: 0, hp: 100, stam: 100, motion: { kind: 'ground', height: 0, ledge: 0 } };
     const run = {
       step: 'search',
       action: 'idle',

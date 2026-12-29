@@ -38,29 +38,6 @@ interface Intrinsic {
   intrinsic: string;
   rule: string;
 }
-interface WeaponRecord extends WeaponProgress, Intrinsic {
-  family: string;
-  damage: number;
-  range: number;
-  reference: { damage: number; range: number; rpm: number; reload: number };
-  effects?: readonly WeaponEffect[];
-}
-
-export interface GunReading {
-  weapon: string;
-  weaponIcon: string;
-  ammo: number;
-  capacity: number;
-  mag: number;
-  rounds: number;
-  crimson: boolean;
-  blade: boolean;
-  heat: number;
-  reloading: boolean;
-  rpm: number;
-  reloadSeconds: number;
-  inspection: WeaponRecord | null;
-}
 
 const width = (ratio: number) => Math.min(1, Math.max(0, ratio)) * 100 + '%';
 const value = (n: number) => String(+n.toFixed(2));
@@ -73,21 +50,7 @@ function meter(label: string, reading: string, ratio: number, hint: string) {
   <i aria-hidden="true"><em style="width:${width(ratio)}"></em></i></div>`;
 }
 
-function readings(data: GunReading) {
-  if (data.blade) return '<div class="sfNumbers sfBlade">Melee</div>';
-  const record = data.inspection;
-  const ammo = data.crimson
-    ? stat('Charge', data.ammo + ' / ' + data.capacity) + stat('Heat', Math.round((100 * data.heat) / data.mag) + '%')
-    : stat('Magazine', data.rounds + ' / ' + data.mag) + stat('Reserve', data.ammo - data.rounds);
-  const timing = data.crimson ? 'Vent' : 'Reload';
-  const rpm = String(Math.round(data.rpm));
-  const seconds = data.reloadSeconds.toFixed(2) + ' s';
-  if (!record) return `<div class="sfNumbers sfBasic">${ammo}${stat('RPM', rpm)}${stat(timing, seconds)}</div>`;
-  return `<div class="sfNumbers"><div class="sfAmmo">${ammo}</div>
-    ${weaponMeters({ damage: record.damage, range: record.range, rpm: data.rpm, reload: data.reloadSeconds }, record.reference, timing)}</div>`;
-}
-
-type Base = WeaponRecord['reference'];
+type Base = { damage: number; range: number; rpm: number; reload: number };
 
 /** Compare every base frame against the full catalog. A shorter reload
  * is faster, so its reference is the minimum time. */
@@ -115,23 +78,15 @@ export function weaponMeters(base: Base, ref: Base, timing: string) {
  </div>`;
 }
 
-function bay(weapon: string, record: WeaponProgress | null, family: string, detail = false, artwork?: string) {
+function bay(weapon: string, record: WeaponProgress | null, family: string, artwork: string) {
   const rank = record
     ? `<span class="sfGrade">${text(record.rarity)}</span><span>${text(family)}</span>`
     : family
       ? `<span>${text(family)}</span>`
       : '';
   const level = record ? `<b class="sfLevel">LV ${record.level}${record.plus ? ' +' + record.plus : ''}</b>` : '';
-  const inspect =
-    record && !detail
-      ? `<button class="sfGunOpen" type="button" id="sfGunOpen" aria-label="Inspect ${text(weapon)}" aria-haspopup="dialog" aria-controls="sfGunCard">${mark('focus')} Inspect</button>`
-      : '';
-  return `${rarityFrame(record?.tier)}<div class="sfGunTitle"><div><h2>${text(weapon)}</h2>${rank ? '<div class="sfMake">' + rank + '</div>' : ''}</div>${level}${inspect}</div>
- <div class="sfRack">${artwork ?? `<img ${detail ? '' : 'id="sfWeapon"'} data-weapon-art alt="">`}</div>`;
-}
-
-export function fieldWeapon(data: GunReading) {
-  return `<div class="sfWeapon${data.inspection ? ' sfLinked' : ''}" style="--grade:${gradeInk[data.inspection?.tier ?? 0]}">${bay(data.weapon, data.inspection, data.inspection?.family ?? '')}${readings(data)}</div>`;
+  return `${rarityFrame(record?.tier)}<div class="sfGunTitle"><div><h2>${text(weapon)}</h2>${rank ? '<div class="sfMake">' + rank + '</div>' : ''}</div>${level}</div>
+ <div class="sfRack">${artwork}</div>`;
 }
 
 export function progress(label: string, now: number, max: number, message: string) {
@@ -184,7 +139,7 @@ export interface WeaponSheet extends Intrinsic {
   family: string;
   numbers: string;
   progress: WeaponProgress | null;
-  artwork?: string;
+  artwork: string;
   effects?: readonly WeaponEffect[];
   frame?: { name: string; note: string; sights: readonly string[]; status: string; fitted?: readonly string[] };
 }
@@ -200,7 +155,7 @@ export function weaponDossier(sheet: WeaponSheet) {
     : '';
   const status = gun ? weaponLevel(gun) : '<p class="sfNoLink">No weapon XP recorded</p>';
   return wrap(`<div class="sfDossier" style="--grade:${gradeInk[gun?.tier ?? 0]}">
-  <section class="sfGunFile"><div class="sfWeapon">${bay(sheet.name, gun, sheet.family, true, sheet.artwork)}${sheet.numbers}</div>
+  <section class="sfGunFile"><div class="sfWeapon">${bay(sheet.name, gun, sheet.family, sheet.artwork)}${sheet.numbers}</div>
   ${status}${effectDetails(sheet.effects)}</section>
   ${intrinsic(sheet, details, gun)}</div>`);
 }
@@ -213,20 +168,6 @@ export function intrinsicCard(maker: Intrinsic) {
 function intrinsic(maker: Intrinsic, details: string, gun: WeaponProgress | null) {
   return `<section class="sfPerks">${intrinsicCard(maker)}
   ${details}${gun ? perks(gun) : '<div class="sfPerksTitle"><h3>Weapon perks</h3><i></i></div><p class="sfNone">No perks recorded</p>'}</section>`;
-}
-export function weaponDialog(data: GunReading) {
-  const gun = data.inspection;
-  if (!gun) return '';
-  return weaponDossier({
-    name: data.weapon,
-    family: gun.family,
-    faction: gun.faction,
-    intrinsic: gun.intrinsic,
-    rule: gun.rule,
-    numbers: readings(data),
-    progress: gun,
-    ...(gun.effects && { effects: gun.effects }),
-  });
 }
 
 // The tutorial sends an issued model with no armory copy ID. A different

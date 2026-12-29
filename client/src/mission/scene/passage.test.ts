@@ -12,7 +12,8 @@ import { launchZ, rifleZ, sector, transit, unbriefed } from './guidance.ts';
 type Wall = Run['walls'][number];
 type Panel = ReturnType<typeof panel>;
 function scene(x: number, z: number, ...walls: Wall[]): Pick<Run, 'p' | 'walls'> & { cover: Panel[] } {
-  return { p: { x, z, yaw: (Math.sign(x) * Math.PI) / 2 } as Run['p'], walls, cover: [] };
+  const motion = { kind: 'ground', height: 0, ledge: 0 };
+  return { p: { x, z, yaw: (Math.sign(x) * Math.PI) / 2, motion } as Run['p'], walls, cover: [] };
 }
 
 const seal: Wall = { x: -21, z: 196, w: 1.45, d: 5.2, high: 4.83, kind: 'frag', broken: -1 };
@@ -195,7 +196,7 @@ test('a marker keeps its route while the player moves under a quarter metre, and
 
 test('the ledge invites a mantle or climb from either side, and blocks threats only below its lip', () => {
   const run = scene(18, 196, { ...seal, x: 21, kind: 'mantle', high: 1.27 });
-  assert.match(passageHint(run, false, false), /Space.*Climb/);
+  assert.equal(passageHint(run, false, false), 'Approach the yellow ledge');
   assert.ok(!wallInView(run.walls, [18, 1.6, 196], [23, 1.6, 196]));
   assert.ok(wallInView(run.walls, [18, 1, 196], [23, 1, 196]));
   run.p.x = 24;
@@ -203,7 +204,7 @@ test('the ledge invites a mantle or climb from either side, and blocks threats o
   run.p.yaw = -Math.PI / 2;
   run.walls[0]!.kind = 'climb';
   run.walls[0]!.high = 1.84;
-  assert.match(passageHint(run, false, true), /LB.*Climb/);
+  assert.equal(passageHint(run, false, true), 'Approach the yellow ledge');
   assert.ok(wallInView(run.walls, [18, 1.6, 196], [23, 1.6, 196]));
 });
 

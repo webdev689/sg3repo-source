@@ -293,7 +293,7 @@ export function shell(g: G, r: Room, plan: ExpeditionPlan, bay: ReturnType<typeo
       );
       const to = hall && plan.rooms.find((b) => b.id === (hall.a === r.id ? hall.b : hall.a));
       if (hall?.service) serviceMouth(k, r.h, site);
-      else portal(k, r.h, to?.name.toUpperCase() ?? 'PASSAGE', site, to?.id ?? r.id);
+      else portal(k, r.h, to?.name.toUpperCase() ?? '', site, to?.id ?? r.id);
       if (to && tier(plan, to.z) !== tier(plan, r.z)) {
         const arrow = tier(plan, to.z) > tier(plan, r.z) ? 'UP ' : 'DOWN ';
         // On the face of the jamb, clear of the cave and of the clock and tool boards at arrival.
