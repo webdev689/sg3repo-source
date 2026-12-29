@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addCargo, countCargo, itemName, materials, STACK_MOST } from './cargo.ts';
+import { addCargo, countCargo, itemName, materials, salvage, trinkets, scrap, STACK_MOST } from './cargo.ts';
 import { enlist } from './crewForTests.ts';
 import { marketKey, type MarketId } from './market.ts';
 import { marketDesk, type MarketOrder } from './marketDesk.ts';
@@ -177,6 +177,31 @@ test('Pawn only buys vessel salvage. The amount and the Credits are bound to the
   assert.equal(wire.shards, after.shards);
   assert.equal(countCargo(saved(), 'material'), 2);
   assert.equal(countCargo(saved(), 'dot', 4), 1);
+});
+
+test('Pawn pays the listed price for every unlocked trade good and refuses scrap', () => {
+  const { saved, shop, buy, arrange } = setup();
+  const goods = [...salvage, ...trinkets];
+  const prices = [5, 10, 15, 20, 30, 45, 70, 100, 1, 1, 1, 2, 2, 2, 3, 3, 12, 35];
+  arrange((crew) => {
+    for (const item of goods) {
+      addCargo(crew, item, 0, 2);
+      addCargo(crew, item, 0, 1, true);
+    }
+    for (const item of scrap) addCargo(crew, item, 0, 1);
+  });
+  const before = shop('tailor');
+  assert.equal(before.items.filter(({ item }) => item.kind === 'sale').length, prices.length);
+  let credits = before.credits;
+  for (const [i, item] of goods.entries()) {
+    const after = buy('tailor', 'sale/' + item + '/0');
+    credits += prices[i]! * 2;
+    assert.equal(after.credits, credits, item);
+    assert.equal(countCargo(saved(), item), 1, 'the locked unit stays aboard');
+  }
+  const remaining = saved();
+  for (const item of scrap) assert.throws(() => buy('tailor', 'sale/' + item + '/0'), /available/);
+  assert.deepEqual(saved(), remaining);
 });
 
 test('Pawn offers, sells and trades only what is not locked, and says what to unlock', () => {

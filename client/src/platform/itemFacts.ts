@@ -28,12 +28,13 @@ export const goodsName = (item: ItemKey, count: number) =>
 
 // Client readouts only. itemFacts.test.ts checks these projections against the room,
 // including the thresholds that are inline in explode_frag.
-const blast = { peak: 8, radius: 4.8, danger: 3.75 };
+export const grenadeReach = [4.8, 5.6, 6.4] as const;
+const blast = { peak: 8, danger: 3.75 };
 const pickup = { reach: 1.5, lifetime: 120 };
 const stat = (label: string, value: string) => ({ label, value });
 const note = (title: string, text: string) => ({ title, text });
 
-const frag: ItemFacts = {
+const frags: readonly ItemFacts[] = grenadeReach.map((radius): ItemFacts => ({
   ...fieldFrag,
   art: 'frag',
   slot: 'Throw',
@@ -42,20 +43,23 @@ const frag: ItemFacts = {
   summary: 'Throw to damage enemies and destroy the environment.',
   stats: [
     stat('Peak damage', String(blast.peak)),
-    stat('Blast radius', blast.radius + ' m'),
+    stat('Blast radius', radius + ' m'),
     stat('Fuse', fragClock.fuse + ' s'),
     stat('Release', fragClock.release + ' s'),
   ],
   notes: [
     note('Timed burst', 'The fuse starts at release. The grenade bounces off walls and floors until it detonates.'),
-    note('Blast falloff', 'Damage drops with distance. Your own blast can hurt you within ' + blast.danger + ' m.'),
+    note(
+      'Blast falloff',
+      'Damage drops with distance. Your own blast can hurt you within ' +
+        (blast.danger * radius) / grenadeReach[0] +
+        ' m.',
+    ),
   ],
-};
+}));
 
-/** By grade, metres: how far an Inferno's fire spreads (`crates/mission/tests/grenades.rs` measures it) and how far a
- *  Vortex reaches (`frag.rs`). */
+/** Fire spread by grade as measured in `crates/mission/tests/grenades.rs`. */
 const fireReach = [4.9, 5.5, 6.1] as const;
-export const vortexReach = [4.8, 5.6, 6.4] as const;
 const grenades = {
   inferno: {
     purpose: 'Area denial',
@@ -67,7 +71,7 @@ const grenades = {
   vortex: {
     purpose: 'Crowd control',
     summary: 'Throw to pull enemies together. It wears them down and holds their attacks back.',
-    reach: vortexReach,
+    reach: grenadeReach,
     lasts: stat('Pulls for', '2 s'),
     about: note('Pull', 'It draws in every enemy in reach. A Bulwark stands its ground but still takes damage.'),
   },
@@ -189,7 +193,7 @@ export function itemFacts(id: string, tier?: number): ItemFacts | undefined {
     case 'frag':
     case fieldFrag.id:
     case fieldFrag.name:
-      return frag;
+      return frags[supplyTier(tier ?? 0)]!;
     case 'medkit':
     case supplies.medkit:
       return medpatch(tier);

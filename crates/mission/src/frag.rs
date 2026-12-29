@@ -18,8 +18,10 @@ pub(crate) const RADIUS: f64 = 0.08;
 const HULL: f64 = 130.;
 /// By grade: the fuel an Inferno leaves where it bursts, how many burning drops it throws out and how hard.
 const INFERNO: [(f64, u32, f64); 3] = [(7., 64, 1.), (9., 80, 1.15), (11., 96, 1.32)];
-/// By grade: how far a Vortex reaches, metres.
-const VORTEX: [f64; 3] = [4.8, 5.6, 6.4];
+/// How far a Frag or Vortex reaches in metres, from Common through Rare.
+const REACH: [f64; 3] = [4.8, 5.6, 6.4];
+/// A Common Frag hurts a soldier inside this distance. The same share of each larger blast is dangerous.
+const DANGER: f64 = 3.75;
 
 /// How hard one has to come down to be kicked back up, metres a second.
 const KICKS: f64 = 0.95;
@@ -215,15 +217,17 @@ impl Run {
         flying.vz = 0.0;
         let dist = self.near(flying.x, flying.z);
         let center = [flying.x, flying.y, flying.z];
+        let reach = REACH[flying.grenade.grade as usize];
+        // The fragment pattern widens. The charge against cover and soil stays the same.
         self.blast_cover(flying.x, flying.z, flying.y);
         self.sound_at("fragBurst", flying.x, flying.z);
         self.shake = max(self.shake, 0.52 * (1.0 - unit(dist / 24.0)));
         if flying.y - self.floor(flying.x, flying.z) < 1.5 {
             self.stain(flying.x, flying.z, Stain::Scorch, 1.29);
         }
-        self.blast_hulls(center, 4.8, HULL);
+        self.blast_hulls(center, reach, HULL);
         let before = self.kills;
-        self.commit_caught(center, 4.8);
+        self.commit_caught(center, reach);
         // The weak points, and enemies not yet come, are beyond the splash.
         for index in 0..self.host.len() {
             let foe = &self.host[index];
@@ -239,8 +243,10 @@ impl Run {
                 (height, max(0., flying.y - height))
             };
             let gap = hypot(&[flying.x - foe.x, flying.z - foe.z, rise]);
-            let damage = libm::ceil(8.0 * unit((4.8 - gap) / 4.1));
-            if damage == 0.0 || damage.is_nan() {
+            // Stretch the full radial curve, including its peak and close casualty zones.
+            let scaled = gap / (reach / REACH[0]);
+            let damage = libm::ceil(8.0 * unit((REACH[0] - scaled) / 4.1));
+            if gap >= reach || damage == 0.0 || damage.is_nan() {
                 continue;
             }
             let line = [foe.x - flying.x, height - flying.y, foe.z - flying.z];
@@ -253,7 +259,7 @@ impl Run {
                         self.hit = 1.;
                         self.hit_kind = crate::parts::HitKind::Hit;
                     }
-                    self.splash_soldier(index, gap, damage, crate::casualty::Blast::Local);
+                    self.splash_soldier(index, scaled, damage, crate::casualty::Blast::Local);
                 }
                 continue;
             }
@@ -270,10 +276,11 @@ impl Run {
         if self.kills > before {
             self.hit_kind = crate::parts::HitKind::Kill;
         }
-        self.caught(flying);
+        let danger = DANGER * reach / REACH[0];
+        self.caught(flying, danger);
         self.others_too(|run| {
             run.shake = max(run.shake, 0.52 * (1.0 - unit(run.near(flying.x, flying.z) / 24.0)));
-            run.caught(flying);
+            run.caught(flying, danger);
         });
         // The pressure plate absorbs this detonation. Only subsequent shots and blasts can pass through it.
         self.demolish(flying);
@@ -302,11 +309,11 @@ impl Run {
     fn implode(&mut self, flying: &mut Frag) {
         (flying.vx, flying.vy, flying.vz) = (0., 0., 0.);
         let at = [flying.x, flying.y - RADIUS, flying.z];
-        self.open_vortex(at, VORTEX[flying.grenade.grade as usize]);
+        self.open_vortex(at, REACH[flying.grenade.grade as usize]);
     }
 
     /// What a blast does to a player in its reach, whoever threw it.
-    fn caught(&mut self, flying: &Frag) {
+    fn caught(&mut self, flying: &Frag, reach: f64) {
         let center = [flying.x, flying.y, flying.z];
         // Operations have separate decks. The opening's scripted breach uses a single blast plane,
         // including the step the recruit stands on when the panel breaks.
@@ -319,11 +326,11 @@ impl Run {
         let me = &self.player;
         let line = [me.x - flying.x, me.y - flying.y, me.z - flying.z];
         if !self.profile.drill
-            && danger < 3.75
+            && danger < reach
             && !self.stage.spares_player
             && self.wall_hit(center, line, 1.).is_none()
         {
-            self.harm(Cause::Blast, flying.x, flying.z, libm::ceil(55.0 * (1.0 - danger / 3.75)));
+            self.harm(Cause::Blast, flying.x, flying.z, libm::ceil(55.0 * (1.0 - danger / reach)));
         }
     }
 
@@ -390,6 +397,95 @@ mod tests {
         let mut frag = run.frag.take().expect("released");
         (frag.x, frag.y, frag.z) = (x, y, 1.2);
         run.explode_frag(&mut frag);
+    }
+
+    fn field() -> Run {
+        let mut run = Run::new(Profile::new_file(), None, Options::default(), 7);
+        run.stage = Stage { play: true, combat: true, outside: true, mission: 1, ..Stage::default() };
+        run.stand_on(tower(0.));
+        run.frags = 1;
+        run.release_frag();
+        run
+    }
+
+    #[test]
+    fn a_found_frag_stretches_every_damage_curve_without_raising_its_peak() {
+        use crate::vehicle::{Frame, Vehicle};
+
+        let base = field();
+        for (grade, reach, danger) in [(0, 4.8, 3.75), (1, 5.6, 4.375), (2, 6.4, 5.)] {
+            for (fraction, flesh, hull, soldier) in
+                [(0., 8., 130., 55.), (0.5, 5., 84.5, 28.), (0.99, 1., 39.91, 1.), (1.01, 0., 0., 0.)]
+            {
+                let mut run = base.clone();
+                let mut frag = run.frag.take().unwrap();
+                (frag.x, frag.y, frag.z, frag.grenade.grade) = (0., 0.08, 11., grade);
+                (run.player.x, run.player.y, run.player.z, run.player.hp) = (0., 1.61, 11. + danger * fraction, 100.);
+                let x = reach * fraction;
+                let foe = run.spawn(Kind::Husk, x, 11., 0.);
+                (run.host[foe].hp, run.host[foe].full, run.host[foe].t) = (100., 100., 1.);
+                run.explode_frag(&mut frag);
+                assert_eq!(100. - run.host[foe].hp, flesh, "Husk grade {grade}, fraction {fraction}");
+                assert_eq!(100. - run.player.hp, soldier, "thrower grade {grade}, fraction {fraction}");
+
+                // A hull at the blast centre would shield the other targets.
+                let mut run = base.clone();
+                let frame = Frame::Panther;
+                let mut car = Vehicle::new(77, frame, None, [-x - frame.size()[0], 0., 11.], 0.);
+                car.hostile = true;
+                run.vehicles.push(car);
+                run.explode_frag(&mut frag);
+                let loss = car.hp - run.vehicles[0].hp;
+                assert!((loss - hull).abs() < 1e-8, "Panther grade {grade}, fraction {fraction}, lost {loss}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_better_frag_leaves_the_same_crater_and_hits_the_same_parts_of_a_tower() {
+        let base = field();
+        let damage = |grade| {
+            let mut run = base.clone();
+            let mut frag = run.frag.take().unwrap();
+            (frag.x, frag.y, frag.z, frag.grenade.grade) = (2.6, 0.08, 0., grade);
+            run.explode_frag(&mut frag);
+            (run.damage, run.land.unwrap().field)
+        };
+        let common = damage(0);
+        assert!(!common.0.craters().is_empty());
+        assert_ne!(common.1, base.land.as_ref().unwrap().field);
+        assert_eq!(common, damage(1));
+        assert_eq!(common, damage(2));
+    }
+
+    #[test]
+    fn the_grade_leaves_the_hand_with_the_frag_and_stays_in_the_flight_record() {
+        use crate::land::field;
+        use crate::operation::Operation;
+        let mut land = field::land(&[]);
+        let sortie = Operation::read(&field::orders(1), &mut land).unwrap();
+        let mut run = Run::at_title(None, Options::default(), 7);
+        run.deploy(land, sortie);
+        let pack = crate::json::parse(
+            r#"{"packs":[{"width":5,"height":4,"items":[
+            {"id":"i1","kind":"frag","width":1,"height":1,"count":1,"tier":2,"yield":[1,0,0],"limit":3}
+            ]}],"weapons":[],"supplies":[]}"#,
+        )
+        .unwrap();
+        run.operation.as_mut().unwrap().finds_mut().load(&pack, &[0]).unwrap();
+        run.frags = 0;
+        assert!(run.state_json().contains(r#""grenade":{"kind":"frag","grade":2}"#));
+        run.pose(Action::Frag);
+        run.act = FRAG_RELEASE_AT;
+        run.update_frag();
+        assert_eq!(run.frag_count(), 0);
+        let view = run.state_json();
+        assert!(view.contains(r#""grenade":{"kind":"frag","grade":2}"#));
+        assert!(view.contains(r#""frag":{"grade":2,"x""#));
+        run.pose(Action::Idle);
+        let view = run.state_json();
+        assert!(!view.contains(r#""grenade""#));
+        assert!(view.contains(r#""frag":{"grade":2,"x""#));
     }
 
     #[test]

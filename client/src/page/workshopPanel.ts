@@ -1,9 +1,11 @@
+import { salvage } from '../../../shared/cargo.ts';
 import { archetypeName, archetypeOf, weaponStats } from '../../../shared/armory.ts';
 import {
   countCargo,
   gridSize,
   hardware,
   isPart,
+  isScrap,
   isSkin,
   itemInfo,
   itemName,
@@ -24,7 +26,7 @@ import { compatible, tuningOf } from '../../../shared/crew/weaponKit.ts';
 import { upgradePlan, yieldFor } from '../../../shared/crew/workshop.ts';
 import { lootTier } from '../../../shared/loot.ts';
 import { goodsName } from '../platform/itemFacts.ts';
-import { stackBadge, full } from './quantity.ts';
+import { stackBadge, full, pawnQuote } from './quantity.ts';
 import { cargoInk } from './cargoIcon.ts';
 import { packCount } from './cargoPanel.ts';
 import type { Catalog } from './fieldArmory.ts';
@@ -330,12 +332,17 @@ function selection(board: GearBoard, gun: CrewGun | undefined, state: Bench, pic
     action = cmd('fit', !fit ? 'Snipers only' : already ? 'Fitted' : old ? 'Swap' : 'Fit', already || !fit, 'wkGo');
   } else if (isSkin(item) && gun?.weapon) action = cmd('skin', 'Apply', gun.weapon.skin === item, 'wkGo');
   const quote = resale(item);
-  if (quote && picked) {
-    info = 'Pawn · ' + full(quote * picked.count) + ' Credits for ×' + full(picked.count);
-  }
-  if (picked && !usable(picked)) {
-    const use = quote ? 'selling' : isPart(item) || isSkin(item) ? 'fitting' : 'upgrading';
-    info += picked.hold === vessel ? ` · Unlock in storage before ${use}.` : ` · Store before ${use}.`;
+  if (picked && isScrap(item)) {
+    const count = salvage({ kind: item, tier, count: picked.count })[0]!;
+    info = picked.locked
+      ? 'Unlock in storage before dismantling.'
+      : `Dismantle in storage for ${full(count)} ${goodsName('material', count)}.`;
+  } else if (picked) {
+    if (quote) info = pawnQuote(quote, picked.count);
+    if (!usable(picked)) {
+      const use = quote ? 'selling' : isPart(item) || isSkin(item) ? 'fitting' : 'upgrading';
+      info += picked.locked ? ` · Unlock in storage before ${use}.` : ` · Store before ${use}.`;
+    }
   }
   if (usable(picked) && isPart(item) && gun?.weapon && compatible(gun.variant, item)) {
     const old = gun.weapon.attachments?.[hardware[item][1]];

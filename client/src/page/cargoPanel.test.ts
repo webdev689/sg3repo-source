@@ -10,6 +10,8 @@ import {
   materials,
   parts,
   salvage,
+  trinkets,
+  scrap,
   skins,
 } from '../../../shared/crew/cargo.ts';
 import { boardOf } from '../../../shared/crew/gearDesk.ts';
@@ -107,7 +109,7 @@ test('inspection identifies the next perk, currency risk and where to retrieve d
   assert.match(cells(data, locker, 0), /aria-valuetext="14 cells free"/);
   const source = { ...locker, key: 'source' };
   const field = { lockers: [source, locker] };
-  assert.match(inspectCargo(field, source, item, true), /for 4 Materials\? Collect them here and extract to keep them/);
+  assert.match(inspectCargo(field, source, item, true), /for 2 Materials\? Collect them here and extract to keep them/);
   assert.match(inspectCargo(field, locker, item, true), /Extract with them to keep them/);
   const patch = { kind: 'medkit', tier: 0, id: 'med', x: 0, y: 0, count: 1 } as const;
   assert.match(inspectCargo(field, source, patch, true), /for 1 Material\? Collect it here and extract to keep it\./);
@@ -119,7 +121,33 @@ test('inspection identifies the next perk, currency risk and where to retrieve d
     inspectCargo(field, source, grip),
     /Rare · 1 × 1[\s\S]*Grip[\s\S]*−20% recoil[\s\S]*Extract with this stack/,
   );
-  assert.doesNotMatch(inspectCargo(field, source, grip), /data-do="dismantle"/);
+  assert.match(inspectCargo(field, source, grip), /Breaks down to 2 Materials.*data-do="dismantle"/);
+});
+
+test('inspection distinguishes a Pawn sale, a pile of scrap and a single spare attachment', () => {
+  const vessel = { ...locker, key: 'vessel' };
+  const stored = { ...data, lockers: [vessel] };
+  const item = { id: 'i1', x: 0, y: 0, count: 1, tier: 0 };
+  const read = (kind: CargoItem['kind'], count: number) =>
+    words(inspectCargo(stored, vessel, { ...item, kind, count }));
+  assert.match(read('rationTin', 1), /Trade goods .*Pack limit 5 .*Pawn · 1 Credit /);
+  assert.match(read('surveyCamera', 3), /Trade goods 2 × 1 .*Pack limit 3 .*Pawn · 36 Credits for ×3/);
+  assert.match(read('brassTelescope', 1), /Trade goods 3 × 1 .*Pack limit 1 .*Pawn · 35 Credits/);
+  for (const key of [...trinkets, ...salvage]) assert.doesNotMatch(read(key, 2), /Dismantle/);
+  for (const key of scrap) {
+    assert.match(read(key, 1), /Scrap .*Breaks down to/);
+    assert.doesNotMatch(read(key, 1), /Pawn|Trade goods/);
+  }
+  assert.match(read('seizedMotor', 3), /Breaks down to 6 Materials/);
+  assert.match(read('brokenPump', 1), /Scrap 2 × 2 .*Breaks down to 3 Materials/);
+  for (const [tier, count] of [1, 1, 2, 2, 3].entries()) {
+    const stack = { ...item, kind: 'grip' as const, tier, count: 3 };
+    assert.match(inspectCargo(stored, vessel, stack), /data-do="dismantle">Dismantle one/);
+    assert.match(inspectCargo(stored, vessel, { ...stack, locked: true }), /data-do="dismantle" disabled/);
+    const prompt = words(inspectCargo(stored, vessel, stack, true));
+    assert.ok(prompt.includes(`Dismantle one Grip for ${count} Material${count > 1 ? 's' : ''}?`));
+    assert.match(prompt, /Keep item Dismantle one/);
+  }
 });
 
 test('Alloy stacks past ten, while a full grid still respects the exact material limits', () => {
@@ -230,7 +258,7 @@ test('only what has a grade is given one, and the rest has the colour the worksh
     points: 17,
     kills: 2,
   });
-  const goods = [...materials, ...skins, ...salvage, ...parts];
+  const goods = [...materials, ...skins, ...salvage, ...trinkets, ...scrap, ...parts];
   for (const [n, kind] of goods.entries()) addCargo(crew, kind, isPart(kind) ? n % 5 : 0, 2);
   const board = boardOf(crew);
   const who = crew.soldiers[0]!.id;
@@ -296,14 +324,26 @@ test('one of a thing is singular, a button is three words at most, and no text n
   };
   assert.match(read(one('frag')), / Put back Breaks down to 1 Material Dismantle Lock $/);
   assert.match(read(one('medkit', 0, 3)), / Put back Rotate Breaks down to 3 Materials Dismantle Lock $/);
-  assert.match(read(one('weapon', 2)), / Breaks down to 6 Materials and 1 High Grade Material Dismantle Lock $/);
+  assert.match(read(one('weapon', 2)), / Breaks down to 3 Materials and 1 High Grade Material Dismantle Lock $/);
   assert.match(
     read(one('weapon', 4)),
-    / Breaks down to 10 Materials, 3 High Grade Materials and 1 Anomalous Material Dismantle Lock $/,
+    / Breaks down to 5 Materials, 2 High Grade Materials and 1 Anomalous Material Dismantle Lock $/,
   );
   assert.match(read(one('material')), /1 × 1 .*Material .*Standard upgrades/);
   assert.doesNotMatch(read(one('material', 0, 2)), /Breaks down/);
-  const kinds = ['weapon', 'medkit', 'frag', 'repairTool', ...currencies, ...materials, ...skins, ...salvage, ...parts];
+  const kinds = [
+    'weapon',
+    'medkit',
+    'frag',
+    'repairTool',
+    ...currencies,
+    ...materials,
+    ...skins,
+    ...salvage,
+    ...trinkets,
+    ...scrap,
+    ...parts,
+  ];
   for (const kind of kinds as CargoItem['kind'][])
     for (const tier of [0, 4])
       for (const from of [source, locker])

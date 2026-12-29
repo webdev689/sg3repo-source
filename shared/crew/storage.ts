@@ -5,7 +5,9 @@ import {
   type CargoGrid,
   type CargoItem,
   type CargoOrder,
+  type CargoSlot,
   firstFit,
+  canPlace,
   footprint,
   isStock,
   isSupplyKind,
@@ -14,10 +16,12 @@ import {
   salvage,
   type SupplyKind,
   validGrid,
+  validLegacyGrid,
 } from '../cargo.ts';
 import {
   type Address,
   type Cargo,
+  isPart,
   type ItemKey,
   materials,
   STACK_MOST,
@@ -90,8 +94,8 @@ const intact = (value: unknown) => {
 };
 const whole = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 
-/** Also validates the manifest on save import. Never write or give a serial for inspecting it. */
-export function storageOf(crew: Roster): Storage {
+/** Collect the positions before checking the space they take. Both current and older crews use the same holds. */
+function mappedStorage(crew: Roster) {
   const { goods = [], itemSerial = 0 } = crew;
   intact(whole(itemSerial) && Array.isArray(goods));
   const grids: Storage = { [vessel]: { ...rack, items: [] } };
@@ -164,6 +168,57 @@ export function storageOf(crew: Roster): Storage {
     if (key) grids[key] = { ...grids[key]!, items: [{ ...item, x: 0, y: 0 }] };
     else place(item, gun.stowed);
   }
+  return { grids, pending };
+}
+
+/** Older crews could keep bulk stacks in a pack. Relics and cores occupied one square.
+ * Keep every serial, grade and lock. Fixed slots have priority over items that now need more space. */
+export function migrateCargo(crew: Roster) {
+  const enlarged = (item: { kind: CargoItem['kind'] }) => item.kind === 'relic' || item.kind === 'core';
+  const goods = crew.goods ?? [];
+  if (!goods.some((item) => item.where && (enlarged(item) || item.count > stackLimit(item, item.where)))) return false;
+  const { grids } = mappedStorage(crew);
+  const entries = new Map(goods.map((entry) => [entry.id, entry]));
+  let changed = false;
+  const release = (id: string) => {
+    const item = entries.get(id)!;
+    delete item.where;
+    delete item.x;
+    delete item.y;
+    delete item.turned;
+    changed = true;
+  };
+  for (const [where, grid] of Object.entries(grids)) {
+    if (!grid.items.some((item) => enlarged(item) || item.count > stackLimit(item, where))) continue;
+    intact(validLegacyGrid(grid));
+    const fixed: CargoSlot[] = [],
+      growing: CargoSlot[] = [],
+      moving: CargoSlot[] = [];
+    const hold = { ...grid, items: fixed };
+    for (const slot of grid.items) {
+      if (slot.count > stackLimit(slot, where)) release(slot.id);
+      else if (enlarged(slot)) growing.push(slot);
+      else fixed.push(slot);
+    }
+    for (const slot of growing) (canPlace(hold, slot) ? fixed : moving).push(slot);
+    for (const slot of moving) {
+      const place = firstFit(hold, slot);
+      if (!place) release(slot.id);
+      else {
+        const item = entries.get(slot.id)!;
+        item.x = place.x;
+        item.y = place.y;
+        fixed.push(place);
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
+/** Also validates the manifest on save import. Never write or give a serial for inspecting it. */
+export function storageOf(crew: Roster): Storage {
+  const { grids, pending } = mappedStorage(crew);
   for (const grid of Object.values(grids)) intact(validGrid(grid));
   for (const item of pending) loadAboard(grids, item);
   // Keep space for an unload when every existing rack is full. Rearranging one item cannot grow a sparse hold.
@@ -286,7 +341,11 @@ export function handleCargo(crew: Roster, shown: Storage, id: string, order: Car
   }
   if (action !== 'dismantle' || item.locked || equipped) throw Error('Unlock and unequip this item first.');
   if (!breaksDown(item)) throw Error('This cannot be dismantled.');
-  saveGrids(crew, { ...shown, [from]: { ...grid, items: grid.items.filter((entry) => entry !== item) } });
+  const items =
+    isPart(item.kind) && item.count > 1
+      ? grid.items.map((entry) => (entry === item ? { ...entry, count: item.count - 1 } : entry))
+      : grid.items.filter((entry) => entry !== item);
+  saveGrids(crew, { ...shown, [from]: { ...grid, items } });
   if (item.kind === 'weapon') breakGun(crew, item.id);
   else reclaim(crew, item);
 }

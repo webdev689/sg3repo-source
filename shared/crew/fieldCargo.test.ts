@@ -20,6 +20,7 @@ const packed = (people: Roster['soldiers'], items: readonly CargoSlot[], shots: 
 });
 
 test('field lots are repeatable, each weapon case has a fitting, and all grades, goods and finishes can drop', () => {
+  assert.deepEqual(salvage, ['wire', 'coil', 'lens', 'regulator', 'archive', 'prism', 'relic', 'core']);
   const items = new Set<string>(),
     tiers = new Set<number>();
   const crew = newRoster('Mariner');

@@ -10,7 +10,7 @@ import {
   moveCargo,
   roomToBreak,
 } from '../../../shared/cargo.ts';
-import { materials } from '../../../shared/crew/cargo.ts';
+import { isPart, materials } from '../../../shared/crew/cargo.ts';
 import { goodsName } from '../platform/itemFacts.ts';
 import {
   type CargoPanel,
@@ -122,6 +122,9 @@ function moved(data: CargoPanel, { bay: from, slot: old }: Selection, { bay, slo
     return data.materials === undefined ? 'Locked. Extraction is still required.' : 'Locked.';
   if (old.locked && !slot.locked) return 'Unlocked.';
   if (from.key !== bay.key) return `${cargoName(data, slot)} moved to ${bay.name}.`;
+  // A spare can leave this stack by moving or by dismantling.
+  if (slot.count < old.count && isPart(slot.kind))
+    return `${cargoName(data, slot)} · ${full(slot.count)} remaining here.`;
   return slot.count < old.count
     ? `Moved ${full(old.count - slot.count)} · ${full(slot.count)} remaining here.`
     : undefined;

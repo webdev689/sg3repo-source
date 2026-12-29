@@ -21,7 +21,7 @@ import type { FrontNews, Outcome } from './outcome.ts';
 import type { PlanetMusic } from './planetMusic.ts';
 import type { PerfSaid } from './perf.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import type { Grenade, SupplyTier } from '../../../shared/crew/supplies.ts';
+import type { SupplyTier, Throwable } from '../../../shared/crew/supplies.ts';
 import type { ChatAnswer, ChatAsk, ChatState } from './chat.ts';
 import type { SocialAction, SocialSnapshot } from './social.ts';
 import type { FallSound, RescueSound, SurveyCue } from './soundSaid.ts';
@@ -293,8 +293,8 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly squad?: true;
   readonly canOrder?: boolean;
   readonly frags: number;
-  /** What the next one to throw is, where it is no frag. */
-  readonly grenade?: { readonly kind: Grenade; readonly grade: SupplyTier };
+  /** What the next one to throw is, unless it is a Common Frag. */
+  readonly grenade?: { readonly kind: Throwable; readonly grade: SupplyTier };
   readonly time: number;
   /** The two ledgers as of this pause. Field pickups only transfer on extraction. */
   readonly haul?: LootHaul;

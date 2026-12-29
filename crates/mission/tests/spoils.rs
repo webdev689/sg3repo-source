@@ -45,11 +45,11 @@ fn mission(seed: u32, fitted: bool) -> Run {
             cargo: parse(
                 r#"{
           "packs": [{"width":5,"height":4,"items":[{"id":"g1","kind":"weapon","count":1,"tier":1,
-                      "variant":0,"x":0,"y":0,"width":4,"height":2,"yield":[4,0,0],"locked":true}]},
+                      "variant":0,"x":0,"y":0,"width":4,"height":2,"yield":[2,0,0],"locked":true}]},
                     {"width":6,"height":5,"items":[]},{"width":7,"height":6,"items":[]}],
           "weapons": [
-            {"id":"field-w0","kind":"weapon","count":1,"tier":3,"variant":2,"width":5,"height":2,"yield":[8,2,0]},
-            {"id":"field-w1","kind":"weapon","count":1,"tier":4,"variant":6,"width":3,"height":2,"yield":[10,3,1]}],
+            {"id":"field-w0","kind":"weapon","count":1,"tier":3,"variant":2,"width":5,"height":2,"yield":[4,1,0]},
+            {"id":"field-w1","kind":"weapon","count":1,"tier":4,"variant":6,"width":3,"height":2,"yield":[5,2,1]}],
           "lots": [{"alloy":[],"shards":[],"weapon":[]},{"alloy":[],"shards":[],"weapon":[[
             {"id":"field-l1-weapon0-0","kind":"silencer","count":1,"tier":2,"width":1,"height":1,"yield":[0,0,0]}]]}],
           "supplies": [
@@ -226,7 +226,7 @@ fn a_visible_gun_keeps_its_roll_and_cannot_be_claimed_remotely_or_twice() {
     order(&mut run, 1, 4, 3 << 15);
     let parts = cargo(&mut run, 1);
     let counts = |state: &Value| items(state, "pack").iter().map(|item| number(item, "count")).collect::<Vec<_>>();
-    assert_eq!(counts(&parts), [10., 3., 1.]);
+    assert_eq!(counts(&parts), [5., 2., 1.]);
     order(&mut run, 1, 5, 3 << 15);
     assert_eq!(cargo(&mut run, 1), parts, "materials cannot be broken down again");
     let Some(Value::Array(packs)) = result(&run).get("cargo").cloned() else { panic!("packs missing") };
@@ -425,7 +425,7 @@ fn a_commanders_moves_never_change_the_other_pages_predicted_scrap_serial() {
         order(run, 1, 2, FETCH);
     }
     let expected = cargo(&mut page, 1);
-    assert_eq!(number(&items(&expected, "pack")[0], "count"), 10.);
+    assert_eq!(number(&items(&expected, "pack")[0], "count"), 5.);
     assert_eq!(cargo(&mut room, 1), expected);
 }
 

@@ -11,7 +11,7 @@ fn slot(id: &str, kind: &str, (x, y): (u32, u32), rest: &str) -> Slot {
 
 /// An Isotope handgun covers two cells and leaves three materials.
 fn handgun(at: (u32, u32), turned: bool) -> Slot {
-    let rest = format!(r#""variant":8,"width":2,"height":1,"turned":{turned},"yield":[10,3,1]"#);
+    let rest = format!(r#""variant":8,"width":2,"height":1,"turned":{turned},"yield":[5,2,1]"#);
     slot("g1", "weapon", at, &rest)
 }
 
@@ -43,7 +43,7 @@ fn an_isotope_handgun_leaves_its_materials_in_cells_of_the_pack_that_nothing_els
         assert_eq!((pack.items[0].x, pack.items[0].y), at, "the first of them lies where the gun lay");
         let mut counts = MATERIALS.map(|kind| pack.items.iter().find(|item| item.kind == kind).map(|item| item.count));
         counts.sort_unstable();
-        assert_eq!(counts, [Some(1), Some(3), Some(10)]);
+        assert_eq!(counts, [Some(1), Some(2), Some(5)]);
     }
 }
 
@@ -253,4 +253,52 @@ fn spare_use_preserves_deployed_units_even_when_new_units_arrive_in_later_slots(
     assert_eq!((pack.items[0].count, pack.items[1].count), (2, 2));
     assert_eq!(pack.items.len(), 4);
     assert!(sound(&pack));
+}
+
+#[test]
+fn all_legal_shapes_fit_a_five_by_four_grid_in_roll_order() {
+    let shape =
+        |id: &str, (w, h)| slot(id, "material", (0, 0), &format!(r#""width":{w},"height":{h},"yield":[0,0,0]"#));
+    let goods = [(1, 1), (2, 1), (3, 1), (2, 2)];
+    for first in goods {
+        for second in goods {
+            for third in goods.into_iter().chain([(5, 2), (4, 2), (3, 2)]) {
+                for shared in [(2, 1), (1, 1)] {
+                    let items = vec![
+                        shape("first", first),
+                        shape("second", second),
+                        shape("third", third),
+                        shape("shared", shared),
+                    ];
+                    let grid = Grid::container(items).expect("all four rolled items");
+                    assert!(sound(&grid));
+                    assert_eq!((grid.width, grid.height), (5, 4));
+                    assert_eq!(
+                        grid.items.iter().map(|item| item.id.as_str()).collect::<Vec<_>>(),
+                        ["first", "second", "third", "shared"]
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn deployed_scrap_filled_from_furniture_keeps_the_yield_of_each_unit() {
+    for (kind, amount, cap) in [("bentPlate", 1, 5), ("seizedMotor", 2, 3)] {
+        let make = |id: &str| {
+            slot(id, kind, (0, 0), &format!(r#""width":{amount},"height":1,"limit":{cap},"yield":[{amount},0,0]"#))
+        };
+        let mut pack = Grid::empty(5, 4);
+        assert!(pack.stow(make("i2")));
+        let mut fresh = make("field-10");
+        fresh.resize(cap - 1);
+        assert!(pack.pickup(fresh));
+        assert_eq!(pack.items[0].count, cap);
+        assert!(break_first(&mut pack));
+        let result = &pack.items[0];
+        assert_eq!(result.id, "field-scrap0-i2");
+        assert_eq!(result.count, cap * amount);
+        assert_eq!(result.found, (cap - 1) * amount);
+    }
 }

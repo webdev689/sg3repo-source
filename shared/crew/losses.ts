@@ -56,9 +56,9 @@ export function fatesOf(packs: readonly ReturnedPack[], left: ReadonlySet<string
 
 /** Takes what is `owed` from what the vessel has of it, as far as it is there: loose in the hold first, then in the
  *  packs, then fitted to another gun, and last what is locked. What came back stays as it came. */
-function collect(crew: Roster, owed: readonly Parcel[], fates: ReadonlyMap<string, Fate>) {
+function collect(crew: Roster, owed: readonly Parcel[], fates: ReadonlyMap<string, Fate>, due: number) {
   const packed = ({ where = vessel }: Supply) => Number(where !== vessel);
-  for (const { item, tier, count } of stacked(owed)) {
+  const debit = ({ item, tier, count }: Parcel) => {
     let left = count;
     const stacks = (crew.goods ?? []).filter((stack) => stack.kind === item && stack.tier === tier);
     const take = (shut: boolean) => {
@@ -85,8 +85,14 @@ function collect(crew: Roster, owed: readonly Parcel[], fates: ReadonlyMap<strin
       }
     }
     take(true);
-  }
+    // An attachment or scrap serial missing from all holds may already have been
+    // dismantled aboard. Settle its remaining material value against the field yield.
+    return left * salvage({ kind: item, tier, count: 1 })[0]!;
+  };
+  for (const parcel of stacked(owed)) due -= debit(parcel);
+  if (due < 0) debit({ item: 'material', tier: 0, count: -due });
   crew.goods = (crew.goods ?? []).filter(({ count }) => count);
+  if (due > 0) stow(crew, { item: 'material', tier: 0, count: due });
 }
 
 /** A second desk can merge a deployed supply into another serial. Settle only what
@@ -132,6 +138,7 @@ export function bearLosses(
 ): Lost[] {
   const lost: Lost[] = [];
   const owed: Parcel[] = [];
+  let due = 0;
   const merged: { id: string; kind: SupplyKind; tier: number; missing: number; unpaid: number }[] = [];
   for (const { id, kind, tier, count, back, scraps, ...went } of fates.values()) {
     if (back >= count) continue;
@@ -143,8 +150,12 @@ export function bearLosses(
     if (short || parts.length) lost.push({ id, kind, tier, count: short, of: count, ...(parts.length && { parts }) });
     if (validStack(kind, tier, count)) {
       const rest = (now?.count ?? 0) - short;
-      if (rest < 0) owed.push({ item: kind, tier, count: -rest });
-      else if (!back) stow(crew, { item: kind, tier, count: rest }, now?.locked);
+      if (rest < 0) {
+        owed.push({ item: kind, tier, count: -rest });
+        const per = salvage({ kind, tier, count: 1 })[0]!;
+        // Recovery already settled the part still under the original serial.
+        due += Math.min(-rest * per, Math.max(0, scraps[0]! - (now?.count ?? 0) * per));
+      } else if (!back) stow(crew, { item: kind, tier, count: rest }, now?.locked);
       continue;
     }
     if (isSupplyKind(kind)) {
@@ -185,6 +196,6 @@ export function bearLosses(
     // Scrap from a merged serial was not issued by recovery. Pay only the units just removed.
     else if (unpaid > broken) stow(crew, { item: 'material', tier: 0, count: unpaid - broken });
   }
-  collect(crew, owed, fates);
+  collect(crew, owed, fates, due);
   return lost;
 }

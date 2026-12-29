@@ -1,6 +1,6 @@
 // Cargo is addressed by serial, never by a display index or a client-supplied item record.
 // An order changes the origin and destination together, or neither.
-import { type ItemKey, materials, STACK_MOST, validStack, vessel, yieldFor } from './crew/cargo.ts';
+import { isPart, isScrap, type ItemKey, materials, STACK_MOST, validStack, vessel, yieldFor } from './crew/cargo.ts';
 import { currencyStackLimit, isCurrency } from './loot.ts';
 import type { MarketWeapon } from './crew/marketWeapon.ts';
 
@@ -55,12 +55,45 @@ export function materialLimit(item: Graded) {
 
 export const medpatchLimit = 3;
 
+/** Pack overrides. A single item in a single square is the default. */
+const packing: Partial<Record<CargoItem['kind'], { stack?: number; width?: number; height?: number }>> = {
+  medkit: { stack: medpatchLimit, width: 2 },
+  frag: { stack: 3 },
+  inferno: { stack: 3 },
+  vortex: { stack: 3 },
+  repairTool: { width: 2, height: 2 },
+  alloy: { width: 2 },
+  rationTin: { stack: 5 },
+  enamelMug: { stack: 5 },
+  playingCards: { stack: 5 },
+  workLamp: { stack: 5 },
+  harmonica: { stack: 5 },
+  fieldCompass: { stack: 5 },
+  pocketRadio: { stack: 5, width: 2 },
+  wristwatch: { stack: 5 },
+  wire: { stack: 3 },
+  coil: { stack: 3 },
+  surveyCamera: { stack: 3, width: 2 },
+  lens: { stack: 3 },
+  regulator: { stack: 3 },
+  brassTelescope: { width: 3 },
+  relic: { width: 2, height: 2 },
+  core: { width: 2, height: 2 },
+  bentPlate: { stack: 5 },
+  cableBundle: { stack: 5 },
+  crackedVisor: { stack: 5 },
+  deadBattery: { stack: 5 },
+  burntBoard: { stack: 5 },
+  seizedMotor: { stack: 3, width: 2 },
+  brokenPump: { width: 2, height: 2 },
+};
+
 /** A single limit for placement, the launch manifest and both stores. Guns keep their own serials. */
 export function stackLimit(item: Graded, hold = 'pack'): number {
   if (item.kind === 'weapon') return 1;
   if (isCurrency(item.kind)) return currencyStackLimit;
   if (hold === vessel) return STACK_MOST;
-  return item.kind === 'medkit' ? medpatchLimit : (materialLimit(item) ?? STACK_MOST);
+  return materialLimit(item) ?? packing[item.kind]?.stack ?? 1;
 }
 
 const frames = [
@@ -70,15 +103,13 @@ const frames = [
   [3, 2],
   [2, 1],
 ] as const;
-export function footprint(item: CargoItem, turned = false) {
-  const [width, height] =
-    item.kind === 'weapon'
-      ? (frames[(item.variant ?? 0) >> 1] ?? frames[0])
-      : item.kind === 'repairTool'
-        ? [2, 2]
-        : item.kind === 'medkit' || item.kind === 'alloy'
-          ? [2, 1]
-          : [1, 1];
+function sizeOf(item: CargoItem) {
+  if (item.kind === 'weapon') return frames[(item.variant ?? 0) >> 1] ?? frames[0];
+  const rule = packing[item.kind];
+  return [rule?.width ?? 1, rule?.height ?? 1] as const;
+}
+export function footprint(item: CargoItem, turned = false): { width: number; height: number } {
+  const [width, height] = sizeOf(item);
   return turned ? { width: height, height: width } : { width, height };
 }
 export function occupied(grid: CargoGrid) {
@@ -94,6 +125,9 @@ export function salvage({ kind, count, tier }: Pick<CargoItem, 'kind' | 'count' 
     return materials.map((material) => left.get(material) ?? 0);
   }
   if (kind === 'credits' || kind === 'shards' || kind === 'alloy') return [1, 0, 0];
+  // An attachment is removed one at a time, including from a stack in vessel storage.
+  if (isPart(kind)) return [1 + Math.floor(tier / 2), 0, 0];
+  if (isScrap(kind)) return [count * (kind === 'brokenPump' ? 3 : kind === 'seizedMotor' ? 2 : 1), 0, 0];
   return [isSupplyKind(kind) ? count : 0, 0, 0];
 }
 export const breaksDown = (item: CargoItem) => salvage(item).some(Boolean);
@@ -125,18 +159,27 @@ export function cargoOrder(raw: unknown): CargoOrder | null {
   return { action, item, from, to, x, y, turned };
 }
 
-function fits(grid: CargoGrid, slot: CargoSlot, ignore?: string) {
+const priorFootprint = (item: CargoItem, turned = false) =>
+  item.kind === 'relic' || item.kind === 'core' ? { width: 1, height: 1 } : footprint(item, turned);
+
+function fits(grid: CargoGrid, slot: CargoSlot, ignore?: string, size = footprint) {
   const { x, y, turned } = slot;
-  const { width, height } = footprint(slot, turned);
+  const { width, height } = size(slot, turned);
   if (!coordinate(x) || !coordinate(y) || x + width > grid.width || y + height > grid.height) return false;
   return !grid.items.some((other) => {
     if (ignore === other.id) return false;
-    const size = footprint(other, other.turned);
-    return x < other.x + size.width && y < other.y + size.height && x + width > other.x && y + height > other.y;
+    const otherSize = size(other, other.turned);
+    return (
+      x < other.x + otherSize.width && y < other.y + otherSize.height && x + width > other.x && y + height > other.y
+    );
   });
 }
+export const canPlace = (grid: CargoGrid, slot: CargoSlot) => fits(grid, slot);
 const kinds = new Set<CargoItem['kind']>(['weapon', 'credits', 'shards', 'alloy', ...supplyKinds]);
-export function validGrid(grid: CargoGrid): boolean {
+export const validGrid = (grid: CargoGrid) => checkGrid(grid, footprint);
+/** A saved one-cell reliquary or core can be repositioned only if its original placement was legal. */
+export const validLegacyGrid = (grid: CargoGrid) => checkGrid(grid, priorFootprint);
+function checkGrid(grid: CargoGrid, size: typeof footprint): boolean {
   if (!coordinate(grid.width) || !coordinate(grid.height) || !grid.width || !grid.height) return false;
   const ids = new Set<string>();
   return grid.items.every((slot) => {
@@ -156,7 +199,7 @@ export function validGrid(grid: CargoGrid): boolean {
       return false;
     if (slot.kind === 'weapon' && (!coordinate(slot.variant) || slot.variant >= 10 || slot.count !== 1)) return false;
     ids.add(slot.id);
-    return fits(grid, slot, slot.id);
+    return fits(grid, slot, slot.id, size);
   });
 }
 

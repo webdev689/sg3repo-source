@@ -65,6 +65,12 @@ function validSlot(value: unknown): value is CargoSlot {
   )
     return false;
   if (locked !== undefined && typeof locked !== 'boolean') return false;
+  if (
+    (isSupplyKind(kind) || validStack(kind, tier, count)) &&
+    typeof tier === 'number' &&
+    count > stackLimit({ kind, tier })
+  )
+    return false;
   const scrap = scrapOf(value.id);
   if (value.found !== undefined) {
     if (
@@ -77,7 +83,6 @@ function validSlot(value: unknown): value is CargoSlot {
       (!scrap && !value.id.startsWith('i'))
     )
       return false;
-    if (count > stackLimit({ kind, tier })) return false;
   }
   if (scrap) return kind === materials[scrap.n];
   if (value.id.startsWith('g')) return kind === 'weapon';
@@ -257,9 +262,12 @@ export function recover(crew: Roster, sortie: Sortie, pending: readonly Sortie[]
       const scrap = scrapOf(item.id);
       const before = old.get(item.id);
       const went = fates.get(scrap?.serial ?? item.id);
-      // Units found there that share a deployed or dismantled serial are earned apart from the old stock.
-      const units = item.count - (item.found ?? 0);
-      if (item.found && isStock(item)) bank({ item: item.kind, tier: item.tier, count: item.found }, item.locked);
+      // A dismantled motor contributes two new Materials for each field unit.
+      // The room converts found to Materials before serializing the mixed stack.
+      // Bank these before valuing the deployed portion against the original serial.
+      const added = item.found ?? 0;
+      const units = item.count - added;
+      if (added && isStock(item)) bank({ item: item.kind, tier: item.tier, count: added }, item.locked);
       if (isSupplyKind(item.kind)) {
         const count = fromField(item.id) ? item.count : item.found;
         if (count) supplies.push([id, { ...item, count }]);

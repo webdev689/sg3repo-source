@@ -159,6 +159,12 @@ test('the Throw slot names the grenade that is next, and follows the pack to ano
   assert.equal(said('equipFrag'), 'Throw, Common Inferno grenade, 2');
   assert.match(part('equipFrag').innerHTML, /<small>Throw · Common<\/small><strong>Inferno grenade<\/strong>/);
   assert.match(part('equipFrag').innerHTML, /<b>2<\/b>/);
+  menus.heard({
+    kind: 'cargoView',
+    cargo: { ...viewOf([stack('frag', 1, 2)], 4, NONE, 1), grenade: { kind: 'frag', grade: 2 } },
+  });
+  assert.equal(said('equipFrag'), 'Throw, Rare Frag grenade, 1');
+  assert.match(part('equipFrag').innerHTML, /<small>Throw · Rare<\/small><strong>Frag grenade<\/strong>/);
 });
 
 test('the last Medpatch locked away empties its slot, and one unlocked fills it', () => {

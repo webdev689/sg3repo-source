@@ -116,13 +116,13 @@ impl Run {
         Some(next)
     }
 
-    /// Which one the hand holds or would draw, where it is no frag.
+    /// Which one the hand holds or would draw. A Common Frag retains its original representation.
     pub(crate) fn write_grenade(&self, out: &mut Writer<'_>) {
         let held = match &self.frag {
             Some(flying) if self.action == Action::Frag => flying.grenade,
             _ => self.next_grenade(),
         };
-        if held.kind != GrenadeKind::Frag {
+        if held != Grenade::default() {
             out.open("grenade", "{");
             out.text("kind", held.kind.name());
             out.whole("grade", held.grade);

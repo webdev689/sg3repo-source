@@ -424,7 +424,7 @@ impl GrenadeKind {
     }
 }
 
-/// One to throw. Its grade is 0 Common, 1 Uncommon or 2 Rare, and changes nothing of a frag.
+/// One to throw. Its grade is 0 Common, 1 Uncommon or 2 Rare.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Grenade {
     pub kind: GrenadeKind,

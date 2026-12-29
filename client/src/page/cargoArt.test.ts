@@ -3,37 +3,46 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import type { Foundry } from '../../../shared/armory.ts';
-import { materials, parts, salvage, skins } from '../../../shared/crew/cargo.ts';
+import { materials, parts, salvage, skins, trinkets, scrap, resale, itemName } from '../../../shared/crew/cargo.ts';
 import type { MarketWeapon } from '../../../shared/crew/marketWeapon.ts';
 import { ART, artAt } from '../platform/art.ts';
 import { itemCell, itemSide, lootIcon, gradeInk } from '../platform/loot.ts';
 import { cargoIcon } from './cargoIcon.ts';
 import { cells, inspectCargo } from './cargoPanel.ts';
 import type { Catalog } from './fieldArmory.ts';
+import { art } from './marketPanel.ts';
 import { fittedArt, partIcon } from './fittedArt.ts';
 
 test('all loose goods use separate sheet cells in storage, on a rack and when inspected', () => {
   const seen = new Set<number>();
   const book = { founders: {} } as Catalog;
-  for (const kind of [...parts, ...materials, ...salvage, ...skins]) {
+  for (const kind of [...parts, ...materials, ...salvage, ...skins, ...trinkets, ...scrap]) {
     const item = { kind, id: kind, count: 1, x: 0, y: 0, tier: 0 };
-    const locker = { name: 'Field loot', key: 'source', grid: { width: 1, height: 1, items: [item] } };
+    const locker = { name: 'Field loot', key: 'source', grid: { width: 5, height: 4, items: [item] } };
     const panel = { lockers: [locker] };
     const index = itemCell(kind, 0);
-    assert.ok(index >= 20 * itemSide && index < 41 * itemSide && !seen.has(index));
+    assert.ok(index >= 20 * itemSide && index < 58 * itemSide && !seen.has(index));
     seen.add(index);
     const ink = cargoIcon(kind, 0);
-    assert.ok(ink.includes(artAt('mission/items/icons')));
+    const found = [...trinkets, ...scrap].some((key) => key === kind);
+    assert.ok(ink.includes(artAt(found ? 'mission/items/finds' : 'mission/items/icons')));
+    const left = index - (found ? 41 * itemSide : 0);
+    assert.ok(left >= 0 && left < (found ? 17 : 41) * itemSide);
+    assert.ok(ink.includes(`viewBox="${left} 0 ${itemSide} ${itemSide}"`));
+    const credits = resale(kind);
+    if (credits)
+      assert.ok(art({ kind: 'sale', id: kind, tier: 0, count: 1, name: itemName(kind), credits }).includes(ink));
     assert.equal(ink, lootIcon(item));
     assert.equal(ink, partIcon(book, 'Sentry', kind, 0));
     assert.ok(cells(panel, locker, 0).includes(ink));
     assert.ok(inspectCargo(panel, locker, item).includes(ink));
   }
-  assert.equal(seen.size, 21);
-  for (const kind of parts) {
-    for (const [tier, color] of gradeInk.entries()) {
+  assert.equal(seen.size, 38);
+  for (const kind of [...parts, 'frag'] as const) {
+    const colors = kind === 'frag' ? gradeInk.slice(0, 3) : gradeInk;
+    for (const [tier, color] of colors.entries()) {
       assert.equal(itemCell(kind, tier), itemCell(kind, 0));
-      assert.equal(cargoIcon(kind, tier).split(`fill="${color}"`).length - 1, tier + 1);
+      assert.equal(lootIcon({ kind, tier }).split(`fill="${color}"`).length - 1, tier + 1);
     }
   }
 });

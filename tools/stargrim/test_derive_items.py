@@ -41,7 +41,8 @@ class ItemTests(unittest.TestCase):
         table = text[text.index("const cells"):text.index("const sheetWidth")]
         first = {name: int(at) for name, at in re.findall(r"(\w+): (\d+)", table)}
         self.assertEqual(first, {name: at for at, (name, grade) in enumerate(items.CELLS) if grade == 0})
-        self.assertIn(f"const sheetWidth = {len(items.CELLS)} * itemSide", text)
+        self.assertIn(f"const sheetWidth = {items.SPLIT} * itemSide", text)
+        self.assertIn(f"const findsWidth = {len(items.FINDS)} * itemSide", text)
         self.assertIn(f"const itemSide = {items.SIDE};", text)
 
 

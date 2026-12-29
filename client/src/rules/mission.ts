@@ -8,7 +8,7 @@ import type { ArmoryChoice, ArmoryState, BladeState, Foundry } from '../../../sh
 import type { FieldSoldier } from '../../../shared/fieldSoldier.ts';
 import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
-import type { Grenade, Supplies, SupplyTier } from '../../../shared/crew/supplies.ts';
+import type { Grenade, Supplies, SupplyTier, Throwable } from '../../../shared/crew/supplies.ts';
 import type { MissionEnemy, Volley, Well } from './enemies.ts';
 import type { ConquestState, ExpeditionState, FieldFront, HoldState, LandState, SortieState } from './operation.ts';
 import type { MissionInput } from './input.ts';
@@ -415,7 +415,7 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly repair: number;
   readonly amount: number | null;
   readonly frag: {
-    /** Which grenade it is and its grade: absent for a frag. */
+    /** Frags omit kind. Common Frags omit grade too. */
     readonly kind?: Grenade;
     readonly grade?: SupplyTier;
     readonly x: number;
@@ -442,8 +442,8 @@ export interface MissionState extends MotorState, OrdnanceState {
     readonly seed: number;
   } | null;
   readonly frags: number;
-  /** The next to be thrown, or the one in the hand: absent for a frag. */
-  readonly grenade?: { readonly kind: Grenade; readonly grade: SupplyTier };
+  /** The next to be thrown, or the one in the hand: absent for a Common Frag. */
+  readonly grenade?: { readonly kind: Throwable; readonly grade: SupplyTier };
   /** While a tutorial seal is closed, the room reports whether it would accept a throw now. */
   readonly canFrag?: boolean;
   readonly entry: { readonly yaw: number; readonly pitch: number } | null;

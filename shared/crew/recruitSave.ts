@@ -1,8 +1,7 @@
 // The local portable save stays in the commander's original Studio slot. Check
 // every relationship the desk uses before allowing a write, including loans.
-import { stackLimit } from '../cargo.ts';
 import { readMods } from './weaponKit.ts';
-import { saveGrids, storageOf } from './storage.ts';
+import { migrateCargo, saveGrids, storageOf } from './storage.ts';
 import { commandRecord } from './commandRecord.ts';
 import { paced } from './crewPace.ts';
 import { masteryLevels } from './mastery.ts';
@@ -203,20 +202,6 @@ function checkPlain(value: unknown): void {
     }
 }
 
-// Old packs could hold an entire rack in a single cell. Keep the quantity and serial aboard.
-function returnBulk(crew: Roster) {
-  let changed = false;
-  for (const item of crew.goods ?? []) {
-    if (!item.where || item.where === 'vessel' || item.count <= stackLimit(item)) continue;
-    delete item.where;
-    delete item.x;
-    delete item.y;
-    delete item.turned;
-    changed = true;
-  }
-  return changed;
-}
-
 // Leave imports, medical records and older extensions intact. Reject invalid
 // input before JSON serialization could silently replace a nonfinite number.
 function decode(raw: string, commander: string): { crew: Roster; aged: boolean } {
@@ -231,8 +216,8 @@ function decode(raw: string, commander: string): { crew: Roster; aged: boolean }
       person.injuries ??= {};
     }
     const pacedCrew = paced(crew);
+    const aged = migrateCargo(crew) || pacedCrew;
     validate(crew, commander);
-    const aged = returnBulk(crew) || pacedCrew;
     // An imported crew can arrive without its counter or with gaps in its serials.
     // Recover it before a loss or dismantling can remove the last trace of a gun.
     for (const gun of crew.guns) {
@@ -249,7 +234,11 @@ function decode(raw: string, commander: string): { crew: Roster; aged: boolean }
 export function savedMarket(crew: unknown, commander: string) {
   if (!ownsCrew(crew, commander) || crew.market === undefined) return;
   try {
-    const saved = crew as unknown as Roster;
+    // Reading owned glyphs must not rewrite the caller's original crew.
+    const original = crew as unknown as Roster;
+    const saved = { ...original };
+    if (original.goods) saved.goods = original.goods.map((entry) => ({ ...entry }));
+    migrateCargo(saved);
     validate(saved, commander);
     return saved.market;
   } catch {
@@ -294,8 +283,8 @@ export function recruitFile(open: () => RecruitStore, commander: string) {
     ...(before === null ? { crew: null, aged: false } : decode(before, commander)),
     write(crew: Roster) {
       storePurchases(crew);
-      let grids = validate(crew, commander);
-      if (returnBulk(crew)) grids = storageOf(crew);
+      migrateCargo(crew);
+      const grids = validate(crew, commander);
       // A fallen Starfarer or a loan returned to its faction leaves belongings in the hold.
       // Commit those spaces once, so another purchase cannot shift them on the next read.
       const orphan = (where: string) => !Object.hasOwn(grids, where);

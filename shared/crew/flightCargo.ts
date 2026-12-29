@@ -3,7 +3,7 @@
 import type { Foundry } from '../armory.ts';
 import { type CargoGrid, type CargoItem, footprint, stackLimit, salvage, supplyKinds, validGrid } from '../cargo.ts';
 import { type FindKind, findsAt } from '../missionPay.ts';
-import { materials, salvage as goods } from './cargo.ts';
+import { materials, salvage as goods, parts, skins, scrap, trinkets } from './cargo.ts';
 import { contents } from './fieldCargo.ts';
 import { packSize } from './storage.ts';
 import { rollFind } from './weaponFind.ts';
@@ -21,6 +21,24 @@ const fitted = (item: CargoItem) => {
   const limit = item.kind === 'weapon' ? undefined : stackLimit(item);
   return { ...item, ...footprint(item), yield: salvage(item), ...(limit && { limit }) };
 };
+
+// The simulation picks the item and grade. Sizes, stack ceilings and yields come
+// from the same inventory records as the workshop. Parts have graded yields.
+const kinds = [
+  'credits',
+  'alloy',
+  'shards',
+  ...supplyKinds,
+  ...materials,
+  ...goods,
+  ...trinkets,
+  ...scrap,
+  ...skins,
+] as const;
+const blanks = [
+  ...kinds.map((kind) => fitted({ id: 'field', kind, count: 1, tier: 0 })),
+  ...parts.flatMap((kind) => Array.from({ length: 5 }, (_none, tier) => fitted({ id: 'field', kind, count: 1, tier }))),
+];
 
 export function flightCargo(who: readonly Flown[], seed: number, level: number) {
   const packs = who.map(({ pack, person }) => {
@@ -61,7 +79,16 @@ export function flightCargo(who: readonly Flown[], seed: number, level: number) 
         );
       return { alloy: lot('alloy', places.alloy), shards: lot('shards', 1), weapon: lot('weapon', perSeat) };
     });
-  const kinds = ['credits', 'alloy', 'shards', ...supplyKinds, ...materials, ...goods] as const;
-  const supplies = kinds.map((kind) => fitted({ id: 'field', kind, count: 1, tier: 0 }));
-  return { packs, perSeat, weapons, lots, supplies };
+  // Four independent case-grade rolls per commander, spent on first reveal even if left behind.
+  // Use a separate serial stream so this never affects the guarded cases, their frames or their rolls.
+  const containerGuns = who
+    .filter(({ seat }, pad) => seat === pad)
+    .flatMap(({ seat, person, faction }) =>
+      Array.from({ length: 4 }, (_none, index) => {
+        const id = 'field-f' + seed.toString(36) + '-' + seat + '-' + index;
+        const { variant, tier, weapon } = rollFind({ seed, commander: String(person.seed), faction }, id, level);
+        return fitted({ id, kind: 'weapon', variant, tier, count: 1, weapon });
+      }),
+    );
+  return { packs, perSeat, weapons, lots, supplies: blanks, containerGuns };
 }

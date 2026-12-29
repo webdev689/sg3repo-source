@@ -1,4 +1,4 @@
-import { shortCount } from '../platform/quantity.ts';
+import { full, shortCount } from '../platform/quantity.ts';
 export { full, shortCount } from '../platform/quantity.ts';
 
 /** The narrow badge has room for up to three digits and a unit. The full count stays in the inspector. */
@@ -7,4 +7,12 @@ export function stackBadge(count: number) {
   const amount = String(count);
   const compact = count >= 1000 ? ' data-compact="' + shortCount(amount, true) + '"' : '';
   return `<b${compact}>${shortCount(amount)}</b>`;
+}
+
+export function creditValue(amount: number) {
+  return full(amount) + (amount === 1 ? ' Credit' : ' Credits');
+}
+
+export function pawnQuote(price: number, units: number) {
+  return 'Pawn · ' + creditValue(price * units) + (units > 1 ? ' for ×' + full(units) : '');
 }

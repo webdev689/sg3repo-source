@@ -65,6 +65,15 @@ test('the same item stays chosen wherever an order puts it, and the line says wh
   assert.deepEqual([turned.choice?.slot.x, turned.line], [3, undefined]);
 });
 
+test('the next spare remains selected after dismantling one aboard', () => {
+  const grip = { ...patch, kind: 'grip', id: 'i3', x: 1, tier: 2, count: 3 } as const;
+  const before = chosen(aboard('vessel', grip), grip.id);
+  const next = answered(aboard('vessel', { ...grip, count: 2 }), before);
+  assert.equal(next.choice?.slot.id, grip.id);
+  assert.equal(next.line, 'Grip · 2 remaining here.');
+  assert.equal(sameBreakdown(before, next.choice), false);
+});
+
 test('with the item gone the first one is chosen, and an opened storage starts from the item it was opened on', () => {
   const was = chosen(field('pack', gun), 'g7');
   const gone = answered(field('pack', patch), was);
