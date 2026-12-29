@@ -211,7 +211,7 @@ export function cargoDesk(
     }
     body.querySelector<HTMLElement>('.cgInfo')!.innerHTML = choice
       ? inspectCargo(data, choice.bay, choice.slot, false, plan ?? null)
-      : '<div class="cgVacant"><h3>No items</h3><p>Search nearby storage or collect loose items to fill your pack.</p></div>';
+      : '<div class="cgVacant"><h3>No items</h3><p>Mine Alloy ore or search containers. Move what you find into your pack.</p></div>';
   }
   function cancelDrag() {
     clearTimeout(lift);

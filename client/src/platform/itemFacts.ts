@@ -161,8 +161,8 @@ const resources: Record<Exclude<ItemId, 'Frag' | Grenade | 'medkit' | 'Repair To
     slot: 'Field pack',
     category: 'Currency',
     purpose: 'Vessel upgrades',
-    summary: 'Metal that pays for your vessel’s modules and its ordnance. Find it on missions.',
-    stats: [stat('Pickup', 'By hand')],
+    summary: 'Mine Alloy ore and move it into your pack. Spend Alloy on vessel modules and ordnance.',
+    stats: [stat('Pickup', 'Ore and containers')],
     notes: [note('Extraction', 'If anyone extracts, every commander receives the squad’s Alloy.')],
   },
   shards: {

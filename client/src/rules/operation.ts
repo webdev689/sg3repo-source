@@ -37,6 +37,8 @@ export interface WayOut {
 /** Something on a mission's ground for the squad to take home, and when one of them took it. */
 export type FoundThing = Find & {
   readonly taken: number | null;
+  /** Original ore site, including when its remaining grid is shown as a satchel. Per commander. */
+  readonly ore?: 'intact' | 'broken';
   readonly item?: CargoSlot;
   readonly target?: boolean;
   readonly searched?: boolean;

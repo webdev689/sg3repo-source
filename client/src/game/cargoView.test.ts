@@ -149,3 +149,18 @@ test('a Medpatch or a Frag spent while the menu is open is told, though no order
     [1, 2, 'inferno'],
   ]);
 });
+
+test('the cargo title follows the actual deposit, remaining satchel or weapon case', () => {
+  const run = state(1);
+  const hold = run.hold!;
+  for (const [find, label] of [
+    [{ kind: 'alloy', count: 2, ore: 'broken' }, 'Alloy ore'],
+    [{ kind: 'alloy', count: 2, ore: 'broken', container: 'satchel', searched: true }, 'satchel'],
+    [{ kind: 'weapon', count: 1 }, 'weapon case'],
+    [{ kind: 'shards', count: 10 }, 'satchel'],
+    [{ kind: 'alloy', count: 1, container: 'locker', storey: 1 }, 'locker · Floor 2'],
+  ] as const) {
+    const finds = [{ x: 1, z: 2, taken: null, ...find }];
+    assert.equal(cargoView({ ...run, hold: { ...hold, finds } })?.label, label);
+  }
+});

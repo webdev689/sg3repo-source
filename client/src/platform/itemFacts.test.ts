@@ -43,7 +43,8 @@ test('campaign Medpatches use three healing grades, same-grade stacks and the re
   const reach = /const REACH: f64 = ([\d.]+)/.exec(source);
   const lifetime = /const LIFETIME: f64 = ([\d.]+)/.exec(source);
   assert.ok(reach && lifetime);
-  assert.deepEqual(itemFacts('alloy')!.stats, [{ label: 'Pickup', value: 'By hand' }]);
+  assert.deepEqual(itemFacts('alloy')!.stats, [{ label: 'Pickup', value: 'Ore and containers' }]);
+  assert.match(itemFacts('alloy')!.summary, /Mine Alloy ore.*into your pack/);
   for (const id of ['medkit', 'credits'] as const) {
     const facts = itemFacts(id)!;
     assert.equal(facts.name, lootName({ kind: id, tier: 0 }));

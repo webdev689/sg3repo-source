@@ -487,11 +487,16 @@ impl Finds {
             if target == Some(id) {
                 out.flag("target", true);
             }
+            // The first completed search breaks this commander's ore. The site stays broken
+            // whether its grid still holds Alloy, a leftover satchel or nothing at all.
+            if find.container.is_none() && find.kind == Kind::Alloy {
+                out.text("ore", if entry.is_some() { "broken" } else { "intact" });
+            }
+            // Remember the search even when the same gun or Shards are still in the case.
+            if entry.is_some() && taken.is_none() {
+                out.flag("searched", true);
+            }
             if let Some(index) = find.container {
-                // Per commander. A partly stocked container is still useful but has already been searched.
-                if entry.is_some() && taken.is_none() {
-                    out.flag("searched", true);
-                }
                 out.text("container", CONTAINERS[index]);
                 if let Some(name) = find.cache {
                     out.text("cache", name);
@@ -519,7 +524,6 @@ impl Finds {
                             // The main prize has moved, but the remaining parcels belong
                             // to this same opened grid. Other seats still see their own roll.
                             out.text("container", "satchel");
-                            out.flag("searched", true);
                         }
                     }
                 } else if find.kind == Kind::Weapon
