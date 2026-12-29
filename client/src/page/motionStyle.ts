@@ -1,7 +1,7 @@
 import { UI_EXIT } from '../platform/uiMotion.ts';
 import { controls } from './pageMotion.ts';
 export const menuMotion = `
-${controls('#stage :is(#skip,#practice button,#loading)')}
+${controls('#stage :is(#skip,#loading)')}
 #stage #loading{translate:none!important}
 @media(prefers-reduced-motion:no-preference){
  :is(#pause,#envoy) dialog:not(.opFilm):not([open]),:is(#pause,#envoy) dialog:not(.opFilm):not([open])::backdrop{

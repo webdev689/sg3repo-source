@@ -342,7 +342,6 @@ export async function runGame(
     warmUp(world, () => ({
       step: shell.run?.step ?? '',
       cleared: shell.commanders.cleared,
-      choosing: shell.route === 'commanders',
       panels: shell.run?.cover ?? [],
     }));
   });

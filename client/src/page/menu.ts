@@ -134,7 +134,7 @@ export class Menus implements Panel {
         this.part('beginWatch').focus({ preventScroll: true });
     });
     // Carry the menu input method into the HUD before the player touches the canvas.
-    for (const part of [this.panel, this.part('skip'), this.part('practice')]) {
+    for (const part of [this.panel, this.part('skip')]) {
       part.addEventListener('pointerdown', (event) => {
         this.panel.removeAttribute('data-pad');
         this.choose({ kind: 'pointer', touch: event.pointerType === 'touch' });
@@ -146,12 +146,6 @@ export class Menus implements Panel {
     page.addEventListener('keyup', (event) => this.commanders?.key(event));
     page.defaultView?.addEventListener('blur', () => (this.commanders ?? this.operations)?.letGo());
     this.part('cut').onclick = () => this.choose({ kind: 'skip' });
-    for (const [id, drill] of [
-      ['drillJump', true],
-      ['vaultJump', false],
-    ] as const) {
-      this.part(id).onclick = () => this.choose({ kind: 'practice', drill });
-    }
   }
   heard(said: Heard): void {
     switch (said.kind) {
@@ -191,7 +185,6 @@ export class Menus implements Panel {
         this.part('announce').textContent = said.text;
         return;
       case 'skip':
-      case 'practice':
       case 'loading':
         return stageControl(this, said);
       case 'playing':
@@ -579,8 +572,6 @@ export class Menus implements Panel {
 
   /** A key pressed anywhere while a menu is open, as the reference's game hears it: kept from the game. */
   private routeKeys(event: KeyboardEvent): void {
-    // At the title, Tab is the browser's, to reach the practice buttons: the game does not hear it.
-    if (!this.route && event.key === 'Tab' && !this.part('drillJump').hidden) event.stopPropagation();
     if (!this.route) return;
     event.stopPropagation();
     const target = event.target as Element;
