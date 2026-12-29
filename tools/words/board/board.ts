@@ -22,7 +22,7 @@ const KINDS: Readonly<Partial<Record<Kind, string>>> = {
 const AT_ONCE = 150;
 
 const find = <Kind extends HTMLElement>(id: string) => document.getElementById(id) as Kind;
-const [areas, title, about, rows, more, readAll, status, search, unread] = [
+const [areas, title, about, rows, more, readAll, status, search, unread, section] = [
   find('areas'),
   find('title'),
   find('about'),
@@ -32,8 +32,10 @@ const [areas, title, about, rows, more, readAll, status, search, unread] = [
   find('status'),
   find<HTMLInputElement>('search'),
   find<HTMLInputElement>('unread'),
+  find<HTMLSelectElement>('section'),
 ];
 
+/** What the page lists: a part of the game says the same words once. */
 let lines: readonly Line[] = [];
 /** The places that say each wording. */
 const places = new Map<string, Line[]>();
@@ -78,7 +80,8 @@ function listed(): Line[] {
   if (area() === EDITED) return lines.filter((line) => editOf(line.id) && places.get(line.id)![0] === line);
   // The line being edited stays, read or not.
   const left = (line: Line) => !unread.checked || !isRead(line) || keyOf(line) === opened;
-  return lines.filter((line) => line.area === area() && left(line));
+  const within = (line: Line) => !section.value || line.part === section.value;
+  return lines.filter((line) => line.area === area() && within(line) && left(line));
 }
 
 /** A line's words, each value the game fills in shown by what fills it. */
@@ -239,6 +242,7 @@ function list(): void {
   rows.replaceChildren(...nodes);
   more.hidden = all.length <= shown;
   readAll.hidden = looking || all.slice(0, shown).every(isRead);
+  section.parentElement!.hidden = looking || section.length < 3;
 }
 
 function tabs(): void {
@@ -254,6 +258,17 @@ function tabs(): void {
       if (name === area() && !search.value.trim()) link.setAttribute('aria-current', 'page');
       return link;
     }),
+  );
+}
+
+/** Offers the sections of the part of the game the page is at. */
+function sections(): void {
+  const counts = new Map<string, number>();
+  for (const line of lines) if (line.area === area()) counts.set(line.part, (counts.get(line.part) ?? 0) + 1);
+  const choice = (name: string, value: string) => element('option', { value }, [name]);
+  section.replaceChildren(
+    choice('All of it', ''),
+    ...[...counts].map(([name, count]) => choice(`${name} (${count})`, name)),
   );
 }
 
@@ -358,10 +373,13 @@ function refresh(): void {
 async function start(): Promise<void> {
   const load = async (file: string): Promise<unknown> => (await fetch(file)).json();
   const [found, told] = await Promise.all([load('lines.json'), load('about.json')]);
-  lines = found as Line[];
-  for (const line of lines) places.set(line.id, [...(places.get(line.id) ?? []), line]);
+  const said = new Set<string>();
+  for (const line of found as Line[]) places.set(line.id, [...(places.get(line.id) ?? []), line]);
+  lines = (found as Line[]).filter(({ area, id }) => !said.has(area + id) && said.add(area + id));
   quickest = fastest(lines);
   ({ areas: names, terms } = told as { areas: readonly string[]; terms: readonly Term[] });
+  names = names.filter((name) => lines.some((line) => line.area === name));
+  sections();
   try {
     restore(JSON.parse(localStorage.getItem(KEPT) ?? '[]'));
   } catch {
@@ -402,11 +420,13 @@ const turn = () => {
 };
 addEventListener('hashchange', () => {
   search.value = '';
+  sections();
   turn();
   if (find('desk').getBoundingClientRect().top < 0) find('desk').scrollIntoView();
 });
 search.addEventListener('input', turn);
 unread.addEventListener('change', turn);
+section.addEventListener('change', turn);
 readAll.addEventListener('click', () => {
   mark(listed().slice(0, shown));
   turn();
