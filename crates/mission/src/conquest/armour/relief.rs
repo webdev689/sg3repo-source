@@ -178,6 +178,9 @@ impl MotorPool {
         } else {
             variant(frame, self.serial)
         };
+        // A clear apron can be on the wrong side of a wall. Keep the first
+        // safe fallback for mobile goals with no baked road or a newly opened gate.
+        let road = self.roads.iter().find(|(at, _)| apart(*at, goal) < 1.).map(|(_, roads)| roads.of(frame));
         let mut pad = None;
         // A site's apron may have a pile of supply crates or a newly fallen wall on it.
         'search: for radius in [0., 6., 12., 18., 24.] {
@@ -190,12 +193,20 @@ impl MotorPool {
                 {
                     continue;
                 }
+                let connected =
+                    road.is_none_or(|way| run.land.as_ref().is_some_and(|land| land.by_drive(way, spot).is_finite()));
+                if !connected && pad.is_some() {
+                    continue;
+                }
                 let heading = libm::atan2(goal[0] - spot[0], spot[1] - goal[1]);
                 for turn in [0., 0.125, -0.125, 0.25, -0.25, 0.5] {
                     let fall = Fall { arms, side: Side::Ours, spot, yaw: heading + turn * TAU, at: run.t };
                     if fall.clear(run) && fall.departure(run) {
                         pad = Some(fall);
-                        break 'search;
+                        if connected {
+                            break 'search;
+                        }
+                        break;
                     }
                 }
             }

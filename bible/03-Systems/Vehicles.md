@@ -10,6 +10,10 @@ code:
   - crates/mission/src/fire.rs
   - crates/mission/src/vehicle/balance_tests.rs
   - crates/mission/src/vehicle/drive.rs
+  - crates/mission/src/vehicle/leaves.rs
+  - crates/mission/src/conquest/armour/pilot.rs
+  - crates/mission/src/conquest/armour/route.rs
+  - crates/mission/src/conquest/armour/route/wheels.rs
   - crates/mission/src/vehicle/road.rs
   - crates/mission/src/vehicle/turret.rs
   - crates/mission/src/vehicle/gunner.rs
@@ -47,6 +51,10 @@ parked vehicle from [[Called Vehicles]].
   `Controls`, so a player at the wheel needs no second model.
 - **A road** is a sum of a few waves (`road.rs`), so any place on it costs a few sines and both languages lay the same
   one. A driver keeps to it with `Road::follow`.
+- **On open ground**, an army crew in [[Conquest]] and a relief crew in [[Operations]] prefer a landing
+  with a road their hull fits. The Panther plans forward and reverse arcs from its current heading
+  ([[Adaptive Navigation]]). Its driver brakes for a corner or a change of direction. A fresh obstruction
+  inside stopping distance interrupts the plan. The Meerkat can pivot and the Mastiff can step sideways.
 - **A pursuit** (`pursuit.rs`) is a fight from the turret of a vehicle someone else drives. The mission's script says
   who joins (`join_chase`), who is called down (`call_down`) and when it ends. `raider.rs` drives and fights those who
   do.
@@ -126,6 +134,7 @@ one crate. A disrupted unload, an embarked section or an empty rack cannot spend
 ## Limits
 
 - An army or relief crew finds a route over open ground with the clearance of its hull
-  ([[Adaptive Navigation]]). A Panther slows for a bend and begins its turn ahead of it. With too
-  little room to swing, the driver backs up and tries again.
+  ([[Adaptive Navigation]]). A hull road is a guide. A severed crossing or a bend too tight even with
+  reversing can still stop a crew. The Panther checks a limited distance ahead. Steering lag, damage and
+  loose ground can change the actual turn.
 - Repair Tool controls on a physical phone and gamepad still need a playtest.

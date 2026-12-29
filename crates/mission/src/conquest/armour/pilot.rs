@@ -1,26 +1,25 @@
 //! A crew chooses its own post and a firing position, then steers the real vehicle there. `route` knows the way:
 //! here is only how the vehicle is driven along it.
 
-use super::route::{Aim, Drives, Route};
+use super::route::wheels::Path;
+use super::route::{Drives, Route};
 use super::{Conquest, Crew, Duty, Frame, Mark, Run, Side, Vehicle, apart};
 use crate::land::Land;
 use crate::land::hull::TRACKS;
-use crate::maths::{angle, clamp, max, min};
+use crate::maths::{clamp, max, min};
 use crate::vehicle::drive::Controls;
-use crate::vehicle::leaves::driveable;
-use core::f64::consts::PI;
+use crate::vehicle::leaves::{Lane, Pose, driveable};
 
 pub(super) const PARK: Controls = Controls { throttle: 0., steer: 0., brake: true };
-/// A steering decision twice a second at most.
+/// Normal route refresh. A blocked braking path triggers an earlier look.
 const EVERY: f64 = 0.5;
-/// The tightest a car turns, metres, and the sharpest bend it is planned for, radians.
-const CIRCLE: f64 = 7.;
-const SHARPEST: f64 = 2.;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(super) struct Driver {
     pub(super) post: Option<usize>,
-    aim: Aim,
+    aim: [f64; 2],
+    path: Path,
+    closure: Option<([f64; 2], f64)>,
     support: Option<[f64; 2]>,
     check: f64,
     escape: Controls,
@@ -43,6 +42,19 @@ pub(super) struct Driver {
 }
 
 impl Driver {
+    fn lane<'a>(&self, run: &'a Run, land: &'a Land, car: &Vehicle) -> Lane<'a> {
+        Lane { run, land, frame: car.frame, ignore: Some(car.id), bypass: run.t < self.bypass, closure: self.closure }
+    }
+
+    fn plan(&mut self, route: Route<'_>) {
+        if apart([route.car.x, route.car.z], route.end) < standoff(route.car.frame) + 0.6 {
+            self.aim = [route.car.x, route.car.z];
+            return;
+        }
+        let lane = self.lane(route.run, route.land, route.car);
+        self.aim = if route.car.frame == Frame::Panther { self.path.plan(&route, &lane) } else { route.ahead() };
+    }
+
     /// Tell allies where the driver will stop, without putting a live target on their map.
     pub(super) fn destination(&self, car: &Vehicle) -> Option<[f64; 2]> {
         let end = self.support?;
@@ -153,13 +165,8 @@ impl Conquest {
                     .iter()
                     .any(|ally| ally.side == crew.side && ally.id != crew.id && ally.driver.post == Some(index));
                 let nearby = apart(at, post.at);
-                let cost = if frame != Frame::Panther {
-                    let drive = land.by_drive(self.drives[index].of(frame), at);
-                    if drive.is_finite() { drive + nearby * 0.1 } else { nearby + super::route::LOST }
-                } else {
-                    let road = land.by_road(&self.roads[index], at);
-                    nearby * 0.35 + min(road, nearby * 1.65) * 0.65
-                };
+                let drive = land.by_drive(self.drives[index].of(frame), at);
+                let cost = if drive.is_finite() { drive + nearby * 0.1 } else { nearby + super::route::LOST };
                 let score =
                     cost - if relief { 34. } else { 0. } - if crew.driver.post == Some(index) { 15. } else { 0. }
                         + if other { 44. } else { 0. };
@@ -232,6 +239,11 @@ impl Conquest {
         {
             crew.driver.check = 0.;
             return PARK;
+        }
+        let closure = self.road_blockage(run, car.id);
+        if closure != crew.driver.closure {
+            crew.driver.closure = closure;
+            crew.driver.check = 0.;
         }
         if crew.driver.check <= run.t {
             let relief = self
@@ -311,9 +323,15 @@ impl Conquest {
                 let blocked = self
                     .lane_hazard(here, end)
                     .or_else(|| crew.driver.blocked.filter(|&(_, until)| until > run.t).map(|(at, _)| at));
-                crew.driver.aim =
-                    Route { run, land, road: Some(road), car, end, blocked, bypass: run.t < crew.driver.bypass }
-                        .ahead();
+                crew.driver.plan(Route {
+                    run,
+                    land,
+                    road: Some(road),
+                    car,
+                    end,
+                    blocked,
+                    bypass: run.t < crew.driver.bypass,
+                });
             }
         }
         let Some(index) = crew.driver.post else { return PARK };
@@ -386,7 +404,7 @@ impl Crew {
             driver.support = Some(goal);
             driver.check = run.t + EVERY;
             let blocked = driver.blocked.filter(|&(_, until)| until > run.t).map(|(at, _)| at);
-            driver.aim = Route { run, land, road, car, end: goal, blocked, bypass: run.t < driver.bypass }.ahead();
+            driver.plan(Route { run, land, road, car, end: goal, blocked, bypass: run.t < driver.bypass });
         }
         self.advance(run, car, dt, goal)
     }
@@ -401,6 +419,7 @@ impl Crew {
         let left = apart(here, to) - standoff(car.frame);
         if left < 0.6 {
             driver.stalled = 0.;
+            driver.path = Path::default();
             driver.pressing = 0.;
             driver.origin = here;
             return PARK;
@@ -415,8 +434,9 @@ impl Crew {
         // Remember where forward travel failed, even on a walker that can strafe but cannot steer
         // out with a reversed wheel lock. Let the route search leave the pocket in any direction.
         if driver.pressing >= 4. && driver.pressing - dt < 4. {
-            let step = 4. / max(4., apart(here, driver.aim.at));
-            let obstruction = core::array::from_fn(|i| here[i] + (driver.aim.at[i] - here[i]) * step);
+            let target = if apart(here, driver.aim) < 0.5 { to } else { driver.aim };
+            let step = 4. / max(4., apart(here, target));
+            let obstruction = core::array::from_fn(|i| here[i] + (target[i] - here[i]) * step);
             driver.blocked = Some((obstruction, run.t + 24.));
             driver.check = 0.;
         }
@@ -425,17 +445,14 @@ impl Crew {
                 driver.closed[index] = run.t + 65.;
             } else {
                 driver.pressing = 0.;
+                driver.path.invalidate();
                 driver.backing = 1.35;
                 driver.turn = if driver.turn > 0. { -1. } else { 1. };
             }
             driver.check = 0.;
             return PARK;
         }
-        // A car begins its curve before the bend it is for, or it comes to the mouth of a lane across it.
-        let Aim { at, bend, beyond } = driver.aim;
-        let begins = apart(here, at) - CIRCLE * libm::tan(min(bend, SHARPEST) * 0.5);
-        let [x, z] = if begins < 0. { beyond } else { at };
-        let [across, ahead] = car.local(x, z);
+        let [across, ahead] = car.local(driver.aim[0], driver.aim[1]);
         // A Mastiff's hips follow its independently stabilised gun. A and D are sideways steps,
         // not steering lock. Keep advancing during reload. Blend in a sidestep only
         // on the final approach, where the gun is about to brace again.
@@ -453,17 +470,18 @@ impl Crew {
             }
             return Controls { throttle: ahead * scale, steer: across * scale, brake: false };
         }
+        let lane = driver.lane(run, land, car);
+        if !tank {
+            return driver.path.follow(car, &lane, left, &mut driver.check);
+        }
+        if driver.aim == here && driver.backing <= 0. {
+            return PARK;
+        }
         let turn = libm::atan2(across, ahead);
-        let reverse = !tank && turn.abs() > 2.35;
-        let error = if reverse { -angle(turn + PI) } else { turn };
-        // Wheeled vehicles need a rolling turn. Tracks can counter-rotate first.
-        let steer = clamp(error * if tank { 1.35 } else { 1.95 } - car.motion.yaw_rate * 0.18, -1., 1.);
-        let pivot = tank && turn.abs() > 0.85;
-        let slow = if tank { 6.6 } else { 11.8 };
-        let cruise = slow / (1. + 1.25 * error.abs());
-        let round = slow / (1. + 1.25 * bend);
-        let curve = roots::sqrt(round * round + 7. * max(0., begins));
-        let speed = min(min(cruise, curve), roots::sqrt(7. * left));
+        let steer = clamp(turn * 1.35 - car.motion.yaw_rate * 0.18, -1., 1.);
+        let pivot = turn.abs() > 0.85;
+        let cruise = 6.6 / (1. + 1.25 * turn.abs());
+        let speed = min(cruise, roots::sqrt(7. * left));
         let pace = car.motion.speed.abs();
         let turning = pivot && car.motion.yaw_rate.abs() > 0.08;
         driver.stalled = if !turning && pace < 0.45 { driver.stalled + dt } else { 0. };
@@ -477,12 +495,18 @@ impl Crew {
             if driver.backing <= 0. {
                 driver.check = 0.;
             }
-            return Controls { throttle: if reverse { 0.7 } else { -0.9 }, steer: -driver.turn, brake: false };
+            let pose = Pose { at: here, yaw: car.yaw };
+            if !(1..=4).all(|n| lane.clear(pose.along(-f64::from(n) * 0.6, 0.), 0.15)) {
+                driver.backing = 0.;
+                driver.check = 0.;
+                return PARK;
+            }
+            return Controls { throttle: -0.9, steer: -driver.turn, brake: false };
         }
         if pivot {
             return Controls { steer, ..PARK };
         }
         let gas = clamp(0.39 + (speed - pace) * 0.4 + 0.019 * speed, 0., 1.);
-        Controls { throttle: if reverse { -gas } else { gas }, steer, brake: pace > speed + 0.5 }
+        Controls { throttle: gas, steer, brake: pace > speed + 0.5 }
     }
 }

@@ -21,6 +21,8 @@ code:
   - crates/mission/src/squad/mind/steer.rs
   - crates/mission/src/vehicle/round.rs
   - crates/mission/src/conquest/armour/route.rs
+  - crates/mission/src/conquest/armour/route/wheels.rs
+  - crates/mission/src/vehicle/leaves.rs
   - crates/mission/src/foes/climb.rs
   - crates/mission/src/traversal/grip.rs
   - client/src/mission/scene/passage.ts
@@ -83,8 +85,12 @@ A run that stands on a `Land` ([[Operations]]) uses none of the above. The land 
 - **For a crew's vehicle** (`land/hull.rs`, `conquest/armour/route.rs`): a road for feet leads through gaps no hull
   fits. So each place a crew can be sent to has two roads of its own, for the Panther's and the Mastiff's width and for
   the Meerkat's, worked out once at the landing. Ground a hull only just fits, or a steep bank, counts four times its
-  length. The crew follows that road by a search over the samples about it, twice a second, which goes round craters,
-  wrecks and other vehicles. It drives straight at the place only where the road is no more than a tenth longer.
+  length. The Meerkat and Mastiff search nearby samples and take a clear straight approach where the road adds
+  at most a tenth. The Panther searches up to nine 3 m legs, with 160 queue removals per search. A state records
+  position, heading and direction of travel. Its arcs use the wheelbase and steering lock at 5 m/s with some lock
+  in reserve. Each leg checks the oriented hull every 0.75 m against terrain, solids and other hulls. The driver
+  follows the rear axle along the chosen legs, looking ahead only to the next change of gear. It normally reviews
+  the route twice a second and checks the braking distance every tenth of a second.
   A road keeps one distance for each four samples: measured offline in the room's own WebAssembly, that takes a mission
   2 to 6 MB more of the 128 MB a server shares between its rooms, where one for each sample took up to 20.
 - **Round a vehicle** (`vehicle/round.rs`): the ways above know none. Whoever of the squad or of the Lattice has one
