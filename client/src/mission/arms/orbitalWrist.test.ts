@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bladeView } from './blade.ts';
+import { cutBox } from './bladeMargin.ts';
+import { bladeView, striking } from './bladeReach.ts';
 import { advanceOrbitalWrist, bladeStow, mapStow, orbitalPose } from './orbitalWrist.ts';
 
 const hands = { action: 'idle', act: 2, p: {}, dead: false, paused: false } as const;
@@ -46,7 +47,6 @@ test('the quick wrist respects steady mode, active hand poses and interruptions'
   assert.ok(step({ ...hands, p: { motion: { kind: 'ground' } } }) > 0.7);
 });
 test('the blade has left a screen of any shape by the last picture of it under the map and the list', () => {
-  const move = { drawn: true, linkIn: false, linkOut: false, connected: false, ready: true };
   // The wrist is still a frame short of where the weapon is gone.
   const last = [mapStow(0.355), orbitalPose(0.455, false).stow];
   for (const [w, h] of [
@@ -55,9 +55,12 @@ test('the blade has left a screen of any shape by the last picture of it under t
     [2304, 432],
     [768, 768],
   ] as const)
-    for (const action of ['idle', 'quick', 'light1', 'heavy', 'aerial'] as const)
+    for (let key = 0; key <= 92; key++)
       for (const stow of last) {
-        const { y } = bladeView({ w, h }, { ...move, action, p: 0.5 });
-        assert.ok(stow < 1 && y + stow * bladeStow({ w, h }) >= h, `${action} on ${w} x ${h}`);
+        const { y, height } = bladeView({ w, h }, key);
+        // Even the top of the padded drawing has to be clear of the screen.
+        const margin = striking(key) ? cutBox.top : 10;
+        const first = y - Math.round((margin * height) / 108);
+        assert.ok(stow < 1 && first + stow * bladeStow({ w, h }) >= h, `pose ${key} on ${w} x ${h}`);
       }
 });
