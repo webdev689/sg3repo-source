@@ -293,7 +293,7 @@ export class GalaxyRoute {
   /** The player was told of a warp that is not going to be asked for. */
   private missed() {
     this.outgoing = undefined;
-    this.platform.menus({ kind: 'announce', text: 'Warp cancelled.' });
+    this.platform.menus({ kind: 'announce', text: 'Warp canceled.' });
   }
 
   private locate() {

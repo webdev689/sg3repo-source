@@ -184,8 +184,8 @@ test('A leader still hears volunteers after the board went unread for longer tha
   link.shown(false);
   asks[1]!.answer({ username: 'Rey', board: { ...board, volunteers: ['Jax'] } });
   await settled();
-  const { board: read } = link.ties!;
-  assert.deepEqual(read?.volunteers, ['Jax']);
+  const read = () => link.ties?.board?.volunteers;
+  assert.deepEqual(read(), ['Jax']);
   clock.advance(9000);
   link.watchCourt(link.recruiting, false);
   asks[2]!.answer({ username: 'Rey', board: { ...board, notices: [] } });

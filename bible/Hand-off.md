@@ -51,6 +51,12 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Every vehicle is in first person, the Mastiff has four guns to choose from, and both armies field all nine
   vehicles** ([[First Person in Every Vehicle]], [[Called Vehicles]], [[Vehicles]]). Not yet known: how the cockpits
   feel on a phone and with a pad, and how nine kinds of vehicle balance in a battle.
+- **Enemies have attacks of their own in every mission, each with a warning** ([[The Enemies]]). Not yet known: how hard
+  they are with a full squad, and how they run on a phone. A nest can lash out before its camp has noticed anyone, and a
+  recruit who is held cannot jump free: a commander has to hit what holds them.
+- **Sol Court has districts, a memorial and a Departures board that finds a Company** ([[The Shared City]],
+  [[Friends and Companies]]), **and the galaxy map opens on the bridge's glass** ([[The Keel and Its Galaxy Map]]). Not
+  yet known: how the board and the pings to a squad go with real players, and how the city and the map run on a phone.
 - **The ordnance, as the owner has it changed after playing**: what each piece left open is a table of Claude's calls
   ([[What the Strikes Still Need Settled]], [[What the Ordnance Weapons Still Need Settled]],
   [[What the Vehicles Still Need Settled]]), and so are the figures of their ranks

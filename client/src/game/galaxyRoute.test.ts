@@ -578,7 +578,7 @@ test('an interrupted transfer, a change of command, or another jump discards a g
     assert(!route.active, cause);
     assert.deepEqual(shell.take(), {}, cause);
     assert.equal(route.landing, site, 'the mission locked in here still stands: ' + cause);
-    assert.deepEqual(announced.slice(-2), ['Warp to Nacre.', 'Warp cancelled.'], cause);
+    assert.deepEqual(announced.slice(-2), ['Warp to Nacre.', 'Warp canceled.'], cause);
   }
 });
 
