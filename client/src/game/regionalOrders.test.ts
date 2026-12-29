@@ -7,7 +7,8 @@ import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import { shiftArrival } from '../mission/operations/expeditionGround.ts';
 import { warOf } from '../net/warLink.ts';
 import { inherited } from '../platform/afterWords.ts';
-import { battleVariant, battles } from '../platform/battle.ts';
+import { regionalBattle } from '../mission/operations/conquestPlan.ts';
+import { battles } from '../platform/battle.ts';
 import { toldNews } from './frontWords.ts';
 
 const region = 'nacre/east-pier';
@@ -39,9 +40,9 @@ test('the same outbreak reaches the room, war feed, briefing, debrief and subseq
   assert.ok(typeof plan !== 'string' && plan.sides?.after);
   assert.match(inherited({ kind: 'conquest', after: plan.sides.after }), /breaches/);
   for (const seed of [9, 101, 238]) {
-    assert.equal(battleVariant(seed, 0, plan.sides.after), 0);
+    assert.equal(regionalBattle(seed, 0, plan.sides.after), 0);
     for (const level of [1, 2, 3, 4])
-      assert.equal(battles[battleVariant(seed, level, plan.sides.after)]?.key, 'three-way');
+      assert.equal(battles[regionalBattle(seed, level, plan.sides.after)]?.key, 'three-way');
   }
   assert.equal(warOf({ ...war, aftermath: { [region]: { infested: war.hour + 1 } } })?.aftermath, undefined);
 });

@@ -1,5 +1,3 @@
-import { After } from '../../../shared/war/aftermath.ts';
-
 // The index travels in Conquest orders. Keep in step with conquest/theater.rs.
 export const battles = [
   { key: 'classic', name: 'Conquest', order: 'Drain enemy reserves or hold all five posts for 20s.' },
@@ -16,12 +14,10 @@ export const battles = [
 ] as const;
 
 /** A stable draw from the same mission seed used by the room, preview and solo page. */
-export function battleVariant(seed: number, level: number, after = 0): number {
+export function battleVariant(seed: number, level: number): number {
   const draw = Math.imul(seed ^ (seed >>> 16) ^ 0x3d13, 0x45d9f3b) >>> 0;
   // The introductory difficulty keeps the five-post objective.
-  if (level === 0) return 0;
-  if (after & After.infested) return battles.findIndex((battle) => battle.key === 'three-way');
-  return draw % battles.length;
+  return level === 0 ? 0 : draw % battles.length;
 }
 
 /** The warning, sound and world ring share the simulation's impact clock and radius. */

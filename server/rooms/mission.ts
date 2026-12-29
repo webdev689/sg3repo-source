@@ -216,7 +216,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
   }
 
   /** The mission whoever leads has chosen, by what they said last, from the pads or before they come to them. */
-  function plan() {
+  function plan(returned?: Seat) {
     const fought = orders.war,
       first = [...there.values()].find(({ account, say }) => account === leader() && !say.down);
     if (under && under !== leader()) [locked, review] = [false, true];
@@ -257,8 +257,13 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     const unchanged = JSON.stringify(next) === JSON.stringify(planned),
       still = (refused === 'ground' || (refused === 'war' && locked)) && unchanged ? refused : barred;
     if (unchanged && still === refused) return;
-    // A new front or recorder can change this assignment. An old ready heartbeat cannot accept it.
-    if (!flown && planned?.cause && barred !== 'sides' && !sameAssignment(planned, next)) {
+    // A quick return can queue the next flight before the leader's last win reaches the room.
+    // Let that one win advance the survey. A different front or order still needs everyone's review.
+    const prior =
+      returned && first && planned && next.won === planned.won + 1 && ownsSeat(returned, first)
+        ? { ...planned, won: next.won }
+        : planned;
+    if (!flown && prior?.cause && barred !== 'sides' && !sameAssignment(prior, next)) {
       if (locked && same) [locked, review] = [false, true];
       // Even a leader who immediately locks the revised orders cannot accept them for another ready seat.
       for (const each of atPads()) if (each.say.ready && (same || each !== first)) each.review = true;
@@ -341,7 +346,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
       else Object.assign(each, since);
       each.goers = goersOf(each, each.say.squad);
     }
-    plan();
+    plan(whose);
     news();
   }
 

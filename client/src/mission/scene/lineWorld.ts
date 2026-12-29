@@ -11,7 +11,7 @@ import { drawCrossfire } from '../hostiles/crossfire.ts';
 import { battleView } from './conquestEffects.ts';
 import { perimeter } from './conquestFire.ts';
 import { allies, marked } from './conquestWorld.ts';
-import { coverRadius, reported } from './lineHud.ts';
+import { coverRadius, distressAt, reported } from './lineHud.ts';
 import { gold, red, white } from './draw.ts';
 import { g, near, prefs, run } from './frame.ts';
 import { boots, relief } from './level.ts';
@@ -82,8 +82,9 @@ export function drawLine(front: FieldFront) {
     if (!reported(site)) continue;
     const { x, z, kind, state, actor, alarm, contested } = site;
     const radius = coverRadius(site);
-    if (front.distress?.site === site.id && near(x, z) < 52) {
-      const urgent = front.distress.left < 10,
+    const call = distressAt(front.distress, site);
+    if (call && near(x, z) < 52) {
+      const urgent = call.left < 10,
         y = relief(x, z) + 0.28,
         pulse = prefs.steady ? 0.45 : 0.5 + 0.2 * sin(front.t * (urgent ? 6 : 3));
       if (see([x, y, z], 5)) {

@@ -39,6 +39,10 @@ export function lineHint({ use, after }: FieldFront<unknown>, key: string): Prom
 
 type On = Seen & { readonly front?: FieldFront<unknown>; readonly ride?: unknown };
 
+// Earlier recordings can omit both the site number and the call. An absent call never marks a site.
+export const distressAt = (call: FieldFront<unknown>['distress'], site: FieldSite) =>
+  call && call.site === site.id ? call : undefined;
+
 /** The same locations are actionable on the ground and in the wrist projection. */
 export function reported(site: FieldSite) {
   if (site.state === 'held') return site.kind === 'post' && site.alarm;
@@ -75,7 +79,7 @@ function nearby(run: On) {
     if (!reported(site)) continue;
     const metres = far(run, site),
       rescue = site.kind === 'rescue',
-      call = front.distress?.site === site.id,
+      call = distressAt(front.distress, site),
       moving = site.state === 'moving',
       reach =
         call || site.recorder
@@ -104,7 +108,7 @@ export function linePin(run: On, pad?: WayOut): Waypoint | undefined {
   const site = nearby(run);
   if (
     !site ||
-    (!site.recorder && site.state !== 'moving' && run.front?.phase === 'quiet' && run.front.distress?.site !== site.id)
+    (!site.recorder && site.state !== 'moving' && run.front?.phase === 'quiet' && !distressAt(run.front.distress, site))
   )
     return;
   const target = pad && together(run, site) ? pad : site;
@@ -150,7 +154,7 @@ export function lineStrip(run: On, pad?: WayOut) {
     when = at.left > 0 ? ' · ' + clock(at.left) : '';
   if (at.recorder) return message('Fletcher data', distance + when, at.left < 15 ? red : gold, at.left / 90);
   if (at.state === 'moving') return message(leading ? 'Escort to pad' : 'REGROUP', distance, leading ? ice : gold);
-  const left = front.distress?.site === at.id ? front.distress.left : 0;
+  const left = distressAt(front.distress, at)?.left ?? 0;
   if (left > 0 && !priority(run, at, metres)) {
     const task = at.kind === 'rescue' ? 'Aid bonus' : at.kind === 'recover' ? 'Repair bonus' : 'Last stand';
     return message(task, distance + ' · ' + clock(left), left < 10 ? red : gold, left / 45);

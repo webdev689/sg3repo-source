@@ -1,8 +1,7 @@
 // A fight for command posts as the rules are given it: the plan's ground, and the orders `conquest.rs` reads.
-import { battleVariant } from '../../platform/battle.ts';
 import { arrivals } from '../../platform/difficulty.ts';
 import { FACTIONS } from '../../../../shared/war/war.ts';
-import { landsBy, type ConquestPlan } from './conquestPlan.ts';
+import { landsBy, regionalBattle, type ConquestPlan } from './conquestPlan.ts';
 import { foundations } from './conquestWorks.ts';
 import type { XZ } from './land.ts';
 import { bearing, Bytes, type MissionGround } from './missionGround.ts';
@@ -22,7 +21,7 @@ export function conquestGround(
   plan: ConquestPlan,
   seed: number,
   asked: XZ | null,
-  variant = battleVariant(plan.seed, plan.level, plan.sides.after),
+  variant = regionalBattle(plan.seed, plan.level, plan.sides.after),
 ): ConquestGround {
   const { region, parts, ground, centre, level, sides, posts, exit, lane, finds } = plan,
     drop = landsBy(plan, asked),

@@ -7,7 +7,7 @@ import { wall } from '../operations/expeditionPlan.ts';
 import { tier } from '../operations/shiftStrata.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { fieldLabels } from './fieldLabels.ts';
-import { coverRadius, jobs, reported, symbols } from './lineHud.ts';
+import { coverRadius, distressAt, jobs, reported, symbols } from './lineHud.ts';
 import type { FieldFront, SortieState, WayOut } from '../../rules/operation.ts';
 import { campMark } from '../../platform/campMark.ts';
 import { fleetImpact } from './battleOrders.ts';
@@ -192,7 +192,7 @@ function linePlan({ friends, sites, strike, ours, distress }: FieldFront, projec
     const x = across(at.x),
       y = down(at.z),
       kind = at.recorder ? 'recorder' : at.kind,
-      tint = at.alarm || at.recorder || at.kind === 'rescue' || distress?.site === at.id ? gold : squadTint;
+      tint = at.alarm || at.recorder || at.kind === 'rescue' || distressAt(distress, at) ? gold : squadTint;
     if (at.state === 'moving') {
       ctx.save();
       ctx.beginPath();

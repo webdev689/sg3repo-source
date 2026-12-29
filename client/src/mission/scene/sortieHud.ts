@@ -77,7 +77,7 @@ export function sortieStrips(run: Sent, tracked = -1) {
     if (machine?.task === 'machine') {
       const running = !machine.contested && tended(run, machine);
       strip(
-        machine.contested ? 'CLEAR THE INNER RING' : running ? 'MACHINE RUNS' : 'MACHINE WAITS / GO BACK',
+        machine.contested ? 'Clear the inner ring' : running ? 'MACHINE RUNS' : 'MACHINE WAITS / GO BACK',
         clock(machine.left),
         1 - machine.left / machine.span,
         {
