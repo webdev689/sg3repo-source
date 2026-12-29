@@ -43,9 +43,7 @@ session's start reads them from GitHub, and each one's detail stays in it.
   mined from deposits, with guns in cases and loose finds in satchels** ([[The Economy]]). Not yet known: how the two go
   with a full squad.
 - **The intro's voices go by who speaks, the Honorblade's cuts reach further from the eye, and missions and Sol Court
-  have new trees** ([[The Score and the Sounds]], [[The Armory and the Honorblade]], [[The Art]]). Thirteen lines of the
-  intro have other words in ChatGPT's #406. The owner's stand unless they say otherwise
-  ([[Claude Settles Where ChatGPT's Work Disagrees With Itself]]).
+  have new trees** ([[The Score and the Sounds]], [[The Armory and the Honorblade]], [[The Art]]).
 - **The vessel has a crew on watch, sliding doors and a refitted bridge, and costs less Alloy**
   ([[The Vessel's Stations]], [[Ordnance]], [[The Economy]]). Not yet known: how the prices feel over weeks of play, and
   how the crew looks and sounds in a Company of real players.

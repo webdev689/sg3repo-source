@@ -13,6 +13,7 @@ the rule against an ellipsis, or without the dots:
 ## What it settles
 
 - Venn's line after the first breaker goes in as the owner typed it, dots and all.
-- Every other spoken line still takes no ellipsis.
+- Every other spoken line still takes no ellipsis. Since then the owner kept six more with two dots
+  ([[The Owner's Intro Lines Stay as Typed]]).
 
 Links: [[Dialogue]], [[Using the Text Board]]
