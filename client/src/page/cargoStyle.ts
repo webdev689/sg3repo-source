@@ -66,7 +66,8 @@ export const cargoStyle = `
 #cgCard .cgKit .cgMounts .cgPocket{grid-template-columns:1.85em minmax(0,1fr) auto;gap:.15em .44em;min-height:max(40px,3.55em)}
 #cgCard .cgPocket i,#cgCard .cgIssue i{display:block;grid-row:1/3;width:100%;aspect-ratio:1}
 #cgCard :is(.cgIssue,.cgPocket) svg{display:block;width:100%;height:100%;margin:0}
-#cgCard .cgPocket b{grid-column:3;grid-row:1/3;color:var(--ice);font:.93em var(--reading)}
+#cgCard .cgPocket b{grid-column:3;grid-row:1;color:var(--ice);font:.93em var(--reading)}
+#cgCard .cgPocket strong{grid-column:2/-1}
 #cgCard .cgIssue{width:100%;margin:.65em 0;grid-template-columns:3em minmax(0,1fr);gap:.25em .8em;padding:.65em}
 #cgCard .cgKit .cgTrade[data-paired]{color:var(--gold)}
 #cgCard :is(.cgMounts button,.cgIssue):is(:hover,:focus-visible,[aria-pressed=true]){outline:2px solid var(--gold);outline-offset:-2px}
@@ -76,6 +77,7 @@ export const cargoStyle = `
  #cgCard .cgKit .cgMounts .cgPocket{grid-template-columns:minmax(0,1fr) auto;gap:.1em .22em;min-height:34px;padding:.29em .4em}
  #cgCard .cgPocket i{display:none}
  #cgCard .cgPocket b{grid-column:2}
+ #cgCard .cgPocket strong{grid-column:1/-1}
  #cgCard .cgMounts strong{font-size:1.1em}
  #cgCard .cgKit .cgMounts .cgMount{height:5.65em;padding:.3em .47em}
  #cgCard .cgKit .cgRail small{padding:0}

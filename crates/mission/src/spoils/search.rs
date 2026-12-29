@@ -170,15 +170,20 @@ impl super::Finds {
         Some(())
     }
 
-    /// Dismantling pays one Material per pile. Its shared units cannot remain in a
-    /// second open view, in another pack, or in a source that has yet to be opened.
+    /// Dismantling pays one Material per pile. A container's shared units cannot remain in a
+    /// second open view or in a source that has yet to be opened. A pile that another soldier
+    /// already carries stays theirs, and each commander mines a deposit for themselves.
     pub(super) fn spend(&mut self, units: &[u32], now: f64) {
-        self.spent.extend_from_slice(units);
-        let changed = self.packs.each_mut().map(|pack| pack.remove_shared(units));
+        let gone = |unit: &u32| {
+            self.all.get((unit >> 16) as usize).is_some_and(|find| find.container.is_some())
+                && !self.packs.iter().flat_map(|pack| &pack.items).any(|item| item.shared.contains(unit))
+        };
+        let units: Vec<u32> = units.iter().copied().filter(gone).collect();
+        self.spent.extend_from_slice(&units);
         for seat in &mut self.seats {
-            let mut invalidate = changed.iter().any(|used| *used);
+            let mut invalidate = false;
             for entry in &mut seat.sources {
-                if entry.grid.remove_shared(units) {
+                if entry.grid.remove_shared(&units) {
                     if entry.grid.items.is_empty() {
                         entry.taken = Some(now);
                     }

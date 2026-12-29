@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type CargoOrder, type CargoSlot, salvage, validGrid } from '../cargo.ts';
+import { type CargoOrder, type CargoSlot, salvage, stackLimit, validGrid } from '../cargo.ts';
 import { addCargo, type ItemKey, STACK_MOST, vessel } from './cargo.ts';
 import { crewKeys } from './starfarer.ts';
 import { marketDesk } from './marketDesk.ts';
@@ -18,6 +18,11 @@ import { rollFind } from './weaponFind.ts';
 
 const held = (board: GearBoard, item: ItemKey = 'material') =>
   board.cargo.reduce((sum, stack) => sum + (stack.item === item ? stack.count : 0), 0);
+/** How many of `kind` there are in the storage and every pack. */
+const units = ({ storage }: GearBoard, kind: string) =>
+  Object.values(storage)
+    .flatMap(({ items }) => items)
+    .reduce((sum, item) => sum + (item.kind === kind ? item.count : 0), 0);
 const trait = (id: string) => ({ id, name: id, text: id });
 
 test('an applicant rolls a stable size, modified and bounded by Quartermaster and Packs Light', () => {
@@ -198,6 +203,22 @@ test('invalid manifests fail closed and no request can supply the value, rarity 
   assert.equal(sortieOf({ ...report, weapon: 4, cargo: [pack] }), null);
   const { revision } = board();
   assert.equal(orderOf({ desk: 'gear', order: { id, revision, cargo: { action: 'grant', ...one } } }), null);
+});
+
+test('a mission that began under the older pack limits still pays, and splits what no longer fits', () => {
+  const { crew, fly, id, board } = desk();
+  const items: CargoSlot[] = [
+    { id: 'field-f', kind: 'frag', count: 6, tier: 1, x: 0, y: 0 },
+    { id: 'field-r', kind: 'relic', count: 2, tier: 0, x: 1, y: 0 },
+    { id: 'field-w', kind: 'wire', count: 7, tier: 0, x: 2, y: 0 },
+  ];
+  const flown = sortieOf(sortie('m1', [sent(crew().soldiers[0]!)], { cargo: [{ id, deployed: [], items }] }));
+  assert.ok(flown, 'the room kept to the limits it was built with');
+  fly([flown]);
+  assert.deepEqual([held(board(), 'relic'), held(board(), 'wire')], [2, 7]);
+  assert.equal(units(board(), 'frag'), 6);
+  const grids = Object.values(board().storage);
+  assert.ok(grids.every(validGrid) && board().storage[id]!.items.every((item) => item.count <= stackLimit(item)));
 });
 
 test('a large legacy armory stays intact, and dismantling one spare allows the next launch', () => {
@@ -658,11 +679,13 @@ test('one extracted stack settles its old and new units exactly once, even acros
     });
     const paid = sortieOf(report);
     if (kind === 'grip' || kind === 'glacier' || kind === 'repairTool') {
-      assert.equal(paid, null, 'A single item cannot be topped up in a field pack.');
-      assert.equal(
-        sortieOf({ ...report, cargo: [{ ...report.cargo![0]!, items: [original] }] })?.cargo?.[0]!.items.length,
-        1,
-      );
+      // Only a room from before these stopped stacking tops one up. Each unit still comes home once.
+      assert.ok(paid, kind);
+      fly([paid]);
+      assert.equal(fly([paid]).error, undefined);
+      const grids = Object.values(board().storage);
+      assert.equal(units(board(), kind), 3, kind);
+      assert.ok(grids.every(validGrid) && board().storage[id]!.items.every((item) => item.count === 1));
       continue;
     }
     assert.ok(paid, kind);

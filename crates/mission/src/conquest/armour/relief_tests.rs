@@ -513,6 +513,24 @@ fn failure_of_the_return_road_does_not_restart_the_same_trip_every_minute() {
 }
 
 #[test]
+fn a_patrol_repaired_away_from_its_post_drives_home_and_answers_the_next_call() {
+    let (mut run, mut pool, id) = deploy(Frame::Mastiff, false);
+    let full = car(&run, id).full;
+    run.car(id).expect("on patrol").z = ORIGIN[1] - 40.;
+    run.car(id).expect("on patrol").hp = full * 0.17;
+    step(&mut run, &mut pool, ORIGIN, true);
+    assert_eq!(pool.disabled(&run), Some(id));
+    run.car(id).expect("repaired").hp = full * RESTART;
+    step(&mut run, &mut pool, ORIGIN, true);
+    assert_eq!(pool.teams[0].watch.destination(), Some(ORIGIN));
+    [run.car(id).expect("home").x, run.car(id).expect("home").z] = ORIGIN;
+    let call = Some((ORIGIN, [ORIGIN[0], ORIGIN[1] - 40.]));
+    pool.orders(&run, None, call, false);
+    pool.orders(&run, None, call, false);
+    assert!(matches!(pool.teams[0].watch.order, Order::Intercept { .. }), "{:?}", pool.teams[0].watch.order);
+}
+
+#[test]
 fn an_unreachable_repair_job_cannot_send_the_crew_the_other_way() {
     let (mut run, mut pool, id) = deploy(Frame::Panther, true);
     assert!(pool.restart(&mut run, id));

@@ -1,7 +1,16 @@
 // Only the mission room can deliver these manifests to the accounts. A carried serial is a reference to its
 // existing record. Only field serials become new items, and every weapon keeps the roll that was inspected.
 import type { Archetype } from '../armory.ts';
-import { type CargoSlot, firstFit, isSupplyKind, materialLimit, salvage, stackLimit, validGrid } from '../cargo.ts';
+import {
+  type CargoSlot,
+  firstFit,
+  isSupplyKind,
+  materialLimit,
+  salvage,
+  stackLimit,
+  validGrid,
+  validLegacyGrid,
+} from '../cargo.ts';
 import { currencyStackLimit, isCurrency } from '../loot.ts';
 import { isPart, materials, slots, STACK_MOST, validStack, vessel } from './cargo.ts';
 import { type Parcel, stacked } from './fieldCargo.ts';
@@ -66,11 +75,8 @@ function validSlot(value: unknown): value is CargoSlot {
   )
     return false;
   if (locked !== undefined && typeof locked !== 'boolean') return false;
-  if (
-    (isSupplyKind(kind) || validStack(kind, tier, count)) &&
-    typeof tier === 'number' &&
-    count > stackLimit({ kind, tier })
-  )
+  // A room that started before a stack limit shrank still reports its larger stacks. `recover` splits or stows them.
+  if (validStack(kind, tier, count) && count > (materialLimit({ kind, tier: tier as number }) ?? STACK_MOST))
     return false;
   const scrap = scrapOf(value.id);
   if (value.found !== undefined) {
@@ -139,7 +145,8 @@ export function returnedPacks(raw: unknown, team: readonly Sent[]): ReturnedPack
     ids.add(id);
     const deployed = entry.deployed as unknown[],
       items = entry.items as unknown[];
-    if (!deployed.every(serial) || !items.every(validSlot) || !validGrid({ width: 7, height: 6, items })) return null;
+    if (!deployed.every(serial) || !items.every(validSlot)) return null;
+    if (!validLegacyGrid({ width: 7, height: 6, items })) return null;
     for (const serial of deployed) {
       if (old.has(serial)) return null;
       old.add(serial);

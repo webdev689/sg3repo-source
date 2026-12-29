@@ -13,7 +13,7 @@ owner's to change:
 | --- | --- |
 | A Laser Sight | It tightens the spread. The owner's own list gives it more range ([[A Gun Takes Its Parts in Slots]]) |
 | A barrel's parts | None is found or fitted ([[A Gun's Barrel Is a Slot, and Its Glass Sights Come Closer to the Eye]]) |
-| A Frag found on a mission | It can be of a better grade, which changes nothing until [[Any Container Can Hold Anything, and Difficulty Makes It Better]] is built |
+| A Frag found on a mission | It can be of a better grade, which reaches farther ([[Any Container Can Hold Anything, and Difficulty Makes It Better]]) |
 | A weapon skin | It colors the whole gun, the maker's lit parts too: Jovian's blue strip and Saturnian's green cells |
 | Gear that is down on a mission | The console can still strip, spend and trade it. What was taken off is lost with the soldier; what was spent or traded by then is not taken back |
 | A soldier left behind | The report counts what was lost and does not list it |

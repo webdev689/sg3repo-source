@@ -723,6 +723,7 @@ every direction and cannot leave on another alarm.
 A stabilized soldier watches and reports while waiting for the escort order. The whole section goes
 to the transmitter together and regroups if separated. At the pad they take observation positions.
 Unless the rescue earned cover and its timer is running, they report threats without firing.
+One who holds fire on the way there keeps walking.
 A patrol that loses its survivor falls back to a held post or the pad. The zoomed wrist map shows
 each assignment, destination and current facing. A gold arc means a recent sighting. Nearby duties
 appear below urgent calls and objectives on the field display.
@@ -732,7 +733,8 @@ A Panther covers a column to one checkpoint. A Meerkat takes a firing lane and c
 A Mastiff intercepts a reported approach within 50 m of home. After five seconds without an update,
 crews leave the contact and return. A player can take the same hull with the damage and ammunition it
 has. Crew orders yield to all riders. The wrist shows the current order, its destination and reported
-approaches. A driver that fails two replans parks and reports the obstruction for a minute.
+approaches. A driver that fails two replans parks and reports the obstruction for a minute. A crew whose
+vehicle is repaired more than 25 m from its post drives back there.
 
 - **At a post**, stay within 14 m and keep enemies outside 10 m for eight seconds. Securing a post
   preserves its report. Losing all the soldiers can leave a report at the last body.

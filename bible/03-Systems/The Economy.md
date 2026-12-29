@@ -5,6 +5,7 @@ code:
   - crates/mission/src/loot/roll.rs
   - crates/mission/src/refit.rs
   - crates/mission/src/spoils.rs
+  - crates/mission/src/spoils/containers.rs
   - crates/mission/src/spoils/search.rs
   - shared/cargo.ts
   - shared/crew/cargo.ts
@@ -126,8 +127,9 @@ Pawn sells upgrade materials and accepts separate trades from vessel storage. Ea
 | Anomalous Material | 400 Credits | 1 | 4 High Grade Materials | 1 |
 
 Pawn buys the selected salvage stack in full, for Credits alone. The confirmation shows the total before the sale.
-Each item pays its own rate in `shared/crew/cargo.ts`: 5, 10, 15, 20, 30, 45, 70 or 100 Credits from a Wiring spool to
-a Resonant core. The better ones are found less often, so what lies with an Alloy deposit sells for 24 on average.
+Each item pays its own rate in `shared/crew/cargo.ts`, from 1 Credit for a Ration tin to 100 for a Resonant core. All 18
+are in [[Any Container Can Hold Anything, and Difficulty Makes It Better]]. An Alloy deposit draws from eight of them, a
+Wiring spool to a Resonant core, and what lies with it sells for 24 on average.
 
 ### Field recovery and storage
 
@@ -160,10 +162,15 @@ that a loss or a return can be settled against what went down.
 | --- | --- | --- |
 | Credits | 4,294,967,295 in one cell, including drops from enemies | The carrier must extract. Credits go to that commander's wallet. |
 | Alloy and Shards | 4,294,967,295 each. Alloy uses two cells and Shards one. | When anyone extracts, each commander gets the full shared haul. The same loose units count once. |
-| Medpatches | Three per grade | Stay in the returning soldier's pack. Older oversize stacks move aboard intact. |
-| Other supplies | 65,535 of the same kind and grade | Stay in the returning soldier's pack. |
+| Medpatches, Frags, Infernos and Vortexes | Three per grade | Stay in the returning soldier's pack. |
+| Repair Tools | None: each takes 2 × 2 cells | Stay in the returning soldier's pack. |
 | Materials | 10 Common, 8 Uncommon, 5 Rare, 3 Legendary or 2 Isotope | Newly found units go straight to vessel storage. High Grade Materials are Legendary and Anomalous Material is Isotope. |
-| Attachments, trade goods and skins | 65,535 of the same kind and grade | Newly found units go straight to vessel storage. |
+| Trade goods | Five of the common ones, three of the uncommon, none of the better | Newly found units go straight to vessel storage. |
+| Scrap | Five, three Seized motors, or one Broken pump | Newly found units go straight to vessel storage. |
+| Attachments and skins | None | Newly found units go straight to vessel storage. |
+
+A crew from before loads whole (`migrateCargo` in `storage.ts`): a stack over its new limit moves aboard, and a Sealed
+reliquary or a Resonant core, which now takes 2 × 2 cells, finds another place in the same hold or goes aboard too.
 
 Vessel storage holds 65,535 per stack and opens another stack for excess recovered goods. A supply that yields
 more than one field stack of the same material can only be dismantled aboard. Locking a stack protects it from
@@ -230,10 +237,12 @@ Failure spends the listed cost and keeps the rank. Add ten percentage points per
 The fifth attempt always succeeds. Success clears the miss count. The ten ranks take 33 Anomalous Materials on
 average. Level 20 at +10 adds 49% of base damage.
 
-Dismantling an unassigned, unlocked weapon returns its mounted parts and 2, 4, 6, 8 or 10 Materials by rarity.
-Rare, Legendary and Isotope also return 1, 2 or 3 High Grade Materials. Isotope adds one Anomalous Material.
-Each supply returns one Material, and so does a pile of Credits, Alloy or Shards. Broken down in the field, a thing
-leaves its materials in its place, to be carried out like anything else. Upgrades are done aboard alone.
+Dismantling an unassigned, unlocked weapon returns its mounted parts and 1 to 5 Materials by rarity. Rare, Legendary
+and Isotope also return 1, 1 or 2 High Grade Materials, and Isotope one Anomalous Material. An attachment gives 1, 1,
+2, 2 or 3 Materials, one attachment at a time, aboard too. Scrap gives 1 Material, a Seized motor 2 and a Broken pump
+3. Each supply returns one Material, and so does a pile of Credits, Alloy or Shards. Trade goods, skins and the
+upgrade materials themselves cannot be dismantled. Broken down in the field, a thing leaves its materials in its
+place, to be carried out like anything else. Upgrades are done aboard alone.
 Weapon purchases and hires that issue a new gun require space within the 300-gun limit, including
 unclaimed paid weapons. An emergency loan can still keep the crew available. When a field find exceeds
 300 guns, the least valuable unused spare becomes materials. Purchased, assigned,
@@ -282,19 +291,26 @@ along as they were.
   extracted packs, on a win, with the commander still there ([[The Crew Between Missions]]).
 - The ground has two possible sites for Shards. The mission places one satchel at one of them one time in four.
   One kill in 100 leaves 5 Credits, or 10 from a Major or stronger. These also need room in a pack.
-- Each commander has their own roll at every search site. The commander's soldiers share the contents at that site.
-  Leaving and coming back preserves what was left. A site rolls at most the number of piles below, keeping what fits.
+- **Every container draws from one list** (`spoils/containers.rs`), whatever it looks like, in a grid of 5 × 4 with one
+  to three things. Each thing rolls how rare it is by the mission's difficulty, and then which of that row it is. The
+  rows and all they hold are in [[Any Container Can Hold Anything, and Difficulty Makes It Better]].
+- Each commander has their own roll at every container, and the commander's soldiers share what it holds. Leaving and
+  coming back preserves what was left. A commander sees four guns from containers on a mission at most.
+- Alloy or Shards in a container are one roll for the whole squad. Whoever opens it sees the same pile, counted once.
+- An Expedition's sealed safe holds three things, all Rare or better. Its hidden crate holds two, the first Rare or
+  better.
 
-| Search site | Grid | Most piles | Possible finds |
-|---|---|---|---|
-| Locker | 5 × 4 | 4 | Frags, Repair Tool, Medpatches, Materials |
-| Desk | 3 × 2 | 2 | Credits, Materials, Medpatches |
-| Cabinet | 4 × 3 | 3 | Medpatches, Materials, Credits |
-| Crate | 6 × 4 | 5 | Materials, Repair Tool, Frags, Alloy |
-| Satchel | 3 × 3 | 3 | Frags, Medpatches, Credits |
-| Safe | 4 × 2 | 3 | Credits, Materials |
+### What twenty containers give
 
-Where a site rolls a Frag, one time in four it is an Inferno instead and one in four a Vortex.
+One commander's share, all of it carried home and sold, by simulation.
+
+| Found | Normal | Grim |
+|---|---|---|
+| Credits, once all is sold | 58 | 84 |
+| Materials, scrap's included | 24 | 24 |
+| Medpatches, and as many to throw | 1.2 | 2.5 |
+| Repair Tools | 0.3 | 1.3 |
+| Guns | 0.16 | 0.4 |
 
 ### What the intro pays
 
@@ -311,9 +327,8 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
 
 ## Limits
 
-- **What containers hold, what stacks and what dismantling gives are to change.** Every container is to draw from one
-  list. It is not built yet
-  ([[Any Container Can Hold Anything, and Difficulty Makes It Better]]).
+- **Medpatches are some ten times rarer in containers than before, and Normal has more guards.** Nobody has played the
+  two together yet.
 - **What a kill pays on a mission has to stay small**: at the intro's rates a hundred Husks would leave about 700
   Credits, seven times what a Normal mission pays. At a mission's they leave 5.
 - **An outfit bought while playing alone cannot be worn yet**: the accounts add it to a commander's wardrobe online only

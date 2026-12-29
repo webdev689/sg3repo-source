@@ -501,7 +501,12 @@ fn four_searches_share_one_pile_even_if_someone_breaks_it_down() {
             assert!(finds.packs[seat].stow(pile.clone()));
             assert_eq!(finds.haul(kind), u64::from(count));
         }
-        finds.spend(&units, run.t);
+        // What another soldier already carries survives a teammate's breakdown.
+        for seat in 0..4 {
+            assert_eq!(finds.haul(kind), u64::from(count));
+            finds.packs[seat] = Grid::empty(6, 6);
+            finds.spend(&units, run.t);
+        }
         assert_eq!(finds.haul(kind), 0);
         for seat in 0..4 {
             let existing = &finds.seats[seat].get(0).unwrap().grid;
@@ -509,5 +514,20 @@ fn four_searches_share_one_pile_even_if_someone_breaks_it_down() {
             let future = finds.container(&finds.all[0], 0, seat).expect("new view");
             assert!(future.items.iter().all(|item| item.shared.is_empty()));
         }
+    }
+}
+
+#[test]
+fn breaking_down_a_deposit_leaves_it_whole_for_the_other_commanders() {
+    let (mut run, _) = room();
+    let mut finds = caches(&[(3, 3)], 1).expect("crate");
+    let deposit = Find { kind: Kind::Alloy, count: 2, container: None, fixed: None, shared: None, ..finds.all[0] };
+    finds.all = Arc::new(vec![deposit]);
+    finds.spend(&[0, 1], run.t);
+    for seat in 0..4 {
+        run.seat = seat;
+        finds.take(&run, 0);
+        let deposit = &finds.seats[seat].get(0).expect("mined").grid;
+        assert_eq!(deposit.items[0].shared, [0, 1]);
     }
 }

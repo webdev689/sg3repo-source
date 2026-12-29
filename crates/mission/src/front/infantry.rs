@@ -119,6 +119,12 @@ impl Front {
             }
         }
     }
+    /// Once extraction is called an escorted section only shoots for the cover its rescue earned.
+    fn fires(&self, detail: &Detail) -> bool {
+        let site = &self.sites[detail.home];
+        detail.watch.duty.armed()
+            && (site.task != Task::Escort || (!self.evac && site.state != State::Held) || self.covering(detail.home))
+    }
     fn choose(&mut self, run: &Run, soldier: &Enemy, gun: Rifle, detail: &mut Detail) {
         let Some(land) = run.land.as_ref() else { return };
         let from = eye(run, soldier);
@@ -189,7 +195,8 @@ impl Front {
         } else if wait || watch.duty == Duty::Rally {
             detail.goal = here(soldier);
         } else if let Some((enemy, _)) = trace.filter(|_| {
-            watch.duty.armed() && (site.state == State::Moving || gap(here(soldier), road.at) <= watch.duty.radius())
+            // One who holds fire keeps walking. Stopping to fight without a shot leaves them behind.
+            self.fires(detail) && (site.state == State::Moving || gap(here(soldier), road.at) <= watch.duty.radius())
         }) {
             let range = max(0.01, gap(here(soldier), enemy));
             let (dx, dz) = ((enemy[0] - soldier.x) / range, (enemy[1] - soldier.z) / range);
@@ -375,12 +382,7 @@ impl Front {
                             .clamp(-2.2 * elapsed, 2.2 * elapsed);
                         gun.heading = gun.facing;
                     }
-                    let site = &self.sites[detail.home];
-                    if detail.watch.duty.armed()
-                        && (site.task != Task::Escort
-                            || (!self.evac && site.state != State::Held)
-                            || self.covering(detail.home))
-                    {
+                    if self.fires(&detail) {
                         self.shoot(run, &mut soldier, &mut gun, detail);
                     } else if let Some((at, _)) = detail.report.filter(|(_, seen)| self.t - seen < 1.) {
                         gun.facing = libm::atan2(at[0] - soldier.x, soldier.z - at[1]);

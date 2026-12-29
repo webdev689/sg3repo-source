@@ -95,6 +95,38 @@ fn a_helped_section_has_work_while_waiting_walking_and_after_cover_expires() {
 }
 
 #[test]
+fn a_section_that_must_hold_its_fire_walks_on_past_an_enemy_in_sight() {
+    let mut run = play(false, 1, 0);
+    let mut line = run.front.take().expect("deployed");
+    let [x, z] = line.sites[1].at;
+    stand(&mut run, [x, z]);
+    line.act(1);
+    line.act(1);
+    line.evac = true;
+    run.hatch(crate::tables::Kind::Husk, crate::rank::Rank::Minor, x + 12., z, 0.);
+    let left = |line: &Front| {
+        let own = line.details.iter().zip(&line.friends).filter(|(detail, _)| detail.home == 1);
+        own.map(|(_, man)| gap(here(man), line.exit)).collect::<Vec<_>>()
+    };
+    let before = left(&line);
+    for step in 0..(3. / DT) as usize {
+        if step % 15 == 0 {
+            run.with_operation(|op, run| {
+                line.update_sites(run, op);
+                line.command(run, op);
+            });
+        }
+        line.t += DT;
+        line.walkers(&mut run, DT);
+    }
+    assert_eq!(jobs(&line, 1), [Duty::Guide, Duty::Escort]);
+    assert!(line.details.iter().any(|detail| detail.home == 1 && detail.aim.is_some()), "the enemy was in sight");
+    for (before, after) in before.iter().zip(left(&line)) {
+        assert!(before - after > 6., "went from {before} to {after} m of the pad");
+    }
+}
+
+#[test]
 fn no_responder_searches_the_abandoned_crossing_after_a_rescue_moves() {
     let mut run = play(false, 1, 0);
     let mut line = run.front.take().expect("deployed");

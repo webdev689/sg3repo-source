@@ -311,6 +311,9 @@ impl Team {
         self.disabled = false;
         self.distress = false;
         self.crew.since = run.t;
+        if apart(self.watch.home, [x, z]) > 25. {
+            self.recall();
+        }
         run.sound_at("tankWake", x, z);
     }
 
@@ -348,7 +351,6 @@ impl Team {
 
         if !self.disabled && car.hp < car.full * 0.18 {
             self.disabled = true;
-            self.salvage = true;
             self.distress = true;
             self.issue(Order::Park, [car.x, car.z]);
             self.cease();
