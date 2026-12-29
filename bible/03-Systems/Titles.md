@@ -54,7 +54,8 @@ callsign ([[Titles Are Earned by Tasks, Not by Level]]). Ported from No Shores (
 
 The emblems: a compass star over a hill road (Pathfinder), a relay mast on the air (Signal Keeper), a walker on the
 dunes before a low sun (Dust Walker), a star over two bars of rank with a stud for each of the five posts (Iron
-Commodore), somebody carried out through a lit door (Last One Out), and the ringed world under a crown (Warden of Raum).
+Commodore), two going out through a lit door, one holding the other up (Last One Out), and the ringed world under a
+crown (Warden of Raum).
 
 ## Limits
 
