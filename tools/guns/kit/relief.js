@@ -1,10 +1,11 @@
 // Final light on opaque surfaces in the hand and at the eye. Use the normals and
 // visibility of the actual solid. No noise or pattern is projected onto the sprite.
-const { F, CX, CY } = require('./view.js');
+const native = require('./view.js');
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const KEY = [-0.507, 0.75, -0.426];
-module.exports = function relief({ cel, K, S, Z, W, H, rim }, { STEEL, PLATE, POLY }) {
-  const count = W * H,
+module.exports = function relief({ cel, K, S, Z, W, H, rim, camera = native }, { STEEL, PLATE, POLY }) {
+  const { F, CX, CY } = camera,
+    count = W * H,
     lit = new Uint8Array(count),
     edge = new Uint8Array(count),
     metal = (k) => k === STEEL || k === PLATE || k === POLY || k === 8;

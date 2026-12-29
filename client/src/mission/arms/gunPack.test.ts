@@ -244,6 +244,41 @@ if (stage) {
     assert.equal(count, 63);
   });
 
+  test('every ready exposure has a painted receiver and keeps its live charge texels', async () => {
+    for (const [name, gun] of Object.entries(atlas)) {
+      const { data, info } = await decoded(gun.sheet).toBuffer({ resolveWithObject: true });
+      const end = Math.max(...gun.at.map(([, y, , h]) => y + h));
+      const bodies = new Set<number>();
+      for (const view of gun.views) {
+        for (const [i, part] of [view.held, ...view.shot[0]].entries()) {
+          if (!part) continue;
+          const [id, x, y] = part;
+          bodies.add(id);
+          const source = gun.ready?.[id];
+          assert.ok(source, name + ' missing painted exposure ' + id);
+          const [u, v] = source;
+          const [a, b, w, h] = gun.at[id]!;
+          assert.ok(u >= 0 && v >= end && u + 2 * w <= info.width && v + 2 * h <= info.height, name);
+          const strip = view.fluid?.[0][view.turns ? i : 0] ?? [];
+          for (let j = 0; j < strip.length; j += 3) {
+            const p = strip[j]!,
+              dx = (p % WIDE) - x,
+              dy = Math.floor(p / WIDE) - y;
+            if (dx < 0 || dy < 0 || dx >= w || dy >= h) continue;
+            const native = data.readUInt32LE(4 * ((b + dy) * info.width + a + dx));
+            for (const d of [0, 1, info.width, info.width + 1])
+              assert.equal(
+                data.readUInt32LE(4 * ((v + dy * 2) * info.width + u + dx * 2 + d)),
+                native,
+                name + ' charge texel ' + p,
+              );
+          }
+        }
+      }
+      assert.deepEqual(new Set(Object.keys(gun.ready!).map(Number)), bodies, name);
+    }
+  });
+
   test('every tile of the gun pack is on its sheet, and every texel of a charge strip on the gun', async () => {
     for (const [weapon, gun] of Object.entries(atlas)) {
       const { info, alpha } = await inked(gun);

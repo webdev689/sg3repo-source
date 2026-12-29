@@ -2,13 +2,13 @@
 // what leans to the upper left climbs, what leans away or is shut in or shaded falls, and every flat runs softly from
 // light to dark. A near black line goes round the whole and wherever one thing stands before another. Where two faces
 // meet: a worn line on the outer corner that faces the light, a dark one in an inner corner.
-const F = 134,
-  point = (t, i) => {
-    if (t.at3) return t.at3[i];
-    const z = t.Z[i];
-    if (t.flat) return [(i % t.W) / t.flat, -((i / t.W) | 0) / t.flat, z];
-    return [(((i % t.W) + 0.5 - 96) / F) * z, ((53.5 - ((i / t.W) | 0)) / F) * z, z];
-  };
+const point = (t, i) => {
+  if (t.at3) return t.at3[i];
+  const z = t.Z[i];
+  if (t.flat) return [(i % t.W) / t.flat, -((i / t.W) | 0) / t.flat, z];
+  const { CX, CY, F } = t.camera;
+  return [(((i % t.W) + 0.5 - CX) / F) * z, ((CY - 0.5 - ((i / t.W) | 0)) / F) * z, z];
+};
 function edge(t, i, shine = 1.7) {
   const { cel, near4, Z, K } = t,
     a = cel[i],
@@ -56,8 +56,9 @@ module.exports = (e, { STEEL, PLATE, TRIM, POLY, BEAD }, o = {}) => {
     BASE = { [STEEL]: 3.2, [PLATE]: 3.4, [TRIM]: 4, [POLY]: 2.9 };
   cel.forEach((q, i) => {
     if (!q || i >= W * H || K[i] < 0 || K[i] === BEAD) return;
-    const x = ((i % W) - 95.5) / 20,
-      y = (53.5 - ((i / W) | 0)) / 40,
+    const { CX, CY, scale } = t.camera,
+      x = ((i % W) + 0.5 - CX) / (20 * scale),
+      y = (CY - 0.5 - ((i / W) | 0)) / (40 * scale),
       [nl, by] = o.lamp && !t.flat ? near(t, i, q.n) : [q.n[0] * L[0] + q.n[1] * L[1] + q.n[2] * L[2], 0],
       flat = !o.lamp && q.n[2] < -0.97,
       d = nl - 0.426;

@@ -1,7 +1,7 @@
 // One live sight on the current receiver. A weapon owns its mount and silhouette, the fitting
 // selects its optical power, and the projected mark is independently interchangeable.
-import { FOUNDRY_MODELS, type Foundry, type WeaponSkin } from '../../../../shared/armory.ts';
-import { skinned } from '../../platform/armory.ts';
+import { FOUNDRY_MODELS, type Foundry } from '../../../../shared/armory.ts';
+import { bead, drawIron } from './ironArt.ts';
 import { hex, mix } from '../keel/ink.ts';
 import type { Point } from '../render/g.ts';
 import { type FieldFinish, lensWater, SHADE, shadeOn } from './fieldFinish.ts';
@@ -62,28 +62,11 @@ const metal = {
 type Finish = Record<'shade' | 'mid' | 'light' | 'trim' | 'lamp' | 'glass', string> & {
   foot: readonly [number, number];
 };
-// Integral irons take the receiver finish. Purchased optics keep their own anodizing.
-const finishes = new Map<string, Finish>();
-function coated(maker: Foundry, skin: WeaponSkin) {
-  const key = maker + skin;
-  const cached = finishes.get(key);
-  if (cached) return cached;
-  const m = metal[maker];
-  const tint = (hex: string) => {
-    const pixel = skinned(parseInt(hex.slice(5) + hex.slice(3, 5) + hex.slice(1, 3), 16), skin);
-    return '#' + [0, 8, 16].map((shift) => ((pixel >>> shift) & 255).toString(16).padStart(2, '0')).join('');
-  };
-  const result = { ...m, shade: tint(m.shade), mid: tint(m.mid), light: tint(m.light), trim: tint(m.trim) };
-  finishes.set(key, result);
-  return result;
-}
 /** The metal of a sight in the light its gun stands in: shaded, then coloured by the lamp, as the gun's own plate is.
  *  The glass, the lamp and the mark keep their own. */
-function inLight(m: Finish, shade: number, light: Point | undefined): Finish {
-  const peak = light ? Math.max(...light) : 0;
-  if (!shade && peak < 0.018) return m;
-  const lamp = light ? hex(light.map((v) => (255 * v) / (peak || 1))) : SHADE;
-  const on = (part: string) => mix(mix(part, SHADE, shade), lamp, 0.16 * peak);
+function inLight(m: Finish, shade: number, lamp: string, cast: number): Finish {
+  if (!shade && !cast) return m;
+  const on = (part: string) => mix(mix(part, SHADE, shade), lamp, cast);
   return { ...m, shade: on(m.shade), mid: on(m.mid), light: on(m.light), trim: on(m.trim) };
 }
 
@@ -144,57 +127,6 @@ function mountBlock(g: Pen, m: Finish, y: number, w: number) {
   line(g, m.light, 0.78, -w + 1, y - 3.9, -w + 3, y - 5.7, w - 3, y - 5.7);
   line(g, dark, 2, -w * 0.52, y - 3.1, w * 0.52, y - 3.1);
   line(g, m.trim, 0.8, -w * 0.44, y - 3.1, w * 0.44, y - 3.1);
-}
-
-function iron(g: Pen, s: Sight, m: Finish) {
-  const w = s.width,
-    h = s.mount - 54;
-  // The front blade, the two lit inserts and the rear gate all share one bore.
-  const floor = s.maker === 'Dorset' ? Math.max(h, w + 3) : h;
-  face(g, dark, -1.15, 0, 1.15, 0, 1.35, 6, 6.5, 11, 8, floor, -8, floor, -6.5, 11, -1.35, 6);
-  face(g, m.mid, -1, 6, 1, 6, 5.5, 11, -5.5, 11);
-  line(g, m.light, 0.6, -5.4, 10.7, -1, 6, 1, 6);
-  if (s.maker === 'Dorset') {
-    if (s.weapon !== 'Barrage') mountBlock(g, m, h, s.weapon === 'Sentry' ? 18 : 13);
-    arc(g, dark, w + 1.7, 4.8);
-    arc(g, m.mid, w + 1.7, 2.7);
-    arc(g, m.light, w + 2.8, 0.8, 2.8, 5.3);
-    arc(g, m.shade, w + 1.1, 1.2, -0.5, 1.3);
-    for (const dir of [-1, 1]) line(g, m.lamp, 0.9, dir * w, 0, dir * (w + 2.4), 0);
-    return;
-  }
-  if (s.maker === 'Jovian') {
-    face(g, dark, -w, 2, -w + 9, 2, 0, 17, w - 9, 2, w, 2, w, 11, w - 6, h, -w + 6, h, -w, 11);
-    for (const k of [-1, 1]) {
-      g.save();
-      g.scale(k, 1);
-      face(g, k < 0 ? m.mid : m.shade, 0, 19, w - 9, 3, w - 1, 3, w - 1, 10, w - 7, h - 2, 0, h - 2);
-      face(g, k < 0 ? m.light : m.mid, 0, 19, w - 9, 3, w - 2, 3, 0, 23);
-      line(g, m.trim, 2.3, 9, 18, w - 6, 6);
-      line(g, m.lamp, 0.75, 9, 17, w - 10, 8);
-      g.restore();
-    }
-    mountBlock(g, m, h, 29);
-    return;
-  }
-  const hooked = s.maker === 'Saturnian';
-  const tip = hooked ? -23 : -Math.round(w * 0.7);
-  const foot = hooked ? w - 2 : w * 0.46;
-  const bottom = hooked ? h - 3 : h - 5;
-  for (const k of [-1, 1]) {
-    g.save();
-    g.scale(k, 1);
-    const points = [w - 9, tip, w, tip + 9, w, bottom - (w - foot), foot, bottom, 0, bottom];
-    g.lineJoin = 'bevel';
-    line(g, dark, 6.8, ...points);
-    line(g, k < 0 ? m.mid : m.shade, 4.7, ...points);
-    line(g, k < 0 ? m.light : m.mid, 1.65, w - 9, tip, w, tip + 9, w, 3);
-    line(g, m.trim, 1.44, w, 5, w, bottom - (w - foot), foot, bottom, 0, bottom);
-    line(g, dark, 3.5, w - 2.8, 0, w + 2.65, 0);
-    line(g, m.lamp, 1.85, w - 2.1, 0, w + 2.1, 0);
-    g.restore();
-  }
-  mountBlock(g, m, h, hooked ? 26 : Math.ceil(foot + 5));
 }
 
 function windowFrame(g: Pen, s: Sight, m: Finish) {
@@ -310,21 +242,24 @@ function stadia(g: Pen, s: Sight) {
 export function drawSight(
   g: Pen,
   s: Sight,
-  view: Firearm,
-  f: Firing,
+  view: Pick<Firearm, 'turns'>,
+  f: Pick<Firing, 'moving' | 'steady' | 'tick' | 'shift' | 'fill' | 'finish'>,
   options?: SightOptions,
   light?: Point,
   coat?: FieldFinish,
 ) {
-  const worn = s.kind === 'iron' && f.finish ? coated(s.maker, f.finish) : metal[s.maker];
-  const m = inLight(worn, shadeOn(coat, light, f.moving), light);
+  const shade = shadeOn(coat, light, f.moving);
+  const peak = light ? Math.max(...light) : 0;
+  const cast = shade || peak >= 0.018 ? 0.16 * peak : 0;
+  const lamp = light && cast ? hex(light.map((v) => (255 * v) / peak)) : SHADE;
+  const m = s.kind === 'iron' ? metal[s.maker] : inLight(metal[s.maker], shade, lamp, cast);
   const { a, b, x, y } = sightMotion(view, f);
   g.save();
   g.transform(a, b, -b, a, x, y);
   g.lineCap = 'butt';
   g.lineJoin = 'bevel';
   if (s.kind === 'iron') {
-    iron(g, s, m);
+    drawIron(g, s, f.finish, shade, lamp, cast);
     // Warden's original two charge bars lived on the retired gate. The same live
     // fill now drives a recessed strip on the new gate, below the sight line.
     if (s.weapon === 'Warden') {
@@ -346,7 +281,8 @@ export function drawSight(
     if (s.kind !== 'reflex') stadia(g, s);
   }
   const illuminated = s.kind === 'reflex' || s.maker === 'Crimson' || s.maker === 'Dorset';
-  mark(g, s.mark, illuminated ? '#ff654b' : s.maker === 'Jovian' ? '#ffdc71' : m.lamp, options);
+  const tint = s.kind === 'iron' ? bead[s.maker] : illuminated ? '#ff654b' : s.maker === 'Jovian' ? '#ffdc71' : m.lamp;
+  mark(g, s.mark, tint, options);
   g.beginPath();
   g.restore();
 }

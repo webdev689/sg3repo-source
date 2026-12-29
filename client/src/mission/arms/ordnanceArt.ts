@@ -3,6 +3,7 @@
 // show on the steel and heat in the metal.
 import type { HeavyGun } from '../../rules/ordnance.ts';
 import { inflated, retryMs } from '../fetch.ts';
+import { MADE, prepareOrdnanceLight } from './ordnanceLight.ts';
 
 export type Rgb = readonly [number, number, number];
 type Spot = readonly [number, number];
@@ -50,12 +51,12 @@ export interface OrdnanceArt extends Omit<Table, 'ramp' | 'hands' | 'icons'> {
   readonly hands: readonly (readonly Rgb[])[];
   /** Three planes of the page: stuff and shade, gauge, and light. */
   readonly pixels: Uint8Array;
+  readonly held?: ReadonlyMap<Place, Uint8Array>;
   /** Each weapon's side view, whole and as the narrow inventory strip has it, and the pack's by its charges. */
   readonly icons: Readonly<Record<string, OffscreenCanvas>>;
 }
 
-/** What a pixel is made of. */
-export const MADE = { steel: 0, amber: 3, rubber: 4, hot: 6, dial: 7, brass: 8, gauge: 10, skin: 11 } as const;
+export { MADE };
 
 let sheet: OrdnanceArt | undefined;
 let again = 0;
@@ -99,7 +100,8 @@ export function openOrdnance(data: ArrayBuffer): OrdnanceArt {
     icons[name] = picture(new Uint8ClampedArray(data.slice(at, at + size)), wide, high);
     at += size;
   }
-  return { ...table, ramp: table.ramp.map(shades), hands: table.hands.map(shades), pixels, icons };
+  const held = prepareOrdnanceLight({ ...table, pixels });
+  return { ...table, held, ramp: table.ramp.map(shades), hands: table.hands.map(shades), pixels, icons };
 }
 
 /** A weapon's side view, once the sheet is here: `small` for the narrow strip. */
@@ -172,7 +174,7 @@ export class Board {
     this.protectedMask = new Uint8Array(wide * high);
   }
   /** Lays the picture at `place`, moved by `dx`, `dy`. */
-  lay({ pixels, ramp, hands, page }: OrdnanceArt, place: Place, dx: number, dy: number, look: Look): void {
+  lay({ pixels, ramp, hands, page, held }: OrdnanceArt, place: Place, dx: number, dy: number, look: Look): void {
     const { ink, wide, high, glow, out, spill } = this;
     if (glow !== this.lastGlow) {
       this.lastGlow = glow;
@@ -182,14 +184,16 @@ export class Board {
     const [ax, ay, w, h, ox, oy] = place;
     const plane = page[0] * page[1];
     const hand = hands[this.tone]!;
+    const tile = held?.get(place) ?? pixels;
     const [left, top] = [ox + dx, oy + dy];
     const [from, to] = [Math.max(0, -left), Math.min(w, wide - left)];
     for (let j = Math.max(0, -top); j < Math.min(h, high - top); j++) {
       const y = j + top;
       let at = (ay + j) * page[0] + ax + from,
+        packed = tile === pixels ? at : j * w + from,
         o = (y * wide + left + from) * 4;
-      for (let i = from; i < to; i++, at++, o += 4) {
-        const is = pixels[at]!,
+      for (let i = from; i < to; i++, at++, packed++, o += 4) {
+        const is = tile[packed]!,
           light = pixels[at + 2 * plane]!;
         if (light === 255) continue;
         const made = is >> 4,

@@ -2,6 +2,7 @@
 // (guns/<name>/solid.glsl), its gun.js; the kit gives the camera, the light, the parts, the aimed views and the
 // moves.
 const fs = require('fs'),
+  surfaces = require('./kit/ready.cjs'),
   zlib = require('zlib'),
   bake = require('./kit/bake.cjs'),
   ink = require('./kit/ink.js'),
@@ -128,7 +129,7 @@ const pack = (rows, h) => {
     }
   return { box: [x0, y0, w, n], px: b.toString('base64') };
 };
-async function build(name) {
+async function build(name, output) {
   const dir = 'guns/' + name + '/',
     sides = {},
     gun = require(P(dir + 'gun.js')),
@@ -144,8 +145,9 @@ async function build(name) {
     jobs = [];
   const finish = (id, glass, detail, calm) => (j, o, c) => {
     const rest = o.name === 'ready',
-      t = ink.easel(c, o, false);
-    if (rest) off.push(...straight(id, c, o, gun.slants));
+      t = ink.easel(c, o, false, output ? surfaces.viewport.scale : 1);
+    // The perspective check is calibrated to the original picture. Both outputs share the same poses.
+    if (rest && !output) off.push(...straight(id, c, o, gun.slants));
     if (o.ortho) {
       c.forEach((q, i) => {
         if (q && i < t.Z.length) t.Z[i] = q.z - 1.2;
@@ -169,6 +171,7 @@ async function build(name) {
     jobs.push({
       src: aimed.sources(gun, dir + 'solid.glsl').map(P),
       define: { RAIL: rail, MOVED: 1 },
+      layer: rail ? 'rail' : 'iron',
       poses: [
         still,
         ...moved.map((s) => ({
@@ -227,6 +230,7 @@ async function build(name) {
     jobs.push({
       src: [P(gun.mag ? dir + gun.mag.solid : 'kit/parts/mag.glsl')],
       define: MAGS[id],
+      layer: 'mag ' + id,
       poses: [...seat, ...side.map((s) => on(s, gun.mounts.well))],
       done: finish('mag ' + id, null, gun.mag?.ink, calm),
     });
@@ -238,8 +242,10 @@ async function build(name) {
     }),
   );
   for (const k in gun) if (!KNOWN.includes(k)) throw Error(name + '/gun.js: ' + k + " is not a gun's to set");
-  await bake(jobs, (j, o, c) => j.done(j, o, c));
+  if (output) await surfaces.draw(name, gun, jobs, output);
+  else await bake(jobs, (j, o, c) => j.done(j, o, c));
   if (off.length) throw Error(name + ' is out of perspective:\n' + off.join('\n'));
+  if (output) return surfaces.save(name, ready, output);
   const stands = Object.fromEntries(
     moved.map((s) => [
       s.name,
@@ -291,6 +297,15 @@ async function build(name) {
 }
 (async () => {
   const selected = process.argv.slice(2);
+  if (selected[0] === '--ready') {
+    const output = selected[1];
+    if (!output) throw Error('Usage: node build.cjs --ready directory [gun ...]');
+    const all = surfaces.armory();
+    const names = selected.length > 2 ? selected.slice(2) : all;
+    for (const id of names) if (!all.includes(id)) throw Error('Unknown armory gun: ' + id);
+    for (const id of names) await build(id, output);
+    return;
+  }
   const ids = selected.length
     ? selected
     : fs.readdirSync(P('guns')).filter((name) => fs.existsSync(P('guns/' + name + '/gun.js')));
