@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { beforeEach, test } from 'node:test';
 import { SOUNDS, takesOf } from '../platform/soundSheet.ts';
 import { Score } from './score.ts';
 import { studio } from './scoreForTests.ts';
 import { SoundHost } from './sound.ts';
+
+// Only simulated time should age a report while the test waits for the audio bank.
+let now = 0;
+beforeEach((t) => {
+  now = 0;
+  t.mock.method(performance, 'now', () => now);
+});
 
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 2));
 
@@ -20,8 +27,7 @@ const film = {
   ...({ id: 7, mode: 'weapon', paused: false, sound: true } as const),
   ...({ faction: 'Crimson', variant: 0 } as const),
 };
-const shot = () =>
-  ({ kind: 'foundryShot', id: 7, at: performance.timeOrigin + performance.now() + 1, voice: 'fireClaret0' }) as const;
+const shot = () => ({ kind: 'foundryShot', id: 7, at: performance.timeOrigin + ++now, voice: 'fireClaret0' }) as const;
 
 test('only a selected, unpaused, audible weapon clip can request a fresh report', async () => {
   const { host, voices } = range();
@@ -60,6 +66,20 @@ test('a cold report resolving during a burst never stacks delayed attacks', asyn
   const cue = shot();
   host.run([cue, { ...cue, at: cue.at + 76 }]);
   finish();
+  await settle();
+  assert.equal(voices.length, 1);
+});
+
+test('a cold report that takes longer than 120 ms to decode stays silent', async () => {
+  let finish!: () => void;
+  const { host, voices } = range(new Promise<void>((resolve) => (finish = resolve)));
+  host.reports.select(film);
+  host.run([shot()]);
+  now += 121;
+  finish();
+  await settle();
+  assert.equal(voices.length, 0);
+  host.run([shot()]);
   await settle();
   assert.equal(voices.length, 1);
 });
@@ -108,12 +128,24 @@ test('muting, hiding, pausing, an alert or shutdown immediately stops the shot',
   }
 });
 
-test("a range film readies its own gun's shot, and no other gun's", async () => {
+test('a film can only play its own reload and stops the take when the player leaves', async () => {
+  const { host, voices } = range();
+  host.reports.select(film);
+  const cue = { ...shot(), voice: 'reloadClaret0' };
+  host.run([{ ...cue, voice: 'reloadHorizon0' }, { ...cue, voice: 'fireHorizonHigh' }, cue, cue]);
+  await settle();
+  assert.equal(voices.length, 1);
+  assert.match(voices[0]!.buffer!.file, /^guns\/claret\.auto\./);
+  host.reports.select(null);
+  assert.equal(voices[0]!.stopTime, 0);
+});
+
+test("a range film readies only its own gun's shot and reload", async () => {
   const { host, files } = range();
   const guns = () => files.filter((name) => name.startsWith('guns/'));
   await settle();
   assert.deepEqual(guns(), []);
   host.reports.select({ ...film, faction: 'Jovian', variant: 0 });
   await settle();
-  assert.deepEqual(guns(), takesOf(SOUNDS.fireHorizonHigh!));
+  assert.deepEqual(guns(), [...takesOf(SOUNDS.fireHorizonHigh!), ...takesOf(SOUNDS.reloadHorizon0!)]);
 });

@@ -1,7 +1,7 @@
 // The Foundry selection is a range film. Feed display-only snapshots to
 // the active field renderer. No inventory, damage, RNG or room inputs.
 import { gunSounds } from '../../../../shared/armory.ts';
-import type { Foundry, ArmoryState } from '../../platform/armory.ts';
+import { weaponClass, type Foundry, type ArmoryState } from '../../platform/armory.ts';
 import { artTable } from '../fetch.ts';
 import { Hostiles } from '../hostiles/hostiles.ts';
 import { selectView } from './firearmAtlas.ts';
@@ -48,6 +48,8 @@ export function rangeTake(book: Catalog, foundry: Foundry, variant: number): Tak
     shot: -1,
   };
   const shots: Pulse[] = [];
+  // Put the sniper target farther down the lane so the scoped shot frames the body.
+  const distance = weaponClass(variant) === 'sniper' ? 8 : 4;
   const rounds = variant === 1 ? 3 : Math.max(1, Math.floor(0.53 / interval));
   for (const start of [0.42, 1.56]) {
     for (let i = 0; i < rounds; i++) {
@@ -57,10 +59,10 @@ export function rangeTake(book: Catalog, foundry: Foundry, variant: number): Tak
         seed: Math.round(born * 60),
         kind: foundry,
         beam: foundry === 'Saturnian',
-        distance: 4,
+        distance,
         x: 0,
         y: 1.1,
-        z: -4,
+        z: -distance,
         yaw: 0,
         impact: true,
         organic: false,
@@ -70,41 +72,62 @@ export function rangeTake(book: Catalog, foundry: Foundry, variant: number): Tak
   return { armory, shots };
 }
 
+// The unmodified soldier's 17/s raise in tick.rs. Let the lens settle on either
+// side of the authored sight change, without blending the weapon exposures.
+function rangeAim(time: number, steady: boolean) {
+  if (steady) return +(time >= 1.17 && time < 2.27);
+  if (time < 1.13 || time >= unload) return 0;
+  const raised = time < 2.23;
+  const left = Math.exp(-17 * (time - (raised ? 1.13 : 2.23)));
+  return raised ? (left < 0.001 ? 1 : 1 - left) : left;
+}
+
 export function rangeFrame({ armory, shots }: Take, seconds: number, steady: boolean) {
-  const time = Number.isFinite(seconds) ? Math.max(seconds, 0) % duration : 0;
-  const lastIndex = shots.findLastIndex((shot) => shot.born <= time);
+  // Test the same absolute deadlines as the sound cues. Modulo alone can
+  // round the first frame of a later shot or reload back into the prior pose.
+  const elapsed = Number.isFinite(seconds) ? Math.max(seconds, 0) : 0;
+  const start = Math.floor(elapsed / duration) * duration;
+  const lastIndex = shots.findLastIndex((shot) => start + shot.born <= elapsed);
   const last = shots[lastIndex];
+  const time = Math.max(elapsed - start, last?.born ?? 0);
   const shot = last ? time - last.born : -1;
-  const loading = time >= unload && time < unload + armory.reload;
-  const ready = time >= unload + armory.reload;
-  const rounds = ready ? armory.mag : armory.mag - (lastIndex + 1);
+  const ready = elapsed >= start + (unload + armory.reload);
+  const loading = elapsed >= start + unload && !ready;
+  const spent = lastIndex + 1;
+  const crimson = armory.foundry === 'Crimson';
+  const rounds = ready ? armory.mag : armory.mag - spent;
+  const reserve = armory.capacity - spent - (crimson ? 0 : rounds);
+  const pressure = shot < 0 ? 1 : Math.min(1, shot / Math.max(0.76, (1.45 * 60) / armory.rpm));
   const action = loading ? 'reload' : shot >= 0 && shot < armory.interval ? 'fire' : 'idle';
-  const age = loading ? time - unload : ready ? 0 : Math.max(0, shot);
+  const age = loading ? elapsed - (start + unload) : ready ? 0 : Math.max(0, shot);
   const state: WeaponState = {
     gun: armory.foundry,
     action,
-    aim: +(time >= 1.17 && time < 2.27),
+    aim: rangeAim(time, steady),
     age,
     time,
     ammo: rounds,
     steady,
-    armory: { ...armory, rounds, shot: ready ? -1 : shot },
+    armory: { ...armory, rounds, shot, reserve, pressure, heat: crimson ? 1 - rounds / armory.mag : 0 },
   };
   return { time, state, phase: time / duration };
 }
 
-/** Only sound a fresh ignition passed by this frame. After a stall, replaying
+/** Only sound a fresh shot or reload passed by this frame. After a stall, replaying
  * missed rounds would produce a single loud volley during the wrong pose. */
 export function rangeReport({ armory, shots }: Take, after: number, seconds: number) {
-  const cycle = Math.floor(seconds / duration);
-  const shot = shots.findLast((pulse) => cycle * duration + pulse.born <= seconds);
-  if (!shot) return;
-  const at = cycle * duration + shot.born;
+  if (!Number.isFinite(seconds) || seconds < 0) return;
+  const start = Math.floor(seconds / duration) * duration;
+  const loading = seconds >= start + unload;
+  const cue = loading ? unload : shots.findLast((pulse) => start + pulse.born <= seconds)?.born;
+  if (cue === undefined) return;
+  const at = start + cue;
   if (at <= after || seconds - at > 0.07) return;
-  return { voice: gunSounds(armory).fire, at };
+  return { voice: gunSounds(armory)[loading ? 'reload' : 'fire'], at };
 }
 
 let catalog: Catalog | undefined;
+let target: Awaited<ReturnType<typeof Hostiles.rangeTarget>> | undefined;
 let pending: Promise<void> | undefined;
 let retryAt = 0;
 let take: Take | undefined;
@@ -120,10 +143,11 @@ export function drawFoundryReel(
   report?: { after: number; emit: (voice: string, at: number) => void },
   shake = 1,
 ): boolean {
-  if (!catalog) {
+  if (!catalog || !target) {
     if (performance.now() < retryAt) return false;
-    pending ??= Promise.all([artTable<Catalog>('mission/arms/catalog'), Hostiles.ready])
-      .then(([book]) => {
+    pending ??= Promise.all([artTable<Catalog>('mission/arms/catalog'), Hostiles.rangeTarget()])
+      .then(([book, husk]) => {
+        target = husk;
         catalog = book;
       })
       .catch(() => {
@@ -143,7 +167,7 @@ export function drawFoundryReel(
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.scale(ctx.canvas.width / 768, ctx.canvas.height / 432);
-  drawRange(ctx, state, take.shots, time, phase, shake);
+  drawRange(ctx, state, take.shots, time, phase, target, shake);
   const view = ironView(state.aim > 0.5, 432, faction, state.armory);
   ctx.translate(384 - 384 * view.scale, view.y);
   ctx.scale(view.scale, view.scale);

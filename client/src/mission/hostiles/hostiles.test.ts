@@ -24,8 +24,11 @@ const stands: Record<string, string> = {
   './soldier.ts': none,
   './soldierLooks.ts': `${none}beginSoldiers=loadFlickerArt`,
   './blood.ts': `${none}loadBlood=loadFlickerArt`,
-  './lattice.ts': 'export class LatticeBank{}',
-  '../fetch.ts': `export const inflated=()=>{},artPicture=()=>({}),artTable=(name)=>(${JSON.stringify(tables)})[name]`,
+  './lattice.ts': 'export class LatticeBank{frame(){return this}}',
+  '../fetch.ts': `export const asked=[],fail={once:false},inflated=async(name)=>{
+    asked.push(name);
+    if (fail.once) { fail.once=false; throw Error("target unavailable"); }
+  },artPicture=name=>{asked.push(name);return {}},artTable=name=>(${JSON.stringify(tables)})[name]`,
 };
 registerHooks({
   resolve: (specifier, context, next) =>
@@ -41,6 +44,21 @@ globalThis.OffscreenCanvas = class {
   readonly getContext = () => (made++, { canvas: this, drawImage() {} });
 } as unknown as typeof OffscreenCanvas;
 const { Hostiles } = await import('./hostiles.ts');
+
+test('the pledge target retries independently, shares in-flight work and is reused in the field', async () => {
+  const { asked, fail } = (await import('data:text/javascript,' + encodeURIComponent(stands['../fetch.ts']!))) as {
+    asked: string[];
+    fail: { once: boolean };
+  };
+  fail.once = true;
+  await assert.rejects(Hostiles.rangeTarget(), /target unavailable/);
+  const [first, second] = await Promise.all([Hostiles.rangeTarget(), Hostiles.rangeTarget()]);
+  assert.equal(first, second);
+  assert.deepEqual(asked, ['mission/hostiles/husk', 'mission/hostiles/husk']);
+  await Hostiles.ready;
+  assert.equal(Hostiles.frame('husk'), first);
+  assert.equal(asked.filter((asset) => asset === 'mission/hostiles/husk').length, 2);
+});
 
 test("the Bulwark's last 128 cels are kept, whether of its awakening or of the fight", async () => {
   await Hostiles.ready;

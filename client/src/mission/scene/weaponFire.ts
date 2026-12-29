@@ -1,7 +1,7 @@
 // The player's shot in the wreck's axes. The room has already resolved the hit.
 // Light, shell sparks and cooling marks are purely visual, and nothing shows on the way.
 import { ironView, shotsFor, type Pulse } from '../arms/kick.ts';
-import { arrivalOf, impactSparks, lookOf, spreadOf, type Look } from '../arms/shotProjection.ts';
+import { arrivalOf, impactLight, impactSparks, lookOf, type Look } from '../arms/shotProjection.ts';
 import { LENS } from '../arms/ordnanceArt.ts';
 import { ordnancePort } from '../arms/ordnanceHeld.ts';
 import { ignition, muzzle, pose } from '../arms/pose.ts';
@@ -101,15 +101,14 @@ function scorch(a: Pulse, look: Look, age: number) {
 
 function contact(a: Pulse, look: Look, age: number) {
   if (!a.impact || age < 0 || age >= 3) return;
-  if (age < 0.12) {
-    const power = 1 - age / 0.12,
-      strength = power * (prefs.steady ? 0.24 : 0.92),
-      col = a.organic ? '#fa5851' : look.color;
-    g.glow(a.x, a.y, a.z, (0.32 + 0.63 * power) * Math.sqrt(look.punch), col, strength);
-    if (look.pellets > 1 && !a.organic) {
+  const flash = impactLight(a, look, age, prefs.steady);
+  if (flash) {
+    const { color, strength, radius, pellets, pelletRadius } = flash;
+    g.glow(a.x, a.y, a.z, radius, color, strength);
+    if (pellets) {
       const { R, U } = basis(g.cam);
       const at = (n: 0 | 1 | 2, [right, up]: readonly [number, number]) => R[n] * right + U[n] * up;
-      for (const p of spreadOf(a, look)) g.glow(a.x + at(0, p), a.y + at(1, p), a.z + at(2, p), 0.24, col, strength);
+      for (const p of pellets) g.glow(a.x + at(0, p), a.y + at(1, p), a.z + at(2, p), pelletRadius, color, strength);
     }
   }
   if (a.organic) return;

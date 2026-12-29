@@ -6,6 +6,7 @@ import { canSight } from '../arms/firearmMotion.ts';
 import { scopeGlass, scopeZoom } from '../arms/firearms.ts';
 import type { Lean } from '../arms/bladeAtlas.ts';
 import { recoilLens, recoilPixels, shotsFor } from '../arms/kick.ts';
+import { sightFov } from '../arms/sightFov.ts';
 import { horizon } from '../arms/traversal.ts';
 import type { Camera } from '../render/g.ts';
 import { EYE_FOV } from '../render/geometry.ts';
@@ -22,9 +23,6 @@ import { mountOf } from '../mount.ts';
 import { stance } from '../squad.ts';
 import { roadY } from '../vehicles/road.ts';
 import { Vault } from './vault.ts';
-
-/** The view that a sight's zoom magnifies, radians high. */
-const SIGHTED = 0.73;
 
 /** A rail's stop: x, y, z, yaw and pitch. */
 export type Stop = readonly [number, number, number, number, number];
@@ -143,10 +141,9 @@ export function camera(): Camera {
   const strength = stable ? 0 : (prefs.shake ?? 1);
   const bump = strength * shake * (sin(t * 83) * 0.026 + sin(t * 121) * 0.018);
   const travel = horizon(p.motion, stable, aim);
-  const base = EYE_FOV + travel.fov - aim * 0.35;
   const sighted = canSight(run.action, !!run.blade);
   const zoom = sighted ? scopeZoom(gun, run.armory) : 1;
-  const fov = zoom > 1 ? 2 * Math.atan(mix(Math.tan(base / 2), Math.tan(SIGHTED / 2) / zoom, aim)) : base;
+  const fov = sightFov(aim, zoom, travel.fov);
   const glass = sighted && aim > 0.5 ? scopeGlass(gun, run.armory, edge.h, 2 * aim - 1) : undefined;
   const shots = shotsFor(run.fx);
   const state = {

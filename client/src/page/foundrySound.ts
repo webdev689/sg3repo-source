@@ -1,7 +1,6 @@
 import { gunSounds } from '../../../shared/armory.ts';
 import type { FoundryFilm } from '../platform/foundry.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
-import { armoryEvent } from './armorySound.ts';
 import type { Score } from './score.ts';
 import type { Effect } from './scoreMixer.ts';
 
@@ -16,7 +15,7 @@ export interface FoundryReport {
 }
 
 export class FoundrySound {
-  private clip: number | null = null;
+  private clip: ({ id: number } & ReturnType<typeof gunSounds>) | null = null;
   private after = 0;
   private playing: AbortController | undefined;
   private readonly score: Pick<Score, 'fx' | 'guns'>;
@@ -27,9 +26,11 @@ export class FoundrySound {
 
   select(film: Film | null) {
     this.stop();
-    const heard = film?.sound && !film.paused && film.mode === 'weapon';
-    this.clip = heard ? film.id : null;
-    if (heard) this.score.guns([gunSounds({ foundry: film.faction, variant: film.variant }).fire]);
+    this.clip = null;
+    if (!film?.sound || film.paused || film.mode !== 'weapon') return;
+    const { fire, reload } = gunSounds({ foundry: film.faction, variant: film.variant });
+    this.clip = { id: film.id, fire, reload };
+    this.score.guns([fire, reload]);
   }
 
   stop() {
@@ -39,8 +40,8 @@ export class FoundrySound {
   }
 
   shot({ id, voice, at }: Shot) {
-    if (this.clip !== id || !(at > this.after) || now() - at > 120) return;
-    if (!voice.startsWith('fire') || !armoryEvent(voice)) return;
+    if (this.clip?.id !== id || !(at > this.after) || now() - at > 120) return;
+    if (voice !== this.clip.fire && voice !== this.clip.reload) return;
     this.after = at;
     this.playing ??= new AbortController();
     // A cold sample can finish decoding after the next round. Keep the
