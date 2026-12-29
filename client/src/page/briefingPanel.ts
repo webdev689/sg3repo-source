@@ -20,7 +20,6 @@ import { operations } from '../platform/operationOrders.ts';
 import { battles } from '../platform/battle.ts';
 import { difficulties } from '../platform/difficulty.ts';
 import { frontPercent } from '../platform/outcome.ts';
-import { artAt } from '../platform/art.ts';
 import type { Mark } from './briefingCompany.ts';
 import { doctrine, missionNames } from '../platform/warWords.ts';
 import { hears, sees, shifted } from './briefingMap.ts';
@@ -64,7 +63,7 @@ export const steps = ['Mission', 'Squad'] as const;
 
 /** The whole screen, whose parts are filled as the player goes on. */
 export const briefStage = ({ world, site }: Pick<BriefingMenu, 'world' | 'site'>) =>
-  `<div class="brFrame"><header><img src="${artAt('pause/logo')}" alt="Stargrim">
+  `<div class="brFrame"><header>
  <h1 id="brTitle">${text(world)}</h1><span class="brWhere">${text(site)}</span>${button('back', '')}</header>
  <nav role="tablist" aria-label="Plan mission">${key('Q', 'LB')}${steps
    .map((name, i) =>

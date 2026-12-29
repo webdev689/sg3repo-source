@@ -7,6 +7,9 @@ code:
   - shared/rooms/roomNames.ts#COURT_PLACES
   - client/src/net/courtLink.ts#CourtLink
   - client/src/net/glide.ts#Glide
+  - client/src/game/courtActors.ts#peerMotion
+  - client/src/mission/crew/benchPose.ts#benchPose
+  - shared/rooms/courtGestures.ts
   - client/src/game/homecoming.ts#CourtPresence
 ---
 # The Shared City
@@ -50,6 +53,23 @@ room of their own ([[The Server]]): the city is a second room, joined on landing
   would fill the view. Players walk through each other, and one who leaves is gone at once.
 - The pause menu's Social list names everyone in the city, near or far, and follows who comes and goes while it is open.
 
+## Greeting other commanders
+
+The room forwards sprint, gesture and elapsed hundredths of a second with each walk. A moving commander
+uses the native sprint or walk clip. A still commander within 18 metres can wave or salute using the
+Commander rig's original frames and timings. A delayed packet resumes partway through the gesture. If
+a connection stalls or a menu interrupts, the one-shot returns to idle. A seated commander stays seated
+through menus. The seated pose uses the same skeleton, garment painter and planted boot shapes.
+
+On a touch screen SALUTE and WAVE stand under the chat button, or beside it on glass too short for both
+(`gestureBoxes` in `client/src/game/homeInput.ts`).
+
+A seated commander keeps a clear presence point in front of the bench. The camera and the remote figure
+use the same point over the seat slats. The ship and city share the cached native pose renderer.
+On the raised decks, `courtHeight` places the feet and nameplate together. The vessel uses its own deck
+height. These poses have no effect on the commander's saved file. The square's departures board and
+another commander's public service record both open Social ([[Friends and Companies]]).
+
 ## Limits
 
 - A commander's level is read from their file as they come in, so one earned while they are there shows the next time.
@@ -58,6 +78,5 @@ room of their own ([[The Server]]): the city is a second room, joined on landing
 - A player sent to a second city can be alone there, as nobody is moved once a place frees. They can join a friend's
   city from the Social tab.
 - Filling every copy takes 32 networks of 16 accounts each.
-- Others walk with one walking picture, whatever their pace, so a runner's feet slide.
 - A full city sends each player some 13 KB a second.
 - Tried with real pages and scripted players on one machine. How it goes between two homes, no one has said.

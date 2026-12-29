@@ -388,3 +388,9 @@ test('the selected variant replaces classic orders and inherited conditions neve
   assert.match(orders, /data-do="post:0"/);
   assert.doesNotMatch(orders, /data-do="post:[12]"/);
 });
+
+test('mission planning takes over the console without a second floating frame', () => {
+  assert.match(briefingStyle, /#briefing \.brFrame\{width:100%;height:100%;[^}]*background:none/);
+  assert.match(briefingStyle, /#briefing \.brFrame:before\{display:none/);
+  assert.match(briefingStyle, /#briefing\[data-steady\]/);
+});

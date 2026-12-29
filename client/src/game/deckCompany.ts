@@ -96,7 +96,7 @@ export class DeckCompany {
   private readonly link: CourtLink;
   private readonly clock: Clock;
   private readonly social: Friends;
-  private readonly actors = new CourtActors();
+  private readonly actors = new CourtActors(false);
   private readonly plates = new CommanderPlates();
   /** Who leads the Company whose vessel this is, null alone, and the vessel, kept while they go down to the city. */
   private leader: string | null = null;

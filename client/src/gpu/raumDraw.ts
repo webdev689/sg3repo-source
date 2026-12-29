@@ -1,16 +1,23 @@
+import { tribute } from './courtAnnex.ts';
+import { courtLights } from './courtLamps.ts';
+import { movingSurfaces } from './courtIndustry.ts';
+import { airLane, incoming } from './courtFlights.ts';
+import { hoistPanther, type MotorPool } from './courtMotorPool.ts';
+import { courtUniforms, weather } from './courtWeather.ts';
 import { ACTOR_SHADOW_FORMAT, actorDepth, actorSampler } from './actorShadow.ts';
 import { refreshDisplays, type CounterArt } from './marketSigns.ts';
 import { courtSight } from './courtSight.ts';
 import { COURT_LIMIT, courtLayers, courtTan, type CourtFigure } from './courtFigures.ts';
 import { CARD_LIMIT, sprites } from './raumCards.ts';
-import { cityAssets, localPoint, motion, rest, shipName, visible, type Lamp, type ResidentFrame } from './raumData.ts';
-import { basis, clamp, diff, dot, scaled, type Pose, type View } from './raumPath.ts';
-import { CLOUDS, CROWD, LAMPLIT, RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
+import { cityAssets, motion, rest, shipName, visible, type ResidentFrame } from './raumData.ts';
+import { basis, type Pose, type View } from './raumPath.ts';
+import { CLOUDS, CROWD, RAUM_LENS, RAUM_SCENE } from './raumShaders.ts';
 import { type Stamps, timing, unstamped } from './gpuTimer.ts';
 import { levels, mipmapper } from './mipmaps.ts';
 import { type Box, boxOf, joined, SAMPLES, slotsOf } from './surface.ts';
 import { BUFFER_USAGE as buffersFlag, TEXTURE_USAGE as textureFlag } from './usage.ts';
 
+export { courtLights };
 export type { CourtFigure } from './courtFigures.ts';
 
 const vertex: GPUVertexBufferLayout = {
@@ -27,8 +34,7 @@ const format = 'rgba8unorm',
   depthFormat = 'depth32float';
 /** The materials below this one carry a noise tile: the first of the materials picture's 4 × 5 tiles each. */
 const NOISES = 10;
-/** How many lamps the shader lights a surface with. */
-const LAMPS = 16;
+
 const depth: GPUDepthStencilState = { format: depthFormat, depthCompare: 'greater-equal', depthWriteEnabled: true };
 const ink: GPUBlendState = {
   color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
@@ -63,49 +69,6 @@ export function carrierAtlas(
   };
 }
 
-/** The shader's lights go to the lamps nearest in view, in the city's order where two are as near. A lamp outside the
- * widest view, 60 degrees from its middle, counts as further off, over five times as far straight behind, and so
- * leaves its place to one ahead, but not one whose light the eye stands well inside: that light falls on what is in
- * view. Dropped all at once there, it would move the cut in one step as the head turns. The last third of the way to
- * the first lamp left out fades, so that none comes on or goes off at once in view. */
-export function courtLights(lights: readonly Lamp[]) {
-  const lamps = lights.map(([source, radius, colour, gain, id]) => ({
-    source,
-    point: source,
-    radius,
-    id,
-    distance: 0,
-    radiance: scaled(colour, gain * 2.14),
-  }));
-  const nearby: typeof lamps = [];
-  const cut = () => nearby[LAMPS]?.distance ?? LAMPLIT;
-  return (params: Float32Array, poses: Map<string, Pose>, { eye, front }: View) => {
-    nearby.length = 0;
-    for (const lamp of lamps) {
-      const point = localPoint(poses, lamp.source, lamp.id);
-      if (!point) continue;
-      const away = diff(point, eye);
-      const length = Math.hypot(...away);
-      const behind = Math.max(0, length / 2 - dot(front, away)) * clamp(length / lamp.radius - 0.5);
-      const distance = length - lamp.radius + 3 * behind;
-      if (distance >= cut()) continue;
-      lamp.point = point;
-      lamp.distance = distance;
-      let index = Math.min(nearby.length, LAMPS);
-      while (index > 0 && distance < nearby[index - 1]!.distance) {
-        nearby[index] = nearby[index - 1]!;
-        index--;
-      }
-      nearby[index] = lamp;
-    }
-    const end = cut();
-    nearby.slice(0, LAMPS).forEach(({ point, radius, radiance, distance }, i) => {
-      const share = clamp((end - distance) / Math.max(1, end / 3));
-      params.set([...point, 1 / (radius * radius), ...scaled(radiance, share), 1], 20 + i * 8);
-    });
-  };
-}
-
 /** The boxes on the materials' sheet of the hull's triangles, which alone read its plates: materials 21 and 22. */
 function* plated(chunks: readonly Float32Array[], sheet: GPUTexture): Generator<Box> {
   for (const corners of chunks)
@@ -113,7 +76,11 @@ function* plated(chunks: readonly Float32Array[], sheet: GPUTexture): Generator<
       if (corners[i + 11] === 21 || corners[i + 11] === 22) yield boxOf(corners, i, 12, 9, sheet.width, sheet.height);
 }
 
-export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
+export async function raumDraw(
+  device: GPUDevice,
+  stamps: Stamps = unstamped,
+  panther?: Promise<MotorPool | undefined>,
+) {
   const lens = device.createShaderModule({ code: RAUM_LENS });
   const scene = device.createShaderModule({ code: RAUM_SCENE });
   const paint = device.createShaderModule({ code: CROWD });
@@ -137,7 +104,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       depthStencil: { ...depth, depthWriteEnabled: !blend },
       multisample: { count: SAMPLES },
     });
-  const [art, sky, finish, opaque, alpha, add, sun, bodies, crowd, mipmaps] = await Promise.all([
+  const [art, sky, finish, opaque, alpha, add, sun, bodies, crowd, mipmaps, roof, rain, vehicle] = await Promise.all([
     cityAssets(),
     screen('backdrop', true),
     screen('composite', false),
@@ -158,6 +125,17 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       fragment: { module: paint, entryPoint: 'faces', targets: [{ format }] },
     }),
     mipmapper(device, format),
+    pipeline({
+      vertex: { module: scene, entryPoint: 'fromSky', buffers: [vertex] },
+      depthStencil: { ...depth, depthCompare: 'less' },
+    }),
+    pipeline({
+      vertex: { module: scene, entryPoint: 'sprinkle' },
+      fragment: { module: scene, entryPoint: 'falling', targets: [{ format, blend: ink }] },
+      depthStencil: { ...depth, depthWriteEnabled: false },
+      multisample: { count: SAMPLES },
+    }),
+    panther,
   ]);
   const city = art.city;
   const cards = sprites(city, art.actors.width, art.actors.height);
@@ -180,12 +158,28 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
   };
   const pack = (size: number, usage: number) =>
     device.createBuffer({ size, usage: usage | buffersFlag.copyDestination });
-  const params = new Float32Array(152),
-    transforms = new Float32Array((city.parts.length + 1) * 16);
+  // The same field exterior the player can drive. The hull is static,
+  // so the city and its shadow maps upload these vertices just once.
+  let paintSheet: GPUTextureView | undefined;
+  if (vehicle) {
+    const size = [vehicle.hull.texture.width, vehicle.hull.texture.height];
+    const t = device.createTexture({
+      size,
+      format,
+      usage: textureFlag.textureBinding | textureFlag.copyDestination | textureFlag.renderAttachment,
+    });
+    device.queue.copyExternalImageToTexture({ source: vehicle.hull.texture }, { texture: t }, size);
+    paintSheet = t.createView();
+    const first = art.extra.reduce((n, partVertices) => n + partVertices.length, art.vertices.length) / 12;
+    art.extra.push(hoistPanther(city, vehicle, first));
+  }
+  const params = new Float32Array(courtUniforms),
+    transforms = new Float32Array((city.parts.length + 4) * 16);
   const view = pack(params.byteLength, buffersFlag.uniform),
     models = pack(transforms.byteLength, 0x80);
   // Each district already owns its vertex array. Upload consecutive ranges without duplicating
   // the base city or the districts in a combined CPU-side mesh.
+  const moving = movingSurfaces(art.extra, art.vertices.length / 12);
   const chunks = [art.vertices, ...art.extra];
   const mesh = pack(
       chunks.reduce((bytes, chunk) => bytes + chunk.byteLength, 0),
@@ -258,6 +252,33 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
   for (const part of city.parts)
     if (!part.track.length && part.id !== shipName && part.max[1] < 85) cast.draw(part.count, 1, part.first);
   cast.end();
+  // One top-down bake, independent of sun direction. Rain clips at the highest
+  // surface and the street shader reads that very same map for wetness.
+  const roofs = texture(384, 768, depthFormat).createView();
+  const cover = bake.beginRenderPass({
+    colorAttachments: [],
+    depthStencilAttachment: { view: roofs, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
+  });
+  cover.setPipeline(roof);
+  cover.setVertexBuffer(0, mesh);
+  for (const part of city.parts)
+    if (
+      !part.track.length &&
+      part.id !== shipName &&
+      part.max[0] > -48 &&
+      part.min[0] < 48 &&
+      part.max[2] > -96 &&
+      part.min[2] < 96
+    )
+      cover.draw(part.count, 1, part.first);
+  cover.end();
+  const rainBinding = device.createBindGroup({
+    layout: rain.getBindGroupLayout(0),
+    entries: [
+      { binding: 0, resource: { buffer: view } },
+      { binding: 14, resource: roofs },
+    ],
+  });
   device.queue.submit([bake.finish()]);
   people.destroy();
   const smooth = device.createSampler({
@@ -304,6 +325,8 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       decals.createView(),
       plates.createView(),
       actorShade,
+      roofs,
+      paintSheet ?? atlas,
     ),
   );
   interface Targets {
@@ -347,6 +370,8 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
   city.parts.forEach((_part, index) => model(index + 1, rest));
   const poses = new Map<string, Pose>();
   const draws: number[] = [];
+  const relief = airLane(city.parts);
+  const sorties: number[] = [];
   function draw(
     target: GPUTexture,
     t: number,
@@ -374,6 +399,17 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       draws.push(i);
       if (pose !== rest) model(i + 1, pose);
     });
+    sorties.length = 0;
+    relief(city.pulse, t, steady, (index, slot, pose, damage) => {
+      if (slot === 0) poses.set(incoming, pose);
+      if (!visible(city.parts[index]!, pose, cam, aspect, tan)) return;
+      const id = city.parts.length + 1 + slot;
+      model(id, pose);
+      // The affine transform consumes only xyz. Its spare bottom right
+      // value labels the damaged shuttle without modifying the source hull.
+      if (damage > 0) transforms[id * 16 + 15] = -damage;
+      sorties.push(index, id);
+    });
     params.fill(0);
     params.set([
       ...cam.eye,
@@ -397,22 +433,24 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       );
     params.set([...(cam.figure?.at ?? [0, 0, 0]), cam.blink ?? 0], 148);
     if (t >= 52.5) lights(params, poses, cam);
+    const drops = weather(params, city.pulse, t, steady);
     const batch = cards(cam, t, poses, speaker, layers(figures), aspect, conversationStart, crowd, steady);
     device.queue.writeBuffer(view, 0, params);
     device.queue.writeBuffer(models, 0, transforms);
     if (batch.data.length) device.queue.writeBuffer(flat, 0, batch.data);
     const encoder = device.createCommandEncoder();
-    // The city sun map stays baked. Draw only the animated cutouts into the
-    // local map, clearing it even when the last walker has just left view.
+    // One local depth map for animated geometry and cutouts.
     if (t >= 52.5) {
       const pass = encoder.beginRenderPass({
         ...timing(stamps),
         colorAttachments: [],
         depthStencilAttachment: { view: actorShade, depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' },
       });
+      pass.setPipeline(bodies);
+      pass.setBindGroup(0, casters);
+      pass.setVertexBuffer(0, mesh);
+      for (const { first, count } of moving) pass.draw(count, 1, first);
       if (batch.solid > batch.cut) {
-        pass.setPipeline(bodies);
-        pass.setBindGroup(0, casters);
         pass.setVertexBuffer(0, flat);
         pass.draw(batch.solid - batch.cut, 1, batch.cut);
       }
@@ -441,6 +479,10 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       const part = city.parts[i]!;
       pass.draw(part.count, 1, part.first, i + 1);
     }
+    for (let i = 0; i < sorties.length; i += 2) {
+      const part = city.parts[sorties[i]!]!;
+      pass.draw(part.count, 1, part.first, sorties[i + 1]);
+    }
     pass.setVertexBuffer(0, flat);
     if (batch.solid) pass.draw(batch.solid);
     // At the farthest depth, so it is shaded only where no part of the city stands.
@@ -457,6 +499,11 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
       pass.setBindGroup(0, surfaces[2]!);
       pass.draw(batch.total - batch.shadow, 1, batch.shadow);
     }
+    if (drops) {
+      pass.setPipeline(rain);
+      pass.setBindGroup(0, rainBinding);
+      pass.draw(6, drops);
+    }
     pass.end();
     const post = encoder.beginRenderPass({ ...timing(stamps), colorAttachments: [colour(target)] });
     post.setPipeline(finish);
@@ -471,6 +518,34 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
     mipmaps(encoder, sheet);
     device.queue.submit([encoder.finish()]);
   };
+  let lastNames = JSON.stringify(tribute);
+  function engrave(names: readonly string[]) {
+    const visible = names.length ? names.slice(0, 3) : tribute;
+    const stamp = JSON.stringify(visible);
+    if (stamp === lastNames) return;
+    for (let i = 0; i < 3; i++) {
+      const cell = city.tex['lettering.REMEMBRANCE 0' + i];
+      if (!cell) continue;
+      const [x, y, w, h] = cell;
+      const panel = new OffscreenCanvas(w, h);
+      const ink = panel.getContext('2d')!;
+      ink.font = 'bold 40px DM, monospace';
+      ink.textAlign = 'center';
+      ink.textBaseline = 'middle';
+      const name = (visible[i] ?? '').toUpperCase();
+      ink.fillStyle = '#281c14';
+      ink.fillText(name, w / 2, h / 2 + 2, w - 12);
+      ink.fillStyle = '#ffe6b9';
+      ink.fillText(name, w / 2, h / 2 - 1, w - 12);
+      device.queue.copyExternalImageToTexture(
+        { source: panel },
+        { texture: surfaceArt, origin: [x, y], premultipliedAlpha: true },
+        [w, h],
+      );
+    }
+    rebake(surfaceArt);
+    lastNames = stamp;
+  }
   const exhibit = (samples: CounterArt) => {
     refreshDisplays(device.queue, surfaceArt, city.tex, samples);
     rebake(surfaceArt);
@@ -480,6 +555,7 @@ export async function raumDraw(device: GPUDevice, stamps: Stamps = unstamped) {
     draw,
     release,
     exhibit,
+    engrave,
     fitCarrier: carrierAtlas(device.queue, materials, rebake),
     sight: courtSight(city, chunks),
   };

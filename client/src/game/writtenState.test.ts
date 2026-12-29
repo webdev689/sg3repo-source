@@ -23,6 +23,8 @@ const RARE = [
   'front friends rifle facing number',
   'front sites progress number',
   'front crews charge number',
+  'host assault born number',
+  'host assault beat number',
   'host drops flight number',
   'host echo was number',
   'host firstBreak number',
@@ -149,7 +151,9 @@ test('every state of the runs played, in the opening and on each kind of mission
     searched = fileOf({ rescueDone: true, intro, starter: '' });
   opening(searched, 900, 'begin', keys);
   opening(fileOf({ save: 'repair' }), 3000, 'begin', ['use', 'utility', ...Array<MissionAct>(8).fill('jump')]);
-  opening(null, 4600, 'practiceVault', ['reload', 'reload', 'frag', { retry: false }]);
+  // Keep the Gatling on target and let it reload when empty. Repeated manual reloads
+  // interrupt the bursts before the exposed core and its death discharge can be recorded.
+  opening(null, 4600, 'practiceVault', [{ retry: false }]);
   opening(null, 900, 'throwDrill', keys);
 
   const pack = { credits: 5, alloy: 2, plate: [0, 0, 0, 0, 0], medkit: [2, 1, 0, 0, 1] },

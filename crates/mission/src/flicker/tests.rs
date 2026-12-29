@@ -339,3 +339,23 @@ fn a_pilot_behind_the_specimen_is_protected_until_the_flicker_rounds_the_glass()
     let foe = &run.host[0];
     panic!("no reacquisition at {}, {} {:?}", foe.x, foe.z, hunt(foe));
 }
+
+#[test]
+fn a_flicker_waits_while_anothers_special_attack_is_on_the_same_soldier() {
+    use crate::assault::{Cast, library::Move};
+    let (mut run, mut foe) = scene(false);
+    run.stand_on(crate::land::field::land(&[]));
+    foe.round = 1;
+    foe.flicker.as_mut().unwrap().ready = 0;
+    let k = run.spawn(Kind::Husk, foe.x + 3., foe.z, 0.);
+    let mut peer = run.host.remove(k);
+    peer.flicker = Some(Flicker::new(2, false));
+    run.host.push(peer);
+    assert!(hunt(&foe).may_follow(&run, &foe));
+    let peer = &mut run.host[0];
+    let at = [run.player.x, run.player.motion.height, run.player.z];
+    peer.intent.cast = Some(Box::new(Cast::base(peer, Move::Eruption, run.t, foe.prey, at)));
+    assert!(!hunt(&foe).may_follow(&run, &foe));
+    foe.prey += 1;
+    assert!(hunt(&foe).may_follow(&run, &foe), "it is after somebody else");
+}

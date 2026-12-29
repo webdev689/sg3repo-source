@@ -11,6 +11,9 @@ interface Resident {
   readonly person: Person;
   /** Keep the turn alive across a pause or closed door, even if its voice has to stop. */
   readonly muffled?: boolean;
+  readonly remark?: string;
+  readonly response?: string;
+  readonly trackTime?: number;
   readonly pose: { x: number; z: number; action: string; age?: number };
 }
 interface Source {
@@ -88,10 +91,12 @@ export class CourtSpeech {
     this.quietUntil = this.end = 0;
   }
 
-  private say(voice: Voice, direct: boolean, t: number, acceptReport?: () => boolean): void {
+  private say(voice: Voice, direct: boolean, t: number, acceptReport?: () => boolean, clock: number | null = t): void {
     const { person, text, mood, gain, pan, obstruction } = voice;
     const length = Math.max(0.55, text.length * 0.063);
-    const duration = direct ? Math.min(10, length) : Math.min(boundary(person, t, true), 2.35, Math.max(1.38, length));
+    const duration = direct
+      ? Math.min(10, length)
+      : Math.min(clock === null ? 2.15 : boundary(person, clock, true), 2.35, Math.max(1.38, length));
     if (!direct && duration < 1) {
       this.answer = null;
       return;
@@ -110,7 +115,7 @@ export class CourtSpeech {
         speaker: voiceSeed(person),
         text,
         duration,
-        channel: 'near',
+        channel: person.id === 'court-dispatch' ? 'radio' : 'near',
         ...(identity && { identity }),
         ...(mood && { mood, take: this.take++ }),
         ...(obstruction && { obstruction }),
@@ -149,23 +154,26 @@ export class CourtSpeech {
 
   private begin(voice: Source, crowd: readonly Resident[], player: Listener, t: number, captions: boolean) {
     const { person } = voice;
+    const actor = crowd.find((item) => item.person === person);
+    // Guards salute outside their patrol track. Visitors speak on the clock used to sample their pose.
+    const clock = actor?.pose.action === 'salute' ? null : actor?.trackTime;
     if (this.answer?.person === person) {
       const { text, mood, confirm } = this.answer;
       this.answer = null;
       if (confirm && !captions) return;
-      this.say({ ...voice, text, ...(mood && { mood }) }, false, t, confirm);
+      this.say({ ...voice, text, ...(mood && { mood }) }, false, t, confirm, clock);
       return;
     }
     const turn = this.talk.open(person, crowd, captions && !voice.obstruction && voice.gain >= 0.14);
     if (!turn) return;
     const { reply, ...line } = turn;
     if (reply) {
-      const wait = boundary(reply.person, t, false);
       const other = crowd.find((each) => each.person === reply.person);
+      const wait = boundary(reply.person, other?.trackTime ?? t, false);
       if (wait > 0 && other && distance(other.pose, player) < reach)
         this.answer = { ...reply, lead: person, by: t + wait + 0.4 };
     }
-    this.say({ ...voice, ...line }, false, t);
+    this.say({ ...voice, ...line }, false, t, undefined, clock);
   }
 
   follow(
@@ -216,7 +224,7 @@ export class CourtSpeech {
     let following = false;
     for (const item of people) {
       const { person, pose } = item;
-      if (pose.action !== 'talk' || !person.lines[0] || canAddress(person)) {
+      if ((!item.remark && (pose.action !== 'talk' || !person.lines[0])) || canAddress(person)) {
         this.heard.delete(person);
         continue;
       }
@@ -230,7 +238,7 @@ export class CourtSpeech {
       // Missed turns never queue up. A late arrival cannot trigger a reply without its opening.
       if (this.heard.has(person)) continue;
       this.heard.add(person);
-      if (muted || (pose.age ?? 0) > 0.4) continue;
+      if (muted || (pose.action !== 'salute' && (pose.age ?? 0) > 0.4)) continue;
       if (this.answer ? this.answer.person !== person : this.talk.isReply(person.id)) continue;
       // A clear conversation on this side of a wall wins over muffled voices behind it.
       const candidate = this.hear(item, player, sight);

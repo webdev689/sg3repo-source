@@ -2,3 +2,7 @@
 // room's walk stay in vessel coordinates, with the bow towards negative Z.
 export const BRIDGE_Z = -11.8;
 export const BRIDGE_MOUTH = -6.6;
+
+/** The emitter and pointer share the dimensions of the baked glass.
+ *  Port offsets are relative to the centre of its 768 by 480 artwork. */
+export const CHART_GLASS = { height: 1.03, halfWidth: 1.3, halfDepth: 0.8125, port: 307, slit: 131 } as const;

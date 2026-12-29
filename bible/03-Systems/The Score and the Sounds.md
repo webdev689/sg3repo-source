@@ -64,8 +64,9 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   (`game/gunTrack.ts`), and the page readies those before the first is heard.
 - **Each sound's recording, level, timing and what stops it**, each piece of music's and each room's are one line of
   `platform/sounds.json` ([[Using the Sound Board]]).
-- **One ceiling** limits the mix ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']],
-  `page/soundMeasure.ts`, `page/scoreMixer.ts`); the music and the loops keep their takes' levels. Mono takes play
+- **One ceiling** limits every mix together, the enemies' attacks among them
+  ([[Every Sound Is Levelled by One Rule and Held Under One Ceiling, as No Shores']], `page/soundMeasure.ts`,
+  `page/scoreMixer.ts`); the music and the loops keep their takes' levels. Mono takes play
   3 dB up, to make up for what the centred panner takes.
 
 ## The music

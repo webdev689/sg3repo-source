@@ -1,4 +1,5 @@
-import type { EnvoyMenu } from '../platform/envoys.ts';
+import type { CourtArchive, CourtPulse } from '../platform/courtPulse.ts';
+import type { EnvoyMenu, MarketSignal } from '../platform/envoys.ts';
 // A frame of input for the first arrival and every later visit. Presentation only.
 // The room keeps ticking the authoritative mission while the player explores.
 import type { InputEvent, Pad } from '../platform/input.ts';
@@ -8,16 +9,25 @@ import type { MissionFile } from '../rules/mission.ts';
 import type { Registry } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
-import { hubActions, hubParts, courtCommands } from './courtControls.ts';
+import { label, hubActions, hubParts, courtCommands } from './courtControls.ts';
 import { TravelHold } from './travelHold.ts';
 import { CourtDirectory, courtStrip, inside, type CityHud } from './courtDirectory.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
 import { WalkingKeys, walks } from './walkingKeys.ts';
+import { belowTracker } from './watchTracker.ts';
 
 /** Film seconds. The embedded transfer starts at skip and the court loop takes over at score. */
 export const HOME_TIMING = { skip: 51, control: 56.5, score: 57 } as const;
 
 export interface HomeFrame {
+  readonly pulse?: CourtPulse;
+  readonly archive?: CourtArchive;
+  readonly visitPlace?: (place: 'board' | 'memorial' | 'inspect', id?: string) => void;
+  readonly reading?: boolean;
+  readonly honoring?: boolean;
+  readonly gesture?: 'salute' | 'wave';
+  readonly stock?: MarketSignal;
+  readonly marketPledge?: MissionFile['pledge'];
   readonly guideActive?: boolean;
   readonly welcome?: boolean;
   readonly largeCaptions?: boolean;
@@ -72,6 +82,8 @@ export interface HomeVisit {
   /** A desk has the input. */
   readonly desk?: boolean;
   readonly suggestion?: number;
+  /** First Watch shows its tracker under the plate. */
+  readonly guided?: boolean;
   /** Native Court visits can open the pause menu. */
   readonly pause?: () => void;
   readonly mute: () => void;
@@ -89,6 +101,21 @@ interface Press {
   tapped: boolean;
   /** Seconds held. */
   age: number;
+}
+
+/** Under the page's chat button, which starts 64 down or below First Watch's tracker and is 75 by 42 for a finger.
+ *  Beside it where the glass ends too soon, as on a phone held upright. */
+export function gestureBoxes(view: View, guided: boolean) {
+  const { left, top, scale, h } = courtStrip(view);
+  const chat = Math.max(top + 64 * scale, guided ? belowTracker(view) : 0);
+  const tall = Math.max(44, 38 * scale);
+  const under = chat + 48 + tall < top + h;
+  return [0, 1].map((i) => ({
+    x: left + 13 * scale + i * 64 * scale + (under ? 0 : 81),
+    y: under ? chat + 48 : chat,
+    w: 60 * scale,
+    h: tall,
+  }));
 }
 
 /** A resting finger or a mouse held for looking is not an interaction. */
@@ -148,6 +175,7 @@ export class HomeInput {
   private touch = false;
   private padMode = false;
   private hasPause = false;
+  private guided = false;
   private readonly directory = new CourtDirectory();
 
   guide(target: number) {
@@ -195,6 +223,7 @@ export class HomeInput {
     // Hit the controls as drawn.
     const touchLayout = this.touchLayout;
     this.hasPause = !!visit.pause;
+    this.guided = !!visit.guided;
     const buttons = travelButtons(view, touchLayout, this.hasPause);
     const commands = this.hasPause ? courtCommands(view, touchLayout, this.padMode) : null;
     const { time, steady, alias, sens, mute, skip } = visit;
@@ -254,6 +283,7 @@ export class HomeInput {
     }
     this.walking.frame(events, !moving ? 'none' : visit.desk ? 'screen' : 'walk');
     for (const press of this.presses.values()) press.age += dt;
+    let gesture: HomeFrame['gesture'];
     let use = false,
       back = false,
       turn = 0,
@@ -294,6 +324,7 @@ export class HomeInput {
           if (event.repeat && !(this.resumed && walks(key))) break;
           this.touch = this.padMode = false;
           if (moving) this.keys.add(key);
+          if (key === 'g' || key === 'h') gesture = key === 'g' ? 'salute' : 'wave';
           if (key === 'u' || key === 'm') mute();
           if (key === 'p') menu = true;
           if (key === 'escape') {
@@ -322,6 +353,13 @@ export class HomeInput {
             if (commands && free && inside(commands.pause, x, y)) {
               menu = true;
               break;
+            }
+            if (this.touch && commands && visit.board && free) {
+              const button = gestureBoxes(view, this.guided).findIndex((b) => inside(b, x, y));
+              if (button >= 0) {
+                gesture = button === 0 ? 'salute' : 'wave';
+                break;
+              }
             }
             const stick = this.touch && x - left < (right - left) * 0.43;
             // Acquiring pointer lock must not also interact.
@@ -401,6 +439,7 @@ export class HomeInput {
       this.touch = false;
       this.padMode = true;
     }
+    if (tap(14) || tap(15)) gesture = tap(14) ? 'salute' : 'wave';
     cut ||= tap(0);
     menu ||= tap(9);
     use ||= tap(0);
@@ -437,6 +476,7 @@ export class HomeInput {
       touch: this.touch,
       padMode: this.padMode,
       ...(moving && visit.pause && { city: this.directory.snapshot(view) }),
+      ...(moving && gesture && !use && !menu && !back && { gesture }),
       sprint: moving && sprint,
       use: moving && use,
       lock,
@@ -483,6 +523,27 @@ export class HomeInput {
     const touchLayout = this.touchLayout;
     const { vessel, y: top, h, scale: size } = travelButtons(view, touchLayout, this.hasPause);
     if (this.hasPause) {
+      if (touchLayout && canBoard) {
+        part('gestures', 3, () => {
+          gestureBoxes(view, this.guided).forEach((b, i) => {
+            ctx.fillStyle = '#0c1c2dd9';
+            ctx.fillRect(b.x, b.y + 4, b.w, b.h - 8);
+            ctx.fillStyle = '#769da4';
+            ctx.fillRect(b.x, b.y + 4, 2, b.h - 8);
+            label(
+              ctx,
+              i ? 'WAVE' : 'SALUTE',
+              b.x + b.w / 2,
+              b.y + b.h / 2,
+              11 * size,
+              '#e3f4f3',
+              b.w - 5,
+              'Space',
+              'center',
+            );
+          });
+        });
+      } else part('gestures', 3, () => {});
       hubActions(
         ctx,
         signal,

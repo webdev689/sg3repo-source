@@ -5,6 +5,8 @@ import { TICK_HZ } from '../../../../generated/messages/ts/rules.ts';
 import { issues, REACH, STRIKE } from '../hostiles/soldierIssue.ts';
 import type { Host, Player, Run } from '../run.ts';
 import { angle, atan2, clamp, hypot } from './shared.ts';
+import { pendingStrike, segment, threatens } from './assaultMark.ts';
+import { contactTime } from '../hostiles/assaultPose.ts';
 import { boots } from './level.ts';
 import { stageOf } from '../../platform/introStage.ts';
 
@@ -75,19 +77,39 @@ const blows = {
 
 /** Only telegraph a live blow during its windup. The target that will connect first owns a crowded bearing. A player
  *  in the air comes down on the `floor`. */
-export function swipes(p: Player, enemies: readonly Host[], blocked: (enemy: Host) => boolean, floor = 0) {
+export function swipes(p: Player, enemies: readonly Host[], blocked: (enemy: Host) => boolean, floor = 0, slot = 0) {
   const marks: { yaw: number; progress: number }[] = [];
   for (const e of enemies) {
-    if (e.kind !== 'skitter' && e.kind !== 'husk' && !(e.kind === 'soldier' && e.rifle?.blade)) continue;
-    const { at, reach, tall } = blows[e.kind];
-    if (e.hp <= 0 || e.t < 0 || e.status !== 'attack' || e.dealt || e.age >= at) continue;
-    const dx = e.x - p.x,
-      dz = p.z - e.z;
-    if (hypot(dx, dz) >= reach || blocked(e)) continue;
-    const height = feetAt(p, at - e.age, floor);
-    if (Math.abs(height - (e.lift ?? 0)) >= tall) continue;
-    const yaw = angle(atan2(dx, dz) - p.yaw);
-    const progress = clamp(e.age / at);
+    if (e.hp <= 0 || e.t < 0 || e.status !== 'attack') continue;
+    let progress: number, yaw: number;
+    if (e.assault) {
+      const a = e.assault;
+      // Grips can only hit their original victim. A blast still threatens anyone in its footprint.
+      if (a.victim !== slot && ['latch', 'grab', 'throw', 'tendril'].includes(a.move)) continue;
+      if (!pendingStrike(a) || (!['detonate', 'trap', 'corruption'].includes(a.move) && blocked(e))) continue;
+      let i = a.beat;
+      for (; i < a.hits; i++) {
+        const at = contactTime(a, i);
+        if (threatens(a, p.x, p.z, i, feetAt(p, Math.max(0, at - a.age), floor))) break;
+      }
+      if (i === a.hits) continue;
+      const start = i ? contactTime(a, i - 1) : 0;
+      progress = clamp((a.age - start) / Math.max(0.001, contactTime(a, i) - start));
+      const { from, shape } = segment(a, i);
+      const source = shape === 'destination' && Math.hypot(from[0] - p.x, from[2] - p.z) < 0.35 ? a.origin : from;
+      yaw = angle(atan2(source[0] - p.x, p.z - source[2]) - p.yaw);
+    } else {
+      if (e.kind !== 'skitter' && e.kind !== 'husk' && !(e.kind === 'soldier' && e.rifle?.blade)) continue;
+      const { at, reach, tall } = blows[e.kind];
+      if (e.dealt || e.age >= at) continue;
+      const dx = e.x - p.x,
+        dz = p.z - e.z;
+      if (hypot(dx, dz) >= reach || blocked(e)) continue;
+      const height = feetAt(p, at - e.age, floor);
+      if (Math.abs(height - (e.lift ?? 0)) >= tall) continue;
+      yaw = angle(atan2(dx, dz) - p.yaw);
+      progress = clamp(e.age / at);
+    }
     const existing = marks.find((m) => Math.abs(angle(m.yaw - yaw)) < 0.58);
     if (!existing) marks.push({ yaw, progress });
     else if (progress > existing.progress) Object.assign(existing, { yaw, progress });
@@ -109,7 +131,8 @@ export function rifleLanes({
   if (dead || !stageOf(step).riflemen) return lanes;
   for (const e of host) {
     const rifle = e.rifle;
-    if (!rifle || rifle.blade || e.kind !== 'soldier' || e.hp <= 0 || e.t < 0 || e.status !== 'attack') continue;
+    if (e.assault || !rifle || rifle.blade || e.kind !== 'soldier' || e.hp <= 0 || e.t < 0 || e.status !== 'attack')
+      continue;
     if (rifle.reloading || rifle.suppressed > 0 || (!e.wind && !e.dealt)) continue;
     const ax = rifle.aim[0] - e.x,
       az = rifle.aim[2] - e.z,

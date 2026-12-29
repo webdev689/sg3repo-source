@@ -325,3 +325,18 @@ test('a guest is there with no username, as nothing can be asked of one', async 
   const [person] = page.people();
   assert.deepEqual([person?.name, person?.account], ['Tor', null]);
 });
+
+test('Only valid idle gestures, seated state and moving sprint survive a Court tick', async () => {
+  const { host, clock } = court();
+  const page = await joined(host, 'a', 'one');
+  for (const gesture of [1, 2, 3]) {
+    host.message(page, walkBytes({ gesture, gestureAge: 22, sprint: true }));
+    clock.advance(TICK_MS);
+    const row = page.people()[0]!;
+    assert.deepEqual([row.gesture, row.gestureAge, row.sprint], [gesture, 22, undefined]);
+  }
+  host.message(page, walkBytes({ walking: true, gesture: 2, sprint: true }));
+  clock.advance(TICK_MS);
+  const row = page.people()[0]!;
+  assert.deepEqual([row.gesture, row.gestureAge, row.sprint], [undefined, undefined, true]);
+});

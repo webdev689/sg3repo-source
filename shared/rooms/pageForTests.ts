@@ -73,6 +73,9 @@ export function walkBytes({
   title = 0,
   busy = false,
   glyph = 0,
+  gesture = 0,
+  gestureAge = 0,
+  sprint = false,
 } = {}): Uint8Array {
   const builder = new Builder(128);
   const body = Walk.createWalk(
@@ -86,6 +89,9 @@ export function walkBytes({
     title,
     busy,
     glyph,
+    gesture,
+    gestureAge,
+    sprint,
   );
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Walk, body));
   return builder.asUint8Array().slice();
@@ -93,6 +99,9 @@ export function walkBytes({
 
 /** A commander a shared place says is there. */
 export interface PersonRead {
+  readonly gesture?: number;
+  readonly gestureAge?: number;
+  readonly sprint?: boolean;
   readonly player: number;
   /** Their account's username; null for a guest. */
   readonly account: string | null;
@@ -146,6 +155,8 @@ function peopleOf(message: FromRoom): { people: PersonRead[]; vessel: VesselRead
       title,
       busy: person.busy(),
       glyph: person.glyph(),
+      ...(person.gesture() && { gesture: person.gesture(), gestureAge: person.gestureAge() }),
+      ...(person.sprint() && { sprint: true }),
     };
   });
   return { people: there, vessel };

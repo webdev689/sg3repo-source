@@ -1,73 +1,48 @@
 import { FACTIONS } from '../../../shared/war/war.ts';
 import { fleetTarget } from './conquestFleets.ts';
 import { localFleet } from './conquestFronts.ts';
-import { focusSite } from './conquestOrbit.ts';
-import { layout } from './conquestHud.ts';
+import { ChartJourney, select } from './conquestJourney.ts';
+import { plot } from './conquestHud.ts';
+import { overlay, zoomStep } from './conquestMotion.ts';
 import { chooseProposal, councilKey, inspectProposal, launched } from './conquestBallot.ts';
 import { reportRow } from './conquestLog.ts';
-import {
-  groundSite,
-  passage,
-  refusal,
-  type ChartState,
-  type Campaign,
-  type Topology,
-  type World,
-} from './conquestTypes.ts';
-import { barred, type Fight, fightsOf } from './conquestWar.ts';
+import { groundSite, passage, refusal, type ChartState, type World } from './conquestTypes.ts';
+import { type Fight, fightsOf } from './conquestWar.ts';
 import type { ChartEvent } from './conquestPointer.ts';
 
+export { initial, select } from './conquestJourney.ts';
+
 const PAGE = 230;
+const tool: Partial<Record<ChartState['modal'], string>> = { worlds: 'index', war: 'war', guide: 'legend' };
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-export function initial(data: Campaign, map: Topology): ChartState {
-  const world = data.worlds.find((body) => body.id === 'nacre') ?? data.worlds[0]!;
-  const system = data.systems.find((star) => star.id === world.system)!;
-  return {
-    data,
-    map,
-    world,
-    system,
-    sector: data.sectors.find((sector) => sector.id === system.sector)!,
-    at: data.worlds.find((body) => body.id === map.hub)!,
-    level: 0,
-    layer: 'terrain',
-    site: 0,
-    time: 0,
-    yaw: 0,
-    overhead: 0,
-    zoom: 1,
-    panX: 0,
-    panY: 0,
-    lift: 1,
-    hover: '',
-    lon: 0,
-    lat: 0,
-    borders: true,
-    modal: '',
-    scroll: 0,
-    query: '',
-    filter: 'all',
-  };
+type Drag = {
+  x: number;
+  y: number;
+  id: string;
+  action: 'turn' | 'pan' | 'orbit' | 'scroll' | 'press';
+  moved: boolean;
+  order: string;
+};
+
+// These buttons keep the same id as their destination or authority changes.
+// A release may only confirm the order that was visible before the press.
+function order(state: ChartState) {
+  const { level, world, at: berth, site, guest, modal, details, tools, proposal } = state;
+  return [level, world.id, berth?.id, site, guest, modal, !!details, !!tools, !!state.cinematic, proposal].join('/');
 }
-export function select(state: ChartState, world: World) {
-  state.world = world;
-  state.system = state.data.systems.find((system) => system.id === world.system)!;
-  state.sector = state.data.sectors.find((sector) => sector.id === state.system.sector)!;
-  state.site = 0;
-  state.lift = 0;
-  state.scroll = 0;
-  state.hover = '';
+function commits(id: string) {
+  return id === 'ping' || id === 'warp' || id === 'land' || id.startsWith('dir-back-');
 }
-type Drag = { x: number; y: number; id: string; action: 'turn' | 'pan' | 'orbit' | 'scroll' | 'press'; moved: boolean };
+
 export class Navigation {
   readonly state: ChartState;
   closed = false;
   private drag: Drag | null = null;
   private x = 0;
   private y = 0;
-  private turn = 0;
-  private tilt = 0;
-  private rotation: { lon: number; lat: number } | null = null;
+  private readonly journey: ChartJourney;
+  private width = 0;
+  private height = 0;
   private lastWheel = -1;
   private savedScroll = 0;
   scrollMax = 0;
@@ -77,67 +52,42 @@ export class Navigation {
   }
   constructor(state: ChartState) {
     this.state = state;
+    this.journey = new ChartJourney(state);
   }
-  /** Opens on the planet the vessel is at, or, over Raum, on every front. */
   resume() {
-    const { state } = this;
     this.closed = false;
-    this.drag = null;
-    delete state.course;
-    if (state.at?.regions.length) {
-      select(state, state.at);
-      // On the mission already chosen, or on a front of the planet's that the player may fly at: they came for that.
-      const { theater, world, landing, chosen } = state;
-      const flown = landing?.at ?? chosen?.at;
-      const set = world.regions.findIndex(({ id }) => id === flown && !(theater && barred(theater, id)));
-      const here = theater ? fightsOf(theater).filter(({ planet }) => planet === world.id) : [];
-      const best = here.find(({ front }) => !barred(theater!, front.region)) ?? here[0];
-      state.site = set >= 0 ? set : best ? this.siteOf(best) : 0;
-    }
-    this.navigate(state.at?.regions.length ? 3 : 0);
-    this.state.yaw = this.turn = 0;
-    this.state.overhead = this.tilt = 0;
+    this.state.cinematic = false;
+    this.lastWheel = -1;
+    this.open('');
+    this.journey.resume();
   }
-  private siteOf({ front }: Fight) {
-    return Math.max(
-      0,
-      this.state.world.regions.findIndex(({ id }) => id === front.region),
-    );
+  private visit(world: World, site?: number) {
+    this.navigate(this.state.at === world ? 3 : 2, world, site);
   }
-  /** Leads to a front: to its region where the vessel is at its planet, else to the planet, to warp there. */
   private goTo(region: string) {
     const { state } = this;
     const fight = state.theater && fightsOf(state.theater).find(({ front }) => front.region === region);
     const world = state.data.worlds.find(({ id }) => id === fight?.planet);
-    if (!fight || !world) return;
-    select(state, world);
-    state.site = this.siteOf(fight);
-    this.navigate(state.at === world ? 3 : 2);
+    const site = world?.regions.findIndex(({ id }) => id === region);
+    if (world && site !== undefined && site >= 0) this.visit(world, site);
   }
-  private centre() {
-    const state = this.state;
-    state.zoom = 1;
-    delete state.zoomTarget;
-    state.panX = 0;
-    state.panY = 0;
-    this.turn = 360 * Math.round(state.yaw / 360);
-    if (state.level === 3) this.rotation = focusSite(state.world, state.site);
+  /** A lost report must not leave a hidden input trap over the chart. */
+  reportLost() {
+    if (['war', 'council', 'fleets'].includes(this.state.modal)) this.directory('dir-close');
   }
-  private navigate(level: ChartState['level']) {
-    const state = this.state;
-    if (level === 1 && !state.world.regions.length) {
-      const first = state.map.sectors.find((fan) => fan.id === state.sector.id)?.territories[0];
-      const world = state.data.worlds.find((item) => item.id === first?.worldId);
-      if (world) select(state, world);
-    }
-    state.level = level;
-    this.rotation = null;
-    state.systemsOpen = false;
+  private navigate(level: ChartState['level'], world = this.state.world, site?: number) {
+    this.journey.enter(level, this.state.details ? 0 : this.briefScroll, world, site);
     this.open('');
-    this.centre();
+  }
+  private back(level?: ChartState['level'], zooming = false) {
+    this.open('');
+    this.journey.back(level, zooming);
   }
   private open(modal: ChartState['modal']) {
-    if (modal) this.savedScroll = this.state.scroll;
+    this.drag = null;
+    if (this.state.details) this.state.scroll = 0;
+    this.state.tools = this.state.details = false;
+    if (modal && !this.state.modal) this.savedScroll = this.state.scroll;
     delete this.state.proposal;
     if (modal === 'council') inspectProposal(this.state);
     Object.assign(this.state, {
@@ -151,17 +101,23 @@ export class Navigation {
     });
     this.scrollMax = 0;
   }
+  private limitPan(w: number, h: number) {
+    const { state } = this;
+    state.panX = clamp(state.panX, -w * 0.65, w * 0.65);
+    state.panY = clamp(state.panY, -h * 0.65, h * 0.65);
+  }
   private zoom(dir: number) {
-    const state = this.state;
-    const old = state.zoom;
-    if (old === 1) state.zoomTarget = state.world.id;
-    const next = clamp(Math.round((old - 1) / 0.23) + dir, -1, 6);
-    state.zoom = next < 0 ? 0.78 : 1 + next * 0.23;
-    state.panX *= state.zoom / old;
-    state.panY *= state.zoom / old;
-    if (state.zoom === 1) {
-      delete state.zoomTarget;
-      state.panX = state.panY = 0;
+    this.drag = null;
+    this.state.tools = false;
+    if (this.state.cinematic && ((dir < 0 && this.state.zoom <= 0.78) || (dir > 0 && this.state.zoom >= 2.37))) return;
+    const change = zoomStep(this.state, dir);
+    if (change) {
+      if (overlay(this.state)) this.directory('dir-close');
+      if (change === 'up') this.back(undefined, true);
+      else this.activate(change);
+    } else if (this.width && this.height) {
+      const { w, h } = plot(this.state, this.width, this.height);
+      this.limitPan(w, h);
     }
   }
   private directory(id: string) {
@@ -183,13 +139,18 @@ export class Navigation {
       const row = FACTIONS.findIndex((faction) => id === 'dir-fleet-' + faction);
       if (row >= 0 && state.theater?.war.fleets) state.row = row;
       const jump = fleetTarget(state);
-      if (jump && jump.id === id) {
-        select(state, jump.world);
-        state.site = jump.site;
-        this.navigate(state.at === jump.world ? 3 : 2);
+      if (jump && jump.id === id) this.visit(jump.world, jump.site);
+      return;
+    }
+    if (state.modal === 'war') {
+      if (id.startsWith('dir-front-')) this.goTo(id.slice(10));
+      if (id === 'dir-all' || id === 'dir-log') {
+        state.filter = id.slice(4);
+        state.scroll = state.row = 0;
       }
       return;
     }
+    if (state.modal !== 'worlds') return;
     if (id === 'dir-find') {
       state.searchKeys = !state.searchKeys;
       return;
@@ -200,74 +161,76 @@ export class Navigation {
     }
     if (id.startsWith('dir-world-')) {
       const world = state.data.worlds.find((item) => item.id === id.slice(10));
-      if (world) {
-        select(state, world);
-        this.navigate(2);
+      if (world) this.navigate(2, world);
+      return;
+    }
+    if (id === 'dir-clear') {
+      state.query = '';
+      state.filter = 'all';
+    } else if (id === 'dir-all' || state.data.sectors.some((sector) => 'dir-' + sector.id === id))
+      state.filter = id.slice(4);
+    state.scroll = 0;
+  }
+  activate(id: string) {
+    if (this.closed || this.state.plan) return;
+    if (this.state.cinematic || id === 'cinematic') {
+      if (id === 'cinematic' && !this.state.modal) {
+        this.open('');
+        this.state.cinematic = !this.state.cinematic;
       }
       return;
     }
-    if (id.startsWith('dir-front-')) {
-      this.goTo(id.slice(10));
-      return;
-    }
-    if (state.modal === 'war' && (id === 'dir-all' || id === 'dir-log')) {
-      state.filter = id.slice(4);
-      state.scroll = state.row = 0;
-      return;
-    }
-    if (state.modal === 'worlds') {
-      if (id === 'dir-clear') {
-        state.query = '';
-        state.filter = 'all';
-      } else if (id === 'dir-all' || state.data.sectors.some((sector) => 'dir-' + sector.id === id))
-        state.filter = id.slice(4);
-      state.scroll = 0;
-    }
-  }
-  activate(id: string) {
-    if (!id || this.closed) return;
+    if (id !== 'tools') this.state.tools = false;
+    if (!id) return;
     const state = this.state,
       index = Number(id.split('-').at(-1));
     if (state.modal) {
-      if (id.startsWith('dir-')) this.directory(id);
+      if (id.startsWith('dir-')) return this.directory(id);
+      if (!overlay(state) || ['menu-panel', 'warp', 'land', 'inspect', 'open-system'].includes(id)) return;
+      const same = id === tool[state.modal];
+      this.directory('dir-close');
+      if (same) return;
+    }
+    if (id === 'rendezvous') {
+      const call = state.signals?.incoming(state.data);
+      if (call) this.visit(call.world, call.site);
       return;
     }
-    if (id === 'toggle-systems') {
-      state.systemsOpen = !state.systemsOpen;
+    if (id === 'ping') {
+      if (state.signals?.canMark)
+        state.signals.mark(state.world.id, state.level === 3 ? state.world.regions[state.site]?.id : undefined);
+      return;
+    }
+    if (id === 'tools' || id === 'details') {
+      const active = !state[id];
+      this.open('');
+      state[id] = active;
       return;
     }
     if (id.startsWith('system-')) {
       const system = id.slice(7);
       const world =
         state.world.system === system ? state.world : state.data.worlds.find((body) => body.system === system);
-      if (world) {
-        select(state, world);
-        this.navigate(2);
-      }
+      if (world) this.navigate(2, world);
       return;
     }
     if (id === 'bridge') {
       this.closed = true;
-      state.systemsOpen = false;
       return;
     }
-    if (id.startsWith('level-') && index <= state.level) {
-      this.navigate(index as ChartState['level']);
+    if (/^level-[0-3]$/.test(id) && index <= state.level) {
+      this.back(index as ChartState['level']);
       return;
     }
-    if (id === 'up') {
-      if (state.level) this.navigate((state.level - 1) as ChartState['level']);
-      else this.centre();
+    if (id === 'up' || id === 'return') {
+      if (state.level) this.back();
+      else this.journey.centre();
       return;
     }
     if (id === 'land') {
       const site = groundSite(state);
-      if (!site || state.at !== state.world || refusal(state)) return;
+      if (state.level !== 3 || !site || state.at !== state.world || refusal(state)) return;
       state.plan = site;
-      return;
-    }
-    if (id === 'return') {
-      this.navigate(0);
       return;
     }
     if (id === 'open-system') {
@@ -275,46 +238,46 @@ export class Navigation {
       return;
     }
     if (id === 'position' && state.at) {
-      select(state, state.at);
-      this.navigate(2);
+      if (state.level === 3) this.journey.centre();
+      else this.visit(state.at);
       return;
     }
     if (id === 'inspect') {
-      if (state.level === 2 && passage(state) === 'inspect') this.navigate(3);
+      if (state.level < 3 && passage(state) === 'inspect')
+        this.visit(state.world, state.level === 2 ? state.site : undefined);
       return;
     }
     if (id === 'warp') {
-      if (state.level !== 2 || passage(state) !== 'warp') return;
+      if (state.level === 3 || passage(state) !== 'warp') return;
       state.course = state.world.name;
-      delete state.landing;
       this.closed = true;
       return;
     }
     if (id.startsWith('sector-')) {
       const fan = state.map.sectors.find((item) => item.id === id.slice(7));
       if (!fan) return;
-      if (state.sector.id !== fan.id || !state.world.regions.length)
-        select(
-          state,
-          state.data.worlds.find((item) => item.id === fan.territories[0]?.worldId)!,
-        );
-      this.navigate(1);
+      const world =
+        state.sector.id === fan.id && state.world.regions.length
+          ? state.world
+          : state.data.worlds.find((item) => item.id === fan.territories[0]?.worldId);
+      if (world) this.navigate(1, world);
       return;
     }
     if (id.startsWith('cell-') || id.startsWith('planet-') || id.startsWith('world-')) {
       const world = state.data.worlds.find((item) => item.id === id.slice(id.indexOf('-') + 1));
       if (!world) return;
       if (state.world === world) {
-        if (state.level === 2) this.activate('inspect');
+        if (state.level === 2) this.activate(world === state.at ? 'inspect' : 'zoom-in');
         else this.navigate(2);
         return;
       }
-      select(state, world);
-      if (state.level === 3) this.navigate(2);
+      if (state.level === 3) this.navigate(2, world);
+      else select(state, world);
+      return;
     }
-    if (id.startsWith('site-') && state.world.regions[index]) {
+    if (state.level === 3 && id.startsWith('site-') && state.world.regions[index]) {
       state.site = index;
-      this.rotation = focusSite(state.world, index);
+      this.journey.focus();
       return;
     }
     if (id.startsWith('front-')) {
@@ -334,33 +297,32 @@ export class Navigation {
     if (id === 'index') this.open('worlds');
     if (id === 'legend') this.open('guide');
     if (id === 'overlay') state.borders = !state.borders;
-    if (id === 'camera' && state.level <= 1) {
-      this.tilt = 1 - this.tilt;
-      this.centre();
-    }
-    if (id === 'center') this.centre();
+    if (id === 'camera' && state.level <= 1) this.journey.swivel();
+    if (id === 'center') this.journey.centre();
     if (id === 'zoom-in' || id === 'zoom-out') this.zoom(id === 'zoom-in' ? 1 : -1);
-    if (id.startsWith('layer-')) state.layer = id.slice(6) as ChartState['layer'];
+    if (id === 'layer-cycle')
+      state.layer = state.layer === 'terrain' ? 'power' : state.layer === 'power' ? 'lattice' : 'terrain';
+    else if (id.startsWith('layer-')) state.layer = id.slice(6) as ChartState['layer'];
   }
-  private key(key: string) {
+  private key(key: string, shown = '') {
     const state = this.state;
+    if (state.cinematic) {
+      if (['escape', 'h', 'backspace', 'enter'].includes(key.toLowerCase())) this.activate('cinematic');
+      else if (['+', '=', '-'].includes(key)) this.zoom(key === '-' ? -1 : 1);
+      return;
+    }
+    if (key === 'Backspace' && (state.details || state.tools)) key = 'Escape';
     if (state.modal === 'worlds' && state.searchKeys && (key === 'Enter' || key === 'Escape')) {
       state.searchKeys = false;
       return;
     }
-    if (!state.modal && key === 'Escape' && state.systemsOpen) {
-      state.systemsOpen = false;
-      return;
+    if (key === 'Escape' || key === 'Enter') {
+      if (state.tools) return this.activate('tools');
+      if (state.details && key === 'Escape') return this.activate('details');
     }
-    if (!state.modal && (key.toLowerCase() === 'b' || (key === 'Escape' && state.level === 0))) {
-      this.activate('bridge');
-      return;
-    }
-    if (key === 'Escape') {
-      this.activate(state.modal ? 'dir-close' : 'up');
-      return;
-    }
+    if (key === 'Escape') return this.activate(state.modal ? 'dir-close' : state.level ? 'up' : 'bridge');
     if (state.modal === 'council') {
+      if (key === 'Enter' && order(state) !== shown) return;
       const region = launched(state.theater, key.toLowerCase() === 'r');
       if (region && ['r', 'f'].includes(key.toLowerCase())) this.goTo(region);
       else councilKey(state, key);
@@ -374,7 +336,7 @@ export class Navigation {
       return;
     }
     if (key === 'PageDown' || key === 'PageUp') {
-      const step = state.modal ? PAGE : Math.min(this.briefPage, PAGE);
+      const step = Math.min(this.briefPage, PAGE);
       this.scroll(key === 'PageDown' ? step : -step);
       return;
     }
@@ -385,34 +347,42 @@ export class Navigation {
       state.scroll = 0;
       return;
     }
+    const lower = key.toLowerCase();
+    if (lower === 'b') return this.activate('bridge');
+    if (lower === 'i') return this.activate('details');
+    if (lower === 'm') return this.activate('index');
+    if (lower === '?') return this.activate('legend');
+    if (state.theater) {
+      if (lower === 'f' && state.modal !== 'war') return this.activate('war');
+      if (lower === 'c') return this.activate('council');
+      if (lower === 'l') return this.activate('fleets');
+    }
     if (state.modal === 'war' && state.theater) {
       this.report(key, fightsOf(state.theater));
       return;
     }
     if (state.modal) return;
-    const lower = key.toLowerCase();
+    if (key === ' ') return this.activate('position');
     if (lower === 'q' || lower === 'e') {
-      if (state.level === 0) {
-        if (state.zoom !== 1) this.centre();
-        this.turn += lower === 'q' ? -30 : 30;
-      }
+      if (state.level === 0) this.journey.spin(lower === 'q' ? -30 : 30);
       return;
     }
     const ids: Record<string, string> = {
       enter:
         state.level <= 1 ? 'open-system' : state.level === 2 ? passage(state) : groundSite(state) ? 'land' : 'return',
-      m: 'index',
-      f: 'war',
-      c: 'council',
-      l: 'fleets',
+      h: 'cinematic',
+      p: 'ping',
+      j: 'rendezvous',
       t: 'camera',
       home: 'center',
+      g: 'level-0',
       '+': 'zoom-in',
       '=': 'zoom-in',
       '-': 'zoom-out',
       backspace: 'up',
     };
-    if (ids[lower]) this.activate(ids[lower]);
+    const action = ids[lower];
+    if (action && (!commits(action) || order(state) === shown)) this.activate(action);
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
       const dir = key === 'ArrowRight' ? 1 : -1;
       if (state.level === 3) {
@@ -429,7 +399,10 @@ export class Navigation {
             : group?.territories.some((tile) => tile.worldId === item.id)),
       );
       const next = worlds[(worlds.indexOf(state.world) + worlds.length + dir) % worlds.length];
-      if (next) select(state, next);
+      if (next && next !== state.world) {
+        select(state, next);
+        this.journey.retarget();
+      }
     }
   }
   /** The arrows go up and down the war report, and Enter to the front they are on. */
@@ -456,49 +429,73 @@ export class Navigation {
     refresh?: () => void,
   ) {
     const state = this.state;
+    this.width = width;
+    this.height = height;
+    const shown = order(state);
     let stale = false;
-    const { stage } = layout(width, height);
-    const inMap = () => this.x < stage.x + stage.w && this.y >= stage.y && this.y < stage.y + stage.h;
+    let stage = plot(state, width, height);
+    const inMap = (x: number, y: number, id = pick(x, y)) =>
+      x >= stage.x &&
+      x < stage.x + stage.w &&
+      y >= stage.y &&
+      y < stage.y + stage.h &&
+      id !== 'menu-panel' &&
+      !id.startsWith('dir-') &&
+      (!state.modal || overlay(state));
     for (const event of events) {
       if (event.kind === 'blur') {
         this.drag = null;
+        this.lastWheel = -1;
         state.hover = '';
         continue;
       }
-      if (this.closed) return;
-      if (event.kind === 'key' && event.down && (!event.repeat || event.key === 'Backspace')) {
-        this.key(event.key);
+      if (this.closed || state.plan) return;
+      if (event.kind === 'key' && event.down) {
+        if (event.repeat && (event.key !== 'Backspace' || state.modal !== 'worlds')) continue;
+        this.drag = null;
+        if (event.code) state.touched = false;
+        this.key(event.key, shown);
         stale = true;
       }
-      if (event.kind === 'wheel') {
+      // Hit tests and gesture bounds both follow the current chart, even for two actions in a single frame.
+      if (stale && (event.kind === 'wheel' || event.kind === 'pinch' || (event.kind === 'press' && event.down))) {
+        refresh?.();
+        stage = plot(state, width, height);
+        stale = false;
+      }
+      if (event.kind === 'wheel' || event.kind === 'pinch') {
+        this.drag = null;
+        state.hover = '';
         stale = true;
-        if (state.modal || !inMap()) this.scroll(event.dy);
-        else if (state.time - this.lastWheel > 0.09) {
+        const { x, y } = this;
+        if (event.kind === 'pinch') {
+          const { dx: across, dy: down } = event;
+          if (inMap(x - across, y - down) && inMap(x + across, y + down)) this.zoom(event.dir);
+        } else if (!inMap(x, y)) this.scroll(event.dy);
+        else if (event.dy && state.time - this.lastWheel > 0.09) {
           this.zoom(event.dy > 0 ? -1 : 1);
           this.lastWheel = state.time;
         }
       }
       if (event.kind === 'press') {
-        // A slow frame can contain both opening the keyboard and typing the first letter.
-        // Refresh the hit regions before another press, without submitting another frame.
-        if (event.down && stale) refresh?.();
         stale = !event.down;
         state.touched = event.touch;
-        const id = pick(this.x, this.y);
+        const id = state.cinematic ? '' : pick(this.x, this.y);
         if (event.down) {
-          const action =
-            state.modal || !inMap()
-              ? 'scroll'
-              : id && !/^(cell|site|planet|sector)-/.test(id)
-                ? 'press'
-                : state.level === 3
-                  ? 'orbit'
-                  : state.level === 0 && state.zoom === 1
-                    ? 'turn'
-                    : 'pan';
-          this.drag = { x: this.x, y: this.y, id, action, moved: false };
+          const action = !inMap(this.x, this.y, id)
+            ? 'scroll'
+            : id && !/^(cell|site|planet|sector)-/.test(id)
+              ? 'press'
+              : state.level === 3
+                ? 'orbit'
+                : state.level === 0 && state.zoom === 1
+                  ? 'turn'
+                  : 'pan';
+          this.drag = { x: this.x, y: this.y, id, action, moved: false, order: shown };
         } else {
-          if (this.drag && !this.drag.moved && id === this.drag.id) this.activate(id);
+          const drag = this.drag;
+          if (drag && !drag.moved && id === drag.id && (!commits(id) || order(state) === drag.order))
+            this.activate(state.cinematic ? 'cinematic' : id);
           this.drag = null;
         }
       }
@@ -512,6 +509,7 @@ export class Navigation {
         downward = this.y - drag.y;
       if (!drag.moved && Math.hypot(across, downward) < 5) continue;
       drag.moved = true;
+      if (drag.action !== 'press') state.tools = false;
       drag.x = this.x;
       drag.y = this.y;
       state.hover = '';
@@ -522,35 +520,20 @@ export class Navigation {
           this.scroll(-downward);
           break;
         case 'turn':
-          this.turn = state.yaw += (across * 225) / stage.w;
+          this.journey.spin((across * 225) / stage.w, true);
           break;
         case 'orbit':
-          this.rotation = null;
-          state.lon -= (across * 4) / stage.w;
-          state.lat = clamp(state.lat - (downward * 4) / stage.h, -1.52, 1.52);
+          this.journey.orbit((across * 4) / stage.w, (downward * 4) / stage.h);
           break;
         case 'pan':
-          state.panX = clamp(state.panX + across, -stage.w * 0.65, stage.w * 0.65);
-          state.panY = clamp(state.panY + downward, -stage.h * 0.65, stage.h * 0.65);
+          state.panX += across;
+          state.panY += downward;
+          this.limitPan(stage.w, stage.h);
           break;
       }
     }
   }
   step(dt: number, reduced = false) {
-    const state = this.state;
-    state.time += dt;
-    const mix = reduced ? 1 : 1 - Math.exp(-dt * 8);
-    state.yaw += (this.turn - state.yaw) * mix;
-    state.overhead += (this.tilt - state.overhead) * mix;
-    if (Math.abs(this.turn - state.yaw) < 0.001) state.yaw = this.turn;
-    if (Math.abs(this.tilt - state.overhead) < 0.001) state.overhead = this.tilt;
-    state.lift = reduced ? 1 : Math.min(1, state.lift + dt / 0.47);
-    if (this.rotation) {
-      const gap = this.rotation.lon - state.lon,
-        dist = Math.atan2(Math.sin(gap), Math.cos(gap));
-      state.lon += dist * mix;
-      state.lat += (this.rotation.lat - state.lat) * mix;
-      if (Math.abs(dist) + Math.abs(this.rotation.lat - state.lat) < 0.0001) this.rotation = null;
-    }
+    this.journey.step(dt, reduced);
   }
 }

@@ -1,7 +1,11 @@
+import type { Framing } from './conquestProjection.ts';
+import type { Transfer } from './conquestActivity.ts';
+import type { ChartSignals } from './conquestSignal.ts';
+import type { Lens } from './conquestFlight.ts';
 // Conquest WebGPU 2.1 geography. Ship position is independent of the inspected world.
 // All positions in the chart are logical (CSS) pixels.
 import { landing } from '../mission/operations/landings.ts';
-import { barred, standing, type Theater } from './conquestWar.ts';
+import { barred, fightsOf, standing, type Theater } from './conquestWar.ts';
 import { stateWords } from './frontWords.ts';
 
 export interface Faction {
@@ -64,8 +68,15 @@ export interface ChartState {
   at: World | null;
   /** The player is aboard a vessel not their own, which only its commander takes elsewhere. */
   guest?: boolean;
+  framing?: Framing;
+  cinematic?: boolean;
+  steady?: boolean;
+  signals?: ChartSignals;
+  changes?: readonly Transfer[];
   /** The planet the vessel is to warp to, as the chart is closed for it. */
   course?: string;
+  /** A region inspected from afar, for the first view on arrival only. */
+  inspectedRegion?: string;
   /** The landing site of the mission locked in, and the one the player asks to plan a mission at. */
   landing?: Landing;
   plan?: Landing;
@@ -79,6 +90,9 @@ export interface ChartState {
   overhead: number;
   zoom: number;
   zoomTarget?: string;
+  /** Additional information is shown only by explicit request. */
+  details?: boolean;
+  tools?: boolean;
   panX: number;
   panY: number;
   lift: number;
@@ -95,7 +109,6 @@ export interface ChartState {
   /** Whether the last press was a finger's. */
   touched?: boolean;
   filter: string;
-  systemsOpen?: boolean;
   /** The war as last told; null or none where there is no report of it. */
   theater?: Theater | null;
   /** The report row or fleet under inspection. */
@@ -125,10 +138,14 @@ export interface Paint {
     face?: Face,
     align?: 'left' | 'center' | 'right',
     maxWidth?: number,
+    radians?: number,
   ): void;
   width(value: string, size: number, face?: Face): number;
   // logo, faction0..3, unit0..3, pod0..3, crest0..2. Center anchor.
   image(key: string, x: number, y: number, w: number, h: number, tint?: string, radians?: number): void;
+  /** Radius in local map coordinates, including the ongoing camera flight. */
+  disc?(world: World, radius: number): number;
+  reveal?(): number;
   planet(
     body: World,
     x: number,
@@ -138,10 +155,21 @@ export interface Paint {
     lat: number,
     time: number,
     region?: number,
-    ground?: { readonly held: number; readonly attacked: number },
+    ground?: {
+      readonly held: number;
+      readonly attacked: number;
+      readonly pressure?: number;
+      readonly axis?: boolean;
+      readonly cinematic?: boolean;
+    },
+    hologram?: boolean,
   ): void;
   sun(x: number, y: number, radius: number, palette: number, time: number): void;
   clip(box: Bounds | null): void;
+  /** World and system labels the current reading should steer clear of. */
+  plane?<T>(lens: Lens, draw: () => T): T;
+  reserve?(box: Bounds): void;
+  crowded?(box: Bounds): number;
   // Each new hit overlays previous ones. Null clip restores full screen.
   hit(id: string, x: number, y: number, w: number, h: number): void;
   polygon(id: string, points: readonly XY[]): void;
@@ -160,7 +188,20 @@ export function allegiance(state: Pick<ChartState, 'theater'>, world: World) {
   return known ? stateWords(known) : survey(world);
 }
 
-/** Where the action over a planet's system leads: into the planet the vessel is at, or to another. */
+/** Prefer a chosen mission, then an eligible front. An explicit region selection takes precedence over this default. */
+export function preferredSite({ theater, world, landing, chosen }: ChartState) {
+  const flown = landing?.at ?? chosen?.at;
+  const set = world.regions.findIndex(({ id }) => id === flown && !(theater && barred(theater, id)));
+  if (set >= 0 || !theater) return Math.max(set, 0);
+  const here = fightsOf(theater).filter(({ planet }) => planet === world.id);
+  const best = here.find(({ front }) => !barred(theater, front.region)) ?? here[0];
+  return Math.max(
+    0,
+    world.regions.findIndex(({ id }) => id === best?.front.region),
+  );
+}
+
+/** Where the chart action leads: into the planet the vessel is at, or to another. */
 export function passage({ at, world, guest }: ChartState): 'inspect' | 'warp' | 'held' {
   return at === world ? 'inspect' : guest ? 'held' : 'warp';
 }

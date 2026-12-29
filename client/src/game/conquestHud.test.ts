@@ -1,3 +1,4 @@
+import { projection } from './conquestDisplay.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { kit } from '../platform/kitSurface.ts';
@@ -5,7 +6,7 @@ import type { ConquestPass } from '../gpu/conquestPass.ts';
 import { Conquest } from './conquest.ts';
 import { initial, Navigation } from './conquestInput.ts';
 import { ChartPaint } from './conquestPaint.ts';
-import { drawHud, layout } from './conquestHud.ts';
+import { drawHud, layout, plot } from './conquestHud.ts';
 import type { ChartState, Face, Paint, World } from './conquestTypes.ts';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import { report, type War } from '../../../shared/war/war.ts';
@@ -84,7 +85,9 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
       labels.length = 0;
       paint.begin({ width, height, ratio: 1 }, stage, 0);
       const { limit: scroll } = drawHud(paint, state, width, height);
-      const label = labels.find(([name, , , , tint]) => name === title && tint === kit.actionText);
+      const label = labels.find(
+        ([name, , , , tint]) => name === title && tint === (id === 'held' ? kit.muted : kit.actionText),
+      );
       assert.ok(label, title);
       const [, x, y, size, , face, , limit = Infinity] = label;
       assert.equal(face, 'signal');
@@ -96,15 +99,19 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
       return scroll;
     };
     state.level = 0;
-    render('View Vesper', 'open-system');
-    assert.equal(paint.pick(24, stage.y / 2), 'bridge');
-    assert.equal(paint.pick(width - 32, stage.y / 2), 'index');
-    assert.equal(paint.pick(stage.w * 0.5, stage.y + 26), 'layer-power');
-    assert.equal(paint.pick(stage.w - 30, stage.y + stage.h - 25), 'zoom-in');
+    state.at = state.data.worlds[1]!;
+    render('Warp to Nacre', 'warp');
+    assert.equal(paint.pick(brief.x + brief.w * (brief.w >= 650 ? 0.6 : 0.2), height - 40), 'open-system');
+    state.at = state.world;
+    render('View landing sites', 'inspect');
     state.level = 1;
-    render('View Vesper', 'open-system');
-    assert.equal(paint.pick(30, stage.y + 26), 'up');
+    state.at = state.data.worlds[1]!;
+    render('Warp to Nacre', 'warp');
+    assert.equal(paint.pick(brief.x + brief.w * (brief.w >= 650 ? 0.6 : 0.2), height - 40), 'open-system');
+    state.at = state.world;
+    render('View landing sites', 'inspect');
     state.level = 2;
+    state.at = state.data.worlds[1]!;
     render('Warp to Nacre', 'warp');
     state.guest = true;
     render('Only your leader warps', 'held');
@@ -127,7 +134,7 @@ test('the chart, briefing and fixed action remain reachable in every camera and 
   }
 });
 
-test('the kit distinguishes active tabs and the picked site from unknown region control', () => {
+test('the kit distinguishes the picked site from unknown region control', () => {
   const state = briefing();
   const { paint, labels } = chart(state);
   const gradients: Parameters<Paint['gradient']>[] = [];
@@ -143,14 +150,6 @@ test('the kit distinguishes active tabs and the picked site from unknown region 
     assert.ok(match, value);
     return match[2];
   }
-  draw();
-  label('FRONTS', 'display', kit.tabText);
-  label('BRIDGE', 'signal', kit.resumeText);
-  state.layer = 'power';
-  draw();
-  label('CONTROL', 'display', kit.tabText);
-  label('FRONTS', 'display', kit.muted);
-
   state.level = 3;
   for (const site of [0, 1]) {
     state.site = site;
@@ -364,9 +363,51 @@ test('the keyboard and pad can page to the post above the fixed controls on a sh
   const war = warWith({ region, attacker: 'Dorset', defender: 'Crimson' });
   game.tell({ war, pledge: 'Crimson', hour: HOUR_NOW });
   game.open(world.id);
+  navigation.activate('details');
   const view = { width: 500, height: 280, ratio: 1 };
   game.step(0, view, [{ kind: 'key', key: 'PageDown', code: 'PageDown', down: true, repeat: false }], true);
   const title = labels.find(([text]) => text === 'FORWARD POST');
   assert.ok(title && state.scroll > 0);
   assert.ok(title[2] - state.scroll > layout(view.width, view.height).brief.y + title[3] / 2);
+});
+
+test('the projection clears the viewport and keeps travel, return and a single inspection reachable', () => {
+  const state = briefing();
+  const { paint } = chart(state);
+  const locations = new Map<string, readonly [number, number]>();
+  const hit = paint.hit.bind(paint);
+  paint.hit = (id, x, y, w, h) => {
+    locations.set(id, [x + w / 2, y + h / 2]);
+    hit(id, x, y, w, h);
+  };
+  for (const [width, height] of screens) {
+    for (const level of [0, 1, 2, 3] as const) {
+      state.level = level;
+      state.at = level >= 2 ? state.world : null;
+      const field = plot(state, width, height);
+      assert.equal(field.w, width);
+      if (width >= height) assert.equal(field.h, height);
+      paint.begin({ width, height, ratio: 1 }, field, 0);
+      locations.clear();
+      projection(paint, state, width, height, { x: width / 2 - 10, y: height / 2 - 10, w: 20, h: 20 });
+      const expected = [
+        level ? 'up' : 'bridge',
+        'zoom-in',
+        'zoom-out',
+        ...(level < 2 ? ['layer-cycle'] : []),
+        ...(level ? ['level-0'] : []),
+        'index',
+        'tools',
+        'details',
+        ...(level < 2 ? ['open-system'] : ['position']),
+        level === 3 ? 'land' : level === 2 ? 'inspect' : 'warp',
+      ];
+      for (const id of expected) {
+        const point = locations.get(id);
+        assert.ok(point, id);
+        assert.equal(paint.pick(...point), id, [width, height, level, id].join(' / '));
+      }
+      assert.ok(!locations.has('menu-panel'));
+    }
+  }
 });

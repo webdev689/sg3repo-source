@@ -402,3 +402,14 @@ test('a terminated game detaches its crew reader and cannot reattach it from a q
   assert.equal(stopped, 1);
   assert.equal(done.filter((line) => line === 'menus readWatch').length, 1);
 });
+
+test('Sol Court forwards a visit and its cancellation to the private reader and ignores requests after shutdown', async () => {
+  const { host, done } = hostWith();
+  await started(host);
+  const request = { kind: 'courtRecords', alias: 'Iron', localCrew: true, visit: 12 } as const;
+  host.heard(request);
+  host.heard({ ...request, alias: '', visit: 13 });
+  host.heard({ kind: 'say', line: 'updated', ends: true });
+  host.heard(request);
+  assert.equal(done.filter((line) => line === 'menus courtRecords').length, 2);
+});

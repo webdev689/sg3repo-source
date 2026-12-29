@@ -18,6 +18,7 @@ import type { Layers } from './layers.ts';
 const lens = { x: 0, y: 1.61, z: BRIDGE_Z + 2.68, yaw: 0, pitch: -0.29, fov: 1.04 };
 const ship = () => fileOf({ cleared: true, save: 'orbit', planet: 'Raum' });
 const player = { ...runAt('orbit').p, ...lens };
+const site = { at: 'raum/yard', site: 'Yard', world: 'Raum' };
 
 function table(steady = false) {
   const { shell, asked, score } = shellAt('orbit', { profile: ship(), p: player });
@@ -25,18 +26,21 @@ function table(steady = false) {
   const logs: string[] = [];
   const received: InputEvent[] = [];
   const news: string[] = [];
+  const announced: string[] = [];
   /** The site a mission is asked for at, in the next frame of the open chart. */
   const asks: NonNullable<ConsoleView['landing']>[] = [];
   const platform = {
     ...{ view: VIEW, pad: null as Pad | null, sound: { score() {} } },
     menus: (said: MenuSaid) => {
       if (said.kind === 'news') news.push(said.text);
+      if (said.kind === 'announce') announced.push(said.text);
     },
   };
   const home = new HomeRoute(platform as unknown as Platform, () =>
     Promise.resolve({ canBoard: () => true, draw() {} }),
   );
   const pane = {} as GPUTexture;
+  const projections: Float32Array[] = [];
   const view: ConsoleView = {
     landing: undefined,
     settle(site?: ConsoleView['landing']) {
@@ -48,23 +52,33 @@ function table(steady = false) {
     open(planet) {
       logs.push('open ' + planet);
     },
-    glass(target, planet) {
+    glass(target, planet, _now, _steady, projecting) {
       assert.equal(target, pane);
-      logs.push('glass ' + planet);
+      logs.push((projecting ? 'emitter ' : 'glass ') + planet);
     },
     step(_now, _size, events) {
       received.push(...events);
       return events.some((event) => event.kind === 'key' && event.down && ['b', 'Escape'].includes(event.key));
     },
-    draw(_target, size) {
+    draw(_target, size, _steady, _stamps, aboveBridge) {
       assert.deepEqual(size, VIEW);
-      logs.push('full');
+      logs.push(aboveBridge ? 'full' : 'pane');
     },
   };
   let unavailable = false;
   const route = new GalaxyRoute({} as GPUDevice, platform, { glyphs: {} }, () => {
     if (unavailable) return Promise.reject(Error('Unavailable chart'));
-    return Promise.resolve({ map: view, glass: pane, focus: { draw() {}, release() {} } });
+    return Promise.resolve({
+      map: view,
+      glass: pane,
+      focus: {
+        draw(_target: GPUTexture, _corners: Float32Array, paint: (surface: GPUTexture) => void) {
+          projections.push(_corners.slice());
+          paint({} as GPUTexture);
+        },
+        release() {},
+      },
+    });
   });
   route.fit(VIEW);
   route.lens(lens);
@@ -86,7 +100,10 @@ function table(steady = false) {
   };
   return {
     route,
+    view,
+    projections,
     news,
+    announced,
     asks,
     frame,
     home,
@@ -103,7 +120,7 @@ function table(steady = false) {
   };
 }
 
-test('use at the table borrows the lens, releases input, and returns the same untouched orbit file', async () => {
+test('use at the table borrows the lens, releases input, and returns the same untouched orbit file', async (t) => {
   const { route, shell, frame, wait, logs, asked, received } = table();
   await route.prepare();
   const before = structuredClone(shell.run);
@@ -119,9 +136,16 @@ test('use at the table borrows the lens, releases input, and returns the same un
   assert(route.full);
   assert(!shell.locked);
   assert(!received.some((event) => event.kind === 'key' && event.key === 'E'));
-  const layers = { ctx: { clearRect() {} }, chart: () => ({}) } as unknown as Layers;
+  t.mock.method(Keel, 'show', () => {});
+  const layers = {
+    ctx: { clearRect() {} },
+    chart: () => ({}),
+    draw() {
+      logs.push('bridge');
+    },
+  } as unknown as Layers;
   assert(route.draw(layers, () => undefined, shell, REF_SCREEN));
-  assert.deepEqual(logs, ['glass Raum', 'open Raum', 'full']);
+  assert.deepEqual(logs, ['glass Raum', 'open Raum', 'bridge', 'full']);
   frame(key('w'), key('p'), key('n'));
   assert.deepEqual(shell.take(), {});
   assert(!shell.paused);
@@ -137,18 +161,56 @@ test('use at the table borrows the lens, releases input, and returns the same un
   assert(!asked.includes('land'));
 });
 
-test('the projected galaxy table keeps the commander’s hull registration while it borrows the lens', async (t) => {
-  const { route, shell, frame, wait } = table();
+test('the projected chart keeps the actual deck behind the pane, native view and return', async (t) => {
+  const { route, shell, frame, wait, logs } = table();
   await route.prepare();
-  frame(key('e'));
-  wait(3);
-  assert.ok(route.active && !route.full);
   const view = t.mock.method(Keel, 'show', () => {});
   const registry = { intro: { vessel: 'Kite', livery: 2 }, pledge: 'Dorset' } as const;
-  const layers = { ctx: { clearRect() {} }, chart: () => ({}), draw() {} } as unknown as Layers;
-  assert.ok(route.draw(layers, () => undefined, shell, REF_SCREEN, undefined, registry));
+  const layers = {
+    bridge: {},
+    ctx: { clearRect() {} },
+    chart: () => ({}),
+    draw(show: { screenHidden: boolean; bridgeHidden: boolean }) {
+      assert.deepEqual(show, { screenHidden: true, bridgeHidden: false });
+      logs.push('bridge');
+    },
+  } as unknown as Layers;
+  const draw = (planet = 'Raum') => {
+    route.glass(shell, 1200);
+    assert.ok(route.draw(layers, () => undefined, shell, REF_SCREEN, undefined, { ...registry, planet }));
+    return logs.splice(0);
+  };
+  frame(key('e'));
+  wait(4);
+  assert.ok(route.active && !route.full);
+  assert.deepEqual(draw(), ['open Raum', 'glass Raum', 'bridge', 'pane']);
   assert.equal(view.mock.calls.length, 1);
-  assert.deepEqual(view.mock.calls[0]!.arguments[4], registry);
+  assert.deepEqual(view.mock.calls[0]!.arguments[4], { ...registry, planet: 'Raum' });
+  wait(5);
+  assert(route.full);
+  assert.deepEqual(draw(), ['emitter Raum', 'bridge', 'full']);
+  assert.deepEqual(view.mock.calls[1]!.arguments[0], chartLens(lens, 1));
+  assert.deepEqual(draw(), ['emitter Raum', 'bridge', 'full']);
+  assert.equal(view.mock.calls.length, 2, 'a stationary deck is reused between updates');
+  assert.deepEqual(draw('Nacre'), ['emitter Raum', 'bridge', 'full']);
+  assert.equal(view.mock.calls[2]!.arguments[3], 'Nacre', 'the window follows the vessel during warp');
+  layers.bridge = {} as GPUTexture;
+  draw('Nacre');
+  assert.equal(view.mock.calls[3]!.arguments[2], layers.bridge, 'a replacement texture gets a fresh deck');
+  frame(key('b'));
+  wait(4);
+  assert.deepEqual(draw(), ['glass Raum', 'bridge', 'pane']);
+});
+
+test('reduced motion swaps the physical glass and the emitter immediately on entry and return', async () => {
+  const { route, shell, frame, logs } = table(true);
+  await route.prepare();
+  route.glass(shell, 0);
+  frame(key('e'));
+  route.glass(shell, 10);
+  frame(key('b'));
+  route.glass(shell, 20);
+  assert.deepEqual(logs, ['glass Raum', 'open Raum', 'emitter Raum', 'glass Raum']);
 });
 
 test('a mission is planned over the open chart, and locking it in goes back to the deck with what comes next', async () => {
@@ -238,9 +300,10 @@ test('glass projection stays accurate independently of access at phone and table
       assert(!hitsGlass({ ...eye, pitch: 0.8 }, screen, screen.width / 2, screen.height / 2));
       assert.deepEqual(chartLens(eye, 0), eye);
       const end = chartLens(eye, 1);
-      assert(Math.abs(end.x) + Math.abs(end.z - BRIDGE_Z) < 1e-6);
-      assert(Math.abs(end.pitch + Math.PI / 2) < 1e-6);
-      assert(hitsGlass(end, screen, screen.width / 2, screen.height / 2));
+      assert(Math.hypot(end.x, end.z - BRIDGE_Z) > 2);
+      assert(end.pitch < 0 && end.pitch > -0.45);
+      assert(!hitsGlass(end, screen, screen.width / 2, screen.height / 2), 'the chart rises above the table');
+      assert(hitsGlass(end, screen, screen.width / 2, screen.height * 0.68), 'the glass stays in frame');
     }
   }
 });
@@ -457,4 +520,95 @@ test('the deck hears what is new of the war, unless the map is up to show it', a
   assert.ok(route.active);
   route.tell(theater);
   assert.deepEqual(news, []);
+});
+
+test('a warp closes into the physical glass first and dispatches one order after the lens reaches the deck', async (t) => {
+  const { route, view, projections, shell, frame, wait, logs } = table();
+  const deck = t.mock.method(Keel, 'show', () => {});
+  const layers = { bridge: {}, ctx: { clearRect() {} }, chart: () => ({}), draw() {} } as unknown as Layers;
+  await route.prepare();
+  frame(key('e'));
+  wait();
+  Object.assign(view, { course: 'Nacre', landing: site });
+  frame(key('b'));
+  for (let i = 0; i < 7; i++) {
+    frame(key('e'), key('Enter'));
+    assert(route.active);
+    assert.equal(route.landing, site, 'the mission stands until the order is given');
+    assert.deepEqual(shell.take(), {});
+    route.glass(shell, 1200 + i * 100);
+    route.draw(layers, () => undefined, shell, REF_SCREEN);
+    assert(deck.mock.calls.at(-1)!.arguments[7]! < 0);
+  }
+  assert(projections.length >= 4);
+  assert(projections.every((points) => points[6] === -1));
+  assert(projections.some((points) => points[10]! > 0.8));
+  assert(logs.includes('emitter Raum') && logs.includes('glass Raum'));
+  frame();
+  assert(!route.active);
+  assert.deepEqual(shell.take(), { acts: [{ warp: 'Nacre' }] });
+  assert.equal(route.landing, undefined, 'a site set where it was is left behind');
+  assert.equal(shell.run?.profile.planet, 'Raum', 'only the room can move the ship');
+  route.underway = true;
+  assert(!frame(key('e')));
+  wait();
+  assert(!route.active);
+  assert.deepEqual(shell.take(), {});
+});
+
+test('an interrupted transfer, a change of command, or another jump discards a gathering order, and says so', async () => {
+  for (const cause of ['guest', 'moved', 'underway', 'hidden', 'stop']) {
+    const { route, view, frame, wait, shell, announced } = table();
+    await route.prepare();
+    frame(key('e'));
+    wait();
+    Object.assign(view, { course: 'Nacre', landing: site });
+    frame(key('b'));
+    wait(2);
+    if (cause === 'guest') route.berth = { planet: 'Raum', guest: true };
+    if (cause === 'moved') route.berth = { planet: 'Tern', guest: false };
+    if (cause === 'underway') route.underway = true;
+    if (cause === 'hidden') route.shown(true);
+    if (cause === 'stop') route.stop();
+    frame();
+    route.shown(false);
+    route.underway = false;
+    route.berth = { planet: 'Raum', guest: false };
+    wait();
+    assert(!route.active, cause);
+    assert.deepEqual(shell.take(), {}, cause);
+    assert.equal(route.landing, site, 'the mission locked in here still stands: ' + cause);
+    assert.deepEqual(announced.slice(-2), ['Warp to Nacre.', 'Warp canceled.'], cause);
+  }
+});
+
+test('a handoff before the last frame cancels the order even before the new vessel arrives', async () => {
+  const { route, view, shell, frame, wait } = table();
+  const ties = { username: 'Ada', company: { leader: 'Ada', members: [] } };
+  route.station('Raum', false, ties);
+  assert.equal(route.berth.guest, false);
+  await route.prepare();
+  frame(key('e'));
+  wait();
+  Object.assign(view, { course: 'Nacre' });
+  frame(key('b'));
+  wait(7);
+  assert(route.active);
+  ties.company.leader = 'Ben';
+  route.station('Raum', false, ties);
+  frame();
+  assert(!route.active);
+  assert.deepEqual(shell.take(), {});
+  assert.equal(route.berth.guest, true);
+});
+
+test('a steady warp hands the single travel request to the room in the closing frame', async () => {
+  const { route, view, shell, frame } = table(true);
+  await route.prepare();
+  frame(key('e'));
+  Object.assign(view, { course: 'Nacre' });
+  frame(key('b'));
+  assert(!route.active);
+  assert.deepEqual(shell.take(), { acts: [{ warp: 'Nacre' }] });
+  assert.deepEqual(shell.take(), {});
 });

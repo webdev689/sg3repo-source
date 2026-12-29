@@ -80,6 +80,9 @@ function pump(mesh: DistrictMesh, side: number, z: number) {
   mesh.tube([riser, 1.08, z], [riser, 1.65, z], 0.24, slate, metal, 8);
   mesh.tube([riser, 6.34, z], [riser, 6.7, z], 0.31, brass, metal, 8);
   handwheel(mesh, riser, 1.4, z - 0.34);
+  // Armoured gauge with a transparent strip in front of the riser.
+  mesh.tube([riser, 2.28, z - 0.22], [riser, 5.96, z - 0.22], 0.099, frost, 52, 6);
+  for (let i = 0; i < 8; i++) mesh.box(riser, 2.34 + i * 0.49, z - 0.34, i % 2 ? 0.16 : 0.32, 0.039, 0.053, brass, 6);
 }
 
 // Alternating berths. Split canvas stripes and diagonal outriggers frame
@@ -356,6 +359,21 @@ export function jovian(mesh: DistrictMesh) {
     mesh.box(station, 4.83, z, 3.56, 0.088, 0.38, brass);
     mesh.sign(station, 5.35, z - 0.205, 3.1, 0.59, z < 25 ? 'FUEL  /  01' : 'DOCK  /  02', frost);
     mesh.lamp(station, 4.14, z - 0.31, 5.5, frost, 1.2);
+  }
+  // Cargo shuttle runs on two hydraulic rams above the weigh house.
+  for (const side of sides) {
+    mesh.box(side * 3.48, 8.4, 16.5, 0.63, 1.63, 0.61, cobalt);
+    mesh.box(side * 2.12, 9.18, 16.5, 3.6, 0.46, 0.74, ink, 6);
+    mesh.tube([side * 3.56, 8.77, 16.5], [side * 1.37, 8.77, 16.5], 0.118, brass, 6);
+    mesh.tube([side * 1.44, 8.77, 16.5], [0, 8.77, 16.5], 0.084, steel, 6);
+    mesh.box(side * 0.61, 5.14, 16.5, 0.056, 1.83, 0.078, steel, 51);
+  }
+  mesh.box(0, 5.91, 16.5, 1.77, 0.57, 0.86, cobalt, 51);
+  mesh.box(0, 6.13, 16.5, 4.84, 0.13, 0.88, brass, 42);
+  mesh.box(0, 3.95, 16.5, 2.54, 1.13, 1.26, ink, 51);
+  for (const side of sides) {
+    mesh.box(side * 0.76, 3.95, 16.5, 0.135, 1.28, 1.36, brass, 51);
+    mesh.box(side * 0.62, 3.95, 16.5 + side * 0.66, 0.64, 0.19, 0.06, frost, 51);
   }
   mesh.lamp(3.76, 2.96, 12.72, 4, brass, 1.1);
   mesh.lamp(-3.98, 2.96, 33.29, 4, brass, 1.1);

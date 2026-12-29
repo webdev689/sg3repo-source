@@ -1,10 +1,11 @@
 // A hostile's sprite standing on the world's ground, with its shadow, and the pads of the Bulwark's.
+import { latticePose } from '../hostiles/assaultPose.ts';
 import type { Contact } from '../hostiles/hostiles.ts';
 import type { Picture } from '../render/g.ts';
 import type { Host, Kind } from '../run.ts';
 import { Hostiles } from './elsewhere.ts';
 import { field, g, prefs, run } from './frame.ts';
-import { grade, groundDig, footed, sloping, under } from './level.ts';
+import { floorUnder, grade, groundDig, footed, sloping, under } from './level.ts';
 import { bulwarkTime, cos, ease, enemySize, sin } from './shared.ts';
 import { floorStamp, hashFloat } from './smoke.ts';
 import { severedPart, stagger } from './spatter.ts';
@@ -29,7 +30,10 @@ export function creature(
   const a = sliced?.body ?? Hostiles.frame(k, act, t, mask, dir, body ? g : undefined),
     h = enemySize[k];
   const posed = body ? stagger(body, y, a) : { x, y, z, picture: a };
-  const thrown = body?.ordeal?.up ?? 0;
+  const attack = body?.hp && body.hp > 0 && body.assault && !body.climb ? latticePose(body.assault) : undefined;
+  const leap = body?.assault && body.hp > 0 && ['ambush', 'pounce', 'latch'].includes(body.assault.move);
+  const thrown = (body?.ordeal?.up ?? 0) + (attack?.rise ?? 0);
+  const sole = leap ? Math.min(y, floorUnder(x, y, z)) : y;
   const airborne = body?.contact === 'vent' || body?.contact === 'scout';
   // A scout ducks into the housing beyond its nav centre. Keep the blood
   // reaction relative to the active body and project the shadow on the deck.
@@ -42,9 +46,9 @@ export function creature(
       g,
       k,
       x,
-      airborne ? 0 : y,
+      airborne ? 0 : sole,
       z,
-      h * (1 - 0.42 * ease((airborne ? y : thrown) / 1.75)),
+      h * (1 - 0.42 * ease((airborne ? y : thrown + y - sole) / 1.75)),
       (act === 'death' || act === 'deathR') && t > (k === 'bulwark' ? bulwarkTime.shoulder : 0.67),
       act,
       t,
@@ -59,19 +63,33 @@ export function creature(
   // Keep the authored contact pads and pools. Only the body can interrupt
   // the key light, including during a fall or a leap out of a vent.
   y += thrown;
-  g.cast(a, x, y - h * (Hostiles.foot[k] || 0), z, h * Hostiles.aspect[k], h);
+  // Curl up around the planted feet, then extend on contact.
+  const badKnee = body?.limbs && body.hp > 0 && body.limbs & 2 && act === 'walk';
+  const limp = badKnee ? 0.036 * (1 + sin(t * 7.31)) : 0;
+  const high = h * (1 - (attack?.curl ?? 0) - limp);
+  const wide = h * Hostiles.aspect[k] * (1 + (attack?.curl ?? 0) * 0.14);
+  const bottom = y - high * (Hostiles.foot[k] || 0);
+  g.cast(a, x, bottom, z, wide, high);
   g.sprite(
     posed.picture,
     x,
-    y - h * (Hostiles.foot[k] || 0),
+    bottom,
     z,
-    h * Hostiles.aspect[k],
-    h,
-    grounded ? (field ? footed(x, z, y + 0.125, 1.4) : y + 0.125) : body && !thrown ? under(body, x, z, y) : undefined,
+    wide,
+    high,
+    grounded
+      ? field
+        ? footed(x, z, y + 0.125, 1.4)
+        : y + 0.125
+      : body && !thrown && y - sole < 0.05
+        ? under(body, x, z, y)
+        : undefined,
     false,
     body && ordealOf(body),
     body && body.hp > 0 && !prefs.steady && k !== 'soldier' && k !== 'nest'
-      ? (k === 'bulwark' ? 0.16 : 0.085) * (1 + sin(run.t * 3.1 + body.id * 1.9)) + 0.29 * ease(body.hurt / 0.16)
+      ? (k === 'bulwark' ? 0.16 : 0.085) * (1 + sin(run.t * 3.1 + body.id * 1.9)) +
+          0.29 * ease(body.hurt / 0.16) +
+          (attack?.heat ?? 0)
       : 0,
   );
   if (sliced && body && (k === 'husk' || k === 'skitter')) severedPart(k, body, sliced, posed);

@@ -1,3 +1,6 @@
+import { COURT_GRADE } from './courtAnnex.ts';
+import { WORKS } from './courtIndustry.ts';
+import { COURT_RAIN, COURT_AIR } from './courtWeather.ts';
 import { ACTOR_SHADOW } from './actorShadow.ts';
 import { HULL_PAINT } from './hullPaint.ts';
 import { RAUM_SKY } from './raumSky.ts';
@@ -6,7 +9,7 @@ import { SLOTS, SURFACE } from './surface.ts';
 const CAMERA = /* wgsl */ `
 struct Camera {
  eye:vec4f, right:vec4f, up:vec4f, front:vec4f, fx:vec4f,
- lights: array<vec4f,32>, origin:vec4f,
+ lights: array<vec4f,32>, origin:vec4f, weather:vec4f, wards:vec4f,
 }
 @group(0) @binding(0) var<uniform> u:Camera;
 struct Plane { @builtin(position) p:vec4f, @location(0) uv:vec2f }
@@ -19,10 +22,12 @@ export const courtSun = [-0.423, 0.497, -0.758] as const;
 const SUN = /* wgsl */ `
 const keyLight=vec3f(${courtSun.join(',')});
 fn sunPos(p:vec3f)->vec4f {
- // Project the full 144 m street depth and its gantries into the existing 2048 square map.
- return vec4f(dot(p,vec3f(.873,0.,-.487))/59.,(dot(p,vec3f(.242,.868,.434))-8.)/49.,.5-dot(p,keyLight)/180.,1.);
+ // Centre the projected south streets and the east balcony in the 2048 map.
+ return vec4f((dot(p,vec3f(.873,0.,-.487))-2.5)/62.,(dot(p,vec3f(.242,.868,.434))-8.)/49.,.5-dot(p,keyLight)/180.,1.);
 }
-@vertex fn fromSun(@location(0) v:vec3f)->@builtin(position) vec4f{return sunPos(v);}
+@vertex fn fromSun(@location(0) v:vec3f,@location(4) kind:f32)->@builtin(position) vec4f{
+ return select(sunPos(v),vec4f(0.,0.,2.,1.),working(i32(kind)));
+}
 `;
 /** How far from the eye the court's lamps light a surface, in metres. */
 export const LAMPLIT = 42;
@@ -40,6 +45,11 @@ export const RAUM_SCENE = /* wgsl */ `${CAMERA}${SUN}${ACTOR_SHADOW}${SURFACE}${
 @group(0) @binding(11) var decals:texture_2d<u32>;
 @group(0) @binding(12) var plates:texture_2d<u32>;
 @group(0) @binding(13) var actorShade:texture_depth_2d;
+@group(0) @binding(15) var pantherPaint:texture_2d<f32>;
+${WORKS}
+${COURT_GRADE}
+${COURT_RAIN}
+${COURT_AIR}
 fn isPerson(kind:i32)->bool{return kind==14||kind==25||kind==33;}
 struct Surface {
  @builtin(position) pos:vec4f,
@@ -50,7 +60,7 @@ struct Surface {
 }
 @vertex fn place(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) rgb:vec3f,@location(3) uv:vec2f,@location(4) kind:f32,@builtin(instance_index) id:u32)->Surface{
  let model=transforms[id];
- let world=(model*vec4f(p,1.)).xyz;
+ let world=foundryShift((model*vec4f(p,1.)).xyz,i32(kind));
  let v=world-u.eye.xyz;
  let z=dot(v,u.front.xyz);
  let xy=vec2f(dot(v,u.right.xyz)/u.right.w,dot(v,u.up.xyz))/u.up.w;
@@ -59,7 +69,7 @@ struct Surface {
  let above=select(0.,dot(rgb,vec3f(.3,.59,.11))+f32(kind>10.),kind<14.);
  // A person's card stands upright: the light alone reads what its normal holds there.
  let facing=select(n,vec3f(n.x,0.,n.z),isPerson(i32(kind)));
- return Surface(vec4f(xy,.09*(1.+2e-4*above),z),world,(model*vec4f(facing,0.)).xyz,rgb,uv,i32(kind),vec4f(p,select(0.,1.,id>0u&&u.eye.w>=21.&&u.eye.w<29.)),rgb.yz);
+ return Surface(vec4f(xy,.09*(1.+2e-4*above),z),world,(model*vec4f(facing,0.)).xyz,rgb,uv,i32(kind),vec4f(p,select(select(0.,1.,id>0u&&u.eye.w>=21.&&u.eye.w<29.),model[3].w,model[3].w<0.)),rgb.yz);
 }
 fn sunVis(p:vec3f)->f32{
  let q=sunPos(p);
@@ -141,13 +151,18 @@ struct Caster {
 @vertex fn castPerson(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) rgb:vec3f,@location(3) uv:vec2f,@location(4) kind:f32)->Caster{
  // Reorient each strip around the actor's pivot, which facingEye in raumCards.ts keeps in the normal. A camera-facing
  // card seen edge-on by the sun would otherwise narrow until its shadow disappeared.
+ if(working(i32(kind))){
+  let shifted=foundryShift(p,i32(kind));
+  return Caster(actorSunPos(shifted,u.eye.xyz,normalize(keyLight)),uv,i32(kind),0);
+ }
  let side=vec3f(n.z,0.,-n.x);
  let offset=dot(p,side)-n.y;
  let lit=normalize(keyLight);
- let point=p+(casterAxis(side,lit,p.y)-side)*offset;
+ let point=p+(casterAxis(side,lit,p.y-deckHeight(p))-side)*offset;
  return Caster(actorSunPos(point,u.eye.xyz,lit),uv,i32(kind),i32(rgb.r));
 }
 @fragment fn cutPerson(a:Caster){
+ if(working(a.kind)){return;}
  let ink=person(a.kind,a.uv,select(0,a.layer,a.kind==33));
  if(ink.a<.46){discard;}
  if(a.kind==25){_=assembleBody(ink,a.uv,true);}
@@ -181,10 +196,10 @@ fn sector(turn:f32,at:f32,span:f32)->f32{
  let width=max(span,1e-4);
  return max(saturate((turn-at)/width+.5)*saturate((1.-turn)/width+.5),saturate(.5-turn/width));
 }
-fn transmatPad(uv:vec2f,t:f32,span:f32)->vec3f{
+fn transmatPad(uv:vec2f,t:f32,span:f32,fx:vec2f)->vec3f{
  let r=length(uv);
  let a=atan2(uv.y,uv.x);
- let energy=u.fx.w;
+ let energy=fx.y;
  let motion=t*(1.-u.fx.x);
  let soft=span/max(r,.01);
  let grid=sector(fract(a*1.91-motion*.17),.18,1.91*soft);
@@ -194,7 +209,7 @@ fn transmatPad(uv:vec2f,t:f32,span:f32)->vec3f{
  let inner=ring(r,.528,158.,span)*(.27+.71*ticks);
  let core=ring(r,.465,252.,span)+.31*ring(r,.48,45.,span);
  let sectors=saturate((cos(4.*a)-.5)/max(4.*soft,1e-4)+.5)*.3*ring(r,.62,124.,span);
- let ripple=exp(-abs(r-(.30+.61*u.fx.z))*28.);
+ let ripple=exp(-abs(r-(.30+.61*fx.x))*28.);
  return vec3f(.26,.9,1.)*energy*(outer+inner+core+sectors+.29*ripple);
 }
 struct Lit { @location(0) colour:vec4f, @builtin(sample_mask) covered:u32 }
@@ -227,8 +242,14 @@ fn surface(a:Surface)->vec4f{
  }else if(mat==21||mat==22){
   ink=surfaceAt(tiles,blended,st,across,down,slotAt(plates,tiles,st));
  }
+ if(mat==48){
+  let radius=length(st);
+  let edge=cellCode(floor(st*10.));
+  let cloud=1.-smoothstep(.21,1.,radius+.16*edge);
+  return vec4f(base,cloud*cloud*a.n.y);
+ }
  if(mat==25){return assembleBody(ink,st,false);}
- if(mat==27){return vec4f(transmatPad(st,t,span),1.);}
+ if(mat==27||mat==38){return vec4f(transmatPad(st,t,span,select(u.fx.zw,a.rgb.xy,mat==38)),1.);}
  if(mat==28){
   let band=pow(max(0.,1.-abs(st.x)),2.)*(1.-smoothstep(-.89,1.,st.y));
   return vec4f(base*band*(1.-.96*u.fx.x),1.);
@@ -283,7 +304,13 @@ fn surface(a:Surface)->vec4f{
   if(mat==17){return vec4f(mix(base,vec3f(.62,.51,.6),.29),1.);}
  }
  var col=base;
- if(mat==11||mat==12) {
+ if(mat==47){
+  let bounds=vec2f(textureDimensions(pantherPaint));
+  let paint=surfaceAt(pantherPaint,blended,st,across,down,vec4f(0.,0.,bounds));
+  col=base*paint.rgb*mix(vec3f(1.),vec3f(.64,.73,.92),night);
+ }else if((mat>=40 && mat<=44)||mat==49||mat==52||mat==53||mat==54){
+   col=processColour(mat,base,p,st);
+ }else if(mat==11||mat==12) {
   col*=select(1.03,1.22,mat==11);
   if(mat==11 && length(p-vec3f(0.,3.36,0.))<1.){
    col+=vec3f(.06,.18,.116)*(.9+.46*sin(p.y*24.+sin(p.z*11.+t*.74)*2.+p.x*8.)+.5*cos(.7854*t));
@@ -294,7 +321,7 @@ fn surface(a:Surface)->vec4f{
   var vis=sunVis(p+n*.038);
   // Block direct light on the receiving geometry. Keep lamp light, sky fill
   // and emissive details, and never darken a surface already in shade twice.
-  if(mat<=10 && t>=52.5 && p.y<2.1 && p.y>-.8 && vis>0.){
+  if(mat<=10 && t>=52.5 && p.y<deckHeight(p)+2.1 && p.y>-.8 && vis>0.){
    vis*=actorVisibility(p,u.eye.xyz,normalize(keyLight),actorShade,comparison);
   }
   var incidence=max(dot(n,keyLight),0.);
@@ -307,19 +334,46 @@ fn surface(a:Surface)->vec4f{
   let key=mix(vec3f(1.19,.75,.415),vec3f(.24,.29,.53),night)*incidence*vis;
   fill*=mix(vec3f(.97,.97,1.),select(vec3f(.4,.49,.69),vec3f(.78,.8,.93),mat==14||mat==33),night);
   var extra=vec3f(0.);
+  var mirror=vec3f(0.);
+  var exposed=false;
+  if(mat<=10 && n.y>.94 && u.weather.x>.001 && distance<42. && p.y<3. && p.y>-.11){
+   exposed=rainHeight(p.xz)<p.y+.1;
+  }
   if(distance<${LAMPLIT}. && t>=52.5) {
    for(var i=0;i<16;i++){
     let lamp=u.lights[i*2];
+    if(lamp.w==0.){break;}
     let d=lamp.xyz-p;
     let l=dot(d,d)*lamp.w;
-    if(l<1.){let fall=1.-sqrt(l);extra+=u.lights[i*2+1].rgb*fall*fall*(.37+.63*max(dot(n,normalize(d)),0.));}
+    if(l<1.){
+     let fall=1.-sqrt(l);
+     let pointLight=u.lights[i*2+1].rgb*fall*fall;
+     let dir=d*inverseSqrt(max(.00001,dot(d,d)));
+     extra+=pointLight*(.37+.63*max(dot(n,dir),0.));
+     if(exposed){
+      let alignment=max(0.,dot(reflect(-v,n),dir));
+      mirror+=pointLight*pow(alignment,48.)*.95;
+     }
+    }
    }
   }
   let gloss=select(select(.14,.62,mat==6),0.,mat==23);
   let spec=pow(max(0.,dot(reflect(-v,n),keyLight)),26.)*vis*gloss;
   col=base*((fill+key)*occlusion+extra*(1.+.44*night))+spec*vec3f(1.,.75,.57);
   if(mat==6){col+=vec3f(.085,.153,.206)*pow(1.-abs(dot(n,v)),2.);}
+  if(exposed){col=sheetWater(p,v,step,col,mirror);}
+  if(t>=52.5 && mat!=14 && mat!=33){
+   col*=vec3f(1.)-u.weather.x*vec3f(.25,.15,.084);
+  }
   if(t<30.){col=base*(vec3f(.51,.61,.8)+incidence*vec3f(1.2,.85,.63))+.22*vec3f(.31,.67,.95)*pow(1.-abs(dot(n,v)),3.);}
+ }
+ if(a.skin.w<0.){
+   // The port drive on the returning Kestrel, in the hull's local metres.
+   let damage=-a.skin.w;
+   let scar=length(a.skin.xyz-vec3f(-6.,0.,10.8));
+   let hole=cellCode(floor(a.skin.xz*2.41));
+   let burn=(1.-smoothstep(1.7,6.7,scar+1.22*hole))*damage;
+   col=mix(col,col*.09+vec3f(.54,.12,.03)*select(0.,1.,hole>.78),burn);
  }
  if(a.skin.w>.5){
   // Radiant heat collects on the nose, ventral tiles, cowl rims and swept leading edges.
@@ -366,6 +420,7 @@ fn surface(a:Surface)->vec4f{
   let haze=mix(vec3f(.76,.553,.505),vec3f(.54,.49,.615),smoothstep(0.,.67,-v.y));
   let mist=mix(haze,vec3f(.122,.164,.30),night);
   col=mix(mist,col,thickness);
+  if(ground && distance>4.){col=courtAir(p,distance,night,col);}
  }
  return vec4f(col,1.);
 }`;

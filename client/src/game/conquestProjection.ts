@@ -4,60 +4,78 @@ import type { Bounds, ChartState, Topology, XY } from './conquestTypes.ts';
 
 const { ceil, cos, max, min, sin } = Math;
 const DEG = Math.PI / 180;
-const EYE = 4.62;
-const BAND_HEIGHT = [0.049, 0.034, 0.018, 0.002];
 const clamp = (value: number, low: number, high: number) => max(low, min(high, value));
 export type Fan = Topology['sectors'][number];
 export type Tile = Fan['territories'][number];
 
-export function camera(state: ChartState, box: Bounds) {
+// A changing sector is a single polar chart throughout the move. The same
+// camera projects borders, planets, labels and pick regions at every instant.
+export type Framing = {
+  sector: string;
+  bearing: number;
+  spread: number;
+  radius: number;
+  flat: number;
+  x: number;
+  y: number;
+  depth: number;
+};
+export function camera(state: ChartState, box: Bounds, glass = false) {
   const { w, h } = box;
+  const move = state.framing;
   const focused = state.level === 1;
-  const compact = w < 610 || h < 396;
-  const gutter = compact ? 44 : 59;
-  const { overhead, yaw, zoom } = state;
-  const pitch = (1 - overhead) * (focused ? 32 : w / h > 1.5 ? 53 : w / h < 0.95 ? 40 : 48) * DEG;
-  const tilt = sin(pitch),
-    flat = cos(pitch);
-  const far = ((focused ? 1.01 : 1.119 + overhead * 0.06) * flat) / (1 + ((focused ? 1 : 1.08) * tilt) / EYE);
-  const reach = 1.126 + overhead * 0.04;
-  const near = focused ? -0.083 * flat + 0.062 * tilt : (reach * flat) / (1 - (reach * tilt) / EYE);
-  const spread = focused ? clamp(1.07 - (0.34 * (h / w - 0.78)) / 0.3, 0.73, 1.07) : 1;
-  const across = focused ? (0.493 * (1 + (cos(spread * 56 * DEG) * tilt) / EYE)) / sin(spread * 56 * DEG) : 0.418;
-  const scale = max(1, min(w * across, (h - 2 * gutter) / (far + near)));
-  const radius = scale * zoom;
+  const { overhead, zoom, yaw } = state;
+  // The portrait field already excludes the controls. In landscape keep
+  // the southern rim just clear of the central flight action. The outer
+  // instrument markings can extend all the way to the screen edges.
+  const full = !glass && box.y === 0 && !state.modal && !state.details;
+  const bottom = full ? min(h * 0.2, w < 660 || h < 400 ? 51 : 56 + min(w, h) * 0.02) : 0;
+  const top = full ? max(0, 57 - h * 0.083) : 0;
+  const field = { x: box.x, y: box.y + top, w, h: h - top - bottom };
+  const inset = focused ? 0.72 : 1;
+  const margin = (top + bottom) * inset;
+  const height = h - margin;
+  // Orthographic sky chart. The sector camera expands the same angular
+  // coordinates about the hub just below the viewport. Compress the fan
+  // on narrow screens so even the rim worlds remain in the field.
+  const flat = move?.flat ?? 1 - (1 - overhead) * (focused ? 0.055 : 0.11 + min(0.14, (0.5 * margin) / h));
+  const scale = focused ? min(w * 1.53, (height * 1.16) / flat) : min(w * 0.477, (height * 0.5) / flat);
+  // On the shortest landscape phones the readout can only move sideways.
+  // Leave it a column on either edge when approaching the sector.
+  const span = w * (full && w < 660 && h < 380 ? 0.22 : 0.432);
+  const spread = move?.spread ?? (focused ? clamp(Math.asin(min(1, span / scale)) / (36 * DEG), 0.45, 1.35) : 1);
+  const radius = move?.radius ?? scale * zoom;
   let x = box.x + w * 0.5 + state.panX;
-  let y = box.y + (h + (far - near) * scale) * 0.5 + state.panY;
-  const axis = (fan: Fan) => (focused ? -90 : fan.centerDegrees + yaw);
-  const angle = (fan: Fan, offset: number) => axis(fan) + offset * spread;
-  // A clockwise bearing lies in the plane of the table. A positive height
-  // shortens the eye distance and also raises the sample above that plane.
-  const project = (bearing: number, distance: number, z: number): XY => {
-    const east = distance * cos(bearing * DEG),
-      south = distance * sin(bearing * DEG);
-    const factor = radius / (1 - (south * tilt + z * flat) / EYE);
-    return [x + factor * east, y + factor * (south * flat - z * tilt)];
+  let y = box.y + top * inset + height * 0.5 + state.panY + (focused ? 0.56 * scale * flat : 0);
+  const pivot = move && state.map.sectors.find((fan) => fan.id === move.sector);
+  const axis = (fan: Fan) => {
+    if (!move || !pivot) return focused ? -90 : fan.centerDegrees + yaw;
+    if (fan.id === pivot.id) return move.bearing;
+    const side = sin((fan.centerDegrees - pivot.centerDegrees) * DEG) > 0 ? 1 : -1;
+    return move.bearing + side * (90 + 30 * spread);
   };
-  if (zoom !== 1) {
+  // Distribute the remaining arc equally between the two neighbouring sectors.
+  const angle = (fan: Fan, offset: number) =>
+    axis(fan) + offset * (move && pivot && fan.id !== pivot.id ? (3 - spread) / 2 : spread);
+  const project = (bearing: number, distance: number): XY => [
+    x + radius * distance * cos(bearing * DEG),
+    y + radius * distance * sin(bearing * DEG) * flat,
+  ];
+  if (move) {
+    x = move.x;
+    y = move.y;
+  } else if (zoom !== 1) {
     const target = state.zoomTarget ?? state.world.id;
     const fan = state.map.sectors.find((item) => item.territories.some((entry) => entry.worldId === target));
     const tile = fan?.territories.find((item) => item.worldId === target);
     if (fan && tile) {
       const [offset, distance] = tile.anchor;
-      const [anchorX, anchorY] = project(angle(fan, offset), distance, 0);
+      const [anchorX, anchorY] = project(angle(fan, offset), distance);
       x -= (anchorX - x) * (1 - 1 / zoom);
       y -= (anchorY - y) * (1 - 1 / zoom);
-      // At high magnification a rear planet can rise into the top toolbar.
-      // Keep the anchor clear of the two bars before applying manual panning.
-      if (zoom > 1) {
-        const height = (BAND_HEIGHT[tile.band] ?? 0) + (focused ? 0.037 : radius < 235 ? 0.011 : 0.047);
-        const mark = project(angle(fan, offset), distance, height)[1] - state.panY;
-        const room = min(max(0, (h - 2 * gutter) / 2), focused ? 58 : 42);
-        y += clamp(mark, box.y + gutter + room, box.y + h - gutter - min(room, 28)) - mark;
-      }
     }
   }
-  return { focused, compact, radius, tilt, flat, spread, x, y, angle, axis, project };
+  return { field, focused, radius, flat, spread, x, y, angle, axis, project };
 }
 export type Camera = ReturnType<typeof camera>;
 
@@ -70,12 +88,11 @@ interface Strip {
   outer: number;
   start: boolean;
 }
-const strips = new WeakMap<Tile, Strip[]>();
-function samples(tile: Tile): Strip[] {
-  const built = strips.get(tile);
-  if (built) return built;
+// Adjacent territories can divide the very same arc at different angles.
+// Give each sector a common set of cuts, including every step in every
+// outline. Along the rim both triangles then share exactly the same chord.
+function samples(tile: Tile, cuts: number[]): Strip[] {
   const outline = tile.boundary;
-  const cuts = [...new Set(outline.map((point) => point[0]))].sort((a, b) => a - b);
   const rows: Strip[] = [];
   for (let i = 1; i < cuts.length; i++) {
     const from = cuts[i - 1]!,
@@ -90,47 +107,76 @@ function samples(tile: Tile): Strip[] {
         outer = max(outer, distance);
       }
     }
-    if (inner >= outer) throw new Error('Invalid chart boundary for ' + tile.worldId);
-    const count = ceil((to - from) / 3.1);
-    for (let j = 0; j <= count; j++)
-      rows.push({ bearing: from + ((to - from) * j) / count, inner, outer, start: j === 0 });
+    if (inner >= outer) continue;
+    const last = rows.at(-1);
+    if (!last || last.inner !== inner || last.outer !== outer) rows.push({ bearing: from, inner, outer, start: true });
+    const count = ceil((to - from) / 2);
+    for (let j = 1; j <= count; j++)
+      rows.push({ bearing: j === count ? to : from + ((to - from) * j) / count, inner, outer, start: false });
   }
-  strips.set(tile, rows);
+  if (!rows.length) throw new Error('Invalid chart boundary for ' + tile.worldId);
   return rows;
 }
 
-export function geometry(view: Camera, fan: Fan, tile: Tile, raised: number) {
-  const { radius, tilt, flat, angle, project } = view;
-  const baseHeight = BAND_HEIGHT[tile.band] ?? 0;
-  const height = baseHeight + raised * (view.focused ? 0.037 : radius < 235 ? 0.011 : 0.047);
+type Polar = { bearing: number; reach: number };
+type Pattern = { rows: Strip[]; outline: Polar[]; edges: string[] };
+const patterns = new WeakMap<Fan, Map<Tile, Pattern>>();
 
-  const [offset, distance] = tile.anchor;
-  const bearing = angle(fan, offset);
-  const depth = sin(bearing * DEG) * distance;
-  const perspective = 1 / (1 - (depth * tilt + height * flat) / EYE);
-  const top: XY[] = [],
-    base: XY[] = [];
-  const rows = samples(tile);
-  // Only the edges at a sector gap or on the outer rim have a full
-  // exposed skirt. The rest end where they meet the neighboring band.
-  const ring = fan.territories.filter((item) => item.band === tile.band);
-  const exposedStart = ring[0] === tile;
-  const exposedEnd = ring.at(-1) === tile;
-  const outerHeight = BAND_HEIGHT[tile.band + 1] ?? -0.053;
-  for (const side of [0, 1]) {
-    for (let i = 0; i < rows.length; i++) {
-      const index = side === 0 ? i : rows.length - i - 1;
-      const strip = rows[index]!;
-      const arc = angle(fan, strip.bearing),
-        reach = side === 0 ? strip.inner : strip.outer;
-      top.push(project(arc, reach, height));
-      if (tilt > 0.02) {
-        const border = (index === 0 && exposedStart) || (index === rows.length - 1 && exposedEnd);
-        const adjacent = border ? -0.053 : side === 0 ? baseHeight : outerHeight;
-        const foot = raised > 0 ? baseHeight - 0.008 : adjacent;
-        base.push(foot === height ? top[top.length - 1]! : project(arc, reach, foot));
-      }
+function partition(fan: Fan) {
+  const corners = fan.territories.flatMap((tile) => tile.boundary);
+  const cuts = [...new Set(corners.map(([angle]) => angle))].sort((a, b) => a - b);
+  const result = new Map<Tile, Pattern>();
+  for (const tile of fan.territories) {
+    const rows = samples(tile, cuts);
+    const path = rows.map(({ bearing, inner }) => ({ bearing, reach: inner }));
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const { bearing, outer } = rows[i]!;
+      path.push({ bearing, reach: outer });
     }
+    // Split radial sides at T junctions. Each visible segment then has
+    // one identity, including a narrow step shared by two neighbours.
+    const outline: Polar[] = [];
+    for (const [i, point] of path.entries()) {
+      const next = path[(i + 1) % path.length]!;
+      const { bearing, reach } = point;
+      if (bearing === next.bearing && reach === next.reach) continue;
+      outline.push(point);
+      if (bearing !== next.bearing) continue;
+      const inside = corners.filter(
+        ([angle, radius]) => angle === bearing && radius > min(reach, next.reach) && radius < max(reach, next.reach),
+      );
+      const stops = [...new Set(inside.map(([, radius]) => radius))].sort((a, b) =>
+        next.reach > reach ? a - b : b - a,
+      );
+      for (const stop of stops) outline.push({ bearing, reach: stop });
+    }
+    const keys = outline.map(({ bearing, reach }) => bearing + ',' + reach);
+    const edges = keys.map((a, i) => {
+      const b = keys[(i + 1) % keys.length]!;
+      return a < b ? a + '/' + b : b + '/' + a;
+    });
+    result.set(tile, { rows, outline, edges });
   }
-  return { top, base, rows, depth, perspective, bearing, center: project(bearing, distance, height) };
+  patterns.set(fan, result);
+  return result;
+}
+
+function anchor(view: Camera, fan: Fan, tile: Tile) {
+  const [offset, distance] = tile.anchor;
+  return view.project(view.angle(fan, offset), distance);
+}
+
+export function geometry(view: Camera, fan: Fan, tile: Tile) {
+  const { rows, outline, edges } = (patterns.get(fan) ?? partition(fan)).get(tile)!;
+  const top: XY[] = [];
+  for (const row of rows) top.push(view.project(view.angle(fan, row.bearing), row.inner));
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const row = rows[i]!;
+    top.push(view.project(view.angle(fan, row.bearing), row.outer));
+  }
+  const border =
+    outline.length === top.length && !rows.some((row, i) => row.start && i > 0)
+      ? top
+      : outline.map(({ bearing, reach }) => view.project(view.angle(fan, bearing), reach));
+  return { top, rows, border, edges, center: anchor(view, fan, tile) };
 }

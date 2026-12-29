@@ -1,3 +1,4 @@
+import type { EnvoyMenu } from '../platform/envoys.ts';
 import { itemContents, type ItemReading } from './itemInspection.ts';
 
 /** The buttons of a card that can take the focus: none on a rack that is not the open one. */
@@ -103,4 +104,36 @@ export function cardPad(card: HTMLDialogElement, tap: (button: number) => boolea
     }
   } else if (tap(0)) card.close();
   else if (tap(12) || tap(13)) card.scrollTop += card.clientHeight * (tap(12) ? -0.65 : 0.65);
+}
+
+/** Bind the fitting mirror and offer tiles after each change of selection. */
+export function bindStock(listing: HTMLElement, data: EnvoyMenu, present: (index: number) => void) {
+  for (const canvas of listing.querySelectorAll<HTMLCanvasElement>('[data-fitting]')) {
+    const outfit = data.market?.outfits?.[Number(canvas.dataset['fitting'])];
+    if (outfit) canvas.getContext('2d')?.putImageData(outfit, 0, 0);
+    else canvas.hidden = true;
+  }
+  for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-section]'))
+    button.onclick = () => present(Number(button.dataset['section']));
+  for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-item]')) {
+    button.onclick = () => {
+      if (button.getAttribute('aria-pressed') === 'true') listing.querySelector<HTMLButtonElement>('#sfOpen')?.click();
+      else present(Number(button.dataset['item']));
+    };
+  }
+}
+
+export function cycleStock(listing: HTMLElement, direction: number, present: (index: number) => void) {
+  const active = document.activeElement;
+  if (active?.hasAttribute('data-section')) {
+    const tabs = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-section]'));
+    const index = tabs.findIndex((button) => button === active);
+    tabs[(index + direction + tabs.length) % tabs.length]?.focus();
+  } else if (active?.hasAttribute('data-item')) {
+    const rack = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-item]'));
+    const index = rack.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
+    const next = rack[(index + direction + rack.length) % rack.length];
+    if (next) present(Number(next.dataset['item']));
+  } else return false;
+  return true;
 }

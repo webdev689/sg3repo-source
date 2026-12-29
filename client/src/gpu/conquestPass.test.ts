@@ -24,6 +24,7 @@ test('the console and bridge share one world atlas and bind only a completed gla
   const glass: GPUBindingResource[] = [];
   const panels: number[][] = [];
   const clips: number[][] = [];
+  const starts: unknown[] = [];
   const released = new Set<GPUTexture>();
   const frame = {
     setPipeline() {},
@@ -66,7 +67,14 @@ test('the console and bridge share one world atlas and bind only a completed gla
       unmap() {},
       destroy() {},
     }),
-    createCommandEncoder: () => ({ beginRenderPass: () => frame, finish() {} }),
+    createCommandEncoder: () => ({
+      beginRenderPass({ colorAttachments }: GPURenderPassDescriptor) {
+        const target = [...colorAttachments][0]!;
+        if (target.clearValue) starts.push(target.loadOp === 'load' ? 'bridge' : target.clearValue);
+        return frame;
+      },
+      finish() {},
+    }),
     queue: {
       copyExternalImageToTexture() {},
       submit() {},
@@ -94,7 +102,7 @@ test('the console and bridge share one world atlas and bind only a completed gla
     usage: TEXTURE_USAGE.renderAttachment,
   });
   const bridge = () => deck.draw(frame, new Float32Array(20), pane, [1, 1, 1], { time: 0, planet: 'Raum' });
-  const draw = (target: GPUTexture, scale: number) =>
+  const draw = (target: GPUTexture, scale: number, overlay = false) =>
     pass.draw(
       target,
       { ...view, width: 768 * scale, height: 480 * scale, ratio: scale },
@@ -102,6 +110,8 @@ test('the console and bridge share one world atlas and bind only a completed gla
       3,
       new Float32Array(1024),
       [{ x: 1, y: 2, w: 809, h: 523, start: 0 }],
+      undefined,
+      overlay,
     );
 
   bridge();
@@ -111,12 +121,15 @@ test('the console and bridge share one world atlas and bind only a completed gla
   bridge();
   draw(pass.screen, 1);
   bridge();
+  draw(canvas, 2, true);
   pass.destroy();
   bridge();
+  assert.deepEqual(starts, [[0, 0, 0, 0], [0, 0, 0, 1], [0, 0, 0, 1], 'bridge']);
   assert.deepEqual(clips, [
     [2, 4, 1534, 956],
     [1, 2, 767, 478],
     [1, 2, 767, 478],
+    [2, 4, 1534, 956],
   ]);
   assert.deepEqual(glass, [pane, pass.screen, pane]);
   const original = [38, 76, 432, 192];

@@ -102,6 +102,7 @@ export class CourtLink {
         when: now,
         busy,
         walking: this.here.walking && !still,
+        ...(still && this.here.gesture !== 'sit' && { gesture: 'idle' as const }),
       }),
     );
   }

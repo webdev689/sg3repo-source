@@ -497,7 +497,16 @@ impl Run {
         let yaw = foe.gait.map_or(self.player.yaw, |gait| -gait.bearing);
         let before = foe.hp;
         let braced = crate::foes::braced(foe, t);
-        let damage = min(foe.parts[j], if braced { dmg * 0.25 } else { dmg });
+        let damage = min(
+            foe.parts[j],
+            if braced {
+                dmg * 0.25
+            } else if foe.intent.protected > t {
+                dmg * 0.62
+            } else {
+                dmg
+            },
+        );
         // Any fading damage from the last hit carries across: a burst of rounds leaves one continuous trail.
         let was = vital_echo(foe, j, t);
         foe.echo.get_or_insert([None; 3])[j] = Some(Echo { was, born: t });

@@ -1,7 +1,7 @@
 import type { UiMotion } from '../platform/uiMotion.ts';
 // Route from the physical bridge into the same chart that paints the glass. The room keeps
 // stepping the orbit run throughout. Inspecting a world never sends a move or writes a save.
-import { ChartFocus } from '../gpu/chartFocus.ts';
+import { ChartFocus, gatherChart, WARP_RETURN_SECONDS } from '../gpu/chartFocus.ts';
 import { ConquestPass } from '../gpu/conquestPass.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import { type Aboard, Keel, type Camera, type Registry } from '../mission/keel/keel.ts';
@@ -16,6 +16,9 @@ import { vesselName } from '../platform/vesselName.ts';
 import type { View } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
 import { vesselAccess } from './vesselAccess.ts';
+import type { Ties } from '../net/socialLink.ts';
+import type { SquadLink } from '../net/squadLink.ts';
+import { ChartSignals } from './conquestSignal.ts';
 import type { Conquest } from './conquest.ts';
 import type { Atlas } from './conquestPaint.ts';
 import type { Campaign, ChartState, Landing, Topology } from './conquestTypes.ts';
@@ -29,7 +32,8 @@ import type { Shell } from './shell.ts';
 export type ConsoleView = Pick<
   Conquest,
   'open' | 'step' | 'draw' | 'glass' | 'landing' | 'settle' | 'asked' | 'course' | 'tell'
->;
+> &
+  Partial<Pick<Conquest, 'signalState'>>;
 interface Chart {
   ship?: OffscreenCanvas;
   map: ConsoleView;
@@ -98,9 +102,14 @@ export class GalaxyRoute {
   private hidden = false;
   private blur = false;
   private camera: Camera | null = null;
+  /** Reuse the deck's logical texture between updates while the lens is still. */
+  private backdrop?: { texture: GPUTexture; time: number; planet: string; steady: boolean };
   private size: View = { width: 1, height: 1, ratio: 1 };
   private readonly tap = new GlassTap();
   private readonly pad = new GalaxyPad();
+  /** Set by the deck's confirmed trip, never by inspecting or choosing a destination. */
+  underway = false;
+  private outgoing: { destination: string; valid: boolean } | undefined;
   private desired = false;
   private progress = 0;
   private last: number | null = null;
@@ -109,18 +118,31 @@ export class GalaxyRoute {
   berth = { planet: 'Raum', guest: false };
   /** The same as the open chart has it. */
   private charted = this.berth;
+  private readonly signals: ChartSignals;
+  private channel: Pick<SquadLink, 'rally' | 'beacon'> | null = null;
   /** Plans a mission at the site asked for, over the chart. */
   plans: (shell: Shell, site: Landing) => void = () => undefined;
 
   constructor(
     device: GPUDevice,
-    platform: Pick<Platform, 'pad' | 'menus'>,
+    platform: Pick<Platform, 'pad' | 'menus'> & { sound?: Pick<Platform['sound'], 'score'> },
     signal: Signal,
     load = () => loadChart(device),
   ) {
     this.platform = platform;
     this.load = load;
     this.signal = signal;
+    this.signals = new ChartSignals(
+      (cue) => platform.sound?.score(cue),
+      (target) => !!this.channel?.beacon(target),
+    );
+  }
+
+  /** Read before input, including the frame that sends a warp. The accounts can hand command
+   * to somebody else before the vessel room has delivered their ship. */
+  station(planet: string, guest: boolean, ties: Pick<Ties, 'username' | 'company'> | null | undefined) {
+    const follows = !!ties?.company && (!ties.company.leader || ties.company.leader !== ties.username);
+    this.berth = { planet, guest: guest || follows };
   }
 
   get shipIcon() {
@@ -148,6 +170,18 @@ export class GalaxyRoute {
   }
   get full() {
     return this.progress === 1;
+  }
+
+  /** Called after the bridge has advanced the neighbours' motion and the Company has heard its room. */
+  contacts(
+    now: number,
+    channel: Pick<SquadLink, 'rally' | 'beacon'> | null,
+    ships: ChartSignals['contacts'],
+    steady: boolean,
+  ) {
+    if (!this.active) return;
+    this.channel = channel;
+    this.signals.update(now, channel?.rally, ships, steady);
   }
 
   /** What the war is, each frame on deck, or null where none is heard, and the mission chosen by whoever leads the
@@ -191,6 +225,7 @@ export class GalaxyRoute {
 
   shown(hidden: boolean) {
     this.hidden = hidden;
+    if (hidden && this.outgoing) this.outgoing.valid = false;
     this.last = null;
     this.tap.clear();
     this.queued = false;
@@ -200,10 +235,15 @@ export class GalaxyRoute {
 
   /** A fresh room or an interrupted transfer must never inherit the previous visit's inputs. */
   stop() {
+    if (this.outgoing) this.missed();
+    this.channel = null;
+    this.signals.reset();
     this.chart?.focus.release();
     this.desired = this.queued = false;
+    this.outgoing = undefined;
     this.progress = 0;
     this.camera = null;
+    delete this.backdrop;
     this.last = null;
     this.tap.clear();
     this.pad.reset();
@@ -226,6 +266,7 @@ export class GalaxyRoute {
 
   private change(shell: Shell, opening: boolean, words?: string) {
     this.desired = opening;
+    delete this.backdrop;
     this.queued = false;
     this.tap.clear();
     // The closing frame can still be full-screen. Retire the old cursor in place.
@@ -235,7 +276,9 @@ export class GalaxyRoute {
     const course = opening ? undefined : this.chart?.map.course;
     if (opening) this.locate();
     else shell.handBack();
-    if (course) shell.act({ warp: course });
+    // Keep the ship in the old orbit until the chart is physically back
+    // inside the table. Only the room moving us starts the jump outside.
+    this.outgoing = course ? { destination: course, valid: !this.charted.guest && !this.underway } : undefined;
     shell.choose({ kind: 'click' });
     this.platform.menus({
       kind: 'announce',
@@ -247,7 +290,17 @@ export class GalaxyRoute {
     });
   }
 
+  /** The player was told of a warp that is not going to be asked for. */
+  private missed() {
+    this.outgoing = undefined;
+    this.platform.menus({ kind: 'announce', text: 'Warp canceled.' });
+  }
+
   private locate() {
+    this.channel = null;
+    this.signals.reset();
+    const view = this.chart?.map.signalState;
+    if (view) view.signals = this.signals;
     this.charted = this.berth;
     this.chart!.map.open(this.berth.planet, this.berth.guest);
   }
@@ -284,7 +337,7 @@ export class GalaxyRoute {
     const wasActive = this.active;
     const wasOpening = this.desired;
     if (!wasActive) {
-      if (!this.atConsole(shell) || menuChoice || cancel) {
+      if (this.underway || !this.atConsole(shell) || menuChoice || cancel) {
         this.queued = false;
         this.tap.clear();
         return false;
@@ -317,6 +370,8 @@ export class GalaxyRoute {
         if (event.held && this.desired) shell.release();
       }
     const { planet, guest } = this.berth;
+    if (this.outgoing && (this.underway || guest || planet !== this.charted.planet)) this.outgoing.valid = false;
+    if (wasActive && this.desired && this.underway) this.change(shell, false, 'Under way.');
     if (wasActive && this.desired && (planet !== this.charted.planet || guest !== this.charted.guest)) {
       // Whoever leads went elsewhere, or the player is aboard another vessel than they were.
       this.locate();
@@ -330,7 +385,7 @@ export class GalaxyRoute {
         const { map } = this.chart!;
         if (map.step(now, this.size, input, shell.prefs.steady)) this.change(shell, false);
         const asked = map.asked();
-        if (asked) this.plans(shell, asked);
+        if (asked && this.desired) this.plans(shell, asked);
       } else if (back) this.change(shell, false);
     }
     shell.bindings = pressed;
@@ -339,9 +394,19 @@ export class GalaxyRoute {
     const advance = wasActive && wasOpening === this.desired ? dt : 0;
     const wasFull = this.full;
     if (!wasFull) this.chart!.map.step(now, this.size, [], shell.prefs.steady);
+    const closing = this.outgoing ? WARP_RETURN_SECONDS : exitSeconds;
     this.progress = shell.prefs.steady
       ? Number(this.desired)
-      : clamp(this.progress + advance / (this.desired ? enterSeconds : -exitSeconds));
+      : clamp(this.progress + advance / (this.desired ? enterSeconds : -closing));
+    if (!this.active && this.outgoing) {
+      const { destination: warp, valid } = this.outgoing;
+      this.outgoing = undefined;
+      if (valid && !this.underway && !guest && planet === this.charted.planet && planet !== warp) {
+        // The mission locked in here goes with the order, never with one that was cancelled on the way out.
+        this.settle();
+        shell.act({ warp });
+      } else this.missed();
+    }
     if (!this.active || (this.full && !wasFull)) this.chart!.focus.release();
     // Even on the last frame, the closing press belongs to the chart.
     return true;
@@ -349,22 +414,30 @@ export class GalaxyRoute {
 
   glass(shell: Shell, now: number) {
     const run = shell.run;
-    if (!run || this.hidden || this.full || !vesselAccess(run)) return;
+    if (!run || this.hidden || !vesselAccess(run)) return;
     if (!this.chart) {
       if (!this.failed && !this.pending) this.warm();
       return;
     }
-    this.chart.map.glass(this.chart.glass, this.berth.planet, now, shell.prefs.steady);
+    // At the end of ChartFocus's sweep the projection fully covers the glass,
+    // hiding the switch to its emitter. A steady lens goes straight there.
+    this.chart.map.glass(
+      this.chart.glass,
+      this.berth.planet,
+      now,
+      shell.prefs.steady,
+      this.progress >= (this.outgoing ? 0.37 : 0.67),
+    );
   }
 
   deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell, motion?: UiMotion) {
-    if (this.active || !this.canUse(shell) || !this.atConsole(shell)) return;
+    if (this.active || this.underway || !this.canUse(shell) || !this.atConsole(shell)) return;
     const plate = tablePlate(this.failed ? 'RETRY MAP' : this.queued ? 'OPENING…' : undefined);
     stationPrompt(ctx, screen, shell, plate, this.signal, this.size, motion);
   }
 
-  /** The same chart fills the projected pane and the native display. Only a
-   * moving lens needs the bridge underneath and a temporary chart surface. */
+  /** The bridge stays behind the projection throughout. Only a moving lens
+   * needs a temporary surface to fit the chart to the four corners of the glass. */
   draw(
     layers: Layers,
     stamps: Stamps,
@@ -384,20 +457,44 @@ export class GalaxyRoute {
     const { map, focus } = this.chart;
     const ctx = layers.ctx;
     ctx.clearRect(0, 0, screen.width, screen.height);
-    const drawChart = (target: GPUTexture) => map.draw(target, this.size, shell.prefs.steady, stamps());
-    if (this.full) {
-      drawChart(layers.chart(stamps));
-      this.pad.draw(ctx, screen, motion);
-      return true;
-    }
+    const { steady } = shell.prefs;
     const eye = this.camera ?? { ...run.p, fov: EYE_FOV };
     const lens = chartLens(eye, this.progress);
     this.registry = registry;
-    const time = shell.prefs.steady ? 0 : run.t;
     const planet = registry?.planet ?? this.berth.planet;
-    Keel.show(lens, time, layers.bridge, planet, registry ?? run.profile, aboard);
+    const previous = this.backdrop;
+    // At rest only the crew and windows move behind the chart. Refresh them at
+    // 15 Hz, keeping the controls and projection at the game's full cadence.
+    if (
+      !this.full ||
+      !previous ||
+      previous.texture !== layers.bridge ||
+      previous.planet !== planet ||
+      previous.steady !== steady ||
+      run.t < previous.time ||
+      run.t - previous.time >= 1 / 15
+    ) {
+      Keel.show(
+        lens,
+        steady ? 0 : run.t,
+        layers.bridge,
+        planet,
+        registry ?? run.profile,
+        aboard,
+        0,
+        this.outgoing ? -this.progress : this.progress,
+      );
+      if (this.full) this.backdrop = { texture: layers.bridge, time: run.t, planet, steady };
+    }
     layers.draw({ screenHidden: true, bridgeHidden: false }, stamps);
+    if (this.full) {
+      map.draw(layers.chart(stamps), this.size, steady, stamps(), true);
+      if (!map.signalState?.cinematic) this.pad.draw(ctx, screen, motion);
+      return true;
+    }
+    const drawChart = (target: GPUTexture) => map.draw(target, this.size, steady, stamps(), false);
     const pane = chartPane(eye, lens, screen, this.progress);
+    if (pane && this.outgoing) gatherChart(pane, this.progress);
     if (pane) focus.draw(layers.chart(stamps), pane, drawChart, stamps());
     if (foreground && this.progress < 0.28) {
       ctx.save();
@@ -405,7 +502,7 @@ export class GalaxyRoute {
       foreground();
       ctx.restore();
     }
-    if (!this.desired && this.progress < 0.19)
+    if (!this.desired && !this.outgoing && !this.underway && this.progress < 0.19)
       stationPrompt(ctx, screen, shell, tablePlate(), this.signal, this.size, motion);
     return true;
   }

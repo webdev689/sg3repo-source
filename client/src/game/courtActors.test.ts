@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { courtSeats, seatedAt } from '../gpu/courtAnnex.ts';
 import { COURT_LIMIT } from '../gpu/courtFigures.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { load } from '../mission/crew/atlas.ts';
@@ -24,7 +25,8 @@ globalThis.OffscreenCanvas = class {
   clearRect() {}
   drawImage() {}
 } as unknown as typeof OffscreenCanvas;
-const { visibleCommanders, courtFacing, CourtActors, LANDINGS, landing } = await import('./courtActors.ts');
+const { peerMotion, gestureDuration, visibleCommanders, courtFacing, CourtActors, LANDINGS, landing } =
+  await import('./courtActors.ts');
 const view = lens([0, 1.65, 0], 0, 0, 0, 1.095);
 const person = { id: 'pilot', name: 'Pilot', level: 0, x: 0, z: -8 };
 
@@ -119,6 +121,28 @@ if (stage)
       globalThis.fetch = original;
     }
     const cache = new CourtActors();
+    assert.equal(gestureDuration('wave'), 2.1);
+    assert.equal(gestureDuration('salute'), 1.44);
+    const waving = { ...person, gesture: 'wave' as const, gestureAge: 0.35 };
+    assert.deepEqual(peerMotion(waving, 0, view.eye), { clip: 'wave', frame: 5 });
+    assert.equal(peerMotion({ ...waving, walking: true, sprint: true }, 0, view.eye).clip, 'sprint');
+    assert.equal(peerMotion({ ...waving, gestureAge: 3 }, 0, view.eye).clip, 'idle');
+    assert.equal(peerMotion({ ...waving, z: -22 }, 0, view.eye).clip, 'idle');
+    const terrace = new CourtActors();
+    for (const seat of courtSeats) {
+      const visitor = { ...person, ...seat, yaw: seat.yaw + Math.PI, gesture: 'sit' as const };
+      const peer = terrace.figures([visitor], 'me', 0, [seat.x, 3.8, seat.z + 4])[0]!;
+      assert.deepEqual({ x: peer.x, z: peer.z }, seatedAt(seat));
+      assert.equal(peer.person.yaw, seat.yaw);
+      assert.equal(peer.person.x, peer.x);
+      assert.equal(peer.person.z, peer.z);
+    }
+    const seated = terrace.figures([{ ...person, x: 21, z: -80, gesture: 'sit' }], 'me', 0, [21, 3.8, -75])[0]!;
+    assert.equal(seated.y, 2.45);
+    assert.equal(seated.person.y, 2.45 + 1.51);
+    const stood = terrace.figures([{ ...person, x: 21, z: -80 }], 'me', 0, [21, 3.8, -75])[0]!;
+    assert.equal(stood.person.y, 2.45 + 1.85);
+    assert.notEqual(seated.revision, stood.revision);
     const next = { ...person, yaw: 0, walking: false, look: { face: 0, outfit: 4 } };
     const start = canvases;
     const render = (time = 0) => cache.figures([next], 'me', time, view.eye, view)[0]!;

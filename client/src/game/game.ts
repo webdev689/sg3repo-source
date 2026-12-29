@@ -47,7 +47,7 @@ import { theaterOf } from './conquestWar.ts';
 import { controls, hear } from './controls.ts';
 import { DeckLife } from './deckLife.ts';
 import { DeckCompany } from './deckCompany.ts';
-import { askedMission, type Step, supplied } from './deployment.ts';
+import { askedMission, type Step, supplied, touchDrill } from './deployment.ts';
 import { Expedition } from './expedition.ts';
 import { FixedStep } from './fixedStep.ts';
 import { SAVER_FPS, startFrames } from './frames.ts';
@@ -163,7 +163,7 @@ export async function runGame(
   const watch = new FirstWatch(platform, slot);
   const reports = new CourtReports(war, () => [slot(), accounts?.revision, mission.profile()?.intro?.seed]);
   const city = () => createHomecoming(device, Crew.body, court, stamps);
-  const home = new HomeRoute(platform, city, warp, watch, reports);
+  const home = new HomeRoute(platform, city, warp, watch, war, reports);
   const shell: Shell = new Shell(
     {
       land: () => home.enter(shell),
@@ -336,9 +336,7 @@ export async function runGame(
     if (started) return;
     started = shell.initialized = true;
     if (bound && missions.route.state === 'ready') {
-      // Direct drills skip the menu that normally tells the shell which controls opened it.
-      if (bound.kind === 'expedition' && new URLSearchParams(platform.search).get('touch') === '1')
-        shell.touchMode = true;
+      if (touchDrill(platform.search)) shell.touchMode = true;
       missions.goTo(bound, supplied(file, platform.search), handed);
     }
     platform.menus({ kind: 'loading', loading: null });
@@ -403,6 +401,9 @@ export async function runGame(
         if (court) court.glyph = shell.commanders.glyph;
         if (company) company.glyph = shell.commanders.glyph;
         const visiting = home.active;
+        const docked = commandDeck(shell.run)?.profile;
+        const planet = docked ? (company?.fly(docked) ?? docked).planet : '';
+        if (docked) galaxy.station(planet, !!company?.guest, social?.ties);
         let navigating = false;
         const crossing = missions.route.state === 'crossing';
         if (visiting) home.step(shell, elapsed, events, choices);
@@ -411,6 +412,7 @@ export async function runGame(
           navigating = true;
           shell.hearLock(events, true);
         } else {
+          galaxy.underway = warp.active;
           const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
           if (!home.active) {
             navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);
@@ -424,14 +426,10 @@ export async function runGame(
           } else galaxy.stop();
         }
         const deck = home.active ? null : commandDeck(shell.run);
-        const { planet } = (deck && company?.fly(deck.profile)) ?? deck?.profile ?? { planet: '' };
         const hour = deck ? war?.hour : undefined;
         const votes = shell.commanders.username !== null || shell.commanders.discord;
         const theater = deck ? theaterOf(war, deck.profile.pledge, votes) : null;
-        if (deck) {
-          galaxy.berth = { planet, guest: !!company?.guest };
-          galaxy.tell(theater, missions.call);
-        }
+        if (deck) galaxy.tell(theater, missions.call);
         // shortcut: the transmat's own sound, until the owner picks one for the warp.
         const vesselId = deck ? (company?.aboardOf ?? '') : null;
         if (warp.frame(vesselId, planet, elapsed, shell.prefs.steady))
@@ -503,6 +501,7 @@ export async function runGame(
         const flown = own && (company?.fly(own) ?? own);
         const profile = flown ? { ...flown, ...(warp.active && { planet: warp.outside }) } : undefined;
         missions.vessels(orbit, company, flown, warp.active);
+        galaxy.contacts(realClock.now(), company?.gathered ? squad : null, orbit.chartShips, shell.prefs.steady);
         const busy = inMenu() || galaxy.active || missions.briefing.active || missions.route.state === 'crossing';
         const shownShip = home.active || !joined ? undefined : profile;
         const quiet = busy || warp.active || transfer >= 0 || shell.wrist.active || shell.orbitalsOpen;

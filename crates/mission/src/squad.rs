@@ -405,7 +405,7 @@ impl Run {
         self.land.as_ref().map_or(f64::INFINITY, |land| land.walk_to(self.prey_pad(), [x, z]))
     }
 
-    fn prey_pad(&self) -> u32 {
+    pub(crate) fn prey_pad(&self) -> u32 {
         self.squad.as_deref().map_or(0, |squad| self.double().map_or(squad.me, |at| squad.mates[at].slot))
     }
 
@@ -437,7 +437,7 @@ impl Run {
     }
 
     /// The squadmate who stands in the player's place, unless it is a commander, who is the player meanwhile.
-    fn double(&self) -> Option<usize> {
+    pub(crate) fn double(&self) -> Option<usize> {
         let squad = self.squad.as_ref()?;
         squad.stand_in.filter(|&at| squad.mates[at].own.is_none())
     }

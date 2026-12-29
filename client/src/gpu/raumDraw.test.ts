@@ -1,9 +1,14 @@
+import type { CourtPulse } from '../platform/courtPulse.ts';
+import { airLane, inbound } from './courtFlights.ts';
+import { movingSurfaces } from './courtIndustry.ts';
+import { hoistPanther } from './courtMotorPool.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { ART, artAt } from '../platform/art.ts';
+import { courtUniforms } from './courtWeather.ts';
 import { courtFrustum } from './courtFigures.ts';
 import { localPoint, shipName, type City, type Lamp } from './raumData.ts';
 import { carrierAtlas, courtLights, raumDraw } from './raumDraw.ts';
@@ -164,9 +169,33 @@ test('a wide lamp overhead still lights the floor that the walker looks down at'
   }
 });
 
+test('a reused uniform block drops inactive lamps without clearing commander or weather data', () => {
+  const lights = courtLights([[[0, 1, -1], 8, [1, 1, 1], 1, null]]);
+  const uniforms = new Float32Array(courtUniforms).fill(7);
+  lights(uniforms, new Map(), lens([0, 1, 0], 0, 0, 0, 1));
+  assert.equal(uniforms[23], 1 / 64);
+  assert.ok(uniforms.slice(28, 148).every((value) => !value));
+  lights(uniforms, new Map(), lens([0, 1, 100], 0, 0, 0, 1));
+  assert.ok(uniforms.slice(20, 148).every((value) => !value));
+  assert.ok(uniforms.slice(148).every((value) => value === 7));
+});
+
+test('only moving banner, press and hoist triangles cast into the local map at their original offsets', () => {
+  const triangles = (...ids: number[]) => {
+    const mesh = new Float32Array(ids.length * 36);
+    ids.forEach((id, index) => (mesh[index * 36 + 11] = id));
+    return mesh;
+  };
+  assert.deepEqual(movingSurfaces([triangles(40, 45, 45), triangles(50, 41, 51, 47)], 30), [
+    { first: 33, count: 9 },
+    { first: 45, count: 3 },
+  ]);
+});
+
 interface Drawn {
   readonly entry: string;
   readonly vertices: number;
+  readonly instances: number;
 }
 interface Pass {
   readonly depth: GPURenderPassDepthStencilAttachment | undefined;
@@ -243,18 +272,20 @@ async function court(sent: Float32Array[] = []) {
           },
           setBindGroup: (_group: number, bound: unknown[]) => void pass.bound.splice(0, pass.bound.length, ...bound),
           setVertexBuffer: () => undefined,
-          draw: (vertices: number) => pass.draws.push({ entry, vertices }),
+          draw: (vertices: number, instances = 1) => pass.draws.push({ entry, vertices, instances }),
           end: () => undefined,
         };
       },
     }),
   } as unknown as GPUDevice;
   try {
-    const { draw } = await raumDraw(device, () => ({ querySet: {} as GPUQuerySet }));
+    const { draw, city } = await raumDraw(device, () => ({ querySet: {} as GPUQuerySet }));
     const screen = texture({ size: [768, 432] }) as unknown as GPUTexture;
-    return (t: number) => {
+    return (t: number, pulse?: CourtPulse, steady = false) => {
+      if (pulse) city.pulse = pulse;
+      else delete city.pulse;
       passes.length = 0;
-      draw(screen, t, lens([0, 1.6, 0], 0, 0, 0, 1.1), -1, false, '', 0);
+      draw(screen, t, lens([0, 1.6, 0], 0, 0, 0, 1.1), -1, steady, '', pulse?.night ?? 0);
       return [...passes];
     };
   } finally {
@@ -297,7 +328,7 @@ test("Sol Court keeps its scene's depth only while the way down through the clou
 test('a lamp lights what is in view though the lantern it hangs on is out of it', async () => {
   const sent: Float32Array[] = [];
   (await court(sent))(70);
-  const [view] = sent.filter(({ length }) => length === 152);
+  const [view] = sent.filter(({ length }) => length === courtUniforms);
   const lamps = Array.from({ length: 16 }, (_unused, i) => view!.subarray(20 + 8 * i, 23 + 8 * i).join());
   assert.ok(lamps.includes('6,2,-3'));
 });
@@ -344,3 +375,84 @@ if (stage)
     }
   });
 else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
+
+const dispatch: CourtPulse = {
+  clock: 1,
+  rain: 0.8,
+  night: 0.6,
+  wind: 0.45,
+  fog: 0.3,
+  axis: true,
+  refugees: true,
+  wounded: true,
+  damage: 0.5,
+  victory: false,
+  alert: true,
+  wards: [1, -1, 0.2, 0],
+  bulletin: '',
+  mourning: false,
+  decorated: false,
+};
+test('Rain is one instanced draw, occluded in the existing city pass, and never tracks the camera in reduced motion', async () => {
+  const sent: Float32Array[] = [];
+  const frame = await court(sent);
+  const storm = frame(70, dispatch);
+  assert.equal(storm.length, 3);
+  const rain = storm[1]!.draws.filter(({ entry }) => entry === 'falling blended');
+  assert.deepEqual(rain, [{ entry: 'falling blended', vertices: 6, instances: 1920 }]);
+  assert.equal(storm[1]!.draws.at(-1), rain[0]);
+  assert.ok(storm[0]!.draws.some(({ entry }) => entry === 'cutPerson'));
+  assert.equal(storm[1]!.depth!.depthStoreOp, 'discard');
+  const roof = storm[1]!.bound[1] as GPUTexture;
+  assert.equal(roof.width, 384);
+  assert.equal(roof.height, 768);
+  const lens = sent.find((buffer) => buffer.length === courtUniforms)!;
+  assert.deepEqual(lens.slice(-8), new Float32Array([0.8, 0.3, 0.45, 1, 1, -1, 0.2, 0]));
+  for (const state of [frame(70, dispatch, true), frame(20, dispatch), frame(70)]) {
+    assert.ok(state.every((pass) => pass.draws.every((draw) => draw.entry !== 'falling blended')));
+  }
+  assert.ok(lens.slice(-8).every((n) => !n));
+});
+
+test('Alert forms a flight around the existing shuttle, clears on stale data and follows its heading across the loop', () => {
+  const part = { first: 0, count: 3, track: [], min: [0, 0, 0] as V, max: [1, 1, 1] as V };
+  const lane = airLane(['Flight / Kestrel 07', 'Flight / Dart 16', 'Flight / Dart 31'].map((id) => ({ ...part, id })));
+  const seen: number[] = [];
+  const track = (id: number, slot: number, pose: Pose, damage: number) => {
+    assert.equal(id, slot);
+    assert.equal(damage, id ? 0 : 0.5);
+    assert.ok(pose[1] > 80);
+    seen.push(id);
+  };
+  lane(dispatch, 64, false, track);
+  lane(undefined, 65, false, track);
+  lane(dispatch, 70, true, track);
+  lane(dispatch, 27, false, track);
+  assert.deepEqual(seen, [0, 1, 2]);
+  for (let i = 0; i < 52; i++) {
+    const a = inbound(i),
+      b = inbound(i + 52),
+      end = inbound(i + 0.01);
+    const movement: V = [end[0] - a[0], end[1] - a[1], end[2] - a[2]];
+    assert.ok(a.slice(0, 3).every((x, j) => Math.abs(x - b[j]!) < 1e-6));
+    const ahead: V = [-Math.sin(a[3]) * Math.cos(a[4]), Math.sin(a[4]), -Math.cos(a[3]) * Math.cos(a[4])];
+    assert.ok(movement.reduce((n, x, j) => n + x * ahead[j]!, 0) > 0.999 * Math.hypot(...movement));
+  }
+});
+
+test('The hoist keeps the original UVs, turret and barrel together on the bench and wheels on the cradles', () => {
+  const part = { vertices: new Float32Array([0, 0, 0, 1, 0.5, 0.3, 0.6, 0.8]), texture: {} as OffscreenCanvas };
+  const city = { parts: [] } as unknown as City;
+  const mesh = hoistPanther(
+    city,
+    { hull: part, fl: part, fr: part, rl: part, rr: part, turret: part, barrel: part },
+    55,
+  );
+  assert.equal(city.parts[0]!.first, 55);
+  assert.equal(city.parts[0]!.count, 7);
+  for (let i = 0; i < 7; i++) {
+    assert.deepEqual(mesh.slice(i * 12 + 6, i * 12 + 11), part.vertices.slice(3, 8));
+    assert.equal(mesh[i * 12 + 11], 47);
+    assert.ok(Math.abs(mesh[i * 12 + 1]! - (i < 5 ? 2.26 : -1.16)) < 0.001);
+  }
+});

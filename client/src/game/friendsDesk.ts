@@ -34,18 +34,38 @@ export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boole
       ...(city === 'full' ? { join: 'full' } : city && visits && { join: 'public' }),
     };
   };
+  const city = place.place === 'space';
+  const board = city && ties.board;
+  const present = (name: string) => here.has('@' + name) && !blocked.includes(name);
+  const departures = board
+    ? {
+        ...board,
+        notices: board.notices.filter((row) => row.name === ties.username || present(row.name)),
+        volunteers: board.volunteers.filter(present),
+      }
+    : null;
   const names = new Set([...invites, ...asking, ...known.keys(), ...asked, ...blocked]);
   return {
     ...place,
     account: 'named',
+    ...(city && { departures, postedBy: ties.username }),
     leads: company?.leader === ties.username,
-    game: place.game.map((player) => (player.id[0] === '@' ? { ...player, ...tie(player.id.slice(1)) } : player)),
+    game: place.game.map((player) => {
+      if (player.id[0] !== '@') return player;
+      const name = player.id.slice(1);
+      return {
+        ...player,
+        ...tie(name),
+        ...(board && ties.inspected?.name === name && present(name) && { service: ties.inspected }),
+      };
+    }),
     friends: [...names].map(row),
   };
 }
 
 /** What waits for the player's answer, in words, by who asks what. */
 const waitingOf = (ties: Ties | null): string[] => [
+  ...(ties?.board?.volunteers ?? []).map((name) => `${name} is interested in your departure`),
   ...(ties?.invites ?? []).map((name) => `${name} invites you to their Company`),
   ...(ties?.asking ?? []).map((name) => `${name} wants to be friends`),
 ];
@@ -75,7 +95,8 @@ export class FriendsDesk {
   /** The pause menu as it opens, its Social tab with the player's friends in it. */
   opens(menu: Paused): Paused {
     if (menu.context === undefined || menu.context === 'intro') return menu;
-    this.link.read();
+    this.link.watchCourt(menu.context === 'city');
+    if (menu.context !== 'city') this.link.read();
     this.place = menu.social ?? soloRoster(menu.alias, 'mission', 'The Hollow Orbit');
     this.last = '';
     this.out.menus({ kind: 'news', text: '' });
@@ -86,6 +107,11 @@ export class FriendsDesk {
    *  city as `court` has them. Where one could be opened (`can`), news is shown once. */
   frame(menu: 'open' | 'can' | 'cannot', court: SocialSnapshot | null): void {
     this.open = menu === 'open';
+    const recruiting = this.link.recruiting;
+    this.link.watchCourt(
+      this.open ? (court ?? this.place)?.place === 'space' : recruiting && court?.place === 'space',
+      this.open,
+    );
     if (this.link.ties !== this.ties) {
       const before = waitingOf(this.ties);
       this.ties = this.link.ties;

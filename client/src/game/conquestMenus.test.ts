@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { kit } from '../platform/kitSurface.ts';
 import { initial, select } from './conquestInput.ts';
+import { layout } from './conquestBars.ts';
 import { drawMenus } from './conquestMenus.ts';
 import type { Bounds, ChartState, Paint, World } from './conquestTypes.ts';
 import { relayLead } from '../../../shared/war/fleet.ts';
@@ -59,8 +60,14 @@ function visible(state: ChartState, width = 1280, height = 720) {
     },
     hit: (id, x, y, w, h) => {
       assert.ok(x >= 0 && w > 0 && x + w <= width, id);
-      // The backdrop shares dir-close. It must never stand in for a missing header button.
-      if (id === 'dir-close' && w === width && h === height) return;
+      // The directory can never swallow the chart or the instruments above it.
+      const box = layout(width, height).brief;
+      if (id === 'menu-panel') {
+        assert.equal(y, box.y);
+        assert.equal(h, box.h);
+        if (!state.searchKeys || state.modal !== 'worlds') assert.equal(x, box.x);
+      }
+      if (id === 'dir-close') assert.ok(y >= box.y && h <= box.h);
       const bounds = clip ?? { x: 0, y: 0, w: width, h: height };
       if (y >= bounds.y && y + h <= bounds.y + bounds.h) {
         controls.set(id, { x, y, w, h });

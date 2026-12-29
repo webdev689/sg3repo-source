@@ -1,561 +1,456 @@
 // Draw and select territories using the same projected vertices.
-import { camera, geometry, type Camera, type Fan, type Tile } from './conquestProjection.ts';
-import { alpha, assaults, clashColor, covered, plateParts, type Spot, warOver } from './conquestFronts.ts';
-import { beacon, callout, directory, nameBadge, systemLayout, systems, type Group } from './conquestSystems.ts';
+import { camera, geometry, type Camera, type Fan } from './conquestProjection.ts';
+import { alpha, assaults, covered, plateParts, type Spot, warOver } from './conquestFronts.ts';
+import { captions, clear, systemOrbits } from './conquestSystems.ts';
 import type { Bounds, ChartState, Paint, World, XY } from './conquestTypes.ts';
-import { standing, type Standing } from './conquestWar.ts';
-import { holderColor } from './frontWords.ts';
+import { drawSignals } from './conquestSignal.ts';
+import { flotillas, transferWave, weave } from './conquestActivity.ts';
+import { standing } from './conquestWar.ts';
 
-const { abs, atan2, ceil, cos, hypot, max, min, round, sin } = Math;
+const { abs, ceil, cos, hypot, max, min, round, sin } = Math;
 const DEG = Math.PI / 180;
 const clamp = (value: number, low: number, high: number) => max(low, min(high, value));
 function link(paint: Paint, a: XY, b: XY, color: string, width = 1) {
   paint.line(a[0], a[1], b[0], b[1], color, width);
 }
 
-function arc(
+// Keep the dotted flight path clear of the two globes. Choose the less
+// crowded side of the chord, including when the two worlds lie north/south.
+function route(
   paint: Paint,
+  state: ChartState,
   view: Camera,
-  start: number,
-  end: number,
-  reach: number,
-  height: number,
-  color: string,
-  width = 1,
+  from: Body,
+  to: Body,
+  cells: Body[],
+  obstacles: Bounds[],
 ) {
-  const count = max(1, ceil((end - start) / (reach < 0.3 ? 6 : 3)));
-  let last = view.project(start, reach, height);
+  const across = to.x - from.x;
+  const down = to.y - from.y;
+  const length = hypot(across, down);
+  const clearance = (body: Body) =>
+    max(body.mini ? 12 : 5, body.globe * (body.world.ring ? 1.7 : body.selected ? 1.33 : 1.1) + 4);
+  const room = length - clearance(from) - clearance(to);
+  if (room < 9) return;
+  const east = across / length,
+    south = down / length;
+  const rise = min(room * 0.17, view.radius * 0.085);
+  let bend = rise;
+  let best = Infinity;
+  for (const lift of [rise, -rise]) {
+    let cost = 0;
+    for (const body of cells) {
+      if (body === from || body === to) continue;
+      const x = body.x - from.x,
+        y = body.y - from.y;
+      const t = (x * east + y * south) / length;
+      if (t <= 0 || t >= 1) continue;
+      const separation = abs(y * east - x * south - 4 * lift * t * (1 - t));
+      cost += max(0, clearance(body) + 2 - separation);
+    }
+    if (cost < best) {
+      bend = lift;
+      best = cost;
+    }
+    if (!cost) break;
+  }
+  const point = (progress: number): XY => {
+    const t = (clearance(from) + room * progress) / length;
+    const height = 4 * bend * t * (1 - t);
+    return [from.x + across * t - south * height, from.y + down * t + east * height];
+  };
+  const count = clamp(round(room / 8), 2, 112);
+  for (let i = 0; i < count; i++) {
+    const a = point(i / count),
+      b = point((i + 1) / count);
+    link(paint, a, b, '#140c08af', 3);
+    link(paint, a, point((i + 0.63) / count), '#ffdd92', 1.35);
+    obstacles.push({
+      x: min(a[0], b[0]) - 3,
+      y: min(a[1], b[1]) - 3,
+      w: abs(a[0] - b[0]) + 6,
+      h: abs(a[1] - b[1]) + 6,
+    });
+  }
+  const phase = (state.time * 0.228) % 1;
+  const progress = 0.17 + phase * 0.66;
+  const fade = clamp(phase * 5, 0, 1) * clamp((1 - phase) * 6, 0, 1);
+  const [x, y] = point(progress);
+  paint.glow(x, y, min(12, room * 0.3), alpha('#ffd56c', fade * 0.74));
+  if (room < 36) {
+    paint.circle(x, y, 1.8, alpha('#fff6dd', fade));
+    return;
+  }
+  const [aheadX, aheadY] = point(progress + 0.01);
+  const factor = min(6, room * 0.1) / hypot(aheadX - x, aheadY - y);
+  const tipX = (aheadX - x) * factor,
+    tipY = (aheadY - y) * factor;
+  for (const side of [-1, 1]) {
+    paint.line(
+      x + tipX,
+      y + tipY,
+      x - tipX * 0.6 - side * tipY,
+      y - tipY * 0.6 + side * tipX,
+      alpha('#ffe7aa', fade),
+      2,
+    );
+  }
+}
+
+function arc(paint: Paint, view: Camera, start: number, end: number, reach: number, color: string, width = 1) {
+  const count = max(1, ceil((end - start) / (reach < 0.3 ? 6 : 2.5)));
+  let last = view.project(start, reach);
   for (let i = 1; i <= count; i++) {
-    const next = view.project(start + ((end - start) * i) / count, reach, height);
+    const next = view.project(start + ((end - start) * i) / count, reach);
     link(paint, last, next, color, width);
     last = next;
   }
 }
 
+// The rings continue past the field of view when approaching a sector.
+// Keep a single fine bearing between neighbouring sectors. There is no
+// surface underneath the plot, so the sky is visible between every line.
 function bearings(paint: Paint, state: ChartState, view: Camera, fans: Fan[]) {
-  const { project, radius, x, y, focused, spread } = view;
-  const start = focused ? 270 - 62 * spread : 0,
-    end = focused ? 270 + 62 * spread : 360;
-  paint.glow(x, y, radius * 1.35, '#20789570');
-  for (const reach of [1.04, 1.068, 1.285]) {
-    arc(paint, view, start, end, reach, -0.032, reach === 1.04 ? '#99d7e061' : reach > 1.2 ? '#96cfe51e' : '#97cfe43c');
-  }
-  for (let i = 0; i < 360; i += 2) {
-    if (i < start || i > end) continue;
-    const bearing = (focused ? 0 : state.yaw) + i;
-    const major = i % 30 === 0;
-    const tick = major ? 1.098 : i % 10 === 0 ? 1.062 : 1.049;
-    link(paint, project(bearing, 1.044, -0.032), project(bearing, tick, -0.032), major ? '#a4d6e696' : '#94ced772');
-    if (i % 4 === 0) paint.circle(...project(bearing, 1.126, -0.032), 0.9, '#91c6db77');
-    if (!focused && i % 120 === 30) {
-      for (let j = 0; j < 34; j++) {
-        const distance = 0.176 + j * 0.03;
-        link(paint, project(bearing, distance, -0.035), project(bearing, distance + 0.01, -0.035), '#90ccdb7c');
-      }
-      for (let j = 0; j < 4; j++) {
-        const distance = 0.855 + j * 0.031;
-        link(paint, project(bearing - 1.2, distance, -0.035), project(bearing + 1.2, distance, -0.035), '#aac9dbac');
-      }
-    }
-  }
+  const { project, focused, radius } = view;
+  const start = focused ? -200 : 0;
+  const end = focused ? 20 : 360;
+  // Keep the compass outside the territory field. Interior lines come
+  // entirely from the campaign boundaries below, including the stepped rim.
+  const ring = 1.042;
+  arc(paint, view, start, end, ring, '#c2e8ff69', 1.1);
+  arc(paint, view, start, end, 1.19, '#c5e8ff23');
   for (const fan of fans) {
-    const active = state.sector.id === fan.id;
-    for (const direction of [-1, 1]) {
-      const bearing = view.axis(fan) + direction * 29;
-      arc(paint, view, bearing - 12, bearing + 12, 1.045, -0.032, active ? '#eebd7fba' : '#91c5d486', 1.2);
-      arc(paint, view, bearing - 5, bearing + 5, 1.051, -0.032, active ? '#ffe2a6ba' : '#91c5d486', 2);
+    const bearing = view.angle(fan, -60);
+    for (const angle of focused ? [bearing, view.angle(fan, 60)] : [bearing]) {
+      link(paint, project(angle, 0.157), project(angle, ring), '#b4ddf84f');
+      link(paint, project(angle, ring), project(angle, 1.19), '#ceeeff48');
+      const point = project(angle, ring);
+      paint.glow(...point, 9, '#95dbff66');
+      paint.circle(...point, 2.2, '#dbf7ff');
     }
+    if (!focused && state.hover === 'sector-' + fan.id) arc(paint, view, bearing, bearing + 120, ring, '#ffe1a0', 2.1);
   }
-}
-function pigments(state: ChartState, band: number, active: boolean, selected: boolean, known: Standing | undefined) {
-  const brightness = (active ? 1 : 0.75) * (1 - band * 0.11);
-  let inner = alpha(active ? '#26778c' : '#205a78', brightness * 0.73);
-  let outer = alpha(active ? '#0d3548' : '#09253a', brightness * 0.53);
-  let trim = active ? '#9fdbe9' : '#72bfd5';
-  let marker = active ? '#d7f3ff' : '#b8d7eb';
-  const parts = known && plateParts(state.layer, known, min(1, brightness * 1.12));
-  // The atlas supplies geography only. Hatch unreported layers in neutral ink.
-  const hatch = state.layer !== 'terrain';
-  if (parts) {
-    const holder = state.layer === 'power' ? known.holder : parts[0]!.solid ? 'Lattice' : null;
-    trim = marker = holder ? holderColor(holder) : '#8297a8';
-  } else if (known?.fights.length && !selected) {
-    // Land that is fought over takes the color of whoever came for it, and beats where that is the Axis.
-    const color = known.axis ? '#ff3f6e' : clashColor(known.fights[0]!),
-      heat = known.axis ? 0.78 + 0.16 * sin(state.time * 3) : 0.46;
-    [inner, outer, trim] = [alpha(color, heat), alpha(color, heat * 0.42), color];
-  } else if (hatch) {
-    trim = marker = '#8297a8';
-    inner = alpha('#3c536c', brightness * 0.58);
-    outer = alpha('#192b3a', brightness * 0.41);
-  } else if (selected) {
-    inner = '#ffcb63f0';
-    outer = '#a24b0eb4';
+  for (let i = start; i < end; i += radius < 180 ? 4 : 2) {
+    const angle = i + (focused ? 0 : state.yaw);
+    const major = i % 30 === 0;
+    const tick = major ? 1.081 : i % 10 === 0 ? 1.068 : 1.057;
+    link(paint, project(angle, 1.048), project(angle, tick), major ? '#d8f6ffbc' : '#bfe7f879');
+    if (major) arc(paint, view, angle - 3, angle + 3, 1.19, '#c1e8ff4d', 1.3);
   }
-  if (selected) trim = '#ffbd64';
-  return { inner, outer, trim, marker, hatch, parts };
 }
 
-function plate(
-  paint: Paint,
-  state: ChartState,
-  view: Camera,
-  fan: Fan,
-  tile: Tile,
-  world: World,
-  group: Group | undefined,
-) {
+// A narrow fan can leave less room on the sides than along the radius.
+// Measure the actual projected edge after tilt, zoom and sector expansion.
+function clearance(x: number, y: number, border: readonly XY[]) {
+  let squared = Infinity;
+  let [left, top] = border[border.length - 1]!;
+  for (const [right, bottom] of border) {
+    const across = right - left,
+      down = bottom - top;
+    const length = across * across + down * down;
+    if (length > 0) {
+      const t = clamp(((x - left) * across + (y - top) * down) / length, 0, 1);
+      squared = min(squared, (x - left - t * across) ** 2 + (y - top - t * down) ** 2);
+    }
+    left = right;
+    top = bottom;
+  }
+  return Math.sqrt(squared);
+}
+
+function locate(state: ChartState, view: Camera, world: World, [x, y]: XY, border?: readonly XY[]) {
   const id = 'cell-' + world.id;
   const selected = state.world.id === world.id;
-  const mesh = geometry(view, fan, tile, selected ? state.lift : 0);
-  const { center, perspective, bearing } = mesh;
+  const hovered = state.hover === id;
+  const home = world.id === state.map.hub;
   const known = standing(state.theater, world.id);
-  const colors = pigments(state, tile.band, state.sector.id === fan.id, selected, known);
-  const { radius, focused } = view;
-  const mini = !focused && state.zoom < 1.4 && !selected;
-  const labeled = !mini && (focused || radius >= 235);
-  const size = round(
-    clamp((focused ? 0.026 : 0.034) * radius * Math.sqrt(perspective), view.compact ? 10 : 11, focused ? 17 : 16),
+  const mini = !view.focused && state.zoom < 1.4 && !selected && !home;
+  const depth = state.framing?.depth ?? Number(view.focused);
+  const galaxySize = state.zoom < 1.4 && !selected && !home ? 0.014 : 0.026;
+  const size = galaxySize + (0.029 - galaxySize) * depth;
+  const variation = 1 + 0.15 * cos(world.seed);
+  const normal = home ? 0.103 : size * variation;
+  const scale = selected ? (home ? 0.117 : view.focused ? 0.062 : 0.051) : normal;
+  const ideal = round(
+    clamp(scale * view.radius * (world.ring ? 0.83 : 1), mini ? 2 : 5, home ? 86 : view.focused ? 74 : 42),
   );
-  let globe = clamp(
-    round(radius * perspective * (focused ? 0.029 : 0.021) + (selected ? (focused || radius < 235 ? 4 : 7) : 0)),
-    5,
-    focused ? 29 : 22,
-  );
-  if (world.ring) globe *= 0.89;
-  if (mini) globe = clamp(round(0.011 * radius), 2, 6);
-  let [x, y] = center;
-  if (!focused && selected && tile.band === 0 && radius >= 235) {
-    x += cos(bearing * DEG) * radius * 0.021;
-    y += sin(bearing * DEG) * radius * 0.031;
-    globe = min(globe, max(4, radius * 0.031));
-  }
-  if (labeled) y -= globe * 0.9 + 1;
-  const title = selected ? world.name.toUpperCase() : world.name;
-  const textSize = selected ? size + 2 : size;
-  const lead = labeled && group && radius >= 265 ? textSize : 0;
-  const width = labeled
-    ? paint.width(title, textSize, selected ? 'display' : 'signal') + lead + (selected ? 14 : 4)
-    : 0;
-  const caption = labeled ? globe + size * 0.61 + (selected ? 6 : 3) : 0;
-  return {
-    world,
-    known,
-    group,
-    lead,
-    id,
-    mesh,
-    colors,
-    mini,
-    labeled,
-    selected,
-    hovered: state.hover === id,
-    globe,
-    x,
-    y,
-    title,
-    textSize,
-    width,
-    caption,
-  };
+  const room = border && selected ? clearance(x, y, border) : Infinity;
+  const globe = min(ideal, max(1, (room - 3.5) / (world.ring ? 1.82 : 1)));
+  return { id, world, known, mini, globe, selected, hovered, home, x, y, room };
 }
-type Plate = ReturnType<typeof plate>;
+type Body = ReturnType<typeof locate>;
 
-function walls(paint: Paint, cell: Plate) {
-  const { top, base } = cell.mesh;
-  const { selected } = cell;
-  const rim = alpha(cell.colors.trim, selected ? 0.82 : 0.32);
-  for (let i = 0; i < base.length; i++) {
-    const j = (i + 1) % top.length;
-    const a = top[i]!,
-      b = top[j]!,
-      lowerA = base[i]!,
-      lowerB = base[j]!;
-    if ((b[0] - a[0]) * (lowerA[1] - a[1]) <= (b[1] - a[1]) * (lowerA[0] - a[0])) continue;
-    const high = selected ? '#d68228' : '#0b2434';
-    const low = selected ? '#733809' : '#020c16';
-    paint.triangle(a, b, lowerA, high, high, low);
-    paint.triangle(b, lowerB, lowerA, high, low, low);
-    if (selected || abs(lowerA[1] - a[1]) > 6) {
-      link(paint, lowerA, lowerB, rim);
-      if (selected || i % 2 === 0) link(paint, a, lowerA, selected ? '#f3ac598f' : '#80c8d72b');
+function globeBounds({ x, y, globe }: Body): Bounds {
+  return { x: x - globe, y: y - globe, w: 2 * globe, h: 2 * globe };
+}
+
+/** Unclipped endpoint of the camera flight, including an off-screen origin. */
+export function tableAnchor(state: ChartState, stage: Bounds, world: World): Bounds | undefined {
+  if (stage.w <= 0 || stage.h <= 0 || state.level > 1) return;
+  const view = camera(state, stage);
+  if (world.id === state.map.hub)
+    return view.focused ? undefined : globeBounds(locate(state, view, world, [view.x, view.y]));
+  for (const fan of state.map.sectors) {
+    if (view.focused && fan.id !== state.sector.id) continue;
+    const tile = fan.territories.find((entry) => entry.worldId === world.id);
+    if (tile) {
+      const { center, border } = geometry(view, fan, tile);
+      return globeBounds(locate(state, view, world, center, border));
     }
-    paint.polygon(cell.id, [a, b, lowerB, lowerA]);
   }
+  return undefined;
 }
 
-function surface(paint: Paint, cell: Plate, seconds: number) {
-  const { trim, hatch, parts } = cell.colors;
-  const { top, rows } = cell.mesh;
-  const { selected, hovered } = cell;
+type Border = { a: XY; b: XY; priority: number };
+function territory(
+  paint: Paint,
+  state: ChartState,
+  mesh: ReturnType<typeof geometry>,
+  body: Body,
+  borders: Map<string, Border>,
+) {
+  const { selected, hovered, known } = body;
+  const { rows, top, border, edges } = mesh;
+  paint.polygon(body.id, border);
+  const front = known?.axis || known?.fights.length;
+  const priority = selected ? 3 : hovered ? 2 : front ? 1 : 0;
+  for (let i = 0; i < edges.length; i++) {
+    const key = edges[i]!;
+    const previous = borders.get(key);
+    if (!previous || previous.priority < priority)
+      borders.set(key, { a: border[i]!, b: border[(i + 1) % border.length]!, priority });
+  }
+  const overlay = state.layer !== 'terrain';
+  if (!overlay && !front && !hovered && !selected) return;
+
+  const parts = known && plateParts(state.layer, known, 0.73);
+  const alert =
+    known?.axis || known?.fights.some((fight) => fight.front.attacker === 'Lattice') ? '#fc65a3' : '#ff9584';
+  const color = overlay ? '#8ca2b7' : selected ? '#ffbe4c' : front ? alert : '#e1f6ff';
+  const opacity = overlay ? 0.14 : selected ? 0.34 : front ? 0.16 : 0.12;
+  const fill = { inner: alpha(color, opacity), outer: alpha(color, opacity * 0.36) };
   const count = top.length;
-  const first = rows[0]!.bearing,
-    wide = rows.at(-1)!.bearing - first;
+  const first = rows[0]!.bearing;
+  const wide = rows.at(-1)!.bearing - first;
   for (let i = 1; i < rows.length; i++) {
     if (rows[i]!.start) continue;
     const middle = ((rows[i]!.bearing + rows[i - 1]!.bearing) / 2 - first) / wide;
     const part = parts?.find(({ until }) => middle <= until);
-    const { inner, outer } = part ?? cell.colors;
+    const { inner, outer } = part ?? fill;
     const a = top[i - 1]!,
       b = top[i]!,
       lowerA = top[count - i]!,
       lowerB = top[count - i - 1]!;
-    const material = (part ? part.solid : !hatch) ? 1 : 2;
+    const material = (part ? part.solid : !overlay) ? 1 : 2;
     paint.triangle(a, b, lowerA, inner, inner, outer, material);
     paint.triangle(b, lowerB, lowerA, inner, outer, outer, material);
   }
-  const stroke = selected ? '#ffdf97' : hovered ? '#e9f6ff' : alpha(trim, 0.57);
-  const bloom = alpha(trim, selected ? 0.39 + 0.12 * sin(3.6 * seconds) : hovered ? 0.26 : 0.09);
-  for (let i = 0; i < count; i++) {
-    const a = top[i]!,
-      b = top[(i + 1) % count]!;
-    if (a[0] === b[0] && a[1] === b[1]) continue;
-    if (selected || hovered) link(paint, a, b, bloom, selected ? 6 : 3);
-    link(paint, a, b, stroke, selected ? 2 : hovered ? 1.45 : 1);
-  }
-  paint.polygon(cell.id, top);
+  if (front && !overlay) weave(paint, border, alert, state.time, body.mini ? 10 : 14, selected ? 0.21 : 0.27);
 }
 
-function ring(paint: Paint, x: number, y: number, radius: number, color: string, turn?: number) {
-  let previous: XY | undefined;
-  for (let i = 0; i <= 32; i++) {
-    const theta = ((turn ?? 0) + i * 11.25) * DEG;
-    const point: XY = [x + radius * cos(theta), y + radius * sin(theta)];
-    if (previous && (turn === undefined || i % 8 < 5)) link(paint, previous, point, color, 1.35);
-    previous = point;
+// Shared sides receive a single stroke, regardless of tile order.
+// The selected territory owns its perimeter even beside another front.
+function outlines(paint: Paint, borders: Map<string, Border>, focused: boolean) {
+  for (const { a, b, priority } of borders.values()) {
+    if (priority === 3) link(paint, a, b, '#ffb6422c', 4);
+    const tint =
+      priority === 3
+        ? '#ffda8a'
+        : priority === 2
+          ? '#ebfbffcb'
+          : priority === 1
+            ? '#f3979796'
+            : focused
+              ? '#c0dff076'
+              : '#bcdef16b';
+    link(paint, a, b, tint, priority === 3 ? 1.6 : priority === 2 ? 1.3 : 1);
   }
 }
 
-// Prevent lifted planets in the front row from covering names on the row behind.
-function separate(cells: Plate[], limit: number) {
-  for (let pass = 0; pass < 4; pass++) {
-    for (let i = 0; i < cells.length; i++) {
-      const rear = cells[i]!;
-      if (!rear.labeled) continue;
-      for (let j = i + 1; j < cells.length; j++) {
-        const front = cells[j]!;
-        if (!front.labeled || rear.y > front.y) continue;
-        const gap = abs(rear.x - front.x);
-        const bottom = rear.y + rear.caption + rear.textSize * 0.55 + 2;
-        let required = 0;
-        if (gap < rear.width / 2 + front.globe * (front.world.ring ? 1.62 : 1.1))
-          required = bottom - (front.y - front.globe);
-        if (gap < (rear.width + front.width) / 2)
-          required = max(required, bottom - (front.y + front.caption - front.textSize * 0.55));
-        const shift = clamp(required * 0.5, 0, limit / 4);
-        rear.y -= shift;
-        front.y += shift;
-      }
+function reticle(paint: Paint, body: Body, time: number) {
+  const { x, y, world, globe, room } = body;
+  const size = min(globe * (world.ring ? 1.88 : 1.25) + 1, room - 1.8);
+  if (size < globe + 0.8) return;
+  const radius = min(room - 1.5, size + 3);
+  const point = (angle: number, reach: number): XY => [x + reach * cos(angle * DEG), y + reach * sin(angle * DEG)];
+  for (let i = 0; i < 4; i++) {
+    const angle = i * 90 + time * 6;
+    for (let j = 0; j < 12; j++) {
+      const step = angle + 5 * j;
+      link(paint, point(step, size), point(step + 5, size), '#ffe19b', 1.65);
+      if (j < 5 && radius - size >= 2) link(paint, point(step, radius), point(step + 5, radius), '#ffce6c9b');
     }
   }
 }
 
-// At phone heights the rear row can be less than one label above the next.
-// Keep every globe clear of the bars. Drop only names already in the strip
-// that would cover another planet or its label.
-function fitNames(cells: Plate[], box: Bounds, keepInside: boolean) {
-  const top = box.y + 44;
-  const bottom = box.y + box.h - 44;
-  const occupied = cells.map((cell) => {
-    const half = cell.globe * (cell.world.ring ? 1.55 : 1);
-    if (keepInside) cell.y = clamp(cell.y, top + cell.globe, bottom - cell.globe);
-    return { x: cell.x, y: cell.y, half, height: cell.globe };
-  });
-  for (const cell of [...cells].sort((a, b) => Number(b.selected) - Number(a.selected))) {
-    if (!cell.labeled) continue;
-    const { x, width, textSize } = cell;
-    const half = width / 2;
-    const height = textSize / 2 + 1;
-    const y = cell.y + cell.caption;
-    const covers = occupied.some(
-      (item) => abs(x - item.x) < half + item.half && abs(y - item.y) < height + item.height,
-    );
-    if (covers || y - height < top || y + height > bottom) cell.labeled = false;
-    else occupied.push({ x, y, half, height });
-  }
-}
-
-function marker(paint: Paint, state: ChartState, view: Camera, cell: Plate) {
-  const { x, y, globe, world, colors, mini, selected } = cell;
-  if (mini && !covered(state.layer, cell)) {
-    const tint = colors.marker;
-    const size = clamp(view.radius * 0.0025, 0.6, 1.5) * cell.mesh.perspective * (0.91 + 0.065 * cos(world.seed));
-    paint.glow(x, y, 13 * size, alpha(tint, 0.44 + 0.07 * sin(world.seed + 2.4 * state.time)));
-    const tip = size * 2.65;
-    paint.triangle([x - tip, y], [x, y - tip], [x + tip, y], tint);
-    paint.triangle([x - tip, y], [x, y + tip], [x + tip, y], tint);
-    const ray = 4.65 * size;
-    paint.line(x - ray, y, x + ray, y, tint + 'ab');
-    paint.line(x, y - ray, x, y + ray, tint + 'ab');
-    paint.circle(x, y, max(1, 1.5 * size), '#ffffff');
-  } else if (!mini) {
-    const size = globe * (world.ring ? 1.66 : 1.31);
-    paint.glow(x, y, size * 2, selected ? '#ffb33fe6' : '#a4dfff30');
-    if (selected) ring(paint, x, y, size, '#ffe39f', 10 * state.time);
-    paint.planet(world, x, y, globe, (world.seed % 8) + 0.116 * state.time, 0.18, state.time);
-  }
-  if (state.at?.id === world.id) {
-    if (mini) ring(paint, x, y, 9, '#7ceee5');
-    paint.image('icon-ship', x + globe + 5, y - 2, 11, 11, '#93e7ea');
-  }
-  if (cell.labeled) {
-    const { textSize, title, width, caption, group, lead } = cell;
-    const baseline = y + caption;
-    const face = selected ? 'display' : 'signal';
-    if (selected) paint.rect(x - width / 2, baseline - textSize / 2 - 2, width, textSize + 4, '#130f0adb');
-    else paint.text(title, x + lead / 2 + 1, baseline + 1, textSize, '#020811', face, 'center');
-    if (group && lead) nameBadge(paint, group, x - width / 2 + lead * 0.45 + (selected ? 6 : 1), baseline, textSize);
-    const tint = selected ? '#ffe8be' : group?.hot || !lead ? (group?.ink ?? '#d0edf7') : '#d0edf7';
-    paint.text(title, x + lead / 2, baseline, textSize, tint, face, 'center');
-    paint.hit(cell.id, x - width / 2, baseline - textSize / 2 - 1, width, textSize + 2);
-  }
-}
-
-function route(paint: Paint, state: ChartState, view: Camera, from: XY, to: XY) {
-  const across = to[0] - from[0],
-    down = to[1] - from[1],
-    length = hypot(across, down);
-  if (length < 28 || view.radius < 110) return;
-  const bend = min(length * 0.37, view.radius * 0.113) * view.tilt * (0.22 + (abs(across) / length) * 0.78);
-  const point = (t: number): XY => [from[0] + across * t, from[1] + down * t - 4 * bend * t * (1 - t)];
-  const count = clamp(round(length / 8), 6, 112);
-  for (let i = 0; i < count; i++) {
-    const a = point(i / count);
-    link(paint, a, point((i + 1) / count), '#ffb94142', 3.4);
-    link(paint, a, point((i + 0.55) / count), '#ffdd92', 1.4);
-  }
-  const phase = (state.time * 0.228) % 1,
-    progress = 0.19 + phase * 0.76;
-  const fade = clamp(phase * 5, 0, 1) * clamp((1 - phase) * 6, 0, 1);
-  const [x, y] = point(progress);
-  const angle = atan2(down - 4 * bend * (1 - 2 * progress), across);
-  const width = clamp(view.radius * 0.064, 15, 32);
-  const visible = view.radius > 230 && length > view.radius * 0.34;
-  paint.glow(x, y, visible ? 13 : 7, alpha('#ffd56c', fade * 0.6));
-  const tail = visible ? width * 0.49 : 0;
-  paint.line(
-    x - cos(angle) * tail,
-    y - sin(angle) * tail,
-    x - cos(angle) * (tail + 9),
-    y - sin(angle) * (tail + 9),
-    alpha('#adefff', fade),
-    1.5,
-  );
-  if (visible) {
-    const ahead = cos(angle) * width * 0.34,
-      acrossTip = sin(angle) * width * 0.34;
-    const ink = alpha('#ffe8b6', fade);
-    for (const side of [-1, 1]) {
-      paint.line(
-        x + ahead,
-        y + acrossTip,
-        x - ahead * 0.65 - side * acrossTip * 0.65,
-        y - acrossTip * 0.65 + side * ahead * 0.65,
-        ink,
-        2,
+function marker(paint: Paint, state: ChartState, body: Body) {
+  const { x, y, globe, world, mini, selected, hovered, home } = body;
+  const hot = hovered || state.hover === 'system-' + world.system;
+  if (state.cinematic || !covered(state.layer, body)) {
+    if (mini) paint.glow(x, y, max(9, globe * 3.8), '#010915ed');
+    const halo = state.cinematic
+      ? '#93c9f765'
+      : selected
+        ? '#ffbc57ca'
+        : hot
+          ? '#ccfaffbd'
+          : home
+            ? '#91dfffcb'
+            : '#9ddcff62';
+    paint.glow(x, y, globe * (mini ? 3.5 : 2.5), halo);
+    if (home) {
+      paint.glow(x, y, globe * 4.1, '#77dafc42');
+      paint.glow(x, y, globe * 1.57, '#b7effff5');
+    }
+    if (mini && globe < 4) {
+      const ray = globe * (1.88 + 0.28 * sin(world.seed + state.time * 1.4));
+      paint.line(x - ray, y, x + ray, y, '#a2e8ff97');
+      paint.line(x, y - ray * 0.77, x, y + ray * 0.77, '#ade6ff96');
+      paint.circle(x, y, globe * 0.78, '#0d213b');
+      paint.circle(x, y, globe * 0.6, '#edfcff');
+    } else {
+      paint.planet(
+        world,
+        x,
+        y,
+        globe,
+        home ? sin(state.time * 0.15) * 0.38 : (world.seed % 8) + 0.083 * state.time,
+        home ? 0.44 : 0.18,
+        state.time,
       );
     }
-  } else paint.circle(x, y, 1.7, alpha('#ffffff', fade));
-}
-
-// Names are horizontal screen-space labels. Keep badges and their labels
-// off all hit centers even when rotation brings a sector against a toolbar.
-function captions(
-  paint: Paint,
-  state: ChartState,
-  box: Bounds,
-  view: Camera,
-  cells: Plate[],
-  hub: XY,
-  hubSize: number,
-  homeGroup: Group | undefined,
-) {
-  const pad = view.compact ? 44 : 56;
-  const top = box.y + pad,
-    bottom = box.y + box.h - pad;
-  const obstacles: Bounds[] = cells.map((cell) => {
-    // A mark of the war's is larger than a planet's point of light, and the Axis stands far over it.
-    const mark = covered(state.layer, cell) ? 12 : 6;
-    const half = max(cell.labeled ? cell.width / 2 : mark, cell.globe * (cell.world.ring ? 1.55 : 1));
-    const above = max(cell.globe, cell.known?.axis ? view.radius * 0.19 : mark);
-    return {
-      x: cell.x - half,
-      y: cell.y - above,
-      w: half * 2,
-      h: above + max(above, cell.caption + cell.textSize / 2),
-    };
-  });
-  obstacles.push({ x: hub[0] - hubSize, y: hub[1] - hubSize, w: 2 * hubSize, h: 2 * hubSize });
-  function clear(x: number, y: number, w: number, h: number) {
-    if (x - w < box.x || x + w > box.x + box.w || y - h < top || y + h > bottom) return false;
-    return !obstacles.some(
-      (item) => x + w >= item.x && x - w <= item.x + item.w && y + h >= item.y && y - h <= item.y + item.h,
-    );
-  }
-  function place(id: string, x: number, y: number, w: number, h: number) {
-    paint.hit(id, x - w, y - h, w * 2, h * 2);
-    obstacles.push({ x: x - w, y: y - h, w: w * 2, h: h * 2 });
-  }
-  const home = state.data.worlds.find((world) => world.id === state.map.hub);
-  if (home && view.radius >= 235) {
-    const size = clamp(box.w * 0.014, 11, 18),
-      title = home.name.toUpperCase();
-    const lead = homeGroup ? size : 0;
-    const half = (paint.width(title, size) + lead) / 2 + 6;
-    const y = hub[1] + hubSize + size * 0.72;
-    if (clear(hub[0], y, half, size * 0.64)) {
-      const active = state.world.id === home.id;
-      paint.rect(hub[0] - half, y - size * 0.64, half * 2, size * 1.28, active ? '#352311' : '#03111ada');
-      if (homeGroup) nameBadge(paint, homeGroup, hub[0] - half + lead * 0.45 + 5, y, size);
-      paint.text(title, hub[0] + lead / 2, y, size, active ? '#ffcc80' : '#dfedf0', 'signal', 'center');
-      place('cell-' + home.id, hub[0], y, half, size * 0.64);
-    }
-  }
-  for (const [index, fan] of state.map.sectors.entries()) {
-    const id = 'sector-' + fan.id;
-    const tint = state.sector.id === fan.id || state.hover === id ? '#ffd78f' : '#badce9';
-    const theta = view.axis(fan);
-    const bearing = theta + (index === 0 ? 14 * clamp((abs(sin(theta * DEG)) - 0.64) / 0.32, 0, 1) : 0);
-    const crest = clamp(view.radius * 0.082, 22, 40);
-    const [x, y] = view.project(bearing, 1.142, 0.007);
-    const limit = (x: number, y: number): XY => [
-      clamp(x, box.x + crest * 0.5 + 3, box.x + box.w - crest * 0.5 - 3),
-      clamp(y, top + crest * 0.5, bottom - crest * 0.5),
-    ];
-    let [left, line] = limit(x, y);
-    if (!clear(left, line, crest / 2, crest / 2)) {
-      // Search in increasing screen distance; prefer the radial direction.
-      seek: for (let distance = 4; distance < max(100, 4 * crest); distance += 5) {
-        for (let i = 0; i < 24; i++) {
-          const angle = (bearing + 15 * (i % 2 === 0 ? i / 2 : -(i + 1) / 2)) * DEG;
-          const candidate = limit(left + distance * cos(angle), line + distance * sin(angle));
-          if (clear(...candidate, crest / 2, crest / 2)) {
-            [left, line] = candidate;
-            break seek;
-          }
-        }
-      }
-    }
-    link(paint, view.project(bearing, 1.015, -0.04), [left, line], tint + '8a');
-    paint.glow(left, line, crest, '#010810eb');
-    paint.image('crest' + index, left, line, crest * 0.82, crest * 0.82, tint);
-    place(id, left, line, crest / 2, crest / 2);
-    const name = state.data.sectors.find((sector) => sector.id === fan.id)?.name.toUpperCase();
-    if (!name || view.radius < 110) continue;
-    const size = clamp(box.w * 0.019, 12, 22);
-    const width = paint.width(name, size, 'display') / 2 + 3;
-    const height = size * 0.6;
-    const beside = (width + crest / 2 + 4) * (left < box.x + box.w / 2 ? -1 : 1);
-    const above = height + crest / 2 + 3;
-    const middle = clamp(left, box.x + width + 3, box.x + box.w - width - 3);
-    const choices: XY[] = [
-      [middle, line - above],
-      [left + beside, line],
-      [left - beside, line],
-      [middle, line + above],
-    ];
-    const target = choices.find((point) => clear(...point, width, height));
-    if (!target) continue;
-    paint.text(name, target[0] + 1, target[1] + 1, size, '#01060c', 'display', 'center');
-    paint.text(name, ...target, size, tint, 'display', 'center');
-    place(id, ...target, width, height);
-  }
-  const hot = cells.find((cell) => cell.hovered) ?? cells.find((cell) => cell.known?.axis);
-  if (hot) callout(paint, hot, hot.group, box, clear, obstacles);
-  for (const cell of cells) {
-    if (cell !== hot) callout(paint, cell, cell.group, box, clear, obstacles);
+    if (selected && !state.cinematic) reticle(paint, body, state.time);
   }
 }
 
-function pedestal(paint: Paint, state: ChartState, view: Camera, hub: XY, size: number) {
-  const { project } = view;
-  paint.glow(...hub, size * 2.25, '#088dec78');
-  for (let i = 0; i < 48; i++) {
-    paint.triangle([view.x, view.y], project(i * 7.5, 0.179, 0.065), project((i + 1) * 7.5, 0.179, 0.065), '#061c2d');
+// The berth belongs to the current world, regardless of which one the
+// player is inspecting. Give its ship a clear, selectable place in orbit.
+function ship(paint: Paint, body: Body, box: Bounds, obstacles: Bounds[]) {
+  const { x, y, globe, mini, world } = body;
+  const size = clamp(globe * 0.6, 13, 21);
+  const radius = max(globe * (world.ring ? 1.76 : 1.4), mini ? 13 : 8) + size * 0.73;
+  for (const bearing of [18, 162, -162, -18, 90, -90, 50, 130, -130, -50]) {
+    const left = x + radius * cos(bearing * DEG);
+    const top = y + radius * sin(bearing * DEG);
+    const mark = { x: left - size / 2, y: top - size / 2, w: size, h: size };
+    if (!clear({ box, obstacles }, mark)) continue;
+    paint.glow(left, top, size * 1.2, '#031325d9');
+    paint.image('icon-ship', left, top, size, size, '#94f5ff');
+    paint.reserve?.(mark);
+    obstacles.push(mark);
+    return mark;
   }
-  for (let i = 0; i < 5; i++)
-    arc(paint, view, 0, 360, 0.17, 0.066 - i * 0.022, i === 0 ? '#b9f0ffce' : '#82cee646', i === 0 ? 1.3 : 1);
-  arc(paint, view, 0, 360, 0.138, 0.07, '#82e9ff91', 1.6);
-  paint.glow(...hub, size * 1.39, '#66e6ffae');
-  const active = state.world.id === state.map.hub;
-  for (let i = 0; i < 3; i++) {
-    const theta = state.time * 15 + i * 120;
-    arc(paint, view, theta, theta + 53, 0.177, 0.072, active ? '#ffd17b' : '#a4eaff', active ? 2.9 : 1.7);
-  }
+  return undefined;
 }
 
-/** Draws the three-front overview or one sector. Stage coordinates include both toolbars. */
-export function drawTable(paint: Paint, state: ChartState, stage: Bounds): void {
+function footprint(state: ChartState, view: Camera, body: Body): Bounds {
+  const { x, y, globe, selected, known, world } = body;
+  const mark = covered(state.layer, body) ? 12 : 6;
+  const half = max(mark, globe * (selected ? 1.33 : 1.05));
+  const span = world.ring ? half * 1.48 : half;
+  const above = known?.axis ? max(half, min(68, view.radius * 0.19)) : half;
+  return { x: x - span, y: y - above, w: 2 * span, h: above + half };
+}
+
+/** The selected globe stays in stage coordinates so its readout can follow it. */
+export function drawTable(paint: Paint, state: ChartState, stage: Bounds, glass = false): Bounds | undefined {
   if (stage.w <= 0 || stage.h <= 0) return;
-  const groups = systems(state);
-  const placement = systemLayout(state, stage);
-  directory(paint, state, groups, placement);
-  if (placement.mode === 'catalog') return;
-  const box = placement.map;
-  paint.clip(placement.mode === 'strip' ? { ...box, h: placement.key.y - box.y } : box);
-  const view = camera(state, box);
-  const fans = state.map.sectors.filter((fan) => !view.focused || fan.id === state.sector.id);
+  const view = camera(state, stage, glass);
+  const move = state.framing;
+  const fans = state.map.sectors.filter((fan) => !view.focused || fan.id === (move?.sector ?? state.sector.id));
+  // Only the chart ornaments fade. The traversed fan remains fully lit.
+  const exposure = move ? clamp((Math.abs(move.depth - 0.5) - 0.06) * 3.6, 0, 1) : 1;
+  const quiet = (draw: () => void) => {
+    if (!move || !paint.plane || exposure >= 1 || (paint.reveal?.() ?? 1) < 1) draw();
+    else if (exposure > 0) paint.plane({ x: 0, y: 0, scale: 1, opacity: exposure, active: false }, draw);
+  };
+  const neighbours = new Set<Body>();
   const worlds = new Map(state.data.worlds.map((world) => [world.id, world]));
-  const cells: Plate[] = [];
-  for (const fan of fans) {
-    for (const tile of fan.territories) {
-      const world = worlds.get(tile.worldId);
-      if (world) cells.push(plate(paint, state, view, fan, tile, world, groups.get(world.system)));
+  const cells: Body[] = [];
+  function visible(world: World, point: XY, border?: readonly XY[]) {
+    const body = locate(state, view, world, point, border);
+    const tracked = paint.disc?.(world, 0);
+    if (tracked) {
+      body.globe = tracked;
+      body.mini = false;
     }
+    return body;
   }
-  cells.sort((a, b) => a.mesh.depth - b.mesh.depth);
-  if (view.focused || state.zoom >= 1.4) separate(cells, max(21, view.radius * 0.032));
-  if (view.focused && view.compact) fitNames(cells, box, state.zoom <= 1 && !state.panY);
-  bearings(paint, state, view, fans);
-  const selected = cells.find((cell) => cell.selected);
-  for (const cell of cells) if (!cell.selected) walls(paint, cell);
-  for (const cell of cells) if (!cell.selected) surface(paint, cell, state.time);
-  if (selected) {
-    paint.glow(...selected.mesh.center, view.radius * 0.22, '#010712a0');
-    walls(paint, selected);
-    surface(paint, selected, state.time);
+  if (!state.cinematic) quiet(() => bearings(paint, state, view, fans));
+  for (const fan of fans) {
+    const side = move && move.sector !== fan.id;
+    const draw = () => {
+      const borders = new Map<string, Border>();
+      for (const tile of fan.territories) {
+        const world = worlds.get(tile.worldId);
+        if (!world) continue;
+        const mesh = geometry(view, fan, tile);
+        const body = visible(world, mesh.center, mesh.border);
+        if (side) neighbours.add(body);
+        cells.push(body);
+        if (!state.cinematic) territory(paint, state, mesh, body, borders);
+      }
+      outlines(paint, borders, view.focused);
+    };
+    if (side) quiet(draw);
+    else draw();
   }
-  const hub = view.project(0, 0, view.radius < 200 ? 0.054 : 0.084);
-  const size = round(clamp(view.radius * 0.121, 6, 88));
   const home = worlds.get(state.map.hub);
   if (!view.focused && home) {
-    pedestal(paint, state, view, hub, size);
-    const position = (world: World): XY | undefined => {
-      const cell = cells.find((item) => item.world.id === world.id);
-      return cell ? [cell.x, cell.y] : world.id === home.id ? hub : undefined;
-    };
-    const start = state.at ? position(state.at) : undefined,
-      end = position(state.world);
-    if (start && end) route(paint, state, view, start, end);
+    const central = visible(home, [view.x, view.y]);
+    cells.push(central);
+    if (move) neighbours.add(central);
   }
-  // In a sector, what comes from the next one comes in from that side.
-  const aside = ({ y }: Spot, source: string): XY | undefined => {
-    const fan = state.map.sectors.find(({ territories }) => territories.some(({ worldId }) => worldId === source));
-    if (!fan || !view.focused) return undefined;
-    const turn = sin((fan.centerDegrees - fans[0]!.centerDegrees) * DEG);
-    return [turn > 0 ? box.x + box.w + 8 : box.x - 8, y - 24];
+  const drawBody = (body: Body) => {
+    if (neighbours.has(body)) quiet(() => marker(paint, state, body));
+    else marker(paint, state, body);
   };
-  if (state.theater) assaults(paint, state.time, cells, aside);
-  for (const cell of cells) {
-    beacon(paint, cell.group, covered(state.layer, cell) ? { ...cell, mini: false } : cell, view.radius);
-    marker(paint, state, view, cell);
+  const selected = cells.find((body) => body.selected);
+  if (state.cinematic) {
+    for (const body of cells) drawBody(body);
+    return selected && globeBounds(selected);
   }
-  if (state.theater) warOver(paint, state, cells, view.radius);
-  if (!view.focused && home) {
-    paint.planet(home, ...hub, size, sin(state.time * 0.15) * 0.38, 0.44, state.time);
-    const group = groups.get(home.system);
-    if (group?.hot) ring(paint, ...hub, size * 1.05, group.ink);
-    paint.hit('cell-' + home.id, hub[0] - size, hub[1] - size, 2 * size, 2 * size);
-    captions(paint, state, box, view, cells, hub, size, group);
+  const start = cells.find((body) => body.world.id === state.at?.id);
+  const plot = { box: stage, obstacles: cells.map((body) => footprint(state, view, body)) };
+  quiet(() => {
+    if (view.focused && !glass) systemOrbits(paint, state, cells);
+    if (start && selected && start !== selected) route(paint, state, view, start, selected, cells, plot.obstacles);
+
+    // A fleet attacking from another sector enters from its side of the chart.
+    const aside = ({ y }: Spot, source: string): XY | undefined => {
+      const fan = state.map.sectors.find(({ territories }) => territories.some(({ worldId }) => worldId === source));
+      if (!fan || !view.focused) return undefined;
+      const turn = sin((fan.centerDegrees - fans[0]!.centerDegrees) * DEG);
+      return [turn > 0 ? stage.x + stage.w + 8 : stage.x - 8, y - 24];
+    };
+    if (state.theater) assaults(paint, state.time, cells, aside, plot.obstacles);
+    if (state.theater && !glass) flotillas(paint, state, cells, aside, plot.obstacles);
+  });
+  for (const body of cells) {
+    if (!glass) transferWave(paint, state, body);
+    drawBody(body);
+    if (!glass) drawSignals(paint, state, body.world, body.x, body.y, body.globe);
   }
-  // A label or elevated face must never steal an adjacent beacon's center.
-  for (const cell of cells) {
-    let reach = clamp(cell.globe, clamp(view.radius * 0.055, 5, 8), 22);
-    if (!cell.mini || view.radius < 115)
-      for (const other of cells) {
-        if (cell !== other) reach = min(reach, max(abs(cell.x - other.x), abs(cell.y - other.y)) - 1);
-      }
-    paint.hit(cell.id, cell.x - reach, cell.y - reach, 2 * reach, 2 * reach);
+  // A portrait sector can have a large radius but very little horizontal
+  // space between planets. Limit the heraldry to the available width.
+  const reach = min(view.radius, stage.w * (view.focused ? 0.84 : 0.65));
+  let berth: Bounds | undefined;
+  quiet(() => {
+    if (state.theater) warOver(paint, state, cells, reach, plot);
+    if (start) berth = ship(paint, start, view.field, plot.obstacles);
+    if (!glass) captions(paint, state, view, { box: view.field, obstacles: plot.obstacles }, cells);
+  });
+  // Labels, routes and combat marks never displace a planet's own center.
+  for (const body of cells) {
+    const reach = max(body.globe, clamp(view.radius * 0.07, 7, 11));
+    paint.hit(body.id, body.x - reach, body.y - reach, 2 * reach, 2 * reach);
   }
-  paint.clip(stage);
+  // The only shortcut inside a territory is the visible ship itself.
+  quiet(() => {
+    if (berth) paint.hit('position', berth.x, berth.y, berth.w, berth.h);
+  });
+  if (!selected) return;
+  const { x, y } = selected;
+  if (x < stage.x || x > stage.x + stage.w || y < stage.y || y > stage.y + stage.h) return;
+  return globeBounds(selected);
 }

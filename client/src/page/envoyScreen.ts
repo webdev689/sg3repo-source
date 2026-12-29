@@ -1,5 +1,6 @@
 import { arrive, depart, fadeLine, fadingControl, removeAfterClose } from './pageMotion.ts';
 import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
+import { marketDay } from '../../../shared/crew/marketLimits.ts';
 import { shopColors } from './marketArt.ts';
 import { counters, marketKey, type MarketId, type MarketItem } from '../../../shared/crew/market.ts';
 import { marketDesk, type MarketBoard } from '../../../shared/crew/marketDesk.ts';
@@ -18,8 +19,7 @@ import { consoleDesk } from './consoleDesk.ts';
 import { consoleStage, consoleStyle } from './consolePanel.ts';
 import type { CrewBook } from './crewBook.ts';
 import { drawStarfarer } from './starfarerArt.ts';
-import { inspect } from './inspect.ts';
-import { cardPad } from './inspect.ts';
+import { bindStock, cardPad, cycleStock, inspect } from './inspect.ts';
 import { identityCard } from './starfarerCard.ts';
 import { envoyStyle } from './envoyStyle.ts';
 import {
@@ -118,6 +118,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       { once: true },
     );
   }
+  let leaveAfterSale = false;
   function leave() {
     const modal = openModal();
     if (modal) {
@@ -125,6 +126,13 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       const cancel = modal.querySelector<HTMLButtonElement>('[data-do=cancel]');
       if (cancel) cancel.click();
       else modal.close();
+      return;
+    }
+    // Preserve a confirmed handoff even if the player backs out before
+    // the accounts reply. A second press can always leave a stalled desk.
+    if (counter && busy && !leaveAfterSale) {
+      leaveAfterSale = true;
+      notify('Waiting for your order. Press back again to leave now.');
       return;
     }
     choose({ kind: 'envoy', action: 'leave' });
@@ -159,6 +167,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       return notify(error instanceof Error ? error.message : 'Could not update your crew.');
     } finally {
       busy = false;
+      leaveAfterSale = false;
     }
   }
   /** Shows the hall as it is now, with the recruit in view still in view, else the one at `other`. */
@@ -391,6 +400,13 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   function marketCounter(id: MarketId) {
     let stock: MarketBoard | undefined;
     let book: Catalog | undefined;
+    let ahead: number | undefined;
+    function syncClock(prepared?: MarketItem['kind']) {
+      const offset = crew.now() - Date.now();
+      if (!prepared && ahead !== undefined && Math.abs(ahead - offset) <= 1) return;
+      ahead = offset;
+      choose({ kind: 'envoy', action: 'stock', id, ahead, ...(prepared && { prepared }) });
+    }
     const read = () => marketDesk(crew.open, data.commander, id, crew.now());
     function tickClock() {
       const timer = root.querySelector('time');
@@ -407,19 +423,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
         get('#evExit').focus();
         return;
       }
-      for (const canvas of listing.querySelectorAll<HTMLCanvasElement>('[data-fitting]')) {
-        const outfit = data.market?.outfits?.[Number(canvas.dataset['fitting'])];
-        if (outfit) canvas.getContext('2d')?.putImageData(outfit, 0, 0);
-        else canvas.hidden = true;
-      }
-      for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-section]'))
-        button.onclick = () => present(Number(button.dataset['section']));
-      for (const button of listing.querySelectorAll<HTMLButtonElement>('[data-item]')) {
-        button.onclick = () => {
-          if (button.getAttribute('aria-pressed') === 'true') get('#sfOpen').click();
-          else present(Number(button.dataset['item']));
-        };
-      }
+      bindStock(listing, data, present);
       inspect(root, '#' + inspectorPrefix(entry.item), '.mkProduct .mkBay');
       const buy = listing.querySelector<HTMLButtonElement>('#mkBuy');
       if (buy) buy.onclick = () => purchase();
@@ -447,6 +451,12 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       if (!summary) return;
       promptFor(summary, () => {
         void carry({ desk: 'market', id, order: { key, revision } }, () => {
+          syncClock(offer.item.kind);
+          if (leaveAfterSale && !openModal()) {
+            sound('court.buy');
+            leave();
+            return;
+          }
           restock(read());
           sound('court.buy');
           notify(bought(offer.item, offer.held));
@@ -457,6 +467,9 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
       if (closed.signal.aborted || !root.isConnected) return;
       try {
         const fresh = read();
+        // The accounts may correct our clock without changing a single
+        // holding. Forward that correction even while the catalog loads.
+        syncClock();
         if (!book && fresh.items.some((row) => row.item.kind === 'weapon')) {
           if (loading) return;
           loading = true;
@@ -501,23 +514,15 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     return {
       update: updateMarket,
       refresh() {
-        if (stock?.resetsAt && crew.now() >= stock.resetsAt) updateMarket('A new shipment has arrived.');
+        const now = crew.now();
+        if (stock) syncClock();
+        if (stock?.resetsAt && (now >= stock.resetsAt || now < stock.resetsAt - marketDay))
+          updateMarket('Shipment updated.');
         else tickClock();
       },
       cycle(direction: number) {
         if (!stock?.items.length) return false;
-        const active = document.activeElement;
-        if (active?.hasAttribute('data-section')) {
-          const tabs = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-section]'));
-          const index = tabs.findIndex((button) => button === active);
-          tabs[(index + direction + tabs.length) % tabs.length]?.focus();
-        } else if (active?.hasAttribute('data-item')) {
-          const rack = Array.from(listing.querySelectorAll<HTMLButtonElement>('[data-item]'));
-          const index = rack.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
-          const next = rack[(index + direction + rack.length) % rack.length];
-          if (next) present(Number(next.dataset['item']));
-        } else return false;
-        return true;
+        return cycleStock(listing, direction, present);
       },
     };
   }

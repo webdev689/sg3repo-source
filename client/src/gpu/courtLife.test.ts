@@ -1,3 +1,4 @@
+import { courtHeight, courtSeats, seatedAt } from './courtAnnex.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -234,16 +235,7 @@ if (stage)
     );
     const breaks = city.people.filter((person) => person.seat);
     assert.equal(breaks.length, 6);
-    for (const person of breaks) {
-      const { track, id } = person;
-      for (const task of ['sitDown', 'getUp'])
-        assert.equal(track.filter((row) => row[3] === task).length, settleTicks, id);
-      const bench = track.findIndex((row) => row[3] === 'sit');
-      assert.ok(bench >= 0);
-      const pose = resident(person, (bench + 0.5) / residentHz);
-      const {
-        hip: [hipsX, height, hipsZ],
-      } = sitting({ person, pose })!;
+    function onSlat(hipsX: number, height: number, hipsZ: number, id: string) {
       let found = false;
       // Look for a physical upper face under this actor, down to a millimetre.
       for (let i = 0; i < mesh.length; i += 36) {
@@ -264,6 +256,22 @@ if (stage)
         }
       }
       assert.ok(found, id + ' misses its seat');
+    }
+    for (const seat of courtSeats) {
+      const { x, z } = seatedAt(seat);
+      onSlat(x, courtHeight(x, z) + 0.468, z, 'Commander at ' + [x, z].join(', '));
+    }
+    for (const person of breaks) {
+      const { track, id } = person;
+      for (const task of ['sitDown', 'getUp'])
+        assert.equal(track.filter((row) => row[3] === task).length, settleTicks, id);
+      const bench = track.findIndex((row) => row[3] === 'sit');
+      assert.ok(bench >= 0);
+      const pose = resident(person, (bench + 0.5) / residentHz);
+      const {
+        hip: [hipsX, height, hipsZ],
+      } = sitting({ person, pose })!;
+      onSlat(hipsX, height, hipsZ, id);
       for (const [x, z, yaw, action] of track) {
         if (seatClip(action)) assert.ok(x === pose.x && z === pose.z && yaw === pose.yaw, id + ' moves while seated');
         for (const other of city.people)

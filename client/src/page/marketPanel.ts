@@ -162,7 +162,7 @@ function artBox(offer: MarketOffer, book?: Catalog, pledge?: Foundry | null) {
 export function inspectorPrefix(item: MarketItem) {
   return item.kind === 'weapon' ? 'sfGun' : ['utility', 'throwable', 'grenade'].includes(item.kind) ? 'sfItem' : 'sf';
 }
-export function inspector(offer: MarketOffer, book?: Catalog, pledge?: Foundry | null) {
+export function inspector(offer: MarketOffer, book?: Catalog, pledge?: Foundry | null, worn?: number) {
   const { item, owned, price, weapon } = offer;
   if (item.kind === 'weapon' && book) {
     const frame = book.types[item.variant]!,
@@ -207,9 +207,13 @@ export function inspector(offer: MarketOffer, book?: Catalog, pledge?: Foundry |
   if (item.kind === 'utility' || item.kind === 'grenade')
     return itemDialog({ facts: itemFacts(item.id, item.tier)!, tier: item.tier, price });
   if (item.kind === 'throwable') return itemDialog({ facts: itemFacts(item.id)!, price });
+  const comparison =
+    item.kind === 'outfit' && worn !== undefined && worn !== item.id
+      ? `<div class="mkCompare"><figure><canvas width="48" height="64" data-fitting="${worn}" aria-label="Current uniform"></canvas><figcaption>Wearing</figcaption></figure><figure>${art(item)}<figcaption>Try on</figcaption></figure></div>`
+      : artBox(offer, book, pledge);
   return `<dialog id="sfCard" class="mkInspect" aria-labelledby="sfTitle">
  ${inspectionTitle('sf', text(item.name), mark('focus'))}
- <div class="mkSplit"><div>${artBox(offer, book, pledge)}${values(offer, book)}</div>
+ <div class="mkSplit"><div>${comparison}${values(offer, book)}</div>
  <section>${description(item)}</section></div></dialog>`;
 }
 function actions(offer: MarketOffer, wearing: boolean, board: MarketBoard) {
@@ -217,6 +221,7 @@ function actions(offer: MarketOffer, wearing: boolean, board: MarketBoard) {
   const details = `<button type="button" id="sfOpen" aria-haspopup="dialog" aria-controls="${inspectorPrefix(item)}Card">${mark('focus')} Inspect</button>`;
   if (owned || wearing) return details + `<b class="mkOwned">${tick} ${wearing ? 'Equipped' : 'Owned'}</b>`;
   if (offer.remaining === 0) return details + '<b class="mkOwned">Sold out today</b>';
+  if (offer.storageFull) return details + '<b class="mkOwned">Storage limit reached for this item</b>';
   if (item.kind === 'weapon' && board.armoryFull)
     return details + '<b class="mkOwned">Armory full · Dismantle a spare first</b>';
   const short = item.kind === 'exchange' ? item.amount - (offer.held ?? 0) : price - board[currencyOf(item)];
@@ -272,7 +277,7 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
             : each.price
               ? ' · ' + full(each.price) + ' ' + money(entry).name
               : '');
-      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}"${each.owned || each.remaining === 0 ? ' data-stock="' + (each.owned ? 'Owned' : 'Sold out') + '"' : ''} aria-label="${title}" title="${title}" tabindex="${active ? 0 : -1}">${rarityFrame(tierOf(each))}${art(each.item, book, each.weapon, board.pledge)}<b>${text(tileName(entry))}</b></button>`;
+      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}"${each.owned || each.remaining === 0 ? ' data-stock="' + (each.owned ? 'Owned' : 'Sold out') + '"' : 'surplus' in entry && entry.surplus ? ' data-stock="Surplus"' : ''} aria-label="${title}" title="${title}" tabindex="${active ? 0 : -1}">${rarityFrame(tierOf(each))}${art(each.item, book, each.weapon, board.pledge)}<b>${text(tileName(entry))}</b></button>`;
     })
     .join('');
   return `${manifest}${tabs}<div class="evRail${isSupply(item) ? ' mkPermanent' : ''}"><h3>${racks[id]}</h3><i></i>
@@ -284,7 +289,7 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
  ${artBox(offer, book, board.pledge)}${values(offer, book)}
  </section>
  <div class="evActions">${actions(offer, worn, board)}</div>
- ${inspector(offer, book, board.pledge)}`;
+ ${inspector(offer, book, board.pledge, data.market!.worn)}`;
 }
 
 function collection(item: MarketItem) {
@@ -302,6 +307,7 @@ export function bought(item: MarketItem, held?: number) {
   return `${item.name} added to your ${collection(item)}.${worn}`;
 }
 export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoard) {
+  if (offer.storageFull) return '';
   const { item, price } = offer;
   let label = item.name;
   let gives = `This goes to your ${collection(item)}.`;

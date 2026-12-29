@@ -216,7 +216,7 @@ impl Run {
         self.player.yaw = angle(self.player.yaw + held.turn * dt * 2.2);
         self.player.pitch = clamp(self.player.pitch + held.tilt * dt * 1.62, -1.28, 1.26);
         let me = self.player;
-        let (dx, df) = (held.x, held.z);
+        let (dx, df) = if self.restrained() { (0., 0.) } else { (held.x, held.z) };
         let mag = hypot(&[dx, df]);
         let run = held.sprint
             && !self.rescuing()

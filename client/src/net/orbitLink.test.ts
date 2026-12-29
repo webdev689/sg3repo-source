@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
-import { settled } from '../../../shared/rooms/hostForTests.ts';
+import { setImmediate as settled } from 'node:timers/promises';
 import { OrbitLink, orbitOf } from './orbitLink.ts';
 import { READ_MS } from './socialLink.ts';
 

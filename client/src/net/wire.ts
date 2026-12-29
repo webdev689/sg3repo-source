@@ -26,6 +26,7 @@ import type { Foundry } from '../../../shared/armory.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import type { MissionInput } from '../rules/input.ts';
 import type { MissionFile, MissionOptions } from '../rules/mission.ts';
+import { gestures } from '../../../shared/rooms/courtGestures.ts';
 import type { Walked } from './glide.ts';
 import { type Grounded, groundOf, type Rallying, rallyOf, type Taken, takenOf } from './squadWire.ts';
 
@@ -168,13 +169,32 @@ export function walkBytes({
   title,
   busy = false,
   glyph = 0,
+  gesture = 'idle',
+  gestureAge = 0,
+  sprint = false,
 }: Here): Uint8Array<ArrayBuffer> {
   const builder = new Builder(128);
   const worn = Walk.createLookVector(
     builder,
     LOOK.map((part) => look[part]),
   );
-  const body = Walk.createWalk(builder, when, x, z, yaw, walking, worn, title, busy, glyph);
+  const code = walking ? 0 : Math.max(0, gestures.indexOf(gesture));
+  const age = !code || gesture === 'sit' ? 0 : Math.round(Math.min(3, Math.max(0, gestureAge)) * 100);
+  const body = Walk.createWalk(
+    builder,
+    when,
+    x,
+    z,
+    yaw,
+    walking,
+    worn,
+    title,
+    busy,
+    glyph,
+    code,
+    age,
+    walking && sprint,
+  );
   ToRoom.finishToRoomBuffer(builder, ToRoom.createToRoom(builder, ToRoomBody.Walk, body));
   return builder.asUint8Array().slice();
 }
@@ -199,6 +219,8 @@ function peopleOf(message: FromRoom): Everyone | null {
       title: person.title(),
       busy: person.busy(),
       glyph: person.glyph(),
+      ...(person.sprint() && { sprint: true }),
+      ...(person.gesture() && { gesture: gestures[person.gesture()] ?? 'idle', gestureAge: person.gestureAge() / 100 }),
       look,
     };
   });

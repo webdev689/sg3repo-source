@@ -4,11 +4,39 @@ import type { VehicleState } from '../../rules/vehicles.ts';
 import { hullHalf } from '../repairs.ts';
 import type { Host, Player, Volley } from '../run.ts';
 import { feetAt } from './signals.ts';
-import { areaDist, bulwarkPose, clamp, max, min, pi, sin, cos } from './shared.ts';
+import { areaDist, bulwarkTime, bulwarkPose, clamp, ease, max, min, pi, sin, cos } from './shared.ts';
 
 // Keep the room's stride clock local to the guardian and its effects. The authored
 // windup, hit and collapse take priority, even when the last locomotion was a walk.
 export function guardianClock(foe: Host, time: number): [string, number] {
+  if (foe.hp > 0 && foe.assault) {
+    // Mirror Cast::boss_pose for both the Vault billboard and the articulated field rig.
+    // Scoop and hold, raise and slam, or recoil between individual debris impacts.
+    const { age, wind, active, end, move, hits } = foe.assault;
+    const { contact, windup, recover } = bulwarkTime;
+    const start = wind - contact;
+    if (age < start) {
+      const u = clamp(age / start);
+      const lift = move === 'throw' ? ease(u) : move === 'stomp' ? u * (2 - u) : move === 'debris' ? u * u : u;
+      return ['windup', windup * lift];
+    }
+    const elapsed = age - wind;
+    if (elapsed < 0) {
+      const u = clamp((age - start) / contact);
+      const strike = move === 'throw' ? ease(u) : move === 'stomp' ? u * u : move === 'debris' ? u * (2 - u) : u;
+      return ['attack', contact * strike];
+    }
+    const restore = ease((elapsed - active) / (end - wind - active));
+    let follow: number;
+    if (move === 'throw') follow = 0.23 * ease(elapsed / active) + 0.77 * restore;
+    else if (move === 'stomp') follow = ease(elapsed / (end - wind));
+    else if (move === 'debris') {
+      const beat = clamp(elapsed / active) * hits;
+      const u = beat - Math.floor(beat);
+      follow = u * (1 - u) + restore;
+    } else return ['attack', age - start];
+    return ['attack', contact + (recover - contact) * follow];
+  }
   const sample = bulwarkPose(foe, time);
   return sample[0] === 'walk' && foe.stride !== undefined ? ['walk', foe.stride * 0.8] : sample;
 }

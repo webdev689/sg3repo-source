@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HandClock } from '../../../shared/rooms/clockForTests.ts';
-import { settled } from '../../../shared/rooms/hostForTests.ts';
+import { setImmediate as settled } from 'node:timers/promises';
 import { READ_MS, SocialLink, tiesOf } from './socialLink.ts';
 
 /** Accounts that the test answers, one ask at a time. */
@@ -116,4 +116,102 @@ test('a session change hides the previous roster and rejects replies from the ol
   asks[2]!.answer({ username: 'Pax' });
   await settled();
   assert.deepEqual(link.ties, tiesOf({ username: 'Pax' }));
+});
+
+test('Court notices expire after missed updates and an old visit cannot repopulate the board', async () => {
+  const { link, clock, asks } = asking();
+  const answer = { username: 'Rey', board: { canPost: true, hardest: 1, notices: [], volunteers: [] } };
+  link.watchCourt(true);
+  asks[0]!.answer(answer);
+  await settled();
+  assert.ok(link.ties?.board);
+  clock.advance(17000);
+  link.watchCourt(true);
+  assert.equal(link.ties?.board, null);
+  link.watchCourt(false);
+  link.watchCourt(true);
+  asks[1]!.answer(answer);
+  await settled();
+  assert.equal(link.ties?.board, null);
+  asks[2]!.answer(answer);
+  await settled();
+  assert.ok(link.ties?.board);
+  link.watchCourt(false);
+  assert.equal(link.ties?.board, null);
+  assert.equal(link.ties?.username, 'Rey');
+});
+
+test('Closed and superseded Court inspections cannot expose stale records, even after reopening the same player', async () => {
+  const { link, asks, accounts } = asking();
+  const board = { canPost: true, hardest: 1, notices: [], volunteers: [] };
+  const inspected = { name: 'Jax', faction: 'Jovian Syndicate', missions: 7, wins: 4, kills: 25, rescues: 3 };
+  const reply = { username: 'Rey', board, inspected };
+  link.watchCourt(true);
+  asks[0]!.answer(reply);
+  await settled();
+  assert.equal(link.ties?.inspected, null);
+  const old = link.ask('inspect', 'Jax');
+  await link.ask('inspect', '');
+  const current = link.ask('inspect', 'Jax');
+  asks[1]!.answer(reply);
+  await old;
+  assert.equal(link.ties?.inspected, null);
+  asks[2]!.answer(reply);
+  await current;
+  assert.deepEqual(link.ties?.inspected, inspected);
+  link.watchCourt(true, false);
+  assert.equal(link.ties?.inspected, null);
+  accounts.revision++;
+  link.watchCourt(true);
+  assert.equal(asks[3]!.ask, 'court ');
+  asks[3]!.answer(reply);
+  await settled();
+  assert.equal(link.ties?.inspected, null);
+});
+
+test('A leader still hears volunteers after the board went unread for longer than it can be shown', async () => {
+  const { link, clock, asks, accounts } = asking();
+  const notice = { name: 'Rey', mode: 1, difficulty: 0, seats: 3, interested: false };
+  const board = { canPost: true, hardest: 1, notices: [notice], volunteers: [] };
+  link.watchCourt(true);
+  asks[0]!.answer({ username: 'Rey', board });
+  await settled();
+  link.shown(true);
+  clock.advance(60000);
+  link.watchCourt(link.recruiting, false);
+  assert.equal(link.ties?.board, null, 'an old board is not shown');
+  assert.equal(link.recruiting, true, 'but the notice is still up as far as anyone knows');
+  link.shown(false);
+  asks[1]!.answer({ username: 'Rey', board: { ...board, volunteers: ['Jax'] } });
+  await settled();
+  const read = () => link.ties?.board?.volunteers;
+  assert.deepEqual(read(), ['Jax']);
+  clock.advance(9000);
+  link.watchCourt(link.recruiting, false);
+  asks[2]!.answer({ username: 'Rey', board: { ...board, notices: [] } });
+  await settled();
+  assert.equal(link.recruiting, false, 'the notice is down');
+  accounts.revision++;
+  assert.equal(link.recruiting, false);
+});
+
+test('Resuming before a post is confirmed keeps volunteer polling alive through the board refresh', async () => {
+  const { link, asks } = asking();
+  const board = { canPost: true, hardest: 1, notices: [], volunteers: [] };
+  link.watchCourt(true);
+  asks[0]!.answer({ username: 'Rey', board });
+  await settled();
+  assert.equal(link.recruiting, false);
+  const posted = link.ask('post', '1/0');
+  assert.equal(link.recruiting, true);
+  link.watchCourt(link.recruiting, false);
+  asks[1]!.answer({ username: 'Rey' });
+  await settled();
+  assert.equal(link.recruiting, true);
+  const notice = { name: 'Rey', mode: 1, difficulty: 0, seats: 3, interested: false };
+  asks[2]!.answer({ username: 'Rey', board: { ...board, notices: [notice] } });
+  await posted;
+  assert.equal(link.recruiting, true);
+  link.watchCourt(false);
+  assert.equal(link.recruiting, false);
 });

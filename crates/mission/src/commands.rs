@@ -15,6 +15,10 @@ impl Run {
         if command == Command::Skip && self.skip_film() {
             return;
         }
+        // A grip consumes the jump before an occupied hand or a rescue can swallow the request.
+        if self.stage.play && command == Command::Jump && self.break_grip() {
+            return;
+        }
         if self.stage.play && self.vehicle_command(command) {
             return;
         }

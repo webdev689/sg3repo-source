@@ -1,5 +1,6 @@
 // The first contact uses the same hostile IDs on both sides of the grilles.
 // The renderer supplies sheet metal, shadows and poses, never a second enemy.
+import { bearing, latticePose } from '../hostiles/assaultPose.ts';
 import { facing } from '../field/fronts.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Host, Run } from '../run.ts';
@@ -178,6 +179,11 @@ export function entryPose(e: Host, yaw: number, run?: Pick<Run, 'p' | 'fx'>) {
   if (e.hp > 0 && e.climb) {
     // It scrambles up whatever it has hold of, hit or not.
     [act, age, dir] = ['walk', e.t * 1.5, facing(sin(e.climb.yaw), -cos(e.climb.yaw), yaw)];
+  } else if (e.hp > 0 && e.assault) {
+    // A non-staggering hit cannot conceal an irreversible attack.
+    const pose = latticePose(e.assault);
+    const heading = bearing(e.assault, e.assault.move === 'rake' ? e.assault.path : e.assault.target);
+    return { act: pose.act, age: pose.age, dir: pose.act === 'walk' ? facing(sin(heading), cos(heading), yaw) : 0, x };
   } else if (e.hp > 0 && !hit) {
     if (e.contact === 'scout') {
       const across = clamp((Math.abs(x) - 0.54) / 0.69),

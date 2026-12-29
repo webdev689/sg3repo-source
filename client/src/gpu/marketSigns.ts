@@ -1,6 +1,7 @@
 // Pixel lettering and painted enamel on the original High Market awnings.
 // These are in-world decals in the scene atlas, sampled by the same nearest filter as the faction signs.
-import { counters, marketNames, type MarketId } from '../platform/market.ts';
+import { gradeInk } from '../platform/loot.ts';
+import { counters, marketNames, type MarketId, type MarketItem } from '../platform/market.ts';
 import { finish, marks } from '../platform/marketSigns.ts';
 import type { City, Rect } from './raumData.ts';
 
@@ -305,7 +306,13 @@ export function marketSigns(pen: Pen, tex: City['tex']) {
   }
 }
 
+export interface RackLot {
+  item: MarketItem;
+  picture: OffscreenCanvas | null;
+}
 export interface CounterArt {
+  rack?: readonly RackLot[];
+  materials?: readonly RackLot[];
   outfit: OffscreenCanvas | null;
   uniform: string;
   glyph: OffscreenCanvas | null;
@@ -342,14 +349,71 @@ function fittings(pen: Pen, art: CounterArt) {
   }
 }
 
-// Only the Market's small back panel changes at rollover.
+// Pixels come from the deployed inventory sheets. A missing icon leaves the
+// named slot empty rather than showing an unrelated gun from another Foundry.
+function issued(pen: Pen, lots: readonly RackLot[], pawn: boolean) {
+  const paint = enamel(pen);
+  const [base, mid, trim, accent] = finish[pawn ? 'tailor' : 'black'];
+  paint(base, 0, 0, 224, 128);
+  const bay = ({ item, picture }: RackLot, x: number, y: number, width: number, height: number) => {
+    const tier = item.kind === 'weapon' ? item.roll?.tier : item.kind === 'part' ? item.tier : undefined;
+    const edge = tier === undefined ? trim : (gradeInk[tier] ?? trim);
+    paint(mid, x, y, width, height);
+    paint('#10181f', x + 1, y + 1, width - 2, height - 2);
+    for (let tick = 0; tick <= (tier ?? -1); tick++) paint(edge, x + 3 + tick * 4, y + 2, 3, 2);
+    if (picture) {
+      const scale = Math.min((width - 6) / picture.width, (height - (pawn ? 24 : 15)) / picture.height);
+      const w = Math.round(scale * picture.width),
+        h = Math.round(scale * picture.height);
+      pen.drawImage(picture, x + Math.floor((width - w) / 2), y + Math.floor((height - (pawn ? 18 : 8) - h) / 2), w, h);
+    }
+    const surplus = 'surplus' in item && item.surplus;
+    const caption = item.name.toUpperCase();
+    const wrap = pawn && caption.length > 11 ? caption.lastIndexOf(' ') : -1;
+    const centre = x + Math.floor(width / 2);
+    if (surplus) {
+      paint(accent, x + 1, y + height - 11, width - 2, 10);
+      stripes(paint, x + width - 21, y + 2, 2, 5, accent);
+    }
+    if (wrap > 0) label(pen, caption.slice(0, wrap), centre, y + height - 20, 1, cream);
+    label(pen, caption.slice(wrap + 1), centre, y + height - 10, 1, surplus ? base : cream);
+    paint(edge, x, y + height - 1, width, 1);
+  };
+  if (pawn) {
+    label(pen, 'ASSAY • MATERIALS', 112, 8, 2, accent);
+    lots.forEach((lot, index) => bay(lot, 4 + index * 73, 30, 70, 86));
+    return;
+  }
+  const guns = lots.filter((lot) => lot.item.kind === 'weapon');
+  const parts = lots.filter((lot) => lot.item.kind === 'part');
+  const skin = lots.find((lot) => lot.item.kind === 'skin');
+  guns.forEach((lot, index) => bay(lot, 3 + index * 110, 3, 108, 42));
+  if (!guns.length) label(pen, lots.length ? 'FOUNDRY ISSUE' : 'RESTOCKING', 112, 17, 2, accent);
+  parts.forEach((lot, index) => {
+    const col = index % 3,
+      row = Math.floor(index / 3);
+    bay(lot, 2 + col * 74, 47 + 39 * row, 73, 37);
+  });
+  if (skin) bay(skin, 150, 86, 73, 37);
+  else {
+    stripes(paint, 157, 95, 7, 8, trim);
+    label(pen, 'BONDED', 184, 109, 1, accent);
+  }
+}
+
+// Rollover refreshes only the back plates. Pawn sells the same grades to
+// everyone. Personal stacks for sale and a user's receipts stay at the desk.
 export function refreshDisplays(queue: GPUQueue, atlas: GPUTexture, tex: City['tex'], art: CounterArt) {
-  const panelRect = tex['market.back' + counters.indexOf('convenience')];
-  if (!panelRect) return;
-  const [x, y, w, h] = panelRect;
-  const board = new OffscreenCanvas(w, h);
-  const pen = board.getContext('2d')!;
-  pen.imageSmoothingEnabled = false;
-  fittings(pen, art);
-  queue.copyExternalImageToTexture({ source: board }, { texture: atlas, origin: [x, y] }, [w, h]);
+  for (const [index, id] of counters.entries()) {
+    const panelRect = tex['market.back' + index];
+    if (!panelRect || (id === 'black' && !art.rack) || (id === 'tailor' && !art.materials)) continue;
+    const [x, y, w, h] = panelRect;
+    const board = new OffscreenCanvas(w, h);
+    const pen = board.getContext('2d')!;
+    pen.imageSmoothingEnabled = false;
+    if (id === 'convenience') fittings(pen, art);
+    else if (id === 'black') issued(pen, art.rack!, false);
+    else issued(pen, art.materials!, true);
+    queue.copyExternalImageToTexture({ source: board }, { texture: atlas, origin: [x, y] }, [w, h]);
+  }
 }

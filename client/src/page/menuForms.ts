@@ -4,18 +4,20 @@ import { evidenceContents } from './evidenceCard.ts';
 import { portableItems } from './itemInspection.ts';
 import { inspect, itemInspector } from './inspect.ts';
 import { reading, fill } from './settingsPanel.ts';
+import { soloRoster } from '../platform/social.ts';
 import {
   socialActions,
   socialGroups,
   playerById,
-  soloRoster,
   socialMore,
   socialOptions,
   type SocialSnapshot,
   type SocialAction,
   type SocialHost,
 } from '../platform/social.ts';
+import { handleNotice, newNotice } from './departureBoard.ts';
 import { actionWords, equippedRoster, groupHeading, groupList, playerDetails } from './socialPanel.ts';
+
 import { commanderTitles, noTitle, type TitleList } from '../../../shared/crew/commanderCareer.ts';
 import { ribbon, titleCaption } from './commanderProgress.ts';
 import { bannerIds, bannerChoice, design, fabric, liveLabel, type BannerBook } from './commanderBanner.ts';
@@ -26,10 +28,8 @@ import { starfarerRecord, type Starfarer } from '../../../shared/crew/starfarer.
 import type { Readings } from './starfarerCard.ts';
 import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
 import { relayCard, type Snapshot } from './starfarerRelay.ts';
-import type { Look, Menu, Paused } from '../platform/messages.ts';
+import type { Look, Paused } from '../platform/messages.ts';
 import type { Piece } from '../platform/wardrobe.ts';
-import type { Menus } from './menu.ts';
-import * as forms from './menuText.ts';
 
 /** A portrait whose art failed to load stays blank: the game plays on, and the page reports no fault for it. */
 const blank = () => undefined;
@@ -45,91 +45,7 @@ export function refreshReturn(panel: ParentNode, paused: Paused | null, value: s
   return { ...paused, returnIn: value };
 }
 
-/** One selector's control: its arrows and swatches move `config[key]` through `list`; `shown` shows what it chose,
- *  each time, and `changed` tells the game, each time the player changes it. The update it does, to call again. */
-export function choose(
-  menus: Menus,
-  key: string,
-  list: readonly string[],
-  config: Record<string, number>,
-  shown: () => void,
-  changed: () => void,
-): (told?: boolean) => void {
-  const picks = forms.picksOf(key);
-  const update = (told = true) => {
-    const chosen = config[key] ?? 0;
-    menus.part('v' + key).textContent = list[chosen] ?? '';
-    if (picks)
-      for (let j = 0; j < picks.length; j++)
-        menus.part('pick-' + key + j).setAttribute('aria-pressed', String(j === chosen));
-    shown();
-    if (told) changed();
-  };
-  for (const step of [-1, 1])
-    menus.click((step === 1 ? 'r' : 'l') + key, () => {
-      config[key] = ((config[key] ?? 0) + step + list.length) % list.length;
-      update();
-    });
-  if (picks)
-    for (let j = 0; j < picks.length; j++)
-      menus.click('pick-' + key + j, () => {
-        config[key] = j;
-        update();
-      });
-  update(false);
-  return update;
-}
-
-export function openCreate(menus: Menus, menu: Extract<Menu, { kind: 'create' }>): void {
-  menus.panel.innerHTML = forms.createCard(menu.options, menu.vesselName);
-  menus.part('callsign').textContent = menu.alias;
-  const look: Record<string, number> = { ...menu.look };
-  const original = { ...look };
-  let facing = 0;
-  const rotate = (direction: -1 | 0 | 1) => {
-    const views = ['Front', 'Front R', 'Right', 'Rear R', 'Rear', 'Rear L', 'Left', 'Front L'];
-    facing = direction === 0 ? 0 : (facing + direction + views.length) % views.length;
-    menus.part('heading').textContent = views[facing]!;
-    menus.choose({ kind: 'turnCommander', direction });
-  };
-  menus.click('turnLeft', () => rotate(-1));
-  menus.click('turnRight', () => rotate(1));
-  const told = () => menus.choose({ kind: 'look', look: { ...look } });
-  const redraw = forms
-    .features(menu.options)
-    .map(([key, list]) => choose(menus, key, list, look, () => menus.drawPortrait(), told));
-  menus.click('undoLook', () => {
-    Object.assign(look, original);
-    rotate(0);
-    for (const update of redraw) update(false);
-    told();
-  });
-  menus.click('go', () => menus.choose({ kind: 'confirmLook' }));
-  menus.drawPortrait();
-}
-
-/** Only legacy profiles still receive a weapon through the field record. */
-export function openHistory(menus: Menus, menu: Extract<Menu, { kind: 'history' }>): void {
-  menus.panel.innerHTML = forms.historyCard(menu.vesselName);
-  menus.part('callsign').textContent = menu.alias;
-  const history: Record<string, number> = { origin: menu.origin, path: menu.path };
-  const showMemory = () => {
-    const path = history['path'] ?? 0;
-    menus.part('memory').textContent = forms.memoryOf({ origin: history['origin'] ?? 0, path });
-    if (!menu.issue) return;
-    const gun = menu.issue[path];
-    menus.part('issued').textContent = gun?.name ?? 'Random issue';
-    const glyph = menus.part('starterIcon');
-    glyph.hidden = !gun;
-    if (gun) glyph.style.setProperty('--gun', String(gun.icon));
-  };
-  const told = () => menus.choose({ kind: 'history', origin: history['origin'] ?? 0, path: history['path'] ?? 0 });
-  choose(menus, 'origin', forms.originList, history, showMemory, told);
-  choose(menus, 'path', forms.historyList, history, showMemory, told);
-  menus.click('editLook', () => menus.choose({ kind: 'editLook' }));
-  menus.click('go', () => menus.choose({ kind: 'confirmHistory' }));
-  menus.drawPortrait();
-}
+export { choose, openCreate, openHistory } from './registryForm.ts';
 
 /** What the relay's form asks of whoever mounts it: the game resumed, and its pause page filled as it opens. */
 export type Actions = {
@@ -309,172 +225,6 @@ export function wireSettings(section: HTMLElement) {
     slider.addEventListener('input', () => updateSetting(slider));
 }
 
-// An open card follows a specific account across roster refreshes, never an
-// index. The original button may have moved by the time the dialog closes.
-export function wireSocial(
-  root: HTMLElement,
-  host: SocialHost | undefined,
-  fallback: SocialSnapshot,
-  banner?: BannerBook,
-  titles?: TitleList,
-) {
-  const page = root.querySelector<HTMLElement>('#pauseView2')!;
-  const box = root.querySelector<HTMLElement>('#soBody')!;
-  const tab = root.querySelector<HTMLButtonElement>('#pauseTab2')!;
-  let selected = '',
-    group = '',
-    message = '',
-    disposed = false;
-  let binding: string | undefined;
-  const pending = new Map<string, SocialAction>();
-  const joining = () => [...pending.values()].includes('join');
-  /** Something can be asked of others: the game is online, and the player's account is named. */
-  const connected = () => !!host?.act && current.account === 'named';
-  let current = read();
-  const form = page.querySelector<HTMLFormElement>('.soAdd')!;
-  const field = form.querySelector<HTMLInputElement>('input')!;
-  const added = form.querySelector<HTMLElement>('[role=status]')!;
-  // Not `:focus-within`, which the menu does not match while a card is open over it.
-  const panelFocus = () => root.querySelector<HTMLElement>(':focus');
-  function read() {
-    try {
-      const entry = host?.snapshot() ?? fallback;
-      // A new sign-in cannot inherit another account's open card.
-      if (!entry.selfId || (binding && binding !== entry.selfId)) throw new Error('Owner changed');
-      const view = equippedRoster(entry, banner, titles);
-      binding = entry.selfId;
-      return view;
-    } catch {
-      selected = '';
-      return equippedRoster(fallback, banner, titles);
-    }
-  }
-  const find = (id: string, column: string) =>
-    Array.from(page.querySelectorAll<HTMLButtonElement>('button[data-player]')).find(
-      (btn) => btn.dataset['player'] === id && btn.closest<HTMLElement>('[data-group]')?.dataset['group'] === column,
-    );
-  const dialog = inspect(root, '#so', undefined, () => find(selected, group) ?? tab);
-  const close = root.querySelector<HTMLButtonElement>('#soClose')!;
-  const updateCard = () => {
-    const prior = panelFocus()?.dataset['socialAction'];
-    box.innerHTML = playerDetails(current, selected, connected(), pending.get(selected) ?? null, message, joining());
-    if (dialog.open && prior) {
-      const same = Array.from(box.querySelectorAll<HTMLButtonElement>('button:enabled')).find(
-        (btn) => btn.dataset['socialAction'] === prior,
-      );
-      (same ?? close).focus({ preventScroll: true });
-    }
-  };
-  const refresh = () => {
-    if (disposed) return;
-    const waits = read().friends.filter((person) => person.asking || person.inviting).length;
-    tab.toggleAttribute('data-waits', waits > 0);
-    tab.setAttribute('aria-label', waits ? `Social, ${waits} waiting for your answer` : 'Social');
-    if (page.hidden) return;
-    const prior = panelFocus(),
-      focusId = prior?.dataset['player'];
-    const column = prior?.closest<HTMLElement>('[data-group]')?.dataset['group'];
-    current = read();
-    form.hidden = !connected();
-    for (const key of socialGroups) {
-      const section = page.querySelector<HTMLElement>('[data-group="' + key + '"]')!;
-      const list = section.querySelector<HTMLElement>('.soList')!;
-      const scroll = list.scrollTop;
-      section.querySelector<HTMLElement>('.soHeading')!.innerHTML = groupHeading(current, key);
-      list.innerHTML = groupList(current, key);
-      list.scrollTop = scroll;
-    }
-    if (dialog.open && !selected) dialog.close();
-    else if (dialog.open) updateCard();
-    else if (focusId && column) (find(focusId, column) ?? tab).focus({ preventScroll: true });
-  };
-  page.addEventListener('click', (event) => {
-    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-player]');
-    if (!button || page.hidden || dialog.open || disposed) return;
-    const id = button.dataset['player']!;
-    current = read();
-    if (!id || id === current.selfId || !playerById(current, id)) {
-      refresh();
-      return;
-    }
-    group = button.closest<HTMLElement>('[data-group]')!.dataset['group']!;
-    selected = id;
-    message = '';
-    updateCard();
-    dialog.showModal();
-    dialog.scrollTop = 0;
-    close.focus({ preventScroll: true });
-  });
-  /** Null once done, else why not, in words. */
-  const ask = async (action: SocialAction, id: string): Promise<string | null> => {
-    try {
-      const result = await host!.act!(action, id);
-      return result.ok ? null : result.reason || 'Unable to complete this action.';
-    } catch {
-      return 'Connection lost. Please try again.';
-    }
-  };
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const name = field.value.trim();
-    const send = form.querySelector('button')!;
-    if (!name || send.disabled) return;
-    send.disabled = true;
-    added.textContent = '';
-    void ask('request', `@${name}`).then((why) => {
-      send.disabled = false;
-      const friend = read().friends.find((person) => person.name.toLowerCase() === name.toLowerCase());
-      added.textContent = why ?? (friend?.friend ? `${friend.name} is your friend now.` : 'Friend request sent.');
-      if (why === null) field.value = '';
-    });
-  });
-  const perform = async (action: SocialAction) => {
-    if (disposed || !dialog.open || pending.has(selected) || (action === 'join' && joining()) || !host?.act) return;
-    const id = selected;
-    current = read();
-    const main = action === 'accept' ? 'invite' : socialActions.find((each) => each === action);
-    if (
-      id !== selected ||
-      (main ? socialOptions(current, id, true)[main] : !socialMore(current, id).includes(action))
-    ) {
-      message = '';
-      refresh();
-      return;
-    }
-    pending.set(id, action);
-    message = '';
-    updateCard();
-    const [, done] = actionWords(playerById(current, id), action);
-    const why = await ask(action, id);
-    if (disposed) return;
-    pending.delete(id);
-    if (selected === id) message = why ?? done;
-    refresh();
-    // One declined or removed may be on no list any more, and has nothing left to show.
-    const gone = why === null && !playerById(current, id);
-    if (((why === null && action === 'join') || gone) && selected === id && dialog.open) {
-      selected = group = '';
-      dialog.close();
-      page.scrollTop = 0;
-      page.querySelector<HTMLElement>('[data-group="game"] .soList')!.scrollTop = 0;
-    }
-  };
-  box.addEventListener('click', (event) => {
-    const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-social-action]');
-    // Only `playerDetails` writes these.
-    if (btn && !btn.disabled) void perform(btn.dataset['socialAction'] as SocialAction);
-  });
-  const unsubscribe = host?.subscribe?.(refresh);
-  refresh();
-  return {
-    refresh,
-    dispose: () => {
-      disposed = true;
-      unsubscribe?.();
-    },
-  };
-}
-
 let registered = false;
 /** Mount the pause panel in the portable field frame without changing the underlying game's keys or styles. */
 export function openStarfarer(host: HTMLElement, data: Snapshot, actions: Actions): () => void {
@@ -589,4 +339,255 @@ export function openStarfarer(host: HTMLElement, data: Snapshot, actions: Action
 export function noteSettings(panel: HTMLElement, keeps: boolean) {
   const note = panel.querySelector('.stFoot [role="status"]')?.lastChild;
   if (note) note.textContent = keeps ? 'Saved on this device.' : 'This session only: device storage is unavailable.';
+}
+
+// An open card follows a specific account across roster refreshes, never an
+// index. The original button may have moved by the time the dialog closes.
+export function wireSocial(
+  root: HTMLElement,
+  host: SocialHost | undefined,
+  fallback: SocialSnapshot,
+  banner?: BannerBook,
+  titles?: TitleList,
+) {
+  const page = root.querySelector<HTMLElement>('#pauseView2')!;
+  const box = root.querySelector<HTMLElement>('#soBody')!;
+  const tab = root.querySelector<HTMLButtonElement>('#pauseTab2')!;
+  let selected = '',
+    group = '',
+    message = '',
+    disposed = false;
+  let binding: string | undefined;
+  let owner: string | undefined;
+  const pending = new Map<string, SocialAction>();
+  const draft = newNotice();
+  let inspection = 0;
+  let displayed = '';
+  const rendered = new Map<string, string>();
+  const joining = () => [...pending.values()].includes('join');
+  /** Something can be asked of others: the game is online, and the player's account is named. */
+  const connected = () => !!host?.act && current.account === 'named';
+  let current = read();
+  const form = page.querySelector<HTMLFormElement>('.soAdd')!;
+  const field = form.querySelector<HTMLInputElement>('input')!;
+  const added = form.querySelector<HTMLElement>('[role=status]')!;
+  // Not `:focus-within`, which the menu does not match while a card is open over it.
+  const panelFocus = () => root.querySelector<HTMLElement>(':focus');
+  function read() {
+    try {
+      const entry = host?.snapshot() ?? fallback;
+      // A new sign-in cannot inherit another account's open card.
+      if (
+        !entry.selfId ||
+        (binding && binding !== entry.selfId) ||
+        (owner && entry.postedBy && owner !== entry.postedBy)
+      )
+        throw new Error('Owner changed');
+      owner ??= entry.postedBy;
+      const view = equippedRoster(entry, banner, titles);
+      binding = entry.selfId;
+      return view;
+    } catch {
+      selected = '';
+      return equippedRoster(soloRoster('', fallback.place, fallback.location), banner, titles);
+    }
+  }
+  const find = (id: string, column: string) =>
+    Array.from(page.querySelectorAll<HTMLButtonElement>('button[data-player]')).find(
+      (btn) => btn.dataset['player'] === id && btn.closest<HTMLElement>('[data-group]')?.dataset['group'] === column,
+    );
+  const dialog = inspect(root, '#so', undefined, () => find(selected, group) ?? tab);
+  const close = root.querySelector<HTMLButtonElement>('#soClose')!;
+  dialog.addEventListener('close', () => {
+    if (!disposed && !dialog.open && current.place === 'space' && selected.startsWith('@') && connected())
+      void ask('inspect', '');
+  });
+  const updateCard = () => {
+    const prior = panelFocus()?.dataset['socialAction'];
+    const contents = playerDetails(current, selected, connected(), pending.get(selected) ?? null, message, joining());
+    if (contents === displayed) return;
+    displayed = contents;
+    box.innerHTML = contents;
+    if (dialog.open && prior) {
+      const same = Array.from(box.querySelectorAll<HTMLButtonElement>('button:enabled')).find(
+        (btn) => btn.dataset['socialAction'] === prior,
+      );
+      (same ?? close).focus({ preventScroll: true });
+    }
+  };
+  /** The same control of the notices once the list is drawn again, or the tab where it is gone. */
+  const focusNotice = ({ notice, target }: DOMStringMap) => {
+    const next = Array.from(page.querySelectorAll<HTMLButtonElement>('button[data-notice]:enabled')).find(
+      ({ dataset }) => dataset['notice'] === notice && dataset['target'] === target,
+    );
+    (next ?? tab).focus({ preventScroll: true });
+  };
+  const refresh = () => {
+    if (disposed) return;
+    const active = read();
+    const waits =
+      active.friends.filter((person) => person.asking || person.inviting).length +
+      (active.departures?.volunteers.length ?? 0);
+    tab.toggleAttribute('data-waits', waits > 0);
+    tab.setAttribute('aria-label', waits ? `Social, ${waits} waiting for your answer` : 'Social');
+    if (page.hidden) return;
+    const prior = panelFocus(),
+      focusId = prior?.dataset['player'];
+    const column = prior?.closest<HTMLElement>('[data-group]')?.dataset['group'];
+    current = active;
+    form.hidden = !connected();
+    for (const key of socialGroups) {
+      const section = page.querySelector<HTMLElement>('[data-group="' + key + '"]')!;
+      const list = section.querySelector<HTMLElement>('.soList')!;
+      const scroll = list.scrollTop;
+      section.querySelector<HTMLElement>('.soHeading')!.innerHTML = groupHeading(current, key);
+      const contents = groupList(current, key, draft);
+      if (rendered.get(key) !== contents) {
+        list.innerHTML = contents;
+        rendered.set(key, contents);
+      }
+      list.scrollTop = scroll;
+    }
+    if (dialog.open && !selected) dialog.close();
+    else if (dialog.open) updateCard();
+    else if (prior?.dataset['notice'] && !draft.pending) focusNotice(prior.dataset);
+    else if (focusId && column) (find(focusId, column) ?? tab).focus({ preventScroll: true });
+  };
+  page.addEventListener('click', (event) => {
+    const control = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-notice]');
+    if (control && !page.hidden && !dialog.open && !disposed && connected() && !control.disabled) {
+      const fresh = read();
+      if (
+        !host?.act ||
+        fresh.account !== 'named' ||
+        !fresh.departures ||
+        groupList(fresh, 'union', draft) !== rendered.get('union')
+      ) {
+        refresh();
+        return;
+      }
+      const notice = control.dataset['notice']!;
+      const id = control.dataset['target'] ?? '';
+      // Its buttons are off while it is asked, which drops the focus: it goes back unless the player has moved it.
+      void handleNotice(draft, notice, id, ask, refresh, fresh.departures.hardest).then(() => {
+        if (!disposed && !page.hidden && !panelFocus()) focusNotice(control.dataset);
+      });
+      return;
+    }
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-player]');
+    if (!button || page.hidden || dialog.open || disposed) return;
+    const id = button.dataset['player']!;
+    current = read();
+    if (!id || id === current.selfId || !playerById(current, id)) {
+      refresh();
+      return;
+    }
+    group = button.closest<HTMLElement>('[data-group]')!.dataset['group']!;
+    selected = id;
+    message = '';
+    updateCard();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    close.focus({ preventScroll: true });
+    const player = playerById(current, id);
+    if (
+      current.place === 'space' &&
+      id.startsWith('@') &&
+      connected() &&
+      player &&
+      !player.blocked &&
+      current.game.includes(player)
+    ) {
+      const card = ++inspection;
+      message = 'Reading service record…';
+      updateCard();
+      void ask('inspect', id).then((reason) => {
+        if (disposed || !dialog.open || selected !== id || card !== inspection) return;
+        current = read();
+        message = reason ?? (playerById(current, id)?.service ? '' : 'No public record available.');
+        updateCard();
+      });
+    }
+  });
+  /** Null once done, else why not, in words. */
+  const ask = async (action: SocialAction, id: string): Promise<string | null> => {
+    try {
+      const result = await host!.act!(action, id);
+      return result.ok ? null : result.reason || 'Unable to complete this action.';
+    } catch {
+      return 'Connection lost. Please try again.';
+    }
+  };
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const name = field.value.trim();
+    const send = form.querySelector('button')!;
+    if (!name || send.disabled) return;
+    send.disabled = true;
+    added.textContent = '';
+    void ask('request', `@${name}`).then((why) => {
+      send.disabled = false;
+      const friend = read().friends.find((person) => person.name.toLowerCase() === name.toLowerCase());
+      added.textContent = why ?? (friend?.friend ? `${friend.name} is your friend now.` : 'Friend request sent.');
+      if (why === null) field.value = '';
+    });
+  });
+  const perform = async (action: SocialAction) => {
+    if (disposed || !dialog.open || pending.has(selected) || (action === 'join' && joining()) || !host?.act) return;
+    const id = selected;
+    current = read();
+    const main = action === 'accept' ? 'invite' : socialActions.find((each) => each === action);
+    if (
+      id !== selected ||
+      !connected() ||
+      (main === 'invite' && !!playerById(current, id)?.inviting !== (action === 'accept')) ||
+      (main ? socialOptions(current, id, true)[main] : !socialMore(current, id).includes(action))
+    ) {
+      message = '';
+      refresh();
+      return;
+    }
+    inspection++;
+    pending.set(id, action);
+    message = '';
+    updateCard();
+    const [, done] = actionWords(playerById(current, id), action);
+    const why = await ask(action, id);
+    if (disposed) return;
+    pending.delete(id);
+    if (selected === id) message = why ?? done;
+    refresh();
+    // One declined or removed may be on no list any more, and has nothing left to show.
+    const gone = why === null && !playerById(current, id);
+    if (((why === null && action === 'join') || gone) && selected === id && dialog.open) {
+      selected = group = '';
+      dialog.close();
+      page.scrollTop = 0;
+      page.querySelector<HTMLElement>('[data-group="game"] .soList')!.scrollTop = 0;
+    }
+  };
+  box.addEventListener('click', (event) => {
+    const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-social-action]');
+    // Only `playerDetails` writes these.
+    if (btn && !btn.disabled) void perform(btn.dataset['socialAction'] as SocialAction);
+  });
+  const unsubscribe = host?.subscribe?.(refresh);
+  if (fallback.openBoard || fallback.inspectId)
+    queueMicrotask(() => {
+      if (disposed || page.hidden || dialog.open) return;
+      if (fallback.inspectId) find(fallback.inspectId, 'game')?.click();
+      else {
+        const board = page.querySelector<HTMLElement>('[data-group="union"]');
+        board?.scrollIntoView({ block: 'nearest' });
+        board?.querySelector<HTMLElement>('button:enabled,[tabindex="-1"]')?.focus({ preventScroll: true });
+      }
+    });
+  refresh();
+  return {
+    refresh,
+    dispose: () => {
+      disposed = true;
+      unsubscribe?.();
+    },
+  };
 }

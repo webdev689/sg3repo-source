@@ -5,6 +5,7 @@
 // Optional dual-zone touch controls. The left thumb steers, the right turns.
 // Action buttons keep their own pointer ids so looking and firing can overlap.
 import { fieldMotion } from '../hudMotion.ts';
+import { restrainedBy } from './assaultState.ts';
 import { rescueCanMove, rescueStep, rescueStop } from './rescueGuide.ts';
 import { grenadeLesson, offeredMount } from './intake.ts';
 import { navigation } from './compass.ts';
@@ -80,11 +81,14 @@ export const touchButtons = (orbitalsOpen = false): Button[] =>
   buttons().filter((button) => !orbitalsOpen || !orbitalsCover({ ...run, profile }, edge, ...spot(button), button[3]));
 const buttons = (): Button[] => {
   const arr: Button[] = [['II', 733, 79, 18, 'pause']];
-  const phase = run && rescueStep(run);
-  // A lift, set-down or blast hides the movement controls; Pause stays, as Esc and Start still pause then.
-  if (phase && !rescueCanMove(phase)) return arr;
   if (!playable()) return arr;
   if (stageOf(run.step).screen === 'hub') return []; // The deck draws its own Pause.
+  const phase = rescueStep(run);
+  // A grip consumes Jump even when a rescue takes both hands. Keep it under the same thumb
+  // and use the label from the escape prompt, even beside a climbable ledge.
+  const caught = run.p?.hp > 0 && !run.squad?.fall && restrainedBy(run.host ?? [], run.squad?.me ?? 0);
+  if (caught) arr.push(['JUMP', 609, 302, 25, ' ']);
+  if (phase && !rescueCanMove(phase)) return arr;
   if (phase) {
     if (phase === 'revive' || rescueStop(phase, run.p)?.ready) arr.push(['USE', 624, 248, 26, 'e']);
     return arr;
@@ -106,7 +110,8 @@ const buttons = (): Button[] => {
   const ledge = movement?.ledge ?? 0;
   const boost = profile.boostPack && boostState(run) === 'armed';
   const jump = ledge > 0 ? 'CLIMB' : boost ? 'BOOST' : 'JUMP';
-  arr.push([jump, 609, 302, 25, ' '], [movement?.low ? 'STAND' : run.sprint ? 'SLIDE' : 'LOW', 538, 351, 22, 'c']);
+  if (!caught) arr.push([jump, 609, 302, 25, ' ']);
+  arr.push([movement?.low ? 'STAND' : run.sprint ? 'SLIDE' : 'LOW', 538, 351, 22, 'c']);
   const up = toolUp(run);
   if (up) arr.push(['REPAIR', 689, 302, 31, 'fire']);
   if (run.blade?.drawn) arr.push([strikeLabel(run), 689, 302, 31, 'fire']);

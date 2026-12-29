@@ -13,6 +13,10 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 pub(crate) mod decks;
+#[cfg(test)]
+#[allow(dead_code, reason = "the squad and attack tests use different parts of the shared field")]
+#[path = "../tests/common/field.rs"]
+pub(crate) mod field;
 mod flight;
 #[cfg(test)]
 #[path = "../tests/common/ground.rs"]

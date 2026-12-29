@@ -33,8 +33,8 @@ export type MarketItem =
       /** Required for Black Market stock. An inspected inventory serial has no sale lot. */
       readonly roll?: { tier: number; archetype: Archetype; lot: 'firstGun' | 'secondGun' };
     }
-  | { readonly kind: 'part'; readonly id: Part; readonly name: string; readonly tier: number }
-  | { readonly kind: 'skin'; readonly id: Skin; readonly name: string }
+  | { readonly kind: 'part'; readonly surplus?: true; readonly id: Part; readonly name: string; readonly tier: number }
+  | { readonly kind: 'skin'; readonly surplus?: true; readonly id: Skin; readonly name: string }
   | { readonly kind: 'material'; readonly id: Material; readonly name: string }
   | {
       readonly kind: 'exchange';
@@ -103,11 +103,11 @@ export function priceOf(item: MarketItem) {
     case 'reserve':
       return item.id === 'case' ? 250 : 180;
     case 'part':
-      return [60, 100, 170, 270, 420][item.tier]!;
+      return [60, 100, 170, 270, 420][item.tier]! * (item.surplus ? 0.8 : 1);
     case 'material':
       return materials[item.id];
     case 'skin':
-      return 40;
+      return item.surplus ? 32 : 40;
     case 'outfit':
       return 75;
     case 'glyph':

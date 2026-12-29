@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Evidence, EvidenceSaid } from '../platform/fieldEvidence.ts';
 import { commanderStorage, evidenceKey, forgetCommander } from './commanderStorage.ts';
-import { fileEvidence, vesselBook } from './evidenceBook.ts';
+import { courtFinds, fileEvidence, vesselBook } from './evidenceBook.ts';
 import { evidenceContents } from './evidenceCard.ts';
 import { pausedAt } from './pausedForTests.ts';
 import { pausedCard } from './menuPauseText.ts';
@@ -352,4 +352,41 @@ test('a comparison never turns a stale pin, a forged link or a partial clock int
   assert.ok(vesselBook(deck, storage)!.unavailable);
   assert.equal(fileEvidence(storage, entry), false);
   assert.equal(data.get(key), malformed);
+});
+
+test('the memorial can only read recovered rolls and voices from this commander and service', () => {
+  const { storage, data } = browser();
+  const personal = commanderStorage(storage, 0);
+  const roll: Evidence = {
+    kind: 'roll',
+    world: 'Tern',
+    site: 'Kestrel',
+    room: 'Hold',
+    who: 'Purser',
+    text: 'Crew roll',
+    id: 'roll/14',
+    district: 'Cold harbor',
+  };
+  assert.ok(fileEvidence(storage, entry));
+  assert.ok(fileEvidence(storage, { ...entry, page: roll }));
+  assert.ok(fileEvidence(storage, { ...entry, online: true, page: { ...roll, id: 'roll/15' } }));
+  const before = [...data];
+  assert.deepEqual(courtFinds(personal, entry.alias, false), [roll]);
+  assert.deepEqual(
+    courtFinds(personal, entry.alias, true)?.map((item) => item.id),
+    ['roll/15'],
+  );
+  assert.deepEqual(courtFinds(personal, 'Other', false), []);
+  assert.deepEqual(courtFinds(commanderStorage(storage, 1), entry.alias, false), []);
+  assert.deepEqual(
+    courtFinds(
+      () => {
+        throw Error('no storage');
+      },
+      entry.alias,
+      false,
+    ),
+    null,
+  );
+  assert.deepEqual([...data], before);
 });

@@ -110,7 +110,8 @@ export async function lead(database: Db, own: string, them: string): Promise<Ref
     )
     .bind(them, mine.id, own)
     .run();
-  return led.meta.changes === 1 ? null : NOT_IN;
+  // The trigger may also close the outgoing leader's Court notice.
+  return led.meta.changes > 0 ? null : NOT_IN;
 }
 
 /** A player's Company, having let go of those in it who have been away from the game too long; never the player asking,
@@ -205,14 +206,25 @@ async function enter(database: Db, joining: string, host: string, now: number): 
     .prepare(
       `INSERT INTO company_members (account_id, company_id, joined_at) SELECT ?1, ?2, ?3
        WHERE (SELECT COUNT(*) FROM company_members WHERE company_id = ?2) < ${COMPANY_MOST}
+       AND EXISTS (SELECT 1 FROM companies JOIN company_members ON company_id = companies.id
+         WHERE companies.id = ?2 AND leader_id = ?4 AND account_id = ?4)
+       AND NOT EXISTS (SELECT 1 FROM company_members JOIN blocks
+         ON (blocker_id = account_id AND blocked_id = ?1) OR (blocked_id = account_id AND blocker_id = ?1)
+         WHERE company_id = ?2)
        ON CONFLICT (account_id) DO UPDATE SET company_id = excluded.company_id, joined_at = excluded.joined_at`,
     )
-    .bind(joining, company.id, now + 1)
+    .bind(joining, company.id, now + 1, host)
     .run();
   // A successful admission also creates or replaces a chat seat in the same statement.
   if (joined.meta.changes === 0) return false;
   await database.batch([
     ...(own ? afterLeaving(database, own.id) : []),
+    database
+      .prepare(
+        `DELETE FROM departures WHERE host=?1 AND
+       (SELECT count(*) FROM company_members WHERE company_id=?2)>=${COMPANY_MOST}`,
+      )
+      .bind(host, company.id),
     database.prepare('DELETE FROM company_invites WHERE from_id = ?1').bind(joining),
   ]);
   return true;

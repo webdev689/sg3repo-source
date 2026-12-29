@@ -71,8 +71,13 @@ function black(day: number, { pledge }: MarketCollection): MarketItem[] {
   }
   if (day % 3 === 0) {
     const id = skins[(day / 3) % skins.length]!;
-    items.push({ kind: 'skin', id, name: itemName(id) });
+    // Every second shipment of finishes is surplus. All three finishes get a turn.
+    items.push({ kind: 'skin', id, name: itemName(id), ...(day % 6 === 3 && { surplus: true as const }) });
   }
+  // One demobilised attachment in addition to the four normal lines. The
+  // next slot can never collide with today's regular goods, even at wrap.
+  const spare = parts[(day * 3 + 4) % parts.length]!;
+  items.push({ kind: 'part', id: spare, name: itemName(spare), tier: day % 3, surplus: true });
   return items;
 }
 

@@ -273,6 +273,11 @@ impl Sortie {
         }
     }
 
+    /// Whether the band `foe` belongs to is after somebody.
+    pub(crate) fn hunting(&self, foe: &Enemy) -> bool {
+        foe.roam.is_some_and(|roam| self.bands[roam.band].hunts(self.t))
+    }
+
     /// What one of a band does now. `roam` is what it is about, for it to keep.
     pub(crate) fn lead(&mut self, run: &Run, foe: &Enemy, roam: &mut Roam, dt: f64) -> Lead {
         let t = self.t;

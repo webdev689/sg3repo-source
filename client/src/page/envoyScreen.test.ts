@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { addCargo } from '../../../shared/crew/cargo.ts';
 import { now } from '../../../shared/crew/crewForTests.ts';
+import { marketDay } from '../../../shared/crew/marketLimits.ts';
 import { newRoster, pledge } from '../../../shared/crew/recruitRoster.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
 import type { Choice } from '../platform/messages.ts';
@@ -178,7 +179,7 @@ test('a catalogue that does not load is asked for again, though a card was open 
 });
 
 test('a purchase answered late leaves the card opened meanwhile and the item in view', async () => {
-  const { page, press, late, orders } = await openDesk({ market: { id: 'convenience' } }, (roster) => {
+  const { page, press, late, orders, choices } = await openDesk({ market: { id: 'convenience' } }, (roster) => {
     roster.credits = 5000;
   });
   await press('#mkBuy');
@@ -187,7 +188,10 @@ test('a purchase answered late leaves the card opened meanwhile and the item in 
   await press('[data-item="3"]');
   await press('[data-item="3"]');
   const card = page.find('dialog[open]');
+  const receipts = () => choices.filter((row) => row.kind === 'envoy' && row.action === 'stock' && row.prepared);
+  assert.equal(receipts().length, 0);
   await answer();
+  assert.equal(receipts().length, 1);
   assert.equal(orders.length, 1);
   assert.ok(card.open);
   assert.match(card.textContent, /Your crew now goes down with [^.]+ each\.$/);
@@ -211,4 +215,61 @@ test('a stack sold at the Pawn goes on to the next one, and the last leaves the 
   await press('#mkBuy');
   await press('[data-pay]');
   assert.ok(page.find('[data-item="0"]').matches('[aria-pressed=true]'));
+});
+
+test('a refused sale never starts the packing bench', async () => {
+  const { press, late, choices } = await openDesk({ market: { id: 'convenience' } }, (roster) => {
+    roster.credits = 5000;
+  });
+  await press('#mkBuy');
+  const answer = late();
+  await press('[data-pay]');
+  await answer('Sold out');
+  assert.equal(
+    choices.some((row) => row.kind === 'envoy' && row.action === 'stock' && row.prepared),
+    false,
+  );
+});
+
+test('leaving during a purchase sends its confirmed handoff before dismissal, with an escape if stalled', async () => {
+  for (const stalled of [false, true]) {
+    const { page, press, late, choices } = await openDesk({ market: { id: 'convenience' } }, (roster) => {
+      roster.credits = 5000;
+    });
+    await press('#mkBuy');
+    const answer = late();
+    await press('[data-pay]');
+    choices.length = 0;
+    page.press('Escape');
+    assert.equal(choices.length, 0);
+    assert.match(page.find('#evNotice').textContent, /Press back again/);
+    if (stalled) page.press('Escape');
+    else await answer();
+    assert.deepEqual(
+      choices.map((row) => row.kind === 'envoy' && row.action),
+      stalled ? ['leave'] : ['stock', 'leave'],
+    );
+  }
+});
+
+test('the desk forwards a same-day clock correction and rolls back across UTC midnight', async () => {
+  const choices: Choice[] = [];
+  let utc = marketDay + 123;
+  const screen = envoyScreen(
+    (choice) => choices.push(choice),
+    () => undefined,
+    () => ({ ...blank, now: () => utc }),
+  );
+  screen.show({ ...desk, market: { id: 'black' } });
+  utc += 3600000;
+  await settled();
+  const latest = choices.at(-1)!;
+  assert.ok(latest.kind === 'envoy' && latest.action === 'stock' && !latest.prepared);
+  assert.ok(Math.abs(Date.now() + latest.ahead - utc) < 10000);
+  assert.match(page.find('.mkLine h3').textContent, /Optic/);
+  utc = marketDay - 1500;
+  page.dispatchEvent(new Event('visibilitychange'));
+  assert.match(page.find('.mkLine h3').textContent, /Grip/);
+  assert.equal(page.find('time').textContent, '00:00:02');
+  screen.show(null);
 });

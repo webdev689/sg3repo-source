@@ -135,8 +135,9 @@ export function tradeSummary(item: TradeItem) {
     case 'reserve':
       return 'Bought once, for every mission';
     case 'part':
-      return itemInfo(item.id, item.tier);
+      return item.surplus ? 'Military surplus · 20% off · One per shipment' : itemInfo(item.id, item.tier);
     case 'skin':
+      return item.surplus ? 'Military surplus · 20% off · One per shipment' : itemInfo(item.id);
     case 'material':
       return itemInfo(item.id);
     case 'exchange':
@@ -153,7 +154,10 @@ export function tradeDetails(item: TradeItem) {
         ? 'One extra Medpatch at the best grade you own. Soldiers carrying a Repair Tool still bring the tool instead.'
         : 'One extra grenade of any kind on every deployment. The sling and Frag pouch work together.';
     case 'part':
-      return 'Fit this part in Workshop & storage at the crew console. Removing it returns it to vessel storage.';
+      return (
+        (item.surplus ? itemInfo(item.id, item.tier) + '. ' : '') +
+        'Fit this part in Workshop & storage at the crew console. Removing it returns it to vessel storage.'
+      );
     case 'skin':
       return 'Apply this finish in Workshop & storage at the crew console. It replaces the weapon’s current finish and consumes the skin.';
     case 'material':

@@ -15,6 +15,7 @@ mod brace;
 mod flight;
 pub(crate) mod grip;
 mod ground;
+mod moved;
 
 pub use flight::{BOOST_CONTACT, GRAVITY, boost_rise};
 use flight::{JUMP_SPEED, TAKEOFF};
@@ -82,6 +83,8 @@ pub struct Motion {
     pace: f64,
     jump: bool,
     duck: bool,
+    /// Metres east and south that a blow still has to move the soldier.
+    shoved: [f64; 2],
 }
 
 impl Default for Motion {
@@ -111,16 +114,12 @@ impl Motion {
         pace: 1.0,
         jump: false,
         duck: false,
+        shoved: [0.0; 2],
     };
 
     #[must_use]
     pub const fn climbing(self) -> bool {
         matches!(self.kind, Travel::Mantle | Travel::Climb)
-    }
-
-    /// A body that has just been set down, its feet at `height`.
-    pub(crate) const fn standing(height: f64) -> Self {
-        Self { height, ..Self::IDLE }
     }
 
     /// A body that only walks: its feet at `height`, stooping while `low`.
@@ -166,6 +165,7 @@ impl Motion {
         out.unseen(|out| {
             out.flag("jump", self.jump);
             out.flag("duck", self.duck);
+            self.write_shove(out);
         });
         for (name, point) in [("from", self.origin), ("to", self.target)] {
             out.open(name, "[");
@@ -481,6 +481,7 @@ impl Run {
     }
 
     pub(crate) fn ground_move(&mut self, x: f64, z: f64) {
+        let [east, south] = self.player.motion.spend_shove();
         let pilot = self.player;
         let movement = pilot.motion;
         if movement.climbing() {
@@ -495,6 +496,7 @@ impl Run {
         } else {
             (x, z)
         };
+        let (x, z) = (x + east, z + south);
         // Resolve axes independently so glancing contact slides along the wall.
         // The mission step budget also covers the edge of a landing as the stance first touches it.
         let requested = [x, z];

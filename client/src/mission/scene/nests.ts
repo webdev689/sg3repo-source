@@ -1,6 +1,7 @@
 // A nest of the Lattice in open country, out of the ground for good where a brood's pod only opens: a skin that beats,
 // clasped by claws of root and crystal. A camp's ground is grown over about it and split from nest to nest, so that the
 // place is known from far off. All of it is drawn from the state alone.
+import { bearing, nestPose } from '../hostiles/assaultPose.ts';
 import type { SortieCamp } from '../../rules/operation.ts';
 import { marrow, scab, tendril } from '../field/infection.ts';
 import { shining } from '../operations/siteKit.ts';
@@ -136,7 +137,16 @@ function clasped(x: number, z: number, seed: number, dead: boolean, deck?: numbe
   }
 }
 
-function nest(x: number, z: number, left: number, seed: number, hurt: number, t: number, deck?: number) {
+function nest(
+  x: number,
+  z: number,
+  left: number,
+  seed: number,
+  hurt: number,
+  t: number,
+  deck?: number,
+  attack?: Host['assault'],
+) {
   const inside = deck !== undefined,
     y = deck ?? grade(x, z),
     dead = left <= 0,
@@ -156,9 +166,11 @@ function nest(x: number, z: number, left: number, seed: number, hurt: number, t:
   const torn = clamp((0.8 - left) / 0.65),
     gap = sides / 3,
     splitAt = (k: number) => (k + seed) % gap === 0;
+  // Animate only the living membrane. The static roots keep their cache.
+  const pose = attack && { ...nestPose(attack), yaw: bearing(attack) };
   const rows = skin.map(([r, up, colour], level) => {
     const wave = prefs.steady ? 0.5 : 0.5 + 0.5 * sin(pace - level * 0.8),
-      swell = 1 + 0.05 * wave + 0.07 * hurt;
+      swell = 1 + 0.05 * wave + 0.07 * hurt + (pose?.bulge ?? 0) * up;
     const ring = Array.from({ length: sides + 1 }, (_, k): Point => {
       const cut = splitAt(k) && level > 0 && level < 5 ? torn : 0,
         a = ((k % sides) * 2 * pi) / sides + level * 0.13 + rand(1) + cut * (level % 2 ? 0.18 : -0.12),
@@ -169,8 +181,17 @@ function nest(x: number, z: number, left: number, seed: number, hurt: number, t:
           swell *
           (1 - cut * (level === 1 ? 0.18 : 0.51)) *
           (1 + 0.09 * cos(a * 3 + rand(2) * 6) + 0.08 * (rand((k % sides) + 60) - 0.5)),
-        out = inside ? Math.min(0.72, 0.69 * bulge) : bulge,
+        spread = bulge + (pose?.open ?? 0) * up ** 5,
+        out = inside ? Math.min(0.72, 0.69 * spread) : spread,
         [px, pz] = [x + cos(a) * out, z + sin(a) * out];
+      if (pose) {
+        const aim = pose.bend * up ** 2;
+        return [
+          px + sin(pose.yaw) * aim,
+          y + tall * (inside ? Math.max(0, up) : up) * (1 - 0.38 * pose.open * up + 0.23 * pose.bulge),
+          pz + cos(pose.yaw) * aim,
+        ];
+      }
       if (inside) return [px, y + tall * Math.max(0, up) * (level > 3 ? 0.976 + 0.024 * beat : 1), pz];
       return [px, y + (level ? 0 : grade(px, pz) - y) + tall * up * (level > 3 ? 1 + 0.03 * beat : 1), pz];
     });
@@ -228,7 +249,16 @@ export function drawInteriorNest(e: Host, t: number) {
   if (e.hp <= 0 && lift > grade(x, z) + 0.3 && field && !supported(field, x, z, lift)) return;
   // Waking a sleeping room gives its nest a new actor ID. Reuse the same growth and GPU batch.
   const seed = Math.floor(hashFloat(77 * x + 19 * lift + 167 * z) * 65536);
-  nest(x, z, clamp(e.hp / Math.max(1, e.full)), seed, clamp(e.hurt / flinches), t, lift - groundDig(x, z, lift));
+  nest(
+    x,
+    z,
+    clamp(e.hp / Math.max(1, e.full)),
+    seed,
+    clamp(e.hurt / flinches),
+    t,
+    lift - groundDig(x, z, lift),
+    e.assault,
+  );
 }
 
 /** A camp's ground and its nests, at the mission's time. A post has only its guards. */
@@ -302,6 +332,6 @@ export function drawCamp({ x, z, size, radius, nests, cleared }: SortieCamp, id:
   if (near(x, z) < split) g.cache('camp-ground' + id, broken, state, 'visible');
   for (const [n, at] of nests.entries()) {
     const own = run.host.find((foe) => atGroundNest(foe, at));
-    nest(at.x, at.z, at.left, seed + n, own ? Math.min(1, own.hurt / flinches) : 0, t);
+    nest(at.x, at.z, at.left, seed + n, own ? Math.min(1, own.hurt / flinches) : 0, t, undefined, own?.assault);
   }
 }

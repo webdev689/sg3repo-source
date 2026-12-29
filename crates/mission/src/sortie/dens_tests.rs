@@ -1,8 +1,10 @@
 use super::{Kind, Land, Run, Sortie, apart, fits, flat};
+use crate::assault::library::Move;
 use crate::destruction::field::building::Blow;
 use crate::land::ground::{self, Bytes, Ground};
 use crate::maths::min;
 use crate::operation::Operation;
+use crate::sortie::Band;
 use crate::tick::DT;
 use crate::{Input, Options, Profile};
 use core::f64::consts::PI;
@@ -277,4 +279,31 @@ fn a_patrol_reveals_a_real_clutch_once_and_destroying_it_delays_the_next_breach(
     sortie.wait = 2.;
     sortie.trace_room(&mut run, true, false);
     assert_eq!(sortie.wait, 2.);
+}
+
+#[test]
+fn a_nest_hurries_a_hatchling_only_while_its_band_hunts() {
+    let mut land = Land::read(&ground::bytes(&PLOT)).expect("a yard");
+    let sortie = sortie(&mut land, [2300, -4350, 0, 0, 0, 0]);
+    let [x, _, z] = sortie.quarters.dens[0].at;
+    let mut run = Run::new(Profile::new_file(), None, Options::default(), 1);
+    run.deploy(land, Operation::Sortie(sortie));
+    (run.player.x, run.player.z) = (x, z + 1.2);
+    run.tick(&Input::default());
+    let k = run.host.iter().position(|foe| foe.kind == Kind::Nest).expect("an awake nest");
+    let mut nest = run.host.remove(k);
+    nest.t = 4.;
+    let hatches = |run: &Run| {
+        (100..612).any(|id| {
+            let mut trial = nest.clone();
+            trial.id = id;
+            run.special(&mut trial) && trial.intent.cast.is_some_and(|cast| cast.action == Move::Hatch)
+        })
+    };
+    assert!(!hatches(&run), "it has noticed nobody");
+    run.with_operation(|operation, _| {
+        let Operation::Sortie(sortie) = operation else { panic!("a sortie") };
+        sortie.bands[0] = Band::called([x, z], sortie.t);
+    });
+    assert!(hatches(&run));
 }

@@ -1,5 +1,6 @@
+import { CourtView, stockSignal, type Arrival } from './courtView.ts';
+import type { WarLink } from '../net/warLink.ts';
 import type { FirstWatch } from './firstWatch.ts';
-import { trackWatch } from './watchTracker.ts';
 import type { Registry } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 // The first visit mounts the room's orbit checkpoint during the same transit used for later visits.
@@ -7,7 +8,6 @@ import { noTitle } from '../../../shared/crew/commanderCareer.ts';
 import { Passage, TRANSFER } from '../gpu/passage.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';
-import { UiMotion } from '../platform/uiMotion.ts';
 import type { Platform } from '../platform/platform.ts';
 import { courtAccess } from './vesselAccess.ts';
 import type { Shell } from './shell.ts';
@@ -19,18 +19,8 @@ import { badgeBusy, courtRoster } from './courtRoster.ts';
 import { TravelHold } from './travelHold.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { debriefed } from '../platform/missionAccess.ts';
-import { CourtSpeech } from './homeSpeech.ts';
 import type { CourtReports } from './courtReports.ts';
-import type { CourtPresence } from './homecoming.ts';
-
-interface Arrival {
-  readonly presence?: CourtPresence;
-  draw(target: GPUTexture, ctx: OffscreenCanvasRenderingContext2D, frame: HomeFrame, signal: Signal): void;
-  reset?(): void;
-  /** Lets go of what the court holds per screen, once it is left. */
-  release?(): void;
-  canBoard(): boolean;
-}
+import { CourtSpeech } from './homeSpeech.ts';
 
 export class HomeRoute {
   private readonly watch: FirstWatch | undefined;
@@ -40,6 +30,10 @@ export class HomeRoute {
   private readonly hear = (voice: string) => this.platform.sound.score({ kind: 'fx', voice, pan: 0 });
   private readonly input = new HomeInput(this.hear);
   private readonly speech: CourtSpeech;
+  private readonly view: CourtView;
+  private get memorial() {
+    return this.view.memorial;
+  }
   private scene: Arrival | null = null;
   private pending = false;
   private source: 'meeting' | 'orbit' | null = null;
@@ -53,7 +47,6 @@ export class HomeRoute {
   private blocked = false;
   private envoy = false;
   private readonly bridge: DeckTravel;
-  private readonly controlsMotion = new UiMotion();
   private leaveDesk() {
     if (this.envoy) this.platform.menus({ kind: 'envoy', data: null });
     this.envoy = false;
@@ -103,8 +96,10 @@ export class HomeRoute {
     load: () => Promise<Arrival>,
     vessel = { berth: 'Raum' },
     watch?: FirstWatch,
+    war: WarLink | null = null,
     reports?: CourtReports,
   ) {
+    this.view = new CourtView(platform, war);
     this.watch = watch;
     [this.platform, this.vessel] = [platform, vessel];
     this.speech = new CourtSpeech((command) => platform.sound.score(command), reports);
@@ -143,7 +138,9 @@ export class HomeRoute {
 
   get canChat(): boolean {
     const { active, free, crossing, envoy, watch, frame } = this;
-    return active && free && !crossing && !envoy && !watch?.modal && (frame?.city?.cursor ?? -1) < 0;
+    return (
+      active && free && !this.memorial.active && !crossing && !envoy && !watch?.modal && (frame?.city?.cursor ?? -1) < 0
+    );
   }
 
   /** Who is in the city now, for the menu open over it; null out of it. */
@@ -153,7 +150,8 @@ export class HomeRoute {
 
   /** Whether the commander can go to a friend's city: from the bridge at Raum, as by its key, or from the city. */
   canVisit(shell: Shell): boolean {
-    if (this.active) return this.free && !this.watch?.modal && !this.envoy && !!this.scene?.presence;
+    if (this.active)
+      return this.free && !this.memorial.active && !this.watch?.modal && !this.envoy && !!this.scene?.presence;
     const run = shell.run;
     return !!run && !run.dead && courtAccess(run, this.vessel.berth);
   }
@@ -182,6 +180,7 @@ export class HomeRoute {
     this.leaveDeckInput();
     this.prepare(run.step);
     this.source = stageOf(run.step).screen === 'hub' ? 'orbit' : 'meeting';
+    this.view.subscribe(run.profile.alias, shell.localCrew);
     this.watch?.follow(run.profile, this.source === 'meeting');
     this.blocked = false;
     this.boarding = null;
@@ -195,7 +194,6 @@ export class HomeRoute {
     this.started = false;
     this.frame = null;
     this.scene?.reset?.();
-    this.controlsMotion.clear();
     this.input.clearGuide();
     shell.release();
     shell.bindings = this.platform.pad?.pressed ?? [];
@@ -223,6 +221,7 @@ export class HomeRoute {
   /** Keep the clock still while the page's audio context is suspended. */
   shown(hidden: boolean): void {
     this.hidden = hidden;
+    if (hidden) this.memorial.suspend();
     this.leaveDeckInput();
     this.input.reset(this.frame?.touch, this.platform.pad);
   }
@@ -231,6 +230,7 @@ export class HomeRoute {
   stop(shell?: Shell): void {
     this.leaveDeckInput();
     if (!this.source) return;
+    this.view.subscribe();
     this.leaveDesk();
     this.watch?.leave();
     this.speech.stop();
@@ -263,6 +263,10 @@ export class HomeRoute {
     // The unlock requested on entry often arrives during the scan, while hear() is bypassed.
     for (const event of events) if (event.kind === 'lock') shell.locked = event.held;
     for (const choice of choices) {
+      if (choice.kind === 'courtRecords') {
+        this.view.receive(choice, shell.profile?.alias);
+        continue;
+      }
       // The local crew desk also returns owner-scoped outfit changes outside the pause menu, and boarding
       // asks a commander with no Foundry for one.
       const taken = shell.route === 'paused' || (shell.route === 'foundry' && choice.kind === 'signPledge');
@@ -284,10 +288,11 @@ export class HomeRoute {
       return;
     }
     if (this.hidden) return;
+    this.view.poll();
     this.blocked = !!shell.route || shell.wrist.active || (this.source === 'orbit' && shell.paused);
     this.scene?.presence?.frame(
-      this.blocked || !!this.watch?.modal,
-      badgeBusy(shell),
+      this.blocked || (this.memorial.active && !this.memorial.honoring) || !!this.watch?.modal,
+      this.memorial.active || badgeBusy(shell),
       shell.run?.profile.title ?? noTitle,
     );
     if (this.blocked) {
@@ -376,6 +381,12 @@ export class HomeRoute {
     // Track Y through arrival. The player must release it before returning.
     let closing = false;
     let openPause = false;
+    const reading = this.memorial.active;
+    if (reading) {
+      this.memorial.step(events, this.platform.pad, this.platform.view, elapsed);
+      this.input.waits(events, this.frame?.touch, this.platform.pad);
+      if (!this.memorial.active) shell.handBack(true);
+    }
     const atDesk = this.envoy;
     const landed = this.time >= HOME_TIMING.control;
     const arriving = landed && (this.frame?.time ?? 0) < HOME_TIMING.control;
@@ -385,7 +396,7 @@ export class HomeRoute {
       if (this.platform.pad?.pressed.some(Boolean)) [shell.touchMode, shell.padMode] = [false, true];
     }
     const mode = !wasOpen && this.frame ? this.frame : { touch: shell.touchMode, padMode: shell.padMode };
-    const letter = this.free && landed && !atDesk && this.watch?.welcome(shell.prefs, choices, mode);
+    const letter = this.free && landed && !atDesk && !reading && this.watch?.welcome(shell.prefs, choices, mode);
     if (letter) {
       if (!wasOpen) {
         [shell.touchMode, shell.padMode] = [mode.touch, !!mode.padMode];
@@ -406,19 +417,22 @@ export class HomeRoute {
       this.input.guide(this.watch.destination);
     const exit = atDesk && choices.some((choice) => choice.kind === 'envoy' && choice.action === 'leave');
     const next = atDesk && choices.some((choice) => choice.kind === 'envoy' && choice.action === 'next');
+    let stock: HomeFrame['stock'];
     if (atDesk) {
+      stock = stockSignal(choices);
       if (exit) this.leaveDesk();
       this.input.waits(events, this.frame?.touch, this.platform.pad);
     }
     const frame = this.input.pull(
-      inTransit || atDesk || letter ? [] : events,
-      atDesk || letter || (inTransit === 'up' && this.crossing) ? null : this.platform.pad,
+      inTransit || reading || atDesk || letter ? [] : events,
+      reading || atDesk || letter || (inTransit === 'up' && this.crossing) ? null : this.platform.pad,
       this.platform.view,
       {
         time: this.time,
         suggestion: this.watch?.suggestion ?? -1,
+        guided: !!this.watch?.active,
         dt: elapsed,
-        desk: atDesk,
+        desk: atDesk || reading,
         steady: shell.prefs.steady,
         sens: shell.prefs.sens,
         padSens: shell.prefs.padSens ?? 1,
@@ -441,13 +455,13 @@ export class HomeRoute {
         skip,
       },
     );
-    if (atDesk || letter) this.input.waits([], frame.touch, this.platform.pad);
+    if (reading || atDesk || letter) this.input.waits([], frame.touch, this.platform.pad);
     const [listed, lists] = [this.frame, frame].map((shown) => (shown?.city?.cursor ?? -1) >= 0);
     if (lists && !listed) {
       shell.release();
       this.platform.lock(false);
     }
-    if (frame.city && !openPause) {
+    if (frame.city && !openPause && !reading) {
       this.watch?.city(frame.city);
       const text = directoryAnnouncement(frame.city, this.frame?.city);
       if (text) {
@@ -479,6 +493,29 @@ export class HomeRoute {
     const largeCaptions = !!shell.prefs.largeCaptions;
     this.frame = {
       ...frame,
+      ...this.view.state(reading),
+      ...(!reading &&
+        !atDesk &&
+        !letter &&
+        this.free && {
+          visitPlace: (place, id) => {
+            if (this.memorial.active || this.envoy || shell.route) return;
+            [shell.touchMode, shell.padMode] = [frame.touch, !!frame.padMode];
+            this.speech.stop();
+            shell.release();
+            this.input.waits([], frame.touch, this.platform.pad);
+            if (place === 'memorial') {
+              this.platform.lock(false);
+              this.memorial.open(this.platform.pad);
+            } else {
+              this.blocked = true;
+              shell.togglePause(undefined, {
+                ...courtRoster(frame.alias, this.scene?.presence),
+                ...(id ? { inspectId: id } : { openBoard: true }),
+              });
+            }
+          },
+        }),
       ...(letter && { touch: mode.touch, padMode: !!mode.padMode }),
       time: this.time,
       ...(this.watch?.modal ? { welcome: true } : { speech: this.speech }),
@@ -486,6 +523,7 @@ export class HomeRoute {
       largeCaptions,
       ...(atDesk && { visitingEnvoy: !exit, nextLine: next, back: exit }),
       ...(!atDesk &&
+        !reading &&
         !letter &&
         this.free &&
         profile && {
@@ -510,7 +548,8 @@ export class HomeRoute {
           },
         }),
       hear: this.hear,
-      ...(profile && { look: profile.look, title: profile.title }),
+      ...(profile && { look: profile.look, title: profile.title, marketPledge: profile.pledge }),
+      ...(stock && { stock }),
       ...(this.crossing === 'up' && { departure: this.age }),
     };
   }
@@ -527,72 +566,17 @@ export class HomeRoute {
     this.bridge.deckPrompt(...args);
   }
 
-  /** Reuse the existing world layer and 2D overlay. All submission stays under the game's frame guard. Behind a menu
-   *  the last picture stays. Layers just `resized` have lost it, so it is painted again, with no time or input. */
-  draw(
-    target: GPUTexture,
-    ctx: OffscreenCanvasRenderingContext2D,
-    signal: Signal,
-    resized = false,
-    registry?: Registry,
-  ): void {
-    const held = this.hidden || this.blocked;
-    if (held && !resized) return;
-    ctx.save();
+  draw(...args: [GPUTexture, OffscreenCanvasRenderingContext2D, Signal, boolean?, Registry?]) {
     try {
-      ctx.clearRect(0, 0, target.width, target.height);
-      if (resized) this.controlsMotion.clear();
-      this.controlsMotion.begin(this.clock, this.frame?.steady ?? this.platform.prefs?.steady ?? false);
-      if (this.frame && this.scene) {
-        const { view } = this.platform;
-        const { city } = this.frame;
-        const still = { dt: 0, turn: 0, tilt: 0, use: false, back: false, nextLine: false };
-        this.scene.draw(
-          target,
-          ctx,
-          {
-            ...this.frame,
-            ...(held && { ...still, ...(city && { city: { ...city, view } }) }),
-            safe: this.input.insets(view, target.width),
-            ...(registry && { registry }),
-          },
-          signal,
-        );
-        if (this.frame.time >= HOME_TIMING.control && !this.crossing && !this.envoy && !this.watch?.modal) {
-          this.input.paint(ctx, view, target.width, this.free && this.scene.canBoard(), signal, this.controlsMotion);
-          if (city && this.scene.canBoard())
-            trackWatch(
-              this.watch,
-              this.controlsMotion,
-              ctx,
-              view,
-              target.width,
-              this.frame.touch,
-              !!this.frame.padMode,
-              city,
-            );
-        }
-      } else {
-        ctx.fillStyle = '#070f17';
-        ctx.fillRect(0, 0, target.width, target.height);
-        const { width, height } = target;
-        this.controlsMotion.draw(
-          ctx,
-          'signal',
-          () => {
-            ctx.fillStyle = '#c2e4de';
-            ctx.textAlign = 'center';
-            ctx.font = '13px DM, monospace';
-            ctx.fillText('RAUM   /   ACQUIRING SIGNAL', width / 2, height / 2);
-          },
-          4,
-        );
-      }
-      this.controlsMotion.end();
+      const { frame, scene, clock, input, free, watch } = this;
+      // Interacting with a desk or the board changes ownership of input during the draw.
+      const showControls = () => !this.crossing && !this.envoy && !this.blocked && !watch?.modal;
+      this.view.draw(
+        { frame, scene, clock, input, free, watch, showControls, held: this.hidden || this.blocked },
+        ...args,
+      );
     } catch (error) {
       this.error = error;
-    } finally {
-      ctx.restore();
     }
   }
 }

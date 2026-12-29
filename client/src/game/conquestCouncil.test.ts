@@ -1,3 +1,4 @@
+import { projection } from './conquestDisplay.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -8,7 +9,7 @@ import type { Reported } from '../net/warLink.ts';
 import type { InputEvent } from '../platform/input.ts';
 import { Conquest } from './conquest.ts';
 import { ballot } from './conquestBallot.ts';
-import { layout, mast } from './conquestBars.ts';
+import { layout } from './conquestBars.ts';
 import { drawCouncil } from './conquestCouncil.ts';
 import { initial, Navigation } from './conquestInput.ts';
 import { ChartPaint } from './conquestPaint.ts';
@@ -101,7 +102,7 @@ function screen(state: ChartState, width = 1280, height = 720) {
     hit(id, x, y, w, h);
   };
   if (state.modal === 'council') drawCouncil(paint, state, width, height, stage, brief);
-  else mast(paint, state, width, stage.y);
+  else projection(paint, { ...state, tools: true }, width, height);
   return { paint, hits, labels, words: labels.map(([line]) => line), worlds, stage, brief };
 }
 
@@ -123,8 +124,9 @@ test('real region, holdings, timed public counts, outcome and all targets fit th
     const menu = screen(state, width, height);
     const button = menu.hits.get('council')!;
     assert.equal(menu.paint.pick(button.x + 10, button.y + 10), 'council');
-    assert.equal(menu.paint.pick(width - 32, button.h / 2), 'index');
-    if (width >= 475) assert.ok(menu.words.includes('War Council'));
+    const find = menu.hits.get('index')!;
+    assert.equal(menu.paint.pick(find.x + 10, find.y + 10), 'index');
+    if (width >= 475) assert.ok(menu.words.includes('Council'));
     navigation.activate('council');
     const { paint, hits, labels, words, worlds, stage, brief } = screen(state, width, height);
     assert.equal(hits.size, 5);
@@ -223,6 +225,7 @@ test('touch opens, inspects and confirms through safe-area coordinates. A drag c
     );
     map.draw({} as GPUTexture, size, true);
   };
+  tap(screen(state, width, height).hits.get('tools')!);
   tap(screen(state, width, height).hits.get('council')!);
   const navigation = new Navigation(state);
   navigation.activate('council');

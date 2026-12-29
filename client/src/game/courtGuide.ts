@@ -83,6 +83,7 @@ export interface CourtPoint {
   z: number;
 }
 export function wardAt(x: number, z: number) {
+  if (z <= -74 && Math.abs(x) > 9.5) return x < 0 ? 9 : 10;
   if (z < -25.11 && onLookout(x, z)) return 5;
   return Math.abs(z) < 24.5 || (Math.abs(z) < 25.2 && Math.abs(Math.abs(x) - 15.5) > 3)
     ? 4
@@ -130,6 +131,17 @@ export function cityGuide(city: Pick<City, 'blocks' | 'people'>): CourtGuide {
     const goal = goals[index] ?? point(cell(x + 2.5 * Math.sin(heading), z + 2.5 * Math.cos(heading)));
     if (walkable(goal.x, goal.z)) stops[index] = { goal, speaker: { x, z } };
   }
+  for (const [index, x, z] of [
+    [9, -21.5, -76.5],
+    [10, 22, -76.5],
+    [11, 8, 11.5],
+    [12, 0, 5.5],
+  ] as const)
+    if (walkable(x, z))
+      stops[index] = {
+        goal: { x, z },
+        ...(index === 11 ? { speaker: { x: 8, z: 8 } } : index === 12 ? { speaker: { x: 0, z: 0 } } : {}),
+      };
   return new CourtGuide(walkable, stops);
 }
 
@@ -288,6 +300,23 @@ export class CourtGuide {
     }
     return turns;
   }
+  // Moving along an already swept segment cannot change its remaining turns.
+  // Replan at the corner, off course, or as soon as a side step loses clearance.
+  private onRoute(player: CourtPoint) {
+    const a = this.anchor,
+      b = this.turn;
+    if (!a || !b || distance(player, b) < 0.25) return false;
+    const x = player.x - a.x,
+      z = player.z - a.z;
+    const deltaX = b.x - a.x,
+      deltaZ = b.z - a.z;
+    const along = x * deltaX + z * deltaZ;
+    const span = deltaX * deltaX + deltaZ * deltaZ;
+    if (!span || along < 0 || along > span) return false;
+    const deviation = Math.abs(x * deltaZ - z * deltaX) / Math.sqrt(span);
+    if (deviation < 0.00001) return true;
+    return deviation <= 0.16 && this.free(player, b);
+  }
   follow(player: CourtPoint & { yaw: number }, destination: number): Guidance | null {
     const goal = this.goal(destination);
     if (!goal || !Number.isFinite(player.x + player.z + player.yaw)) return null;
@@ -300,7 +329,7 @@ export class CourtGuide {
       this.prepare(goal);
       this.anchor = undefined;
     }
-    if (!this.anchor || distance(player, this.anchor) > 0.16 || !this.turn || distance(player, this.turn) < 0.25) {
+    if (!this.onRoute(player)) {
       const turns = this.route(player);
       this.anchor = { x: player.x, z: player.z };
       this.turn = turns[1];

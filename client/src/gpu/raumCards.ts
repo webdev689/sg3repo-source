@@ -1,3 +1,6 @@
+import { courtHeight } from './courtAnnex.ts';
+import { incoming, shiftLights, vapour } from './courtFlights.ts';
+import { arrivalBeam, packingBench, transferCut } from './courtTransfers.ts';
 import { COURT_LIMIT, courtFrustum, type PlacedFigure } from './courtFigures.ts';
 import { hemRow, sitting, seatPanels, residentPixel, type ActorCut } from './courtSeat.ts';
 import { wake } from './raumWake.ts';
@@ -5,8 +8,9 @@ import { localPoint, pair, position, resident, type City, type Rect, type Reside
 import { diff, dot, plus, scaled, type Pose, type V, type View } from './raumPath.ts';
 import { courtSun } from './raumShaders.ts';
 
-// Preserve the full city budget alongside the body and one contact quad per commander.
-export const CARD_LIMIT = 5000 + 2 * COURT_LIMIT;
+// Preserve the city budget alongside each commander, the watch, concurrent
+// transfers (16 lights per person), and the quartermaster's moving parcel.
+export const CARD_LIMIT = 5000 + 256 + 2 * COURT_LIMIT;
 const white: V = [1, 1, 1],
   sky: V = [0, 1, 0],
   full: Rect = [-1, -1, 2, 2];
@@ -155,7 +159,9 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
   });
   // Gusts roll through a row together, with a faster ripple in individual fronds.
   const bend = ({ travel, wave, phase }: (typeof plants)[number], time: number) =>
-    travel * (0.76 * Math.sin(1.54 * time - wave) + 0.24 * Math.sin(3.49 * time - phase));
+    travel *
+    (city.pulse ? 0.45 + city.pulse.wind * 1.12 : 1) *
+    (0.76 * Math.sin(1.54 * time - wave) + 0.24 * Math.sin(3.49 * time - phase));
   const copper = plants.filter((plant) => plant.copper);
   function quad(
     a: V,
@@ -168,6 +174,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
     normal = sky,
     upper = colour,
   ) {
+    if (k === buffer.length) return;
     const [left, top, w, h] = region;
     // Residents use one grey multiplier. Carry their strip's first and last columns, then
     // rows, in the free channels: its neighbours on the sheet touch it.
@@ -305,6 +312,9 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         (ahead < limit + 1.3 && Math.abs(dot(direction, cam.right)) < 1.15)
       );
     };
+    if (ground && crowd) {
+      for (const { packing } of crowd) if (packing) packingBench(packing, card, steady);
+    }
     // Cast the body range itself.
     const cut = k / 12;
     const cell: ActorCut = [0, 0, 48, 64, 24, 64];
@@ -324,8 +334,9 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       );
     }
     if (ground) {
-      const people = crowd ?? city.people.map((person) => ({ person, pose: resident(person, t) }));
-      for (const { person: npc, pose: a } of people) {
+      const people: readonly ResidentFrame[] =
+        crowd ?? city.people.map((person) => ({ person, pose: resident(person, t) }));
+      for (const { person: npc, pose: a, transfer, wounded, packing } of people) {
         const { outfit } = npc;
         if (occludes(a.x, a.z)) continue;
         const seat = npc.seat && sitting({ person: npc, pose: a });
@@ -336,7 +347,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         if (distance < 0.55 || -alongX * front[0] - alongZ * front[2] < -4.5) continue;
         const axis: V = [alongZ / distance, 0, -alongX / distance];
         const dir = Math.round(((a.yaw - Math.atan2(alongX, alongZ)) * 4) / Math.PI);
-        const talk = npc.id === speaking;
+        const talk = npc.id === speaking && !packing;
         const pose = residentFrame(
           city.cutData,
           outfit,
@@ -350,9 +361,12 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
           w / atlasWidth,
           h / atlasHeight,
         ];
-        const origin: V = [a.x, 0.021, a.z];
+        const origin: V = [a.x, courtHeight(a.x, a.z) + 0.021, a.z];
         const cuts: ActorCut[] = [];
-        crop(city.cutData, pose, (strip) => cuts.push(strip));
+        crop(city.cutData, pose, (strip) => {
+          const shown = transfer === undefined ? strip : transferCut(strip, transfer);
+          if (shown) cuts.push(shown);
+        });
         // The strip that reaches the floor holds both boots, seated or standing.
         for (const sole of cuts)
           if (sole[5] <= sole[3] + 1)
@@ -372,26 +386,32 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
           const [, , w, h, pivotX, pivotY] = strip;
           const centre = plus(origin, scaled(axis, (w * 0.5 - pivotX) * residentPixel));
           centre[1] += (pivotY - h * 0.5) * residentPixel;
-          card(
-            centre,
-            scaled(axis, w * residentPixel * 0.5),
-            [0, h * residentPixel * 0.5, 0],
-            texels(strip),
-            14,
-            white,
-            facingEye(axis, origin),
-          );
+          // A casualty favours one leg, with the shoulder dipping under weight.
+          const halfHeight = h * residentPixel * 0.5;
+          const rise: V = [0, halfHeight, 0];
+          if (wounded) {
+            const slope = steady ? 0.05 : 0.065 + 0.024 * Math.sin(a.age * 6.54);
+            // Adjacent strips use the very same offset at their shared row.
+            const lean = (height: number) => Math.max(0, height - 0.87) * slope;
+            const low = lean(centre[1] - halfHeight);
+            const high = lean(centre[1] + halfHeight);
+            centre[0] += axis[0] * (high + low) * 0.5;
+            centre[2] += axis[2] * (high + low) * 0.5;
+            rise[0] = axis[0] * (high - low) * 0.5;
+            rise[2] = axis[2] * (high - low) * 0.5;
+          }
+          card(centre, scaled(axis, w * residentPixel * 0.5), rise, texels(strip), 14, white, facingEye(axis, origin));
         }
       }
     }
     // A full 48×64 cell with the boot pivot at floor height. Material 33 carries its array layer in red.
-    for (const { x, z, layer } of players) {
+    for (const { x, z, layer, y = 0 } of players) {
       const alongX = eye[0] - x,
         alongZ = eye[2] - z;
       const distance = Math.hypot(alongX, alongZ);
       if (distance <= 0.55 || -alongX * front[0] - alongZ * front[2] < -1.1) continue;
       const axis: V = [alongZ / distance, 0, -alongX / distance];
-      const origin: V = [x, 0.02, z];
+      const origin: V = [x, y + 0.02, z];
       contacts.push({ origin, axis, size: 1.96 / 64, strength: 1, layer, sole: cell });
       const normal = facingEye(axis, origin);
       card(plus(origin, [0, 0.98, 0]), scaled(axis, 0.735), [0, 0.98, 0], [0, 0, 1, 1], 33, [layer, 0, 0], normal);
@@ -437,7 +457,10 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
         }
       }
     }
+    const rescue = poses.get(incoming);
+    if (ground && city.pulse && !steady) vapour(cam, t, city.pulse, rescue, inFrame, card);
     const shadow = k / 12;
+    if (ground && crowd) arrivalBeam(crowd, cam, card, steady);
     if (t >= 30.3 || cam.shuttle) {
       for (const [loc, radius, col, strength, id] of city.glows) {
         if (!ground && !id?.startsWith('Flight')) continue;
@@ -523,6 +546,10 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
       }
     }
     if (cam.shuttle) wake(cam, cam.shuttle, t, quad, glow);
+    if (ground && city.pulse) {
+      if (rescue) wake(cam, rescue, t, quad, glow, city.pulse.damage);
+      shiftLights(cam, t, city.pulse, rescue, inFrame, card, glow, steady);
+    }
     if (ground) {
       for (let j = 0; j < 130; j++) {
         const centre: V = [

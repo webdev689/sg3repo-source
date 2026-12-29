@@ -13,6 +13,7 @@ import { ahead, aimLine, along, delta, type AimInk } from '../scene/ribbon.ts';
 import { clamp, cos, ease, enemySize, hypot, pi, sin } from '../scene/shared.ts';
 import type { Cut } from '../scene/trauma.ts';
 import { scarred } from './blood.ts';
+import { drillPixels, drillPose, drillHeading, type Drill } from './assaultDrill.ts';
 import { Cels } from './cels.ts';
 import { issues, rifleTravel, STRIKE, swing } from './soldierIssue.ts';
 import { LOOKS, soldierLook } from './soldierLooks.ts';
@@ -95,6 +96,7 @@ function stride(distance: number, limp: boolean, id: number): Pose {
 export function soldierPose(e: Host, gun: Rifle, t: number): Pose {
   // The sheets have no climb. His legs drive him up at a run, one stride to a pull.
   if (e.climb) return ['Sprint', Math.floor(e.climb.at * 15.9)];
+  if (e.hp > 0 && e.assault) return drillPose(e.assault, e.x, e.z).pose;
   // The simulation releases the feet after the burst's 140 ms recoil hold.
   if (e.status === 'walk') return stride(gun.step ?? 0, !!e.limp, e.id);
   if (gun.blade) return ['Blade', frameAt(swing, e.age * 1000)];
@@ -138,10 +140,22 @@ function body(
   rise?: (x: number, z: number) => number,
   sites?: Cut[],
   t = 0,
+  drill?: Drill,
 ) {
   const [x, y, z] = pos;
-  const painted = (cell: number) =>
-    cels.get(g, `${army}${cell}`, (pixels) => void sheets[army]!.cells!.copy(cell, pixels)).ink;
+  const painted = (cell: number) => {
+    const sheet = sheets[army]!.cells!;
+    if (!drill) return cels.get(g, `${army}${cell}`, (pixels) => void sheet.copy(cell, pixels)).ink;
+    const dir = cell % 8;
+    const legs = drill.legs ? cellOf(look, drill.legs, dir) : cell;
+    const duck = Math.round(drill.duck * 60),
+      tuck = Math.round(drill.tuck * 20);
+    return cels.get(
+      g,
+      `${army}${cell}/${legs}/${duck}/${tuck}`,
+      (pixels) => void drillPixels(pixels, sheet, cell, legs, dir, duck / 60, tuck / 20),
+    ).ink;
+  };
   if (g.casts) {
     // Blood decals never become a second caster. The light sees the same exposure of the clean uniform from its own
     // side.
@@ -235,7 +249,7 @@ export function drawSoldier(
   sites?: Cut[],
   patrol?: ReturnType<typeof patrolApproach>,
   socket: Socket = painted,
-) {
+): Point | undefined {
   const look = soldierLook(e.id, gun),
     army = dressed(gun.faction);
   if (patrol) {
@@ -246,12 +260,18 @@ export function drawSoldier(
   const recoil = !steady && e.hurt > 0 ? sin(pi * clamp(e.hurt / 0.16)) : 0;
   const yaw = sites?.at(-1)?.yaw ?? g.cam.yaw;
   const pos: Point = [e.x + 0.064 * recoil * sin(yaw), y - 0.065 * recoil, e.z - 0.064 * recoil * cos(yaw)];
-  const pose = soldierPose(e, gun, t);
+  const attack = e.hp > 0 && !e.climb ? e.assault : undefined;
+  const drill = attack && drillPose(attack, e.x, e.z);
+  const pose = drill?.pose ?? soldierPose(e, gun, t);
   const moving = pose[0] === 'Walk' || pose[0] === 'Sprint';
-  const heading = e.climb?.yaw ?? (moving ? (gun.heading ?? gun.facing) : gun.facing);
+  const heading =
+    drill && attack
+      ? drillHeading(attack, e.x, e.z) + drill.turn
+      : (e.climb?.yaw ?? (moving ? (gun.heading ?? gun.facing) : gun.facing));
   const [ground, rise] = beneath(e.x, y, e.z, foot);
-  const cell = body(g, pos, [army, look], pose, heading, ground, rise, sites, t);
+  const cell = body(g, pos, [army, look], pose, heading, ground, rise, sites, t, drill);
   const tip = barrelPoint(pos, g.cam.yaw, unit, socket(cell, army));
+  if (drill) return [tip[0], tip[1] - unit * Math.round(drill.duck * 60), tip[2]];
   if (gun.blade) {
     // The raised blade lights as the blow comes on, and its edge flares as he commits.
     const warn = e.status === 'attack' && e.age < STRIKE ? ease(e.age / STRIKE) : 0;
@@ -279,6 +299,7 @@ export function drawSoldier(
     rifleTrail(g, origin, gun.tracer, t - gun.fired, steady, flash, tracers[army]);
   }
   if (pose[0] === 'Raise' || pose[0] === 'AimFire') rifleAim(g, tip, e, gun, t, steady);
+  return undefined;
 }
 
 // Two patrols screen the relay approaches in the opening aerial shot.

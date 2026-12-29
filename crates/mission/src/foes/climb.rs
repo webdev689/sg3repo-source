@@ -68,7 +68,7 @@ impl Run {
     }
 
     /// Whether open ground has room for one here.
-    pub(super) fn clear(&self, x: f64, z: f64) -> bool {
+    pub(crate) fn clear(&self, x: f64, z: f64) -> bool {
         if self.land.is_some() || !self.outside() && z > -52.4 {
             navigation::free(self, x, z) && self.cover_at(x, z) == 0.
         } else {
