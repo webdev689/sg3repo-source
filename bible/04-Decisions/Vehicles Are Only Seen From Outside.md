@@ -1,7 +1,7 @@
 ---
 type: decision
 date: 2026-12-23
-status: superseded
+status: replaced
 ---
 # Vehicles Are Only Seen From Outside
 

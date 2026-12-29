@@ -5,7 +5,11 @@ status: in force
 ---
 # First Person in Every Vehicle
 
-The owner restored first person for every vehicle. This supersedes [[Vehicles Are Only Seen From Outside]].
+The owner restored first person for every vehicle. This replaces [[Vehicles Are Only Seen From Outside]].
+
+Asked on 2026-12-29 whether ChatGPT's build should go in, "including first person in every vehicle":
+
+> "Yes"
 
 - A driver looks from the Panther's left front seat, including in the Supply variant. The gun kit draws
   the hands around the turning rim. The active soldier supplies the skin tone or bionic finish.
