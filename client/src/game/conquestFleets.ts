@@ -59,12 +59,8 @@ function dispatch(state: ChartState, fleet: Fleet, battle?: Orbit) {
   if (front === null) return [orderLine(fleet), 'Awaiting a new assignment.', 'No active fleet objective.'];
   const rival = Object.values(war.fleets!).find(
     (one) => one !== fleet && one.region === fleet.region && one.front === front && one.route.length,
-  );
-  return [
-    orderLine(fleet),
-    rival ? 'Awaiting ' + fleetName(rival.faction) : 'Awaiting orbital orders.',
-    'Both fleets must arrive to fight.',
-  ];
+  )!;
+  return [orderLine(fleet), 'Awaiting ' + fleetName(rival.faction), 'Both fleets must arrive to fight.'];
 }
 
 /** The last planet reached and every remaining jump. At low zoom only the endpoints need names. */

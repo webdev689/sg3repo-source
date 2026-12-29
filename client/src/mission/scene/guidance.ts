@@ -108,7 +108,7 @@ export function roadCall(age: number, p: { x: number; z: number; yaw: number }) 
   return turn < 0 ? 'Panthers to your left.' : 'Panthers to your right.';
 }
 
-/** Freeze the same instruction on the wrist and in the pause snapshot.
+/** The transmat's order on the wrist.
  * Crossing the inner ring changes the verb, never the strike countdown. */
 export function transmatGuide(
   { step, age, p }: { step: Step; age: number; p: { x: number; z: number; yaw: number } },
@@ -128,7 +128,7 @@ export function transmatGuide(
     };
   const key = touch ? 'Tap Use' : pad ? 'Press A' : 'Press E';
   const action = key + ' to start charging.';
-  return { order, action: inside ? action : 'Move into the blue ring.', hint: inside ? '' : action };
+  return { order, action: inside ? action : 'Step into the transmat.', hint: inside ? '' : action };
 }
 
 /** A route marker shares the screen with the pause disc, rifle brackets,

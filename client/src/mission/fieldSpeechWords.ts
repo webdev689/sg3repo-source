@@ -15,24 +15,24 @@ interface Reading {
 const script: Record<Incident, Reading> = {
   down: {
     mood: 'panicked',
-    lines: ['One of ours is down!', 'We’ve got a casualty!', 'Someone’s down. Cover them!'],
+    lines: ['Man down!', 'We’ve got a casualty!', 'Someone’s down. Cover them!'],
     personal: {
-      Guardian: 'Stay with me. Keep talking.',
+      Guardian: 'Stay with me.',
       Pragmatist: 'One down. Cover the pickup.',
-      Perfectionist: 'Casualty! Watch the approach.',
+      Perfectionist: 'Casualty! Keep us covered!',
       Daredevil: 'Damn it! Give them cover!',
       Loner: 'One down!',
-      Loyalist: 'Keep them covered. They’re coming home.',
+      Loyalist: 'Keep them covered.',
       Skeptic: 'Who’s got eyes on our wounded?',
       Joker: 'Hey, hey. Look at me.',
     },
   },
   blast: {
     mood: 'aggressive',
-    lines: ['Too close! Shift fire!', 'I’m in the blast!', 'Push that fire out!'],
+    lines: ['Too close! Shift fire!', 'I’m in the blast!', 'Suppress them!'],
     personal: {
       Guardian: 'Watch the blast! We’re here!',
-      Pragmatist: 'Move that fire off us.',
+      Pragmatist: 'Get those shots off of us!',
       Perfectionist: 'Short! Correct your range!',
       Daredevil: 'Damn near took my head off!',
       Loner: 'Back it off!',
@@ -57,7 +57,7 @@ const script: Record<Incident, Reading> = {
   },
   carried: {
     mood: 'exhausted',
-    lines: ['I’ve got you. Hold on.', 'You’re on my shoulder.', 'Moving the wounded.'],
+    lines: ['I’ve got you. Hold on.', 'I got you!', 'Moving the wounded.'],
     personal: {
       Guardian: 'Easy. I’ve got you.',
       Pragmatist: 'I’m carrying. Cover me.',

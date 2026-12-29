@@ -173,7 +173,7 @@ function stack({ block, panel, mat }: Kit, w: number, d: number, h: number, id: 
     }
   }
   mat(skin('seam', 0), 0, h + 0.005, 0, w * 0.77, d * 0.73);
-  const tag = role === 'ward' ? 'MEDICAL' : role === 'arrival' ? 'PUNCH IN' : 'SHIFT 03';
+  const tag = role === 'arrival' ? 'PUNCH IN' : 'SHIFT 03';
   panel(enamel(tag, bone), 0, h - 0.182, d / 2 + 0.072, 1.46, 0.257);
 }
 

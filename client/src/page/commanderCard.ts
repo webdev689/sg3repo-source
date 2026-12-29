@@ -38,7 +38,6 @@ export interface CommandView {
   canDress?: boolean;
   /** False while the accounts have not said the commander's crew, which has their Credits. */
   crewSaid?: boolean;
-  drawActor?: (canvas: HTMLCanvasElement, direction: -1 | 0 | 1) => void;
 }
 
 const count = (value: number) => value.toLocaleString('en-US');
@@ -118,7 +117,7 @@ function campaign(run: Paused, { profile, crewSaid, archive }: CommandView, bank
   const context = pauseContext(run);
   const location =
     context === 'city' ? 'Sol Court' : context === 'vessel' ? (run.vesselName ?? DEFAULT_VESSEL) : 'Raum';
-  const checkpoint = run.drill ? 'Throw drill' : run.practice ? 'Practice' : (recordActions[run.save] ?? location);
+  const checkpoint = recordActions[run.save] ?? location;
   return `${line('Campaign record', bank ? balances(null, bank, crewSaid) : '')}
     <div class="ccPlate">${banner(location, profile?.pledge ? allegiance(profile.pledge) : 'Location', profile?.pledge ?? null)}
     <div class="ccMission"><div><small>Checkpoint</small><h3>${text(checkpoint)}</h3></div></div></div>
@@ -126,14 +125,12 @@ function campaign(run: Paused, { profile, crewSaid, archive }: CommandView, bank
     <div class="ccLatest"><p>${profile ? memoryOf(profile) : run.anonymous ? 'Meet your commander aboard the ship.' : 'Recover your field record.'}</p></div>`;
 }
 
-export function commanderPanel(view: CommandView, run?: Paused) {
-  const bank = run ? (run.practice || run.drill ? undefined : (run.haul?.bank ?? run.commandBank)) : view.profile?.bank;
+export function commanderPanel(view: CommandView, run: Paused) {
+  const bank = run.haul?.bank ?? run.commandBank;
   const body = view.record
     ? overview(view.record, bank, view.profile?.pledge, view.archive)
-    : run
-      ? campaign(run, view, bank)
-      : '<p>No command record available.</p>';
-  return heading(view, run?.anonymous) + `<article class="pPane ccSummary">${body}</article>`;
+    : campaign(run, view, bank);
+  return heading(view, run.anonymous) + `<article class="pPane ccSummary">${body}</article>`;
 }
 
 function reportCard(entry: CommandReport, number: number) {

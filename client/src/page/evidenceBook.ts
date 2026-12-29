@@ -96,7 +96,6 @@ export class EvidenceBook {
   private readonly setLink: ((pair: Pair, add: boolean) => boolean) | undefined;
   private readonly links: Pair[];
   private readonly words = new Map<Evidence, Set<string>>();
-  readonly temporary: boolean;
   readonly unavailable: boolean;
   failed = false;
   pinned: Evidence | undefined;
@@ -114,7 +113,6 @@ export class EvidenceBook {
     for (const entry of this.pages) this.words.set(entry, keywords(entry));
     this.links = saved?.links?.slice() ?? [];
     this.setLink = setLink;
-    this.temporary = !setPin;
     this.setPin = setPin;
   }
   get sections() {

@@ -89,8 +89,7 @@ export function orbitalHit(
 }
 
 export function orbitalStatus(run: State, slot: number) {
-  const s = run.support;
-  if (!s) return 'OFF';
+  const s = run.support!;
   const piece = run.brought?.find((one) => one.slot === slot);
   if (s.flight?.slot === slot || (slot === 1 && stageOf(run.step).heavyInbound)) return 'INBOUND';
   if (slot === 2 && s.crate && !piece) return 'DEPLOYED';

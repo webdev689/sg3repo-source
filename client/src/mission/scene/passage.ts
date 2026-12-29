@@ -345,16 +345,15 @@ function route(map: Chart, start: Place, end: Place, support?: Box[]): Place[] {
 /** Show a prompt only when approaching a ledge or rail. */
 export function passageHint(run: State, touch: boolean, pad: boolean) {
   const lift = touch ? '' : pad ? 'LB   ' : 'Space   ';
-  const motion = run.p.motion;
-  if (motion && motion.ledge > 0) return lift + 'Climb';
-  if ((motion?.height ?? 0) > 0.12) return '';
+  const motion = run.p.motion!;
+  if (motion.ledge > 0) return lift + 'Climb';
+  if (motion.height > 0.12) return '';
   for (const w of run.walls ?? []) {
     if (w.kind !== 'climb' && w.kind !== 'mantle') continue;
     if (w.broken >= 0 || Math.abs(run.p.z - w.z) > w.d * 0.5 + 0.7) continue;
     const dx = w.x - run.p.x;
     if (Math.abs(dx) > 4.7 || Math.sin(run.p.yaw) * Math.sign(dx) < 0.37) continue;
-    if (motion) return motion.kind === 'ground' ? 'Approach the yellow ledge' : '';
-    return lift + (w.kind === 'mantle' ? 'Climb the yellow rail' : 'Climb the yellow ledge');
+    return motion.kind === 'ground' ? 'Approach the yellow ledge' : '';
   }
   return '';
 }

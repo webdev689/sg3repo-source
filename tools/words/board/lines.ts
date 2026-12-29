@@ -5,6 +5,7 @@ import { gameWords } from '../gameWords.ts';
 import { areas, DIALOGUE, sectionOf } from './areas.ts';
 import type { Line } from './edits.ts';
 import { STORY } from './story.ts';
+import { UNMET } from './unmet.ts';
 
 const READ = /^(client|shared|desktop|crates|server\/(accounts|rooms)|site\/(?!panel))/;
 /** Files whose words name sounds, poses, shaders, meshes, land and records for the code, and are drawn nowhere. */
@@ -81,8 +82,14 @@ export function boardLines(root: string): Line[] {
   // The name of who says a line stands beside it, and the code finds the voice by it.
   const speakers = new Set(lines.flatMap(({ file, who }) => (who ? file + who : [])));
   const drawn = lines.filter(
-    ({ file, text }) =>
-      READ.test(file) && !NEVER_DRAWN.test(file) && !FOR_THE_CODE.test(text) && !speakers.has(file + text),
+    ({ file, text, who }) =>
+      READ.test(file) &&
+      !NEVER_DRAWN.test(file) &&
+      !FOR_THE_CODE.test(text) &&
+      !speakers.has(file + text) &&
+      !UNMET.some((words) => words[file]?.includes(text)) &&
+      // `OrbitDialogue.read` drops the visor's receipts before they are drawn or said.
+      who !== 'Visor',
   );
   const story = inStory(drawn);
   const told = new Set(story.map(({ file, place }) => `${file}:${place}`));

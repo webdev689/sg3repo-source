@@ -5,6 +5,7 @@ import { sectionOf, UNSORTED } from './areas.ts';
 import { remarksOn, tidy } from './edits.ts';
 import { boardLines, heldAt } from './lines.ts';
 import { STORY } from './story.ts';
+import { UNMET } from './unmet.ts';
 import { applyEdits, rewrite } from './take.ts';
 import { gameWords, wordsOf } from '../gameWords.ts';
 
@@ -92,6 +93,14 @@ test('a line of the rules is read with who says it and for how long, however its
   ]);
   assert.deepEqual(cues('let (who, line) = ("Adair", "Three this time.");'), [['Adair', undefined]]);
   assert.deepEqual(cues('self.note("The room is full.", kind);'), [[undefined, undefined]]);
+  assert.deepEqual(cues('fn load(&mut self) {\n self.advise(if dry { "Tank empty." } else { "Tank low." });\n}'), [
+    ['Visor', undefined],
+    ['Visor', undefined],
+  ]);
+  assert.deepEqual(
+    cues('fn say(&self) {\n self.note("All in.");\n}\n\n    pub fn fit(&mut self) {\n self.advise(words);'),
+    [[undefined, undefined]],
+  );
 });
 
 test('the board lists every line where it stands, with who says it and for how long', () => {
@@ -127,6 +136,12 @@ test('the board lists every line where it stands, with who says it and for how l
   assert.ok(!lines.some(({ text }) => text === 'BayExtended'), 'a model’s part is no line');
   assert.ok(lines.length > 2500 && lines.some(({ file }) => file === 'site/index.html'));
   assert.ok(!lines.some(({ file }) => /^(site\/panel|server\/bot)\//.test(file)), 'the staff panel is no player text');
+  assert.ok(!lines.some(({ who }) => who === 'Visor'), 'no player hears the visor');
+  const code = new Set(gameWords(root).map(({ file, text }) => file + text));
+  const gone = UNMET.flatMap((words) =>
+    Object.entries(words).flatMap(([file, texts]) => texts.filter((text) => !code.has(file + text))),
+  );
+  assert.deepEqual(gone, [], 'the code no longer says these: take them out of tools/words/board/unmet.ts');
 });
 
 test('a line is in the section a player meets it in, and code is no line', () => {
@@ -160,10 +175,10 @@ test('the mission’s dialogue runs in the order it plays, each line in its mome
     'Commander, Hale is in here with me.',
     'I really tried. He’s gone.',
     'Iles? Do you copy? Leading the recruit your way.',
-    'Hatch is buckled. See that cracked weld?',
+    'Use a grenade to clear the way.',
     'Skitterlings! Watch the vents.',
     'Then stay on it.',
-    'Not much is known about the Lattice. Don’t worry, though. They won’t infect you.',
+    'Your codex helps keep track of the small details and guides the way.',
     'Clear the way and keep moving.',
     'On your six! That’s a Flicker.',
     'Take it down! Target its weak points.',

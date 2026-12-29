@@ -57,7 +57,7 @@ function report(ui: Paint, state: ChartState, vote: Ballot, { x, y, w, h }: Boun
     const title = small ? name : label;
     ui.text(title, left, y + head / 2, small ? 14 : 20, gold, 'display', 'left', span * 0.46);
     ui.text(
-      small ? (owner ?? 'Unheld') : against,
+      small ? (owner ?? '') : against,
       right,
       y + head / 2,
       size,

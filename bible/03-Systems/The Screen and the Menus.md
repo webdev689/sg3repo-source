@@ -56,6 +56,4 @@ all of it fits a screen of any shape.
 - Past their tests and a local browser, no one has said how these go: a controller at the opening, on Play and out of
   the pause menu; the commander screen with a real pad or finger; two pads at once; a phone turned end for end; the
   prompts and the healing slot in a fight; and the pointer handed back as a screen shuts, after an Escape above all.
-- ChatGPT's unused pieces stay on purpose until the owner says otherwise: Starfarer's relay form with its weapon
-  inspection, the pause menu's readings of a gun, the beacon and the vessel that only the tests ask for, and the files
-  of the art that nothing shows ([[The Art]]).
+- The files of ChatGPT's art that nothing shows stay on purpose until the owner says otherwise ([[The Art]]).

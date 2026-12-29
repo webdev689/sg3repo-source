@@ -80,7 +80,7 @@ function plate(text: string, color: string, action: boolean) {
 // Readable destinations at junctions, in the same west/east convention as the wrist.
 function designation(x: number, z: number) {
   const west = x < 0;
-  if (Math.abs(x) < 8) return z < -32 ? (west ? 'LOG WEST' : 'LOG EAST') : west ? 'BUS WEST' : 'BUS EAST';
+  if (Math.abs(x) < 8) return z < -32 ? (west ? 'LOG WEST' : 'LOG EAST') : 'BUS EAST';
   if (Math.abs(x) >= 20) return z < -32 ? 'RECORDER' : 'SWITCHGEAR';
   return z < -32 ? (west ? 'ISOLATION' : 'CRYO STORE') : west ? 'CAPACITORS' : 'COOLANT';
 }

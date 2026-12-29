@@ -367,7 +367,7 @@ export const MOMENTS: Readonly<Record<string, Moment>> = {
     at: [
       [0, cue('wreck')],
       ...room('duct', 1, 'Too close! Shift fire!', 'aggressive'),
-      ...room('steel', 5, 'One of ours is down!', 'panicked', 'cabin'),
+      ...room('steel', 5, 'Man down!', 'panicked', 'cabin'),
       ...room('hold', 9, 'I’m running low.', 'nervous'),
       ...room('tunnel', 13, 'I’ve got you. Hold on.', 'exhausted', 'cavern'),
       ...room('stone', 17, 'I’m up. Thank you.', 'injured'),

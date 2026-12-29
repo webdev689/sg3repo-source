@@ -86,7 +86,7 @@ test('a nearby standing Guardian sees a casualty once, the patient answers on re
   assert.equal(first.note?.voice?.slot, 1);
   assert.equal(first.note?.voice?.identity, 'soldier/' + members[1]!.seed);
   assert.equal(first.note?.voice?.channel, 'radio');
-  assert.equal(first.say, 'Ash · Stay with me. Keep talking.');
+  assert.equal(first.say, 'Ash · Stay with me.');
   assert.deepEqual(tick(0.1, fallen), { note: first.note, say: '' });
   assert.deepEqual(tick(0.2, fallen), { note: first.note, say: '' });
   assert.equal(tick(0.3, fallen, true).note, null);
@@ -173,7 +173,7 @@ test('a warning needs a falling real supply, irrespective of heat, reload or the
 
 test('zero is real, a different weapon or changed capacity never inherits an ammunition warning', () => {
   const last = hear(supply(1));
-  assert.equal(last(0.1, supply(0)).note?.text, 'I’m dry!');
+  assert.equal(last(0.1, supply(0)).note?.text, 'I’m out of ammo!');
   const previous = hear(supply(55));
   assert.equal(previous(0.1, supply(2, 0, 'Dorset')).note, null);
   assert.equal(previous(0.2, supply(15, 0, 'Crimson')).note, null);
@@ -365,7 +365,7 @@ test('weapon changes and refills end the old warning, including a refill still b
   assert.ok(tick(0.1, supply(40)).note);
   assert.equal(tick(0.2, supply(2, 1, 'Dorset')).note, null);
   const dry = hear(supply(1));
-  assert.equal(dry(0.1, supply(0)).note?.text, 'I’m dry!');
+  assert.equal(dry(0.1, supply(0)).note?.text, 'I’m out of ammo!');
   assert.equal(dry(0.2, supply(1)).note, null);
   const changed = hear(supply(41));
   assert.equal(changed(0.1, { ...supply(40), members: members.with(0, members[1]!) }).note, null);

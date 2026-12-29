@@ -10,7 +10,7 @@ export type Exchange = readonly [opening: string, reply: string, first?: VoiceMo
 type Owner = readonly [slot: number, account: number | undefined, seed: number | undefined];
 type Result = Pick<Outcome, 'world' | 'site' | 'primary' | 'how' | 'team'>;
 
-function debrief({ world, how, primary, team }: Result): Exchange {
+function debrief({ world, primary, team }: Result): Exchange {
   const question = 'Any word from ' + world + '?';
   if (team.some((member) => member.status === 'left'))
     return [
@@ -21,8 +21,7 @@ function debrief({ world, how, primary, team }: Result): Exchange {
     ];
   if (team.some((member) => member.status === 'carried'))
     return [question, 'They carried someone out.', 'nervous', 'relieved'];
-  if (how === 'out') return [question, 'They’re back. All accounted for.', 'nervous', 'relieved'];
-  return [question, primary ? 'They got the job done.' : 'They couldn’t finish the job.', 'nervous', 'exhausted'];
+  return [question, 'They’re back. All accounted for.', 'nervous', 'relieved'];
 }
 
 interface Report {

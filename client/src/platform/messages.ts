@@ -245,8 +245,6 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly online?: true;
   /** Inspect the field utility on entry, leaving the carried stack untouched. */
   readonly focus?: 'utility';
-  /** Furthest point reached on the approach. Backtracking keeps revealed tasks. */
-  readonly furthestZ?: number;
   readonly step: string;
   readonly alias: string;
   /** A mission-assigned Starfarer takes precedence over a local roster preview. */
@@ -276,32 +274,15 @@ export interface Paused extends Partial<ServiceReadings> {
   /** Whether the player last played by touch, or by pad. */
   readonly touch: boolean;
   readonly pad: boolean;
-  /** The starting gun's key, empty before one is issued. */
-  readonly starter: string;
   readonly origin: number;
   readonly path: number;
-  /** How many hostiles live, and the Bulwark's broken growths, one bit each (0 without a Bulwark). */
-  readonly live: number;
-  readonly mask: number;
-  /** Number of completed stations in this assignment, reset at each checkpoint. */
-  readonly linked: number;
-  readonly wave: number;
-  /** Search orders follow the sealed passage, then the exposed wall racks. */
-  readonly intake?: { readonly order: string; readonly action: string; readonly hint: string };
   /** While Hale is down this replaces the search and equipment orders. */
   readonly rescue?: { readonly order: string; readonly action: string; readonly hint: string };
-  /** Local guidance at pause time, after the final relay has been cleared. */
-  readonly transmat?: { readonly order: string; readonly action: string; readonly hint: string };
-  /** The caption last heard, or null. */
-  readonly note: { readonly who: string; readonly text: string } | null;
   /** The starting gun and the ordnance weapon, each null while not carried. */
   readonly primary: GunCarried | null;
   readonly support: GunCarried | null;
   /** The beacon's state: `ready`, `inbound`, `spent` or another. */
   readonly ordnance: string;
-  /** The piece on its way, else the one selected, as the rules number them, and the seconds one has been on its way. */
-  readonly orbital?: number;
-  readonly flightAge?: number;
   /** Personal calls followed by any field support issued on deployment. */
   readonly brought?: readonly number[];
   /** The player carries a Repair Tool. */
@@ -312,8 +293,6 @@ export interface Paused extends Partial<ServiceReadings> {
   readonly frags: number;
   /** What the next one to throw is, where it is no frag. */
   readonly grenade?: { readonly kind: Grenade; readonly grade: SupplyTier };
-  /** The run's clocks: the step's age, the run's time, seconds. */
-  readonly age: number;
   readonly time: number;
   /** The two ledgers as of this pause. Field pickups only transfer on extraction. */
   readonly haul?: LootHaul;
@@ -381,9 +360,8 @@ export type Menu =
 /** The scene control also offers an exit while the deck is waiting for Sol Court. */
 export type SkipLabel = 'scene' | 'cancel' | 'keys' | 'pad' | 'touch';
 
-/** What covers the stage while the game cannot be played: its signal sought, a failure and why, the display lost. */
-export type Loading =
-  { readonly kind: 'signal' } | { readonly kind: 'failed'; readonly why: string } | { readonly kind: 'lost' };
+/** What covers the stage while the game cannot be played: its signal sought, or a failure and why. */
+export type Loading = { readonly kind: 'signal' } | { readonly kind: 'failed'; readonly why: string };
 
 /** What the player chose in a menu, sent as the menu's control is used. */
 export type Choice =

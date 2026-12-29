@@ -20,7 +20,10 @@ The owner edits the words of the game on a private page on claude.ai, "Stargrim 
   it is met in and its section there (`areas.ts`): who says it, in how many seconds, what it is and what fills it in.
   Each part lists the same words once, and a picker goes to one section. Names only the code reads are left out
   (`lines.ts`), and so are the planets' and regions' names, which are made from the war's own codes.
-  The Discord bot's messages are edited in its own panel ([[The Discord Bot]]), and words painted into art, films and
+- **What no player can meet is left out too**: the visor's receipts, which nobody hears, and the words of `unmet.ts`,
+  which the code keeps for a check, a part's name or something the game does not give yet. Text the game no longer uses
+  is deleted from the code instead.
+- The Discord bot's messages are edited in its own panel ([[The Discord Bot]]), and words painted into art, films and
   pictures are not text.
 - **The mission's dialogue is in the order it plays**, moment by moment (`story.ts`), with what must be so for a
   player to hear a line. A test refuses a new line of the mission with no place there. The rest is in the code's order.

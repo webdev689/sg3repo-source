@@ -205,8 +205,7 @@ function fieldPanel(map: BriefMap) {
   if (orbital) lines.push('Fire support takes longer for ' + side(orbital));
   // The surveyed starting flags are fixed even if the campaign moves on before launch.
   const attacks = map.posts[1]?.holder !== 'ours';
-  const directive =
-    battle.key === 'classic' ? kinds.conquest[2] : fieldOrder(battle, map.level, attacks) + ' Then extract.';
+  const directive = battle.key === 'classic' ? kinds.conquest[2] : fieldOrder(battle, attacks) + ' Then extract.';
   return (
     `<p><strong>${text(battle.name)}</strong> · ${text(directive)}</p>` +
     (lines.length ? `<p class="brNote">${lines.join(' · ')}</p>` : '')
@@ -322,9 +321,7 @@ export function ordersPanel(
       ? 'The freight door leads straight from entry to the inner decks.'
       : sequence === 2
         ? 'Open the freight door from inside for supplies.'
-        : sequence === undefined
-          ? 'Open the freight door from inside for a shortcut and supplies.'
-          : 'Isolate the line at the first junction to keep the intake open. If the shutter falls, leave through freight.';
+        : 'Isolate the line at the first junction to keep the intake open. If the shutter falls, leave through freight.';
   // With no war to go by, or no front there any more, whatever is flown there is for nothing.
   const had = war ? (war.front?.kinds ?? [kind]) : (Object.keys(kinds) as MissionKind[]);
   const missions = had.map((each) =>
