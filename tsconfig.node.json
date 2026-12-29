@@ -34,6 +34,7 @@
     "tools/sound/board/*.test.ts",
     "tools/sound/*.test.ts",
     "tools/words/*.ts",
+    "tools/words/board/areas.ts",
     "tools/words/board/build.ts",
     "tools/words/board/edits.ts",
     "tools/words/board/lines.ts",

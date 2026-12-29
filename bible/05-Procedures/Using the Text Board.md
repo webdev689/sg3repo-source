@@ -1,6 +1,7 @@
 ---
 type: procedure
 code:
+  - tools/words/board/areas.ts
   - tools/words/board/board.ts
   - tools/words/board/build.ts
   - tools/words/board/edits.ts
@@ -16,12 +17,13 @@ The owner edits the words of the game on a private page on claude.ai, "Stargrim 
 ## The page
 
 - **Every line a player reads or hears**, as `gameWords.ts` reads it for [[Running the Checks]], by the part of the game
-  it is met in (`lines.ts`): who says it, in how many seconds, what it is and what fills it in.
+  it is met in and its section there (`areas.ts`): who says it, in how many seconds, what it is and what fills it in.
+  Each part lists the same words once, and a picker goes to one section. Names only the code reads are left out
+  (`lines.ts`), and so are the planets' and regions' names, which are made from the war's own codes.
   The Discord bot's messages are edited in its own panel ([[The Discord Bot]]), and words painted into art, films and
   pictures are not text.
 - **The mission's dialogue is in the order it plays**, moment by moment (`story.ts`), with what must be so for a
   player to hear a line. A test refuses a new line of the mission with no place there. The rest is in the code's order.
-  The galaxy map, the planning, the pads, the three missions and their results have a section of their own.
 - **A line saves as it is typed**, with what it breaks of [[Plain Text]], [[Dialogue]] and [[Terms]], a value it loses
   and a time it will not fit. None of it stops a save. The same words in several places are one edit.
 - **A line the owner has opened counts as read**, and a filter shows only the rest, so a pass can stop and go on later.
@@ -30,10 +32,10 @@ The owner edits the words of the game on a private page on claude.ai, "Stargrim 
 
 ## Building it
 
-`node tools/words/board/build.ts <page folder>` makes the folder to send to claude.ai. The page declares `db`. Republish
-it once edits are in, and before the owner's next pass where other changes moved the game's words. For the words of a
-pull request that is not in yet, build from a local merge with its branch, which stays unpushed, and take their edits in
-once it is.
+`node tools/words/board/build.ts <page folder>` makes the folder to send to claude.ai. It names each new file that has
+no section yet: give it one in `areas.ts` first. The page declares `db`. Republish it once edits are in, and before the
+owner's next pass where other changes moved the game's words. For the words of a pull request that is not in yet, build
+from a local merge with its branch, which stays unpushed, and take their edits in once it is.
 
 ## Taking the edits in
 
