@@ -3,64 +3,13 @@ import { test } from 'node:test';
 import { planExpedition } from '../operations/expeditionPlan.ts';
 import { directions } from '../operations/expeditionPath.ts';
 import { ShiftLog } from '../operations/expeditionLog.ts';
-import type { ExpeditionState, ConquestState, HoldState, SortieState, WayOut } from '../../rules/operation.ts';
+import { conquest, exit, hold, p, sortie } from './missionHudForTests.ts';
+import type { ExpeditionState, WayOut } from '../../rules/operation.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { listed, missionHint, missionOf, missionPins, missionStrips, missionTasks, tracking } from './missionHud.ts';
 import { screenOf } from './screen.ts';
 
 const screen = screenOf({ width: 1480, height: 828, ratio: 2, safe: [4, 30, 17, 42] });
-const p = { x: 0, z: 0 };
-const exit: WayOut = { x: 8, z: 0, radius: 8, phase: 'locked', clock: 0, span: 0 };
-const sortie: SortieState = {
-  t: 0,
-  level: 0,
-  camps: [],
-  caches: [],
-  finds: [],
-  hunted: false,
-  call: null,
-  breach: null,
-  use: null,
-  outcome: null,
-  exit,
-  jobs: [
-    { task: 'machine', state: 'open', x: 60, z: 0, beside: 12, span: 60, left: 60 },
-    { task: 'carry', state: 'open', x: 22, z: 0, cell: { x: 22, z: 0 }, to: { x: 90, z: 0 }, held: false },
-  ],
-};
-const hold: HoldState = {
-  t: 12,
-  phase: 'held',
-  clock: 225,
-  span: 300,
-  waves: 1,
-  gates: [],
-  finds: [],
-  use: null,
-  outcome: null,
-  exit,
-  core: { x: 20, z: 0, hp: 237, full: 1000, struck: 10 },
-};
-const army = { strength: 109.4, full: 110, sweep: 0 };
-const conquest: ConquestState = {
-  t: 60,
-  level: 1,
-  ours: 'Crimson',
-  theirs: 'Dorset',
-  attacks: true,
-  armies: [army, army],
-  friends: [],
-  medics: [],
-  finds: [],
-  won: null,
-  exit,
-  hunted: false,
-  use: null,
-  outcome: null,
-  armour: { pool: null, crews: [], falls: [], shells: [] },
-  posts: [{ ...p, holder: 'theirs', hold: -0.5, near: [0, 0], radius: 12, changed: null }],
-};
-
 // Read the captions drawn by the real mission dispatcher on a phone, including the same field marks it paints.
 function draw(
   run: Parameters<typeof missionStrips>[0],
@@ -162,28 +111,6 @@ test('an enemy call and then a breach leave the transmat clock visible at the ri
   assert.deepEqual(draw(outside), ['TRANSMAT LEAVES', 'OUTSIDE', '6 S', 'ENEMY BREACH', '4 S']);
   assert.equal(missionTasks(outside, 'Use')[3], 'Leaves in 6 S');
   assert.deepEqual(missionHint(outside, 'Use'), ['Get inside the ring']);
-});
-
-test('last call takes priority over field loot in every outdoor mission without hiding the way out', () => {
-  const leaving = { ...exit, phase: 'closing' as const, clock: 3, span: 15 };
-  const use = { does: 'take' as const, held: 0.2, seconds: 0.8 };
-  const finds = [{ ...p, kind: 'alloy', count: 1, taken: null }] as const;
-  const outside = { ...p, inRing: false };
-  const aboard = { ...p, inRing: true };
-  for (const job of [
-    { sortie: { ...sortie, exit: leaving, finds, use } },
-    { hold: { ...hold, exit: leaving, finds, use } },
-    { conquest: { ...conquest, exit: leaving, finds, use } },
-  ]) {
-    assert.deepEqual(missionHint({ p: outside, ...job }, 'Use'), ['Get inside the ring']);
-    assert.match(missionHint({ p: aboard, ...job }, 'Use')![0], /Inspect/);
-  }
-  const supply = { ...sortie, exit: leaving, use: { ...use, does: 'open' as const } };
-  assert.deepEqual(missionHint({ p: outside, sortie: supply }, 'Use'), ['Get inside the ring']);
-  const gate = { ...hold, exit: leaving, use: { ...use, does: 'open' as const } };
-  assert.match(missionHint({ p: outside, hold: gate }, 'Use')![0], /Open gate/);
-  const dismount = { ...conquest, exit: leaving, use: { ...use, does: 'leave' as const } };
-  assert.match(missionHint({ p: outside, conquest: dismount }, 'Use')![0], /Get out/);
 });
 
 test('the same Defense hit and health reach the clock and codex, then give way to extraction', () => {

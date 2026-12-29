@@ -20,7 +20,6 @@ import {
   type Planned,
   type Rally,
   sameField,
-  sameAssignment,
   SAY_MOST,
   type Say,
   SILENT,
@@ -37,7 +36,7 @@ import { welcomeBytes } from './fromRoom.ts';
 import { accountReply, type MissionOrders } from './missionOrders.ts';
 import { countFor, type Gone, type Paid, payOf, type Result } from './missionPay.ts';
 import type { AtPads, Seat, Whose } from './missionSeats.ts';
-import { equipmentOf, leave, NOBODY, ownsSeat, rosterOf, seatsOf, turns, votersOf } from './missionSeats.ts';
+import { equipmentOf, leave, revised, NOBODY, ownsSeat, rosterOf, seatsOf, turns, votersOf } from './missionSeats.ts';
 import { arrivedOf, framesBytes, goersOf, goneOf, groundBytes, heardOf, rallyBytes } from './missionWords.ts';
 
 /** The rules' own rate, and every other tick the pages are told what was taken. */
@@ -264,13 +263,7 @@ export function openMissionDoor(parts: MissionRoom): MissionDoor {
     const unchanged = JSON.stringify(next) === JSON.stringify(planned),
       still = (refused === 'ground' || (refused === 'war' && locked)) && unchanged ? refused : barred;
     if (unchanged && still === refused) return;
-    // A quick return can queue the next flight before the leader's last win reaches the room.
-    // Let that one win advance the survey. A different front or order still needs everyone's review.
-    const prior =
-      returned && first && planned && next.won === planned.won + 1 && ownsSeat(returned, first)
-        ? { ...planned, won: next.won }
-        : planned;
-    if (!flown && prior?.cause && !sameAssignment(prior, next)) {
+    if (!flown && planned?.cause && revised(planned, next, first, returned)) {
       // A refusal loses the old front. It could change again before the Company is eligible to launch.
       if (locked && (same || barred)) [locked, review] = [false, true];
       reviewSeats(same || barred ? undefined : first);

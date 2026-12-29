@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setFrame, type Frame } from './frame.ts';
-import { missionTasks, missionPins, listed } from './missionHud.ts';
+import { conquest, exit, hold, p, sortie } from './missionHudForTests.ts';
+import { missionTasks, missionPins, missionHint, listed } from './missionHud.ts';
 import type { SortieState, FieldFront } from '../../rules/operation.ts';
 import { REF_SCREEN } from './screen.ts';
 import { outside, pin, stop, wayHint } from './wayHud.ts';
@@ -65,6 +66,28 @@ test('an unreachable destination shows its direct range without drawing a path t
   assert.equal(goal.distance, 10);
   assert.equal(pin(run, to, true).distance, 10);
   setFrame({ run, screen: REF_SCREEN } as unknown as Frame);
+});
+
+test('last call takes priority over field loot in every outdoor mission without hiding the way out', () => {
+  const leaving = { ...exit, phase: 'closing' as const, clock: 3, span: 15 };
+  const use = { does: 'take' as const, held: 0.2, seconds: 0.8 };
+  const finds = [{ ...p, kind: 'alloy', count: 1, taken: null }] as const;
+  const outside = { ...p, inRing: false };
+  const aboard = { ...p, inRing: true };
+  for (const job of [
+    { sortie: { ...sortie, exit: leaving, finds, use } },
+    { hold: { ...hold, exit: leaving, finds, use } },
+    { conquest: { ...conquest, exit: leaving, finds, use } },
+  ]) {
+    assert.deepEqual(missionHint({ p: outside, ...job }, 'Use'), ['Get inside the ring']);
+    assert.match(missionHint({ p: aboard, ...job }, 'Use')![0], /Inspect/);
+  }
+  const supply = { ...sortie, exit: leaving, use: { ...use, does: 'open' as const } };
+  assert.deepEqual(missionHint({ p: outside, sortie: supply }, 'Use'), ['Get inside the ring']);
+  const gate = { ...hold, exit: leaving, use: { ...use, does: 'open' as const } };
+  assert.match(missionHint({ p: outside, hold: gate }, 'Use')![0], /Open gate/);
+  const dismount = { ...conquest, exit: leaving, use: { ...use, does: 'leave' as const } };
+  assert.match(missionHint({ p: outside, conquest: dismount }, 'Use')![0], /Get out/);
 });
 
 const base: SortieState = {
