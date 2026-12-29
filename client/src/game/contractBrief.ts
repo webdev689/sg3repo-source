@@ -8,7 +8,7 @@ import type { BriefJob } from '../platform/briefing.ts';
 
 const notes: Record<number, readonly [string, string]> = {
   1: [
-    'Start the winch and release the carriage. Walk beside it until it stops, then secure the freight.',
+    'Start the winch and release the carriage. Walk alongside it and secure the freight',
     'The intake can close behind the carriage. Use the freight door to get back.',
   ],
   2: [
