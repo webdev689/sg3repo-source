@@ -225,8 +225,5 @@ impl Run {
                 }
             }
         }
-        if self.step == Step::Breach && crossed(West.burst()) {
-            self.venn("Skitterlings. Keep clear of those vents.", 2.6);
-        }
     }
 }

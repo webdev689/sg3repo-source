@@ -8,99 +8,14 @@ import { settingsPanel, settingSlider, settingToggle, type SettingsSection } fro
 import { pauseStart, pauseTabs } from './menuKeys.ts';
 import { identityCard } from './starfarerCard.ts';
 import { pauseHeader } from './commanderBanner.ts';
-import type { GunCarried, Paused, Prefs } from '../platform/messages.ts';
+import type { Paused, Prefs } from '../platform/messages.ts';
 import { commanderDialogs, commanderPanel, type CommandView } from './commanderCard.ts';
-import { inventory, orbitalGuide, symbol } from './pauseInventory.ts';
-import { missionRoute, pauseObjective } from './introObjective.ts';
+import { inventory, symbol } from './pauseInventory.ts';
 import { DEFAULT_VESSEL } from '../platform/vesselName.ts';
 import { stageOf } from '../platform/introStage.ts';
 import { pieceOf } from '../platform/ordnance.ts';
 
-export { pauseTabs };
-
-/** A gun's row in the Loadout, as the `number`th slot. */
-export function pauseGun(gun: GunCarried | null, number: number): string {
-  const slot = number === 1 ? 'Primary' : 'Support';
-  if (!gun) return '<div class="gunrow empty"><span>0' + number + ' / ' + slot + '</span><span>Empty</span></div>';
-  const { active } = gun;
-  const state = active
-    ? gun.action === 'reload'
-      ? 'Reloading'
-      : gun.action === 'equip'
-        ? 'Drawing'
-        : 'In hand'
-    : 'Stowed';
-  return (
-    '<div class="gunrow' +
-    (active ? ' active' : '') +
-    '"><span class="weaponArt" aria-hidden="true" style="--gun:' +
-    gun.icon +
-    '"></span><div><strong>' +
-    gun.name +
-    '</strong><small>' +
-    slot +
-    ' · ' +
-    state +
-    '</small></div><div class="rounds">' +
-    gun.ammo +
-    '<span> / ' +
-    gun.mag +
-    '</span><small>' +
-    gun.feed +
-    '</small></div></div>'
-  );
-}
-
-/** The beacon's call and the supplies, in the Loadout. */
-export function pauseBeacon(run: Paused): string {
-  const { name, status } = orbitalGuide(run);
-  return (
-    '<div class="ord"><span>' +
-    name +
-    '</span><strong>' +
-    status +
-    '</strong></div><div class="supplyBrief">Grenades · ' +
-    (run.drill ? 'Unlimited' : (run.frags || 0) + ' remaining') +
-    ' &nbsp; / &nbsp; Medpatch healing depends on grade.</div>'
-  );
-}
-
 const brings = ({ brought }: Paused, id: string) => !!brought?.some((slot) => pieceOf(slot)?.id === id);
-
-/** The Mission tab: the objective, the caption last heard, and the route with where the recruit stands on it. */
-export function pauseVessel(run: Paused): string {
-  const [task, detail] = pauseObjective(run);
-  const { screen } = stageOf(run.step);
-  const aboard = screen === 'hub' || screen === 'debrief';
-  const { stops, current } = missionRoute(run.step, run.vesselName);
-  const path =
-    '<ol class="routeLine" aria-label="Search route">' +
-    stops
-      .map(
-        (stop, i) =>
-          '<li' +
-          (i === current ? ' aria-current="step"' : i < current ? ' class="done"' : '') +
-          '>' +
-          plain(stop) +
-          '</li>',
-      )
-      .join('') +
-    '</ol>';
-  const feed = run.note;
-  const log = feed ? '<div class="liveNote"><span>' + plain(feed.who) + '</span> “' + plain(feed.text) + '”</div>' : '';
-  return (
-    '<div class="objective"><small>' +
-    (aboard ? 'Debrief' : 'Current objective') +
-    '</small><h2>' +
-    task +
-    '</h2><p>' +
-    detail +
-    '</p>' +
-    log +
-    '</div>' +
-    path
-  );
-}
 
 type Binding = [action: string, keys: string, pad: string, touch: string];
 

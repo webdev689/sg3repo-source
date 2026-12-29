@@ -19,10 +19,8 @@ export const weaponLook = `${rarityStyle}
 #pause .sfGrade:before{content:'';display:block;transform:rotate(45deg);width:.57em;height:.57em;background:currentColor;margin-left:.12em;box-shadow:0 0 .45em #b3c9f238}
 #pause .sfMake span+span{border-left:1px solid #718698;padding-left:.8em}
 #pause b.sfLevel{flex:none;font:1.09em/1.4 var(--reading);padding:.04em .46em;color:var(--grade);background:#071526bb;border:1px solid color-mix(in srgb,var(--grade) 54%,transparent);box-shadow:var(--socket);letter-spacing:.035em}
-#pause .sfGunOpen svg,#pause #sfGunTitle svg{display:block;width:1.31em;flex:none}
+#pause #sfGunTitle svg{display:block;width:1.31em;flex:none}
 #pause #sfGunTitle svg{color:var(--gold);width:1em}
-#pause .sfLinked .sfRack{cursor:pointer}
-#pause .sfLinked .sfRack img{position:absolute;inset:-10% 0 auto;height:120%;padding:0 4%}
 #pause .sfNumbers{display:grid;grid-template-columns:minmax(0,1fr) 26%;padding:.85em 0 1em}
 #pause .sfAmmo{grid-area:1/2;border-left:1px solid #060f1b;box-shadow:inset 1px 0 #7895aa5c;display:grid;align-content:space-between;gap:.35em;padding-inline:.64em;text-align:center}
 #pause .sfAmmo div b,#pause .sfBasic div b{display:block;font:1.2em/1.16 var(--small);margin-top:.08em}
@@ -35,7 +33,6 @@ export const weaponLook = `${rarityStyle}
 #pause .sfNumbers.sfBasic{display:flex;align-items:center;justify-content:space-around;text-align:center}
 #pause .sfNumbers.sfBasic>div{flex:1}
 #pause .sfBasic>div+div{border-left:1px solid var(--line)}
-#pause .sfNumbers.sfBlade{display:block;text-align:center;color:var(--gold);font:1em var(--small);text-transform:uppercase;letter-spacing:.09em}
 #pause .sfDossier{display:grid;grid-template-columns:51% minmax(0,1fr);gap:.72em;padding:.79em;background:linear-gradient(112deg,#26394d,#111d2c 56%,#0a1320);box-shadow:var(--socket)}
 #pause .sfGunFile{display:flex;flex-direction:column;gap:.67em}
 #pause .sfGunFile .sfWeapon{min-height:21.2em}
@@ -106,7 +103,6 @@ export const weaponLook = `${rarityStyle}
 }
 #pause .sfIssued p{font-family:Space,sans-serif;margin:.82em 0 0;text-align:center}
 @media(hover:hover){
- #pause .sfGunOpen:hover,#pause .sfLinked:has(.sfRack:hover) .sfGunOpen{color:#cdfff7;border-color:#96f2df;background:linear-gradient(#2a6d6b,#184947)}
 }
 @media(prefers-reduced-motion:no-preference){
  #pause #sfGunCard[open] .sfPerk{animation:sfRead .24s ease-out backwards}
@@ -141,23 +137,19 @@ export const weaponLook = `${rarityStyle}
  #pause .sfPerk .sfAdvance{margin-block:.54em}
 }
 @media(min-width:561px) and (max-height:356px){
- #pause .sfKit .sfMake{display:none}
  #pause .sfNumbers{padding-block:.46em}
  #pause .sfGunTitle{padding-top:.41em}
- #pause .sfKit .sfMeters{row-gap:.4em}
 }
 @media(max-width:740px),(max-aspect-ratio:1/1){
  #pause .sfReading small{letter-spacing:.015em;font-size:.76em}
  #pause .sfReading b{font-size:.93em}
  #pause .sfAmmo div b{font-size:.99em}
  #pause .sfAmmo small{font-size:.75em}
- #pause .sfKit .sfMeters{padding-inline:.81em;column-gap:1em}
  #pause .sfGunTitle{gap:.68em}
  #pause .sfWeapon h2{font-size:1.85em}
  #pause .pPrimary #sfGunOpen{font-size:.96em}
 }
 @media(max-width:560px),(max-aspect-ratio:4/5){
- #pause .sfKit .sfWeapon{min-height:18.5em}
  #pause .sfGunTitle{padding:.78em .86em 0}
  #pause .sfGunTitle #sfGunOpen{min-height:2.8em}
  #pause .sfGunFile .sfWeapon{min-height:18em}
@@ -173,11 +165,11 @@ export const weaponLook = `${rarityStyle}
  #pause .sfPerk .sfAdvance{margin-block:.52em}
  #pause .sfNumbers{padding:.8em 0;grid-template-columns:minmax(0,1fr) 25%}
  #pause .sfReading{gap:.31em .15em}
- #pause .sfKit .sfMeters,#pause .sfGunFile .sfMeters{column-gap:.81em;padding-inline:.71em}
+ #pause .sfGunFile .sfMeters{column-gap:.81em;padding-inline:.71em}
  #pause .sfReading b,#pause .sfGunFile .sfReading b{font-size:.82em}
- #pause .sfKit .sfReading small,#pause #sfGunCard .sfReading small{font-size:.68em;letter-spacing:0}
- #pause .sfKit .sfAmmo small,#pause #sfGunCard .sfAmmo small{font-size:.72em}
- #pause .sfKit .sfAmmo b,#pause .sfGunFile .sfAmmo b{font-size:.94em}
+ #pause #sfGunCard .sfReading small{font-size:.68em;letter-spacing:0}
+ #pause #sfGunCard .sfAmmo small{font-size:.72em}
+ #pause .sfGunFile .sfAmmo b{font-size:.94em}
  #pause .sfPerk{gap:.66em;padding-block:.5em .59em}
  #pause .sfPerk>i{width:2.55em;height:2.55em}
  #pause .sfDossier .sfGunTitle h2{font-size:2em}

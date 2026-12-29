@@ -38,7 +38,6 @@ export interface CommandView {
   canDress?: boolean;
   /** False while the accounts have not said the commander's crew, which has their Credits. */
   crewSaid?: boolean;
-  drawActor?: (canvas: HTMLCanvasElement, direction: -1 | 0 | 1) => void;
 }
 
 const count = (value: number) => value.toLocaleString('en-US');

@@ -197,19 +197,17 @@ test('arming, disarming, delivery and boss alerts follow the room', () => {
   const radio = new OrbitDialogue();
   const arm = (age: number, selected: number) =>
     radio.read(sample('throw', age, 0, { note: call, support: { selected } }), false);
-  assert.match(arm(0, 0).say, /call in ordnance/);
+  assert.match(arm(0, 0).say, /Venn · Old radio/);
   assert.equal(arm(1, 1).note, null);
-  assert.match(arm(2, 0).note!.text, /call in ordnance/);
+  assert.equal(arm(2, 0).note!.text, call.text);
   assert.equal(radio.read(sample('inbound', 0.65), false).note, null);
   assert.match(radio.read(sample('inbound', 0.67), false).say, /You · Beacon away/);
   assert.equal(radio.read(sample('heavy', 1), false).note, null);
   assert.match(radio.read(sample('heavy', 2.3), false).say, /Grab/);
   assert.equal(radio.read(sample('vault', 0.5, 0, { note: call }), false).note, null);
-  assert.match(radio.read(sample('vault', 1.4, 0, { note: call }), false).say, /What the/);
-  assert.match(
-    radio.read(sample('boss', 2, 0, { note: { ...call, text: 'There! The chest is open.' } }), false).say,
-    /core/,
-  );
+  assert.match(radio.read(sample('vault', 1.4, 0, { note: call }), false).say, /Venn · Old radio/);
+  assert.equal(radio.read(sample('vault', 2.8, 0, { note: call }), false).note, null);
+  assert.match(radio.read(sample('boss', 2, 0, { note: call }), false).say, /Venn · Old radio/);
 });
 
 test('old dialogue is filtered from spoken announcements, other events stay intact', () => {

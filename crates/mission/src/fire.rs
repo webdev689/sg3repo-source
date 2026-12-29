@@ -546,7 +546,7 @@ impl Run {
                 if rage {
                     self.enemy_sound("bwRage", bx, bz);
                 }
-                self.venn("There! The chest is open.", 3.0);
+                self.venn("It’s broken! Target the core!", 3.0);
             }
         } else if braced {
             self.enemy_sound("crack", x, z);

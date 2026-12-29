@@ -26,7 +26,7 @@ export const starfarerSurface = `
  content:'';height:.68em;width:.14em;background:linear-gradient(${kit.slash[0]},${kit.slash[1]});transform:skewX(-11deg);margin-left:.08em
 }
 #pause :is(#pauseView0,#pauseView1,.foBody) .pLine>i,#pause .sfTraits>h3:after{background:var(--rail);box-shadow:0 1px #020d18}
-#pause .sfProfile,#pause .ccProfile,#pause .ccPlate,#pause .ccLatest,#pause .ccReport,#pause .sfWeapon,#pause .sfItem,#pause #pauseView0 :is(.pEquip,.pSlot):not(.pEmpty,[aria-pressed=true],span){
+#pause .sfProfile,#pause .ccProfile,#pause .ccPlate,#pause .ccLatest,#pause .ccReport,#pause .sfWeapon,#pause #pauseView0 :is(.pEquip,.pSlot):not(.pEmpty,[aria-pressed=true],span){
  border:1px solid;border-color:var(--edge);box-shadow:var(--raised);background:var(--plate)
 }
 #pause .sfProfile{background:linear-gradient(118deg,#192c3f,#0e1a29)}
@@ -101,13 +101,6 @@ export const starfarerSurface = `
  background-repeat:no-repeat
 }
 #pause .sfNumbers{position:relative;box-shadow:0 -.22em .5em #02091278,inset 0 1px #c2def31c,inset 0 -2px #06121fd6}
-#pause .sfSocket{
- width:3.28em;aspect-ratio:1;flex:none;display:grid;place-items:center;box-shadow:var(--socket);
- background:linear-gradient(135deg,#091523,#162438);border-radius:.2em
-}
-#pause .sfItem strong{background:#091624bd;padding:.12em .24em;border-radius:.14em}
-#pause .sfItem.sfVacant{background:repeating-linear-gradient(125deg,#8fb5d807 0 1px,transparent 1px 6px),linear-gradient(#111f2e,#0c1824);border-color:#263846;box-shadow:var(--socket);color:var(--muted)}
-#pause .sfVacant .sfSocket{opacity:.58;filter:grayscale(.7)}
 
 #pause .sfNumbers:before{
  content:'';position:absolute;left:36%;right:36%;top:-.26em;height:.24em;
@@ -188,7 +181,6 @@ export const starfarerSurface = `
  #pause .sfName h2{font-size:2.9em}
  #pause .sfTrait b{font-size:1.14em}
  #pause .sfSpread{padding-bottom:.68em}
- #pause .sfItem strong{font-size:1.02em}
  #pause .sfPennant{width:3.1em}
 }
 @media(max-height:460px) and (min-width:561px){
