@@ -152,7 +152,9 @@ test('the rules take the mission of each kind of land, and the soldier stands wh
     assert.equal(run.step, 'operation', at);
     assert.equal(run.front?.ours, plan.field.ours, at);
     assert.equal(run.front?.region, plan.field.region, at);
-    assert.ok(run.front?.friends.length, at);
+    const posts = run.front.sites.filter((site) => site.kind === 'post' || site.kind === 'rescue');
+    assert.equal(run.front.friends.length > 0, posts.length > 0, at);
+    assert.ok(posts.length <= 3, at);
     assert.ok(distance(run.p, drop) < 0.1, `${at}: moved`);
     assert.ok(Math.abs(run.p.motion!.height - plan.region.height(run.p.x, run.p.z)) < 0.1, `${at}: off the ground`);
     const { jobs, camps, caches, level: told } = run.sortie!;

@@ -61,16 +61,17 @@ fn trip_from(frame: Frame, solids: &[Solid], from: [f64; 2], to: [f64; 2], headi
 
 fn trip_over(mut run: Run, frame: Frame, from: [f64; 2], to: [f64; 2], heading: Option<f64>) -> Trip {
     let mut pool = MotorPool::with_roads(run.land.as_deref().expect("a land"), core::iter::once(to));
-    let id = pool.deploy(&mut run, frame, Gun::Jovian, from, to, false).expect("room to set out from");
+    let id = pool.deploy(&mut run, frame, Gun::Jovian, [from, to], |_| true, false).expect("room to set out from");
     if let Some(yaw) = heading {
         let car = run.car(id).unwrap();
         (car.x, car.z, car.yaw, car.turret.yaw) = (from[0], from[1], yaw, yaw);
     }
+    pool.test_order(id, to);
     let mut trip = Trip { took: None, turns: 0, bumps: 0, trail: Vec::new() };
     let mut way = 1.;
     while run.t < 100. && trip.took.is_none() {
         run.t += DT;
-        pool.tick(&mut run, DT, to, to, false);
+        pool.tick(&mut run, DT, false);
         trip.bumps +=
             run.drain().iter().filter(|event| matches!(event, Event::Ordnance { what: "bump", .. })).count() as u32;
         let car = run.vehicle(id).expect("the crew's");
@@ -170,14 +171,15 @@ fn a_panther_backs_out_of_a_blind_alley_without_shunting() {
     let goal = [0., 90.];
     let mut run = field(&solids);
     let mut pool = MotorPool::with_roads(run.land.as_deref().unwrap(), core::iter::once(goal));
-    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, [0., 9.], goal, false).unwrap();
+    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, [[0., 9.], goal], |_| true, false).unwrap();
     // A driver hands the crew a hull facing the dead end.
     let car = run.car(id).unwrap();
     (car.x, car.z, car.yaw) = (0., 9., 0.);
+    pool.test_order(id, goal);
     let mut reversed = false;
     for _ in 0..60 * 27 {
         run.t += DT;
-        pool.tick(&mut run, DT, goal, goal, false);
+        pool.tick(&mut run, DT, false);
         let car = run.vehicle(id).unwrap();
         if car.z < 35. {
             assert!(car.motion.speed < 0.4 && car.z >= 8.9);
@@ -196,7 +198,8 @@ fn a_new_wreck_closes_the_lane_then_the_driver_resumes() {
     let goal = [0., -90.];
     let mut run = field(&solids);
     let mut pool = MotorPool::with_roads(run.land.as_deref().unwrap(), core::iter::once(goal));
-    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, [0., 32.], goal, false).unwrap();
+    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, [[0., 32.], goal], |_| true, false).unwrap();
+    pool.test_order(id, goal);
     let mut stopped = false;
     for tick in 0..60 * 30 {
         run.t += DT;
@@ -209,7 +212,7 @@ fn a_new_wreck_closes_the_lane_then_the_driver_resumes() {
         if tick == 420 {
             run.vehicles.retain(|car| car.id != 900);
         }
-        pool.tick(&mut run, DT, goal, goal, false);
+        pool.tick(&mut run, DT, false);
         let car = run.vehicle(id).unwrap();
         if (180..420).contains(&tick) {
             assert!(car.z > 3.67, "hit wreck at {}", car.z);
@@ -251,7 +254,7 @@ fn a_relief_drop_prefers_the_connected_side_of_a_wall() {
     let land = run.land.as_deref().unwrap();
     assert!(land.reaches(0., 9.) && land.reaches(0., -9.));
     let mut pool = MotorPool::with_roads(land, core::iter::once(goal));
-    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, origin, goal, false).unwrap();
+    let id = pool.deploy(&mut run, Frame::Panther, Gun::Jovian, [origin, goal], |_| true, false).unwrap();
     assert!(run.vehicle(id).unwrap().z < 0.);
 }
 

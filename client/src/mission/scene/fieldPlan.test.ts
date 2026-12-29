@@ -64,3 +64,57 @@ test('the Codex keeps real pier footprints and numbers the climb only at close r
     }
   }
 });
+
+test('the wrist shows crew orders, their real destinations and the last approach until a rider takes over', () => {
+  const labels: string[] = [];
+  const ends: number[][] = [];
+  const ctx = {
+    save() {},
+    restore() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo(x: number, y: number) {
+      ends.push([x, y]);
+    },
+    setLineDash() {},
+    stroke() {},
+    translate() {},
+    rotate() {},
+    scale() {},
+    fillRect() {},
+    arc() {},
+    closePath() {},
+    fill() {},
+    fillText(label: string) {
+      labels.push(label);
+    },
+  };
+  const crew = { id: 4, order: 'escort', pad: null as number | null, support: [15, 2] };
+  const sentry = { id: 8, t: 1, hp: 0, x: -14, z: -6 };
+  const duty = { id: 8, order: 'sentry', to: [-9, -3], bearing: 1 };
+  const front = {
+    crews: [crew],
+    sites: [],
+    friends: [sentry],
+    duties: [duty],
+    ours: 'Crimson',
+    approach: { x: 12, z: 6, left: 10 },
+  };
+  const car = { id: 4, x: -19, z: 1, side: front.ours, yaw: 0, turret: { yaw: 0 }, frame: 'panther', wrecked: null };
+  const run = { p: { x: 0, z: 0 }, craters: [], vehicles: [car], front };
+  setFrame({ ctx, field: { solids: [] }, run, screen: REF_SCREEN } as unknown as Frame);
+  const view = fieldView(0, 0, true);
+  fieldPlan(view);
+  assert.deepEqual(labels, ['ESCORT', '!']);
+  assert.deepEqual(ends[0], [view.across(15), view.down(2)]);
+  crew.pad = 0;
+  front.approach.left = 0;
+  labels.length = ends.length = 0;
+  fieldPlan(view);
+  assert.equal(labels.length, 0);
+  assert.ok(!ends.some(([x, y]) => x === view.across(15) && y === view.down(2)));
+  sentry.hp = 1;
+  fieldPlan(view);
+  assert.ok(labels.includes('SENTRY'));
+  assert.ok(ends.some(([x, y]) => x === view.across(-9) && y === view.down(-3)));
+});

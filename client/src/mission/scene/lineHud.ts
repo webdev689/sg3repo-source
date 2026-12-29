@@ -4,6 +4,7 @@ import type { FieldFront, FieldSite, WayOut } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { gold, ice, rect, red, text, white } from './draw.ts';
 import { ctx } from './frame.ts';
+import { nearbyDuty } from './lineOrders.ts';
 import { stripRow } from './strip.ts';
 import { clock, far, type Prompt, type Seen } from './wayHud.ts';
 
@@ -106,6 +107,16 @@ function nearby(run: On, numbered?: FieldSite) {
 
 export function linePin(run: On, pad?: WayOut, numbered?: FieldSite): Waypoint | undefined {
   const site = nearby(run, numbered);
+  const approach = run.front?.approach;
+  if (!site && approach && approach.left > 0 && run.front?.phase !== 'evac') {
+    return {
+      id: 0,
+      focus: false,
+      threat: 'contact',
+      bearing: Math.atan2(approach.x - run.p.x, run.p.z - approach.z),
+      distance: Math.ceil(far(run, approach)),
+    };
+  }
   if (
     !site ||
     (!site.recorder && site.state !== 'moving' && run.front?.phase === 'quiet' && !distressAt(run.front.distress, site))
@@ -147,7 +158,11 @@ export function lineStrip(run: On, pad?: WayOut) {
   const at = nearby(run);
   if (radio && radio.left > 0 && (!at || !priority(run, at, far(run, at))))
     return message(radio.text, '', sideInk.ours);
-  if (!at) return;
+  if (!at) {
+    const order = nearbyDuty(front, run.p);
+    if (order) message(order.label, order.activity, order.contact ? gold : sideInk.ours);
+    return;
+  }
   const leading = pad && together(run, at),
     metres = far(run, at),
     distance = Math.ceil(leading ? far(run, pad) : metres) + ' M',

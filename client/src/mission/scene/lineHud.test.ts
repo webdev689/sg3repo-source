@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FieldFront, FieldSite } from '../../rules/operation.ts';
 import { lineHint, linePin } from './lineHud.ts';
+import { nearbyDuty } from './lineOrders.ts';
 
 const rescue: FieldSite = {
   x: 50,
@@ -65,4 +66,29 @@ test('a dropped flight recorder stays actionable without a corpse until the sign
   ]) {
     assert.equal(linePin({ p, front: { ...live, sites: [inactive] } }), undefined);
   }
+});
+
+test('recovered intel marks the next approach until expiry, below an active rescue on the compass', () => {
+  const approach = { x: 0, z: -35, left: 12 };
+  const report = { ...front, sites: [], approach };
+  assert.deepEqual(linePin({ p, front: report }), { id: 0, focus: false, bearing: 0, distance: 35, threat: 'contact' });
+  assert.equal(linePin({ p, front: { ...front, approach } })?.letter, '+');
+  assert.equal(linePin({ p, front: { ...report, approach: { ...approach, left: 0 } } }), undefined);
+  assert.equal(linePin({ p, front: { ...report, phase: 'evac' } }), undefined);
+});
+
+test('a sentry reports its current sector and a dead or missing soldier cannot keep a duty on the HUD', () => {
+  const man = { id: 11, hp: 1, t: 2, x: 8, z: -2 };
+  const duty = { id: man.id, order: 'sentry', to: [8, -2], bearing: -Math.PI / 2 } as const;
+  const watch = { ...front, friends: [man], duties: [duty] };
+  assert.deepEqual(nearbyDuty(watch, p), { label: 'SENTRY', activity: 'WATCH · W', contact: false });
+  assert.deepEqual(nearbyDuty({ ...watch, duties: [{ ...duty, contact: true }] }, p), {
+    label: 'SENTRY',
+    activity: 'CONTACT · W',
+    contact: true,
+  });
+  assert.equal(nearbyDuty({ ...watch, friends: [{ ...man, hp: 0 }] }, p), undefined);
+  assert.equal(nearbyDuty({ ...watch, friends: [] }, p), undefined);
+  assert.equal(nearbyDuty({ ...watch, duties: [{ ...duty, id: 33 }] }, p), undefined);
+  assert.equal(nearbyDuty(front, p), undefined);
 });

@@ -1,6 +1,6 @@
 //! One call on the garrison net, drawn from real casualties, contested posts and disabled crews.
 //! A missed window loses only the bonus. The actors and their regular objectives remain on the field.
-use super::{Front, Operation, Point, Run, Site, State, Task, Writer, min};
+use super::{Aid, Front, Operation, Point, Run, Site, State, Task, Writer, min};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Call {
@@ -37,6 +37,9 @@ impl Front {
     }
 
     pub(crate) fn battery_ready(&mut self) {
+        if self.aid != Aid::Battery {
+            return;
+        }
         self.next_strike = self.t;
         self.announce("Battery ready. Observer standing by");
     }
@@ -86,13 +89,13 @@ impl Front {
             // Float accumulation can put the last valid frame a fraction past the deadline.
             if won && self.t <= call.ends + 1e-7 {
                 self.calls.answered += 1;
-                self.next_strike = min(self.next_strike, self.t);
-                self.next_car = min(self.next_car, self.t + 2.);
+
                 if let Operation::Hold(hold) = operation {
                     hold.issue_kit();
                     self.announce("Request answered. Extra repair kit");
                 } else {
-                    self.announce("Request answered. Observer ready");
+                    self.intel = true;
+                    self.announce("Request answered. Approach intel received");
                 }
             } else if site.state != State::Lost && self.t < call.ends {
                 return;
@@ -136,6 +139,35 @@ impl Front {
     }
 
     pub(super) fn write_calls(&self, out: &mut Writer<'_>) {
+        out.unseen(|out| {
+            out.flag("watch", self.intel);
+            let aid = match self.aid {
+                Aid::Open => 0,
+                Aid::Escort(id) => {
+                    out.whole("escortCar", id);
+                    1
+                }
+                Aid::Survivor { home, .. } => {
+                    out.whole("escortHome", home as u32);
+                    2
+                }
+                Aid::Battery => 3,
+                Aid::Spent => 4,
+            };
+            out.whole("aid", aid);
+        });
+        if let Some(([x, z], until)) = self.approach {
+            out.open("approach", "{");
+            out.number("x", x);
+            out.number("z", z);
+            out.number("left", until - self.t);
+            out.close("}");
+        }
+        if let Aid::Survivor { until, .. } = self.aid
+            && self.evac
+        {
+            out.number("coverLeft", (until - self.t).max(0.));
+        }
         let Some(flags) = self.after else { return };
         out.whole("after", u32::from(flags));
         out.flag("engineers", self.engineers_rescued());

@@ -202,13 +202,16 @@ export function drawCalled(armyTip?: Point) {
     const crew = run.conquest?.armour.crews.find(({ id }) => id === car.id),
       section = run.front?.crews.find(({ id }) => id === car.id);
     const foe = crew ? crew.side === 'theirs' : !!car.hostile;
-    const mount = fieldVehicle(car, off, crew ?? section, foe, crew || section || car.side ? see : undefined, {
+    // The engine can be quiet while the hull is still serviceable and available to board.
+    const parked = section?.order && ['park', 'watch', 'supply', 'blocked'].includes(section.order);
+    const hull = parked ? { ...car, running: false } : car;
+    const mount = fieldVehicle(hull, off, crew ?? section, foe, crew || section || car.side ? see : undefined, {
       lid: lidOf(car.id, since),
       landed,
       brass,
     });
     if (car.id === run.ride?.id) tip = mount.tip;
-    if (car.frame === 'mastiff' && car.running && car.wrecked === null && off < 80) wash.note(car, t);
+    if (car.frame === 'mastiff' && hull.running && car.wrecked === null && off < 80) wash.note(car, t);
   }
   wash.draw(g, t, soil, steady);
   if (!steady) brass.draw(g, t, soil);

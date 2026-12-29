@@ -1,6 +1,7 @@
 //! The garrison walks the surveyed ground. Mates report a position, never a target through a wall.
 //! Distant sections think and move in longer steps but keep the same bodies, health and magazines.
-use super::{Front, Point, Run, State, Strike, Task, gap, here, live, max, min, threat};
+use super::duties::{Duty, Watch};
+use super::{Aid, Front, Point, Run, State, Strike, Task, gap, here, live, max, min, threat};
 use crate::conquest::Conquest;
 use crate::faction::{Impact, MUZZLE, Rifle};
 use crate::maths::hypot;
@@ -20,10 +21,12 @@ pub(super) struct Detail {
     pub(super) route: usize,
     pub(super) wing: bool,
     pub(super) until: f64,
-    look: f64,
+    pub(super) look: f64,
+    pub(super) assigned: usize,
+    pub(super) watch: Watch,
     wait: f64,
-    aim: Option<u32>,
-    report: Option<(Point, f64)>,
+    pub(super) aim: Option<u32>,
+    pub(super) report: Option<(Point, f64)>,
     goal: Point,
     stuck: f64,
     turn: f64,
@@ -42,15 +45,16 @@ impl Front {
     pub(super) fn muster(&mut self, run: &mut Run) {
         let Some(land) = run.land.clone() else { return };
         for home in 0..self.base_count() {
-            let count = if self.defense {
-                1 + u32::from(self.region == 0 || home % 2 == 1)
-            } else {
-                [4, 3, 2, 1, 3][self.region]
-            };
             let post = self.sites[home].at;
-            // A single sentry guards the vehicle staging area until the crew arrives.
-            let count = if !self.defense && home == 2 { 1 } else { count };
             let rescue = self.sites[home].task == Task::Rescue;
+            let count = if rescue {
+                // A wounded section cannot become a second full-strength garrison.
+                1 + u32::from(self.region == 0 && self.roster.posts > 0)
+            } else if self.defense {
+                1 + u32::from(self.region <= 1)
+            } else {
+                [4, 3, 2, 1, 2][self.region]
+            };
             for slot in 0..count {
                 let Some([x, z]) = (0..8).find_map(|_| {
                     let at = land.beside(&mut self.random, post, 1., 6.)?;
@@ -82,8 +86,10 @@ impl Front {
                     id: soldier.id,
                     home,
                     route: home,
-                    wing: slot > 0 && slot % 2 == 1,
-                    until: 8. + self.random.draw() * 10.,
+                    wing: slot > 0 && slot <= 2,
+                    until: 0.,
+                    watch: Watch::new([x, z]),
+                    assigned: home,
                     look: self.random.draw() * 0.25,
                     wait: 0.,
                     aim: None,
@@ -96,10 +102,24 @@ impl Front {
                 self.friends.push(soldier);
             }
         }
+        // A blocked spawn creates neither a phantom objective nor a false campaign loss.
+        for index in (0..self.base_count()).rev() {
+            if !self.details.iter().any(|detail| detail.home == index) {
+                self.sites.remove(index);
+                self.routes.remove(index);
+                for detail in &mut self.details {
+                    if detail.home > index {
+                        detail.home -= 1;
+                        detail.route = detail.home;
+                    }
+                }
+            }
+        }
     }
     fn choose(&mut self, run: &Run, soldier: &Enemy, gun: Rifle, detail: &mut Detail) {
         let Some(land) = run.land.as_ref() else { return };
         let from = eye(run, soldier);
+        let watch = detail.watch;
         let mark = run
             .host
             .iter()
@@ -109,7 +129,12 @@ impl Front {
                 if span > gun.class.issue().sight || (span > 16. && self.quiet_near(run, here(soldier))) {
                     return None;
                 }
+                // Prefer our own approach. Immediate danger and the need for a clear sightline
+                // take precedence over the sector boundary.
+                let bearing = libm::atan2(target.x - soldier.x, soldier.z - target.z);
+                let own = libm::cos(bearing - watch.sector) >= libm::cos(watch.arc);
                 let value = span
+                    * if !own && span > 9. { 1.35 } else { 1. }
                     * if target.flicker.is_some() { 0.74 } else { 1. }
                     * if Some(target.id) == detail.aim { 0.8 } else { 1. };
                 exposed(run, from, aim(run, target)).then_some((value, target))
@@ -118,7 +143,16 @@ impl Front {
             .map(|(_, target)| target);
         detail.aim = mark.map(|target| target.id);
         if let Some(target) = mark {
+            let new = detail.report.is_none_or(|(_, when)| self.t - when >= 6.);
             detail.report = Some((here(target), self.t));
+            if new && !self.evac {
+                match watch.duty {
+                    Duty::Sentry => self.report("Sentry. Contact on our approach", here(soldier)),
+                    Duty::Spot => self.report("Spotter. Contact at the pad", here(soldier)),
+                    Duty::Rally => self.report("Contact by the survivor", here(soldier)),
+                    _ => {}
+                }
+            }
         }
         let trace = detail.report.filter(|(_, at)| self.t - at < 2.).or_else(|| {
             self.details.iter().find_map(|mate| {
@@ -146,9 +180,11 @@ impl Front {
         if let Some(at) = emergency {
             let span = max(0.1, gap(here(soldier), at));
             detail.goal = [soldier.x + 9. * (soldier.x - at[0]) / span, soldier.z + 9. * (soldier.z - at[1]) / span];
-        } else if wait {
+        } else if wait || watch.duty == Duty::Rally {
             detail.goal = here(soldier);
-        } else if let Some((enemy, _)) = trace {
+        } else if let Some((enemy, _)) =
+            trace.filter(|_| watch.duty.armed() && (site.task != Task::Post || gap(here(soldier), road.at) < 20.))
+        {
             let range = max(0.01, gap(here(soldier), enemy));
             let (dx, dz) = ((enemy[0] - soldier.x) / range, (enemy[1] - soldier.z) / range);
             let advances = libm::floor(self.t / 3.) as u32 % 2 == detail.id % 2;
@@ -171,6 +207,7 @@ impl Front {
                 let [x, z] = spot;
                 if !land.free(x, z, 0.45)
                     || !land.straight(here(soldier), spot, 0.39)
+                    || gap(spot, if site.state == State::Moving { site.at } else { road.at }) > watch.duty.radius()
                     || !Conquest::off_hulls(run, spot)
                 {
                     continue;
@@ -192,7 +229,15 @@ impl Front {
                 }
             }
             detail.goal = best.1;
-        } else if ahead || gap(here(soldier), road.at) < 4.5 {
+        } else if ahead {
+            detail.goal = here(soldier);
+        } else if gap(here(soldier), road.at) < 10.
+            && !matches!(watch.duty, Duty::Guide | Duty::Escort | Duty::Regroup)
+            && Conquest::off_hulls(run, watch.station)
+            && land.straight(here(soldier), watch.station, 0.42)
+        {
+            detail.goal = watch.station;
+        } else if gap(here(soldier), road.at) < 4.5 {
             detail.goal = here(soldier);
         } else {
             let span = max(0.1, gap(next, here(soldier)));
@@ -309,17 +354,29 @@ impl Front {
             detail.wait = 0.;
             if let Some(mut gun) = Conquest::ready_friend(run, &mut soldier, elapsed) {
                 let site = &self.sites[detail.home];
-                let casualty = site.actor == Some(soldier.id)
-                    && site.state == State::Open
-                    && matches!(site.task, Task::Rescue | Task::Escort);
-                if !casualty {
+                let casualty = site.actor == Some(soldier.id) && site.state == State::Open && site.task == Task::Rescue;
+                if !casualty && detail.watch.duty != Duty::Wounded {
                     detail.look -= elapsed;
                     if detail.look <= 0. {
                         self.choose(run, &soldier, gun, &mut detail);
                         detail.look = if dist > 110. { 0.66 } else { 0.24 } + self.random.draw() * 0.12;
                     }
                     Self::step(run, &mut soldier, &mut gun, &mut detail, elapsed);
-                    self.shoot(run, &mut soldier, &mut gun, detail);
+                    if detail.aim.is_none() && soldier.status == Status::Idle {
+                        let facing = detail.watch.sweep(self.t, soldier.id);
+                        let difference = facing - gun.facing;
+                        gun.facing += libm::atan2(libm::sin(difference), libm::cos(difference))
+                            .clamp(-2.2 * elapsed, 2.2 * elapsed);
+                        gun.heading = gun.facing;
+                    }
+                    let site = &self.sites[detail.home];
+                    if detail.watch.duty.armed()
+                        && (site.task != Task::Escort || site.state != State::Held || self.covering(detail.home))
+                    {
+                        self.shoot(run, &mut soldier, &mut gun, detail);
+                    } else if let Some((at, _)) = detail.report.filter(|(_, seen)| self.t - seen < 1.) {
+                        gun.facing = libm::atan2(at[0] - soldier.x, soldier.z - at[1]);
+                    }
                 }
                 soldier.rifle = Some(gun);
             }
@@ -374,7 +431,8 @@ impl Front {
                     continue;
                 }
                 self.strike = Some(Strike { caller: soldier.id, at, left: CALLED });
-                self.next_strike = self.t + 52. + self.random.draw() * 25.;
+                self.next_strike = f64::INFINITY;
+                self.aid = Aid::Spent;
                 break;
             }
         }

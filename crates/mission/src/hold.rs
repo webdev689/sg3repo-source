@@ -501,7 +501,7 @@ impl Hold {
                 // A defended city draws a screening force alongside the original assault.
                 // Count it once at the warning, never on the retries for an already full wave.
                 if matches!(self.phase, Phase::Held) {
-                    wave.count += wave.count / 3;
+                    wave.count += front.screen(wave.count);
                 }
                 if self.level >= 1
                     && (wave.gates[1].is_some()
@@ -520,7 +520,11 @@ impl Hold {
             }
             wave.called = true;
             for id in wave.gates.into_iter().flatten() {
-                self.gates[id].called = Some(self.t);
+                let gate = &mut self.gates[id];
+                gate.called = Some(self.t);
+                if let Some(front) = &mut run.front {
+                    front.approach([gate.x, gate.z]);
+                }
             }
         }
         while let Some(due) = self.waves.iter().position(|wave| wave.at <= self.t) {

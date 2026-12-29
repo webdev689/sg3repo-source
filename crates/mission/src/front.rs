@@ -19,8 +19,12 @@ use alloc::vec::Vec;
 mod action;
 mod calls;
 mod contact;
+mod duties;
+#[cfg(test)]
+mod duty_tests;
 mod infantry;
 mod pulse;
+mod roster;
 #[cfg(test)]
 mod tests;
 mod wreck;
@@ -142,6 +146,16 @@ struct Strike {
     left: f64,
     caller: u32,
 }
+/// One intervention per operation. The crew and the survivor are real, destructible actors.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Aid {
+    Open,
+    Escort(u32),
+    Survivor { home: usize, until: f64 },
+    Battery,
+    Spent,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Front {
     t: f64,
@@ -160,8 +174,11 @@ pub(crate) struct Front {
     details: Vec<infantry::Detail>,
     contacts: Vec<contact::Contact>,
     pub(crate) motors: MotorPool,
-    deployment: usize,
-    next_car: f64,
+    roster: roster::Roster,
+    pads: Vec<Point>,
+    aid: Aid,
+    intel: bool,
+    approach: Option<(Point, f64)>,
     hands: [Hands<(usize, Task)>; SEATS],
     pulse: pulse::Pulse,
     strike: Option<Strike>,
@@ -184,7 +201,7 @@ impl Front {
         };
         let exit = [operation.exit().x, operation.exit().z];
         let mut random = Random { state: survey.seed ^ 0x7d45_2209 };
-        let mut routes = Vec::new();
+        let mut pads = Vec::new();
         for &spot in &survey.places {
             let valid = |[x, z]: Point| land.open(x, z) && land.reaches(x, z) && land.free(x, z, 0.45);
             let Some(at) = Some(spot)
@@ -193,21 +210,25 @@ impl Front {
             else {
                 continue;
             };
-            if routes.iter().all(|route: &Route| gap(route.at, at) > 12.) && gap(at, exit) > 8. {
-                routes.push(Route { at, road: land.road(at, 2.5) });
+            if pads.iter().all(|&point| gap(point, at) > 12.) && gap(at, exit) > 8. {
+                pads.push(at);
             }
         }
+        let roster = roster::Roster::plan(survey, level, operation);
+        let mut routes = Vec::new();
         let mut sites = Vec::new();
-        for (i, route) in routes.iter().enumerate() {
-            let task = if (!defense || survey.after.is_some() && routes.len() >= 3) && i == 1 {
-                Task::Rescue
-            } else {
-                Task::Post
-            };
-            sites.push(Site::at(route.at, task));
+        for (i, &at) in pads.iter().enumerate() {
+            if let Some(task) = roster.task(i, pads.len()) {
+                routes.push(Route { at, road: land.road(at, 2.5) });
+                sites.push(Site::at(at, task));
+            }
         }
         routes.push(Route { at: exit, road: land.road(exit, 3.) });
-        let motors = MotorPool::with_roads(land, routes.iter().map(|route| route.at)).issued(survey.seed);
+        let motors = if roster.hull(0).is_some() {
+            MotorPool::with_roads(land, pads.iter().copied().chain([exit])).issued(survey.seed)
+        } else {
+            MotorPool::default()
+        };
         Some(Self {
             t: 0.,
             region: survey.region,
@@ -225,12 +246,15 @@ impl Front {
             details: Vec::new(),
             contacts: Vec::new(),
             motors,
-            deployment: 0,
-            next_car: 0.,
+            roster,
+            pads,
+            aid: if matches!(operation, Operation::Sortie(s) if s.battery()) { Aid::Battery } else { Aid::Open },
+            intel: survey.has(INTEL),
+            approach: None,
             hands: [Hands::empty(); SEATS],
             pulse: pulse::Pulse::new(survey.seed, defense),
             strike: None,
-            next_strike: if survey.has(INTEL) { 4. } else { 18. },
+            next_strike: f64::INFINITY,
             radio: None,
             pending: Vec::new(),
             next_update: 0.,
@@ -263,11 +287,28 @@ impl Front {
             self.radio = Some((text, 4.5, Some(at)));
         }
     }
-    /// Intelligence can thin an incoming wave, but only a surviving unit can physically respond.
-    fn relief(&self) -> bool {
-        self.sites
+    /// Award one advance warning on the next real approach. No position is predicted from player input.
+    pub(crate) fn approach(&mut self, at: Point) {
+        if self.intel && !self.evac && self.approach.is_none() {
+            self.intel = false;
+            self.approach = Some((at, self.t + 16.));
+            self.announce("Intel. Lattice approach marked");
+        }
+    }
+
+    /// Scale only the extra screen at a Defense gate. Unstaffed posts add nothing to the wave.
+    pub(crate) fn screen(&self, size: u32) -> u32 {
+        let guards = self
+            .details
             .iter()
-            .any(|site| site.state == State::Held && matches!(site.task, Task::Post | Task::Escort | Task::Recover))
+            .zip(&self.friends)
+            .filter(|(d, actor)| self.sites[d.home].task == Task::Post && live(actor))
+            .count() as u32;
+        (size / 3).min(guards)
+    }
+
+    fn covering(&self, home: usize) -> bool {
+        matches!(self.aid, Aid::Survivor { home: id, until } if home == id && self.evac && self.t < until)
     }
     pub(crate) fn release_field(&mut self, seat: usize) {
         self.hands[seat] = Hands::empty();
@@ -293,6 +334,7 @@ impl Front {
         if !self.rallied {
             self.rallied = true;
             self.muster(run);
+            self.stage_hulls(run);
             if let Operation::Sortie(sortie) = &*operation
                 && let Some(at) = sortie.satellite()
             {
@@ -315,7 +357,30 @@ impl Front {
         }
         if calling && !self.evac {
             self.evac = true;
-            self.announce(if self.relief() { "Relief moving to extraction" } else { "Extraction has no relief" });
+            self.approach = None;
+            if let Aid::Survivor { home, .. } = self.aid
+                && self.sites[home].state == State::Held
+                && self.line().any(|actor| Some(actor.id) == self.sites[home].actor)
+            {
+                self.aid = Aid::Survivor { home, until: self.t + 25. };
+                self.announce("Survivors covering the pad. 25 seconds");
+            } else if !self.friends.is_empty() {
+                self.announce("Extraction. Hold your perimeter");
+            }
+        }
+        if self.approach.is_some_and(|(_, until)| self.t >= until) {
+            self.approach = None;
+        }
+        if self.evac
+            && let Aid::Survivor { home, until } = self.aid
+        {
+            if !self.line().any(|actor| Some(actor.id) == self.sites[home].actor) {
+                self.aid = Aid::Spent;
+                self.announce("Survivor lost. Hold the pad");
+            } else if until <= self.t {
+                self.aid = Aid::Spent;
+                self.announce("Cover ended. Survivors on watch");
+            }
         }
         if self.t >= self.next_update {
             self.next_update += 0.25;

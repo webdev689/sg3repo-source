@@ -1,6 +1,6 @@
 //! Optional orders follow real actors. Contact at a post can become a rescue, escort or lost
 //! patrol's report. A survivor must walk all the way home. Nothing here can unlock Extraction.
-use super::{Front, Operation, REGIONS, Run, Site, State, Task, Writer, gap, here, live, max, min, threat};
+use super::{Aid, Front, Operation, REGIONS, Run, Site, State, Task, Writer, gap, here, live, max, min, threat};
 use alloc::vec::Vec;
 
 /// How near a commander has to be, metres: to hold a post, to have a stranded crew mend its vehicle, to keep a survivor
@@ -72,7 +72,7 @@ impl Front {
             .min_by(|(_, a), (_, b)| run.near(a.at[0], a.at[1]).total_cmp(&run.near(b.at[0], b.at[1])))
             .map(|(id, _)| id)
     }
-    fn act(&mut self, i: usize) {
+    pub(super) fn act(&mut self, i: usize) {
         let site = &mut self.sites[i];
         match site.task {
             Task::Rescue => {
@@ -82,7 +82,7 @@ impl Front {
                     soldier.hp = soldier.full * 0.75;
                     site.task = Task::Escort;
                     site.left = 0.;
-                    self.announce("Survivor stable. Guide them out");
+                    self.announce("Stable. Watching until you give the order");
                 }
             }
             Task::Escort => {
@@ -91,14 +91,10 @@ impl Front {
             }
             Task::Intel => {
                 site.state = State::Held;
-                if site.recorder {
-                    site.progress = 1.;
-                    site.left = 0.;
-                    self.next_strike = self.t;
-                    self.announce("Fletcher data safe. Observer ready");
-                } else {
-                    self.announce("Intel recovered. Patrols delayed");
-                }
+                site.progress = 1.;
+                site.left = 0.;
+                self.intel = true;
+                self.announce("Intel recovered. Monitoring approaches");
             }
             _ => {}
         }
@@ -120,6 +116,7 @@ impl Front {
         let base = self.base_count();
         let quiet = self.quiet();
         let mut local = None;
+        let repair_time = if self.has(super::ENGINEERS) { 5.2 } else { 8. };
         let mut standing = run.standing();
         standing.retain(|(seat, _)| !run.squad.as_ref().is_some_and(|squad| squad.is_away(*seat)));
         for (i, site) in self.sites.iter_mut().enumerate() {
@@ -188,7 +185,11 @@ impl Front {
                         site.progress = min(1., site.progress + 0.25 / 8.);
                         if site.progress >= 1. {
                             site.state = State::Held;
-                            news = Some("Post secure. Relief available");
+                            news = Some(if site.near == 1 {
+                                "Post secure. Sentry watching all sides"
+                            } else {
+                                "Post secure. Sentry and flanks in position"
+                            });
                         }
                     } else {
                         site.progress = max(0., site.progress - if danger { 0.025 } else { 0.015 });
@@ -247,7 +248,12 @@ impl Front {
                             {
                                 site.state = State::Held;
                                 site.escorted = false;
-                                news = Some("Escort safe. Covering the pad");
+                                if self.aid == Aid::Open && !self.evac {
+                                    self.aid = Aid::Survivor { home: i, until: 0. };
+                                    news = Some("Escort safe. 25 seconds of cover at evac");
+                                } else {
+                                    news = Some("Survivor reporting contacts at the pad");
+                                }
                             }
                         }
                     } else if now > 2. {
@@ -272,13 +278,23 @@ impl Front {
                                     )
                             });
                             if site.covered && !danger {
-                                site.progress = min(1., site.progress + 0.25 / 8.);
+                                site.progress = min(1., site.progress + 0.25 / repair_time);
                             } else {
                                 site.progress = max(0., site.progress - 0.025);
                             }
                             if self.motors.recovered(run, id) || (site.progress >= 1. && self.motors.restart(run, id)) {
                                 site.state = State::Held;
-                                news = Some("Repairs complete. Crew ready");
+                                let target = match op {
+                                    Operation::Sortie(s) => s.escort_to(pos),
+                                    Operation::Hold(h) => h.core(),
+                                    _ => exit,
+                                };
+                                if self.aid == Aid::Open && !self.evac && self.motors.escort(run, id, target) {
+                                    self.aid = Aid::Escort(id);
+                                    news = Some("Repairs complete. One escort leg marked");
+                                } else {
+                                    news = Some("Repairs complete. Crew on local watch");
+                                }
                             }
                         } else {
                             site.state = State::Lost;
@@ -313,6 +329,9 @@ impl Front {
                 site.left = 0.;
             }
             if site.state == State::Lost && before != State::Lost {
+                if !self.evac && matches!(self.aid, Aid::Survivor { home, .. } if home == i) {
+                    self.aid = Aid::Open;
+                }
                 site.progress = 0.;
                 site.alarm = false;
                 site.contested = false;
@@ -366,6 +385,7 @@ impl Front {
     pub(crate) fn write(&self, out: &mut Writer<'_>, run: &Run) {
         out.open("front", "{");
         self.motors.write(out, run);
+        self.write_duties(out);
         self.write_calls(out);
         self.write_flight(out);
         out.number("t", self.t);

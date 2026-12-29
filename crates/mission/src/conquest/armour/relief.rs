@@ -2,6 +2,8 @@
 //! damage and position whether the commander is in the driver's seat, watching from a roof or far away.
 //! These vehicles are already on the ground when the squad deploys. They never occupy an ordnance slot.
 
+#[path = "relief_orders.rs"]
+mod orders;
 use super::loadout::variant;
 use super::pilot::PARK;
 use super::route::Drives;
@@ -17,6 +19,7 @@ use crate::vehicle::crash::Ground;
 use crate::vehicle::driver::ELBOW;
 use alloc::vec::Vec;
 use core::f64::consts::TAU;
+use orders::{Order, Watch};
 
 /// A disabled vehicle needs at least this share of its hull to turn its engine over once.
 const RESTART: f64 = 0.5;
@@ -31,6 +34,7 @@ pub(crate) struct MotorPool {
 #[derive(Clone, Debug, PartialEq)]
 struct Team {
     crew: Crew,
+    watch: Watch,
     disabled: bool,
     /// A recoverable hull never replaces a loss. Keep its identity even while awaiting repairs.
     salvage: bool,
@@ -61,6 +65,9 @@ impl MotorPool {
             let Some(car) = run.vehicle(crew.id) else { continue };
             out.open("", "{");
             out.whole("id", crew.id);
+            if !team.disabled && !team.occupied && car.intact() {
+                team.watch.write(out, car);
+            }
             out.text("duty", crew.duty.name());
             out.number("age", crew.age);
             out.number("charge", crew.charge(car.fitted()));
@@ -168,8 +175,8 @@ impl MotorPool {
         run: &mut Run,
         frame: Frame,
         colour: Gun,
-        origin: [f64; 2],
-        goal: [f64; 2],
+        [origin, goal]: [[f64; 2]; 2],
+        clear_post: impl Fn([f64; 2]) -> bool,
         stranded: bool,
     ) -> Option<u32> {
         // Always arm the first active escort. A recovered truck or one behind a walker may carry supplies.
@@ -187,7 +194,8 @@ impl MotorPool {
             for step in 0..if radius == 0. { 1 } else { 12 } {
                 let (sin, cos) = libm::sincos(TAU * f64::from(step) / 12.);
                 let spot = [origin[0] + radius * sin, origin[1] - radius * cos];
-                if !run.vacant(5., |x, z| apart(spot, [x, z]))
+                if !clear_post(spot)
+                    || !run.vacant(5., |x, z| apart(spot, [x, z]))
                     || run.host.iter().any(|foe| foe.hp > 0. && apart(spot, [foe.x, foe.z]) < 5.)
                     || run.vehicles.iter().any(|other| other.gap(spot[0], spot[1]) < 5.)
                 {
@@ -229,7 +237,7 @@ impl MotorPool {
     }
 
     /// Wrecks have their own retirement, independent of a commander's called vehicle or a new beacon.
-    pub(crate) fn tick(&mut self, run: &mut Run, dt: f64, escort: [f64; 2], cover: [f64; 2], quiet: bool) {
+    pub(crate) fn tick(&mut self, run: &mut Run, dt: f64, quiet: bool) {
         self.teams.retain_mut(|team| {
             let id = team.crew.id;
             let Some(car) = run.vehicle(id).copied() else { return false };
@@ -245,7 +253,7 @@ impl MotorPool {
                 return true;
             }
             if car.hp > 0. {
-                let goal = team.destination(run, &car, escort, cover);
+                let goal = team.watch.destination().unwrap_or([car.x, car.z]);
                 let road = self
                     .roads
                     .iter()
@@ -285,7 +293,15 @@ impl Team {
             abandoned: None,
             handoff: 0.,
         };
-        Self { crew, disabled: stranded, salvage: stranded, distress: false, contact: None, occupied: false }
+        Self {
+            crew,
+            watch: Watch::new([car.x, car.z]),
+            disabled: stranded,
+            salvage: stranded,
+            distress: false,
+            contact: None,
+            occupied: false,
+        }
     }
 
     fn wake(&mut self, run: &mut Run, id: u32) {
@@ -310,6 +326,9 @@ impl Team {
         let occupied = operators.iter().any(|(_, seat)| seat.car == id) || run.riders().any(|(_, car, _)| car == id);
         if self.occupied != occupied {
             self.occupied = occupied;
+            if !occupied && matches!(self.watch.order, Order::Park) && apart(self.watch.home, [car.x, car.z]) > 25. {
+                self.recall();
+            }
             self.crew.driver = Driver::default();
             self.crew.since = run.t;
             self.cease();
@@ -331,14 +350,19 @@ impl Team {
             self.disabled = true;
             self.salvage = true;
             self.distress = true;
+            self.issue(Order::Park, [car.x, car.z]);
             self.cease();
             self.contact = None;
             if let Some(held) = run.car(id) {
                 held.running = false;
             }
         }
-        let braked = self.disabled || run.t - self.crew.since < 1.25 || quiet;
+        let braked = self.disabled || run.t - self.crew.since < 1.25 || self.pauses(run, car);
+        self.crew.driver.finite = true;
         let orders = if braked { PARK } else { self.crew.relief_orders(run, car, dt, goal, road) };
+        if self.crew.driver.failed {
+            self.failed(run.t, [car.x, car.z]);
+        }
         let sprint = car.frame == Frame::Mastiff
             && !orders.brake
             && self.crew.mark.is_none()
@@ -348,18 +372,13 @@ impl Team {
         if now.roam.is_some_and(|gear| gear.tumbles()) {
             self.cease();
         } else if !self.disabled {
-            self.engage(run, &now, dt, quiet);
-        }
-    }
-
-    /// The Panther screens the escort's approach. The Meerkat holds a longer lane and the Mastiff
-    /// leaves the screen to intercept a close approach. A report goes stale in five seconds.
-    fn destination(&self, run: &Run, car: &Vehicle, escort: [f64; 2], cover: [f64; 2]) -> [f64; 2] {
-        let threat = self.contact.filter(|(_, when)| run.t - when <= 5.).map(|(at, _)| at);
-        match car.frame {
-            Frame::Panther => escort,
-            Frame::Meerkat => threat.filter(|&at| apart(at, cover) < 48.).unwrap_or(cover),
-            Frame::Mastiff => threat.unwrap_or(escort),
+            let local = self.watch.destination().is_none();
+            if now.frame == Frame::Meerkat && now.motion.speed.abs() > 0.35 {
+                self.cease();
+            } else {
+                self.engage(run, &now, dt, quiet || local);
+                self.watch_road(run, dt);
+            }
         }
     }
 

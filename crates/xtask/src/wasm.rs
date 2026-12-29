@@ -13,8 +13,9 @@ use std::process::Command;
 /// share space with navigation, fitted weapons and squad fire. The 47 enemy moves add about 55 KB for
 /// decisions, collision, recovery, squad effects and snapshots. The intro's forked road, suspension,
 /// interceptors, wheel damage and falling spans run in both builds. The measured releases leave
-/// about 10 KB each for compiler variation. Poses, effects and audio stay on the client.
-const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 1_980_000), ("mission-wasm", "mission", 2_006_000)];
+/// about 10 KB each for compiler variation. Crew duties, route checks, scavengers and container
+/// stock bring the room to 2,024,820 bytes and the mission to 2,052,623. Poses stay on the client.
+const MODULES: [(&str, &str, u64); 2] = [("room-wasm", "room", 2_035_000), ("mission-wasm", "mission", 2_063_000)];
 const TARGET: &str = "wasm32-unknown-unknown";
 const MADE: &str = "generated/wasm";
 

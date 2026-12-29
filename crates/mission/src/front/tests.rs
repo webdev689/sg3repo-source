@@ -33,7 +33,7 @@ fn orders(hold: bool, level: i32, region: Option<i32>) -> Vec<u8> {
     order
 }
 
-fn play(hold: bool, level: i32, region: i32) -> Run {
+pub(super) fn play(hold: bool, level: i32, region: i32) -> Run {
     let mut run = deployed(&mut map(), &orders(hold, level, Some(region)));
     ticks(&mut run, 1.);
     run
@@ -47,7 +47,7 @@ fn ticks(run: &mut Run, seconds: f64) {
 fn front(run: &Run) -> &Front {
     run.front.as_ref().expect("garrison")
 }
-fn stand(run: &mut Run, [x, z]: Point) {
+pub(super) fn stand(run: &mut Run, [x, z]: Point) {
     run.reset_player(z, x);
     run.player.motion.height = run.grade(x, z);
     run.player.y += run.player.motion.height;
@@ -71,8 +71,10 @@ fn legacy_order_and_invalid_extensions() {
 fn regional_strength_and_guardian_are_bounded() {
     let held = play(false, 2, 0);
     let lost = play(false, 2, 3);
-    assert_eq!(front(&held).base_count(), 4);
-    assert!(front(&held).line().count() > front(&lost).line().count());
+    assert_eq!(front(&held).base_count(), 3);
+    assert_eq!(front(&lost).base_count(), 0);
+    assert!(front(&lost).line().next().is_none() && lost.vehicles.is_empty());
+    assert_eq!((front(&lost).screen(12), front(&lost).lost()), (0, 0));
     assert!(front(&held).line().all(|soldier| soldier.rifle.is_some_and(|gun| gun.faction == front(&held).ours)));
     for (level, region, count) in [(1, 4, 0), (2, 4, 1), (4, 1, 0)] {
         let run = play(false, level, region);
@@ -98,8 +100,7 @@ fn a_remote_attack_still_happens_while_the_landing_is_quiet() {
     assert!(front(&run).patrol_scale() > 0.);
     ticks(&mut run, 78.);
     assert!(front(&run).quiet());
-    assert_eq!(front(&run).deployment, 3);
-    assert!(run.vehicles.iter().filter(|car| car.fielded && car.running).count() >= 2);
+    assert!(run.vehicles.iter().filter(|car| car.fielded && car.running).count() <= 1);
 }
 #[test]
 fn rescue_requires_a_second_press_and_a_living_escort() {
@@ -131,7 +132,7 @@ fn rescue_requires_a_second_press_and_a_living_escort() {
     assert_eq!(run.operation.as_ref().expect("deployed fixture").exit().phase, Exit::Locked);
 }
 #[test]
-fn defense_preparation_and_extraction_recall_use_the_same_survivors() {
+fn defense_holds_its_guard_post_without_discounting_extraction() {
     let mut run = play(true, 2, 0);
     assert!(front(&run).quiet());
     assert!(run.host.is_empty());
@@ -139,13 +140,13 @@ fn defense_preparation_and_extraction_recall_use_the_same_survivors() {
     stand(&mut run, post);
     ticks(&mut run, 9.);
     assert_eq!(front(&run).sites[0].state, State::Held);
-    assert_eq!(front(&run).arrival_force(), -1);
+    assert_eq!(front(&run).arrival_force(), 0);
     assert_eq!(run.operation.as_ref().expect("deployed fixture").exit().phase, Exit::Locked);
     run.operation.as_mut().expect("deployed fixture").exit_mut().call();
     ticks(&mut run, 0.5);
     let line = front(&run);
     assert_eq!(line.pulse.name(), "evac");
-    assert!(line.details.iter().filter(|detail| detail.home == 0).all(|detail| detail.route == line.base_count()));
+    assert!(line.details.iter().filter(|detail| detail.home == 0).all(|detail| detail.route == 0));
 }
 
 #[test]
@@ -188,19 +189,23 @@ fn the_stabilised_soldier_walks_the_route_and_holds_the_transmitter() {
     }
     assert!(gap(previous, exit) < 10.);
     assert_eq!(front(&run).sites[1].state, State::Held);
-    assert_eq!(run.operation.as_ref().expect("open mission").exit().phase, Exit::Locked);
+    let exit = run.operation.as_mut().expect("open mission").exit_mut();
+    assert_eq!(exit.phase, Exit::Locked);
+    exit.call();
+    ticks(&mut run, 0.1);
+    assert!(front(&run).covering(1));
 }
 
 #[test]
 fn the_whole_patrol_goes_with_the_survivor_it_was_found_with() {
-    let mut run = play(false, 1, 1);
+    let mut run = play(false, 1, 0);
     let (start, exit) = (front(&run).sites[1].at, front(&run).exit);
     let patrol = |run: &Run| -> Vec<Point> {
         let line = front(run);
         let of = line.details.iter().zip(&line.friends).filter(|(detail, _)| detail.home == 1);
         of.map(|(_, soldier)| here(soldier)).collect()
     };
-    assert_eq!(patrol(&run).len(), 3);
+    assert_eq!(patrol(&run).len(), 2);
     stand(&mut run, start);
     assert!(run.work_front(true, 2.1));
     // Nobody wanders off between the bandage and the order to move.
@@ -294,11 +299,9 @@ fn a_replacement_commander_does_not_inherit_a_partial_hold() {
 
 #[test]
 fn recovery_calls_follow_real_hulls_and_never_replace_a_guard_post() {
-    let mut run = play(false, 1, 1);
-    assert!(front(&run).sites.iter().all(|site| site.task != Task::Recover));
-    ticks(&mut run, 45.);
+    let run = play(false, 1, 1);
     let line = front(&run);
-    assert_eq!(line.sites[2].task, Task::Post);
+    assert_eq!(line.sites[0].task, Task::Post);
     let crew = line.sites.iter().find(|site| site.task == Task::Recover).expect("actual dispatch");
     let id = crew.hull.expect("request names a hull");
     assert_eq!(line.motors.pos(&run, id), Some(crew.at));
@@ -306,36 +309,34 @@ fn recovery_calls_follow_real_hulls_and_never_replace_a_guard_post() {
 }
 
 #[test]
-fn a_destroyed_repair_cannot_reinforce_extraction() {
+fn a_destroyed_repair_loses_its_escort_leg() {
     let mut run = play(false, 1, 2);
     let site = front(&run).sites.iter().find(|site| site.hull.is_some()).expect("stranded crew");
     let id = site.hull.expect("disabled vehicle");
     let [x, z] = site.at;
     stand(&mut run, [x + 5.5, z]);
     ticks(&mut run, 8.5);
-    let line = run.front.as_mut().expect("garrison");
-    for station in &mut line.sites {
-        if station.hull != Some(id) {
-            station.state = State::Open;
-            station.progress = 0.;
-        }
-    }
-    assert!(line.relief());
+    assert_eq!(front(&run).aid, Aid::Escort(id));
     run.car(id).expect("repaired hull").hp = 0.;
     ticks(&mut run, 0.5);
     assert!(front(&run).sites.iter().any(|site| site.hull == Some(id) && site.state == State::Lost));
-    assert!(!front(&run).relief());
+    assert_eq!(front(&run).aid, Aid::Spent);
 }
 
 #[test]
-fn intel_thins_a_wave_without_promising_a_relief_column() {
+fn intel_marks_one_real_approach_without_discounting_a_wave() {
     let mut run = play(false, 1, 1);
     let line = run.front.as_mut().expect("garrison");
     let mut report = Site::at(line.exit, Task::Intel);
-    report.state = State::Held;
+    report.recorder = true;
     line.sites.push(report);
-    assert_eq!(line.arrival_force(), -1);
-    assert!(!line.relief());
+    line.act(line.sites.len() - 1);
+    assert_eq!(line.arrival_force(), 0);
+    assert!(line.intel);
+    line.approach([12., 4.]);
+    line.approach([30., 6.]);
+    assert!(!line.intel);
+    assert_eq!(line.approach.map(|(at, _)| at), Some([12., 4.]));
     line.sites.last_mut().expect("report").state = State::Lost;
     assert_eq!(line.arrival_force(), 0);
     assert_eq!(line.lost(), 0);
@@ -357,7 +358,7 @@ fn strike_warning_reaches_only_the_exposed_commander_and_preempts_routine_calls(
 }
 
 #[test]
-fn an_alarm_gets_one_responder_and_leaves_a_home_guard() {
+fn an_alarm_gets_one_pair_and_leaves_a_home_guard() {
     let mut run = play(false, 1, 0);
     let mut line = run.front.take().expect("garrison");
     for site in &mut line.sites {
@@ -368,6 +369,7 @@ fn an_alarm_gets_one_responder_and_leaves_a_home_guard() {
         run.with_operation(|op, run| line.command(run, op));
         let mut incoming = line.details.iter().filter(|detail| detail.home != 2 && detail.route == 2);
         let home = incoming.next().expect("relief on the road").home;
+        assert_eq!(incoming.next().map(|d| d.home), Some(home));
         assert!(incoming.next().is_none(), "other garrisons must not converge");
         assert!(line.details.iter().any(|detail| detail.home == home && detail.route == home));
     }
@@ -403,7 +405,7 @@ fn two_wings_inherit_the_watch_when_both_sentries_are_dead() {
     for (detail, soldier) in line.details.iter_mut().zip(&mut line.friends) {
         if detail.home == 0 {
             if detail.wing {
-                detail.route = 3;
+                detail.route = 2;
             } else {
                 soldier.hp = 0.;
             }
@@ -472,11 +474,11 @@ fn the_distress_bonus_uses_real_actors_and_a_stabilized_engineer_is_not_yet_home
             run.front = Some(line);
         };
         issue(&mut run);
-        assert_eq!(front(&run).radio.unwrap().0, "Engineer down. Stabilize for relief");
+        assert_eq!(front(&run).radio.expect("radio").0, "Engineer down. Stabilize for relief");
         assert!(!front(&run).engineers_rescued());
         assert!(run.work_front(true, 2.1));
         issue(&mut run);
-        assert_eq!(front(&run).next_strike, 10.);
+        assert!(!front(&run).next_strike.is_finite());
         assert_eq!(front(&run).sites[1].task, Task::Escort);
         assert!(!front(&run).engineers_rescued());
         run.work_front(false, DT);
@@ -506,9 +508,9 @@ fn field_effects_are_verified_and_apply_to_both_missions() {
         packet.extend(words(&[0x4146_5452, i32::from(INTEL | ENGINEERS)]));
         let mut run = deployed(&mut map(), &packet);
         ticks(&mut run, 1.);
-        assert_eq!(front(&run).arrival_force(), -1);
-        assert!(front(&run).next_car < if defense { 18. } else { 28. });
-        assert_eq!(front(&run).next_strike, 4.);
+        assert_eq!(front(&run).arrival_force(), 0);
+        assert!(front(&run).intel && front(&run).has(ENGINEERS));
+        assert!(!front(&run).next_strike.is_finite());
     }
 }
 
@@ -520,10 +522,10 @@ fn the_fletcher_falls_once_and_only_the_recorder_can_pay_for_the_recovery() {
         let mut run = deployed(&mut map(), &packet);
         ticks(&mut run, 1.);
         let mut line = run.front.take().expect("garrison");
-        let [x, z] = line.sites[3].at;
+        let [x, z] = line.sites[0].at;
         stand(&mut run, [x - 24., z]);
         line.t = 80.;
-        line.sites[3].alarm = true;
+        line.sites[0].alarm = true;
         line.radio = None;
         line.recon(&mut run);
         assert!(line.wreck.is_some());
@@ -591,6 +593,7 @@ fn a_medic_can_answer_on_the_final_frame_between_garrison_updates() {
         assert!(run.work_front(true, 2.1));
         run.with_operation(|op, run| run.front_tick(op, DT));
         assert!(!front(&run).calling());
-        assert_eq!(front(&run).next_strike < 100., rewarded);
+        assert_eq!(front(&run).next_strike, 100.);
+        assert_eq!(front(&run).intel, rewarded);
     }
 }
