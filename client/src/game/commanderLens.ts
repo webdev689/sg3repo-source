@@ -13,57 +13,57 @@ const margin = 0.22;
 
 // Intersect the whole segment in each counter's local axes. Thin or turned obstructions
 // between clear endpoints count. A seated pivot starts inside its own bench.
-function counters(from: Point, dx: number, dz: number, blocks: City['blocks'], seated: boolean) {
+function counters(from: Point, deltaX: number, deltaZ: number, blocks: City['blocks'], seated: boolean) {
   let limit = 1;
   for (const b of blocks) {
     const x = from.x - b.x,
       z = from.z - b.z;
-    const u = x * b.c - z * b.s,
-      v = x * b.s + z * b.c;
-    const du = dx * b.c - dz * b.s,
-      dv = dx * b.s + dz * b.c;
-    if (seated && Math.abs(u) <= b.w / 2 && Math.abs(v) <= b.d / 2) continue;
+    const localX = x * b.c - z * b.s,
+      localZ = x * b.s + z * b.c;
+    const stepX = deltaX * b.c - deltaZ * b.s,
+      stepZ = deltaX * b.s + deltaZ * b.c;
+    if (seated && Math.abs(localX) <= b.w / 2 && Math.abs(localZ) <= b.d / 2) continue;
     const w = b.w / 2 + margin,
-      d = b.d / 2 + margin;
-    let lo = 0,
-      hi = limit;
-    if (Math.abs(du) < 1e-9) {
-      if (Math.abs(u) > w) continue;
+      depth = b.d / 2 + margin;
+    let low = 0,
+      high = limit;
+    if (Math.abs(stepX) < 1e-9) {
+      if (Math.abs(localX) > w) continue;
     } else {
-      lo = Math.max(lo, ((du > 0 ? -w : w) - u) / du);
-      hi = Math.min(hi, ((du > 0 ? w : -w) - u) / du);
+      low = Math.max(low, ((stepX > 0 ? -w : w) - localX) / stepX);
+      high = Math.min(high, ((stepX > 0 ? w : -w) - localX) / stepX);
     }
-    if (lo > hi) continue;
-    if (Math.abs(dv) < 1e-9) {
-      if (Math.abs(v) > d) continue;
+    if (low > high) continue;
+    if (Math.abs(stepZ) < 1e-9) {
+      if (Math.abs(localZ) > depth) continue;
     } else {
-      lo = Math.max(lo, ((dv > 0 ? -d : d) - v) / dv);
-      hi = Math.min(hi, ((dv > 0 ? d : -d) - v) / dv);
+      low = Math.max(low, ((stepZ > 0 ? -depth : depth) - localZ) / stepZ);
+      high = Math.min(high, ((stepZ > 0 ? depth : -depth) - localZ) / stepZ);
     }
-    if (lo <= hi) limit = lo;
+    if (low <= high) limit = low;
   }
   return limit;
 }
 
-function lastClear(lo: number, hi: number, blocked: (t: number) => boolean) {
+function lastClear(low: number, high: number, blocked: (t: number) => boolean) {
   for (let i = 0; i < 10; i++) {
-    const mid = (lo + hi) / 2;
-    if (blocked(mid)) hi = mid;
-    else lo = mid;
+    const mid = (low + high) / 2;
+    if (blocked(mid)) high = mid;
+    else low = mid;
   }
-  return lo;
+  return low;
 }
 
 export function courtClearance(from: Point, to: Point, blocks: City['blocks'], sight: City['blocks'], seated: boolean) {
-  const dx = to.x - from.x,
-    dz = to.z - from.z;
-  const length = Math.hypot(dx, dz);
-  let limit = counters(from, dx, dz, blocks, seated);
+  const deltaX = to.x - from.x,
+    deltaZ = to.z - from.z;
+  const length = Math.hypot(deltaX, deltaZ);
+  let limit = counters(from, deltaX, deltaZ, blocks, seated);
   // The authored floors and rails also bound a seated orbit. Refine the first crossing
   // so the lens glides along slopes instead of moving in increments of a whole sample.
   const outside = (t: number) => {
-    const x = from.x + dx * t,
-      z = from.z + dz * t;
+    const x = from.x + deltaX * t,
+      z = from.z + deltaZ * t;
     return !courtBoundary(x, z) || courtHeight(x, z) + margin > mix(from.y, to.y, t);
   };
   const steps = Math.max(1, Math.ceil((length * limit) / 0.12));
@@ -75,7 +75,7 @@ export function courtClearance(from: Point, to: Point, blocks: City['blocks'], s
     }
   }
   // Indexed sight catches facades absent from the movement boxes.
-  const wall = (t: number) => courtObstructed(sight, from.x, from.z, from.x + dx * t, from.z + dz * t) === true;
+  const wall = (t: number) => courtObstructed(sight, from.x, from.z, from.x + deltaX * t, from.z + deltaZ * t) === true;
   if (!wall(limit)) return limit;
   return Math.max(0, lastClear(0, limit, wall) - margin / Math.max(0.01, length));
 }

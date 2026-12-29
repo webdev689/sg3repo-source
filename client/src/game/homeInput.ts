@@ -10,6 +10,7 @@ import type { Registry } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
 import { gestureLabels, hubActions, hubParts, courtCommands } from './courtControls.ts';
+import type { CommanderView } from './commanderView.ts';
 import { TravelHold } from './travelHold.ts';
 import { CourtDirectory, courtStrip, inside, type CityHud } from './courtDirectory.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
@@ -20,7 +21,7 @@ import { belowTracker } from './watchTracker.ts';
 export const HOME_TIMING = { skip: 51, control: 56.5, score: 57 } as const;
 
 export interface HomeFrame {
-  readonly commander?: import('./commanderView.ts').CommanderView;
+  readonly commander?: CommanderView;
   readonly pulse?: CourtPulse;
   readonly archive?: CourtArchive;
   readonly visitPlace?: (place: 'board' | 'memorial' | 'inspect', id?: string) => void;

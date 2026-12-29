@@ -199,16 +199,18 @@ test('city command cells take a press without sending it to the vendor, camera o
 
 test('the camera switches on fresh presses while walking, never through the directory or Pause', () => {
   const { frame, actions } = visit();
-  const r3 = { standard: true, pressed: Array.from({ length: 12 }, (_, i) => i === 11), buttons: [], axes: [] };
+  const pressed = Array<boolean>(12).fill(false);
+  pressed[11] = true;
+  const stick = { standard: true, pressed, buttons: [], axes: [] };
   contained(frame([key('V')]));
   contained(frame([key('v', true)]));
-  contained(frame([], r3));
-  contained(frame([], r3));
+  contained(frame([], stick));
+  contained(frame([], stick));
   assert.deepEqual(actions.splice(0), ['view', 'view']);
   contained(frame([key('Tab')]));
-  contained(frame([key('v')], r3));
-  contained(frame([key('Tab')], r3));
-  contained(frame([], r3));
+  contained(frame([key('v')], stick));
+  contained(frame([key('Tab')], stick));
+  contained(frame([], stick));
   contained(frame([key('P'), key('v')]));
   assert.deepEqual(actions, ['pause']);
 });

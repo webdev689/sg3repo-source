@@ -18,8 +18,8 @@ type Place = 'deck' | 'court';
 type Shot = { camera: Camera; figure: CourtFigure; yaw: number };
 type DeckShot = { deckCamera?: Camera; aboard: Aboard | undefined };
 
-function travelYaw(dx: number, dz: number) {
-  return Math.hypot(dx, dz) > 0.0001 ? Math.atan2(dx, -dz) : undefined;
+function travelYaw(deltaX: number, deltaZ: number) {
+  return Math.hypot(deltaX, deltaZ) > 0.0001 ? Math.atan2(deltaX, -deltaZ) : undefined;
 }
 
 /** One choice per game, shared by the two places the player walks as their commander. */
@@ -42,8 +42,8 @@ export class CommanderView {
   }
 
   /** A Company sees the same body heading while its owner looks around on the spot. */
-  onDeck(p: Pick<Eye, 'x' | 'z' | 'yaw'>, yaw = p.yaw) {
-    const { x, z } = p;
+  onDeck(player: Pick<Eye, 'x' | 'z' | 'yaw'>, yaw = player.yaw) {
+    const { x, z } = player;
     const last = this.previous;
     if (this.third && last?.place === 'deck' && Math.hypot(x - last.x, z - last.z) <= 2)
       yaw = travelYaw(x - last.x, z - last.z) ?? last.yaw;
@@ -127,9 +127,9 @@ export class CommanderView {
       aboard(camera, aspect) {
         const others = aboard(camera, aspect);
         // The galaxy chart borrows this pass as it moves past the shoulder to the glass.
-        const dx = x - camera.x,
-          dz = z - camera.z;
-        if (dx * Math.sin(camera.yaw) - dz * Math.cos(camera.yaw) < 1.07) return others;
+        const deltaX = x - camera.x,
+          deltaZ = z - camera.z;
+        if (deltaX * Math.sin(camera.yaw) - deltaZ * Math.cos(camera.yaw) < 1.07) return others;
         return { ...others, figures: [shot.figure, ...others.figures] };
       },
     };
@@ -169,7 +169,8 @@ export class CommanderView {
       const heading = this.previous?.place === 'court' ? this.previous.yaw : yaw;
       return { cam: lens([x, y, z], yaw, pitch, 0, fov), yaw: seat?.yaw ?? heading };
     }
-    const c = shot.camera;
-    return { cam: lens([c.x, c.y, c.z], c.yaw, c.pitch, 0, fov), figure: shot.figure, yaw: shot.yaw };
+    const camera = shot.camera;
+    const cam = lens([camera.x, camera.y, camera.z], camera.yaw, camera.pitch, 0, fov);
+    return { cam, figure: shot.figure, yaw: shot.yaw };
   }
 }

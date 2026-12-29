@@ -118,9 +118,9 @@ test('the lens stays above the backrest at every seat through the entire look ra
       for (const pitch of [-1.32, 0, 1.37]) {
         const player = { ...eye, x, z, pitch, yaw: seat.yaw + turn };
         const lens = new CommanderLens();
-        const c = lens.place(player, ground, true, (a, b) => courtClearance(a, b, [], [], true), 0, true, true);
-        assert.ok(c && c.y >= ground + 1);
-        assert.ok(c.y - courtHeight(c.x, c.z) >= 0.22);
+        const camera = lens.place(player, ground, true, (a, b) => courtClearance(a, b, [], [], true), 0, true, true);
+        assert.ok(camera && camera.y >= ground + 1);
+        assert.ok(camera.y - courtHeight(camera.x, camera.z) >= 0.22);
       }
     }
   }
@@ -144,14 +144,14 @@ test('a grazing view at a pressure jamb keeps all four corners of the turning ca
     for (const pitch of [-1.32, -0.13, 0, 0.8, 1.37]) {
       const lens = new CommanderLens();
       const clear: Clearance = (a, b) => deckClearance(a, b, [], open);
-      const c = lens.place({ ...eye, yaw, pitch }, 0, false, clear, 0, true, true);
-      assert.ok(c);
-      const r = Math.hypot(c.x - eye.x, c.z - eye.z);
+      const camera = lens.place({ ...eye, yaw, pitch }, 0, false, clear, 0, true, true);
+      assert.ok(camera);
+      const radius = Math.hypot(camera.x - eye.x, camera.z - eye.z);
       for (const w of [-0.735, 0.735]) {
-        const x = eye.x + (w * (c.z - eye.z)) / r,
-          z = eye.z - (w * (c.x - eye.x)) / r;
+        const x = eye.x + (w * (camera.z - eye.z)) / radius,
+          z = eye.z - (w * (camera.x - eye.x)) / radius;
         for (const y of [0, 1.96]) {
-          const point = project(c, basis(c), x, y, z, 768, 432);
+          const point = project(camera, basis(camera), x, y, z, 768, 432);
           assert.ok(point.depth > 0.09 && point.x > 0 && point.x < 768 && point.y > 0 && point.y < 432);
         }
       }
