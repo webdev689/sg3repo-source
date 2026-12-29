@@ -1,12 +1,13 @@
 // The vessel's large screen as markup: its frame, its three lists and what each choice in them shows. What it sells
-// and for how much is `platform/vesselModules.ts` and `platform/ordnance.ts`; the rules hold the same and decide.
+// and for how much is `platform/vesselModules.ts` and `platform/ordnancePrices.ts`; the rules hold the same and decide.
 import type { commandFunds } from '../../../shared/crew/commandRecord.ts';
 import { EMBLEM_HEIGHT, EMBLEM_WIDTH } from '../platform/ordnanceEmblems.ts';
 import { interiorOf } from '../platform/interiors.ts';
 import { liveryOf, patternOf } from '../platform/liveries.ts';
 import { currencies, lootIcon, lootName } from '../platform/loot.ts';
 import type { OperationsMenu } from '../platform/operations.ts';
-import { type Ordnance, ordnance, ordnanceKinds, RANK_ALLOY, rankOf, type Rank } from '../platform/ordnance.ts';
+import { type Ordnance, ordnance, ordnanceKinds, rankOf, type Rank } from '../platform/ordnance.ts';
+import { RANK_ALLOY, unlockAlloy } from '../platform/ordnancePrices.ts';
 import { LEVEL_ALLOY, LEVELS, levelsOf, modules } from '../platform/vesselModules.ts';
 import { balance } from './commanderCard.ts';
 import { interiorFields, registryFields } from './menuText.ts';
@@ -56,7 +57,7 @@ const moduleOf = (piece: Ordnance): number => ordnanceKinds.find(({ id }) => id 
 export function ordnanceOffer({ modules: fitted, ordnance: bought, bank }: OperationsMenu, piece: Ordnance): Offer {
   const rank = rankOf(piece, bought);
   if (rank === piece.ranks.length) return { price: null, ready: false, word: 'Highest rank', said: '' };
-  const price = RANK_ALLOY[rank]!;
+  const price = rank ? RANK_ALLOY[rank - 1]! : unlockAlloy(piece);
   const module = moduleOf(piece);
   if (levelsOf(fitted)[module]! >= rank) return priced(price, bank.alloy, rank ? 'Hold to upgrade' : 'Hold to unlock');
   const needs = levelName(module, rank);
@@ -104,7 +105,7 @@ export function ordnanceList(menu: OperationsMenu, picked: Picked): string {
         const mark = rank ? 'done' : 'open';
         const place = menu.brought.indexOf(piece.id) + 1;
         const has = place ? `Brought, ${place}` : `Rank ${rank}`;
-        const note = rank ? has : `${RANK_ALLOY[0]} Alloy`;
+        const note = rank ? has : `${unlockAlloy(piece)} Alloy`;
         const data = `id="op-${piece.id}" data-ordnance="${piece.id}"`;
         return row(data, piece.name, note, mark, picked.ordnance === piece.id, ordnanceBadge(piece.id));
       });

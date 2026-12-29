@@ -2,10 +2,10 @@
 // picture is read, not which picture it is, and these have harder edges than any of it. The sizes are the art's own,
 // where a shader counts on them.
 import { deckFittings } from '../../client/src/mission/keel/fittings.ts';
-import { hangarPieces } from '../../client/src/mission/keel/hangarPieces.ts';
+import { deckPieces } from '../../client/src/mission/keel/hangarPieces.ts';
 import { hullPieces } from '../../client/src/mission/keel/hullPieces.ts';
-import { Kit, SPACE } from '../../client/src/mission/keel/kit.ts';
-import { makeMaterials } from '../../client/src/mission/keel/pixels.ts';
+import { HANGAR, Kit, SPACE } from '../../client/src/mission/keel/kit.ts';
+import { makeMaterials, materialTile } from '../../client/src/mission/keel/pixels.ts';
 import { ART, artAt, type ArtName } from '../../client/src/platform/art.ts';
 
 type Point = readonly [number, number, number];
@@ -87,6 +87,7 @@ class Mesh<Corner> {
 const tile = ([x, y, w, h]: Slot, name: string, rest = {}) =>
   [name, { x, y, w, h, metres: 4, emission: false, alpha: false, pbr: true, ...rest }] as const;
 /** The passage's own tiles, painted by the game: each at the size it paints. */
+const shipSheet = [1024, 1024] as const;
 const slots = {
   floor: [2, 2, 256, 256],
   wall: [262, 2, 256, 256],
@@ -100,7 +101,7 @@ const plain = [190, 190, 190, 0] as const;
 
 /** A passage eighteen metres long: a plated floor with gratings let into it, walls, thin lit strips and posts. */
 function passage() {
-  const mesh = new Mesh<readonly [number, number, number, number]>(1024, 512);
+  const mesh = new Mesh<readonly [number, number, number, number]>(...shipSheet);
   for (let z = -7; z < 11; z += 2) {
     mesh.face([-1.6, 0, z], [3.2, 0, 0], [0, 0, 2], slots.floor, plain);
     mesh.face([-0.5, 0.02, z], [1, 0, 0], [0, 0, 1.6], slots.grate, plain);
@@ -120,17 +121,31 @@ function passage() {
   return { bytes, count: mesh.corners.length };
 }
 
-/** The tiles that the modules' pieces ask a ship's sheet for beside the passage's, each at the size the game paints it
- *  and all in one place: the ship drawn here is basic, so it shows none. */
+/** The closed doors and lift signs are visible on a basic ship. Give each tile its own
+ *  space below the chart, with the same two-pixel border as the rest of the sheet. */
 function pieceTiles(ext: boolean): [string, Slot][] {
   const asked = new Set<string>();
   const tiles = new Proxy({}, { get: (_none, name: string) => (asked.add(name), { x: 0, y: 0, w: 64, h: 64 }) });
-  for (const { draw } of ext ? hullPieces : hangarPieces) draw(new Kit({ size: [1024, 512], tiles }, SPACE));
-  const painted = makeMaterials(9627, 'crimson', 'IRON VOW', ext).tiles;
-  return [...asked].flatMap((name) => {
-    const { w, h } = painted[name]!;
-    return name in slots ? [] : [[name, [760, 2, w, h]]];
-  });
+  for (const { draw } of ext ? hullPieces : deckPieces) draw(new Kit({ size: shipSheet, tiles }, ext ? SPACE : HANGAR));
+  const painted = makeMaterials(9627, 'crimson', 'IRON VOW', ext);
+  const extra: [string, Slot][] = [];
+  let left = 2,
+    top = 330,
+    height = 0;
+  for (const name of asked) {
+    if (name in slots) continue;
+    const { w, h } = materialTile(painted, name);
+    if (left + w + 2 > shipSheet[0]) {
+      left = 2;
+      top += height + 4;
+      height = 0;
+    }
+    if (left + w + 2 > shipSheet[0] || top + h + 2 > shipSheet[1]) throw Error('No room for ' + name);
+    extra.push([name, [left, top, w, h]]);
+    height = Math.max(height, h);
+    left += w + 4;
+  }
+  return extra;
 }
 
 /** A ship's parts, the hull's the passage's mesh in the hull's own colours. */
@@ -147,7 +162,7 @@ const parts = (ext: boolean) => ({
   blocks: [],
   fields: [],
   atlas: {
-    size: [1024, 512],
+    size: shipSheet,
     seed: 9627,
     wear: 43,
     tiles: Object.fromEntries(

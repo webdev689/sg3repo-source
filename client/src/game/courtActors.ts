@@ -4,7 +4,7 @@ import type { V, View } from '../gpu/raumPath.ts';
 import { rig } from '../mission/crew/atlas.ts';
 import { actor } from '../mission/crew/body.ts';
 import { style, type Config } from '../mission/crew/look.ts';
-import { frameOf, pivot, wardrobe, type Uniform } from '../mission/crew/native.ts';
+import { frameOf, pivot, wardrobe, type Uniform, type Clip, type Pose } from '../mission/crew/native.ts';
 import { canvas } from '../mission/crew/pen.ts';
 import { blocked, commanderName, type CommanderPresence } from './commanderPlates.ts';
 
@@ -75,23 +75,31 @@ export function visibleCommanders(
 /** Draws one commander, `ahead` of the city's clock by a time of their own, seconds, so a crowd walks out of step and
  *  no one frame paints all of them. */
 function member(ahead: number) {
+  const card = actorCard();
+  return (person: Presence, time: number, eye: V): VisibleFigure => {
+    const { id, x, z, yaw, walking, look } = person;
+    const facing = courtFacing(yaw, x, z, eye);
+    const clip = walking ? 'walk' : 'idle';
+    return { id, x, z, person, ...card(look, facing, clip, frameOf(rig, clip, time + ahead)) };
+  };
+}
+
+/** A native cell shared by walking commanders and recruits. Pose samples are built only on a new frame. */
+export function actorCard() {
   const portrait = canvas(48, 64);
   const pen = portrait.getContext('2d')!;
   pen.imageSmoothingEnabled = false;
   const draw = actor();
   let previous: (Uniform & { facing: number; frame: number; clip: string }) | undefined;
   let revision = 0;
-  return (person: Presence, time: number, eye: V): VisibleFigure => {
-    const { id, x, z, yaw, walking, look } = person;
-    const facing = courtFacing(yaw, x, z, eye);
-    const clip = walking ? 'walk' : 'idle';
-    const frame = frameOf(rig, clip, time + ahead);
+  return (look: Config, facing: number, clip: Clip, frame: number, custom?: { key: string; pose: () => Pose }) => {
+    const key = custom?.key ?? clip;
     const lookKey = wardrobe(style(look));
     // Face is a portrait-only field. Compare the native costume so in-place edits repaint correctly.
     if (
       !previous ||
       previous.facing !== facing ||
-      previous.clip !== clip ||
+      previous.clip !== key ||
       previous.frame !== frame ||
       previous.tone !== lookKey.tone ||
       previous.hair !== lookKey.hair ||
@@ -100,13 +108,13 @@ function member(ahead: number) {
       previous.hat !== lookKey.hat ||
       previous.outfit !== lookKey.outfit
     ) {
-      const cell = draw(look, clip, frame, facing);
+      const cell = draw(look, clip, frame, facing, custom?.pose());
       pen.clearRect(0, 0, 48, 64);
       pen.drawImage(cell, pivot[0] - 24, pivot[1] - 64, 48, 64, 0, 0, 48, 64);
       revision++;
-      previous = { ...lookKey, facing, clip, frame };
+      previous = { ...lookKey, facing, clip: key, frame };
     }
-    return { id, x, z, portrait, revision, person };
+    return { portrait, revision };
   };
 }
 

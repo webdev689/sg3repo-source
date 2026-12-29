@@ -5,7 +5,7 @@
 use crate::json::{Value, Writer};
 use crate::parts::Options;
 use crate::profile::{MAX_INTERIOR, MAX_LIVERY, MAX_ORIGIN, MAX_PATH};
-use crate::refit::{LEVEL_ALLOY, MODULES, ORDNANCE, RANK_ALLOY};
+use crate::refit::{LEVEL_ALLOY, MAX_RANK, MODULES, ORDNANCE};
 use crate::tables::{Gun, LOOK_OPTIONS, Step};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -470,7 +470,7 @@ fn act(value: &Value) -> Option<Act> {
         }
         "ordnance" => {
             let ordnance = piece(inner.get("id")?)?;
-            Act::Ordnance { ordnance, rank: whole(inner.get("rank"), RANK_ALLOY.len() as u32)? }
+            Act::Ordnance { ordnance, rank: whole(inner.get("rank"), MAX_RANK)? }
         }
         "call" => Act::Call { piece: piece(inner)? as u32 + 1 },
         "bring" => Act::Bring { place: whole(inner.get("place"), 3)? as usize, ordnance: piece(inner.get("id")?)? },

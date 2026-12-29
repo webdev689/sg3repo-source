@@ -65,6 +65,10 @@ export class SpeechTrack {
     this.send = send;
   }
 
+  get active(): boolean {
+    return this.current !== null;
+  }
+
   stop(): void {
     if (!this.current) return;
     this.current = null;

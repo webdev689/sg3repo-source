@@ -18,7 +18,7 @@ test("the page's asks go to the accounts one at a time, for the commander played
       answers.push(() => done({ crew: `crew ${asked.length}`, refused: null })),
     );
   };
-  const desk = new CrewDesk({ crew }, (message) => said.push(message));
+  const desk = new CrewDesk({ crew, revision: 0 }, (message) => said.push(message));
   const resume: Choice = { kind: 'resume' };
   assert.deepEqual(desk.take([{ kind: 'crew', ask: 4, order }, resume], 2), [resume]);
   desk.ask(2);
@@ -45,7 +45,7 @@ test('accounts that do not answer leave the crew as it was, and the next ask is 
     down
       ? Promise.reject(new SignInDown('the accounts did not answer'))
       : Promise.resolve({ crew: null, refused: null });
-  const desk = new CrewDesk({ crew }, (message) => said.push(message));
+  const desk = new CrewDesk({ crew, revision: 0 }, (message) => said.push(message));
   desk.take([{ kind: 'crew', ask: 1, order }], 0);
   await settled();
   const [first] = said;
@@ -54,4 +54,27 @@ test('accounts that do not answer leave the crew as it was, and the next ask is 
   desk.ask(0);
   await settled();
   assert.deepEqual(said[1], { kind: 'crew', slot: 0, crew: null, refused: null });
+});
+
+test('an account switch discards the old reply and never sends queued orders as the new commander', async () => {
+  const replies: MenuSaid[] = [];
+  const done: (() => void)[] = [];
+  const accounts = {
+    revision: 1,
+    crew: () =>
+      new Promise<{ crew: string; refused: null }>((resolve) => {
+        done.push(() => resolve({ crew: 'previous account', refused: null }));
+      }),
+  };
+  const desk = new CrewDesk(accounts, (reply) => replies.push(reply));
+  desk.ask(1);
+  desk.take([{ kind: 'crew', ask: 2, order }], 1);
+  await settled();
+  accounts.revision++;
+  done[0]!();
+  await settled();
+  desk.take([{ kind: 'crew', ask: 3, order }], 2, false);
+  assert.equal(done.length, 1);
+  assert.equal(replies.length, 3);
+  for (const reply of replies) assert.ok(reply.kind === 'crew' && reply.refused && !('crew' in reply));
 });

@@ -225,6 +225,28 @@ export class Kit {
     );
   }
 
+  /** One whole tile on a flat surface. A stencil or a luminous tick on a
+   *  gauge needs two triangles, and keeps its edges at the tile boundary. */
+  inlay(centre: Point, right: Point, down: Point, tile: string): void {
+    const { x, y, w, h } = this.slot(tile);
+    const out = this.mirrored(unit(cross(down, right)));
+    const lit = tile.startsWith('lit');
+    const shape = ++this.shape;
+    const corner = (u: number, v: number): Corner => ({
+      at: this.mirrored(plus(plus(centre, right, u - 0.5), down, v - 0.5)),
+      out,
+      shape,
+      lit,
+      u: x + w * u,
+      v: y + h * v,
+    });
+    const a = corner(0, 0),
+      b = corner(1, 0),
+      c = corner(1, 1),
+      d = corner(0, 1);
+    this.corners.push(a, b, c, a, c, d);
+  }
+
   /** A lamp: a small box of the light `tile`. */
   lamp(centre: Point, size: Point, tile: string): void {
     this.block(centre, size, tile, 0);
@@ -314,7 +336,9 @@ export class Kit {
     if (dot(out, less(middle(corners), heart)) < 0 !== inside) out = plus([0, 0, 0], out, -1);
     const { x, y, w, h, metres } = this.slot(tile);
     const lit = tile.startsWith('lit');
-    const [across, down] = [ceil(wide / metres - 0.02), ceil(high / metres - 0.02)];
+    // The two percent tolerance is for the last repeat. It must never
+    // remove the only face of a thin strip, bezel or light.
+    const [across, down] = [max(1, ceil(wide / metres - 0.02)), max(1, ceil(high / metres - 0.02))];
     const [spanU, spanV] = [min(1, wide / across / metres), min(1, high / down / metres)];
     const [offU, offV] = [this.chance() * (1 - spanU), this.chance() * (1 - spanV)];
     const [cellsU, cellsV] = [ceil(wide / across / CELL), ceil(high / down / CELL)];

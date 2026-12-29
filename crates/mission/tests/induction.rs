@@ -332,17 +332,17 @@ fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_a
         (rank(STRIKE, 1), None),
         (rank(ARTILLERY, 2), None),
         (rank(SUPPLY, 3), None),
-        (rank(SUPPLY, 2), Some(RANK_ALLOY[1])),
+        (rank(SUPPLY, 2), Some(RANK_ALLOY[0])),
         (rank(SUPPLY, 2), None),
         (rank(SUPPLY, 3), None),
         (level(1, 2), Some(LEVEL_ALLOY[1])),
         (level(1, 3), Some(LEVEL_ALLOY[2])),
         (level(1, 4), None),
-        (rank(SUPPLY, 3), Some(RANK_ALLOY[2])),
-        (rank(SUPPLY, 4), Some(RANK_ALLOY[3])),
+        (rank(SUPPLY, 3), Some(RANK_ALLOY[1])),
+        (rank(SUPPLY, 4), Some(RANK_ALLOY[2])),
         (rank(SUPPLY, 5), None),
         (level(0, 1), Some(LEVEL_ALLOY[0])),
-        (rank(0, 2), Some(RANK_ALLOY[1])),
+        (rank(0, 2), Some(RANK_ALLOY[0])),
         (rank(0, 3), None),
         (level(3, 1), None),
         (rank(ORDNANCE.len(), 1), None),
@@ -375,8 +375,8 @@ fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_a
 
 #[test]
 fn unlocking_the_mastiff_brings_it_from_the_bays_and_keeps_every_rank_on_return() {
-    let mut rig = in_orbit(LEVEL_ALLOY.iter().chain(&RANK_ALLOY).sum());
     let ordnance = MASTIFF as usize - 1;
+    let mut rig = in_orbit(LEVEL_ALLOY.iter().chain(&RANK_ALLOY).sum::<u64>() + ORDNANCE[ordnance].unlock);
     for rank in 1..=4 {
         let buy = Act::Ordnance { ordnance, rank };
         if rank > 1 {
@@ -397,7 +397,7 @@ fn unlocking_the_mastiff_brings_it_from_the_bays_and_keeps_every_rank_on_return(
 
 #[test]
 fn a_vessel_in_service_brings_the_four_pieces_its_commander_chooses() {
-    let mut rig = in_orbit(3 * RANK_ALLOY[0]);
+    let mut rig = in_orbit(ORDNANCE[10].unlock + ORDNANCE[5].unlock + ORDNANCE[6].unlock);
     let bring = |place, id| Act::Bring {
         place,
         ordnance: ORDNANCE.iter().position(|ordnance| ordnance.id == id).expect("a piece"),
@@ -414,6 +414,7 @@ fn a_vessel_in_service_brings_the_four_pieces_its_commander_chooses() {
     rig.act(&Act::Ordnance { ordnance: 5, rank: 1 });
     rig.act(&Act::Ordnance { ordnance: 6, rank: 1 });
     assert_eq!(brought(&rig), [11, 2, 6, 4]);
+    assert_eq!(rig.run.profile.haul.bank.alloy, 0);
     rig.act(&bring(0, "artillery"));
     // One already brought changes places with what is there.
     rig.act(&bring(0, "strafe"));

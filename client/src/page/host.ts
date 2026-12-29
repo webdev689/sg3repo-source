@@ -45,6 +45,7 @@ export interface HostParts {
   readonly commanderKept?: (slot: number) => RecruitStore;
   readonly menus: { heard(said: MenuSaid): void };
   readonly stopChat?: () => void;
+  readonly stopWatch?: () => void;
   /** The title film, which the game plays and pauses. */
   readonly film: { play(play: boolean): void };
   /** The performance readout, where the address asks for one. */
@@ -133,6 +134,7 @@ export class PageHost {
 
   /** What the game's thread said. */
   heard(message: ToPage): void {
+    if (this.state === 'stopped') return;
     switch (message.kind) {
       case 'answer':
         this.calls.answered(message);
@@ -162,6 +164,7 @@ export class PageHost {
         else this.said(message.line);
         return;
       case 'menu':
+      case 'readWatch':
       case 'enlist':
       case 'envoy':
       case 'briefing':
@@ -277,6 +280,7 @@ export class PageHost {
     if (this.state === 'stopped') return;
     this.state = 'stopped';
     this.parts.stopChat?.();
+    this.parts.stopWatch?.();
     this.parts.game.terminate();
     this.parts.sound.close();
     this.parts.film.play(false);

@@ -105,8 +105,9 @@ Vortex, which stand for the grades below them, cost 1,800 more.
 Weapons are separate purchases with rotating rolls. The outfits and banner glyphs cost 900 Shards.
 Mastering a weapon model costs 5,500 more over
 its ten levels, or 55,000 for all ten models
-([[Commander Mastery and Levels Grow With Each Mission]]). Every module, piece of ordnance and rank costs 4,970 Alloy
-([[The Vessel's Stations]]).
+([[Commander Mastery and Levels Grow With Each Mission]]). A full refit costs 3,885 Alloy.
+All nine module levels cost 690,
+the 14 unlocks cost 315 and the 54 upgrades cost 2,880 ([[The Vessel's Stations]], [[Ordnance]]).
 
 ### Rotating stock and salvage
 
@@ -241,7 +242,9 @@ on Normal and 521 on Grim. Searched containers, enemy drops and mastery's bonus 
 
 | To have | Asks | On Normal | On Grim |
 |---|---|---|---|
-| The whole vessel | 4,970 Alloy | 710 | 296 |
+| First level of any module | 20 Alloy | 3 | 2 |
+| All nine module levels | 690 Alloy | 99 | 42 |
+| The whole vessel | 3,885 Alloy | 555 | 232 |
 | Every berth and supply upgrade | 2,330 Credits, including about 435 from the intro | 11 | 4 |
 | A Rare Inferno and a Rare Vortex | 1,800 Credits | 10 | 4 |
 | One weapon at level 20, before mastery | 19,000 experience, firing 1–100 rounds per win, 120 Materials and 22 High Grade | 95–189 | 46–60 |

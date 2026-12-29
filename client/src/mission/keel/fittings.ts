@@ -41,15 +41,15 @@ export function built<Ship extends { groups: readonly Group[]; buffer: ArrayBuff
   pieces: readonly Piece[],
   bake: Bake,
 ): Ship & { groups: Group[] } {
-  const zone = ship.groups[0]?.zone ?? '';
+  const defaultZone = ship.groups[0]?.zone ?? '';
   const around = ship.groups.filter(({ tier }) => tier === 0).map((group) => boundsOf(ship.buffer, group));
   return joined(
     ship,
-    pieces.map(({ name, slot, tier, draw }) => {
+    pieces.map(({ name, slot, tier, zone = defaultZone, draw, ...movement }) => {
       const kit = new Kit(ship.atlas, bake, around);
       draw(kit);
       const data = new Uint8Array(kit.finish());
-      return { data, group: { name, slot, tier, zone, first: 0, count: data.length / VERTEX_BYTES } };
+      return { data, group: { name, slot, tier, zone, ...movement, first: 0, count: data.length / VERTEX_BYTES } };
     }),
   );
 }

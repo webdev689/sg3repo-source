@@ -3,7 +3,7 @@
 // (`crates/mission/src/refit.rs`).
 export const LEVELS = ['I', 'II', 'III'] as const;
 /** What each level costs, Alloy. */
-export const LEVEL_ALLOY = [60, 150, 300] as const;
+export const LEVEL_ALLOY = [20, 60, 150] as const;
 
 /** Each by its name, the ordnance whose higher ranks it opens, and what each of its levels adds to the ship. */
 export const modules = [
@@ -12,9 +12,9 @@ export const modules = [
     name: 'Bays',
     opens: 'vehicles and equipment',
     adds: [
-      'A cargo bay under the hull, and a hoist over the port lift.',
-      'A launch bay with drop pods toward the bow, and a loading arm over the starboard lift.',
-      'A freight rack and its crane toward the drives, and stores racks in the hangar.',
+      'A cargo bay with skids, a port hoist and controls at the rail.',
+      'A launch bay with drop pods and a control station for the starboard loading arm.',
+      'A freight rack and crane, hangar stores and transfer lights at both lifts.',
     ],
   },
   {
@@ -22,9 +22,9 @@ export const modules = [
     name: 'Drives',
     opens: 'supply drops',
     adds: [
-      'A larger twin drive, and a second drive coupling in Operations.',
-      'A long engine on a pylon each side of the main drive.',
-      'A ring of coils around the drive coupling.',
+      'Twin engines with cooling fins, a second coupling and a pressure station.',
+      'Two outboard engines and a rotor bench beside the Operations screen.',
+      'A ring of coils around the drive and coolant lines over both couplings.',
     ],
   },
   {
@@ -32,9 +32,9 @@ export const modules = [
     name: 'Bridge',
     opens: 'airstrikes and heavy orbital support',
     adds: [
-      'A raised command tower.',
-      'A sensor dish and panel arrays toward the bow.',
-      'A flag deck on the command tower.',
+      'A raised tower with lookout galleries and plotting keys at the chart.',
+      'Recessed sensor banks and a spectrum console at the chart.',
+      'An armored command gallery and two readouts overlooking the chart.',
     ],
   },
 ] as const;
