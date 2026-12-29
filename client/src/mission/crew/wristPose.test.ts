@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { validateRig, type Rig, type Vec } from './native.ts';
-import { projector, wristClock, wristPose } from './wristPose.ts';
+import { consolePose, projector, wristClock, wristPose } from './wristPose.ts';
 
 test('the lift reverses without moving the cuff and the resting wrist emits no light', () => {
   for (let i = 0; i <= 100; i++) {
@@ -35,6 +35,30 @@ const stage = process.env.STARGRIM_REFERENCE;
 if (stage) {
   const rig = validateRig(JSON.parse(readFileSync(join(stage, 'derived', 'commander', 'rig.json'), 'utf8')) as Rig);
   const length = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  test('the planted console reach moves both hands from rest without jumping or stretching the forearms', () => {
+    for (const [heading, rest] of rig.bones.idle[0]!.entries()) {
+      const original = structuredClone(rest);
+      for (const height of [32.5, 34]) {
+        let prev = consolePose(rest, heading, 0, height);
+        assert.equal(prev, rest);
+        for (let i = 1; i <= 240; i++) {
+          const pose = consolePose(rest, heading, i / 100, height);
+          for (const [j, arm] of pose.limbs.entries()) {
+            assert.ok(length(arm.hand, prev.limbs[j]!.hand) < 1);
+            assert.ok(Math.abs(length(arm.E, arm.P) - 8.7) < 1e-9);
+            assert.ok(Math.abs(length(arm.P, arm.hand) - 4.15) < 1e-9);
+            assert.equal(arm.foot, rest.limbs[j]!.foot);
+          }
+          prev = pose;
+        }
+        const press = consolePose(rest, heading, 0.67, height);
+        assert.ok(press.limbs[0].hand[2] > 19, 'reach the keys');
+        assert.deepEqual(prev.limbs[1], press.limbs[1], 'brace against the console between taps');
+      }
+      assert.deepEqual(rest, original);
+    }
+  });
+
   test('all eight Commander views keep rigid links and a fixed projector throughout a tap', () => {
     for (const [heading, rest] of rig.bones.idle[0]!.entries()) {
       const original = structuredClone(rest);

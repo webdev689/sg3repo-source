@@ -10,6 +10,8 @@ export interface Group {
   slot: string;
   tier: number;
   zone: string;
+  /** First instance selects a moving bulkhead leaf, zero for static steel. */
+  slide?: number;
   first: number;
   count: number;
 }
@@ -26,6 +28,7 @@ export interface DeckCamera {
   orbit?: Orbit;
   /** Fit an exterior view to the left half of the registry. */
   preview?: boolean;
+  gaps?: readonly [number, number];
 }
 
 /** Bytes of one vertex: position f32×3, uv unorm16×2, lighting unorm8×4. */
@@ -86,7 +89,7 @@ export function viewOf(
     cy, 0, sy, red,
     -sy * sp, cp, cy * sp, green,
     sy * cp, sp, -cy * cp, blue,
-    f, (f * w) / h, 0, 0,
+    f, (f * w) / h, ...(cam.gaps ?? [0, 0]),
   ]);
 }
 

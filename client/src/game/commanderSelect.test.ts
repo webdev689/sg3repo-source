@@ -131,10 +131,12 @@ test('a commander in another slot joins the room again, and begins only once the
 
   assert.ok(asked.indexOf('play 1') < asked.indexOf('rejoin'), 'the slot is set before the join reads it');
   assert.equal(screen().busy, 'entering');
+  assert.equal(shell.commanders.crewSlot, null);
   assert.deepEqual(shell.take(), {});
   choose('play', 2);
   assert.ok(!asked.includes('play 2'), 'nothing else is taken while it joins');
   welcomed();
+  assert.equal(shell.commanders.crewSlot, 1);
   assert.equal(shell.route, '');
   assert.deepEqual(shell.take(), { acts: ['begin'] });
 });
@@ -390,6 +392,7 @@ test('a recovered account must choose from its own slots before resuming and can
     shell.commanders.session(1, false);
     assert.equal(shell.next, 'choose');
     assert.equal(shell.commanders.founder, false);
+    assert.equal(shell.commanders.crewSlot, null);
     assert.equal(shell.commanders.glyph, 0);
     assert.equal(shell.commanders.username, null);
     assert.equal(asked.filter((ask) => ask === 'rejoin').length, joined ? 0 : 1);

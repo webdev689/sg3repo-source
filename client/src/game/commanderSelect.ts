@@ -114,6 +114,11 @@ export class CommanderSelect {
     return this.joining ?? (this.shell.route === 'commanders' ? 'choose' : null);
   }
 
+  /** The requested slot changes before its file arrives. Never enlist the previous run in that slot. */
+  get crewSlot(): number | null {
+    return this.next || this.runs !== this.out.commanders.slot ? null : this.runs;
+  }
+
   /** Whether the screen open now is the one a room joined again opens: closed meanwhile, it would blink. */
   get stays(): boolean {
     return this.shell.route === 'commanders' && this.next === 'choose' && this.shell.stage?.screen === 'title';

@@ -6,14 +6,15 @@ import type { RecruitStore } from '../../../shared/crew/recruitSave.ts';
 import { crewKeys } from '../../../shared/crew/starfarer.ts';
 import type { CrewSaid } from '../platform/crewSaid.ts';
 import type { Choice } from '../platform/messages.ts';
+import { commanderKey } from './commanderStorage.ts';
 
 export interface CrewBook {
   /** The crew as it was last read. Throws while it was not. */
   readonly open: () => RecruitStore;
   /** Reads the crew again, after doing `order` where one is given. Fails with why not, in words. */
   readonly ask: (order?: CrewOrder) => Promise<void>;
-  /** Calls `update` each time the crew is written elsewhere or read again, until what it answers is called. */
-  readonly watch: (update: () => void) => () => void;
+  /** Follow changes to this slot. Timed views can also request a refresh when the account clock is corrected. */
+  readonly watch: (update: () => void, followClock?: boolean) => () => void;
   /** The time by the clock of whoever keeps the crew, which the desks' day and an injury's end are by. */
   readonly now: () => number;
 }
@@ -33,13 +34,16 @@ export interface CrewReader extends Pick<CrewOwner, 'alias' | 'survivor'> {
   readonly localCrew: boolean;
 }
 
-const deviceCrew = (open: () => RecruitStore, owner: CrewReader): CrewBook => ({
+const deviceCrew = (open: () => RecruitStore, owner: CrewReader, slot: number): CrewBook => ({
   open,
   ask: (order) => new Promise((done) => done(order && runOrder(open, owner, order, Date.now()))),
   watch: (update) => {
-    // Another tab of the browser wrote it.
-    window.addEventListener('storage', update);
-    return () => window.removeEventListener('storage', update);
+    const keys = Object.values(crewKeys(owner.alias)).map((key) => commanderKey(slot, key));
+    const changed = ({ key }: StorageEvent) => {
+      if (key === null || keys.includes(key)) update();
+    };
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
   },
   now: () => Date.now(),
 });
@@ -49,7 +53,7 @@ export class CrewBooks {
   /** The crews as the accounts said them, by their commander's slot. */
   private readonly crews = new Map<number, string | null>();
   private readonly waiting = new Map<number, (refused: string | null) => void>();
-  private readonly updates = new Set<() => void>();
+  private readonly updates = new Set<(slot: number, changed: boolean) => void>();
   private asks = 0;
   /** How far the accounts' clock is ahead of this device's, milliseconds. */
   private ahead = 0;
@@ -59,12 +63,13 @@ export class CrewBooks {
   }
 
   heard({ slot, crew, now, ask, refused }: CrewSaid): void {
-    if (now !== undefined) this.ahead = now - Date.now();
-    if (crew !== undefined && crew !== this.crews.get(slot)) {
-      this.crews.set(slot, crew);
-      // A copy: a watcher may stop and watch again while it is called, and the set would come round to it for ever.
-      for (const update of [...this.updates]) update();
-    }
+    const ahead = now === undefined ? this.ahead : now - Date.now();
+    const corrected = this.ahead !== ahead;
+    this.ahead = ahead;
+    const changed = crew !== undefined && crew !== this.crews.get(slot);
+    if (changed) this.crews.set(slot, crew);
+    // A watcher can stop and watch again while it is called.
+    if (changed || corrected) for (const update of [...this.updates]) update(slot, changed);
     if (ask === undefined) return;
     this.waiting.get(ask)?.(refused);
     this.waiting.delete(ask);
@@ -72,7 +77,7 @@ export class CrewBooks {
 
   /** The crew of `owner`, the commander in `slot` the game plays, whose storage in this browser is `kept`. */
   book(owner: CrewReader, slot: number, kept: () => RecruitStore): CrewBook {
-    if (owner.localCrew) return deviceCrew(kept, owner);
+    if (owner.localCrew) return deviceCrew(kept, owner, slot);
     const { primary } = crewKeys(owner.alias);
     return {
       open: () => {
@@ -91,9 +96,12 @@ export class CrewBooks {
           this.waiting.set(ask, (refused) => (refused === null ? done() : failed(Error(refused))));
           this.choose({ kind: 'crew', ask, ...(order && { order }) });
         }),
-      watch: (update) => {
-        this.updates.add(update);
-        return () => this.updates.delete(update);
+      watch: (update, followClock = false) => {
+        const notify = (from: number, changed: boolean) => {
+          if (slot === from && (changed || followClock)) update();
+        };
+        this.updates.add(notify);
+        return () => this.updates.delete(notify);
       },
       now: () => Date.now() + this.ahead,
     };

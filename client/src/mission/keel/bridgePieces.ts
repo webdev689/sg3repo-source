@@ -1,228 +1,180 @@
-// What the higher levels of the bridge add over the hull: a sensor array, and a flag deck on the command tower.
-import { type Kit, type Point, ring } from './kit.ts';
+// The forebody carries the sensors. The armoured command gallery fits over the tower and its aerial.
+import { type Kit, ring } from './kit.ts';
 
-/** A sensor dish on a yoke over the forebody, with a panel array on each side of its deck and a whip mast behind. */
-export function sensorArray(kit: Kit): void {
-  const x = -1.2;
+/** Two banks of protected optics. The slit between the upper and lower plates faces the bow. */
+export function sensorBanks(kit: Kit): void {
+  // Continue the raised centre of the forebody back to the foot of the tower. Leave the hatch clear.
+  const sill = (y: number, front: number, rear: number, width: number, bevel: number) =>
+    ring('y', y, [(front + rear) / 2, 0], [rear - front, width], bevel);
   kit.loft(
     [
-      ring('y', 1.6, [x + 0.1, 0], [2.5, 1.9], 0.4),
-      ring('y', 1.98, [x + 0.1, 0], [2.3, 1.7], 0.4),
-      ring('y', 2.08, [x + 0.1, 0], [2, 1.42], 0.36),
+      sill(1.57, -2.84, 1.12, 2.02, 0.37),
+      sill(1.87, -2.75, 1.09, 2.23, 0.43),
+      sill(1.99, -2.63, 1, 2.16, 0.4),
+      sill(2.03, -2.6, 1, 2.08, 0.38),
     ],
-    (part, side) => (part ? 'plateEdge' : side === 3 || side === 7 ? 'hullA' : 'hullB'),
-    { ends: 'plate' },
+    (part, side) => (part === 2 ? 'plateEdge' : part === 1 ? 'plate' : side === 3 ? 'paintDark' : 'hullB'),
+    { ends: 'gun' },
   );
-  kit.windows([x - 1.12, 1.84, -0.4], [x - 1.12, 1.84, 0.4], 0.12, 6, [-1, 0.2, 0]);
-  // The turntable, and the yoke's two arms.
-  kit.turned(
-    [x, 2.06, 0],
-    [0, 1, 0],
-    [
-      [0, 0.56],
-      [0.06, 0.6],
-      [0.14, 0.6],
-      [0.2, 0.5],
-    ],
-    'gun',
-    { sides: 16 },
+  kit.loft([sill(2, -2.46, 0.83, 1.6, 0.21), sill(2.32, -2.46, 0.83, 1.6, 0.21)], 'recess');
+  kit.loft(
+    [sill(2.29, -2.64, 0.9, 1.86, 0.31), sill(2.35, -2.66, 0.9, 1.86, 0.31), sill(2.46, -2.33, 0.82, 1.62, 0.33)],
+    (part, side) => (part ? (side === 3 ? 'paint' : 'hullA') : 'plateEdge'),
+    { ends: 'hullB' },
   );
-  kit.block([x + 0.06, 2.34, 0], [0.5, 0.18, 1.1], 'plate', 0.06);
-  // It looks ahead and up, so its bowl is seen from the bow and its ribs from the stern.
-  const way: Point = [-0.78, 0.626, 0];
-  const heart: Point = [x + 0.08 + way[0] * 0.56, 3.02 + way[1] * 0.56, 0];
-  const along = (far: number): Point => [heart[0] + way[0] * far, heart[1] + way[1] * far, 0];
-  kit.both(() => {
-    kit.loft(
-      [
-        ring('y', 2.34, [x + 0.06, 0.5], [0.42, 0.14], 0.04),
-        ring('y', 2.84, [x + 0.08, 0.58], [0.3, 0.13], 0.04),
-        ring('y', 3.14, [x + 0.08, 0.58], [0.26, 0.13], 0.06),
-      ],
-      (part, side) => (side === 1 && !part ? 'paint' : 'plateEdge'),
-    );
-    kit.turned(
-      [x + 0.08, 3.02, 0.44],
-      [0, 0, 1],
-      [
-        [0, 0.11],
-        [0.26, 0.11],
-        [0.28, 0.06],
-      ],
-      'copper',
-      { sides: 8 },
-    );
-  });
-  const bowl = [
-    [-0.36, 0.24],
-    [-0.3, 0.5],
-    [-0.14, 0.82],
-    [0.08, 1.06],
-    [0.15, 1.08],
-  ] as const;
-  kit.turned(heart, way, bowl, (part) => (part === 3 ? 'paint' : 'hullB'), { sides: 20, open: true, solid: false });
-  const face = [
-    [0.15, 1.08],
-    [0.15, 1.02],
-    [-0.02, 0.84],
-    [-0.16, 0.56],
-    [-0.23, 0.28],
-    [-0.25, 0.02],
-  ] as const;
-  const rings = ['stripe', 'plate', 'paintLight', 'plate', 'gun'];
-  kit.turned(heart, way, face, (part) => rings[part]!, { sides: 20, inside: true, open: true });
-  kit.turned(
-    along(-0.36),
-    way,
-    [
-      [-0.34, 0.12],
-      [-0.3, 0.2],
-      [0, 0.24],
-    ],
-    'gun',
-    { sides: 10 },
-  );
-  for (let i = 0; i < 10; i++) {
-    const turn = ((i + 0.5) / 10) * 2 * Math.PI;
-    const spoke = (far: number, out: number): Point => {
-      const [over, rise] = [out * Math.cos(turn), out * Math.sin(turn)];
-      const from = along(far);
-      return [from[0] + 0.626 * rise, from[1] + 0.78 * rise, over];
-    };
-    kit.beam(spoke(-0.4, 0.26), spoke(-0.18, 0.84), 0.05, 'plateEdge', 0.05);
-    kit.beam(spoke(-0.18, 0.84), spoke(0.1, 1.09), 0.04, 'plateEdge', 0.04);
-    if (i % 3 === 0 && i < 9) kit.beam(spoke(0.12, 1.02), along(0.86), 0.035, 'coal');
-  }
-  kit.turned(
-    along(0.72),
-    way,
-    [
-      [0, 0.13],
-      [0.06, 0.15],
-      [0.2, 0.09],
-      [0.24, 0.05],
-    ],
-    'copper',
-    { sides: 10 },
-  );
-  kit.lamp(along(1), [0.07, 0.07, 0.07], 'litBeacon');
-  // The panel arrays, leant out over the sides.
-  kit.both(() => {
-    const panel = (at: number, thick: number): Point[] => [
-      [at, 2.02 + thick, 0.98],
-      [at, 2.46 + thick * 0.6, 1.34 + thick * 0.8],
-      [at, 2.46, 1.34],
-      [at, 2.02, 0.98],
-    ];
-    for (const from of [-1.86, -1.14, -0.42]) {
-      kit.loft([panel(from, 0.06), panel(from + 0.62, 0.06)], 'plateEdge');
-      const lift = ([a, b, c]: Point): Point => [a, b - 0.025, c + 0.03];
-      const cells = [panel(from + 0.05, 0), panel(from + 0.57, 0)].map((edge) => edge.slice(2).map(lift));
-      for (let row = 0; row < 3; row++) {
-        const slice = (edge: readonly Point[], share: number): Point => [
-          edge[1]![0],
-          edge[1]![1] + (edge[0]![1] - edge[1]![1]) * share,
-          edge[1]![2] + (edge[0]![2] - edge[1]![2]) * share,
-        ];
-        const [low, top] = [row / 3 + 0.04, (row + 1) / 3 - 0.04];
-        kit.beam(slice(cells[0]!, (low + top) / 2), slice(cells[1]!, (low + top) / 2), 0.11, 'glass', 0.02);
-      }
-      kit.beam([from + 0.31, 2, 0.8], [from + 0.31, 2.2, 1.14], 0.07, 'gun');
-    }
-  });
-  // The mast.
-  kit.block([0.02, 2.14, 0], [0.34, 0.3, 0.34], 'gun', 0.06);
-  kit.beam([0.02, 2.2, 0], [0.12, 3.5, 0], 0.075, 'plateEdge');
-  for (const [rise, wide] of [
-    [2.75, 0.72],
-    [3.05, 0.5],
-    [3.3, 0.3],
-  ] as const) {
-    const lean = 0.02 + ((rise - 2.2) / 1.3) * 0.1;
-    kit.beam([lean, rise, -wide / 2], [lean, rise, wide / 2], 0.035, 'coal');
-    for (const end of [-1, 1])
-      kit.beam([lean, rise - 0.07, (end * wide) / 2], [lean, rise + 0.12, (end * wide) / 2], 0.025, 'gun');
-  }
-  kit.lamp([0.125, 3.54, 0], [0.07, 0.07, 0.07], 'litBeacon');
-}
-
-/** A flag deck across the top of the command tower: swept wings lined with windows, a cabin over them and the masts. */
-export function flagDeck(kit: Kit): void {
+  // A continuous raised armoured spine separates the banks. The service hatch and its latches sit behind the glass.
   kit.loft(
     [
-      ring('y', 3.2, [1.86, 0], [0.8, 0.72], 0.14),
-      ring('y', 3.44, [1.86, 0], [0.86, 0.8], 0.16),
-      ring('y', 3.72, [1.86, 0], [1.3, 1.3], 0.3),
+      ring('x', -2.67, [2.16, 0], [0.36, 0.14], 0.03),
+      ring('x', -2.35, [2.25, 0], [0.5, 0.22], 0.04),
+      ring('x', 0.64, [2.29, 0], [0.52, 0.28], 0.04),
     ],
-    (part) => (part ? 'plate' : 'gun'),
-  );
-  kit.turned(
-    [1.86, 3.4, 0],
-    [0, 1, 0],
-    [
-      [0, 0.52],
-      [0.05, 0.52],
-    ],
-    'litCold',
-    { sides: 12, open: true },
-  );
-  // The wings: deepest at the middle, swept aft to thin tips.
-  const stations = [
-    [0, 1.8, 1.7, 0.5],
-    [0.62, 1.86, 1.56, 0.48],
-    [1.35, 2.08, 1.12, 0.36],
-    [2.02, 2.34, 0.7, 0.2],
-  ] as const;
-  const rib = (index: number, side: number) => {
-    const [out, x, chord, thick] = stations[index]!;
-    return ring('z', out * side, [x, 3.92 + out * 0.05], [chord, thick], thick * 0.34);
-  };
-  const wing = [3, 2, 1].map((index) => rib(index, -1));
-  kit.loft([...wing, ...[0, 1, 2, 3].map((index) => rib(index, 1))], (part, side) =>
-    side === 1
-      ? part === 0 || part === 5
-        ? 'paint'
-        : 'hullA'
-      : side === 5
-        ? 'plate'
-        : side === 3
-          ? 'plateEdge'
-          : 'hullB',
+    'plate',
+    { ends: 'paint' },
   );
   kit.both((side) => {
-    // The bridge's own windows run along the front of each wing.
-    kit.windows([0.945, 3.93, 0.04], [1.075, 3.95, 0.62], 0.17, 6, [-1, 0, 0.2]);
-    kit.windows([1.075, 3.95, 0.64], [1.515, 3.99, 1.35], 0.14, 7, [-0.85, 0, 0.53]);
-    kit.block([1.9, 4.2, 0.5], [1, 0.05, 0.16], 'paint', 0.01);
-    kit.block([2.1, 4.17, 1.02], [0.5, 0.06, 0.34], 'vent', 0.01);
-    kit.beam([1.2, 3.74, 0.42], [1.62, 3.46, 0.3], 0.1, 'plateEdge');
-    kit.beam([2.5, 3.74, 0.42], [2.12, 3.46, 0.3], 0.1, 'plateEdge');
-    // At each tip, a lamp housing with a fin over it.
-    const pod = [
-      [0, 0.05],
-      [0.08, 0.13],
-      [0.62, 0.14],
-      [0.8, 0.08],
-    ] as const;
-    kit.turned([1.96, 4.02, 2.08], [1, 0, 0], pod, (part) => (part === 1 ? 'hullB' : 'plateEdge'), { sides: 8 });
-    kit.lamp([1.93, 4.02, 2.08], [0.06, 0.08, 0.08], side > 0 ? 'litBeacon' : 'litPilot');
-    kit.loft([ring('y', 4.12, [2.46, 2.08], [0.42, 0.05]), ring('y', 4.52, [2.62, 2.12], [0.2, 0.03])], 'stripe');
-    // Whip aerials aft.
-    kit.beam([2.5, 4.14, 0.62], [2.66, 4.86, 0.7], 0.03, 'coal');
+    kit.inlay([-2.466, 2.164, 0.346], [0, 0, 0.48], [0, -0.226, 0], 'glass');
+    for (const offset of [0.17, 0.306, 0.442]) {
+      kit.block([-2.48, 2.16, offset], [0.053, 0.14, 0.104], 'gun', 0.009);
+      kit.inlay([-2.51, 2.18, offset], [0, 0, 0.071], [0, -0.061, 0], offset === 0.306 ? 'litIce' : 'litBlue');
+    }
+    // A second aperture looks across each beam. The broad shoulders protect the optics on three sides.
+    kit.loft(
+      [
+        ring('x', -2.34, [2.04, 0.925], [0.28, 0.26], 0.054),
+        ring('x', -1.92, [2.08, 1.058], [0.49, 0.47], 0.09),
+        ring('x', -0.32, [2.09, 1.11], [0.58, 0.57], 0.11),
+        ring('x', 0.49, [2.07, 1.065], [0.46, 0.4], 0.08),
+      ],
+      (part, face) => (face === 1 ? 'gun' : face === 7 && part === 0 ? 'paint' : 'hullA'),
+      { ends: 'plate' },
+    );
+    kit.block([-1.035, 2.14, 1.36], [1.52, 0.24, 0.096], 'plate', 0.026);
+    kit.inlay([-1.035, 2.14, 1.412], [1.397, 0, 0], [0, -0.149, 0], 'darkGlass');
+    for (const x of [-1.57, -1.25, -0.93, -0.61]) {
+      kit.inlay([x, 2.145, 1.419], [0.252, 0, 0], [0, -0.093, 0], 'glass');
+      kit.inlay([x - 0.086, 2.13, 1.423], [0.045, 0, 0], [0, -0.031, 0], x === -1.57 ? 'litAmber' : 'litCold');
+    }
+    kit.beam([-1.81, 2.285, 1.341], [-0.25, 2.304, 1.38], 0.057, 'paint', 0.145);
+    kit.block([-0.14, 2.18, 1.27], [0.21, 0.366, 0.255], 'paint', 0.035);
+    kit.lamp([-0.147, 2.195, 1.401], [0.097, 0.047, 0.016], side === 1 ? 'litBeacon' : 'litPilot');
+    kit.block([-1.47, 2.466, 0.458], [1.53, 0.075, 0.48], 'hullA', 0.016);
+    kit.inlay([-1.49, 2.507, 0.453], [1.23, 0, 0], [0, 0, 0.297], 'vent');
+    kit.block([-0.34, 2.485, 0.45], [0.605, 0.114, 0.566], 'paint', 0.026);
+    kit.inlay([-0.537, 2.545, 0.45], [0.074, 0, 0], [0, 0, 0.424], 'stripe');
+    kit.beam([0.05, 2.439, 0.455], [0.85, 2.54, 0.455], 0.102, 'plateEdge', 0.17);
   });
-  // The cabin, windows all round, and its painted roof.
-  const cabin = (y: number, more: number) => ring('y', y, [1.98, 0], [0.92 + more, 0.8 + more], 0.2 + more / 4);
+}
+
+/** The command room wraps the existing tower. Its continuous visor faces the bow and both shoulders. */
+export function commandGallery(kit: Kit): void {
+  const deck = (y: number, front: number, back: number, span: number, cut: number) =>
+    ring('y', y, [(front + back) / 2, 0], [back - front, span], cut);
   kit.loft(
-    [cabin(4.12, 0.1), cabin(4.24, 0.02), cabin(4.42, -0.06), cabin(4.44, 0.12), cabin(4.52, 0.06)],
-    (part, side) => (part === 1 ? 'plate' : part === 3 ? 'paint' : side === 1 ? 'hullA' : 'plateEdge'),
+    [
+      deck(2.18, 0.67, 2.99, 1.56, 0.36),
+      deck(2.55, 0.26, 3.06, 2.58, 0.47),
+      deck(2.68, 0.03, 3.09, 3.08, 0.62),
+      deck(2.75, 0.03, 3.09, 3.08, 0.62),
+    ],
+    (part, side) => (part === 2 ? 'plateEdge' : part === 1 ? 'hullA' : side === 3 ? 'paintDark' : 'hullB'),
+    { ends: 'gun' },
   );
-  kit.windows([1.53, 4.33, -0.26], [1.53, 4.33, 0.26], 0.11, 5, [-1, 0.1, 0]);
-  kit.both(() => kit.windows([1.74, 4.33, 0.4], [2.2, 4.33, 0.4], 0.11, 4, [0, 0.1, 1]));
-  // The main mast, a radar bar across it, and its lamp.
-  kit.block([2.14, 4.58, 0], [0.26, 0.14, 0.26], 'gun', 0.04);
-  kit.beam([2.14, 4.6, 0], [2.24, 5.42, 0], 0.07, 'plateEdge');
-  kit.beam([2.06, 4.96, -0.36], [2.06, 4.96, 0.36], 0.09, 'hullB', 0.12);
-  kit.beam([2.02, 4.96, -0.34], [2.02, 4.96, 0.34], 0.05, 'stripe', 0.05);
-  kit.beam([2.21, 5.16, -0.22], [2.21, 5.16, 0.22], 0.03, 'coal');
-  kit.lamp([2.245, 5.46, 0], [0.07, 0.07, 0.07], 'litBeacon');
+  const glass = (y: number) => deck(y, 0.121, 3.025, 2.89, 0.554);
+  kit.loft([glass(2.745), glass(3.04)], 'darkGlass');
+  const lamps = ['litWindow', 'litCold', 'litCold', 'litIce'];
+  kit.both((side) => {
+    kit.windows([0.121, 2.893, 0.037], [0.121, 2.893, 0.862], 0.205, 5, [-1, 0, 0], lamps);
+    kit.windows([0.148, 2.893, 0.918], [0.65, 2.893, 1.42], 0.201, 4, [-1, 0, 1], lamps);
+    kit.windows([0.698, 2.893, 1.445], [2.332, 2.893, 1.445], 0.201, 10, [0, 0, 1], lamps);
+    // Solid corner posts tie both edges of the visor into the upper and lower plating.
+    for (const [x, z] of [
+      [0.124, 0.89],
+      [0.666, 1.447],
+      [1.503, 1.447],
+      [2.355, 1.447],
+    ] as const)
+      kit.block([x, 2.89, z], [0.075, 0.333, 0.083], 'plateEdge', 0.01);
+    kit.beam([1.03, 2.38, 1.128], [0.73, 2.697, 1.415], 0.136, 'plate', 0.19);
+    kit.beam([2.428, 2.34, 1.105], [2.375, 2.686, 1.431], 0.123, 'plate', 0.18);
+    // Aft of the windows, paired communications trunks shield the feeds from the engine deck.
+    kit.loft(
+      [
+        ring('y', 2.24, [2.767, 0.88], [0.515, 0.56], 0.123),
+        ring('y', 2.706, [2.673, 1.321], [0.68, 0.52], 0.095),
+        ring('y', 3.1, [2.673, 1.321], [0.68, 0.52], 0.095),
+        ring('y', 3.298, [2.727, 1.201], [0.494, 0.4], 0.066),
+      ],
+      (part, face) => (part === 1 && face === 1 ? 'gun' : part === 0 ? 'hullB' : 'paint'),
+      { ends: 'plate' },
+    );
+    kit.inlay([2.672, 2.895, 1.586], [0.374, 0, 0], [0, -0.227, 0], 'vent');
+    kit.lamp([2.514, 3.089, 1.583], [0.114, 0.042, 0.031], side > 0 ? 'litBeacon' : 'litPilot');
+  });
+  kit.loft(
+    [
+      deck(3.036, -0.017, 3.094, 3.155, 0.642),
+      deck(3.112, -0.046, 3.105, 3.177, 0.666),
+      deck(3.263, 0.166, 3.054, 2.893, 0.578),
+      deck(3.32, 0.297, 2.962, 2.648, 0.528),
+    ],
+    (part, face) =>
+      part === 0 ? 'gun' : part === 1 ? (face === 3 || face === 1 || face === 5 ? 'paint' : 'hullA') : 'plateEdge',
+    { ends: 'hullB' },
+  );
+  // The centre cap encloses the old antenna base. Blade aerials sit on the aft edge, clear of the windows.
+  kit.loft(
+    [deck(3.282, 0.64, 2.93, 1.24, 0.24), deck(3.47, 1.09, 2.856, 1.075, 0.223), deck(3.532, 1.22, 2.799, 0.952, 0.19)],
+    (part, face) => (part ? 'plateEdge' : face === 3 ? 'paint' : 'plate'),
+    { ends: 'hullA' },
+  );
+  kit.inlay([2.131, 3.536, 0], [0.74, 0, 0], [0, 0, 0.611], 'vent');
+  kit.both((side) => {
+    kit.block([1.49, 3.33, 0.888], [1.733, 0.063, 0.362], 'plate', 0.012);
+    kit.inlay([1.823, 3.364, 0.884], [0.695, 0, 0], [0, 0, 0.233], 'vent');
+    kit.inlay([0.943, 3.366, 0.891], [0.4, 0, 0], [0, 0, 0.202], 'paint');
+    kit.inlay([0.737, 3.367, 0.891], [0.051, 0, 0], [0, 0, 0.202], 'stripe');
+    const top = side > 0 ? 3.84 : 3.988;
+    kit.loft(
+      [
+        ring('y', 3.284, [2.486, 0.772], [0.534, 0.19], 0.039),
+        ring('y', 3.447, [2.525, 0.772], [0.394, 0.153], 0.032),
+        ring('y', top, [2.672, 0.772], [0.153, 0.102], 0.018),
+      ],
+      (part, face) => (!part ? 'gun' : face === 1 ? 'plateEdge' : 'hullA'),
+      { ends: 'paint' },
+    );
+    kit.lamp([2.677, top + 0.013, 0.772], [0.079, 0.034, 0.057], side > 0 ? 'litBeacon' : 'litPilot');
+  });
+}
+
+/** A pair of armoured lookout galleries under the command tower's cap.
+ *  The forward corners carry compact optical pickups over the hull. */
+export function galleries(kit: Kit): void {
+  kit.both((side) => {
+    kit.loft(
+      [
+        ring('z', 0.56, [1.92, 2.18], [1.62, 0.53], 0.11),
+        ring('z', 0.94, [1.88, 2.23], [1.68, 0.53], 0.11),
+        ring('z', 1.29, [1.83, 2.26], [1.36, 0.36], 0.08),
+      ],
+      (_n, k) => (k === 1 ? 'paint' : k === 3 ? 'plateEdge' : 'hullB'),
+      { ends: 'gun' },
+    );
+    kit.windows([1.29, 2.29, 1.293], [2.36, 2.29, 1.293], 0.152, 9, [0, 0, 1]);
+    kit.beam([1.21, 2.44, 1.27], [2.44, 2.44, 1.27], 0.065, 'stripe', 0.17);
+    for (const x of [1.46, 2.27]) kit.beam([x, 1.55, 0.96], [x, 2.13, 1.21], 0.103, 'plateEdge');
+    kit.turned(
+      [1.31, 2.13, 1.25],
+      [-1, 0, 0],
+      [
+        [0, 0.14],
+        [0.41, 0.14],
+        [0.5, 0.093],
+      ],
+      'plate',
+      { sides: 8 },
+    );
+    kit.lamp([0.804, 2.13, 1.25], [0.035, 0.098, 0.098], side > 0 ? 'litBeacon' : 'litPilot');
+  });
 }

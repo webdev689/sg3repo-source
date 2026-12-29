@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { hangarOf } from '../../../shared/crew/hangar.ts';
 import { issuedPieces, ordnance, ordnanceIcon, ordnanceKinds, pieceOf, RANK_ALLOY, rankOf } from './ordnance.ts';
 import { painter } from './portrait/painter.ts';
-import { LEVEL_ALLOY, levelsOf, tiersOf, withLevel } from './vesselModules.ts';
+import { LEVEL_ALLOY, levelsOf, modules, tiersOf, withLevel } from './vesselModules.ts';
 
 const crate = (file: string) =>
   readFileSync(new URL(`../../../crates/mission/src/${file}`, import.meta.url), 'utf8').split('#[cfg(test)]')[0]!;
@@ -22,6 +22,27 @@ test('the large screen’s prices, waits and calls are the rules’ own', () => 
   assert.deepEqual(
     piece('supply').ranks.map(({ wait }) => wait),
     numbers('SUPPLY_WAIT'),
+  );
+});
+
+test('module prices and power-based unlocks keep the first purchases accessible and all 54 upgrades intact', () => {
+  assert.deepEqual(LEVEL_ALLOY, [20, 60, 150]);
+  assert.deepEqual(RANK_ALLOY, [30, 50, 80]);
+  const prices = new Map<number, string[]>();
+  for (const { id, unlock, issued } of ordnance) {
+    assert.equal(unlock === 0, issued === 1, id);
+    prices.set(unlock, [...(prices.get(unlock) ?? []), id]);
+  }
+  assert.deepEqual(prices.get(10), ['pack']);
+  assert.deepEqual(prices.get(15), ['flamethrower', 'pantherSupply']);
+  assert.deepEqual(prices.get(20), ['lobber', 'panther', 'strafe']);
+  assert.deepEqual(prices.get(25), ['meerkatAuto', 'meerkatCannon', 'meerkatLauncher', 'mastiff', 'barrage']);
+  assert.deepEqual(prices.get(30), ['beam', 'walking', 'railcannon']);
+  const modulesTotal = modules.length * LEVEL_ALLOY.reduce((sum, price) => sum + price, 0);
+  const ranksTotal = RANK_ALLOY.reduce((sum, price) => sum + price, 0);
+  assert.equal(
+    ordnance.reduce((sum, piece) => sum + piece.unlock + ranksTotal, modulesTotal),
+    3885,
   );
 });
 
@@ -85,7 +106,7 @@ test('each rank of what a mission calls down is the rules’ own, and betters th
 });
 
 test('the screen lists what the rules sell and nothing else, each under its own module', () => {
-  const all = [...rules.matchAll(/Ordnance \{ id: "(\w+)", module: (\d), issued: (\d), top: (\d) \}/g)];
+  const all = [...rules.matchAll(/Ordnance \{ id: "(\w+)", module: (\d), issued: (\d), top: (\d), unlock: (\d+) \}/g)];
   assert.deepEqual(
     all.map(([, id]) => id),
     all.map((_row, index) => pieceOf(index + 1)!.id),
@@ -93,10 +114,14 @@ test('the screen lists what the rules sell and nothing else, each under its own 
   // The intro's own strike has a number, and no vessel has it.
   const sold = all.filter(([, , , , top]) => top !== '0');
   assert.deepEqual([all.length - sold.length, ordnance.some(({ id }) => id === 'strike')], [1, false]);
-  for (const [, id, module, issued, top] of sold) {
+  for (const [, id, module, issued, top, unlock] of sold) {
     const piece = ordnance.find((each) => each.id === id)!;
     const kind = ordnanceKinds.find((each) => each.id === piece.kind)!;
-    assert.deepEqual([kind.module, piece.issued, piece.ranks.length], [module, issued, top].map(Number), id);
+    assert.deepEqual(
+      [kind.module, piece.issued, piece.ranks.length, piece.unlock],
+      [module, issued, top, unlock].map(Number),
+      id,
+    );
   }
   assert.deepEqual(new Set(ordnance.map(({ id }) => id)), new Set(sold.map(([, id]) => id)));
   const issued = sold.filter(([, , , given]) => given === '1');

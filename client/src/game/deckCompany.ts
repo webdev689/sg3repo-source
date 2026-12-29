@@ -1,6 +1,7 @@
 // The player's Company aboard one vessel, its leader's. While the player stands on the deck they join the Company's
 // room: the others who are aboard walk there too, and the deck flies the leader's name, colours and Foundry in place of
 // the player's own. The deck they walk stays their own run's, the same in every vessel.
+import { behindSeal, throughDoors, type Gaps } from '../mission/keel/pressureDoors.ts';
 import type { Clock } from '../../../shared/rooms/clock.ts';
 import type { CourtFigure } from '../gpu/courtFigures.ts';
 import type { View } from '../gpu/raumPath.ts';
@@ -117,8 +118,11 @@ export class DeckCompany {
 
   /** Each frame: where the commander stands on the deck and as whom, `still` behind a menu; `place` null off it. */
   frame(place: Place | null, who: Pick<MissionFile, 'look' | 'title'>, still: boolean, busy = false): void {
+    // The sensor snapshot belongs to one frame, even if a chart or a menu skipped its draw.
+    this.sensed = undefined;
     const company = this.social.ties?.company ?? null;
     const leader = company && (company.leader ?? '');
+    if (!place || leader !== this.leader) this.seen = null;
     if (leader !== this.leader) {
       this.link.leave();
       [this.leader, this.flown, this.named] = [leader, null, false];
@@ -225,9 +229,19 @@ export class DeckCompany {
     return { ...here, game: [...here.game, ...others] };
   }
 
+  private sensed: ReturnType<CourtLink['roster']> | undefined;
+
+  /** Include a commander approaching from behind the camera in both doorway sensors. */
+  onWatch() {
+    this.sensed = this.stood ? this.link.roster() : [];
+    return this.sensed.filter((person) => person.id !== this.link.selfId);
+  }
+
   /** The others as the camera sees them, for the deck to draw. */
-  readonly aboard = (camera: Camera, aspect: number): readonly CourtFigure[] => {
-    const people = this.stood ? this.link.roster() : [];
+  readonly aboard = (camera: Camera, aspect: number, gaps?: Gaps): readonly CourtFigure[] => {
+    const roster = this.sensed ?? (this.stood ? this.link.roster() : []);
+    const people = gaps ? roster.filter((person) => !behindSeal(camera, person, gaps)) : roster;
+    this.sensed = undefined;
     const view = viewOf(camera);
     const figures = this.actors.figures(people, this.link.selfId, this.seconds, view.eye, view, aspect);
     this.seen = { view, figures };
@@ -243,11 +257,15 @@ export class DeckCompany {
     avoid: readonly Box[] = [],
     outside: (eye: View['eye']) => readonly CommanderPresence[] = () => [],
     steady = false,
+    gaps?: Gaps,
   ): void {
     if (!this.onDeck || !this.seen) return;
     const { view, figures } = this.seen;
     const [x, y, z] = view.eye;
-    const clear = figures.filter((figure) => inSight({ x, y, z }, { x: figure.x, y: 1.6, z: figure.z }));
+    const clear = figures.filter(
+      (figure) =>
+        (!gaps || throughDoors({ x, z }, figure, gaps)) && inSight({ x, y, z }, { x: figure.x, y: 1.6, z: figure.z }),
+    );
     const people = [...clear.map(({ person }) => person), ...outside(view.eye)];
     this.plates.draw(ctx, screen.width, screen.height, view, [], people, this.link.selfId, this.seconds, {
       safe: screen.safe,

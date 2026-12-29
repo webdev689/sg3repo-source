@@ -106,6 +106,10 @@ export class Shell {
     [this.out, this.prefs, this.kit] = [out, prefs, kit];
     this.commanders = new CommanderSelect(this, out);
   }
+  /** Whether a scripted voice has the shared speech channel. */
+  get speaking(): boolean {
+    return this.speech.active;
+  }
   get localCrew(): boolean {
     return !this.out.account;
   }

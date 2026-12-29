@@ -4,6 +4,7 @@ import type { DiscordCame } from './accountMessages.ts';
 import type { Choice, FilmSaid, MenuSaid, Prefs, ScoreCommand, View } from './messages.ts';
 import type { ShipWindow } from './operations.ts';
 import type { PerfSaid } from './perf.ts';
+import type { WatchMember } from './deckRoster.ts';
 import type { RecruitFaction } from '../../../shared/crew/recruitRoster.ts';
 import type { Line } from './words.ts';
 
@@ -47,6 +48,7 @@ export interface Platform {
   /** The large screen's window on the ship, while the page shows it. */
   readonly shipWindow?: ShipWindow | null;
   /** Callsigns may repeat across slots. A null commander clears the previous ship's mark. */
+  deckRoster(commander: string | null, slot: number, localCrew: boolean): readonly WatchMember[];
   localPledge(commander: string | null, slot: number): RecruitFaction | null;
   /** Whether the page's address asks for the performance readout, and how the readout is told. */
   readonly perfShown: boolean;

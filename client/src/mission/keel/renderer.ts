@@ -282,7 +282,7 @@ export async function gpuRenderer(
       for (const g of ship.groups) {
         if (!shown(g, state)) continue;
         if (culled(g, cam, w / h)) continue;
-        run.draw(g.count, 1, g.first);
+        run.draw(g.count, 1, g.first, g.slide ?? 0);
       }
     }
     if (cam.orbit)

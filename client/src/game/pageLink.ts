@@ -1,3 +1,4 @@
+import type { WatchMember, WatchRequest } from '../platform/deckRoster.ts';
 import type { FoundryFilm } from '../platform/foundry.ts';
 // The game's side of the page: what the page last said (the canvas's size, the input since the last frame, the pad)
 // kept as it arrives, and every ask of the page sent to it. It is the Platform the game is handed, made as the thread
@@ -55,6 +56,8 @@ export class PageLink implements Platform {
   foundryFilm: FoundryFilm | null = null;
   shipWindow: ShipWindow | null = null;
   private pledgeRead: Extract<ToPage, { kind: 'readPledge' }> | null = null;
+  private watch: WatchRequest | null = null;
+  private members: readonly WatchMember[] = [];
   private pledgeRequests = 0;
   private pledge: RecruitFaction | null = null;
   private input: InputEvent[] = [];
@@ -93,6 +96,9 @@ export class PageLink implements Platform {
         if (!message.window || 'canvas' in message.window) this.shipWindow = message.window;
         else if (this.shipWindow) this.shipWindow = { ...this.shipWindow, ...message.window };
         return;
+      case 'crewWatch':
+        if (this.watch?.commander && message.request === this.watch.request) this.members = message.members;
+        return;
       case 'crewPledge': {
         const read = this.pledgeRead;
         if (
@@ -124,6 +130,17 @@ export class PageLink implements Platform {
       default:
         unhandled(message);
     }
+  }
+
+  deckRoster(commander: string | null, slot: number, localCrew: boolean): readonly WatchMember[] {
+    const read = this.watch;
+    if (!commander && !read?.commander) return this.members;
+    if (commander !== read?.commander || slot !== read.slot || localCrew !== read.localCrew) {
+      this.members = [];
+      this.watch = { kind: 'readWatch', commander, slot, localCrew, request: (read?.request ?? 0) + 1 };
+      this.send(this.watch);
+    }
+    return this.members;
   }
 
   localPledge(commander: string | null, slot: number): RecruitFaction | null {
