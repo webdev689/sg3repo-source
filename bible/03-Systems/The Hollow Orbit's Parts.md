@@ -172,7 +172,7 @@ personal fire and their own support strikes. Service points follow the existing 
   and the suspension follow the same clock through braking and impact. Each mesh stays on the GPU.
   The renderer skips parts outside the view. The distant survey keeps the convoy atlas.
   The commander calls out the Panthers as the vehicles close. The wave clock points to the moving lead until the
-  last wave. The wrist and pause menu use the pilot's heading and position to give the same order.
+  last wave. The wrist uses the pilot's heading and position to give the order.
   Riflemen check the entry lane as they arrive and move to a free gate if another soldier occupies it.
   The first, eighth and fifteenth rounds of Fletcher's pass strike the three vehicles before they fire.
   The room reserves these targets before assigning the remaining rounds to the infantry.

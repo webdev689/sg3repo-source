@@ -33,7 +33,7 @@ test('the team tags are the player’s to find: no result asks for them', () => 
 
 test('defeat names its checkpoint and offers the other damage than the settings have', () => {
   assert.match(defeatCard('breach', false), /<strong>The passage<\/strong>.*Retry: reduced damage/);
-  assert.match(defeatCard('nowhere', true), /<strong>Search team<\/strong>.*Retry: normal damage/);
+  assert.match(defeatCard('search', true), /<strong>Search party<\/strong>.*Retry: normal damage/);
 });
 
 test('the settings are read from the browser as the reference reads them, fresh where there are none to read', () => {

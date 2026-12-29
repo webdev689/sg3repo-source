@@ -61,7 +61,7 @@ const scenes: Partial<Record<Step, readonly Cue[]>> = {
   ],
   descent: [
     [0.55, 3.05, 'Iles', 'Back up. Back up! It’s turning on its own.'],
-    [3.3, 9.8, 'Okafor', '*hum* You hear that? Commander, we have.. *screeching and hum*'],
+    [3.3, 9.8, 'Okafor', '*hum* You hear that? Commander, we have.. *hum*'],
     [10.05, 12.3, 'Venn', 'Search Four, do you copy?'],
   ],
   radio: [
@@ -93,7 +93,7 @@ const scenes: Partial<Record<Step, readonly Cue[]>> = {
   ],
   // The last round lands at 4.4 s.
   strafe: [
-    [0.27, 2.2, 'Venn', 'Haha! Fletcher inbound!'],
+    [0.27, 2.2, 'Venn', 'Fletcher inbound!'],
     [4.5, 6.2, 'Venn', 'That’ll keep them down.'],
   ],
   // The commander names the dead over the burning world. The vessel's deck is seen from 17.6 s.
@@ -155,7 +155,6 @@ function cinematic(run: MissionState): Line | null {
 export const breakerTalk: readonly (readonly [seconds: number, who: string, text: string])[] = [
   [5.3, 'Venn', 'Not much is known about the Lattice. Don’t worry, though. They won’t infect you.'],
   [4.7, 'Venn', 'Your codex helps keep track of the small details and guides the way.'],
-  [4.1, 'Venn', 'I’m sorry, kid. It was a mistake bringing you all here.'],
 ];
 
 /** What Venn says once both are up. */

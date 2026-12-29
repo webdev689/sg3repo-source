@@ -41,6 +41,7 @@
     "tools/words/board/story.ts",
     "tools/words/board/take.ts",
     "tools/words/board/take.test.ts",
+    "tools/words/board/unmet.ts",
     "vite.config.ts",
     "eslint.config.js",
     "server/bot/application.ts",

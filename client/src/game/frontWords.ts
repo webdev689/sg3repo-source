@@ -17,7 +17,7 @@ export const holderColor = (holder: Holder): string =>
     : { Crimson: '#ff7461', Jovian: '#69baff', Saturnian: '#7adb9b', Dorset: '#c3a2ff', Lattice: '#ff5f9a' }[holder];
 export const holderName = (holder: Holder): string => holder ?? 'Nobody';
 /** The same within a sentence. */
-const named = (holder: Holder): string => (holder === 'Lattice' ? 'the Lattice' : (holder ?? 'nobody'));
+const named = (holder: Holder): string => (holder === 'Lattice' ? 'the Lattice' : holderName(holder));
 
 /** Whose a planet is: "Crimson controlled", or "Contested". */
 export const stateWords = ({ state, holder }: { readonly state: Control; readonly holder: Holder }): string =>
@@ -27,7 +27,7 @@ export const stateWords = ({ state, holder }: { readonly state: Control; readonl
 export function frontTitle({ attacker, defender }: Pick<Front, 'attacker' | 'defender'>, axis = false): string {
   if (attacker === null) return defender === null ? 'Nobody holds it yet' : 'Take it back from the Lattice';
   if (attacker === 'Lattice') return `The ${axis ? 'Axis' : 'Lattice'} is taking it`;
-  return `${attacker} ${defender === null ? 'moves in' : `attacks ${holderName(defender)}`}`;
+  return `${attacker} attacks ${holderName(defender)}`;
 }
 
 /** The only ones who can fight there, where two factions do. */
@@ -87,7 +87,7 @@ export function toldNews(
   const effects = change && changedSite(change);
   const report = fleetReport + (effects ? ' ' + effects : '');
   if (settled !== undefined)
-    return plain(`${site} is now held by ${settled ?? 'nobody'}.${delivery ? ' Load delivered.' : ''}${report}`);
+    return plain(`${site} is now held by ${holderName(settled)}.${delivery ? ' Load delivered.' : ''}${report}`);
   if (moved === null) return plain('The war could not be reached, so your mission did not count.');
   if (!moved && change) return plain('Defense lost. No influence awarded.' + report);
   if (!moved) return plain('The front closed before your mission ended.' + report);

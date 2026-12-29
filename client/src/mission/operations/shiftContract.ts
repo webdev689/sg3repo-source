@@ -15,11 +15,7 @@ export function contractHint(c: NonNullable<ExpeditionState['contract']>, pinned
   if (c.alternative === 30) return 'Recover the drill head or return to the pad.';
   if (c.kind === 8 && c.completed && c.other) return 'Leave now or go deeper for more salvage.';
   if (c.completed)
-    return c.survivor
-      ? 'The survivor is safe and the pad will charge faster.'
-      : c.rescue
-        ? 'A survivor still needs a lift.'
-        : 'Return to the entry pad.';
+    return c.survivor ? 'The survivor is safe and the pad will charge faster.' : 'A survivor still needs a lift.';
   if (c.action === 12) return 'Choose supplies or a faster, safer return.';
   if (c.action === 5) return 'Choose which deck to keep dry.';
   if (c.kind === 7 && c.phase < 3) return 'Seal all three openings before the growth spreads.';
@@ -29,7 +25,7 @@ export function contractHint(c: NonNullable<ExpeditionState['contract']>, pinned
   if (c.kind === 1 && c.phase === 3) return 'Secure the load before calling the transmat.';
   if (c.rescue) return 'Check the circuit box for a survivor.';
   return [
-    'Check the entry pad.',
+    '',
     'Get the sealed load out.',
     'Move water to clear the deck.',
     'Follow the roots below the rock.',
@@ -79,7 +75,7 @@ const plates = [
   'SURVIVOR',
   'OPEN FREIGHT',
 ];
-const active = (id: number) => ({ label: plates[id] ?? 'CHECK ORDERS', status: 'active' as const });
+const active = (id: number) => ({ label: plates[id]!, status: 'active' as const });
 const done = (label: string) => ({ label, status: 'done' as const });
 const idle = (label: string) => ({ label, status: 'idle' as const });
 

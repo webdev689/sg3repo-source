@@ -363,7 +363,7 @@ export class FieldSpeech {
     const delivery = fieldWords(incident, personality, seed, turn, !!injury(p.hp, full));
     const loud = delivery.mood !== 'injured' && delivery.mood !== 'panicked' && shouting(run, p);
     const mood = loud ? 'aggressive' : delivery.mood;
-    const text = incident === 'low' && remaining(run) === 0 ? 'I’m dry!' : delivery.text;
+    const text = incident === 'low' && remaining(run) === 0 ? 'I’m out of ammo!' : delivery.text;
     const channel = slot === run.squad.me ? 'near' : 'radio';
     const voice: FieldVoice = {
       speaker: call,

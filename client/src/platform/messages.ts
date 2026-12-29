@@ -360,9 +360,8 @@ export type Menu =
 /** The scene control also offers an exit while the deck is waiting for Sol Court. */
 export type SkipLabel = 'scene' | 'cancel' | 'keys' | 'pad' | 'touch';
 
-/** What covers the stage while the game cannot be played: its signal sought, a failure and why, the display lost. */
-export type Loading =
-  { readonly kind: 'signal' } | { readonly kind: 'failed'; readonly why: string } | { readonly kind: 'lost' };
+/** What covers the stage while the game cannot be played: its signal sought, or a failure and why. */
+export type Loading = { readonly kind: 'signal' } | { readonly kind: 'failed'; readonly why: string };
 
 /** What the player chose in a menu, sent as the menu's control is used. */
 export type Choice =

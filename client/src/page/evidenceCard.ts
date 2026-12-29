@@ -65,11 +65,7 @@ export function evidenceContents(book: EvidenceBook) {
   const filters = book.sections
     .map((name) => control(name, name, ' aria-pressed="' + (name === section) + '"'))
     .join('');
-  const notice = book.failed
-    ? 'Reopen Pause to save changes.'
-    : book.temporary
-      ? 'This session only'
-      : 'Saved in this browser';
+  const notice = book.failed ? 'Reopen Pause to save changes.' : 'Saved in this browser';
   const counter = amount ? '<span>' + (book.index + 1) + ' / ' + amount + '</span>' : '';
   const step = amount > 1 ? '' : ' disabled';
   const tools = `<div class="evTools" role="group" aria-label="Filter records">${index}${filters}</div>`;

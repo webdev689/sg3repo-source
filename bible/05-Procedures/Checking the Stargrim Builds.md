@@ -156,7 +156,7 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   At 19, 20 and 21 seconds one more vehicle should stop. The outside tyres should turn faster.
   Watch the guns train on the ring before Fletcher hits the lead, west and east vehicles in that order.
   Look at the front wheels through impact. They should stay attached as the suspension collapses.
-  Check the wrist and pause order inside and outside the blue ring. Rejoin at extraction and check for
+  Check the wrist's order inside and outside the blue ring. Rejoin at extraction and check for
   three wrecks and tyre marks without a second strike. The model uses the vehicle
   pack's Valley mesh and skin. Stage `derived/panther/exterior.bin` with
   `python3 -B tools/stargrim/derive.py ../sg3-reference-v15 --only panther`.

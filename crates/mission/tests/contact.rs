@@ -56,7 +56,6 @@ fn distant_scouts_enter_the_ducts_and_wait_for_the_weapon_no_matter_how_long_it_
     assert!(rig.run.host[0].t > 0. && rig.run.host[0].lift > 1.45);
     assert!(rig.run.host[1].t < 0.);
     assert_eq!(rig.log.count("ventWest"), 1);
-    assert!(rig.run.note.as_ref().is_some_and(|note| note.text.contains("Skitterlings")));
     rig.ticks(ticks(1.4), IDLE);
     assert_eq!(rig.run.host[1].id, scouts[1].id);
     assert!(rig.run.host[1].t > 0. && rig.run.host[1].lift > 1.45);

@@ -95,7 +95,7 @@ test('both of Fletcher’s lines play in order, wherever the player stands', () 
       const { note, say } = radio.read(sample('strafe', age, 0, { p: { x: 0, z } }), false);
       if (say) said.push(note!.text);
     }
-    assert.deepEqual(said, ['Haha! Fletcher inbound!', 'That’ll keep them down.']);
+    assert.deepEqual(said, ['Fletcher inbound!', 'That’ll keep them down.']);
   }
 });
 
@@ -115,7 +115,7 @@ test('site links select the recordings in both orders', () => {
     assert.equal(radio.read(sample('survivors', 18, first, loc), false).note, null);
     const b = radio.read(sample('survivors', 22, 3, first === 2 ? west : east), false);
     assert.match(b.say, first === 2 ? /West recorder.*empty/ : /East recorder.*rookie/);
-    assert.equal(radio.read(sample('survivors', 1, 0), false).note?.who, 'Venn');
+    assert.equal(radio.read(sample('survivors', 1, 0, { p: { x: 0, z: 175 } }), false).note?.who, 'You');
   }
 });
 
@@ -159,12 +159,12 @@ const breakers = (first: number, second: number, extra: (age: number) => object 
 
 test('every player hears the whole breaker talk in order, whichever breaker is first', () => {
   const talk = breakerTalk.map(([, , text]) => text);
-  assert.equal(talk.length, 3);
+  assert.equal(talk.length, 2);
   for (const first of [1, 2])
     for (const second of [50, 28, 20.1]) {
       const heard = breakers(first, second);
-      assert.deepEqual(heard.slice(0, 3), talk, `${first} then ${second}`);
-      assert.deepEqual(heard.slice(3), [
+      assert.deepEqual(heard.slice(0, 2), talk, `${first} then ${second}`);
+      assert.deepEqual(heard.slice(2), [
         'Clear the way and keep moving.',
         'Got some movement coming from deeper inside.',
       ]);
@@ -173,10 +173,10 @@ test('every player hears the whole breaker talk in order, whichever breaker is f
 });
 
 test('the breaker talk waits out the wrist and a body, then goes on with its next line', () => {
-  const [one, two, three] = breakerTalk.map(([, , text]) => text);
-  assert.deepEqual(breakers(1, 50, undefined, [22, 32]).slice(0, 3), [one, two, three]);
+  const [one, two] = breakerTalk.map(([, , text]) => text);
+  assert.deepEqual(breakers(1, 50, undefined, [22, 32]).slice(0, 2), [one, two]);
   const heard = breakers(1, 50, (age) => (age >= 22 && age < 26.6 ? { p: { x: 10.1, z: 238 } } : {}));
-  assert.deepEqual(heard.slice(0, 3), [one, two, three]);
+  assert.deepEqual(heard.slice(0, 2), [one, two]);
 });
 
 test('Venn sends for help before the relay order and yields to a quick first link', () => {
@@ -249,16 +249,16 @@ test('waiting in place, sprinting and doubling back cannot start a distant instr
   assert.equal(at(119, 402).note, null);
   assert.match(at(129, 356).say, /Still nothing/);
   assert.equal(at(199, 316).note, null);
-  assert.match(at(200, 311).say, /cracked weld/);
+  assert.match(at(200, 311).say, /Use a grenade/);
   assert.equal(at(201, 330, 311).note, null);
   assert.equal(at(210, 311).note, null);
   assert.equal(at(5, 316).note, null);
-  assert.match(at(6, 310).say, /cracked weld/);
+  assert.match(at(6, 310).say, /Use a grenade/);
   const joined = new OrbitDialogue();
   assert.equal(joined.read(sample('survivors', 120, 0, { p: { x: 0, z: 190 }, furthestZ: 190 }), false).note, null);
   assert.match(
-    joined.read(sample('survivors', 150, 0, { p: { x: 0, z: 89 }, furthestZ: 89 }), false).say,
-    /black boxes/,
+    joined.read(sample('survivors', 150, 0, { p: { x: 0, z: 175 }, furthestZ: 175 }), false).say,
+    /capturing them/,
   );
 });
 
@@ -279,19 +279,17 @@ test('the long walk is spoken once each way through it, and a sprint never talks
   for (const pace of [3.95, 6.25]) {
     assert.deepEqual(
       walked('search', 429, 304, pace, 0, rack).map((line) => line.split(' ').slice(0, 3).join(' ')),
-      ['Iles? Do you', 'Still nothing. Stay', 'What happened here?', 'Your guess is', 'Hatch is buckled.'],
+      ['Iles? Do you', 'Still nothing. Stay', 'What happened here?', 'Your guess is', 'Use a grenade'],
       `${pace}`,
     );
     const pumps = walked('breach', 276, 200, pace);
     assert.deepEqual(pumps.slice(0, 2), ['They marked the way. They must be nearby.', 'Then stay on it.'], `${pace}`);
     assert.match(pumps.at(-1)!, /breakers/);
-    const cells = walked('survivors', 188, 70, pace);
-    assert.equal(cells[0], 'Seems like they were capturing them? Studying them?');
-    assert.match(cells.at(-1)!, /black boxes/);
+    assert.deepEqual(walked('survivors', 188, 70, pace), ['Seems like they were capturing them? Studying them?']);
     const lamps = walked('survivors', 60, -34, pace, 3);
     assert.deepEqual(
       lamps.slice(0, 2),
-      ['What are the Lattice?', 'Transformed amalgamations. Abominations.'],
+      ['What are the Lattice?', 'Transformed abominations. The Axis turns every living thing into it’s own creation.'],
       `${pace}`,
     );
     assert.match(lamps.at(-1)!, /up ahead/);
@@ -433,7 +431,7 @@ test('the gallery warning reaches the caption and voice once, even across a wris
   assert.equal(radio.read(state(8), true).note, null);
   assert.deepEqual(radio.read(state(9), false), { note, say: '' });
   assert.equal(radio.read(state(11), false).note, null);
-  assert.match(radio.read(sample('survivors', 25), false).say, /black boxes/);
+  assert.match(radio.read(sample('breach', 25, 0, { p: { x: 0, z: 268 } }), false).say, /marked the way/);
 });
 
 test('visor receipts never open a channel or suppress another speaker, including practice and drills', () => {
@@ -450,6 +448,6 @@ test('visor receipts never open a channel or suppress another speaker, including
   const d = new OrbitDialogue();
   const atWeld = sample('search', 2, 0, { p: { x: 0, z: 311 }, rack: { broken: -1 } });
   const first = d.read(atWeld, false);
-  assert.match(first.say, /weld/);
+  assert.match(first.say, /Use a grenade/);
   assert.deepEqual(d.read({ ...atWeld, note: visor, t: 103, age: 3 }, false), { note: first.note, say: '' });
 });

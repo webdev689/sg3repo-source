@@ -184,7 +184,7 @@ impl Run {
         if at(DELIVERED) {
             self.wave = 1;
             self.sound("deploy");
-            self.venn("Sent you a repair tool. Use it to repair one of their Panthers.", 4.);
+            self.venn("Sent you a repair tool. Use it to repair our Panther.", 4.);
         }
         if self.wave == 1 && self.near(TOOL[0], TOOL[1]) < 1.2 {
             self.pick_up_tool();
@@ -229,7 +229,7 @@ impl Run {
         self.wave = 2;
         self.tool = Some(Carried::new(1));
         self.sound("supply");
-        self.venn("Shouldn’t be hard. The tool always comes in handy with field work.", 5.);
+        self.venn("Shouldn’t be hard. The tool always comes in handy in the field.", 5.);
     }
 
     /// A press of Use in the yard: the tool off the ring, or into the Panther once it runs. True when it did either.

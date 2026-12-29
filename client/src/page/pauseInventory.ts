@@ -58,7 +58,7 @@ function firearm(gun: GunCarried | null, canOperate: boolean): Item {
       ...place,
       name: 'Weapon',
       art: symbol(8),
-      detail: 'Find a weapon in the wreck.',
+      detail: '',
       available: false,
     };
   const action = !canOperate
@@ -68,14 +68,14 @@ function firearm(gun: GunCarried | null, canOperate: boolean): Item {
         ? 'reload'
         : undefined
       : 'primary';
-  const state = gun.active ? (gun.action === 'reload' ? 'Reloading' : 'In hand') : 'Stowed';
   return {
     ...place,
     name: gun.name,
     gun,
     ...(gun.active && gun.effects && { effects: gun.effects }),
     art: firearmArt(gun),
-    detail: `${state} · ${gun.ammo} / ${gun.mag} ${gun.feed}`,
+    // Its readings say it.
+    detail: '',
     available: true,
     count: String(gun.ammo),
     ...(action ? { action } : {}),

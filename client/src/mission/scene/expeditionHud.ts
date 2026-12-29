@@ -80,7 +80,6 @@ const weaponCase = (s: ExpeditionState) =>
 
 const verbs = {
   drain: 'Purge return line',
-  panel: 'Isolate circuit',
   send: 'Send crew roll',
   relay: 'Start relay',
   roll: 'Copy crew roll',
@@ -294,12 +293,15 @@ export function shiftHint(run: On, use: string): Prompt | undefined {
         ? takes(run.p, s.finds)
         : does === 'site'
           ? contractAction(s.contract?.offered ?? 0)
-          : verbs[does];
+          : does === 'panel'
+            ? s.incident?.job === 1
+              ? 'Power freight door'
+              : s.incident?.job === 2
+                ? 'Close breaker'
+                : 'Isolate damaged line'
+            : verbs[does];
     if (does === 'take' && s.finds.some((find) => find.target && sealed(find))) return [action];
     if (does === 'drain' && run.squad?.mates.length) action = 'Purge · Hold both switches to speed up';
-    if (does === 'panel')
-      action =
-        s.incident?.job === 1 ? 'Power freight door' : s.incident?.job === 2 ? 'Close breaker' : 'Isolate damaged line';
     if (does === 'call' && run.squad?.mates.length) {
       const { inside, total } = headcount(run, s);
       action += ' · ' + inside + '/' + total + ' in ring';

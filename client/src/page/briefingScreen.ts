@@ -162,7 +162,7 @@ function openBriefing(
     orders.setAttribute('aria-busy', String(!ready && !failed));
     fill(get('#brKeys'), keysPanel(kind));
     for (const part of ['.brMap', '#brRead']) get(part).toggleAttribute('data-wait', !ready);
-    get('#brWait').textContent = failed ? 'No map' : ready ? '' : world ? 'Surveying the land' : 'No landing yet';
+    get('#brWait').textContent = failed ? 'No map' : ready ? '' : 'Surveying the land';
     canvas.toggleAttribute('data-fixed', !ready || !lands());
     canvas.tabIndex = ready && lands() ? 0 : -1;
     const hint = drop?.fixed && ready ? 'The landing is fixed.' : 'The arrow keys move the landing.';

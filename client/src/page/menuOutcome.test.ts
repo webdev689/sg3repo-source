@@ -302,7 +302,6 @@ test('an Expedition failure tells the squad where it stopped without claiming th
   const empty = failed('left', true, true);
   assert.match(empty, /Left behind.*Stay in the ring until the transmat leaves.*Objectives 2 \/ 3/s);
   assert.doesNotMatch(empty, /went through|brought the crew roll home/);
-  assert.match(failed('lost', true, false), /Expedition failed/);
   for (const card of [failed('down', false, false), failed('down', true, false), failed('down', true, true), empty]) {
     const tip = /id="ouLine">([^<]+)</.exec(card)![1]!;
     assert.match(tip, /^[^.]+\.$/);
@@ -337,12 +336,10 @@ test('each contract reports its own success, unfinished work and missed extracti
     const victory = job('out', true, 0);
     assert.equal(titleOf(victory), title);
     assert.match(outcomeCard(victory), /Objectives 2 \/ 2/);
-    for (const how of ['down', 'lost'] as const) {
-      const failed = outcomeCard(job(how, false, actions[i]!));
-      assert.match(failed, /Objectives 0 \/ 2/);
-      assert.doesNotMatch(failed + outcomeCard(victory), /The Last Shift|crew roll|relay ring/);
-      assert.match(outcomeCard(job(how, true, 0)), /hold the entry pad/);
-    }
+    const failed = outcomeCard(job('down', false, actions[i]!));
+    assert.match(failed, /Objectives 0 \/ 2/);
+    assert.doesNotMatch(failed + outcomeCard(victory), /The Last Shift|crew roll|relay ring/);
+    assert.match(outcomeCard(job('down', true, 0)), /hold the entry pad/);
     const missed = { ...victory, team: [{ ...you, status: 'left' as const }, mate] };
     assert.equal(titleOf(missed), 'Left behind');
     assert.match(outcomeCard(missed), /Join your squad/);

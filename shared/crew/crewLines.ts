@@ -4,7 +4,7 @@ import { personalities } from './fieldSources.ts';
 const lines = {
   /** To whoever raised them or carried them out, and to whom they did. */
   rescued: [
-    'You’re rubbing your shoulder. Was that me?',
+    'Your shoulder okay?',
     'How long did it take you to get me up those stairs?',
     'Show me how you got that buckle loose.',
     'I bet I could’ve made it the last few steps.',
