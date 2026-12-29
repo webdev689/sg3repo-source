@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { FINISH } from '../render/geometry.ts';
 import { gradeInk } from '../../platform/loot.ts';
 import { containers } from '../../../../shared/missionPay.ts';
 import type { FoundThing } from '../../rules/operation.ts';
@@ -19,7 +20,7 @@ const gun: FoundThing = {
   item: { id: 'field-gun', kind: 'weapon', count: 1, variant: 8, tier: 3, x: 0, y: 0 },
 };
 
-test('the rolled gun, matching art and inspect prompt name the same model and rarity', () => {
+test('the cased gun and inspect prompt name the same model and rarity', () => {
   assert.equal(foundModel(gun, 'Dorset'), 'Marshal');
   assert.equal(searchPrompt(gun, 'Dorset'), 'Inspect Legendary Marshal');
   for (const container of containers)
@@ -292,4 +293,84 @@ test('salvaging a loose gun leaves a disturbed bag that follows only its own ins
   assert.equal(sample(0.5, 1, false), rest);
   assert.ok(sample(0.5, 1) > rest);
   assert.equal(sample(1, 1), sample(0, 0));
+});
+
+const ore: FoundThing = { x: 0, z: -1, kind: 'alloy', count: 2, ore: 'intact', target: true, taken: null };
+
+function recoveryMesh(find: FoundThing, mode = 'sortie', held = 0, steady = false) {
+  const boxes: number[][] = [],
+    vertices: number[][] = [],
+    lights: string[] = [];
+  const face = (...args: unknown[]) => vertices.push(...(args.slice(0, -1) as number[][]));
+  const g = {
+    cam: { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0 },
+    box: (...args: number[]) => boxes.push(args),
+    tri: face,
+    quad: face,
+    glow: (_x: number, _y: number, _z: number, _r: number, color: string) => lights.push(color),
+    sprite() {
+      assert.fail('A find must have physical geometry');
+    },
+  };
+  const field = { solids: [], height: () => 0 };
+  const run = { p: g.cam, craters: [], t: 0, [mode]: { use: { does: 'take', held, seconds: 0.4 } } };
+  setFrame({ g, field, run, prefs: { steady }, screen: REF_SCREEN } as unknown as Frame);
+  drawFinds([find]);
+  assert.ok(vertices.flat().every(Number.isFinite));
+  return { boxes, vertices, lights };
+}
+
+test('ore follows the active hold, survives interruption and leaves a dark, broken outcrop even at tick zero', () => {
+  assert.equal(searchPrompt(ore), 'Mine Alloy ore');
+  const full = recoveryMesh(ore);
+  assert.ok(full.lights.length && !full.boxes.length);
+  const high = (mesh: typeof full) => Math.max(...mesh.vertices.map(([, y]) => y!));
+  assert.ok(high(full) > 0.75);
+  for (const mode of ['hold', 'sortie', 'conquest', 'expedition']) {
+    assert.notDeepEqual(recoveryMesh(ore, mode, 0.29), full);
+    assert.deepEqual(recoveryMesh(ore, mode, 0.29, true), full);
+    assert.deepEqual(recoveryMesh({ ...ore, target: false }, mode, 0.29), full);
+    assert.deepEqual(recoveryMesh(ore, mode), full);
+  }
+  const empty = { ...ore, ore: 'broken' as const, taken: 0 };
+  const rubble = recoveryMesh(empty);
+  assert.ok(high(rubble) < 0.35 && high(rubble) > 0.15);
+  assert.deepEqual(rubble.lights, []);
+  assert.deepEqual(rubble.boxes, []);
+  assert.equal(takes(empty, [empty]), '');
+  assert.equal([...mapFinds([empty], 0)].length, 0);
+  const old: FoundThing = { kind: 'alloy', x: ore.x, z: ore.z, count: 2, taken: 0 };
+  assert.deepEqual(recoveryMesh(old), rubble);
+});
+
+test('leftovers rest on the same broken bed and never turn an ordinary satchel into ore', () => {
+  const broken = { ...ore, ore: 'broken' as const };
+  const rest = { ...broken, container: 'satchel' as const, searched: true };
+  assert.equal(searchPrompt(rest), 'Reopen satchel');
+  const bag = recoveryMesh(rest);
+  assert.deepEqual(bag.vertices, recoveryMesh({ ...broken, taken: 1 }).vertices);
+  assert.ok(bag.boxes.length && bag.lights.length);
+  const item = { id: 'field-0', x: 0, y: 0, tier: 0, count: 1, kind: 'alloy' as const };
+  assert.equal(searchPrompt({ ...broken, item }), 'Recover 1 Alloy');
+  assert.deepEqual(recoveryMesh({ ...broken, item }).vertices, bag.vertices);
+  const satchel = { ...gun, kind: 'alloy' as const, container: 'satchel' as const };
+  assert.equal(recoveryMesh(satchel).vertices.length, 0);
+});
+
+test('each weapon grade uses its inventory colour on a hard case and Shards use a woven satchel', () => {
+  for (let tier = 0; tier < 5; tier++) {
+    const result = recoveryMesh({ ...gun, item: { ...gun.item!, tier } });
+    assert.ok(result.boxes.some((b) => b[3]! > 1));
+    assert.deepEqual(result.lights, [gradeInk[tier]]);
+  }
+  const bag = recoveryMesh({ kind: 'shards', count: 10, x: 0, z: 0, taken: null });
+  assert.ok(bag.boxes.some((b) => b[6]! >>> 24 === FINISH.cloth));
+  assert.equal(recoveryMesh({ ...gun, taken: 0 }).boxes.length, 0);
+});
+
+test('a deposit beyond the camera is culled and its distant bed keeps a physical silhouette', () => {
+  assert.equal(recoveryMesh({ ...ore, z: 12 }).vertices.length, 0);
+  const far = recoveryMesh({ ...ore, z: -60 });
+  assert.ok(far.vertices.length && far.vertices.length < recoveryMesh(ore).vertices.length);
+  assert.equal(recoveryMesh({ ...ore, z: -180 }).vertices.length, 0);
 });

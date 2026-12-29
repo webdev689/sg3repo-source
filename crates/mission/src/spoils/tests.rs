@@ -84,6 +84,7 @@ fn stacked_lockers_keep_separate_stock_and_close_on_change_of_floor() {
     finds.take(&run, 0);
     let snapshot = view(&run, &finds);
     let visible = rows(&snapshot, "finds").expect("sources");
+    assert!(visible.iter().all(|locker| locker.get("ore").is_none()));
     assert_eq!(visible[0].get("searched"), Some(&Value::Bool(true)));
     assert_eq!(visible[1].get("searched"), None);
     let first = finds.seats[0].get(0).expect("lower").grid.clone();
@@ -308,7 +309,7 @@ fn invalid_profiles_cannot_hide_a_safe_or_leave_it_permanently_sealed() {
 }
 
 #[test]
-fn leftover_finish_keeps_its_open_bag_and_serial_across_restore() {
+fn broken_ore_keeps_its_leftover_bag_and_serial_across_restore() {
     let (mut run, _) = room();
     let mut bytes = Bytes::default();
     for word in [1, 0, 2, 0, 0] {
@@ -327,6 +328,10 @@ fn leftover_finish_keeps_its_open_bag_and_serial_across_restore() {
     finds.load(&parse(raw).expect("manifest"), &[0]).expect("stock");
     let take = |revision: u32, x: u32| (revision << 17) | (1 << 15) | 256 | x;
     finds.take(&run, 0);
+    let opened = view(&run, &finds);
+    let ore = &rows(&opened, "finds").expect("opened")[0];
+    assert_eq!(ore.get("ore").and_then(Value::text), Some("broken"));
+    assert_eq!(finds.haul(Kind::Alloy), 0);
     let first = take(finds.seats[0].revision, 0);
     finds.order(&mut run, 0, first);
     assert_eq!(finds.haul(Kind::Alloy), 2);
@@ -335,12 +340,14 @@ fn leftover_finish_keeps_its_open_bag_and_serial_across_restore() {
     let mut restored = finds.clone();
     let snapshot = view(&run, &restored);
     let bag = &rows(&snapshot, "finds").expect("finds")[0];
+    assert_eq!(bag.get("ore").and_then(Value::text), Some("broken"));
     assert_eq!(bag.get("container").and_then(Value::text), Some("satchel"));
     assert_eq!(bag.get("searched"), Some(&Value::Bool(true)));
     assert!(bag.get("item").is_none());
     run.seat = 1;
     let other = view(&run, &restored);
     let pile = &rows(&other, "finds").expect("untouched")[0];
+    assert_eq!(pile.get("ore").and_then(Value::text), Some("intact"));
     assert!(pile.get("searched").is_none() && pile.get("container").is_none());
 
     run.seat = 0;
@@ -354,6 +361,11 @@ fn leftover_finish_keeps_its_open_bag_and_serial_across_restore() {
     assert_eq!(restored.packs[0].items[1].id, "field-l0-alloy0-1");
     assert_eq!(restored.packs[0].items[1].kind, "solar");
     assert_eq!(restored.near(&run), None);
+    let emptied = view(&run, &restored);
+    let rubble = &rows(&emptied, "finds").expect("empty site")[0];
+    assert_eq!(rubble.get("ore").and_then(Value::text), Some("broken"));
+    assert_eq!(rubble.get("taken").and_then(Value::number), Some(run.t));
+    assert!(rubble.get("container").is_none());
 }
 
 #[test]

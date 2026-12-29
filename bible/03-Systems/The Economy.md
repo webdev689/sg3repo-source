@@ -126,17 +126,23 @@ Pawn sells upgrade materials and accepts separate trades from vessel storage. Ea
 
 Pawn buys the selected salvage stack in full, for Credits alone. The confirmation shows the total before the sale.
 Each item pays its own rate in `shared/crew/cargo.ts`: 5, 10, 15, 20, 30, 45, 70 or 100 Credits from a Wiring spool to
-a Resonant core. The better ones are found less often, so what lies with an Alloy pile sells for 24 on average.
+a Resonant core. The better ones are found less often, so what lies with an Alloy deposit sells for 24 on average.
 
 ### Field recovery and storage
 
-A mission leaves loose guns and piles of Alloy on the ground, and Shards on one mission in four. Hold E at one to
-search it. More lies beside each, rolled as the mission begins, so a search, the after-action report and the vessel
-all show the same things.
+Hold E to mine an Alloy deposit or open a weapon case or satchel. The first completed hold fractures the
+deposit for that commander and opens the field grid. Transfer the contents into the pack to take them. The
+broken rock stays in place and a bag marks any remaining cargo. Each commander searches independently.
+The squad counts the same Alloy units once. Shards appear in a satchel on one mission in four. Extra items
+are rolled as the mission begins.
+
+A kill that leaves Credits drops a small satchel. Rounds fall in an ammunition can and the opening can also
+leave a sealed Medpatch. These use the existing automatic collection after landing. The package holds the
+original drop and has no extra search roll.
 
 | Found | What always lies with it | Extra chance |
 |---|---|---|
-| A loose gun | One graded attachment | — |
+| A cased gun | One graded attachment | — |
 | Alloy | 2–5 Materials and one of eight trade goods | 26% for one High Grade Material |
 | Shards | Two High Grade Materials | 30% for one Anomalous Material |
 
@@ -262,9 +268,9 @@ along as they were.
 | Won on | Easy | Normal | Hard | Brutal | Grim |
 |---|---|---|---|---|---|
 | Credits, to each player | 80 | 100 | 140 | 200 | 320 |
-| Alloy on the ground, in finds of 2 | 8 | 10 | 16 | 22 | 24 |
+| Alloy in deposits of 2 | 8 | 10 | 16 | 22 | 24 |
 | Shards on the ground of one mission in four, in one find | 10 | 10 | 10 | 10 | 10 |
-| Loose weapons per commander | 2 | 2 | 3 | 3 | 4 |
+| Weapon cases per commander | 2 | 2 | 3 | 3 | 4 |
 
 - The primary objective pays the full stipend on a win and a quarter when nobody gets out. An unfinished objective
   pays nothing. Leaving before the end forfeits the pay.

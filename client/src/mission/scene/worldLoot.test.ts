@@ -35,16 +35,14 @@ test('the scatter reaches the floor and completes both rebounds before collectio
 
 // Feed the same vertices to the geometry routines the game submits to WebGPU.
 // Avoid loading the campaign, textures, sound or art for this check.
-function mesh(drop: FieldDrop & { art?: OffscreenCanvas }, t = 2, steady = false) {
+function mesh(drop: FieldDrop, t = 2, steady = false) {
   const cam = { x: 0, y: 1.6, z: 0, yaw: 0, pitch: -0.15 };
-  let sprites = 0;
   const m = basis(cam);
   const solid: number[] = [],
     lights: number[] = [];
   const g: Pick<G, 'sprite' | 'cam' | 'project' | 'tri' | 'quad' | 'box' | 'rod' | 'glow'> = {
-    sprite(art) {
-      sprites++;
-      assert.equal(art, drop.art);
+    sprite() {
+      assert.fail('Loot must never fall back to a sprite');
     },
     cam,
     project: (x, y, z) => project(cam, m, x, y, z),
@@ -55,11 +53,10 @@ function mesh(drop: FieldDrop & { art?: OffscreenCanvas }, t = 2, steady = false
     glow: (...a) => glow(lights, m, ...a),
   };
   drawFieldLoot(g as G, [drop], t, steady);
-  assert.equal(sprites, drop.art ? 1 : 0);
   return { solid, lights };
 }
-test('models and marker lights stay local to each drop at all detail levels', () => {
-  for (const kind of ['credits', 'alloy', 'medkit', 'ammo'] as const) {
+test('bags, dressings and cases stay on the ground at all detail levels', () => {
+  for (const kind of ['credits', 'alloy', 'weapon', 'shards', 'medkit', 'ammo'] as const) {
     const most = 0.3;
     let previous = Infinity;
     for (const z of [-3, -12, -28]) {
@@ -72,7 +69,7 @@ test('models and marker lights stay local to each drop at all detail levels', ()
       for (let i = 0; i < solid.length; i += 8) {
         assert.ok(Math.abs(solid[i]!) < most);
         assert.ok(Math.abs(solid[i + 2]! - z) < most);
-        assert.ok(solid[i + 1]! >= 0 && solid[i + 1]! < 3);
+        assert.ok(solid[i + 1]! >= 0 && solid[i + 1]! < 0.31);
       }
       const [r, g, b] = rgb(lootColor(drop));
       const strength = lights[3]! / r;
@@ -80,29 +77,14 @@ test('models and marker lights stay local to each drop at all detail levels', ()
     }
   }
 });
-test('light height signals rarity, and reduced motion holds the whole model still after impact', () => {
-  const top = (drop: FieldDrop) => Math.max(...mesh(drop).solid.filter((_, i) => i % 8 === 1));
-  let height = top({ ...sample, kind: 'credits' });
-  for (let tier = 0; tier < 3; tier++) {
-    const next = top({ ...sample, tier });
-    assert.ok(next > height);
-    height = next;
+test('a landed bag stops moving and the patch keeps the grade of a dressing', () => {
+  for (const kind of ['credits', 'medkit', 'ammo'] as const) {
+    const item = { ...sample, kind };
+    assert.deepEqual(mesh(item, 0.6), mesh(item, 113));
+    assert.deepEqual(mesh(item, 0.55, true), mesh(item, 113, true));
   }
+  for (const tier of [0, 1]) assert.notDeepEqual(mesh({ ...sample, tier }), mesh(sample));
   for (const tier of [3, 4]) assert.deepEqual(mesh({ ...sample, tier }), mesh({ ...sample, tier: 2 }));
-  assert.deepEqual(mesh(sample, 0.55, true), mesh(sample, 113, true));
   assert.deepEqual(mesh({ ...sample, born: 3 }), { solid: [], lights: [] });
   assert.deepEqual(mesh({ ...sample, z: 6 }), { solid: [], lights: [] });
-});
-
-test('all five weapon rarity lights share the inventory colours and rise by tier', () => {
-  const tops: number[] = [];
-  const colors = new Set<string>();
-  for (let tier = 0; tier <= 4; tier++) {
-    const drop = { ...sample, kind: 'weapon' as const, tier, art: {} as OffscreenCanvas };
-    const { solid } = mesh(drop);
-    tops.push(Math.max(...solid.filter((_, i) => i % 8 === 1)));
-    colors.add(lootColor(drop));
-  }
-  assert.equal(colors.size, 5);
-  assert.ok(tops.slice(1).every((top, n) => top > tops[n]!));
 });

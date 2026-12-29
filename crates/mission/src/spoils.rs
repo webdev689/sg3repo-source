@@ -487,6 +487,11 @@ impl Finds {
             if target == Some(id) {
                 out.flag("target", true);
             }
+            // The first completed search breaks this commander's ore. The site stays broken
+            // whether its grid still holds Alloy, a leftover satchel or nothing at all.
+            if find.container.is_none() && find.kind == Kind::Alloy {
+                out.text("ore", if entry.is_some() { "broken" } else { "intact" });
+            }
             if let Some(index) = find.container {
                 // Per commander. A partly stocked container is still useful but has already been searched.
                 if entry.is_some() && taken.is_none() {

@@ -164,7 +164,9 @@ fn taking_spends_pack_space_and_only_the_bearer_has_it() {
     put(&mut run, 1, ALLOY);
     play(&mut run, 0.2, [IDLE, USE]);
     assert!(cargo(&mut run, 1).get("source").is_none());
+    assert_eq!(target(&mut run, 1).get("ore").and_then(Value::text), Some("intact"));
     play(&mut run, 0.5, [IDLE, USE]);
+    assert_eq!(target(&mut run, 1).get("ore").and_then(Value::text), Some("broken"));
     assert_eq!(number(&items(&cargo(&mut run, 1), "source")[0], "count"), 3.);
     assert!(items(&cargo(&mut run, 1), "pack").is_empty());
     order(&mut run, 1, 1, FETCH | 5);
@@ -177,6 +179,7 @@ fn taking_spends_pack_space_and_only_the_bearer_has_it() {
     assert!(items(&cargo(&mut run, 1), "source").is_empty());
     put(&mut run, 0, SHARDS);
     play(&mut run, 0.1, [IDLE; 2]);
+    assert!(target(&mut run, 0).get("ore").is_none());
     play(&mut run, 1., [USE, IDLE]);
     order(&mut run, 0, 1, FETCH);
     assert_eq!(items(&cargo(&mut run, 0), "pack").len(), 1, "cannot overlap g1");
@@ -378,6 +381,7 @@ fn a_changed_pile_reports_its_actual_contents_and_cannot_grant_repeat_receipts()
     order(&mut run, 1, 4, STOW);
     order(&mut run, 1, 5, BREAK_DOWN);
     let actual = target(&mut run, 1);
+    assert_eq!(actual.get("ore").and_then(Value::text), Some("broken"));
     let parts = actual.get("item").expect("scrap where the Alloy was");
     assert_eq!(parts.get("kind").and_then(Value::text), Some("material"));
     assert_eq!(number(parts, "count"), 1.);

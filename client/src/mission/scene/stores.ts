@@ -4,16 +4,51 @@ import type { FoundThing } from '../../rules/operation.ts';
 import { sealed, travel } from '../operations/searchMotion.ts';
 import { furniture } from '../operations/interiors.ts';
 import { atDoor } from '../operations/searchPlaces.ts';
-import { woven, moulded, bone, coal, frame, signal, steel, trim, yellow, type Raw } from '../operations/siteKit.ts';
+import {
+  woven,
+  moulded,
+  shining,
+  bone,
+  coal,
+  frame,
+  signal,
+  steel,
+  trim,
+  yellow,
+  type Raw,
+} from '../operations/siteKit.ts';
 import type { G } from '../render/g.ts';
 
-export function drawStore(g: G, find: FoundThing, y: number, live: boolean, held = 0, inspecting = false) {
+type Store = Pick<FoundThing, 'x' | 'z' | 'yaw' | 'container' | 'taken' | 'cache' | 'seals' | 'searched' | 'target'>;
+type Finish = {
+  readonly ink?: string | undefined;
+  readonly weapon?: boolean;
+  readonly scale?: number;
+  readonly pixels?: number;
+};
+
+export function drawStore(g: G, find: Store, y: number, live: boolean, held = 0, inspecting = false, finish?: Finish) {
   const { x, z, yaw = 0, container, taken } = find;
   if (!container) return;
+  // The long gun case uses the same hinge and latches as the storage crate.
+  // Narrow the whole cross-section together so its lid still rotates around the seam.
+  const scale = finish?.scale ?? 1;
+  const cross = finish?.weapon ? scale * 0.61 : scale;
+  const patch = finish?.ink ? shining(parseInt(finish.ink.slice(1), 16)) : undefined;
   const c = Math.cos(yaw),
     s = Math.sin(yaw);
   const box: Raw['box'] = (u, v, w, wide, high, deep, ink, spin = 0, pitch = 0) =>
-    g.box(x + u * c + w * s, y + v, z - u * s + w * c, wide, high, deep, ink, yaw + spin, pitch);
+    g.box(
+      x + u * scale * c + w * cross * s,
+      y + v * cross,
+      z - u * scale * s + w * cross * c,
+      wide * scale,
+      high * cross,
+      deep * cross,
+      ink,
+      yaw + spin,
+      pitch,
+    );
   const open = travel(find, held, inspecting);
   const lamp = live && find.cache && container === 'desk' ? -0.46 : 0;
   const lift = (radius: number, angle: number, rise: number, base: number) => {
@@ -28,7 +63,7 @@ export function drawStore(g: G, find: FoundThing, y: number, live: boolean, held
     return lid;
   };
   const empty = taken !== null,
-    near = Math.hypot(x - g.cam.x, z - g.cam.z) < 14;
+    near = finish?.pixels !== undefined ? finish.pixels > 49 : Math.hypot(x - g.cam.x, z - g.cam.z) < 14;
   let high: number, depth: number;
   if (container === 'crate') {
     box(0, 0.095, 0, 1.18, 0.22, 0.75, moulded(0x4b5d64));
@@ -46,6 +81,14 @@ export function drawStore(g: G, find: FoundThing, y: number, live: boolean, held
     }
     const lid = lift(0.32, 1.82, 0.294, 0);
     lid(0, 0.294, 0, 1.06, 0.031, 0.64, steel);
+    if (finish?.weapon) {
+      for (const side of [-1, 1]) {
+        lid(0.43 * side, 0.315, 0, 0.061, 0.029, 0.62, patch ?? bone);
+        box(0.1 * side, 0.136, 0.426, 0.031, 0.043, 0.13, frame);
+      }
+      box(0, 0.136, 0.5, 0.227, 0.057, 0.044, moulded(coal));
+      if (near) for (let i = -2; i <= 2; i++) lid(0.13 * i, 0.322, -0.165, 0.093, 0.04, 0.18, moulded(frame));
+    }
     if (near) {
       lid(0, 0.312, 0, 0.38, 0.014, 0.16, coal);
       if (open > 0.08) {
@@ -68,6 +111,7 @@ export function drawStore(g: G, find: FoundThing, y: number, live: boolean, held
     box(0, 0.19, 0, 0.55, 0.04, 0.34, coal);
     if (!empty && open > 0.05) box(0, 0.214, 0.022, 0.32, 0.043, 0.27, bone);
     flap(0, 0.245, -0.02, 0.54, 0.09, 0.34, woven(0x8b8966));
+    if (patch) flap(0, 0.296, -0.02, 0.17, 0.014, 0.061, patch);
     for (const end of [-1, 1]) {
       box(end * 0.18, 0.1, 0, 0.065, 0.2, 0.45, woven(frame));
       flap(end * 0.18, 0.25, -0.02, 0.065, 0.109, 0.378, woven(frame));
@@ -106,7 +150,7 @@ export function drawStore(g: G, find: FoundThing, y: number, live: boolean, held
   if (empty) return;
   // The light stays on the fixed lip while the lid is moving.
   const portable = container === 'crate' || container === 'satchel' || !live;
-  if (portable) box(0, high, depth, 0.194, 0.043, 0.024, find.searched ? yellow : signal);
+  if (portable) box(0, high, depth, 0.194, 0.043, 0.024, patch ?? (find.searched ? yellow : signal));
   if (find.target)
     for (const side of [-1, 1])
       box(
@@ -118,13 +162,13 @@ export function drawStore(g: G, find: FoundThing, y: number, live: boolean, held
         0.034,
         bone,
       );
-  const face = live ? depth + (portable ? 0.035 : 0.084) : 0;
+  const face = live ? (depth + (portable ? 0.035 : 0.084)) * cross : 0;
   g.glow(
     x + lamp * c + s * face,
-    y + high + 0.05,
+    y + (high + 0.05) * cross,
     z - lamp * s + c * face,
-    portable ? 0.52 : 0.34,
-    find.searched ? '#ffc96c' : '#92f7d6',
+    portable ? 0.52 * scale : 0.34,
+    finish?.ink ?? (find.searched ? '#ffc96c' : '#92f7d6'),
     0.54,
   );
 }
