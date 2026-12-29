@@ -218,7 +218,7 @@ export function pausedOf(
     mask: live.find((enemy) => enemy.kind === 'bulwark')?.mask || 0,
     wave: run.wave,
     note: run.note && {
-      who: profile.intro && run.step !== 'operation' && run.note.who === 'Venn' ? 'Commander' : run.note.who,
+      who: context === 'intro' && profile.intro && run.note.who === 'Venn' ? 'Commander' : run.note.who,
       text: run.note.text,
     },
     primary: field ? carried(kit, run, profile.starter) : null,
