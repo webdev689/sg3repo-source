@@ -626,3 +626,25 @@ fn the_register_cannot_double_as_a_latch_and_the_case_is_personal() {
     twice[57 * 4..58 * 4].copy_from_slice(&1_i32.to_le_bytes());
     assert!(Operation::read(&twice, &mut field()).is_none());
 }
+
+#[test]
+fn a_running_jump_on_expedition_keeps_each_commanders_own_pace() {
+    use mission::Held;
+    use mission::traversal::Travel;
+
+    let mut party = expedition(2, 1, 0);
+    let inputs = [(0, Held { z: 1., sprint: true, ..IDLE }), (1, Held { z: 1., ..IDLE })];
+    party.ticks(0.5, &inputs);
+    let speed = |party: &mut Party, seat| party.run.seen_by(seat, |run| hypot(&[run.player.vx, run.player.vz]));
+    let before = [speed(&mut party, 0), speed(&mut party, 1)];
+    assert!(before[0] > 6. && (3.9..4.).contains(&before[1]));
+    party.play(&inputs, &[(0, Act::Command(Command::Jump)), (1, Act::Command(Command::Jump))]);
+    party.ticks(0.3, &inputs);
+    for (seat, start) in before.into_iter().enumerate() {
+        party.run.seen_by(seat, |run| {
+            assert_eq!(run.player.motion.kind, Travel::Jump);
+            assert!(!run.sprint);
+        });
+        assert!((speed(&mut party, seat) - start).abs() < 0.01);
+    }
+}

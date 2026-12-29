@@ -385,13 +385,25 @@ function fingerMove(shell: Shell, id: number, x: number, y: number): void {
 }
 
 /** `touchInput(i)`: the move stick and the held buttons. */
-function touchInput(shell: Shell, i: Held): void {
+function touchInput(shell: Shell, i: Held, onFoot: boolean): void {
+  let moving = false;
   for (const a of shell.touches.values()) {
     if (a.k === 'move') {
-      i.x = clamp((a.u - a.x) / 34, -1, 1);
-      i.z = clamp((a.y - a.v) / 34, -1, 1);
+      moving = true;
+      i.x = (a.u - a.x) / 34;
+      i.z = (a.y - a.v) / 34;
       i.sprint = a.y - a.v > 51;
     } else if (a.k === 'fire' || a.k === 'aim' || a.k === 'brake' || a.k === 'mend') i[a.k] = true;
+  }
+  if (!moving) return;
+  // Read all fingers before choosing the curve. A long sprint drag still points where the finger went.
+  if (onFoot && !i.aim) {
+    const scale = Math.max(1, hypot(i.x, i.z));
+    i.x /= scale;
+    i.z /= scale;
+  } else {
+    i.x = clamp(i.x, -1, 1);
+    i.z = clamp(i.z, -1, 1);
   }
 }
 
@@ -418,14 +430,24 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   if (ride) seatKeys(shell, ride, input);
   // The ship's deck has its own input handoff and no field support, and neither has a turret.
   const stage = stageOf(run.step);
-  const quick = stage.screen === 'hub' || mountOf(run) ? null : shell.quick;
+  const field = stage.screen !== 'hub' && !mountOf(run);
+  const quick = field ? shell.quick : null;
+  const onFoot = field && !ride && !shell.route && !shell.orbitalsOpen && shell.playable();
   if (pad) {
     const axis = (i: number) => stick(pad.axes[i] || 0);
     const b = (i: number) => !!pad.pressed[i],
       tap = (i: number) => b(i) && !shell.bindings[i];
+    // Apply the movement curve once to stick travel, preserving both the heading and diagonal reach.
+    const x = pad.axes[0] || 0;
+    const z = -(pad.axes[1] || 0);
+    const radial = onFoot && !input.aim && !b(6) && !b(12);
+    const length = hypot(x, z);
+    const gain = length > 0 ? stick(Math.min(1, length)) / length : 0;
+    const across = radial ? x * gain : axis(0);
+    const forward = radial ? z * gain : -axis(1);
     if (!b(13)) shell.orders.waitForRelease = false;
     if (shell.waitForTrigger && !stage.cutIn && !b(7)) shell.waitForTrigger = false;
-    if (pad.pressed.some(Boolean) || axis(0) || axis(1) || axis(2) || axis(3))
+    if (pad.pressed.some(Boolean) || across || forward || axis(2) || axis(3))
       [shell.padMode, shell.touchMode] = [true, false];
     // An open menu reads the pad on the page, the press that closes it too.
     const free = !shell.route && !shell.menuHeld;
@@ -464,8 +486,8 @@ export function controls(shell: Shell, pad: Pad | null): Held {
         }
       }
       const slow = (shell.prefs.padSens ?? 1) * (b(6) && !run.blade?.drawn ? 0.52 * (shell.prefs.adsSens ?? 1) : 1);
-      input.x += axis(0);
-      input.z -= axis(1);
+      input.x += across;
+      input.z += forward;
       input.turn += axis(2) * slow;
       input.tilt -= axis(3) * slow;
       input.aim ||= b(6);
@@ -511,7 +533,7 @@ export function controls(shell: Shell, pad: Pad | null): Held {
   }
   if (stage.screen === 'title') shell.practiceKeys(!shell.route);
   if (shell.wrist.active) return neutral();
-  if (shell.touchMode) touchInput(shell, input);
+  if (shell.touchMode) touchInput(shell, input, onFoot);
   if (ride && shell.touchMode) seatTouch(shell, input);
   if (shell.interaction.held && shell.playable() && !shell.route) {
     if (held(run)) input.interact = true;

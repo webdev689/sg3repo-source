@@ -44,8 +44,14 @@ test('the canvas is drawn again, its pixels repeated, each time it is shown at a
   report(100);
   assert.deepEqual([canvas.width, canvas.height], [48 * 4, 64 * 4], '200 device pixels tall: four times 64');
   assert.deepEqual(drawn.at(-1), [0, 0, 192, 256, 0]);
+  // A released picture has no size left, and a menu that fades out still shows its canvas.
+  Object.assign(picture, { width: 0, height: 0 });
+  report(50);
+  assert.deepEqual([drawn.length, canvas.width], [2, 192], 'a released picture is left as it was last drawn');
+  showEven(canvas, { width: 48, height: 64, close: () => undefined });
+  assert.equal(drawn.length, 3);
   (canvas as { isConnected: boolean }).isConnected = false;
   report(0);
-  assert.equal(drawn.length, 2, 'a removed canvas is not drawn');
+  assert.equal(drawn.length, 3, 'a removed canvas is not drawn');
   assert.equal(watched.size, 0, 'and no longer watched');
 });
