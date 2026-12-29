@@ -72,6 +72,22 @@ test('the pad: its sticks and triggers held, each button pressed once, and its k
   assert.deepEqual(title.said.at(-1), { kind: 'practice', shown: true, pad: true }, 'its keys are named for the pad');
 });
 
+test('the movement stick preserves diagonal run speed and small heading corrections on foot', () => {
+  const { shell } = shellAt('survivors');
+  controls(shell, padOf([], [0.1, -0.1]));
+  assert.equal(shell.padMode, false);
+  const light = controls(shell, padOf([], [0.14, -0.14]));
+  assert.equal(shell.padMode, true);
+  near([Math.hypot(light.x, light.z)], [stick(Math.hypot(0.14, 0.14))]);
+  const diagonal = Math.SQRT1_2;
+  const full = controls(shell, padOf([10], [diagonal, -diagonal]));
+  near([full.x, full.z], [diagonal, diagonal]);
+  assert.equal(full.sprint, true);
+  const correction = controls(shell, padOf([4], [0.1, -1]));
+  near([correction.x / correction.z, Math.hypot(correction.x, correction.z)], [0.1, 1]);
+  assert.deepEqual(shell.take().acts, ['jump']);
+});
+
 test('the trigger held through the Bulwark’s wake does not fire until it is let go', () => {
   const { shell } = shellAt('boss');
   shell.stepped(runAt('awaken'), [scene('awaken', 'vault')]);
@@ -87,7 +103,8 @@ test('a finger: the left steers, the right turns, a button presses its key, the 
   hear(shell, [pointer('down', 'touch', 80, 287, 0, 1), pointer('move', 'touch', 80 + 34, 287 - 52, 0, 1)], VIEW);
   const held = controls(shell, null);
   assert.equal(shell.touchMode, true);
-  assert.deepEqual([held.x, held.z, held.sprint], [1, 1, true], 'pushed up past 51 pixels, it sprints');
+  assert.equal(held.sprint, true, 'pushed up past 51 pixels, it sprints');
+  near([held.x / held.z, Math.hypot(held.x, held.z)], [34 / 52, 1], 'a long drag keeps its heading');
   hear(shell, [pointer('down', 'touch', 689, 302, 0, 2)], VIEW);
   assert.equal(controls(shell, null).fire, true, 'FIRE held');
   hear(shell, [pointer('move', 'touch', 694, 302, 0, 2)], VIEW);
@@ -98,6 +115,23 @@ test('a finger: the left steers, the right turns, a button presses its key, the 
   assert.deepEqual(shell.take().acts, ['reload'], 'R');
   hear(shell, [pointer('down', 'touch', ...spot(touchButtons().find((b) => b[4] === 'pause')!), 0, 4)], VIEW);
   assert.equal(shell.paused, true, 'II');
+});
+
+test('touch steering keeps aimed movement independent of which finger went down first', () => {
+  for (const aimFirst of [true, false]) {
+    const { shell } = shellAt('breach');
+    painted(shell);
+    const aim = pointer('down', 'touch', 713, 231, 0, 2);
+    const move = pointer('down', 'touch', 80, 287, 0, 1);
+    hear(shell, aimFirst ? [aim, move] : [move, aim], VIEW);
+    hear(shell, [pointer('move', 'touch', 114, 235, 0, 1)], VIEW);
+    const aimed = controls(shell, null);
+    assert.deepEqual([aimed.aim, aimed.x, aimed.z], [true, 1, 1]);
+    hear(shell, [pointer('up', 'touch', 713, 231, 0, 2)], VIEW);
+    const running = controls(shell, null);
+    assert.equal(running.aim, false);
+    near([running.x / running.z], [34 / 52]);
+  }
 });
 
 test('a canvas with no size yet places no finger, so none turns the look by NaN', () => {

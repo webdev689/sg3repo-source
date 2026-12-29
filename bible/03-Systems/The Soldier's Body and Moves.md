@@ -5,7 +5,12 @@ code:
   - crates/rules/src/recovery.rs
   - crates/mission/src/second_wind.rs
   - crates/mission/src/squad/aid.rs
+  - crates/mission/src/tick.rs
   - crates/mission/src/traversal.rs
+  - crates/mission/tests/traversal.rs
+  - crates/mission/tests/expedition.rs
+  - client/src/game/controls.ts
+  - client/src/game/shellAction.test.ts
   - client/src/mission/recovery.ts
   - client/src/mission/crew/rescueCarry.ts
   - client/src/mission/scene/perspective.ts
@@ -64,6 +69,16 @@ How a soldier moves, is seen and gets health back, and how one soldier lifts, ca
   The jets light during thrust. The timer rounds the room's remaining charge ticks up to
   the next tenth of a second. An amber lightning bolt beside LOW means the soldier lacks
   stamina for the jump and boost, or for the boost alone in midair (`scene/boostGauge.ts`).
+- **Steering in the air.** Hold forward through a running jump to carry the approach speed. The run key
+  can come up after takeoff. A jump from rest can build up to walking speed. Turning costs some speed,
+  and a light stick makes a gentler correction. Pushing against a wall carries only the speed along the wall.
+  Walking off a drop and getting thrown keep the usual fall response. Aiming, firing heavy weapons
+  and carrying a casualty keep their own movement limits. Press toward a reachable ledge to catch it.
+  A second jump press fires a ready Boost Pack first. An unavailable boost or a crouch tap in the air
+  leaves the catch available on that tick.
+- **Directional input.** On foot with sights down, stick travel sets speed and stick direction sets
+  heading. Full diagonal travel reaches the same speed as straight ahead. A long touch drag keeps
+  its angle and still calls for a sprint after 51 pixels forward.
 - **Drops and grips.** On a deployment, a soldier can pull up onto the end of a panel, a turned rail or a
   vehicle roof. The rules check the full shoulder path and release a grip if its support disappears. A drop of up
   to 3 m is safe. Each extra metre costs 12 health, rounded to whole points before the usual story adjustment.

@@ -2,6 +2,7 @@
 mod common;
 
 use common::{FIRE, IDLE, PLAIN, Rig};
+use mission::maths::hypot;
 use mission::tables::Gun;
 use mission::traversal::Travel;
 use mission::{Act, Command, Held, Input, Step};
@@ -563,4 +564,149 @@ fn orbital_damage_releases_the_grip_before_the_feet_plant() {
     assert_eq!(rig.run.player.motion.kind, Travel::Fall);
     rig.until(0.6, IDLE, |run| run.player.motion.kind == Travel::Ground);
     assert_eq!(rig.run.player.motion.height, 0.);
+}
+
+#[test]
+fn a_running_jump_keeps_its_approach_speed_without_sprinting_in_flight() {
+    for strength in [0.8, 1.] {
+        let mut rig = yard(32., -95., 0.);
+        let approach = Held { z: strength, ..RUN };
+        rig.ticks(30, approach);
+        let start = rig.run.player;
+        assert!(-start.vz > 6.2 * strength);
+        rig.command(Command::Jump);
+        rig.ticks(18, approach);
+        assert!(!rig.run.sprint);
+        assert!((rig.run.player.vz - start.vz).abs() < 0.01);
+        // Releasing the run key alone should not brake the jump.
+        rig.ticks(19, Held { sprint: false, ..approach });
+        let me = rig.run.player;
+        assert_eq!(me.motion.landing, Some(Travel::Jump));
+        assert!((start.z - me.z + start.vz * 37. / 60.).abs() < 0.01);
+        assert!((start.stam - me.stam - 10.).abs() < 1e-8);
+    }
+}
+
+#[test]
+fn steering_changes_the_landing_without_building_speed_or_granting_a_midair_sprint() {
+    let mut rig = yard(32., -95., 0.);
+    rig.ticks(30, RUN);
+    rig.command(Command::Jump);
+    rig.ticks(8, RUN);
+    let takeoff = rig.run.player;
+    let mut brake = rig.run.clone();
+    rig.ticks(8, RIGHT);
+    let me = rig.run.player;
+    assert!(me.vx > 2.5 && me.vz < -1., "turning at {}, {}", me.vx, me.vz);
+    assert!(hypot(&[me.vx, me.vz]) <= -takeoff.vz);
+    assert!(me.x > takeoff.x + 0.2);
+    for _ in 0..9 {
+        brake.tick(&Input { held: Held { z: -1., ..IDLE }, ..Input::default() });
+    }
+    assert!(brake.player.vz > 0., "could not reverse by the apex");
+    let mut standing = yard(32., -95., 0.);
+    standing.command(Command::Jump);
+    for i in 0..36 {
+        standing.tick(Held { x: if i % 2 == 0 { 1. } else { -1. }, ..RUN });
+        let me = standing.run.player;
+        assert!(hypot(&[me.vx, me.vz]) <= 3.95 + 1e-9);
+    }
+}
+
+#[test]
+fn jumping_while_aimed_preserves_the_sight_and_its_movement_speed() {
+    let mut rig = yard(32., -95., 0.);
+    let aimed = Held { aim: true, ..RUN };
+    rig.ticks(30, aimed);
+    rig.command(Command::Jump);
+    rig.ticks(14, aimed);
+    assert!(rig.run.aim > 0.98 && !rig.run.sprint);
+    assert!((rig.run.player.vz + 2.32).abs() < 0.01);
+    let rounds = rig.run.rounds(Gun::Crimson).unwrap();
+    rig.tick(Held { fire: true, ..aimed });
+    assert_eq!(rig.run.rounds(Gun::Crimson), Some(rounds - 1));
+    assert!(rig.run.aim > 0.98);
+}
+
+#[test]
+fn ignored_airborne_inputs_cannot_cost_the_catch() {
+    // With 13 stamina left after takeoff, an unranked pack cannot fire but the lip is affordable.
+    for (pack, stamina, tap) in
+        [(false, 100., Command::Jump), (true, 23., Command::Jump), (true, 100., Command::Crouch)]
+    {
+        let mut rig = pilot();
+        rig.run.profile.boost_pack = pack;
+        rig.run.player.stam = stamina;
+        (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (19.5, 196., 0.);
+        rig.command(Command::Jump);
+        rig.ticks(4, IDLE);
+        rig.command(tap);
+        rig.tick(RIGHT);
+        assert_eq!(rig.run.player.motion.kind, Travel::Mantle);
+        assert_eq!(rig.run.player.stam, stamina - 22.);
+    }
+}
+
+#[test]
+fn an_early_jump_off_the_archive_slope_can_still_reach_the_west_recorder() {
+    for x in [0., 0.35, -0.35] {
+        let mut rig = Rig::kestrel(PLAIN);
+        rig.start(Step::Survivors);
+        rig.at_archive();
+        rig.run.host.clear();
+        rig.run.route.alerted = [true; 2];
+        (rig.run.player.x, rig.run.player.z, rig.run.player.yaw) = (-14., 70., -core::f64::consts::FRAC_PI_2);
+        rig.until(1., RUN, |run| run.player.x <= -16.2);
+        assert_eq!(ledge(&rig), 0.);
+        assert!(rig.run.player.motion.height > 1.);
+        rig.command(Command::Jump);
+        let inward = Held { x, ..RUN };
+        rig.tick(inward);
+        assert_eq!(rig.run.player.motion.kind, Travel::Jump);
+        rig.until(0.8, inward, |run| run.player.motion.climbing());
+        rig.until(0.9, IDLE, |run| run.player.motion.kind == Travel::Ground);
+        assert!((rig.run.player.motion.height - 1.84).abs() < 1e-8);
+        rig.until(1.2, RUN, |run| run.route.held[0] > 0.);
+    }
+}
+
+#[test]
+fn an_involuntary_fall_keeps_the_original_response_to_input() {
+    let mut rig = yard(32., -95., 0.);
+    let me = &mut rig.run.player;
+    me.motion.kind = Travel::Fall;
+    me.motion.height = 2.;
+    me.vz = -6.25;
+    rig.tick(RIGHT);
+    let me = rig.run.player;
+    assert_eq!(me.motion.kind, Travel::Fall);
+    let retention = libm::exp(-4.1 * rules::TICK_SECONDS);
+    assert!((me.vz + 6.25 * retention).abs() < 1e-10);
+    assert!((me.vx - 3.95 * (1. - retention)).abs() < 1e-10);
+}
+
+#[test]
+fn a_wall_cannot_bank_a_run_for_takeoff_or_stop_a_parallel_jump() {
+    let mut rig = yard(44., -95., core::f64::consts::FRAC_PI_2);
+    rig.ticks(30, RUN);
+    assert_eq!(rig.run.player.x, 44.);
+    let mut standing = yard(44., -95., core::f64::consts::FRAC_PI_2);
+    for pilot in [&mut rig, &mut standing] {
+        pilot.command(Command::Jump);
+        pilot.tick(LEFT);
+        assert_eq!(pilot.run.player.motion.kind, Travel::Jump);
+        assert!(pilot.run.player.vz < 0. && pilot.run.player.vx.abs() < 1e-10);
+    }
+    // Turning off the wall has exactly the same launch speed as a jump from rest.
+    assert_eq!(rig.run.player.vz, standing.run.player.vz);
+
+    let mut along = yard(44., -95., 0.);
+    let diagonal = Held { x: 1., ..RUN };
+    along.ticks(30, diagonal);
+    let speed = -along.run.player.vz;
+    assert!(speed > 4.3 && speed < 4.5);
+    along.command(Command::Jump);
+    along.tick(diagonal);
+    assert_eq!(along.run.player.vx, 0.);
+    assert!(-along.run.player.vz > 4.);
 }
