@@ -115,9 +115,10 @@ pub(crate) struct Level {
 }
 
 impl Level {
-    /// How many walk in a patrol: fewer than come for a soldier, so what lies between two jobs is no fight for one.
+    /// A crossing is smaller than a raid. On Normal and above another pair closes the rear.
+    /// This is also the base size of the indoor response.
     pub(crate) const fn patrol(&self) -> u32 {
-        self.pack * 2 / 3
+        self.pack * 2 / 3 + if self.pack >= 9 { 2 } else { 0 }
     }
 
     /// The `n`th of any who come together, as `draw` has it, from 0 to 1.

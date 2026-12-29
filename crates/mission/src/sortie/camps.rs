@@ -81,6 +81,8 @@ pub(super) struct Camp {
     pub(super) nests: Vec<Nest>,
     /// How many of its creatures live, and how many of those there was no room for when it came to life.
     guards: u32,
+    /// Local squad size on first approach. Returning can never replenish a detail.
+    strength: Option<usize>,
     kept: u32,
     pub(super) awake: bool,
     /// Seconds until a nest hatches.
@@ -93,7 +95,19 @@ pub(super) struct Camp {
 
 impl Camp {
     pub(super) const fn new(size: Size, x: f64, z: f64, guards: u32) -> Self {
-        Self { size, x, z, nests: Vec::new(), guards, kept: 0, awake: false, hatch: 0., cleared: None, holds: None }
+        Self {
+            size,
+            x,
+            z,
+            nests: Vec::new(),
+            guards,
+            strength: None,
+            kept: 0,
+            awake: false,
+            hatch: 0.,
+            cleared: None,
+            holds: None,
+        }
     }
 
     pub(super) const fn radius(&self) -> f64 {
@@ -122,6 +136,9 @@ impl Camp {
         out.number("z", self.z);
         out.number("radius", self.radius());
         out.whole("guards", self.guards);
+        if let Some(strength) = self.strength {
+            out.unseen(|out| out.whole("party", strength as u32));
+        }
         out.flag("awake", self.awake);
         write_moment(out, "cleared", self.cleared);
         out.open("nests", "[");
@@ -163,8 +180,16 @@ impl Sortie {
     fn wake(&mut self, run: &mut Run, id: usize) {
         let camp = &mut self.camps[id];
         (camp.awake, camp.hatch) = (true, 0.);
+        let first = camp.strength.is_none();
+        let strength = *camp.strength.get_or_insert_with(|| run.local_strength(camp.x, camp.z));
+        let held = camp.holds.is_some();
+        if first && self.level > 0 && (held || camp.lives()) {
+            // One extra attacker for each nearby partner, with the strongest party facing a
+            // second pair at a nest. A lone soldier still meets the original eight guards.
+            camp.guards += strength.saturating_sub(1) as u32 + u32::from(!held && strength >= 3);
+        }
         let (at, radius, guards, heavy) = ([camp.x, camp.z], camp.radius(), camp.guards, camp.size == Size::Heavy);
-        let (nests, held) = (camp.nests.clone(), camp.holds.is_some());
+        let nests = camp.nests.clone();
         for nest in nests.iter().filter(|nest| nest.left > 0.) {
             let index = run.hatch(Kind::Nest, Rank::Minor, nest.x, nest.z, 0.);
             let foe = &mut run.host[index];
@@ -172,22 +197,35 @@ impl Sortie {
             foe.roam = Some(super::Roam::new(id));
         }
         // One leads whoever holds a heavy camp or the place of a job, until any of them has fallen.
-        let rules = self.rules();
-        let leader = if heavy && self.level >= 3 && guards == rules.guards[3] {
+        let leader = if heavy && self.level >= 3 && first {
             Some(Rank::Miniboss)
         } else {
-            (held && self.level >= 2 && guards == rules.garrison).then_some(Rank::Major)
+            (held && self.level >= 2 && first).then_some(Rank::Major)
         };
         self.camps[id].kept = guards;
         let mut led = false;
-        for n in 0..guards.min(self.room(run).max(1)) {
+        for _ in 0..guards.min(self.room(run).max(1)) {
             let Some(land) = run.land.as_ref() else { return };
             // Nobody comes to be on top of a squad that landed in their midst.
             let spot = (0..6)
                 .find_map(|_| land.beside(&mut self.random, at, 1.5, radius).filter(|&[x, z]| run.nearest(x, z) > 10.));
             let Some(spot) = spot else { continue };
+            let n = guards - self.camps[id].kept;
             self.recruit(run, id, spot, n, 0.);
             self.camps[id].kept -= 1;
+            if first && held && self.level == 1 {
+                let index = run.host.len() - 1;
+                match n {
+                    1 if strength >= 2 => run.promote(index, Rank::Minor),
+                    // Keep one ordinary caller and put a beam behind it for a fire team.
+                    3 => run.host[index].flicker = None,
+                    7 if strength >= 3 => {
+                        self.champion(run);
+                        run.promote(index, Rank::Minor);
+                    }
+                    _ => {}
+                }
+            }
             let Some(rank) = leader.filter(|_| !led) else { continue };
             if (rank == Rank::Major && run.host.last().is_some_and(|foe| foe.kind == Kind::Husk)) || self.champion(run)
             {

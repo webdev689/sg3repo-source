@@ -270,12 +270,13 @@ export function planPanel(
   many: number,
   perks: readonly Perk[] = [],
   aiCrew = 0,
+  reduced = false,
 ): string {
   const charges = revives[kind][level]! + Number(perks.includes('spore'));
   const lives = many > 1 ? charges + ' shared' : kind === 'conquest' ? charges + ' · army aid' : 'None solo';
   const rows = [
     ['Mission', kinds[kind][0]],
-    ['Difficulty', difficulties[level]!],
+    ['Difficulty', difficulties[level]! + (reduced ? ' · Reduced damage' : '')],
     ['Revives', lives],
   ].map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`);
   if (read) rows.push(`<div data-tone="${read.tone}"><dt>Landing</dt><dd>${read.title}</dd></div>`);

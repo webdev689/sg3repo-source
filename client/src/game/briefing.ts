@@ -172,7 +172,7 @@ export class Briefing {
         gun: { name: gun.name, icon: gun.icon, ...(fit && { fit }) },
         soldier: { name, call, record: soldier },
         ...{ commander: profile.alias, localCrew: shell.localCrew },
-        ...{ steady: shell.prefs.steady, touch: shell.touchMode },
+        ...{ steady: shell.prefs.steady, touch: shell.touchMode, reduced: shell.prefs.story },
       },
     });
     this.stands();

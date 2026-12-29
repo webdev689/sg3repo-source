@@ -189,7 +189,7 @@ function openBriefing(
       many = readyCrew.filter(Boolean).length,
       aiCrew = readyCrew.filter((soldier, i) => soldier && padsHere[i]!.nth > 0).length;
     const landing = ready && map && drop ? landingRead(map, drop) : undefined;
-    fill(get('#brPlan'), planPanel(kind, level, landing, many, war?.perks, aiCrew));
+    fill(get('#brPlan'), planPanel(kind, level, landing, many, war?.perks, aiCrew, menu.reduced));
   }
   let rested: ReturnType<typeof setTimeout> | undefined;
   /** Reads the crew as it is now, and again as the next of it is back on duty. Whoever stood on the pads stands there,
