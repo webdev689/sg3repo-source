@@ -10,14 +10,16 @@ use crate::maths::{angle, clamp, hypot, max, min, mix};
 const STEPS: u32 = 2;
 /// From the front axle to the back one.
 const WHEELBASE: f64 = 3.4;
-fn full_lock(pace: f64) -> f64 {
-    0.48 / (1. + 0.00272 * pace * pace)
+
+/// Steering angle in radians, shared by the driveline and the route planner.
+fn lock(steer: f64, pace: f64) -> f64 {
+    steer * (0.48 / (1. + 0.00272 * pace * pace))
 }
 
 /// Radius of the Panther's rear axle at full lock, before tyre slip. The crew also
 /// limits corner speed for grip and leaves steering in reserve for corrections.
 pub(crate) fn turn_radius(pace: f64) -> f64 {
-    WHEELBASE / libm::tan(full_lock(pace))
+    WHEELBASE / libm::tan(lock(1., pace))
 }
 
 /// How much quicker the Panther is without a turret's weight.
@@ -490,8 +492,7 @@ impl Vehicle {
 
     /// How far its front wheels are turned, radians.
     pub(super) fn lock(&self) -> f64 {
-        let pace = self.motion.speed;
-        self.motion.steer * full_lock(pace)
+        lock(self.motion.steer, self.motion.speed)
     }
 
     /// Weight goes back under power and out of a turn, against stiff springs.
