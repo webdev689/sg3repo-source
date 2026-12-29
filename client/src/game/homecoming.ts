@@ -29,7 +29,7 @@ import type { Stamps } from '../gpu/gpuTimer.ts';
 import { raumDraw } from '../gpu/raumDraw.ts';
 import { approach, fade, lens, type View } from '../gpu/raumPath.ts';
 import type { Here } from '../net/wire.ts';
-import { noTitle } from '../../../shared/crew/commanderCareer.ts';
+import { noTitle } from '../../../shared/crew/titles.ts';
 import { HOME_TIMING, type HomeFrame } from './homeInput.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;

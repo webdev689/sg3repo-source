@@ -33,6 +33,7 @@ const blank: CrewBook = {
   ask: () => Promise.resolve(),
   watch: () => () => undefined,
   now: () => 0,
+  titles: () => null,
 };
 
 /** A key pressed with the focus on no control, as a click on empty space leaves it; whether the game heard it too. */
@@ -93,6 +94,7 @@ test('a desk opened before the accounts said the crew waits for it, then shows i
     },
     // By the crew's own clock the day has an hour and a half left, whatever this device says.
     now: () => 22.5 * 3_600_000,
+    titles: () => null,
   };
   const screen = envoyScreen(
     () => undefined,

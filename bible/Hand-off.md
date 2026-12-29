@@ -39,6 +39,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **The vessel has a crew on watch, sliding doors and a refitted bridge, and costs less Alloy**
   ([[The Vessel's Stations]], [[Ordnance]], [[The Economy]]). Not yet known: how the prices feel over weeks of play, and
   how the crew looks and sounds in a Company of real players.
+- **Titles are earned by tasks, each a seal in a card of its own** ([[Titles]]). The owner passed the
+  tasks and their numbers, which are one table ([[Titles Are Earned by Tasks, Not by Level]]). Not yet known: how long
+  one takes in play.
 - **A jump from a sprint keeps its speed and steers better in the air** ([[The Soldier's Body and Moves]]). Not yet
   known: how it feels in a person's hands, and in a live Company.
 - **The squad speaks on a mission, Sol Court's people talk about the war, and an Expedition's rooms have echoes of their

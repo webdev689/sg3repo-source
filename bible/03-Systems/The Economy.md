@@ -58,6 +58,7 @@ What a commander earns and what they spend it on. Why each costs and pays what i
   heard from there. Two that share more than a minute were flown by pages that play as one commander in two rooms:
   together they give the most of each thing that either pays, and one weapon. What became of the Starfarers on both is
   settled all the same.
+- **How far a commander's titles are** is kept in the same row, and counted in the same write ([[Titles]]).
 - **A deleted commander's pay is nobody's.** The room says the callsign and the intro's seed of who went, and pay for
   another than the commander in that slot now is refused.
 

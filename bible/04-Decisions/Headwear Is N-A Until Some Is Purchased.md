@@ -24,6 +24,6 @@ Asked whether players should buy other outfits from the Tailor or earn them anot
 | The three selections | One slot each, with how many they have of how many there are, and one rack open below | The banner glyphs already show a collection this way |
 | Outfits and headwear | Each drawn on the commander's own portrait, with its name, a line on what it looks like, and Wearing or Locked | The player sees the piece before choosing it |
 | A locked piece | Shown with a padlock. Selecting it shows it on the figure, and the commander does not wear it | It says what there is to get |
-| Titles | All six by name, the locked ones with a padlock | How each is earned is not decided |
+| Titles | All six by name, the locked ones with a padlock | How each is earned was not decided. Since changed: they have a card of their own ([[Titles Are Earned by Tasks, Not by Level]]) |
 
 Links: [[A Commander Starts With One Outfit, and No Other Is Unlocked]], [[Sol Court Market Walk]]

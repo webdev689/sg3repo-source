@@ -3,7 +3,7 @@
 // place is the page's own all the while: with no room to reach, it is walked alone, and nothing is said of it.
 
 import type { Clock } from '../../../shared/rooms/clock.ts';
-import { commanderTitles, noTitle } from '../../../shared/crew/commanderCareer.ts';
+import { noTitle, titleOf } from '../../../shared/crew/titles.ts';
 import type { MissionOptions } from '../rules/mission.ts';
 import type { Dial } from './channels.ts';
 import { Connection } from './connection.ts';
@@ -134,7 +134,7 @@ export class CourtLink {
       // The latest status and insignia take effect at once, even if motion is interpolating older samples.
       ...(busy && { busy }),
       ...(glyph !== undefined && { glyph }),
-      ...(title !== noTitle && { title: commanderTitles[title] ?? '' }),
+      ...(title !== noTitle && { title: titleOf(title)?.name ?? '' }),
       ...(person.pledge && { faction: person.pledge.toLowerCase() as NonNullable<Visitor['faction']> }),
     }));
   }

@@ -574,7 +574,7 @@ export function hearPanels(stage: HTMLElement, play: (cue: PanelCue) => void): v
   stage.addEventListener(
     'click',
     (event) => {
-      const changes = ':is([data-wear]:not([data-locked]), [data-title], [data-glyph])[aria-pressed="false"]';
+      const changes = ':is([data-title], :is([data-wear]:not([data-locked]), [data-glyph])[aria-pressed="false"])';
       if (from(event, changes)?.matches(':enabled:not([aria-disabled=true])')) play('menu.wear');
     },
     true,

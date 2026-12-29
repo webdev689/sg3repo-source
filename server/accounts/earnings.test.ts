@@ -7,6 +7,7 @@ import { savedGame } from '../../shared/rooms/roomNames.ts';
 import { countCargo } from '../../shared/crew/cargo.ts';
 import { rollFind } from '../../shared/crew/weaponFind.ts';
 import { currencyStackLimit } from '../../shared/loot.ts';
+import type { Deeds, TitleRecord } from '../../shared/crew/titleTasks.ts';
 import { payOf, type Paid } from '../rooms/missionPay.ts';
 import { accounts } from './accountsForTests.ts';
 import { crewOf } from './crews.ts';
@@ -625,4 +626,70 @@ test('a pending checkpoint pickup reserves bank space without paying it twice', 
     assert.equal((haul.bank as Record<string, number>)[kind], Number.MAX_SAFE_INTEGER - 2);
     assert.deepEqual(haul.field, { [kind]: 2 });
   }
+});
+
+test('a mission counts once toward the titles’ tasks, and the last of them gives the title', async () => {
+  const { pays, read, database, id } = await world();
+  const titles = async () => (await crewOf(database, id, 0, now)).titles;
+  const deeds = (more: Partial<Deeds> = {}): Deeds => ({
+    ...{ kind: 'hold', level: 3, region: 'tern/cold-harbor', won: true, home: true, jobs: [] },
+    ...{ kills: 40, rescues: 2, stands: 0, ...more },
+  });
+  const times = (nth: number) => ({ began: now + nth * 20 * minute, until: now + nth * 20 * minute + 15 * minute });
+  assert.deepEqual(await titles(), { earned: [], tasks: {} });
+  assert.equal(await pays(mission('m0', { ...times(0), deeds: deeds() })), true);
+  assert.equal(await pays(mission('m0', { ...times(0), deeds: deeds() })), true, 'the room asks again');
+  assert.equal((await titles()).tasks['defenses'], 1);
+  // A second page that plays them at the same time, and a room from before the tasks.
+  assert.equal(await pays(mission('m0b', { ...times(0), credits: 900, deeds: deeds({ kills: 900 }) })), true);
+  assert.equal(await pays(mission('m1', times(1))), true);
+  assert.deepEqual([(await titles()).tasks['defenses'], (await titles()).tasks['defense-kills']], [1, 40]);
+  // One that paid nothing was flown all the same.
+  const unpaid = { credits: 0, alloy: 0, shards: 0, ...times(5) };
+  assert.equal(await pays(mission('m5', { ...unpaid, deeds: deeds({ won: false, kills: 5 }) })), true);
+  assert.equal(await pays(mission('m5b', { ...times(5), deeds: deeds({ kills: 900 }) })), true);
+  assert.deepEqual([(await titles()).tasks['defenses'], (await titles()).tasks['defense-kills']], [1, 45]);
+  assert.equal('titles' in (await read()), false, 'a file names none until one is theirs');
+  const short: TitleRecord = {
+    earned: [],
+    tasks: { rescues: 250, 'rescues-hard': 50, stands: 24, everyone: 100, 'defense-regions': ['tern/cold-harbor'] },
+  };
+  const row = await database
+    .prepare('SELECT body FROM earnings WHERE account_id = ?1')
+    .bind(id)
+    .first<{ body: string }>();
+  await database
+    .prepare('UPDATE earnings SET body = ?2 WHERE account_id = ?1')
+    .bind(id, JSON.stringify({ ...(JSON.parse(row!.body) as Earnings), titles: short }))
+    .run();
+  assert.equal(await pays(mission('m2', { ...times(2), deeds: deeds({ stands: 1 }) })), true);
+  const now_ = await titles();
+  assert.deepEqual([now_.earned, now_.tasks['defense-regions']], [[21], ['tern/cold-harbor']]);
+  assert.deepEqual(((await read()) as { titles?: number[] }).titles, [21]);
+});
+
+test('the titles a commander’s level gave them stay theirs, and no level gives another once a mission counts', async () => {
+  const { pays, read, save, replace, database, id } = await world();
+  const earned = async () => (await crewOf(database, id, 0, now)).titles.earned;
+  const banked = (credits: number) => ({ ...file, haul: { bank: { ...file.haul.bank, credits } } });
+  await replace(banked(41_200));
+  const held = await earned();
+  assert.deepEqual(held, [9, 12]);
+  assert.deepEqual(((await read()) as { titles?: number[] }).titles, held);
+  await pays(mission('m1', { credits: 400_000 }));
+  assert.deepEqual(await earned(), held, 'the mission that would have reached the rest gives none of them');
+  // A row from before the tasks, with pay that the file has not had yet.
+  await replace(banked(0));
+  await database
+    .prepare('INSERT OR REPLACE INTO earnings (account_id, game, body) VALUES (?1, ?2, ?3)')
+    .bind(id, game, JSON.stringify({ credits: 41_200, alloy: 0, shards: 0, sorties: [] }))
+    .run();
+  assert.deepEqual(await earned(), held);
+  await replace(banked(41_200));
+  await pays(mission('m2'));
+  // No file has a say in it, whoever wrote it.
+  await save({ ...banked(441_200), titles: [24] });
+  assert.deepEqual(((await read()) as { titles?: number[] }).titles, held);
+  await replace({ ...banked(0), titles: [24] });
+  assert.deepEqual([await earned(), 'titles' in (await read())], [[], false], 'another commander in the slot has none');
 });

@@ -11,7 +11,8 @@ import { FACTION_NAMES } from '../../shared/armory.ts';
 import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { gestures } from '../../shared/rooms/courtGestures.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
-import { careerOf, titleWorn } from '../../shared/crew/commanderCareer.ts';
+import { careerOf } from '../../shared/crew/commanderCareer.ts';
+import { noTitle } from '../../shared/crew/titles.ts';
 import { presetId } from '../../shared/crew/marketBanners.ts';
 import { callsignOf } from '../accounts/names.ts';
 import type { Flown } from '../accounts/vessels.ts';
@@ -55,6 +56,8 @@ interface Visitor {
   readonly pledge: string | null;
   /** What their missions have earned them, as they came in. */
   readonly level: number;
+  /** The titles that are theirs, as the accounts said them. */
+  readonly titles: readonly unknown[];
   /** Where they said they are last, or null until they have. */
   here: Here | null;
   /** How many times they have. */
@@ -63,14 +66,18 @@ interface Visitor {
 
 /** A visitor as their file has them, whose callsign strangers may read. */
 function visitorOf(saved: string | null, account: string | null, id?: string, glyphs?: readonly number[]): Visitor {
-  let file: { readonly alias?: unknown; readonly pledge?: unknown; readonly haul?: { bank?: { credits?: unknown } } } =
-    {};
+  let file: {
+    readonly alias?: unknown;
+    readonly pledge?: unknown;
+    readonly haul?: { bank?: { credits?: unknown } };
+    readonly titles?: unknown;
+  } = {};
   try {
     file = (JSON.parse(saved ?? 'null') ?? {}) as typeof file;
   } catch {
     // A file that is no JSON names no one.
   }
-  const { alias, pledge, haul } = file;
+  const { alias, pledge, haul, titles } = file;
   const { level } = careerOf(Number(haul?.bank?.credits ?? 0));
   const pledged = typeof pledge === 'string' && Object.hasOwn(FACTION_NAMES, pledge);
   return {
@@ -81,6 +88,7 @@ function visitorOf(saved: string | null, account: string | null, id?: string, gl
     name: callsignOf(alias),
     pledge: pledged ? pledge : null,
     level,
+    titles: Array.isArray(titles) ? titles : [],
     here: null,
     said: 0,
   };
@@ -169,13 +177,13 @@ export function openCourtDoor(
     tick: () => {
       tick++;
       const builder = new Builder(1024);
-      const there = [...visitors].flatMap(([player, { account, name, pledge, level, here, granted }]) => {
+      const there = [...visitors].flatMap(([player, { account, name, pledge, level, titles, here, granted }]) => {
         if (!here) return [];
         const said = (text: string | null) => (text === null ? 0 : builder.createString(text));
         const [called, pledged, named] = [said(name), said(pledge), said(account)];
         const look = Person.createLookVector(builder, here.look);
         const { when, x, z, yaw, walking } = here;
-        const title = titleWorn(here.title, level);
+        const title = titles.includes(here.title) ? here.title : noTitle;
         return [
           Person.createPerson(
             builder,

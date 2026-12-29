@@ -4,7 +4,7 @@ import type { FirstWatch } from './firstWatch.ts';
 import type { Registry } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 // The first visit mounts the room's orbit checkpoint during the same transit used for later visits.
-import { noTitle } from '../../../shared/crew/commanderCareer.ts';
+import { noTitle } from '../../../shared/crew/titles.ts';
 import { Passage, TRANSFER } from '../gpu/passage.ts';
 import type { InputEvent } from '../platform/input.ts';
 import type { Choice } from '../platform/messages.ts';

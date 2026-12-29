@@ -17,8 +17,8 @@ The owner wants commander mastery leveled up at the crew console
 - **Leveling it up.** A full bar is claimed at the crew console, for some Credits. There are ten levels for each model.
 - **What a level gives.** Every copy of that model levels up 10% faster for each level, so at level 10 a replacement
   for a lost gun levels twice as fast. This answers the Game Design's Q24.
-- **The commander's own level.** Missions raise it too. Commanders earn one title every 15 levels
-  ([[The Commander Slots]]). Other players see the level and equipped title in Sol Court.
+- **The commander's own level.** Missions raise it too. Other players see the level and equipped title in Sol Court.
+  Titles came with levels until [[Titles Are Earned by Tasks, Not by Level]].
   See [[Harder Missions Open With the Commander's Level]] for difficulty unlocks.
 
 ## Claude's calls
@@ -74,11 +74,11 @@ that is ten wins, or three.
 | 100 levels, as the Commander ID already shows | They came with the owner's own menu |
 | Level 2 takes 100 experience, and each level after takes 10 more than the one before | The first few come one a mission |
 | Level 10 takes 1,260 in all, level 50 takes 16,660, and level 100 takes 58,410 | Level 50 is 167 wins on Normal or 53 on Grim, and level 100 is 585 or 183 |
-| It opens titles, and since then the harder missions ([[Harder Missions Open With the Commander's Level]]) | Helldivers 2 locks some gear by level. Here Alloy and Credits do that |
+| It opened titles, and opens the harder missions ([[Harder Missions Open With the Commander's Level]]) | Helldivers 2 locks some gear by level. Here Alloy and Credits do that |
 
 ### Original titles
 
-[[The Commander Slots]] supersedes the table below. Six titles now unlock at 15-level intervals.
+[[Titles Are Earned by Tasks, Not by Level]] supersedes the table below. Six of these titles remain ([[Titles]]).
 
 The old schedule offered a title every five levels. A commander could wear any earned title or none.
 
