@@ -1,7 +1,7 @@
-# Ordnance films R3
+# Mastiff training films
 
-Keep this delivery branch separate from main. Stargrim intake uses the archive at a pinned commit. The individual files under `clips/` are identical to the films in the archive.
+Operations loads this archive from a pinned revision. Keep this media branch separate from main. The original 18 films still come from the R3 archive.
 
-All 18 clips were captured from the mission simulation and WebGPU renderer at `41c51a54d512b9c19764d265c4b28df607fd8d03` on a controlled range. Each silent VP9 WebM runs for five seconds at 448 × 252 and 15 fps.
+Each silent WebM contains 75 frames from the mission simulation on the training range, rendered in WebGPU at 448 × 252 and played at 15 frames per second. The Autocannon fires in the air and after landing. The Siege Gun fires two braced shots. The Grenadier fires two three-round volleys.
 
-From this directory, run `sha256sum -c SHA256SUMS` to check the delivery.
+The files under `clips/` match the archive members. Run `sha256sum -c SHA256SUMS` here to verify the delivery.
