@@ -36,7 +36,7 @@ code:
 ---
 # Ordnance
 
-Commanders bring four pieces picked at [[The Vessel's Stations]]. The field has 18 choices across four ranks.
+Commanders bring four pieces picked at [[The Vessel's Stations]]. The field has 21 choices across four ranks.
 The original limits are recorded in [[Ordnance Takes Its Numbers From Helldivers 2]] and
 [[Every Piece of Ordnance Has Four Ranks, and Field Supplies Wait Three Minutes]]. The current field values below
 supersede those timings. The intro keeps its own two Kinetic strikes, 20 seconds apart, and its 18 s supply timer.
@@ -45,6 +45,10 @@ supersede those timings. The intro keeps its own two Kinetic strikes, 20 seconds
 
 Operations shows the selected piece in action, even before it is unlocked. The list, loadout and squad briefing
 use the same artwork. The watch and Boost gauge use its smaller cut. Kinetic strike is specific to the intro.
+
+Each Mastiff has its own five-second film. The machine gun keeps its original demonstration. The autocannon
+fires on a jump and again after landing. The siege gun fires twice from a brace. The grenadier fires two
+three-round volleys. Each clip uses 75 frames from the fixed-step training range.
 
 Only the current selection loads a film. Enlarge the preview to inspect a frame. Drag the slider, or press Up
 from either button and step with Left and Right. Seeking pauses the film. Play resumes it from that frame.
@@ -62,7 +66,7 @@ Alloy at Operations. The price reflects what the piece can deliver at rank 1.
 | 10 | Ordnance Pack | Refills a heavy weapon the squad already brought |
 | 15 | Flamethrower, Panther Supply | Close defense or an unarmed supply run |
 | 20 | Lobber, Panther, Strafing Run | Grenades over cover, an armed squad car or repeated passes along a lane |
-| 25 | All three Meerkats, Mastiff, Orbital Barrage | Armored firepower or sustained area fire |
+| 25 | All three Meerkats, all four Mastiffs, Orbital Barrage | Armored firepower or sustained area fire |
 | 30 | Tactical Beam, Walking Barrage, Railcannon | Tracking fire, advancing salvos or a targeted anti-armor shot |
 
 Ranks 2, 3 and 4 cost another 30, 50 and 80 Alloy after fitting the matching module at levels I, II and III.
@@ -82,7 +86,7 @@ and Boost pack charge have their own rules.
 | Boost pack recharge | 3 | 2.5 | 2.5 | 2.25 | 14 / 14 / 12 / 12 stamina |
 | Field supplies | 150 | 135 | 120 | 105 | Primary, grenades and 40 health per soldier |
 | Panther | 300 | 300 | 300 | 240 | 3 calls |
-| Panther Supply and Mastiff | 360 | 360 | 360 | 270 | 3 calls each |
+| Panther Supply and all four Mastiffs | 360 | 360 | 360 | 270 | 3 calls each |
 | All three Meerkats | 420 | 420 | 420 | 330 | 3 calls each |
 | Artillery Strike rearm | 150 | 135 | 135 | 120 | 1 / 1 / 2 / 2 bombs |
 | Strafing Run rearm | 150 | 135 | 135 | 135 | 3 / 3 / 4 / 4 runs |
@@ -205,7 +209,7 @@ Ammo crates and drops do nothing for them ([[Only the Ordnance Pack Refills Ordn
 
 ## The vehicles
 
-Both Panthers, the three Meerkat variants and the Mastiff arrive in drop frames. See [[Called Vehicles]].
+Both Panthers, all three Meerkats and all four Mastiffs arrive in drop frames. See [[Called Vehicles]].
 
 ## With others on a mission
 

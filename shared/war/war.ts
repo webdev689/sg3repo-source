@@ -1,6 +1,7 @@
 // The war for the galaxy changes as an hour goes by (`step`), a commander votes (`addVote`) or a mission comes home
 // (`report`). Each answers a new war and touches nothing else, so accounts keep it in one row and a test can run a
 // year of it. Who may land where, and for whom, is `cause.ts`; what a faction's planets give it, `perks.ts`.
+import { type Aftermath, type Change, type Evidence, ageSites, recordSite, validEvidence } from './aftermath.ts';
 import type { Foundry } from '../armory.ts';
 import { type Battlefield, remember, type RepairSurvey, restore, settleField } from './battlefield.ts';
 import { type FleetCredit, type Fleets, fleetResult, type Orbit } from './fleet.ts';
@@ -87,6 +88,9 @@ export interface War {
   readonly news: readonly News[];
   /** At most one construction site or working post per region, absent on older wars. */
   readonly posts?: Readonly<Record<string, ForwardPost>>;
+  /** Cross-mode conditions and the last serial issued, even when every effect has expired. */
+  readonly aftermath?: Aftermath;
+  readonly siteSerial?: number;
   /** Per-region Conquest defenses and repair schedules, absent in older wars. */
   readonly battlefields?: Readonly<Record<string, Battlefield>>;
   /** The last missions counted and how far each moved its front, so one told twice counts once and is answered the
@@ -105,6 +109,7 @@ interface Receipt {
   readonly settled?: Holder;
   readonly delivery?: Delivery;
   readonly fleet?: FleetCredit;
+  readonly change?: Change;
 }
 
 /** What a mission that came home did. */
@@ -118,6 +123,7 @@ export interface Result {
   readonly level: number;
   /** Its work was done, and somebody got out. */
   readonly out: boolean;
+  readonly observation?: Evidence;
   readonly battle?: { readonly held: number; readonly report: number; readonly survey?: RepairSurvey };
   readonly fleet?: { readonly hour: number; readonly secured: boolean };
   /** The faction of each commander on it who has one. */
@@ -415,7 +421,8 @@ export function step(war: War, hour: number): War {
   war = openCouncils(closeCouncils(finishAxis(war)));
   if (!war.orbits || FACTIONS.some((name) => !war.fleets?.[name])) war = dispatch(war);
   while (war.hour < hour) war = hourOn(war);
-  return war;
+  // A previous worker may already have advanced the hour without retiring regional effects.
+  return ageSites(war);
 }
 
 const influenceOf = ({ level, out }: Pick<Result, 'level' | 'out'>) =>
@@ -433,6 +440,8 @@ export function shares({ level, out, pledges }: Pick<Result, 'level' | 'out' | '
 export function validResult(result: Result): boolean {
   if (
     !result ||
+    (result.observation !== undefined &&
+      (result.battle !== undefined || result.fleet !== undefined || !validEvidence(result.observation, result.out))) ||
     typeof result.id !== 'string' ||
     !result.id.trim() ||
     typeof result.region !== 'string' ||
@@ -468,6 +477,21 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
   const [side] = result.pledges;
   const theirs = [front.attacker, front.defender].includes(side!) && result.pledges.every((pledge) => pledge === side);
   if (contest && !theirs) return { war, moved: 0 };
+  // A destroyed Defense core can seed the next incursion. It earns no influence, supply, vote or pause in the tide.
+  const observation = result.observation;
+  if (contest && observation) return { war, moved: 0 };
+  if (observation?.kind === 'hold' && observation.lost) {
+    const { war: changed, change } = recordSite(war, front.region, observation);
+    const receipt = {
+      id: result.id,
+      region: front.region,
+      opened: front.opened,
+      bar: front.bar,
+      moved: 0,
+      change: change ?? { added: 0, cleared: 0 },
+    };
+    return { war: { ...changed, counted: receipts([receipt, ...war.counted], war.fronts) }, moved: 0 };
+  }
   const weighed = FACTIONS.map((faction) => due[faction] * weight(war, faction));
   // Commanders of no faction fight the Lattice too, for whoever has the region.
   const whole = result.pledges.length ? weighed.reduce((sum, each) => sum + each, 0) : influenceOf(result);
@@ -478,7 +502,11 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
   const pushed = Object.fromEntries(FACTIONS.map((faction, n) => [faction, front.pushed[faction] + weighed[n]!]));
   const naval = fleetResult(war, result);
   const fought = contest && side ? remember(naval.war, front, result, side) : naval.war;
-  const unloaded = deliver(fought, front, result);
+  const closed =
+    (fought.battlefields?.[front.region]?.crossing ?? 0) > war.hour &&
+    (war.battlefields?.[front.region]?.crossing ?? 0) <= war.hour;
+  const inherited = recordSite(fought, front.region, observation, closed);
+  const unloaded = deliver(inherited.war, front, result);
   const moved = {
     ...unloaded.front,
     bar,
@@ -502,6 +530,7 @@ export function report(war: War, result: Result): { readonly war: War; readonly 
     ...(ended && { settled: holderOf(next, front.region) }),
     ...(unloaded.delivery && { delivery: unloaded.delivery }),
     ...(naval.fleet && { fleet: naval.fleet }),
+    ...(inherited.change && { change: inherited.change }),
   };
   return { war: { ...next, counted: receipts([receipt, ...next.counted], next.fronts) }, moved: delta };
 }

@@ -31,6 +31,17 @@ For every interface change, also apply [[Stargrim UI Consistency Law]].
 - For genuinely new behavior, extend the owning system. Replacing or bypassing approved work requires the
   owner's explicit direction. Record the reason and the affected views.
 
+## Shared mission systems
+
+For each new mechanic, check [[Conquest]], open [[Operations]], Defense and Expedition. Record where
+it changes play and where it would conflict with the objective. Put the rule in the simulation and
+let each mode supply its sites, limits and stakes. Use one interaction, one clock and the same live
+state for the world, radio, wrist, briefing and debrief.
+
+A room freezes the regional conditions for its squad. Only a result observed by that room can change
+[[The War]]. Test a failed extraction, an interrupted objective, a returning player and a repeated
+report. Keep drills local. A new assignment needs a reachable ending on every site where it can roll.
+
 ## Before approval
 
 Use [[Stargrim Release Law]] to record the scope and preserve each approved revision outside scratch.

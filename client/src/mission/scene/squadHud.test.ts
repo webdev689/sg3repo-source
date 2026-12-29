@@ -170,3 +170,17 @@ test('solo army aid is visible without squad controls, and the last order change
   assert.equal(aidOrder(1), 'REVIVE');
   assert.equal(aidOrder(0), 'CARRY');
 });
+
+test('a field gunner and two squad passengers share one name stack, hidden when we board', () => {
+  const squad = { mates: [{ slot: 1, aboard: 7 }, { slot: 2 }, { slot: 3, aboard: 7 }] } as unknown as SquadState;
+  const crews = [{ id: 7, pad: 2 }];
+  const rows = (ride?: number) =>
+    squad.mates.map((mate) =>
+      nameRow(
+        { squad, conquest: { armour: { crews } }, ride: ride === undefined ? null : { id: ride } } as never,
+        mate,
+      ),
+    );
+  assert.deepEqual(rows(), [0, 11, 22]);
+  assert.deepEqual(rows(7), [null, null, null]);
+});

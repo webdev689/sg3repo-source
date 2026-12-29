@@ -2,8 +2,9 @@
 // the readings of whoever is at a gun. All of it is the chase's.
 import { fieldMotion } from '../hudMotion.ts';
 import type { Run } from '../run.ts';
+import { ballisticSight } from './gunSight.ts';
 import { drivePanel } from './calledHud.ts';
-import { withGear, type Mount } from '../mount.ts';
+import { withGear, stationGun, type Mount } from '../mount.ts';
 import { foesOf } from './conquestArmour.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { fieldLayout } from '../arms/hud.ts';
@@ -27,11 +28,13 @@ export function gunReadings(conquest: NonNullable<Run['conquest']>, ride: Mount)
   damageFilm();
   damageNumbers(false);
   for (const foe of foesOf(conquest, 160)) bracket(foe, ride.marked === foe.car.id, false);
-  crosshair(car, ride);
+  const driving = withGear(car, conquest);
+  const arm = stationGun(driving);
+  if (arm === 'roof') crosshair(driving, ride);
+  else if (arm !== 'rack') ballisticSight(driving, ride);
   strikeFlash();
   feedback();
   hull(car, max(0, car.hp), car.full);
-  const driving = withGear(car, conquest);
   if (driving.roam) drivePanel({ ...driving, roam: driving.roam }, ride);
-  else fieldMotion.draw(ctx, 'weapon', () => gunPanel(car, ride, fieldLayout(edge).foot));
+  else if (arm !== 'rack') fieldMotion.draw(ctx, 'weapon', () => gunPanel(driving, ride, fieldLayout(edge).foot));
 }

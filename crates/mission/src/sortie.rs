@@ -1,7 +1,7 @@
 //! A mission over open country, by the shape Helldivers 2 gives one: jobs in any order, then the way out, among
 //! enemies who were there first. The briefing marks the posts and camps. Room nests are found on the ground.
 //! `camps.rs` keeps marked sites, `dens.rs` occupied rooms, `bands.rs` everyone who walks, `breach.rs` whoever
-//! answers a call, `level.rs` what a difficulty changes. The three jobs are stand-ins, the owner's to decide.
+//! answers a call, `level.rs` what a difficulty changes. Field assignments live in orders.rs.
 
 use crate::destruction::field::Kind as Solid;
 use crate::extraction::{CIRCLE, Phase as Exit, Transmitter};
@@ -21,6 +21,10 @@ mod breach;
 mod camps;
 mod dens;
 pub(crate) mod level;
+#[cfg(test)]
+mod order_tests;
+mod orders;
+use orders::{Detail, Order};
 
 use bands::Band;
 pub(crate) use bands::{Lead, Roam};
@@ -57,6 +61,7 @@ enum Task {
     Nest,
     /// A cell to carry from one place to another.
     Carry,
+    Station,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,6 +98,7 @@ struct Cache {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Use {
     Start(usize),
+    Station(usize),
     Lift(usize),
     Load(usize),
     Put,
@@ -104,7 +110,7 @@ pub(crate) enum Use {
 impl Use {
     const fn seconds(self) -> f64 {
         match self {
-            Self::Start(_) => 2.,
+            Self::Start(_) | Self::Station(_) => 2.,
             Self::Load(_) => 1.5,
             Self::Call | Self::Open(_) => 1.,
             Self::Lift(_) => 0.6,
@@ -116,13 +122,14 @@ impl Use {
     fn speed(self, soldier: crate::soldier::Soldier) -> f64 {
         match self {
             Self::Start(_) | Self::Load(_) | Self::Call => 1. / soldier.repair_time(),
-            Self::Open(_) | Self::Take(_) => soldier.search_speed(),
+            Self::Open(_) | Self::Take(_) | Self::Station(_) => soldier.search_speed(),
             Self::Lift(_) | Self::Put => 1.,
         }
     }
     const fn name(self) -> &'static str {
         match self {
             Self::Start(_) => "start",
+            Self::Station(_) => "station",
             Self::Lift(_) => "lift",
             Self::Load(_) => "load",
             Self::Put => "put",
@@ -142,6 +149,8 @@ pub struct Sortie {
     pub(crate) survey: Option<crate::front::Survey>,
     pub(crate) landing: [f64; 3],
     jobs: Vec<Job>,
+    order: Order,
+    detail: Detail,
     camps: Vec<Camp>,
     quarters: dens::Quarters,
     caches: Vec<Cache>,
@@ -172,8 +181,9 @@ impl Sortie {
     /// difficulty from 0 to 4; then points in millimetres: the landing, with the way it faces in millionths of a
     /// radian clockwise from north, and the way out. Then three lists, each its count first: the camps, each its size
     /// from 0, a post, to 3, its middle, and its nests as a count and a point each; the jobs, each 0 with a
-    /// machine's place, 1 with a camp's by its place in the list, or 2 with a cell's place and where it goes; and the
-    /// caches, a point each. Last come the finds (`Finds::read`).
+    /// machine's place, 1 with a camp index, 2 with a cell and socket, or 3 with a station location. A tagged
+    /// order can precede the job list, and a buried objective has a ramp point after it. Then come the
+    /// caches, a point each, the finds (`Finds::read`) and an optional field survey.
     #[must_use]
     pub fn read(bytes: &[u8], land: &mut Land) -> Option<Self> {
         let mut from = Reader(bytes);
@@ -208,8 +218,9 @@ impl Sortie {
             camps.push(camp);
         }
         let mut jobs = Vec::new();
-        for _ in 0..from.count(1, 6)? {
-            let task = from.count(0, 2)?;
+        let (order, count) = Order::read(&mut from)?;
+        for _ in 0..count {
+            let task = from.count(0, 3)?;
             let mut job = Job {
                 task: Task::Machine,
                 x: 0.,
@@ -229,6 +240,8 @@ impl Sortie {
                 [job.x, job.z] = at;
                 if task == 0 {
                     stand(at, [CORE * 2., CORE_HIGH], Solid::Shell)?;
+                } else if task == 3 {
+                    job.task = Task::Station;
                 } else {
                     (job.task, job.cell, job.to) = (Task::Carry, at, [from.metres()?, from.metres()?]);
                 }
@@ -241,6 +254,13 @@ impl Sortie {
                 }
             }
             jobs.push(job);
+        }
+        if !order.matches(&jobs) {
+            return None;
+        }
+        let mut detail = Detail::default();
+        if order == Order::Roots {
+            detail.entry = Some([from.metres()?, from.metres()?]);
         }
         let mut caches = Vec::new();
         for _ in 0..from.count(0, 16)? {
@@ -260,6 +280,7 @@ impl Sortie {
         };
         let whole = reached([landing[0], landing[1]])
             && reached(exit)
+            && detail.entry.is_none_or(reached)
             && jobs.iter().all(|job| beside([job.x, job.z]) && (job.task != Task::Carry || reached(job.to)))
             && camps.iter().all(|camp| beside([camp.x, camp.z]))
             && caches.iter().all(|cache| beside([cache.x, cache.z]))
@@ -270,7 +291,9 @@ impl Sortie {
         let quarters = dens::Quarters::plan(land, &finds, seed, [landing[0], landing[1]], exit, level);
         let mut bands: Vec<_> = camps.iter().map(|camp| Band::new([camp.x, camp.z])).collect();
         quarters.reserve(&mut bands);
-        Some(Self {
+        let mut sortie = Self {
+            order,
+            detail,
             t: 0.,
             level,
             survey,
@@ -292,7 +315,12 @@ impl Sortie {
             wait: 0.,
             breach: None,
             outcome: None,
-        })
+        };
+        let span = sortie.span();
+        for job in &mut sortie.jobs {
+            job.left = span;
+        }
+        Some(sortie)
     }
 
     const fn rules(&self) -> &'static Level {
@@ -322,10 +350,15 @@ impl Sortie {
         let job = jobs.position(|(id, job)| {
             let [x, z] = if job.task == Task::Carry { job.cell } else { [job.x, job.z] };
             let free = job.state == State::Open && !self.carrying.contains(&Some(id));
-            free && job.task != Task::Nest && near(x, z)
+            free && job.task != Task::Nest && near(x, z) && self.can_work(id, run)
         });
         if let Some(id) = job {
-            return Some(if self.jobs[id].task == Task::Machine { Use::Start(id) } else { Use::Lift(id) });
+            return match self.jobs[id].task {
+                Task::Machine => Some(Use::Start(id)),
+                Task::Station => Some(Use::Station(id)),
+                Task::Carry => Some(Use::Lift(id)),
+                Task::Nest => None,
+            };
         }
         if let Some(id) = self.caches.iter().position(|cache| cache.opened.is_none() && near(cache.x, cache.z)) {
             return Some(Use::Open(id));
@@ -338,9 +371,10 @@ impl Sortie {
 
     fn act(&mut self, run: &mut Run, what: Use) {
         match what {
+            Use::Station(id) => self.station(id),
             Use::Start(id) => {
                 self.jobs[id].state = State::Running;
-                let packs = (RUNS / RAID_GAP) as u32;
+                let packs = (self.span() / RAID_GAP) as u32;
                 self.raids.extend((0..packs).map(|n| self.t + 2. + f64::from(n) * RAID_GAP));
             }
             Use::Lift(id) => {
@@ -402,13 +436,15 @@ impl Sortie {
         self.t += dt;
         self.tend_camps(run, dt);
         self.tend_dens(run, dt);
+        self.assignment(run);
         for id in 0..self.jobs.len() {
+            let contested = self.jobs[id].state == State::Running && self.contested(run, &self.jobs[id]);
             let job = &mut self.jobs[id];
             let done = match (job.task, job.state) {
                 (Task::Nest, State::Open) => self.camps[job.camp].cleared.is_some(),
                 (Task::Machine, State::Running) => {
                     // It waits for one of the squad to stay by it.
-                    if run.guarded(job.x, job.z, BESIDE) {
+                    if !contested && run.guarded(job.x, job.z, BESIDE) {
                         job.left = max(0., job.left - dt);
                     }
                     job.left == 0.
@@ -424,6 +460,12 @@ impl Sortie {
                 _ => false,
             };
             if done {
+                if self.order == Order::Battery
+                    && id == 2
+                    && let Some(front) = run.front.as_mut()
+                {
+                    front.battery_ready();
+                }
                 self.finish(id);
             }
         }
@@ -444,15 +486,20 @@ impl Sortie {
         out.open("sortie", "{");
         out.number("t", self.t);
         out.whole("level", self.level as u32);
+        if self.order != Order::Classic {
+            out.whole("order", self.order as u32);
+        }
         out.open("jobs", "[");
         for (id, job) in self.jobs.iter().enumerate() {
             out.open("", "{");
             let (task, state) = match job.task {
+                Task::Station => ("station", job.state),
                 Task::Machine => ("machine", job.state),
                 Task::Nest => ("nest", job.state),
                 Task::Carry => ("carry", job.state),
             };
             out.text("task", task);
+            self.assignment_state(out, run, id, job);
             point(out, job.x, job.z);
             out.text(
                 "state",
@@ -464,7 +511,7 @@ impl Sortie {
             );
             if job.task == Task::Machine {
                 out.number("left", job.left);
-                out.number("span", RUNS);
+                out.number("span", self.span());
                 out.number("beside", BESIDE);
             }
             if job.task == Task::Nest {
@@ -499,12 +546,18 @@ impl Sortie {
         }
         out.close("]");
         let offer = self.offers(run);
+        if let Some(Use::Station(id) | Use::Start(id)) = offer
+            && self.order != Order::Classic
+        {
+            out.whole("offered", id as u32);
+        }
         let target = if let Some(Use::Take(id)) = offer { Some(id) } else { None };
         self.finds.write(out, run, target);
         self.exit.write(out);
         // Whether anyone is after the player, for the music.
         out.flag("hunted", self.bands.iter().any(|band| band.count > 0 && band.wary(self.t)));
         self.write_calls(out);
+        self.write_trace(out);
         self.hands[run.seat].write(out, offer.map(|what| (what, what.seconds())), Use::name);
         write_outcome(out, run.dead, self.outcome);
         out.close("}");

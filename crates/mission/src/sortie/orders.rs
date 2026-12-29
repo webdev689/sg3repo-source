@@ -1,0 +1,282 @@
+//! Field assignments reuse the same defenders, inventory, machinery and extraction as an open sweep.
+//! The chart supplies locations. Only the room can resolve an escort, confirm a kill or change a task.
+use super::{Job, Reader, Sortie, State, Task, Writer, apart};
+use crate::aftermath::POWER;
+use crate::maths::max;
+use crate::rank::Rank;
+use crate::run::Run;
+use crate::tables::Kind;
+
+const ORDERS: i32 = 0x4f52_4452;
+type Point = [f64; 2];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Order {
+    Classic,
+    Brood,
+    Convoy,
+    Battery,
+    Garrison,
+    Roots,
+    Evac,
+    Hunt,
+}
+impl Order {
+    /// An unmarked packet starts with a job count and keeps the classic script.
+    pub(super) fn read(from: &mut Reader<'_>) -> Option<(Self, u16)> {
+        if !from.0.starts_with(&ORDERS.to_le_bytes()) {
+            return Some((Self::Classic, from.count(1, 6)?));
+        }
+        from.whole()?;
+        let kinds = [Self::Brood, Self::Convoy, Self::Battery, Self::Garrison, Self::Roots, Self::Evac, Self::Hunt];
+        Some((kinds[usize::from(from.count(1, 7)? - 1)], from.count(3, 3)?))
+    }
+
+    pub(super) fn matches(self, jobs: &[Job]) -> bool {
+        use Task::{Carry, Machine, Nest, Station};
+        let tasks = match self {
+            Self::Classic => return jobs.iter().all(|job| job.task != Station),
+            Self::Brood => [Nest, Nest, Machine],
+            Self::Convoy => [Station, Carry, Machine],
+            Self::Battery => [Carry, Station, Machine],
+            Self::Garrison | Self::Hunt => [Station; 3],
+            Self::Roots => [Nest, Nest, Station],
+            Self::Evac => [Station, Station, Machine],
+        };
+        jobs.iter().map(|job| job.task).eq(tasks) && (tasks[0] != Nest || jobs[0].camp != jobs[1].camp)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct Detail {
+    /// An assignment follows a real unit. It can only switch to the fallback once.
+    follow: Option<Point>,
+    pub(super) fallback: bool,
+    pub(super) target: Option<u32>,
+    retry: f64,
+    // Best remaining distance by road and when the recovery last made progress.
+    stopped: Option<(f64, f64)>,
+    pub(super) entry: Option<Point>,
+}
+
+impl Detail {
+    pub(super) fn stalled(&mut self, now: f64, remaining: f64) -> bool {
+        let anchor = self.stopped.get_or_insert((remaining, now));
+        if remaining.is_finite() && anchor.0 - remaining >= 2. {
+            *anchor = (remaining, now);
+        }
+        now - anchor.1 >= 60.
+    }
+}
+
+impl Sortie {
+    pub(crate) fn target_killed(&self) -> bool {
+        self.order == Order::Hunt && self.detail.target.is_some() && self.jobs[2].state == State::Done
+    }
+
+    pub(crate) const fn convoy(&self) -> bool {
+        matches!(self.order, Order::Convoy)
+    }
+
+    pub(super) fn span(&self) -> f64 {
+        let ordinary = match self.order {
+            Order::Brood => 32.,
+            Order::Battery => 45.,
+            Order::Convoy => 24.,
+            Order::Evac => 35.,
+            _ => return super::RUNS,
+        };
+        if self.survey.as_ref().is_some_and(|chart| chart.has(POWER)) { ordinary * 0.75 } else { ordinary }
+    }
+
+    pub(super) fn staged(&self, id: usize) -> bool {
+        self.order != Order::Classic && id == 2 && self.jobs[..2].iter().any(|job| job.state != State::Done)
+    }
+
+    fn follows(&self, id: usize) -> bool {
+        matches!(self.order, Order::Convoy | Order::Evac) && id == 0 && !self.detail.fallback
+    }
+
+    pub(super) fn contested(&self, run: &Run, job: &Job) -> bool {
+        matches!(self.order, Order::Brood | Order::Evac)
+            && run.host.iter().any(|foe| {
+                foe.hp > 0.
+                    && foe.t >= 0.
+                    && foe.kind != Kind::Nest
+                    && apart([job.x, job.z], [foe.x, foe.z]) < 9.
+                    && (foe.lift - run.grade(job.x, job.z)).abs() < 3.
+            })
+    }
+
+    pub(super) fn can_work(&self, id: usize, run: &Run) -> bool {
+        if self.staged(id) || self.follows(id) {
+            return false;
+        }
+        let job = &self.jobs[id];
+        if job.task != Task::Station {
+            return true;
+        }
+        let y = run.grade(job.x, job.z);
+        (run.player.motion.height - y).abs() < 2.2
+            && run.rifle_sight([run.player.x, run.player.y, run.player.z], [job.x, y + 0.8, job.z])
+    }
+
+    pub(super) fn station(&mut self, id: usize) {
+        match (self.order, id) {
+            (Order::Hunt, 2) => {
+                self.jobs[id].state = State::Running;
+                self.detail.retry = self.t + 2.;
+                return;
+            }
+            // The watch log carries the alarm code. Play the tape first and a pack hears it.
+            (Order::Garrison, 0) => self.wait = max(self.wait, 35.),
+            (Order::Garrison, 1) if self.jobs[0].state != State::Done => self.raids.push(self.t + 3.),
+            (Order::Hunt, 0 | 1) => self.raids.push(self.t + 3.),
+            (Order::Roots, 2) => {
+                self.patrol = 1.;
+                self.wait = max(self.wait, 45.);
+            }
+            (Order::Evac, 1) => self.raids.push(self.t + 1.),
+            _ => {}
+        }
+        self.finish(id);
+    }
+
+    /// The target is a field guardian with real clearance, or a marked Flicker on less open ground.
+    /// Neither belongs to a sleeping camp. An unrelated kill never counts, even one of the same kind.
+    fn hunt(&mut self, run: &mut Run) {
+        if self.jobs[2].state != State::Running {
+            return;
+        }
+        if let Some(target) = self.detail.target {
+            if let Some(foe) = run.host.iter().find(|foe| foe.id == target) {
+                self.detail.follow = Some([foe.x, foe.z]);
+                if foe.hp <= 0. {
+                    self.finish(2);
+                }
+            } else {
+                // Removal without a confirmed death cannot pay out or strand the squad.
+                self.detail.target = None;
+                self.detail.follow = None;
+                self.jobs[2].state = State::Open;
+            }
+            return;
+        }
+        if self.t < self.detail.retry || self.room(run) == 0 {
+            return;
+        }
+        self.detail.retry = self.t + 0.5;
+        let Some(land) = run.land.as_deref() else { return };
+        let at = [self.jobs[2].x, self.jobs[2].z];
+        let mut small = None;
+        for _ in 0..16 {
+            let Some([x, z]) = land.beside(&mut self.random, at, 13., 29.) else { continue };
+            if !run.vacant(9., |other_x, other_z| apart([x, z], [other_x, other_z]))
+                || run.vehicles.iter().any(|car| car.alive() && car.gap(x, z) < 3.)
+                || run.host.iter().any(|foe| foe.hp > 0. && apart([x, z], [foe.x, foe.z]) < 3.)
+            {
+                continue;
+            }
+            let feet = run.grade(x, z);
+            if !land.stands(x, feet, z, 0.75) || land.ceiling(x, z, 0.75, feet) < feet + 2.8 {
+                continue;
+            }
+            if self.level >= 2 && land.stands(x, feet, z, 2.4) && land.ceiling(x, z, 2.4, feet) > feet + 5. {
+                run.hatch_guardian((self.level - 1) as u8, x, z, 1.5);
+                self.detail.target = run.host.last().map(|foe| foe.id);
+                self.detail.follow = Some([x, z]);
+                return;
+            }
+            small = Some([x, z]);
+        }
+        if let Some([x, z]) = small {
+            run.hatch_flicker(Rank::Miniboss, x, z, 1.5);
+            self.detail.target = run.host.last().map(|foe| foe.id);
+            self.detail.follow = Some([x, z]);
+        }
+    }
+
+    pub(super) fn assignment(&mut self, run: &mut Run) {
+        if self.order == Order::Hunt {
+            self.hunt(run);
+        }
+        if (!self.follows(0) && self.detail.stopped.is_none()) || self.jobs[0].state == State::Done {
+            return;
+        }
+        let live = run.front.as_ref().and_then(|front| if self.convoy() { front.stranded() } else { front.refugee() });
+        match live {
+            Some((_, Some(true))) => {
+                // A delayed recovery still counts until the alternate report is filed.
+                self.detail.fallback = false;
+                self.finish(0);
+                return;
+            }
+            _ if self.detail.fallback => return,
+            Some((at, None)) => {
+                self.detail.follow = Some(at);
+                // Only an attending commander can start the salvage clock. AI, disconnected
+                // seats and soldiers on a roof cannot leave it ticking over an unattended casualty.
+                let close = |body: &crate::parts::Player| {
+                    apart([body.x, body.z], at) < 24. && (body.motion.height - run.grade(at[0], at[1])).abs() < 4.
+                };
+                let present = if run.seats() == 1 {
+                    !run.dead
+                        && !run.fallen()
+                        && !run.squad.as_ref().is_some_and(|squad| squad.is_away(run.seat))
+                        && close(&run.player)
+                } else {
+                    run.nearest(at[0], at[1]) < 24.
+                        && run.standing().into_iter().any(|(seat, body)| {
+                            !run.squad.as_ref().is_some_and(|squad| squad.is_away(seat)) && close(&body)
+                        })
+                };
+                if !present {
+                    self.detail.stopped = None;
+                    return;
+                }
+                // A blocked escort can sidestep the same obstruction indefinitely. Count only
+                // progress along its surveyed route. Pushing a disabled hull never counts.
+                let remaining = if self.convoy() {
+                    0.
+                } else {
+                    run.front.as_ref().map_or(f64::INFINITY, |line| line.escort_remaining(run, at))
+                };
+                if !self.detail.stalled(self.t, remaining) {
+                    return;
+                }
+            }
+            None if self.t < 1. => return,
+            _ => {}
+        }
+        self.detail.follow = None;
+        self.detail.fallback = true;
+    }
+
+    pub(super) fn assignment_state(&self, out: &mut Writer<'_>, run: &Run, id: usize, job: &Job) {
+        if self.order == Order::Classic {
+            return;
+        }
+        if self.staged(id) {
+            out.flag("locked", true);
+        }
+        if self.contested(run, job) && job.task == Task::Machine && job.state == State::Running {
+            out.flag("contested", true);
+        }
+        if id == 0 && self.detail.fallback {
+            out.flag("fallback", true);
+        }
+        let marker = if self.follows(id) || (self.order == Order::Hunt && id == 2) {
+            self.detail.follow
+        } else if self.order == Order::Roots && id == 1 {
+            self.detail.entry
+        } else {
+            None
+        };
+        if let Some([x, z]) = marker {
+            out.open("mark", "{");
+            out.number("x", x);
+            out.number("z", z);
+            out.close("}");
+        }
+    }
+}

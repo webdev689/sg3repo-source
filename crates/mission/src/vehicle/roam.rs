@@ -357,7 +357,12 @@ impl Vehicle {
 
     /// The gun's own kick, through the hull: it squats, rocks and shifts it on its springs.
     pub(super) fn kick(&mut self, power: f64) {
-        let Some(roam) = &mut self.roam else { return };
+        self.kick_on(power, None);
+    }
+
+    /// The same recoil on a field crew's detached suspension, without moving the gear between owners.
+    pub(crate) fn kick_on(&mut self, power: f64, field: Option<&mut Roam>) {
+        let Some(roam) = field.or(self.roam.as_mut()) else { return };
         let (aside, planted) = (angle(self.turret.yaw - self.yaw), roam.springs.contact);
         let (sin, cos) = (libm::sin(aside), libm::cos(aside));
         roam.springs.vy -= power * libm::sin(self.turret.pitch) * 0.3;

@@ -1,16 +1,25 @@
-// The view from a vehicle: the camera the rules place behind its turret, how the ground and what hits the hull shake
-// it, and, in one that was called down, its driver's (`driveCamera.ts`).
+// Vehicle sights use the room’s eye height and the latest local look. Older rooms still supply an external boom.
 import { MASTIFF_RECHARGE, type RideState, type VehicleState } from '../../rules/vehicles.ts';
-import { called, gunned, mastiffBlow, mastiffPace, mastiffStep, type Mount, withGear } from '../mount.ts';
+import {
+  called,
+  firstPersonGun,
+  gunned,
+  mastiffBlow,
+  mastiffPace,
+  mastiffStep,
+  type Mount,
+  withGear,
+} from '../mount.ts';
 import type { Camera } from '../render/g.ts';
 import type { Run } from '../run.ts';
+import { cabinReady } from '../vehicles/cabin.ts';
+import { pantherSeat } from '../vehicles/pantherSeat.ts';
 import type { Floor } from '../vehicles/vehicle.ts';
 import { DriveCamera, lens } from './driveCamera.ts';
 import { edge, field, prefs, rearView } from './frame.ts';
 import { abs, clamp, cos, ease, max, min, mix, sin } from './shared.ts';
 
-/** Where the eye hangs for a look, as `hang` in the rules' `vehicle/turret.rs` has it. A screen faster than the rules
- *  draws looks they have not seen yet: an eye left where they last had it would swing the hull to and fro. */
+/** External eye for a room that still casts its aim ray from a boom. */
 function hung(car: VehicleState, { boom }: Mount, yaw: number, pitch: number, floor: Floor) {
   const [arm, side, high, tip] = boom,
     out = arm * cos(pitch - tip),
@@ -56,6 +65,8 @@ function mastiffRide(
   const strike = roam.contact * (1 - charge) * (1 - left) * pace ** 2 * pulse(step % 1);
   view.roll = gain * (side * 0.021 * strike + 0.026 * landing - 0.009 * lift);
   view.fov += gain * (0.048 * sprint + 0.012 * strike + 0.104 * lift - 0.027 * charge - 0.046 * landing);
+  // A periscope cannot slide through a low ceiling. Keep its feedback in the lens and roll.
+  if (mount.boom[0] === 0) return;
   const clear = 1 - ease((mount.boom[3] - UNDER) / 0.3);
   const pull = gain * clear * clamp(0.085 * strike + 0.18 * lift - 0.05 * charge - 0.15 * landing, -0.16, 0.18);
   if (!pull) return;
@@ -75,13 +86,16 @@ function chassis(car: VehicleState, strength: number) {
   const tank = car.frame === 'meerkat';
   const roll = car.roll - roam.grade[1];
   const pitch = car.pitch - roam.grade[0];
-  const travel = roam.springs.reduce((sum, v) => sum + v, 0) / max(1, roam.springs.length);
+  const travel = roam.springs?.length ? roam.springs.reduce((sum, v) => sum + v, 0) / roam.springs.length : 0;
   const gain = strength * roam.contact;
   return {
     roll: gain * clamp(roll * (tank ? 0.59 : 0.37), -0.036, 0.036),
     focus: gain * clamp(pitch * (tank ? 0.64 : 0.43) - 0.14 * travel, -0.042, 0.042),
   };
 }
+
+/** Vertical field of view at the wide and magnified stops. Zoom never translates a sight through cover. */
+const OPTICS = { panther: [1.09, 0.64], meerkat: [1.04, 0.54], mastiff: [1.16, 0.66] } as const;
 
 /** The camera: the eye and the look are the rules', so the crosshair and the gun agree. */
 export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: Floor): Camera {
@@ -93,8 +107,57 @@ export function rideCamera(run: Run, mount: RideState, steady: boolean, floor: F
     run.conquest,
   );
   const jolt = strength * shake * (sin(t * 83) * 0.03 + sin(t * 121) * 0.02);
+  if (gunned(mount) && (firstPersonGun(mount) || run.pursuit?.ride === car.id)) {
+    if (run.dead || car.hp <= 0 || car.wrecked !== null || car.roam?.tumbles || car.roam?.tipped) {
+      const view = driving.view(run, car, { orbit: 0 }, field, edge.w / edge.h > 1.25, false, motion);
+      return { ...view, roll: steady ? 0 : view.roll! };
+    }
+    const [wide, narrow] = OPTICS[car.frame];
+    const gain = strength * (1 - mount.close) ** 2;
+    const rumble = car.frame === 'mastiff' ? 0 : gain * clamp(abs(car.speed) / 20);
+    const body = chassis(car, car.frame === 'mastiff' ? 0 : gain);
+    // The chase measures damage from a point behind the gun. Move forward one arm on that exact
+    // ray to put the optic over the roof, 1.4 metres short of the first road hit test.
+    const arm = mount.boom[0];
+    const eye = arm ? hung(car, mount, p.yaw, p.pitch, floor) : { x: car.x, y: car.y + mount.boom[2], z: car.z };
+    // Suspension and recoil change the lens, leaving the aim line fixed between ticks.
+    const view = {
+      gunner: car.id,
+      x: eye.x + arm * sin(p.yaw) * cos(p.pitch),
+      y: eye.y + arm * sin(p.pitch),
+      z: eye.z - arm * cos(p.yaw) * cos(p.pitch),
+      yaw: p.yaw + jolt,
+      pitch: p.pitch + jolt * 0.7,
+      roll: body.roll + rumble * (0.034 * clamp(car.roll, -0.5, 0.5) + 0.003 * sin(t * 37)),
+      fov: mix(wide, narrow, ease(mount.close)) + body.focus + 0.03 * rumble + 0.018 * gain * recoil,
+    };
+    if (car.frame === 'mastiff') mastiffRide(view, car, mount, p, strength, floor);
+    return view;
+  }
   if (called(mount)) {
-    const rolling = car.roam?.tumbles;
+    const rolling = car.roam?.tumbles || car.roam?.tipped;
+    // Keep the outside recovery view through a roll and while the interior streams in.
+    if (
+      !gunned(mount) &&
+      car.frame === 'panther' &&
+      car.roam &&
+      !rolling &&
+      !run.dead &&
+      car.wrecked === null &&
+      car.hp > 0 &&
+      cabinReady()
+    ) {
+      const view = pantherSeat(car, p, mount.chair, rearView, edge.w / edge.h);
+      const body = chassis(car, strength);
+      return {
+        ...view,
+        cabin: car.id,
+        roll: (view.roll ?? 0) + body.roll,
+        fov: view.fov! + body.focus,
+        yaw: view.yaw + jolt,
+        pitch: view.pitch + 0.7 * jolt,
+      };
+    }
     if (!gunned(mount) || rolling) {
       const orbit = 'orbit' in mount ? mount.orbit : 0;
       const view = driving.view(run, car, { orbit }, field, edge.w / edge.h > 1.25, rearView && !rolling, motion);

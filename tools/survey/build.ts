@@ -83,6 +83,7 @@ const assets = {
   cabin: base64(art('mission/field/panther-cabin')),
   crew: base64(art('mission/field/panther-crew')),
   speed: base64(art('mission/field/panther-speed')),
+  wheel: [base64(art('mission/field/wheel-skin')), base64(art('mission/arms/hands'))],
 };
 const faces = { Barlow: 'fonts/barlow', DM: 'fonts/dm-mono', Space: 'fonts/space-grotesk' } as const;
 const fonts = Object.entries(faces).map(

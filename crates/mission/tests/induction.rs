@@ -2,7 +2,7 @@
 mod common;
 
 use common::{IDLE, Log, PLAIN, Rig, SEED};
-use mission::ordnance::MASTIFF;
+use mission::ordnance::{MASTIFF, MASTIFF_AUTOCANNON, MASTIFF_CANNON, MASTIFF_LAUNCHER};
 use mission::profile::{ARTILLERY_COST, normalize};
 use mission::refit::{LEVEL_ALLOY, ORDNANCE, RANK_ALLOY, Refit};
 use mission::{Act, Command, Held, Input, Profile, Run, Step};
@@ -374,25 +374,36 @@ fn a_vessel_in_service_buys_its_modules_and_ranks_in_order_with_the_commanders_a
 }
 
 #[test]
-fn unlocking_the_mastiff_brings_it_from_the_bays_and_keeps_every_rank_on_return() {
-    let ordnance = MASTIFF as usize - 1;
-    let mut rig = in_orbit(LEVEL_ALLOY.iter().chain(&RANK_ALLOY).sum::<u64>() + ORDNANCE[ordnance].unlock);
-    for rank in 1..=4 {
-        let buy = Act::Ordnance { ordnance, rank };
-        if rank > 1 {
+fn each_mastiff_unlocks_in_the_bays_and_keeps_its_rank_on_return() {
+    for (slot, piece, id) in [
+        (19, MASTIFF, "mastiff"),
+        (20, MASTIFF_AUTOCANNON, "mastiffAuto"),
+        (21, MASTIFF_CANNON, "mastiffCannon"),
+        (22, MASTIFF_LAUNCHER, "mastiffLauncher"),
+    ] {
+        assert_eq!(slot, piece);
+        let ordnance = piece as usize - 1;
+        let mut rig = in_orbit(LEVEL_ALLOY.iter().chain(&RANK_ALLOY).sum::<u64>() + ORDNANCE[ordnance].unlock);
+        let input = format!(r#"{{"acts":[{{"ordnance":{{"id":"{id}","rank":1}}}},{{"call":"{id}"}}]}}"#);
+        let decoded = Input::from_json(&mission::json::parse(&input).unwrap()).unwrap();
+        assert_eq!(decoded.acts, [Act::Ordnance { ordnance, rank: 1 }, Act::Call { piece }]);
+        for rank in 1..=4 {
+            let buy = Act::Ordnance { ordnance, rank };
+            if rank > 1 {
+                rig.act(&buy);
+                assert_eq!(refit(&rig).ranks[ordnance], rank - 1, "needs the next Bays level");
+                rig.act(&Act::Module { module: 0, level: rank - 1 });
+            }
             rig.act(&buy);
-            assert_eq!(refit(&rig).ranks[ordnance], rank - 1, "needs the next Bays level");
-            rig.act(&Act::Module { module: 0, level: rank - 1 });
+            let saved = rig.log.last_save();
+            assert!(saved.json().contains(&format!(r#""{id}":{rank}"#)));
+            resume(&mut rig, Step::Orbit);
+            let intro = rig.run.profile.intro.as_ref().unwrap();
+            assert_eq!(intro.brought, [piece, 2, 5, 4]);
+            assert_eq!(intro.refit.ranks[ordnance], rank);
         }
-        rig.act(&buy);
-        let saved = rig.log.last_save();
-        assert!(saved.json().contains(&format!(r#""mastiff":{rank}"#)));
-        resume(&mut rig, Step::Orbit);
-        let intro = rig.run.profile.intro.as_ref().unwrap();
-        assert_eq!(intro.brought, [MASTIFF, 2, 5, 4]);
-        assert_eq!(intro.refit.ranks[ordnance], rank);
+        assert_eq!(rig.run.profile.haul.bank.alloy, 0);
     }
-    assert_eq!(rig.run.profile.haul.bank.alloy, 0);
 }
 
 #[test]

@@ -8,7 +8,7 @@ import type { SortiePlan } from './sortiePlan.ts';
 
 export type Cleared = (x: number, z: number) => boolean;
 export type Orders = {
-  plan?: Pick<SortiePlan, 'jobs' | 'camps' | 'caches' | 'exit' | 'finds'>;
+  plan?: Pick<SortiePlan, 'jobs' | 'camps' | 'caches' | 'exit' | 'finds' | 'bunker'>;
   conquest?: Pick<ConquestPlan, 'posts' | 'landings' | 'lane' | 'exit' | 'finds'>;
   hold?: Pick<HoldPlan, 'core' | 'gates' | 'landing' | 'exit' | 'finds'>;
 };
@@ -70,6 +70,7 @@ export function clearances(
     for (const find of mission.finds) reserve(find, 1.5);
   }
   if (plan) {
+    if (plan.bunker) reserve(plan.bunker, 21, plan.bunker.entry);
     for (const job of plan.jobs) {
       reserve(job, 4);
       if (job.task === 'carry') reserve(job.to, 4);

@@ -4,6 +4,7 @@
 
 mod column;
 mod deploy;
+pub(crate) mod loadout;
 mod pilot;
 pub(crate) mod relief;
 pub(crate) mod route;
@@ -20,6 +21,7 @@ use crate::maths::{angle, hypot, max, min};
 use crate::parts::Enemy;
 use crate::run::Run;
 use crate::squad::Cause;
+use crate::vehicle::arms::Arms;
 use crate::vehicle::driver::ELBOW;
 use crate::vehicle::roam::Roam;
 use crate::vehicle::{Frame, Vehicle};
@@ -93,7 +95,7 @@ pub(super) struct Crew {
 /// A vehicle on its way down.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Fall {
-    frame: Frame,
+    arms: Arms,
     side: Side,
     spot: [f64; 2],
     yaw: f64,
@@ -190,7 +192,7 @@ impl Armour {
             out.text("duty", crew.duty.name());
             out.number("age", crew.age);
             if let Some(gear) = &crew.gear {
-                gear.write("gear", car, 0, None, out);
+                gear.write("gear", car, crew.seats(run, car), car.racked().then(|| car.rounds()), out);
             }
             if crew.side == Side::Ours
                 && car.alive()
@@ -202,7 +204,7 @@ impl Armour {
                 Some(post) => out.whole("post", post as u32),
                 None => out.null("post"),
             }
-            out.number("charge", crew.charge(car.frame));
+            out.number("charge", crew.charge(car.fitted()));
             out.list("tracer", &car.turret.mark);
             match run.gunners_pad(crew.id) {
                 Some(pad) => out.whole("pad", pad),
@@ -215,7 +217,11 @@ impl Armour {
         for fall in &self.falls {
             let [x, z] = fall.spot;
             out.open("", "{");
-            out.text("frame", fall.frame.name());
+            out.text("frame", fall.arms.frame().name());
+            out.text("arms", fall.arms.name());
+            if fall.arms == Arms::Rack {
+                out.list("supplies", &[f64::from(fall.arms.stock(1)); 2]);
+            }
             out.text("side", fall.side.name());
             out.number("x", x);
             out.number("z", z);
@@ -272,10 +278,21 @@ impl Conquest {
             }
             run.sound_at("tankWake", car.x, car.z);
         }
-        let manned = run.gunners().into_iter().find(|(_, gunner)| gunner.car == crew.id);
+        let aboard = run.gunners();
+        let occupied = aboard.iter().any(|(_, seat)| seat.car == crew.id);
+        let manned = aboard.into_iter().find(|(_, seat)| seat.car == crew.id && (!car.racked() || seat.chair.drives()));
+        // Until the last passenger exits, a commandeered carrier uses its normal seat controls.
+        if !occupied
+            && car.racked()
+            && crew.gear.is_none()
+            && let Some(hull) = run.car(car.id)
+        {
+            crew.gear = hull.roam.take();
+            car.roam = None;
+        }
         self.relinquish(run, crew, &car, manned.is_some());
         crew.hull = car.hp;
-        let dry = manned.is_none() && car.rounds()[0] == 0;
+        let dry = manned.is_none() && !car.racked() && car.rounds()[0] == 0;
         crew.empty = dry.then(|| crew.empty.unwrap_or(run.t));
         if let Some(since) = crew.empty {
             self.abandon(run, crew, &car, run.t - since);
@@ -320,7 +337,12 @@ impl Conquest {
                 return;
             }
         }
-        let fights = manned.is_none() && crew.abandoned.is_none() && !dry && car.running && self.outcome.is_none();
+        let fights = manned.is_none()
+            && crew.abandoned.is_none()
+            && !dry
+            && car.running
+            && !car.racked()
+            && self.outcome.is_none();
         if fights && self.crew_busy(car.id) {
             crew.turn(Duty::Hold);
             crew.mark = None;
@@ -338,6 +360,11 @@ impl Conquest {
         let Some(car) = run.car(crew.id) else { return };
         let bearing = angle(car.turret.yaw - car.yaw);
         if let Some(gear) = &mut crew.gear {
+            // The player's and the crew's trigger both run before this point in the tick. The
+            // dedicated field cannon already applied its shove when it launched its shell.
+            if car.turret.fired == Some(now) && matches!(car.fitted(), Arms::Autocannon | Arms::Launcher) {
+                car.kick_on(car.fitted().gun().kick, Some(gear));
+            }
             gear.traverse = angle(bearing - crew.bearing) / dt;
         }
         crew.bearing = bearing;
@@ -385,6 +412,10 @@ impl Conquest {
     /// Whether a crew with nothing left to fire is leaving this vehicle to blow up.
     pub(crate) fn left(&self, id: u32) -> bool {
         self.armour.crews.iter().any(|crew| crew.id == id && crew.empty.is_some())
+    }
+
+    pub(crate) fn supply_stop(&self, car: &Vehicle) -> bool {
+        self.delivery_to(car.id).is_none() && !self.deserted(car.id) && self.can_board(car)
     }
 
     fn can_board(&self, car: &Vehicle) -> bool {
@@ -534,3 +565,6 @@ fn shove<'a>(car: &Vehicle, land: &Land, soldiers: impl Iterator<Item = &'a mut 
 #[cfg(test)]
 #[path = "armour_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod armament_tests;

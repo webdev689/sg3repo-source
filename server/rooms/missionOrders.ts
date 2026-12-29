@@ -1,6 +1,7 @@
 // The general attendance poll can be nearly a minute old at launch. The last pad tick needs the current
 // front, the status of its supply source and the watch that will own the flight.
 import { type Clock, realClock } from '../../shared/rooms/clock.ts';
+import { type Planned, sameAssignment } from '../../shared/rooms/rally.ts';
 import type { War } from '../../shared/war/war.ts';
 
 const DEADLINE_MS = 3000;
@@ -26,6 +27,13 @@ export async function accountReply<T>(
   } finally {
     stop?.();
   }
+}
+
+// A quick return can queue another flight before the leader's last win reaches the room.
+// Let that win advance the survey. No change to the mission, front or field order travels with it.
+export function revised(prior: Planned, next: Planned, ownReturn: boolean) {
+  const settled = ownReturn && next.won === prior.won + 1;
+  return !sameAssignment(settled ? { ...prior, won: next.won } : prior, next);
 }
 
 export class MissionOrders {

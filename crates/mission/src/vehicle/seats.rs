@@ -1,13 +1,12 @@
 //! The Panther has four seats. Without a turret, its gunner’s seat holds another rider.
 //! The Meerkat and Mastiff have one seat each. Their pilots also aim the gun.
-//! Every seat is seen from outside. The hull takes hits for its occupants.
+//! The hull takes hits for its occupants.
 
 use super::arms::Arms;
-use super::boom::Boom;
 use super::crash::Ground;
 use super::drive::{Controls, follow};
 use super::gunner::{BOARDS, Gunner, Met};
-use super::turret::{Sights, way};
+use super::turret::Sights;
 use super::{Frame, Vehicle};
 use crate::events::{Command, Held};
 use crate::json::Writer;
@@ -27,10 +26,10 @@ const EVERY: f64 = 0.032;
 /// How far down and up the Meerkat's gunner looks, and the Panther's over how its hull leans.
 const MEERKAT_LOOKS: [f64; 2] = [-0.72, 0.62];
 const MASTIFF_LOOKS: [f64; 2] = [-0.88, 0.78];
-/// How high the camera swings over a vehicle whoever drives or rides sees by, and where it starts.
+/// Look limits for the driver's and passengers' seats. The cabin maps the resting pitch to its dashboard.
 const LIFTS: [f64; 2] = [0.035, 1.14];
 const LIFT: f64 = 0.235;
-/// Seconds the driver's view is left where it was turned, and how fast it comes back behind after that.
+/// Seconds the driver can glance aside before the view starts returning to the road, and how fast it returns.
 const STAYS: f64 = 0.54;
 const RETURNS: f64 = 3.4;
 /// How far off its plates a hull is bitten, so that it is not in the way of its own bite.
@@ -69,7 +68,6 @@ impl Chair {
 /// What a seat's view keeps from one tick to the next.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct View {
-    boom: Boom,
     /// The hull's heading as it was, and how it leans along the gun.
     heading: f64,
     lean: f64,
@@ -204,7 +202,7 @@ impl Run {
         true
     }
 
-    fn climb_in(&mut self, id: u32, chair: Chair) {
+    pub(crate) fn climb_in(&mut self, id: u32, chair: Chair) {
         let Some(car) = self.vehicle(id).copied() else { return };
         self.make_room(id, chair);
         self.clear_incoming();
@@ -371,16 +369,14 @@ impl Run {
     /// The gun: what its sight is on, how it is laid, and its trigger.
     fn guns(&mut self, gunner: &mut Gunner, held: &Held, dt: f64) {
         let Some(car) = self.vehicle(gunner.car).copied() else { return };
-        let (Some(arms), look) = (car.arms(), [self.player.yaw, self.player.pitch]) else { return };
-        let (view, line) = (&mut gunner.view, way(look[0], look[1]));
-        let eye = view.boom.hang(self, &car, look, held.aim, dt);
-        gunner.sights.eye = eye;
+        let Some(arms) = car.arms() else { return };
+        let view = &mut gunner.view;
+        let [eye, line] = gunner.sights.line(self, &car);
         let roof = arms == Arms::Roof;
         if roof || self.t - view.looked > EVERY {
             view.looked = self.t;
-            let start = along(eye, line, view.boom.past());
-            let (far, met) = self.meets(&car, start, line, if roof { CARRIES } else { LOOKS });
-            gunner.sights.target = along(start, line, far);
+            let (far, met) = self.meets(&car, eye, line, if roof { CARRIES } else { LOOKS });
+            gunner.sights.target = along(eye, line, far);
             gunner.sights.marked = match met {
                 Met::Hull(id) => self.vehicle(id).filter(|car| car.hostile && car.intact()).map(|car| car.id),
                 Met::Soldier(index) => Some(self.host[index].id),
@@ -545,9 +541,7 @@ impl Run {
         out.list("tilt", &tilt);
         out.number("stuck", view.stuck);
         if guns {
-            out.list("boom", &view.boom.told());
-            out.number("close", view.boom.close);
-            gunner.sights.write_mark(out);
+            gunner.sights.write_sight(out);
             if let Some(falls) = &view.falls {
                 out.list("falls", falls);
             }

@@ -150,7 +150,23 @@ test('a piece that is owned can be put in any of the four places, and one that i
   assert.match(locked, /Unlock it to bring it/);
 });
 
-test('all 72 rank descriptions include the full benefits even where a row only lists changes', () => {
+test('each Mastiff can be unlocked and assigned independently in Operations', () => {
+  const brought = ['mastiff', 'mastiffAuto', 'mastiffCannon', 'mastiffLauncher'];
+  const ranks = Object.fromEntries(brought.map((id, index) => [id, index + 1]));
+  const menu = { ...MENU, ordnance: ranks, brought };
+  const list = ordnanceList(menu, PICKED);
+  for (const [index, id] of brought.entries()) {
+    const choice = piece(id);
+    assert.equal(ordnanceOffer(MENU, choice).word, 'Hold to unlock');
+    assert.ok(list.includes(`data-ordnance="${id}"`));
+    const detail = ordnanceDetail(menu, choice);
+    assert.ok(detail.includes(`<h2>${choice.name}</h2>`));
+    assert.ok(detail.includes(`aria-pressed="true" aria-label="Place ${index + 1}, ${choice.name}"`));
+    assert.equal(detail.match(/data-rank="has"/g)?.length, index + 1);
+  }
+});
+
+test('all rank descriptions include the full benefits even where a row only lists changes', () => {
   for (const piece of ordnance) {
     const detail = ordnanceDetail(MENU, piece);
     assert.equal(piece.ranks.length, 4);

@@ -262,8 +262,8 @@ each run 20 seconds. The English caption track belongs beside the web film. See 
   sheet coordinates and `rig_timing.tsv` for firing clocks. Check older traversal and Gatling anchors against
   these rigs. Keep the original art, pixel scale, timing and font licenses.
 - **Panther.** Use v13 for the hull, the seats' places and the passenger's turret. Use Driving v6 for suspension,
-  collisions, momentum and bounded deformation. Leave out both packs' cabin, hood and gun-sight views
-  ([[Vehicles Are Only Seen From Outside]]). Earlier Valley previews illustrate their individual kits.
+  collisions, momentum and bounded deformation. Leave out both packs' cabin, hood and gun-sight views: the
+  game draws its own ([[First Person in Every Vehicle]]). Earlier Valley previews illustrate their individual kits.
 - **Meerkat.** No pack holds the approved tank. `derive_meerkat.py` models it again with the Panther v13 workshop
   and packs all three types onto the Panther's own paint sheet, where `armour.ts` paints its lettering. Its belt and
   joints are in `meerkatGauge.ts`, which the page and the deriver share. The sheet's own faction paints are left out.
@@ -294,6 +294,6 @@ Check a canceled reload, a completed reload, a change of surface and a skipped a
 ## Check the full game
 
 For the integration, check the full route from title to extraction, a returning player, checkpoint recovery,
-touch and controller input, and all four Panther seats, each seen from outside. Repeat on a phone held sideways, a
+touch and controller input, and all four Panther seats, each in first person. Repeat on a phone held sideways, a
 tablet and a desktop.
 The reference checks alone cannot verify these paths in the online game.

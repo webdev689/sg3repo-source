@@ -26,7 +26,7 @@ test('the large screen’s prices, waits and calls are the rules’ own', () => 
   );
 });
 
-test('module prices and power-based unlocks keep the first purchases accessible and all 54 upgrades intact', () => {
+test('module prices and power-based unlocks keep the first purchases accessible and all 63 upgrades intact', () => {
   assert.deepEqual(LEVEL_ALLOY, [20, 60, 150]);
   assert.deepEqual(RANK_ALLOY, [30, 50, 80]);
   const prices = new Map<number, string[]>();
@@ -39,13 +39,22 @@ test('module prices and power-based unlocks keep the first purchases accessible 
   assert.deepEqual(prices.get(10), ['pack']);
   assert.deepEqual(prices.get(15), ['flamethrower', 'pantherSupply']);
   assert.deepEqual(prices.get(20), ['lobber', 'panther', 'strafe']);
-  assert.deepEqual(prices.get(25), ['meerkatAuto', 'meerkatCannon', 'meerkatLauncher', 'mastiff', 'barrage']);
+  assert.deepEqual(prices.get(25), [
+    'meerkatAuto',
+    'meerkatCannon',
+    'meerkatLauncher',
+    'mastiff',
+    'mastiffAuto',
+    'mastiffCannon',
+    'mastiffLauncher',
+    'barrage',
+  ]);
   assert.deepEqual(prices.get(30), ['beam', 'walking', 'railcannon']);
   const modulesTotal = modules.length * LEVEL_ALLOY.reduce((sum, price) => sum + price, 0);
   const ranksTotal = RANK_ALLOY.reduce((sum, price) => sum + price, 0);
   assert.equal(
     ordnance.reduce((sum, piece) => sum + unlockAlloy(piece) + ranksTotal, modulesTotal),
-    3885,
+    4440,
   );
 });
 
@@ -53,8 +62,7 @@ test('each rank of what a mission calls down is the rules’ own, and betters th
   const [waits, spares, refills] = [numbers('WEAPON_WAIT'), numbers('SPARES'), numbers('REFILLS')];
   const [ticks, stamina] = [numbers('BOOST_TICKS'), numbers('BOOST_STAMINA')];
   const [hull, stock] = [numbers('HULL'), numbers('STOCK')];
-  const machine = /Self::Machine => (\d+),/.exec(crate('vehicle/arms.rs'));
-  assert.ok(machine, 'Mastiff belt capacity');
+  const arms = crate('vehicle/arms.rs');
   const [salvos, spread] = [numbers('SALVOS'), numbers('SPREAD')];
   const [rail, reach] = [numbers('RAIL_WAIT'), numbers('RAIL_REACH')];
   const more = (...parts: (string | false)[]) => ({ more: parts.filter(Boolean).join(', ') });
@@ -62,6 +70,15 @@ test('each rank of what a mission calls down is the rules’ own, and betters th
   const armed = (i: number, table = 'MEERKAT_WAIT') => {
     const gains = more(tougher(i), stock[i]! > 1 && `${(stock[i]! - 1) * 100}% more ammo`);
     return { wait: numbers(table)[i], calls: 3, ...(gains.more && gains) };
+  };
+  const walker = (arm: string) => {
+    const stockpile = new RegExp(`Self::${arm} => (\\d+),`).exec(arms);
+    assert.ok(stockpile, arm);
+    return (i: number) => ({
+      wait: numbers('MASTIFF_WAIT')[i],
+      calls: 3,
+      ...more(tougher(i), `${Number(stockpile[1]) * stock[i]!} rounds`),
+    });
   };
   const weapon = (i: number) => ({ wait: waits[i], ...more(`${spares[i]} spares`) });
   const shells = (i: number, table = 'BARRAGE_WAIT') => ({
@@ -82,11 +99,10 @@ test('each rank of what a mission calls down is the rules’ own, and betters th
       meerkatCannon: armed,
       meerkatLauncher: armed,
     },
-    mastiff: (i) => ({
-      wait: numbers('MASTIFF_WAIT')[i],
-      calls: 3,
-      ...more(tougher(i), `${Number(machine[1]) * stock[i]!} rounds`),
-    }),
+    mastiff: walker('Machine'),
+    mastiffAuto: walker('Repeater'),
+    mastiffCannon: walker('Siege'),
+    mastiffLauncher: walker('Salvo'),
     pantherSupply: (i) => ({
       wait: numbers('RACK_WAIT')[i],
       calls: 3,

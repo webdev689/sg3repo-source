@@ -1,10 +1,12 @@
 // The room and the page survey the same line. No camera position, mutable war data or runtime random numbers enter it.
+import { AFTER_TAG, After } from '../../../../shared/war/aftermath.ts';
 import type { FieldOrder } from '../../../../shared/war/cause.ts';
 import { FACTIONS } from '../../../../shared/war/war.ts';
 import { distance, type XZ } from './land.ts';
 import type { Bytes } from './missionGround.ts';
 import type { OpenGround } from './sortiePlan.ts';
 
+const conditions = After.power | After.engineers | After.infested | After.intel | After.crossing;
 const regions: readonly FieldOrder['region'][] = ['held', 'contested', 'lost', 'overrun', 'axis'];
 
 /** A local run outside a campaign has no live front or commander pledge. */
@@ -17,7 +19,10 @@ export const localLine = (seed: number): FieldOrder => ({
 export function fieldOrders(out: Bytes, field: FieldOrder, posts: readonly XZ[]) {
   out.whole(0x46524e54, regions.indexOf(field.region), FACTIONS.indexOf(field.ours), posts.length);
   for (const post of posts) out.point(post);
-  return out.done();
+  // The extension also opts a new practice mission into engineering and distress calls.
+  const flags = field.after ?? 0;
+  if ((flags & conditions) !== flags) throw new RangeError('Invalid field conditions');
+  return out.whole(AFTER_TAG, flags).done();
 }
 
 /** Look for a flat apron with a clear way out, then a smaller spot for troops on foot.

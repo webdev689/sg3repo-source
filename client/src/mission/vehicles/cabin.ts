@@ -1,7 +1,8 @@
 // What shows through the windows of a Panther a commander called down, as its page has it: the cabin, the wheel its
 // driver turns, how fast it goes on the dash, a soldier in each seat somebody has and the belts of the others.
-import type { RoamState, VehicleState } from '../../rules/vehicles.ts';
-import { inflated, artBytes } from '../fetch.ts';
+import type { Chair, RoamState, VehicleState } from '../../rules/vehicles.ts';
+import { getTone, handSheet, handsOf, type HandTable } from '../arms/hands.ts';
+import { inflated, artBytes, artPicture, artTable, retryMs } from '../fetch.ts';
 import { rgba } from '../field/kit.ts';
 import {
   type Axes,
@@ -18,17 +19,12 @@ import type { G, Model, Point } from '../render/g.ts';
 import { fill, repainted } from '../render/repainted.ts';
 import { WORN, wornAs } from '../render/wornShader.ts';
 import type { Inside } from './pantherMount.ts';
+import { DRIVER, GRIP_CELL, SEATS } from './pantherSeat.ts';
 
 const parts = ['cabin', 'glass', 'wheel', 'beltFL', 'beltFR', 'beltRL', 'beltRR', 'speed'] as const;
 export type CabinRig = Record<(typeof parts)[number], Model>;
 
-/** The seats by the bit of `RoamState.crew` each has: its belts, and the hips of whoever is in it. */
-const SEATS: readonly (readonly [belt: 'beltFL' | 'beltFR' | 'beltRL' | 'beltRR', hips: Point])[] = [
-  ['beltFL', [-0.505, 1.04, -0.34]],
-  ['beltFR', [0.505, 1.04, -0.34]],
-  ['beltRL', [-0.505, 1.04, 0.652]],
-  ['beltRR', [0.505, 1.04, 0.652]],
-];
+const belts = ['beltFL', 'beltFR', 'beltRL', 'beltRR'] as const;
 /** Where the driver's wheel turns, how far its column leans and how far round full lock is. */
 export const COLUMN: Point = [-0.505, 1.395, -0.865];
 // The measured top of the packed rim is behind the column, towards -Z.
@@ -175,15 +171,82 @@ export function turned(body: Axes, hips: Point, eye: Point): { side: number; axe
   };
 }
 
+/** Project the 49 steering cells on a fixed plane inside the cabin. A glance
+ * sideways leaves the hands at the wheel, including on a wide screen. */
+export function wheelPoses(texture: OffscreenCanvas, combined = false) {
+  const { seat, pitch, focal } = DRIVER;
+  const { w, h } = combined ? { w: 192, h: 108 } : GRIP_CELL;
+  if (texture.width !== 7 * w || texture.height !== 7 * h) throw new Error('Incomplete driving sheet');
+  const poses = Array.from({ length: PICTURES[0] }, (_, frame) => {
+    const unit = 0.225 / (54 * focal);
+    const corner = (x: number, y: number) => [
+      (x - 96) * unit,
+      (54 - y) * unit,
+      -0.225,
+      1,
+      1,
+      1,
+      (x + w * (frame % 7)) / texture.width,
+      (y + h * Math.floor(frame / 7)) / texture.height,
+    ];
+    const left = combined ? 16 : 1;
+    const top = combined ? 45 : 40;
+    const a = corner(left, top),
+      b = corner(w - left, top),
+      c = corner(w - left, h - 0.5),
+      d = corner(left, h - 0.5);
+    return { texture, vertices: new Float32Array([...a, ...b, ...c, ...a, ...c, ...d]) };
+  });
+  return { poses, seat, pitch, combined };
+}
+type Grip = ReturnType<typeof wheelPoses>;
+interface WheelRequest {
+  tone: number;
+  ready: Promise<void>;
+  grip?: Grip;
+  retryAt: number;
+}
+let request: WheelRequest | undefined;
+
+/** One active soldier's wheel sheet. The mission asks when the vehicle arrives.
+ * A survey can carry the same files in memory. A late response after switching
+ * soldiers never paints over the current hands. */
+export function loadWheel(
+  hand: string | number,
+  embedded?: readonly [sheet: ImageBitmap, table: HandTable],
+): Promise<void> {
+  const tone = getTone(hand);
+  if (request?.tone === tone && performance.now() < request.retryAt) return request.ready;
+  const entry: WheelRequest = { tone, ready: Promise.resolve(), retryAt: Infinity };
+  request = entry;
+  const source = embedded
+    ? Promise.resolve(embedded)
+    : Promise.all([artPicture(`mission/field/wheel-${handSheet(tone)}`), artTable<HandTable>('mission/arms/hands')]);
+  entry.ready = source.then(async ([sheet, table]) => {
+    const hands = await handsOf(table, sheet, tone);
+    const texture = rgba(hands.sheet.width, hands.sheet.height);
+    texture.getContext('2d')!.drawImage(hands.sheet, 0, 0);
+    if (!embedded) sheet.close();
+    if (hands.sheet !== sheet) hands.sheet.close();
+    entry.grip = wheelPoses(texture);
+  });
+  entry.ready.catch((cause: unknown) => {
+    entry.retryAt = performance.now() + retryMs;
+    console.warn('Could not load the driving hands', cause);
+  });
+  return entry.ready;
+}
+
 const CLEAN: Point = [1, 1, 1];
 
-/** What shows through the windows of `car` now, or nothing before it is loaded. */
+/** Omit only the actual occupant and the smoked glass when the eye is inside.
+ * A gunner's exterior view, and every other vehicle, keeps its crew and windows. */
 export function insideOf(
   g: G,
   car: VehicleState & { roam?: RoamState },
   t: number,
-  driving = false,
-  grip?: { poses: readonly Model[]; seat: Point; pitch: number },
+  chair?: Chair,
+  hand?: string | number | Grip,
 ): Inside | undefined {
   const now = loaded;
   const { roam } = car;
@@ -191,26 +254,37 @@ export function insideOf(
   const { rig, shell } = now;
   const steer = Math.round(24 * Math.max(-1, Math.min(1, car.steer))) / 24;
   const kmh = Math.min(FASTEST, Math.round(Math.abs(car.speed) * 3.6));
+  let grip: Grip | undefined;
+  if (chair === 'wheel' && hand !== undefined) {
+    if (typeof hand === 'object') grip = hand;
+    else {
+      void loadWheel(hand);
+      grip = request?.grip;
+    }
+  }
   return {
     shell,
     fill(body, base) {
       const pen: Drawer = g;
       place(pen, rig.cabin, body, base, CLEAN);
       place(pen, dialAt(kmh, now), body, base, CLEAN);
-      const pose = driving && grip?.poses[pictureOf(0, 0, steer, t)];
-      if (pose && grip) place(pen, pose, compose(body, tilt(grip.pitch)), move(body, grip.seat, base), CLEAN);
-      else place(pen, rig.wheel, compose(body, wheelTurn(steer)), move(body, COLUMN, base), CLEAN, COLUMN);
-      for (const [seat, [belt, at]] of SEATS.entries()) {
-        if (driving && seat === 0) continue;
+      if (!grip?.combined)
+        place(pen, rig.wheel, compose(body, wheelTurn(steer)), move(body, COLUMN, base), CLEAN, COLUMN);
+      if (grip) {
+        const pose = grip.poses[pictureOf(0, 0, steer, t)]!;
+        place(pen, pose, compose(body, tilt(grip.pitch)), move(body, grip.seat, base), CLEAN);
+      }
+      for (const [seat, [name, at]] of SEATS.entries()) {
+        if (chair === name) continue;
         if (!(roam.crew & (1 << seat))) {
-          place(pen, rig[belt], body, base, CLEAN);
+          place(pen, rig[belts[seat]!], body, base, CLEAN);
           continue;
         }
         const hips = move(body, at, base);
         const { side, axes } = turned(body, hips, [g.cam.x, g.cam.y, g.cam.z]);
         pen.model(figure(g, car.id, seat, pictureOf(seat, side, steer, t), now), ...axes, hips, CLEAN);
       }
-      if (!driving) place(pen, rig.glass, body, base, CLEAN, undefined, wornAs(roam, WORN.panther, WORN.glass));
+      if (!chair) place(pen, rig.glass, body, base, CLEAN, undefined, wornAs(roam, WORN.panther, WORN.glass));
     },
   };
 }

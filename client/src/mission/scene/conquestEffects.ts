@@ -1,3 +1,4 @@
+import { stationGun } from '../mount.ts';
 // Extra field geometry follows the time of each event, so the view can skip frames or run twice at the same time.
 import type { VehicleState } from '../../rules/vehicles.ts';
 import { abs, cl, cos, hypot, max, min, sin, sm, tau } from '../field/kit.ts';
@@ -111,16 +112,22 @@ export function hullWake(g: G, car: VehicleState, t: number, see: BattleView, fl
     pressure(g, at, t - car.wrecked, car.frame === 'meerkat' ? 8.1 : 5.9, car.id, floor);
     return;
   }
-  gravel(g, car, t, floor);
+  const walker = car.frame === 'mastiff';
+  if (!walker) gravel(g, car, t, floor);
   if (car.struck === null || !car.roam || car.roam.shows <= 0) return;
   const age = t - car.struck;
   if (age < 0 || age >= 0.34) return;
   const { side } = car.roam,
     belt = car.frame === 'meerkat';
-  const reach =
-    (side % 2 ? (belt ? gauge.track * SCALE : hubs[3][1]) : belt ? gauge.sprocket[0] * SCALE : hubs[3][2]) + 0.22;
+  const reach = walker
+    ? 1.34
+    : (side % 2 ? (belt ? gauge.track * SCALE : hubs[3][1]) : belt ? gauge.sprocket[0] * SCALE : hubs[3][2]) + 0.22;
   const angle = car.yaw + (side * tau) / 4;
-  const hit: Point = [car.x + sin(angle) * reach, car.y + (belt ? 1.64 : 1.02), car.z - cos(angle) * reach];
+  const hit: Point = [
+    car.x + sin(angle) * reach,
+    car.y + (walker ? 3.22 : belt ? 1.64 : 1.02),
+    car.z - cos(angle) * reach,
+  ];
   g.glow(...hit, 1.16 * sm(1 - age / 0.34), '#ff9949', 1.45);
   fragments(g, hit, age, car.id + car.struck, false);
 }
@@ -129,11 +136,13 @@ export function hullWake(g: G, car: VehicleState, t: number, see: BattleView, fl
 export function barrelWake(g: G, car: VehicleState, muzzle: Point, t: number, mine: boolean, see: BattleView) {
   const { fired, yaw, pitch } = car.turret;
   if (fired === null || car.wrecked !== null || !see(muzzle, 5, 185)) return;
+  const arms = stationGun(car);
+  if (arms === 'rack') return;
   const age = t - fired,
-    heavy = car.frame === 'meerkat',
+    heavy = arms === 'cannon' || arms === 'siege',
     u = age / (heavy ? 0.68 : 0.28);
   if (u < 0 || u >= 1) return;
-  const force = (heavy ? 1.6 : 0.67) * (mine ? 0.46 : 1);
+  const force = (heavy ? 1.6 : arms === 'auto' || arms === 'repeater' ? 0.95 : 0.67) * (mine ? 0.46 : 1);
   const light = sm(1 - u * 2.8);
   if (light > 0) g.glow(...muzzle, force * (1.55 + u * 2.1), '#ff8a39', light * 1.32);
   for (let i = 0; i < (heavy ? 6 : 2); i++) {

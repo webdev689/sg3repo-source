@@ -191,6 +191,9 @@ impl Mate {
         out.flag("sprint", self.sprint);
         out.number("hurt", self.hurt);
         out.text("order", self.order.name());
+        if let Some(order) = &self.escort {
+            order.write(out);
+        }
         match self.errand {
             Some(slot) => out.whole("errand", slot),
             None => out.null("errand"),

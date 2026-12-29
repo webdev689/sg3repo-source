@@ -186,3 +186,18 @@ function patrolKit(k: Kit, t: number, retrieved: boolean) {
   k.bar([1.79, 0.63, -0.85], [1.83, 1.06, -0.96], 0.012, alloy);
   for (const sign of pair) k.block(1.19 + sign * 0.14, 0.093, -0.01, 0.17, 0.058, 0.25, alloy, 0.09, sign * 0.05);
 }
+
+/** The same field kit deployed away from the ship. Place its contact point over the surveyed mark. */
+export function fieldStation(
+  g: G,
+  x: number,
+  y: number,
+  z: number,
+  t: number,
+  done: boolean,
+  kind: 'kit' | 'wheel' | 'aerial',
+) {
+  if (kind === 'kit') patrolKit(wallKit(g, x - 1.6, z + 0.64, 'N', y), t, done);
+  else if (kind === 'wheel') flywheel(wallKit(g, x, z + 2.02, 'N', y), t, done);
+  else repeater(wallKit(g, x, z + 2.5, 'N', y), t, done);
+}

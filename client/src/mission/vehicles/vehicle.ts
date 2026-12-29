@@ -1,18 +1,20 @@
+import { stationGun } from '../mount.ts';
 // A vehicle as the rules last posed it: its hull and running gear on the ground, its lamps, the dust it raises, what
 // its damage gives off and the wreck it leaves. Any mission's scene draws its vehicles through this.
 import type { Gun } from '../../rules/mission.ts';
-import type { Arms, RaiderState, Supplies, VehicleState } from '../../rules/vehicles.ts';
+import { isMastiffArm, type Arms, type RaiderState, type Supplies, type VehicleState } from '../../rules/vehicles.ts';
 import { cl, cos, max, min, mix, PI, sin, sm, type V } from '../field/kit.ts';
-import { SCALE } from '../field/meerkatGauge.ts';
+import { gauge, SCALE } from '../field/meerkatGauge.ts';
 import { barrelStroke } from '../field/meerkatMotion.ts';
 import { meerkatSupport, mountMeerkat, type MeerkatRig } from '../field/meerkatRig.ts';
 import { wisp } from '../field/paint.ts';
 import { frontLock, hubs } from '../field/pantherDrive.ts';
-import { move, type PantherRig } from '../field/pantherRig.ts';
+import { type Drawer, move, type PantherRig, place } from '../field/pantherRig.ts';
 import type { G, Point } from '../render/g.ts';
 import type { Brass } from './mastiffBrass.ts';
 import { exhaust } from './mastiffJets.ts';
 import { mountMastiff } from './mastiffRig.ts';
+import { sleeve } from './meerkatSleeve.ts';
 import { motors } from './motorPool.ts';
 import { type Inside, mountPanther } from './pantherMount.ts';
 import { supplyRack } from './supplyRack.ts';
@@ -40,6 +42,9 @@ const SCORCHED: Point = [0.5, 0.42, 0.39];
 /** Each gun as it fires: how long its barrel takes to run out again, how big its flash is and how long that shows. */
 const FIRES: Readonly<Record<Exclude<Arms, 'rack'>, readonly [runs: number, flash: number, shows: number]>> = {
   machine: [0.078, 1.04, 0.051],
+  repeater: [0.164, 1.46, 0.063],
+  siege: [0.89, 2.74, 0.092],
+  salvo: [0.221, 1.25, 0.068],
   roof: [0.13, 1, 0.075],
   auto: [0.11, 1.5, 0.077],
   cannon: [0.85, 2.6, 0.075],
@@ -145,6 +150,8 @@ function flash(g: G, at: Point, way: Point, age: number, size: number, steady: b
 export interface Look {
   /** The scene supplies a depth-tested plume and flash for this wreck. */
   readonly sceneFire?: boolean;
+  /** The field already displays the wreck's persistent smoke screen. */
+  readonly sceneSmoke?: boolean;
   readonly coat?: Point;
   readonly foe?: boolean;
   readonly brass?: Brass;
@@ -165,6 +172,10 @@ export interface Look {
   readonly supplies?: Supplies | undefined;
 }
 
+// Keep the exact gun transform for tracers and impact lighting. The sight already shows
+// its housing, so the exterior meshes and the lights on that housing must stay out of its view.
+const poseOnly: Drawer = { model: () => {}, quad: () => {} };
+
 /** Draws one vehicle at the mission's time `t` over `floor`. A raider also shows what it is about to do. */
 export function drawVehicle(
   g: G,
@@ -176,6 +187,8 @@ export function drawVehicle(
   { coat, foe = car.side !== null, lid, sight, inside, ...bare }: Look = {},
 ) {
   const dead = car.wrecked !== null;
+  const atGun = !dead && !bare.suspended && g.cam?.gunner === car.id;
+  const pen = atGun ? poseOnly : g;
   const age = dead ? t - car.wrecked : -1;
   const lit = car.struck !== null && !dead ? 0.55 * cl(1 - (t - car.struck) / 0.11) : 0;
   const { roam } = car;
@@ -187,23 +200,30 @@ export function drawVehicle(
   const burns = (end: 0 | 2, breaks: number) => 1 - sm(((roam?.sides[end] ?? 0) - breaks + 0.06) / 0.1);
   const shot = car.turret.fired === null ? 9 : t - car.turret.fired;
   const warm = raider?.duty === 'warn' ? raider.charge : raider?.duty === 'fire' ? 1 : 0;
-  const { arms = car.frame === 'mastiff' ? 'machine' : car.frame === 'meerkat' ? 'cannon' : 'roof', supplies } =
-    roam ?? bare;
+  const fitted = bare.arms ?? stationGun(car);
+  // Only the three tank guns fit. Use the same fallback for the barrel, recoil and muzzle flash.
+  const tankGun = fitted === 'auto' || fitted === 'launcher' ? fitted : 'cannon';
+  const arms = car.frame === 'meerkat' ? tankGun : fitted;
+  const supplies = arms === 'rack' ? (roam?.supplies ?? car.supplies ?? bare.supplies ?? ([0, 0] as const)) : undefined;
   const [runs, blast, shows] = FIRES[arms === 'rack' ? 'roof' : arms];
   if (car.frame === 'mastiff') {
     const fine = Math.hypot(g.cam.x - car.x, g.cam.y - car.y, g.cam.z - car.z) < 55;
-    const kick = dead || shot < 0 ? 0 : shot < 0.016 ? shot / 0.016 : sm(1 - (shot - 0.016) / (runs - 0.016));
-    const mount = mountMastiff(g, car, floor, {
+    const punch = arms === 'siege' ? 0.052 : arms === 'salvo' ? 0.034 : 0.016;
+    const kick = dead || shot < 0 ? 0 : shot < punch ? shot / punch : sm(1 - (shot - punch) / (runs - punch));
+    const mount = mountMastiff(pen, car, floor, {
       tint,
       age,
       kick,
       lid: lid ?? 0,
       landed: bare.landed,
-      airborne: !roam,
+      airborne: !!bare.suspended,
+      weaponPen: g,
+      arms: isMastiffArm(arms) ? arms : 'machine',
+      shot,
       fine,
     });
     const { top, gun, muzzle, soles, lifts, cradle } = mount;
-    if (roam && fine) {
+    if (!atGun && !bare.suspended && fine) {
       const y = floor(car.x, car.z);
       const high = cl((car.y - y) / 6);
       g.contact(
@@ -216,21 +236,37 @@ export function drawVehicle(
         undefined,
         (x, z) => floor(x, z) - y,
       );
-      if (roam.contact)
+      if (roam?.contact ?? 1)
         soles.forEach(([x, base, z], i) => {
           const weight = 1 - sm(lifts[i]! / 0.52);
           if (weight > 0.02) g.contact(x, base + 0.018, z, 0.62, 0.91, 0.74 * weight);
         });
     }
     if (dead) {
-      shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire);
+      shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire, bare.sceneSmoke);
       return mount;
     }
     const way: Point = [-gun[2][0], -gun[2][1], -gun[2][2]];
-    if (fine && !steady && car.turret.fired !== null) bare.brass?.eject(car.id, car.turret.fired, t, mount);
-    flash(g, muzzle, way, shot, blast, steady, shows);
+    if (fine && !steady && car.turret.fired !== null && (arms === 'machine' || arms === 'repeater'))
+      bare.brass?.eject(car.id, car.turret.fired, t, mount, arms === 'repeater');
+    // This muzzle is only a few metres from the pilot. Keep the burst clear of the reticle.
+    flash(g, muzzle, way, shot, atGun ? min(0.53, blast * 0.29) : blast, steady, shows);
     const heat = sm((car.turret.heat - 0.23) / 0.77);
-    if (roam) ailing(g, car, top(0, 1.8, 0.76), t, steady);
+    if (fine && arms !== 'machine') {
+      // Hot vapour escapes outboard. Keep the sightline clear inside the canopy.
+      const steam = arms === 'siege' ? sm((shot - 0.11) / 0.08) * sm((0.87 - shot) / 0.43) : car.turret.locked ? 1 : 0;
+      if (steam > 0 && !steady) {
+        for (let j = 0; j < 4; j++) {
+          const p = (t * 1.87 + j / 4) % 1;
+          const port = move(gun, [0.335 + p * 0.54, 0.226 + p * p * 0.68, -0.976 + p * 0.321], cradle);
+          const size = steam * (0.16 + p * 0.28) * sm((1 - p) * 3);
+          g.sprite(wisp(3), ...port, size, size * 0.78);
+        }
+      }
+      if (atGun && heat > 0) g.glow(...move(gun, [0.184, 0.173, -1.474], cradle), 0.29, '#ff6d23', heat * 0.45);
+    }
+    if (atGun) return mount;
+    if (!bare.suspended) ailing(g, car, top(0, 1.8, 0.76), t, steady);
     if (fine && heat > 0) {
       for (const d of [1.51, 1.68, 1.86]) g.glow(...move(gun, [0, 0, -d], cradle), 0.43, '#ff5217', heat);
       if (car.turret.locked)
@@ -251,21 +287,35 @@ export function drawVehicle(
     return mount;
   }
   if (car.frame === 'meerkat') {
-    const mount = mountMeerkat(g, bare.meerkat ?? motors.meerkat, {
-      ...car,
-      turret: car.turret.yaw - car.yaw,
-      gun: car.turret.pitch,
-      kick: dead ? 0 : barrelStroke(shot, runs),
-      ...(arms !== 'roof' && arms !== 'rack' && arms !== 'machine' && { arms }),
-      ...(!dead && (bare.suspended ? { down: 0 } : meerkatSupport(car, floor))),
-      wear: roam,
-      tint,
-      lid,
-      sight,
-      wrecked: dead,
-    });
+    const mount = mountMeerkat(
+      pen,
+      bare.meerkat ?? motors.meerkat,
+      {
+        ...car,
+        turret: car.turret.yaw - car.yaw,
+        gun: car.turret.pitch,
+        kick: dead ? 0 : barrelStroke(shot, runs),
+        arms: tankGun,
+        ...(!dead && (bare.suspended ? { down: 0 } : meerkatSupport(car, floor))),
+        wear: roam,
+        tint,
+        lid,
+        sight,
+        wrecked: dead,
+      },
+      atGun ? g : undefined,
+    );
+    if (atGun && !mount.visible) return mount;
+    // A near observer sees the same moving metal as the pilot. Distant armour keeps the baked tube.
+    if (atGun || (g.cam && Math.hypot(g.cam.x - car.x, g.cam.y - car.y, g.cam.z - car.z) < 28))
+      place(g, sleeve(mount.arms), mount.gun, mount.slide, tint, gauge.joint);
+    if (atGun) {
+      const way: Point = [-mount.gun[2][0], -mount.gun[2][1], -mount.gun[2][2]];
+      flash(g, mount.muzzle, way, shot, blast * 0.19, steady, shows);
+      return mount;
+    }
     if (dead) {
-      shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire);
+      shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire, bare.sceneSmoke);
       return mount;
     }
     const way: Point = [-mount.gun[2][0], -mount.gun[2][1], -mount.gun[2][2]];
@@ -304,7 +354,7 @@ export function drawVehicle(
   const lifted = bare.suspended || roam?.tipped || roam?.tumbles || roam?.contact === 0;
   const kick = roam && !dead && shot >= 0 ? THROWN * sm(1 - shot / runs) : 0;
   const mount = mountPanther(
-    g,
+    pen,
     bare.panther ?? motors.panther,
     {
       x: car.x,
@@ -321,7 +371,7 @@ export function drawVehicle(
       down: dead ? undefined : lifted ? 0 : roam?.down,
       tint,
       ...(roam && { wear: roam }),
-      inside: dead ? undefined : inside,
+      inside: dead || atGun ? undefined : inside,
       rack: supplies && supplyRack((bare.panther ?? motors.panther).hull.texture, ...supplies),
     },
     (i) => {
@@ -333,15 +383,16 @@ export function drawVehicle(
     floor,
   );
   if (dead) {
-    shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire);
+    shatter(g, [car.x, car.y, car.z], car.id, age, t, steady, floor, bare.sceneFire, bare.sceneSmoke);
     return { ...mount, muzzle: mount.joint };
   }
   // The baked barrel ends 1.4 m from its trunnion. The ballistic ray still starts 1.62 m out.
   const barrel = (ahead: number) => move(mount.gun, [0, 0, kick - ahead], mount.joint);
   const muzzle = barrel(1.4);
+  if (atGun) return { ...mount, muzzle };
   const way: Point = [-mount.gun[2][0], -mount.gun[2][1], -mount.gun[2][2]];
   // The gunner looks along their own barrels, so their flash is kept off the target.
-  flash(g, muzzle, way, shot, foe ? 1 : 0.55, steady);
+  if (!supplies) flash(g, muzzle, way, shot, foe ? 1 : 0.55, steady);
   if (!roam) dust(g, car, t, floor);
   ailing(g, car, mount.hull(0, 1.72, 1.9), t, steady);
   if (car.side) pennant(g, mount.hull(-0.98, 1.86, 2.1), car, car.side, t, steady);
@@ -357,6 +408,7 @@ export function drawVehicle(
       g.glow(...mount.hull(0.927 * s, 1.184, 2.535), 0.62 + brakes * 0.7, '#ff2d15', (0.6 + brakes) * tail);
     }
   }
+  if (supplies) return { ...mount, muzzle };
   if (foe) {
     const eye = move(mount.gun, [0.19, 0.12, -0.52], mount.joint);
     g.glow(...eye, 0.7 + 1.5 * warm, '#ff4326', 1 + 1.3 * warm);

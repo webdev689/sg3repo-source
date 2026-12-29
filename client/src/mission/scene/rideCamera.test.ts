@@ -7,7 +7,7 @@ import { basis, project } from '../render/geometry.ts';
 import type { Run } from '../run.ts';
 import { setFrame, type Frame } from './frame.ts';
 import { rideCamera } from './rideCamera.ts';
-import { MASTIFF_STRIDE, mountOf } from '../mount.ts';
+import { gunned, MASTIFF_STRIDE, mountOf } from '../mount.ts';
 import { roadY } from '../vehicles/road.ts';
 import { falling } from '../vehicles/rounds.ts';
 import { REF_SCREEN } from './screen.ts';
@@ -31,21 +31,38 @@ function riding(held: Parameters<Mission['tick']>[0]) {
 const hung = (run: Run) => rideCamera(run, mountOf(run)!, true, (_x, z) => roadY(run.pursuit!.road, z));
 
 for (const held of [{}, { turn: 0.4, tilt: 0.3 }, { turn: -0.5, tilt: -0.4, aim: true }])
-  test(`the eye hangs where the rules shoot from, held ${JSON.stringify(held)}`, () => {
+  test(`the roof sight is on the exact ray the rules fire along, held ${JSON.stringify(held)}`, () => {
     const run = riding(held),
       cam = hung(run);
-    for (const key of ['x', 'y', 'z'] as const)
-      assert.ok(Math.abs(cam[key] - run.p[key]) < 1e-6, `${key} ${cam[key]} against ${run.p[key]}`);
+    const { F } = basis(cam);
+    const arm = run.pursuit!.boom[0];
+    for (const [i, key] of (['x', 'y', 'z'] as const).entries()) {
+      const at = run.p[key] + F[i]! * arm;
+      assert.ok(Math.abs(cam[key] - at) < 1e-6, `${key} ${cam[key]} against ${at}`);
+    }
   });
 
-test('a look the rules have yet to see leaves the hull where it was on the screen', () => {
+test('the chase turns on the roof optic between ticks and steps outside after defeat', () => {
   const run = riding({});
-  const ride = run.vehicles!.find((car) => car.id === run.pursuit!.ride)!;
-  const across = (yaw: number) => {
+  const mount = mountOf(run)!;
+  assert.ok(gunned(mount));
+  const ride = run.vehicles!.find((car) => car.id === mount.id)!;
+  const eye = hung(run);
+  assert.equal(eye.gunner, mount.id);
+  assert.ok(Math.hypot(eye.x - ride.x, eye.z - ride.z) < 1.5);
+  for (const yaw of [-0.04, 0.02, 0.06]) {
     const cam = hung({ ...run, p: { ...run.p, yaw: run.p.yaw + yaw } });
-    return project(cam, basis(cam), ride.x, ride.y + 2.5, ride.z).x;
-  };
-  for (const yaw of [-0.04, 0.02, 0.06]) assert.ok(Math.abs(across(yaw) - across(0)) < 0.5, `${across(yaw)}`);
+    assert.ok(Math.hypot(cam.x - ride.x, cam.z - ride.z) < 1.5);
+    assert.equal(cam.yaw, run.p.yaw + yaw);
+  }
+  for (const after of [
+    { ...run, dead: 1 },
+    { ...run, vehicles: [{ ...ride, wrecked: run.t }] },
+  ]) {
+    const cam = hung(after);
+    assert.equal(cam.gunner, undefined);
+    assert.ok(Math.hypot(cam.x - ride.x, cam.z - ride.z) > 4);
+  }
 });
 
 /** Hold the chassis and sight still to isolate the response of the camera. */

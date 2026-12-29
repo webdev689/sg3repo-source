@@ -30,6 +30,8 @@ export interface BriefPost extends Named {
 }
 /** A mission as its map shows it. Every place the enemy holds is in `camps`: only those who walk are not. */
 export interface BriefMap {
+  readonly operation?: number;
+  readonly after?: number;
   readonly variant?: number;
   readonly scars?: number;
   /** The local force and its situation, as surveyed for this mission. */

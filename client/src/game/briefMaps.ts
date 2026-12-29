@@ -4,10 +4,10 @@ import { contractBrief } from './contractBrief.ts';
 import { arrivals } from '../platform/difficulty.ts';
 import { siteAt, type Planned } from '../../../shared/rooms/rally.ts';
 import { groundChart, type GroundChart } from '../mission/operations/groundChart.ts';
-import { battleVariant } from '../platform/battle.ts';
-import { landsBy } from '../mission/operations/conquestPlan.ts';
+import { stepOf } from '../platform/operationOrders.ts';
+import { landsBy, regionalBattle } from '../mission/operations/conquestPlan.ts';
 import { serviceChart } from '../mission/operations/shiftService.ts';
-import { boundsOf, interior } from '../mission/operations/expeditionGround.ts';
+import { boundsOf, interior, shiftArrival } from '../mission/operations/expeditionGround.ts';
 import { floors, locality, tier } from '../mission/operations/shiftStrata.ts';
 import { siteNames, siteTypes, wall } from '../mission/operations/expeditionPlan.ts';
 import { holdWithin } from '../mission/operations/holdGround.ts';
@@ -23,6 +23,8 @@ type Mapped = Omit<BriefMap, 'picture'>;
 /** How far round a walled place its map shows, metres past the mission's edge. */
 const rim = 14;
 
+const heldName = ({ nests }: { nests: readonly XZ[] }) => (nests.length === 1 ? '1 nest' : nests.length + ' nests');
+
 function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped, GroundChart] {
   const { ground, parts, centre, camps, jobs, exit } = plan,
     chart = groundChart(ground, ground.within, parts),
@@ -30,10 +32,25 @@ function openMap({ plan, level }: Extract<Surveyed, { kind: 'open' }>): [Mapped,
     holds = ({ x, z }: XZ) => places.some((place) => place.x === x && place.z === z);
   return [
     {
+      ...(plan.order && { operation: plan.order }),
       ...{ kind: 'open', level, field: plan.field, west: chart.west, north: chart.north, metres: chart.metres },
       ...{ middle: centre, reach: edge, gates: [], posts: [], exit, arrival: arrivals[level]! },
       camps: camps.map(({ x, z, size }) => ({ x, z, size: holds({ x, z }) ? 'job' : size, reach: campRadius[size] })),
-      jobs: jobs.map((job) => {
+      jobs: jobs.map((job, index): BriefJob => {
+        const step = stepOf(plan.order, index);
+        if (job.task === 'station' || (step && job.task !== 'carry')) {
+          const below = job.task === 'nest' && job.camp === plan.bunker?.camp;
+          const { x, z } = below ? plan.bunker.entry : job;
+          const name =
+            job.task === 'nest'
+              ? below
+                ? 'Ramp entrance'
+                : heldName(camps[job.camp]!)
+              : index === 0 && (plan.order === 2 || plan.order === 6)
+                ? 'Check the radio at landing'
+                : job.name;
+          return { task: 'contract', action: step?.[1] ?? 'Check the signal', name, x, z };
+        }
         if (job.task !== 'nest') return job;
         const { nests, size } = camps[job.camp]!,
           { task, x, z } = job;
@@ -50,7 +67,8 @@ function conquestMap({ plan, level }: Extract<Surveyed, { kind: 'conquest' }>): 
   return [
     {
       ...{ kind: 'conquest', level, west: chart.west, north: chart.north, metres: chart.metres },
-      variant: battleVariant(plan.seed, level),
+      variant: regionalBattle(plan.seed, level, plan.sides.after),
+      ...(level && plan.sides.after && { after: plan.sides.after }),
       ...(plan.sides.scars && { scars: plan.sides.scars }),
       sides: { ours: plan.sides.ours, theirs: plan.sides.theirs },
       ...(plan.sides.fleet && { fleet: plan.sides.fleet }),
@@ -108,6 +126,7 @@ function shiftMap({ ground, level }: Extract<Surveyed, { kind: 'expedition' }>):
   return [
     {
       kind: 'expedition',
+      ...(ground.after && { after: ground.after }),
       level,
       west: chart.west,
       north: chart.north,
@@ -124,7 +143,7 @@ function shiftMap({ ground, level }: Extract<Surveyed, { kind: 'expedition' }>):
       middle: { x, z },
       reach: Math.max(w, d) / 2 + rim,
       exit: shift.exit,
-      arrival: arrivals[level]!,
+      arrival: shiftArrival(level, ground.after),
       camps: [],
       posts: [],
       gates: [],

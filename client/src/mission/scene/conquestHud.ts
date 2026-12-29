@@ -9,12 +9,13 @@ import { exposed } from '../ordnance/observer.ts';
 import { inkOf, letters, postMark, sideInk } from '../../platform/postMark.ts';
 import { doctrine } from '../../platform/warWords.ts';
 import type { ConquestState } from '../../rules/operation.ts';
-import { frameName } from '../../rules/vehicles.ts';
+import { frameName, type VehicleState } from '../../rules/vehicles.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
 import { fireMission } from './strikeCue.ts';
 import type { Waypoint } from './compass.ts';
 import { postsWanted, trendOf, type InFight } from './conquestTasks.ts';
 import { C } from '../arms/painter.ts';
+import { nameOf } from './calledVehicles.ts';
 import { stripRow } from './strip.ts';
 import { gold, rect, text, white } from './draw.ts';
 import { foundLine, takes } from './finds.ts';
@@ -25,7 +26,10 @@ import type { Orders } from './watchOrders.ts';
 import { far, pin, stop, wayHint, wayOrders, wayStrip, type Prompt, type Seen } from './wayHud.ts';
 
 type Sent = Seen &
-  Omit<Partial<InFight>, 'p' | 'conquest'> & { readonly conquest?: ConquestState<unknown> | undefined };
+  Omit<Partial<InFight>, 'p' | 'conquest'> & {
+    readonly conquest?: ConquestState<unknown> | undefined;
+    readonly vehicles?: readonly VehicleState[];
+  };
 const fighting = (run: Sent): run is Sent & InFight => !!run.conquest;
 
 /** Seconds a post that has changed hands is told of, wherever the player is. */
@@ -104,7 +108,7 @@ export function postLine(
   const fall = armour.falls.at(-1);
   if (fall)
     return {
-      label: `${fall.side === 'ours' ? 'Your' : 'Enemy'} ${frameName[fall.frame]} lands`,
+      label: `${fall.side === 'ours' ? 'Your' : 'Enemy'} ${fall.arms ? nameOf(fall.arms) : frameName[fall.frame]} lands`,
       tone: sideInk[fall.side],
     };
   const at = posts.findIndex((post) => far(run, post) < post.radius);
@@ -239,11 +243,16 @@ export function conquestHint(run: Sent, use: string): Prompt | undefined {
     let what = offer.does === 'take' ? takes(run.p, finds) : does[offer.does];
     const board = run.conquest.combined?.board;
     if (board && (offer.does === 'man' || offer.does === 'leave')) {
-      const model =
-        board.model === 'panther' || board.model === 'meerkat' || board.model === 'mastiff'
+      const car = run.vehicles?.find(({ id }) => id === board.id);
+      const arms =
+        car?.roam?.arms ?? run.conquest.armour.crews.find(({ id }) => id === board.id)?.gear?.arms ?? car?.arms;
+      const model = arms
+        ? nameOf(arms)
+        : board.model === 'panther' || board.model === 'meerkat' || board.model === 'mastiff'
           ? frameName[board.model]
           : board.model;
-      const action = offer.does === 'leave' ? 'Dismount' : board.capture ? 'Capture' : 'Drive and fire';
+      const action =
+        offer.does === 'leave' ? 'Dismount' : board.capture ? 'Capture' : arms === 'rack' ? 'Drive' : 'Drive and fire';
       const room = board.seats ? ` · ${board.seats - board.aboard}/${board.seats} seats free` : '';
       what = `${action} ${model}${room}`;
     }

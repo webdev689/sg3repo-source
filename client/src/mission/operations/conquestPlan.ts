@@ -2,6 +2,8 @@
 // put up round them to fight from. Each side starts from an end of the field, with the middle still up for grabs.
 import { searchPlaces, strew } from './searchPlaces.ts';
 import { type Find, findsAt } from '../../../../shared/missionPay.ts';
+import { After } from '../../../../shared/war/aftermath.ts';
+import { battles, battleVariant } from '../../platform/battle.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
 import { fortify, type Outpost } from './conquestWorks.ts';
 import { standsWhole, type FieldPart } from './fieldDamage.ts';
@@ -11,6 +13,12 @@ import type { Region } from './regions.ts';
 import { buildings, solids } from './missionGround.ts';
 import { circles, edge, openGround, spotsOf, type OpenGround, type Spot } from './sortiePlan.ts';
 import { length, Ways } from './ways.ts';
+
+/** Infestations draw the Lattice into faction battles after the introductory difficulty. */
+export function regionalBattle(seed: number, level: number, after = 0): number {
+  if (level > 0 && after & After.infested) return battles.findIndex((battle) => battle.key === 'three-way');
+  return battleVariant(seed, level);
+}
 
 export type Holder = 'ours' | 'theirs' | null;
 export interface Post extends Spot {

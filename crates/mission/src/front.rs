@@ -1,6 +1,7 @@
 //! On a Lattice front the garrison has its own route, casualties, vehicles and ammunition.
 //! All decisions run once on the shared mission clock. Orders missing the optional survey trailer
 //! retain their old behaviour, including replay and test missions. Conquest keeps its two armies.
+use crate::aftermath::{ENGINEERS, INFESTED, INTEL};
 use crate::conquest::MotorPool;
 use crate::extraction::Phase as Exit;
 use crate::json::Writer;
@@ -16,13 +17,16 @@ use crate::whole::Reader;
 use alloc::vec::Vec;
 
 mod action;
+mod calls;
 mod contact;
 mod infantry;
 mod pulse;
 #[cfg(test)]
 mod tests;
+mod wreck;
 
 type Point = [f64; 2];
+
 const REGIONS: [&str; 5] = ["held", "contested", "lost", "overrun", "axis"];
 fn gap(a: Point, b: Point) -> f64 {
     hypot(&[a[0] - b[0], a[1] - b[1]])
@@ -43,6 +47,7 @@ pub(crate) struct Survey {
     ours: Gun,
     seed: u32,
     places: Vec<Point>,
+    pub(crate) after: Option<u8>,
 }
 
 impl Survey {
@@ -63,7 +68,15 @@ impl Survey {
             }
             places.push(at);
         }
-        Some(Some(Self { region, ours, seed, places }))
+        let after = if from.0.is_empty() { None } else { Some(crate::aftermath::read(from)?) };
+        if !from.0.is_empty() {
+            return None;
+        }
+        Some(Some(Self { region, ours, seed, places, after }))
+    }
+
+    pub(crate) const fn has(&self, flag: u8) -> bool {
+        matches!(self.after, Some(bits) if bits & flag != 0)
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -97,6 +110,7 @@ struct Site {
     covered: bool,
     contested: bool,
     escorted: bool,
+    recorder: bool,
 }
 impl Site {
     const fn at(at: Point, task: Task) -> Self {
@@ -113,6 +127,7 @@ impl Site {
             covered: false,
             contested: false,
             escorted: false,
+            recorder: false,
         }
     }
 }
@@ -134,6 +149,9 @@ pub(crate) struct Front {
     ours: Gun,
     level: usize,
     defense: bool,
+    after: Option<u8>,
+    calls: calls::Calls,
+    wreck: Option<wreck::Loss>,
     random: Random,
     sites: Vec<Site>,
     routes: Vec<Route>,
@@ -181,17 +199,24 @@ impl Front {
         }
         let mut sites = Vec::new();
         for (i, route) in routes.iter().enumerate() {
-            let task = if !defense && i == 1 { Task::Rescue } else { Task::Post };
+            let task = if (!defense || survey.after.is_some() && routes.len() >= 3) && i == 1 {
+                Task::Rescue
+            } else {
+                Task::Post
+            };
             sites.push(Site::at(route.at, task));
         }
         routes.push(Route { at: exit, road: land.road(exit, 3.) });
-        let motors = MotorPool::with_roads(land, routes.iter().map(|route| route.at));
+        let motors = MotorPool::with_roads(land, routes.iter().map(|route| route.at)).issued(survey.seed);
         Some(Self {
             t: 0.,
             region: survey.region,
             ours: survey.ours,
             level,
             defense,
+            after: survey.after,
+            calls: calls::Calls::default(),
+            wreck: None,
             random,
             sites,
             routes,
@@ -205,7 +230,7 @@ impl Front {
             hands: [Hands::empty(); SEATS],
             pulse: pulse::Pulse::new(survey.seed, defense),
             strike: None,
-            next_strike: 18.,
+            next_strike: if survey.has(INTEL) { 4. } else { 18. },
             radio: None,
             pending: Vec::new(),
             next_update: 0.,
@@ -215,6 +240,21 @@ impl Front {
             rallied: false,
         })
     }
+    pub(crate) fn sent_report(&self) -> bool {
+        self.after.is_some()
+            && self.sites.iter().any(|site| match site.task {
+                Task::Post | Task::Intel => site.state == State::Held,
+                Task::Escort => matches!(site.state, State::Moving | State::Held),
+                _ => false,
+            })
+    }
+
+    pub(crate) fn nest_call(&mut self, words: &'static str, at: Point) {
+        if !self.evac {
+            self.report(words, at);
+        }
+    }
+
     fn announce(&mut self, text: &'static str) {
         self.radio = Some((text, 4.5, None));
     }
@@ -282,8 +322,14 @@ impl Front {
             self.update_sites(run, operation);
             self.command(run, operation);
             self.dispatch(run, operation);
+            self.recon(run);
+            self.distress(run, operation);
             self.acquire(run);
+        } else if self.calling() {
+            // A medic can finish on any simulation tick, including the last one before expiry.
+            self.distress(run, operation);
         }
+        self.falling(run);
         self.walkers(run, dt);
         self.fire_support(run, dt);
         self.drive(run, dt);

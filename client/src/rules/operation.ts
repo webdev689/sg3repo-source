@@ -15,6 +15,7 @@ export interface HoldGate {
   readonly outZ: number;
   readonly inner: boolean;
   readonly bars: 'open' | 'shut' | 'broken';
+  readonly braced?: boolean;
   readonly hp: number;
   readonly full: number;
   readonly struck: number | null;
@@ -72,11 +73,18 @@ export interface HoldState extends Finds {
     readonly struck: number | null;
   };
   readonly gates: readonly HoldGate[];
+  /** The machine and gate jambs share a supply of kits and a single backup circuit. */
+  readonly fort?: {
+    readonly power: 'standby' | 'machine' | 'gates' | 'both';
+    readonly kits: number;
+    readonly outage?: number;
+  };
   readonly exit: WayOut;
   readonly waves: number;
   /** What use does where the player stands: how long it has been held, and how long it takes. */
   readonly use: {
-    readonly does: 'open' | 'shut' | 'take' | 'call';
+    readonly does:
+      'open' | 'shut' | 'take' | 'call' | 'shield' | 'grid' | 'brace' | 'repair' | 'rebuild' | 'patch' | 'reset';
     readonly held: number;
     readonly seconds: number;
   } | null;
@@ -91,7 +99,15 @@ interface Point {
 }
 /** A job of an open mission. A machine has seconds left of the whole of its run, and runs with a soldier within
  *  `beside` metres of it. */
-export type SortieJob = Point & { readonly state: 'open' | 'running' | 'done' } & (
+export type SortieJob = Point & {
+  readonly state: 'open' | 'running' | 'done';
+  readonly locked?: boolean;
+  readonly contested?: boolean;
+  readonly fallback?: boolean;
+  /** A moving crew, a marked target or a ramp entrance. */
+  readonly mark?: Point;
+} & (
+    | { readonly task: 'station' }
     | { readonly task: 'machine'; readonly left: number; readonly span: number; readonly beside: number }
     | { readonly task: 'nest'; readonly camp: number }
     | {
@@ -118,6 +134,9 @@ export interface SortieCamp extends Point {
 }
 /** A mission over open country (`sortie.rs`), while the run is on one. */
 export interface SortieState extends Finds {
+  readonly trace?: Point & { readonly floor: number; readonly cleared: boolean; readonly left?: number };
+  readonly order?: number;
+  readonly offered?: number;
   readonly t: number;
   /** 0 for Easy to 4 for Grim. */
   readonly level: number;
@@ -138,7 +157,7 @@ export interface SortieState extends Finds {
     readonly mouths: readonly Point[];
   } | null;
   readonly use: {
-    readonly does: 'start' | 'lift' | 'load' | 'put' | 'open' | 'take' | 'call';
+    readonly does: 'start' | 'station' | 'lift' | 'load' | 'put' | 'open' | 'take' | 'call';
     readonly held: number;
     readonly seconds: number;
   } | null;
@@ -310,6 +329,7 @@ export interface FieldSite extends Point, FieldAction {
   readonly covered?: boolean;
   readonly contested?: boolean;
   readonly escorted?: boolean;
+  readonly recorder?: boolean;
   readonly progress: number;
 }
 
@@ -320,8 +340,14 @@ export interface FieldFront<Soldier = MissionEnemy> extends FieldOrder {
   readonly phase: 'quiet' | 'contact' | 'surge' | 'evac';
   readonly friends: readonly Soldier[];
   readonly sites: readonly FieldSite[];
+  /** A single real section or crew has the net until helped or its bonus lapses. */
+  readonly distress?: { readonly site: number; readonly left: number };
+  readonly flight?: Point & { readonly y: number; readonly yaw: number; readonly broken: boolean };
+  readonly answered?: number;
+  readonly engineers?: boolean;
   readonly use: {
     readonly does: 'rescue' | 'intel' | 'escort';
+    readonly recorder?: boolean;
     readonly held: number;
     readonly seconds: number;
   } | null;
