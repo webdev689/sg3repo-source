@@ -2,9 +2,10 @@
 mod common;
 
 use common::{IDLE, Log, PLAIN, Rig, SEED};
-use mission::ordnance::{MASTIFF, MASTIFF_AUTOCANNON, MASTIFF_CANNON, MASTIFF_LAUNCHER};
+use mission::ordnance::{ISSUED, MASTIFF, MASTIFF_AUTOCANNON, MASTIFF_CANNON, MASTIFF_LAUNCHER, PACK};
 use mission::profile::{ARTILLERY_COST, normalize};
 use mission::refit::{LEVEL_ALLOY, ORDNANCE, RANK_ALLOY, Refit};
+use mission::support::BOOST;
 use mission::{Act, Command, Held, Input, Profile, Run, Step};
 
 #[test]
@@ -451,6 +452,40 @@ fn a_vessel_in_service_brings_the_four_pieces_its_commander_chooses() {
     // One from when missions had the intro's strike keeps the rest of what it chose.
     assert_eq!(read(r#"["beam","supply","strike","strafe"]"#), [7, 2, 5, 6]);
     assert_eq!(read(r#"["beam","artillery","strike","strafe"]"#), [7, 5, 1, 6]);
+}
+
+#[test]
+fn only_one_pack_can_be_brought_even_when_a_purchase_assigns_it_or_a_file_used_to_have_both() {
+    let pack = PACK as usize - 1;
+    let mut rig = in_orbit(ORDNANCE[pack].unlock);
+    let brought = |rig: &Rig| rig.run.profile.intro.as_ref().unwrap().brought;
+    let bring = |place, piece: u32| Act::Bring { place, ordnance: piece as usize - 1 };
+    rig.act(&Act::Ordnance { ordnance: pack, rank: 1 });
+    assert_eq!(brought(&rig), [1, 2, 5, PACK], "replace the Boost call, keep the Gatling");
+    resume(&mut rig, Step::Orbit);
+    let saves = rig.log.saves.len();
+    rig.act(&bring(0, BOOST));
+    assert_eq!(rig.log.saves.len(), saves);
+    assert_eq!(brought(&rig), [1, 2, 5, PACK]);
+    rig.act(&bring(3, BOOST));
+    assert_eq!(brought(&rig), ISSUED);
+    rig.act(&bring(1, PACK));
+    assert_eq!(brought(&rig), ISSUED);
+    rig.act(&bring(0, BOOST));
+    rig.act(&bring(0, PACK));
+    assert_eq!(brought(&rig), [PACK, 2, 5, 1]);
+    let saved = rig.log.last_save().json();
+    let read = |ids: &str| {
+        let file = saved.replace(r#"["pack","supply","artillery","gatling"]"#, ids);
+        let restored = normalize(&mission::json::parse(&file).unwrap()).unwrap();
+        assert_eq!(restored.normalized().unwrap(), restored);
+        let intro = restored.intro.unwrap();
+        assert_eq!(intro.refit.ranks[pack], 1);
+        intro.brought
+    };
+    assert_eq!(read(r#"["pack","supply","boost","gatling"]"#), [PACK, 2, 5, 1]);
+    assert_eq!(read(r#"["boost","pack","artillery","supply"]"#), [BOOST, 1, 5, 2]);
+    assert_eq!(read(r#"["pack","boost","strike","gatling"]"#), [PACK, 2, 5, 1]);
 }
 
 #[test]

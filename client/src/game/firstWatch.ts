@@ -1,24 +1,46 @@
-// Guidance only. The existing desks, transfer and galaxy map own the actions.
+// First Watch observes real interactions. Only the local guide record belongs to it.
 import { districts } from '../../../shared/crew/districts.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { counters } from '../../../shared/crew/market.ts';
 import type { Platform } from '../platform/platform.ts';
-import type { Choice, Prefs } from '../platform/messages.ts';
+import type { Choice, Menu, Paused, Prefs } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
 import type { HomeFrame } from './homeInput.ts';
+import type { Shell } from './shell.ts';
+import type { GalaxyRoute } from './galaxyRoute.ts';
+import type { ChartState } from './conquestTypes.ts';
+import type { Commander } from './deckStation.ts';
 import { shopTarget, landingAnnouncement, type CityHud } from './courtDirectory.ts';
+import { stationHint, type WatchStation } from './watchDeck.ts';
+import { watchChart } from './watchChart.ts';
 
-const stages = ['directory', 'supplies', 'envoy', 'board', 'map'] as const;
+const stages = ['directory', 'supplies', 'envoy', 'board', 'crew', 'operations', 'map', 'intel'] as const;
 type Task = (typeof stages)[number];
+const noCrew: Task[] = stages.filter((stage) => stage !== 'crew');
+const noShip: Task[] = stages.filter((stage) => stage !== 'operations');
+const basic: Task[] = noCrew.filter((stage) => stage !== 'operations');
 type Stage = Task | 'welcome' | 'skipped' | 'complete';
 const known = new Set<string>([...stages, 'welcome', 'skipped', 'complete']);
 const market = shopTarget('convenience');
 type Mode = Pick<HomeFrame, 'touch' | 'padMode'>;
+type Action = NonNullable<Paused['firstWatch']>;
+type DeckVisit = {
+  berth?: string;
+  crew?: boolean;
+  operations?: boolean;
+  chart?: ChartState | undefined;
+  guest?: boolean;
+  assigned?: boolean;
+  briefing?: boolean;
+  mode?: Mode;
+  actor?: Commander;
+};
 export interface Objective {
   step: number;
   total: number;
   title: string;
   hint: string;
+  detail: string;
 }
 
 export class FirstWatch {
@@ -28,8 +50,14 @@ export class FirstWatch {
   private commander: { slot: number; alias: string; seed: number | undefined } | undefined;
   private generation = 0;
   private task: Stage | undefined;
+  private stopped = false;
+  private loaded = false;
   private faction = -1;
+  private vessel = false;
   private berth = '';
+  private guest = false;
+  private assigned = false;
+  private actor: Commander | undefined;
   private last = '';
   private showing = false;
   private prefs?: Prefs;
@@ -39,50 +67,92 @@ export class FirstWatch {
     this.slot = slot;
   }
 
-  /** The meeting saves Orbit before the player leaves for the Court. Remember the welcome at that
-   * checkpoint in case the game closes during the meeting or the flight. Leave old orbit saves alone. */
+  private owns(profile: MissionFile) {
+    const old = this.commander;
+    return !!old && old.slot === this.slot() && old.alias === profile.alias && old.seed === profile.intro?.seed;
+  }
+
+  /** The meeting saves Orbit before the flight. Old orbit saves can opt in from Settings. */
   follow(profile: MissionFile, firstFlight = false) {
     if (profile.practice || profile.drill || !profile.cleared) {
       if (this.commander) {
         this.leave();
         this.commander = undefined;
         this.task = undefined;
+        this.loaded = false;
         this.generation++;
       }
       return;
     }
     const { alias, pledge } = profile;
+    this.faction = pledge ? factions.indexOf(pledge) : -1;
+    this.vessel = !!profile.intro;
+    if (this.owns(profile) && (!firstFlight || this.task)) return;
+    this.leave();
     const slot = this.slot(),
       seed = profile.intro?.seed;
-    this.faction = pledge ? factions.indexOf(pledge) : -1;
-    const old = this.commander;
-    if (old?.slot === slot && old.alias === alias && old.seed === seed && (!firstFlight || this.task)) return;
-    this.leave();
     this.commander = { slot, alias, seed };
     const key = JSON.stringify(['first-watch', slot, alias, seed]);
     this.owner = key;
     this.task = undefined;
-    this.last = '';
+    this.loaded = this.stopped = false;
+    this.berth = '';
     const request = ++this.generation;
     void this.platform.store.read(key).then((value) => {
       if (request !== this.generation) return;
+      this.loaded = true;
       if (typeof value === 'string' && known.has(value)) this.task = value as Stage;
-      else if (firstFlight) this.advance('welcome');
+      else if (typeof value === 'string' && value.startsWith('paused/') && stages.includes(value.slice(7) as Task)) {
+        this.task = value.slice(7) as Task;
+        this.stopped = true;
+      } else if (firstFlight) this.advance('welcome');
     });
   }
 
-  private advance(task: Stage) {
+  private advance(task: Stage, stopped = false) {
     this.task = task;
+    this.stopped = stopped;
     this.last = '';
-    void this.platform.store.keep(this.owner, task);
+    void this.platform.store.keep(this.owner, stopped ? 'paused/' + task : task);
   }
 
   get active() {
-    return this.task !== undefined && this.task !== 'skipped' && this.task !== 'complete' && this.task !== 'welcome';
+    return (
+      !this.stopped &&
+      this.task !== undefined &&
+      this.task !== 'skipped' &&
+      this.task !== 'complete' &&
+      this.task !== 'welcome'
+    );
   }
 
   get modal() {
     return this.showing;
+  }
+
+  private action(profile: MissionFile): Action | undefined {
+    if (!this.loaded || !this.owns(profile) || profile.practice || profile.drill || !profile.cleared || this.showing)
+      return;
+    if (this.stopped) return 'resume';
+    if (this.active) return 'stop';
+    return this.task === 'complete' ? 'replay' : 'start';
+  }
+
+  present(menu: Menu, profile: MissionFile): Menu {
+    if (menu.kind === 'operations' && this.station === 'operations' && this.owns(profile))
+      return { ...menu, reviewOrdnance: true };
+    if (menu.kind !== 'paused') return menu;
+    const firstWatch = this.action(profile);
+    return firstWatch && (menu.context === 'city' || menu.context === 'vessel') ? { ...menu, firstWatch } : menu;
+  }
+
+  change(action: Action, profile: MissionFile) {
+    if (this.action(profile) !== action) return false;
+    const saved = this.task;
+    if ((action === 'stop' || action === 'resume') && saved) this.advance(saved, action === 'stop');
+    else this.advance('directory');
+    if (this.stopped) this.platform.menus({ kind: 'news', text: 'Resume First Watch in Settings.' });
+    return true;
   }
 
   leave() {
@@ -91,7 +161,7 @@ export class FirstWatch {
     this.last = '';
   }
 
-  /** Consume both opening and answering frames. A held skip, travel key or touch cannot act behind the letter. */
+  /** Consume opening and answering frames so a held key or touch cannot act behind the letter. */
   welcome(prefs: Prefs, choices: readonly Choice[], mode: Mode) {
     if (this.task !== 'welcome') return false;
     this.prefs = prefs;
@@ -112,12 +182,12 @@ export class FirstWatch {
     return true;
   }
 
-  /** Advance on selecting the right destination, or on finding the counter unaided. */
   city(city: CityHud) {
-    if (this.task === 'directory' && city.cursor < 0 && city.target === market) this.advance('supplies');
+    if (this.active && this.task === 'directory' && city.cursor < 0 && city.target === market) this.advance('supplies');
   }
 
   meet(index: number, shop: boolean) {
+    if (!this.active) return;
     if (shop && (this.task === 'directory' || this.task === 'supplies') && counters[index] === 'convenience') {
       this.advance('envoy');
     } else if (!shop && this.task === 'envoy' && districts[index] && (this.faction < 0 || index === this.faction)) {
@@ -125,79 +195,155 @@ export class FirstWatch {
     }
   }
 
-  /** The next destination is a suggestion. The player can change or clear it at will. */
   get destination() {
+    if (!this.active) return -1;
     if (this.task === 'envoy') return this.faction;
     if (this.task === 'supplies') return market;
     return -1;
   }
 
   get suggestion() {
-    return this.task === 'directory' ? market : this.destination;
+    return this.active && this.task === 'directory' ? market : this.destination;
   }
 
-  deck(profile: MissionFile, mapOpen: boolean, berth = profile.planet) {
-    this.berth = berth;
+  /** A saved letter may be waiting in the Court even though a reload put the commander in orbit. */
+  get onDeck() {
+    return !!this.berth && !this.assigned && (this.active || this.task === 'welcome');
+  }
+
+  get station(): WatchStation | null | undefined {
+    if (!this.onDeck) return;
+    if (this.task === 'crew' || this.task === 'operations') return this.task;
+    if (this.task === 'map' || this.task === 'intel' || (this.berth !== 'Raum' && !this.guest)) return 'table';
+    return null;
+  }
+
+  aboard(shell: Shell, galaxy: GalaxyRoute, berth: string, crew: boolean, assigned: boolean, briefing: boolean) {
+    const { p: actor, profile } = shell.run!;
+    const { yaw, pitch } = shell.facing() ?? actor;
+    this.deck(profile, {
+      berth,
+      crew,
+      assigned,
+      briefing,
+      operations: shell.refit.open,
+      guest: galaxy.berth.guest,
+      chart: galaxy.openChart,
+      mode: { touch: shell.touchMode, padMode: shell.padMode },
+      actor: { x: actor.x, y: actor.y, z: actor.z, yaw, pitch, ...(actor.motion && { motion: actor.motion }) },
+    });
+  }
+
+  deck(profile: MissionFile, visit: DeckVisit = {}) {
     this.follow(profile);
-    if (this.task === 'board') this.advance('map');
-    if (mapOpen && this.task === 'map') {
-      this.advance('complete');
-      this.platform.menus({ kind: 'news', text: 'You completed First Watch.' });
+    this.berth = visit.berth ?? profile.planet;
+    this.guest = !!visit.guest;
+    this.assigned = !!visit.assigned;
+    this.actor = visit.actor;
+    if (this.onDeck && this.active) {
+      const hasCrew = this.faction >= 0;
+      const next = this.vessel ? 'operations' : 'map';
+      if (this.task === 'board') this.advance(hasCrew ? 'crew' : next);
+      if (this.task === 'crew' && (!hasCrew || visit.crew)) this.advance(next);
+      if (this.task === 'operations' && (!this.vessel || visit.operations)) this.advance('map');
+      if (this.task === 'map' && visit.chart && !visit.briefing) this.advance('intel');
     }
+    if (!visit.chart) return;
+    const goal =
+      !this.onDeck || visit.briefing
+        ? undefined
+        : this.task === 'crew' || this.task === 'operations' || this.task === 'intel'
+          ? this.task
+          : 'court';
+    const { done, hint } = watchChart(visit.chart, visit.mode ?? { touch: false }, goal);
+    if (done) {
+      this.advance('complete');
+      const text = 'You completed First Watch.';
+      this.platform.menus({ kind: 'news', text });
+      this.speak(text);
+    } else if (hint) this.speak(hint);
   }
 
-  objective(mode: Mode, city?: Pick<CityHud, 'target'>): Objective | undefined {
-    if (!this.active) return;
-    const current = city && this.task === 'map' ? 'board' : this.task;
-    const step = stages.findIndex((stage) => stage === current) + 1;
+  objective(mode: Mode, city?: Pick<CityHud, 'target' | 'speaker'>): Objective | undefined {
+    if (city ? !this.active : !this.onDeck) return;
+    const saved = this.task === 'welcome' ? 'directory' : this.task;
+    const errand = city && (saved === 'crew' || saved === 'operations' || saved === 'map' || saved === 'intel');
+    const current = errand ? 'board' : saved;
+    if (!current || current === 'skipped' || current === 'complete') return;
+    const path = this.faction < 0 ? (this.vessel ? noCrew : basic) : this.vessel ? stages : noShip;
+    const step = path.indexOf(current) + 1;
     if (!step) return;
-    const point = (title: string, hint: string) => ({ step, total: stages.length, title, hint });
+    const point = (title: string, hint: string, detail: string) => ({ step, total: path.length, title, hint, detail });
     const { touch, padMode } = mode;
     const hold = touch ? 'Hold Vessel' : padMode ? 'Hold Y' : 'Hold N';
     if (!city) {
-      if (!this.berth) return;
-      if (this.task !== 'map') {
-        if (this.berth !== 'Raum') return point('Return to Raum', 'Choose Raum on the galaxy map.');
-        return point('Return to Sol Court', (touch ? 'Hold Sol Court' : hold) + ' to land.');
+      const station = this.station;
+      if (station && (current === 'map' || current === 'intel' || current === 'crew' || current === 'operations')) {
+        const hint = stationHint(station, touch, !!padMode, this.actor);
+        if (current === 'crew') return point('Check your crew', hint, 'Review your Starfarers and their gear.');
+        if (current === 'operations') return point('Open Operations', hint, 'Check which ordnance you can bring.');
+        return current === 'intel'
+          ? point('Return to the galaxy map', hint, 'Open Intel on a planet with ground.')
+          : point(
+              'Open the galaxy map',
+              hint,
+              this.guest ? 'Your leader chooses where to travel.' : 'Plan missions from orbit at your target.',
+            );
       }
+      if (this.berth !== 'Raum')
+        return point(
+          'Return to Raum',
+          this.guest ? 'Ask your leader to return to Raum.' : 'Choose Raum on the galaxy map.',
+          'Sol Court is on Raum.',
+        );
       return point(
-        'Open the galaxy map',
-        touch ? 'Tap the map on the bridge.' : 'Face the map and press ' + (padMode ? 'A.' : 'E.'),
+        'Return to Sol Court',
+        (touch ? 'Hold Sol Court' : hold) + ' to land.',
+        this.task === 'welcome' ? 'Your welcome letter is waiting.' : 'Your tour continues on the ground.',
       );
     }
     const guide = touch ? 'Tap Directory' : padMode ? 'Press View' : 'Press Tab';
     const findMarket = guide + ', then select Market.';
     const place = districts[this.faction]?.name;
-    switch (this.task) {
-      case 'directory':
-        return point('Find the Market', findMarket);
-      case 'supplies':
-        return point(
-          'Talk to the Market seller',
-          city.target === market ? 'Follow the compass to the counter.' : findMarket,
-        );
-      case 'envoy':
-        return point(
-          place ? 'Meet your faction’s envoy' : 'Meet a faction envoy',
-          place && city.target === this.faction
-            ? 'Follow the compass to ' + place + '.'
-            : guide + ' for ' + (place ?? 'a faction hall') + '.',
-        );
-      case 'board':
-      case 'map':
-        return point('Board your vessel', hold + ' to return to the bridge.');
-      case undefined:
-      case 'welcome':
-      case 'complete':
-      case 'skipped':
-        return;
+    const speak = touch ? 'Tap the prompt to speak.' : 'Press ' + (padMode ? 'A' : 'E') + ' to speak.';
+    if (current === 'directory') {
+      if (city.speaker !== market) return point('Find the Market', findMarket, 'A pin guides you through Sol Court.');
+      return point('Talk to the Market seller', speak, 'Look over supplies for your squad.');
     }
+    if (current === 'supplies')
+      return point(
+        'Talk to the Market seller',
+        city.speaker === market ? speak : city.target === market ? 'Follow the compass to the counter.' : findMarket,
+        'Check supplies without buying anything.',
+      );
+    if (current === 'envoy') {
+      const near =
+        city.speaker !== undefined && !!districts[city.speaker] && (this.faction < 0 || city.speaker === this.faction);
+      const hint = near
+        ? speak
+        : place && city.target === this.faction
+          ? 'Follow the compass to ' + place + '.'
+          : guide + ' for ' + (place ?? 'a faction hall') + '.';
+      return point(
+        place ? 'Meet your faction’s envoy' : 'Meet a faction envoy',
+        hint,
+        'Envoys recruit Starfarers for your squad.',
+      );
+    }
+    return point(
+      'Board your vessel',
+      hold + ' to return to the bridge.',
+      errand ? 'Your tour continues aboard ship.' : 'You can land again from Raum orbit.',
+    );
   }
 
-  announce(objective: Objective, context = '') {
-    const text = objective.title + '.\n' + objective.hint;
+  private speak(text: string, context = '') {
     if (context || this.last !== text)
       this.platform.menus({ kind: 'announce', text: context ? context + '\n' + text : text });
     this.last = text;
+  }
+
+  announce({ title, hint, detail }: Objective, context = '') {
+    this.speak(title + '.\n' + hint + '\n' + detail, context);
   }
 }

@@ -176,6 +176,21 @@ for (const [said, when, { open = false, ...state }] of [
       }
   });
 
+test('a pack on the ground asks to be taken, but for a soldier with a Medpatch in hand', () => {
+  const landed = [{ slot: PIECE.boost, x: 0, z: -1, born: 0, near: true }];
+  const asked = (held: boolean, kind = 'medkit') =>
+    show({
+      ...operation,
+      works: [],
+      landed,
+      utility: { held, stock: 2, item: { kind, grade: 0, phase: 'idle', ms: 0 } },
+    })
+      .map(({ word }) => word)
+      .includes('Take the Boost pack');
+  assert.ok(asked(false));
+  assert.ok(!asked(true), 'the rules take no other command with a Medpatch in hand');
+});
+
 test('what the player reads of each strike on them keeps the law on text', () => {
   for (const slot of [PIECE.artillery, PIECE.barrage, PIECE.railcannon]) {
     const said = show({ conquest, works: [called(slot)] }).find(({ word }) => word.startsWith('GET CLEAR'))!.word;

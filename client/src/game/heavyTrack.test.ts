@@ -53,7 +53,8 @@ test('a link is heard to open and what it brought to settle, once each; a weapon
   assert.deepEqual(voices(track, when(1.03, gun), when(1.01, gun)), []);
   assert.deepEqual(voices(track, when(1.96, gun), when(1.94, gun)), ['link.land']);
   assert.deepEqual(voices(track, when(3), when(2.98, gun)), ['link.land']);
-  assert.deepEqual(voices(track, when(3), when(2.98, waits(PIECE.pack)), ['packOn']), ['ordnance.pack']);
+  for (const slot of [PIECE.pack, PIECE.boost])
+    assert.deepEqual(voices(track, when(3), when(2.98, waits(slot)), ['packOn']), ['ordnance.pack']);
 });
 
 test('the Flamethrower roars while it burns, and hisses while it can', () => {

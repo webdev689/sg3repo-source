@@ -202,8 +202,40 @@ export function expandCourt(city: City, vertices: Float32Array, lettering: (text
   }
   return joined;
 }
+/** Reuse the original plaza placements, wind joints, shadow cuts and atlas gutters. */
+export function copperTrees(ctx: OffscreenCanvasRenderingContext2D, regions: City['tex'], copper: ImageBitmap) {
+  const w = 212,
+    h = 192;
+  if (copper.width !== 2 * w || copper.height !== 2 * h) throw new Error('Unexpected copper tree sheet');
+  const targets = [0, 1, 2, 3].map((i) => {
+    const rect = regions['copper.' + i];
+    if (!rect) throw new Error('Missing copper tree crop');
+    const [x, y, width, height] = rect;
+    if (
+      !Number.isInteger(x) ||
+      !Number.isInteger(y) ||
+      x < 0 ||
+      y < 0 ||
+      x + w > 2048 ||
+      y + h > 1600 ||
+      width !== w ||
+      height !== h
+    )
+      throw new Error('Unexpected copper tree crop');
+    return rect;
+  });
+  for (const [i, [x, y]] of targets.entries()) {
+    if (targets.some(([a, b], j) => i !== j && Math.abs(x - a) < w && Math.abs(y - b) < h))
+      throw new Error('Overlapping copper tree crops');
+  }
+  for (const [i, rect] of targets.entries()) {
+    ctx.clearRect(...rect);
+    ctx.drawImage(copper, (i % 2) * w, Math.floor(i / 2) * h, w, h, ...rect);
+  }
+}
+
 /** The published atlas's unused lower rows start below its last decal at 1581. */
-export function districtAssets(scene: { city: City; vertices: Float32Array }, atlas: ImageBitmap) {
+export function districtAssets(scene: { city: City; vertices: Float32Array }, atlas: ImageBitmap, copper: ImageBitmap) {
   if (
     atlas.width !== 2048 ||
     atlas.height !== 2048 ||
@@ -213,7 +245,7 @@ export function districtAssets(scene: { city: City; vertices: Float32Array }, at
   const sheet = new OffscreenCanvas(atlas.width, atlas.height);
   const ctx = sheet.getContext('2d')!;
   ctx.drawImage(atlas, 0, 0);
-  atlas.close();
+  copperTrees(ctx, scene.city.tex, copper);
   marketSigns(ctx, scene.city.tex);
   ctx.font = 'bold 45px DM,monospace';
   ctx.fillStyle = '#ffffff';

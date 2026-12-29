@@ -6,6 +6,9 @@ code:
   - client/src/game/homeRoute.ts
   - client/src/game/firstWatch.ts
   - client/src/game/watchTracker.ts
+  - client/src/game/watchDeck.ts
+  - client/src/game/watchChart.ts
+  - client/src/page/operationsDesk.ts
   - client/src/page/welcome.ts
   - client/src/game/vesselHud.ts
   - client/src/gpu/marketStalls.ts
@@ -28,27 +31,35 @@ local review.
 
 ## First Watch
 
-**First Watch** is the optional tutorial from the Market in Sol Court to the galaxy map aboard the player's vessel.
+**First Watch** is the optional tour from the first landing in Sol Court to scouting a mission planet.
 
-Remember the first visit when the meeting saves the orbit checkpoint. After the flight to the Court,
-wait until the player can walk before opening the letter.
-Skipping the flight still leads to the letter. Thank the player for joining development and introduce
-Raum, the Axis and the Lattice. Choose Start tutorial or Skip tutorial. Escape or B
-focuses the skip button so the player can confirm the choice.
+The meeting saves the orbit checkpoint before the flight. Wait until the commander can walk in the
+Court to show the welcome letter. Skipping the flight still leads to the letter. A reload into orbit
+points back to Sol Court. Escape or B focuses Skip tutorial for confirmation.
 
-1. Select the highlighted Market in the directory or go straight to the seller.
+1. Open the directory and track the marked Market, or walk straight to the seller.
 2. Speak to the Market seller. The compass then points to the pledged faction's hall.
-3. Meet that faction's envoy. A player without a pledge can meet any envoy.
-4. Return to the vessel. Wait for a live command deck before advancing.
-5. Open the galaxy map all the way. Viewing the glass in passing leaves the task open.
+3. Meet that faction's envoy. A commander without a pledge can meet any envoy.
+4. Hold the boarding control and wait until the command deck is live.
+5. Open Crew at the passage screen to review Starfarers and their equipment.
+6. Open Operations beside the hangar. This visit starts on Ordnance with a carried item selected.
+7. Open the bridge map all the way from the passage side of the table.
+8. Select a planet with a ground site and open Intel. Raum and gas planets do not qualify.
 
-The tour uses the desks and compass below. Players can change the pin, leave early and return.
-If they travel to another planet, the tracker points them back to Raum first.
-Purchases, hiring, travel orders and mission launches stay in the player's hands.
+The compass uses the same reach and facing checks as the desks. It points through the doors and
+around the bridge table. The readout gives the distance to the station. The map guide follows the
+selected planet and the current input method. Intel is safe to open in a Company. Opening a briefing
+can send a proposal to the room, so the tour stops at Intel. Purchases, hiring, travel orders and
+launches stay in the player's hands. A locked mission takes priority over the guide.
 
-The game keeps the pending letter, task, skip or completion in the device store under the commander's
-slot, alias and intro seed. A pending letter survives a reload into orbit. An existing orbit save with
-no record, a practice run or a drill stays quiet. The tour changes no account saves or rewards.
+In the city or on the vessel, open Pause, then Settings, then Gameplay to start, pause, resume or
+replay First Watch. Pausing releases an automatic destination and preserves a manual pin. Boarding
+early points back to the Court. Landing again leaves the saved deck task intact. If the vessel is
+elsewhere, the player needs to return to Raum or ask the Company leader to return.
+
+The device store keeps the pending letter, task, paused task, skip or completion under the commander's
+slot, alias and intro seed. Earlier saves keep their progress and skip unavailable stations. A commander
+with no record may opt in. Practice and drills stay quiet. The tour changes no account saves or rewards.
 
 ## Finding a destination
 
@@ -61,17 +72,15 @@ slides along a turned wall or around a counter corner. Camera bob and footsteps 
 walked, so pushing straight into a wall is silent. If the half-metre route grid misses a narrow aisle, the
 guide searches in quarter-metre steps nearby to join it. The same shoulder must fit at every step.
 
-The walking HUD in `game/courtHud.ts` shares the combat nameplate, Signal letters, slim compass,
-orbital tab and action strip. The location takes the place of the soldier. The upper right tab returns
-to the vessel. The lower right strip opens the directory and pause menu. Reuse the shop signs and ID
-card insignia. The directory lists three sellers, four faction halls, the square, the north lookout,
-the Watch Mess, East Gallery, departures board and memorial. `game/courtGuide.ts` reads the sellers after their
-shops are in place. On a short landscape screen, the directory groups destinations into three columns.
-The arrow keys and D-pad move between the visible columns. A single pin points to the next clear turn.
-The guide reuses each unobstructed straight stretch and checks the route again at a corner or after a detour.
-The distance follows the walk around obstructions. At a desk the pin
-helps the player face the speaker, then gives way to the regular interaction prompt. Range, aim and
-line of sight still determine who can answer.
+The walking HUD in `game/courtHud.ts` shares the combat nameplate, Signal letters, slim compass, orbital tab and action
+strip. The location takes the place of the soldier. The upper right tab returns to the vessel. The lower right strip
+changes the view and opens the directory and pause menu. Reuse the shop signs and ID card insignia. The directory lists
+three sellers, four faction halls, the square, the north lookout, the Watch Mess, East Gallery, departures board and
+memorial. `game/courtGuide.ts` reads the sellers after their shops are in place. On a short landscape screen, the
+directory groups destinations into three columns. The arrow keys and D-pad move between the visible columns. A single
+pin points to the next clear turn. The guide reuses each unobstructed straight stretch and checks the route again at a
+corner or after a detour. The distance follows the walk around obstructions. At a desk the pin helps the player face the
+speaker, then gives way to the regular interaction prompt. Range, aim and line of sight still determine who can answer.
 
 Online, up to 16 players share the city and see each other walk it ([[The Shared City]]).
 The other commanders in the city stand and walk in it on the crew rig, each under a plate with their name, level and
@@ -100,7 +109,7 @@ the position of the moon, and [[Checking the Stargrim Builds]].
 The deck reuses the Court nameplate, compass, transfer tab and control strip. The plate
 shows the vessel name and highlights the current section. Follow the compass to the galaxy
 table. The distance gives way to Open when the table is within reach and in view.
-The lower strip opens Pause. Hold N, Y or Sol Court to return to Raum.
+The lower strip changes the view and opens Pause. Hold N, Y or Sol Court to return to Raum.
 A Company walks its leader's deck together, under that vessel's name and colours ([[The Shared Vessel]]).
 The other players around the planet show in the bridge's windows, each in their own vessel ([[The Shared Orbit]]).
 
@@ -389,6 +398,11 @@ alone keeps the crew in their browser, and online the accounts keep it ([[Accoun
 the other.
 
 ## Checks
+
+Run the First Watch, watchDeck, watchChart and galaxyRoute tests. On a first landing, pause at the
+envoy, reload in orbit, resume and follow the return prompt. Try the wrong seller and hall. Board
+and approach the table from the windows. Close the map early, reopen it, inspect Raum, then open
+Intel on Tern. Check that only the last action completes the tour and that no order was issued.
 
 Run the court, homecoming, market, district and Raum tests with STARGRIM_REFERENCE pointing to staged assets, as
 GitHub does on each pull request that changes the client ([[Running the Checks]]).

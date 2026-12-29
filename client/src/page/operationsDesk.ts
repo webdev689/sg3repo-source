@@ -21,6 +21,7 @@ import {
   ordnanceList,
   ordnanceOffer,
   ordnancePicture,
+  packSwap,
   type Offer,
   type Picked,
   tabs,
@@ -86,7 +87,8 @@ export class OperationsDesk {
       levelsOf(menu.modules).findIndex((level) => level < LEVELS.length),
     );
     const level = Math.min(LEVELS.length, levelsOf(menu.modules)[module]! + 1);
-    const best = ordnance.find((piece) => ordnanceOffer(menu, piece).ready) ?? ordnance[0]!;
+    const carried = menu.reviewOrdnance && ordnance.find((piece) => piece.id === menu.brought[0]);
+    const best = carried || ordnance.find((piece) => ordnanceOffer(menu, piece).ready) || ordnance[0]!;
     this.picked = { module, level, ordnance: best.id };
     menus.panel.innerHTML = operationsFrame(menu, menus.prefs.steady);
     this.wire();
@@ -95,7 +97,7 @@ export class OperationsDesk {
     this.unwatch = this.crew.watch(() => this.head());
     this.crew.ask().catch(() => undefined);
     this.head();
-    this.turnTo(VESSEL);
+    this.turnTo(menu.reviewOrdnance ? ORDNANCE : VESSEL);
   }
 
   /** The vessel and the money as the game has them now. */
@@ -211,6 +213,11 @@ export class OperationsDesk {
   private bring({ dataset }: HTMLElement): void {
     const [place, { id, name }] = [Number(dataset['place']), this.piece()];
     if (this.waits || this.menu.brought[place] === id || rankOf(this.piece(), this.menu.ordnance) < 1) return;
+    const swap = packSwap(this.menu, id);
+    if (swap && swap.place !== place) {
+      this.say(`${swap.hint}.`);
+      return;
+    }
     const has = (menu: OperationsMenu) => menu.brought[place] === id;
     this.asked = { said: () => `${name} is brought in place ${place + 1}.`, at: performance.now(), done: has };
     this.menus.choose({ kind: 'bring', place, id });

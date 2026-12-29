@@ -27,7 +27,7 @@ import { supportHud } from './supportHud.ts';
 import { calledNames } from './calledVehicles.ts';
 import { calledRide, hatchHint } from './calledHud.ts';
 import { landedNames } from './landed.ts';
-import { landedNear } from './supportCue.ts';
+import { landedPrompt } from './supportCue.ts';
 import { heavyHint } from './heavyHint.ts';
 import { Vault } from './vault.ts';
 import { grenadeLesson, intakeHint, swapAction } from './intake.ts';
@@ -208,7 +208,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
       road !== null
         ? 'PANTHERS / FLETCHER IN'
         : s === 'strafe'
-          ? 'FLETCHER / RING IN'
+          ? 'FLETCHER / TIME LEFT'
           : 'WAVE 0' + run.wave + ' / FLETCHER IN';
     strip(label, seconds + ' S', progress, {
       ticks: s === 'siege' ? [10, 21].map((at) => fieldClock('siege', at).progress) : [],
@@ -228,16 +228,18 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const swapGun = swapAction(run.rack, touchMode, padMode);
   const returnHint = dropReturn(s, p.z, !!profile.drill);
   const stranded = s === 'survivors' && pending.find((site) => site.progress > 0 && near(site.x, site.z) < 9);
-  const waiting = handsFull(run) ? undefined : landedNear(run);
-  const door = handsFull(run) ? undefined : hatchHint();
-  const tool = handsFull(run) ? undefined : toolPrompt(run, touchMode, padMode);
+  // The rules take no other command while a Medpatch is in hand.
+  const full = handsFull(run) || (!!run.utility?.held && run.utility.item.kind === 'medkit');
+  const waiting = full ? undefined : landedPrompt(use, run, profile);
+  const door = full ? undefined : hatchHint();
+  const tool = full ? undefined : toolPrompt(run, touchMode, padMode);
   if (waiting) {
-    hint(use + '   Take the ' + waiting);
-  } else if (collecting && !handsFull(run)) {
+    hint(waiting);
+  } else if (collecting && !full) {
     hint(use + '   Resupply · Health + grenades');
   } else if (tool?.progress !== undefined) {
     hint(tool.prompt, tool);
-  } else if (run.tail && !handsFull(run)) {
+  } else if (run.tail && !full) {
     hint(`${use}   Resupply · ${run.tail.left} left on the rack`);
   } else if (door) {
     hint(...door);
@@ -311,7 +313,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
           ? 'LB   Jump / climb     L3   Sprint     R3   Crouch / slide'
           : 'Space   Jump / climb     Shift   Sprint     C   Crouch / slide',
     );
-  else if (s === 'strafe' && near(0, ringZ) < ringRadius(s)) hint('Wait for the ring to light');
+  else if (s === 'strafe' && near(0, ringZ) < ringRadius(s)) hint('Hold until Fletcher clears the yard');
   else if (defended && t >= 7 && t < 12 && !run.note && run.aim < 0.5) hint('Amber brackets · Sidestep the burst');
   else if (run.brought && !run.note) {
     const tip = heavyHint(run, mode);

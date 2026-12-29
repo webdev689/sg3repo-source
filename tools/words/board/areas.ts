@@ -87,7 +87,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
     'Sol Court and your vessel',
     {
       'Arriving home': 'game/travelHold game/homecoming game/homeRoute game/homeInput game/courtView',
-      'First Watch': 'game/firstWatch game/watchTracker',
+      'First Watch': 'game/firstWatch game/watch*',
       'City directory and display': 'game/court* crew/districts',
       'Aboard your vessel': 'game/vesselHud game/deck* game/crewConsole game/operations keel/sections',
       'Crew console': 'page/console*',

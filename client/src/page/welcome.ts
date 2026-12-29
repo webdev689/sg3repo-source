@@ -2,15 +2,22 @@ import { kit } from '../platform/kitSurface.ts';
 import { crest } from './menuText.ts';
 import { surfaceInk } from './starfarerSurface.ts';
 
-export const welcomeLetter = `<section class="arrivalLetter" role="dialog" aria-modal="true" aria-labelledby="arrivalTitle" aria-describedby="arrivalThanks arrivalNote arrivalTask">
+export const welcomeLetter = `<section class="arrivalLetter" role="dialog" aria-modal="true" aria-labelledby="arrivalTitle" aria-describedby="arrivalThanks arrivalNote arrivalTask arrivalReplay">
   <header>${crest}<span>Stargrim</span><i></i><small>Raum / Andromeda</small></header>
   <div class="arrivalBody">
-    <h1 id="arrivalTitle">Welcome to Sol Court</h1>
+    <h1 id="arrivalTitle">Welcome to Sol Court, Commander</h1>
     <p id="arrivalThanks">Thank you for playing Stargrim while it’s still in development.</p>
     <p id="arrivalNote">After Sol fell, survivors settled here on Raum. Now the Axis is turning people and wildlife into the Lattice.</p>
-    <div id="arrivalTask"><b>First Watch</b><span>Visit the Market and meet your faction’s envoy before you board.</span></div>
+    <div id="arrivalTask">
+      <div><h2>First Watch</h2><i></i><span>No purchase or flight required.</span></div>
+      <ol>
+        <li><b>Sol Court</b><span>Visit the Market and meet a faction envoy.</span></li>
+        <li><b>Your vessel</b><span>Check your crew’s gear and ordnance.</span></li>
+        <li><b>Galaxy map</b><span>Open Intel to find landing sites.</span></li>
+      </ol>
+    </div>
   </div>
-  <footer><button id="exploreCourt">Skip tutorial</button><button id="beginWatch">Start tutorial</button></footer>
+  <footer><span id="arrivalReplay">Replay in Settings under Gameplay.</span><button id="exploreCourt">Skip tutorial</button><button id="beginWatch">Start tutorial</button></footer>
 </section>`;
 
 export const welcomeStyle = `
@@ -28,16 +35,27 @@ export const welcomeStyle = `
 .arrivalLetter header,.arrivalLetter footer {display:flex;align-items:center;gap:1em;padding:.8em 1.65em;flex:none;background:var(--plate)}
 .arrivalLetter header {border-bottom:1px solid #060e1c;color:${kit.gold};text-transform:uppercase;letter-spacing:.14em}
 .arrivalLetter .crest {width:2em;height:1.55em}
-.arrivalLetter header i {flex:1;height:2px;background:var(--rail)}
+.arrivalLetter header i,#arrivalTask i {flex:1;height:2px;background:var(--rail)}
 .arrivalLetter header small {font:.78em DM,monospace;letter-spacing:.08em;color:${kit.muted}}
-.arrivalBody {padding:1.4em 1.65em;overflow:auto;scrollbar-width:thin}
-.arrivalBody h1 {text-transform:none;font:2.95em/.99 Barlow,sans-serif;color:${kit.text};letter-spacing:.005em}
+.arrivalBody {padding:1.4em 1.65em;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.arrivalBody h1 {text-transform:none;font:2.65em/.99 Barlow,sans-serif;color:${kit.text};letter-spacing:.005em;margin:0}
 .arrivalBody p {font:inherit;color:#e3e9e9;margin:.8em 0}
 .arrivalBody #arrivalNote {color:#bbccda}
-#arrivalTask {border-left:.2em solid ${kit.gold};background:#0a1522;box-shadow:var(--socket);padding:.72em 1em;margin-top:1.12em}
-#arrivalTask b {display:block;text-transform:uppercase;letter-spacing:.08em;color:${kit.gold};font:.84em DM,monospace;margin-bottom:.22em}
-#arrivalTask span {font-size:.94em}
-.arrivalLetter footer {flex-wrap:wrap;justify-content:flex-end;border-top:1px solid #425568}
+#arrivalTask {margin-top:1.25em}
+#arrivalTask>div {display:flex;align-items:center;gap:.8em}
+#arrivalTask h2 {font:1.48em/1 Barlow,sans-serif;color:${kit.gold};margin:0}
+#arrivalTask span,#arrivalReplay {font-size:max(12px,.86em);color:${kit.muted}}
+#arrivalTask ol {
+ display:grid;grid-template-columns:repeat(3,1fr);margin:.72em 0 0;padding:0;list-style:none;
+ background:linear-gradient(108deg,${kit.socket.join(',')});box-shadow:var(--socket)
+}
+#arrivalTask li {padding:.85em 1em;line-height:1.28}
+#arrivalTask li+li {border-left:1px solid ${kit.line}}
+#arrivalTask b {display:flex;align-items:center;gap:.48em;font:1.26em/1.15 Barlow,sans-serif;margin-bottom:.22em}
+#arrivalTask b:before {content:'';width:.14em;height:.68em;background:linear-gradient(${kit.slash.join(',')});transform:skewX(-11deg)}
+#arrivalTask li span {display:block;color:#d2dee7;text-wrap:balance}
+.arrivalLetter footer {justify-content:flex-end;border-top:1px solid #425568}
+#arrivalReplay {margin-right:auto;text-wrap:balance}
 .arrivalLetter button {min-height:max(44px,2.95em);font:.91em Space,sans-serif;letter-spacing:.03em;padding:.5em 1.3em;white-space:nowrap;
  background:var(--plate);box-shadow:var(--raised);border:1px solid;border-color:var(--edge)}
 .arrivalLetter #beginWatch {background:linear-gradient(${kit.action.join(',')});color:${kit.actionText};border-color:${kit.actionEdge.join(' ')}}
@@ -48,13 +66,33 @@ export const welcomeStyle = `
  .arrivalBody {padding:.85em 1.25em}
  .arrivalBody h1 {font-size:2.42em}
  .arrivalBody p {margin:.5em 0}
- #arrivalTask {padding:.52em .8em;margin-top:.64em}
+ #arrivalTask {margin-top:.64em}
+ #arrivalTask ol {margin-top:.48em}
+ #arrivalTask li {padding:.55em .75em}
+}
+@container (max-height:350px) {
+ .arrivalLetter header,.arrivalLetter footer {padding:.34em 1em}
+ .arrivalBody {padding:.5em 1em}
+ .arrivalBody h1 {font-size:2em}
+ .arrivalBody p {margin:.32em 0}
+ #arrivalTask {margin-top:.38em}
+ #arrivalTask li {padding:.42em .6em}
 }
 @container (max-height:300px) {
- .arrivalLetter header,.arrivalLetter footer {padding:.28em 1em}
- .arrivalBody {padding:.42em 1em}
- .arrivalBody h1 {font-size:2em;margin-bottom:.22em}
- .arrivalBody p {margin:.32em 0}
- #arrivalTask {padding:.28em .65em;margin-top:.38em}
+ .arrivalLetter header {display:none}
+ .arrivalBody {padding:.46em .75em;line-height:1.25}
+ .arrivalBody h1 {font-size:1.86em}
+ .arrivalBody p {margin:.2em 0}
+ #arrivalTask ol {margin-top:.32em}
+ #arrivalTask li {padding:.28em .5em}
+}
+@container (max-width:570px) {
+ .arrivalLetter footer {gap:.6em;flex-wrap:wrap}
+ .arrivalLetter button {padding-inline:.8em}
+ #arrivalReplay {flex:1 0 7em}
+}
+@container (max-width:440px) {
+ #arrivalTask ol {grid-template-columns:1fr}
+ #arrivalTask li+li {border-left:none;border-top:1px solid ${kit.line}}
 }
 `;

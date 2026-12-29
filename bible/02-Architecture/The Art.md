@@ -14,6 +14,7 @@ code:
   - tools/stargrim/derive_drill.py
   - tools/stargrim/derive_hands.py
   - tools/stargrim/derive_understory.py
+  - tools/stargrim/derive_trees.py
   - client/src/mission/arms/hands.ts#drawHands
   - client/src/platform/loot.ts#lootIcon
   - client/src/mission/itemArt.ts#drawItem
@@ -80,6 +81,9 @@ Choose each part's representation by [[How the World Is Drawn]] before preparing
   `blade_sheets.txt` and `blade_cels.json` hold it, and `blade_art.py` packs it with the soldiers' R5 blade.
 - **The low plants** are ChatGPT's: `tools/stargrim/understory_sheets.txt` holds the 32, packed as the drill is, and
   `derive_understory.py` unpacks them into one sheet ([[Operations]]).
+- **The trees** are ChatGPT's: `tools/stargrim/tree_sheets.txt` holds four of each kind (green, dead and Axis) for the
+  missions and four copper ones with lamps for Sol Court, and `derive_trees.py` unpacks them into two sheets. The
+  herbarium still holds the other nine plants, and Sol Court's own sheet all else in it.
 - **The opening's film** is ChatGPT's own up to 72.96 seconds, a keyframe before its prompt. From there
   `derive_opening.py` draws the title again with the opening kit's renderer, its prompt changed to "PRESS START"
   ([[The Opening Film Always Plays]]). It needs Linux on x86-64 with Node, g++ and Python, and takes half a minute.

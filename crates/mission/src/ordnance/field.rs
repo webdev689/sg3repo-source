@@ -6,6 +6,7 @@ use super::{
     MEERKAT_LAUNCHER, PACK, PANTHER, PANTHER_SUPPLY, RAILCANNON, STRAFE, WALKING,
 };
 use crate::operation::Operation;
+use crate::refit::other_pack;
 
 impl Calls {
     pub(crate) fn attach(&mut self, operation: &Operation) {
@@ -36,7 +37,10 @@ impl Calls {
                 _ => &[RAILCANNON, WALKING, BEAM, BARRAGE, STRAFE, ARTILLERY],
             };
             for piece in core::iter::once(first).chain(spares.iter().copied()) {
-                if !self.brought.contains(&piece) && !row[..i].contains(&piece) {
+                if !self.brought.contains(&piece)
+                    && other_pack(&self.brought, piece).is_none()
+                    && !row[..i].contains(&piece)
+                {
                     row[i] = piece;
                     break;
                 }
@@ -67,6 +71,11 @@ mod tests {
                             calls.column = Some(calls.issue(order));
                             let mut pieces: Vec<_> = calls.payloads().collect();
                             assert_eq!(pieces[..4], calls.brought);
+                            if calls.brought.contains(&crate::support::BOOST) {
+                                assert!(!pieces[4..].contains(&PACK));
+                            } else if order == 4 && !calls.brought.contains(&PACK) {
+                                assert_eq!(pieces[5], PACK);
+                            }
                             pieces.sort_unstable();
                             pieces.dedup();
                             assert_eq!(pieces.len(), 8);

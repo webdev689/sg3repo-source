@@ -9,7 +9,8 @@ import type { MissionFile } from '../rules/mission.ts';
 import type { Registry } from '../mission/keel/keel.ts';
 import type { Signal } from '../mission/arms/painter.ts';
 import { orbitalTabSize } from '../mission/scene/quickOrbitals.ts';
-import { label, hubActions, hubParts, courtCommands } from './courtControls.ts';
+import { gestureLabels, hubActions, hubParts, courtCommands } from './courtControls.ts';
+import type { CommanderView } from './commanderView.ts';
 import { TravelHold } from './travelHold.ts';
 import { CourtDirectory, courtStrip, inside, type CityHud } from './courtDirectory.ts';
 import type { CourtSpeech } from './homeSpeech.ts';
@@ -20,6 +21,7 @@ import { belowTracker } from './watchTracker.ts';
 export const HOME_TIMING = { skip: 51, control: 56.5, score: 57 } as const;
 
 export interface HomeFrame {
+  readonly commander?: CommanderView;
   readonly pulse?: CourtPulse;
   readonly archive?: CourtArchive;
   readonly visitPlace?: (place: 'board' | 'memorial' | 'inspect', id?: string) => void;
@@ -86,6 +88,8 @@ export interface HomeVisit {
   readonly guided?: boolean;
   /** Native Court visits can open the pause menu. */
   readonly pause?: () => void;
+  /** View choice is shared with the bridge and stays local to this commander. */
+  readonly toggleView?: () => void;
   readonly mute: () => void;
   readonly skip: () => void;
 }
@@ -106,16 +110,23 @@ interface Press {
 /** Under the page's chat button, which starts 64 down or below First Watch's tracker and is 75 by 42 for a finger.
  *  Beside it where the glass ends too soon, as on a phone held upright. */
 export function gestureBoxes(view: View, guided: boolean) {
-  const { left, top, scale, h } = courtStrip(view);
+  const { left, top, scale, w, h } = courtStrip(view);
   const chat = Math.max(top + 64 * scale, guided ? belowTracker(view) : 0);
   const tall = Math.max(44, 38 * scale);
-  const under = chat + 48 + tall < top + h;
-  return [0, 1].map((i) => ({
-    x: left + 13 * scale + i * 64 * scale + (under ? 0 : 81),
-    y: under ? chat + 48 : chat,
-    w: 60 * scale,
-    h: tall,
-  }));
+  const under = chat + 48 + tall <= top + h;
+  const x = left + 13 * scale + (under ? 0 : 78);
+  const { camera } = courtCommands(view, true, false);
+  // Short screens need the middle row for the move stick, whose top is 122 up, and the interaction prompt.
+  const preferred = under ? chat + 48 : chat;
+  const low = preferred + tall > top + h - 122 * scale;
+  const y = Math.min(top + h - tall, low ? camera.y : preferred);
+  const step = Math.max(46, Math.min(64 * scale, (camera.x - x) / 2));
+  return [0, 1].map((i) => {
+    const box = { x: x + i * step, y, w: Math.min(60 * scale, step - 2), h: tall };
+    if (box.x + box.w <= camera.x || y + tall <= camera.y) return box;
+    // Very narrow safe areas have only one space next to chat.
+    return { x: left + w - 44, y: camera.y - 46, w: 44, h: 44 };
+  });
 }
 
 /** A resting finger or a mouse held for looking is not an interaction. */
@@ -180,6 +191,10 @@ export class HomeInput {
 
   guide(target: number) {
     this.directory.guide(target);
+  }
+
+  releaseGuide() {
+    this.directory.releaseGuide();
   }
 
   clearGuide() {
@@ -270,7 +285,7 @@ export class HomeInput {
           z: 0,
           turn: 0,
           tilt: 0,
-          city: this.directory.snapshot(view),
+          city: this.directory.snapshot(view, visit.suggestion),
         };
       }
     }
@@ -289,6 +304,7 @@ export class HomeInput {
       turn = 0,
       tilt = 0;
     let cut = false,
+      camera = false,
       menu = false,
       lock = false;
     for (const event of events) {
@@ -324,6 +340,7 @@ export class HomeInput {
           if (event.repeat && !(this.resumed && walks(key))) break;
           this.touch = this.padMode = false;
           if (moving) this.keys.add(key);
+          if (key === 'v') camera = true;
           if (key === 'g' || key === 'h') gesture = key === 'g' ? 'salute' : 'wave';
           if (key === 'u' || key === 'm') mute();
           if (key === 'p') menu = true;
@@ -350,6 +367,10 @@ export class HomeInput {
             if (event.button !== 0) break;
             // The lock hides the mouse alone: a finger still meets the drawn buttons and turns the view.
             const free = !this.locked || type !== 'mouse';
+            if (commands && free && inside(commands.camera, x, y)) {
+              camera = true;
+              break;
+            }
             if (commands && free && inside(commands.pause, x, y)) {
               menu = true;
               break;
@@ -425,7 +446,7 @@ export class HomeInput {
           this.presses.clear();
           break;
         case 'blur':
-          use = back = cut = menu = false;
+          use = back = cut = menu = camera = false;
           turn = tilt = 0;
           this.reset(this.touch, pad);
           break;
@@ -439,6 +460,7 @@ export class HomeInput {
       this.touch = false;
       this.padMode = true;
     }
+    camera ||= !!pad?.standard && tap(11);
     if (tap(14) || tap(15)) gesture = tap(14) ? 'salute' : 'wave';
     cut ||= tap(0);
     menu ||= tap(9);
@@ -454,6 +476,7 @@ export class HomeInput {
       moving = false;
       visit.pause();
     }
+    if (moving && camera && !visit.desk && !menu && !use && !back) visit.toggleView?.();
     let x = key('d') - key('a') + stick(0);
     let z = key('w') - key('s') - stick(1);
     let sprint = this.keys.has('shift') || !!pad?.pressed[10];
@@ -525,23 +548,7 @@ export class HomeInput {
     if (this.hasPause) {
       if (touchLayout && canBoard) {
         part('gestures', 3, () => {
-          gestureBoxes(view, this.guided).forEach((b, i) => {
-            ctx.fillStyle = '#0c1c2dd9';
-            ctx.fillRect(b.x, b.y + 4, b.w, b.h - 8);
-            ctx.fillStyle = '#769da4';
-            ctx.fillRect(b.x, b.y + 4, 2, b.h - 8);
-            label(
-              ctx,
-              i ? 'WAVE' : 'SALUTE',
-              b.x + b.w / 2,
-              b.y + b.h / 2,
-              11 * size,
-              '#e3f4f3',
-              b.w - 5,
-              'Space',
-              'center',
-            );
-          });
+          gestureLabels(ctx, gestureBoxes(view, this.guided), size);
         });
       } else part('gestures', 3, () => {});
       hubActions(

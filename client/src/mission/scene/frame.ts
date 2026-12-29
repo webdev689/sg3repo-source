@@ -107,6 +107,8 @@ export interface Frame {
   video: Film;
   /** The Keel's picture, the screen's size, which the reference drew on its own `#bridge` canvas. */
   bridge: GPUTexture;
+  /** The walking commander's camera, shared with the station hit tests. */
+  deckCamera?: Camera;
   /** The others on its deck, while the player's Company is aboard. */
   aboard?: Aboard | undefined;
   /** The screen the frame is drawn for. */

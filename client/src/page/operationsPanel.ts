@@ -172,20 +172,29 @@ export const rankBenefits = (rank: Rank, before?: Rank): string => {
   return [first.charAt(0).toUpperCase() + first.slice(1), ...rest].join(', ');
 };
 
+/** A second backpack can only replace the first. The one already brought can still be moved freely. */
+export function packSwap({ brought }: OperationsMenu, id: string) {
+  const place = id === 'boost' ? brought.indexOf('pack') : id === 'pack' ? brought.indexOf('boost') : -1;
+  return place < 0 ? null : { place, hint: `Swap packs in slot ${place + 1}` };
+}
+
 /** The four places the call menu keeps in a mission, and what is in each. A press puts `piece` there, and what it had
  *  goes where `piece` was. */
 function places(menu: OperationsMenu, piece: Ordnance): string {
   const has = rankOf(piece, menu.ordnance) > 0;
+  const swap = packSwap(menu, piece.id);
+  const said = has ? (swap?.hint ?? 'Pick a place to bring this in') : 'Unlock it to bring it';
   const each = menu.brought.map((id, place) => {
     const there = ordnance.find((one) => one.id === id)!;
     const here = id === piece.id;
+    const enabled = has && (!swap || swap.place === place);
+    const action = here ? '' : enabled ? `. Put ${piece.name} here` : `. ${said}`;
     return (
       `<button type="button" class="opBring" id="opBring${place}" data-place="${place}" aria-pressed="${here}"` +
-      `${has ? '' : ' aria-disabled="true"'} aria-label="Place ${place + 1}, ${there.name}${here ? '' : `. Put ${piece.name} here`}">` +
+      `${enabled ? '' : ' aria-disabled="true"'} aria-label="Place ${place + 1}, ${there.name}${action}">` +
       `<b>${place + 1}</b>${ordnanceBadge(id)}<span>${there.name}</span></button>`
     );
   });
-  const said = has ? 'Pick a place to bring this in' : 'Unlock it to bring it';
   return `<div class="opBrings" role="group" aria-label="Brought to a mission"><div class="opHead"><h4>Brought to a mission</h4><small>${said}</small></div>${each.join('')}</div>`;
 }
 

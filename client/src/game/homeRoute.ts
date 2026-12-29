@@ -1,3 +1,4 @@
+import { CommanderView } from './commanderView.ts';
 import { CourtView, stockSignal, type Arrival } from './courtView.ts';
 import type { WarLink } from '../net/warLink.ts';
 import type { FirstWatch } from './firstWatch.ts';
@@ -23,6 +24,7 @@ import type { CourtReports } from './courtReports.ts';
 import { CourtSpeech } from './homeSpeech.ts';
 
 export class HomeRoute {
+  readonly commander = new CommanderView();
   private readonly watch: FirstWatch | undefined;
   private readonly platform: Platform;
   private readonly vessel: { readonly berth: string };
@@ -107,9 +109,11 @@ export class HomeRoute {
     this.bridge = new DeckTravel(
       platform,
       new TravelHold(this.hear),
+      () => this.commander.toggle(),
       () => !this.active && !this.hidden,
       () => this.vessel.berth,
       (shell) => this.enter(shell),
+      watch,
     );
   }
 
@@ -273,7 +277,8 @@ export class HomeRoute {
       if (!taken && !(choice.kind === 'wardrobe' && choice.owner)) continue;
       shell.choose(choice);
       if (['saveTitle', 'switchCommander'].includes(choice.kind)) return this.stop();
-      if (choice.kind === 'resume') {
+      if (choice.kind === 'resume' || (choice.kind === 'firstWatch' && !shell.route)) {
+        if (choice.kind === 'firstWatch' && choice.action === 'stop') this.input.releaseGuide();
         // Consume the menu's closing press, including held pad buttons and touch releases.
         this.input.waits(events, shell.touchMode, this.platform.pad);
         return shell.handBack(true);
@@ -439,6 +444,7 @@ export class HomeRoute {
         invertY: !!shell.prefs.invertY,
         alias: profile?.alias ?? '',
         ...(this.free && {
+          toggleView: () => this.commander.toggle(),
           pause: () => {
             openPause = true;
           },
@@ -493,6 +499,7 @@ export class HomeRoute {
     const largeCaptions = !!shell.prefs.largeCaptions;
     this.frame = {
       ...frame,
+      commander: this.commander,
       ...this.view.state(reading),
       ...(!reading &&
         !atDesk &&
@@ -532,7 +539,10 @@ export class HomeRoute {
             this.envoy = true;
             const before = this.watch?.destination;
             this.watch?.meet(index, !!market);
-            if (this.watch && this.watch.destination !== before) this.input.guide(this.watch.destination);
+            if (this.watch && this.watch.destination !== before) {
+              const pin = frame.city?.target ?? -1;
+              if (pin < 0 || pin === before || pin === this.watch.suggestion) this.input.guide(this.watch.destination);
+            }
             [shell.touchMode, shell.padMode] = [frame.touch, !!frame.padMode];
             shell.release();
             this.platform.lock(false);

@@ -14,6 +14,7 @@ use mission::ordnance::{ARTILLERY, BEAM, FLAMETHROWER, LOBBER, PACK, STRAFE};
 use mission::parts::Ordnance;
 use mission::soldier::Soldier;
 use mission::squad::{Commander, Kits, Manifest, SEATS};
+use mission::support::BOOST;
 use mission::tables::{Gun, Kind, Step};
 use mission::worlds::Worlds;
 use mission::{Act, Command, Event, Held, Input, Profile, Run};
@@ -326,6 +327,10 @@ fn in_last_stand_a_squadmates_own_commander_chooses_first() {
     let mut party = Party::new(2, &[0, 1]);
     party.run.host.clear();
     party.spend();
+    let at = party.at(0);
+    set_down(&mut party, BOOST, at);
+    party.command(0, Command::Use);
+    assert!(party.other(1, 0).get("boostPack").is_some());
     for seat in 0..2 {
         party.fell(seat);
     }
@@ -337,6 +342,8 @@ fn in_last_stand_a_squadmates_own_commander_chooses_first() {
     assert!(party.other(0, 2).get("held").is_none());
     party.play(&[], &[(0, Act::Take { slot: 2 })]);
     assert_eq!(me(&mut party, 0), 2);
+    assert!(party.view(0).get("profile").unwrap().get("boostPack").is_none());
+    assert!(party.other(1, 2).get("boostPack").is_none());
     // The other goes on lying there while somebody stands.
     party.ticks(6., &[]);
     party.play(&[], &[(1, Act::Take { slot: 3 })]);
@@ -558,6 +565,47 @@ fn what_a_link_brings_lies_there_for_whoever_takes_it_first() {
     let pack = |value: &Value| value.get("heavy").and_then(|heavy| heavy.get("pack")).and_then(Value::number);
     assert_eq!([0, 1].map(|seat| pack(&party.view(seat))), [Some(4.), None]);
     assert_eq!(pack(&party.other(1, 0)), Some(4.), "it is seen on the back of the one who took it");
+}
+
+#[test]
+fn a_link_keeps_its_callers_rank_and_either_pack_replaces_the_other_for_every_viewer() {
+    let mut party = Party::new(2, &[]);
+    party.run.seen_by(0, |run| run.support.calls.ranks[BOOST as usize - 1] = 4);
+    party.run.seen_by(1, |run| run.support.calls.brought = [LOBBER, PACK, BEAM, STRAFE]);
+    party.play(&[], &[(0, Act::Call { piece: BOOST })]);
+    party.command(0, Command::Ordnance);
+    party.ticks(4., &[]);
+    let drop = party.run.works.landed[0];
+    assert_eq!((drop.piece, drop.rank), (BOOST, 4));
+    let fitted = |party: &mut Party, seat| party.view(seat).get("profile").unwrap().get("boostPack").is_some();
+    assert!(!fitted(&mut party, 0) && !fitted(&mut party, 1));
+    party.put(1, drop.at);
+    party.command(1, Command::Use);
+    assert!(party.run.works.landed.is_empty());
+    assert!(!fitted(&mut party, 0) && fitted(&mut party, 1));
+    assert_eq!(party.other(0, 1).get("boostPack"), Some(&Value::Bool(true)));
+    let wearer = party.view(1);
+    let motion = wearer.get("p").unwrap().get("motion").unwrap();
+    assert_eq!((number(motion, "takes"), number(motion, "recharge")), (12., 135.));
+    assert!(!party.run.seen_by(1, |run| run.profile.json().contains("boostPack")));
+    party.here[1] = false;
+    party.ticks(0.5, &[]);
+    party.here[1] = true;
+    party.tick(&[]);
+    assert!(fitted(&mut party, 1));
+    let ammo = |state: Value| state.get("heavy").and_then(|heavy| heavy.get("pack")).and_then(Value::number);
+    for piece in [LOBBER, PACK, BOOST] {
+        let at = party.at(1);
+        set_down(&mut party, piece, at);
+        party.command(1, Command::Use);
+        party.ticks(0.5, &[]);
+        let packed = piece == PACK;
+        assert_eq!(fitted(&mut party, 1), !packed);
+        assert_eq!(party.other(0, 1).get("boostPack").is_some(), !packed);
+        assert_eq!(ammo(party.view(1)), packed.then_some(4.));
+        assert_eq!(ammo(party.other(0, 1)), packed.then_some(4.));
+        assert_eq!(party.view(1).get("gun").and_then(Value::text), Some("Lobber"));
+    }
 }
 
 #[test]

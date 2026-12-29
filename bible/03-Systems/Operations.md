@@ -305,7 +305,7 @@ A squadmate can empty their copy without taking yours. Opening a container pays 
 Bring the pack back to keep the items under the same rules as other missions.
 
 The terrain builder appends fittings after the court solids. Each search point names its host
-solid and floor when fixed. Loose piles and the sealed weapon case keep their original order.
+solid and floor when fixed. Deposits, satchels and the sealed weapon case keep their original order.
 The active search grid, item rolls, transfers and extraction all belong to the mission room.
 
 ### Field records
@@ -367,7 +367,7 @@ Only the soldier who made the climb sees the paper. It adds no item to the haul.
   back to the boat bay or the freight switch. Check both sides when a teammate opens the door.
   The chevrons mark the route from the middle of the room. The wrist can still lead to a tracked find.
 - Seeds 4, 5 and 6 open a second intake, a mine crosscut and a cold-chain dispatch lane respectively.
-  Each has an alloy pile from the existing budget and one clue for anyone who enters. The next three seeds
+  Each has an Alloy deposit from the existing budget and one clue for anyone who enters. The next three seeds
   vary those passages. This three-survey rotation repeats on each site.
 - Check the local clues in six detours. Visit the Sterilizer on seed 4, Blasting shelter on 5, Fan house on
   8, Air plant on 9, Customs on 15 and Scrub room on 46. Pause near the evidence once the radio goes quiet.
@@ -547,7 +547,7 @@ loose stones (`groundCover.ts`). They are only seen: nothing of them stops a ste
   on the ground.
 - **Reduced motion** holds them still. The weather over them goes on.
 
-`npm run survey -- --flora` opens the survey at ground level, with a guide to all 44 plants, and
+`npm run survey -- --flora` opens the survey at ground level, with a guide to all 53 plants, and
 `node tools/survey/flora.check.ts` checks what is planted on all 31 planets.
 
 ## A city

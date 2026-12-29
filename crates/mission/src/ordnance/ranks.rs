@@ -46,7 +46,7 @@ pub(crate) const fn at<T: Copy>(table: [T; 4], rank: u32) -> T {
     table[if rank == 0 { 0 } else { rank as usize - 1 }]
 }
 
-/// Call limits on mission ground. The intro and the passive boost use their own clocks.
+/// Call limits on mission ground. The intro keeps its own clocks.
 pub(super) const fn limits(piece: u32, rank: u32) -> Limit {
     match piece {
         ARTILLERY => Limit::Passes(at(BOMBS, rank), BOMB_WAIT),
@@ -59,7 +59,7 @@ pub(super) const fn limits(piece: u32, rank: u32) -> Limit {
         PANTHER_SUPPLY => Limit::Uses(VEHICLES, at(RACK_WAIT, rank)),
         MEERKAT_AUTOCANNON..=MEERKAT_LAUNCHER => Limit::Uses(VEHICLES, at(MEERKAT_WAIT, rank)),
         MASTIFF..=MASTIFF_LAUNCHER => Limit::Uses(VEHICLES, at(MASTIFF_WAIT, rank)),
-        PACK => Limit::Wait(at(PACK_WAIT, rank)),
+        PACK | super::BOOST => Limit::Wait(at(PACK_WAIT, rank)),
         super::SUPPLY => Limit::Wait(at(crate::refit::SUPPLY_WAIT, rank)),
         _ => Limit::Wait(at(WEAPON_WAIT, rank)),
     }

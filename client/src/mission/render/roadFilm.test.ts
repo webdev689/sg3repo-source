@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { flora } from '../field/kit.ts';
+import { fieldPlants } from '../field/arches.ts';
+import { flora, species } from '../field/kit.ts';
 import { plant } from '../field/understory.ts';
-import { crownSize, crownStart } from './foliage.ts';
+import { crownCell, crownSheet, crownStart } from './foliage.ts';
 import { FIELD_CAST } from './fieldShadows.ts';
 import { CAM, made, picture } from './rendererForTests.ts';
 import { crewSheets, rutProfiles, setSurfacePass, tileProfile } from './roadFilm.ts';
@@ -47,63 +48,106 @@ test('only registered paving carries the wet profile, without another texture or
   for (const shader of [FIELD_SHADER, WORLD_SHADER]) assert.ok(shader.includes('col=roadFilm('));
 });
 
-test('the original arch supplies four rooted silhouettes in one sheet, with matching shadow crops', () => {
-  const source = picture('green-arch', ...crownSize);
+test('the game and survey replace only the three arch entries and close both source bitmaps', () => {
   const old = globalThis.OffscreenCanvas;
-  const saved = flora.splice(0, 1, source);
-  const cells = new Set<number>();
-  const pages = new Set<OffscreenCanvas>();
-  let samples = 0;
-  let bakes = 0;
-  const pen = new Proxy({}, { get: () => () => {} });
+  const saved = flora.splice(0);
+  let closed = 0;
+  const image = (width: number, height: number) => ({ width, height, close: () => closed++ }) as unknown as ImageBitmap;
+  const herbs = image(640, 576);
+  const trees = image(768, 576);
+  const copied: unknown[][] = [];
   globalThis.OffscreenCanvas = class {
-    readonly getContext = (kind: string) => {
-      assert.equal(kind, '2d');
-      bakes++;
-      return pen;
-    };
+    readonly getContext = () => ({ drawImage: (...args: unknown[]) => copied.push(args) });
   } as unknown as typeof OffscreenCanvas;
+  try {
+    fieldPlants(herbs, trees);
+    assert.equal(closed, 2);
+    assert.equal(flora.length, 12);
+    assert.equal(new Set(flora).size, 10);
+    assert.deepEqual(copied, [
+      [trees, 0, 0],
+      ...species.filter((_, i) => i % 4 !== 0).map(({ rect }) => [herbs, ...rect, 0, 0, rect[2], rect[3]]),
+    ]);
+    assert.equal(flora[0], flora[4]);
+    assert.equal(flora[0], flora[8]);
+    assert.throws(() => fieldPlants(herbs, image(384, 384)), /tree sheet/);
+    assert.equal(closed, 4);
+  } finally {
+    flora.splice(0, flora.length, ...saved);
+    globalThis.OffscreenCanvas = old;
+  }
+});
+
+test('trees keep the same authored crop across detail settings, small plants, terrain grades and shadows', () => {
+  const source = picture('trees', crownSheet[2], crownSheet[3]);
+  const saved = flora.splice(
+    0,
+    flora.length,
+    ...species.map((s, i) => (i % 4 === 0 ? source : picture(s.id, s.rect[2], s.rect[3]))),
+  );
+  const seen = new Set<number>();
   try {
     const stand = (film: boolean) => {
       setSurfacePass(film);
-      for (let n = 0; n < 64; n++) {
-        plant(
-          {
-            sprite(sheet, x, y, z, w, h, _deck, sway) {
-              assert.equal(x, n);
-              assert.equal(z, -21);
-              assert.equal(y, 4 - 9 * 0.03);
-              assert.ok(w > 0 && h === 9 && typeof sway === 'object');
-              samples++;
-              if (!film) {
-                assert.equal(sheet, source);
-                assert.equal(sway.cell, undefined);
-              } else {
-                pages.add(sheet);
-                cells.add(sway.cell!);
-              }
-            },
-          },
-          0,
-          n,
-          4,
-          -21,
-          9,
-        );
-      }
+      const recorded: number[][] = [];
+      for (const kind of [0, 4, 8])
+        for (let n = 0; n < 64; n++)
+          for (const height of [2, 9]) {
+            plant(
+              {
+                sprite(sheet, x, y, z, w, h, _deck, sway) {
+                  assert.equal(sheet, source);
+                  assert.equal(x, n);
+                  assert.equal(z, -21);
+                  assert.equal(y, 4 - height * 0.03);
+                  assert.ok(w > 0 && h === height && typeof sway === 'object');
+                  assert.equal(sway.tint, 0x827561);
+                  assert.equal(sway.dx, 0.3);
+                  assert.equal(sway.dz, -0.2);
+                  const index = sway.cell! - crownStart;
+                  assert.equal(Math.floor(index / 4), kind / 4);
+                  seen.add(index);
+                  recorded.push([index, w, Number(sway.mirror)]);
+                },
+              },
+              kind,
+              n,
+              4,
+              -21,
+              height,
+              0x827561,
+              0.3,
+              -0.2,
+            );
+          }
+      return recorded;
     };
-    stand(false);
-    assert.equal(bakes, 0);
-    stand(true);
-    assert.equal(bakes, 1);
-    assert.equal(samples, 128);
-    assert.equal(pages.size, 1);
-    assert.deepEqual(cells, new Set([0, 1, 2, 3].map((n) => n + crownStart)));
+    assert.deepEqual(stand(false), stand(true));
+    assert.equal(seen.size, 12);
+    for (const index of seen)
+      assert.deepEqual(crownCell(index), [17 + 192 * (index % 4), 5 + 192 * Math.floor(index / 4), 158, 182]);
     assert.ok(FIELD_CAST.includes('st=crownAt(slot,local)'));
     assert.ok(FIELD_SHADER.includes('coords=crownAt(at.cell,uv)'));
   } finally {
-    flora.splice(0, 1, ...saved);
-    globalThis.OffscreenCanvas = old;
+    flora.splice(0, flora.length, ...saved);
     setSurfacePass(true);
   }
+});
+
+test('the last tree mip keeps three texels per cell, one texture and one draw for twelve trees', async () => {
+  const { g, passes, uploads } = await made();
+  const page = picture('trees', 768, 576);
+  g.begin(CAM, true);
+  for (let i = 0; i < 12; i++)
+    g.sprite(page, i, 0, -14, 5, 7, undefined, { cell: crownStart + i, mirror: false, tint: 0xffffff });
+  g.end();
+  assert.equal(uploads.length, 1);
+  assert.equal(uploads[0]![1].mipLevelCount, 7);
+  assert.deepEqual(
+    passes
+      .at(-1)!
+      .filter((s) => 'draw' in s)
+      .slice(1),
+    [{ draw: 72, first: 0 }],
+  );
 });

@@ -8,7 +8,8 @@ import type { G } from '../render/g.ts';
 import { fill, repainted } from '../render/repainted.ts';
 import type { Run } from '../run.ts';
 import type { Edges } from '../scene/screen.ts';
-import { ease } from '../scene/shared.ts';
+import { bladeImpact, bladeView, striking } from './bladeReach.ts';
+import { paintCut, cutBox } from './bladeMargin.ts';
 import { accents, bladeAtlas, type Lean } from './bladeAtlas.ts';
 import { firearmIcon } from './firearmAtlas.ts';
 import { gait } from './firearmMotion.ts';
@@ -42,33 +43,6 @@ function surface(width: number, height: number) {
   const image = pen.createImageData(width, height);
   const pixels = new Uint32Array(image.data.buffer);
   return { pen, pixels, post: () => pen.putImageData(image, 0, 0), frame: -1 };
-}
-
-// Guns keep a fixed texel size at the hip. The blade's closer grip gets seven raster pixels per texel
-// (two per logical pixel), even on a tablet or a wide phone. Only a swing needs to fill the whole view.
-const READY = 3.5;
-export function bladeView(edge: Pick<Edges, 'w' | 'h'>, move: BladeState, key?: number) {
-  const { action, p, linkIn, linkOut, settleMs } = move;
-  let strike = 0,
-    spread = 0;
-  if (action === 'quick') strike = spread = 1;
-  // A return cut can reach the upright guard (key 0) before the room ends its settle.
-  else if (settleMs !== undefined && key !== 0) strike = spread = 1 - ease(settleMs / 125);
-  else if (action !== 'idle' && action !== 'draw' && action !== 'sheathe') {
-    strike = ease(Math.min(linkIn ? 1 : p / 0.24, linkOut ? 1 : (1 - p) / 0.2));
-    // The overhead wind-up needs the top edge by 12%. The last wide follow-through is at 84%,
-    // then the lunge is back at the grip by 91%. Linked cuts never pass through the grip.
-    spread = ease(Math.min(linkIn ? 1 : p / 0.12, linkOut ? 1 : (0.91 - p) / 0.06));
-  }
-  // Keep both cut ends of the wrist on the bottom right as the grip moves in towards the centre.
-  const cover = Math.max(edge.w / 192, edge.h / 108);
-  const unit = READY + (cover - READY) * spread;
-  const width = Math.round(192 * unit);
-  const height = Math.round(108 * unit);
-  const anchor = 1 - strike / 2;
-  const x = Math.max(edge.w - width, Math.round((edge.w - width) * anchor));
-  const y = Math.max(edge.h - height, Math.round((edge.h - height) * anchor));
-  return { x, y, width, height };
 }
 
 // The old camera cut through the point. Continue the glowing edge at its drawn slope and taper the spine
@@ -117,6 +91,9 @@ export function lowGuardOffset(state: WeaponState, lower: number) {
 }
 
 function firstPerson() {
+  const cut = surface(cutBox.w, cutBox.h);
+  const indexed = new Uint32Array(192 * 108);
+  const indices = Uint32Array.from({ length: 256 }, (_, index) => index);
   const blade = surface(192, 108),
     flash = surface(120, 120);
   const ready = canvas(196, 108 + POINT + 4).getContext('2d')!;
@@ -135,19 +112,37 @@ function firstPerson() {
     if (ink !== id) {
       ink = id;
       ramp = atlas.handRamp(hand, foundry, steady);
-      blade.frame = flash.frame = -1;
+      blade.frame = flash.frame = cut.frame = -1;
       padded = -1;
     }
     const shown = atlas.stepped(move);
     const { key, carry } = atlas.sample(shown, !steady && (state.walk ?? 0) > 0.05, steady ? 0 : (state.time ?? 0));
-    if (blade.frame !== key) {
+    const attack = striking(key);
+    if (attack) {
+      if (cut.frame !== key) {
+        atlas.front(indexed, key, hand, indices);
+        paintCut(cut.pixels, indexed, key, ramp, hand === 6);
+        cut.post();
+        cut.frame = key;
+      }
+    } else if (blade.frame !== key) {
       atlas.front(blade.pixels, key, hand, ramp);
       blade.post();
       blade.frame = key;
     }
-    const view = bladeView(edge, shown, key);
+    const view = bladeView(edge, key);
     const lunge = shown.action === 'sprint' && shown.p === 0 && key !== 0;
-    if (carry || view.y > 0) {
+    if (attack) {
+      const sx = view.width / 192,
+        sy = view.height / 108;
+      ctx.drawImage(
+        cut.pen.canvas,
+        view.x - Math.round(cutBox.left * sx),
+        view.y - Math.round(cutBox.top * sy),
+        Math.round(cutBox.w * sx),
+        Math.round(cutBox.h * sy),
+      );
+    } else {
       // Four texels of wrist beyond the edges cover the full stride. Only a new pose needs painting.
       if (padded !== key) {
         const source = blade.pen.canvas;
@@ -170,7 +165,7 @@ function firstPerson() {
       const x = view.x + Math.round(dx * sx);
       const y = view.y + Math.round(dy * sy) - Math.round(POINT * sy);
       ctx.drawImage(ready.canvas, x, y, Math.round(ready.canvas.width * sx), Math.round(ready.canvas.height * sy));
-    } else ctx.drawImage(blade.pen.canvas, view.x, view.y, view.width, view.height);
+    }
     const age = atlas.impactAge(move);
     if (!steady && age !== undefined && age >= 0 && age < 120) {
       const frame = Math.floor(age / 24);
@@ -179,8 +174,7 @@ function firstPerson() {
         flash.post();
         flash.frame = frame;
       }
-      const x = view.x + Math.round(view.width / 2);
-      const y = view.y + Math.round(view.height / 2 + edge.h / 16);
+      const [x, y] = bladeImpact(edge, move.action);
       ctx.drawImage(flash.pen.canvas, x - 80, y - 80, 160, 160);
     }
   };
@@ -248,24 +242,26 @@ export function bladeSoldier() {
     skin: number,
     steel: boolean,
     steady: boolean,
-    pack: boolean,
+    boostPack: boolean,
     dress: ReturnType<typeof bladeOutfit>,
     world?: G,
   ) => {
     const foundry = faction(run);
     const weapon = run.armory;
     const icon = weapon && firearmIcon(weapon.weapon, artSight(weapon), false, weapon.skin);
-    const id = foundry + skin + steel + steady + pack;
+    const refills = run.heavy?.pack;
+    const occupied = refills !== undefined || boostPack;
+    const id = foundry + skin + steel + steady + occupied;
     if (ink !== id || icon !== oldIcon) {
       oldIcon = icon;
       ink = id;
       sample = '';
-      ramp = atlas.bodyRamp(steel ? 6 : skin, skin, foundry, steady, pack ? null : icon ? rifle(icon) : undefined);
+      ramp = atlas.bodyRamp(steel ? 6 : skin, skin, foundry, steady, occupied ? null : icon ? rifle(icon) : undefined);
     }
     const { row, index, clip } = atlas.sample(atlas.stepped(move), run.walk > 0.05, steady ? 0 : run.t);
     const age = move.impactMs;
     const spark = !steady && age !== undefined && age >= 0 && age < 120 ? Math.floor(age / 30) : -1;
-    const stamp = [row, dir, spark, !!world].join('/');
+    const stamp = [row, dir, spark, !!world, refills].join('/');
     if (stamp !== sample || previous !== dress) {
       previous = dress;
       const point = spark >= 0 && atlas.contact(clip, dir);
@@ -274,8 +270,9 @@ export function bladeSoldier() {
         (pixels) => {
           atlas.soldier(pixels, row, dir, ramp, tags);
           const step = clip === 'walk' ? atlas.mount.walkIndex[index]! : -1;
-          const visibleHead = dress(pixels, tags, dir, atlas.mount.offsets[row * 8 + dir]!, step);
-          if (pack) rack(pixels, dir, run.gun, clip === 'walk' ? 'walk' : 'idle', Math.max(0, step), visibleHead);
+          const visibleHead = dress(pixels, tags, dir, atlas.mount.offsets[row * 8 + dir]!, step, refills);
+          if (boostPack && refills === undefined)
+            rack(pixels, dir, run.gun, clip === 'walk' ? 'walk' : 'idle', Math.max(0, step), visibleHead);
         },
         point ? (pen) => contact(pen, point, spark, accents[foundry]) : undefined,
       );

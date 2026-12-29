@@ -10,7 +10,7 @@ use crate::json::Writer;
 use crate::maths::max;
 use crate::parts::Action;
 use crate::run::Run;
-use crate::support::GATLING;
+use crate::support::{BOOST, GATLING};
 use crate::tables::Gun;
 
 /// Seconds the hands take to fill them from the pack.
@@ -35,15 +35,27 @@ pub struct Landed {
     pub born: f64,
 }
 
+/// One back slot per soldier. A weapon change leaves the slot and any remaining refills intact.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Back {
+    #[default]
+    Empty,
+    Boost {
+        rank: u32,
+    },
+    Ordnance {
+        left: u32,
+        full: u32,
+    },
+}
+
 /// What the player has for the ordnance weapon they carry.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Heavy {
     /// The full magazines beside the one in the weapon, and how many it came with.
     spares: u32,
     belt: u32,
-    /// The refills left in the Ordnance Pack on their back, or none worn, and how many it came with.
-    pack: Option<u32>,
-    packed: u32,
+    back: Back,
     /// How far a change of magazine has been told of.
     told: u32,
     /// A refill found the weapon empty, so a change of magazine follows it.
@@ -72,10 +84,14 @@ impl Gun {
 
 /// Whether a piece comes down in a link and waits there to be taken.
 pub(crate) const fn waits(piece: u32) -> bool {
-    piece == PACK || Gun::brought_by(piece).is_some()
+    matches!(piece, BOOST | PACK) || Gun::brought_by(piece).is_some()
 }
 
 impl Heavy {
+    fn refills(&self) -> Option<u32> {
+        if let Back::Ordnance { left, .. } = self.back { Some(left) } else { None }
+    }
+
     /// Nobody holds the trigger any more.
     pub(crate) fn rest(&mut self) {
         (self.jet, self.held, self.owed) = (Jet::default(), false, false);
@@ -84,11 +100,14 @@ impl Heavy {
     /// What the others see of it: the pack on the commander's back, and the fire they throw.
     pub(crate) fn write_worn(&self, out: &mut Writer<'_>, gun: Option<Gun>) {
         let burns = gun == Some(Gun::Flamethrower);
-        if !burns && self.pack.is_none() {
+        if matches!(self.back, Back::Boost { .. }) {
+            out.flag("boostPack", true);
+        }
+        if !burns && self.refills().is_none() {
             return;
         }
         out.open("heavy", "{");
-        if let Some(left) = self.pack {
+        if let Some(left) = self.refills() {
             out.whole("pack", left);
         }
         if burns {
@@ -99,6 +118,15 @@ impl Heavy {
 }
 
 impl Run {
+    /// Only the intro can restore a fitted pack. A field link keeps its caller's rank, even on a teammate.
+    pub(crate) fn boost_rank(&self) -> Option<u32> {
+        match self.heavy.back {
+            Back::Boost { rank } => Some(rank),
+            Back::Empty if self.land.is_none() && self.profile.boost_pack => Some(self.support.calls.rank(BOOST)),
+            _ => None,
+        }
+    }
+
     /// The ordnance weapon carried.
     pub(crate) fn carried(&self) -> Option<Gun> {
         self.ammo.iter().map(|(gun, _)| *gun).find(|gun| gun.ordnance())
@@ -122,12 +150,17 @@ impl Run {
             self.ammo.retain(|(held, _)| !held.ordnance());
             self.load(gun, gun.arms().mag);
             self.gun = Some(gun);
-            let (spares, Heavy { pack, packed, .. }) = (at(SPARES, landed.rank), self.heavy);
-            self.heavy = Heavy { spares, belt: spares, pack, packed, ..Heavy::default() };
+            let spares = at(SPARES, landed.rank);
+            self.heavy = Heavy { spares, belt: spares, back: self.heavy.back, ..Heavy::default() };
             self.sound("equip");
         } else {
-            self.heavy.packed = at(REFILLS, landed.rank);
-            self.heavy.pack = Some(self.heavy.packed);
+            self.heavy.back = if landed.piece == BOOST {
+                Back::Boost { rank: landed.rank }
+            } else {
+                let full = at(REFILLS, landed.rank);
+                Back::Ordnance { left: full, full }
+            };
+            self.player.motion.fit_pack(self.boost_rank().unwrap_or(1));
             self.sound("packOn");
         }
         self.pose(Action::Equip);
@@ -180,7 +213,7 @@ impl Run {
         if !self.heavy_ready() {
             return;
         }
-        match self.heavy.pack {
+        match self.heavy.refills() {
             None => self.advise("You have no Ordnance Pack yet."),
             Some(0) => self.advise("The Ordnance Pack is empty. Call another."),
             Some(_) if self.heavy.spares >= self.heavy.belt => {
@@ -204,7 +237,7 @@ impl Run {
     }
 
     pub(crate) fn pack_left(&self) -> bool {
-        self.heavy.pack.is_some_and(|left| left > 0)
+        self.heavy.refills().is_some_and(|left| left > 0)
     }
 
     pub(crate) fn advise(&mut self, text: &str) {
@@ -250,13 +283,16 @@ impl Run {
         if !self.brings() {
             return;
         }
-        if self.action == Action::Fill && self.act >= FILL {
-            self.heavy.pack = self.heavy.pack.map(|left| left.saturating_sub(1));
+        if self.action == Action::Fill
+            && self.act >= FILL
+            && let Back::Ordnance { left, .. } = &mut self.heavy.back
+        {
+            *left = left.saturating_sub(1);
             self.heavy.spares = (self.heavy.spares + PER_CHARGE).min(self.heavy.belt);
             self.heavy.owed = self.gun.and_then(|gun| self.rounds(gun)) == Some(0);
             self.pose(Action::Equip);
             self.sound("packFilled");
-            self.advise(match self.heavy.pack {
+            self.advise(match self.heavy.refills() {
                 Some(1) => "Spares added. One refill left.",
                 Some(2) => "Spares added. Two refills left.",
                 Some(3) => "Spares added. Three refills left.",
@@ -330,13 +366,13 @@ impl Run {
         }
         self.write_lobs(out);
         let gun = self.carried();
-        if gun.is_none() && self.heavy.pack.is_none() {
+        if gun.is_none() && self.heavy.refills().is_none() {
             return;
         }
         out.open("heavy", "{");
-        if let Some(left) = self.heavy.pack {
+        if let Back::Ordnance { left, full } = self.heavy.back {
             out.whole("pack", left);
-            out.whole("packed", self.heavy.packed);
+            out.whole("packed", full);
         }
         if let Some(gun) = gun {
             out.whole("spares", self.heavy.spares);

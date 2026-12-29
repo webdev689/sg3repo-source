@@ -21,6 +21,7 @@ function visit(view = desktop) {
     skip: () => actions.push('skip'),
     mute: () => actions.push('mute'),
     pause: () => actions.push('pause'),
+    toggleView: () => actions.push('view'),
     board: () => actions.push('board'),
   };
   const frame = (events: InputEvent[] = [], pad: Pad | null = null, dt = city.dt) =>
@@ -168,16 +169,22 @@ test('city command cells take a press without sending it to the vendor, camera o
   for (const view of [
     { width: 1620, height: 960, ratio: 3, safe: [4, 18, 12, 32] as const },
     { width: 2048, height: 1536, ratio: 2, safe: [25, 8, 18, 12] },
+    { width: 1920, height: 1080, ratio: 1, safe: [0, 0, 0, 0] },
     { width: 3440, height: 1440, ratio: 1, safe: [0, 0, 0, 0] },
   ] as const) {
     const width = view.width / view.ratio;
     const prompt = promptBounds({ view, cursor: -1, target: 8 }, width);
-    for (const type of ['mouse', 'touch'] as const) {
+    for (const type of ['mouse', 'touch', 'pad'] as const) {
       const { frame, actions, input } = visit(view);
       input.reset(type === 'touch');
-      const { directory, pause } = courtCommands(view, type === 'touch', false);
-      assert.ok(prompt.x + prompt.w <= directory.x || prompt.y + prompt.h <= directory.y);
+      const { camera, directory, pause } = courtCommands(view, type === 'touch', type === 'pad');
+      assert.ok(prompt.x + prompt.w <= camera.x || prompt.y + prompt.h <= camera.y);
+      assert.ok(camera.x >= view.safe[3] && camera.h >= 44 && camera.w >= 44);
+      assert.ok(Math.abs(camera.x + camera.w - directory.x) < 0.01);
+      if (type === 'pad') continue;
       const press = (box: Box) => frame([pointer(box, 'down', type), pointer(box, 'up', type)]);
+      contained(press(camera));
+      assert.deepEqual(actions.splice(0), ['view']);
       const opened = press(directory);
       contained(opened);
       assert.equal(opened.city?.cursor, 0);
@@ -188,6 +195,24 @@ test('city command cells take a press without sending it to the vendor, camera o
       assert.deepEqual(actions, ['pause']);
     }
   }
+});
+
+test('the camera switches on fresh presses while walking, never through the directory or Pause', () => {
+  const { frame, actions } = visit();
+  const pressed = Array<boolean>(12).fill(false);
+  pressed[11] = true;
+  const stick = { standard: true, pressed, buttons: [], axes: [] };
+  contained(frame([key('V')]));
+  contained(frame([key('v', true)]));
+  contained(frame([], stick));
+  contained(frame([], stick));
+  assert.deepEqual(actions.splice(0), ['view', 'view']);
+  contained(frame([key('Tab')]));
+  contained(frame([key('v')], stick));
+  contained(frame([key('Tab')], stick));
+  contained(frame([], stick));
+  contained(frame([key('P'), key('v')]));
+  assert.deepEqual(actions, ['pause']);
 });
 
 test('View and D-pad use press edges, A selects without interacting and a held Y cannot board', () => {

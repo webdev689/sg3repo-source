@@ -68,7 +68,7 @@ export class HeavyTrack {
       if (passed(born + SETTLES)) said.push({ voice: 'link.land', ...from(x, z), gap: 0.2 });
     }
     const taken = last.landed?.some(
-      ({ slot, born }) => slot !== PIECE.pack && !run.landed?.some((one) => one.born === born),
+      ({ slot, born }) => slot !== PIECE.pack && slot !== PIECE.boost && !run.landed?.some((one) => one.born === born),
     );
     if (taken) said.push({ voice: 'link.land', far: 0, pan: 0 });
     return said;

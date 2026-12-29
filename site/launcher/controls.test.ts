@@ -23,3 +23,11 @@ test("the launcher's Controls page names no key or button the game's own Control
     [],
   );
 });
+
+test('the launcher lists the same vessel, galaxy map and mission controls as the game', () => {
+  const game = rowsOf('../../client/src/page/menuPauseText.ts', "group('Vessel', [", '\n    hint =');
+  const launcher = rowsOf('settings.js', "['Vessel'],", '\n];');
+  assert.ok(game.some(([action]) => action === 'Open Intel'));
+  assert.ok(game.some(([action]) => action === 'Plan mission'));
+  assert.deepEqual(launcher, game);
+});

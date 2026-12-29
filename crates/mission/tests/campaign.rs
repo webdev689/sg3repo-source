@@ -240,7 +240,9 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
     assert!(run.kills >= 196, "the relay horde, the nests and the Bulwark must fall: {}", run.kills);
     assert!(seen.armed && pilot.training_reload && pilot.heavy_switch && pilot.swapped_back);
     assert!(seen.ads && seen.demolished && seen.mantled && seen.climbed, "{seen:?}");
-    assert!(run.profile.boost_pack);
+    assert!(!run.profile.boost_pack, "the relay pack stays with the intro soldier");
+    assert!(log.saves.iter().any(|save| save.contains(r#""boostPack":true"#)));
+    assert!(!log.last_save().boost_pack);
     assert!(seen.boss_read && seen.overkill);
     assert_eq!((seen.damage_stage, pilot.guarded), (7, 2));
     for saved in &log.saves {

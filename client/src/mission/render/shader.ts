@@ -279,7 +279,7 @@ fn pixelAt(at: Varyings) -> Lit {
   var dx=dpdx(coords);var dy=dpdy(coords);${worn ? WORN_STEP : ''}
   let orbit=vista && pigment.x < -90.;
   if(orbit){dx.x-=round(dx.x);dy.x-=round(dy.x);}
-  let ink=surfaceAt(tex,blended,coords,dx,dy,box);
+  let ink=surfaceCellAt(tex,blended,coords,dx,dy,box,foliage && at.cell>GROUND_CELLS);
   covered=cutout(ink.a);
   if(dirt){
     let relief=surfaceAt(tex,blended,coords+vec2f(.5,0.),dx,dy,box+vec4f(box.z,0.,box.z,0.)).rgb;

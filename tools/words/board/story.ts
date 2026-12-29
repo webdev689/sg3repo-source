@@ -98,6 +98,7 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
   [
     'The chase',
     [
+      { from: 'finale/DRIVE' },
       { from: 'finale/enter_finale', nth: [2] },
       { from: 'finale/chase_beats', nth: [1], who: 'Moss', when: 'One Panther' },
       { from: 'finale/chase_beats', nth: [4], when: 'You have not fired yet' },
@@ -106,7 +107,7 @@ export const STORY: readonly (readonly [string, readonly Part[]])[] = [
     ],
   ],
   ['The Meerkat', [{ from: 'finale/enter_finale', nth: [3] }, { from: 'finale/tank_beats' }]],
-  ['The second ring', [{ from: 'finale/' }]],
+  ['The second ring', [{ from: 'finale/AXIS' }]],
   ['The commander over Raum', [{ from: 'dialogue/scenes.boarding' }]],
   ['Talking the Foundries over', [{ from: 'dialogue/scenes.foundries' }]],
   ['The last order', [{ from: 'dialogue/scenes.meeting' }]],

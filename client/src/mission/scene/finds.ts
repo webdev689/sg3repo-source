@@ -1,5 +1,4 @@
-// The name on a find and the gun drawn over it come from the same room record. The wrist counts only what is
-// actually in this soldier's pack. Searching or emptying a container is never itself a reward.
+// Search and transfer belong to the room. The world and wrist read the same personal source.
 import { FOUNDRY_MODELS, type Foundry } from '../../../../shared/armory.ts';
 import { isGoods, isPart, type ItemKey, itemName, materials } from '../../../../shared/crew/cargo.ts';
 import { type SupplyKind, supplyKinds } from '../../../../shared/cargo.ts';
@@ -9,17 +8,19 @@ import { isHeavy } from '../../rules/ordnance.ts';
 import type { Finds, FoundThing } from '../../rules/operation.ts';
 import { goodsName } from '../../platform/itemFacts.ts';
 import { lootColor, lootName, lootTier } from '../../platform/loot.ts';
-import { mountedIcon } from '../arms/pickup.ts';
+import { missionOf } from '../activeMission.ts';
+import { oreState, parcel } from '../findSource.ts';
 import { sealed } from '../operations/searchMotion.ts';
 import { searchPoint } from '../operations/searchPlaces.ts';
-import { g, field, near, prefs, profile, run, type Field } from './frame.ts';
+import { inView } from '../render/geometry.ts';
+import { g, field, near, prefs, profile, run, viewSides, type Field } from './frame.ts';
 import { relief } from './level.ts';
 import type { Place } from './sortieTasks.ts';
 import { drawStore } from './stores.ts';
-import { drawFieldLoot, type ShownDrop } from './worldLoot.ts';
+import { drawOre } from './ore.ts';
 
 const seen = 160;
-/** What has no picture of its own on the ground, and lies there in a satchel. */
+/** Supplies and workshop goods share the wrist's general cargo mark. */
 const bagged = (kind: string): kind is Throwable | 'repairTool' | ItemKey =>
   isThrowable(kind) || kind === 'repairTool' || isGoods(kind);
 function foundry(): Foundry | undefined {
@@ -42,6 +43,9 @@ const supplyName = (kind: SupplyKind) =>
   kind === 'medkit' ? lootName({ kind, tier: 0 }) : kind === 'repairTool' ? utilities.repairTool : throwables[kind];
 
 export function searchPrompt(one: FoundThing, maker?: Foundry) {
+  const ore = oreState(one);
+  if (ore === 'intact') return 'Mine Alloy ore';
+  if (ore === 'broken' && !one.container && one.item?.kind === 'alloy') return 'Recover ' + one.item.count + ' Alloy';
   if (sealed(one)) {
     const clue = one.seals === 1 ? 'locker' : one.seals === 2 ? 'desk' : 'desk and locker';
     return 'Vault locked · Search the ' + clue;
@@ -146,51 +150,50 @@ function fitting(land: Field, find: FoundThing) {
 }
 
 export function drawFinds(finds: Finds['finds']) {
-  const lying: ShownDrop[] = [];
+  if (!finds.length) return;
+  const view = viewSides();
+  const state = missionOf(run);
+  const use = state?.use;
+  const progress = !prefs.steady && use?.does === 'take' && use.seconds > 0 ? use.held / use.seconds : 0;
   for (const [id, one] of finds.entries()) {
-    const { x, z, taken, item, container } = one;
-    const { kind, count } = item ?? one;
+    const { x, z, taken, container } = one;
     const distance = near(x, z);
-    // A loose gun can become a parcel when dismantled. It still has the
-    // same source index and hold clock, including after reopening the bag.
-    if (!container && (taken !== null || distance >= seen)) continue;
-    if (container || bagged(kind)) {
-      if (distance < (container ? 64 : seen)) {
-        if (one.y !== undefined && !one.target && Math.abs((run.p.motion?.height ?? relief(x, z)) - one.y) >= 1.5)
-          continue;
-        const part = field && fitting(field, one);
-        if (one.solid !== undefined && part === null) continue;
-        // Anchor the lamp to the cabinet itself. A slope, pavement or blast can move the floor in front.
-        const state = run.expedition;
-        const held =
-          one.target && !prefs.steady && state?.use?.does === 'take' ? state.use.held / state.use.seconds : 0;
-        drawStore(
-          g,
-          container ? one : { ...one, container: 'satchel', searched: true },
-          part ? part.y - part.h / 2 : (one.y ?? relief(x, z)),
-          part !== null,
-          held,
-          state?.cargo?.index === id,
-        );
+    const ore = oreState(one);
+    // An opened ground grid turns into a satchel when only its extras remain.
+    // Unlike an authored container it has no furniture bearing. Preserve its
+    // original orientation and visibility through every subsequent transfer.
+    const loose = !!ore || !container || (container === 'satchel' && one.searched && one.yaw === undefined);
+    if (distance >= (loose ? seen : 64)) continue;
+    const held = one.target ? progress : 0;
+    const inspecting = state?.cargo?.index === id;
+    if (loose) {
+      if (!ore && taken !== null) continue;
+      // The same site can have a different view index after walking past a building.
+      const yaw = Math.sin(x * 13.73 + z * 7.91) * Math.PI;
+      const y = relief(x, z);
+      if (distance > 3 && !inView(view, x, y + 0.4, z, 1.28)) continue;
+      if (ore) {
+        drawOre(g, x, y, z, yaw, ore, held, distance, relief);
+        if (ore === 'intact' || taken !== null) continue;
       }
+      // Unclaimed goods stay at the original interaction point, resting on the split base.
+      const caseGun = parcel(one) === 'weapon case';
+      const searched = one.searched || !!ore || (!!one.item && one.item.kind !== one.kind);
+      drawStore(
+        g,
+        { ...one, yaw, container: caseGun ? 'crate' : 'satchel', searched },
+        y + (ore ? 0.13 : 0),
+        true,
+        held,
+        inspecting,
+        { ink: findInk(one), weapon: caseGun },
+      );
       continue;
     }
-    const model = foundModel(one, foundry()),
-      art = model && mountedIcon(model, 0, undefined);
-    const span = (item?.variant ?? 0) >= 8 ? 0.68 : 1.16;
-    lying.push({
-      id,
-      kind,
-      tier: item?.tier ?? 0,
-      count,
-      x,
-      y: relief(x, z),
-      z,
-      fromX: x,
-      fromZ: z,
-      born: -9,
-      ...(art ? { art, span } : {}),
-    });
+    if (one.y !== undefined && !one.target && Math.abs((run.p.motion?.height ?? relief(x, z)) - one.y) >= 1.5) continue;
+    const part = field && fitting(field, one);
+    if (one.solid !== undefined && part === null) continue;
+    // Anchor the lamp to the cabinet itself. A slope, pavement or blast can move the floor in front.
+    drawStore(g, one, part ? part.y - part.h / 2 : (one.y ?? relief(x, z)), part !== null, held, inspecting);
   }
-  drawFieldLoot(g, lying, run.t, prefs.steady, relief);
 }

@@ -1,5 +1,5 @@
-import { callClock } from '../ordnance/clock.ts';
-import type { Run, Step } from '../run.ts';
+import { callClock, PIECE } from '../ordnance/clock.ts';
+import type { Profile, Run, Step } from '../run.ts';
 import { stageOf } from '../../platform/introStage.ts';
 import { handsOf } from '../squad.ts';
 import { pieceOf } from '../../platform/ordnance.ts';
@@ -39,8 +39,20 @@ export function supportCue(run: Playback) {
   return { elapsed, slot, target, distance, danger, remaining, detail, name, ready, wait };
 }
 
-/** What a link brought that is in reach to take, by name. */
-export const landedNear = ({ landed }: Pick<Run, 'landed'>): string | undefined => {
+/** Only the piece the rules have in reach can be picked up. */
+export const landedNear = ({ landed }: Pick<Run, 'landed'>) => {
   const piece = landed?.find(({ near }) => near);
-  return piece && pieceOf(piece.slot)?.name;
+  return piece && pieceOf(piece.slot);
 };
+
+/** Tell the soldier which pack they give up, even if it has no charges left. */
+export function landedPrompt(use: string, run: Pick<Run, 'landed' | 'heavy'>, profile: Pick<Profile, 'boostPack'>) {
+  const item = landedNear(run);
+  if (!item) return;
+  const worn = profile.boostPack ? PIECE.boost : run.heavy?.pack !== undefined ? PIECE.pack : undefined;
+  if (worn && (item.id === 'boost' || item.id === 'pack')) {
+    const previous = pieceOf(worn)!;
+    if (item.id !== previous.id) return `${use}   Swap ${previous.name} for ${item.name}`;
+  }
+  return `${use}   Take the ${item.name}`;
+}

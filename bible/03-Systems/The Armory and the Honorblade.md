@@ -56,6 +56,9 @@ code:
   - client/src/mission/scene/weaponFire.ts
   - client/src/mission/scene/weaponFire.test.ts
   - client/src/mission/arms/blade.ts
+  - client/src/mission/arms/bladeReach.ts
+  - client/src/mission/arms/bladeMargin.ts
+  - client/src/mission/arms/bladeMargin.test.ts
   - client/src/mission/arms/blade.test.ts
   - client/src/mission/arms/bladeAtlas.ts
   - client/src/mission/arms/bladeLight.ts
@@ -195,8 +198,11 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   for the room's hit and the first held contact pose. The sight and the room's aim stay in place.
   `blade_sheets.txt` and `blade_cels.json` hold the drawings, `blade_art.py` packs them with the soldiers' R5 blade.
   The resting grip stays at 3.5 logical pixels per texel across screen shapes. The point
-  tapers above the old crop. A cut expands to cover the frame at contact and returns to
-  the same grip after the follow-through. When a linked cut returns to the ready drawing,
+  tapers above the old crop. At contact, a cut reaches out to 3 logical pixels per texel on a
+  432-high screen. Taller views allow up to 3.5. Wider screens keep the same scale. The first
+  contact drawing places a lit edge texel under the spark, nine texels below the eye for a
+  swing and at the eye for a thrust. Where the original drawing ended, the wrists, point and trail
+  continue in the same inks. The grip returns after the follow-through. When a linked cut reaches the ready drawing,
   its scale and position come back on that same frame. Check the release after two cuts
   and the switch from the Claret on a phone and a tablet.
   During a sprint, slide, jump or fall, the point lowers over 12 ticks, by thirds. A crouch lowers it halfway, drawn

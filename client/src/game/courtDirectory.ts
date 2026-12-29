@@ -69,7 +69,8 @@ export function courtStrip(view: View) {
   };
   const tape = Math.min(scale, (w - 368 * scale) / 276);
   const stack = tape < 0.84;
-  const zoom = stack ? Math.min(w / 280, scale) : tape;
+  // Leave the safe bottom row available when the compass and First Watch stack.
+  const zoom = stack ? Math.min(w / 280, scale, Math.max(0.6, (h - 149) / 48)) : tape;
   const tapeY = stack ? plate.y + plate.h - 7 * zoom : top;
   return { w, h, top, left, scale, width, plate, zoom, tapeY };
 }
@@ -126,10 +127,13 @@ export interface CityHud {
   view: View;
   target: number;
   cursor: number;
+  speaker?: number;
+  suggestion?: number;
 }
 
 export class CourtDirectory {
   private cursor = -1;
+  private automatic = false;
   private target = -1;
   private pressed: { id: number; index: number } | undefined;
   get open() {
@@ -141,15 +145,21 @@ export class CourtDirectory {
   }
   clear() {
     this.target = -1;
+    this.automatic = false;
     this.close();
   }
-  snapshot(view: View): CityHud {
-    return { view, target: this.target, cursor: this.cursor };
+  snapshot(view: View, suggestion = -1): CityHud {
+    return { view, target: this.target, cursor: this.cursor, ...(suggestion >= 0 && { suggestion }) };
+  }
+  releaseGuide() {
+    if (this.automatic) this.clear();
   }
   guide(target: number) {
+    this.automatic = target >= 0;
     this.target = destinations[target]?.target ?? -1;
   }
   private select() {
+    this.automatic = false;
     const choice = routeOrder[this.cursor];
     if (choice !== undefined) this.target = choice === this.target ? -1 : choice;
     this.close();
@@ -265,10 +275,10 @@ export class CourtDirectory {
 /** How to walk the city, said as the commander can first move. */
 export const landingAnnouncement = ({ touch, padMode }: { touch: boolean; padMode?: boolean }) =>
   touch
-    ? 'Sol Court.\nDrag on the left to move and the right to look.\nTap Directory to choose a destination.\nTap Pause for the menu.\nHold Vessel to board.'
+    ? 'Sol Court.\nDrag on the left to move and the right to look.\nTap View to switch camera.\nTap Directory to choose a destination.\nTap Pause for the menu.\nHold Vessel to board.'
     : padMode
-      ? 'Sol Court.\nMove and look with the sticks.\nPress A to interact.\nView opens the directory.\nStart opens the pause menu.\nHold Y to board.'
-      : 'Sol Court.\nUse WASD to move and the mouse to look.\nPress E to interact.\nTab opens the directory.\nP or Escape pauses.\nHold N to board.';
+      ? 'Sol Court.\nMove and look with the sticks.\nPress A to interact.\nPress R3 to switch camera.\nView opens the directory.\nStart opens the pause menu.\nHold Y to board.'
+      : 'Sol Court.\nUse WASD to move and the mouse to look.\nPress E to interact.\nPress V to switch camera.\nTab opens the directory.\nP or Escape pauses.\nHold N to board.';
 
 // Narrate changes through the same live region as arrival and travel.
 export function directoryAnnouncement(current: CityHud, previous?: CityHud) {
@@ -283,6 +293,7 @@ export function directoryAnnouncement(current: CityHud, previous?: CityHud) {
       '. ' +
       place.role +
       '.' +
+      (current.suggestion === index ? ' First Watch.' : '') +
       (current.target === index ? ' Tracking. Select again to clear.' : '')
     );
   }

@@ -54,6 +54,7 @@ fn every_piece_waits_as_long_as_its_rank_says() {
         (LOBBER, ranks::WEAPON_WAIT),
         (FLAMETHROWER, ranks::WEAPON_WAIT),
         (PACK, ranks::PACK_WAIT),
+        (BOOST, ranks::PACK_WAIT),
         (PANTHER, ranks::PANTHER_WAIT),
         (PANTHER_SUPPLY, ranks::RACK_WAIT),
         (MASTIFF, ranks::MASTIFF_WAIT),
@@ -70,7 +71,8 @@ fn every_piece_waits_as_long_as_its_rank_says() {
         (SUPPLY, mission::refit::SUPPLY_WAIT),
     ] {
         for (rank, seconds) in (1..).zip(table) {
-            let mut rig = ranked(rank, [piece, ARTILLERY, STRAFE, BOOST]);
+            let spare = if piece == SUPPLY { BOOST } else { SUPPLY };
+            let mut rig = ranked(rank, [piece, ARTILLERY, STRAFE, spare]);
             assert!((waits(&mut rig, piece) - seconds).abs() < 1.5, "{piece} at rank {rank}");
         }
     }
@@ -183,8 +185,16 @@ fn a_vehicle_comes_with_a_stronger_hull_and_then_more_to_fire() {
 #[test]
 fn the_boost_pack_charges_faster_and_then_takes_less_out_of_a_soldier() {
     for (rank, ticks, stamina) in [(1, 180, 14.), (2, 150, 14.), (3, 150, 12.), (4, 135, 12.)] {
-        let mut rig = ranked(rank, [BOOST, 1, 2, 3]);
-        rig.run.profile.boost_pack = true;
+        let mut rig = ranked(rank, [BOOST, 1, 2, ARTILLERY]);
+        assert!(call(&mut rig, BOOST));
+        wait(&mut rig, 4.);
+        let landed = rig.run.works.landed[0];
+        assert_eq!((landed.piece, landed.rank), (BOOST, rank));
+        assert!(state(&rig).get("profile").unwrap().get("boostPack").is_none());
+        (rig.run.player.x, rig.run.player.z) = (landed.at[0], landed.at[1] + 1.);
+        rig.command(Command::Use);
+        wait(&mut rig, 0.5);
+        assert_eq!(state(&rig).get("profile").unwrap().get("boostPack"), Some(&Value::Bool(true)));
         rig.command(Command::Jump);
         hold(&mut rig, IDLE, 0.25);
         let before = rig.run.player.stam;

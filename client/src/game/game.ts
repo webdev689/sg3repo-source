@@ -5,10 +5,7 @@ import { CrewDesk } from './crewDesk.ts';
 import { ChatDesk, chatPlace } from './chatDesk.ts';
 import { FriendsDesk } from './friendsDesk.ts';
 import { ARMORY } from '../mission/arms/sheets.ts';
-// The Hollow Orbit, once its thread has a device: booted as ChatGPT's `boot()` boots it (every part ready, the fonts,
-// the poster), the room joined, its run made from the room's start, and the frames begun. Each frame hears the input,
-// plays the ticks its time adds up to at the rules' 60 a second, each with the controls held, and paints the run the
-// way `frame(t)` does: not while it is paused or down. Loaded by the thread's entry while the device is asked for.
+// The game worker boots the room, advances its 60 Hz clock and draws each playable frame.
 import { realClock } from '../../../shared/rooms/clock.ts';
 import { COURT, MISSION, RUN, VESSEL } from '../../../shared/rooms/roomNames.ts';
 import { UiMotion } from '../platform/uiMotion.ts';
@@ -165,6 +162,7 @@ export async function runGame(
   const home = new HomeRoute(platform, city, warp, watch, war, reports);
   const shell: Shell = new Shell(
     {
+      watch,
       land: () => home.enter(shell),
       menus: (said) => {
         // A sign-in that lapsed, or saves the browser did not give back, are said on the commander screen, whose slots
@@ -322,6 +320,7 @@ export async function runGame(
       courtArrival = false;
       missions.stop();
       leaveChart(galaxy, missions.briefing, shell.commanders);
+      if (shell.commanders.next) home.commander.reset();
       home.stop();
       deckMotion.clear();
       crewConsole.leave();
@@ -411,11 +410,10 @@ export async function runGame(
           shell.hearLock(events, true);
         } else {
           galaxy.underway = warp.active;
-          const filtered = galaxy.active ? events : home.deckInput(shell, screen, elapsed, events, choices);
+          const filtered = home.deckInput(shell, screen, elapsed, events, choices, galaxy.active || transfer >= 0);
           if (!home.active) {
             navigating = galaxy.step(shell, screen, now, filtered, choices.length > 0);
-            if (navigating) home.leaveDeckInput();
-            else {
+            if (!navigating) {
               const left = operations.step(shell, screen, galaxy.deckEvents, choices.length > 0);
               const past = crewConsole.step(shell, screen, left, choices.length > 0);
               hear(shell, missions.pads.step(shell, screen, past, choices.length > 0), platform.view, now / 1000);
@@ -423,6 +421,7 @@ export async function runGame(
             }
           } else galaxy.stop();
         }
+        if (crossing || navigating) home.leaveDeckInput();
         const deck = home.active ? null : commandDeck(shell.run);
         const hour = deck ? war?.hour : undefined;
         const votes = shell.commanders.username !== null || shell.commanders.discord;
@@ -432,13 +431,14 @@ export async function runGame(
         const vesselId = deck ? (company?.aboardOf ?? '') : null;
         if (warp.frame(vesselId, planet, elapsed, shell.prefs.steady))
           platform.sound.score({ kind: 'home', action: 'transmit' });
-        if (deck) watch.deck(deck.profile, galaxy.full, warp.berth);
+        if (deck)
+          watch.aboard(shell, galaxy, warp.berth, crewConsole.active, missions.called, missions.briefing.active);
         Keel.warp(warp.streaks, warp.window(theater), warp.skyTime(hour));
         if (friends && shell.run) {
           const free = !shell.route && transfer < 0 && (!!deck || home.canVisit(shell));
           const menu = shell.route === 'paused' ? 'open' : free ? 'can' : 'cannot';
           const { p, profile } = shell.run;
-          const onDeck = deck ? { x: p.x, z: p.z, yaw: shell.facing()?.yaw ?? p.yaw } : null;
+          const onDeck = deck ? home.commander.onDeck(p, shell.facing()?.yaw) : null;
           company?.frame(onDeck, profile, !!shell.route, inMenu());
           const court = home.court(shell.profile?.alias ?? '');
           friends.frame(menu, court ?? company?.roster(shell.profile, orbit.crews()) ?? null);
@@ -448,7 +448,7 @@ export async function runGame(
         if (chat) {
           const covered = navigating || crossing || transfer >= 0;
           const here = chatPlace(shell, covered, home.canChat, !!deck && !warp.active, !!missions.mission);
-          const guided = watch.active && here && here !== 'mission';
+          const guided = here === 'court' ? watch.active : here === 'orbit' && watch.onDeck;
           chat.frame(here, here === 'orbit' ? planet : '', guided ? belowTracker(platform.view) : 0);
         }
         if (platform.prefs && platform.prefs !== heardPrefs) shell.heardPrefs((heardPrefs = platform.prefs));
@@ -504,13 +504,14 @@ export async function runGame(
         const shownShip = home.active || !joined ? undefined : profile;
         const quiet = busy || warp.active || transfer >= 0 || shell.wrist.active || shell.orbitalsOpen;
         const aboard = life.follow(shell, platform, commanders.slot, shownShip, quiet, last ?? 0);
+        const shot = home.commander.bridge(shell, life.gaps, aboard);
         const window = shell.refit.open ? platform.shipWindow : null;
         vessel.draw(window, shell.refit.shown, own ?? {}, last ?? 0, shell.prefs.steady);
         if (resized || home.showsHome || !run || stageOf(run.step).screen !== 'hub') deckMotion.clear();
         deckMotion.begin((last ?? 0) / 1000, shell.prefs.steady);
         if (!home.active) {
           galaxy.glass(shell, last ?? 0);
-          const chart = galaxy.draw(layers, stamps, shell, screen, deckForeground, profile, aboard, deckMotion);
+          const chart = galaxy.draw(layers, stamps, shell, screen, deckForeground, profile, shot.aboard, deckMotion);
           if (chart) {
             deckMotion.end();
             if (cursor !== 'default') platform.menus({ kind: 'cursor', cursor: (cursor = 'default') });
@@ -547,7 +548,7 @@ export async function runGame(
             poster,
             video: filmOf(platform.film, poster),
             bridge: layers.bridge,
-            aboard,
+            ...shot,
             screen,
           });
           if (shown.deckCamera)
@@ -555,7 +556,7 @@ export async function runGame(
           if (!shell.wrist.active && !shell.orbitalsOpen) {
             const { touchMode: touch, padMode } = shell;
             const cards = deckCards(screen, { touch, padMode }, platform.view);
-            if (watch.active && shown.deckCamera) cards.push(trackerBounds(platform.view, screen.width));
+            if (watch.onDeck && shown.deckCamera) cards.push(trackerBounds(platform.view, screen.width));
             if (shown.deckCamera) {
               const { steady } = shell.prefs;
               const { ctx } = layers;

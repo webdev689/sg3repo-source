@@ -1,6 +1,6 @@
 // The armory supplies the same spun beacon in the hand, over the wreck and over Raum.
 // The rules own both the preview and the release. A turn after release cannot drag the decal.
-import { callClock, strikes } from '../ordnance/clock.ts';
+import { callClock, PIECE, strikes } from '../ordnance/clock.ts';
 import type { Point } from '../render/g.ts';
 import type { Thrown } from '../run.ts';
 import { handsOf } from '../squad.ts';
@@ -268,7 +268,7 @@ function arrival({ flight, impact, thrown }: ReturnType<typeof handsOf>[number])
     }
   }
   if (impact?.slot === 3) strike(impact.x, impact.z, impact.age);
-  if (impact?.slot === 4) suitLock(impact.x, impact.z, impact.age / 0.55);
+  if (!run.brought && impact?.slot === PIECE.boost) suitLock(impact.x, impact.z, impact.age / 0.55);
 }
 
 /** The link collapses upward as a pack locks onto the suit, `t` from 0 to 1. There is no case. */

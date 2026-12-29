@@ -43,8 +43,8 @@ export const vein = ['#260f1b', '#3a1323', '#511727', '#742037', '#922238', '#bd
 export const iron = ['#272f33', '#3b4344', '#474b48', '#465355', '#625b53', '#676b5f'];
 
 /** The herbarium's twelve plants (`field/herbarium.json`, packed into the reference): each one's cell of the atlas,
- *  `[left, top, width, height]`, and its height in metres. Rows of four: arch tree, lantern reed, bracken, sedge;
- *  living, dry, then Axis-transformed. */
+ *  `[left, top, width, height]`, and its height in metres. The three trees are drawn from a sheet of their own. Rows of
+ *  four: arch tree, lantern reed, bracken, sedge; living, dry, then Axis-transformed. */
 export const species: readonly { id: string; rect: readonly [number, number, number, number]; meters: number }[] = [
   { id: 'green-arch', rect: [1, 10, 158, 182], meters: 6.5 },
   { id: 'green-lantern', rect: [175, 69, 130, 123], meters: 1.8 },
@@ -59,7 +59,7 @@ export const species: readonly { id: string; rect: readonly [number, number, num
   { id: 'axis-bracken', rect: [333, 485, 134, 91], meters: 1.65 },
   { id: 'axis-sedge', rect: [489, 528, 142, 48], meters: 0.58 },
 ];
-/** The plants cut from the herbarium, by species, and the convoy's 24 headings: filled once `Raum.ready` settles. */
+/** The three arch species share a sheet. Raum loads the plants and the 24 convoy headings together. */
 export const flora: Picture[] = [],
   panthers: Picture[] = [];
 

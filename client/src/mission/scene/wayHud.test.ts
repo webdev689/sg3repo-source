@@ -80,7 +80,7 @@ test('last call takes priority over field loot in every outdoor mission without 
     { conquest: { ...conquest, exit: leaving, finds, use } },
   ]) {
     assert.deepEqual(missionHint({ p: outside, ...job }, 'Use'), ['Get inside the ring']);
-    assert.match(missionHint({ p: aboard, ...job }, 'Use')![0], /Inspect/);
+    assert.deepEqual(missionHint({ p: aboard, ...job }, 'Use'), ['Use   Hold · Mine Alloy ore', { progress: 0.25 }]);
   }
   const supply = { ...sortie, exit: leaving, use: { ...use, does: 'open' as const } };
   assert.deepEqual(missionHint({ p: outside, sortie: supply }, 'Use'), ['Get inside the ring']);

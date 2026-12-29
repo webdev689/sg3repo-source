@@ -58,7 +58,7 @@ Some sequences compress time or slow a landing to show the effect. Use the rank 
 
 ## Unlocks
 
-Every commander starts with the Gatling, Boost pack, Field supplies and Artillery Strike. Other pieces cost
+Every commander can call the Gatling, Boost pack, Field supplies and Artillery Strike from rank 1. Other pieces cost
 Alloy at Operations. The price reflects what the piece can deliver at rank 1.
 
 | Alloy | Piece | Role |
@@ -83,6 +83,7 @@ and Boost pack charge have their own rules.
 |---|---:|---:|---:|---:|---|
 | Gatling, Flamethrower, Lobber | 360 | 315 | 315 | 315 | Loaded, plus 2 / 2 / 3 / 4 spares |
 | Ordnance Pack | 420 | 375 | 375 | 375 | 4 / 4 / 5 / 6 charges |
+| Boost pack delivery | 420 | 375 | 375 | 375 | One pack at the beacon |
 | Boost pack recharge | 3 | 2.5 | 2.5 | 2.25 | 14 / 14 / 12 / 12 stamina |
 | Field supplies | 150 | 135 | 120 | 105 | Primary, grenades and 40 health per soldier |
 | Panther | 300 | 300 | 300 | 240 | 3 calls |
@@ -162,10 +163,18 @@ shell. The walking pattern rewards lining up the salvo. Both patterns tighten by
 does 5.5 on a direct hit and up to 1.9 as fragments. The beam does 23 / 7 per second before lingering fire.
 The rail does 80 / 2 and retains its 900 hull hit. Friendly damage and the danger markings keep their own profiles.
 
-## The weapons and the pack
+## The weapons and packs
 
 A delivery link opens where the beacon lands and builds the piece, which waits there until someone takes it with E, A or
 Use. A weapon goes in the second slot, beside the commander's own gun.
+
+A soldier deploys with an empty back. The Boost pack and Ordnance Pack share one place in the loadout and one
+place on the soldier. Either pack can come from a squadmate. Taking a different pack replaces the one worn and
+its benefits, even when it had no refills left. A weapon change, revive or reconnect keeps the pack. A new
+soldier in Last Stand starts without one. The delivery timer runs separately from jump recharge.
+
+The intro relay still fits its caller directly and remembers the pack through the combat checkpoints. It stays
+behind on boarding. An old save in orbit gives no free boost, including on an Expedition where support is offline.
 
 | Piece | What it is |
 |---|---|
@@ -173,6 +182,7 @@ Use. A weapon goes in the second slot, beside the commander's own gun.
 | Flamethrower | 352 drops per tank, 0.10 per direct hit plus fire. Residual pressure also draws fuel |
 | Lobber | Six grenades per drum with 8 core damage, set to go off on contact or to bounce first |
 | Ordnance Pack | Worn, with four refills. Each adds up to two missing spares |
+| Boost pack | Jump again in midair to fire the jets. The caller’s rank sets the recharge and stamina cost |
 
 | | Keys | Pad | Touch |
 |---|---|---|---|

@@ -2,15 +2,21 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import type { City } from '../gpu/raumData.ts';
+import { basis, project } from '../mission/render/geometry.ts';
+import type { Aboard } from '../mission/keel/keel.ts';
+import type { HomeFrame } from './homeInput.ts';
+import { fileOf, runAt } from './shellForTests.ts';
+import { CommanderView } from './commanderView.ts';
 import { courtSeats, seatedAt } from '../gpu/courtAnnex.ts';
 import { COURT_LIMIT } from '../gpu/courtFigures.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { load } from '../mission/crew/atlas.ts';
 import { artAt, ART } from '../platform/art.ts';
 
-// body.ts allocates its local transfer actor at import. Only raster I/O is stubbed.
+// Only the staged rig test replaces raster I/O. Restore the surrounding suite's canvas afterwards.
 let canvases = 0;
-globalThis.OffscreenCanvas = class {
+const TestCanvas = class {
   constructor() {
     canvases++;
   }
@@ -109,7 +115,12 @@ test('Native heading follows camera and commander yaw, independent of pitch and 
 
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage)
-  test('Real rig reuses its canvases through roster churn, moving poses and in-place edits', async () => {
+  test('Real rig reuses its canvases through roster churn, moving poses and in-place edits', async (t) => {
+    const savedCanvas = globalThis.OffscreenCanvas;
+    globalThis.OffscreenCanvas = TestCanvas;
+    t.after(() => {
+      globalThis.OffscreenCanvas = savedCanvas;
+    });
     const original = globalThis.fetch;
     globalThis.fetch = (request) => {
       const file = request === artAt('mission/crew/rig') ? 'mission/crew/rig' : 'mission/crew/skin';
@@ -120,6 +131,7 @@ if (stage)
     } finally {
       globalThis.fetch = original;
     }
+    checkOwnCommander();
     const cache = new CourtActors();
     assert.equal(gestureDuration('wave'), 2.1);
     assert.equal(gestureDuration('salute'), 1.44);
@@ -162,6 +174,12 @@ if (stage)
       const roster = Array.from({ length: COURT_LIMIT }, (_unused, index) => ({ ...person, id: group + '-' + index }));
       const crowd = cache.figures(roster, 'me', group, view.eye, view);
       assert.equal(new Set(crowd.map((peer) => peer.portrait)).size, COURT_LIMIT);
+      const withSelf = cache.figures(roster, 'me', group, view.eye, view, 16 / 9, [], true);
+      assert.equal(withSelf.length, COURT_LIMIT - 1);
+      assert.deepEqual(
+        withSelf.map((peer) => peer.id),
+        crowd.slice(0, -1).map((peer) => peer.id),
+      );
     }
     assert.equal(canvases - start, 2 * COURT_LIMIT);
     // A crowd that walks changes its pictures a few at a time, not all of them in one frame.
@@ -176,3 +194,82 @@ if (stage)
     }
   });
 else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
+
+// Run with the same staged rig and raster boundary as the visiting commanders.
+function checkOwnCommander() {
+  const local = new CommanderView();
+  const look = { ...fileOf().look };
+  const profile = fileOf({ save: 'orbit', cleared: true, look });
+  const run = runAt('orbit', { profile });
+  const deck = { x: 0, y: 1.65, z: -6.15, yaw: 0, pitch: -0.13 };
+  const gaps = [1.54, 1.54] as const;
+  const watch = { id: 'watch/7', x: 1, z: -9, portrait: new OffscreenCanvas(48, 64) };
+  const crew: Aboard = () => ({ figures: [watch], gaps });
+  const shown = local.deck(run, deck, gaps, crew, false);
+  const camera = shown.deckCamera!;
+  assert.ok(camera.z > deck.z + 2.7 && camera.y > deck.y);
+  for (const [w, h] of [
+    [844, 390],
+    [1024, 768],
+    [1536, 864],
+    [2560, 1080],
+  ] as const) {
+    const point = (y: number) => project(camera, basis(camera), deck.x, y, deck.z, w, h);
+    assert.ok(point(1.96).y > 0 && point(0).y < h && point(1.4).x < w / 2);
+  }
+  const placed = shown.aboard!(camera, 16 / 9);
+  assert.equal(placed.gaps, gaps);
+  const [body, other] = placed.figures;
+  assert.equal(other, watch);
+  assert.deepEqual(shown.aboard!({ ...camera, z: deck.z + 0.9 }, 16 / 9).figures, [watch]);
+  assert.equal(body!.x, deck.x);
+  assert.equal(body!.z, deck.z);
+  assert.notEqual(body!.portrait, watch.portrait);
+  look.outfit = 4;
+  const changed = local.deck(run, deck, gaps, crew, false).aboard!(camera, 16 / 9).figures[0]!;
+  assert.equal(body!.portrait, changed.portrait);
+  assert.notEqual(body!.revision, changed.revision);
+  const side = local.deck(run, { ...deck, yaw: Math.PI / 2 }, gaps, crew, true).deckCamera!;
+  assert.equal(local.onDeck(deck, Math.PI / 2).yaw, 0);
+  const sideAt = (y: number) => project(side, basis(side), deck.x, y, deck.z, 768, 432);
+  assert.ok(sideAt(1.96).y > 0 && sideAt(0).y < 432, 'the jamb still leaves room for the cap and boots');
+  const frame = { look, time: 61, steady: true, sprint: false } as HomeFrame;
+  const city = { blocks: [] } as unknown as City;
+  const player = { x: 0, z: 20, yaw: 0, pitch: 0.16, bob: 0 };
+  const court = () => local.court(player, frame, undefined, undefined, 0, city, [], 16 / 9);
+  const back = court();
+  assert.equal(back.figure?.portrait, body!.portrait);
+  player.yaw = Math.PI;
+  const front = court();
+  assert.equal(front.yaw, back.yaw);
+  assert.notEqual(front.figure?.revision, back.figure?.revision);
+  assert.equal(courtFacing(front.yaw, player.x, player.z, front.cam.eye), 0);
+  const wall = { x: 0, z: 19.2, w: 4, d: 0.1, s: 0, c: 1 };
+  const close = local.court(player, frame, undefined, undefined, 0, { ...city, blocks: [wall] }, [], 16 / 9);
+  assert.equal(close.figure, undefined);
+  assert.equal(close.yaw, back.yaw);
+  assert.equal(local.third, true);
+  assert.ok(court().figure);
+  const wave = local.court(player, frame, undefined, 'wave', 60.65, city, [], 16 / 9);
+  assert.notEqual(wave.figure?.revision, front.figure?.revision);
+  player.x += 0.2;
+  const step = court();
+  assert.equal(step.yaw, Math.PI / 2);
+  assert.notEqual(step.figure?.revision, wave.figure?.revision);
+  const seat = courtSeats[0]!;
+  const sat = local.court({ ...player, yaw: seat.yaw }, frame, seat, undefined, 0, city, [], 16 / 9);
+  assert.equal(sat.yaw, seat.yaw);
+  assert.equal(sat.figure?.x, seatedAt(seat).x);
+  local.toggle();
+  assert.equal(court().figure, undefined);
+  assert.equal(local.deck(run, deck, gaps, crew, false).aboard, crew);
+  assert.equal(local.deck(run, deck, gaps, crew, false).deckCamera, undefined);
+  local.toggle();
+  assert.equal(local.deck(run, { ...deck, x: 0, z: 20.25 }, gaps, crew, true).deckCamera, undefined);
+  assert.ok(local.deck(run, deck, gaps, crew, true).deckCamera);
+  const walk = { x: 0, z: 0, walking: true, distance: 0.1 };
+  assert.deepEqual(peerMotion(walk, 0, [0, 0, 0]), peerMotion(walk, 0.25, [0, 0, 0]));
+  local.toggle();
+  local.reset();
+  assert.equal(local.third, true);
+}

@@ -75,6 +75,7 @@ const assets = {
   mission: base64(readFileSync(join(root, 'target/operations', wasm, 'release/mission_wasm.wasm'))),
   understory: base64(art('mission/field/understory')),
   study: process.argv.includes('--flora'),
+  trees: base64(art('mission/field/trees')),
   herbarium: base64(art('mission/field/herbarium')),
   convoy: base64(art('mission/field/convoy')),
   firearms: rifleSource(staged),

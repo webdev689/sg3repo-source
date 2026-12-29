@@ -92,7 +92,10 @@ test('each rank of what a mission calls down is the rules’ own, and betters th
   const says: Readonly<Record<string, (i: number) => object>> = {
     ...{ gatling: weapon, flamethrower: weapon, lobber: weapon },
     pack: (i) => ({ wait: numbers('PACK_WAIT')[i], ...more(`${refills[i]} refills`) }),
-    boost: (i) => more(`charges in ${ticks[i]! / 60} s`, `${stamina[i]} stamina a boost`),
+    boost: (i) => ({
+      wait: numbers('PACK_WAIT')[i],
+      ...more(`charges in ${ticks[i]! / 60} s`, `${stamina[i]} stamina a boost`),
+    }),
     ...{
       panther: (i: number) => armed(i, 'PANTHER_WAIT'),
       meerkatAuto: armed,

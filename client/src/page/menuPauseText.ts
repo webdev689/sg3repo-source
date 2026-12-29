@@ -41,14 +41,23 @@ function pauseControls(run: Paused): string {
   ];
   const codex: Binding = ['Codex', 'M', 'View', 'Codex'];
   const carry: Binding = ['Carry / Set down', 'E', 'A', 'Use'];
+  const camera: Binding = ['Vehicle camera', 'V', 'D-pad right', 'View'];
   const system: Binding[] = [];
   let hint = '';
   if (run.rescue) {
     group('Rescue', [...move, carry, ['Revive', 'Hold E', 'Hold A', 'Hold USE'], codex]);
     hint = 'Hold interact near your squadmate until the bar fills. Letting go or moving away resets progress.';
+  } else if (context === 'intro' && stageOf(run.step).mounted) {
+    group('Panther turret', [
+      ['Turn turret', 'Mouse / arrows', 'Right stick', 'Drag'],
+      ['Fire', 'Hold left click or J', 'Hold RT', 'Hold Fire'],
+      ['Steady gun', 'Hold right click or K', 'Hold LT', 'Hold Aim'],
+      camera,
+    ]);
   } else if (context === 'city') {
     group('Sol Court', [
       ...move,
+      ['Commander camera', 'V', 'R3', 'View'],
       ['Interact', 'E / Enter', 'A', 'Tap'],
       ['Back', 'Q / Backspace', 'B', 'Back'],
       ['City directory', 'Tab', 'View', 'Tap location'],
@@ -57,22 +66,32 @@ function pauseControls(run: Paused): string {
   } else if (context === 'vessel') {
     group('Vessel', [
       ...move,
+      ['Crew / Operations', 'E', 'A', 'Tap the screen'],
       ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
+      ['Commander camera', 'V', 'R3', 'View'],
       ['Sol Court, at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],
+    ]);
+    group('Galaxy map', [
+      ['Choose a planet', 'Left / Right', 'D-pad left / right', 'Tap planet'],
+      ['Open Intel', 'I', 'Point and press A', 'Tap Intel'],
+      ['Open system', 'Enter', 'Point and press A', 'Tap System'],
+      ['Warp to planet', 'Enter in system', 'Point and press A', 'Tap Warp'],
+      ['Back', 'Esc', 'B', 'Back arrow'],
     ]);
     group('Mission planning', [
       ['Choose a region', 'Left / Right', 'D-pad left / right', 'Tap region'],
-      ['Plan mission', 'Enter', 'Point and press A', 'Plan mission'],
+      ['Plan mission', 'Enter at site', 'Point and press A', 'Plan mission'],
       ['Choose landing', 'WASD', 'Left stick', 'Tap map'],
       ['Mission / Squad', 'Q / E', 'LB / RB', 'Tap tab'],
       ['Back', 'Esc / Backspace', 'B', 'Back'],
       ['Transmat pad · Ready / Stop', 'E', 'A', 'Ready / Stop'],
     ]);
-    hint = 'Lock in the mission at the galaxy console to open the transmat pads.';
+    hint =
+      'Intel lets you scout without traveling. Plan missions in orbit above your target. Lock in a mission to open the transmat pads.';
   } else {
     move.push(['Jump / Climb', 'Space', 'LB', 'Jump / Climb'], ['Crouch / Slide', 'C', 'R3', 'Low / Slide']);
     if (boost) move.push(['Boost pack', 'Space in air', 'LB in air', 'Boost in air']);
-    move.push(['Interact', 'E', 'A', 'Use'], ['Vehicle camera', 'V', 'D-pad right', 'View']);
+    move.push(['Interact', 'E', 'A', 'Use'], camera);
     group('Movement', move);
     group('Navigation', [
       codex,
@@ -121,7 +140,9 @@ function pauseControls(run: Paused): string {
     if (field) system.push(['Starfarer', 'I', 'Start', 'Pause (II)']);
     hint = 'Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to climb.';
     if (boost && run.boost === null) {
-      hint += field ? ' Call the boost pack from Orbitals.' : ' Call the boost pack at the west relay or outside.';
+      hint += field
+        ? ' Call the boost pack from Orbitals and pick it up at the beacon.'
+        : ' Call the boost pack at the west relay or outside.';
       hint += ' Jump again in midair to boost.';
     }
   }
@@ -141,7 +162,21 @@ function pauseControls(run: Paused): string {
   );
 }
 
+function watchControl(run: Paused): string {
+  const context = pauseContext(run);
+  if (!run.firstWatch || (context !== 'city' && context !== 'vessel')) return '';
+  const [action, hint] = {
+    start: ['Start First Watch', 'Follow the guide from Sol Court to your vessel.'],
+    stop: ['Pause First Watch', 'Hide the guide and keep your place.'],
+    resume: ['Resume First Watch', 'Pick up the guide where you left off.'],
+    replay: ['Replay First Watch', 'Follow the guide again from the Market.'],
+  }[run.firstWatch];
+  return `<div class="stRow stAct"><span class="stLabel"><strong>Tutorial</strong><small id="watchHint">${hint}</small></span>
+    <button type="button" id="firstWatch" aria-describedby="watchHint">${action}</button></div>`;
+}
+
 function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string {
+  const watch = watchControl(run);
   const gain = (id: 'volume' | 'speech' | 'effects' | 'music' | 'ambience', label: string, hint: string) =>
     settingSlider(id, label, hint, prefs[id] ?? 1, 0, 1, 0.01, '%');
   const speed = (id: 'sens' | 'padSens' | 'adsSens', label: string, hint: string) =>
@@ -171,8 +206,9 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
     {
       id: 'gameplay',
       title: 'Gameplay',
-      summary: 'Combat assistance',
+      summary: watch ? 'First Watch and combat assistance' : 'Combat assistance',
       body:
+        watch +
         settingToggle('assist', 'Aim assistance', 'Make it easier to hit a target near the reticle.', prefs.assist) +
         settingToggle('story', 'Reduced damage', 'Take less damage from enemy attacks.', prefs.story) +
         settingToggle(

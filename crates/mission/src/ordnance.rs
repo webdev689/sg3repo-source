@@ -138,7 +138,7 @@ impl Calls {
     }
 
     /// The seconds until a piece may be called, however many are left.
-    fn wait(&self, piece: u32, now: f64) -> f64 {
+    pub(crate) fn wait(&self, piece: u32, now: f64) -> f64 {
         let own = self.ready[piece as usize - 1];
         let until = if ranks::flown(piece) && self.armed > own { self.armed } else { own };
         if until - now > 1e-8 { until - now } else { 0. }
@@ -369,7 +369,7 @@ impl Run {
         let calls = &self.support.calls;
         out.open("brought", "[");
         for piece in calls.payloads() {
-            let kept = !matches!(piece, GATLING..=BOOST) || piece == GATLING;
+            let kept = !matches!(piece, SUPPLY | crate::support::STRIKE);
             out.open("", "{");
             out.whole("slot", piece);
             out.text("id", ORDNANCE[piece as usize - 1].id);

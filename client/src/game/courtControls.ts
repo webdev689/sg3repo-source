@@ -28,21 +28,36 @@ export function label(
 export function courtCommands(view: View, touch: boolean, pad: boolean) {
   const map = fieldCell(touch ? '' : pad ? 'VIEW' : 'TAB', 'DIRECTORY', C.ice);
   const commands = hubCommands(view, touch, pad, map);
-  const { x, seam, pause } = commands;
-  return { ...commands, directory: { ...pause, x, w: seam - x } };
+  const { camera, pause } = commands;
+  const x = camera.x + camera.w;
+  return { ...commands, directory: { ...pause, x, w: pause.x - x } };
 }
 
-/** Pause, after any cell of the place's own. */
-export function hubCommands(view: View, touch: boolean, pad: boolean, own?: ReturnType<typeof fieldCell>) {
+/** The commander's view and Pause bracket any action specific to this place. */
+export function hubCommands(
+  view: View,
+  touch: boolean,
+  pad: boolean,
+  own?: ReturnType<typeof fieldCell>,
+  canView = true,
+) {
   const { left, top, w, h, scale } = courtStrip(view);
+  const camera = fieldCell(touch ? '' : pad ? 'R3' : 'V', 'VIEW', C.teal);
   const pause = fieldCell(touch ? '' : pad ? 'START' : 'P', 'PAUSE', C.cloud);
-  const cells = own ? [own, pause] : [pause],
+  // Leave two full-size gesture targets beside chat on short, inset phone screens.
+  const compact = !!own && touch && w < 390 * scale && h < 280 * scale;
+  if (compact) {
+    camera.width = pause.width = 44;
+    own.width = 56;
+  }
+  const cells = own ? [camera, own, pause] : canView ? [camera, pause] : [pause],
     width = stripWidth(cells),
     height = touch ? 29 : 24;
-  const x = left + w - (width + 13) * scale,
-    y = top + h - (height + 13) * scale;
+  const x = left + w - (width + (compact ? 4 : 13)) * scale,
+    y = top + h - (height + (touch && h < 230 ? 8 : 13)) * scale;
   const hit = Math.max(44, height * scale),
-    seam = own ? x + (own.width + 3) * scale : x;
+    seam = canView ? x + (camera.width + 3) * scale : x,
+    last = seam + (own?.width ?? 0) * scale;
   const bounds = { y: y + (height * scale - hit) / 2, h: hit };
   return {
     cells,
@@ -51,8 +66,8 @@ export function hubCommands(view: View, touch: boolean, pad: boolean, own?: Retu
     x,
     y,
     scale,
-    seam,
-    pause: { ...bounds, x: seam, w: x + width * scale - seam },
+    camera: { ...bounds, x, w: seam - x },
+    pause: { ...bounds, x: last, w: (pause.width + (canView ? 3 : 6)) * scale },
   };
 }
 
@@ -100,5 +115,15 @@ export function hubActions(
       pen.box(5, height - 3, width - 10, 2, C.steel);
       pen.box(5, height - 3, (width - 10) * progress, 2, C.teal);
     }
+  });
+}
+
+export function gestureLabels(ctx: Ink, boxes: readonly Box[], size: number) {
+  boxes.forEach((b, i) => {
+    ctx.fillStyle = '#0c1c2dd9';
+    ctx.fillRect(b.x, b.y + 4, b.w, b.h - 8);
+    ctx.fillStyle = '#769da4';
+    ctx.fillRect(b.x, b.y + 4, 2, b.h - 8);
+    label(ctx, i ? 'WAVE' : 'SALUTE', b.x + b.w / 2, b.y + b.h / 2, 11 * size, '#e3f4f3', b.w - 5, 'Space', 'center');
   });
 }

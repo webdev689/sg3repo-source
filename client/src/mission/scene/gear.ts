@@ -299,6 +299,7 @@ export function drawGear(
   if (run.dead || stageOf(run.step).screen === 'hub') return;
   const p = fieldPen(ctx, signal);
   if (file.boostPack) fieldMotion.draw(ctx, 'boost', () => drawBoostGauge(p, run, e, mode === 'touch', secondary));
+  else fieldMotion.forget('boost');
   const kit = equipment(run, file);
   if (kit && teachThrow !== undefined) {
     kit.teachThrow = teachThrow;

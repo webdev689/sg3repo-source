@@ -152,6 +152,11 @@ What the game sounds like: its music, its rooms, its effects and its voices. A m
   fails.
 - **The commander says the recruit’s callsign** by radio and aboard ship, made with the line from English spelling
   (`speech/nameVoice.ts`); one with no Latin letter or digit is said as Four.
+  On deck the commander says their own name the same way. The captions, the wrist and the HUD call them Commander, and
+  the voice stays Venn's.
+- **How a line of the intro sounds** goes by who says it and the scene, never by the scene alone (`introDelivery` in
+  `platform/introStage.ts`): after Hale's loss the player is worn out and the commander answers in the usual radio
+  voice.
 - **The squad speaks on a mission** (`mission/fieldSpeech.ts`, its words in `mission/fieldSpeechWords.ts`): of somebody
   down, carried or back up, a friendly blast, a Bulwark, low ammunition, and the quiet after a hard fight. One soldier
   who is there says it, by their character, and is louder beside gunfire. The player's own is heard near and the rest by

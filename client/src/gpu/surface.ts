@@ -11,7 +11,7 @@ export const SAMPLES = 4;
 /** A reader of pictures bound as `kind`, `layer` naming the one it reads of several. */
 const reader = (name: string, kind: string, layer = '') => /* wgsl */ `
 fn ${name}(picture: ${kind}<f32>, blended: sampler, ${layer && `${layer}: i32, `}uv: vec2f, across: vec2f, down: vec2f,
-  slot: vec4f) -> vec4f {
+  slot: vec4f${layer ? '' : ', isolate: bool'}) -> vec4f {
   let size=vec2f(textureDimensions(picture));
   let x=across*size; let y=down*size;
   let wide=dot(x,x)>dot(y,y);
@@ -22,7 +22,9 @@ fn ${name}(picture: ${kind}<f32>, blended: sampler, ${layer && `${layer}: i32, `
   let height=max(length(short)/rows,1.);
   let steps=clamp(ceil(length(long)/height),1.,8.);
   let level=log2(max(height,length(long)/steps));
-  let inset=.5*exp2(min(level,log2(least)-1.)); let middle=(slot.xy+slot.zw)*.5;
+  // The outer taps of a trilinear read can reach half a texel into the coarser level.
+  let margin=${layer ? 'level' : 'select(level,ceil(level),isolate)'};
+  let inset=.5*exp2(min(margin,log2(least)-1.)); let middle=(slot.xy+slot.zw)*.5;
   var sum=vec4f(0.);
   for(var row=0.;row<rows;row+=1.){
     for(var i=0.;i<steps;i+=1.){
@@ -39,7 +41,10 @@ fn ${name}(picture: ${kind}<f32>, blended: sampler, ${layer && `${layer}: i32, `
  *  lines, and never outside `slot`, the left, top, right and bottom of its tile in pixels. `layerAt`: the same of one
  *  of a picture's layers. `cutout`: the samples a cut-out of that alpha covers. */
 export const SURFACE = /* wgsl */ `${CRISP_AT}
-${reader('surfaceAt', 'texture_2d')}
+${reader('surfaceCellAt', 'texture_2d')}
+fn surfaceAt(picture: texture_2d<f32>, blended: sampler, uv: vec2f, across: vec2f, down: vec2f, slot: vec4f) -> vec4f {
+  return surfaceCellAt(picture,blended,uv,across,down,slot,false);
+}
 ${reader('layerAt', 'texture_2d_array', 'layer')}
 fn cutout(alpha: f32) -> u32 { return (1u<<u32(saturate(alpha)*${SAMPLES}.+.5))-1u; }
 `;

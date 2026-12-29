@@ -96,7 +96,8 @@ test('field controls follow the issued pack, blade and active utility', () => {
   assert.match(card({ place: '<b>Defense</b>' }), /pLocation">&lt;b&gt;Defense&lt;\/b&gt;/);
   assert.doesNotMatch(bindings({}), /west relay|Boost pack|Boost in air/);
   assert.match(bindings({}), /scope="rowgroup".*Movement.*Navigation.*Combat.*Ordnance.*Menu/);
-  assert.match(bindings({ brought: [4] }), /Call the boost pack from Orbitals/);
+  assert.match(bindings({ brought: [4] }), /Call the boost pack from Orbitals and pick it up at the beacon/);
+  assert.doesNotMatch(bindings({ brought: [4], boost: 0 }), /Call the boost pack/);
   assert.match(bindings({ boost: 0, touch: true }), /Boost in air.*Draw \/ Sheathe blade.*Hold B.*Strike \/ Chain/);
   assert.match(bindings({ tool: true }), /Repair Tool in hand \/ Put away/);
   assert.doesNotMatch(bindings({ tool: true }), /Use Medpatch/);
@@ -151,17 +152,27 @@ test('a shared orbit checkpoint names the right hub and shows the current contro
     const html = page(false);
     assert.match(pauseView(html, 1), city ? /<h2>Sol Court<\/h2>/ : /<h2>Iron Vow<\/h2>/);
     const bindings = pauseView(html, 3);
+    assert.match(bindings, /Commander camera<\/th><td>V<\/td><td>R3/);
     assert.match(bindings, /Pause \/ Resume<\/th><td>P \/ Esc<\/td><td>Start<\/td>/);
     assert.match(bindings, city ? /Board vessel<\/th><td>Hold N/ : /Sol Court, at Raum<\/th><td>Hold N/);
     assert.doesNotMatch(bindings, /Social<\/th>|Starfarer|Inspect Utility/);
     const touch = pauseView(page(true), 3);
+    assert.match(touch, /Commander camera<\/th><td>View<\/td><td>R3/);
     assert.match(touch, /Pause \/ Resume<\/th><td>Pause \/ Resume<\/td><td>Start/);
     if (city) {
       assert.match(bindings, /City directory<\/th><td>Tab<\/td><td>View/);
       assert.match(touch, /City directory<\/th><td>Tap location<\/td><td>View/);
     } else {
       assert.doesNotMatch(bindings, /City directory/);
+      assert.match(bindings, /Crew \/ Operations<\/th><td>E<\/td><td>A/);
+      assert.match(touch, /Crew \/ Operations<\/th><td>Tap the screen/);
       assert.match(bindings, /Galaxy map at the table<\/th><td>E \/ M<\/td><td>A/);
+      assert.match(bindings, /Choose a planet.*Open Intel<\/th><td>I<\/td><td>Point and press A/);
+      assert.match(touch, /Tap planet.*Tap Intel.*Tap System.*Tap Warp/);
+      assert.match(
+        bindings,
+        /Warp to planet<\/th><td>Enter in system.*Choose a region.*Plan mission<\/th><td>Enter at site/,
+      );
       assert.match(bindings, /Mission planning.*Choose landing<\/th><td>WASD<\/td><td>Left stick/);
       assert.match(bindings, /Transmat pad · Ready \/ Stop<\/th><td>E<\/td><td>A/);
       assert.match(touch, /Plan mission.*Tap map.*Ready \/ Stop/);
@@ -588,4 +599,20 @@ test('a mission’s soldier shows their own faction, never the opening’s searc
     assert.ok(card.includes(`<span class="sfPennant" aria-hidden="true">${factionGlyph('Jovian')}`), place);
     assert.match(pauseView(card, 0), /data-field-actor/, 'the live soldier still fills the panel');
   }
+});
+
+test('the chase and Meerkat fight show only the gunner’s controls', () => {
+  for (const step of ['chase', 'tank']) {
+    for (const touch of [false, true]) {
+      const card = pausedCard(pausedAt(step, { touch }), freshPrefs(false));
+      const keys = card.match(/<table id="controls".*?<\/table>/s)?.[0];
+      assert.ok(keys);
+      assert.match(keys, /Panther turret.*Right stick.*Hold RT.*Hold LT.*D-pad right.*Pause \/ Resume/);
+      assert.match(keys, touch ? /Drag.*Hold Fire.*Hold Aim.*View/ : /Mouse.*left click or J.*right click or K/);
+      assert.doesNotMatch(keys, /Codex|Jump \/ Climb|Throw grenade|Call orbital|Boost pack|Medpatch/);
+    }
+  }
+  const onFoot = pausedCard(pausedAt('repair'), freshPrefs(false));
+  assert.match(onFoot, /Jump \/ Climb.*Codex.*Throw grenade/);
+  assert.doesNotMatch(onFoot, /Panther turret/);
 });

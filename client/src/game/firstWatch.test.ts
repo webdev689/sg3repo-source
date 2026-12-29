@@ -7,13 +7,15 @@ import { counters } from '../../../shared/crew/market.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform, Store } from '../platform/platform.ts';
+import type { UiMotion } from '../platform/uiMotion.ts';
 import { courtCommands } from './courtControls.ts';
 import { destinations, courtStrip, courtLayout, type Box } from './courtDirectory.ts';
+import { chart } from './conquestJourneyForTests.ts';
 import { FirstWatch } from './firstWatch.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { HOME_TIMING } from './homeInput.ts';
 import { fileOf, key, PREFS, shellAt, VIEW } from './shellForTests.ts';
-import { belowTracker, trackerBounds } from './watchTracker.ts';
+import { belowTracker, trackerBounds, trackWatch } from './watchTracker.ts';
 
 const profile = fileOf({
   cleared: true,
@@ -127,10 +129,10 @@ test('a reload after the meeting checkpoint but before the flight still delivers
   make().follow(profile, true);
   await Promise.resolve();
   const reconnect = make();
-  reconnect.deck(profile, false);
+  reconnect.deck(profile);
   await Promise.resolve();
   assert.equal(said.length, 0);
-  assert.equal(reconnect.objective(keys), undefined);
+  assert.match(reconnect.objective(keys)!.detail, /letter/);
   assert.equal(reconnect.welcome(PREFS, [], keys), true);
   assert.equal(reconnect.modal, true);
 });
@@ -156,7 +158,16 @@ test('a visit can resume from orbit, and the letter survives closing the game be
   assert.equal(last?.menu, null);
 });
 
-test('the directory, staffed desks, live deck and fully open map advance exactly one tour', async () => {
+function inspectPlanet(watch: FirstWatch, file: typeof profile) {
+  const { state, activate } = chart();
+  watch.deck(file, { chart: state });
+  assert.equal(watch.active, true);
+  activate('cell-tern', 'details');
+  watch.deck(file, { chart: state });
+  assert.equal(watch.active, false);
+}
+
+test('the staffed desks, stations and Intel advance exactly one tour', async () => {
   for (const [index, pledge] of factions.entries()) {
     const { make, said } = fixture();
     const file = { ...profile, pledge };
@@ -178,7 +189,7 @@ test('the directory, staffed desks, live deck and fully open map advance exactly
     assert.equal(watch.destination, index);
     assert.ok(watch.objective(keys, city)!.hint.includes(districts[index]!.name));
     watch.meet((index + 1) % 4, false);
-    watch.deck(file, true);
+    watch.deck(file, { chart: chart().state });
     assert.equal(watch.objective(keys)?.step, 3);
     assert.equal(
       said.some((message) => message.kind === 'news'),
@@ -191,15 +202,22 @@ test('the directory, staffed desks, live deck and fully open map advance exactly
     resume.meet(index, false);
     assert.equal(resume.objective(keys, city)?.step, 4);
     assert.equal(resume.destination, -1);
-    resume.deck(file, false);
+    resume.deck(file);
     assert.equal(resume.objective(keys)?.step, 5);
+    assert.match(resume.objective(keys, city)!.title, /Board/);
     assert.equal(resume.objective(keys, city)?.step, 4, 'a return to the city still requires boarding');
     assert.equal(resume.objective(keys)?.step, 5);
+    resume.deck(file, { crew: true });
+    assert.equal(resume.objective(keys)?.step, 6);
+    resume.deck(file, { operations: true });
+    assert.equal(resume.objective(keys)?.step, 7);
     assert.match(resume.objective(keys)!.hint, /press E/);
     assert.match(resume.objective({ touch: true })!.hint, /Tap/);
     assert.match(resume.objective({ ...keys, padMode: true })!.hint, /press A/);
-    resume.deck(file, true);
-    resume.deck(file, true);
+    resume.deck(file, { chart: chart().state });
+    assert.equal(resume.objective(keys)?.step, 8);
+    inspectPlanet(resume, file);
+    resume.deck(file, { chart: chart().state });
     assert.equal(said.filter((message) => message.kind === 'news').length, 1);
     assert.equal(resume.active, false);
     const again = make();
@@ -264,6 +282,23 @@ test('the watch stays under the compass and city name and inside the safe area',
   }
 });
 
+test('the guide gives its place to the prompt to speak on a phone held upright, and keeps it on a wider screen', () => {
+  const said: unknown[] = [];
+  const watch = { objective: () => ({ step: 2 }), announce: (one: unknown) => said.push(one) } as unknown as FirstWatch;
+  const drawn = (width: number, height: number, speaker?: number) => {
+    const view = { width, height, ratio: 1 };
+    const keys: string[] = [];
+    const motion = { draw: (_ctx: unknown, key: string) => keys.push(key) } as unknown as UiMotion;
+    const place = { view, target: 0, cursor: -1, ...(speaker !== undefined && { speaker }) };
+    trackWatch(watch, motion, {} as OffscreenCanvasRenderingContext2D, view, width, true, false, place);
+    return keys.length > 0;
+  };
+  assert.ok(drawn(390, 219));
+  assert.ok(!drawn(390, 219, 0));
+  assert.ok(drawn(844, 390, 0) && drawn(1024, 768, 0));
+  assert.equal(said.length, 4, 'a screen reader hears it all the same');
+});
+
 test('a detour to another planet never offers an unavailable landing control', async () => {
   const { make } = fixture();
   const watch = make();
@@ -271,11 +306,11 @@ test('a detour to another planet never offers an unavailable landing control', a
   await Promise.resolve();
   watch.welcome(PREFS, [], keys);
   watch.welcome(PREFS, [start], keys);
-  watch.deck(profile, false, '');
+  watch.deck(profile, { berth: '' });
   assert.equal(watch.objective(keys), undefined);
-  watch.deck(profile, true, 'Calyx');
+  watch.deck(profile, { berth: 'Calyx', chart: chart().state });
   assert.match(watch.objective(keys)!.hint, /Raum.*galaxy map/);
-  watch.deck(profile, false, 'Raum');
+  watch.deck(profile, { berth: 'Raum' });
   assert.match(watch.objective(keys)!.hint, /Hold N/);
   assert.match(watch.objective({ touch: true })!.hint, /Hold Sol Court/);
   assert.match(watch.objective({ ...keys, padMode: true })!.hint, /Hold Y/);
@@ -291,7 +326,7 @@ test('a drill or practice session cannot complete a previous commander’s tour'
   watch.welcome(PREFS, [start], keys);
   watch.meet(seller, true);
   watch.meet(factions.indexOf('Dorset'), false);
-  watch.deck({ ...profile, practice: true }, true);
+  watch.deck({ ...profile, practice: true }, { chart: chart().state });
   assert.equal(watch.active, false);
   assert.equal(
     said.some((msg) => msg.kind === 'news'),
@@ -330,15 +365,19 @@ test('the final tutorial text fits every faction and control scheme, including s
       const district = watch.destination;
       review(district);
       review(-1);
-      watch.deck(file, false, 'Calyx');
+      watch.deck(file, { berth: 'Calyx' });
       review();
-      watch.deck(file, false, 'Raum');
+      watch.deck(file, { berth: 'Raum' });
       review();
       watch.meet(Math.max(0, district), false);
       review(-1);
-      watch.deck(file, false);
+      watch.deck(file);
       review();
-      watch.deck(file, true);
+      watch.deck(file, { crew: true });
+      review();
+      watch.deck(file, { operations: true });
+      review();
+      inspectPlanet(watch, file);
       assert.equal(watch.active, false);
       const news = said.filter((msg) => msg.kind === 'news');
       assert.equal(news.length, 1);
@@ -433,8 +472,10 @@ test('visiting both desks advances the route without a purchase or hire and wait
   route.step(shell, 0.01, []);
   route.step(shell, 2, []);
   assert.equal(route.active, false);
-  watch.deck(profile, false);
+  watch.deck(profile);
   assert.equal(watch.objective(keys)?.step, 5);
-  watch.deck(profile, true);
+  watch.deck(profile, { crew: true });
+  watch.deck(profile, { operations: true });
+  inspectPlanet(watch, profile);
   assert.equal(said.filter((msg) => msg.kind === 'news').length, 1);
 });

@@ -2,6 +2,7 @@
 // surfaces. Only the boom needs a margin for the near plane and the decorative shell.
 import { BRIDGE_MOUTH, BRIDGE_Z } from '../../platform/vessel.ts';
 import { apron, height } from '../field/ground.ts';
+import { jambs, type Gaps } from '../keel/pressureDoors.ts';
 import { deckBlocks } from '../keel/keel.ts';
 import { runs, type Stop } from '../passages.ts';
 import type { Camera } from '../render/g.ts';
@@ -349,7 +350,7 @@ function bridge(s: Sweep) {
 
 // The Keel uses a separate coordinate system. Match deck.rs at both thresholds
 // and the crew terminal recess, keeping the lens below the pressure ribs.
-export function deckClearance(eye: Position, desired: Position, blocks: ReturnType<typeof deckBlocks>) {
+export function deckClearance(eye: Position, desired: Position, blocks: ReturnType<typeof deckBlocks>, gaps?: Gaps) {
   const s = new Sweep(eye, desired, radius);
   s.plane(eye.y, s.dy, 0, 0, 1);
   bridge(s);
@@ -364,6 +365,15 @@ export function deckClearance(eye: Position, desired: Position, blocks: ReturnTy
     s.box(1.508, 1.7955, z - 0.3095, z + 0.3095);
     s.box(-1.7955, -1.508, z - 0.3095, z + 0.3095);
   }
+  // Test the moving leaves as well as the fixed surround, including a partially open seal.
+  if (gaps)
+    for (const i of [0, 1] as const) {
+      const z = jambs[i],
+        gap = gaps[i];
+      if (gap >= 1.5) continue;
+      s.box(-1.54, -gap, z - 0.11, z + 0.11);
+      s.box(gap, 1.54, z - 0.11, z + 0.11);
+    }
   for (const b of blocks) {
     s.box(b.x - b.w / 2, b.x + b.w / 2, b.z - b.d / 2, b.z + b.d / 2);
   }

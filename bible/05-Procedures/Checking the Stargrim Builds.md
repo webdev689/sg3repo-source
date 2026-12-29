@@ -65,14 +65,11 @@ The importer checks the archives and every selected file before publishing the n
 must be outside the checkout. Never replace an existing stage in place.
 
 ```sh
-npm ci
-cargo xtask schema
-cargo xtask wasm
-python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15 brand audio-v3 mission armory coded-guns master aftermath motion vehicle husk skitterling field-utilities keel conquest opening mastiff score-r5 ordnance-film
-python3 -B tools/stargrim/art.py --kit ../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15
-python3 -B tools/stargrim/art.py --stage ../sg3-reference-v15
-STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev
-```
+npm ci cargo xtask schema cargo xtask wasm python3 -B tools/stargrim/intake.py ../sg3-packs --fetch --only audio-v15
+brand audio-v3 mission armory coded-guns master aftermath motion vehicle husk skitterling field-utilities keel conquest
+opening mastiff score-r5 ordnance-film python3 -B tools/stargrim/art.py --kit
+../sg3-packs/Stargrim-Original-Audio-v15-Kit.zip --stage ../sg3-reference-v15 python3 -B tools/stargrim/art.py --stage
+../sg3-reference-v15 STARGRIM_REFERENCE=../sg3-reference-v15 npm run dev ```
 
 Staging uses Python 3.11 or later.
 The `coded-guns` pack holds the guns drawn in `tools/guns/`: `firearms.json`, each gun in the hand with each of its
@@ -116,7 +113,7 @@ See [[The Art]], [[First Contact]], [[The Original Audio v15 Mix]] and
   Hold Use for three seconds, walk through the opening during the last exchange and reload Search.
   The breach must stay open and the rescue must stay complete.
   Check the sequence with touch, gamepad, keyboard and reduced motion.
-- The game is played in first person, and no key, button or on-screen control switches the view
+- On foot a mission is played in first person, and no key, button or on-screen control switches the view
   ([[Carrying Someone Is Always in Third Person]]). Lift Hale, carry him and set him down: the view goes outside as the
   lift starts and is back in the player's eyes as the set-down ends. With reduced motion each is a cut. Turn while
   carrying, then walk forward toward the blue mark. Keep the middle of the screen clear. Back up to a wall and walk

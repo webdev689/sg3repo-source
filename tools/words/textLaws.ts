@@ -9,7 +9,15 @@ import { breaches, termsOf } from './breaches.ts';
 import { gameWords } from './gameWords.ts';
 
 /** Lines the owner keeps as they are, though they break a law. */
-const KEPT: readonly string[] = ['No Deep Reach uniforms in sight. They’re all just... gone.'];
+const KEPT: readonly string[] = [
+  'No Deep Reach uniforms in sight. They’re all just... gone.',
+  'Holy..',
+  '*hum* You hear that? Commander, we have.. *hum*',
+  'What the..',
+  'Shit.. Dorset Panthers. Hold it, kid.',
+  'At ease, {call}. I’m.. I’m sorry. Welcome aboard, regardless.',
+  'Let me give this some thought..',
+];
 
 /** Every breach in the repository at `root`, each with its place. */
 export function textLaws(root: string): string[] {

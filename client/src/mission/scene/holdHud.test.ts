@@ -69,7 +69,7 @@ test('the prompt names what use does here, and how far it has been held', () => 
       pack: { width: 5, height: 5, items: [{ kind: 'alloy', id: 'field-a', x: 0, y: 0, count: 2, tier: 0 }] },
     },
   });
-  assert.deepEqual(holdHint(at(0, take), 'E'), ['E   Hold · Inspect 2 Alloy', { progress: 0.25 }]);
+  assert.deepEqual(holdHint(at(0, take), 'E'), ['E   Hold · Mine Alloy ore', { progress: 0.25 }]);
   assert.equal(holdOrders(at(0, take), 'E')[3], 'Found: 2 Alloy', 'and the wrist counts what this soldier packed');
 });
 

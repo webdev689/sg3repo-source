@@ -155,30 +155,39 @@ const stages: Readonly<Record<string, MissionStage>> = Object.fromEntries(
 export const stageOf = (step: string): MissionStage => (Object.hasOwn(stages, step) ? stages[step]! : stageAt(step));
 
 const sceneStyles: Readonly<Record<string, VoiceMood>> = {
-  vault: 'whispering',
+  vault: 'nervous',
   boss: 'aggressive',
   siege: 'aggressive',
   tank: 'aggressive',
   chase: 'aggressive',
   exit: 'relieved',
   strafe: 'relieved',
-  axis: 'whispering',
   meeting: 'relieved',
 };
 
 /** The director owns the beats. The voice and the portrait get only the resulting delivery. */
 export function introDelivery(step: string, speaker: string, emphatic: boolean, rescue?: string): VoiceMood {
-  if (step === 'survey') return speaker === 'Reyes' ? 'nervous' : 'relaxed';
+  if (step === 'survey') return speaker === 'Reyes' || emphatic ? 'nervous' : 'relaxed';
   if (step === 'descent') return speaker === 'Venn' ? 'nervous' : 'panicked';
   if (step === 'radio') return speaker === 'You' ? 'injured' : 'nervous';
   if (step === 'search') {
-    if (rescue === 'loss') return speaker === 'You' ? 'exhausted' : 'whispering';
+    if (rescue === 'loss' && speaker === 'You') return 'exhausted';
     if (rescue === 'revive' || rescue === 'blast') return 'panicked';
     return speaker === 'You' ? 'nervous' : 'relaxed';
   }
   if (step === 'breach' || step === 'survivors') return emphatic ? 'aggressive' : 'nervous';
   if (step === 'emerge') return speaker === 'You' ? 'nervous' : 'aggressive';
-  if (step === 'repair') return speaker === 'You' ? 'exhausted' : 'nervous';
+  if (step === 'repair') {
+    if (speaker === 'You') return 'exhausted';
+    return emphatic ? 'aggressive' : 'nervous';
+  }
+  // The crew shout over the engine. The commander explains the opening over the radio.
+  if (step === 'tank' && speaker === 'Venn' && !emphatic) return 'relaxed';
+  if (step === 'axis') {
+    if (emphatic) return 'panicked';
+    if (speaker === 'Moss') return 'nervous';
+    return speaker === 'Adair' ? 'relieved' : 'exhausted';
+  }
   if (step === 'boarding') return speaker === 'Venn' ? 'exhausted' : 'nervous';
   return Object.hasOwn(sceneStyles, step) ? sceneStyles[step]! : emphatic ? 'aggressive' : 'relaxed';
 }

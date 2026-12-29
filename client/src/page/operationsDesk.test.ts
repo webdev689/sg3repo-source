@@ -43,7 +43,10 @@ function open(menu = MENU, crew: () => Pick<Storage, 'getItem' | 'setItem'> = no
           innerHTML: '',
           textContent: '',
         },
-        ...{ setAttribute() {}, removeAttribute() {}, addEventListener() {}, contains: () => false },
+        ...{ setAttribute() {}, removeAttribute() {}, contains: () => false },
+        addEventListener(type: string, heard: (event: unknown) => void) {
+          if (id === 'opView' && type === 'click') made['press'] = heard;
+        },
         ...{ querySelector: () => null, matches: (asked: string) => asked.includes('#' + id) },
         getBoundingClientRect: () => ({ width: 1000, height: 300 }),
         transferControlToOffscreen: () => 'canvas',
@@ -80,6 +83,22 @@ function open(menu = MENU, crew: () => Pick<Storage, 'getItem' | 'setItem'> = no
   };
   return { desk, chosen, windows, asked, said, hold, type, part, clicks, heard: () => heardCrew?.() };
 }
+test('First Watch opens the carried item and leaves the bank and loadout alone', () => {
+  const menu: OperationsMenu = { ...MENU, reviewOrdnance: true, brought: ['artillery', 'supply', 'gatling', 'boost'] };
+  const before = JSON.stringify(menu);
+  const { part, chosen, asked } = open(menu);
+  assert.equal(part('opGear')['hidden'], false);
+  assert.match(String(part('opDetail')['innerHTML']), /Artillery Strike/i);
+  assert.deepEqual(asked(), []);
+  assert.deepEqual(
+    chosen.map((choice) => choice.kind),
+    ['refit'],
+    'only the existing hull preview',
+  );
+  assert.equal(JSON.stringify(menu), before);
+  assert.equal(open().part('opGear')['hidden'], true);
+});
+
 test('the button buys once it is held to its end, once a hold, and answers when the game does', () => {
   const { desk, asked, said, hold } = open();
   desk.turn(-1);
@@ -117,6 +136,23 @@ test('a piece just unlocked is said with the place it goes down in, or is still 
     desk.update({ ...MENU, ordnance: { flamethrower: 1 }, brought });
     assert.equal(said(), answer);
   }
+});
+
+test('the desk explains the pack slot and sends only the valid replacement to the room', () => {
+  const menu = { ...MENU, ordnance: { pack: 1 } };
+  const { desk, asked, said, part } = open(menu);
+  desk.turn(1);
+  const press = part('opView')['press'] as (event: unknown) => void;
+  press({ target: { closest: (query: string) => (query === '.opBring' ? null : { dataset: { ordnance: 'pack' } }) } });
+  const bring = (place: number) =>
+    press({ target: { closest: (query: string) => (query === '.opBring' ? { dataset: { place } } : null) } });
+  bring(0);
+  assert.deepEqual(asked(), []);
+  assert.equal(said(), 'Swap packs in slot 4.');
+  bring(3);
+  assert.deepEqual(asked(), [{ kind: 'bring', place: 3, id: 'pack' }]);
+  desk.update({ ...menu, brought: ['gatling', 'supply', 'artillery', 'pack'] });
+  assert.equal(said(), 'Ordnance Pack is brought in place 4.');
 });
 
 test('an answer is known by what was asked for, whichever tab is open by then', () => {

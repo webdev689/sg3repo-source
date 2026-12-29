@@ -134,7 +134,11 @@ impl Run {
 
     #[must_use]
     pub fn cooldowns(&self) -> [f64; 4] {
-        self.support.expires.map(|until| if until - self.t > 1e-8 { until - self.t } else { 0. })
+        let mut wait = self.support.expires.map(|until| if until - self.t > 1e-8 { until - self.t } else { 0. });
+        if self.brings() {
+            wait[BOOST as usize - 1] = self.support.calls.wait(BOOST, self.t);
+        }
+        wait
     }
 
     /// Whether the hand is free to draw a beacon.
@@ -148,7 +152,7 @@ impl Run {
             && !self.dead
     }
 
-    /// Slot numbers on the wrist are one-based. The pack links to the calling suit only.
+    /// Slot numbers on the wrist are one-based. Only the opening links straight to the calling suit.
     #[must_use]
     pub fn available_support(&self) -> [bool; 4] {
         if !self.free_hand() {
@@ -164,7 +168,11 @@ impl Run {
             // takes its place.
             field && delay[1] == 0. && (support.supplies.is_none() || support.had(self.seat) || self.land.is_some()),
             field && delay[2] == 0. && support.strikes > 0,
-            !self.profile.boost_pack && !self.profile.practice && !self.profile.drill && (field || self.in_relay()),
+            if self.brings() {
+                self.offers_piece(BOOST)
+            } else {
+                !self.profile.boost_pack && !self.profile.practice && !self.profile.drill && (field || self.in_relay())
+            },
         ]
     }
 
@@ -285,10 +293,10 @@ impl Run {
             self.note = None;
             self.heavy_called();
         } else {
-            if let Some(until) = self.support.expires.get_mut(slot as usize - 1).filter(|_| slot != GATLING) {
-                *until = self.t + wait;
-            } else {
+            if self.brings() && !matches!(slot, SUPPLY | STRIKE) {
                 self.support.calls.spend(slot, self.t);
+            } else {
+                self.support.expires[slot as usize - 1] = self.t + wait;
             }
             if slot == STRIKE {
                 self.support.strikes -= 1;
@@ -307,7 +315,7 @@ impl Run {
     /// Retrace the requested landing line to the last valid point in the yard. Supplies need
     /// clearance from standing panels and fuel cells. A strike can land directly on either.
     pub(crate) fn field_target(&self, slot: u32) -> [f64; 2] {
-        if slot == BOOST && !self.outside() {
+        if slot == BOOST && !self.brings() && !self.outside() {
             return RELAY;
         }
         let me = self.player;
@@ -451,7 +459,7 @@ impl Run {
                 self.ordnance = Ordnance::Spent;
                 self.support.impact = Some(Flight { age: 0., ..flight });
                 if flight.slot == BOOST {
-                    // The transmat fits the suit directly. No item enters the world or the loot ledger.
+                    // Only the intro fits the suit directly. Field packs stayed at the link above.
                     self.profile.boost_pack = true;
                     self.sound("equip");
                     self.save();

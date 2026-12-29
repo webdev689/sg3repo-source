@@ -2,6 +2,7 @@
 // Later corrections refresh only the cargo, keeping focus and the live pause menu.
 import { samePack } from '../../../shared/fieldCargo.ts';
 import type { CargoView } from '../platform/messages.ts';
+import { oreState, parcel } from '../mission/findSource.ts';
 import { missionOf } from '../mission/activeMission.ts';
 import type { FieldRun } from './menuState.ts';
 import { brokenOff, TOLD } from './runClock.ts';
@@ -16,7 +17,11 @@ export function cargoView(run: FieldRun): CargoView | undefined {
   const state = mission?.cargo;
   if (!state || !mission || run.dead || run.squad?.fall || mission.outcome || run.context !== 'deployment') return;
   const spot = state.index === undefined ? undefined : mission.finds[state.index];
-  const label = spot?.container ?? 'Field loot';
+  const label = spot
+    ? oreState(spot) && !spot.container && (spot.item?.kind ?? spot.kind) === 'alloy'
+      ? 'Alloy ore'
+      : parcel(spot)
+    : 'Field loot';
   return {
     ...state,
     label: spot?.storey === undefined ? label : label + ' · Floor ' + (spot.storey + 1),
