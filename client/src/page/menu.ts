@@ -129,6 +129,8 @@ export class Menus implements Panel {
       this.gesture(event);
       recordKeys(this, event);
     });
+    // What came of the crew while a card was open is drawn as the card closes, once its button has the focus again.
+    this.panel.addEventListener('close', () => setTimeout(() => this.behind && this.redraw()), true);
     this.panel.addEventListener('click', (event) => {
       if (this.route === 'welcome' && !(event.target as Element).closest('button'))
         this.part('beginWatch').focus({ preventScroll: true });

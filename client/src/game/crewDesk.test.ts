@@ -19,7 +19,7 @@ test("the page's asks go to the accounts one at a time, for the commander played
       answers.push(() => done({ crew: `crew ${asked.length}`, refused: null })),
     );
   };
-  const desk = new CrewDesk({ crew, revision: 0 }, (message) => said.push(message));
+  const desk = new CrewDesk({ crew, revision: 0 }, (message) => said.push(message), nobody);
   const resume: Choice = { kind: 'resume' };
   assert.deepEqual(desk.take([{ kind: 'crew', ask: 4, order }, resume], 2), [resume]);
   desk.ask(2);
@@ -39,6 +39,8 @@ test("the page's asks go to the accounts one at a time, for the commander played
   ]);
 });
 
+const nobody = { titled: () => undefined };
+
 test('accounts that do not answer leave the crew as it was, and the next ask is still sent', async () => {
   const said: MenuSaid[] = [];
   let down = true;
@@ -46,7 +48,7 @@ test('accounts that do not answer leave the crew as it was, and the next ask is 
     down
       ? Promise.reject(new SignInDown('the accounts did not answer'))
       : Promise.resolve({ crew: null, refused: null });
-  const desk = new CrewDesk({ crew, revision: 0 }, (message) => said.push(message));
+  const desk = new CrewDesk({ crew, revision: 0 }, (message) => said.push(message), nobody);
   desk.take([{ kind: 'crew', ask: 1, order }], 0);
   await settled();
   const [first] = said;
@@ -67,7 +69,7 @@ test('an account switch discards the old reply and never sends queued orders as 
         done.push(() => resolve({ crew: 'previous account', refused: null }));
       }),
   };
-  const desk = new CrewDesk(accounts, (reply) => replies.push(reply));
+  const desk = new CrewDesk(accounts, (reply) => replies.push(reply), nobody);
   desk.ask(1);
   desk.take([{ kind: 'crew', ask: 2, order }], 1);
   await settled();

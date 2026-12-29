@@ -331,10 +331,13 @@ test('a mission’s special jobs are only those the room’s own rules saw done'
       done,
     ).deeds!.jobs;
   assert.deepEqual(jobs('open', { targetKilled: true, engineers: true }), ['target', 'engineers']);
-  assert.deepEqual(jobs('open', { targetKilled: true }, { cause: null }), [], 'no recorder named that one');
+  assert.deepEqual(jobs('open', { targetKilled: true }, { cause: null }), ['target'], 'a day’s own hunt');
+  assert.deepEqual(jobs('open', { targetKilled: false }), [], 'the rest of the camp is not it');
   assert.deepEqual(jobs('expedition', { powered: true, recorder: true }), ['recorder', 'power']);
   assert.deepEqual(jobs('expedition', { powered: true, recorder: true, won: false }), []);
   assert.deepEqual(jobs('hold', {}), ['reclaimed']);
+  assert.deepEqual(jobs('hold', { won: false }), ['reclaimed'], 'the settlement is secured, though nobody got out');
+  assert.deepEqual(jobs('hold', { won: false, primary: false, machineLost: true }), []);
   assert.deepEqual(jobs('hold', {}, { cause: { ...cause, field: { after: 0 } } }), []);
   assert.deepEqual(jobs('conquest', { heldPosts: 0b11111 }), ['relay', 'posts']);
   assert.deepEqual(jobs('conquest', { heldPosts: 0b00100 }), ['relay']);

@@ -16,12 +16,12 @@ const changed = { refused: 'Open Crew again for your new commander.' };
 export class CrewDesk {
   private readonly accounts: Accounts;
   private readonly menus: (said: MenuSaid) => void;
-  private readonly commanders: Commanders | undefined;
+  private readonly commanders: Commanders;
   /** The last record of each slot's commander, and the account's revision it was read at. */
   private readonly records = new Map<number, { readonly revision: number; readonly record: TitleRecord }>();
   private last: Promise<void> = Promise.resolve();
 
-  constructor(accounts: Accounts, menus: (said: MenuSaid) => void, commanders?: Commanders) {
+  constructor(accounts: Accounts, menus: (said: MenuSaid) => void, commanders: Commanders) {
     [this.accounts, this.menus, this.commanders] = [accounts, menus, commanders];
   }
 
@@ -43,7 +43,7 @@ export class CrewDesk {
   private record(slot: number, revision: number, record: TitleRecord): void {
     const before = this.records.get(slot);
     this.records.set(slot, { revision, record });
-    this.commanders?.titled(slot, record.earned);
+    this.commanders.titled(slot, record.earned);
     if (before?.revision !== revision) return;
     for (const text of titleNews(before.record, record)) this.menus({ kind: 'news', text });
   }

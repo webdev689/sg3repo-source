@@ -136,11 +136,12 @@ function deedsAt(planned: Planned, team: readonly Gone[], result: Result, seat: 
   const seen = evidenceOf(planned, result);
   const held = (won && heldIn(result)) || 0;
   const done: Record<Job, boolean> = {
-    target: seen?.kind === 'open' && !!seen.target,
+    // A day's own hunt counts as one a recorder named: the war alone tells them apart.
+    target: kind === 'open' && result.targetKilled === true,
     engineers: seen?.kind === 'open' && !!seen.engineers,
     recorder: seen?.kind === 'expedition' && !!seen.intel,
     power: won && seen?.kind === 'expedition' && !!seen.power,
-    reclaimed: won && seen?.kind === 'hold' && !seen.lost,
+    reclaimed: seen?.kind === 'hold' && !seen.lost,
     relay: !!cause?.sides?.fleet && !!(held & (1 << RELAY_POST)),
     posts: held === POSTS,
   };

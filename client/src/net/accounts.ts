@@ -6,7 +6,7 @@ import { marketGlyphs } from '../../../shared/crew/marketBanners.ts';
 import { readChatFeed } from '../../../shared/chat.ts';
 import type { ChatAnswer, ChatAsk } from '../platform/chat.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
-import type { TitleRecord } from '../../../shared/crew/titleTasks.ts';
+import { isTitleRecord } from '../../../shared/crew/titleTasks.ts';
 import { SLOTS } from '../../../shared/rooms/roomNames.ts';
 import type { CrewSaid } from '../platform/crewSaid.ts';
 import type { AccountSaid, DiscordCame } from '../platform/accountMessages.ts';
@@ -211,7 +211,7 @@ export class AccountLink {
         ...{ crew, refused: typeof refused === 'string' ? refused : null },
         ...(typeof now === 'number' && { now }),
         // Accounts from before the tasks say nothing of them.
-        ...(typeof titles === 'object' && titles && { titles: titles as TitleRecord }),
+        ...(isTitleRecord(titles) && { titles }),
       };
     if (typeof error === 'string') return { refused: error };
     throw new SignInDown('the accounts did not answer');

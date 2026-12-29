@@ -43,6 +43,8 @@ const BRIDGE: &[&str] = &[
     "client/src/page/envoyScreen.ts",
     // The Titles card is one of those dialogs: its seals and pages turn under the same keys, pad and screen reader.
     "client/src/page/titlesCard.ts",
+    // The titles' seals in it are pixel art, drawn once each and shown in its canvas elements by `evenPixels.ts`.
+    "client/src/page/sealShield.ts",
     // The vessel's crew console, open on that same menu: its rows of Starfarers and weapons, and the press that equips.
     "client/src/page/consoleDesk.ts",
     // Native dialog, focus and drag events for the console’s modular weapon inspection and storage grids.

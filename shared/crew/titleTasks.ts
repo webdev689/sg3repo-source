@@ -36,6 +36,16 @@ export interface TitleRecord {
 
 const whole = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
 
+/** Whether what the accounts said is how far a commander's titles are. */
+export const isTitleRecord = (said: unknown): said is TitleRecord =>
+  typeof said === 'object' &&
+  said !== null &&
+  'earned' in said &&
+  Array.isArray(said.earned) &&
+  'tasks' in said &&
+  typeof said.tasks === 'object' &&
+  said.tasks !== null;
+
 /** What a room said a commander did, or null for what no mission is. */
 export function deedsOf(raw: unknown): Deeds | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -83,8 +93,8 @@ export const tasksDone = ({ tasks }: Title, record: TitleRecord): number =>
 function counted(task: Task, record: TitleRecord, happened: readonly Happened[]): number | readonly string[] {
   const had = record.tasks[task.id];
   const { distinct, target } = task;
-  if (!distinct)
-    return Math.min(target, progressOf(task, record) + happened.reduce((sum, { times }) => sum + times, 0));
+  // Kept past the target, so that a target raised later takes nothing back.
+  if (!distinct) return happened.reduce((sum, { times }) => sum + times, typeof had === 'number' ? had : 0);
   const seen = happened.flatMap(({ fields }) => fields[distinct] ?? []);
   return [...new Set([...(Array.isArray(had) ? (had as string[]) : []), ...seen])].slice(0, target);
 }

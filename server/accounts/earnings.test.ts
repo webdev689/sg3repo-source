@@ -644,6 +644,11 @@ test('a mission counts once toward the titles’ tasks, and the last of them giv
   assert.equal(await pays(mission('m0b', { ...times(0), credits: 900, deeds: deeds({ kills: 900 }) })), true);
   assert.equal(await pays(mission('m1', times(1))), true);
   assert.deepEqual([(await titles()).tasks['defenses'], (await titles()).tasks['defense-kills']], [1, 40]);
+  // One that paid nothing was flown all the same.
+  const unpaid = { credits: 0, alloy: 0, shards: 0, ...times(5) };
+  assert.equal(await pays(mission('m5', { ...unpaid, deeds: deeds({ won: false, kills: 5 }) })), true);
+  assert.equal(await pays(mission('m5b', { ...times(5), deeds: deeds({ kills: 900 }) })), true);
+  assert.deepEqual([(await titles()).tasks['defenses'], (await titles()).tasks['defense-kills']], [1, 45]);
   assert.equal('titles' in (await read()), false, 'a file names none until one is theirs');
   const short: TitleRecord = {
     earned: [],
@@ -673,6 +678,15 @@ test('the titles a commander’s level gave them stay theirs, and no level gives
   assert.deepEqual(((await read()) as { titles?: number[] }).titles, held);
   await pays(mission('m1', { credits: 400_000 }));
   assert.deepEqual(await earned(), held, 'the mission that would have reached the rest gives none of them');
+  // A row from before the tasks, with pay that the file has not had yet.
+  await replace(banked(0));
+  await database
+    .prepare('INSERT OR REPLACE INTO earnings (account_id, game, body) VALUES (?1, ?2, ?3)')
+    .bind(id, game, JSON.stringify({ credits: 41_200, alloy: 0, shards: 0, sorties: [] }))
+    .run();
+  assert.deepEqual(await earned(), held);
+  await replace(banked(41_200));
+  await pays(mission('m2'));
   // No file has a say in it, whoever wrote it.
   await save({ ...banked(441_200), titles: [24] });
   assert.deepEqual(((await read()) as { titles?: number[] }).titles, held);

@@ -347,7 +347,9 @@ function shellSwitching() {
 
 test('signed out, the room is joined again and the screen opens on the new guest, saying what was done until it closes', async () => {
   const { shell, asked, said, kept } = shellAt('orbit', { paused: true });
+  shell.commanders.titled(0, [9]);
   shell.commanders.again('Signed out.');
+  assert.equal(shell.commanders.canWearTitle(fileOf({ cleared: true }), 9), false, 'the last account’s');
   assert.deepEqual(asked, ['rejoin']);
   assert.equal(shell.next, 'choose');
   shell.made(runAt('title'), []);
@@ -426,4 +428,14 @@ test('only a title the accounts say is theirs, or no title, can enter the run th
   }
   shell.commanders.session(1, true);
   assert.equal(shell.commanders.canWearTitle(profile, 9), false, 'another account’s');
+});
+
+test('the titles the accounts write in a commander’s file can be worn as soon as the files are read', async () => {
+  const { shell, kept } = shellAt('title');
+  const file = JSON.stringify({ ...fileOf({ alias: 'Kestrel', cleared: true }), titles: [9] });
+  kept.now = { username: 'Kestrel', discord: false, files: [file, null, null, null], last: 0 };
+  shell.begin();
+  await answered();
+  assert.equal(shell.commanders.canWearTitle(fileOf({ cleared: true }), 9), true);
+  assert.equal(shell.commanders.canWearTitle(fileOf({ cleared: true }), 12), false);
 });

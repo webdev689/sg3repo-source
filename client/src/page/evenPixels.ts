@@ -5,7 +5,7 @@
 // `crisp` does for the game's own pictures. A canvas shown at a new size, or first shown, is drawn again.
 
 /** The picture each canvas shows. */
-const shown = new WeakMap<HTMLCanvasElement, ImageBitmap>();
+const shown = new WeakMap<HTMLCanvasElement, ImageBitmap | OffscreenCanvas>();
 let watch: ResizeObserver | undefined;
 
 /** How many times over a picture `height` pixels tall is drawn, to be shown `shownHeight` device pixels tall. */
@@ -14,7 +14,7 @@ export function timesOver(shownHeight: number, height: number): number {
 }
 
 /** Shows `picture` in `canvas`, now and each time the canvas's shown size changes. */
-export function showEven(canvas: HTMLCanvasElement, picture: ImageBitmap): void {
+export function showEven(canvas: HTMLCanvasElement, picture: ImageBitmap | OffscreenCanvas): void {
   shown.set(canvas, picture);
   watch ??= new ResizeObserver((entries) => {
     for (const { target, contentRect } of entries) draw(target as HTMLCanvasElement, contentRect.height);

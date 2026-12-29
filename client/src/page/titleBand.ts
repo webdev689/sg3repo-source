@@ -62,8 +62,8 @@ export function titleList(
   };
   // The first time here, what they have already is not new.
   if (record && !opened) keep();
-  // Until the accounts say, the one worn is still shown.
-  const theirs = (id: number) => id === noTitle || (record ? earned.includes(id) : id === worn);
+  // Until the accounts say, the one worn is still shown. Alone, none was ever earned.
+  const theirs = (id: number) => id === noTitle || (record ? earned.includes(id) : online && id === worn);
   const list: TitleList = {
     ...{ record, online, fresh },
     current: titleOf(worn) && theirs(worn) ? worn : noTitle,

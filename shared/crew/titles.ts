@@ -50,7 +50,7 @@ export const titles: readonly Title[] = [
         ...{ moment: 'win', when: { kind: ['open'] }, target: 25, distinct: 'region' },
       },
       {
-        ...{ id: 'targets', name: 'Marked', words: 'Kill the hunted target on 10 Operations.' },
+        ...{ id: 'targets', name: 'Marked', words: 'Kill the marked creature on 10 Operations.' },
         ...{ moment: 'job', when: { job: ['target'] }, target: 10 },
       },
       {
@@ -67,7 +67,7 @@ export const titles: readonly Title[] = [
     ...{ id: 9, name: 'Signal Keeper', through: 'Defense', ink: '#84e2d2', field: '#21504d' },
     tasks: [
       {
-        ...{ id: 'defenses', name: 'Still Transmitting', words: 'Keep the machine standing on 100 Defenses.' },
+        ...{ id: 'defenses', name: 'Still Transmitting', words: 'Win 100 Defenses.' },
         ...{ moment: 'win', when: { kind: ['hold'] }, target: 100 },
       },
       {
@@ -104,7 +104,11 @@ export const titles: readonly Title[] = [
         ...{ moment: 'job', when: { job: ['recorder'] }, target: 25 },
       },
       {
-        ...{ id: 'powered', name: 'Lights On', words: 'Restore the power and extract on 40 Expeditions.' },
+        ...{
+          id: 'powered',
+          name: 'Lights On',
+          words: 'Power the pad or isolate the line, and extract, on 40 Expeditions.',
+        },
         ...{ moment: 'job', when: { job: ['power'] }, target: 40 },
       },
       {

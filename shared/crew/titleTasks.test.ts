@@ -54,6 +54,7 @@ test('a mission counts toward each task it matches, never past a target', () => 
   const have = (id: string) => progressOf(task(id), record);
   assert.deepEqual([have('operations'), have('operations-hard'), have('grim-operations')], [12, 12, 12]);
   assert.equal(have('targets'), task('targets').target);
+  assert.equal(record.tasks['targets'], 12, 'the rest is kept, for a target raised later');
   assert.deepEqual([have('defense-kills'), have('grim-defenses'), have('everyone')], [0, 0, 0], 'none of another kind');
   record = countDeeds(record, flown({ won: false, home: true, kind: 'hold', kills: 9, rescues: 3, stands: 1 }));
   assert.deepEqual([have('defenses'), have('everyone')], [0, 0], 'a lost mission is no win');

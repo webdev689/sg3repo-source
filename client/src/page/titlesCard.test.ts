@@ -7,7 +7,6 @@ import { commanderStorage, forgetCommander } from './commanderStorage.ts';
 import { dressingRoom } from './commanderWardrobe.ts';
 import { openPage, settled } from './deskPageForTests.ts';
 import { cardPad } from './inspect.ts';
-import { sealShield, sealStyle } from './sealShield.ts';
 import type { RecruitStore } from '../../../shared/crew/recruitSave.ts';
 import { titleCaption, titleList } from './titleBand.ts';
 import { titlesButton, titlesDialog, wireTitles } from './titlesCard.ts';
@@ -27,27 +26,23 @@ function browser() {
 }
 const online = { alias: 'Kestrel', online: true };
 
-test('a seal is gold on its title’s cloth once earned, gunmetal before, and each has a sign of its own', () => {
-  const drawn = titles.map((title) => sealShield(title, true));
-  assert.equal(new Set(drawn).size, titles.length);
-  for (const [index, title] of titles.entries()) {
-    assert.match(drawn[index]!, new RegExp(`--cloth:${title.field}" data-earned`));
-    assert.doesNotMatch(sealShield(title, false), /data-earned/);
-    assert.doesNotMatch(drawn[index]!, /<path d=""\/>/, 'no seal is blank');
-  }
-  // Without its animation, as reduced motion has it, the glint rests outside the shield.
-  assert.match(sealStyle, /data-earned\]:after\{[^}]*200% 0\/250% 100% no-repeat;animation:tiGlint/);
-});
-
 test('every title is shown with how far it is, and only the page of an earned one offers to equip it', () => {
   const html = titlesDialog(titleList({ ...online, record, worn: 12 }));
   assert.equal(html.match(/data-seal=/g)?.length, titles.length);
-  assert.match(html, /data-seal="12" aria-pressed="true" data-earned data-worn>[\s\S]*?Pathfinder<\/b><small>Equipped/);
+  assert.match(
+    html,
+    /data-seal="12" aria-pressed="true" data-earned data-worn>[\s\S]*?Pathfinder<\/b><small>Equipped<i>1\/5/,
+  );
+  // A piece of the bar for each task, as full as the task is.
+  assert.match(
+    html,
+    /aria-label="Pathfinder tasks"[^>]*aria-valuenow="1"><i style="--share:100.0%"><\/i><i style="--share:8.0%">/,
+  );
   assert.match(html, /data-seal="9" aria-pressed="false" data-earned>[\s\S]*?Signal Keeper<\/b><small>Earned/);
   assert.match(html, /data-seal="15" aria-pressed="false">[\s\S]*?Dust Walker<\/b><small>Expeditions/);
   assert.match(html, /<li data-done>[\s\S]*?Open Country[\s\S]*?<span>Done/);
   assert.match(html, /New Ground<\/b><span>2 \/ 25<[\s\S]*?aria-valuemax="25" aria-valuenow="2"/);
-  assert.match(html, /data-title="0" aria-pressed="false">Unequip/);
+  assert.match(html, /data-title="0">Unequip/);
   assert.match(html, /Yours for the level you had reached\./, 'held from before the tasks');
   assert.doesNotMatch(titlesDialog(titleList({ ...online, record: { earned: [], tasks: {} } })), /data-title=/);
   assert.match(titlesButton(titleList({ ...online, record })), /Titles <b>2\/6<\/b>/);
@@ -64,7 +59,8 @@ test('a title is worn only once it is theirs, and the one worn still shows while
   assert.equal(unsaid.current, 24);
   unsaid.select(noTitle);
   assert.deepEqual([unsaid.current, worn.length], [24, 1]);
-  assert.match(titlesDialog(unsaid), /Waiting for your record/);
+  assert.match(titlesDialog(unsaid), /Reopen the pause menu to load your record/);
+  assert.equal(titleList({ alias: 'Kestrel', worn: 9 }).current, noTitle, 'alone, none was ever earned');
   assert.match(titlesDialog(titleList({ alias: 'Kestrel' })), /Tasks count on missions flown online/);
 });
 
@@ -101,12 +97,27 @@ test('a title is marked new from when it is earned until its page is opened, for
 
 test('the card turns to a seal’s page, wears its title everywhere at once, and gives the focus back', async () => {
   const page = openPage();
+  const shown: unknown[] = [];
+  Object.assign(globalThis, {
+    devicePixelRatio: 1,
+    ResizeObserver: class {
+      observe = (canvas: unknown) => shown.push(canvas);
+      unobserve = () => undefined;
+    },
+    ImageData: class {},
+    OffscreenCanvas: class {
+      getContext = () => ({ putImageData: () => undefined });
+    },
+  });
   const worn: number[] = [];
   const list = titleList({ ...online, record }, (title) => worn.push(title));
   page.body.innerHTML = `${titleCaption(list.current)}${titlesButton(list)}<b data-value="title">No title</b>${titlesDialog(list)}`;
   wireTitles(page.body as unknown as HTMLElement, list);
   page.find('#tiOpen').click();
   assert.ok(page.find('#tiCard').open);
+  const seals = page.querySelectorAll('canvas[data-shield]');
+  assert.equal(seals.length, titles.length + 1, 'every title’s seal, and the open page’s');
+  assert.ok(seals.every((seal, index) => shown[index] === seal));
   page.find('[data-seal="9"]').click();
   assert.match(page.find('.tiPage').textContent, /Still Transmitting/);
   assert.ok(page.activeElement.matches('[data-seal="9"]'));
