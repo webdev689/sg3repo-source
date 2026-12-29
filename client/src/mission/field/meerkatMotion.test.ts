@@ -181,6 +181,17 @@ test('wheel centres stay on the arm pins under compression, reverse travel and h
     for (const [axis, value] of wheel.entries()) near(value, chase.pins[i]![axis]!);
 });
 
+test('a Meerkat falls back to its cannon for both the barrel and recoil if the mount belongs to another hull', () => {
+  for (const t of [0.95, 1.05, 1.32]) {
+    const cannon = draw({ ...tank, arms: 'cannon' }, t);
+    assert.deepEqual(draw({ ...tank, arms: 'machine' }, t).muzzle, cannon.muzzle);
+    assert.deepEqual(
+      draw({ ...tank, arms: 'machine', roam: { ...gear, arms: 'auto' } }, t).muzzle,
+      draw({ ...tank, arms: 'auto', roam: { ...gear, arms: 'auto' } }, t).muzzle,
+    );
+  }
+});
+
 test('a shot takes up the buffer, then the barrel and flash point return together on the original aim axis', () => {
   for (const [arms, stroke, time] of [
     ['auto', 0.085, 0.11],

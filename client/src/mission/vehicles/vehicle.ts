@@ -200,7 +200,10 @@ export function drawVehicle(
   const burns = (end: 0 | 2, breaks: number) => 1 - sm(((roam?.sides[end] ?? 0) - breaks + 0.06) / 0.1);
   const shot = car.turret.fired === null ? 9 : t - car.turret.fired;
   const warm = raider?.duty === 'warn' ? raider.charge : raider?.duty === 'fire' ? 1 : 0;
-  const arms = bare.arms ?? stationGun(car);
+  const fitted = bare.arms ?? stationGun(car);
+  // Only the three tank guns fit. Use the same fallback for the barrel, recoil and muzzle flash.
+  const tankGun = fitted === 'auto' || fitted === 'launcher' ? fitted : 'cannon';
+  const arms = car.frame === 'meerkat' ? tankGun : fitted;
   const supplies = arms === 'rack' ? (roam?.supplies ?? car.supplies ?? bare.supplies ?? ([0, 0] as const)) : undefined;
   const [runs, blast, shows] = FIRES[arms === 'rack' ? 'roof' : arms];
   if (car.frame === 'mastiff') {
@@ -292,7 +295,7 @@ export function drawVehicle(
         turret: car.turret.yaw - car.yaw,
         gun: car.turret.pitch,
         kick: dead ? 0 : barrelStroke(shot, runs),
-        ...((arms === 'auto' || arms === 'cannon' || arms === 'launcher') && { arms }),
+        arms: tankGun,
         ...(!dead && (bare.suspended ? { down: 0 } : meerkatSupport(car, floor))),
         wear: roam,
         tint,
