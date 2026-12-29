@@ -121,7 +121,8 @@ test('the roads of a mission are painted while its map is read, a surface a fram
   assert.equal(surfaces(), 1);
   missions.mission = undefined;
   for (let frame = 0; frame < 20; frame++) missions.step(0.1);
-  assert.ok(surfaces() >= 3 && surfaces() <= 5, `${surfaces()} surfaces`);
+  // Up to five kinds of road, and the tracks that wheels wore into its places.
+  assert.ok(surfaces() >= 3 && surfaces() <= 6, `${surfaces()} surfaces`);
 });
 
 test('a returning commander waits under the scan and can retry a failed or late landing', async () => {
