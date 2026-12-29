@@ -157,6 +157,7 @@ impl Cast {
 impl Enemy {
     pub(crate) fn close_tell(&mut self, now: f64, body: Player) {
         let action = if self.kind == Kind::Skitter { Move::Bite } else { Move::Swipe };
+        self.round = 1;
         self.intent.cast = Some(Box::new(Cast::base(self, action, now, self.prey, sole(&body))));
     }
     pub(crate) fn close_contact(&mut self, hit: bool) {
@@ -338,7 +339,10 @@ impl Run {
         }
         if boss {
             foe.volley = None;
-            foe.round = foe.round.wrapping_add(1);
+            // The Vault counts actual locked volleys for its brood milestones.
+            if !self.stage.brood {
+                foe.round = foe.round.wrapping_add(1);
+            }
         }
         let follow = foe.intent.follow;
         foe.intent.follow = false;

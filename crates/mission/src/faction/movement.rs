@@ -152,6 +152,11 @@ impl Run {
         self.rifle_move(foe, gun, dt);
     }
 
+    /// The fenced relay yard has the same boundary during a sidestep, a roll and a retreat.
+    pub(crate) fn rifle_yard(&self, x: f64, z: f64) -> bool {
+        (-43.6..=43.6).contains(&x) && (-140.6..=-89.4).contains(&z) && !self.apron_blocked(x, z, RADIUS)
+    }
+
     /// A boost landing can put both centres on one point. At contact, give the
     /// rifle room to come up. On a fence or at a panel, choose the open end that
     /// gains the most space, even if the first step out of a corner is closer.
@@ -164,11 +169,7 @@ impl Run {
         for [dx, dz] in [away, [side, 0.], [-side, 0.], [0., side], [0., -side]] {
             let x = foe.x + dx * RAISE_RANGE;
             let z = foe.z + dz * RAISE_RANGE;
-            if !(-43.6..=43.6).contains(&x)
-                || !(-140.6..=-89.4).contains(&z)
-                || self.apron_blocked(x, z, RADIUS)
-                || !self.rifle_sight([foe.x, 0.24, foe.z], [x, 0.24, z])
-            {
+            if !self.rifle_yard(x, z) || !self.rifle_sight([foe.x, 0.24, foe.z], [x, 0.24, z]) {
                 continue;
             }
             let clearance = self.near(x, z);

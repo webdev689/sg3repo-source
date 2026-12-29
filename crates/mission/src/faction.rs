@@ -448,7 +448,10 @@ impl Run {
         if gun.fired.is_some_and(|fired| self.t - fired < recoil) {
             return;
         }
-        if foe.cool <= 0. && gun.suppressed <= 0. && foe.march.is_none_or(|march| !march.tends()) {
+        // Sheathing the Honorblade reserves a short opening to back out and raise the
+        // rifle. Spending that opening on a roll can chain the guard back into melee.
+        if foe.cool <= 0. && gun.guard <= self.t && gun.suppressed <= 0. && foe.march.is_none_or(|march| !march.tends())
+        {
             foe.rifle = Some(*gun);
             if self.special(foe) {
                 *gun = foe.rifle.unwrap_or(*gun);

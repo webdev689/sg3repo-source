@@ -160,7 +160,13 @@ impl Run {
     pub(super) fn bulwark(&mut self, foe: &mut Enemy, dist: f64, vx: f64, vz: f64, dt: f64) {
         let me = self.player;
         if foe.cool <= LOCK && !foe.wind {
-            if self.special(foe) {
+            // Insert an extra attack only after a real volley. Leave the opening
+            // core sequence intact until the fourth slam can call its brood.
+            if foe.volley.is_some()
+                && foe.dealt
+                && (foe.round >= 4 || (foe.mask != 3 && !self.options.story))
+                && self.special(foe)
+            {
                 return;
             }
             self.lock_bulwark(foe, dist, [vx, vz], [me.x, me.z], false);

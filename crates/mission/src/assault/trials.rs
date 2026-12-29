@@ -247,3 +247,38 @@ fn a_claw_cannot_switch_to_the_leader_after_its_target_falls() {
     assert_ne!(run.host[foe].status, Status::Attack);
     assert!(run.host[foe].cool > 0.);
 }
+
+#[test]
+fn a_long_rush_accelerates_without_teleporting_and_lands_at_the_warned_time() {
+    for (kind, action) in [(Kind::Skitter, Pounce), (Kind::Skitter, Ambush), (Kind::Husk, Charge)] {
+        let spec = action.spec();
+        let mut run = scene(kind, spec.max);
+        lock(&mut run, action);
+        let endpoint = run.host[0].intent.cast.as_ref().unwrap().path;
+        let start = run.t;
+        while run.t - start < spec.wind - 1e-8 {
+            let before = feet(&run.host[0]);
+            assert_eq!(run.player.hp, 100.);
+            advance(&mut run, 1);
+            let after = feet(&run.host[0]);
+            assert!(distance(before, after) < 0.2);
+            assert!((after[1] - before[1]).abs() < 0.4);
+        }
+        let landed = feet(&run.host[0]);
+        assert!(distance(landed, endpoint) < 1e-8);
+        assert_eq!(landed[1], endpoint[1]);
+        assert!(run.player.hp < 100., "{action:?}");
+    }
+}
+
+#[test]
+fn a_crowded_landing_keeps_the_back_rank_out_of_the_front_rank() {
+    let mut run = scene(Kind::Husk, 7.);
+    let front = run.spawn(Kind::Husk, 0., 6., 0.);
+    run.host[front].t = 1.;
+    let foe = &run.host[0];
+    let mut cast = Cast::base(foe, Charge, run.t, 0, sole(&run.player));
+    assert!(!run.chart_assault(foe, &mut cast, run.player));
+    run.host[front].hp = 0.;
+    assert!(run.chart_assault(&run.host[0], &mut cast, run.player));
+}

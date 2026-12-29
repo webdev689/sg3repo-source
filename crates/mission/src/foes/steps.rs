@@ -5,6 +5,8 @@ use crate::maths::{hypot, max, min};
 use crate::parts::Enemy;
 use crate::run::Run;
 
+/// Minimum spacing for a walking creature and for the end of a melee rush.
+pub(crate) const SEPARATION: f64 = 0.91;
 pub(super) const SKITTER_PACE: f64 = 2.14;
 pub(super) const SKITTER_SURGE: f64 = 1.76;
 pub(super) const HUSK_PACE: f64 = 1.39;
@@ -71,7 +73,7 @@ impl Run {
     pub(super) fn apart(&self, index: usize, foe: &mut Enemy, dt: f64) {
         for (other, peer) in self.host.iter().enumerate() {
             // Most of a crowd is nowhere near, which is told first as it settles nearly all of them.
-            if (foe.x - peer.x).abs() >= 0.91 || (foe.z - peer.z).abs() >= 0.91 {
+            if (foe.x - peer.x).abs() >= SEPARATION || (foe.z - peer.z).abs() >= SEPARATION {
                 continue;
             }
             if other == index || peer.hp <= 0.0 || peer.t <= 0.0 {
@@ -82,8 +84,8 @@ impl Run {
                 continue;
             }
             let gap = hypot(&[foe.x - peer.x, foe.z - peer.z]);
-            if gap > 0.001 && gap < 0.91 {
-                let push = min(dt * 2.0, (0.91 - gap) / 2.0) / gap; // More bounces a pressing crowd every tick.
+            if gap > 0.001 && gap < SEPARATION {
+                let push = min(dt * 2.0, (SEPARATION - gap) / 2.0) / gap; // More bounces a pressing crowd every tick.
                 (foe.x, foe.z) = (foe.x + (foe.x - peer.x) * push, foe.z + (foe.z - peer.z) * push);
             }
         }

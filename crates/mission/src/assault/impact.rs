@@ -136,6 +136,15 @@ impl Run {
         for _ in 0..10 {
             let next = [at[0] + dx * strength * 0.1, at[1], at[2] + dz * strength * 0.1];
             let Some(point) = self.route_end(at, next, 0.36) else { break };
+            // A shove can stop against a crowd. Never push the victim into a second body.
+            if self.host.iter().any(|other| {
+                other.hp > 0.
+                    && other.t >= 0.
+                    && (other.lift - point[1]).abs() < 1.2
+                    && distance(feet(other), point) < min(0.76, distance(feet(other), at))
+            }) {
+                break;
+            }
             at = point;
         }
         self.player.x = at[0];

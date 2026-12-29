@@ -17,6 +17,31 @@ fn pad(foe: &Enemy) -> f64 {
     if foe.kind == Kind::Bulwark { crate::foes::mesh::Body::Bulwark.agent().radius } else { 0.34 }
 }
 
+impl Enemy {
+    /// The supporting floor during a committed leap, while the actor's feet are actually airborne.
+    #[must_use]
+    pub fn leap_floor(&self) -> Option<f64> {
+        let cast = self.intent.cast.as_deref()?;
+        (cast.leap() > 0. && self.age < cast.action.spec().wind && self.lift > cast.floor).then_some(cast.floor)
+    }
+}
+
+// Start farther rushes earlier within their warning. Accelerate and brake for a short time on
+// either end, keeping the peak below twelve metres per second even at maximum attack range.
+fn rush_progress(age: f64, wind: f64, span: f64) -> f64 {
+    const RAMP: f64 = 0.08;
+    let duration = min(wind, max(wind * 0.55, span / 11.4 + RAMP));
+    let elapsed = clamp(age + duration - wind, 0., duration);
+    let travel = duration - RAMP;
+    if elapsed < RAMP {
+        elapsed * elapsed / (2. * RAMP * travel)
+    } else if duration - elapsed < RAMP {
+        1. - (duration - elapsed) * (duration - elapsed) / (2. * RAMP * travel)
+    } else {
+        (elapsed - RAMP * 0.5) / travel
+    }
+}
+
 impl Cast {
     pub(super) fn start(&self, beat: u8) -> Point {
         match self.action {
@@ -29,7 +54,7 @@ impl Cast {
         self.lanes.get(usize::from(beat)).copied().unwrap_or(self.target)
     }
     fn drop_at(&self, t: f64) -> Point {
-        let mut at = blend(self.origin, self.path, ease(t));
+        let mut at = blend(self.origin, self.path, t);
         at[1] = mix(self.origin[1], self.path[1], t * t) + 0.85 * t * (1. - t);
         at
     }
@@ -85,11 +110,13 @@ impl Cast {
             let to = if matches!(self.action, ChainRush | WallRebound) { self.lanes[0] } else { self.path };
             (self.origin, to, unit((age / wind - 0.45) / 0.55))
         };
+        let rush = matches!(self.action, Pounce | Ambush | Rake | Charge | Desperation);
+        let t = if rush { rush_progress(age, wind, distance(from, to)) } else { t };
         if t <= 0. || (t >= 1. && distance(feet(foe), to) < 0.0001 && (foe.lift - to[1]).abs() < 0.0001) {
             return true;
         }
         // Check the swept stroke, not just its end, even at the fastest point of the charge.
-        let dest = blend(from, to, ease(t));
+        let dest = blend(from, to, if rush { t } else { ease(t) });
         let prev = [foe.x, self.floor, foe.z];
         if self.action == Ambush && self.origin[1] > self.path[1] + 0.65 {
             let next = self.drop_at(t);
@@ -208,8 +235,26 @@ impl Run {
         let gap = max(0.001, distance(origin, t));
         let axis = [(t[0] - origin[0]) / gap, (t[2] - origin[2]) / gap];
         let side = if (foe.id ^ foe.intent.attempt) & 1 == 0 { 1. } else { -1. };
-        let route = |to| self.fit_route(origin, to, pad(foe), foe.size());
-        let avoid = if foe.kind == Kind::Bulwark { 1.65 } else { 0.55 };
+        let yard = foe.kind == Kind::Soldier && self.land.is_none() && self.outside();
+        let route = |to: Point| {
+            if yard && !self.rifle_yard(to[0], to[2]) {
+                return None;
+            }
+            self.fit_route(origin, to, pad(foe), foe.size())
+        };
+        // A stationary melee windup needs the same footing as its target. Keep coming over a
+        // crest or up a ledge until the attacker's weight can settle at striking height.
+        if matches!(cast.action, Slam | Flurry | Grab | Latch)
+            && ((origin[1] - t[1]).abs() > crate::land::STEP
+                || self.land.is_none() && crate::maze::incline(origin[0], origin[2]).1 != 0.)
+        {
+            return false;
+        }
+        let avoid = match foe.kind {
+            Kind::Bulwark => 1.65,
+            Kind::Skitter => 0.78,
+            _ => 1.05,
+        };
         let mut walk = None;
         match cast.action {
             Pounce | Ambush | Execution | Charge | Desperation => {
@@ -308,10 +353,28 @@ impl Run {
         if let Some(to) = walk {
             if cast.action == Ambush && origin[1] > t[1] + 0.65 {
                 cast.path = [to[0], self.under(to[0], to[2], t[1]), to[2]];
-                return (1..=32).all(|k| self.drop_clear(cast.drop_at(f64::from(k) / 32.), foe.size()));
+                if !(1..=32).all(|k| self.drop_clear(cast.drop_at(f64::from(k) / 32.), foe.size())) {
+                    return false;
+                }
+            } else {
+                let Some(at) = route(to) else { return false };
+                cast.path = at;
             }
-            let Some(at) = route(to) else { return false };
-            cast.path = at;
+            if matches!(cast.action, Pounce | Ambush | Rake | Charge | Desperation) {
+                // No contact across floors, and no landing inside a pressing pack. The normal
+                // pursuit can climb the obstruction or wait for the front rank to clear.
+                if (cast.path[1] - t[1]).abs() > crate::land::STEP
+                    || self.host.iter().any(|peer| {
+                        peer.id != foe.id
+                            && peer.t >= 0.
+                            && peer.hp > 0.
+                            && (peer.lift - cast.path[1]).abs() < 1.
+                            && distance(feet(peer), cast.path) < crate::foes::steps::SEPARATION
+                    })
+                {
+                    return false;
+                }
+            }
         }
         true
     }

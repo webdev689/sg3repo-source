@@ -141,8 +141,8 @@ impl Run {
         if !self.roused(index, foe, dt) {
             return;
         }
-        if foe.flicker.is_some() {
-            if !self.special(foe) {
+        if let Some(hunt) = &foe.flicker {
+            if !hunt.may_follow(self, foe) || !self.special(foe) {
                 self.advance_flicker(foe, dt);
             }
             return;
@@ -165,13 +165,17 @@ impl Run {
                 }
             });
         }
-        if !boss && foe.cool <= 0. && self.special(foe) {
-            return;
-        }
         let dist = max(0.01, self.near(foe.x, foe.z));
         let (vx, vz) = ((me.x - foe.x) / dist, (me.z - foe.z) / dist);
         // A hatchling is seen, and can be shot, before it starts its chase.
         if foe.brood_id.is_some() && foe.t < 0.32 {
+            return;
+        }
+        if !boss
+            && foe.cool <= 0.
+            && (foe.round > 0 || !self.stage.teach_attacks && foe.brood_id.is_none())
+            && self.special(foe)
+        {
             return;
         }
         let within_reach = (me.motion.height - foe.lift).abs() < if bug { 0.7 } else { 1.52 };
