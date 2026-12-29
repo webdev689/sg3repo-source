@@ -209,6 +209,9 @@ fn broken_panes_pull_toward_the_breach_on_both_axes_until_the_valves_close() {
         [run.player.x, run.player.z] = job.relay;
         assert_eq!(job.offers(&run), Some(Use::Site(12)));
         job.contract_act(&mut run, 12);
+        // The relay drops supplies. The same key takes the crate before it can close the valves.
+        assert_eq!(job.offers(&run), None);
+        assert!(run.collect_supplies());
         assert_eq!(job.offers(&run), Some(Use::Site(31)));
         job.contract_act(&mut run, 31);
         assert_eq!(job.footing(CENTRE, 4.), (4., [0.; 2]));
