@@ -25,7 +25,7 @@ registerHooks({
 });
 globalThis.OffscreenCanvas = class {
   readonly getContext = () =>
-    new Proxy(PIXELS, { get: (own, key) => Reflect.get(own, key) ?? (() => undefined), set: () => true });
+    new Proxy(PIXELS, { get: (own, key): unknown => Reflect.get(own, key) ?? (() => undefined), set: () => true });
 } as unknown as typeof OffscreenCanvas;
 
 const { FieldWear } = await import('../operations/fieldDamage.ts');

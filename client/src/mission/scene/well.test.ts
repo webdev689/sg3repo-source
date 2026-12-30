@@ -11,7 +11,7 @@ import { REF_SCREEN } from './screen.ts';
 import { vortex } from './vortex.ts';
 import { gravityWell } from './well.ts';
 
-const brush = new Proxy(PIXELS, { get: (own, key) => Reflect.get(own, key) ?? (() => {}), set: () => true });
+const brush = new Proxy(PIXELS, { get: (own, key): unknown => Reflect.get(own, key) ?? (() => {}), set: () => true });
 globalThis.OffscreenCanvas = class {
   getContext = () => brush;
 } as unknown as typeof OffscreenCanvas;

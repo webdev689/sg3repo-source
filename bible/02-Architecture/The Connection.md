@@ -81,9 +81,14 @@ the player whenever the room is lost. [[Prediction]] says what the game does wit
   the next tick it plays instead: joining by itself, it would spend a ticket, and take the room from the tab the
   player plays in. A tab that has never played joins when the wait ends, as the game plays no tick before its first
   welcome. Alone, the wait alone decides. The line goes once the room welcomes the player again.
+- **By the game's own choice.** Changing commander, signing in to another account and being paid for a mission, which
+  is as the transmat home begins, each leave the room and join it again at once. No room was lost, so the player reads
+  nothing of it, unless the way back is lost too.
 - **A quiet room.** A room that says nothing for 5 seconds, when it answers thirty times a second, is let go
   and joined again, as a network gone silent can leave a socket open long after. The 5 seconds start when the socket
-  is opened, with the ticket in hand, so a socket that never answers is let go and tried again the same way.
+  is opened, with the ticket in hand, so a socket that never answers is let go and tried again the same way. They are
+  seconds the page could hear in: one held up longer, as by a landing's ground, spends one of them, then hears what
+  waited for it.
 - **Stopped.** Where the table says the game stops, the page ends the game's thread and its sound under the line
   (`page/host.ts`), as no room plays that game any more and nothing played on would be kept. A page asked to reload
   for a new build it has already reloaded for stops the same way.

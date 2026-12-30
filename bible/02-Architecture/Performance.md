@@ -9,6 +9,8 @@ code:
   - client/src/mission/arms/sheets.ts#page
   - client/src/mission/render/repainted.ts#sent
   - client/src/gpu/mipmaps.ts#shrunk
+  - client/src/mission/render/corners.ts#shared
+  - client/src/mission/operations/dugGround.ts#dugSquares
 ---
 # Performance
 
@@ -66,6 +68,17 @@ the CPU ([[Stargrim Is a Shared Space Action RPG, Built Architecture First]]).
   outside its window. One wider than 512 m, as a region's roads and the mountains past it are, is cut by squares of
   that size, each drawn or left out by itself. Over open country the nearest are drawn first, so that less of the land
   is shaded only to be hidden.
+- **A crater is asked for by where it is.** A long battle keeps 96, and every look, step, wheel, shard and shadow asks
+  how deep the ground is. The rules (`destruction/pits.rs`) and the page (`scene/fragments.ts`) both know which craters
+  reach into each square of 16 m, and ask only those. Every one was asked before, so a battle slowed as it was shelled.
+- **A shell makes its own hole again, not the land's.** A crater's cells are ten times finer than the land's, so they
+  are kept apart from their tile of 128 m, by squares of 32 (`operations/dugGround.ts`). A stream is made again only
+  for a hole within 12 m of its water (`streamKey`).
+- **A corner that triangles share is kept once.** What stands still is drawn by an index (`render/corners.ts`), which
+  halves what a battle's ground takes on the graphics card. The box, the rod and the tile, which make nearly all of a
+  battle, write their corners straight into the frame's numbers.
+- **A soldier's picture is made once a pose.** The page keeps 1,024 of them, enough for two armies, and paints a
+  blast's clouds in its own memory, not on a canvas it then copies.
 - **A mission's rules are built for speed.** A page plays the ticks the room has yet to answer again each time word
   comes from it, so its share of the work grows with the horde and with the player's delay ([[The Shared Mission]]).
 - **A battery saver on a touch screen.** On, the game draws at most 30 frames a second
@@ -130,6 +143,24 @@ With crews who drive, observers and larger armies, a [[Conquest]] with nobody pl
 Grim, where it took 0.05 ms, and 0.16 ms on Hard. Ninety-nine ticks in a hundred are under 0.6 ms, and the worst took
 9 ms.
 
+A [[Conquest]] of Total War on Grim, nobody playing, on a 4-core machine with a software GPU. The rules alone, over
+eight minutes; then the page, four minutes in, over 18 s of play:
+
+| | Before | After |
+|---|---|---|
+| The room's tick, on average | 0.58 ms | 0.29 ms |
+| A page's tick, on average | 1.15 ms | 0.58 ms |
+| The same in the seventh minute: on average, and 99 in 100 under | 1.74 and 5.2 ms | 0.62 and 1.6 ms |
+| Frames drawn in the 18 s | 516 | 732 |
+| The rules' work a frame, on average, at one pace of the machine | 16.6 ms | 6.5 to 8.1 ms |
+| The drawing's work a frame, the same | 28.6 ms | 15.4 to 18.1 ms |
+| Frames that kept the game's thread 25 ms or more, and all their time | 183 and 8.2 s | 80 and 2.7 s |
+| The longest of them | 173 ms | 67 ms |
+| Corners the ground keeps on the graphics card | 2.9 million | 1.4 million |
+
+Every word the room sent, and every fingerprint, was the same before and after in each of the eight minutes. Four views
+of a shelled field were drawn whole both ways, and no pixel differed.
+
 The survey of the peaks around a mission, which the Fletcher flies by ([[Ordnance]]), makes a place's ground take 0.15
 to 0.25 s longer the first time, where it took 0.6 to 1.2 s, and up to 9 ms longer after that. Measured on seven places
 on a 4-core machine, each three times. What the rules read of the ground is 16 to 26 KB larger for it.
@@ -154,8 +185,13 @@ layer, but for the rifle on the floor, which is drawn at random from run to run.
 
 ## Limits
 
-- Measured only with a software GPU, which draws on the CPU: a fight there takes about 0.4 s a frame on the GPU. A
-  real phone's numbers wait on `?perf` played on one.
+- Measured only with a software GPU, which draws on the CPU: a fight there takes about 0.4 s a frame on the GPU. It
+  works out every branch of a shader for every pixel, so its time follows a shader's length, not what a real card
+  does. A real phone's numbers wait on `?perf` played on one.
+- A headless Chromium whose compositor is put on Vulkan keeps a picture of the page for each frame, and its graphics
+  process fills the machine in about a minute. A bare page with text and a WebGPU canvas does the same, so it is not
+  the game. A late battle is timed by playing its rules ahead before the page draws.
+- A landing still holds the game's thread while the ground is made, some 3 to 4 s with the software GPU.
 - The Keel's and the crew's painting at boot, about 1 s of the 1.8 s, runs on the game thread: the crew's while the
   opening plays, where the film can spare the link for its files, and the Keel's after the title's start.
 - The wreck's two hangars are built as the player comes to them, one frame each, since the rules first tell their
