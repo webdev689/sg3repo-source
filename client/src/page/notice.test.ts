@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { WORDS } from '../platform/words.ts';
-import { NEWS_MS, Notice } from './notice.ts';
+import { NEWS_MS, Notice, PROMOTION_MS, type PromotionCard } from './notice.ts';
 
 /** Just enough of a document for the notice: the one element it makes, its attributes, and what the page holds. */
 function pageForNotice() {
@@ -72,4 +72,63 @@ test('news that comes while other news is up waits its turn, and none is left on
   notice.news('');
   context.mock.timers.tick(60_000);
   assert.equal(line.textContent, '');
+});
+
+function card(name: string, serial?: string, ready = false): PromotionCard {
+  return {
+    ...(serial && { serial }),
+    ready,
+    paint(line) {
+      line.textContent = name;
+    },
+  };
+}
+
+test('promotions survive a blocking line and a Social clear, without hiding ordinary news', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { page, line } = pageForNotice();
+  const notice = new Notice(page);
+  notice.promote([card('commander'), card('soldier'), card('weapon')]);
+  notice.news('Friend joined');
+  notice.news('');
+  assert.equal(line.textContent, 'commander');
+  context.mock.timers.tick(PROMOTION_MS);
+  assert.equal(line.textContent, 'soldier');
+  notice.show('rejoining');
+  context.mock.timers.tick(PROMOTION_MS * 5);
+  assert.equal(line.textContent, WORDS.rejoining);
+  notice.clear('rejoining');
+  assert.equal(line.textContent, 'soldier');
+  notice.news('Aboard');
+  context.mock.timers.tick(PROMOTION_MS);
+  assert.equal(line.textContent, 'weapon');
+  context.mock.timers.tick(PROMOTION_MS);
+  assert.equal(line.textContent, 'Aboard');
+  context.mock.timers.tick(NEWS_MS);
+  assert.equal(line.textContent, '');
+});
+
+test('a Workshop purchase retires only the superseded prompts, and changing slots clears promotion cards', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { page, line } = pageForNotice();
+  const notice = new Notice(page);
+  notice.promote([card('ready A', 'g1', true), card('ready B', 'g2', true)]);
+  notice.promote([card('A upgraded', 'g1')]);
+  assert.equal(line.textContent, 'ready B');
+  context.mock.timers.tick(PROMOTION_MS);
+  assert.equal(line.textContent, 'A upgraded');
+  notice.news('Crew invitation');
+  notice.promote([]);
+  assert.equal(line.textContent, 'Crew invitation');
+});
+
+test('an upgrade shows over an ordinary update and returns it to the queue', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  const { page, line } = pageForNotice();
+  const notice = new Notice(page);
+  notice.news('Aboard');
+  notice.promote([card('Horizon level 10', 'g1')]);
+  assert.equal(line.textContent, 'Horizon level 10');
+  context.mock.timers.tick(PROMOTION_MS);
+  assert.equal(line.textContent, 'Aboard');
 });

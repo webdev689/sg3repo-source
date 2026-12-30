@@ -1,13 +1,19 @@
 import { arrive, fadeLine } from './pageMotion.ts';
-// The page's one line of words, and the one region a screen reader hears. The game shows what it must say here
-// because the canvas cannot: once the game's thread has stopped nothing draws on it, and before it starts nothing has.
-// The region stands in the page from the start, empty, as a screen reader hears only a change to a region it knew.
+// The page's one live region stands empty from the start. A fault must be able to speak even when the game stops.
 import { type Line, WORDS } from '../platform/words.ts';
 
-/** How long news stays, milliseconds. */
 export const NEWS_MS = 9000;
+export const PROMOTION_MS = 5400;
+export const promotionTop = 'max(env(safe-area-inset-top), min(11vh, 6rem, max(2vh, 50vh - 10rem)))';
 
-/** Where a line stands, across the page's foot; and news, in a card in the menus' colours under the compass. */
+/** Keep the heavy crew and armory renderers out of the title's initial download. */
+export interface PromotionCard {
+  readonly serial?: string;
+  readonly ready: boolean;
+  paint(line: HTMLElement): void;
+}
+
+type Story = string | PromotionCard;
 const AT_FOOT = { top: '', bottom: '0', width: '', maxWidth: '', margin: '0', border: '' };
 const NEWS = {
   top: '18%',
@@ -21,17 +27,16 @@ const NEWS = {
 };
 
 export class Notice {
-  private readonly line: HTMLParagraphElement;
+  private readonly line: HTMLElement;
   private shown: Line | null = null;
-  /** The news up now, and what waits for it, or for a line, to go. */
-  private told: string | null = null;
-  private waiting: string[] = [];
+  private told: Story | null = null;
+  private waiting: Story[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(page: Document) {
-    const line = page.createElement('p');
+    const line = page.createElement('div');
     line.setAttribute('role', 'status');
-    // Plain and readable over whatever the canvas shows, not art direction; it never takes the mouse from the canvas.
+    line.setAttribute('aria-atomic', 'true');
     Object.assign(line.style, {
       position: 'fixed',
       left: '0',
@@ -42,50 +47,108 @@ export class Notice {
       textAlign: 'center',
       color: '#fff',
       pointerEvents: 'none',
+      zIndex: '10',
     });
     page.body.append(line);
     this.line = line;
+    page.addEventListener?.('visibilitychange', () => {
+      if (page.hidden) clearTimeout(this.timer);
+      else if (this.told !== null) this.schedule();
+    });
   }
 
-  /** Shows and announces `line`, in place of any before it. */
+  /** A blocking line interrupts either kind of news. Resume the interrupted item once it clears. */
   show(line: Line): void {
     this.shown = line;
-    // News it cuts short is told again once it is gone.
+    clearTimeout(this.timer);
     if (this.told !== null) this.waiting.unshift(this.told);
     this.told = null;
     this.put(WORDS[line]);
   }
 
-  /** Shows and announces `text` for a while in a card clear of the game's own words, once any news before it has had
-   *  its while and no line is up, as what stops the game is never hidden by news. No text takes all of it away. */
+  /** Opening Social clears ordinary news. Promotions still need to be seen. */
   news(text: string): void {
     if (text) this.waiting.push(text);
-    else [this.waiting, this.told] = [[], null];
+    else {
+      this.waiting = this.waiting.filter((item) => typeof item !== 'string');
+      if (typeof this.told === 'string') this.told = null;
+    }
     if (!this.shown && this.told === null) this.next();
+  }
+
+  /** One card at a time. A completed upgrade supersedes a pending Workshop prompt for that serial. */
+  promote(cards: readonly PromotionCard[]): void {
+    const keep = (item: Story) =>
+      typeof item === 'string' ||
+      (cards.length > 0 && !(item.ready && cards.some((card) => card.serial === item.serial)));
+    this.waiting = this.waiting.filter(keep);
+    if (this.told !== null && !keep(this.told)) this.told = null;
+    // Show the result of a purchase immediately, even if social news was already on screen.
+    if (cards.length && typeof this.told === 'string') {
+      this.waiting.unshift(this.told);
+      this.told = null;
+    }
+    const firstLine = this.waiting.findIndex((item) => typeof item === 'string');
+    this.waiting.splice(firstLine < 0 ? this.waiting.length : firstLine, 0, ...cards);
+    if (!this.shown && this.told === null) this.next();
+  }
+
+  private schedule() {
+    clearTimeout(this.timer);
+    if (this.line.ownerDocument?.hidden) return;
+    this.timer = setTimeout(() => this.next(), typeof this.told === 'string' ? NEWS_MS : PROMOTION_MS);
   }
 
   private next(): void {
     clearTimeout(this.timer);
     this.told = this.waiting.shift() ?? null;
     if (this.told === null) return this.empty();
-    this.put(this.told);
-    Object.assign(this.line.style, NEWS);
-    this.timer = setTimeout(() => {
-      if (!this.shown) this.next();
-    }, NEWS_MS);
+    if (typeof this.told === 'string') {
+      this.put(this.told);
+      Object.assign(this.line.style, NEWS);
+    } else {
+      const line = this.line;
+      Object.assign(line.style, AT_FOOT, {
+        top: promotionTop,
+        bottom: 'auto',
+        margin: '0 auto',
+        width: 'fit-content',
+        padding: '0',
+        background: 'none',
+        border: 'none',
+        overflow: 'visible',
+      });
+      // A manual popover paints above the native Workshop dialog without moving its focus or intercepting input.
+      if (typeof line.showPopover === 'function' && line.isConnected && !line.matches(':popover-open')) {
+        line.popover = 'manual';
+        try {
+          line.showPopover();
+        } catch {
+          // During a page transition the top layer may be unavailable. Keep the ordinary fixed overlay.
+          this.lower();
+        }
+      }
+      this.told.paint(line);
+      arrive(line, true);
+    }
+    this.schedule();
   }
 
-  /** Takes `line` away, if it is the one shown: a line shown after it stays. */
   clear(line: Line): void {
     if (this.shown !== line) return;
     this.shown = null;
     this.next();
   }
 
+  private lower() {
+    if (this.line.popover === 'manual') this.line.popover = null;
+    this.line.style.overflow = '';
+  }
+
   private put(text: string): void {
+    this.lower();
     this.line.textContent = text;
     arrive(this.line);
-    // Clear of a phone's home bar, which a page that fills the screen reaches.
     Object.assign(this.line.style, AT_FOOT, {
       padding: '12px',
       paddingBottom: 'calc(12px + env(safe-area-inset-bottom))',
@@ -95,6 +158,7 @@ export class Notice {
 
   private empty(): void {
     fadeLine(this.line, () => {
+      this.lower();
       this.line.textContent = '';
       Object.assign(this.line.style, AT_FOOT, { padding: '0', background: 'none' });
     });
