@@ -19,7 +19,7 @@ import { Arms } from './elsewhere.ts';
 import { drawFieldArms } from './fieldArms.ts';
 import { strikeFlash } from './strikeScene.ts';
 import { compactRange } from './compactRange.ts';
-import { drawPrompt, type PromptLook } from './prompt.ts';
+import { drawPrompt, fieldLane, type PromptLook } from './prompt.ts';
 import { ctx, edge, field, g, near, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { angle, atan2, pi } from './shared.ts';
 import { passageHint } from './passage.ts';
@@ -348,9 +348,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
 export function hint(line: string, more?: Pick<PromptLook, 'reading' | 'progress'>) {
   drawPrompt(ctx, line, {
     ...more,
-    center: 384 + edge.x,
-    left: 233 + edge.l,
-    right: (touchMode ? 511 : 584) + edge.r,
+    ...fieldLane(edge, touchMode),
     top: 365 + edge.b,
     touch: touchMode,
   });

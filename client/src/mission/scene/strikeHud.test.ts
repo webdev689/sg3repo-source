@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { breaches } from '../../../../tools/words/breaches.ts';
-import { BOMB, OPENS, PIECE } from '../ordnance/clock.ts';
+import { BOMB, OPENS, PIECE, callClock } from '../ordnance/clock.ts';
+import { C } from '../arms/painter.ts';
 import { edge, setFrame, type Frame } from './frame.ts';
 import { REF_SCREEN, screenOf, type Screen } from './screen.ts';
 
@@ -24,7 +25,15 @@ const { touchHud } = await import('./touch.ts');
 type Spot = readonly [x: number, y: number];
 /** A canvas that keeps each word and each shape in the order they are drawn, and the box it covers on the screen. */
 function canvas() {
-  const drawn: { word: string; left: number; top: number; right: number; bottom: number }[] = [];
+  const drawn: {
+    word: string;
+    font: string;
+    colour: string;
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+  }[] = [];
   let [across, down, from]: Spot[] = [
     [1, 0],
     [0, 1],
@@ -35,7 +44,8 @@ function canvas() {
   const cover = (word: string, spots: readonly Spot[]) => {
     const [xs, ys] = [spots.map(([x]) => x), spots.map(([, y]) => y)];
     const [left, top, right, bottom] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-    if (spots.length) drawn.push({ word, left, top, right, bottom });
+    if (spots.length)
+      drawn.push({ word, left, top, right, bottom, font: String(state['font']), colour: String(state['fillStyle']) });
   };
   const box = (x: number, y: number, w: number, h: number) => [at(x, y), at(x + w, y), at(x, y + h), at(x + w, y + h)];
   const kept: Spot[][] = [];
@@ -196,5 +206,121 @@ test('what the player reads of each strike on them keeps the law on text', () =>
     const said = show({ conquest, works: [called(slot)] }).find(({ word }) => word.startsWith('GET CLEAR'))!.word;
     assert.deepEqual(breaches({ text: said, kind: '' }), [], said);
     assert.match(said, /^GET CLEAR {4}Enemy .+ {3}\d\.\d s$/);
+  }
+});
+
+test('the active beacon and strike use the same field plate, rail and faces above the prompt', () => {
+  const drops = [
+    {
+      state: { ...calls({ flight: { slot: 2, age: callClock.land, x: 0, z: -40 } }), works: [] },
+      name: 'FIELD SUPPLIES',
+      phase: 'LOCK',
+      left: '1.0 s',
+      tone: C.teal,
+    },
+    {
+      state: { ...calls({}), works: [{ ...over, age: BOMB.hits - 1 }] },
+      name: 'ARTILLERY STRIKE',
+      phase: 'INCOMING',
+      left: '1.0 s',
+      tone: C.warn,
+    },
+    {
+      state: { ...calls({ flight: { slot: PIECE.mastiffAuto, age: 1, x: 0, z: -40 } }), works: [] },
+      name: 'MASTIFF AUTOCANNON',
+      phase: 'THROWN',
+      left: '0.4 s',
+      tone: C.teal,
+    },
+  ];
+  for (const screen of screens)
+    for (const input of ['keys', 'pad', 'touch'] as const)
+      for (const { state, name, phase, left, tone } of drops) {
+        const drawn = show(state, { input, screen });
+        const x = 269 + edge.x,
+          y = 331 + edge.b;
+        const panel = drawn.filter(
+          (one) => one.left >= x && one.right <= x + 230 && one.top >= y && one.bottom <= y + 31,
+        );
+        assert.ok(panel.some((one) => one.top === y && one.right - one.left === 220 && one.colour === C.ink));
+        assert.ok(panel.some((one) => one.colour === C.glass && one.right - one.left === 230));
+        assert.ok(panel.some((one) => one.top === y + 1 && one.colour === tone));
+        assert.equal(
+          panel.filter((one) => one.top === y + 24 && one.colour === C.ink && one.right - one.left === 1).length,
+          9,
+        );
+        const title = panel.find((one) => one.word === name);
+        const status = panel.find((one) => one.word === phase);
+        const counter = panel.find((one) => one.word === left);
+        assert.ok(
+          title && status && counter,
+          panel
+            .map((one) => one.word)
+            .filter(Boolean)
+            .join(' '),
+        );
+        assert.match(title.font, /Barlow/);
+        assert.match(status.font, /Space/);
+        assert.match(counter.font, /DM/);
+        assert.ok(Math.max(title.right, status.right) < counter.left);
+      }
+});
+
+test('a recent strike result leaves the active row free for the next equipped piece and its own readiness', () => {
+  const slot = PIECE.mastiffAuto;
+  for (const ready of [true, false]) {
+    const drawn = show({
+      ...calls({ selected: slot }),
+      brought: [{ slot, ready, id: 'mastiffAuto', wait: ready ? 0 : 75 }],
+      works: [over],
+    });
+    const words = drawn.map((one) => one.word);
+    assert.ok(words.includes('2 KILLED'));
+    assert.ok(words.includes('MASTIFF AUTOCANNON'));
+    assert.ok(words.includes('ARMED'));
+    assert.ok(words.includes(ready ? 'READY' : 'WAIT'));
+  }
+});
+
+test('a kinetic warning stays immediate through a wrist handoff and only the caller sees the strike countdown', () => {
+  const flight = { slot: 3, x: 0, z: -1, age: 1 };
+  const words = show({ ...calls({ flight }), works: [] }, { open: true }).map((one) => one.word);
+  assert.ok(words.includes('GET CLEAR') && words.includes('1.4 s'));
+  const other = show({ conquest, works: [{ ...over, age: BOMB.hits - 1, anothers: true }] });
+  assert.ok(!other.some((one) => one.word === 'ARTILLERY STRIKE'));
+});
+
+test('the longest vehicle call clears equipment, the field prompt and the crouch button on either side of a notch', () => {
+  const slot = PIECE.mastiffAuto;
+  for (const safe of [
+    [8, 50, 35, 22],
+    [8, 22, 35, 50],
+    [8, 50, 35, 50],
+  ] as const) {
+    const screen = { width: 768, height: 432, safe };
+    const drawn = show(
+      {
+        ...calls({ selected: slot, crate: { x: 1, z: 1, near: true } }),
+        brought: [{ slot, ready: true, id: 'mastiffAuto', wait: 0 }],
+        works: [],
+      },
+      { input: 'touch', screen },
+    );
+    const title = drawn.find((one) => one.word === 'MASTIFF AUTOCANNON')!;
+    const reading = drawn.find((one) => one.word === 'READY')!;
+    const low = drawn.find((one) => one.word === 'LOW')!;
+    const prompt = drawn.find((one) => one.word === 'Resupply')!;
+    const glass = drawn.find(
+      (one) =>
+        one.colour === C.glass &&
+        one.left <= title.left &&
+        one.right >= reading.right &&
+        one.top >= 331 + edge.b &&
+        one.bottom < prompt.top,
+    );
+    assert.ok(glass);
+    assert.ok(glass.left >= 233 + edge.l);
+    assert.ok(glass.right <= (low.left + low.right) / 2 - 22);
+    assert.ok(title.right < reading.left);
   }
 });

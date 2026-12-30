@@ -9,6 +9,7 @@ import { uiEnvelope, uiPaint } from '../../platform/uiMotion.ts';
 import { fieldIdentity } from '../../platform/fieldIdentity.ts';
 import { captionAt } from '../../platform/directions.ts';
 import { recorderRange } from '../records.ts';
+import { deploymentTop } from './deploymentHud.ts';
 import { drawCaption, type CaptionSpace } from './dialogueHud.ts';
 import { even } from '../crew/even.ts';
 import { mouthOf } from '../crew/speech.ts';
@@ -141,6 +142,18 @@ function captionSpace(open: boolean, flight: boolean, rescue: boolean, elapsed: 
     const lock = fieldLockBottom();
     const top = vault ? 119 : missionOf(run) || stage.mounted ? 75 : 56;
     const tab = open ? orbitalLayout(edge, touchMode, orbitalSlots({ ...run, profile })) : null;
+    // The tally, Fleetfall escape arrow and return warning share the upper
+    // center in Conquest. Keep speech between the sticks, above deployments.
+    if (run.conquest) {
+      return {
+        left: edge.l + 174,
+        right: Math.min((tab?.left ?? Infinity) - 8, (touchMode ? 526 : 576) + edge.r),
+        center,
+        size,
+        anchor: deploymentTop - 6 + edge.b,
+        above: true,
+      };
+    }
     const left = edge.l + 231;
     // A touch screen's Pause begins at 715.
     const right = Math.min((tab?.left ?? Infinity) - 8, (touchMode ? 707 : 576) + edge.r);
