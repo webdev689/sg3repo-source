@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { ART } from '../platform/art.ts';
 import { expandCourt } from '../gpu/districts.ts';
-import { begin } from '../../../shared/war/war.ts';
 import { courtLife } from '../gpu/courtLife.ts';
 import { courtSight } from '../gpu/courtSight.ts';
 import { residentHz, type City, type Person } from '../gpu/raumData.ts';
@@ -188,7 +187,7 @@ test('the same facade slice as the court view muffles a talker and clears during
 const owner = () => [1, 4, 7] as const;
 test('one debrief reaches a duty officer, with no commander names, then the ward returns to its own work', () => {
   let slot = 1;
-  const reports = new CourtReports(null, () => [slot, 4, 7]);
+  const reports = new CourtReports(() => [slot, 4, 7]);
   const team: Returned[] = [
     { name: 'Private', call: 'Private', of: 'Private', status: 'carried', you: true, kills: 2, record: null },
   ];
@@ -206,47 +205,20 @@ test('one debrief reaches a duty officer, with no commander names, then the ward
   assert.match(lines()[1]!.text, /carried/i);
   assert.equal(lines()[1]!.mood, 'relieved');
   assert.doesNotMatch(JSON.stringify(lines()), /Private/);
-  assert.equal(reports.report(1), undefined);
+  assert.equal(reports.report(), undefined);
   reports.remember('tern/cold-harbor', result);
   slot++;
-  assert.equal(reports.report(1), undefined);
+  assert.equal(reports.report(), undefined);
   reports.remember('tern/cold-harbor', { ...result, world: 'Private' });
-  assert.equal(reports.report(1), undefined);
+  assert.equal(reports.report(), undefined);
 });
 
-test('only a current chart report with a matching active front is heard, and only once', () => {
-  const war = begin(480000);
-  const report = {
-    hour: war.hour + 0.25,
-    war: {
-      ...war,
-      fronts: [
-        {
-          region: 'tern/cold-harbor',
-          attacker: 'Lattice' as const,
-          defender: 'Crimson' as const,
-          opened: war.hour,
-          ends: war.hour + 2,
-          bar: 0.5,
-          steady: 0,
-          pushed: { Crimson: 0, Jovian: 0, Saturnian: 0, Dorset: 0 },
-        },
-      ],
-    },
-  };
-  const news = new CourtReports(report, owner);
-  assert.equal(news.report(1), undefined);
-  const { start, response, sample, lines } = scene('detail-0-runner', 'detail-0-officer', news);
-  sample(start);
-  sample(response);
-  assert.match(lines()[0]!.text, /Lattice on Tern/);
-  assert.match(lines()[1]!.text, /Cold Harbor/);
-  assert.equal(news.report(0), undefined);
-  report.hour++;
-  assert.equal(new CourtReports(report, owner).report(0), undefined);
-  report.hour--;
-  report.war.fronts[0]!.ends = war.hour;
-  assert.equal(new CourtReports(report, owner).report(0), undefined);
+test('without a personal debrief the street carries no galactic dispatch', () => {
+  const reports = new CourtReports(owner);
+  const turn = scene('square-relay', 'square-spotter', reports);
+  assert.ok(turn.sample(turn.start));
+  assert.ok(turn.sample(turn.response));
+  assert.equal(reports.report(), undefined);
 });
 
 test('a portable squad voice requires the matching service ID and numeric birth seed', () => {
@@ -284,7 +256,7 @@ test('an overheard caption fits above the controls on phones, tablets, desktop a
 
 test('a report remains available until its reply reaches the listener with captions clear', () => {
   for (const interruption of ['menu', 'far', 'covered']) {
-    const reports = new CourtReports(null, owner);
+    const reports = new CourtReports(owner);
     reports.remember('tern/cold-harbor', {
       world: 'Tern',
       site: 'Cold Harbor',
@@ -303,13 +275,13 @@ test('a report remains available until its reply reaches the listener with capti
     const retry = scene('detail-0-runner', 'detail-0-officer', reports);
     assert.match(retry.sample(retry.start)!.text, /Tern/, interruption);
     assert.match(retry.sample(retry.response)!.text, /accounted for/);
-    assert.equal(reports.report(0), undefined);
+    assert.equal(reports.report(), undefined);
   }
 });
 
 test('an owner switch between the opening and reply cancels private mission details', () => {
   let slot = 1;
-  const reports = new CourtReports(null, () => [slot, 4, 7]);
+  const reports = new CourtReports(() => [slot, 4, 7]);
   reports.remember('tern/cold-harbor', {
     world: 'Tern',
     site: 'Cold Harbor',
@@ -322,18 +294,7 @@ test('an owner switch between the opening and reply cancels private mission deta
   slot++;
   assert.equal(turn.sample(turn.response), undefined);
   assert.equal(turn.lines().length, 1);
-  assert.equal(reports.report(1), undefined);
-});
-
-test('a front that closes mid-exchange does not get an obsolete location call', () => {
-  const war = begin(480000);
-  const link = { hour: war.hour, war };
-  const reports = new CourtReports(link, owner);
-  const turn = scene('square-relay', 'square-spotter', reports);
-  assert.ok(turn.sample(turn.start));
-  link.hour++;
-  assert.equal(turn.sample(turn.response), undefined);
-  assert.equal(turn.lines().length, 1);
+  assert.equal(reports.report(), undefined);
 });
 
 test('a clear nearby voice outranks a closer speaker behind a wall', () => {
@@ -351,7 +312,7 @@ test('a clear nearby voice outranks a closer speaker behind a wall', () => {
 });
 
 test('only the latest verified debrief survives and the missing take priority over a successful carry', () => {
-  const reports = new CourtReports(null, owner);
+  const reports = new CourtReports(owner);
   const common = { name: 'Private', call: 'Private', of: 'Private', kills: 2, record: null };
   const team: Returned[] = [
     { ...common, status: 'carried', you: true },
@@ -364,5 +325,5 @@ test('only the latest verified debrief survives and the missing take priority ov
   assert.match(turn.sample(turn.response)!.text, /missing/);
   reports.remember('tern/cold-harbor', result);
   reports.remember('unknown', result);
-  assert.equal(reports.report(0), undefined);
+  assert.equal(reports.report(), undefined);
 });

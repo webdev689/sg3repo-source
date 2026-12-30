@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { cityGuide, clear, CourtGuide, courtStep, wardAt, goals } from './courtGuide.ts';
-import { courtSeats, departures, standFrom } from '../gpu/courtAnnex.ts';
+import { courtSeats, standFrom } from '../gpu/courtAnnex.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { visibleCommanders } from './courtActors.ts';
 import { CommanderLens, courtClearance } from './commanderLens.ts';
@@ -12,10 +12,9 @@ import { courtSeat, courtUse } from './courtUse.ts';
 import { courtBoundary, expandCourt } from '../gpu/districts.ts';
 import { courtObstructed, courtSight } from '../gpu/courtSight.ts';
 import type { City, Person } from '../gpu/raumData.ts';
-import { shopPoint, shopDoor, shopLane } from '../gpu/marketPlan.ts';
-import { atelierPlot } from '../gpu/marketPlan.ts';
-import { destinations, departuresTarget, memorialTarget, atelierTarget } from './courtDirectory.ts';
-import { marketFor } from '../platform/market.ts';
+import { shopLane } from '../gpu/marketPlan.ts';
+import { terminals } from '../gpu/courtMonument.ts';
+import { destinations, memorialTarget } from './courtDirectory.ts';
 import { envoyIndex } from '../platform/envoys.ts';
 
 test('all four gateways point into the correct avenue and the walls remain neutral', () => {
@@ -81,7 +80,7 @@ test('the lookout has its own ward and the walking guide reaches both ends of th
   assert.equal(back.distance, 89);
 });
 
-test('a moved counter follows its seller, with stable slots for absent, malformed or blocked counters', () => {
+test('stale seller poses cannot redirect the guide to a retired counter', () => {
   const seller = (id: string, track: Person['track']): Person => ({
     id,
     name: '',
@@ -99,24 +98,11 @@ test('a moved counter follows its seller, with stable slots for absent, malforme
       seller('vendor-1', []),
     ],
   });
-  for (const track of [[], [[4, 3.5, 0, 'idle', 0]]] as Person['track'][]) {
-    const blocked = cityGuide({
-      blocks: [{ x: 4, z: 6, w: 2, d: 1, s: 0, c: 1 }],
-      people: [seller('vendor-atelier', track), seller('vendor-0', [[-1, -8, 0, 'idle', 0]])],
-    });
-    assert.equal(blocked.goal(atelierTarget), undefined);
-  }
-  for (const destination of [11, 12, 13, 14]) {
+  for (const destination of [9, 10, 11, 12]) {
     assert.equal(guide.goal(destination), undefined);
     assert.equal(guide.follow({ x: 0, z: 20, yaw: 0 }, destination), null);
   }
-  assert.deepEqual(guide.goal(atelierTarget), { x: -7, z: 5 });
-  assert.deepEqual(guide.follow({ x: -7.5, z: 5, yaw: 0 }, atelierTarget), {
-    arrived: true,
-    angle: -Math.PI / 2,
-    distance: 0,
-  });
-  assert.equal(guide.follow({ x: -7.5, z: 5, yaw: -Math.PI / 2 }, atelierTarget)!.angle, 0);
+  assert.deepEqual(guide.goal(memorialTarget), { x: 0, z: 7 });
   goals.forEach((goal, i) => assert.deepEqual(guide.goal(i), goal));
 });
 
@@ -128,7 +114,7 @@ test('a wall inside arrival range still needs a walk around it', () => {
 
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage)
-  test('walking Sol Court from Arrivals leads to all eleven stops and faces the five live speakers', () => {
+  test('walking Sol Court from Arrivals leads to all nine stops and faces all four envoys', () => {
     const file = gunzipSync(readFileSync(join(stage, 'homecoming', 'scene.bin')));
     const length = file.readUInt32LE();
     const city = JSON.parse(file.toString('utf8', 4, length + 4)) as City;
@@ -140,62 +126,50 @@ if (stage)
       return [0, 0, 1, 1];
     });
     assert.ok(signs.has('TRADE / RECRUITS') && signs.size <= 32, 'direction signs fit the city atlas');
-    function pass(offset: number, depth: number) {
-      const [x, , z] = shopPoint(atelierPlot, offset, 0, depth);
-      return clear(city.blocks, x, z);
-    }
-    for (let z = -6; z <= -0.95; z += 0.1)
-      for (const x of [-1, 0, 1]) assert.ok(pass(x, z), 'Atelier blocked at ' + [x, z].join(','));
-    for (const x of [-1.8, 1.8]) {
-      assert.ok(!pass(x, shopDoor - 0.35), 'Atelier door post');
-      assert.ok(!pass(x, -2.1), 'Atelier cabinet');
-      assert.ok(!pass(x, 0), 'Atelier till');
-    }
-    assert.ok(!pass(0, -0.32) && !pass(0, 2.11), 'Atelier counter or exit');
+    assert.ok(!city.parts.some((part) => part.id.includes('Atelier')));
+    assert.ok(!city.people.some((person) => person.id.startsWith('vendor-')));
+    assert.ok(city.parts.find((part) => part.id === 'Sol memorial / Meridian')!.max[1] > 8);
     for (const sign of [-1, 1])
       for (let dist = 12; dist <= 21; dist += 0.125)
         for (const z of [-0.35, 0, 0.35])
           assert.ok(clear(city.blocks, dist * sign, z), 'passage ' + [dist * sign, z].join(','));
-    // Both former eastern bays and the remaining western bay are open to walkers.
+    // All four former bays are open to walkers.
     for (let x = 12; x <= 20.5; x += 0.125) {
       assert.ok(clear(city.blocks, x, -shopLane));
       assert.ok(clear(city.blocks, x, shopLane));
       assert.ok(clear(city.blocks, -x, -shopLane));
+      assert.ok(clear(city.blocks, -x, shopLane));
     }
     const sight = courtSight(city, [mesh]);
     const guide = cityGuide(city);
-    const board = departures;
-    assert.ok(!clear(city.blocks, board.x, board.z));
-    assert.ok(courtObstructed(sight, board.x, board.z + 2, board.x, board.z - 2));
-    for (const side of [-1, 1]) {
-      const yaw = side === 1 ? 0 : Math.PI;
-      const peer = { x: board.x, z: board.z - side, id: 'far', account: 'far', name: 'Far', level: 1 };
-      const player = { x: board.x, z: board.z + side * 0.54, yaw, y: 1.65, pitch: 0 };
-      const shoulder = new CommanderLens().place(
-        player,
-        0,
-        false,
-        (from, to) => courtClearance(from, to, city.blocks, sight, false),
-        0,
-        true,
-        true,
-      );
-      assert.ok(shoulder);
-      for (const eye of [player, shoulder]) {
-        const camera = lens([eye.x, eye.y, eye.z], eye.yaw, eye.pitch, 0, 1.095);
-        assert.deepEqual(visibleCommanders([peer], 'self', camera.eye, camera, 16 / 9, sight), []);
-        assert.equal(courtUse(player, [peer], sight, camera, 16 / 9)?.kind, 'board');
-        assert.equal(guide.follow(player, departuresTarget, camera)?.turn, false);
+    assert.ok(clear(city.blocks, 3, 7.5), 'former board site is public floor');
+    for (const { x, z, nx, nz, yaw } of terminals) {
+      assert.ok(!clear(city.blocks, x, z));
+      assert.ok(courtObstructed(sight, x + nx * 2, z + nz * 2, x - nx, z - nz));
+      const peer = { x: x - nx, z: z - nz, id: 'far', account: 'far', name: 'Far', level: 1 };
+      for (const gap of [0.67, 2.1]) {
+        const player = { x: x + nx * gap, z: z + nz * gap, yaw, y: 1.65, pitch: 0 };
+        assert.ok(clear(city.blocks, player.x, player.z));
+        const shoulder = new CommanderLens().place(
+          player,
+          0,
+          false,
+          (from, to) => courtClearance(from, to, city.blocks, sight, false),
+          0,
+          true,
+          true,
+        );
+        assert.ok(shoulder);
+        for (const eye of [player, shoulder]) {
+          const camera = lens([eye.x, eye.y, eye.z], eye.yaw, eye.pitch, 0, 1.095);
+          assert.deepEqual(visibleCommanders([peer], 'self', camera.eye, camera, 16 / 9, sight), []);
+          assert.equal(courtUse(player, [peer], sight, camera, 16 / 9)?.kind, 'terminal');
+          assert.equal(guide.follow(player, memorialTarget, camera)?.turn, false);
+        }
       }
     }
-    assert.ok(!courtObstructed(sight, 0, 20, 0, 4), 'memorial in sight on arrival');
+    assert.ok(!courtObstructed(sight, 0, 20, 0, 5), 'memorial in sight on arrival');
     for (let z = guide.goal(memorialTarget)!.z; z <= 20; z += 0.25) assert.ok(clear(city.blocks, 0, z));
-    for (const [x, , z, width, height, name] of city.flora) {
-      if (!name.startsWith('copper.')) continue;
-      const gapX = Math.max(0, Math.abs(x - board.x) - board.width / 2);
-      const gapZ = Math.max(0, Math.abs(z - board.z) - board.depth / 2);
-      assert.ok(Math.hypot(gapX, gapZ) > width / 2 + height * 0.012, 'turning tree and wind clear the board');
-    }
     function walk(index: number, start = { x: 0, z: 20 }, stride = 0.08) {
       const goal = guide.goal(index)!;
       assert.ok(clear(city.blocks, goal.x, goal.z));
@@ -215,17 +189,12 @@ if (stage)
         assert.equal(player.x, nextX);
         assert.equal(player.z, nextZ);
       }
-      if (index === departuresTarget || index === memorialTarget) {
+      if (index === memorialTarget) {
         const camera = lens([player.x, 1.65, player.z], player.yaw, 0, 0, 1.095);
-        assert.equal(
-          courtUse(player, [], sight, camera, 16 / 9)?.kind,
-          index === departuresTarget ? 'board' : 'memorial',
-        );
+        assert.equal(courtUse(player, [], sight, camera, 16 / 9)?.kind, 'terminal');
       }
-      if (index === 4 || index === 5 || index > atelierTarget) return;
-      const speaker = city.people.find(({ id }) =>
-        index < 4 ? envoyIndex(id) === index : marketFor(id) === 'atelier',
-      )!;
+      if (index >= 4) return;
+      const speaker = city.people.find(({ id }) => envoyIndex(id) === index)!;
       const [x, z] = speaker.track[0]!;
       const range = Math.hypot(x - player.x, z - player.z);
       assert.ok(range < 3.9, speaker.id);
@@ -236,9 +205,9 @@ if (stage)
     for (let index = 0; index < destinations.length; index++) walk(index);
     // The narrow south workshop aisle, lookout rail and north gate all
     // constrain diagonal turns that look clear from grid endpoints alone.
-    walk(departuresTarget, { x: 0, z: 5.5 });
-    walk(departuresTarget, { x: 8, z: 11.5 });
-    walk(memorialTarget, { x: departures.x, z: departures.z + 3 });
+    walk(memorialTarget, { x: 0, z: -16 });
+    walk(memorialTarget, { x: 8, z: 11.5 });
+    walk(memorialTarget, { x: 3, z: 7.5 });
     walk(6, { x: -9.25, z: 54.5 }, 0.084);
     walk(7, goals[5], 0.067);
     walk(8, goals[0], 0.084);
@@ -255,12 +224,12 @@ if (stage)
       const use = courtSeat({ x, z, yaw: seat.yaw + Math.PI }, undefined, [], '', sight);
       assert.ok(use?.kind === 'seat' && use.seat === seat);
     }
-    // Walk from the rear service approach to the Atelier and between all five vendors.
-    const door = guide.goal(atelierTarget)!;
-    walk(atelierTarget, { x: -21.25, z: door.z });
+    // Walk from the rear service approach to the memorial and between all four envoys.
+    const door = guide.goal(memorialTarget)!;
+    walk(memorialTarget, { x: -21.25, z: door.z });
     for (const other of [0, 1, 2, 3]) {
       walk(other, door);
-      walk(atelierTarget, guide.goal(other));
+      walk(memorialTarget, guide.goal(other));
     }
   });
 else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

@@ -505,23 +505,25 @@ export class HomeRoute {
         !atDesk &&
         !letter &&
         this.free && {
-          visitPlace: (place, id) => {
+          visitPlace: (place, id, outfits) => {
             if (this.memorial.active || this.envoy || shell.route) return;
             [shell.touchMode, shell.padMode] = [frame.touch, !!frame.padMode];
             this.speech.stop();
             shell.release();
             this.input.waits([], frame.touch, this.platform.pad);
-            if (place === 'memorial') {
-              this.platform.lock(false);
-              this.memorial.open(this.platform.pad);
-            } else {
-              if (place === 'board' && this.watch?.visitDepartures()) this.input.releaseGuide();
-              this.blocked = true;
-              shell.togglePause(undefined, {
-                ...courtRoster(frame.alias, this.scene?.presence),
-                ...(id ? { inspectId: id } : { openBoard: true }),
-              });
+            if (place === 'terminal' && this.watch?.visitTerminal()) {
+              if (this.watch.destination >= 0) this.input.guide(this.watch.destination);
+              else this.input.releaseGuide();
             }
+            this.blocked = true;
+            shell.togglePause(
+              undefined,
+              {
+                ...courtRoster(frame.alias, this.scene?.presence),
+                ...(id && { inspectId: id }),
+              },
+              place === 'terminal' ? { outfits: outfits ?? [] } : undefined,
+            );
           },
         }),
       ...(letter && { touch: mode.touch, padMode: !!mode.padMode }),

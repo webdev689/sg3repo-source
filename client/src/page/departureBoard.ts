@@ -15,7 +15,7 @@ export const newNotice = (): NoticeDraft => ({ mode: 0, difficulty: 1, pending: 
 export function departureBoard(data: SocialView, draft: NoticeDraft) {
   const board = data.departures;
   if (!board)
-    return `<div class="soEmpty" tabindex="-1"><p>${data.account === 'guest' ? 'Name your account in Settings to recruit.' : data.account ? 'Waiting for Sol Court attendance.' : 'Connect to Sol Court to find a Company.'}</p></div>`;
+    return `<div class="soEmpty" tabindex="-1"><p>${data.account === 'guest' ? 'Name your account in Settings to recruit.' : data.account ? 'Waiting for the local roster.' : 'Connect online to find a Company.'}</p></div>`;
   if (draft.difficulty > board.hardest) draft.difficulty = board.hardest;
   const next = difficulties[board.hardest + 1];
   const unlock = next ? `<p>${next} opens at commander level ${difficultyLevels[board.hardest + 1]}.</p>` : '';

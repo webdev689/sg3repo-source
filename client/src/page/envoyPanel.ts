@@ -277,3 +277,12 @@ export function confirmation(board: RecruitBoard, person: RecruitCandidate) {
  <p class="evBalance">${balance}</p>
  <div class="evChoices"><button type="button" id="evCancel" autofocus>Cancel</button>${payments}</div></dialog>`;
 }
+
+/** The same shelf, balance, previews and quote UI, without a merchant conversation. */
+export function atelierStage() {
+  return `<div class="evDesk"><div class="evInner"><header class="evBanner">
+ <div class="evFlag">${marketMark('atelier')}</div><div class="evOffice"><div class="evLabel">Cosmetic Shop</div>
+ <h2 id="envoyName">${marketNames.atelier}</h2><div id="evAccess"></div></div>
+ <button type="button" id="evExit">${back} Back</button></header><div id="evBoard"></div></div></div>
+ <div id="evNotice" role="status"></div>`;
+}

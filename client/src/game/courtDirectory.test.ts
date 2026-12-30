@@ -43,30 +43,30 @@ test('Tab focuses the current destination, arrows wrap within columns and select
   const { frame, actions } = visit();
   assert.equal(frame([key('Tab')]).city?.cursor, 0);
   assert.equal(frame([key('Tab', true)]).city?.cursor, 0);
-  assert.equal(frame([key('ArrowUp')]).city?.cursor, 6);
-  assert.equal(frame([key('ArrowRight')]).city?.cursor, 10);
+  assert.equal(frame([key('ArrowUp')]).city?.cursor, 4);
+  assert.equal(frame([key('ArrowRight')]).city?.cursor, 8);
   const picked = frame([key('Enter')]);
   contained(picked);
   assert.deepEqual(picked.city, { view: desktop, cursor: -1, target: 3 }); // Bastion Row.
-  assert.equal(frame([key('Tab')]).city?.cursor, 10);
+  assert.equal(frame([key('Tab')]).city?.cursor, 8);
   assert.equal(frame([key('e')]).city?.target, -1);
   assert.deepEqual(actions, []);
 });
 
 test('the square and four faction counters have distinct columns, and every row can cross to the other side', () => {
   const { list } = courtLayout(desktop);
-  assert.equal(destinations.length, 11);
+  assert.equal(destinations.length, 9);
   assert.deepEqual(routeOrder.map((target) => destinations[target]!.title).slice(0, 4), [
-    'Shard Atelier',
+    'Sol Memorial',
     'Central square',
-    'Departures',
-    'Memorial',
+    'North lookout',
+    'Watch Mess',
   ]);
   assert.deepEqual(
     list.map(({ target }) => target).sort((a, b) => a - b),
-    Array.from({ length: 11 }, (_unused, i) => i),
+    Array.from({ length: 9 }, (_unused, i) => i),
   );
-  assert.ok(Math.abs(list[6]!.y + list[6]!.h - (list[10]!.y + list[10]!.h)) < 1e-6);
+  assert.ok(Math.abs(list[4]!.y + list[4]!.h - (list[8]!.y + list[8]!.h)) < 1e-6);
   for (const [i, entry] of list.entries()) {
     const { frame } = visit();
     frame([key('Tab')]);
@@ -232,14 +232,14 @@ test('View and D-pad use press edges, A selects without interacting and a held Y
   assert.equal(pad(8, 3)?.cursor, 0);
   assert.equal(pad(13, 3)?.cursor, 1);
   assert.equal(pad(13, 3)?.cursor, 1);
-  assert.equal(pad(15, 3)?.cursor, 7);
-  assert.equal(pad(0, 3)?.target, 0);
-  assert.equal(pad(8, 3)?.cursor, 7);
+  assert.equal(pad(15, 3)?.cursor, 6);
+  assert.equal(pad(0, 3)?.target, 1);
+  assert.equal(pad(8, 3)?.cursor, 6);
   assert.equal(pad(1, 3)?.cursor, -1);
   const held = { standard: true, pressed: [false, false, false, true], buttons: [0, 0, 0, 1], axes: [] };
   frame([], held, BOARD_SECONDS);
   frame([], held, BOARD_SECONDS);
-  assert.equal(pad(8, 3)?.cursor, 7);
+  assert.equal(pad(8, 3)?.cursor, 6);
   assert.equal(pad(9, 3)?.cursor, -1);
   assert.deepEqual(actions, ['pause']);
 });
@@ -264,6 +264,9 @@ test('Small landscape displays keep full-size targets and move focus between the
   const second = frame([key('ArrowRight')]).city!.cursor;
   const third = frame([key('ArrowRight')]).city!.cursor;
   assert.ok(layout.list[first]!.x < layout.list[second]!.x && layout.list[second]!.x < layout.list[third]!.x);
-  assert.equal(frame([key('ArrowLeft')]).city!.cursor, second);
-  assert.equal(frame([key('Enter')]).city!.target, routeOrder[second]);
+  const back = frame([key('ArrowLeft')]).city!.cursor;
+  assert.equal(layout.list[back]!.x, layout.list[second]!.x);
+  const centre = layout.list[third]!.y + layout.list[third]!.h / 2;
+  assert.ok(Math.abs(layout.list[back]!.y + layout.list[back]!.h / 2 - centre) <= layout.list[back]!.h / 2 + 0.001);
+  assert.equal(frame([key('Enter')]).city!.target, routeOrder[back]);
 });

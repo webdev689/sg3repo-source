@@ -225,10 +225,10 @@ if (stage)
       actors.map(({ id, name, role, outfit, lines }) => ({ id, name, role, outfit, lines })),
       original,
     );
-    assert.equal(city.people.length, 63);
+    assert.equal(city.people.length, 62);
     assert.deepEqual(
       city.people.filter(({ id }) => id.startsWith('vendor-')).map(({ id, name, role }) => [id, name, role]),
-      [['vendor-atelier', 'Mira Venn', 'Shard Atelier']],
+      [],
     );
     const breaks = city.people.filter((person) => person.seat);
     assert.equal(breaks.length, 6);
@@ -298,7 +298,6 @@ if (stage)
       const actions = new Set(track.map((row) => seatClip(row[3]) ?? row[3]));
       if (id.endsWith('-gate')) actions.add('salute');
       if (id.startsWith('envoy-')) actions.add('read').add('glanceLeft');
-      if (id === 'vendor-atelier') actions.add('work').add('read');
       for (const clip of actions) {
         const cells = city.cutData.clips[outfit]![clip];
         assert.ok(cells?.length && cells.length % 8 === 0, id + ' lacks ' + clip);

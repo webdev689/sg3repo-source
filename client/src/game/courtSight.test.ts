@@ -125,10 +125,9 @@ if (stage)
       assert.ok(guide.follow({ x: 0, z: 20, yaw: 0 }, index)?.distance);
       assert.equal(guide.follow({ x, z: Math.sign(z) * 41, yaw: 0 }, index)?.arrived, false);
       assert.ok(guide.follow({ x, z, yaw: 0 }, index)?.arrived);
-      // Only the southwest storefront remains. Test both sides of its boundary,
-      // including the 34 cm walking clearance and the unobstructed rear lane.
+      // The four arcades are open all the way to their rear service lanes.
       for (const edge of [15.5, 19, 20.5])
-        assert.equal(clear(scene.blocks, Math.sign(x) * edge, Math.sign(z) * 5.5), index !== 2, faction + ' shop wall');
+        assert.equal(clear(scene.blocks, Math.sign(x) * edge, Math.sign(z) * 5.5), true, faction + ' arcade');
       for (const edge of [21, 23, 24.85])
         for (let depth = 0; depth <= (edge === 21 ? 5.625 : 6.25); depth += 0.125)
           assert.ok(clear(scene.blocks, Math.sign(x) * edge, Math.sign(z) * depth), faction + ' delivery lane');
@@ -194,25 +193,10 @@ if (stage)
         assert.equal(courtObstructed(sight, 0, z, x, z), false, 'open loading bays along the bridge');
     assert.equal(clear(scene.blocks, -9.07, -79), false, 'viewer');
     assert.equal(clear(scene.blocks, -8, -79), true, 'approach to the eyepiece');
-    const staff = scene.people.filter((person) => /^(vendor-atelier|envoy-[0-3])$/.test(person.id));
-    assert.equal(staff.length, 5);
-    assert.deepEqual(
-      staff
-        .filter(({ id }) => id.startsWith('vendor-'))
-        .map(({ id }) => id)
-        .sort(),
-      ['vendor-atelier'],
-    );
+    const staff = scene.people.filter((person) => /^envoy-[0-3]$/.test(person.id));
+    assert.equal(staff.length, 4);
+    assert.ok(!scene.people.some(({ id }) => id.startsWith('vendor-')));
     const actors = scene.people.map(courtResident);
-    const medic = actors.find((person) => person.id === 'square-medic')!;
-    const [sellerX, sellerZ] = staff.find((person) => person.id === 'vendor-atelier')!.track[0]!;
-    const [callerX, callerZ, heading] = medic.track.find((pose) => pose[3] === 'talk')!;
-    assert.equal(
-      courtObstructed(sight, callerX, callerZ, sellerX, sellerZ),
-      false,
-      'medic calls through the Atelier opening',
-    );
-    assert.ok(Math.cos(heading - Math.atan2(sellerX - callerX, sellerZ - callerZ)) > 0.96);
     assert.deepEqual(
       actors.filter(canAddress).map(({ id }) => id),
       staff.map(({ id }) => id),

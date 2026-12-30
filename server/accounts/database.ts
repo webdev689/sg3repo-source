@@ -19,6 +19,14 @@ export interface Db {
   ): Promise<readonly { readonly results: Row[]; readonly meta: { readonly changes: number } }[]>;
 }
 
+/** During a handoff the Court takes priority, even when its roster has an invalidated or unknown slot.
+ * The same rule guards opening a counter and committing after the crew has changed. */
+export function counterSeat(relay: boolean, time: '?3' | '?7') {
+  const city = `(SELECT coalesce(slot,-1) FROM places WHERE account_id = ?1 AND until > ${time})`;
+  const orbit = `(SELECT slot FROM orbits WHERE account_id = ?1 AND until > ${time})`;
+  return relay ? `coalesce(${city}, ${orbit})` : city;
+}
+
 /** Commit only against the save and side record read together. Deleting a commander cascades to these
  *  rows, so even a new row must check for a replacement save. Recheck city attendance at checkout. */
 export async function keepBeside(
@@ -29,7 +37,7 @@ export async function keepBeside(
   body: string,
   before: string | null,
   file: string,
-  counter: { slot: number; now: number } | undefined,
+  counter: { slot: number; now: number; relay?: boolean } | undefined,
   companion: string | null,
 ): Promise<boolean> {
   // The other record was read together with this one. A sale must see a concurrent award, and an
@@ -41,7 +49,7 @@ export async function keepBeside(
        WHERE account_id = ?1 AND game = ?2 AND body = ?5
          AND (SELECT body FROM ${table} WHERE account_id = ?1 AND game = ?2) IS ?4
          AND (SELECT body FROM ${other} WHERE account_id = ?1 AND game = ?2) IS ?8
-         AND (?6 IS NULL OR EXISTS (SELECT 1 FROM places WHERE account_id = ?1 AND slot = ?6 AND until > ?7))
+         AND (?6 IS NULL OR ?6 = ${counterSeat(!!counter?.relay, '?7')})
        ON CONFLICT (account_id, game) DO UPDATE SET body = excluded.body`,
     )
     .bind(account, game, body, before, file, counter?.slot ?? null, counter?.now ?? null, companion)

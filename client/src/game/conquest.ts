@@ -12,15 +12,12 @@ import { projection, dismiss, type Annotation } from './conquestDisplay.ts';
 import { drawTable } from './conquestTable.ts';
 import { drawOrbit } from './conquestOrbit.ts';
 import { heading, kit } from './conquestSurface.ts';
-import { emitter } from './conquestLight.ts';
-import { councilNews } from './conquestBallot.ts';
+import { emitter, projectionRim } from './conquestLight.ts';
 import { drawFleets } from './conquestFleets.ts';
 import { drawCouncil } from './conquestCouncil.ts';
 import { drawMenus } from './conquestMenus.ts';
-import { named } from './conquestLog.ts';
-import { barred, type Theater, tidings } from './conquestWar.ts';
+import { barred, type Theater } from './conquestWar.ts';
 import { transfers, depthLights } from './conquestActivity.ts';
-import { newsWords } from './frontWords.ts';
 
 function viewport(size: View) {
   const [top, right, bottom, left] = size.safe ?? [0, 0, 0, 0];
@@ -81,8 +78,8 @@ export class Conquest {
   }
 
   /** What is known of the war, or null for no report, and the mission whoever leads the player has chosen. One locked
-   *  in where the front has closed is given up. Answers what has happened since it was last told, for the deck to
-   *  hear. */
+   *  in where the front has closed is given up. Only an invalidated landing interrupts the pilot.
+   *  Campaign reports go to mail. */
   tell(theater: Theater | null, chosen: ChartState['chosen'] = null): readonly string[] {
     const { state } = this.navigation,
       previous = state.theater,
@@ -102,11 +99,7 @@ export class Conquest {
           ? [`You can no longer land at ${landing.site}. Plan another mission.`]
           : [];
     if (lost.length) delete state.landing;
-    if (was === theater.war && previous?.pledge === theater.pledge && previous?.council === theater.council)
-      return lost;
-    lost.push(...councilNews(state, previous));
-    if (!was || was === theater.war) return lost;
-    return [...tidings(was, theater).map((news) => newsWords(news, named(state, news.place, ' on '))), ...lost];
+    return lost;
   }
 
   private locate(planet: string) {
@@ -239,6 +232,9 @@ export class Conquest {
 
   draw(target: GPUTexture, size: View, reduced: boolean, writes?: GPURenderPassTimestampWrites, aboveBridge = false) {
     this.compose(size, reduced, true);
+    const { width, height } = viewport(size);
+    this.paint.clip(null);
+    projectionRim(this.paint, width, height);
     this.paint.submit(this.pass, target, writes, aboveBridge);
   }
 

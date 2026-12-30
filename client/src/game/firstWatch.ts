@@ -1,8 +1,6 @@
 // First Watch observes real interactions. Only the local guide record belongs to it.
 import { districts } from '../../../shared/crew/districts.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
-import { counters } from '../../../shared/crew/market.ts';
-import { atelierClerk } from '../platform/marketSigns.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Choice, Menu, Paused, Prefs } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
@@ -11,29 +9,17 @@ import type { Shell } from './shell.ts';
 import type { GalaxyRoute } from './galaxyRoute.ts';
 import type { ChartState } from './conquestTypes.ts';
 import type { Commander } from './deckStation.ts';
-import { departuresTarget, shopTarget, landingAnnouncement, type CityHud } from './courtDirectory.ts';
+import { memorialTarget, landingAnnouncement, type CityHud } from './courtDirectory.ts';
 import { deckBearing, stationHint, type WatchStation } from './watchDeck.ts';
 import { watchChart } from './watchChart.ts';
 
-const stages = [
-  'directory',
-  'supplies',
-  'envoy',
-  'departures',
-  'board',
-  'crew',
-  'range',
-  'operations',
-  'map',
-  'intel',
-] as const;
+const stages = ['directory', 'supplies', 'envoy', 'board', 'crew', 'range', 'operations', 'map', 'intel'] as const;
 type Task = (typeof stages)[number];
 const noCrew: Task[] = stages.filter((stage) => stage !== 'crew');
 const noShip: Task[] = stages.filter((stage) => stage !== 'operations' && stage !== 'range');
 const basic: Task[] = noShip.filter((stage) => stage !== 'crew');
 type Stage = Task | 'welcome' | 'skipped' | 'complete';
 const known = new Set<string>([...stages, 'welcome', 'skipped', 'complete']);
-const market = shopTarget('atelier');
 type Mode = Pick<HomeFrame, 'touch' | 'padMode'>;
 type Action = NonNullable<Paused['firstWatch']>;
 type DeckVisit = {
@@ -120,9 +106,11 @@ export class FirstWatch {
     this.pendingWelcome = firstFlight;
     this.berth = '';
     const request = ++this.generation;
-    void this.platform.store.read(key).then((value) => {
+    void this.platform.store.read(key).then((saved) => {
       if (request !== this.generation) return;
       this.loaded = true;
+      // A commander saved at the retired board has already visited their envoy.
+      const value = saved === 'departures' ? 'board' : saved === 'paused/departures' ? 'paused/board' : saved;
       if (typeof value === 'string' && known.has(value)) this.task = value as Stage;
       else if (typeof value === 'string' && value.startsWith('paused/') && stages.includes(value.slice(7) as Task)) {
         this.task = value.slice(7) as Task;
@@ -207,24 +195,23 @@ export class FirstWatch {
   }
 
   city(city: CityHud) {
-    if (this.active && this.task === 'directory' && city.cursor < 0 && city.target === market) this.advance('supplies');
+    if (this.active && this.task === 'directory' && city.cursor < 0 && city.target === memorialTarget)
+      this.advance('supplies');
   }
 
   meet(index: number, shop: boolean) {
     if (!this.active) return false;
-    if (shop && (this.task === 'directory' || this.task === 'supplies') && counters[index] === 'atelier') {
-      this.advance('envoy');
-    } else if (!shop && this.task === 'envoy' && districts[index] && (this.faction < 0 || index === this.faction)) {
-      this.advance('departures');
+    if (!shop && this.task === 'envoy' && districts[index] && (this.faction < 0 || index === this.faction)) {
+      this.advance('board');
       return true;
     }
     return false;
   }
 
-  /** Both stops are optional. The player can board directly or go straight to Operations. */
-  visitDepartures() {
-    if (!this.active || this.task !== 'departures') return false;
-    this.advance('board');
+  /** An interaction is enough. No purchase, hire or matchmaking order is required. */
+  visitTerminal() {
+    if (!this.active || (this.task !== 'directory' && this.task !== 'supplies')) return false;
+    this.advance('envoy');
     return true;
   }
 
@@ -234,14 +221,13 @@ export class FirstWatch {
 
   get destination() {
     if (!this.active) return -1;
-    if (this.task === 'departures') return departuresTarget;
     if (this.task === 'envoy') return this.faction;
-    if (this.task === 'supplies') return market;
+    if (this.task === 'supplies') return memorialTarget;
     return -1;
   }
 
   get suggestion() {
-    return this.active && this.task === 'directory' ? market : this.destination;
+    return this.active && this.task === 'directory' ? memorialTarget : this.destination;
   }
 
   /** A saved letter may be waiting in the Court even though a reload put the commander in orbit. */
@@ -289,7 +275,7 @@ export class FirstWatch {
     if (this.onDeck && this.active) {
       const hasCrew = this.faction >= 0;
       const next = this.vessel ? 'range' : 'map';
-      if (this.task === 'board' || this.task === 'departures') this.advance(hasCrew ? 'crew' : next);
+      if (this.task === 'board') this.advance(hasCrew ? 'crew' : next);
       if (this.task === 'crew' && (!hasCrew || visit.crew)) this.advance(next);
       if ((this.task === 'range' || this.task === 'operations') && (!this.vessel || visit.operations))
         this.advance('map');
@@ -369,27 +355,27 @@ export class FirstWatch {
       );
     }
     const guide = touch ? 'Tap Directory' : padMode ? 'Press View' : 'Press Tab';
-    const findMarket = guide + ', then select Shard Atelier.';
-    const speak = touch ? 'Tap the prompt to speak.' : 'Press ' + (padMode ? 'A' : 'E') + ' to speak.';
-    if (current === 'directory') {
-      if (city.speaker !== market)
-        return point(
-          'Find Shard Atelier',
-          findMarket,
-          touch
-            ? 'Tap View to switch cameras.'
-            : padMode
-              ? 'Press R3 to switch cameras.'
-              : 'Press V to switch cameras.',
-        );
-      return point('Meet ' + atelierClerk, speak, 'Browse today’s cosmetics for free.');
-    }
-    if (current === 'supplies')
+    const findTerminal = guide + ', then select Sol Memorial.';
+    const use = touch ? 'Tap the prompt' : 'Press ' + (padMode ? 'A' : 'E');
+    const speak = use + ' to speak.';
+    if (current === 'directory' && city.speaker !== memorialTarget)
       return point(
-        'Meet ' + atelierClerk,
-        city.speaker === market ? speak : city.target === market ? 'Follow the compass to the counter.' : findMarket,
-        city.speaker === market ? 'Outfits, glyphs and finishes cost Shards.' : 'Preview today’s outfit for free.',
+        'Find Sol Memorial',
+        findTerminal,
+        touch ? 'Tap View to switch cameras.' : padMode ? 'Press R3 to switch cameras.' : 'Press V to switch cameras.',
       );
+    if (current === 'directory' || current === 'supplies') {
+      const ready = city.speaker === memorialTarget;
+      return point(
+        'Use a memorial terminal',
+        ready
+          ? use + ' to open the terminal.'
+          : city.target === memorialTarget
+            ? 'Follow the pin to a terminal.'
+            : findTerminal,
+        ready ? 'Preview cosmetics before spending Shards.' : 'Find a group, read mail or honor the fallen.',
+      );
+    }
     if (current === 'envoy') {
       const hall = this.faction < 0 ? city.target : this.faction;
       const place = districts[hall]?.name;
@@ -405,17 +391,6 @@ export class FirstWatch {
         hint,
         near ? 'Open Trade & requests for daily jobs.' : 'Check ID & gear before recruiting.',
       );
-    }
-    if (current === 'departures') {
-      const hint =
-        city.speaker === departuresTarget
-          ? touch
-            ? 'Tap the prompt to read the board.'
-            : 'Press ' + (padMode ? 'A' : 'E') + ' to read the board.'
-          : city.target === departuresTarget
-            ? 'Follow the pin to the notice board.'
-            : guide + ' for Departures.';
-      return point('Departures (optional)', hint, hold + ' to board instead.');
     }
     return point(
       'Board your vessel',

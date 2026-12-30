@@ -1,11 +1,12 @@
 // ChatGPT's pixel library for the Keel (`pixelLibrary` in The Hollow Orbit's `assets/keel.js`), the one raster engine
 // its browser build and its offline compiler share: the palettes, the lettering and the sheet each ship's atlas is
 // painted into. The surfaces are `surface.ts`; the pixel displays are `displays.ts`.
+import { panels, relayColors } from '../../platform/relay.ts';
 import { liveryOf } from '../../platform/liveries.ts';
 import { displays, type Setup } from './displays.ts';
 import { cap, mix, newCanvas, paper, tone } from './ink.ts';
 import { surface } from './surface.ts';
-import { rangeSign } from './frame.ts';
+import { rangeSign, relaySign } from './frame.ts';
 
 /** One material: its picture and its size in pixels. */
 export interface Tile {
@@ -213,6 +214,7 @@ export function makeMaterials(
   if (!exterior) {
     displays(tile, (seed + 32194) >>> 0, { ...setup, name: hullName });
     // Filter the ink and opaque backing together, including on the smaller mip levels.
+    tile('litSolRelay', relaySign.w, relaySign.h, drawSolRelay);
     tile('litRange', rangeSign.w, rangeSign.h, (ctx, w, h) => {
       ctx.fillStyle = colors['black']!;
       ctx.fillRect(0, 0, w, h);
@@ -264,6 +266,92 @@ export function drawLettering(
     }
   }
 }
+
+// Painted once with the ship's atlas. Keep the four icons legible at the next mip
+// without relying on the accent colour to identify a service.
+export const drawSolRelay: Paint = (ctx, w, h) => {
+  const ink = '#07151e';
+  const paper = '#e3f4ee';
+  const gold = relayColors[2];
+  const fill = (color: string, x: number, y: number, width = 1, height = 1) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+  const line = (color: string, x: number, y: number, u: number, v: number, weight = 1) => {
+    const steps = Math.max(Math.abs(u - x), Math.abs(v - y), 1);
+    for (let i = 0; i <= steps; i++)
+      fill(color, Math.round(x + ((u - x) * i) / steps), Math.round(y + ((v - y) * i) / steps), weight, weight);
+  };
+  const ring = (x: number, y: number, radius: number, color: string) => {
+    for (let i = 0; i < radius * 8; i++) {
+      const turn = (Math.PI * i) / (radius * 4);
+      fill(color, x + Math.round(radius * Math.cos(turn)), y + Math.round(radius * Math.sin(turn)), 2, 2);
+    }
+  };
+  fill(ink, 0, 0, w, h);
+  for (let i = 0; i < h; i += 5) fill('#0b2128', 0, i, w);
+  for (const radius of [6, 15]) ring(28, 23, radius, gold);
+  for (const sign of [-1, 1]) {
+    fill(gold, 28, 23 + sign * 11 - 8, 2, 18);
+    fill(gold, 28 + sign * 12 - 7, 23, 16, 2);
+  }
+  fill(paper, 27, 22, 4, 4);
+  drawLettering(ctx, 'SOL RELAY', paper, 56, 13, 159, 21, false);
+  for (let i = 0; i < 4; i++) fill(relayColors[i]!, 239 + 9 * i, 27 - 5 * i, 6, 6 + 5 * i);
+  fill('#355762', 8, 45, w - 16);
+  const beds = ['#103632', '#29253e', '#352b24', '#142e43'];
+  panels.forEach((panel, i) => {
+    const name = panel.toUpperCase();
+    const x = 7 + (i % 2) * 139;
+    const y = 51 + Math.floor(i / 2) * 49;
+    const color = relayColors[i]!;
+    const bed = beds[i]!;
+    fill(bed, x, y, 135, 44);
+    fill(color, x, y, 3, 44);
+    fill(color, x, y, 14, 2);
+    fill(color, x + 129, y + 42, 6, 2);
+    fill(color, x + 133, y + 38, 2, 6);
+    const a = x + 21,
+      b = y + 21;
+    if (!i) {
+      // Three helmets, each with a dark visor.
+      for (const offset of [-9, 9, 0]) {
+        const high = b - (offset ? 6 : 11);
+        fill(bed, a + offset - 5, high - 1, 12, 17);
+        fill(color, a + offset - 2, high, 6, 2);
+        fill(color, a + offset - 4, high + 2, 10, 9);
+        fill(ink, a + offset - 3, high + 5, 8, 3);
+        fill(color, a + offset - 2, high + 11, 6, 2);
+        line(color, a + offset - 4, high + 14, a + offset - 6, high + 16, 2);
+        line(color, a + offset + 4, high + 14, a + offset + 6, high + 16, 2);
+      }
+    } else if (i === 1) {
+      for (const side of [-1, 1]) {
+        line(color, a, b - 13, a + side * 6, b - 6, 2);
+        line(color, a + side * 6, b - 6, a, b + 13, 2);
+        line(color, a + side * 6, b, a + side * 13, b - 4, 2);
+        line(color, a + side * 13, b - 4, a + side * 10, b + 5, 2);
+        line(color, a + side * 10, b + 5, a, b + 13, 2);
+      }
+      fill(paper, a, b - 8, 2, 12);
+    } else if (i === 2) {
+      ring(a, b - 2, 11, color);
+      fill(bed, a - 3, b - 14, 8, 24);
+      fill(color, a, b - 14, 2, 22);
+      fill(color, a - 5, b - 5, 12, 2);
+      fill(color, a - 7, b + 8, 16, 2);
+      fill(color, a - 11, b + 12, 24, 2);
+    } else {
+      fill(color, a - 9, b - 8, 24, 18);
+      fill(ink, a - 7, b - 6, 20, 14);
+      for (const side of [-1, 1]) line(color, a + 2 + side * 11, b - 8, a + 2, b + 1, 2);
+      for (const offset of [-3, 2]) fill(color, a - 15, b + offset, 5, 2);
+    }
+    drawLettering(ctx, '0' + (i + 1), color, x + 40, y + 7, 11, 7, false);
+    fill(color, x + 55, y + 10, 10);
+    drawLettering(ctx, name, paper, x + 40, y + 21, Math.round((name.length * 6 - 1) * 1.16), 10, false);
+  });
+};
 
 /** Labels are made on demand, including when measuring a sheet before painting it. */
 export function materialTile(assets: Materials, key: string): Tile {

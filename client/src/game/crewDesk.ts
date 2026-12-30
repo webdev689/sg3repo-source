@@ -1,3 +1,4 @@
+import { deliveryMail } from '../platform/mail.ts';
 // The player's crew online, and their titles with it: read from the accounts as the commander's file calls for it, and
 // what Sol Court's counters ask of it done there. One ask at a time, so no answer overtakes a newer.
 import { titleNews, type TitleRecord } from '../../../shared/crew/titleTasks.ts';
@@ -32,9 +33,11 @@ export class CrewDesk {
       .then(() => (revision === this.accounts.revision ? this.accounts.crew(slot, choice?.order) : changed))
       .catch((error: unknown) => ({ refused: accountsFailed(error) }))
       .then((said) => {
-        const answer = revision === this.accounts.revision ? said : changed;
+        const { deliveries, ...answer }: Awaited<ReturnType<Accounts['crew']>> =
+          revision === this.accounts.revision ? said : changed;
+        if (deliveries) this.menus(deliveryMail(slot, deliveries));
         this.menus({ kind: 'crew', slot, ...answer, ...(choice && { ask: choice.ask }) });
-        if ('titles' in answer && answer.titles) this.record(slot, revision, answer.titles);
+        if (answer.titles) this.record(slot, revision, answer.titles);
       });
   }
 

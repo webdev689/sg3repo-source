@@ -69,7 +69,7 @@ export class CourtView {
   poll() {
     this.war?.frame(true);
   }
-  // Rebuild the bulletin and district balance on report changes. Between
+  // Rebuild the district balance on report changes. Between
   // reports the slow sky and clock only need ten updates per second.
   state(reading: boolean) {
     const stamp = this.war ? this.war.hour * 3600 : Date.now() / 1000;

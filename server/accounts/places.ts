@@ -4,7 +4,7 @@
  */
 
 import { COURT_PLACES, slotOf } from '../../shared/rooms/roomNames.ts';
-import type { Db } from './database.ts';
+import { counterSeat, type Db } from './database.ts';
 
 /** How long a copy's word that a player is there lasts: twice how often it says so, and a while. */
 export const PLACE_MS = 150_000;
@@ -105,7 +105,13 @@ export async function copyFor(
 }
 
 /** Whether the city currently has this exact commander at its counters. */
-export async function inCity(database: Db, account: string, slot: number, now: number): Promise<boolean> {
-  const place = database.prepare('SELECT 1 FROM places WHERE account_id = ?1 AND slot = ?2 AND until > ?3');
+export async function inCity(
+  database: Db,
+  account: string,
+  slot: number,
+  now: number,
+  relay = false,
+): Promise<boolean> {
+  const place = database.prepare(`SELECT 1 WHERE ?2 = ${counterSeat(relay, '?3')}`);
   return (await place.bind(account, slot, now).first()) !== null;
 }

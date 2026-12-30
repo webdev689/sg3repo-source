@@ -432,6 +432,7 @@ export class Navigation {
     this.width = width;
     this.height = height;
     const shown = order(state);
+    const outside = () => this.x < 0 || this.y < 0 || this.x >= width || this.y >= height;
     let stale = false;
     let stage = plot(state, width, height);
     const inMap = (x: number, y: number, id = pick(x, y)) =>
@@ -464,6 +465,7 @@ export class Navigation {
         stale = false;
       }
       if (event.kind === 'wheel' || event.kind === 'pinch') {
+        if (outside()) continue;
         this.drag = null;
         state.hover = '';
         stale = true;
@@ -478,6 +480,10 @@ export class Navigation {
         }
       }
       if (event.kind === 'press') {
+        if (outside()) {
+          this.drag = null;
+          continue;
+        }
         stale = !event.down;
         state.touched = event.touch;
         const id = state.cinematic ? '' : pick(this.x, this.y);
@@ -503,6 +509,13 @@ export class Navigation {
       const drag = this.drag;
       this.x = event.x;
       this.y = event.y;
+      // Pointer capture still delivers motion over the visible deck. Once a
+      // gesture leaves the hologram, neither a release nor re-entry can commit it.
+      if (outside()) {
+        this.drag = null;
+        state.hover = '';
+        continue;
+      }
       state.hover = pick(this.x, this.y);
       if (!drag) continue;
       const across = this.x - drag.x,

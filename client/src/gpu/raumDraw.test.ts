@@ -223,9 +223,15 @@ interface Pass {
   readonly bound: unknown[];
   readonly draws: Drawn[];
 }
+interface Plaques {
+  words: string[];
+  cleared: number;
+  engrave?: (names: readonly string[]) => void;
+}
+
 /** The passes a frame of Sol Court makes of the GPU at `t`, its art one wall, a lantern beside the view and plain
  * sheets. What it writes to the GPU's buffers goes into `sent`. */
-async function court(sent: Float32Array[] = []) {
+async function court(sent: Float32Array[] = [], plaques?: Plaques) {
   const { fetch: real } = globalThis;
   const wall = new Float32Array(36);
   wall.set([-3, 0, -9], 0);
@@ -237,6 +243,7 @@ async function court(sent: Float32Array[] = []) {
   const text = Buffer.from(
     JSON.stringify({
       parts: [
+        ...(plaques ? [{ id: 'Sol memorial', first: 3, count: 0, track: [], min: [-3, 0, -3], max: [3, 4, 3] }] : []),
         { id: 'Wall', first: 0, count: 3, track: [], min: [-40, 0, -9], max: [40, 4, -9] },
         { id: 'Lantern', first: 3, count: 0, track: [], min: [5.8, 2, -3.2], max: [6.2, 2.4, -2.8] },
       ],
@@ -251,7 +258,16 @@ async function court(sent: Float32Array[] = []) {
   text.copy(head, 4);
   const scene = gzipSync(Buffer.concat([head, Buffer.from(wall.buffer)]));
   const sheet = (width: number, height: number) => ({ width, height, close: () => undefined });
-  const pen = new Proxy({}, { get: (_pen, name) => () => (name === 'measureText' ? { width: 90 } : { data: [] }) });
+  const pen = new Proxy(
+    {},
+    {
+      get: (_pen, name) => (value: unknown, _top: number, width: number, height: number) => {
+        if (plaques && name === 'fillText' && typeof value === 'string') plaques.words.push(value);
+        if (plaques && name === 'clearRect' && width === 504 && height === 52) plaques.cleared++;
+        return name === 'measureText' ? { width: 90 } : { data: [] };
+      },
+    },
+  );
   Object.assign(globalThis, {
     fetch: (url: string) => Promise.resolve(new Response(url === artAt('raum/scene') ? scene : url)),
     createImageBitmap: (blob: Blob) =>
@@ -302,7 +318,8 @@ async function court(sent: Float32Array[] = []) {
     }),
   } as unknown as GPUDevice;
   try {
-    const { draw, city } = await raumDraw(device, () => ({ querySet: {} as GPUQuerySet }));
+    const { draw, city, engrave } = await raumDraw(device, () => ({ querySet: {} as GPUQuerySet }));
+    if (plaques) plaques.engrave = engrave;
     const screen = texture({ size: [768, 432] }) as unknown as GPUTexture;
     return (t: number, pulse?: CourtPulse, steady = false) => {
       if (pulse) city.pulse = pulse;
@@ -482,7 +499,6 @@ const dispatch: CourtPulse = {
   victory: false,
   alert: true,
   wards: [1, -1, 0.2, 0],
-  bulletin: '',
   mourning: false,
   decorated: false,
 };
@@ -548,4 +564,25 @@ test('The hoist keeps the original UVs, turret and barrel together on the bench 
     assert.equal(mesh[i * 12 + 11], 47);
     assert.ok(Math.abs(mesh[i * 12 + 1]! - (i < 5 ? 2.26 : -1.16)) < 0.001);
   }
+});
+
+test('the eight terminals never write an empty roll call as a slogan, including after a commander swap', async () => {
+  const plates: Plaques = { words: [], cleared: 0 };
+  await court([], plates);
+  assert.equal(plates.cleared, 3, 'each shared plate is engraved once on the original atlas');
+  assert.ok(!plates.words.some((text) => /we remember|the fallen|remembrance/i.test(text)));
+  const { engrave } = plates;
+  assert.ok(engrave);
+  plates.words = [];
+  engrave(['Moreno', 'Kast', 'Toll', 'Mara']);
+  assert.deepEqual([...new Set(plates.words)], ['MORENO', 'KAST', 'TOLL']);
+  assert.equal(plates.cleared, 6);
+  plates.words = [];
+  engrave(['Moreno', 'Kast', 'Toll']);
+  assert.equal(plates.cleared, 6, 'the same roster never rebakes the atlas');
+  engrave(['Moreno']);
+  assert.equal(plates.cleared, 8, 'only the two old names are erased');
+  engrave([]);
+  assert.equal(plates.cleared, 9);
+  assert.deepEqual(plates.words, [], 'empty rows contain no text');
 });

@@ -1,38 +1,15 @@
 import type { Pad, InputEvent } from '../platform/input.ts';
 import type { BlurbLine, View } from '../platform/messages.ts';
-import type { CourtArchive, Remembrance } from '../platform/courtPulse.ts';
-import { calls } from '../platform/lastShiftCalls.ts';
-import { records, storyPages } from '../platform/lastShiftRecords.ts';
+import type { CourtArchive } from '../platform/courtPulse.ts';
+import { memorialPages } from '../platform/memorial.ts';
+export { memorialPages } from '../platform/memorial.ts';
+type Page = ReturnType<typeof memorialPages>[number][number];
 import { cutOn, amber, muted, paper, glow } from '../mission/scene/watchInk.ts';
 import { label } from './courtControls.ts';
 import { courtStrip, inside, type Box } from './courtDirectory.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
 const shelves = ['Fallen', 'Crew rolls', 'Recordings'];
-type Page = Remembrance & { lines?: readonly BlurbLine[] };
-
-/** The player's own fallen, the names each roll brought home, and what the recorders kept. A recording rests on its
- *  last line, by the one who stayed. */
-export function memorialPages(archive?: CourtArchive) {
-  const shown: Page[][] = [archive?.fallen.slice() ?? [], [], []];
-  for (const entry of archive?.finds ?? []) {
-    const page = storyPages.find(({ id }) => id === entry.id);
-    if (!page || page.kind === 'document') continue;
-    const subtitle = [entry.world, entry.district].join('  /  ');
-    if (page.kind === 'roll') {
-      const detail = records[page.place].names.join(', ');
-      shown[1]!.push({ title: entry.site, subtitle, detail, note: [page.who, entry.room].join(' · ') });
-      continue;
-    }
-    const lines = calls[page.place].opened.map(([duration, speaker, text]) => {
-      return { speaker, text, duration, channel: 'recording' as const };
-    });
-    const { speaker, text } = lines.at(-1)!;
-    shown[2]!.push({ title: speaker, subtitle, detail: text, note: [entry.site, entry.room].join(' · '), lines });
-  }
-  return shown;
-}
-
 export function memorialLayout(view: View) {
   const { left, top, w, h, width } = courtStrip(view);
   // Portrait readers have enough vertical space for larger type and longer lines.

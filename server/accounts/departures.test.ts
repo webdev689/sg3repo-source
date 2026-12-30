@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { crewOf } from '../../shared/crew/crewForTests.ts';
 import { savedGame } from '../../shared/rooms/roomNames.ts';
 import type { Board, PublicService } from '../../shared/rooms/departures.ts';
@@ -187,4 +189,113 @@ test('Renewing an expired invitation consumes interest and declining does not re
   await ben.ask('decline', 'Ada');
   assert.deepEqual((await ada.look()).board?.volunteers, []);
   assert.equal((await ben.look()).board?.notices[0]?.interested, false);
+});
+
+test('the Group Finder uses the current orbit, respects blocks and retires a notice on changing planets', async () => {
+  const { ada, ben, cat, database, clock, arrive } = await square();
+  const board = async (account: string, planet: string, copy = 0) => {
+    await database
+      .prepare(
+        `INSERT INTO orbits (account_id,ship,planet,copy,place,callsign,vessel,livery,slot,until)
+    VALUES (?1,?1,?2,?3,0,'pilot','ship',0,1,?4)
+    ON CONFLICT(account_id) DO UPDATE SET planet=excluded.planet,copy=excluded.copy,until=excluded.until`,
+      )
+      .bind(account, planet, copy, clock.now + 100000)
+      .run();
+  };
+  await board(ada.account, 'Raum');
+  await board(ben.account, 'Raum');
+  await board(cat.account, 'Raum', 1);
+  assert.equal((await ada.ask('post', '1/1')).status, 200);
+  assert.equal((await ben.look()).board?.notices[0]?.name, 'Ada');
+  assert.deepEqual((await cat.look()).board?.notices, []);
+  assert.equal((await cat.ask('interest', 'Ada')).status, 409);
+  assert.equal((await ben.ask('interest', 'Ada')).status, 200);
+  assert.deepEqual((await ada.look()).board?.volunteers, ['Ben']);
+  await board(ada.account, 'Elsewhere');
+  await board(ada.account, 'Raum');
+  assert.deepEqual((await ben.look()).board?.notices, []);
+  await ada.ask('post', '0/1');
+  await arrive(0, [ben.place]);
+  assert.deepEqual((await ben.look()).board?.notices, []);
+  await arrive(0, []);
+  await ben.ask('block', 'Ada');
+  assert.deepEqual((await ben.look()).board?.notices, []);
+  clock.now += 110000;
+  await board(ada.account, 'Raum');
+  assert.deepEqual((await ada.look()).board?.notices, []);
+});
+
+test('a missed Court departure cannot export a post to orbit or erase a later orbit group', async () => {
+  const { ada, ben, cat, database, clock, arrive, people } = await square();
+  await arrive();
+  assert.equal((await ada.ask('post', '1/1')).status, 200);
+  assert.equal((await ben.ask('interest', 'Ada')).status, 200);
+  clock.now += 151_000;
+  for (const { account } of people) {
+    await database
+      .prepare(
+        `INSERT INTO orbits (account_id,ship,planet,copy,place,callsign,vessel,livery,slot,until)
+         VALUES (?1,?1,'Raum',1,0,'pilot','ship',0,1,?2)`,
+      )
+      .bind(account, clock.now + 100_000)
+      .run();
+  }
+  assert.deepEqual((await cat.look()).board?.notices, []);
+  assert.deepEqual((await ada.look()).board?.volunteers, []);
+  assert.equal((await cat.ask('interest', 'Ada')).status, 409);
+  assert.equal((await ben.ask('post', '0/1')).status, 200);
+  assert.equal((await ada.ask('interest', 'Ben')).status, 200);
+  await arrive(1, []);
+  assert.deepEqual((await ben.look()).board?.volunteers, ['Ada']);
+  assert.equal((await cat.look()).board?.notices[0]?.name, 'Ben');
+  // A new landing supersedes the orbit. A stale vessel disconnect cannot remove a fresh Court post.
+  await arrive();
+  assert.deepEqual((await cat.look()).board?.notices, []);
+  assert.equal((await ada.ask('post', '1/1')).status, 200);
+  assert.equal((await ben.ask('interest', 'Ada')).status, 200);
+  await database.prepare('DELETE FROM orbits').run();
+  assert.deepEqual((await ada.look()).board?.volunteers, ['Ben']);
+  assert.equal((await cat.look()).board?.notices[0]?.name, 'Ada');
+});
+
+test('upgrading a populated Court retains eligible posts, applicants and deletion cascades', () => {
+  const sqlite = new DatabaseSync(':memory:', { enableForeignKeyConstraints: true });
+  try {
+    const files = new URL('migrations/', import.meta.url);
+    for (const name of readdirSync(files)
+      .filter((name) => name.endsWith('.sql'))
+      .sort()) {
+      if (name === '0022_relay.sql') break;
+      sqlite.exec(readFileSync(new URL(name, files), 'utf8'));
+    }
+    sqlite.exec(`
+      INSERT INTO accounts (id, created_at) VALUES ('host', 0), ('guest', 0);
+      INSERT INTO places (account_id, copy, network, until, slot)
+        VALUES ('host', 0, 'home', 150000, 1), ('guest', 0, 'away', 150000, 0);
+      INSERT INTO departures VALUES ('host', 2, 1, 600000);
+      INSERT INTO volunteers VALUES ('guest', 'host');
+      BEGIN;
+    `);
+    sqlite.exec(readFileSync(new URL('0022_relay.sql', files), 'utf8'));
+    sqlite.exec('COMMIT');
+    assert.deepEqual(sqlite.prepare('PRAGMA foreign_key_check').all(), []);
+    const group = sqlite.prepare('SELECT * FROM departures JOIN volunteers USING (host)').get();
+    assert.deepEqual(
+      { ...group },
+      {
+        host: 'host',
+        mode: 2,
+        difficulty: 1,
+        until: 600000,
+        planet: null,
+        visitor: 'guest',
+      },
+    );
+    sqlite.exec("DELETE FROM accounts WHERE id='host'");
+    assert.deepEqual(sqlite.prepare('SELECT * FROM departures').all(), []);
+    assert.deepEqual(sqlite.prepare('SELECT * FROM volunteers').all(), []);
+  } finally {
+    sqlite.close();
+  }
 });
