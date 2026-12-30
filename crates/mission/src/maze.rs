@@ -2,6 +2,7 @@
 //! islands in the passages' wide rooms (the ward, the specimen bank and the fallen cargo rack). The room sends the
 //! same boxes it uses for movement, grenades, fire and navigation to both the wrist map and the wreck renderer. All
 //! dimensions are metres.
+pub(crate) mod breach;
 mod grade;
 pub use grade::deck;
 pub(crate) use grade::incline;
@@ -172,6 +173,7 @@ impl Run {
     pub(crate) fn barriers(&self) -> impl Iterator<Item = Wall> + '_ {
         self.structure()
             .filter(|wall| wall.present(self))
+            .chain(self.weld_pieces(false).map(|(wall, _)| wall))
             .chain(self.contact_closed().then_some(SHUTTER))
             .chain(self.rack_closed().then_some(SEAL))
             .chain(self.has_rack().then_some([LOCKER, RACKS[0], RACKS[1]]).into_iter().flatten())
@@ -197,9 +199,13 @@ impl Run {
                     out.flag("turbine", true);
                 }
                 out.text("kind", wall.kind.name());
+                if wall.kind == Structure::Frag && self.breach_at.is_some() {
+                    self.cuts[1].write(out);
+                }
                 out.number("broken", if wall.kind == Structure::Frag { self.breach_at.unwrap_or(-1.) } else { -1. });
                 out.close("}");
             }
+            self.write_remains(out);
         }
         out.close("]");
         grade::write(out, wreck);
@@ -254,7 +260,7 @@ impl Run {
                 closest = Some(distance);
             }
         }
-        closest
+        self.lintel_hit(from, dir, closest.unwrap_or(end), 0.).or(closest)
     }
 
     /// Sweep the extended throwing hand before releasing. Otherwise a pilot pressed
@@ -281,6 +287,9 @@ impl Run {
             if let Some(hit) = bounds.intercept(eye, delta, reach) {
                 reach = hit;
             }
+        }
+        if self.land.is_none() && !self.outside() && !self.profile.drill {
+            reach = self.lintel_hit(eye, delta, reach, radius).unwrap_or(reach);
         }
         if reach < 1. {
             [eye[0] + reach * delta[0], eye[1] + reach * delta[1], eye[2] + reach * delta[2]]
@@ -378,10 +387,14 @@ impl Run {
     }
 
     pub(crate) fn bounce_wall(&self, flying: &mut Frag) -> f64 {
-        if self.wall_at(flying.x, flying.z, 0.08) == 0. {
+        if self.wall_at(flying.x, flying.z, RADIUS) == 0. && flying.y + RADIUS < self.lintel(flying.x, flying.z, RADIUS)
+        {
             return 0.;
         }
-        flying.met(|at, speed| self.barriers().map(|wall| wall.bounds().bounce(at, speed)).fold(0., max))
+        flying.met(|at, speed| {
+            let knock = self.barriers().map(|wall| wall.bounds().bounce(at, speed)).fold(0., max);
+            max(knock, self.bounce_lintel(at, speed))
+        })
     }
 
     /// A failed throw or spending the grenades in an earlier firefight cannot lock the expedition.
@@ -417,11 +430,12 @@ impl Run {
         if hypot(&[side, along]) > radius {
             return;
         }
+        let offset = self.shear(plate, flying);
         self.panned("rupture", self.pan(plate.x, plate.z));
         if self.rack_closed() {
             self.rack_at = Some(self.t);
-            self.burst([SEAL.x, 1.36, SEAL.z + 0.2], "#f6bd62", 42, 6.5);
-            self.burst([SEAL.x, 2.46, SEAL.z], "#90c3c9", 24, 3.5);
+            self.burst([SEAL.x + offset, 1.36, SEAL.z + 0.2], "#f6bd62", 42, 6.5);
+            self.burst([SEAL.x + offset, 2.46, SEAL.z], "#90c3c9", 24, 3.5);
             self.note = None;
             if let Some(intro) = &mut self.profile.intro {
                 intro.intake_open = true;
@@ -430,8 +444,8 @@ impl Run {
             return;
         }
         self.breach_at = Some(self.t);
-        self.burst([PLATE.x + 0.64, 1.36, PLATE.z], "#f6bd62", 42, 6.5);
-        self.burst([PLATE.x, 2.46, PLATE.z], "#90c3c9", 24, 3.5);
+        self.burst([PLATE.x + 0.64, 1.36, PLATE.z + offset], "#f6bd62", 42, 6.5);
+        self.burst([PLATE.x, 2.46, PLATE.z + offset], "#90c3c9", 24, 3.5);
         self.com("Pressure seal open. Reach the west breaker.".into(), 2.9, "Visor");
     }
 }

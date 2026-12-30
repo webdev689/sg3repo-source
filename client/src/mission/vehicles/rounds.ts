@@ -10,7 +10,7 @@ import { drawDrop, fallHeight, LANDS, LEAVES } from './dropFrame.ts';
 import { drawVehicle, type Floor, type Look } from './vehicle.ts';
 
 /** How long a tracer takes to reach what it was fired at. */
-const FLIGHT = 0.085;
+export const FLIGHT = 0.085;
 
 /** Time for the bright tail to clear the gunner's sight. The head and the smoke stay in the field. */
 export const CLEAR_BORE = 0.06;

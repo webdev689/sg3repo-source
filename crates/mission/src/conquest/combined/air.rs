@@ -83,9 +83,18 @@ impl Conquest {
         if flight.rounds <= 10 && elapsed >= f64::from(flight.rounds) * 0.3 {
             let aim = flight.target(run, flight.starts + f64::from(flight.rounds) * 0.3);
             let ray: Position = core::array::from_fn(|i| aim[i] - above[i]);
-            let (stop, _) = Self::first_hit(run, None, above, ray);
+            let (near, hull) = Self::first_hit(run, None, above, ray);
+            let barrier = self.barrier_hit(above, ray, near);
+            let stop = barrier.map_or(near, |(_, at)| at);
             let impact = core::array::from_fn(|i| above[i] + stop * ray[i]);
             self.impact_pass(run, side, impact);
+            // Resolve shelter before breaking the surface, as for the squad's gun run.
+            if let Some((index, _)) = barrier {
+                self.strike_barrier(run, index, 2);
+            } else if hull.is_none() && stop < 1. {
+                run.shoot_land(above, ray, stop, 1);
+                run.pummel(impact, crate::destruction::collapse::ROUND);
+            }
             flight.rounds += 1;
         }
         self.combined.flights[index] = Some(flight);

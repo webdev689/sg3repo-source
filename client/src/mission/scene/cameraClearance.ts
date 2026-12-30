@@ -201,7 +201,7 @@ function obstacles(s: Sweep, run: Run, drill: boolean) {
   }
   for (const w of run.walls ?? []) {
     if (w.kind === 'frag' && w.broken >= 0) continue;
-    s.box(w.x - w.w / 2, w.x + w.w / 2, w.z - w.d / 2, w.z + w.d / 2, w.high, 0);
+    s.box(w.x - w.w / 2, w.x + w.w / 2, w.z - w.d / 2, w.z + w.d / 2, w.high, w.base ?? 0);
   }
   for (const ramp of run.ramps ?? []) s.ramp(ramp);
   for (const passage of runs) {

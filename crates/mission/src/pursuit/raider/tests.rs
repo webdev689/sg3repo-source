@@ -251,3 +251,19 @@ fn a_late_tank_drop_never_lands_in_the_ride_path_ahead() {
     let fall = chase.fall.unwrap();
     assert!(fall.z > z && fall.x == chase.road.x(fall.z));
 }
+
+#[test]
+fn an_intercepted_raider_round_can_set_off_the_first_fuel_pallet() {
+    let mut run = road();
+    let mut chase = run.pursuit.take().unwrap();
+    let z = SETS_OFF - 164.;
+    let x = chase.road.x(z) - 8.;
+    let y = chase.road.ground(x, z) + 1.4;
+    let from = [x, y, z - 2.];
+    let ray = [0., 0., 1.];
+    assert_eq!(chase.cover(from, ray, 2.), Some((0.5, true)));
+    let mut raider = Raider::new(77, Frame::Panther, -8.);
+    run.raider_round(&mut chase, &mut raider, from, [x, y, z + 15.]);
+    assert!(chase.obstacle(from, ray, 2.).is_none());
+    assert!(run.vehicle(chase.ride).unwrap().alive());
+}

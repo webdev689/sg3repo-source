@@ -1,5 +1,6 @@
 // The room supplies damage and contact time. Drawing an impact cannot change a collider.
 import type { Colour, G, Point } from '../render/g.ts';
+import { looseFragments, type Loose } from './fieldFixtures.ts';
 import { glassImpact } from './glassImpact.ts';
 import { basis } from '../render/geometry.ts';
 import { bearing, debrisAt, scatter, skins } from '../scene/fragments.ts';
@@ -35,6 +36,7 @@ export interface ImpactArt {
   paint: Colour;
   broken: boolean;
   pane?: number;
+  loose?: Loose;
   /** Only its pieces are thrown: what fills the air is drawn elsewhere, as a falling building's dust is. */
   quiet?: boolean;
   hit?: Point;
@@ -86,7 +88,8 @@ export function drawImpact(g: G, e: ImpactArt, age: number, ground: Grade, stead
   if (e.pane !== undefined) return glassImpact(g, e, e.pane, steady ? 12 : age, ground);
   const [x, y, z] = e.hit ?? [e.x, e.y, e.z];
   const size = clamp(Math.sqrt(e.w * e.h) * 0.38, 0.75, 3.2);
-  if (e.broken) {
+  if (e.broken && e.loose) looseFragments(g, e, steady ? 12 : age, ground);
+  else if (e.broken) {
     const time = steady ? 12 : age;
     const high = Math.max(0.1, e.y + e.h * 0.5 - ground(e.x, e.z));
     scatter(g, { x: e.x, z: e.z, dx: e.dx, dz: e.dz, high, scar: y }, e.seed, e.paint, time, ground);
@@ -95,14 +98,14 @@ export function drawImpact(g: G, e: ImpactArt, age: number, ground: Grade, stead
   if (steady || e.quiet || age > 2.35) return;
   const t = Math.max(0.001, age);
   drawSparks(g, [x, y, z], ground(x, z), t, false, e.seed);
-  if (e.broken && t < 0.31) {
+  if (e.broken && !e.loose && t < 0.31) {
     const fire = 1 - ease(t / 0.31);
     g.glow(x, y, z, size * 2.3, '#ff832d', fire * 0.94);
     g.light(x, y + 0.45, z, '#ff9946', fire * 0.95, 4 + size * 2.5, 'blast');
   }
   // Keep the original frag smoke's ordered pixels and cooling palette.
   if (typeof OffscreenCanvas === 'undefined') return;
-  const count = e.broken ? 9 : 2;
+  const count = e.broken ? (e.loose ? 4 : 9) : 2;
   const { F } = basis(g.cam);
   for (let j = 0; j < count; j++) {
     const r = (i: number) => hashFloat(e.seed * 37 + j * 13 + i);
@@ -124,7 +127,7 @@ export function drawImpact(g: G, e: ImpactArt, age: number, ground: Grade, stead
     const w = size * (e.broken ? 1.8 : 0.52) * (0.53 + r(5) * 0.67) * (0.31 + ease(progress * 1.9));
     const py = Math.max(ground(px, pz) + 0.04, y - w * 0.32 + elapsed * (0.65 + 1.3 * r(6)));
     g.sprite(
-      fragCloud((e.seed + j) & 3, e.broken ? clamp(1.03 - elapsed * 3.17) : 0, fade),
+      fragCloud((e.seed + j) & 3, e.broken && !e.loose ? clamp(1.03 - elapsed * 3.17) : 0, fade),
       px,
       py,
       pz,

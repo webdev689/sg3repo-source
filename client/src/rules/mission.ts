@@ -10,7 +10,15 @@ import type { LootHaul, MissionLoot } from '../../../shared/loot.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Grenade, Supplies, SupplyTier, Throwable } from '../../../shared/crew/supplies.ts';
 import type { MissionEnemy, Volley, Well } from './enemies.ts';
-import type { ConquestState, ExpeditionState, FieldFront, HoldState, LandState, SortieState } from './operation.ts';
+import type {
+  ConquestState,
+  ExpeditionState,
+  FieldFront,
+  HoldState,
+  LandState,
+  Opening,
+  SortieState,
+} from './operation.ts';
 import type { MissionInput } from './input.ts';
 import type { Crater, HeavyGun, OrdnanceEvent, OrdnanceState } from './ordnance.ts';
 import type { Kits, SquadState } from './squad.ts';
@@ -76,6 +84,8 @@ export interface IntroFile {
   readonly kills?: number;
   /** An opened intake without a weapon choice resumes on the near side of the weld. */
   readonly intakeOpen?: true;
+  readonly intakeCut?: number;
+  readonly westCut?: number;
   /** Only the carried primary leaves a gap on the wall. */
   readonly rack?: number;
   /** Returned refits override the seeded kit for that variant. */
@@ -84,6 +94,7 @@ export interface IntroFile {
 
 /** Only revealed wall mounts cross the simulation boundary. */
 export interface RackState {
+  readonly opening?: Opening;
   readonly broken: number;
   readonly supply: { x: number; z: number };
   readonly slots: readonly { foundry: Gun; variant: number; sight: number; weapon: string; x: number; z: number }[];
@@ -327,6 +338,9 @@ export interface MissionState extends MotorState, OrdnanceState {
     high: number;
     kind: 'hull' | 'frag' | 'mantle' | 'climb';
     readonly turbine?: boolean;
+    readonly fracture?: boolean;
+    readonly base?: number;
+    readonly opening?: Opening;
     broken: number;
   }[];
   readonly sites: readonly {

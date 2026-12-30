@@ -453,8 +453,10 @@ impl Run {
         let land = self.land.as_mut()?;
         let before = land.field.broken();
         let (hit, broke) = land.field.shoot(from, dir, end, force, self.t)?;
-        land.reopen(before);
-        self.splinter(hit, broke);
+        if force != 0 {
+            land.reopen(before);
+            self.splinter(hit, broke);
+        }
         Some(hit)
     }
 
@@ -465,6 +467,17 @@ impl Run {
         land.field.ram(id, at, way, self.t);
         land.reopen(before);
         self.splinter(at, true);
+    }
+
+    /// Heat and fragments can open a route just like a direct hit.
+    pub(crate) fn melt_land(&mut self, at: [f64; 3], radius: f64) {
+        let Some(land) = &mut self.land else { return };
+        let before = land.field.broken();
+        let hits = land.field.melt(at, radius, self.t);
+        land.reopen(before);
+        for (point, broke) in hits {
+            self.splinter(point, broke);
+        }
     }
 
     /// A blast on it.

@@ -338,3 +338,17 @@ fn a_walk_to_a_soldier_is_the_shortest_there_is_up_to_every_edge_of_the_ground()
         }
     }
 }
+
+#[test]
+fn heat_updates_the_cached_route_on_the_same_tick_as_the_gap() {
+    let mut run = crate::Run::new(crate::Profile::new_file(), None, crate::Options::default(), 273);
+    let mut land = flat(81, 1, &[(1, [0., 12., 0.], [82., 2.4, 0.4], 0.)]);
+    land.lead(0., 11., 1.5);
+    assert!(!land.reaches(0., -11.));
+    run.stand_on(land);
+    for tick in 0..4 {
+        run.t = f64::from(tick) / 4.;
+        run.melt_land([0., 13., -0.3], 0.4);
+        assert_eq!(run.land.as_ref().unwrap().reaches(0., -11.), tick == 3);
+    }
+}

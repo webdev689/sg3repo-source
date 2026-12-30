@@ -380,7 +380,9 @@ fn unentered_rear_armoured_and_occluded_targets_are_protected() {
     assert_eq!(mission_damage(&run.host[boss], 950.), run.host[boss].full);
     run.reset_player(-94.8, -8.44);
     let skitter = run.spawn(Kind::Skitter, -8.44, -97., 0.);
-    assert!(!run.hit_blade(Move::Quick));
+    // The edge now strikes the intervening cover, leaving the skitter untouched.
+    assert!(run.hit_blade(Move::Quick));
+    assert_eq!(run.host[skitter].hp, run.host[skitter].full);
     run.smash_cover(-8.44, -96.);
     assert!(run.hit_blade(Move::Quick));
     assert!((run.host[skitter].hp - 0.5).abs() < 1e-8);
@@ -505,4 +507,32 @@ fn a_lowered_blade_can_thrust_or_plunge_immediately() {
     advance(&mut run, 18, Held::default());
     assert!(run.blade.swing.unwrap().struck);
     assert_eq!(run.blade.lower, 0);
+}
+
+#[test]
+fn a_blade_hits_the_front_panel_once_per_swing_and_cannot_cut_the_seal() {
+    let left = -core::f64::consts::FRAC_PI_2;
+    let mut run = at_ledge(-8.5, 197.44, left);
+    let target = run.spawn(Kind::Husk, -11., 197.44, 0.);
+    let health = run.host[target].hp;
+    run.command(Command::Quick);
+    advance(&mut run, 14, Held::default());
+    assert_eq!(run.damage, Default::default());
+    advance(&mut run, 1, Held::default());
+    assert!(run.blade.swing.unwrap().contact.is_some());
+    let struck = run.damage.clone();
+    advance(&mut run, 20, Held::default());
+    assert_eq!(run.damage, struck);
+    assert!(run.hit_blade(Move::Heavy));
+    assert!(run.cover_at(-10., 197.44) > 0.);
+    assert!(run.hit_blade(Move::Quick));
+    assert_eq!(run.cover_at(-10., 197.44), 0.);
+    assert_eq!(run.host[target].hp, health);
+    assert!(run.hit_blade(Move::Quick));
+    assert!(run.host[target].hp < health);
+
+    let mut sealed = at_ledge(-19.5, 196., left);
+    assert!(!sealed.hit_blade(Move::Heavy));
+    assert!(sealed.wall_at(-21., 196., 0.) > 0.);
+    assert!(sealed.breach_at.is_none());
 }

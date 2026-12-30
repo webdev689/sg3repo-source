@@ -410,16 +410,13 @@ impl Conquest {
             Some(Impact::Body)
         } else {
             let ray = core::array::from_fn(|i| gun.tracer[i] - from[i]);
-            let (stop, _) = Self::first_hit(run, None, from, ray);
+            let (stop, _) = self.field_round(run, None, from, ray, 1);
             gun.tracer = core::array::from_fn(|i| from[i] + ray[i] * stop);
             (stop < 1.).then_some(Impact::Surface)
         };
         gun.fired = Some(run.t);
         gun.discharge(run, from);
         gun.spend(foe, self.random.draw());
-        if !hits && let Some(index) = barrier {
-            self.chip(run, index);
-        }
         let pin = if gun.issued() && issue.burst >= 5 { 1.16 } else { 0.95 };
         if !hits && gun.class == Class::Heavy && gun.impact.is_none() && aside.abs() < pin {
             // Only a round which made it all the way to the shoulder buys time for a flanker.

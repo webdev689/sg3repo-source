@@ -3,20 +3,7 @@
 import { cos, sin, tau } from '../field/kit.ts';
 import { storey, type Building } from './cityPlan.ts';
 import { carving } from './carving.ts';
-import {
-  basinRim,
-  cases,
-  deckColumns,
-  decks,
-  frameColumns,
-  gantry,
-  hoarding,
-  mast,
-  parked,
-  plant,
-  shell,
-  stacks,
-} from './cityCover.ts';
+import { basinRim, deckColumns, decks, frameColumns, gantry, mast, parked, plant, shell, stacks } from './cityCover.ts';
 import { dispatch } from './interiors.ts';
 import { dispatchFloors } from './storeys.ts';
 import { char, colony, type Colony } from './colony.ts';
@@ -183,16 +170,6 @@ export function works(c: Colony, b: Building, level: Level) {
     box(-3.4, 5, v, 4.4, 0.34, 0.4, frame);
   }
   c.tank(tank.x, tank.z, tank.top, tank.r);
-  left(c, b, level);
-}
-
-/** The freight cases left about a yard, two high where one was set on another. */
-function left(c: Colony, b: Building, level: Level) {
-  for (const [i, { x, z, high }] of cases(b).entries()) {
-    const own = i % 3 ? steel : orange;
-    if (level) c.box(x, high * 0.485, z, 1.6, high * 0.97, 1.24, own);
-    else for (let k = 0; k < high; k++) c.crate(x, z, k ? c.paint : own, k * 0.97);
-  }
 }
 
 export function site(c: Colony, b: Building, level: Level, look: Look) {
@@ -264,12 +241,6 @@ export function site(c: Colony, b: Building, level: Level, look: Look) {
   box(x - ux * 11.4, h + 1.7, z - uz * 11.4, 3.4, 2.6, 2.4, 0x55574f, a);
   bar([x + ux * 24, h + 2.4, z + uz * 24], [x + ux * 24, h - 9.4, z + uz * 24], 0.07, coal, 3);
   box(x + ux * 24, h - 9.6, z + uz * 24, 5.6, 0.5, 1.4, rust, a + 0.4);
-  if (level === 2) return;
-  for (const at of hoarding(b)) {
-    const i = Math.round((at + b.w / 2 - 1.5) / 3);
-    box(at, 1.15, b.d / 2 - 0.2, 2.9, 2.3, 0.12, i % 4 === 1 ? c.accent : 0x7e837a);
-  }
-  left(c, b, level);
 }
 
 export function deck(c: Colony, b: Building, level: Level) {

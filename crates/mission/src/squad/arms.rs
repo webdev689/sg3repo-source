@@ -203,7 +203,7 @@ impl Squad {
 
     /// A tick with an enemy before them: they bring the gun to bear and fire it in short pulls, held off while anyone
     /// of the squad is in the way.
-    pub(super) fn engage(&mut self, run: &Run, at: usize, index: usize, dt: f64) -> Option<Shot> {
+    pub(super) fn engage(&mut self, run: &mut Run, at: usize, index: usize, dt: f64) -> Option<Shot> {
         let foe = &run.host[index];
         let Some((point, part)) = self.mark(run, at, foe) else {
             self.mates[at].mind.aimed = 0.;
@@ -310,12 +310,17 @@ impl Squad {
 
 impl Run {
     /// Where a round that misses ends, and whether it meets anything there.
-    fn flies(&self, from: [f64; 3], by: [f64; 3]) -> ([f64; 3], bool) {
+    fn flies(&mut self, from: [f64; 3], by: [f64; 3]) -> ([f64; 3], bool) {
         let dir: [f64; 3] = core::array::from_fn(|i| by[i] - from[i]);
         let most = 60. / max(0.01, hypot(&dir));
-        let ground = self.land.as_ref().map_or(most, |land| self.land_range(land, from, dir));
-        let end = min(ground, self.wall_hit(from, dir, min(ground, most)).unwrap_or(most));
-        (core::array::from_fn(|i| from[i] + dir[i] * min(end, most)), end < most)
+        let ground = self.land.as_ref().map_or(most, |land| self.land_reach(land, from, dir, 60.));
+        let limit = min(ground, most);
+        let met = self.field_hit(from, dir, limit);
+        let end = met.unwrap_or(limit);
+        if met.is_some() && end < most {
+            self.shoot_cover(from, dir, end, 1);
+        }
+        (core::array::from_fn(|i| from[i] + dir[i] * end), end < most)
     }
 
     /// What comes of a round one of them fired: the enemy takes it as it would the player's, and turns on them.
@@ -367,6 +372,32 @@ mod tests {
     use super::*;
     use crate::squad::Kits;
     use crate::{Options, Profile};
+
+    #[test]
+    fn a_pilot_and_a_squadmate_strike_the_same_panel_at_the_visible_face() {
+        let mut file = Profile::new_file();
+        file.starter = Some(Gun::Crimson);
+        let mut run = Run::new(file, None, Options::default(), 4830);
+        run.start(crate::Step::Breach);
+        run.host.clear();
+        run.reset_player(197.44, -8.5);
+        run.player.y = 1.4;
+        run.player.yaw = -core::f64::consts::FRAC_PI_2;
+        run.player.pitch = 0.;
+        run.gun = Some(Gun::Crimson);
+        run.load(Gun::Crimson, 10);
+        run.shoot();
+        let trace = run.trace.unwrap();
+        assert!(trace.impact && !trace.organic && (trace.x + 9.66).abs() < 1e-8);
+        let from = [-8.5, 1.4, 197.44];
+        let by = [-9., 1.4, 197.44];
+        for n in 1..=3 {
+            let (hit, impact) = run.flies(from, by);
+            assert!(impact && (hit[0] - trace.x).abs() < 1e-8);
+            assert_eq!(run.cover_at(-10., 197.44) > 0., n < 3);
+        }
+        assert!(run.flies(from, by).0[0] < -10.);
+    }
 
     #[test]
     fn a_squadmate_keeps_its_own_handling_kill_and_revive_bonuses() {

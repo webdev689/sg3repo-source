@@ -1,5 +1,7 @@
 // From the passage this is only a jammed transit seal. The rack header and
 // fittings have no draw calls on the sealed side, even with a shoulder camera.
+import { drawBreach } from '../fracture.ts';
+import type { Opening } from '../../rules/operation.ts';
 import type { G, Picture, Point } from '../render/g.ts';
 import type { storedFrag } from '../arms/frag.ts';
 import { spall } from '../scene/scareEffects.ts';
@@ -97,7 +99,29 @@ function closed(g: G) {
   }
 }
 
-function torn(g: G) {
+function torn(g: G, opening?: Opening) {
+  if (opening)
+    for (const s of [-1, 1]) {
+      const end = s > 0 ? opening.right : -opening.left;
+      const width = 3.337 - end - 0.31;
+      if (width <= 0.03) continue;
+      const lo = s > 0 ? 3.337 - width : -3.337;
+      const p = (x: number, y: number): Point => [lo + x, y, z + halfDepth + 0.007];
+      const offset = s > 0 ? 1 - width / 3.31 : 0;
+      g.tile(skin('wall', s + 3), p(0, 3.96), p(width, 3.96), p(width, 0.04), p(0, 0.04), [
+        offset,
+        0,
+        offset + width / 3.31,
+        1,
+      ]);
+      for (const dx of [1.95, 2.97]) {
+        if (dx < end + 0.33) continue;
+        g.box(s * dx, 1.99, z + halfDepth + 0.027, 0.27, 3.26, 0.085, black);
+        g.box(s * dx, 1.99, z + halfDepth + 0.077, 0.186, 3.22, 0.047, plate);
+        for (const y of [0.59, 3.39])
+          g.rod([s * dx, y, z + halfDepth + 0.087], [s * dx, y, z + halfDepth + 0.138], 0.067, steel, 6);
+      }
+    }
   const random = seed(837);
   for (let i = 0; i < 24; i++) {
     const a = -3.39 + i * 0.282;
@@ -130,10 +154,10 @@ function torn(g: G) {
 
 // Split slats kick inward, fall and skid. The same function builds their
 // resting batch when restoring beyond the blast or returning from combat.
-function debris(g: G, age: number) {
-  const random = seed(351);
+function debris(g: G, age: number, cut?: Opening) {
+  const random = seed(cut?.seed ?? 351);
   for (let i = 0; i < 34; i++) {
-    const x = (random() - 0.5) * 4.3,
+    const x = cut ? cut.left + random() * (cut.right - cut.left) : (random() - 0.5) * 4.3,
       h = 0.43 + 2.65 * random(),
       v = 0.3 + random() * 2.4;
     const fall = (v + Math.sqrt(v * v + 19.62 * h)) / 9.81;
@@ -179,6 +203,7 @@ export function drawGate(
   age: number,
   time: number,
   steady: boolean,
+  opening?: Opening,
 ) {
   const { x, z: at } = supply;
   g.cache('rack/case', () => demolitionCase(g, x, at), x + '/' + at);
@@ -195,9 +220,23 @@ export function drawGate(
     roomLight(g, 0, 1.81, z + 1.39, amber, energy + 0.22, 5.9);
     return;
   }
-  g.cache('rack/torn', () => torn(g));
-  if (age < 1.6) debris(g, age);
-  else g.cache('rack/debris', () => debris(g, 1.6));
+  const revision = String(opening?.seed ?? 'old');
+  g.cache(
+    'rack/torn',
+    () => {
+      torn(g, opening);
+      if (opening)
+        drawBreach(
+          g,
+          { x: 0, y: wreckH / 2, z, w: rackGate.halfWidth * 2, h: wreckH, d: halfDepth * 2, yaw: 0 },
+          opening,
+          iron,
+        );
+    },
+    revision,
+  );
+  if (!steady && age < 1.6) debris(g, age, opening);
+  else g.cache('rack/debris', () => debris(g, 1.6, opening), revision);
   if (age >= 1.25) return;
   for (const x of [-2.35, -1.12, 0, 1.12, 2.35]) {
     spall(g, age, x, 1.89, z, 0, -1, 24, steady);

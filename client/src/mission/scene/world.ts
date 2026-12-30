@@ -56,6 +56,7 @@ import { fieldDrop, gatlingDrop } from './support.ts';
 import { stations } from './stations.ts';
 import { drawFieldLoot } from './worldLoot.ts';
 import { Vault } from './vault.ts';
+import { drawHits } from './shotMarks.ts';
 import { drawDestruction } from './destruction.ts';
 import { groundDig, bulwarkBase, boots, craterDepth, floorUnder, grade, relief, soil, standing } from './level.ts';
 import type { PursuitState } from '../../rules/vehicles.ts';
@@ -181,6 +182,7 @@ function road(c: Camera, chase: PursuitState) {
     g.begin({ ...c, steadyLeaves: prefs.steady, atmosphere: chaseAir(chase.omen ?? 0) }, true);
     const seen = s === 'depart' ? departing(run) : run;
     drawPursuit(g, seen, chase, g.cam, prefs.steady, ringAhead(run.vehicles ?? [], chase, run.t), roadCrew());
+    drawHits();
     for (const a of run.fx) fragment(a);
     g.end();
   } else drawAxis(c, chase);

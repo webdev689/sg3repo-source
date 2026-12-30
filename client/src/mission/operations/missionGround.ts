@@ -5,6 +5,7 @@ import type { FieldOrder } from '../../../../shared/war/cause.ts';
 import { caches, containers, type Find, type FindKind } from '../../../../shared/missionPay.ts';
 import type { Make } from './breakable.ts';
 import { digs, fieldParts, partCode, type FieldPart } from './fieldDamage.ts';
+import { equipRows } from './fieldFixtures.ts';
 import { flightGround } from './flightGround.ts';
 import { footing } from './footing.ts';
 import { distance, type XZ } from './land.ts';
@@ -197,7 +198,7 @@ export class Samples {
       known = new Set(planned.map(({ id }) => id)),
       parts = indoors
         ? planned
-        : planned.concat(partsWithin(this.region, at, far, near).filter(({ id }) => !known.has(id)));
+        : equipRows(planned.concat(partsWithin(this.region, at, far, near).filter(({ id }) => !known.has(id))), solids);
     out.whole(parts.length);
     for (const part of parts) {
       const { x, y, z, w, h, d, yaw } = part;

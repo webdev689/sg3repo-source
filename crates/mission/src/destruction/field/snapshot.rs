@@ -45,6 +45,9 @@ impl Field {
             out.open("", "{");
             out.whole("id", u32::try_from(i).unwrap_or_default());
             out.whole("hp", u32::from(state.hp));
+            if let Some(opening) = self.openings.get(&(i as u16)) {
+                opening.write(out);
+            }
             for (key, value) in [
                 ("at", state.at),
                 ("dx", state.dx),

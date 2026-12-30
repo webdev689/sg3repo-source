@@ -1,12 +1,14 @@
 //! A region owns its panels independently of the current mission order. Submit
 //! the generated geometry once in stable order. A run holds its mission's on its
 //! land. A single-user survey owns a separate instance in the mission Wasm.
-use super::{BLAST_RADIUS, Bounds, GRENADE, Panel, Pit, SMASH_RADIUS, SOUND, blast_force, dig, failed};
+use super::{BLAST_RADIUS, Bounds, GRENADE, Panel, Pit, SMASH_RADIUS, SOUND, dig, failed};
 use crate::frag::drag;
 use crate::maths::{clamp, hypot, max, min};
 use alloc::{collections::BTreeMap, sync::Arc, vec::Vec};
 
+mod breach;
 pub mod building;
+mod exposure;
 mod footprints;
 mod indoors;
 mod snapshot;
@@ -256,6 +258,7 @@ pub struct Field {
     /// The first of each row of four rails.
     rows: Arc<Vec<usize>>,
     contact: Option<(usize, [f64; 3])>,
+    openings: BTreeMap<u16, super::opening::Opening>,
 }
 impl Field {
     /// Rails are registered in consecutive rows of four, bearings first and last.
@@ -344,7 +347,7 @@ impl Field {
         self.contact = Some((id, hit));
         let source = [hit[0] - dir[0] * 0.025, hit[1], hit[2] - dir[1] * 0.025];
         self.pressure(hit, source, SMASH_RADIUS, Some(id), at);
-        self.strike(id, 4, at, dir, hit[1]);
+        self.strike(id, 4, at, dir, hit);
         self.rest_rails(at);
     }
     pub(crate) fn count(&self) -> usize {
@@ -444,7 +447,7 @@ impl Field {
         let first = self.nearest(from, dir, end);
         let length = first.map_or(end, |(_, t)| t);
         let hit = core::array::from_fn(|i| from[i] + dir[i] * length);
-        let [x, y, z] = hit;
+        let [x, _, z] = hit;
         if let Some((id, _)) = first {
             if !self.parts[id].kind.breaks() {
                 return false;
@@ -463,7 +466,7 @@ impl Field {
         }
         if let Some((id, _)) = first {
             let force = if action == Action::Shot { 1 } else { 4 };
-            self.strike(id, force, at, [dir[0], dir[2]], y);
+            self.strike(id, force, at, [dir[0], dir[2]], hit);
         }
         self.rest_rails(at);
         true
@@ -482,8 +485,12 @@ impl Field {
             return None;
         }
         let hit = core::array::from_fn(|i| from[i] + dir[i] * length);
+        if force == 0 {
+            return Some((hit, false));
+        }
         self.contact = Some((id, hit));
-        self.strike(id, force, at, [dir[0], dir[2]], hit[1]);
+        let way = crate::ordnance::sight::unit_of(dir);
+        self.strike(id, force, at, [way[0], way[2]], hit);
         let broke = self.parts[id].state.hp == 0;
         self.rest_rails(at);
         Some((hit, broke))
@@ -528,52 +535,34 @@ impl Field {
             Kind::Rail | Kind::Gate | Kind::Nest | Kind::Bulkhead => "metal",
         }
     }
-    /// Heat on everything breakable within reach of a point: a quarter of a panel's strength each fifth of a second.
-    pub(crate) fn melt(&mut self, at: [f64; 3], reach: f64, now: f64) -> Vec<([f64; 3], bool)> {
-        let near = |part: &Part| part.kind.breaks() && part.gap(at) < reach;
-        let ids: Vec<usize> = self
-            .fragile
-            .iter()
-            .map(|&id| usize::from(id))
-            .filter(|&id| self.stands(id) && near(&self.parts[id]) && now - self.parts[id].state.at >= 0.19)
-            .collect();
-        for &id in &ids {
-            self.strike(id, 1, now, [0., 0.], at[1]);
-        }
-        self.rest_rails(now);
-        ids.into_iter().map(|id| (at, !self.stands(id))).collect()
-    }
-    /// Decide exposure before mutating neighbours. A surviving wall between a hit and a second row screens that row
-    /// from the blast. `direct` is the part already struck.
-    fn pressure(&mut self, hit: [f64; 3], source: [f64; 3], radius: f64, direct: Option<usize>, at: f64) -> Vec<usize> {
-        let mut exposed = Vec::new();
-        for id in self.fragile.iter().map(|&id| usize::from(id)) {
-            let part = self.parts[id];
-            if !part.kind.breaks() || part.state.hp == 0 || direct == Some(id) {
-                continue;
-            }
-            let gap = part.gap(hit);
-            if gap > radius {
-                continue;
-            }
-            let line: [f64; 3] = core::array::from_fn(|i| part.centre[i] - source[i]);
-            // Stop just before the shared edge of touching pieces.
-            if self.nearest(source, part.to_surface(source), 1. - 1e-7).is_some_and(|(other, _)| other != id) {
-                continue;
-            }
-            let norm = max(0.01, hypot(&line));
-            exposed.push((id, blast_force(gap, radius), [line[0] / norm, line[2] / norm]));
-        }
-        for &(id, force, towards) in &exposed {
-            self.strike(id, force, at, towards, hit[1]);
-        }
-        exposed.into_iter().map(|(id, ..)| id).collect()
-    }
-    fn strike(&mut self, id: usize, force: u8, at: f64, dir: [f64; 2], y: f64) {
+    fn strike(&mut self, id: usize, force: u8, at: f64, dir: [f64; 2], hit: [f64; 3]) {
         let stood = self.parts[id].state.hp > 0;
-        Arc::make_mut(&mut self.parts)[id].strike(force, at, dir, y);
+        Arc::make_mut(&mut self.parts)[id].strike(force, at, dir, hit[1]);
         if stood && self.parts[id].state.hp == 0 {
             self.broken.push(id as u16);
+            self.fracture(id, hit, at);
+            if self.parts[id].kind == Kind::Rail {
+                self.drop_mount(id, at, dir);
+            }
+        }
+    }
+    /// A case seated on a rail falls with that rail, even when its two bearings fail in the same tick.
+    /// Cases are centred on their panel. Restrict the lookup to that square and allow millimetre rounding.
+    fn drop_mount(&mut self, id: usize, at: f64, dir: [f64; 2]) {
+        let rail = self.parts[id];
+        let [x, _, z] = rail.centre;
+        let Some(near) = self.squares.get(&(square(x), square(z))) else { return };
+        let mounted = near.iter().map(|&i| usize::from(i)).find(|&i| {
+            let part = self.parts[i];
+            part.kind == Kind::Bay
+                && part.centre[0] == x
+                && part.centre[2] == z
+                && part.bounds.wx <= rail.bounds.wx
+                && part.bounds.wz <= rail.bounds.wz
+                && (part.base() - rail.top()).abs() <= 0.0011
+        });
+        if let Some(index) = mounted {
+            self.strike(index, SOUND.hp, at, dir, [rail.centre[0], rail.top(), rail.centre[2]]);
         }
     }
     /// A row of rails falls once both its bearings have.
@@ -585,7 +574,7 @@ impl Field {
                 && failed(self.parts[i].state, self.parts[i + 3].state)
             {
                 for id in [i + 1, i + 2] {
-                    self.strike(id, 4, at, [0., 0.], self.parts[id].base() + 0.25);
+                    self.strike(id, 4, at, [0., 0.], [0., self.parts[id].base() + 0.25, 0.]);
                 }
             }
         }

@@ -5,6 +5,7 @@ import type { Camera, G, Usage } from '../render/g.ts';
 import type { CityPlace } from './cityPlace.ts';
 import { reaches } from './breakable.ts';
 import { inside, spanX, storey, type Block, type Building, type Rect } from './cityPlan.ts';
+import { cityStock } from './cityCover.ts';
 import { drawLot, drawRooms } from './cityLandmarks.ts';
 import { drawPosts, fringe } from './cityFringe.ts';
 import { cutting, viaduct } from './cityRails.ts';
@@ -90,15 +91,17 @@ export function cityScene(
     }),
   );
   for (const b of plan.blocks) {
+    const stock = b.buildings.flatMap(cityStock).map((p) => p.id);
     batches.push({
       key: 'block' + b.id,
       area: b,
       top: Math.max(30, ...b.buildings.map((h) => h.floors * storey + 40)),
-      marks: () => stages(b),
+      marks: () => stages(b) + (stock.length ? '/stock/' + stock.map((id) => hp(id)).join('') : ''),
       paint: (kit, level) => {
         // The painter's flags are 16 cm up. The rules have no kerb, so they lie as low as the street does.
         pavement(colony(insetKit(kit, 0, 0, 0, seed + b.id * 31, -0.162), terrain, cleared), plan, b, level);
-        for (const h of b.buildings) drawLot(lot(kit, h), h, level, stage('lot-' + h.id), level ? 'outlines' : 'none');
+        for (const h of b.buildings)
+          drawLot(lot(kit, h), h, level, stage('lot-' + h.id), level ? 'outlines' : 'none', undefined, hp);
       },
       block: b,
     });

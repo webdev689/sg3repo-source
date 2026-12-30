@@ -74,7 +74,7 @@ function clear(blocks: Box[], start: Place, end: Place, first?: Box[]) {
 function chart(run: State): Chart {
   const rails = run.cover.filter((p) => p.z > -48 && p.hp > 0);
   const key: unknown[] = [];
-  for (const w of run.walls) key.push(w.x, w.z, w.w, w.d, w.kind, w.broken);
+  for (const w of run.walls) key.push(w.x, w.z, w.w, w.d, w.kind, w.broken, w.base);
   for (const r of rails) key.push(r.x, r.z, r.side, r.high);
   const last = known;
   if (last?.key.length === key.length && key.every((v, i) => v === last.key[i])) return last;
@@ -94,7 +94,7 @@ function chart(run: State): Chart {
     for (const i of [-1, 1]) for (const j of [-1, 1]) nodes.push([x + (a + corner) * i, z + (b + corner) * j]);
   };
   // The marker leads to a usable lip or a demolition target. Only the surrounding frame blocks the route.
-  for (const w of run.walls) if (w.kind === 'hull' && w.broken < 0) add(w.x, w.z, w.w, w.d);
+  for (const w of run.walls) if (w.kind === 'hull' && w.broken < 0 && !w.base) add(w.x, w.z, w.w, w.d);
   for (const p of rails) add(p.x, p.z, p.side ? 0.68 : 0.96, p.side ? 0.96 : 0.68, p.high);
   const valid = nodes.filter((pt) => clear(blocks, pt, pt));
   const edges: Edge[][] = valid.map(() => []);
@@ -131,7 +131,7 @@ function thread(run: State, { map, start, support }: Origin, end: Place) {
   // line. Otherwise an intermediate centre marker can point through the tank.
   const direction = Math.sign(end[1] - start[1]);
   for (const wall of run.walls ?? []) {
-    if (wall.kind !== 'hull' || wall.broken >= 0 || !direction) continue;
+    if (wall.kind !== 'hull' || wall.broken >= 0 || wall.base || !direction) continue;
     const room = section(wall.z);
     if (!room) continue;
     // Trace the actual first leg. Even a pilot well short of the end cap

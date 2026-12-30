@@ -44,7 +44,9 @@ struct Dust {
   @location(2) axisY: vec3f, @location(3) tint: vec4f, @location(4) options: vec3f) -> Dust {
   let uv=corner(id); let p=centre+axisX*uv.x+axisY*uv.y; var at=clip(p);
   // A mark on a wall lies just clear of it.
-  if(options.x>11.5){at.z+=.0009;}
+  // The old tyre offset is nearly two percent of camera distance. On a thin
+  // wall it could pull a hole through a post several metres in front of it.
+  if(options.x>11.5){at.z+=select(.000009,.0009,options.x>13.5);}
   // Tint the existing smoke and dust cards at their centre. Use the leading fire and blast
   // already selected for terrain plus the local lights. Keep trails and warning marks exact.
   var dye=tint.rgb;
@@ -164,12 +166,31 @@ fn hot(t: f32) -> vec3f {
     rgb=vec3f(.045,.038,.04)+mix(vec3f(.6,.07,.01),vec3f(1.,.6,.22),clamp(heat-.4,0.,1.))*floor(min(heat,1.4)*5.)/5.;
     a=select(.6,.86,r<.5);
   }else if(mode==13){
-    // A bullet hole in metal or stone: a torn dark mouth, a bright bitten rim, and a middle that cools.
-    let q=floor(uv*9.+.5)/9.; let turn=atan2(q.y,q.x); let r=length(q)*(1.+.2*sin(turn*5.+seed)+.12*sin(turn*3.+seed*2.3));
-    if(r>1.){discard;}
-    let heat=select(0.,1.5*exp(-k*2.6)+.8*exp(-k*.6)*step(r,.42),r<.6);
-    rgb=select(select(vec3f(.12,.11,.11),vec3f(.63,.62,.58),r<.6),vec3f(.03,.028,.03),r<.42);
-    rgb+=mix(vec3f(.7,.09,.01),vec3f(1.,.75,.4),clamp(heat-.4,0.,1.))*floor(min(heat,1.6)*5.)/5.; a=select(1.,.55,r>.6);
+    // A chipped mouth, split enamel and cold metal. Use surface-space pixels
+    // so a mark stays fixed as the eye passes it. tint.r is the support material.
+    let skin=i32(at.tint.r); let glass=skin==2; let grain=skin==3;
+    let px=floor(uv*15.+.5); let q=px/15.; let grit=rand(px+seed);
+    let turn=atan2(q.y,q.x+.00001);
+    let edge=1.+.16*sin(turn*5.+seed)+.11*sin(turn*3.+seed*2.3);
+    let r=length(q)*edge;
+    let nick=step(.62,grit)*.081;
+    let lip=.32+nick+.062*sin(turn*7.+seed);
+    // Splinters run along the grain. Glass cracks branch on a wider radius.
+    let crack=abs(sin(turn*select(3.,5.,glass)+seed+floor(r*5.)*.14));
+    let spoke=crack<.106 && r<.72+.23*sin(turn*9.+seed);
+    let chip=grain && abs(q.x)<.18 && grit>.56 && abs(q.y)<.96;
+    if(r>.98 || (r>lip+.19 && !spoke && !chip && grit<.855+r*.14)){discard;}
+    let bite=clamp(.45+q.x*.54-q.y*.67+grit*.22,.16,1.);
+    var rim=vec3f(.69,.71,.68);
+    if(skin==1){rim=vec3f(.55,.49,.42);}
+    if(glass){rim=vec3f(.69,.93,.98);}
+    if(grain){rim=vec3f(.69,.48,.29);}
+    rgb=select(vec3f(.132,.109,.099),rim*bite,r<lip+.071||chip||glass);
+    if(r<lip*.64){rgb=vec3f(.033,.029,.033);}
+    let heat=select(0.,1.42*exp(-k*4.1)*(.62+grit*.43),r<lip+.05 && !glass);
+    rgb+=vec3f(1.,.34,.062)*floor(heat*5.)/5.;
+    a=select(select(.43,.84,spoke||chip),1.,r<lip+.074);
+    rgb=mix(rgb,frame.haze,mist);
   }else if(mode>13){
     // What tyres (14) and belts (15) press into the ground. Soil keeps their lugs; a locked wheel smears its rubber on
     // what is hard. seed is how far the wheel has run, and k half this length of it, below nothing where it is hard.

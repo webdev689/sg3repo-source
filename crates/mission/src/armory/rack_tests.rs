@@ -204,11 +204,13 @@ fn every_mount_issues_exactly_its_displayed_weapon_and_survives_the_checkpoint()
         let file = run.saved.clone().unwrap();
         assert_eq!(file.save, Step::Breach);
         assert_eq!(file.intro.as_ref().unwrap().rack, Some(index as u32));
-        run.mount(file, Step::Breach);
+        run.mount(file.normalized().unwrap(), Step::Breach);
         assert_eq!(run.gun, Some(kit.foundry));
         assert_eq!(run.profile.armory, Some(kit));
         assert_eq!(run.wall_at(0., 300., 0.), 0.);
         let restored = rack(&run);
+        assert!(display.get("opening").is_some());
+        assert_eq!(restored.get("opening"), display.get("opening"));
         assert_eq!(restored.get("slots"), display.get("slots"));
         assert_eq!(restored.get("taken"), Some(&Value::Number(index as f64)));
         face(&mut run, index ^ 1);

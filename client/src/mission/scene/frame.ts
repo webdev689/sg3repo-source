@@ -52,7 +52,11 @@ export interface Field {
   /** What stands on it: its middle, how wide, high and deep it is, and how turned. */
   readonly solids: readonly Readonly<
     Record<'x' | 'y' | 'z' | 'w' | 'h' | 'd' | 'yaw', number> & {
+      id?: number | string;
       kind?: string;
+      glass?: boolean;
+      loose?: string;
+      built?: { readonly make: { readonly metal?: boolean } };
       storage?: string;
       storageY?: number;
       storey?: number;

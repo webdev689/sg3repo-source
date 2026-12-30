@@ -4,7 +4,8 @@ import type { Store } from '../platform/platform.ts';
 import type { MissionFile } from '../rules/mission.ts';
 
 import type { RangePlate as Plate } from '../mission/scene/rangeTargets.ts';
-import { crewLane as neighbour } from '../mission/scene/rangeHall.ts';
+import { Marks, clipped } from '../mission/ordnance/marks.ts';
+import { crewLane as neighbour, rangeStop } from '../mission/scene/rangeHall.ts';
 export { neighbour };
 export const EYE = 1.61;
 export const courses = [
@@ -84,6 +85,7 @@ export function strike(plates: readonly Plate[], yaw: number, pitch: number) {
 }
 
 export class RangeDrills {
+  readonly holes = new Marks();
   course = 0;
   phase: 'free' | 'count' | 'live' | 'result' = 'free';
   age = 0;
@@ -126,6 +128,7 @@ export class RangeDrills {
     return this.shots ? Math.round((100 * this.hits) / this.shots) : 0;
   }
   private reset() {
+    this.holes.reset();
     this.improved = false;
     this.peak =
       this.shots =
@@ -229,6 +232,15 @@ export class RangeDrills {
             ? 100
             : 50;
     const free = this.phase === 'free';
+    // Scored plates drop on contact. Reusable targets and the hall keep their scars.
+    const mark = { born: this.age, seed: this.shots * 71, material: 'metal' as const };
+    if (!hit) {
+      const stop = rangeStop(EYE, yaw, pitch);
+      if (stop) this.holes.hole({ ...mark, ...stop, size: 0.095 });
+    } else if (free) {
+      const size = clipped(0.093, hit.plate.radius * (1 - hit.distance));
+      this.holes.hole({ ...mark, at: [hit.x, hit.y, -hit.plate.depth], face: [0, 0, 1], size });
+    }
     if (!free) this.points = Math.max(0, this.points + value);
     const label = blocked
       ? 'SHIELD'

@@ -533,7 +533,7 @@ impl Run {
         }
         let mut floor =
             if self.profile.drill { 0. } else { max(self.support(x, z), self.floor_from(x, z, movement.height)) };
-        let mut cap = self.flight_cap(z);
+        let mut cap = self.flight_cap(x, z);
         if let Some(land) = &self.land {
             // Whoever a solid has caught inside it is never lifted onto its roof.
             if floor > movement.height + 0.5 {
