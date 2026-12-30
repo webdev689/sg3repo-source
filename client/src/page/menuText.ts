@@ -101,7 +101,7 @@ export const recordActions: Readonly<Record<string, string>> = {
   orbit: 'Orbit',
 };
 
-export { freshPrefs } from '../platform/preferences.ts';
+export { freshPrefs, readPrefs } from '../platform/fieldPreferences.ts';
 
 /** The username registration takes, and what it says of one it does not. */
 export const ALIAS = /^[A-Za-z][A-Za-z0-9_]{2,17}$/;

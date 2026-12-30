@@ -6,7 +6,7 @@ import type { Choice, Menu, MenuSaid, Paused, Prefs, ToGame } from '../platform/
 import { openCreate, openHistory, noteSettings, refreshReturn, updateSetting } from './menuForms.ts';
 import { wireBindings, wireCommander, wireSettings, wireSocial, wireStarfarer, wireWeapon } from './menuForms.ts';
 import { openAccount, openLocalPilot } from './menuAccount.ts';
-import { PREFS_KEY, readPrefs, withVolume } from '../platform/preferences.ts';
+import { PREFS_KEY, withVolume } from '../platform/preferences.ts';
 import { faces } from '../platform/fonts.ts';
 import { MARKUP, STYLE, stageControl, pausePages, visible } from './menuLook.ts';
 import { cardPad } from './inspect.ts';
@@ -34,7 +34,7 @@ import { PauseFigures, showEven } from './evenPixels.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { repacked } from './pauseInventory.ts';
 import { turnMenu, depart, steadyPage, watchMotion } from './pageMotion.ts';
-import { playingLabels, completeCard, defeatCard, freshPrefs } from './menuText.ts';
+import { playingLabels, completeCard, defeatCard, freshPrefs, readPrefs } from './menuText.ts';
 
 // The page handles crew storage, conversations and dedicated screens before forwarding menu events.
 type PageEvent = 'readWatch' | 'courtRecords' | 'enlist' | 'chatAnswer' | 'chatState';

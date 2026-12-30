@@ -1,4 +1,3 @@
-import { isKeyPreset, isOrdnanceMode } from './keyBindings.ts';
 import type { Prefs } from './messages.ts';
 
 export const defaultVolume = 0.78;
@@ -28,8 +27,6 @@ export const freshPrefs = (steady: boolean): Prefs => ({
   assist: true,
   story: false,
   volume: defaultVolume,
-  keyPreset: 'standard',
-  ordnanceMode: 'toggle',
   sens: 1,
   saver: false,
 });
@@ -44,8 +41,6 @@ export function readPrefs(kept: string | null, steady: boolean): Prefs {
     const read = JSON.parse(kept ?? 'null') as Partial<Record<keyof Prefs, unknown>> | null;
     if (read && typeof read.volume === 'number')
       return {
-        keyPreset: isKeyPreset(read.keyPreset) ? read.keyPreset : 'standard',
-        ordnanceMode: isOrdnanceMode(read.ordnanceMode) ? read.ordnanceMode : 'toggle',
         steady: !!read.steady,
         assist: read.assist !== false,
         story: !!read.story,

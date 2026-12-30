@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AllyState, RoamState, RideState, VehicleState } from '../rules/vehicles.ts';
 import { repairIdle } from './arms/repairToolForTests.ts';
-import { hullGap, landing, mendable, toolPrompt, toolUp, yardGuide } from './repairs.ts';
+import { hullGap, landing, mendable, toolUp } from './repairs.ts';
+import { toolPrompt, yardGuide } from './repairPrompts.ts';
 
 const panther = (fields: Partial<VehicleState> = {}) =>
   ({ id: 1, frame: 'panther', x: 20, z: -96, yaw: 0, hp: 40, full: 200, wrecked: null, ...fields }) as VehicleState;
@@ -55,6 +56,17 @@ test('the yard guide and field prompt share the current utility key', () => {
   assert.equal(toolPrompt(beside, false, false, close)?.prompt, '4   Repair Tool');
   const guide = yardGuide(beside, false, false, close);
   assert.equal(guide.prompt, '4   Repair Tool');
+  const held = yardGuide({ ...beside, ...slot(true) }, false, false, close);
+  assert.equal(held.action, 'Hold Click beside the hull.');
+  assert.equal(held.prompt, 'Hold Click   Repair the Panther');
+  const patch = yard({
+    ...beside,
+    soldier: { low: true, bionicArm: false },
+    utility: { held: false, stock: 1, item: { kind: 'medkit' } },
+  });
+  const heal = yardGuide(patch, false, false, close);
+  assert.equal(heal.prompt, '4   Use Medpatch');
+  assert.equal(heal.action, 'Use a Medpatch with 4 first.');
   assert.equal(guide.action, 'Take out the Repair Tool with 4.');
   assert.equal(yardGuide(beside, false, true, close).prompt, 'D-pad ←   Repair Tool');
   assert.equal(yardGuide(beside, true, false, close).prompt, 'Utility   Repair Tool');

@@ -19,7 +19,7 @@ import {
   transmatGuide,
   transit,
 } from './guidance.ts';
-import { yardGuide } from '../repairs.ts';
+import { yardGuide } from '../repairPrompts.ts';
 
 type Point = [number, number];
 export type Stop = {

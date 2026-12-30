@@ -1,7 +1,5 @@
 // What the Repair Tool reaches, as the rules measure it (`repairs.rs`), and the road out of the relay's yard: the
 // tool, the disabled Panther and the crew who climb aboard it.
-import { fieldKeys } from '../platform/keyBindings.ts';
-import type { Prefs } from '../platform/messages.ts';
 import type { FieldUtility } from './arms/fieldUtility.ts';
 import { hullPercent, withGear, worn } from './mount.ts';
 import { SCALE } from './field/meerkatGauge.ts';
@@ -70,12 +68,8 @@ export const toolUp = ({ utility }: Pick<Bench, 'utility'>) => utility?.item.kin
 export const toolOffered = (run: Bench) => !toolUp(run) && run.utility?.item.kind === 'repairTool' && !!mendable(run);
 
 /** The utility slot's key and the one that runs the tool, by how the game is played. */
-const keysOf = (touch: boolean, pad: boolean, prefs?: Pick<Prefs, 'keyPreset'>) =>
-  touch
-    ? (['Utility', 'REPAIR'] as const)
-    : pad
-      ? (['D-pad ←', 'RT'] as const)
-      : ([fieldKeys(prefs).utility, 'Click'] as const);
+const keysOf = (touch: boolean, pad: boolean) =>
+  touch ? (['Utility', 'REPAIR'] as const) : pad ? (['D-pad ←', 'RT'] as const) : (['F', 'Click'] as const);
 
 /** What a press does with the tool from here, and how whole the hull it is held to is. */
 interface ToolPrompt {
@@ -83,13 +77,8 @@ interface ToolPrompt {
   readonly reading?: string;
   readonly progress?: number;
 }
-export function toolPrompt(
-  run: Bench,
-  touch: boolean,
-  pad: boolean,
-  prefs?: Pick<Prefs, 'keyPreset'>,
-): ToolPrompt | undefined {
-  const [draw, works] = keysOf(touch, pad, prefs);
+export function toolPrompt(run: Bench, touch: boolean, pad: boolean): ToolPrompt | undefined {
+  const [draw, works] = keysOf(touch, pad);
   // Badly hurt, the slot hands over a Medpatch first.
   if (!toolUp(run)) return toolOffered(run) ? { prompt: draw + '   Repair Tool' } : undefined;
   const car = mendable(run);
@@ -110,12 +99,7 @@ interface YardGuide {
 }
 
 /** What the player is to do in the yard once the riflemen are down, by the keys they play with. */
-export function yardGuide(
-  run: Yard,
-  touch: boolean,
-  pad: boolean,
-  prefs?: Pick<Prefs, 'keyPreset'>,
-): Partial<ToolPrompt> & YardGuide {
+export function yardGuide(run: Yard, touch: boolean, pad: boolean): Partial<ToolPrompt> & YardGuide {
   const key = touch ? 'Use' : pad ? 'A' : 'E';
   const car = run.vehicles?.[0];
   const ring = { x: 0, z: -101 };
@@ -128,7 +112,7 @@ export function yardGuide(
     };
   const panther = { x: car.x, z: car.z };
   const near = hullGap(car, run.p) < REACH;
-  const [draw, works] = keysOf(touch, pad, prefs);
+  const [draw, works] = keysOf(touch, pad);
   const done = Math.floor((100 * car.hp) / car.full);
   if (!run.tool)
     return {
@@ -148,8 +132,7 @@ export function yardGuide(
       stop: { ...panther, title: 'Panther', hint: `Hull ${done}%` },
       action: heal ? `Use a Medpatch with ${draw} first.` : patch ? 'Stand beside the Panther.' : drawTool,
       hint: run.wave > 3 ? 'The recruits cover you.' : 'Stay within reach of it.',
-      ...(near &&
-        (heal && !run.utility?.held ? { prompt: draw + '   Use Medpatch' } : toolPrompt(run, touch, pad, prefs))),
+      ...(near && (heal && !run.utility?.held ? { prompt: draw + '   Use Medpatch' } : toolPrompt(run, touch, pad))),
     };
   }
   if (run.wave === 5)

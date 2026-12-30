@@ -1,5 +1,6 @@
 import { recorder } from './recorder.ts';
-import { toolPrompt, toolUp, yardGuide } from '../repairs.ts';
+import { toolUp } from '../repairs.ts';
+import { toolPrompt, yardGuide } from '../repairPrompts.ts';
 import { foePin, rideHud } from './rideHud.ts';
 import { vehicleOptics } from './vehicleOptics.ts';
 import { called, gunned, mountOf, withGear, type Mount } from '../mount.ts';
