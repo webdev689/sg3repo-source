@@ -5,9 +5,14 @@ code:
   - client/src/game/homecoming.ts
   - client/src/game/homeRoute.ts
   - client/src/game/firstWatch.ts
+  - client/src/game/courtDirectory.ts
   - client/src/game/watchTracker.ts
   - client/src/game/watchDeck.ts
   - client/src/game/watchChart.ts
+  - client/src/game/crewConsole.ts
+  - client/src/mission/keel/rangeDoor.ts
+  - client/src/page/consolePanel.ts
+  - client/src/page/marketCounter.ts
   - client/src/page/operationsDesk.ts
   - client/src/page/welcome.ts
   - client/src/game/vesselHud.ts
@@ -45,13 +50,26 @@ Court to show the welcome letter. Skipping the flight still leads to the letter.
 points back to Sol Court. Escape or B focuses Skip tutorial for confirmation.
 
 1. Open the directory and track Shard Atelier, or walk straight to the west arcade.
-2. Speak to Mira Venn. Browsing is free. The compass then points to the pledged faction's hall.
-3. Meet that faction's envoy. A commander without a pledge can meet any envoy.
-4. Hold the boarding control and wait until the command deck is live.
-5. Open Crew at the passage screen to review Starfarers and their equipment.
-6. Open Operations beside the hangar. This visit starts on Ordnance with a carried item selected.
-7. Open the bridge map all the way from the passage side of the table.
-8. Select a planet with a ground site and open Intel. Raum and gas planets do not qualify.
+2. Speak to Mira Venn. Preview the daily outfit for free. Outfits, banner glyphs and finishes
+   cost Shards. The compass then points to the pledged faction's hall.
+3. Meet that faction's envoy. A commander without a pledge can pin any hall and meet its envoy.
+   ID & gear shows a recruit's kit before hiring. On this visit, choosing Trade & requests opens
+   Daily requests. Subsequent visits start on Trade.
+4. Optionally read the Departures board. It opens Social without joining a group. A connection
+   is needed to find a Company. Everyone can board directly.
+5. Hold the boarding control to leave from anywhere in the Court. Wait for the command deck.
+6. Open Crew in the passage. The guided visit explains what a Starfarer can equip and the risk
+   to worn gear and pack contents, including locked items. It distinguishes a loan from an
+   empty roster. Commanders without a pledge skip this stop unless the foundry is still waiting
+   for their answer. The guide waits for the confirmed pledge before deciding whether Crew is open.
+7. Optionally face the firing range door opposite Crew and use it to enter. Entering counts even
+   without finishing a round. Facing Operations shows the other option. Turning away restores
+   the range bearing. Opening Operations directly also moves the tour forward.
+8. Open Operations beside the hangar. This visit starts on Ordnance with a carried item selected.
+9. Open the bridge map all the way from the passage side of the table.
+10. Select a planet with a ground site and open Intel. Raum and gas planets do not qualify. The
+    report keeps the next step in view until it closes or the planet changes. This accounts for
+    Company leadership, the leader's chosen site, faction access and the vessel's location.
 
 The compass uses the same reach and facing checks as the desks. It points through the doors and
 around the bridge table. The readout gives the distance to the station. The map guide follows the
@@ -65,8 +83,10 @@ early points back to the Court. Landing again leaves the saved deck task intact.
 elsewhere, the player needs to return to Raum or ask the Company leader to return.
 
 The device store keeps the pending letter, task, paused task, skip or completion under the commander's
-slot, alias and intro seed. Earlier saves keep their progress and skip unavailable stations. A commander
-with no record may opt in. Practice and drills stay quiet. The tour changes no account saves or rewards.
+slot, alias and intro seed. The meeting and the flight share a pending read for that commander.
+Stops are stored by name so earlier saves keep their progress. Saves
+without the opening voyage skip the range waypoint and Operations. A commander with no record
+may opt in. Practice and drills stay quiet. The tour changes no account saves or rewards.
 
 ## Finding a destination
 
@@ -389,10 +409,13 @@ the other.
 
 ## Checks
 
-Run the First Watch, watchDeck, watchChart and galaxyRoute tests. On a first landing, pause at the
-envoy, reload in orbit, resume and follow the return prompt. Try an unmarked hall before the pledged one. Board
-and approach the table from the windows. Close the map early, reopen it, inspect Raum, then open
-Intel on Tern. Check that only the last action completes the tour and that no order was issued.
+Run the First Watch, watchDeck, watchChart, galaxyRoute, envoyScreen and consolePanel tests.
+On a first landing, pause at the envoy, reload in orbit, resume and follow the return prompt.
+Try an unmarked hall before the pledged one. Open Trade & requests, then visit Departures.
+Board, check Crew, enter the firing range and return to Operations. Approach the table from the
+windows. Close the map early, reopen it, inspect Raum, then open Intel on Tern. Check that only
+the last action completes the tour and that no order was issued. Replay, boarding directly from
+the envoy and walking from Crew to Operations to check both optional stops.
 
 Run the court, homecoming, market, district and Raum tests with STARGRIM_REFERENCE pointing to staged assets, as
 GitHub does on each pull request that changes the client ([[Running the Checks]]).

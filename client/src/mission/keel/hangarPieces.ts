@@ -4,6 +4,7 @@ import type { Piece } from './hullPieces.ts';
 import type { Kit, Point } from './kit.ts';
 import { pressureDoors } from './pressureDoors.ts';
 import { watchPieces } from './watchPieces.ts';
+import { rangeDoor } from './rangeDoor.ts';
 
 /** A jointed arm that hangs from the crane over the lift, folded clear of the tallest vehicle, its grab open. */
 function loadingArm(kit: Kit): void {
@@ -325,4 +326,5 @@ export const deckPieces: readonly Piece[] = [
   ...hangarPieces,
   ...watchPieces,
   ...pressureDoors,
+  rangeDoor,
 ];

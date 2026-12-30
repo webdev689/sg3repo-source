@@ -37,10 +37,11 @@ export function orbitalReady({ support, brought }: Pick<Run, 'support' | 'brough
   const piece = brought?.find((one) => one.slot === slot);
   return piece ? piece.ready || rearms(piece) : !!support?.available[slot - 1];
 }
-const rearms = ({ away, left }: BroughtPiece) => away === false && left === 0;
+export const rearms = ({ away, left }: BroughtPiece) => away === false && left === 0;
 
 const fieldGap = 15;
 const buttons = ['A', 'B', 'X', 'Y'];
+export const orbitalKey = (row: number, pad: boolean) => (pad ? buttons[row % 4]! : String(row + 1));
 export function orbitalTabSize(touch: boolean) {
   return { width: touch ? 103 : 129, height: touch ? 29 : 23 };
 }
@@ -204,7 +205,7 @@ export function drawOrbitals(
           mid = start + Math.floor((stride - 2) / 2);
         bevel(left, start, row, stride - 2, 3, C.ink, '#091420f5');
         box(left + 1, start + 4, 1, stride - 10, tint);
-        if (!touch) keycap(p, pad ? buttons[i % 4]! : String(i + 1), left + 5, mid - 5, enabled ? C.ice : C.blue);
+        if (!touch) keycap(p, orbitalKey(i, pad), left + 5, mid - 5, enabled ? C.ice : C.blue);
         // The intro teaches the full weapon profile. Keep its badge visible while the inventory sheet loads.
         if (slot === 1 && !run.brought && art) {
           const x = left + (touch ? 7 : 23);

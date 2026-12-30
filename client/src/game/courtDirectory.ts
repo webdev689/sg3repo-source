@@ -152,6 +152,8 @@ export class CourtDirectory {
     if (this.automatic) this.clear();
   }
   guide(target: number) {
+    // Walking to a desk with the next stop already pinned leaves that manual pin with its owner.
+    if (this.target === target) return;
     this.automatic = target >= 0;
     this.target = destinations[target]?.target ?? -1;
   }

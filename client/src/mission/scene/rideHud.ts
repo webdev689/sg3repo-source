@@ -347,9 +347,9 @@ export function rideHud(chase: PursuitState, mount: Mount) {
   if (run.age > 1 && run.age < 8 && !chase.raiders.length && (chase.pace > 15 || run.t < 12))
     hint(
       touchMode
-        ? 'FIRE   Hold to shoot     AIM   Steady the gun'
+        ? 'Hold FIRE   Shoot     AIM   Steady     VIEW   Camera'
         : padMode
-          ? 'RT   Hold to shoot     LT   Steady the gun'
-          : 'Click   Hold to shoot     Right click   Steady the gun',
+          ? 'Hold RT   Shoot     LT   Steady     D-pad →   Camera'
+          : 'Hold click   Shoot     Right click   Steady     V   Camera',
     );
 }

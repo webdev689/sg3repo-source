@@ -55,7 +55,7 @@ export const callOf = ({ squad, members, company }: Party, slot: number) => {
 };
 
 /** Whether a soldier takes the player's orders: one of their own crew whom nobody plays. */
-const obeys = (company: Party['company'], mate: Mate) =>
+export const obeys = (company: Party['company'], mate: Mate) =>
   !commander(mate) && (!company || company.owners[mate.slot] === company.seat);
 
 /** With no revive left and their own soldier down, whom the player can go on as. */
