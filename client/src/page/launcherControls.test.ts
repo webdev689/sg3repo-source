@@ -37,7 +37,7 @@ test('launcher saves and labels match the deployed keyboard layout and ordnance 
       const html = pausedCard(deployedAt('operation', { tool: true, brought: [12] }), saved);
       const empty = pausedCard(deployedAt('operation', { utilityEmpty: true }), saved);
       assert.doesNotMatch(empty, /Use Medpatch \/ Inspect Utility|Repair Tool in hand/);
-      const equipped = pausedCard(deployedAt('operation', { utilityEmpty: false }), saved);
+      const equipped = pausedCard(deployedAt('operation'), saved);
       const utility = rows.find(([name]) => name === 'Use utility')![1]!;
       assert.ok(equipped.includes('Use Medpatch / Inspect Utility</th><td>' + utility + '</td>'));
       for (const label of [
