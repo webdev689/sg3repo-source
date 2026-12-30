@@ -261,6 +261,7 @@ export async function runGame(
     },
     ...{ file: () => mission.profile(), options: () => optionsOf(shell.prefs) },
     ...{ chart: galaxy, rejoin: () => link.rejoin() },
+    settled: () => crew?.ask(slot()),
     ...{ company: () => company, news: (text) => platform.menus({ kind: 'news', text }) },
     where: () => (home.active ? 'city' : commandDeck(shell.run) ? 'vessel' : null),
     aboard: () => stageOf(mission.state()!.step).screen === 'hub',

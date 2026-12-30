@@ -15,6 +15,7 @@ import { foundryStyle } from './foundryStyle.ts';
 import { commanderScreenStyle } from './commanderScreenStyle.ts';
 import { operationsStyle } from './operationsStyle.ts';
 import { outcomeStyle } from './outcomeStyle.ts';
+import { promotionStyle } from './promotionStyle.ts';
 import { typeInk } from './panelInk.ts';
 import { pauseStyle } from './pauseStyle.ts';
 import { artAt } from '../platform/art.ts';
@@ -379,6 +380,7 @@ export const STYLE =
   FILLED +
   pauseStyle +
   outcomeStyle +
+  promotionStyle +
   commanderScreenStyle +
   operationsStyle +
   foundryStyle +

@@ -7,6 +7,7 @@ import { crewKeys } from '../../../shared/crew/starfarer.ts';
 import type { TitleRecord } from '../../../shared/crew/titleTasks.ts';
 import type { CrewSaid } from '../platform/crewSaid.ts';
 import type { Choice } from '../platform/messages.ts';
+import { PromotionWatch } from './promotionWatch.ts';
 import { commanderKey } from './commanderStorage.ts';
 
 export interface CrewBook {
@@ -37,9 +38,17 @@ export interface CrewReader extends Pick<CrewOwner, 'alias' | 'survivor'> {
   readonly localCrew: boolean;
 }
 
-const deviceCrew = (open: () => RecruitStore, owner: CrewReader, slot: number): CrewBook => ({
+const deviceCrew = (open: () => RecruitStore, owner: CrewReader, slot: number, watch: PromotionWatch): CrewBook => ({
   open,
-  ask: (order) => new Promise((done) => done(order && runOrder(open, owner, order, Date.now()))),
+  ask: (order) =>
+    new Promise<void>((done) => {
+      if (!order) return done();
+      const submit = () => runOrder(open, owner, order, Date.now());
+      if (order.desk === 'workshop' && (order.order.kind === 'upgrade' || order.order.kind === 'push'))
+        watch.local(slot, open, owner.alias, submit);
+      else submit();
+      done();
+    }),
   watch: (update) => {
     const keys = Object.values(crewKeys(owner.alias)).map((key) => commanderKey(slot, key));
     const changed = ({ key }: StorageEvent) => {
@@ -53,6 +62,7 @@ const deviceCrew = (open: () => RecruitStore, owner: CrewReader, slot: number): 
 });
 
 export class CrewBooks {
+  readonly progress = new PromotionWatch();
   private readonly choose: (choice: Choice) => void;
   /** The crews as the accounts said them, by their commander's slot. */
   private readonly crews = new Map<number, string | null>();
@@ -74,7 +84,11 @@ export class CrewBooks {
     const counted = !!titles && JSON.stringify(titles) !== JSON.stringify(this.records.get(slot));
     if (counted) this.records.set(slot, titles);
     const changed = (crew !== undefined && crew !== this.crews.get(slot)) || counted;
-    if (crew !== undefined) this.crews.set(slot, crew);
+    if (crew !== undefined) {
+      // A refused write can carry a null placeholder even when the crew still exists.
+      if (crew !== null || refused === null) this.progress.online(slot, crew, now);
+      this.crews.set(slot, crew);
+    }
     // A watcher can stop and watch again while it is called.
     if (changed || corrected) for (const update of [...this.updates]) update(slot, changed);
     if (ask === undefined) return;
@@ -84,7 +98,7 @@ export class CrewBooks {
 
   /** The crew of `owner`, the commander in `slot` the game plays, whose storage in this browser is `kept`. */
   book(owner: CrewReader, slot: number, kept: () => RecruitStore): CrewBook {
-    if (owner.localCrew) return deviceCrew(kept, owner, slot);
+    if (owner.localCrew) return deviceCrew(kept, owner, slot, this.progress);
     const { primary } = crewKeys(owner.alias);
     return {
       open: () => {
