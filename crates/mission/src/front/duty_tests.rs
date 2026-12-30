@@ -163,3 +163,25 @@ fn the_remaining_guard_reports_after_reaching_the_pad_of_a_lost_section() {
         assert_eq!(line.details[guard].watch.duty, Duty::Spot);
     });
 }
+
+#[test]
+fn the_panther_relief_crew_is_visible_until_a_squad_takes_over() {
+    use crate::vehicle::seats::Chair;
+    for hold in [false, true] {
+        let mut run = play(hold, 1, 3);
+        let mut line = run.front.take().expect("survey");
+        assert!(run.vehicles.is_empty());
+        let id = line
+            .motors
+            .deploy(&mut run, Frame::Panther, line.ours, [[45., 100.], [45., -60.]], |_| true, false)
+            .expect("mobile relief");
+        run.front = Some(line);
+        assert!(run.state_json().contains(r#""crew":3,"#));
+        run.climb_in(id, Chair::Right);
+        assert!(run.state_json().contains(r#""crew":8,"#));
+        run.leave_gun();
+        assert!(run.state_json().contains(r#""crew":3,"#));
+        run.car(id).expect("Panther").hp = 0.;
+        assert!(run.state_json().contains(r#""crew":0,"#));
+    }
+}

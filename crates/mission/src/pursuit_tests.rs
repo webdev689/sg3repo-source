@@ -142,6 +142,29 @@ fn the_crew_mend_the_hull_after_a_quiet_moment_and_only_so_far() {
 }
 
 #[test]
+fn the_chase_looks_from_the_roof_in_all_directions_and_zooms_in_place() {
+    use crate::ordnance::sight::along;
+    use crate::vehicle::turret::way;
+    let (run, _) = chased(Frame::Panther, Options::default());
+    let mut chase = run.pursuit.unwrap();
+    let ride = run.vehicles.iter().find(|car| car.id == chase.ride).unwrap();
+    let roof = ride.frame.mount().joint[1] + 0.16;
+    for (yaw, pitch) in [(0., 0.), (0.6, 0.8), (-3.1, -0.52)] {
+        for (zoom, arm) in [(0., 7.2), (0.5, 6.05), (1., 4.9)] {
+            for ground in [ride.y, ride.y + roof] {
+                let [start, ray] = chase.sights.chase_line(ride, [yaw, pitch], zoom, ground);
+                let eye = [ride.x, max(ride.y + roof, ground + 0.55), ride.z];
+                assert!(away(eye, chase.sights.eye) < 1e-9);
+                assert_eq!(ray, way(yaw, pitch));
+                assert!(away(start, along(eye, ray, 1.4)) < 1e-9);
+                let origin = chase.sights.chase_range_origin(yaw, pitch);
+                assert!(away(origin, along(eye, ray, -arm)) < 1e-9);
+            }
+        }
+    }
+}
+
+#[test]
 fn the_camera_stays_above_the_road_whatever_the_player_looks_at() {
     let (mut run, _) = chased(Frame::Panther, Options::default());
     for tick in 0..60 * 30 {
@@ -154,7 +177,11 @@ fn the_camera_stays_above_the_road_whatever_the_player_looks_at() {
         };
         run.ride(&held, DT);
         let chase = run.pursuit.as_ref().unwrap();
-        assert!(chase.sights.eye[1] >= chase.road.y(chase.sights.eye[2]) + 0.5, "under the road at tick {tick}");
+        let ride = run.vehicle(chase.ride).unwrap();
+        let [x, y, z] = chase.sights.eye;
+        assert_eq!([x, z], [ride.x, ride.z]);
+        assert_eq!([run.player.x, run.player.y, run.player.z], chase.sights.eye);
+        assert!(y >= chase.road.ground(x, z) + 0.55 - 1e-9, "under the road at tick {tick}");
         assert!(chase.sights.eye.iter().chain(&chase.sights.target).all(|value| value.is_finite()));
     }
 }

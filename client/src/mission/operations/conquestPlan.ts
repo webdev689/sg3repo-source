@@ -4,6 +4,7 @@ import { searchPlaces, strew } from './searchPlaces.ts';
 import { type Find, findsAt } from '../../../../shared/missionPay.ts';
 import { After } from '../../../../shared/war/aftermath.ts';
 import { battles, battleVariant } from '../../platform/battle.ts';
+import { postRadius } from './postRadius.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
 import { fortify, type Outpost } from './conquestWorks.ts';
 import { standsWhole, type FieldPart } from './fieldDamage.ts';
@@ -47,8 +48,7 @@ export interface ConquestPlan {
   readonly containers: readonly Find[];
 }
 
-/** How far from its middle a post is fought for, as `post.rs` has it, metres. */
-export const postRadius = 12;
+export { postRadius };
 /** The squad has to ask for the surveyed flank itself, within this many metres. */
 export const flankPickRadius = 12;
 /** Who has each post as the squad lands, from its own end: a side that attacks has less. */

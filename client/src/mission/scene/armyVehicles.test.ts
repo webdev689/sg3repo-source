@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import type { Arms, Chair, RoundState, ShellState, VehicleState } from '../../rules/vehicles.ts';
+import { SCALE } from '../field/meerkatGauge.ts';
 import type { Camera, Model, Point } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import type { Frame } from './frame.ts';
@@ -15,7 +16,7 @@ registerHooks({
     });
     if (specifier.endsWith('/motorPool.ts'))
       return code(
-        'const make = p => new Proxy({}, { get: (_,part) => ({part:p+part,texture:{}}) });' +
+        'const make = p => new Proxy({}, { get: (_,part) => ({part:p+part,texture:{},vertices:new Float32Array(24)}) });' +
           'export const motors={panther:make(""),meerkat:make("")}, distantMotors={panther:make("far/"),meerkat:make("far/")};' +
           'export const loadMotors=async()=>{};',
       );
@@ -25,7 +26,7 @@ registerHooks({
           'export const insideOf=(g,c,t,chair,hand)=>({shell:{part:"cabin/"+(chair??"outside")+"/"+c.roam.crew+"/"+!!hand},fill(){}});',
       );
     if (specifier.endsWith('/vehicleOpticsCase.ts'))
-      return code('export const opticsReady=()=>true,warmOptics=()=>{};');
+      return code('export const opticsReady=()=>true,warmOptics=()=>{},clearsBrow=()=>true;');
     return next(specifier, context);
   },
 });
@@ -62,6 +63,8 @@ function draw(
     rounds?: RoundState[];
     shells?: ShellState[];
     close?: number;
+    look?: readonly [number, number];
+    attitude?: readonly [number, number, number];
     age?: number;
   } = {},
 ) {
@@ -91,6 +94,9 @@ function draw(
   const hull = {
     ...raw,
     id: 7,
+    yaw: changes.attitude?.[0] ?? 0,
+    pitch: changes.attitude?.[1] ?? 0,
+    roll: changes.attitude?.[2] ?? 0,
     running: !dead,
     wrecked: dead ? time - 2 : null,
     turret: { ...raw.turret, fired: shot ? time - (changes.age ?? 0.04) : null },
@@ -112,7 +118,12 @@ function draw(
     armour: { crews: [crew], shells: changes.shells ?? [], falls },
   };
   const ride = gun
-    ? { id: 7, boom: [0, 0, frame === 'panther' ? 2.67 : 3.56, 0], close: changes.close ?? 0, target: [0, 2, -80] }
+    ? {
+        id: 7,
+        boom: [0, 0, frame === 'panther' ? 2.679 : walker ? 4.04 : 3.56, 0],
+        close: changes.close ?? 0,
+        target: [0, 2, -80],
+      }
     : chair
       ? { id: 7, chair, orbit: 0 }
       : undefined;
@@ -121,7 +132,7 @@ function draw(
     t: time,
     vehicles: drop ? [] : [hull],
     rounds: changes.rounds,
-    p: { x: 0, y: 1.6, z: 0, yaw: 0, pitch: 0 },
+    p: { x: 0, y: 1.6, z: 0, yaw: changes.look?.[0] ?? 0, pitch: changes.look?.[1] ?? 0 },
     soldier: { bionicArm: true },
     conquest,
     ride,
@@ -133,6 +144,7 @@ function draw(
   const models: string[] = [],
     traces: string[] = [],
     racks: number[] = [];
+  const deck: Point[] = [];
   let marks = 0,
     shadows = 0;
   const pen = {
@@ -148,7 +160,8 @@ function draw(
     glow: (x: number, y: number, z: number, _radius: number, c: string) => {
       if (c === '#ffb863' || c === '#fff1c9') flash.push([x, y, z]);
     },
-    model: (mesh: Model & { part?: string }) => {
+    model: (mesh: Model & { part?: string }, x: Point, y: Point, z: Point, base: Point) => {
+      if (mesh.part === 'hull' || mesh.part?.startsWith('cabin/outside/')) deck.push(x, y, z, base);
       models.push(mesh.part ?? 'mesh');
       if (!mesh.part && arms === 'rack') racks.push(mesh.vertices.length);
     },
@@ -169,7 +182,7 @@ function draw(
     () => true,
   );
   drawCalled(army?.tip);
-  return { models, marks, shadows, traces, racks, cam: pen.cam, streaks, flash };
+  return { models, marks, shadows, traces, racks, cam: pen.cam, streaks, flash, deck };
 }
 
 test('army drops and ground crews use the same nine fittings, with one hull per vehicle', () => {
@@ -211,12 +224,31 @@ test('a takeover hides the local seat and the gunner sees no duplicate Panther o
   for (const called of [true, false]) {
     const roof = draw('roof', { gun: true, called, shot: true });
     assert.equal(roof.cam.gunner, 7);
-    assert.deepEqual(roof.models, ['barrel', 'mesh']);
+    assert.deepEqual(roof.models, ['hull', 'mesh', 'mesh', 'barrel', 'mesh']);
     assert.deepEqual(roof.traces, ['#ffd27a', '#ffffff']);
     for (const arms of ['auto', 'cannon', 'launcher'] as const) {
       const tank = draw(arms, { gun: true, called, shot: true });
-      // The matching mantlet, tube and its procedural sleeve. No hull or second world barrel.
-      assert.deepEqual(tank.models, [arms + 'Mount', arms + 'Gun', 'mesh']);
+      // A single deck behind the matching mantlet, tube and procedural sleeve.
+      assert.deepEqual(tank.models, [arms + 'Mount', arms + 'Gun', 'mesh', 'hull', 'mesh', 'mesh']);
+    }
+  }
+});
+
+test('the roof sight and periscope keep the exterior hull scale and bearing through traverse, bank and zoom', () => {
+  for (const arms of ['roof', 'cannon', 'launcher', 'auto'] as const) {
+    for (const called of [true, false]) {
+      const attitude = [1.25, -0.08, 0.09] as const;
+      const wide = draw(arms, { called, attitude, gun: true, outside: true });
+      const scale = arms === 'roof' ? 1 : SCALE;
+      assert.equal(wide.deck.length, 4);
+      for (const axis of wide.deck.slice(0, 3)) assert.ok(Math.abs(Math.hypot(...axis) - scale) < 1e-9);
+      assert.deepEqual(wide.deck[3], [0, 0, -15]);
+      for (const close of [0, 0.5, 1])
+        for (const yaw of [0, 1.25, 2.8, -1.8]) {
+          const sight = draw(arms, { called, attitude, gun: true, close, look: [yaw, 0] });
+          assert.deepEqual(sight.deck, wide.deck);
+          assert.deepEqual([sight.cam.x, sight.cam.y, sight.cam.z], [0, arms === 'roof' ? 2.679 : 3.56, -15]);
+        }
     }
   }
 });

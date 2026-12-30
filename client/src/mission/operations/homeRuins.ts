@@ -71,6 +71,7 @@ export function razedKit(c: Colony, lot: Lot, stage: Stage, after: (raw: Raw) =>
   return colony(
     insetKit(c, lot.x, lot.z, lot.spin, seed, lot.rise, (raw) => dark(razed(left)(after(raw)))),
     c.terrain,
+    c.cleared,
   );
 }
 

@@ -18,6 +18,9 @@ import {
 import type { G, Model, Point } from '../render/g.ts';
 import { fill, repainted } from '../render/repainted.ts';
 import { WORN, wornAs } from '../render/wornShader.ts';
+import { armySeat, type Occupants } from './pantherCrew.ts';
+import { motors } from './motorPool.ts';
+import { seatedSoldier } from './seatedSoldier.ts';
 import type { Inside } from './pantherMount.ts';
 import { DRIVER, GRIP_CELL, SEATS } from './pantherSeat.ts';
 
@@ -52,11 +55,14 @@ export function whole(bytes: Uint8Array<ArrayBuffer>, size: number, runs: Iterab
   return bytes;
 }
 
-/** Which picture a seat shows: the driver's hands follow the wheel, hard right to hard left, and the others breathe. */
+/** The driver's hands follow the wheel, hard right to hard left, and passengers breathe. */
+function phaseAt(seat: number, steer: number, t: number) {
+  return seat ? (Math.floor(t * 10) + 7 * seat) % PICTURES[seat]! : Math.round(24 - 24 * steer);
+}
+
 export function pictureOf(seat: number, side: number, steer: number, t: number): number {
   const before = PICTURES.slice(0, seat).reduce((sum, count) => sum + count * SIDES, 0);
-  const now = seat ? (Math.floor(t * 10) + 7 * seat) % PICTURES[seat]! : Math.round(24 - 24 * steer);
-  return before + side * PICTURES[seat]! + now;
+  return before + side * PICTURES[seat]! + phaseAt(seat, steer, t);
 }
 
 /** A flat picture's six corners, `x` across and `y` up. */
@@ -70,7 +76,7 @@ const FIGURE = card(-0.8265, 0.9715, 0.7975, -0.5365);
 interface Loaded {
   readonly rig: CabinRig;
   readonly shell: Model;
-  readonly crew: Uint8Array<ArrayBuffer>;
+  readonly crew: Uint8Array<ArrayBuffer> | undefined;
   readonly dial: Uint8Array<ArrayBuffer>;
 }
 let loaded: Loaded | undefined;
@@ -91,32 +97,30 @@ export function loadCabin(
   { hull }: PantherRig,
   embedded?: readonly [mesh: ArrayBuffer, crew: Uint8Array<ArrayBuffer>, dial: Uint8Array<ArrayBuffer>],
 ): Promise<void> {
-  const gunzipped = async (name: 'mission/field/panther-crew' | 'mission/field/panther-speed') =>
-    new Uint8Array(await inflated(name, 'gzip'));
-  return (pending ??= (
-    embedded
-      ? Promise.resolve(embedded)
-      : Promise.all([
-          artBytes('mission/field/panther-cabin'),
-          gunzipped('mission/field/panther-crew'),
-          gunzipped('mission/field/panther-speed'),
-        ])
-  ).then(
-    ([mesh, crew, dial]) => {
+  const speed = async () => new Uint8Array(await inflated('mission/field/panther-speed', 'gzip'));
+  const read = async () => {
+    if (embedded) return embedded;
+    const [mesh, dial] = await Promise.all([artBytes('mission/field/panther-cabin'), speed()]);
+    return [mesh, undefined, dial] as const;
+  };
+  return (pending ??= read()
+    .then(([mesh, crew, dial]) => {
       const rig = decodeCabin(mesh, hull.texture);
-      const runs = PICTURES.flatMap((count) => Array.from({ length: SIDES }, () => count));
-      whole(crew, WIDE * HIGH * 4, runs);
-      // The pictures keep how near each pixel is where a picture keeps how solid it is.
-      for (let i = 3; i < crew.length; i += 4) if (crew[i]) crew[i] = 255;
+      // Only standalone v13 surveys supply the original four fixed actors. Game
+      // missions already have the native rig and need no second 11 MB atlas.
+      if (crew) {
+        const runs = PICTURES.flatMap((count) => Array.from({ length: SIDES }, () => count));
+        whole(crew, WIDE * HIGH * 4, runs);
+        for (let i = 3; i < crew.length; i += 4) if (crew[i]) crew[i] = 255;
+      }
       whole(dial, DIAL_WIDE * DIAL_HIGH * 4, [FASTEST + 1]);
       loaded = { rig, shell: shellOf(hull, rig), crew, dial };
-    },
-    (error: unknown) => {
+    })
+    .catch((error: unknown) => {
       // The next mission that needs it asks again.
       pending = undefined;
       throw error;
-    },
-  ));
+    }));
 }
 
 /** The dash at each speed it has shown. */
@@ -146,7 +150,13 @@ export function dialled(from: Float32Array): Float32Array {
 
 /** Whoever is in a seat of a vehicle: one small picture, painted again as they move. */
 const figures = new Map<string, Model & { shows: number }>();
-export function figure(g: G, car: number, seat: number, shows: number, { crew }: Pick<Loaded, 'crew'>): Model {
+export function figure(
+  g: G,
+  car: number,
+  seat: number,
+  shows: number,
+  { crew }: { crew: Uint8Array<ArrayBuffer> },
+): Model {
   const key = `${car}.${seat}`;
   let made = figures.get(key);
   if (!made) figures.set(key, (made = { texture: repainted(WIDE, HIGH), vertices: FIGURE, shows: -1 }));
@@ -247,10 +257,11 @@ export function insideOf(
   t: number,
   chair?: Chair,
   hand?: string | number | Grip,
+  occupants?: Occupants,
 ): Inside | undefined {
   const now = loaded;
   const { roam } = car;
-  if (!now || !roam) return undefined;
+  if (!now || (!roam && !occupants)) return undefined;
   const { rig, shell } = now;
   const steer = Math.round(24 * Math.max(-1, Math.min(1, car.steer))) / 24;
   const kmh = Math.min(FASTEST, Math.round(Math.abs(car.speed) * 3.6));
@@ -276,15 +287,66 @@ export function insideOf(
       }
       for (const [seat, [name, at]] of SEATS.entries()) {
         if (chair === name) continue;
-        if (!(roam.crew & (1 << seat))) {
+        const look = occupants?.[name];
+        if (!look && !((roam?.crew ?? 0) & (1 << seat))) {
           place(pen, rig[belts[seat]!], body, base, CLEAN);
           continue;
         }
         const hips = move(body, at, base);
         const { side, axes } = turned(body, hips, [g.cam.x, g.cam.y, g.cam.z]);
-        pen.model(figure(g, car.id, seat, pictureOf(seat, side, steer, t), now), ...axes, hips, CLEAN);
+        const model = look
+          ? seatedSoldier(
+              g,
+              car.id,
+              seat,
+              look,
+              side,
+              phaseAt(seat, steer, t),
+              seat ? undefined : { centre: COLUMN, axes: compose(wheelTurn(steer), wheelLean()) },
+            )
+          : !occupants && now.crew
+            ? figure(g, car.id, seat, pictureOf(seat, side, steer, t), { crew: now.crew })
+            : undefined;
+        if (model) pen.model(model, ...axes, hips, CLEAN);
       }
-      if (!chair) place(pen, rig.glass, body, base, CLEAN, undefined, wornAs(roam, WORN.panther, WORN.glass));
+      if (!chair)
+        place(
+          pen,
+          rig.glass,
+          body,
+          base,
+          CLEAN,
+          undefined,
+          wornAs(roam ?? { sides: [0, 0, 0, 0], dirt: 0 }, WORN.panther, WORN.glass),
+        );
     },
   };
+}
+
+let retryAt = 0;
+
+/** The introductory crew take the same seats without ever calling a chassis.
+ * A checkpoint can start directly on the road with no trip through the yard. */
+export function roadCabin(g: G, car: VehicleState, t: number, occupants?: Occupants) {
+  if (
+    car.frame !== 'panther' ||
+    car.wrecked !== null ||
+    g.cam.gunner === car.id ||
+    Math.hypot(g.cam.x - car.x, g.cam.z - car.z) >= 70
+  )
+    return;
+  if (!loaded && !pending && performance.now() >= retryAt) {
+    void loadCabin(motors.panther).catch((error: unknown) => {
+      retryAt = performance.now() + retryMs;
+      console.warn('Could not load the road crew', error);
+    });
+  }
+  if (!loaded) return;
+  if (!occupants) {
+    const wheel = armySeat(car, 0),
+      gun = armySeat(car, 1);
+    if (!wheel || !gun) return;
+    occupants = { wheel, gun };
+  }
+  return insideOf(g, car, t, undefined, undefined, occupants);
 }

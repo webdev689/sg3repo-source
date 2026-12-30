@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import { MASTIFF_RECHARGE, type RoamState } from '../../rules/vehicles.ts';
 import { type Axes, bank, compose, type Drawer, move, tilt, turn } from '../field/pantherRig.ts';
 import { MASTIFF_STRIDE, mastiffPace } from '../mount.ts';
-import type { Model, Picture, Point } from '../render/g.ts';
+import type { G, Model, Picture, Point } from '../render/g.ts';
+import { basis, project } from '../render/geometry.ts';
+import { along, mul, sub } from '../ordnance/kit.ts';
 import { ELBOW, WRIST } from './mastiffGun.ts';
 import { thrust } from './mastiffJets.ts';
 import { mountMastiff, type Pose } from './mastiffRig.ts';
@@ -273,4 +275,60 @@ test('all four arm kits share the same shoulders and support, with their own rec
     }
   }
   assert.equal(receivers.size, 4);
+});
+
+test('looking down across a tucked knee leaves the reticle clear without bending or detaching a joint', () => {
+  const car = {
+    ...frame,
+    speed: 10,
+    left: 2.4,
+    roam: { ...frame.roam!, contact: 0, vy: 6, jet: MASTIFF_RECHARGE - 0.37 },
+  };
+  const outside = draw(car);
+  const lower = [outside.parts[0]!, ...outside.parts.slice(3, 9)];
+  let protectedKnee = false;
+  for (const yaw of [-0.9, -0.57, -0.32, 0, 0.88]) {
+    let previous: Point | undefined;
+    for (const pitch of [-0.12001, -0.68, -0.75, -0.8, -0.82, -0.85, -0.88]) {
+      for (const y of [4.04, 2.38]) {
+        const cam = { x: car.x, y: car.y + y, z: car.z, yaw, pitch, roll: -0.01, fov: 1.3 };
+        const m = basis(cam),
+          parts: Part[] = [];
+        const pilot = {
+          cam,
+          model(mesh: Model, x: Point, u: Point, z: Point, origin: Point) {
+            parts.push({ mesh, axes: [x, u, z], origin });
+          },
+        } as unknown as G;
+        const view = draw(car, { pilot });
+        assert.deepEqual(view.muzzle, outside.muzzle);
+        assert.deepEqual(view.soles, outside.soles);
+        const base = [car.x, car.y, car.z] as const;
+        const k = y / 4.04;
+        const travel = sub(parts[0]!.origin, along(base, sub(lower[0]!.origin, base), k));
+        if (pitch === -0.88 && Math.hypot(...travel) > 0.01) protectedKnee = true;
+        assert.ok(Math.abs(travel[1]) < 1e-7);
+        if (previous) meets(travel, mul(previous, k), 'same correction under a bridge');
+        previous = y === 4.04 ? travel : undefined;
+        for (const [i, { mesh, axes, origin }] of parts.slice(0, 7).entries()) {
+          const ref = lower[i]!;
+          assert.equal(mesh, ref.mesh);
+          const relative = sub(ref.origin, lower[0]!.origin);
+          meets(sub(origin, parts[0]!.origin), mul(relative, k), 'rigid assembly');
+          for (const [j, axis] of axes.entries()) {
+            meets(axis, mul(ref.axes[j]!, k), 'axes');
+          }
+          const v = mesh.vertices;
+          for (let t = 0; t < v.length; t += 8) {
+            const world = move(axes, [v[t]!, v[t + 1]!, v[t + 2]!], origin);
+            const p = project(cam, m, ...world);
+            if (p.depth <= 0.045) continue;
+            assert.ok(Math.hypot(p.x - 384, p.y - 216) > 19.9, 'knee over reticle');
+            if (pitch > -0.13) assert.ok(p.y > 600, 'no sudden leg at the opening of the glass');
+          }
+        }
+      }
+    }
+  }
+  assert.ok(protectedKnee);
 });

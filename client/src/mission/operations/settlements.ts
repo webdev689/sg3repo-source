@@ -3,6 +3,7 @@ import type { G, Point } from '../render/g.ts';
 import { bulk } from './breakable.ts';
 import { siteFrame, siteKit } from './siteKit.ts';
 import type { Damage } from './cityScene.ts';
+import type { Cleared } from './clearance.ts';
 import { planOf, type YardKind } from './townPlan.ts';
 import { colony } from './colony.ts';
 import { drawTown, lotFalling, township, townRooms, type LotStage } from './hamlets.ts';
@@ -26,8 +27,9 @@ export function drawLandmark(
   far = false,
   down?: LotStage,
   inside: Inside = 'plain',
+  cleared?: Cleared,
 ) {
-  const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), terrain);
+  const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), terrain, cleared);
   withFieldSeed(h.seed ^ 0xb27441, () => {
     switch (h.kind) {
       case 'village':
@@ -103,6 +105,7 @@ export function drawFalls(
   { down }: Pick<Damage, 'down'>,
   time: number,
   inside: (lot: number) => Inside = () => 'none',
+  cleared?: Cleared,
 ) {
   for (const [of, { stage, was, at }] of down) {
     const age = time - at;
@@ -110,7 +113,7 @@ export function drawFalls(
     const i = Number(of.slice(name.length)),
       lot = planOf(h).lots[i]!;
     if (lot.kind === 'truck') continue;
-    const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), terrain);
+    const kit = colony(siteKit(g, h.x, h.y, h.z, h.angle, h.seed), terrain, cleared);
     withFieldSeed(h.seed ^ 0xb27441, () => lotFalling(kit, lot, stage, was, age, inside(i)));
   }
 }

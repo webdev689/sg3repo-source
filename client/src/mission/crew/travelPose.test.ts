@@ -8,7 +8,7 @@ import { missionFrom } from '../../rules/mission.ts';
 import { jumpFrame } from '../arms/jump.ts';
 import { feetAt } from '../scene/signals.ts';
 import { rackRow } from './rack.ts';
-import { grip, horizon, windFrame } from '../arms/traversal.ts';
+import { bladeGrip, grabDuration, grip, horizon, windFrame } from '../arms/traversal.ts';
 import type { Gun, Run } from '../run.ts';
 import { fieldFrame, scale } from './fieldPose.ts';
 import { travelAtlas } from './travelAtlas.ts';
@@ -145,6 +145,38 @@ test('body, Claret, horizon and exhaust share the prototype clock and wait for r
     assert.equal(pose?.index, land - 1);
     assert.deepEqual(grip({ ...weapon, motion }), kind === 'jump' ? [1, 6] : [1, 7]);
   }
+});
+
+test('both views free the hands during a blade grab without drawing the stowed gun', () => {
+  const blade = {
+    drawn: true,
+    ready: true,
+    action: 'idle',
+    p: 0,
+    linkIn: false,
+    linkOut: false,
+    connected: false,
+  } as const;
+  for (const kind of ['mantle', 'climb'] as const) {
+    const duration = grabDuration({ ...ground, kind });
+    for (const gun of [...armed, 'Lobber', 'Flamethrower'] as const) {
+      for (let tick = 0; tick < duration; tick++) {
+        const motion = { ...ground, kind, tick };
+        const run = { ...rest, gun, blade, p: { ...base, motion } };
+        const hand = bladeGrip(motion);
+        if (tick === 0 || tick === duration - 1) assert.equal(hand, 0);
+        else if (tick >= 5 && tick <= duration - 6) assert.equal(hand, 1);
+        else assert.ok(hand > 0 && hand < 1);
+        const frame = fieldFrame(run, 0, false);
+        const body = travelPose({ frames: () => 36 }, frame, run, false);
+        assert.equal(body?.clip, kind);
+        assert.equal(body?.gun, null);
+        assert.equal(fieldFrame({ ...rest, gun, p: run.p }, 0, false).gun, gun);
+      }
+      assert.equal(fieldFrame({ ...rest, gun, blade, p: { ...base, motion: ground } }, 0, false).gun, gun);
+    }
+  }
+  assert.equal(bladeGrip(ground), 0);
 });
 
 test('the grip faces the landing through stow, lift and draw while the camera turns independently', () => {

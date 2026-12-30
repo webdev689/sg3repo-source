@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { flora, species, withFieldSeed } from '../field/kit.ts';
+import { FINISH } from '../render/geometry.ts';
 import { understory } from '../field/understory.ts';
 import { sunkAt } from '../render/foliage.ts';
 import type { FieldG, G, Picture, Point } from '../render/g.ts';
@@ -255,10 +256,10 @@ test('ground is made again for a landing that its own plants reach, and all of i
     operationScene(op, paint, undefined, landings)(g as FieldG, eye, 0, 0);
     return made;
   };
-  // Seedlings root 10 m outside a wet square and spikes 2 m outside a dry one, east of the line at -256 here.
+  // Seedlings root 10 m outside a wet square. A leaning crystal can reach 16 m past a dry square's border.
   for (const [province, stray] of [
     [provinces[0], 10],
-    [provinces[5], 2],
+    [provinces[5], 16],
   ] as const) {
     const op = { ...region, province },
       before = keys(op),
@@ -316,6 +317,12 @@ test('clear the actual paths, caches, vehicle lanes, carry destination and hold 
   assert.ok(lane.cleared(-24, 3.5) && !lane.cleared(-24, 3.51));
   assert.ok(lane.cleared(3.5, 17) && !lane.cleared(3.51, 17));
   assert.ok(lane.cleared(98, 2) && lane.cleared(137, 3));
+  assert.ok(lane.cleared(110, 0) && !lane.cleared(110.01, 0), 'the entire capture circle');
+  // Both ends outside the circle. Only the middle of the stem projects into the post.
+  assert.ok(lane.cleared(83, 12.5, { x: 113, z: 12.5, radius: 0.5 }));
+  assert.ok(!lane.cleared(83, 12.51, { x: 113, z: 12.51, radius: 0.5 }));
+  assert.ok(lane.cleared(-18, 32, { x: 18, z: 32, radius: 0.5 }), 'crosses a lane between bins');
+  assert.ok(cleared(80, 12, { x: 80, z: 4.5, radius: 0.6 }), 'overhang at the delivery end');
   const noLane = clearances([], [], { conquest: { ...conquest, lane: [] } });
   assert.notEqual(lane.key, noLane.key);
   assert.notEqual(lane.keyAt(-128, 0, 128), noLane.keyAt(-128, 0, 128));
@@ -330,6 +337,46 @@ test('clear the actual paths, caches, vehicle lanes, carry destination and hold 
     },
   });
   assert.ok(hold.cleared(87, 0) && hold.cleared(42, 0) && hold.cleared(103, 2));
+  assert.ok(hold.cleared(42, -8, { x: 42, z: -8, radius: 3 }), 'a broad vertical shaft beside the core');
+});
+
+test('field spikes leaning across a clearing disappear whole at both levels of detail, without rerolling others', () => {
+  const op = { ...region, province: provinces[5], height: () => 8, roadDistance: () => 40 };
+  const soil = { ...paint, wear: new Uint8Array(paint.wear.length), mask: new Uint8Array(paint.mask.length).fill(5) };
+  const spikes = (cleared: Cleared = () => false, far = false) => {
+    const tips: Point[] = [];
+    const g: Partial<FieldG> = {
+      ground() {},
+      sprite() {},
+      quad() {},
+      rod() {},
+      tri(a, b, p, col) {
+        if (typeof col === 'number' && col >>> 24 === FINISH.crystal && p[1] > a[1] && p[1] > b[1]) tips.push(p);
+      },
+    };
+    withFieldSeed(734, () => groundTile(g as FieldG, op, { ...soil, cleared }, 5 * 32, 6 * 32, 32, far));
+    return tips;
+  };
+  const original = spikes();
+  let best = 0;
+  let target = { x: 0, z: 0 };
+  spikes((x, z, tip) => {
+    if (tip && Math.hypot(tip.x - x, tip.z - z) > best) {
+      best = Math.hypot(tip.x - x, tip.z - z);
+      target = { x: tip.x, z: tip.z };
+    }
+    return false;
+  });
+  assert.ok(best > 4);
+  const { cleared } = clearances([], [], {
+    plan: { jobs: [], camps: [], finds: [], caches: [target], exit: { name: 'Exit', x: 500, z: 0 } },
+  });
+  const kept = spikes(cleared);
+  assert.ok(kept.length && kept.length < original.length);
+  assert.ok(kept.every(([x, , z]) => !cleared(x, z)));
+  assert.deepEqual(spikes(cleared, true), kept);
+  const known = new Set(original.map((p) => p.join()));
+  assert.ok(kept.every((p) => known.has(p.join())));
 });
 
 test('only wet outcrops must rebuild for a crater ten metres across the tile boundary, as far as they strew', () => {

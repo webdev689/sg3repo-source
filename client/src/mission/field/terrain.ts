@@ -76,7 +76,7 @@ export function rock(g: G, x: number, y: number, z: number, r: number, h: number
 }
 /** A five-sided mineral spike from (x, y, z), `h` tall, leaning by (dx, dz); `detail` adds glowing seams. */
 export function crystal(
-  g: G,
+  g: Pick<G, 'quad' | 'tri' | 'rod'> | undefined,
   x: number,
   y: number,
   z: number,
@@ -100,6 +100,8 @@ export function crystal(
     mid.push([x + dx * f + u, y + h * f, z + dz * f + v]);
     edge.push([x + dx * 0.78 + u * 0.73, y + h * R(0.68, 0.89), z + dz * 0.78 + v * 0.73]);
   }
+  // A clearance can omit the whole spike. Still consume its shape's random stream so later spikes stay put.
+  if (!g) return;
   const tip: V = [x + dx, y + h, z + dz];
   for (let i = 0; i < n; i++) {
     const k = (i + 1) % n,

@@ -12,6 +12,7 @@ import { wisp } from '../field/paint.ts';
 import { frontLock, hubs } from '../field/pantherDrive.ts';
 import { type Drawer, move, type PantherRig, place } from '../field/pantherRig.ts';
 import type { G, Point } from '../render/g.ts';
+import { gunnerDeck } from './gunnerDeck.ts';
 import type { Brass } from './mastiffBrass.ts';
 import { exhaust } from './mastiffJets.ts';
 import { mountMastiff } from './mastiffRig.ts';
@@ -218,6 +219,7 @@ export function drawVehicle(
       landed: bare.landed,
       airborne: !!bare.suspended,
       pilot: atGun ? g : undefined,
+      motion: steady ? 0 : (g.cam.mountMotion ?? 1),
       arms: isMastiffArm(arms) ? arms : 'machine',
       shot,
       fine,
@@ -291,7 +293,7 @@ export function drawVehicle(
   }
   if (car.frame === 'meerkat') {
     const mount = mountMeerkat(
-      pen,
+      g,
       bare.meerkat ?? motors.meerkat,
       {
         ...car,
@@ -299,7 +301,7 @@ export function drawVehicle(
         gun: car.turret.pitch,
         kick: dead ? 0 : barrelStroke(shot, runs),
         arms: tankGun,
-        ...(!dead && (bare.suspended ? { down: 0 } : meerkatSupport(car, floor))),
+        ...(!dead && !atGun && (bare.suspended ? { down: 0 } : meerkatSupport(car, floor))),
         wear: roam,
         tint,
         lid,
@@ -313,6 +315,8 @@ export function drawVehicle(
     if (mount.sight || (g.cam && Math.hypot(g.cam.x - car.x, g.cam.y - car.y, g.cam.z - car.z) < 28))
       place(g, sleeve(mount.arms), tube.gun, tube.slide, tint, gauge.joint);
     if (mount.sight) {
+      const rig = bare.meerkat ?? motors.meerkat;
+      gunnerDeck(g, car, rig.hull, tint, mount);
       flash(g, mount.sight.muzzle, mount.sight.way, shot, blast * 0.1 * SIGHT_SCALE, steady, shows);
       return mount;
     }
@@ -358,7 +362,7 @@ export function drawVehicle(
   const kick = roam ? stroke : 0;
   const rig = bare.panther ?? motors.panther;
   const mount = mountPanther(
-    pen,
+    atGun ? undefined : g,
     rig,
     {
       x: car.x,
@@ -396,6 +400,7 @@ export function drawVehicle(
   if (atGun) {
     if (supplies) return { ...mount, muzzle };
     // The roof gun cycles in the gunner’s sight independently of the exterior hull.
+    gunnerDeck(g, car, rig.hull, tint, mount);
     const view = barrelSight(g.cam, 'roof', mount.gun, ROOF_BORE, stroke);
     place(g, rig.barrel, view.gun, view.slide, tint, ROOF_JOINT);
     place(g, roofJacket(rig.barrel.texture), view.gun, view.slide, tint, ROOF_JOINT);

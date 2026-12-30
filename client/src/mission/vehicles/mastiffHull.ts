@@ -202,7 +202,15 @@ export function hips({ panel, hub, tube, fine }: Metal) {
   for (const s of [-1, 1]) {
     panel(paint, s * 0.647, -0.243, -0.212, 0.38, 0.545, 0.601, 0.095, bank(0.18 * s));
     panel(dark, s * 0.647, -0.28, -0.514, 0.244, 0.151, 0.027);
-    if (fine) tube(chrome, [s * 0.42, -0.137, 0.459], [s * 0.42, -0.137, 0.54], 0.058, 6);
+    if (!fine) continue;
+    tube(chrome, [s * 0.42, -0.137, 0.459], [s * 0.42, -0.137, 0.54], 0.058, 6);
+    // Service lids on the top of the waist bearing, visible from the lower glass.
+    const x = s * 0.397;
+    panel(dark, x, 0.089, -0.133, 0.347, 0.021, 0.384, 0.009);
+    panel(iron, x, 0.101, -0.133, 0.319, 0.018, 0.359, 0.008);
+    for (const z of [-0.245, -0.18, -0.115]) panel(black, x, 0.112, z, 0.195, 0.008, 0.03);
+    panel(signal, x, 0.112, -0.026, 0.083, 0.008, 0.024);
+    for (const d of [-1, 1]) tube(alloy, [x + 0.129 * d, 0.109, -0.274], [x + 0.129 * d, 0.12, -0.274], 0.016, 6);
   }
 }
 

@@ -18,7 +18,7 @@ export { forecast } from './weather.ts';
 import { panthers, withFieldSeed } from '../field/kit.ts';
 import type { Camera, FieldG, Usage } from '../render/g.ts';
 import { dugCell, dugSquares, type DugCell } from './dugGround.ts';
-import { backdrop, earthOf, groundTile, paintField } from './ecology.ts';
+import { backdrop, crystalReach, earthOf, groundTile, paintField } from './ecology.ts';
 import { groundCover } from './groundCover.ts';
 import { dressDeployment, isDeployment } from './deployments.ts';
 import type { FieldWear } from './fieldDamage.ts';
@@ -87,9 +87,9 @@ export function operationScene(
   if (sites) {
     const wear = paint.wear.slice();
     clearWorks(sites, { ...paint, wear });
-    cleared = (x, z) => {
+    cleared = (x, z, tip) => {
       const at = Math.round((x + extent) / step) + Math.round((z + extent) / step) * count;
-      return wear[at] !== paint.wear[at] || glade(x, z);
+      return wear[at] !== paint.wear[at] || glade(x, z, tip);
     };
   }
   const planting = { ...paint, cleared };
@@ -125,7 +125,7 @@ export function operationScene(
       [x, z] = [i, j].map((corner) => (corner + chunk / 2) * step - extent) as [number, number];
     // A change of orders leaves the road network and remote ground in the cache. Allow
     // for a neighbouring wet stand and for the offset spikes of a crystal.
-    const spread = op.province.climate === 'rain' ? strewn.east : 2.5,
+    const spread = Math.max(strewn.east, crystalReach),
       ground = surface + keyAt(x - span / 2, z - span / 2, span, spread);
     const made: { fine?: boolean; distant?: boolean; cuts?: string; dug: ReturnType<typeof dugSquares> } = { dug: [] };
     const [y, margin] = [(top + bottom) * 0.5, (top - bottom) * 0.5 + 55];
@@ -154,7 +154,7 @@ export function operationScene(
     for (const { key, within, revision } of made.dug)
       g.cache(key, () => within.forEach((cell) => dugCell(g, op, cell)), revision, usage);
   };
-  const towns = townScene(op, revision, damage);
+  const towns = townScene(op, revision, damage, cleared);
   const weatherHere = surfaceWeather();
   const roof = shelterAt(damage),
     canopy = orders?.overhead;
@@ -280,10 +280,10 @@ export function operationScene(
       g.cache(
         key,
         () => {
-          drawLandmark(g, h, op.province.terrain, far, towns.down(h.kind), 'none');
+          drawLandmark(g, h, op.province.terrain, far, towns.down(h.kind), 'none', cleared);
           wayIn(g, op, h);
         },
-        revision + (far ? '-far' : '') + (damage?.marks(h.kind + '-lot-') ?? ''),
+        (h.kind === 'overrun' ? mission : revision) + (far ? '-far' : '') + (damage?.marks(h.kind + '-lot-') ?? ''),
         usage,
       );
       if (h.kind !== 'village' && h.kind !== 'overrun') return;
