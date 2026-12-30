@@ -34,7 +34,7 @@ function back(outcome: 'out' | null, names: readonly string[], state: SquadLink[
     ...runAt('orbit'),
     hold: { outcome, exit: { phase: 'closing' }, gates: [] } as never,
   });
-  const seen = { paid: false, asked: 0, aboard: false, home: 0, told: 0, left: 0, turns: 0, watched: 0 },
+  const seen = { reads: 0, paid: false, asked: 0, aboard: false, home: 0, told: 0, left: 0, turns: 0, watched: 0 },
     news: string[] = [];
   const squad = {
     ...{ line: null, frame: () => undefined, returns: () => void seen.told++, leave: () => void seen.left++ },
@@ -51,6 +51,7 @@ function back(outcome: 'out' | null, names: readonly string[], state: SquadLink[
     ...{ chart: chartOf(), line: () => undefined, landed: () => undefined, war: null },
     ...{ news: (words) => void news.push(words), where: () => 'vessel' },
     company: () => ({ gathered: names.length > 1, leads: true, flies: 'ada' }),
+    settled: () => void seen.reads++,
     ...{ left: () => void seen.home++, rejoin: () => void seen.asked++, aboard: () => seen.aboard },
   });
   const start = { number: 2, seed: 7, planned: high };
@@ -222,11 +223,11 @@ test('one alone whose page was loaded anew is called back to the mission they we
 test('the way back from a mission is held until what it paid is in the player’s file', () => {
   const { seen, pass, missions } = back('out', ['Harrow', 'Quill']);
   pass(TRANSFER.cover + 1);
-  assert.deepEqual([seen.home, seen.asked], [0, 0]);
+  assert.deepEqual([seen.home, seen.asked, seen.reads], [0, 0, 0]);
   seen.paid = true;
   pass(0.1);
   pass(0.1);
-  assert.deepEqual([seen.home, seen.asked], [0, 1], 'their file is read again, once');
+  assert.deepEqual([seen.home, seen.asked, seen.reads], [0, 1, 1], 'the profile and settled crew are each read once');
   missions.renewed();
   pass(0.1);
   assert.equal(seen.home, 0, 'the deck is not there until the campaign plays on from the title');

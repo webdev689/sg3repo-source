@@ -18,6 +18,7 @@ import { ChatPanel } from './chatPanel.ts';
 import { WatchReader } from './watchReader.ts';
 import { Menus } from './menu.ts';
 import { outcomeFront } from './menuOutcome.ts';
+import { promotionCards } from './promotionView.ts';
 import type { Notice } from './notice.ts';
 import { hearPanels } from './menuKeys.ts';
 import { perfAsked, PerfReadout } from './perfReadout.ts';
@@ -106,9 +107,9 @@ export function play(
           return;
         }
         if (said.kind === 'enlist') {
-          const result = syncCrew(
-            commanderStorage(() => localStorage, said.slot),
-            said.owner,
+          const open = commanderStorage(() => localStorage, said.slot);
+          const result = menus.crews.progress.local(said.slot, open, said.owner.alias, () =>
+            syncCrew(open, said.owner),
           );
           watch.refresh();
           if (result.error) menus.heard({ kind: 'announce', text: result.error });
@@ -162,6 +163,7 @@ export function play(
     undefined,
     desktop,
   );
+  menus.crews.progress.announce = (changes) => notice.promote(promotionCards(changes));
   let restoreLock = false;
   const chat = new ChatPanel(
     menus.part('stage'),

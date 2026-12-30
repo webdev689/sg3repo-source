@@ -60,6 +60,8 @@ interface Parts {
   readonly left: () => void;
   /** Joins the campaign again, whose file is read as it begins (`renewed`), and whether it is on the deck again. */
   readonly rejoin: () => void;
+  /** A paid seat can read its settled crew while the results are still open. */
+  readonly settled?: () => void;
   readonly aboard: () => boolean;
 }
 
@@ -258,6 +260,7 @@ export class Expedition {
     this.tells();
     if (this.pay !== 'due' || !this.mission || !squad?.paid) return;
     this.pay = 'asked';
+    this.parts.settled?.();
     this.parts.rejoin();
   }
 
