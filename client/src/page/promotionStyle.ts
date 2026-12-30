@@ -18,13 +18,13 @@ export const promotionStyle = `
 .prCard:before,.prCard:after{position:absolute;content:'';background:var(--accent);z-index:3}
 .prCard:before{height:.18em;top:-1px;left:-1px;width:32%;clip-path:polygon(0 0,100% 0,calc(100% - .22em) 100%,0 100%)}
 .prCard:after{top:0;bottom:0;left:-1px;width:.22em}
-.prCard .prHead{display:flex;align-items:center;gap:.72em;padding:.67em 1.12em .59em 1.35em;
+.prCard .prHead{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .72em;padding:.67em 1.12em .59em 1.35em;
  font:.93em/1.1 var(--label);text-transform:uppercase;letter-spacing:.12em;color:var(--accent);
  background:var(--grain),linear-gradient(112deg,color-mix(in srgb,var(--accent) 12%,#131d28),#101c2a 58%,#152435);
  border-bottom:1px solid #050d16;text-shadow:0 1px #000}
 .prHead i{display:block;width:1.08em;height:.84em;transform:skewX(-20deg);background:repeating-linear-gradient(90deg,currentColor 0 .21em,transparent .21em .42em)}
 .prHead:after{content:'';flex:1;height:1px;background:var(--rail);box-shadow:0 1px #020813}
-.prHead b{order:1;font:1.14em var(--reading);letter-spacing:.02em;max-width:35%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.prHead b{order:1;flex:none;margin-left:auto;max-width:100%;overflow-wrap:anywhere;font:1.14em var(--reading);letter-spacing:.02em}
 .prBody{display:grid;grid-template-columns:6.35em minmax(0,1fr);gap:1em;align-items:center;padding:.86em 1.09em .92em 1.18em;
  background:var(--grain),var(--plate);box-shadow:inset 0 1px #b5d6ed33,inset 0 -1px #030913aa}
 .prBadge{position:relative;display:grid;place-items:center;height:6.35em;overflow:hidden;
@@ -38,12 +38,13 @@ export const promotionStyle = `
 .prFit svg{width:58%}
 .prCard .mkGun{display:block;width:100%;height:100%;background-position:center;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 .27em .09em #02070c9c)}
 .prDetails{display:grid;gap:.76em}
-.prRow{display:flex;align-items:center;gap:.55em}
-.prPerson{flex:1}
-.prPerson strong,.prPerson div{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.prPerson strong{font:2.1em/1.04 var(--title);letter-spacing:${kit.headingTrack}em;text-transform:uppercase;text-shadow:0 .06em #01060c;padding-right:.1em}
-.prPerson div{margin-top:.18em;color:var(--muted);font:.93em/1.21 var(--label);text-transform:capitalize}
-.prChange{display:flex;align-items:center;gap:.52em;flex:none;white-space:nowrap;text-transform:uppercase;color:var(--muted);font:1.08em var(--reading)}
+.prRow{display:flex;flex-wrap:wrap;align-items:center;gap:.18em .55em;overflow-wrap:anywhere}
+.prPerson{display:contents}
+.prPerson strong{max-width:100%;font:2.1em/1.04 var(--title);letter-spacing:${kit.headingTrack}em;text-transform:uppercase;text-shadow:0 .06em #01060c;padding-right:.1em}
+.prPerson div{order:1;flex:0 0 100%;color:var(--muted);font:.93em/1.21 var(--label);text-transform:capitalize}
+.prRow[data-wide] .prPerson strong{flex-basis:100%;font-size:1.85em}
+.prRow[data-wide] .prPerson div{order:0;flex:1}
+.prChange{display:flex;align-items:center;gap:.52em;flex:none;margin-left:auto;white-space:nowrap;text-transform:uppercase;color:var(--muted);font:1.08em var(--reading)}
 .prChange i{width:.68em;height:.92em;clip-path:polygon(0 0,38% 0,100% 50%,38% 100%,0 100%,62% 50%);background:var(--accent)}
 .prChange strong{color:var(--accent);padding:.18em .42em .22em;letter-spacing:-.035em;font:1.56em/1.06 var(--reading);background:#0b1724;box-shadow:var(--socket);text-shadow:0 0 .8em #ffb04d42}
 .prCard[data-kind=soldier] .prChange{font:1.12em var(--title);letter-spacing:.04em}
@@ -83,8 +84,13 @@ export const promotionStyle = `
  .prCard[data-kind=soldier] .prChange{font-size:.95em}
  .prCard .prHead{letter-spacing:.07em}
  .prPerson strong{font-size:1.58em}
+ .prRow[data-wide] .prPerson strong{font-size:1.35em}
 }
+@keyframes prDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media(prefers-reduced-motion:no-preference){
+ body:not([data-steady],[data-reduced-motion]) .prCard:before{width:100%;transform-origin:left center;
+ background:linear-gradient(90deg,var(--accent) 96%,var(--text));animation:prDrain var(--pr-duration) linear var(--pr-delay) both;
+ animation-play-state:var(--pr-play,running)}
  body:not([data-steady],[data-reduced-motion]) .prChange strong{animation:prStamp ${UI_ENTER}s ease-out}
  body:not([data-steady],[data-reduced-motion]) .prUnlock{animation:prReveal ${UI_ENTER}s ease-out ${UI_ENTER}s backwards}
 }

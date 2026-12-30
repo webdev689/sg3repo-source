@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import { addCargo } from '../../../shared/crew/cargo.ts';
 import { careerOf, lastCommanderLevel } from '../../../shared/crew/commanderCareer.ts';
 import { crewOf, sent, sortie } from '../../../shared/crew/crewForTests.ts';
-import { boardOf } from '../../../shared/crew/gearDesk.ts';
+import { boardOf, gearDesk } from '../../../shared/crew/gearDesk.ts';
 import { gunLevels, gunXp } from '../../../shared/crew/marketWeapon.ts';
 import { storeGun } from '../../../shared/crew/recruitRoster.ts';
+import { sortieOf } from '../../../shared/crew/sortie.ts';
 import { workshopDesk } from '../../../shared/crew/workshop.ts';
 import { promotions } from './promotionRecord.ts';
 
@@ -124,19 +125,44 @@ test('legacy payouts crossing several levels collapse to the actual new rank or 
   assert.deepEqual(promotions(after, crew()), []);
 });
 
-test('a second equipped serial can advance independently while a matching spare cannot', () => {
-  const { crew } = crewOf(1);
+test('a Cross-Trained soldier fires only the secondary and the Workshop upgrades it and an identical spare', () => {
+  const { crew, have, open, owner, fly } = crewOf(1);
+  have((all) => {
+    all.soldiers[0]!.handling = 'H7';
+    storeGun(all, 0, 'Second weapon');
+    storeGun(all, 0, 'Spare');
+    for (const gun of all.guns) gun.xp = gunXp - 100;
+    all.guns[2]!.xp = gunXp;
+    addCargo(all, 'material', 0, 16);
+  });
+  const initial = crew();
+  const secondary = initial.guns[1]!.id;
+  const spare = initial.guns[2]!.id;
+  const id = initial.soldiers[0]!.id;
+  gearDesk(open, owner.alias, { revision: boardOf(initial).revision, id, gun: secondary, slot: 'secondary' });
   const before = crew();
-  const secondary = storeGun(before, 0, 'Second weapon');
-  storeGun(before, 0, 'Spare');
-  before.soldiers[0]!['secondary'] = secondary;
-  const after = structuredClone(before);
-  after.guns[1]!.level = 2;
-  after.guns[2]!.level = 3;
-  const news = promotions(before, after);
+  const lead = before.soldiers[0]!;
+  assert.equal(lead.secondary, secondary);
+  const sentLead = sent(lead, { gun: lead.weapon, shots: 0, secondary, secondaryShots: 2 });
+  const mission = sortieOf(sortie('second', [sentLead]));
+  assert.ok(mission);
+  assert.equal(fly([mission]).error, undefined);
+  const paid = crew();
+  const ready = promotions(before, paid);
+  assert.equal(ready.length, 1);
+  assert.ok(ready[0]?.kind === 'ready' && ready[0].slot === 'secondary' && ready[0].weapon.id === secondary);
+  for (const gun of [spare, secondary])
+    workshopDesk(open, owner.alias, { revision: boardOf(crew()).revision, kind: 'upgrade', gun });
+  const after = crew();
+  assert.deepEqual(
+    after.guns.map((copy) => copy.level),
+    [1, 2, 2],
+  );
+  const news = promotions(paid, after);
   assert.equal(news.length, 1);
   const [item] = news;
   assert.ok(item?.kind === 'weapon' && item.slot === 'secondary' && item.weapon.id === secondary);
+  assert.equal(item.person.id, id);
 });
 
 test('changing the wallet, mastery, carrier, selection, identity or an unknown baseline earns no promotion', () => {

@@ -26,16 +26,23 @@ export class PromotionWatch {
     this.last = null;
     this.raw = null;
     this.time = 0;
-    this.announce?.([]);
+    try {
+      this.announce?.([]);
+    } catch {
+      // A card that failed to dismiss must not cancel the commander's selection.
+    }
   }
 
   online(slot: number, raw: string | null, now?: number) {
     if (!this.announce || this.slot !== slot || (now !== undefined && now < this.time)) return;
     if (now !== undefined) this.time = now;
     if (raw === this.raw) return;
+    const current = raw === null ? null : reportedRoster(raw);
+    // Only an explicit empty slot clears the last valid read. A malformed reply cannot establish a new baseline.
+    if (raw !== null && !current) return;
     this.raw = raw;
     const before = this.last;
-    this.last = raw ? reportedRoster(raw) : null;
+    this.last = current;
     this.compare(before, this.last);
   }
 

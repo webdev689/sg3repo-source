@@ -55,6 +55,45 @@ test('account baseline, replay, older reply and a different commander slot canno
   );
 });
 
+test('a refused write or unreadable reply cannot swallow a paid promotion, but an empty slot resets the baseline', () => {
+  for (const interrupted of [
+    { crew: null, refused: 'Try again.' },
+    { crew: 'unreadable', refused: null },
+    { crew: null, refused: null },
+  ]) {
+    const { books, crew, notices, award, heard } = fixture();
+    heard(0, 10, JSON.stringify(crew()));
+    books.heard({ kind: 'crew', slot: 0, now: 11, ...interrupted });
+    assert.equal(notices.length, 0);
+    award();
+    const paid = JSON.stringify(crew());
+    // The account can settle the mission and then refuse an order based on an earlier board revision.
+    books.heard({ kind: 'crew', slot: 0, now: 12, crew: paid, refused: 'The gear changed.' });
+    heard(0, 13, paid);
+    const empty = interrupted.crew === null && interrupted.refused === null;
+    assert.deepEqual(
+      notices.map(({ kind }) => kind),
+      empty ? [] : ['commander', 'soldier', 'ready'],
+    );
+  }
+});
+
+test('a failed dismissal cannot block commander selection or carry promotions between sessions', () => {
+  const { books, crew, heard, notices, award } = fixture();
+  heard(0, 1, JSON.stringify(crew()));
+  const progress = books.progress;
+  const present = progress.announce!;
+  progress.announce = () => {
+    throw Error('panel removed');
+  };
+  progress.select(null);
+  progress.select(0);
+  progress.announce = present;
+  award();
+  heard(0, 2, JSON.stringify(crew()));
+  assert.deepEqual(notices, []);
+});
+
 test('the local payout and an actual Workshop purchase render the same records as inspection', async () => {
   const { open, owner, gun, crew, books, notices, award } = fixture();
   const desk = books.book({ alias: owner.alias, localCrew: true }, 0, open);

@@ -44,6 +44,7 @@ function gunTrack({ weapon: gun }: GunChange) {
 function gunDetails(change: GunChange) {
   const { weapon, faction, person, kind, unlocked, damageBonus } = change;
   const plan = upgradePlan(weapon);
+  const level = kind === 'overcharge' ? ' · Level ' + weapon.level : '';
   const info: string[] = [];
   if (kind === 'ready' && plan) {
     info.push('Workshop · ' + plan.target + ' requires ' + plan.cost + ' ' + itemName(plan.item));
@@ -55,7 +56,7 @@ function gunDetails(change: GunChange) {
   }
   return {
     name: FOUNDRY_MODELS[faction][weapon.variant >> 1]!,
-    sub: `<span style="color:${gradeInk[weapon.tier]}">${text(weapon.rarity)}</span> · ${text(person.call)} · ${text(change.slot)}`,
+    sub: `<span style="color:${gradeInk[weapon.tier]}">${text(weapon.rarity)}</span>${level} · ${text(person.call)} · ${text(change.slot)}`,
     gain: 'Serial ' + text(weapon.id),
     art: `${rarityFrame(weapon.tier)}<span class="prFit">${factionGlyph(faction)}</span>`,
     track: gunTrack(change),
@@ -100,12 +101,14 @@ function changeOf({ kind, from, to }: Promotion) {
 export function promotionPanel(change: Promotion) {
   const { kind } = change;
   const { name, sub, gain, art, track, info } = details(change);
+  // Reserve a full line for long aliases. Keep the level beside the faction so neither loses digits.
+  const wide = kind === 'commander' && name.length > 11;
   return `<div class="prCard" data-kind="${kind}">
     <div class="prHead"><i aria-hidden="true"></i>${titles[kind]}<b>${gain}</b></div>
     <div class="prBody">
       <div class="prBadge" aria-hidden="true">${art}</div>
       <div class="prDetails">
-        <div class="prRow"><div class="prPerson"><strong>${text(name)}</strong><div>${sub}</div></div>
+        <div class="prRow"${wide ? ' data-wide' : ''}><div class="prPerson"><strong>${text(name)}</strong><div>${sub}</div></div>
         <div class="prChange">${changeOf(change)}</div></div>
         ${track}
       </div>

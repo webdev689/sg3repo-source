@@ -1,6 +1,7 @@
 // Promotions compare two settled reads of the same crew. A receipt can cover several missions or a
 // workshop order. Nothing here spends materials, awards experience or changes either save.
 import { careerOf, type CommanderProgress } from '../../../shared/crew/commanderCareer.ts';
+import { crossTrained, type WeaponSlot } from '../../../shared/crew/gearDesk.ts';
 import { gunRecord, type MarketWeapon } from '../../../shared/crew/marketWeapon.ts';
 import { aboard, armory, type RecruitFaction, type Roster } from '../../../shared/crew/recruitRoster.ts';
 import { rankForService } from '../../../shared/crew/serviceRank.ts';
@@ -11,7 +12,7 @@ import { upgradePlan } from '../../../shared/crew/workshop.ts';
 interface Equipped {
   person: Starfarer;
   weapon: MarketWeapon & { variant: number };
-  slot: 'primary' | 'secondary';
+  slot: WeaponSlot;
 }
 
 interface Steps {
@@ -45,8 +46,9 @@ function serving(crew: Roster) {
     if (!person || person.loan || person.faction !== crew.faction) continue;
     people.set(person.id, person);
     for (const slot of ['primary', 'secondary'] as const) {
-      const id = slot === 'primary' ? member.weapon : member['secondary'];
-      if (typeof id !== 'string' || !id || weapons.has(id)) continue;
+      if (slot === 'secondary' && (!member.weapon || !crossTrained(person))) continue;
+      const id = slot === 'primary' ? member.weapon : member.secondary;
+      if (!id || weapons.has(id)) continue;
       const gun = guns.get(id);
       if (!gun || gun.owner !== crew.commander || gun.f !== crew.faction) continue;
       const weapon = gunRecord(gun);

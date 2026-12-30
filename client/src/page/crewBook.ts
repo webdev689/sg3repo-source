@@ -85,7 +85,8 @@ export class CrewBooks {
     if (counted) this.records.set(slot, titles);
     const changed = (crew !== undefined && crew !== this.crews.get(slot)) || counted;
     if (crew !== undefined) {
-      this.progress.online(slot, crew, now);
+      // A refused write can carry a null placeholder even when the crew still exists.
+      if (crew !== null || refused === null) this.progress.online(slot, crew, now);
       this.crews.set(slot, crew);
     }
     // A watcher can stop and watch again while it is called.
