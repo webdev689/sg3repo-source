@@ -58,13 +58,14 @@ const PAID_BACK = 15;
 /** The mission bank is cumulative. Only the crew knows about sales, purchases and legacy refunds.
  * Project both spendable balances before the accounts accept a receipt and again when the crew settles it. */
 export function projectedWallet(
-  crew: Pick<Roster, 'credits' | 'banked' | 'shards' | 'found' | 'market' | 'repaid'> | null,
-  { earned, patches = 0, shards = 0 }: Pick<CrewOwner, 'earned' | 'patches' | 'shards'>,
+  crew: Pick<Roster, 'credits' | 'banked' | 'given' | 'shards' | 'found' | 'market' | 'repaid'> | null,
+  { earned, given = 0, patches = 0, shards = 0 }: Pick<CrewOwner, 'earned' | 'given' | 'patches' | 'shards'>,
 ) {
   const market = crew?.market;
   const left = Math.max(0, patches - (crew?.repaid ?? 0)) + (market?.patches ?? 0) + (market?.frags ?? 0);
   const pay = Math.max(0, earned - (crew?.banked ?? 0));
-  const credits = addCurrency(crew?.credits ?? economy.start, pay);
+  const sent = Math.max(0, given - (crew?.given ?? 0));
+  const credits = addCurrency(addCurrency(crew?.credits ?? economy.start, pay), sent);
   const refund = left * PAID_BACK;
   return {
     pay,
@@ -77,13 +78,15 @@ export function projectedWallet(
 /** Pays the crew what the commander's missions earned since the last time, once, trains the guns that went, and
  *  settles what became of who carried them: `earned` is all they ever paid, and `shards` all ever found on them. */
 function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, now: number): void {
-  const { earned, patches = 0, shards = 0, sorties = [], deliveries = [] } = owner;
+  const { earned, patches = 0, shards = 0, sorties = [], given = 0 } = owner;
   const { crew, aged } = file;
   if (!crew) return;
   const { banked, found = 0, market } = crew;
   const { pay, refund, credits, shards: available } = projectedWallet(crew, owner);
   crew.credits = credits;
   if (earned > (banked ?? -1)) crew.banked = earned;
+  const sent = given > (crew.given ?? 0);
+  if (sent) crew.given = given;
   if (shards > found) [crew.shards, crew.found] = [available, shards];
   if (patches > (crew.repaid ?? 0)) crew.repaid = patches;
   if (market) market.patches = 0;
@@ -107,8 +110,8 @@ function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, 
     debrief(crew, sortie, now, pending.slice(index + 1));
   }
   // The first is the intro's, from before the foundry issued the crew its guns.
-  // Only a legacy payment without a manifest can stand in for the guns that actually fired. A delivery is no payment.
-  if (!sorties.length && !deliveries.length && banked !== undefined && pay) trainSquad(crew, pay);
+  // Only a legacy payment without a manifest can stand in for the guns that actually fired.
+  if (!sorties.length && banked !== undefined && pay) trainSquad(crew, pay);
   const manned = keepManned(crew, now);
-  if (aged || settled || manned || refund || crew.banked !== banked || shards > found) file.write(crew);
+  if (aged || settled || manned || refund || sent || crew.banked !== banked || shards > found) file.write(crew);
 }

@@ -219,7 +219,6 @@ session's start reads them from GitHub, and each one's detail stays in it.
   replacement, is answered ([[Commander Mastery and Levels Grow With Each Mission]]).
 - In Discord: removing the No Shores bot; trying the sign-in, now that the owner has added both redirects to the
   Stargrim app; and checking that Public Bot is off ([[The Discord Bot]]).
-- Whether Credits sent to a commander also raise their level, as they do now ([[Accounts]]).
 - Whether a weapon skin bought with Shards is still used once and lost with its gun, before Shards are sold
   ([[The Economy Is a Grind, but Still Manageable]]).
 - The signing secrets: until then the installers are unsigned, and Windows and the Mac warn ([[The Desktop App]]).

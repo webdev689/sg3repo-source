@@ -20,6 +20,7 @@ The owner wants commander mastery leveled up at the crew console
 - **The commander's own level.** Missions raise it too. Other players see the level and equipped title in Sol Court.
   Titles came with levels until [[Titles Are Earned by Tasks, Not by Level]].
   See [[Harder Missions Open With the Commander's Level]] for difficulty unlocks.
+  Credits that are sent to a commander raise no level ([[Credits Sent to a Commander Only Fill Their Wallet]]).
 
 ## Claude's calls
 
