@@ -134,9 +134,17 @@ test('the joined deck draws the passage, restored bridge and open sky in one pas
   assert.deepEqual(draws, [9, bytes / 48, 3, 6, 6, 12], 'vessels hang in the sky, behind those aboard');
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual([counted, [...neighbours.seen]], [[0, 1], ['far']], 'the farthest is drawn first');
+  const berth = ships[0]!;
+  const portrait = neighbours.pictures.of(berth);
+  assert.ok(portrait);
+  assert.equal(neighbours.pictures.of({ ...berth, at: [38, 6, -51] }), portrait, 'drift reuses the portrait');
+  assert.equal(neighbours.pictures.of({ ...berth, vessel: 'Second Watch' }), undefined);
+  assert.equal(neighbours.pictures.of({ ...berth, capital: 'Dorset' }), undefined);
   Object.assign(ships[0]!, { livery: 3 });
+  assert.equal(neighbours.pictures.of(berth), undefined, 'a queued repaint cannot show the previous livery');
   for (let frame = 0; frame < 4; frame += 1) sky();
   assert.deepEqual(painted, ['near', 'far', 'near'], 'a new livery is a new picture');
+  assert.equal(neighbours.pictures.of(berth), portrait, 'reuse the texture once the new fit has been painted');
   assert.deepEqual(files.sort(), [mesh, artAt('mission/keel/bridge-atlas'), artAt('mission/keel/worlds')].sort());
   assert.deepEqual(
     frames.map((frame) => frame[25]),

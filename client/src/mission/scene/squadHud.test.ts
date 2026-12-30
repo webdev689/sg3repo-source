@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Fall, SquadState } from '../../rules/squad.ts';
 import type { Run } from '../run.ts';
 import { type Frame, setFrame } from './frame.ts';
-import { throwEnabled } from './gear.ts';
+import { equipment, fieldStrip, throwEnabled } from './gear.ts';
 import { orbitalSlots } from './quickOrbitals.ts';
 import { REF_SCREEN } from './screen.ts';
 import {
@@ -61,6 +61,19 @@ test('a soldier with their hands on somebody, or on the ground, has no throw and
     assert.equal(calls(run), 0);
   }
   assert.ok(armed(sent([null, fall('carry', 2)])), 'another of them carrying changes nothing');
+});
+
+test('choosing a successor in Last Stand never competes with the numbered blade or utility slots', () => {
+  const run = {
+    ...sent([fall('down', null)], { charges: 0 }),
+    gun: 'Lobber' as const,
+    frag: null,
+    action: 'idle' as const,
+  };
+  assert.equal(successors(run.squad).length, 3);
+  const strip = fieldStrip(run, {}, edges, 'keys', false, { keyPreset: 'close' });
+  assert.ok(!strip.cells.some(({ key }) => key === '3' || key === '4'));
+  assert.equal(equipment(run, {}), null);
 });
 
 test('the prompt says what use does for whoever is in reach, and how far along it is', () => {

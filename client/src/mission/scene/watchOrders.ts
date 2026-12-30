@@ -1,4 +1,5 @@
 // The map reads the live mission's orders, including in-progress rescues and staged patrols.
+import { fieldKeys } from '../../platform/keyBindings.ts';
 import { liveThrow, westGuide, westSeal } from '../demolition.ts';
 import { intakeGuide, swapAction } from './intake.ts';
 import { hollowGuide } from './hollowGuide.ts';
@@ -6,7 +7,7 @@ import { recorder } from './recorder.ts';
 import { rescueGuide, rescueStep, rescueStop } from './rescueGuide.ts';
 import { firstContact } from './contactHud.ts';
 import { missionOf, missionTasks } from './missionHud.ts';
-import { near, padMode, profile, run, touchMode } from './frame.ts';
+import { near, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { passage, routeLength } from './passage.ts';
 import {
   airlockExit,
@@ -19,7 +20,7 @@ import {
   transmatGuide,
   transit,
 } from './guidance.ts';
-import { yardGuide } from '../repairs.ts';
+import { yardGuide } from '../repairPrompts.ts';
 
 type Point = [number, number];
 export type Stop = {
@@ -68,13 +69,15 @@ function gatlingGuide(): [string, string] {
     ? 'Tap Sheathe.'
     : padMode
       ? 'Hold B to sheathe the blade.'
-      : 'Press Z to sheathe the blade.';
+      : 'Press ' + fieldKeys(prefs).blade + ' to sheathe the blade.';
   const cast = touchMode ? 'Tap Cast.' : padMode ? 'Tap D-pad up.' : 'Tap Q.';
   const call = touchMode
     ? 'Tap Orbitals, then Gatling.'
     : padMode
       ? 'Hold D-pad up and press A.'
-      : 'Hold Q and press 1.';
+      : prefs?.ordnanceMode === 'hold'
+        ? 'Hold Q and press 1.'
+        : 'Tap Q, then press 1.';
   return [
     blade ? 'Close the Codex. ' + sheathe : 'Close the Codex and aim down the lane.',
     (blade ? 'Aim down the lane. ' : '') + (run.ordnance === 'ready' ? cast : call),
@@ -101,7 +104,7 @@ function missionOrders(tracked: number): Orders {
   const contact = firstContact(run);
   if (contact)
     return [contact[1], [], contact[0], run.contactClosed ? 'Keep clear of the pressure door.' : 'Clear the passage.'];
-  const hollow = hollowGuide(run, touchMode, padMode);
+  const hollow = hollowGuide(run, touchMode, padMode, prefs);
   if (hollow) {
     if (hollow.waiting) return [hollow.order, [], hollow.action, hollow.hint];
     const route = stop(hollow.x, hollow.z, hollow.label, hollow.detail);
@@ -160,7 +163,7 @@ function missionOrders(tracked: number): Orders {
       const inside = near(site.x, site.z) < site.radius;
       const side = west ? 'west' : 'east';
       if (power && west && sealed) {
-        const { action, hint } = westGuide(run, sealed, touchMode, padMode);
+        const { action, hint } = westGuide(run, sealed, touchMode, padMode, prefs);
         return ['Restore power', stops, action, hint];
       }
 
@@ -301,7 +304,7 @@ function missionOrders(tracked: number): Orders {
       'Follow the exit lights.',
     );
   if (step === 'repair') {
-    const { order, stop: at, action, hint } = yardGuide(run, touchMode, padMode);
+    const { order, stop: at, action, hint } = yardGuide(run, touchMode, padMode, prefs);
     return one(order, at.x, at.z, at.title, at.hint, action, hint);
   }
   const guide = transmatGuide(run, touchMode, padMode);

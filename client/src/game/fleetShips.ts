@@ -1,4 +1,4 @@
-// First Fleets share the Keel's fitted hulls and sky, but have no presence slots, commander levels or player names.
+// Each First Fleet has its Foundry capital ship and two fitted Keel escorts, independent of player berths.
 import { factions } from '../../../shared/crew/portrait.ts';
 import { type Fleet, type Fleets, onStation } from '../../../shared/war/fleet.ts';
 import type { Neighbour } from '../mission/keel/hullPictures.ts';
@@ -42,6 +42,7 @@ function ship(fleet: Fleet, slot: number, now: number, arrived: number, steady: 
     heading: round - side * 1.19,
     vessel: faction + (slot ? ' Guard ' + slot : ' Command'),
     pledge: faction,
+    ...(slot === 0 && { capital: faction }),
     modules: fits[slot]!,
     livery: liveryCode(paints[lane]!, slot ? 1 : 2),
   };

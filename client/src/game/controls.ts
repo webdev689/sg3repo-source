@@ -16,7 +16,8 @@ import { mountOf } from '../mission/mount.ts';
 import { toolOffered } from '../mission/repairs.ts';
 import { stageOf } from '../platform/introStage.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
-import { inMission } from '../platform/missionAccess.ts';
+import { inMission, pauseContext } from '../platform/missionAccess.ts';
+import { fieldAction } from '../platform/keyBindings.ts';
 import { nextWeapon } from '../mission/arms/weaponSlots.ts';
 import type { View } from '../platform/messages.ts';
 import type { FieldRun } from './menuState.ts';
@@ -207,7 +208,23 @@ function key(shell: Shell, k: string, down: boolean, repeat: boolean, code: stri
   const seat = seatOf(shell, k);
   if (seat) return (void shell.pressed.delete(k), shell.act(seat));
   // Sprinting with Shift changes the typed symbol, but not the physical row shortcut.
-  shell.action((shell.orbitalsOpen || shell.orders.open) && /^Digit\d$/.test(code) ? code.slice(-1) : k);
+  if (/^Digit\d$/.test(code)) k = code.slice(-1);
+  const run = shell.run;
+  if (run && !shell.route && !shell.wrist.active && stageOf(run.step).screen !== 'hub') {
+    // Numbered lists own the whole number row, even where a choice is unavailable.
+    // Don't draw the blade or use equipment while a call or order is pending.
+    if (/^\d$/.test(k)) {
+      if (shell.quick.active || shell.orders.active || successors(run.squad).length) return shell.action(k);
+      if (shell.pressed.has('q') || shell.pressed.has('t')) return;
+    }
+    if (k === 'tab' && pauseContext(run, run.profile) !== 'deployment') return shell.action(k);
+    if (!mountOf(run) || k === 'tab') {
+      const action = fieldAction(shell.prefs, k);
+      if (action !== undefined) shell.action(action);
+      return;
+    }
+  }
+  shell.action(k);
 }
 
 function pointer(shell: Shell, event: Pointer, view: View): void {
@@ -288,7 +305,14 @@ function press(shell: Shell, event: Pointer, x: number, y: number): void {
     // Only the shared strip remains in a seat. Never hit the gear, squad or orbital controls underneath.
     if (!rescue) {
       const mode = drawnTouch ? 'touch' : drawnPad ? 'pad' : 'keys';
-      const strip = fieldStrip(run, run.profile, edge, mode, shell.orbitalsOpen);
+      const strip = fieldStrip(
+        run,
+        run.profile,
+        edge,
+        mode,
+        shell.orbitalsOpen || (mode === 'keys' && shell.orders.open),
+        shell.prefs,
+      );
       const target = stripTarget(strip, x, y);
       if (target) return shell.action(target);
     }

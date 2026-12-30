@@ -22,6 +22,7 @@ function scene() {
   const pen = (...args: unknown[]) => void calls.push(args);
   const g: Partial<FieldG> = {
     cam: { x: 0, y: 1.7, z: 10, yaw: 0, pitch: 0 },
+    model: pen,
     tri: pen,
     quad: pen,
     glow: pen,

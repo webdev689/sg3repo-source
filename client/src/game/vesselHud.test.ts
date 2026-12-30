@@ -5,6 +5,7 @@ import { C } from '../mission/arms/painter.ts';
 import { DECK_SECTIONS } from '../mission/keel/sections.ts';
 import { screenOf } from '../mission/scene/screen.ts';
 import type { Platform } from '../platform/platform.ts';
+import { chartHull } from './chartHulls.ts';
 import { courtCommands } from './courtControls.ts';
 import type { Box } from './courtDirectory.ts';
 import { GlassTap, stationButton } from './deckStation.ts';
@@ -70,7 +71,7 @@ test('deck location, controls and moving glass use the live file, section, held 
       if (this.fillStyle === C.teal && height === 2) progress.push(width);
     },
   };
-  const atlas = {} as ImageBitmap;
+  const outline: number[][] = [];
   const saved = globalThis.OffscreenCanvas;
   t.after(() => {
     globalThis.OffscreenCanvas = saved;
@@ -79,16 +80,20 @@ test('deck location, controls and moving glass use the live file, section, held 
     getContext = (kind: string) => {
       assert.equal(kind, '2d');
       return {
-        drawImage(bitmap: ImageBitmap, ...box: number[]) {
-          assert.equal(bitmap, atlas);
-          assert.deepEqual(box, [25, 30, 32, 32, 0, 0, 24, 24]);
+        fillStyle: '',
+        beginPath() {},
+        lineTo: (x: number, y: number) => outline.push([x, y]),
+        fill() {
+          assert.equal(this.fillStyle, C.gold);
         },
-        fillRect() {},
       };
     };
   } as unknown as typeof OffscreenCanvas;
-  const { ship } = chartShip(atlas, { 'icon-ship': [25, 30, 32, 32, 0, 0, 0, 0] });
-  assert.ok(ship);
+  const ship = chartShip();
+  assert.deepEqual(
+    outline,
+    chartHull('icon-ship')!.outline.map(([x, y]) => [12 + 24 * x, 12 + 24 * y]),
+  );
   const paint = () => {
     words.length = letters.length = images.length = progress.length = 0;
     home.deckPrompt(ink as unknown as OffscreenCanvasRenderingContext2D, screen, shell, signal, ship);

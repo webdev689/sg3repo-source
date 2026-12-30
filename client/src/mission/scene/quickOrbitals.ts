@@ -4,6 +4,7 @@ import { fieldMotion } from '../hudMotion.ts';
 import { keycap, type InputMode } from '../arms/hud.ts';
 import { C, painter, type Painter, type Signal } from '../arms/painter.ts';
 import type { BroughtPiece } from '../../rules/ordnance.ts';
+import type { Prefs } from '../../platform/messages.ts';
 import type { Run, Profile } from '../run.ts';
 import { handsFull } from '../squad.ts';
 import type { Edges } from './screen.ts';
@@ -128,6 +129,7 @@ export function orbitalTab(
   key: string,
   open = false,
   casting: 'CAST' | 'LET GO' | false = false,
+  ordnanceMode?: Prefs['ordnanceMode'],
 ) {
   const { box, text, bevel, mask } = p;
   const right = x + width,
@@ -141,7 +143,8 @@ export function orbitalTab(
   box(x + 18, y - 6, 3, 2, C.ice);
   text(title, x + 28, y - 3, C.ice);
   if (key || title !== 'ORBITALS') {
-    text(casting || 'HOLD', right - (key ? 45 : 32), y - 3, casting ? C.gold : C.cloud);
+    const action = title === 'ORBITALS' && key === 'Q' && ordnanceMode !== 'hold' ? 'TAP' : 'HOLD';
+    text(casting || action, right - (key ? 45 : 32), y - 3, casting ? C.gold : C.cloud);
     // What lets a held beacon go is the key that chose it.
     if (key && casting !== 'LET GO') keycap(p, key, right - 18, y - 5, accent);
   } else mask(right - 18, y - 1, chevron(open), accent);
@@ -155,6 +158,7 @@ export function drawOrbitals(
   mode: InputMode,
   open: boolean,
   art: OffscreenCanvas | undefined,
+  ordnanceMode?: Prefs['ordnanceMode'],
 ) {
   const state = { ...run, profile };
   const slots = orbitalSlots(state);
@@ -185,7 +189,7 @@ export function drawOrbitals(
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   fieldMotion.draw(ctx, 'orbitalTab', () =>
-    orbitalTab(p, x, top, width, height, accent, 'ORBITALS', touch ? '' : pad ? '↑' : 'Q', open, casting),
+    orbitalTab(p, x, top, width, height, accent, 'ORBITALS', touch ? '' : pad ? '↑' : 'Q', open, casting, ordnanceMode),
   );
   if (open)
     fieldMotion.draw(ctx, 'orbitalList', () => {

@@ -4,7 +4,16 @@ import { arrivalBeam, packingBench, transferCut } from './courtTransfers.ts';
 import { COURT_LIMIT, courtFrustum, type PlacedFigure } from './courtFigures.ts';
 import { hemRow, sitting, seatPanels, residentPixel, type ActorCut } from './courtSeat.ts';
 import { wake } from './raumWake.ts';
-import { localPoint, pair, position, resident, type City, type Rect, type ResidentFrame } from './raumData.ts';
+import {
+  courierName,
+  localPoint,
+  pair,
+  position,
+  resident,
+  type City,
+  type Rect,
+  type ResidentFrame,
+} from './raumData.ts';
 import { diff, dot, plus, scaled, type Pose, type V, type View } from './raumPath.ts';
 import { courtSun } from './raumShaders.ts';
 
@@ -463,7 +472,7 @@ export function sprites(city: City, atlasWidth: number, atlasHeight: number) {
     if (ground && crowd) arrivalBeam(crowd, cam, card, steady);
     if (t >= 30.3 || cam.shuttle) {
       for (const [loc, radius, col, strength, id] of city.glows) {
-        if (!ground && !id?.startsWith('Flight')) continue;
+        if (!ground && id !== courierName && !id?.startsWith('Flight')) continue;
         const centre = localPoint(poses, loc, id);
         if (!centre) continue;
         glow(centre, radius, scaled(col, strength * (ground ? 0.76 : 1.12)));

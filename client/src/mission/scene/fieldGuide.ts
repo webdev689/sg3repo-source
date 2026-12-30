@@ -1,3 +1,4 @@
+import { fieldKeys, orbitalHint, type FieldControls } from '../../platform/keyBindings.ts';
 // Short lessons for the existing field plate. Interactions and warnings keep first use of it.
 import { fullHealth, patchable } from '../../platform/fieldSoldier.ts';
 import { stageOf } from '../../platform/introStage.ts';
@@ -6,6 +7,7 @@ import { isHeavy } from '../../rules/ordnance.ts';
 import { nextWeapon } from '../arms/weaponSlots.ts';
 import { liveThrow } from '../demolition.ts';
 import { missionOf } from '../activeMission.ts';
+import { takesRows } from '../dialogue.ts';
 import { PIECE } from '../ordnance/clock.ts';
 import type { Profile, Run } from '../run.ts';
 import { handsFull } from '../squad.ts';
@@ -28,7 +30,7 @@ function quiet(run: Run, file: Profile) {
     !run.squad?.out &&
     !run.ride &&
     !run.returnToArea &&
-    !run.note &&
+    !takesRows(run.note) &&
     !run.utility?.held &&
     !liveThrow(run) &&
     run.blade?.ready !== false &&
@@ -40,7 +42,7 @@ function quiet(run: Run, file: Profile) {
 }
 
 /** The opening casts on selection. A deployment holds the beacon on the same button until release. */
-export function callGuide(run: Run, file: Profile, mode: Hands, open: boolean) {
+export function callGuide(run: Run, file: Profile, mode: Hands, open: boolean, prefs?: FieldControls) {
   const { step, support, brought } = run;
   if (!support || support.flight || !quiet(run, file) || run.expedition) return;
   if (brought) {
@@ -84,7 +86,7 @@ export function callGuide(run: Run, file: Profile, mode: Hands, open: boolean) {
   if (dropReturn(step, run.p.z, false)) return;
   const stage = stageOf(step);
   if (stage.heavy && run.blade?.drawn && bladeAvailable(run))
-    return binding(mode, 'Z', 'Hold B', 'Sheathe') + '   Sheathe to call the Gatling';
+    return binding(mode, fieldKeys(prefs).blade, 'Hold B', 'Sheathe') + '   Sheathe to call the Gatling';
   if (run.blade?.drawn || (!open && !stage.heavy && !stage.relay)) return;
   const slots = orbitalSlots({ step, profile: file, support });
   const row = slots.findIndex((slot) => orbitalReady(run, slot));
@@ -97,7 +99,7 @@ export function callGuide(run: Run, file: Profile, mode: Hands, open: boolean) {
   const button = orbitalKey(row, mode === 'pad');
   if (open) return mode === 'touch' ? 'Tap ' + name : button + '   Call ' + name;
   if (mode === 'touch') return 'Orbitals   Tap ' + name;
-  return binding(mode, 'Hold Q', 'Hold D-pad ↑', '') + '   Press ' + button + ' to call ' + name;
+  return binding(mode, orbitalHint(prefs), 'Hold D-pad ↑', '') + '   Press ' + button + ' to call ' + name;
 }
 
 // Crimson spends a charge on every shot. Venting restores the heat gauge but cannot replace a charge.
@@ -137,7 +139,15 @@ export class FieldGuide {
     return words;
   }
 
-  hint(run: Run, file: Profile, mode: Hands, secondary: boolean, tracked: number, bracketed: boolean) {
+  hint(
+    run: Run,
+    file: Profile,
+    mode: Hands,
+    secondary: boolean,
+    tracked: number,
+    bracketed: boolean,
+    prefs?: FieldControls,
+  ) {
     const { p, t, step, gun, armory, blade, squad } = run;
     if (
       !quiet(run, file) ||
@@ -157,10 +167,10 @@ export class FieldGuide {
     }
     this.clock = t;
     const stage = stageOf(step);
-    if (run.action === 'fire') return run.brought ? heavyHint(run, mode) : undefined;
-    if (stage.heavy) return callGuide(run, file, mode, false);
+    if (run.action === 'fire') return run.brought ? heavyHint(run, mode, prefs) : undefined;
+    if (stage.heavy) return callGuide(run, file, mode, false, prefs);
     if (stage.relay && run.support?.available[PIECE.boost - 1]) {
-      const call = callGuide(run, file, mode, false);
+      const call = callGuide(run, file, mode, false, prefs);
       if (call) return this.offer('relay', call);
     }
     if (!stage.rescue && (!gun || !bladeAvailable(run) || stage.heavyInbound)) return;
@@ -174,7 +184,10 @@ export class FieldGuide {
       patchable(run) &&
       p.hp <= fullHealth(run) * 0.6
     ) {
-      const heal = this.offer('heal', binding(mode, 'F', 'D-pad ←', 'Utility') + '   Use a Medpatch');
+      const heal = this.offer(
+        'heal',
+        binding(mode, fieldKeys(prefs).utility, 'D-pad ←', 'Utility') + '   Use a Medpatch',
+      );
       if (heal) return heal;
     }
     if (mission?.exit.phase === 'ready') {
@@ -195,7 +208,7 @@ export class FieldGuide {
       if (lesson) return lesson;
     }
     if (run.brought) {
-      const heavy = heavyHint(run, mode);
+      const heavy = heavyHint(run, mode, prefs);
       if (heavy) return heavy;
     }
     // An empty magazine already reloads on the room's next free tick. A partial one
@@ -230,7 +243,7 @@ export class FieldGuide {
       }
     }
     if (!mission) {
-      const lesson = openingLesson(run, mode, secondary, tracked);
+      const lesson = openingLesson(run, mode, secondary, tracked, prefs);
       return lesson && this.offer(...lesson);
     }
     if (mission.exit.phase === 'ready') return;
@@ -274,6 +287,9 @@ export class FieldGuide {
       if (swap) return swap;
     }
     if (run.expedition || !run.brought?.some((one) => one.ready || rearms(one))) return;
-    return this.offer('fieldCalls', binding(mode, 'Hold Q', 'Hold D-pad ↑', 'Orbitals') + '   Choose an Orbital');
+    return this.offer(
+      'fieldCalls',
+      binding(mode, orbitalHint(prefs), 'Hold D-pad ↑', 'Orbitals') + '   Choose an Orbital',
+    );
   }
 }

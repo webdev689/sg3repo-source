@@ -2,6 +2,7 @@
 // Mirror the current simulation on each read, including a missed throw or a retreat.
 import { sightLabels, weaponClass } from '../../platform/armory.ts';
 import { briefingZ } from '../../platform/briefings.ts';
+import type { Prefs } from '../../platform/messages.ts';
 import type { Run } from '../run.ts';
 import { fragClock } from '../../platform/itemFacts.ts';
 import {
@@ -103,7 +104,7 @@ export function intakeGuide(run: Intake, touch: boolean, pad: boolean) {
 }
 
 // Teach the throw on the existing prompt plate. Stay off the scenery, the armory, unrelated doors and ordinary combat.
-export function grenadeLesson(run: Run, touch: boolean, pad: boolean) {
+export function grenadeLesson(run: Run, touch: boolean, pad: boolean, prefs?: Pick<Prefs, 'keyPreset'>) {
   if (run.dead || run.paused || run.squad?.fall || run.p.hp <= 0) return;
   const { p, rack } = run;
   if (run.step === 'search' && rack && rack.broken < 0 && p.z <= briefingZ.intake) {
@@ -122,7 +123,7 @@ export function grenadeLesson(run: Run, touch: boolean, pad: boolean) {
   const yaw = live && run.frag ? run.frag.yaw : p.yaw;
   const bearing = Math.atan2(seal.x - p.x, p.z - seal.z);
   if (Math.cos(yaw - bearing) < 0.3) return;
-  const guide = westGuide(run, seal, touch, pad);
+  const guide = westGuide(run, seal, touch, pad, prefs);
   // Only a confirmed hit can bring the lesson beyond the ramp or in from a side aisle.
   if (!guide.shot && (p.x > throwLine(seal) + 2.5 || Math.abs(p.z - seal.z) > seal.d / 2 + 0.6)) return;
   if (live && !guide.field) return;

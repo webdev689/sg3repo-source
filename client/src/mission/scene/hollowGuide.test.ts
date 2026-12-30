@@ -66,6 +66,29 @@ test('facing and range come from the room, including after manually sheathing', 
   assert.match(hollowGuide(drawn, false, true)!.field, /^B /);
 });
 
+test('the wrist and the field teach the selected quick cut for membranes and patients', () => {
+  const cut = room({ taken: true, beat: 1, canCut: true });
+  const fight = {
+    ...room({ taken: true, beat: 4, threats: 1 }),
+    host: [{ t: 1, hp: 8 }] as unknown as Run['host'],
+  };
+  assert.equal(hollowGuide(cut, false, false)?.field, 'V   Cut through the growth');
+  for (const [keyPreset, key] of [
+    ['standard', 'V'],
+    ['close', 'F'],
+    ['classic', 'B'],
+  ] as const) {
+    const prefs = { keyPreset };
+    for (const scene of [cut, fight]) {
+      const prompt = hollowGuide(scene, false, false, prefs)!;
+      assert.ok(prompt.field.startsWith(key + '   '));
+      assert.ok(prompt.action.startsWith('Press ' + key + ' '));
+      assert.ok(hollowGuide(scene, false, true, prefs)!.action.startsWith('Press B '));
+      assert.ok(hollowGuide(scene, true, false, prefs)!.action.startsWith('Tap Quick cut '));
+    }
+  }
+});
+
 test('live threats replace the destination, and visor signals precede sound captions', () => {
   const run = room({ taken: true, beat: 4, threats: 2 });
   const active = { ...run, host: [{ x: 1, z: 428, t: 1, hp: 8 }] as unknown as Run['host'] };

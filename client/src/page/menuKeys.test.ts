@@ -483,9 +483,9 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   for (const text of [keys, page({ touch: true })]) assert.doesNotMatch(text, /Switch view|third person/i);
   assert.match(keys, /Vehicle camera<\/th><td>V<\/td><td>D-pad right</);
   assert.match(page({ touch: true }), /Vehicle camera<\/th><td>View</);
-  assert.match(keys, /Codex<\/th><td>M<.*Starfarer<\/th><td>I<.*Start/);
+  assert.match(keys, /Codex<\/th><td>M<.*Starfarer<\/th><td>Tab \/ I<.*Start/);
   assert.match(keys, /Mute \/ Unmute<\/th><td>U</);
-  assert.match(keys, /Call orbital<\/th><td>Hold Q \+ number<.*Hold ↑ \+ face button/);
+  assert.match(keys, /Call orbital<\/th><td>Tap Q, then a number<.*Hold ↑ \+ face button/);
   assert.match(keys, /Track task<\/th><td>Up \/ Down<.*Zoom map<\/th><td>E \/ Enter<.*Close Codex<\/th><td>Esc \/ M/);
   assert.match(page({ touch: true }), /Tap pin or task.*Tap map.*Tap ×/);
   assert.doesNotMatch(keys, /Arm from wrist|Focus map \/ orbitals|Choose route \/ payload/);
@@ -495,7 +495,7 @@ test('wrist access, field audio and movement tips reflect the active controls', 
   assert.match(mission, /Aim the call<\/th><td>Keep holding the number<.*Let go \/ Right-click<.*Let go \/ LT/);
   assert.doesNotMatch(mission, /Throw armed beacon|Refill ordnance|Grenades hit/);
   const armed = page({ brought: [12, 13] });
-  assert.match(armed, /Refill ordnance<\/th><td>Tap T<\/td><td>Tap D-pad down<.*Grenades hit \/ bounce<\/th><td>V</);
+  assert.match(armed, /Refill ordnance<\/th><td>Tap T<\/td><td>Tap D-pad down<.*Grenades hit \/ bounce<\/th><td>B</);
   assert.match(keys, /id="app"/);
   assert.match(keys, /Use Medpatch \/ Inspect Utility<\/th><td>F<\/td><td>D-pad left</);
   assert.match(pausedCard(pausedAt('breach'), freshPrefs(false)), /Call the boost pack at the west relay/);
@@ -591,4 +591,43 @@ test('on a card over the pause menu B answers its question first, LB and RB scro
   assert.ok(page.find('#sfCard').scrollTop > 0);
   tapOn('#sfCard', back);
   assert.equal(page.find('#sfCard').open, false);
+});
+
+test('keyboard and gamepad step through presets, ordnance mode and the long control reference in order', () => {
+  const { menu, stop, active } = pausedStops();
+  const changes: string[] = [];
+  const choice = (id: string, count: number) =>
+    Object.assign(stop(id), {
+      tagName: 'SELECT',
+      selectedIndex: 0,
+      options: Array.from({ length: count }),
+      dispatchEvent(event: Event) {
+        changes.push(id + ' ' + event.type);
+      },
+    });
+  const scroller = Object.assign(stop('keyBindings'), {
+    classList: { contains: (name: string) => name === 'pScroll' },
+    scrollTop: 0,
+    clientHeight: 100,
+  });
+  const preset = choice('keyPreset', 3);
+  const mode = choice('ordnanceMode', 2);
+  stop('controlReference', scroller);
+  preset.focus();
+  press(menu, 'ArrowRight');
+  menuPad(menu, (button) => button === 15);
+  assert.equal(preset.selectedIndex, 2);
+  menuPad(menu, (button) => button === 13);
+  assert.equal(active(), 'ordnanceMode');
+  press(menu, 'ArrowRight');
+  assert.equal(mode.selectedIndex, 1);
+  menuPad(menu, (button) => button === 15);
+  assert.deepEqual(changes, ['keyPreset change', 'keyPreset change', 'ordnanceMode change']);
+  press(menu, 'ArrowDown');
+  assert.equal(active(), 'controlReference');
+  menuPad(menu, (button) => button === 13);
+  assert.equal(scroller.scrollTop, 78);
+  assert.equal(active(), 'controlReference');
+  press(menu, 'ArrowUp');
+  assert.equal(scroller.scrollTop, 0);
 });

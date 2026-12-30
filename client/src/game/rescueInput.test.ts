@@ -92,15 +92,22 @@ const downPad = (held: boolean): Pad => {
   return { standard: true, pressed, buttons: pressed.map(Number), axes: [] };
 };
 
-test('V and D-pad down change nothing in the field, the bay or on deck', () => {
+test('V strikes in the field by default and never changes the camera on foot', () => {
   const { shell, send } = start();
   const field = { ...shell.run!, step: 'breach' as const, rescue: null, gun: 'Crimson' as const };
   for (const run of [shell.run!, field, { ...field, step: 'orbit' as const, gun: null }]) {
     shell.run = run;
-    send(cameraKey, { ...cameraKey, down: false });
+    for (const keyPreset of ['standard', 'close', 'classic'] as const) {
+      shell.prefs = { ...shell.prefs, keyPreset };
+      send(cameraKey, { ...cameraKey, down: false });
+      assert.deepEqual(shell.take(), run === field && keyPreset === 'standard' ? { acts: ['quick'] } : {});
+      assert.equal(shell.vehicleThirdPerson, false);
+      assert.equal(shell.route, '');
+    }
     controls(shell, downPad(true));
     controls(shell, downPad(false));
     assert.deepEqual(shell.take(), {});
+    assert.equal(shell.vehicleThirdPerson, false);
     assert.equal(shell.route, '');
   }
 });

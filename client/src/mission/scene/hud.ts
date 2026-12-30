@@ -1,11 +1,13 @@
 import { recorder } from './recorder.ts';
-import { toolPrompt, toolUp, yardGuide } from '../repairs.ts';
+import { toolUp } from '../repairs.ts';
+import { toolPrompt, yardGuide } from '../repairPrompts.ts';
 import { foePin, rideHud } from './rideHud.ts';
 import { vehicleOptics } from './vehicleOptics.ts';
 import { called, gunned, mountOf, withGear, type Mount } from '../mount.ts';
 import { rescueStep } from './rescueGuide.ts';
 import { rescueHud } from './rescueHud.ts';
 import { dropReturn, fieldClock, roadBearing, ringRadius, ringZ, routeMarker } from './guidance.ts';
+import { takesRows } from '../dialogue.ts';
 import { replaySite } from '../records.ts';
 import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
@@ -19,7 +21,7 @@ import { Arms } from './elsewhere.ts';
 import { drawFieldArms } from './fieldArms.ts';
 import { strikeFlash } from './strikeScene.ts';
 import { compactRange } from './compactRange.ts';
-import { drawPrompt, type PromptLook } from './prompt.ts';
+import { drawPrompt, fieldLane, type PromptLook } from './prompt.ts';
 import { ctx, edge, field, g, near, padMode, prefs, profile, run, touchMode } from './frame.ts';
 import { angle, atan2, pi } from './shared.ts';
 import { passageHint } from './passage.ts';
@@ -66,7 +68,7 @@ function mark(x: number, y: number, z: number, open: boolean, color = red) {
     dx,
   } = routeMarker(edge, a, dir, {
     touch: touchMode,
-    radio: Boolean(run.note),
+    radio: takesRows(run.note),
     armed: Boolean(run.gun && (run.host.length || run.aim > 0.5)),
     hostile: true,
   });
@@ -168,7 +170,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   if (mount) {
     if (called(mount)) calledRide(target);
     else conquestRide(mount, target);
-    if (!run.dead) drawControls(ctx, fieldPen(ctx, ARMORY), fieldStrip(run, profile, edge, mode));
+    if (!run.dead) drawControls(ctx, fieldPen(ctx, ARMORY), fieldStrip(run, profile, edge, mode, false, prefs));
     return;
   }
   const { step: s, age: t, p } = run;
@@ -177,7 +179,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const activeFrag = liveThrow(run);
   const lesson =
     !profile.drill && !orbitalsOpen && !ordersOpen && !handsFull(run) && !missionOf(run)
-      ? grenadeLesson(run, touchMode, padMode)
+      ? grenadeLesson(run, touchMode, padMode, prefs)
       : undefined;
   const state = weaponState();
   const collecting = run.support?.crate?.near && !toolUp(run);
@@ -193,7 +195,8 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   drawFieldArms(state, orbitalWrist);
   strikeFlash();
   const bracketed = feedback();
-  drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, orbitalsOpen, lesson?.light);
+  const listOpen = orbitalsOpen || (mode === 'keys' && ordersOpen);
+  drawGear(ctx, ARMORY, run, profile, edge, mode, !!state.secondary, listOpen, lesson?.light, prefs);
   traversalHud();
   if (run.brought) landedNames();
   if (run.brought || run.front) calledNames();
@@ -226,7 +229,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
       road,
     });
   } else if (missionOf(run)) missionStrips(run, target);
-  drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, ordnanceIcon('Gatling', true));
+  drawOrbitals(ctx, ARMORY, run, profile, edge, mode, orbitalsOpen, ordnanceIcon('Gatling', true), prefs?.ordnanceMode);
   drawSquad(ARMORY, run, mode, ordersOpen);
   drawSuccessors(ARMORY, run, mode);
   // Nothing below can be done by a soldier who has fallen.
@@ -235,7 +238,8 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const carrying = handsFull(run);
   // Last Stand has its own choice of soldier. A casualty cannot loot, board or interact.
   const missionPrompt = mission && (squadHint(run, use) ?? (!carrying && missionHint(run, use)));
-  const yard = s === 'repair' ? yardGuide(run, touchMode, padMode) : undefined;
+  const hideUtility = mode === 'keys' && listOpen;
+  const yard = s === 'repair' && !hideUtility ? yardGuide(run, touchMode, padMode, prefs) : undefined;
   const obstacle = (s === 'breach' || s === 'survivors') && passageHint(run, touchMode, padMode);
   // A ledge in reach is the next press; one still to walk to waits for the station the soldier stands at.
   const climb = run.p.motion?.ledge !== 0 && obstacle;
@@ -246,9 +250,9 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const patching = run.utility?.held && run.utility.item.kind === 'medkit';
   const full = carrying || patching;
   const waiting = full ? undefined : landedPrompt(use, run, profile);
-  const door = full ? undefined : hatchHint();
-  const tool = full ? undefined : toolPrompt(run, touchMode, padMode);
-  const hollow = hollowGuide(run, touchMode, padMode);
+  const door = full ? undefined : hatchHint(hideUtility);
+  const tool = full || hideUtility ? undefined : toolPrompt(run, touchMode, padMode, prefs);
+  const hollow = hollowGuide(run, touchMode, padMode, prefs);
   const calling = orbitalsOpen || (run.brought && run.action === 'throw' && run.ordnance === 'ready');
   // Do not cover the last boarding call with a crate, a vehicle or a lesson.
   if (mission?.exit.phase === 'closing' && missionPrompt) {
@@ -257,7 +261,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
     // Wait for the hands to come free before advertising a new interaction.
     if (activeFrag && lesson?.field) hint(lesson.field);
   } else if (calling && !activeFrag && !full && !profile.drill && !profile.practice && !returnHint) {
-    const call = callGuide(run, profile, mode, orbitalsOpen);
+    const call = callGuide(run, profile, mode, orbitalsOpen, prefs);
     if (call) hint(call);
   } else if (hollow?.field && (!run.note || run.hollow?.canCut || run.hollow?.pickup)) {
     hint(hollow.field);
@@ -334,8 +338,8 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
         )[s],
     );
   else if (s === 'strafe' && near(0, ringZ) < ringRadius(s)) hint('Hold until Fletcher clears the yard');
-  else if (!ordersOpen && !orbitalsOpen && !full && !run.note) {
-    const tip = guide.hint(run, profile, mode, !!state.secondary, target, !!bracketed);
+  else if (!ordersOpen && !orbitalsOpen && !full && !takesRows(run.note)) {
+    const tip = guide.hint(run, profile, mode, !!state.secondary, target, !!bracketed, prefs);
     if (tip) hint(tip);
   }
   // Only use the direction cue for a hostile not already identified on the compass.
@@ -361,9 +365,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
 export function hint(line: string, more?: Pick<PromptLook, 'reading' | 'progress'>) {
   drawPrompt(ctx, line, {
     ...more,
-    center: 384 + edge.x,
-    left: 233 + edge.l,
-    right: (touchMode ? 511 : 584) + edge.r,
+    ...fieldLane(edge, touchMode),
     top: 365 + edge.b,
     touch: touchMode,
   });

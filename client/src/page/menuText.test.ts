@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Paused } from '../platform/messages.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { factionGlyph } from './starfarerArt.ts';
-import { readPrefs } from '../platform/preferences.ts';
+import { readPrefs } from '../platform/fieldPreferences.ts';
 import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { STYLE } from './menuLook.ts';
 import { pauseStyle } from './pauseStyle.ts';
@@ -45,6 +45,8 @@ test('the settings are read from the browser as the reference reads them, fresh 
     assist: false,
     story: true,
     volume: 1,
+    keyPreset: 'standard',
+    ordnanceMode: 'toggle',
     sens: 2,
     saver: true,
   });

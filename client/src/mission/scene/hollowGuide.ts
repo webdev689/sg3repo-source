@@ -2,15 +2,17 @@
 // not necessarily in the arc of a cut. Only the room can offer the strike.
 import type { Run } from '../run.ts';
 import { soundCaption } from '../hollowCues.ts';
+import { fieldKeys, type FieldControls } from '../../platform/keyBindings.ts';
 
 type State = Pick<Run, 'hollow' | 'blade' | 'p'> & Partial<Pick<Run, 'host'>>;
 
-export function hollowGuide({ hollow, blade, p, host }: State, touch: boolean, pad: boolean) {
+export function hollowGuide({ hollow, blade, p, host }: State, touch: boolean, pad: boolean, prefs?: FieldControls) {
   if (!hollow || hollow.beat >= 8) return;
   const { target, beat, pickup, threats, taken, canCut, since, cuts } = hollow;
   const use = touch ? 'Use' : pad ? 'A' : 'E';
-  const strike = touch ? (blade?.drawn ? 'Strike' : 'Quick cut') : pad || !blade?.drawn ? 'B' : 'Click';
-  const press = touch ? 'Tap ' + strike : pad || !blade?.drawn ? 'Press B' : 'Click';
+  const key = pad ? 'B' : fieldKeys(prefs).melee;
+  const strike = touch ? (blade?.drawn ? 'Strike' : 'Quick cut') : pad || !blade?.drawn ? key : 'Click';
+  const press = touch ? 'Tap ' + strike : pad || !blade?.drawn ? 'Press ' + key : 'Click';
   if (!taken)
     return {
       ...target,

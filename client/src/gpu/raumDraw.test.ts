@@ -1,5 +1,8 @@
 import type { CourtPulse } from '../platform/courtPulse.ts';
-import { airLane, inbound } from './courtFlights.ts';
+import { fitFleet, preserveFleetPlates } from './courtFleet.ts';
+import { drive } from './raumWake.ts';
+import { CARD_LIMIT } from './raumCards.ts';
+import { airLane, inbound, reliefSlots } from './courtFlights.ts';
 import { movingSurfaces } from './courtIndustry.ts';
 import { hoistPanther } from './courtMotorPool.ts';
 import assert from 'node:assert/strict';
@@ -10,13 +13,30 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { ART, artAt } from '../platform/art.ts';
 import { courtUniforms } from './courtWeather.ts';
 import { courtFrustum } from './courtFigures.ts';
-import { localPoint, shipName, type City, type Lamp } from './raumData.ts';
+import { courierName, localPoint, shipName, shuttleName, type City, type Lamp } from './raumData.ts';
 import { carrierAtlas, courtLights, raumDraw } from './raumDraw.ts';
 import { approach, diff, lens, type Pose, type V, type View } from './raumPath.ts';
 import { CLOUDS } from './raumShaders.ts';
 
 const materials = { width: 1024, height: 1280 } as GPUTexture;
 const atlas = () => ({ width: 1024, height: 512, data: new Uint8ClampedArray(1024 * 512 * 4) }) as ImageData;
+
+test('Service Keels retain the yard finish in the two vacated noise rows, clear of contact shadows and registry paint', () => {
+  const cards = { size: CARD_LIMIT * 6 * 48 } as GPUBuffer;
+  const copies: unknown[][] = [];
+  const record = (...args: unknown[]) => copies.push(args);
+  const bake = { copyTextureToBuffer: record, copyBufferToTexture: record };
+  preserveFleetPlates(bake, materials, cards);
+  const layout = { buffer: cards, bytesPerRow: 4096 };
+  const row = (y: number) => ({ texture: materials, origin: [0, y] });
+  const size = [1024, 256];
+  assert.deepEqual(copies, [
+    [row(768), layout, size],
+    [layout, row(0), size],
+    [row(1024), layout, size],
+    [layout, row(256), size],
+  ]);
+});
 
 test('Both carrier shots use the same fitted sheet, replacing only the carrier region on a registry change', () => {
   const uploads: unknown[] = [];
@@ -341,14 +361,15 @@ if (stage)
   test('The staged carrier is the commissioned Keel mesh and exclusively samples its fitted atlas', () => {
     const scene = gunzipSync(readFileSync(join(stage, ART['raum/scene'][0])));
     const length = scene.readUInt32LE();
-    const { parts } = JSON.parse(scene.toString('utf8', 4, 4 + length)) as City;
+    const city = JSON.parse(scene.toString('utf8', 4, 4 + length)) as City;
+    const { parts } = city;
     const start = 4 + Math.ceil(length / 4) * 4;
     const carrier = parts.find((part) => part.id === shipName);
     assert.ok(carrier);
     const tiles = readFileSync(join(stage, ART['raum/materials'][0]));
     assert.equal(tiles.readUInt32BE(16), materials.width);
     assert.equal(tiles.readUInt32BE(20), materials.height);
-    type Group = { first: number; count: number; slot: string; tier: number };
+    type Group = { name: string; first: number; count: number; slot: string; tier: number };
     const { groups, atlas } = JSON.parse(readFileSync(join(stage, ART['mission/keel/hull-parts'][0]), 'utf8')) as {
       groups: Group[];
       atlas: { size: number[] };
@@ -376,6 +397,75 @@ if (stage)
         assert.equal(material === 21 || material === 22, part === carrier, part.id);
       }
     }
+
+    // Validate the live ranges against the same staged carrier, before upload.
+    const vertices = new Float32Array(scene.buffer, scene.byteOffset + start, (scene.length - start) / 4);
+    const chunks: Float32Array[] = [];
+    fitFleet(city, vertices, chunks);
+    const transfer = parts.find((part) => part.id === shuttleName);
+    assert.ok(transfer?.keelScale);
+    assert.equal(transfer.first, carrier.first);
+    assert.equal(groups.at(-1)?.name, 'Inlaid lettering');
+    assert.equal(transfer.count, carrier.count - groups.at(-1)!.count);
+    assert.equal(
+      city.glows.some((glow) => glow[4] === shuttleName),
+      false,
+    );
+    assert.equal(
+      city.movers.some((mover) => /^burn[012]$/.test(mover.name)),
+      false,
+    );
+    for (const side of [-1, 1]) {
+      let closest = Infinity;
+      for (let j = transfer.first * 12; j < (transfer.first + transfer.count) * 12; j += 12) {
+        if (vertices[j + 11] !== 22) continue;
+        const k = transfer.keelScale;
+        const lit: V = [-vertices[j + 2]! * k, vertices[j + 1]! * k, vertices[j]! * k];
+        closest = Math.min(closest, Math.hypot(...diff(drive(side), lit)));
+      }
+      assert.ok(closest < 0.25, 'Transfer jets must reach the illuminated nozzles');
+    }
+    const traffic = parts.filter((part) => part.keelScale && part !== transfer);
+    assert.equal(traffic.length, 21);
+    for (const escort of reliefSlots.slice(1)) {
+      const jets = (id: string) => city.glows.filter((glow) => glow[4] === id).map((glow) => glow[0]);
+      assert.equal(jets(escort.id).length, 2);
+      assert.deepEqual(jets(escort.id), jets(escort.lane));
+      assert.equal(localPoint(new Map(), jets(escort.id)[0]!, escort.id), null);
+    }
+    assert.ok(traffic.some((part) => part.id === courierName));
+    assert.ok(traffic.some((part) => part.id === 'High market / Pier tug'));
+    assert.equal(new Set(traffic.map((part) => part.first)).size, 1);
+    assert.ok(
+      traffic.every((part) => part.first === vertices.length / 12 && part.count > 0 && part.count < transfer.count / 5),
+    );
+    // Every low-detail face has one owner, a normal perpendicular to its
+    // final geometry, and an original Keel material.
+    const distant = chunks[0]!;
+    assert.ok(distant.length / 12 < transfer.count / 9);
+    const seen = new Set<string>();
+    for (let i = 0; i < distant.length; i += 36) {
+      const point = (start: number): V => [distant[start]!, distant[start + 1]!, distant[start + 2]!];
+      const points = [point(i), point(i + 12), point(i + 24)];
+      const key = points
+        .map((vertex) => vertex.join(','))
+        .sort()
+        .join('|');
+      assert.ok(!seen.has(key), 'Coincident plates would fight for depth');
+      seen.add(key);
+      const normal = point(i + 3);
+      assert.ok(Math.abs(Math.hypot(...normal) - 1) < 0.00001);
+      for (const end of [points[1]!, points[2]!]) {
+        const edge = diff(end, points[0]!);
+        const length = Math.hypot(...edge);
+        assert.ok(length > 0);
+        assert.ok(Math.abs(edge[0] * normal[0] + edge[1] * normal[1] + edge[2] * normal[2]) < length * 0.00001);
+      }
+      assert.ok(distant[i + 11] === 21 || distant[i + 11] === 22);
+    }
+    assert.equal(chunks.length, 5);
+    assert.equal(parts.filter((part) => part.id.startsWith('Flight / ') && !part.keelScale).length, 4);
+    assert.ok(chunks.every((chunk) => chunk.every(Number.isFinite)));
   });
 else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
 

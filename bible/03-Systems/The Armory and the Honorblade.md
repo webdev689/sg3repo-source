@@ -230,9 +230,9 @@ ChatGPT's Armory v13 Handguns R5.
   Each of the twenty combinations is a fixed item. It cannot gain levels or take attachments.
   The opening recruit takes Hale's Common Honorblade on the way into the ward. A deployed crew
   carries the grade and pattern chosen in [[The Crew Between Missions]].
-  Every attack uses one key ([[One Key for Every Melee Attack]]). Press **B**, tap B on a pad or use
+  Every attack uses one key ([[One Key for Every Melee Attack]]). Press **V** by default, tap B on a pad or use
   the strip on touch. Sheathed it is a quick cut; drawn, a plunge in the air, a lunge at a sprint, else the chain's next
-  strike (cross, return, rising, then the heavy). The field strip shows B with what it will do now, and **Z** (hold B
+  strike (cross, return, rising, then the heavy). The strip shows the active melee key. **3** by default (hold B
   on a pad) draws or sheathes. Drawn, the fire button strikes the same way and chains while held. Touch uses the strip's
   hit areas and buttons that follow what the player can do. While a press must wait, through a reload, a weapon switch,
   a throw, a climb or a sheathe, the two keys stay in place, dimmed. A boost pack takes nothing from the blade

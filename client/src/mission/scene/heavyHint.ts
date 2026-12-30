@@ -1,4 +1,6 @@
 // What a first tank, drum or pack can do, said once each on a mission, as the weapon gets to it.
+import { fieldKeys } from '../../platform/keyBindings.ts';
+import type { Prefs } from '../../platform/messages.ts';
 import { guns } from '../arms/guns.ts';
 import { isHeavy } from '../../rules/ordnance.ts';
 import type { Run } from '../run.ts';
@@ -18,7 +20,7 @@ const tips = {
   lob: { keys: 'Left mouse   Lob a grenade', pad: 'RT   Lob a grenade', touch: 'FIRE   Lob a grenade' },
   sight: { keys: 'Hold right mouse   Ladder sight', pad: 'Hold LT   Ladder sight', touch: 'AIM   Ladder sight' },
   fuse: {
-    keys: 'V   Grenades bounce first',
+    keys: 'Grenades bounce first',
     pad: 'D-pad →   Grenades bounce first',
     touch: 'FUSE   Grenades bounce first',
   },
@@ -42,7 +44,7 @@ function due(run: Run): keyof typeof tips | undefined {
   return;
 }
 
-export function heavyHint(run: Run, hands: Hands): string | undefined {
+export function heavyHint(run: Run, hands: Hands, prefs?: Pick<Prefs, 'keyPreset'>): string | undefined {
   if (run.t < clock) told.clear();
   clock = run.t;
   const tip = due(run);
@@ -51,6 +53,7 @@ export function heavyHint(run: Run, hands: Hands): string | undefined {
   told.set(tip, since);
   if (run.t - since >= LASTS) return;
   // The same chord opens squad orders. A brief physical tap refills on release.
+  if (tip === 'fuse' && hands === 'keys') return fieldKeys(prefs).fuse + '   ' + tips.fuse.keys;
   const tap = tip === 'refill' && hands !== 'touch' && commands(run);
   return (tap ? 'Tap ' : '') + tips[tip][hands];
 }

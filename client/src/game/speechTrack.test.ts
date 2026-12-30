@@ -4,7 +4,7 @@ import { openingRecruit } from '../../../shared/crew/recruitRoster.ts';
 import { starfarerRecord } from '../../../shared/crew/starfarer.ts';
 import { reading } from '../mission/crew/reading.ts';
 import { radioMouth } from '../mission/crew/speech.ts';
-import { OrbitDialogue } from '../mission/dialogue.ts';
+import { commandRadio, OrbitDialogue } from '../mission/dialogue.ts';
 import { captionAt } from '../platform/directions.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { MissionState } from '../rules/mission.ts';
@@ -312,20 +312,30 @@ function battle(t: number, event = 2, serial = 12, target = 2) {
   });
 }
 
-test('Conquest keeps its countdown HUD, yields to a live dispatch and resumes on the incident clock', () => {
-  const { shell, score, clear } = shellAt('operation', battle(7.9, 0, 11));
+test('Conquest captions the radio once, yields to dispatch and resumes on the incident clock', () => {
+  const { shell, score, said, clear } = shellAt('operation', battle(7.9, 0, 11));
+  const visible = () => shell.run?.note;
   clear();
   shell.stepped(battle(8), [], true);
   assert.ok(!score.some((entry) => entry.kind === 'blurb'));
+  assert.equal(visible(), null);
   shell.stepped(battle(8.25), []);
+  const first = visible();
+  assert.ok(first);
+  assert.equal(first.who, 'Jovian command');
+  assert.equal(first.text, 'Fleetfall C. Clear 30 m before impact');
+  assert.equal(first.born, 108);
   shell.stepped(battle(8.5), []);
-  const first = shell.run?.note;
-  assert.equal(first, null);
+  assert.equal(visible(), first);
   const note = { who: 'Venn', text: 'Hold.', born: 109, end: 109.5 };
   shell.stepped({ ...battle(9), note }, []);
-  assert.equal(shell.run?.note?.text, 'Hold.');
+  assert.equal(visible()?.text, 'Hold.');
   shell.stepped({ ...battle(9.5), note }, []);
+  assert.equal(visible()?.text, first.text);
+  assert.equal(visible()?.born, first.born);
   shell.stepped(battle(10.78), []);
+  assert.equal(visible(), null);
+  assert.equal(said.filter((event) => event.kind === 'announce' && event.text.includes(first.text)).length, 1);
   const sent = score.filter((entry) => entry.kind === 'blurb');
   assert.deepEqual(
     sent.map(({ line, offset }) => [line?.speaker, offset]),
@@ -336,25 +346,51 @@ test('Conquest keeps its countdown HUD, yields to a live dispatch and resumes on
       [undefined, 0],
     ],
   );
+  assert.equal(sent[0]?.line?.text, first.text);
   assert.equal(sent[0]?.line?.take, 12);
   assert.equal(sent[0]?.line?.identity, 'Jovian command');
   assert.deepEqual(sent[0]?.line, sent[2]?.line);
 });
 
+test('all eight Conquest incidents share one visible transcript with the radio, including after a wrist interruption', () => {
+  for (let event = 1; event <= 8; event++) {
+    const dialogue = new OrbitDialogue();
+    const initial = battle(8.1, event);
+    const { note, say } = dialogue.read(initial, false);
+    assert.ok(note?.command);
+    assert.equal(note.command.serial, 12);
+    assert.equal(note.channel, 'radio');
+    assert.equal(note.who, event === 1 || event === 3 ? 'Jovian patrol' : 'Jovian command');
+    assert.equal(say, note.who + ' · ' + note.text);
+    assert.equal(reading(initial, note)?.text, note.text);
+    assert.deepEqual(dialogue.read(battle(8.2, event), true), { note: null, say: '' });
+    const resumed = dialogue.read(battle(8.3, event), false);
+    assert.equal(resumed.say, '');
+    assert.equal(resumed.note?.text, note.text);
+    assert.equal(dialogue.read(battle(event === 5 ? 9.15 : 10.78, event), false).note, null);
+  }
+});
+
+function orderAt(...args: Parameters<typeof battle>) {
+  const run = battle(...args);
+  return { ...run, note: commandRadio(run) };
+}
+
 test('new orders replace the previous take while the same order survives a pause, seat change and wrist interruption', () => {
   const sent: Extract<ScoreCommand, { kind: 'blurb' }>[] = [];
   const track = new SpeechTrack((message) => sent.push(message));
   const company = { seat: 0, names: ['Rain', 'Ash'], owners: [0, 1], level: 2 };
-  const order = { ...battle(8, 1), company };
+  const order = { ...orderAt(8, 1), company };
   track.follow(order, false);
   track.follow({ ...order, paused: true }, false);
-  const moved = { ...battle(8.25, 1), company: { ...company, seat: 1 }, profile: fileOf({ alias: 'Ash' }) };
+  const moved = { ...orderAt(8.25, 1), company: { ...company, seat: 1 }, profile: fileOf({ alias: 'Ash' }) };
   track.follow(moved, false);
-  track.follow(battle(8.4, 1), true);
-  track.follow(battle(8.5, 1), false);
-  track.follow(battle(8.6, 1, 13), false);
+  track.follow(orderAt(8.4, 1), true);
+  track.follow(orderAt(8.5, 1), false);
+  track.follow(orderAt(8.6, 1, 13), false);
   const won = battle(8.7, 1, 13);
-  track.follow({ ...won, conquest: { ...won.conquest!, won: 8.7 } }, false);
+  const over = { ...won, conquest: { ...won.conquest!, won: 8.7 } };
+  track.follow({ ...over, note: commandRadio(over) }, false);
   assert.deepEqual(
     sent.map(({ line }) => line?.take),
     [12, undefined, 12, 13, undefined],
@@ -369,7 +405,7 @@ test('Blackout uses its short transmission, and malformed or expired theater eve
   const sent: Extract<ScoreCommand, { kind: 'blurb' }>[] = [];
   const track = new SpeechTrack((message) => sent.push(message));
   for (const run of [battle(7.99), battle(8, 99), battle(8, 2, 12, 99), battle(8, 5), battle(9.15, 5), battle(10.78)])
-    track.follow(run, false);
+    track.follow({ ...run, note: commandRadio(run) }, false);
   assert.equal(sent.length, 2);
   assert.equal(sent[0]?.line?.text, 'Blackout. Power down. Artillery is out');
   assert.equal(sent[1]?.line, null);
@@ -399,10 +435,16 @@ test('command clears active squad chatter and consumes suppressed reactions with
   const dialogue = new OrbitDialogue();
   dialogue.read(sample(7.8, 41), false);
   assert.ok(dialogue.read(sample(7.9, 40), false).note?.voice);
-  assert.equal(dialogue.read(sample(8, 39), false).note, null);
+  assert.equal(dialogue.read(sample(8, 39), false).note?.command?.serial, 12);
   const blocked = new OrbitDialogue();
   blocked.read(sample(7.9, 41), false);
-  assert.deepEqual(blocked.read(sample(8, 40), false), { note: null, say: '' });
-  for (let n = 1; n <= 6; n++) assert.equal(blocked.read(sample(8 + n / 2, 40), false).note, null);
+  const order = blocked.read(sample(8, 40), false);
+  assert.equal(order.note?.command?.serial, 12);
+  for (let n = 1; n <= 5; n++) {
+    const tick = blocked.read(sample(8 + n / 2, 40), false);
+    assert.equal(tick.note?.text, order.note?.text);
+    assert.equal(tick.say, '');
+  }
+  assert.equal(blocked.read(sample(11, 40), false).note, null);
   assert.equal(blocked.read(sample(11.1, 0), false).note?.text, 'I’m out of ammo!');
 });

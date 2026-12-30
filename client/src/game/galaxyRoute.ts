@@ -18,6 +18,7 @@ import type { Platform } from '../platform/platform.ts';
 import { vesselAccess } from './vesselAccess.ts';
 import type { Ties } from '../net/socialLink.ts';
 import type { SquadLink } from '../net/squadLink.ts';
+import { chartHull } from './chartHulls.ts';
 import { ChartSignals } from './conquestSignal.ts';
 import type { Conquest } from './conquest.ts';
 import type { Atlas } from './conquestPaint.ts';
@@ -41,20 +42,15 @@ interface Chart {
   focus: Pick<ChartFocus, 'draw' | 'release'>;
 }
 
-// Retain only the chart's ship marker before closing the atlas. Conquest uses
-// the original alpha and supplies the tint, as does the deck location plate.
-export function chartShip(bitmap: ImageBitmap, frames: Atlas) {
-  const frame = frames['icon-ship'];
-  if (!frame) return {};
-  const [x, y, w, h] = frame;
+// The deck carries the same Keel as the chart even without a ship frame in the atlas.
+export function chartShip() {
   const ship = new OffscreenCanvas(24, 24);
   const ctx = ship.getContext('2d')!;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(bitmap, x, y, w, h, 0, 0, 24, 24);
-  ctx.globalCompositeOperation = 'source-in';
+  ctx.beginPath();
+  for (const [x, y] of chartHull('icon-ship')!.outline) ctx.lineTo(12 + x * 24, 12 + y * 24);
   ctx.fillStyle = C.gold;
-  ctx.fillRect(0, 0, 24, 24);
-  return { ship };
+  ctx.fill();
+  return ship;
 }
 
 async function loadChart(device: GPUDevice): Promise<Chart> {
@@ -75,7 +71,7 @@ async function loadChart(device: GPUDevice): Promise<Chart> {
         map: new Conquest(data, topology, frames, pass),
         glass: pass.screen,
         focus,
-        ...chartShip(bitmap, frames),
+        ship: chartShip(),
       };
     } catch (error) {
       pass.destroy();

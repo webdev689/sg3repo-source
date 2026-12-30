@@ -80,11 +80,14 @@ export function squadLayout(e: Edges, touch: boolean, mates: number) {
   return { left, top, tab, height, list: tab + height + 2, stride, half: (wide - 2) / 2, width: wide };
 }
 
+/** Where Last Stand begins, over its title. */
+export const standTop = 198;
+
 /** Where a fallen player chooses whom to go on as. */
 function choice(e: Edges, touch: boolean) {
   const width = 232,
     stride = touch ? 34 : 26;
-  return { left: Math.round(384 + e.x - width / 2), top: 248 + e.y, width, stride };
+  return { left: Math.round(384 + e.x - width / 2), top: standTop + 50 + e.y, width, stride };
 }
 
 /** What a press at a place is for: the tab, or the place in the list of the order or the soldier under it. */

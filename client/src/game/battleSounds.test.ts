@@ -5,6 +5,7 @@ import { JobTrack } from './jobTrack.ts';
 import { StrikeTrack } from './strikeTrack.ts';
 import { battleBeds } from './battleBeds.ts';
 import { soundOf } from '../platform/soundSheet.ts';
+import { commandRadio } from '../mission/dialogue.ts';
 import { SpeechTrack } from './speechTrack.ts';
 import type { MissionState } from '../rules/mission.ts';
 import { MissionMood } from './missionMood.ts';
@@ -112,7 +113,10 @@ test('the score follows local danger, its tail, blackout and collapse', () => {
 test('a radio call has a faction voice, resumes at the incident clock, and never restarts with the countdown', () => {
   const heard: Extract<ScoreCommand, { kind: 'blurb' }>[] = [];
   const track = new SpeechTrack((command) => heard.push(command));
-  const speakAt = (t: number, hidden = false) => track.follow(field(t, { started: 8, event: 2, target: 2 }), hidden);
+  const speakAt = (t: number, hidden = false) => {
+    const run = field(t, { started: 8, event: 2, target: 2 });
+    track.follow({ ...run, note: commandRadio(run) }, hidden);
+  };
   speakAt(8);
   speakAt(9.1);
   assert.equal(heard.length, 1);

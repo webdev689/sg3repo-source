@@ -4,8 +4,7 @@ import { fieldMotion } from '../hudMotion.ts';
 import { fleetImpact } from './battleOrders.ts';
 import { exposed } from '../ordnance/observer.ts';
 import { PIECE, strikes } from '../ordnance/clock.ts';
-import { broughtIcon } from '../../platform/ordnanceIcons.ts';
-import { pieceOf } from '../../platform/ordnance.ts';
+import { C } from '../arms/painter.ts';
 import { vesselName } from '../../platform/vesselName.ts';
 import type { StrikeWork } from '../../rules/ordnance.ts';
 import { REACH } from '../ordnance/warnings.ts';
@@ -15,62 +14,32 @@ import type { VehicleState } from '../../rules/vehicles.ts';
 import type { Host } from '../run.ts';
 import { white, rect, text } from './draw.ts';
 import { ctx, edge, field, g, near, prefs, profile, run } from './frame.ts';
-import { painter } from '../../platform/portrait/painter.ts';
+import { callPlate, drawDeployment } from './deploymentHud.ts';
 import { atan2, clamp, max, min, sin } from './shared.ts';
 import { soil } from './level.ts';
 import { biggest, fireMission, strikeCue, strikeResult, wayOut, within } from './strikeCue.ts';
 import { bodyOf, vesselPicture } from './strikeScene.ts';
 
-const [gold, red, ice, ink, smoke] = ['#f5c580', '#ff8159', '#79f2d6', '#07101b', '#9fb0b8'];
-const HIGH = 31;
+const { gold, warn: red, teal: ice, ink } = C;
 
-/** Whether the strikes' readout has the strip, in place of the supplies' and the Kinetic strike's. */
+/** Whether the caller has a strike to show, from targeting through its result. */
 export const strikesRead = (): boolean =>
-  strikes(run.support?.flight?.slot ?? 0) || strikes(run.support?.selected ?? 0) || !!own().length;
+  strikes(run.support?.flight?.slot ?? 0) ||
+  strikes(run.support?.selected ?? 0) ||
+  !!run.works?.some(({ anothers }) => !anothers);
 /** The strikes the player called, and not another of the Company. */
 const own = (): readonly StrikeWork[] => (run.works ?? []).filter(({ anothers }) => !anothers);
 
-const icons = painter(
-  { rect: (x, y, w, h, colour) => rect(x, y, w, h, colour), icon: () => undefined },
-  { glyphs: {} },
-);
-
 /** The vessel is shown for what comes from it, and the piece's own mark for what the jet flies. */
 function strip(): void {
-  const cue = strikeCue({ ...run, works: own() });
+  const works = own();
+  const cue = strikeCue(run.support ? { support: run.support, works } : { works });
   if (!cue) return;
-  const { slot, state, left, full } = cue;
-  const tone = cue.tone === 'red' ? red : gold;
-  const piece = pieceOf(slot)!;
-  const [x, y] = [269 + edge.x, 331 + edge.b];
-  const vessel = slot >= PIECE.beam ? vesselPicture() : null;
-  fieldMotion.draw(
-    ctx,
-    'support',
-    () => {
-      rect(x, y, 230, HIGH, '#07121df0');
-      rect(x, y, 2, HIGH, tone);
-      rect(x + 5, y + 3, 50, 22, '#152034');
-      if (vessel) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x + 5, y + 3, 50, 22);
-        ctx.clip();
-        ctx.imageSmoothingEnabled = true;
-        // The hull is lit for the dark of a sky: twice over, it reads at this size.
-        ctx.drawImage(vessel, x + 0.6, y - 1, 61, 30.5);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(vessel, x + 0.6, y - 1, 61, 30.5);
-        ctx.restore();
-      } else broughtIcon(icons, piece.id, x + 22, y + 7, piece.tint);
-      text(piece.name.toUpperCase(), x + 61, y + 10.5, 8, smoke, 'left', 'Space');
-      text(state, x + 61, y + 22.5, 11.5, tone, 'left', 'Space');
-      if (left) text(left, x + 222, y + 20.5, 12, white, 'right');
-      rect(x + 2, y + HIGH - 3, 228, 3, '#2c3838');
-      rect(x + 2, y + HIGH - 3, 228 * clamp(full), 3, tone);
-    },
-    5,
-  );
+  drawDeployment({
+    ...cue,
+    tone: cue.tone === 'red' ? red : gold,
+    vessel: cue.slot >= PIECE.beam ? vesselPicture() : null,
+  });
 }
 
 /** A gold mark over the head of each enemy in reach; corners round the one it is after. */
@@ -151,9 +120,8 @@ function tag(open: boolean): void {
   if (!alpha) return;
   ctx.save();
   if (!covered) ctx.globalAlpha *= alpha;
-  rect(x - wide / 2, y - 16, wide, 15, '#07131eef');
-  rect(x - wide / 2, y - 16, 2, 15, tone);
-  text(said, x + 1, y - 5.2, 9.5, white, 'center', 'Space');
+  callPlate(x - wide / 2, y - 16, wide, 15, tone);
+  text(said, x, y - 5.2, 9.5, white, 'center', covered ? 'Space' : 'DM');
   rect(x - 0.75, y, 1.5, 6, tone);
   ctx.restore();
 }
@@ -171,16 +139,14 @@ function name(): void {
   const room = min(at.x - wide / 2 - 4, 764 + edge.r - wide / 2 - at.x, at.y - 76, 370 + edge.b - at.y);
   ctx.save();
   ctx.globalAlpha *= fieldMotion.marker('vessel', true, room);
-  rect(at.x - wide / 2, at.y, wide, 14, '#07131eef');
-  rect(at.x - wide / 2, at.y, 2, 14, white);
+  callPlate(at.x - wide / 2, at.y, wide, 14, white);
   text(said, at.x + 1, at.y + 10.3, 9, white, 'center', 'Space');
   ctx.restore();
 }
 
 const plate = (said: string, y: number, tone: string) => {
   const wide = said.length * 7.6 + 24;
-  rect(384 + edge.x - wide / 2, y, wide, 20, '#07131eef');
-  rect(384 + edge.x - wide / 2, y, 2, 20, tone);
+  callPlate(384 + edge.x - wide / 2, y, wide, 20, tone);
   text(said, 385 + edge.x, y + 14, 11.5, tone, 'center', 'Space');
 };
 
@@ -246,10 +212,10 @@ const high = () => Math.min(98 + edge.t, run.returnToArea ? 109 + edge.y : Infin
 // The escape arrow rotates 42 px below the plate's top, with an 18 px outline radius.
 export const strikeBottom = () => high() + 42 + 18;
 
-export function strikeHud(open: boolean, orbitalWrist: number, warned: boolean): void {
-  if (warned) return void (orbitalWrist > 0.15 || strip());
-  const result = strikeResult(own());
-  if (result && !open) fieldMotion.draw(ctx, 'result', () => plate(result.said, high(), result.hit ? gold : ice), -4);
-  // Keep the dial clear during the handoff.
-  if (orbitalWrist <= 0.15) strip();
+export function strikeHud(open: boolean, showStrip: boolean, warned: boolean): void {
+  if (!warned && !open) {
+    const result = strikeResult(own());
+    if (result) fieldMotion.draw(ctx, 'result', () => plate(result.said, high(), result.hit ? gold : ice), -4);
+  }
+  if (showStrip) strip();
 }
