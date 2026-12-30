@@ -51,5 +51,9 @@ export function roomRecovery(parts: Parts) {
     if (crew) enlist(undefined, slot());
     [link, court, company, squad].forEach((room) => room?.networkBack());
   });
-  return { settlement, enlist };
+  const settled = (receipt?: string) => {
+    if (receipt) settlement?.forget(receipt);
+    crew?.ask(slot());
+  };
+  return { settlement, enlist, settled };
 }

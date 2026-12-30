@@ -35,6 +35,7 @@ function back(outcome: 'out' | null, names: readonly string[], state: SquadLink[
     hold: { outcome, exit: { phase: 'closing' }, gates: [] } as never,
   });
   const pending: string[] = [];
+  const paid: unknown[] = [];
   const seen = { reads: 0, paid: false, asked: 0, aboard: false, home: 0, told: 0, left: 0, turns: 0, watched: 0 },
     news: string[] = [];
   const squad = {
@@ -52,7 +53,10 @@ function back(outcome: 'out' | null, names: readonly string[], state: SquadLink[
     ...{ chart: chartOf(), line: () => undefined, landed: () => undefined, war: null },
     ...{ news: (words) => void news.push(words), where: () => 'vessel' },
     company: () => ({ gathered: names.length > 1, leads: true, flies: 'ada' }),
-    settled: () => void seen.reads++,
+    settled: (receipt) => {
+      seen.reads++;
+      paid.push(receipt);
+    },
     pending: (id) => void pending.push(id),
     ...{ left: () => void seen.home++, rejoin: () => void seen.asked++, aboard: () => seen.aboard },
   });
@@ -74,7 +78,7 @@ function back(outcome: 'out' | null, names: readonly string[], state: SquadLink[
     missions.frame(true, 0, []);
     return [missions.pads.plate.action, missions.pads.plate.detail];
   };
-  return { seen, news, pass, missions, pad, pending };
+  return { seen, news, pass, missions, pad, pending, paid };
 }
 
 /** A commander aboard in a Company, or in none, whose room says `rally`. */
@@ -195,8 +199,10 @@ test('a player who hides the page while ready tells the room at once, as a hidde
     frame: () => void says.push(seen.watched[0]),
   });
   squad.rally = { player: 2, seat: null, commanders: [], planned: high, locked: true, start: null } as never;
+  assert.equal(missions.idle, true);
   (missions as unknown as { departure: Departure }).departure.begin();
   assert.deepEqual(says, [['pads', true]]);
+  assert.equal(missions.idle, false, 'late pay must not reload the deck under a player who is ready');
   missions.shown(true);
   assert.deepEqual(says, [['pads', true], 'vessel'], 'no longer at the pads');
   missions.shown(true);
@@ -223,19 +229,22 @@ test('one alone whose page was loaded anew is called back to the mission they we
 });
 
 test('the way back from a mission is held until what it paid is in the player’s file', () => {
-  const { seen, pass, missions } = back('out', ['Harrow', 'Quill']);
+  const { seen, pass, missions, paid } = back('out', ['Harrow', 'Quill']);
+  assert.equal(missions.idle, false);
   pass(TRANSFER.cover + 1);
   assert.deepEqual([seen.home, seen.asked, seen.reads], [0, 0, 0]);
   seen.paid = true;
   pass(0.1);
   pass(0.1);
   assert.deepEqual([seen.home, seen.asked, seen.reads], [0, 1, 1], 'the profile and settled crew are each read once');
+  assert.deepEqual(paid, ['flight'], 'a late check on the same mission has nothing left to wait for');
   missions.renewed();
   pass(0.1);
   assert.equal(seen.home, 0, 'the deck is not there until the campaign plays on from the title');
   seen.aboard = true;
   pass(0.1);
   assert.deepEqual([seen.home, seen.left, missions.mission, missions.briefing.won], [1, 1, undefined, 1]);
+  assert.equal(missions.idle, true);
 });
 
 test('the pads lead back to a mission its player left while it goes on, and never to one that has ended', () => {

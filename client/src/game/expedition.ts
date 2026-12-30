@@ -61,7 +61,8 @@ interface Parts {
   /** Joins the campaign again, whose file is read as it begins (`renewed`), and whether it is on the deck again. */
   readonly rejoin: () => void;
   /** A paid seat can read its settled crew while the results are still open. */
-  readonly settled?: () => void;
+  readonly settled?: (receipt?: string) => void;
+  /** They came back unpaid from the mission of `receipt`. */
   readonly pending?: (receipt: string) => void;
   readonly aboard: () => boolean;
 }
@@ -170,6 +171,11 @@ export class Expedition {
     return seat !== null && start && start.number > paid && (this.early || !this.flew(start)) ? start : null;
   }
 
+  /** Neither on a mission nor on the way to or from one, nor ready for one on a pad. */
+  get idle() {
+    return !this.mission && !this.departure.active && this.route.state !== 'crossing';
+  }
+
   /** What the player hears of the Company they are in, from wherever they are but its pads. */
   private get rally(): Rally | null {
     return (this.heard !== null && this.parts.squad?.rally) || null;
@@ -268,7 +274,7 @@ export class Expedition {
     this.tells();
     if (this.pay !== 'due' || !this.mission || !squad?.paid) return;
     this.pay = 'asked';
-    this.parts.settled?.();
+    this.parts.settled?.(this.mission.play.start?.receipt);
     this.parts.rejoin();
   }
 

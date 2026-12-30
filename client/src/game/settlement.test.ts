@@ -75,3 +75,18 @@ test('two rooms may both number a flight one, but only its own receipt settles e
   pending.frame(1100, true);
   assert.equal(reloads, 2);
 });
+
+test('a mission joined again and paid by its room does not reload the deck a second time', async () => {
+  let checks = 0;
+  const pending = new Settlement(
+    () => 'pilot',
+    () => (checks++, Promise.resolve(true)),
+    () => assert.fail('its room has reloaded the deck already'),
+  );
+  pending.watch(0, 'flight');
+  pending.frame(0, false);
+  await Promise.resolve();
+  pending.forget('flight');
+  pending.frame(1000, true);
+  assert.equal(checks, 1);
+});

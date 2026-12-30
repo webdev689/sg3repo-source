@@ -248,7 +248,7 @@ export async function runGame(
   };
   /** The campaign plays on from the title to where its file was, under a mission its room was lost on. */
   let rejoined = false;
-  const { settlement, enlist } = roomRecovery({
+  const { settlement, enlist, settled } = roomRecovery({
     ...{ accounts, mission, slot, crew, platform },
     ...{ link, war, court, company, squad },
   });
@@ -265,7 +265,7 @@ export async function runGame(
     },
     ...{ file: () => mission.profile(), options: () => optionsOf(shell.prefs) },
     ...{ chart: galaxy, rejoin: () => link.rejoin() },
-    settled: () => crew?.ask(slot()),
+    settled,
     pending: (receipt) => settlement?.watch(slot(), receipt),
     ...{ company: () => company, news: (text) => platform.menus({ kind: 'news', text }) },
     where: () => (home.active ? 'city' : commandDeck(shell.run) ? 'vessel' : null),
@@ -453,7 +453,7 @@ export async function runGame(
         lines.frame(seconds, !!missions.mission && !squad?.outOfStep);
         settlement?.frame(
           now,
-          !!deck && !crossing && !navigating && !shell.route && !shell.commanders.next && link.settled,
+          !!deck && missions.idle && !navigating && !shell.route && !shell.commanders.next && link.settled,
         );
         const run = shell.run;
         painting = false;

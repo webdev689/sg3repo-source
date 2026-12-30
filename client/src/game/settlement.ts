@@ -24,6 +24,11 @@ export class Settlement {
     this.pending.set(receipt, { owner: this.owner(), slot, next: 0, attempts: 0, ready: false, busy: false });
   }
 
+  /** The room itself has said that `receipt` is paid. */
+  forget(receipt: string) {
+    this.pending.delete(receipt);
+  }
+
   networkBack() {
     for (const check of this.pending.values()) check.next = 0;
   }
