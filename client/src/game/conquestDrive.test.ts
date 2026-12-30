@@ -52,7 +52,7 @@ test('a fresh V or D-pad right press changes only the local vehicle camera, incl
   }
 });
 
-test('the Codex, pause and films cannot switch the camera, and V still sets the Lobber fuse on foot', () => {
+test('the Codex, pause and films cannot switch the camera, and B sets the Lobber fuse on foot', () => {
   const shell = driver();
   hear(shell, [key('m'), key('v'), key('v', false)], VIEW);
   controls(shell, padOf([15]));
@@ -69,7 +69,7 @@ test('the Codex, pause and films cannot switch the camera, and V still sets the 
   const soldier = shellAt('operation', { gun: 'Lobber' }).shell;
   soldier.action('vehicleView');
   assert.deepEqual(soldier.take(), {});
-  hear(soldier, [key('v')], VIEW);
+  hear(soldier, [key('b')], VIEW);
   assert.deepEqual(soldier.take().acts, ['fuse']);
   assert.equal(soldier.vehicleThirdPerson, false);
 });

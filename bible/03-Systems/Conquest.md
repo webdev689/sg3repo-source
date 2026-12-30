@@ -99,8 +99,8 @@ so that both get through its entrance.
 ## Field support
 
 Your first four hardpoints keep their original order. Each commander receives four additional calls for
-this deployment. On keyboard hold Q, then hold a number to aim and release the number to throw. Use
-1–4 for personal calls and 5–8 for field support. On controller hold D-pad up and a face button, adding
+this deployment. Press Q to open Orbitals, or hold Q in Hold mode. Hold a number to aim and release it to throw.
+Use 1–4 for personal calls and 5–8 for field support. On controller hold D-pad up and a face button, adding
 RB for field support. On touch open Orbitals and hold the payload. Release it to throw.
 
 | Order | Vehicle | Equipment | Air | Orbital |

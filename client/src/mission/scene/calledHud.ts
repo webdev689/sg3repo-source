@@ -25,7 +25,7 @@ import { foesOf } from './conquestArmour.ts';
 import { drawPosts } from './conquestHud.ts';
 import { gold, rect, red, text } from './draw.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
-import { ctx, edge, padMode, run, touchMode } from './frame.ts';
+import { ctx, edge, padMode, prefs, run, touchMode } from './frame.ts';
 import { fieldPen } from './gear.ts';
 import { hint } from './hud.ts';
 import { toolPrompt, toolUp } from '../repairs.ts';
@@ -161,7 +161,7 @@ function dash(car: Car, ride: Seat | Mount) {
 }
 
 /** What Use and the other seats' keys do beside one, for whoever is on foot. */
-export function hatchHint(): Parameters<typeof hint> | undefined {
+export function hatchHint(hideUtility = false): Parameters<typeof hint> | undefined {
   const { hatch } = run;
   if (!hatch || hatch.does === 'out') return;
   const car = run.vehicles?.find(({ id }) => id === hatch.id);
@@ -175,7 +175,7 @@ export function hatchHint(): Parameters<typeof hint> | undefined {
     right: 'Ride along',
   }[hatch.does];
   // A damaged one can be mended first.
-  const tool = toolUp(run) ? undefined : toolPrompt(run, touchMode, padMode);
+  const tool = hideUtility || toolUp(run) ? undefined : toolPrompt(run, touchMode, padMode, prefs);
   // The pad's left takes the tool out before it takes a seat.
   const left = hatch.left && !(tool && padMode && !touchMode);
   const gun = hatch.gun && hatch.does !== 'gun',

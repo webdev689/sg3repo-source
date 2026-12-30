@@ -98,3 +98,40 @@ test('a finger works the tool by the slot, and by the trigger’s own button whi
     assert.equal(controls(shell, null).fire, true);
   }
 });
+
+test('each field layout dispatches the named melee, utility, blade, fuse and inventory controls once', () => {
+  for (const [keyPreset, melee, blade, utility, fuse, tab] of [
+    ['standard', 'v', '3', 'f', 'b', 'paused'],
+    ['close', 'f', '3', '4', 'v', 'paused'],
+    ['classic', 'b', 'z', 'f', 'v', ''],
+  ] as const) {
+    const { shell } = shellAt('breach', { context: 'deployment', gun: 'Lobber', ...beside() });
+    shell.prefs = { ...shell.prefs, keyPreset };
+    const press = (k: string) => hear(shell, [key(k), key(k, true, true), key(k, false)], VIEW);
+    for (const k of [melee, blade, utility, fuse]) press(k);
+    assert.deepEqual(shell.take().acts, ['quick', 'blade', 'utility', 'fuse'], keyPreset);
+    for (const k of ['v', '3', '4', 'b', 'z', 'f'])
+      if (![melee, blade, utility, fuse].some((used) => used === k)) press(k);
+    assert.deepEqual(shell.take(), {}, 'no stale shortcuts for ' + keyPreset);
+    press('Tab');
+    assert.equal(shell.route, tab, keyPreset);
+    if (!tab) {
+      assert.deepEqual(shell.take().acts, ['switch']);
+      press('I');
+      assert.equal(shell.route, 'paused');
+    }
+  }
+});
+
+test('Shift works with the weapon row, and holding an empty Q or T never selects gear', () => {
+  const { shell } = shellAt('breach', beside());
+  shell.prefs = { ...shell.prefs, keyPreset: 'close' };
+  const row = (code: string, symbol: string) =>
+    ({ kind: 'key', code, key: symbol, down: true, repeat: false }) as const;
+  for (const modifier of ['q', 't']) {
+    hear(shell, [key(modifier), row('Digit3', '#'), row('Digit4', '$'), key(modifier, false)], VIEW);
+    assert.deepEqual(shell.take(), {});
+  }
+  hear(shell, [key('Shift'), row('Digit1', '!'), row('Digit2', '@'), row('Digit3', '#'), row('Digit4', '$')], VIEW);
+  assert.deepEqual(shell.take().acts, ['primary', 'secondary', 'blade', 'utility']);
+});

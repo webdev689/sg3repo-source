@@ -4,7 +4,8 @@ import { pauseContext } from '../platform/missionAccess.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { campaignWeapon } from './weaponInspection.ts';
 import { socialPanel, socialDialog } from './socialPanel.ts';
-import { settingsPanel, settingSlider, settingToggle, type SettingsSection } from './settingsPanel.ts';
+import { fieldKeys, keyPresets, ordnanceModes } from '../platform/keyBindings.ts';
+import { settingsPanel, settingSlider, settingChoice, settingToggle, type SettingsSection } from './settingsPanel.ts';
 import { pauseStart, pauseTabs } from './menuKeys.ts';
 import { identityCard } from './starfarerCard.ts';
 import { pauseHeader } from './commanderBanner.ts';
@@ -20,7 +21,9 @@ const brings = ({ brought }: Paused, id: string) => !!brought?.some((slot) => pi
 type Binding = [action: string, keys: string, pad: string, touch: string];
 
 /** The reference follows the same context as the tabs and the ordnance actually sent down. */
-function pauseControls(run: Paused): string {
+export function pauseControls(run: Paused, prefs: Prefs): string {
+  const keys = fieldKeys(prefs);
+  const hold = prefs.ordnanceMode === 'hold';
   const context = pauseContext(run);
   const field = context === 'deployment';
   const practice = run.drill || run.practice;
@@ -102,22 +105,29 @@ function pauseControls(run: Paused): string {
     const weapons: Binding[] = [
       ['Fire / Aim', 'Click / RMB or J / K', 'RT / LT', 'Fire / Aim'],
       ['Reload', 'R', 'X', 'R'],
-      ['Switch weapon', 'X / 1 / 2', 'Y', 'Swap'],
+      [
+        'Switch weapon',
+        !field || prefs.keyPreset === 'classic' ? 'Wheel / X / Tab / 1 / 2' : 'Wheel / X / 1 / 2',
+        'Y',
+        'Swap',
+      ],
       ['Throw grenade', 'G', 'RB', 'Throw'],
-      ['Melee attack', 'B', 'Tap B', 'Quick cut / Strike'],
-      ['Draw / Sheathe blade', 'Z', 'Hold B', 'Draw blade / Sheathe'],
+      ['Melee attack', keys.melee, 'Tap B', 'Quick cut / Strike'],
+      ['Draw / Sheathe blade', keys.blade, 'Hold B', 'Draw blade / Sheathe'],
       ['Strike / Chain', 'Hold click or J', 'Hold RT', 'Hold Strike'],
     ];
     if (run.drill) weapons.push(['Change hand', 'H', 'D-pad right', 'Hand']);
     if (run.tool)
       weapons.push(
-        ['Repair Tool in hand / Put away', 'F', 'D-pad left', 'Utility'],
+        ['Repair Tool in hand / Put away', keys.utility, 'D-pad left', 'Utility'],
         ['Repair a vehicle', 'Hold click or J', 'Hold RT', 'Hold Repair'],
       );
     else if (!practice && !run.utilityEmpty)
-      weapons.push([field ? 'Use Medpatch / Inspect Utility' : 'Use Medpatch', 'F', 'D-pad left', 'Utility']);
+      weapons.push([field ? 'Use Medpatch / Inspect Utility' : 'Use Medpatch', keys.utility, 'D-pad left', 'Utility']);
     group('Combat', weapons);
-    const calls: Binding[] = [['Call orbital', 'Hold Q + number', 'Hold ↑ + face button', 'Orbitals / item']];
+    const calls: Binding[] = [
+      ['Call orbital', hold ? 'Hold Q + number' : 'Tap Q, then a number', 'Hold ↑ + face button', 'Orbitals / item'],
+    ];
     if (run.brought)
       calls.push(
         ['Aim the call', 'Keep holding the number', 'Keep holding the button', 'Slide'],
@@ -125,7 +135,7 @@ function pauseControls(run: Paused): string {
       );
     else if (run.ordnance === 'ready') calls.push(['Throw armed beacon', 'Q', 'D-pad up', 'Cast']);
     if (brings(run, 'pack')) calls.push(['Refill ordnance', 'Tap T', 'Tap D-pad down', 'Fill']);
-    if (brings(run, 'lobber')) calls.push(['Grenades hit / bounce', 'V', 'D-pad right', 'Fuse']);
+    if (brings(run, 'lobber')) calls.push(['Grenades hit / bounce', keys.fuse, 'D-pad right', 'Fuse']);
     group('Ordnance', calls);
     if (run.squad) {
       const squad: Binding[] = [];
@@ -137,7 +147,7 @@ function pauseControls(run: Paused): string {
       squad.push(['Revive a squadmate', 'Hold E', 'Hold A', 'Hold USE'], carry);
       group('Squad', squad);
     }
-    if (field) system.push(['Starfarer', 'I', 'Start', 'Pause (II)']);
+    if (field) system.push(['Starfarer', keys.inventory, 'Start', 'Pause (II)']);
     hint = 'Crouch while sprinting to slide. Jump toward a ledge and keep moving into it to climb.';
     if (boost && run.boost === null) {
       hint += field
@@ -281,7 +291,15 @@ function pauseSettings(run: Paused, prefs: Prefs, touchScreen: boolean): string 
           !!prefs.largeCaptions,
         ),
     },
-    { id: 'bindings', title: 'Key bindings', summary: 'Control reference', body: pauseControls(run) },
+    {
+      id: 'bindings',
+      title: 'Key bindings',
+      summary: 'Field presets and controls',
+      body:
+        settingChoice('keyPreset', 'Keyboard preset', keyPresets, prefs.keyPreset) +
+        settingChoice('ordnanceMode', 'Ordnance menu', ordnanceModes, prefs.ordnanceMode) +
+        `<div id="controlReference" tabindex="0" role="region" aria-label="Control reference">${pauseControls(run, prefs)}</div>`,
+    },
     ...(run.online
       ? [{ id: 'account', title: 'Account', summary: 'Sign-in and Discord', body: '<div id="account"></div>' } as const]
       : []),

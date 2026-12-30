@@ -49,6 +49,17 @@ test('the tool names its key by a damaged hull, and the trigger once it is in th
   assert.ok(toolUp(slot(true)) && !toolUp(slot(false)));
 });
 
+test('the yard guide and field prompt share the current utility key', () => {
+  const beside = yard({ ...slot(false), p: { x: 22, z: -96 } });
+  const close = { keyPreset: 'close' } as const;
+  assert.equal(toolPrompt(beside, false, false, close)?.prompt, '4   Repair Tool');
+  const guide = yardGuide(beside, false, false, close);
+  assert.equal(guide.prompt, '4   Repair Tool');
+  assert.equal(guide.action, 'Take out the Repair Tool with 4.');
+  assert.equal(yardGuide(beside, false, true, close).prompt, 'D-pad ←   Repair Tool');
+  assert.equal(yardGuide(beside, true, false, close).prompt, 'Utility   Repair Tool');
+});
+
 test('the yard leads from the ring to the tool, the Panther and its turret, with the keys in use', () => {
   const order = (fields: object, touch = false, pad = false) => yardGuide(yard(fields), touch, pad);
   assert.equal(order({ wave: 0 }).order, 'Hold the yard');

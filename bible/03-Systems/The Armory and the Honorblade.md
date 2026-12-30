@@ -215,9 +215,9 @@ the blade they carry are from ChatGPT's Armory v13 Handguns R5.
   the same for every gun, and `firearmMotion.ts` shifts the gun by those pixels, one walk or sprint cycle per step.
   In third person the belt hilt is drawn on the R5 soldier alone and bobs with that soldier's own walk step or
   sprint frame (`hipBob()` in `blade.ts`), so it stays on the hip.
-- **The Honorblade.** Every attack is on one key ([[One Key for Every Melee Attack]]): **B**, a tap of B on a pad, or
+- **The Honorblade.** [[One Key for Every Melee Attack]] uses **V** by default, a tap of B on a pad, or
   the strip on touch. Sheathed it is a quick cut; drawn, a plunge in the air, a lunge at a sprint, else the chain's next
-  strike (cross, return, rising, then the heavy). The field strip shows B with what it will do now, and **Z** (hold B
+  strike (cross, return, rising, then the heavy). The strip shows the active melee key. **3** by default (hold B
   on a pad) draws or sheathes. Drawn, the fire button strikes the same way and chains while held. Touch uses the strip's
   hit areas and buttons that follow what the player can do. While a press must wait, through a reload, a weapon switch,
   a throw, a climb or a sheathe, the two keys stay in place, dimmed. A boost pack takes nothing from the blade

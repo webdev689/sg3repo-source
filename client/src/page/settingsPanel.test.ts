@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { freshPrefs } from './menuText.ts';
+import { freshPrefs, playingLabels } from './menuText.ts';
 import { readPrefs } from '../platform/preferences.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { design, fabric, collection, bannerChoice, bannerStyle } from './commanderBanner.ts';
-import { refreshReturn } from './menuForms.ts';
+import { refreshReturn, wireBindings } from './menuForms.ts';
 import { artAt } from '../platform/art.ts';
 import { settingsPanel, settingSlider, settingToggle, fill, reading } from './settingsPanel.ts';
 
@@ -122,4 +122,84 @@ test('the Company header follows the live timer, including a crew redraw and a r
   assert.equal(banner.textContent, 'Mission live');
   assert.doesNotMatch(pausedCard(inside, prefs), /data-return/);
   assert.doesNotMatch(pausedCard({ ...mission, alone: true }, prefs), /data-return|Return to mission area/);
+});
+
+test('keyboard options refresh their hints and the control table without replacing focused controls', () => {
+  const run = deployedAt('operation', { brought: [12, 13], tool: true });
+  const original = freshPrefs(false);
+  const card = pausedCard(run, original);
+  assert.match(card, /Switch weapon<\/th><td>Wheel \/ X \/ 1 \/ 2</);
+  assert.match(pausedCard(pausedAt('breach'), original), /Switch weapon<\/th><td>Wheel \/ X \/ Tab \/ 1 \/ 2</);
+  assert.match(
+    card,
+    /id="keyPreset" aria-labelledby="labelkeyPreset" aria-describedby="hintkeyPreset"><option value="standard" selected>Standard</,
+  );
+  assert.match(
+    card,
+    /id="ordnanceMode" aria-labelledby="labelordnanceMode" aria-describedby="hintordnanceMode"><option value="toggle" selected>Toggle</,
+  );
+  assert.match(card, /Melee attack<\/th><td>V<.*Draw \/ Sheathe blade<\/th><td>3</);
+  const preset = { id: 'keyPreset', value: '', onchange: () => {} };
+  const mode = { id: 'ordnanceMode', value: '', onchange: () => {} };
+  const hints = { preset: { textContent: '' }, mode: { textContent: '' } };
+  const reference = { innerHTML: '' };
+  const section = {
+    querySelectorAll: (query: string) => (query === '#stGroup-bindings select' ? [preset, mode] : []),
+    querySelector: (query: string) => {
+      if (query === '#hintkeyPreset') return hints.preset;
+      if (query === '#hintordnanceMode') return hints.mode;
+      assert.equal(query, '#controlReference');
+      return reference;
+    },
+  } as unknown as HTMLElement;
+  const sent: unknown[] = [],
+    saved: string[] = [];
+  const menu = {
+    prefs: original,
+    keep() {
+      saved.push(JSON.stringify(this.prefs));
+    },
+  };
+  wireBindings(section, run, menu, (message) => sent.push(message));
+  preset.value = 'close';
+  preset.onchange();
+  assert.match(hints.preset.textContent, /F for melee/);
+  assert.match(
+    reference.innerHTML,
+    /Melee attack<\/th><td>F<.*Repair Tool in hand \/ Put away<\/th><td>4<.*Tap Q, then a number/,
+  );
+  assert.match(reference.innerHTML, /Grenades hit \/ bounce<\/th><td>V<.*Starfarer<\/th><td>Tab \/ I</);
+  menu.prefs = { ...menu.prefs, volume: 0.42 };
+  mode.value = 'hold';
+  mode.onchange();
+  assert.match(hints.mode.textContent, /Hold Q/);
+  assert.match(reference.innerHTML, /Melee attack<\/th><td>F<.*Hold Q \+ number/);
+  preset.value = 'classic';
+  preset.onchange();
+  assert.match(
+    reference.innerHTML,
+    /Wheel \/ X \/ Tab \/ 1 \/ 2.*Melee attack<\/th><td>B<.*Draw \/ Sheathe blade<\/th><td>Z<.*Hold Q \+ number.*Starfarer<\/th><td>I</,
+  );
+  mode.value = 'bad';
+  mode.onchange();
+  assert.equal(saved.length, 3);
+  assert.deepEqual(
+    sent,
+    saved.map((entry) => ({ kind: 'prefs', prefs: readPrefs(entry, false) })),
+  );
+  const restored = readPrefs(saved[2]!, false);
+  assert.deepEqual(restored, { ...original, keyPreset: 'classic', ordnanceMode: 'hold', volume: 0.42 });
+  assert.match(
+    pausedCard(run, restored),
+    /<option value="classic" selected>Classic<.*<option value="hold" selected>Hold</s,
+  );
+});
+
+test('canvas help names the actual ordnance gesture and the key released to throw', () => {
+  const defaults = freshPrefs(false);
+  for (const field of ['drill', 'raum', 'mission'] as const) {
+    assert.match(playingLabels(defaults)[field], /Tap Q, then/);
+    assert.match(playingLabels({ ...defaults, ordnanceMode: 'hold' })[field], /Hold Q and/);
+  }
+  assert.match(playingLabels(defaults).mission, /Release the number to throw/);
 });

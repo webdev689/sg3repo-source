@@ -471,6 +471,7 @@ test('Q and D-pad up use the equipped row order, with one selection and one late
     for (const pad of [false, true]) {
       const available = [1, 2, 3, 4].map((i) => i === slot);
       const { shell } = shellAt(step, { support: orbitalState(available) });
+      if (!pad) shell.prefs = { ...shell.prefs, ordnanceMode: 'hold' };
       const hold = () => controls(shell, padOf([12, index - 1, 7], [1, -1, 1, 0]));
       if (pad) controls(shell, padOf([12]));
       else hear(shell, [key('Q'), key('w'), key('ArrowRight')], VIEW);
@@ -596,10 +597,63 @@ test('only a ready, matching, available selection on the same live stage can com
   }
 });
 
-test('releasing Q, cancelling, changing stage or losing focus clears the quick selector without weapon input', () => {
+test('a tap opens Orbitals until a second tap, cancel or an interruption, without firing', () => {
+  const support = orbitalState([false, true, true, false]);
+  for (const cancel of [
+    key('q'),
+    key('Escape'),
+    pointer('down', 'mouse', 200, 100, 2),
+    { kind: 'blur' },
+    { kind: 'lock', held: false },
+    key('Meta', false),
+  ] as const) {
+    const { shell } = shellAt('pad', { support });
+    hear(shell, [key('q'), key('q', true, true), key('q', false), key('w'), key('j')], VIEW);
+    assert.deepEqual(shell.take(), { orbitals: true });
+    const input = controls(shell, null);
+    assert.deepEqual([input.z, input.fire], [1, false]);
+    hear(shell, [cancel], VIEW);
+    assert.equal(shell.quick.active || shell.paused, false);
+    assert.deepEqual(shell.take(), {});
+    hear(shell, [key('q', false), key('1')], VIEW);
+    assert.deepEqual(shell.take(), { acts: ['primary'] });
+  }
+});
+
+test('a toggled field list hands aim to the number alone, even after an invalid row', () => {
+  const support = orbitalState([false, true, false, false]);
+  const brought = [{ slot: 2, id: 'supply', ready: true, wait: 0 }];
+  for (const cancel of [false, true]) {
+    const { shell } = shellAt('operation', { support, brought });
+    hear(shell, [key('q'), key('q', false), key('2'), key('2', false)], VIEW);
+    assert.deepEqual(shell.take(), { orbitals: true });
+    hear(shell, [key('1')], VIEW);
+    assert.deepEqual(shell.take(), { acts: [{ call: 'supply' }] });
+    shell.stepped(runAt('operation', { t: 4, ordnance: 'ready', support: { ...support, selected: 2 }, brought }), []);
+    assert.deepEqual(shell.take(), {});
+    if (cancel) hear(shell, [key('q'), key('q', false)], VIEW);
+    hear(shell, [key('1', false)], VIEW);
+    assert.deepEqual(shell.take(), { acts: [cancel ? 'cancelOrbital' : 'ordnance'] });
+    assert.equal(shell.quick.active, false);
+    assert.deepEqual(shell.take(), {});
+  }
+});
+
+test('releasing the toggle cannot throw a previous field selection', () => {
+  const support = orbitalState([false, true, false, false], 2);
+  const brought = [{ slot: 2, id: 'supply', ready: true, wait: 0 }];
+  const { shell } = shellAt('operation', { support, brought, ordnance: 'ready' });
+  hear(shell, [key('q'), key('q', false)], VIEW);
+  assert.deepEqual(shell.take(), { orbitals: true });
+  hear(shell, [key('q'), key('q', false)], VIEW);
+  assert.deepEqual(shell.take(), {});
+});
+
+test('in Hold mode, releasing Q, cancelling, changing stage or losing focus clears the quick selector without weapon input', () => {
   const support = orbitalState([false, true, false, true]);
   for (const cancel of [key('q', false), key('Escape'), { kind: 'blur' }, { kind: 'lock', held: false }] as const) {
     const { shell } = shellAt('pad', { support });
+    shell.prefs = { ...shell.prefs, ordnanceMode: 'hold' };
     hear(shell, [key('q'), key('2'), key('4'), key('r'), { kind: 'wheel', dx: 0, dy: 1 }], VIEW);
     assert.equal(shell.orbitalsOpen, true, 'unavailable and absent slots leave the selector up');
     hear(shell, [cancel], VIEW);

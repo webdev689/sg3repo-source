@@ -1,3 +1,4 @@
+import { orbitalHint, type FieldControls } from '../../platform/keyBindings.ts';
 // Long runs have a destination plate at each end. Don't advertise the next
 // encounter while the player is still several blind turns away from it.
 import { passSpan, siegeSpan, pantherLine } from '../../platform/panthers.ts';
@@ -171,6 +172,7 @@ export function openingLesson(
   mode: Hands,
   secondary: boolean,
   tracked: number,
+  prefs?: FieldControls,
 ): [string, string] | undefined {
   const { step, p, armory } = run;
   const codex = binding(mode, 'M', 'View', 'Codex');
@@ -225,6 +227,6 @@ export function openingLesson(
     return ['pin', codex + '   Pin a route to a station'];
   if (step === 'vault' && secondary) return ['swap', binding(mode, 'X', 'Y', 'Swap') + '   Switch weapons'];
   if (step === 'pad' && run.support?.available[1])
-    return ['supply', binding(mode, 'Hold Q', 'Hold D-pad ↑', 'Orbitals') + '   Call Field supplies'];
+    return ['supply', binding(mode, orbitalHint(prefs), 'Hold D-pad ↑', 'Orbitals') + '   Call Field supplies'];
   return;
 }

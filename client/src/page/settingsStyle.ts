@@ -34,6 +34,8 @@ export const settingsStyle = `
 #pause .stScale input{appearance:none;cursor:pointer;touch-action:pan-y;flex:1;width:100%;font:inherit;margin:0;height:2.6em;background:linear-gradient(90deg,var(--ice) var(--fill),#32495b var(--fill)) center/100% .38em no-repeat}
 #pause .stScale input::-webkit-slider-thumb{appearance:none;background:#d2fff5;width:.84em;height:1.56em;border:1px solid #08161f;box-shadow:0 0 0 1px #78cfbf,0 .19em .22em #0007;border-radius:0}
 #pause .stScale input::-moz-range-thumb{background:#d2fff5;width:.84em;height:1.56em;border:1px solid #08161f;box-shadow:0 0 0 1px #78cfbf;border-radius:0}
+#pause .stChoice select{width:36%;min-width:11em;min-height:2.8em;padding:.36em .65em;border:1px solid #526a7d;box-shadow:var(--socket);cursor:pointer;background:#081421;color:var(--ice);font:1.03em var(--label)}
+#pause .stChoice select:focus{border-color:var(--ice)}
 #pause .stCheck{cursor:pointer}
 #pause .stState{display:flex;align-items:center;flex-direction:row-reverse;gap:.9em;padding:.3em 0}
 #pause .stState i:before{content:'OFF';color:#b1bfca}
@@ -116,8 +118,8 @@ export const settingsStyle = `
 @media(orientation:landscape) and (max-width:500px){
  #pause .stRail button .pSymbol,#pause .stFoot>span,#pause .stHead p{display:none}
  #pause .stFoot{justify-content:flex-end}
- #pause .stGauge,#pause .stAct{display:grid;gap:.25em}
- #pause .stScale,#pause .stSecret{width:100%}
+ #pause .stGauge,#pause .stAct,#pause .stChoice{display:grid;gap:.25em}
+ #pause .stScale,#pause .stSecret,#pause .stChoice select{width:100%}
 }
 @media(max-width:680px) and (orientation:portrait){
  #pause #pauseView3:is(:not([hidden]),[inert]){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.68em;padding:.82em}
@@ -137,7 +139,8 @@ export const settingsStyle = `
  #pause .stRows{padding:0 .92em .8em}
  #pause .stRow{padding:.83em 0;gap:.72em}
  #pause .stScale{width:100%}
- #pause .stGauge{display:grid;gap:.25em}
+ #pause .stGauge,#pause .stChoice{display:grid;gap:.25em}
+ #pause .stChoice select{width:100%}
  #pause .stAct{display:grid;gap:.5em}
  #pause .stSecret{width:auto}
  #pause .stRows .stAct button{min-height:max(44px,3em)}

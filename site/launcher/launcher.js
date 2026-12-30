@@ -22,7 +22,18 @@ const PREFS = 'stargrim.hollow-orbit.3.mix',
   CACHE = LOCAL + '.feed';
 const osReduce = matchMedia('(prefers-reduced-motion: reduce)');
 // Keep the game's optional preferences at their effective values, including on older saves.
+const fieldLayouts = {
+  standard: { name: 'Standard', melee: 'V', blade: '3', utility: 'F', fuse: 'B', inventory: 'Tab / I' },
+  close: { name: 'Close quarters', melee: 'F', blade: '3', utility: '4', fuse: 'V', inventory: 'Tab / I' },
+  classic: { name: 'Classic', melee: 'B', blade: 'Z', utility: 'F', fuse: 'V', inventory: 'I' },
+};
+const fieldChoices = {
+  keyPreset: Object.fromEntries(Object.entries(fieldLayouts).map(([id, layout]) => [id, layout.name])),
+  ordnanceMode: { toggle: 'Toggle', hold: 'Hold' },
+};
 const defaults = () => ({
+  keyPreset: 'standard',
+  ordnanceMode: 'toggle',
   volume: 0.78,
   music: 1,
   speech: 1,
@@ -52,7 +63,9 @@ function readGame() {
   if (typeof saved?.volume !== 'number') return prefs;
   for (const key of Object.keys(prefs)) {
     const value = saved[key];
-    if (typeof prefs[key] === 'boolean') {
+    if (Object.hasOwn(fieldChoices, key)) {
+      if (typeof value === 'string' && Object.hasOwn(fieldChoices[key], value)) prefs[key] = value;
+    } else if (typeof prefs[key] === 'boolean') {
       if (typeof value === 'boolean') prefs[key] = value;
     } else if (key === 'sens') prefs[key] = clamp(Number(value) || 1, 0.25, 2);
     else if (typeof value === 'number') prefs[key] = sensitivity(key) ? clamp(value, 0.25, 2) : clamp(value, 0, 1);

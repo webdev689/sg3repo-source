@@ -25,7 +25,9 @@ import { pieceNote } from './commanderWardrobe.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import type { Readings } from './starfarerCard.ts';
 import { drawStarfarer, drawCommanderFace } from './starfarerArt.ts';
-import type { Look, Paused } from '../platform/messages.ts';
+import { pauseControls } from './menuPauseText.ts';
+import { keyPresets, ordnanceModes, isKeyPreset, isOrdnanceMode } from '../platform/keyBindings.ts';
+import type { Look, Paused, Prefs, ToGame } from '../platform/messages.ts';
 import type { Piece } from '../platform/wardrobe.ts';
 
 /** A portrait whose art failed to load stays blank: the game plays on, and the page reports no fault for it. */
@@ -473,4 +475,26 @@ export function wireSocial(
       unsubscribe?.();
     },
   };
+}
+
+/** Only the reference and the changed hint need refreshing. Keep focus, scroll position and the live audio settings. */
+export function wireBindings(
+  section: HTMLElement,
+  run: Paused,
+  menu: { prefs: Prefs; keep(): void },
+  send: (message: ToGame) => void,
+) {
+  for (const select of section.querySelectorAll<HTMLSelectElement>('#stGroup-bindings select')) {
+    select.onchange = () => {
+      const { id, value } = select;
+      if (id === 'keyPreset' && isKeyPreset(value)) menu.prefs = { ...menu.prefs, keyPreset: value };
+      else if (id === 'ordnanceMode' && isOrdnanceMode(value)) menu.prefs = { ...menu.prefs, ordnanceMode: value };
+      else return;
+      const choices = id === 'keyPreset' ? keyPresets : ordnanceModes;
+      section.querySelector('#hint' + id)!.textContent = choices.find((item) => item.id === value)!.hint;
+      section.querySelector('#controlReference')!.innerHTML = pauseControls(run, menu.prefs);
+      send({ kind: 'prefs', prefs: menu.prefs });
+      menu.keep();
+    };
+  }
 }

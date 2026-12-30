@@ -67,3 +67,21 @@ test('a partial or malformed local record cannot pass out-of-bounds values to th
     damageFlash: 0,
   });
 });
+
+test('keyboard preset and ordnance mode persist independently and invalid values fall back safely', () => {
+  for (const keyPreset of ['classic', 'standard', 'close']) {
+    for (const ordnanceMode of ['hold', 'toggle']) {
+      const prefs = { ...freshPrefs(true), keyPreset, ordnanceMode, invertY: true, music: 0.3 };
+      assert.deepEqual(readPrefs(JSON.stringify(prefs), false), prefs);
+    }
+  }
+  const old = readPrefs('{"volume":0.45,"sens":1.35,"assist":false}', false);
+  assert.deepEqual(old, { ...freshPrefs(false), volume: 0.45, sens: 1.35, assist: false });
+  assert.equal(old.keyPreset, 'standard');
+  assert.equal(old.ordnanceMode, 'toggle');
+  assert.deepEqual(
+    readPrefs('{"volume":0.78,"keyPreset":"constructor","ordnanceMode":["hold"]}', false),
+    freshPrefs(false),
+  );
+  assert.equal(readPrefs('{"volume":0.7,"keyPreset":"close","ordnanceMode":false}', false).keyPreset, 'close');
+});

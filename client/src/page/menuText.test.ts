@@ -45,6 +45,8 @@ test('the settings are read from the browser as the reference reads them, fresh 
     assist: false,
     story: true,
     volume: 1,
+    keyPreset: 'standard',
+    ordnanceMode: 'toggle',
     sens: 2,
     saver: true,
   });

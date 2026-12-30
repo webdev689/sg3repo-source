@@ -282,7 +282,8 @@ test('west instructions follow the simulation, including the actual face hit, a 
   run.frag = null;
   run.trace = null;
   run.blade = { drawn: true } as NonNullable<Run['blade']>;
-  assert.match(lesson()!.field, /^Z /);
+  assert.match(lesson()!.field, /^3 /);
+  assert.match(grenadeLesson(run, false, false, { keyPreset: 'classic' })!.field, /^Z /);
   assert.match(grenadeLesson(run, false, true)!.field, /^Hold B /);
   assert.match(grenadeLesson(run, true, false)!.field, /^Sheathe /);
   delete run.blade;
