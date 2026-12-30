@@ -1,6 +1,8 @@
 // The Honorblade's two indexed drawings: the blade in the hand, which the gun kit drew, and the soldier who carries it,
 // from the Armory R5 export with its spark and its hit and miss timing. Both follow one clock and the same combo joins.
 import type { BladeState, Foundry } from '../../platform/armory.ts';
+import { meleeStats } from '../../../../shared/crew/meleeStats.ts';
+import { accents } from '../../platform/meleeArt.ts';
 import { guardLight } from './bladeLight.ts';
 
 /** The bionic hand's sixteen shades, after nothing. */
@@ -48,7 +50,7 @@ interface Directory {
   cells: number;
 }
 
-export const accents = { Crimson: '#ff554a', Jovian: '#54b4ff', Saturnian: '#5ee7a3', Dorset: '#bd94ff' } as const;
+export { accents };
 const foundries: Record<Foundry, number> = { Crimson: 0, Jovian: 1, Saturnian: 2, Dorset: 3 };
 const colour = (hex: string): RGB => [
   parseInt(hex.slice(0, 2), 16),
@@ -115,9 +117,11 @@ function soldierRamp(
   // Keep ownership beside the resolved paint. An empty rifle texel reveals
   // its actual backing material and a glow never changes that material.
   const material = new Uint8Array(ramp.length);
+  const paint = new Uint8Array(ramp.length);
   let pos = 2;
   for (let i = 0; i < ramp.length; i++) {
     const tag = view.getUint8(pos++);
+    if (i <= 30) paint[i] = i;
     // The two pauldrons share suit and outline tags with the body and blade.
     // Keep their original indexed panel and dark seam distinct under a coat.
     material[i] = (i >= 1 && i <= 4) || i === 14 || i === 15 ? 7 : i === 5 || i === 6 ? 8 : tag;
@@ -130,12 +134,16 @@ function soldierRamp(
       const slot = view.getUint16(pos, true);
       const under = view.getUint16(pos + 2, true);
       ramp[i] = rifle?.[slot] || ramp[under]!;
-      if (!rifle?.[slot]) material[i] = material[under]!;
+      if (!rifle?.[slot]) {
+        material[i] = material[under]!;
+        paint[i] = paint[under]!;
+      }
       pos += 4;
     } else if (tag === 6) {
       const under = view.getUint16(pos, true);
       const base = ramp[under]!;
       material[i] = material[under]!;
+      paint[i] = paint[under]!;
       const amount = view.getUint8(pos + 2) * 0.15;
       const glow = (channel: number, shift: number) => {
         const value = (base >>> shift) & 255;
@@ -149,7 +157,7 @@ function soldierRamp(
       pos += 4 * (tag === 3 ? 24 : tag === 4 ? 7 : 4);
     }
   }
-  return Object.assign(ramp, { material });
+  return Object.assign(ramp, { material, paint });
 }
 
 // The third-person sheet stores tight rows in direction-major order. Build the
@@ -181,6 +189,25 @@ export function held(state: BladeState, length: number | undefined): BladeState 
   if (length) shown = { ...shown, p: (Math.floor((shown.p * length) / HOLD) * HOLD) / length };
   if (shown.settleMs !== undefined) shown = { ...shown, settleMs: Math.floor(shown.settleMs / HOLD) * HOLD };
   return shown;
+}
+
+// Keep a 66 ms hold in real time even when the blade has a different swing duration. Map the
+// first held frame after the room's contact to the original impact cel. Simply rescaling the
+// entire clip can skip that drawing on a fast cut or show it before the hit on a heavy one.
+function contactAt(ms: number) {
+  return Math.ceil((ms * 0.46) / HOLD) * HOLD;
+}
+
+function stepped(move: BladeState, clock?: Clock) {
+  const { action, melee } = move;
+  if (!clock || !melee || melee === 'honorblade' || action === 'idle') return held(move, clock?.length);
+  const duration = meleeStats[melee][action][0];
+  const at = Math.floor((duration * move.p + 1e-7) / HOLD) * HOLD;
+  const impact = contactAt(duration);
+  const contact = Math.ceil(clock.impact / HOLD) * HOLD;
+  const shown =
+    at <= impact ? (at * contact) / impact : contact + ((at - impact) * (clock.length - contact)) / (duration - impact);
+  return { ...move, p: shown / clock.length };
 }
 
 export function bladeAtlas(buffer: ArrayBuffer) {
@@ -266,10 +293,12 @@ export function bladeAtlas(buffer: ArrayBuffer) {
     dir: number,
     ramp: ReturnType<typeof soldierRamp>,
     tags?: Uint8Array,
+    source?: Uint8Array,
   ) {
     const id = 8 * row + (dir & 7);
     dst.fill(0);
     tags?.fill(0);
+    source?.fill(0);
     for (let y = 0; y < 80; y++) {
       let offset = rows[id * 80 + y]!;
       const left = side.getUint8(offset++);
@@ -280,6 +309,7 @@ export function bladeAtlas(buffer: ArrayBuffer) {
         const paint = side.getUint16(offset, true);
         dst[i] = ramp[paint]!;
         if (tags) tags[i] = ramp.material[paint]!;
+        if (source) source[i] = ramp.paint[paint]!;
       }
     }
   }
@@ -292,9 +322,13 @@ export function bladeAtlas(buffer: ArrayBuffer) {
 
   // The room can confirm a hit while the previous drawing is still held.
   // Start the spark once both the hit and its contact drawing have arrived.
-  function impactAge({ action, p, impactMs }: BladeState) {
+  function impactAge({ action, p, impactMs, melee }: BladeState) {
     const clock = table.timing[action];
-    if (impactMs === undefined || !clock) return;
+    if (impactMs === undefined || !clock || action === 'idle') return;
+    if (melee && melee !== 'honorblade') {
+      const duration = meleeStats[melee][action][0];
+      return Math.min(impactMs, p * duration - contactAt(duration));
+    }
     const contact = Math.ceil(clock.impact / HOLD) * HOLD;
     return Math.min(impactMs, p * clock.length - contact);
   }
@@ -312,6 +346,6 @@ export function bladeAtlas(buffer: ArrayBuffer) {
     /** The paint of each letter of the hilt at the hip, whose edge is lit as the foundry's. */
     hiltRamp: (foundry: Foundry): Record<string, number> => ({ ...hilt, e: ink(accents[foundry]) }),
     contact: (clip: Clip, dir: number) => table.timing[clip]?.contact[dir],
-    stepped: (state: BladeState) => held(state, table.timing[state.action]?.length),
+    stepped: (state: BladeState) => stepped(state, table.timing[state.action]),
   };
 }

@@ -1,5 +1,6 @@
 import { fieldSkins } from '../armory.ts';
 import { parts, salvage, type ItemKey } from './cargo.ts';
+import { isMelee } from './melee.ts';
 import type { FindKind } from '../missionPay.ts';
 import { roll } from './recruitIdentity.ts';
 export interface Cache {
@@ -41,7 +42,7 @@ export function contents({ kind, seed }: Cache) {
 export function stacked(parcels: readonly Parcel[]): Parcel[] {
   const stacks = new Map<string, Parcel>();
   for (const parcel of parcels) {
-    const key = parcel.item + '/' + parcel.tier;
+    const key = isMelee(parcel.item) ? 'melee-' + stacks.size : parcel.item + '/' + parcel.tier;
     const old = stacks.get(key);
     if (old) old.count += parcel.count;
     else stacks.set(key, { ...parcel });

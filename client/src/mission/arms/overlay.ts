@@ -281,9 +281,9 @@ export function draw(
   const { stow, lift } = orbitalPose(s.orbitalWrist ?? 0, s.action === 'throw');
   const item = heldUtility(utility, s, tone);
   if (item) fieldArt.draw(ctx, e, s, item, tone);
-  else if (guns[s.gun!] && live) {
+  else if ((guns[s.gun!] || s.blade) && live) {
     const travel = s.blade ? bladeTravel(s.blade) : 0;
-    if (stow < 1 && travel < 1) {
+    if (guns[s.gun!] && stow < 1 && travel < 1) {
       drawHeld(ctx, s, e, stow, travel);
     }
     const fold = s.blade ? Math.max(stow, bladeGrip(s.motion)) : 1;

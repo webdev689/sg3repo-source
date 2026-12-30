@@ -1,4 +1,5 @@
 import type { ProtectionStats } from './protection.ts';
+import type { MeleeId } from './melee.ts';
 import type { ArmoryChoice } from '../armory.ts';
 import type { Grenade, SupplyTier } from './supplies.ts';
 import { drills } from './training.ts';
@@ -16,6 +17,8 @@ export interface FieldRecord {
   secondary?: ArmoryChoice;
   /** Totals from the two equipped serials at launch. */
   protection?: ProtectionStats;
+  melee?: MeleeId;
+  readonly meleeTier?: number;
   skill: string;
   habit: string;
   conditioning: string;

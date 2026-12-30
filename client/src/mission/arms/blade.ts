@@ -1,5 +1,5 @@
 // The Honorblade in the hand and on the soldier who carries it, whose poses follow one another. The room owns phase.
-import { artSight, type BladeState, type Foundry } from '../../platform/armory.ts';
+import { artSight, bladeFoundry, type BladeState } from '../../platform/armory.ts';
 import type { bladeOutfit } from '../crew/bladeOutfit.ts';
 import { draw, type Pen, canvas } from '../crew/pen.ts';
 import { rack } from '../crew/rack.ts';
@@ -8,6 +8,7 @@ import type { G } from '../render/g.ts';
 import { fill, repainted } from '../render/repainted.ts';
 import type { Run } from '../run.ts';
 import type { Edges } from '../scene/screen.ts';
+import { mountEdge, soldierEdge } from './bladeProfile.ts';
 import { bladeImpact, bladeView, striking } from './bladeReach.ts';
 import { paintCut, cutBox } from './bladeMargin.ts';
 import { accents, bladeAtlas, type Lean } from './bladeAtlas.ts';
@@ -23,11 +24,6 @@ async function open() {
 }
 export function loadBlade() {
   return (pending ??= open());
-}
-
-function faction(state: Pick<WeaponState, 'armory' | 'gun'>): Foundry {
-  const gun = state.gun;
-  return state.armory?.foundry ?? (gun === 'Dorset' || gun === 'Saturnian' || gun === 'Jovian' ? gun : 'Crimson');
 }
 
 export function bladeTravel(state: BladeState) {
@@ -101,14 +97,16 @@ function firstPerson() {
   const point = ready.createImageData(192, POINT + 1);
   const tip = new Uint32Array(point.data.buffer);
   let padded = -1;
+  let strike: [number, number] | undefined;
   let ink = '',
     ramp: Uint32Array;
   return (ctx: Pen, state: WeaponState, edge: Edges, move: BladeState) => {
-    const foundry = faction(state);
+    const foundry = bladeFoundry(state);
     const tone = state.tone;
     const hand = tone === 'Bionic' ? 6 : typeof tone === 'number' ? tone : 2;
     const steady = !!state.steady;
-    const id = foundry + hand + steady;
+    const pattern = move.melee && move.melee !== 'honorblade' ? move.melee : undefined;
+    const id = foundry + hand + steady + (pattern ?? '');
     if (ink !== id) {
       ink = id;
       ramp = atlas.handRamp(hand, foundry, steady);
@@ -118,10 +116,20 @@ function firstPerson() {
     const shown = atlas.stepped(move);
     const { key, carry } = atlas.sample(shown, !steady && (state.walk ?? 0) > 0.05, steady ? 0 : (state.time ?? 0));
     const attack = striking(key);
-    if (attack) {
+    if (attack || pattern) {
       if (cut.frame !== key) {
         atlas.front(indexed, key, hand, indices);
-        paintCut(cut.pixels, indexed, key, ramp, hand === 6);
+        paintCut(cut.pixels, indexed, key, ramp, hand === 6, !pattern);
+        strike = pattern ? mountEdge(cut.pixels, indexed, key, ramp, pattern) : undefined;
+        if (!attack) {
+          const { w, top, left } = cutBox;
+          for (let y = 0; y < 108; y++) {
+            const offset = (top + y) * w + left + 192;
+            cut.pixels.fill(cut.pixels[offset - 1]!, offset, offset + 4);
+          }
+          const start = (top + 107) * w + left;
+          for (let i = 1; i <= 4; i++) cut.pixels.copyWithin(start + i * w, start, start + 196);
+        }
         cut.post();
         cut.frame = key;
       }
@@ -130,15 +138,22 @@ function firstPerson() {
       blade.post();
       blade.frame = key;
     }
-    const view = bladeView(edge, key);
+    const view = bladeView(edge, key, pattern ? strike : undefined);
     const lunge = shown.action === 'sprint' && shown.p === 0 && key !== 0;
-    if (attack) {
+    const [dx, dy] = attack
+      ? [0, 0]
+      : lunge || (carry && key !== 0)
+        ? lowGuardOffset(state, shown.lower!)
+        : carry
+          ? [carry[0] / 3, carry[1] / 3]
+          : [0, 0];
+    if (attack || pattern) {
       const sx = view.width / 192,
         sy = view.height / 108;
       ctx.drawImage(
         cut.pen.canvas,
-        view.x - Math.round(cutBox.left * sx),
-        view.y - Math.round(cutBox.top * sy),
+        view.x + Math.round(dx * sx) - Math.round(cutBox.left * sx),
+        view.y + Math.round(dy * sy) - Math.round(cutBox.top * sy),
         Math.round(cutBox.w * sx),
         Math.round(cutBox.h * sy),
       );
@@ -154,12 +169,6 @@ function firstPerson() {
         ready.drawImage(ready.canvas, 0, POINT + 107, 196, 1, 0, POINT + 108, 196, 4);
         padded = key;
       }
-      const [dx, dy] =
-        lunge || (carry && key !== 0)
-          ? lowGuardOffset(state, shown.lower!)
-          : carry
-            ? [carry[0] / 3, carry[1] / 3]
-            : [0, 0];
       const sx = view.width / 192,
         sy = view.height / 108;
       const x = view.x + Math.round(dx * sx);
@@ -230,6 +239,8 @@ function contact(pen: Pen, [x, y]: [number, number], frame: number, accent: stri
 export function bladeSoldier() {
   const picture = repainted(96, 80);
   const tags = new Uint8Array(96 * 80);
+  const sheet = new Uint8Array(tags.length);
+  let steelInks: Uint32Array;
   let ink = '',
     sample = '',
     ramp: ReturnType<typeof atlas.bodyRamp>,
@@ -238,7 +249,7 @@ export function bladeSoldier() {
   return (
     run: Run,
     move: BladeState,
-    dir: number,
+    { look: dir, walking }: { look: number; walking: boolean },
     skin: number,
     steel: boolean,
     steady: boolean,
@@ -246,35 +257,45 @@ export function bladeSoldier() {
     dress: ReturnType<typeof bladeOutfit>,
     world?: G,
   ) => {
-    const foundry = faction(run);
+    const foundry = bladeFoundry(run);
     const weapon = run.armory;
     const icon = weapon && firearmIcon(weapon.weapon, artSight(weapon), false, weapon.skin);
     const refills = run.heavy?.pack;
-    const occupied = refills !== undefined || boostPack;
-    const id = foundry + skin + steel + steady + occupied;
+    const occupied = !run.gun || refills !== undefined || boostPack;
+    const pattern = move.melee && move.melee !== 'honorblade' ? move.melee : undefined;
+    const id = foundry + skin + steel + steady + occupied + (pattern ?? '');
     if (ink !== id || icon !== oldIcon) {
       oldIcon = icon;
       ink = id;
       sample = '';
+      if (pattern) steelInks = atlas.handRamp(skin, foundry, steady);
       ramp = atlas.bodyRamp(steel ? 6 : skin, skin, foundry, steady, occupied ? null : icon ? rifle(icon) : undefined);
     }
-    const { row, index, clip } = atlas.sample(atlas.stepped(move), run.walk > 0.05, steady ? 0 : run.t);
-    const age = move.impactMs;
+    const { row, index, clip } = atlas.sample(atlas.stepped(move), walking, steady ? 0 : run.t);
+    const age = atlas.impactAge(move);
     const spark = !steady && age !== undefined && age >= 0 && age < 120 ? Math.floor(age / 30) : -1;
-    const stamp = [row, dir, spark, !!world, refills].join('/');
+    const stamp = [row, dir, spark, !!world, refills, boostPack].join('/');
     if (stamp !== sample || previous !== dress) {
       previous = dress;
-      const point = spark >= 0 && atlas.contact(clip, dir);
+      let point = spark >= 0 && atlas.contact(clip, dir);
       fill(
         picture,
         (pixels) => {
-          atlas.soldier(pixels, row, dir, ramp, tags);
+          atlas.soldier(pixels, row, dir, ramp, tags, pattern ? sheet : undefined);
+          if (pattern) {
+            const tip = soldierEdge(pixels, tags, sheet, steelInks, pattern);
+            if (point && tip) point = tip;
+          }
           const step = clip === 'walk' ? atlas.mount.walkIndex[index]! : -1;
           const visibleHead = dress(pixels, tags, dir, atlas.mount.offsets[row * 8 + dir]!, step, refills);
           if (boostPack && refills === undefined)
             rack(pixels, dir, run.gun, clip === 'walk' ? 'walk' : 'idle', Math.max(0, step), visibleHead);
         },
-        point ? (pen) => contact(pen, point, spark, accents[foundry]) : undefined,
+        point
+          ? (pen) => {
+              if (point) contact(pen, point, spark, accents[foundry]);
+            }
+          : undefined,
       );
       world?.dirty(picture);
       sample = stamp;
@@ -299,14 +320,24 @@ export function beltHilt(pixels: Uint32Array, run: Run, pose: HipPose) {
   const { dir } = pose;
   if (dir > 4 || run.blade || !run.gun) return;
   const { mounts, hipIndex } = atlas.mount;
-  const ramp = atlas.hiltRamp(faction(run));
+  const ramp = atlas.hiltRamp(bladeFoundry(run));
   const [dx, dy, stamp] = mounts[hipIndex[dir]!]!;
   const [bx, by] = hipBob(pose);
   const x = [40, 42, 48, 54, 56][dir]! - dx + bx;
   const y = 42 - dy + by;
-  for (const [i, line] of stamp.entries())
+  for (const [i, line] of stamp.entries()) {
+    // The emitter bands fit on the same belt mount as the stowed blade.
+    const band =
+      run.melee === 'cleaver'
+        ? i === 5 || i === 7
+        : run.melee === 'shiv'
+          ? i === 11
+          : run.melee === 'estoc'
+            ? i === 4
+            : false;
     for (const [j, code] of [...line].entries()) {
-      const ink = ramp[code];
+      const ink = ramp[band && code !== '#' && code !== '.' ? 'e' : code];
       if (ink) pixels[(y + i) * 96 + x + j] = ink;
     }
+  }
 }

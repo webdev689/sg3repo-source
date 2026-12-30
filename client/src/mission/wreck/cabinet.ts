@@ -4,6 +4,7 @@ import type { G } from '../render/g.ts';
 import { abyss, bone, brass, plate } from './insignia.ts';
 import { black, dark, edge, iron, seed, steel } from './kit.ts';
 import { tiles } from './skins.ts';
+import { pulseRate, readings } from './hollowSignal.ts';
 
 function cabinet(ward: boolean, front: boolean) {
   const key = 'dr-cabinet-' + Number(ward) + '-' + Number(front);
@@ -112,25 +113,12 @@ export function monitor(g: G, x: number, y: number, z: number, live: boolean) {
     for (let j = 0; j < 56; j += 8) ctx.fillRect(0, j, 96, 1);
     ctx.fillStyle = live ? '#74d6ae' : '#aa644e';
     ctx.font = 'bold 10px monospace';
-    ctx.fillText(live ? 'ECG  II     --' : 'NO SIGNAL', 5, 12);
+    ctx.fillText(live ? 'ECG  II     ' + pulseRate : 'NO SIGNAL', 5, 12);
     if (live) {
       ctx.strokeStyle = '#8bdcc3';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      for (const [u, v] of [
-        [3, 31],
-        [11, 31],
-        [14, 28],
-        [19, 35],
-        [22, 17],
-        [26, 43],
-        [30, 30],
-        [35, 31],
-        [40, 27],
-        [46, 31],
-        [92, 31],
-      ] as const)
-        ctx.lineTo(u, v);
+      for (const [u, v] of readings) ctx.lineTo(u, v);
       ctx.stroke();
     }
     for (let i = 0; i < 12; i++) ctx.fillRect(5 + 7 * i, 48, 5, 3);

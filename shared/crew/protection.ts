@@ -10,7 +10,8 @@ export type ProtectionSlot = (typeof protectionSlots)[number];
 export const isProtection = (item: unknown): item is Protection => protection.some((one) => one === item);
 export const protectionSlot = (item: Protection): ProtectionSlot =>
   armor.some((one) => one === item) ? 'armor' : 'headgear';
-export const wornHold = (where: string) => protectionSlots.some((slot) => where.startsWith(slot + '-'));
+export const wornSlots = [...protectionSlots, 'melee'] as const;
+export const wornHold = (where: string) => wornSlots.some((slot) => where.startsWith(slot + '-'));
 
 export interface WornPiece {
   readonly kind: Protection;

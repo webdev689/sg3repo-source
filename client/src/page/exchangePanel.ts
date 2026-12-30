@@ -21,8 +21,9 @@ import type { Catalog } from './fieldArmory.ts';
 import { full } from './quantity.ts';
 
 export type Department = 'trade' | 'requests' | 'rewards';
-const groups = ['All', 'Arms', 'Protection', 'Supplies', 'Materials'];
+const groups = ['All', 'Arms', 'Protection', 'Supplies', 'Materials', 'Melee'];
 function category({ kind }: MarketItem) {
+  if (kind === 'melee') return 5;
   if (kind === 'weapon' || kind === 'part') return 1;
   if (kind === 'protection') return 2;
   if (kind === 'material' || kind === 'exchange') return 4;
@@ -74,10 +75,10 @@ function racks(board: MarketBoard, index: number, group: number, book?: Catalog)
       const title = (tier === undefined ? '' : lootTier(tier) + ' ') + weaponLabel(name, each.weapon);
       const grade = tier === undefined ? '' : `<b>${lootTier(tier)}</b>`;
       const cost = item.kind === 'exchange' ? '×' + item.amount + ' ' + itemName(item.cost) : full(price) + ' Cr';
-      return `<button class="fxTile" type="button" data-item="${i}" aria-pressed="${i === index}" aria-label="${text(title)} · ${cost} ${state}" title="${text(title)} · ${cost} ${state}" style="--grade:${tier === undefined ? '#899eaf' : gradeInk[tier]}" ${state ? 'data-state="' + state + '"' : ''} ${item.kind === 'weapon' ? 'data-wide' : ''} tabindex="${i === index ? 0 : -1}"><i>${art(item, book, each.weapon, board.pledge)}</i>${grade}<strong>${text(name)}</strong><small>${item.kind === 'exchange' ? 'Barter' : cost}</small></button>`;
+      return `<button class="fxTile" type="button" data-item="${i}" aria-pressed="${i === index}" aria-label="${text(title)} · ${cost} ${state}" title="${text(title)} · ${cost} ${state}" style="--grade:${tier === undefined ? '#899eaf' : gradeInk[tier]}" ${state ? 'data-state="' + state + '"' : ''} ${item.kind === 'weapon' || item.kind === 'melee' ? 'data-wide' : ''} tabindex="${i === index ? 0 : -1}"><i>${art(item, book, each.weapon, board.pledge)}</i>${grade}<strong>${text(name)}</strong><small>${item.kind === 'exchange' ? 'Barter' : cost}</small></button>`;
     })
     .join('');
-  return `<section class="fxStock"><div class="fxRail"><h2>Vendor stock</h2><small>${board.items.filter(({ item, level }) => item.kind !== 'sale' && (level ?? 1) <= board.standing!.level).length} unlocked</small></div><div class="fxTypes">${tabs}</div><div class="fxGrid">${tiles}</div></section>`;
+  return `<section class="fxStock"><div class="fxRail"><h2>Vendor stock</h2><small>${board.items.filter(({ item, level }) => item.kind !== 'sale' && (level ?? 1) <= board.standing!.level).length} unlocked</small></div><div class="fxTypes">${tabs}</div><div class="fxGrid" data-section-name="${groups[group]}">${tiles}</div></section>`;
 }
 export function saleQuote(offer: MarketOffer, quantity?: number): MarketOffer {
   if (offer.item.kind !== 'sale' || quantity === undefined) return offer;
@@ -100,7 +101,8 @@ function product(board: MarketBoard, original: MarketOffer, book?: Catalog, quan
     sale && tier !== undefined && item.serial
       ? `<p>Serial ${text(item.serial)}${offer.weapon ? ' · Level ' + offer.weapon.level + ' · ' + offer.weapon.xp + ' XP' : ''}</p>`
       : '';
-  const load = item.kind === 'protection' || item.kind === 'weapon' ? board.gearCount : undefined;
+  const load =
+    item.kind === 'protection' || item.kind === 'weapon' || item.kind === 'melee' ? board.gearCount : undefined;
   const pick =
     sale && maximum > 1
       ? `<div class="fxQuantity" aria-label="Quantity to sell" role="group">${[
@@ -122,11 +124,13 @@ function product(board: MarketBoard, original: MarketOffer, book?: Catalog, quan
       ? item.id === 'weapon'
         ? 'The weapon and finish will be lost. Parts return to storage.'
         : 'Only the selected quantity leaves your vessel.'
-      : item.kind === 'protection'
-        ? 'Equip at the crew console. Upgrade with materials to +10. Worn gear is at risk on deployment.'
-        : item.kind === 'weapon'
-          ? offer.weapon?.perks.map((perk) => text(perk.name) + ' · Lv ' + perk.level).join(' / ')
-          : '';
+      : item.kind === 'melee'
+        ? 'Fixed stats. Equip at the crew console.'
+        : item.kind === 'protection'
+          ? 'Equip at the crew console. Upgrade with materials to +10. Worn gear is at risk on deployment.'
+          : item.kind === 'weapon'
+            ? offer.weapon?.perks.map((perk) => text(perk.name) + ' · Lv ' + perk.level).join(' / ')
+            : '';
   return `<section class="fxFocus"><div class="fxRail"><h2>${sale ? 'Sell to vendor' : item.kind === 'exchange' ? 'Exchange' : 'Purchase'}</h2>${sale ? '' : '<small>Level ' + level + '</small>'}</div>
   <div class="fxRead"><div class="mkProduct">
   ${artBox(offer, book, board.pledge)}

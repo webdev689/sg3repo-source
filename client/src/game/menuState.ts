@@ -214,6 +214,7 @@ export function pausedOf(
     ...(rescue && rescue !== 'loss' && { rescue: rescueGuide(rescue, played.touch, played.pad) }),
     primary: flipped ? alternate : selected,
     ...(secondary && { secondary }),
+    ...(field && run.melee && { melee: run.melee, meleeTier: run.meleeTier ?? 0 }),
     support: field ? carried(kit, run, carriedHeavy(run.ammo) ?? '') : null,
     ...(run.brought && { brought: run.brought.map(({ slot }) => slot) }),
     ...(run.tool && { tool: true as const }),

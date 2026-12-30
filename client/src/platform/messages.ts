@@ -1,3 +1,4 @@
+import type { MeleeId } from '../../../shared/crew/melee.ts';
 import type { KeyPreset, OrdnanceMode } from './keyBindings.ts';
 import type { MailSaid } from './mail.ts';
 import type { CourtReply, CourtRequest } from './courtPulse.ts';
@@ -300,6 +301,8 @@ export interface Paused extends Partial<ServiceReadings> {
   /** The starting gun and the ordnance weapon, each null while not carried. */
   readonly primary: GunCarried | null;
   readonly secondary?: GunCarried;
+  readonly melee?: MeleeId;
+  readonly meleeTier?: number;
   readonly support: GunCarried | null;
   /** The beacon's state: `ready`, `inbound`, `spent` or another. */
   readonly ordnance: string;

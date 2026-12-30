@@ -31,6 +31,9 @@ fn manifest() -> Value {
         };
         blank(kind, width, height, limit, 0, gain);
     }
+    for kind in BLADES {
+        blank(kind, 2, 1, 1, 0, 0);
+    }
     for kind in PROTECTION {
         blank(kind, 2, if kind.ends_with("Vest") { 2 } else { 1 }, 1, 0, 0);
     }

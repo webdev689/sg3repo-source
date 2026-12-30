@@ -88,6 +88,9 @@ const CARGO: Wall = Wall { x: -11.65, z: 9., w: 3.0, depth: 6.4, high: 7.42, kin
 /// Each archive wing forks around two cross walls and rejoins at a raised comms conduit.
 pub const WALLS: &[Wall] = &[
     WARD,
+    // The two observing stations split the raised galleries into a main path and a narrow return.
+    Wall { x: -10.75, z: 364.5, w: 1.85, depth: 4.3, high: 4.8, kind: Structure::Hull },
+    Wall { x: 5.15, z: 335., w: 1.85, depth: 4.3, high: 5.8, kind: Structure::Hull },
     GLASS,
     screen(194.),
     screen(199.),
@@ -174,6 +177,7 @@ impl Run {
             .filter(|wall| wall.present(self))
             .chain(self.contact_closed().then_some(SHUTTER))
             .chain(self.rack_closed().then_some(SEAL))
+            .chain(self.membranes())
             .chain(self.has_rack().then_some([LOCKER, RACKS[0], RACKS[1]]).into_iter().flatten())
             .filter(|_| self.land.is_none())
     }
@@ -209,14 +213,26 @@ impl Run {
     #[must_use]
     pub fn wall_at(&self, x: f64, z: f64, padding: f64) -> f64 {
         let by_rack = (288. - padding..=305. + padding).contains(&z) && self.has_rack();
+        let tissue = self.hollow.is_some() && (345. - padding..=418. + padding).contains(&z);
         if !by_rack
-            && ![(190., 203.), (62., 77.), (284., 284.), (380., 388.), (139., 147.), (5., 13.)]
-                .iter()
-                .any(|&(lo, hi)| z >= lo - padding - 1. && z <= hi + padding + 1.)
+            && !tissue
+            && ![
+                (190., 203.),
+                (62., 77.),
+                (284., 284.),
+                (380., 388.),
+                (362., 367.),
+                (332., 338.),
+                (139., 147.),
+                (5., 13.),
+            ]
+            .iter()
+            .any(|&(lo, hi)| z >= lo - padding - 1. && z <= hi + padding + 1.)
         {
             return 0.;
         }
         if !by_rack
+            && !tissue
             && (z - WELL.z).abs() > 2.59 + padding
             && x.abs() < 3.45 - padding
             && ((z - 284.).abs() > 0.18 + padding || !self.contact_closed())
@@ -387,7 +403,10 @@ impl Run {
     /// A failed throw or spending the grenades in an earlier firefight cannot lock the expedition.
     /// The locker feeds a single replacement only while the pressure plate is intact.
     pub(crate) fn resupply_breach(&mut self) {
-        if self.frags != 0 || self.live_frag() {
+        if self.frags != 0
+            || self.live_frag()
+            || self.hollow.is_some_and(|story| story.beat != crate::hollow::Beat::Locker)
+        {
             return;
         }
         if self.rack_closed() && self.near(LOCKER.x, LOCKER.z) < 3.65 {
@@ -425,7 +444,11 @@ impl Run {
             self.note = None;
             if let Some(intro) = &mut self.profile.intro {
                 intro.intake_open = true;
-                self.save();
+                self.hollow = None;
+                // The ward and aperture no longer respawn. The vent runners must keep the
+                // same reward slots whether we cross here or return from a checkpoint.
+                self.loot.recount(self.n);
+                self.checkpoint(Step::Search);
             }
             return;
         }

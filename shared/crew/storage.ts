@@ -34,7 +34,8 @@ import {
   validStack,
   vessel,
 } from './cargo.ts';
-import { isProtection, protectionCap, protectionSlot, protectionSlots, wornHold } from './protection.ts';
+import { fixedMelee, isMelee, meleeSerial } from './melee.ts';
+import { isProtection, protectionCap, protectionSlot, wornSlots, wornHold } from './protection.ts';
 import { gunRecord } from './marketWeapon.ts';
 import { roll } from './recruitIdentity.ts';
 import { aboard, issue, reservedGear, type Roster } from './recruitRoster.ts';
@@ -130,7 +131,7 @@ function mappedStorage(crew: Roster) {
         grids[key] = { width: 5, height: 2, items: [] };
         if (serial) equipped.set(serial, key);
       };
-      for (const slot of protectionSlots)
+      for (const slot of wornSlots)
         grids[slot + '-' + person.id] = { width: 2, height: slot === 'armor' ? 2 : 1, items: [] };
       slot('primary', person.weapon);
       if (crossTrained(record)) slot('secondary', person.secondary);
@@ -141,7 +142,11 @@ function mappedStorage(crew: Roster) {
     if (where === undefined) return void pending.push(item);
     intact(typeof where === 'string');
     if (wornHold(where)) {
-      intact(isProtection(item.kind) && where.startsWith(protectionSlot(item.kind) + '-'));
+      intact(
+        isMelee(item.kind)
+          ? where.startsWith('melee-')
+          : isProtection(item.kind) && where.startsWith(protectionSlot(item.kind) + '-'),
+      );
       const who = where.slice(where.indexOf('-') + 1);
       const owner = crew.soldiers.find((one) => one.id === who);
       // A fallen recruit can leave returned gear or a later replacement aboard.
@@ -160,6 +165,7 @@ function mappedStorage(crew: Roster) {
   const ids = new Set<string>();
   for (const entry of goods) {
     const { id, kind, count, tier, locked, plus } = entry;
+    if (isMelee(kind)) intact(fixedMelee(entry) && meleeSerial(id, itemSerial));
     intact(plus === undefined || (isProtection(kind) && whole(plus) && plus <= protectionCap));
     intact(
       typeof id === 'string' && /^i[a-z0-9]+$/.test(id) && parseInt(id.slice(1), 36) <= itemSerial && !ids.has(id),
@@ -354,7 +360,7 @@ export function handleCargo(crew: Roster, shown: Storage, id: string, order: Car
   const equipped =
     from === equippedKey(id) ||
     from === equippedKey(id, 'secondary') ||
-    protectionSlots.some((slot) => from === slot + '-' + id);
+    wornSlots.some((slot) => from === slot + '-' + id);
   if (!permitted(from) && !equipped) throw Error('Select the Starfarer who holds this item.');
   const grid = shown[from];
   if (!grid) throw Error('This item is on loan.');
@@ -425,7 +431,7 @@ export function stacksOf(grids: Storage): Cargo {
     const things = new Map<string, Omit<Stack, 'cell'>[]>();
     for (const item of items) {
       // Individual equipment and bound rewards are never pooled by the workshop's stack transfers.
-      if (!isStock(item) || isProtection(item.kind) || isReward(item.kind)) continue;
+      if (!isStock(item) || isMelee(item.kind) || isProtection(item.kind) || isReward(item.kind)) continue;
       const { kind, tier, count, locked } = item;
       const stacks = things.get(kind + tier) ?? [];
       const same = stacks.find((stack) => !stack.locked === !locked);

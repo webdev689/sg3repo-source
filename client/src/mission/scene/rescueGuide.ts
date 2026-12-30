@@ -6,13 +6,15 @@ import type { Projected } from '../render/g.ts';
 import type { Edges } from './screen.ts';
 import { angle, clamp } from './shared.ts';
 
-type State = Pick<Run, 'step' | 'rescue'>;
+type State = Pick<Run, 'step' | 'rescue' | 'hollow'>;
 export type RescuePhase = Exclude<NonNullable<Run['rescue']>['phase'], 'done'>;
 
 export function rescueStep(run: State): RescuePhase | undefined {
   const state = run.rescue;
   if (!state || run.step !== 'search' || state.phase === 'done') return;
-  if (state.phase === 'loss' && state.age >= lossNotice) return;
+  // A fast approach reaches the blade while the loss plate is still fading.
+  // Release the shared HUD and touch layer in time for USE, then the strike.
+  if (state.phase === 'loss' && (state.age >= lossNotice || run.hollow?.pickup || run.hollow?.taken)) return;
   return state.phase;
 }
 

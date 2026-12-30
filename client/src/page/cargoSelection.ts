@@ -1,4 +1,4 @@
-import { type CargoSlot, footprint } from '../../../shared/cargo.ts';
+import { type CargoGrid, type CargoSlot, footprint } from '../../../shared/cargo.ts';
 import { isPart, materials } from '../../../shared/crew/cargo.ts';
 import { goodsName } from '../platform/itemFacts.ts';
 import { full } from './quantity.ts';
@@ -102,4 +102,9 @@ function moved(data: CargoPanel, { bay: from, slot: old }: Selection, { bay, slo
 export function gesture(touch: boolean, held: number, far: number): 'rest' | 'drag' | 'scroll' {
   if (!touch || held >= LIFT) return far < 5 ? 'rest' : 'drag';
   return far < 10 ? 'rest' : 'scroll';
+}
+
+export function filledBy(before: CargoGrid, after: CargoGrid) {
+  const counts = new Map(before.items.map((item) => [item.id, item.count]));
+  return after.items.filter((item) => item.count > (counts.get(item.id) ?? item.count));
 }

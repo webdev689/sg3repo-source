@@ -6,6 +6,7 @@ import { addCurrency } from '../loot.ts';
 import { isGoods, isPart, itemName, materials, resale } from './cargo.ts';
 import { priceOf, weaponPrice, type MarketItem } from './market.ts';
 import { isProtection } from './protection.ts';
+import { isMelee } from './melee.ts';
 import type { Roster } from './recruitRoster.ts';
 import { removeGun, stow } from './storage.ts';
 
@@ -31,6 +32,7 @@ function bid(crew: Roster, slot: CargoSlot): Sale | undefined {
   const material = materials.find((one) => one === id);
   if (material) return { ...base, credits: Math.floor(priceOf({ kind: 'material', id: material, name }) / 5) };
   if (isPart(id)) return { ...base, credits: Math.floor(priceOf({ kind: 'part', id, name, tier }) / 4) };
+  if (isMelee(id)) return { ...base, credits: Math.floor(priceOf({ kind: 'melee', id, name, tier }) / 4) };
   if (isProtection(id))
     return {
       ...base,

@@ -25,6 +25,7 @@ const TRADE: [&str; 5] = ["wire", "coil", "surveyCamera", "lens", "regulator"];
 const RARE: [&str; 3] = ["archive", "brassTelescope", "prism"];
 pub(super) const SCRAP: [&str; 7] =
     ["bentPlate", "cableBundle", "crackedVisor", "deadBattery", "burntBoard", "seizedMotor", "brokenPump"];
+pub(super) const BLADES: [&str; 4] = ["honorblade", "shiv", "cleaver", "estoc"];
 pub(super) const PROTECTION: [&str; 6] = ["scoutVest", "fieldVest", "siegeVest", "scoutHelm", "fieldHelm", "siegeHelm"];
 pub(super) const PARTS: [&str; 7] = ["grip", "laser", "dot", "optic", "scope", "extended", "light"];
 
@@ -96,26 +97,36 @@ fn draw(dice: &mut Dice, level: usize, minimum: usize, gun: bool) -> Pick {
         (0, 51..53) | (1, 75..78) | (2, 68..72) | (3, 44..48) | (4, 78..84) => {
             Pick::gear(dice.any(&PROTECTION), row as u32)
         }
+        // Each rarity must consume its own fixed number of draws so that rolling a blade
+        // preserves the seeded contents of every other lane.
+        (1, 78..80) => {
+            let blade = dice.any(&BLADES);
+            dice.below(2);
+            Pick::gear(blade, 1)
+        }
+        (0, 53..55) | (2, 85..87) | (3, 48..52) | (4, 68..71) => Pick::gear(dice.any(&BLADES), row as u32),
         (0, 0..51) => one(dice.any(&CHEAP)),
-        (0, 53..96) => one(SCRAP[dice.pick(&[18, 18, 18, 18, 18, 7, 3])]),
+        // Two common tickets go to blades. Keep the expected material yield from scrap
+        // near 0.49 units per Common roll by weighting motors and pumps more heavily.
+        (0, 55..96) => one(SCRAP[dice.pick(&[17, 17, 17, 17, 17, 10, 5])]),
         (0, _) => Pick::pile("credits", 2 + dice.below(6)),
         (1, 0..75) => Pick::pile("material", 1 + dice.below(2)),
-        (1, 78..90) => Pick::gear(dice.any(&PARTS), dice.below(2)),
+        (1, 80..90) => Pick::gear(dice.any(&PARTS), dice.below(2)),
         (1, _) => one(TRADE[dice.pick(&[35, 25, 15, 15, 10])]),
         (2, 0..68) => {
             let kind = if ticket < 34 { "medkit" } else { dice.any(&["frag", "frag", "inferno", "vortex"]) };
             Pick::gear(kind, dice.pick(&GRADES[level]) as u32)
         }
         (2, 72..85) => one("highGrade"),
-        (2, 85..94) => Pick::gear(dice.any(&PARTS), 2),
+        (2, 87..94) => Pick::gear(dice.any(&PARTS), 2),
         (2, _) => one(RARE[dice.pick(&[45, 35, 20])]),
         (3, 0..44) => one("repairTool"),
-        (3, 48..68) => Pick::gear(dice.any(&PARTS), 3),
+        (3, 52..68) => Pick::gear(dice.any(&PARTS), 3),
         (3, 68..86) => Pick::pile("highGrade", 2),
         (3, _) => one("relic"),
         (4, 0..50) => one("weapon"),
         (4, 50..68) => one("anomalous"),
-        (4, 68..78) => one(dice.any(&["dusk", "glacier", "solar"])),
+        (4, 71..78) => one(dice.any(&["dusk", "glacier", "solar"])),
         (4, 84..96) => one("core"),
         _ => Pick::gear(dice.any(&PARTS), 4),
     }
@@ -170,7 +181,11 @@ impl Stock {
         let serial = format!("field-{seat}-{id}-{lane}");
         self.one(pick.kind, serial.clone(), pick.count, pick.tier).or_else(|| {
             // Older recorded deployments predate the expanded catalog and have only a few blanks.
-            if self.modern() && !PROTECTION.contains(&pick.kind) { None } else { self.one("material", serial, 1, 0) }
+            if self.modern() && !PROTECTION.contains(&pick.kind) && !BLADES.contains(&pick.kind) {
+                None
+            } else {
+                self.one("material", serial, 1, 0)
+            }
         })
     }
 }

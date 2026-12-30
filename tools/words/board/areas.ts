@@ -23,6 +23,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
     'Objectives and orders',
     {
       'Rescue, hatch and passage': 'scene/rescueGuide scene/rescueHud scene/intake scene/passage',
+      'The ward and observatory': 'scene/hollowGuide mission/hollowCues mission/src/hollow',
       'Grenades and repairs': 'mission/demolition mission/repairs',
       'Orders on the map': 'scene/watchOrders',
       'Operations': 'platform/operationOrders operations/sortieOrders',
@@ -103,6 +104,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
     'Gear, shops and workshop',
     {
       'Inventory': 'page/pauseInventory page/recovery crew/fieldCargo crew/flightCargo',
+      'Melee weapons': 'page/meleeView crew/melee platform/meleeArt',
       'Cargo and storage': 'page/cargo* page/quantity game/cargoView crew/cargo crew/storage shared/fieldCargo',
       'Weapons':
         'page/weapon* page/armoryPanel page/fieldArmory platform/armory* shared/armory crew/weapon* crew/gearDesk',

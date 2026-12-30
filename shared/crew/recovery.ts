@@ -13,6 +13,7 @@ import {
 } from '../cargo.ts';
 import { currencyStackLimit, isCurrency } from '../loot.ts';
 import { isPart, isReward, materials, slots, STACK_MOST, validStack, vessel } from './cargo.ts';
+import { fixedMelee, isMelee } from './melee.ts';
 import { isProtection, protectionSlot, wornHold } from './protection.ts';
 import { type Parcel, stacked } from './fieldCargo.ts';
 import { bearLosses, type Down, fatesOf, hasPart, type Lost, onePart, partsOn } from './losses.ts';
@@ -76,6 +77,7 @@ function validSlot(value: unknown): value is CargoSlot {
     count > (isCurrency(kind) ? currencyStackLimit : STACK_MOST)
   )
     return false;
+  if (isMelee(kind) && !fixedMelee(value)) return false;
   // An issued tin can travel in a pack, but the mission cannot create one or top it up.
   const issued = isReward(kind) || isMovingSkin(kind);
   if (fromField(value.id) && (issued || (value.plus !== undefined && value.plus !== 0))) return false;
@@ -175,8 +177,9 @@ export function returnedPacks(raw: unknown, team: readonly Sent[]): ReturnedPack
           if (!went.delete(piece.id)) return null;
           continue;
         }
-        if (piece.worn !== true || !isProtection(piece.kind) || !piece.id.startsWith('i')) return null;
-        const slot = protectionSlot(piece.kind);
+        if (piece.worn !== true || !(isProtection(piece.kind) || isMelee(piece.kind)) || !piece.id.startsWith('i'))
+          return null;
+        const slot = isMelee(piece.kind) ? 'melee' : protectionSlot(piece.kind);
         if (slots.has(slot) || worn.has(piece.id)) return null;
         worn.add(piece.id);
         slots.add(slot);
@@ -199,8 +202,15 @@ export function returnedPacks(raw: unknown, team: readonly Sent[]): ReturnedPack
   const sentItems = new Map(packs.flatMap(({ down = [] }) => down.map((item) => [item.id, item] as const)));
   for (const { items } of packs) {
     for (const item of items) {
-      if (!item.found || scrapOf(item.id)) continue;
       const original = sentItems.get(item.id);
+      // A packed blade cannot change pattern or grade, even when another soldier carries it home.
+      if (
+        original &&
+        (isMelee(original.kind) || isMelee(item.kind)) &&
+        (original.kind !== item.kind || original.tier !== item.tier)
+      )
+        return null;
+      if (!item.found || scrapOf(item.id)) continue;
       if (!original) {
         if (!materialLimit(item)) return null; // A pre-departure-record room could only top up materials.
       } else if (original.kind !== item.kind || original.tier !== item.tier || original.count < item.count - item.found)

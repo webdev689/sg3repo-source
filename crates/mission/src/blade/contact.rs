@@ -16,15 +16,29 @@ struct Contact {
     at: [f64; 3],
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Arc {
+    Approach,
+    Primary,
+    Sweep,
+}
+
 impl Run {
-    fn blade_contact(&self, index: usize, cut: Move, wide: bool) -> Option<Contact> {
+    fn blade_contact(&self, index: usize, cut: Move, arc: Arc) -> Option<Contact> {
         let foe = &self.host[index];
         if foe.phased() || foe.hp <= 0. || foe.t < 0. || foe.brood_id.is_some() && foe.appearance < 0.42 {
             return None;
         }
         let (across, depth, _, distance) = self.sight(foe.x, foe.z)?;
-        let reach = cut.stroke().reach;
-        if distance > reach || across.abs() > 0.55 + depth * if wide { 1. } else { 0.4 } {
+        let reach = self.soldier.melee.stroke(cut).reach;
+        // The lunge and plunge ranges acquire a target for the approach. At contact the
+        // edge must actually reach it, even if it came into view late or a ledge stopped us.
+        let horizontal = if arc != Arc::Approach && matches!(cut, Move::Lunge | Move::Plunge) {
+            self.soldier.melee.stroke(Move::Heavy).reach
+        } else {
+            reach
+        };
+        if distance > horizontal || across.abs() > 0.55 + depth * if arc == Arc::Sweep { 1. } else { 0.4 } {
             return None;
         }
         let me = self.player;
@@ -45,9 +59,9 @@ impl Run {
         Some(Contact { index, across, distance, at: [foe.x, y, foe.z] })
     }
 
-    fn engaged(&self, cut: Move) -> Option<Contact> {
+    fn engaged(&self, cut: Move, arc: Arc) -> Option<Contact> {
         (0..self.host.len())
-            .filter_map(|index| self.blade_contact(index, cut, false))
+            .filter_map(|index| self.blade_contact(index, cut, arc))
             .min_by(|a, b| a.across.abs().total_cmp(&b.across.abs()).then_with(|| a.distance.total_cmp(&b.distance)))
     }
 
@@ -58,19 +72,23 @@ impl Run {
         if !matches!(swing.cut, Move::Lunge | Move::Plunge) || swing.struck {
             return (x, z);
         }
-        let close = |at| ease((swing.phase(at) - 0.16) / (IMPACT - 0.16));
+        let close = |at| ease((swing.phase(self.soldier.melee, at) - 0.16) / (IMPACT - 0.16));
         let (before, now) = (close(self.t - DT), close(self.t));
         if now <= before {
             return (x, z);
         }
-        let Some(target) = self.engaged(swing.cut) else { return (x, z) };
-        if target.distance <= 2.3 {
+        let Some(target) = self.engaged(swing.cut, Arc::Approach) else { return (x, z) };
+        // A lunge or plunge leaves room for the next light cut, even with the short fighting knife.
+        let stop = min(2.3, self.soldier.melee.stroke(Move::Cross).reach - 0.2);
+        if target.distance <= stop {
             return (x, z);
         }
         let me = self.player;
         let dx = (target.at[0] - me.x) / target.distance;
         let dz = (target.at[2] - me.z) / target.distance;
-        let step = (target.distance - 2.3) * (now - before) / (1. - before);
+        // Turning onto another target must not spend skipped or obstructed travel in one tick.
+        let span = self.soldier.melee.stroke(swing.cut).reach - stop;
+        let step = min(span, (target.distance - stop) / (1. - before)) * (now - before);
         let mut moved = 0.;
         while moved < step {
             let next = min(step, moved + 0.08);
@@ -83,16 +101,18 @@ impl Run {
     }
 
     pub(super) fn hit_blade(&mut self, cut: Move) -> bool {
-        let Some(primary) = self.engaged(cut) else { return false };
+        let Some(primary) = self.engaged(cut, Arc::Primary) else {
+            return self.cut_membrane(self.soldier.melee.stroke(cut).reach);
+        };
         self.hit = 1.;
         self.hit_kind = HitKind::Hit;
         self.sound("bladeImpact");
-        let damage = cut.stroke().damage;
+        let damage = self.soldier.melee.damage(cut, self.soldier.melee_tier);
         self.strike(primary, damage, cut);
         if matches!(cut, Move::Heavy | Move::Rising | Move::Plunge) {
             for index in 0..self.host.len() {
                 if index != primary.index
-                    && let Some(other) = self.blade_contact(index, cut, true)
+                    && let Some(other) = self.blade_contact(index, cut, Arc::Sweep)
                     && (other.across - primary.across).abs() > 0.4
                 {
                     self.strike(other, damage * 0.55, cut);

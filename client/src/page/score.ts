@@ -369,7 +369,7 @@ export class Score {
       const valid = () => !this.paused && ticket === this.generation && this.last.get(clock) === t;
       const emit = (sample: Sample, when: number, side: number) =>
         this.admit(name, side, { ...sample, gain: sample.gain * gain, ...(spot && { at: spot }) }, when);
-      void this.kit.play(audio, this.load, name, t, pan, valid, emit).catch((error: unknown) => {
+      void this.kit.play(audio, this.load, name, t, pan, valid, emit, rate).catch((error: unknown) => {
         if (valid()) this.failure = String(error);
       });
       return;

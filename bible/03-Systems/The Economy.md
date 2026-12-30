@@ -307,7 +307,7 @@ range of ranks (`protectionCost` in `shared/crew/protection.ts`).
 | Legendary | 50 | 14 | 2 |
 | Isotope | 55 | 18 | 3 |
 
-Weapons, protection and supply stacks share a 300-item allowance whether worn, packed or aboard.
+Weapons, melee weapons, protection and supply stacks share a 300-item allowance, whether worn, packed or aboard.
 At capacity a crew can move a stack or top one up, but cannot split off another stack. Materials
 and faction rewards take no gear allowance. The lobby shows the effects of worn gear. The room
 privately compares each selected soldier’s worn serials when the countdown starts and checks again
@@ -436,6 +436,9 @@ along as they were.
 - All six pieces of protection can appear at every grade. Their combined shares within the Common,
   Uncommon, Rare, Legendary and Isotope rows are 2%, 3%, 4%, 4% and 6% respectively. When a gun is
   unavailable, the Isotope row draws from its non-weapon half and the protection share rises to 12%.
+- All four melee weapons can appear at every grade. Their combined shares within the Common, Uncommon, Rare,
+  Legendary and Isotope rows are 2%, 2%, 2%, 4% and 3%, or 6% of the Isotope row when a gun is unavailable. They
+  took those shares from scrap, attachments and Isotope finishes.
 - Each commander has their own roll at every container, and the commander's soldiers share what it holds. Leaving and
   coming back preserves what was left. A commander sees four guns from containers on a mission at most.
 - The container also rolls once for shared Alloy or Shards. The squad can recover the same units only once.

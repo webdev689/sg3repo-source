@@ -113,6 +113,7 @@ fn check(seen: &mut Seen, pilot: &Pilot, before: &Run) {
             if before.rack_at.is_none() && run.rack_at.is_some() {
                 assert!(before.live_frag() && !run.live_frag());
                 assert!(run.profile.rescue_done && run.scout_at.is_none());
+                assert_eq!(run.kills, 5, "two in the ward and three at the aperture");
                 seen.opened_rack = true;
             }
             if !seen.opened_rack {
@@ -217,7 +218,7 @@ fn the_pilot_flies_the_campaign_to_the_debrief_as_play_cjs_does() {
     let run = &pilot.run;
     assert!(pilot.practice.is_none(), "campaign timed out before the debrief");
     assert_eq!(log.finished, 1, "timed out at {:?}", run.step);
-    assert_eq!(log.count("rupture"), 2, "first the blocked path, then the turbine seal");
+    assert_eq!(log.count("rupture"), 3, "the last membrane, the intake weld and the turbine seal");
     assert_eq!(log.count("flickerDeath"), 3, "the specimen gallery's and one at each of the archive's recorders");
     assert_eq!(log.defeats, 0);
     assert_eq!(log.scenes.iter().map(|step| step.name()).collect::<Vec<_>>(), BEATS);

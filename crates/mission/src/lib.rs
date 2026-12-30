@@ -38,6 +38,7 @@ mod frag;
 mod front;
 pub mod haul;
 pub mod hold;
+mod hollow;
 mod intro_actions;
 pub mod json;
 pub mod land;

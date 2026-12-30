@@ -13,7 +13,7 @@ import { navigation, drawCompass } from './compass.ts';
 import { briefingZ } from '../../platform/briefings.ts';
 import type { Gun, Step } from '../run.ts';
 import { handsFull } from '../squad.ts';
-import { gold, rect, red, text, white } from './draw.ts';
+import { gold, ice, rect, red, text, white } from './draw.ts';
 import { drawUtilityEffect } from '../arms/utilityEffects.ts';
 import { damageFilm, damageNumbers, feedback } from './feedback.ts';
 import { drawPlates, platesOf } from './plates.ts';
@@ -33,6 +33,7 @@ import { landedPrompt } from './supportCue.ts';
 import { callGuide, FieldGuide } from './fieldGuide.ts';
 import { Vault } from './vault.ts';
 import { grenadeLesson, intakeHint, swapAction } from './intake.ts';
+import { hollowGuide, hollowCaption, hollowSound } from './hollowGuide.ts';
 import { weaponState } from './weapon.ts';
 import { clearPickups } from './pickups.ts';
 import { ARMORY } from '../arms/sheets.ts';
@@ -40,7 +41,7 @@ import { ordnanceIcon } from '../arms/ordnanceArt.ts';
 import { drawOrbitals } from './quickOrbitals.ts';
 import { drawControls, drawGear, fieldPen, fieldStrip } from './gear.ts';
 import { traversalHud } from './traversal.ts';
-import { strip } from './strip.ts';
+import { strip, stripRow } from './strip.ts';
 import { foesOf } from './conquestArmour.ts';
 import { gunReadings, markFoes } from './conquestGun.ts';
 import { drawPosts } from './conquestHud.ts';
@@ -204,6 +205,15 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const use = touchMode ? 'Use' : padMode ? 'A' : 'E';
   if (meter) Vault.fight(meter);
   if (!run.dead) drawCompass(ctx, edge, p.yaw, waypoints);
+  const message = hollowCaption(run.hollow);
+  const sound = hollowSound(run.hollow);
+  if (message && !run.dead)
+    stripRow(124, 36, sound ? 48 : 33, () => {
+      rect(-119, 4, 2, sound ? 39 : 24, gold);
+      text(message[0], -110, 13, 10.5, gold, 'left', 'Space');
+      text(message[1], -110, 26, 11.5, white, 'left', 'Space');
+      if (sound) text(sound, -110, 40, 10.5, ice, 'left', 'Space');
+    });
   if (s === 'siege' || s === 'strafe') {
     // Keep the strike cue under the compass, clear of the Orbital tab.
     const { progress, seconds } = fieldClock(s, t);
@@ -242,6 +252,7 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   const waiting = full ? undefined : landedPrompt(use, run, profile);
   const door = full ? undefined : hatchHint(hideUtility);
   const tool = full || hideUtility ? undefined : toolPrompt(run, touchMode, padMode, prefs);
+  const hollow = hollowGuide(run, touchMode, padMode, prefs);
   const calling = orbitalsOpen || (run.brought && run.action === 'throw' && run.ordnance === 'ready');
   // Do not cover the last boarding call with a crate, a vehicle or a lesson.
   if (mission?.exit.phase === 'closing' && missionPrompt) {
@@ -252,6 +263,8 @@ function fieldHud(target: number, orbitalsOpen: boolean, orbitalWrist: number, o
   } else if (calling && !activeFrag && !full && !profile.drill && !profile.practice && !returnHint) {
     const call = callGuide(run, profile, mode, orbitalsOpen, prefs);
     if (call) hint(call);
+  } else if (hollow?.field && (!run.note || run.hollow?.canCut || run.hollow?.pickup)) {
+    hint(hollow.field);
   } else if (waiting) {
     hint(waiting);
   } else if (collecting && !full) {

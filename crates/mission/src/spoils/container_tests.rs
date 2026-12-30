@@ -22,7 +22,7 @@ fn credit(pick: Pick) -> u32 {
 }
 
 fn row(pick: Pick) -> usize {
-    if PROTECTION.contains(&pick.kind) {
+    if PROTECTION.contains(&pick.kind) || BLADES.contains(&pick.kind) {
         return pick.tier as usize;
     }
     if PARTS.contains(&pick.kind) {
@@ -80,6 +80,20 @@ fn all_six_pieces_can_roll_at_every_grade_and_harder_missions_improve_them() {
         previous = points;
     }
     assert!(unique.into_iter().flatten().all(|found| found));
+}
+
+#[test]
+fn all_twenty_fixed_blades_can_drop_from_real_containers() {
+    let mut seen = [[false; 5]; 4];
+    for seed in 0..50_000 {
+        for piece in contents(seed, 17, 0, 4, None, true) {
+            if let Some(index) = BLADES.iter().position(|kind| *kind == piece.kind) {
+                assert_eq!(piece.count, 1);
+                seen[index][piece.tier as usize] = true;
+            }
+        }
+    }
+    assert!(seen.into_iter().flatten().all(|yes| yes));
 }
 
 #[test]
