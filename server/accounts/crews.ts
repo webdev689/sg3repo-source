@@ -7,6 +7,7 @@
 import { syncCrew } from '../../shared/crew/commanderCrew.ts';
 import { type CrewOrder, orderOf, runOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner } from '../../shared/crew/crewOwner.ts';
+import { withOutfits } from '../../shared/crew/look.ts';
 import { stale } from '../../shared/crew/recruitSave.ts';
 import { crewKeys } from '../../shared/crew/starfarer.ts';
 import { recordAt, type TitleRecord } from '../../shared/crew/titleTasks.ts';
@@ -88,12 +89,7 @@ export async function crewOf(
 
 /** A commander's file, its JSON, with the `outfits` their crew bought open: a list of numbers as JSON, or null. */
 export function dressed(save: string, outfits: string | null): string {
-  const bought = JSON.parse(outfits ?? '[]') as number[];
-  if (!bought.length) return save;
-  const file = JSON.parse(save) as { wardrobe?: { headset: number; outfit: number } };
-  // A bit for each piece, as the rules read them (`Profile::has_outfit`, crates/mission/src/profile.rs).
-  const outfit = bought.reduce((bits, id) => bits | (1 << id), file.wardrobe?.outfit ?? 0);
-  return JSON.stringify({ ...file, wardrobe: { headset: 0, ...file.wardrobe, outfit } });
+  return withOutfits(save, JSON.parse(outfits ?? '[]') as number[]);
 }
 
 export async function crew({ request, deps, now }: Asked, session: Session): Promise<Response> {

@@ -391,7 +391,7 @@ export async function raumDraw(
     poses.clear();
     draws.length = 0;
     city.parts.forEach((part, i) => {
-      const pose = motion(part, t, cam);
+      const pose = motion(part, t, cam, steady);
       if (!pose) return;
       // A lamp or a halo that rides the part reaches further than the part does.
       poses.set(part.id, pose);

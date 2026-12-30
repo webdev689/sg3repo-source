@@ -116,12 +116,18 @@ function serve(
     write(person, `Trained with ${mentor.sent.call} · ${CARE} extra points`);
     delete person.mentor;
   }
+  grantService(person, points, place);
+  return points;
+}
+
+/** Missions and individual commendations share promotions, record limits and mentorship eligibility. */
+export function grantService(person: Applicant, points: number, place: string, commendation = false) {
+  if (commendation) write(person, `${place} · +${points} service XP`);
   person.points += points;
   const rank = rankNames[rankForService(person.points)];
   if (person.rank !== rank) write(person, `Promoted to ${rank} · ${place}`);
   person.rank = rank;
   if (person.points >= serviceThresholds[2]) delete person.mentor;
-  return points;
 }
 
 /** The weapons that whoever was left behind went with are gone for good, bought or issued. Answers who has none for it,

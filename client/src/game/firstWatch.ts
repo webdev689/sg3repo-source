@@ -2,6 +2,7 @@
 import { districts } from '../../../shared/crew/districts.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { counters } from '../../../shared/crew/market.ts';
+import { atelierClerk } from '../platform/marketSigns.ts';
 import type { Platform } from '../platform/platform.ts';
 import type { Choice, Menu, Paused, Prefs } from '../platform/messages.ts';
 import type { MissionFile } from '../rules/mission.ts';
@@ -21,7 +22,7 @@ const noShip: Task[] = stages.filter((stage) => stage !== 'operations');
 const basic: Task[] = noCrew.filter((stage) => stage !== 'operations');
 type Stage = Task | 'welcome' | 'skipped' | 'complete';
 const known = new Set<string>([...stages, 'welcome', 'skipped', 'complete']);
-const market = shopTarget('convenience');
+const market = shopTarget('atelier');
 type Mode = Pick<HomeFrame, 'touch' | 'padMode'>;
 type Action = NonNullable<Paused['firstWatch']>;
 type DeckVisit = {
@@ -188,7 +189,7 @@ export class FirstWatch {
 
   meet(index: number, shop: boolean) {
     if (!this.active) return;
-    if (shop && (this.task === 'directory' || this.task === 'supplies') && counters[index] === 'convenience') {
+    if (shop && (this.task === 'directory' || this.task === 'supplies') && counters[index] === 'atelier') {
       this.advance('envoy');
     } else if (!shop && this.task === 'envoy' && districts[index] && (this.faction < 0 || index === this.faction)) {
       this.advance('board');
@@ -305,18 +306,19 @@ export class FirstWatch {
       );
     }
     const guide = touch ? 'Tap Directory' : padMode ? 'Press View' : 'Press Tab';
-    const findMarket = guide + ', then select Market.';
+    const findMarket = guide + ', then select Shard Atelier.';
     const place = districts[this.faction]?.name;
     const speak = touch ? 'Tap the prompt to speak.' : 'Press ' + (padMode ? 'A' : 'E') + ' to speak.';
     if (current === 'directory') {
-      if (city.speaker !== market) return point('Find the Market', findMarket, 'A pin guides you through Sol Court.');
-      return point('Talk to the Market seller', speak, 'Look over supplies for your squad.');
+      if (city.speaker !== market)
+        return point('Find Shard Atelier', findMarket, 'A pin guides you through Sol Court.');
+      return point('Meet ' + atelierClerk, speak, 'Preview today’s cosmetics.');
     }
     if (current === 'supplies')
       return point(
-        'Talk to the Market seller',
+        'Meet ' + atelierClerk,
         city.speaker === market ? speak : city.target === market ? 'Follow the compass to the counter.' : findMarket,
-        'Check supplies without buying anything.',
+        'Browse today’s styles without spending Shards.',
       );
     if (current === 'envoy') {
       const near =
@@ -329,7 +331,7 @@ export class FirstWatch {
       return point(
         place ? 'Meet your faction’s envoy' : 'Meet a faction envoy',
         hint,
-        'Envoys recruit Starfarers for your squad.',
+        'See recruits, equipment and daily requests.',
       );
     }
     return point(

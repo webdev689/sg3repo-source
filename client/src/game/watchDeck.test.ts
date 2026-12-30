@@ -22,7 +22,7 @@ const profile = fileOf({
   pledge: 'Dorset',
   intro: { seed: 2026, commander: true, vessel: 'Ash', livery: 0 },
 });
-const speaker = counters.indexOf('convenience');
+const speaker = counters.indexOf('atelier');
 const keys = { touch: false };
 const place = { target: -1 };
 function fixture(saved?: string) {
@@ -195,7 +195,7 @@ test('a paused tour releases its automatic pin and leaves a manual choice alone'
   open('Tab');
   open('Enter');
   const manual = dir.snapshot(VIEW).target;
-  assert.equal(manual, shopTarget('black'));
+  assert.equal(manual, shopTarget('atelier'));
   dir.releaseGuide();
   assert.equal(dir.snapshot(VIEW).target, manual);
 });

@@ -138,7 +138,7 @@ test('rail vines keep both upper corners attached while their lower tips flex al
   assert.deepEqual(original(64), original(64, true));
 });
 
-test('the greenhouse, dispensary and waterfront fit vines to the rails and keep low orchard growth inside the seat', () => {
+test('the greenhouse, Atelier and waterfront fit vines to the rails and keep low orchard growth inside the seat', () => {
   const city = { movers: [], flora: [], blocks: [], lights: [], tex: {}, glows: [] } as unknown as City;
   const mesh = new DistrictMesh(city, 2, () => [0, 0, 1, 1]);
   terracePlants(city, mesh);
@@ -150,7 +150,7 @@ test('the greenhouse, dispensary and waterfront fit vines to the rails and keep 
     assert.ok(Math.hypot(x - centreX, z - centreZ) + w / 2 < 0.99);
   }
   promenade(city, mesh, 2, { trim: '#eeeeee', light: '#ffcc55' });
-  marketFront(city, new DistrictMesh(city, 1, () => [0, 0, 1, 1], true), 'convenience');
+  marketFront(city, new DistrictMesh(city, 1, () => [0, 0, 1, 1], true), 'atelier');
   const vines = city.flora.filter((row) => row[5].startsWith('trailing.'));
   assert.equal(vines.length, 60);
   for (const [x, y, z, w, h, , angle] of vines) {

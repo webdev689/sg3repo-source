@@ -43,30 +43,30 @@ test('Tab focuses the current destination, arrows wrap within columns and select
   const { frame, actions } = visit();
   assert.equal(frame([key('Tab')]).city?.cursor, 0);
   assert.equal(frame([key('Tab', true)]).city?.cursor, 0);
-  assert.equal(frame([key('ArrowUp')]).city?.cursor, 5);
-  assert.equal(frame([key('ArrowRight')]).city?.cursor, 12);
+  assert.equal(frame([key('ArrowUp')]).city?.cursor, 6);
+  assert.equal(frame([key('ArrowRight')]).city?.cursor, 10);
   const picked = frame([key('Enter')]);
   contained(picked);
-  assert.deepEqual(picked.city, { view: desktop, cursor: -1, target: 10 }); // East gallery.
-  assert.equal(frame([key('Tab')]).city?.cursor, 12);
+  assert.deepEqual(picked.city, { view: desktop, cursor: -1, target: 3 }); // Bastion Row.
+  assert.equal(frame([key('Tab')]).city?.cursor, 10);
   assert.equal(frame([key('e')]).city?.target, -1);
   assert.deepEqual(actions, []);
 });
 
-test('the three sellers share one directory column with the square, and every row can cross to the other side', () => {
+test('the square and four faction counters have distinct columns, and every row can cross to the other side', () => {
   const { list } = courtLayout(desktop);
-  assert.equal(destinations.length, 13);
+  assert.equal(destinations.length, 11);
   assert.deepEqual(routeOrder.map((target) => destinations[target]!.title).slice(0, 4), [
-    'Black Market',
-    'Market',
-    'Pawn',
+    'Shard Atelier',
     'Central square',
+    'Departures',
+    'Memorial',
   ]);
   assert.deepEqual(
     list.map(({ target }) => target).sort((a, b) => a - b),
-    Array.from({ length: 13 }, (_unused, i) => i),
+    Array.from({ length: 11 }, (_unused, i) => i),
   );
-  assert.ok(Math.abs(list[5]!.y + list[5]!.h - (list[12]!.y + list[12]!.h)) < 1e-6);
+  assert.ok(Math.abs(list[6]!.y + list[6]!.h - (list[10]!.y + list[10]!.h)) < 1e-6);
   for (const [i, entry] of list.entries()) {
     const { frame } = visit();
     frame([key('Tab')]);
@@ -233,7 +233,7 @@ test('View and D-pad use press edges, A selects without interacting and a held Y
   assert.equal(pad(13, 3)?.cursor, 1);
   assert.equal(pad(13, 3)?.cursor, 1);
   assert.equal(pad(15, 3)?.cursor, 7);
-  assert.equal(pad(0, 3)?.target, 1);
+  assert.equal(pad(0, 3)?.target, 0);
   assert.equal(pad(8, 3)?.cursor, 7);
   assert.equal(pad(1, 3)?.cursor, -1);
   const held = { standard: true, pressed: [false, false, false, true], buttons: [0, 0, 0, 1], axes: [] };

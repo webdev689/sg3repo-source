@@ -121,7 +121,7 @@ export async function runGame(
   const dial =
     place.kind === 'online' && accounts
       ? dialOnline(place.rooms, RUN, accounts, slot)
-      : dialAlone(startRoom, platform.store, slot);
+      : dialAlone(startRoom, platform.store, slot, platform.localWardrobe.bind(platform));
   const lines = roomLines(platform.say.bind(platform));
   const said = { line: lines.campaign, outdated: platform.outdated.bind(platform) };
   let heardPrefs = platform.prefs;

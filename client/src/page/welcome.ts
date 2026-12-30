@@ -11,7 +11,7 @@ export const welcomeLetter = `<section class="arrivalLetter" role="dialog" aria-
     <div id="arrivalTask">
       <div><h2>First Watch</h2><i></i><span>No purchase or flight required.</span></div>
       <ol>
-        <li><b>Sol Court</b><span>Visit the Market and meet a faction envoy.</span></li>
+        <li><b>Sol Court</b><span>Visit the Shard Atelier and trade with a faction envoy.</span></li>
         <li><b>Your vessel</b><span>Check your crew’s gear and ordnance.</span></li>
         <li><b>Galaxy map</b><span>Open Intel to find landing sites.</span></li>
       </ol>

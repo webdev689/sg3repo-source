@@ -61,7 +61,7 @@ export const UNMET: Readonly<Record<string, readonly string[]>>[] = [
     'shared/crew/quarters.ts': ['Choose another who came back, while the Empty Seat lasts.'],
     'shared/crew/gearDesk.ts': [
       'Only your own Starfarers can be equipped.',
-      'Buy it at the Market before you give it to them.',
+      'Buy it at a faction desk before you give it to them.',
       'That weapon is not in your armory.',
     ],
     'shared/crew/commanderCrew.ts': ['Crew storage unavailable.'],
@@ -134,7 +134,6 @@ export const UNMET: Readonly<Record<string, readonly string[]>>[] = [
       'North / Lattice breakwater',
       'North lookout',
       'Watch Mess and east gallery',
-      'Pawn / Salvage press',
       'Sol Court lettering requires the reserved lower atlas rows.',
     ],
     'client/src/gpu/courtAnnex.ts': ['REMEMBRANCE 0{}'],

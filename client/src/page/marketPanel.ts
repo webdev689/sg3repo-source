@@ -23,7 +23,15 @@ import { itemFacts } from '../platform/itemFacts.ts';
 import { marketStats, type MarketWeapon } from '../../../shared/crew/marketWeapon.ts';
 import { itemArt, itemDialog } from './itemInspection.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
-import { currencyOf, isSupply, marketNames, type MarketId, type MarketItem } from '../../../shared/crew/market.ts';
+import { protectionInfo, protectionSlot } from '../../../shared/crew/protection.ts';
+import {
+  districtMarket,
+  currencyOf,
+  isSupply,
+  marketNames,
+  type MarketId,
+  type MarketItem,
+} from '../../../shared/crew/market.ts';
 import type { MarketBoard, MarketOffer } from '../../../shared/crew/marketDesk.ts';
 import { issueOf, throwables } from '../../../shared/crew/supplies.ts';
 import { fabric } from './commanderBanner.ts';
@@ -36,7 +44,8 @@ import { factionGlyph } from './starfarerArt.ts';
 import { inspectionTitle, plainText as text } from './starfarerCard.ts';
 import { mark, weaponMeters, weaponDossier, baseReference } from './weaponInspection.ts';
 
-const racks = {
+const racks: Partial<Record<MarketId, string>> = {
+  atelier: 'Daily cosmetics',
   black: 'Daily shipment',
   convenience: 'Supply counter',
   tailor: 'Trading post',
@@ -60,6 +69,8 @@ const packed = (item: MarketItem, held?: number) => {
 };
 
 export function vendorLabel(id: MarketId) {
+  if (districtMarket(id)) return 'Faction exchange';
+  if (id === 'atelier') return 'Outfits, banner glyphs &amp; finishes';
   return {
     black: 'Weapons, parts &amp; skins',
     tailor: 'Materials &amp; salvage',
@@ -82,9 +93,16 @@ export function art(item: MarketItem, book?: Catalog, weapon?: MarketWeapon, ple
       const icon = book && model ? partIcon(book, model, item.id, item.tier) : cargoIcon(item.id, item.tier);
       return `<div class="mkCargo">${icon}</div>`;
     }
+    case 'sale':
+      if (item.id === 'weapon')
+        return book && weapon && pledge && weapon.variant !== undefined
+          ? fittedArt(book, pledge, weapon.variant, weapon)
+          : '';
+      return `<div class="mkCargo">${cargoIcon(item.id, item.tier)}</div>`;
+    case 'protection':
+      return `<div class="mkCargo">${cargoIcon(item.id, item.tier)}</div>`;
     case 'material':
     case 'exchange':
-    case 'sale':
     case 'skin':
       return `<div class="mkCargo">${cargoIcon(item.id, 0)}</div>`;
     case 'throwable':
@@ -94,8 +112,10 @@ export function art(item: MarketItem, book?: Catalog, weapon?: MarketWeapon, ple
       return `<div class="mkSupply">${itemArt(itemFacts(item.id)!, item.tier)}</div>`;
   }
 }
-function values(offer: MarketOffer, book?: Catalog, paired = false) {
+export function values(offer: MarketOffer, book?: Catalog, paired = false) {
   const { item, owned, weapon } = offer;
+  if (item.kind === 'protection')
+    return `<div class="mkFacts">${reading('Slot', protectionSlot(item.id) === 'armor' ? 'Armor' : 'Headgear')}${reading('Grade', lootTier(item.tier))}${reading('Upgrade', '+0 / +10')}</div>`;
   const facts = tradeFacts(offer);
   if (facts) return `<div class="mkFacts">${facts.join('')}</div>`;
   if (item.kind === 'weapon' && book) {
@@ -119,12 +139,15 @@ function values(offer: MarketOffer, book?: Catalog, paired = false) {
   return `<div class="mkFacts">${stat.join('')}</div>`;
 }
 function description(item: MarketItem) {
+  if (item.kind === 'protection')
+    return `<h3>${protectionInfo(item.id, item.tier)}</h3><p>Equip at the crew console. Upgrade with materials to +10. Appearance stays the same. Worn and packed gear is lost on failed extraction.</p>`;
   if (isTrade(item)) return `<h3>${text(tradeSummary(item))}</h3><p>${text(tradeDetails(item))}</p>`;
   if (item.kind === 'outfit')
     return '<h3>Commander outfit</h3><p>Previewed on your commander. Change clothes from your Commander ID. Your current outfit stays equipped.</p>';
   return '<h3>Banner glyph</h3><p>Select this design from your Commander ID. The emblem, colors and background stay together across all tabs.</p>';
 }
-function summary({ item, weapon }: MarketOffer, book?: Catalog) {
+export function summary({ item, weapon }: MarketOffer, book?: Catalog) {
+  if (item.kind === 'protection') return text(protectionInfo(item.id, item.tier));
   if (isTrade(item)) return text(tradeSummary(item));
   switch (item.kind) {
     case 'weapon':
@@ -151,7 +174,7 @@ function summary({ item, weapon }: MarketOffer, book?: Catalog) {
       return 'Commander outfit';
   }
 }
-function artBox(offer: MarketOffer, book?: Catalog, pledge?: Foundry | null) {
+export function artBox(offer: MarketOffer, book?: Catalog, pledge?: Foundry | null) {
   const { item } = offer;
   const crest = item.kind === 'weapon' ? factionGlyph(item.id) : '';
   return `<div class="mkBay" data-kind="${item.kind}"><div class="mkEmblem">${crest}</div>${art(item, book, offer.weapon, pledge)}${rarityFrame(tierOf(offer))}</div>`;
@@ -164,8 +187,13 @@ export function inspector(
   book?: Catalog,
   pledge?: Foundry | null,
   worn?: number,
-) {
+): string {
   const { item, price, weapon, paired = false } = offer;
+  if (item.kind === 'sale' && item.id === 'weapon' && weapon?.variant !== undefined && pledge)
+    return inspector(
+      { item: { kind: 'weapon', id: pledge, variant: weapon.variant, name: item.name }, weapon, price: 0, owned: 1 },
+      book,
+    );
   if (item.kind === 'weapon' && book) {
     const frame = book.types[item.variant]!,
       maker = book.founders[item.id];
@@ -210,21 +238,29 @@ export function inspector(
  <div class="mkSplit"><div>${comparison}${values(offer, book)}</div>
  <section>${description(item)}</section></div></dialog>`;
 }
-function actions(offer: MarketOffer, wearing: boolean, board: MarketBoard) {
+export function actions(offer: MarketOffer, wearing: boolean, board: MarketBoard) {
   const { item, price, owned } = offer;
-  const details = `<button type="button" id="sfOpen" aria-haspopup="dialog" aria-controls="${inspectorPrefix(item)}Card">${mark('focus')} Inspect</button>`;
+  const prefix =
+    item.kind === 'sale' && item.id === 'weapon' && offer.weapon?.variant !== undefined && board.pledge
+      ? 'sfGun'
+      : inspectorPrefix(item);
+  const details = `<button type="button" id="sfOpen" aria-haspopup="dialog" aria-controls="${prefix}Card">${mark('focus')} Inspect</button>`;
+  if ((offer.level ?? 1) > (board.standing?.level ?? 1))
+    return details + `<b class="mkOwned">Unlock at faction level ${offer.level}</b>`;
   if (owned || wearing) return details + `<b class="mkOwned">${tick} ${wearing ? 'Equipped' : 'Owned'}</b>`;
   if (offer.remaining === 0) return details + '<b class="mkOwned">Sold out today</b>';
+  if (offer.storageFull && (item.kind === 'weapon' || item.kind === 'protection'))
+    return details + '<b class="mkOwned">Gear full · Sell or dismantle a spare</b>';
   if (offer.storageFull) return details + '<b class="mkOwned">Storage limit reached for this item</b>';
   if (item.kind === 'weapon' && board.armoryFull)
-    return details + '<b class="mkOwned">Armory full · Dismantle a spare first</b>';
+    return details + '<b class="mkOwned">Armory full · Sell or dismantle a spare</b>';
   const short = item.kind === 'exchange' ? item.amount - (offer.held ?? 0) : price - board[currencyOf(item)];
   const blocked = item.kind === 'sale' ? saleBalance(item, board) === null : short > 0;
   const label =
     item.kind === 'sale'
       ? blocked
         ? 'Wallet full'
-        : `Sell all <span>${payment(item)}</span>`
+        : `${item.serial ? 'Sell' : 'Sell all'} <span>${payment(item)}</span>`
       : item.kind === 'exchange'
         ? !blocked
           ? 'Trade'
@@ -271,7 +307,11 @@ export function shelves(data: EnvoyMenu, board: MarketBoard, selected: number, b
             : each.price
               ? ' · ' + full(each.price) + ' ' + money(entry).name
               : '');
-      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}"${each.owned || each.remaining === 0 ? ' data-stock="' + (each.owned ? 'Owned' : 'Sold out') + '"' : 'surplus' in entry && entry.surplus ? ' data-stock="Surplus"' : ''} aria-label="${title}" title="${title}" tabindex="${active ? 0 : -1}">${rarityFrame(tierOf(each))}${art(each.item, book, each.weapon, board.pledge)}<b>${text(tileName(entry))}</b></button>`;
+      const quote =
+        id === 'atelier' && !each.owned && each.remaining !== 0
+          ? `<span class="mkShardPrice">${purse.icon}${full(each.price)}</span>`
+          : '';
+      return `<button class="mkTile" type="button" data-item="${index}" aria-pressed="${active}"${each.owned || each.remaining === 0 ? ' data-stock="' + (each.owned ? 'Owned' : 'Sold out') + '"' : 'surplus' in entry && entry.surplus ? ' data-stock="Surplus"' : ''} aria-label="${title}" title="${title}" tabindex="${active ? 0 : -1}">${rarityFrame(tierOf(each))}${art(each.item, book, each.weapon, board.pledge)}${quote}<b>${text(tileName(entry))}</b></button>`;
     })
     .join('');
   return `${manifest}${tabs}<div class="evRail${isSupply(item) ? ' mkPermanent' : ''}"><h3>${racks[id]}</h3><i></i>
@@ -301,14 +341,17 @@ export function bought(item: MarketItem, held?: number) {
   return `${item.name} added to your ${collection(item)}.${worn}`;
 }
 export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoard) {
-  if (offer.storageFull) return '';
+  if (offer.storageFull || (offer.level ?? 1) > (board.standing?.level ?? 1)) return '';
   const { item, price } = offer;
   let label = item.name;
   let gives = `This goes to your ${collection(item)}.`;
   if (item.kind === 'weapon') {
-    if (id !== 'black' || !item.roll) return '';
+    if ((id !== 'black' && !districtMarket(id)) || !item.roll) return '';
     label = [item.name, lootTier(item.roll.tier), archetypeName(item.roll.archetype)].join(' · ');
     gives = 'This is today’s only copy of this roll. ' + gives;
+  } else if (item.kind === 'protection') {
+    label = lootTier(item.tier) + ' ' + label;
+    gives = protectionInfo(item.id, item.tier) + '. ' + gives;
   } else if (item.kind === 'grenade') {
     gives = `Any Starfarer can take ${offer.held} down in place of Frags. Choose who at the crew console.`;
   } else if (isSupply(item)) {
@@ -327,7 +370,9 @@ export function orderSummary(id: MarketId, offer: MarketOffer, board: MarketBoar
     offer.owned || offer.remaining === 0 || (board.armoryFull && item.kind === 'weapon') || missing || trade?.blocked;
   const funds =
     balance < 0 ? `Need ${full(-balance)} more ${purse.name}.` : `You’ll have ${full(balance)} ${purse.name} left.`;
-  const perks = offer.weapon?.perks.map((perk) => text(perk.name) + ' (Lv ' + perk.level + ')').join(' · ');
+  const perks =
+    item.kind === 'weapon' &&
+    offer.weapon?.perks.map((perk) => text(perk.name) + ' (Lv ' + perk.level + ')').join(' · ');
   const summary = perks ? `<div class="evIssue">Weapon traits · ${perks}</div>` : '';
   return `<dialog class="evConfirm" aria-labelledby="evQuestion">
  <div class="evLabel">${marketNames[id]}</div><h3 id="evQuestion">${trade?.title ?? `Buy ${text(label)}?`}</h3>

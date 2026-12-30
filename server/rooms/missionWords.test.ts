@@ -103,3 +103,50 @@ test('the last equipment check catches an identical secondary swap or a newly pa
   assert.equal(await changed(), true);
   assert.equal(await changed(), false);
 });
+
+test('only the room sees worn serials, and swapping identical protection invalidates the countdown', async () => {
+  const { crew, owner, have, open } = crewOf(2);
+  const { alias } = owner;
+  const id = crew().soldiers[0]!.id;
+  have((roster) => {
+    roster.itemSerial = 4;
+    const vest = { kind: 'siegeVest', count: 1, tier: 3, plus: 1 } as const;
+    roster.goods = [
+      { ...vest, id: 'i1', where: 'armor-' + id, x: 0, y: 0 },
+      { ...vest, id: 'i2' },
+      { kind: 'siegeHelm', count: 1, tier: 1, plus: 1, id: 'i3', where: 'headgear-' + id, x: 0, y: 0 },
+      { kind: 'scoutHelm', count: 1, tier: 4, plus: 7, id: 'i4', where: id, x: 0, y: 0 },
+    ];
+  });
+  const read = () => JSON.stringify({ slot: 0, file: JSON.stringify({ alias }), crew: JSON.stringify(crew()) });
+  const arrived = arrivedOf(read(), now);
+  const say = { ...SILENT, squad: [id] };
+  const seat = { ...arrived, account: 'ada', options: 0, say, goers: goersOf(arrived, say.squad) };
+  const changed = async () =>
+    (
+      await equipmentOf(
+        [seat],
+        () => Promise.resolve(read()),
+        () => now,
+      )
+    )();
+  const kit = () => seat.goers[0]!.soldier;
+  const original = kit();
+  assert.deepEqual(original.field!.protection, { hp: 27, stamina: -12 });
+  const manifest = () => manifestOf([seat], [{ ...seat.goers[0]!, seat: 0 }], 7, 1, []);
+  const before = manifest();
+  assert.match(before, /"protection":\{"hp":27,"stamina":-12\}/);
+  assert.doesNotMatch(before, /"i[123]"/);
+  assert.match(before, /"i4"/);
+  assert.equal(await changed(), false);
+  gearDesk(open, alias, { id, item: 'i2', protection: 'equip', revision: gearDesk(open, alias)!.revision });
+  assert.equal(await changed(), true);
+  assert.deepEqual(kit(), original);
+  assert.equal(manifest(), before);
+  const sent = goneOf([seat], [{ ...seat.goers[0]!, seat: 0 }])[0]!.down!;
+  assert.deepEqual(
+    sent.filter((item) => item.worn).map((item) => item.id),
+    ['i2', 'i3'],
+  );
+  assert.equal(await changed(), false);
+});

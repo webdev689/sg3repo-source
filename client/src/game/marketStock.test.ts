@@ -8,21 +8,29 @@ import { commander, defaults, options } from '../../../shared/crew/look.ts';
 import { marketStock } from './marketStock.ts';
 
 const dayMs = 86_400_000;
-test('the Market always stocks utility grades and throwables alongside rotating cosmetics', () => {
-  const utility = marketStock('convenience', 0);
-  assert.deepEqual(marketNames, { black: 'Black Market', convenience: 'Market', tailor: 'Pawn' });
+test('districts stock universal supplies and the square sells only rotating cosmetics', () => {
+  const utility = marketStock('Crimson', 0);
+  const supplies = utility.items.filter(({ kind }) => ['utility', 'throwable', 'reserve'].includes(kind));
+  assert.equal(marketNames.atelier, 'Shard Atelier');
+  assert.deepEqual(
+    marketStock('atelier', 0).items.map(({ kind }) => kind),
+    ['outfit', 'glyph', 'skin'],
+  );
   assert.equal(utility.resetsAt, dayMs);
-  assert.deepEqual(utility.items.slice(0, 2), [
+  assert.deepEqual(supplies.slice(0, 2), [
     { kind: 'utility', id: 'medkit', tier: 1, name: 'Uncommon Medpatch' },
     { kind: 'utility', id: 'medkit', tier: 2, name: 'Rare Medpatch' },
   ]);
-  assert.deepEqual(utility.items[2], { kind: 'throwable', id: fieldFrag.id, name: 'Frag pouch' });
-  assert.deepEqual(utility.items.slice(0, 5), marketStock('convenience', 42 * dayMs).items.slice(0, 5));
+  assert.deepEqual(supplies[2], { kind: 'throwable', id: fieldFrag.id, name: 'Frag pouch' });
+  assert.deepEqual(
+    supplies,
+    marketStock('Jovian', 42 * dayMs).items.filter(({ kind }) => ['utility', 'throwable', 'reserve'].includes(kind)),
+  );
 });
 
-test('the Black Market rotates weapons, parts and occasional skins with fresh stock at midnight', () => {
+test('districts rotate faction weapons and attachments while the Atelier supplies finishes', () => {
   assert.equal(
-    marketStock('black', 0).items.some((item) => item.kind === 'weapon'),
+    marketStock('Crimson', 0).items.some((item) => item.kind === 'weapon'),
     false,
   );
   for (const pledge of factionKeys) {
@@ -31,7 +39,7 @@ test('the Black Market rotates weapons, parts and occasional skins with fresh st
       skins = new Set(),
       models = new Set();
     for (let day = 0; day < 60; day++) {
-      const stock = marketStock('black', day * dayMs, { pledge });
+      const stock = marketStock(pledge, day * dayMs, { pledge });
       assert.equal(stock.resetsAt, (day + 1) * dayMs);
       const weapons = stock.items.filter((item) => item.kind === 'weapon');
       assert.equal(weapons.length, 2);
@@ -55,18 +63,20 @@ test('the Black Market rotates weapons, parts and occasional skins with fresh st
           parts.add(item.id);
           rarities.add(item.tier);
         }
-        if (item.kind === 'skin') skins.add(item.id);
+        assert.notEqual(item.kind, 'skin');
       }
+      const skin = marketStock('atelier', day * dayMs).items.find(({ kind }) => kind === 'skin')!;
+      skins.add(skin.id);
     }
     assert.deepEqual([models.size, parts.size, rarities.size, skins.size], [5, 7, 5, 3]);
     assert.equal(
-      marketStock('black', dayMs, { pledge }).items.some((item) => item.kind === 'skin'),
+      marketStock(pledge, dayMs, { pledge }).items.some((item) => item.kind === 'skin'),
       false,
     );
   }
 });
-test('an invalid foundry cannot unlock weapons in the Black Market', () => {
-  const stock = marketStock('black', 0, { pledge: 'toString' as 'Crimson' });
+test('an invalid foundry cannot unlock weapons in a district', () => {
+  const stock = marketStock('Crimson', 0, { pledge: 'toString' as 'Crimson' });
   assert.equal(
     stock.items.some((item) => item.kind === 'weapon'),
     false,
@@ -76,7 +86,7 @@ test('an invalid foundry cannot unlock weapons in the Black Market', () => {
 
 test('weapon and cosmetic racks turn over together at midnight UTC, independent of local time and visits', () => {
   const turn = Date.UTC(2028, 1, 29);
-  for (const id of ['black', 'convenience'] as const) {
+  for (const id of ['Dorset', 'atelier'] as const) {
     const stock = (time: number) => marketStock(id, time, { pledge: 'Dorset' });
     const prior = stock(turn - 1);
     assert.equal(prior.resetsAt, turn);
@@ -96,8 +106,8 @@ test('the Market pairs each actual outfit with every non-starter glyph and never
   const book = { earned: Object.freeze([1, 5]), outfits: Object.freeze([3]) };
   const size = outfits.size * (presets.length - 1);
   for (let day = 0; day < size; day++) {
-    const stock = marketStock('convenience', day * dayMs, book);
-    const [suit, glyph] = stock.items.slice(-2);
+    const stock = marketStock('atelier', day * dayMs, book);
+    const [suit, glyph] = stock.items.slice(0, 2);
     assert.ok(suit?.kind === 'outfit' && glyph?.kind === 'glyph');
     assert.ok(outfits.has(suit.name));
     assert.equal(suit.id, options.outfit.indexOf(suit.name));
@@ -106,10 +116,10 @@ test('the Market pairs each actual outfit with every non-starter glyph and never
     assert.equal(glyph.name, presets[glyph.id]![0]);
     assert.equal(glyph.owned, book.earned.includes(glyph.id));
     combinations.add(suit.name + '/' + glyph.name);
-    const other = marketStock('convenience', day * dayMs);
+    const other = marketStock('atelier', day * dayMs);
     assert.deepEqual(
-      other.items.slice(-2),
-      stock.items.slice(-2).map(({ id, name, kind }) => ({ id, name, kind })),
+      other.items.slice(0, 2),
+      stock.items.slice(0, 2).map(({ id, name, kind }) => ({ id, name, kind })),
     );
   }
   assert.equal(combinations.size, size);

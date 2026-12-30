@@ -166,7 +166,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     }
     last = t;
     const pledge = frame.marketPledge === undefined ? frame.registry?.pledge : frame.marketPledge;
-    const clock = rack.follow(frame.look, pledge, frame.stock);
+    const clock = rack.follow(frame.look, frame.stock);
     if (rack.changed && talking && marketFor(talking.id)) conversation = counterLines(talking, clock, pledge);
     readyToBoard = false;
     ctx.clearRect(0, 0, w, h);
@@ -261,7 +261,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           desk = near;
           // The Commander rig reuses one canvas. Snapshot the garments once, including the next UTC change.
           const outfits =
-            shop === 'convenience'
+            shop === 'atelier'
               ? options.outfit.map((_name, outfit) => {
                   const actor = body({ ...defaults, ...frame.look, outfit }, 0, 'idle');
                   return actor.getContext('2d')!.getImageData(0, 0, actor.width, actor.height);

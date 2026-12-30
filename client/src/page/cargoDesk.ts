@@ -2,17 +2,21 @@ import {
   type CargoMove,
   type CargoOrder,
   firstFit,
+  gearLimit,
   type CargoGrid,
   stackSpace,
+  splitBlocked,
   fitAt,
   footprint,
   moveCargo,
   roomToBreak,
 } from '../../../shared/cargo.ts';
 import { type Selection, adjacent, answered, gesture, LIFT, sameBreakdown } from './cargoSelection.ts';
+import { isReward } from '../../../shared/crew/cargo.ts';
+import { isProtection, protectionSlot } from '../../../shared/crew/protection.ts';
 import { goodsName } from '../platform/itemFacts.ts';
-import { type CargoPanel, cargoTransfer, cargoDialog, cells, inspectCargo } from './cargoPanel.ts';
-import { equipment, fittingOrder, issueChoices, type EquipRequest } from './cargoLoadout.ts';
+import { type CargoPanel, cargoTransfer, cargoDialog, cargoHint, cells, inspectCargo } from './cargoPanel.ts';
+import { equipment, fittingOrder, issueChoices, reinforcement, type EquipRequest } from './cargoLoadout.ts';
 import { isUtility, isThrowable } from '../../../shared/crew/supplies.ts';
 import { full, shortCount } from './quantity.ts';
 import { inspect, REACHED } from './inspect.ts';
@@ -45,7 +49,7 @@ export function cargoDesk(
     preview: HTMLElement | undefined;
   let pocket: 'utility' | 'throwable' | undefined;
   let hovering: HTMLElement | undefined;
-  let confirming = false;
+  let confirming: false | 'dismantle' | 'upgrade' = false;
   let placing = false;
   let suppressClick = false;
   let tapped: HTMLButtonElement | undefined;
@@ -58,14 +62,7 @@ export function cargoDesk(
   const body = dialog.querySelector<HTMLElement>('.cgBody')!;
   const status = dialog.querySelector<HTMLElement>('[role=status]')!;
   const total = dialog.querySelector<HTMLElement>('.cgBar b')!;
-  const hint = () =>
-    data.notice ??
-    (aboard
-      ? data.kit
-        ? 'Drag gear to a slot or select it to equip. Packed gear is at risk.'
-        : 'Loaned gear is fixed. Packed gear is at risk.'
-      : 'Select loot to pack it. Extract to keep it.');
-  const say = (message = hint()) => {
+  const say = (message = cargoHint(data)) => {
     status.textContent = message;
   };
   const grids = () => Object.fromEntries(data.lockers.map((bay) => [bay.key, bay.grid]));
@@ -158,8 +155,9 @@ export function cargoDesk(
     body.toggleAttribute('data-solo', other < 0);
     body.toggleAttribute('data-wide', wide);
     body.innerHTML = `${other >= 0 ? card(other) : ''}<div class="cgPack">${card(pack)}${equipment(data)}</div><aside class="cgInfo" aria-label="Inspect item"></aside>`;
-    const { materials: stock } = data;
-    total.textContent = stock === undefined ? 'Unbanked' : `${full(stock)} ${goodsName('material', stock)}`;
+    const { materials: stock, gearUsed } = data;
+    const count = gearUsed === undefined ? '' : `Gear ${gearUsed}/${gearLimit} · `;
+    total.textContent = stock === undefined ? 'Unbanked' : `${count}${full(stock)} ${goodsName('material', stock)}`;
     body.querySelectorAll(panes).forEach((pane, i) => {
       pane.scrollTop = scroll[i]?.top ?? 0;
       pane.scrollLeft = scroll[i]?.left ?? 0;
@@ -169,7 +167,7 @@ export function cargoDesk(
     const same = !!choice && choice.slot.id === target;
     const reading = same && selected?.slot.id === target;
     // A pickup or consumption can change a stack while the confirmation dialog is open.
-    const asking = confirming && same && sameBreakdown(selected, choice);
+    const asking = confirming === 'dismantle' && same && sameBreakdown(selected, choice);
     if (change && data.kit) {
       choosePocket(change);
       if (focused)
@@ -207,8 +205,11 @@ export function cargoDesk(
       return say();
     if (move.to === 'source' && move.from === 'pack' && selected?.slot.locked)
       return say('Unlock this item before leaving it behind.');
+    if (old && isReward(old.kind) && move.to !== 'vessel') return say('Keep faction rewards in vessel storage.');
     const shown = grids();
-    const next = result ?? moveCargo(shown, move);
+    const next = result ?? moveCargo(shown, move, undefined, data.gearUsed);
+    if (!next && old && splitBlocked(old, move.to, data.gearUsed))
+      return say('Gear full: make room before splitting this stack.');
     if (!next) return say('That space is occupied or too small.');
     const filled = filledBy(shown[move.to]!, next[move.to]!);
     placing = false;
@@ -218,8 +219,11 @@ export function cargoDesk(
   function transfer(choice: Selection) {
     if (choice.bay.fixed || !data.lockers.some((bay) => bay !== choice.bay && !bay.fixed)) return;
     const { bay, slot } = choice;
+    if (isReward(slot.kind)) return say('Keep faction rewards in vessel storage.');
     if (slot.locked && bay.key === 'pack') return say('Unlock this item before leaving it behind.');
     const plan = cargoTransfer(data, bay, slot);
+    if (!plan && splitBlocked(slot, 'pack', data.gearUsed))
+      return say('Gear full: make room before splitting this stack.');
     if (!plan) return say('No room there. Rearrange the destination first.');
     submit(plan.move, plan.result);
   }
@@ -264,6 +268,20 @@ export function cargoDesk(
         if (isThrowable(issue)) return equip({ throwable: issue });
       }
       if (fit && selected && !confirming) {
+        if (fit === 'remove') return equip({ protection: fit, item: selected.slot.id });
+        if (fit === 'upgrade') {
+          const plan = reinforcement(data, selected.slot);
+          if (!plan?.ready) return;
+          placing = false;
+          confirming = 'upgrade';
+          const actions = body.querySelector<HTMLElement>('.cgActions')!;
+          actions.setAttribute('data-confirm', 'upgrade');
+          actions.innerHTML = `<p>Spend ${plan.spend} for +${plan.next}?<br>${plan.result}</p>
+            <button type="button" data-do="cancel">Cancel</button><button type="button" data-do="spend">Confirm +${plan.next}</button>`;
+          actions.querySelector<HTMLButtonElement>('[data-do=cancel]')!.focus();
+          say('Confirm the upgrade to spend vessel materials.');
+          return;
+        }
         if (fit === 'stow' && selected.bay.position === 'secondary') return equip({ gun: null, slot: 'secondary' });
         const order = fittingOrder(data, fit, selected.slot);
         if (order) return equip(order);
@@ -274,6 +292,17 @@ export function cargoDesk(
       }
       if (mount === 'utility' || mount === 'throwable') return choosePocket(mount);
       if (mount && button.hasAttribute('data-vacant')) {
+        if (mount === 'headgear' || mount === 'armor') {
+          const match = buttons().find((button) => {
+            const { bay, slot } = itemOf(button);
+            return !bay.fixed && isProtection(slot.kind) && protectionSlot(slot.kind) === mount;
+          });
+          if (!match) return say('No spare ' + mount + '. Search containers or visit a faction desk.');
+          select(itemOf(match));
+          match.focus();
+          match.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          return say('Select Equip to issue this ' + mount + '.');
+        }
         const needPrimary = body.querySelector('[data-mount=primary][data-vacant]');
         return say(
           needPrimary ? 'Choose a spare weapon, then Equip primary.' : 'Choose a spare weapon, then Equip secondary.',
@@ -314,6 +343,15 @@ export function cargoDesk(
     const action = button.dataset['do'];
     if (action === 'transfer') return transfer(selected);
     if (action === 'rotate') return rotate(selected);
+    if (confirming === 'upgrade') {
+      if (action === 'cancel' || action === 'spend') {
+        const spend = action === 'spend' && reinforcement(data, slot)?.ready;
+        select(selected);
+        body.querySelector<HTMLButtonElement>('[data-fit=upgrade]')?.focus();
+        if (spend) equip?.({ protection: 'upgrade', item: slot.id });
+      }
+      return;
+    }
     if (action === 'lock' || (action === 'confirm' && confirming)) {
       returnFocus = action === 'confirm' ? undefined : action;
       return send({ action: action === 'confirm' ? 'dismantle' : action, item: slot.id, from: bay.key });
@@ -322,10 +360,10 @@ export function cargoDesk(
       return say('No room for its materials. Free one cell first.');
     if (action === 'dismantle' || action === 'cancel') {
       placing = false;
-      confirming = action === 'dismantle';
-      say(confirming ? 'Check the quantity before dismantling.' : hint());
+      confirming = action === 'dismantle' ? 'dismantle' : false;
+      say(confirming ? 'Check the quantity before dismantling.' : undefined);
       const detail = body.querySelector<HTMLElement>('.cgInfo')!;
-      detail.innerHTML = inspectCargo(data, bay, slot, confirming);
+      detail.innerHTML = inspectCargo(data, bay, slot, !!confirming);
       detail.querySelector<HTMLButtonElement>(confirming ? '[data-do=cancel]' : '[data-do=dismantle]')?.focus();
     }
   };
@@ -361,7 +399,7 @@ export function cargoDesk(
     const left = matching?.x ?? Math.round((x - rect.left) / cell - size.width * u);
     const top = matching?.y ?? Math.round((y - rect.top) / cell - size.height * v);
     const move = { from: bay.key, item: slot.id, to: to.key, x: left, y: top, turned };
-    const valid = !(to.key === 'source' && bay.key === 'pack' && slot.locked) && !!moveCargo(grids(), move);
+    const valid = !!moveCargo(grids(), move, undefined, data.gearUsed);
     preview = root.ownerDocument.createElement('i');
     preview.className = 'cgDrop';
     const art = drag.button.querySelector('.cgArt')!.cloneNode(true) as Element;

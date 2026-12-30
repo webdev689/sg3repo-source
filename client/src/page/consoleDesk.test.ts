@@ -500,3 +500,51 @@ test('Storage, crew inspection and the workshop agree on the paired capacity of 
     await press('#cgOpen');
   }
 });
+
+test('equip a vest and a helm, confirm material spend, compare a spare and return the original to storage', async () => {
+  const { board, page, press, said, chosen, orders } = await station((crew) => {
+    addCargo(crew, 'siegeVest', 3, 1);
+    addCargo(crew, 'fieldHelm', 1, 1);
+    addCargo(crew, 'scoutVest', 2, 1);
+    addCargo(crew, 'material', 0, 6);
+  });
+  const who = chosen();
+  const vest = () => board().storage['armor-' + who]!.items[0];
+  await press('#cgOpen');
+  await press('[data-mount=armor]');
+  assert.match(said('.cgArmor thead'), /Bonus\s*HP\s*Stamina/);
+  assert.match(said('.cgArmor tbody'), /This piece\s*\+18\s*−8\s*Worn now\s*0\s*0\s*If fitted\s*\+18\s*−8/);
+  assert.doesNotMatch(said('.cgReading'), /XP/);
+  await press('[data-fit=armor]');
+  assert.equal(vest()?.kind, 'siegeVest');
+  const original = vest()!.id;
+  await press('[data-fit=upgrade]');
+  assert.match(said('.cgActions'), /Spend 6 .*for \+1/);
+  assert.ok(page.activeElement.matches('[data-do=cancel]'));
+  page.press('Escape');
+  await settled();
+  assert.equal(orders.length, 1);
+  assert.equal(vest()?.plus, undefined);
+  await press('[data-fit=upgrade]');
+  await press('[data-do=spend]');
+  assert.equal(vest()?.plus, 1);
+  assert.ok(page.find('[data-fit=upgrade]').disabled);
+  assert.equal(
+    board().storage.vessel!.items.some(({ kind }) => kind === 'material'),
+    false,
+  );
+  await press('.cgSlot[data-kind=fieldHelm]');
+  await press('[data-fit=headgear]');
+  assert.equal(board().storage['headgear-' + who]!.items[0]?.kind, 'fieldHelm');
+  await press('.cgSlot[data-kind=scoutVest]');
+  // The upgraded vest and the helm give +22 HP and −7 stamina. Only the vest changes.
+  assert.match(said('.cgArmor tbody'), /This piece\s*−3\s*\+12\s*Worn now\s*\+22\s*−7\s*If fitted\s*0\s*\+13/);
+  assert.match(said('.cgArmor small'), /Swap Siege vest \+1 · −22 HP · \+20 stamina/);
+  await press('#cgClose');
+  assert.match(said('.cnProtection'), /Siege vest \+1.*\+19 HP/s);
+  await press('#cgOpen');
+  await press('[data-mount=armor]');
+  await press('[data-fit=remove]');
+  assert.equal(vest(), undefined);
+  assert.equal(board().storage.vessel!.items.find(({ id }) => id === original)?.plus, 1);
+});

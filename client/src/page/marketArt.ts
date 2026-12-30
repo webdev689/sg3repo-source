@@ -6,6 +6,11 @@ function paint(id: MarketId) {
   return { trim, light };
 }
 export const shopColors = {
+  atelier: paint('atelier'),
+  Crimson: paint('Crimson'),
+  Jovian: paint('Jovian'),
+  Saturnian: paint('Saturnian'),
+  Dorset: paint('Dorset'),
   black: paint('black'),
   convenience: paint('convenience'),
   tailor: paint('tailor'),

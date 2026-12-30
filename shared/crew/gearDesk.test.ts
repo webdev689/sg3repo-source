@@ -129,13 +129,13 @@ test('a Starfarer throws what the crew bought or what they brought, and nothing 
     return fieldRecord(board().crew[person]!);
   };
   const thrown = ({ throwable, brought }: ReturnType<typeof give>) => [throwable, brought];
-  for (const kind of ['inferno', 'vortex']) assert.throws(() => give(0, kind), /Buy it at the Market/);
+  for (const kind of ['inferno', 'vortex']) assert.throws(() => give(0, kind), /Buy it at a faction desk/);
   const file = recruitFile(open, 'Mariner');
   file.crew!.soldiers[1]!.brought = { kind: 'vortex', tier: 2 };
   file.crew!.market!.inferno = 1;
   file.write(file.crew!);
   assert.deepEqual(thrown(give(0, 'inferno')), ['inferno', undefined], 'the crew’s own is counted with its supplies');
-  assert.throws(() => give(0, 'vortex'), /Buy it at the Market/, 'another’s is not theirs to throw');
+  assert.throws(() => give(0, 'vortex'), /Buy it at a faction desk/, 'another’s is not theirs to throw');
   assert.deepEqual(thrown(give(1, 'vortex')), ['vortex', 2]);
   assert.deepEqual(thrown(give(1, 'frag')), [undefined, undefined]);
   assert.deepEqual(thrown(give(1, 'vortex')), ['vortex', 2], 'what they brought is still theirs');

@@ -14,7 +14,7 @@ export const facts = (item: CargoSlot) =>
   itemFacts(item.kind === 'repairTool' ? utilities.repairTool : item.kind, item.tier);
 export function cargoName({ foundry }: CargoPanel, item: CargoSlot) {
   if (item.kind === 'weapon') return (foundry && FOUNDRY_MODELS[foundry]?.[(item.variant ?? 0) >> 1]) || 'Weapon';
-  if (isGoods(item.kind)) return goodsName(item.kind, item.count);
+  if (isGoods(item.kind)) return goodsName(item.kind, item.count) + (item.plus ? ' +' + item.plus : '');
   return facts(item)?.name ?? item.kind;
 }
 export function artwork(data: CargoPanel, item: CargoSlot) {

@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { test } from 'node:test';
-import { ART, artAt } from '../platform/art.ts';
-import { factions } from '../../../shared/crew/portrait.ts';
-import { marketDay } from '../../../shared/crew/marketLimits.ts';
+import { artAt } from '../platform/art.ts';
 import { retryMs } from '../mission/fetch.ts';
 import { presets } from '../../../shared/crew/marketBanners.ts';
 import { defaults } from '../../../shared/crew/look.ts';
@@ -12,7 +8,7 @@ import { itemCell, itemSide } from '../platform/loot.ts';
 import { CourtRack, courtSamples } from './courtSamples.ts';
 import { marketStock } from './marketStock.ts';
 
-test('public displays draw just today’s Market samples and request no weapons without a pledge', async (context) => {
+test('public displays draw just today’s Atelier samples and never request an arms catalog', async (context) => {
   const oldFetch = globalThis.fetch;
   const oldBitmap = globalThis.createImageBitmap;
   const oldCanvas = globalThis.OffscreenCanvas;
@@ -54,35 +50,23 @@ test('public displays draw just today’s Market samples and request no weapons 
     }
   } as unknown as typeof OffscreenCanvas;
   for (let time = 0, i = 0; i < 45; i++) {
-    const stock = marketStock('convenience', time);
-    const glyph = stock.items.at(-1)!;
+    const stock = marketStock('atelier', time);
+    const glyph = stock.items.find((i) => i.kind === 'glyph')!;
     assert.ok(glyph.kind === 'glyph');
     const samples = await courtSamples(time);
     assert.deepEqual(requested.splice(0), [marksUrl, iconsUrl]);
-    const parts = marketStock('black', time).items;
-    const materials = marketStock('tailor', time).items.filter((item) => item.kind === 'material');
-    assert.deepEqual(
-      samples.rack.map((lot) => lot.item),
-      parts,
-    );
-    assert.deepEqual(
-      samples.materials.map((lot) => lot.item),
-      materials,
-    );
-    assert.ok([...samples.materials, ...samples.rack].every((lot) => lot.picture));
+    const skin = stock.items.find((i) => i.kind === 'skin')!;
+    assert.equal(samples.finishName, skin.name);
+    assert.ok(samples.swatch);
     assert.ok(!('weapons' in samples || 'names' in samples));
-    assert.equal(samples.outfitId, stock.items.at(-2)?.id);
-    assert.equal(samples.uniform, stock.items.at(-2)?.name);
+    assert.equal(samples.outfitId, stock.items[0]?.id);
+    assert.equal(samples.uniform, stock.items[0]?.name);
     assert.equal(samples.emblem, glyph.name);
     assert.ok(samples.glyph);
     assert.equal(samples.resetsAt, stock.resetsAt);
     assert.deepEqual(crops.splice(0), [
       [glyph.id * 32, presets[glyph.id]![1] * 32, 32, 32, 0, 0, 32, 32],
-      ...[...parts, ...materials].map((item) => {
-        assert.ok(item.kind === 'part' || item.kind === 'skin' || item.kind === 'material');
-        const x = (itemCell(item.id, 'tier' in item ? item.tier : 0) / itemSide) * native;
-        return [x, 0, native, native, 0, 0, native, native];
-      }),
+      [(itemCell(skin.id, 0) / itemSide) * native, 0, native, native, 0, 0, native, native],
     ]);
     assert.deepEqual(released.splice(0), [marksUrl, iconsUrl]);
     time = samples.resetsAt;
@@ -90,7 +74,7 @@ test('public displays draw just today’s Market samples and request no weapons 
   missing = marksUrl;
   const noGlyphs = await courtSamples(0);
   assert.equal(noGlyphs.glyph, null);
-  assert.equal(noGlyphs.uniform, marketStock('convenience', 0).items.at(-2)!.name);
+  assert.equal(noGlyphs.uniform, marketStock('atelier', 0).items[0]!.name);
   missing = '';
   markWidth = 320; // Earlier framed emblems cannot fill the bare 16-column strip.
   const oldArt = await courtSamples(0);
@@ -124,9 +108,9 @@ test('the fitted sample follows the viewer and recovers when an in-flight clock 
   assert.deepEqual(outfits, [samples.outfitId]);
   look.hair++;
   rack.follow(look);
-  const signal = { kind: 'envoy', action: 'stock', id: 'convenience' } as const;
-  rack.follow(look, null, { ...signal, ahead: 86_400_000 });
-  rack.follow(look, null, { ...signal, ahead: 0 });
+  const signal = { kind: 'envoy', action: 'stock', id: 'atelier' } as const;
+  rack.follow(look, { ...signal, ahead: 86_400_000 });
+  rack.follow(look, { ...signal, ahead: 0 });
   await new Promise((resolve) => setImmediate(resolve));
   rack.follow(look);
   assert.deepEqual(panels, [samples.uniform, samples.uniform, '', samples.uniform]);
@@ -169,8 +153,7 @@ test('a failed shelf image retries in place without blanking or losing the other
   const rack = new CourtRack(
     initial,
     (art) => {
-      assert.equal(art.rack?.[0]?.picture, initial.rack[0]!.picture);
-      assert.ok(art.materials?.every((lot) => lot.picture));
+      assert.equal(art.swatch, initial.swatch);
       shown.push(!!art.glyph);
     },
     () => assert.fail('no viewer'),
@@ -188,62 +171,3 @@ test('a failed shelf image retries in place without blanking or losing the other
   assert.deepEqual(shown, [false, true]);
   assert.equal(requests, 4);
 });
-
-const stage = process.env.STARGRIM_REFERENCE;
-if (stage)
-  test('every pledged shelf decodes only its two issued frames from the deployed catalog', async (context) => {
-    const { fetch, createImageBitmap, OffscreenCanvas } = globalThis;
-    context.after(() => {
-      Object.assign(globalThis, { fetch, createImageBitmap, OffscreenCanvas });
-    });
-    const catalog = readFileSync(join(stage, ART['mission/arms/catalog'][0]), 'utf8');
-    const { fits } = JSON.parse(catalog) as { fits: Record<string, string> };
-    const decoded: string[] = [];
-    globalThis.fetch = (url) => {
-      assert.ok(typeof url === 'string');
-      return Promise.resolve(new Response(url === artAt('mission/arms/catalog') ? catalog : url));
-    };
-    globalThis.createImageBitmap = (async (blob: Blob) => {
-      if (blob.type === 'image/png') {
-        decoded.push(Buffer.from(await blob.arrayBuffer()).toString('base64'));
-        return { width: 128, height: 56, close() {} };
-      }
-      const mark = (await blob.text()) === artAt('pause/glyphs');
-      return { width: mark ? 512 : 41 * 192, height: mark ? 320 : 192, close() {} };
-    }) as unknown as typeof createImageBitmap;
-    let profiles = 0;
-    globalThis.OffscreenCanvas = class {
-      readonly canvas = this;
-      readonly width = 128;
-      readonly height = 56;
-      readonly getContext = (kind: string) => {
-        assert.equal(kind, '2d');
-        return this;
-      };
-      drawImage() {}
-      clearRect() {}
-      getImageData(_left: number, _top: number, width: number, height: number) {
-        assert.deepEqual([width, height], [128, 56]);
-        profiles++;
-        return { data: new Uint8ClampedArray(width * height * 4) };
-      }
-    } as unknown as typeof OffscreenCanvas;
-    for (const pledge of factions) {
-      const frames = new Set<string>();
-      for (let day = 0; day < 15; day++) {
-        const art = await courtSamples(day * marketDay, pledge);
-        assert.equal(decoded.length, 2);
-        assert.equal(profiles, 2, 'only the two issued weapon profiles go through the palette');
-        profiles = 0;
-        for (const { item, picture } of art.rack.slice(0, 2)) {
-          assert.ok(item.kind === 'weapon' && picture);
-          assert.equal(item.id, pledge);
-          frames.add(item.name);
-          const large = item.variant === 9 && fits[item.name + '/001'];
-          assert.ok(decoded.shift() === (large || fits[item.name + '/000']), item.name);
-        }
-      }
-      assert.equal(frames.size, 5);
-    }
-  });
-else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });

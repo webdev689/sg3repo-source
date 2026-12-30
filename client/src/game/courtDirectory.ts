@@ -1,17 +1,19 @@
 // A local walking route. Selecting a destination never spends, pledges, or starts a transfer.
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
-import { counters, marketNames, type MarketId } from '../../../shared/crew/market.ts';
+import { marketNames, type MarketId } from '../../../shared/crew/market.ts';
+import { factions } from '../../../shared/crew/portrait.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import { finish } from '../platform/marketSigns.ts';
 
-const goods = {
-  black: 'Weapons and parts',
-  convenience: 'Supplies and cosmetics',
-  tailor: 'Materials and salvage',
-};
-// Targets 0–3 are halls, 4–5 are public landmarks, and 6–8 follow the three sellers.
-export const shopTarget = (id: MarketId) => 6 + counters.indexOf(id);
+// Faction counters are the district envoys. Only the Atelier occupies the square.
+export const atelierTarget = 6;
+export const messTarget = 7,
+  galleryTarget = 8,
+  departuresTarget = 9,
+  memorialTarget = 10;
+export const shopTarget = (id: MarketId) =>
+  id === 'atelier' ? atelierTarget : factions.findIndex((name) => name === id);
 export const destinations = [
   ...districts.map((district, index) => ({
     title: district.name,
@@ -21,29 +23,24 @@ export const destinations = [
   })),
   { title: 'Central square', role: 'Sol Court', light: '#ffcf84', target: 4 },
   { title: 'North lookout', role: 'Observation deck', light: '#8ce1e3', target: 5 },
-  ...counters.map((id) => ({
-    title: marketNames[id],
-    role: goods[id],
-    light: finish[id][3],
-    target: shopTarget(id),
-  })),
-  { title: 'Watch Mess', role: 'West gallery', light: '#fec483', target: 9 },
-  { title: 'East gallery', role: 'Harbor balcony', light: '#8ce1e3', target: 10 },
-  { title: 'Departures', role: 'Find a Company', light: '#8ce1e3', target: 11 },
-  { title: 'Memorial', role: 'Fallen and crew rolls', light: '#ffcf84', target: 12 },
+  { title: marketNames.atelier, role: 'Daily cosmetics', light: finish.atelier[3], target: atelierTarget },
+  { title: 'Watch Mess', role: 'West gallery', light: '#fec483', target: messTarget },
+  { title: 'East gallery', role: 'Harbor balcony', light: '#8ce1e3', target: galleryTarget },
+  { title: 'Departures', role: 'Find a Company', light: '#8ce1e3', target: departuresTarget },
+  { title: 'Memorial', role: 'Fallen and crew rolls', light: '#ffcf84', target: memorialTarget },
 ];
 
+const halls = districts.map((_ward, index) => index);
 const columns = [
-  { title: 'MARKETS  /  SQUARE', targets: [...counters.map(shopTarget), 4, 11, 12] },
-  { title: 'FACTIONS  /  LOOKOUT', targets: [...districts.map((_ward, index) => index), 5, 9, 10] },
-] as const;
+  { title: 'SOL COURT', targets: [atelierTarget, 4, departuresTarget, memorialTarget, 5, messTarget, galleryTarget] },
+  { title: 'FACTIONS  /  TRADE', targets: halls },
+];
 export const routeOrder = columns.flatMap(({ targets }) => targets);
-// On short landscape screens, pair the sellers with Departures and
-// group all five public landmarks together. Preserve each target id.
+// Keep the same targets when the phone layout reflows.
 const compactColumns = [
-  { title: 'TRADE', targets: [...counters.map(shopTarget), 11] },
-  { title: 'DISTRICTS', targets: [...districts.map((_ward, index) => index)] },
-  { title: 'LANDMARKS', targets: [4, 12, 5, 9, 10] },
+  { title: 'SQUARE', targets: [atelierTarget, 4, departuresTarget, memorialTarget] },
+  { title: 'FACTIONS', targets: halls },
+  { title: 'LOOKOUT', targets: [5, messTarget, galleryTarget] },
 ];
 export interface Box {
   x: number;
@@ -292,6 +289,7 @@ export function directoryAnnouncement(current: CityHud, previous?: CityHud) {
       place.title +
       '. ' +
       place.role +
+      (index !== undefined && index < districts.length ? '. Trade and recruits' : '') +
       '.' +
       (current.suggestion === index ? ' First Watch.' : '') +
       (current.target === index ? ' Tracking. Select again to clear.' : '')

@@ -41,6 +41,8 @@ const BRIDGE: &[&str] = &[
     // while the city continues drawing. Both need native focus, keyboard navigation and screen reader output.
     "client/src/page/inspect.ts",
     "client/src/page/envoyScreen.ts",
+    // The same envoy dialog's trading controls, native focus, scroll position and accessible item announcements.
+    "client/src/page/marketCounter.ts",
     // The Titles card is one of those dialogs: its seals and pages turn under the same keys, pad and screen reader.
     "client/src/page/titlesCard.ts",
     // The titles' seals in it are pixel art, drawn once each and shown in its canvas elements by `evenPixels.ts`.

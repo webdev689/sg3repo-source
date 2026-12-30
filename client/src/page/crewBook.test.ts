@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
+import { addCargo } from '../../../shared/crew/cargo.ts';
 import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import { crewOf, now } from '../../../shared/crew/crewForTests.ts';
@@ -12,7 +13,7 @@ import { CrewBooks } from './crewBook.ts';
 
 const alias = 'Mariner';
 const { primary } = crewKeys(alias);
-const order: CrewOrder = { desk: 'market', id: 'convenience', order: { revision: '1', key: 'throwable/Frag' } };
+const order: CrewOrder = { desk: 'market', id: 'Jovian', order: { revision: '1', key: 'throwable/Frag' } };
 
 test('online the crew is only what the accounts said for that commander, and an order goes to them', async () => {
   const sent: Choice[] = [];
@@ -65,7 +66,7 @@ test("the desks' day and an injury's end are the accounts' and not this device's
     assert.equal(heard, theirs, 'known before the crew is drawn');
     mock.timers.setTime(theirs + ahead * hour + 1000);
     assert.equal(book.now(), theirs + 1000);
-    for (const id of ['black', 'convenience', 'tailor'] as const)
+    for (const id of ['Crimson', 'Jovian', 'atelier'] as const)
       assert.equal(
         marketDesk(book.open, alias, id, book.now()).revision,
         marketDesk(crew.open, alias, id, theirs + 1000).revision,
@@ -88,10 +89,14 @@ test("alone an order is done in this browser's storage, with nothing asked of th
   });
   syncCrew(open, { alias, faction: 'Jovian', earned: 300 });
   const book = new CrewBooks(() => assert.fail('nothing to ask')).book({ alias, localCrew: true }, 0, open);
-  const shop = () => marketDesk(book.open, alias, 'convenience');
+  const shop = () => marketDesk(book.open, alias, 'Jovian');
   const { revision, items } = shop();
-  await book.ask({ desk: 'market', id: 'convenience', order: { revision, key: marketKey(items[0]!.item) } });
-  assert.equal(shop().items[0]!.owned, 1);
+  await book.ask({
+    desk: 'market',
+    id: 'Jovian',
+    order: { revision, key: marketKey(items.find(({ item }) => item.kind === 'throwable')!.item) },
+  });
+  assert.equal(shop().items.find(({ item }) => item.kind === 'throwable')!.owned, 1);
   await assert.rejects(book.ask(order), /changed/);
 });
 
@@ -108,4 +113,30 @@ test('a watcher that stops and watches again while it is called is called once f
   let unwatch = watch();
   for (const crew of ['one', 'two']) books.heard({ kind: 'crew', slot: 0, crew, refused: null });
   assert.equal(updates, 2);
+});
+
+test('only a settled badge that advances a local recruit announces a service promotion', async () => {
+  const { open, have, crew } = crewOf(1, alias);
+  have((roster) => addCargo(roster, 'badge', 0, 2));
+  const books = new CrewBooks(() => assert.fail('local badges settle on the device'));
+  const awards: number[][] = [];
+  books.progress.announce = (events) => {
+    for (const event of events) {
+      assert.equal(event.kind, 'soldier');
+      awards.push([event.from, event.to, event.gain]);
+    }
+  };
+  const book = books.book({ alias, localCrew: true }, 0, open);
+  const badge = (): CrewOrder => ({
+    desk: 'market',
+    id: 'Jovian',
+    order: { revision: marketDesk(book.open, alias, 'Jovian').revision, key: 'badge/' + crew().soldiers[0]!.id },
+  });
+  await book.ask(badge());
+  assert.equal(awards.length, 0);
+  const second = badge();
+  await book.ask(second);
+  await assert.rejects(book.ask(second), /changed/);
+  assert.equal(crew().soldiers[0]!.rank, 'Trooper');
+  assert.deepEqual(awards, [[0, 1, 5]]);
 });

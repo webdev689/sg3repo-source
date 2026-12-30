@@ -50,6 +50,8 @@ export interface Platform {
   /** Callsigns may repeat across slots. A null commander clears the previous ship's mark. */
   deckRoster(commander: string | null, slot: number, localCrew: boolean): readonly WatchMember[];
   localPledge(commander: string | null, slot: number): RecruitFaction | null;
+  /** Restore a solo commander's purchased outfits from their own crew before the room starts. */
+  localWardrobe(save: string, slot: number): Promise<string>;
   /** Whether the page's address asks for the performance readout, and how the readout is told. */
   readonly perfShown: boolean;
   showPerf(perf: PerfSaid): void;

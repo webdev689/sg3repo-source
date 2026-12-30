@@ -137,9 +137,10 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   ([[The Crew Between Missions]]). The page says only what it wants (`shared/crew/crewOrder.ts`); the same desks as on
   a page that plays alone do it, at the accounts' clock and prices. Recruiting and trading require the exact
   commander slot reported by [[The Shared City]] at request and commit. Migration `0017_place_slot.sql` leaves
-  older attendance records unverified until the next room update. The three vendors are Market, Black Market and Pawn.
-  Only Black Market sells weapons. Existing serials and paid receipts stay with the crew. Equipping and training
-  are done from the vessel. Of two orders at once one is done, and the other is refused as the board changed.
+  older attendance records unverified until the next room update. The vendors are the four faction envoys and the
+  Shard Atelier ([[Sol Court Market Walk]]). Only the pledged faction's envoy sells the crew weapons. Existing serials
+  and paid receipts stay with the crew. Equipping and training are done from the vessel. Of two orders at once one is
+  done, and the other is refused as the board changed.
   Crew and earnings writes check that the save and prior record still match, so a late write cannot transfer
   another commander's gear or pay after slot replacement. A crew is at most 1.5 MB, which its memorial fills at
   about 4,000 fallen, and goes with its commander.

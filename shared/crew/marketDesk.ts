@@ -1,15 +1,28 @@
 // A crew owns a single balance of Credits and of Shards. The shop and Commander screens read that same record.
 import { addCurrency } from '../loot.ts';
+import type { CargoGrid } from '../cargo.ts';
+import { factionBoard, factionOrder, type FactionBoard } from './factionDesk.ts';
+import { bids, sell } from './marketSales.ts';
+import { saveGrids, storageLimit, storageOf, type Storage } from './storage.ts';
 import type { Foundry } from '../armory.ts';
 import { addCargo, countCargo, itemName, sellable, spareCargo, STACK_MOST, takeCargo } from './cargo.ts';
 import { marketDay, remaining, reserve } from './marketLimits.ts';
 import { awardGun } from './workshop.ts';
-import { currencyOf, marketKey, priceOf, weaponLot, type MarketId, type MarketItem } from './market.ts';
+import {
+  districtMarket,
+  marketNames,
+  currencyOf,
+  marketKey,
+  priceOf,
+  weaponLot,
+  type MarketId,
+  type MarketItem,
+} from './market.ts';
 import { rollTraits } from './weaponKit.ts';
 import { gunRecord, type MarketWeapon } from './marketWeapon.ts';
-import { stockFor } from './marketStock.ts';
+import { requiredLevel, stockFor } from './marketStock.ts';
 import { roll } from './recruitIdentity.ts';
-import { armorySize, GUNS_MOST, newRoster, requireGunSpace, standardRoll, type Roster } from './recruitRoster.ts';
+import { hasGunSpace, newRoster, requireGunSpace, standardRoll, type Roster } from './recruitRoster.ts';
 import { recruitFile, savedMarket, type RecruitStore } from './recruitSave.ts';
 import { crewLabel } from './starfarer.ts';
 import { issueOf, suppliesOf } from './supplies.ts';
@@ -26,8 +39,11 @@ export interface MarketOffer {
   /** The output has no room aboard, including any locked stack. */
   storageFull?: true;
   remaining?: number;
+  level?: number;
 }
-export interface MarketBoard {
+export interface MarketBoard extends Partial<FactionBoard> {
+  /** The same vessel grid and serial numbers as the crew console, including unavailable goods. */
+  vessel?: CargoGrid;
   /** Weapon offers remain inspectable while no permanent slots are available. */
   armoryFull?: true;
   pledge: Foundry | null;
@@ -40,6 +56,7 @@ export interface MarketBoard {
 export interface MarketOrder {
   revision: string;
   key: string;
+  quantity?: number;
 }
 
 const stale = 'Stock or funds changed. Review the current offer.';
@@ -91,8 +108,11 @@ function holding(crew: Roster, item: MarketItem, now: number): Holding {
       });
       return { owned: 0, ...(weapon && { weapon }) };
     }
-    case 'sale':
-      return { owned: 0, held: item.count };
+    case 'sale': {
+      const gun = item.id === 'weapon' && crew.guns.find((one) => one.id === item.serial);
+      const weapon = gun && gunRecord(gun);
+      return { owned: 0, held: item.count, ...(weapon && { weapon }) };
+    }
     case 'exchange': {
       const held = spareCargo(crew, item.cost);
       const locked = countCargo(crew, item.cost) - held;
@@ -104,15 +124,16 @@ function holding(crew: Roster, item: MarketItem, now: number): Holding {
       };
     }
     case 'part':
+    case 'protection':
     case 'skin':
     case 'material': {
-      const held = countCargo(crew, item.id, item.kind === 'part' ? item.tier : 0);
+      const held = countCargo(crew, item.id, item.kind === 'part' || item.kind === 'protection' ? item.tier : 0);
       return { owned: 0, held, ...(held >= STACK_MOST && { storageFull: true }) };
     }
   }
 }
 
-function offers(id: MarketId, now: number, crew: Roster): MarketBoard {
+function offers(id: MarketId, now: number, crew: Roster, grids?: Storage): MarketBoard {
   if (!Number.isSafeInteger(now) || now < 0 || now >= 8640000000000000) throw Error('Check the date on this device.');
   const { faction: pledge, credits, shards = 0, market } = crew;
   const stock = stockFor(id, now, {
@@ -120,16 +141,30 @@ function offers(id: MarketId, now: number, crew: Roster): MarketBoard {
     ...(market && { earned: market.glyphs, outfits: market.outfits }),
   });
   const rack = [...stock.items];
+  const district = districtMarket(id);
+  // The Atelier sells cosmetics only. Carrying a spare weapon should never make it
+  // wait for the armory catalog or invalidate its quote over an unrelated sale grid.
+  const vessel = district ? (grids ?? storageOf(crew))['vessel']! : undefined;
+  const services = district ? factionBoard(crew, id, now) : undefined;
+  const full = services && services.gearCount >= storageLimit;
+  if (vessel) rack.push(...bids(crew, vessel));
   if (id === 'tailor') {
     for (const { item, count, credits, tier } of sellable(crew)) {
       rack.push({ kind: 'sale', id: item, count, credits, tier, name: itemName(item) });
     }
   }
   const items: MarketOffer[] = rack.map((item) => {
-    const left = remaining(market, item, now);
-    return { item, price: priceOf(item), ...holding(crew, item, now), ...(left !== undefined && { remaining: left }) };
+    const left = remaining(market, id, item, now);
+    return {
+      item,
+      price: priceOf(item),
+      ...(district && { level: requiredLevel(item) }),
+      ...holding(crew, item, now),
+      ...(full && (item.kind === 'weapon' || item.kind === 'protection') && { storageFull: true }),
+      ...(left !== undefined && { remaining: left }),
+    };
   });
-  const armoryFull = rack.some((item) => item.kind === 'weapon') && armorySize(crew) >= GUNS_MOST;
+  const armoryFull = rack.some((item) => item.kind === 'weapon') && !hasGunSpace(crew);
   // Bind the confirmation to the owner, counter, rotation, costs and current
   // holdings. A purchase is reconstructed from fresh stock, never from UI text.
   const bound = [
@@ -143,6 +178,8 @@ function offers(id: MarketId, now: number, crew: Roster): MarketBoard {
     market?.lastPurchase,
     armoryFull,
     items,
+    services,
+    vessel,
   ];
   const revision = String(roll(JSON.stringify(bound)));
   return {
@@ -152,6 +189,8 @@ function offers(id: MarketId, now: number, crew: Roster): MarketBoard {
     items,
     revision,
     resetsAt: stock.resetsAt,
+    ...services,
+    ...(vessel && { vessel }),
     ...(armoryFull && { armoryFull: true }),
   };
 }
@@ -166,20 +205,40 @@ export function marketDesk(
   if (!crewLabel(commander)) throw Error('Choose a commander.');
   const file = recruitFile(open, commander);
   const crew = file.crew ?? newRoster(commander.trim());
-  const board = offers(id, now, crew);
+  const grids = order && (districtMarket(id) || id === 'atelier') ? storageOf(crew) : undefined;
+  const board = offers(id, now, crew, grids);
   if (order === undefined) return board;
   if (!order || order.revision !== board.revision || now < (crew.market?.lastPurchase ?? 0)) throw Error(stale);
+  // Pin loose neighbours before removing or receiving a serial, just as a console exchange does.
+  if (grids) saveGrids(crew, grids);
+  const stores = (crew.market ??= { version: 1, patches: 0, outfits: [], glyphs: [], weapons: [], lastPurchase: now });
   const offer = board.items.find((entry) => marketKey(entry.item) === order.key);
-  if (!offer) throw Error('That item is not available here.');
+  if (order.quantity !== undefined && (offer?.item.kind !== 'sale' || !districtMarket(id)))
+    throw Error('Quantity applies only to a vessel sale.');
+  if (!offer && districtMarket(id)) factionOrder(crew, stores, id, now, order.key);
+  else if (offer) trade(crew, id, now, board, offer, order.quantity);
+  else throw Error('That item is not available here.');
+  stores.lastPurchase = now;
+  file.write(crew);
+  return offers(id, now, crew);
+}
+
+function trade(crew: Roster, id: MarketId, now: number, board: MarketBoard, offer: MarketOffer, quantity?: number) {
+  if ((offer.level ?? 1) > (board.standing?.level ?? 1))
+    throw Error(`Reach faction level ${offer.level} to buy this item.`);
   const item = offer.item;
   if (item.kind === 'weapon' && item.id !== crew.faction) throw Error('Only crews pledged to this foundry can buy it.');
   if (offer.owned) throw Error('Already owned.');
   if (item.kind === 'weapon') requireGunSpace(crew);
+  if (offer.storageFull) {
+    if (item.kind === 'protection') throw Error('Gear full: sell a spare first.');
+    throw Error('Storage limit reached for this item.');
+  }
   const purse = currencyOf(item),
     left = (crew[purse] ?? 0) - offer.price;
   if (left < 0) throw Error(`Not enough ${purse === 'shards' ? 'Shards' : 'Credits'}.`);
-  const stores = (crew.market ??= { version: 1, patches: 0, outfits: [], glyphs: [], weapons: [], lastPurchase: now });
-  reserve(stores, item, now);
+  const stores = crew.market!;
+  reserve(stores, id, item, now);
   crew[purse] = left;
   switch (item.kind) {
     case 'throwable':
@@ -201,14 +260,16 @@ export function marketDesk(
       stores.glyphs.push(item.id);
       break;
     case 'weapon': {
-      if (id !== 'black') throw Error('This weapon is unavailable for purchase.');
+      if (id !== 'black' && id !== item.id) throw Error('This weapon is unavailable for purchase.');
       const { tier, archetype } = weaponLot(item);
       const seed = stockSeed(crew, item.variant, now);
-      awardGun(crew, item.variant, tier, seed, 'Bought at the Black Market.', archetype);
+      awardGun(crew, item.variant, tier, seed, `Purchased from ${marketNames[id]}.`, archetype);
       crew.guns.at(-1)!['purchased'] = true;
       break;
     }
     case 'sale': {
+      if (board.vessel) return sell(crew, board.vessel, item.serial, quantity);
+      if (item.id === 'weapon') throw Error('This weapon cannot be sold here.');
       const credits = addCurrency(crew.credits, item.credits * item.count);
       takeCargo(crew, item.id, item.tier, item.count);
       crew.credits = credits;
@@ -219,12 +280,10 @@ export function marketDesk(
       addCargo(crew, item.id, 0, 1);
       break;
     case 'part':
+    case 'protection':
     case 'skin':
     case 'material':
-      addCargo(crew, item.id, item.kind === 'part' ? item.tier : 0, 1);
+      addCargo(crew, item.id, item.kind === 'part' || item.kind === 'protection' ? item.tier : 0, 1);
       break;
   }
-  stores.lastPurchase = now;
-  file.write(crew);
-  return offers(id, now, crew);
 }

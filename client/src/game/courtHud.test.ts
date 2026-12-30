@@ -60,12 +60,12 @@ test('a tracked shop carries its directory art through the compass, turn cue and
   const view = { width: 1280, height: 720, ratio: 1 };
   const mode = { touch: false, padMode: false };
   const art: ImageBitmap[] = [];
-  const shop = counters.indexOf('tailor');
+  const shop = counters.indexOf('atelier');
   const target = goals.length + shop;
   const city = { view, target, cursor: -1 };
-  const goal = { x: 16.5, z: 3.5 };
+  const goal = { x: -16.5, z: 3.5 };
   const stops = destinations.map((_destination, i) =>
-    i === target ? { goal, speaker: { x: 19.2, z: 3.29 } } : { goal: goals[i] ?? { x: -14, z: 3 } },
+    i === target ? { goal, speaker: { x: -19.2, z: 3.29 } } : { goal: goals[i] ?? { x: -14, z: 3 } },
   );
   const guide = new CourtGuide(() => true, stops);
   const walk = (x: number, z: number, yaw: number, selected = target) => {
@@ -77,7 +77,7 @@ test('a tracked shop carries its directory art through the compass, turn cue and
   const glyph = (slot as unknown as { inner: OffscreenCanvas[] }).inner[0];
   assert.ok(glyph);
   walk(0, 20, 0);
-  assert.ok(glyphs.join('').includes('PAWN'));
+  assert.ok(glyphs.join('').includes('SHARD ATELIER'));
   assert.equal(images.at(-1), glyph);
   const arrivals = images[0];
   walk(0, 8, 0, -1);
@@ -85,15 +85,15 @@ test('a tracked shop carries its directory art through the compass, turn cue and
   assert.equal(images.length, 1);
   assert.notEqual(images[0], arrivals);
   walk(14.42, -3.29, 0, -1);
-  assert.ok(labels.includes('SORTING FLOOR'));
+  assert.ok(labels.includes('CENTRAL SQUARE'));
   assert.notEqual(images[0], slot);
   walk(goal.x, goal.z, 0);
-  assert.ok(labels.includes('PAWN'));
+  assert.ok(labels.includes('SHARD ATELIER'));
   assert.ok(glyphs.join('').includes('TURN'));
   assert.equal(images.at(-1), glyph);
-  walk(goal.x, goal.z, Math.PI / 2);
+  walk(goal.x, goal.z, -Math.PI / 2);
   assert.equal(images.length, 1);
-  assert.ok(!glyphs.join('').includes('PAWN'));
+  assert.ok(!glyphs.join('').includes('SHARD ATELIER'));
   conversationPrompt(
     ink,
     view.width,
@@ -101,8 +101,8 @@ test('a tracked shop carries its directory art through the compass, turn cue and
     mode,
     art,
     {
-      id: 'vendor-3',
-      name: 'Noa Rae',
+      id: 'vendor-atelier',
+      name: 'Mira Venn',
       role: '',
       outfit: 0,
       lines: [],
@@ -110,9 +110,9 @@ test('a tracked shop carries its directory art through the compass, turn cue and
     },
     signal,
   );
-  assert.ok(labels.includes('NOA RAE'));
+  assert.ok(labels.includes('MIRA VENN'));
   assert.equal(images.at(-1), slot);
-  assert.ok(glyphs.join('').includes('PAWN'));
+  assert.ok(glyphs.join('').includes('SHARD ATELIER'));
 });
 
 test('a war bulletin uses the radio caption and stays above walking controls as the screen changes', () => {

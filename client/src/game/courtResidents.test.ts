@@ -21,7 +21,7 @@ function npc(id: string): Person {
   };
 }
 
-test('only the three staffed shops in High Market accept trade inquiries', () => {
+test('the Atelier is the only trader in the square and the previous four IDs are retired', () => {
   for (let i = 0; i < 24; i++) {
     const resident = courtResident(npc('local-' + i));
     assert.equal(canAddress(resident), false);
@@ -29,45 +29,34 @@ test('only the three staffed shops in High Market accept trade inquiries', () =>
     assert.equal(resident.name, '');
     assert.equal(resident.role, '');
   }
-  for (const key of ['vendor-2', 'vendor-4', 'vendor-02', 'envoy-4', 'visitor-1', 'toString']) {
+  for (const key of [
+    'vendor-0',
+    'vendor-1',
+    'vendor-2',
+    'vendor-3',
+    'vendor-4',
+    'vendor-02',
+    'envoy-4',
+    'visitor-1',
+    'toString',
+  ]) {
     assert.equal(canAddress({ ...npc(key), role: 'Crimson representative' }), false);
   }
   const midnight = Date.UTC(2026, 11, 21);
-  for (const [i, id] of counters.entries()) {
-    const seller = courtResident(npc(['vendor-0', 'vendor-1', 'vendor-3'][i]!));
-    assert.equal(marketFor(seller.id), id);
-    assert.equal(canAddress(seller), true);
-    assert.equal(seller.role, marketNames[id]);
-    const prior = counterLines(seller, midnight - 1);
-    const today = counterLines(seller, midnight);
-    const stock = marketStock(id, midnight);
-    assert.equal(today[0], vendorGreeting(id, stock.items));
-    assert.equal(prior[0], vendorGreeting(id, marketStock(id, midnight - 1).items));
-    if (id === 'convenience' || id === 'black') {
-      assert.ok(stock.items.some((item) => today[0]!.includes(item.name)));
-      assert.notEqual(prior[0], today[0]);
-    }
-    assert.equal(seller.lines.length, 1);
-    assert.equal(today[1], seller.lines[0]);
-  }
-});
-
-test('Black Market speech agrees with the current pledge, daily finish and weapon rack', () => {
-  const seller = courtResident(npc('vendor-0'));
-  for (let day = 0; day < 21; day++) {
-    const time = day * 86_400_000;
-    const [unpledged] = counterLines(seller, time, null);
-    assert.match(unpledged!, /choose a foundry/i);
-    for (const pledge of factions) {
-      const { items } = stockFor('black', time, { pledge });
-      const [said] = counterLines(seller, time, pledge);
-      assert.equal(said, vendorGreeting('black', items));
-      const weapon = items.find((item) => item.kind === 'weapon')!;
-      const offer = items.find((item) => item.kind === 'skin') ?? items.find((item) => item.kind === 'part')!;
-      assert.ok(said.includes(weapon.name) && !unpledged!.includes(weapon.name));
-      assert.ok(said.includes(offer.name) && unpledged!.includes(offer.name));
-    }
-  }
+  const seller = courtResident(npc('vendor-atelier'));
+  const id = marketFor(seller.id);
+  assert.equal(id, 'atelier');
+  assert.equal(canAddress(seller), true);
+  assert.equal(seller.role, marketNames[id]);
+  const prior = counterLines(seller, midnight - 1);
+  const today = counterLines(seller, midnight);
+  const stock = marketStock(id, midnight);
+  assert.equal(today[0], vendorGreeting(id, stock.items));
+  assert.equal(prior[0], vendorGreeting(id, marketStock(id, midnight - 1).items));
+  assert.ok(stock.items.some((item) => today[0]!.includes(item.name)));
+  assert.notEqual(prior[0], today[0]);
+  assert.equal(seller.lines.length, 1);
+  assert.equal(today[1], seller.lines[0]);
 });
 
 test('the four envoys say their own three lines and point at landmarks instead of named citizens', () => {

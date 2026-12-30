@@ -103,10 +103,17 @@ export interface RoomThread {
  *  is the room's socket, and the file `store` kept last for the commander in the slot `slot` names then; each file the
  *  room saves is kept there in turn. A thread whose script does not load is a room that did not load; one that fails
  *  while running, a room that failed. */
-export function dialAlone(startRoom: () => RoomThread, store: Store, slot: () => number): Dial {
+export function dialAlone(
+  startRoom: () => RoomThread,
+  store: Store,
+  slot: () => number,
+  wardrobe?: (save: string, slot: number) => Promise<string>,
+): Dial {
   return async (heard, options) => {
-    const file = savedGame(slot());
+    const chosen = slot();
+    const file = savedGame(chosen);
     const kept = await store.read(file);
+    const saved = typeof kept === 'string' ? (wardrobe ? await wardrobe(kept, chosen) : kept) : null;
     const thread = startRoom();
     const { port1: port, port2: theirs } = new MessageChannel();
     let closed = false;
@@ -136,7 +143,7 @@ export function dialAlone(startRoom: () => RoomThread, store: Store, slot: () =>
       lost(close.code, close.reason);
     });
     port.start();
-    thread.postMessage({ port: theirs, saved: typeof kept === 'string' ? kept : null }, [theirs]);
+    thread.postMessage({ port: theirs, saved }, [theirs]);
     const socket = portSocket(port);
     socket.send(helloBytes('', options));
     return { send: (bytes) => socket.send(bytes), close };

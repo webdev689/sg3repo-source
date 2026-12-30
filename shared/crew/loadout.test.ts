@@ -306,7 +306,10 @@ test('choosing standard issue leaves packed spares intact and grants no unpurcha
     crew.itemSerial = 2;
   });
   const before = board();
-  assert.throws(() => gearDesk(open, owner.alias, { id, revision: before.revision, throwable: 'inferno' }), /Market/);
+  assert.throws(
+    () => gearDesk(open, owner.alias, { id, revision: before.revision, throwable: 'inferno' }),
+    /faction desk/,
+  );
   for (const choice of [{ utility: 'repairTool' }, { throwable: 'vortex' }]) {
     const order = orderOf({ desk: 'gear', order: { id, revision: board().revision, ...choice } });
     assert.ok(order);

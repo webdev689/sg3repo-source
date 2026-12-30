@@ -169,7 +169,7 @@ function watchControl(run: Paused): string {
     start: ['Start First Watch', 'Follow the guide from Sol Court to your vessel.'],
     stop: ['Pause First Watch', 'Hide the guide and keep your place.'],
     resume: ['Resume First Watch', 'Pick up the guide where you left off.'],
-    replay: ['Replay First Watch', 'Follow the guide again from the Market.'],
+    replay: ['Replay First Watch', 'Follow the guide again from Shard Atelier.'],
   }[run.firstWatch];
   return `<div class="stRow stAct"><span class="stLabel"><strong>Tutorial</strong><small id="watchHint">${hint}</small></span>
     <button type="button" id="firstWatch" aria-describedby="watchHint">${action}</button></div>`;

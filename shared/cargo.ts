@@ -1,7 +1,18 @@
 // Cargo is addressed by serial, never by a display index or a client-supplied item record.
 // An order changes the origin and destination together, or neither.
-import { isPart, isScrap, type ItemKey, materials, STACK_MOST, validStack, vessel, yieldFor } from './crew/cargo.ts';
+import {
+  isPart,
+  isReward,
+  isScrap,
+  type ItemKey,
+  materials,
+  STACK_MOST,
+  validStack,
+  vessel,
+  yieldFor,
+} from './crew/cargo.ts';
 import { currencyStackLimit, isCurrency } from './loot.ts';
+import { isProtection, protectionCap, protectionSlot } from './crew/protection.ts';
 import type { MarketWeapon } from './crew/marketWeapon.ts';
 
 /** What a soldier uses up or carries for its use, which is neither a gun nor the workshop's. */
@@ -15,10 +26,17 @@ export interface CargoItem {
   readonly count: number;
   readonly tier: number;
   readonly variant?: number;
+  /** A plate's reinforcement belongs to this serial, independent of weapon XP. */
+  readonly plus?: number;
   readonly locked?: boolean;
   readonly weapon?: MarketWeapon;
   /** New units in a stack whose original serial must still settle independently. */
   readonly found?: number;
+}
+/** One deployment slot per weapon, protection piece or stack of consumable supplies. */
+export const gearLimit = 300;
+export function countsAsGear(kind: CargoItem['kind']) {
+  return kind === 'weapon' || isProtection(kind) || isSupplyKind(kind);
 }
 export interface CargoSlot extends CargoItem {
   readonly x: number;
@@ -90,9 +108,11 @@ const packing: Partial<Record<CargoItem['kind'], { stack?: number; width?: numbe
 
 /** A single limit for placement, the launch manifest and both stores. Guns keep their own serials. */
 export function stackLimit(item: Graded, hold = 'pack'): number {
-  if (item.kind === 'weapon') return 1;
+  if (item.kind === 'weapon' || isProtection(item.kind)) return 1;
   if (isCurrency(item.kind)) return currencyStackLimit;
   if (hold === vessel) return STACK_MOST;
+  // Service rewards never go down. A zero field limit also brings preexisting packed awards home on import.
+  if (isReward(item.kind)) return 0;
   return materialLimit(item) ?? packing[item.kind]?.stack ?? 1;
 }
 
@@ -104,6 +124,7 @@ const frames = [
   [2, 1],
 ] as const;
 function sizeOf(item: CargoItem) {
+  if (isProtection(item.kind)) return [2, protectionSlot(item.kind) === 'armor' ? 2 : 1] as const;
   if (item.kind === 'weapon') return frames[(item.variant ?? 0) >> 1] ?? frames[0];
   const rule = packing[item.kind];
   return [rule?.width ?? 1, rule?.height ?? 1] as const;
@@ -187,6 +208,7 @@ function checkGrid(grid: CargoGrid, size: typeof footprint): boolean {
       !slot ||
       !(kinds.has(slot.kind) || validStack(slot.kind, slot.tier, slot.count)) ||
       !serial(slot.id) ||
+      (slot.plus !== undefined && (!isProtection(slot.kind) || !coordinate(slot.plus) || slot.plus > protectionCap)) ||
       (slot.locked !== undefined && typeof slot.locked !== 'boolean') ||
       slot.count > stackLimit(slot, vessel) ||
       ids.has(slot.id) ||
@@ -246,21 +268,27 @@ export function stackSpace(item: CargoSlot, target: CargoSlot, to: string) {
 
 /** Quick transfer still works in a full pack when an existing pile has room. */
 export function transferFit(grid: CargoGrid, item: CargoSlot, to: string) {
-  if (grid.items.some((other) => item.id === other.id)) return null;
+  if (!stackLimit(item, to) || grid.items.some((other) => item.id === other.id)) return null;
   return grid.items.find((other) => stackSpace(item, other, to)) ?? firstFit(grid, item);
+}
+
+/** A new supply stack uses a gear slot, even when it is cut from a larger one aboard. */
+export function splitBlocked(item: CargoSlot, to: string, gearUsed = 0, count = item.count) {
+  return gearUsed >= gearLimit && isSupplyKind(item.kind) && count > stackLimit(item, to);
 }
 
 export function moveCargo(
   grids: Readonly<Record<string, CargoGrid>>,
   move: CargoMove,
   splitId?: () => string,
+  gearUsed = 0,
 ): Record<string, CargoGrid> | null {
   const { item, from, to, x, y, turned } = move;
   if (!Object.hasOwn(grids, from) || !Object.hasOwn(grids, to) || typeof turned !== 'boolean') return null;
   const src = grids[from]!,
     dest = grids[to]!;
   const old = src.items.find((slot) => slot.id === item);
-  if (!old || (from !== to && dest.items.some((slot) => slot.id === item))) return null;
+  if (!old || !stackLimit(old, to) || (from !== to && dest.items.some((slot) => slot.id === item))) return null;
   if (old.locked && from === 'pack' && to === 'source') return null;
   const slot = { ...old, x, y, turned };
   const target = dest.items.find((other) => x === other.x && y === other.y && stackSpace(old, other, to));
@@ -284,7 +312,8 @@ export function moveCargo(
   };
   if (target) fill(target);
   for (const other of dest.items) if (other !== target && left) fill(other);
-  const spot = left && (target ? firstFit(dest, slot) : slot);
+  // At capacity, still top up existing piles and allow a whole serial to move.
+  const spot = left && !splitBlocked(old, to, gearUsed, left) && (target ? firstFit(dest, slot) : slot);
   if (spot) {
     const count = Math.min(left, stackLimit(old, to));
     left -= count;

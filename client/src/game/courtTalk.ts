@@ -115,7 +115,7 @@ for (const [lead, partner] of [
 ] as const)
   pairs.set('watch-' + lead, { partner: 'watch-' + partner, authored: true, local: [] });
 const answers = new Set([...pairs.values()].map((pair) => pair.partner));
-const supplies = ['Clean gauze, if you’ve got it.', 'How many dressings left?', 'Put these on the ward account.'];
+const supplies = ['Can you mend this sleeve?', 'Any red thread left?', 'Put these on the ward account.'];
 
 export interface Utterance {
   text: string;

@@ -110,6 +110,16 @@ export class DistrictMesh {
     this.vertex(corner, n, tint, across + w, down + h, mat);
     this.vertex(b, n, tint, across + w, down, mat);
   }
+  // Triangular cloth gores and cut crystal facets need one flat normal per face.
+  facet(a: V, b: V, tip: V, color: string, mat = 2) {
+    const edge = diff(b, a),
+      seam = diff(tip, a);
+    const normal = unit(cross(edge, seam)),
+      tint = rgb(color);
+    this.vertex(a, normal, tint, 0, 0, mat);
+    this.vertex(b, normal, tint, Math.hypot(...edge) * 0.38, 0, mat);
+    this.vertex(tip, normal, tint, 0, Math.hypot(...seam) * 0.38, mat);
+  }
   // Four corners let an awning taper or a curtain gather at a tie.
   // Keep the cloth in the same material, light and shadow passes as the frame.
   sheet(a: V, b: V, farCorner: V, hem: V, color: string, mat = 2) {

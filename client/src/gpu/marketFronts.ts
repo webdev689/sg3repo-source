@@ -1,7 +1,8 @@
-// A double row of walk-in businesses. Counter-local -Z faces the square.
+import { atelier } from './atelier.ts';
+// Counter-local -Z faces the square. The active layout is chosen by districts.
 // The till, moving stock decals, walkable floor, street signs and clerk all
 // use the same local datum as the merchandise.
-import type { MarketId } from '../platform/market.ts';
+import type { ShopDesign } from './marketPlan.ts';
 import type { DistrictMesh } from './districtMesh.ts';
 import { brass, coal, glow, iron, metal, sides, steel } from './industrialFrame.ts';
 import { streetCase, freightLock } from './marketService.ts';
@@ -12,8 +13,8 @@ import { sortingFloor } from './pawnWorks.ts';
 import { shopRoof } from './marketRoofs.ts';
 import type { City } from './raumData.ts';
 
-const ceiling = { black: 4.38, convenience: 3.95, tailor: 4.12 };
-const inside = { black: '#754339', convenience: '#b2c7ba', tailor: '#774448' };
+const ceiling = { atelier: 4.17, black: 4.38, convenience: 3.95, tailor: 4.12 };
+const inside = { atelier: '#708b85', black: '#754339', convenience: '#b2c7ba', tailor: '#774448' };
 const brassPlate = '#bd8352',
   lamp = '#ffe9c1';
 const back = 2.01;
@@ -23,7 +24,7 @@ const centre = (back + door) / 2;
 
 // Keep the long walls continuous all the way to the counter. A separate
 // collision volume follows each display, with no invisible wall at the entrance.
-function structure(mesh: DistrictMesh, id: MarketId, high: number) {
+function structure(mesh: DistrictMesh, id: ShopDesign, high: number) {
   const [base, body, trim, light] = finish[id];
   mesh.block(0, (back + 0.15 - 0.52) / 2, 2 * outside, back + 0.15 + 0.52);
   mesh.box(0, high / 2, back - 0.085, outside * 2, high, 0.17, base, metal);
@@ -84,19 +85,7 @@ function structure(mesh: DistrictMesh, id: MarketId, high: number) {
     mesh.box(side * 1.98, 1.93, 1.7, 0.119, 2.96, 0.127, trim, metal);
     mesh.box(side * 1.98, 2.15, 1.624, 0.059, 1.67, 0.046, light, glow);
   }
-  // Repurpose the original sign artwork and deck case, including the live
-  // uniform and banner samples updated by raumDraw.exhibit.
-  mesh.box(0, 1.935, 1.812, 4.02, 2.37, 0.15, body, metal);
-  mesh.marketPanel('back', 1.93, 1.73, 3.84, 2.2);
-  mesh.box(0, 0.527, 0, 4.06, 1.054, 0.847, base, metal);
-  mesh.box(0, 0.579, -0.437, 3.83, 0.79, 0.039, body, metal);
-  mesh.marketPanel('counter', 0.58, -0.462, 3.749, 0.716);
-  mesh.box(0, 0.128, -0.436, 4.11, 0.138, 0.071, iron, metal);
-  mesh.box(0, 0.091, -0.478, 3.52, 0.029, 0.023, light, glow);
-  // Both lamps reach the seller. Keep Ada's light hair and face legible
-  // under the amber fill, including at the night lighting peak.
-  mesh.lamp(0, 2.4, -0.55, 3.03, '#ffe6c4', id === 'black' ? 0.56 : 1.07);
-  mesh.lamp(0, 2.7, 1.17, 2.53, light, id === 'black' ? 0.32 : 0.75);
+  till(mesh, id);
   // Light wells, exposed cross-beams and suspended stock rail.
   for (const z of [-4.18, -2.47, -0.81, 1.14]) {
     mesh.box(0, high - 0.36, z, 4.47, 0.28, 0.21, iron, metal);
@@ -116,7 +105,22 @@ function structure(mesh: DistrictMesh, id: MarketId, high: number) {
   mesh.box(0, 3.09, 0.013, 2.59, 0.043, 0.024, trim, metal);
 }
 
-function pavement(mesh: DistrictMesh, id: MarketId) {
+function till(mesh: DistrictMesh, id: ShopDesign) {
+  const [base, body, , light] = finish[id];
+  // Repurpose the original sign artwork and deck case, including the live
+  // uniform and banner samples updated by raumDraw.exhibit.
+  mesh.box(0, 1.935, 1.812, 4.02, 2.37, 0.15, body, metal);
+  mesh.marketPanel('back', 1.93, 1.73, 3.84, 2.2);
+  mesh.box(0, 0.527, 0, 4.06, 1.054, 0.847, base, metal);
+  mesh.box(0, 0.579, -0.437, 3.83, 0.79, 0.039, body, metal);
+  mesh.marketPanel('counter', 0.58, -0.462, 3.749, 0.716);
+  mesh.box(0, 0.128, -0.436, 4.11, 0.138, 0.071, iron, metal);
+  mesh.box(0, 0.091, -0.478, 3.52, 0.029, 0.023, light, glow);
+  // Warm key light for the clerk and a separate wash behind the samples.
+  mesh.lamp(0, 2.4, -0.55, 3.03, '#ffe6c4', id === 'black' ? 0.56 : 1.07);
+  mesh.lamp(0, 2.7, 1.17, 2.53, light, id === 'black' ? 0.32 : 0.75);
+}
+function pavement(mesh: DistrictMesh, id: ShopDesign) {
   const [base, body, trim, light] = finish[id];
   // Keep the interior atrium level with the pavement, including the threshold.
   for (let i = 0; i < 6; i++) {
@@ -145,7 +149,7 @@ function pavement(mesh: DistrictMesh, id: MarketId) {
     for (let i = 0; i < 4; i++) mesh.box(0, 0.027, -1.41 - i * 0.77, 0.18, 0.006, 0.18, brassPlate, metal, Math.PI / 4);
 }
 
-function entrance(mesh: DistrictMesh, id: MarketId, high: number) {
+function entrance(mesh: DistrictMesh, id: ShopDesign, high: number) {
   const [base, body, trim, accent] = finish[id];
   const lintel = high - 1.13;
   const edge = id === 'tailor' ? brassPlate : id === 'convenience' ? inside.convenience : trim;
@@ -190,7 +194,7 @@ function entrance(mesh: DistrictMesh, id: MarketId, high: number) {
   mesh.box(0, high + 0.159, 0.647, 4.923, 0.124, 1.57, base, metal);
 }
 
-function service(mesh: DistrictMesh, id: MarketId) {
+function service(mesh: DistrictMesh, id: ShopDesign) {
   const [base, body, trim, light] = finish[id];
   mesh.box(0, 1.345, back + 0.02, 2.4, 2.662, 0.09, iron, metal);
   for (const side of sides) {
@@ -206,8 +210,15 @@ function service(mesh: DistrictMesh, id: MarketId) {
   mesh.marketPanel('awning', 3.092, back + 0.149, 3.45, 0.64, true);
   mesh.lamp(0, 2.92, back + 0.391, 2.1, light, 0.84);
 }
-export function marketFront(city: City, mesh: DistrictMesh, id: MarketId) {
+export function marketFront(city: City, mesh: DistrictMesh, id: ShopDesign) {
   const high = ceiling[id];
+  if (id === 'atelier') {
+    pavement(mesh, id);
+    till(mesh, id);
+    shopFixtures(mesh, id, wall);
+    atelier(city, mesh);
+    return;
+  }
   structure(mesh, id, high);
   pavement(mesh, id);
   shopFixtures(mesh, id, wall);

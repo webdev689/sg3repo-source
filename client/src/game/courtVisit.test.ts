@@ -7,6 +7,7 @@ import { courtSeats, courtHeight, departures, onWing } from '../gpu/courtAnnex.t
 import { lens } from '../gpu/raumPath.ts';
 import { CommanderLens } from './commanderLens.ts';
 import { cityGuide } from './courtGuide.ts';
+import { departuresTarget } from './courtDirectory.ts';
 import { courtSeat, courtUse } from './courtUse.ts';
 import { calls } from '../mission/operations/shiftRadio.ts';
 import { CourtMemorial, memorialPages, memorialLayout } from './courtMemorial.ts';
@@ -117,13 +118,13 @@ test('a directory pin stops at either face and only asks for a turn while the pa
   const guide = cityGuide({ people: [], blocks: [] });
   for (const side of [-1, 1]) {
     const player = { x: departures.x, z: departures.z + side * 4, yaw: (side < 0 ? Math.PI : 0) + 0.62 };
-    const first = guide.follow(player, 11)!;
+    const first = guide.follow(player, departuresTarget)!;
     assert.ok(first.arrived && first.turn);
     player.yaw += first.angle;
-    const onTarget = guide.follow(player, 11)!;
+    const onTarget = guide.follow(player, departuresTarget)!;
     assert.ok(onTarget.arrived && !onTarget.turn);
     player.z = departures.z + side;
-    assert.equal(guide.follow(player, 11)?.distance, 0);
+    assert.equal(guide.follow(player, departuresTarget)?.distance, 0);
   }
 });
 
@@ -139,8 +140,8 @@ test('aiming the shoulder camera at either edge works even when the body points 
     };
     const shot = new CommanderLens().place(player, 0, false, () => 1, 0, true, true)!;
     const camera = lens([shot.x, shot.y, shot.z], shot.yaw, shot.pitch, 0, shot.fov);
-    assert.equal(guide.follow(player, 11)?.turn, true);
-    assert.equal(guide.follow(player, 11, camera)?.turn, false);
+    assert.equal(guide.follow(player, departuresTarget)?.turn, true);
+    assert.equal(guide.follow(player, departuresTarget, camera)?.turn, false);
     assert.equal(courtUse(player, [], [], camera, 16 / 9)?.kind, 'board');
   }
 });
@@ -285,9 +286,9 @@ test('Refreshing an unchanged record preserves playback, but losing the entry st
 });
 
 test('A same-frame receipt keeps the latest stock clock even across a correction backwards', () => {
-  const sync = { kind: 'envoy', action: 'stock', id: 'black', ahead: -5000 } as const;
+  const sync = { kind: 'envoy', action: 'stock', id: 'atelier', ahead: -5000 } as const;
   const order = { ...sync, ahead: 3000, prepared: 'skin' } as const;
   assert.deepEqual(stockSignal([order, sync]), { ...order, ahead: -5000 });
   assert.deepEqual(stockSignal([sync, order]), order);
-  assert.deepEqual(stockSignal([order, { ...sync, id: 'tailor' }]), { ...sync, id: 'tailor' });
+  assert.deepEqual(stockSignal([order, { ...sync, id: 'Crimson' }]), { ...sync, id: 'Crimson' });
 });

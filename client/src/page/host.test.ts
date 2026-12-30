@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { syncCrew } from '../../../shared/crew/commanderCrew.ts';
+import { marketKey } from '../../../shared/crew/market.ts';
+import { marketDesk } from '../../../shared/crew/marketDesk.ts';
+import { crewKeys } from '../../../shared/crew/starfarer.ts';
 import type { DesktopAsk, DesktopBridge, DesktopInfo } from '../platform/desktop.ts';
 import type { Pad } from '../platform/input.ts';
 import type { ToGame } from '../platform/messages.ts';
 import type { Line } from '../platform/words.ts';
 import { hearPageFaults, type HostParts, PageHost } from './host.ts';
+import { commanderStorage } from './commanderStorage.ts';
 
 const view = { width: 800, height: 600, ratio: 1 };
 
@@ -50,6 +55,43 @@ function hostWith(overrides: Partial<HostParts> = {}) {
 
 /** Lets the promises settle. */
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test('the solo room receives only paid Atelier outfits from the chosen slot and matching crew', async () => {
+  const records = new Map<string, string>();
+  const kept = () => ({
+    getItem: (key: string) => records.get(key) ?? null,
+    setItem: (key: string, value: string) => records.set(key, value),
+    removeItem: (key: string) => records.delete(key),
+  });
+  const open = commanderStorage(kept, 2);
+  const { host, posted } = hostWith({ commanderKept: (slot) => commanderStorage(kept, slot)() });
+  const alias = 'Wren';
+  const owner = { alias, faction: 'Jovian', shards: 75, earned: 0 } as const;
+  const read = async (slot = 2, commander = alias, faction: 'Jovian' | 'Dorset' | null = 'Jovian') => {
+    host.heard({ kind: 'ask', id: 17, name: 'outfits', ask: { slot, alias: commander, faction } });
+    await settled();
+    return posted.pop();
+  };
+  const reply = (answer: number[]) => ({ kind: 'answer', id: 17, answer });
+  assert.equal(syncCrew(open, owner, 0).faction, owner.faction);
+  assert.deepEqual(await read(), reply([]));
+  const board = marketDesk(open, alias, 'atelier', 0);
+  const outfit = board.items.find(({ item }) => item.kind === 'outfit')!.item;
+  assert.ok(outfit.kind === 'outfit');
+  const bought = marketDesk(open, alias, 'atelier', 0, { revision: board.revision, key: marketKey(outfit) });
+  assert.equal(bought.shards, 0);
+  const before = [...records];
+  assert.deepEqual(await read(), reply([outfit.id]));
+  assert.deepEqual(await read(2, alias, null), reply([outfit.id]));
+  assert.deepEqual(await read(0), reply([]));
+  assert.deepEqual(await read(2, 'Visitor'), reply([]));
+  assert.deepEqual(await read(2, alias, 'Dorset'), reply([]));
+  assert.deepEqual([...records], before);
+  const { primary } = crewKeys(alias);
+  open().setItem(primary, '{');
+  const result = await read();
+  assert.ok(result?.kind === 'answer' && 'failed' in result);
+});
 
 /** The host's game started: its first view sent the start, and the game answered it. */
 async function started(host: PageHost): Promise<void> {

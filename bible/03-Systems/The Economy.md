@@ -20,6 +20,15 @@ code:
   - shared/crew/workshop.ts
   - shared/crew/marketDesk.ts
   - shared/crew/marketLimits.ts
+  - shared/crew/marketStock.ts
+  - shared/crew/marketSales.ts
+  - shared/crew/factionDesk.ts
+  - shared/crew/protection.ts
+  - shared/crew/gearDesk.ts
+  - shared/crew/muster.ts
+  - shared/crew/look.ts
+  - client/src/page/exchangePanel.ts
+  - client/src/page/envoyPledge.ts
   - shared/crew/mastery.ts
   - shared/crew/recruitRoster.ts
   - shared/crew/supplies.ts
@@ -37,16 +46,18 @@ What a commander earns and what they spend it on. Why each costs and pays what i
 
 | What | Where it comes from | What takes it |
 |---|---|---|
-| Credits | Intro kills, mission wins, searched containers, occasional enemy drops and salvage sold at Pawn | Recruits, weapons, attachments, materials, permanent supplies and weapon mastery |
+| Credits | Intro kills, missions, searched containers, occasional enemy drops and sales to faction envoys | Recruits, weapons, armor, headgear, attachments, materials, permanent supplies and weapon mastery |
 | Alloy | Found on missions, by hand ([[Alloy Is Found Only on Missions, by Hand]]) | The vessel's modules, and unlocking and ranking up ordnance |
-| Shards | Hidden on missions, and nowhere else | Market outfits and banner glyphs, Black Market weapon skins |
-| Materials, three grades | Found on missions, dismantled guns and supplies, and Pawn | Upgrading one weapon aboard |
+| Shards | Hidden satchels and rare shared container finds on online missions | Outfits, banner glyphs and weapon skins at the Shard Atelier |
+| Materials, three grades | Field finds, dismantling, faction crates and envoy purchases or trades | Upgrading weapons, armor and headgear aboard |
+| Faction standing | Delivering the items an envoy requests | Unlocks higher grades at that faction's counter. Spending Credits leaves standing intact. |
+| Badge of Honor | One in each faction crate | Grants up to 5 service XP to a permanent recruit |
 
 - **A commander starts with nothing**: 0 Credits, no free recruit and no free replacement.
 - **Mission Credits are paid into the crew once** by `syncCrew`. The file's bank keeps lifetime earnings.
   Screens use `commandFunds` for the spendable balance and show a dash until the crew record arrives.
-- **Every Shard comes through the accounts' ledger** (`earnings.ts`), as they are to be sold. No shop, trade or kill
-  gives any.
+- **Every earned Shard comes through the accounts' ledger** (`earnings.ts`). Shops, kills, deliveries and
+  crates award none. The Atelier takes Shards only. Real-money purchases are outside this release.
 - **Alloy is spent in the rules** (`refit.rs`), from the bank itself.
 - **What a mission pays is kept by the accounts alone** (`earnings.ts`): all it ever paid each commander, added to by
   the room that ran it, once for each mission. The commander's file and their crew each remember how much of it they
@@ -71,7 +82,7 @@ and never used up ([[The Repair Tool Is a Utility a Starfarer Equips]]). One who
 many of those in place of the Frags
 ([[Inferno and Vortex Are Bought or Found, and Recruits Roll Their Kit]]).
 
-- **The Market** sells permanent upgrades. The Frag pouch raises the base issue to four. The Frag sling adds
+- **Each faction envoy** sells permanent upgrades. The Frag pouch raises the base issue to four. The Frag sling adds
   one more with or without the pouch. The Medpatch case adds one patch at the best grade the crew owns.
   Uncommon Medpatches heal 50 percent and Rare heal 75 percent. A crew can buy Rare directly.
 - **Inferno and Vortex** are bought there by grade, once for the crew. The crew console says who throws which, and gives
@@ -89,36 +100,76 @@ many of those in place of the Frags
 - **What was bought by the piece before is paid back once**, 15 Credits each, as the crew is next read
   (`commanderCrew.ts`), and so is each Medpatch brought home from the intro.
 
+### Faction exchange and daily requests
+
+The Crimson, Jovian, Saturnian and Dorset envoys in [[Sol Court Market Walk]] each show their stock beside
+the commander's vessel storage. Any crew can trade with all four and build standing separately. Only the
+pledged foundry offers the crew weapons and accepts its recruitment orders. Its six daily candidates, pins
+and free manual refresh keep their own rules. Faction standing gates merchandise.
+
+Stock, quotas and requests reset at midnight UTC. The accounts supply the clock online. Each confirmation
+checks the current offer, crew, balance, holdings and limits again. A changed board requires a fresh quote.
+The former square counters accept no orders.
+
+| Faction level | Standing needed | Newly available at this envoy |
+|---|---|---|
+| 1 | 0 | Common armor, headgear, attachments and grenades, standard Materials, permanent reserves, Uncommon Medpatches and the pledged Uncommon weapon |
+| 2 | 15 | Uncommon armor, headgear, attachments and grenades, Rare Medpatches and High Grade Materials |
+| 3 | 50 | Rare armor, headgear, attachments and grenades, plus the Rare weapon when stocked |
+| 4 | 125 | Legendary armor, headgear and attachments, Anomalous Material and the Legendary weapon when stocked |
+| 5 | 250 | Isotope armor, headgear and attachments, plus the Isotope weapon when stocked |
+
+Each envoy has two **Requests** per day. One asks for a trinket or scrap and awards 10 standing. The other
+asks for a trade good or one of the two rarer trinkets and awards 15. Each takes one matching, unlocked
+unit from vessel storage. The eight requests name distinct items. The trade grid marks items wanted
+by an envoy. Buying and selling earn no standing. Both deliveries each day reach the cap in ten days.
+
+Each delivery also puts a sealed crate from that faction aboard, even at maximum standing. **Rewards**
+previews the next crate. Its contents stay fixed through a reload or a new day. Each crate gives all three
+of the following rewards.
+
+- One Badge of Honor.
+- Two to four Materials, with a 20% chance of one High Grade Material in their place.
+- One attachment (60%) or piece of protection (40%). The grade chances are 30% Common, 40% Uncommon,
+  20% Rare and 10% Legendary.
+
+Choose an active permanent recruit in Rewards to spend a badge. The recruit gains up to 5 service XP
+through the usual promotion rules. A recruit at 98 gains 2 and reaches Veteran at 100. Veterans and
+soldiers on loan cannot consume a badge. Locked crates and badges stay untouched. Both rewards stay
+in vessel storage. Older crews with either reward in a pack recover it aboard. A crate that would
+overfill the gear allowance stays sealed with the same contents.
+
 ### Prices
 
 | Bought | Costs | On sale in all |
 |---|---|---|
 | A recruit, with their weapon and gear | 100 Credits | 7 berths beside the survivor's |
-| A Black Market weapon | 450–2,000 Credits by grade | Two offers a day, one copy of each per crew |
+| A pledged weapon | 450, 750, 1,200 or 2,000 Credits from Uncommon to Isotope | One Uncommon and one rotating Rare, Legendary or Isotope offer per day |
+| Armor or headgear | 100, 180, 340, 600 or 1,000 Credits from Common to Isotope | Three vests and three helms per envoy per day |
+| An attachment | 48, 100, 170, 270 or 420 Credits from Common to Isotope | One of each grade per envoy per day. The Common line is surplus at 20% off. |
 | The Frag pouch | 300 Credits | 1 |
 | The Frag sling, the Medpatch case | 180 and 250 Credits | 1 of each |
 | The Uncommon Medpatch, the Rare | 300 and 600 Credits | 1 of each |
 | An Inferno, a Vortex: Common, Uncommon, Rare | 300, 600 and 900 Credits | 1 of each |
 | An outfit | 75 Shards | 2 |
 | A banner glyph | 50 Shards | 15 |
+| A single-use weapon skin | 40 Shards, or 32 on a surplus day | One of three finishes per day |
 
 Seven berths and every supply upgrade including both Medpatch grades cost 2,330 Credits. A Rare Inferno and a Rare
 Vortex, which stand for the grades below them, cost 1,800 more.
-Weapons are separate purchases with rotating rolls. The outfits and banner glyphs cost 900 Shards.
+Weapons are separate purchases with rotating rolls. The two outfits and 15 banner glyphs cost 900 Shards together.
 Mastering a weapon model costs 5,500 more over
 its ten levels, or 55,000 for all ten models
 ([[Commander Mastery and Levels Grow With Each Mission]]). A full refit costs 4,440 Alloy.
 All nine module levels cost 690,
 the 17 unlocks cost 390 and the 63 upgrades cost 3,360 ([[The Vessel's Stations]], [[Ordnance]]).
 
-### Rotating stock and salvage
+### Rotating stock and sales
 
-The [[Sol Court Market Walk]] counters restock at midnight UTC. Black Market weapons cost 450, 750, 1,200
-or 2,000 Credits from Uncommon through Isotope. Each crew can buy each of the two daily weapons once. Four
-attachments rotate daily at 60, 100, 170, 270 or 420 Credits from Common through Isotope. A single-use weapon
-skin costs 40 Shards when stocked, every third day.
-
-Pawn sells upgrade materials and accepts separate trades from vessel storage. Each limit is per crew per day.
+Each crew can buy each listed weapon, attachment and piece of protection once per day at the offering
+envoy. Each district always stocks a Common vest and helm. The other four pieces span the remaining
+grades. An envoy also sells upgrade materials and accepts material trades. The following limits are
+shared by all four districts for one crew per UTC day. Trades use unlocked vessel stock.
 
 | Received | Price per unit | Units for sale | Trade per unit | Trades |
 |---|---|---|---|---|
@@ -126,10 +177,26 @@ Pawn sells upgrade materials and accepts separate trades from vessel storage. Ea
 | High Grade Materials | 60 Credits | 3 | 5 Materials | 4 |
 | Anomalous Material | 400 Credits | 1 | 4 High Grade Materials | 1 |
 
-Pawn buys the selected salvage stack in full, for Credits alone. The confirmation shows the total before the sale.
-Each item pays its own rate in `shared/crew/cargo.ts`, from 1 Credit for a Ration tin to 100 for a Resonant core. All 18
-are in [[Any Container Can Hold Anything, and Difficulty Makes It Better]]. An Alloy deposit draws from eight of them, a
-Wiring spool to a Resonant core, and what lies with it sells for 24 on average.
+Select an unlocked vessel item at an envoy to see the bid in Credits. Choose one, adjust the quantity
+or sell the stack. Confirmation applies to that serial, grade and quantity. All four envoys pay the
+same rates, rounded down to whole Credits (`shared/crew/marketSales.ts`).
+
+| Item | Credits per unit |
+|---|---|
+| The 18 trade goods and trinkets | Individual rates from 1 for a Ration tin to 100 for a Resonant core |
+| Materials, High Grade Materials, Anomalous Material | 2, 12, 80 |
+| Attachments | 25% of the regular price for the grade |
+| Armor and headgear | 25% of the grade price plus 5 per reinforcement rank |
+| Eligible guns | 20% of the grade price, from 60 for Common to 400 for Isotope |
+
+Selling a gun returns its mounted parts to the vessel and consumes its finish. Equipped gear, packed
+items, loans, standard-issue weapons, supplies, skins, scrap, crates and badges receive no bid.
+
+The **Shard Atelier** is the sole shop in the square. It rotates one outfit, one banner glyph and one
+weapon skin daily. An outfit or glyph is a permanent unlock. The issued uniforms, starter glyph and
+headwear stay outside the rotation. A purchased outfit is wearable on the next campaign load, online
+or in the matching local commander slot. The Atelier buys nothing from the vessel. One finish goes
+on sale in each six-day shipment. Each of the three gets a turn over eighteen days.
 
 ### Field recovery and storage
 
@@ -168,11 +235,13 @@ that a loss or a return can be settled against what went down.
 | Trade goods | Five of the common ones, three of the uncommon, none of the better | Newly found units go straight to vessel storage. |
 | Scrap | Five, three Seized motors, or one Broken pump | Newly found units go straight to vessel storage. |
 | Attachments and skins | None | Newly found units go straight to vessel storage. |
+| Armor and headgear | One serial per piece, 2 × 2 cells for a vest and 2 × 1 for a helm | Newly found pieces go to vessel storage. A returning soldier keeps worn pieces equipped. |
 
 A crew from before loads whole (`migrateCargo` in `storage.ts`): a stack over its new limit moves aboard, and a Sealed
 reliquary or a Resonant core, which now takes 2 × 2 cells, finds another place in the same hold or goes aboard too.
 
-Vessel storage holds 65,535 per stack and opens another stack for excess recovered goods. A supply that yields
+Vessel storage holds 65,535 per stack of stackable goods and opens another stack for excess recovered goods.
+Guns, armor and headgear always keep separate serials. A supply that yields
 more than one field stack of the same material can only be dismantled aboard. Locking a stack protects it from
 use and dismantling. A lock does not protect a lost pack.
 
@@ -187,6 +256,45 @@ A pack without room for a stack does not take it, and the workshop says so. Choo
 Select a mount to see compatible parts and compare their stat changes before swapping. The armory can show equipped
 guns, spares or one family at a time. Return gear to the vessel to trade it, fit it or spend it. A locked stack wears
 a lock and counts for none of the three until it is unlocked. A departing Starfarer's pack returns to storage.
+
+### Armor and headgear
+
+Every permanent Starfarer has one armor slot and one headgear slot. Equip a piece from vessel storage or
+that recruit's pack. A swap returns the previous piece to the vessel. These slots affect mission stats
+and leave the commander's wardrobe and the soldier's appearance unchanged.
+
+| Piece at Common +0 | HP | Stamina | Stat improved by grade and reinforcement |
+|---|---|---|---|
+| Scout vest | −3 | +8 | Stamina |
+| Field vest | +6 | 0 | HP |
+| Siege vest | +12 | −8 | HP |
+| Scout helm | 0 | +3 | Stamina |
+| Field helm | +2 | +1 | HP |
+| Siege helm | +6 | −4 | HP |
+
+Each grade above Common adds 2 to the listed stat for a vest and 1 for a helm. Each reinforcement
+rank adds 1 more. The other stat stays fixed. Both pieces contribute at deployment. For example,
+a Rare +3 Siege vest grants 19 HP and costs 8 stamina.
+
+Reinforcement spends unlocked materials from vessel storage. Each step succeeds and caps at +10.
+Armor and headgear earn no weapon XP. The table gives total materials for one piece across each
+range of ranks (`protectionCost` in `shared/crew/protection.ts`).
+
+| Grade | +1 through +5, Materials | +6 through +9, High Grade Materials | +10, Anomalous Material |
+|---|---|---|---|
+| Common | 35 | 10 | 1 |
+| Uncommon | 40 | 10 | 1 |
+| Rare | 45 | 14 | 2 |
+| Legendary | 50 | 14 | 2 |
+| Isotope | 55 | 18 | 3 |
+
+Weapons, protection and supply stacks share a 300-item allowance whether worn, packed or aboard.
+At capacity a crew can move a stack or top one up, but cannot split off another stack. Materials
+and faction rewards take no gear allowance. The lobby shows the effects of worn gear. The room
+privately compares each selected soldier’s worn serials when the countdown starts and checks again
+before launch. Swapping equally rated pieces still invalidates the old launch. A soldier left
+behind loses the pieces worn at launch.
+The crew can sell spare protection to an envoy. It cannot be dismantled.
 
 ### Serial numbers and fittings
 
@@ -243,18 +351,19 @@ and Isotope also return 1, 1 or 2 High Grade Materials, and Isotope one Anomalou
 3. Each supply returns one Material, and so does a pile of Credits, Alloy or Shards. Trade goods, skins and the
 upgrade materials themselves cannot be dismantled. Broken down in the field, a thing leaves its materials in its
 place, to be carried out like anything else. Upgrades are done aboard alone.
-Weapon purchases and hires that issue a new gun require space within the 300-gun limit, including
-unclaimed paid weapons. An emergency loan can still keep the crew available. When a field find exceeds
-300 guns, the least valuable unused spare becomes materials. Purchased, assigned,
+Weapon purchases and hires that issue a new gun require room in both the armory and the shared
+gear allowance. These checks include unclaimed paid weapons. An emergency loan can still keep the crew available.
+When a field find exceeds 300 guns, the least valuable unused spare becomes materials. Purchased, assigned,
 loaned, fitted, trained or skinned guns stay safe. If the incoming find is the spare, the report shows its
 material return.
 
-### How long it takes
+### Mission pace baseline
 
-Set to Helldivers 2's pace ([[Everything a Commander Earns Is a Long Grind]]), in missions won, at about four an hour.
-They count a commander who brings home seven in ten of the finds on the ground and sells the salvage: 184 Credits a win
-on Normal and 521 on Grim. Searched containers, enemy drops and mastery's bonus shorten them.
-`economyPace.test.ts` holds the pace, so that a changed price or find cannot move it unseen.
+These estimates predate the faction exchange ([[Everything a Commander Earns Is a Long Grind]]).
+They assume four wins an hour, recovery of seven in ten ground finds and sale of their salvage,
+giving 184 Credits per win on Normal and 521 on Grim. They omit the time to unlock offers, daily
+limits, deliveries, badges, gear sales and protection upgrades. Use the table to compare costs.
+`economyPace.test.ts` checks the underlying prices and recovery assumptions.
 
 | To have | Asks | On Normal | On Grim |
 |---|---|---|---|
@@ -266,9 +375,9 @@ on Normal and 521 on Grim. Searched containers, enemy drops and mastery's bonus 
 | One weapon at level 20, before mastery | 19,000 experience, firing 1–100 rounds per win, 120 Materials and 22 High Grade | 95–189 | 46–60 |
 | One weapon model mastered | 55,000 experience and 5,500 Credits | 550 | 172 |
 | A Veteran | 100 service points, 2 to 4 a mission: ranks come at 10, 30, 60 and 100 | 50 | 25 |
-| A Black Market Isotope | 2,000 Credits | 11 | 4 |
+| An Isotope gun, purchase price alone | 2,000 Credits | 11 | 4 |
 | Commander level 100 | 451,440 experience: 150 for level 2, then 90 more each | 4,511 | 1,410 |
-| All Market outfits and banner glyphs | 900 Shards | 514 | 514 |
+| All outfits and banner glyphs | 900 Shards | 514 | 514 |
 
 A crew from before is counted up once as it is read (`crewPace.ts`), so its ranks, weapon levels and mastery stay as far
 along as they were.
@@ -291,18 +400,23 @@ along as they were.
   extracted packs, on a win, with the commander still there ([[The Crew Between Missions]]).
 - The ground has two possible sites for Shards. The mission places one satchel at one of them one time in four.
   One kill in 100 leaves 5 Credits, or 10 from a Major or stronger. These also need room in a pack.
-- **Every container draws from one list** (`spoils/containers.rs`), whatever it looks like, in a grid of 5 × 4 with one
-  to three things. Each thing rolls how rare it is by the mission's difficulty, and then which of that row it is. The
-  rows and all they hold are in [[Any Container Can Hold Anything, and Difficulty Makes It Better]].
+- **Every container draws from one list** (`spoils/containers.rs`), whatever it looks like, in a grid of 5 × 4.
+  Each of one to three personal draws rolls a rarity by mission difficulty, then an item in that row.
+  [[Any Container Can Hold Anything, and Difficulty Makes It Better]] describes the original table.
+- All six pieces of protection can appear at every grade. Their combined shares within the Common,
+  Uncommon, Rare, Legendary and Isotope rows are 2%, 3%, 4%, 4% and 6% respectively. When a gun is
+  unavailable, the Isotope row draws from its non-weapon half and the protection share rises to 12%.
 - Each commander has their own roll at every container, and the commander's soldiers share what it holds. Leaving and
   coming back preserves what was left. A commander sees four guns from containers on a mission at most.
-- Alloy or Shards in a container are one roll for the whole squad. Whoever opens it sees the same pile, counted once.
+- The container also rolls once for shared Alloy or Shards. The squad can recover the same units only once.
+  A pile of 5 Shards has a 0.08%, 0.13%, 0.18%, 0.24% or 0.32% chance from Easy through Grim.
 - An Expedition's sealed safe holds three things, all Rare or better. Its hidden crate holds two, the first Rare or
   better.
 
-### What twenty containers give
+### Historical container baseline
 
-One commander's share, all of it carried home and sold, by simulation.
+This simulation covered one commander's share of twenty containers before protection entered each
+rarity row and envoys began buying gear. It assumed full recovery and sale of trade goods.
 
 | Found | Normal | Grim |
 |---|---|---|
@@ -322,8 +436,8 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
 
 - 90 to 120 of the Credits are the Bulwark's. The middle commander finds 3 Medpatches, and nobody more than 9.
 - The scripted player, who fights through without searching, left with 273.
-- So the intro buys three or four recruits. About four in ten leave it with the 450 Credits a Black Market weapon
-  starts at: missions pay for the rest.
+- The measured median covers four recruits. About four in ten left with the 450 Credits that now buy
+  the pledged envoy's Uncommon weapon.
 
 ## Limits
 
@@ -331,9 +445,9 @@ Measured on 24 December 2026: every kill the intro pays for, 73 of them, rolled 
   two together yet.
 - **What a kill pays on a mission has to stay small**: at the intro's rates a hundred Husks would leave about 700
   Credits, seven times what a Normal mission pays. At a mission's they leave 5.
-- **An outfit bought while playing alone cannot be worn yet**: the accounts add it to a commander's wardrobe online only
-  ([[Sol Court Market Walk]]).
-- **Playing alone with no account pays no mission rewards.** A commander without Shards cannot buy cosmetics.
+- **Offline play with no account pays no mission rewards.** A player can earn Shards by deploying alone
+  online. Offline crews may spend an existing local balance and retain their own outfits
+  ([[Sol Court Market Walk]]). Purchases and balances stay separate between the two modes.
 - **A room that stops for good before it has told the accounts** pays nothing for its mission, and nobody in the crew is
   hurt on it.
 - **Pay that takes the accounts more than 6 s to keep** shows aboard only when the campaign is next joined.

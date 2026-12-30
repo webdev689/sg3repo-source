@@ -1,6 +1,6 @@
 // Stock on the two long walls of the High Market. Products on display are props.
 // The counter still owns the day's offers and fitted cosmetics.
-import type { MarketId } from '../platform/market.ts';
+import type { ShopDesign } from './marketPlan.ts';
 import type { DistrictMesh } from './districtMesh.ts';
 import { brass, coal, glow, iron, metal, sides, steel } from './industrialFrame.ts';
 import { shopWidth } from './marketPlan.ts';
@@ -14,7 +14,7 @@ const glass = '#7eddd5';
 
 // Face each bay from the aisle. X runs across the shelves, Y is measured
 // from the floor and depth runs from the wall toward the viewer.
-function bay(mesh: DistrictMesh, id: MarketId, side: number, halfWidth: number) {
+function bay(mesh: DistrictMesh, id: ShopDesign, side: number, halfWidth: number) {
   const [base, mid, trim, light] = finish[id];
   const point = (x: number, y: number, depth: number): V => [side * (halfWidth - depth), y, -2.35 + side * x];
   function box(x: number, y: number, depth: number, w: number, h: number, thick: number, color: string, mat = metal) {
@@ -353,13 +353,39 @@ function reclaim(bay: Bay) {
   }
 }
 
+function colours({ box, beam, mark, shelf }: Bay) {
+  const [base, body, trim, light] = finish.atelier;
+  // Four unfurled banners and rolls of dyed fabric, kept clear of the aisle.
+  shelf(1.01);
+  box(0, 2.386, 0.31, 2.535, 0.049, 0.078, brass);
+  for (const [i, tint] of ['#a54942', '#2c6198', '#317654', '#715490'].entries()) {
+    const x = (i - 1.5) * 0.615;
+    box(x, 1.805, 0.314, 0.533, 1.163, 0.062, tint, 2);
+    mark(x, 1.285, 0.349, 0.527, 0.046, trim);
+    mark(x, 2.186, 0.349, 0.527, 0.038, ivory);
+    for (const side of sides) {
+      mark(x + side * 0.209, 1.815, 0.349, 0.021, 1.14, body);
+      box(x + side * 0.151, 2.355, 0.309, 0.056, 0.114, 0.112, base, 2);
+      const y = 1.819;
+      beam([x, y + 0.262, 0.369], [x + side * 0.137, y, 0.369], 0.033, ivory);
+      beam([x, y - 0.262, 0.369], [x + side * 0.137, y, 0.369], 0.033, ivory);
+    }
+    mark(x, 1.819, 0.356, 0.042, 0.154, light);
+    for (let row = 0; row < 3; row++) {
+      box(x, 0.611 + row * 0.124, 0.31, 0.567, 0.122, 0.362, row === 1 ? body : tint, 2);
+      mark(x - 0.129, 0.611 + row * 0.124, 0.497, 0.049, 0.122, ivory);
+    }
+  }
+}
+
 const stock = {
+  atelier: [colours, fittings],
   convenience: [supplies, fittings],
   black: [longGuns, attachments],
   tailor: [salvage, reclaim],
 } as const;
 
-export function shopFixtures(mesh: DistrictMesh, id: MarketId, halfWidth = shopWidth) {
+export function shopFixtures(mesh: DistrictMesh, id: ShopDesign, halfWidth = shopWidth) {
   const [left, right] = stock[id];
   left(bay(mesh, id, -1, halfWidth));
   right(bay(mesh, id, 1, halfWidth));

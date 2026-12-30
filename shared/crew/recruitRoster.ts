@@ -1,6 +1,7 @@
 // Sol Court Recruits v2. Keep the serial, random streams and portable crew fields
 // in sync with studio/crew/roster-base.ts and the standard issue in weapons.ts.
 import { variantFor } from '../armory.ts';
+import { countsAsGear, gearLimit } from '../cargo.ts';
 import type { Position, Supply } from './storage.ts';
 import type { Fallen, Report } from './debrief.ts';
 import { districts } from './districts.ts';
@@ -84,6 +85,8 @@ export interface PersonalMarket {
   sling?: true;
   case?: true;
   trade?: { day: number; counts: Record<string, number> };
+  /** Each district keeps its own standing and the serial for its next crate. */
+  factions?: Partial<Record<RecruitFaction, { points: number; opened: number }>>;
   patch?: 1 | 2;
   inferno?: SupplyTier;
   vortex?: SupplyTier;
@@ -437,8 +440,16 @@ export function armorySize(crew: Roster) {
       .length ?? 0;
   return armory(crew).length + owed;
 }
+// A permanent hire adds an issued weapon. Include non-gun kit and outstanding receipts before taking payment.
+export function reservedGear(crew: Roster, guns = armorySize(crew)) {
+  return guns + (crew.goods?.filter(({ kind }) => countsAsGear(kind)).length ?? 0);
+}
+export function hasGunSpace(crew: Roster) {
+  const guns = armorySize(crew);
+  return guns < GUNS_MOST && reservedGear(crew, guns) < gearLimit;
+}
 export function requireGunSpace(crew: Roster) {
-  if (armorySize(crew) >= GUNS_MOST) throw Error('Make room in the armory first.');
+  if (!hasGunSpace(crew)) throw Error('Make room in the armory first.');
 }
 
 /** Honor outstanding paid receipts on old crew files. Current Black Market purchases
@@ -478,9 +489,7 @@ export function keepManned(crew: Roster, now: number): boolean {
   if (lent && fit) returnLoan(crew, now);
   if (lent || fit) return lent && fit;
   const hires =
-    own.length < crew.berths &&
-    armorySize(crew) < GUNS_MOST &&
-    crew.candidates.some(({ price }) => crew.credits >= price);
+    own.length < crew.berths && hasGunSpace(crew) && crew.candidates.some(({ price }) => crew.credits >= price);
   if (hires || !(own.length || crew.memorial.length)) return false;
   const person = draw(crew, { loan: true });
   Object.assign(person, { status: 'loan', loan: true, price: 0, enlistedAt: now });

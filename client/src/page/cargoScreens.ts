@@ -1,7 +1,8 @@
 import { activeControl } from './pageMotion.ts';
-import { isGoods, vessel } from '../../../shared/crew/cargo.ts';
+import { vessel } from '../../../shared/crew/cargo.ts';
+import { protectionSlots } from '../../../shared/crew/protection.ts';
 import { type GearBoard } from '../../../shared/crew/gearDesk.ts';
-import { equippedKey, packSize, storageLimit } from '../../../shared/crew/storage.ts';
+import { equippedKey, gearCount, packSize, storageLimit } from '../../../shared/crew/storage.ts';
 import { cargoCommand, samePack } from '../../../shared/fieldCargo.ts';
 import { cargoDesk } from './cargoDesk.ts';
 import { type CargoPanel, type Locker, cells, packCount } from './cargoPanel.ts';
@@ -14,7 +15,6 @@ export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel 
   const grids = board.storage;
   const person = board.crew.find((person) => person.id === id)!;
   const fixed = grids[equippedKey(id)];
-  const count = Object.values(grids).flatMap(({ items }) => items.filter(({ kind }) => !isGoods(kind))).length;
   const ready = board.cargo.find(({ hold, item, locked }) => hold === vessel && item === 'material' && !locked);
   const lockers: Locker[] = [
     { key: 'vessel', name: 'Vessel', grid: grids['vessel']! },
@@ -26,13 +26,22 @@ export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel 
     if (grid)
       lockers.push({ key, name: position === 'primary' ? 'Primary' : 'Secondary', grid, fixed: true, position });
   }
-  const excess = count - storageLimit;
+  for (const slot of protectionSlots) {
+    const key = slot + '-' + id,
+      grid = grids[key];
+    if (grid) lockers.push({ key, name: slot === 'armor' ? 'Armor' : 'Headgear', grid, fixed: true, protection: slot });
+  }
+  const used = Math.max(gearCount(grids), board.gearUsed ?? 0);
+  const excess = used - storageLimit;
   const notice =
-    excess > 0 ? `Dismantle ${excess} spare ${excess === 1 ? 'item' : 'items'} before your next mission.` : undefined;
+    excess > 0
+      ? `Sell or dismantle ${excess} spare ${excess === 1 ? 'item' : 'items'} before your next mission.`
+      : undefined;
   return {
     lockers,
     ...(fixed && !person.loan && { kit: { person, supplies: board.supplies } }),
     materials: ready?.count ?? 0,
+    gearUsed: used,
     book,
     ...(board.pledge && { foundry: board.pledge }),
     ...(notice && { notice }),

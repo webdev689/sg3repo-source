@@ -1,4 +1,4 @@
-import type { MarketId } from '../platform/market.ts';
+import type { ShopDesign } from './marketPlan.ts';
 import type { DistrictMesh } from './districtMesh.ts';
 import { brass, coal, glow, iron, metal, sides, steel } from './industrialFrame.ts';
 import { shopLane, shopDoor, shopDesk } from './marketPlan.ts';
@@ -56,32 +56,12 @@ function freight(city: City, mesh: DistrictMesh, high: number) {
   mesh.box(0, high + 0.14, -0.42, 4.61, 0.28, 1.35, red, metal);
   mesh.box(0, high + 0.22, -1.109, 4.54, 0.082, 0.048, trim, metal);
 }
-function greenhouse(city: City, mesh: DistrictMesh, high: number) {
-  const [, green, trim, mint] = finish.convenience;
+function greenhouse(city: City, mesh: DistrictMesh, high: number, id: 'convenience') {
+  const [, green, , mint] = finish[id];
   mesh.box(0, high + 0.181, -0.595, 4.05, 0.336, 1.23, enamel, metal);
   mesh.box(0, high + 0.211, -1.224, 4.06, 0.065, 0.038, green);
   mesh.box(0, high + 0.353, -0.61, 4.112, 0.071, 1.283, green, metal);
-  for (const side of sides) {
-    mesh.box(1.28 * side, high + 0.451, -0.636, 1.37, 0.224, 0.783, green);
-    mesh.box(1.28 * side, high + 0.57, -0.636, 1.39, 0.067, 0.81, trim, metal);
-    const rim = high + 0.6035;
-    mesh.box(1.28 * side, rim, -0.636, 1.28, 0.026, 0.69, '#45382f', 4);
-    for (let j = 0; j < 4; j++) {
-      const along = (0.794 + j * 0.31) * side;
-      const h = 0.456 + Math.sin(8.87 * j + side) * 0.124;
-      city.flora.push([...mesh.world(along, rim, -0.69 + 0.114 * Math.sin(j * 2.97 + side)), 0.694, h, 'fern.' + j]);
-      if (j % 2) {
-        const drop = 0.41 + 0.067 * Math.sin(j * 3.74 + side);
-        city.flora.push([
-          ...mesh.world(along, rim - drop, -1.045),
-          0.69 * drop,
-          drop,
-          'trailing.' + ((side + 1 + j) % 4),
-          Math.PI / 2,
-        ]);
-      }
-    }
-  }
+  planters(city, mesh, high, id, 1.28);
   // Scalloped drop edge with individual stripes above the service opening.
   for (let i = -6; i <= 6; i++) {
     const x = i * 0.303;
@@ -99,13 +79,38 @@ function greenhouse(city: City, mesh: DistrictMesh, high: number) {
     mesh.box(0, y, z, arm, span, inner ? 0.065 : 0.497, inner ? mint : green, inner ? glow : metal);
   }
   for (const side of sides) mesh.box(side * 0.153, high + 0.521, -0.94, 0.073, 0.395, 0.158, steel, metal);
+}
+
+function planters(city: City, mesh: DistrictMesh, high: number, id: 'convenience' | 'atelier', centre: number) {
+  const [, green, trim] = finish[id];
+  for (const side of sides) {
+    mesh.box(centre * side, high + 0.451, -0.636, 1.37, 0.224, 0.783, green);
+    mesh.box(centre * side, high + 0.57, -0.636, 1.39, 0.067, 0.81, trim, metal);
+    const rim = high + 0.6035;
+    mesh.box(centre * side, rim, -0.636, 1.28, 0.026, 0.69, '#45382f', 4);
+    for (let j = 0; j < 4; j++) {
+      const along = (centre - 0.485 + j * 0.31) * side;
+      const h = 0.456 + Math.sin(8.87 * j + side) * 0.124;
+      city.flora.push([...mesh.world(along, rim, -0.69 + 0.114 * Math.sin(j * 2.97 + side)), 0.694, h, 'fern.' + j]);
+      if (j % 2) {
+        const drop = 0.41 + 0.067 * Math.sin(j * 3.74 + side);
+        city.flora.push([
+          ...mesh.world(along, rim - drop, -1.045),
+          0.69 * drop,
+          drop,
+          'trailing.' + ((side + 1 + j) % 4),
+          Math.PI / 2,
+        ]);
+      }
+    }
+  }
   // Return the irrigation cards to their original local lanes, now on the roof.
-  mesh.tube([-1.823, high + 0.58, -0.777], [-1.823, high + 1, -0.777], 0.043, steel);
-  mesh.tube([-1.826, high + 1, -0.777], [-0.741, high + 1, -0.777], 0.038, steel);
+  mesh.tube([-centre - 0.543, high + 0.58, -0.777], [-centre - 0.543, high + 1, -0.777], 0.043, steel);
+  mesh.tube([-centre - 0.546, high + 1, -0.777], [-centre + 0.539, high + 1, -0.777], 0.038, steel);
   let tap = 0;
   for (const mover of city.movers) {
     if (mover.name !== 'market.spray') continue;
-    const x = -1.641 + tap++ * 0.391;
+    const x = -centre - 0.36 + tap++ * 0.391;
     mesh.box(x, high + 0.951, -0.777, 0.094, 0.086, 0.093, brass);
     const anchor = mesh.world(x, high + 0.817, -0.777);
     const first = mover.pts[0]!;
@@ -154,7 +159,7 @@ function exchange(mesh: DistrictMesh, high: number) {
     );
   }
 }
-function mast(mesh: DistrictMesh, id: MarketId, high: number, side: number, offset: number) {
+function mast(mesh: DistrictMesh, id: ShopDesign, high: number, side: number, offset: number) {
   // One outrigger per building supports the retained string of plaza lights.
   const x = offset + side * (4.92 - shopLane),
     y = 7.43,
@@ -169,7 +174,29 @@ function mast(mesh: DistrictMesh, id: MarketId, high: number, side: number, offs
   mesh.box(x, y, z, 0.208, 0.224, 0.196, coal, metal);
   mesh.box(x, y - 0.137, z, 0.126, 0.062, 0.129, light, glow);
 }
-export function shopRoof(city: City, mesh: DistrictMesh, id: MarketId, high: number) {
+function cableSupports(mesh: DistrictMesh) {
+  // Three corners no longer have shop roofs. Anchor each festoon end to the existing pier.
+  for (const [x, z] of [
+    [shopLane + 4.92, -6.039],
+    [shopLane + 4.92, -30.681],
+    [shopLane - 4.92, -30.681],
+  ] as const) {
+    const post = shopLane + Math.sign(x - shopLane) * 4.78;
+    const west = z > -shopDesk;
+    const anchor = (west ? 23.43 : -23.43) - shopDesk;
+    mesh.beam([post, 4.5, anchor], [x, 7.43, z], 0.074, steel);
+    mesh.beam([post, 7.43, anchor], [x, 7.43, z], 0.076, iron);
+    mesh.beam([post, 3.86, anchor], [post, 7.43, anchor], 0.134, iron);
+    mesh.box(x, 7.43, z, 0.208, 0.224, 0.196, coal, metal);
+  }
+}
+export function shopRoof(city: City, mesh: DistrictMesh, id: ShopDesign, high: number) {
+  if (id === 'atelier') {
+    mesh.atDepth(-shopDoor - 0.36, () => cableSupports(mesh));
+    mast(mesh, id, 3.25, -1, 0);
+    planters(city, mesh, high, id, 1.63);
+    return;
+  }
   mast(mesh, id, high, id === 'convenience' ? -1 : 1, 0);
   if (id === 'tailor') mast(mesh, id, high, -1, -2 * shopLane);
   switch (id) {
@@ -177,7 +204,7 @@ export function shopRoof(city: City, mesh: DistrictMesh, id: MarketId, high: num
       freight(city, mesh, high);
       break;
     case 'convenience':
-      greenhouse(city, mesh, high);
+      greenhouse(city, mesh, high, id);
       break;
     case 'tailor':
       exchange(mesh, high);

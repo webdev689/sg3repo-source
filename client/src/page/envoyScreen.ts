@@ -1,11 +1,7 @@
 import { arrive, depart, fadeLine, fadingControl, removeAfterClose } from './pageMotion.ts';
-import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
-import { marketDay } from '../../../shared/crew/marketLimits.ts';
 import { shopColors } from './marketArt.ts';
-import { counters, marketKey, type MarketId, type MarketItem } from '../../../shared/crew/market.ts';
-import { marketDesk, type MarketBoard } from '../../../shared/crew/marketDesk.ts';
-import { fetchCatalog, type Catalog } from './fieldArmory.ts';
-import { bought, inspectorPrefix, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
+import { exchangeStyle } from './exchangeStyle.ts';
+import { counters, districtMarket } from '../../../shared/crew/market.ts';
 import { marketStyle } from './marketStyle.ts';
 import { districts } from '../../../shared/crew/districts.ts';
 import type { EnvoyMenu } from '../platform/envoys.ts';
@@ -15,11 +11,12 @@ import { factions } from '../../../shared/crew/portrait.ts';
 import { inspectRecruitBoard, type RecruitBoard } from '../../../shared/crew/recruitDesk.ts';
 import type { CrewOrder } from '../../../shared/crew/crewOrder.ts';
 import type { PanelCue } from './panelSound.ts';
+import { marketCounter } from './marketCounter.ts';
 import { consoleDesk } from './consoleDesk.ts';
 import { consoleStage, consoleStyle } from './consolePanel.ts';
 import type { CrewBook } from './crewBook.ts';
 import { drawStarfarer } from './starfarerArt.ts';
-import { bindStock, cardPad, cycleStock, inspect } from './inspect.ts';
+import { cardPad, inspect } from './inspect.ts';
 import { identityCard } from './starfarerCard.ts';
 import { envoyStyle } from './envoyStyle.ts';
 import {
@@ -38,10 +35,17 @@ type DeskAction = Extract<CrewOrder, { desk: 'recruit' }>['action'];
 const STOPS = ':is(button:enabled:not([tabindex="-1"]),select:enabled,summary):not([inert] *)';
 
 // The physical counter supplies the speaker. The commander's crew is read and changed through its book alone.
-function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue: PanelCue) => void, crew: CrewBook) {
+function openDesk(
+  data: EnvoyMenu,
+  choose: (action: Choice) => void,
+  sound: (cue: PanelCue) => void,
+  crew: CrewBook,
+  switchDesk: (menu: EnvoyMenu) => void,
+) {
   const faction = factions[data.index]!,
     ward = districts[data.index]!;
   const counter = data.market?.id;
+  const district = counter && districtMarket(counter) ? counter : undefined;
   const colors = counter ? shopColors[counter] : ward;
   const root = document.createElement('section');
   root.id = 'envoy';
@@ -57,7 +61,8 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
   root.toggleAttribute('data-console', !!data.console);
   root.innerHTML = data.console ? consoleStage(data) : envoyStage(data);
   const style = document.createElement('style');
-  style.textContent = envoyStyle + (counter || data.console ? marketStyle : '') + (data.console ? consoleStyle : '');
+  style.textContent =
+    envoyStyle + (counter || data.console ? marketStyle : '') + (data.console ? consoleStyle : '') + exchangeStyle;
   root.append(style);
   const stage = document.getElementById('stage') ?? document.body;
   const origin = document.activeElement;
@@ -138,6 +143,16 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     choose({ kind: 'envoy', action: 'leave' });
   }
   get('#evExit').onclick = leave;
+  function switchService(trade: boolean) {
+    if (busy) return void notify(orderOut);
+    if (openModal()) return;
+    const envoy = { ...data };
+    delete envoy.market;
+    const index = district ? factions.indexOf(district) : data.index;
+    switchDesk({ ...envoy, index, ...(trade && { market: { id: factions[index]! } }) });
+  }
+  const trade = root.querySelector<HTMLButtonElement>('#evTrade');
+  if (trade) trade.onclick = () => switchService(true);
   const talk = root.querySelector<HTMLButtonElement>('#evTalk');
   if (talk)
     talk.onclick = () => {
@@ -361,6 +376,16 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     focus?.focus({ preventScroll: true });
     focus?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
+  // Read the quote or focused task panel even if every action is unavailable.
+  const scrollExchange = (direction: number) => {
+    const panels = Array.from(listing.querySelectorAll<HTMLElement>('.fxRead, .fxTasks section')).filter(
+      (part) => part.scrollHeight > part.clientHeight,
+    );
+    const pane = panels.find((part) => part.contains(document.activeElement)) ?? panels[0];
+    if (!pane) return false;
+    pane.scrollTop += direction * pane.clientHeight * 0.72;
+    return true;
+  };
   // Heard on the page, before the game's window: a click on empty space, or on any button in Safari, leaves the focus
   // on nothing in the desk, whose keys they are all the same.
   const { signal } = closed;
@@ -371,6 +396,8 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     if (key === 'Escape' || key === 'Backspace') {
       event.preventDefault();
       if (!event.repeat) leave();
+    } else if (!openModal() && (key === 'PageDown' || key === 'PageUp')) {
+      if (scrollExchange(key === 'PageUp' ? -1 : 1)) event.preventDefault();
     } else if (key === 'Tab' || key.startsWith('Arrow')) {
       event.preventDefault();
       move(
@@ -387,6 +414,7 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     const back = tap(1) || tap(9);
     if (back) leave();
     else if (modal && (tap(4) || tap(5))) cardPad(modal, tap);
+    else if (!modal && (tap(4) || tap(5))) scrollExchange(tap(4) ? -1 : 1);
     else if (tap(0)) {
       const focused = document.activeElement;
       if (focused instanceof HTMLElement && root.contains(focused) && focused.matches('button, summary'))
@@ -395,140 +423,23 @@ function openDesk(data: EnvoyMenu, choose: (action: Choice) => void, sound: (cue
     else if (tap(14) || tap(15)) move(tap(14) ? -1 : 1, true);
     else if (tap(2) && !modal) root.querySelector<HTMLButtonElement>('#sfOpen')?.click();
   }
-  // The two kinds of counter share a camera, input capture, clock, notice and confirmation dialog.
-  // Catalog artwork is asynchronous. A late response must never repaint a different conversation.
-  function marketCounter(id: MarketId) {
-    let stock: MarketBoard | undefined;
-    let book: Catalog | undefined;
-    let ahead: number | undefined;
-    function syncClock(prepared?: MarketItem['kind']) {
-      const offset = crew.now() - Date.now();
-      if (!prepared && ahead !== undefined && Math.abs(ahead - offset) <= 1) return;
-      ahead = offset;
-      choose({ kind: 'envoy', action: 'stock', id, ahead, ...(prepared && { prepared }) });
-    }
-    const read = () => marketDesk(crew.open, data.commander, id, crew.now());
-    function tickClock() {
-      const timer = root.querySelector('time');
-      if (timer && stock?.resetsAt) timer.textContent = deskTime(stock.resetsAt, crew.now());
-    }
-    function present(index: number) {
-      if (!stock) return;
-      selected = index;
-      const entry = stock.items[selected];
-      access.innerHTML = vendorLabel(id);
-      listing.innerHTML = shelves(data, stock, index, book);
-      tickClock();
-      if (!entry || listing.querySelector('.evProblem')) {
-        get('#evExit').focus();
-        return;
-      }
-      bindStock(listing, data, present);
-      inspect(root, '#' + inspectorPrefix(entry.item), '.mkProduct .mkBay');
-      const buy = listing.querySelector<HTMLButtonElement>('#mkBuy');
-      if (buy) buy.onclick = () => purchase();
-      const start = listing.querySelector<HTMLButtonElement>('[data-item][aria-pressed=true]');
-      (start ?? get('#sfOpen')).focus({ preventScroll: true });
-      start?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }
-    /** Shows the stock as it is now, with the item in view still in view, else the first of its kind: selling a whole
-     *  stack takes its tile away. */
-    function restock(fresh: MarketBoard) {
-      const seen = stock?.items[selected]?.item;
-      const placeOf = (fits: (item: MarketItem) => boolean) => fresh.items.findIndex(({ item }) => fits(item));
-      const kept = seen ? placeOf((item) => marketKey(item) === marketKey(seen)) : -1;
-      stock = fresh;
-      selected = Math.max(0, kept < 0 ? placeOf(({ kind }) => kind === seen?.kind) : kept);
-      redraw(() => present(selected));
-    }
-    function purchase() {
-      if (!stock || openModal()) return;
-      const offer = stock.items[selected];
-      if (!offer || offer.owned || offer.remaining === 0 || (stock.armoryFull && offer.item.kind === 'weapon')) return;
-      const key = marketKey(offer.item),
-        revision = stock.revision;
-      const summary = orderSummary(id, offer, stock);
-      if (!summary) return;
-      promptFor(summary, () => {
-        void carry({ desk: 'market', id, order: { key, revision } }, () => {
-          syncClock(offer.item.kind);
-          if (leaveAfterSale && !openModal()) {
-            sound('court.buy');
-            leave();
-            return;
-          }
-          restock(read());
-          sound('court.buy');
-          notify(bought(offer.item, offer.held));
-        });
-      });
-    }
-    function updateMarket(message = '') {
-      if (closed.signal.aborted || !root.isConnected) return;
-      try {
-        const fresh = read();
-        // The accounts may correct our clock without changing a single
-        // holding. Forward that correction even while the catalog loads.
-        syncClock();
-        if (!book && fresh.items.some((row) => row.item.kind === 'weapon')) {
-          if (loading) return;
-          loading = true;
-          redraw(() => {
-            listing.innerHTML = '<p class="evLoading" role="status">Checking the rack…</p>';
-            get('#evExit').focus();
-          });
-          void fetchCatalog()
-            .then((catalog) => {
-              if (closed.signal.aborted || !root.isConnected) return;
-              book = catalog;
-              loading = false;
-              updateMarket();
-            })
-            .catch((error) => {
-              loading = false;
-              stock = undefined;
-              if (!closed.signal.aborted && root.isConnected) fail(error);
-            });
-          return;
-        }
-        if (fresh.revision === stock?.revision) return;
-        dialogue = {
-          ...data,
-          lines: [
-            vendorGreeting(
-              id,
-              fresh.items.map(({ item }) => item),
-            ),
-            ...data.lines.slice(1),
-          ],
-        };
-        if (line === 0) get('#evTalk').innerHTML = greeting(dialogue, 0);
-        restock(fresh);
-        if (message) notify(message);
-      } catch (error) {
-        stock = undefined;
-        fail(error);
-      }
-    }
-    let loading = false;
-    return {
-      update: updateMarket,
-      refresh() {
-        const now = crew.now();
-        if (stock) syncClock();
-        if (stock?.resetsAt && (now >= stock.resetsAt || now < stock.resetsAt - marketDay))
-          updateMarket('Shipment updated.');
-        else tickClock();
-      },
-      cycle(direction: number) {
-        if (!stock?.items.length) return false;
-        return cycleStock(listing, direction, present);
-      },
-    };
-  }
+  const host = { root, listing, data, crew, sound, notify, redraw, carry, fail };
   const shop = counter
-    ? marketCounter(counter)
-    : data.console && consoleDesk({ root, listing, data, crew, sound, notify, redraw, carry, fail });
+    ? marketCounter(counter, {
+        ...host,
+        choose,
+        signal,
+        openModal,
+        promptFor,
+        leave,
+        shouldLeave: () => leaveAfterSale,
+        recruits: () => switchService(false),
+        describe: (intro) => {
+          dialogue = { ...data, lines: [intro, ...data.lines.slice(1)] };
+          if (talk && line === 0) talk.innerHTML = greeting(dialogue, 0);
+        },
+      })
+    : data.console && consoleDesk(host);
   function refresh() {
     if (shop) return shop.refresh();
     if (!board) return;
@@ -580,16 +491,17 @@ export function envoyScreen(
 ) {
   let live: ReturnType<typeof openDesk> | undefined;
   let buttons: readonly boolean[] = [];
+  function show(data: EnvoyMenu | null) {
+    const was = live;
+    was?.dispose();
+    live = undefined;
+    if (data && (data.market ? counters.includes(data.market.id) : districts[data.index]))
+      live = openDesk(data, choose, sound, crewOf(data), show);
+    if (live) sound('menu.open');
+    else if (was) sound('menu.close');
+  }
   return {
-    show(data: EnvoyMenu | null) {
-      const was = live;
-      was?.dispose();
-      live = undefined;
-      if (data && (data.market ? counters.includes(data.market.id) : districts[data.index]))
-        live = openDesk(data, choose, sound, crewOf(data));
-      if (live) sound('menu.open');
-      else if (was) sound('menu.close');
-    },
+    show,
     pad(sample: Pad | null) {
       const held = sample?.pressed ?? [];
       live?.pad((i) => !!held[i] && !buttons[i]);

@@ -69,6 +69,8 @@ pub struct Soldier {
     bionic_arm: bool,
     /// A second issued weapon belongs to the soldier, including on a Last Stand handover.
     pub(crate) secondary: Option<crate::armory::Loadout>,
+    /// Max HP and stamina from the room's two equipped pieces at launch. No appearance data.
+    protection: [i8; 2],
     /// Whether their utility slot holds a Repair Tool, in place of the Medpatches.
     mends: bool,
     /// What their throwing slot holds where it is not frags, and the grade of it they brought when they were hired.
@@ -123,6 +125,15 @@ impl Soldier {
             if id.starts_with(prefix) {
                 soldier = soldier.named(id);
             }
+        }
+        if let Some(worn) = raw.get("protection") {
+            // Caps for the combined Isotope +10 pieces (shared/crew/protection.ts).
+            let points = |name, low: i8, high: i8| {
+                let value = worn.get(name)?.number()?;
+                let n = value as i8;
+                (f64::from(n) == value && (low..=high).contains(&n)).then_some(n)
+            };
+            soldier.protection = [points("hp", -3, 50)?, points("stamina", -12, 43)?];
         }
         if let Some(kit) = raw.get("secondary") {
             if !soldier.has(Mark::H7) {
@@ -199,12 +210,12 @@ impl Soldier {
     }
 
     pub(crate) fn max_hp(self) -> f64 {
-        100. + self.worth(Mark::C1, 10.) - self.worth(Mark::C2, 5.)
+        100. + f64::from(self.protection[0]) + self.worth(Mark::C1, 10.) - self.worth(Mark::C2, 5.)
     }
 
     pub(crate) fn max_stamina(self) -> f64 {
         let less = self.worth(Mark::C1, 5.) + self.worth(Mark::C3, 5.) + self.worth(Mark::C5, 5.);
-        100. + self.worth(Mark::C2, 15.) - less
+        100. + f64::from(self.protection[1]) + self.worth(Mark::C2, 15.) - less
     }
 
     /// What a cartridge gives back.

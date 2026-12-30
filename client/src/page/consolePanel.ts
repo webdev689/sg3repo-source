@@ -3,6 +3,7 @@
 import { archetypeName, archetypeOf, type Archetype } from '../../../shared/armory.ts';
 import { partIcon } from './fittedArt.ts';
 import { isPart, itemName, yieldFor } from '../../../shared/crew/cargo.ts';
+import { isProtection, protectionInfo, protectionSlots } from '../../../shared/crew/protection.ts';
 import { packSize } from '../../../shared/crew/storage.ts';
 import { issuedPair } from './cargoLoadout.ts';
 import { workshopStyle } from './workshopStyle.ts';
@@ -174,7 +175,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
       loot
         .map(
           ({ item, tier, count }) =>
-            `<div><span>${partIcon(book, models?.[item === 'scope' ? 2 : 0] ?? '', item, tier)}</span><span>${isPart(item) ? `<small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>` : ''}${itemName(item)}</span><b>×${count}</b></div>`,
+            `<div><span>${partIcon(book, models?.[item === 'scope' ? 2 : 0] ?? '', item, tier)}</span><span>${isPart(item) || isProtection(item) ? `<small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>` : ''}${itemName(item)}</span><b>×${count}</b></div>`,
         )
         .join('') +
       '</div></details>'
@@ -198,6 +199,18 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
       ? `<div class="evActions"><div class="cnGun"><h3>${packSize(person).name} pack</h3><small>${packCount(pack)}</small></div>
   <button type="button" id="cgOpen" class="evPrimary" aria-haspopup="dialog" aria-controls="cgCard">Storage &amp; loadout</button></div>`
       : '';
+  const worn = person
+    ? protectionSlots
+        .flatMap((slot) => {
+          const piece = board.storage[slot + '-' + person.id]?.items[0];
+          if (!piece || !isProtection(piece.kind)) return [];
+          const { kind, tier, plus } = piece;
+          return [
+            `<div class="cnStore cnProtection">${lootIcon({ kind, tier })}<div><b style="color:${gradeInk[tier]}">${text(itemName(kind))}${plus ? ' +' + plus : ''}</b><small>${lootTier(tier)} · ${protectionInfo(kind, tier, plus)}</small></div></div>`,
+          ];
+        })
+        .join('')
+    : '';
   const penalty =
     person && crossTrained(person)
       ? '<p class="cnNote">Cross-Trained · ' +
@@ -230,7 +243,7 @@ export function consoleBoard(data: EnvoyMenu, { crew, board, life, now, who, gun
  ${commanderExperience(careerOf(data.console?.bank?.credits ?? 0), true)}
  ${rail('Starfarers', `Berths <b>${board.crew.filter(({ loan }) => !loan).length} / ${board.berths}</b>`)}
  ${tiles ? `<div class="evStrip" role="group" aria-label="Starfarers">${tiles}</div>` : noOneAboard}
- ${storage}${penalty}
+ ${storage}${worn ? `<div class="cnStores" aria-label="Equipped protection">${worn}</div>` : ''}${penalty}
  ${person && bunk ? member(person) + condition(bunk, now) + schooling(person, bunk) + identityCard(person) : ''}
  ${rail('Armory', `${board.guns.length} aboard`)}
  <button id="cnWorkshop" type="button" aria-haspopup="dialog" class="evPrimary">${mark('focus')} Weapon workshop</button>
@@ -277,6 +290,7 @@ export const consoleStyle = `${workshopStyle}${commanderXpStyle.replaceAll('#pau
 #envoy .cnStore svg{width:2.4em;height:2.4em}
 #envoy .cnStore b{font-size:1.12em}
 #envoy .cnStore small{font-size:.9em}
+#envoy .cnProtection small{display:block;color:var(--muted)}
 #envoy .cnStore strong{flex:none;margin-left:auto;font:1.2em DM,monospace;color:var(--ice)}
 /* No label, the smallest of them .95 of this, shows under 11 px on a phone. */
 @media (max-height:560px),(max-width:560px) {
