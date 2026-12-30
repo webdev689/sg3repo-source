@@ -21,10 +21,12 @@ import {
   billboard,
   box,
   bucket,
+  emptied,
   face,
   glow,
   ground,
   group,
+  listed,
   modelPlanes,
   pack,
   project,
@@ -41,15 +43,18 @@ import { SkyFrame } from './skyFrame.ts';
 import { fieldShadows, lightWindow } from './fieldShadows.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
 import { WORLD_SHADER, FIELD_SHADER } from './shader.ts';
+import { type Corners, drawFaces, drawFrom, onceEach } from './corners.ts';
 import { gap, type Piece, pieces, within } from './pieces.ts';
 import { sent, steps } from './repainted.ts';
 import { strikeLayer } from './strikeLayer.ts';
 import { wornModels } from './wornModels.ts';
 
-/** A batch on the GPU: its pieces in drawing order, and the buffer of their vertices (none when it has none). */
+/** A batch on the GPU: its pieces in drawing order, and the buffer of their vertices (none when it has none), or of
+ *  their corners where it is kept. */
 interface Batch {
   readonly pieces: readonly Piece[];
   readonly buffer: GPUBuffer | null;
+  readonly corners?: Corners | undefined;
   readonly models: Bucket['models'];
 }
 
@@ -255,13 +260,12 @@ export async function renderer(
   const vertices = BUFFER_USAGE.vertex | BUFFER_USAGE.copyDestination;
   function finish(o: Bucket, stable: boolean): Batch {
     const { specs, data, count } = pack(o, stable ? null : spare);
+    emptied(o);
     const { models } = o;
     if (!count) return { pieces: [], models, buffer: null };
     if (stable) {
       const kept = pieces(specs, data);
-      const buffer = device.createBuffer({ size: data.byteLength, usage: vertices });
-      device.queue.writeBuffer(buffer, 0, data);
-      return { pieces: kept, models, buffer };
+      return { pieces: kept, models, ...onceEach(device, data) };
     }
     spare = data;
     if (!dynamic || dynamic.size < data.byteLength) {
@@ -366,7 +370,7 @@ export async function renderer(
     },
     model(mesh, x, y, z, origin, tint, wear) {
       if (!mesh.vertices.length || (wear && worn?.take(mesh, [...x, ...y, ...z, ...origin, ...tint, ...wear]))) return;
-      group((b.models ??= new Map()), mesh).push(...x, ...y, ...z, ...origin, ...tint);
+      listed((b.models ??= new Map()), mesh).push(...x, ...y, ...z, ...origin, ...tint);
     },
     tri: (p, q, r, c, settle) => face(b.plain, p, q, r, null, c, settle),
     quad: (p, q, r, s, c) => face(b.plain, p, q, r, s, c),
@@ -485,11 +489,11 @@ export async function renderer(
         for (const batch of list) {
           const specs = cast(batch);
           if (!batch.buffer || !specs.length) continue;
-          light.setVertexBuffer(0, batch.buffer);
+          drawFrom(light, batch.buffer, batch.corners);
           for (const { tex, len, off } of specs) {
             if (!tex) continue;
             light.setBindGroup(1, useTex(tex));
-            light.draw(len, 1, off);
+            drawFaces(light, len, off, batch.corners);
           }
         }
         light.end();
@@ -521,19 +525,20 @@ export async function renderer(
       // All but the farthest plane: a field is seen past it.
       const sides = planes().slice(0, 5);
       // Every piece that may show, in the order the frame named the batches.
-      const seen: (Piece & { readonly buffer: GPUBuffer; readonly far: number })[] = [];
-      for (const { buffer, pieces } of list)
+      const seen: (Piece & Pick<Batch, 'corners'> & { readonly buffer: GPUBuffer; readonly far: number })[] = [];
+      for (const { buffer, corners, pieces } of list)
         for (const piece of pieces)
-          if (buffer && within(piece, sides)) seen.push({ specs: piece.specs, buffer, far: gap(piece, g.cam) });
+          if (buffer && within(piece, sides))
+            seen.push({ specs: piece.specs, buffer, corners, far: gap(piece, g.cam) });
       const faces = (drawn: typeof seen, ...modes: readonly Mode[]) => {
         let using: GPURenderPipeline | undefined, from: GPUBuffer | undefined;
-        for (const { specs, buffer } of drawn)
+        for (const { specs, buffer, corners } of drawn)
           for (const { mode, tex, off, len } of specs) {
             if (mode === 7 || !modes.includes(mode)) continue;
             if (tex) pass.setBindGroup(1, useTex(tex));
-            if (from !== buffer) pass.setVertexBuffer(0, (from = buffer));
+            if (from !== buffer) drawFrom(pass, (from = buffer), corners);
             if (using !== pipelines[mode]) pass.setPipeline((using = pipelines[mode]));
-            pass.draw(len, 1, off);
+            drawFaces(pass, len, off, corners);
           }
       };
       // Over open country the nearest come first, so that less of the land is shaded only to be hidden. Of two faces at

@@ -291,7 +291,7 @@ test('a batch packs plain, then tiles and sprites by picture as first drawn, the
   );
   assert.equal(count, 18 * FLOATS);
   assert.equal(data.length, count);
-  assert.deepEqual([...data.subarray(0, FLOATS)], o.plain.slice(0, FLOATS).map(Math.fround));
+  assert.deepEqual(data.subarray(0, FLOATS), o.plain.written.subarray(0, FLOATS));
 });
 
 test('a frame is packed into the spare floats when they hold it, else into new ones twice as many', () => {

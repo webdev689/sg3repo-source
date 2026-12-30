@@ -4,7 +4,17 @@ import { AIR } from './focus.ts';
 import type { Camera } from './g.ts';
 import { renderer } from './renderer.ts';
 import { AT, FRAME_FLOATS } from './frameUniform.ts';
-import { frameOf, recordingDevice, screen, picture, CAM, made, type Buffer, type Step } from './rendererForTests.ts';
+import {
+  frameOf,
+  recordingDevice,
+  screen,
+  picture,
+  CAM,
+  drawnFrom,
+  made,
+  type Buffer,
+  type Step,
+} from './rendererForTests.ts';
 import { WORLD_SHADER } from './shader.ts';
 import { showScorches, STRIKE_AT, touched, TOUCHED } from './strikeGround.ts';
 import { MASK } from './wornMask.ts';
@@ -530,7 +540,7 @@ test('an impact replaces only its terrain buffer and keeps atlas crop coordinate
     [true, true, true, false],
   );
   assert.deepEqual(
-    Array.from(frames[3]!.data.slice(0, 48)).filter((_, i) => i % 8 >= 6),
+    Array.from(drawnFrom(frames[3]!).slice(0, 48)).filter((_, i) => i % 8 >= 6),
     [0.25, 0.5, 0.75, 0.5, 0.75, 1, 0.25, 0.5, 0.75, 1, 0.25, 1],
   );
 });

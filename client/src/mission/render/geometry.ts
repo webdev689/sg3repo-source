@@ -1,6 +1,7 @@
 // The CPU half of The Hollow Orbit's world renderer, line for line as ChatGPT's `src/render.js` builds it: colours
 // parsed once, faces lit on the CPU as they are made, and every shape written as triangles of the one 32-byte vertex
 // (position, colour, texture coordinate), then packed in the order the GPU draws them.
+import { Floats, type Out } from './floats.ts';
 import type { Bed, Camera, Colour, Model, Picture, Point, Projected, Soil } from './g.ts';
 
 /** A colour's red, green and blue, each from 0 to 1. */
@@ -17,12 +18,12 @@ export interface Basis {
 /** What a frame or a cached batch has made so far: plain faces, glows, and tiles and sprites by their picture, each
  *  as the vertices' floats, 8 a vertex. */
 export interface Bucket {
-  readonly plain: number[];
-  readonly glow: number[];
-  readonly contact: Map<Picture | null, number[]>;
-  readonly cast: Map<Picture, number[]>;
-  readonly sprite: Map<Picture, number[]>;
-  readonly tile: Map<Picture, number[]>;
+  readonly plain: Floats;
+  readonly glow: Floats;
+  readonly contact: Map<Picture | null, Floats>;
+  readonly cast: Map<Picture, Floats>;
+  readonly sprite: Map<Picture, Floats>;
+  readonly tile: Map<Picture, Floats>;
   /** Poses alone. The mesh's own vertices live outside the frame and its batches. */
   models?: Map<Model, number[]>;
 }
@@ -198,28 +199,40 @@ export function modelVisible(mesh: Model, planes: Plane[], row: number[], at: nu
 
 /** An empty bucket. */
 export function bucket(): Bucket {
-  return { plain: [], glow: [], contact: new Map(), cast: new Map(), sprite: new Map(), tile: new Map() };
+  return {
+    ...{ plain: new Floats(), glow: new Floats() },
+    ...{ contact: new Map(), cast: new Map(), sprite: new Map(), tile: new Map() },
+  };
 }
 
-/** Group the vertices of one picture or the poses of one model together. */
-export function group<T>(map: Map<T, number[]>, c: T): number[] {
+/** Empties a bucket that has been packed, for the next to fill. Its models' poses stay. */
+export function emptied({ plain, glow, contact, cast, sprite, tile }: Bucket): void {
+  for (const floats of [plain, glow]) floats.free();
+  for (const kind of [contact, cast, sprite, tile]) for (const floats of kind.values()) floats.free();
+}
+
+function kept<T, List>(map: Map<T, List>, c: T, made: () => List): List {
   let f = map.get(c);
   if (!f) {
-    f = [];
+    f = made();
     map.set(c, f);
   }
   return f;
 }
+/** The vertices of one picture together. */
+export const group = <T>(map: Map<T, Floats>, c: T): Floats => kept(map, c, () => new Floats());
+/** The numbers under one key together, such as the poses of one model. */
+export const listed = <T>(map: Map<T, number[]>, c: T): number[] => kept(map, c, () => []);
 
 /** One vertex into `a`: its position, its colour (a sprite's size) and its texture coordinates. */
-export function v(a: number[], p: Point, c: Rgb, u = 0, t = 0): void {
+export function v(a: Out, p: Point, c: Rgb, u = 0, t = 0): void {
   a.push(p[0], p[1], p[2], c[0], c[1], c[2], u, t);
 }
 
 /** Two triangles from four corners round a texture, or round the part of it between `left`, `top`, `right` and
  *  `bottom`: p is its left top corner, q the right top one, r the right bottom one and s the left bottom one. */
 export function sheet(
-  a: number[],
+  a: Out,
   p: Point,
   q: Point,
   r: Point,
@@ -238,15 +251,7 @@ export function sheet(
 /** A sprite `size` across and up, standing at `foot`. The strip of it below `deck` lies at the depth where the eye's
  *  ray meets the deck, or is folded out over a bed that the picture is laid along. `body` is the place among the
  *  strikes' own of what it went through, or 0: it travels in the texture's coordinates, in twos. */
-export function billboard(
-  a: number[],
-  foot: Point,
-  size: Rgb,
-  eye: Camera,
-  deck?: number | Bed,
-  body = 0,
-  slope = 0,
-): void {
+export function billboard(a: Out, foot: Point, size: Rgb, eye: Camera, deck?: number | Bed, body = 0, slope = 0): void {
   const [near, far] = [2 * body, 2 * body + 1],
     [x, y, z] = foot,
     h = Math.abs(size[1]);
@@ -297,14 +302,14 @@ const cross = (p: Point, q: Point): Point => [
   p[0] * q[1] - p[1] * q[0],
 ];
 function norm(p: Point): Point {
-  const l = Math.hypot(...p) || 1;
+  const l = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]) || 1;
   return [p[0] / l, p[1] / l, p[2] / l];
 }
 
 /** A flat triangle `pqr`, or with `s` the quad `pqrs`, lit once for its whole face: brighter as it faces up, south
  *  and a fixed sky, and a colour's bright channels lifted more than its dark ones. */
 export function face(
-  out: number[],
+  out: Out,
   p: Point,
   q: Point,
   r: Point,
@@ -339,7 +344,7 @@ const sideCode = (long: number) => Math.max(0, Math.round(WORKED.steps * Math.lo
 const sided = (long: number) => WORKED.from + 0.5 + 2 * sideCode(long);
 
 /** A triangle of open ground. Its corners bring their own light and slope, so the shader runs both across the seams. */
-export function ground(out: number[], p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void {
+export function ground(out: Out, p: Point, q: Point, r: Point, a: Soil, b: Soil, c: Soil): void {
   // The finish has room either side of its number for how squarely the corner faces the sun.
   const lit = ({ sun }: Soil) => FINISH.ground - 0.4 + 0.8 * sun;
   // Recover the original signed slope in the vertex shader before interpolation.
@@ -362,7 +367,7 @@ const SIDES = [
 
 /** A box centred on (x, y, z), `w` by `h` by `d`, turned by `rz`, then `rx`, then `ry` (radians). */
 export function box(
-  out: number[],
+  out: Out,
   x: number,
   y: number,
   z: number,
@@ -433,7 +438,7 @@ const drum = 0.3;
 export const roundly = (r: number, N = 6): number => (N > 4 && r >= drum ? Math.max(N, Math.min(2 * N, 20)) : N);
 
 /** A prism of `N` sides and radius `r` from `p` to `q`: its sides as quads, its ends as fans. */
-export function rod(out: number[], p: Point, q: Point, r: number, c: Colour, N = 6): void {
+export function rod(out: Out, p: Point, q: Point, r: number, c: Colour, N = 6): void {
   const n = norm(sub(q, p)),
     e = norm(cross(n, Math.abs(n[1]) < 0.89 ? [0, 1, 0] : [1, 0, 0])),
     f = cross(n, e);
@@ -477,7 +482,7 @@ export function rod(out: number[], p: Point, q: Point, r: number, c: Colour, N =
 
 /** A disc of radius `r` at (x, y, z) facing the camera of basis `m`, its colour scaled by `intensity`. */
 export function glow(
-  out: number[],
+  out: Out,
   m: Basis,
   x: number,
   y: number,
@@ -507,9 +512,9 @@ export interface Packed {
  *  growing frame is not given new ones each time). */
 export function pack(o: Bucket, spare: Float32Array | null = null): Packed {
   const specs: Spec[] = [],
-    arrays: number[][] = [];
+    arrays: Floats[] = [];
   let count = 0;
-  function add(mode: Mode, tex: Picture | null, arr: number[]): void {
+  function add(mode: Mode, tex: Picture | null, arr: Floats): void {
     if (!arr.length) return;
     specs.push({ mode, tex, off: count / FLOATS, len: arr.length / FLOATS });
     arrays.push(arr);
@@ -525,7 +530,7 @@ export function pack(o: Bucket, spare: Float32Array | null = null): Packed {
     spare && spare.length >= count ? spare : new Float32Array(spare ? Math.max(count, spare.length * 2) : count);
   let at = 0;
   for (const arr of arrays) {
-    data.set(arr, at);
+    data.set(arr.written, at);
     at += arr.length;
   }
   return { specs, data, count };
