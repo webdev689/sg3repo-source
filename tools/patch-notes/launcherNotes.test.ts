@@ -70,7 +70,9 @@ test('the revision sorts after every one before it, as the launcher compares the
 });
 
 test("the notes go in newest first, before ChatGPT's of their day, and the rest of the feed stays as it was", () => {
-  const feed = dispatch();
+  const source = dispatch();
+  // A guide edit can postdate the latest archived note. Exercise the same-day case explicitly.
+  const feed = { ...source, revision: source.notes[0]!.date + '.1' };
   assert.equal(feedWith(feed, []), feed, 'no notes leave the feed alone');
   const [first] = feed.notes;
   assert.ok(first);
@@ -128,4 +130,17 @@ test('it runs as a program on the two files, writing the feed in place', () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('short headlines and guides apply only to merged releases and preserve their text and read keys', () => {
+  const feed = dispatch();
+  const recent = note(441, '2026-12-30T15:59:25Z', ['The lead.', 'From the game.']);
+  const older = note(434, '2026-12-30T13:54:51Z');
+  const first = feedWith(feed, [recent, older]);
+  assert.deepEqual(first.notes[0], { ...launcherNoteOf(recent), title: 'The Last Shift', guideId: 'ice' });
+  assert.equal(first.notes[1]?.guideId, 'court');
+  assert.ok(!first.notes.some((item) => item.id === 'pr-436'));
+  assert.equal(first.notes.length, feed.notes.length + 2);
+  const archive = note(416, '2026-12-29T19:31:11Z');
+  assert.equal(revisionOf('2026-12-30.1', archive), '2026-12-30.1');
 });

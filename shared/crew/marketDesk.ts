@@ -6,6 +6,7 @@ import { saveGrids, storageLimit, storageOf, type Storage } from './storage.ts';
 import type { Foundry } from '../armory.ts';
 import { addCargo, countCargo, spareCargo, STACK_MOST, takeCargo } from './cargo.ts';
 import { marketDay, remaining, reserve } from './marketLimits.ts';
+import { weaponMark } from './weaponNames.ts';
 import { awardGun } from './workshop.ts';
 import {
   districtMarket,
@@ -93,12 +94,14 @@ function holding(crew: Roster, item: MarketItem, now: number): Holding {
       return { owned: Number(item.owned === true) };
     case 'weapon': {
       const { tier: rarity, archetype } = weaponLot(item);
-      const perks = rollTraits(stockSeed(crew, item.variant, now), item.id, rarity);
+      const seed = stockSeed(crew, item.variant, now);
+      const perks = rollTraits(seed, item.id, rarity);
       const weapon = gunRecord({
         id: '',
         history: [],
         f: item.id,
         type: item.variant,
+        nameMark: weaponMark(item.id, item.variant, 'lot', seed),
         ...standardRoll(),
         rarity,
         archetype,

@@ -58,10 +58,13 @@ test('the room musters both fitted guns for the selected soldier and keeps their
     [departed!.held, departed!.secondaryHeld, other!.secondaryHeld],
     [member.weapon, secondary, undefined],
   );
+  const vest = crew().goods!.find((item) => item.where === 'armor-' + member.id)!;
   assert.deepEqual(
     departed!.down!.map((item) => item.id),
-    [member.weapon, secondary],
+    [member.weapon, secondary, vest.id],
   );
+  assert.equal(departed!.down![2]!.worn, true);
+  assert.ok(!shared.includes(JSON.stringify(vest.id)));
   assert.deepEqual(departed!.down![1]!.parts, [{ item: 'scope', tier: 2 }]);
 });
 

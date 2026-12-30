@@ -1,4 +1,5 @@
 // The same service record, Commander ID bar and fitted armory copy as inspection. Only the change is new.
+import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import { FACTION_NAMES, FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import { itemName } from '../../../shared/crew/cargo.ts';
 import { difficultyLevels } from '../../../shared/crew/commanderCareer.ts';
@@ -55,7 +56,7 @@ function gunDetails(change: GunChange) {
     if (plan?.kind === 'push' && kind === 'weapon') info.push('Overcharge available');
   }
   return {
-    name: FOUNDRY_MODELS[faction][weapon.variant >> 1]!,
+    name: weaponLabel(FOUNDRY_MODELS[faction][weapon.variant >> 1]!, weapon),
     sub: `<span style="color:${gradeInk[weapon.tier]}">${text(weapon.rarity)}</span>${level} · ${text(person.call)} · ${text(change.slot)}`,
     gain: 'Serial ' + text(weapon.id),
     art: `${rarityFrame(weapon.tier)}<span class="prFit">${factionGlyph(faction)}</span>`,
@@ -102,7 +103,7 @@ export function promotionPanel(change: Promotion) {
   const { kind } = change;
   const { name, sub, gain, art, track, info } = details(change);
   // Reserve a full line for long aliases. Keep the level beside the faction so neither loses digits.
-  const wide = kind === 'commander' && name.length > 11;
+  const wide = (kind === 'commander' || 'weapon' in change) && name.length > 11;
   return `<div class="prCard" data-kind="${kind}">
     <div class="prHead"><i aria-hidden="true"></i>${titles[kind]}<b>${gain}</b></div>
     <div class="prBody">

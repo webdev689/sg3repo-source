@@ -1,4 +1,5 @@
 import { isMovingSkin } from '../../../shared/armory.ts';
+import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import { addCurrency } from '../../../shared/loot.ts';
 import { hardware, itemInfo, slots } from '../../../shared/crew/cargo.ts';
 import type { MarketItem } from '../../../shared/crew/market.ts';
@@ -134,7 +135,7 @@ export function tradeDialog(offer: MarketOffer, board: MarketBoard) {
     const tier = tierOf(offer);
     const grade = tier === undefined ? '' : lootTier(tier) + ' ';
     const rank = item.plus || offer.weapon?.plus;
-    const exact = grade + text(item.name) + (rank ? ' +' + rank : '');
+    const exact = grade + text(weaponLabel(item.name, offer.weapon)) + (rank ? ' +' + rank : '');
     const record =
       tier !== undefined
         ? 'Serial ' +

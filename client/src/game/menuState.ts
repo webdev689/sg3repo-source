@@ -219,6 +219,7 @@ export function pausedOf(
     support: field ? carried(kit, run, carriedHeavy(run.ammo) ?? '') : null,
     ...(run.brought && { brought: run.brought.map(({ slot }) => slot) }),
     ...(run.tool && { tool: true as const }),
+    ...(field && run.utilityEmpty && !run.utility && !run.tool && { utilityEmpty: true as const }),
     ordnance: run.ordnance,
     ...(run.squad?.mates.length && { squad: true, canOrder: commands(run) }),
     frags: run.frags,

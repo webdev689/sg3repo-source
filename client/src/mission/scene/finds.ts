@@ -1,4 +1,5 @@
 // Search and transfer belong to the room. The world and wrist read the same personal source.
+import { weaponLabel } from '../../../../shared/crew/weaponNames.ts';
 import { FOUNDRY_MODELS, type Foundry } from '../../../../shared/armory.ts';
 import { isGoods, isPart, type ItemKey, itemName, materials } from '../../../../shared/crew/cargo.ts';
 import { type SupplyKind, supplyKinds } from '../../../../shared/cargo.ts';
@@ -60,7 +61,7 @@ export function searchPrompt(one: FoundThing, maker?: Foundry) {
   const { kind, count } = one.item ?? one;
   if (kind === 'weapon') {
     const tier = one.item ? lootTier(one.item.tier) + ' ' : '';
-    return 'Inspect ' + tier + (foundModel(one, maker) ?? 'weapon');
+    return 'Inspect ' + tier + weaponLabel(foundModel(one, maker) ?? 'weapon', one.item?.weapon);
   }
   if (kind === 'repairTool') return 'Inspect ' + utilities.repairTool;
   if (isThrowable(kind) || kind === 'medkit') {

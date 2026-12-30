@@ -165,7 +165,7 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
   const stock = run.rescue ? 0 : sum(grades);
   const patch = { kind: 'medkit', tier: 0 } as const;
   const tool = itemFacts(utilities.repairTool)!;
-  const utility: Item = {
+  const issued: Item = {
     id: 'Utility',
     ...(!run.rescue && { inspection: carriedItem(patch.kind, stock, undefined, grades) }),
     name: lootName(patch),
@@ -179,6 +179,17 @@ export function fieldInventory(run: Paused): { equipment: Item[]; bag: Item[] } 
       ...{ name: tool.name, art: slotArt(tool.art), count: '1', available: !run.rescue, detail: tool.summary },
     }),
   };
+  const utility: Item =
+    run.utilityEmpty && !run.tool
+      ? {
+          id: 'Utility',
+          label: 'Utility',
+          name: 'Empty',
+          art: symbol(8),
+          available: false,
+          detail: 'No utility equipped.',
+        }
+      : issued;
   const secondary = items.find((item) => item.id === 'Secondary');
   const blade = !run.rescue && isMelee(run.melee) && meleeOf(run.melee, run.meleeTier);
   const melee: Item[] = blade

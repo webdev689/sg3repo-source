@@ -96,7 +96,7 @@ export function fieldRecord(person: Starfarer): FieldRecord {
     ...(person.protection && { protection: person.protection }),
     ...(person.secondary && crossTrained(person) && { secondary: person.secondary }),
     ...(person.melee && { melee: person.melee, ...(person.meleeTier && { meleeTier: person.meleeTier }) }),
-    ...(utility === 'repairTool' && { utility }),
+    ...(utility !== 'medkit' && { utility }),
     ...(throwable !== 'frag' && {
       throwable,
       ...(person.brought?.kind === throwable && { brought: person.brought.tier }),

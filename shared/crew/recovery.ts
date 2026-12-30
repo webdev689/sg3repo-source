@@ -17,6 +17,7 @@ import { fixedMelee, isMelee } from './melee.ts';
 import { isProtection, protectionSlot, wornHold } from './protection.ts';
 import { type Parcel, stacked } from './fieldCargo.ts';
 import { bearLosses, type Down, fatesOf, hasPart, type Lost, onePart, partsOn } from './losses.ts';
+import { weaponMark } from './weaponNames.ts';
 import { gunRecord } from './marketWeapon.ts';
 import { deployed as flown, storeGun, type Roster } from './recruitRoster.ts';
 import type { Sent, Sortie } from './sortie.ts';
@@ -104,6 +105,8 @@ function validSlot(value: unknown): value is CargoSlot {
   if (kind !== 'weapon') return true;
   return (
     typeof value.variant === 'number' &&
+    Number.isInteger(value.variant) &&
+    value.variant >= 0 &&
     value.variant < FRAMES &&
     row(weapon) &&
     weapon.id === value.id &&
@@ -227,7 +230,11 @@ function fresh(crew: Roster, item: CargoSlot, place: string): CargoSlot | undefi
   const location = { x, y, ...(turned && { turned }), ...(locked && { locked }) };
   if (kind === 'weapon' && item.weapon && item.variant !== undefined) {
     const perks = item.weapon.perks.map((perk) => perk.name);
-    const id = storeGun(crew, item.variant, `Recovered on ${place}.`, { found: { rarity: tier, perks } });
+    if (!crew.faction) return;
+    const id = storeGun(crew, item.variant, `Recovered on ${place}.`, {
+      found: { rarity: tier, perks },
+      nameMark: weaponMark(crew.faction, item.variant, 'field', item.id),
+    });
     const gun = crew.guns.find((gun) => gun.id === id)!;
     if (item.weapon.archetype) gun['archetype'] = item.weapon.archetype;
     if (!gunRecord(gun)) {

@@ -34,13 +34,14 @@ export const issueOf = (supplies: Supplies) => ({
 });
 
 /** What a soldier's utility slot can hold, one of them at a time, by the name their file has it under. */
-export const utilities = { medkit: 'Medical cartridge', repairTool: 'Repair Tool' } as const;
-export type Utility = keyof typeof utilities;
+export const utilities = { medkit: 'Medical cartridge', repairTool: 'Repair Tool', none: 'No utility' } as const;
+export type Utility = Exclude<keyof typeof utilities, 'none'>;
 export const isUtility = (value: unknown): value is Utility =>
-  typeof value === 'string' && Object.hasOwn(utilities, value);
-/** What is in it. Medpatches are everyone's who was given nothing else. */
-export const utilityOf = ({ utility }: { readonly utility: string }): Utility =>
-  utility === utilities.repairTool ? 'repairTool' : 'medkit';
+  typeof value === 'string' && value !== 'none' && Object.hasOwn(utilities, value);
+export const issueUtilities = Object.keys(utilities).filter(isUtility);
+/** Only an explicit vacancy suppresses standard issue. Old saves may have a missing or blank label. */
+export const utilityOf = ({ utility }: { readonly utility: string }): Utility | 'none' =>
+  utility === utilities.none ? 'none' : (issueUtilities.find((key) => utilities[key] === utility) ?? 'medkit');
 
 /** What a soldier's throwing slot can hold, one kind at a time, by the name their file has it under. */
 export const throwables = { frag: 'Frag', inferno: 'Inferno', vortex: 'Vortex' } as const;

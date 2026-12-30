@@ -60,6 +60,15 @@ impl Company {
     }
 }
 
+/// Older manifests omit the slot and keep their standard issue.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Utility {
+    #[default]
+    Medpatch,
+    RepairTool,
+    Empty,
+}
+
 /// A Starfarer as they go down. `Default` is one with nothing to them, which is how practice plays.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Soldier {
@@ -74,8 +83,7 @@ pub struct Soldier {
     /// Only the fixed pattern follows this soldier. A missing legacy slot means Honorblade.
     pub(crate) melee: crate::blade::Melee,
     pub(crate) melee_tier: u32,
-    /// Whether their utility slot holds a Repair Tool, in place of the Medpatches.
-    mends: bool,
+    utility: Utility,
     /// What their throwing slot holds where it is not frags, and the grade of it they brought when they were hired.
     throws: Option<(GrenadeKind, Option<u32>)>,
 }
@@ -162,7 +170,11 @@ impl Soldier {
             bionics |= 1 << LIMBS.iter().position(|name| Some(*name) == limb.text())?;
         }
         soldier.bionic_arm = bionics & 0b11 != 0;
-        soldier.mends = raw.get("utility").and_then(Value::text) == Some("repairTool");
+        soldier.utility = match raw.get("utility").and_then(Value::text) {
+            Some("repairTool") => Utility::RepairTool,
+            Some("none") => Utility::Empty,
+            _ => Utility::Medpatch,
+        };
         let thrown = raw.get("throwable").and_then(Value::text);
         let kind = [GrenadeKind::Inferno, GrenadeKind::Vortex].into_iter().find(|kind| thrown == Some(kind.name()));
         soldier.throws = kind.map(|kind| (kind, raw.get("brought").and_then(crate::haul::grade)));
@@ -212,7 +224,15 @@ impl Soldier {
     }
 
     pub(crate) const fn mends(self) -> bool {
-        self.mends
+        matches!(self.utility, Utility::RepairTool)
+    }
+
+    pub(crate) const fn medkit(self) -> bool {
+        matches!(self.utility, Utility::Medpatch)
+    }
+
+    pub(crate) const fn empty_utility(self) -> bool {
+        matches!(self.utility, Utility::Empty)
     }
 
     pub(crate) const fn throws(self) -> Option<(GrenadeKind, Option<u32>)> {

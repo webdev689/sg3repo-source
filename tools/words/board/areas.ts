@@ -122,7 +122,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
       'Level ups and promotions': 'page/promotionView',
       'Titles': 'crew/title* page/title*',
       'Starfarer cards': 'page/starfarer* crew/starfarer platform/fieldSoldier platform/fieldIdentity game/shellAction',
-      'Recruits': 'crew/recruit*',
+      'Recruits': 'crew/recruit* crew/serviceCalls',
       'Crew and quarters': 'page/quartersPanel page/crewBook game/crewDesk crew/quarters crew/muster accounts/crews',
       'Injuries, training and losses': 'crew/medical crew/training crew/losses crew/recovery',
       'Looks': 'crew/look crew/portrait',

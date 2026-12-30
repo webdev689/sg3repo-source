@@ -290,6 +290,7 @@ export interface MissionState extends MotorState, OrdnanceState {
   readonly rescue?: RescueState | null;
   readonly loot?: MissionLoot;
   readonly utility?: UtilityState;
+  readonly utilityEmpty?: true;
   /** What the slot last gave, and when. */
   readonly utilityConfirmation?: { readonly kind: 'medkit'; readonly at: number };
   readonly furthestZ?: number;

@@ -13,8 +13,8 @@ fn search() -> Rig {
         r#"{"version":3,"alias":"Ward","save":"search","rescueDone":true,
         "intro":{"seed":187,"vessel":"","livery":0,"commander":false}}"#,
     )
-    .unwrap();
-    let mut rig = Rig::new(normalize(&raw).unwrap(), PLAIN);
+    .expect("the ward checkpoint is valid JSON");
+    let mut rig = Rig::new(normalize(&raw).expect("the ward checkpoint loads"), PLAIN);
     rig.start(Step::Search);
     rig
 }
@@ -159,11 +159,11 @@ fn retreating_from_the_patients_into_the_observatory_still_delivers_both_calls_o
     rig.run.host.clear();
     rig.tick(IDLE);
     let signal = |run: &Run| hollow(run).get("signal").and_then(Value::text).map(str::to_owned);
-    assert!(signal(&rig.run).is_some_and(|s| s.contains("six hours")));
+    assert!(signal(&rig.run).is_some_and(|line| line.contains("six hours")));
     rig.ticks(120, IDLE);
-    assert!(signal(&rig.run).is_some_and(|s| s.contains("six hours")));
+    assert!(signal(&rig.run).is_some_and(|line| line.contains("six hours")));
     rig.ticks(160, IDLE);
-    assert!(signal(&rig.run).is_some_and(|s| s.contains("68 times")));
+    assert!(signal(&rig.run).is_some_and(|line| line.contains("68 times")));
     rig.run.player.z = 370.;
     rig.tick(IDLE);
     rig.run.player.z = 368.;

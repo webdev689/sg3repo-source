@@ -138,11 +138,13 @@ function validFeed(f) {
         Array.isArray(t.title) &&
         t.title.length === 2 &&
         [...t.title, t.short, t.tag, t.text, t.action].every(isText) &&
+        (t.guideFirst === undefined || (typeof t.guideFirst === 'boolean' && isText(t.guide))) &&
         ['film', 'trailer', 'controls', 'music'].includes(t.media),
     ) &&
     f.notes.every(
       (n) =>
         [n.title, n.category, n.lead].every(isText) &&
+        (n.guideId === undefined || f.stories.some((story) => story.id === n.guideId)) &&
         /^\d{4}-\d{2}-\d{2}$/.test(n.date) &&
         Number.isFinite(Date.parse(n.date)) &&
         Array.isArray(n.sections) &&
@@ -193,6 +195,8 @@ function clock(v) {
   return Number.isFinite(v) ? Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0') : '0:00';
 }
 function imageSource(item) {
+  if (item.guideId) item = feed.stories.find((story) => story.id === item.guideId) || item;
+  if (item.still === 'panther') return '/images/panther.jpg';
   if (['front', 'support', 'crew', 'defense', 'crimson'].includes(item.still)) return '/film/' + item.still + '-r1.jpg';
   const clip = filmOf(item);
   if (clip) return clip.poster;
@@ -235,6 +239,10 @@ function page(name) {
     if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
+  if (view === 'guides') {
+    renderGuides();
+    $('#guides').scrollTop = 0;
+  }
   if (view === 'notes') {
     renderNotes();
     $('#note').scrollTop = 0;
@@ -244,6 +252,7 @@ function page(name) {
     renderArchive();
     $('#archive').scrollTop = 0;
   }
+  setRoute(view === 'notes' ? 'note/' + selectedNote : view === 'news' ? '' : view);
   runClock();
 }
 $$('[data-view]').forEach((b) => (b.onclick = () => page(b.dataset.view)));
@@ -273,7 +282,7 @@ function renderFeatures() {
         '<b>' +
         esc(s.short) +
         '</b>' +
-        (s.media === 'film' && filmOf(s) ? icon('circleplay') : '') +
+        (s.guideFirst ? icon('book') : s.media === 'film' && filmOf(s) ? icon('circleplay') : '') +
         '<span class="timer"></span></button>',
     )
     .join('');
@@ -293,20 +302,35 @@ function showSlide(idx, focus = false) {
   });
   spotlight.setAttribute('aria-labelledby', 'tab-' + s.id);
   const filmEntry = s.media === 'film' && filmOf(s);
+  const guideFirst = s.guideFirst && s.media === 'film';
   const media = !filmEntry && s.media === 'film' ? 'controls' : s.media;
   spotlight.dataset.media = media;
   $('#news').dataset.story = s.id;
   $('#embers').classList.toggle('cool', ['return', 'ice', 'harbor'].includes(s.id));
+  const read = () => openStory(s.article);
+  const guide = [icon('book'), s.guide || 'Read guide', read];
+  const watch = [icon('circleplay'), filmEntry?.spoilers ? 'Film · Spoilers' : s.action, () => openFilm(filmEntry)];
+  const article = [icon(s.id === 'front' ? 'target' : 'file'), media === s.media ? s.action : guide[1], read];
+  const primary = !filmEntry ? article : guideFirst ? guide : watch;
   const extra = {
-    trailer: ['circleplay', 'Watch trailer'],
-    music: ['music', 'Play theme'],
-    controls: ['controls', 'Controls'],
-    film: ['book', 'First mission'],
+    trailer: [icon('circleplay'), 'Watch trailer', () => openFilm()],
+    music: [
+      icon('music'),
+      'Play theme',
+      () => {
+        playTrack(1);
+        openMusic();
+      },
+    ],
+    controls: [icon('controls'), 'Controls', () => openSettings('controls')],
+    film: guideFirst ? watch : guide,
   }[media];
+  const button = (id, style, [symbol, label]) =>
+    '<button class="' + style + '" id="' + id + '" aria-haspopup="dialog">' + symbol + esc(label) + '</button>';
   spotlight.innerHTML =
     '<div class="feature"><div class="kicker">' +
-    esc(filmEntry ? filmEntry.kind : s.tag) +
-    (filmEntry
+    esc(guideFirst ? s.tag.split(' · ')[0] : filmEntry ? filmEntry.kind : s.tag) +
+    (filmEntry && !guideFirst
       ? '<time datetime="PT' + Math.round(filmEntry.seconds) + 'S">' + clock(Math.round(filmEntry.seconds)) + '</time>'
       : '') +
     '</div><h1>' +
@@ -315,29 +339,12 @@ function showSlide(idx, focus = false) {
     esc(s.title[1]) +
     '</span></h1><p>' +
     esc(s.text) +
-    '</p><div class="actions"><button class="action" id="primary" aria-haspopup="dialog">' +
-    icon(filmEntry ? 'circleplay' : s.id === 'front' ? 'target' : 'file') +
-    esc(media === s.media ? s.action : s.guide || 'Read guide') +
-    '</button>' +
-    (extra
-      ? '<button class="ghost" id="extra" aria-haspopup="dialog">' +
-        icon(extra[0]) +
-        esc(filmEntry && s.guide ? s.guide : extra[1]) +
-        '</button>'
-      : '') +
+    '</p><div class="actions">' +
+    button('primary', 'action', primary) +
+    button('extra', 'ghost', extra) +
     '</div></div>';
-  $('#primary').onclick = () => (filmEntry ? openFilm(filmEntry) : openStory(s.article));
-  if (extra)
-    $('#extra').onclick = () =>
-      ({
-        trailer: openFilm,
-        music: () => {
-          playTrack(1);
-          openMusic();
-        },
-        controls: () => openSettings('controls'),
-        film: () => openStory(s.article),
-      })[media]();
+  $('#primary').onclick = primary[2];
+  $('#extra').onclick = extra[2];
   start = 0;
   runClock();
   $('#count').innerHTML = '<b>' + String(slide + 1).padStart(2, '0') + '</b> / ' + String(total).padStart(2, '0');

@@ -21,7 +21,7 @@ export interface Mustered {
   readonly secondary?: ArmoryChoice;
   readonly secondaryHeld?: string;
   /** The briefing can show the weapon’s grade without exposing its serial. */
-  readonly grade?: { readonly tier: number; readonly rarity: string };
+  readonly grade?: { readonly tier: number; readonly rarity: string; readonly nickname?: string };
   /** When they are back on duty, null for whoever is. */
   readonly back: number | null;
   readonly pack?: CargoGrid;
@@ -133,7 +133,13 @@ export function mustered(crew: Roster, now: number): Muster | null {
         back,
         unfit: full ? 'Clear storage' : fitness(back, gun),
         ...(other && { secondary: other.gun, secondaryHeld: other.held }),
-        ...(weapon && { grade: { tier: weapon.tier, rarity: weapon.rarity } }),
+        ...(weapon && {
+          grade: {
+            tier: weapon.tier,
+            rarity: weapon.rarity,
+            ...(weapon.nickname && { nickname: weapon.nickname }),
+          },
+        }),
       };
     }),
   };

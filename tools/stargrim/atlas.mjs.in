@@ -50,7 +50,9 @@ const planets = worlds.map(({ id, parent, kind, name }) => {
     .join(' ');
   if (kind !== 'gas') {
     record.bonus = sent[kind][1];
-    record.storm = landing(source.regions[0]).province.storm;
+    const { climate } = landing(source.regions[0]).province;
+    assert.ok(climate, 'Missing climate for ' + id);
+    record.climate = climate;
     record.regions = source.regions.map((site) => {
       const place = landing(site);
       assert.ok(place && names.has(site));

@@ -1,5 +1,6 @@
 // The local portable save stays in the commander's original Studio slot. Check
 // every relationship the desk uses before allowing a write, including loans.
+import { nameOfMark } from './weaponNames.ts';
 import { readMods } from './weaponKit.ts';
 import { migrateCargo, saveGrids, storageOf } from './storage.ts';
 import { commandRecord } from './commandRecord.ts';
@@ -47,6 +48,14 @@ function validPerson(person: unknown, crew: Roster, waiting: boolean) {
       person.id.endsWith('-' + person.serial.toString(36)),
   );
   check(person.meleeTier === undefined && person.melee === undefined);
+  check(
+    person.arrivalFrame === undefined ||
+      (waiting &&
+        typeof person.arrivalFrame === 'number' &&
+        !invalidCount(person.arrivalFrame, 8) &&
+        person.arrivalFrame % 2 === 0),
+  );
+  check(person.signingMark === undefined || (waiting && !!nameOfMark(person.signingMark)));
   check(person.brought === undefined || isBrought(person.brought));
   check(
     person.secondary === undefined ||
@@ -171,6 +180,7 @@ function validate(crew: Roster, commander: string) {
         Array.isArray(gun.history) &&
         gun.history.every((line: unknown) => typeof line === 'string'),
     );
+    check(gun.nameMark === undefined || nameOfMark(gun.nameMark));
     check(gun.loan === undefined || typeof gun.loan === 'boolean');
     if (gun.issuedTo !== undefined)
       check(gun.standard && !gun.loan && crew.soldiers.some((person) => person.id === gun.issuedTo && !person.loan));
@@ -218,6 +228,9 @@ function decode(raw: string, commander: string | null): { crew: Roster; aged: bo
     for (const person of crew.soldiers) {
       person.memories ??= [];
       person.injuries ??= {};
+      // A hire by the version before these fields left them on the soldier.
+      delete person.arrivalFrame;
+      delete person.signingMark;
     }
     const pacedCrew = paced(crew);
     const aged = migrateCargo(crew) || pacedCrew;

@@ -26,8 +26,8 @@ export interface FieldRecord {
   drills: readonly string[];
   effects: readonly FieldEffect[];
   bionics: readonly string[];
-  /** Where their utility slot holds a Repair Tool, and so no Medpatches. */
-  utility?: 'repairTool';
+  /** An omitted slot keeps the original Medpatch issue on older crews. */
+  utility?: 'repairTool' | 'none';
   /** Where their throwing slot holds no Frags: what it holds, and the grade they brought where it is their own. */
   throwable?: Grenade;
   brought?: SupplyTier;

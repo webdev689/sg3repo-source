@@ -1,5 +1,6 @@
 // Weapons and protective gear are assigned by serial from the crew record.
 // A physical supply stack stays available for packing after a change of standard issue.
+import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import {
   isProtection,
   protectionCap,
@@ -89,14 +90,17 @@ export function equipment(data: CargoPanel) {
     const label = bay.name;
     const name = slot ? cargoName(data, slot) : 'Empty';
     const grade = cargoInk('weapon', slot?.tier ?? 0);
-    const title = text(label + ' · ' + name + (slot?.locked ? ' · Locked' : ''));
+    const title = text(label + ' · ' + weaponLabel(name, slot?.weapon) + (slot?.locked ? ' · Locked' : ''));
     return `<button type="button" data-mount="${bay.position}" class="cgMount${slot ? ' cgSlot' : ''}" data-grid="${data.lockers.indexOf(bay)}"
      ${slot ? 'data-n="0" data-kind="weapon" aria-pressed="false"' : 'data-vacant'} aria-label="${title}" title="${title}" style="--grade:${grade}">
      ${slot ? rarityFrame(slot.tier) : ''}<small>${label}</small><i class="cgProfile">${slot ? artwork(data, slot) : '+'}</i>
      <strong>${text(name)}</strong>${slot?.locked ? '<i class="cgLock" aria-hidden="true"></i>' : ''}</button>`;
   };
   const pocket = (key: Pocket, label: string) => {
-    const { item } = issued(kit, key).find((option) => option.active)!;
+    const item = issued(kit, key).find((option) => option.active)?.item;
+    if (!item)
+      return `<button type="button" data-mount="${key}" aria-pressed="false" class="cgPocket" title="Choose ${label}">
+      <i>+</i><small>${label}</small><strong>Empty</strong></button>`;
     const name = text(cargoName(data, item));
     const short = item.kind === 'repairTool' ? 'Drill' : item.kind === 'medkit' ? 'Medpatch' : name.split(' ')[0];
     return `<button type="button" data-mount="${key}" aria-pressed="false" class="cgPocket" title="Change ${label} · ${name} × ${item.count}">

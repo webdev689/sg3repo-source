@@ -1,3 +1,5 @@
+import { serviceCalls } from '../../../shared/crew/serviceCalls.ts';
+
 // A small English callsign voice for the radio. Everything is rendered here,
 // including the glottal source, turbulent consonants and the filter motion.
 // Phones: a father, A trap, e bed, i kit, I fleece, O law, u foot, U goose,
@@ -33,6 +35,7 @@ const words = (
   .trim()
   .split(/\s+/);
 for (let i = 0; i < words.length; i += 2) lexicon.set(words[i]!, words[i + 1]!);
+for (const [call, reading] of Object.entries(serviceCalls)) lexicon.set(call.toLowerCase(), reading);
 const digits = ['zIrH', 'w^n', 'tU', 'TrI', 'fOr', 'fYv', 'siks', 'sev@n', 'Et', 'nYn'];
 const letters = 'E bI sI dI I ef JI EC Y JE kE el em en H pI kyU ar es tI yU vI d^b@yU eks wY zI'.split(' ');
 const onset: Record<string, string> = { c: 'k', q: 'k', j: 'J', x: 'ks', a: 'A', e: 'e', i: 'i', o: 'a', u: '^' };

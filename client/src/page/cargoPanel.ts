@@ -1,4 +1,5 @@
 // The crew console, the field pack and a container share the same cells and inspection.
+import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import { archetypeName, archetypeOf, type Foundry } from '../../../shared/armory.ts';
 import {
   bulkSalvage,
@@ -113,7 +114,7 @@ export function cells(data: CargoPanel, locker: Locker, index: number, mini = fa
             ? `<span>+${slot.plus}</span>`
             : '';
       const { weapon } = slot;
-      const description = `${gradeName(slot, ' ')}${name}, ${width} by ${height}, quantity ${full(slot.count)}${slot.locked ? ', locked' : ''}${weapon ? `, ${cadence(slot)}, level ${weapon.level}${rank(weapon)}` : ''}`;
+      const description = `${gradeName(slot, ' ')}${text(weaponLabel(cargoName(data, slot), weapon))}, ${width} by ${height}, quantity ${full(slot.count)}${slot.locked ? ', locked' : ''}${weapon ? `, ${cadence(slot)}, level ${weapon.level}${rank(weapon)}` : ''}`;
       const ready = weapon && weapon.xp >= weapon.perLevel && weapon.level < weapon.cap;
       return `<button type="button" class="cgSlot" data-kind="${slot.kind}" data-n="${n}"${ready ? ' data-ready' : ''} aria-label="Inspect ${description}" title="${description}" aria-pressed="false"
       style="--grade:${cargoInk(slot.kind, slot.tier)};grid-column:${slot.x + 1}/span ${width};grid-row:${slot.y + 1}/span ${height}">
@@ -245,7 +246,7 @@ export function inspectCargo(
         : limit === 1
           ? 'No stacking'
           : 'Stack ' + slot.count + ' / ' + limit;
-  const name = cargoName(data, slot);
+  const name = weaponLabel(cargoName(data, slot), slot.weapon);
   const gains = salvage(slot);
   const materials = gains
     .flatMap((count, n) => (count ? [full(count) + ' ' + goodsName(kinds[n]!, count)] : []))

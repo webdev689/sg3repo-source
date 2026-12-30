@@ -1,3 +1,4 @@
+import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import type { Foundry } from '../../../shared/armory.ts';
 import { type CargoSlot, gearLimit } from '../../../shared/cargo.ts';
 import { heldItem } from './exchangeHolding.ts';
@@ -71,7 +72,7 @@ function racks(board: MarketBoard, index: number, group: number, book?: Catalog)
         item.kind === 'utility' || item.kind === 'grenade'
           ? item.name.replace(lootTier(item.tier) + ' ', '')
           : item.name;
-      const title = (tier === undefined ? '' : lootTier(tier) + ' ') + name;
+      const title = (tier === undefined ? '' : lootTier(tier) + ' ') + weaponLabel(name, each.weapon);
       const grade = tier === undefined ? '' : `<b>${lootTier(tier)}</b>`;
       const cost = item.kind === 'exchange' ? '×' + item.amount + ' ' + itemName(item.cost) : full(price) + ' Cr';
       return `<button class="fxTile" type="button" data-item="${i}" aria-pressed="${i === index}" aria-label="${text(title)} · ${cost} ${state}" title="${text(title)} · ${cost} ${state}" style="--grade:${tier === undefined ? '#899eaf' : gradeInk[tier]}" ${state ? 'data-state="' + state + '"' : ''} ${item.kind === 'weapon' || item.kind === 'melee' ? 'data-wide' : ''} tabindex="${i === index ? 0 : -1}"><i>${art(item, book, each.weapon, board.pledge)}</i>${grade}<strong>${text(name)}</strong><small>${item.kind === 'exchange' ? 'Barter' : cost}</small></button>`;
@@ -133,7 +134,7 @@ function product(board: MarketBoard, original: MarketOffer, book?: Catalog, quan
   return `<section class="fxFocus"><div class="fxRail"><h2>${sale ? 'Sell to vendor' : item.kind === 'exchange' ? 'Exchange' : 'Purchase'}</h2>${sale ? '' : '<small>Level ' + level + '</small>'}</div>
   <div class="fxRead"><div class="mkProduct">
   ${artBox(offer, book, board.pledge)}
-  <div class="mkLine" id="mkOffer"><div>${tier === undefined ? '' : `<small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>`}<h3>${text(name)}${rank ? ' +' + rank : ''}</h3><small>${sub}</small></div></div>
+  <div class="mkLine" id="mkOffer"><div>${tier === undefined ? '' : `<small style="color:${gradeInk[tier]}">${lootTier(tier)}</small>`}<h3>${text(weaponLabel(name, offer.weapon))}${rank ? ' +' + rank : ''}</h3><small>${sub}</small></div></div>
   ${values(offer, book)}</div>
   ${serial}${load !== undefined ? `<p>Gear in service and storage · ${load} / ${gearLimit}</p>` : ''}
   ${sale && item.id !== 'weapon' && isProtection(item.id) ? `<p>${text(itemInfo(item.id, item.tier, item.plus))}</p>` : ''}
