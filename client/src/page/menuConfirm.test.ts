@@ -46,7 +46,7 @@ test('the first arrival thanks the player and offers two explicit choices', () =
   assert.match(panel.innerHTML, /Raum.*Axis.*Lattice/s);
   assert.match(
     panel.innerHTML,
-    /First Watch.*Shard Atelier.*envoy.*vessel.*gear.*ordnance.*firing range.*Galaxy map.*landing sites.*Intel/s,
+    /First Watch.*Sol Memorial.*envoy.*vessel.*gear.*ordnance.*firing range.*Galaxy map.*landing sites.*Intel/s,
   );
   assert.match(panel.innerHTML, /No purchase or flight required.*Replay in Settings under Gameplay/s);
   assert.match(panel.innerHTML, />Start tutorial<\/button>/);

@@ -1,3 +1,4 @@
+import { panels, relayColors } from '../platform/relay.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,7 +44,7 @@ test('each counter carries the same eleven-pixel insignia as its menu badge', ()
   assert.deepEqual(rows, marks.atelier);
 });
 
-test('the Atelier advertises the daily cosmetic rotation at the door', () => {
+test('the Atelier advertises the daily cosmetic rotation at the terminal', () => {
   const words = 'DAILY COSMETICS';
   const fascia = decal('market.awning' + atelierPlot, 216, 40);
   const start = Math.floor(108 - (words.length * 6 - 1) / 2);
@@ -160,7 +161,7 @@ if (stage)
       },
     );
     marketSigns(pen as OffscreenCanvasRenderingContext2D, city.tex);
-    assert.equal(painted.size, 7);
+    assert.equal(painted.size, 8);
     for (let i = 0; i < mesh.length; i += 36) {
       if (mesh[i + 11] !== 12 && mesh[i + 11] !== 13) continue;
       const middle = (side: number) => ((mesh[i + side]! + mesh[i + side + 12]! + mesh[i + side + 24]!) / 3) * 2048;
@@ -173,3 +174,36 @@ if (stage)
     assert.deepEqual([...painted], []);
   });
 else test('the tests of the staged art', { skip: 'needs STARGRIM_REFERENCE' });
+
+test('all four services keep their own light, silhouette and readable label on the original terminal decal', () => {
+  const pixels = decal('market.back0', 224, 128);
+  const icons = new Set<string>();
+  for (const [i, name] of panels.entries()) {
+    const x = 4 + (i % 2) * 110,
+      y = i < 2 ? 32 : 80,
+      light = relayColors[i]!;
+    const tile = pixels.slice(y, y + 44).map((row) => row.slice(x, x + 106));
+    assert.equal(tile[8]![0], light);
+    const mask = tile
+      .slice(4, 27)
+      .map((row) =>
+        row
+          .slice(36, 71)
+          .map((tone) => Number(tone === light))
+          .join(''),
+      )
+      .join('/');
+    assert.ok(mask.includes('1'));
+    icons.add(mask);
+    const start = Math.floor(53 - ((name.length - 1) * 7 + 5) / 2);
+    for (const [j, glyph] of [...name].entries()) {
+      const left = start + j * 7;
+      assert.equal(
+        tile.slice(30, 37).some((row) => row.slice(left, left + 5).includes(light)),
+        glyph !== ' ',
+        name,
+      );
+    }
+  }
+  assert.equal(icons.size, 4, 'all services remain distinguishable without color');
+});

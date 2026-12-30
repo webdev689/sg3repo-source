@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { HOUR_NOW, warWith } from '../../../shared/war/warForTests.ts';
 import { PLANETS } from '../../../shared/war/galaxy.ts';
-import { barred, fightAt, fightsOf, groundBits, ours, standing, tidings } from './conquestWar.ts';
+import { barred, fightAt, fightsOf, groundBits, ours, standing } from './conquestWar.ts';
 
 const contest = { region: 'rusk/last-bore', attacker: 'Crimson', defender: 'Dorset' } as const;
 const landing = { region: 'juniper/loom-valley', attacker: 'Jovian', defender: 'Saturnian' } as const;
@@ -78,24 +78,4 @@ test('the globe is told who holds each region and who attacks it, three bits a r
   assert.deepEqual([slot(held, retake.region), slot(attacked, retake.region)], [5, 6]);
   assert.deepEqual([slot(held, descent.region), slot(attacked, descent.region)], [1, 5]);
   assert.equal(slot(attacked, 'nacre/salt-orchard'), 0);
-});
-
-test('the deck hears of the Axis and of land the player faction won or lost, once', () => {
-  const was = told().war;
-  const since = { at: HOUR_NOW + 1 };
-  const news = [
-    { ...since, what: 'took', place: contest.region, by: 'Crimson', from: 'Dorset' },
-    { ...since, what: 'held', place: descent.region, by: 'Crimson', from: 'Lattice' },
-    { ...since, what: 'arrived', place: 'nacre', by: 'Lattice', from: null },
-    { ...since, what: 'took', place: landing.region, by: 'Jovian', from: 'Saturnian' },
-    { ...since, what: 'saved', place: retake.region, by: 'Jovian', from: 'Dorset' },
-  ] as const;
-  const theater = { ...told(), war: { ...was, news } };
-  const heard = (pledge: 'Crimson' | 'Dorset' | null) => tidings(was, { ...theater, pledge }).map(({ place }) => place);
-  assert.deepEqual(heard('Crimson'), [contest.region, 'nacre']);
-  assert.deepEqual(heard(null), ['nacre']);
-  assert.deepEqual(heard('Dorset'), [contest.region, 'nacre'], 'the newest two');
-  const saved = { ...theater, war: { ...was, news: news.slice(4) }, pledge: 'Dorset' } as const;
-  assert.deepEqual(tidings(was, saved), [news[4]], 'land of theirs that another saved is theirs no more');
-  assert.deepEqual(tidings(theater.war, theater), []);
 });

@@ -1,19 +1,16 @@
 // A local walking route. Selecting a destination never spends, pledges, or starts a transfer.
 import type { InputEvent, Pad } from '../platform/input.ts';
 import type { View } from '../platform/messages.ts';
-import { marketNames, type MarketId } from '../../../shared/crew/market.ts';
+import type { MarketId } from '../../../shared/crew/market.ts';
 import { factions } from '../../../shared/crew/portrait.ts';
 import { districts } from '../../../shared/crew/districts.ts';
-import { finish } from '../platform/marketSigns.ts';
 
-// Faction counters are the district envoys. Only the Atelier occupies the square.
-export const atelierTarget = 6;
-export const messTarget = 7,
-  galleryTarget = 8,
-  departuresTarget = 9,
-  memorialTarget = 10;
+// The memorial is one physical stop, whichever service the visitor needs.
+export const memorialTarget = 6,
+  messTarget = 7,
+  galleryTarget = 8;
 export const shopTarget = (id: MarketId) =>
-  id === 'atelier' ? atelierTarget : factions.findIndex((name) => name === id);
+  id === 'atelier' ? memorialTarget : factions.findIndex((name) => name === id);
 export const destinations = [
   ...districts.map((district, index) => ({
     title: district.name,
@@ -23,22 +20,20 @@ export const destinations = [
   })),
   { title: 'Central square', role: 'Sol Court', light: '#ffcf84', target: 4 },
   { title: 'North lookout', role: 'Observation deck', light: '#8ce1e3', target: 5 },
-  { title: marketNames.atelier, role: 'Daily cosmetics', light: finish.atelier[3], target: atelierTarget },
+  { title: 'Sol Memorial', role: 'Holo terminals', light: '#8ce1e3', target: memorialTarget },
   { title: 'Watch Mess', role: 'West gallery', light: '#fec483', target: messTarget },
   { title: 'East gallery', role: 'Harbor balcony', light: '#8ce1e3', target: galleryTarget },
-  { title: 'Departures', role: 'Find a Company', light: '#8ce1e3', target: departuresTarget },
-  { title: 'Memorial', role: 'Fallen and crew rolls', light: '#ffcf84', target: memorialTarget },
 ];
 
 const halls = districts.map((_ward, index) => index);
 const columns = [
-  { title: 'SOL COURT', targets: [atelierTarget, 4, departuresTarget, memorialTarget, 5, messTarget, galleryTarget] },
+  { title: 'SOL COURT', targets: [memorialTarget, 4, 5, messTarget, galleryTarget] },
   { title: 'FACTIONS  /  TRADE', targets: halls },
 ];
 export const routeOrder = columns.flatMap(({ targets }) => targets);
 // Keep the same targets when the phone layout reflows.
 const compactColumns = [
-  { title: 'SQUARE', targets: [atelierTarget, 4, departuresTarget, memorialTarget] },
+  { title: 'SQUARE', targets: [memorialTarget, 4] },
   { title: 'FACTIONS', targets: halls },
   { title: 'LOOKOUT', targets: [5, messTarget, galleryTarget] },
 ];

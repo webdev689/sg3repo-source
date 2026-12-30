@@ -1,8 +1,6 @@
 // The exchange at the duty desk uses only locations the chart can name and a debrief heard in this session.
 import { siteAt } from '../../../shared/rooms/rally.ts';
 import { PLACES } from '../../../shared/war/galaxy.ts';
-import { factions } from '../../../shared/crew/portrait.ts';
-import type { WarLink } from '../net/warLink.ts';
 import type { Outcome } from '../platform/outcome.ts';
 import type { VoiceMood } from '../platform/messages.ts';
 
@@ -30,13 +28,10 @@ interface Report {
 }
 
 export class CourtReports {
-  private readonly link: Pick<WarLink, 'war' | 'hour'> | null;
   private readonly owner: () => Owner;
   private last?: { owner: Owner; lines: Exchange };
-  private readonly told = new Set<string>();
 
-  constructor(link: Pick<WarLink, 'war' | 'hour'> | null, owner: () => Owner) {
-    this.link = link;
+  constructor(owner: () => Owner) {
     this.owner = owner;
   }
 
@@ -57,27 +52,9 @@ export class CourtReports {
     return;
   }
 
-  private front(ward: number | undefined, requested?: string) {
-    const war = this.link?.war;
-    if (!this.link || !war) return;
-    const hour = Math.floor(this.link.hour);
-    if (hour !== war.hour) return;
-    const side = ward === undefined ? undefined : factions[ward];
-    for (const seen of this.told)
-      if (!war.fronts.some((item) => seen === item.region + '/' + item.opened)) this.told.delete(seen);
-    for (const { region, opened, ends, attacker, defender } of war.fronts) {
-      if (hour < opened || (ends !== null && hour >= ends) || !PLACES.has(region)) continue;
-      if (side && attacker !== null && attacker !== side && defender !== side) continue;
-      const key = region + '/' + opened;
-      if (this.told.has(key) || (requested && key !== requested)) continue;
-      return { key, region, attacker };
-    }
-    return;
-  }
-
   /** An opening only reserves a topic. The answer must still apply when its own talk pose begins.
    * Walking away, opening a menu or missing the response leaves the report available for later. */
-  report(ward: number | undefined): Report | undefined {
+  report(): Report | undefined {
     const pending = this.pending();
     if (pending)
       return {
@@ -88,19 +65,6 @@ export class CourtReports {
           return true;
         },
       };
-    const front = this.front(ward);
-    if (!front) return;
-    const { world, site } = siteAt(front.region);
-    return {
-      lines:
-        front.attacker === 'Lattice'
-          ? ['Lattice on ' + world + '.', 'Where? Down at ' + site + '?', 'nervous', 'whispering']
-          : ['Still fighting on ' + world + '?', 'Yeah. Around ' + site + '.', 'nervous', 'exhausted'],
-      confirm: () => {
-        if (this.pending() || this.front(ward, front.key)?.attacker !== front.attacker) return false;
-        this.told.add(front.key);
-        return true;
-      },
-    };
+    return;
   }
 }

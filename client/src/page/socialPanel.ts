@@ -90,9 +90,16 @@ export function socialDialog() {
   return `<dialog id="soCard" aria-labelledby="soTitle">${inspectionTitle('so', 'Player details', symbol(10))}<div id="soBody"></div></dialog>`;
 }
 
-export function groupHeading(data: SocialView, key: SocialGroup) {
-  if (key === 'union' && data.place === 'space' && !data.union)
-    return line('<span id="so-union">Departures</span>', '<span>Sol Court</span>');
+export function groupHeading(data: SocialView, key: SocialGroup, finder = false) {
+  if (
+    key === 'union' &&
+    (data.place === 'space' || (data.place === 'orbit' && data.departures !== undefined)) &&
+    !data.union
+  )
+    return line(
+      finder ? '<span id="so-union">Listings</span>' : '<span id="so-union">Group Finder</span>',
+      data.place === 'orbit' ? '<span>Orbit</span>' : '<span>Sol Court</span>',
+    );
   const players = data[key];
   const counted = players?.filter((member) => member.friend !== false);
   const total = counted?.length ?? 0;
@@ -136,7 +143,12 @@ function banner(person: SocialPlayer, data: SocialView, showTitle: boolean) {
 const knownAway = (person: SocialPlayer) => !person.online && (person.friend !== false || !!person.company);
 
 export function groupList(data: SocialView, key: SocialGroup, draft = newNotice()) {
-  if (key === 'union' && data.place === 'space' && !data.union) return departureBoard(data, draft);
+  if (
+    key === 'union' &&
+    (data.place === 'space' || (data.place === 'orbit' && data.departures !== undefined)) &&
+    !data.union
+  )
+    return departureBoard(data, draft);
   const players = data[key];
   if (players === undefined)
     return `<div class="soDeferred"><div>${crest}</div><h3>Coming soon</h3><p>Your Union members will appear here.</p></div>`;
@@ -197,7 +209,7 @@ export function playerDetails(
     .join('');
   return `<div class="soBanner soHero${knownAway(person) ? ' soOffline' : ''}">${banner(person, data, true)}</div>
  <div class="soWhere">${symbol(12)}<b>${sub}</b>${lvl}</div>
- ${data.place === 'space' && data.account === 'named' && data.game.includes(person) && person.service && '@' + person.service.name === id && !person.blocked ? publicCard(person.service) : ''}
+ ${(data.place === 'space' || (data.place === 'orbit' && data.departures)) && data.account === 'named' && data.game.includes(person) && person.service && '@' + person.service.name === id && !person.blocked ? publicCard(person.service) : ''}
  <div class="soButtons">${buttons}</div>
  ${more ? `<div class="soMore">${more}</div>` : ''}
  ${message ? `<p class="soStatus" role="status">${text(message)}</p>` : ''}`;

@@ -1,16 +1,17 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { Keel } from '../mission/keel/keel.ts';
+import { basis, project } from '../mission/render/geometry.ts';
 import { REF_SCREEN } from '../mission/scene/screen.ts';
 import type { InputEvent, Pad } from '../platform/input.ts';
-import { BRIDGE_Z } from '../platform/vessel.ts';
+import { BRIDGE_Z, CHART_GLASS } from '../platform/vessel.ts';
 import { controls, hear } from './controls.ts';
 import { HomeRoute } from './homeRoute.ts';
 import { type ConsoleView, GalaxyRoute } from './galaxyRoute.ts';
 import { chart } from './conquestJourneyForTests.ts';
 import { watchChart } from './watchChart.ts';
 import { stationButton } from './deckStation.ts';
-import { atTable, chartLens, chartPane, hitsGlass } from './galaxyTable.ts';
+import { atTable, chartLens, chartPane, hitsGlass, projectionLayout } from './galaxyTable.ts';
 import { fileOf, key, padOf, pointer, runAt, shellAt, VIEW } from './shellForTests.ts';
 import type { MenuSaid } from '../platform/messages.ts';
 import type { Platform } from '../platform/platform.ts';
@@ -50,7 +51,7 @@ function table(steady = false) {
     },
     asked: () => asks.splice(0)[0],
     course: undefined,
-    tell: (theater) => (theater ? ['The Axis came to Nacre.'] : []),
+    tell: (theater) => (theater ? ['You can no longer land at South Cut. Plan another mission.'] : []),
     open(planet) {
       logs.push('open ' + planet);
     },
@@ -63,7 +64,7 @@ function table(steady = false) {
       return events.some((event) => event.kind === 'key' && event.down && ['b', 'Escape'].includes(event.key));
     },
     draw(_target, size, _steady, _stamps, aboveBridge) {
-      assert.deepEqual(size, VIEW);
+      assert.deepEqual(size, aboveBridge ? projectionLayout(VIEW).settled : projectionLayout(VIEW).moving);
       logs.push(aboveBridge ? 'full' : 'pane');
     },
   };
@@ -221,7 +222,7 @@ test('the projected chart keeps the actual deck behind the pane, native view and
   frame(key('e'));
   wait(4);
   assert.ok(route.active && !route.full);
-  assert.deepEqual(draw(), ['open Raum', 'glass Raum', 'bridge', 'pane']);
+  assert.deepEqual(draw(), ['open Raum', 'emitter Raum', 'bridge', 'pane']);
   assert.equal(view.mock.calls.length, 1);
   assert.deepEqual(view.mock.calls[0]!.arguments[4], { ...registry, planet: 'Raum' });
   wait(5);
@@ -237,7 +238,7 @@ test('the projected chart keeps the actual deck behind the pane, native view and
   assert.equal(view.mock.calls[3]!.arguments[2], layers.bridge, 'a replacement texture gets a fresh deck');
   frame(key('b'));
   wait(4);
-  assert.deepEqual(draw(), ['glass Raum', 'bridge', 'pane']);
+  assert.deepEqual(draw(), ['emitter Raum', 'bridge', 'pane']);
 });
 
 test('reduced motion swaps the physical glass and the emitter immediately on entry and return', async () => {
@@ -337,11 +338,11 @@ test('glass projection stays accurate independently of access at phone and table
       assert(!hitsGlass(eye, screen, 0, 0));
       assert(!hitsGlass({ ...eye, pitch: 0.8 }, screen, screen.width / 2, screen.height / 2));
       assert.deepEqual(chartLens(eye, 0), eye);
-      const end = chartLens(eye, 1);
+      const end = chartLens(eye, 1, screen);
       assert(Math.hypot(end.x, end.z - BRIDGE_Z) > 2);
       assert(end.pitch < 0 && end.pitch > -0.45);
       assert(!hitsGlass(end, screen, screen.width / 2, screen.height / 2), 'the chart rises above the table');
-      assert(hitsGlass(end, screen, screen.width / 2, screen.height * 0.68), 'the glass stays in frame');
+      assert(hitsGlass(end, screen, screen.width / 2, screen.height * 0.91), 'the glass stays in frame');
     }
   }
 });
@@ -388,38 +389,43 @@ test('an unavailable asset is retryable and an old loading request cannot reopen
   assert(route.full);
 });
 
-test('the moving chart fits the live glass from all sides, then meets the native pixels with no flip', () => {
-  const screens = [REF_SCREEN, { ...REF_SCREEN, width: 1040 }, { ...REF_SCREEN, height: 576 }];
-  for (const screen of screens) {
+test('the projected sheet rises from the central lens and its last frame matches native picking on every display', () => {
+  for (const view of [
+    VIEW,
+    { width: 844 * 3, height: 390 * 3, ratio: 3, safe: [0, 48, 21, 0] as const },
+    { width: 1024, height: 768, ratio: 1 },
+    { width: 2560, height: 1080, ratio: 1.25 },
+    { width: 3840, height: 1080, ratio: 1 },
+  ]) {
+    const { moving, settled, pane: screen } = projectionLayout(view);
+    const [top, right, bottom, left] = settled.safe!;
+    assert(top > 0 && left > 0 && left === right && bottom > top);
+    assert.equal(moving.width, view.width - (left + right) * view.ratio);
+    assert.equal(moving.height, view.height - (top + bottom) * view.ratio);
     for (const yaw of [0, 0.68, 0.86, Math.PI / 2, -Math.PI / 2, Math.PI, -3.03]) {
       const eye = { ...lens, x: -2.68 * Math.sin(yaw), z: BRIDGE_Z + 2.68 * Math.cos(yaw), yaw };
-      const camera = chartLens(eye, 0.5);
-      const pane = chartPane(eye, camera, screen, 0.5)!;
-      for (let index = 0; index < 16; index += 4) {
-        const testPoint = (scale: number) =>
-          hitsGlass(
-            camera,
-            screen,
-            (screen.width / 2) * (1 + (scale * pane[index]!) / pane[index + 3]!),
-            (screen.height / 2) * (1 - (scale * pane[index + 1]!) / pane[index + 3]!),
-          );
-        assert(testPoint(0.99));
-        assert(!testPoint(1.01));
-      }
       for (let step = 38; step <= 100; step++) {
         const t = step / 100;
-        const lens = chartLens(eye, t);
-        const points = chartPane(eye, lens, screen, t)!;
-        assert(Math.abs(lens.yaw - yaw) <= Math.PI / 4);
-        const x = (i: number) => points[i * 4]! / points[i * 4 + 3]!;
-        const y = (i: number) => points[i * 4 + 1]! / points[i * 4 + 3]!;
-        assert(x(0) < x(1) && x(2) < x(3) && y(0) > y(2) && y(1) > y(3));
-        assert(Math.abs(points[3]! + points[15]! - points[7]! - points[11]!) < 1e-6);
+        const camera = chartLens(eye, t, screen);
+        const points = chartPane(camera, screen, t)!;
+        assert(Math.abs(camera.yaw - yaw) <= Math.PI / 4);
+        const x = (i: number) => ((points[i * 4]! + 1) * screen.width) / 2;
+        const y = (i: number) => ((1 - points[i * 4 + 1]!) * screen.height) / 2;
+        assert(x(0) < x(1) && x(2) < x(3) && y(0) < y(2) && y(1) < y(3));
+        if (step === 38) {
+          for (const i of [0, 1, 2, 3]) assert(hitsGlass(camera, screen, x(i), y(i)));
+        } else if (step === 100) {
+          const origin = project(camera, basis(camera), 0, CHART_GLASS.height, BRIDGE_Z, screen.width, screen.height);
+          assert(Math.abs((x(0) + x(1)) / 2 - origin.x) < 0.001);
+          assert(origin.y > y(3) && origin.y < screen.height);
+          const scale = view.ratio / view.width;
+          const vertical = view.ratio / view.height;
+          assert(Math.abs(x(0) / screen.width - left * scale) < 1e-6);
+          assert(Math.abs(x(1) / screen.width - 1 + right * scale) < 1e-6);
+          assert(Math.abs(y(0) / screen.height - top * vertical) < 1e-6);
+          assert(Math.abs(y(2) / screen.height - 1 + bottom * vertical) < 1e-6);
+        }
       }
-      assert.deepEqual(
-        [...chartPane(eye, chartLens(eye, 1), screen, 1)!],
-        [-1, 1, 1, 1, 1, 1, 1, 1, -1, -1, 1, 1, 1, -1, 1, 1],
-      );
     }
   }
 });
@@ -545,14 +551,14 @@ test('a held tap or loading request cannot be carried out of the front position 
   assert(frame(key('e')));
 });
 
-test('the deck hears what is new of the war, unless the map is up to show it', async () => {
+test('the deck still warns of a lost landing, unless the map is up to show it', async () => {
   const { route, news, frame, wait } = table();
   const theater = { war: warWith(), hour: HOUR_NOW, pledge: null };
   route.tell(theater);
   assert.deepEqual(news, [], 'nothing before the chart is there');
   await route.prepare();
   route.tell(theater);
-  assert.deepEqual(news.splice(0), ['The Axis came to Nacre.']);
+  assert.deepEqual(news.splice(0), ['You can no longer land at South Cut. Plan another mission.']);
   frame(key('e'));
   wait();
   assert.ok(route.active);

@@ -1,6 +1,5 @@
 import { C, type Painter } from '../mission/arms/painter.ts';
-import { atelierTarget, messTarget, galleryTarget, memorialTarget } from './courtDirectory.ts';
-import { marks, finish } from '../platform/marketSigns.ts';
+import { messTarget, galleryTarget, memorialTarget } from './courtDirectory.ts';
 
 function chart({ box, dot, line, bevel }: Painter) {
   // Brass-edged folded survey chart. The road crosses both creases.
@@ -48,21 +47,6 @@ function chart({ box, dot, line, bevel }: Painter) {
   box(15, 3, 1, 2, C.hot);
   box(16, 4, 4, 3, C.ink);
   box(17, 4, 2, 2, C.hot);
-}
-
-function shard({ box, bevel, dot }: Painter) {
-  const [base, mid, edge, light] = finish.atelier;
-  bevel(1, 0, 22, 24, 6, C.ink, base);
-  bevel(3, 2, 18, 20, 4, edge, mid);
-  for (const [row, bits] of marks.atelier.entries()) {
-    for (let col = 0; col < 11; col++)
-      if (bits & (1 << col)) {
-        const x = 1 + col * 2,
-          y = 1 + row * 2;
-        box(x, y, 2, 2, row > 6 ? C.teal : light);
-        dot(x, y, row > 6 ? light : C.ice);
-      }
-  }
 }
 
 function memorial({ box, circle, line, dot, bevel }: Painter) {
@@ -125,8 +109,7 @@ function binoculars({ box, bevel, line, dot }: Painter) {
 }
 
 export function citySymbol(pen: Painter, target: number) {
-  if (target === atelierTarget) shard(pen);
-  else if (target === 4 || target === memorialTarget) memorial(pen);
+  if (target === 4 || target === memorialTarget) memorial(pen);
   else if (target === 5 || target === galleryTarget) binoculars(pen);
   else if (target === messTarget) {
     pen.bevel(2, 9, 16, 12, 3, C.ink, C.steel);

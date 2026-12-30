@@ -134,7 +134,7 @@ export function socialView(source: SocialSnapshot): SocialView {
     selfId,
     place,
     location: label(source.location),
-    ...(source.place === 'space' && source.departures !== undefined && { departures: source.departures }),
+    ...(source.place !== 'mission' && source.departures !== undefined && { departures: source.departures }),
     ...(source.postedBy && { postedBy: source.postedBy }),
     ...(source.account && { account: source.account }),
     leads: source.leads === true,

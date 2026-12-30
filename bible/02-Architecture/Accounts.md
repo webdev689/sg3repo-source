@@ -5,6 +5,11 @@ code:
   - server/accounts/wrangler.jsonc
   - server/accounts/worker.ts#ForRooms
   - server/accounts/worker.ts#ForBot
+  - server/accounts/worker.ts#ForDeliveries
+  - server/accounts/deliveries.ts
+  - shared/crew/deliveries.ts
+  - client/src/platform/mail.ts
+  - client/src/page/mailbox.ts
   - server/accounts/saves.ts
   - server/accounts/commanders.ts
   - server/accounts/crews.ts
@@ -78,7 +83,7 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 | `POST /v1/council` | a live session with a username or Discord | Cloudflare's 240 a minute per address first; then 30 a minute per account | Backs a proposal of the War Council of the faction that the commander in the slot it names is pledged to, and answers with the war and the account's choice ([[War Council]]) |
 | `POST /v1/social/ask` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Asks one thing of another player, or leaves the Company, and answers the same |
 | `GET /v1/commanders` | a live session | Cloudflare's 240 a minute per address | The account, and what each of its four slots keeps ([[The Commander Slots]]) |
-| `POST /v1/crew` | a live session | Cloudflare's 240 a minute per address | The crew of the commander in the slot it names, after doing the order it brings, if any; the time it was read at; and why an order was refused |
+| `POST /v1/crew` | a live session | Cloudflare's 240 a minute per address | The selected crew, its private delivery receipts and the result of any order |
 | `POST /v1/commanders/delete` | a live session | Cloudflare's 240 a minute per address first; then 60 an hour per account | Deletes the commander in one slot, and answers what is left |
 
 - **Sessions.** A token is 256 random bits, sent only as `Authorization: Bearer <64 hex>`, never a cookie or in the
@@ -135,10 +140,12 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
   overwrites the other. A crew is made the first time it is asked for once the save names a Foundry, and is paid what
   the commander's missions earned since, once. What became of whoever flew them is settled then too, once each
   ([[The Crew Between Missions]]). The page says only what it wants (`shared/crew/crewOrder.ts`); the same desks as on
-  a page that plays alone do it, at the accounts' clock and prices. Recruiting and trading require the exact
+  a page that plays alone do it, at the accounts' clock and prices. Recruiting and faction trading require the exact
   commander slot reported by [[The Shared City]] at request and commit. Migration `0017_place_slot.sql` leaves
-  older attendance records unverified until the next room update. The vendors are the four faction envoys and the
-  Shard Atelier ([[Sol Court Market Walk]]). Only the pledged faction's envoy sells the crew weapons. Existing serials
+  older attendance records unverified until the next room update. The four faction envoys stay in the Court. The
+  Shard Atelier also accepts a verified
+  presence on deck for the same slot ([[Sol Court Market Walk]]). Only the pledged faction's envoy sells the
+  crew weapons. Existing serials
   and paid receipts stay with the crew. Equipping and training are done from the vessel. Of two orders at once one is
   done, and the other is refused as the board changed.
   Crew and earnings writes check that the save and prior record still match, so a late write cannot transfer
@@ -175,6 +182,46 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 - **Tests** run every rule on `node:sqlite` in memory, made by the real migrations, behind the same slice of D1 the
   Worker uses (`database.ts`). `npm run accounts` serves it on the loopback address with a local D1
   ([[Building and Testing]]).
+
+## Developer deliveries
+
+A trusted operator can send a note and deposit Credits, Alloy or Shards to one pledged commander.
+The operator needs an internal Worker bound to the accounts service. Deploy the new accounts code
+before enabling the sender. Older earnings writers drop the receipt list on their next mission payment.
+No database migration is needed for these receipts. Configure only the operator's service binding
+with this entry in its `services` array.
+
+```json
+{ "binding": "DELIVERIES", "service": "stargrim-accounts", "entrypoint": "ForDeliveries" }
+```
+
+Keep the sender private. The page, rooms and Discord bot have no grant method. Check the recipient
+against the current save and pass its account ID, zero-based slot, exact alias and numeric intro seed.
+Do not put private information in the delivery ID. Use a unique ID of 1–64 letters, digits, dots,
+underscores or hyphens. Supply all three whole amounts, using zero for each absent currency.
+Subject and body are plain text, at most 96 and 640 characters respectively.
+
+```ts
+const receipt = await env.DELIVERIES.deliver(
+  { account, slot, alias, seed },
+  { id, subject, body, credits, alloy, shards },
+);
+```
+
+- Record the returned ID and UTC timestamp (`at` in milliseconds) in the operator's private log.
+  On an interrupted request, retry with the identical recipient, payload and ID. A repeat returns
+  the first receipt. Reusing the ID with different content fails.
+- The receipt and deposit share one guarded write to earnings. The accounts reject a changed
+  commander or an overflowing balance. Each commander can retain 128 deliveries. A full log refuses
+  new deliveries so an old ID cannot be replayed after eviction.
+- Opening the terminal refreshes the crew. The authenticated reply carries receipts to the player's
+  mailbox on either deck or Court. Wallets settle through the same crew and save reads as mission pay.
+  There is no claim action. Deleting the commander deletes the earnings row and receipts.
+- Browser storage keeps read markers and recent campaign reports. Private receipt text and amounts
+  stay in memory until the session ends or the commander changes. Each browser tracks its own reads.
+  A fresh browser rehydrates deliveries from the account.
+- Run `node --test server/accounts/deliveries.test.ts client/src/page/mailbox.test.ts` against
+  disposable test data before issuing mail. No deployed operator binding is included here.
 
 ## In the game
 

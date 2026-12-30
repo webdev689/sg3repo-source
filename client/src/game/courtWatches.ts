@@ -178,7 +178,7 @@ function journeys(city: City) {
     );
   }
   // A quiet visit by one returning soldier happens even without losses.
-  // On a personal loss the soldier stops at the wall and stands watch.
+  // On a personal loss the soldier stands beside the east terminal, clear of its approach.
   run(
     [
       solo(
@@ -186,7 +186,7 @@ function journeys(city: City) {
         47,
         'I’ll take the first watch.',
         [8, 0, 'left', 'read'],
-        [4.62, -0.14, 'left', 'salute', 'idle', 'idle', 'read', 'talk', 'idle', 'idle', 'salute'],
+        [5.95, -1.54, 'left', 'salute', 'idle', 'idle', 'read', 'talk', 'idle', 'idle', 'salute'],
       ),
     ],
     (pulse) => pulse.mourning,
@@ -200,9 +200,9 @@ function journeys(city: City) {
         42,
         'Save me a seat by the window.',
         [-8, 0, 'right', 'wave', 'talk'],
-        [-4.5, -2.12, 'via'],
+        [-6.36, -2.12, 'via'],
         [-4.65, -5.74, 'near', 'read', 'wave', 'glanceRight', 'idle', 'salute'],
-        [-4.5, -2.12, 'via'],
+        [-6.36, -2.12, 'via'],
       ),
     ],
     () => true,

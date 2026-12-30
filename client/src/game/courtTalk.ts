@@ -9,7 +9,7 @@ interface Pair {
   partner: string;
   local: readonly Exchange[];
   authored?: boolean;
-  news?: 'square' | number;
+  duty?: boolean;
 }
 
 const rounds: readonly (readonly Exchange[])[] = [
@@ -81,7 +81,7 @@ const pairs = new Map<string, Pair>([
     {
       partner: 'square-spotter',
       authored: true,
-      news: 'square',
+      duty: true,
       local: [
         ['Got a light on the left?', 'Two. One’s trailing.', 'nervous'],
         ['She’s late.', 'Give it another minute.', 'whispering'],
@@ -94,7 +94,7 @@ const pairs = new Map<string, Pair>([
     {
       partner: 'square-signal',
       authored: true,
-      news: 'square',
+      duty: true,
       local: [
         ['You cold?', 'Can’t feel my fingers.', 'relaxed', 'exhausted'],
         ['Lost her in the haze.', 'I’ve still got her.', 'nervous', 'relieved'],
@@ -105,7 +105,7 @@ const pairs = new Map<string, Pair>([
 ]);
 for (const [index, local] of rounds.entries()) {
   const post = 'detail-' + index;
-  pairs.set(post + '-runner', { partner: post + '-officer', local, authored: true, news: index });
+  pairs.set(post + '-runner', { partner: post + '-officer', local, authored: true, duty: true });
 }
 // These visits run on their own clocks. Use the partners' actual lines and cues.
 for (const [lead, partner] of [
@@ -161,11 +161,7 @@ export class CourtTalk {
     if (!original && !pair.local.length) return { text: first };
     const pool: readonly Exchange[] =
       pair.authored && original ? [[first, original] as const, ...pair.local] : pair.local;
-    const news = pair.news;
-    const report =
-      clear && news !== undefined && index % 2 === 0
-        ? this.reports?.report(news === 'square' ? undefined : news)
-        : undefined;
+    const report = clear && pair.duty && index % 2 === 0 ? this.reports?.report() : undefined;
     // Capture both local lines at the opening. A fresh debrief still gets first refusal.
     let linesToSay = report?.lines;
     if (!linesToSay && actor?.remark && actor.response && !this.recent.includes(actor.remark))

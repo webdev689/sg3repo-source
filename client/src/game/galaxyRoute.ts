@@ -26,7 +26,7 @@ import type { Campaign, ChartState, Landing, Topology } from './conquestTypes.ts
 import type { Theater } from './conquestWar.ts';
 import { GalaxyPad } from './galaxyPad.ts';
 import { deckFree, GlassTap, stationPrompt } from './deckStation.ts';
-import { atTable, chartLens, chartPane, hitsGlass, tablePlate } from './galaxyTable.ts';
+import { atTable, chartLens, chartPane, hitsGlass, projectionLayout, tablePlate } from './galaxyTable.ts';
 import type { Layers } from './layers.ts';
 import type { Shell } from './shell.ts';
 
@@ -101,6 +101,7 @@ export class GalaxyRoute {
   /** Reuse the deck's logical texture between updates while the lens is still. */
   private backdrop?: { texture: GPUTexture; time: number; planet: string; steady: boolean };
   private size: View = { width: 1, height: 1, ratio: 1 };
+  private projection = projectionLayout(this.size);
   private readonly tap = new GlassTap();
   private readonly pad = new GalaxyPad();
   /** Set by the deck's confirmed trip, never by inspecting or choosing a destination. */
@@ -167,7 +168,7 @@ export class GalaxyRoute {
   get full() {
     return this.progress === 1;
   }
-  /** A closing projection can still fill the screen for one frame. Only the live chart takes input. */
+  /** A closing projection can still be at full size for one frame. Only the live chart takes input. */
   get openChart(): ChartState | undefined {
     return this.full && this.desired ? this.chart?.map.signalState : undefined;
   }
@@ -216,7 +217,13 @@ export class GalaxyRoute {
   }
 
   fit(view: View) {
-    if (this.size.width !== view.width || this.size.height !== view.height || this.size.ratio !== view.ratio) {
+    if (
+      this.size.width !== view.width ||
+      this.size.height !== view.height ||
+      this.size.ratio !== view.ratio ||
+      this.size.safe !== view.safe
+    ) {
+      this.projection = projectionLayout(view);
       this.tap.clear();
       this.blur = true;
     }
@@ -271,7 +278,7 @@ export class GalaxyRoute {
     delete this.backdrop;
     this.queued = false;
     this.tap.clear();
-    // The closing frame can still be full-screen. Retire the old cursor in place.
+    // The closing frame can still be at full size. Retire the old cursor in place.
     this.pad.reset(opening && shell.padMode);
     shell.release();
     shell.bindings = this.platform.pad?.pressed ?? [];
@@ -381,7 +388,7 @@ export class GalaxyRoute {
     }
     if (wasActive && this.desired) {
       if (this.full) {
-        const input = this.pad.read(events, pad, previous, dt, this.size);
+        const input = this.pad.read(events, pad, previous, dt, this.projection.settled);
         // The map owns input here. The deck cannot update the prompts when the player
         // switches devices. GalaxyPad preserves page events and adds its own presses.
         const press = input.findLast(
@@ -394,7 +401,7 @@ export class GalaxyRoute {
         if (this.blur) input.unshift({ kind: 'blur' });
         this.blur = false;
         const { map } = this.chart!;
-        if (map.step(now, this.size, input, shell.prefs.steady)) this.change(shell, false);
+        if (map.step(now, this.projection.settled, input, shell.prefs.steady)) this.change(shell, false);
         const asked = map.asked();
         if (asked && this.desired) this.plans(shell, asked);
       } else if (back) this.change(shell, false);
@@ -404,7 +411,7 @@ export class GalaxyRoute {
     // settled chart owns input, even when the opening is interrupted halfway.
     const advance = wasActive && wasOpening === this.desired ? dt : 0;
     const wasFull = this.full;
-    if (!wasFull) this.chart!.map.step(now, this.size, [], shell.prefs.steady);
+    if (!wasFull) this.chart!.map.step(now, this.projection.moving, [], shell.prefs.steady);
     const closing = this.outgoing ? WARP_RETURN_SECONDS : exitSeconds;
     this.progress = shell.prefs.steady
       ? Number(this.desired)
@@ -430,15 +437,8 @@ export class GalaxyRoute {
       if (!this.failed && !this.pending) this.warm();
       return;
     }
-    // At the end of ChartFocus's sweep the projection fully covers the glass,
-    // hiding the switch to its emitter. A steady lens goes straight there.
-    this.chart.map.glass(
-      this.chart.glass,
-      this.berth.planet,
-      now,
-      shell.prefs.steady,
-      this.progress >= (this.outgoing ? 0.37 : 0.67),
-    );
+    // Wake the centre aperture before the first projected pixel leaves the glass.
+    this.chart.map.glass(this.chart.glass, this.berth.planet, now, shell.prefs.steady, this.progress >= 0.32);
   }
 
   deckPrompt(ctx: OffscreenCanvasRenderingContext2D, screen: Screen, shell: Shell, motion?: UiMotion) {
@@ -470,7 +470,7 @@ export class GalaxyRoute {
     ctx.clearRect(0, 0, screen.width, screen.height);
     const { steady } = shell.prefs;
     const eye = this.camera ?? { ...run.p, fov: EYE_FOV };
-    const lens = chartLens(eye, this.progress);
+    const lens = chartLens(eye, this.progress, screen);
     this.registry = registry;
     const planet = registry?.planet ?? this.berth.planet;
     const previous = this.backdrop;
@@ -499,14 +499,14 @@ export class GalaxyRoute {
     }
     layers.draw({ screenHidden: true, bridgeHidden: false }, stamps);
     if (this.full) {
-      map.draw(layers.chart(stamps), this.size, steady, stamps(), true);
+      map.draw(layers.chart(stamps), this.projection.settled, steady, stamps(), true);
       if (!map.signalState?.cinematic) this.pad.draw(ctx, screen, motion);
       return true;
     }
-    const drawChart = (target: GPUTexture) => map.draw(target, this.size, steady, stamps(), false);
-    const pane = chartPane(eye, lens, screen, this.progress);
+    const drawChart = (target: GPUTexture) => map.draw(target, this.projection.moving, steady, stamps(), false);
+    const pane = chartPane(lens, this.projection.pane, this.progress);
     if (pane && this.outgoing) gatherChart(pane, this.progress);
-    if (pane) focus.draw(layers.chart(stamps), pane, drawChart, stamps());
+    if (pane) focus.draw(layers.chart(stamps), pane, drawChart, stamps(), this.projection.moving);
     if (foreground && this.progress < 0.28) {
       ctx.save();
       ctx.globalAlpha = 1 - ease(this.progress / 0.28);

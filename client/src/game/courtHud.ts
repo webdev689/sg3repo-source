@@ -14,14 +14,13 @@ import { fieldCell, drawFieldStrip, fieldPen, stripWidth, gearPlate } from '../m
 import { C, painter, type Signal } from '../mission/arms/painter.ts';
 import type { View } from '../gpu/raumPath.ts';
 import type { Person } from '../gpu/raumData.ts';
-import { shopDoor, shopDesk, shopWidth, atelierPlot, counterLane } from '../gpu/marketPlan.ts';
 import type { CourtGuide, CourtPoint } from './courtGuide.ts';
 import type { HomeFrame } from './homeInput.ts';
 import {
   courtLayout,
   courtStrip,
   destinations,
-  atelierTarget,
+  memorialTarget,
   galleryTarget,
   messTarget,
   shopTarget,
@@ -201,13 +200,9 @@ export function directory(ctx: Ink, w: number, h: number, city: CityHud, mode: M
 function area(guide: CourtGuide, player: CourtPoint, district: number) {
   if (district === 4) {
     if (Math.abs(player.x) < 5.5 && player.z >= 16) return { title: 'Arrivals', target: -1 };
-    const goal = guide.goal(atelierTarget);
-    if (goal && goal.x * player.x > 0) {
-      const depth = Math.abs(player.x) - shopDesk;
-      if (depth >= shopDoor && depth <= 0 && Math.abs(player.z - counterLane(atelierPlot)) < shopWidth)
-        return destinations[atelierTarget]!;
-      if (Math.hypot(goal.x - player.x, goal.z - player.z) < 5) return { title: 'West arcade', target: -1 };
-    }
+    if (guide.goal(memorialTarget) && Math.hypot(player.x, player.z) < 7.8) return destinations[memorialTarget]!;
+    if (Math.abs(player.x) > 13 && Math.abs(player.z) < 5)
+      return { title: player.x < 0 ? 'West arcade' : 'East arcade', target: -1 };
   }
   return destinations[district]!;
 }

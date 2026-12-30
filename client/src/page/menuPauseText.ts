@@ -70,6 +70,7 @@ export function pauseControls(run: Paused, prefs: Prefs): string {
     group('Vessel', [
       ...move,
       ['Crew / Operations', 'E', 'A', 'Tap the screen'],
+      ['Sol Relay in the forward passage', 'E', 'A', 'Tap the terminal'],
       ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
       ['Commander camera', 'V', 'R3', 'View'],
       ['Sol Court, at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],
@@ -179,7 +180,7 @@ function watchControl(run: Paused): string {
     start: ['Start First Watch', 'Follow the guide from Sol Court to your vessel.'],
     stop: ['Pause First Watch', 'Hide the guide and keep your place.'],
     resume: ['Resume First Watch', 'Pick up the guide where you left off.'],
-    replay: ['Replay First Watch', 'Follow the guide again from Shard Atelier.'],
+    replay: ['Replay First Watch', 'Follow the guide again from Sol Memorial.'],
   }[run.firstWatch];
   return `<div class="stRow stAct"><span class="stLabel"><strong>Tutorial</strong><small id="watchHint">${hint}</small></span>
     <button type="button" id="firstWatch" aria-describedby="watchHint">${action}</button></div>`;

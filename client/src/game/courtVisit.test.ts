@@ -3,11 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { begin } from '../../../shared/war/war.ts';
 import { courtPulse } from './courtConditions.ts';
-import { courtSeats, courtHeight, departures, onWing } from '../gpu/courtAnnex.ts';
+import { courtSeats, courtHeight, onWing } from '../gpu/courtAnnex.ts';
 import { lens } from '../gpu/raumPath.ts';
 import { CommanderLens } from './commanderLens.ts';
 import { cityGuide } from './courtGuide.ts';
-import { departuresTarget } from './courtDirectory.ts';
+import { terminals } from '../gpu/courtMonument.ts';
+import { memorialTarget } from './courtDirectory.ts';
 import { courtSeat, courtUse } from './courtUse.ts';
 import { calls } from '../platform/lastShiftCalls.ts';
 import { records } from '../platform/lastShiftRecords.ts';
@@ -31,8 +32,8 @@ test('The Court reflects actual campaign reports, not client scores or disconnec
   assert.equal(after.wounded, true);
   assert.equal(after.victory, false);
   assert.equal(after.wards[0], -1);
-  assert.match(after.bulletin, /Lattice took Cold Harbor on Tern/);
-  assert.equal(courtPulse(303 * 3600, loss).bulletin, '');
+  assert.ok(!('bulletin' in after));
+  assert.equal(courtPulse(303 * 3600, loss).refugees, false);
   assert.equal(courtPulse(302 * 3600, null).refugees, false);
   const freed = courtPulse(301 * 3600, {
     ...loss,
@@ -86,69 +87,65 @@ test('Balconies have two sloped approaches, no lateral exits and two ends per ta
   }
 });
 
-test('Memorial and board require a close approach facing the fixture', () => {
+test('all computer faces require a close approach and a visible display', () => {
   const use = (x: number, z: number, yaw = 0, pitch = 0) =>
     courtUse({ x, z, yaw }, [], [], lens([x, 1.65, z], yaw, pitch, 0, 1.095), 16 / 9)?.kind;
   assert.equal(use(0, 20), undefined);
-  assert.equal(use(0, 5), 'memorial');
-  assert.equal(use(0, 5, Math.PI), undefined);
+  assert.equal(use(3, 10.5), undefined, 'former board has no prompt');
   assert.equal(use(8, 11.5), undefined, 'no prompt at the old tree');
-  assert.equal(use(0, 5.5, 0, 1.34), undefined, 'looking into the sky');
-  const { x, z, width } = departures;
-  assert.equal(use(x + width / 2 + 0.3, z + 0.1, -Math.PI / 2), undefined, 'along the end cap');
-  assert.equal(use(x, z + 3, 0, 1.35), undefined, 'looking up above the sign');
-  assert.equal(use(x, z + 3, 0, -1.32), undefined, 'looking down at the street');
-  for (const side of [-1, 1]) {
-    const yaw = side > 0 ? 0 : Math.PI;
-    assert.equal(use(x, z + side * 3, yaw), 'board');
-    assert.equal(use(x, z + side * 3, yaw + Math.PI), side > 0 ? undefined : 'memorial');
-    assert.equal(use(x, z + side * 5, yaw), undefined);
+  for (const { x, z, nx, nz, yaw } of terminals) {
+    const aim = (gap: number, turn = 0, pitch = 0, along = 0) =>
+      use(x + nx * gap + nz * along, z + nz * gap - nx * along, yaw + turn, pitch);
+    assert.equal(aim(2), 'terminal');
+    assert.equal(aim(2, Math.PI), undefined);
+    assert.equal(aim(2, 0, 1.34), undefined);
+    assert.equal(aim(2, 0, -1.32), undefined);
+    assert.equal(aim(4), undefined);
     for (const edge of [-1, 1]) {
-      const end = x + edge * (width / 2 - 0.15);
-      assert.equal(use(end, z + side, yaw), 'board');
-      assert.equal(use(end, z + side, yaw + edge * side * 0.52), undefined, 'looking past the edge');
-      for (const height of [1.35, 1.67, 1.99, 2.49]) {
-        const pitch = Math.atan2(height - 1.65, 0.54 - 0.16);
-        assert.equal(use(end, z + side * 0.54, yaw, pitch), 'board', 'heading and all three rows');
-      }
+      assert.equal(aim(0.67, 0, 0, edge * 0.88), 'terminal');
+      assert.equal(aim(1, edge * 0.52, 0, edge * 0.88), undefined);
     }
   }
 });
 
-test('a directory pin stops at either face and only asks for a turn while the panel is outside aim', () => {
+test('one pin serves all eight terminals and asks for a turn until a screen is in aim', () => {
   const guide = cityGuide({ people: [], blocks: [] });
-  for (const side of [-1, 1]) {
-    const player = { x: departures.x, z: departures.z + side * 4, yaw: (side < 0 ? Math.PI : 0) + 0.62 };
-    const first = guide.follow(player, departuresTarget)!;
+  for (const { x, z, nx, nz, yaw } of terminals) {
+    const player = { x: x + nx * 2, z: z + nz * 2, yaw: yaw + 0.85 };
+    const first = guide.follow(player, memorialTarget)!;
     assert.ok(first.arrived && first.turn);
     player.yaw += first.angle;
-    const onTarget = guide.follow(player, departuresTarget)!;
+    const onTarget = guide.follow(player, memorialTarget)!;
     assert.ok(onTarget.arrived && !onTarget.turn);
-    player.z = departures.z + side;
-    assert.equal(guide.follow(player, departuresTarget)?.distance, 0);
   }
 });
 
-test('aiming the shoulder camera at either edge works even when the body points past it', () => {
+test('the guide takes the north approach from the lookout and the eastern approach from the arcades', () => {
   const guide = cityGuide({ people: [], blocks: [] });
-  for (const side of [-1, 1]) {
-    const player = {
-      x: departures.x - side * 2,
-      z: departures.z + side,
-      yaw: (side === 1 ? 0 : Math.PI) - 0.32,
-      pitch: 0,
-      y: 1.65,
-    };
+  for (const player of [
+    { x: 0, z: -18, yaw: Math.PI },
+    { x: 18, z: 0, yaw: -Math.PI / 2 },
+  ]) {
+    const route = guide.follow(player, memorialTarget)!;
+    assert.ok(Math.abs(route.angle) < 1e-6);
+    assert.equal(route.distance, 11);
+  }
+});
+
+test('the shoulder camera can aim a screen even when the body points past it', () => {
+  const guide = cityGuide({ people: [], blocks: [] });
+  for (const { x, z, nx, nz, yaw } of terminals) {
+    const player = { x: x + nx * 1.8 - nz * 1.25, z: z + nz * 1.8 + nx * 1.25, yaw, pitch: 0, y: 1.65 };
     const shot = new CommanderLens().place(player, 0, false, () => 1, 0, true, true)!;
     const camera = lens([shot.x, shot.y, shot.z], shot.yaw, shot.pitch, 0, shot.fov);
-    assert.equal(guide.follow(player, departuresTarget)?.turn, true);
-    assert.equal(guide.follow(player, departuresTarget, camera)?.turn, false);
-    assert.equal(courtUse(player, [], [], camera, 16 / 9)?.kind, 'board');
+    assert.equal(guide.follow(player, memorialTarget)?.turn, true);
+    assert.equal(guide.follow(player, memorialTarget, camera)?.turn, false);
+    assert.equal(courtUse(player, [], [], camera, 16 / 9)?.kind, 'terminal');
   }
 });
 
 test('inspection follows the nearest visible account and hands control back when they move or leave', () => {
-  const player = { x: departures.x, z: departures.z + 3, yaw: 0 };
+  const player = { x: 0, z: terminals[0]!.z + 3, yaw: 0 };
   const cam = lens([player.x, 1.65, player.z], 0, 0, 0, 1.095);
   const peer = { ...player, id: 'crew', name: ' Ari ', level: 14, account: 'pilot', z: player.z - 1 };
   const far = { ...peer, id: 'far', account: 'pilot2', z: player.z - 2 };
@@ -157,9 +154,9 @@ test('inspection follows the nearest visible account and hands control back when
     kind: 'inspect',
     id: '@pilot',
   });
-  assert.equal(courtUse(player, [{ ...peer, x: player.x + 1 }], [], cam, 16 / 9)?.kind, 'board');
-  assert.equal(courtUse(player, [{ ...peer, account: null }], [], cam, 16 / 9)?.kind, 'board');
-  assert.equal(courtUse(player, [], [], cam, 16 / 9)?.kind, 'board');
+  assert.equal(courtUse(player, [{ ...peer, x: player.x + 1 }], [], cam, 16 / 9)?.kind, 'terminal');
+  assert.equal(courtUse(player, [{ ...peer, account: null }], [], cam, 16 / 9)?.kind, 'terminal');
+  assert.equal(courtUse(player, [], [], cam, 16 / 9)?.kind, 'terminal');
 });
 
 const { opened } = calls.cave;
@@ -285,7 +282,7 @@ test('The newest report for a region wins and a live alert overrides celebration
   const freed = courtPulse(301 * 3600, { ...war, news, fronts: [], axis: null });
   assert.equal(freed.victory, true);
   assert.equal(freed.refugees, false);
-  assert.match(freed.bulletin, /Crimson saved Cold Harbor/);
+  assert.ok(!('bulletin' in freed));
   const reversed = courtPulse(301 * 3600, { ...war, news: [lost, saved], fronts: [], axis: null });
   assert.equal(reversed.refugees, true);
   assert.equal(reversed.victory, false);

@@ -1,7 +1,6 @@
-import { marketNames } from '../platform/market.ts';
-import { atelierClerk } from '../platform/marketSigns.ts';
+import type { DistrictMesh } from './districtMesh.ts';
+import { brass, iron, metal, sides, steel } from './industrialFrame.ts';
 import type { City, Part } from './raumData.ts';
-import { atelierPlot, atelierVendor, shopPoint } from './marketPlan.ts';
 import type { V } from './raumPath.ts';
 
 const stride = 12;
@@ -45,8 +44,7 @@ export function clearMarket(city: City, vertices: Float32Array) {
   const market = city.parts.find((part) => part.id === 'High market');
   if (!market) return;
   rebuildRow(vertices, market);
-  // Retire exactly the four original solid footprints. Customers can now walk
-  // up to the worktops. The side galleries and service passages remain public.
+  // Retire exactly the four original solid footprints. The side galleries and service passages remain public.
   city.blocks = city.blocks.filter(
     ({ x, z, w, d }) =>
       !(
@@ -56,21 +54,8 @@ export function clearMarket(city: City, vertices: Float32Array) {
         Math.abs(d - 4.75) < 0.01
       ),
   );
-  // Reuse the authored west-side clerk rig and work cycle. The four retired IDs
-  // and their baked names, errands and lines cannot be addressed in the new city.
-  const rig = city.people.find((person) => person.id === 'vendor-1');
+  // No clerk, hidden use target or work cycle survives a retired counter.
   city.people = city.people.filter((person) => !person.id.startsWith('vendor-'));
-  if (rig) {
-    const [x, , z] = shopPoint(atelierPlot, 0, 0, 0.84);
-    city.people.push({
-      id: atelierVendor,
-      name: atelierClerk,
-      role: marketNames.atelier,
-      outfit: rig.outfit,
-      lines: [],
-      track: rig.track.map(([, , , action, age]) => [x, z, (-Math.sign(x) * Math.PI) / 2, action, age]),
-    });
-  }
   city.parts = city.parts.filter(
     (part) => !(part.id.startsWith('High market / Bench ram') || part.id === 'High market / Blue seal'),
   );
@@ -82,9 +67,23 @@ export function clearMarket(city: City, vertices: Float32Array) {
     if (Math.abs(z) < 4.91 && festoon(x, y)) raise(point);
     return !oldShop(x, z);
   });
-  // The atelier keeps the rooftop planters. Remove the disused exhaust and tools.
-  city.movers = city.movers.filter(
-    ({ name, pts }) => name !== 'market.steam' && (name !== 'market.spray' || (pts[0]![0] < -16 && pts[0]![2] > 0)),
-  );
-  city.flora = city.flora.filter(([x, y, z]) => !(oldShop(x, z) && y < 2.83));
+  city.movers = city.movers.filter(({ name }) => name !== 'market.steam' && name !== 'market.spray');
+  city.flora = city.flora.filter(([x, , z]) => !oldShop(x, z));
+}
+
+/** The last shop roof supported the string of lights. Anchor the four ends
+ * to the original service piers above the public lanes. */
+export function arcadeLights(mesh: DistrictMesh) {
+  for (const side of sides) {
+    for (const end of sides) {
+      const post = side * 23.4;
+      const foot = end * 4.73;
+      const tip: V = [side * 12.321, 7.43, end * 4.92];
+      mesh.box(post, 5.74, foot, 0.17, 3.43, 0.17, iron, metal);
+      mesh.box(post, 7.43, foot, 0.31, 0.22, 0.31, brass, metal);
+      mesh.beam([post, 7.43, foot], tip, 0.15, steel);
+      mesh.beam([post, 4.24, foot], [side * 16.75, 7.43, end * 4.84], 0.11, iron);
+      mesh.box(...tip, 0.21, 0.24, 0.23, brass, metal);
+    }
+  }
 }

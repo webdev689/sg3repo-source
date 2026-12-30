@@ -23,7 +23,7 @@ import type { MissionStage } from '../platform/missionStage.ts';
 import { boardingFrom, debriefed, pauseContext } from '../platform/missionAccess.ts';
 import type { SocialSnapshot } from '../platform/social.ts';
 import type { Commanders } from '../platform/accountMessages.ts';
-import type { Choice, Menu, Prefs, SkipLabel } from '../platform/messages.ts';
+import type { Choice, Menu, Prefs, RelayVisit, SkipLabel } from '../platform/messages.ts';
 import type { MissionAct, MissionInput } from '../rules/input.ts';
 import type { MissionEvent, MissionFile, Step } from '../rules/mission.ts';
 import { canDress, packAction, playedAt, syncReturn, type FieldRun, type Kit, menuOf, pausedOf } from './menuState.ts';
@@ -276,7 +276,9 @@ export class Shell {
     this.closeMenu();
   }
 
-  togglePause(focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
+  // The relay captures deck inputs but recovered voices still use the game's audio context.
+  private atTerminal = false;
+  togglePause(focus?: 'utility' | 'buffs', court?: SocialSnapshot, terminal?: RelayVisit): void {
     const run = this.run;
     if (!run || run.dead || (this.route && this.route !== 'paused')) return;
     if (focus && pauseContext(run, run.profile) !== 'deployment') return;
@@ -290,12 +292,12 @@ export class Shell {
     if (paused) {
       this.release();
       this.wrist.reset();
-      this.openMenu('paused', focus, court);
+      this.openMenu('paused', focus, court, terminal);
     } else {
       this.closeMenu();
       this.skip(!over && film ? this.skipLabel : null);
     }
-    this.out.score({ kind: 'pause', paused });
+    this.out.score({ kind: 'pause', paused: paused && !this.atTerminal });
   }
 
   /** The page was hidden or shown: the input is let go, and a step in play pauses as the page hides. */
@@ -304,7 +306,7 @@ export class Shell {
     if (!this.run) return;
     if (hidden && ((this.playable() && this.stage?.screen !== 'hub') || (this.stage?.cutIn && !this.paused)))
       this.togglePause();
-    this.out.score({ kind: 'pause', paused: this.paused && this.route !== 'complete' });
+    this.out.score({ kind: 'pause', paused: this.paused && !this.atTerminal && this.route !== 'complete' });
   }
 
   heardPrefs(prefs: Prefs): void {
@@ -438,13 +440,16 @@ export class Shell {
     this.out.menus({ kind: 'skip', label });
   }
 
-  openMenu(kind: Opened, focus?: 'utility' | 'buffs', court?: SocialSnapshot): void {
+  openMenu(kind: Opened, focus?: 'utility' | 'buffs', court?: SocialSnapshot, terminal?: RelayVisit): void {
     const { run, profile } = this;
     if (!run || !profile) return;
     const played = { touch: this.touchMode, pad: this.padMode, localCrew: this.localCrew };
     const menu =
       kind === 'paused'
-        ? pausedOf(this.kit, run, profile, { ...played, insignia: this.commanders.insignia }, focus, court)
+        ? {
+            ...pausedOf(this.kit, run, profile, { ...played, insignia: this.commanders.insignia }, focus, court),
+            ...(terminal && { terminal }),
+          }
         : menuOf(this.kit, kind, run, profile, {
             ...played,
             online: !!this.out.account,
@@ -454,17 +459,19 @@ export class Shell {
     const ended = menu.kind === 'outcome' ? JSON.stringify({ ...menu, seconds: 0 }) : '';
     // A page's own copy of a shared mission can end before the room's does, whose end says the same again.
     if (ended && this.route === 'outcome' && ended === this.ended) return;
+    this.atTerminal = !!terminal;
     [this.route, this.ended] = [menu.kind, ended];
     const actor = menu.kind === 'paused' && menu.context !== 'intro';
     if (kind === 'create' || actor) turn(0);
     if (kind === 'create' || kind === 'history') this.out.portrait(profile, run.t);
     const shown = this.out.watch?.present(menu, profile) ?? menu;
     this.out.menus({ kind: 'menu', menu: shown, prefs: this.prefs });
-    if (actor) this.out.pauseActor(profile);
+    if (actor && !terminal) this.out.pauseActor(profile);
   }
 
   closeMenu(): void {
     if (!this.route) return;
+    this.atTerminal = false;
     if (this.route === 'commanders') this.commanders.closed();
     this.route = '';
     this.out.menus({ kind: 'menu', menu: null, prefs: this.prefs });

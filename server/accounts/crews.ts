@@ -4,6 +4,7 @@
  * writes the commander's save and this writes the crew, so neither overwrites the other.
  */
 
+import type { Deliveries } from '../../shared/crew/deliveries.ts';
 import { syncCrew } from '../../shared/crew/commanderCrew.ts';
 import { type CrewOrder, orderOf, runOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner } from '../../shared/crew/crewOwner.ts';
@@ -25,11 +26,13 @@ import type { Session } from './sessions.ts';
 export const CREW_MOST = 1_500_000;
 /** How often an ask is done again as another of the same account's was kept meanwhile. */
 const TRIES = 3;
+const atRelay = (order: CrewOrder | null) => order?.desk === 'market' && order.id === 'atelier';
 const atCounter = (order: CrewOrder | null) => order?.desk === 'market' || order?.desk === 'recruit';
 
 /** A crew as it is now, its JSON, or null for a commander who has none; why what was asked was not done; and how far
  *  their commander's titles are. */
 interface CrewSaid {
+  readonly deliveries?: Deliveries;
   readonly crew: string | null;
   readonly refused: string | null;
   readonly titles: TitleRecord;
@@ -63,6 +66,7 @@ export async function crewOf(
     const owner = file && crewOwner(file, earned);
     if (!owner)
       return { crew: null, refused: order && 'This commander has no crew yet: pledge to a Foundry first.', titles };
+    const mail = earned.deliveries?.length ? { deliveries: { alias: owner.alias, receipts: earned.deliveries } } : {};
     const { primary } = crewKeys(owner.alias);
     const kept = new Map(row.crew === null ? [] : [[primary, row.crew]]);
     const open = () => ({
@@ -78,11 +82,11 @@ export async function crewOf(
       }
     }
     const crew = kept.get(primary) ?? null;
-    if (crew === null || crew === row.crew) return { crew, refused: why, titles };
+    if (crew === null || crew === row.crew) return { crew, refused: why, titles, ...mail };
     if (crew.length > CREW_MOST) return { crew: row.crew, refused: 'Crew file too large.', titles };
-    const counter = atCounter(order) ? { slot, now } : undefined;
+    const counter = atCounter(order) ? { slot, now, relay: atRelay(order) } : undefined;
     if (await keepBeside(database, 'crews', account, game, crew, row.crew, row.file, counter, row.earned))
-      return { crew, refused: why, titles };
+      return { crew, refused: why, titles, ...mail };
   }
   return { crew: null, refused: stale, titles };
 }
@@ -111,9 +115,14 @@ export async function crew({ request, deps, now }: Asked, session: Session): Pro
   }
   const order = wanted === undefined ? null : orderOf(wanted);
   if (wanted !== undefined && !order) return refused(400, 'Say what to ask of the crew.');
-  // A counter serves those in the city alone, as the city's room says who they are. The console's desks are aboard.
-  if (atCounter(order) && !(await inCity(deps.database, session.account, slot, now)))
-    return refused(409, 'Sol Court does not have you on its list yet: try again in a moment.');
+  // Only the Atelier also accepts an orbit lease for this exact slot.
+  if (atCounter(order) && !(await inCity(deps.database, session.account, slot, now, atRelay(order))))
+    return refused(
+      409,
+      atRelay(order)
+        ? 'Waiting for the terminal to connect. Try again shortly.'
+        : 'Sol Court does not have you on its list yet: try again in a moment.',
+    );
   // With the time it was read at, by which the page works out the desks' day and an injury's end.
   return json({ ...(await crewOf(deps.database, session.account, slot, now, order)), now });
 }

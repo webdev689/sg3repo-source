@@ -34,7 +34,7 @@ export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boole
       ...(city === 'full' ? { join: 'full' } : city && visits && { join: 'public' }),
     };
   };
-  const city = place.place === 'space';
+  const city = place.place === 'space' || (place.place === 'orbit' && ties.board !== undefined);
   const board = city && ties.board;
   const present = (name: string) => here.has('@' + name) && !blocked.includes(name);
   const departures = board
@@ -65,7 +65,7 @@ export function withTies(place: SocialSnapshot, ties: Ties | null, visits: boole
 
 /** What waits for the player's answer, in words, by who asks what. */
 const waitingOf = (ties: Ties | null): string[] => [
-  ...(ties?.board?.volunteers ?? []).map((name) => `${name} is interested in your departure`),
+  ...(ties?.board?.volunteers ?? []).map((name) => `${name} is interested in your Company`),
   ...(ties?.invites ?? []).map((name) => `${name} invites you to their Company`),
   ...(ties?.asking ?? []).map((name) => `${name} wants to be friends`),
 ];
@@ -87,6 +87,7 @@ export class FriendsDesk {
   private ties: Ties | null = null;
   private news: string[] = [];
   private open = false;
+  private finder = false;
 
   constructor(link: SocialLink, out: FriendsOut) {
     [this.link, this.out] = [link, out];
@@ -95,8 +96,10 @@ export class FriendsDesk {
   /** The pause menu as it opens, its Social tab with the player's friends in it. */
   opens(menu: Paused): Paused {
     if (menu.context === undefined || menu.context === 'intro') return menu;
-    this.link.watchCourt(menu.context === 'city');
-    if (menu.context !== 'city') this.link.read();
+    this.finder = !!menu.terminal;
+    const browse = menu.context === 'city' || this.finder;
+    this.link.watchCourt(browse);
+    if (!browse) this.link.read();
     this.place = menu.social ?? soloRoster(menu.alias, 'mission', 'The Hollow Orbit');
     this.last = '';
     this.out.menus({ kind: 'news', text: '' });
@@ -109,7 +112,9 @@ export class FriendsDesk {
     this.open = menu === 'open';
     const recruiting = this.link.recruiting;
     this.link.watchCourt(
-      this.open ? (court ?? this.place)?.place === 'space' : recruiting && court?.place === 'space',
+      this.open
+        ? this.finder || (court ?? this.place)?.place === 'space'
+        : recruiting && !!court && court.place !== 'mission',
       this.open,
     );
     if (this.link.ties !== this.ties) {

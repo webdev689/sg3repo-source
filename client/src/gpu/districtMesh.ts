@@ -216,6 +216,24 @@ export class DistrictMesh {
       (height - 1) / 2048,
     ]);
   }
+  /** A screen on the curved memorial. Reuse the city texture and its decal pass. */
+  radialFace(center: V, yaw: number, w: number, h: number, key: string, color?: string) {
+    const sine = Math.sin(yaw),
+      cosine = Math.cos(yaw);
+    const tangent: V = [(w * cosine) / 2, 0, (-w * sine) / 2];
+    const normal: V = [-sine, 0, -cosine];
+    const up: V = [0, h / 2, 0];
+    if (color) return this.face(center, tangent, up, normal, rgb(color), 12, this.lettering(key));
+    const rect = this.city.tex[key];
+    if (!rect) return;
+    const [x, y, width, height] = rect;
+    this.face(center, tangent, up, normal, [1, 1, 1], 13, [
+      (x + 0.5) / 2048,
+      (y + 0.5) / 2048,
+      (width - 1) / 2048,
+      (height - 1) / 2048,
+    ]);
+  }
   glyph(x: number, y: number, z: number, size: number) {
     const [across, down, w, h] = this.city.tex['glyph' + this.index]!;
     this.face([x, y, z], [size / 2, 0, 0], [0, size / 2, 0], [0, 0, -1], [1, 1, 1], 12, [

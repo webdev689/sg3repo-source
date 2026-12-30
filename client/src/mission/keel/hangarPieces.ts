@@ -4,6 +4,7 @@ import type { Piece } from './hullPieces.ts';
 import type { Kit, Point } from './kit.ts';
 import { pressureDoors } from './pressureDoors.ts';
 import { watchPieces } from './watchPieces.ts';
+import { relayWall } from './relayWall.ts';
 import { rangeDoor } from './rangeDoor.ts';
 
 /** A jointed arm that hangs from the crane over the lift, folded clear of the tallest vehicle, its grab open. */
@@ -327,4 +328,5 @@ export const deckPieces: readonly Piece[] = [
   ...watchPieces,
   ...pressureDoors,
   rangeDoor,
+  relayWall,
 ];

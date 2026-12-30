@@ -13,7 +13,6 @@ export interface CourtPulse {
   readonly alert: boolean;
   readonly damage: number; // 0..1
   readonly wards: readonly number[]; // -1 (loss) to 1 (win), in districts order
-  readonly bulletin: string; // empty if unavailable
   readonly decorated: boolean;
   readonly mourning: boolean;
 }

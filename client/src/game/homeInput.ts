@@ -24,7 +24,7 @@ export interface HomeFrame {
   readonly commander?: CommanderView;
   readonly pulse?: CourtPulse;
   readonly archive?: CourtArchive;
-  readonly visitPlace?: (place: 'board' | 'memorial' | 'inspect', id?: string) => void;
+  readonly visitPlace?: (place: 'terminal' | 'inspect', id?: string, outfits?: readonly ImageData[]) => void;
   readonly reading?: boolean;
   readonly honoring?: boolean;
   readonly gesture?: 'salute' | 'wave';

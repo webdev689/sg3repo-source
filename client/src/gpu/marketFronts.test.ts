@@ -2,15 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pendant } from './atelierCanopy.ts';
 import { lens } from './raumPath.ts';
-import { atelierPlot, pendantName, shopPoint, shopDesk, shopDoor, shopWidth } from './marketPlan.ts';
+import { atelierPlot, pendantName, shopPoint, shopDesk, shopWidth } from './marketPlan.ts';
 import { freightLock, streetCase } from './marketService.ts';
-import { marketFor } from '../platform/market.ts';
 import { clearMarket } from './courtArcades.ts';
-import { courtObstructed, courtSight } from './courtSight.ts';
 import { DistrictMesh } from './districtMesh.ts';
 import { marketFront } from './marketFronts.ts';
 import { furnishCounter } from './marketStalls.ts';
-import { resident, motion, type City, type Part } from './raumData.ts';
+import { motion, type City, type Part } from './raumData.ts';
 
 // One support triangle and a few of the original scene's particle cards suffice
 // to exercise the market pass without loading the rest of the city.
@@ -161,46 +159,12 @@ test('the side exhibits and shutter locks fit the existing outer wall clearance 
   assert.equal(city.blocks.length, original);
 });
 
-test('the only remaining seller stays in talk range and visible from the front and both diagonals', () => {
-  const { city, support, mesh, vertices, id } = market();
-  const sight = courtSight(city, [support, vertices]);
-  assert.deepEqual(
-    city.people.map((pose) => pose.id),
-    ['vendor-atelier'],
-  );
-  assert.ok(sight.length > 0);
-  const seller = city.people[0]!;
-  assert.equal(marketFor(seller.id), id);
-  const pose = resident(seller, 0);
-  const [counterX, , counterZ] = mesh.world(0, 0, 0.84);
-  assert.deepEqual([pose.x, pose.z], [counterX, counterZ]);
-  for (const offset of [-1.5, 0, 1.5]) {
-    const [x, , z] = mesh.world(offset, 1.65, -1.7);
-    assert.ok(Math.hypot(pose.x - x, pose.z - z) < 3.9, id);
-    assert.equal(courtObstructed(sight, x, z, pose.x, pose.z), false, id + ' at offset ' + offset);
-  }
-  for (const side of [-1, 1]) {
-    assert.equal(courtObstructed(sight, side * 14, 0, side * 21, 0), false);
-    assert.equal(courtObstructed(sight, side * 17, -3.29, side * 17, 3.29), side < 0);
-    assert.equal(courtObstructed(sight, side * 21.25, 3.29, side * 19.2, 3.29), side < 0);
-  }
-});
-
-test('market lamps rise with their cord and the roof reuses only the nursery spray', () => {
+test('retired sellers leave no work loop, steam or suspended spray and the festoon stays lit', () => {
   const { city, support } = market();
+  assert.deepEqual(city.people, []);
   assert.ok(support[1]! > 4.5 && Math.abs(support[1]! - city.glows[0]![0][1]) < 0.00001);
   assert.ok(city.parts[0]!.max[1] >= support[13]!);
-  assert.ok(Math.abs(support[0]! - city.glows[0]![0][0]) < 1e-5);
-  assert.ok(Math.abs(support[25]! - 7.32) < 1e-5, 'raise the entire cord');
-  const spray = city.movers.filter(({ name }) => name === 'market.spray');
-  assert.equal(spray.length, 3);
-  assert.equal(new Set(spray.map(({ pts }) => pts[0]![2])).size, 3);
-  assert.ok(
-    spray.every(({ pts }) =>
-      pts.every(([x, y, z]) => Math.abs(x + shopDesk + shopDoor + 0.36 - 0.777) < 1e-5 && y > 4.6 && z > 3),
-    ),
-  );
-  assert.ok(!city.movers.some(({ name }) => name === 'market.steam'));
+  assert.equal(city.movers.length, 0);
 });
 
 test('the Atelier keeps the receipt clear', () => {

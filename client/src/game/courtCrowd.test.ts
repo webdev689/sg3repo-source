@@ -9,6 +9,8 @@ import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { ART } from '../platform/art.ts';
 import { expandCourt } from '../gpu/districts.ts';
+import { DistrictMesh } from '../gpu/districtMesh.ts';
+import { memorialRing } from '../gpu/courtMonument.ts';
 import { clear } from './courtGuide.ts';
 import { courtSight } from '../gpu/courtSight.ts';
 import { resident, type City, type Person } from '../gpu/raumData.ts';
@@ -104,7 +106,6 @@ const quiet: CourtPulse = {
   alert: false,
   damage: 0,
   wards: [0, 0, 0, 0],
-  bulletin: '',
   decorated: false,
   mourning: false,
 };
@@ -128,6 +129,25 @@ function watches() {
   city.parts.push({ id: 'Watch Mess and east gallery', first: 0, count: 0, min: [0, 0, 0], max: [0, 0, 0], track: [] });
   return new CourtCrowd(city);
 }
+
+test('both timed memorial visits clear the terminal footings between steps, including the return to the pad', () => {
+  const city = street();
+  memorialRing(new DistrictMesh(city, 'north', () => [0, 0, 1, 1]));
+  const crowd = watches();
+  crowd.sample(57, [], undefined, quiet);
+  const arrivals = crowd.sample(65, [], undefined, { ...quiet, mourning: true });
+  for (const id of ['watch-honour', 'watch-shore-leave']) {
+    const { track } = arrivals.find(({ person }) => person.id === id)!.person;
+    assert.ok(
+      track.some((frame) => frame[3] === 'salute'),
+      id,
+    );
+    for (const [i, [x, z]] of track.entries()) {
+      const [a, b] = track.at(i - 1)!;
+      assert.ok(clear(city.blocks, (x + a) / 2, (z + b) / 2, Math.abs(x - a) / 2, Math.abs(z - b) / 2), id);
+    }
+  }
+});
 
 test('a relief shift walks both districts and the mess, with no early arrivals or involuntary prompts', () => {
   const crowd = watches();
@@ -215,10 +235,8 @@ test('a decorated commander receives a local greeting in step with the gate salu
   assert.equal(speech.follow([greeting], listener, 58.7)?.text, greeting.remark);
   speech.follow([greeting], listener, 58.74);
   assert.equal(calls.length, 1);
-  const dispatch = { ...post, id: 'court-dispatch' };
-  assert.equal(speech.follow([greeting], listener, 59, dispatch, 'Watch the east gate.'), undefined);
-  const bulletin = calls.at(-1);
-  assert.ok(bulletin?.kind === 'blurb' && bulletin.line?.channel === 'radio');
+  const greetingVoice = calls[0];
+  assert.ok(greetingVoice?.kind === 'blurb' && greetingVoice.line?.channel === 'near');
   assert.equal(crowd.sample(60.8, [], player, quiet)[0]!.remark, undefined);
 });
 
