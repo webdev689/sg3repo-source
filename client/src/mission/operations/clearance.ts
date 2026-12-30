@@ -1,5 +1,5 @@
 // The rules have already placed objectives and chosen routes. Only the decoration yields to them.
-import { postRadius } from '../../platform/battle.ts';
+import { postRadius } from './postRadius.ts';
 import { cutsInto, depthOf } from '../scene/fragments.ts';
 import type { ConquestPlan } from './conquestPlan.ts';
 import type { Cut } from './fieldDamage.ts';

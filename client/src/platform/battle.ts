@@ -1,8 +1,5 @@
 import { letters } from './postMark.ts';
 
-/** The capture circle in metres, shared by planning and field decoration. See conquest/post.rs. */
-export const postRadius = 12;
-
 // The index travels in Conquest orders. Keep in step with conquest/theater.rs.
 export const battles = [
   { key: 'classic', name: 'Conquest' },

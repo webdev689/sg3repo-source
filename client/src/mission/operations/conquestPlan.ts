@@ -3,7 +3,8 @@
 import { searchPlaces, strew } from './searchPlaces.ts';
 import { type Find, findsAt } from '../../../../shared/missionPay.ts';
 import { After } from '../../../../shared/war/aftermath.ts';
-import { battles, battleVariant, postRadius } from '../../platform/battle.ts';
+import { battles, battleVariant } from '../../platform/battle.ts';
+import { postRadius } from './postRadius.ts';
 import type { Sides } from '../../../../shared/war/cause.ts';
 import { fortify, type Outpost } from './conquestWorks.ts';
 import { standsWhole, type FieldPart } from './fieldDamage.ts';
