@@ -571,7 +571,7 @@ test('the Commander ID uses the authored wardrobe under the persistent header', 
   assert.match(html, /Oathwing banner[\s\S]*<nav/);
   const credential = html.split('<dialog id="ccCard"')[1]?.split('</dialog>')[0] ?? '';
   assert.match(credential, /Militia fatigues[\s\S]*Headwear/);
-  assert.equal(credential.match(/data-wear="outfit"/g)?.length, 4);
+  assert.equal(credential.match(/data-wear="outfit"/g)?.length, 8);
   assert.equal(credential.match(/data-glyph=/g)?.length, 16);
   assert.doesNotMatch(pauseView(html, 0), /ccDressing|ccGlyphs|data-wear/);
 });

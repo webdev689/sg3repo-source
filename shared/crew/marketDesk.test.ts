@@ -280,7 +280,7 @@ test('only a paid, validated glyph reaches this commander’s banner collection,
   const list = show('atelier');
   assert.deepEqual(
     list.items.map((offer) => offer.price),
-    [75, 50, 40],
+    [75, 50, 40, 40],
   );
   const glyph = list.items[1]!.item;
   assert.ok(glyph.kind === 'glyph');
@@ -290,7 +290,7 @@ test('only a paid, validated glyph reaches this commander’s banner collection,
   assert.throws(() => buy('atelier', 1, day), /enough Shards/);
   assert.deepEqual(
     show('atelier').items.map((entry) => entry.owned),
-    [1, 1, 0],
+    [1, 1, 0, 0],
   );
   assert.deepEqual(localMarketGlyphs(saved(), ' MERCER '), [glyph.id]);
   assert.deepEqual(localMarketGlyphs(saved(), 'Other'), []);

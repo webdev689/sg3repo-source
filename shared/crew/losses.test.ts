@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { isMovingSkin } from '../armory.ts';
 import { type CargoItem, type CargoSlot, firstFit, salvage } from '../cargo.ts';
 import { addCargo, countCargo, isPart, materials, parts, skins, STACK_MOST, takeCargo, vessel } from './cargo.ts';
 import { sent } from './crewForTests.ts';
@@ -314,6 +315,8 @@ const kinds = [
   ...[...materials, ...skins].map((item) => ({ item, tier: 0 })),
   ...parts.flatMap((item) => [0, 1, 2, 3, 4].map((tier) => ({ item, tier }))),
 ];
+// A soldier can carry any kind of tin down. Only field finishes can be newly found there.
+const fieldKinds = kinds.filter(({ item }) => !isMovingSkin(item));
 /** How many of each of the workshop's goods `things` come to, with the parts on guns and, unless only what lies `loose`
  *  counts, what the guns and supplies break down to. */
 function worth(things: readonly Down[], loose = false) {
@@ -409,7 +412,7 @@ function round(seed: number, doing: Doing, told = true) {
       }
   }
   for (const [pad, { down }] of gone.entries()) {
-    const { item, tier } = pick(kinds);
+    const { item, tier } = pick(fieldKinds);
     const find = { id: `field-l${pad}-weapon0-0`, kind: item, tier, count: 1 };
     if (put(find)) finds.push(find);
     if (home[pad]) back.push(...down!.filter(({ id }) => id === gone[pad]!.held));

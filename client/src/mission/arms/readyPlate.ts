@@ -1,6 +1,7 @@
 // Prepare the equipped weapon's carry, aim, fire and reload plates together. Hands, bursts and glass
-// keep their own layers. No canvas readback or pixel processing on the draw path.
-import type { WeaponSkin } from '../../../../shared/armory.ts';
+// keep their own layers. No canvas readback on the draw path.
+import { isMovingSkin, type WeaponSkin } from '../../../../shared/armory.ts';
+import { finishFilm, type Film } from './finishFilm.ts';
 import type { Firearm, GunAtlas, Tile } from './firearmAtlas.ts';
 import { finishMount } from './mountLight.ts';
 import { restorePrism } from './offAxisGlass.ts';
@@ -13,6 +14,7 @@ import { steelHand, weaponPixels } from './weaponPixels.ts';
 type Box = readonly [number, number, number, number];
 export type ReadyPlate = {
   image: OffscreenCanvas;
+  films?: ReadonlyMap<number, Film>;
   boxes: ReadonlyMap<number, Box>;
   housings: ReadonlyMap<number, Box>;
 };
@@ -83,6 +85,9 @@ export async function prepareReady(
     if (v.reload) for (let i = 0; i < v.poses.length; i++) add(i, true);
   }
   if (!jobs.size) return;
+  const moving = isMovingSkin(finish) ? finish : undefined;
+  const still = moving ? undefined : finish;
+  const films = new Map<number, Film>();
   const boxes = new Map<number, Box>();
   const housings = new Map<number, Box>();
   let left = 0,
@@ -141,12 +146,19 @@ export async function prepareReady(
       if (a >= 0 && a < w && b >= 0 && b < h) mask[b * w + a] = 1;
     }
     const mark = glass || aim ? undefined : shoulder(name, part[1], part[2], load, tick);
+    const remember = (image: ImageData, keys: Uint8Array | Uint32Array) => {
+      if (!moving) return;
+      const face = new Uint32Array(image.data.buffer);
+      // The mounting foot shares the same projected coordinates as the rail it rests on.
+      const track = glass ? shoulder(name, part[1], part[2], load, tick) : mark;
+      films.set(id, finishFilm(moving, face, keys, w * 2, part[1], part[2], track));
+    };
     if (origin) {
       // Draw from the approved fine bake, including its contact and charge masks.
       stage.clearRect(0, 0, 2 * w, 2 * h);
       stage.drawImage(plain, origin[0], origin[1], 2 * w, 2 * h, 0, 0, 2 * w, 2 * h);
       const fine = stage.getImageData(0, 0, 2 * w, 2 * h);
-      weaponPixels(fine.data, 2 * w, 'ready', finish, mask, shotAge, mark);
+      remember(fine, weaponPixels(fine.data, 2 * w, 'ready', still, mask, shotAge, mark));
       out.putImageData(fine, x, y);
       continue;
     }
@@ -175,18 +187,19 @@ export async function prepareReady(
     if (glass?.zoom === 2) restorePrism(data.data, w, h, mask);
     refineReady(data.data, w, h, fine.data, mask);
     if (glass) {
-      const metal = finishMount(fine.data, w * 2, h * 2, coverage, glass, finish, shotAge);
+      const metal = finishMount(fine.data, w * 2, h * 2, coverage, glass, still, shotAge);
+      if (moving) remember(fine, new Uint32Array(metal.buffer));
       const [mx, my] = housings.get(id)!;
       const housing = out.createImageData(w * 2, h * 2);
       housing.data.set(metal);
       out.putImageData(housing, mx, my);
-    } else if (aim) {
-      weaponPixels(fine.data, w * 2, 'aim', finish, mask, shotAge);
+    } else if (aim || (moving && !load)) {
+      remember(fine, weaponPixels(fine.data, w * 2, 'aim', still, mask, shotAge, mark));
     } else if (load) {
       reloadPlate(fine.data, w * 2, part[1], part[2], mask, film, gun.relief?.poses[tick]);
-      weaponPixels(fine.data, w * 2, 'ready', finish, undefined, 74, mark);
+      remember(fine, weaponPixels(fine.data, w * 2, 'ready', still, undefined, 74, mark));
     }
     out.putImageData(fine, x, y);
   }
-  return { image, boxes, housings };
+  return { image, boxes, housings, ...(moving && { films }) };
 }

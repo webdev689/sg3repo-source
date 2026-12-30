@@ -122,6 +122,35 @@ fn a_file_keeps_the_clothes_bought_and_what_is_worn_of_them() {
 }
 
 #[test]
+fn atelier_migrates_envoy_once_and_never_clamps_a_faction_to_a_paid_coat() {
+    for (outfit, bits, worn, owned) in [(3, 8, 2, 4), (2, 12, 2, 4), (3, 4, 2, 4), (3, 0, 4, 0), (9, 256, 4, 256)] {
+        let save = format!(r#"{{"look":{{"outfit":{outfit}}},"wardrobe":{{"outfit":{bits}}}}}"#);
+        let file = normalize(&kestrel(&save)).unwrap();
+        assert_eq!(file.look[6], worn);
+        assert_eq!(file.bought, [0, owned]);
+        assert_eq!(file.normalized().as_ref(), Some(&file));
+    }
+}
+
+#[test]
+fn the_atelier_coats_need_their_own_receipt_and_survive_resume() {
+    for outfit in 5..=8 {
+        let look = format!(r#"{{"outfit":{outfit}}}"#);
+        let locked = normalize(&kestrel(&format!(r#"{{"look":{look}}}"#))).unwrap();
+        assert_eq!(locked.look[6], LOOK_DEFAULTS[6]);
+        let bit = 1_u32 << outfit;
+        let save = format!(r#"{{"look":{look},"wardrobe":{{"outfit":{bit}}}}}"#);
+        let bought = normalize(&kestrel(&save)).unwrap();
+        assert_eq!(bought.look[6], outfit);
+        assert_eq!(bought.bought, [0, bit]);
+        assert_eq!(bought.normalized().as_ref(), Some(&bought));
+    }
+    let faction = normalize(&kestrel(r#"{"look":{"outfit":9},"wardrobe":{"outfit":512}}"#)).unwrap();
+    assert_eq!(faction.look[6], LOOK_DEFAULTS[6]);
+    assert_eq!(faction.bought, [0, 0]);
+}
+
+#[test]
 fn the_planet_starter_and_flags_are_kept_only_as_they_should_be() {
     assert!(normalized(r#"{"planet":"Other Orbit"}"#).contains(r#""planet":"Other Orbit""#));
     for planet in [r#""""#, r#""xxxxxxxxxxxxxxxxxxxxxxxxxxx""#, "5", r#""<invalid>""#] {

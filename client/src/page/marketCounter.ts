@@ -1,3 +1,4 @@
+import { isMovingSkin } from '../../../shared/armory.ts';
 import { vendorGreeting } from '../../../shared/crew/marketStock.ts';
 import { marketDay } from '../../../shared/crew/marketLimits.ts';
 import { isGoods } from '../../../shared/crew/cargo.ts';
@@ -6,7 +7,7 @@ import { districtMarket, marketKey, type MarketId, type MarketItem } from '../..
 import { marketDesk, type MarketBoard } from '../../../shared/crew/marketDesk.ts';
 import { fetchCatalog, type Catalog } from './fieldArmory.ts';
 import { bought, orderSummary, shelves, vendorLabel } from './marketPanel.ts';
-import { bindStock, cycleStock, inspect } from './inspect.ts';
+import { bindStock, cycleStock, inspect, sampleFinish } from './inspect.ts';
 import type { Desk } from './consoleDesk.ts';
 import { drawStarfarer } from './starfarerArt.ts';
 import { deskTime } from './envoyPanel.ts';
@@ -160,6 +161,17 @@ export function marketCounter(id: MarketId, host: MarketHost) {
       }
     }
     bindStock(listing, data, present);
+    if (!district && entry.item.kind === 'skin') {
+      // Stock and checkout remain usable if the optional gun art is offline.
+      const bays = [...listing.querySelectorAll<HTMLElement>('[data-sample]')];
+      const { id: finish } = entry.item;
+      const maker = stock.pledge ?? 'Dorset';
+      void fetchCatalog()
+        .then((catalog) => {
+          return signal.aborted ? undefined : sampleFinish(bays, catalog, maker, finish);
+        })
+        .catch(() => {});
+    }
     if (district) {
       const rack = get('.fxGrid'),
         hold = get('.cgScroll');
@@ -230,7 +242,13 @@ export function marketCounter(id: MarketId, host: MarketHost) {
     const inspectOnly =
       oldSerial && kept < 0 && fresh.vessel?.items.some((slot) => slot.id === oldSerial) ? oldSerial : undefined;
     const fallback =
-      seen && seen.kind !== 'sale' && !oldSerial ? fresh.items.findIndex(({ item }) => item.kind === seen.kind) : 0;
+      seen && seen.kind !== 'sale' && !oldSerial
+        ? fresh.items.findIndex(
+            ({ item }) =>
+              item.kind === seen.kind &&
+              (seen.kind !== 'skin' || item.kind !== 'skin' || isMovingSkin(item.id) === isMovingSkin(seen.id)),
+          )
+        : 0;
     selected = Math.max(0, kept < 0 ? fallback : kept);
     if (oldSerial && kept < 0) group = 0;
     const remaining = fresh.items[selected]?.item;

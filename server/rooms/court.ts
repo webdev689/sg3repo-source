@@ -1,8 +1,7 @@
 // Sol Court, or the vessel a Company is aboard, as a room its commanders share: it says ten times a second who is there
 // and where their pages last said they walk, and aboard whose vessel it is. It steps no run and keeps no file, as each
-// player's own room does both. A callsign, a Foundry and a level come from the commander's file; where they walk and
-// what they wear are their page's word, held to what an honest page sends: they change nothing but how one is drawn. A
-// title they have not earned is not shown.
+// player's own room does both. The commander's file supplies a callsign, Foundry, level, titles and wardrobe.
+// The page chooses where they walk and which of their own outfits they wear.
 
 import { Builder, ByteBuffer } from 'flatbuffers';
 import { FromRoomBody, People, Person, Vessel as Ship } from '../../generated/messages/ts/from_room.ts';
@@ -12,6 +11,7 @@ import { ANSWER, type RoomDoor } from '../../shared/rooms/roomDoor.ts';
 import { gestures } from '../../shared/rooms/courtGestures.ts';
 import { COURT_PLACES } from '../../shared/rooms/roomNames.ts';
 import { careerOf } from '../../shared/crew/commanderCareer.ts';
+import { canonicalOutfit, outfitBits, uniformOf } from '../../shared/crew/look.ts';
 import { noTitle } from '../../shared/crew/titles.ts';
 import { presetId } from '../../shared/crew/marketBanners.ts';
 import { callsignOf } from '../accounts/names.ts';
@@ -48,6 +48,8 @@ interface Here {
 
 interface Visitor {
   readonly id: string | undefined;
+  readonly uniform: number;
+  readonly outfits: number;
   readonly granted: Set<number>;
   checkAt: number;
   /** The username of their account, by which they are asked to be friends; null for a guest. */
@@ -68,6 +70,9 @@ interface Visitor {
 function visitorOf(saved: string | null, account: string | null, id?: string, glyphs?: readonly number[]): Visitor {
   let file: {
     readonly alias?: unknown;
+    readonly save?: unknown;
+    readonly intro?: unknown;
+    readonly wardrobe?: { readonly outfit?: unknown };
     readonly pledge?: unknown;
     readonly haul?: { bank?: { credits?: unknown } };
     readonly titles?: unknown;
@@ -82,6 +87,8 @@ function visitorOf(saved: string | null, account: string | null, id?: string, gl
   const pledged = typeof pledge === 'string' && Object.hasOwn(FACTION_NAMES, pledge);
   return {
     id,
+    uniform: uniformOf(file.save, file.intro),
+    outfits: outfitBits(file.wardrobe?.outfit),
     granted: new Set(glyphs),
     checkAt: 0,
     account,
@@ -151,6 +158,9 @@ export function openCourtDoor(
       if (!visitor) return ANSWER.noSuchPlayer;
       const here = hereOf(message);
       if (!here) return ANSWER.notAMessage;
+      // The account loaded this slot's current receipts on entry. A wardrobe change in that set is immediate.
+      const outfit = canonicalOutfit(here.look[6]!);
+      here.look[6] = visitor.outfits & (1 << outfit) ? outfit : visitor.uniform;
       // A first selection after buying in this visit needs a new receipt. Keep the old grants while
       // the read is pending or fails. Founder is never a Market purchase.
       if (

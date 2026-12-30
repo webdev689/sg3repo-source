@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { defaults, options, style } from './look.ts';
+import { courtCut, defaults, options, style } from './look.ts';
 import { facing, frameOf, turn, validateRig, wardrobe, type Rig } from './native.ts';
 import { recovery } from './recovery.ts';
 import { character } from './uniform.ts';
@@ -37,6 +37,30 @@ test('turnaround visits all eight views, wraps both ways and resets to face the 
 const stage = process.env.STARGRIM_REFERENCE;
 if (stage) {
   const rig = validateRig(JSON.parse(readFileSync(join(stage, 'derived', 'commander', 'rig.json'), 'utf8')) as Rig);
+  test('the Atelier cuts keep the same head on every view, with their own front, back, profile and moving hems', () => {
+    const draw = (outfit: number) => character(rig, wardrobe(style({ outfit, hair: 2, beard: 2, headset: 1 })));
+    const newCuts = Object.values(courtCut).map(draw);
+    const issued = draw(defaults.outfit);
+    for (const clip of ['idle', 'walk', 'sprint', 'wave', 'talk', 'salute'] as const) {
+      const frame = Math.floor(rig.timing[clip].frames / 2);
+      for (let dir = 0; dir < 8; dir++) {
+        const base = issued(clip, frame, dir);
+        // Only compare the cap and head. The raised arm can share those scanlines.
+        const [x, y] = rig.bones[clip][frame]![dir]!.hp;
+        const face = (cell: Uint32Array) =>
+          cell.filter((_ink, i) => Math.abs((i % 96) - x) < 4 && Math.abs(Math.floor(i / 96) - y) < 4);
+        const expected = face(base);
+        assert.ok(expected.some(Boolean));
+        const worn = [base];
+        for (const paint of newCuts) {
+          const cell = paint(clip, frame, dir);
+          assert.deepEqual(face(cell), expected, clip + '/' + dir);
+          for (const other of worn) assert.ok(cell.filter((ink, i) => ink !== other[i]).length > 130, clip + '/' + dir);
+          worn.push(cell);
+        }
+      }
+    }
+  });
   test('the recruit turns through eight distinct views and pushes off the seat with both boots planted', () => {
     const draw = character(rig, wardrobe(style(defaults)));
     const views = Array.from({ length: 8 }, (_, d) =>

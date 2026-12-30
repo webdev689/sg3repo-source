@@ -153,13 +153,14 @@ overfill the gear allowance stays sealed with the same contents.
 | The Frag sling, the Medpatch case | 180 and 250 Credits | 1 of each |
 | The Uncommon Medpatch, the Rare | 300 and 600 Credits | 1 of each |
 | An Inferno, a Vortex: Common, Uncommon, Rare | 300, 600 and 900 Credits | 1 of each |
-| An outfit | 75 Shards | 2 |
+| An outfit | 75 Shards | 6 |
 | A banner glyph | 50 Shards | 15 |
-| A single-use weapon skin | 40 Shards, or 32 on a surplus day | One of three finishes per day |
+| A single-use field finish | 40 Shards, or 32 on a surplus day | One of three per day |
+| A single-use animated finish | 40 Shards | One of three per day |
 
 Seven berths and every supply upgrade including both Medpatch grades cost 2,330 Credits. A Rare Inferno and a Rare
 Vortex, which stand for the grades below them, cost 1,800 more.
-Weapons are separate purchases with rotating rolls. The two outfits and 15 banner glyphs cost 900 Shards together.
+Weapons are separate purchases with rotating rolls. The six outfits and 15 banner glyphs cost 1,200 Shards together.
 Mastering a weapon model costs 5,500 more over
 its ten levels, or 55,000 for all ten models
 ([[Commander Mastery and Levels Grow With Each Mission]]). A full refit costs 4,440 Alloy.
@@ -194,11 +195,26 @@ same rates, rounded down to whole Credits (`shared/crew/marketSales.ts`).
 Selling a gun returns its mounted parts to the vessel and consumes its finish. Equipped gear, packed
 items, loans, standard-issue weapons, supplies, skins, scrap, crates and badges receive no bid.
 
-The **Shard Atelier** is the sole shop in the square. It rotates one outfit, one banner glyph and one
-weapon skin daily. An outfit or glyph is a permanent unlock. The issued uniforms, starter glyph and
-headwear stay outside the rotation. A purchased outfit is wearable on the next campaign load, online
-or in the matching local commander slot. The Atelier buys nothing from the vessel. One finish goes
+The **Shard Atelier** is the sole shop in the square. It rotates one outfit, one banner glyph, one field finish
+and one animated finish at midnight UTC. An outfit or glyph is a permanent unlock. The issued uniforms,
+starter glyph and headwear stay outside the rotation. A purchased outfit is wearable on the next campaign load, online
+or in the matching local commander slot. The Atelier buys nothing from the vessel. One field finish goes
 on sale in each six-day shipment. Each of the three gets a turn over eighteen days.
+
+Flight jacket and Envoy rotate with Breach crew, Honor guard, Deep Reach and Dust scout. Each appears once
+per six days. The banner advances one extra place each cycle so all 90 pairings appear.
+
+Nebula, Faultline and Riptide are exclusive to the Atelier. Each shipment allows one animated tin
+and one field tin per commander. Both go into vessel storage. Select the weapon and tin in Workshop
+& storage to preview the fitted weapon before committing. Applying one consumes the tin and permanently
+replaces any earlier finish on that serial. Neither type affects combat. The Atelier shows a sample on
+the pledged foundry's carbine, or a Dorset Sentry before the pledge. Inspect a tin to cycle through
+all twenty models and compare the standard finish. A preview never changes the weapon you own.
+The tin remains visible if the profile cannot be loaded. Reduced motion freezes the pattern.
+
+Both historical Envoy receipts open the same coat. Sol Court and vessel visitors can display
+purchased outfits from the commander's loaded wardrobe. A field recovery can return a carried
+Atelier tin to storage. It cannot increase that stack or award a new Atelier tin.
 
 ### Field recovery and storage
 
@@ -390,7 +406,7 @@ limits, deliveries, badges, gear sales and protection upgrades. Use the table to
 | A Veteran | 100 service points, 2 to 4 a mission: ranks come at 10, 30, 60 and 100 | 50 | 25 |
 | An Isotope gun, purchase price alone | 2,000 Credits | 11 | 4 |
 | Commander level 100 | 451,440 experience: 150 for level 2, then 90 more each | 4,511 | 1,410 |
-| All outfits and banner glyphs | 900 Shards | 514 | 514 |
+| All outfits and banner glyphs | 1,200 Shards | 686 | 686 |
 
 A crew from before is counted up once as it is read (`crewPace.ts`), so its ranks, weapon levels and mastery stay as far
 along as they were.

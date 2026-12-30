@@ -265,7 +265,7 @@ function receiver(board: GearBoard, book: Catalog, gun: CrewGun, name: string, s
     .join('');
   return `<div class="wkPair wkIdentity"><span class="wkCrest">${factionGlyph(board.pledge!)}</span><div><small>${text(board.pledge!)} / ${family[variant >> 1]} · ${rate(gun)}</small><h2>${text(weaponLabel(name, w))}</h2></div>
  <div class="wkSerial">${badge(w.tier)}<small>${text(gun.id)} · ${text(operator ?? 'Spare')}${paired ? (gun.slot === 'secondary' ? ' · Secondary' : ' · Primary') : ''}</small></div></div>
- <div class="wkRender" style="--tier:${gradeInk[w.tier]}">${rarityFrame(w.tier)}${fittedArt(book, board.pledge!, variant, next)}
+ <div class="wkRender" style="--tier:${gradeInk[w.tier]}">${rarityFrame(w.tier)}${fittedArt(book, board.pledge!, variant, next, '', true)}
  <small>${change ? 'Preview · ' + change : next.skin ? itemName(next.skin) : 'Standard finish'}${change === 'Finish preview' && next.skin ? ' · ' + itemName(next.skin) : ''}</small></div>
  <div class="wkSlots">${fitted}</div>
  <section class="wkData">${comparison(board.pledge === 'Crimson', paired, variant, w, next)}</section>${paired ? '<p class="wkWarning">Cross-Trained · −25% reserve ammo per weapon</p>' : ''}${progression(board, gun, w, book)}`;

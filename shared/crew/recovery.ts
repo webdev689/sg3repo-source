@@ -1,6 +1,6 @@
 // Only the mission room can deliver these manifests to the accounts. A carried serial is a reference to its
 // existing record. Only field serials become new items, and every weapon keeps the roll that was inspected.
-import type { Archetype } from '../armory.ts';
+import { isMovingSkin, type Archetype } from '../armory.ts';
 import {
   type CargoSlot,
   firstFit,
@@ -76,8 +76,9 @@ function validSlot(value: unknown): value is CargoSlot {
     count > (isCurrency(kind) ? currencyStackLimit : STACK_MOST)
   )
     return false;
-  // Only faction desks issue rewards and reinforcement only happens aboard.
-  if (fromField(value.id) && (isReward(kind) || (value.plus !== undefined && value.plus !== 0))) return false;
+  // An issued tin can travel in a pack, but the mission cannot create one or top it up.
+  const issued = isReward(kind) || isMovingSkin(kind);
+  if (fromField(value.id) && (issued || (value.plus !== undefined && value.plus !== 0))) return false;
   if (locked !== undefined && typeof locked !== 'boolean') return false;
   // A room that started before a stack limit shrank still reports its larger stacks. `recover` splits or stows them.
   if (validStack(kind, tier, count) && count > (materialLimit({ kind, tier: tier as number }) ?? STACK_MOST))
@@ -85,7 +86,7 @@ function validSlot(value: unknown): value is CargoSlot {
   const scrap = scrapOf(value.id);
   if (value.found !== undefined) {
     if (
-      isReward(kind) ||
+      issued ||
       !(isSupplyKind(kind) || validStack(kind, tier, count)) ||
       typeof value.found !== 'number' ||
       !Number.isSafeInteger(value.found) ||

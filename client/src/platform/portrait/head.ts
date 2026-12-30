@@ -1,6 +1,6 @@
 // The field, identity and radio portraits share a 56 px canvas. World actors use their own rig.
 import { rig, skins } from './atlas.ts';
-import { defaults, hairs, machine, mix, style, suits } from '../../../../shared/crew/look.ts';
+import { courtCut, defaults, hairs, machine, mix, style, suits } from '../../../../shared/crew/look.ts';
 import type { Config, Hair, Look, Ramp } from '../../../../shared/crew/look.ts';
 import { coarsen, eye } from './coarse.ts';
 import { draw, slot } from './pen.ts';
@@ -15,8 +15,8 @@ type Brush = ReturnType<typeof draw>;
 // to identify it even when the canvas is reduced to the small radio inset.
 // prettier-ignore
 function collar(g: Pen, brush: Brush, o: Look, s: Ramp, h: Hair) {
- const [r, , p]=brush, [ink,dark,base,edge,light,badge,metal]=suits[Math.min(o.outfit,defaults.outfit)]!;
- const field=o.outfit>=defaults.outfit, fleet=o.outfit===0;
+ const [r, , p]=brush, [ink,dark,base,edge,light,badge,metal]=(suits[o.outfit]??suits[defaults.outfit]!);
+ const field=o.outfit===defaults.outfit||o.outfit>=suits.length, fleet=o.outfit===0;
  if(o.hair===5) {
   p(h[0],11,20,22,20,22,47,8,48,13,35);
   p(h[2],13,22,17,23,16,39,11,43,15,33);
@@ -31,7 +31,26 @@ function collar(g: Pen, brush: Brush, o: Look, s: Ramp, h: Hair) {
   p(right?dark:base,0,50,10,45,15,44,14,50,10,56,0,56);
   p(right?base:edge,0,50,10,45,15,44,13,47,0,52);
   p(right?dark:base,15,42,16,35,19,35,20,41,27,48,26,51);
-  if(field) {
+  if(o.outfit===courtCut.breach){
+   // Rescue webbing and its reflector run over the shoulder.
+   p(badge,7,45,15,42,21,56,13,56);
+   p(ink,9,46,11,45,17,56,15,56);
+   p(metal,11,47,16,46,17,49,12,50);
+   r(metal,0,53,9,2);
+  }else if(o.outfit===courtCut.guard){
+   p(badge,0,49,10,44,14,45,6,50,0,52);
+   p(metal,1,49,9,45,12,45,5,49);
+   p(ink,15,42,17,36,20,42,28,47,26,51);
+   r(badge,18,42,2,2);
+  }else if(o.outfit===courtCut.reach){
+   p(badge,0,50,13,43,16,37,19,41,28,47,28,51,14,48,5,55,0,55);
+   p(right?edge:metal,0,50,14,43,12,46,0,53);
+   p(edge,16,38,20,42,28,47,26,47,16,42);
+  }else if(o.outfit===courtCut.scout){
+   p(badge,10,44,15,34,20,41,28,46,28,55,15,48);
+   p(metal,11,44,15,40,28,46,28,48,17,45);
+   p(ink,13,45,22,50,28,51,27,53);
+  }else if(field) {
    p(ink,10,45,15,43,18,48,15,56,9,56,12,49);
    p(right?base:edge,11,45,14,44,17,49,14,56,11,56,14,49);
    r(ink,10,50,7,4);r(right?edge:light,11,51,5,1);
@@ -45,7 +64,21 @@ function collar(g: Pen, brush: Brush, o: Look, s: Ramp, h: Hair) {
   }
   g.restore();
  }
- if(field) {
+ if(o.outfit===courtCut.breach){
+  p(badge,16,41,28,45,40,41,38,47,28,51,18,47);
+  r(ink,27,48,2,8);
+ }else if(o.outfit===courtCut.guard){
+  p(metal,9,46,14,45,31,56,22,56);
+  p(badge,14,45,17,45,34,56,31,56);
+  r(badge,35,50,6,2);
+ }else if(o.outfit===courtCut.reach){
+  p(metal,25,48,31,48,28,54);
+  r(badge,27,53,2,3);
+ }else if(o.outfit===courtCut.scout){
+  p(badge,13,45,38,50,22,56,14,56,19,51);
+  p(metal,15,46,32,50,22,50);
+  p(dark,42,46,47,47,36,56,29,56);
+ }else if(field) {
   p(ink,15,40,28,45,40,40,38,47,27,54,16,48);
   p(badge,16,41,28,46,39,41,37,46,28,51,17,46);
   p(edge,16,41,31,47,26,47,17,44);

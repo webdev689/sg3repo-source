@@ -321,9 +321,9 @@ test('the last locked stack is reachable even with every grade and lock state pr
   recruitFile(open, alias).write(crew);
   const all = board().cargo.filter((one) => one.hold === vessel);
   assert.equal(all.length, vesselEntries);
-  assert.equal(gridSize(vessel, all.length), 136);
+  assert.equal(gridSize(vessel, all.length), 144);
   const last = all.at(-1)!;
-  assert.equal(last.cell, 131);
+  assert.equal(last.cell, vesselEntries - 1);
   assert.equal(last.locked, true);
   act({ kind: 'move', from: { hold: vessel, cell: last.cell }, to: pack });
   const moved = board().cargo.find((one) => one.hold === pack)!;

@@ -1,6 +1,8 @@
 // Only the equipped iron and its finish stay resident. Light, recoil, charge
 // and reticle choices can change every exposure without rebuilding the plate.
 import type { Foundry, WeaponSkin } from '../../../../shared/armory.ts';
+import { isMovingSkin } from '../../../../shared/armory.ts';
+import { coatSight, finishFilm } from './finishFilm.ts';
 import { skinned } from '../../platform/armory.ts';
 import { wrapMap } from '../keel/ink.ts';
 import { SHADE } from './fieldFinish.ts';
@@ -42,6 +44,8 @@ function prepare(s: Sight, finish: WeaponSkin | undefined) {
   // Pack the RGB swatches as RGBA in place, the same way firearmAtlas coats a cel.
   const base = plate.pixels,
     inserts = new Uint32Array(base.length);
+  const moving = isMovingSkin(finish);
+  const mask = moving ? new Uint8Array(base.length) : undefined;
   const palette = new Map<number, number>();
   for (let i = 0; i < base.length; i++) {
     const rgb = base[i]!;
@@ -50,14 +54,16 @@ function prepare(s: Sight, finish: WeaponSkin | undefined) {
     let pixel = palette.get(rgb);
     if (pixel === undefined) {
       pixel = 0xff000000 | (rgb >>> 16) | (rgb & 0xff00) | ((rgb & 255) << 16);
-      if (finish && !keep) pixel = skinned(pixel, finish);
+      if (finish && !moving && !keep) pixel = skinned(pixel, finish);
       palette.set(rgb, pixel);
     }
     base[i] = pixel;
     if (keep) inserts[i] = pixel;
+    else if (mask) mask[i] = 1;
   }
   return {
     weapon: s.weapon,
+    film: moving && mask && finishFilm(finish, base, mask, width, 56, 22),
     finish,
     base: wrapMap(new Uint8ClampedArray(base.buffer), width, height),
     inserts: wrapMap(new Uint8ClampedArray(inserts.buffer), width, height),
@@ -66,9 +72,18 @@ function prepare(s: Sight, finish: WeaponSkin | undefined) {
 
 let equipped: ReturnType<typeof prepare> | undefined;
 let lit: Pen | undefined;
-export function drawIron(g: Pen, s: Sight, finish: WeaponSkin | undefined, shade: number, lamp: string, cast: number) {
+export function drawIron(
+  g: Pen,
+  s: Sight,
+  finish: WeaponSkin | undefined,
+  shade: number,
+  lamp: string,
+  cast: number,
+  step = 0,
+) {
   if (equipped?.weapon !== s.weapon || equipped.finish !== finish) equipped = prepare(s, finish);
   let image = equipped.base;
+  if (equipped.film) coatSight(image, equipped.film, step);
   if (shade || cast) {
     const p = (lit ??= new OffscreenCanvas(width, height).getContext('2d')!);
     p.globalCompositeOperation = 'copy';
