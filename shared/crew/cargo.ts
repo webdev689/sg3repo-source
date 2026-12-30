@@ -1,8 +1,9 @@
+import { fieldSkins, movingSkins } from '../armory.ts';
 import { isProtection, protectionInfo, protectionName, type Protection } from './protection.ts';
 import type { Roster } from './recruitRoster.ts';
 
 export const parts = ['grip', 'laser', 'dot', 'optic', 'scope', 'extended', 'light'] as const;
-export const skins = ['dusk', 'glacier', 'solar'] as const;
+export const skins = [...fieldSkins, ...movingSkins] as const;
 export const materials = ['material', 'highGrade', 'anomalous'] as const;
 export type Part = (typeof parts)[number];
 export type Skin = (typeof skins)[number];
@@ -60,6 +61,9 @@ const goods = {
   dusk: ['Dusk', 'Violet graphite'],
   glacier: ['Glacier', 'Ice blue'],
   solar: ['Solar', 'Burnished amber'],
+  nebula: ['Nebula', 'Animated · Rose starlight in drifting indigo'],
+  faultline: ['Faultline', 'Animated · Embers run through blackened steel'],
+  undertow: ['Riptide', 'Animated · Turquoise currents over deep blue'],
   rationTin: ['Ration tin', 'The pull tab is still sealed.', 1],
   enamelMug: ['Enamel mug', 'A name is scratched into the base.', 1],
   playingCards: ['Playing cards', 'Someone drew a replacement ace.', 1],

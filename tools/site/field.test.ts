@@ -32,10 +32,7 @@ test('the launcher and website use one film catalogue and open only listed films
   }
   assert.equal(films.length, 4);
   assert.equal(new Set(films.map((film) => film.src)).size, films.length);
-  assert.deepEqual(
-    feed.features.map((story) => story.id),
-    Array.from(films, (film) => film.id),
-  );
+  assert.deepEqual(feed.features.map((story) => story.id).sort(), Array.from(films, (film) => film.id).sort());
   assert.equal(films.find((film) => film.id === 'ice')?.spoilers, true);
   assert.match(feed.features.find((story) => story.id === 'ice')?.tag ?? '', /spoilers/i);
   for (const note of feed.notes) {
@@ -67,4 +64,25 @@ test('every new film has ordered chapter jumps and a matching press download wit
       assert.equal('/' + row[3], film.poster);
     }
   }
+});
+
+test('every guide destination and editorial link resolves to an article in the launcher snapshot', () => {
+  const source = JSON.parse(read('launcher/dispatch.json')) as {
+    stories: { id: string; related: string }[];
+    features: { id: string; guideFirst?: boolean; article: string }[];
+    coverage: Record<string, [string, string]>;
+  };
+  const articles = new Set(source.stories.map((entry) => entry.id));
+  const links = Array.from(read('index.html').matchAll(/href="\/launcher\/#guide\/([^"]+)"/g), (match) => match[1]!);
+  assert.ok(links.includes('ice') && links.includes('court'));
+  for (const name of links) assert.ok(articles.has(name), name);
+  for (const entry of source.features) assert.ok(articles.has(entry.article));
+  for (const article of source.stories) assert.ok(feed.notes.some((item) => item.id === article.related));
+  for (const [release, [headline, guide]] of Object.entries(source.coverage)) {
+    assert.match(release, /^pr-\d+$/);
+    assert.ok(headline.trim() && articles.has(guide), guide);
+  }
+  assert.ok(source.features.find((feature) => feature.id === 'ice')?.guideFirst);
+  assert.match(read('field.js'), /predates The Last Shift/);
+  assert.doesNotMatch(read('index.html') + read('gameplay.js'), /Expeditions are still in testing|in the market/i);
 });

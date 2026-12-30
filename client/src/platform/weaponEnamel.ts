@@ -89,15 +89,15 @@ export function metalKeys(row: number) {
 
 const painted = new Set(metal.values());
 /** Already enameled HUD images can be reused across finishes. */
-export function finishMetal(colour: number, finish: WeaponSkin) {
-  return painted.has(colour >>> 0) ? skinned(colour, finish) >>> 0 : colour;
+export function finishMetal(colour: number, finish: WeaponSkin, x = 0, y = 0, step = 0) {
+  return painted.has(colour >>> 0) ? skinned(colour, finish, x, y, step) >>> 0 : colour;
 }
 
 /** Resolve keys in the original image, before a finish can merge them.
  * Masked lights, trim, glass and transparent edges pass through unchanged. */
-export function metalColour(colour: number, finish?: WeaponSkin) {
+export function metalColour(colour: number, finish?: WeaponSkin, x = 0, y = 0, step = 0) {
   const ink = metal.get(colour >>> 0);
-  return ink === undefined ? colour : finish ? skinned(ink, finish) >>> 0 : ink;
+  return ink === undefined ? colour : finish ? skinned(ink, finish, x, y, step) >>> 0 : ink;
 }
 
 /** Only pass owned, newly decoded weapon side views. Reuse the readback
@@ -118,7 +118,7 @@ export function enamelPicture(src: ImageBitmap, finish?: WeaponSkin): ImageBitma
   const pixels = new Uint32Array(frame.data.buffer);
   let changed = false;
   for (let i = 0; i < pixels.length; i++) {
-    const colour = metalColour(pixels[i]!, finish);
+    const colour = metalColour(pixels[i]!, finish, i % w, Math.floor(i / w));
     if (pixels[i] !== colour) {
       changed = true;
       pixels[i] = colour;

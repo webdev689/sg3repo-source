@@ -183,7 +183,7 @@ function startChapter(seconds) {
 }
 function chooseFilm(item, seconds = 0) {
   currentFilm = item;
-  $('#film-title').textContent = item.title;
+  $('#film-title').textContent = item.spoilers ? item.title + ' · Earlier build' : item.title;
   $('#film-summary').textContent = item.description || '';
   $('#film-summary').hidden = !item.description || !!item.chapters?.length;
   $('#video-select').value = item.id;
@@ -216,7 +216,7 @@ function openFilm(item = signal, seconds = 0) {
         '</time>';
       b.onclick = () => chooseFilm(clip);
       $('#film-list').append(b);
-      const label = clip.spoilers ? 'Spoilers · ' + clip.title : clip.title + ' · ' + clip.kind;
+      const label = clip.title + ' · ' + clip.kind;
       $('#video-select').add(new Option(label, clip.id));
     }
     $('#video-select').onchange = (e) => chooseFilm(library[e.target.selectedIndex]);

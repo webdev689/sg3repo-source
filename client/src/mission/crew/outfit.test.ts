@@ -9,6 +9,7 @@ import { bladeAtlas } from '../arms/bladeAtlas.ts';
 import { actorIndex, decodeActor } from './actorBank.ts';
 import { bladeOutfit } from './bladeOutfit.ts';
 import { combatBank, fieldAtlas } from './fieldAtlas.ts';
+import { courtCut } from '../../../../shared/crew/look.ts';
 import { attireFrom, style, type Ramp } from './look.ts';
 import { nativeHead, validateRig, wardrobe, type Rig } from './native.ts';
 import { combatWords, dressing, garment } from './outfit.ts';
@@ -95,17 +96,23 @@ if (stage) {
   const inflate = (name: ArtName) => new Uint8Array(inflateSync(read(name))).buffer;
   const rig = validateRig(JSON.parse(read('mission/crew/rig').toString()) as Rig);
   const skin = (JSON.parse(read('mission/crew/skin').toString()) as Ramp[])[2]!;
-  // The Commander's three, the recruit's fatigues and each faction's attire.
-  const uniforms = [0, 1, 2, 4, ...[0, 1, 2, 3].map((faction) => attireFrom + faction)].map((outfit) => {
-    const kit = wardrobe(style({ outfit, skin: 2, headset: 1 }));
-    const draw = character(rig, kit);
-    const heads = Array.from({ length: 8 }, (_, dir) => nativeHead(rig, kit, dir));
-    return { draw, heads, dress: dressing(rig, draw), melee: bladeOutfit(rig, kit, draw, heads) };
-  });
+  // All distinct Commander cuts and each faction's attire.
+  const uniforms = [0, 1, 2, 4, ...Object.values(courtCut), ...[0, 1, 2, 3].map((faction) => attireFrom + faction)].map(
+    (outfit) => {
+      const kit = wardrobe(style({ outfit, skin: 2, headset: 1 }));
+      const draw = character(rig, kit);
+      const heads = Array.from({ length: 8 }, (_, dir) => nativeHead(rig, kit, dir));
+      return { draw, heads, dress: dressing(rig, draw), melee: bladeOutfit(rig, kit, draw, heads) };
+    },
+  );
   const distinct = (sample: (uniform: (typeof uniforms)[number]) => Uint32Array) => {
     const frames = uniforms.map(sample);
-    for (let i = 1; i < frames.length; i++)
-      for (const other of frames.slice(0, i)) assert.ok(frames[i]!.filter((ink, j) => other[j] !== ink).length > 100);
+    for (const [i, frame] of frames.entries())
+      for (const other of frames.slice(0, i)) {
+        let changed = 0;
+        for (let j = 0; j < frame.length && changed <= 100; j++) if (other[j] !== frame[j]) changed++;
+        assert.ok(changed > 100);
+      }
   };
 
   test('pickup keeps the selected back panel and skirt across the R5 range load', async () => {
@@ -133,6 +140,41 @@ if (stage) {
         ({ heads, dress }) =>
           fallback.cell('Gatling', 'Sprint', dir, -1, 6, heads[dir]!, skin, undefined, dress).pixels,
       );
+    }
+  });
+
+  test('native weapons keep their paint in low poses without repainting skin, the pack or an empty grip', () => {
+    const bank = travelAtlas(inflate('mission/crew/travel'));
+    const { heads, dress } = uniforms[0]!;
+    for (const gun of ['Crimson', 'Dorset', 'Jovian', 'Saturnian'] as const) {
+      for (const clip of ['low', 'ads', 'creep', 'reload', 'slide', 'jump', 'boost'] as const) {
+        const frame = Math.floor(bank.frames(gun, clip) / 2);
+        const head = heads[2]!;
+        const visible = new Uint8Array(head.length);
+        const args = [gun, clip, 2, frame, head, skin, visible, dress] as const;
+        const base = bank.cell(...args);
+        const painted = bank.cell(...args, 'nebula', 11);
+        const label = gun + '/' + clip;
+        assert.deepEqual(painted.muzzle, base.muzzle, label);
+        const initial = painted.pixels.slice();
+        assert.notDeepEqual(initial, base.pixels, label);
+        painted.repaint?.(32);
+        for (const [i, c] of base.pixels.entries()) if (!c || visible[i]) assert.equal(painted.pixels[i], c, label);
+        painted.repaint?.(11);
+        assert.deepEqual(initial, painted.pixels, label);
+      }
+    }
+    for (const gun of [null, 'Gatling'] as const) {
+      const args = [gun, 'boost', 2, 10, heads[2]!, skin, undefined, dress] as const;
+      assert.deepEqual(bank.cell(...args, 'nebula', 4), bank.cell(...args));
+    }
+    // The only colours on both the powered pack and Horizon's steel must stay on the pack.
+    for (let dir = 0; dir < 8; dir++) {
+      const args = ['boost', dir, 12, heads[dir]!, skin, undefined, dress] as const;
+      const pack = new Set(bank.cell(null, ...args).pixels);
+      const normal = bank.cell('Jovian', ...args);
+      const painted = bank.cell('Jovian', ...args, 'faultline', 3);
+      for (const [i, pixel] of normal.pixels.entries()) if (pack.has(pixel)) assert.equal(painted.pixels[i], pixel);
     }
   });
 

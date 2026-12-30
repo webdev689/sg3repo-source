@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Paused } from '../platform/messages.ts';
 import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { factionGlyph } from './starfarerArt.ts';
-import { readPrefs } from '../platform/preferences.ts';
+import { readPrefs } from '../platform/fieldPreferences.ts';
 import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { STYLE } from './menuLook.ts';
 import { pauseStyle } from './pauseStyle.ts';
@@ -103,6 +103,7 @@ test('field controls follow the issued pack, blade and active utility', () => {
   assert.match(bindings({ boost: 0, touch: true }), /Boost in air.*Draw \/ Sheathe blade.*Hold B.*Strike \/ Chain/);
   assert.match(bindings({ tool: true }), /Repair Tool in hand \/ Put away/);
   assert.doesNotMatch(bindings({ tool: true }), /Use Medpatch/);
+  assert.doesNotMatch(bindings({ utilityEmpty: true }), /Use Medpatch|Repair Tool/);
 });
 
 test('deployment pause starts with Starfarer and a practice run goes back to the title unsaved', () => {
@@ -572,7 +573,7 @@ test('the Commander ID uses the authored wardrobe under the persistent header', 
   assert.match(html, /Oathwing banner[\s\S]*<nav/);
   const credential = html.split('<dialog id="ccCard"')[1]?.split('</dialog>')[0] ?? '';
   assert.match(credential, /Militia fatigues[\s\S]*Headwear/);
-  assert.equal(credential.match(/data-wear="outfit"/g)?.length, 4);
+  assert.equal(credential.match(/data-wear="outfit"/g)?.length, 8);
   assert.equal(credential.match(/data-glyph=/g)?.length, 16);
   assert.doesNotMatch(pauseView(html, 0), /ccDressing|ccGlyphs|data-wear/);
 });

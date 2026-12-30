@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { freshPrefs, readPrefs, withVolume } from './preferences.ts';
+import { freshPrefs as freshField, readPrefs as readField } from './fieldPreferences.ts';
 
 test('an older device record remains at the original defaults, newer device values round trip', () => {
   assert.deepEqual(readPrefs('{"volume":0.78}', false), freshPrefs(false));
@@ -71,17 +72,18 @@ test('a partial or malformed local record cannot pass out-of-bounds values to th
 test('keyboard preset and ordnance mode persist independently and invalid values fall back safely', () => {
   for (const keyPreset of ['classic', 'standard', 'close']) {
     for (const ordnanceMode of ['hold', 'toggle']) {
-      const prefs = { ...freshPrefs(true), keyPreset, ordnanceMode, invertY: true, music: 0.3 };
-      assert.deepEqual(readPrefs(JSON.stringify(prefs), false), prefs);
+      const prefs = { ...freshField(true), keyPreset, ordnanceMode, invertY: true, music: 0.3 };
+      assert.deepEqual(readField(JSON.stringify(prefs), false), prefs);
     }
   }
-  const old = readPrefs('{"volume":0.45,"sens":1.35,"assist":false}', false);
-  assert.deepEqual(old, { ...freshPrefs(false), volume: 0.45, sens: 1.35, assist: false });
+  assert.deepEqual(readField('{"keyPreset":"close","ordnanceMode":"hold"}', true), freshField(true));
+  const old = readField('{"volume":0.45,"sens":1.35,"assist":false}', false);
+  assert.deepEqual(old, { ...freshField(false), volume: 0.45, sens: 1.35, assist: false });
   assert.equal(old.keyPreset, 'standard');
   assert.equal(old.ordnanceMode, 'toggle');
   assert.deepEqual(
-    readPrefs('{"volume":0.78,"keyPreset":"constructor","ordnanceMode":["hold"]}', false),
-    freshPrefs(false),
+    readField('{"volume":0.78,"keyPreset":"constructor","ordnanceMode":["hold"]}', false),
+    freshField(false),
   );
-  assert.equal(readPrefs('{"volume":0.7,"keyPreset":"close","ordnanceMode":false}', false).keyPreset, 'close');
+  assert.equal(readField('{"volume":0.7,"keyPreset":"close","ordnanceMode":false}', false).keyPreset, 'close');
 });

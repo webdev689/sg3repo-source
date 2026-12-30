@@ -1461,3 +1461,109 @@ dialog .toast {
     gap: 6px;
   }
 }
+
+#guides {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(20px, 4vh, 52px) max(var(--edge), calc(50vw - 730px)) 32px;
+  background: radial-gradient(ellipse at 75% 0, #1a2636, transparent 65%), #0a0e15;
+}
+#guide-count {
+  margin: 14px 0;
+  color: var(--muted);
+}
+#guide-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.45vw, 24px);
+}
+#guide-list .empty {
+  grid-column: 1/-1;
+}
+.guide-card {
+  position: relative;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: #10161f;
+  border: 1px solid var(--rule);
+  transition: border-color 180ms;
+}
+.guide-card:is(:hover, :focus-visible) {
+  border-color: var(--bright);
+  background: #1b222c;
+}
+.guide-card img {
+  width: 100%;
+  object-fit: cover;
+  aspect-ratio: 2.1;
+  border-bottom: 1px solid var(--rule);
+}
+.guide-card svg {
+  position: absolute;
+  bottom: 20px;
+  right: 14px;
+  color: var(--bright);
+}
+.guide-caption {
+  display: grid;
+  gap: 5px;
+  padding: 15px 34px 16px 17px;
+}
+.guide-caption .meta {
+  color: var(--bright);
+}
+.guide-caption strong {
+  font:
+    700 clamp(1.22rem, 1.65vw, 1.8rem)/1.05 Barlow,
+    sans-serif;
+  text-transform: uppercase;
+}
+@media (max-width: 980px) {
+  #guide-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 730px) {
+  #guide-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #guides .archive-top {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #guides .archive-top h1 {
+    display: block;
+    font-size: 2rem;
+  }
+  .guide-caption {
+    padding: 12px;
+  }
+  .guide-card svg {
+    display: none;
+  }
+  .guide-caption .meta {
+    font-size: 0.7rem;
+  }
+}
+@media (max-width: 480px) {
+  #guides .search {
+    width: 100%;
+  }
+  #guide-list {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .guide-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .guide-card img {
+    width: 34%;
+    align-self: stretch;
+    aspect-ratio: 1.4;
+    border: none;
+  }
+}

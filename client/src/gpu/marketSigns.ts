@@ -1,6 +1,8 @@
 // Pixel lettering and painted enamel on the original High Market awnings.
 // These are in-world decals in the scene atlas, sampled by the same nearest filter as the faction signs.
 import { districts } from '../../../shared/crew/districts.ts';
+import type { MovingSkin } from '../../../shared/armory.ts';
+import { finishCanLayers } from '../platform/finishCan.ts';
 import { marketNames } from '../platform/market.ts';
 import { atelierPlot } from './marketPlan.ts';
 import { finish, marks } from '../platform/marketSigns.ts';
@@ -145,6 +147,7 @@ export interface CounterArt {
   emblem: string;
   swatch: OffscreenCanvas | null;
   finishName: string;
+  animated?: { id: MovingSkin; name: string };
 }
 
 function fittings(pen: Pen, art?: CounterArt) {
@@ -164,13 +167,31 @@ function fittings(pen: Pen, art?: CounterArt) {
     paint(base, left + 2, top + 1, 96, 13);
     paint(accent, left + 2, top, 96);
     paint(trim, left + 2, top + 14, 96);
-    label(pen, (name || '').toUpperCase(), centre, top + 4, 1, cream);
-    for (const x of [left + 10, left + 89]) star(paint, x, top + 28, 3, accent);
+    // The field and Atelier names need seven and nine letters respectively.
+    if (i === 2 && art?.animated) {
+      label(pen, art.finishName.toUpperCase(), 144, top + 4, 1, cream);
+      label(pen, art.animated.name.toUpperCase(), 193, top + 4, 1, cream);
+      paint(trim, 165, top + 1, 1, height - 1);
+    } else {
+      label(pen, (name || '').toUpperCase(), centre, top + 4, 1, cream);
+      for (const x of [left + 10, left + 89]) star(paint, x, top + 28, 3, accent);
+    }
     paint(accent, left, top + height, 100);
   }
   if (art?.outfit) pen.drawImage(art.outfit, 17, 20, 72, 96);
   if (art?.glyph) pen.drawImage(art.glyph, 155, 23, 32, 32);
-  if (art?.swatch) pen.drawImage(art.swatch, 153, 84, 32, 32);
+  if (art?.swatch) pen.drawImage(art.swatch, art.animated ? 128 : 153, 84, 32, 32);
+  if (art?.animated) {
+    // Stamp the inventory tin only when this shelf changes. The moving weapon preview belongs at the counter.
+    pen.save();
+    pen.translate(177, 84);
+    pen.scale(32 / 48, 32 / 48);
+    for (const [color, path] of finishCanLayers(art.animated.id)) {
+      pen.fillStyle = '#' + color;
+      pen.fill(new Path2D(path));
+    }
+    pen.restore();
+  }
   for (let i = 0; i < 10; i++) {
     const x = 9 + i * 21;
     paint(['#a5535b', '#e6af69', '#71a3a9', '#558473', '#b78ca9'][i % 5]!, x, 122, 18, 5);

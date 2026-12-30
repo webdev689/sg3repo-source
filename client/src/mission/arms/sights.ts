@@ -76,7 +76,7 @@ export function drawSight(
   g: Pen,
   s: Sight,
   view: Pick<Firearm, 'turns'>,
-  f: Pick<Firing, 'moving' | 'steady' | 'tick' | 'shift' | 'fill' | 'finish'>,
+  f: Pick<Firing, 'moving' | 'steady' | 'tick' | 'shift' | 'fill' | 'finish'> & { step?: number },
   options?: SightOptions,
   light?: Point,
   coat?: FieldFinish,
@@ -93,7 +93,7 @@ export function drawSight(
   g.lineCap = 'butt';
   g.lineJoin = 'bevel';
   if (s.kind === 'iron') {
-    drawIron(g, s, f.finish, shade, lamp, cast);
+    drawIron(g, s, f.finish, shade, lamp, cast, f.step);
     // Warden's original two charge bars lived on the retired gate. The same live
     // fill now drives a recessed strip on the new gate, below the sight line.
     if (s.weapon === 'Warden') {
@@ -106,7 +106,7 @@ export function drawSight(
   } else {
     if (s.kind === 'projection') projection(g, s.maker, accent);
     else if (plate) {
-      drawOptic(g, plate, shade, lamp, cast);
+      drawOptic(g, plate, shade, lamp, cast, f.step);
       if (coat) lensWater(g, coat, 0, 0, plate.across - 2, plate.down - 2);
     }
     const tint =

@@ -1,5 +1,6 @@
 // A projection of public stock. Account balances, purchases and holdings never
 // enter a shelf texture. The fitting follows this visitor’s commander.
+import { isMovingSkin } from '../../../shared/armory.ts';
 import { artPicture, retryMs } from '../mission/fetch.ts';
 import type { CounterArt } from '../gpu/marketSigns.ts';
 import { presets } from '../../../shared/crew/marketBanners.ts';
@@ -20,7 +21,9 @@ function cut(sheet: ImageBitmap, x: number, y: number, w: number, h: number) {
 
 export async function courtSamples(timeMs: number) {
   const tailored = marketStock('atelier', timeMs);
-  const skin = tailored.items.find((item) => item.kind === 'skin');
+  const tins = tailored.items.filter((item) => item.kind === 'skin');
+  const skin = tins.find((item) => !isMovingSkin(item.id));
+  const animated = tins.find((item) => isMovingSkin(item.id));
   const patch = tailored.items.find((item) => item.kind === 'glyph');
   const uniform = tailored.items.find((item) => item.kind === 'outfit');
   const [marks, icons] = await Promise.all([
@@ -40,8 +43,9 @@ export async function courtSamples(timeMs: number) {
         : null;
     return {
       glyph,
-      swatch: skin ? icon(skin.id, 0) : null,
+      swatch: skin && !isMovingSkin(skin.id) ? icon(skin.id, 0) : null,
       finishName: skin?.name ?? '',
+      ...(animated && isMovingSkin(animated.id) && { animated: { id: animated.id, name: animated.name } }),
       uniform: uniform?.name ?? '',
       outfitId: uniform?.kind === 'outfit' ? uniform.id : undefined,
       emblem: patch?.name ?? '',

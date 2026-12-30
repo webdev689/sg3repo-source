@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { isMovingSkin } from '../armory.ts';
 import { type CargoItem, type CargoSlot, firstFit, salvage } from '../cargo.ts';
 import { addCargo, countCargo, isPart, materials, parts, skins, STACK_MOST, takeCargo, vessel } from './cargo.ts';
 import { sent } from './crewForTests.ts';
@@ -314,6 +315,8 @@ const kinds = [
   ...[...materials, ...skins].map((item) => ({ item, tier: 0 })),
   ...parts.flatMap((item) => [0, 1, 2, 3, 4].map((tier) => ({ item, tier }))),
 ];
+// A soldier can carry any kind of tin down. Only field finishes can be newly found there.
+const fieldKinds = kinds.filter(({ item }) => !isMovingSkin(item));
 /** How many of each of the workshop's goods `things` come to, with the parts on guns and, unless only what lies `loose`
  *  counts, what the guns and supplies break down to. */
 function worth(things: readonly Down[], loose = false) {
@@ -340,6 +343,8 @@ function round(seed: number, doing: Doing, told = true) {
   const below = (most: number) => Math.floor(chance() * most);
   const pick = <T>(all: readonly T[]) => all[below(all.length)]!;
   const { crew, board, works, gear, launch, settles, have } = aboard(1 + below(3), (crew) => {
+    // Only the serial-only compatibility comparison predates worn gear. Keep armor in the other loss trials.
+    if (doing === 'nothing') delete crew.goods;
     for (const { item, tier } of kinds) if (chance() < 0.3) addCargo(crew, item, tier, 1 + below(9));
     for (let left = 2 + below(6); left--;)
       findGun(crew, below(5), chance() < 0.7 ? { under: { item: pick(['grip', 'laser']), tier: 3 + below(2) } } : {});
@@ -407,7 +412,7 @@ function round(seed: number, doing: Doing, told = true) {
       }
   }
   for (const [pad, { down }] of gone.entries()) {
-    const { item, tier } = pick(kinds);
+    const { item, tier } = pick(fieldKinds);
     const find = { id: `field-l${pad}-weapon0-0`, kind: item, tier, count: 1 };
     if (put(find)) finds.push(find);
     if (home[pad]) back.push(...down!.filter(({ id }) => id === gone[pad]!.held));
@@ -449,7 +454,7 @@ test('no order given meanwhile makes an item, saves a lost one or loses more tha
     }
 });
 
-test('left alone, a crew comes to exactly what the serials alone would leave it', () => {
+test('without worn gear or new orders, settlement agrees with legacy serial-only reports', () => {
   for (let seed = 0; seed < 25; seed++) {
     const [said, silent] = [true, false].map((told) => round(seed, 'nothing', told).crew);
     for (const report of said!.reports) delete (report as { lost?: unknown }).lost;

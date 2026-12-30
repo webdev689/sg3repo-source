@@ -1,7 +1,8 @@
+import { fieldSkins } from '../armory.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { CargoSlot } from '../cargo.ts';
-import { addCargo, countCargo, isPart, isSkin, parts, salvage, skins } from './cargo.ts';
+import { addCargo, countCargo, isPart, isSkin, parts, salvage } from './cargo.ts';
 import { syncCrew } from './commanderCrew.ts';
 import { crewOf, now, sent, sortie } from './crewForTests.ts';
 import { contents } from './fieldCargo.ts';
@@ -40,7 +41,7 @@ test('field lots are repeatable, each weapon case has a fitting, and all grades,
       }
     }
   }
-  assert.deepEqual(items, new Set([...parts, ...skins, ...salvage, 'material', 'highGrade', 'anomalous']));
+  assert.deepEqual(items, new Set([...parts, ...fieldSkins, ...salvage, 'material', 'highGrade', 'anomalous']));
   assert.deepEqual(tiers, new Set([0, 1, 2, 3, 4]));
   assert.ok(finishes > 0 && finishes < rolls * 3 * 0.03);
   assert.ok(storageOf(crew)['vessel']!.items.length >= items.size);

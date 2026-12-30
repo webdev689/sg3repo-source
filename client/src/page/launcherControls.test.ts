@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { keyPresets, ordnanceModes } from '../platform/keyBindings.ts';
-import { freshPrefs, readPrefs } from '../platform/preferences.ts';
+import { freshPrefs, readPrefs } from '../platform/fieldPreferences.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { deployedAt } from './pausedForTests.ts';
 
@@ -35,6 +35,11 @@ test('launcher saves and labels match the deployed keyboard layout and ordnance 
       assert.equal(prefs.keyPreset, preset.id);
       assert.equal(prefs.ordnanceMode, mode.id);
       const html = pausedCard(deployedAt('operation', { tool: true, brought: [12] }), saved);
+      const empty = pausedCard(deployedAt('operation', { utilityEmpty: true }), saved);
+      assert.doesNotMatch(empty, /Use Medpatch \/ Inspect Utility|Repair Tool in hand/);
+      const equipped = pausedCard(deployedAt('operation', { utilityEmpty: false }), saved);
+      const utility = rows.find(([name]) => name === 'Use utility')![1]!;
+      assert.ok(equipped.includes('Use Medpatch / Inspect Utility</th><td>' + utility + '</td>'));
       for (const label of [
         'Melee attack',
         'Draw / Sheathe blade',

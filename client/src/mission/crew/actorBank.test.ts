@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fieldSkins, movingSkins } from '../../../../shared/armory.ts';
 import { ART } from '../../platform/art.ts';
 import { finishMetal } from '../../platform/weaponEnamel.ts';
 import { actorBank, actorIndex, decodeActor, loadActorIndex } from './actorBank.ts';
@@ -45,8 +46,10 @@ if (stage) {
       for (const action of ['Ready', 'ADS', 'Reload'] as const) {
         const frame = Math.floor(bank.clip(key, action).ms.length / 2);
         const bare = bank.cell(key, action, 2, -1, frame, head, skin);
-        for (const finish of ['dusk', 'glacier', 'solar'] as const) {
+        assert.equal(bare.repaint, undefined);
+        for (const finish of fieldSkins) {
           const coated = bank.cell(key, action, 2, -1, frame, head, skin, undefined, undefined, finish);
+          assert.equal(coated.repaint, undefined);
           assert.deepEqual(coated.muzzle, bare.muzzle, key);
           let changed = 0;
           for (const [i, c] of bare.pixels.entries()) {
@@ -55,6 +58,27 @@ if (stage) {
             changed++;
           }
           assert.ok(changed > 0, key + ' ' + action + ' ' + finish);
+        }
+        for (const finish of movingSkins) {
+          const coated = bank.cell(key, action, 2, -1, frame, head, skin, undefined, undefined, finish, 7);
+          const first = coated.pixels.slice();
+          const message = [key, action, finish].join(' ');
+          assert.deepEqual(coated.muzzle, bare.muzzle, message);
+          assert.equal(coated.repaint?.(7), false, message);
+          let changed = false;
+          for (const phase of [21, 35, 49, 7]) {
+            assert.equal(coated.repaint?.(phase), true, message);
+            for (let i = 0; i < bare.pixels.length; i++) {
+              const c = bare.pixels[i]!;
+              if (coated.pixels[i] !== first[i]) changed = true;
+              if (coated.pixels[i] === c) continue;
+              const x = (i % 96) - bare.muzzle[0],
+                y = Math.floor(i / 96) - bare.muzzle[1];
+              assert.equal(coated.pixels[i], finishMetal(c, finish, 3 * x, 3 * y, phase), message);
+            }
+          }
+          assert.ok(changed, message);
+          assert.deepEqual(coated.pixels, first, 'returning to a step restores the same colours');
         }
       }
     }

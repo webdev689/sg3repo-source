@@ -211,7 +211,7 @@ test('the sole square seller charges Shards for cosmetics, honors prior ownershi
   const before = board('atelier');
   assert.deepEqual(
     before.items.map(({ item }) => item.kind),
-    ['outfit', 'glyph', 'skin'],
+    ['outfit', 'glyph', 'skin', 'skin'],
   );
   assert.equal(
     before.items.every(({ item }) => currencyOf(item) === 'shards'),

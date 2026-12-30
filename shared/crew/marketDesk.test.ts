@@ -158,7 +158,8 @@ test('an envoy issues one rolled serial per lot independently of recruit equipme
   });
   assert.equal(hire.credits, board.credits - 100);
   assert.equal(saved().soldiers[0]!.weapon, saved().guns[1]!.id);
-  assert.equal(saved().guns[1]!.type, 0);
+  assert.equal(saved().guns[1]!.type, board.candidates[0]!.frame);
+  assert.equal(saved().guns[1]!.nameMark, board.candidates[0]!.kit.nameMark);
   assert.deepEqual(saved().guns[0], gun);
   assert.notEqual(saved().guns[1]!.id, gun.id);
   assert.equal(selectedStarfarer(localCrew(open, owner), owner)?.id, board.candidates[0]!.id);
@@ -279,7 +280,7 @@ test('only a paid, validated glyph reaches this commander’s banner collection,
   const list = show('atelier');
   assert.deepEqual(
     list.items.map((offer) => offer.price),
-    [75, 50, 40],
+    [75, 50, 40, 40],
   );
   const glyph = list.items[1]!.item;
   assert.ok(glyph.kind === 'glyph');
@@ -289,7 +290,7 @@ test('only a paid, validated glyph reaches this commander’s banner collection,
   assert.throws(() => buy('atelier', 1, day), /enough Shards/);
   assert.deepEqual(
     show('atelier').items.map((entry) => entry.owned),
-    [1, 1, 0],
+    [1, 1, 0, 0],
   );
   assert.deepEqual(localMarketGlyphs(saved(), ' MERCER '), [glyph.id]);
   assert.deepEqual(localMarketGlyphs(saved(), 'Other'), []);

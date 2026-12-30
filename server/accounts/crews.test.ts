@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { isMovingSkin } from '../../shared/armory.ts';
 import { sent, sortie } from '../../shared/crew/crewForTests.ts';
 import type { CrewOrder } from '../../shared/crew/crewOrder.ts';
 import { crewOwner, type CommanderFile } from '../../shared/crew/crewOwner.ts';
@@ -110,6 +111,35 @@ test('two orders at once never spend the same Credits', async () => {
   const answers = await Promise.all([crew(buying(before)), crew(buying(before))]);
   assert.equal(answers.filter(({ body }) => body['refused'] === null).length, 1);
   assert.equal(wallet((await crew()).body['crew']), wallet(before) - 300);
+});
+
+test('two concurrent Atelier purchases and two applications charge the account and paint its weapon only once', async () => {
+  const { crew, deps, id, clock } = await world();
+  const read = async () => JSON.parse((await crew()).body['crew'] as string) as Roster;
+  const lead = (await read()).soldiers[0]!;
+  const flight = sortie('shards', [sent(lead, { gun: lead.weapon })], { credits: 0, at: clock.now });
+  const found = { alias: file.alias, credits: 0, alloy: 0, shards: 80, sortie: flight };
+  assert.ok(await pay(deps.database, id, savedGame(0), JSON.stringify(found)));
+  const before = await read();
+  const open = () => ({ getItem: () => JSON.stringify(before), setItem: () => assert.fail() });
+  const board = marketDesk(open, file.alias, 'atelier', clock.now);
+  const tin = board.items.find(({ item }) => item.kind === 'skin' && isMovingSkin(item.id))!.item;
+  assert.ok(tin.kind === 'skin');
+  const submitTwice = async (request: CrewOrder) => {
+    const answers = await Promise.all([crew(request), crew(request)]);
+    assert.equal(answers.filter(({ body }) => body['refused'] === null).length, 1);
+    assert.equal(answers.filter(({ body }) => /changed/.test(String(body['refused']))).length, 1);
+  };
+  await submitTwice({ desk: 'market', id: 'atelier', order: { key: marketKey(tin), revision: board.revision } });
+  const bought = await read();
+  assert.equal(bought.shards, 40);
+  assert.equal(countCargo(bought, tin.id), 1);
+  const order = { kind: 'skin', skin: tin.id, gun: lead.weapon, revision: boardOf(bought).revision } as const;
+  await submitTwice({ desk: 'workshop', order });
+  const painted = await read();
+  assert.equal(painted.shards, 40);
+  assert.equal(countCargo(painted, tin.id), 0);
+  assert.equal(boardOf(painted).guns.find((gun) => gun.id === lead.weapon)?.weapon?.skin, tin.id);
 });
 
 test('a page sets no price: free offers it was not given, and orders from outside the city, are refused', async () => {

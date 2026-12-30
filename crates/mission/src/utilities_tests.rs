@@ -308,6 +308,30 @@ fn packed() -> Run {
 }
 
 #[test]
+fn empty_slot_stays_empty_on_resupply_and_leaves_collected_and_packed_patches_intact() {
+    let mut run = packed();
+    let raw = r#"{"handling":"","skill":"","habit":"","conditioning":"","drills":[],"effects":[],"bionics":[],
+        "utility":"none"}"#;
+    run.soldier = crate::soldier::Soldier::read(&crate::json::parse(raw).unwrap()).unwrap();
+    run.fill_slot();
+    run.stock_up();
+    assert!(run.tool.is_none());
+    assert_eq!(run.profile.haul.field.medkit, [0; 5]);
+    assert!(!run.short_of_supplies());
+    run.player.hp = 10.;
+    assert!(!run.use_medpatch(Medpatch::Rare));
+    run.profile.haul.field.medkit[0] = 1;
+    assert!(!run.use_medpatch(Medpatch::Common));
+    run.command(Command::Utility);
+    assert!(run.patch.is_none());
+    assert!(run.state_json().contains(r#""utilityEmpty":true"#));
+    assert_eq!(run.profile.haul.field.medkit[0], 1);
+    run.soldier = crate::soldier::Soldier::default();
+    assert_eq!(run.spare_patches(), [0, 0, 2]);
+    assert_eq!(run.next_patch(), Some(Medpatch::Common));
+}
+
+#[test]
 fn packed_patches_follow_the_issued_lot_and_a_lock_or_a_tool_keeps_them_intact() {
     let mut run = packed();
     run.profile.haul.field.medkit = [1, 0, 0, 0, 0];

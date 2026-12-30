@@ -1,7 +1,7 @@
 // The data-only combat bake has one independently indexed chunk per native gun.
 // Facing, gait and action time remain separate axes, including during recoil.
-import { FOUNDRY_MODELS, type WeaponSkin } from '../../../../shared/armory.ts';
-import { metalColour, metalKeys } from '../../platform/weaponEnamel.ts';
+import { isMovingSkin, type WeaponSkin } from '../../../../shared/armory.ts';
+import { coat, coatingsFor, type Coatings } from './fieldMetal.ts';
 import type { Gun } from '../run.ts';
 import type { Ramp } from './look.ts';
 import { combatWords, garment, type Dressing } from './outfit.ts';
@@ -34,6 +34,8 @@ export interface FieldCell {
   pixels: Uint32Array;
   muzzle: readonly [number, number];
   breech?: readonly [number, number];
+  /** Repaint only the visible gun metal when the room's finish clock advances. */
+  repaint?(this: void, phase: number): boolean;
 }
 
 export interface FieldAtlas<Key extends string = Gun, Action extends string = FieldAction> {
@@ -51,6 +53,7 @@ export interface FieldAtlas<Key extends string = Gun, Action extends string = Fi
     visibleHead?: Uint8Array,
     dress?: Dressing,
     finish?: WeaponSkin,
+    phase?: number,
   ): FieldCell;
 }
 
@@ -112,7 +115,7 @@ function open<Key extends string, Action extends string>(
     offset += palette.byteLength;
     const joints = new Int16Array(data, offset, count * combatWords);
     offset += joints.byteLength;
-    chunks[gun] = { clips, frames, rows, palette, joints, coatings: finishes.get(gun.split('/')[0]!) };
+    chunks[gun] = { clips, frames, rows, palette, joints, coatings: coatingsFor(gun.split('/')[0]!) };
   }
   if (offset !== data.byteLength) throw Error('Unexpected combat atlas size');
   return chunks;
@@ -132,27 +135,6 @@ function over(pixel: number, fx: number) {
 export function tone(hex: string) {
   const rgb = parseInt(hex.slice(1), 16);
   return 0xff000000 | ((rgb & 255) << 16) | (rgb & 65280) | (rgb >> 16);
-}
-
-// Untagged actor texels include the gun, glass, flash, boots and shadows.
-// Only the fitted model's three metal ramps are eligible. Other foundries'
-// swatches can coincide with those shadows. The staged bank has native
-// colours, while regenerated solids already carry the display palette.
-type Coatings = Map<WeaponSkin | undefined, Map<number, number>>;
-const finishes = new Map<string, Coatings>();
-for (const [maker, foundry] of (['Dorset', 'Crimson', 'Jovian', 'Saturnian'] as const).entries()) {
-  const keys = [0, 1, 2].flatMap((k) => metalKeys(maker * 3 + k));
-  const coatings: Coatings = new Map();
-  for (const finish of [undefined, 'dusk', 'glacier', 'solar'] as const) {
-    const colours = new Map<number, number>();
-    for (const key of keys) {
-      const colour = metalColour(key, finish);
-      colours.set(key, colour);
-      colours.set(metalColour(key), colour);
-    }
-    coatings.set(finish, colours);
-  }
-  for (const model of FOUNDRY_MODELS[foundry]) finishes.set(model, coatings);
 }
 
 /** Read a decompressed field.bin without fetching assets or creating canvases. */
@@ -199,10 +181,12 @@ export function combatBank<Key extends string, Action extends string>(
     socket(gun, action, dir, step, index) {
       return socket(gun, frame(gun, action, dir, step, index));
     },
-    cell(gun, action, dir, step, index, head, skin, visibleHead, dress, finish) {
+    cell(gun, action, dir, step, index, head, skin, visibleHead, dress, finish, phase = 0) {
       visibleHead?.fill(0);
       const { frames, rows, palette, joints, coatings } = chunks[gun];
-      const paint = coatings?.get(finish);
+      const moving = isMovingSkin(finish) ? finish : undefined;
+      const paint = coatings?.get(moving ? undefined : finish);
+      const plate: number[] | undefined = moving && paint ? [] : undefined;
       let at = frame(gun, action, dir, step, index);
       const pose = (at / 81) * combatWords;
       // The heavy bank keeps the other end of the barrel in the high word of this same exposure.
@@ -234,13 +218,16 @@ export function combatBank<Key extends string, Action extends string>(
           else if (cloth) pixels[dst] = fx;
           else if (palette[pos]) {
             const pixel = palette[pos];
-            pixels[dst] = paint && !tag && !fx ? (paint.get(pixel) ?? pixel) : pixel;
+            const metal = !tag && !fx ? paint?.get(pixel) : undefined;
+            pixels[dst] = metal ?? pixel;
+            if (plate && metal !== undefined) plate.push(dst, metal);
           }
           dst++;
         }
       }
-      if (rear) return { pixels, muzzle, breech: [rear & 255, rear >> 8] as const };
-      return { pixels, muzzle };
+      const cell: FieldCell = { pixels, muzzle };
+      if (rear) cell.breech = [rear & 255, rear >> 8];
+      return coat(cell, moving, plate, phase);
     },
   };
 }

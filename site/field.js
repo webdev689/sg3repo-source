@@ -51,8 +51,9 @@ window.stargrimFilms = [
   {
     id: 'ice',
     title: 'The Ice House',
-    kind: 'Expedition preview · Spoilers',
-    description: 'The crew left years ago. Someone still clocks in every morning. This preview reveals the ending.',
+    kind: 'Earlier build · Spoilers',
+    description:
+      'An earlier Expedition aboard the freighter. This film predates The Last Shift and reveals the original ending.',
     seconds: 162,
     spoilers: true,
     chapters: [

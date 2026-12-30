@@ -56,6 +56,7 @@ export function character(data:Rig,opt:Uniform) {
  const {graphite,rubber,suit,trousers:plainTrouser,shoe}=fabrics(data,opt.outfit)
  const leather=palette(...ramps.leather)
  const o=opt.outfit,A=o===0,B=o===1,I=o===2,M=garmentOf(o),skin=data.skin[opt.tone]!.map(row=>pack(...row))
+ const long=I||!!M?.lining,padded=B||M?.padded
  const heads = new Map<number, Uint32Array>()
  return function draw(id:Clip='idle',f=0,d=0,custom?:Pose,voice?:boolean,fit?:Fitting){
  if(!Number.isInteger(d)||d<0||d>7||!Number.isInteger(f)||f<0||f>=timing[id].frames) throw RangeError('Unknown Commander pose')
@@ -135,7 +136,7 @@ export function character(data:Rig,opt:Uniform) {
      if(M)return light(M.trousers(side,j,u,out,front,low,a),shade)
      return light(pick(plainTrouser,a),shade)
    }
-   bone(root,knee,B?4.1:3.82,B?3.68:3.29,(u,k,t)=>pant(u,k,t),1,-.1,.88,.63)
+   bone(root,knee,padded?4.1:3.82,padded?3.68:3.29,(u,k,t)=>pant(u,k,t),1,-.1,.88,.63)
    // A single outer surface runs from the knee to the ankle. The cloth
    // ends at the cuff, so it cannot flicker through the boot shaft.
    const cuff=.648
@@ -218,12 +219,12 @@ export function character(data:Rig,opt:Uniform) {
  // under the collar and above the belt, away from insignia and fastenings.
  function body(){
    const top=round(N[1]),belt=round(P[1])-5
-   let tail=I?53:B?44:46
-   if(I&&fit?.travel){
+   let tail=M?.hem??(I?53:B?44:46)
+   if(long&&fit?.travel){
      // Fold the long skirts over bent knees and the deck during a slide.
      const [left,right]=pose.limbs
      const hang=clamp(((left.K![1]+right.K![1])*.5-hip[1])/12)
-     tail=min(48+round(5*hang),38+pivot[1]-belt)
+     tail=min(tail,48+round(5*hang),38+pivot[1]-belt)
    }
    const squash=15-(belt-top)
    const phase=(f/timing[id].frames)*2*PI
@@ -235,15 +236,16 @@ export function character(data:Rig,opt:Uniform) {
     const n=y-top
     const h=y>=belt?38+y-belt:fit?.travel?23+round(15*n/(belt-top)):23+n+(n>=6&&squash>=2?1:0)
     const v=clamp((n-1)/(belt+4-top))
-    const kick=I?clamp((h-42)/11):0
+    const kick=long?clamp((h-42)/11):0
     const swing=moving?kick*(fast?1.45:.76):0
     const pull=swing*(1.73+.27*abs(stride))
     const center=lerp(N,P,v)
     const x0=round(center[0]-s*pull+c*rearFold*swing*.50)
     const z0=center[2]-c*pull-s*rearFold*swing*.50
     let w=h===24?3.8:h===25?5.6:h===26?8.2:h<31?9.05:h<35?8.65:h<38?7.7:h<41?7.05:7.42
-    if(h>=41)w+=I?.15*(h-41):A?.09*(h-41):.2
-    if(B&&h>27&&h<40)w+=.7
+    if(h>=41)w+=long?.15*(h-41):A?.09*(h-41):.2
+    if(padded&&h>27&&h<40)w+=.7
+    if(M?.mantle&&h<32)w+=min(1.8,(h-23)*.55)
     const thick=h<26?3.75:h<32?5.85:h<37?5.15:h<=40?4.76:5.75+.09*(h-41)+swing*2.1
     const turn=angle-lean*(1-v)
     const cs=cos(turn),sn=sin(turn),hw=hypot(w*cs,thick*sn)
@@ -252,7 +254,7 @@ export function character(data:Rig,opt:Uniform) {
      const X=w*(cs*w/hw*hN-sn*thick/hw*r),Z=thick*(sn*thick/hw*hN+cs*w/hw*r)
      const a=round(X),m=abs(a),front=Z>0
      const sideBias=(X<0?1:-1)
-     const hemLift=I&&h>=46?round(max(0,front?stride*sideBias:-rearFold*sideBias)*swing*(front?1.85:1.14)):0
+     const hemLift=long&&h>=46?round(max(0,front?stride*sideBias:-rearFold*sideBias)*swing*(front?1.85:1.14)):0
      const hem=tail-hemLift
      if(h>hem)continue
      const q=abs(hN),edge=hw-abs(u)
@@ -291,8 +293,12 @@ export function character(data:Rig,opt:Uniform) {
        if(h>yoke&&h<36&&a===-1)col=cloth(.6)
        if(h>=42&&a===0)col=cloth(-1.62)
      }
+     // Share the Envoy's split and stride with every lined coat.
+     const opening=long&&front&&h>41?abs(X-kick*stride*.32)-(.32+kick*1.93+swing*.82):Infinity
+     if(opening<0)continue
      if(M){
        col=M.jacket(a,h,front,tone,shade)
+       if(M.lining&&h>41&&(opening<1.04||h===hem-1))col=pick(M.lining,tone-1.35)
      }else if(A){
        // Fleet dress tunic, stand collar, turned lapel, paired buttons,
        // enamel ribbon bar and a folded split skirt below the belt.
@@ -400,10 +406,7 @@ export function character(data:Rig,opt:Uniform) {
          if(h===hem-1)col=pick(trim,3.94-darken*.64)
          if(h===hem)col=cloth(-1.82)
          if(front){
-           const inside=X-kick*stride*.32
-           const gap=.32+kick*1.93+swing*.82
-           if(abs(inside)<gap)continue
-           if(abs(inside)<gap+1.04)col=pick(trim,2.42-darken*.55)
+           if(opening<1.04)col=pick(trim,2.42-darken*.55)
            if(a>=4&&a<=6&&h<=49+.55*(a-4)){
              col=pick(trim,a===4?4.07:a===6?1.24:3.18)
              if(h===49)col=metallic(4.42)
@@ -413,11 +416,10 @@ export function character(data:Rig,opt:Uniform) {
            if(h>=44&&m===1)col=cloth(-1.05)
            if(h===43&&m<2)col=cloth(.73)
          }
-         // Prevent the knees from punching isolated holes in the coat.
-         const prev=y*96+x
-         if(owner[prev]===1&&depth[prev]!-z<2.65&&h<=hem)z=max(z,depth[prev]!+.04)
        }
      }
+     // Prevent the knees from punching isolated holes in a long coat.
+     if(long&&h>41&&owner[y*96+x]===1&&depth[y*96+x]!-z<2.65)z=max(z,depth[y*96+x]!+.04)
      if(h<26&&m<3&&front)col=pick(skin,3.2-.5*a)
      if(h<=27&&m<=5)col=light(col,.78)
      if(edge<1)col=light(col,.78)
@@ -501,14 +503,14 @@ export function character(data:Rig,opt:Uniform) {
      return pick(suit,a+(B?.66:I?.74:.12))
    }
    const frontDepth=near>.6?1.2:.1
-   bone(shoulder,E,B?3.29:2.95,B?2.91:2.46,sleeve,4,frontDepth,.65,.56)
+   bone(shoulder,E,M?.mantle?4.1:padded?3.29:2.95,padded?2.91:2.46,sleeve,4,frontDepth,.65,.56)
    // A shoulder board stays seated even when the sleeve lifts for a salute.
-   if(A&&abs(c)>.58){
+   if((A||M?.boards)&&abs(c)>.58){
     const t=lerp(sh,shoulder,.61),q:Vec=[...shoulder]
     t[1]-=1.26;q[1]-=1.45
     bone(t,q,.94,.91,(_u,k,g)=>pick(brass,5.58-g*4.8-k*.84-(k>.4&&k<.56?1.46:0)),4,4.31,.6,.71)
    }
-   bone(E,wrist,B?2.9:2.52,B?2.16:1.97,fore,5,frontDepth+.22,.61,.20)
+   bone(E,wrist,padded?2.9:2.52,padded?2.16:1.97,fore,5,frontDepth+.22,.61,.20)
    if(fit)return
    const relaxed=!moving&&(id==='idle'||(wave||salute)&&side===1)
    if(relaxed){hand=[...hand];hand[0]-=side*.5}

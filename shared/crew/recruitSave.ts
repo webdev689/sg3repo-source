@@ -1,5 +1,6 @@
 // The local portable save stays in the commander's original Studio slot. Check
 // every relationship the desk uses before allowing a write, including loans.
+import { nameOfMark } from './weaponNames.ts';
 import { readMods } from './weaponKit.ts';
 import { migrateCargo, saveGrids, storageOf } from './storage.ts';
 import { commandRecord } from './commandRecord.ts';
@@ -8,7 +9,7 @@ import { masteryLevels } from './mastery.ts';
 import { validTrade, validFactions } from './marketLimits.ts';
 import { presetId } from './marketBanners.ts';
 import { factions } from './portrait.ts';
-import { attireFrom, defaults, style } from './look.ts';
+import { canonicalOutfit, outfitReceipt } from './look.ts';
 import { callKey } from './recruitIdentity.ts';
 import { isSupplyTier } from './supplies.ts';
 import { economy, portableFrame, storePurchases, type Roster } from './recruitRoster.ts';
@@ -46,6 +47,14 @@ function validPerson(person: unknown, crew: Roster, waiting: boolean) {
       person.serial > 0 &&
       person.id.endsWith('-' + person.serial.toString(36)),
   );
+  check(
+    person.arrivalFrame === undefined ||
+      (waiting &&
+        typeof person.arrivalFrame === 'number' &&
+        !invalidCount(person.arrivalFrame, 8) &&
+        person.arrivalFrame % 2 === 0),
+  );
+  check(person.signingMark === undefined || (waiting && !!nameOfMark(person.signingMark)));
   check(person.brought === undefined || isBrought(person.brought));
   check(
     person.secondary === undefined ||
@@ -99,13 +108,9 @@ function validateMarket(crew: Roster, guns: ReadonlyMap<string, Roster['guns'][n
   check([market.inferno, market.vortex].every((tier) => tier === undefined || isSupplyTier(tier)));
   const { glyphs, outfits, weapons } = market;
   check(Array.isArray(glyphs) && glyphs.every((id) => presetId(id) > 0) && new Set(glyphs).size === glyphs.length);
-  check(
-    Array.isArray(outfits) &&
-      outfits.every(
-        (outfit) => outfit !== defaults.outfit && outfit < attireFrom && style({ outfit }).outfit === outfit,
-      ) &&
-      new Set(outfits).size === outfits.length,
-  );
+  check(Array.isArray(outfits) && outfits.every(outfitReceipt) && new Set(outfits).size === outfits.length);
+  // Keep legacy Envoy receipts usable on both read paths, without mutating a caller's borrowed market.
+  if (outfits.includes(3)) crew.market = { ...market, outfits: [...new Set(outfits.map(canonicalOutfit))] };
   check(Array.isArray(weapons) && weapons.length <= factions.length * 10);
   const seen = new Set<string>();
   for (const item of weapons) {
@@ -174,6 +179,7 @@ function validate(crew: Roster, commander: string) {
         Array.isArray(gun.history) &&
         gun.history.every((line: unknown) => typeof line === 'string'),
     );
+    check(gun.nameMark === undefined || nameOfMark(gun.nameMark));
     check(gun.loan === undefined || typeof gun.loan === 'boolean');
     if (gun.issuedTo !== undefined)
       check(gun.standard && !gun.loan && crew.soldiers.some((person) => person.id === gun.issuedTo && !person.loan));
@@ -221,9 +227,13 @@ function decode(raw: string, commander: string | null): { crew: Roster; aged: bo
     for (const person of crew.soldiers) {
       person.memories ??= [];
       person.injuries ??= {};
+      // A hire by the version before these fields left them on the soldier.
+      delete person.arrivalFrame;
+      delete person.signingMark;
     }
     const pacedCrew = paced(crew);
     const aged = migrateCargo(crew) || pacedCrew;
+    const market = crew.market;
     validate(crew, commander ?? crew.commander);
     // An imported crew can arrive without its counter or with gaps in its serials.
     // Recover it before a loss or dismantling can remove the last trace of a gun.
@@ -232,7 +242,7 @@ function decode(raw: string, commander: string | null): { crew: Roster; aged: bo
       if (serial > (crew.gunSerial ?? 0) && serial <= serialLimit && gun.id === 'g' + serial.toString(36))
         crew.gunSerial = serial;
     }
-    return { crew, aged };
+    return { crew, aged: aged || market !== crew.market };
   } catch {
     throw Error(corrupt);
   }

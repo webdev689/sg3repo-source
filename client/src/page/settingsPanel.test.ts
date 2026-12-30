@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshPrefs, playingLabels } from './menuText.ts';
-import { readPrefs } from '../platform/preferences.ts';
+import { readPrefs } from '../platform/fieldPreferences.ts';
 import { pausedCard } from './menuPauseText.ts';
 import { deployedAt, pausedAt } from './pausedForTests.ts';
 import { design, fabric, collection, bannerChoice, bannerStyle } from './commanderBanner.ts';

@@ -399,3 +399,24 @@ test('the fitting mirror compares the same commander in the worn and offered uni
   assert.match(mirror, /Try on/);
   assert.doesNotMatch(inspector(offer, undefined, null, offer.item.id), /mkCompare/);
 });
+
+test('the rotating animated tin has a distinct inventory stencil and matching counter and inspection previews', () => {
+  const samples = new Set<string>();
+  for (let day = 0; day < 3; day++) {
+    const board = browse('atelier', day * 86_400_000);
+    const finish = board.items[3]!;
+    assert.ok(finish.item.kind === 'skin');
+    const panel = shelves(visit('atelier'), board, 3);
+    assert.equal(panel.split(`data-sample="${finish.item.id}"`).length, 3);
+    assert.match(panel, /Animated skin/);
+    assert.match(panel, /One-use finish/);
+    assert.match(panel, /replaces the weapon’s current finish/);
+    assert.match(panel, /Previous weapon/);
+    assert.match(panel, /Next weapon/);
+    assert.match(panel, /Show standard finish/);
+    assert.match(orderSummary('atelier', finish, { ...board, shards: 100 }), /One tin coats one weapon/);
+    assert.doesNotMatch(shelves(visit('atelier'), board, 0), /Show standard finish/);
+    samples.add(lootIcon({ kind: finish.item.id, tier: 0 }));
+  }
+  assert.equal(samples.size, 3);
+});

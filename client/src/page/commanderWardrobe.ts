@@ -4,15 +4,11 @@
 import { titleOf } from '../../../shared/crew/titles.ts';
 import { ribbon, type TitleList } from './titleBand.ts';
 import { titleCount } from './titlesCard.ts';
-import { options, style } from '../../../shared/crew/look.ts';
+import { options, outfitDescription, style } from '../../../shared/crew/look.ts';
 import type { Look } from '../platform/messages.ts';
 import type { Piece, Wardrobe } from '../platform/wardrobe.ts';
 
 const about: Readonly<Record<string, string>> = {
-  'Fleet officer': 'Dark blue dress coat with gold shoulder boards and brass buttons.',
-  'Flight jacket': 'Brown suede jacket with a pale fleece collar.',
-  Envoy: 'Cream wool coat with teal trim and a teal sash.',
-  'Militia fatigues': 'Patched green canvas with a leather chest strap.',
   'No hat': 'Bare head.',
   'Service cap': 'Dark blue peaked cap with a pale badge and band.',
   'Watch cap': 'Rust-colored knitted cap with a folded brim.',
@@ -25,7 +21,7 @@ const pieces = (piece: Piece) =>
 /** What the open rack says of the piece in view. */
 export function pieceNote(piece: Piece, id: number, owned: boolean): string {
   const name = options[piece][id]!;
-  return `<h3>${name}</h3><span class="ccState"${owned ? '' : ' data-locked'}>${owned ? 'Wearing' : 'Locked'}</span><p>${about[name] ?? ''}</p>`;
+  return `<h3>${name}</h3><span class="ccState"${owned ? '' : ' data-locked'}>${owned ? 'Wearing' : 'Locked'}</span><p>${piece === 'outfit' ? outfitDescription(id) : (about[name] ?? '')}</p>`;
 }
 
 function rack(piece: Piece, label: string, look: Look, { owned, editable }: { owned: Wardrobe; editable: boolean }) {
@@ -77,7 +73,7 @@ export const wardrobeStyle = `
 #pause .ccRacks>div{grid-area:1/1;display:flex;flex-direction:column;gap:.55em;padding:.62em}
 #pause .ccRacks>[inert]{visibility:hidden}
 #pause .ccTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:.42em;flex:1}
-#pause .ccTiles button{position:relative;height:auto;min-height:4.7em;padding:0;overflow:hidden;box-shadow:var(--socket);background:#0a1523;border-color:#354759}
+#pause .ccTiles button{position:relative;height:auto;min-height:3.6em;padding:0;overflow:hidden;box-shadow:var(--socket);background:#0a1523;border-color:#354759}
 #pause .ccTiles canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
 #pause .ccTiles [data-locked] canvas{opacity:.5}
 #pause .ccTiles button[aria-pressed=true]{background:linear-gradient(#64482e,#272223);border-color:var(--gold);box-shadow:inset 0 -2px var(--gold),0 0 .65em #e9b57029}

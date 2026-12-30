@@ -27,8 +27,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 - **Expeditions are in**, with their eight assignments ([[Expeditions Send Four Soldiers Inside]]) and one story to
   each site ([[Every Expedition Tells the Last Shift]]). The seeds to try and the controls are in [[Operations]]. Not
-  yet known: how one plays with four people, its balance, and how it runs on a phone. The website's film of The Ice
-  House was recorded with the story before this one.
+  yet known: how one plays with four people, its balance, and how it runs on a phone. [[The Website]] shows each
+  site's first log and links to the eight searchable guides in [[The Launcher]]. Both label the earlier Ice House
+  film. The new pages still need a check on a phone and in the packaged desktop app.
 - **ChatGPT's later terrain and roads, light and traces, Conquest's battles and the guns' sights are in**
   ([[Operations]], [[GPU Drawing]], [[Conquest]], [[The War]], [[The Armory and the Honorblade]]), and so is the weight
   of its Panther and Meerkat ([[Called Vehicles]]). A crew's Panther plans its turns, turns round and backs out
@@ -57,6 +58,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   [[First Contact]], [[Sol Court Market Walk]]). A visit changes nothing but the tour's step and this device's best
   scores. Not yet known: how the drills feel in a person's hands, with a pad and on a real phone, and whether the tips
   come too often over a long mission.
+- **Recruits come with callsigns of their trades, a named gun of any of the five models, and sometimes armor or an empty
+  utility slot** ([[The Economy]]). Not yet known: how the callsigns sound over the radio, and how a soldier with no
+  Medpatches goes down with players.
 - **Titles are earned by tasks, each a seal in a card of its own** ([[Titles]]). The owner passed the
   tasks and their numbers, which are one table ([[Titles Are Earned by Tasks, Not by Level]]). Not yet known: how long
   one takes in play.
@@ -74,8 +78,9 @@ session's start reads them from GitHub, and each one's detail stays in it.
   friendly troops, and enemies cross the roads** ([[Operations]]). Not yet known: how hard Normal is with Medpatches
   this rare, alone and with four.
 - **The four faction envoys trade, ask for two deliveries a day and hand out crates, soldiers wear armor and headgear,
-  and the Shard Atelier is the one shop left in the square** ([[The Economy]], [[Sol Court Market Walk]]). Not yet
-  known: how the prices and the armor feel over weeks of play, and how a trade goes on a real phone.
+  and the Shard Atelier is the one shop left in the square, with four more outfits and three weapon finishes that
+  move** ([[The Economy]], [[Sol Court Market Walk]]). Not yet known: how the prices and the armor feel over weeks of
+  play, and how a trade and a moving finish go on a real phone.
 - **Storage has a slot each for the gun, the second gun of a Cross-Trained soldier, the utility and the grenade, and a
   vehicle is mended only on foot with the Repair Tool** ([[The Vessel's Stations]], [[Vehicles]]). Not yet known: how it
   feels with a pad, and with four people online.
