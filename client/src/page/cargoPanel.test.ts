@@ -23,7 +23,7 @@ import { newRoster, pledge, standardRoll } from '../../../shared/crew/recruitRos
 import { storageLimit } from '../../../shared/crew/storage.ts';
 import { itemFacts } from '../platform/itemFacts.ts';
 import { currencies, lootColor } from '../platform/loot.ts';
-import { capacityOf } from './cargoLoadout.ts';
+import { capacityOf, equipment, issueChoices } from './cargoLoadout.ts';
 import { cargoDialog, cargoTransfer, cells, inspectCargo } from './cargoPanel.ts';
 import { fieldPanel, stores } from './cargoScreens.ts';
 import { cargoStyle } from './cargoStyle.ts';
@@ -454,6 +454,17 @@ test('capacity deducts from the upgraded reserve of each issued gun and from the
   assert.equal(capacityOf(tuned, false, true), 125);
   assert.equal(capacityOf(tuned, true, true), 116);
   for (const heat of [true, false]) assert.equal(capacityOf(tuned, heat, false), 155);
+});
+
+test('empty utility slots still accept either standard issue', () => {
+  const crew = pledge(newRoster('Kestrel'), 'Crimson', 20000, 20000 * 86400000, { seed: 74, points: 0 });
+  const member = crew.soldiers[0]!;
+  member.utility = 'No utility';
+  const panel = stores(boardOf(crew), member.id, book);
+  assert.match(equipment(panel), /data-mount="utility"[^>]*>[\s\S]*?<strong>Empty<\/strong>/);
+  const choices = issueChoices(panel, 'utility');
+  assert.match(choices, /data-issue="medkit" aria-pressed="false"/);
+  assert.match(choices, /data-issue="repairTool" aria-pressed="false"/);
 });
 
 test('the inspector compares the selected serial with both worn slots, skipping packed and unassigned gear', () => {

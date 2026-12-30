@@ -1,3 +1,4 @@
+import { weaponLabel } from '../../../shared/crew/weaponNames.ts';
 import { salvage } from '../../../shared/cargo.ts';
 import { archetypeName, archetypeOf, weaponStats } from '../../../shared/armory.ts';
 import {
@@ -262,7 +263,7 @@ function receiver(board: GearBoard, book: Catalog, gun: CrewGun, name: string, s
  <span class="wkMount">${icon}</span><span><small>${slots[slot]}</small><b>${part ? itemName(part.item) : 'Empty'}</b><small class="wkMountGrade">${part ? lootTier(part.tier) : 'Available'}</small></span></button>`;
     })
     .join('');
-  return `<div class="wkPair wkIdentity"><span class="wkCrest">${factionGlyph(board.pledge!)}</span><div><small>${text(board.pledge!)} / ${family[variant >> 1]} · ${rate(gun)}</small><h2>${text(name)}</h2></div>
+  return `<div class="wkPair wkIdentity"><span class="wkCrest">${factionGlyph(board.pledge!)}</span><div><small>${text(board.pledge!)} / ${family[variant >> 1]} · ${rate(gun)}</small><h2>${text(weaponLabel(name, w))}</h2></div>
  <div class="wkSerial">${badge(w.tier)}<small>${text(gun.id)} · ${text(operator ?? 'Spare')}${paired ? (gun.slot === 'secondary' ? ' · Secondary' : ' · Primary') : ''}</small></div></div>
  <div class="wkRender" style="--tier:${gradeInk[w.tier]}">${rarityFrame(w.tier)}${fittedArt(book, board.pledge!, variant, next)}
  <small>${change ? 'Preview · ' + change : next.skin ? itemName(next.skin) : 'Standard finish'}${change === 'Finish preview' && next.skin ? ' · ' + itemName(next.skin) : ''}</small></div>
@@ -429,8 +430,8 @@ export function workshopPanel(board: GearBoard, book: Catalog, state: Bench) {
     .map(
       (
         copy,
-      ) => `<button type="button" data-serial="${text(copy.id)}" aria-pressed="${copy === gun}" style="--tier:${gradeInk[copy.weapon?.tier ?? 0]}">
- ${fittedArt(book, board.pledge!, copy.variant, copy.weapon)}<b>${text(nameOf(copy))}</b><small>${copy.weapon ? tag(copy.weapon.level, copy.weapon.plus) : '–'} · ${text(copy.id)}</small><small class="wkCadence">${rate(copy).replace(' fire rate', '')} · ${copy.carrier ? 'Equipped' : 'Spare'}</small></button>`,
+      ) => `<button type="button" data-serial="${text(copy.id)}" title="${text(weaponLabel(nameOf(copy), copy.weapon))}" aria-pressed="${copy === gun}" style="--tier:${gradeInk[copy.weapon?.tier ?? 0]}">
+ ${fittedArt(book, board.pledge!, copy.variant, copy.weapon)}<b>${text(nameOf(copy))}</b>${copy.weapon?.nickname ? `<small class="wkAlias">${text(weaponLabel('', copy.weapon).trim())}</small>` : ''}<small>${copy.weapon ? tag(copy.weapon.level, copy.weapon.plus) : '–'} · ${text(copy.id)}</small><small class="wkCadence">${rate(copy).replace(' fire rate', '')} · ${copy.carrier ? 'Equipped' : 'Spare'}</small></button>`,
     )
     .join('');
   const options = people
@@ -455,5 +456,5 @@ export function workshopPanel(board: GearBoard, book: Catalog, state: Bench) {
  <section class="wkPick" aria-label="Selected item">${pick}</section>
  ${grid(board, book, name, vessel, state, gun, picked)}${pack}</aside>
  </div><footer role="status">${text(state.message || (state.slot ? (matches ? 'Matching parts are highlighted in storage.' : 'No matching parts in vessel storage.') : picked ? 'Select a destination or choose an item action.' : 'Select a mount to see matching parts. Select a stored part to preview it.'))}</footer></div>
- ${state.confirm && gun?.weapon ? confirmation(state, gun.weapon, name, picked) : ''}`;
+ ${state.confirm && gun?.weapon ? confirmation(state, gun.weapon, weaponLabel(name, gun.weapon), picked) : ''}`;
 }

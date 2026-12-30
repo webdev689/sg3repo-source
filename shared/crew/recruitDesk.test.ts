@@ -1,4 +1,3 @@
-import { variantFor } from '../armory.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addCargo } from './cargo.ts';
@@ -8,7 +7,7 @@ import { orderOf, runOrder } from './crewOrder.ts';
 import { districts } from './districts.ts';
 import { factions, starfarerHead } from './portrait.ts';
 import { inspectRecruitBoard, recruitDesk, type RecruitAction, type RecruitFaction } from './recruitDesk.ts';
-import { issue, keepManned, newRoster, openingRecruit, storeGun, type Roster } from './recruitRoster.ts';
+import { issue, keepManned, newRoster, openingRecruit, reservedGear, storeGun, type Roster } from './recruitRoster.ts';
 import { throwableOf, utilityOf } from './supplies.ts';
 import { GUNS_MOST } from './weaponFind.ts';
 import { crewKeys, localCrew, selectedStarfarer, starfarerApplicant, starfarerRecord } from './starfarer.ts';
@@ -37,7 +36,7 @@ function storage() {
   return { data, open, saved, show, pledge };
 }
 
-test('Sol Court applicants retain the published seed streams, statements, portraits and field traits', () => {
+test('new calls leave Sol Court names, IDs, statements, portraits and field traits unchanged', () => {
   // Portable Recruits v2, newRoster('Mercer',12345), pledge('Crimson').
   const { data, open, show, saved } = storage();
   data.set(legacy, JSON.stringify({ ...newRoster(commander), seed: 12345 }));
@@ -47,12 +46,12 @@ test('Sol Court applicants retain the published seed streams, statements, portra
   assert.deepEqual(
     list.candidates.map((person) => [person.id, person.name, person.call, person.seed]),
     [
-      ['s1ow9h19-1', 'Yana Lund', 'String', 3942507517],
-      ['s48jhft-2', 'Abel Gray', 'Jack', 2909234060],
-      ['sgeernb-3', 'Dev Hayes', 'Frost', 310854591],
-      ['s1y5h561-4', 'Sora Wynn', 'Peak', 2595952169],
-      ['sht6cjy-5', 'Silo Bell', 'Brass', 1707392796],
-      ['ss7v1zy-6', 'Theo Ash', 'Orbit', 821409919],
+      ['s1ow9h19-1', 'Yana Lund', 'Clover', 3942507517],
+      ['s48jhft-2', 'Abel Gray', 'Peak', 2909234060],
+      ['sgeernb-3', 'Dev Hayes', 'Buoy', 310854591],
+      ['s1y5h561-4', 'Sora Wynn', 'Clasp', 2595952169],
+      ['sht6cjy-5', 'Silo Bell', 'Chalk', 1707392796],
+      ['ss7v1zy-6', 'Theo Ash', 'Button', 821409919],
     ],
   );
   const first = list.candidates[0]!;
@@ -77,16 +76,23 @@ test('a Starfarer rolls one to four traits, each count about as often and never 
   for (const count of counts) assert.ok(count > 110 && count < 190, counts.join(' '));
 });
 
-test('a recruit rolls a utility and something to throw, and the survivor starts with Medpatches and Frags', () => {
+test('a recruit rolls an optional utility and something to throw, and the survivor starts with Medpatches and Frags', () => {
   const people = [...Array(100).keys()]
     .map((index) => browse('Commander ' + index, 'Dorset', midnight).candidates)
     .flat();
   const share = (fits: (person: (typeof people)[number]) => boolean) => people.filter(fits).length / people.length;
   const near = (got: number, odds: number, what: string) => assert.ok(Math.abs(got - odds) < 0.07, `${what}: ${got}`);
+  for (const kind of ['repairTool', 'medkit', 'none'] as const) {
+    near(
+      share((person) => utilityOf(person) === kind),
+      1 / 3,
+      kind,
+    );
+  }
   near(
-    share((person) => utilityOf(person) === 'repairTool'),
+    share((person) => !!person.armor),
     1 / 2,
-    'Repair Tool',
+    'armor',
   );
   for (const kind of ['frag', 'inferno', 'vortex'] as const) {
     near(
@@ -239,7 +245,7 @@ test('a full armory protects hire payments and candidates while allowing tempora
   const board = pledge();
   show({ kind: 'hire', id: board.candidates[0]!.id, revision: board.revision });
   const crew = saved();
-  while (crew.guns.length < GUNS_MOST - 1) storeGun(crew, 0, 'Spare.');
+  while (reservedGear(crew) < GUNS_MOST - 1) storeGun(crew, 0, 'Spare.');
   crew.soldiers[0]!.recoveryUntil = midnight + day;
   crew.offers = crew.replacements = 1;
   data.set(primary, JSON.stringify(crew));
@@ -262,7 +268,7 @@ test('a full armory protects hire payments and candidates while allowing tempora
   assert.equal(crew.soldiers.at(-1)!.status, 'loan');
 });
 
-test('every recruit brings the exact gear shown, including a mix of basic and fitted carbines', () => {
+test('every recruit brings the exact gear shown, including a mix of basic and fitted guns', () => {
   const rarities = new Set<number>();
   const partTiers = new Set<number>();
   const slots = new Set<number>();
@@ -271,18 +277,33 @@ test('every recruit brings the exact gear shown, including a mix of basic and fi
     const when = midnight;
     data.set(legacy, JSON.stringify({ ...newRoster(commander), credits: 600 }));
     let board = enlist(open, commander, faction, when);
+    const pair = board.candidates.map((person) => Math.floor(person.frame / 2) + '/' + person.throwable);
+    assert.equal(new Set(pair).size, 6);
+    assert.deepEqual(show(undefined, when, faction).candidates, board.candidates);
     for (const person of board.candidates) {
       const { kit } = person;
       rarities.add(kit.rarity);
       const parts = Object.values(kit.attachments);
       slots.add(parts.length);
       for (const part of parts) {
-        assert.notEqual(part.item, 'scope');
+        if (part.item === 'scope') assert.ok(person.frame === 4 || person.frame === 5);
         partTiers.add(part.tier);
       }
       board = show({ kind: 'hire', id: person.id, revision: board.revision }, when, faction);
       const gun = saved().guns.find((entry) => entry.issuedTo === person.id)!;
       assert.equal(gun.standard, true);
+      assert.equal(gun.type, person.frame);
+      const crew = saved();
+      const member = crew.soldiers.find((one) => one.id === person.id)!;
+      assert.deepEqual(
+        [member.utility, member.throwable, member.brought],
+        [person.utility, person.throwable, person.brought],
+      );
+      const worn = crew.goods?.filter((item) => item.where === 'armor-' + person.id) ?? [];
+      assert.deepEqual(
+        worn.map(({ kind, tier }) => ({ kind, tier })),
+        person.armor ? [person.armor] : [],
+      );
       assert.deepEqual(gun, { ...gun, ...kit });
     }
     assert.equal(board.credits, 0);
@@ -291,7 +312,7 @@ test('every recruit brings the exact gear shown, including a mix of basic and fi
   assert.ok(slots.has(0) && Math.max(...slots) >= 2);
 });
 
-test('free issue after losing a fitted carbine cannot duplicate the signing equipment', () => {
+test('free issue after losing a fitted gun cannot duplicate the signing equipment', () => {
   const { pledge, show, saved } = storage();
   const first = pledge();
   const fitted = first.candidates.find((person) => Object.keys(person.kit.attachments).length)!;
@@ -322,7 +343,7 @@ test('hiring issues one owned firearm, fills a squad slot and links command and 
   assert.equal(crew.soldiers[0]!.weapon, gun.id);
   assert.deepEqual(
     [gun.owner, gun.f, gun.issuedTo, gun.type, gun.rarity, gun.level, gun.xp],
-    [commander, 'Crimson', first.id, variantFor(0, first.kit.archetype), first.kit.rarity, 1, 0],
+    [commander, 'Crimson', first.id, first.frame, first.kit.rarity, 1, 0],
   );
   assert.equal(starfarerApplicant(crew.soldiers[0], commander), null);
   const record = selectedStarfarer(localCrew(open, '  MERCER '), '  MERCER ');
@@ -455,6 +476,13 @@ test('a permanent hire returns the temporary loan and its weapon, preserving the
   const crew = saved(),
     person = crew.soldiers[0]!,
     copy = crew.guns[0]!;
+  // A loan has no permanent armor. Keep the original recruit's vest aboard.
+  for (const piece of crew.goods ?? []) {
+    if (piece.where !== 'armor-' + id) continue;
+    delete piece.where;
+    delete piece.x;
+    delete piece.y;
+  }
   person.status = 'loan';
   person.loan = true;
   person.price = 0;
@@ -509,7 +537,7 @@ test('a vest can take the last slot before a hire, without spending the offer or
   const board = pledge();
   show({ kind: 'hire', id: board.candidates[0]!.id, revision: board.revision });
   const crew = saved();
-  while (crew.guns.length < GUNS_MOST - 1) storeGun(crew, 0, 'Spare.');
+  while (reservedGear(crew) < GUNS_MOST - 1) storeGun(crew, 0, 'Spare.');
   crew.offers = 1;
   crew.soldiers[0]!.recoveryUntil = midnight + day;
   addCargo(crew, 'badge', 0, 10);
@@ -527,4 +555,48 @@ test('a vest can take the last slot before a hire, without spending the offer or
   assert.deepEqual(saved(), crew);
   assert.ok(keepManned(crew, midnight));
   assert.equal(crew.soldiers.at(-1)!.status, 'loan');
+});
+
+test('the last slot accepts a gun alone and refuses a gun and vest before any payment', () => {
+  const { data, pledge, show, saved } = storage();
+  pledge();
+  const crew = saved();
+  while (reservedGear(crew) < GUNS_MOST - 1) storeGun(crew, 0, 'Spare.');
+  crew.offers = crew.replacements = 1;
+  data.set(primary, JSON.stringify(crew));
+  const board = show();
+  assert.equal(board.oneGearSlot, true);
+  const armored = board.candidates.find((person) => person.armor)!;
+  const light = board.candidates.find((person) => !person.armor)!;
+  assert.ok(armored && light);
+  for (const mode of ['credits', 'offer', 'replacement'] as const) {
+    assert.throws(() => show({ kind: 'hire', revision: board.revision, id: armored.id, mode }), /room in the armory/);
+    assert.deepEqual(saved(), crew);
+  }
+  const full = show({ kind: 'hire', revision: board.revision, id: light.id, mode: 'offer' });
+  assert.equal(full.armoryFull, true);
+  assert.equal(full.offers, 0);
+  assert.equal(reservedGear(saved()), GUNS_MOST);
+});
+
+test('a signing vest is issued only once and an old applicant keeps their carbine', () => {
+  const { data, pledge, show, saved } = storage();
+  const board = pledge();
+  const armored = board.candidates.find((person) => person.armor)!;
+  show({ kind: 'hire', revision: board.revision, id: armored.id });
+  const crew = saved();
+  const soldier = crew.soldiers[0]!;
+  const goods = JSON.stringify(crew.goods);
+  crew.guns[0]!.lost = true;
+  issue(crew, soldier);
+  assert.equal(JSON.stringify(crew.goods), goods);
+  delete crew.candidates[0]!.arrivalFrame;
+  delete crew.candidates[0]!.signingMark;
+  data.set(primary, JSON.stringify(crew));
+  const old = show().candidates[0]!;
+  assert.ok(old.frame === 0 || old.frame === 1);
+  assert.equal(old.armor, undefined);
+  crew.candidates[0]!.arrivalFrame = 7;
+  data.set(primary, JSON.stringify(crew));
+  assert.throws(() => show(), /unreadable/);
 });

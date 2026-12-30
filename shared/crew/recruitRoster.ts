@@ -12,6 +12,9 @@ import { biography, callKey, portraitSeed, roll } from './recruitIdentity.ts';
 import { rankForService, rankNames } from './serviceRank.ts';
 import { type Brought, type SupplyTier, throwables, utilities } from './supplies.ts';
 import { recruitKit } from './weaponKit.ts';
+import { recruitPair, recruitUtility, startingArmor } from './recruitEquipment.ts';
+import { addCargo } from './cargo.ts';
+import { weaponMark } from './weaponNames.ts';
 
 export type RecruitFaction = (typeof factions)[number];
 export type RecruitPayment = 'credits' | 'offer' | 'replacement';
@@ -37,6 +40,9 @@ export interface Applicant extends Record<string, unknown> {
   price: number;
   record: string[];
   weapon: string;
+  /** Only while waiting. Before this field existed every applicant brought a carbine. */
+  arrivalFrame?: number;
+  signingMark?: number;
   /** Equipped serial, separate from cargo. Omitted on older saves and when the slot is empty. */
   secondary?: string;
   utility: string;
@@ -72,6 +78,7 @@ export interface Applicant extends Record<string, unknown> {
 interface Gun extends Record<string, unknown> {
   id: string;
   history: string[];
+  nameMark?: number;
   stowed?: Position;
   locked?: boolean;
 }
@@ -179,10 +186,8 @@ function draw(crew: Roster, { stream, loan }: { stream?: string; loan?: boolean 
   const id = 's' + Math.floor(roll(key, 'id') * word).toString(36) + '-' + serial.toString(36);
   const people = [...crew.candidates, ...crew.soldiers];
   const taken = new Set([...people, ...crew.memorial].map(({ call }) => callKey(call)));
-  if (stream) {
-    for (const name of searchTeam) taken.add(callKey(name));
-    taken.add(callKey(crew.commander));
-  }
+  taken.add(callKey(crew.commander.trim()));
+  for (const name of searchTeam) taken.add(callKey(name));
   const bio = biography(
     key,
     taken,
@@ -206,7 +211,10 @@ function draw(crew: Roster, { stream, loan }: { stream?: string; loan?: boolean 
     conditioning = trait('C');
   // The kit they come with. Any utility there is costs nothing to change, and what they throw stays theirs.
   const among = (stream: string, many: number) => Math.floor(roll(key, stream) * many);
-  const thrown = (['frag', 'inferno', 'vortex'] as const)[among('throwable', 3)]!;
+  const pair = stream || loan ? undefined : recruitPair(key, crew.faction, crew.candidates);
+  const signingMark =
+    pair && weaponMark(crew.faction, pair.frame, 'recruit', id, new Set(crew.candidates.map(signingName)));
+  const thrown = pair?.thrown ?? (['frag', 'inferno', 'vortex'] as const)[among('throwable', 3)]!;
   // Birthplace belongs to the new person, separately from trade, post and allegiance.
   const birthplace = districts[Math.floor(roll(key, 'birthplace') * districts.length)]!.name + ', Raum';
   return {
@@ -241,7 +249,8 @@ function draw(crew: Roster, { stream, loan }: { stream?: string; loan?: boolean 
     weapon: '',
     throwable: throwables[thrown],
     ...(thrown !== 'frag' && { brought: { kind: thrown, tier: broughtTiers[among('grade', 10)]! } }),
-    utility: utilities[(['medkit', 'repairTool'] as const)[among('utility', 2)]!],
+    ...(pair && signingMark !== undefined && { arrivalFrame: pair.frame, signingMark }),
+    utility: pair ? recruitUtility(key) : utilities[(['medkit', 'repairTool'] as const)[among('utility', 2)]!],
     pack: '',
     record: [],
     missions: 0,
@@ -362,27 +371,41 @@ export function standardRoll() {
   return { rarity: 0, perks: [], level: 1, xp: 0, upgrades: {} };
 }
 
-/** Preview and issue the same foundry carbine without spending a gun serial at inspection time. */
+// Already waiting on an older save? Reserve the exact label they see on the next inspection.
+function signingName(person: Applicant) {
+  return person.signingMark ?? weaponMark(person.faction, person.arrivalFrame ?? 0, 'recruit', person.id);
+}
+
+/** Preview and issue the same foundry model without spending a gun serial at inspection time. */
 export function startingKit(person: Applicant) {
-  return recruitKit(person.seed, 0, person.faction);
+  const frame = person.arrivalFrame ?? 0;
+  return {
+    ...recruitKit(person.seed, frame, person.faction),
+    nameMark: signingName(person),
+  };
 }
 
 interface Stored {
+  nameMark?: number;
   issuedTo?: string;
   loanTo?: string;
   /** Applicants arrive with a fixed loadout. Replacing a lost weapon only grants the basic frame. */
-  kit?: ReturnType<typeof recruitKit>;
+  kit?: ReturnType<typeof recruitKit> & { nameMark?: number };
   /** The rarity and perks of one found on a mission. */
   found?: { rarity: number; perks: string[] };
 }
 
-export function storeGun(crew: Roster, type: number, history: string, { found, kit, ...to }: Stored = {}) {
+export function storeGun(crew: Roster, type: number, history: string, { found, kit, nameMark, ...to }: Stored = {}) {
   let serial = crew.gunSerial ?? crew.guns.length;
   let id: string;
   do {
     if (serial >= Number.MAX_SAFE_INTEGER - 10) throw Error('Check the firearm serial numbers.');
     id = 'g' + (++serial).toString(36);
   } while (crew.guns.some((gun) => gun.id === id));
+  const mark =
+    nameMark ??
+    kit?.nameMark ??
+    (crew.faction ? weaponMark(crew.faction, type, 'serial', crew.commander + '/' + id) : undefined);
   crew.gunSerial = serial;
   crew.guns.push({
     id,
@@ -392,6 +415,7 @@ export function storeGun(crew: Roster, type: number, history: string, { found, k
     attachments: {},
     ...found,
     ...kit,
+    ...(mark !== undefined && { nameMark: mark }),
     history: [history],
     standard: !found,
     lost: false,
@@ -419,11 +443,12 @@ export function pledge(crew: Roster, faction: RecruitFaction, day: number, now: 
 }
 
 /** Gives `person` a standard weapon, which costs nothing however many were lost. */
-export function issue(crew: Roster, person: Applicant, kit?: ReturnType<typeof recruitKit>) {
+export function issue(crew: Roster, person: Applicant, kit?: Stored['kit']) {
   person.throwable ||= fieldFrag.id;
   person.utility ||= utilities.medkit;
   const to = person.loan ? { loanTo: person.id } : { issuedTo: person.id };
-  person.weapon = storeGun(crew, 0, 'Assigned to ' + person.name + ' “' + person.call + '”.', {
+  const frame = kit ? (person.arrivalFrame ?? 0) : 0;
+  person.weapon = storeGun(crew, frame, 'Assigned to ' + person.name + ' “' + person.call + '”.', {
     ...to,
     ...(kit && { kit }),
   });
@@ -444,9 +469,13 @@ export function armorySize(crew: Roster) {
 export function reservedGear(crew: Roster, guns = armorySize(crew)) {
   return guns + (crew.goods?.filter(({ kind }) => countsAsGear(kind)).length ?? 0);
 }
-export function hasGunSpace(crew: Roster) {
+export function hasGunSpace(crew: Roster, extra = 0) {
   const guns = armorySize(crew);
-  return guns < GUNS_MOST && reservedGear(crew, guns) < gearLimit;
+  return guns < GUNS_MOST && reservedGear(crew, guns) + 1 + extra <= gearLimit;
+}
+/** A vest occupies its own slot even while worn. Check both limits before charging any currency. */
+export function fitsRecruit(crew: Roster, person: Applicant) {
+  return hasGunSpace(crew, Number(!!startingArmor(person)));
 }
 export function requireGunSpace(crew: Roster) {
   if (!hasGunSpace(crew)) throw Error('Make room in the armory first.');
@@ -489,7 +518,8 @@ export function keepManned(crew: Roster, now: number): boolean {
   if (lent && fit) returnLoan(crew, now);
   if (lent || fit) return lent && fit;
   const hires =
-    own.length < crew.berths && hasGunSpace(crew) && crew.candidates.some(({ price }) => crew.credits >= price);
+    own.length < crew.berths &&
+    crew.candidates.some((person) => crew.credits >= person.price && fitsRecruit(crew, person));
   if (hires || !(own.length || crew.memorial.length)) return false;
   const person = draw(crew, { loan: true });
   Object.assign(person, { status: 'loan', loan: true, price: 0, enlistedAt: now });
@@ -503,7 +533,11 @@ export function keepManned(crew: Roster, now: number): boolean {
 export function hire(crew: Roster, person: Applicant, mode: RecruitPayment, now: number) {
   if (crew.soldiers.filter((member) => member.status === 'active').length >= crew.berths)
     throw Error('No open berths on your vessel.');
-  requireGunSpace(crew);
+  if (person.status !== 'candidate' || !crew.candidates.includes(person)) throw Error('Check this application.');
+  if (!fitsRecruit(crew, person)) throw Error('Make room in the armory first.');
+  const vest = startingArmor(person);
+  const kit = startingKit(person);
+  if (vest && (crew.itemSerial ?? 0) >= Number.MAX_SAFE_INTEGER - 10) throw Error('Check gear serial numbers.');
   switch (mode) {
     case 'credits':
       if (crew.credits < person.price) throw Error('Not enough Credits.');
@@ -524,7 +558,14 @@ export function hire(crew: Roster, person: Applicant, mode: RecruitPayment, now:
   person.enlistedAt = now;
   person.record = ['Enlisted on Raum.'];
   crew.soldiers.push(person);
-  issue(crew, person, startingKit(person));
+  issue(crew, person, kit);
+  delete person.arrivalFrame;
+  delete person.signingMark;
+  if (vest) {
+    // Protection is never stacked. Use the cargo issuer once, then wear the new serial.
+    addCargo(crew, vest.kind, vest.tier, 1);
+    Object.assign(crew.goods!.at(-1)!, { where: 'armor-' + person.id, x: 0, y: 0 });
+  }
   crew.candidates = crew.candidates.filter((entry) => entry.id !== person.id);
   if (crew.pinned === person.id) crew.pinned = '';
   if (!crew.candidates.length) fill(crew);

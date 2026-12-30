@@ -18,6 +18,7 @@ import {
 } from './cargo.ts';
 import { boardOf, stale } from './gearDesk.ts';
 import { gunLevels, gunRecord, gunXp, type MarketWeapon } from './marketWeapon.ts';
+import { weaponMark } from './weaponNames.ts';
 import { roll } from './recruitIdentity.ts';
 import { requireGunSpace, storeGun, type Roster } from './recruitRoster.ts';
 import { recruitFile, type RecruitStore } from './recruitSave.ts';
@@ -41,7 +42,10 @@ export function awardGun(
   const rate = archetype ?? options[Math.floor(roll(seed, 'rate') * options.length)]!;
   if (!options.includes(rate)) throw Error('Unsupported fire rate.');
   const perks = rollTraits(seed, crew.faction, tier);
-  const id = storeGun(crew, variantFor(variant, rate), history, { found: { rarity: tier, perks } });
+  const id = storeGun(crew, variantFor(variant, rate), history, {
+    found: { rarity: tier, perks },
+    nameMark: weaponMark(crew.faction, variant, 'lot', seed),
+  });
   crew.guns.at(-1)!['archetype'] = rate;
   return id;
 }

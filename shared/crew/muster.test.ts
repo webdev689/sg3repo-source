@@ -31,7 +31,8 @@ test('everyone aboard musters with the gun they carry, the squad’s first soldi
     crew.map(({ person }) => person.id),
     squad,
   );
-  assert.deepEqual(crew[1]!.gun, { foundry: 'Jovian', variant: 0, sight: 0, archetype: 'medium', tuning: {} });
+  assert.deepEqual(crew[1]!.gun, { foundry: 'Jovian', variant: 8, sight: 0, archetype: 'low', tuning: {} });
+  assert.equal(crew[1]!.grade?.nickname, 'Silver Heart');
   assert.deepEqual(
     crew.map(({ unfit }) => unfit),
     [null, null],

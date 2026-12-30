@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { archetypeName, FOUNDRY_MODELS } from '../../../shared/armory.ts';
 import { lootTier } from '../../../shared/loot.ts';
+import { nameOfMark } from '../../../shared/crew/weaponNames.ts';
 import { itemName } from '../../../shared/crew/cargo.ts';
 import { packSize } from '../../../shared/crew/storage.ts';
 import { districts } from '../../../shared/crew/districts.ts';
@@ -149,8 +150,10 @@ test('the hall and payment prompt both show the issued frame and each attachment
   const { kit } = person;
   const sheet = applicants(board, board.candidates.indexOf(person));
   for (const html of [sheet, confirmation(board, person)]) {
-    assert.ok(html.includes(lootTier(kit.rarity) + ' ' + FOUNDRY_MODELS[person.faction][0]));
+    assert.ok(html.includes(lootTier(kit.rarity) + ' ' + FOUNDRY_MODELS[person.faction][Math.floor(person.frame / 2)]));
     assert.ok(html.includes(archetypeName(kit.archetype)));
+    assert.ok(html.includes(nameOfMark(kit.nameMark)!));
+    assert.ok(html.includes(person.armor ? itemName(person.armor.kind) : 'No armor'));
     for (const part of Object.values(kit.attachments))
       assert.ok(html.includes(lootTier(part.tier) + ' ' + itemName(part.item)));
   }
@@ -200,4 +203,22 @@ test('ID and payment explain the incoming serial, its trait gates and the remain
 
 test("a desk's paragraphs take the desk's own size, not the title screen's", () => {
   assert.match(envoyStyle, /#envoy p\{font-size:1em\}/);
+});
+
+test('an empty utility and a two-slot hire agree across the card and payment dialog', () => {
+  const list = browse(data.commander, 'Dorset', day);
+  const base = { ...list.candidates[0]!, utility: 'No utility' };
+  const person = { ...base, armor: { kind: 'scoutVest' as const, tier: 1 } };
+  const board = { ...list, candidates: [person], pledge: list.faction, credits: person.price };
+  for (const html of [applicants(board, 0), confirmation(board, person)]) {
+    assert.match(html, /No utility/);
+    assert.match(html, /Uncommon Scout vest/);
+    assert.doesNotMatch(html, /Repair Tool|Medpatches/);
+  }
+  const limited = { ...board, oneGearSlot: true as const };
+  assert.match(applicants(limited, 0), /id="evHire"[^>]*disabled/);
+  assert.equal(confirmation(limited, person), '');
+  const { armor, ...light } = person;
+  assert.ok(armor);
+  assert.match(confirmation({ ...limited, candidates: [light] }, light), /data-pay="credits"/);
 });

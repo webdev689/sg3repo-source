@@ -33,6 +33,8 @@ export const workshopStyle = `
 #envoy #wk .wkRack span{color:var(--muted)}
 #envoy #wk .wkRack button{width:100%;display:grid;text-align:left;justify-content:stretch;padding:.6em .8em;margin-bottom:.5em;gap:.2em;border-left:3px solid var(--tier)}
 #envoy #wk .wkRack .mkGun{height:3.65em;width:100%}
+#envoy #wk .wkRack .wkAlias{color:var(--light);display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#envoy #wk .wkRack button{min-width:0;grid-template-columns:minmax(0,1fr)}
 #envoy #wk .wkRack b{font:1.28em/1.04 var(--title);text-transform:uppercase}
 #envoy #wk .wkSlots{display:grid;grid-template-columns:repeat(3,1fr);gap:.55em}
 #envoy #wk .wkSlots button{min-width:0;overflow-wrap:anywhere;border-bottom:1px solid var(--tier);gap:.3em;padding:.52em .38em;justify-content:start;text-align:left}

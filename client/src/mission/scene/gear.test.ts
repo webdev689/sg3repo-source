@@ -33,6 +33,8 @@ test('Utility follows the field pack only and practice cannot borrow from the sa
   const run = yard();
   assert.equal(equipment(run, { haul })?.stock, 4);
   assert.equal(equipment(run, { haul, practice: true })?.stock, 0);
+  const empty = equipment({ ...run, utilityEmpty: true }, { haul });
+  assert.deepEqual([empty?.stock, empty?.utility, empty?.inspect, empty?.frags], [0, false, false, 2]);
   assert.equal(equipment(run, {})?.stock, 0);
   assert.equal(equipment(run, { drill: true })?.frags, Infinity);
   run.step = 'search';

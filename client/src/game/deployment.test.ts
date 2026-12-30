@@ -291,6 +291,17 @@ test('a Starfarer equipped with the Repair Tool lands with it in their slot, and
   }
 });
 
+test('an empty utility stays empty on landing and use', () => {
+  const [first, ...rest] = squad;
+  const empty = { ...first!, record: { ...first!.record, utility: utilities.none } };
+  const mission = flight('?operation=open&at=juniper/sower-fen', undefined, [empty, ...rest]);
+  const { run } = mission.land(OPTIONS);
+  assert.equal(run.utilityEmpty, true);
+  assert.equal(run.utility, undefined);
+  assert.ok(!(run.profile.haul?.field.medkit ?? []).some(Boolean));
+  assert.equal(mission.tick({ acts: ['utility'] })!.run.utility, undefined);
+});
+
 test('a Starfarer lands with the grenade their slot holds, and throws that one', () => {
   const [first, ...rest] = squad;
   const thrower = (throwable: string, brought?: Brought) => ({
