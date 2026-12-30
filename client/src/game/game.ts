@@ -201,6 +201,7 @@ export async function runGame(
       menus: (said) => platform.menus(said),
       canVisit: () => home.canVisit(shell),
       visit: (name) => {
+        range.leave(shell);
         court?.goTo(name);
         home.visit(shell);
       },

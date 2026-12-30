@@ -195,7 +195,7 @@ export class RangeControls implements RangeTrigger {
     const gain = dt * (this.aim ? 0.52 * (prefs.adsSens ?? 1) : 1);
     this.yaw = clamp(this.yaw + 2.2 * gain * (turn * (prefs.padSens ?? 1) + held('right') - held('left')), -1.09, 0.78);
     this.pitch = clamp(
-      this.pitch + 1.62 * gain * (tilt * (prefs.padSens ?? 1) * (prefs.invertY ? 1 : -1) + held('up') - held('down')),
+      this.pitch + 1.62 * gain * (prefs.invertY ? -1 : 1) * (held('up') - held('down') - tilt * (prefs.padSens ?? 1)),
       -0.48,
       0.54,
     );

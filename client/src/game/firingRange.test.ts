@@ -207,6 +207,54 @@ test('the neighboring lane has quiet stretches and keeps a real recruit on the s
   assert.equal(lanes[1]!.fingerprint(), left, 'the recruit left the roster');
 });
 
+test("a Crimson gun out of charges is fitted again, as another foundry's is out of rounds", () => {
+  const { frame, step, lanes } = deck(fileOf({ cleared: true, save: 'orbit', intro, pledge: 'Crimson' }));
+  step(key('e'));
+  frame([key('g')]);
+  frame([key('g')]);
+  frame([key('j')]);
+  // Rouge carries 50 charges, which held fire spends in 69 seconds.
+  let refits = 0;
+  for (let i = 0, left = Infinity; i < 900; i++) {
+    frame();
+    const { reserve } = lanes[0]!.state()!.armory!;
+    if (reserve > left) refits++;
+    left = reserve;
+  }
+  assert.equal(refits, 1);
+});
+
+test("the recruit's gun is heard from the next lane, so it cannot cut or mute the player's own", () => {
+  const fit = watchMembers(crewOf(2, profile.alias).crew(), profile.alias, now);
+  const { step, frame, score } = deck(profile, fit, 90 - (fit[0]!.seed % 90));
+  const shots = () =>
+    score.flatMap((sound) => (sound.kind === 'fx' && /^(fire|reload)/.test(sound.voice) ? [sound] : []));
+  step(key('e'));
+  for (let i = 0; i < 24; i++) frame();
+  const theirs = shots();
+  assert.equal(theirs.length, 2);
+  for (const { at } of theirs) assert.ok(at && at[0] < 0 && Math.hypot(...at) <= 4, 'to the left, and heard whole');
+  const first = score.findIndex((sound) => sound.kind === 'fx' && !!sound.at);
+  assert.deepEqual(score[first - 1], { kind: 'ear', ear: { x: 0, z: 0, yaw: 0 } });
+  score.length = 0;
+  frame([key('j')]);
+  frame();
+  assert.ok(shots().some(({ at, pan }) => !at && pan === 0));
+});
+
+test('invert Y turns the arrow keys over too, as on a mission', () => {
+  const tilt = (invertY: boolean) => {
+    const { shell, step, frame, lanes } = deck();
+    shell.prefs = { ...shell.prefs, invertY };
+    step(key('e'));
+    frame([key('ArrowUp')]);
+    frame();
+    return lanes[0]!.state()!.p.pitch;
+  };
+  assert.ok(tilt(false) > 0);
+  assert.ok(tilt(true) < 0);
+});
+
 test('looking down the passage at the centre of the door works even near its edge', () => {
   for (const [x, z, to] of [
     [-0.6, 1.1, 0.16],

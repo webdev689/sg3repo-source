@@ -22,6 +22,9 @@ export interface RangeTrigger {
 }
 type Audio = Pick<Sound, 'score'>;
 const interval = 1 / TICK_HZ;
+// Where the next lane's gun is heard from: to the left, and near enough to be heard whole. The page takes a gun
+// with no place for the player's own, whose shots and reload it would cut and mute.
+const lane = { ear: { x: 0, z: 0, yaw: 0 }, at: [-2.63, -1.45] } as const;
 
 class PracticeGun {
   private readonly rules: Mission;
@@ -51,17 +54,16 @@ class PracticeGun {
   }
   step(yaw: number, pitch: number, fire: boolean, aim: boolean, reload: boolean) {
     const arm = this.state.armory!;
-    if (arm.rounds === 0 && arm.reserve === 0 && this.state.action === 'idle') this.fit(arm);
+    // Crimson's rounds are its heat gauge, which venting restores: only its charges run out.
+    const spent = arm.reserve === 0 && (arm.foundry === 'Crimson' || arm.rounds === 0);
+    if (spent && this.state.action === 'idle') this.fit(arm);
     this.rules.tick({ look: [yaw, pitch], fire, aim, ...(reload && { acts: ['reload'] }) });
     const state = (this.state = this.rules.state()!);
     for (const event of this.rules.events()) {
       if (event.kind !== 'fx' || !event.voice) continue;
-      this.sound.score({
-        kind: 'fx',
-        voice: event.voice,
-        pan: this.nextLane ? -0.68 : 0,
-        gain: this.nextLane ? 0.23 : 0.94,
-      });
+      if (this.nextLane) this.sound.score({ kind: 'ear', ear: lane.ear });
+      const from = this.nextLane ? { at: lane.at, gain: 0.23 } : { gain: 0.94 };
+      this.sound.score({ kind: 'fx', voice: event.voice, pan: 0, ...from });
     }
     const { trace } = state;
     if (!trace || trace.born === this.last) return false;

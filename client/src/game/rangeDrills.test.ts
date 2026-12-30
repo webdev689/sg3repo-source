@@ -176,7 +176,7 @@ test('a short tap survives a high refresh frame. Partner reloads independently a
   assert.ok(session.partner!.rounds > session.arm.mag);
   assert.equal(writes.size, 0);
   assert.equal(rules.fingerprint(), key);
-  assert.ok(sounds.every((event) => event.kind === 'guns' || event.kind === 'fx'));
+  assert.ok(sounds.every((event) => ['guns', 'fx', 'ear'].includes(event.kind)));
   session.attend(undefined);
   assert.equal(session.partner, undefined);
 });
