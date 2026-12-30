@@ -26,6 +26,12 @@ pub fn min(a: f64, b: f64) -> f64 {
     }
 }
 
+/// Intersection of a disc and a rectangle. Each distance is the offset from the nearest
+/// face along a local axis, negative inside. Tangency leaves room to slide past.
+pub(crate) fn disc_meets(dx: f64, dz: f64, radius: f64) -> bool {
+    dx < radius && dz < radius && (dx <= 0. || dz <= 0. || dx * dx + dz * dz < radius * radius)
+}
+
 /// logic.js's `clamp(x, l, h)`: `max(l, min(x, h))`.
 #[must_use]
 pub fn clamp(x: f64, low: f64, high: f64) -> f64 {

@@ -6,6 +6,7 @@ import { gridOf, random, step } from './land.ts';
 import type { Operation } from './layout.ts';
 import type { G, Point } from '../render/g.ts';
 import { hewn } from './rocks.ts';
+import { rockContacts } from './rockContacts.ts';
 import { stony } from './siteKit.ts';
 import type { Raise } from './ecology.ts';
 import type { Stand } from './structures.ts';
@@ -91,7 +92,7 @@ const tint = (colour: number, shade: number) => {
 };
 
 export function shelterStone(
-  op: Operation,
+  op: Pick<Operation, 'height' | 'province'>,
   p: Shelter,
   g: G | undefined,
   far: boolean,
@@ -116,17 +117,7 @@ export function shelterStone(
     if (bottom >= top) return;
     const high = top - bottom;
     sky?.(a, b, Math.hypot(w, d) * 1.3, top + 0.45);
-    contact?.({
-      x: a,
-      y: (top + bottom) * 0.5,
-      z: b,
-      w: w * 1.85,
-      h: high,
-      d: d * 1.85,
-      yaw,
-      ...(roof ? { ceiling: true } : {}),
-    });
-    if (!g) return;
+    if (!g && !contact) return;
     // Split broad corners along the joints. The irregular crown and lips share
     // the same profile in both LODs and the underside closes the roof.
     const ring = (level: number, scale: number, lip: number): Point[] => {
@@ -151,6 +142,18 @@ export function shelterStone(
           ring(bottom + high * 0.83, 0.98, -0.13),
           ring(top, 1.08, -0.27),
         ];
+    if (contact)
+      rockContacts(
+        layers,
+        id,
+        op.height,
+        roof ? underside : op.height(a, b),
+        top,
+        yaw,
+        roof ? 'roof' : 'pillar',
+        contact,
+      );
+    if (!g) return;
     const shade = (layer: number, facet: number, l: number) =>
       tint(layer === layers.length - 1 && roof ? cap : base, l * (0.65 + hash(id, facet) * 0.25 + 0.07 * layer));
     const shell = hewn(g, layers, shade, cap, id, far);

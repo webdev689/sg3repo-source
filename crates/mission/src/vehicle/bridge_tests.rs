@@ -1,10 +1,87 @@
 //! A vehicle on or under a road's bridge or on a hillside, and whoever is on foot by it or in another, on the same
 //! course as the other vehicles.
-use super::{Frame, Ground, Run, Solid, Vehicle, car, flat, hill};
+use super::{AHEAD, Course, Frame, Ground, Land, Run, Solid, Vehicle, car, drive, flat, ground, hill};
 use crate::traversal::Motion;
+use crate::vehicle::leaves::{Lane, Pose};
 use crate::vehicle::seats::Chair;
 
 const DECK: Solid = (8, [0., 4., 0.], [12., 1., 80.], 0.);
+
+#[test]
+fn a_soldier_rounds_a_turned_hull_at_the_same_radius_as_a_wall() {
+    for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
+        let hull = Vehicle::new(1, frame, None, [2., 0., -4.], 0.71);
+        let [wide, _, long] = frame.size();
+        for (offset, touches) in [(0.2, true), (0.3, false)] {
+            let [x, _, z] = hull.point([wide + offset, 0., long + offset]);
+            assert_eq!(hull.covers(x, z, 0.35), touches, "{frame:?} at {offset}");
+        }
+        assert!(hull.covers(hull.x, hull.z, 0.));
+    }
+}
+
+fn crew_clear(run: &Run, hull: &Vehicle) -> bool {
+    let land = run.land.as_ref().expect("land");
+    let lane = Lane { run, land, frame: hull.frame, ignore: None, bypass: false, closure: None };
+    lane.clear(Pose { at: [hull.x, hull.z], yaw: hull.yaw }, 0.)
+}
+
+#[test]
+fn every_frame_can_follow_the_level_shoulder_right_up_to_a_cliff() {
+    let bytes = ground::bytes(&Course {
+        west: -40,
+        north: -40,
+        side: 81,
+        height: &|x, _| if x > 3. { 3. * (x - 3.) } else { 0. },
+        flags: &|x, _| if x >= 3. { 1 | 8 } else { 0 },
+        sides: &[(0., 39.), (90., 39.), (180., 39.), (270., 39.)],
+        solids: &[],
+    });
+    let mut run = flat(&[]);
+    run.stand_on(Land::read(&bytes).expect("cliff"));
+    assert!(!run.land.as_ref().expect("land").open(2.9, 0.), "the route sample covers the shoulder");
+    for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
+        let mut hull = car(&run, frame, [2.9 - frame.size()[0], 0.]);
+        assert!(crew_clear(&run, &hull), "{frame:?}");
+        assert!(Ground::about(&run, &hull).bump(&hull, None).is_none());
+        let cliff = Vehicle { x: hull.x + 0.2, ..hull };
+        assert!(Ground::about(&run, &cliff).bump(&cliff, None).is_some());
+        assert!(!crew_clear(&run, &cliff));
+        let knocks = drive(&mut run, &mut hull, 2., AHEAD, false);
+        assert!(knocks.is_empty() && hull.z < -5., "{frame:?} at {}: {knocks:?}", hull.z);
+    }
+}
+
+#[test]
+fn a_flight_supports_each_wheel_at_its_tread_and_stops_the_roof_only_where_it_touches() {
+    // A narrow flight cuts across the hull without either footprint containing a corner of the other.
+    for (tag, sign, yaw) in [(4, 1., 0.), (5, -1., 0.73)] {
+        let run = flat(&[(tag, [0.; 3], [0.4, 12., 20.], yaw)]);
+        let at = |along: f64| [sign * along * libm::sin(yaw), 0., sign * along * libm::cos(yaw)];
+        for frame in [Frame::Panther, Frame::Meerkat, Frame::Mastiff] {
+            let [_, high] = frame.clearance();
+            let long = frame.size()[2];
+            let hull = Vehicle::new(1, frame, None, at(7.), -yaw);
+            let ground = Ground::about(&run, &hull);
+            assert!(ground.bump(&hull, None).is_none() && crew_clear(&run, &hull), "{frame:?}");
+            let [x, _, z] = at(-9.5);
+            assert!((ground.floor(x, z, 0.5) - 0.3).abs() < 1e-6);
+            assert_eq!(ground.floor(x, z, 0.2), 0.);
+            if frame == Frame::Mastiff {
+                let roof = 6. + (7. - long) * 0.6 - 0.16 - high;
+                assert!((ground.headroom(&hull) - roof).abs() < 1e-6);
+            }
+            // The middle of the roof still fits but its leading edge no longer does.
+            let low = Vehicle::new(1, frame, None, at((high + 0.16 - 6.) / 0.6 + long * 0.5), -yaw);
+            assert!(!crew_clear(&run, &low));
+            let bump = Ground::about(&run, &low).bump(&low, None).expect("a corner catches");
+            let [x, y, z] = bump.at;
+            let top = 6. + 0.6 * sign * (x * libm::sin(yaw) + z * libm::cos(yaw));
+            assert_eq!(bump.id, Some(0));
+            assert!(y <= high && (top - 0.16..=top).contains(&y));
+        }
+    }
+}
 
 fn stands(run: &mut Run, [x, z]: [f64; 2], feet: f64) {
     (run.player.x, run.player.z) = (x, z);

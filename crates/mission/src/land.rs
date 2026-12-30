@@ -45,8 +45,12 @@ pub(crate) const STEP: f64 = 0.35;
 pub(crate) const FAR: f64 = 60.;
 /// Closed to planned routes: a mountainside, water over the knees or a hard boundary.
 const CLOSED: u8 = 1;
-/// A mountainside sample. A soldier on foot tests the actual triangle at the boots.
+/// Terrain closures are coarse hints. Contact depends on the triangle under a boot or hull.
 const GRADE: u8 = 8;
+const WATER: u8 = 32;
+/// Steepest local rise over run on a flagged bank, and deepest ford in metres.
+const SCRAMBLE: f64 = 1.15;
+const WADE: f64 = -0.5;
 /// A blast digs no crater here.
 const PAVED: u8 = 2;
 /// A bed that is left on foot beneath a bridge, where no planned route goes.
@@ -81,8 +85,8 @@ impl Land {
     /// The ground `bytes` describe, or nothing where they are not one. Whole numbers of four bytes: the form, the west
     /// and north corner and the step in millimetres, and the samples across and along; then each sample's height in
     /// centimetres, two bytes; then flags for each, 1 for closed routes, 2 for no craters, 8 for steep ground, 16 for
-    /// `BENEATH`; then the count of the edge's sides, each the bearing out over it in millionths of a radian and how
-    /// far that way it lies in millimetres; then the count of solids, each its kind, its centre and size in millimetres
+    /// `BENEATH`, 32 for open-country water; then the sides, by count, each its bearing in millionths of a radian
+    /// and reach in millimetres; then the count of solids, each its kind, its centre and size in millimetres
     /// and its turn in millionths of a radian, a row of four rails bearings first and last; then the buildings, by
     /// count: each its first solid, how many it has, what it can take, the least blow it feels, 1 for metal and 2 for
     /// one that never falls, stages (1 whole, 2 torn, 4 fallen), then the optional flight grid in `flight.rs`.
@@ -263,8 +267,9 @@ impl Land {
     }
 
     /// The way off closed ground, toward `home` where neither side of it is open.
-    pub(crate) fn way_back(&self, x: f64, z: f64, home: [f64; 2]) -> [f64; 2] {
-        let open = |dx: f64, dz: f64| f64::from(u8::from(self.open(x + dx * self.step, z + dz * self.step)));
+    pub(crate) fn way_back(&self, x: f64, z: f64, home: [f64; 2], ceiling: f64) -> [f64; 2] {
+        let open =
+            |dx: f64, dz: f64| f64::from(u8::from(self.drivable(x + dx * self.step, z + dz * self.step, ceiling)));
         let mut way = [open(1., 0.) - open(-1., 0.), open(0., 1.) - open(0., -1.)];
         if way == [0.; 2] {
             way = [home[0] - x, home[1] - z];
@@ -302,12 +307,12 @@ impl Land {
         let bed = self.bed(x, z);
         // The nearest survey sample may still be dry where the actual triangle is
         // already below wading depth. A bridge or catwalk can carry the boots there.
-        if bed < -0.5 {
+        if bed < WADE {
             // One set down in such water, from a vehicle or in another's place, may wade to where it is no deeper.
-            let wades = bed >= self.bed(ox, oz) && self.floor_at(ox, oz, feet, 0.) < -0.5;
-            return wades || self.floor_at(x, z, feet, 0.) >= -0.5;
+            let wades = bed >= self.bed(ox, oz) && self.floor_at(ox, oz, feet, 0.) < WADE;
+            return wades || self.floor_at(x, z, feet, 0.) >= WADE;
         }
-        if self.opens(x, z, feet) {
+        if self.opens(x, z, feet) || self.flagged(x, z, WATER) {
             return bed <= feet + STEP || bed <= self.bed(ox, oz);
         }
         // A slab, platform or bridge carries the soldier above a closed bed. Only a
@@ -319,7 +324,6 @@ impl Land {
         if !self.flagged(x, z, GRADE) {
             return false;
         }
-        const SCRAMBLE: f64 = 1.15;
         let rise = bed - self.bed(ox, oz);
         bed <= feet || (bed <= feet + STEP && rise <= SCRAMBLE * hypot(&[x - ox, z - oz]) + 1e-9)
     }

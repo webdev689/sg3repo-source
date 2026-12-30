@@ -1,7 +1,9 @@
 // What stands at a region's places in open country, as solids. Each is made from the very shapes that draw it, so
 // nobody walks or shoots through a wall they can see, and nothing unseen stops them. Plants stop nobody.
 import type { G, Point } from '../render/g.ts';
-import { FLOATS, box, rod } from '../render/geometry.ts';
+import { FLOATS, box, rod, roundly } from '../render/geometry.ts';
+import { fittedStrips } from './contactStrips.ts';
+import { propHull } from './propHull.ts';
 import { roadsideWorks } from './roadWorks.ts';
 import { interchange } from './interchange.ts';
 import { decks } from './decks.ts';
@@ -39,53 +41,12 @@ const over = 0.5,
 const slight = 0.28,
   sheet = 0.16;
 
-/** The upright box round what of a convex shape is at a body's height, or nothing where none is. */
-function hull(points: readonly Point[], foot: number): Stand | undefined {
-  const [low, high] = [foot + 0.1, foot + under],
-    at: [number, number][] = [];
-  for (const [i, [x, y, z]] of points.entries()) {
-    if (y >= low && y <= high) at.push([x, z]);
-    for (const [u, v, w] of points.slice(i + 1))
-      for (const cut of [low, high])
-        if ((y - cut) * (v - cut) < 0) {
-          const t = (cut - y) / (v - y);
-          at.push([x + t * (u - x), z + t * (w - z)]);
-        }
-  }
-  if (!at.length) return undefined;
-  // It is turned to its own longest line, which for a leaning pipe is the way it leans.
-  let [far, ux, uz] = [0, 1, 0];
-  for (const [i, [x, z]] of at.entries())
-    for (const [u, w] of at.slice(i + 1)) {
-      const long = Math.hypot(u - x, w - z);
-      if (long > far + 1e-6) [far, ux, uz] = [long, (u - x) / long, (w - z) / long];
-    }
-  const span = (values: number[]) => [Math.min(...values), Math.max(...values)] as const,
-    [west, east] = span(at.map(([x, z]) => x * ux + z * uz)),
-    [north, south] = span(at.map(([x, z]) => z * ux - x * uz)),
-    [bottom, top] = span(points.map(([, y]) => y)),
-    // What stands straight up is solid all the way: what leans, only where a body meets it.
-    wide = span(points.map(([x, , z]) => x * ux + z * uz)),
-    straight = wide[1] - wide[0] < east - west + 0.4,
-    [base, crown] = straight ? [bottom, top] : [Math.max(bottom, foot), Math.min(top, high)],
-    [along, across] = [(west + east) / 2, (north + south) / 2];
-  return {
-    x: along * ux - across * uz,
-    y: (base + crown) / 2,
-    z: along * uz + across * ux,
-    w: east - west,
-    h: crown - base,
-    d: south - north,
-    yaw: Math.atan2(-uz, ux),
-  };
-}
-
 /** The renderer's calls, kept as solids. */
-class Stands {
+export class Stands {
   readonly found: Stand[] = [];
   readonly tops: Top[] = [];
-  private readonly region: Region;
-  constructor(region: Region) {
+  private readonly region: Pick<Region, 'height'>;
+  constructor(region: Pick<Region, 'height'>) {
     this.region = region;
   }
   /** The aircraft can hit a suspended dish or a thin aerial that stops no soldier. Keep high points of static
@@ -93,8 +54,8 @@ class Stands {
   private top(x: number, z: number, high: number, span: number) {
     if (high > this.region.height(x, z) + 5) this.tops.push({ x, z, high, span });
   }
-  add(stand: Stand | undefined) {
-    if (!stand || Math.max(stand.w, stand.d) < slight) return;
+  add(stand: Stand) {
+    if (Math.max(stand.w, stand.d) < slight) return;
     const foot = this.region.height(stand.x, stand.z),
       [base, top] = [stand.y - stand.h / 2 - foot, stand.y + stand.h / 2 - foot];
     if (top <= over || base >= under) return;
@@ -107,16 +68,37 @@ class Stands {
       right = x,
       north = z,
       south = z,
+      low = Infinity,
       high = -Infinity;
     for (const [u, y, v] of points) {
       left = Math.min(left, u);
       right = Math.max(right, u);
       north = Math.min(north, v);
       south = Math.max(south, v);
+      low = Math.min(low, y);
       high = Math.max(high, y);
     }
-    this.top((left + right) / 2, (north + south) / 2, high, Math.max(right - left, south - north) / 2);
-    this.add(hull(points, this.region.height(x, z)));
+    const cx = (left + right) / 2,
+      cz = (north + south) / 2,
+      foot = this.region.height(cx, cz);
+    this.top(cx, cz, high, Math.max(right - left, south - north) / 2);
+    if (low > foot + under || high < foot) return;
+    const fit = propHull(points, foot, foot + under);
+    if (!fit) return;
+    const { stand, rim } = fit;
+    // Round tanks and wide, tapered panels leave walkable corners even in the tightest single rectangle.
+    if (Math.min(stand.w, stand.d) >= 1 && Math.max(stand.w, stand.d) >= 2) {
+      let area = 0;
+      for (const [i, [x, z]] of rim.entries()) {
+        const [u, v] = rim[(i + 1) % rim.length]!;
+        area += x * v - z * u;
+      }
+      if (area < 2 * 0.9 * stand.w * stand.d) {
+        fittedStrips(rim, stand.y - stand.h / 2, stand.y + stand.h / 2, stand.yaw, (part) => this.add(part));
+        return;
+      }
+    }
+    this.add(stand);
   }
   /** The corners of what a maker of triangles made, each once. */
   private made(triangles: readonly number[]) {
@@ -159,8 +141,22 @@ class Stands {
     rod: (p, q, r, color, sides) => {
       if (2 * r < slight && Math.hypot(q[0] - p[0], q[2] - p[2]) < slight)
         return this.top(p[0], p[2], Math.max(p[1], q[1]) + r, slight + r);
+      const n = roundly(r, sides);
+      // Each pair of opposite faces on an upright drum bounds a rectangle. Together they fill precisely
+      // the polygon drawn by geometry.rod, whose first vertex is on the z axis.
+      if (r >= 0.5 && n >= 6 && n % 2 === 0 && p[0] === q[0] && p[2] === q[2]) {
+        const [x, , z] = p,
+          y = (p[1] + q[1]) / 2,
+          h = Math.abs(p[1] - q[1]),
+          turn = Math.PI / n,
+          w = 2 * r * Math.sin(turn),
+          d = 2 * r * Math.cos(turn);
+        this.top(x, z, y + h / 2, r);
+        for (let i = 0; i < n / 2; i++) this.add({ x, y, z, w, h, d, yaw: (2 * i + 1) * turn });
+        return;
+      }
       const out: number[] = [];
-      rod(out, p, q, r, color, sides);
+      rod(out, p, q, r, color, n);
       this.made(out);
     },
     tri: (p, q, r) => this.shape([p, q, r]),

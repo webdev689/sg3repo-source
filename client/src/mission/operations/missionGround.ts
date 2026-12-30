@@ -176,13 +176,13 @@ export class Samples {
           // Above the packet's centimetre range a clipped peak would otherwise be walkable from underneath.
           high = !inside && height > 327.67;
         out.centimetres(height);
-        // The route graph keeps the first bit. Bit 3 distinguishes a coarse slope sample
-        // from deep water and hard map limits for the soldier's actual foot placement.
-        const grade = this.terrain && shut === 1 && !high ? 8 : 0;
+        // The route graph keeps bit 0. Physical contacts can refine coarse cliff
+        // and water samples on their actual triangle. Authored closures stay hard.
+        const terrain = this.terrain && !high ? (shut === 1 ? 8 : shut === 2 ? 32 : 0) : 0;
         flags[row * side + col] =
           Number(shut > 0 || high) +
           2 * Number((inside && paved?.[sample]) || !digs(this.region, x, z, height)) +
-          grade +
+          terrain +
           // Whoever drops into a city's cutting goes out beneath its bridges, which no planned route does.
           16 * Number(!!city?.sunk(x, z));
       }

@@ -133,8 +133,8 @@ impl Part {
     /// Whether a disc of radius `pad` about a point meets its footprint.
     pub(crate) fn over(self, x: f64, z: f64, pad: f64) -> bool {
         let [x, _, z] = self.local([x, 0., z]);
-        let (a, b) = (max(0., x.abs() - self.bounds.wx), max(0., z.abs() - self.bounds.wz));
-        a * a + b * b < pad * pad || a == 0. && b == 0.
+        let (dx, dz) = (x.abs() - self.bounds.wx, z.abs() - self.bounds.wz);
+        (pad == 0. && dx <= 0. && dz <= 0.) || crate::maths::disc_meets(dx, dz, pad)
     }
     /// The nearest place to a point over its footprint.
     pub(crate) fn beside(self, [x, z]: [f64; 2]) -> [f64; 2] {

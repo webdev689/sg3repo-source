@@ -35,6 +35,8 @@ const sides = { ours: 'Dorset', theirs: 'Crimson', attacks: true, garrison: null
 // Drum Hill is here for its raised lane, which the ground goes on beneath. Breakwater's sea arch stands in its land.
 // Conquest appends the field order, variant and regional record to the original order bytes.
 // Field orders now carry the regional survey. Daily Open orders select an assignment and may cut a walk-in shelter.
+// Fitted rock and prop footprints change clear ground, cover IDs and the orders placed on them.
+// The field records coarse water separately so the rules can check the shore between samples.
 const pinned = readFileSync(new URL('./ground-marks.tsv', import.meta.url), 'utf8')
   .trim()
   .split('\n')
