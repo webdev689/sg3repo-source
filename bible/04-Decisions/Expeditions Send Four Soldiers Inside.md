@@ -16,8 +16,9 @@ on the pull request that finishes it:
 ## What it settles
 
 - A procedural interior is the new mission type. A Company can bring four commanders.
-- It goes out to players. The story, the three sites, the eight assignments and the tuning below are ChatGPT's
-  proposals, which stand until the owner changes them.
+- It goes out to players. The three sites, the eight assignments and the tuning below are ChatGPT's proposals,
+  which stand until the owner changes them. The owner has since changed the story:
+  [[Every Expedition Tells the Last Shift]].
 - The room and the page share one plan. Art, collision, location markers and enemy movement follow that plan.
 - In The Last Shift a squad restores power, takes a crew roll, then chooses whether to go deeper for a recorder.
   The transmitter is back at the entry. The team can return by the familiar route or open the freight door from inside.

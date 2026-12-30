@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { G, Point } from '../render/g.ts';
 import { deck, planExpedition } from './expeditionPlan.ts';
 import { elevation } from './shiftStrata.ts';
-import { galleryParts, galleryEvidence } from './shiftGalleries.ts';
+import { gallery, galleryParts } from './shiftGalleries.ts';
 import { exposed } from './shiftPerimeter.ts';
 import { passageFace } from './shiftPassage.ts';
 import { perimeter } from './shiftSpan.ts';
@@ -44,8 +44,8 @@ test('the perimeter takes one unblocked, level wall and never occupies a door or
         assert.ok(u - part.w / 2 > 2.9 && v - part.d / 2 > 2.9);
       }
     }
-    const locker = galleryEvidence(room, plan);
-    assert.ok(parts.some((part) => part.x === locker.x && part.z === locker.z));
+    const { locker } = gallery(room, plan);
+    assert.ok(parts.some((part) => part.x === room.x + locker.u && part.z === room.z + locker.v));
     if (seed < 128) {
       const other = planExpedition(seed, (seed + 2) % 5);
       assert.deepEqual(galleryParts(other), parts);

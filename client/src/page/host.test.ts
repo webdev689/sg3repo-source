@@ -251,15 +251,14 @@ test("the game's word to the menus goes to the menus", async () => {
     slot: 1,
     online: true,
     page: {
-      id: 'trace/wreck',
-      kind: 'trace',
+      id: 'roll/wreck',
+      kind: 'roll',
       world: 'Mire',
       site: 'Mercy of Kestrel',
       room: 'Crew bunks',
       district: 'Reed beds',
-      who: 'Folded drawing',
-      text: 'A gate.',
-      print: 'pencil',
+      who: 'Ward roll',
+      text: 'Nine patients.',
     },
   });
   host.heard({ kind: 'announce', text: 'Crate opened' });

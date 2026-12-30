@@ -250,7 +250,7 @@ export class Expedition {
             ? 'The mission ended without you.'
             : 'Leaving the mission.',
       );
-    if (this.owner && next && (next.run.expedition || next.run.sortie) && !next.behind) {
+    if (this.owner && next?.run.expedition && !next.behind) {
       const page = mission.transcript.drain();
       if (page) this.parts.platform.menus({ kind: 'evidence', ...this.owner, page });
     }

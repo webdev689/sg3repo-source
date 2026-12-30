@@ -82,8 +82,8 @@ function chamber(g: FieldG, b: Bunker) {
   k.panel(dispatch(powered), 0, 1.81, 4.53, 2.9, 1.31);
   k.panel(enamel(powered ? 'GRID LIVE' : 'BACKUP', powered ? ice : amber), 0, 2.82, 4.53, 2.74, 0.5);
   drawing(wallKit(g, b.sign.x, z - 11.89, 'N', y), b.site);
-  remnant(wallKit(g, b.sign.x - 1.62, z - 11.89, 'N', y), b);
-  lampRack(wallKit(g, x + 1.82, z - 11.89, 'N', y), variant);
+  remnant(wallKit(g, b.sign.x - 1.62, z - 11.89, 'N', y), b.site);
+  lampRack(wallKit(g, x + 1.82, z - 11.89, 'N', y));
 }
 
 export function drawBunker(g: FieldG, b: Bunker, t: number, steady: boolean) {

@@ -1,39 +1,36 @@
 import type { Pad, InputEvent } from '../platform/input.ts';
 import type { BlurbLine, View } from '../platform/messages.ts';
 import type { CourtArchive, Remembrance } from '../platform/courtPulse.ts';
-import { calls } from '../mission/operations/shiftRadio.ts';
+import { calls } from '../platform/lastShiftCalls.ts';
+import { records, storyPages } from '../platform/lastShiftRecords.ts';
 import { cutOn, amber, muted, paper, glow } from '../mission/scene/watchInk.ts';
 import { label } from './courtControls.ts';
 import { courtStrip, inside, type Box } from './courtDirectory.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
 const shelves = ['Fallen', 'Crew rolls', 'Recordings'];
-type Page = Remembrance & { line?: BlurbLine | undefined };
+type Page = Remembrance & { lines?: readonly BlurbLine[] };
 
-function voice(who: string, text: string) {
-  // Only exact lines from performed recordings can go back onto the voice bus.
-  for (const region of Object.values(calls))
-    for (const {
-      opened: [duration, speaker, words],
-    } of Object.values(region)) {
-      if (speaker === who && text === words) return { speaker, text: words, duration, channel: 'recording' as const };
+/** The player's own fallen, the names each roll brought home, and what the recorders kept. A recording rests on its
+ *  last line, by the one who stayed. */
+export function memorialPages(archive?: CourtArchive) {
+  const shown: Page[][] = [archive?.fallen.slice() ?? [], [], []];
+  for (const entry of archive?.finds ?? []) {
+    const page = storyPages.find(({ id }) => id === entry.id);
+    if (!page || page.kind === 'document') continue;
+    const subtitle = [entry.world, entry.district].join('  /  ');
+    if (page.kind === 'roll') {
+      const detail = records[page.place].names.join(', ');
+      shown[1]!.push({ title: entry.site, subtitle, detail, note: [page.who, entry.room].join(' · ') });
+      continue;
     }
-  return undefined;
-}
-export function memorialPages(records?: CourtArchive) {
-  const pages: Page[][] = [records?.fallen.slice() ?? [], [], []];
-  for (const entry of records?.finds ?? []) {
-    const recorded = entry.kind === 'recording';
-    if (!recorded && entry.kind !== 'roll') continue;
-    pages[recorded ? 2 : 1]!.push({
-      title: recorded ? entry.who : entry.site,
-      subtitle: [entry.world, entry.district].join('  /  '),
-      detail: entry.text,
-      note: [recorded ? entry.site : 'Crew roll', entry.room].join(' · '),
-      line: recorded ? voice(entry.who, entry.text) : undefined,
+    const lines = calls[page.place].opened.map(([duration, speaker, text]) => {
+      return { speaker, text, duration, channel: 'recording' as const };
     });
+    const { speaker, text } = lines.at(-1)!;
+    shown[2]!.push({ title: speaker, subtitle, detail: text, note: [entry.site, entry.room].join(' · '), lines });
   }
-  return pages;
+  return shown;
 }
 
 export function memorialLayout(view: View) {
@@ -72,7 +69,9 @@ export class CourtMemorial {
   private index = 0;
   private pressed: { id: number; button: number } | undefined;
   private previous: readonly boolean[] = [];
+  /** How long the line being played has left, and which line it is. */
   private playing = 0;
+  private turn = 0;
   private respect = 0;
   active = false;
   get page() {
@@ -122,6 +121,14 @@ export class CourtMemorial {
     if (this.playing > 0) this.say(null);
     this.playing = 0;
   }
+  private play(turn: number) {
+    const line = this.page?.lines?.[turn];
+    if (!line) return;
+    this.turn = turn;
+    this.playing = line.duration;
+    this.say(line);
+    this.announce(line.speaker + '. ' + line.text);
+  }
   suspend() {
     this.silence();
     this.respect = 0;
@@ -135,13 +142,9 @@ export class CourtMemorial {
     if (button === 6) return this.close();
     if ((button === 3 || button === 4) && this.pages[this.tab]!.length < 2) return;
     if (button === 5) {
-      const line = this.page?.line;
-      if (line) {
+      if (this.page?.lines) {
         if (this.playing) this.silence();
-        else {
-          this.say(line);
-          this.playing = line.duration;
-        }
+        else this.play(0);
       } else if (this.tab !== 2) {
         this.announce('Paying respects.');
         this.respect = 1.44;
@@ -160,7 +163,9 @@ export class CourtMemorial {
     this.read();
   }
   step(events: readonly InputEvent[], pad: Pad | null, view: View, dt: number) {
+    const spoken = this.playing > 0;
     this.playing = Math.max(0, this.playing - dt);
+    if (spoken && !this.playing) this.play(this.turn + 1);
     this.respect = Math.max(0, this.respect - dt);
     const tab = (dir: number) => (this.tab + dir + 3) % 3;
     const actions: Record<string, number> = {
@@ -218,6 +223,7 @@ export class CourtMemorial {
   paint(ctx: Ink, pixels: number, view: View, touch: boolean, pad: boolean, large = false) {
     const { width, x, y, b, height, unit: letterScale, edge, buttons, foot } = memorialLayout(view);
     const page = this.page,
+      line = this.playing ? page?.lines?.[this.turn] : undefined,
       n = this.pages[this.tab]!.length;
     const unavailable = !this.data || (this.tab ? this.data.missingEvidence : this.data.missingCrew);
     const t = this.tab,
@@ -254,7 +260,7 @@ export class CourtMemorial {
       t === 2
         ? this.playing
           ? 'Stop'
-          : page?.line
+          : page?.lines
             ? 'Play recording'
             : 'No audio'
         : this.honoring
@@ -269,7 +275,7 @@ export class CourtMemorial {
     ];
     for (const [i, box] of buttons.entries()) {
       const active = i === t || (i === 5 && (!!this.playing || this.honoring));
-      const disabled = (i === 5 && t === 2 && !page?.line) || ((i === 3 || i === 4) && n < 2);
+      const disabled = (i === 5 && t === 2 && !page?.lines) || ((i === 3 || i === 4) && n < 2);
       cutOn(
         ctx,
         box.x + 2,
@@ -326,13 +332,14 @@ export class CourtMemorial {
       text(page.subtitle.toUpperCase(), 0.12, 12, amber, 'DM');
       ctx.save();
       ctx.translate(0, letterScale * 1.5);
-      text(page.title, 0.305, 32, '#020810', 'Barlow');
+      const title = line?.speaker ?? page.title;
+      text(title, 0.305, 32, '#020810', 'Barlow');
       ctx.restore();
-      text(page.title, 0.305, 32, '#f2dfbe', 'Barlow');
+      text(title, 0.305, 32, '#f2dfbe', 'Barlow');
       const size = (large ? 19 : 16) * letterScale;
       ctx.font = size + 'px Space, sans-serif';
       const lines = [''];
-      for (const word of page.detail.split(' ')) {
+      for (const word of (line?.text ?? page.detail).split(' ')) {
         const tail = (lines.at(-1) + ' ' + word).trim();
         if (ctx.measureText(tail).width > limit && lines.length < (height > b ? 4 : 3)) lines.push(word);
         else lines[lines.length - 1] = tail;
@@ -347,12 +354,12 @@ export class CourtMemorial {
       );
       text(page.note, 0.866, 14, muted);
     }
-    if (this.playing && page?.line) {
+    if (line) {
       ctx.fillStyle = glow;
       ctx.fillRect(
         left,
         foot - 3 * letterScale,
-        (b - 2 * edge) * (1 - this.playing / page.line.duration),
+        (b - 2 * edge) * (1 - this.playing / line.duration),
         1.5 * letterScale,
       );
     }

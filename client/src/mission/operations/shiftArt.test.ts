@@ -1,7 +1,9 @@
 import { remnant } from './shiftRelics.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { records } from '../../platform/lastShiftRecords.ts';
 import type { ExpeditionState } from '../../rules/operation.ts';
+import { bone } from '../wreck/insignia.ts';
 import type { Camera, FieldG, Picture, Point } from '../render/g.ts';
 import { skin, tiles } from '../wreck/skins.ts';
 import { deck, gateDepth, gateHeight, opening, planExpedition } from './expeditionPlan.ts';
@@ -159,7 +161,7 @@ function render() {
 }
 
 test('the renderer reuses the wreck, shows a distinct time clock per site and draws all compartments without bad vertices', () => {
-  for (const [i, story] of ['CLOCK IN', 'RESTRAINTS', 'LAMP RETURN'].entries()) {
+  for (const [i, story] of ['CLOCK IN', 'STRETCHERS', 'LAMP RETURN'].entries()) {
     const p = planExpedition(i, 2),
       view = render();
     for (const r of p.rooms) {
@@ -211,7 +213,7 @@ test('a cold archive faces the arriving squad and the timer uses the same enamel
     const entry = plan.halls.find((h) => h.a === room.id || h.b === room.id)!;
     view.g.cam = eye(entry);
     drawShift(view.g, view.g.cam, plan, clear, true);
-    for (const texture of [enamel('04.10', amber), enamel('DEFROST', ice)]) {
+    for (const texture of [enamel('04.10', amber), enamel('COLD STORE', ice)]) {
       const image = view.images.find((o) => o.key === 'shift/room/' + room.id && o.texture === texture);
       assert.ok(image);
       const x = (image.nw[0] + image.se[0]) / 2,
@@ -599,10 +601,9 @@ test('the wreck alarm reaches the room on its own deck and water rises around th
   }
 });
 
-test('all nine objects stay on their mounts and match across the three accounts', () => {
-  const samples = new Map<string, string>();
-  for (let seed = 1; seed <= 27; seed++) {
-    const plan = planExpedition(seed, 0);
+test('each place keeps one object of its own, on its mount', () => {
+  const samples = new Set<string>();
+  for (const site of ['wreck', 'cave', 'derelict'] as const) {
     const parts: unknown[][] = [];
     const check = (x: number, y: number, z: number) => {
       assert.ok(Math.abs(x) < 0.39 && y >= 0.56 && y < 2.5 && z >= 0 && z < 0.48);
@@ -627,13 +628,24 @@ test('all nine objects stay on their mounts and match across the three accounts'
         parts.push([a, b, c, d]);
       },
     };
-    remnant(wallKit(kit as FieldG, 0, 0, 'N', 0), plan);
-    const desc = JSON.stringify(parts);
-    if (samples.has(plan.district)) assert.equal(desc, samples.get(plan.district));
-    samples.set(plan.district, desc);
+    remnant(wallKit(kit as FieldG, 0, 0, 'N', 0), site);
+    samples.add(JSON.stringify(parts));
   }
-  assert.equal(samples.size, 9);
-  assert.equal(new Set(samples.values()).size, 9);
+  assert.equal(samples.size, 3);
+});
+
+test('the roll room hangs every name of the crew, the one who stayed apart from the rest', () => {
+  for (const seed of [2, 3]) {
+    const plan = planExpedition(seed, 1);
+    const names = records[plan.site].names;
+    const view = render();
+    const room = plan.rooms.find((r) => r.role === 'roll')!;
+    view.g.cam = eye(room);
+    drawShift(view.g, view.g.cam, plan, clear, true);
+    const shown = view.images.filter((o) => o.key === 'shift/room/' + room.id).map((o) => o.texture);
+    for (const [i, name] of names.entries())
+      assert.ok(shown.includes(enamel(name.toUpperCase(), i === names.length - 1 ? amber : bone)), name);
+  }
 });
 
 test('a shared well draws from either window and retains one mesh between the two rooms', () => {

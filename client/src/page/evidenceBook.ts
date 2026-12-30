@@ -1,60 +1,53 @@
 // The archive is personal, like the banner. Neither a shared ship nor a Company leader owns it.
-import { sources, type Evidence, type EvidenceSaid } from '../platform/fieldEvidence.ts';
-import { changeLink, keywords, neighbours, validLinks, type Pair } from './evidenceLinks.ts';
+import type { Evidence, EvidenceSaid } from '../platform/fieldEvidence.ts';
+import { storyPages } from '../platform/lastShiftRecords.ts';
 import { slotOf } from '../../../shared/rooms/roomNames.ts';
 import { commanderStorage, evidenceKey } from './commanderStorage.ts';
 import { pauseContext } from '../platform/missionAccess.ts';
 import type { Paused } from '../platform/messages.ts';
 
 type Store = () => Pick<Storage, 'getItem' | 'setItem'>;
-type Shelf = { pages: Evidence[]; pin: string | null; links?: Pair[] };
+type Shelf = { pages: Evidence[] };
 const maxPages = 256;
 const maxSize = 450000;
 
+// A shelf also holds what earlier stories left on it, of kinds no longer found. They stay there, and are not shown.
 function valid(entry: unknown): entry is Evidence {
   if (!entry || typeof entry !== 'object') return false;
   const item = entry as Partial<Evidence>;
   return (
-    typeof item.kind === 'string' &&
-    Object.hasOwn(sources, item.kind) &&
-    [item.world, item.district, item.room, item.who, item.site, item.text, item.id].every(
+    [item.kind, item.world, item.district, item.room, item.who, item.site, item.text, item.id].every(
       (value) => typeof value === 'string' && !!value.trim() && value.length <= 240,
     ) &&
     !!item.id?.startsWith(item.kind + '/') &&
-    !!item.id.slice(item.kind.length + 1).trim() &&
-    (item.kind === 'trace'
-      ? !!item.print && ['pencil', 'cut', 'carbon'].includes(item.print)
-      : item.print === undefined)
+    !!item.id.slice(item.kind!.length + 1).trim()
   );
 }
 
 function read(kept: Store, key: string): Shelf | null {
   try {
     const raw = kept().getItem(key);
-    if (raw === null) return { pages: [], pin: null };
+    if (raw === null) return { pages: [] };
     if (raw.length > maxSize) return null;
     const saved = JSON.parse(raw) as Shelf;
     if (!Array.isArray(saved.pages) || saved.pages.length > maxPages || !saved.pages.every(valid)) return null;
-    const ids = new Set(saved.pages.map((page) => page.id));
-    if (ids.size !== saved.pages.length) return null;
-    if (saved.links !== undefined && !validLinks(saved.links, ids)) return null;
-    return { pages: saved.pages, pin: saved.pin && ids.has(saved.pin) ? saved.pin : null, links: saved.links ?? [] };
+    return new Set(saved.pages.map((page) => page.id)).size === saved.pages.length ? saved : null;
   } catch {
     return null;
   }
 }
 
-function save(kept: Store, key: string, update: (current: Shelf) => boolean | null) {
-  const book = read(kept, key);
-  if (!book) return false;
-  // A duplicate is already filed. A pin from a deleted shelf or another
-  // tab's stale comparison must never be reported as a successful write.
-  const changed = update(book);
-  if (changed === null) return false;
-  if (!changed) return true;
-  if (book.pages.length > maxPages) return false;
+export function fileEvidence(storage: () => Storage, { slot, alias, page, online }: EvidenceSaid) {
+  if (!valid(page) || !alias || slotOf(slot) === null) return false;
+  const kept = commanderStorage(storage, slot);
+  const key = evidenceKey(alias, online);
+  const shelf = read(kept, key);
+  if (!shelf) return false;
+  if (shelf.pages.some((old) => old.id === page.id)) return true;
+  shelf.pages.unshift(page);
+  if (shelf.pages.length > maxPages) return false;
   try {
-    const raw = JSON.stringify(book);
+    const raw = JSON.stringify(shelf);
     if (raw.length > maxSize) return false;
     kept().setItem(key, raw);
     return true;
@@ -63,90 +56,29 @@ function save(kept: Store, key: string, update: (current: Shelf) => boolean | nu
   }
 }
 
-export function fileEvidence(storage: () => Storage, { slot, alias, page, online }: EvidenceSaid) {
-  if (!valid(page) || !alias || slotOf(slot) === null) return false;
-  const kept = commanderStorage(storage, slot);
-  return save(kept, evidenceKey(alias, online), (book) => {
-    if (book.pages.some((old) => old.id === page.id)) return false;
-    book.pages.unshift(page);
-    return true;
+/** The story's pages on a shelf, in the order it is told and in the words the game has now. */
+const told = (shelf: Shelf | null) =>
+  storyPages.flatMap(({ id, who, text }) => {
+    const kept = shelf?.pages.find((page) => page.id === id);
+    return kept ? [{ ...kept, who, text }] : [];
   });
-}
-
-const sections = {
-  All: () => true,
-  Papers: ({ kind }: Evidence) =>
-    kind === 'document' ||
-    kind === 'letter' ||
-    kind === 'copy' ||
-    kind === 'roll' ||
-    kind === 'manifest' ||
-    kind === 'desk' ||
-    kind === 'locker',
-  Recordings: ({ kind }: Evidence) => kind === 'recording',
-  Drawings: ({ kind }: Evidence) => kind === 'trace',
-  Objects: ({ kind }: Evidence) => kind === 'detail' || kind === 'keepsake',
-};
-export type Section = keyof typeof sections | 'Linked' | 'Matches';
 
 export class EvidenceBook {
   readonly pages: readonly Evidence[];
-  browsing = false;
-  private readonly setPin: ((pin: string | null) => boolean) | undefined;
-  private readonly setLink: ((pair: Pair, add: boolean) => boolean) | undefined;
-  private readonly links: Pair[];
-  private readonly words = new Map<Evidence, Set<string>>();
   readonly unavailable: boolean;
-  failed = false;
-  pinned: Evidence | undefined;
-  section: Section = 'All';
+  browsing = false;
+  section = 'All';
   index = 0;
-  constructor(
-    saved: Shelf | null,
-    setPin?: (pin: string | null) => boolean,
-    setLink?: (pair: Pair, add: boolean) => boolean,
-  ) {
-    this.pages = saved?.pages ?? [];
-    this.unavailable = !saved;
-    this.pinned = this.pages.find((entry) => entry.id === saved?.pin);
-
-    for (const entry of this.pages) this.words.set(entry, keywords(entry));
-    this.links = saved?.links?.slice() ?? [];
-    this.setLink = setLink;
-    this.setPin = setPin;
+  constructor(shelf: Shelf | null) {
+    this.pages = told(shelf);
+    this.unavailable = !shelf;
   }
+  /** Everything, and each place the player has brought something back from. */
   get sections() {
-    // A pinned page stays visible across filters. Do not offer a category
-    // with nothing left to put beside it.
-    const names: Section[] = (Object.keys(sections) as (keyof typeof sections)[]).filter((key) =>
-      this.pages.some((page) => page !== this.pinned && sections[key](page)),
-    );
-    if (this.linked.size) names.push('Linked');
-    if (this.pinned && this.pages.some((page) => page !== this.pinned && this.matches(page))) names.push('Matches');
-    return names;
-  }
-  get linked() {
-    return neighbours(this.links, this.pinned);
-  }
-  private matches(page: Evidence) {
-    const pin = this.pinned;
-    if (!pin) return false;
-    const terms = this.words.get(pin)!;
-    for (const word of this.words.get(page)!) if (terms.has(word)) return true;
-    return false;
+    return ['All', ...new Set(this.pages.map((page) => page.site))];
   }
   get list() {
-    const section = this.section;
-    const linked = section === 'Linked' ? this.linked : null;
-    return this.pages.filter(
-      (page) =>
-        page !== this.pinned &&
-        (section === 'Linked'
-          ? linked!.has(page.id)
-          : section === 'Matches'
-            ? this.matches(page)
-            : sections[section](page)),
-    );
+    return this.pages.filter((page) => this.section === 'All' || page.site === this.section);
   }
   get page() {
     return this.list[this.index];
@@ -159,27 +91,9 @@ export class EvidenceBook {
       if (!this.list[index]) return;
       this.index = index;
       this.browsing = false;
-    } else if ((action === 'pin' || action === 'swap' || action === 'link') && !this.browsing) {
-      const before = this.page;
-      const pin = this.pinned;
-      if (!before || (!pin && action !== 'pin')) return;
-      if (action === 'link' && pin) {
-        const pair: Pair = before.id < pin.id ? [before.id, pin.id] : [pin.id, before.id];
-        const add = !this.linked.has(before.id);
-        this.failed = this.setLink?.(pair, add) === false || changeLink(this.links, pair, add) === null;
-      } else {
-        const next = pin && action === 'pin' ? undefined : before;
-        this.failed = this.setPin?.(next?.id ?? null) === false;
-        if (!this.failed) this.pinned = next;
-      }
-      if (this.failed) return;
-      if (!this.list.length || (action === 'swap' && pin && !this.list.includes(pin))) this.section = 'All';
-      const visible = action === 'swap' && pin ? pin : before;
-      const keep = this.list.indexOf(visible);
-      this.index = keep < 0 ? Math.min(this.index, Math.max(0, this.list.length - 1)) : keep;
-    } else if (this.sections.some((name) => action === name)) {
+    } else if (this.sections.includes(action)) {
       if (this.section === action) return;
-      this.section = action as Section;
+      this.section = action;
       this.index = 0;
     } else if (!this.browsing) {
       const size = this.list.length;
@@ -191,38 +105,12 @@ export class EvidenceBook {
 
 export function vesselBook(run: Paused, kept: Store) {
   if (pauseContext(run) !== 'vessel' || !run.alias || run.anonymous) return;
-  const key = evidenceKey(run.alias, !!run.online);
-  const saved = read(kept, key);
-  let expected = saved?.pin ?? null;
-  return new EvidenceBook(
-    saved,
-    (pin) => {
-      const ok = save(kept, key, (book) => {
-        if (book.pin !== expected || (pin && !book.pages.some((page) => page.id === pin))) return null;
-        book.pin = pin;
-        return true;
-      });
-      if (ok) expected = pin;
-      return ok;
-    },
-    (pair, add) =>
-      save(kept, key, (book) => {
-        // Merge unrelated work from other tabs. A stale pin cannot create a
-        // connection the reader is no longer comparing on this shelf.
-        if (
-          book.pin !== expected ||
-          !pair.includes(expected ?? '') ||
-          !pair.every((id) => book.pages.some((page) => page.id === id))
-        )
-          return null;
-        return changeLink((book.links ??= []), pair, add);
-      }),
-  );
+  return new EvidenceBook(read(kept, evidenceKey(run.alias, !!run.online)));
 }
 
-/** Read only the recovered rolls and voices. A court visit can never move the
- * vessel's pins, add a page, or open a different commander's archive. */
+/** Read only the recovered rolls and voices. A court visit can never add a page, or open a different commander's
+ *  archive. */
 export function courtFinds(kept: Store, alias: string, online: boolean) {
   const shelf = alias ? read(kept, evidenceKey(alias, online)) : null;
-  return shelf?.pages.filter(({ kind }) => kind === 'roll' || kind === 'recording') ?? null;
+  return shelf && told(shelf).filter(({ kind }) => kind !== 'document');
 }

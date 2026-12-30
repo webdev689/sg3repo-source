@@ -114,23 +114,20 @@ test('a line of the rules is read with who says it and for how long, however its
 test('the board lists every line where it stands, with who says it and for how long', () => {
   const lines = boardLines(root);
   assert.equal(new Set(lines.map(({ file, place }) => file + place)).size, lines.length, 'each place is listed once');
-  const shift = lines.filter(({ file }) => file.endsWith('/shiftRadio.ts'));
-  assert.equal(shift.length, 81);
-  const log = lines.filter(({ file }) => file.endsWith('/expeditionLog.ts'));
-  // Two documents per survey, nine satchels, nine rooms, three drawings, nine keepsakes, nine letters and five prompts.
-  assert.equal(log.filter(({ kind }) => kind === 'message').length, 27 * 2 + 9 + 9 + 3 + 9 + 9 + 5);
-  assert.equal(log.filter(({ kind }) => kind === 'label').length, 27 * 2 + 9 + 3 + 9 + 9 + 5);
-  const slips = lines.filter(({ file, kind }) => file.endsWith('/shiftManifest.ts') && kind === 'message');
-  assert.equal(slips.length, 27);
-  const papers = lines.filter(({ file }) => file.endsWith('/shiftPapers.ts'));
-  assert.equal(papers.filter(({ kind }) => kind === 'message').length, 15 * 3 * 2);
-  assert.equal(papers.filter(({ kind }) => kind === 'label').length, 15 * 3 * 2);
+  const shift = lines.filter(({ file }) => file.endsWith('/lastShiftCalls.ts'));
+  assert.equal(shift.length, 3 * (2 + 6 + 2));
+  // A log and a roll in each place with their titles, then every name on the rolls.
+  const papers = lines.filter(({ file }) => file.endsWith('/lastShiftRecords.ts'));
+  assert.equal(papers.filter(({ kind }) => kind === 'message').length, 3 * 2);
+  assert.equal(papers.filter(({ kind }) => kind === 'label').length, 3 * 2);
+  assert.equal(papers.length, 3 * 4 + 10 + 9 + 6);
   assert.ok(papers.every(({ area }) => area === 'Expeditions'));
-  assert.ok(slips.every(({ area }) => area === 'Expeditions'));
+  const log = lines.filter(({ file }) => file.endsWith('/expeditionLog.ts'));
+  assert.equal(log.filter(({ kind }) => kind === 'message').length, 4);
   assert.ok(log.every(({ area }) => area === 'Expeditions'));
   for (const take of shift) {
     assert.equal(take.area, 'Expeditions');
-    assert.equal(take.kind, 'line');
+    assert.equal(take.kind, take.text.endsWith('!') ? 'bark' : 'line');
     assert.ok(take.seconds && take.seconds > 0 && take.who);
   }
   const call = lines.find(({ text }) => text.startsWith('{call}, do you read?'));

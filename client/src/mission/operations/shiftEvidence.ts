@@ -3,6 +3,7 @@
 import { black, copper, dark, edge, iron, steel, wire } from '../wreck/kit.ts';
 import { bone, brass } from '../wreck/insignia.ts';
 import { tape } from '../wreck/walkStamps.ts';
+import { records } from '../../platform/lastShiftRecords.ts';
 import type { Room, Side, Site } from './expeditionPlan.ts';
 import { random } from './land.ts';
 import { timeClock } from './shiftClock.ts';
@@ -14,7 +15,8 @@ export function evidenceWall(room: Room): Side | undefined {
   return sides.find((s) => !room.opens.includes(s));
 }
 
-// The purser and lamp clerk kept the same punch clock or lamp hooks seen at the entrance.
+// The purser and lamp clerk kept the same punch clock or lamp hooks seen at the entrance. Every tag in the mine is
+// still up, for those below. On the food ship, only the card of the one who stayed outside is missing.
 export function register(k: Kit, site: Site) {
   const { block, panel } = k;
   block(0, 2.21, 0.07, 10.91, 4.36, 0.33, dark);
@@ -22,16 +24,19 @@ export function register(k: Kit, site: Site) {
   panel(enamel(site === 'cave' ? 'LAMP TALLY' : 'TIME CARDS', bone), 0, 3.72, 0.35, 7.26, 1.02);
   block(-2.57, 1.65, 0.22, 4.76, 2.99, 0.17, black);
   timeClock(k, site, -2.57);
+  const crew = records[site].names;
   for (let j = 0; j < 9; j++) {
     const u = 1.14 + (j % 3) * 1.49,
       y = 2.59 - Math.floor(j / 3) * 0.88;
     block(u, y, 0.26, 1.34, 0.82, 0.26, black);
-    if (site === 'cave' ? j < 8 : j === 7) {
+    const name = crew[j];
+    const stayed = j === crew.length - 1;
+    if (name && (site === 'cave' || !stayed)) {
       block(u, y + 0.08, 0.39, 0.95, 0.51, 0.065, bone);
       block(u - 0.08, y + 0.21, 0.43, 0.58, 0.059, 0.029, iron);
     }
-    block(u, y - 0.19, 0.44, 1.32, 0.34, 0.16, j === 8 ? copper : steel);
-    panel(enamel(String(j + 1).padStart(2, '0'), j === 8 ? amber : bone), u, y - 0.19, 0.53, 0.69, 0.23);
+    block(u, y - 0.19, 0.44, 1.32, 0.34, 0.16, stayed ? copper : steel);
+    if (name) panel(enamel(name.toUpperCase(), stayed ? amber : bone), u, y - 0.19, 0.53, 1.24, 0.27);
   }
 }
 
@@ -74,8 +79,8 @@ export function winders(k: Kit) {
   }
 }
 
-// The defrost timer and its clock card lead the eye from one condenser to the other.
-// The two times match the clock in the docking bay. The service log explains why.
+// The cold store's sign and its clock lead the eye from one condenser to the other. The clock stopped with the wave,
+// as the one in the docking bay did.
 export function coldStore(k: Kit, id: number) {
   const { block, bar, panel, p, g } = k;
   const r = random(id + 761);
@@ -92,7 +97,7 @@ export function coldStore(k: Kit, id: number) {
       block(u, y, 0.39, 4.65, 0.11, 0.11, j % 4 ? iron : steel);
     }
     block(u, 6.95, 0.36, 5.42, 1.39, 0.58, black);
-    panel(enamel(s < 0 ? 'DEFROST' : '04.10', s < 0 ? ice : amber), u, 6.95, 0.67, 5, 1.02);
+    panel(enamel(s < 0 ? 'COLD STORE' : '04.10', s < 0 ? ice : amber), u, 6.95, 0.67, 5, 1.02);
     for (const y of [7.79, 1.97]) {
       block(u, y, 0.41, 5.21, 0.22, 0.42, '#afdee0');
       for (let j = 0; j < 19; j++) {

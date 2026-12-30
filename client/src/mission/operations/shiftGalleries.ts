@@ -77,11 +77,6 @@ export function gallery(r: Room, plan: ExpeditionPlan) {
   return data;
 }
 
-export function galleryEvidence(room: Room, plan: ExpeditionPlan) {
-  const { locker } = gallery(room, plan);
-  return { x: room.x + locker.u, z: room.z + locker.v };
-}
-
 export function galleryParts(plan: ExpeditionPlan): FieldPart[] {
   const room = plan.rooms.find((r) => r.form === 'court');
   if (!room) return [];

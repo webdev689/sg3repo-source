@@ -25,7 +25,6 @@ export function cargoView(run: FieldRun): CargoView | undefined {
   return {
     ...state,
     label: spot?.storey === undefined ? label : label + ' · Floor ' + (spot.storey + 1),
-    ...(run.expedition && state.source && spot?.searched && run.paper && { paper: run.paper }),
     ...{ frags: run.frags, medkit: run.profile.haul?.field.medkit ?? [] },
     ...(run.grenade && { grenade: run.grenade }),
   };

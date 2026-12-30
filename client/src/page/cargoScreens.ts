@@ -51,8 +51,7 @@ export function stores(board: GearBoard, id: string, book: Catalog): CargoPanel 
 export function fieldPanel(view: CargoView, run: Paused, book?: Catalog): CargoPanel {
   const size = view.pack.width === 5 ? 'Small' : view.pack.width === 6 ? 'Medium' : 'Large';
   const lockers: Locker[] = [{ key: 'pack', name: (run.soldier?.call || 'Pack') + ' · ' + size, grid: view.pack }];
-  if (view.source)
-    lockers.unshift({ key: 'source', name: view.label, grid: view.source, ...(view.paper && { paper: view.paper }) });
+  if (view.source) lockers.unshift({ key: 'source', name: view.label, grid: view.source });
   return {
     lockers,
     ...(!run.shared && { notice: 'Your pack and wallet stay unchanged in training.' }),

@@ -25,9 +25,10 @@ session's start reads them from GitHub, and each one's detail stays in it.
 
 ## Next
 
-- **Expeditions are in**, with their eight assignments ([[Expeditions Send Four Soldiers Inside]]). The seeds to try and
-  the controls are in [[Operations]]. Not yet known: how one plays with four people, its balance, and how it runs on a
-  phone.
+- **Expeditions are in**, with their eight assignments ([[Expeditions Send Four Soldiers Inside]]) and one story to
+  each site ([[Every Expedition Tells the Last Shift]]). The seeds to try and the controls are in [[Operations]]. Not
+  yet known: how one plays with four people, its balance, and how it runs on a phone. The website's film of The Ice
+  House was recorded with the story before this one.
 - **ChatGPT's later terrain and roads, light and traces, Conquest's battles and the guns' sights are in**
   ([[Operations]], [[GPU Drawing]], [[Conquest]], [[The War]], [[The Armory and the Honorblade]]), and so is the weight
   of its Panther and Meerkat ([[Called Vehicles]]). A crew's Panther plans its turns, turns round and backs out

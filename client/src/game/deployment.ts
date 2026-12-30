@@ -235,11 +235,7 @@ export class Deployment {
       pilot = members[state.squad?.me ?? 0],
       run: FieldRun = {
         ...state,
-        note:
-          (this.field.bunker
-            ? this.transcript.pump(this.field.bunker, this.ground.region.province.name, state, behind)
-            : this.transcript.read(this.field.shift, state, behind)) ?? state.note,
-        ...(this.transcript.inspection && { paper: this.transcript.inspection }),
+        note: this.transcript.read(this.field.shift, state, behind) ?? state.note,
         ...{ context: 'deployment', members, sent, world: this.world, ...(company && { company }) },
         profile: { ...state.profile, ...(pilot && { pilot }) },
       };

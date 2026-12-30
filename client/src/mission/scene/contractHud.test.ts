@@ -128,7 +128,7 @@ test('prepowered sites still play dispatch and file one document when work start
     assert.equal(log.drain(), null);
     assert.equal(read(1.5, 0)?.who, 'Dispatch');
     read(6, 0);
-    read(9, 1);
+    read(11, 1);
     assert.equal(log.drain()?.kind, 'document');
     read(12, 2);
     assert.equal(log.drain(), null);
