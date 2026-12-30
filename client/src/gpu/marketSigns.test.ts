@@ -92,9 +92,7 @@ test('the daily display uploads both tins together, drawing the animated label f
     }
   } as unknown as typeof Path2D;
   globalThis.OffscreenCanvas = class {
-    getContext() {
-      return pen;
-    }
+    readonly getContext = () => pen;
   } as unknown as typeof OffscreenCanvas;
   const queue = { copyExternalImageToTexture: () => uploads++ } as unknown as GPUQueue;
   for (const id of movingSkins) {

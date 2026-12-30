@@ -1,5 +1,4 @@
 import { isMovingSkin, type Foundry } from '../../../shared/armory.ts';
-import { paintFinish } from './finishPreview.ts';
 import { activeControl } from './pageMotion.ts';
 import {
   gridSize,
@@ -16,7 +15,7 @@ import { compatible } from '../../../shared/crew/weaponKit.ts';
 import { upgradePlan, type WorkshopAction, type WorkshopOrder } from '../../../shared/crew/workshop.ts';
 import type { Catalog } from './fieldArmory.ts';
 import { orderOut } from './envoyPanel.ts';
-import { dismissInspection } from './inspect.ts';
+import { dismissInspection, paintFinish } from './inspect.ts';
 import { atCell, matchesFilter, noRoom, roomFor, workshopPanel, type Bench } from './workshopPanel.ts';
 
 // Follow the six-column pack or eight-column vessel without jumping between rows.

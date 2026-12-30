@@ -79,9 +79,7 @@ class Canvas {
     this.width = w;
     this.height = h;
   }
-  getContext() {
-    return this;
-  }
+  readonly getContext = () => this;
   copies = 0;
   drawImage() {
     this.copies++;

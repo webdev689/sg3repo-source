@@ -194,8 +194,8 @@ Selling a gun returns its mounted parts to the vessel and consumes its finish. E
 items, loans, standard-issue weapons, supplies, skins, scrap, crates and badges receive no bid.
 
 The **Shard Atelier** is the sole shop in the square. It rotates one outfit, one banner glyph, one field finish
-and one animated finish at midnight UTC. An outfit or glyph is a permanent unlock. The issued uniforms, starter glyph and
-headwear stay outside the rotation. A purchased outfit is wearable on the next campaign load, online
+and one animated finish at midnight UTC. An outfit or glyph is a permanent unlock. The issued uniforms,
+starter glyph and headwear stay outside the rotation. A purchased outfit is wearable on the next campaign load, online
 or in the matching local commander slot. The Atelier buys nothing from the vessel. One field finish goes
 on sale in each six-day shipment. Each of the three gets a turn over eighteen days.
 
