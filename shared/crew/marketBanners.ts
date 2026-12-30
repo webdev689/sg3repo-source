@@ -18,7 +18,7 @@ export const presets = [
   ['Last Hour', 0, '#263b58'],
 ] as const;
 
-// Separate from the Market rotation, the atlas indices and the crew's purchase receipts.
+// Separate from the Atelier's rotation, the atlas indices and the crew's purchase receipts.
 export const founderGlyph = 16;
 export function bannerId(id?: number) {
   return id === founderGlyph ? id : presetId(id);

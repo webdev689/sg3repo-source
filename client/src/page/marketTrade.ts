@@ -1,69 +1,12 @@
-// A category points to the original stock index so every input method selects the same offer.
 import { addCurrency } from '../../../shared/loot.ts';
 import { hardware, itemInfo, slots } from '../../../shared/crew/cargo.ts';
-import type { MarketId, MarketItem } from '../../../shared/crew/market.ts';
+import type { MarketItem } from '../../../shared/crew/market.ts';
 import type { MarketBoard, MarketOffer } from '../../../shared/crew/marketDesk.ts';
 import { isGraded } from './cargoIcon.ts';
 import { goodsName } from '../platform/itemFacts.ts';
 import { lootIcon, lootTier } from '../platform/loot.ts';
 import { creditValue, full as count } from './quantity.ts';
 import { plainText as text } from './starfarerCard.ts';
-
-const sections = {
-  convenience: ['Utilities', 'Throwables', 'Cosmetics'],
-  black: ['Weapons', 'Attachments', 'Skins'],
-  tailor: ['Materials', 'Trade', 'Sell loot'],
-};
-
-function group(item: MarketItem) {
-  switch (item.kind) {
-    case 'reserve':
-      return item.id === 'sling' ? 'Throwables' : 'Utilities';
-    case 'throwable':
-    case 'grenade':
-      return 'Throwables';
-    case 'utility':
-      return 'Utilities';
-    case 'outfit':
-    case 'glyph':
-      return 'Cosmetics';
-    case 'weapon':
-      return 'Weapons';
-    case 'protection':
-      return 'Protection';
-    case 'part':
-      return 'Attachments';
-    case 'skin':
-      return 'Skins';
-    case 'material':
-      return 'Materials';
-    case 'exchange':
-      return 'Trade';
-    case 'sale':
-      return 'Sell loot';
-  }
-}
-
-export function category(id: MarketId, board: MarketBoard, current: MarketItem) {
-  const active = group(current);
-  if (id === 'atelier') return { same: () => true, tabs: '' };
-  const tabs = (sections[id as keyof typeof sections] ?? []).map((label) => {
-    const index = board.items.findIndex((row) => group(row.item) === label);
-    const empty = index === -1;
-    const why =
-      label === 'Sell loot'
-        ? 'No unlocked salvage in vessel storage'
-        : label === 'Weapons'
-          ? 'You need a Foundry to buy weapons'
-          : 'No skins today';
-    const state = empty ? `disabled title="${why}"` : `data-section="${index}"`;
-    return `<button type="button" aria-pressed="${label === active}" ${state}>${label}${empty ? ' · 0' : ''}</button>`;
-  });
-  return {
-    same: (item: MarketItem) => group(item) === active,
-    tabs: tabs.length ? `<div class="mkTabs" role="group" aria-label="Stock categories">${tabs.join('')}</div>` : '',
-  };
-}
 
 export function tierOf({ item, weapon }: MarketOffer) {
   if (item.kind === 'sale') return isGraded(item.id) ? item.tier : undefined;
@@ -80,7 +23,7 @@ export const reading = (key: string, value: string | number) => {
 const credit = lootIcon({ kind: 'credits', tier: 0 });
 
 type Sale = Extract<MarketItem, { kind: 'sale' }>;
-/** Use the same arithmetic as Pawn before the crew gives up its salvage. */
+/** Use the same arithmetic as the vendor before the crew gives up its salvage. */
 export function saleBalance(item: Sale, board: MarketBoard) {
   try {
     return addCurrency(board.credits, item.credits * item.count);
@@ -149,8 +92,7 @@ export function tradeSummary(item: TradeItem) {
     case 'exchange':
       return 'Receive 1 unit per trade';
     case 'sale':
-      if (item.serial) return 'Sell ×' + count(item.count) + ' for ' + proceeds(item);
-      return (item.count === 1 ? 'Sell' : 'Sell all ' + count(item.count)) + ' for ' + proceeds(item);
+      return 'Sell ×' + count(item.count) + ' for ' + proceeds(item);
   }
 }
 
@@ -173,11 +115,7 @@ export function tradeDetails(item: TradeItem) {
       return itemInfo(item.id) + ' Trades reset at midnight UTC.';
     case 'sale':
       if (item.id === 'weapon') return 'This serial and its finish leave your armory. Fitted parts return to storage.';
-      if (item.serial) return itemInfo(item.id, item.tier, item.plus) + ' Only the selected quantity will be sold.';
-      return (
-        itemInfo(item.id) +
-        ' This sells every unlocked unit of this item aboard. Locked stacks and packed items stay with you.'
-      );
+      return itemInfo(item.id, item.tier, item.plus) + ' Only the selected quantity will be sold.';
   }
 }
 
@@ -198,7 +136,7 @@ export function tradeDialog(offer: MarketOffer, board: MarketBoard) {
     const rank = item.plus || offer.weapon?.plus;
     const exact = grade + text(item.name) + (rank ? ' +' + rank : '');
     const record =
-      item.serial && tier !== undefined
+      tier !== undefined
         ? 'Serial ' +
           text(item.serial) +
           (offer.weapon ? ' · Level ' + offer.weapon.level + ' · ' + offer.weapon.xp + ' XP' : '') +

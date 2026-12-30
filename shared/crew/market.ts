@@ -8,14 +8,10 @@ import type { Grenade, SupplyTier } from './supplies.ts';
 export const marketNames = {
   atelier: 'Shard Atelier',
   ...FACTION_NAMES,
-  // The old rack previews retain their art keys. Neither order route accepts them.
-  black: 'Black Market',
-  convenience: 'Market',
-  tailor: 'Pawn',
 } as const;
 export type MarketId = keyof typeof marketNames;
 
-// The field slot and the Market supply describe the same throwable.
+// The field slot and the envoys' supply describe the same throwable.
 export const fieldFrag = { id: 'Frag', name: 'Frag grenade' } as const;
 
 export interface MarketCollection {
@@ -52,7 +48,7 @@ export type MarketItem =
   | {
       readonly kind: 'sale';
       readonly id: ItemKey | 'weapon';
-      readonly serial?: string;
+      readonly serial: string;
       readonly plus?: number;
       readonly name: string;
       readonly tier: number;
@@ -66,7 +62,7 @@ export interface MarketStock {
   readonly name: string;
   readonly items: readonly MarketItem[];
   /** Next change in UTC milliseconds. */
-  readonly resetsAt: number | null;
+  readonly resetsAt: number;
 }
 
 // District envoys already have permanent actors. Only the Atelier stands in the square.
@@ -77,7 +73,7 @@ export const districtMarket = (id: MarketId): id is Foundry => factions.some((ke
 
 // A stock key identifies a frame, never a position in a daily list.
 export function marketKey(item: MarketItem) {
-  if (item.kind === 'sale' && item.serial) return 'sale/' + item.serial;
+  if (item.kind === 'sale') return 'sale/' + item.serial;
   const which = item.kind === 'weapon' ? '/' + item.variant : 'tier' in item ? '/' + item.tier : '';
   return item.kind + '/' + item.id + which;
 }

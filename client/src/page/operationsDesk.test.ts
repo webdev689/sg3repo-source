@@ -271,9 +271,9 @@ test('the head shows the Credits left, a dash until the crew is known, and what 
   said = true;
   heard();
   assert.match(head(), /426/);
-  const { revision, items } = marketDesk(crew, 'Rook', 'convenience', 20_000 * 86_400_000);
+  const { revision, items } = marketDesk(crew, 'Rook', 'Dorset', 20_000 * 86_400_000);
   const key = marketKey(items.find(({ owned, item }) => !owned && item.kind === 'throwable')!.item);
-  marketDesk(crew, 'Rook', 'convenience', 20_000 * 86_400_000, { revision, key });
+  marketDesk(crew, 'Rook', 'Dorset', 20_000 * 86_400_000, { revision, key });
   heard();
   assert.match(head(), /126/, 'after paying for the Frag pouch');
   desk.dispose();

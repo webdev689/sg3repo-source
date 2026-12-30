@@ -184,8 +184,8 @@ function buildDistricts(city: City, vertices: Float32Array, lettering: (text: st
   }
   if (city.parts.some((part) => part.id === 'High market')) {
     const display = new DistrictMesh(city, atelierPlot, lettering, true);
-    furnishCounter(display, 'atelier');
-    marketFront(city, display, 'atelier');
+    furnishCounter(display);
+    marketFront(city, display);
     install(display, marketNames.atelier);
     const stone = new DistrictMesh(city, 'north', lettering);
     install(stone, pendantName, pendant(stone));

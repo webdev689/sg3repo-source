@@ -393,7 +393,7 @@ test("a commander's crew is asked for by slot with the session, and a refusal wi
     return Promise.resolve(answer);
   }) as typeof fetch;
   const link = new AccountLink(ORIGIN, memoryStore(new Map([[`session@${ORIGIN}`, token('b')]])), ask);
-  const order = { desk: 'market', id: 'black', order: { revision: '1', key: 'throwable/Frag' } } as const;
+  const order = { desk: 'market', id: 'Jovian', order: { revision: '1', key: 'throwable/Frag' } } as const;
   assert.deepEqual(await link.crew(2, order), { crew: 'the crew', refused: null, now: 5 });
   const titles = { earned: [9], tasks: { stands: 3 } };
   answer = Response.json({ crew: null, refused: null, titles });

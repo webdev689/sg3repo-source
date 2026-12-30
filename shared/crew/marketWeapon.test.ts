@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { enlist } from './crewForTests.ts';
 import { marketKey } from './market.ts';
 import { marketDesk, type MarketOrder } from './marketDesk.ts';
+import { cap } from './marketLimits.ts';
 import { marketStats } from './marketWeapon.ts';
 import { newRoster, storeGun, type Roster } from './recruitRoster.ts';
 import { recruitFile } from './recruitSave.ts';
@@ -14,8 +15,12 @@ function counter() {
   const owner = 'Heron',
     maker = 'Crimson';
   const { primary: key, legacy } = crewKeys(owner);
-  // A new crew has no Credits: this one has earned some to spend.
-  const records = new Map([[legacy, JSON.stringify({ ...newRoster(owner), credits: 450 + 1200 })]]);
+  // A new crew has no Credits and no standing: this one has earned both.
+  const market = { version: 1, patches: 0, outfits: [], glyphs: [], weapons: [], lastPurchase: 0 };
+  const factions = { [maker]: { points: cap, opened: 0 } };
+  const records = new Map([
+    [legacy, JSON.stringify({ ...newRoster(owner), credits: 2000, market: { ...market, factions } })],
+  ]);
   const open = () => ({
     getItem: (name: string) => records.get(name) ?? null,
     setItem: (name: string, value: string) => {
@@ -23,7 +28,7 @@ function counter() {
     },
   });
   enlist(open, owner, maker, 0);
-  const view = (order?: MarketOrder, time = 0) => marketDesk(open, owner, 'black', time, order);
+  const view = (order?: MarketOrder, time = 0) => marketDesk(open, owner, maker, time, order);
   const read = () => JSON.parse(records.get(key)!) as Roster;
   const save = (crew: Roster) => records.set(key, JSON.stringify(crew));
   const order = (time = 0, slot = 0) => {
@@ -40,6 +45,7 @@ function counter() {
       outfits: [],
       glyphs: [],
       lastPurchase: 0,
+      factions,
       weapons: [{ foundry: maker, variant: 0, gun }],
     };
     save(crew);
@@ -48,7 +54,7 @@ function counter() {
   return { view, read, save, order, open, owner, inventory, legacyPurchase };
 }
 
-test('Black Market previews match issued serials without allocating IDs while browsing, including handguns', () => {
+test('an envoy’s previews match issued serials without allocating IDs while browsing, including handguns', () => {
   for (const [time, slot] of [
     [0, 0],
     [86400000, 1],
@@ -65,7 +71,7 @@ test('Black Market previews match issued serials without allocating IDs while br
   }
 });
 
-test('an existing serial sharing a Black Market art key never changes the lot or its firing cadence', () => {
+test('an existing serial sharing a vendor’s art key never changes the lot or its firing cadence', () => {
   const { view, read, save, order, legacyPurchase, inventory } = counter();
   const time = 2 * 86400000;
   const before = view(undefined, time).items[1]!;
@@ -76,7 +82,8 @@ test('an existing serial sharing a Black Market art key never changes the lot or
   save(crew);
   assert.deepEqual(view(undefined, time).items[1], before);
   view(order(time, 1), time);
-  assert.deepEqual(read().guns[0], crew.guns[0]);
+  // An order pins what lies loose in the vessel. Nothing else of the serial changes.
+  assert.deepEqual({ ...read().guns[0], stowed: undefined }, { ...crew.guns[0], stowed: undefined });
   assert.deepEqual(read().market!.weapons, crew.market!.weapons);
   assert.equal(inventory().guns.find(({ id }) => id === read().guns[1]!.id)?.weapon?.archetype, 'medium');
 });

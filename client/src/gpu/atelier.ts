@@ -92,7 +92,7 @@ function gallery(mesh: DistrictMesh, side: number) {
     mesh.box(side * (wall + 0.1), 1.257, end, 0.033, 2.051, 0.078, trim, metal);
     mesh.beam([side * wall, 2.41, end], [side * 2.55, 3.3, end], 0.115, trim);
     mesh.beam([side * wall, 2.65, end], [side * 1.627, 3.565, end], 0.099, iron);
-    streetCase(mesh, 'atelier', side * (wall + 0.008), z + edge * 0.631, edge === side);
+    streetCase(mesh, side * (wall + 0.008), z + edge * 0.631, edge === side);
     mesh.box(side * 2.303, 0.344, z + edge * 0.622, 0.36, 0.357, 1.222, base, metal);
   }
   mesh.box(side * 2.365, 2.297, z, 0.208, 0.636, 3.054, base, metal);
@@ -110,7 +110,7 @@ function booth(mesh: DistrictMesh) {
   mesh.box(0, 1.661, 1.932, 4.083, 3.305, 0.219, base, metal);
   mesh.box(0, 1.345, 2.06, 2.4, 2.651, 0.079, iron, metal);
   for (let i = 0; i < 13; i++) mesh.box(0, 0.126 + i * 0.187, 2.097, 1.667, 0.101, 0.052, body, metal);
-  freightLock(mesh, 'atelier', 1.995);
+  freightLock(mesh, 1.995);
   mesh.marketPanel('awning', 2.934, 2.046, 3.41, 0.631, true);
   for (const side of sides) {
     const x = side * 2.082;
@@ -202,5 +202,5 @@ export function atelier(city: City, mesh: DistrictMesh) {
     }
   }
   canopy(mesh);
-  mesh.atDepth(shopDoor + 0.36, () => shopRoof(city, mesh, 'atelier', 4.09));
+  mesh.atDepth(shopDoor + 0.36, () => shopRoof(city, mesh, 4.09));
 }

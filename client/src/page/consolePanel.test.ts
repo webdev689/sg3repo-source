@@ -31,11 +31,11 @@ function vessel() {
   const survivor = { seed: 9, points: 14, kills: 3 };
   syncCrew(open, { alias: 'Rook', faction: 'Dorset', earned: 1500, survivor }, now);
   let left = 1500;
-  for (const id of ['black', 'convenience'] as const) {
-    const { revision, items } = marketDesk(open, 'Rook', id, now);
-    const offer = items.find(({ item }) => item.kind === (id === 'black' ? 'weapon' : 'throwable'))!;
+  for (const kind of ['weapon', 'throwable']) {
+    const { revision, items } = marketDesk(open, 'Rook', 'Dorset', now);
+    const offer = items.find(({ item }) => item.kind === kind)!;
     left -= offer.price;
-    marketDesk(open, 'Rook', id, now, { revision, key: marketKey(offer.item) });
+    marketDesk(open, 'Rook', 'Dorset', now, { revision, key: marketKey(offer.item) });
   }
   return { left, crew: localCrew(open, 'Rook'), board: gearDesk(open, 'Rook')!, life: quarters(open, 'Rook')!, now };
 }

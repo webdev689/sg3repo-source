@@ -44,7 +44,7 @@ export function bids(crew: Roster, grid: CargoGrid) {
   return grid.items.flatMap((slot) => bid(crew, slot) ?? []);
 }
 
-export function sell(crew: Roster, grid: CargoGrid, serial: string | undefined, quantity?: number) {
+export function sell(crew: Roster, grid: CargoGrid, serial: string, quantity?: number) {
   const slot = grid.items.find((entry) => entry.id === serial);
   const item = slot && bid(crew, slot);
   if (!slot || !item) throw Error('That item is no longer available.');
