@@ -119,7 +119,7 @@ function shell(g: G, solid: Island, y: number, rupture: boolean) {
     slab(0, 4.23, 4.28, 0.81, 0, plate, -0.13);
     sheet(0, 2.22, 3.81, 2.93, -0.022, negative(rupture));
     for (const sign of [-1, 1]) {
-      slab(sign * 2.02, 2.24, 0.21, 3.14, 0, plate, -0.064);
+      slab(sign * 2.02, 2.24, 0.21, 3.14, -0.002, plate, -0.064);
       slab(sign * 1.9, 2.24, 0.048, 3.16, 0.012, brass);
       for (let j = 0; j < 7; j++) {
         slab(sign * 2.05, 1 + j * 0.43, 0.12, 0.18, 0.027, steel);

@@ -67,6 +67,16 @@ test('the pickup uses the full 120-pixel profile and leaves an empty cradle', ()
   assert.deepEqual(textures, [120]);
 });
 
+test('the blade and the first growth already wait behind the blast, before the room starts the ward', () => {
+  const drawn = (phase: 'carry' | 'blast' | 'revive') => {
+    const { g, vertices, textures } = camera(430);
+    drawHollow(g, { t: 1, rescue: { phase, age: 1 } }, false);
+    return { blade: textures.length, growth: vertices.some(([, , z]) => Math.abs(z! - 417) < 0.3) };
+  };
+  assert.deepEqual(drawn('carry'), { blade: 0, growth: false });
+  for (const phase of ['blast', 'revive'] as const) assert.deepEqual(drawn(phase), { blade: 1, growth: true });
+});
+
 test('broken seals clear the walking camera, immediately on steady, also on returning', () => {
   for (const [z, w] of [
     [417, 3.2],

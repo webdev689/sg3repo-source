@@ -400,6 +400,7 @@ export const cargoStyle = `
 @media(max-width:355px){#cgCard .sfTop h2{font-size:1.64em}#cgCard .cgActions button{font-size:.95em}}
 #cgCard .cgMount[data-mount=melee] strong{color:var(--grade)}
 #cgCard .cgMount[data-mount=melee] svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 1px #050c13)}
+#cgCard .cgMount.cgSlot .cgProfile{position:static;background:none;padding:0}
 #cgCard .cgKit .cgMounts .cgMount:nth-child(3)[data-mount=melee]{grid-column:1/-1;grid-template:1fr 1fr / minmax(0,1fr) 57%;height:max(3.65em,36px)}
 #cgCard .cgMount:nth-child(3)[data-mount=melee] .cgProfile{grid-area:1/2/3/3}
 #cgCard .mlRack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.42em;margin-bottom:.55em}

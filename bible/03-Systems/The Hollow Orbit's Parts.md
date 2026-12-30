@@ -134,12 +134,12 @@ personal fire and their own support strikes. Service points follow the existing 
   ([[The Soldier's Body and Moves]]), the aperture, the voices and the sound in the bay, where Hale's
   breathing is a recording ([[Hale's Breathing Is the Recorded Breath, and Quieter]]). The carrying atlas
   comes from the 1.84.0 master through `tools/stargrim/derive_rescue.py`.
-- **The ward** starts after the failed revive. Use takes the Common Honorblade beside Hale. The first
-  cut teaches distance. A second membrane closes off the rising passage into the ward. Beyond it two
-  patients stir. The suit records Hale's pulse at 68 beats a minute, six hours before the crash.
-  Across the observatory, the stars keep time with him. The last cut releases three more hosts.
-  The visor carries the transmissions while the existing voices play. The route markers, live host
-  count, physical barriers and contact sparks all take their state from the room.
+- **The ward** starts after the failed revive. The blast already shows the blade, unlit, and the first membrane; the
+  blade lights once it can be taken. Use takes the Common Honorblade beside Hale. The first cut teaches distance. A
+  second membrane closes off the rising passage into the ward. Beyond it two patients stir. The suit records Hale's
+  pulse at 68 beats a minute, six hours before the crash. Across the observatory, the stars keep time with him. The
+  last cut releases three more hosts. The visor carries the transmissions while the existing voices play. The route
+  markers, live host count, physical barriers and contact sparks all take their state from the room.
   With the way clear, the locker supplies the demolition lesson. Reloading Search before the blast
   returns the recruit to the pickup after triage. The open intake retires this encounter. The blade
   is standard issue and the mission gives no saleable copy. See [[The Armory and the Honorblade]].

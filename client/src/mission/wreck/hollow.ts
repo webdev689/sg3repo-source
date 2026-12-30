@@ -2,6 +2,7 @@
 // severed roots on the walls, and the same pulse travels down the ship.
 import { bladePicture } from '../../platform/meleeArt.ts';
 import { knocks as impacts } from '../hollowCues.ts';
+import type { HollowState } from '../../rules/mission.ts';
 import type { G, Picture } from '../render/g.ts';
 import type { Run } from '../run.ts';
 import { drawGate } from './hollowGate.ts';
@@ -12,7 +13,7 @@ import { brass } from './insignia.ts';
 import { tiles } from './skins.ts';
 import { hand } from './walkStamps.ts';
 
-function salvage(g: G, x: number, z: number, taken: boolean, t: number) {
+function salvage(g: G, x: number, z: number, taken: boolean, t: number, lit: number) {
   g.cache('hollow-cradle', () => {
     g.box(x, 0.06, z, 1.43, 0.086, 0.55, iron);
     g.box(x, 0.11, z, 1.39, 0.043, 0.52, steel);
@@ -41,10 +42,10 @@ function salvage(g: G, x: number, z: number, taken: boolean, t: number) {
   );
   for (const k of [-1, 1]) {
     g.box(x + 0.604 * k, 0.21, z + 0.23, 0.164, 0.037, 0.036, warm);
-    g.glow(x + 0.604 * k, 0.237, z + 0.245, 0.57, warm, 0.36 + 0.1 * sin(t * 3));
+    g.glow(x + 0.604 * k, 0.237, z + 0.245, 0.57, warm, (0.36 + 0.1 * sin(t * 3)) * lit);
   }
-  g.glow(x - 0.31, 0.3, z, 0.63, '#ed6337', 0.21);
-  roomLight(g, x, 0.87, z + 0.45, warm, 1.08 + 0.19 * sin(t * 3), 5.8);
+  g.glow(x - 0.31, 0.3, z, 0.63, '#ed6337', 0.21 * lit);
+  roomLight(g, x, 0.87, z + 0.45, warm, (1.08 + 0.19 * sin(t * 3)) * lit, 5.8);
 }
 
 function knocks(g: G, since: number, steady: boolean) {
@@ -66,12 +67,28 @@ function knocks(g: G, since: number, steady: boolean) {
   }
 }
 
-type View = Pick<Run, 'hollow' | 't'>;
-export function drawHollow(g: G, { hollow, t }: View, steady: boolean, likeness?: () => Picture) {
-  if (!hollow) return;
-  const { taken, target, seals, canCut, beat, since } = hollow;
+/** The room starts the ward once Hale is lost. The blast has already opened the way to it by then, so the blade and
+ *  the first growth wait there from the blast on. The blade's light comes up when it can be taken. */
+const ahead: HollowState = {
+  taken: false,
+  pickup: false,
+  canCut: false,
+  cuts: 0,
+  threats: 0,
+  beat: 0,
+  since: 0,
+  target: { x: -0.55, z: 426.5 },
+  seals: [{ x: 0, y: 0, z: 417, w: 3.2, broken: -1 }],
+};
+const opened = new Set(['blast', 'aid', 'revive']);
+
+type View = Pick<Run, 'hollow' | 't' | 'rescue'>;
+export function drawHollow(g: G, { hollow, t, rescue }: View, steady: boolean, likeness?: () => Picture) {
+  const ward = hollow ?? (rescue && opened.has(rescue.phase) ? ahead : undefined);
+  if (!ward) return;
+  const { taken, target, seals, canCut, beat, since } = ward;
   if (g.cam.z > 405) {
-    salvage(g, taken ? -0.55 : target.x, taken ? 426.5 : target.z, taken, steady ? 0 : t);
+    salvage(g, taken ? -0.55 : target.x, taken ? 426.5 : target.z, taken, steady ? 0 : t, Math.min(1, since / 0.6));
     if (beat === 2) knocks(g, since, steady);
   }
   for (const gate of seals) drawGate(g, gate, t, steady, canCut && gate.z === target.z);
