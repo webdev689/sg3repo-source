@@ -210,7 +210,7 @@ function checkPlain(value: unknown): void {
 
 // Leave imports, medical records and older extensions intact. Reject invalid
 // input before JSON serialization could silently replace a nonfinite number.
-function decode(raw: string, commander: string): { crew: Roster; aged: boolean } {
+function decode(raw: string, commander: string | null): { crew: Roster; aged: boolean } {
   try {
     check(raw.length <= limit && new TextEncoder().encode(raw).length <= limit);
     const crew = JSON.parse(raw) as Roster;
@@ -223,7 +223,7 @@ function decode(raw: string, commander: string): { crew: Roster; aged: boolean }
     }
     const pacedCrew = paced(crew);
     const aged = migrateCargo(crew) || pacedCrew;
-    validate(crew, commander);
+    validate(crew, commander ?? crew.commander);
     // An imported crew can arrive without its counter or with gaps in its serials.
     // Recover it before a loss or dismantling can remove the last trace of a gun.
     for (const gun of crew.guns) {
@@ -234,6 +234,15 @@ function decode(raw: string, commander: string): { crew: Roster; aged: boolean }
     return { crew, aged };
   } catch {
     throw Error(corrupt);
+  }
+}
+
+/** Read-only account response, already addressed to a slot. Use the same validation and legacy pacing as the desks. */
+export function reportedRoster(raw: string): Roster | null {
+  try {
+    return decode(raw, null).crew;
+  } catch {
+    return null;
   }
 }
 

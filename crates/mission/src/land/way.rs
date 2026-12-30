@@ -33,8 +33,19 @@ type Heap = BinaryHeap<Reverse<(u32, usize)>>;
 
 /// The way to one more place that stays put, for whoever makes for that rather than the mission's own. It is as the
 /// ground was when it was worked out, and keeps the steps there were: what breaks since only opens more.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Road(Arc<Way>);
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Road {
+    way: Arc<Way>,
+    radius: f64,
+}
+
+impl Road {
+    fn new(land: &Land, steps: &Arc<[u8]>, to: [f64; 2], near: f64, radius: f64) -> Self {
+        let mut way = Way { steps: Arc::clone(steps), ..Way::default() };
+        way.lead(land, to, near);
+        Self { way: Arc::new(way), radius }
+    }
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct Way {
@@ -88,19 +99,19 @@ impl Patch {
 impl Way {
     /// What `steps` holds, for some of the samples. A wall can be thinner than two samples are apart, so the ground
     /// between them counts.
-    fn walk(&mut self, land: &Land, patch: Patch) {
+    fn walk(&mut self, land: &Land, patch: Patch, room: f64) {
         // A step is judged by the samples beside it, and each of those by its own.
         let wide = patch.wider(land, 2);
         let places = || wide.samples(land).map(|at| land.place(at));
         // Most of the ground has nothing solid by it, and needs no closer look.
         let near: Vec<bool> =
-            places().map(|[x, z]| land.field.around(x, z, land.step * 1.5 + ROOM).next().is_some()).collect();
+            places().map(|[x, z]| land.field.around(x, z, land.step * 1.5 + room).next().is_some()).collect();
         let stands =
-            |([x, z], &near): ([f64; 2], &bool)| if near { land.passable(x, z, ROOM) } else { land.open(x, z) };
+            |([x, z], &near): ([f64; 2], &bool)| if near { land.passable(x, z, room) } else { land.open(x, z) };
         let open: Vec<bool> = places().zip(&near).map(stands).collect();
         let clear = |at: usize, to: usize| {
             let bare = wide.slot(land, at).is_some_and(|slot| !near[slot]);
-            bare || land.straight(land.place(at), land.place(to), ROOM)
+            bare || land.straight(land.place(at), land.place(to), room)
         };
         let joins = |at: usize, dx: isize, dz: isize| {
             let stands = |at: usize| wide.slot(land, at).is_some_and(|slot| open[slot]);
@@ -210,7 +221,7 @@ impl Land {
     /// it has none.
     pub fn lead(&mut self, x: f64, z: f64, near: f64) {
         let mut way = Way { steps: vec![0; self.across * self.along].into(), ..Way::default() };
-        way.walk(self, Patch { left: 0, top: 0, right: self.across, bottom: self.along });
+        way.walk(self, Patch { left: 0, top: 0, right: self.across, bottom: self.along }, ROOM);
         way.lead(self, [x, z], near);
         self.way = Arc::new(way);
         self.forget();
@@ -222,7 +233,7 @@ impl Land {
         let mut shared = core::mem::take(&mut self.way);
         let way = Arc::make_mut(&mut shared);
         for [x, z, reach] in self.field.added_since(before) {
-            way.walk(self, Patch::about(self, [x, z, reach + max(ROOM, self.step)]));
+            way.walk(self, Patch::about(self, [x, z, reach + max(ROOM, self.step)]), ROOM);
         }
         way.lead(self, to, near);
         self.way = shared;
@@ -231,14 +242,21 @@ impl Land {
 
     /// The way to another place, over the ways `lead` worked out.
     pub(crate) fn road(&self, to: [f64; 2], near: f64) -> Road {
-        let mut way = Way { steps: Arc::clone(&self.way.steps), ..Way::default() };
-        way.lead(self, to, near);
-        Road(Arc::new(way))
+        Road::new(self, &self.way.steps, to, near, RADIUS)
+    }
+
+    /// A wider formation shares its own steps across every destination. Use the same clearance to take
+    /// shortcuts between samples as the formation needs to move there.
+    pub(crate) fn roads_for(&self, places: Vec<[f64; 2]>, near: f64, radius: f64) -> Arc<[Road]> {
+        let mut paths = Way { steps: vec![0; self.across * self.along].into(), ..Way::default() };
+        let all = Patch { left: 0, top: 0, right: self.across, bottom: self.along };
+        paths.walk(self, all, radius + MARGIN);
+        places.into_iter().map(|to| Road::new(self, &paths.steps, to, near, radius)).collect()
     }
 
     /// Where to head from here to be on a road, as `toward`.
     pub(crate) fn along_road(&self, road: &Road, at: [f64; 2]) -> Option<[f64; 2]> {
-        self.along(&road.0, at, RADIUS)
+        self.along(&road.way, at, road.radius)
     }
 
     /// Where a way leads from here a body with `pad` about it. Nothing where there is no way, or none left to go.
@@ -290,7 +308,7 @@ impl Land {
 
     /// How far it is by road from here, metres. Infinitely far where there is no way.
     pub(crate) fn by_road(&self, road: &Road, [x, z]: [f64; 2]) -> f64 {
-        road.0.cost[self.nearest(x, z)].metres(self.step)
+        road.way.cost[self.nearest(x, z)].metres(self.step)
     }
 
     /// Opens the ways that whatever has broken since there were `before` stood across.
@@ -320,7 +338,7 @@ impl Land {
             }
         }
         for patch in patches {
-            way.walk(self, patch);
+            way.walk(self, patch, ROOM);
             let known = patch.wider(self, 1).samples(self).filter(|&at| way.open(at));
             let heap = known.map(|at| Reverse((way.cost[at].tenths(), at))).collect();
             way.mend(self, heap);

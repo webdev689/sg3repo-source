@@ -11,6 +11,9 @@ code:
   - client/src/page/sound.ts
   - client/src/page/reload.ts
   - client/src/page/notice.ts
+  - client/src/page/promotionWatch.ts
+  - client/src/page/promotionRecord.ts
+  - client/src/page/promotionView.ts
   - client/src/page/perfReadout.ts
   - client/src/platform/messages.ts#ToGame
   - client/src/platform/messages.ts#ToPage
@@ -123,6 +126,13 @@ shows the menus and the title film, and shows the canvas the game draws into. [[
   `page/notice.ts` builds. The game says a line about its room with `say`, and takes it back once there is nothing to
   say, leaving any other line shown. Once a fault's line is shown, the room's lines are not. `outdated` asks the page
   to reload for a new build ([[The Connection]]).
+- **Cards of what went up.** The same region shows a card for a Starfarer's new rank, a Commander level, an equipped
+  weapon with enough XP for an upgrade, and an upgrade or overcharge done. `page/promotionWatch.ts` holds the crew as
+  it was last kept and compares it with the next one kept, so a card never tells of pay that did not arrive
+  (`page/promotionRecord.ts`). Alone that is each write to this browser. Online it is each answer of the accounts, which
+  the game asks for as the room says a mission is paid. The first read of a commander shows none, and picking another
+  commander clears the cards waiting. One card shows at a time, for 5.4 seconds, and no click lands on it. A hidden tab
+  holds its time, and a line about the room goes first.
 - **The readout.** `?perf` in the address shows each frame's time, its worst, the game thread's work and the GPU's,
   every pass of it ([[Performance]]), the room's lag ([[Prediction]]), and the faults, top left
   (`page/perfReadout.ts`, `game/perfMeter.ts`).

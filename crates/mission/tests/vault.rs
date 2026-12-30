@@ -6,8 +6,7 @@ mod common;
 
 use common::{FIRE, IDLE, PLAIN, Rig, file};
 use mission::fire::vital_echo;
-use mission::foes::bulwark_sites;
-use mission::tables::{BULWARK_ASPECT, BULWARK_FOOT, Gun, Step};
+use mission::tables::{Gun, Step};
 use mission::{Command, Held, Options, Profile};
 
 const DT: f64 = 1.0 / 60.0;
@@ -33,6 +32,8 @@ fn reveal(skip: bool, steady: bool) {
     let start = rig.run.t;
     assert_eq!(rig.run.host[0].hp, 120.0);
     let me = rig.run.player;
+    let heading = libm::atan2(me.x, me.z + 70.);
+    assert_eq!(rig.run.host[0].gait.expect("guardian gait before reveal").bearing, heading);
     let position = [me.x, me.z, me.yaw, me.pitch];
     let frames = if skip { 78 } else { 252 };
     for _ in 0..frames {
@@ -58,6 +59,9 @@ fn reveal(skip: bool, steady: bool) {
     assert_eq!(rig.run.step, Step::Boss);
     assert_eq!(rig.run.host.len(), 1);
     assert!(rig.run.profile.seen_vault);
+    let awakened = rig.run.host[0].gait.expect("guardian gait after reveal");
+    assert_eq!(awakened.bearing, heading);
+    assert_eq!(awakened.stride, 0.);
     let me = rig.run.player;
     assert_eq!(me.yaw, libm::atan2(-me.x, me.z + 70.0));
     assert_eq!(rig.log.count("awakening"), 1);
@@ -74,6 +78,10 @@ fn reveal(skip: bool, steady: bool) {
     }
     assert!(rig.run.host[0].wind && rig.run.t - now >= 0.76 - 1e-7);
     assert!(rig.run.alarm == 0.0 || rig.run.alarm > rig.run.t);
+    let gait = rig.run.host[0].gait.expect("guardian gait at warning");
+    assert!(gait.stride > 0.);
+    rig.ticks(30, Held { x: 1., turn: 1., ..IDLE });
+    assert_eq!(rig.run.host[0].gait.expect("guardian gait during warning"), gait, "a warning tracked the camera");
     // Seen once, the reveal is not played again.
     rig.start(Step::Vault);
     rig.run.player.z = -53.21;
@@ -81,6 +89,10 @@ fn reveal(skip: bool, steady: bool) {
     assert_eq!(rig.run.step, Step::Boss);
     assert_eq!(rig.run.host.len(), 1);
     assert_eq!(rig.run.host[0].hp, 120.0);
+    assert!(rig.run.host[0].gait.is_some());
+    for key in ["bearing", "stride", "travel"] {
+        assert!(rig.run.state_json().contains(&format!("\"{key}\":")));
+    }
     let scenes = [Step::Vault, Step::Awaken, Step::Boss, Step::Vault, Step::Boss];
     assert_eq!(rig.log.scenes, scenes);
 }
@@ -94,15 +106,9 @@ fn the_reveal_holds_still_whether_played_or_cut() {
     }
 }
 
-/// Aims at the Bulwark's point `j` where its sprite shows it now, through the sprite's own geometry, and fires once.
+/// Shoot the moving socket through the real sight.
 fn fire(rig: &mut Rig, j: usize) {
-    let boss = &rig.run.host[0];
-    let [across, high, _] = bulwark_sites(boss, rig.run.t)[j];
-    let me = &mut rig.run.player;
-    let dist = libm::hypot(boss.x - me.x, boss.z - me.z);
-    let offset = (across - 0.5) * 4.6 * BULWARK_ASPECT;
-    me.yaw = libm::atan2(boss.x - me.x, me.z - boss.z) + libm::asin(offset / dist);
-    me.pitch = libm::atan2((high - BULWARK_FOOT) * 4.6 - me.y, roots::sqrt(dist * dist - offset * offset));
+    rig.aim_at_socket(j);
     rig.tick(FIRE);
 }
 

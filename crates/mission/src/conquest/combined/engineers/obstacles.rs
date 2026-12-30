@@ -11,6 +11,9 @@ struct Obstacle {
     depth: f64,
 }
 
+/// Space for a soldier's shoulders on both sides of a barricade.
+const ROOM: f64 = 0.36;
+
 impl Obstacle {
     fn new(at: Position, yaw: f64, half: f64, depth: f64) -> Self {
         Self { at, sin: libm::sin(yaw), cos: libm::cos(yaw), half, depth }
@@ -23,7 +26,7 @@ impl Obstacle {
 
     fn contains(self, point: Point) -> bool {
         let [along, over] = self.local(point);
-        along.abs() < self.half + 0.36 && over.abs() < self.depth + 0.36
+        along.abs() < self.half + ROOM && over.abs() < self.depth + ROOM
     }
 
     fn intersect(self, from: Position, dir: Position, end: f64) -> Option<f64> {
@@ -32,8 +35,12 @@ impl Obstacle {
         let ray = [dx * self.cos + dz * self.sin, dx * self.sin - dz * self.cos, dy];
         let pos = [along, over, from[1] - self.at[1] - 0.5];
         let extents = [self.half, self.depth, 0.5];
+        Self::entry(pos, ray, extents, end)
+    }
+
+    fn entry<const N: usize>(pos: [f64; N], ray: [f64; N], extents: [f64; N], end: f64) -> Option<f64> {
         let (mut near, mut far) = (0., end);
-        for i in 0..3 {
+        for i in 0..N {
             if ray[i].abs() < 1e-7 {
                 if pos[i].abs() > extents[i] {
                     return None;
@@ -49,6 +56,19 @@ impl Obstacle {
             }
         }
         (near < end).then_some(near)
+    }
+
+    /// A reserve step can span the entire barrier. Check the whole leg, including a walk along either end.
+    fn bars(self, from: Point, to: Point) -> bool {
+        let (start, end) = (self.local(from), self.local(to));
+        let ray = [end[0] - start[0], end[1] - start[1]];
+        let frame = [self.half + ROOM, self.depth + ROOM];
+        !self.contains(from) && Self::entry(start, ray, frame, 1.).is_some()
+    }
+
+    fn corner(self, side: f64, face: f64) -> Point {
+        let (out, front) = (side * (self.half + 0.8), face * (self.depth + 0.8));
+        [self.at[0] + out * self.cos + front * self.sin, self.at[2] + out * self.sin - front * self.cos]
     }
 }
 
@@ -78,31 +98,44 @@ impl Conquest {
     }
 
     pub(in crate::conquest) fn field_clear(&self, run: &Run, here: Point, to: Point, feet: f64) -> bool {
-        self.obstacles(run, to, feet, 4.).all(|wall| !wall.contains(to) || wall.contains(here))
+        let middle = [(here[0] + to[0]) * 0.5, (here[1] + to[1]) * 0.5];
+        let reach = 3.2 + 0.5 * max((here[0] - to[0]).abs(), (here[1] - to[1]).abs());
+        self.obstacles(run, middle, feet, reach).all(|wall| !wall.bars(here, to))
+    }
+
+    pub(in crate::conquest) fn on_works(&self, run: &Run, at: Point, feet: f64) -> bool {
+        self.obstacles(run, at, feet, 3.2).any(|wall| wall.contains(at))
     }
 
     pub(in crate::conquest) fn field_detour(&self, run: &Run, here: Point, to: Point, feet: f64) -> Point {
-        for wall in self.obstacles(run, here, feet, 5.) {
-            let [along, over] = wall.local(here);
-            let [end, across] = wall.local(to);
-            if over * across >= 0. || over.abs() < 0.001 || along.abs() > wall.half + 0.5 {
+        let Some(land) = run.land.as_ref() else { return to };
+        let Some(wall) = self.obstacles(run, here, feet, 6.).find(|wall| wall.bars(here, to)) else {
+            return to;
+        };
+        // The shortest walk round a rectangle takes at most two corners. Keep steering along its
+        // outside face until the next leg clears the far corner, even on a diagonal approach.
+        let corners = [wall.corner(1., 1.), wall.corner(1., -1.), wall.corner(-1., 1.), wall.corner(-1., -1.)];
+        let clear = |a, b| !wall.bars(a, b) && land.straight(a, b, crate::conquest::RESERVE_RADIUS);
+        let mut best = (f64::INFINITY, here);
+        for point in corners {
+            let gap = apart(here, point);
+            if gap < 0.2 || !clear(here, point) {
                 continue;
             }
-            let crosses = along + (end - along) * over / (over - across);
-            if crosses.abs() > wall.half + 0.4 {
-                continue;
-            }
-            let side = libm::copysign(wall.half + 1., along);
-            let front = libm::copysign(wall.depth + 0.75, over);
-            for out in [side, -side] {
-                let detour =
-                    [wall.at[0] + out * wall.cos + front * wall.sin, wall.at[2] + out * wall.sin - front * wall.cos];
-                if run.land.as_deref().is_some_and(|land| land.straight(here, detour, 0.37)) {
-                    return detour;
-                }
+            let end = if !wall.bars(point, to) || wall.contains(to) {
+                apart(point, to)
+            } else {
+                corners
+                    .into_iter()
+                    .filter(|&via| clear(point, via) && !wall.bars(via, to))
+                    .map(|via| apart(point, via) + apart(via, to))
+                    .fold(f64::INFINITY, min)
+            };
+            if gap + end < best.0 {
+                best = (gap + end, point);
             }
         }
-        to
+        best.1
     }
 
     pub(crate) fn barrier_hit(&self, from: Position, dir: Position, end: f64) -> Option<(usize, f64)> {

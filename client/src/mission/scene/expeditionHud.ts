@@ -9,7 +9,8 @@ import type { ExpeditionState } from '../../rules/operation.ts';
 import type { Waypoint } from './compass.ts';
 import { gold, ice, red } from './draw.ts';
 import { field, run as current } from './frame.ts';
-import { braced, bulwarkHealth } from './bulwark.ts';
+import { bulwarkHealth } from './bulwark.ts';
+import { guardianStatus } from './lockHud.ts';
 import { foundLine, takes } from './finds.ts';
 import { strip } from './strip.ts';
 import { outside, far, clock, pin, stop, wayHint, wayStrip, wayOrders, type Prompt, type Seen } from './wayHud.ts';
@@ -165,12 +166,10 @@ function headcount(run: On, s: ExpeditionState) {
 function guardianStrip(run: On) {
   const boss = current.host?.find((h) => h.kind === 'bulwark' && h.hp > 0 && h.t >= 0 && far(run, h) <= 30);
   if (!boss) return false;
-  const plating = braced(boss, current.t);
-  const position = plating ? 'ARMORED' : ['SHOULDERS', 'SHOULDER', 'SHOULDER', 'CORE'][boss.mask & 3]!;
-  const life = boss.hp / boss.full;
+  const { label, reading, life, tone, position } = guardianStatus(boss);
   const { core, shoulder } = bulwarkHealth;
-  strip((boss.form ?? 'bulwark').toUpperCase(), Math.ceil(life * 100) + '%', life, {
-    tone: plating ? ice : boss.mask === 3 ? red : gold,
+  strip(label, reading, life, {
+    tone,
     position,
     ticks: [core / boss.full, (core + shoulder) / boss.full],
     below: true,

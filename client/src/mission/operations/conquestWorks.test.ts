@@ -8,26 +8,9 @@ import { colours, fortify, foundations, type Outpost } from './conquestWorks.ts'
 import { FieldWear } from './fieldDamage.ts';
 import { distance, random } from './land.ts';
 import { drawOutposts, drawWork } from './outpostArt.ts';
-import type { Region } from './regions.ts';
+import { flags, flat, ground, one, outposts, parts, sides } from './outpostsForTests.ts';
 import { siteFrame } from './siteKit.ts';
-import { OpenGround } from './sortiePlan.ts';
 import { capture } from './meshForTests.ts';
-
-// A clear patch for the full kit. The tests in conquestPlan deploy on real terrain through the mission door.
-const flat = {
-  height: () => 2,
-  bed: () => 2,
-  roads: [],
-  trails: [],
-  roadDistance: () => 70,
-  radius: 768,
-} as unknown as Region;
-const ground = new OpenGround(flat, { x: 0, z: 0 }, []);
-ground.flood(ground.near({ x: 0, z: 0 }), 1, 2);
-const flags = [-222, -111, 0, 111, 222].map((x) => ({ x, z: 0 }));
-const sides = { ours: 'Crimson', theirs: 'Jovian', attacks: true, garrison: null } as const;
-const { parts, outposts } = fortify(ground, flags, sides, () => true, 4096, random(42))!;
-const one = (kind: Outpost['kind']) => outposts.find((p) => p.kind === kind)!;
 
 test('both armies field buildings in their own livery and all the works have collision through demolition', () => {
   assert.deepEqual(new Set(outposts.map((p) => p.army)), new Set([sides.ours, sides.theirs]));

@@ -43,7 +43,7 @@ let made = 0;
 globalThis.OffscreenCanvas = class {
   readonly getContext = () => (made++, { canvas: this, drawImage() {} });
 } as unknown as typeof OffscreenCanvas;
-const { Hostiles } = await import('./hostiles.ts');
+const { Hostiles, articulatedFrame } = await import('./hostiles.ts');
 
 test('the pledge target retries independently, shares in-flight work and is reused in the field', async () => {
   const { asked, fail } = (await import('data:text/javascript,' + encodeURIComponent(stands['../fetch.ts']!))) as {
@@ -73,4 +73,13 @@ test("the Bulwark's last 128 cels are kept, whether of its awakening or of the f
   assert.equal(cel('awaken', 0), first, 'the one just shown stays');
   assert.notEqual(cel('awaken', 1), second, 'the one shown longest ago is let go');
   assert.equal(made, 130);
+});
+
+test('the Vault rig and authored awakening sockets advance on the same clip clock', async () => {
+  await Hostiles.ready;
+  const pose = articulatedFrame('awaken', 1.05, 0);
+  assert.equal(pose.action, 'awaken');
+  assert.equal(pose.frame, 10);
+  assert.equal(pose.sites, Hostiles.awakenPoints(1.05));
+  assert.equal(articulatedFrame('awaken', 10, 0).time, 1);
 });

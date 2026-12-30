@@ -50,7 +50,7 @@ pub(crate) fn enemy(out: &mut Writer<'_>, foe: &Enemy, sunk: f64, now: f64) {
     out.open("", "{");
     out.text("kind", foe.kind.name());
     foe.write_intent(out, now);
-    // Omission preserves old recordings and the original vault fingerprint.
+    // Only Expedition hunters report their pursuit state.
     if let Some(spoor) = foe.spoor {
         spoor.write(out, foe);
     }

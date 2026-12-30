@@ -66,7 +66,7 @@ export class Menus implements Panel {
   private paused: Paused | null = null;
   private picture: ImageBitmap | null = null;
   private readonly social = new SocialDesk((choice) => this.choose(choice));
-  private readonly crews = new CrewBooks((choice) => this.choose(choice));
+  readonly crews = new CrewBooks((choice) => this.choose(choice));
   private roster: ReturnType<typeof wireSocial> | null = null;
   /** Stops the open pause menu from following the crew. */
   private unwatch: (() => void) | null = null;
@@ -218,7 +218,10 @@ export class Menus implements Panel {
   }
   /** Tells the game what the player chose. */
   choose(choice: Choice): void {
-    if (choice.kind === 'commander' && choice.action === 'play') this.slot = choice.slot;
+    if (choice.kind === 'commander' && choice.action === 'play') {
+      this.slot = choice.slot;
+      this.crews.progress.select(this.slot);
+    }
     // A pilot named alone is new to their slot, and starts with nothing an earlier one of that name kept there.
     if (choice.kind === 'localPilot') forgetCommander(() => this.commanderKept(), choice.alias);
     this.send({ kind: 'choice', choice });
@@ -362,6 +365,7 @@ export class Menus implements Panel {
         this.foundry = new FoundryPanel(panel, menu, this.send, () => this.commanderKept(), this.prefs.steady);
         return;
       case 'commanders':
+        this.crews.progress.select(null);
         // The pause menu's frame, and its place on every screen size.
         panel.classList.add('view-paused');
         this.commanders = new CommanderPanel(panel, menu, this.storage, this.prefs.steady, (choice) =>

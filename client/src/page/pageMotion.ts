@@ -31,7 +31,7 @@ export function watchMotion(page: Document, system: MediaQueryList) {
   });
 }
 
-function stop(part: HTMLElement) {
+export function stopMotion(part: HTMLElement) {
   const previous = running.get(part);
   running.delete(part);
   previous?.active.cancel();
@@ -56,7 +56,7 @@ function painted(part: HTMLElement) {
 
 /** Full-screen input shields fade in place. Moving one exposes a strip of playable canvas to taps. */
 export function arrive(part: HTMLElement, page = false, resume?: Keyframe) {
-  stop(part);
+  stopMotion(part);
   if (!motion(part)) return;
   const shield = part.id === 'panel' || part.id === 'envoy';
   const start: Keyframe = { opacity: shield || page ? 0.2 : 0 };
@@ -67,10 +67,26 @@ export function arrive(part: HTMLElement, page = false, resume?: Keyframe) {
   });
 }
 
+/** A brief lift, then a snap back into the top edge. The notice owns its hard expiry even if playback stalls. */
+export function popAway(part: HTMLElement, clear: () => void) {
+  stopMotion(part);
+  if (!motion(part)) return;
+  play(
+    part,
+    [
+      { opacity: 1, transform: 'translateY(0) scale(1)' },
+      { opacity: 1, transform: 'translateY(-.1em) scale(1.015)', offset: 0.26 },
+      { opacity: 0, transform: 'translateY(-1.3em) scale(.86)' },
+    ],
+    out,
+    clear,
+  );
+}
+
 /** A later announcement cancels an earlier line's pending clear. */
 export function fadeLine(part: HTMLElement, clear: () => void) {
   const start = running.has(part) ? painted(part) : {};
-  stop(part);
+  stopMotion(part);
   if (!part.textContent || !motion(part)) return clear();
   play(part, [start, { opacity: 0, translate: '0 5px' }], out, clear);
 }
@@ -98,7 +114,7 @@ export function depart(part: HTMLElement) {
   }
   const doc = part.ownerDocument;
   const start = painted(part);
-  stop(part);
+  stopMotion(part);
   last.get(stage)?.remove();
   const host = doc.createElement('div');
   host.inert = true;
@@ -126,7 +142,7 @@ export function turnMenu(panel: HTMLElement, previous: string, next: string) {
   if (previous === next) return;
   if (previous) depart(panel);
   else if (panel.parentElement) last.get(panel.parentElement)?.remove();
-  stop(panel);
+  stopMotion(panel);
   // These three screens have their own authored entrance.
   if (!['commanders', 'operations', 'outcome'].includes(next)) arrive(panel);
 }
@@ -142,7 +158,7 @@ export function turnPages(pages: readonly HTMLElement[], next: HTMLElement, anim
     for (const page of pages) {
       const restore = held.get(page);
       if (restore) {
-        stop(page);
+        stopMotion(page);
         restore();
       }
     }
@@ -150,7 +166,7 @@ export function turnPages(pages: readonly HTMLElement[], next: HTMLElement, anim
     const { style, offsetLeft, offsetTop, offsetWidth, offsetHeight } = before;
     const previous = style.cssText;
     const { display, opacity, translate } = before.ownerDocument.defaultView!.getComputedStyle(before);
-    stop(before);
+    stopMotion(before);
     before.inert = true;
     Object.assign(style, {
       position: 'absolute',

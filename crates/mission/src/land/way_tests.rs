@@ -279,7 +279,7 @@ fn how_far_a_sample_is_keeps_every_tenth_until_there_is_no_way() {
 fn a_road_takes_the_very_steps_a_heap_finds_where_many_are_as_short() {
     let land = yard();
     for (to, near) in [([0., 0.], 1.5), ([30., 31.], 4.), ([-39., 12.], 13.), ([2., -15.], 3.), ([400., 0.], 1.)] {
-        let Road(road) = land.road(to, near);
+        let Road { way: road, .. } = land.road(to, near);
         let samples = road.steps.len();
         let mut plain = Way { next: vec![NONE; samples], cost: vec![Far::NONE; samples], steps: road.steps.clone() };
         let mut heap = Heap::new();

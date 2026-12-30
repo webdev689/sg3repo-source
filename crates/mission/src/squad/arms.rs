@@ -102,7 +102,7 @@ impl Mate {
 
 impl Squad {
     /// A recorder guardian has one world position per organ for the whole squad.
-    /// Only the vault and nest sprites turn towards the gun. If a bulkhead or a friendly body
+    /// Only nest sprites turn towards the gun. If a bulkhead or a friendly body
     /// screens the preferred side, the other exposed side can still present a shot.
     pub(super) fn mark(&self, run: &Run, at: usize, foe: &Enemy) -> Option<([f64; 3], Option<usize>)> {
         let eye = self.mates[at].eye();

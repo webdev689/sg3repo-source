@@ -61,16 +61,16 @@ function floor(k: Kit, f: Walk, plan: ExpeditionPlan, id: number) {
         u + (long ? w * offset : 0),
         top - h - 0.06,
         v + (long ? 0 : d * offset),
-        long ? 0.11 : w,
+        long ? 0.11 : w - 0.04,
         0.18,
-        long ? d : 0.11,
+        long ? d - 0.04 : 0.11,
         iron,
       );
   }
   for (const s of pair) {
     const x = u + (long ? 0 : ((w - 0.08) * s) / 2);
     const z = v + (long ? ((d - 0.08) * s) / 2 : 0);
-    block(x, top - 0.07, z, long ? w : 0.093, 0.155, long ? 0.093 : d, cave ? copper : steel);
+    block(x, top - 0.07, z, long ? w - 0.032 : 0.093, 0.155, long ? 0.093 : d - 0.032, cave ? copper : steel);
     block(x, top + 0.013, z, long ? w - 0.12 : 0.034, 0.019, long ? 0.034 : d - 0.12, id % 2 ? brass : bone);
     if (n > 3 && s > 0)
       for (let j = -1; j <= 1; j++) {
@@ -147,7 +147,7 @@ export function upperWorks(g: G, r: Room, plan: ExpeditionPlan) {
     else if (use === 'locker') leftBehind(g, r, plan, approach, f);
     else if (use === 'lip') block(u, top - h * 0.5, v, w, h, d, brass);
     else if (use === 'pier') {
-      block(u, top * 0.5, v, w, h, d, iron);
+      block(u, top * 0.5, v, w, h, d - 0.172, iron);
       for (const s of pair) {
         const z = v + s * (d / 2 - 0.041);
         block(u, top * 0.5, z, w + 0.04, h, 0.09, black);
@@ -190,10 +190,11 @@ export function freightCar(g: G, room: Room, plan: ExpeditionPlan, lift: number)
   const { u, v, w, d } = car;
   const { block, mat } = wallKit(g, room.x, room.z);
   const docked = lift < 0.05 || lift > shaftTop - 0.05;
-  if (lift > 0.04) {
-    block(u, lift * 0.5, v, w - 0.016, lift, d - 0.016, dark);
-    const folds = Math.ceil(lift / 0.58);
-    for (let i = 0; i < folds; i++) block(u, ((i + 0.5) * lift) / folds, v, w, 0.083, d, i % 2 ? iron : edge);
+  if (lift > 0.18) {
+    block(u, (lift - 0.14) * 0.5, v, w - 0.032, lift - 0.14, d - 0.032, dark);
+    const folds = Math.ceil((lift - 0.18) / 0.58);
+    for (let i = 0; i < folds; i++)
+      block(u, ((i + 0.5) * (lift - 0.18)) / folds, v, w - 0.012, 0.083, d - 0.012, i % 2 ? iron : edge);
   }
   block(u, lift - 0.09, v, w, 0.18, d, steel);
   mat(plate('deck', 1, 'pool'), u, lift + 0.01, v, w - 0.13, d - 0.13);

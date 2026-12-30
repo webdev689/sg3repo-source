@@ -70,6 +70,11 @@ session's start reads them from GitHub, and each one's detail stays in it.
 - **Storage has a slot each for the gun, the second gun of a Cross-Trained soldier, the utility and the grenade, and a
   vehicle is mended only on foot with the Repair Tool** ([[The Vessel's Stations]], [[Vehicles]]). Not yet known: how it
   feels with a pad, and with four people online.
+- **A card shows each new rank, Commander level and weapon upgrade** ([[The Game Thread]]). Not yet known: how a long
+  row of them reads after a mission that raises a whole squad.
+- **The Vault's boss is the Expeditions' Bulwark from the reveal to its death, and Conquest's squads walk round cover
+  and parked vehicles** ([[The Hollow Orbit's Parts]], [[Conquest]]). Not yet known: how the fight feels to a person,
+  now that the boss turns to face them before it strikes.
 - **What a mission ends with changes the next one in its region, and open Operations rotate seven orders beside the
   sweep** ([[Operations]], [[The War]]). Not yet known: how it goes in a connected Company, above all when the orders
   change while a seat is ready, and when a player comes back late. The pump room has no indoor air of its own, and the

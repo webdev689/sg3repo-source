@@ -15,7 +15,7 @@ use crate::maths::{angle, clamp, hypot};
 use crate::parts::{Action, Enemy, Options, Ordnance, Pod, Status};
 use crate::profile::Profile;
 use crate::run::Run;
-use crate::tables::{BULWARK_ASPECT, BULWARK_FOOT, Gun, Kind, LOCK, LOOK_OPTIONS, Step};
+use crate::tables::{Gun, Kind, LOCK, LOOK_OPTIONS, Step};
 
 /// The pilot's alias, as play.cjs names it at 60 Hz on path 3.
 pub const ALIAS: &str = "Test_6000_3";
@@ -124,12 +124,11 @@ impl Pilot {
         }
     }
 
-    /// `aim(r, dx, dz, y, dt, offset)`: turn onto a point `offset` to the side, and fire once on it.
-    fn aim(&self, dx: f64, dz: f64, y: f64, offset: f64) -> Held {
+    /// Turn onto a point in the world and fire once on it.
+    fn aim(&self, dx: f64, dz: f64, y: f64) -> Held {
         let me = &self.run.player;
-        let dist = hypot(&[dx, dz]);
-        let yaw = libm::atan2(dx, -dz) + libm::asin(offset / dist);
-        let pitch = libm::atan2(y - me.y, roots::sqrt(dist * dist - offset * offset));
+        let yaw = libm::atan2(dx, -dz);
+        let pitch = libm::atan2(y - me.y, hypot(&[dx, dz]));
         let (a, b) = (angle(yaw - me.yaw), pitch - me.pitch);
         let dt = crate::tick::DT;
         Held {
@@ -423,7 +422,7 @@ impl Pilot {
             if step == Step::Siege && self.run.wave == 3 {
                 return Held::default();
             }
-            return self.aim(x - me.x, z - me.z, height, 0.0);
+            return self.aim(x - me.x, z - me.z, height);
         }
         if let Some(gun) = self.run.gun
             && self.run.action == Action::Idle
@@ -476,10 +475,10 @@ impl Pilot {
         if let Some(pod) =
             run.brood.iter().find(|nest| nest.cancelled.is_none() && nest.hatched.is_none() && run.t - nest.born >= 0.2)
         {
-            return self.aim(pod.x - me.x, pod.z - me.z, 0.4, 0.0);
+            return self.aim(pod.x - me.x, pod.z - me.z, 0.4);
         }
         if let Some(add) = run.host.iter().find(|foe| foe.brood_id.is_some() && foe.hp > 0.0 && foe.appearance >= 0.5) {
-            return self.aim(add.x - me.x, add.z - me.z, 0.4, 0.0);
+            return self.aim(add.x - me.x, add.z - me.z, 0.4);
         }
         let Some(boss) = self.run.host.iter().find(|foe| foe.kind == Kind::Bulwark) else { return Held::default() };
         let shield_test = self.guarded == 0 || self.guarded == 1 && boss.mask != 0;
@@ -500,12 +499,11 @@ impl Pilot {
         held
     }
 
-    /// Aimed at the Bulwark's organ `j` where its sprite shows it now.
+    /// Aim at the moving socket in the guardian's own frame.
     fn organ(&self, boss: &Enemy, j: usize) -> Held {
-        let tall = Kind::Bulwark.size();
-        let [across, high, _] = bulwark_sites(boss, self.run.t)[j];
         let me = self.run.player;
-        self.aim(boss.x - me.x, boss.z - me.z, (high - BULWARK_FOOT) * tall, (across - 0.5) * BULWARK_ASPECT * tall)
+        let [x, y, z] = self.run.organ(boss, j, bulwark_sites(boss, self.run.t)[j], me.yaw);
+        self.aim(x - me.x, z - me.z, y)
     }
 
     /// The practice's Bulwark, the right shoulder first: the first pod of each pair once it can be shot, and a
@@ -517,11 +515,11 @@ impl Pilot {
         let ready = |pod: &&Pod| pod.id % 2 == 1 && pod.cancelled.is_none() && pod.hatched.is_none();
         let pod = run.brood.iter().filter(ready).find(|pod| run.t - pod.born >= 0.18);
         if let Some(pod) = pod {
-            return self.aim(pod.x - me.x, pod.z - me.z, 0.4, 0.0);
+            return self.aim(pod.x - me.x, pod.z - me.z, 0.4);
         }
         let risen = run.host.iter().find(|foe| foe.brood_id.is_some() && foe.hp > 0.0 && foe.appearance >= 0.42);
         if let Some(foe) = risen {
-            return self.aim(foe.x - me.x, foe.z - me.z, 0.40, 0.0);
+            return self.aim(foe.x - me.x, foe.z - me.z, 0.40);
         }
         let Some(boss) = run.host.iter().find(|foe| foe.kind == Kind::Bulwark) else { return Held::default() };
         let part = if boss.mask & 2 == 0 {
