@@ -8,10 +8,19 @@ import { cutting, viaduct } from './cityRails.ts';
 import { checkpoint, vehicle } from './cityStreets.ts';
 import { colony, type Colony } from './colony.ts';
 import { cityLot, sight, townLot } from './drawnForTests.ts';
+import { drawCoverPanel } from './impactArt.ts';
+import { drawWork } from './outpostArt.ts';
+import { one, parts } from './outpostsForTests.ts';
 import { gatehouse } from './gatehouse.ts';
 import { capture } from './meshForTests.ts';
 import { checkpoint as post } from './relief.ts';
 import { orange, siteKit } from './siteKit.ts';
+import { spike } from '../wreck/crystal.ts';
+import { seed } from '../wreck/kit.ts';
+import { planExpedition } from './expeditionPlan.ts';
+import { stores } from './shiftStores.ts';
+import { pier } from './shiftPiers.ts';
+import { upperWorks, freightCar } from './shiftWalkways.ts';
 import type { Lot, LotKind } from './townPlan.ts';
 
 const minus = (p: Point, q: Point): Point => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
@@ -67,6 +76,7 @@ function faces(paint: (g: G) => void): { planes: Map<string, Face[]>; mesh: numb
     for (const v of piece) mesh.push(v);
   };
   paint({
+    tile() {},
     box: (...at: Parameters<G['box']>) =>
       lay(
         capture((g) => g.box(...at)),
@@ -198,4 +208,74 @@ test("nor does any of a parked vehicle, or of a gate's booths and their blocks",
     const area = alone((c) => gatehouse(c, { ...piece, x: 0, z: 0, yaw: 0 }, city.seed, i));
     assert.ok(area < 0.005, `gate piece ${i}: ${area.toFixed(3)} square metres`);
   }
+});
+
+test('Conquest cover caps, bunker posts and hangar rims own their visible surfaces', () => {
+  const row = parts.filter((part) => part.kind === 'rail').slice(0, 4);
+  assert.equal(row.length, 4);
+  for (const hp of [4, 1]) {
+    const area = fighting(
+      (g) => {
+        for (const [i, { x, y, z, yaw, h, paint }] of row.entries())
+          drawCoverPanel(g, x, y - h / 2, z, yaw, h, hp, h / 2, i, paint);
+      },
+      0,
+      true,
+    );
+    assert.equal(area, 0, 'barricade at ' + hp + ' HP');
+  }
+  for (const kind of ['hangar', 'bunker', 'cabin', 'relay', 'freight'] as const) {
+    const work = one(kind);
+    const area = fighting((g) => drawWork(g, work, 0, false), work.y, true);
+    assert.equal(area, 0, kind);
+  }
+});
+
+test('crystal highlights share edges with the facets around them', () => {
+  for (const id of [1, 2, 3, 8]) {
+    assert.equal(
+      fighting((g) => spike(g, 0, 0, 0, 3, 1, 0.5, -0.3, seed(id)), 0, true),
+      0,
+    );
+  }
+});
+
+test('Expedition fittings, walkways and moving platforms have a single exposed finish', (t) => {
+  const saved = globalThis.OffscreenCanvas;
+  t.after(() => {
+    globalThis.OffscreenCanvas = saved;
+  });
+  globalThis.OffscreenCanvas = class {
+    readonly getContext = () => ({
+      fillRect() {},
+      drawImage() {},
+      createRadialGradient: () => ({ addColorStop() {} }),
+    });
+  } as unknown as typeof OffscreenCanvas;
+  const plan = planExpedition(1, 1);
+  for (const kind of ['rack', 'pillar', 'tank'] as const) {
+    const owner = plan.rooms.find((r) => r.cover.some((c) => c.kind === kind && !c.pier))!;
+    const fitting = owner.cover.find((c) => c.kind === kind && !c.pier)!;
+    const area = fighting((g) => stores(g, fitting, owner, plan.site, 42), 0, true);
+    assert.equal(area, 0, kind);
+  }
+  const court = plan.rooms.find((r) => r.form === 'court')!;
+  assert.equal(
+    fighting((g) => upperWorks(g, court, plan), 0, true),
+    0,
+    'upper walkways',
+  );
+  for (const y of [0.12, 3.2, 7.6])
+    assert.equal(
+      fighting((g) => freightCar(g, court, plan, y), 0, true),
+      0,
+      'lift at ' + y,
+    );
+  const room = plan.rooms.find((r) => r.cover.some((c) => c.pier && c.h < r.h))!;
+  const low = room.cover.find((c) => c.pier && c.h < room.h)!;
+  assert.equal(
+    fighting((g) => pier(g, low, room, plan, 0), 0, true),
+    0,
+    'low pier',
+  );
 });

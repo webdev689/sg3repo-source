@@ -42,6 +42,8 @@ pub(crate) use theater::Reservist;
 /// The form `Conquest::read` takes.
 pub const FORM: i32 = 3;
 const MAX_POSTS: u16 = 7;
+/// Half the space a reserve section needs, in metres. Both lines must fit wherever their shared road leads.
+const RESERVE_RADIUS: f64 = 0.38;
 
 /// How many times the squad can bring one of its own back, by difficulty.
 pub(crate) const REVIVES: [u32; 5] = [5, 4, 4, 3, 3];
@@ -231,7 +233,7 @@ impl Conquest {
             posts,
             crossings,
             drives: Drives::all(land, places.iter().copied()).into(),
-            roads: places.into_iter().map(|at| land.road(at, land.step * 1.5)).collect(),
+            roads: land.roads_for(places, land.step * 1.5, RESERVE_RADIUS),
             armies,
             armour,
             theater: alloc::boxed::Box::new(theater),
@@ -247,6 +249,42 @@ impl Conquest {
             next: 0.,
             outcome: None,
         })
+    }
+
+    /// The same road for a reserve section and the soldiers who leave it. Skip samples under a parked
+    /// hull and take the same corners a squadmate would on the way past.
+    fn march_toward(&self, run: &Run, land: &Land, road: usize, at: [f64; 2], post: [f64; 2], side: f64) -> [f64; 2] {
+        let on = |point| land.along_road(&self.roads[road], point);
+        let next = on(at).unwrap_or(post);
+        let feet = land.height(at[0], at[1]);
+        if !run.vehicles.is_empty() || self.on_works(run, next, feet) {
+            let mut path = core::iter::successors(Some(next), |&point| on(point)).take(crate::vehicle::round::SKIPS);
+            let free = |&point: &[f64; 2]| Self::off_hulls(run, point) && !self.on_works(run, point, feet);
+            let past = path.find(free).unwrap_or(next);
+            if let Some(by) = run.round_hulls(at, past, feet, crate::vehicle::driver::ELBOW)
+                && by != next
+            {
+                return by;
+            }
+        }
+        // Form up again on the far side. A full offset around a corner can be longer than the step
+        // to it and keep the file turning around that same sample.
+        let gap = apart(at, next);
+        if gap < 1. || side == 0. {
+            return next;
+        }
+        let aside = [1., 0.5, 0.2].map(|share| {
+            let off = side * share / gap;
+            [next[0] - (next[1] - at[1]) * off, next[1] + (next[0] - at[0]) * off]
+        });
+        let clear = |&to: &[f64; 2]| {
+            apart(to, next) <= gap
+                && land.straight(at, to, RESERVE_RADIUS)
+                && land.straight(to, next, RESERVE_RADIUS)
+                && Self::off_hulls(run, to)
+                && self.field_clear(run, at, to, feet)
+        };
+        aside.into_iter().find(clear).unwrap_or(next)
     }
 
     /// How many of the enemy, Scouts apart, may take aim at the squad together.

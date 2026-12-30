@@ -3,6 +3,11 @@ import { test } from 'node:test';
 import { conversationPrompt, directory, street } from './courtHud.ts';
 import { CourtGuide, goals, wardAt } from './courtGuide.ts';
 import { destinations } from './courtDirectory.ts';
+import { courtCaption } from './courtCaption.ts';
+import { courtPulse } from './courtConditions.ts';
+import { HomeInput } from './homeInput.ts';
+import { begin } from '../../../shared/war/war.ts';
+import { kit } from '../platform/kitSurface.ts';
 import { counters } from '../platform/market.ts';
 
 type Ink = OffscreenCanvasRenderingContext2D;
@@ -108,4 +113,73 @@ test('a tracked shop carries its directory art through the compass, turn cue and
   assert.ok(labels.includes('NOA RAE'));
   assert.equal(images.at(-1), slot);
   assert.ok(glyphs.join('').includes('PAWN'));
+});
+
+test('a war bulletin uses the radio caption and stays above walking controls as the screen changes', () => {
+  const { bulletin } = courtPulse(301 * 3600, {
+    ...begin(301),
+    news: [{ at: 301, what: 'took', place: 'tern/cold-harbor', from: 'Crimson', by: 'Lattice' }],
+    axis: null,
+    fronts: [],
+  });
+  assert.match(bulletin, /Cold Harbor/);
+  const line = { text: bulletin, born: 65, end: 70 };
+  const labels: [string, string, unknown][] = [];
+  const ink = {
+    save() {},
+    restore() {},
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    translate() {},
+    scale() {},
+    fill() {},
+    stroke() {},
+    fillRect() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+    measureText: (text: string) => ({ width: text.length * 9 }),
+    fillText(text: string) {
+      labels.push([text, ink.font, ink.fillStyle]);
+    },
+  } as unknown as Ink;
+  const input = new HomeInput();
+  for (const [w, h, ratio, touch] of [
+    [1136, 640, 2, true],
+    [1024, 768, 1, true],
+    [1536, 864, 1, false],
+    [1920, 800, 1, false],
+  ] as const) {
+    const view = { width: w, height: h, ratio, safe: [0, 22, 18, 22] as const };
+    input.reset(touch);
+    const visit = input.pull([], null, view, {
+      time: 66,
+      dt: 0.04,
+      steady: true,
+      sens: 1,
+      alias: 'Kestrel',
+      pause() {},
+      skip() {},
+      mute() {},
+    });
+    const safe = input.insets(view, w);
+    const frame = { ...visit, safe, largeCaptions: true };
+    const box = courtCaption(ink, w, h, line, frame, 'Dispatch');
+    assert.ok(box);
+    assert.ok(box.x >= safe[3]! && box.x + box.w <= w - safe[1]!);
+    assert.ok(box.y >= safe[0]! && box.y + box.h <= h - safe[2]!);
+    labels.length = 0;
+    box.paint();
+    assert.deepEqual(labels[0], ['DISPATCH', '14px Barlow', kit.ice]);
+    assert.deepEqual(labels[1], ['WAR REPORT', '9px DM', kit.muted]);
+    assert.ok(labels.slice(2).every(([, font]) => font === '15.5px Space'));
+    assert.equal(
+      labels
+        .slice(2)
+        .map(([text]) => text)
+        .join(' '),
+      bulletin,
+    );
+    assert.equal(courtCaption(ink, w, h, line, { ...frame, time: 70 }, 'Dispatch'), undefined);
+  }
 });

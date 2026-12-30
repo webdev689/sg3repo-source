@@ -597,3 +597,37 @@ fn a_section_staggers_its_magazine_changes_under_cover_and_forgoes_them_under_a_
     assert!(!run.reloads(&foe, &mut gun, 0.01));
     assert!(!gun.needs_magazine());
 }
+
+#[test]
+fn a_section_rounds_a_gap_too_narrow_for_a_rifleman_and_a_parked_tank() {
+    let walls = [-6.3, 6.3].map(|x| (1, [x, FLOOR, -8.], [12., 5., 1.], 0.));
+    let skew = [(1, [0., FLOOR, -8.], [11.4, 5., 1.], 0.45)];
+    for (solids, tank) in [(&walls[..], false), (&skew[..], false), (&[][..], true)] {
+        let mut run = field(solids);
+        if tank {
+            run.vehicles.push(Vehicle::new(500, Frame::Meerkat, None, [0., FLOOR, -6.], 0.));
+        }
+        change(&mut run, |fight, run| {
+            // Keep the order fixed on the north post. Only the soldiers decide how to get there.
+            fight.armies[0] = crate::conquest::Army::new(12., 4);
+            for i in 0..5 {
+                let mut ally = recruit(run, Class::Light, Side::Ours, [(f64::from(i) - 2.) * 1.5, 2.]);
+                ally.id = 400 + i;
+                fight.friends.push(ally);
+            }
+            for _ in 0..60 * 15 {
+                fight.t += 1. / 60.;
+                run.t += 1. / 60.;
+                fight.friends_act(run, 1. / 60.);
+                for ally in &fight.friends {
+                    let at = [ally.x, ally.z];
+                    assert!(run.land.as_ref().unwrap().free(ally.x, ally.z, RADIUS), "inside cover {at:?}");
+                    assert!(Conquest::off_hulls(run, at), "inside a tank {at:?}");
+                }
+            }
+            for ally in &fight.friends {
+                assert!(ally.z < -24., "held at {:?} by {solids:?}, tank {tank}", [ally.x, ally.z]);
+            }
+        });
+    }
+}

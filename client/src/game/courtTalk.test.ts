@@ -11,7 +11,7 @@ import { courtSight } from '../gpu/courtSight.ts';
 import { residentHz, type City, type Person } from '../gpu/raumData.ts';
 import type { ScoreCommand } from '../platform/messages.ts';
 import type { Returned } from '../platform/outcome.ts';
-import { overheardCaption } from './courtCaption.ts';
+import { courtCaption } from './courtCaption.ts';
 import { CourtCrowd } from './courtCrowd.ts';
 import { CourtReports } from './courtReports.ts';
 import { canAddress, courtResident, soldierVoice, voiceSeed } from './courtResidents.ts';
@@ -273,11 +273,11 @@ test('an overheard caption fits above the controls on phones, tablets, desktop a
   ] as const) {
     for (const touch of [true, false]) {
       const frame = { time: 61, touch, largeCaptions: true, steady: touch, safe: [58, 12, 54, 16] };
-      const box = overheardCaption(ctx, w, h, line, frame);
+      const box = courtCaption(ctx, w, h, line, frame);
       assert.ok(box);
       assert.ok(box.x >= 16 && box.y >= 58 && box.x + box.w <= w - 12 && box.y + box.h <= h - 54);
       if (touch) assert.ok(box.x >= 121);
-      assert.equal(overheardCaption(ctx, w, h, line, { ...frame, time: 62 }), undefined);
+      assert.equal(courtCaption(ctx, w, h, line, { ...frame, time: 62 }), undefined);
     }
   }
 });

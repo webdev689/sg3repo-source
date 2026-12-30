@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { courtAnnex, departures } from './courtAnnex.ts';
+import { DistrictMesh } from './districtMesh.ts';
 import { cutDistrictPaths } from './districtCut.ts';
 import { avenues, courtBoundary, expandCourt } from './districts.ts';
 import type { City } from './raumData.ts';
@@ -124,4 +126,35 @@ test('train clears the north walking lanes and the courier keeps its plumes duri
   assert.ok(city.movers[0]!.pts[0]![1] > 12);
   assert.equal(city.parts[0]!.track[0]![2] - city.movers[1]!.pts[0]![2], 1);
   assert.deepEqual(city.movers[2]!.pts, [[1, 2, 10]]);
+});
+
+test('the three bronze strips and both Departures faces have a floor-standing base matching their collision', () => {
+  const city = court();
+  const signs: string[] = [];
+  const mesh = new DistrictMesh(city, 'north', (text) => {
+    signs.push(text);
+    return [0, 0, 1, 1];
+  });
+  courtAnnex(mesh);
+  const vertices = mesh.finish();
+  assert.deepEqual(
+    signs.filter((sign) => sign.startsWith('REMEMBRANCE')),
+    ['REMEMBRANCE 00', 'REMEMBRANCE 01', 'REMEMBRANCE 02'],
+  );
+  assert.equal(signs.filter((sign) => sign === 'DEPARTURES').length, 2);
+  const board = city.blocks.find((b) => b.x === departures.x && b.z === departures.z)!;
+  assert.ok(board.w > 3.36 && board.w === departures.width);
+  const foot = city.blocks.find((b) => !b.x && b.z > 2 && b.z < 3.2)!;
+  for (const base of [foot, board]) {
+    assert.ok(base);
+    for (const side of [-1, 1]) {
+      const x = base.x + (side * base.w) / 2;
+      const z = base.z + base.d / 2;
+      const heights: number[] = [];
+      for (let i = 0; i < vertices.length; i += 12)
+        if (Math.abs(vertices[i]! - x) < 1e-5 && Math.abs(vertices[i + 2]! - z) < 1e-5) heights.push(vertices[i + 1]!);
+      assert.equal(Math.min(...heights), 0, 'base reaches pavement on both sides');
+      assert.ok(Math.max(...heights) >= (base === foot ? 0.365 : 0.18), 'uprights meet the base');
+    }
+  }
 });

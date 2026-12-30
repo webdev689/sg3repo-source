@@ -1,3 +1,4 @@
+import { departures } from '../gpu/courtAnnex.ts';
 import type { City } from '../gpu/raumData.ts';
 import { envoyApproach } from '../gpu/districtAlley.ts';
 import { LOOKOUT_REACH, onLookout } from '../gpu/courtLookout.ts';
@@ -134,13 +135,13 @@ export function cityGuide(city: Pick<City, 'blocks' | 'people'>): CourtGuide {
   for (const [index, x, z] of [
     [9, -21.5, -76.5],
     [10, 22, -76.5],
-    [11, 8, 11.5],
+    [11, departures.x, departures.z + 3],
     [12, 0, 5.5],
   ] as const)
     if (walkable(x, z))
       stops[index] = {
         goal: { x, z },
-        ...(index === 11 ? { speaker: { x: 8, z: 8 } } : index === 12 ? { speaker: { x: 0, z: 0 } } : {}),
+        ...(index === 11 ? { speaker: departures } : index === 12 ? { speaker: { x: 0, z: 0 } } : {}),
       };
   return new CourtGuide(walkable, stops);
 }

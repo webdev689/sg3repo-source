@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { begin } from '../../../shared/war/war.ts';
 import { courtPulse } from './courtConditions.ts';
-import { courtSeats, courtHeight, onWing } from '../gpu/courtAnnex.ts';
+import { courtSeats, courtHeight, departures, onWing } from '../gpu/courtAnnex.ts';
 import { courtUse } from './courtUse.ts';
 import { calls } from '../mission/operations/shiftRadio.ts';
 import { CourtMemorial, memorialPages, memorialLayout } from './courtMemorial.ts';
@@ -86,8 +86,15 @@ test('Memorial and board require a close approach facing the fixture', () => {
   assert.equal(use(0, 20), undefined);
   assert.equal(use(0, 5), 'memorial');
   assert.equal(use(0, 5, Math.PI), undefined);
-  assert.equal(use(8, 11.5), 'board');
-  assert.equal(use(8, 11.5, Math.PI), undefined);
+  assert.equal(use(8, 11.5), undefined, 'no prompt at the old tree');
+  const { x, z, width } = departures;
+  for (const side of [-1, 1]) {
+    const yaw = side > 0 ? 0 : Math.PI;
+    assert.equal(use(x, z + side * 3, yaw), 'board');
+    assert.equal(use(x, z + side * 3, yaw + Math.PI), side > 0 ? undefined : 'memorial');
+    assert.equal(use(x, z + side * 5, yaw), undefined);
+    for (const edge of [-1, 1]) assert.equal(use(x + edge * (width / 2 - 0.15), z + side, yaw), 'board');
+  }
 });
 
 const [duration, who, text] = calls['Cinder coast'].a.opened;

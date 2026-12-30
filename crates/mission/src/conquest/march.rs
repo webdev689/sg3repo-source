@@ -290,19 +290,10 @@ impl Conquest {
             }
             None => None,
         };
-        let toward = match march.spot.or(to_them) {
-            Some(to) => to,
-            // Each keeps to his own side of the road, where it is wide enough.
-            None => {
-                let [x, z] = land.along_road(&self.roads[road], at).unwrap_or(post);
-                let (side, gap) = (f64::from(foe.id % 5) * ABREAST - 2. * ABREAST, max(0.01, apart(at, [x, z])));
-                let aside = [1., 0.5, 0.2].map(|share| {
-                    let off = side * share / gap;
-                    [x - (z - at[1]) * off, z + (x - at[0]) * off]
-                });
-                aside.into_iter().find(|&to| land.straight(at, to, RADIUS)).unwrap_or([x, z])
-            }
-        };
+        let toward = march.spot.or(to_them).unwrap_or_else(|| {
+            let side = (f64::from(foe.id % 5) - 2.) * ABREAST;
+            self.march_toward(run, land, road, at, post, side)
+        });
         let toward = self.field_detour(run, at, toward, foe.lift);
         let span = apart(at, toward);
         if march.spot.is_some() && span < 0.5 || self.outcome.is_some() {

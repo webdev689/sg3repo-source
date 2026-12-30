@@ -84,7 +84,8 @@ export function bearing(
   };
   const box = (a: number, b: number, c: number, w: number, y: number, d: number, col: Colour) =>
     g.box(...point(a, b, c), side ? d : w, y, side ? w : d, col, yaw);
-  box(0, h * 0.5, 0, 0.922, h, 0.47, black);
+  // End the core inside both trims. Only the cap reaches the collision height.
+  box(0, h * 0.5, 0, 0.922, h - 0.12, 0.47, black);
   box(0, 0.105, 0, 0.95, 0.21, 0.67, '#2c3335');
   box(0, h - 0.065, 0, 0.948, 0.13, 0.59, trim);
   for (const f of [-1, 1]) {

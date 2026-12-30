@@ -564,3 +564,20 @@ fn an_engineer_who_cannot_reach_a_job_in_time_tries_another_before_it() {
         assert!(next(fight, run, 1.).contains("Restore(0)"), "the first is open to him again");
     });
 }
+
+#[test]
+fn an_end_on_approach_rounds_both_corners_and_a_long_step_cannot_cross_a_barricade() {
+    let run = field_with_barrier();
+    let fight = conquest(&run);
+    let feet = run.soil(0., 330.);
+    let mut here = [-3., 330.];
+    let goal = [3., 330.];
+    assert!(!fight.field_clear(&run, [0., 331.], [0., 329.], feet));
+    assert!(!fight.field_clear(&run, here, goal, feet));
+    for _ in 0..3 {
+        let next = fight.field_detour(&run, here, goal, feet);
+        assert!(fight.field_clear(&run, here, next, feet));
+        here = next;
+    }
+    assert_eq!(here, goal);
+}

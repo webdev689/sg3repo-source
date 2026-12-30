@@ -134,6 +134,8 @@ world sprites, surface detail and overlays.
   The buildings of Operations have no such rule: their painters keep any two faces a centimetre or so apart, as a hair
   is too little across a street. A graphics card places a corner to a small part of a pixel, which by itself moves a
   face seen at a slant. `operations/level.test.ts` holds each form of building to it.
+  The same test checks the caps of barricades and Expedition fittings, the edges of the gallery and lift,
+  and the glints on crystals. Each glint takes the place of a piece of the facet beneath it.
 - **Depth far away.** The world's depth is reversed, near 1 and far 0, in floats, as Sol Court's is: a fixed-point
   depth kept too little of it far off, and a mark on the ground and the ground under it traded places frame by frame.
 - **Even pixels in the menus.** The menu's portrait and the pause screen's figure are drawn at the whole multiple of

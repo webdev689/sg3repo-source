@@ -9,7 +9,7 @@ use crate::parts::{Action, Look, Ordnance, Status};
 use crate::profile::{Profile, path_starter};
 use crate::run::Run;
 use crate::support::Support;
-use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, Kind, OFFICER, Step};
+use crate::tables::{CHECKPOINTS, FACTION_KEYS, Gun, OFFICER, Step};
 
 /// Where a run starts: the title.
 pub(crate) const START: Step = Step::Title;
@@ -350,7 +350,7 @@ impl Run {
             // The approach and the reveal are one room: the enemy clock waits until control returns.
             self.clear_brood();
             self.host.clear();
-            self.spawn(Kind::Bulwark, 0.0, -70.0, 0.0);
+            self.hatch_guardian(0, 0., -70., 0.);
             self.note = None;
             self.trace = None;
             self.shock = None;
@@ -383,7 +383,7 @@ impl Run {
                 }
             } else {
                 self.host.clear();
-                self.spawn(Kind::Bulwark, 0.0, -70.0, 0.0);
+                self.hatch_guardian(0, 0., -70., 0.);
                 if prev == Step::Vault && self.profile.seen_vault {
                     self.face_bulwark();
                 }

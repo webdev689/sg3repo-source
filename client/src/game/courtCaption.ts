@@ -1,16 +1,17 @@
-// Keep overheard voices anonymous and leave the same room for the stick, buttons and safe edges as the walking HUD.
+// The walking HUD reserves the same space for one voice at a time. Only the radio identifies its speaker.
 import { captionLayout, drawCaption } from '../mission/scene/dialogueHud.ts';
 import { uiEnvelope, uiPaint } from '../platform/uiMotion.ts';
 import type { HomeFrame } from './homeInput.ts';
 import type { Overheard } from './homeSpeech.ts';
 import { courtStrip } from './courtDirectory.ts';
 
-export function overheardCaption(
+export function courtCaption(
   ctx: OffscreenCanvasRenderingContext2D,
   w: number,
   h: number,
   line: Overheard,
   frame: Pick<HomeFrame, 'time' | 'touch' | 'steady' | 'largeCaptions' | 'safe' | 'city'>,
+  dispatch?: string,
 ) {
   const opacity = uiEnvelope(frame.time - line.born, line.end - frame.time, frame.steady);
   if (!opacity) return;
@@ -18,11 +19,15 @@ export function overheardCaption(
   const strip = frame.city && courtStrip(frame.city.view);
   const unit = strip ? (w / strip.width) * strip.scale : Math.max(1, Math.min(w / 768, h / 432));
   const margin = frame.touch ? 121 : 16;
-  const radius = Math.min(214, (w - left - right) / (2 * unit) - margin);
+  const mid = (w + left - right) / (2 * unit);
+  const start = left / unit + margin;
+  const end = (w - right) / unit - (dispatch ? 16 : margin);
+  // On a short phone let the report extend to the right of the stick, above the command strip.
+  const center = Math.max(mid, Math.min(start + 214, (start + end) / 2));
+  const radius = Math.min(214, center - start, end - center);
   if (radius < 106) return;
-  const center = (w + left - right) / (2 * unit);
   const space = {
-    compact: true,
+    compact: !dispatch,
     left: center - radius,
     right: center + radius,
     center,
@@ -30,7 +35,9 @@ export function overheardCaption(
     above: true,
     anchor: (h - bottom) / unit - 9,
   };
-  const caption = { name: 'Nearby', line: line.text };
+  const caption = dispatch
+    ? { name: dispatch, detail: 'War report', channel: 'radio' as const, line: line.text }
+    : { name: 'Nearby', line: line.text };
   ctx.save();
   const { x, y, width, height } = captionLayout(ctx, space, caption);
   ctx.restore();

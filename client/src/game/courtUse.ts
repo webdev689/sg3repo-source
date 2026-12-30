@@ -1,4 +1,4 @@
-import { courtSeats, type Seat } from '../gpu/courtAnnex.ts';
+import { courtSeats, departures, type Seat } from '../gpu/courtAnnex.ts';
 import { courtObstructed } from '../gpu/courtSight.ts';
 import type { City } from '../gpu/raumData.ts';
 import type { CourtPresence } from './homecoming.ts';
@@ -22,7 +22,15 @@ export function courtUse(
     return distance < range && (a - x) * Math.sin(yaw) - (b - z) * Math.cos(yaw) > distance * aim;
   };
   if (face(0, 0, 6.65, 0.8)) return { name: 'Visit memorial', kind: 'memorial' };
-  if (face(8, 8, 4.5, 0.84) && Math.abs(x - 8) < 2.65) return { name: 'Company departures', kind: 'board' };
+  // Up close a player facing either end may have the centre outside the view.
+  const across = Math.abs(x - departures.x);
+  if (
+    across < departures.width / 2 + 0.65 &&
+    (z - departures.z) * Math.cos(yaw) > 0 &&
+    (face(departures.x, departures.z, 4.5, 0.84) ||
+      (across <= departures.width / 2 && face(x, departures.z, 4.5, 0.84)))
+  )
+    return { name: 'Company departures', kind: 'board' };
   let seat: Seat | undefined,
     best = 2.3;
   for (const candidate of courtSeats) {

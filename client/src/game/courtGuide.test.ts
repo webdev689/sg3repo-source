@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { cityGuide, clear, CourtGuide, courtStep, wardAt, goals } from './courtGuide.ts';
-import { courtSeats, standFrom } from '../gpu/courtAnnex.ts';
+import { courtSeats, departures, standFrom } from '../gpu/courtAnnex.ts';
 import { courtUse } from './courtUse.ts';
 import { courtBoundary, expandCourt } from '../gpu/districts.ts';
 import { courtObstructed, courtSight } from '../gpu/courtSight.ts';
@@ -144,6 +144,17 @@ if (stage)
     for (const x of [15.84, 18.36, 20.52]) assert.ok(!clear(city.blocks, x, -shopLane));
     const sight = courtSight(city, [mesh]);
     const guide = cityGuide(city);
+    const board = departures;
+    assert.ok(!clear(city.blocks, board.x, board.z));
+    assert.ok(courtObstructed(sight, board.x, board.z + 2, board.x, board.z - 2));
+    assert.ok(!courtObstructed(sight, 0, 20, 0, 4), 'memorial in sight on arrival');
+    for (let z = guide.goal(12)!.z; z <= 20; z += 0.25) assert.ok(clear(city.blocks, 0, z));
+    for (const [x, , z, width, height, name] of city.flora) {
+      if (!name.startsWith('copper.')) continue;
+      const gapX = Math.max(0, Math.abs(x - board.x) - board.width / 2);
+      const gapZ = Math.max(0, Math.abs(z - board.z) - board.depth / 2);
+      assert.ok(Math.hypot(gapX, gapZ) > width / 2 + height * 0.012, 'turning tree and wind clear the board');
+    }
     function walk(index: number, start = { x: 0, z: 20 }, stride = 0.08) {
       const goal = guide.goal(index)!;
       assert.ok(clear(city.blocks, goal.x, goal.z));

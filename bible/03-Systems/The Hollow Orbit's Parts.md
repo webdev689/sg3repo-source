@@ -187,19 +187,21 @@ personal fire and their own support strikes. Service points follow the existing 
 - **The crew** (`mission/crew/`): the comms portrait, the figure and the officer's close-up, painted on 2D canvases in
   the game's thread, every clock counted at 16 Hz. Held pixel for pixel.
 - **The Bulwark's encounter**, from ChatGPT's standalone Lattice Bulwark v3.3 and none of its bundled older mission:
-  the fight draws the Bulwark from that package's two pages, and the rules hit each organ where its cel shows it
+  the Vault uses the same articulated Bulwark as Expeditions (`mission/scene/guardian.ts`). The rig and the
+  rules follow the same v3.3 organ and contact tracks, turned into the guardian's own axes
   (`crates/mission/src/poses.rs` reads `tools/stargrim/bulwark-poses.tsv` as it builds). Its brood of pods and
   Skitterlings (`crates/mission/src/brood.rs`, `scene/brood.ts`), the roar as the chest opens, the right-first
   death, the claws' contacts on the deck and the brood's count on the meter come with it. The pages and their
   table reach [[The Art]] through `tools/stargrim/derive_bulwark.py`. The approved mix covers both deaths. The
   scripted run flies the vault practice after the campaign, so its fingerprint covers the brood, the roar and both
-  deaths; tests hold the poses, clips and clock to the three tables. The awakening stays v3.3.1's.
+  deaths. Tests hold the poses, clips and clock to the three tables. The 82 frames of v3.3.1's awakening move
+  that same rig from its folded pose to idle (`mission/hostiles/guardianAwakening.ts`). The opening title and
+  three-channel damage meter use the field faces, guardian status and dodge strip (`mission/scene/vault.ts`).
 
 ## Limits
 
 - Where the Bulwark v3.3 differs from v3.3.1 outside its encounter, v3.3.1 stays: the gate opens 2.9 s after the
-  death (v3.3 opens it at once). The boss's caption also comes from v3.3.1. The
-  awakening ends on v3.3.1's page and the fight starts on v3.3's, in the same view: the body visibly changes there.
+  death (v3.3 opens it at once).
   Beside v3.3's own vault page, the brood, the roar and the right-first death land within a few hundredths of a
   second of it; the two were not compared pixel for pixel.
 - Nothing in the game starts the throw drill or the vault practice

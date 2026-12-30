@@ -228,7 +228,7 @@ export function pier(g: G, c: Cover, r: Room, plan: ExpeditionPlan, index: numbe
       }
     for (const s of pair) {
       block(s * (w / 2 - 0.065), h - 0.048, 0, 0.132, 0.14, d, brass);
-      block(0, h - 0.048, s * (d / 2 - 0.065), w, 0.14, 0.13, steel);
+      block(0, h - 0.048, s * (d / 2 - 0.065), w - 0.262, 0.14, 0.13, steel);
     }
   }
 }

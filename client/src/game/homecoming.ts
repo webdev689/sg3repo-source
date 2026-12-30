@@ -11,7 +11,7 @@ import { courtObstructed } from '../gpu/courtSight.ts';
 import { insignia } from '../mission/insignia.ts';
 import { drawCaption } from '../mission/scene/dialogueHud.ts';
 import { drawPrompt } from '../mission/scene/prompt.ts';
-import { dispatchCaption, street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
+import { gestureStamp, street, directory, conversationPrompt, promptBounds } from './courtHud.ts';
 import { cityGuide, courtStep, wardAt } from './courtGuide.ts';
 import { avenues } from '../gpu/districts.ts';
 import { courtUse } from './courtUse.ts';
@@ -35,7 +35,8 @@ import {
   type Body,
 } from './arrivalShots.ts';
 import { CourtCrowd } from './courtCrowd.ts';
-import { overheardCaption } from './courtCaption.ts';
+import { courtCaption } from './courtCaption.ts';
+import type { Overheard } from './homeSpeech.ts';
 import type { Person } from '../gpu/raumData.ts';
 import type { Stamps } from '../gpu/gpuTimer.ts';
 import { raumDraw } from '../gpu/raumDraw.ts';
@@ -130,7 +131,7 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
     began = 0,
     lastBulletin = '',
     nextCable = 0,
-    cableUntil = 0;
+    cable: Overheard | undefined;
   let names: HomeFrame['archive'];
   const dispatch: Person = {
     id: 'court-dispatch',
@@ -143,7 +144,8 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
   function reset() {
     sitting = gesture = undefined;
     lastBulletin = '';
-    nextCable = cableUntil = 0;
+    nextCable = 0;
+    cable = undefined;
     names = undefined;
     scene.engrave([]);
     motion.clear();
@@ -360,14 +362,14 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
         t >= 59.95 &&
         t - entered >= 3.1 &&
         wardAt(player.x, player.z) === district;
-      if (!freeCaption || !story) cableUntil = 0;
+      if (!freeCaption || !story) cable = undefined;
       else if (t > 63 && t >= nextCable && story !== lastBulletin) {
         lastBulletin = story;
-        cableUntil = t + Math.max(4.5, story.length * 0.077);
+        cable = { text: story, born: t, end: t + Math.max(4.5, story.length * 0.077) };
         nextCable = t + 39;
       }
       // One voice owns the caption area. A radio bulletin takes priority over the street.
-      const air = t < cableUntil && !!story;
+      const air = cable && t < cable.end ? cable : undefined;
       const heard =
         awake &&
         !cam.figure &&
@@ -376,15 +378,16 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           player,
           t,
           air ? dispatch : talking,
-          air ? lastBulletin : words,
+          air?.text ?? words,
           scene.sight,
           freeCaption && !air,
         );
-      const nearby = heard ? overheardCaption(ctx, w, h, heard, frame) : undefined;
+      const voice = air || heard;
+      const voicePlate = voice ? courtCaption(ctx, w, h, voice, frame, air ? dispatch.name : undefined) : undefined;
       if (presence && awake && !cam.figure && !talking) {
         const avoid = (near || action) && hud ? [promptBounds(hud, w)] : [];
         if (hud && frame.guideActive) avoid.push(trackerBounds(hud.view, w));
-        if (nearby) avoid.push(nearby);
+        if (voicePlate) avoid.push(voicePlate);
         plates.draw(
           ctx,
           w,
@@ -429,13 +432,10 @@ export async function createHomecoming(device: GPUDevice, body: Body, presence?:
           frame.touch,
         );
       }
-      nearby?.paint();
+      voicePlate?.paint();
       if (desk) return;
       if (hud && !talking) street(ctx, w, hud, mode, art, player, district, guide, signal, motion);
-      if (hud && (air || gesture)) {
-        const stamp = gesture ? (gesture === 'salute' ? 'SALUTE' : 'WAVE') : lastBulletin;
-        dispatchCaption(ctx, hud, w, h, stamp, !!frame.largeCaptions);
-      }
+      if (hud && gesture) gestureStamp(ctx, hud, w, h, gesture, mode);
       if (talking) {
         const [, right = 0, bottom = 0, left = 0] = frame.safe ?? [];
         const center = (w + left - right) / 2;

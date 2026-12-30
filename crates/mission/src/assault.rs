@@ -113,8 +113,8 @@ impl Cast {
         use crate::maths::ease;
         use crate::tables::{CONTACT, RECOVER, WINDUP};
 
-        // The Vault paints the original, flat Bulwark. Its exposed organs must follow the
-        // very same cel as guardianClock, including each extra rock in a volley.
+        // The moving sockets must follow the same cel as guardianClock, including
+        // each extra rock in a volley.
         let spec = self.action.spec();
         let split = spec.wind - CONTACT;
         let age = now - self.born;
