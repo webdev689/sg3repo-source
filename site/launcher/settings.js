@@ -110,6 +110,7 @@ function controlRows({ keyPreset, ordnanceMode }) {
     ['Board vessel', 'Hold N', 'Hold Y', 'Hold Vessel'],
     ['Vessel'],
     ['Crew / Operations', 'E', 'A', 'Tap the screen'],
+    ['Sol Relay in the forward passage', 'E', 'A', 'Tap the terminal'],
     ['Galaxy map at the table', 'E / M', 'A', 'Tap the map'],
     ['Commander camera', 'V', 'R3', 'View'],
     ['Sol Court, at Raum', 'Hold N', 'Hold Y', 'Hold Sol Court'],

@@ -75,5 +75,5 @@ export async function deliver(database: Db, recipient: Recipient, parcel: Parcel
     if (await keepBeside(database, 'earnings', account, game, earned, row.body, row.file, undefined, row.crew))
       return receipt;
   }
-  throw Error('Delivery not confirmed. Retry with the same ID.');
+  throw Error('Retry the unconfirmed delivery with the same ID.');
 }

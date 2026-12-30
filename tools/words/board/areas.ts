@@ -88,6 +88,8 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
     {
       'Arriving home': 'game/travelHold game/homecoming game/homeRoute game/homeInput game/courtView',
       'First Watch': 'game/firstWatch game/watch*',
+      'Sol Relay': 'game/relayStation page/relayFace page/relayReader page/solRelay platform/relay',
+      'Mailbox': 'game/campaignMail page/mailbox platform/mail accounts/deliveries',
       'City directory and display': 'game/court* crew/districts',
       'Aboard your vessel': 'game/vesselHud game/deck* game/crewConsole game/operations keel/sections',
       'Firing range': 'game/firingRange game/range* scene/rangeHall',
@@ -141,7 +143,7 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
     {
       'Opening film': 'page/opening*',
       'Welcome': 'page/welcome',
-      'Main menu and new game': 'page/menuText page/menu page/menuLook client/index',
+      'Main menu and new game': 'page/menuText page/menu page/menuLook page/menuStage client/index',
       'Pause menu and settings': 'page/menuPauseText page/settingsPanel platform/difficulty page/perfReadout',
       'Questions and forms': 'page/menuConfirm page/menuForms page/notice',
       'Keys and buttons': 'page/menuKeys platform/keyBindings',
