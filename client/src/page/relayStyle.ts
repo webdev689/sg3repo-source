@@ -189,7 +189,7 @@ ${relayColors.map((tone, i) => `#pause.relay[data-page="${i}"],#pause.relay .rlK
  #pause.relay .rlMonument,#pause.relay .rlLedger{display:none}
  #pause.relay .rlTrack{margin:.1em auto .65em}
  #pause .rlEmpty svg{height:3.3em}
- #pause.relay #pauseView2{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto;overflow:auto;align-content:start}
+ #pause.relay #pauseView2{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:max-content max-content;overflow:auto;align-content:start}
  #pause.relay #pauseView2 [data-group]{min-height:max-content;max-height:none;grid-column:2}
  #pause.relay #pauseView2 [data-group=union]{grid-row:1/span 2;grid-column:1}
  #pause.relay #pauseView2 .soList{flex:none;overflow:visible}

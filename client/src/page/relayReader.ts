@@ -7,14 +7,18 @@ import type { openMailbox } from './mailbox.ts';
 
 export type Voice = (line: BlurbLine | null) => void;
 
-function empty(icon: number, title: string, description: string) {
+function empty(icon: number, title: string, description = '') {
   return `<div class="rlEmpty">${seal(icon)}<h3>${title}</h3><p>${description}</p></div>`;
 }
 export type MailFilter = 'all' | 'conquest' | 'delivery';
 export interface InboxState {
   chosen: string;
   filter: MailFilter;
+  /** Why the accounts could not be read, or nothing. */
+  failed: string;
 }
+/** The archive, and whether its crew is still being read. */
+export type Shelves = CourtArchive & { readonly reading?: boolean };
 const filters = [
   ['all', 'All'],
   ['conquest', 'Conquest'],
@@ -29,15 +33,16 @@ export function inbox(body: HTMLElement, box: ReturnType<typeof openMailbox>, on
   if (!messages.length) {
     state.chosen = '';
     state.filter = 'all';
-    body.innerHTML = missing
-      ? empty(3, 'Mailbox unavailable', 'Check browser storage to read your mail.')
-      : empty(
-          3,
-          'No messages',
-          online
-            ? 'Conquest reports and deliveries from Vestige Studios will appear here.'
-            : 'Connect online to receive Conquest reports and developer deliveries.',
-        );
+    body.innerHTML =
+      missing || state.failed
+        ? empty(3, 'Mailbox unavailable', missing ? 'Check browser storage to read your mail.' : text(state.failed))
+        : empty(
+            3,
+            'No messages',
+            online
+              ? 'Conquest reports and deliveries from Vestige Studios will appear here.'
+              : 'Connect online to receive Conquest reports and developer deliveries.',
+          );
     return;
   }
   const filterRow = filters
@@ -123,7 +128,7 @@ export function inbox(body: HTMLElement, box: ReturnType<typeof openMailbox>, on
 
 const tabs = ['Fallen', 'Crew rolls', 'Recordings'];
 const titles = ['No names on this watch', 'No crew rolls recovered', 'No recordings recovered'];
-export function remembrance(body: HTMLElement, archive: CourtArchive, voice: Voice) {
+export function remembrance(body: HTMLElement, archive: Shelves, voice: Voice) {
   let volumes = memorialPages(archive);
   let tab = 0,
     index = 0,
@@ -171,7 +176,9 @@ export function remembrance(body: HTMLElement, archive: CourtArchive, voice: Voi
     details.innerHTML = page
       ? `${mark}<span class="rlMeta">${text(page.subtitle)}</span><h3>${text(line?.speaker ?? page.title)}</h3><p>${text(line?.text ?? page.detail)}</p><small>${text(page.note)}</small>`
       : unavailable
-        ? empty(2, 'Records unavailable', 'The archive could not be read.')
+        ? tab === 0 && archive.reading
+          ? empty(2, 'Loading records…')
+          : empty(2, 'Records unavailable', 'The archive could not be read.')
         : empty(
             2,
             titles[tab]!,
@@ -236,7 +243,7 @@ export function remembrance(body: HTMLElement, archive: CourtArchive, voice: Voi
   document.addEventListener('visibilitychange', hide);
   show();
   return {
-    refresh(nextArchive: CourtArchive) {
+    refresh(nextArchive: Shelves) {
       // A wallet or roster refresh should never rewind an unchanged recording.
       const updated = memorialPages(nextArchive);
       const current = volumes[tab]![index];
@@ -256,6 +263,7 @@ export function remembrance(body: HTMLElement, archive: CourtArchive, voice: Voi
         !current &&
         !volumes[tab]!.length &&
         before.missingCrew === archive.missingCrew &&
+        before.reading === archive.reading &&
         before.missingEvidence === archive.missingEvidence
       ) {
         return;

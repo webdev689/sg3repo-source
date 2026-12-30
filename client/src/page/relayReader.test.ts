@@ -5,7 +5,7 @@ import { records } from '../platform/lastShiftRecords.ts';
 import type { CourtArchive } from '../platform/courtPulse.ts';
 import type { BlurbLine } from '../platform/messages.ts';
 import { openPage } from './deskPageForTests.ts';
-import { remembrance } from './relayReader.ts';
+import { inbox, remembrance } from './relayReader.ts';
 
 const heard = calls.cave.opened.map(([duration, speaker, text]) => ({
   ...{ speaker, text, duration },
@@ -94,4 +94,27 @@ test('an unchanged record plays on as the archive is read again, and an older st
   reader.refresh({ ...archive, finds: [{ ...recording, id: 'recording/9' }] });
   assert.match(page.find('[data-shelf="2"]').textContent, /0$/);
   close();
+});
+
+test('the memorials say they are being read until the crew is, and unavailable only once that failed', () => {
+  const { page, reader, close } = open();
+  const said = () => page.find('h3').textContent;
+  reader.refresh({ ...archive, missingCrew: true, reading: true });
+  assert.equal(said(), 'Loading records…');
+  reader.refresh({ ...archive, missingCrew: true });
+  assert.equal(said(), 'Records unavailable');
+  reader.refresh(archive);
+  assert.equal(said(), 'No names on this watch');
+  close();
+});
+
+test('an empty mailbox says why when the accounts could not be read', () => {
+  const page = openPage();
+  const state = { chosen: '', filter: 'all' as const, failed: '' };
+  const words = (failed: string) => {
+    inbox(document.body, { messages: [], missing: false, read: () => true }, true, { ...state, failed });
+    return [page.find('h3').textContent, page.find('p').textContent];
+  };
+  assert.equal(words('')[0], 'No messages');
+  assert.deepEqual(words('The accounts <did> not answer.'), ['Mailbox unavailable', 'The accounts <did> not answer.']);
 });

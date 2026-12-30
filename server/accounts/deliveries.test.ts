@@ -53,6 +53,7 @@ test('a delivery is credited once, survives a mission, and travels only to its o
   assert.equal(after.shards, (before.shards ?? 0) + 7);
   assert.equal(after.credits, before.credits + 23);
   assert.equal(after.reports.length, before.reports.length);
+  assert.deepEqual([after.guns, after.mastery], [before.guns, before.mastery], 'a gift trains no gun');
   const paid = JSON.stringify({
     alias,
     seed: 17,

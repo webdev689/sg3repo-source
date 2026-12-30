@@ -77,7 +77,7 @@ export function projectedWallet(
 /** Pays the crew what the commander's missions earned since the last time, once, trains the guns that went, and
  *  settles what became of who carried them: `earned` is all they ever paid, and `shards` all ever found on them. */
 function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, now: number): void {
-  const { earned, patches = 0, shards = 0, sorties = [] } = owner;
+  const { earned, patches = 0, shards = 0, sorties = [], deliveries = [] } = owner;
   const { crew, aged } = file;
   if (!crew) return;
   const { banked, found = 0, market } = crew;
@@ -107,8 +107,8 @@ function settleMissions(file: ReturnType<typeof recruitFile>, owner: CrewOwner, 
     debrief(crew, sortie, now, pending.slice(index + 1));
   }
   // The first is the intro's, from before the foundry issued the crew its guns.
-  // Only a legacy payment without a manifest can stand in for the guns that actually fired.
-  if (!sorties.length && banked !== undefined && pay) trainSquad(crew, pay);
+  // Only a legacy payment without a manifest can stand in for the guns that actually fired. A delivery is no payment.
+  if (!sorties.length && !deliveries.length && banked !== undefined && pay) trainSquad(crew, pay);
   const manned = keepManned(crew, now);
   if (aged || settled || manned || refund || crew.banked !== banked || shards > found) file.write(crew);
 }

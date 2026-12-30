@@ -18,6 +18,8 @@ export interface CommanderFile {
 export interface MissionEarnings {
   readonly shards: number;
   readonly sorties: readonly Sortie[];
+  /** What was given and not earned (`deliveries.ts`). */
+  readonly deliveries?: readonly unknown[];
 }
 
 export interface CrewOwner extends Partial<MissionEarnings> {
@@ -42,5 +44,6 @@ export function crewOwner(file: CommanderFile, earnings?: MissionEarnings): Crew
     ...{ alias, faction: pledge, ...serviceOf(file), earned: haul?.bank.credits ?? 0 },
     patches: haul?.bank.medkit?.reduce((sum, held) => sum + held, 0) ?? 0,
     ...(earnings && { shards: earnings.shards, sorties: earnings.sorties }),
+    ...(earnings?.deliveries && { deliveries: earnings.deliveries }),
   };
 }

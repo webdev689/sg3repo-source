@@ -188,6 +188,7 @@ ticket, never the player's token. Ported from No Shores ([[The Accounts]]).
 A trusted operator can send a note and deposit Credits, Alloy or Shards to one pledged commander.
 The operator needs an internal Worker bound to the accounts service. Deploy the new accounts code
 before enabling the sender. Older earnings writers drop the receipt list on their next mission payment.
+After a rollback to such code, never send an earlier delivery again. Its ID would pay a second time.
 No database migration is needed for these receipts. Configure only the operator's service binding
 with this entry in its `services` array.
 

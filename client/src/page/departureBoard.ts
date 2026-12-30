@@ -65,7 +65,7 @@ export function departureBoard(data: SocialView, draft: NoticeDraft) {
           : own
             ? 'Invitations need acceptance.'
             : 'Find a Company here. Plan the mission aboard the leader’s vessel.';
-  return `<div class="soBoard">${post}<p role="status">${text(draft.status || help)}</p>${waiting ? '<strong>Interested commanders</strong>' + waiting : ''}${lines.join('') || '<p>No open departures in this Court.</p>'}</div>`;
+  return `<div class="soBoard">${post}<p role="status">${text(draft.status || help)}</p>${waiting ? '<strong>Interested commanders</strong>' + waiting : ''}${lines.join('') || '<p>No open departures here.</p>'}</div>`;
 }
 
 export function publicCard(data: PublicService) {

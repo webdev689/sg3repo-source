@@ -7,7 +7,7 @@ import type { PanelCue } from './panelSound.ts';
 import { wireSocial } from './menuForms.ts';
 import { socialPanel, socialDialog } from './socialPanel.ts';
 import type { SocialDesk } from './socialDesk.ts';
-import type { CrewBook } from './crewBook.ts';
+import { type CrewBook, crewSaid } from './crewBook.ts';
 import { courtArchive } from './courtArchive.ts';
 import { openMailbox, watchMailbox } from './mailbox.ts';
 import { inbox, remembrance, type InboxState, type Voice } from './relayReader.ts';
@@ -40,9 +40,10 @@ export function solRelay({ panel, run, book, social, storage, sound, voice, choo
   let shop: ReturnType<typeof openDesk> | undefined;
   let closePanel: (() => void) | undefined;
   let reader: ReturnType<typeof remembrance> | undefined;
-  const mail: InboxState = { chosen: '', filter: 'all' };
+  const mail: InboxState = { chosen: '', filter: 'all', failed: '' };
   let selected = -1,
-    closed = false;
+    closed = false,
+    asking = true;
   panel.classList.add('solRelay');
   panel.innerHTML = '<style>' + relayStyle + '</style><div id="rlMount" style="display:contents"></div>';
   const root = panel.querySelector<HTMLElement>('#rlMount')!;
@@ -58,7 +59,8 @@ export function solRelay({ panel, run, book, social, storage, sound, voice, choo
   function count() {
     const { messages, missing } = box();
     const n = messages.filter((item) => !item.read).length;
-    status('rlCount', missing ? 'Unavailable' : n ? n + ' unread' : messages.length ? 'All read' : 'No messages');
+    const unavailable = missing || (mail.failed && !messages.length);
+    status('rlCount', unavailable ? 'Unavailable' : n ? n + ' unread' : messages.length ? 'All read' : 'No messages');
     root.querySelector('#rlCount')?.toggleAttribute('data-new', n > 0);
   }
   function parties() {
@@ -76,6 +78,19 @@ export function solRelay({ panel, run, book, social, storage, sound, voice, choo
     );
   }
   const leaveRoster = social.subscribe(parties);
+  const shelves = () => ({ ...courtArchive(scope, book, storage), reading: asking && !crewSaid(book.open) });
+  function ask() {
+    const answered = (failed: string) => {
+      if (!asking && failed === mail.failed) return;
+      asking = false;
+      mail.failed = failed;
+      refresh();
+    };
+    book.ask().then(
+      () => answered(''),
+      (error: Error) => answered(error.message),
+    );
+  }
   function archiveStats() {
     if (selected !== -1 || closed) return;
     let balance = '';
@@ -93,6 +108,7 @@ export function solRelay({ panel, run, book, social, storage, sound, voice, choo
   function refresh() {
     if (closed) return;
     if (selected === -1) return count();
+    if (selected === 2) reader?.refresh(shelves());
     if (selected !== 3) return;
     const focus = target();
     const id = focus?.dataset['letter'];
@@ -186,21 +202,21 @@ export function solRelay({ panel, run, book, social, storage, sound, voice, choo
       closePanel = () => roster.dispose();
       focus = body.querySelector<HTMLElement>('[data-group=union] button:enabled') ?? exit;
     } else if (page === 2) {
-      reader = remembrance(body, courtArchive(scope, book, storage), voice);
+      reader = remembrance(body, shelves(), voice);
       closePanel = () => reader?.dispose();
     } else {
       refresh();
-      void book.ask().catch(() => {});
+      ask();
     }
     arrive(root.querySelector<HTMLElement>('#pause')!);
     (focus ?? body.querySelector<HTMLElement>('button:enabled') ?? exit).focus({ preventScroll: true });
   }
   const stopBook = book.watch(() => {
     if (closed) return;
-    if (selected === 2) reader?.refresh(courtArchive(scope, book, storage));
+    if (selected === 2) reader?.refresh(shelves());
     else if (selected === -1) archiveStats();
   });
-  void book.ask().catch(() => {});
+  ask();
   show(-1);
   const move = (delta: number, linear = false) => {
     const focus = target();
