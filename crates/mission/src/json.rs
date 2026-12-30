@@ -2,9 +2,12 @@
 //! by hand: the profile, the inputs and the run's state. A writer writes into a sink, either text or a fingerprint,
 //! so the state is laid out once for both.
 
+mod drawn;
+
 use alloc::string::String;
 use alloc::vec::Vec;
 use core::fmt::Write as _;
+pub(crate) use drawn::Drawn;
 
 /// A JSON value as `JSON.parse` makes it. An object keeps every key in order; a key given twice reads as its last.
 #[derive(Clone, Debug, PartialEq)]
