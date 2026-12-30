@@ -9,7 +9,8 @@ import { CommanderLens } from './commanderLens.ts';
 import { cityGuide } from './courtGuide.ts';
 import { departuresTarget } from './courtDirectory.ts';
 import { courtSeat, courtUse } from './courtUse.ts';
-import { calls } from '../mission/operations/shiftRadio.ts';
+import { calls } from '../platform/lastShiftCalls.ts';
+import { records } from '../platform/lastShiftRecords.ts';
 import { CourtMemorial, memorialPages, memorialLayout } from './courtMemorial.ts';
 import type { BlurbLine } from '../platform/messages.ts';
 import type { CourtArchive } from '../platform/courtPulse.ts';
@@ -161,15 +162,17 @@ test('inspection follows the nearest visible account and hands control back when
   assert.equal(courtUse(player, [], [], cam, 16 / 9)?.kind, 'board');
 });
 
-const [duration, who, text] = calls['Cinder coast'].a.opened;
+const { opened } = calls.cave;
+const heard = opened.map(([duration, speaker, text]) => ({ speaker, text, duration, channel: 'recording' as const }));
+const who = heard.at(-1)!.speaker;
 const document = {
-  id: 'recording/9',
+  id: 'recording/cave',
   world: 'Tern',
-  district: 'Cinder coast',
-  site: 'Mercy of Kestrel',
-  room: 'Bridge',
+  district: 'Basalt flues',
+  site: 'Nine Bell Mine',
+  room: 'Winch house',
   who,
-  text,
+  text: 'What an older story said here.',
   kind: 'recording' as const,
 };
 const archive: CourtArchive = {
@@ -181,7 +184,7 @@ const archive: CourtArchive = {
 };
 const view = { width: 920, height: 412, ratio: 1 };
 const key = (name: string): InputEvent => ({ kind: 'key', key: name, code: name, repeat: false, down: true });
-test('Only actually recovered, authored voice lines play, once per activation. Leaving and changing tabs silence replay', () => {
+test('Only a recovered recording plays, once per activation. Leaving and changing tabs silence replay', () => {
   const output: (BlurbLine | null)[] = [];
   const panel = new CourtMemorial(
     (x) => output.push(x),
@@ -192,7 +195,7 @@ test('Only actually recovered, authored voice lines play, once per activation. L
   panel.step([key('ArrowUp')], null, view, 0);
   assert.equal(output.length, 0);
   panel.step([key('e')], null, view, 0);
-  assert.deepEqual(output, [{ speaker: who, text, duration, channel: 'recording' }]);
+  assert.deepEqual(output, [heard[0]]);
   panel.step([key('Tab')], null, view, 0.1);
   assert.equal(output.at(-1), null);
   panel.step([key('Enter')], null, view, 0.2);
@@ -200,10 +203,39 @@ test('Only actually recovered, authored voice lines play, once per activation. L
   panel.step([key('Escape')], null, view, 0.1);
   assert.equal(panel.active, false);
   assert.equal(panel.honoring, false);
-  assert.equal(
-    memorialPages({ ...archive, finds: [{ ...document, text: 'Unverified entry.' }] })[2]?.[0]?.line,
-    undefined,
+  const [, rolls, recordings] = memorialPages({ ...archive, finds: [{ ...document, id: 'recording/9' }] });
+  assert.deepEqual([rolls, recordings], [[], []], 'an older story has no page here');
+});
+
+test('A recording plays whole, each voice in turn, and rests on the last word of the one who stayed', () => {
+  const output: (BlurbLine | null)[] = [];
+  const told: string[] = [];
+  const panel = new CourtMemorial(
+    (x) => output.push(x),
+    (x) => told.push(x),
   );
+  const roll = { ...document, id: 'roll/cave', kind: 'roll' as const, who: 'Crew roll' };
+  panel.update({ ...archive, finds: [roll, document] });
+  panel.open(null);
+  panel.step([key('ArrowDown')], null, view, 0);
+  assert.equal(panel.page?.detail, records.cave.names.join(', '));
+  panel.step([key('ArrowDown')], null, view, 0);
+  assert.deepEqual([panel.page?.title, panel.page?.detail], [who, heard.at(-1)!.text]);
+  panel.step([key('e')], null, view, 0);
+  const whole = heard.reduce((sum, line) => sum + line.duration, 0);
+  for (let t = 0; t < whole + 3; t += 0.1) panel.step([], null, view, 0.1);
+  assert.deepEqual(output, heard);
+  assert.deepEqual(
+    told.slice(-heard.length),
+    heard.map((line) => line.speaker + '. ' + line.text),
+  );
+  panel.step([key('e')], null, view, 0.1);
+  panel.step([], null, view, heard[0]!.duration);
+  assert.equal(output.at(-1)?.text, heard[1]!.text);
+  panel.step([key('e')], null, view, 0.1);
+  assert.equal(output.at(-1), null, 'the same key stops it partway');
+  panel.step([], null, view, 30);
+  assert.equal(output.at(-1), null);
 });
 
 test('The memorial owns its touch gesture and keeps the full control inside the display insets', () => {
@@ -240,7 +272,7 @@ test('The memorial owns its touch gesture and keeps the full control inside the 
     assert.equal(panel.active, true);
     assert.ok(!Boolean(panel.page));
     panel.step([tap(2, 'down'), tap(2, 'up')], null, screen, 0.1);
-    assert.deepEqual(panel.page?.line?.speaker, who);
+    assert.deepEqual(panel.page?.lines?.at(-1)?.speaker, who);
   }
 });
 

@@ -1,5 +1,4 @@
-// A glance toward the open drawer or engraved rail must come from the same floor.
-// The prop and the inspection use this one point on an unused part of the bulkhead.
+// Where the crew's own things hang: two unused parts of the bulkhead in each place, clear of cover and doorways.
 import { deck, wall, type ExpeditionPlan, type Room, type Side } from './expeditionPlan.ts';
 import { elevation } from './shiftStrata.ts';
 import { evidenceWall } from './shiftEvidence.ts';
@@ -84,24 +83,4 @@ export function traceSites(plan: ExpeditionPlan) {
   }
   editions.set(plan, sites);
   return sites;
-}
-
-type Observer = { x: number; z: number; yaw?: number; pitch?: number; motion?: { kind: string; height: number } };
-export function viewing(s: Pick<Trace, 'floor' | 'x' | 'z' | 'nx' | 'nz'>, p: Observer) {
-  if (
-    p.yaw === undefined ||
-    Math.abs(p.pitch ?? 0) > 0.72 ||
-    p.motion?.kind !== 'ground' ||
-    Math.abs(s.floor - p.motion.height) > 0.08
-  )
-    return false;
-  const x = p.x - s.x,
-    z = p.z - s.z;
-  const normal = x * s.nx + z * s.nz;
-  if (normal < 0.35 || normal > 2.9 || Math.abs(x * s.nz - z * s.nx) > 1.42) return false;
-  return Math.cos(p.yaw) * z - Math.sin(p.yaw) * x > Math.hypot(x, z) * 0.83;
-}
-
-export function examining(plan: ExpeditionPlan, p: Observer) {
-  return traceSites(plan).find((s) => viewing(s, p));
 }

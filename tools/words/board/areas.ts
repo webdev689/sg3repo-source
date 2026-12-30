@@ -32,9 +32,9 @@ const AREAS: readonly (readonly [string, Readonly<Record<string, string>>])[] = 
     'Expeditions',
     {
       'Contracts': 'game/contractBrief operations/shiftContract',
-      'Radio calls': 'operations/shiftRadio operations/shiftReturnLine',
-      'Records, letters and keepsakes': 'operations/expeditionLog',
-      'Papers and slips': 'operations/shiftPapers operations/shiftManifest',
+      'The Last Shift, spoken': 'platform/lastShiftCalls',
+      'The Last Shift, logs, rolls and names': 'platform/lastShiftRecords',
+      'Freight and growth calls': 'operations/expeditionLog operations/shiftReturnLine',
       'Prompts and display': 'scene/expeditionHud',
       'Names of rooms and places': 'operations/expeditionPlan platform/expeditionNames operations/shiftStrata',
       'Signs on the walls': 'operations/shift*',

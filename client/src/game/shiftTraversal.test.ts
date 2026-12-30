@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { MissionInput } from '../rules/input.ts';
-import { ShiftLog } from '../mission/operations/expeditionLog.ts';
 import { directions } from '../mission/operations/expeditionPath.ts';
 import { deck } from '../mission/operations/expeditionPlan.ts';
 import { distance, type XZ } from '../mission/operations/land.ts';
@@ -10,17 +9,6 @@ import { elevation } from '../mission/operations/shiftStrata.ts';
 import { flight, OPTIONS, squad } from './deploymentForTests.ts';
 
 const module = new WebAssembly.Module(readFileSync(new URL('../../../generated/wasm/mission.wasm', import.meta.url)));
-const documents = {
-  'Cinder coast': 'Admission copy',
-  'White shelf': 'Switchboard slip',
-  'Salt marsh': 'Dental chart',
-  'Basalt flues': 'Hoist test',
-  'Blue ice': 'Lamp receipt',
-  'Root vault': 'Pump log',
-  'Low orbit': 'Pay envelope',
-  'Shatter belt': 'Packing slip',
-  'Red giant': 'Repair bill',
-};
 
 // Start at the boat with ordinary kit. Use the squad's route only to reach the room.
 // The first nine cover every district on Easy. Then try the generated layouts
@@ -44,7 +32,6 @@ for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, ...generated]) {
     assert.ok(pads.length >= 3);
     const floor = deck + elevation(plan, room.z);
     const route = directions(plan);
-    const log = new ShiftLog();
 
     function play(ticks: number, input: MissionInput = {}) {
       for (let i = 0; i < ticks; i++) rules.tick(input);
@@ -69,7 +56,6 @@ for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, ...generated]) {
       const launch = state.p.motion!.kind;
       assert.equal(launch, index === 0 ? 'mantle' : 'jump', 'takeoff toward pad ' + index);
       for (let i = 0; i < 50 && state.p.motion!.kind !== 'ground'; i++) {
-        assert.equal(log.read(plan, state), null, 'no discovery in midair');
         state = play(2, distance(state.p, target) > 1 ? { ...toward(target), sprint: true } : {});
         assert.ok(!state.p.motion!.clipped, 'headroom at pad ' + index);
       }
@@ -81,7 +67,6 @@ for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, ...generated]) {
         Math.abs(x - target.x) < target.w / 2 && Math.abs(z - target.z) < target.d / 2,
         'boots on pad ' + index,
       );
-      assert.equal(log.read(plan, state)?.who, index === pads.length - 1 ? documents[plan.district] : undefined);
       walk(target);
     }
     while (distance(state.p, room) > 1.35 && state.t < 65) {

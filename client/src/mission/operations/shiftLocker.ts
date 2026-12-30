@@ -1,5 +1,4 @@
 // A label across the lower drawer, one letter and a piece of the last occupant's kit.
-// Each item belongs to the paper read at this particular locker.
 import type { G } from '../render/g.ts';
 import { black, copper, dark, edge, iron, steel } from '../wreck/kit.ts';
 import { bone, brass } from '../wreck/insignia.ts';
@@ -20,8 +19,8 @@ function dial({ block, bar }: Kit, cracked: boolean) {
     const a = (i * Math.PI) / 6;
     block(centre + Math.sin(a) * r * 0.88, y + Math.cos(a) * r * 0.88, 0.239, 0.022, 0.021, 0.01, dark);
   }
-  line(((2 + 54 / 60) * Math.PI) / 6, 0.58, 0.014, 0.245);
-  line((54 * Math.PI) / 30, 0.82, 0.012, 0.252);
+  line(((4 + 10 / 60) * Math.PI) / 6, 0.58, 0.014, 0.245);
+  line((10 * Math.PI) / 30, 0.82, 0.012, 0.252);
   if (cracked) {
     bar([0.26, 0.907, 0.262], [0.292, 0.862, 0.262], 0.006, steel);
     bar([0.292, 0.862, 0.262], [0.318, 0.86, 0.262], 0.005, iron);

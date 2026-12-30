@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { After } from '../../../../shared/war/aftermath.ts';
-import { missionFrom, type MissionState } from '../../rules/mission.ts';
+import { missionFrom } from '../../rules/mission.ts';
 import type { FieldG } from '../render/g.ts';
 import { drawBunker } from './bunkerArt.ts';
-import { ShiftLog } from './expeditionLog.ts';
 import { digs } from './fieldDamage.ts';
 import { provinces } from './provinces.ts';
 import { generateRegion } from './regions.ts';
@@ -68,31 +67,6 @@ test('a previous power restoration changes the lights and searchable stores on t
   assert.equal(plan.containers.at(-1)?.cache, 'engineering');
   assert.deepEqual(plan.region.heights, backup.region.heights);
   assert.equal(original.region.shelter, undefined);
-});
-
-test('the drawing in the pump room enters the same archive only after a live, face-on inspection', () => {
-  const log = new ShiftLog();
-  const pack = { width: 6, height: 6, items: [] };
-  const inspect = (height: number, yaw: number, t = 4, behind = false, searching = false) => {
-    const run = {
-      sortie: { cargo: { pad: 0, revision: 2, opened: 1, pack, ...(searching && { index: 0, source: pack }) } },
-      hurt: 0,
-      aim: 0,
-      t,
-      p: { x: b.sign.x, z: b.sign.z + 1.55, yaw, motion: { kind: 'ground', height } },
-    } as unknown as MissionState;
-    return log.pump(b, surface.province.name, run, behind);
-  };
-  assert.equal(inspect(b.floor + lift, 0), null);
-  assert.equal(inspect(b.floor, Math.PI), null);
-  assert.equal(inspect(b.floor, 0, 4, true), null);
-  assert.equal(inspect(b.floor, 0, 4, false, true), null);
-  assert.equal(log.drain(), null);
-  const line = inspect(b.floor, 0);
-  assert.ok(line);
-  assert.equal(log.drain()?.text, line.text);
-  assert.equal(inspect(b.floor, 0, 30), null);
-  assert.equal(log.drain(), null);
 });
 
 test('the power state controls the actual expedition plates, fittings and local lights below the roof', () => {

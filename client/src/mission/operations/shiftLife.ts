@@ -6,10 +6,12 @@ import { bone, brass, plate } from '../wreck/insignia.ts';
 import { spike } from '../wreck/crystal.ts';
 import { skin } from '../wreck/skins.ts';
 import { stamp } from '../wreck/stamps.ts';
+import { records } from '../../platform/lastShiftRecords.ts';
+import { drawLettering } from '../keel/pixels.ts';
 import { gouge, hand, names, puddle, tagBoard, tape, tally, toolShadows, wardCross } from '../wreck/walkStamps.ts';
 import { bypasses, outerWorks, siteNames, workplaces, type Room, type Site } from './expeditionPlan.ts';
 import { random } from './land.ts';
-import { alarm, amber, deck, enamel, hues, ice, type Kit, pair, wallKit } from './shiftKit.ts';
+import { alarm, amber, canvas, deck, enamel, hues, ice, type Kit, pair, wallKit } from './shiftKit.ts';
 import { bulkhead } from './shiftHull.ts';
 import { coldStore, evidenceWall, flightDeck, register, winders } from './shiftEvidence.ts';
 
@@ -120,13 +122,28 @@ function circuit(k: Kit, y: number, site: Site) {
   }
 }
 
+/** The ward's roll: nine patients, and the fitter who stayed, written in underneath by another hand. */
+function wardRoll(half: -1 | 1) {
+  return canvas('ward-roll/' + half, 288, 160, (b) => {
+    b.fillStyle = '#dccdae';
+    b.fillRect(0, 0, 288, 160);
+    b.fillStyle = '#b8a989';
+    for (let y = 31; y < 160; y += 29) b.fillRect(0, y, 288, 1);
+    const rows = records.wreck.names.slice(...(half < 0 ? [0, 5] : [5, 10]));
+    for (const [i, name] of rows.entries()) {
+      const stayed = half > 0 && i === rows.length - 1;
+      drawLettering(b, name.toUpperCase(), stayed ? '#862e21' : '#18334f', 18, 8 + i * 29, name.length * 18, 20, false);
+    }
+  });
+}
+
 function ward(k: Kit, role: Room['role']) {
   const { panel, block, bar, mat } = k;
   for (const s of pair) {
     const x = s * 2.94;
     block(x, 3.04, 0.19, 4.98, 5.37, 0.19, dark);
     panel(wardCross(), x, 4.36, 0.33, 1.94, 1.77);
-    panel(role === 'roll' ? names() : tagBoard(), x, 1.88, 0.32, 4.32, 2.39);
+    panel(role === 'roll' ? wardRoll(s) : tagBoard(), x, 1.88, 0.32, 4.32, 2.39);
     block(x, 5.91, 0.12, 5.21, 0.29, 0.72, iron);
     bar([x - 1.97, 5.83, 0.54], [x + 1.97, 5.83, 0.54], 0.091, ice);
   }
@@ -367,7 +384,6 @@ function plantClue({ block, bar, mat }: Kit, site: Site) {
       const x = ((j % 3) - 1) * 0.56,
         z = Math.floor(j / 3) * 0.4 - 1.8;
       block(x, 0.125, z, 0.48, 0.03, 0.33, j === 8 ? copper : dark);
-      if (j === 8) continue;
       for (const s of pair) block(x + s * 0.15, 0.157, z, 0.07, 0.06, 0.24, bone);
       block(x, 0.157, z - 0.08, 0.31, 0.055, 0.07, edge);
     }
@@ -382,10 +398,12 @@ function plantClue({ block, bar, mat }: Kit, site: Site) {
     block(-0.13, 0.06, -1.04, 1.04, 0.065, 0.19, iron);
     block(0.66, 0.079, -1.04, 0.59, 0.12, 0.25, copper);
   } else {
+    // The two switches of the cold store's door. Only the outer one still has its cable.
     for (const s of pair) {
       const x = s * 0.94;
       block(x, 0.086, -1.45, 0.81, 0.14, 0.58, iron);
-      mat(enamel(s < 0 ? 'CLOCK' : 'DEFROST', s < 0 ? amber : ice), x, 0.16, -1.45, 0.76, 0.25);
+      mat(enamel(s < 0 ? 'INSIDE' : 'OUTSIDE', s < 0 ? bone : amber), x, 0.16, -1.45, 0.76, 0.25);
+      if (s < 0) continue;
       bar([x * 0.6, 0.11, -1.45], [s * 0.14, 0.1, -1.08], 0.061, black, 6);
       bar([s * 0.14, 0.1, -1.08], [0, 0.1, -1.06], 0.035, copper, 6);
     }

@@ -27,7 +27,7 @@ const held: Ends = {
 };
 /** An Expedition can end before the power returns, before the roll is copied or on the way home. */
 const recovered: Partial<Ends> = {
-  out: ['The Last Shift', 'You brought the crew roll home.'],
+  out: ['The Last Shift', 'You brought their names home to the memorial.'],
   left: ['Left behind', 'Stay in the ring until the transmat leaves.'],
 };
 // The original recovery remains available between contract charts.

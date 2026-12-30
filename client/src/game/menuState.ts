@@ -5,7 +5,7 @@ import type { Starfarer } from '../../../shared/crew/starfarer.ts';
 import { DEFAULT_VESSEL, vesselName } from '../platform/vesselName.ts';
 import { foundryMenu } from './foundry.ts';
 import { issuedPieces } from '../platform/ordnance.ts';
-import type { CargoView, Choice, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
+import type { Choice, Gun as MenuGun, GunCarried, Menu, Paused } from '../platform/messages.ts';
 import type { Gun, MissionFile, MissionState } from '../rules/mission.ts';
 import { carriedHeavy, isHeavy } from '../rules/ordnance.ts';
 import type { Company } from '../rules/squad.ts';
@@ -50,7 +50,6 @@ function named(kit: Kit, gun: Gun): MenuGun {
 // A presentation snapshot travels alongside the run. It is never written back to the rules.
 export type FieldRun = MissionState &
   Deployment & {
-    readonly paper?: CargoView['paper'];
     readonly weaponEffects?: WeaponEffectSnapshot;
     /** Who is on each pad of a mission, by the places its rules give them, and whose they are on a shared one. */
     readonly members?: readonly Starfarer[];

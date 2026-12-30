@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { planExpedition } from '../operations/expeditionPlan.ts';
 import { directions } from '../operations/expeditionPath.ts';
 import { ShiftLog } from '../operations/expeditionLog.ts';
+import { calls } from '../../platform/lastShiftCalls.ts';
 import { conquest, exit, hold, p, sortie } from './missionHudForTests.ts';
 import type { ExpeditionState, WayOut } from '../../rules/operation.ts';
 import { setFrame, type Frame } from './frame.ts';
@@ -337,13 +338,9 @@ test('the codex can lead a soldier home from either side while another tracks th
   assert.equal(missionHint({ ...run, p: shift.doors[2]! }, 'E')?.[0], 'Use the switch inside to open the freight door');
 });
 
-test('each site reveals its own last words only after the optional recording', () => {
+test('each site plays its own recording, and only once the optional recorder is opened', () => {
   const log = new ShiftLog();
-  for (const [seed, line] of [
-    [1, /belt/],
-    [2, /brother/],
-    [3, /timer/],
-  ] as const) {
+  for (const seed of [1, 2, 3]) {
     log.clear();
     const shift = planExpedition(seed, 1);
     const expedition: ExpeditionState = {
@@ -362,8 +359,8 @@ test('each site reveals its own last words only after the optional recording', (
     const now = { t: 90, dead: false, expedition };
     assert.equal(log.read(shift, now), null, 'no stale intro for someone joining after the roll');
     const after = { ...now, t: 94, expedition: { ...expedition, t: 94, opened: true } };
-    assert.match(log.read(shift, after)!.text, line);
-    assert.equal(log.read(shift, { ...after, t: 110 }), null);
+    assert.equal(log.read(shift, after)!.text, calls[shift.site].opened[0]![2]);
+    assert.equal(log.read(shift, { ...after, t: 111 }), null);
   }
 });
 
@@ -502,12 +499,15 @@ test('simultaneous recorder and shortcut actions preserve the recording and expi
   const both = { ...loaded, shortcut: true };
   assert.equal(read(42, { ...loaded, opened: false }), null);
   const audio = read(43, both)!;
-  assert.match(audio.text, /defrost timer/);
+  const { entry, opened } = calls[testSite.site];
+  assert.equal(audio.text, opened[0]![2]);
   assert.strictEqual(read(44, both), audio);
-  assert.match(read(audio.end + 0.01, both)!.text, /route through freight is open/);
-  assert.equal(read(67, both), null);
+  const end = 43 + opened.reduce((sum, [seconds]) => sum + seconds, 0);
+  for (let t = 45; t < end; t++) assert.ok(opened.some(([, , words]) => words === read(t, both)!.text));
+  assert.match(read(end + 0.01, both)!.text, /route through freight is open/);
+  assert.equal(read(end + 7, both), null);
   assert.equal(read(1, { ...relay, t: 1 }), null);
-  assert.match(read(1.5, relay)!.text, /freighter/);
+  assert.equal(read(1.5, relay)!.text, entry[0]![2]);
   assert.equal(read(2, relay, true), null);
   assert.equal(read(90, both), null);
   assert.equal(read(0, relay), null);
@@ -543,11 +543,11 @@ test('a call from the entry keeps the inside latch on the runner’s watch until
   }
 });
 
-test('dispatch answers a recorder recovered before, with or after the transmat call', () => {
+test('dispatch says who the squad fought whether the recorder plays before, with or after the transmat call', () => {
   for (const when of [1, 3, 5]) {
     const log = new ShiftLog();
-    const words = new Set<string>();
-    for (let i = 0; i < 32; i++) {
+    const lines = new Set<string>();
+    for (let i = 0; i < 40; i++) {
       const t = 50 + i;
       const expedition: ExpeditionState = {
         ...loaded,
@@ -556,28 +556,11 @@ test('dispatch answers a recorder recovered before, with or after the transmat c
         exit: { ...loaded.exit, phase: i >= 3 ? 'arriving' : 'ready' },
       };
       const line = log.read(testSite, { t, dead: false, expedition });
-      if (line) words.add(line.born + '/' + line.text);
+      if (line) lines.add(line.born + '/' + line.text);
     }
-    const lines = [...words];
-    assert.equal(lines.filter((word) => word.includes('defrost timer')).length, 1);
-    assert.equal(lines.filter((word) => word.includes('Leave the timer')).length, 1);
-    assert.match(lines.at(-1)!, /Leave the timer/);
-    assert.doesNotMatch(lines.join(' '), /still sealed/);
-  }
-});
-
-test('an unvisited service room never tells its story over the squad radio', () => {
-  for (const seed of [4, 5, 6]) {
-    const shift = planExpedition(seed, 1);
-    const room = shift.rooms.find((r) => ['Stretcher intake', 'Cross tunnel', 'Night dispatch'].includes(r.name))!;
-    const log = new ShiftLog();
-    const read = (t: number, p: { x: number; z: number }) =>
-      log.read(shift, { p, t, dead: false, expedition: { ...relay, t, charge: null } });
-    assert.equal(read(40, shift.landing), null);
-    assert.equal(read(41, shift.landing), null);
-    assert.equal(read(42, room)?.who, room.name);
-    assert.equal(read(49, room), null);
-    assert.equal(read(50, room), null);
+    const { opened, leaving } = calls[testSite.site];
+    for (const [, , words] of [...opened, ...leaving])
+      assert.equal([...lines].filter((line) => line.endsWith('/' + words)).length, 1, words);
   }
 });
 

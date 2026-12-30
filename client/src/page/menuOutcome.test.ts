@@ -259,7 +259,7 @@ test('The Last Shift counts only power, the crew roll and extraction, even if th
     paid: { credits: 120, weapon: 0, alloy: 0, shards: 0 },
   };
   const card = outcomeCard(shift);
-  assert.match(card, /data-expedition.*The Last Shift.*brought the crew roll home/s);
+  assert.match(card, /data-expedition.*The Last Shift.*brought their names home to the memorial/s);
   assert.match(outcomeStyle, /\[data-expedition\] :is\(h2,h3\)\{text-transform:none/);
   assert.match(card, /Objectives 3 \/ 3.*Restore power.*Copy the crew roll.*Extract.*Optional/s);
   assert.match(card, /Recorder.*Played.*Freight door.*Open/s);
@@ -274,7 +274,7 @@ test('The Last Shift counts only power, the crew roll and extraction, even if th
     ],
   });
   assert.match(missed, /Left behind.*Join your squad in the ring.*Objectives 3 \/ 3.*Squad extraction/s);
-  assert.doesNotMatch(missed, /brought the crew roll home/);
+  assert.doesNotMatch(missed, /brought their names home/);
   const carried = outcomeCard({
     ...shift,
     team: [
@@ -301,7 +301,7 @@ test('an Expedition failure tells the squad where it stopped without claiming th
   assert.match(failed('down', true, true), /Call the transmat and hold the entry pad.*Objectives 2 \/ 3/s);
   const empty = failed('left', true, true);
   assert.match(empty, /Left behind.*Stay in the ring until the transmat leaves.*Objectives 2 \/ 3/s);
-  assert.doesNotMatch(empty, /went through|brought the crew roll home/);
+  assert.doesNotMatch(empty, /went through|brought their names home/);
   for (const card of [failed('down', false, false), failed('down', true, false), failed('down', true, true), empty]) {
     const tip = /id="ouLine">([^<]+)</.exec(card)![1]!;
     assert.match(tip, /^[^.]+\.$/);

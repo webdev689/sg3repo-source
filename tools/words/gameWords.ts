@@ -35,9 +35,9 @@ const NEVER_SHOWN = new Set(['server/accounts/blockedWords.ts']);
 const SPOKEN = new Set([
   'client/src/game/courtResidents.ts',
   'client/src/mission/dialogue.ts',
-  'client/src/mission/operations/shiftRadio.ts',
   'client/src/mission/passageDialogue.ts',
   'client/src/mission/rescueDialogue.ts',
+  'client/src/platform/lastShiftCalls.ts',
   'shared/crew/marketStock.ts',
 ]);
 
@@ -170,16 +170,9 @@ function isShown(node: tsc.Node): boolean {
 /** The kind the code gives a text: by the call that draws it, or by the names of what holds it. */
 function kindOf(node: tsc.Node, file: string): Kind {
   let step = node.parent;
+  // Silent Expedition records are [source, message].
   if (
-    file === 'client/src/mission/operations/shiftManifest.ts' &&
-    tsc.isPropertyAssignment(step) &&
-    step.initializer === node
-  )
-    return 'message';
-  // Silent Expedition records are [source, message]. A room name can come from the plan.
-  if (
-    (file === 'client/src/mission/operations/expeditionLog.ts' ||
-      file === 'client/src/mission/operations/shiftPapers.ts') &&
+    (file === 'client/src/mission/operations/expeditionLog.ts' || file === 'client/src/platform/lastShiftRecords.ts') &&
     tsc.isArrayLiteralExpression(step) &&
     step.elements.length === 2
   )

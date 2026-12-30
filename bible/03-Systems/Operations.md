@@ -86,8 +86,7 @@ A crouched soldier beside a ledge can help a teammate climb or move a casualty. 
 still cross every required ledge. Keep the lip in reach and the approach clear.
 
 The desk and the locker each release one seal on a crew vault. Either soldier can search them in
-either order. The seals are shared. The contents and the paper inside belong to each soldier who looks.
-The papers carry the number S-417. Compare copies from separate landings in the records. A marked
+either order. The seals are shared. The contents belong to each soldier who looks. A marked
 screen can also conceal a cache. Its contents only become available when the screen breaks.
 
 For a repeatable survey, run `node tools/company/shiftSurvey.ts 10000` after preparing the game.
@@ -289,8 +288,8 @@ transmat prepares to leave.
 
 ### What the squad reads and hears
 
-The Last Shift can turn up at all three sites. The crew roll lists the people on duty.
-Finish the work on the briefing to unlock the entry pad. The recorder holds a separate message.
+Each of the three sites tells one story, the same on every visit ([[Every Expedition Tells the Last Shift]]).
+Finish the work on the briefing to unlock the entry pad. The recorder is optional.
 Playing it unlocks a weapon case and can draw a guardian. Freight gives a shortcut and supplies.
 
 ### Searching the decks
@@ -298,7 +297,6 @@ Playing it unlocks a weapon case and can draw a guardian. Freight gives a shortc
 A satchel sits just outside the boarding ring. Look for lights on lockers, desks, cabinets, safes
 and crates along the route. The number of search points grows from six on Easy to ten on Grim.
 The room chooses what is inside. Closed containers never show their contents on the map.
-Story papers, the letter upstairs and the note on the last jump remain separate discoveries.
 
 Hold Use beside a lit container to open the field inventory. Drag an item into the pack or select
 it and choose To pack. Leave a space for the weapon at the recorder. A partially searched container
@@ -310,31 +308,26 @@ The terrain builder appends fittings after the court solids. Each search point n
 solid and floor when fixed. Deposits, satchels and the sealed weapon case keep their original order.
 The active search grid, item rolls, transfers and extraction all belong to the mission room.
 
-### Field records
+### The Last Shift
 
-Restoring power brings up a document someone kept from Sol. The crew roll belongs to the shift here.
-Each district has three sets of records and calls. Seeds 1 through 9 cover the first set. Seeds 10
-through 18 and 19 through 27 visit the districts in different orders. Cold start brings up the roll
-before the relay document. The four assignments and three sets of accounts meet in every combination
-over 108 seeds. The squad shares one set at every difficulty. Replaying a seed keeps its records.
-Look beside the drawing on each visit. The object stays in place across all three accounts.
+A run tells its story in five steps, in this order, on every seed and at every difficulty:
 
-The old documents and the crew rolls carry clues across sites. The recorder adds a witness and a reply
-from Dispatch. Neither is needed to spot a connection. Local clues describe objects in the rooms a soldier
-visits. Some routes pass none of them. At the vessel open Pause, Commander and Archive.
-Pin a record and open another beside it. Matches highlights words that both pages contain.
-Link saves a pair of your choice. Swap keeps the other page in view as you follow a lead.
-With a pin, Linked lists its neighbours. Clear the pin to see every page you linked.
+| Step | What sets it off | What the squad gets |
+| --- | --- | --- |
+| Entry | The landing | Dispatch says what the place was and who never came home. |
+| Log | The relay comes on | One silent line: what happened at 04:10, when the wave came. |
+| Roll | The names are copied | One silent line and every name. One person's place on it is odd. |
+| Recording | The recorder plays | Six voiced lines. The person who could have left says why they stay. |
+| Leaving | The transmat is called | Dispatch says the crew was what the squad fought, then does one thing for the one who stayed. |
 
-There are 237 records. A second visit leaves one copy of each. The archive, pin and links stay
-in this browser under the current commander slot, callsign and play mode. Drills leave them alone.
-The desk and locker on a new contract carry separate papers. Both remain with the open container.
-Search both to unlock the safe. Each district has three S-417 slips. The squad shares the seals.
-Only the soldier who opens a container reads its paper. No paper takes space in a pack.
+The leaving call plays with or without the recorder, so nobody goes home without the end of the story. The rooms
+show the same story: every clock stopped at 04:10, the names hang in the roll room, and each site keeps the one who
+stayed's own things. The words are in `client/src/platform/lastShiftCalls.ts` and `lastShiftRecords.ts`.
 
-Try the desk on survey 109 and the locker on 112. Compare the passenger list on 114 with the
-school bill on 145. These are separate trips. The archive supplies neither missing records nor
-a verdict about the dates.
+At the vessel, Pause, Commander and Archive keeps the log, the roll and the recording of each site: nine pages, in
+story order, found once each. The memorial in Sol Court shows the names from the rolls and plays each recording
+whole. Pages stay in this browser under the commander slot, callsign and play mode, and drills leave them alone.
+Pages from the story before this one stay in the browser, unshown.
 
 On Split feed the route follows the nearer unfinished circuit by walking distance. A soldier can
 track the other task from the Codex. Once the relay starts, one standing soldier must stay in range.
@@ -346,13 +339,9 @@ and the field prompt use the guard named by the room. A soldier can block the es
 and the guardian at the second. The boarding count includes anyone down inside the ring. The room settles
 who got out. The result shows optional work separately from the work on the briefing.
 
-The Expeditions section of the text board lists each call from Dispatch and each recording with its speaker
-and duration. The hospital ship holds S. Orr’s recording, the mine holds M. Saye’s and the freighter holds
-B. Ren’s. The local shift log feeds the same timed words to the captions and the squad’s blurbs.
-Opening the Codex silences the blurbs. A recording still in progress resumes where it would be by then.
-The records at the terminals and the clues in side rooms are silent. Each district has a separate paper
-in the satchel. Stand on the last platform with hands free to read it before opening the recorder.
-Only the soldier who made the climb sees the paper. It adds no item to the haul.
+The Expeditions section of the text board lists each spoken line with its speaker and seconds, and each log, roll
+and name. The local shift log feeds the same timed words to the captions and the squad's blurbs. Opening the Codex
+silences them. A recording still in progress resumes where it would be by then.
 
 ### Checks on the route
 
@@ -369,11 +358,8 @@ Only the soldier who made the climb sees the paper. It adds no item to the haul.
   back to the boat bay or the freight switch. Check both sides when a teammate opens the door.
   The chevrons mark the route from the middle of the room. The wrist can still lead to a tracked find.
 - Seeds 4, 5 and 6 open a second intake, a mine crosscut and a cold-chain dispatch lane respectively.
-  Each has an Alloy deposit from the existing budget and one clue for anyone who enters. The next three seeds
+  Each has an Alloy deposit from the existing budget. The next three seeds
   vary those passages. This three-survey rotation repeats on each site.
-- Check the local clues in six detours. Visit the Sterilizer on seed 4, Blasting shelter on 5, Fan house on
-  8, Air plant on 9, Customs on 15 and Scrub room on 46. Pause near the evidence once the radio goes quiet.
-  Start aiming or trigger a breach. The observation should clear without delaying the next order.
 - The prompt before the call counts bodies in the eight-metre ring. A soldier two metres or more above the pad is
   outside it, on the screen as at the boarding (`Player::in_ring`). During the call, a marked breach takes
   priority over that count. A soldier at the latch can still open it. Watch the countdown while the team moves.

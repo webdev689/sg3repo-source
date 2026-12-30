@@ -221,7 +221,6 @@ export interface GunCarried extends Gun {
 
 /** The pack of the soldier played, and what they search, which `label` names. */
 export interface CargoView extends FieldCargo {
-  readonly paper?: readonly [source: string, text: string];
   readonly label: string;
   /** Every grenade to throw and which is next, and the Medpatches issued, by bin: a Company's mission changes them
    *  under an open menu. */
